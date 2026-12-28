@@ -78,6 +78,27 @@ class SessionTargetEditsTest {
 		assertFalse(session.canUndo.value)
 	}
 
+	/** With others along, all of them get the state the target gets, whatever they had, as one step. */
+	@Test
+	fun togglingATargetWithOthersLeavesThemAlike() {
+		val session = EditorSession(model().withDrawableVisibility(DrawableId("d"), false).withDrawableSelectable(DrawableId("d"), false))
+		val part = SelectionTarget.Part(PartId("a"))
+		val all = setOf(part, SelectionTarget.Drawable(DrawableId("d")), SelectionTarget.Deformer(DeformerId("w")))
+
+		session.toggleVisibility(part, all)
+		assertEquals(listOf(false, false, false), all.map { target -> session.model.value.visibilityOf(target) })
+		session.toggleVisibility(part, all)
+		assertEquals(listOf(true, true, true), all.map { target -> session.model.value.visibilityOf(target) })
+
+		session.toggleSelectable(part, all)
+		assertEquals(listOf(false, false, false), all.map { target -> session.model.value.selectableOf(target) })
+		session.toggleSelectable(part, all)
+		assertEquals(listOf(true, true, true), all.map { target -> session.model.value.selectableOf(target) })
+
+		repeat(4) { session.undo() }
+		assertFalse(session.canUndo.value, "each was one step")
+	}
+
 	/**
 	 * toggleSelectable flips a part/drawable/deformer selectability as one step; undo restores it, and the
 	 * model exposes the flag through selectableOf.

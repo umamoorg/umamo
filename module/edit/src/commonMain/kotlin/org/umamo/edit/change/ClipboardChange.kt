@@ -23,4 +23,24 @@ sealed interface ClipboardChange : Change {
 		override val undoability: Undoability = Undoability.Undoable
 		override val labelKey: String = "change.clipboard.paste"
 	}
+
+	/**
+	 * Cuts the selected keys (the keyform sheet's Ctrl+X).
+	 *
+	 * @property Int count How many keys were cut.
+	 */
+	data class CutKeys(val count: Int) : ClipboardChange {
+		override val undoability: Undoability = Undoability.Undoable
+		override val labelKey: String = "change.clipboard.cutKeys"
+	}
+
+	/**
+	 * Pastes copied keys.
+	 *
+	 * @property Int count How many keys the paste landed as it first ran, before a row of the operation strip changed it.
+	 */
+	data class PasteKeys(val count: Int) : ClipboardChange {
+		override val undoability: Undoability = Undoability.Undoable
+		override val labelKey: String = "change.clipboard.pasteKeys"
+	}
 }

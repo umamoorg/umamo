@@ -39,8 +39,8 @@ import org.umamo.runtime.model.WarpLatticeForm
  * algebra, and leaving them uneditable would make every geometry row in the keyform sheet silently swallow every
  * gesture, which on a corpus rig is nearly every row on screen.  The forms they author are a warp's lattice
  * ([withWarpLatticeCaptured]) and a bone's pivot ([withRotationPivotCaptured]): Pose mode lowers either through the
- * posed parent chain before it gets here, so the capture itself is plain grid algebra too.  A drawable's mesh form is
- * never authored here.
+ * posed parent chain before it gets here, so the capture itself is plain grid algebra too.  Nothing captures a
+ * drawable's mesh form.  [geometryFormsOf] hands any owner's forms to an edit that writes them itself, as a paste does.
  */
 
 /**
@@ -85,6 +85,62 @@ fun PuppetModel.geometryGridOf(owner: KeyformOwner): KeyformGrid<*>? =
 	}
 
 /**
+ * [owner]'s geometry as [trackFormsOf] hands it over.  A drawable with no shape keys shows its mesh as it is, so it can
+ * be given its first one; a deformer with none has no shape to start from.
+ *
+ * @param KeyformOwner owner The entity.
+ * @return TrackForms? The geometry, or null when the entity is unknown or has none.
+ */
+internal fun PuppetModel.geometryFormsOf(owner: KeyformOwner): TrackForms<*>? =
+	when (owner) {
+		is KeyformOwner.Drawable -> {
+			val drawable = drawables.firstOrNull { candidate -> candidate.id == owner.id }
+
+			drawable?.mesh?.let { mesh ->
+				TrackForms(
+					grid = drawable.geometryGrid,
+					unkeyedForm = MeshDeltaForm(FloatArray(mesh.localPositions.size)),
+					interpolator = MeshDeltaInterpolator,
+					addition = MeshDeltaAddition,
+				) { grid -> copy(drawables = drawables.map { candidate -> if (candidate.id == owner.id) candidate.copy(geometryGrid = grid) else candidate }) }
+			}
+		}
+
+		is KeyformOwner.Deformer -> {
+			when (val deformer = deformers.firstOrNull { candidate -> candidate.id == owner.id }) {
+				is Deformer.Warp -> {
+					TrackForms(deformer.geometryGrid, unkeyedForm = null, WarpLatticeInterpolator, WarpLatticeAddition) { grid ->
+						withDeformer(deformer.copy(geometryGrid = grid))
+					}
+				}
+
+				is Deformer.Rotation -> {
+					TrackForms(deformer.geometryGrid, unkeyedForm = null, RotationPivotInterpolator, RotationPivotAddition) { grid ->
+						withDeformer(deformer.copy(geometryGrid = grid))
+					}
+				}
+
+				null -> {
+					null
+				}
+			}
+		}
+
+		is KeyformOwner.Part, is KeyformOwner.Glue -> {
+			null
+		}
+	}
+
+/**
+ * This model with [changed] in place of the deformer that has its id.
+ *
+ * @param Deformer changed The deformer as it is to be.
+ * @return PuppetModel The model.
+ */
+private fun PuppetModel.withDeformer(changed: Deformer): PuppetModel =
+	copy(deformers = deformers.map { deformer -> if (deformer.id == changed.id) changed else deformer })
+
+/**
  * This model with [owner]'s geometry key [keyIndex] moved to [toValue] on [parameter]'s axis.
  *
  * Moving a key changes only WHERE on the parameter its form applies, never what it holds, so it is safe
@@ -122,9 +178,9 @@ fun PuppetModel.withGeometryKeyInserted(owner: KeyformOwner, parameter: Paramete
 /**
  * This model with [owner]'s geometry key [keyIndex] removed from [parameter]'s axis.
  *
- * REFUSED for a deformer when the removal would collapse its last axis: a deformer's shape lives only in
- * its keyform cells, so an unkeyed deformer and everything under it would vanish.  A drawable has a rest
- * mesh, so the same removal there simply returns it to its rest shape.
+ * An axis cannot stand on one key, so removing one of two removes the axis.  When it was the last, a drawable
+ * returns to its rest mesh, and a deformer, whose shape is nowhere but in its cells, keeps the shape of the key
+ * that was left.
  *
  * @param KeyformOwner owner     The entity whose geometry track to edit.
  * @param Parameter    parameter The parameter whose axis to remove from.
@@ -133,8 +189,7 @@ fun PuppetModel.withGeometryKeyInserted(owner: KeyformOwner, parameter: Paramete
  */
 fun PuppetModel.withGeometryKeyRemoved(owner: KeyformOwner, parameter: Parameter, keyIndex: Int): PuppetModel =
 	rewriteGeometryNullable(owner) { grid ->
-		val reduced = grid.withKeyRemoved(parameter.id, keyIndex)
-		if (reduced == null && owner is KeyformOwner.Deformer) grid else reduced
+		grid.withKeyRemoved(parameter.id, keyIndex, keepLastForm = owner is KeyformOwner.Deformer)
 	}
 
 /**
@@ -176,7 +231,7 @@ fun PuppetModel.withWarpLatticeCaptured(warpId: DeformerId, parameter: Parameter
 		return this
 	}
 
-	return copy(deformers = deformers.map { deformer -> if (deformer.id == warpId) warp.copy(geometryGrid = captured) else deformer })
+	return withDeformer(warp.copy(geometryGrid = captured))
 }
 
 /**
@@ -218,7 +273,7 @@ fun PuppetModel.withRotationPivotCaptured(boneId: DeformerId, parameter: Paramet
 		return this
 	}
 
-	return copy(deformers = deformers.map { deformer -> if (deformer.id == boneId) bone.copy(geometryGrid = captured) else deformer })
+	return withDeformer(bone.copy(geometryGrid = captured))
 }
 
 /**

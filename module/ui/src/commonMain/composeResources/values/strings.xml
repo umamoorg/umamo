@@ -603,6 +603,8 @@
 	<string name="history_keyform_move">Move Key</string>
 	<string name="history_keyform_remove">Remove Key</string>
 	<string name="history_keyform_select">Select Key</string>
+	<string name="history_keyform_cut">Cut Keys</string>
+	<string name="history_keyform_paste">Paste Keys</string>
 	<string name="history_parameter_select">Select Parameter</string>
 	<string name="history_parameter_value">Adjust Parameter</string>
 	<string name="history_parameter_range">Edit Parameter Range</string>
@@ -1178,6 +1180,12 @@
 	<string name="notice_clipboard_copied">Copied %1$d object(s).</string>
 	<string name="notice_clipboard_pasted">Pasted %1$d object(s).</string>
 	<string name="notice_clipboard_pasted_without_links">Pasted %1$d object(s).  %2$d link(s) to deleted objects could not be kept.  See the log.</string>
+	<!-- Copy and Paste of keys in the keyform sheet.  %1$d is the number of keys, %2$d the number left out.  A key pasted on two objects counts as two. -->
+	<string name="notice_clipboard_cut_keys">Cut %1$d key(s).</string>
+	<string name="notice_clipboard_copied_keys">Copied %1$d key(s).</string>
+	<string name="notice_clipboard_pasted_keys">Pasted %1$d key(s).</string>
+	<string name="notice_clipboard_pasted_keys_in_range">Pasted %1$d key(s).  %2$d would be outside the parameter's range.</string>
+	<string name="notice_clipboard_pasted_keys_that_fit">Pasted %1$d key(s) and left out %2$d.  See the log.</string>
 	<!-- The copied art has left the atlas since it was copied, so a paste has to pack it again. -->
 	<string name="notice_clipboard_superseded">Paste canceled: The puppet was being edited while the copied art was packed.</string>
 	<string name="notice_clipboard_baked_atlas">Paste canceled: The copied art is no longer in the atlas and packing it again would lose art that is only on this puppet's atlas pages.</string>
@@ -1427,6 +1435,13 @@
 	<string name="create_bone_options_head_at">Head At</string>
 	<string name="create_bone_options_parameter">Add Parameter</string>
 	<string name="create_bone_head_at_selection_center">Selection Center</string>
+	<string name="paste_keys_options_position">Position</string>
+	<string name="paste_keys_options_merge">Merge</string>
+	<string name="paste_keys_position_playhead">At Playhead</string>
+	<string name="paste_keys_position_original">Original Values</string>
+	<string name="paste_keys_position_scaled">Scale to Range</string>
+	<string name="paste_keys_merge_mix">Mix</string>
+	<string name="paste_keys_merge_replace">Replace Range</string>
 	<string name="lattice_options_columns">Columns</string>
 	<string name="lattice_options_row_splits">Row Splits</string>
 	<string name="lattice_options_column_splits">Column Splits</string>
@@ -1595,6 +1610,8 @@
 	<string name="create_warp_options_quad_description">Whether the new warp bends each cell smoothly between its four corners rather than as two triangles.</string>
 	<string name="create_bone_options_head_at_description">Where to place the new bone, either centered on the drawable or at the 2D cursor.</string>
 	<string name="create_bone_options_parameter_description">Add a parameter for the bone that already has -45 to 45 keyed.</string>
+	<string name="paste_keys_options_position_description">Where the pasted keys land.  At Playhead puts the first one at the parameter's current value.  Original Values puts each one back at the value it was copied from.  Scale to Range stretches or squeezes them to fit the parameter's minimum and maximum.</string>
+	<string name="paste_keys_options_merge_description">What happens to the keys that are already there.  Mix keeps them.  Replace Range removes the ones between the first and the last pasted key.</string>
 	<string name="rehome_options_keep_in_place_description">Keeps the item looking the same under its new parent, including its keyed motion.  When off, its values stay the same and it moves with the new parent.</string>
 	<string name="lattice_options_columns_description">The lattice's new cell count from left to right.</string>
 	<string name="lattice_options_row_splits_description">How many cells each row of cells is split into, top to bottom.</string>
@@ -1921,7 +1938,7 @@
 	<string name="cmd_keyform_frame_all">Frame All Keys</string>
 	<string name="cmd_keyform_nudge_left">Nudge Key Left</string>
 	<string name="cmd_keyform_nudge_right">Nudge Key Right</string>
-	<string name="cmd_keyform_delete_keys">Delete Selected Keys</string>
+	<string name="cmd_keyform_delete_keys">Delete Key(s)</string>
 	<string name="cmd_keyform_delete">Delete Key</string>
 	<string name="cmd_keyform_insert_pie">Insert Key by Type</string>
 	<string name="cmd_keyform_insert_lattice">Insert Lattice Key</string>

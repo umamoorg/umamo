@@ -52,6 +52,11 @@ internal class TrackSheetHarness {
 	val labelMenuRows = mutableListOf<TrackRow>()
 	val laneMenuHits = mutableListOf<TrackLaneHit>()
 	val snapRequests = mutableListOf<Pair<TrackRow, TrackKeyMark?>>()
+	val rulerScrubs = mutableListOf<Float>()
+	val rulerScrubEnds = mutableListOf<Float>()
+
+	/** How many times a drag on the ruler asked for its snap targets. */
+	var rulerSnapRequestCount = 0
 
 	/** The keys of the rows whose children the sheet shows; a test changes it in runOnIdle. */
 	var expandedKeys: Set<String> by mutableStateOf(setOf(FixtureRows.OWNER))
@@ -105,6 +110,7 @@ internal fun trackSheetFixtureRows(): List<TrackRow> =
  * @param Function?         laneMenuItems  The lane menu builder, or null for no lane menus.
  * @param Function?         formatTick     The ruler's tick formatter, or null for the sheet's default.
  * @param Function?         snapTargets    The values a held-Ctrl drag latches onto, or null for a sheet that never snaps.
+ * @param List<Float>       rulerTargets   The values a held-Ctrl drag on the ruler latches onto.
  */
 @OptIn(ExperimentalTestApi::class)
 internal fun ComposeUiTest.mountTrackSheet(
@@ -116,6 +122,7 @@ internal fun ComposeUiTest.mountTrackSheet(
 	laneMenuItems: ((TrackLaneHit) -> List<MenuItem>)? = null,
 	formatTick: ((Float) -> String)? = null,
 	snapTargets: ((TrackRow, TrackKeyMark?) -> List<Float>)? = null,
+	rulerTargets: List<Float> = emptyList(),
 ) {
 	setContent {
 		Box(modifier = Modifier.size(width = SHEET_WIDTH, height = SHEET_HEIGHT).testTag(SHEET_TAG)) {
@@ -130,6 +137,12 @@ internal fun ComposeUiTest.mountTrackSheet(
 				onMarkClick = { row, mark, additive -> harness.markClicks += Triple(row, mark, additive) },
 				onTrackScrub = { row, value, additive -> harness.scrubs += Triple(row, value, additive) },
 				onTrackScrubEnd = { row, value -> harness.scrubEnds += row to value },
+				onRulerScrub = { value -> harness.rulerScrubs += value },
+				onRulerScrubEnd = { value -> harness.rulerScrubEnds += value },
+				rulerSnapTargets = {
+					harness.rulerSnapRequestCount++
+					rulerTargets
+				},
 				onMarkDrag = { row, mark, value -> harness.markDrags += Triple(row, mark, value) },
 				onMarkDragEnd = { row, mark, value -> harness.markDragEnds += Triple(row, mark, value) },
 				laneMenuItems =

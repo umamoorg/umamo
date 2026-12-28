@@ -62,19 +62,20 @@ import org.umamo.ui.viewport.viewport2d.latticeRigSession
 import org.umamo.ui.workspace.AlertRequest
 import org.umamo.ui.workspace.ConfirmRequest
 import org.umamo.ui.workspace.DialogAlternative
-import org.umamo.ui.workspace.KeyformSheetSurface
-import org.umamo.ui.workspace.KeyformSheetViews
 import org.umamo.ui.workspace.RelationPickController
 import org.umamo.ui.workspace.ShellOverlayState
 import org.umamo.ui.workspace.area.AreaCorner
 import org.umamo.ui.workspace.area.AreaDragController
 import org.umamo.ui.workspace.area.SplitterDragCancelController
+import org.umamo.ui.workspace.commands.CommandRouting
 import org.umamo.ui.workspace.commands.SessionAvailability
 import org.umamo.ui.workspace.commands.clipboardCommands
 import org.umamo.ui.workspace.commands.registerAll
 import org.umamo.ui.workspace.commands.shellCommandTables
 import org.umamo.ui.workspace.export.ExportOptionsRequest
 import org.umamo.ui.workspace.rowdrag.RowDragCancelController
+import org.umamo.ui.workspace.spaces.keyformsheet.KeyformSheetSurface
+import org.umamo.ui.workspace.spaces.keyformsheet.KeyformSheetViews
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -209,6 +210,8 @@ class ModalKeyLadderTest {
 				boxSelectArmed = { armed },
 				disarmBoxSelect = { armed = false },
 				nudgeSelection = {},
+				pointerHeld = { false },
+				reveal = {},
 			)
 	}
 
@@ -852,7 +855,7 @@ class ModalKeyLadderTest {
 		val session = session()
 		val clipboard = EditorClipboard()
 		val registry = CommandRegistry()
-		registry.registerAll(clipboardCommands(session, SessionAvailability(session), clipboard, ScrubCancelController(), pasteObjectsLauncher(pasteHost(session), clipboard)))
+		registry.registerAll(clipboardCommands(session, SessionAvailability(session), clipboard, ScrubCancelController(), CommandRouting { null }, KeyformSheetViews(), pasteObjectsLauncher(pasteHost(session), clipboard)))
 		val keymap = Keymap.fromSpecs(keymapPresetSpecs("default"))
 		val typing = ShellModalState(inlineEditController = RecordingInlineEdit().controller, commandRegistry = registry, keymap = keymap, editorSession = session)
 		val drawableCount = session.model.value.drawables.size

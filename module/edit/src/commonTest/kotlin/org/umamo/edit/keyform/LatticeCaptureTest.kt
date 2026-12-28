@@ -37,7 +37,7 @@ import kotlin.test.assertTrue
  * Pins how a key captures a warp's lattice: the pending Pose-mode shape lands at the pose whether the pose sits on a
  * key, between keys, or on a parameter the warp was never keyed on; with nothing pending the key pins what is shown;
  * a deep shape keys its depth; several warps key in one step; a linked pad asks for the axis; and a removal takes the
- * key under the pose but never a warp's last axis.
+ * key under the pose, the warp keeping a shape when that was its second to last.
  */
 class LatticeCaptureTest {
 	/**
@@ -214,7 +214,7 @@ class LatticeCaptureTest {
 	}
 
 	@Test
-	fun aRemovalTakesTheKeyUnderThePoseButNeverTheLastAxis() {
+	fun aRemovalTakesTheKeyUnderThePoseAndLeavesTheWarpAShape() {
 		val session = session(mapOf(parameterP to 0.5f), mapOf(cage to shaped(1f, 2f)))
 		session.captureKeysOnTracks(listOf(track(cage)), null, KeyformAim.Pose)
 
@@ -222,9 +222,10 @@ class LatticeCaptureTest {
 		assertEquals(listOf(-1f, 1f), keysOf(session, cage, parameterP), "the key at the pose goes, the warp without one is left alone")
 
 		session.commitPose(ParameterChange.SetValue(listOf(parameterP)), session.pose.value + (parameterP to 1f))
-		val modelBefore = session.model.value
+		val shapeLeft = session.model.value.warpGridLatticeAt(cage, mapOf(parameterP to -1f))
 		session.removeKeysOnTracks(listOf(track(cage)), null, KeyformAim.Pose)
-		assertSame(modelBefore, session.model.value, "a warp's last axis is never collapsed")
+		assertEquals(emptyList(), session.model.value.geometryGridOf(KeyformOwner.Deformer(cage))?.axes)
+		assertContentEquals(shapeLeft?.controlPoints, session.model.value.warpGridLatticeAt(cage, session.pose.value)?.controlPoints)
 	}
 
 	/**

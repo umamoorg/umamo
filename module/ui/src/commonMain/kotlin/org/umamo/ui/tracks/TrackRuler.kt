@@ -11,10 +11,14 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.layout
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalViewConfiguration
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import org.umamo.ui.kit.Text
@@ -24,40 +28,66 @@ import org.umamo.ui.theme.LocalUmamoTypography
 
 /**
  * The ruler strip: evenly spaced domain ticks above the track lanes, with the playhead and the draggable
- * column separator.
+ * column separator.  Pressing or dragging on it scrubs the playhead, as on empty track.
  *
  * @param TrackAxis axis             The domain.
  * @param Float?    playhead         The playhead's domain value, or null.
  * @param Dp        labelColumnWidth The label column's width.
  * @param Function  formatTick       Renders a tick value.
  * @param Dp        markRadius       The track region's end inset, so ticks line up with the marks below.
+ * @param Int       minimumTickCount The fewest ticks to rule ([TrackAxis.ticks]).
+ * @param Function? onScrub          Invoked with the value under the pointer on the press and on every move of the drag.
+ *   Null leaves the ruler inert.
+ * @param Function? onScrubEnd       Invoked on the release, to commit the value it landed on.
+ * @param Function? snapTargets      The domain values a held-Ctrl drag latches onto, asked at most once per press.
  */
 @Composable
 internal fun TrackRuler(
 	axis: TrackAxis,
 	playhead: Float?,
 	labelColumnWidth: Dp,
-	formatTick: (Float) -> String,
-	markRadius: Dp,
+	formatTick: (Float) -> String = ::defaultTickLabel,
+	markRadius: Dp = TRACK_MARK_RADIUS,
+	minimumTickCount: Int = 4,
+	onScrub: ((Float) -> Unit)? = null,
+	onScrubEnd: ((Float) -> Unit)? = null,
+	snapTargets: (() -> List<Float>)? = null,
 ) {
 	val colors = LocalUmamoColors.current
 	val typography = LocalUmamoTypography.current
 	// Computed once per axis and shared by the tick lines and the labels: the canvas lambda re-executes on
 	// every playhead frame during a scrub, and ticks() does log10/pow work plus a list build per call.
-	val ticks = remember(axis) { axis.ticks() }
+	val ticks = remember(axis, minimumTickCount) { axis.ticks(minimumTickCount) }
+	// The axis and the callbacks reach the loop through latest-state holders, as a lane's do; see TrackLaneCallbacks.
+	val latestAxis = rememberUpdatedState(axis)
+	val latestCallbacks =
+		rememberUpdatedState(
+			TrackLaneCallbacks(
+				onTrackScrub = onScrub?.let { report -> { value, _ -> report(value) } },
+				onTrackScrubEnd = onScrubEnd,
+				snapTargets = snapTargets?.let { targets -> { _ -> targets() } },
+			),
+		)
+	val touchSlop = LocalViewConfiguration.current.touchSlop
+	val markRadiusPx = with(LocalDensity.current) { markRadius.toPx() }
 	Row(modifier = Modifier.fillMaxWidth().height(TRACK_RULER_HEIGHT).background(colors.headerBackground)) {
 		Box(modifier = Modifier.width(labelColumnWidth))
 		Box(modifier = Modifier.width(1.dp).fillMaxHeight().background(colors.divider))
-		Box(modifier = Modifier.weight(1f).fillMaxSize().clipToBounds()) {
+		Box(
+			modifier =
+				Modifier
+					.weight(1f)
+					.fillMaxSize()
+					.clipToBounds()
+					.pointerInput(markRadiusPx) { trackRulerScrubLoop(latestAxis, markRadiusPx, touchSlop, latestCallbacks) },
+		) {
 			Canvas(modifier = Modifier.fillMaxSize()) {
-				val inset = markRadius.toPx()
-
 				for (tick in ticks) {
-					val x = laneX(axis.fractionOf(tick), size.width, inset)
+					val x = laneX(axis.fractionOf(tick), size.width, markRadiusPx)
 					drawLine(colors.panelBorder, Offset(x, size.height * 0.5f), Offset(x, size.height), strokeWidth = 1f)
 				}
 
-				playhead?.let { value -> drawPlayhead(value, axis, colors.accent, inset) }
+				playhead?.let { value -> drawPlayhead(value, axis, colors.accent, markRadiusPx) }
 			}
 
 			// Tick labels ride above the canvas so they are not clipped by the lane below.  Each is centered

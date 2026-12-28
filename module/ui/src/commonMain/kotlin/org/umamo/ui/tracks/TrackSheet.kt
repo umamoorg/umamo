@@ -8,6 +8,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import org.umamo.ui.kit.menu.MenuItem
@@ -25,7 +26,7 @@ import org.umamo.ui.theme.UmamoIcon
  *   TrackRuler.kt               the ruler strip, its tick labels, and the default tick formatter
  *   TrackSheetRowViews.kt       one display line: the label cell, its chevron and menu, and the row's tone
  *   TrackLane.kt                one row's lane: its state and menu, and the surface the loops and draw run on
- *   TrackLanePointerInput.kt    the lane's hover loop and its tap / scrub / drag loop, over bundled callbacks
+ *   TrackLanePointerInput.kt    the lane's hover loop, and the tap / scrub / drag loop it shares with the ruler
  *   TrackLaneGeometry.kt        the pixel <-> domain mapping with the mark-radius inset, and the pick radius
  *   TrackSheetDraw.kt           the lane's draw pass: baseline, playhead, and marks
  *   TrackSheetMarquee.kt        the box-select marquee an owner stacks over its scrolling sheet
@@ -93,6 +94,16 @@ data class TrackLaneHit(
 )
 
 /**
+ * How far below the top of a [TrackSheet] one of its lines starts, in pixels.  The index one past the last line gives the
+ * height of the whole sheet.
+ *
+ * @param Int lineIndex The line's place among the ones shown ([flattenTrackRows]).
+ * @return Int The distance.
+ */
+fun Density.trackLineTop(lineIndex: Int): Int =
+	TRACK_RULER_HEIGHT.roundToPx() + lineIndex * (TRACK_ROW_HEIGHT.roundToPx() + TRACK_ROW_GAP.roundToPx())
+
+/**
  * A sheet of labelled tracks over one horizontal [axis], with a ruler, a playhead, and a resizable
  * label column.
  *
@@ -114,6 +125,10 @@ data class TrackLaneHit(
  *   whether Shift was held when the gesture began - so a Shift+click that MISSES a mark can decline to
  *   clear the selection the user was building.
  * @param Function?      onTrackScrubEnd       Invoked when such a drag is released, to commit the value it landed on.
+ * @param Function?      onRulerScrub          Invoked with the value under the pointer on a press on the ruler and on every
+ *   move of its drag.  Apart from [onTrackScrub], because a press on the ruler is about the playhead alone and one on
+ *   empty track may also mean something for the marks.  Null leaves the ruler inert.
+ * @param Function?      onRulerScrubEnd       Invoked when such a drag is released, to commit the value it landed on.
  * @param Function?      onMarkDrag            Invoked with the row, the dragged mark, and its live domain position on every
  *   move of a mark drag - what lets an owner preview a whole SELECTION following the one being dragged.
  * @param Function?      onMarkDragEnd         Invoked with the row, the dragged mark, and its released domain position.  Null
@@ -133,6 +148,7 @@ data class TrackLaneHit(
  * @param Function?      onLaneBounds          Reports each lane's window bounds, so a region gesture can resolve rows.
  * @param Function?      snapTargets           The domain values a drag latches onto while Ctrl is held, asked at most once per
  *   press, when Ctrl is first held, with the row and the mark pressed (null for empty track).
+ * @param Function?      rulerSnapTargets      The same for a drag on the ruler.
  * @param Dp             markRadius            Half-extent of a drawn mark, and the inset applied at both ends of the track region.
  */
 @Composable
@@ -149,6 +165,8 @@ fun TrackSheet(
 	onMarkClick: ((TrackRow, TrackKeyMark, Boolean) -> Unit)? = null,
 	onTrackScrub: ((TrackRow, Float, Boolean) -> Unit)? = null,
 	onTrackScrubEnd: ((TrackRow, Float) -> Unit)? = null,
+	onRulerScrub: ((Float) -> Unit)? = null,
+	onRulerScrubEnd: ((Float) -> Unit)? = null,
 	onMarkDrag: ((TrackRow, TrackKeyMark, Float) -> Unit)? = null,
 	onMarkDragEnd: ((TrackRow, TrackKeyMark, Float) -> Unit)? = null,
 	selectedMarkDragDelta: () -> Float? = { null },
@@ -157,6 +175,7 @@ fun TrackSheet(
 	onLaneHover: ((TrackRow, TrackLaneHit?) -> Unit)? = null,
 	onLaneBounds: ((TrackRow, Rect) -> Unit)? = null,
 	snapTargets: ((TrackRow, TrackKeyMark?) -> List<Float>)? = null,
+	rulerSnapTargets: (() -> List<Float>)? = null,
 	markRadius: Dp = TRACK_MARK_RADIUS,
 ) {
 	val lines = remember(rows, expandedKeys) { flattenTrackRows(rows, expandedKeys) }
@@ -167,6 +186,9 @@ fun TrackSheet(
 			labelColumnWidth = labelColumnWidth,
 			formatTick = formatTick,
 			markRadius = markRadius,
+			onScrub = onRulerScrub,
+			onScrubEnd = onRulerScrubEnd,
+			snapTargets = rulerSnapTargets,
 		)
 
 		for (line in lines) {

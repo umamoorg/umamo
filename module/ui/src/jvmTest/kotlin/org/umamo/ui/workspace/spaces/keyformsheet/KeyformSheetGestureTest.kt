@@ -360,13 +360,13 @@ class KeyformSheetGestureTest {
 	fun aHeldValueListsItsRowOpened() =
 		runComposeUiTest {
 			val harness = mountSheet(listOf(PanelIds.angleX))
-			assertNull(harness.sheetViewState.laneBounds[SheetRows.OPACITY], "drawable a keys nothing on Angle X")
+			assertNull(harness.reportedLane(SheetRows.OPACITY), "drawable a keys nothing on Angle X")
 
 			runOnIdle { harness.session.previewChannelEdit(KeyableTarget(KeyformOwner.Drawable(PanelIds.drawable), FormChannel.OPACITY), ChannelValue.Scalar(0.5f)) }
 			waitForIdle()
 
 			assertTrue(SheetRows.DRAWABLE in harness.sheetViewState.expandedKeys, "the newly held group opens")
-			assertNotNull(harness.sheetViewState.laneBounds[SheetRows.OPACITY], "its held row is on screen")
+			assertNotNull(harness.reportedLane(SheetRows.OPACITY), "its held row is on screen")
 
 			clickAt(chevronPoint(harness, SheetRows.DRAWABLE))
 			waitForIdle()
@@ -379,13 +379,13 @@ class KeyformSheetGestureTest {
 	fun aScrubOfAChannelKeyedNowhereListsNothing() =
 		runComposeUiTest {
 			val harness = mountSheet(listOf(PanelIds.angleX))
-			assertNull(harness.sheetViewState.laneBounds[SheetRows.PART], "the part keys nothing on Angle X")
+			assertNull(harness.reportedLane(SheetRows.PART), "the part keys nothing on Angle X")
 
 			runOnIdle { harness.session.previewChannelEdit(KeyableTarget(KeyformOwner.Part(SheetIds.part), FormChannel.DRAW_ORDER), ChannelValue.Scalar(600f)) }
 			waitForIdle()
 
-			assertNull(harness.sheetViewState.laneBounds[SheetRows.PART], "the part still lists nothing")
-			assertNull(harness.sheetViewState.laneBounds["${SheetRows.PART}/DRAW_ORDER"], "no draw order row appears")
+			assertNull(harness.reportedLane(SheetRows.PART), "the part still lists nothing")
+			assertNull(harness.reportedLane("${SheetRows.PART}/DRAW_ORDER"), "no draw order row appears")
 			assertTrue(SheetRows.PART !in harness.sheetViewState.expandedKeys, "no group opens for it")
 		}
 
@@ -401,6 +401,6 @@ class KeyformSheetGestureTest {
 			runOnIdle { harness.session.setParameterSelection(ParameterSelection.of(PanelIds.bodyX)) }
 			waitForIdle()
 			assertEquals(0, sheetCountOfText(PanelNames.ANGLE_X))
-			assertNotNull(harness.sheetViewState.laneBounds[SheetRows.DRAWABLE], "the Body X section lists its groups")
+			assertNotNull(harness.reportedLane(SheetRows.DRAWABLE), "the Body X section lists its groups")
 		}
 }

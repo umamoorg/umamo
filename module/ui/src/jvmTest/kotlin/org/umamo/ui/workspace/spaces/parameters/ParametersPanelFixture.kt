@@ -31,6 +31,7 @@ import androidx.compose.ui.test.MouseButton
 import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasAnyAncestor
+import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isFocused
@@ -118,9 +119,7 @@ import org.umamo.ui.viewport.initialLiveParams
 import org.umamo.ui.workspace.AreaScope
 import org.umamo.ui.workspace.HoveredSurface
 import org.umamo.ui.workspace.KeyableHover
-import org.umamo.ui.workspace.KeyformSheetViews
 import org.umamo.ui.workspace.LocalKeyableHover
-import org.umamo.ui.workspace.LocalKeyformSheetViews
 import org.umamo.ui.workspace.LocalRelationPick
 import org.umamo.ui.workspace.RelationPickController
 import org.umamo.ui.workspace.ShellOverlayState
@@ -154,6 +153,8 @@ import org.umamo.ui.workspace.shell.handleModalKeyLadder
 import org.umamo.ui.workspace.shell.releaseTextEntryOnPress
 import org.umamo.ui.workspace.shell.toShellKeyStroke
 import org.umamo.ui.workspace.spaces.keyformsheet.KeyformSheetSpace
+import org.umamo.ui.workspace.spaces.keyformsheet.KeyformSheetViews
+import org.umamo.ui.workspace.spaces.keyformsheet.LocalKeyformSheetViews
 import org.umamo.ui.workspace.spaces.outliner.OutlinerSpace
 import org.umamo.ui.workspace.spaces.sources.SourcesSpace
 import kotlin.math.PI
@@ -493,7 +494,7 @@ private fun keyedTriangle(id: DrawableId, axes: List<KeyformAxis>): Drawable {
  * @property String more                   The overflow chip a narrow header collapses into.
  * @property String trackGeometry          The keyform sheet's label for a geometry track.
  * @property String keyformInsert          The keyform sheet's Insert Key lane entry.
- * @property String keyformDelete          The keyform sheet's Delete Key lane entry.
+ * @property String keyformDelete          The keyform sheet's Delete Key(s) lane entry.
  * @property String selectDrawable         The keyform sheet's label entry that selects a drawable.
  * @property String selectPart             The keyform sheet's label entry that selects a part.
  * @property String sheetNoTracks          The keyform sheet's notice for a parameter nothing is keyed on.
@@ -781,6 +782,9 @@ internal class ParametersPanelHarness(
 	/** The size the keyform sheet is laid out at, when one is mounted. */
 	var sheetSize by mutableStateOf(DpSize(PANEL_SHEET_WIDTH, PANEL_SHEET_HEIGHT))
 
+	/** Whether the keyform sheet's area still shows it, when one is mounted. */
+	var sheetInTree by mutableStateOf(true)
+
 	/** The size the outliner is laid out at, when one is mounted; a short one makes its list scroll. */
 	var outlinerSize by mutableStateOf(DpSize(PANEL_OUTLINER_WIDTH, PANEL_OUTLINER_HEIGHT))
 
@@ -873,12 +877,27 @@ internal fun ComposeUiTest.mountParametersPanel(harness: ParametersPanelHarness)
 		)
 	}
 
+	if (harness.showKeyformSheet || harness.showOutliner) {
+		// A harness with a sheet has the pointer over it, as above; one with an outliner alone has it over no sheet.
+		val hovered = if (harness.showKeyformSheet) HoveredSurface(PANEL_SHEET_AREA_ID, SpaceKind.KeyformSheet) else null
+		harness.registry.registerAll(
+			clipboardCommands(
+				harness.session,
+				SessionAvailability(harness.session),
+				harness.clipboard,
+				harness.scrubCancel,
+				CommandRouting { hovered },
+				harness.keyformSheetViews,
+				pasteObjectsLauncher(pasteHost(harness.session), harness.clipboard),
+			),
+		)
+	}
+
 	if (harness.showOutliner) {
 		// The outliner's menu dispatches Select Hierarchy, Add Bone, and Add Warp Deformer through the registry.
 		// No selection handle: each reads the selection off the session.
 		harness.registry.registerAll(objectCommands(harness.session, null, SessionAvailability(harness.session)))
 		harness.registry.registerAll(addCommands(harness.session, CommandRouting { null }, SessionAvailability(harness.session)))
-		harness.registry.registerAll(clipboardCommands(harness.session, SessionAvailability(harness.session), harness.clipboard, harness.scrubCancel, pasteObjectsLauncher(pasteHost(harness.session), harness.clipboard)))
 	}
 
 	if (harness.showSources) {
@@ -927,7 +946,7 @@ internal fun ComposeUiTest.mountParametersPanel(harness: ParametersPanelHarness)
 				more = stringResource(Res.string.header_more),
 				trackGeometry = stringResource(Res.string.track_geometry),
 				keyformInsert = stringResource(Res.string.cmd_keyform_insert),
-				keyformDelete = stringResource(Res.string.cmd_keyform_delete),
+				keyformDelete = stringResource(Res.string.cmd_keyform_delete_keys),
 				selectDrawable = stringResource(Res.string.keyform_sheet_select_owner, stringResource(Res.string.owner_kind_drawable)),
 				selectPart = stringResource(Res.string.keyform_sheet_select_owner, stringResource(Res.string.owner_kind_part)),
 				sheetNoTracks = stringResource(Res.string.keyform_sheet_no_tracks),
@@ -1057,7 +1076,7 @@ internal fun ComposeUiTest.mountParametersPanel(harness: ParametersPanelHarness)
 							Box(modifier = Modifier.testTag(PANEL_ELSEWHERE_TAG).size(PANEL_ELSEWHERE_SIZE))
 						}
 
-						if (harness.showKeyformSheet) {
+						if (harness.showKeyformSheet && harness.sheetInTree) {
 							Box(modifier = Modifier.size(harness.sheetSize).testTag(PANEL_SHEET_TAG)) {
 								KeyformSheetSpace(harness.sheetScope)
 							}
@@ -1611,6 +1630,16 @@ internal fun ComposeUiTest.hoverMenuEntry(label: String) {
 @OptIn(ExperimentalTestApi::class)
 internal fun ComposeUiTest.popupShows(label: String): Boolean =
 	onAllNodes(hasText(label) and hasAnyAncestor(isPopup()), useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty()
+
+/**
+ * Whether the open menu's entry labelled [label] can be picked.
+ *
+ * @param String label The entry's label.
+ * @return Boolean True when it is listed and not grayed.
+ */
+@OptIn(ExperimentalTestApi::class)
+internal fun ComposeUiTest.menuEntryPickable(label: String): Boolean =
+	onAllNodes(hasText(label) and hasAnyAncestor(isPopup()) and hasClickAction()).fetchSemanticsNodes().isNotEmpty()
 
 /**
  * Where an open popup shows the text [label], in window pixels.

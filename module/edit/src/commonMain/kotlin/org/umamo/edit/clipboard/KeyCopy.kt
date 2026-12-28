@@ -1,0 +1,140 @@
+package org.umamo.edit.clipboard
+
+import org.umamo.edit.Pose
+import org.umamo.edit.SelectionTarget
+import org.umamo.edit.keyform.trackFormsOf
+import org.umamo.runtime.eval.poseValueLookup
+import org.umamo.runtime.keyform.axisIndexOf
+import org.umamo.runtime.model.Deformer
+import org.umamo.runtime.model.DeformerId
+import org.umamo.runtime.model.KeyformGrid
+import org.umamo.runtime.model.KeyformOwner
+import org.umamo.runtime.model.KeyformTrackRef
+import org.umamo.runtime.model.Parameter
+import org.umamo.runtime.model.ParameterId
+import org.umamo.runtime.model.PuppetModel
+
+/**
+ * Copied keys, with everything a paste needs to put them on a track.  It shares the tracks' grids with the document
+ * they were copied from, which is safe because a grid never changes, so no later edit reaches a copy.
+ *
+ * @property List<CopiedKeys>     keys      The keys, one entry for each track and parameter.
+ * @property Pose                 pose      What every parameter the copied tracks are keyed on was at.
+ * @property Set<SelectionTarget> selection The objects that were selected.
+ */
+class KeyCopy(
+	val keys: List<CopiedKeys>,
+	val pose: Pose,
+	val selection: Set<SelectionTarget>,
+) {
+	/** How many keys were copied. */
+	val count: Int get() = keys.sumOf { copied -> copied.values.size }
+}
+
+/**
+ * The keys copied from one track on one parameter.
+ *
+ * @property KeyformTrackRef track     The track.
+ * @property Parameter       parameter The parameter, as it was.
+ * @property List<Float>     values    Where on it the keys are, lowest first.
+ * @property KeyformGrid<*>  grid      The whole track, since a key holds a form for each key of the track's other
+ *   parameters, and the change it makes is measured from the track's form at the default.
+ * @property ShapeFit?       fit       What a shape has to have in common with these to take them, or null for a track that
+ *   holds values.
+ */
+class CopiedKeys(
+	val track: KeyformTrackRef,
+	val parameter: Parameter,
+	val values: List<Float>,
+	val grid: KeyformGrid<*>,
+	val fit: ShapeFit?,
+)
+
+/**
+ * What two shapes need in common for one to take the other's keys.
+ *
+ * @property DeformerId? parent The deformer whose space the stored positions are in, or null for the canvas.
+ * @property ShapeSize   size   What is stored.
+ */
+data class ShapeFit(val parent: DeformerId?, val size: ShapeSize)
+
+/** What a shape key stores a position for. */
+sealed interface ShapeSize {
+	/**
+	 * Every point of a mesh.
+	 *
+	 * @property Int pointCount How many points the mesh has.
+	 */
+	data class Mesh(val pointCount: Int) : ShapeSize
+
+	/**
+	 * Every point of a warp's lattice.
+	 *
+	 * @property Int rows    The lattice's rows.
+	 * @property Int columns The lattice's columns.
+	 */
+	data class Lattice(val rows: Int, val columns: Int) : ShapeSize
+
+	/** A bone's one pivot. */
+	data object Pivot : ShapeSize
+}
+
+/**
+ * What [owner]'s shape is made of and measured from.
+ *
+ * @param KeyformOwner owner The entity.
+ * @return ShapeFit? Its fit, or null when it is not in this model or has no shape.
+ */
+internal fun PuppetModel.shapeFitOf(owner: KeyformOwner): ShapeFit? =
+	when (owner) {
+		is KeyformOwner.Drawable -> {
+			drawables.firstOrNull { drawable -> drawable.id == owner.id }?.let { drawable ->
+				drawable.mesh?.let { mesh -> ShapeFit(drawable.parentDeformerId, ShapeSize.Mesh(mesh.localPositions.size / 2)) }
+			}
+		}
+
+		is KeyformOwner.Deformer -> {
+			deformerById[owner.id]?.let { deformer ->
+				when (deformer) {
+					is Deformer.Warp -> ShapeFit(deformer.parent, ShapeSize.Lattice(deformer.rows, deformer.columns))
+					is Deformer.Rotation -> ShapeFit(deformer.parent, ShapeSize.Pivot)
+				}
+			}
+		}
+
+		is KeyformOwner.Part, is KeyformOwner.Glue -> {
+			null
+		}
+	}
+
+/**
+ * Copies the keys [keys] names.
+ *
+ * @param List                 keys      The (track, parameter, key ordinal) triples.  One that names no key is passed over.
+ * @param Pose                 pose      The pose the editor shows.
+ * @param Set<SelectionTarget> selection The selected objects.
+ * @return KeyCopy? The copy, or null when [keys] names no key.
+ */
+fun PuppetModel.keyCopyOf(keys: List<Triple<KeyformTrackRef, Parameter, Int>>, pose: Pose, selection: Set<SelectionTarget>): KeyCopy? {
+	val copied =
+		keys
+			.groupBy { (track, parameter, _) -> track to parameter.id }
+			.mapNotNull { (place, group) ->
+				val (track, parameterId) = place
+				val grid = trackFormsOf(track)?.grid ?: return@mapNotNull null
+				val axis = grid.axes.getOrNull(grid.axisIndexOf(parameterId)) ?: return@mapNotNull null
+				val values = group.mapNotNull { (_, _, keyIndex) -> axis.keys.getOrNull(keyIndex) }.distinct().sorted()
+				val fit = if (track is KeyformTrackRef.Geometry) shapeFitOf(track.owner) else null
+
+				if (values.isEmpty()) null else CopiedKeys(track, group.first().second, values, grid, fit)
+			}
+
+	if (copied.isEmpty()) {
+		return null
+	}
+
+	val valueAt = poseValueLookup(pose)
+	val keyedOn = copied.flatMapTo(LinkedHashSet<ParameterId>()) { entry -> entry.grid.axes.map { axis -> axis.parameterId } }
+
+	return KeyCopy(copied, keyedOn.associateWith(valueAt), selection)
+}

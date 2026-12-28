@@ -5,7 +5,6 @@ import org.umamo.edit.ActiveSelectTool
 import org.umamo.edit.EditorSession
 import org.umamo.edit.MeshSelectMode
 import org.umamo.edit.SelectableKind
-import org.umamo.edit.editsElements
 import org.umamo.edit.invertMeshSelection
 import org.umamo.edit.invertObjectSelection
 import org.umamo.edit.invertObjectSelectionOfKind
@@ -24,9 +23,9 @@ import org.umamo.ui.action.CommandState
 import org.umamo.ui.action.CommandTable
 import org.umamo.ui.resources.*
 import org.umamo.ui.theme.LocalUmamoIcons
-import org.umamo.ui.workspace.KeyformSheetViews
 import org.umamo.ui.workspace.SpaceKind
 import org.umamo.ui.workspace.SpaceScope
+import org.umamo.ui.workspace.spaces.keyformsheet.KeyformSheetViews
 
 /** The by-kind pairs, in the order their families list them. */
 private val selectableKindCommands: List<SelectableKindCommands> =

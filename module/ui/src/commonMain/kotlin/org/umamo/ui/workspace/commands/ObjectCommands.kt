@@ -2,12 +2,9 @@ package org.umamo.ui.workspace.commands
 
 import org.umamo.edit.EditorSession
 import org.umamo.edit.SelectionOps
-import org.umamo.edit.SelectionTarget
-import org.umamo.edit.change.VisibilityChange
 import org.umamo.edit.structure.hideUnselected
+import org.umamo.edit.structure.toggleVisibility
 import org.umamo.edit.structure.unhideAll
-import org.umamo.edit.structure.visibilityOf
-import org.umamo.edit.structure.withSelectionVisibility
 import org.umamo.ui.action.Command
 import org.umamo.ui.action.CommandHint
 import org.umamo.ui.action.CommandTable
@@ -45,16 +42,7 @@ internal fun objectCommands(
 			val active = current?.active
 
 			if (editorSession != null && active != null && !current.isEmpty) {
-				// Flip relative to the active target's current state, applied to the whole selection, so a
-				// mixed selection toggles consistently rather than each entity independently.
-				val newVisible = !editorSession.model.value.visibilityOf(active)
-				val change =
-					when (active) {
-						is SelectionTarget.Part -> VisibilityChange.Part(active.id, newVisible)
-						is SelectionTarget.Drawable -> VisibilityChange.Drawable(active.id, newVisible)
-						is SelectionTarget.Deformer -> VisibilityChange.Deformer(active.id, newVisible)
-					}
-				editorSession.mutate(change) { model -> model.withSelectionVisibility(current.targets, newVisible) }
+				editorSession.toggleVisibility(active, current.targets)
 			}
 		},
 		// Object mode only, so Shift+H and Alt+H stay free for hiding mesh elements in Edit mode.
@@ -72,8 +60,8 @@ internal fun objectCommands(
 		) {
 			editorSession?.unhideAll()
 		},
-		// Select Hierarchy: with a target argument (the outliner context menu passes its row) the row's
-		// subtree replaces the selection; without one (the palette) the current selection expands in place.
+		// Select Hierarchy: with an argument (what an outliner row's menu acts on) the subtrees of those objects
+		// replace the selection; without one (the palette) the current selection expands in place.
 		Command(
 			"outliner.selectHierarchy",
 			title = Res.string.cmd_outliner_select_hierarchy,

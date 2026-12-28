@@ -6,6 +6,8 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
@@ -20,7 +22,11 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.input.pointer.pointerHoverIcon
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.isPrimaryPressed
+import androidx.compose.ui.input.pointer.isSecondaryPressed
+import androidx.compose.ui.input.pointer.isTertiaryPressed
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import kotlinx.coroutines.flow.MutableStateFlow
 import org.umamo.edit.EditorMode
@@ -32,6 +38,7 @@ import org.umamo.edit.keyform.TrackKeyDragAnchor
 import org.umamo.edit.shownHeldTracks
 import org.umamo.runtime.model.KeyformTrackRef
 import org.umamo.runtime.model.Parameter
+import org.umamo.runtime.model.ParameterId
 import org.umamo.ui.kit.SCROLLBAR_THICKNESS
 import org.umamo.ui.kit.VerticalScrollbarOverlay
 import org.umamo.ui.kit.holdsHoverIcon
@@ -42,6 +49,8 @@ import org.umamo.ui.theme.LocalUmamoColors
 import org.umamo.ui.theme.LocalUmamoCursors
 import org.umamo.ui.theme.umamoPointerIcon
 import org.umamo.ui.tracks.TRACK_MARK_RADIUS
+import org.umamo.ui.tracks.TrackAxis
+import org.umamo.ui.tracks.TrackRuler
 import org.umamo.ui.tracks.TrackSheetBackdrop
 import org.umamo.ui.tracks.TrackSheetMarqueeOverlay
 import org.umamo.ui.tracks.TrackSheetSeparatorOverlay
@@ -49,16 +58,15 @@ import org.umamo.ui.tracks.TrackWindow
 import org.umamo.ui.tracks.TrackWindowScrollbar
 import org.umamo.ui.tracks.trackWindowGestures
 import org.umamo.ui.workspace.AreaScope
-import org.umamo.ui.workspace.KeyformSheetSurface
-import org.umamo.ui.workspace.LocalKeyformSheetViews
 
 /*
  * The keyform sheet space.  This file is the body's entry point; the rest of the package, by role:
  *
  *   KeyformSheetHeaderControls.kt   the area header's controls: the track-kind filter
  *   KeyformSheetViewState.kt        the view state the header and the body share
- *   KeyformSheetSection.kt          one parameter's section: its header, its tracks, and the empty notice
+ *   KeyformSheetSection.kt          one parameter's section: its header, its ruler and tracks, and the empty notice
  *   KeyformSheetMenus.kt            the entries of the lane and row label context menus
+ *   KeyformSheetReveal.kt           the scroll that shows given keys, opening what they are folded into
  *   KeyformSheetLabels.kt           the localized chrome
  *
  * and, free of Compose so commonTest pins them directly:
@@ -72,12 +80,19 @@ import org.umamo.ui.workspace.LocalKeyformSheetViews
  * (KeyformKeySelection.kt).
  */
 
+/** The range the ruler shows while no parameter is targeted. */
+private val UNTARGETED_AXIS = TrackAxis(-1f, 1f)
+
+/** The fewest ticks that rule [UNTARGETED_AXIS] at -1, 0, and 1. */
+private const val UNTARGETED_TICK_COUNT = 2
+
 /**
  * The keyform sheet: for each parameter targeted in the Parameters panel, one track per (item, channel)
  * keyed on it, with the marks laid out across that parameter's authored range.
  *
  * One section per targeted parameter, stacked under a single scroll, because a linked pad targets both of
- * its axes at once and a single-section sheet would show only half of what the panel says is selected.  This
+ * its axes at once and a single-section sheet would show only half of what the panel says is selected.  A
+ * parameter with nothing keyed on it still gets its ruler, so the pose can be set where its first keys go.  This
  * composable is the wiring: it derives the sections, holds the scroll and the drag cursor, registers the
  * area's command surface, and hands each section to [KeyformSheetSection].
  *
@@ -157,6 +172,7 @@ internal fun KeyformSheetSpace(scope: AreaScope) {
 			Modifier
 				.fillMaxSize()
 				.background(colors.panelBackground)
+				.tracksHeldPointer(viewState)
 				// Only while a drag is live: otherwise the label column's own hover cursors, and the separator band's,
 				// keep winning over this.
 				.holdsHoverIcon(umamoPointerIcon(LocalUmamoCursors.ewScroll), held = horizontalDrag, resting = LocalRestingPointerIcon.current)
@@ -176,10 +192,6 @@ internal fun KeyformSheetSpace(scope: AreaScope) {
 				modifier = Modifier.padding(end = SCROLLBAR_THICKNESS),
 			)
 
-			if (puppet == null || targetedParameters.isEmpty()) {
-				return@Box
-			}
-
 			// The filter is a projection INPUT, not a draw-time skip: a filtered-out track has to be absent
 			// from the row tree so an owner left with nothing loses its group row too, and so a summary mark
 			// never stands for a key the sheet is not showing.
@@ -189,12 +201,17 @@ internal fun KeyformSheetSpace(scope: AreaScope) {
 				}
 			val projections =
 				remember(puppet, targetedParameters, labels, filter, heldTracks, sessionPose) {
-					targetedParameters.map { parameter ->
-						parameter to keyformSheetRows(puppet, parameter.id, labels, filter, heldTracks, sessionPose[parameter.id] ?: parameter.default)
-					}
+					puppet
+						?.let { model ->
+							targetedParameters.map { parameter ->
+								parameter to keyformSheetRows(model, parameter.id, labels, filter, heldTracks, sessionPose[parameter.id] ?: parameter.default)
+							}
+						}.orEmpty()
 				}
 
-			if (!viewState.seeded) {
+			// Not before a parameter is targeted: with no sections there are no groups, and a seed of none would leave
+			// every group folded once there are.
+			if (!viewState.seeded && projections.isNotEmpty()) {
 				// In a SideEffect so it runs only for APPLIED compositions: an abandoned composition rolls back
 				// the snapshot write to expandedKeys but not the plain seeded gate, which would strand the sheet
 				// all-collapsed forever - indistinguishable from a rig with nothing keyed.
@@ -216,15 +233,8 @@ internal fun KeyformSheetSpace(scope: AreaScope) {
 				openedHeldGroups = heldGroupKeys
 
 				if (newlyHeld.isNotEmpty()) {
-					viewState.expandedKeys = viewState.expandedKeys + newlyHeld
+					viewState.expandedKeys += newlyHeld
 				}
-			}
-
-			if (projections.all { (_, projection) -> projection.rows.isEmpty() }) {
-				val everythingFiltered = projections.any { (_, projection) -> projection.hiddenByFilter }
-				EmptySheetNotice(emptySheetMessage(everythingFiltered), Modifier.fillMaxSize())
-
-				return@Box
 			}
 
 			// Dragging one mark of a multi-key selection drags the whole selection, which means resolving refs
@@ -235,9 +245,9 @@ internal fun KeyformSheetSpace(scope: AreaScope) {
 			val dragSelectedKeys: (Float, TrackKeyDragAnchor?, Boolean) -> Unit = { fraction, anchor, commit ->
 				viewState.dragKeySelection(session, currentProjections.value, fraction, anchor, commit)
 			}
-			// After both early returns on purpose: a sheet with nothing to show offers the shell's commands
-			// nothing, so they fall through to a sheet that does.
-			KeyformSheetSurfaceEffect(scope.areaId, session, viewState, projections, dragSelectedKeys)
+			val sectionTracks = remember { HashMap<ParameterId, BringIntoViewRequester>() }
+			val revealKeys = rememberKeyReveal(session, viewState, projections, scrollState, sectionTracks)
+			KeyformSheetSurfaceEffect(scope.areaId, session, viewState, projections, dragSelectedKeys, revealKeys)
 			// ONE outer scroll over all the sections; each TrackSheet lays its rows out eagerly for exactly this
 			// reason (a lazy list nested in a scroll fights it for the gesture).
 			Column(
@@ -247,6 +257,15 @@ internal fun KeyformSheetSpace(scope: AreaScope) {
 						.padding(end = SCROLLBAR_THICKNESS)
 						.verticalScroll(scrollState),
 			) {
+				if (projections.isEmpty()) {
+					TrackRuler(
+						axis = viewState.window.axisOver(UNTARGETED_AXIS),
+						playhead = null,
+						labelColumnWidth = viewState.labelColumnWidth,
+						minimumTickCount = UNTARGETED_TICK_COUNT,
+					)
+				}
+
 				for ((parameter, projection) in projections) {
 					key(parameter.id) {
 						val collapsed = parameter.id in viewState.collapsedParameters
@@ -266,11 +285,8 @@ internal fun KeyformSheetSpace(scope: AreaScope) {
 							},
 						)
 
-						if (collapsed) {
-							// Folded: the header alone, so a linked pad's other axis is one click away.
-						} else if (projection.rows.isEmpty()) {
-							EmptySheetNotice(emptySheetMessage(projection.hiddenByFilter), Modifier.fillMaxWidth())
-						} else {
+						// Folded, the header stands alone, so a linked pad's other axis is one click away.
+						if (!collapsed) {
 							KeyformSheetSection(
 								parameter = parameter,
 								projection = projection,
@@ -299,8 +315,13 @@ internal fun KeyformSheetSpace(scope: AreaScope) {
 										maxOf(parameter.max, parameter.min) - minOf(parameter.max, parameter.min),
 									)
 								},
-								onLaneBounds = { row, bounds -> viewState.laneBounds[row.key] = bounds },
+								onLaneBounds = { row, bounds -> viewState.laneBounds[SheetLane(parameter.id, row.key)] = bounds },
+								modifier = Modifier.bringIntoViewRequester(sectionTracks.getOrPut(parameter.id) { BringIntoViewRequester() }),
 							)
+
+							if (projection.rows.isEmpty()) {
+								EmptySectionNotice(emptySectionMessage(projection.hiddenByFilter), viewState.labelColumnWidth)
+							}
 						}
 					}
 				}
@@ -342,8 +363,8 @@ internal fun KeyformSheetSpace(scope: AreaScope) {
 }
 
 /**
- * Registers this area's command surface with the shell's open-sheet registry for as long as the sheet has
- * something to show.
+ * Registers this area's command surface with the shell's open-sheet registry for as long as the sheet is open, with
+ * tracks to show or none: the ruler zooms and is dragged either way.
  *
  * The sheet's commands live at shell level, since per-area commands would let two open sheets clobber each
  * other in the last-write-wins registry.  The lambdas read the live view state and the current projections
@@ -356,6 +377,7 @@ internal fun KeyformSheetSpace(scope: AreaScope) {
  * @param List                  projections      Each targeted parameter and its tracks.
  * @param Function              dragSelectedKeys Previews or applies a drag of the whole selection; a nudge applies one,
  *   with no hand.
+ * @param Function              revealKeys       Scrolls the sheet to keys.
  */
 @Composable
 private fun KeyformSheetSurfaceEffect(
@@ -364,10 +386,12 @@ private fun KeyformSheetSurfaceEffect(
 	viewState: KeyformSheetViewState,
 	projections: List<Pair<Parameter, KeyformSheetProjection>>,
 	dragSelectedKeys: (Float, TrackKeyDragAnchor?, Boolean) -> Unit,
+	revealKeys: (Set<TrackKeyRef>) -> Unit,
 ) {
 	val keyformSheetViews = LocalKeyformSheetViews.current
 	val currentProjections = rememberUpdatedState(projections)
 	val currentDragSelectedKeys = rememberUpdatedState(dragSelectedKeys)
+	val currentRevealKeys = rememberUpdatedState(revealKeys)
 	DisposableEffect(keyformSheetViews, areaId) {
 		if (keyformSheetViews == null) {
 			onDispose {}
@@ -383,7 +407,7 @@ private fun KeyformSheetSurfaceEffect(
 			val surface =
 				KeyformSheetSurface(
 					selectedTracks = ::selectedTracks,
-					hasSelection = { session?.keySelection?.value?.isNotEmpty() == true },
+					hasSelection = { selectedTracks().isNotEmpty() },
 					frameAll = { viewState.window = TrackWindow.Full },
 					armBoxSelect = { viewState.boxSelectArmed = true },
 					boxSelectArmed = { viewState.boxSelectArmed },
@@ -391,9 +415,31 @@ private fun KeyformSheetSurfaceEffect(
 					// The same path a mark drag commits through, so a nudge and a drag cannot disagree about
 					// clamping or about where the selection points afterwards.
 					nudgeSelection = { fraction -> currentDragSelectedKeys.value(fraction, null, true) },
+					pointerHeld = { viewState.pointerHeld },
+					reveal = { keys -> currentRevealKeys.value(keys) },
 				)
 			keyformSheetViews.register(areaId, surface)
 			onDispose { keyformSheetViews.unregister(areaId, surface) }
 		}
 	}
 }
+
+/**
+ * Keeps [KeyformSheetViewState.pointerHeld] up to date from this element, and takes nothing from the gestures that hold the
+ * pointer.
+ *
+ * A right button alone does not count.  It opens a menu, which then has the pointer, so its release may never arrive.
+ *
+ * @param KeyformSheetViewState viewState The area's view state.
+ * @return Modifier This modifier with the tracking on it.
+ */
+private fun Modifier.tracksHeldPointer(viewState: KeyformSheetViewState): Modifier =
+	pointerInput(viewState) {
+		awaitPointerEventScope {
+			while (true) {
+				val event = awaitPointerEvent(PointerEventPass.Initial)
+				val rightButtonAlone = event.buttons.isSecondaryPressed && !event.buttons.isPrimaryPressed && !event.buttons.isTertiaryPressed
+				viewState.pointerHeld = !rightButtonAlone && event.changes.any { change -> change.pressed }
+			}
+		}
+	}

@@ -22,7 +22,7 @@ import org.umamo.ui.tracks.shownMarks
  *
  * @param Rect             region              The marquee, in window coordinates.
  * @param List             projections         Each targeted parameter and its tracks.
- * @param Map              laneBounds          Each row key's last reported window bounds.
+ * @param Map              laneBounds          Each lane's last reported window bounds.
  * @param Float            markRadiusPx        The sheet's mark radius, which is also its lane end inset.
  * @param TrackWindow      window              The visible slice of each parameter's range, shared by every section.
  * @param Set<String>      expandedKeys        The open group rows, which decide which lanes exist.
@@ -32,7 +32,7 @@ import org.umamo.ui.tracks.shownMarks
 internal fun keysWithin(
 	region: Rect,
 	projections: List<Pair<Parameter, KeyformSheetProjection>>,
-	laneBounds: Map<String, Rect>,
+	laneBounds: Map<SheetLane, Rect>,
 	markRadiusPx: Float,
 	window: TrackWindow,
 	expandedKeys: Set<String>,
@@ -50,7 +50,7 @@ internal fun keysWithin(
 
 		for (line in flattenTrackRows(projection.rows, expandedKeys)) {
 			val row = line.row
-			val bounds = laneBounds[row.key] ?: continue
+			val bounds = laneBounds[SheetLane(parameter.id, row.key)] ?: continue
 			// A track row's marks are its keys and a group row's are its summary.  A blend-shape row has
 			// neither: a blend binding is not a keyform grid, so it has no keys a selection could act on.
 			val selectable = row.key in projection.groupRowKeys || projection.tracksByRowKey.containsKey(row.key)

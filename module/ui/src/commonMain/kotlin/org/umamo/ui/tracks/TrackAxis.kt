@@ -162,6 +162,21 @@ data class TrackWindow(
 		return TrackWindow(newStart, newStart + span)
 	}
 
+	/**
+	 * This window panned just far enough to show everything between two places, or unchanged when it already does.  With too
+	 * little room for all of it, the window starts at the first place.
+	 *
+	 * @param Float from The first place to show, as a fraction of the full domain.
+	 * @param Float to   The last, likewise.
+	 * @return TrackWindow The window, as wide as this one.
+	 */
+	fun pannedToShow(from: Float, to: Float): TrackWindow =
+		when {
+			from < start || to - from > span -> pannedBy(from - start)
+			to > end -> pannedBy(to - end)
+			else -> this
+		}
+
 	companion object {
 		/** The whole domain - what "frame all" resets to. */
 		val Full: TrackWindow = TrackWindow()

@@ -26,6 +26,15 @@ import org.umamo.ui.workspace.editorstate.stringListOf
 internal const val KEYFORM_SHEET_VIEW_STATE_KEY = "keyformSheet"
 
 /**
+ * One lane of the sheet.  The row alone does not say which: a track keyed on two targeted parameters has a lane in both of
+ * their sections.
+ *
+ * @property ParameterId parameterId The parameter of the section it is in.
+ * @property String      rowKey      The key of its row there.
+ */
+internal data class SheetLane(val parameterId: ParameterId, val rowKey: String)
+
+/**
  * The keyform sheet's per-area view state: the label column's width, which groups are open, the zoom window.
  *
  * On the AreaScope rather than the session because these are how one area is LOOKING at the rig, not what
@@ -86,6 +95,9 @@ internal class KeyformSheetViewState : PersistentSpaceState {
 	 */
 	var dragPreviewFraction: Float? by mutableStateOf(null)
 
+	/** Whether the pointer is held down on the sheet.  Read only as a command is offered or run, so not observed. */
+	var pointerHeld: Boolean = false
+
 	/**
 	 * Where each lane sits, in WINDOW coordinates, so a marquee drawn over the whole scrolling sheet can
 	 * say which rows it crossed without either side knowing the other's scroll offset.
@@ -93,7 +105,7 @@ internal class KeyformSheetViewState : PersistentSpaceState {
 	 * A plain map rather than snapshot state: it is written during layout and only ever read when a
 	 * marquee is released, so observing it would recompose the sheet on every scroll for nothing.
 	 */
-	val laneBounds: MutableMap<String, Rect> = mutableMapOf()
+	val laneBounds: MutableMap<SheetLane, Rect> = mutableMapOf()
 
 	/** Whether GEOMETRY tracks are listed. */
 	var showGeometry: Boolean by mutableStateOf(true)
@@ -108,8 +120,8 @@ internal class KeyformSheetViewState : PersistentSpaceState {
 	val isUnfiltered: Boolean get() = showGeometry && showChannels && showBlendShapes
 
 	/**
-	 * The keyform sheet's member of its area block.  The marquee arm, the drag preview, and the lane bounds are a
-	 * gesture in flight and layout bookkeeping, so they are not written.
+	 * The keyform sheet's member of its area block.  The marquee arm, the drag preview, the held pointer, and
+	 * the lane bounds are a gesture in flight and layout bookkeeping, so they are not written.
 	 *
 	 * @return JsonObject The member, every known key named.
 	 */

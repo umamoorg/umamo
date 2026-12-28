@@ -164,14 +164,53 @@ internal fun EditorSession.deleteTargetKeepingRest(target: SelectionTarget, casc
  */
 internal fun EditorSession.deleteSelectionKeepingRest(): Boolean {
 	val targets = deletionTargets() ?: return false
-	val before = model.value
-	val deleted = before.withObjectsDeletedKeepingRest(partIds = emptyList(), targets.drawableIds, targets.deformerIds)
 
-	if (!commitDeletion(DrawableChange.DeleteObjects(targets.drawableIds, targets.deformerIds), deleted.model)) {
+	return deleteObjects(partIds = emptyList(), cascade = false, targets.drawableIds, targets.deformerIds)
+}
+
+/**
+ * Deletes every entity of [targets] as ONE undo step, for an Outliner row's delete, which takes parts too.  What a
+ * deleted deformer carried is kept in place as in [deleteTargetKeepingRest].
+ *
+ * @param Set<SelectionTarget> targets The entities to delete.
+ * @param Boolean              cascade For the parts, true to delete each with its subtree, false to ungroup; the rest ignore it.
+ */
+internal fun EditorSession.deleteTargetsKeepingRest(targets: Set<SelectionTarget>, cascade: Boolean) {
+	val single = targets.singleOrNull()
+
+	if (single != null) {
+		deleteTargetKeepingRest(single, cascade)
+
+		return
+	}
+
+	val current = model.value
+	deleteObjects(
+		partIds = current.parts.map { part -> part.id }.filter { partId -> SelectionTarget.Part(partId) in targets },
+		cascade = cascade,
+		drawableIds = current.drawables.map { drawable -> drawable.id }.filter { drawableId -> SelectionTarget.Drawable(drawableId) in targets },
+		deformerIds = current.deformers.map { deformer -> deformer.id }.filter { deformerId -> SelectionTarget.Deformer(deformerId) in targets },
+	)
+}
+
+/**
+ * Deletes the objects named as one undo step, and says which of what stays could not be kept in place.
+ *
+ * @param List<PartId>     partIds     The parts to delete.
+ * @param Boolean          cascade     True to delete each part with its subtree, false to ungroup it.
+ * @param List<DrawableId> drawableIds The drawables to delete.
+ * @param List<DeformerId> deformerIds The warps and bones to delete.
+ * @return Boolean True when a step was recorded.
+ */
+private fun EditorSession.deleteObjects(partIds: List<PartId>, cascade: Boolean, drawableIds: List<DrawableId>, deformerIds: List<DeformerId>): Boolean {
+	val before = model.value
+	val deleted = before.withObjectsDeletedKeepingRest(partIds, cascade, drawableIds, deformerIds)
+
+	if (!commitDeletion(DrawableChange.DeleteObjects(drawableIds, deformerIds, partIds), deleted.model)) {
 		return false
 	}
 
-	reportRehome(before, deleted, "deleted ${targets.deformerIds.size} deformer(s) and ${targets.drawableIds.size} drawable(s)")
+	reportRehome(before, deleted, "deleted ${partIds.size} part(s), ${deformerIds.size} deformer(s), and ${drawableIds.size} drawable(s)")
 
 	return true
 }
@@ -184,7 +223,7 @@ internal fun EditorSession.deleteSelectionKeepingRest(): Boolean {
  */
 internal fun EditorSession.cutObjects(objects: ObjectCopy) {
 	val before = model.value
-	val cut = before.withObjectsDeletedKeepingRest(objects.model.parts.map { part -> part.id }, objects.model.drawables.map { drawable -> drawable.id }, objects.deformerIds)
+	val cut = before.withObjectsDeletedKeepingRest(objects.model.parts.map { part -> part.id }, cascade = true, objects.model.drawables.map { drawable -> drawable.id }, objects.deformerIds)
 
 	if (!commitDeletion(ClipboardChange.Cut(objects.targets.toList()), cut.model)) {
 		return
@@ -198,19 +237,20 @@ internal fun EditorSession.cutObjects(objects: ObjectCopy) {
 /**
  * This model without the objects named, what a deleted deformer carried falling to its parent and kept where it rests.
  *
- * @param List<PartId>     partIds     The parts to delete, each with everything in it.
+ * @param List<PartId>     partIds     The parts to delete.
+ * @param Boolean          cascade     True to delete each part with everything in it, false to ungroup it.
  * @param List<DrawableId> drawableIds The drawables to delete.
  * @param List<DeformerId> deformerIds The warps and bones to delete.
  * @return ChildrenRehomed The model, and which of what stays could not be kept in place.
  */
-private fun PuppetModel.withObjectsDeletedKeepingRest(partIds: List<PartId>, drawableIds: List<DrawableId>, deformerIds: List<DeformerId>): ChildrenRehomed {
+private fun PuppetModel.withObjectsDeletedKeepingRest(partIds: List<PartId>, cascade: Boolean, drawableIds: List<DrawableId>, deformerIds: List<DeformerId>): ChildrenRehomed {
 	val unconvertedDrawables = LinkedHashSet<DrawableId>()
 	val unconvertedDeformers = LinkedHashSet<DeformerId>()
 	// The art goes first, and then the deformers with the deepest first, by depth and not by the list's order, which a
 	// re-parented deformer is at the end of.  Whatever a deformer still carries at its turn is then staying, so nothing
 	// that is going away is re-expressed or counted among what could not be kept, and nothing that stays is measured
 	// through a deformer that could not be.
-	var current = partIds.fold(this) { model, partId -> model.withPartDeleted(partId, cascade = true) }.withDrawablesDeleted(drawableIds.toSet())
+	var current = partIds.fold(this) { model, partId -> model.withPartDeleted(partId, cascade) }.withDrawablesDeleted(drawableIds.toSet())
 
 	for (deformerId in deformerIds.sortedByDescending { deformerId -> deformerChain(deformerId).size }) {
 		val kept = childrenRehomed(current, current.withDeformerDeleted(deformerId, emptyMap()), current.childrenLeftBy(deformerId))

@@ -17,6 +17,9 @@ Umamo is early alpha.
 * Bones: Pose Mode can now grab, rotate, and scale bones and key them to parameters.  Insert Key by Type(K) has a new Bone choice.
 * Format: CMO3 and MOC3 import now reads Cubism skinning back into a single mesh with bone weights instead of separate meshes held together with glue.
 * Format: CMO3 and MOC3 export now shows a notice when bone weights or bone envelopes can not be written exactly.
+* Keyform Sheet: Cut(Ctrl+X), Copy(Ctrl+C), and Paste(Ctrl+V) for keys.
+* Keyform Sheet: The ruler is now always shown and can be dragged to move the playhead.
+* Keyform Sheet: Pasting keys now scrolls the sheet to them.
 * Keymap: The Cubism preset now has Shift+D for Duplicate.
 * MIDI: MIDI controllers can now be used as an input device.  This is off by default and can be turned on in Settings -> MIDI.
 * MIDI: Buttons and pads can be bound to commands in the Keybindings settings alongside keyboard shortcuts.
@@ -25,6 +28,7 @@ Umamo is early alpha.
 * Object Mode: Cut(Ctrl+X), Copy(Ctrl+C), and Paste(Ctrl+V) for drawables, parts, bones, and warp deformers in the same puppet.
 * Object Mode: Delete(X) deletes the selected drawables, bones, and warp deformers while keeping anything under them in place.
 * Object Mode: Set Parent and Clear Parent move the selected objects under the active deformer, or out to the root, while keeping them in place.
+* Operation Strip: Pasted keys can be moved to their original values, scaled to the range of the parameter, or replace the keys between them.
 * Properties: The position, length, angle, and scale of a bone can now be edited.  These were read-only for rotation deformers.
 * Properties: New Vertex Groups section for drawables and Envelope section for bones on the Data tab.
 * Settings: New settings:
@@ -52,6 +56,7 @@ Umamo is early alpha.
 * Object Mode: Grabbing, rotating, or scaling an object is now refused with a notice while a deformer above it is holding an unkeyed pose, since the object would land in the wrong place.
 * Object Mode: Selection to Cursor, Selection to Active, and Selection to Grid now move every selected object to its own target, including objects inside of another selected object.
 * Operation Strip: Add Warp Deformer, Subdivide Lattice, and To Shape now start from the last used settings.
+* Outliner: The menu of a selected row now acts on every selected row instead of only the one clicked.  This applies to Select Hierarchy, Toggle Visibility, Toggle Selectability, Delete, and Delete Hierarchy.
 * Outliner: The Armature row is now named Deformers.  Armature is being reused for a future bone only skeleton feature.
 * Parameters: Long parameter names now stay on one line and end in an ellipsis.
 * Pose Mode: Opacity, Colors, and All in the Insert Key by Type(K) pie menu have moved over by one to make room for Bone.
@@ -68,6 +73,9 @@ Umamo is early alpha.
 * Format: CMO3 export now updates which part a drawable or part belongs to after it is moved, and writes it for parts created in Umamo.
 * Format: CMO3 import and export now keep the IDs of glues.
 * Format: MOC3 export for Cubism 4.2 and later no longer writes files that the runtime rejects.  This happened with puppets that had no blend shapes and in Cubism 5.3 with puppets that had no isolated parts.
+* Keyform Sheet: When using box select across the same object on two axes on a linked parameter it now selects the correct keys.
+* Keyform Sheet: Deleting every key of a warp deformer or bone now removes them all and leaves it unkeyed.
+* Keyform Sheet: Deleting every key on one parameter of an object keyed on two or more now leaves it as it is at the default value of that parameter.
 * Keyform Sheet: The playhead now follows a change to the default value of a parameter that has not been moved yet.
 * Object Mode: Rotating and scaling around the Active Element now works when the active object is inside of another selected object.
 * Outliner: Dragging a warp deformer under a scaled rotation deformer no longer resizes the rotation deformers inside of it.

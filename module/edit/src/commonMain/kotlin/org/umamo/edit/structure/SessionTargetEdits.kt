@@ -2,7 +2,6 @@ package org.umamo.edit.structure
 
 import org.umamo.edit.EditorSession
 import org.umamo.edit.SelectionTarget
-import org.umamo.edit.change.Change
 import org.umamo.edit.change.DeformerChange
 import org.umamo.edit.change.DrawableChange
 import org.umamo.edit.change.PartChange
@@ -10,36 +9,29 @@ import org.umamo.edit.change.VisibilityChange
 import org.umamo.edit.subtreeTargets
 
 /*
- * Target-aware convenience edits on an EditorSession: a single selectable entity (part/drawable/deformer)
- * is toggled or renamed as one undo step, and the subtree variants (a Blender-style Shift+Click on an
- * outliner restriction icon) flip a whole outliner subtree in one step.  These dispatch the right
- * Change + transform per target kind so call sites (the outliner's per-row eye and inline rename) stay a
- * thin one-liner.  The selection-wide visibility toggle stays separate (see withSelectionVisibility) —
- * that one flips the whole selection.  Hide Unselected and Unhide All act on the whole document, each as
- * one step.
+ * Target-aware convenience edits on an EditorSession, each one undo step: an entity (part/drawable/deformer) is
+ * renamed, or toggled with others following it - the rest of a selection, or its outliner subtree (a Blender-style
+ * Shift+Click on an outliner restriction icon).  These dispatch the right Change + transform per target kind so call
+ * sites (the outliner's per-row eye and inline rename) stay a thin one-liner.  Hide Unselected and Unhide All act on
+ * the whole document.
  */
 
 /**
- * Toggles the visibility of one [target] as a single undo step, dispatching the per-kind change and transform.
+ * Toggles the visibility of [target] and gives the rest of [targets] the state it gets, so that a mixed set ends up
+ * alike, as one undo step.
  *
- * @param SelectionTarget target The entity whose eyeball to flip.
+ * @param SelectionTarget      target  The entity whose eyeball to flip.
+ * @param Set<SelectionTarget> targets Everything that is to end up as [target] does.
  */
-fun EditorSession.toggleVisibility(target: SelectionTarget) {
+fun EditorSession.toggleVisibility(target: SelectionTarget, targets: Set<SelectionTarget> = setOf(target)) {
 	val newVisible = !model.value.visibilityOf(target)
-
-	when (target) {
-		is SelectionTarget.Part -> {
-			mutate(VisibilityChange.Part(target.id, newVisible)) { model -> model.withPartVisibility(target.id, newVisible) }
+	val change =
+		when (target) {
+			is SelectionTarget.Part -> VisibilityChange.Part(target.id, newVisible)
+			is SelectionTarget.Drawable -> VisibilityChange.Drawable(target.id, newVisible)
+			is SelectionTarget.Deformer -> VisibilityChange.Deformer(target.id, newVisible)
 		}
-
-		is SelectionTarget.Drawable -> {
-			mutate(VisibilityChange.Drawable(target.id, newVisible)) { model -> model.withDrawableVisibility(target.id, newVisible) }
-		}
-
-		is SelectionTarget.Deformer -> {
-			mutate(VisibilityChange.Deformer(target.id, newVisible)) { model -> model.withDeformerVisibility(target.id, newVisible) }
-		}
-	}
+	mutate(change) { model -> model.withSelectionVisibility(targets, newVisible) }
 }
 
 /**
@@ -64,63 +56,41 @@ fun EditorSession.rename(target: SelectionTarget, newName: String) {
 }
 
 /**
- * Toggles the viewport selectability of one [target] as a single undo step, dispatching the per-kind
- * change and transform.
+ * Toggles the viewport selectability of [target] and gives the rest of [targets] the state it gets, so that a mixed set
+ * ends up alike, as one undo step.
  *
- * @param SelectionTarget target The entity whose selectability to flip.
+ * @param SelectionTarget      target  The entity whose selectability to flip.
+ * @param Set<SelectionTarget> targets Everything that is to end up as [target] does.
  */
-fun EditorSession.toggleSelectable(target: SelectionTarget) {
+fun EditorSession.toggleSelectable(target: SelectionTarget, targets: Set<SelectionTarget> = setOf(target)) {
 	val newSelectable = !model.value.selectableOf(target)
-
-	when (target) {
-		is SelectionTarget.Part -> {
-			mutate(PartChange.SetSelectable(target.id, newSelectable)) { model -> model.withPartSelectable(target.id, newSelectable) }
-		}
-
-		is SelectionTarget.Drawable -> {
-			mutate(DrawableChange.SetSelectable(target.id, newSelectable)) { model -> model.withDrawableSelectable(target.id, newSelectable) }
-		}
-
-		is SelectionTarget.Deformer -> {
-			mutate(DeformerChange.SetSelectable(target.id, newSelectable)) { model -> model.withDeformerSelectable(target.id, newSelectable) }
-		}
-	}
-}
-
-/**
- * Toggles viewport selectability for [target] and its whole outliner subtree as one undo step: the new
- * value is the flip of the clicked target's current state, applied uniformly to every subtree entity (a
- * Blender-style Shift+Click), so a mixed subtree lands on one state.  Reuses the clicked target's
- * per-kind SetSelectable change, mirroring the selection-wide visibility command.
- *
- * @param SelectionTarget target The clicked subtree root.
- */
-fun EditorSession.toggleSelectableSubtree(target: SelectionTarget) {
-	val newSelectable = !model.value.selectableOf(target)
-	val change: Change =
+	val change =
 		when (target) {
 			is SelectionTarget.Part -> PartChange.SetSelectable(target.id, newSelectable)
 			is SelectionTarget.Drawable -> DrawableChange.SetSelectable(target.id, newSelectable)
 			is SelectionTarget.Deformer -> DeformerChange.SetSelectable(target.id, newSelectable)
 		}
-	mutate(change) { model -> model.withSelectionSelectable(model.subtreeTargets(target).toSet(), newSelectable) }
+	mutate(change) { model -> model.withSelectionSelectable(targets, newSelectable) }
 }
 
 /**
- * Toggles visibility for [target] and its whole outliner subtree as one undo step, applied uniformly like
- * the selectable variant: a part's sub-parts and drawables, or a deformer's nested deformers.
+ * Toggles viewport selectability for [target] and its whole outliner subtree as one undo step (a Blender-style
+ * Shift+Click).
+ *
+ * @param SelectionTarget target The clicked subtree root.
+ */
+fun EditorSession.toggleSelectableSubtree(target: SelectionTarget) {
+	toggleSelectable(target, model.value.subtreeTargets(target).toSet())
+}
+
+/**
+ * Toggles visibility for [target] and its whole outliner subtree as one undo step, like the selectable variant: a
+ * part's sub-parts and drawables, or a deformer's nested deformers.
  *
  * @param SelectionTarget target The clicked subtree root.
  */
 fun EditorSession.toggleVisibilitySubtree(target: SelectionTarget) {
-	val newVisible = !model.value.visibilityOf(target)
-	val change: VisibilityChange =
-		when (target) {
-			is SelectionTarget.Part -> VisibilityChange.Part(target.id, newVisible)
-			is SelectionTarget.Drawable -> VisibilityChange.Drawable(target.id, newVisible)
-			is SelectionTarget.Deformer -> VisibilityChange.Deformer(target.id, newVisible)
-		}
-	mutate(change) { model -> model.withSelectionVisibility(model.subtreeTargets(target).toSet(), newVisible) }
+	toggleVisibility(target, model.value.subtreeTargets(target).toSet())
 }
 
 /**

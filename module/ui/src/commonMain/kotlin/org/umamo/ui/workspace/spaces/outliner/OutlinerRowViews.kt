@@ -38,6 +38,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import org.umamo.edit.EditorMode
 import org.umamo.edit.EditorSession
+import org.umamo.edit.Selection
 import org.umamo.edit.SelectionTarget
 import org.umamo.edit.structure.RowDropBand
 import org.umamo.edit.structure.outlinerDropBandFor
@@ -55,7 +56,7 @@ import org.umamo.ui.kit.textentry.InlineRenameField
 import org.umamo.ui.theme.LocalUmamoColors
 import org.umamo.ui.theme.LocalUmamoShapes
 import org.umamo.ui.theme.LocalUmamoTypography
-import org.umamo.ui.transform.deleteTargetKeepingRest
+import org.umamo.ui.transform.deleteTargetsKeepingRest
 import org.umamo.ui.workspace.LocalRelationPick
 import org.umamo.ui.workspace.rowdrag.RowCoordinatesHolder
 import org.umamo.ui.workspace.rowdrag.RowDragController
@@ -71,11 +72,11 @@ import org.umamo.ui.workspace.spaces.RowHoverPreviewState
  * row opens [outlinerRowMenuItems]; the synthetic root rows (no target) have no menu and pass straight
  * through to the bare [OutlinerRowBody].
  *
- * The edits a row makes to its own entity - the eye, the pointer, the rename commit, a delete - are built
- * here from the [session] and the row's target, and the menu reuses the very same callbacks the inline
- * affordances drive, so a menu action and its affordance always do the same thing.  What the space owns
- * stays with the space and arrives as callbacks: the selection (which needs the visible rows and the
- * reveal to stand down), the rename state, and the drop.
+ * The edits a row makes to its own entity - the eye, the pointer, the rename commit - are built here from
+ * the [session] and the row's target.  The menu makes the same edits, over the whole selection when it is
+ * opened on a selected row ([outlinerMenuObjects]).  What the space owns stays with the space and arrives as
+ * callbacks: the selection (which needs the visible rows and the reveal to stand down), the rename state,
+ * and the drop.
  *
  * @param OutlinerRow                        row                  The node and its depth.
  * @param Function                           rowIndex             The row's place among the visible rows, read while drawing: the ancestry guides'
@@ -89,7 +90,7 @@ import org.umamo.ui.workspace.spaces.RowHoverPreviewState
  * @param Boolean                            showSelectableColumn Whether the pointer restriction column renders on the rows.
  * @param Boolean                            showVisibilityColumn Whether the eye restriction column renders on the rows.
  * @param OutlinerLabels                     labels               The outliner's localized chrome.
- * @param Function                           clipboardMenu        The clipboard rows of the row's menu, for the entity they act on.
+ * @param Function                           clipboardMenu        The clipboard rows of the row's menu, for what they act on.
  * @param OutlinerViewState                  viewState            The area's view state, which the chevron folds through.
  * @param EditorSession?                     session              The session the row's edits dispatch through; null (no document) makes them no-ops.
  * @param Function                           onSelect             Applies a selection gesture for a real node.
@@ -146,13 +147,6 @@ internal fun OutlinerRowView(
 			}
 		}
 	}
-	// No confirmation: history / undo makes an accidental delete cheap to recover, and the rows are hard to
-	// hit by accident - so this applies immediately (the chosen behavior).
-	val onRequestDelete: (cascade: Boolean) -> Unit = { cascade ->
-		if (target != null) {
-			session?.deleteTargetKeepingRest(target, cascade)
-		}
-	}
 	// Only real rows rename; the editor needs a session to commit through.
 	val startRename = {
 		if (target != null && session != null) {
@@ -197,24 +191,29 @@ internal fun OutlinerRowView(
 	if (target == null) {
 		body()
 	} else {
-		// Select Hierarchy dispatches through the registry with the row's target as the argument, so the
+		// Select Hierarchy dispatches through the registry with what the menu acts on as the argument, so the
 		// palette and a future binding share it.
 		val commands = LocalCommands.current
 		// Built as the menu opens: a row recomposes only when its own inputs change, so entries built in
-		// composition would show the mode and the availability of whenever this row last composed.
+		// composition would show the mode and the availability, and act on the selection, of whenever this row
+		// last composed.
 		ContextMenuArea(
 			itemsOnOpen = {
+				val objects = outlinerMenuObjects(target, session?.selection?.value ?: Selection())
+
 				outlinerRowMenuItems(
-					target,
+					objects,
 					labels,
 					commands,
 					clipboardMenu,
 					inObjectMode = session?.mode?.value == EditorMode.Object,
-					// A menu action has no Shift context, so it is always the plain single-entity toggle.
-					{ onToggleVisibility(false) },
-					{ onToggleSelectable(false) },
-					startRename,
-					onRequestDelete,
+					// A menu action has no Shift context, so what is under the objects keeps its own state.
+					onToggleVisibility = { session?.toggleVisibility(target, objects.targets) },
+					onToggleSelectable = { session?.toggleSelectable(target, objects.targets) },
+					onStartRename = startRename,
+					// No confirmation: history / undo makes an accidental delete cheap to recover, and the rows are
+					// hard to hit by accident - so this applies immediately (the chosen behavior).
+					onRequestDelete = { cascade -> session?.deleteTargetsKeepingRest(objects.targets, cascade) },
 				)
 			},
 			content = body,

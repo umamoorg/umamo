@@ -1,6 +1,7 @@
-package org.umamo.ui.workspace
+package org.umamo.ui.workspace.spaces.keyformsheet
 
 import androidx.compose.runtime.staticCompositionLocalOf
+import org.umamo.edit.TrackKeyRef
 import org.umamo.runtime.model.KeyformTrackRef
 import org.umamo.runtime.model.Parameter
 
@@ -19,7 +20,7 @@ internal val LocalKeyformSheetViews = staticCompositionLocalOf<KeyformSheetViews
  * stale between edits - the same dispatch-time-only rule as HoveredSurfaceTracker.
  *
  * @property Function selectedTracks The selection resolved against the area's current projection.
- * @property Function hasSelection   Whether the area has any selected keys.
+ * @property Function hasSelection   Whether any selected key is on a track the area shows.
  * @property Function frameAll       Resets the area's zoom window to the whole domain.
  * @property Function armBoxSelect   Arms the area's marquee, so the next drag selects a region of keys.
  */
@@ -46,6 +47,14 @@ internal class KeyformSheetSurface(
 	 * the wrong one.
 	 */
 	val nudgeSelection: (Float) -> Unit,
+	/**
+	 * Whether the pointer is held down on this sheet: a key, the playhead, a box select, the view, or the label column
+	 * is being dragged.  An edit that renumbers a track's keys has to wait for it, since a drag holds the number of the
+	 * key it is moving.
+	 */
+	val pointerHeld: () -> Boolean,
+	/** Scrolls this sheet to keys, opening whatever they are folded into.  Keys it does not list leave it as it is. */
+	val reveal: (Set<TrackKeyRef>) -> Unit,
 )
 
 /**
@@ -69,6 +78,24 @@ internal class KeyformSheetViews {
 	 * @return KeyformSheetSurface? The armed sheet, or null.
 	 */
 	fun armedBoxSelect(): KeyformSheetSurface? = surfacesByAreaId.values.firstOrNull { surface -> surface.boxSelectArmed() }
+
+	/**
+	 * Whether the pointer is held down on any sheet ([KeyformSheetSurface.pointerHeld]).
+	 *
+	 * @return Boolean True while it is.
+	 */
+	fun pointerHeld(): Boolean = surfacesByAreaId.values.any { surface -> surface.pointerHeld() }
+
+	/**
+	 * Scrolls to keys that a command made: in the sheet it was run over, or in every open sheet when it was run elsewhere.
+	 *
+	 * @param String?          areaId The area of the sheet the command was run over, or null.
+	 * @param Set<TrackKeyRef> keys   The keys.
+	 */
+	fun reveal(areaId: String?, keys: Set<TrackKeyRef>) {
+		val surfaces = surfacesByAreaId[areaId]?.let { surface -> listOf(surface) } ?: surfacesByAreaId.values.toList()
+		surfaces.forEach { surface -> surface.reveal(keys) }
+	}
 
 	/**
 	 * Registers [surface] as area [areaId]'s sheet.

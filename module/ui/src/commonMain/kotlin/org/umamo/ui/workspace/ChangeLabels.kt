@@ -120,6 +120,8 @@ internal fun changeLabel(labelKey: String?): String =
 		"change.object.delete" -> stringResource(Res.string.history_object_delete)
 		"change.clipboard.cut" -> stringResource(Res.string.history_object_cut)
 		"change.clipboard.paste" -> stringResource(Res.string.history_object_paste)
+		"change.clipboard.cutKeys" -> stringResource(Res.string.history_keyform_cut)
+		"change.clipboard.pasteKeys" -> stringResource(Res.string.history_keyform_paste)
 		"change.mesh.select" -> stringResource(Res.string.history_mesh_select)
 		"change.keyform.select" -> stringResource(Res.string.history_keyform_select)
 		"change.mesh.selectMode" -> stringResource(Res.string.history_mesh_select_mode)

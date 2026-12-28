@@ -21,6 +21,7 @@ import org.umamo.ui.model.clipboard.EditorClipboard
 import org.umamo.ui.model.clipboard.pasteHost
 import org.umamo.ui.model.clipboard.pasteObjectsLauncher
 import org.umamo.ui.transform.StructureTestRig
+import org.umamo.ui.workspace.spaces.keyformsheet.KeyformSheetViews
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -30,7 +31,7 @@ import kotlin.test.assertNull
 import kotlin.test.assertSame
 import kotlin.test.assertTrue
 
-/** Pins Cut, Copy, and Paste as commands: when each applies, what it says, and what a paste after a paste does. */
+/** Pins Cut, Copy, and Paste of objects as commands: when each applies, what it says, and what a paste after a paste does. */
 class ClipboardCommandsTest {
 	private val rig = StructureTestRig
 	private val left = rig.drawable("left")
@@ -43,7 +44,7 @@ class ClipboardCommandsTest {
 
 		fun registryOver(session: EditorSession?): CommandRegistry {
 			val registry = CommandRegistry()
-			registry.registerAll(clipboardCommands(session, SessionAvailability(session), clipboard, scrubCancel, session?.let { live -> pasteObjectsLauncher(pasteHost(live), clipboard) }))
+			registry.registerAll(clipboardCommands(session, SessionAvailability(session), clipboard, scrubCancel, CommandRouting { null }, KeyformSheetViews(), session?.let { live -> pasteObjectsLauncher(pasteHost(live), clipboard) }))
 
 			return registry
 		}
@@ -161,7 +162,10 @@ class ClipboardCommandsTest {
 		assertEquals("notice.clipboard.pastedWithoutLinks" to listOf("1", "1"), withoutMask.lastNotice())
 	}
 
-	// Run on one object, as an Outliner row's menu runs them.
+	// Run on objects, as an Outliner row's menu runs them.
+
+	/** What the menu of an unselected row runs a command with. */
+	private fun rowOf(target: SelectionTarget): Selection = Selection(setOf(target), target)
 
 	/** The rig with an empty part after the one everything is in. */
 	private fun withAnEmptyPart(): PuppetModel =
@@ -174,26 +178,41 @@ class ClipboardCommandsTest {
 		val window = Window()
 		val commands = window.registryOver(session)
 
-		commands.invoke("edit.copy", left)
+		commands.invoke("edit.copy", rowOf(left))
 		assertEquals(setOf(left), assertIs<ClipboardContent.Objects>(window.clipboard.content).objects.targets)
 		assertEquals(selection, session.selection.value)
 
-		commands.invoke("edit.cut", left)
+		commands.invoke("edit.cut", rowOf(left))
 		assertEquals(rig.drawableIds - "left", session.model.value.drawables.map { drawable -> drawable.id.raw })
 		assertEquals(selection, session.selection.value)
+	}
+
+	/** A paste picked with several rows selected goes to the row clicked, and not to the one that was active. */
+	@Test
+	fun severalObjectsAreTakenTogetherAndPastedAtTheRowClicked() {
+		val session = EditorSession(withAnEmptyPart())
+		val commands = Window().registryOver(session)
+		val extra = SelectionTarget.Part(PartId("extra"))
+		session.setSelection(Selection(setOf(left, extra), left))
+
+		commands.invoke("edit.cut", Selection(setOf(left, rig.drawable("right")), rig.drawable("right")))
+		assertEquals(rig.drawableIds - setOf("left", "right"), session.model.value.drawables.map { drawable -> drawable.id.raw })
+
+		commands.invoke("edit.paste", Selection(setOf(rig.drawable("caged"), extra), extra))
+		assertEquals(listOf<OrgChild>(OrgChild.Drawable(DrawableId("left")), OrgChild.Drawable(DrawableId("right"))), session.model.value.childrenOf(PartId("extra")))
 	}
 
 	@Test
 	fun pasteOnAnObjectGoesThereWhateverIsActive() {
 		val session = EditorSession(withAnEmptyPart())
 		val commands = Window().registryOver(session)
-		commands.invoke("edit.copy", left)
+		commands.invoke("edit.copy", rowOf(left))
 
 		session.setSelection(Selection(setOf(left), left))
-		commands.invoke("edit.paste", SelectionTarget.Part(PartId("extra")))
+		commands.invoke("edit.paste", rowOf(SelectionTarget.Part(PartId("extra"))))
 		assertEquals(listOf<OrgChild>(OrgChild.Drawable(DrawableId("left_001"))), session.model.value.childrenOf(PartId("extra")))
 
-		commands.invoke("edit.paste", rig.drawable("caged"))
+		commands.invoke("edit.paste", rowOf(rig.drawable("caged")))
 		assertEquals(OrgChild.Drawable(DrawableId("left_002")), session.model.value.childrenOf(rig.partId).let { children -> children[children.indexOf(OrgChild.Drawable(DrawableId("caged"))) + 1] })
 	}
 
@@ -203,10 +222,10 @@ class ClipboardCommandsTest {
 		for (clicked in listOf(rig.cage, rig.spin)) {
 			val session = EditorSession(withAnEmptyPart())
 			val commands = Window().registryOver(session)
-			commands.invoke("edit.copy", left)
+			commands.invoke("edit.copy", rowOf(left))
 
 			session.setSelection(Selection(setOf(SelectionTarget.Part(PartId("extra"))), SelectionTarget.Part(PartId("extra"))))
-			commands.invoke("edit.paste", rig.deformer(clicked))
+			commands.invoke("edit.paste", rowOf(rig.deformer(clicked)))
 			assertEquals(listOf<OrgChild>(OrgChild.Drawable(DrawableId("left")), OrgChild.Drawable(DrawableId("left_001"))), session.model.value.childrenOf(rig.partId).take(2))
 			assertEquals(emptyList(), session.model.value.childrenOf(PartId("extra")), "not into the active part")
 			assertNull(session.model.value.drawables.single { drawable -> drawable.id == DrawableId("left_001") }.parentDeformerId, "and under no parent, as the original is")
@@ -219,8 +238,8 @@ class ClipboardCommandsTest {
 		val session = EditorSession(withAnEmptyPart())
 		val commands = Window().registryOver(session)
 
-		commands.invoke("edit.copy", SelectionTarget.Part(rig.partId))
-		commands.invoke("edit.paste", SelectionTarget.Part(rig.partId))
+		commands.invoke("edit.copy", rowOf(SelectionTarget.Part(rig.partId)))
+		commands.invoke("edit.paste", rowOf(SelectionTarget.Part(rig.partId)))
 
 		assertEquals(listOf<OrgChild>(OrgChild.Part(rig.partId), OrgChild.Part(PartId("body_001")), OrgChild.Part(PartId("extra"))), session.model.value.rootChildren)
 	}
@@ -233,19 +252,19 @@ class ClipboardCommandsTest {
 
 		for (id in listOf("edit.cut", "edit.copy")) {
 			assertFalse(commands.applies(id), "nothing is selected")
-			assertTrue(commands.applies(id, left) && commands.applies(id, rig.deformer(rig.cage)))
-			assertFalse(commands.applies(id, rig.drawable("right")), "a drawable with no mesh is not copied")
+			assertTrue(commands.applies(id, rowOf(left)) && commands.applies(id, rowOf(rig.deformer(rig.cage))))
+			assertFalse(commands.applies(id, rowOf(rig.drawable("right"))), "a drawable with no mesh is not copied")
 		}
 
 		session.setSelection(Selection(setOf(left), left))
-		assertFalse(commands.applies("edit.copy", rig.drawable("right")), "whatever is selected")
+		assertFalse(commands.applies("edit.copy", rowOf(rig.drawable("right"))), "whatever is selected")
 
 		commands.invoke("edit.copy")
-		assertTrue(listOf(left, SelectionTarget.Part(rig.partId), rig.deformer(rig.cage), rig.deformer(rig.spin)).all { target -> commands.applies("edit.paste", target) })
+		assertTrue(listOf(left, SelectionTarget.Part(rig.partId), rig.deformer(rig.cage), rig.deformer(rig.spin)).all { target -> commands.applies("edit.paste", rowOf(target)) })
 
 		session.setMode(EditorMode.Edit)
 		assertEquals(EditorMode.Edit, session.mode.value, "probe: the rig can be in Edit mode")
-		assertEquals(emptyList(), clipboardIds.filter { id -> commands.applies(id, left) }, "in Edit mode")
+		assertEquals(emptyList(), clipboardIds.filter { id -> commands.applies(id, rowOf(left)) }, "in Edit mode")
 	}
 
 	// When each applies.

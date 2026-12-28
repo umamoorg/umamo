@@ -24,7 +24,7 @@ import org.umamo.ui.resources.*
  * @param String geometry       The label of a geometry track.
  * @param String blendShape     The label of a blend-shape track.
  * @param String insertKey      The lane menu entry that inserts a key.
- * @param String deleteKey      The lane menu entry that deletes a key.
+ * @param String deleteKeys     The lane menu entry that deletes a key, or every selected one.
  * @param Map    selectOwner    The group label menu entry that selects the row's owner, per owner kind.
  */
 @Immutable
@@ -34,7 +34,7 @@ internal data class KeyformSheetLabels(
 	val geometry: String,
 	val blendShape: String,
 	val insertKey: String,
-	val deleteKey: String,
+	val deleteKeys: String,
 	val selectOwner: Map<KeyformOwnerKind, String>,
 )
 
@@ -53,7 +53,7 @@ internal fun keyformSheetLabels(): KeyformSheetLabels {
 		geometry = stringResource(Res.string.track_geometry),
 		blendShape = stringResource(Res.string.track_blend_shape),
 		insertKey = stringResource(Res.string.cmd_keyform_insert),
-		deleteKey = stringResource(Res.string.cmd_keyform_delete),
+		deleteKeys = stringResource(Res.string.cmd_keyform_delete_keys),
 		selectOwner = ownerKindNames.mapValues { (_, kindLabel) -> stringResource(Res.string.keyform_sheet_select_owner, kindLabel) },
 	)
 }
