@@ -1,5 +1,7 @@
 package org.umamo.runtime.model
 
+import kotlin.math.roundToInt
+
 /**
  * Where a piece of source art sits on the document canvas, in source pixels.
  *
@@ -34,3 +36,35 @@ fun artUvCarryAffine(from: ArtFrame, to: ArtFrame): FloatArray =
 		from.height.toFloat() / to.height,
 		(from.top - to.top).toFloat() / to.height,
 	)
+
+/**
+ * Where a piece of art sits on the canvas, worked out from the meshes over it, for art no artwork file says it of: the
+ * mean offset between each vertex and the art pixel its coordinates name, in whole pixels as a layer's place is.
+ *
+ * @param List<Pair<FloatArray, FloatArray>> meshes Each mesh's canvas positions with its texture coordinates, normalized
+ *   to the art.
+ * @param Int                                width  The art's width.
+ * @param Int                                height The art's height.
+ * @return ArtFrame The place, at the canvas corner when there is no mesh to read it from.
+ */
+fun fittedArtFrame(meshes: List<Pair<FloatArray, FloatArray>>, width: Int, height: Int): ArtFrame {
+	var sumX = 0.0
+	var sumY = 0.0
+	var vertexTotal = 0
+
+	for ((positions, artUvs) in meshes) {
+		val vertexCount = minOf(positions.size, artUvs.size) / 2
+
+		for (vertexIndex in 0 until vertexCount) {
+			sumX += positions[2 * vertexIndex] - artUvs[2 * vertexIndex].toDouble() * width
+			sumY += positions[2 * vertexIndex + 1] - artUvs[2 * vertexIndex + 1].toDouble() * height
+			vertexTotal++
+		}
+	}
+
+	if (vertexTotal == 0) {
+		return ArtFrame(0, 0, width, height)
+	}
+
+	return ArtFrame((sumX / vertexTotal).roundToInt(), (sumY / vertexTotal).roundToInt(), width, height)
+}

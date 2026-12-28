@@ -154,7 +154,7 @@ class Cmo3RetainedLayerWebTest {
 		val eyeDrawable = baseline.drawables.first { drawable -> drawable.id.raw == "EyeL" }
 
 		// A reload of the eye: repainted at 6x6, moved on the canvas, repacked lower on the page.
-		val eyeReloaded = AtlasTile(reloadTileId(eyeTile.id, baseline.atlas.tiles.mapTo(HashSet()) { tile -> tile.id }), "Eye", 6, 6, placement = AtlasPlacement(0, 2f, 8f, 1f, 1f, 0f), source = eyeTile.source, replaces = eyeTile.id)
+		val eyeReloaded = AtlasTile(reloadTileId(eyeTile.id) { candidate -> candidate in baseline.atlas.tileById }, "Eye", 6, 6, placement = AtlasPlacement(0, 2f, 8f, 1f, 1f, 0f), source = eyeTile.source, replaces = eyeTile.id)
 		// The same reload's added layer, in a folder the file never had, with a created drawable over it.
 		val browTile = AtlasTile(AtlasTileId("${retainedSource.id.raw}/lyid:77"), "Brow", 4, 4, placement = AtlasPlacement(0, 8f, 8f, 1f, 1f, 0f), source = SourceLayerRef(retainedSource.id, "lyid:77", true))
 		// Add Artwork of a second file, with a created drawable over its one tile.
@@ -375,7 +375,7 @@ class Cmo3RetainedLayerWebTest {
 		}
 
 		// A reload of the hair, repainted at 6x6.
-		val hairReloaded = AtlasTile(reloadTileId(hairTile.id, baseline.atlas.tiles.mapTo(HashSet()) { tile -> tile.id }), "Hair", 6, 6, placement = AtlasPlacement(0, 8f, 2f, 1f, 1f, 0f), source = hairTile.source, replaces = hairTile.id)
+		val hairReloaded = AtlasTile(reloadTileId(hairTile.id) { candidate -> candidate in baseline.atlas.tileById }, "Hair", 6, 6, placement = AtlasPlacement(0, 8f, 2f, 1f, 1f, 0f), source = hairTile.source, replaces = hairTile.id)
 		val retainedSource = baseline.sources.single()
 		val edited =
 			baseline.copy(
@@ -434,7 +434,7 @@ class Cmo3RetainedLayerWebTest {
 	 */
 	private fun eyeRepaintedInPlace(baseline: PuppetModel): Pair<PuppetModel, AtlasTile> {
 		val eyeTile = baseline.atlas.tiles.first { tile -> tile.source?.layerKey == "lyid:1576" }
-		val eyeReloaded = eyeTile.copy(id = reloadTileId(eyeTile.id, baseline.atlas.tiles.mapTo(HashSet()) { tile -> tile.id }), replaces = eyeTile.id)
+		val eyeReloaded = eyeTile.copy(id = reloadTileId(eyeTile.id) { candidate -> candidate in baseline.atlas.tileById }, replaces = eyeTile.id)
 		val edited =
 			baseline.copy(
 				drawables = baseline.drawables.map { drawable -> if (drawable.id.raw == "EyeL") drawable.copy(atlasTileId = eyeReloaded.id) else drawable },
@@ -482,7 +482,7 @@ class Cmo3RetainedLayerWebTest {
 	fun aReloadedTileWithNoPixelsDeclinesTheWebAndLeavesTheLayersAlone() {
 		val (retained, baseline) = retainedGraph()
 		val eyeTile = baseline.atlas.tiles.first { tile -> tile.source?.layerKey == "lyid:1576" }
-		val eyeReloaded = AtlasTile(reloadTileId(eyeTile.id, baseline.atlas.tiles.mapTo(HashSet()) { tile -> tile.id }), "Eye", 6, 6, placement = AtlasPlacement(0, 2f, 8f, 1f, 1f, 0f), source = eyeTile.source, replaces = eyeTile.id)
+		val eyeReloaded = AtlasTile(reloadTileId(eyeTile.id) { candidate -> candidate in baseline.atlas.tileById }, "Eye", 6, 6, placement = AtlasPlacement(0, 2f, 8f, 1f, 1f, 0f), source = eyeTile.source, replaces = eyeTile.id)
 		val edited =
 			baseline.copy(
 				drawables = baseline.drawables.map { drawable -> if (drawable.id.raw == "EyeL") drawable.copy(atlasTileId = eyeReloaded.id) else drawable },

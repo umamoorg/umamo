@@ -8,6 +8,8 @@ import org.umamo.edit.VertexGroupRef
 import org.umamo.edit.WeightTool
 import org.umamo.edit.change.ClipboardChange
 import org.umamo.edit.change.WeightChange
+import org.umamo.edit.clipboard.MatchingParameters
+import org.umamo.edit.clipboard.objectPasteParameters
 import org.umamo.edit.weight.BindMethod
 import org.umamo.edit.weight.WEIGHT_LIMIT_DEFAULT
 import org.umamo.edit.weight.WeightParameterKeys
@@ -23,15 +25,23 @@ import org.umamo.ui.resources.history_unknown
 import org.umamo.ui.resources.notice_clipboard_baked_atlas
 import org.umamo.ui.resources.notice_clipboard_copied
 import org.umamo.ui.resources.notice_clipboard_cut
+import org.umamo.ui.resources.notice_clipboard_page_art
 import org.umamo.ui.resources.notice_clipboard_pasted
+import org.umamo.ui.resources.notice_clipboard_pasted_notes
+import org.umamo.ui.resources.notice_clipboard_pasted_too_large
 import org.umamo.ui.resources.notice_clipboard_pasted_without_links
+import org.umamo.ui.resources.notice_clipboard_pasted_without_uncopied
 import org.umamo.ui.resources.notice_clipboard_superseded
+import org.umamo.ui.resources.notice_clipboard_unreadable_art
 import org.umamo.ui.resources.notice_edit_skin_weights_differ
 import org.umamo.ui.resources.notice_import_skinning_kept
 import org.umamo.ui.resources.notice_mesh_skinned
 import org.umamo.ui.resources.notice_unknown
 import org.umamo.ui.resources.notice_weights_group_not_drawn
 import org.umamo.ui.resources.notice_weights_group_out_of_reach
+import org.umamo.ui.resources.paste_objects_matching_add
+import org.umamo.ui.resources.paste_objects_matching_use_own
+import org.umamo.ui.resources.paste_objects_options_matching
 import org.umamo.ui.resources.weights_options_limit
 import org.umamo.ui.resources.weights_options_lock_active
 import org.umamo.ui.resources.weights_options_weight
@@ -193,8 +203,13 @@ class NoticeTextTest {
 						noticeText("notice.clipboard.copied", listOf("3")),
 						noticeText("notice.clipboard.pasted", listOf("3")),
 						noticeText("notice.clipboard.pastedWithoutLinks", listOf("3", "2")),
+						noticeText("notice.clipboard.pastedWithoutUncopied", listOf("3", "2")),
+						noticeText("notice.clipboard.pastedTooLarge", listOf("3", "2")),
+						noticeText("notice.clipboard.pastedNotes", listOf("3", "2")),
 						noticeText("notice.clipboard.superseded", emptyList()),
 						noticeText("notice.clipboard.bakedAtlas", emptyList()),
+						noticeText("notice.clipboard.pageArt", emptyList()),
+						noticeText("notice.clipboard.unreadableArt", listOf("3")),
 					)
 				messages =
 					listOf(
@@ -202,8 +217,13 @@ class NoticeTextTest {
 						stringResource(Res.string.notice_clipboard_copied, 3),
 						stringResource(Res.string.notice_clipboard_pasted, 3),
 						stringResource(Res.string.notice_clipboard_pasted_without_links, 3, 2),
+						stringResource(Res.string.notice_clipboard_pasted_without_uncopied, 3, 2),
+						stringResource(Res.string.notice_clipboard_pasted_too_large, 3, 2),
+						stringResource(Res.string.notice_clipboard_pasted_notes, 3, 2),
 						stringResource(Res.string.notice_clipboard_superseded),
 						stringResource(Res.string.notice_clipboard_baked_atlas),
+						stringResource(Res.string.notice_clipboard_page_art),
+						stringResource(Res.string.notice_clipboard_unreadable_art, 3),
 					)
 				labels = listOf(changeLabel(ClipboardChange.Cut(emptyList()).labelKey), changeLabel(ClipboardChange.Paste(emptyList()).labelKey))
 				labelTexts = listOf(stringResource(Res.string.history_object_cut), stringResource(Res.string.history_object_paste))
@@ -212,7 +232,25 @@ class NoticeTextTest {
 			waitForIdle()
 
 			assertEquals(messages, shown)
-			assertEquals(6, messages.distinct().size)
+			assertEquals(11, messages.distinct().size)
 			assertEquals(labelTexts, labels)
+		}
+
+	@Test
+	fun aPasteOfObjectsReadsItsOwnStripRow() =
+		runComposeUiTest {
+			val row = objectPasteParameters(MatchingParameters.UseDocuments).filterIsInstance<OperatorParameter.ChoiceParameter>().single()
+			var shown = emptyList<String>()
+			var texts = emptyList<String>()
+
+			setContent {
+				shown = (listOf(row.labelKey) + row.choices.map { choice -> assertNotNull(choice.labelKey) }).map { labelKey -> operatorParameterLabel(labelKey) }
+				texts = listOf(stringResource(Res.string.paste_objects_options_matching), stringResource(Res.string.paste_objects_matching_use_own), stringResource(Res.string.paste_objects_matching_add))
+			}
+
+			waitForIdle()
+
+			assertEquals(texts, shown)
+			assertEquals(3, texts.distinct().size)
 		}
 }

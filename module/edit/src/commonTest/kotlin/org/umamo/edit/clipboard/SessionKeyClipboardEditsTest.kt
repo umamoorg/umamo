@@ -4,18 +4,26 @@ import org.umamo.edit.EditorSession
 import org.umamo.edit.MeshOperatorKind
 import org.umamo.edit.OperatorParameter
 import org.umamo.edit.ParameterSelection
+import org.umamo.edit.Selection
 import org.umamo.edit.SelectionTarget
 import org.umamo.edit.change.DeformerChange
 import org.umamo.edit.change.KeyformChange
 import org.umamo.edit.change.ParameterChange
 import org.umamo.edit.clipboard.KeyClipboardTestRig.keysAt
+import org.umamo.edit.clipboard.KeyClipboardTestRig.movesOf
+import org.umamo.edit.keyform.channelValueAt
 import org.umamo.edit.keyform.removeTrackKeys
 import org.umamo.edit.keyform.trackFormsOf
 import org.umamo.edit.keyform.trackKeyIndexAt
+import org.umamo.edit.keyform.withTrackKeyRemoved
 import org.umamo.edit.withParameter
+import org.umamo.runtime.model.ChannelGrids
 import org.umamo.runtime.model.ChannelValue
 import org.umamo.runtime.model.DeformerFormOverrides
 import org.umamo.runtime.model.DeformerId
+import org.umamo.runtime.model.FormChannel
+import org.umamo.runtime.model.KeyformAxis
+import org.umamo.runtime.model.KeyformCell
 import org.umamo.runtime.model.KeyformGrid
 import org.umamo.runtime.model.KeyformOwner
 import org.umamo.runtime.model.KeyformTrackRef
@@ -28,13 +36,14 @@ import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertSame
+import kotlin.test.assertTrue
 
 /** Pins the undo steps of a cut and a paste of keys, and what each leaves selected. */
 class SessionKeyClipboardEditsTest {
 	private val rig = KeyClipboardTestRig
 	private val turn = rig.turn
 
-	private fun session(): EditorSession = EditorSession(rig.model()).also { session -> session.setParameterSelection(ParameterSelection(setOf(turn.id), turn.id)) }
+	private fun session(model: PuppetModel = rig.model()): EditorSession = EditorSession(model).also { session -> session.setParameterSelection(ParameterSelection(setOf(turn.id), turn.id)) }
 
 	private fun EditorSession.copyOf(keys: List<Triple<KeyformTrackRef, Parameter, Int>>): KeyCopy = assertNotNull(model.value.keyCopyOf(keys, shownPose, selection.value.targets))
 
@@ -122,7 +131,17 @@ class SessionKeyClipboardEditsTest {
 		val rigModel = rig.model()
 		val ear = rigModel.drawables.single { drawable -> drawable.id == rig.ear }
 		val keyed = assertNotNull(ear.geometryGrid)
-		val session = EditorSession(rigModel.copy(drawables = rigModel.drawables - ear + ear.copy(geometryGrid = KeyformGrid(keyed.axes, keyed.cells.drop(1)))))
+		val session =
+			EditorSession(
+				rigModel.copy(
+					drawables =
+						buildList {
+							addAll(rigModel.drawables)
+							remove(ear)
+							add(ear.copy(geometryGrid = KeyformGrid(keyed.axes, keyed.cells.drop(1))))
+						},
+				),
+			)
 		val before = session.model.value
 		val stepsBefore = session.stepCount()
 
@@ -170,6 +189,48 @@ class SessionKeyClipboardEditsTest {
 		with(rig) {
 			for (nodAt in listOf(-30f, 10f, 30f)) {
 				assertEquals(before.movesOf(face, mapOf(nod.id to nodAt)), session.model.value.movesOf(face, mapOf(turn.id to 30f, nod.id to nodAt)), "nod at $nodAt")
+			}
+		}
+	}
+
+	/** What is left is halfway between the two keys here, as the default is, and the shape of neither. */
+	@Test
+	fun cuttingEveryKeyLeavesTheShapeAtADefaultThatHasNoKey() {
+		with(rig) {
+			for ((track, id) in listOf(fringeShape to fringe, leftArmShape to leftArm)) {
+				val session = session(rig.model().withTrackKeyRemoved(track, turn, 1))
+				val before = session.model.value
+				val atRest = before.shapeAt(id, 0f)
+
+				assertEquals(2, session.cutKeys(before.keysAt(track, turn, -30f, 30f), emptySet()), "$track")
+
+				assertTrue(atRest != before.shapeAt(id, -30f) && atRest != before.shapeAt(id, 30f), "$track rests between its keys")
+
+				for (turnAt in listOf(-30f, 0f, 30f)) {
+					assertEquals(atRest, session.model.value.shapeAt(id, turnAt), "$track at $turnAt")
+				}
+			}
+		}
+	}
+
+	/** The same for a shape and a value that another parameter keeps keyed, at each of its keys. */
+	@Test
+	fun cuttingEveryKeyOfOneOfTwoParametersLeavesTheOtherAsAtADefaultThatHasNoKey() {
+		with(rig) {
+			// Not a sum of what the two parameters do, so an opacity read at the wrong nod shows.
+			val opacity = KeyformGrid(listOf(KeyformAxis(turn.id, floatArrayOf(-30f, 30f)), KeyformAxis(nod.id, floatArrayOf(-30f, 30f))), listOf(0f to intArrayOf(0, 0), 0.5f to intArrayOf(1, 0), 0.25f to intArrayOf(0, 1), 1f to intArrayOf(1, 1)).map { (value, at) -> KeyformCell<ChannelValue>(at, ChannelValue.Scalar(value)) })
+			val model = rig.model().withTrackKeyRemoved(faceShape, turn, 1)
+			val session = session(model.copy(drawables = model.drawables.map { drawable -> if (drawable.id == face) drawable.copy(channelGrids = ChannelGrids(mapOf(FormChannel.OPACITY to opacity))) else drawable }))
+			val before = session.model.value
+
+			assertEquals(4, session.cutKeys(before.keysAt(faceShape, turn, -30f, 30f) + before.keysAt(faceOpacity, turn, -30f, 30f), emptySet()))
+
+			for (nodAt in listOf(-30f, 10f, 30f)) {
+				val atRest = mapOf(turn.id to 0f, nod.id to nodAt)
+				val turned = mapOf(turn.id to 30f, nod.id to nodAt)
+
+				assertEquals(before.movesOf(face, atRest), session.model.value.movesOf(face, turned), "the shape, nod at $nodAt")
+				assertEquals(before.channelValueAt(faceOpacity.target, atRest), session.model.value.channelValueAt(faceOpacity.target, turned), "the opacity, nod at $nodAt")
 			}
 		}
 	}
@@ -305,6 +366,33 @@ class SessionKeyClipboardEditsTest {
 
 		assertEquals(listOf(KeyLeftOutReason.OtherShape), pasted.leftOut.map { leftOut -> leftOut.reason })
 		assertNull(session.adjustableOperation.value)
+	}
+
+	/** The rows paste again onto the objects the first paste went to. */
+	@Test
+	fun keysOfAnotherDocumentGoToTheSelectedObjectUnderEveryRow() {
+		val cheek = SelectionTarget.Drawable(rig.cheek)
+		// The same object is selected at the copy, where that would send the keys back to the ear.
+		val (source, session) = List(2) { session().also { opened -> opened.setSelection(Selection(setOf(cheek), cheek)) } }
+		val copy = source.copyOf(source.model.value.keysAt(rig.earShape, turn, 0f, 30f))
+		session.turnTo(-30f)
+		val before = session.model.value
+		val rest = rig.moved(0f, 0f).positionDeltas.toList()
+		val turned = rig.moved(2f, 0f).positionDeltas.toList()
+
+		/** What the cheek does at each of its three keys. */
+		fun cheekMoves(): List<List<Float>?> = listOf(-30f, 0f, 30f).map { value -> session.model.value.movesOf(rig.cheek, mapOf(turn.id to value)) }
+
+		val pasted = session.pasteKeys(copy, rig::keyRefOf, fromAnotherDocument = true)
+		assertEquals(listOf<KeyformTrackRef>(rig.shapeOf(rig.cheek)), pasted.landed.map { (track, _, _) -> track }.distinct())
+		assertEquals(listOf<List<Float>?>(rest, turned, rest), cheekMoves(), "from the playhead on")
+
+		session.setRows(position = KeyPastePosition.OriginalValues)
+		assertEquals(listOf<List<Float>?>(rest, rest, turned), cheekMoves())
+		assertSame(before.drawables.single { drawable -> drawable.id == rig.ear }, session.model.value.drawables.single { drawable -> drawable.id == rig.ear }, "the object that has the copied one's id is not selected")
+
+		session.undo()
+		assertSame(before, session.model.value)
 	}
 
 	/** What is held over a channel or a bone goes while a key is pasted right under it, and comes back when the row moves that key away. */

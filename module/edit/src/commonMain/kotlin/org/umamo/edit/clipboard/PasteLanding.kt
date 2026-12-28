@@ -53,27 +53,37 @@ sealed interface PasteLanding {
  * @param SelectionTarget?                      active    The active object, or null for none.
  * @param Map<SelectionTarget, SelectionTarget> lastPaste What the last paste of [objects] made of each, or empty when
  *   there was none.
+ * @param CopiedFrom                            from      The document [objects] are from.  In another one, an object with
+ *   the id of a copied one is a place to paste into like any other.
  * @return PasteLanding Where the paste goes.
  */
-fun pasteLandingFor(objects: ObjectCopy, active: SelectionTarget?, lastPaste: Map<SelectionTarget, SelectionTarget>): PasteLanding =
+fun pasteLandingFor(
+	objects: ObjectCopy,
+	active: SelectionTarget?,
+	lastPaste: Map<SelectionTarget, SelectionTarget>,
+	from: CopiedFrom = CopiedFrom.ThisDocument,
+): PasteLanding =
 	when {
 		active != null && active in lastPaste.values -> PasteLanding.BesideOriginals(lastPaste)
-		active != null && active in objects.targets -> PasteLanding.BesideOriginals()
+		from is CopiedFrom.ThisDocument && active != null && active in objects.targets -> PasteLanding.BesideOriginals()
 		active is SelectionTarget.Part -> PasteLanding.IntoPart(active.id)
 		active is SelectionTarget.Drawable -> PasteLanding.AfterDrawable(active.id)
 		else -> PasteLanding.WhereCopiedFrom
 	}
 
 /**
- * Where [landing] puts the topmost pasted parts and drawables.
+ * Where [landing] puts the topmost pasted parts and drawables.  Objects from another document have no original here and
+ * no place they were copied from, so where [landing] names either they go to the end of the top level.
  *
  * @param PasteLanding landing Where the paste goes.
  * @param ObjectCopy   objects The copied objects.
+ * @param CopiedFrom   from    The document they are from.
  * @param Function     copyOf  The pasted form of a copied part or drawable, or null when it is not pasted.
  * @return List<OrgInsertion> The insertions, in the order the objects were in.
  */
-internal fun PuppetModel.insertionsAt(landing: PasteLanding, objects: ObjectCopy, copyOf: (OrgChild) -> OrgChild?): List<OrgInsertion> {
+internal fun PuppetModel.insertionsAt(landing: PasteLanding, objects: ObjectCopy, from: CopiedFrom, copyOf: (OrgChild) -> OrgChild?): List<OrgInsertion> {
 	val containers = containerByChild()
+	val originalsAreHere = from is CopiedFrom.ThisDocument
 	val lastAfter = HashMap<OrgChild, OrgChild>()
 
 	/**
@@ -92,7 +102,7 @@ internal fun PuppetModel.insertionsAt(landing: PasteLanding, objects: ObjectCopy
 	 * @return Pair<PartId?, OrgSlot> The part and the slot in it, or the end of the top level when that part is gone.
 	 */
 	fun whereCopiedFrom(original: OrgChild): Pair<PartId?, OrgSlot> {
-		val place = objects.places[original] ?: return null to OrgSlot.End
+		val place = objects.places[original]?.takeIf { originalsAreHere } ?: return null to OrgSlot.End
 		val siblings = if (place.container == null) rootChildren else partById[place.container]?.children ?: return null to OrgSlot.End
 		val earlier = place.siblings.take(place.siblings.indexOf(original) + 1).lastOrNull(siblings::contains)
 
@@ -103,7 +113,7 @@ internal fun PuppetModel.insertionsAt(landing: PasteLanding, objects: ObjectCopy
 		val child = copyOf(original) ?: return@mapNotNull null
 		val (container, slot) =
 			when (landing) {
-				is PasteLanding.BesideOriginals -> after(landing.lastPaste[original.target]?.asOrgChild()) ?: after(original) ?: whereCopiedFrom(original)
+				is PasteLanding.BesideOriginals -> after(landing.lastPaste[original.target]?.asOrgChild()) ?: after(original.takeIf { originalsAreHere }) ?: whereCopiedFrom(original)
 				is PasteLanding.WhereCopiedFrom -> whereCopiedFrom(original)
 				is PasteLanding.IntoPart -> (landing.partId.takeIf(partById::containsKey)) to OrgSlot.End
 				is PasteLanding.AfterDrawable -> after(OrgChild.Drawable(landing.drawableId)) ?: (null to OrgSlot.End)
@@ -117,29 +127,40 @@ internal fun PuppetModel.insertionsAt(landing: PasteLanding, objects: ObjectCopy
 /**
  * This model's deformers with the pasted ones among them.  Each is listed after what an earlier paste made of it, else
  * after its original, else after the nearest deformer that was before that one, and first when none of those is left.
+ * One from another document has no original here, and goes to the end instead.
  *
  * @param Map<DeformerId, Deformer> pastedByOriginal The pasted deformers, by what each was copied from.
  * @param PasteLanding              landing          Where the paste goes.
- * @param List<DeformerId>          orderWhenCopied  Every deformer the document had when they were copied, in order.
+ * @param List<DeformerId>          orderWhenCopied  Every deformer their document had when they were copied, in order.
+ * @param CopiedFrom                from             The document they are from.
  * @return List<Deformer> The deformers.
  */
-internal fun PuppetModel.deformersWith(pastedByOriginal: Map<DeformerId, Deformer>, landing: PasteLanding, orderWhenCopied: List<DeformerId>): List<Deformer> {
+internal fun PuppetModel.deformersWith(
+	pastedByOriginal: Map<DeformerId, Deformer>,
+	landing: PasteLanding,
+	orderWhenCopied: List<DeformerId>,
+	from: CopiedFrom,
+): List<Deformer> {
 	if (pastedByOriginal.isEmpty()) {
 		return deformers
 	}
 
 	val lastPaste = (landing as? PasteLanding.BesideOriginals)?.lastPaste.orEmpty()
+	val originalsAreHere = from is CopiedFrom.ThisDocument
 	val pastedAfter = HashMap<DeformerId?, MutableList<Deformer>>()
 	var earlier: DeformerId? = null
 
 	for (original in orderWhenCopied) {
-		earlier = original.takeIf(deformerById::containsKey) ?: earlier
+		earlier = original.takeIf { id -> originalsAreHere && id in deformerById } ?: earlier
 		val pasted = pastedByOriginal[original] ?: continue
 		val lastPasted = (lastPaste[SelectionTarget.Deformer(original)] as? SelectionTarget.Deformer)?.id?.takeIf(deformerById::containsKey)
 		pastedAfter.getOrPut(lastPasted ?: earlier) { ArrayList() }.add(pasted)
 	}
 
-	return pastedAfter[null].orEmpty() + deformers.flatMap { deformer -> listOf(deformer) + pastedAfter[deformer.id].orEmpty() }
+	val besideNone = pastedAfter[null].orEmpty()
+	val besideAnother = deformers.flatMap { deformer -> listOf(deformer) + pastedAfter[deformer.id].orEmpty() }
+
+	return if (originalsAreHere) besideNone + besideAnother else besideAnother + besideNone
 }
 
 /** This part or drawable as a selection names it. */

@@ -204,6 +204,9 @@ internal class DrawableResidency(
 					existing.culling = action.drawable.culling
 					existing.maskIds = action.drawable.maskedBy
 					existing.invertMask = action.drawable.invertMask
+					// New pages arrive ahead of the model that goes with them, so they were stamped by the tiles
+					// of the model before it.
+					existing.atlasTexture = atlasTextureOf(action.drawable)
 					action.positions?.let {
 						device.updateMeshPositions(existing.mesh, it)
 						// Re-point the bounds walk at the new keyform-space base too, or the composite scissor

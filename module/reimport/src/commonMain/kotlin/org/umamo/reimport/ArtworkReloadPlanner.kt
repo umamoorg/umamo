@@ -6,6 +6,7 @@ import org.umamo.format.art.SourceLayer
 import org.umamo.format.art.SourceLayerKind
 import org.umamo.format.art.alphaChannel
 import org.umamo.format.art.analyzeAlpha
+import org.umamo.format.art.hasPixelsOf
 import org.umamo.format.art.isFullyTransparent
 import org.umamo.interop.art.ArtSourceDescriptor
 import org.umamo.interop.art.BirthResolution
@@ -15,6 +16,7 @@ import org.umamo.interop.art.SourceArtImport
 import org.umamo.interop.art.SourceArtImportNotice
 import org.umamo.interop.art.SourceArtImportOptions
 import org.umamo.interop.art.mesh.meshCoversOpaquePixels
+import org.umamo.interop.art.standsForOtherPixels
 import org.umamo.runtime.model.ArtFrame
 import org.umamo.runtime.model.ArtSourceId
 import org.umamo.runtime.model.ArtSourceLayer
@@ -117,7 +119,8 @@ object ArtworkReloadPlanner {
 	 * @param ArtSourceId            sourceId       The listed file being re-read.
 	 * @param SourceArt              art            The file as just read.
 	 * @param SourceArtImportOptions options        The threshold and margin every re-born quad and added layer use.
-	 * @param Function               oldRasterOf    The document's pixels for a tile, or null when it has none.
+	 * @param Function               oldRasterOf    The pixels a tile id stands for, whether or not [model] still has
+	 *   the tile, or null when it never had any.
 	 * @param String?                contentHash    The whole-file content hash of the bytes [art] was read from,
 	 *   recorded on the refreshed source; null keeps the record's.
 	 * @param ArtSourceDescriptor?   replacement    The file the record is repointed to (Replace Artwork), every
@@ -252,7 +255,7 @@ object ArtworkReloadPlanner {
 			} else {
 				// The whole file goes to the bridge with the gained layers named, so each new drawable is
 				// placed among the existing ones where the file puts it.
-				SourceArtImport.additionsFor(art, ArtSourceDescriptor(source.name, source.path, source.format), options, model, underSource = sourceId, layerKeys = addedKeys, inventory = inventory)
+				SourceArtImport.additionsFor(art, ArtSourceDescriptor(source.name, source.path, source.format), options, model, oldRasterOf, underSource = sourceId, layerKeys = addedKeys, inventory = inventory)
 			}
 
 		if (added != null) {
@@ -307,7 +310,7 @@ object ArtworkReloadPlanner {
 	 * @param SourceArt              art          The file as just read.
 	 * @param List                   accepted     Each tile and the key of the layer it takes.
 	 * @param SourceArtImportOptions options      The threshold and margin a re-born quad uses.
-	 * @param Function               oldRasterOf  The document's pixels for a tile, or null when it has none.
+	 * @param Function               oldRasterOf  The pixels a tile id stands for, as [plan] takes them.
 	 * @param String?                contentHash  The whole-file hash of the bytes [art] came from; null keeps the record's.
 	 * @param List<ArtSourceLayer>   inventory    The inventory of [art], for a caller that already computed it; computed here by default.
 	 * @param Long?                  lastModified The file's modification time when [art] was read; null keeps the record's.
@@ -385,7 +388,7 @@ object ArtworkReloadPlanner {
 	 * @param SourceLayerRef         ref         The binding it takes.
 	 * @param SourceArt              art         The file [ref] names, as just read.
 	 * @param SourceArtImportOptions options     The threshold and margin a re-born quad uses.
-	 * @param Function               oldRasterOf The document's pixels for a tile, or null when it has none.
+	 * @param Function               oldRasterOf The pixels a tile id stands for, as [plan] takes them.
 	 * @param List<ArtSourceLayer>   inventory   The inventory of [art], for a caller that already computed it; computed here by default.
 	 * @return ReloadPlan? The plan, or null when there is nothing to pull.
 	 */
@@ -450,7 +453,7 @@ object ArtworkReloadPlanner {
 	 * @param ArtSourceLayer?        oldInventory The layer's inventory row at the last read, for the old
 	 *   art frame's canvas origin; null when the document never recorded one.
 	 * @param SourceArtImportOptions options      The threshold and margin a re-born quad uses.
-	 * @param Function               oldRasterOf  The document's pixels for the tile.
+	 * @param Function               oldRasterOf  The pixels a tile id stands for, as [plan] takes them.
 	 * @param MutableSet             taken        Every tile id in use; the new id is added to it.
 	 * @param MutableList            notices      Appended with anything the replacement could not carry.
 	 * @param Boolean                force        Replace even when the art is unchanged.
@@ -476,8 +479,7 @@ object ArtworkReloadPlanner {
 				oldInventory.top == layer.bounds.top &&
 				oldInventory.width == layer.bounds.width &&
 				oldInventory.height == layer.bounds.height
-		val pixelsUnchanged =
-			old != null && old.width == raster.width && old.height == raster.height && old.rgba.contentEquals(raster.rgba)
+		val pixelsUnchanged = old != null && old.hasPixelsOf(raster)
 
 		if (!force && boundsUnchanged && pixelsUnchanged) {
 			return null
@@ -492,7 +494,7 @@ object ArtworkReloadPlanner {
 			return null
 		}
 
-		val newId = reloadTileId(tile.id, taken)
+		val newId = reloadTileId(tile.id) { candidate -> candidate in taken || standsForOtherPixels(candidate, raster, oldRasterOf) }
 		taken.add(newId)
 		val newTile =
 			AtlasTile(

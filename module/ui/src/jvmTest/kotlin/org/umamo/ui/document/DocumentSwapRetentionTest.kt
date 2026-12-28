@@ -1,16 +1,25 @@
 package org.umamo.ui.document
 
+import kotlinx.coroutines.runBlocking
 import org.umamo.edit.EditorSession
 import org.umamo.edit.SelectionOps
 import org.umamo.edit.SelectionTarget
 import org.umamo.edit.change.ParameterChange
+import org.umamo.edit.clipboard.keyCopyOf
+import org.umamo.edit.clipboard.objectCopyOf
+import org.umamo.runtime.model.KeyformOwner
+import org.umamo.runtime.model.KeyformTrackRef
 import org.umamo.testkit.skipTest
 import org.umamo.ui.model.SessionAtlasPages
+import org.umamo.ui.model.clipboard.ClipboardContent
+import org.umamo.ui.model.clipboard.EditorClipboard
+import org.umamo.ui.model.clipboard.releaseDocument
 import org.umamo.ui.model.thumbnails.DrawableThumbnailer
 import java.io.File
 import java.lang.ref.WeakReference
 import kotlin.test.Test
 import kotlin.test.assertIs
+import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
@@ -39,8 +48,62 @@ class DocumentSwapRetentionTest {
 
 	@Test
 	fun aReplacedDocumentAndItsSessionBecomeUnreachable() {
+		assertReplacedDocumentIsCollected(copied = {})
+	}
+
+	/** Everything the document has, on the clipboard: its art is kept, as PNGs of its own. */
+	@Test
+	fun copiedObjectsDoNotKeepAReplacedDocument() {
+		val clipboard = EditorClipboard()
+		assertReplacedDocumentIsCollected { (document, session) ->
+			val model = session.model.value
+			val targets =
+				buildList {
+					model.parts.forEach { part -> add(SelectionTarget.Part(part.id)) }
+					model.drawables.forEach { drawable -> add(SelectionTarget.Drawable(drawable.id)) }
+					model.deformers.forEach { deformer -> add(SelectionTarget.Deformer(deformer.id)) }
+				}
+			clipboard.content = ClipboardContent.Objects(assertNotNull(model.objectCopyOf(targets)), session.documentKey, document.artRasters)
+			runBlocking { clipboard.releaseDocument(session.documentKey) }
+		}
+
+		val held = assertIs<ClipboardContent.Objects>(clipboard.content)
+		assertTrue(held.objects.model.atlas.tiles.isNotEmpty(), "probe: the copy has art")
+
+		for (tile in held.objects.model.atlas.tiles) {
+			assertNotNull(held.art.decodeRaster(tile.id), "the art of tile '${tile.name}' outlives the document")
+		}
+	}
+
+	/** Every key of every shape, which shares its grids with the document's model. */
+	@Test
+	fun copiedKeysDoNotKeepAReplacedDocument() {
+		val clipboard = EditorClipboard()
+		assertReplacedDocumentIsCollected { (_, session) ->
+			val model = session.model.value
+			val parameterById = model.parameters.associateBy { parameter -> parameter.id }
+			val keys =
+				model.drawables.flatMap { drawable ->
+					val track = KeyformTrackRef.Geometry(KeyformOwner.Drawable(drawable.id))
+
+					drawable.geometryGrid?.axes.orEmpty().flatMap { axis -> axis.keys.indices.map { keyIndex -> Triple(track, parameterById.getValue(axis.parameterId), keyIndex) } }
+				}
+			clipboard.content = ClipboardContent.Keys(assertNotNull(model.keyCopyOf(keys, session.shownPose, session.selection.value.targets)), session.documentKey)
+			runBlocking { clipboard.releaseDocument(session.documentKey) }
+		}
+
+		assertTrue(assertIs<ClipboardContent.Keys>(clipboard.content).keys.count > 0, "probe: the copy has keys")
+	}
+
+	/**
+	 * Opens the corpus file, runs [copied] over it, replaces it with another document, and asserts nothing of the
+	 * first is left.
+	 *
+	 * @param Function copied What to do with the document and its session before they are replaced.
+	 */
+	private fun assertReplacedDocumentIsCollected(copied: (Pair<Cmo3Document, EditorSession>) -> Unit) {
 		val file = sample ?: skipTest("cmo3.sample not present")
-		val replacedReferences = openUseAndRelease(file)
+		val replacedReferences = openUseAndRelease(file, copied)
 		// The incoming document is held strongly across the whole check, as the shell holds its
 		// current document while the previous one is discarded.
 		val currentDocument = loadCmo3Document(file)
@@ -59,10 +122,11 @@ class DocumentSwapRetentionTest {
 	 * frame, which is popped on return, so the caller's GC poll observes true reachability rather than
 	 * a stale stack slot.
 	 *
-	 * @param File file The corpus `.cmo3` to open.
+	 * @param File     file   The corpus `.cmo3` to open.
+	 * @param Function copied What to do with the document and its session once they have been used.
 	 * @return List<Pair<String, WeakReference<Any>>> A labeled weak reference per document piece.
 	 */
-	private fun openUseAndRelease(file: File): List<Pair<String, WeakReference<Any>>> {
+	private fun openUseAndRelease(file: File, copied: (Pair<Cmo3Document, EditorSession>) -> Unit): List<Pair<String, WeakReference<Any>>> {
 		val document = loadCmo3Document(file)
 		val session = EditorSession(document.puppet, document.liveParams.values)
 		val thumbnails = DrawableThumbnailer(document.puppet, document.textures)
@@ -78,6 +142,7 @@ class DocumentSwapRetentionTest {
 			ParameterChange.SetValue(listOf(firstParameter.id)),
 			mapOf(firstParameter.id to firstParameter.default + 1f),
 		)
+		copied(document to session)
 		val references =
 			mutableListOf(
 				"Cmo3Document" to WeakReference<Any>(document),

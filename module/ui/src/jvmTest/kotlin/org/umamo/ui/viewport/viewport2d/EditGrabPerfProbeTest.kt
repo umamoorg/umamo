@@ -38,7 +38,6 @@ import org.umamo.runtime.model.Deformer
 import org.umamo.runtime.model.DrawableId
 import org.umamo.runtime.model.ElementOwner
 import org.umamo.runtime.model.PuppetModel
-import org.umamo.runtime.model.atlasKeyByDrawable
 import org.umamo.runtime.model.drawableNameByDrawable
 import org.umamo.runtime.model.partNameByDrawable
 import org.umamo.runtime.model.pickableIndicesByDrawable
@@ -436,13 +435,13 @@ class EditGrabPerfProbeTest {
 	 * @param List<PuppetModel> previews The drives' preview models, oldest first.
 	 */
 	private fun probePushRebuilds(model: PuppetModel, previews: List<PuppetModel>) {
-		timed("C2 picker query rebuild (indices, uvs, names, atlas keys) [per push, UI thread]") { round ->
+		timed("C2 picker query rebuild (indices, uvs, names, drawables) [per push, UI thread]") { round ->
 			val preview = previews[round % previews.size]
 			preview.pickableIndicesByDrawable()
 			preview.pickableUvsByDrawable()
 			preview.partNameByDrawable()
 			preview.drawableNameByDrawable()
-			preview.atlasKeyByDrawable()
+			preview.drawables.associateBy { drawable -> drawable.id }
 		}
 		val thumbnailer = DrawableThumbnailer(model, PuppetTextures(emptyList(), emptyMap(), premultipliedAlpha = false))
 		timed("C3 DrawableThumbnailer.updateModel [per push, UI thread]") { round -> thumbnailer.updateModel(previews[round % previews.size]) }

@@ -13,13 +13,11 @@ import org.umamo.runtime.model.Drawable
  */
 
 /**
- * Resolves which atlas page a drawable samples: the mapping is keyed by the source format's ids, so
- * a session-created duplicate resolves through textureSourceId - the same resolution the GPU upload
- * and the thumbnailer use.
+ * The atlas page the UV editor shows a drawable over: the one the viewport draws it from
+ * ([PuppetTextures.atlasIndexOf]).
  *
  * @param Drawable       drawable The drawable whose page to resolve.
  * @param PuppetTextures textures The document's decoded atlas pages.
  * @return Int? The page index into [PuppetTextures.atlases], or null when the drawable is untextured.
  */
-internal fun atlasPageIndexFor(drawable: Drawable, textures: PuppetTextures): Int? =
-	textures.atlasIndexByDrawableId[(drawable.textureSourceId ?: drawable.id).raw]
+internal fun atlasPageIndexFor(drawable: Drawable, textures: PuppetTextures): Int? = textures.atlasIndexOf(drawable)

@@ -17,7 +17,6 @@ import org.umamo.format.uma.UmaWriteException
 import org.umamo.format.uma.textures.UmaPixelSource
 import org.umamo.format.uma.textures.UmaRenderPagePixels
 import org.umamo.interop.uma.UmaDocumentBridge
-import org.umamo.runtime.model.AtlasTileId
 import org.umamo.runtime.model.PuppetModel
 import org.umamo.storage.UmamoLog
 import org.umamo.storage.writeReplacing
@@ -116,7 +115,7 @@ private fun pixelSourceFor(document: PuppetDocument, base: UmaModel, model: Pupp
 
 	for (tile in model.atlas.tiles) {
 		if (tile.id.raw !in heldByBase) {
-			tilePngs[tile.id.raw] = tilePngFor(document, tile.id)
+			tilePngs[tile.id.raw] = document.artRasters.pngOf(tile.id)
 		}
 	}
 
@@ -134,25 +133,4 @@ private fun pixelSourceFor(document: PuppetDocument, base: UmaModel, model: Pupp
 	val thumbnailRaster = thumbnail ?: DrawableThumbnailer(model, binding.textures).modelRasterFor()?.fittedInto(UMA_THUMBNAIL_SIZE)
 
 	return UmaPixelSource({ tileId -> tilePngs[tileId] }, renderPages, thumbnailRaster?.let(PngCodec::write))
-}
-
-/**
- * A tile's PNG for a file that does not hold it yet: the document's own bytes where it has them, else an
- * encode of the decoded raster; null when the document has no pixels for the tile at all, which the
- * bridge refuses the save over.
- *
- * @param PuppetDocument document The open document.
- * @param AtlasTileId    tileId   The tile.
- * @return ByteArray? The PNG, or null.
- */
-private fun tilePngFor(document: PuppetDocument, tileId: AtlasTileId): ByteArray? {
-	val embedded = (document as? Cmo3Document)?.tilePng?.invoke(tileId)
-
-	if (embedded != null) {
-		return embedded
-	}
-
-	val decoded = document.artRasters.decodeRaster(tileId) ?: return null
-
-	return PngCodec.write(RasterImage(decoded.width, decoded.height, decoded.rgba))
 }

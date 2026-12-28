@@ -69,12 +69,12 @@ class PasteReloadedArtTest {
 			)
 
 		fun copy(target: SelectionTarget) {
-			clipboard.content = ClipboardContent.Objects(assertNotNull(session.model.value.objectCopyOf(listOf(target))), session.documentKey)
+			clipboard.content = ClipboardContent.Objects(assertNotNull(session.model.value.objectCopyOf(listOf(target))), session.documentKey, document.artRasters)
 		}
 
 		suspend fun paste() {
 			val launchedBefore = scope.coroutineContext.job.children.toSet()
-			pasteObjectsLauncher(host, clipboard)(assertIs<ClipboardContent.Objects>(clipboard.content), null) { true }
+			pasteObjectsLauncher(host, clipboard)(assertIs<ClipboardContent.Objects>(clipboard.content), null, null) { true }
 			(scope.coroutineContext.job.children.toSet() - launchedBefore).forEach { child -> child.join() }
 		}
 

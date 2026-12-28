@@ -76,15 +76,6 @@ fun PuppetModel.drawableNameByDrawable(): Map<DrawableId, String> =
 	drawables.associate { drawable -> drawable.id to drawable.name }
 
 /**
- * Drawable id to the source-format id its atlas region is keyed by: itself, or its texture source for
- * a session-created duplicate (a copy of a copy resolves to the original).
- *
- * @return Map<DrawableId, String> Drawable id to its atlas lookup key.
- */
-fun PuppetModel.atlasKeyByDrawable(): Map<DrawableId, String> =
-	drawables.associate { drawable -> drawable.id to (drawable.textureSourceId ?: drawable.id).raw }
-
-/**
  * How one drawable's stored texture coordinates map back into its source art's own pixel frame: the
  * single resolution every source-art consumer starts from (the renderer sampling per-layer textures, the
  * UV editor drawing a mapping over the artwork).

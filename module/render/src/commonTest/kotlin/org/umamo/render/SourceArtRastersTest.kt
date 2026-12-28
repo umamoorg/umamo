@@ -13,6 +13,7 @@ import org.umamo.runtime.model.layerPixelOf
 import org.umamo.runtime.model.layerUvAffineOf
 import org.umamo.runtime.model.layerUvsFromAtlasUvs
 import kotlin.test.Test
+import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
@@ -262,22 +263,21 @@ class SourceArtRastersTest {
 	}
 
 	/**
-	 * A raster added for a tile the cached read already answered replaces that answer: a reload's
-	 * replacement id is minted against the model as it stands, so reload, undo, reload reuses the id
-	 * with new pixels, and the cache must not keep handing out the first reload's.
+	 * A raster added for a tile the cached read already answered replaces that answer, so both reads hand
+	 * out one instance.
 	 */
 	@Test
 	fun anAddedRasterReplacesACachedOneForTheSameTile() {
 		val first = DecodedImage(byteArrayOf(1, 2, 3, 4), 1, 1)
-		val second = DecodedImage(byteArrayOf(5, 6, 7, 8), 1, 1)
+		val second = DecodedImage(byteArrayOf(1, 2, 3, 4), 1, 1)
 		val store = SourceArtRasters { null }
-		val reused = AtlasTileId("art-0/lyid:1~1")
+		val again = AtlasTileId("art-0/lyid:1~1")
 
-		store.addDecoded(mapOf(reused to first))
-		assertSame(first, store.rasterFor(reused), "the cached read takes the first reload's pixels")
-		store.addDecoded(mapOf(reused to second))
-		assertSame(second, store.rasterFor(reused), "and the second reload's once they replace them")
-		assertSame(second, store.decodeRaster(reused), "the same instance from the uncached read")
+		store.addDecoded(mapOf(again to first))
+		assertSame(first, store.rasterFor(again), "the cached read takes the first instance")
+		store.addDecoded(mapOf(again to second))
+		assertSame(second, store.rasterFor(again), "and the second once it replaces it")
+		assertSame(second, store.decodeRaster(again), "the same instance from the uncached read")
 
 		// A tile the cache learned as absent is likewise superseded by an added raster.
 		val late = AtlasTileId("late")
@@ -302,6 +302,22 @@ class SourceArtRastersTest {
 
 		assertNotNull(store.rasterFor(tileId), "the store it was added to has it")
 		assertNull(other.rasterFor(tileId), "another document's store does not")
+	}
+
+	/** Bytes the store reads from are handed out as they are, since an encode of the same pixels need not give them back. */
+	@Test
+	fun aPngIsTheOneReadFromOrAnEncodeOfTheRaster() {
+		val png = onePixelPng()
+		val fromPng = SourceArtRasters.fromPng { requested -> if (requested == AtlasTileId("a")) png else null }
+		val decoded = SourceArtRasters { requested -> if (requested == AtlasTileId("a")) DecodedImage(byteArrayOf(5, 6, 7, 8), 1, 1) else null }
+
+		assertSame(png, fromPng.pngOf(AtlasTileId("a")))
+		assertContentEquals(byteArrayOf(5, 6, 7, 8), PngCodec.read(assertNotNull(decoded.pngOf(AtlasTileId("a")))).rgba)
+		assertNull(fromPng.pngOf(AtlasTileId("missing")))
+		assertNull(decoded.pngOf(AtlasTileId("missing")))
+
+		fromPng.addDecoded(mapOf(AtlasTileId("a") to DecodedImage(byteArrayOf(9, 9, 9, 9), 1, 1)))
+		assertContentEquals(byteArrayOf(9, 9, 9, 9), PngCodec.read(assertNotNull(fromPng.pngOf(AtlasTileId("a")))).rgba, "what was added wins here too")
 	}
 
 	/** A tile the supplier has no bytes for decodes to nothing, and a store over no pixels has none at all. */

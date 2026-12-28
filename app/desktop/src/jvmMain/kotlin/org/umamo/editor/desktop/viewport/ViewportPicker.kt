@@ -18,9 +18,9 @@ import org.umamo.render.puppet.PuppetRenderer
 import org.umamo.render.puppet.deformerShapesDrawnIn
 import org.umamo.render.puppet.deformersDrawnIn
 import org.umamo.runtime.model.DeformerId
+import org.umamo.runtime.model.Drawable
 import org.umamo.runtime.model.DrawableId
 import org.umamo.runtime.model.PuppetModel
-import org.umamo.runtime.model.atlasKeyByDrawable
 import org.umamo.runtime.model.drawableNameByDrawable
 import org.umamo.runtime.model.partNameByDrawable
 import org.umamo.runtime.model.pickableIndicesByDrawable
@@ -57,9 +57,8 @@ internal class ViewportPicker(
 	// Drawable id -> its own name, the other half of an overlap-picker row label.
 	private var drawableNameByDrawableId: Map<DrawableId, String> = model.drawableNameByDrawable()
 
-	// Drawable id -> atlas lookup key: the source-format id the atlas map is keyed by, resolved through
-	// textureSourceId so a duplicate samples its SOURCE's texels for the pick alpha gate.
-	private var atlasKeyByDrawableId: Map<DrawableId, String> = model.atlasKeyByDrawable()
+	// Drawable id -> drawable, for the page the pick alpha gate samples.
+	private var drawableById: Map<DrawableId, Drawable> = model.drawables.associateBy { drawable -> drawable.id }
 
 	// Art-mesh previews for the overlap picker (the same provider the Outliner hover uses).  Pure CPU over
 	// the immutable atlas bytes, so it is built once and shared - a single cache across both consumers.
@@ -93,7 +92,7 @@ internal class ViewportPicker(
 			pickableUvs = model.pickableUvsByDrawable()
 			partNameByDrawableId = model.partNameByDrawable()
 			drawableNameByDrawableId = model.drawableNameByDrawable()
-			atlasKeyByDrawableId = model.atlasKeyByDrawable()
+			drawableById = model.drawables.associateBy { drawable -> drawable.id }
 		}
 
 		thumbnailer.updateModel(model)
@@ -281,7 +280,7 @@ internal class ViewportPicker(
 	 * @return Pair<Int, Int>? The page's width and height in texels, or null.
 	 */
 	private fun atlasSizeOf(id: DrawableId): Pair<Int, Int>? =
-		textures.atlasIndexByDrawableId[atlasKeyByDrawableId[id] ?: id.raw]?.let { atlasIndex ->
+		drawableById[id]?.let(textures::atlasIndexOf)?.let { atlasIndex ->
 			textures.atlases.getOrNull(atlasIndex)?.let { image -> image.width to image.height }
 		}
 
@@ -295,7 +294,7 @@ internal class ViewportPicker(
 	 * @return Float The texel alpha, 0..1.
 	 */
 	private fun sampleTexelAlpha(id: DrawableId, u: Float, v: Float): Float {
-		val atlasIndex = textures.atlasIndexByDrawableId[atlasKeyByDrawableId[id] ?: id.raw] ?: return 1f
+		val atlasIndex = drawableById[id]?.let(textures::atlasIndexOf) ?: return 1f
 		val image = textures.atlases.getOrNull(atlasIndex) ?: return 1f
 
 		if (!(u >= 0f && u < 1f && v >= 0f && v < 1f)) {

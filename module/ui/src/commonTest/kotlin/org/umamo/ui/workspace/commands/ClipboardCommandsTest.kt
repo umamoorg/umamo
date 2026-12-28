@@ -1,5 +1,6 @@
 package org.umamo.ui.workspace.commands
 
+import org.umamo.edit.AdjustableOperationKind
 import org.umamo.edit.EditorMode
 import org.umamo.edit.EditorSession
 import org.umamo.edit.MeshOperatorKind
@@ -21,6 +22,8 @@ import org.umamo.ui.model.clipboard.EditorClipboard
 import org.umamo.ui.model.clipboard.pasteHost
 import org.umamo.ui.model.clipboard.pasteObjectsLauncher
 import org.umamo.ui.transform.StructureTestRig
+import org.umamo.ui.workspace.HoveredSurface
+import org.umamo.ui.workspace.SpaceKind
 import org.umamo.ui.workspace.spaces.keyformsheet.KeyformSheetViews
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -44,7 +47,7 @@ class ClipboardCommandsTest {
 
 		fun registryOver(session: EditorSession?): CommandRegistry {
 			val registry = CommandRegistry()
-			registry.registerAll(clipboardCommands(session, SessionAvailability(session), clipboard, scrubCancel, CommandRouting { null }, KeyformSheetViews(), session?.let { live -> pasteObjectsLauncher(pasteHost(live), clipboard) }))
+			registry.registerAll(clipboardCommands(session, SessionAvailability(session), clipboard, scrubCancel, CommandRouting({ null }, { HoveredSurface("lastViewport", SpaceKind.Viewport2D) }), KeyformSheetViews(), null, session?.let { live -> pasteObjectsLauncher(pasteHost(live), clipboard) }))
 
 			return registry
 		}
@@ -139,10 +142,10 @@ class ClipboardCommandsTest {
 
 		commands.invoke("edit.copy")
 		commands.invoke("edit.paste")
-		assertEquals(mapOf<SelectionTarget, SelectionTarget>(left to rig.drawable("left_001")), assertIs<ClipboardContent.Objects>(window.clipboard.content).lastPaste)
+		assertEquals(mapOf<SelectionTarget, SelectionTarget>(left to rig.drawable("left_001")), assertIs<ClipboardContent.Objects>(window.clipboard.content).lastPastedIn(session.documentKey))
 
 		commands.invoke("edit.copy")
-		assertEquals(emptyMap(), assertIs<ClipboardContent.Objects>(window.clipboard.content).lastPaste)
+		assertNull(assertIs<ClipboardContent.Objects>(window.clipboard.content).lastPaste)
 	}
 
 	@Test
@@ -317,19 +320,23 @@ class ClipboardCommandsTest {
 	}
 
 	@Test
-	fun pasteAppliesOnlyInTheDocumentTheCopyIsFrom() {
+	fun pasteOfObjectsAppliesInAnyDocument() {
 		val window = Window()
-		val session = rig.sessionSelecting(left)
+		val session = rig.sessionSelecting(rig.deformer(rig.spin))
+		val other = rig.sessionSelecting(left)
+		val before = other.model.value
 		assertFalse(window.registryOver(session).applies("edit.paste"), "nothing was copied")
 		window.registryOver(session).invoke("edit.copy")
 
-		val other = rig.sessionSelecting(left)
-		assertFalse(window.registryOver(other).applies("edit.paste"), "the same puppet opened again is another document")
-		assertTrue(window.registryOver(session).applies("edit.paste"))
+		val commands = window.registryOver(other)
+		assertTrue(commands.applies("edit.paste"))
+		commands.invoke("edit.paste")
+		assertEquals(before.deformers.size + 1, other.model.value.deformers.size, "with no art to read it is done when the command returns")
+		assertEquals("notice.clipboard.pasted" to listOf("1"), other.lastNotice())
+		assertEquals(AdjustableOperationKind.PasteObjects to "lastViewport", other.adjustableOperation.value?.let { record -> record.kind to record.areaId }, "both have the bone's parameter")
 
-		window.registryOver(other).invoke("edit.copy")
-		assertTrue(window.registryOver(other).applies("edit.paste"), "a copy taken there replaces the last")
-		assertFalse(window.registryOver(session).applies("edit.paste"))
+		commands.invoke("edit.copy")
+		assertTrue(window.registryOver(session).applies("edit.paste"))
 	}
 
 	@Test

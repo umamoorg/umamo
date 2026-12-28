@@ -6,6 +6,7 @@ import kotlinx.coroutines.joinAll
 import kotlinx.coroutines.runBlocking
 import org.umamo.edit.AdjustableOperation
 import org.umamo.edit.AdjustableOperationKind
+import org.umamo.edit.DocumentKey
 import org.umamo.edit.EditorMode
 import org.umamo.edit.EditorSession
 import org.umamo.edit.MeshElement
@@ -15,6 +16,7 @@ import org.umamo.edit.RowMemory
 import org.umamo.edit.Selection
 import org.umamo.edit.SelectionTarget
 import org.umamo.edit.TargetShape
+import org.umamo.edit.clipboard.objectCopyOf
 import org.umamo.edit.transform.ToShapeParameterKeys
 import org.umamo.edit.weight.BindDrawable
 import org.umamo.edit.weight.BindMethod
@@ -24,10 +26,15 @@ import org.umamo.edit.weight.bindToBones
 import org.umamo.edit.withParameter
 import org.umamo.geometry.weight.WeightEnvelope
 import org.umamo.geometry.weight.WeightSegment
+import org.umamo.render.SourceArtRasters
 import org.umamo.runtime.model.ElementOwner
 import org.umamo.runtime.model.KeyformOwner
 import org.umamo.runtime.model.KeyformTrackRef
 import org.umamo.runtime.model.OrgChild
+import org.umamo.ui.model.clipboard.ClipboardContent
+import org.umamo.ui.model.clipboard.EditorClipboard
+import org.umamo.ui.model.clipboard.pasteHost
+import org.umamo.ui.model.clipboard.pasteObjectsLauncher
 import org.umamo.ui.model.mesh.GenerateMeshFlowFixtures
 import org.umamo.ui.model.mesh.MeshGenerationRunState
 import org.umamo.ui.model.mesh.MeshGenerationSessionOptions
@@ -166,6 +173,15 @@ class OperationStripMemoryTest {
 				commands.single { command -> command.id == "edit.copy" }.handler.run(SheetKeys(listOf(Triple(spin, session.model.value.parameters.single(), 1))))
 
 				StripCase(session) { commands.single { command -> command.id == "edit.paste" }.handler.run(null) }
+			}
+
+			AdjustableOperationKind.PasteObjects -> {
+				val session = EditorSession(StructureTestRig.model())
+				val copied = checkNotNull(StructureTestRig.model().objectCopyOf(listOf(StructureTestRig.deformer(StructureTestRig.spin))))
+				val held = ClipboardContent.Objects(copied, DocumentKey(), SourceArtRasters { null })
+				val launcher = pasteObjectsLauncher(pasteHost(session, scope), EditorClipboard().apply { content = held })
+
+				StripCase(session) { launcher(held, null, "area") { true } }
 			}
 
 			AdjustableOperationKind.NormalizeAllWeights -> {

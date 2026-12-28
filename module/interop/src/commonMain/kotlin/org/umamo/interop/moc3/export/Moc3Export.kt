@@ -248,7 +248,7 @@ object Moc3Export {
 			report.notices.map { notice ->
 				val skinnedId = (notice as? ExportNotice.UnsupportedChange)?.takeIf { finding -> finding.category == ExportEntityCategory.Drawable }?.subject?.let(skinnedBySegment::get)
 
-				if (skinnedId == null) notice else (notice as ExportNotice.UnsupportedChange).copy(subject = skinnedId)
+				if (skinnedId == null) notice else notice.copy(subject = skinnedId)
 			}
 
 		return report.copy(notices = notices.distinct())

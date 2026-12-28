@@ -12,6 +12,7 @@ import org.umamo.edit.keyform.channelValueAt
 import org.umamo.edit.keyform.trackKeyValue
 import org.umamo.edit.keyform.withTrackKeyMoved
 import org.umamo.edit.keyform.withTrackKeyRemoved
+import org.umamo.edit.keyform.withTrackKeysRemoved
 import org.umamo.edit.structure.withDrawableDeleted
 import org.umamo.runtime.model.ChannelGrids
 import org.umamo.runtime.model.ChannelValue
@@ -24,6 +25,7 @@ import org.umamo.runtime.model.KeyformGrid
 import org.umamo.runtime.model.KeyformOwner
 import org.umamo.runtime.model.KeyformTrackRef
 import org.umamo.runtime.model.Parameter
+import org.umamo.runtime.model.ParameterKind
 import org.umamo.runtime.model.PuppetModel
 import org.umamo.runtime.model.valuesFor
 import kotlin.test.Test
@@ -343,6 +345,88 @@ class KeyPasteTest {
 
 		assertEquals(listOf(rig.opacityOf(KeyformOwner.Drawable(rig.collar)) as KeyformTrackRef), pasted.landed.map { (track, _, _) -> track })
 		assertEquals(listOf(KeyLeftOutReason.OtherShape to 1), pasted.reasons())
+	}
+
+	// In another document.
+
+	/** Pastes [keys] of [from] into another document, onto [selected] there. */
+	private fun pasteElsewhere(
+		keys: List<Triple<KeyformTrackRef, Parameter, Int>>,
+		into: PuppetModel,
+		vararg selected: SelectionTarget,
+		from: PuppetModel = model,
+		position: KeyPastePosition = KeyPastePosition.OriginalValues,
+	): PastedKeys {
+		val copy = assertNotNull(from.keyCopyOf(keys, emptyMap(), emptySet()))
+
+		return into.withKeysPasted(copy, keyLandingsFor(copy, selected.toSet(), ParameterSelection(), fromAnotherDocument = true), emptyMap(), position)
+	}
+
+	private val faceTarget = SelectionTarget.Drawable(rig.face)
+
+	/** Its shape is where that document has it, which is not where the copied one was. */
+	@Test
+	fun anObjectOfTheSameIdElsewhereIsAnotherObject() {
+		val there = model.copy(drawables = model.drawables.map { drawable -> if (drawable.id == rig.face) drawable.copy(geometryGrid = rig.keyed(turn, -30f to rig.moved(0f, 0f), 0f to rig.moved(5f, 5f), 30f to rig.moved(9f, 9f))) else drawable })
+		val pasted = pasteElsewhere(model.keysAt(rig.faceShape, turn, 30f) + model.keysAt(rig.faceOpacity, turn, 30f), there, faceTarget)
+
+		assertEquals(rig.moved(5f, 5f).positionDeltas.toList(), pasted.model.movesOf(rig.face))
+		assertNear(rig.moved(35f, 5f).positionDeltas.toList(), pasted.model.movesOf(rig.face, mapOf(turn.id to 30f)))
+		assertEquals(0.2f, pasted.model.opacityAt(rig.faceOpacity, mapOf(turn.id to 30f)))
+	}
+
+	/** Two versions of one puppet, where the newer one lacks what the older one does on turn. */
+	@Test
+	fun theKeysOfSeveralObjectsAreCarriedToAnotherVersionOfTheirPuppet() {
+		val tracks = listOf(rig.faceShape, rig.faceOpacity, rig.earShape, rig.fringeShape, rig.leftArmShape)
+		val keys = tracks.flatMap { track -> model.keysAt(track, turn, -30f, 0f, 30f) }
+		val newer = tracks.fold(model) { working, track -> working.withTrackKeysRemoved(track, turn, listOf(0, 1, 2)) }
+		assertTrue(tracks.all { track -> newer.keyValuesOf(track, turn).isEmpty() }, "probe: nothing there is keyed on turn")
+		val pasted = pasteElsewhere(keys, newer, faceTarget, SelectionTarget.Drawable(rig.ear), SelectionTarget.Deformer(rig.fringe), SelectionTarget.Deformer(rig.leftArm))
+
+		assertEquals(emptyList(), pasted.reasons())
+
+		for (turnAt in listOf(-30f, -10f, 0f, 30f)) {
+			for (nodAt in listOf(-30f, 0f, 30f)) {
+				val pose = mapOf(turn.id to turnAt, nod.id to nodAt)
+				assertNear(assertNotNull(model.movesOf(rig.face, pose)), pasted.model.movesOf(rig.face, pose), "the face at $pose")
+				assertNear(assertNotNull(model.movesOf(rig.ear, pose)), pasted.model.movesOf(rig.ear, pose), "the ear at $pose")
+				assertNear(assertNotNull(model.pointsOf(rig.fringe, pose)), pasted.model.pointsOf(rig.fringe, pose), "the fringe at $pose")
+				assertNear(assertNotNull(model.pivotOf(rig.leftArm, pose)), pasted.model.pivotOf(rig.leftArm, pose), "the left arm at $pose")
+				assertEquals(model.opacityAt(rig.faceOpacity, pose), pasted.model.opacityAt(rig.faceOpacity, pose), 0.001f, "the opacity at $pose")
+			}
+		}
+	}
+
+	/** A warp's children are measured in 0 to 1 and a bone's in pixels, and there the same id can be either. */
+	@Test
+	fun aParentOfTheSameIdElsewhereHasToBeOfTheSameKind() {
+		val strand = SelectionTarget.Drawable(rig.strand)
+		val keyed = model.copy(drawables = model.drawables.map { drawable -> if (drawable.id == rig.strand) drawable.copy(geometryGrid = rig.keyed(turn, 0f to rig.moved(0f, 0f), 30f to rig.moved(0.5f, 0f))) else drawable })
+		val keys = keyed.keysAt(rig.shapeOf(rig.strand), turn, 30f)
+		val underABone = model.copy(deformers = model.deformers.map { deformer -> if (deformer.id == rig.fringe) (model.deformerById.getValue(rig.leftArm) as Deformer.Rotation).copy(id = rig.fringe) else deformer })
+
+		assertEquals(emptyList(), pasteElsewhere(keys, model, strand, from = keyed).reasons())
+		assertEquals(listOf(KeyLeftOutReason.OtherParent to 1), pasteElsewhere(keys, underABone, strand, from = keyed).reasons())
+	}
+
+	@Test
+	fun aParameterElsewhereHasToBeThereAndOfTheSameKind() {
+		val keys = model.keysAt(rig.earShape, turn, 30f)
+		val ear = SelectionTarget.Drawable(rig.ear)
+		val forBlendShapes = model.copy(parameters = model.parameters.map { parameter -> if (parameter.id == turn.id) parameter.copy(kind = ParameterKind.BLEND_SHAPE) else parameter })
+
+		assertEquals(listOf(KeyLeftOutReason.ParameterGone to 1), pasteElsewhere(keys, model.copy(parameters = listOf(nod)), ear).reasons())
+		assertEquals(listOf(KeyLeftOutReason.OtherParameterKind to 1), pasteElsewhere(keys, forBlendShapes, ear).reasons())
+	}
+
+	@Test
+	fun keysOfObjectsThatAreNotSelectedElsewhereAreLeftOut() {
+		val keys = model.keysAt(rig.faceShape, turn, -30f, 30f) + model.keysAt(rig.earShape, turn, 30f)
+		val pasted = pasteElsewhere(keys, model, SelectionTarget.Drawable(rig.ear))
+
+		assertEquals(listOf<KeyformTrackRef>(rig.earShape), pasted.landed.map { (track, _, _) -> track })
+		assertEquals(listOf(KeyLeftOutReason.NotSelected to 2), pasted.reasons())
 	}
 
 	// Scaled to the range.

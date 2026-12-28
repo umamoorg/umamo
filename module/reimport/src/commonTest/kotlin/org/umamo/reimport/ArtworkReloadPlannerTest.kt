@@ -225,6 +225,35 @@ class ArtworkReloadPlannerTest {
 		assertEquals(listOf(DrawableId("d2")), plan.reload.outgrown, "the moved art now reaches past the small mesh")
 	}
 
+	/** An undone reload leaves its id without a tile, but the saved file may still hold the art it stood for. */
+	@Test
+	fun aReplacementTakesNoIdThatStoodForOtherPixels() {
+		val repainted = TestLayer("lyid:1", "One", 0, layer1.bounds, solidRaster(4, 4, 9))
+		val art = TestArt(listOf(repainted, layer2))
+		val undone = AtlasTileId("art-0/lyid:1~1")
+
+		fun idWhenItStoodFor(raster: LayerRaster): AtlasTileId =
+			assertNotNull(ArtworkReloadPlanner.plan(model(), source, art, options, { tileId -> if (tileId == undone) raster else oldRasters[tileId] })).reload.replacedTiles.single().tile.id
+
+		assertEquals(AtlasTileId("art-0/lyid:1~2"), idWhenItStoodFor(solidRaster(4, 4, 5)))
+		assertEquals(AtlasTileId("art-0/lyid:1~2"), idWhenItStoodFor(solidRaster(2, 8, 9)), "the same bytes in another shape are other pixels")
+		assertEquals(undone, idWhenItStoodFor(solidRaster(4, 4, 9)), "the same art again keeps its id")
+	}
+
+	@Test
+	fun aLayerMintedAgainTakesNoIdThatStoodForOtherPixels() {
+		val whole = model()
+		val deleted = whole.copy(drawables = whole.drawables.drop(1), rootChildren = whole.rootChildren.drop(1), atlas = whole.atlas.copy(tiles = whole.atlas.tiles.drop(1)))
+
+		fun mintedFrom(layer: TestLayer): AtlasTile =
+			assertNotNull(assertNotNull(ArtworkReloadPlanner.plan(deleted, source, TestArt(listOf(layer, layer2)), options, oldRasterOf)).reload.additions).tiles.single()
+
+		val repainted = mintedFrom(TestLayer("lyid:1", "One", 0, layer1.bounds, solidRaster(4, 4, 9)))
+		assertEquals(AtlasTileId("art-0/lyid:1~1"), repainted.id)
+		assertNull(repainted.replaces, "it took no tile's place")
+		assertEquals(tile1, mintedFrom(layer1).id, "the same art again keeps its id")
+	}
+
 	@Test
 	fun addedAndRemovedLayersLandUnderTheSameFile() {
 		val third = TestLayer("lyid:3", "Three", 2, LayerBounds(50, 50, 2, 2), solidRaster(2, 2, 3))

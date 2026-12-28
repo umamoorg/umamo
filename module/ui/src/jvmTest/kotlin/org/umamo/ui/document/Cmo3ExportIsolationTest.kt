@@ -149,7 +149,7 @@ class Cmo3ExportIsolationTest {
 	private fun retainedStateOf(document: Cmo3Document, originalTileId: AtlasTileId): RetainedState =
 		RetainedState(
 			archive = document.cmo3.archive,
-			originalTilePng = assertNotNull(document.tilePng(originalTileId), "the imported tile has an embedded PNG").copyOf(),
+			originalTilePng = assertNotNull(document.artRasters.pngOf(originalTileId), "the imported tile has an embedded PNG").copyOf(),
 			mainXml = mainXmlOf(Cmo3.write(document.cmo3)),
 		)
 
@@ -162,7 +162,7 @@ class Cmo3ExportIsolationTest {
 	 */
 	private fun assertRetainedAsOpened(fixture: ReloadedCmo3, context: String) {
 		val document = fixture.document
-		assertContentEquals(fixture.opened.originalTilePng, document.tilePng(fixture.originalTileId), "$context: the imported tile's PNG is the imported bytes")
+		assertContentEquals(fixture.opened.originalTilePng, document.artRasters.pngOf(fixture.originalTileId), "$context: the imported tile's PNG is the imported bytes")
 		assertContentEquals(layerA.raster.rgba, document.artRasters.decodeRaster(fixture.originalTileId)?.rgba, "$context: the imported tile decodes to the imported pixels")
 		assertContentEquals(fixture.opened.mainXml, mainXmlOf(Cmo3.write(document.cmo3)), "$context: the retained graph re-emits the main.xml it opened with")
 		assertSame(fixture.opened.archive, document.cmo3.archive, "$context: the retained archive is the instance the document opened with")
@@ -245,7 +245,7 @@ class Cmo3ExportIsolationTest {
 
 					document.artRasters.decodeRaster(tileId)
 				}
-			val failing = Cmo3Document(document.path, document.cmo3, document.puppet, document.textures, failingRasters, document.liveParams, document.pageSet, document.tilePng)
+			val failing = Cmo3Document(document.path, document.cmo3, document.puppet, document.textures, failingRasters, document.liveParams, document.pageSet)
 			assertFailsWith<IllegalStateException> {
 				prepareCmo3Export(failing, fixture.edited, fixture.effectiveTextures, "isolation", nowMillis = 0L, obfuscateKey = 0)
 			}

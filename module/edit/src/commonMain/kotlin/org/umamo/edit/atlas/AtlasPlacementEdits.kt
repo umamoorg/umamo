@@ -287,3 +287,13 @@ fun PuppetModel.withAtlasRepack(
 
 	return copy(atlas = newAtlas, drawables = drawables.remappedOver(remapByTile))
 }
+
+/**
+ * This model with its art where [packed] has it, for one that lacks only the pack another model with the same tiles went
+ * through.  It takes [packed] itself, so the pages composed for that are its pages too.
+ *
+ * @param PuppetAtlas packed An atlas of the same tiles over the same art.
+ * @return PuppetModel The model over that atlas.
+ */
+fun PuppetModel.withPlacementsOf(packed: PuppetAtlas): PuppetModel =
+	withAtlasRepack(packed.pages, packed.tiles.associate { tile -> tile.id to tile.placement }, packed.composition).copy(atlas = packed)

@@ -132,6 +132,9 @@ fun noticeText(messageKey: String, arguments: List<String> = emptyList()): Strin
 		"notice.clipboard.copied" -> stringResource(Res.string.notice_clipboard_copied, *countArguments(arguments, 1))
 		"notice.clipboard.pasted" -> stringResource(Res.string.notice_clipboard_pasted, *countArguments(arguments, 1))
 		"notice.clipboard.pastedWithoutLinks" -> stringResource(Res.string.notice_clipboard_pasted_without_links, *countArguments(arguments, 2))
+		"notice.clipboard.pastedWithoutUncopied" -> stringResource(Res.string.notice_clipboard_pasted_without_uncopied, *countArguments(arguments, 2))
+		"notice.clipboard.pastedTooLarge" -> stringResource(Res.string.notice_clipboard_pasted_too_large, *countArguments(arguments, 2))
+		"notice.clipboard.pastedNotes" -> stringResource(Res.string.notice_clipboard_pasted_notes, *countArguments(arguments, 2))
 		"notice.clipboard.cutKeys" -> stringResource(Res.string.notice_clipboard_cut_keys, *countArguments(arguments, 1))
 		"notice.clipboard.copiedKeys" -> stringResource(Res.string.notice_clipboard_copied_keys, *countArguments(arguments, 1))
 		"notice.clipboard.pastedKeys" -> stringResource(Res.string.notice_clipboard_pasted_keys, *countArguments(arguments, 1))
@@ -139,6 +142,8 @@ fun noticeText(messageKey: String, arguments: List<String> = emptyList()): Strin
 		"notice.clipboard.pastedKeysThatFit" -> stringResource(Res.string.notice_clipboard_pasted_keys_that_fit, *countArguments(arguments, 2))
 		"notice.clipboard.superseded" -> stringResource(Res.string.notice_clipboard_superseded)
 		"notice.clipboard.bakedAtlas" -> stringResource(Res.string.notice_clipboard_baked_atlas)
+		"notice.clipboard.pageArt" -> stringResource(Res.string.notice_clipboard_page_art)
+		"notice.clipboard.unreadableArt" -> stringResource(Res.string.notice_clipboard_unreadable_art, *countArguments(arguments, 1))
 		"notice.relation.copySkipped" -> stringResource(Res.string.notice_relation_copy_skipped, *countArguments(arguments, 1))
 		else -> stringResource(Res.string.notice_unknown)
 	}

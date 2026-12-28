@@ -33,8 +33,8 @@ class KeyCopyTest {
 	fun aShapeRemembersWhatItIsMeasuredFromAndAValueDoesNot() {
 		val copy = assertNotNull(model.keyCopyOf(model.keysAt(rig.faceShape, rig.turn, 30f) + model.keysAt(rig.fringeShape, rig.turn, 30f) + model.keysAt(rig.leftArmShape, rig.turn, 30f) + model.keysAt(rig.faceOpacity, rig.turn, 30f), emptyMap(), emptySet()))
 
-		assertEquals(listOf(ShapeFit(null, ShapeSize.Mesh(3)), ShapeFit(null, ShapeSize.Lattice(1, 1)), ShapeFit(null, ShapeSize.Pivot), null), copy.keys.map { entry -> entry.fit })
-		assertEquals(ShapeFit(rig.fringe, ShapeSize.Mesh(3)), model.shapeFitOf(rig.shapeOf(rig.strand).owner))
+		assertEquals(listOf(ShapeFit(null, false, ShapeSize.Mesh(3)), ShapeFit(null, false, ShapeSize.Lattice(1, 1)), ShapeFit(null, false, ShapeSize.Pivot), null), copy.keys.map { entry -> entry.fit })
+		assertEquals(ShapeFit(rig.fringe, true, ShapeSize.Mesh(3)), model.shapeFitOf(rig.shapeOf(rig.strand).owner))
 	}
 
 	@Test

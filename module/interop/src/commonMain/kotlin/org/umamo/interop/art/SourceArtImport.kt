@@ -36,6 +36,8 @@ import org.umamo.runtime.model.SourceLayerRef
 import org.umamo.runtime.model.canvasCenterWorldOriginX
 import org.umamo.runtime.model.canvasCenterWorldOriginZ
 import org.umamo.runtime.model.deriveRenderRoot
+import org.umamo.runtime.model.lineageRoot
+import org.umamo.runtime.model.reloadTileId
 import kotlin.math.floor
 import kotlin.math.roundToInt
 
@@ -266,7 +268,7 @@ object SourceArtImport {
 				rootChildren = emptyList(),
 				rootPartId = null,
 			)
-		val added = additionsFor(art, source, options, blank)
+		val added = additionsFor(art, source, options, blank, rasterOf = { null })
 		val additions = added.additions
 
 		val assembled =
@@ -386,6 +388,8 @@ object SourceArtImport {
 	 * @param ArtSourceDescriptor    source      What to record about the file it came from.
 	 * @param SourceArtImportOptions options     The threshold and margin (the seed parameters are a fresh import's).
 	 * @param PuppetModel            existing    The model the additions will join.
+	 * @param Function               rasterOf    The pixels a tile id stands for in the open document, whether or not
+	 *   [existing] still has the tile, or null when it never had any ([standsForOtherPixels]).
 	 * @param ArtSourceId?           underSource The source the additions belong to when the file is one
 	 *   the model already lists (a reload adding the layers a file gained): the tiles bind to it, the
 	 *   returned record carries its id so the caller merges rather than appends the record, and the new
@@ -406,6 +410,7 @@ object SourceArtImport {
 		source: ArtSourceDescriptor,
 		options: SourceArtImportOptions,
 		existing: PuppetModel,
+		rasterOf: (AtlasTileId) -> LayerRaster?,
 		underSource: ArtSourceId? = null,
 		layerKeys: Set<String>? = null,
 		inventory: List<ArtSourceLayer>? = null,
@@ -438,7 +443,7 @@ object SourceArtImport {
 		val drawables = ArrayList<Drawable>()
 		val tiles = ArrayList<AtlasTile>()
 		val rasterByTile = LinkedHashMap<AtlasTileId, LayerRaster>()
-		val usedTileKeys = existing.atlas.tiles.mapTo(HashSet()) { tile -> tile.id.raw }
+		val usedLineages = existing.atlas.tiles.mapTo(HashSet()) { tile -> tile.id.lineageRoot }
 
 		for (layer in layersTopFirst) {
 			if (layerKeys != null && layer.id.raw !in layerKeys) {
@@ -459,16 +464,7 @@ object SourceArtImport {
 				continue
 			}
 
-			// The reader's key is the tile's identity too, disambiguated by draw order when a weak source
-			// key (the PSD name-and-order fallback) collides - the same rule the packer's adapter applies.
-			var tileKey = "${sourceId.raw}/${layer.id.raw}"
-
-			if (!usedTileKeys.add(tileKey)) {
-				tileKey = "$tileKey#${layer.order}"
-				usedTileKeys.add(tileKey)
-			}
-
-			val tileId = AtlasTileId(tileKey)
+			val tileId = addedTileId(sourceId, layer, usedLineages, rasterOf)
 			tiles.add(
 				AtlasTile(
 					id = tileId,
@@ -890,17 +886,17 @@ object SourceArtImport {
 		val countByFolderAndPart = LinkedHashMap<String, LinkedHashMap<PartId, Int>>()
 		val parentByPart = HashMap<PartId, PartId>()
 
-		for (part in existing.parts) {
-			for (child in part.children) {
+		for ((id, _, children) in existing.parts) {
+			for (child in children) {
 				when (child) {
 					is OrgChild.Part -> {
-						parentByPart[child.id] = part.id
+						parentByPart[child.id] = id
 					}
 
 					is OrgChild.Drawable -> {
 						val folder = folderByDrawable[child.id] ?: continue
 						val counts = countByFolderAndPart.getOrPut(folder) { LinkedHashMap() }
-						counts[part.id] = (counts[part.id] ?: 0) + 1
+						counts[id] = (counts[id] ?: 0) + 1
 					}
 				}
 			}
@@ -975,6 +971,36 @@ object SourceArtImport {
 				empty = layer.kind == SourceLayerKind.Raster && layer.raster.isFullyTransparent(),
 			)
 		}
+
+	/**
+	 * The id of the tile a layer is added under: the file's id and the reader's key for the layer.
+	 *
+	 * A key whose lineage is in use is numbered, from the layer's draw order as the packer's adapter does it, since the
+	 * CMO3 export and a paste both find a tile by its lineage.  That is a weak key (the PSD name-and-order fallback)
+	 * that collides, or a layer whose first tile has since been bound to another layer.
+	 *
+	 * @param ArtSourceId sourceId     The file the layer belongs to.
+	 * @param SourceLayer layer        The layer.
+	 * @param MutableSet  usedLineages The lineage of every tile in use; the new tile's is added to it.
+	 * @param Function    rasterOf     The pixels a tile id stands for ([standsForOtherPixels]).
+	 * @return AtlasTileId The id.
+	 */
+	private fun addedTileId(sourceId: ArtSourceId, layer: SourceLayer, usedLineages: MutableSet<AtlasTileId>, rasterOf: (AtlasTileId) -> LayerRaster?): AtlasTileId {
+		val tileKey = "${sourceId.raw}/${layer.id.raw}"
+		var tileId = AtlasTileId(tileKey)
+		var number = layer.order
+
+		while (!usedLineages.add(tileId.lineageRoot)) {
+			tileId = AtlasTileId("$tileKey#$number")
+			number++
+		}
+
+		if (!standsForOtherPixels(tileId, layer.raster, rasterOf)) {
+			return tileId
+		}
+
+		return reloadTileId(tileId) { candidate -> standsForOtherPixels(candidate, layer.raster, rasterOf) }
+	}
 
 	/**
 	 * The suffix the next id in a `<prefix><n>` sequence takes: one past the highest suffix among

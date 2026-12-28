@@ -88,7 +88,7 @@ class KeyClipboardCommandsTest {
 
 		fun registryOver(session: EditorSession): CommandRegistry {
 			val registry = CommandRegistry()
-			registry.registerAll(clipboardCommands(session, SessionAvailability(session), clipboard, scrubCancel, CommandRouting({ hovered }, { HoveredSurface("lastViewport", SpaceKind.Viewport2D) }), sheets, pasteObjectsLauncher(pasteHost(session), clipboard)))
+			registry.registerAll(clipboardCommands(session, SessionAvailability(session), clipboard, scrubCancel, CommandRouting({ hovered }, { HoveredSurface("lastViewport", SpaceKind.Viewport2D) }), sheets, null, pasteObjectsLauncher(pasteHost(session), clipboard)))
 
 			return registry
 		}
@@ -415,12 +415,52 @@ class KeyClipboardCommandsTest {
 	}
 
 	@Test
-	fun keysArePastedOnlyInTheDocumentTheyWereCopiedFrom() {
+	fun inAnotherDocumentKeysNeedASelectedObjectOrARow() {
 		val (session, window, commands) = opened()
 		window.selected = session.keysAt(rightShape, 0f)
 		commands.invoke("edit.copy")
+		val elsewhere = EditorSession(rig.model())
+		val commandsThere = window.registryOver(elsewhere)
 
-		assertFalse("edit.paste" in window.registryOver(EditorSession(rig.model())).applying(), "the same puppet opened again is another document")
-		assertTrue("edit.paste" in commands.applying())
+		assertFalse("edit.paste" in commandsThere.applying(), "the same puppet opened again is another document")
+		assertFalse("edit.paste" in commandsThere.applying(Selection()))
+		assertTrue("edit.paste" in commandsThere.applying(Selection(setOf(left), left)), "on a row, with nothing selected")
+		assertTrue("edit.paste" in commands.applying(), "where they were copied they go back to their object")
+
+		elsewhere.setSelection(Selection(setOf(left), left))
+		assertTrue("edit.paste" in commandsThere.applying())
+	}
+
+	@Test
+	fun inAnotherDocumentKeysGoToTheSelectedObject() {
+		val (session, window, commands) = opened(left)
+		window.selected = session.keysAt(rightShape, 1f)
+		commands.invoke("edit.copy")
+		val elsewhere = rig.sessionSelecting(left)
+		elsewhere.poseAt(1f)
+		val before = elsewhere.model.value
+
+		assertTrue(window.registryOver(elsewhere).invoke("edit.paste"))
+
+		assertEquals(listOf(-1f, 0f, 1f), elsewhere.shapeKeysOf("left"), "though it was the selected one at the copy too")
+		assertSame(before.drawables.single { drawable -> drawable.id == DrawableId("right") }, elsewhere.model.value.drawables.single { drawable -> drawable.id == DrawableId("right") }, "the one with the copied one's id")
+		assertEquals("notice.clipboard.pastedKeys" to listOf("1"), elsewhere.lastNotice())
+		assertEquals("lastViewport", elsewhere.adjustableOperation.value?.areaId)
+		assertEquals(listOf(elsewhere.keySelection.value), window.revealed)
+	}
+
+	/** A whole puppet's keys can be pasted with one object selected, and each of the others has several tracks. */
+	@Test
+	fun theLogListsTheObjectsWithNoneOfTheirIdSelected() {
+		val (session, window, commands) = opened()
+		val caged = shapeOf(DrawableId("caged"))
+		window.selected = session.keysAt(rightShape, 0f, 1f) + session.keysAt(caged, 1f) + session.keysAt(spinShape, 0f, 1f)
+		commands.invoke("edit.copy")
+		val elsewhere = rig.sessionSelecting(right)
+
+		window.registryOver(elsewhere).invoke("edit.paste")
+
+		assertEquals("notice.clipboard.pastedKeysThatFit" to listOf("2", "3"), elsewhere.lastNotice())
+		assertEquals("paste: 2 object(s) whose keys were left out, because no selected object has the same id: drawable 'caged', deformer 'spin'", UmamoLog.entries.value.last { entry -> entry.level == LogLevel.Warn }.message)
 	}
 }

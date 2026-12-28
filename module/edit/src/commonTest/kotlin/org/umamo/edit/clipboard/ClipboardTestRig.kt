@@ -167,6 +167,16 @@ internal object ClipboardTestRig {
 		AtlasTile(id, id.raw, width = 16, height = 16, placement = AtlasPlacement(pageIndex = 0, positionX = left, positionY = 0f, scaleX = 1f, scaleY = 1f, rotationDegrees = 0f), source = SourceLayerRef(art, "layer-${id.raw}", stableKey = true))
 
 	/**
+	 * What a caller reads of the pixels of a copy, with other pixels for every tile and every document.
+	 *
+	 * @param ObjectCopy objects  The copy.
+	 * @param String     document Names the document it is from.
+	 * @return Map<AtlasTileId, CopiedTile> The art, for a paste into another document.
+	 */
+	fun artOf(objects: ObjectCopy, document: String = "there"): Map<AtlasTileId, CopiedTile> =
+		objects.model.atlas.tiles.associate { tile -> tile.id to CopiedTile(AtlasTileId("pasted/$document-${tile.id.raw}"), "$document-${tile.id.raw}") }
+
+	/**
 	 * The rig.
 	 *
 	 * @return PuppetModel The model.

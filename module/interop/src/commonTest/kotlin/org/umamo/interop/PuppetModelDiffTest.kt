@@ -536,7 +536,7 @@ class PuppetModelDiffTest {
 			puppet(drawables = listOf(drawable("D1").copy(atlasTileId = tileId))).copy(
 				atlas = PuppetAtlas(listOf(AtlasPage(64, 64)), listOf(tile)),
 			)
-		val replacement = tile.copy(id = reloadTileId(tileId, setOf(tileId)), replaces = tileId)
+		val replacement = tile.copy(id = reloadTileId(tileId) { false }, replaces = tileId)
 
 		val repainted =
 			diffPuppetModels(

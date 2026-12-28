@@ -227,6 +227,28 @@ class AtlasRepackEditsTest {
 		)
 	}
 
+	/** The models differ in what the pack does not look at, and the pages that were made for the one are the other's too. */
+	@Test
+	fun anotherModelOverTheSameTilesTakesAPackAsItIs() {
+		val page = AtlasPage(64, 64)
+		val atlas = PuppetAtlas(pages = listOf(page), tiles = listOf(AtlasTile(tileAId, "A", 16, 16, placement(0, 0f, 0f)), AtlasTile(tileBId, "B", 16, 16, placement = null)))
+		val first = packedModel(atlas, listOf(meshedDrawable("dA", tileAId, floatArrayOf(0.1f, 0.2f)), meshedDrawable("dB", tileBId, floatArrayOf(0.25f, 0.5f))))
+		val second = first.copy(drawables = first.drawables.map { drawable -> drawable.copy(name = "second ${drawable.name}") })
+		val packed = first.withAtlasRepack(listOf(AtlasPage(128, 64)), mapOf(tileAId to placement(0, 40f, 8f), tileBId to placement(0, 80f, 8f)), AtlasComposition(extrude = 4))
+
+		val placed = second.withPlacementsOf(packed.atlas)
+
+		assertSame(packed.atlas, placed.atlas)
+		assertEquals(second.drawables.map { drawable -> drawable.name }, placed.drawables.map { drawable -> drawable.name })
+
+		for ((expected, actual) in packed.drawables.zip(placed.drawables)) {
+			assertContentEquals(assertNotNull(expected.mesh).uvs, assertNotNull(actual.mesh).uvs)
+		}
+
+		val equalAtlas = packed.copy(atlas = packed.atlas.copy())
+		assertSame(packed.atlas, equalAtlas.withPlacementsOf(packed.atlas).atlas, "one that is placed the same already takes the instance")
+	}
+
 	@Test
 	fun aPinnedTileThePackLeavesOutLosesItsPin() {
 		val page = AtlasPage(64, 64)

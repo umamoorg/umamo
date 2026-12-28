@@ -53,10 +53,12 @@ class CopiedKeys(
 /**
  * What two shapes need in common for one to take the other's keys.
  *
- * @property DeformerId? parent The deformer whose space the stored positions are in, or null for the canvas.
- * @property ShapeSize   size   What is stored.
+ * @property DeformerId? parent       The deformer whose space the stored positions are in, or null for the canvas.
+ * @property Boolean     parentIsWarp Whether that is a warp, whose space runs from 0 to 1 where a bone's is in pixels.  In
+ *   another document the same id can be either.
+ * @property ShapeSize   size         What is stored.
  */
-data class ShapeFit(val parent: DeformerId?, val size: ShapeSize)
+data class ShapeFit(val parent: DeformerId?, val parentIsWarp: Boolean, val size: ShapeSize)
 
 /** What a shape key stores a position for. */
 sealed interface ShapeSize {
@@ -89,15 +91,15 @@ internal fun PuppetModel.shapeFitOf(owner: KeyformOwner): ShapeFit? =
 	when (owner) {
 		is KeyformOwner.Drawable -> {
 			drawables.firstOrNull { drawable -> drawable.id == owner.id }?.let { drawable ->
-				drawable.mesh?.let { mesh -> ShapeFit(drawable.parentDeformerId, ShapeSize.Mesh(mesh.localPositions.size / 2)) }
+				drawable.mesh?.let { mesh -> shapeFitUnder(drawable.parentDeformerId, ShapeSize.Mesh(mesh.localPositions.size / 2)) }
 			}
 		}
 
 		is KeyformOwner.Deformer -> {
 			deformerById[owner.id]?.let { deformer ->
 				when (deformer) {
-					is Deformer.Warp -> ShapeFit(deformer.parent, ShapeSize.Lattice(deformer.rows, deformer.columns))
-					is Deformer.Rotation -> ShapeFit(deformer.parent, ShapeSize.Pivot)
+					is Deformer.Warp -> shapeFitUnder(deformer.parent, ShapeSize.Lattice(deformer.rows, deformer.columns))
+					is Deformer.Rotation -> shapeFitUnder(deformer.parent, ShapeSize.Pivot)
 				}
 			}
 		}
@@ -106,6 +108,15 @@ internal fun PuppetModel.shapeFitOf(owner: KeyformOwner): ShapeFit? =
 			null
 		}
 	}
+
+/**
+ * The fit of a shape under [parent].
+ *
+ * @param DeformerId? parent The deformer whose space it is in, or null for the canvas.
+ * @param ShapeSize   size   What is stored.
+ * @return ShapeFit The fit.
+ */
+private fun PuppetModel.shapeFitUnder(parent: DeformerId?, size: ShapeSize): ShapeFit = ShapeFit(parent, parentIsWarp = parent != null && deformerById[parent] is Deformer.Warp, size)
 
 /**
  * Copies the keys [keys] names.
