@@ -28,6 +28,23 @@ class ArtFrameTest {
 		}
 	}
 
+	/** Two drawables cover other parts of one piece of art, and one of them was nudged by half a pixel. */
+	@Test
+	fun artIsPlacedWhereTheMeshesOverItHaveIt() {
+		val artPixels = listOf(floatArrayOf(0f, 0f, 16f, 0f, 16f, 8f), floatArrayOf(4f, 2f, 8f, 6f))
+		val nudges = listOf(0f, 0.5f)
+		val meshes =
+			artPixels.zip(nudges) { pixels, nudge ->
+				val positions = FloatArray(pixels.size) { component -> pixels[component] + nudge + if (component % 2 == 0) -5f else 40f }
+				val coordinates = FloatArray(pixels.size) { component -> pixels[component] / if (component % 2 == 0) 16f else 8f }
+
+				positions to coordinates
+			}
+
+		assertEquals(ArtFrame(left = -5, top = 40, width = 16, height = 8), fittedArtFrame(meshes, width = 16, height = 8))
+		assertEquals(ArtFrame(left = 0, top = 0, width = 16, height = 8), fittedArtFrame(emptyList(), width = 16, height = 8))
+	}
+
 	@Test
 	fun aBindingNamesItsOwnFilesLayer() {
 		val first = ArtSourceId("first")

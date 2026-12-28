@@ -54,7 +54,7 @@ class ParameterMatchingTest {
 		rule: MatchingParameters = MatchingParameters.UseDocuments,
 		opened: PuppetModel = this,
 		claimed: Set<ParameterId> = emptySet(),
-	): PastedObjects = withObjectsPasted(objects, PasteLanding.WhereCopiedFrom, CopiedFrom.AnotherDocument(opened, claimed, rule)) { _, unwrapped, _ -> unwrapped }
+	): PastedObjects = withObjectsPasted(objects, PasteLanding.WhereCopiedFrom, CopiedFrom.AnotherDocument(opened, rig.artOf(objects), claimed, rule)) { _, unwrapped, _ -> unwrapped }
 
 	private fun PuppetModel.withRanges(minimum: Float, maximum: Float): PuppetModel =
 		parameters.fold(this) { model, parameter -> model.withParameterRange(parameter.id, minimum, parameter.default.coerceIn(minimum, maximum), maximum) }

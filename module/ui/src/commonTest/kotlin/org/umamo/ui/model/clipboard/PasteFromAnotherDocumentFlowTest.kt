@@ -1,0 +1,273 @@
+package org.umamo.ui.model.clipboard
+
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.async
+import kotlinx.coroutines.job
+import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.runTest
+import org.umamo.edit.DocumentKey
+import org.umamo.edit.EditorSession
+import org.umamo.edit.Selection
+import org.umamo.edit.SelectionTarget
+import org.umamo.edit.clipboard.objectCopyOf
+import org.umamo.render.DecodedImage
+import org.umamo.render.SourceArtRasters
+import org.umamo.runtime.model.ArtSource
+import org.umamo.runtime.model.ArtSourceId
+import org.umamo.runtime.model.ArtSourceLayer
+import org.umamo.runtime.model.AtlasPage
+import org.umamo.runtime.model.AtlasPlacement
+import org.umamo.runtime.model.AtlasTile
+import org.umamo.runtime.model.AtlasTileId
+import org.umamo.runtime.model.BlendMode
+import org.umamo.runtime.model.Deformer
+import org.umamo.runtime.model.DeformerId
+import org.umamo.runtime.model.Drawable
+import org.umamo.runtime.model.DrawableId
+import org.umamo.runtime.model.DrawableMesh
+import org.umamo.runtime.model.OrgChild
+import org.umamo.runtime.model.PuppetAtlas
+import org.umamo.runtime.model.PuppetModel
+import org.umamo.runtime.model.SourceLayerRef
+import org.umamo.ui.transform.deleteSelectionKeepingRest
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertIs
+import kotlin.test.assertNotEquals
+import kotlin.test.assertNotNull
+import kotlin.test.assertNull
+import kotlin.test.assertSame
+import kotlin.test.assertTrue
+
+/** Pins how the art of objects copied in another document lands with them, and what keeps anything from landing. */
+class PasteFromAnotherDocumentFlowTest {
+	private val arm = DrawableId("arm")
+	private val leg = DrawableId("leg")
+	private val hat = DrawableId("hat")
+	private val bone = DeformerId("bone")
+	private val firstTile = AtlasTileId("art-0/lyid:1")
+	private val artThere = SourceArtRasters { tileId -> solid(if (tileId == firstTile) 1 else 2) }
+	private val artHere = SourceArtRasters { tileId -> if (tileId == firstTile) solid(7) else null }
+
+	private fun solid(value: Byte) = DecodedImage(ByteArray(16 * 16 * 4) { component -> if (component % 4 == 3) 0xFF.toByte() else value }, 16, 16)
+
+	private fun quadOver(id: DrawableId, tileId: AtlasTileId?) =
+		Drawable(
+			id = id,
+			name = id.raw,
+			parentDeformerId = null,
+			blendMode = BlendMode.Normal,
+			maskedBy = emptyList(),
+			mesh = DrawableMesh.withLocalEqualToCanvas(floatArrayOf(0f, 0f, 16f, 0f, 16f, 16f, 0f, 16f), floatArrayOf(0f, 0f, 0.25f, 0f, 0.25f, 0.25f, 0f, 0.25f), intArrayOf(0, 1, 2, 0, 2, 3)),
+			geometryGrid = null,
+			atlasTileId = tileId,
+		)
+
+	/** A document of one artwork file at [path], whose layers are drawn by [drawableIds] in turn. */
+	private fun documentOf(path: String, vararg drawableIds: String): PuppetModel {
+		val drawables = drawableIds.mapIndexed { index, raw -> quadOver(DrawableId(raw), AtlasTileId("art-0/lyid:${index + 1}")) }
+		val file = ArtSourceId("art-0")
+		val tiles =
+			drawables.mapIndexed { index, drawable ->
+				AtlasTile(assertNotNull(drawable.atlasTileId), drawable.name, 16, 16, AtlasPlacement(0, index * 32f, 0f, 1f, 1f, 0f), source = SourceLayerRef(file, "lyid:${index + 1}", true))
+			}
+		val layers = tiles.map { tile -> ArtSourceLayer(assertNotNull(tile.source).layerKey, tile.name, "", 0, 0, 16, 16, visible = true) }
+
+		return PuppetModel(
+			parameters = emptyList(),
+			parts = emptyList(),
+			deformers = emptyList(),
+			drawables = drawables,
+			rootChildren = drawables.map { drawable -> OrgChild.Drawable(drawable.id) },
+			rootPartId = null,
+			atlas = PuppetAtlas(pages = listOf(AtlasPage(64, 64)), tiles = tiles),
+			sources = listOf(ArtSource(file, path.substringAfterLast('/'), path, "psd", layers)),
+		)
+	}
+
+	private val there = documentOf("/there.psd", "arm", "leg")
+	private val here = documentOf("/here.psd", "hat")
+
+	private fun target(id: DrawableId) = SelectionTarget.Drawable(id)
+
+	/** A document, and a clipboard holding [copied] of another one. */
+	private inner class Rig(model: PuppetModel = here, from: PuppetModel = there, copied: List<SelectionTarget> = listOf(target(arm)), art: SourceArtRasters = artThere) {
+		val session = EditorSession(model)
+		val before = session.model.value
+		val clipboard = EditorClipboard().apply { content = ClipboardContent.Objects(assertNotNull(from.objectCopyOf(copied)), DocumentKey(), art) }
+		val held get() = assertIs<ClipboardContent.Objects>(clipboard.content)
+
+		suspend fun paste(scope: TestScope, editsObjects: () -> Boolean = { true }) = runPasteFromAnotherDocument(pasteHost(session, scope, artHere), held, null, editsObjects)
+
+		fun assertNothingPasted(messageKey: String) {
+			assertSame(before, session.model.value)
+			assertEquals(messageKey, session.notice.value?.messageKey)
+		}
+	}
+
+	@Test
+	fun theArtLandsWithTheObjectsAsOneStep() =
+		runTest {
+			val rig = Rig(copied = listOf(target(arm), target(leg)))
+			val stepsBefore = rig.session.historyView.value.steps.size
+
+			pasteObjectsLauncher(pasteHost(rig.session, this, artHere), rig.clipboard)(rig.held, null) { true }
+			testScheduler.advanceUntilIdle()
+			coroutineContext.job.children.forEach { child -> child.join() }
+
+			val after = rig.session.model.value
+			assertEquals(stepsBefore + 1, rig.session.historyView.value.steps.size)
+			assertEquals("notice.clipboard.pasted", rig.session.notice.value?.messageKey)
+			assertEquals(listOf(hat, arm, leg), after.drawables.map { drawable -> drawable.id })
+			val values = after.drawables.map { drawable -> artHere.decodeRaster(assertNotNull(drawable.atlasTileId))?.rgba?.first()?.toInt() }
+			assertEquals(listOf<Int?>(7, 1, 2), values, "each drawable has its own art, though two tiles were art-0/lyid:1")
+			assertTrue(after.atlas.tiles.all { tile -> tile.placement != null })
+			assertEquals(rig.before.atlas.tileById.getValue(firstTile), after.atlas.tileById.getValue(firstTile), "the document's art did not move")
+			assertEquals(mapOf<SelectionTarget, SelectionTarget>(target(arm) to target(arm), target(leg) to target(leg)), rig.held.lastPastedIn(rig.session.documentKey))
+
+			rig.session.undo()
+			assertSame(rig.before, rig.session.model.value)
+		}
+
+	@Test
+	fun aSecondPasteUsesTheArtOfTheFirst() =
+		runTest {
+			val rig = Rig()
+			assertNotNull(rig.paste(this))
+			val atlas = rig.session.model.value.atlas
+			val raster = artHere.decodeRaster(atlas.tiles.last().id)
+
+			assertNotNull(rig.paste(this))
+
+			assertEquals(3, rig.session.model.value.drawables.size)
+			assertSame(atlas, rig.session.model.value.atlas)
+			assertSame(raster, artHere.decodeRaster(atlas.tiles.last().id), "the renderer knows the art by its instance")
+		}
+
+	/** The second piece needs a pack, which must not hand over the first one's art again. */
+	@Test
+	fun onlyTheArtTheDocumentLackedIsHandedOver() =
+		runTest {
+			val first = Rig()
+			assertNotNull(first.paste(this))
+			val armTile = first.session.model.value.atlas.tiles.last().id
+			val raster = artHere.decodeRaster(armTile)
+			first.clipboard.content = Rig(copied = listOf(target(arm), target(leg))).held
+
+			assertNotNull(first.paste(this))
+
+			assertEquals(3, first.session.model.value.atlas.tiles.size)
+			assertSame(raster, artHere.decodeRaster(armTile))
+		}
+
+	/** The two documents share a file, so nothing is read into this one and nothing is packed. */
+	@Test
+	fun artOfTheSameFileIsNotAdded() =
+		runTest {
+			val rig = Rig(model = documentOf("/there.psd", "hat"))
+
+			assertNotNull(rig.paste(this))
+
+			assertSame(rig.before.atlas, rig.session.model.value.atlas)
+			assertEquals(listOf<AtlasTileId?>(firstTile, firstTile), rig.session.model.value.drawables.map { drawable -> drawable.atlasTileId })
+		}
+
+	@Test
+	fun artOnThePagesOfTheOtherDocumentIsRefused() =
+		runTest {
+			val baked = there.copy(drawables = there.drawables.map { drawable -> if (drawable.id == leg) drawable.copy(atlasTileId = null, texturePage = 0) else drawable })
+			val rig = Rig(from = baked, copied = listOf(target(arm), target(leg)))
+
+			assertNull(rig.paste(this))
+			rig.assertNothingPasted("notice.clipboard.pageArt")
+		}
+
+	@Test
+	fun artThatCannotBeReadIsRefusedWithACount() =
+		runTest {
+			val broken = SourceArtRasters { tileId -> if (tileId == firstTile) null else error("the file is damaged") }
+			val rig = Rig(copied = listOf(target(arm), target(leg)), art = broken)
+
+			assertNull(rig.paste(this))
+			rig.assertNothingPasted("notice.clipboard.unreadableArt")
+			assertEquals(listOf("2"), rig.session.notice.value?.arguments)
+		}
+
+	/** A pack composes the pages from the tiles, so a drawable drawn from a page alone would lose its art. */
+	@Test
+	fun aDocumentWithArtOnItsPagesAloneTakesNone() =
+		runTest {
+			val rig = Rig(model = here.copy(drawables = here.drawables.map { drawable -> drawable.copy(atlasTileId = null, texturePage = 0) }))
+
+			assertNull(rig.paste(this))
+			rig.assertNothingPasted("notice.import.bakedAtlas")
+		}
+
+	@Test
+	fun objectsWithoutArtArePastedIntoAnyDocument() =
+		runTest {
+			val withBone = there.copy(deformers = listOf(Deformer.Rotation(bone, "Bone", parent = null, partId = null, baseAngle = 0f, geometryGrid = null)))
+			val rig = Rig(model = here.copy(drawables = here.drawables.map { drawable -> drawable.copy(atlasTileId = null, texturePage = 0) }), from = withBone, copied = listOf(SelectionTarget.Deformer(bone)))
+
+			assertNotNull(rig.paste(this))
+			assertEquals(listOf(bone), rig.session.model.value.deformers.map { deformer -> deformer.id })
+			assertSame(rig.before.atlas, rig.session.model.value.atlas)
+		}
+
+	/** The paste is worked out over one model, and reading the art takes a while. */
+	@Test
+	fun anEditMadeWhileTheArtIsReadEndsThePaste() =
+		runTest {
+			val reading = CompletableDeferred<Unit>()
+			val proceed = CompletableDeferred<Unit>()
+			val slow =
+				SourceArtRasters { tileId ->
+					reading.complete(Unit)
+					runBlocking { proceed.await() }
+					artThere.decodeRaster(tileId)
+				}
+			val rig = Rig(model = documentOf("/there.psd", "hat"), art = slow)
+			val paste = async { rig.paste(this@runTest) }
+			reading.await()
+			rig.session.setSelection(Selection(setOf(target(hat)), target(hat)))
+			rig.session.deleteSelectionKeepingRest()
+			val edited = rig.session.model.value
+			proceed.complete(Unit)
+
+			assertNull(paste.await())
+			assertNotEquals(rig.before.drawables.size, edited.drawables.size, "probe: the edit was made")
+			assertSame(edited, rig.session.model.value)
+			assertEquals("notice.clipboard.superseded", rig.session.notice.value?.messageKey)
+		}
+
+	@Test
+	fun aGestureOrModeBegunMeanwhileEndsThePaste() =
+		runTest {
+			val duringTheRead = Rig(model = documentOf("/there.psd", "hat"))
+			assertNull(duringTheRead.paste(this) { false })
+			duringTheRead.assertNothingPasted("notice.clipboard.superseded")
+
+			val duringThePack = Rig()
+			var asked = 0
+			assertNull(duringThePack.paste(this) { asked++ == 0 })
+			duringThePack.assertNothingPasted("notice.clipboard.superseded")
+			assertEquals(2, asked, "probe: once after the read and once after the pack")
+		}
+
+	/** What the art was dropped for may come back, so its pixels are held only for a paste that landed. */
+	@Test
+	fun aPasteThatEndsHandsOverNoPixels() =
+		runTest {
+			val landed = Rig()
+			var asked = 0
+			assertNull(landed.paste(this) { asked++ == 0 })
+			val probe = EditorSession(here)
+			val held = landed.held
+			val tileId = copiedArtOf(held.objects.model, held.art).rasters.keys.single()
+
+			assertNull(artHere.decodeRaster(tileId))
+			assertNotNull(runPasteFromAnotherDocument(pasteHost(probe, this, artHere), held, null) { true })
+			assertNotNull(artHere.decodeRaster(tileId), "probe: a paste that lands does")
+		}
+}

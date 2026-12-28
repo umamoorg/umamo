@@ -3,6 +3,7 @@ package org.umamo.ui.transform
 import org.umamo.edit.EditorSession
 import org.umamo.edit.SelectionTarget
 import org.umamo.edit.change.ClipboardChange
+import org.umamo.edit.clipboard.CopiedFrom
 import org.umamo.edit.clipboard.DroppedReference
 import org.umamo.edit.clipboard.ObjectCopy
 import org.umamo.edit.clipboard.PastedObjects
@@ -23,39 +24,43 @@ import org.umamo.storage.UmamoLog
  * @property PuppetModel     base    The model it was worked out over.  It can only be recorded over the same one.
  * @property PastedObjects   objects What the paste made.
  * @property ChildrenRehomed rehome  Which pasted objects lost their parent and could not be kept where they were.
+ * @property CopiedFrom      from    The document the objects are from.
  */
 internal class PreparedPaste(
 	val base: PuppetModel,
 	val objects: PastedObjects,
 	val rehome: ChildrenRehomed,
+	val from: CopiedFrom,
 )
 
 /**
  * Pastes [objects] over this session's model where [active] says ([pasteLandingFor]), changing nothing yet.  An object whose
  * parent is gone goes to the nearest one left and stays where it was drawn, keyed motion included.
  *
- * @param ObjectCopy                            objects   The objects, copied from this session's document.
+ * @param ObjectCopy                            objects   The copied objects.
  * @param Map<SelectionTarget, SelectionTarget> lastPaste What the last paste of them made of each, or empty.
  * @param SelectionTarget?                      active    The object that says where the paste goes, or null for none.
+ * @param CopiedFrom                            from      The document they were copied from.
  * @return PreparedPaste The paste, for [commitPaste].
  */
 internal fun EditorSession.preparedPaste(
 	objects: ObjectCopy,
 	lastPaste: Map<SelectionTarget, SelectionTarget>,
 	active: SelectionTarget? = selection.value.active,
+	from: CopiedFrom = CopiedFrom.ThisDocument,
 ): PreparedPaste {
 	val base = model.value
 	val unconvertedDrawables = LinkedHashSet<DrawableId>()
 	val unconvertedDeformers = LinkedHashSet<DeformerId>()
 	val pasted =
-		base.withObjectsPasted(objects, pasteLandingFor(objects, active, lastPaste)) { before, unwrapped, removedId ->
+		base.withObjectsPasted(objects, pasteLandingFor(objects, active, lastPaste, from), from) { before, unwrapped, removedId ->
 			val kept = childrenRehomed(before, unwrapped, RehomedChildren.directlyUnder(before, removedId))
 			unconvertedDrawables.addAll(kept.unconvertedDrawables)
 			unconvertedDeformers.addAll(kept.unconvertedDeformers)
 			kept.model
 		}
 
-	return PreparedPaste(base, pasted, ChildrenRehomed(pasted.model, unconvertedDrawables.toList(), unconvertedDeformers.toList()))
+	return PreparedPaste(base, pasted, ChildrenRehomed(pasted.model, unconvertedDrawables.toList(), unconvertedDeformers.toList()), from)
 }
 
 /**

@@ -139,6 +139,8 @@ fun noticeText(messageKey: String, arguments: List<String> = emptyList()): Strin
 		"notice.clipboard.pastedKeysThatFit" -> stringResource(Res.string.notice_clipboard_pasted_keys_that_fit, *countArguments(arguments, 2))
 		"notice.clipboard.superseded" -> stringResource(Res.string.notice_clipboard_superseded)
 		"notice.clipboard.bakedAtlas" -> stringResource(Res.string.notice_clipboard_baked_atlas)
+		"notice.clipboard.pageArt" -> stringResource(Res.string.notice_clipboard_page_art)
+		"notice.clipboard.unreadableArt" -> stringResource(Res.string.notice_clipboard_unreadable_art, *countArguments(arguments, 1))
 		"notice.relation.copySkipped" -> stringResource(Res.string.notice_relation_copy_skipped, *countArguments(arguments, 1))
 		else -> stringResource(Res.string.notice_unknown)
 	}

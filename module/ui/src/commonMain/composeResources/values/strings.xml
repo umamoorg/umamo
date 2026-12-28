@@ -1189,6 +1189,9 @@
 	<!-- The copied art has left the atlas since it was copied, so a paste has to pack it again. -->
 	<string name="notice_clipboard_superseded">Paste canceled: The puppet was being edited while the copied art was packed.</string>
 	<string name="notice_clipboard_baked_atlas">Paste canceled: The copied art is no longer in the atlas and packing it again would lose art that is only on this puppet's atlas pages.</string>
+	<!-- Pasting into another puppet, which takes the art along. -->
+	<string name="notice_clipboard_page_art">Paste canceled: Art can't be copied from a puppet created from a MOC3.  Export that puppet as CMO3, import that CMO3, and copy from there.</string>
+	<string name="notice_clipboard_unreadable_art">Paste canceled: The art of %1$d copied object(s) can't be read.  See the log.</string>
 
 	<!-- Pie menu center titles (the pie's name, Blender-style). -->
 	<string name="pie_title_pivot">Pivot Point</string>

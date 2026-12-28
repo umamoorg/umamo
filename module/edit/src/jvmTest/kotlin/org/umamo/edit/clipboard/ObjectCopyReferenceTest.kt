@@ -169,9 +169,11 @@ class ObjectCopyReferenceTest {
 	fun aPasteIntoAnEmptyModelNamesNothingThatIsNotThere() {
 		val empty = PuppetModel(parameters = emptyList(), parts = emptyList(), deformers = emptyList(), drawables = emptyList(), rootChildren = emptyList(), rootPartId = null)
 
-		for (from in listOf(CopiedFrom.ThisDocument, CopiedFrom.AnotherDocument(empty))) {
-			for (targets in everything.map { target -> listOf(target) } + listOf(everything)) {
-				val pasted = empty.pasted(model.objectCopyOf(targets) ?: continue, from).model
+		for (targets in everything.map { target -> listOf(target) } + listOf(everything)) {
+			val objects = model.objectCopyOf(targets) ?: continue
+
+			for (from in listOf(CopiedFrom.ThisDocument, CopiedFrom.AnotherDocument(empty, ClipboardTestRig.artOf(objects)))) {
+				val pasted = empty.pasted(objects, from).model
 				val held = heldBy(pasted)
 
 				assertEquals(emptyList(), idsIn(pasted).filter { found -> found.field !in leftAlone && found.id !in held }, "pasting $targets from $from")
@@ -198,7 +200,8 @@ class ObjectCopyReferenceTest {
 	@Test
 	fun aPasteFromAnotherDocumentNamesNothingOfThisOne() {
 		for (targets in everything.map { target -> listOf(target) } + listOf(everything)) {
-			val pasted = model.pasted(model.objectCopyOf(targets) ?: continue, CopiedFrom.AnotherDocument(model))
+			val objects = model.objectCopyOf(targets) ?: continue
+			val pasted = model.pasted(objects, CopiedFrom.AnotherDocument(model, ClipboardTestRig.artOf(objects)))
 			val copies: Set<Any> = (pasted.drawableCopies.values + pasted.deformerCopies.values + pasted.partCopies.values).toSet()
 			val named = objectsIn(pasted).flatMap(::idsIn).filter { found -> found.id is PartId || found.id is DrawableId || found.id is DeformerId }
 
@@ -209,7 +212,8 @@ class ObjectCopyReferenceTest {
 	/** Added as new, no pasted object may be left on a parameter of this document's. */
 	@Test
 	fun aPasteThatAddsItsParametersNamesNoneOfThisDocuments() {
-		val pasted = model.pasted(assertNotNull(model.objectCopyOf(everything)), CopiedFrom.AnotherDocument(model, matchingParameters = MatchingParameters.AddAsNew))
+		val objects = assertNotNull(model.objectCopyOf(everything))
+		val pasted = model.pasted(objects, CopiedFrom.AnotherDocument(model, ClipboardTestRig.artOf(objects), matchingParameters = MatchingParameters.AddAsNew))
 		val named = objectsIn(pasted).flatMap(::idsIn).filter { found -> found.id is ParameterId }
 
 		assertTrue(named.isNotEmpty())

@@ -40,7 +40,7 @@ class ObjectPasteFromAnotherDocumentTest {
 		lastPaste: Map<SelectionTarget, SelectionTarget> = emptyMap(),
 		opened: PuppetModel = this,
 	): PastedObjects {
-		val from = CopiedFrom.AnotherDocument(opened)
+		val from = CopiedFrom.AnotherDocument(opened, rig.artOf(objects))
 
 		return withObjectsPasted(objects, pasteLandingFor(objects, active, lastPaste, from), from) { _, unwrapped, _ -> unwrapped }
 	}
@@ -211,7 +211,7 @@ class ObjectPasteFromAnotherDocumentTest {
 	fun aPasteAfterTheLastOneIsUndoneGoesToTheEnd() {
 		val objects = copyOf(drawable(rig.hand))
 		val first = model.pastedFromAnother(objects, active = part(rig.body))
-		val from = CopiedFrom.AnotherDocument(model)
+		val from = CopiedFrom.AnotherDocument(model, rig.artOf(objects))
 		val again = model.withObjectsPasted(objects, PasteLanding.BesideOriginals(first.copies), from) { _, unwrapped, _ -> unwrapped }
 
 		assertEquals(listOf("body", "loose", "extra", "hand_001"), again.model.childrenOf(null))

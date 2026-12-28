@@ -22,6 +22,7 @@ import org.umamo.runtime.model.AtlasPlacement
 import org.umamo.runtime.model.AtlasTileId
 import org.umamo.runtime.model.PuppetModel
 import org.umamo.runtime.model.SourceLayerRef
+import org.umamo.runtime.model.fittedArtFrame
 import kotlin.math.roundToInt
 
 /*
@@ -209,7 +210,7 @@ internal object Cmo3SourceLayerWeb {
 			}
 
 			val raster = tileRasters(id) ?: continue
-			val (canvasLeft, canvasTop) = fittedCanvasOrigin(positionsByTile[id].orEmpty(), raster)
+			val frame = fittedArtFrame(positionsByTile[id].orEmpty(), raster.width, raster.height)
 			val layer =
 				SourceLayerInput(
 					tileId = id.raw,
@@ -218,8 +219,8 @@ internal object Cmo3SourceLayerWeb {
 					layerKey = "name:$name",
 					groupPath = "",
 					visible = true,
-					canvasLeft = canvasLeft,
-					canvasTop = canvasTop,
+					canvasLeft = frame.left,
+					canvasTop = frame.top,
 					raster = raster,
 					placement = placement,
 					drawableIds = drawableIdsByTile[id].orEmpty(),
@@ -229,38 +230,6 @@ internal object Cmo3SourceLayerWeb {
 		}
 
 		return images
-	}
-
-	/**
-	 * The canvas origin of an unbound tile's art frame, fitted from the drawables over it: the mean offset between
-	 * each vertex's canvas position and the art pixel its coordinates name, rounded to whole pixels as every official
-	 * layer origin is.  The origin the rest of the chain composes the entry and the region input through; with no
-	 * drawable to read it from, the canvas corner.
-	 *
-	 * @param List        meshes Each drawable's canvas positions paired with its art-frame coordinates.
-	 * @param RasterImage raster The tile's pixels, whose size scales the coordinates.
-	 * @return Pair<Int, Int> The origin's canvas x and y.
-	 */
-	private fun fittedCanvasOrigin(meshes: List<Pair<FloatArray, FloatArray>>, raster: RasterImage): Pair<Int, Int> {
-		var sumX = 0.0
-		var sumY = 0.0
-		var vertexTotal = 0
-
-		for ((positions, artUvs) in meshes) {
-			val vertexCount = minOf(positions.size, artUvs.size) / 2
-
-			for (vertexIndex in 0 until vertexCount) {
-				sumX += positions[2 * vertexIndex] - artUvs[2 * vertexIndex].toDouble() * raster.width
-				sumY += positions[2 * vertexIndex + 1] - artUvs[2 * vertexIndex + 1].toDouble() * raster.height
-				vertexTotal++
-			}
-		}
-
-		if (vertexTotal == 0) {
-			return 0 to 0
-		}
-
-		return (sumX / vertexTotal).roundToInt() to (sumY / vertexTotal).roundToInt()
 	}
 
 	/**
