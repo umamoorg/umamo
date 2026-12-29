@@ -1,9 +1,10 @@
 package org.umamo.ui.document
 
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withContext
 import org.junit.Rule
 import org.junit.rules.TemporaryFolder
 import org.umamo.edit.Selection
@@ -11,6 +12,8 @@ import org.umamo.edit.SelectionTarget
 import org.umamo.edit.atlas.deleteTile
 import org.umamo.format.FileKind
 import org.umamo.format.art.LayerBounds
+import org.umamo.format.art.SourceArt
+import org.umamo.format.art.SourceLayer
 import org.umamo.interop.art.ArtSourceDescriptor
 import org.umamo.interop.art.SourceArtImportOptions
 import org.umamo.render.deriveAtlasTextures
@@ -29,6 +32,8 @@ import org.umamo.ui.model.artwork.runRelinkArtwork
 import org.umamo.ui.model.artwork.runReloadArtwork
 import org.umamo.ui.transform.deleteSelectionKeepingRest
 import java.io.File
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
 import kotlin.test.Test
 import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
@@ -36,6 +41,9 @@ import kotlin.test.assertIs
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+
+/** How long a case waits for a flow to read its art, and a held read for its release. */
+private const val READ_TIMEOUT_SECONDS = 60L
 
 /**
  * A tile id stands for one set of pixels for as long as the document is open, whatever is undone, deleted, or dropped in
@@ -61,7 +69,7 @@ class TileIdentityTest {
 
 	/** An open document, and what the shell would drive it with. */
 	private inner class Window(document: PuppetDocument, scope: CoroutineScope) : OpenDocumentWindow(document, scope, temporaryFolder.root) {
-		fun reloadRequest(art: InMemoryArt, source: ArtSourceId = sourceId): ReloadArtworkRequest =
+		fun reloadRequest(art: SourceArt, source: ArtSourceId = sourceId): ReloadArtworkRequest =
 			ReloadArtworkRequest(listOf(ReloadEntry(source, art, contentHash = "0".repeat(64))), options)
 
 		suspend fun reload(art: InMemoryArt, source: ArtSourceId = sourceId) {
@@ -72,8 +80,36 @@ class TileIdentityTest {
 			assertTrue(runRelinkArtwork(host, RelinkArtworkRequest(tileId, SourceLayerRef(source, layerKey, true), file, options), areaId = null))
 		}
 
-		suspend fun add(name: String, value: Byte): Boolean =
-			runAddArtwork(host, AddArtworkRequest(art(layer("lyid:1", name, value)), ArtSourceDescriptor("$name.psd", "/art/$name.psd", "psd"), options), areaId = null)
+		suspend fun add(name: String, value: Byte): Boolean = add(name, art(layer("lyid:1", name, value)))
+
+		suspend fun add(name: String, file: SourceArt): Boolean =
+			runAddArtwork(host, AddArtworkRequest(file, ArtSourceDescriptor("$name.psd", "/art/$name.psd", "psd"), options), areaId = null)
+
+		/** Launches [flow] over [art], runs [meanwhile] while the flow is held at its first read of it, and waits for the flow. */
+		suspend fun whileReading(art: SourceArt, flow: suspend (SourceArt) -> Unit, meanwhile: () -> Unit) {
+			val reading = CountDownLatch(1)
+			val proceed = CountDownLatch(1)
+			val held =
+				object : SourceArt by art {
+					override val layers: List<SourceLayer>
+						get() {
+							reading.countDown()
+							proceed.await(READ_TIMEOUT_SECONDS, TimeUnit.SECONDS)
+
+							return art.layers
+						}
+				}
+			val running = scope.launch { flow(held) }
+
+			try {
+				assertTrue(withContext(Dispatchers.IO) { reading.await(READ_TIMEOUT_SECONDS, TimeUnit.SECONDS) }, "probe: the flow reads the art")
+				meanwhile()
+			} finally {
+				proceed.countDown()
+			}
+
+			running.join()
+		}
 
 		fun deleteFirstArt() {
 			val drawable = SelectionTarget.Drawable(session.model.value.drawables.single { candidate -> candidate.atlasTileId == firstTile }.id)
@@ -193,9 +229,7 @@ class TileIdentityTest {
 			val added = session.model.value.atlas.tiles.last().id
 			session.undo()
 			var landed: Boolean? = null
-			val second = scope.launch(start = CoroutineStart.UNDISPATCHED) { landed = add("second", 9) }
-			session.redo()
-			second.join()
+			whileReading(art(layer("lyid:1", "second", 9)), { file -> landed = add("second", file) }) { session.redo() }
 
 			assertEquals(false, landed, "probe: the document changed while the second was being added")
 			assertEquals(5, valueOf(added))
@@ -208,9 +242,7 @@ class TileIdentityTest {
 		withNewDocument {
 			reload(repainted(5))
 			val record = assertNotNull(session.adjustableOperation.value)
-			val adjustment = scope.launch(start = CoroutineStart.UNDISPATCHED) { adjustReloadArtwork(host, record, reloadRequest(repainted(9))) }
-			session.undo()
-			adjustment.join()
+			whileReading(repainted(9), { file -> adjustReloadArtwork(host, record, reloadRequest(file)) }) { session.undo() }
 
 			assertEquals(5, valueOf(AtlasTileId("art-0/lyid:1~1")))
 			assertNull(valueOf(AtlasTileId("art-0/lyid:1~2")), "the id the adjustment planned is still free")
