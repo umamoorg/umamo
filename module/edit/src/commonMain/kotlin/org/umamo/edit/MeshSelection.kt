@@ -544,26 +544,7 @@ object MeshSelectionOps {
 			}
 
 			MeshSelectMode.Edge -> {
-				when (fromMode) {
-					MeshSelectMode.Vertex -> {
-						MeshTopology.edgesWithBothEndpointsSelected(
-							topology,
-							MeshTopology.coveredVertexIndices(elements, topology),
-						)
-					}
-
-					MeshSelectMode.Face -> {
-						elements
-							.filterIsInstance<MeshElement.Face>()
-							.flatMap { face -> topology.edgesOfFace(face.index) }
-							.toSet()
-					}
-
-					// Unreachable: the same-mode case returned above; kept for exhaustiveness.
-					MeshSelectMode.Edge -> {
-						elements
-					}
-				}
+				MeshTopology.selectedEdges(elements, fromMode, topology)
 			}
 
 			MeshSelectMode.Face -> {

@@ -314,6 +314,18 @@ class PuppetModelDiffTest {
 		assertEquals(setOf(DrawableField.MESH_TOPOLOGY), fieldsAfter(gridded.copy(mesh = rewound)))
 	}
 
+	/** An edge added, or one moved to another vertex, is a topology change even where every triangle is as it was. */
+	@Test
+	fun aLooseEdgeIsPartOfTheTopology() {
+		val fan = floatArrayOf(0f, 0f, 10f, 0f, 0f, 10f, 20f, 0f, 30f, 0f)
+
+		fun joinedBy(vararg looseEdges: Int): PuppetModel = puppet(drawables = listOf(drawable("d1").copy(mesh = DrawableMesh.withLocalEqualToCanvas(fan, FloatArray(10), intArrayOf(0, 1, 2), looseEdges))))
+
+		assertTrue(diffPuppetModels(joinedBy(1, 3), joinedBy(1, 3)).isEmpty)
+		assertEquals(setOf(DrawableField.MESH_TOPOLOGY), onlyChangedFields(diffPuppetModels(joinedBy(), joinedBy(1, 3)).drawables))
+		assertEquals(setOf(DrawableField.MESH_TOPOLOGY), onlyChangedFields(diffPuppetModels(joinedBy(1, 3), joinedBy(1, 4)).drawables))
+	}
+
 	/**
 	 * A delta array shorter than its base rebuilds the base alone past its end (the evaluator's tolerance), so a
 	 * base that moves there is a moved keyform, and the diff says so.

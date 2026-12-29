@@ -270,7 +270,15 @@ class PasteFromAnotherDocumentFlowTest {
 	@Test
 	fun aPasteMadeWhileOneIsStillPackingIsIgnored() =
 		runTest {
-			val rig = Rig()
+			val reading = CompletableDeferred<Unit>()
+			val proceed = CompletableDeferred<Unit>()
+			val slow =
+				SourceArtRasters { tileId ->
+					reading.complete(Unit)
+					runBlocking { proceed.await() }
+					artThere.decodeRaster(tileId)
+				}
+			val rig = Rig(art = slow)
 			val runState = PasteRunState()
 
 			/** Pastes as the command does, which gets a new launcher whenever its table is made anew. */
@@ -282,7 +290,9 @@ class PasteFromAnotherDocumentFlowTest {
 			}
 
 			paste()
+			reading.await()
 			paste()
+			proceed.complete(Unit)
 			join()
 			assertEquals(2, rig.session.model.value.drawables.size)
 			assertEquals("notice.clipboard.pasted", rig.session.notice.value?.messageKey)

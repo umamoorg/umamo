@@ -52,6 +52,7 @@ import org.umamo.runtime.model.KeyformGrid
 import org.umamo.runtime.model.LatticeDepth
 import org.umamo.runtime.model.MeshDeltaForm
 import org.umamo.runtime.model.MeshForm
+import org.umamo.runtime.model.NO_LOOSE_EDGES
 import org.umamo.runtime.model.OrgChild
 import org.umamo.runtime.model.Parameter
 import org.umamo.runtime.model.ParameterGroupId
@@ -73,6 +74,7 @@ import org.umamo.runtime.model.SkinInfluence
 import org.umamo.runtime.model.WarpForm
 import org.umamo.runtime.model.WarpLatticeForm
 import org.umamo.runtime.model.latticeDepthOf
+import org.umamo.runtime.model.looseEdgesOf
 import org.umamo.runtime.model.withDerivedRenderRoot
 
 /**
@@ -576,14 +578,18 @@ object UmaPuppetImport {
 
 /**
  * A UMA mesh as the model's [DrawableMesh] (UMA §4.10): both position arrays as they were, equal ones as one
- * shared array, the shape a deformer-less drawable's mesh has in the model.
+ * shared array, the shape a deformer-less drawable's mesh has in the model.  Its loose edges are held to the model's
+ * rules ([looseEdgesOf]), so one another program wrote twice or along a triangle's side is one edge.
  *
  * @param UmaMesh mesh The mesh as read; the shape rules have already passed.
  * @return DrawableMesh The model's mesh.
  */
-private fun drawableMeshOf(mesh: UmaMesh): DrawableMesh =
-	if (mesh.localPositions.contentEquals(mesh.canvasPositions)) {
-		DrawableMesh.withLocalEqualToCanvas(mesh.canvasPositions, mesh.uvs, mesh.indices)
+private fun drawableMeshOf(mesh: UmaMesh): DrawableMesh {
+	val looseEdges = mesh.looseEdges?.let { edges -> looseEdgesOf(edges, mesh.indices, mesh.canvasPositions.size / 2) } ?: NO_LOOSE_EDGES
+
+	return if (mesh.localPositions.contentEquals(mesh.canvasPositions)) {
+		DrawableMesh.withLocalEqualToCanvas(mesh.canvasPositions, mesh.uvs, mesh.indices, looseEdges)
 	} else {
-		DrawableMesh(positions = mesh.canvasPositions, localPositions = mesh.localPositions, uvs = mesh.uvs, indices = mesh.indices)
+		DrawableMesh(positions = mesh.canvasPositions, localPositions = mesh.localPositions, uvs = mesh.uvs, indices = mesh.indices, looseEdges = looseEdges)
 	}
+}

@@ -84,7 +84,7 @@ class SkinningChainProbeTest {
 		}
 
 		assertTrue(failures.isEmpty(), failures.joinToString("\n"))
-		assertEquals(102, skinningGlues, "skinning glues with an id of the command's form")
+		assertEquals(106, skinningGlues, "skinning glues with an id of the command's form")
 		assertEquals(5, handPlacedGlues, "hand-placed glues in the skinned files")
 		// modelD's two keep the ids their meshes had before a rename (`Glue__D_PSD3_04__D_PSD_87`).
 		assertEquals(3, namedAfterTheirMeshesToday, "hand-placed glues whose meshes still have the ids the glue names")
@@ -128,7 +128,7 @@ class SkinningChainProbeTest {
 		val handPlaced = measured.flatMap { file -> file.survey.handPlacedGlues }
 		val handPlacedPairs = handPlaced.sumOf { glue -> glue.pairCount }
 		val handPlacedOnGrid = handPlaced.sumOf { glue -> (0 until glue.pairCount).count { pairIndex -> isOnWeightGrid(glue.weightsA[pairIndex]) && isOnWeightGrid(glue.weightsB[pairIndex]) } }
-		val distinct = measured.filter { file -> file.name != REPEATED_MODEL }.flatMap { file -> file.survey.chains }
+		val distinct = measured.filter { file -> file.name !in REPEATED_MODELS }.flatMap { file -> file.survey.chains }
 		val distinctPairs = distinct.sumOf { chain -> chain.glues.sumOf { glue -> glue.pairCount } }
 		val distinctCarriers = distinct.sumOf(::carrierPairCount)
 		val distinctSegments = distinct.sumOf { chain -> chain.segments.size }
@@ -144,7 +144,7 @@ class SkinningChainProbeTest {
 			""".trimMargin(),
 		)
 
-		assertEquals(2_673, skinningPairs.sumOf { glue -> glue.pairCount }, "skinning pairs")
+		assertEquals(3_292, skinningPairs.sumOf { glue -> glue.pairCount }, "skinning pairs")
 		assertEquals(26, handPlaced.size, "hand-placed glues")
 		assertEquals(459, handPlacedPairs, "hand-placed pairs")
 		assertEquals(357, handPlacedOnGrid, "hand-placed pairs on the 1/24 grid")
@@ -211,8 +211,8 @@ class SkinningChainProbeTest {
 		assertTrue(failures.isEmpty(), "chains that cannot lift:\n" + failures.joinToString("\n"))
 
 		if (files.map { file -> file.name }.containsAll(SKINNED_MODELS)) {
-			assertEquals(17, chainCount, "skinning chains")
-			// The hidden original matches its segments in 16 of 17 chains; modelE's
+			assertEquals(19, chainCount, "skinning chains")
+			// The hidden original matches its segments in 18 of 19 chains; modelE's
 			// Side Hair L original lacks three vertices its segment [0] has.
 			assertEquals(listOf("modelE / Side Hair L"), inexactOriginals, "chains whose hidden original differs from the merged mesh")
 		}
@@ -260,6 +260,7 @@ class SkinningChainProbeTest {
 		val EXPECTED_FIGURES =
 			mapOf(
 				"EricaTamamo" to FileFigures(chains = 2, segments = 6, skinningGlues = 4, handPlacedGlues = 0),
+				"EricaTamamoCubism53" to FileFigures(chains = 2, segments = 6, skinningGlues = 4, handPlacedGlues = 0),
 				"modelD" to FileFigures(chains = 4, segments = 28, skinningGlues = 24, handPlacedGlues = 2),
 				"miku" to FileFigures(chains = 3, segments = 25, skinningGlues = 22, handPlacedGlues = 0),
 				"miku_verycursed" to FileFigures(chains = 3, segments = 25, skinningGlues = 22, handPlacedGlues = 0),
@@ -278,14 +279,14 @@ class SkinningChainProbeTest {
 				Regex(".*_pc_pro_t02"),
 			)
 
-		/** The five files that hold skinning chains. */
-		val SKINNED_MODELS = setOf("EricaTamamo", "modelD", "miku", "miku_verycursed", "modelE")
+		/** The six files that hold skinning chains. */
+		val SKINNED_MODELS = setOf("EricaTamamo", "EricaTamamoCubism53", "modelD", "miku", "miku_verycursed", "modelE")
 
 		/** The violations listed per chain before the rest are counted. */
 		const val VIOLATIONS_SHOWN = 8
 
-		/** The model whose chains repeat another's (miku_verycursed repeats miku's 22 glues). */
-		const val REPEATED_MODEL = "miku_verycursed"
+		/** The files whose chains repeat another's: miku_verycursed miku's, and EricaTamamoCubism53 EricaTamamo's, saved again by a later editor. */
+		val REPEATED_MODELS = setOf("miku_verycursed", "EricaTamamoCubism53")
 
 		/** The form of a hand-placed glue's id: `Glue`, then two mesh ids, each after two underscores. */
 		val HAND_PLACED_GLUE_ID = Regex("Glue__.+__.+")

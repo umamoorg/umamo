@@ -1,5 +1,6 @@
 package org.umamo.edit
 
+import org.umamo.runtime.model.DrawableMesh
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -117,6 +118,19 @@ class MeshTopologyTest {
 		assertEquals(emptySet(), MeshTopology.selectedFaces(twoEdges, MeshSelectMode.Edge, spokeTopology))
 		assertEquals(setOf(MeshElement.Face(0)), MeshTopology.selectedFaces(twoEdges + MeshElement.Edge.of(0, 2), MeshSelectMode.Edge, spokeTopology))
 		assertEquals(setOf(MeshElement.Face(0)), MeshTopology.selectedFaces(corners, MeshSelectMode.Vertex, spokeTopology))
+	}
+
+	/** The edges a selection holds are the ones its own select mode draws, a loose edge like any other. */
+	@Test
+	fun selectedEdgesFollowTheSelectMode() {
+		// One triangle, with a loose edge from its corner 2 to vertex 3.
+		val topology = ElementTopology.ofMesh(DrawableMesh.withLocalEqualToCanvas(FloatArray(8), FloatArray(8), intArrayOf(0, 1, 2), intArrayOf(2, 3)))
+		val twoEdges = setOf(MeshElement.Edge(0, 1), MeshElement.Edge(1, 2))
+
+		assertEquals(twoEdges, MeshTopology.selectedEdges(twoEdges, MeshSelectMode.Edge, topology), "not the third one between their ends")
+		assertEquals(setOf(MeshElement.Edge(0, 1)), MeshTopology.selectedEdges(setOf(MeshElement.Vertex(0), MeshElement.Vertex(1), MeshElement.Vertex(3)), MeshSelectMode.Vertex, topology), "vertex 3 has no edge to either")
+		assertEquals(setOf(MeshElement.Edge(2, 3)), MeshTopology.selectedEdges(setOf(MeshElement.Vertex(2), MeshElement.Vertex(3)), MeshSelectMode.Vertex, topology))
+		assertEquals(setOf(MeshElement.Edge(0, 1), MeshElement.Edge(1, 2), MeshElement.Edge(0, 2)), MeshTopology.selectedEdges(setOf(MeshElement.Face(0)), MeshSelectMode.Face, topology))
 	}
 
 	// Two disconnected components: the strip (vertices 0-3) plus a lone triangle (vertices 4-6).

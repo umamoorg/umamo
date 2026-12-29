@@ -200,6 +200,8 @@
 	<string name="export_reason_drawable_has_no_mesh">メッシュのないドローアブルは書き出せません。</string>
 	<string name="export_reason_lattice_depth_flattened">%1$s のワープ格子には Y 軸の奥行きの編集データがあります。このファイル形式は Y 軸の奥行きを扱えないため、奥行きは書き出されません。デフォーマは引き続き 2D 空間で変形します。</string>
 	<string name="export_reason_bone_envelopes_dropped">このファイル形式はボーンのエンベロープを保持できないため、%1$s に設定したエンベロープは省きました。紐付け済みのウェイトには影響しません。</string>
+	<string name="export_reason_loose_edges_dropped">このファイル形式は面に属さない辺を保持できないため、%1$s にあるそのような辺は省きました。頂点は書き出されます。</string>
+	<string name="export_reason_skin_edges_dropped">%1$s には、面に属さず、別々のボーンにウェイトがある頂点をつなぐ辺があります。このファイル形式はそれらの頂点を別々のメッシュに保持するため、その辺は省きました。</string>
 	<string name="export_reason_skin_weights_reduced">このファイル形式は %1$s のボーンのウェイトを正確には保持できません。メッシュを書き出せるように最も小さいウェイトを省いたため、ファイルを開き直すとドローアブルの動きがわずかに変わることがあります。</string>
 	<string name="export_reason_skin_glue_weakened">%1$s のグルーは、2 つのボーンにウェイトがある頂点をつないでいます。このファイル形式はそのような頂点をボーンごとに 1 つずつ保持するため、グルーはその片方に書き出しました。ファイルを開き直すと、グルーがドローアブルを引き寄せる量がわずかに小さくなることがあります。</string>
 	<string name="export_reason_skin_reopens_in_pieces">%1$s のメッシュは互いにつながっていない複数の部分に分かれており、それらが 1 つのメッシュであることを示す情報がこのファイルにはありません。見た目と動きは変わりませんが、ファイルを開き直すと、それぞれの部分が別々のドローアブルになります。</string>

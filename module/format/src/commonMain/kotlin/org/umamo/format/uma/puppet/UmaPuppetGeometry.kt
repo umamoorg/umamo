@@ -25,6 +25,8 @@ import kotlinx.serialization.json.JsonElement
  *                                      canvas for a drawable with none (an accessor).
  * @property FloatArray uvs             u, v per vertex (an accessor).
  * @property IntArray   indices         Three per triangle (an accessor).
+ * @property IntArray?  looseEdges      Two vertex indices per edge not belonging to any triangle (an accessor), or
+ *                                      null when there are none.
  */
 @Serializable
 public class UmaMesh(
@@ -32,6 +34,7 @@ public class UmaMesh(
 	@Contextual val localPositions: FloatArray,
 	@Contextual val uvs: FloatArray,
 	@Contextual val indices: IntArray,
+	@Contextual val looseEdges: IntArray? = null,
 )
 
 /**

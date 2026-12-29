@@ -1,7 +1,9 @@
 package org.umamo.ui.workspace.spaces.uv
 
+import org.umamo.edit.MeshElement
 import org.umamo.edit.mesh.withMeshUvs
 import org.umamo.runtime.model.Drawable
+import org.umamo.runtime.model.DrawableMesh
 import org.umamo.runtime.model.PuppetModel
 import org.umamo.ui.viewport.gizmo.GizmoMeshGeometry
 import org.umamo.ui.viewport.uv.UV_RIG_OTHER
@@ -58,6 +60,25 @@ class UvGizmoGeometryCacheTest {
 		assertContentEquals(FloatArray(quadBefore.positions.size) { componentIndex -> quadBefore.positions[componentIndex] + if (componentIndex % 2 == 0) 1f else -1f }, quadAfter.positions, "to where it moved")
 		assertSame(quadBefore.edges, quadAfter.edges, "over the edges it had")
 		assertSame(before.first { geometry -> geometry.drawableId == UV_RIG_OTHER }, after.first { geometry -> geometry.drawableId == UV_RIG_OTHER }, "the other mesh is kept whole")
+	}
+
+	/** An edge added between vertices the mesh already had leaves its triangles and coordinates alone, and still shows. */
+	@Test
+	fun aLooseEdgeAddedRebuildsTheEdges() {
+		val cache = UvGizmoGeometryCache()
+		val model = uvRigModel()
+		pageGeometries(cache, model)
+		val edged =
+			model.copy(
+				drawables =
+					model.drawables.map { drawable ->
+						val mesh = drawable.mesh
+
+						if (drawable.id == UV_RIG_QUAD && mesh != null) drawable.copy(mesh = DrawableMesh(mesh.positions, mesh.localPositions, mesh.uvs, mesh.indices, intArrayOf(1, 3))) else drawable
+					},
+			)
+
+		assertEquals(MeshElement.Edge(1, 3), pageGeometries(cache, edged).first { geometry -> geometry.drawableId == UV_RIG_QUAD }.edges.last())
 	}
 
 	@Test

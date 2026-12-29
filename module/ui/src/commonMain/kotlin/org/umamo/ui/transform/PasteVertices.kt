@@ -4,6 +4,7 @@ import org.umamo.edit.EditorSession
 import org.umamo.edit.clipboard.VertexCopy
 import org.umamo.edit.clipboard.commitVerticesPastedIntoTheirMesh
 import org.umamo.edit.clipboard.vertexCopyOf
+import org.umamo.edit.mesh.selectedEdgesOf
 import org.umamo.edit.mesh.selectedTrianglesOf
 import org.umamo.edit.mesh.withMeshPositions
 import org.umamo.edit.weight.selectedVerticesOf
@@ -14,8 +15,8 @@ import org.umamo.runtime.model.PuppetModel
 private const val NOT_DRAWN_NOTICE = "notice.clipboard.verticesNotDrawn"
 
 /**
- * Copies the selected vertices of the active mesh, with the selected faces.  A notice says when the mesh is not drawn
- * at the default pose, which leaves nowhere to paste them.
+ * Copies the selected vertices of the active mesh, with the selected faces and edges.  A notice says when the mesh is
+ * not drawn at the default pose, which leaves nowhere to paste them.
  *
  * @return VertexCopy? The copy, or null when nothing is selected on the active mesh or it is not drawn.
  */
@@ -36,7 +37,7 @@ internal fun EditorSession.copySelectedVertices(): VertexCopy? {
 		return null
 	}
 
-	return current.vertexCopyOf(drawableId, vertices, selectedTrianglesOf(drawableId), geometry.world)
+	return current.vertexCopyOf(drawableId, vertices, selectedTrianglesOf(drawableId), selectedEdgesOf(drawableId), geometry.world)
 }
 
 /**

@@ -1,6 +1,8 @@
 package org.umamo.ui.model.clipboard
 
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.job
+import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runTest
 import org.umamo.edit.EditorSession
@@ -141,10 +143,20 @@ class PasteObjectsFlowTest {
 		runTest {
 			val rig = deleted()
 			val held = rig.held
-			pasteObjectsLauncher(pasteHost(rig.session, this, art), rig.clipboard)(held, null, null) { true }
+			val packing = CompletableDeferred<Unit>()
+			val proceed = CompletableDeferred<Unit>()
+			val slow =
+				SourceArtRasters { tileId ->
+					packing.complete(Unit)
+					runBlocking { proceed.await() }
+					art.decodeRaster(tileId)
+				}
+			pasteObjectsLauncher(pasteHost(rig.session, this, slow), rig.clipboard)(held, null, null) { true }
+			packing.await()
 			rig.session.setSelection(Selection(setOf(SelectionTarget.Drawable(staying)), SelectionTarget.Drawable(staying)))
 			rig.session.deleteSelectionKeepingRest()
 			val edited = rig.session.model.value
+			proceed.complete(Unit)
 			joinLaunched()
 
 			assertSame(edited, rig.session.model.value, "the edit stands")

@@ -357,13 +357,13 @@ internal fun buildHighlightSets(
 	topology: ElementTopology,
 ): MeshHighlightSets {
 	val selectedFaceIndices = MeshTopology.selectedFaces(elements, selectMode, topology).mapTo(HashSet()) { face -> face.index }
+	val selectedEdges = MeshTopology.selectedEdges(elements, selectMode, topology)
 
 	return when (selectMode) {
 		MeshSelectMode.Vertex -> {
-			val vertexIndices = elements.filterIsInstance<MeshElement.Vertex>().map { it.index }.toSet()
 			MeshHighlightSets(
-				selectedVertexIndices = vertexIndices,
-				selectedEdges = MeshTopology.edgesWithBothEndpointsSelected(topology, vertexIndices),
+				selectedVertexIndices = elements.filterIsInstance<MeshElement.Vertex>().map { it.index }.toSet(),
+				selectedEdges = selectedEdges,
 				selectedFaceIndices = selectedFaceIndices,
 				activeVertexIndex = (active as? MeshElement.Vertex)?.index,
 				activeEdge = null,
@@ -372,7 +372,6 @@ internal fun buildHighlightSets(
 		}
 
 		MeshSelectMode.Edge -> {
-			val selectedEdges = elements.filterIsInstance<MeshElement.Edge>().toSet()
 			MeshHighlightSets(
 				selectedVertexIndices = emptySet(),
 				selectedEdges = selectedEdges,
@@ -386,7 +385,7 @@ internal fun buildHighlightSets(
 		MeshSelectMode.Face -> {
 			MeshHighlightSets(
 				selectedVertexIndices = emptySet(),
-				selectedEdges = selectedFaceIndices.flatMap { faceIndex -> topology.edgesOfFace(faceIndex) }.toSet(),
+				selectedEdges = selectedEdges,
 				selectedFaceIndices = selectedFaceIndices,
 				activeVertexIndex = null,
 				activeEdge = null,

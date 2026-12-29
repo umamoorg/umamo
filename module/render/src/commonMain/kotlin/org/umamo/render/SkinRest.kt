@@ -3,7 +3,6 @@ package org.umamo.render
 import org.umamo.render.eval.CpuDeformationEvaluator
 import org.umamo.render.eval.worldToCanvas
 import org.umamo.runtime.model.DrawableId
-import org.umamo.runtime.model.DrawableMesh
 import org.umamo.runtime.model.PuppetModel
 
 /**
@@ -61,7 +60,7 @@ fun withSkinsRestingAtTheDefaultPose(model: PuppetModel, drawableIds: Collection
 			}
 
 			moved = true
-			drawable.copy(mesh = DrawableMesh(positions = mesh.positions, localPositions = base, uvs = mesh.uvs, indices = mesh.indices))
+			drawable.copy(mesh = mesh.withPositions(mesh.positions, base))
 		}
 
 	return if (moved) model.copy(drawables = drawables) else model

@@ -8,7 +8,6 @@ import org.umamo.runtime.model.Deformer
 import org.umamo.runtime.model.DeformerId
 import org.umamo.runtime.model.Drawable
 import org.umamo.runtime.model.DrawableId
-import org.umamo.runtime.model.DrawableMesh
 import org.umamo.runtime.model.PartComposite
 import org.umamo.runtime.model.PartGroupMode
 import org.umamo.runtime.model.PartId
@@ -254,7 +253,7 @@ internal fun Drawable.rebound(parentDeformerId: DeformerId?, localPositions: Flo
 		return bound.copy(parentDeformerId = parentDeformerId)
 	}
 
-	return bound.copy(parentDeformerId = parentDeformerId, mesh = DrawableMesh(positions = mesh.positions, localPositions = localPositions, uvs = mesh.uvs, indices = mesh.indices))
+	return bound.copy(parentDeformerId = parentDeformerId, mesh = mesh.withPositions(mesh.positions, localPositions))
 }
 
 /**

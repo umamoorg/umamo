@@ -620,7 +620,8 @@ private fun transfer(source: SourcePreparation.Prepared, generated: PlanarTriang
 		extrapolated.add(vertex)
 	}
 
-	// Carried vertices follow the generated ones, each the old vertex itself and used by no triangle.
+	// Carried vertices follow the generated ones, each the old vertex itself and used by no triangle.  The old mesh's
+	// loose edges go with its triangles.
 	for ((offset, oldVertex) in carried.withIndex()) {
 		val vertex = generatedCount + offset
 		sources[vertex] = VertexSource.FromOld(oldVertex)

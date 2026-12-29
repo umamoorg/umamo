@@ -194,8 +194,8 @@ internal class UvGizmoGeometryCache {
 	}
 
 	/**
-	 * A mesh's topology, kept while its index array and vertex count are the ones it was built from, so its edges
-	 * are walked once per shape.
+	 * A mesh's topology, kept while its index array, loose edges, and vertex count are the ones it was built from, so
+	 * its edges are walked once per shape.
 	 *
 	 * @param DrawableId   drawableId The drawable.
 	 * @param DrawableMesh mesh       Its mesh.
@@ -204,7 +204,7 @@ internal class UvGizmoGeometryCache {
 	private fun topologyOf(drawableId: DrawableId, mesh: DrawableMesh): ElementTopology {
 		val cached = topologyById[drawableId]
 
-		if (cached != null && cached.faceCorners === mesh.indices && cached.vertexCount == mesh.vertexCount) {
+		if (cached != null && cached.faceCorners === mesh.indices && cached.looseEdges === mesh.looseEdges && cached.vertexCount == mesh.vertexCount) {
 			return cached
 		}
 

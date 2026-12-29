@@ -30,7 +30,7 @@
 
 ### 0.10.0 Goals - May
 1.) Automatic mesh rework.
-2.) Mesh editing tools.  Add vertices and so on.
+2.) Mesh editing tools.  Add vertices and so on.  notice_connect_refused is obsolete now for Connect (J).
 
 ### 1.0.0 Goals - June/July
 1.) Polish UMA.md format document and publish it.
@@ -46,6 +46,9 @@
 * Hire artist to make the DMG background art.
 	* Chibi Tamamo carrying the icon to the application folder.
 * Large sweeping comment clean up pass.
+
+## ktlint
+* Improve docblock rule to indent wrapped parameter lines.
 
 ## Skeleton System
 * Bones

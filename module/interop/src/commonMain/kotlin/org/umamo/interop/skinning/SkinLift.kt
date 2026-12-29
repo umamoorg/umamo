@@ -23,6 +23,7 @@ import org.umamo.runtime.model.RenderGroup
 import org.umamo.runtime.model.RenderNode
 import org.umamo.runtime.model.SkinBinding
 import org.umamo.runtime.model.SkinInfluence
+import org.umamo.runtime.model.looseEdgesOf
 import org.umamo.runtime.model.rootFirst
 import org.umamo.runtime.model.skinProblems
 import org.umamo.runtime.model.withDerivedRenderRoot
@@ -372,6 +373,13 @@ private fun mergedChainOf(puppet: PuppetModel, chain: SegmentChain, keepsStoredS
 	}
 
 	val triangleArray = triangles.toIntArray()
+	// CMO3 §3 Skinning Chains, "The segments": a segment still lists the edges of triangles another segment draws, which
+	// are no loose edges of the whole mesh.  A matching original holds the edges no segment has both ends of, and all of
+	// them in the order they had before the cut, so its own come first.
+	val edges = ArrayList<Int>()
+	original?.drawable?.mesh?.looseEdges?.let { ends -> edges.addAll(ends.asList()) }
+	segments.forEachIndexed { segmentIndex, segment -> checkNotNull(segment.mesh).looseEdges.mapTo(edges) { end -> segmentVertices[segmentIndex][end] } }
+	val looseEdges = looseEdgesOf(edges.toIntArray(), triangleArray, vertexCount)
 	val binding = SkinBinding(influenceSegments.map { segmentIndex -> influenceOf(segments[segmentIndex], segmentVertices[segmentIndex], joined.segmentWeights[segmentIndex]) })
 	violations.addAll(triangleSplitViolations(segments, segmentVertices, joined.segmentWeights, vertexCount, triangleArray, triangleSegment))
 
@@ -384,7 +392,7 @@ private fun mergedChainOf(puppet: PuppetModel, chain: SegmentChain, keepsStoredS
 				// The file binds its art to the segment's id, which is no longer the drawable's.
 				textureSourceId = if (partsId == null) root.textureSourceId else root.textureSourceId ?: root.id,
 				parentDeformerId = null,
-				mesh = DrawableMesh(canvasPositions, baseWithNoOriginal(canvasPositions, segments.getOrNull(parentSegment), segmentVertices.getOrNull(parentSegment)), uvs, triangleArray),
+				mesh = DrawableMesh(canvasPositions, baseWithNoOriginal(canvasPositions, segments.getOrNull(parentSegment), segmentVertices.getOrNull(parentSegment)), uvs, triangleArray, looseEdges),
 				geometryGrid = null,
 				// What its segments' shapes show, over the whole mesh, which has no keys of its own to rest on.
 				blendShapes = seenBlendShapesOf(root, FloatArray(canvasPositions.size), defaultValue),
@@ -400,7 +408,7 @@ private fun mergedChainOf(puppet: PuppetModel, chain: SegmentChain, keepsStoredS
 				alphaBlendMode = root.alphaBlendMode,
 				maskedBy = root.maskedBy,
 				invertMask = root.invertMask,
-				mesh = DrawableMesh(positions = canvasPositions, localPositions = checkNotNull(hidden.mesh).localPositions, uvs = uvs, indices = triangleArray),
+				mesh = DrawableMesh(positions = canvasPositions, localPositions = checkNotNull(hidden.mesh).localPositions, uvs = uvs, indices = triangleArray, looseEdges = looseEdges),
 				channelGrids = root.channelGrids,
 				drawOrder = root.drawOrder,
 				opacity = root.opacity,
@@ -983,7 +991,7 @@ private fun placedAsOriginal(segment: Drawable, original: Drawable, originalMesh
 	val mesh = checkNotNull(segment.mesh)
 	val asOriginal =
 		segment.copy(
-			mesh = DrawableMesh(mesh.positions, pairsAt(originalMesh.localPositions, inOriginal), mesh.uvs, mesh.indices),
+			mesh = mesh.withPositions(mesh.positions, pairsAt(originalMesh.localPositions, inOriginal)),
 			geometryGrid = original.geometryGrid?.pickedAt(inOriginal),
 			blendShapes = original.blendShapes.pickedAt(inOriginal),
 		)

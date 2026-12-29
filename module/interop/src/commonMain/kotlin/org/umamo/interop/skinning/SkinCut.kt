@@ -27,6 +27,9 @@ import kotlin.math.sqrt
 /** How far off a line a third anchor has to stand, as a share of the two spans' product, to fix an affine map. */
 private const val COLLINEAR_SHARE = 1e-6
 
+/** What [SkinCut.edgeOwner] gives an edge no share holds both vertices of. */
+internal const val NO_EDGE_OWNER = -1
+
 /**
  * One deformer's share of a skinned drawable: the vertices its segment holds, and what the segment holds for each.
  *
@@ -56,9 +59,11 @@ internal class CutShare(
  * @property List<CutShare> shares        The shares, root first ([rootFirst]): the parent's and then the skin's influences
  *   in their order, any whose bone is above another's before it.
  * @property IntArray       triangleOwner The share each of the mesh's triangles is drawn by.
+ * @property IntArray       edgeOwner     The share each of the mesh's loose edges goes to, the first that holds both its
+ *   vertices, or [NO_EDGE_OWNER] when none does.
  * @property Boolean        isLimited     Whether a weight was given up to fit the format ([CubismSkinFit.losesWeight]).
  */
-internal class SkinCut(val shares: List<CutShare>, val triangleOwner: IntArray, val isLimited: Boolean)
+internal class SkinCut(val shares: List<CutShare>, val triangleOwner: IntArray, val edgeOwner: IntArray, val isLimited: Boolean)
 
 /**
  * Where a share's hold on the mesh comes from: an influence of the skin, or the drawable's own parent.
@@ -112,6 +117,10 @@ internal fun skinCutOf(puppet: PuppetModel, drawable: Drawable): SkinCut? {
 	return SkinCut(
 		shares = kept.map { shareIndex -> shareOf(drawable, mesh, sources[shareIndex], weights[shareIndex], defaultValue) },
 		triangleOwner = IntArray(fit.triangleOwner.size) { triangleIndex -> keptIndexOf[fit.triangleOwner[triangleIndex]] },
+		edgeOwner =
+			IntArray(mesh.looseEdges.size / 2) { edgeIndex ->
+				kept.indexOfFirst { shareIndex -> !weights[shareIndex][mesh.looseEdges[edgeIndex * 2]].isNaN() && !weights[shareIndex][mesh.looseEdges[edgeIndex * 2 + 1]].isNaN() }
+			},
 		isLimited = fit.losesWeight,
 	)
 }

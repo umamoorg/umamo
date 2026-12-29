@@ -24,8 +24,8 @@ fun EditorSession.commitObjectsPasted(pasted: PastedObjects, change: Change, new
 }
 
 /**
- * Pastes copied vertices and their faces into the mesh they were copied from as one undo step, and selects them.  They
- * get the keys, weights, and texture coordinates the original vertices have now, as Duplicate's copies do.
+ * Pastes copied vertices and their faces and edges into the mesh they were copied from as one undo step, and selects
+ * them.  They get the keys, weights, and texture coordinates the original vertices have now, as Duplicate's copies do.
  *
  * @param VertexCopy copy  The copied vertices.
  * @param Function   place Given the model with the pasted vertices still where the originals are, and the index of the
@@ -36,7 +36,8 @@ fun EditorSession.commitObjectsPasted(pasted: PastedObjects, change: Change, new
 fun EditorSession.commitVerticesPastedIntoTheirMesh(copy: VertexCopy, place: (edited: PuppetModel, firstPasted: Int) -> PuppetModel): Int {
 	val mesh = model.value.meshOf(copy.drawableId)?.takeIf { current -> copy.hasIndicesOf(current) } ?: return 0
 	val triangles = IntArray(copy.triangles.size) { corner -> copy.vertices[copy.triangles[corner]] }
-	val result = MeshTopologyOps.duplicateElements(mesh, copy.vertices.toSet(), triangles) ?: return 0
+	val edges = IntArray(copy.looseEdges.size) { end -> copy.vertices[copy.looseEdges[end]] }
+	val result = MeshTopologyOps.duplicateElements(mesh, copy.vertices.toSet(), triangles, edges) ?: return 0
 	val recorded = commitMeshTopology("change.mesh.paste", copy.drawableId, result, placed = { edited -> place(edited, mesh.vertexCount) })
 
 	return if (recorded) copy.vertices.size else 0

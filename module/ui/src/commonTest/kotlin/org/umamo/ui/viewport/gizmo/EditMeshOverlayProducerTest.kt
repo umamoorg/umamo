@@ -228,6 +228,38 @@ class EditMeshOverlayProducerTest {
 		assertSame(before.meshes[1], after.meshes[1], "the other mesh keeps its entry")
 	}
 
+	/** An edge added between vertices the mesh already had leaves its triangle list as it was, and is still drawn and selected. */
+	@Test
+	fun aLooseEdgeAddedIsInTheCage() {
+		val producer = EditMeshOverlayProducer()
+		val model = gizmoRigModel()
+		val selection = selectionOf(MeshSelectMode.Edge, listOf(MeshElement.Edge.of(1, 3)))
+		val before = assertNotNull(producer.produce(EditorMode.Edit, selection, model, sizes)).meshes.first()
+		val edged = withQuadMesh(model) { mesh -> DrawableMesh(mesh.positions, mesh.localPositions, mesh.uvs, mesh.indices, intArrayOf(1, 3)) }
+		val after = assertNotNull(producer.produce(EditorMode.Edit, selection, edged, sizes)).meshes.first()
+
+		assertEquals(before.edgeCount + 1, after.edgeCount)
+		assertEquals(2, flagOf(after, 1, 3), "the selected edge, active")
+	}
+
+	/** A mesh of edges alone has a wireframe, and one whose edge names a vertex it lacks is left out like any malformed mesh. */
+	@Test
+	fun aMeshOfLooseEdgesAloneHasAWireframe() {
+		val model = gizmoRigModel()
+		val selection = selectionOf(MeshSelectMode.Vertex, listOf(MeshElement.Vertex(0)))
+
+		/** The quad's object wireframe with its triangles gone and the given edges in their place. */
+		fun wireframeWith(vararg looseEdges: Int): MeshOverlay? {
+			val edgesAlone = withQuadMesh(model) { mesh -> DrawableMesh(mesh.positions, mesh.localPositions, mesh.uvs, IntArray(0), looseEdges) }
+
+			return EditMeshOverlayProducer().produce(EditorMode.Object, selection, edgesAlone, sizes, wireframeOver = setOf(RIG_QUAD))
+		}
+
+		assertEquals(2, assertNotNull(wireframeWith(0, 1, 1, 2)).meshes.single().edgeCount)
+		assertNull(wireframeWith(), "nothing to draw")
+		assertNull(wireframeWith(0, 9))
+	}
+
 	/** In Edit mode the shown drawables outside the session join ahead of the cage as plain wireframes; the session mesh is the cage alone. */
 	@Test
 	fun theWireframeOfWhatIsOutsideTheEditGoesAheadOfTheCage() {

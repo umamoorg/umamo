@@ -146,7 +146,7 @@ class MeshTopologyEditsTest {
 	/** duplicateElements appends copies of the covered vertices plus the faces it is given. */
 	@Test
 	fun duplicateAppendsCopiesAndFaces() {
-		val result = MeshTopologyOps.duplicateElements(stripMesh, setOf(0, 1, 2), intArrayOf(0, 1, 2))!!
+		val result = MeshTopologyOps.duplicateElements(stripMesh, setOf(0, 1, 2), intArrayOf(0, 1, 2), intArrayOf())!!
 		val mesh = result.edit.newMesh
 		assertEquals(7, mesh.vertexCount, "three copies append after the four originals")
 		assertEquals(3, mesh.indices.size / 3, "only the given triangle duplicates")
@@ -159,8 +159,8 @@ class MeshTopologyEditsTest {
 			result.newElements,
 			"the copies are the new selection",
 		)
-		assertEquals(2, MeshTopologyOps.duplicateElements(stripMesh, setOf(0, 1, 2), intArrayOf())!!.edit.newMesh.triangleCount, "covering a face's corners does not copy it")
-		assertNull(MeshTopologyOps.duplicateElements(stripMesh, emptySet(), intArrayOf()), "nothing covered refuses")
+		assertEquals(2, MeshTopologyOps.duplicateElements(stripMesh, setOf(0, 1, 2), intArrayOf(), intArrayOf())!!.edit.newMesh.triangleCount, "covering a face's corners does not copy it")
+		assertNull(MeshTopologyOps.duplicateElements(stripMesh, emptySet(), intArrayOf(), intArrayOf()), "nothing covered refuses")
 	}
 
 	/** mergeVertices collapses per target, drops degenerate triangles, and keeps the survivor selected. */
@@ -200,7 +200,7 @@ class MeshTopologyEditsTest {
 	@Test
 	fun ripSplitsFanBySidePredicate() {
 		// Rip the shared edge's vertices (1, 2), marking triangle 1 as the side that takes the copies.
-		val result = MeshTopologyOps.ripElements(stripMesh, setOf(1, 2)) { triangleIndex -> triangleIndex == 1 }!!
+		val result = MeshTopologyOps.ripElements(stripMesh, setOf(1, 2)) { vertices -> 3 in vertices }!!
 		val mesh = result.edit.newMesh
 		assertEquals(6, mesh.vertexCount, "both shared vertices duplicate")
 		// Triangle 0 keeps the originals; triangle 1 re-points at the copies.
@@ -251,10 +251,10 @@ class MeshTopologyEditsTest {
 		assertEquals(0.2f, connected.localPositions[8], 1e-6f, "the crossing's base lerps the cut edge's x")
 		assertEquals(0.2f, connected.localPositions[9], 1e-6f, "and y")
 
-		val duplicated = MeshTopologyOps.duplicateElements(splitMesh, setOf(0), intArrayOf())!!.edit.newMesh
+		val duplicated = MeshTopologyOps.duplicateElements(splitMesh, setOf(0), intArrayOf(), intArrayOf())!!.edit.newMesh
 		assertEquals(listOf(0.1f, 0.1f), duplicated.localPositions.toList().subList(8, 10), "the copy takes its source's base")
 
-		val shared = MeshTopologyOps.duplicateElements(stripMesh, setOf(0), intArrayOf())!!.edit.newMesh
+		val shared = MeshTopologyOps.duplicateElements(stripMesh, setOf(0), intArrayOf(), intArrayOf())!!.edit.newMesh
 		assertSame(shared.positions, shared.localPositions, "a shared mesh stays one array")
 	}
 
@@ -383,32 +383,39 @@ class MeshTopologyEditsTest {
 			session.meshSelection.value.elementsOf(DrawableId("d")),
 			"the copied triangle's edges are selected in edge mode",
 		)
+		assertEquals(emptyList(), session.model.value.drawables.first { it.id == DrawableId("d") }.mesh!!.looseEdges.toList(), "they are the copied triangle's sides")
 	}
 
-	/**
-	 * An edge-mode duplicate of one lone edge copies two loose vertices no edge covers, so the result
-	 * falls back to vertex mode - stranding the copies unselected would hide them and starve the
-	 * follow-up auto-grab.
-	 */
+	/** One edge is copied as an edge, whether it or its two vertices are selected, and the select mode stays. */
 	@Test
-	fun looseEdgeDuplicateFallsBackToVertexMode() {
-		val session = EditorSession(model())
-		session.setSelection(SelectionOps.replace(SelectionTarget.Drawable(DrawableId("d"))))
-		session.setMode(EditorMode.Edit)
-		session.setMeshSelectMode(MeshSelectMode.Edge)
-		session.setMeshSelection(MeshSelectionOps.replace(session.meshSelection.value, DrawableId("d"), MeshElement.Edge(0, 1)))
+	fun oneEdgeDuplicatesAsALooseEdge() {
+		for ((selectMode, selected, copied) in listOf(
+			Triple(MeshSelectMode.Edge, setOf<MeshElement>(MeshElement.Edge(0, 1)), setOf<MeshElement>(MeshElement.Edge(4, 5))),
+			Triple(MeshSelectMode.Vertex, setOf<MeshElement>(MeshElement.Vertex(0), MeshElement.Vertex(1)), setOf<MeshElement>(MeshElement.Vertex(4), MeshElement.Vertex(5))),
+		)) {
+			val session = editingD(selectMode, *selected.toTypedArray())
 
-		session.duplicateSelectedElements()
+			assertTrue(session.duplicateSelectedElements())
 
-		assertEquals(MeshSelectMode.Vertex, session.meshSelection.value.selectMode, "loose copies exist only in the vertex domain")
-		assertEquals(
-			setOf<MeshElement>(MeshElement.Vertex(4), MeshElement.Vertex(5)),
-			session.meshSelection.value.elementsOf(DrawableId("d")),
-			"the loose vertex copies are selected",
-		)
+			val mesh = session.model.value.drawables.first { it.id == DrawableId("d") }.mesh!!
+			assertEquals(listOf(4, 5), mesh.looseEdges.toList(), "in $selectMode mode")
+			assertEquals(stripIndices.toList(), mesh.indices.toList())
+			assertEquals(selectMode, session.meshSelection.value.selectMode)
+			assertEquals(copied, session.meshSelection.value.elementsOf(DrawableId("d")))
+		}
 	}
 
-	/** Two of a triangle's edges cover all its corners without selecting it, so the corners are copied and the face is not. */
+	/** Two vertices with no edge between them are copied without one. */
+	@Test
+	fun verticesApartDuplicateWithoutAnEdge() {
+		val session = editingD(MeshSelectMode.Vertex, MeshElement.Vertex(0), MeshElement.Vertex(3))
+
+		assertTrue(session.duplicateSelectedElements())
+
+		assertEquals(emptyList(), session.model.value.drawables.first { it.id == DrawableId("d") }.mesh!!.looseEdges.toList())
+	}
+
+	/** Two of a triangle's edges cover all its corners without selecting it, so they are copied and the face is not. */
 	@Test
 	fun twoEdgesOfATriangleDuplicateWithoutItsFace() {
 		val session = editingD(MeshSelectMode.Edge, MeshElement.Edge(0, 1), MeshElement.Edge(1, 2))
@@ -418,7 +425,9 @@ class MeshTopologyEditsTest {
 		val mesh = session.model.value.drawables.first { it.id == DrawableId("d") }.mesh!!
 		assertEquals(7, mesh.vertexCount)
 		assertEquals(stripIndices.toList(), mesh.indices.toList(), "the faces are the ones the mesh had")
-		assertEquals(setOf<MeshElement>(MeshElement.Vertex(4), MeshElement.Vertex(5), MeshElement.Vertex(6)), session.meshSelection.value.elementsOf(DrawableId("d")))
+		assertEquals(listOf(4, 5, 5, 6), mesh.looseEdges.toList())
+		assertEquals(MeshSelectMode.Edge, session.meshSelection.value.selectMode)
+		assertEquals(setOf<MeshElement>(MeshElement.Edge(4, 5), MeshElement.Edge(5, 6)), session.meshSelection.value.elementsOf(DrawableId("d")))
 	}
 
 	/** A face that only its neighbors surround is not selected, and Duplicate leaves the same gap in the copy. */
@@ -437,16 +446,18 @@ class MeshTopologyEditsTest {
 		assertEquals(setOf<MeshElement>(MeshElement.Face(4), MeshElement.Face(5), MeshElement.Face(6)), session.meshSelection.value.elementsOf(DrawableId("d")))
 	}
 
-	/** With a loose vertex among the copies the selection goes to vertex mode, since no edge of the copied face would hold it. */
+	/** A whole face and one more edge off its corner: the face is copied with its sides, and the edge as a loose one on it. */
 	@Test
-	fun aDuplicateSelectsEveryCopyEvenBesideAWholeFace() {
+	fun aFaceAndAnEdgeBesideItAreBothDuplicated() {
 		val session = editingD(MeshSelectMode.Edge, MeshElement.Edge(0, 1), MeshElement.Edge(1, 2), MeshElement.Edge(0, 2), MeshElement.Edge(1, 3))
 
 		assertTrue(session.duplicateSelectedElements())
 
-		assertEquals(3, session.model.value.drawables.first { it.id == DrawableId("d") }.mesh!!.triangleCount, "the one whole face is copied")
-		assertEquals(MeshSelectMode.Vertex, session.meshSelection.value.selectMode)
-		assertEquals((4..7).mapTo(HashSet<MeshElement>()) { vertexIndex -> MeshElement.Vertex(vertexIndex) }, session.meshSelection.value.elementsOf(DrawableId("d")))
+		val mesh = session.model.value.drawables.first { it.id == DrawableId("d") }.mesh!!
+		assertEquals(3, mesh.triangleCount, "the one whole face is copied")
+		assertEquals(listOf(5, 7), mesh.looseEdges.toList())
+		assertEquals(MeshSelectMode.Edge, session.meshSelection.value.selectMode)
+		assertEquals(setOf<MeshElement>(MeshElement.Edge(4, 5), MeshElement.Edge(5, 6), MeshElement.Edge(4, 6), MeshElement.Edge(5, 7)), session.meshSelection.value.elementsOf(DrawableId("d")))
 	}
 
 	/** An Edit session over drawable "d" of [model] with [elements] selected in [selectMode]. */
@@ -508,8 +519,8 @@ class MeshTopologyEditsTest {
 	fun editedMeshRefusesASourcePerVertexMismatch() {
 		val mesh = DrawableMesh(floatArrayOf(0f, 0f, 1f, 0f, 0f, 1f), floatArrayOf(0.1f, 0.1f, 0.2f, 0.1f, 0.1f, 0.2f), FloatArray(6), intArrayOf(0, 1, 2))
 		val sources = listOf(VertexSource.FromOld(0), VertexSource.FromOld(1))
-		assertNull(editedMesh(mesh, FloatArray(6), FloatArray(6), intArrayOf(0, 1, 2), sources), "three vertices over two sources")
-		val fitted = editedMesh(mesh, FloatArray(4), FloatArray(4), intArrayOf(0, 1, 1), sources)
+		assertNull(editedMesh(mesh, FloatArray(6), FloatArray(6), intArrayOf(0, 1, 2), IntArray(0), sources), "three vertices over two sources")
+		val fitted = editedMesh(mesh, FloatArray(4), FloatArray(4), intArrayOf(0, 1, 1), IntArray(0), sources)
 		assertEquals(listOf(0.1f, 0.1f, 0.2f, 0.1f), fitted!!.localPositions.toList(), "a fitted source list carries the base")
 	}
 }
