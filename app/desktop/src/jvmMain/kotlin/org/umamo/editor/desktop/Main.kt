@@ -302,6 +302,7 @@ fun main(args: Array<String>) {
 							openLogFolder = { openLogFolder(storage) },
 							updateTransport = HttpUpdateTransport(System.getProperty(UPDATE_CHECK_URL_PROPERTY)),
 							midiAccess = { JavaSoundMidiAccess() },
+							storage = storage,
 						)
 					}
 				}

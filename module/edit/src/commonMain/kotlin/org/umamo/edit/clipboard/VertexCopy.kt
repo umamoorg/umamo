@@ -12,19 +12,19 @@ import org.umamo.runtime.model.meshOf
  * It says where the vertices were and holds nothing else of them: a paste ([vertexPasteInto]) takes their keys, weights,
  * and texture coordinates from the mesh it goes into, as that mesh is by then.
  *
- * @property DrawableId drawableId      The drawable they were copied from.
- * @property IntArray   vertices        Their indices in its mesh, ascending.
- * @property FloatArray world           Where each was drawn at the default pose: x right and z up, in [vertices]' order.
- * @property IntArray   triangles       The copied faces, three corners each, every corner as a place in [vertices].
- * @property IntArray   looseEdges      The copied edges that are a side of none of [triangles], two places in [vertices] each.
- * @property IntArray   meshIndices     Every triangle of that mesh at the copy.
- * @property IntArray   meshLooseEdges  Every loose edge of that mesh at the copy.
- * @property Int        meshVertexCount How many vertices the mesh had.
- * @property Float      worldOriginX    The world origin of the puppet they were copied from.
- * @property Float      worldOriginZ    That origin's z.
+ * @property DrawableId? drawableId      The drawable they were copied from, or null when that is not known ([vertexCopyFrom]).
+ * @property IntArray    vertices        Their indices in its mesh, ascending.
+ * @property FloatArray  world           Where each was drawn at the default pose: x right and z up, in [vertices]' order.
+ * @property IntArray    triangles       The copied faces, three corners each, every corner as a place in [vertices].
+ * @property IntArray    looseEdges      The copied edges that are a side of none of [triangles], two places in [vertices] each.
+ * @property IntArray    meshIndices     Every triangle of that mesh at the copy.
+ * @property IntArray    meshLooseEdges  Every loose edge of that mesh at the copy.
+ * @property Int         meshVertexCount How many vertices the mesh had.
+ * @property Float       worldOriginX    The world origin of the puppet they were copied from.
+ * @property Float       worldOriginZ    That origin's z.
  */
 class VertexCopy(
-	val drawableId: DrawableId,
+	val drawableId: DrawableId?,
 	val vertices: IntArray,
 	val world: FloatArray,
 	val triangles: IntArray,
@@ -67,6 +67,38 @@ fun PuppetModel.vertexCopyOf(drawableId: DrawableId, vertices: IntArray, triangl
 		meshIndices = mesh.indices,
 		meshLooseEdges = mesh.looseEdges,
 		meshVertexCount = mesh.vertexCount,
+		worldOriginX = worldOriginX,
+		worldOriginZ = worldOriginZ,
+	)
+}
+
+/**
+ * Copied vertices put together again from what was saved of them without the mesh they are from.  They are numbered as a
+ * mesh of their own, and can only be pasted into another puppet.
+ *
+ * @param FloatArray world        Where each was drawn at the default pose, x right and z up.
+ * @param IntArray   triangles    The faces, three places in [world] each.
+ * @param IntArray   looseEdges   The edges that are a side of none of [triangles], two places in [world] each.
+ * @param Float      worldOriginX The world origin of the puppet they were copied from.
+ * @param Float      worldOriginZ That origin's z.
+ * @return VertexCopy? The copy, or null when there are no vertices, or a face or an edge names one that is not there.
+ */
+fun vertexCopyFrom(world: FloatArray, triangles: IntArray, looseEdges: IntArray, worldOriginX: Float, worldOriginZ: Float): VertexCopy? {
+	val count = world.size / 2
+
+	if (count == 0 || world.size % 2 != 0 || triangles.size % 3 != 0 || looseEdges.size % 2 != 0 || (triangles + looseEdges).any { place -> place !in 0 until count }) {
+		return null
+	}
+
+	return VertexCopy(
+		drawableId = null,
+		vertices = IntArray(count) { place -> place },
+		world = world,
+		triangles = triangles,
+		looseEdges = looseEdges,
+		meshIndices = triangles,
+		meshLooseEdges = looseEdges,
+		meshVertexCount = count,
 		worldOriginX = worldOriginX,
 		worldOriginZ = worldOriginZ,
 	)

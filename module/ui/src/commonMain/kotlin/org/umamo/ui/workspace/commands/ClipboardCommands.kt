@@ -11,7 +11,6 @@ import org.umamo.edit.clipboard.ObjectCopy
 import org.umamo.edit.clipboard.PastedKeys
 import org.umamo.edit.clipboard.canCopyObjects
 import org.umamo.edit.clipboard.cutKeys
-import org.umamo.edit.clipboard.holdsOnlyBones
 import org.umamo.edit.clipboard.keyCopyOf
 import org.umamo.edit.clipboard.objectCopyOf
 import org.umamo.edit.clipboard.pasteKeys
@@ -26,6 +25,7 @@ import org.umamo.ui.action.CommandSection
 import org.umamo.ui.action.CommandTable
 import org.umamo.ui.kit.field.ScrubCancelController
 import org.umamo.ui.model.clipboard.ClipboardContent
+import org.umamo.ui.model.clipboard.CopiedKind
 import org.umamo.ui.model.clipboard.EditorClipboard
 import org.umamo.ui.resources.*
 import org.umamo.ui.transform.copySelectedVertices
@@ -52,7 +52,7 @@ import org.umamo.ui.workspace.spaces.keyformsheet.sheetKeyRefOf
  *
  * Outside Edit mode, Paste goes by what was copied, wherever the pointer is.  Keys from another document go to the
  * selected objects, or to the ones Paste is picked on, so there it needs one.  Pasted keys are scrolled to in the keyform
- * sheet.
+ * sheet.  Something copied in another running editor is read first, and then pasted if that is still allowed.
  *
  * None runs during a gesture, which has yet to put what it moves where it shows it.
  *
@@ -67,6 +67,8 @@ import org.umamo.ui.workspace.spaces.keyformsheet.sheetKeyRefOf
  * @param Function?             pasteObjects  Pastes copied objects into the open document (pasteObjectsLauncher), handed
  *   them, the Outliner row Paste was picked on or null to go by the active object, the area to show the paste's settings
  *   in or null for none, and whether they can still be pasted at the moment it is called; null when no document is open.
+ * @param Function?             readCopy      Reads what another running editor copied (readCopyLauncher), handed that and
+ *   what to do with it once it is read; null when no document is open, or for an editor that shares no clipboard.
  * @return List<Command> The commands to register.
  */
 internal fun clipboardCommands(
@@ -78,6 +80,7 @@ internal fun clipboardCommands(
 	keyformSheets: KeyformSheetViews,
 	art: SourceArtRasters?,
 	pasteObjects: ((held: ClipboardContent.Objects, clickedRow: SelectionTarget?, areaId: String?, canPaste: () -> Boolean) -> Unit)?,
+	readCopy: ((held: ClipboardContent.InFile, onRead: (ClipboardContent) -> Unit) -> Unit)? = null,
 ): List<Command> {
 	/**
 	 * Whether no gesture is running, over the document or in a keyform sheet.
@@ -111,12 +114,32 @@ internal fun clipboardCommands(
 		editorSession?.meshSelection?.value?.takeIf { argument == null && availability.inEditMode.isAvailable() && noGestureRuns() && routing.areaOf(SpaceKind.KeyformSheet) == null }
 
 	/**
-	 * Whether some objects can be pasted now.
+	 * Whether a kind of thing can be pasted now, wherever it was copied.
 	 *
-	 * @param ObjectCopy objects The objects.
-	 * @return Boolean True where objects are edited, and for bones also where those are.
+	 * @param CopiedKind kind The kind.
+	 * @return Boolean True where that is what is edited.  Bones can be pasted where objects are, too.
 	 */
-	fun takesObjects(objects: ObjectCopy): Boolean = editsObjects() || (objects.holdsOnlyBones && editedElements(argument = null)?.editsBones == true)
+	fun takes(kind: CopiedKind): Boolean =
+		when (kind) {
+			CopiedKind.Objects -> pasteObjects != null && editsObjects()
+			CopiedKind.Bones -> pasteObjects != null && (editsObjects() || editedElements(argument = null)?.editsBones == true)
+			CopiedKind.Keys -> editsKeys()
+			CopiedKind.Vertices -> editedElements(argument = null)?.activeDrawableId != null
+		}
+
+	/**
+	 * Whether what is kept can be pasted on what Paste is picked on.
+	 *
+	 * @param ClipboardContent held     What is kept.
+	 * @param Any?             argument What Paste is run with.
+	 * @return Boolean True when it can.
+	 */
+	fun canPasteOn(held: ClipboardContent, argument: Any?): Boolean =
+		when (held.kind) {
+			CopiedKind.Keys -> editorSession != null && (held.document === editorSession.documentKey || selectionFor(argument, editorSession).targets.isNotEmpty())
+			CopiedKind.Vertices -> argument == null
+			CopiedKind.Objects, CopiedKind.Bones -> argument == null || availability.inObjectMode.isAvailable()
+		}
 
 	/**
 	 * The keys Cut and Copy act on.
@@ -141,7 +164,7 @@ internal fun clipboardCommands(
 	 */
 	fun holdKeys(session: EditorSession, keys: List<Triple<KeyformTrackRef, Parameter, Int>>): KeyCopy? {
 		val copy = session.model.value.keyCopyOf(keys, session.shownPose, session.selection.value.targets) ?: return null
-		clipboard.content = ClipboardContent.Keys(copy, session.documentKey)
+		clipboard.hold(ClipboardContent.Keys(copy, session.documentKey))
 
 		return copy
 	}
@@ -155,7 +178,7 @@ internal fun clipboardCommands(
 	 */
 	fun holdObjects(session: EditorSession, selection: Selection): ObjectCopy? {
 		val objects = session.model.value.objectCopyOf(selection.targets, selection.active) ?: return null
-		clipboard.content = ClipboardContent.Objects(objects, session.documentKey, art ?: SourceArtRasters { null })
+		clipboard.hold(ClipboardContent.Objects(objects, session.documentKey, art ?: SourceArtRasters { null }))
 
 		return objects
 	}
@@ -167,7 +190,7 @@ internal fun clipboardCommands(
 	 */
 	fun copyVertices(session: EditorSession) {
 		val copy = session.copySelectedVertices() ?: return
-		clipboard.content = ClipboardContent.Vertices(copy, session.documentKey)
+		clipboard.hold(ClipboardContent.Vertices(copy, session.documentKey))
 		session.emitNotice("notice.clipboard.copiedVertices", arguments = listOf(copy.vertices.size.toString()))
 	}
 
@@ -185,6 +208,54 @@ internal fun clipboardCommands(
 			session.emitNotice("notice.edit.boneCopyNeedsWhole", NoticePlacement.NearCursor)
 		} else {
 			session.emitNotice("notice.clipboard.copied", arguments = listOf(objects.targets.size.toString()))
+		}
+	}
+
+	/**
+	 * Pastes something into the open document.
+	 *
+	 * @param EditorSession    session     The document's session.
+	 * @param ClipboardContent held        What to paste.
+	 * @param Selection?       clicked     The objects of the Outliner row Paste was picked on, or null.
+	 * @param String?          stripAreaId The area the paste's settings show in, or null for none.
+	 * @param String?          sheetAreaId The keyform sheet the pointer is over, or null for none.
+	 */
+	fun paste(session: EditorSession, held: ClipboardContent, clicked: Selection?, stripAreaId: String?, sheetAreaId: String?) {
+		when (held) {
+			is ClipboardContent.Keys -> {
+				/**
+				 * Says what a paste did, and scrolls to the keys it made.
+				 *
+				 * @param PastedKeys pasted The paste, or the one a changed row of the strip made in its place.
+				 */
+				fun show(pasted: PastedKeys) {
+					session.reportKeysPasted(pasted)
+					keyformSheets.reveal(sheetAreaId, pasted.landed.mapTo(LinkedHashSet()) { (track, parameter, keyIndex) -> sheetKeyRefOf(track, parameter, keyIndex) })
+				}
+
+				show(session.pasteKeys(held.keys, ::sheetKeyRefOf, clicked?.targets.orEmpty(), stripAreaId, held.document !== session.documentKey, ::show))
+			}
+
+			is ClipboardContent.Objects -> {
+				pasteObjects?.invoke(held, clicked?.active, stripAreaId) { takes(held.kind) }
+			}
+
+			is ClipboardContent.Vertices -> {
+				session.pasteVertices(held.vertices, held.document !== session.documentKey, stripAreaId)
+			}
+
+			is ClipboardContent.InFile -> {
+				// The copy goes to what is selected now, whatever is selected by the time it has been read.
+				val target = clicked ?: session.selection.value
+
+				readCopy?.invoke(held) { copied ->
+					if (takes(copied.kind) && canPasteOn(copied, clicked)) {
+						paste(session, copied, target, stripAreaId, sheetAreaId)
+					} else {
+						session.emitNotice("notice.clipboard.superseded")
+					}
+				}
+			}
 		}
 	}
 
@@ -269,55 +340,17 @@ internal fun clipboardCommands(
 			"edit.paste",
 			title = Res.string.cmd_paste,
 			availability =
-				CommandAvailability {
-					when (val held = clipboard.content) {
-						is ClipboardContent.Keys -> editsKeys()
-						is ClipboardContent.Objects -> pasteObjects != null && takesObjects(held.objects)
-						is ClipboardContent.Vertices -> editedElements(argument = null)?.activeDrawableId != null
-						null -> false
-					}
-				},
+				CommandAvailability { clipboard.content?.let { held -> takes(held.kind) } == true },
 			availableFor =
 				CommandArgumentAvailability { argument ->
-					when (val held = clipboard.content) {
-						is ClipboardContent.Keys -> editorSession != null && (held.document === editorSession.documentKey || selectionFor(argument, editorSession).targets.isNotEmpty())
-						is ClipboardContent.Vertices -> argument == null
-						is ClipboardContent.Objects -> argument == null || availability.inObjectMode.isAvailable()
-						null -> true
-					}
+					clipboard.content?.let { held -> canPasteOn(held, argument) } ?: true
 				},
 			group = CommandSection.EditClipboard,
 		) { argument ->
-			val clicked = argument as? Selection
+			val session = editorSession ?: return@Command
+			val held = clipboard.content ?: return@Command
 
-			when (val held = clipboard.content) {
-				is ClipboardContent.Keys -> {
-					val session = editorSession ?: return@Command
-					val sheetAreaId = routing.areaOf(SpaceKind.KeyformSheet)
-
-					/**
-					 * Says what a paste did, and scrolls to the keys it made.
-					 *
-					 * @param PastedKeys pasted The paste, or the one a changed row of the strip made in its place.
-					 */
-					fun show(pasted: PastedKeys) {
-						session.reportKeysPasted(pasted)
-						keyformSheets.reveal(sheetAreaId, pasted.landed.mapTo(LinkedHashSet()) { (track, parameter, keyIndex) -> sheetKeyRefOf(track, parameter, keyIndex) })
-					}
-
-					show(session.pasteKeys(held.keys, ::sheetKeyRefOf, clicked?.targets.orEmpty(), routing.operationStripArea(), held.document !== session.documentKey, ::show))
-				}
-
-				is ClipboardContent.Objects -> {
-					pasteObjects?.invoke(held, clicked?.active, routing.operationStripArea()) { takesObjects(held.objects) }
-				}
-
-				is ClipboardContent.Vertices -> {
-					editorSession?.pasteVertices(held.vertices, held.document !== editorSession.documentKey, routing.operationStripArea())
-				}
-
-				null -> {}
-			}
+			paste(session, held, argument as? Selection, routing.operationStripArea(), routing.areaOf(SpaceKind.KeyformSheet))
 		},
 	)
 }

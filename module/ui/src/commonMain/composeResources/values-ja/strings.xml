@@ -877,6 +877,7 @@
 	<string name="notice_document_exported_model">%1$s をエクスポートしました。</string>
 	<string name="notice_document_export_busy">エクスポートを実行中です。</string>
 	<string name="notice_document_waiting_for_export">先にエクスポートを完了しています…</string>
+	<string name="notice_document_waiting_for_copy">先にコピーを完了しています…</string>
 	<string name="notice_document_open_busy">別の人形をまだ開いています。</string>
 	<string name="progress_document_opening">%1$s を開いています…</string>
 	<string name="progress_artwork_adding">%1$s を追加しています…</string>
@@ -884,6 +885,7 @@
 	<string name="progress_artwork_meshing">アートのメッシュを作成しています…</string>
 	<string name="progress_mesh_generating">メッシュを生成しています…</string>
 	<string name="progress_atlas_packing">アトラスをパックしています…</string>
+	<string name="progress_clipboard_reading">クリップボードを読み込んでいます…</string>
 	<string name="progress_model_exporting">%1$s をエクスポートしています…</string>
 	<string name="progress_count">%1$d / %2$d</string>
 	<string name="progress_more_tasks">ほか %1$d 件</string>
@@ -1054,10 +1056,11 @@
 	<string name="notice_clipboard_pasted_vertices_glue_off_faces">%1$d 個の頂点を貼り付けました。グルーのある頂点 %2$d 個が、どの面にも含まれなくなりました。詳細はログに記録されています。</string>
 	<string name="notice_clipboard_no_faces_to_paste_onto">貼り付けを中止しました。このメッシュには、貼り付け先にできる大きさの面がありません。</string>
 	<string name="notice_clipboard_vertices_not_drawn">このドローアブルはデフォルトのポーズで描画されないため、頂点のコピーと貼り付けはできません。</string>
-	<string name="notice_clipboard_superseded">貼り付けを中止しました。コピーしたアートのパック中に、人形が編集されていました。</string>
+	<string name="notice_clipboard_superseded">貼り付けを中止しました。貼り付けの準備中に、人形が編集されていました。</string>
 	<string name="notice_clipboard_baked_atlas">貼り付けを中止しました。コピーしたアートはすでにアトラスになく、パックし直すと、この人形のアトラスページ上にしかないアートが失われます。</string>
 	<string name="notice_clipboard_page_art">貼り付けを中止しました。MOC3 から作成された人形のアートはコピーできません。その人形を CMO3 としてエクスポートし、その CMO3 をインポートしてから、コピーし直してください。</string>
 	<string name="notice_clipboard_unreadable_art">貼り付けを中止しました。コピーしたオブジェクト %1$d 個のアートを読み込めません。詳細はログに記録されています。</string>
+	<string name="notice_clipboard_unreadable_copy">貼り付けを中止しました。別のウィンドウでコピーした内容の準備が終わっていないか、読み込めません。詳細はログに記録されています。</string>
 
 	<string name="pie_title_pivot">ピボットポイント</string>
 	<string name="pie_title_snap">スナップ</string>

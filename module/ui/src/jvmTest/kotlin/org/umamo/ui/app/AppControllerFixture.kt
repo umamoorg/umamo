@@ -15,6 +15,7 @@ import org.umamo.ui.action.CommandRegistry
 import org.umamo.ui.document.Document
 import org.umamo.ui.document.DocumentFile
 import org.umamo.ui.document.PuppetDocument
+import org.umamo.ui.model.clipboard.EditorClipboard
 import org.umamo.ui.workspace.editorstate.AreaViewStates
 
 /**
@@ -26,14 +27,16 @@ import org.umamo.ui.workspace.editorstate.AreaViewStates
  * the app's holder hands them the live composition's context - so a test swaps the document by assigning
  * [context], exactly as opening one does.
  *
- * @param CoroutineScope scope      The scope the controllers' work runs in (a test's own scope).
- * @param HostHeap?      hostHeap   The launch's memory limit the controllers see, or null for a host with none.
- * @param FilePicker     filePicker The dialogs the controllers open; cancelled unless a test answers them.
+ * @param CoroutineScope  scope      The scope the controllers' work runs in (a test's own scope).
+ * @param HostHeap?       hostHeap   The launch's memory limit the controllers see, or null for a host with none.
+ * @param FilePicker      filePicker The dialogs the controllers open; cancelled unless a test answers them.
+ * @param EditorClipboard clipboard  The application's clipboard, which shares nothing unless the test hands one that does.
  */
 internal class AppControllerFixture(
 	private val scope: CoroutineScope,
 	hostHeap: HostHeap? = null,
 	filePicker: FilePicker = CancelledFilePicker,
+	clipboard: EditorClipboard = EditorClipboard(),
 ) {
 	/** Every command the controllers dispatched, in order, with its argument. */
 	val invocations = ArrayList<Pair<String, Any?>>()
@@ -57,7 +60,7 @@ internal class AppControllerFixture(
 		val fileSystem = FakeFileSystem()
 		val configDirectory = "/config".toPath()
 		fileSystem.createDirectories(configDirectory)
-		settings = Settings.load(OkioAppStorage(fileSystem, configDirectory, "/data".toPath()), "{}")
+		settings = Settings.load(OkioAppStorage(fileSystem, configDirectory, "/data".toPath(), "/cache".toPath()), "{}")
 
 		for (commandId in listOf("document.confirmReplace", "document.confirmExit", "document.openFailed", "document.alert", "document.confirm")) {
 			registry.register(Command(commandId, title = null) { argument -> invocations.add(commandId to argument) })
@@ -73,6 +76,7 @@ internal class AppControllerFixture(
 				onOpen = { document -> opened.add(document) },
 				untitledName = { "Untitled" },
 				hostHeap = hostHeap,
+				clipboard = clipboard,
 			)
 	}
 

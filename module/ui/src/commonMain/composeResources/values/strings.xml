@@ -1012,6 +1012,7 @@
 	<string name="notice_document_exported_model">Exported %1$s.</string>
 	<string name="notice_document_export_busy">An export is already in progress.</string>
 	<string name="notice_document_waiting_for_export">Waiting on export to finish…</string>
+	<string name="notice_document_waiting_for_copy">Waiting on copy to finish…</string>
 	<string name="notice_document_open_busy">Another puppet is still opening.</string>
 	<string name="progress_document_opening">Opening %1$s…</string>
 	<string name="progress_artwork_adding">Adding %1$s…</string>
@@ -1019,6 +1020,7 @@
 	<string name="progress_artwork_meshing">Meshing the art…</string>
 	<string name="progress_mesh_generating">Generating meshes…</string>
 	<string name="progress_atlas_packing">Packing the atlas…</string>
+	<string name="progress_clipboard_reading">Reading the clipboard…</string>
 	<string name="progress_model_exporting">Exporting %1$s…</string>
 	<string name="progress_count">%1$d / %2$d</string>
 	<string name="progress_more_tasks">+%1$d more</string>
@@ -1193,7 +1195,7 @@
 	<string name="notice_clipboard_copied_keys">Copied %1$d key(s).</string>
 	<string name="notice_clipboard_pasted_keys">Pasted %1$d key(s).</string>
 	<string name="notice_clipboard_pasted_keys_in_range">Pasted %1$d key(s).  %2$d would be outside the parameter's range.</string>
-	<string name="notice_clipboard_pasted_keys_that_fit">Pasted %1$d key(s) and left out %2$d.  See the log.</string>
+	<string name="notice_clipboard_pasted_keys_that_fit">Pasted %1$d key(s), but %2$d could not be pasted.  See the log.</string>
 	<!-- Copy and Paste of a mesh's vertices in Edit mode. -->
 	<string name="notice_clipboard_copied_vertices">Copied %1$d vertices.</string>
 	<string name="notice_clipboard_pasted_vertices">Pasted %1$d vertices.</string>
@@ -1201,12 +1203,13 @@
 	<string name="notice_clipboard_pasted_vertices_glue_off_faces">Pasted %1$d vertices.  %2$d vertices with a glue are no longer on a face.  See the log.</string>
 	<string name="notice_clipboard_no_faces_to_paste_onto">Paste canceled: This mesh has no faces large enough to paste onto.</string>
 	<string name="notice_clipboard_vertices_not_drawn">This drawable is not drawn at the default pose, so its vertices can't be copied or pasted.</string>
-	<!-- The copied art has left the atlas since it was copied, so a paste has to pack it again. -->
-	<string name="notice_clipboard_superseded">Paste canceled: The puppet was being edited while the copied art was packed.</string>
+	<!-- Pastes that take a moment: Art to pack, or a copy to read from the other window. -->
+	<string name="notice_clipboard_superseded">Paste canceled: The puppet was being edited while the paste was prepared.</string>
 	<string name="notice_clipboard_baked_atlas">Paste canceled: The copied art is no longer in the atlas and packing it again would lose art that is only on this puppet's atlas pages.</string>
 	<!-- Pasting into another puppet, which takes the art along. -->
 	<string name="notice_clipboard_page_art">Paste canceled: Art can't be copied from a puppet created from a MOC3.  Export that puppet as CMO3, import that CMO3, and copy from there.</string>
 	<string name="notice_clipboard_unreadable_art">Paste canceled: The art of %1$d copied object(s) can't be read.  See the log.</string>
+	<string name="notice_clipboard_unreadable_copy">Paste canceled: The copy from the other window isn't ready or can't be read.  See the log.</string>
 
 	<!-- Pie menu center titles (the pie's name, Blender-style). -->
 	<string name="pie_title_pivot">Pivot Point</string>

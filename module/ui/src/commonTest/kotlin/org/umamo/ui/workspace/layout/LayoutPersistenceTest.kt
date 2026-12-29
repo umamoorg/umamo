@@ -27,7 +27,7 @@ class LayoutPersistenceTest {
 		val fileSystem = FakeFileSystem()
 		fileSystem.createDirectories(configDir)
 
-		return OkioAppStorage(fileSystem, configDir, "/data".toPath())
+		return OkioAppStorage(fileSystem, configDir, "/data".toPath(), "/cache".toPath())
 	}
 
 	/**

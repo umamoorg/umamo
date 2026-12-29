@@ -40,7 +40,7 @@ import org.umamo.ui.transform.preparedPaste
  */
 
 /**
- * Whether a paste is still reading or packing its art.  Held for as long as the window and not in the launcher, which is
+ * Whether a paste is still being read or packed.  Held for as long as the window and not in the launcher, which is
  * made anew whenever the command table is.
  */
 internal class PasteRunState {

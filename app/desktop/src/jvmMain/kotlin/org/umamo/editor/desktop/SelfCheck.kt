@@ -162,7 +162,7 @@ internal fun selfChecks(): List<SelfCheck> =
 		},
 		SelfCheck("storage") {
 			val storage = desktopAppStorage("umamo")
-			"settings in ${storage.configDirectory}, data in ${storage.dataDirectory}"
+			"settings in ${storage.configDirectory}, data in ${storage.dataDirectory}, cache in ${storage.cacheDirectory}"
 		},
 	)
 

@@ -340,4 +340,35 @@ class VertexCopyTest {
 		assertContentEquals(intArrayOf(0, 1, 2, 1, 3, 2, 4, 5, 6, 7, 8, 9), session.sheetMesh().indices)
 		assertContentEquals(assertNotNull(MeshTopologyOps.duplicateElements(session.sheetMesh(), setOf(0, 1, 2), intArrayOf(0, 1, 2), intArrayOf())).edit.newMesh.positions.copyOfRange(20, 26), session.sheetMesh().positions.copyOfRange(14, 20))
 	}
+
+	@Test
+	fun savedVerticesArePutTogetherAsAMeshOfTheirOwn() {
+		val world = placesFor(4)
+		val copy = assertNotNull(vertexCopyFrom(world, intArrayOf(0, 1, 2), intArrayOf(2, 3), worldOriginX = 7f, worldOriginZ = 9f))
+
+		assertNull(copy.drawableId)
+		assertContentEquals(intArrayOf(0, 1, 2, 3), copy.vertices)
+		assertContentEquals(world, copy.world)
+		assertContentEquals(intArrayOf(0, 1, 2), copy.triangles)
+		assertContentEquals(intArrayOf(2, 3), copy.looseEdges)
+		assertEquals(7f to 9f, copy.worldOriginX to copy.worldOriginZ)
+	}
+
+	/** Whatever is in the file, a paste must not run into an index that is not there. */
+	@Test
+	fun savedVerticesThatDoNotGoTogetherMakeNoCopy() {
+		val none = intArrayOf()
+
+		/** Whether these are refused. */
+		fun refuses(world: FloatArray, triangles: IntArray = none, looseEdges: IntArray = none): Boolean = vertexCopyFrom(world, triangles, looseEdges, 0f, 0f) == null
+
+		assertFalse(refuses(placesFor(1)), "one vertex alone is fine")
+		assertTrue(refuses(FloatArray(0)), "no vertices")
+		assertTrue(refuses(FloatArray(7)), "half a place")
+		assertTrue(refuses(placesFor(3), triangles = intArrayOf(0, 1)), "part of a face")
+		assertTrue(refuses(placesFor(3), triangles = intArrayOf(0, 1, 3)), "a corner past the last")
+		assertTrue(refuses(placesFor(3), triangles = intArrayOf(0, 1, -1)), "a corner before the first")
+		assertTrue(refuses(placesFor(3), looseEdges = intArrayOf(0)), "half an edge")
+		assertTrue(refuses(placesFor(3), looseEdges = intArrayOf(0, 3)), "an end past the last")
+	}
 }

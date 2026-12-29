@@ -145,4 +145,30 @@ class ObjectCopyTest {
 
 		assertSame(model.drawables.first { drawable -> drawable.id == rig.arm }, arm)
 	}
+
+	/** What another editor has of a copy: its model, which deformers were copied, their order, and the active one. */
+	@Test
+	fun aCopyIsPutTogetherAgainFromItsModel() {
+		val copy = assertNotNull(model.objectCopyOf(listOf(SelectionTarget.Drawable(rig.arm), SelectionTarget.Deformer(rig.spare), SelectionTarget.Deformer(rig.lower)), SelectionTarget.Deformer(rig.lower)))
+		val order = copy.deformerOrder.filter(copy.deformerIds::contains)
+		val again = assertNotNull(objectCopyFrom(copy.model, copy.deformerIds, order, copy.active))
+
+		assertSame(copy.model, again.model)
+		assertEquals(copy.deformerIds, again.deformerIds)
+		assertEquals(copy.targets.toList(), again.targets.toList(), "the parents above are not among them")
+		assertEquals(copy.active, again.active)
+		assertEquals(order, again.deformerOrder)
+		assertTrue(again.places.isEmpty())
+	}
+
+	@Test
+	fun aModelIsNotTakenForACopyItIsNotOf() {
+		val copy = copyOf(SelectionTarget.Deformer(rig.lower))
+		val gone = DeformerId("gone")
+
+		assertNull(objectCopyFrom(copy.model, copy.deformerIds, copy.deformerIds, SelectionTarget.Deformer(gone)), "the active one is not there")
+		assertNull(objectCopyFrom(copy.model, copy.deformerIds, copy.deformerIds, SelectionTarget.Deformer(rig.upper)), "or is only a parent")
+		assertNull(objectCopyFrom(copy.model, copy.deformerIds + gone, copy.deformerIds + gone, copy.active), "a deformer is not there")
+		assertNull(objectCopyFrom(copy.model, copy.deformerIds, emptyList(), copy.active), "the order leaves one out")
+	}
 }

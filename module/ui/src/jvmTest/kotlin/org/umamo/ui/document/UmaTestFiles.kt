@@ -75,14 +75,15 @@ internal fun rewritten(bytes: ByteArray, extraEntries: List<Pair<String, ByteArr
 }
 
 /**
- * A `.uma` holding a REQUIRED entry of a kind this version does not know (`future/thing.json`), which is
+ * [bytes] with a REQUIRED entry of a kind this version does not know (`future/thing.json`) added, which is
  * what opens a document read-only.
  *
- * @return ByteArray The file.
+ * @param ByteArray bytes A UMA file.
+ * @return ByteArray The file with the entry.
  */
-internal fun umaBytesWithUnknownRequiredEntry(): ByteArray =
+internal fun withUnknownRequiredEntry(bytes: ByteArray): ByteArray =
 	rewritten(
-		emptyDocumentBytes(),
+		bytes,
 		extraEntries = listOf("future/thing.json" to "{}".encodeToByteArray()),
 	) { manifest ->
 		val record = """{ "path": "future/thing.json", "kind": "mystery", "version": 1, "minVersion": 1, "required": true }"""
@@ -90,3 +91,10 @@ internal fun umaBytesWithUnknownRequiredEntry(): ByteArray =
 		check(patched != manifest) { "the manifest's entries array was not found: $manifest" }
 		patched
 	}
+
+/**
+ * A `.uma` of an empty puppet that opens read-only.
+ *
+ * @return ByteArray The file.
+ */
+internal fun umaBytesWithUnknownRequiredEntry(): ByteArray = withUnknownRequiredEntry(emptyDocumentBytes())

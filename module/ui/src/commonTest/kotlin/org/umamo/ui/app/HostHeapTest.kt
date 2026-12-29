@@ -35,7 +35,7 @@ class HostHeapTest {
 		val configDirectory = "/config".toPath()
 		fileSystem.createDirectories(configDirectory)
 
-		return Settings.load(OkioAppStorage(fileSystem, configDirectory, "/data".toPath()), "{}")
+		return Settings.load(OkioAppStorage(fileSystem, configDirectory, "/data".toPath(), "/cache".toPath()), "{}")
 	}
 
 	@Test

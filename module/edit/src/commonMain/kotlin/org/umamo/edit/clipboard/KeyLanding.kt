@@ -71,8 +71,8 @@ fun keyLandingsFor(
 	}
 }
 
-/** The selected object as the owner of its tracks. */
-private val SelectionTarget.keyformOwner: KeyformOwner
+/** The object as the owner of its tracks. */
+val SelectionTarget.keyformOwner: KeyformOwner
 	get() =
 		when (this) {
 			is SelectionTarget.Drawable -> KeyformOwner.Drawable(id)

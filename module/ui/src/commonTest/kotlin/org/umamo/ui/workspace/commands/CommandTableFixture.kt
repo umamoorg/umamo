@@ -166,7 +166,7 @@ internal fun inMemorySettings(): Settings {
 	val fileSystem = FakeFileSystem()
 	fileSystem.createDirectories(configDirectory)
 
-	return Settings.load(OkioAppStorage(fileSystem, configDirectory, "/data".toPath()), "{}")
+	return Settings.load(OkioAppStorage(fileSystem, configDirectory, "/data".toPath(), "/cache".toPath()), "{}")
 }
 
 /**

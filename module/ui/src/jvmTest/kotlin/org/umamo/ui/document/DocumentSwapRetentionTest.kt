@@ -1,6 +1,10 @@
 package org.umamo.ui.document
 
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
+import okio.Path.Companion.toPath
+import okio.fakefilesystem.FakeFileSystem
 import org.umamo.edit.EditorMode
 import org.umamo.edit.EditorSession
 import org.umamo.edit.MeshElement
@@ -13,9 +17,12 @@ import org.umamo.edit.clipboard.objectCopyOf
 import org.umamo.runtime.model.ElementOwner
 import org.umamo.runtime.model.KeyformOwner
 import org.umamo.runtime.model.KeyformTrackRef
+import org.umamo.storage.OkioAppStorage
 import org.umamo.testkit.skipTest
 import org.umamo.ui.model.SessionAtlasPages
 import org.umamo.ui.model.clipboard.ClipboardContent
+import org.umamo.ui.model.clipboard.ClipboardFiles
+import org.umamo.ui.model.clipboard.ClipboardSharing
 import org.umamo.ui.model.clipboard.EditorClipboard
 import org.umamo.ui.model.clipboard.releaseDocument
 import org.umamo.ui.model.thumbnails.DrawableThumbnailer
@@ -24,6 +31,7 @@ import org.umamo.ui.transform.copySelectedVertices
 import java.io.File
 import java.lang.ref.WeakReference
 import kotlin.test.Test
+import kotlin.test.assertEquals
 import kotlin.test.assertIs
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
@@ -79,6 +87,24 @@ class DocumentSwapRetentionTest {
 		for (tile in held.objects.model.atlas.tiles) {
 			assertNotNull(held.art.decodeRaster(tile.id), "the art of tile '${tile.name}' outlives the document")
 		}
+	}
+
+	/** The same with the clipboard shared: the write is done with the document when it ends. */
+	@Test
+	fun objectsWrittenForOtherEditorsDoNotKeepAReplacedDocument() {
+		val storage = OkioAppStorage(FakeFileSystem(), "/config".toPath(), "/data".toPath(), "/cache".toPath())
+		val clipboard = EditorClipboard(ClipboardSharing(ClipboardFiles(storage), CoroutineScope(Dispatchers.Default)))
+		assertReplacedDocumentIsCollected { (document, session) ->
+			val drawables = session.model.value.drawables.take(20).map { drawable -> SelectionTarget.Drawable(drawable.id) }
+
+			runBlocking {
+				clipboard.hold(ClipboardContent.Objects(assertNotNull(session.model.value.objectCopyOf(drawables)), session.documentKey, document.artRasters))
+				assertNotNull(clipboard.sharing?.writing, "probe: the copy is being written").join()
+				clipboard.releaseDocument(session.documentKey)
+			}
+		}
+
+		assertEquals(1, storage.list(storage.cacheDirectory).count { path -> path.name.endsWith(".uma") }, "probe: the copy was written")
 	}
 
 	/** Every key of every shape, which shares its grids with the document's model. */

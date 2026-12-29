@@ -44,7 +44,7 @@ class WorkspaceLayoutFilesTest {
 			val fileSystem = FakeFileSystem()
 			val configDirectory = "/config".toPath()
 			fileSystem.createDirectories(configDirectory)
-			settings = Settings.load(OkioAppStorage(fileSystem, configDirectory, "/data".toPath()), defaultJson)
+			settings = Settings.load(OkioAppStorage(fileSystem, configDirectory, "/data".toPath(), "/cache".toPath()), defaultJson)
 			latestLayout = loadLayout(settings)
 			pacer = LayoutSavePacer(latestLayout) { layout -> saveLayout(settings, layout) }
 			files = WorkspaceLayoutFiles(settings, CancelledFilePicker, CoroutineScope(Job()), CommandRegistry()) { pacer.saveDebounced(latestLayout) }

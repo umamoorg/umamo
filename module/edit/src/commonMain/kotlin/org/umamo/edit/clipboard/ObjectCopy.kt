@@ -37,7 +37,8 @@ private val NO_KEYS = FloatArray(0)
  * @property SelectionTarget            active        The one of [targets] whose pasted object is to be the active one.
  * @property Map<OrgChild, PlaceInTree> places        Where each part and drawable at [model]'s top level was in the
  *   document.  One the parts tree did not list has no entry.
- * @property List<DeformerId>           deformerOrder Every deformer the document had, copied or not, in its order.
+ * @property List<DeformerId>           deformerOrder Every deformer the document had, copied or not, in its order.  Only
+ *   the copied ones in a copy put together by [objectCopyFrom].
  */
 class ObjectCopy(
 	val model: PuppetModel,
@@ -147,23 +148,11 @@ fun PuppetModel.objectCopyOf(targets: Collection<SelectionTarget>, active: Selec
 			atlas = atlas.copy(tiles = tiles),
 			sources = sources.filter { source -> source.id in sourceIds },
 		)
-	val usedParameters = copied.parameterIdsInUse()
 	val containers = containerByChild()
-	val copiedTargets =
-		buildSet {
-			partIds.mapTo(this) { id -> SelectionTarget.Part(id) }
-			drawableIds.mapTo(this) { id -> SelectionTarget.Drawable(id) }
-			deformerIds.mapTo(this) { id -> SelectionTarget.Deformer(id) }
-		}
+	val copiedTargets = targetsOf(partIds, drawableIds, deformerIds)
 
 	return ObjectCopy(
-		model =
-			copied
-				.copy(
-					parameters = parameters.filter { parameter -> parameter.id in usedParameters },
-					parameterLinks = parameterLinks.filter { link -> link.horizontal in usedParameters && link.vertical in usedParameters },
-					parameterTree = parameterTree.keepingOnly(usedParameters),
-				).withDerivedRenderRoot(),
+		model = copied.withOnlyUsedParameters().withDerivedRenderRoot(),
 		deformerIds = deformerIds.toList(),
 		targets = copiedTargets,
 		active = active?.takeIf(copiedTargets::contains) ?: targets.last(copiedTargets::contains),
@@ -176,6 +165,41 @@ fun PuppetModel.objectCopyOf(targets: Collection<SelectionTarget>, active: Selec
 		deformerOrder = deformers.map { deformer -> deformer.id },
 	)
 }
+
+/**
+ * Copied objects put together again from an [ObjectCopy.model] that was saved without the document it is from.  Where
+ * they were in that document is not known, so they can only be pasted into another one.
+ *
+ * @param PuppetModel      model         The model.
+ * @param List<DeformerId> deformerIds   The deformers of it that were copied, the others being parents above them.
+ * @param List<DeformerId> deformerOrder The copied ones in the order the document had them.
+ * @param SelectionTarget  active        The object whose pasted object is to be the active one.
+ * @return ObjectCopy? The copy, or null when [model] does not have what the others name.
+ */
+fun objectCopyFrom(model: PuppetModel, deformerIds: List<DeformerId>, deformerOrder: List<DeformerId>, active: SelectionTarget): ObjectCopy? {
+	val targets = targetsOf(model.parts.map { part -> part.id }, model.drawables.map { drawable -> drawable.id }, deformerIds)
+
+	if (active !in targets || !deformerIds.all(model.deformerById::containsKey) || deformerOrder.toSet() != deformerIds.toSet()) {
+		return null
+	}
+
+	return ObjectCopy(model, deformerIds, targets, active, places = emptyMap(), deformerOrder)
+}
+
+/**
+ * Copied objects as a selection names them.
+ *
+ * @param Collection<PartId>     partIds     The parts.
+ * @param Collection<DrawableId> drawableIds The drawables.
+ * @param Collection<DeformerId> deformerIds The deformers.
+ * @return Set<SelectionTarget> The objects, in that order.
+ */
+private fun targetsOf(partIds: Collection<PartId>, drawableIds: Collection<DrawableId>, deformerIds: Collection<DeformerId>): Set<SelectionTarget> =
+	buildSet {
+		partIds.mapTo(this) { id -> SelectionTarget.Part(id) }
+		drawableIds.mapTo(this) { id -> SelectionTarget.Drawable(id) }
+		deformerIds.mapTo(this) { id -> SelectionTarget.Deformer(id) }
+	}
 
 /**
  * Whether [targets] names anything a copy takes ([objectCopyOf]).
@@ -215,6 +239,21 @@ private fun PuppetModel.inPanelOrder(children: Set<OrgChild>): List<OrgChild> {
 	rootChildren.forEach(::list)
 
 	return listed.filter(children::contains) + (children - listed)
+}
+
+/**
+ * This model without the parameters nothing in it is keyed on, and without the links and panel groups that leaves empty.
+ *
+ * @return PuppetModel The model.
+ */
+internal fun PuppetModel.withOnlyUsedParameters(): PuppetModel {
+	val used = parameterIdsInUse()
+
+	return copy(
+		parameters = parameters.filter { parameter -> parameter.id in used },
+		parameterLinks = parameterLinks.filter { link -> link.horizontal in used && link.vertical in used },
+		parameterTree = parameterTree.keepingOnly(used),
+	)
 }
 
 /**

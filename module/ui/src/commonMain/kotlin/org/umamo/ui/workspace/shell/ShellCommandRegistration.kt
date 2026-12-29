@@ -23,6 +23,7 @@ import org.umamo.ui.model.LocalSessionAtlasPages
 import org.umamo.ui.model.LocalSourceArtRasters
 import org.umamo.ui.model.clipboard.LocalEditorClipboard
 import org.umamo.ui.model.clipboard.pasteObjectsLauncher
+import org.umamo.ui.model.clipboard.readCopyLauncher
 import org.umamo.ui.model.mesh.generateMeshLauncher
 import org.umamo.ui.model.mesh.generateQuadMeshLauncher
 import org.umamo.ui.model.repack.AtlasRepackHost
@@ -220,6 +221,8 @@ internal fun RegisterShellCommands(
 				pasteRun,
 			)
 		}
+	// Its way to what another running editor copied.
+	val readCopy = editorSession?.takeIf { clipboard.sharing != null }?.let { session -> readCopyLauncher(session, clipboard, pasteRun, shellScope, progress) }
 	// Generate Mesh from Art and Generate Quad Mesh, the same shape: the run off-thread, its strip, and the
 	// window's memory of each command's last options, one run at a time across both; the settings' preset
 	// seeds the first from-art run and is read when the command fires.
@@ -260,7 +263,7 @@ internal fun RegisterShellCommands(
 			commandRegistry.registerAll(
 				buildList {
 					addAll(historyCommands(editorSession, availability, operationStrip))
-					addAll(clipboardCommands(editorSession, availability, clipboard, controllers.scrubCancel, routing, keyformSheetViews, artRasters, pasteObjects))
+					addAll(clipboardCommands(editorSession, availability, clipboard, controllers.scrubCancel, routing, keyformSheetViews, artRasters, pasteObjects, readCopy))
 					addAll(objectCommands(editorSession, selection, availability))
 					addAll(relationCommands(editorSession, controllers.relationPick, routing, availability))
 					addAll(parameterCommands(editorSession, availability))

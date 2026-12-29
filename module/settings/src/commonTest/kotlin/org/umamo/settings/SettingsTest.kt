@@ -27,7 +27,7 @@ class SettingsTest {
 			fileSystem.write(configDir / "settings.json") { writeUtf8(userJson) }
 		}
 
-		return fileSystem to OkioAppStorage(fileSystem, configDir, "/data".toPath())
+		return fileSystem to OkioAppStorage(fileSystem, configDir, "/data".toPath(), "/cache".toPath())
 	}
 
 	@Test
@@ -66,7 +66,7 @@ class SettingsTest {
 		settings.setInt("interface.fontSize", 16)
 
 		// A fresh load over the same filesystem sees the persisted user overrides on top of the defaults.
-		val reloaded = Settings.load(OkioAppStorage(fileSystem, configDir, "/data".toPath()), """{"interface":{"theme":"dark","fontSize":12}}""")
+		val reloaded = Settings.load(OkioAppStorage(fileSystem, configDir, "/data".toPath(), "/cache".toPath()), """{"interface":{"theme":"dark","fontSize":12}}""")
 		assertEquals("light", reloaded.getString("interface.theme"))
 		assertEquals(16, reloaded.getInt("interface.fontSize"))
 	}
@@ -106,7 +106,7 @@ class SettingsTest {
 		assertTrue(fileSystem.exists(configDir / "settings.json"))
 		assertFalse(settings.foundUserFile)
 		// The next load finds it.
-		assertTrue(Settings.load(OkioAppStorage(fileSystem, configDir, "/data".toPath()), "{}").foundUserFile)
+		assertTrue(Settings.load(OkioAppStorage(fileSystem, configDir, "/data".toPath(), "/cache".toPath()), "{}").foundUserFile)
 	}
 
 	@Test
@@ -123,7 +123,7 @@ class SettingsTest {
 			runCurrent() // deliver the emission
 			collector.cancel()
 			assertEquals(listOf("a.b"), received)
-			assertTrue(settings.getInt("a.b") == 2)
+			assertEquals(2, settings.getInt("a.b"))
 		}
 
 	@Test

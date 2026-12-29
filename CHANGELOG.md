@@ -15,6 +15,7 @@ Umamo is early alpha.
 * Bones: Envelopes set the area around a bone that Bind with Envelope Weights gives weight to.  Alt+S scales the radius and Ctrl+Alt+S scales the falloff in Edit Mode.
 * Bones: Object Mode can now grab, rotate, scale, and duplicate whole bones.
 * Bones: Pose Mode can now grab, rotate, and scale bones and key them to parameters.  Insert Key by Type(K) has a new Bone choice.
+* Clipboard: Copied objects, keys, and vertices can be pasted in another Umamo instance or after a system restart.
 * Edit Mode: Copy(Ctrl+C) and Paste(Ctrl+V) for the vertices, edges, and faces of a mesh.
 * Edit Mode: Copy(Ctrl+C) and Paste(Ctrl+V) for bones.
 * Format: CMO3 import and export now handle loose edges that are not part of a face.
