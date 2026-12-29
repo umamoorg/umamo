@@ -36,6 +36,9 @@ enum class AdjustableOperationKind(val memory: RowMemory) {
 	/** Paste of objects copied in another document. */
 	PasteObjects(RowMemory.Session),
 
+	/** Paste of vertices into a mesh they were not copied from. */
+	PasteVertices(RowMemory.Session),
+
 	/** Normalize All. */
 	NormalizeAllWeights(RowMemory.Session),
 

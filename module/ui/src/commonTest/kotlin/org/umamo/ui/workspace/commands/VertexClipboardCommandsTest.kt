@@ -1,5 +1,6 @@
 package org.umamo.ui.workspace.commands
 
+import org.umamo.edit.AdjustableOperationKind
 import org.umamo.edit.EditorMode
 import org.umamo.edit.EditorSession
 import org.umamo.edit.MeshElement
@@ -131,6 +132,7 @@ class VertexClipboardCommandsTest {
 		assertEquals(listOf("edit.paste"), commands.applying(), "another mesh, with nothing selected")
 		assertTrue(commands.invoke("edit.paste"))
 		assertEquals(6 to 3, session.vertexCountOf(right) to session.vertexCountOf(left))
+		assertEquals(AdjustableOperationKind.PasteVertices to "viewport", session.adjustableOperation.value?.let { record -> record.kind to record.areaId }, "the strip is where the pointer is")
 
 		session.select(left, listOf(0, 1))
 		session.mergeSelectedVertices(MergeTarget.AtCenter)

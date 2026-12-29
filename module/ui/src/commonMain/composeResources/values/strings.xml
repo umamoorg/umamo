@@ -1197,6 +1197,7 @@
 	<string name="notice_clipboard_copied_vertices">Copied %1$d vertices.</string>
 	<string name="notice_clipboard_pasted_vertices">Pasted %1$d vertices.</string>
 	<string name="notice_clipboard_pasted_vertices_outside_art">Pasted %1$d vertices.  %2$d are outside this drawable's art.</string>
+	<string name="notice_clipboard_pasted_vertices_glue_off_faces">Pasted %1$d vertices.  %2$d vertices with a glue are no longer on a face.  See the log.</string>
 	<string name="notice_clipboard_no_faces_to_paste_onto">Paste canceled: This mesh has no faces large enough to paste onto.</string>
 	<string name="notice_clipboard_vertices_not_drawn">This drawable is not drawn at the default pose, so its vertices can't be copied or pasted.</string>
 	<!-- The copied art has left the atlas since it was copied, so a paste has to pack it again. -->
@@ -1461,6 +1462,9 @@
 	<string name="paste_objects_options_matching">Matching Parameters</string>
 	<string name="paste_objects_matching_use_own">Use This Puppet's</string>
 	<string name="paste_objects_matching_add">Add as New</string>
+	<string name="paste_vertices_options_existing">Existing Mesh</string>
+	<string name="paste_vertices_existing_keep">Keep</string>
+	<string name="paste_vertices_existing_replace">Replace</string>
 	<string name="lattice_options_columns">Columns</string>
 	<string name="lattice_options_row_splits">Row Splits</string>
 	<string name="lattice_options_column_splits">Column Splits</string>
@@ -1631,6 +1635,7 @@
 	<string name="create_bone_options_parameter_description">Add a parameter for the bone that already has -45 to 45 keyed.</string>
 	<string name="paste_keys_options_position_description">Where the pasted keys land.  At Playhead puts the first one at the parameter's current value.  Original Values puts each one back at the value it was copied from.  Scale to Range stretches or squeezes them to fit the parameter's minimum and maximum.</string>
 	<string name="paste_keys_options_merge_description">What happens to the keys that are already there.  Mix keeps them.  Replace Range removes the ones between the first and the last pasted key.</string>
+	<string name="paste_vertices_options_existing_description">What happens to the mesh that is already there.  Keep adds the pasted vertices to it.  Replace removes it and the pasted vertices still move the way they did previously.</string>
 	<string name="paste_objects_options_matching_description">What happens to a parameter that this puppet has too.  Use This Puppet's keys the pasted objects on the one that is already here.  Add as New adds the copied one under another name and keys them on that.</string>
 	<string name="rehome_options_keep_in_place_description">Keeps the item looking the same under its new parent, including its keyed motion.  When off, its values stay the same and it moves with the new parent.</string>
 	<string name="lattice_options_columns_description">The lattice's new cell count from left to right.</string>

@@ -1,11 +1,16 @@
 package org.umamo.ui.transform
 
+import org.umamo.edit.AdjustableOperationKind
 import org.umamo.edit.EditorSession
+import org.umamo.edit.clipboard.ExistingMesh
 import org.umamo.edit.clipboard.VertexCopy
 import org.umamo.edit.clipboard.VertexPaste
+import org.umamo.edit.clipboard.amendVerticesPasted
 import org.umamo.edit.clipboard.commitVerticesPasted
+import org.umamo.edit.clipboard.existingMesh
 import org.umamo.edit.clipboard.vertexCopyOf
 import org.umamo.edit.clipboard.vertexPasteInto
+import org.umamo.edit.clipboard.vertexPasteParameters
 import org.umamo.edit.mesh.selectedEdgesOf
 import org.umamo.edit.mesh.selectedTrianglesOf
 import org.umamo.edit.mesh.withMeshPositions
@@ -48,12 +53,14 @@ internal fun EditorSession.copySelectedVertices(): VertexCopy? {
 }
 
 /**
- * Pastes copied vertices into the active mesh, where they were drawn at the copy, and says how many.
+ * Pastes copied vertices into the active mesh, where they were drawn at the copy, and says how many.  Where they could also
+ * take the place of that mesh, the operation strip offers it.
  *
  * @param VertexCopy copy                The copied vertices.
  * @param Boolean    fromAnotherDocument Whether they were copied in another document.
+ * @param String?    areaId              The area the strip shows in, or null for none.
  */
-internal fun EditorSession.pasteVertices(copy: VertexCopy, fromAnotherDocument: Boolean) {
+internal fun EditorSession.pasteVertices(copy: VertexCopy, fromAnotherDocument: Boolean, areaId: String? = null) {
 	val drawableId = meshSelection.value.activeDrawableId ?: return
 	val current = model.value
 	val geometry = captureDrawableWorld(current, emptyMap(), drawableId)
@@ -65,7 +72,26 @@ internal fun EditorSession.pasteVertices(copy: VertexCopy, fromAnotherDocument: 
 	}
 
 	val joinRestsOf = activeMeshGroupRests()
-	val paste = current.vertexPasteInto(drawableId, copy, fromAnotherDocument, geometry.world, joinRestsOf)
+
+	/**
+	 * Works the paste out over the model it started from.
+	 *
+	 * @param ExistingMesh existingMesh What becomes of the mesh.
+	 * @return VertexPaste? The paste, or null when the mesh has no face large enough to put anything on.
+	 */
+	fun pasteWith(existingMesh: ExistingMesh): VertexPaste? = current.vertexPasteInto(drawableId, copy, fromAnotherDocument, geometry.world, joinRestsOf, existingMesh)
+
+	/**
+	 * Puts the vertices of a paste where they are to be drawn.
+	 *
+	 * @param VertexPaste paste The paste.
+	 * @return Function Given the model with them in the mesh, and the index of the first, the model with each in its place.
+	 */
+	fun placesOf(paste: VertexPaste): (PuppetModel, Int) -> PuppetModel =
+		{ edited, firstPasted -> edited.withVerticesDrawnAt(drawableId, firstPasted, paste.places).also { placed -> placed.logVerticesElsewhere(paste) } }
+
+	val existingMesh = adjustedRows(AdjustableOperationKind.PasteVertices).existingMesh()
+	val paste = pasteWith(existingMesh)
 
 	if (paste == null) {
 		emitNotice("notice.clipboard.noFacesToPasteOnto")
@@ -73,19 +99,74 @@ internal fun EditorSession.pasteVertices(copy: VertexCopy, fromAnotherDocument: 
 		return
 	}
 
-	val recorded = commitVerticesPasted(paste, joinRestsOf) { edited, firstPasted -> edited.withVerticesDrawnAt(drawableId, firstPasted, paste.places).also { placed -> placed.logVerticesElsewhere(paste) } }
-
-	if (!recorded) {
+	if (!commitVerticesPasted(paste, joinRestsOf, placesOf(paste))) {
 		return
 	}
 
-	val pastedCount = copy.vertices.size.toString()
+	reportVerticesPasted(current, paste)
 
-	if (paste.outsideArtCount == 0) {
-		emitNotice("notice.clipboard.pastedVertices", arguments = listOf(pastedCount))
-	} else {
-		emitNotice("notice.clipboard.pastedVerticesOutsideArt", arguments = listOf(pastedCount, paste.outsideArtCount.toString()))
+	if (!paste.canReplaceMesh) {
+		return
 	}
+
+	registerAdjustableOperation(AdjustableOperationKind.PasteVertices, model.value, areaId, vertexPasteParameters(existingMesh)) { record ->
+		val again = pasteWith(record.parameters.existingMesh()) ?: return@registerAdjustableOperation
+
+		if (amendVerticesPasted(record, again, joinRestsOf, placesOf(again))) {
+			reportVerticesPasted(current, again)
+		}
+	}
+}
+
+/**
+ * Says how many vertices a paste added, and what about them wants a look.  The log names what lost its place in the glue.
+ *
+ * @param PuppetModel before The model it started from.
+ * @param VertexPaste paste  The paste.
+ */
+private fun EditorSession.reportVerticesPasted(before: PuppetModel, paste: VertexPaste) {
+	val pastedCount = (paste.places.size / 2).toString()
+	val outsideArtCount = paste.outsideArtCount
+
+	if (paste.gluedOffFaces.isEmpty()) {
+		if (outsideArtCount == 0) {
+			emitNotice("notice.clipboard.pastedVertices", arguments = listOf(pastedCount))
+		} else {
+			emitNotice("notice.clipboard.pastedVerticesOutsideArt", arguments = listOf(pastedCount, outsideArtCount.toString()))
+		}
+
+		return
+	}
+
+	describeGluedOffFaces(before, paste).forEach { line -> UmamoLog.warn("paste: $line") }
+
+	if (outsideArtCount != 0) {
+		UmamoLog.warn("paste: $outsideArtCount of the pasted vertices are outside the art")
+	}
+
+	emitNotice("notice.clipboard.pastedVerticesGlueOffFaces", arguments = listOf(pastedCount, paste.gluedOffFaces.size.toString()))
+}
+
+/**
+ * Words the glue a paste left without a face, one line for each drawable at its other end.
+ *
+ * @param PuppetModel before The model the paste started from.
+ * @param VertexPaste paste  The paste.
+ * @return List<String> The lines.
+ */
+private fun describeGluedOffFaces(before: PuppetModel, paste: VertexPaste): List<String> {
+	val gluedTo =
+		before.glues.flatMap { glue ->
+			glue.pairs.flatMap { pair ->
+				listOfNotNull((glue.meshB to pair.indexA).takeIf { glue.meshA == paste.drawableId }, (glue.meshA to pair.indexB).takeIf { glue.meshB == paste.drawableId })
+			}
+		}
+	val nameById = before.drawables.associate { drawable -> drawable.id to drawable.name }
+
+	return gluedTo
+		.filter { (_, vertexIndex) -> vertexIndex in paste.gluedOffFaces }
+		.groupBy({ (otherId, _) -> otherId }, { (_, vertexIndex) -> vertexIndex })
+		.map { (otherId, vertices) -> "${vertices.distinct().size} vertices of '${nameById[paste.drawableId]}' that are glued to '${nameById[otherId]}' (${otherId.raw}) are on no face now, so that glue does not hold the pasted faces" }
 }
 
 /**

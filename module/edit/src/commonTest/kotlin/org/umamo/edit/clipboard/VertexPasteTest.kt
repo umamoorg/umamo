@@ -4,6 +4,7 @@ import org.umamo.edit.EditorMode
 import org.umamo.edit.EditorSession
 import org.umamo.edit.MeshElement
 import org.umamo.edit.MeshSelectMode
+import org.umamo.edit.OperatorParameter
 import org.umamo.edit.Selection
 import org.umamo.edit.SelectionTarget
 import org.umamo.edit.mesh.RegenerationFixtures
@@ -14,6 +15,7 @@ import org.umamo.runtime.model.DeformerId
 import org.umamo.runtime.model.Drawable
 import org.umamo.runtime.model.DrawableId
 import org.umamo.runtime.model.DrawableMesh
+import org.umamo.runtime.model.GluePair
 import org.umamo.runtime.model.PuppetAtlas
 import org.umamo.runtime.model.PuppetModel
 import org.umamo.runtime.model.SkinBinding
@@ -54,8 +56,13 @@ class VertexPasteTest {
 	): VertexCopy =
 		VertexCopy(drawableId, IntArray(artPoints.size / 2) { place -> place }, drawnAt(artPoints), triangles, looseEdges, triangles, looseEdges, artPoints.size / 2, worldOriginX = 0f, worldOriginZ = 0f)
 
-	private fun PuppetModel.pasteOf(copy: VertexCopy, fromAnotherDocument: Boolean = false, world: FloatArray = gridWorld, joinRestsOf: (DeformerId) -> FloatArray? = { null }): VertexPaste? =
-		vertexPasteInto(target, copy, fromAnotherDocument, world, joinRestsOf)
+	private fun PuppetModel.pasteOf(
+		copy: VertexCopy,
+		fromAnotherDocument: Boolean = false,
+		world: FloatArray = gridWorld,
+		existingMesh: ExistingMesh = ExistingMesh.Keep,
+		joinRestsOf: (DeformerId) -> FloatArray? = { null },
+	): VertexPaste? = vertexPasteInto(target, copy, fromAnotherDocument, world, joinRestsOf, existingMesh)
 
 	/** What each pasted vertex blends: the vertices of the mesh, and how much of each. */
 	private fun VertexPaste.blends(): List<Map<Int, Float>> =
@@ -239,6 +246,125 @@ class VertexPasteTest {
 		assertNull(faceless.pasteOf(copy), "it has none")
 		assertNull(model.pasteOf(copy, world = FloatArray(18)), "they are drawn as one point")
 		assertNull(model.pasteOf(copy, world = sliver), "they are under a pixel high, so how the texture goes on can't be told")
+	}
+
+	// In place of the mesh.
+
+	/** A copied face away from both glued vertices, with an edge to a vertex of its own. */
+	private val besideTheGlue = copyOver(2f, 2f, 20f, 2f, 20f, 18f, 8f, 40f, triangles = intArrayOf(0, 1, 2), looseEdges = intArrayOf(2, 3))
+
+	@Test
+	fun replacingLeavesThePastedVerticesAndTheGluedOnes() {
+		val model = fixtures.model().withTarget { drawable -> drawable.copy(mesh = drawable.mesh?.let { mesh -> DrawableMesh(mesh.positions, mesh.localPositions, mesh.uvs, mesh.indices, intArrayOf(0, 8)) }) }
+		val before = assertNotNull(model.meshOf(target))
+		val added = assertNotNull(model.pasteOf(besideTheGlue))
+		val replacing = assertNotNull(model.pasteOf(besideTheGlue, existingMesh = ExistingMesh.Replace))
+		val mesh = replacing.result.edit.newMesh
+
+		assertEquals(2 to 6, replacing.firstPasted to mesh.vertexCount)
+		assertContentEquals(intArrayOf(2, 3, 4), mesh.indices)
+		assertContentEquals(intArrayOf(4, 5), mesh.looseEdges)
+		assertEquals(fixtures.gluedVertices.toSet(), replacing.gluedOffFaces)
+		assertEquals(fixtures.gluedVertices.map { vertexIndex -> VertexSource.FromOld(vertexIndex) }, replacing.result.edit.vertexSources.take(2))
+
+		fixtures.gluedVertices.forEachIndexed { place, vertexIndex ->
+			assertEquals(before.positions.slice(vertexIndex * 2..vertexIndex * 2 + 1), mesh.positions.slice(place * 2..place * 2 + 1))
+			assertEquals(before.uvs.slice(vertexIndex * 2..vertexIndex * 2 + 1), mesh.uvs.slice(place * 2..place * 2 + 1))
+		}
+
+		assertEquals(added.blends(), replacing.blends(), "they move as the mesh did")
+		assertContentEquals(added.result.edit.newMesh.uvs.copyOfRange(18, 26), mesh.uvs.copyOfRange(4, 12), "and show its art")
+		assertEquals((2..5).mapTo(HashSet<MeshElement>()) { vertexIndex -> MeshElement.Vertex(vertexIndex) }, replacing.result.newElements)
+		assertEquals(emptySet(), added.gluedOffFaces)
+		assertEquals(listOf(0, 1), model.withMeshTopologyEdit(target, replacing.result.edit).pairsOfTarget().map { (ours) -> ours }, "each keeps its glue")
+	}
+
+	/** The glue of the target, its own vertex first in each pair, whichever side of the glue it is. */
+	private fun PuppetModel.pairsOfTarget(): List<List<Number>> =
+		glues.single().let { glue -> glue.pairs.map { pair -> if (glue.meshA == target) listOf(pair.indexA, pair.indexB, pair.weightA, pair.weightB) else listOf(pair.indexB, pair.indexA, pair.weightB, pair.weightA) } }
+
+	/** The model with the two ends of its glue the other way round. */
+	private fun PuppetModel.withGlueTurned(): PuppetModel =
+		copy(glues = glues.map { glue -> glue.copy(meshA = glue.meshB, meshB = glue.meshA, pairs = glue.pairs.map { pair -> GluePair(pair.indexB, pair.indexA, pair.weightB, pair.weightA) }) })
+
+	/** Vertex 2 is at art (64, 0) and vertex 4 at (32, 32); a hundredth of a pixel of art is drawn a tenth of a pixel wide. */
+	@Test
+	fun aPastedVertexTakesOverTheGlueOfTheOneItReplaces() {
+		for (model in listOf(fixtures.model(), fixtures.model().withGlueTurned())) {
+			val taking = assertNotNull(model.pasteOf(copyOver(8f, 8f, 64f, 0f, 32.004f, 32f, triangles = intArrayOf(0, 1, 2)), existingMesh = ExistingMesh.Replace))
+			assertEquals(0 to emptySet<Int>(), taking.firstPasted to taking.gluedOffFaces)
+			assertEquals(listOf(VertexSource.FromOld(2), VertexSource.FromOld(4)), taking.result.edit.vertexSources.drop(1), "and moves exactly as it")
+			val pairs = model.withMeshTopologyEdit(target, taking.result.edit).pairsOfTarget()
+			assertEquals(model.pairsOfTarget().map { (_, theirs, ourWeight, theirWeight) -> listOf(theirs, ourWeight, theirWeight) }, pairs.map { pair -> pair.drop(1) }, "the rest of each pair is as it was")
+			assertEquals(mapOf(2 to 1, 4 to 2), model.pairsOfTarget().map { (ours) -> ours.toInt() }.zip(pairs.map { (ours) -> ours.toInt() }).toMap())
+
+			val pastReach = assertNotNull(model.pasteOf(copyOver(8f, 8f, 64f, 0f, 32.006f, 32f, triangles = intArrayOf(0, 1, 2)), existingMesh = ExistingMesh.Replace))
+			assertEquals(setOf(4), pastReach.gluedOffFaces, "0.06 px away is another place")
+			assertEquals(1, pastReach.firstPasted)
+		}
+	}
+
+	@Test
+	fun theClosestPastedVertexTakesOverTheGlueAndOnlyOneOnAFace() {
+		val model = fixtures.model()
+		val two = assertNotNull(model.pasteOf(copyOver(32.004f, 32f, 32.001f, 32f, 8f, 8f, triangles = intArrayOf(0, 1, 2)), existingMesh = ExistingMesh.Replace))
+		assertEquals(listOf(null, VertexSource.FromOld(4), null), two.result.edit.vertexSources.drop(two.firstPasted).map { source -> source as? VertexSource.FromOld })
+
+		val offFaces = assertNotNull(model.pasteOf(copyOver(8f, 8f, 24f, 8f, 24f, 24f, 32f, 32f, triangles = intArrayOf(0, 1, 2)), existingMesh = ExistingMesh.Replace))
+		assertEquals(setOf(2, 4), offFaces.gluedOffFaces, "a vertex on no face holds none by its glue")
+	}
+
+	/** A split mesh keeps such vertices for the drawable at the other end, and they never were part of what is drawn. */
+	@Test
+	fun aGluedVertexThatWasOnNoFaceStaysAsItIs() {
+		val withLoose =
+			fixtures.model().let { model ->
+				model
+					.withTarget { drawable -> drawable.copy(mesh = fixtures.meshOver(fixtures.unplacedAtlas(), fixtures.gridPoints + floatArrayOf(24f, 8f), fixtures.gridIndices), geometryGrid = null, blendShapes = emptyList()) }
+					.copy(glues = listOf(model.glues.single().let { glue -> glue.copy(pairs = listOf(GluePair(if (glue.meshA == target) 9 else 0, if (glue.meshA == target) 0 else 9, 0.5f, 0.5f))) }))
+			}
+		val paste = assertNotNull(withLoose.pasteOf(copyOver(8f, 8f, 24f, 8f, 24f, 24f, triangles = intArrayOf(0, 1, 2)), world = gridWorld + drawnAt(floatArrayOf(24f, 8f)), existingMesh = ExistingMesh.Replace))
+
+		assertEquals(emptySet(), paste.gluedOffFaces)
+		assertEquals(1, paste.firstPasted, "it is still there")
+		assertTrue(paste.result.edit.vertexSources.drop(1).all { source -> source is VertexSource.Weighted }, "and none of the pasted ones is it")
+	}
+
+	/** This is what Replace is for: art is imported on a quad, and a layout made elsewhere goes over it. */
+	@Test
+	fun aLayoutInPlaceOfAQuadShowsTheSameArt() {
+		val corners = floatArrayOf(0f, 0f, 64f, 0f, 64f, 64f, 0f, 64f)
+
+		for (atlas in listOf(fixtures.unplacedAtlas(), fixtures.placedAtlas())) {
+			val onAQuad = fixtures.model(atlas).withTarget { drawable -> drawable.copy(mesh = fixtures.meshOver(atlas, corners, intArrayOf(0, 1, 2, 0, 2, 3)), geometryGrid = null, blendShapes = emptyList()) }.copy(glues = emptyList())
+			val paste = assertNotNull(onAQuad.pasteOf(copyOver(*fixtures.gridPoints, triangles = fixtures.gridIndices), world = drawnAt(corners), existingMesh = ExistingMesh.Replace))
+			val mesh = paste.result.edit.newMesh
+
+			assertEquals(9 to 0, mesh.vertexCount to paste.outsideArtCount)
+			assertContentEquals(fixtures.gridIndices, mesh.indices)
+			fixtures.storedUvsOf(atlas, fixtures.gridPoints).forEachIndexed { component, expected -> assertNear(expected, mesh.uvs[component], "texture coordinate $component") }
+		}
+	}
+
+	@Test
+	fun onlyAnotherMeshCanBeReplacedAndOnlyByFaces() {
+		val model = fixtures.model()
+		val own = assertNotNull(model.vertexCopyOf(target, intArrayOf(0, 1, 4), intArrayOf(0, 1, 4), intArrayOf(), gridWorld))
+		val faceless = copyOver(8f, 8f, 24f, 8f, looseEdges = intArrayOf(0, 1))
+
+		assertEquals(listOf(true, false, false), listOf(besideTheGlue, own, faceless).map { copy -> assertNotNull(model.pasteOf(copy)).canReplaceMesh })
+
+		for (copy in listOf(own, faceless)) {
+			val kept = assertNotNull(model.pasteOf(copy, existingMesh = ExistingMesh.Replace))
+			assertContentEquals(assertNotNull(model.pasteOf(copy)).result.edit.newMesh.indices, kept.result.edit.newMesh.indices)
+			assertEquals(9, kept.firstPasted, "the mesh is still there")
+		}
+	}
+
+	@Test
+	fun theRowHoldsTheChoiceAndKeepsTheMeshWithoutOne() {
+		assertEquals(ExistingMesh.entries.toList(), ExistingMesh.entries.map { choice -> vertexPasteParameters(choice).existingMesh() })
+		assertEquals(ExistingMesh.Keep, emptyList<OperatorParameter>().existingMesh())
 	}
 
 	// Off the art.

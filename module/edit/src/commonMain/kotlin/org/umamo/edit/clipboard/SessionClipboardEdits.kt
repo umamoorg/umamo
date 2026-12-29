@@ -1,6 +1,7 @@
 package org.umamo.edit.clipboard
 
 import org.umamo.edit.ActiveMeshElement
+import org.umamo.edit.AdjustableOperation
 import org.umamo.edit.BONE_TAIL_VERTEX
 import org.umamo.edit.EditorMode
 import org.umamo.edit.EditorSession
@@ -12,6 +13,7 @@ import org.umamo.edit.WHOLE_BONE
 import org.umamo.edit.change.Change
 import org.umamo.edit.isSessionOwner
 import org.umamo.edit.mesh.commitMeshTopology
+import org.umamo.edit.mesh.topologyEdited
 import org.umamo.edit.toSelectionTarget
 import org.umamo.runtime.model.DeformerId
 import org.umamo.runtime.model.ElementOwner
@@ -80,3 +82,24 @@ fun EditorSession.commitVerticesPasted(
 	joinRestsOf: (DeformerId) -> FloatArray? = { null },
 	place: (edited: PuppetModel, firstPasted: Int) -> PuppetModel,
 ): Boolean = commitMeshTopology("change.mesh.paste", paste.drawableId, paste.result, joinRestsOf, placed = { edited -> place(edited, paste.firstPasted) })
+
+/**
+ * Lands a paste of vertices that a changed row of the strip had worked out again, over the step of the first one, and
+ * selects them.
+ *
+ * @param AdjustableOperation record      The record of the first paste.
+ * @param VertexPaste         paste       The paste, into the model that one started from.
+ * @param Function            joinRestsOf The rests [paste] was worked out with.
+ * @param Function            place       Puts the pasted vertices where they are to be drawn, as in [commitVerticesPasted].
+ * @return Boolean True when it landed.
+ */
+fun EditorSession.amendVerticesPasted(
+	record: AdjustableOperation,
+	paste: VertexPaste,
+	joinRestsOf: (DeformerId) -> FloatArray? = { null },
+	place: (edited: PuppetModel, firstPasted: Int) -> PuppetModel,
+): Boolean {
+	val (newModel, newSelection) = topologyEdited(record.baseSnapshot.model, paste.drawableId, paste.result, joinRestsOf) { edited -> place(edited, paste.firstPasted) } ?: return false
+
+	return amendLastCommit(record, newModel, meshSelection = newSelection)
+}

@@ -8,16 +8,20 @@ import org.umamo.edit.EditorMode
 import org.umamo.edit.MeshSelection
 import org.umamo.edit.Selection
 import org.umamo.edit.SelectionTarget
+import org.umamo.edit.clipboard.ExistingMesh
 import org.umamo.edit.clipboard.ObjectCopy
 import org.umamo.edit.clipboard.VertexCopy
 import org.umamo.edit.clipboard.objectCopyOf
 import org.umamo.edit.clipboard.vertexCopyOf
+import org.umamo.edit.clipboard.vertexPasteParameters
 import org.umamo.format.cmo3.Cmo3
 import org.umamo.format.cmo3.caff.CaffArchive
 import org.umamo.format.cmo3.caff.CaffCodec
 import org.umamo.interop.DrawableField
 import org.umamo.interop.EntityDiff
+import org.umamo.interop.ExportEntityCategory
 import org.umamo.interop.ExportNotice
+import org.umamo.interop.ExportNoticeReason
 import org.umamo.interop.diffPuppetModels
 import org.umamo.runtime.model.ChannelGrids
 import org.umamo.runtime.model.Deformer
@@ -157,56 +161,114 @@ class PastedArtCmo3ExportGateTest {
 
 	/** Most of a mesh, with an edge of no face and a vertex alone, into one with keys in a warp and into one weighted to bones. */
 	@Test
-	fun verticesPastedIntoAnotherMeshExportAndReopen() =
+	fun verticesPastedIntoAnotherMeshExportAndReopen() = assertPastedVerticesExport("PastedVertices", ExistingMesh.Keep)
+
+	/** The same in place of those meshes, and most of a glued mesh in place of the whole of it, which takes over some of its glue. */
+	@Test
+	fun verticesPastedInPlaceOfAnotherMeshExportAndReopen() = assertPastedVerticesExport("ReplacedVertices", ExistingMesh.Replace)
+
+	/** One paste of vertices: what is copied, and the drawable whose mesh it goes into. */
+	private class MeshPaste(val source: Drawable, val target: Drawable, val fromAnotherDocument: Boolean)
+
+	private fun assertPastedVerticesExport(name: String, existingMesh: ExistingMesh) =
 		runBlocking {
 			val (file, document) = openedSample()
 			val puppet = document.puppet
+			val replaces = existingMesh == ExistingMesh.Replace
 			val keyed = puppet.drawables.first { drawable -> drawable.parentDeformerId?.let(puppet.deformerById::get) is Deformer.Warp && (drawable.geometryGrid?.cells?.size ?: 0) > 1 && canTakeVertices(puppet, drawable) }
-			val skinned = puppet.drawables.first { drawable -> drawable.skin != null && canTakeVertices(puppet, drawable) }
+			val skinned = puppet.drawables.firstOrNull { drawable -> drawable.skin != null && canTakeVertices(puppet, drawable) }
+			val glued = puppet.drawables.firstOrNull { drawable -> drawable.skin == null && drawable.id != keyed.id && gluedVerticesOnFaces(puppet, drawable).size > 2 && canTakeVertices(puppet, drawable) }
+			// Its own layout is another mesh's when it comes from another document.
+			val pastes = listOfNotNull(keyed, skinned).map { target -> MeshPaste(nearestMeshTo(puppet, target), target, fromAnotherDocument = false) } + listOfNotNull(glued?.takeIf { replaces }?.let { target -> MeshPaste(target, target, fromAnotherDocument = true) })
+			println("[pasted-art] ${file.name}: ${if (glued == null) "no glued mesh to paste into" else "${glued.name} (${glued.id.raw}) has ${gluedVerticesOnFaces(puppet, glued).size} glued vertices"}")
 
 			OpenDocumentWindow(document, this, temporaryFolder.root).whileOpen {
 				session.setMode(EditorMode.Edit)
 
-				for (target in listOf(keyed, skinned)) {
-					val source = nearestMeshTo(puppet, target)
-					val copy = mostOf(puppet, source)
+				for (paste in pastes) {
+					val target = paste.target
+					val copy = mostOf(puppet, paste.source)
 					edit(target.id)
-					session.pasteVertices(copy, fromAnotherDocument = false)
+					session.pasteVertices(copy, paste.fromAnotherDocument)
+					session.adjustLastOperation(vertexPasteParameters(existingMesh))
 
 					val mesh = assertNotNull(session.model.value.meshOf(target.id))
 					val before = assertNotNull(target.mesh)
-					assertEquals(before.vertexCount + copy.vertices.size, mesh.vertexCount)
-					assertEquals(before.indices.size + copy.triangles.size, mesh.indices.size)
-					assertEquals(before.looseEdges.size + 2, mesh.looseEdges.size)
-					val landed = worldsAt(session.model.value, emptyMap(), listOf(target.id)).single().copyOfRange(before.vertexCount * 2, mesh.vertexCount * 2)
+					val firstPasted = mesh.vertexCount - copy.vertices.size
+
+					if (replaces) {
+						val glueLeft = gluedVerticesOnFaces(puppet, target).size - gluedVerticesOnFaces(session.model.value, session.model.value.drawables.single { drawable -> drawable.id == target.id }).size
+						assertTrue(firstPasted >= glueLeft, "every glued vertex is in the mesh")
+						assertEquals(copy.triangles.size to 2, mesh.indices.size to mesh.looseEdges.size)
+						println("[pasted-art]   $firstPasted vertices of ${target.name} are left for their glue")
+					} else {
+						assertEquals(before.vertexCount, firstPasted)
+						assertEquals(before.indices.size + copy.triangles.size to before.looseEdges.size + 2, mesh.indices.size to mesh.looseEdges.size)
+					}
+
+					val landed = worldsAt(session.model.value, emptyMap(), listOf(target.id)).single().copyOfRange(firstPasted * 2, mesh.vertexCount * 2)
 					val miss = worstDrift(listOf(copy.world), listOf(landed))
-					println("[pasted-art] ${file.name}: ${copy.vertices.size} vertices and ${copy.triangles.size / 3} faces of ${source.name} (${source.id.raw}) land in ${target.name} (${target.id.raw}) within $miss px")
+					println("[pasted-art] ${file.name}: ${copy.vertices.size} vertices and ${copy.triangles.size / 3} faces of ${paste.source.name} (${paste.source.id.raw}) land in ${target.name} (${target.id.raw}) within $miss px")
 					assertTrue(miss <= 0.1f, "they land where they were copied ($miss px)")
 				}
 
 				val after = session.model.value
-				// A mesh with other vertices than it was imported with always gets this notice.
-				val reopened = exportedAndReopened(file, "PastedVertices") { notice -> notice is ExportNotice.WeldDivergence && notice.drawableNames.toSet() == setOf(keyed.name, skinned.name) }
-				val untouched = puppet.drawables.first { drawable -> drawable.id != keyed.id && drawable.id != skinned.id && canTakeVertices(puppet, drawable) }
+				val pastedInto = pastes.map { paste -> paste.target }
+				assertEquals(gluePairCountsOf(puppet), gluePairCountsOf(after), "no glue lost a pair")
+				val namesPastedInto = pastedInto.map { drawable -> drawable.name }.toSet()
+				val reducedWeights = skinned?.let { drawable -> ExportNotice.UnsupportedChange(ExportEntityCategory.Drawable, null, ExportNoticeReason.SkinWeightsReduced(listOf(drawable.name))) }
+				val notices = ArrayList<ExportNotice>()
+				// A mesh with other vertices than it was imported with is always named.  Faces across several bones can have weights the file cannot hold.
+				val reopened =
+					exportedAndReopened(file, name) { notice ->
+						notices.add(notice)
+						notice == reducedWeights || (notice is ExportNotice.WeldDivergence && notice.drawableNames.toSet() == namesPastedInto)
+					}
+				val untouched = puppet.drawables.first { drawable -> pastedInto.none { target -> target.id == drawable.id } && canTakeVertices(puppet, drawable) }
 
-				for (drawableId in listOf(keyed.id, skinned.id, untouched.id)) {
+				for (drawableId in (pastedInto + untouched).map { drawable -> drawable.id }) {
 					assertSameArt(after, drawableId, document, reopened.puppet, drawableId, reopened)
 					val expected = assertNotNull(after.meshOf(drawableId))
 					val actual = assertNotNull(reopened.puppet.meshOf(drawableId))
 					assertContentEquals(expected.looseEdges, actual.looseEdges)
+					assertEquals(gluedPlacesOf(after, drawableId), gluedPlacesOf(reopened.puppet, drawableId), "${drawableId.raw} is glued at the same vertices")
 
 					// The file has a skinned mesh segment by segment, so its faces come back in the order of those.
-					if (drawableId == skinned.id) {
+					if (drawableId == skinned?.id) {
 						assertEquals(facesOf(expected), facesOf(actual))
 					} else {
 						assertContentEquals(expected.indices, actual.indices)
 					}
 				}
 
-				assertDrawnAlike(after, reopened.puppet, listOf(keyed.id))
-				assertDrawnAlike(after, reopened.puppet, listOf(skinned.id))
+				for (target in pastedInto) {
+					if (target.id == skinned?.id && notices.any { notice -> notice == reducedWeights }) {
+						// It moves a little differently from here on, and rests where it did.
+						println("[pasted-art]   the weights of ${target.name} were reduced")
+						assertTrue(worstDrift(worldsAt(after, emptyMap(), listOf(target.id)), worldsAt(reopened.puppet, emptyMap(), listOf(target.id))) <= 1e-2f)
+					} else {
+						assertDrawnAlike(after, reopened.puppet, listOf(target.id))
+					}
+				}
 			}
 		}
+
+	/** The vertices of a drawable that are glued to another one and have a face. */
+	private fun gluedVerticesOnFaces(model: PuppetModel, drawable: Drawable): Set<Int> = gluedPlacesOf(model, drawable.id).map { (vertexIndex) -> vertexIndex as Int }.toSet() intersect drawable.mesh?.indices?.toSet().orEmpty()
+
+	/** Each glued vertex of a drawable, with the drawable and vertex it is glued to and both weights. */
+	private fun gluedPlacesOf(model: PuppetModel, drawableId: DrawableId): Set<List<Any>> =
+		model.glues
+			.flatMap { glue ->
+				glue.pairs.flatMap { pair ->
+					listOfNotNull(
+						listOf(pair.indexA, glue.meshB, pair.indexB, pair.weightA, pair.weightB).takeIf { glue.meshA == drawableId },
+						listOf(pair.indexB, glue.meshA, pair.indexA, pair.weightB, pair.weightA).takeIf { glue.meshB == drawableId },
+					)
+				}
+			}.toSet()
+
+	private fun gluePairCountsOf(model: PuppetModel): List<Int> = model.glues.map { glue -> glue.pairs.size }
 
 	private suspend fun openedSample(): Pair<File, PuppetDocument> {
 		val file = sample ?: skipTest("cmo3.sample not present; skipping the pasted art export gate")

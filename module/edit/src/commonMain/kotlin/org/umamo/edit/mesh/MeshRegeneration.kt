@@ -318,21 +318,10 @@ private fun PuppetModel.prepareSource(drawableId: DrawableId): SourcePreparation
 
 	val vertexCount = mesh.vertexCount
 	val pinned = BooleanArray(vertexCount)
-
-	for (glue in glues) {
-		for (pair in glue.pairs) {
-			if (glue.meshA == drawableId && pair.indexA in 0 until vertexCount) {
-				pinned[pair.indexA] = true
-			}
-
-			if (glue.meshB == drawableId && pair.indexB in 0 until vertexCount) {
-				pinned[pair.indexB] = true
-			}
-		}
-	}
-
+	val glued = gluedVerticesOf(drawableId, vertexCount)
+	glued.forEach { vertex -> pinned[vertex] = true }
 	val referenced = verticesUsedBy(mesh.indices, vertexCount)
-	val (pinnedUsed, pinnedUnused) = (0 until vertexCount).filter { vertex -> pinned[vertex] }.partition(referenced.toHashSet()::contains)
+	val (pinnedUsed, pinnedUnused) = glued.partition(referenced.toHashSet()::contains)
 	val pinnedOldVertices = pinnedUsed.toIntArray()
 	val carriedOldVertices = pinnedUnused.toIntArray()
 	val pinPoints = DoubleArray(2 * pinnedOldVertices.size)

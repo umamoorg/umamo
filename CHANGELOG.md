@@ -32,6 +32,7 @@ Umamo is early alpha.
 * Object Mode: Cut(Ctrl+X), Copy(Ctrl+C), and Paste(Ctrl+V) for drawables, parts, bones, and warp deformers.
 * Object Mode: Delete(X) deletes the selected drawables, bones, and warp deformers while keeping anything under them in place.
 * Object Mode: Set Parent and Clear Parent move the selected objects under the active deformer, or out to the root, while keeping them in place.
+* Operation Strip: Added an option for faces pasted into another mesh to be added or to replace.
 * Operation Strip: Pasted keys can be moved to their original values, scaled to the range of the parameter, or replace the keys between them.
 * Properties: The position, length, angle, and scale of a bone can now be edited.  These were read-only for rotation deformers.
 * Properties: New Vertex Groups section for drawables and Envelope section for bones on the Data tab.

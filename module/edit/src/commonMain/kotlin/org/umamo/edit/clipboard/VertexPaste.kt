@@ -7,6 +7,7 @@ import org.umamo.edit.mesh.MeshTopologyOps
 import org.umamo.edit.mesh.TopologyOpResult
 import org.umamo.edit.mesh.VertexSource
 import org.umamo.edit.mesh.editedMesh
+import org.umamo.edit.mesh.gluedVerticesOf
 import org.umamo.edit.mesh.isWellFormed
 import org.umamo.edit.mesh.remapPerVertex
 import org.umamo.edit.mesh.skinFollowsTopologyEdit
@@ -19,6 +20,7 @@ import org.umamo.runtime.model.DrawableMesh
 import org.umamo.runtime.model.PuppetModel
 import org.umamo.runtime.model.applyAffine
 import org.umamo.runtime.model.storedToArtAffineForTile
+import kotlin.math.hypot
 
 /*
  * Copied vertices put into a mesh.
@@ -26,10 +28,30 @@ import org.umamo.runtime.model.storedToArtAffineForTile
  * In the mesh they were copied from they are copies of the original vertices, with what those hold now.  In any other
  * they are new vertices of that mesh, which move with it: each blends the keys, blend shapes, and weights of the mesh
  * where it lands, and gets the texture coordinates of the art there.
+ *
+ * They can also take the place of that other mesh.  They move the same way then, and its glue goes to the ones that are
+ * where its glued vertices were.  A glued vertex with none there stays in the mesh without a face, since the glue would
+ * be lost with it, and the drawable it is glued to still follows it.
  */
 
 /** How far past its art, in the art's own pixels, a vertex is before it counts as outside.  A mesh cut to the art's edge rounds by less. */
 private const val ART_EDGE_TOLERANCE = 0.1f
+
+/** How close to a glued vertex of the mesh it replaces, in pixels, a pasted one is to take over its glue. */
+private const val GLUE_TAKEOVER_DISTANCE = 0.05
+
+/**
+ * What a paste of vertices does with a mesh they were not copied from.
+ *
+ * @property String choiceKey The key the strip's Existing Mesh row stores for it.
+ */
+enum class ExistingMesh(val choiceKey: String) {
+	/** The pasted vertices are added to it. */
+	Keep("keep"),
+
+	/** The pasted vertices take its place. */
+	Replace("replace"),
+}
 
 /**
  * Copied vertices ready to go into a mesh.
@@ -40,8 +62,19 @@ private const val ART_EDGE_TOLERANCE = 0.1f
  * @property FloatArray       places          Where each is to be drawn at the default pose, x right and z up.
  * @property Int              outsideArtCount How many of them are past the edge of the drawable's art.  None for a mesh they
  *   were copied from, or a drawable whose art is not known.
+ * @property Boolean          canReplaceMesh  Whether they can take the place of the mesh: they have a face, and it is not the
+ *   one they were copied from.
+ * @property Set<Int>         gluedOffFaces   The glued vertices that this paste leaves without a face, as the mesh numbered
+ *   them before.
  */
-class VertexPaste(val drawableId: DrawableId, val result: TopologyOpResult, val places: FloatArray, val outsideArtCount: Int) {
+class VertexPaste(
+	val drawableId: DrawableId,
+	val result: TopologyOpResult,
+	val places: FloatArray,
+	val outsideArtCount: Int = 0,
+	val canReplaceMesh: Boolean = false,
+	val gluedOffFaces: Set<Int> = emptySet(),
+) {
 	/** The index of the first pasted vertex in the edited mesh. */
 	val firstPasted: Int get() = result.edit.newMesh.vertexCount - places.size / 2
 }
@@ -51,12 +84,15 @@ class VertexPaste(val drawableId: DrawableId, val result: TopologyOpResult, val 
  *
  * They go where they were drawn at the copy.  From another document that is as far from the world origin as there.
  *
- * @param DrawableId drawableId          The drawable.
- * @param VertexCopy copy                The vertices.
- * @param Boolean    fromAnotherDocument Whether they were copied in another document, whose ids mean nothing here.
- * @param FloatArray world               Where each vertex of the drawable's mesh is drawn at the default pose, x right and z up.
- * @param Function   joinRestsOf         Where each vertex of that mesh would rest under a deformer it is not weighted to (x, y
- *   pairs; NaN if unreachable), or null if unavailable.
+ * @param DrawableId   drawableId          The drawable.
+ * @param VertexCopy   copy                The vertices.
+ * @param Boolean      fromAnotherDocument Whether they were copied in another document, whose ids mean nothing here.
+ * @param FloatArray   world               Where each vertex of the drawable's mesh is drawn at the default pose, x right and z
+ *   up.
+ * @param Function     joinRestsOf         Where each vertex of that mesh would rest under a deformer it is not weighted to
+ *   (x, y pairs; NaN if unreachable), or null if unavailable.
+ * @param ExistingMesh existingMesh        What becomes of the mesh.  It is always kept when it is the one they were copied
+ *   from, or when they have no face.
  * @return VertexPaste? The paste, or null when the mesh has no face large enough to put anything on.
  */
 fun PuppetModel.vertexPasteInto(
@@ -65,6 +101,7 @@ fun PuppetModel.vertexPasteInto(
 	fromAnotherDocument: Boolean,
 	world: FloatArray,
 	joinRestsOf: (DeformerId) -> FloatArray? = { null },
+	existingMesh: ExistingMesh = ExistingMesh.Keep,
 ): VertexPaste? {
 	val drawable = drawables.firstOrNull { candidate -> candidate.id == drawableId } ?: return null
 	val mesh = drawable.mesh ?: return null
@@ -73,12 +110,12 @@ fun PuppetModel.vertexPasteInto(
 		val triangles = IntArray(copy.triangles.size) { corner -> copy.vertices[copy.triangles[corner]] }
 		val edges = IntArray(copy.looseEdges.size) { end -> copy.vertices[copy.looseEdges[end]] }
 
-		return MeshTopologyOps.duplicateElements(mesh, copy.vertices.toSet(), triangles, edges)?.let { result -> VertexPaste(drawableId, result, copy.world, outsideArtCount = 0) }
+		return MeshTopologyOps.duplicateElements(mesh, copy.vertices.toSet(), triangles, edges)?.let { result -> VertexPaste(drawableId, result, copy.world) }
 	}
 
 	val (right, up) = if (fromAnotherDocument) stepFromOrigin(copy.worldOriginX, copy.worldOriginZ) else 0 to 0
 
-	return pasteOnto(drawable, mesh, copy, FloatArray(copy.world.size) { component -> copy.world[component] + if (component % 2 == 0) right else up }, world, joinRestsOf)
+	return pasteOnto(drawable, mesh, copy, FloatArray(copy.world.size) { component -> copy.world[component] + if (component % 2 == 0) right else up }, world, joinRestsOf, existingMesh)
 }
 
 /**
@@ -87,12 +124,13 @@ fun PuppetModel.vertexPasteInto(
  * Where a deformer has no place for a vertex that is to be blended with its members, every pasted vertex takes all it
  * holds from the one vertex it is nearest to by weight instead, which needs no such place.
  *
- * @param Drawable     drawable    The drawable.
- * @param DrawableMesh mesh        Its mesh.
- * @param VertexCopy   copy        The vertices.
- * @param FloatArray   places      Where they go.
- * @param FloatArray   world       Where the mesh's vertices are drawn.
- * @param Function     joinRestsOf Rests for vertices of the mesh as in [vertexPasteInto].
+ * @param Drawable     drawable     The drawable.
+ * @param DrawableMesh mesh         Its mesh.
+ * @param VertexCopy   copy         The vertices.
+ * @param FloatArray   places       Where they go.
+ * @param FloatArray   world        Where the mesh's vertices are drawn.
+ * @param Function     joinRestsOf  Rests for vertices of the mesh as in [vertexPasteInto].
+ * @param ExistingMesh existingMesh What becomes of the mesh, as in [vertexPasteInto].
  * @return VertexPaste? The paste, or null when the mesh has no face large enough to put anything on.
  */
 private fun PuppetModel.pasteOnto(
@@ -102,15 +140,24 @@ private fun PuppetModel.pasteOnto(
 	places: FloatArray,
 	world: FloatArray,
 	joinRestsOf: (DeformerId) -> FloatArray?,
+	existingMesh: ExistingMesh,
 ): VertexPaste? {
 	if (!isWellFormed(mesh)) {
 		return null
 	}
 
-	val firstPasted = mesh.vertexCount
+	val onFaces = verticesUsedBy(mesh.indices, mesh.vertexCount)
+	val canReplaceMesh = copy.triangles.isNotEmpty()
+	val replaces = canReplaceMesh && existingMesh == ExistingMesh.Replace
+	val glued = if (replaces) gluedVerticesOf(drawable.id, mesh.vertexCount) else emptyList()
+	val gluedOnFaces = glued.filter(onFaces.toHashSet()::contains)
+	val takenOver = glueTakenOver(gluedOnFaces, world, verticesUsedBy(copy.triangles, places.size / 2), places)
+	val kept = if (replaces) glued - takenOver.values.toSet() else (0 until mesh.vertexCount).toList()
+	val firstPasted = kept.size
 	val pasted = 0 until places.size / 2
-	val uvs = mesh.uvs.copyOf(mesh.uvs.size + places.size)
-	val surface = MeshSurface(world, mesh.indices, verticesUsedBy(mesh.indices, mesh.vertexCount), listOf(mesh.uvs))
+	val keptSources = kept.map { vertexIndex -> VertexSource.FromOld(vertexIndex) }
+	val uvs = remapPerVertex(mesh.uvs, keptSources, mesh.vertexCount).copyOf((kept.size + pasted.count()) * 2)
+	val surface = MeshSurface(world, mesh.indices, onFaces, listOf(mesh.uvs))
 	val blends =
 		pasted.map { index ->
 			val place = surface.placeOf(places[index * 2], places[index * 2 + 1]) ?: return null
@@ -121,17 +168,20 @@ private fun PuppetModel.pasteOnto(
 
 			place.source
 		}
-	val triangles = mesh.indices + trianglesFacingAs(copy.triangles, places, mesh.indices, world).shiftedBy(firstPasted)
-	val edges = mesh.looseEdges + copy.looseEdges.shiftedBy(firstPasted)
+	val pastedTriangles = trianglesFacingAs(copy.triangles, places, mesh.indices, world).shiftedBy(firstPasted)
+	val pastedEdges = copy.looseEdges.shiftedBy(firstPasted)
+	val triangles = if (replaces) pastedTriangles else mesh.indices + pastedTriangles
+	val edges = if (replaces) pastedEdges else mesh.looseEdges + pastedEdges
 
 	/**
-	 * The edit that gives the pasted vertices what [sources] name.
+	 * The edit that gives the pasted vertices what [sources] name, but for those that take over a glued vertex and with it
+	 * all that one holds.
 	 *
 	 * @param List<VertexSource> sources One per pasted vertex.
 	 * @return MeshTopologyEdit? The edit, or null when it can't be made.
 	 */
 	fun editWith(sources: List<VertexSource>): MeshTopologyEdit? {
-		val everySource = List(mesh.vertexCount) { vertexIndex -> VertexSource.FromOld(vertexIndex) } + sources
+		val everySource = keptSources + sources.mapIndexed { index, source -> takenOver[index]?.let { vertexIndex -> VertexSource.FromOld(vertexIndex) } ?: source }
 
 		return editedMesh(mesh, remapPerVertex(mesh.positions, everySource, mesh.vertexCount), uvs, triangles, edges, everySource)?.let { newMesh -> MeshTopologyEdit(newMesh, everySource) }
 	}
@@ -140,7 +190,43 @@ private fun PuppetModel.pasteOnto(
 	val edit = if (skinFollowsTopologyEdit(drawable.id, blended, joinRestsOf)) blended else editWith(blends.map { blend -> blend.heaviestAlone() }) ?: return null
 	val elements = pasted.mapTo(LinkedHashSet<MeshElement>()) { index -> MeshElement.Vertex(firstPasted + index) }
 
-	return VertexPaste(drawable.id, TopologyOpResult(edit, elements), places, outsideArtCountOf(drawable, uvs.copyOfRange(mesh.uvs.size, uvs.size)))
+	return VertexPaste(
+		drawable.id,
+		TopologyOpResult(edit, elements),
+		places,
+		outsideArtCountOf(drawable, uvs.copyOfRange(firstPasted * 2, uvs.size)),
+		canReplaceMesh,
+		gluedOffFaces = gluedOnFaces.toSet() - takenOver.values.toSet(),
+	)
+}
+
+/**
+ * Which pasted vertices take over the glue of a vertex they land on.  Each takes over one at most, and the closest pairs
+ * go first.
+ *
+ * @param List<Int>  glued  The glued vertices.
+ * @param FloatArray world  Where the mesh's vertices are drawn.
+ * @param IntArray   takers The pasted vertices that can take over glue, as places in the copy.
+ * @param FloatArray places Where the pasted vertices go.
+ * @return Map<Int, Int> The glued vertex each one takes over, by its place in the copy.
+ */
+private fun glueTakenOver(glued: List<Int>, world: FloatArray, takers: IntArray, places: FloatArray): Map<Int, Int> {
+	val within =
+		glued.flatMap { vertexIndex ->
+			takers
+				.map { index -> Triple(hypot((places[index * 2] - world[vertexIndex * 2]).toDouble(), (places[index * 2 + 1] - world[vertexIndex * 2 + 1]).toDouble()), index, vertexIndex) }
+				.filter { (distance) -> distance <= GLUE_TAKEOVER_DISTANCE }
+		}
+	val takenOver = LinkedHashMap<Int, Int>()
+	val taken = HashSet<Int>()
+
+	for ((_, index, vertexIndex) in within.sortedBy { (distance) -> distance }) {
+		if (index !in takenOver && taken.add(vertexIndex)) {
+			takenOver[index] = vertexIndex
+		}
+	}
+
+	return takenOver
 }
 
 /**

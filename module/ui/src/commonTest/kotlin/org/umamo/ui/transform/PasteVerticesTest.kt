@@ -1,5 +1,6 @@
 package org.umamo.ui.transform
 
+import org.umamo.edit.AdjustableOperationKind
 import org.umamo.edit.EditorMode
 import org.umamo.edit.EditorSession
 import org.umamo.edit.ElementEditKind
@@ -10,6 +11,9 @@ import org.umamo.edit.MeshSelection
 import org.umamo.edit.Selection
 import org.umamo.edit.SelectionTarget
 import org.umamo.edit.change.MeshChange
+import org.umamo.edit.clipboard.ExistingMesh
+import org.umamo.edit.clipboard.existingMesh
+import org.umamo.edit.clipboard.vertexPasteParameters
 import org.umamo.edit.mesh.MergeTarget
 import org.umamo.edit.mesh.commitMeshPositions
 import org.umamo.edit.mesh.duplicateSelectedElements
@@ -21,6 +25,8 @@ import org.umamo.runtime.model.Drawable
 import org.umamo.runtime.model.DrawableId
 import org.umamo.runtime.model.DrawableMesh
 import org.umamo.runtime.model.ElementOwner
+import org.umamo.runtime.model.Glue
+import org.umamo.runtime.model.GluePair
 import org.umamo.runtime.model.KeyformAxis
 import org.umamo.runtime.model.KeyformCell
 import org.umamo.runtime.model.KeyformGrid
@@ -30,6 +36,7 @@ import org.umamo.runtime.model.PuppetAtlas
 import org.umamo.runtime.model.PuppetModel
 import org.umamo.runtime.model.RotationPivotForm
 import org.umamo.runtime.model.meshOf
+import org.umamo.storage.UmamoLog
 import kotlin.math.abs
 import kotlin.test.Test
 import kotlin.test.assertContentEquals
@@ -267,6 +274,140 @@ class PasteVerticesTest {
 		session.pasteVertices(copy, fromAnotherDocument = false)
 
 		assertPlaces(copy.world, session.model.value.worldOf(SkinTestRig.strip).copyOfRange(6, 12), "the pasted vertices", within = 0.05f)
+	}
+
+	private val area = "area"
+
+	/** Sets the strip's row for the last paste. */
+	private fun EditorSession.setExistingMesh(choice: ExistingMesh) = adjustLastOperation(vertexPasteParameters(choice))
+
+	/** Everything a mesh is, to compare two of them to the bit. */
+	private fun EditorSession.meshOfTarget(id: DrawableId): List<List<Number>> {
+		val drawable = model.value.drawable(id)
+		val mesh = assertNotNull(drawable.mesh)
+
+		return listOf(mesh.positions.toList(), mesh.localPositions.toList(), mesh.uvs.toList(), mesh.indices.toList(), mesh.looseEdges.toList()) +
+			drawable.geometryGrid?.cells.orEmpty().map { cell -> cell.form.positionDeltas.toList() } +
+			drawable.skin?.influences.orEmpty().flatMap { influence -> listOf(influence.vertices.toList(), influence.weights.toList(), influence.restPositions.toList()) }
+	}
+
+	/** The same puppet in another document lays its own mesh over the old one, so the drawable has to move just as it did. */
+	@Test
+	fun aLayoutInPlaceOfAMeshMovesAsTheMeshDid() {
+		for (case in cases()) {
+			val every = (0 until assertNotNull(case.model.meshOf(case.drawableId)).vertexCount).toList()
+			val copy = assertNotNull(editing(case.model, case.drawableId, every).copySelectedVertices())
+			val session = editing(case.model, case.drawableId, emptyList())
+			session.pasteVertices(copy, fromAnotherDocument = true, areaId = area)
+			session.setExistingMesh(ExistingMesh.Replace)
+
+			assertEquals(every.size, assertNotNull(session.model.value.meshOf(case.drawableId)).vertexCount, "${case.drawableId.raw}: the old mesh is gone")
+
+			for (pose in case.model.parameters.single().let { parameter -> listOf(parameter.min, 0.4f, parameter.max).map { value -> mapOf(parameter.id to value) } } + listOf(emptyMap())) {
+				assertPlaces(case.model.worldOf(case.drawableId, pose), session.model.value.worldOf(case.drawableId, pose), "${case.drawableId.raw} at $pose", within = 0.01f)
+			}
+		}
+	}
+
+	/** The strip ends where each choice would have started, on one undo step, and the row is what the next paste starts from. */
+	@Test
+	fun switchingTheRowGivesWhatEachChoiceGivesAlone() {
+		for (case in cases()) {
+			val source = cases().first { candidate -> candidate.drawableId.raw == if (case.drawableId.raw == "right") "left" else "right" }
+			val copy = assertNotNull(editing(source.model, source.drawableId, source.vertices).copySelectedVertices())
+			val session = editing(case.model, case.drawableId, case.vertices)
+			session.setMeshSelection(session.meshSelection.value.copy(selectMode = MeshSelectMode.Face, elementsByOwner = emptyMap()))
+			val stepsBefore = session.historyView.value.steps.size
+
+			fun state() = session.meshOfTarget(case.drawableId) to session.meshSelection.value
+
+			session.pasteVertices(copy, fromAnotherDocument = true, areaId = area)
+			val record = assertNotNull(session.adjustableOperation.value)
+			assertEquals(Triple(AdjustableOperationKind.PasteVertices, area, ExistingMesh.Keep), Triple(record.kind, record.areaId, record.parameters.existingMesh()))
+			val kept = state()
+			assertEquals(setOf<MeshElement>(MeshElement.Face(assertNotNull(case.model.meshOf(case.drawableId)).indices.size / 3)), kept.second.elementsOf(case.drawableId))
+
+			session.setExistingMesh(ExistingMesh.Replace)
+			val replaced = state()
+			assertEquals(MeshSelectMode.Face to setOf<MeshElement>(MeshElement.Face(0)), replaced.second.selectMode to replaced.second.elementsOf(case.drawableId), "the pasted face is selected under its new number")
+			assertPlaces(copy.world, session.model.value.worldOf(case.drawableId), "${source.drawableId.raw} in place of ${case.drawableId.raw}", within = 0.05f)
+
+			session.setExistingMesh(ExistingMesh.Keep)
+			assertEquals(kept, state(), "back to Keep over ${case.drawableId.raw}")
+			session.setExistingMesh(ExistingMesh.Replace)
+			assertEquals(replaced, state(), "and to Replace")
+			assertEquals(stepsBefore + 1, session.historyView.value.steps.size)
+
+			session.undo()
+			assertSame(case.model, session.model.value)
+			session.pasteVertices(copy, fromAnotherDocument = true, areaId = area)
+			assertEquals(replaced, state(), "the next paste starts with Replace")
+			assertEquals(ExistingMesh.Replace, assertNotNull(session.adjustableOperation.value).parameters.existingMesh())
+		}
+	}
+
+	@Test
+	fun theStripShowsOnlyWhereTheMeshCouldBeReplaced() {
+		val drawableId = DrawableId("left")
+		val session = editing(rig.model(), drawableId, listOf(0, 1, 2))
+		val whole = assertNotNull(session.copySelectedVertices())
+		session.pasteVertices(whole, fromAnotherDocument = false, areaId = area)
+		assertNull(session.adjustableOperation.value, "into their own mesh")
+
+		session.pasteVertices(whole, fromAnotherDocument = true, areaId = area)
+		session.setExistingMesh(ExistingMesh.Replace)
+		assertEquals(3, assertNotNull(session.model.value.meshOf(drawableId)).vertexCount, "probe: it is replaced")
+		val vertexAlone = assertNotNull(editing(rig.model(), drawableId, listOf(1)).copySelectedVertices())
+		session.pasteVertices(vertexAlone, fromAnotherDocument = true, areaId = area)
+		assertNull(session.adjustableOperation.value, "with no face to put in its place")
+		assertEquals(4, assertNotNull(session.model.value.meshOf(drawableId)).vertexCount, "so what the last paste did with the mesh does not matter")
+	}
+
+	/** The left drawable's first two vertices are glued to the right one, and the art is under the left one alone. */
+	@Test
+	fun glueThatHoldsNoFaceAnyMoreIsCountedAndNamed() {
+		val drawableId = DrawableId("left")
+		val tile = AtlasTile(AtlasTileId("tile"), "tile", 40, 40)
+		val glued =
+			rig.model().let { model ->
+				model.copy(
+					glues = listOf(Glue(DrawableId("right"), drawableId, listOf(GluePair(0, 0, 0.5f, 0.5f), GluePair(1, 1, 0.5f, 0.5f), GluePair(2, 1, 0.5f, 0.5f)))),
+					atlas = PuppetAtlas(tiles = listOf(tile)),
+					drawables = model.drawables.map { drawable -> if (drawable.id == drawableId) drawable.copy(mesh = drawable.mesh?.withUvs(floatArrayOf(0f, 0f, 1f, 0f, 1f, 1f)), atlasTileId = tile.id) else drawable },
+				)
+			}
+		val session = editing(glued, drawableId, emptyList())
+		val lastBefore = UmamoLog.entries.value.lastOrNull()
+
+		fun said() = assertNotNull(session.notice.value).let { notice -> notice.messageKey to notice.arguments }
+
+		session.pasteVertices(assertNotNull(editing(glued, DrawableId("right"), listOf(0, 1, 2)).copySelectedVertices()), fromAnotherDocument = false, areaId = area)
+		assertEquals("notice.clipboard.pastedVerticesOutsideArt" to listOf("3", "3"), said())
+
+		session.setExistingMesh(ExistingMesh.Replace)
+		assertEquals("notice.clipboard.pastedVerticesGlueOffFaces" to listOf("3", "2"), said())
+		assertEquals(
+			listOf(
+				"paste: 2 vertices of 'left' that are glued to 'right' (right) are on no face now, so that glue does not hold the pasted faces",
+				"paste: 3 of the pasted vertices are outside the art",
+			),
+			UmamoLog.entries.value.takeLastWhile { entry -> entry !== lastBefore }.map { entry -> entry.message },
+		)
+		assertEquals(3, session.model.value.glues.single().pairs.size, "and the glue still has every pair")
+
+		session.setExistingMesh(ExistingMesh.Keep)
+		assertEquals("notice.clipboard.pastedVerticesOutsideArt" to listOf("3", "3"), said())
+
+		// With one vertex moved, the layout of the same drawable takes over the glue of the other one.
+		val moved = editing(glued.copy(glues = emptyList()), drawableId, listOf(0, 1, 2))
+		val geometry = assertNotNull(captureDrawableWorld(moved.model.value, emptyMap(), drawableId))
+		val inward = geometry.world.copyOf().also { places -> places[2] -= 6f }
+		moved.commitMeshPositions(MeshChange.TransformVertices(mapOf(drawableId to listOf(1)), ElementEditKind.Grab), mapOf(drawableId to geometry.worldToRest(inward)))
+		val partly = editing(glued, drawableId, emptyList())
+		partly.pasteVertices(assertNotNull(moved.copySelectedVertices()), fromAnotherDocument = true, areaId = area)
+		partly.setExistingMesh(ExistingMesh.Replace)
+		assertEquals("notice.clipboard.pastedVerticesGlueOffFaces" to listOf("3", "1"), assertNotNull(partly.notice.value).let { notice -> notice.messageKey to notice.arguments })
+		assertEquals("paste: 1 vertices of 'left' that are glued to 'right' (right) are on no face now, so that glue does not hold the pasted faces", UmamoLog.entries.value.last().message)
 	}
 
 	@Test

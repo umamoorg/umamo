@@ -207,6 +207,21 @@ fun PuppetModel.withMeshTopologyEdit(id: DrawableId, edit: MeshTopologyEdit, joi
 }
 
 /**
+ * The vertices of a drawable's mesh that some glue names.
+ *
+ * @param DrawableId drawableId  The drawable.
+ * @param Int        vertexCount How many vertices its mesh has.
+ * @return List<Int> The vertices, ascending.
+ */
+internal fun PuppetModel.gluedVerticesOf(drawableId: DrawableId, vertexCount: Int): List<Int> =
+	glues
+		.flatMap { glue ->
+			glue.pairs.flatMap { pair -> listOfNotNull(pair.indexA.takeIf { glue.meshA == drawableId }, pair.indexB.takeIf { glue.meshB == drawableId }) }
+		}.filter { vertexIndex -> vertexIndex in 0 until vertexCount }
+		.distinct()
+		.sorted()
+
+/**
  * Whether a drawable's skin can follow a topology edit: blended old vertices share deformers, or rest positions for
  * joining vertices are available.  Unskinned drawables always pass.
  *
@@ -355,14 +370,44 @@ fun EditorSession.commitMeshTopology(
 	joinRestsOf: (DeformerId) -> FloatArray? = { null },
 	placed: (PuppetModel) -> PuppetModel = { edited -> edited },
 ): Boolean {
-	val editedModel = model.value.withMeshTopologyEdit(drawableId, result.edit, joinRestsOf)
+	val edited = topologyEdited(model.value, drawableId, result, joinRestsOf, placed)
 
-	if (editedModel === model.value) {
+	if (edited == null) {
 		if (!model.value.skinFollowsTopologyEdit(drawableId, result.edit, joinRestsOf)) {
 			emitNotice(SKIN_WEIGHTS_DIFFER_NOTICE, NoticePlacement.NearCursor)
 		}
 
 		return false
+	}
+
+	val (newModel, newSelection) = edited
+	commitStep(MeshChange.TopologyEdit(drawableId, labelKey), model = newModel, meshSelection = newSelection)
+
+	return true
+}
+
+/**
+ * What a topology operation on one session mesh leaves: the edited model, and its result elements as the mesh selection,
+ * in the select mode the session is in ([rederiveTopologyResult]).
+ *
+ * @param PuppetModel      base        The model it works on.
+ * @param DrawableId       drawableId  The edited mesh.
+ * @param TopologyOpResult result      The op builder's outcome.
+ * @param Function         joinRestsOf Rest positions for old mesh vertices as in [withMeshTopologyEdit].
+ * @param Function         placed      Given the edited model, that model with the new vertices moved to where they go.
+ * @return Pair<PuppetModel, MeshSelection>? The model and the selection, or null when the edit does not apply.
+ */
+internal fun EditorSession.topologyEdited(
+	base: PuppetModel,
+	drawableId: DrawableId,
+	result: TopologyOpResult,
+	joinRestsOf: (DeformerId) -> FloatArray?,
+	placed: (PuppetModel) -> PuppetModel,
+): Pair<PuppetModel, MeshSelection>? {
+	val editedModel = base.withMeshTopologyEdit(drawableId, result.edit, joinRestsOf)
+
+	if (editedModel === base) {
+		return null
 	}
 
 	val newModel = placed(editedModel)
@@ -376,10 +421,8 @@ fun EditorSession.commitMeshTopology(
 			elementsByOwner = if (result.newElements.isEmpty()) emptyMap() else mapOf(owner to result.newElements),
 			activeElement = result.newElements.firstOrNull()?.let { element -> ActiveMeshElement(owner, element) },
 		)
-	val newSelection = rederiveTopologyResult(vertexResult, current.selectMode, drawableId, newModel)
-	commitStep(MeshChange.TopologyEdit(drawableId, labelKey), model = newModel, meshSelection = newSelection)
 
-	return true
+	return newModel to rederiveTopologyResult(vertexResult, current.selectMode, drawableId, newModel)
 }
 
 /**

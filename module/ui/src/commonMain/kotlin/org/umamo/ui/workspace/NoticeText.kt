@@ -144,6 +144,7 @@ fun noticeText(messageKey: String, arguments: List<String> = emptyList()): Strin
 		"notice.clipboard.copiedVertices" -> stringResource(Res.string.notice_clipboard_copied_vertices, *countArguments(arguments, 1))
 		"notice.clipboard.pastedVertices" -> stringResource(Res.string.notice_clipboard_pasted_vertices, *countArguments(arguments, 1))
 		"notice.clipboard.pastedVerticesOutsideArt" -> stringResource(Res.string.notice_clipboard_pasted_vertices_outside_art, *countArguments(arguments, 2))
+		"notice.clipboard.pastedVerticesGlueOffFaces" -> stringResource(Res.string.notice_clipboard_pasted_vertices_glue_off_faces, *countArguments(arguments, 2))
 		"notice.clipboard.noFacesToPasteOnto" -> stringResource(Res.string.notice_clipboard_no_faces_to_paste_onto)
 		"notice.clipboard.verticesNotDrawn" -> stringResource(Res.string.notice_clipboard_vertices_not_drawn)
 		"notice.clipboard.superseded" -> stringResource(Res.string.notice_clipboard_superseded)

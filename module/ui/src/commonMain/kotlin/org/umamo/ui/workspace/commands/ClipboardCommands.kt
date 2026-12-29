@@ -60,8 +60,8 @@ import org.umamo.ui.workspace.spaces.keyformsheet.sheetKeyRefOf
  * @param SessionAvailability   availability  The shared document-scoped availability tiers.
  * @param EditorClipboard       clipboard     The application's clipboard.
  * @param ScrubCancelController scrubCancel   Says whether a number field is being scrubbed.
- * @param CommandRouting        routing       Says whether the pointer is over a keyform sheet, and where a paste of keys shows
- *   its settings.
+ * @param CommandRouting        routing       Says whether the pointer is over a keyform sheet, and where a paste shows its
+ *   settings.
  * @param KeyformSheetViews     keyformSheets The open keyform sheets.
  * @param SourceArtRasters?     art           The open document's art, or null when it keeps none.
  * @param Function?             pasteObjects  Pastes copied objects into the open document (pasteObjectsLauncher), handed
@@ -313,7 +313,7 @@ internal fun clipboardCommands(
 				}
 
 				is ClipboardContent.Vertices -> {
-					editorSession?.pasteVertices(held.vertices, held.document !== editorSession.documentKey)
+					editorSession?.pasteVertices(held.vertices, held.document !== editorSession.documentKey, routing.operationStripArea())
 				}
 
 				null -> {}
