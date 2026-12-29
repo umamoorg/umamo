@@ -46,12 +46,12 @@ import org.umamo.runtime.model.WarpLatticeForm
 import org.umamo.runtime.model.withDerivedRenderRoot
 
 /**
- * The rig the copy and paste tests share: small, with one of every link a copy has to carry or repoint, and each
- * parameter keyed by one kind of track alone, so that a parameter a copy lacks names the track that was missed.
+ * Shared fixture for object copy/paste tests covering hierarchy links and track types.  Each
+ * parameter keys one track kind so missing parameters identify the omitted track.
  *
- * The parts tree, in panel order, is body > (hand, inner > (mask, meshless), arm), then loose, then extra.  The
- * deformers are warp > upper > lower, and spare > patch.  The arm is under upper, weighted to lower and spare, clipped by mask,
- * and glued to the hand.
+ * Parts: body > (hand, inner > (mask, meshless), arm), loose, extra.
+ * Deformers: warp > upper > lower, spare > patch.
+ * The arm sits under upper, is weighted to lower and spare, masked by mask, and glued to hand.
  */
 internal object ClipboardTestRig {
 	val body = PartId("body")
@@ -74,39 +74,39 @@ internal object ClipboardTestRig {
 	/** Keys the arm's opacity track. */
 	val armOpacity = ParameterId("ArmOpacity")
 
-	/** Drives the arm's blend shape. */
+	/** Keys the arm's blend-shape weights. */
 	val armBlend = ParameterId("ArmBlend")
 
-	/** Limits the arm's blend shape. */
+	/** Limits the arm's blend-shape weights. */
 	val armLimit = ParameterId("ArmLimit")
 
-	/** Keys the offsets of the arm's weights to lower. */
+	/** Keys offsets for the arm's skin weights on lower. */
 	val armOffsets = ParameterId("ArmOffsets")
 
-	/** Keys the intensity of the glue. */
+	/** Keys glue intensity. */
 	val glueIntensity = ParameterId("GlueIntensity")
 
-	/** Keys the pivot of upper. */
+	/** Keys upper's pivot. */
 	val upperPivot = ParameterId("UpperPivot")
 
-	/** Keys the lattice of the warp. */
+	/** Keys warp's lattice. */
 	val warpLattice = ParameterId("WarpLattice")
 
-	/** Keys the draw order of body. */
+	/** Keys body's draw order. */
 	val bodyOrder = ParameterId("BodyOrder")
 
-	/** Drives the blend shape of body. */
+	/** Keys body's blend-shape weights. */
 	val bodyBlend = ParameterId("BodyBlend")
 
-	/** Keys nothing. */
+	/** Unreferenced parameter. */
 	val unused = ParameterId("Unused")
 
-	/** The panel group holding the first two parameters. */
+	/** Panel group containing armGeometry and armOpacity. */
 	val armGroup = ParameterGroupId("ArmGroup")
 
 	private val ungroupedParameters = listOf(armBlend, armLimit, armOffsets, glueIntensity, upperPivot, warpLattice, bodyOrder, bodyBlend, unused)
 
-	/** What the hand's texture is keyed by: a drawable that is no longer there. */
+	/** Drawable id referenced by hand's texture source, absent from the model. */
 	val handTexture = DrawableId("hand-original")
 	val armTile = AtlasTileId("arm")
 	val maskTile = AtlasTileId("mask")
@@ -115,33 +115,33 @@ internal object ClipboardTestRig {
 	val looseArt = ArtSourceId("loose-art")
 
 	/**
-	 * A grid over [parameter] at 0 and 1, holding [first] and then [second].
+	 * Builds a grid over [parameter] at 0 and 1 with values [first] and [second].
 	 *
-	 * @param ParameterId parameter The parameter.
-	 * @param TForm       first     The form at 0.
-	 * @param TForm       second    The form at 1.
+	 * @param ParameterId parameter Axis parameter.
+	 * @param TForm       first     Form at 0.
+	 * @param TForm       second    Form at 1.
 	 * @return KeyformGrid<TForm> The grid.
 	 */
 	fun <TForm> keyed(parameter: ParameterId, first: TForm, second: TForm): KeyformGrid<TForm> =
 		KeyformGrid(listOf(KeyformAxis(parameter, floatArrayOf(0f, 1f))), listOf(KeyformCell(intArrayOf(0), first), KeyformCell(intArrayOf(1), second)))
 
 	/**
-	 * One scalar channel keyed on [parameter].
+	 * Builds a single scalar channel track keyed on [parameter].
 	 *
-	 * @param FormChannel channel   The channel.
-	 * @param ParameterId parameter The parameter.
-	 * @return ChannelGrids The track.
+	 * @param FormChannel channel   Channel to key.
+	 * @param ParameterId parameter Axis parameter.
+	 * @return ChannelGrids The track container.
 	 */
 	private fun track(channel: FormChannel, parameter: ParameterId): ChannelGrids =
 		ChannelGrids(mapOf(channel to keyed<ChannelValue>(parameter, ChannelValue.Scalar(0f), ChannelValue.Scalar(1f))))
 
 	/**
-	 * A triangle with texture coordinates of its own, at the top level unless [parent] says otherwise.
+	 * Creates a triangle drawable with distinct UVs under [parent].
 	 *
-	 * @param DrawableId   id     The drawable, which is also its name.
-	 * @param AtlasTileId? tile   The tile it samples.
-	 * @param DeformerId?  parent Its parent deformer.
-	 * @return Drawable The drawable.
+	 * @param DrawableId   id     Drawable id and name.
+	 * @param AtlasTileId? tile   Sampled atlas tile id.
+	 * @param DeformerId?  parent Parent deformer id.
+	 * @return Drawable The created drawable.
 	 */
 	fun triangle(id: DrawableId, tile: AtlasTileId? = null, parent: DeformerId? = null): Drawable =
 		Drawable(
@@ -156,30 +156,30 @@ internal object ClipboardTestRig {
 		)
 
 	/**
-	 * A tile on the first page, from a layer of [art].
+	 * Creates a tile on page 0 sourced from [art].
 	 *
-	 * @param AtlasTileId id   The tile.
-	 * @param ArtSourceId art  The artwork file.
-	 * @param Float       left Its left edge on the page.
-	 * @return AtlasTile The tile.
+	 * @param AtlasTileId id   Tile id.
+	 * @param ArtSourceId art  Source artwork id.
+	 * @param Float       left Left edge X on the page.
+	 * @return AtlasTile The created tile.
 	 */
 	private fun tile(id: AtlasTileId, art: ArtSourceId, left: Float): AtlasTile =
 		AtlasTile(id, id.raw, width = 16, height = 16, placement = AtlasPlacement(pageIndex = 0, positionX = left, positionY = 0f, scaleX = 1f, scaleY = 1f, rotationDegrees = 0f), source = SourceLayerRef(art, "layer-${id.raw}", stableKey = true))
 
 	/**
-	 * What a caller reads of the pixels of a copy, with other pixels for every tile and every document.
+	 * Builds synthetic [CopiedTile] mappings for each tile in [objects].
 	 *
-	 * @param ObjectCopy objects  The copy.
-	 * @param String     document Names the document it is from.
-	 * @return Map<AtlasTileId, CopiedTile> The art, for a paste into another document.
+	 * @param ObjectCopy objects  Source copy.
+	 * @param String     document Source document label.
+	 * @return Map<AtlasTileId, CopiedTile> Tile remap for cross-document paste.
 	 */
 	fun artOf(objects: ObjectCopy, document: String = "there"): Map<AtlasTileId, CopiedTile> =
 		objects.model.atlas.tiles.associate { tile -> tile.id to CopiedTile(AtlasTileId("pasted/$document-${tile.id.raw}"), "$document-${tile.id.raw}") }
 
 	/**
-	 * The rig.
+	 * Builds the shared test rig.
 	 *
-	 * @return PuppetModel The model.
+	 * @return PuppetModel The test model.
 	 */
 	fun model(): PuppetModel {
 		val armDrawable =

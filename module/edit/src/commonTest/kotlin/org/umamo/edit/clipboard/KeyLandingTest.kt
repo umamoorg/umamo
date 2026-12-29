@@ -12,7 +12,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 
-/** Pins which tracks and which parameter pasted keys go to. */
+/** Verifies target track and parameter resolution for pasted keys. */
 class KeyLandingTest {
 	private val rig = KeyClipboardTestRig
 	private val model = rig.model()
@@ -21,7 +21,7 @@ class KeyLandingTest {
 	private val earTarget = SelectionTarget.Drawable(rig.ear)
 	private val bodyTarget = SelectionTarget.Part(rig.body)
 
-	/** A copy of [keys] made with [selection] selected. */
+	/** Builds a [KeyCopy] from [keys] with [selection] recorded. */
 	private fun copyOf(vararg keys: List<Triple<KeyformTrackRef, Parameter, Int>>, selection: Set<SelectionTarget> = emptySet()): KeyCopy = assertNotNull(model.keyCopyOf(keys.toList().flatten(), emptyMap(), selection))
 
 	private fun tracksFor(copy: KeyCopy, selection: Set<SelectionTarget>): List<KeyformTrackRef> = keyLandingsFor(copy, selection, onTurn).map { landing -> landing.track }
@@ -31,7 +31,7 @@ class KeyLandingTest {
 	private val shapeKey = model.keysAt(rig.faceShape, rig.turn, 30f)
 	private val opacityKey = model.keysAt(rig.faceOpacity, rig.turn, 30f)
 
-	/** Clicking a key in the sheet does not select its object, so whatever was selected before means nothing. */
+	/** Selecting a key in the sheet does not select its owner, so the copy-time selection is ignored. */
 	@Test
 	fun aSelectionThatWasThereAtTheCopyDoesNotTakeTheKeys() {
 		assertEquals(listOf<KeyformTrackRef>(rig.faceShape), tracksFor(copyOf(shapeKey, selection = setOf(earTarget)), setOf(earTarget)))
@@ -84,11 +84,11 @@ class KeyLandingTest {
 		assertEquals(listOf<KeyformTrackRef>(rig.glueIntensity), tracksFor(copyOf(model.keysAt(rig.glueIntensity, rig.turn, 30f)), setOf(earTarget)))
 	}
 
-	// Copied in another document.
+	// Cross-document paste.
 
 	private fun landingsElsewhere(copy: KeyCopy, vararg selection: SelectionTarget, clicked: Set<SelectionTarget> = emptySet()): List<KeyLanding> = keyLandingsFor(copy, linkedSetOf(*selection), onTurn, clicked, fromAnotherDocument = true)
 
-	/** The tracks that are to get keys, and the ones whose keys go nowhere because their object is not selected. */
+	/** Partitions landings into accepted tracks and tracks refused as unselected. */
 	private fun placesIn(landings: List<KeyLanding>): Pair<List<KeyformTrackRef>, List<KeyformTrackRef>> {
 		val (left, meant) = landings.partition { landing -> landing.refusal != null }
 		assertTrue(left.all { landing -> landing.refusal == KeyLeftOutReason.NotSelected })
@@ -96,7 +96,7 @@ class KeyLandingTest {
 		return meant.map { landing -> landing.track } to left.map { landing -> landing.track }
 	}
 
-	/** The selection there was made for the paste, so it counts also when it names the same ids as the one at the copy. */
+	/** For cross-document paste, the active selection is used even if ids match the copy-time selection. */
 	@Test
 	fun elsewhereKeysOfOneObjectGoToEachSelectedObject() {
 		val copy = copyOf(shapeKey, selection = setOf(earTarget))
@@ -134,7 +134,7 @@ class KeyLandingTest {
 		assertEquals(listOf(false, false), landingsElsewhere(ofTwo, faceTarget, earTarget).map { landing -> landing.isOwnTrack })
 	}
 
-	// Which parameter.
+	// Target parameter selection.
 
 	@Test
 	fun keysStayOnTheirParameterWhileItIsTargetedOrNoneIs() {

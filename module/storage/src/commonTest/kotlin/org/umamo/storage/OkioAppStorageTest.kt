@@ -19,10 +19,7 @@ import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
-/**
- * Unit-tests [OkioAppStorage] over okio's in-memory FakeFileSystem - the persistence foundation
- * settings/keymaps/layout all write through, exercised with no real disk.
- */
+/** Unit tests for [OkioAppStorage] over okio's in-memory FakeFileSystem. */
 class OkioAppStorageTest {
 	private fun storage(fileSystem: FileSystem): OkioAppStorage =
 		OkioAppStorage(

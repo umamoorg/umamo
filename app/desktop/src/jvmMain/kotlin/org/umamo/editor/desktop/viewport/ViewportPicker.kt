@@ -37,36 +37,30 @@ import org.umamo.ui.model.thumbnails.DrawableThumbnailer
  */
 internal class ViewportPicker(
 	private val renderer: PuppetRenderer,
-	// var: the session swaps the page set on a repack, and the alpha gate must sample the pixels the
-	// GPU is showing - see setTextures.
+	// Mutable because a repack swaps the page set and the alpha gate must sample the current atlas.
 	private var textures: PuppetTextures,
 	model: PuppetModel,
 ) {
-	// Per-drawable triangle indices for hit-testing, restricted to the drawables actually shown (the
-	// Parts-panel eyeball cascade) and to those carrying a triangle mesh.  Picking iterates the pose's
-	// deformed positions and looks indices up here, so unshown / mesh-less drawables are never hit.
+	// Triangle indices for visible, meshed drawables only.
 	private var pickableIndices: Map<DrawableId, IntArray> = model.pickableIndicesByDrawable()
 
-	// Per-drawable UVs (full-atlas [0,1]) for the same pickable set, so picking can interpolate the hit
-	// point's UV and sample the atlas alpha (rejecting clicks on a mesh's transparent triangle overhang).
+	// Full-atlas UVs [0, 1] for sampling atlas alpha at the hit point.
 	private var pickableUvs: Map<DrawableId, FloatArray> = model.pickableUvsByDrawable()
 
-	// Drawable id -> owning part name, for the overlap-picker row labels.
+	// Drawable id -> owning part name for overlap-picker labels.
 	private var partNameByDrawableId: Map<DrawableId, String> = model.partNameByDrawable()
 
-	// Drawable id -> its own name, the other half of an overlap-picker row label.
+	// Drawable id -> display name for overlap-picker labels.
 	private var drawableNameByDrawableId: Map<DrawableId, String> = model.drawableNameByDrawable()
 
-	// Drawable id -> drawable, for the page the pick alpha gate samples.
+	// Drawable id -> drawable for looking up the atlas page during alpha sampling.
 	private var drawableById: Map<DrawableId, Drawable> = model.drawables.associateBy { drawable -> drawable.id }
 
-	// Art-mesh previews for the overlap picker (the same provider the Outliner hover uses).  Pure CPU over
-	// the immutable atlas bytes, so it is built once and shared - a single cache across both consumers.
+	// Shared art-mesh preview cache for the overlap picker and Outliner hover.
 	private val thumbnailer = DrawableThumbnailer(model, textures)
 
 	/**
-	 * Swaps the atlas page set after a repack (or its undo), so the alpha gate and the thumbnails read
-	 * the pixels the viewport is showing rather than the set the picker was built over.
+	 * Swaps the atlas page set after a repack or undo so alpha checks and thumbnails match the viewport.
 	 *
 	 * @param PuppetTextures next The new page set.
 	 */
@@ -115,7 +109,7 @@ internal class ViewportPicker(
 		}
 
 		val geometry = renderer.pickGeometry() ?: return null
-		// Screen (y-down) to world (y-up), the inverse of the camera's worldToNdc - see ScreenSpacePick.
+		// Screen (y-down) to world (z-up), inverse of worldToNdc.
 		val worldX = screenToWorldX(cursorXpx, camera, width)
 		val worldZ = screenToWorldZ(cursorYpx, camera, height)
 
@@ -131,8 +125,8 @@ internal class ViewportPicker(
 	}
 
 	/**
-	 * All opaque drawables under a viewport pixel, FRONT-TO-BACK with each one's centrality - for the
-	 * Alt-click overlap-picker popup.  Same screen-to-world, hit, and alpha gate as [pickAt].
+	 * Returns all opaque drawables under `(cursorXpx, cursorYpx)` front-to-back with centrality, using the
+	 * same hit and alpha gate as [pickAt].
 	 *
 	 * @param ViewportCamera camera    The area's camera.
 	 * @param Int            width     The area width in pixels.
@@ -169,9 +163,7 @@ internal class ViewportPicker(
 	}
 
 	/**
-	 * Every visible drawable's world-space centroid at the current pose, for Object-mode region select.  Reads
-	 * the same posed pick geometry as [pickAt] and reduces each drawable to its centroid; empty before the
-	 * first frame's geometry lands.  Area-independent - the caller projects with its camera.
+	 * Returns world-space centroids for all visible drawables at the current pose, for region select.
 	 *
 	 * @return Map The per-drawable [x, y] world centroid.
 	 */
@@ -182,9 +174,7 @@ internal class ViewportPicker(
 	}
 
 	/**
-	 * The deformers a frame drawing with [overlays] shows under the cursor, best first, over the same points the
-	 * renderer draws ([PuppetRenderer.deformerWorldPoints]) in the shapes it draws them ([deformerShapesDrawnIn]): a
-	 * slim lattice by its corners and outer edges, any other lattice by its whole grid, a bone by its kite.
+	 * Returns drawn deformers under the cursor ordered best-first, matching [deformerShapesDrawnIn].
 	 *
 	 * @param DeformerOverlay? overlay       The deformers the renderer holds, or null.
 	 * @param FrameOverlays    overlays      The area's frame options, which decide which deformers it draws.
@@ -214,7 +204,7 @@ internal class ViewportPicker(
 	}
 
 	/**
-	 * The world-space center of each deformer a frame drawing with [overlays] shows, for box and circle select.
+	 * Returns world-space centers for deformers drawn under [overlays], for box and circle select.
 	 *
 	 * @param DeformerOverlay? overlay  The deformers the renderer holds, or null.
 	 * @param FrameOverlays    overlays The area's frame options.
@@ -232,8 +222,7 @@ internal class ViewportPicker(
 	fun deformerWorldExtent(ids: Set<DeformerId>): ContentBounds? = renderer.deformerWorldExtent(ids)
 
 	/**
-	 * A small preview of a drawable's art for the overlap-picker popup, delegated to the shared thumbnailer
-	 * (the same provider the Outliner hover uses).  Returns null for an untextured or mesh-less drawable.
+	 * Returns a cropped art preview from the shared thumbnailer, or null if untextured or mesh-less.
 	 *
 	 * @param DrawableId id The drawable to preview.
 	 * @return ImageBitmap The cropped preview, or null when untextured or mesh-less.
@@ -241,15 +230,14 @@ internal class ViewportPicker(
 	fun thumbnailFor(id: DrawableId): ImageBitmap? = thumbnailer.thumbnailFor(id)
 
 	/**
-	 * The shared art-mesh thumbnail provider, exposed so the host can wire it to the Outliner hover preview.
+	 * Returns the shared thumbnail provider for Outliner hover previews.
 	 *
 	 * @return DrawableThumbnailProvider The shared provider.
 	 */
 	fun thumbnails(): DrawableThumbnailProvider = thumbnailer
 
 	/**
-	 * The name of the part a drawable belongs to, for the overlap-picker row labels, or null when the
-	 * drawable sits at the root with no owning part.
+	 * Returns the owning part's name for [id], or null if it is at the root.
 	 *
 	 * @param DrawableId id The drawable to look up.
 	 * @return String The owning part's name, or null.
@@ -257,8 +245,7 @@ internal class ViewportPicker(
 	fun partNameFor(id: DrawableId): String? = partNameByDrawableId[id]
 
 	/**
-	 * A drawable's own display name, for the overlap-picker row labels, or null when it is not pickable
-	 * in the current model.
+	 * Returns the display name for [id], or null if it is not pickable.
 	 *
 	 * @param DrawableId id The drawable to look up.
 	 * @return String The drawable's name, or null.

@@ -13,8 +13,7 @@ import org.umamo.runtime.model.Drawable
  */
 
 /**
- * The atlas page the UV editor shows a drawable over: the one the viewport draws it from
- * ([PuppetTextures.atlasIndexOf]).
+ * Returns the atlas page index backing [drawable] in the viewport ([PuppetTextures.atlasIndexOf]).
  *
  * @param Drawable       drawable The drawable whose page to resolve.
  * @param PuppetTextures textures The document's decoded atlas pages.

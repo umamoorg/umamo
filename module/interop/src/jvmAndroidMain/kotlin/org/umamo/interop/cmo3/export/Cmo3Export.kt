@@ -34,28 +34,14 @@ import org.umamo.runtime.model.PartId
 import org.umamo.runtime.model.PuppetModel
 
 /**
- * Lowers an edited [PuppetModel] back onto a fresh read of the retained CMO3 graph it was imported
- * from - the export half of the CMO3 interop boundary (Cmo3Import is the import half).
+ * State-based reconcile that lowers an edited [PuppetModel] onto a freshly read or synthesized CMO3 graph.
  *
- * The design is a state-based reconcile, not a Change-log replay: [apply] re-imports the graph
- * to get a baseline, diffs the edited model against it, and only diff entries touch the graph.
- * An unedited model therefore leaves the graph untouched, and a subsequent Cmo3.write re-emits its
- * main.xml byte for byte.  Structure runs first (created entities get identity shells, deleted
- * ones leave their source sets), then every surviving/created entity's fields flow through the
- * one field-level lowering path.  Edits the lowering cannot (yet or ever) express in CMO3 are
- * returned as notices, never silently dropped.
+ * [apply] re-imports the target graph as a baseline, diffs [edited] against it, and patches only changed
+ * elements.  Unedited models leave `main.xml` byte-for-byte unchanged on re-write.  Skinned drawables are
+ * lowered into glued segment chains first (docs/format/CMO3.md §3 Skinning Chains).
  *
- * A drawable with bone weights has no object of its own in a CMO3: the format holds it as segment
- * meshes welded by glue (docs/format/CMO3.md §3 Skinning Chains).  So the edited model's skins are
- * written out as that first ([lowerSkins]), onto the file's own segments where it holds them, and it
- * is this model that is diffed against the graph as stored and that every pass writes.
- *
- * The target is mutated IN PLACE, pass by pass - the atlas web and the archive entries behind it,
- * the model icons, the structural creates and deletes, the field lowering, and the prune - with no
- * rollback, so a failure part way through leaves it half-reconciled.  The target must therefore be
- * a model nothing else reads: a fresh Cmo3.read of a retained archive, which rebuilds the
- * identity-keyed serializer metadata a deep copy of a graph cannot carry, or a graph synthesized
- * for the export (Cmo3Conversion.freshCmo3).
+ * The target graph is mutated in place without rollback, so callers must pass a dedicated graph read
+ * from a retained archive or freshly synthesized.
  */
 object Cmo3Export {
 	/** Every field of a synthesized drawable, so its shell is populated through the Changed path. */
@@ -152,17 +138,14 @@ object Cmo3Export {
 		// Another file's chains are a bake's, whose copies of one vertex rest apart: a CMO3's rest at one place.
 		// Whatever is made takes no id the graph holds, or the diff below would set it against the graph's object.
 		val lowered = lowerSkins(edited, graphChains ?: storedChains?.withSegmentsOnTheMergedMesh(), target = imported.stored)
-		// An object of a chain whose id the session gave to something new goes on under another, in the graph as
-		// in the baseline read from it, so the diff below sets the session's item against nothing and makes it.
+		// Rename colliding chain objects in place so session additions diff as creations.
 		renameChainObjects(modelSource, lowered)
-		// What the diff is taken against is what the graph holds.  Chains written back from another file are
-		// all new to it.
+		// Diff against the stored graph; chains from another file are treated as new.
 		val baseline = if (graphChains != null) checkNotNull(lowered.stored).stored else imported.stored
 		val written = lowered.puppet
 		val diff = diffPuppetModels(baseline, written)
 		val sessionNameById = edited.drawables.associate { drawable -> drawable.id to drawable.name }
-		// What a file cannot hold of a skin exactly is said whatever is written: weights given up can leave a
-		// skin as the file already has it.
+		// Emit skin fidelity notices even on an empty diff, since weight reduction can match the stored file.
 		val inexactSkins = lowered.notices(edited, partJoinsPieces = true, holdsLooseEdges = true)
 
 		if (diff.isEmpty) {
@@ -221,15 +204,11 @@ object Cmo3Export {
 	}
 
 	/**
-	 * The texture webs with each skinned drawable's own given to the segments it is written as.
+	 * Copies each skinned drawable's texture binding onto its lowered segment ids.
 	 *
-	 * A chain is one piece of art (CMO3 §3 Skinning Chains): the hidden mesh and every segment name the one model
-	 * image and sample the one texture.  The hidden mesh is written under the drawable's own id, so only the
-	 * segments are new to the map.
-	 *
-	 * @param Map          bindings The web of each session drawable that has one, by its id.
-	 * @param LoweredSkins lowered  The session's skins as they are written.
-	 * @return Map<String, Cmo3DrawableTextureBinding> The webs, by the id of each drawable that is written.
+	 * @param Map          bindings Texture webs keyed by session drawable id.
+	 * @param LoweredSkins lowered  Lowered skins.
+	 * @return Map<String, Cmo3DrawableTextureBinding> Texture webs keyed by written drawable id.
 	 */
 	private fun withChainMeshes(bindings: Map<String, Cmo3DrawableTextureBinding>, lowered: LoweredSkins): Map<String, Cmo3DrawableTextureBinding> {
 		if (lowered.chains.none { chain -> chain.drawableId.raw in bindings }) {
@@ -250,15 +229,13 @@ object Cmo3Export {
 	}
 
 	/**
-	 * The meshes [Cmo3ExportContext.weldKeptMeshIds] lists: the ones the export redraws for a skin whose drawable has the
-	 * same mesh in the session as in the file, so each vertex is written where the file had it.
+	 * Returns mesh ids whose canvas geometry matches the lifted file so vertex positions keep their stored locations.
 	 *
-	 * @param PuppetModel  edited      The session's model.
-	 * @param LoweredSkins lowered     The model with its skins written out.
-	 * @param PuppetDiff   diff        What the export writes.
-	 * @param CModelSource modelSource The graph, before any pass writes to it.
-	 * @return Set<DrawableId> The segments of such a drawable, or the drawable itself where it has lost its skin and is
-	 *   written as the one mesh it is.
+	 * @param PuppetModel  edited      Session model.
+	 * @param LoweredSkins lowered     Lowered model.
+	 * @param PuppetDiff   diff        Export diff.
+	 * @param CModelSource modelSource Target graph before writes.
+	 * @return Set<DrawableId> Segment ids (or the drawable id itself when unskinned).
 	 */
 	private fun weldKeptMeshIdsOf(edited: PuppetModel, lowered: LoweredSkins, diff: PuppetDiff, modelSource: CModelSource): Set<DrawableId> {
 		// A session with no skin was compared with the file's meshes as stored, so nothing is lifted yet.  Taking the last skin
@@ -334,20 +311,13 @@ object Cmo3Export {
 	private data class GlueKey(val meshA: DrawableId, val meshB: DrawableId, val ordinal: Int)
 
 	/**
-	 * The structural pass - set membership: an identity shell for every creation, source removal for
-	 * every deletion.
+	 * Structural pass: creates identity shells for additions and removes deleted sources in dependency order.
 	 *
-	 * Category order follows the reference web (parameters and groups first, then parts and deformers,
-	 * then the drawables that bind to them, then the glues that bind drawables), and the structural
-	 * index is REBUILT before the drawables and again before the glues so same-export creations resolve.
-	 * A deleted glue leaves before the drawables do: it is found by its two meshes, which a deleted
-	 * drawable's source can no longer name.
-	 *
-	 * @param Cmo3ExportContext context  The export's context.
-	 * @param PuppetDiff        diff     The edited model's diff against the baseline.
-	 * @param Cmo3ExportNotices notices  The notice sink.
-	 * @param Map               bindings Per-drawable-id texture webs for created drawables.
-	 * @return StructuralOutcome What was synthesized, and whether anything was deleted.
+	 * @param Cmo3ExportContext context  Export context.
+	 * @param PuppetDiff        diff     Diff against baseline.
+	 * @param Cmo3ExportNotices notices  Notice sink.
+	 * @param Map               bindings Texture webs for created drawables.
+	 * @return StructuralOutcome Synthesized ids and whether any source was deleted.
 	 */
 	private fun lowerStructure(
 		context: Cmo3ExportContext,
@@ -526,13 +496,12 @@ object Cmo3Export {
 		)
 
 	/**
-	 * Rewrites a renumbered chain segment's vertex-move diff as a topology rebuild.  A vertex swap that keeps count
-	 * and triangles otherwise looks like moved vertices, whose texture coordinates are reconverted instead of preserving
-	 * the chain's stored ones ([Cmo3ChainStoredUvs]).
+	 * Promotes a renumbered chain segment's position/UV diff to a full topology rebuild so stored chain UVs
+	 * are preserved ([Cmo3ChainStoredUvs]).
 	 *
-	 * @param Cmo3ExportContext                     context    The export's context.
-	 * @param EntityDiff<DrawableId, DrawableField> entityDiff The drawable's diff.
-	 * @return EntityDiff<DrawableId, DrawableField> The diff for the field pass.
+	 * @param Cmo3ExportContext                     context    Export context.
+	 * @param EntityDiff<DrawableId, DrawableField> entityDiff Drawable diff.
+	 * @return EntityDiff<DrawableId, DrawableField> Adjusted drawable diff.
 	 */
 	private fun withTradedVerticesRedrawn(context: Cmo3ExportContext, entityDiff: EntityDiff<DrawableId, DrawableField>): EntityDiff<DrawableId, DrawableField> {
 		val movesVertices = entityDiff is EntityDiff.Changed && (DrawableField.MESH_POSITIONS in entityDiff.fields || DrawableField.MESH_UVS in entityDiff.fields)
@@ -608,28 +577,16 @@ object Cmo3Export {
 		}
 
 	/**
-	 * The field pass: every diffed field with a direct CMO3 field to write, over an index REBUILT after
-	 * the structural pass (it must see the shells and forget the removed sources).  Parameters and
-	 * groups first (tree rebuilds reference their sources), then deformer moves (they mutate
-	 * _childGuids), then parts (whose CHILDREN rebuild anchors on the moved lists), then drawables,
-	 * glues, the atlas tiles, and the document fields.  Every entity's channel-backed values (statics,
-	 * keyforms, geometry) go through the one keyform lowering, and mesh topology and glue re-binding
-	 * through the one topology lowering.
+	 * Field pass: writes every diffed field over a fresh index reflecting structural changes.
 	 *
-	 * A Created diff that still reaches this pass is one the structural pass tried to synthesize and
-	 * failed, and it has already reported why, so each lowering skips it silently.  Deleted diffs never
-	 * arrive: the structural pass consumes every deletion and [promotedDiff] strips them.
+	 * Assignments targeting elements or attributes absent from the source document must pair with
+	 * editor ensure calls in generated-model order so the writer emits them.
 	 *
-	 * Every assignment that can target an element or attribute the source document omitted pairs with
-	 * the graph editor's ensure call - the writer replays recorded slots, so a bare assignment on a
-	 * read object would otherwise be dropped silently.  Anchors follow the generated model's declared
-	 * field order (the editor's document order), so an ensured element lands where the editor writes it.
-	 *
-	 * @param Cmo3ExportContext           context   The export's context.
-	 * @param PuppetDiff                  diff      The promoted diff.
-	 * @param Cmo3ExportNotices           notices   The notice sink.
-	 * @param Cmo3AtlasWebLowering.Result webResult What the atlas-web reconcile did.
-	 * @return Boolean True when a deform path was changed, so that the shared pool has to be pruned.
+	 * @param Cmo3ExportContext           context   Export context.
+	 * @param PuppetDiff                  diff      Promoted diff.
+	 * @param Cmo3ExportNotices           notices   Notice sink.
+	 * @param Cmo3AtlasWebLowering.Result webResult Atlas-web reconcile result.
+	 * @return Boolean True if any deform path changed and the shared pool needs pruning.
 	 */
 	private fun lowerFields(context: Cmo3ExportContext, diff: PuppetDiff, notices: Cmo3ExportNotices, webResult: Cmo3AtlasWebLowering.Result): Boolean {
 		val index = Cmo3GraphIndex(context.modelSource)

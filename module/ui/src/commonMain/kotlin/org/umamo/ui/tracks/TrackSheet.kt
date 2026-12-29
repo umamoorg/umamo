@@ -94,11 +94,11 @@ data class TrackLaneHit(
 )
 
 /**
- * How far below the top of a [TrackSheet] one of its lines starts, in pixels.  The index one past the last line gives the
- * height of the whole sheet.
+ * Returns the vertical offset in pixels from the top of a [TrackSheet] to the start of [lineIndex].
+ * Passing the visible line count returns the total sheet height.
  *
- * @param Int lineIndex The line's place among the ones shown ([flattenTrackRows]).
- * @return Int The distance.
+ * @param Int lineIndex Index within the flattened visible rows ([flattenTrackRows]).
+ * @return Int Vertical offset in pixels.
  */
 fun Density.trackLineTop(lineIndex: Int): Int =
 	TRACK_RULER_HEIGHT.roundToPx() + lineIndex * (TRACK_ROW_HEIGHT.roundToPx() + TRACK_ROW_GAP.roundToPx())
@@ -125,10 +125,9 @@ fun Density.trackLineTop(lineIndex: Int): Int =
  *   whether Shift was held when the gesture began - so a Shift+click that MISSES a mark can decline to
  *   clear the selection the user was building.
  * @param Function?      onTrackScrubEnd       Invoked when such a drag is released, to commit the value it landed on.
- * @param Function?      onRulerScrub          Invoked with the value under the pointer on a press on the ruler and on every
- *   move of its drag.  Apart from [onTrackScrub], because a press on the ruler is about the playhead alone and one on
- *   empty track may also mean something for the marks.  Null leaves the ruler inert.
- * @param Function?      onRulerScrubEnd       Invoked when such a drag is released, to commit the value it landed on.
+ * @param Function?      onRulerScrub          Invoked on ruler press and drag moves with the domain value under the pointer.
+ *   Separate from [onTrackScrub] because ruler scrubs move only the playhead; null disables ruler scrubbing.
+ * @param Function?      onRulerScrubEnd       Invoked on ruler drag release to commit the final value.
  * @param Function?      onMarkDrag            Invoked with the row, the dragged mark, and its live domain position on every
  *   move of a mark drag - what lets an owner preview a whole SELECTION following the one being dragged.
  * @param Function?      onMarkDragEnd         Invoked with the row, the dragged mark, and its released domain position.  Null

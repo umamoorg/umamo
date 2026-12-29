@@ -13,26 +13,25 @@ import kotlin.test.assertNull
 import kotlin.test.assertSame
 
 /**
- * What the topology operations do with a mesh's loose edges: a merge moves them to the survivor and keeps what a
- * collapsed triangle leaves, a rip lets go of the marked ones, a cut keeps an edge along its whole length, a duplicate
- * copies the given ones and leaves the mesh's own alone, and a generated mesh starts without any.
+ * Verifies how topology operations handle loose edges across merge, rip, connect, duplicate, and
+ * mesh generation.
  *
  * ```
  *   v2 - v3
  *   |  / |
- *   v0 - v1 - v4 - v5 - v6     the line, three edges off v1
+ *   v0 - v1 - v4 - v5 - v6
  * ```
  */
 class LooseEdgeTopologyTest {
 	private val positions = floatArrayOf(0f, 0f, 2f, 0f, 0f, 2f, 2f, 2f, 4f, 0f, 6f, 0f, 8f, 0f)
 	private val quadIndices = intArrayOf(0, 1, 3, 0, 3, 2)
 
-	/** The quad and the vertices of the line, joined by [looseEdges] alone. */
+	/** Quad plus line vertices connected only by [looseEdges]. */
 	private fun quadWith(vararg looseEdges: Int): DrawableMesh = DrawableMesh.withLocalEqualToCanvas(positions, FloatArray(positions.size), quadIndices, looseEdges)
 
 	private val withLine = quadWith(1, 4, 4, 5, 5, 6)
 
-	/** The vertices reached from [seed] by a mesh's edges, as Select Linked reaches them. */
+	/** Vertices reachable from [seed] via mesh edges. */
 	private fun linkedTo(mesh: DrawableMesh, seed: Int): Set<Int> = MeshTopology.connectedVertices(ElementTopology.ofMesh(mesh).adjacency, seed)
 
 	@Test
@@ -41,7 +40,7 @@ class LooseEdgeTopologyTest {
 		assertEquals(listOf(MeshElement.Edge(1, 4), MeshElement.Edge(4, 5), MeshElement.Edge(5, 6)), ElementTopology.ofMesh(withLine).edges.takeLast(3), "after the faces' sides")
 	}
 
-	/** Merging a line's end with a vertex of the mesh is how the line is attached to it. */
+	/** Merging a line endpoint onto a mesh vertex attaches the line. */
 	@Test
 	fun aMergeAttachesALine() {
 		// The line stands apart, and v4 is merged onto v1: v0, v2, v3, v5, v6 keep their order and the survivor is 5.
@@ -54,7 +53,7 @@ class LooseEdgeTopologyTest {
 		assertEquals(setOf(0, 1, 2, 3, 4, 5), linkedTo(merged, 4), "one piece after")
 	}
 
-	/** Two edges to the merged vertices from one vertex become one, and one between them disappears. */
+	/** Parallel edges collapse into one; edges connecting merged vertices are dropped. */
 	@Test
 	fun aMergeJoinsEdgesThatCoincide() {
 		val merged = MeshTopologyOps.mergeVertices(quadWith(4, 5, 4, 6, 5, 6), listOf(5, 6), MergeTarget.AtCenter)!!.edit.newMesh
@@ -62,7 +61,7 @@ class LooseEdgeTopologyTest {
 		assertContentEquals(intArrayOf(4, 5), merged.looseEdges)
 	}
 
-	/** A loose edge that a merge lays along a triangle's side is that side from then on. */
+	/** A loose edge moved onto a triangle side becomes part of that face. */
 	@Test
 	fun aMergeOntoATrianglesSideLeavesNoLooseEdge() {
 		val merged = MeshTopologyOps.mergeVertices(quadWith(1, 4), listOf(4, 3), MergeTarget.AtLast)!!.edit.newMesh
@@ -70,7 +69,7 @@ class LooseEdgeTopologyTest {
 		assertSame(NO_LOOSE_EDGES, merged.looseEdges)
 	}
 
-	/** The corner a collapsed triangle leaves behind stays joined to the survivor. */
+	/** Remaining edges of a collapsed triangle stay attached to the survivor. */
 	@Test
 	fun aCollapsedTriangleLeavesItsEdge() {
 		// v0 and v3 are the ends of the diagonal, a side of both triangles.
@@ -86,7 +85,7 @@ class LooseEdgeTopologyTest {
 		assertSame(NO_LOOSE_EDGES, oneLeft.looseEdges)
 	}
 
-	/** Where a line meets the mesh, the side the pointer is on is the one that comes away. */
+	/** Ripping at the junction detaches whichever side the predicate selects. */
 	@Test
 	fun aRipWhereALineMeetsTheMeshSeparatesThem() {
 		val lineAway = MeshTopologyOps.ripElements(withLine, setOf(1)) { vertices -> 4 in vertices }!!
@@ -111,7 +110,7 @@ class LooseEdgeTopologyTest {
 		assertNull(MeshTopologyOps.ripElements(withLine, setOf(6)) { true }, "a line's end has nothing to come away from")
 	}
 
-	/** From the end of the line over the open canvas to the mesh, and on through it: one edge after another all the way. */
+	/** A cut crossing open canvas and faces keeps edge connectivity along the full path. */
 	@Test
 	fun aCutFromALinesEndReachesTheMesh() {
 		// v6 at (8, 0) to v2 at (0, 2) enters through the side v1-v3 and crosses the diagonal.
@@ -131,7 +130,7 @@ class LooseEdgeTopologyTest {
 		assertEquals(emptyList(), cut.zipWithNext().filterNot { (from, to) -> MeshElement.Edge.of(from, to) in edges }, "every stretch of the cut is an edge")
 	}
 
-	/** The cut takes the place of the edge that joined its two ends, and leaves one that only crosses it. */
+	/** A cut replaces a loose edge joining its endpoints while leaving crossing loose edges intact. */
 	@Test
 	fun aCutReplacesTheLooseEdgeBetweenItsEnds() {
 		val mesh = MeshTopologyOps.connectVertices(quadWith(1, 2, 0, 4), 1, 2)!!.edit.newMesh
@@ -141,11 +140,10 @@ class LooseEdgeTopologyTest {
 		assertNull(MeshTopologyOps.connectVertices(withLine, 4, 6), "a cut over no face at all")
 	}
 
-	/** Where the mesh lies over itself, the cut runs over two triangles at once and no edge is added beside them. */
+	/** Overlapping faces do not produce extra loose edges inside covered spans. */
 	@Test
 	fun aCutOverLappingFacesAddsNoEdgeWhereThereIsAFace() {
-		// Two quads, the second two units along and over the first, with a small triangle inside the second's last one, cut
-		// from left to right through all three.
+		// Two overlapping quads plus an inner triangle, cut horizontally across all three.
 		val firstQuad = floatArrayOf(0f, 0f, 4f, 0f, 0f, 4f, 4f, 4f)
 		val secondQuad = floatArrayOf(2f, 0f, 6f, 0f, 2f, 4f, 6f, 4f)
 		val lapping = firstQuad + secondQuad + floatArrayOf(-2f, 1f, 9f, 1f) + floatArrayOf(4.5f, 0.5f, 5.5f, 0.5f, 5f, 2f)
@@ -163,7 +161,7 @@ class LooseEdgeTopologyTest {
 		assertContentEquals(withLine.looseEdges, mesh.looseEdges)
 	}
 
-	/** The line alone, copied: joined up as the original is, and to nothing else. */
+	/** Duplicating a line alone creates a separate connected chain. */
 	@Test
 	fun aDuplicatedLineIsALineOfItsOwn() {
 		val mesh = MeshTopologyOps.duplicateElements(withLine, setOf(1, 4, 5, 6), intArrayOf(), withLine.looseEdges)!!.edit.newMesh
@@ -173,7 +171,7 @@ class LooseEdgeTopologyTest {
 		assertEquals(setOf(0, 1, 2, 3, 4, 5, 6), linkedTo(mesh, 6), "the original is not joined to the copy")
 	}
 
-	/** The line with the face it comes off: the face's sides are given too, and stay the copied face's alone. */
+	/** Duplicating a line with its parent face attaches the copied line to the copied face. */
 	@Test
 	fun aLineDuplicatedWithItsFaceComesOffTheCopiedFace() {
 		val edges = intArrayOf(0, 1, 1, 3, 0, 3) + withLine.looseEdges
@@ -184,7 +182,7 @@ class LooseEdgeTopologyTest {
 		assertEquals((7..12).toSet(), linkedTo(mesh, 12))
 	}
 
-	/** A generated mesh replaces the old one whole; a glued vertex that was on an edge stays, without the edge. */
+	/** Regeneration replaces the mesh without loose edges while preserving glued vertices. */
 	@Test
 	fun aGeneratedMeshHasNoLooseEdges() {
 		val model = RegenerationFixtures.model()

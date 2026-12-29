@@ -23,11 +23,11 @@ import kotlin.test.assertNotNull
 import kotlin.test.assertSame
 import kotlin.test.assertTrue
 
-/** Pins the step a paste records, what it leaves selected, and what tells one open document from another. */
+/** Verifies undo step recording, post-paste selection, and per-session document identity keys. */
 class SessionClipboardEditsTest {
 	private val rig = ClipboardTestRig
 
-	/** Pastes a copy of [targets] into [session], as the paste command does. */
+	/** Copies and pastes [targets] into [session], matching the paste command. */
 	private fun paste(session: EditorSession, targets: List<SelectionTarget>, active: SelectionTarget? = null): PastedObjects {
 		val model: PuppetModel = session.model.value
 		val objects = assertNotNull(model.objectCopyOf(targets, active))
@@ -62,7 +62,7 @@ class SessionClipboardEditsTest {
 		assertEquals(2, session.selection.value.size)
 	}
 
-	/** A transform passes over a part, so a paste that selected the part alone would leave Grab with nothing to move. */
+	/** Parts are ignored by transforms, so selecting children too lets Grab move the paste immediately. */
 	@Test
 	fun aPastedPartIsSelectedWithWhatItHoldsSoThatItCanBeMoved() {
 		val session = EditorSession(rig.model())
@@ -80,7 +80,7 @@ class SessionClipboardEditsTest {
 
 	private fun bone(id: DeformerId): SelectionTarget = SelectionTarget.Deformer(id)
 
-	/** A session that edits the spine, with its tail selected. */
+	/** Session editing the spine bone with its tail vertex selected. */
 	private fun editingTheSpine(): EditorSession =
 		EditorSession(PoseBoneTestRig.model()).apply {
 			setSelection(Selection(setOf(bone(spine)), bone(spine)))
@@ -88,7 +88,7 @@ class SessionClipboardEditsTest {
 			setMeshSelection(meshSelection.value.copy(elementsByOwner = mapOf(ElementOwner.Bone(spine) to setOf<MeshElement>(tail)), activeElement = ActiveMeshElement(ElementOwner.Bone(spine), tail)))
 		}
 
-	/** Tab opens on what is selected, so a pasted bone that did not join would be out of reach until the mode is left. */
+	/** Keeps pasted bones reachable in Edit mode without leaving and re-entering the mode. */
 	@Test
 	fun bonesPastedWhileBonesAreEditedJoinThem() {
 		val session = editingTheSpine()
@@ -116,7 +116,7 @@ class SessionClipboardEditsTest {
 		assertEquals(setOf<MeshElement>(tail), session.meshSelection.value.elementsOf(ElementOwner.Bone(spine)))
 	}
 
-	/** Edit mode does not open on a bone the default pose does not draw, so a paste does not bring one into it. */
+	/** Edit mode excludes bones hidden at the default pose, so paste does not add them. */
 	@Test
 	fun aPastedBoneThatIsNotDrawnAtTheDefaultPoseDoesNotJoin() {
 		val withAnother = editingTheSpine()

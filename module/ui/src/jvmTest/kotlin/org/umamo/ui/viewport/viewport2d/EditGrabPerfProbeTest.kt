@@ -69,24 +69,19 @@ import org.umamo.ui.workspace.spaces.uv.shownSurfaceDrawables
 import java.io.File
 import kotlin.test.Test
 
-/** The output prefix every row carries, so the rows grep out of a verbose test log. */
+/** Output prefix for grepping probe rows from test logs. */
 private const val PROBE_TAG = "[edit-grab-perf]"
 
-/** The area the latches and the modal transforms are keyed on. */
+/** Area ID used to key latches and modal transforms. */
 private const val PROBE_AREA_ID = "edit-grab-perf"
 
-/** The label column width, so the numbers line up across rows. */
+/** Label column width for aligned timing rows. */
 private const val LABEL_WIDTH = 86
 
 /**
- * Print-only Edit-mode and Object-mode Grab perf probe on the moc3.perfSample model (modelF by default: 1330
- * drawables, 220k vertices): the wall time of each stage of the UI-thread work a whole-selection Grab does -
- * the per-commit geometry capture, the mesh overlay's derive (cold on Edit entry, warm when a commit moved
- * positions only, with one mesh's selection changed, and as the wireframe of every shown mesh), the latch, the per-pointer-event drive and its
- * halves, the per-push picker rebuild, and the frame image conversion - plus the Object-mode latch and drive
- * over the same rig.  The overlay's draw is the renderer's, measured by the render-side probe.  Pins
- * nothing.  Skips without the corpus.  Standard streams are off in the build, so the rows show with --info
- * or in build/test-results.
+ * Print-only Edit-mode and Object-mode Grab performance probe on `moc3.perfSample` (modelF by default).
+ * Measures UI-thread stage timings and skips without the corpus; run with `--info` or inspect
+ * `build/test-results` to view output.
  */
 class EditGrabPerfProbeTest {
 	private val areaWidth = 1600
@@ -94,7 +89,7 @@ class EditGrabPerfProbeTest {
 	private val rounds = 8
 	private val sample: File? = System.getProperty("moc3.perfSample")?.let(::File)?.takeIf { it.isFile }
 
-	/** Every stage of a whole-selection Grab over one session: Object mode first, then Edit mode. */
+	/** Probes whole-selection Grab stages in Object mode and Edit mode. */
 	@Test
 	fun probeWholeSelectionGrabStages() {
 		val mocFile = sample
@@ -117,14 +112,7 @@ class EditGrabPerfProbeTest {
 		probeEditMode(session, model, camera, size, pushed)
 	}
 
-	/**
-	 * The UV Edit wireframe's derive over every meshed drawable shown on one 4096-texel surface, the most a
-	 * UV area can show (modelF's own pages split it): the area's geometry cache and the overlay producer,
-	 * each cold, warm, with one mesh moved (a one-mesh UV Grab's drive), and with every mesh moved (a
-	 * whole-selection UV Grab's drive).  The moved rows alternate between two models, so every round
-	 * re-derives what moved.  Then the Object-mode islands' derive over the same surface: cold, warm, and
-	 * with the object selection changed.
-	 */
+	/** Probes UV geometry cache, Edit overlay derive, and Object-mode island derive on a 4096-texel surface. */
 	@Test
 	fun probeUvSceneDerive() {
 		val mocFile = sample
@@ -193,8 +181,7 @@ class EditGrabPerfProbeTest {
 			producer.produce(EditorMode.Edit, selection, UvShownScene(content, null, model, if (round % 2 == 0) allGeometries else geometries, emptyMap(), noScrim), sizes)
 		}
 
-		// The Object-mode islands over the same surface: every island back to front in its role.  A placement
-		// drive cannot be measured here: a MOC3 origin has no tiles to place.
+		// Placement drive is omitted because MOC3 imports have no source tiles to place.
 		val islandScene = UvShownScene(content, null, model, geometries, restFrontRank(model), noScrim)
 		val everyObject = Selection(shown.mapTo(HashSet()) { drawable -> SelectionTarget.Drawable(drawable.id) }, SelectionTarget.Drawable(firstId))
 		val oneObject = Selection(setOf(SelectionTarget.Drawable(firstId)), SelectionTarget.Drawable(firstId))
@@ -212,20 +199,20 @@ class EditGrabPerfProbeTest {
 	}
 
 	/**
-	 * Texture coordinates moved a quarter texel of a 4096 surface right and up, in a new array.
+	 * Returns a copy of [uvs] shifted by a quarter texel of a 4096 surface.
 	 *
-	 * @param FloatArray uvs The coordinates.
-	 * @return FloatArray The moved copy.
+	 * @param FloatArray uvs Source UV coordinates.
+	 * @return FloatArray Shifted copy.
 	 */
 	private fun shiftedUvs(uvs: FloatArray): FloatArray = FloatArray(uvs.size) { componentIndex -> uvs[componentIndex] + if (componentIndex % 2 == 0) 1f / 16384 else -1f / 16384 }
 
 	/**
-	 * The Object-mode rows: the whole-selection latch (one capture per eligible drawable) and the drive.
+	 * Probes Object-mode latch and drive timings.
 	 *
-	 * @param EditorSession            session The session, in Object mode at the neutral pose.
-	 * @param ViewportCamera           camera  The area camera.
-	 * @param IntSize                  size    The area size in pixels.
-	 * @param MutableList<PuppetModel> pushed  Where the drives' preview models land.
+	 * @param EditorSession            session Session in Object mode at neutral pose.
+	 * @param ViewportCamera           camera  Area camera.
+	 * @param IntSize                  size    Area size in pixels.
+	 * @param MutableList<PuppetModel> pushed  Collects pushed preview models.
 	 */
 	private fun probeObjectMode(session: EditorSession, camera: ViewportCamera, size: IntSize, pushed: MutableList<PuppetModel>) {
 		session.selectAllObjects()
@@ -261,14 +248,13 @@ class EditGrabPerfProbeTest {
 	}
 
 	/**
-	 * The Edit-mode rows: the per-commit capture, the mesh overlay's derive, the latch, the drive and its
-	 * halves, the per-push rebuilds, and the frame image conversion.
+	 * Probes Edit-mode capture, overlay derive, latch, drive, rebuilds, and frame conversion timings.
 	 *
-	 * @param EditorSession            session The session, about to enter Edit mode.
-	 * @param PuppetModel              model   The committed model.
-	 * @param ViewportCamera           camera  The area camera.
-	 * @param IntSize                  size    The area size in pixels.
-	 * @param MutableList<PuppetModel> pushed  Where the drives' preview models land.
+	 * @param EditorSession            session Session before entering Edit mode.
+	 * @param PuppetModel              model   Committed model.
+	 * @param ViewportCamera           camera  Area camera.
+	 * @param IntSize                  size    Area size in pixels.
+	 * @param MutableList<PuppetModel> pushed  Collects pushed preview models.
 	 */
 	private fun probeEditMode(session: EditorSession, model: PuppetModel, camera: ViewportCamera, size: IntSize, pushed: MutableList<PuppetModel>) {
 		session.setMode(EditorMode.Edit)
@@ -326,16 +312,13 @@ class EditGrabPerfProbeTest {
 	}
 
 	/**
-	 * The stages of one drive, each timed on its own over the drive's own jobs (a bystander the halo does not
-	 * reach has none): the operator over the frozen world shapes, the inverse back onto the rest arrays, and the
-	 * fold of the new rest arrays into a preview model (one drawable at a time, and as the drive's one batch).
+	 * Times each stage of a single Edit-mode drive: operator application, inverse transform, and model fold.
 	 *
-	 * @param ModalTransformCapture                 transform       The gesture's shared capture.
-	 * @param Map<ElementOwner, OwnerWorldGeometry> geometryByOwner Each captured mesh's world geometry, a bystander's
-	 *   included.
-	 * @param PuppetModel                           model           The committed model the fold starts from.
-	 * @param ViewportCamera                        camera          The area camera.
-	 * @param IntSize                               size            The area size in pixels.
+	 * @param ModalTransformCapture                 transform       Shared gesture capture.
+	 * @param Map<ElementOwner, OwnerWorldGeometry> geometryByOwner Captured world geometry per owner.
+	 * @param PuppetModel                           model           Committed base model.
+	 * @param ViewportCamera                        camera          Area camera.
+	 * @param IntSize                               size            Area size in pixels.
 	 */
 	private fun probeDriveHalves(
 		transform: ModalTransformCapture,
@@ -375,11 +358,10 @@ class EditGrabPerfProbeTest {
 	}
 
 	/**
-	 * The drive's two computes over one request, each timed on its own: the sequential one a confirm's
-	 * settle runs on the UI thread, and the parallel one the worker runs on the default dispatcher.
+	 * Times sequential and parallel [computeMeshDrive] variants for [request].
 	 *
-	 * @param String           prefix  The row prefix (C1 for Edit mode, O2 for Object mode).
-	 * @param MeshDriveRequest request The request, as the transform would submit it.
+	 * @param String           prefix  Row label prefix (C1 for Edit mode, O2 for Object mode).
+	 * @param MeshDriveRequest request Drive request.
 	 */
 	private fun probeComputes(prefix: String, request: MeshDriveRequest) {
 		timed("${prefix}w   computeMeshDrive, sequential (a confirm's settle)") { computeMeshDrive(request) }
@@ -389,13 +371,12 @@ class EditGrabPerfProbeTest {
 	}
 
 	/**
-	 * The parameters a Grab resolves for the probe's fixed pointer frame, on a throwaway tracker so the
-	 * gesture's own stays untouched.
+	 * Builds Grab gesture parameters for a fixed pointer frame using a fresh rotation tracker.
 	 *
-	 * @param ModalTransformCapture transform The gesture's capture (its anchor).
-	 * @param ViewportCamera        camera    The area camera.
-	 * @param IntSize               size      The area size in pixels.
-	 * @return TransformGestureParameters The parameters.
+	 * @param ModalTransformCapture transform Gesture capture supplying the anchor.
+	 * @param ViewportCamera        camera    Area camera.
+	 * @param IntSize               size      Area size in pixels.
+	 * @return TransformGestureParameters Computed gesture parameters.
 	 */
 	private fun grabParameters(transform: ModalTransformCapture, camera: ViewportCamera, size: IntSize): TransformGestureParameters {
 		val frame = TransformGestureFrame(transform.anchor, Offset.Zero, Offset(40f, 20f), null, camera, size)
@@ -404,13 +385,11 @@ class EditGrabPerfProbeTest {
 	}
 
 	/**
-	 * Times [drive] with [worker] attached on a scheduler that never runs: each call resolves its request and
-	 * hands it over, and nothing computes, which is what a pointer event costs the UI thread.  The worker is
-	 * detached again afterwards.
+	 * Times [drive] with [worker] attached to an unrun scheduler to measure UI-thread submission overhead.
 	 *
-	 * @param String           label  The row label.
-	 * @param ModalDriveWorker worker The transform's drive.
-	 * @param Function         drive  One pointer event, handed the round ordinal.
+	 * @param String           label  Row label.
+	 * @param ModalDriveWorker worker Modal drive worker.
+	 * @param Function         drive  Pointer event step given the round index.
 	 */
 	@OptIn(ExperimentalCoroutinesApi::class)
 	private fun timedRequests(label: String, worker: ModalDriveWorker<*, *>, drive: (Int) -> Unit) {
@@ -428,11 +407,10 @@ class EditGrabPerfProbeTest {
 	}
 
 	/**
-	 * What the desktop service rebuilds on a preview push: the picker's lookups, which a positions-only push
-	 * such as a Grab's skips, and the thumbnailer, which every push updates.
+	 * Times picker lookup rebuilds and thumbnail updates triggered by a preview push.
 	 *
-	 * @param PuppetModel       model    The committed model.
-	 * @param List<PuppetModel> previews The drives' preview models, oldest first.
+	 * @param PuppetModel       model    Committed model.
+	 * @param List<PuppetModel> previews Preview models to cycle through.
 	 */
 	private fun probePushRebuilds(model: PuppetModel, previews: List<PuppetModel>) {
 		timed("C2 picker query rebuild (indices, uvs, names, drawables) [per push, UI thread]") { round ->
@@ -448,14 +426,10 @@ class EditGrabPerfProbeTest {
 	}
 
 	/**
-	 * The mesh overlay's derive over the whole selection: a fresh producer (every mesh's edges and flags,
-	 * as on Edit entry), the same inputs again (a commit that moved positions only, which must hand back
-	 * the same instance), and one mesh's selection changing back and forth (a click or a brush stamp).  Then
-	 * the wireframe's derive over every shown mesh: a fresh producer in Object mode, the same inputs again,
-	 * and a fresh producer in Edit mode over one mesh's cage with the wireframe of every other shown mesh.
+	 * Times [EditMeshOverlayProducer] cold, warm, selection-change, and wireframe derivations.
 	 *
-	 * @param PuppetModel   model         The committed model.
-	 * @param MeshSelection meshSelection The whole-selection mesh selection.
+	 * @param PuppetModel   model         Committed model.
+	 * @param MeshSelection meshSelection Whole-selection mesh selection.
 	 */
 	private fun probeOverlayDerive(model: PuppetModel, meshSelection: MeshSelection) {
 		val sizes = MeshOverlaySizes(3.5f, 1f, 2.5f)
@@ -486,7 +460,7 @@ class EditGrabPerfProbeTest {
 		}
 	}
 
-	/** The frame image conversion every rendered frame pays on the render thread. */
+	/** Times per-frame RGBA-to-ImageBitmap conversion on the render thread. */
 	private fun probeFrameImage() {
 		val rgba = ByteArray(areaWidth * areaHeight * 4)
 		timed("F1 rgbaToImageBitmap ${areaWidth}x$areaHeight [per rendered frame, render thread]") {
@@ -495,9 +469,9 @@ class EditGrabPerfProbeTest {
 	}
 
 	/**
-	 * Prints the rig's size: what the rows below are over.
+	 * Prints summary counts for [model].
 	 *
-	 * @param PuppetModel model The loaded model.
+	 * @param PuppetModel model Loaded model.
 	 */
 	private fun describeModel(model: PuppetModel) {
 		val meshed = model.drawables.filter { drawable -> drawable.mesh != null }
@@ -515,11 +489,10 @@ class EditGrabPerfProbeTest {
 	}
 
 	/**
-	 * A camera that fits every rest mesh into the area, in the renderer's world frame (model y negated),
-	 * so the drive rows run under the camera an area showing the whole rig would have.
+	 * Fits a camera to all rest meshes in world coordinates (model y negated).
 	 *
-	 * @param PuppetModel model The loaded model.
-	 * @return ViewportCamera The fitted camera.
+	 * @param PuppetModel model Loaded model.
+	 * @return ViewportCamera Fitted camera.
 	 */
 	private fun fitCamera(model: PuppetModel): ViewportCamera {
 		var minX = Float.MAX_VALUE
@@ -545,10 +518,10 @@ class EditGrabPerfProbeTest {
 	}
 
 	/**
-	 * The virtual pointer for one drive round: a different landing per round, so no drive is a no-op.
+	 * Returns a distinct pointer position for [round].
 	 *
-	 * @param Int round The round ordinal.
-	 * @return Offset The pointer in area pixels.
+	 * @param Int round Round index.
+	 * @return Offset Pointer position in area pixels.
 	 */
 	private fun pointerFor(round: Int): Offset = Offset(12f * (round + 1), 7f * (round + 1))
 

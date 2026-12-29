@@ -6,20 +6,14 @@ import org.umamo.runtime.model.DrawableId
 import org.umamo.runtime.model.PuppetModel
 
 /**
- * [model] with the base of each given skinned drawable put where its skin draws the drawable at the default pose.
- *
- * A skinning chain merged with no mesh it was cut from hangs from no deformer and takes its canvas mesh for the
- * base its parent would read (docs/format/CMO3.md §3 Skinning Chains, "What Umamo's lift takes").  Nothing reads
- * that base while every vertex is weighted to deformers.  Weight handed back to the parent does, and a project's
- * canvas meshes are not always where its default pose draws them, so the mesh would jump there.  It lives in
- * `:render` because it is the evaluator that says where a skin draws a vertex.
- *
- * Only a vertex the parent holds no weight on is moved, so nothing that is drawn changes, and the canvas mesh
- * stays the file's.
+ * Moves the base positions of unparented skinned drawables in [drawableIds] to where their skins draw them
+ * at the default pose, so handing weight back to the parent does not jump vertices.
+ * See `docs/format/CMO3.md` §3 Skinning Chains, "What Umamo's lift takes".
+ * Only vertices with zero parent weight move; canvas meshes stay untouched.
  *
  * @param PuppetModel            model       The puppet.
- * @param Collection<DrawableId> drawableIds The skinned drawables to rest, each under no deformer.
- * @return PuppetModel The puppet; the same one when no base moved.
+ * @param Collection<DrawableId> drawableIds Unparented skinned drawables to rest.
+ * @return PuppetModel Updated puppet, or [model] if no base changed.
  */
 fun withSkinsRestingAtTheDefaultPose(model: PuppetModel, drawableIds: Collection<DrawableId>): PuppetModel {
 	if (drawableIds.isEmpty()) {
@@ -39,7 +33,7 @@ fun withSkinsRestingAtTheDefaultPose(model: PuppetModel, drawableIds: Collection
 				return@map drawable
 			}
 
-			// A drawable the default pose hides is drawn nowhere to rest at.
+			// Skip drawables hidden at the default pose.
 			val drawn = defaultPose[drawable.id]?.let(::worldToCanvas) ?: return@map drawable
 
 			if (drawn.size != mesh.localPositions.size) {

@@ -187,7 +187,7 @@ class DerivedAtlasTexturesTest {
 		}
 	}
 
-	/** A drawable can be put over any art that is on a page, so the art of a deleted one is still found. */
+	/** Tiles on a page remain addressable even when no drawable references them. */
 	@Test
 	fun aTileNoDrawableIsOverHasItsPageToo() {
 		val unplaced = AtlasTile(AtlasTileId("unplaced"), "unplaced", 4, 4, placement = null)

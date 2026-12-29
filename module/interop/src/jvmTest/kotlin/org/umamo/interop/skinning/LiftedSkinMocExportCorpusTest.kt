@@ -41,14 +41,13 @@ class LiftedSkinMocExportCorpusTest {
 	}
 
 	/**
-	 * A file's own report as the merged puppet's export gives it: what is found on a segment is said of the drawable
-	 * its chain was merged into, once.  A segment left alone counts the sides of a neighbor's triangles as loose edges
-	 * of its own, which they are not once the two are one mesh, so no segment is named for its loose edges.
+	 * Rewrites notices from an unmerged export to match the merged puppet: segment notices map to their
+	 * skinned drawable once, and segment loose-edge notices are dropped because neighboring triangles join.
 	 *
-	 * @param List<ExportNotice> notices The report of the file exported with its chains left alone.
-	 * @param PuppetModel        stored  The puppet of that file.
-	 * @param List<LiftedChain>  chains  The record of each merged chain.
-	 * @return List<ExportNotice> The report to expect of the merged puppet.
+	 * @param List<ExportNotice> notices Notices from exporting the unmerged file.
+	 * @param PuppetModel        stored  The unmerged puppet.
+	 * @param List<LiftedChain>  chains  Records of the merged chains.
+	 * @return List<ExportNotice> Expected notices for the merged puppet.
 	 */
 	private fun saidOfTheSkinnedDrawable(notices: List<ExportNotice>, stored: PuppetModel, chains: List<LiftedChain>): List<ExportNotice> {
 		val skinnedBySegment = HashMap<String, String>()

@@ -73,15 +73,10 @@ import org.umamo.runtime.model.WarpLatticeForm
 import org.umamo.runtime.model.valuesFor
 
 /**
- * Lowers a [PuppetModel] onto the puppet entry's schema (docs/format/UMA.md §4).
+ * Lowers a [PuppetModel] onto the puppet entry schema (docs/format/UMA.md §4).
  *
- * A value is left out of the file only when it is bit-for-bit the model's default, so `-0.0` and `0.0`
- * stay distinct; every float is checked to be finite first, because JSON cannot hold anything else and a
- * silently dropped value would be worse than a refused save.
- *
- * Bulk arrays (meshes, position deltas, lattice points, glue pairs, skin members and weights) are handed over as
- * they are; they travel in the entry's buffer, which holds any float bit for bit.  Inline floats (axis keys,
- * pivots, channel values, form scalars) must be finite.
+ * Values are omitted only when bit-for-bit equal to the model default (preserving `-0.0` vs `0.0`).
+ * Inline floats must be finite for JSON serialization; bulk arrays travel raw in the entry buffer.
  */
 object UmaPuppetExport {
 	/**

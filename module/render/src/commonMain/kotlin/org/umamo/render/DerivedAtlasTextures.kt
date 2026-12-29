@@ -15,58 +15,44 @@ import org.umamo.runtime.model.PuppetModel
 import org.umamo.runtime.model.placementAffine
 
 /*
- * Page derivation for a GENERATED atlas: the pixels a model's authored placements denote, composed
- * from the source art.  An imported document's original pages never come through here while its
- * atlas is the baseline - the session's page resolver short-circuits that value to the document's own
- * decoded pages - but the moment a rigger moves one tile the whole page set derives from here, imported
- * placements included, so nothing in this file may assume the packer authored every placement.
+ * Atlas page derivation from authored tile placements and source art.  Imported documents bypass this
+ * while their original atlas is unchanged; once a tile moves, the full page set (including imported
+ * placements) derives here.
  *
- * Two steps on purpose: PLAN resolves what will be drawn (every placed tile's pixels, trim, and page
- * affine) without touching a page buffer, and COMPOSE draws it.  The plan is cheap and is also the
- * footprint inventory the placement gizmo reads before it lets a gesture commit, so the drag and the
- * resolver cannot disagree about what a placement will paint.
+ * Separated into planning (resolving pixels, trims, and page affines without allocating pages) and
+ * composing so the placement gizmo can inspect footprints using the same data the composer draws.
  */
 
 /**
- * The rotation a placement carries for one of the packer's counter-clockwise quarter turns.
- *
- * [placementAffine] turns by +rotationDegrees with the matrix ((cos, -sin), (sin, cos)) in the page's
- * y-down frame; the packer's turn sends trim-local (u, v) to (v, -u), which is that matrix at -90.
+ * Rotation angle representing one counter-clockwise packer quarter turn in [placementAffine]'s y-down frame.
+ * The packer maps trim-local (u, v) to (v, -u), which corresponds to -90 degrees.
  */
 private const val QUARTER_TURN_DEGREES = -90f
 
 /**
- * The trim a derivation draws of [raster]: the packer's own opaque-bounds analysis at
- * [alphaThreshold], or null when nothing in the raster is opaque.
+ * Returns the opaque sub-rectangle of [raster] at [alphaThreshold], or null if no pixel is opaque.
  *
- * @param DecodedImage raster         The tile's decoded source art.
- * @param Int          alphaThreshold The atlas's trim threshold (`PuppetAtlas.composition`).
- * @return LayerBounds? The opaque sub-rectangle, raster-local.
+ * @param DecodedImage raster         Tile's decoded source art.
+ * @param Int          alphaThreshold Atlas trim threshold (`PuppetAtlas.composition`).
+ * @return LayerBounds? Opaque sub-rectangle in raster-local coordinates.
  */
 public fun derivedTileTrim(raster: DecodedImage, alphaThreshold: Int): LayerBounds? =
 	analyzeAlpha(raster.width, raster.height, raster.rgba, alphaThreshold)?.opaqueBounds
 
 /**
- * The composition policy a pack under [options] leaves on the model, so the derivation trims and
- * bleeds exactly as the pack did.
+ * Extracts the derivation-relevant composition policy from [options].
  *
- * @param AtlasPackOptions options The options the pack ran with.
- * @return AtlasComposition The two derivation-relevant options, as model state.
+ * @param AtlasPackOptions options Options used for packing.
+ * @return AtlasComposition Trim threshold and extrude settings as model state.
  */
 fun atlasCompositionOf(options: AtlasPackOptions): AtlasComposition = AtlasComposition(options.alphaThreshold, options.extrude)
 
 /**
- * An [AtlasPackPlacement] lowered onto the model's placement transform: the trim origin folds into
- * the position and scale stays 1.
+ * Converts an [AtlasPackPlacement] to an authored [AtlasPlacement] with trim origin folded into position
+ * and unit scale.  Supports 0 or 1 counter-clockwise quarter turns (0 or -90 degrees).
  *
- * Upright, the tile's origin sits trimLeft / trimTop above and left of the packed rect.  Turned, the
- * packer sends trim-local (u, v) to (pageX + v, pageY + trimWidth - u), so over the untrimmed tile
- * frame the origin lands at (pageX - trimTop, pageY + trimWidth + trimLeft) under a -90 degree
- * rotation - the affine the composer's own exact quarter-turn path recognizes, so a turned pack
- * derives through the packer's blit.  Any other turn count is a packer contract violation.
- *
- * @param AtlasPackPlacement packPlacement Where the packer put one tile.
- * @return AtlasPlacement The equivalent authored placement.
+ * @param AtlasPackPlacement packPlacement Packer output for one tile.
+ * @return AtlasPlacement Equivalent authored placement.
  */
 fun atlasPlacementFromPack(packPlacement: AtlasPackPlacement): AtlasPlacement {
 	require(packPlacement.quarterTurns in 0..1) {
@@ -95,12 +81,11 @@ fun atlasPlacementFromPack(packPlacement: AtlasPackPlacement): AtlasPlacement {
 }
 
 /**
- * What a derivation will compose: every placed tile's pixels, trim, and page affine, resolved
- * before any page buffer is allocated.
+ * Resolved inputs for atlas composition: pixels, trims, and tile-to-page affines.
  *
- * @property List items      The placed tiles' pixels, keyed by tile id.
- * @property List placements Each placed tile's trim and tile-to-page affine.
- * @property Map  trimByTile Each drawn tile's trim, for callers reasoning about footprints.
+ * @property List items      Placed tiles' pixels keyed by tile id.
+ * @property List placements Placed tiles' trims and affines.
+ * @property Map  trimByTile Opaque trim rectangle per drawn tile.
  */
 class AtlasDerivationPlan(
 	val items: List<AtlasPackItem>,
@@ -109,15 +94,13 @@ class AtlasDerivationPlan(
 )
 
 /**
- * Resolves what [model]'s atlas denotes without composing a pixel.
+ * Resolves [model]'s atlas placements without composing page buffers.
+ * Returns null only on document faults (missing page index, unreadable raster, or mismatched dimensions).
+ * Thread-safe.
  *
- * Refuses only a fault in the document, never a placement: scale, rotation, fractional positions,
- * and footprints past the page edge are the composer's to resample and clip.  Thread-safe, so callers
- * run it off the UI thread.
- *
- * @param PuppetModel      model      The model whose atlas to resolve.
- * @param SourceArtRasters artRasters The source-art pixel store.
- * @return AtlasDerivationPlan? The plan, or null when the atlas cannot be derived.
+ * @param PuppetModel      model      Model whose atlas to resolve.
+ * @param SourceArtRasters artRasters Source-art pixel store.
+ * @return AtlasDerivationPlan? Plan, or null if the atlas cannot be derived.
  */
 fun planAtlasDerivation(model: PuppetModel, artRasters: SourceArtRasters): AtlasDerivationPlan? {
 	val atlas = model.atlas
@@ -138,9 +121,7 @@ fun planAtlasDerivation(model: PuppetModel, artRasters: SourceArtRasters): Atlas
 			return null
 		}
 
-		// The packer trimmed each tile to its opaque bounds before placing it; the placement holds only
-		// the untrimmed origin, so the same analysis on the same pixels, under the threshold the atlas
-		// records, reconstructs the trim exactly.
+		// Reconstruct the packer's opaque trim using the stored threshold.
 		val trim = derivedTileTrim(raster, atlas.composition.alphaThreshold) ?: continue
 		trimByTile[tile.id] = trim
 		items.add(AtlasPackItem(tile.id.raw, raster.width, raster.height, raster.rgba))
@@ -151,19 +132,14 @@ fun planAtlasDerivation(model: PuppetModel, artRasters: SourceArtRasters): Atlas
 }
 
 /**
- * The [PuppetTextures] a generated atlas value denotes: pages composed from the model's tiles,
- * placements, and decoded source art.
+ * Composes [PuppetTextures] from [model]'s authored placements and decoded source art.
+ * For generated page sets, [PuppetTextures.atlases] is index-parallel to `PuppetAtlas.pages`.
+ * Thread-safe.
  *
- * For a page set built here, the model's page numbering and the renderer's COINCIDE by construction:
- * [PuppetTextures.atlases] is index-parallel to `PuppetAtlas.pages`, and the drawable map carries
- * each placement's own page index.  That guarantee holds for GENERATED sets only - an imported
- * document's two numberings stay independent (see [AtlasPlacement]), because its renderer pages were
- * collected by a different walk than its document pages.  Thread-safe, like the plan.
- *
- * @param PuppetModel      model              The model whose atlas to compose.
- * @param SourceArtRasters artRasters         The source-art pixel store.
- * @param Boolean          premultipliedAlpha The document's texture-convention flag, carried through.
- * @return PuppetTextures? The composed page set, or null when the atlas cannot be derived.
+ * @param PuppetModel      model              Model whose atlas to compose.
+ * @param SourceArtRasters artRasters         Source-art pixel store.
+ * @param Boolean          premultipliedAlpha Texture-convention flag carried through.
+ * @return PuppetTextures? Composed page set, or null if the atlas cannot be derived.
  */
 fun deriveAtlasTextures(
 	model: PuppetModel,
@@ -185,17 +161,13 @@ fun deriveAtlasTextures(
 }
 
 /**
- * The [PuppetTextures] a GENERATED page set is: [pages] wrapped as decoded images, index-parallel to
- * `PuppetAtlas.pages`, under the drawable map of [generatedAtlasIndexByDrawableId].  Its tiles include the
- * placed ones no drawable is over, since one may be put over them while these pages last.
+ * Wraps composed [pages] as [PuppetTextures], index-parallel to `PuppetAtlas.pages`.
+ * Includes placed tiles not currently referenced by any drawable.
  *
- * Every generated page set is wrapped here, so the page cache's identity-keyed sets are always built
- * the same way.
- *
- * @param List        pages              The composed pages, in the model's page order.
- * @param PuppetModel model              The model whose bindings key the drawable map.
- * @param Boolean     premultipliedAlpha The document's texture-convention flag, carried through.
- * @return PuppetTextures The page set.
+ * @param List        pages              Composed pages in model order.
+ * @param PuppetModel model              Model supplying drawable bindings.
+ * @param Boolean     premultipliedAlpha Texture-convention flag carried through.
+ * @return PuppetTextures Wrapped page set.
  */
 fun generatedPuppetTextures(
 	pages: List<RasterImage>,
@@ -210,11 +182,10 @@ fun generatedPuppetTextures(
 	)
 
 /**
- * The drawable-to-page map a GENERATED page set carries: every drawable bound to a placed tile maps
- * to that tile's own page index, so the map shares the model's page numbering.
+ * Maps each drawable bound to a placed tile to that tile's page index.
  *
- * @param PuppetModel model The model whose bindings to map.
- * @return Map The renderer's drawable-to-page lookup.
+ * @param PuppetModel model Model whose bindings to map.
+ * @return Map Drawable raw id to page index.
  */
 fun generatedAtlasIndexByDrawableId(model: PuppetModel): Map<String, Int> {
 	val placementByTileId = model.atlas.tiles.associateBy({ tile -> tile.id }, { tile -> tile.placement })
@@ -223,8 +194,7 @@ fun generatedAtlasIndexByDrawableId(model: PuppetModel): Map<String, Int> {
 	for (drawable in model.drawables) {
 		val tileId = drawable.atlasTileId ?: continue
 		val placement = placementByTileId[tileId] ?: continue
-		// Keyed the way the renderer looks it up: a duplicated drawable resolves its page through the
-		// drawable it was duplicated from (Drawable.textureSourceId), and shared sources share a tile.
+		// Duplicated drawables look up their page under textureSourceId.
 		atlasIndexByDrawableId[(drawable.textureSourceId ?: drawable.id).raw] = placement.pageIndex
 	}
 

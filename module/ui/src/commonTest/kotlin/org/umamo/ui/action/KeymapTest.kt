@@ -373,7 +373,7 @@ class KeymapTest {
 		}
 	}
 
-	/** Cut, Copy, and Paste are on the keys every application uses for them, in every preset. */
+	/** Cut, Copy, and Paste use Ctrl+X, Ctrl+C, and Ctrl+V in every preset. */
 	@Test
 	fun theClipboardIsOnCtrlXAndCtrlCAndCtrlVInEveryPreset() {
 		for (presetId in listOf("default", "blender", "cubism")) {

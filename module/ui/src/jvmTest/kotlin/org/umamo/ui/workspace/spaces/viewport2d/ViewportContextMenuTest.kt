@@ -80,13 +80,10 @@ import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
-/** The surface's test tag. */
+/** Test tag for the viewport surface. */
 private const val SURFACE_TAG = "viewportSurface"
 
-/**
- * A stand-in for the render host whose surface is tagged, so a case can right-click it, and counts the presses that
- * reach it.
- */
+/** Stand-in [ViewportHost] with a tagged surface that counts incoming press events. */
 private class TaggedViewportHost : ViewportHost {
 	/** The presses that reached the surface. */
 	var presses = 0
@@ -114,19 +111,15 @@ private class TaggedViewportHost : ViewportHost {
 	}
 }
 
-/**
- * The 2D viewport's context menu, through the real shell: an idle right-click over the surface opens the mode's own
- * rows rather than the area menu, a row runs its command where the pointer was, a gesture live anywhere keeps the menu
- * shut, and the keyboard still reaches the shell once the menu has closed.
- */
+/** Verifies 2D viewport context menus across modes, command execution, active-gesture blocking, and focus return. */
 @OptIn(ExperimentalTestApi::class)
 class ViewportContextMenuTest {
 	/**
-	 * Mounts the shell over the bundled default settings with [session] open and a tagged viewport surface.
+	 * Mounts [EditorShell] with bundled default settings, [session], and a tagged viewport surface.
 	 *
-	 * @param EditorSession session       The open document's session.
-	 * @param Function      resolveLabels Runs in the composition, for a case to read the labels it looks rows up by.
-	 * @return TaggedViewportHost The surface stand-in.
+	 * @param EditorSession session       Open document session.
+	 * @param Function      resolveLabels Composable hook for resolving localized menu labels.
+	 * @return TaggedViewportHost Surface stand-in.
 	 */
 	private fun ComposeUiTest.mount(
 		session: EditorSession,
@@ -230,7 +223,7 @@ class ViewportContextMenuTest {
 			assertEquals(1, host.presses, "the surface still saw the press")
 		}
 
-	/** Object mode's menu opens with the clipboard, and its rows act on the selected objects, which Edit mode's do not. */
+	/** Clipboard rows act on selected objects in Object mode and are disabled without a vertex selection in Edit mode. */
 	@Test
 	fun theClipboardRowsActOnTheSelectedObjectsInObjectModeAlone() =
 		runComposeUiTest {
@@ -281,7 +274,7 @@ class ViewportContextMenuTest {
 			assertEquals(0, rowsReading("Select All of Type"), "the by-kind pairs are Object mode's")
 		}
 
-	/** The clipboard rows stand first, as in Object mode, and Cut is grayed since vertices cannot be deleted. */
+	/** Edit mode lists clipboard rows first with Cut disabled because vertices cannot be deleted via cut. */
 	@Test
 	fun editModeOffersCopyAndPasteAndGraysCut() =
 		runComposeUiTest {
@@ -321,10 +314,7 @@ class ViewportContextMenuTest {
 			assertEquals(0, popups(), "the menu closed behind the pick")
 		}
 
-	/**
-	 * Each by-kind submenu lists its family from the registry the shell registered into: every kind, by the kind
-	 * alone, since the submenu's own row already says what picking one does.
-	 */
+	/** By-kind submenus display short kind labels rather than full palette titles. */
 	@Test
 	fun eachByKindFamilyListsEveryKindByTheKindAlone() =
 		runComposeUiTest {
@@ -344,10 +334,7 @@ class ViewportContextMenuTest {
 			}
 		}
 
-	/**
-	 * A family a pie draws comes in under the title of the command that opens the pie, with the pie's own labels on
-	 * its rows - and never under the family's heading, which reads as the pie's title and not as a menu row.
-	 */
+	/** Pie-backed families appear under their opener command's title using the pie's short row labels. */
 	@Test
 	fun aPiesFamilyComesInUnderItsOpenersTitle() =
 		runComposeUiTest {
@@ -357,7 +344,7 @@ class ViewportContextMenuTest {
 			assertEquals(1, rowsReading("Insert Key"), "only the key command reads this; the key-type pie's title is no row")
 			hoverMenuRow("Insert Key by Type")
 
-			// Counted among the menus' rows alone: the fixture's keyform sheet labels its bone's section Bone too.
+			// Scoped to popups because the keyform sheet also displays a "Bone" label.
 			for (keyType in listOf("Lattice", "Bone", "Opacity", "Colors", "All")) {
 				assertEquals(1, menuRowsReading(keyType), keyType)
 			}
@@ -397,10 +384,7 @@ class ViewportContextMenuTest {
 			assertEquals(tops.sorted(), tops, "top to bottom in the table's order")
 		}
 
-	/**
-	 * The Snap submenu sets the selection's snaps off from the cursor's with a rule: the family's two sections are
-	 * its two blocks, so the gap where one ends and the other begins is wider than the gap between two rows of one.
-	 */
+	/** Snap submenu separates cursor snaps from selection snaps with a divider rule. */
 	@Test
 	fun theSnapSubmenuSetsTheSelectionsSnapsOffWithARule() =
 		runComposeUiTest {
@@ -418,10 +402,7 @@ class ViewportContextMenuTest {
 			assertTrue(acrossTheRule > withinTheCursorsBlock, "no rule between the cursor's snaps and the selection's: $acrossTheRule against $withinTheCursorsBlock")
 		}
 
-	/**
-	 * Object mode's menu offers the Add family under its opener's title, a row per kind of deformer, and a pick makes
-	 * that deformer over the selection.  Add Angle Parameter is listed beside it and grayed until a bone is selected.
-	 */
+	/** Add submenu creates deformers over the selection; Add Angle Parameter enables only when a bone is selected. */
 	@Test
 	fun theAddSubmenuMakesABoneOverTheSelection() =
 		runComposeUiTest {
@@ -446,11 +427,7 @@ class ViewportContextMenuTest {
 			assertEquals(1, rowsReading("Add Angle Parameter", pickable = true), "the new bone is selected, and can take one")
 		}
 
-	/**
-	 * Object mode's menu offers Delete and the Parent family.  Set Parent is offered while the active deformer has
-	 * something selected to take, the binds while art is selected with a deformer of either kind, Clear Parent while
-	 * something selected has a parent, and Delete takes the selection.
-	 */
+	/** Parent submenu and Delete actions reflect current selection hierarchy and parent state. */
 	@Test
 	fun theParentSubmenuAndDeleteActOnTheSelection() =
 		runComposeUiTest {
@@ -500,10 +477,7 @@ class ViewportContextMenuTest {
 			assertTrue(session.selection.value.isEmpty, "and left nothing deleted selected")
 		}
 
-	/**
-	 * Object mode's menu offers the Bone Names family as a submenu, its rows under their short labels, and a pick
-	 * renames the selected bone.
-	 */
+	/** Bone Names submenu lists short labels and renames the selected bone. */
 	@Test
 	fun theBoneNamesSubmenuRenamesTheSelectedBone() =
 		runComposeUiTest {
@@ -539,11 +513,7 @@ class ViewportContextMenuTest {
 			assertEquals(0, popups(), "and closed the menu")
 		}
 
-	/**
-	 * Edit mode's menu lists the Vertex Groups family under the title of the command that opens its pie, and the
-	 * Weights family beside it.  The fixture's mesh has no group: Assign has nothing to set a weight in, Deselect can
-	 * still take the parent's vertices out of the selection, and with no weight to work on the Weights row is grayed.
-	 */
+	/** Edit mode lists Vertex Groups and Weights; Weights is disabled when the mesh has no vertex groups. */
 	@Test
 	fun editModeOffersTheVertexGroupsAndTheWeightTools() =
 		runComposeUiTest {
@@ -571,7 +541,7 @@ class ViewportContextMenuTest {
 			assertEquals(1, menuRowsReading(deselect, pickable = true))
 		}
 
-	/** Object mode lists the weight tools too, which there take a whole drawable, and leaves the group's own commands to Edit mode. */
+	/** Object mode lists weight tools for whole drawables and omits vertex-group commands. */
 	@Test
 	fun objectModeOffersTheWeightToolsAlone() =
 		runComposeUiTest {
@@ -682,9 +652,9 @@ class ViewportContextMenuTest {
 	}
 
 	/**
-	 * Settings over the bundled defaults and an empty in-memory config directory - a first run's.
+	 * Loads settings from bundled defaults with an empty in-memory config directory.
 	 *
-	 * @return Settings The loaded settings.
+	 * @return Settings Loaded settings.
 	 */
 	private fun bundledSettings(): Settings {
 		val fileSystem = FakeFileSystem()

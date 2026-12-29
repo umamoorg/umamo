@@ -22,11 +22,7 @@ import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
-/**
- * What the sheet's pointer gestures do to the keys, the key selection, the pose, and the undo stack: a
- * click on a mark, Shift+click, a drag of one mark, a drag of a selection, a folded group's summary marks,
- * a press on empty track, and folding a section or a group.
- */
+/** Verifies pointer gestures on the keyform sheet: selection, dragging, summaries, scrubbing, and folding. */
 @OptIn(ExperimentalTestApi::class)
 class KeyformSheetGestureTest {
 	private val geometryKey0 = TrackKeyRef(PanelIds.bodyX, SheetRows.GEOMETRY, 0)
@@ -64,10 +60,7 @@ class KeyformSheetGestureTest {
 			assertEquals(setOf(geometryKey0), harness.session.keySelection.value, "a second one takes it back out")
 		}
 
-	/**
-	 * A selected key dragged past its neighbour lands on a new ordinal, and the selection goes with it, in
-	 * one step that one undo reverses whole.
-	 */
+	/** Dragging a selected key past its neighbor updates its ordinal and keeps it selected as one undo step. */
 	@Test
 	fun aSelectedMarkDraggedPastItsNeighbourKeepsTheSelectionOnIt() =
 		runComposeUiTest {
@@ -93,10 +86,7 @@ class KeyformSheetGestureTest {
 			assertEquals(setOf(geometryKey0), harness.session.keySelection.value, "undo puts the selection back on the key")
 		}
 
-	/**
-	 * In Edit mode, which changes no key, a dragged mark stays where it is: the press is a click on it, which selects
-	 * its key and moves nothing.
-	 */
+	/** In Edit mode, dragging a mark selects it without moving any key. */
 	@Test
 	fun inEditModeADraggedMarkStaysAndIsSelected() =
 		runComposeUiTest {
@@ -116,10 +106,7 @@ class KeyformSheetGestureTest {
 			assertEquals(setOf(geometryKey0), harness.session.keySelection.value, "the press selected the key under it")
 		}
 
-	/**
-	 * An unselected key dragged while other keys are selected replaces the selection as the drag starts, as a
-	 * click on it would, and moves alone, in one step that one undo reverses whole.
-	 */
+	/** Dragging an unselected key replaces the selection and moves only that key as one undo step. */
 	@Test
 	fun anUnselectedMarkDraggedReplacesTheSelection() =
 		runComposeUiTest {
@@ -153,10 +140,7 @@ class KeyformSheetGestureTest {
 			assertEquals(setOf(geometryKey2, opacityKey0), harness.session.keySelection.value, "undo brings the selection back")
 		}
 
-	/**
-	 * Dragging one mark of a selection drags them all: while the button is held only the drawing moves, and
-	 * the release commits every key as one step.
-	 */
+	/** Dragging a selected mark previews and commits all selected keys together on release. */
 	@Test
 	fun aSelectionDragsTogetherAndCommitsOnRelease() =
 		runComposeUiTest {
@@ -225,10 +209,7 @@ class KeyformSheetGestureTest {
 			assertEquals(0f, harness.committed(PanelIds.bodyX))
 		}
 
-	/**
-	 * An unselected summary mark dragged selects every key it stands for as the drag starts, in place of the
-	 * selection, and drags them together, in one step that one undo reverses whole.
-	 */
+	/** Dragging an unselected summary mark selects and moves all its member keys as one undo step. */
 	@Test
 	fun anUnselectedSummaryDragSelectsAndMovesItsKeys() =
 		runComposeUiTest {
@@ -307,7 +288,7 @@ class KeyformSheetGestureTest {
 			assertEquals(-5f, harness.committed(PanelIds.bodyX), "and the pose")
 		}
 
-	/** A Shift press on empty track scrubs and keeps the selection, so a near miss while building one costs nothing. */
+	/** A Shift-press on empty track scrubs the pose without clearing the key selection. */
 	@Test
 	fun aShiftPressOnEmptyTrackKeepsTheSelection() =
 		runComposeUiTest {
@@ -352,10 +333,7 @@ class KeyformSheetGestureTest {
 			assertEquals(1, sheetCountOfText("a"), "its group row stays")
 		}
 
-	/**
-	 * A value held on a channel the section's parameter does not key lists its owner, opened so the row's ring shows;
-	 * folded again while it still holds, the group stays folded.
-	 */
+	/** A held preview value on an unkeyed channel opens its owner's group row; refolding persists. */
 	@Test
 	fun aHeldValueListsItsRowOpened() =
 		runComposeUiTest {
@@ -374,7 +352,7 @@ class KeyformSheetGestureTest {
 			assertTrue(SheetRows.DRAWABLE !in harness.sheetViewState.expandedKeys, "folding it again holds")
 		}
 
-	/** A scrub of a channel keyed nowhere previews in the viewport but lists nothing, since its release writes the static. */
+	/** Scrubbing a channel with no keys previews without adding a sheet row. */
 	@Test
 	fun aScrubOfAChannelKeyedNowhereListsNothing() =
 		runComposeUiTest {

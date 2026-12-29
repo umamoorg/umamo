@@ -55,16 +55,9 @@ import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 
 /**
- * Pastes objects of another document, with their art, and exports the result as a CMO3: into an opened one, into one with
- * a narrower parameter, and a whole puppet into a new document.  The copy is of the same model with its artwork files
- * somewhere else, so every id in it is taken in an opened document and none of its art is the document's own.  Vertices
- * pasted into another mesh are exported the same way.
+ * End-to-end gate pasting objects, art, and vertices across documents and exporting to CMO3.
  *
- * Read back, each drawable with something pasted has its art and draws as the session draws it, what was there is
- * unchanged, and an unedited export of the file is byte-identical.  Each CMO3 is written to build/pasted-art for
- * Cmo3ShapeGateTest and the official editor.
- *
- * Skips without the corpus sample.
+ * Writes exported files to `build/pasted-art` for shape-gate and official-editor inspection.  Skips without `cmo3.sample`.
  */
 class PastedArtCmo3ExportGateTest {
 	@get:Rule
@@ -72,10 +65,10 @@ class PastedArtCmo3ExportGateTest {
 
 	private val sample: File? = System.getProperty("cmo3.sample")?.let(::File)?.takeIf { it.isFile }
 
-	/** A warp with everything under it, as Copy keeps it. */
+	/** Warp deformer copy paired with its descendant drawables. */
 	private class CopiedWarp(val warp: Deformer.Warp, val drawables: List<DrawableId>, val objects: ObjectCopy)
 
-	/** The other world origin puts the paste beside what it is a copy of.  One of its tiles comes from no file. */
+	/** Shifts world origin to place the paste beside the originals, with one tile detached from its source file. */
 	@Test
 	fun artPastedIntoAnOpenedDocumentExportsAndReopens() =
 		runBlocking {
@@ -93,7 +86,7 @@ class PastedArtCmo3ExportGateTest {
 				assertEquals(document.puppet.atlas.tiles.size + arm.objects.model.atlas.tiles.size, after.atlas.tiles.size, "every tile is art of its own")
 				val beside = worldsAt(document.puppet, emptyMap(), originals).map { world -> FloatArray(world.size) { component -> world[component] + if (component % 2 == 0) 120f else 80f } }
 				val restDrift = worstDrift(beside, worldsAt(after, emptyMap(), pasted))
-				// Each parent left behind is baked into the warp in turn, which rounds.
+				// Baking dropped parent warps into the child warp introduces minor rounding.
 				assertTrue(restDrift <= 0.2f, "the paste rests as far from the origin as it did ($restDrift px)")
 
 				val reopened = exportedAndReopened(file, "PastedArt")
@@ -103,7 +96,7 @@ class PastedArtCmo3ExportGateTest {
 			}
 		}
 
-	/** This document's range is half of the copied one, so half the pasted keys are where no pose reaches them. */
+	/** Pastes keys outside the target document's narrower parameter range. */
 	@Test
 	fun keysPastTheRangeOfAnOpenedDocumentsParameterExportAndReopen() =
 		runBlocking {
@@ -128,7 +121,7 @@ class PastedArtCmo3ExportGateTest {
 			}
 		}
 
-	/** With nothing in the way the copy is the puppet itself, but for where its art is on the pages. */
+	/** Pastes an entire puppet into a blank document, expecting only atlas tiles and UVs to differ. */
 	@Test
 	fun aWholePuppetPastedIntoANewDocumentExportsAndReopens() =
 		runBlocking {
@@ -159,15 +152,15 @@ class PastedArtCmo3ExportGateTest {
 			}
 		}
 
-	/** Most of a mesh, with an edge of no face and a vertex alone, into one with keys in a warp and into one weighted to bones. */
+	/** Pastes partial meshes (including a loose edge and isolated vertex) into keyed and skinned meshes. */
 	@Test
 	fun verticesPastedIntoAnotherMeshExportAndReopen() = assertPastedVerticesExport("PastedVertices", ExistingMesh.Keep)
 
-	/** The same in place of those meshes, and most of a glued mesh in place of the whole of it, which takes over some of its glue. */
+	/** Replaces target meshes with pasted vertices while preserving glued vertices. */
 	@Test
 	fun verticesPastedInPlaceOfAnotherMeshExportAndReopen() = assertPastedVerticesExport("ReplacedVertices", ExistingMesh.Replace)
 
-	/** One paste of vertices: what is copied, and the drawable whose mesh it goes into. */
+	/** Vertex paste test case pairing source and target drawables. */
 	private class MeshPaste(val source: Drawable, val target: Drawable, val fromAnotherDocument: Boolean)
 
 	private fun assertPastedVerticesExport(name: String, existingMesh: ExistingMesh) =
@@ -218,8 +211,7 @@ class PastedArtCmo3ExportGateTest {
 				val namesPastedInto = pastedInto.map { drawable -> drawable.name }.toSet()
 				val reducedWeights = skinned?.let { drawable -> ExportNotice.UnsupportedChange(ExportEntityCategory.Drawable, null, ExportNoticeReason.SkinWeightsReduced(listOf(drawable.name))) }
 				val notices = ArrayList<ExportNotice>()
-				// A mesh with other vertices than it was imported with is always named.  Faces across several bones can have weights the file cannot hold.
-				// A deform path of the file does not fit a mesh whose vertices were replaced.
+				// Edited meshes emit WeldDivergence; replaced meshes may also drop deform paths and reduce skin weights.
 				val reopened =
 					exportedAndReopened(file, name) { notice ->
 						notices.add(notice)
@@ -234,7 +226,7 @@ class PastedArtCmo3ExportGateTest {
 					assertContentEquals(expected.looseEdges, actual.looseEdges)
 					assertEquals(gluedPlacesOf(after, drawableId), gluedPlacesOf(reopened.puppet, drawableId), "${drawableId.raw} is glued at the same vertices")
 
-					// The file has a skinned mesh segment by segment, so its faces come back in the order of those.
+					// Skinned meshes are stored per segment, so face ordering differs on reload.
 					if (drawableId == skinned?.id) {
 						assertEquals(facesOf(expected), facesOf(actual))
 					} else {
@@ -280,7 +272,7 @@ class PastedArtCmo3ExportGateTest {
 		return file to opened(file.readBytes(), file.name, file.path)
 	}
 
-	/** Pastes [objects] with the art of the document they are from, and gives what each became. */
+	/** Pastes [objects] with source art from [from] and returns the original-to-pasted target mapping. */
 	private suspend fun OpenDocumentWindow.pasted(objects: ObjectCopy, from: PuppetDocument): Map<SelectionTarget, SelectionTarget> {
 		val clipboard = EditorClipboard().apply { content = ClipboardContent.Objects(objects, DocumentKey(), from.artRasters) }
 		paste(clipboard)
@@ -331,7 +323,7 @@ class PastedArtCmo3ExportGateTest {
 		return assertNotNull(model.vertexCopyOf(drawable.id, (faces + edge + alone).distinct().toIntArray(), faces.toIntArray(), edge.toIntArray(), worldsAt(model, emptyMap(), listOf(drawable.id)).single()))
 	}
 
-	/** Exports the document to the build folder and opens the file, which has everything in it and exports unedited as itself. */
+	/** Exports to `build/pasted-art`, reopens, and asserts an unedited re-export keeps `main.xml` byte-identical. */
 	private suspend fun OpenDocumentWindow.exportedAndReopened(sample: File, name: String, expected: (ExportNotice) -> Boolean = { false }): Cmo3Document {
 		val exportedBytes = export(expected)
 		val exportFile = File("build/pasted-art/${sample.nameWithoutExtension}${name}ExportTest.cmo3")
@@ -358,7 +350,7 @@ class PastedArtCmo3ExportGateTest {
 		assertTrue(drift <= 1e-2f, "they are drawn where they were ($drift px)")
 	}
 
-	/** [model] as another document has it: the same ids, over artwork files that are not this one's. */
+	/** Returns a copy of [model] with all source files relocated so nothing matches the target document. */
 	private fun elsewhere(model: PuppetModel): PuppetModel = model.copy(sources = model.sources.map { source -> source.copy(path = "/elsewhere/${source.name}", contentHash = null) })
 
 	/** The warp with the most art under it, among those with 3 to 12 drawables that all have a tile. */

@@ -18,27 +18,23 @@ import org.umamo.runtime.model.PuppetModel
 import org.umamo.runtime.model.deformerChain
 import org.umamo.runtime.model.withDerivedRenderRoot
 
-/** The keys of something that names a parameter and has none on it. */
+/** Empty key array for parameters referenced without keys (e.g. blend-shape limits). */
 private val NO_KEYS = FloatArray(0)
 
 /**
- * Copied objects, with everything a paste needs to put them into a puppet.
+ * Copied objects with the context needed to paste them into a puppet.
  *
- * [model] shares its contents with the document they were copied from, which is safe because a model never changes, so
- * no later edit reaches a copy.  Its objects keep the ids they had there.  A reference to something that was not
- * copied is left as it was, for the paste to resolve.
+ * [model] is immutable, so sharing contents with the source document isolates the copy from later edits.  Copied objects
+ * keep their original ids; references to uncopied objects remain intact for paste-time resolution.
  *
- * @property PuppetModel                model         The copied parts and drawables, the copied deformers and the parents
- *   above them, and the glue, parameters, art tiles, and artwork entries those use.  The parameters have the panel groups
- *   they were in and the links between them.
- * @property List<DeformerId>           deformerIds   The deformers of [model] that were copied.  The others are there only
- *   to say where the art was, should its parent be gone by the time of the paste.
- * @property Set<SelectionTarget>       targets       Everything that was copied, what a copied part brought included.
- * @property SelectionTarget            active        The one of [targets] whose pasted object is to be the active one.
- * @property Map<OrgChild, PlaceInTree> places        Where each part and drawable at [model]'s top level was in the
- *   document.  One the parts tree did not list has no entry.
- * @property List<DeformerId>           deformerOrder Every deformer the document had, copied or not, in its order.  Only
- *   the copied ones in a copy put together by [objectCopyFrom].
+ * @property PuppetModel                model         Copied parts, drawables, deformers (with ancestor parents), glue,
+ *   parameters (with groups and links), art tiles, and source entries.
+ * @property List<DeformerId>           deformerIds   Copied deformers in [model], excluding ancestor-only context deformers.
+ * @property Set<SelectionTarget>       targets       All copied targets, including descendants pulled in by copied parts.
+ * @property SelectionTarget            active        Copied target whose paste becomes active.
+ * @property Map<OrgChild, PlaceInTree> places        Original parts-tree positions for top-level items in [model].
+ * @property List<DeformerId>           deformerOrder Full source deformer order, or only copied deformers when loaded
+ *   via [objectCopyFrom].
  */
 class ObjectCopy(
 	val model: PuppetModel,
@@ -49,14 +45,14 @@ class ObjectCopy(
 	val deformerOrder: List<DeformerId>,
 )
 
-/** Whether bones are all that was copied, which is all that can be pasted while bones are edited. */
+/** Whether the copy contains only bones. */
 val ObjectCopy.holdsOnlyBones: Boolean get() = targets.all(model::isBone)
 
 /**
- * Where a part or drawable was in the parts tree.
+ * Original position of a part or drawable in the parts tree.
  *
- * @property PartId?        container The part that held it, or null for the top level.
- * @property List<OrgChild> siblings  Everything [container] held, itself included, in order.
+ * @property PartId?        container Parent part id, or null for the top level.
+ * @property List<OrgChild> siblings  Ordered children of [container], including this item.
  */
 class PlaceInTree(
 	val container: PartId?,
@@ -64,13 +60,12 @@ class PlaceInTree(
 )
 
 /**
- * Copies the objects [targets] names.  A part brings its sub-parts and drawables, and not the deformers filed in it.
- * A deformer brings nothing with it.  A drawable with no mesh is copied only with a part it is in.
+ * Copies [targets] from this model.  Parts include descendant parts and drawables (excluding deformers filed under
+ * them).  Deformers copy alone.  Meshless drawables are included only via an enclosing part.
  *
- * @param Collection<SelectionTarget> targets The objects, in the order their copies are to be numbered.
- * @param SelectionTarget?            active  The active one of them.  The last one copied stands in for one that is not
- *   among them.
- * @return ObjectCopy? The copy, or null when [targets] names nothing that can be copied.
+ * @param Collection<SelectionTarget> targets Targets to copy, in numbering order.
+ * @param SelectionTarget?            active  Active target, falling back to the last copied target.
+ * @return ObjectCopy? The copy, or null if nothing in [targets] is copyable.
  */
 fun PuppetModel.objectCopyOf(targets: Collection<SelectionTarget>, active: SelectionTarget? = null): ObjectCopy? {
 	val drawableById = drawables.associateBy { drawable -> drawable.id }
@@ -79,9 +74,9 @@ fun PuppetModel.objectCopyOf(targets: Collection<SelectionTarget>, active: Selec
 	val deformerIds = LinkedHashSet<DeformerId>()
 
 	/**
-	 * Takes a part and everything under it, or a drawable.
+	 * Collects a drawable, or a part and its descendants.
 	 *
-	 * @param OrgChild child The part or drawable.
+	 * @param OrgChild child Part or drawable to collect.
 	 */
 	fun take(child: OrgChild) {
 		when (child) {
@@ -143,8 +138,7 @@ fun PuppetModel.objectCopyOf(targets: Collection<SelectionTarget>, active: Selec
 			rootChildren = inPanelOrder(copiedChildren - heldChildren),
 			rootPartId = null,
 			glues = glues.filter { glue -> glue.meshA in drawableIds && glue.meshB in drawableIds },
-			// The pages stay although most of what was packed on them is not here: a placement means nothing without the
-			// size of its page.
+			// Retain atlas pages so tile placements keep their page dimensions.
 			atlas = atlas.copy(tiles = tiles),
 			sources = sources.filter { source -> source.id in sourceIds },
 		)
@@ -167,14 +161,13 @@ fun PuppetModel.objectCopyOf(targets: Collection<SelectionTarget>, active: Selec
 }
 
 /**
- * Copied objects put together again from an [ObjectCopy.model] that was saved without the document it is from.  Where
- * they were in that document is not known, so they can only be pasted into another one.
+ * Reconstructs an [ObjectCopy] from a serialized [ObjectCopy.model] without source-document tree positions.
  *
- * @param PuppetModel      model         The model.
- * @param List<DeformerId> deformerIds   The deformers of it that were copied, the others being parents above them.
- * @param List<DeformerId> deformerOrder The copied ones in the order the document had them.
- * @param SelectionTarget  active        The object whose pasted object is to be the active one.
- * @return ObjectCopy? The copy, or null when [model] does not have what the others name.
+ * @param PuppetModel      model         Serialized copy model.
+ * @param List<DeformerId> deformerIds   Copied deformer ids in [model], excluding ancestor-only deformers.
+ * @param List<DeformerId> deformerOrder Copied deformer ids in source document order.
+ * @param SelectionTarget  active        Active copied target.
+ * @return ObjectCopy? Reconstructed copy, or null if the arguments are inconsistent with [model].
  */
 fun objectCopyFrom(model: PuppetModel, deformerIds: List<DeformerId>, deformerOrder: List<DeformerId>, active: SelectionTarget): ObjectCopy? {
 	val targets = targetsOf(model.parts.map { part -> part.id }, model.drawables.map { drawable -> drawable.id }, deformerIds)
@@ -187,12 +180,12 @@ fun objectCopyFrom(model: PuppetModel, deformerIds: List<DeformerId>, deformerOr
 }
 
 /**
- * Copied objects as a selection names them.
+ * Builds the combined [SelectionTarget] set for copied parts, drawables, and deformers.
  *
- * @param Collection<PartId>     partIds     The parts.
- * @param Collection<DrawableId> drawableIds The drawables.
- * @param Collection<DeformerId> deformerIds The deformers.
- * @return Set<SelectionTarget> The objects, in that order.
+ * @param Collection<PartId>     partIds     Part ids.
+ * @param Collection<DrawableId> drawableIds Drawable ids.
+ * @param Collection<DeformerId> deformerIds Deformer ids.
+ * @return Set<SelectionTarget> Combined target set in parts, drawables, deformers order.
  */
 private fun targetsOf(partIds: Collection<PartId>, drawableIds: Collection<DrawableId>, deformerIds: Collection<DeformerId>): Set<SelectionTarget> =
 	buildSet {
@@ -202,10 +195,10 @@ private fun targetsOf(partIds: Collection<PartId>, drawableIds: Collection<Drawa
 	}
 
 /**
- * Whether [targets] names anything a copy takes ([objectCopyOf]).
+ * Returns whether [targets] contains at least one object copyable by [objectCopyOf].
  *
- * @param Collection<SelectionTarget> targets The objects.
- * @return Boolean True when it does.
+ * @param Collection<SelectionTarget> targets Candidate targets.
+ * @return Boolean Whether any target can be copied.
  */
 fun PuppetModel.canCopyObjects(targets: Collection<SelectionTarget>): Boolean =
 	targets.any { target ->
@@ -217,18 +210,18 @@ fun PuppetModel.canCopyObjects(targets: Collection<SelectionTarget>): Boolean =
 	}
 
 /**
- * Parts and drawables in the order the Outliner lists them, those it does not list at the end.
+ * Orders [children] to match the Outliner traversal, appending any unlisted items at the end.
  *
- * @param Set<OrgChild> children The parts and drawables.
- * @return List<OrgChild> The same ones, ordered.
+ * @param Set<OrgChild> children Items to order.
+ * @return List<OrgChild> Ordered items.
  */
 private fun PuppetModel.inPanelOrder(children: Set<OrgChild>): List<OrgChild> {
 	val listed = LinkedHashSet<OrgChild>()
 
 	/**
-	 * Lists a child and everything under it, once.
+	 * Visits [child] and its descendants once.
 	 *
-	 * @param OrgChild child The child.
+	 * @param OrgChild child Current node.
 	 */
 	fun list(child: OrgChild) {
 		if (listed.add(child) && child is OrgChild.Part) {
@@ -242,9 +235,9 @@ private fun PuppetModel.inPanelOrder(children: Set<OrgChild>): List<OrgChild> {
 }
 
 /**
- * This model without the parameters nothing in it is keyed on, and without the links and panel groups that leaves empty.
+ * Removes parameters unused by any keyform, along with orphaned links and empty panel groups.
  *
- * @return PuppetModel The model.
+ * @return PuppetModel Filtered model.
  */
 internal fun PuppetModel.withOnlyUsedParameters(): PuppetModel {
 	val used = parameterIdsInUse()
@@ -257,10 +250,10 @@ internal fun PuppetModel.withOnlyUsedParameters(): PuppetModel {
 }
 
 /**
- * These nodes of the Parameters panel with only some of the parameters, and without the groups that leaves empty.
+ * Filters parameter tree nodes to [ids], dropping groups that become empty.
  *
- * @param Set<ParameterId> ids The parameters to keep.
- * @return List<ParameterNode> The nodes left.
+ * @param Set<ParameterId> ids Parameter ids to keep.
+ * @return List<ParameterNode> Filtered nodes.
  */
 private fun List<ParameterNode>.keepingOnly(ids: Set<ParameterId>): List<ParameterNode> =
 	mapNotNull { node ->
@@ -271,33 +264,33 @@ private fun List<ParameterNode>.keepingOnly(ids: Set<ParameterId>): List<Paramet
 	}
 
 /**
- * Every parameter something in this model is keyed on ([forEachKeyedParameter]).
+ * Returns every parameter id referenced in this model ([forEachKeyedParameter]).
  *
- * @return Set<ParameterId> The parameters in use.
+ * @return Set<ParameterId> Parameter ids in use.
  */
 internal fun PuppetModel.parameterIdsInUse(): Set<ParameterId> = buildSet { forEachKeyedParameter { id, _ -> add(id) } }
 
 /**
- * Visits every place in this model that is keyed on a parameter: the geometry keys, channel tracks, and blend shapes with
- * their limits of each object, the keyed offsets of a skin, and the intensity track of a glue.
+ * Visits every parameter-keyed site in this model: geometry grids, channel tracks, blend shapes and their limits, skin
+ * influence offset grids, and glue intensity tracks.
  *
- * @param Function visit Given the parameter and the keys on it, which are none for a blend shape's limit.
+ * @param Function visit Receives each parameter id and its keys (empty for blend-shape limits).
  */
 internal fun PuppetModel.forEachKeyedParameter(visit: (ParameterId, FloatArray) -> Unit) {
 	/**
-	 * Visits the parameters a keyform grid is keyed on.
+	 * Visits each axis of [grid].
 	 *
-	 * @param KeyformGrid<*>? grid The grid, or null for none.
+	 * @param KeyformGrid<*>? grid Grid to visit, or null.
 	 */
 	fun visitAxes(grid: KeyformGrid<*>?) {
 		grid?.axes?.forEach { axis -> visit(axis.parameterId, axis.keys) }
 	}
 
 	/**
-	 * Visits the parameters an object's channel tracks and blend shapes are keyed on.
+	 * Visits all channel-grid axes and blend shapes.
 	 *
-	 * @param ChannelGrids               channelGrids The tracks.
-	 * @param List<BlendShapeBinding<*>> blendShapes  The blend shapes.
+	 * @param ChannelGrids               channelGrids Channel grids.
+	 * @param List<BlendShapeBinding<*>> blendShapes  Blend-shape bindings.
 	 */
 	fun visitTracks(channelGrids: ChannelGrids, blendShapes: List<BlendShapeBinding<*>>) {
 		channelGrids.allAxes().forEach { axis -> visit(axis.parameterId, axis.keys) }

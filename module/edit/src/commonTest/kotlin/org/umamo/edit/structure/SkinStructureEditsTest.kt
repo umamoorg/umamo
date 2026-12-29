@@ -34,14 +34,9 @@ import kotlin.test.assertSame
 import kotlin.test.assertTrue
 
 /**
- * Pins what the structural edits do to a skin: deleting a deformer drops its influence, so its weight goes back
- * to the parent, and so does setting a drawable's parent to a deformer it is weighted to; a duplicate keeps its
- * source's skin, pointed at the copies of whichever of its deformers were copied with it; and deleting a
- * parameter collapses each influence's offsets as it collapses a drawable's keyforms, leaving no axis that names
- * the parameter.
- *
- * The fixture is one triangle weighted to bones A and B, at the root unless a test puts it under bone P, which
- * sits under A.
+ * Verifies how structural edits update skins: deleting a deformer or reparenting under an influence
+ * drops that influence, duplication clones skins and remaps copied bones, and deleting a parameter
+ * collapses influence offset grids.
  */
 class SkinStructureEditsTest {
 	private val paramA = ParameterId("A")
@@ -51,14 +46,14 @@ class SkinStructureEditsTest {
 	private val boneP = DeformerId("P")
 	private val mesh = DrawableMesh.withLocalEqualToCanvas(floatArrayOf(0f, 0f, 2f, 0f, 0f, 2f), FloatArray(6), intArrayOf(0, 1, 2))
 
-	/** Bone B's offsets: at rest on the first key, moved on the second. */
+	/** Bone B's offsets: zero on the first key, non-zero on the second. */
 	private val movedDeltas = floatArrayOf(7f, 0f, 9f, 0f)
 
 	/**
-	 * A grid over the test parameter at two keys, zero on the first and [movedDeltas] on the second.
+	 * Builds a two-key offset grid over paramA, zero at [firstKey] and [movedDeltas] at 1.
 	 *
-	 * @param Float firstKey The first key's value.
-	 * @return KeyformGrid<MeshDeltaForm> The grid.
+	 * @param Float firstKey First key position.
+	 * @return KeyformGrid<MeshDeltaForm> Offset grid.
 	 */
 	private fun offsetsFrom(firstKey: Float): KeyformGrid<MeshDeltaForm> =
 		KeyformGrid(
@@ -69,28 +64,28 @@ class SkinStructureEditsTest {
 	private val influenceA = SkinInfluence(boneA, intArrayOf(0, 1), floatArrayOf(0.5f, 0.25f), floatArrayOf(10f, 0f, 12f, 0f))
 
 	/**
-	 * Bone B's influence, with offsets keyed from [firstKey].
+	 * Returns bone B's influence with offsets starting at [firstKey].
 	 *
-	 * @param Float firstKey The offsets' first key.
+	 * @param Float firstKey First offset key position.
 	 * @return SkinInfluence The influence.
 	 */
 	private fun influenceB(firstKey: Float = 0f): SkinInfluence = SkinInfluence(boneB, intArrayOf(1, 2), floatArrayOf(0.5f, 1f), floatArrayOf(20f, 0f, 22f, 0f), offsetsFrom(firstKey))
 
 	/**
-	 * A bone with no keys.
+	 * Creates an unkeyed rotation deformer.
 	 *
-	 * @param DeformerId  id     The bone.
-	 * @param DeformerId? parent Its parent.
+	 * @param DeformerId  id     Bone id.
+	 * @param DeformerId? parent Parent deformer id.
 	 * @return Deformer.Rotation The bone.
 	 */
 	private fun bone(id: DeformerId, parent: DeformerId? = null): Deformer.Rotation = Deformer.Rotation(id, id.raw, parent = parent, partId = null, baseAngle = 0f, geometryGrid = null)
 
 	/**
-	 * The fixture model.
+	 * Builds the fixture model.
 	 *
-	 * @param DeformerId?  parent The triangle's parent deformer.
-	 * @param SkinBinding? skin   The triangle's skin.
-	 * @return PuppetModel The model.
+	 * @param DeformerId?  parent Triangle's parent deformer.
+	 * @param SkinBinding? skin   Triangle's skin binding.
+	 * @return PuppetModel The test model.
 	 */
 	private fun model(parent: DeformerId? = null, skin: SkinBinding? = SkinBinding(listOf(influenceA, influenceB()))): PuppetModel =
 		PuppetModel(
@@ -103,16 +98,16 @@ class SkinStructureEditsTest {
 		)
 
 	/**
-	 * The deformers a drawable's skin names, in the skin's order.
+	 * Returns skin influence deformer ids in order, or null if unskinned.
 	 *
-	 * @param PuppetModel edited The model.
-	 * @param DrawableId  id     The drawable.
-	 * @return List<DeformerId>? The deformers, or null when the drawable has no skin.
+	 * @param PuppetModel edited Target model.
+	 * @param DrawableId  id     Drawable id.
+	 * @return List<DeformerId>? Influence ids, or null.
 	 */
 	private fun influencesOf(edited: PuppetModel, id: DrawableId = drawableId): List<DeformerId>? =
 		edited.drawables.first { drawable -> drawable.id == id }.skin?.influences?.map { influence -> influence.deformerId }
 
-	/** Deleting a bone drops its influence and leaves the others as they were; the last one takes the skin with it. */
+	/** Deleting a bone drops its influence; deleting the last removes the skin binding. */
 	@Test
 	fun deletingADeformerDropsItsInfluence() {
 		val source = model()
@@ -124,7 +119,7 @@ class SkinStructureEditsTest {
 		assertSame(source.drawables.single(), source.withDeformerDeleted(boneP, emptyMap()).drawables.single(), "a bone the skin does not name leaves the drawable alone")
 	}
 
-	/** A drawable re-homed under a bone it is weighted to loses that influence: a parent is no influence of its own drawable. */
+	/** Re-homing a drawable under one of its influences drops that influence. */
 	@Test
 	fun aDrawableRehomedUnderItsOwnInfluenceLosesThatInfluence() {
 		val rehomed = model(parent = boneP).withDeformerDeleted(boneP, emptyMap())
@@ -133,7 +128,7 @@ class SkinStructureEditsTest {
 		assertEquals(listOf(boneB), influencesOf(rehomed), "and its weight on bone A is its parent's now")
 	}
 
-	/** Setting a drawable's parent to a bone it is weighted to drops that influence, by the rule a re-homing follows. */
+	/** Reparenting a drawable under one of its influences drops that influence. */
 	@Test
 	fun aDrawableSetUnderABoneItIsWeightedToLosesThatInfluence() {
 		val bound = model().withDrawableParentDeformer(drawableId, boneB, localPositions = null)
@@ -149,7 +144,7 @@ class SkinStructureEditsTest {
 		assertEquals(listOf(boneA, boneB), influencesOf(unbound), "and neither does no parent at all")
 	}
 
-	/** A duplicated drawable keeps its skin, with rest positions and offset cells of its own. */
+	/** Duplicating a drawable clones its rest positions and offset cells while sharing indices and weights. */
 	@Test
 	fun aDuplicateKeepsItsSkinWithRestPositionsOfItsOwn() {
 		val copied = assertNotNull(model().withObjectsDuplicated(listOf(SelectionTarget.Drawable(drawableId))))
@@ -174,7 +169,7 @@ class SkinStructureEditsTest {
 		assertSame(originalCell.form, copyCell.form, "holding the forms its source's hold")
 	}
 
-	/** Copied together with one of its bones, a drawable's copy is weighted to that bone's copy and to the other bone itself. */
+	/** Copying a drawable alongside a bone remaps that influence to the bone's copy. */
 	@Test
 	fun aCopySkinNamesTheCopiedBones() {
 		val session = EditorSession(model())
@@ -195,7 +190,7 @@ class SkinStructureEditsTest {
 		assertTrue(alone.model.value.drawables.none { drawable -> drawable.skin?.influences?.any { influence -> influence.deformerId == aloneCopy } == true }, "a bone copied alone influences nothing")
 	}
 
-	/** Deleting a parameter collapses an influence's offsets to their slice at its default, and names the drawable when that moves its rest. */
+	/** Deleting a parameter collapses offset grids at default and reports drawables whose rest shape changes. */
 	@Test
 	fun deletingAParameterCollapsesAnInfluencesOffsets() {
 		val source = model()

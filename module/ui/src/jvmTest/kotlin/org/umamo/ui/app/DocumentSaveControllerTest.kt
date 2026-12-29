@@ -35,20 +35,17 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 /**
- * Pins the unsaved-changes gate in front of a document replace and a quit.
+ * Verifies unsaved-changes prompts for document replacement and exit.
  *
- * The case that matters most is the first.  The file commands register once and the exit guard installs
- * once, at launch, when no document is open - so a gate that remembered the document it was made with
- * would find nothing to ask about for the rest of the run, and Ctrl+O would replace a dirty document with
- * no prompt at all while the File menu's own row asked correctly.  The controller reads the document that
- * is open NOW, and that is what these hold it to.
+ * File commands and the exit guard are created once at launch with no document open, so the
+ * controller must read the currently open document instead of capturing the initial one.
  */
 @OptIn(ExperimentalCoroutinesApi::class)
 class DocumentSaveControllerTest {
 	/**
-	 * Opens a new document in [fixture] and edits it, so it has changes to lose.
+	 * Replaces the document in [fixture] with a blank document and dirties it.
 	 *
-	 * @param AppControllerFixture fixture The fixture whose open document is replaced.
+	 * @param AppControllerFixture fixture Fixture to update.
 	 */
 	private fun openADirtyDocument(fixture: AppControllerFixture) {
 		fixture.context = AppControllerFixture.contextFor(newBlankDocument())
@@ -61,7 +58,7 @@ class DocumentSaveControllerTest {
 	fun aGateMadeAtLaunchAsksAboutTheDocumentOpenNow() =
 		runTest {
 			val fixture = AppControllerFixture(this)
-			// Made with no document open, as the app makes it at launch.
+			// Created with no document open, matching launch order.
 			val save = DocumentSaveController(fixture.services)
 			var proceeded = 0
 
@@ -114,7 +111,7 @@ class DocumentSaveControllerTest {
 			save.confirmIfDirty {}
 			assertNotNull(assertIs<DirtyDocumentPrompt>(fixture.argumentsOf("document.confirmReplace").single()).save, "a saveable document offers Save")
 
-			// A document that opened read-only can be edited but never saved, so its prompt is discard-or-cancel.
+			// Read-only documents can be edited in memory but cannot be saved back.
 			val load = loadDocument(umaBytesWithUnknownRequiredEntry(), "rig.uma", "/rigs/rig.uma")
 			val readOnly = assertIs<UmaDocument>(assertIs<DocumentLoad.Loaded>(load).document)
 			fixture.context = AppControllerFixture.contextFor(readOnly)
@@ -155,7 +152,7 @@ class DocumentSaveControllerTest {
 			save.confirmExit { exited++ }
 			val prompt = assertIs<DirtyDocumentPrompt>(fixture.argumentsOf("document.confirmExit").single())
 
-			// Nothing disables the export commands while the prompt is up.
+			// Export commands remain enabled while the prompt is open.
 			val exportRelease = CompletableDeferred<Unit>()
 			assertTrue(fixture.services.modelExports.tryStart(this) { exportRelease.await() })
 			prompt.discard()
@@ -167,7 +164,7 @@ class DocumentSaveControllerTest {
 			assertEquals(1, exited, "the export landed, so the quit goes on")
 		}
 
-	/** A copy for the other editors, whose art is read until [release] completes. */
+	/** Shared clipboard whose art read blocks until [release] completes. */
 	private fun TestScope.clipboardWriting(release: CompletableDeferred<Unit>): EditorClipboard {
 		val disk = OkioAppStorage(FakeFileSystem(), "/config".toPath(), "/data".toPath(), "/cache".toPath())
 		val puppet = artworkPuppet("/there.psd", "arm")
@@ -197,7 +194,7 @@ class DocumentSaveControllerTest {
 			assertEquals(0, exited, "the other editors would never get it")
 			assertEquals("notice.document.waitingForCopy", fixture.context.session?.notice?.value?.messageKey)
 
-			// Nothing disables the export commands meanwhile.
+			// Export commands remain enabled while waiting for the clipboard write.
 			val exportRelease = CompletableDeferred<Unit>()
 			assertTrue(fixture.services.modelExports.tryStart(this) { exportRelease.await() })
 			release.complete(Unit)

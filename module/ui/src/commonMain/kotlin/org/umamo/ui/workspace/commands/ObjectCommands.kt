@@ -13,13 +13,12 @@ import org.umamo.ui.model.SelectionHandle
 import org.umamo.ui.resources.*
 
 /**
- * The commands acting on the object selection itself: the visibility toggle, Hide Unselected, Unhide All,
- * and the outliner's select-hierarchy.  All work off the selection rather than the pointer, so they need no
- * routing - a selection is already a statement about what is meant, wherever the pointer happens to sit.
+ * Builds commands acting on the object selection: visibility toggle, Hide Unselected, Unhide All,
+ * and Outliner select-hierarchy.
  *
- * @param EditorSession?      editorSession The open document's session, or null (every command then no-ops).
- * @param SelectionHandle?    selection     The object-selection handle, or null with no document.
- * @param SessionAvailability availability  The shared document-scoped availability tiers.
+ * @param EditorSession?      editorSession Open document's session, or null.
+ * @param SelectionHandle?    selection     Object-selection handle, or null.
+ * @param SessionAvailability availability  Shared document-scoped availability tiers.
  * @return List<Command> The commands to register.
  */
 internal fun objectCommands(
@@ -29,9 +28,7 @@ internal fun objectCommands(
 ): List<Command> =
 	commandTable(
 		CommandTable.Object,
-		// Flips the selected objects' eyes as one undo step.
-		// Suggested in Object mode alone: in Edit mode the key hides the very drawable being edited, which
-		// runs but is not worth advertising beside the mesh tools.
+		// Suggested in Object mode only; in Edit mode it would hide the active mesh.
 		Command(
 			"object.toggleVisibility",
 			title = Res.string.cmd_toggle_visibility,
@@ -45,7 +42,7 @@ internal fun objectCommands(
 				editorSession.toggleVisibility(active, current.targets)
 			}
 		},
-		// Object mode only, so Shift+H and Alt+H stay free for hiding mesh elements in Edit mode.
+		// Restricted to Object mode so Shift+H and Alt+H remain free for element hiding in Edit mode.
 		Command(
 			"object.hideUnselected",
 			title = Res.string.cmd_hide_unselected,
@@ -60,8 +57,7 @@ internal fun objectCommands(
 		) {
 			editorSession?.unhideAll()
 		},
-		// Select Hierarchy: with an argument (what an outliner row's menu acts on) the subtrees of those objects
-		// replace the selection; without one (the palette) the current selection expands in place.
+		// Uses the provided selection argument (Outliner context menu) or expands the current selection.
 		Command(
 			"outliner.selectHierarchy",
 			title = Res.string.cmd_outliner_select_hierarchy,

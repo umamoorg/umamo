@@ -31,8 +31,7 @@ const val BONE_TAIL_VERTEX = 1
  * @property Int      vertexCount    How many vertices there are, isolated ones included.
  * @property IntArray faceCorners [cornersPerFace] vertex indices per face, around the face.
  * @property Int      cornersPerFace How many corners every face has: 3 for a triangle mesh, 4 for a lattice.
- * @property IntArray looseEdges     Two endpoints per edge that is no face's side, low endpoint first: a mesh's own
- *   ([DrawableMesh.looseEdges]) or a bone's one edge.  Empty for a lattice.
+ * @property IntArray looseEdges     Two endpoints per edge not belonging to a face, low endpoint first ([DrawableMesh.looseEdges] or a bone edge).  Empty for a lattice.
  */
 class ElementTopology(
 	val vertexCount: Int,

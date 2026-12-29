@@ -68,9 +68,8 @@ internal class OverlayDrawEntry(
  * @property OverlayDrawEntry entry       Its buffers, store offset, and resolved actives.
  * @property Boolean          wireframe   Whether it draws as the wireframe ([drawsAsWireframe]), which shows where the art
  *   is drawn.  A cage shows the mesh's own vertices, where the edit tools find them.
- * @property Boolean          held        Whether it is kept as it was last drawn, until a value arrives that fits the mesh
- *   its resident now has ([OverlayPlacement.held]).  Nothing writes its region of the store meanwhile.
- * @property Boolean          drawn       Whether its region of the store holds the positions it was last drawn from.
+ * @property Boolean          held        Whether the previous draw is kept until a value matching the new resident arrives ([OverlayPlacement.held]).
+ * @property Boolean          drawn       Whether the store region holds the positions last drawn for this mesh.
  */
 internal class OverlayResident(
 	val mesh: MeshOverlayMesh,
@@ -85,10 +84,10 @@ internal class OverlayResident(
 		get() = gpuDrawable.visible && !held
 
 	/**
-	 * Whether the CPU supplies the mesh's positions in the overlay store, where the overlay's capture deforms
-	 * every other mesh's.  A skinned mesh's are a sum the capture cannot run.  A glued mesh's art is welded in
-	 * its draw, so its wireframe takes the welded positions the CPU works out, while its cage is captured,
-	 * unwelded.
+	 * Whether the CPU supplies this mesh's positions in the overlay store.
+	 *
+	 * Skinned meshes require CPU summation, and glued wireframes use CPU-welded positions; glued cages
+	 * are captured unwelded.
 	 */
 	val filledFromCpu: Boolean
 		get() =
@@ -276,10 +275,10 @@ internal class GrowingPositionStore(
 	private var capacity = 0
 
 	/**
-	 * Whether the store holds [vertexCount] vertices as it is, so what is in it survives [ensureCapacity].
+	 * Whether the store can hold [vertexCount] vertices without reallocating.
 	 *
-	 * @param Int vertexCount The vertices the overlay needs.
-	 * @return Boolean True when it does.
+	 * @param Int vertexCount Required vertex count.
+	 * @return Boolean True when the current store fits.
 	 */
 	fun holds(vertexCount: Int): Boolean = vertexCount <= capacity
 
@@ -352,10 +351,10 @@ internal class MeshOverlayResidency(
 		private set
 
 	/**
-	 * Brings the device objects to [overlay] over the current [residents]: pairs each mesh, keeps or
-	 * re-creates its buffers, updates flags in place, frees what left, and grows the store when needed.
-	 * A mesh whose resident has already moved on to an edit's new vertices stays as it was last drawn
-	 * ([planOverlayLayout]), so the overlay does not blink out while the value for that edit is on its way.
+	 * Updates device objects for [overlay] against [residents].
+	 *
+	 * Keeps or recreates buffers per mesh, updates flags in place, frees removed meshes, and grows
+	 * the store if needed.  Meshes whose resident moved ahead of the overlay stay held ([planOverlayLayout]).
 	 *
 	 * @param MeshOverlay?                 overlay   The value to reflect, or null for no overlay.
 	 * @param Map<DrawableId, GpuDrawable> residents The resident drawables.
@@ -444,7 +443,7 @@ internal class MeshOverlayResidency(
 		applied = overlay
 	}
 
-	/** Marks the store as holding what this frame draws: the shown pose's positions, and a held mesh's as they were. */
+	/** Marks the store as matching the current frame's drawn positions. */
 	fun markStoreWritten() {
 		for (entry in entries) {
 			entry.drawn = entry.gpuDrawable.visible
@@ -454,11 +453,10 @@ internal class MeshOverlayResidency(
 	}
 
 	/**
-	 * The placed meshes [overlay] may keep showing as they were last drawn: those the last pose showed and whose
-	 * positions the store holds.  None for an overlay of another kind, which draws its meshes another way.
+	 * Placements [overlay] may keep from the previous draw.  Empty when the overlay kind changed.
 	 *
-	 * @param MeshOverlay overlay The value about to be applied.
-	 * @return Map<ElementOwner, OverlayPlacement> The placements, by owner.
+	 * @param MeshOverlay overlay The overlay about to be applied.
+	 * @return Map<ElementOwner, OverlayPlacement> Placements keyed by owner.
 	 */
 	private fun drawnPlacements(overlay: MeshOverlay): Map<ElementOwner, OverlayPlacement> {
 		if (applied?.kind != overlay.kind) {

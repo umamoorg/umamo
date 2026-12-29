@@ -127,7 +127,7 @@ data class MeshSelection(
 	/** The session's bones, in session order: its owners that are bones. */
 	val boneIds: List<DeformerId> get() = owners.mapNotNull { owner -> owner.boneId }
 
-	/** The session's bones whose head and tail are both selected, in session order.  Only those are copied: half a bone is not a bone. */
+	/** Bones with both head and tail selected, in session order. */
 	val wholeBoneIds: List<DeformerId> get() = boneIds.filter { boneId -> elementsOf(ElementOwner.Bone(boneId)).containsAll(WHOLE_BONE) }
 
 	/** Whether the session edits meshes alone: it holds owners, and every one is a drawable's mesh. */
@@ -152,7 +152,7 @@ data class MeshSelection(
 
 			TopologyEdit.VertexSlide -> editsMeshes || editsLattices
 
-			// A bone is copied whole.  Which of the session's bones are selected whole is the duplicate's own check.
+			// Bones are copied whole; the duplicate operation checks which selected bones have both ends selected.
 			TopologyEdit.Duplicate -> editsMeshes || editsBones
 
 			TopologyEdit.Extrude, TopologyEdit.ScaleEnvelope -> editsBones

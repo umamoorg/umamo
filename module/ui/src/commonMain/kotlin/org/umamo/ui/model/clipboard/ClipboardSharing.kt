@@ -28,20 +28,21 @@ import kotlin.time.Duration.Companion.seconds
 import kotlin.time.TimeSource
 import kotlin.time.measureTimedValue
 
-/** How long a paste waits for a document that is still being written.  A longer one looks as if nothing will come. */
+/** Maximum time to wait for a pending shared clipboard document before timing out. */
 private val DOCUMENT_WAIT = 5.seconds
 
-/** The pause between two looks for a document that is on its way. */
+/** Polling interval while waiting for a pending clipboard document. */
 private const val DOCUMENT_POLL_MILLIS = 100L
 
 /**
- * Passes copies between the running editors, through [files].
+ * Synchronizes clipboard payloads between running editor instances via [files].
  *
- * Everything is called on the UI thread, and hops off it to read and write.
+ * Methods are called on the UI thread and dispatch disk IO onto [background].
  *
- * @param ClipboardFiles files The shared files.
- * @param CoroutineScope scope Where the writing runs, which has to outlast a document.
- * @param TimeSource     time  What the wait for a document is measured by.
+ * @param ClipboardFiles      files      Backing file store.
+ * @param CoroutineScope      scope      Scope for background writes, outliving individual documents.
+ * @param TimeSource          time       Clock used for document wait timeouts.
+ * @param CoroutineDispatcher background Dispatcher for IO and serialization.
  */
 internal class ClipboardSharing(
 	private val files: ClipboardFiles,
@@ -50,25 +51,25 @@ internal class ClipboardSharing(
 	private val background: CoroutineDispatcher = Dispatchers.Default,
 ) {
 	/**
-	 * The copies this editor made or has found.  None is taken over again: its own copies are here before they are written,
-	 * so one that could not be written is not replaced by the older one still in the file.
+	 * Copy ids created or observed by this instance.  Own copies are recorded before writing so a failed write is not
+	 * overwritten by an older index entry.
 	 */
 	private val seen = HashSet<String>()
 
-	/** How many copies this editor has made. */
+	/** Count of copies created by this instance. */
 	private var ownCopies = 0
 
-	/** The index is written by one copy at a time, in the order they were made. */
+	/** Serializes index writes in copy order. */
 	private val indexWrites = background.limitedParallelism(1)
 
-	/** The copy being written, or null when none is. */
+	/** In-flight write job, or null when idle. */
 	var writing: Job? by mutableStateOf(null)
 		private set
 
 	/**
-	 * Writes what was just copied for the other editors, in the background.  A copy that is still being written is given up.
+	 * Publishes [copied] to other editor instances in the background, canceling any prior in-flight write.
 	 *
-	 * @param ClipboardContent copied What was copied.
+	 * @param ClipboardContent copied The item to share.
 	 */
 	fun share(copied: ClipboardContent) {
 		val index = clipboardIndexOf(Random.nextBytes(16).toHexString(), copied) ?: return
@@ -87,9 +88,9 @@ internal class ClipboardSharing(
 	}
 
 	/**
-	 * Looks for a copy made in another editor since the last look.
+	 * Checks for a copy published by another editor since the last check.
 	 *
-	 * @return FoundCopy? The copy, or null when there is none, or one was made here meanwhile.
+	 * @return FoundCopy? The newer copy, or null if none exists or this instance copied again meanwhile.
 	 */
 	suspend fun newerCopy(): FoundCopy? {
 		val ownCopiesBefore = ownCopies
@@ -114,10 +115,10 @@ internal class ClipboardSharing(
 	}
 
 	/**
-	 * Reads a copy found by [newerCopy].  One that is still being written is waited for, up to [DOCUMENT_WAIT].
+	 * Reads a copy returned by [newerCopy], waiting up to [DOCUMENT_WAIT] if its document is still being written.
 	 *
-	 * @param ClipboardContent.InFile held The copy.
-	 * @return ClipboardContent? What was copied, or null when it cannot be read, which the log explains.
+	 * @param ClipboardContent.InFile held The pending copy reference.
+	 * @return ClipboardContent? The loaded copy, or null if reading failed.
 	 */
 	suspend fun contentOf(held: ClipboardContent.InFile): ClipboardContent? =
 		try {
@@ -128,23 +129,23 @@ internal class ClipboardSharing(
 		} catch (failure: CancellationException) {
 			throw failure
 		} catch (failure: Throwable) {
-			// Every failure, a full memory included: the paste is canceled and the editor goes on.
+			// Catch all failures including OOM so paste aborts cleanly and the editor stays usable.
 			UmamoLog.error("clipboard: what another editor copied could not be read", failure)
 
 			null
 		}
 
 	/**
-	 * Writes a copy.
+	 * Writes [index] and its backing document to shared storage.
 	 *
-	 * @param ClipboardIndex   index  What to say of it.
-	 * @param ClipboardContent copied The copy.
-	 * @param Job?             before The write this one takes over from, which may not have ended yet.
+	 * @param ClipboardIndex   index  Index metadata for the copy.
+	 * @param ClipboardContent copied Payload to serialize.
+	 * @param Job?             before Previous write job to join after updating the index.
 	 */
 	private suspend fun write(index: ClipboardIndex, copied: ClipboardContent, before: Job?) {
 		try {
 			withContext(indexWrites) { files.writeIndex(index) }
-			// Only after the index, so that no editor pastes the copy before this one while its last bytes are written.
+			// Join after writing the index so other editors do not read the superseded copy.
 			before?.join()
 
 			val started = TimeSource.Monotonic.markNow()
@@ -160,17 +161,17 @@ internal class ClipboardSharing(
 		} catch (failure: CancellationException) {
 			throw failure
 		} catch (failure: Throwable) {
-			// Every failure, a full memory included: the copy can still be pasted in this editor.
+			// Catch all failures including OOM; the copy remains usable within this editor.
 			UmamoLog.error("clipboard: what was copied can only be pasted in this window, as it could not be written for others", failure)
 		}
 	}
 
 	/**
-	 * The document of a copy, once the editor that made the copy has written it.
+	 * Polls until the backing document for [index] appears, is superseded, or exceeds [DOCUMENT_WAIT].
 	 *
-	 * @param ClipboardIndex index What the index says of the copy.
-	 * @return ByteArray The document.
-	 * @throws UnreadableCopyException When it does not come: something else was copied since, or the wait is over.
+	 * @param ClipboardIndex index Index entry for the copy.
+	 * @return ByteArray Document bytes.
+	 * @throws UnreadableCopyException If another copy supersedes it or [DOCUMENT_WAIT] elapses.
 	 */
 	private suspend fun documentOnceWritten(index: ClipboardIndex): ByteArray {
 		val started = time.markNow()
@@ -192,10 +193,10 @@ internal class ClipboardSharing(
 }
 
 /**
- * How much was copied, for the log.
+ * Summarizes the size and kind of [copied] for log output.
  *
- * @param ClipboardContent copied What was copied.
- * @return String The number and what they are.
+ * @param ClipboardContent copied The clipboard payload.
+ * @return String Count and kind description.
  */
 private fun describeCopy(copied: ClipboardContent): String =
 	when (copied) {
@@ -206,10 +207,9 @@ private fun describeCopy(copied: ClipboardContent): String =
 	}
 
 /**
- * Keeps [clipboard] up to date with the other running editors: it looks for a newer copy when the editor starts, and each
- * time its window gets the focus.
+ * Polls the shared clipboard on startup and whenever the editor window gains focus.
  *
- * @param EditorClipboard clipboard The application's clipboard.
+ * @param EditorClipboard clipboard The application clipboard.
  */
 @Composable
 internal fun FollowSharedClipboard(clipboard: EditorClipboard) {
@@ -227,15 +227,14 @@ internal fun FollowSharedClipboard(clipboard: EditorClipboard) {
 }
 
 /**
- * The paste command's way to a copy that has not been read yet: it reads what it is given and hands it on, or says that it
- * cannot be read.  A call while an earlier paste is still running is ignored, like any other paste then.
+ * Returns a launcher that loads an unread shared copy and invokes [onRead], ignoring overlapping calls.
  *
- * @param EditorSession    session   The session of the document pasted into.
- * @param EditorClipboard  clipboard The clipboard that holds the copy.
- * @param PasteRunState    runState  The window's record of a paste in flight.
- * @param CoroutineScope   scope     Where the reading runs.
- * @param ProgressTracker? progress  Where it shows while it works, or null for nowhere.
- * @return Function The action, handed the copy and what to do with it once it is read.
+ * @param EditorSession    session   Target document session.
+ * @param EditorClipboard  clipboard Application clipboard holding the copy.
+ * @param PasteRunState    runState  Window-scoped guard for in-flight pastes.
+ * @param CoroutineScope   scope     Coroutine scope for loading.
+ * @param ProgressTracker? progress  Optional progress tracker.
+ * @return Function Action accepting the unread copy and completion callback.
  */
 internal fun readCopyLauncher(
 	session: EditorSession,

@@ -44,17 +44,10 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotEquals
 
-/**
- * Mounts the whole shell and reads back what it wires: the commands it registers, in the order the palette
- * lists them, the modal overlays a command raises, and the resting pointer it hands the area tree.
- *
- * The command tables are tested one by one elsewhere; what only a mounted shell shows is the order its
- * registration effects run in, which is the order every command reaches the registry - and so the palette -
- * and what a registered command still sees after the shell's language changes under it.
- */
+/** Verifies mounted shell command registration order, overlays, locale switching, and busy cursor propagation. */
 @OptIn(ExperimentalTestApi::class)
 class EditorShellWiringTest {
-	/** With a document open, the shell registers every one of its tables, in the fixture's order. */
+	/** With a document open, the shell registers its tables in the fixture's order. */
 	@Test
 	fun theShellRegistersItsTablesInOrder() =
 		runComposeUiTest {
@@ -67,7 +60,7 @@ class EditorShellWiringTest {
 			)
 		}
 
-	/** The palette command opens the palette over the shell, with its search field. */
+	/** The palette command opens the palette overlay with its search field. */
 	@Test
 	fun thePaletteCommandOpensThePalette() =
 		runComposeUiTest {
@@ -79,7 +72,7 @@ class EditorShellWiringTest {
 			assertEquals(searchFieldsBefore + 1, onAllNodesWithText(SEARCH_HINT).fetchSemanticsNodes().size)
 		}
 
-	/** A repack refusal report raises its alert, naming each refused tile and why. */
+	/** A repack refusal report opens its alert listing each refused tile and reason. */
 	@Test
 	fun aRepackReportRaisesItsAlert() =
 		runComposeUiTest {
@@ -91,10 +84,7 @@ class EditorShellWiringTest {
 			assertEquals(1, onAllNodesWithText(REFUSAL_LINE, substring = true).fetchSemanticsNodes().size)
 		}
 
-	/**
-	 * After a live switch of the UI language, Workspace > New names the workspace in the new language - the
-	 * same base name the tab strip's "+" button uses.
-	 */
+	/** After switching the UI language, `workspace.new` names the created workspace in the new language. */
 	@Test
 	fun aNewWorkspaceIsNamedInTheLanguageSwitchedTo() {
 		// ProvideAppLocale applies a language through the process-wide default locale.
@@ -135,10 +125,7 @@ class EditorShellWiringTest {
 		}
 	}
 
-	/**
-	 * A tracked operation past its grace hands every area the wait pointer as its resting pointer, so the
-	 * regions that hand back the plain pointer show it too, and the operation's end hands back the plain one.
-	 */
+	/** After the busy grace period, areas receive the wait pointer until the tracked operation finishes. */
 	@Test
 	fun aBusyOperationHandsTheAreasTheWaitPointer() =
 		runComposeUiTest {
@@ -178,11 +165,11 @@ class EditorShellWiringTest {
 		}
 
 	/**
-	 * Mounts the shell over the bundled default settings, with [session] open.
+	 * Mounts [EditorShell] with bundled default settings and [session].
 	 *
-	 * @param ComposeUiTest   test     The running UI test.
-	 * @param CommandRegistry registry The registry the shell registers into.
-	 * @param EditorSession   session  The open document's session.
+	 * @param ComposeUiTest   test     Running UI test.
+	 * @param CommandRegistry registry Command registry populated by the shell.
+	 * @param EditorSession   session  Open document session.
 	 */
 	private fun mount(test: ComposeUiTest, registry: CommandRegistry, session: EditorSession) {
 		val settings = bundledSettings()
@@ -199,9 +186,9 @@ class EditorShellWiringTest {
 	}
 
 	/**
-	 * Settings over the bundled defaults and an empty in-memory config directory - a first run's.
+	 * Loads settings from bundled defaults with an empty in-memory config directory.
 	 *
-	 * @return Settings The loaded settings.
+	 * @return Settings Loaded settings.
 	 */
 	private fun bundledSettings(): Settings {
 		val fileSystem = FakeFileSystem()
@@ -211,13 +198,13 @@ class EditorShellWiringTest {
 	}
 
 	private companion object {
-		/** The palette's search placeholder in English; other panels' search fields share it. */
+		/** English palette search placeholder (shared by other search fields). */
 		const val SEARCH_HINT = "Search"
 
-		/** The repack alert's line for the one refused tile, in English. */
+		/** English repack alert line for the refused tile. */
 		const val REFUSAL_LINE = "Hair - Source artwork layer could not be decoded."
 
-		/** How far past the busy pointer's grace the clock steps: two frames, for the flip and its recomposition. */
+		/** Margin past the busy pointer grace period to allow state flip and recomposition. */
 		const val GRACE_MARGIN_MILLIS = 32L
 	}
 }

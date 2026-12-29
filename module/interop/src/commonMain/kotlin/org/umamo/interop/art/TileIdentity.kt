@@ -8,17 +8,15 @@ import org.umamo.runtime.model.AtlasTile
 import org.umamo.runtime.model.AtlasTileId
 
 /**
- * Whether [tileId] has stood for other pixels than [raster] since the document was opened, in which case no tile
- * holding [raster] may be given it.
+ * Returns whether [tileId] already refers to different pixels than [raster] in the open document.
  *
- * An id outlives its tile: A redo brings the tile back, and the saved file keeps the art it holds under an id
- * (UMA §5.7).  With an id given to other pixels, both would show the wrong art.
+ * Tile ids outlive their tiles across redo and in saved archives (UMA §5.7), so reusing an id for
+ * different pixels would display the wrong art.
  *
- * @param AtlasTileId tileId   The id.
- * @param LayerRaster raster   The pixels it would stand for.
- * @param Function    rasterOf The pixels an id stands for, whether or not the document still has its tile, or null
- *   when it never had any.
- * @return Boolean True when the id is spoken for.
+ * @param AtlasTileId tileId   The candidate tile id.
+ * @param LayerRaster raster   The pixels to associate with the id.
+ * @param Function    rasterOf Looks up the pixels bound to an id (including removed tiles), or null if unused.
+ * @return Boolean True if [tileId] is already bound to different pixels.
  */
 fun standsForOtherPixels(tileId: AtlasTileId, raster: LayerRaster, rasterOf: (AtlasTileId) -> LayerRaster?): Boolean {
 	val held = rasterOf(tileId) ?: return false
@@ -27,16 +25,15 @@ fun standsForOtherPixels(tileId: AtlasTileId, raster: LayerRaster, rasterOf: (At
 }
 
 /**
- * The id a tile takes when it is pasted into another document, where the one it has may be another tile's.
+ * Derives a deterministic id for a tile pasted into another document, avoiding collisions with target tile ids.
  *
- * It is made from the pixels, so it stands for the same ones in every document, and a second paste finds the tile the
- * first one added.  The tile's own id and its artwork file are in it as well: Two layers may look the same now and not
- * after a reload.
+ * Hashing the pixel content deduplicates repeated pastes of the same tile.  Including the source tile id and
+ * artwork path keeps distinct layers separated even if their current pixels match.
  *
- * @param AtlasTile  tile        The tile, as the document it is copied from has it.
- * @param ArtSource? file        The artwork file it came from, or null when that document lists none.
- * @param String     contentHash The content hash of its pixels ([contentHashOf]).
- * @return AtlasTileId The id.
+ * @param AtlasTile  tile        Source tile.
+ * @param ArtSource? file        Origin artwork file, or null if unlisted.
+ * @param String     contentHash Content hash of the tile's pixels ([contentHashOf]).
+ * @return AtlasTileId The derived pasted tile id.
  */
 fun pastedTileId(tile: AtlasTile, file: ArtSource?, contentHash: String): AtlasTileId =
 	AtlasTileId("pasted/" + contentHashOf("$contentHash ${tile.width}x${tile.height} ${tile.id.raw} ${file?.path.orEmpty()}".encodeToByteArray()))

@@ -15,25 +15,17 @@ import kotlin.test.assertNotEquals
 import kotlin.test.assertNotNull
 
 /**
- * Pins what a workspace export writes when the layout on screen is newer than the one in settings.
- *
- * Layout edits reach settings through a debounce, so for a moment after a split the saved layout is the
- * one from before it.  An export pressed in that moment must still write the layout the rigger is looking
- * at - and must get there through the debounce's own pacer, so its rules hold: nothing is written while a
- * splitter drag is held.
+ * Verifies workspace export commits the live layout through [LayoutSavePacer] while respecting active splitter drags.
  */
 class WorkspaceLayoutFilesTest {
-	/** Minimal defaults: the empty interface.layout baseline that triggers seeding. */
+	/** Minimal defaults with an empty `interface.layout` baseline to trigger seeding. */
 	private val defaultJson = """{"interface":{"layout":{"workspaces":[]}},"localization":{"locale":"en"}}"""
 
-	/**
-	 * The shell's wiring in miniature: settings, the live layout, the pacer that writes it, and the file
-	 * commands' collaborator committing through that pacer.
-	 */
+	/** Minimal shell wiring pairing settings, live layout, [LayoutSavePacer], and [WorkspaceLayoutFiles]. */
 	private class Fixture(defaultJson: String) {
 		val settings: Settings
 
-		/** The layout on screen, which the debounce has not necessarily written yet. */
+		/** Live layout on screen, possibly ahead of the debounced save. */
 		var latestLayout: InterfaceLayout
 
 		val pacer: LayoutSavePacer
@@ -51,9 +43,9 @@ class WorkspaceLayoutFilesTest {
 		}
 
 		/**
-		 * Splits the active workspace's first area on screen, without the debounce having fired.
+		 * Splits the active workspace's leading area without firing the debounce.
 		 *
-		 * @return InterfaceLayout The layout now on screen.
+		 * @return InterfaceLayout The updated live layout.
 		 */
 		fun splitOnScreen(): InterfaceLayout {
 			val root = assertNotNull(latestLayout.activeWorkspace()).root
@@ -65,7 +57,7 @@ class WorkspaceLayoutFilesTest {
 		}
 
 		/**
-		 * The first leaf of a tree, reached down the leading children.
+		 * Leading-edge leaf of [node].
 		 *
 		 * @param AreaNode node The tree to descend.
 		 * @return LeafArea The first leaf.
@@ -111,7 +103,7 @@ class WorkspaceLayoutFilesTest {
 	}
 }
 
-/** A picker whose every dialog is cancelled: these cases stop before a file. */
+/** Picker stub that cancels every dialog. */
 private object CancelledFilePicker : FilePicker {
 	override suspend fun openFile(extensions: List<String>): PlatformFile? = null
 

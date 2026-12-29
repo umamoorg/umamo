@@ -85,11 +85,11 @@ fun PuppetModel.geometryGridOf(owner: KeyformOwner): KeyformGrid<*>? =
 	}
 
 /**
- * [owner]'s geometry as [trackFormsOf] hands it over.  A drawable with no shape keys shows its mesh as it is, so it can
- * be given its first one; a deformer with none has no shape to start from.
+ * Returns [TrackForms] for [owner]'s geometry.  An unkeyed drawable starts from zero deltas; an unkeyed deformer has
+ * no starting form.
  *
  * @param KeyformOwner owner The entity.
- * @return TrackForms? The geometry, or null when the entity is unknown or has none.
+ * @return TrackForms? The geometry descriptor, or null when the entity is unknown or carries no geometry.
  */
 internal fun PuppetModel.geometryFormsOf(owner: KeyformOwner): TrackForms<*>? =
 	when (owner) {
@@ -132,10 +132,10 @@ internal fun PuppetModel.geometryFormsOf(owner: KeyformOwner): TrackForms<*>? =
 	}
 
 /**
- * This model with [changed] in place of the deformer that has its id.
+ * Returns this model with [changed] replacing the deformer with the same id.
  *
- * @param Deformer changed The deformer as it is to be.
- * @return PuppetModel The model.
+ * @param Deformer changed The replacement deformer.
+ * @return PuppetModel The updated model.
  */
 private fun PuppetModel.withDeformer(changed: Deformer): PuppetModel =
 	copy(deformers = deformers.map { deformer -> if (deformer.id == changed.id) changed else deformer })

@@ -16,8 +16,8 @@ import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
 
 /**
- * Pins where a paste lands: which place each kind of active object picks, and what that place comes to in the parts
- * tree and in the list of deformers.
+ * Verifies where pasted objects land in the parts tree and deformer list for each active target
+ * kind.
  */
 class PasteLandingTest {
 	private val rig = ClipboardTestRig
@@ -31,13 +31,13 @@ class PasteLandingTest {
 
 	private fun PuppetModel.copyOf(vararg targets: SelectionTarget): ObjectCopy = assertNotNull(objectCopyOf(targets.toList()))
 
-	/** A paste with [active] the active object, as the paste command makes it. */
+	/** Pastes [objects] using [active] as the active target, matching the paste command. */
 	private fun PuppetModel.pasted(objects: ObjectCopy, active: SelectionTarget?, lastPaste: Map<SelectionTarget, SelectionTarget> = emptyMap()): PastedObjects =
 		withObjectsPasted(objects, pasteLandingFor(objects, active, lastPaste)) { _, unwrapped, _ -> unwrapped }
 
 	private fun PuppetModel.without(id: DeformerId): PuppetModel = withDeformerDeleted(id, emptyMap())
 
-	/** What a part holds, or the top level for null, by id. */
+	/** Child ids under part [id], or root children when null. */
 	private fun PuppetModel.childrenOf(id: PartId?): List<String> =
 		(if (id == null) rootChildren else partById.getValue(id).children).map { child ->
 			when (child) {
@@ -48,7 +48,7 @@ class PasteLandingTest {
 
 	private fun PuppetModel.deformerOrder(): List<String> = deformers.map { deformer -> deformer.id.raw }
 
-	// With what was copied still active.
+	// Copied item still active.
 
 	@Test
 	fun eachLandsRightAfterItsOriginalWhileOneOfThemIsActive() {
@@ -61,7 +61,7 @@ class PasteLandingTest {
 		assertEquals(pasted.deriveRenderRoot(), pasted.renderRoot)
 	}
 
-	/** Into the selected part would put the second copy inside the first, which the first paste left active. */
+	/** Avoids nesting the second copy inside the first copy, which the first paste leaves active. */
 	@Test
 	fun aPartPastedAgainLandsAfterTheLastPasteAndNotInsideIt() {
 		val objects = model.copyOf(part(rig.body))
@@ -108,7 +108,7 @@ class PasteLandingTest {
 		assertEquals(listOf("hand", "hand_001", "inner", "arm"), pasted.childrenOf(rig.body))
 	}
 
-	// With something else active.
+	// Different item active.
 
 	@Test
 	fun anotherPartTakesThemAtItsEnd() {
@@ -127,7 +127,7 @@ class PasteLandingTest {
 		assertEquals(listOf("mask", "hand_001", "arm_001", "meshless"), model.pasted(objects, active = drawable(rig.mask)).model.childrenOf(rig.inner))
 	}
 
-	// With nothing, or a deformer, active.
+	// Nothing or a deformer active.
 
 	@Test
 	fun withNothingOrADeformerActiveTheyGoBackWhereTheyWereCopiedFrom() {
@@ -140,7 +140,7 @@ class PasteLandingTest {
 		assertEquals(listOf("body", "loose", "loose_001", "extra"), model.pasted(objects, active = null).model.childrenOf(null))
 	}
 
-	/** What a cut and a paste do: everything is back at the place it had, the first of a part's children included. */
+	/** Cut-and-paste restores items to their original positions, including index 0 of a part. */
 	@Test
 	fun whatWasDeletedGoesBackToTheSamePlace() {
 		val objects = model.copyOf(drawable(rig.hand), drawable(rig.arm), drawable(rig.loose), deformer(rig.warp), deformer(rig.lower))
@@ -192,7 +192,7 @@ class PasteLandingTest {
 		assertEquals(listOf("arm", "arm_001"), moved.pasted(objects, active = drawable(rig.arm)).model.childrenOf(rig.extra), "beside it when it is the active one")
 	}
 
-	/** Where a paste lands is about the parts tree: whatever is active, a deformer keeps the parent it was copied under. */
+	/** Landing rules apply to the parts tree only; deformers keep their copied parent. */
 	@Test
 	fun noLandingPicksAParentDeformer() {
 		val objects = model.copyOf(deformer(rig.lower), drawable(rig.hand))

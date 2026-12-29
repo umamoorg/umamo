@@ -25,13 +25,13 @@ import org.umamo.ui.model.repack.AtlasRepackReport
 import kotlin.test.assertNotNull
 
 /**
- * What a paste into [session] lands through, with no page resolver and no progress.
+ * Creates a repack host for pasting into [session] with no page resolver or progress reporting.
  *
- * @param EditorSession    session The session.
- * @param CoroutineScope   scope   Where a pack launches.
- * @param SourceArtRasters art     The document's art; none by default, for a paste that packs nothing.
- * @param Function         report  Takes a pack's refusals, which fail the test unless it expects them.
- * @return AtlasRepackHost The host.
+ * @param EditorSession    session The target session.
+ * @param CoroutineScope   scope   Scope used to launch repacks.
+ * @param SourceArtRasters art     The document's art rasters.
+ * @param Function         report  Receives pack refusals; fails the test by default.
+ * @return AtlasRepackHost The repack host.
  */
 internal fun pasteHost(
 	session: EditorSession,
@@ -49,10 +49,10 @@ internal fun pasteHost(
 		rememberOptions = { _, _ -> },
 	)
 
-/** Art of one color, 16 pixels square. */
+/** Solid 16×16 RGBA image filled with [value] and full alpha. */
 internal fun solidArt(value: Byte) = DecodedImage(ByteArray(16 * 16 * 4) { component -> if (component % 4 == 3) 0xFF.toByte() else value }, 16, 16)
 
-/** A square drawable over a tile, or over none. */
+/** Square drawable backed by [tileId], or untiled when null. */
 private fun squareOver(id: DrawableId, tileId: AtlasTileId?) =
 	Drawable(
 		id = id,
@@ -65,7 +65,7 @@ private fun squareOver(id: DrawableId, tileId: AtlasTileId?) =
 		atlasTileId = tileId,
 	)
 
-/** A puppet of one artwork file at [path], whose layers are drawn by [drawableIds] in turn. */
+/** Puppet backed by a single artwork file at [path] with one layer per [drawableIds]. */
 internal fun artworkPuppet(path: String, vararg drawableIds: String): PuppetModel {
 	val drawables = drawableIds.mapIndexed { index, raw -> squareOver(DrawableId(raw), AtlasTileId("art-0/lyid:${index + 1}")) }
 	val file = ArtSourceId("art-0")

@@ -5,13 +5,10 @@ import org.jetbrains.compose.resources.stringResource
 import org.umamo.ui.resources.*
 
 /**
- * Maps a [org.umamo.edit.Notice.messageKey] to its localized message.  The keys mirror those emitted by
- * :edit (which stays presentation-free, so it cannot hold display strings itself - the same pattern as
- * the history labels); an unmapped key falls back to a generic message so a newly added notice never
- * renders blank.
+ * Maps a [org.umamo.edit.Notice.messageKey] to its localized message.  Unmapped keys fall back to a generic message.
  *
  * @param String       messageKey The notice's stable message key.
- * @param List<String> arguments  The values a formatting message substitutes, in placeholder order.
+ * @param List<String> arguments  The values substituted for placeholders, in order.
  * @return String The localized notice message.
  */
 @Composable
@@ -158,11 +155,10 @@ fun noticeText(messageKey: String, arguments: List<String> = emptyList()): Strin
 	}
 
 /**
- * The first [count] arguments as integers for a message that formats counts, zero for any the notice
- * did not carry - a placeholder must never go unfilled.
+ * Returns the first [count] arguments as integers, defaulting missing or non-numeric entries to zero.
  *
  * @param List<String> arguments The notice's arguments.
- * @param Int          count     How many the message formats.
+ * @param Int          count     The number of count placeholders to fill.
  * @return Array<Any> The values to substitute.
  */
 private fun countArguments(arguments: List<String>, count: Int): Array<Any> =

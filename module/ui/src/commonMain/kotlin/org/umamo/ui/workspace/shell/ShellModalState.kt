@@ -16,29 +16,23 @@ import org.umamo.ui.workspace.rowdrag.RowDragCancelController
 import org.umamo.ui.workspace.spaces.keyformsheet.KeyformSheetViews
 
 /**
- * Everything the shell's modal key ladder consults, in one aggregate.
+ * Aggregated state consulted by the shell's modal key ladder.
+ * Fields default to inert instances so tests only configure the modal under test.
  *
- * The ladder reads a dozen collaborators to decide who owns a key, and threading them as a dozen
- * parameters is what kept it untested: a test for one arm had to name all twelve.  Every field defaults
- * to an inert instance, so a test states only the modal it exercises and the rest stay quiet - the
- * shell, which holds live instances of all of them, passes each one explicitly.
- *
- * This is a plain holder, not a controller: it owns no state of its own and adds no behavior.
- *
- * @property ShellOverlayState            overlays             The modal chrome flags (confirm, alerts, palette, preferences, Help).
- * @property MenuBarController            menuBarController    The menu-bar seam; an open menu claims Escape.
- * @property InlineEditController         inlineEditController The inline-editor seam; an open field claims the keyboard.
- * @property KeyCaptureController         keyCapture           The key-capture seam; a control binding the next key press owns every key.
- * @property EditorSession?               editorSession        The open document's session, or null with no document.
- * @property SelectionHandle?             selection            The object-selection handle, or null with no document.
- * @property AreaDragController           dragController       The area corner-drag state; an in-flight drag defers Escape to area.dragCancel.
- * @property SplitterDragCancelController splitterDragCancel   The divider-drag seam; an in-flight divider drag claims Escape.
- * @property RowDragCancelController      rowDragCancel        The row-drag seam; an in-flight drag claims Escape.
- * @property ScrubCancelController        scrubCancel          The number-field scrub seam; an in-flight scrub claims Escape.
- * @property RelationPickController       relationPick         The relation-pick seam; any bindable key ends an armed eyedropper.
- * @property KeyformSheetViews            keyformSheets        The open keyform sheets; an armed marquee claims Escape.
- * @property CommandRegistry              commandRegistry      The registry pie picks and the fallthrough dispatch into.
- * @property Keymap                       keymap               The active keymap for the fallthrough dispatch.
+ * @property ShellOverlayState            overlays             Modal chrome flags (confirm, alerts, palette, preferences, Help).
+ * @property MenuBarController            menuBarController    Menu-bar seam; an open menu claims Escape.
+ * @property InlineEditController         inlineEditController Inline-editor seam; an open field claims the keyboard.
+ * @property KeyCaptureController         keyCapture           Key-capture seam; binding a chord owns all keys.
+ * @property EditorSession?               editorSession        Open document's session, or null.
+ * @property SelectionHandle?             selection            Object-selection handle, or null.
+ * @property AreaDragController           dragController       Area corner-drag state.
+ * @property SplitterDragCancelController splitterDragCancel   Divider-drag cancel seam.
+ * @property RowDragCancelController      rowDragCancel        Row-drag cancel seam.
+ * @property ScrubCancelController        scrubCancel          Number-field scrub cancel seam.
+ * @property RelationPickController       relationPick         Relation-pick eyedropper seam.
+ * @property KeyformSheetViews            keyformSheets        Open keyform sheets registry.
+ * @property CommandRegistry              commandRegistry      Registry for pie picks and keymap fallthrough.
+ * @property Keymap                       keymap               Active keymap for fallthrough dispatch.
  */
 internal class ShellModalState(
 	val overlays: ShellOverlayState = ShellOverlayState(),

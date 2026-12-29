@@ -12,96 +12,75 @@ import org.umamo.runtime.model.DrawableId
 import org.umamo.runtime.model.PuppetModel
 
 /**
- * The art a puppet samples, resident on the GPU: its atlas pages, and the source artwork it displays
- * from instead when the document shows its layers.
+ * GPU-resident art textures (atlas pages and source-artwork layers) and drawable-to-texture binding.
  *
- * It owns the textures and decides which one each resident drawable points at; the drawables themselves
- * belong to [residency].  Freeing a texture and re-pointing the residents that sampled it are always one
- * operation here, never two a caller must pair, because a resident left pointing at a freed texture
- * draws garbage.
+ * Freeing a texture and re-pointing the drawables that sampled it are always performed together here so
+ * no resident is left referencing a freed handle.  Render thread only; every upload or free requires a
+ * current context.
  *
- * Render thread only.  Constructing it touches no device; every call that uploads or frees must run with
- * the device's context current.
- *
- * @property RenderDevice      device    The backend the textures live on.
- * @property DrawableResidency residency The resident drawables this re-points.
- * @property PuppetTextures    textures  The page set the uploaded pages came from.
+ * @property RenderDevice      device    Backend owning the textures.
+ * @property DrawableResidency residency Resident drawables updated on texture changes.
+ * @property PuppetTextures    textures  Active atlas page set.
  */
 internal class ArtResidency(
 	private val device: RenderDevice,
 	private val residency: DrawableResidency,
 	textures: PuppetTextures,
 ) {
-	/**
-	 * The page set the uploaded pages came from.  The session owns the effective page set - a repack
-	 * swaps it mid-session through [setAtlasPages], which re-points this at the set the uploaded handles
-	 * came from.
-	 */
+	/** Active atlas page set; updated by [setAtlasPages]. */
 	var textures: PuppetTextures = textures
 		private set
 
-	// The uploaded atlas pages, index-parallel to PuppetTextures.atlases.  Retained so a structural reconcile
-	// can bind a newly-uploaded drawable to its page.
+	// Uploaded atlas pages, index-parallel to PuppetTextures.atlases.
 	private var atlasHandles: List<GpuTexture> = emptyList()
 
-	// Which artwork every drawable would display from - the mapping, complete for the whole document and
-	// carrying no pixels.  Retained so a structural reconcile can re-stamp a rebuilt resident, exactly as
-	// atlasHandles is, and so a layer dropped for budget can be promoted again without rebuilding it.
+	// Complete drawable-to-layer mapping (no pixels).  Retained to re-stamp rebuilt residents.
 	private var layerPlan: LayerDrawPlan = LayerDrawPlan.EMPTY
 
-	// The uploaded artwork, keyed by LAYER (duplicated art is shared, so this is the count of distinct
-	// images, not of drawables).  Only applySourceLayerDisplay frees from it while the renderer lives,
-	// because freeing a texture is only safe together with the re-stamp that stops drawables pointing at it.
+	// Uploaded source-artwork textures keyed by layer key.
 	private val layerTextures = HashMap<String, GpuTexture>()
 
-	// Layers the document references but whose pixels would not decode.  Held so the mode can engage
-	// without waiting on them; cleared with the plan, because a new document may well decode them.
+	// Layers that failed to decode, so source-layer display can proceed without waiting on them.
 	private val undecodableLayerKeys = HashSet<String>()
 
-	// Whether the puppet is actually displaying from artwork.  False until every mapped layer has landed,
-	// which is what keeps the mode from ever showing a half-artwork puppet.
+	// False until every mapped (decodable) layer is uploaded, avoiding mixed atlas/layer display.
 	private var sourceLayerDisplayReady = false
 
-	/** Uploads the atlas page(s).  Must run with the device's context current. */
+	/** Uploads the atlas pages.  Requires a current context. */
 	fun uploadAtlasPages() {
 		atlasHandles = textures.atlases.map(::atlasPageTexture)
 	}
 
 	/**
-	 * The atlas page a drawable samples, or null when it has none.
+	 * Returns the atlas page texture sampled by [drawable], or null if unmapped.
 	 *
-	 * @param Drawable drawable The drawable.
-	 * @return GpuTexture? The page's texture.
+	 * @param Drawable drawable Drawable to look up.
+	 * @return GpuTexture? Page texture handle, or null.
 	 */
 	fun atlasTextureOf(drawable: Drawable): GpuTexture? = textures.atlasIndexOf(drawable)?.let(atlasHandles::getOrNull)
 
 	/**
-	 * One atlas page's pixels, or null when the index is out of range.
+	 * Returns the CPU pixel buffer for [pageIndex], or null if out of range.
 	 *
-	 * @param Int pageIndex The page's index in the current set.
-	 * @return DecodedImage? The page.
+	 * @param Int pageIndex Index in the current page set.
+	 * @return DecodedImage? Page image, or null.
 	 */
 	fun pageImage(pageIndex: Int): DecodedImage? = textures.atlases.getOrNull(pageIndex)
 
 	/**
-	 * One atlas page's uploaded texture, or null when the index is out of range.
+	 * Returns the GPU texture for [pageIndex], or null if out of range.
 	 *
-	 * @param Int pageIndex The page's index in the current set.
-	 * @return GpuTexture? The page's texture.
+	 * @param Int pageIndex Index in the current page set.
+	 * @return GpuTexture? Page texture handle, or null.
 	 */
 	fun pageTexture(pageIndex: Int): GpuTexture? = atlasHandles.getOrNull(pageIndex)
 
 	/**
-	 * Sets which artwork every drawable would display from.  An empty plan returns the whole puppet to
-	 * its atlas pages.
+	 * Sets the source-artwork mapping.  Pass [LayerDrawPlan.EMPTY] to revert to atlas pages.
+	 * The puppet stays on its atlas until all decodable layers in [plan] arrive via [deliverSourceLayerRasters].
+	 * Render thread only.
 	 *
-	 * The plan carries no pixels, so this is cheap.  The pixels follow through
-	 * [deliverSourceLayerRasters], and the puppet keeps displaying from its atlas until they ALL have -
-	 * the producer streams them in chunks rather than holding the document's artwork decoded at once.
-	 *
-	 * Render thread only - it frees GPU resources through the display pass below.
-	 *
-	 * @param LayerDrawPlan plan The mapping to display by, or [LayerDrawPlan.EMPTY] for the atlas.
+	 * @param LayerDrawPlan plan Target layer mapping, or [LayerDrawPlan.EMPTY].
 	 */
 	fun setSourceLayerPlan(plan: LayerDrawPlan) {
 		if (plan === layerPlan) {
@@ -109,22 +88,16 @@ internal class ArtResidency(
 		}
 
 		layerPlan = plan
-		// A new plan is a new document or a new drawable set; a layer that would not decode for the old
-		// one deserves another chance rather than being written off for the renderer's life.
+		// Retry layers that failed under a previous plan.
 		undecodableLayerKeys.clear()
 		applySourceLayerDisplay()
 	}
 
 	/**
-	 * Takes delivery of decoded artwork, uploading it for the current plan.
+	 * Uploads decoded source-artwork rasters for the current plan.  Images are not retained after upload.
+	 * Render thread only; requires a current context.
 	 *
-	 * Render thread only: it creates and destroys GPU resources, so it must run with the context
-	 * current.
-	 *
-	 * The batch is consumed, never retained - its images are uploaded and the reference dropped, so the
-	 * decoded bytes do not outlive the call.
-	 *
-	 * @param LayerRasterBatch batch The decoded artwork to take up.
+	 * @param LayerRasterBatch batch Decoded artwork batch.
 	 */
 	fun deliverSourceLayerRasters(batch: LayerRasterBatch) {
 		undecodableLayerKeys.addAll(batch.undecodableLayerKeys)
@@ -139,10 +112,7 @@ internal class ArtResidency(
 					image.width,
 					image.height,
 					image.rgba,
-					// A drawable's mesh overhangs the art it samples, so its recovered coordinates run past
-					// this image - across the corpus by up to 443 layer pixels.  An atlas page absorbs that
-					// overhang in its own padding; a layer image has no padding to absorb it, so the wrap
-					// mode is what has to supply the transparency (see TextureWrap).
+					// Mesh UVs can overhang the layer image by hundreds of pixels; clamp to transparent border.
 					TextureWrap.ClampToTransparentBorder,
 				)
 		}
@@ -151,19 +121,12 @@ internal class ArtResidency(
 	}
 
 	/**
-	 * Frees artwork the current plan does not want and re-points every resident, and is also run after a
-	 * reconcile, since a rebuilt resident comes back on its atlas page.
-	 *
-	 * Display is ALL OR NOTHING.  Source-artwork display is an inspection mode, and nothing on screen
-	 * would distinguish a drawable showing artwork from one showing its atlas page, so until every layer
-	 * the plan maps has either landed or proved undecodable, the whole puppet stays on its atlas.  The one
-	 * permitted mix is artwork that does not EXIST (no retained art, or art that will not decode), which
-	 * keeps its atlas page and is reported to the rigger.
+	 * Frees layer textures no longer referenced by the plan and re-stamps every resident.
+	 * Source-layer display engages only once every wanted (decodable) layer is uploaded; undecodable layers
+	 * fall back to their atlas pages.
 	 */
 	fun applySourceLayerDisplay() {
 		val wanted = layerPlan.layerByteCostByKey.keys - undecodableLayerKeys
-		// Artwork no longer mapped is freed whether or not the mode is engaged: it is dead either way, and
-		// holding it would let a document switch leak the previous one's pages.
 		val obsolete = layerTextures.keys.filter { layerKey -> layerKey !in wanted }
 
 		for (layerKey in obsolete) {
@@ -178,35 +141,30 @@ internal class ArtResidency(
 	}
 
 	/**
-	 * The resident layer texture of one tile, or null when its art is not uploaded (outside source-art
-	 * display mode, or before its batch arrives).  It holds the tile's whole decoded raster, so a UV scene can
-	 * sample a placement crop through it rather than upload one.
+	 * Returns the resident layer texture for [layerKey], or null if not uploaded.
 	 *
-	 * @param String layerKey The tile's layer key (its atlas tile id).
-	 * @return GpuTexture? The texture, or null.
+	 * @param String layerKey Tile layer key (atlas tile id).
+	 * @return GpuTexture? Texture handle, or null.
 	 */
 	fun layerTexture(layerKey: String): GpuTexture? = layerTextures[layerKey]
 
 	/**
-	 * Whether the puppet is displaying from source artwork, for tests and diagnostics.
+	 * Returns source-layer display status for tests and diagnostics.
 	 *
-	 * @return Triple Whether the mode is engaged, the resident layer count, and how many the plan maps.
+	 * @return Triple Ready flag, resident layer count, and planned layer count.
 	 */
 	fun sourceLayerDisplayState(): Triple<Boolean, Int, Int> =
 		Triple(sourceLayerDisplayReady, layerTextures.size, layerPlan.layerByteCostByKey.size)
 
 	/**
-	 * Swaps the atlas page set: destroys the uploaded pages, uploads [next]'s, re-points [textures], and
-	 * re-stamps every resident's page binding.  One operation, because freeing a page is only safe
-	 * together with the re-stamp that stops drawables sampling it - the same rule
-	 * [applySourceLayerDisplay] states for artwork.  Must run with the device's context current.
+	 * Replaces the atlas page set, freeing old handles, uploading [next], and re-stamping every resident.
+	 * Requires a current context.
 	 *
-	 * @param PuppetTextures next  The new page set.
-	 * @param PuppetModel    model The model the residents currently reflect, for each drawable's tile.
+	 * @param PuppetTextures next  Replacement page set.
+	 * @param PuppetModel    model Model matching current residents.
 	 */
 	fun setAtlasPages(next: PuppetTextures, model: PuppetModel) {
 		if (next === textures) {
-			// The set the handles already came from - a re-published wrapper around unchanged pages.
 			return
 		}
 
@@ -219,13 +177,7 @@ internal class ArtResidency(
 		applyAtlasBinding(model)
 	}
 
-	/**
-	 * Frees the uploaded artwork and atlas pages.  Must run with the device's context current.
-	 *
-	 * The artwork is created and destroyed across the renderer's life rather than uploaded once, so
-	 * letting it die with the context is not enough: an engine that outlives one renderer would leak
-	 * everything the previous one had admitted.
-	 */
+	/** Frees all uploaded source-artwork and atlas page textures.  Requires a current context. */
 	fun dispose() {
 		for (texture in layerTextures.values) {
 			device.destroyTexture(texture)
@@ -241,15 +193,11 @@ internal class ArtResidency(
 	}
 
 	/**
-	 * Points one resident at its source artwork, or back at its atlas page when the current set does not
-	 * cover it.
+	 * Points [gpuDrawable] at its source layer texture if ready, otherwise back to its atlas page.
+	 * Applied to all residents (including mask sources) so mask and clipped art stay synchronized.
 	 *
-	 * Applied to EVERY resident, not just the drawn ones: a mask source is posed and drawn into the
-	 * coverage pass while sitting outside the shown set, and a mask sampling one frame while the art it
-	 * clips samples the other cuts the silhouette to garbage.
-	 *
-	 * @param GpuDrawable gpuDrawable The resident to stamp.
-	 * @param DrawableId  drawableId  Its id, keying into the current plan.
+	 * @param GpuDrawable gpuDrawable Resident to update.
+	 * @param DrawableId  drawableId  Drawable id into the current plan.
 	 */
 	private fun stampSourceLayer(gpuDrawable: GpuDrawable, drawableId: DrawableId) {
 		val draw = if (sourceLayerDisplayReady) layerPlan.drawsByDrawableId[drawableId.raw] else null
@@ -259,26 +207,19 @@ internal class ArtResidency(
 	}
 
 	/**
-	 * Uploads one atlas page.
+	 * Uploads one atlas page using transparent border clamping to avoid edge streaks when a mesh overhangs
+	 * an unpacked CMO3 model image.
 	 *
-	 * The page wraps to a transparent border, like a layer image: a document's pages are not always
-	 * packed atlases - a CMO3 draws some drawables straight from their model image - and a mesh
-	 * overhangs its art, so an edge-clamped page would repeat its border across the overhang as a
-	 * streak.  On a packed page the overhang lands on padding and the wrap never comes into play.
-	 *
-	 * @param DecodedImage page The page's pixels.
-	 * @return GpuTexture The texture handle.
+	 * @param DecodedImage page Page pixels.
+	 * @return GpuTexture Texture handle.
 	 */
 	private fun atlasPageTexture(page: DecodedImage): GpuTexture =
 		device.createArtTexture(page.width, page.height, page.rgba, TextureWrap.ClampToTransparentBorder)
 
 	/**
-	 * Re-points every resident at its atlas page under the current [textures] - the atlas twin of
-	 * [applySourceLayerDisplay]'s stamp pass.  The index map is re-read per resident, not just the
-	 * handles: a repack can move a drawable to a different page, so the old index is as stale as the
-	 * old texture.
+	 * Re-stamps every resident's atlas page texture from the current [textures].
 	 *
-	 * @param PuppetModel model The model the residents currently reflect.
+	 * @param PuppetModel model Model matching current residents.
 	 */
 	private fun applyAtlasBinding(model: PuppetModel) {
 		val drawableById = model.drawables.associateBy { drawable -> drawable.id }

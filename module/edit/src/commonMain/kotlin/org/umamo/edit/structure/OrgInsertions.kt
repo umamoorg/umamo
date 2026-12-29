@@ -7,13 +7,11 @@ import org.umamo.runtime.model.PartId
 import org.umamo.runtime.model.PuppetModel
 
 /**
- * This model with [insertions] made in its org tree, in order: each child goes directly after or before its anchor
- * among the container's children as they stand at that moment (an earlier insertion included), or at the end when the
- * slot says so or the anchor is not there any more.  The render order is not derived here, since the caller has the
- * children themselves still to add.
+ * Applies [insertions] to the org tree in order, appending at the end when an anchor is absent.
+ * Does not re-derive renderRoot because callers still append the inserted entities themselves.
  *
- * @param List<OrgInsertion> insertions The children to place, in order.
- * @return PuppetModel The model with the children placed; this one when there is nothing to place.
+ * @param List<OrgInsertion> insertions Children to insert, in order.
+ * @return PuppetModel The updated model, or [this] when [insertions] is empty.
  */
 internal fun PuppetModel.withInsertions(insertions: List<OrgInsertion>): PuppetModel {
 	if (insertions.isEmpty()) {
@@ -45,14 +43,14 @@ internal fun PuppetModel.withInsertions(insertions: List<OrgInsertion>): PuppetM
 }
 
 /**
- * What holds each part and drawable the parts tree lists.
+ * Maps each listed org-tree child to its containing part id, or null for the root level.
  *
- * @return Map<OrgChild, PartId?> The part each is in, or null for the top level.  One the tree does not list has no entry.
+ * @return Map<OrgChild, PartId?> Container map for listed children.
  */
 internal fun PuppetModel.containerByChild(): Map<OrgChild, PartId?> {
 	val containers = HashMap<OrgChild, PartId?>()
 
-	// Listed twice, a child is where the tree shows it first.
+	// When listed twice, keep the first container in tree order.
 	parts.asReversed().forEach { part -> part.children.forEach { child -> containers[child] = part.id } }
 	rootChildren.forEach { child -> containers[child] = null }
 
@@ -60,11 +58,11 @@ internal fun PuppetModel.containerByChild(): Map<OrgChild, PartId?> {
 }
 
 /**
- * This list with [child] at [slot]: after or before the anchor when the list holds it, else at the end.
+ * Returns a copy with [child] inserted at [slot], or appended when the anchor is missing.
  *
- * @param OrgChild child The child to place.
- * @param OrgSlot  slot  Where it goes.
- * @return List<OrgChild> The grown list.
+ * @param OrgChild child The child to insert.
+ * @param OrgSlot  slot  Target slot.
+ * @return List<OrgChild> The new list.
  */
 private fun List<OrgChild>.withInserted(child: OrgChild, slot: OrgSlot): List<OrgChild> {
 	val index =

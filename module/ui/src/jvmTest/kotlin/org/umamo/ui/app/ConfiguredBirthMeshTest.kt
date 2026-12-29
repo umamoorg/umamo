@@ -11,16 +11,12 @@ import org.umamo.ui.settings.MESH_GENERATION_PRESET_KEY
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
-/**
- * The mesh an import gives each new drawable, as the preferences say: generated from the art at the mesh
- * generation preset unless the rigger chose the quad, and generated at the standard preset when the
- * settings hold nothing at all.
- */
+/** Tests how [configuredBirthMesh] resolves birth mesh mode and preset from settings. */
 class ConfiguredBirthMeshTest {
 	/**
-	 * Settings with no defaults and no user file: every key unset.
+	 * Loads settings with empty defaults and no user file.
 	 *
-	 * @return Settings The settings.
+	 * @return Settings Unset settings instance.
 	 */
 	private fun emptySettings(): Settings {
 		val fileSystem = FakeFileSystem()

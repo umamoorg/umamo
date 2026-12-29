@@ -28,17 +28,14 @@ import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 
-/**
- * What the sheet offers the shell: the command surface it registers (nudge, delete selected, frame all,
- * and the box-select marquee Escape can cancel), and the notices it shows when it has nothing to draw.
- */
+/** Verifies keyform sheet command handlers (nudge, delete, copy/paste, frame all, box select) and empty-state notices. */
 @OptIn(ExperimentalTestApi::class)
 class KeyformSheetSurfaceTest {
 	private val geometryKey0 = TrackKeyRef(PanelIds.bodyX, SheetRows.GEOMETRY, 0)
 	private val geometryKey1 = TrackKeyRef(PanelIds.bodyX, SheetRows.GEOMETRY, 1)
 	private val geometryKey2 = TrackKeyRef(PanelIds.bodyX, SheetRows.GEOMETRY, 2)
 
-	/** The nudge moves the selection by a hundredth of its range, as one step, through the same path a drag commits on. */
+	/** Nudge moves selected keys by one hundredth of the parameter range as one undo step. */
 	@Test
 	fun theNudgeMovesTheSelectionAsOneStep() =
 		runComposeUiTest {
@@ -123,7 +120,7 @@ class KeyformSheetSurfaceTest {
 			assertFalse(harness.keyformSheetViews.pointerHeld())
 		}
 
-	/** The menu a right button opens has the pointer from then on, so the press that opened it is not a drag. */
+	/** Right-press opens a context menu and does not start a drag hold. */
 	@Test
 	fun aRightPressIsNotADrag() =
 		runComposeUiTest {
@@ -139,7 +136,7 @@ class KeyformSheetSurfaceTest {
 			onNodeWithTag(PANEL_BODY_TAG).performMouseInput { release(MouseButton.Secondary) }
 		}
 
-	/** A sheet that leaves in the middle of a drag never sees the release, and must not come back held. */
+	/** Leaving composition mid-drag clears `pointerHeld` when remounted. */
 	@Test
 	fun aSheetThatLeavesMidDragComesBackFree() =
 		runComposeUiTest {
@@ -155,7 +152,7 @@ class KeyformSheetSurfaceTest {
 			releasePress()
 		}
 
-	/** In Edit mode, which changes no key, the nudges and Delete Key(s) are refused and the selected key stays put. */
+	/** In Edit mode, nudges and Delete Key(s) are refused. */
 	@Test
 	fun inEditModeTheNudgesAndDeleteChangeNoKey() =
 		runComposeUiTest {
@@ -254,7 +251,7 @@ class KeyformSheetSurfaceTest {
 			}
 		}
 
-	/** Escape cancels an armed marquee, which hides the pointer and would otherwise strand it. */
+	/** Escape disarms an active box-select marquee. */
 	@Test
 	fun escapeDisarmsTheMarquee() =
 		runComposeUiTest {
@@ -268,7 +265,7 @@ class KeyformSheetSurfaceTest {
 			assertFalse(harness.sheetViewState.boxSelectArmed)
 		}
 
-	/** An armed click is a click, not a box: it only disarms, leaving the selection as it was. */
+	/** Clicking without dragging while marquee is armed disarms without changing selection. */
 	@Test
 	fun aMarqueeClickKeepsTheSelection() =
 		runComposeUiTest {
@@ -305,12 +302,7 @@ class KeyformSheetSurfaceTest {
 			assertFalse(harness.sheetViewState.boxSelectArmed, "and the right-click disarms")
 		}
 
-	/**
-	 * Escape mid-drag lands nothing.  The shell ladder disarms the marquee, which leaves composition under
-	 * the pressed pointer; the synthetic release Compose sends the loop on its way out arrives already
-	 * consumed and is not the user's release, so the band is abandoned rather than landed on the keys it
-	 * happened to cover.
-	 */
+	/** Escape mid-marquee abandons the band even though Compose sends a consumed synthetic release. */
 	@Test
 	fun escapeMidMarqueeSelectsNothing() =
 		runComposeUiTest {
@@ -329,7 +321,7 @@ class KeyformSheetSurfaceTest {
 			assertFalse(harness.sheetViewState.boxSelectArmed)
 		}
 
-	/** A parameter nothing is keyed on shows a notice, and the sheet has no keys to give the commands until it has tracks. */
+	/** Parameters with no tracks show the empty notice and report no selected sheet keys. */
 	@Test
 	fun anEmptySheetSaysSoAndHasNoKeysToGive() =
 		runComposeUiTest {

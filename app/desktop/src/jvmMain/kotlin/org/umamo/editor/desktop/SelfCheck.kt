@@ -29,18 +29,17 @@ import javax.net.ssl.SSLContext
 import javax.net.ssl.TrustManagerFactory
 import javax.net.ssl.X509TrustManager
 
-/** The command-line flag that runs the checks below instead of the editor, optionally followed by a report file. */
+/** CLI flag that runs the headless self-checks instead of the editor, with an optional report file path. */
 internal const val SELF_CHECK_FLAG = "--self-check"
 
-/** How long the checks may take before the watchdog gives up on them: a hung check must still end the process. */
+/** Watchdog timeout in milliseconds before terminating a hung self-check run. */
 private const val SELF_CHECK_TIMEOUT_MILLIS = 60_000L
 
-/** The exit code of a run the watchdog ended. */
+/** Exit code used when the watchdog terminates a timed-out self-check run. */
 private const val SELF_CHECK_TIMED_OUT_EXIT_CODE = 3
 
 /**
- * One self-check: a name for the report, and the work, which returns a short description of what it found or throws
- * to fail.
+ * One named self-check returning a short detail string on success or throwing on failure.
  *
  * @property String   name  The check's name in the report.
  * @property Function check The check itself.
@@ -61,8 +60,7 @@ internal fun selfChecks(): List<SelfCheck> =
 		SelfCheck("runtime") {
 			val javaHome = System.getProperty("java.home")
 
-			// Under a jpackage launcher the runtime must be the one the image carries, not a JDK on the machine that
-			// happens to satisfy every other check.
+			// Under jpackage, verify java.home is the bundled runtime inside the app image.
 			if (System.getProperty(PACKAGED_VERSION_PROPERTY) != null) {
 				val launcherPath = checkNotNull(System.getProperty("jpackage.app-path")) { "the launcher did not say where it is" }
 				check(runtimeBelongsToImage(Path.of(launcherPath), Path.of(javaHome))) {
@@ -76,7 +74,7 @@ internal fun selfChecks(): List<SelfCheck> =
 			val required = listOf("java.desktop", "java.instrument", "java.logging", "java.sql", "java.xml", "jdk.security.auth", "jdk.unsupported")
 			val missing = required.filter { moduleName -> ModuleLayer.boot().findModule(moduleName).isEmpty }
 			check(missing.isEmpty()) { "missing ${missing.joinToString()}" }
-			// jdk.unsupported's one class every native library user here leans on.
+			// Required by native libraries.
 			Class.forName("sun.misc.Unsafe")
 			required.joinToString()
 		},
@@ -105,7 +103,7 @@ internal fun selfChecks(): List<SelfCheck> =
 					worldOriginZ = -32f,
 					runtimeTarget = RuntimeTarget.Cubism53,
 				)
-			// The conversion itself parses the graph it assembles, and the second read parses what the writer made.
+			// Fresh conversion parses the assembled graph; the second read verifies what Cmo3.write emitted.
 			val converted = Cmo3Conversion.freshCmo3(puppet, emptyList(), emptyMap(), "self-check", nowMillis = 0L, obfuscateKey = 0)
 			val bytes = Cmo3.write(converted.model)
 			Cmo3.read(bytes)
@@ -130,7 +128,7 @@ internal fun selfChecks(): List<SelfCheck> =
 		SelfCheck("lwjgl") {
 			configureLwjglNatives()
 			MemoryStack.stackPush().use { stack -> stack.malloc(16) }
-			// Loads GLFW's native library without starting GLFW, which would need a display.
+			// Loads GLFW's native library without initializing GLFW, which requires a display.
 			"LWJGL ${Version.getVersion()}, GLFW ${GLFW.glfwGetVersionString()}"
 		},
 		SelfCheck("resources") {
@@ -139,8 +137,7 @@ internal fun selfChecks(): List<SelfCheck> =
 			"default settings, ${defaults.length} characters"
 		},
 		SelfCheck("login-module") {
-			// jdk.security.auth, which the file dialogs' D-Bus connection authenticates through on Linux.  Each OS has
-			// its own class, so the check names it rather than linking to one.
+			// jdk.security.auth authenticates Linux file-dialog D-Bus connections; load by name because the class is OS-specific.
 			val windows = System.getProperty("os.name").orEmpty().startsWith("Windows")
 			val className = if (windows) "com.sun.security.auth.module.NTSystem" else "com.sun.security.auth.module.UnixSystem"
 			val system = Class.forName(className).getDeclaredConstructor().newInstance()
@@ -148,9 +145,7 @@ internal fun selfChecks(): List<SelfCheck> =
 			"${className.substringAfterLast('.')} reports $identity"
 		},
 		SelfCheck("tls") {
-			// The update check's HTTPS, without the network: the TLS context, the certificate authorities it trusts
-			// (lib/security/cacerts), and an elliptic-curve key exchange, which a jlinked runtime offers only with its
-			// EC provider (jdk.crypto.ec on JDK 21, java.base from JDK 22).
+			// Verify TLS context, trusted CAs, and ECDHE cipher availability (requires jdk.crypto.ec on JDK 21, java.base on JDK 22+).
 			val context = SSLContext.getDefault()
 			val trustFactory = TrustManagerFactory.getInstance(TrustManagerFactory.getDefaultAlgorithm())
 			trustFactory.init(null as KeyStore?)
@@ -225,10 +220,7 @@ private fun describeFailure(failure: Throwable): String =
 		.take(8)
 		.joinToString(" <- ") { throwable -> "${throwable::class.java.name}: ${throwable.message}" }
 
-/**
- * Prepares the process for [runSelfCheck] as a command: no display is used, and a daemon watchdog ends the process
- * with [SELF_CHECK_TIMED_OUT_EXIT_CODE] if the checks hang, so an installer test waiting on it always gets an answer.
- */
+/** Configures headless mode and starts a daemon watchdog that halts the process with [SELF_CHECK_TIMED_OUT_EXIT_CODE] after [SELF_CHECK_TIMEOUT_MILLIS]. */
 internal fun prepareSelfCheckProcess() {
 	System.setProperty("java.awt.headless", "true")
 	val watchdog =

@@ -7,33 +7,21 @@ import org.umamo.runtime.model.Drawable
 import org.umamo.runtime.model.PuppetModel
 
 /**
- * The texture data backing a puppet preview: the distinct atlas page(s) the art meshes sample, and which
- * of them each is on.  Art meshes typically share one atlas page in `TEXTURE_ATLAS` mode, but this
- * structure generalizes to multiple pages.  [atlasIndexOf] is how a drawable's page is found; neither map
- * knows every drawable alone.
+ * Decoded atlas pages backing a puppet preview and their drawable/tile index lookups.
  *
- * For an IMPORTED document [atlases] is ordered by the renderer's own page walk and shares no
- * numbering with the model's `PuppetAtlas.pages`.  A page set Umamo generates itself (built by
- * `generatedPuppetTextures`) is index-parallel to `PuppetAtlas.pages` instead, so for generated
- * sets a placement's page index is valid against both lists.
+ * For imported documents, [atlases] follows the renderer's page walk and does not share numbering with
+ * `PuppetAtlas.pages`.  Generated sets (from [generatedPuppetTextures]) are index-parallel to
+ * `PuppetAtlas.pages`.
  *
- * [premultipliedAlpha] is the OR-fold of the CMO3 `GTexture2D.isPremultiplied` bits and is currently
- * UNCONSUMED - and is deliberately kept that way.  It is an editor texture-upload-convention flag
- * (serialized true on nearly every model), NOT a claim that the decoded bytes are premultiplied: every
- * ingested page is straight-alpha (PngCodec yields straight alpha; the fragment shader premultiplies
- * in-shader with source factor GL_ONE), so wiring this to "unpremultiply the bytes" would over-darken
- * the whole corpus.  The version-dependent premultiplied-vs-straight COMPOSITING distinction (Cubism
- * 5.2 and earlier plus the "(Before 5.3)" modes composite premultiplied; 5.3+ Color blend composites
- * straight) is a separate axis, carried by `BlendMode.isLegacy` and handled in
- * `BlendMath.compositeReference`, not by this field.  See docs/format/CMO3.md, "Premultiplied vs
- * straight alpha".
+ * [premultipliedAlpha] is the OR-fold of CMO3 `GTexture2D.isPremultiplied` and is deliberately unused:
+ * ingested pages are straight-alpha and premultiplied in the fragment shader, so unpremultiplying based
+ * on this flag would over-darken the corpus.  Legacy vs 5.3+ compositing is tracked separately by
+ * `BlendMode.isLegacy` (see `docs/format/CMO3.md`, "Premultiplied vs straight alpha").
  *
- * @property List<DecodedImage>    atlases                The distinct decoded atlas pages.
- * @property Map<String,Int>       atlasIndexByDrawableId Drawable id (`ArtMesh…`) → index into [atlases].
- * @property Boolean               premultipliedAlpha     Aggregated `GTexture2D.isPremultiplied`; unconsumed
- *                                                     (see the note above) - do not drive rendering off it.
- * @property Map<AtlasTileId, Int> atlasIndexByTileId     Tile id → index into [atlases], for each tile on a page.
- *                                                     Empty where the document has none, as a MOC3's.
+ * @property List<DecodedImage>    atlases                Distinct decoded atlas pages.
+ * @property Map<String,Int>       atlasIndexByDrawableId Drawable raw id (`ArtMesh…`) to index in [atlases].
+ * @property Boolean               premultipliedAlpha     Aggregated `GTexture2D.isPremultiplied` (unused).
+ * @property Map<AtlasTileId, Int> atlasIndexByTileId     Tile id to index in [atlases]; empty when unavailable (e.g., MOC3).
  */
 class PuppetTextures(
 	val atlases: List<DecodedImage>,
@@ -42,61 +30,35 @@ class PuppetTextures(
 	val atlasIndexByTileId: Map<AtlasTileId, Int> = emptyMap(),
 ) {
 	/**
-	 * The page a drawable samples.
+	 * Returns the atlas page index sampled by [drawable], checking its tile first and falling back to
+	 * `textureSourceId` or the drawable's own id.
 	 *
-	 * Its tile says so where that is on a page.  The drawable map is as old as the pages are, so it lacks a
-	 * drawable added since over art they already had, and may hold a deleted one whose id was given out
-	 * again.  A drawable with no such tile is found by the id its file gave it, a copy through the drawable
-	 * it was copied from (`Drawable.textureSourceId`).
-	 *
-	 * @param Drawable drawable The drawable.
-	 * @return Int? The page's index in [atlases], or null when it samples none.
+	 * @param Drawable drawable Drawable to resolve.
+	 * @return Int? Page index in [atlases], or null if unmapped.
 	 */
 	fun atlasIndexOf(drawable: Drawable): Int? =
 		drawable.atlasTileId?.let(atlasIndexByTileId::get) ?: atlasIndexByDrawableId[(drawable.textureSourceId ?: drawable.id).raw]
 }
 
 /**
- * How [buildPuppetTextures] treats an atlas page whose bytes will not decode.
- *
- * The two ingest paths want opposite answers and each is right for its format, so the policy is the
- * caller's to state rather than something the shared builder decides for them.
+ * Policy for handling undecodable atlas page bytes in [buildPuppetTextures].
  */
 enum class UndecodablePagePolicy {
-	/**
-	 * Drop the page and unmap every drawable that sampled it; the build still succeeds.  What a CMO3
-	 * wants: its pixels are embedded in the model file, so a page that will not decode is one corrupt
-	 * resource inside an otherwise editable rig, and refusing to open the document over it would cost
-	 * the rigger everything else in the file.  Those drawables render in fallback color.
-	 */
+	/** Drop the page and unmap drawables referencing it (used for CMO3, where pages are embedded). */
 	Skip,
 
-	/**
-	 * Fail the whole build so the loader can report a broken import.  What a MOC3 wants: its pages are
-	 * sibling files named by model3.json, so one that will not decode means the family on disk is
-	 * incomplete or mismatched - an import error to surface, not a puppet to render half of.
-	 */
+	/** Fail the build (used for MOC3, where pages are sibling files named by `model3.json`). */
 	Fail,
 }
 
 /**
- * Builds the [PuppetTextures] for a puppet from its atlas page bytes and a per-drawable index into
- * them - the format-agnostic core both ingest paths end at.
+ * Decodes atlas page PNG bytes and validates per-drawable page indices.
  *
- * Each format's atlas-page walk (`cmo3AtlasPages`, `moc3AtlasPages`, in `:interop`) ends here, so the
- * decode, the page-index validation, and the PuppetTextures shape are written once, and tests can reach
- * it with hand-built arguments.
- *
- * @param List<ByteArray>       pageBytes              The PNG bytes per atlas page, in index order.
- * @param Map<String, Int>      atlasIndexByDrawableId Drawable id (`ArtMesh…`) → index into [pageBytes].
- * @param Boolean               premultipliedAlpha     Passed through to [PuppetTextures.premultipliedAlpha];
- *                                                     see its docblock - aggregated by the CMO3 adapter
- *                                                     and unconsumed, false everywhere else.
- * @param UndecodablePagePolicy undecodablePage        What an undecodable page costs.
- * @return PuppetTextures? The decoded pages + index, or null when [undecodablePage] is
- *                         [UndecodablePagePolicy.Fail] and a page failed to decode or a drawable's
- *                         index fell outside [pageBytes].  Never null under
- *                         [UndecodablePagePolicy.Skip].
+ * @param List<ByteArray>       pageBytes              PNG bytes per atlas page in index order.
+ * @param Map<String, Int>      atlasIndexByDrawableId Drawable raw id (`ArtMesh…`) to index in [pageBytes].
+ * @param Boolean               premultipliedAlpha     Passed through to [PuppetTextures.premultipliedAlpha].
+ * @param UndecodablePagePolicy undecodablePage        Handling policy for undecodable pages.
+ * @return PuppetTextures? Decoded pages and indices, or null on failure under [UndecodablePagePolicy.Fail].
  */
 fun buildPuppetTextures(
 	pageBytes: List<ByteArray>,
@@ -106,17 +68,12 @@ fun buildPuppetTextures(
 ): PuppetTextures? {
 	val failOnBadPage = undecodablePage == UndecodablePagePolicy.Fail
 
-	// An index outside the page list must never reach the renderer: PuppetRenderer resolves pages by
-	// direct list indexing, so broken atlas wiring is caught here rather than crashing the render
-	// thread at first frame.  Under Skip the same guard applies per drawable instead of per build -
-	// an unresolvable page number simply leaves that drawable out of the rebuilt map below.
+	// Reject out-of-range page indices here so PuppetRenderer does not crash indexing into atlases.
 	if (failOnBadPage && atlasIndexByDrawableId.values.any { pageIndex -> pageIndex !in pageBytes.indices }) {
 		return null
 	}
 
-	// Skip can drop pages, which shifts every later page down by however many preceded it, so decoding
-	// records where each surviving page landed and the drawable map is rebuilt against that numbering.
-	// Under Fail nothing is ever dropped and the remap is an identity copy.
+	// Track surviving indices so Skip can remap drawable lookups after dropping undecodable pages.
 	val atlases = ArrayList<DecodedImage>(pageBytes.size)
 	val keptIndexBySourceIndex = HashMap<Int, Int>(pageBytes.size)
 
@@ -145,37 +102,21 @@ fun buildPuppetTextures(
 }
 
 /**
- * Re-encodes a decoded atlas page as PNG, for a page the document retains no source bytes for.
+ * Encodes a decoded atlas page as PNG when no retained source bytes exist, keeping page indices stable.
  *
- * The fallback half of both exports' page payload: a retained source PNG is written verbatim, which is
- * faster and lossless, and this covers every page there is no such PNG for.
- *
- * Re-encoding rather than dropping the page is what keeps page INDICES stable - drawables address
- * pages by number, so omitting one would renumber every page after it.
- *
- * @param DecodedImage atlas The decoded page.
- * @return ByteArray The PNG bytes.
+ * @param DecodedImage atlas Decoded atlas page.
+ * @return ByteArray PNG bytes.
  */
 fun encodeAtlasPng(atlas: DecodedImage): ByteArray =
 	PngCodec.write(RasterImage(width = atlas.width, height = atlas.height, rgba = atlas.rgba))
 
 /**
- * [puppet] with every drawable's atlas page taken from [textures].
+ * Updates each drawable's `texturePage` from [textures] so exports (such as MOC3) have concrete page
+ * indices for CMO3-origin documents that lack them.  Returns [puppet] itself when no page changes.
  *
- * A MOC3 addresses its pages by index on the art mesh, so the export needs one on every drawable.  A
- * MOC3-origin document already carries them (the import reads them straight off the art mesh), but a
- * CMO3 has no page index at all - its pixels are embedded per drawable - so those documents reach the
- * export with every drawable still on the -1 sentinel, which the MOC3 lowering clamps to page 0,
- * pointing a multi-page rig at one atlas.  The decoded texture set is what knows the answer either
- * way, so it is the one asked.
- *
- * A drawable over a tile takes that tile's page.  The set knows any other by the id its file gave it, and one it
- * does not know is asked for through the drawable it samples its art through: a duplicate through its source, and
- * a merged skinning chain named after its part through the segment its file binds the art to.
- *
- * @param PuppetModel    puppet   The rig being exported.
- * @param PuppetTextures textures The document's decoded atlas set.
- * @return PuppetModel The rig with its page bindings resolved, or [puppet] when none moved.
+ * @param PuppetModel    puppet   Rig being exported.
+ * @param PuppetTextures textures Document's decoded atlas set.
+ * @return PuppetModel Updated rig, or [puppet] if unchanged.
  */
 fun withTexturePagesFrom(puppet: PuppetModel, textures: PuppetTextures): PuppetModel {
 	var moved = false

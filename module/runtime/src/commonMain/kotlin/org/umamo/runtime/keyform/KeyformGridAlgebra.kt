@@ -478,10 +478,10 @@ fun <TForm> KeyformGrid<TForm>.withKeyMoved(parameterId: ParameterId, keyIndex: 
  * @param Int         keyIndex              The key's index on that axis.
  * @param Int         collapseBelowKeyCount The key count below which the axis collapses instead; two by default,
  *   which the exporter can lower when it deliberately wants a degenerate axis.
- * @param Boolean     keepLastForm          Whether an entity left with no axes keeps the surviving key's form, as a
- *   one-cell grid with no axes ([withAxisCollapsedKeepingCell]), for one whose shape is nowhere but in its grid.
- * @return KeyformGrid The reduced grid, the receiver when the removal was refused, or null when the entity
- *   is left with no axes at all and [keepLastForm] is off.
+ * @param Boolean     keepLastForm          When true, collapsing the last axis preserves the surviving key's form
+ *   as a zero-axis single-cell grid ([withAxisCollapsedKeepingCell]) instead of returning null.
+ * @return KeyformGrid The reduced grid, the receiver when the removal was refused, or null when no axes remain
+ *   and [keepLastForm] is false.
  */
 fun <TForm> KeyformGrid<TForm>.withKeyRemoved(
 	parameterId: ParameterId,

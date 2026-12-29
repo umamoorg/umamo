@@ -30,53 +30,28 @@ import org.umamo.ui.workspace.SpaceScope
 import org.umamo.ui.workspace.spaces.keyformsheet.KeyformSheetViews
 
 /*
- * The keyform-authoring command table: insert / delete on the hovered keyable property or, over a Pose-mode 2D
- * viewport, on the warps it poses; the key-type pie and its choices; Clear Pose Edits; and the keyform sheet's own
- * selection and view operations.
+ * Keyform-authoring command table: insert/delete on hovered keyables or posed warps, the key-type pie,
+ * Clear Pose Edits, and keyform-sheet selection and view commands.
  *
- * What is here is POINTER bookkeeping, not authoring rules.  A command resolves what the pointer is over,
- * refuses when that is nothing, and hands the plain description of it - track, parameter, aim - to the
- * matching op in :edit (KeyformAimEdits.kt), which owns every decision about what the edit means.  Deciding
- * here instead would put authoring rules where only a running composition could exercise them, and would
- * let the sheet, a panel row, and a lane menu drift into meaning different things by the same gesture.
- *
- * Every target resolves at DISPATCH time (the hovered keyable, the hovered sheet), never latched at
- * registration - the same rule the viewport commands follow, and what lets `I` work with no prior
- * selection: point at Opacity and press it.  Over a 2D viewport in Pose mode the target is the posed warps on the
- * selected parameter (posedKeyTracks): their lattices and the values held on them for plain I, one kind of track for
- * each choice of the K pie.
- *
- * Every command that inserts, removes, or moves a key applies outside Edit mode only (EditorMode.editsKeys):
- * Edit mode edits the rest state alone, so there its chords fall through rather than reaching a key.
+ * Targets resolve at dispatch time and delegate editing rules to :edit (KeyformAimEdits.kt).
+ * Key-mutating commands apply only outside Edit mode (EditorMode.editsKeys).
  */
 
-/** The panels a hover key acts in whatever the mode: the keyform sheet and Properties. */
+/** Panels where hover keying is suggested regardless of mode. */
 private val KEYED_PANELS = SpaceScope.of(SpaceKind.KeyformSheet, SpaceKind.Properties)
 
-/**
- * How far one arrow-key press moves a sheet key, as a fraction of its parameter's range.
- *
- * Relative rather than absolute because ranges differ by orders of magnitude across a rig - an angle
- * spans 60, an open/close spans 1 - so one absolute step would be invisible on the first and wild on the
- * second.  A hundredth puts a full sweep at a hundred presses, which reads as fine adjustment.
- */
+/** Arrow-key nudge step as a fraction of the parameter's range. */
 private const val KEYFORM_NUDGE_FRACTION = 0.01f
 
 /**
- * The keyform-authoring commands.  Every command that changes keys applies outside Edit mode only.
+ * Builds the keyform-authoring commands.  Registered once at shell level because [CommandRegistry]
+ * is last-write-wins per id; the acting sheet resolves through [keyformSheets] at dispatch time.
  *
- * The sheet commands are registered ONCE here rather than per sheet area: CommandRegistry is
- * last-write-wins per id, so per-area registration would let two open sheets clobber each other's handlers,
- * and closing either area would unregister the shared ids out from under the survivor.  The acting sheet
- * resolves through [keyformSheets] at dispatch time.
- *
- * @param EditorSession?      editorSession  The open document's session, or null (every command then no-ops).
- * @param Function            hoveredKeyable Resolves the hovered keyable property (a sheet lane or a Properties row)
- *   at dispatch time; null when the pointer is over nothing keyable.
- * @param CommandRouting      routing        Resolves which area the pointer means, naming the acting sheet when the
- *   last-touched surface is one, and the 2D viewport whose Pose-mode lattices insert / delete key.
- * @param KeyformSheetViews   keyformSheets  The shell's open-sheet registry the sheet commands act through.
- * @param SessionAvailability availability   The shared document-scoped availability tiers.
+ * @param EditorSession?      editorSession  Open document's session, or null.
+ * @param Function            hoveredKeyable Resolves the hovered keyable property at dispatch time.
+ * @param CommandRouting      routing        Resolves the hovered sheet or 2D viewport.
+ * @param KeyformSheetViews   keyformSheets  Shell registry of open keyform sheets.
+ * @param SessionAvailability availability   Shared document-scoped availability tiers.
  * @return List<Command> The commands to register.
  */
 internal fun keyformCommands(
@@ -87,24 +62,21 @@ internal fun keyformCommands(
 	availability: SessionAvailability,
 ): List<Command> {
 	/**
-	 * The last-touched keyform-sheet area, or null when the pointer's surface is not a sheet.  Both sheet
-	 * lookups below take this rather than an unconditional area id, so a pointer parked over a viewport
-	 * reads as "no sheet named" and leaves their own fallbacks to decide.
+	 * Returns the last-touched keyform sheet area, or null when the pointer is over another space.
 	 *
 	 * @return String? The hovered sheet's area id, or null.
 	 */
 	fun hoveredSheetArea(): String? = routing.areaOf(SpaceKind.KeyformSheet)
 
 	/**
-	 * One choice of the key-type pie: keys the posed deformers' tracks of [kind] at the pose, then closes the pie, so
-	 * a pick from the pie, its digit, the palette, or the viewport's context menu all key alike.
+	 * Builds a key-type pie entry that keys posed deformers' tracks of [kind] and closes the pie.
 	 *
-	 * @param String              id        The command id.
-	 * @param StringResource      title     The palette title.
-	 * @param StringResource      label     The choice's label among the key types, where the heading already says Insert Key.
-	 * @param PoseKeyKind         kind      Which of each posed deformer's tracks to key.
-	 * @param CommandAvailability available When the choice applies.
-	 * @param UmamoIcon?          icon      The command's glyph.
+	 * @param String              id        Command id.
+	 * @param StringResource      title     Palette title.
+	 * @param StringResource      label     Label inside the Insert Key family.
+	 * @param PoseKeyKind         kind      Track kind to key.
+	 * @param CommandAvailability available Availability tier.
+	 * @param UmamoIcon?          icon      Optional icon.
 	 * @return Command The command.
 	 */
 	fun poseKeyCommand(
@@ -143,8 +115,7 @@ internal fun keyformCommands(
 		) {
 			editorSession?.let { session ->
 				keyAtPointer(session, routing, hoveredKeyable, { tracks -> session.captureKeysOnTracks(tracks, null, KeyformAim.Pose) }) { hover ->
-					// The hovered row goes with it, so the insert shifts the sheet's key selection past the key it
-					// adds instead of handing that key the selected mark's ordinal.
+					// Pass rowKey so insertion shifts the sheet's key selection past the new key.
 					session.captureKeyOnTrack(hover.track, hover.parameterId, hover.aim, hover.rowKey)
 				}
 			}
@@ -159,8 +130,7 @@ internal fun keyformCommands(
 		) {
 			editorSession?.let { session ->
 				keyAtPointer(session, routing, hoveredKeyable, { tracks -> session.removeKeysOnTracks(tracks, null, KeyformAim.Pose) }) { hover ->
-					// The hovered row goes with it, so the removal re-points the sheet's key selection at what survives
-					// instead of leaving it on the ordinal the removal frees - the neighboring key.
+					// Pass rowKey so removal reconciles the sheet's key selection onto surviving keys.
 					session.removeKeyOnTrack(hover.track, hover.parameterId, hover.aim, hover.rowKey)
 				}
 			}
@@ -233,9 +203,7 @@ internal fun keyformCommands(
 			val removals = sheet?.selectedTracks().orEmpty()
 
 			if (editorSession != null && sheet != null && removals.isNotEmpty()) {
-				// Everything selected is what is going, so the reconciliation lands on an empty selection -
-				// through the same helper as every other removal, which folds the selection update into the
-				// removal's own undo step rather than recording it as a separate one.
+				// Folds the selection clear into the removal's undo step.
 				editorSession.removingKeys(editorSession.keySelection.value) {
 					editorSession.removeTrackKeys(removals)
 				}
@@ -266,15 +234,13 @@ internal fun keyformCommands(
 }
 
 /**
- * Resolves what an Insert or Delete Key at the pointer acts on and hands it to the matching action: over a 2D
- * viewport, the session's posed warps' lattices and held values ([posedKeyTracks]) when Pose mode has them; otherwise
- * the hovered keyable ([aimedKeyable]), refusing with a notice when there is none.
+ * Dispatches Insert or Delete Key to posed tracks over a 2D viewport, or to the hovered keyable otherwise.
  *
- * @param EditorSession  session        The session.
+ * @param EditorSession  session        Active session.
  * @param CommandRouting routing        Resolves the hovered surface.
- * @param Function       hoveredKeyable The hovered keyable, or null.
- * @param Function       onPosed        Acts on the posed lattice tracks.
- * @param Function       onHovered      Acts on the hovered keyable.
+ * @param Function       hoveredKeyable Resolves the hovered keyable, or null.
+ * @param Function       onPosed        Handler for posed tracks.
+ * @param Function       onHovered      Handler for a hovered keyable.
  */
 private fun keyAtPointer(
 	session: EditorSession,
@@ -293,14 +259,11 @@ private fun keyAtPointer(
 }
 
 /**
- * The keyable an authoring command acts on, or null after refusing with a notice.
+ * Returns [hover], or emits a cursor notice and returns null when there is no target.
  *
- * Refusing here rather than in :edit because "the pointer is over nothing" is a fact about the pointer, not
- * about the rig - the authoring ops take a track and so can never be in this state.
- *
- * @param EditorSession session The session that shows the notice.
- * @param KeyformHover? hover   What the pointer is over, or null.
- * @return KeyformHover? The hover to act on, or null when there is none.
+ * @param EditorSession session Session that displays the notice.
+ * @param KeyformHover? hover   Hovered keyable, or null.
+ * @return KeyformHover? The hover to act on, or null.
  */
 private fun aimedKeyable(session: EditorSession, hover: KeyformHover?): KeyformHover? {
 	if (hover == null) {

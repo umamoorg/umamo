@@ -33,18 +33,14 @@ import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
-/**
- * The application menu bar: five menus, each its command family as the registry lists it.  The bar holds no row of
- * its own, so what these pin - each menu's rows, their labels, their blocks, and when a row is grayed - is what the
- * command tables say.
- */
+/** Verifies the application menu bar entries, order, shortcuts, and enablement against the command registry. */
 @OptIn(ExperimentalTestApi::class)
 class AppMenuTest {
 	/**
-	 * A registry holding every command table, as the shell, the settings-backed shell, and the app register them.
+	 * Builds a registry populated with every command table.
 	 *
-	 * @param EditorSession? session The session the document-scoped tables close over, or null for no document.
-	 * @return CommandRegistry The registry.
+	 * @param EditorSession? session Session for document-scoped tables, or null.
+	 * @return CommandRegistry Populated registry.
 	 */
 	private fun registryOverEveryTable(session: EditorSession? = null): CommandRegistry = CommandRegistry().also { registry -> registry.registerAll(everyCommandTable(session)) }
 
@@ -63,11 +59,7 @@ class AppMenuTest {
 		}
 	}
 
-	/**
-	 * The File menu with no document open: the puppet's own file with the Import and Export submenus, a rule, then
-	 * Exit.  Each row goes by its short label, and is grayed exactly when its command does not apply: no document
-	 * can take artwork, and nothing can be captured as an image.
-	 */
+	/** File menu layout and enablement with no document open. */
 	@Test
 	fun theFileMenuIsItsFamily() {
 		assertEquals(
@@ -92,7 +84,7 @@ class AppMenuTest {
 		)
 	}
 
-	/** Open Recent is a row per recent file, under the file's name, and each hands the open its own path. */
+	/** Open Recent lists each recent file by basename and passes its full path to file.openPath. */
 	@Test
 	fun openRecentOffersEachRecentFileAndHandsOverItsPath() {
 		val recentFiles = listOf("/rigs/hero.uma", "C:\\rigs\\villain.cmo3")
@@ -108,7 +100,7 @@ class AppMenuTest {
 		assertEquals(listOf("file.openPath(/rigs/hero.uma)", "file.openPath(C:\\rigs\\villain.cmo3)"), dispatched)
 	}
 
-	/** The recent files are read as the menu opens, so a file opened since the bar was built is in the list. */
+	/** Open Recent queries recent files dynamically when the menu opens. */
 	@Test
 	fun openRecentReadsTheRecentFilesAsTheMenuOpens() {
 		val recentFiles = ArrayList<String>()
@@ -122,7 +114,7 @@ class AppMenuTest {
 		assertEquals(listOf("Open Recent >", "  hero.uma"), menuOutline(fileMenu()).dropWhile { line -> !line.startsWith("Open Recent") }.take(2))
 	}
 
-	/** The Edit menu: the undo history, the clipboard, then the settings.  With no document there is nothing to undo or copy. */
+	/** Edit menu layout with no document open. */
 	@Test
 	fun theEditMenuIsItsFamily() {
 		assertEquals(
@@ -131,13 +123,10 @@ class AppMenuTest {
 		)
 	}
 
-	/**
-	 * Undo and Redo are grayed by the undo stack itself, read as the menu opens: the bar stays composed for the whole
-	 * session, and an edit recomposes none of it.
-	 */
+	/** Undo and Redo enablement reflects the live undo stack when the menu opens. */
 	@Test
 	fun undoAndRedoGrayWithTheUndoStack() {
-		// A session of its own over the fixture's model: the fixture's own session already holds the steps that set it up.
+		// Use a fresh session so fixture setup steps do not populate the undo stack.
 		val session = EditorSession(commandFixtureSession(EditorMode.Object).model.value)
 		val editMenu = familyMenuBuilderOf(CommandFamily.Edit, registryOverEveryTable(session))
 
@@ -152,10 +141,7 @@ class AppMenuTest {
 		assertEquals(listOf("Undo (off)", "Redo"), menuOutline(editMenu()).take(2), "and then one to take again")
 	}
 
-	/**
-	 * The Workspace menu: moving between workspaces, making and resetting one, what is done to the active one, and
-	 * the layout's trips to and from a file.  The third block is a tab's own menu, which goes by the verb alone.
-	 */
+	/** Workspace menu layout and section separators. */
 	@Test
 	fun theWorkspaceMenuIsItsFamily() {
 		assertEquals(
@@ -178,11 +164,7 @@ class AppMenuTest {
 		)
 	}
 
-	/**
-	 * A menu's order is declared, so it does not follow which table registered first.  The app registers its file,
-	 * log, and update tables ahead of the shell's, the shell re-registers its session tables at the tail on every
-	 * document swap, and none of that may move a row.
-	 */
+	/** Menu order follows declared section order regardless of table registration order. */
 	@Test
 	fun noMenuDependsOnWhichTableRegisteredFirst() {
 		val inShellOrder = registryOverEveryTable()
@@ -193,7 +175,7 @@ class AppMenuTest {
 		}
 	}
 
-	/** Every row dispatches its own command, top to bottom, in every menu of the bar. */
+	/** Each menu row dispatches its corresponding command ID in order. */
 	@Test
 	fun theRowsDispatchTheirCommands() {
 		val dispatched = ArrayList<String>()
@@ -238,7 +220,7 @@ class AppMenuTest {
 		}
 	}
 
-	/** A row shows whatever chord the keymap binds to its command, and none where it binds none. */
+	/** Menu rows display their bound shortcut, or null when unbound. */
 	@Test
 	fun aRowShowsTheChordItsCommandIsBoundTo() {
 		val keymap = defaultKeymap()
@@ -250,10 +232,7 @@ class AppMenuTest {
 		assertNull(familyMenuOf(CommandFamily.File, registryOverEveryTable(), Keymap(emptyMap())).filterIsInstance<MenuItem.Action>().first().shortcut, "an unbound command shows none")
 	}
 
-	/**
-	 * The bar is composed before the shell's effects have registered a single table, so a menu has to come back by
-	 * itself when its family lands.
-	 */
+	/** Menu recomposes when its command table is registered after initial composition. */
 	@Test
 	fun aTableRegisteredAfterTheBarWasBuiltReachesIt() =
 		runComposeUiTest {

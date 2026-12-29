@@ -6,9 +6,9 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 
 /**
- * The loose edges of the corpus files that hold skinning chains, which are all the files whose meshes list an edge that
- * is a side of no triangle of their own.  Almost every one of those is a side in a neighboring segment, so once the chains
- * are joined what is left is what an author drew: 16 edges in one model, in either version of its file.
+ * Verifies that after lifting skinning chains in the corpus, only authored loose edges remain
+ * (neighboring segment triangle sides are no longer counted as loose).  Expects 16 edges in
+ * `EricaTamamo` across both editor versions.
  *
  * Corpus-gated: skips when `cmo3.probe` lists no skinned sample.
  */

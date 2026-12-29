@@ -22,18 +22,13 @@ import org.umamo.ui.workspace.editorstate.EDITOR_STATE_SESSION
 import org.umamo.ui.workspace.editorstate.savedPoseOf
 
 /**
- * A rig opened from Umamo's own `.uma` file - the one format the editor opens and saves rather than
- * imports and exports.
+ * Rig document opened from Umamo's native `.uma` format.
  *
- * The opened [uma] is kept whole: a save lays the session's model over it, so every key this version
- * does not know survives in place and every tile the file already holds is copied byte for byte
- * (docs/format/UMA.md § 3.3).  A file that carries a required entry this version cannot interpret opens
- * read-only ([isReadOnly]): edits are allowed, but no save can be written that would keep the file
- * honest, so Save is unavailable and the shell says why.
+ * Retains [uma] as read so subsequent saves overlay the model while preserving unknown keys and unchanged
+ * tile bytes (docs/format/UMA.md §3.3).  Files containing unreadable required entries open read-only.
  *
- * @property UmaModel      uma         The file as read, the base the next save lays over.
- * @property AtlasPageSet? storedPages The render pages the file stores, in page order, or null when it
- *   stores none and the pages derive from the tiles at open.
+ * @property UmaModel      uma         Parsed `.uma` base retained for incremental saves.
+ * @property AtlasPageSet? storedPages Stored render pages in page order, or null to derive from tiles on open.
  */
 class UmaDocument(
 	override val path: String,
@@ -44,25 +39,24 @@ class UmaDocument(
 	override val liveParams: LiveParams,
 	val storedPages: AtlasPageSet?,
 ) : PuppetDocument {
-	/** Each required entry this version cannot interpret; empty for a document that can be saved. */
+	/** Required entries this version cannot interpret; empty when writable. */
 	val readOnlyReasons: List<UmaReadOnlyReason>
 		get() = uma.readOnlyReasons
 
-	/** True when the file holds something this version must not write over, so Save is unavailable. */
+	/** True when the file contains entries this version must not overwrite. */
 	val isReadOnly: Boolean
 		get() = uma.isReadOnly
 }
 
 /**
- * Assembles a [UmaDocument] from a file's bytes, mapping a refused file to the open error the shell shows.
+ * Parses a [UmaDocument] from raw file bytes, mapping codec errors to [DocumentOpenError].
  *
- * A required entry this version cannot interpret is not a failure unless it is the puppet, the one entry
- * a rig cannot be shown without: the codec opens the file read-only and the document says so.
+ * Unreadable required entries other than the puppet open the document read-only.
  *
- * @param ByteArray bytes The file's contents.
- * @param String    name  The file name, for the failure alert.
- * @param String    path  The stored path or uri string recorded on the document.
- * @return DocumentLoad The document, or the failure reason.
+ * @param ByteArray bytes File contents.
+ * @param String    name  Display file name for failure alerts.
+ * @param String    path  Stored path or URI recorded on the document.
+ * @return DocumentLoad Loaded document, or a failure reason.
  */
 internal fun buildUmaDocument(bytes: ByteArray, name: String, path: String): DocumentLoad {
 	val uma =
@@ -74,24 +68,19 @@ internal fun buildUmaDocument(bytes: ByteArray, name: String, path: String): Doc
 			return DocumentLoad.Failed(DocumentOpenFailure(openErrorOf(failure.failure), name))
 		}
 
-	// A puppet entry newer than this version reads is a file from a newer Umamo, not a damaged one: the
-	// codec keeps it byte for byte and reads nothing from it, so there is no rig to open, and saying "the
-	// file may be damaged" about a healthy file sends the rigger looking for the wrong problem.
+	// Report a newer puppet entry as NewerFormat so healthy files from newer versions are not flagged as corrupt.
 	if (uma.holdsTooNewEntry(UmaEntryKind.Puppet)) {
 		UmamoLog.warn("cannot open $path: its puppet entry needs a newer version of Umamo")
 
 		return DocumentLoad.Failed(DocumentOpenFailure(DocumentOpenError.NewerFormat, name))
 	}
 
-	// A puppet entry the file lacks fails here as a parse failure, through the caller's catch.
+	// Missing puppet entry is reported as ParseFailed by the caller.
 	val puppet = UmaDocumentBridge.modelOf(uma)
 	val pages = UmaDocumentBridge.pagesOf(uma)
-	// The document's own store, over the file's tile PNGs: artwork brought in later decodes into it.
 	val artRasters = SourceArtRasters.fromPng { tileId -> pages.tilePng(tileId) }
 	val stored = pages.pageSet
-	// Stored pages decode with the Skip policy, as a CMO3's do: one page that will not decode must not
-	// cost the rigger the rest of an editable rig.  Without stored pages the atlas composes from the
-	// tiles, the way an artwork document's does after its pack.
+	// Skip corrupt stored pages so the rest of the rig stays editable.
 	val textures =
 		stored?.let { pageSet -> buildPuppetTextures(pageSet.pageBytes, pageSet.atlasIndexByDrawableId, pageSet.premultipliedAlpha, UndecodablePagePolicy.Skip)?.withTilesOf(puppet) }
 			?: deriveAtlasTextures(puppet, artRasters, premultipliedAlpha = false)
@@ -101,17 +90,17 @@ internal fun buildUmaDocument(bytes: ByteArray, name: String, path: String): Doc
 		UmamoLog.warn("opened $path read-only: " + uma.readOnlyReasons.joinToString { reason -> "'${reason.path}' (${reason.kind}): ${reason.cause}" })
 	}
 
-	// The pose the document was saved with is editor state, read tolerantly and never an input to the model (UMA §7.4).
+	// Saved pose is editor state and does not affect the model (UMA §7.4).
 	val savedPose = savedPoseOf(uma.editorState?.get(EDITOR_STATE_SESSION) as? JsonObject)
 
 	return DocumentLoad.Loaded(UmaDocument(path, uma, puppet, textures, artRasters, initialLiveParams(puppet, savedPose), stored))
 }
 
 /**
- * The open error a codec read failure reports.
+ * Maps a `.uma` codec read failure to a [DocumentOpenError].
  *
- * @param UmaReadFailure failure Why the codec refused the file.
- * @return DocumentOpenError The reason the shell shows.
+ * @param UmaReadFailure failure Codec failure reason.
+ * @return DocumentOpenError Corresponding shell error.
  */
 private fun openErrorOf(failure: UmaReadFailure): DocumentOpenError =
 	when (failure) {

@@ -159,9 +159,8 @@ private fun poseWarpMovingArtUnder(
 }
 
 /**
- * Rip (Blender's V): duplicate the covered vertices and re-point the triangles and loose edges on the pointer's side
- * at the copies, then auto-grab so they pull away under the pointer.  The side rule: a triangle or a loose edge
- * follows the copies when its middle sits nearer the pointer on screen than the covered median does.
+ * Rip (Blender's V): duplicates covered vertices, reassigns triangles and loose edges whose screen midpoint is
+ * nearer the pointer than the covered median, then starts grab mode.
  *
  * @param EditorSession          session    The session owning the mesh selection and topology commits.
  * @param List<EditMeshGeometry> geometries The session meshes' live geometry.

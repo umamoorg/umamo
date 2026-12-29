@@ -34,27 +34,25 @@ import kotlin.test.assertSame
 import kotlin.test.assertTrue
 
 /**
- * Pins how a key captures a warp's lattice: the pending Pose-mode shape lands at the pose whether the pose sits on a
- * key, between keys, or on a parameter the warp was never keyed on; with nothing pending the key pins what is shown;
- * a deep shape keys its depth; several warps key in one step; a linked pad asks for the axis; and a removal takes the
- * key under the pose, the warp keeping a shape when that was its second to last.
+ * Verifies warp lattice key capture, axis seeding, depth capture, multi-warp batching, linked-pad
+ * axis prompts, and removal semantics.
  */
 class LatticeCaptureTest {
 	/**
-	 * The lattice track of [warpId].
+	 * Returns the lattice track for [warpId].
 	 *
-	 * @param DeformerId warpId The warp.
+	 * @param DeformerId warpId Warp id.
 	 * @return KeyformTrackRef The track.
 	 */
 	private fun track(warpId: DeformerId): KeyformTrackRef = KeyformTrackRef.Geometry(KeyformOwner.Deformer(warpId))
 
 	/**
-	 * A session posed at [pose] over the cage and the second warp, targeting [targeted] for keying, with [forms] held
-	 * pending.
+	 * Creates a posed session over cage and second with [targeted] selected and optional pending
+	 * [forms].
 	 *
-	 * @param Map<ParameterId, Float>          pose     The pose.
-	 * @param Map<DeformerId, WarpLatticeForm> forms    The pending lattices.
-	 * @param Set<ParameterId>                 targeted The parameters targeted for keying.
+	 * @param Map<ParameterId, Float>          pose     Initial pose.
+	 * @param Map<DeformerId, WarpLatticeForm> forms    Pending lattice overrides.
+	 * @param Set<ParameterId>                 targeted Targeted parameter ids.
 	 * @return EditorSession The session.
 	 */
 	private fun session(
@@ -73,12 +71,12 @@ class LatticeCaptureTest {
 	}
 
 	/**
-	 * The keys [warpId]'s grid holds on [parameterId].
+	 * Returns key values for [warpId] on [parameterId].
 	 *
-	 * @param EditorSession session     The session.
-	 * @param DeformerId    warpId      The warp.
-	 * @param ParameterId   parameterId The parameter.
-	 * @return List<Float> The keys.
+	 * @param EditorSession session     Target session.
+	 * @param DeformerId    warpId      Warp id.
+	 * @param ParameterId   parameterId Parameter id.
+	 * @return List<Float> Key positions.
 	 */
 	private fun keysOf(
 		session: EditorSession,
@@ -153,7 +151,7 @@ class LatticeCaptureTest {
 		assertTrue(session.pendingDeformerForms.value.lattices.isEmpty(), "the key consumed it")
 	}
 
-	/** A lane aimed at a held warp's row on a parameter it never keyed seeds that axis and keys the shape at the pose. */
+	/** Aiming a lane on an unkeyed parameter for a pending warp seeds the axis and captures at pose. */
 	@Test
 	fun aLaneAimedAtAHeldWarpWithNoAxisSeedsItAndKeysAtThePose() {
 		val form = shaped(1f, 2f)
@@ -228,10 +226,7 @@ class LatticeCaptureTest {
 		assertContentEquals(shapeLeft?.controlPoints, session.model.value.warpGridLatticeAt(cage, session.pose.value)?.controlPoints)
 	}
 
-	/**
-	 * A deep pending shape keys with its depth, which reads back at the key and blends toward the flat key beside it;
-	 * a key with nothing pending pins the blended depth, and undo returns the deep shape to pending.
-	 */
+	/** Pending per-point depth is captured on key, interpolated toward flat keys, and restored on undo. */
 	@Test
 	fun aDeepPendingShapeKeysItsDepth() {
 		val depth = FloatArray(9) { pointIndex -> pointIndex * 2f }

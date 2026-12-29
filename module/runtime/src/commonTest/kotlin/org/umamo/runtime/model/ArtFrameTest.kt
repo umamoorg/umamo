@@ -5,7 +5,7 @@ import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
 
-/** Pins how texture coordinates move from one piece of art to the art that replaces it. */
+/** Tests texture coordinate carry-over between art frames and canvas frame estimation. */
 class ArtFrameTest {
 	@Test
 	fun artInTheSamePlaceLeavesCoordinatesAlone() {
@@ -14,7 +14,7 @@ class ArtFrameTest {
 		assertContentEquals(identityAffine(), artUvCarryAffine(frame, frame))
 	}
 
-	/** Coordinates name the same canvas pixel over the new art, wherever that art begins and however large it is. */
+	/** Remapped coordinates sample the same canvas pixel under a shifted and resized replacement frame. */
 	@Test
 	fun coordinatesKeepTheirCanvasPixel() {
 		val from = ArtFrame(left = 10, top = 20, width = 16, height = 8)
@@ -28,7 +28,7 @@ class ArtFrameTest {
 		}
 	}
 
-	/** Two drawables cover other parts of one piece of art, and one of them was nudged by half a pixel. */
+	/** Two drawables sample different regions of one layer, with one shifted by half a pixel. */
 	@Test
 	fun artIsPlacedWhereTheMeshesOverItHaveIt() {
 		val artPixels = listOf(floatArrayOf(0f, 0f, 16f, 0f, 16f, 8f), floatArrayOf(4f, 2f, 8f, 6f))

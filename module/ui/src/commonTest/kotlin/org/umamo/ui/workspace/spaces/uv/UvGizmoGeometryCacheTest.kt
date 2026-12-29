@@ -19,11 +19,7 @@ import kotlin.test.assertNotSame
 import kotlin.test.assertSame
 
 /**
- * Pins what a UV area's geometry cache keeps from one derive to the next over the UV rig: everything, for a
- * model whose meshes kept their arrays; the moved mesh's positions alone, for a drive that previewed new
- * coordinates for one mesh; the edges whenever the indices stayed; new positions everywhere for a surface
- * that changed size; the layer view's recovered coordinates by the stored array they came from; and what it
- * builds is exactly what the one-shot build makes.
+ * Verifies [UvGizmoGeometryCache] reuse, invalidation, eviction, and parity with [uvGizmoGeometries].
  */
 class UvGizmoGeometryCacheTest {
 	private val pageSide = 256
@@ -62,7 +58,7 @@ class UvGizmoGeometryCacheTest {
 		assertSame(before.first { geometry -> geometry.drawableId == UV_RIG_OTHER }, after.first { geometry -> geometry.drawableId == UV_RIG_OTHER }, "the other mesh is kept whole")
 	}
 
-	/** An edge added between vertices the mesh already had leaves its triangles and coordinates alone, and still shows. */
+	/** Adding a loose edge rebuilds edge entries while reusing vertex coordinates. */
 	@Test
 	fun aLooseEdgeAddedRebuildsTheEdges() {
 		val cache = UvGizmoGeometryCache()
@@ -143,19 +139,19 @@ class UvGizmoGeometryCacheTest {
 	}
 
 	/**
-	 * The rig's meshed drawables, in model order.
+	 * Meshed drawables in model order.
 	 *
 	 * @param PuppetModel model The model.
-	 * @return List<Drawable> The drawables.
+	 * @return List<Drawable> The meshed drawables.
 	 */
 	private fun shownOf(model: PuppetModel): List<Drawable> = model.drawables.filter { drawable -> drawable.mesh != null }
 
 	/**
-	 * The page view's geometry through [cache].
+	 * Page-view geometries built through [cache].
 	 *
-	 * @param UvGizmoGeometryCache cache The cache.
+	 * @param UvGizmoGeometryCache cache The geometry cache.
 	 * @param PuppetModel          model The model.
-	 * @return List<GizmoMeshGeometry> The geometry.
+	 * @return List<GizmoMeshGeometry> The built geometries.
 	 */
 	private fun pageGeometries(cache: UvGizmoGeometryCache, model: PuppetModel): List<GizmoMeshGeometry> {
 		val shown = shownOf(model)

@@ -21,10 +21,7 @@ import kotlin.test.assertIs
 import kotlin.test.assertSame
 import kotlin.test.assertTrue
 
-/**
- * The sheet's two context menus: a lane's, which inserts or deletes the key where it was opened, and a
- * group row label's, which selects the thing the row names.
- */
+/** Verifies keyform sheet lane and group-label context menus. */
 @OptIn(ExperimentalTestApi::class)
 class KeyformSheetMenuTest {
 	/** On empty track the lane's menu offers Insert, which adds a key where the menu was opened, as one step. */
@@ -42,10 +39,7 @@ class KeyformSheetMenuTest {
 			assertEquals(cursorBefore + 1, harness.historyCursor)
 		}
 
-	/**
-	 * On a mark the lane's menu offers Delete, which removes that key and keeps the selection on the keys it
-	 * named: a selected key above the removed one is renumbered, not swapped for its neighbour.
-	 */
+	/** Deleting a mark removes it and renumbers remaining selected keys. */
 	@Test
 	fun theLaneMenuDeletesTheKeyUnderThePointer() =
 		runComposeUiTest {
@@ -138,7 +132,7 @@ class KeyformSheetMenuTest {
 			assertEquals(mapOf(SheetRows.GEOMETRY to listOf(-5f, 0f, 5f), SheetRows.OPACITY to listOf(5f)), copiedValuesByRow(harness), "wholly selected, it takes the selection")
 		}
 
-	/** An unselected mark's Copy and Cut take the clicked key and not the selected one, and Paste puts it at the playhead. */
+	/** Clipboard actions on an unselected mark operate on that key alone; Paste lands at the playhead. */
 	@Test
 	fun anUnselectedMarksClipboardRowsActOnTheClickedKeyAlone() =
 		runComposeUiTest {
@@ -180,7 +174,7 @@ class KeyformSheetMenuTest {
 			assertEquals(listOf(listOf(5f), listOf(5f)), copied.map { keys -> keys.values })
 		}
 
-	/** Empty track has no key to take, so it offers Paste alone, which goes to the playhead and not where the menu is. */
+	/** Empty track offers only Paste, placing keys at the playhead. */
 	@Test
 	fun emptyTrackOffersPasteAlone() =
 		runComposeUiTest {
@@ -196,7 +190,7 @@ class KeyformSheetMenuTest {
 			assertEquals(listOf(-5f, 0f, 5f, 8f), geometryKeysOf(harness, PanelIds.drawable, PanelIds.bodyX))
 		}
 
-	/** Edit mode changes no key, so the clipboard's rows are offered and grayed there as Insert and Delete are. */
+	/** In Edit mode, clipboard rows are shown but disabled. */
 	@Test
 	fun inEditModeTheClipboardRowsAreGrayed() =
 		runComposeUiTest {
@@ -213,7 +207,7 @@ class KeyformSheetMenuTest {
 			}
 		}
 
-	/** So are the rows a selected mark has, which act on the selection. */
+	/** Selected-mark menu rows are also disabled in Edit mode. */
 	@Test
 	fun inEditModeASelectedMarksRowsAreGrayed() =
 		runComposeUiTest {
@@ -229,7 +223,7 @@ class KeyformSheetMenuTest {
 			}
 		}
 
-	/** In Edit mode, which changes no key, the lane menu's Insert is still offered but grayed out: choosing it adds nothing. */
+	/** In Edit mode, Insert is shown disabled and makes no change. */
 	@Test
 	fun inEditModeTheLaneMenusInsertAddsNoKey() =
 		runComposeUiTest {
@@ -246,7 +240,7 @@ class KeyformSheetMenuTest {
 			assertEquals(cursorBefore, harness.historyCursor)
 		}
 
-	/** In Edit mode the lane menu's Delete on a mark is grayed out the same way: choosing it removes nothing. */
+	/** In Edit mode, Delete is shown disabled and makes no change. */
 	@Test
 	fun inEditModeTheLaneMenusDeleteRemovesNoKey() =
 		runComposeUiTest {
@@ -263,10 +257,7 @@ class KeyformSheetMenuTest {
 			assertEquals(cursorBefore, harness.historyCursor)
 		}
 
-	/**
-	 * In Edit mode a summary mark's Delete removes nothing either.  It calls the session rather than a command, so
-	 * no command availability guards it and the grayed entry is the whole of the gate.
-	 */
+	/** In Edit mode, summary mark Delete is disabled because it calls the session directly without command gating. */
 	@Test
 	fun inEditModeASummaryMenusDeleteRemovesNoKey() =
 		runComposeUiTest {
@@ -311,7 +302,7 @@ class KeyformSheetMenuTest {
 			assertEquals(Selection(setOf(target), target), harness.session.selection.value)
 		}
 
-	/** A track row's label names a property, not a thing in the rig, so it opens no menu at all. */
+	/** Track rows represent properties rather than rig entities and open no label menu. */
 	@Test
 	fun aTracksLabelOpensNoMenu() =
 		runComposeUiTest {

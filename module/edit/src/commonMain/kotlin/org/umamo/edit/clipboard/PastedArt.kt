@@ -21,18 +21,17 @@ import org.umamo.runtime.model.lineageRoot
 import org.umamo.runtime.model.storedToArtAffineForTile
 
 /*
- * The art of a paste: which tile of the document each copied one is pasted over, the tiles and artwork entries the
- * document has to gain, and the texture coordinates carried from the one to the other.
+ * Resolves atlas tiles, source entries, and UV remapping for pasted drawables.
  */
 
 /**
- * The art copied drawables are pasted over.
+ * Resolved artwork state for pasting [copied] into [document].
  *
- * @property PuppetModel                   copied     The copied objects' model.
- * @property CopiedFrom                    from       The document they were copied from.
- * @property PuppetModel                   document   The model being pasted into, with any art it lacked.
- * @property Map<AtlasTileId, AtlasTileId> tileCopies The tile of [document] each copied one is pasted over.
- * @property Set<AtlasTileId>              addedIds   The tiles [document] gained, which are on no page.
+ * @property PuppetModel                   copied     Copied objects model.
+ * @property CopiedFrom                    from       Origin document context.
+ * @property PuppetModel                   document   Destination model with any added tiles and source entries.
+ * @property Map<AtlasTileId, AtlasTileId> tileCopies Source-to-destination tile id mapping.
+ * @property Set<AtlasTileId>              addedIds   Tile ids newly added to [document].
  */
 internal class PastedArt(
 	private val copied: PuppetModel,
@@ -42,10 +41,9 @@ internal class PastedArt(
 	private val addedIds: Set<AtlasTileId>,
 ) {
 	/**
-	 * The tiles of [document] to pack: those the copied art was on a page for, and those brought from another document,
-	 * where being on no page says nothing about this one.
+	 * Returns unplaced tile ids in [document] that need atlas packing.
 	 *
-	 * @return List<AtlasTileId> The tiles, each once.
+	 * @return List<AtlasTileId> Distinct tile ids to pack.
 	 */
 	fun tilesToPack(): List<AtlasTileId> =
 		copied.atlas.tiles
@@ -56,11 +54,9 @@ internal class PastedArt(
 			.distinct()
 
 	/**
-	 * The copied drawables with their texture coordinates carried over to the art they are pasted over.  Coordinates are
-	 * stored against a tile's place on its page, so a repack between the copy and the paste moves them, and so does a
-	 * reload.
+	 * Returns [copied]'s drawables with UVs remapped to their destination tiles (still referencing source tile ids).
 	 *
-	 * @return List<Drawable> The drawables, still naming the copied tiles.
+	 * @return List<Drawable> Remapped drawables.
 	 */
 	fun drawablesOverIt(): List<Drawable> {
 		val remapByTile = HashMap<AtlasTileId, AtlasTileRemap>()
@@ -81,20 +77,19 @@ internal class PastedArt(
 	}
 
 	/**
-	 * The tile a copied one is pasted over.
+	 * Looks up the destination tile for [copiedTile].
 	 *
-	 * @param AtlasTile copiedTile The copied tile.
-	 * @return AtlasTile The tile of [document].
+	 * @param AtlasTile copiedTile Source tile.
+	 * @return AtlasTile Destination tile in [document].
 	 */
 	private fun tileFor(copiedTile: AtlasTile): AtlasTile = document.atlas.tileById.getValue(tileCopies.getValue(copiedTile.id))
 
 	/**
-	 * How coordinates over a copied tile's art move to the art of the tile standing for it.  Each keeps naming the canvas
-	 * pixel it named, as it does in a reload.  Without a record of where both were, the art is taken not to have moved.
+	 * Computes the UV carry affine from [copiedTile] to [tile], or null if unchanged or zero-sized.
 	 *
-	 * @param AtlasTile copiedTile The copied tile.
-	 * @param AtlasTile tile       The tile of [document] standing for it.
-	 * @return FloatArray? The affine ([artUvCarryAffine]), or null when the art is the same or has no size.
+	 * @param AtlasTile copiedTile Source tile.
+	 * @param AtlasTile tile       Destination tile.
+	 * @return FloatArray? Carry affine ([artUvCarryAffine]), or null.
 	 */
 	private fun artChangeBetween(copiedTile: AtlasTile, tile: AtlasTile): FloatArray? {
 		val isSameArt = tile.id == from.idOf(copiedTile) && tile.width == copiedTile.width && tile.height == copiedTile.height
@@ -109,12 +104,12 @@ internal class PastedArt(
 	}
 
 	/**
-	 * How far the art of [tile] is from where a copied tile's was, on the canvas.  Two documents may have placed one file
-	 * differently, so between those it is how far the layer is from where it was in the file.
+	 * Computes the pixel offset from [copiedTile]'s artwork bounds to [tile]'s, comparing file-local coordinates for
+	 * cross-document matches from the same source file.
 	 *
-	 * @param AtlasTile copiedTile The copied tile.
-	 * @param AtlasTile tile       The tile of [document] standing for it.
-	 * @return Pair<Int, Int> How far right and down, in pixels.
+	 * @param AtlasTile copiedTile Source tile.
+	 * @param AtlasTile tile       Destination tile.
+	 * @return Pair<Int, Int> Horizontal (right) and vertical (down) offset in pixels.
 	 */
 	private fun moveBetween(copiedTile: AtlasTile, tile: AtlasTile): Pair<Int, Int> {
 		val copiedLayer = copiedTile.source?.let(copied::artLayerOf) ?: return 0 to 0
@@ -137,18 +132,12 @@ internal class PastedArt(
 }
 
 /**
- * Finds the art of [copied] in this model, and adds what is not there with the artwork entries it came from.
+ * Matches [copied]'s atlas tiles against this model and adds any missing tiles and source entries.  Same-document tiles
+ * match by id or lineage root; cross-document tiles use pixel-hash ids ([CopiedTile.pastedId]) or matching file layers.
  *
- * A reload replaces a tile with one of the same lineage, and undoing the reload brings the first one back.  Either
- * stands for the other, so the model never holds two tiles of one lineage.  A tile that is added is on no page, since
- * another may have taken its place on the one it was on.
- *
- * From another document a tile's id says nothing here, so it goes by the one made from its pixels
- * ([CopiedTile.pastedId]).  Where this document has art of the same layer of the same file, that is used instead.
- *
- * @param PuppetModel copied The copied objects' model.
- * @param CopiedFrom  from   The document they were copied from.
- * @return PastedArt The art to paste over.
+ * @param PuppetModel copied Copied objects model.
+ * @param CopiedFrom  from   Origin document context.
+ * @return PastedArt Resolved artwork state.
  */
 internal fun PuppetModel.artFor(copied: PuppetModel, from: CopiedFrom): PastedArt {
 	val standingByCopied =
@@ -175,10 +164,10 @@ internal fun PuppetModel.artFor(copied: PuppetModel, from: CopiedFrom): PastedAr
 }
 
 /**
- * The id a copied tile has where it is pasted, when nothing there stands for it.
+ * Returns the destination tile id for [copiedTile] when no existing tile matches.
  *
- * @param AtlasTile copiedTile The copied tile.
- * @return AtlasTileId The id.
+ * @param AtlasTile copiedTile Source tile.
+ * @return AtlasTileId Destination tile id.
  */
 private fun CopiedFrom.idOf(copiedTile: AtlasTile): AtlasTileId =
 	when (this) {
@@ -187,11 +176,11 @@ private fun CopiedFrom.idOf(copiedTile: AtlasTile): AtlasTileId =
 	}
 
 /**
- * This model with tiles it had when they were copied put back, and the artwork entries they came from.
+ * Restores missing same-document tiles and their referenced artwork entries.
  *
- * @param PuppetModel     copied  The copied objects' model.
- * @param List<AtlasTile> missing The tiles of it to put back.
- * @return PuppetModel The model with them.
+ * @param PuppetModel     copied  Copied objects model.
+ * @param List<AtlasTile> missing Tiles to restore.
+ * @return PuppetModel Updated model.
  */
 private fun PuppetModel.withArtBack(copied: PuppetModel, missing: List<AtlasTile>): PuppetModel {
 	val listedIds = sources.mapTo(HashSet()) { source -> source.id }
@@ -203,13 +192,12 @@ private fun PuppetModel.withArtBack(copied: PuppetModel, missing: List<AtlasTile
 }
 
 /**
- * This model with tiles of another document added, each bound to a layer of a listed artwork file, so that a reload
- * finds it and an export can write it.
+ * Adds cross-document tiles, binding each to a source layer entry for reload and export.
  *
- * @param PuppetModel                copied  The copied objects' model.
- * @param List<AtlasTile>            missing The tiles of it to add.
- * @param CopiedFrom.AnotherDocument from    The document they are from.
- * @return PuppetModel The model with them.
+ * @param PuppetModel                copied  Copied objects model.
+ * @param List<AtlasTile>            missing Tiles to add.
+ * @param CopiedFrom.AnotherDocument from    Cross-document paste context.
+ * @return PuppetModel Updated model.
  */
 private fun PuppetModel.withArtOfAnother(copied: PuppetModel, missing: List<AtlasTile>, from: CopiedFrom.AnotherDocument): PuppetModel {
 	val entries = ArtworkEntries(this, copied, from)
@@ -219,11 +207,11 @@ private fun PuppetModel.withArtOfAnother(copied: PuppetModel, missing: List<Atla
 }
 
 /**
- * The artwork entries of a document as tiles of another one are bound to them.
+ * Manages [ArtSource] entries while binding tiles pasted from another document.
  *
- * @param PuppetModel                document The model being pasted into.
- * @param PuppetModel                copied   The copied objects' model.
- * @param CopiedFrom.AnotherDocument from     The document they were copied from.
+ * @param PuppetModel                document Destination model.
+ * @param PuppetModel                copied   Copied objects model.
+ * @param CopiedFrom.AnotherDocument from     Cross-document paste context.
  */
 private class ArtworkEntries(
 	private val document: PuppetModel,
@@ -232,24 +220,23 @@ private class ArtworkEntries(
 ) {
 	private val takenIds = (document.sources + from.opened.sources).mapTo(HashSet()) { source -> source.id }
 
-	/** The layers of the document's own entries that a tile is bound to now. */
+	/** Existing document layers newly bound to pasted tiles. */
 	private val newlyBound = HashSet<Pair<ArtSourceId, String>>()
 
-	/** The id each copied file is listed under, for those that get an entry, by the id it was copied with. */
+	/** Maps copied source ids to their assigned ids in the destination model. */
 	private val addedIdByFile = LinkedHashMap<ArtSourceId, ArtSourceId>()
 
-	/** The keys of the layers in use of each of those files. */
+	/** Layer keys used by pasted tiles for each copied source id. */
 	private val keysInUse = HashMap<ArtSourceId, HashSet<String>>()
 
-	/** The entries of art that came from no file. */
+	/** Synthetic single-layer entries for tiles without a source file. */
 	private val singleLayers = ArrayList<ArtSource>()
 
 	/**
-	 * Binds a copied tile: to a layer the document lists already and has no art of, when it is the same art, and else to
-	 * an entry of the pasted art's own.
+	 * Binds [tile] to a matching unbound layer in [document], or registers a new entry.
 	 *
-	 * @param AtlasTile tile The copied tile.
-	 * @return SourceLayerRef The layer, in an entry of [all].
+	 * @param AtlasTile tile Source tile.
+	 * @return SourceLayerRef Bound layer reference.
 	 */
 	fun bindingFor(tile: AtlasTile): SourceLayerRef {
 		val file = copied.artFileOf(tile)
@@ -274,12 +261,10 @@ private class ArtworkEntries(
 	}
 
 	/**
-	 * Every entry: the document's own, then the added ones.
+	 * Returns all source entries: updated existing entries, added source files (with unused layers ignored so reload
+	 * does not import them), and synthetic single-layer entries.
 	 *
-	 * An added file is listed with the layers nothing is drawn from ignored, or a reload would bring in the rest of the
-	 * file.  One of those the file had already lost is not listed at all.
-	 *
-	 * @return List<ArtSource> The entries.
+	 * @return List<ArtSource> Combined source entries.
 	 */
 	fun all(): List<ArtSource> {
 		val own =
@@ -302,17 +287,14 @@ private class ArtworkEntries(
 	}
 
 	/**
-	 * Whether a listed layer that has no art here is the art of a copied tile: at the same place in the file, of the same
-	 * size, and with the same pixels.
+	 * Returns whether [row] matches [tile]'s placement, size, and pixel hash.  CMO3 entries without a content hash are
+	 * rejected if present in the opened file to avoid overwriting export pixels.
 	 *
-	 * An entry that came from a CMO3 has no word on the pixels.  One the opened file had is then taken to be other art,
-	 * because an export would write the pixels that file holds for the layer.
-	 *
-	 * @param ArtSourceLayer row   The listed layer.
-	 * @param AtlasTile      tile  The copied tile.
-	 * @param ArtSource      file  The file it was copied with.
-	 * @param ArtSourceLayer layer Its layer in that file.
-	 * @return Boolean True when it is.
+	 * @param ArtSourceLayer row   Candidate destination layer.
+	 * @param AtlasTile      tile  Source tile.
+	 * @param ArtSource      file  Source file entry.
+	 * @param ArtSourceLayer layer Source layer entry.
+	 * @return Boolean Whether [row] matches [tile].
 	 */
 	private fun ArtSource.showsArtOf(row: ArtSourceLayer, tile: AtlasTile, file: ArtSource, layer: ArtSourceLayer): Boolean {
 		val hasItsPixels = if (row.contentHash == null) from.opened.sources.none { source -> source.id == id } else row.contentHash == from.art.getValue(tile.id).contentHash
@@ -321,10 +303,10 @@ private class ArtworkEntries(
 	}
 
 	/**
-	 * Lists art that came from no known layer as a file of one layer, placed where the drawables over it have it.
+	 * Creates a synthetic single-layer [ArtSource] fitted to the drawables sampling [tile].
 	 *
-	 * @param AtlasTile tile The copied tile.
-	 * @return SourceLayerRef That layer.
+	 * @param AtlasTile tile Source tile.
+	 * @return SourceLayerRef Reference to the synthetic layer.
 	 */
 	private fun singleLayerFor(tile: AtlasTile): SourceLayerRef {
 		val storedToArt = copied.atlas.storedToArtAffineForTile(tile.id)
@@ -341,19 +323,19 @@ private class ArtworkEntries(
 	}
 
 	/**
-	 * An id for an entry, taken by none of the document's and none the opened file had.
+	 * Allocates a fresh [ArtSourceId] unused in either the destination model or opened file.
 	 *
-	 * @return ArtSourceId The id.
+	 * @return ArtSourceId Fresh source id.
 	 */
 	private fun freeId(): ArtSourceId = generateSequence(0) { number -> number + 1 }.map { number -> ArtSourceId("art-$number") }.first(takenIds::add)
 }
 
 /**
- * The tile of this model whose art is the same layer of the same file as a copied one's.
+ * Finds a tile in this model bound to the same layer of the same source file as [tile].
  *
- * @param PuppetModel copied The copied objects' model.
- * @param AtlasTile   tile   The copied tile.
- * @return AtlasTile? The tile, or null when there is none.
+ * @param PuppetModel copied Copied objects model.
+ * @param AtlasTile   tile   Source tile.
+ * @return AtlasTile? Matching tile, or null.
  */
 private fun PuppetModel.tileOfSameLayer(copied: PuppetModel, tile: AtlasTile): AtlasTile? {
 	val file = copied.artFileOf(tile) ?: return null
@@ -364,25 +346,25 @@ private fun PuppetModel.tileOfSameLayer(copied: PuppetModel, tile: AtlasTile): A
 }
 
 /**
- * The artwork file a tile of this model came from.
+ * Returns the [ArtSource] owning [tile], or null if unlinked.
  *
- * @param AtlasTile tile The tile.
- * @return ArtSource? The file, or null when the model lists none for it.
+ * @param AtlasTile tile Tile to inspect.
+ * @return ArtSource? Owning source, or null.
  */
 private fun PuppetModel.artFileOf(tile: AtlasTile): ArtSource? = tile.source?.let { layer -> sources.firstOrNull { source -> source.id == layer.sourceId } }
 
 /**
- * Whether this and another document's entry are one file: at the same path, or read from the same bytes.
+ * Returns whether this entry and [other] represent the same file by path or content hash.
  *
- * @param ArtSource other The other document's entry.
- * @return Boolean True when they are.
+ * @param ArtSource other Other source entry.
+ * @return Boolean Whether both entries refer to the same file.
  */
 private fun ArtSource.isSameFileAs(other: ArtSource): Boolean = (path != null && path == other.path) || (contentHash != null && contentHash == other.contentHash)
 
 /**
- * Where a layer is in the file itself, whatever place on the canvas the document gave the file.
+ * Returns [layer]'s top-left corner in file-local coordinates.
  *
- * @param ArtSourceLayer layer The layer, one of this file's.
- * @return Pair<Int, Int> Its left and top edge.
+ * @param ArtSourceLayer layer Layer belonging to this source.
+ * @return Pair<Int, Int> Left and top coordinates in pixels.
  */
 private fun ArtSource.placeInFileOf(layer: ArtSourceLayer): Pair<Int, Int> = layer.left - offsetX to layer.top + offsetZ

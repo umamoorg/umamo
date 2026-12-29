@@ -20,17 +20,16 @@ import org.umamo.runtime.model.PuppetModel
 import org.umamo.storage.UmamoLog
 import kotlin.math.hypot
 
-/** Said when a drawable has no place on the canvas at the default pose, which is where its vertices are copied and pasted. */
+/** Notice emitted when a drawable is not drawn at the default pose. */
 private const val NOT_DRAWN_NOTICE = "notice.clipboard.verticesNotDrawn"
 
-/** How far from its place, in pixels, a pasted vertex can be drawn before the log says so. */
+/** Distance threshold in pixels above which a misplaced pasted vertex is logged. */
 private const val LANDING_TOLERANCE = 0.1f
 
 /**
- * Copies the selected vertices of the active mesh, with the selected faces and edges.  A notice says when the mesh is
- * not drawn at the default pose, which leaves nowhere to paste them.
+ * Copies the active mesh's selected vertices, faces, and edges at the default pose.
  *
- * @return VertexCopy? The copy, or null when nothing is selected on the active mesh or it is not drawn.
+ * @return VertexCopy? The copy, or null when nothing is selected or the drawable is not drawn at the default pose.
  */
 internal fun EditorSession.copySelectedVertices(): VertexCopy? {
 	val drawableId = meshSelection.value.activeDrawableId ?: return null
@@ -53,12 +52,12 @@ internal fun EditorSession.copySelectedVertices(): VertexCopy? {
 }
 
 /**
- * Pastes copied vertices into the active mesh, where they were drawn at the copy, and says how many.  Where they could also
- * take the place of that mesh, the operation strip offers it.
+ * Pastes copied vertices into the active mesh at their copied world positions and registers an adjustable operation
+ * when the paste can replace the existing mesh.
  *
  * @param VertexCopy copy                The copied vertices.
- * @param Boolean    fromAnotherDocument Whether they were copied in another document.
- * @param String?    areaId              The area the strip shows in, or null for none.
+ * @param Boolean    fromAnotherDocument Whether the vertices came from another document.
+ * @param String?    areaId              Area hosting the adjustable operation strip, or null.
  */
 internal fun EditorSession.pasteVertices(copy: VertexCopy, fromAnotherDocument: Boolean, areaId: String? = null) {
 	val drawableId = meshSelection.value.activeDrawableId ?: return
@@ -74,18 +73,18 @@ internal fun EditorSession.pasteVertices(copy: VertexCopy, fromAnotherDocument: 
 	val joinRestsOf = activeMeshGroupRests()
 
 	/**
-	 * Works the paste out over the model it started from.
+	 * Computes the vertex paste against the initial model snapshot.
 	 *
-	 * @param ExistingMesh existingMesh What becomes of the mesh.
-	 * @return VertexPaste? The paste, or null when the mesh has no face large enough to put anything on.
+	 * @param ExistingMesh existingMesh How to handle existing mesh geometry.
+	 * @return VertexPaste? The paste plan, or null when no target face is large enough.
 	 */
 	fun pasteWith(existingMesh: ExistingMesh): VertexPaste? = current.vertexPasteInto(drawableId, copy, fromAnotherDocument, geometry.world, joinRestsOf, existingMesh)
 
 	/**
-	 * Puts the vertices of a paste where they are to be drawn.
+	 * Returns a transform that moves pasted vertices into their target world positions.
 	 *
-	 * @param VertexPaste paste The paste.
-	 * @return Function Given the model with them in the mesh, and the index of the first, the model with each in its place.
+	 * @param VertexPaste paste The paste plan.
+	 * @return Function Transform receiving the edited model and first pasted vertex index.
 	 */
 	fun placesOf(paste: VertexPaste): (PuppetModel, Int) -> PuppetModel =
 		{ edited, firstPasted -> edited.withVerticesDrawnAt(drawableId, firstPasted, paste.places).also { placed -> placed.logVerticesElsewhere(paste) } }
@@ -119,10 +118,10 @@ internal fun EditorSession.pasteVertices(copy: VertexCopy, fromAnotherDocument: 
 }
 
 /**
- * Says how many vertices a paste added, and what about them wants a look.  The log names what lost its place in the glue.
+ * Emits a paste summary notice and logs glue links left off faces.
  *
- * @param PuppetModel before The model it started from.
- * @param VertexPaste paste  The paste.
+ * @param PuppetModel before The model before pasting.
+ * @param VertexPaste paste  The committed paste result.
  */
 private fun EditorSession.reportVerticesPasted(before: PuppetModel, paste: VertexPaste) {
 	val pastedCount = (paste.places.size / 2).toString()
@@ -148,11 +147,11 @@ private fun EditorSession.reportVerticesPasted(before: PuppetModel, paste: Verte
 }
 
 /**
- * Words the glue a paste left without a face, one line for each drawable at its other end.
+ * Formats log lines for glued vertices left off faces, grouped by the opposite drawable.
  *
- * @param PuppetModel before The model the paste started from.
- * @param VertexPaste paste  The paste.
- * @return List<String> The lines.
+ * @param PuppetModel before The model before pasting.
+ * @param VertexPaste paste  The committed paste result.
+ * @return List<String> Formatted log lines.
  */
 private fun describeGluedOffFaces(before: PuppetModel, paste: VertexPaste): List<String> {
 	val gluedTo =
@@ -170,10 +169,9 @@ private fun describeGluedOffFaces(before: PuppetModel, paste: VertexPaste): List
 }
 
 /**
- * Logs the pasted vertices that are not drawn where they should be, which a deformer that folds over itself can leave
- * out of reach.
+ * Logs pasted vertices whose evaluated world positions diverge from their targets by more than [LANDING_TOLERANCE].
  *
- * @param VertexPaste paste The paste, whose vertices this model has.
+ * @param VertexPaste paste The paste plan whose vertices are already present in this model.
  */
 private fun PuppetModel.logVerticesElsewhere(paste: VertexPaste) {
 	val world = captureDrawableWorld(this, emptyMap(), paste.drawableId)?.world ?: return
@@ -189,13 +187,12 @@ private fun PuppetModel.logVerticesElsewhere(paste: VertexPaste) {
 }
 
 /**
- * This model with some of a mesh's vertices moved to where they are to be drawn at the default pose.  They keep their
- * keys, as vertices moved with Grab do.  One that is drawn there already keeps its exact position.
+ * Moves a contiguous slice of mesh vertices to target world positions at the default pose while preserving keys.
  *
- * @param DrawableId drawableId  The drawable.
- * @param Int        firstVertex The first of the vertices, which follow one another.
- * @param FloatArray places      Where each is to be drawn, x right and z up.
- * @return PuppetModel The model, or this one when nothing moves or the drawable is not drawn.
+ * @param DrawableId drawableId  Target drawable id.
+ * @param Int        firstVertex Index of the first vertex to place.
+ * @param FloatArray places      Interleaved target world coordinates (x right, z up).
+ * @return PuppetModel Updated model, or this instance when unchanged or undrawn.
  */
 internal fun PuppetModel.withVerticesDrawnAt(drawableId: DrawableId, firstVertex: Int, places: FloatArray): PuppetModel {
 	val geometry = captureDrawableWorld(this, emptyMap(), drawableId) ?: return this

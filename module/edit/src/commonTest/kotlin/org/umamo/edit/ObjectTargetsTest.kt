@@ -35,11 +35,8 @@ import kotlin.test.assertSame
 import kotlin.test.assertTrue
 
 /**
- * Pins what an Object-mode transform and Shift+D act on once warps and bones are objects: a meshed drawable, a warp
- * with a rest lattice, and a bone the default pose draws transform, everything else is skipped, an item inside a
- * moving warp or under or weighted to a moving bone follows it rather than moving twice, a Scale takes an axis
- * lock whether or not it moves a bone, nothing is moved from under an unkeyed pose, and a duplicate copies warps,
- * bones, and parts with their contents too, its copies keeping the hierarchy, masks, and glue among themselves.
+ * Verifies Object-mode transform target filtering, unkeyed-pose guards, axis constraints, and
+ * hierarchy-preserving duplication for drawables, warps, bones, and parts.
  */
 class ObjectTargetsTest {
 	private val parameter = ParameterId("P")
@@ -58,12 +55,12 @@ class ObjectTargetsTest {
 	private val bound = DrawableId("bound")
 
 	/**
-	 * A 1 x 1 warp keyed at -1 and 1 on one lattice, or with no grid when [keyed] is false.
+	 * Creates a 1 x 1 warp keyed at -1 and 1, or unkeyed when [keyed] is false.
 	 *
-	 * @param DeformerId  id     The warp.
-	 * @param DeformerId? parent Its parent.
-	 * @param Boolean     keyed  Whether it carries a lattice.
-	 * @return Deformer.Warp The warp.
+	 * @param DeformerId  id     Warp id.
+	 * @param DeformerId? parent Parent deformer id.
+	 * @param Boolean     keyed  Whether the warp has a lattice grid.
+	 * @return Deformer.Warp The created warp.
 	 */
 	private fun warp(id: DeformerId, parent: DeformerId?, keyed: Boolean = true): Deformer.Warp {
 		val points = floatArrayOf(0f, 0f, 40f, 0f, 0f, 40f, 40f, 40f)
@@ -72,11 +69,11 @@ class ObjectTargetsTest {
 	}
 
 	/**
-	 * A quad of art under [parent].
+	 * Creates a quad drawable under [parent].
 	 *
-	 * @param DrawableId  id     The drawable.
-	 * @param DeformerId? parent Its parent deformer.
-	 * @return Drawable The drawable.
+	 * @param DrawableId  id     Drawable id.
+	 * @param DeformerId? parent Parent deformer id.
+	 * @return Drawable The created drawable.
 	 */
 	private fun quad(id: DrawableId, parent: DeformerId?): Drawable =
 		Drawable(
@@ -90,12 +87,12 @@ class ObjectTargetsTest {
 		)
 
 	/**
-	 * A bone under [parent] keyed on two keys holding one pivot.
+	 * Creates a rotation deformer under [parent] with two keys sharing one pivot.
 	 *
-	 * @param DeformerId  id     The bone.
-	 * @param DeformerId? parent Its parent.
-	 * @param FloatArray  keys   Its two keys; the parameter's default is 0, so keys that do not bracket 0 hide it at rest.
-	 * @return Deformer.Rotation The bone.
+	 * @param DeformerId  id     Bone id.
+	 * @param DeformerId? parent Parent deformer id.
+	 * @param FloatArray  keys   Key positions; ranges excluding default 0 hide the bone at rest.
+	 * @return Deformer.Rotation The created bone.
 	 */
 	private fun bone(id: DeformerId, parent: DeformerId?, keys: FloatArray = floatArrayOf(-1f, 1f)): Deformer.Rotation =
 		Deformer.Rotation(
@@ -112,10 +109,10 @@ class ObjectTargetsTest {
 		)
 
 	/**
-	 * The rig: art at the root; a cage with art, a child warp, and a bone inside it; a warp with no lattice; a bone
-	 * with art, another bone, and a warp under it; and a bone the default pose hides.
+	 * Builds the test rig with root art, a warp cage, an unkeyed warp, a bone chain, and a bone
+	 * hidden at the default pose.
 	 *
-	 * @return PuppetModel The model.
+	 * @return PuppetModel The test model.
 	 */
 	private fun model(): PuppetModel =
 		PuppetModel(
@@ -138,22 +135,21 @@ class ObjectTargetsTest {
 		)
 
 	/**
-	 * A selection of [targets], the last active.
+	 * Returns a selection containing [targets], with the last item active.
 	 *
-	 * @param List<SelectionTarget> targets The targets.
-	 * @return Selection The selection.
+	 * @param List<SelectionTarget> targets Targets to select.
+	 * @return Selection The resulting selection.
 	 */
 	private fun selecting(vararg targets: SelectionTarget): Selection = Selection(targets.toSet(), targets.lastOrNull())
 
 	/**
-	 * What [kind] about [pivotMode] moves of [selection] on the rig; a Grab about the Median Point unless a case says
-	 * otherwise.
+	 * Computes eligible transform targets for [kind] around [pivotMode].
 	 *
-	 * @param Selection          selection The selection.
-	 * @param PuppetModel        model     The rig.
-	 * @param MeshOperatorKind   kind      The operator.
-	 * @param TransformPivotMode pivotMode The pivot mode.
-	 * @return TransformTargets? The targets, or null when nothing is transformable.
+	 * @param Selection          selection Current selection.
+	 * @param PuppetModel        model     Target model.
+	 * @param MeshOperatorKind   kind      Transform operator kind.
+	 * @param TransformPivotMode pivotMode Pivot mode.
+	 * @return TransformTargets? Eligible targets, or null if none are transformable.
 	 */
 	private fun targetsOf(
 		selection: Selection,
@@ -216,9 +212,9 @@ class ObjectTargetsTest {
 	}
 
 	/**
-	 * The rig with one more quad at the root, its first two vertices weighted to the tip bone.
+	 * Returns the test rig with an extra root quad weighted to the tip bone.
 	 *
-	 * @return PuppetModel The model.
+	 * @return PuppetModel The updated model.
 	 */
 	private fun modelWithSkinnedArt(): PuppetModel {
 		val rig = model()
@@ -334,11 +330,11 @@ class ObjectTargetsTest {
 	}
 
 	/**
-	 * Holds [pivot] on [boneId] as an unkeyed pose.
+	 * Commits [pivot] on [boneId] as an unkeyed pose override.
 	 *
-	 * @param EditorSession     session The session.
-	 * @param DeformerId        boneId  The bone to pose.
-	 * @param RotationPivotForm pivot   Its pivot.
+	 * @param EditorSession     session Target session.
+	 * @param DeformerId        boneId  Bone to pose.
+	 * @param RotationPivotForm pivot   Pivot override.
 	 */
 	private fun holdPose(session: EditorSession, boneId: DeformerId, pivot: RotationPivotForm = RotationPivotForm(0f, 0f, 90f, 1f)) {
 		session.commitPendingDeformerForms(DeformerChange.PoseBone(listOf(boneId), MeshOperatorKind.Rotate), DeformerFormOverrides(pivots = mapOf(boneId to pivot)))
@@ -477,10 +473,7 @@ class ObjectTargetsTest {
 		assertSame(before, session.model.value, "undo removes the copy")
 	}
 
-	/**
-	 * Shift+D on the copy it just made takes the next number, for a bone and for a warp, in the id and in the name: the
-	 * copy the duplicate leaves selected is what the next Shift+D copies, so a name numbered whole would grow each time.
-	 */
+	/** Repeated duplication increments the numeric suffix in both id and name. */
 	@Test
 	fun aCopyOfACopiedDeformerCountsUp() {
 		for (sourceId in listOf(turn, cage)) {
@@ -527,7 +520,7 @@ class ObjectTargetsTest {
 		assertEquals(turn, model.drawables.single { drawable -> drawable.id == held }.parentDeformerId)
 	}
 
-	/** The deformers filed in a part are not copied with it, so the copied art is still under the original ones. */
+	/** Deformers filed in a part are not duplicated with it, so copied drawables keep their original parents. */
 	@Test
 	fun aDuplicatedPartBringsItsContentsAndAGrabMovesThem() {
 		val session = EditorSession(model())
@@ -559,7 +552,7 @@ class ObjectTargetsTest {
 		assertSame(before, session.model.value)
 	}
 
-	/** The copy stays selected with what it holds, so the next Shift+D copies both and must not nest or repeat them. */
+	/** Repeatedly duplicating a selected part and child increments suffixes without nesting. */
 	@Test
 	fun aPartDuplicatedAgainCountsUpBesideTheLast() {
 		val session = EditorSession(model())
@@ -587,9 +580,9 @@ class ObjectTargetsTest {
 	}
 
 	/**
-	 * The rig with the root art clipped by the art in the cage and glued to the art under the bone.
+	 * Returns the test rig with root art masked by inner art and glued to held art.
 	 *
-	 * @return PuppetModel The model.
+	 * @return PuppetModel The updated model.
 	 */
 	private fun modelWithMaskAndGlue(): PuppetModel {
 		val rig = model()
@@ -601,10 +594,10 @@ class ObjectTargetsTest {
 	}
 
 	/**
-	 * Duplicates [ids] in the rig with a mask and glue, as Shift+D does.
+	 * Duplicates [ids] in the masked-and-glued rig.
 	 *
-	 * @param List<DrawableId> ids The drawables to select.
-	 * @return PuppetModel The model afterwards.
+	 * @param List<DrawableId> ids Drawables to select and duplicate.
+	 * @return PuppetModel The model after duplication.
 	 */
 	private fun duplicating(ids: List<DrawableId>): PuppetModel {
 		val session = EditorSession(modelWithMaskAndGlue())

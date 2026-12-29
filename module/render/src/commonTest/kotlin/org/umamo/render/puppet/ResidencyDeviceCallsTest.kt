@@ -301,7 +301,7 @@ class ResidencyDeviceCallsTest {
 		assertEquals(artworkAffine.toList(), afterReupload.uvAffine, "the rebuilt resident samples through the plan's affine")
 	}
 
-	/** The pixels each mesh of the frame samples, null for one drawn without art. */
+	/** Returns the pixel array sampled by each mesh draw, or null for untextured draws. */
 	private fun drawnPixels(renderer: PuppetRenderer, device: RecordingRenderDevice): List<ByteArray?> {
 		val target = device.createRenderTarget(RenderTargetSpec(viewportSize, viewportSize, TextureFormat.Rgba8, sampled = true)) as RecordedTarget
 		renderer.setCamera(ViewportCamera(0f, 0f, 1f))
@@ -312,7 +312,7 @@ class ResidencyDeviceCallsTest {
 		return device.meshDraws().map { draw -> draw.art?.pixels }
 	}
 
-	/** An added drawable over art that is on a page already comes without new pages, and they do not know its id. */
+	/** Added drawables over an existing tile sample that tile's page even when absent from the drawable-id map. */
 	@Test
 	fun aDrawableAddedOverArtOnAPageSamplesThatPage() {
 		val hat = AtlasTileId("hat")
@@ -331,7 +331,7 @@ class ResidencyDeviceCallsTest {
 		assertEquals(setOf<ByteArray?>(firstPage.rgba, hatPage.rgba), drawnPixels(renderer, device).toSet())
 	}
 
-	/** New pages are swapped in ahead of the model they were made for, whose drawable is over other art. */
+	/** When new pages arrive before the matching model update, the drawable samples the updated tile's page. */
 	@Test
 	fun aDrawableOverNewArtSamplesItsPageWhenThePagesCameFirst() {
 		val before = AtlasTileId("hat")

@@ -13,23 +13,12 @@ import org.umamo.ui.resources.Res
 import org.umamo.ui.resources.menu_select
 
 /*
- * The 2D viewport's context menu: what an idle right-click over the surface offers in each mode, as an arrangement
- * of existing commands.  A context menu is contextual, so it holds the mode's operations and nothing of the area's
- * (those stay on the header, as in the UV editor).  This file says which commands and families a mode offers and in
- * what order, and nothing more: every row's label, accelerator, glyph, and grayed state are read from its command.
- *
- * A command family comes in as a submenu, its rows and its rules listed from the registry, so the command tables are
- * what say which commands the submenu offers.  A family a pie draws goes under the title of the command that opens
- * the pie, and since the pie's chips are that family's, a grayed chip is a grayed row.  The selection rows group under a
- * Select submenu, which is the Select menu itself in Object mode and its first block elsewhere, and grays out only
- * when nothing under it can be picked.  Operations driven by the pointer's position (Rip, Vertex Slide, the object
- * switch) stay off it: from a menu, the pointer is on the menu.
+ * Context-menu command layouts for the 2D viewport in each mode.
+ * Pointer-driven operations (Rip, Vertex Slide, object switch) are omitted because the pointer
+ * sits on the menu when invoked.
  */
 
-/**
- * Object mode's rows: the clipboard, whole-object operations, the Select menu, the snaps, the art meshes, the deformers
- * made over the selection, the selected bones' angle parameters and names, and the weight tools.
- */
+/** Object mode context menu rows. */
 private val OBJECT_ROWS =
 	listOf(
 		CommandMenuRow.Members(CommandSection.EditClipboard),
@@ -82,7 +71,7 @@ private val EDIT_ROWS =
 		CommandMenuRow.Single("view.frameSelected"),
 	)
 
-/** Pose mode's rows: keying the posed warps, clearing what is held, the posed bones' names, the element selection, and the snaps. */
+/** Pose mode context menu rows. */
 private val POSE_ROWS =
 	listOf(
 		CommandMenuRow.Members(CommandFamily.KeyformKey),
@@ -124,11 +113,10 @@ private fun rowsFor(mode: EditorMode): List<CommandMenuRow> =
 	}
 
 /**
- * The viewport's context menu for the session's mode, as the builder to call when the menu opens, so a row's grayed
- * state is whatever its command says at that moment.  Null with no session, which has no menu.
+ * Returns the viewport context menu builder for the session's active mode, or null without a session.
  *
- * @param EditorSession? session The open document's session, or null.
- * @return Function? The builder, or null.
+ * @param EditorSession? session Open document's session, or null.
+ * @return Function? Menu builder evaluated on open, or null.
  */
 @Composable
 internal fun rememberViewportContextMenu(session: EditorSession?): (() -> List<MenuItem>)? {

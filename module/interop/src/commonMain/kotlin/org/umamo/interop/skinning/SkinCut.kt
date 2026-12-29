@@ -18,10 +18,8 @@ import kotlin.math.abs
 import kotlin.math.sqrt
 
 /*
- * The cut: which deformer's mesh each vertex and each triangle of a skinned drawable goes to when the drawable is
- * written as the Skinning command leaves one (CMO3 §3 Skinning Chains).  A Cubism file welds a vertex between two
- * meshes at most, and draws a triangle from one mesh, so every triangle needs one deformer that all three of its
- * corners are held by.
+ * Cuts a skinned drawable into deformer-owned segments matching Cubism's skinning-chain constraints
+ * (CMO3 §3 Skinning Chains): at most two meshes per vertex and one mesh per triangle.
  */
 
 /** How far off a line a third anchor has to stand, as a share of the two spans' product, to fix an affine map. */
@@ -75,13 +73,11 @@ internal class SkinCut(val shares: List<CutShare>, val triangleOwner: IntArray, 
 private class ShareSource(val deformerId: DeformerId?, val influence: SkinInfluence?, val memberOf: IntArray)
 
 /**
- * Cuts a skinned drawable into one share per deformer its vertices are weighted to, held to what a file can hold
- * ([fitToCubism]) and joined into one chain ([joinShares]).
+ * Splits a skinned drawable into per-deformer shares constrained by [fitToCubism] and connected via [joinShares].
  *
- * @param PuppetModel puppet   The puppet the drawable is in, for where its deformers stand.
- * @param Drawable    drawable The drawable.
- * @return SkinCut? The cut, or null when the drawable has no mesh or no vertex an influence holds, so there is
- *   nothing to cut.
+ * @param PuppetModel puppet   Owning puppet.
+ * @param Drawable    drawable Target drawable.
+ * @return SkinCut? The cut, or null if the drawable has no mesh or no active skin influences.
  */
 internal fun skinCutOf(puppet: PuppetModel, drawable: Drawable): SkinCut? {
 	val mesh = drawable.mesh ?: return null
@@ -126,17 +122,14 @@ internal fun skinCutOf(puppet: PuppetModel, drawable: Drawable): SkinCut? {
 }
 
 /**
- * Joins the shares into one chain, so glue reaches each of their meshes from the first.  Glue is what marks a chain
- * in a file, and meshes it does not reach are read back as meshes of their own unless they are together all of the
- * hidden mesh they were cut from.
+ * Connects disconnected shares into a single glue-linked chain using zero-weight vertex copies.
  *
- * Shares with no vertex in common are joined by a copy at weight 0, which changes nothing: welded at weights 0 and
- * 1, the copy lands on the vertex's other copy.
+ * Zero-weight copies leave deformation unchanged while allowing glue to mark the chain as one drawable.
  *
- * @param List<FloatArray> weights     Per share, its weight per vertex, NaN where it does not hold the vertex; rewritten.
- * @param Int              parentShare The parent's place among the shares.
- * @param IntArray         triangles   The mesh's triangles.
- * @param Int              vertexCount The mesh's vertex count.
+ * @param List<FloatArray> weights     Per-share vertex weights (NaN if unheld); mutated in place.
+ * @param Int              parentShare Index of the parent share.
+ * @param IntArray         triangles   Triangle indices.
+ * @param Int              vertexCount Vertex count.
  */
 private fun joinShares(weights: List<FloatArray>, parentShare: Int, triangles: IntArray, vertexCount: Int) {
 	/**
@@ -321,16 +314,13 @@ internal fun pairsAt(values: FloatArray, vertices: IntArray): FloatArray =
 	FloatArray(vertices.size * 2) { componentIndex -> values[vertices[componentIndex / 2] * 2 + componentIndex % 2] }
 
 /**
- * Where a vertex an influence does not hold would rest in that influence's deformer's space, judged from the
- * members nearest it on the canvas: the affine map their canvas and rest positions fix, or what fewer members fix.
+ * Estimates a non-member vertex's rest position in [influence]'s space from its nearest canvas members
+ * (translation, similarity, or affine fit depending on available non-collinear anchors).
  *
- * It is an estimate, since this module cannot run a deformer backward.  A copy added at weight 0 is welded onto
- * the vertex's other copy wherever it rests, so the estimate only says where the copy sits before the weld.
- *
- * @param FloatArray    canvas      The mesh's canvas positions.
- * @param Int           vertexIndex The vertex.
- * @param SkinInfluence influence   The influence.
- * @return FloatArray The rest position, x then y.
+ * @param FloatArray    canvas      Mesh canvas positions.
+ * @param Int           vertexIndex Vertex index.
+ * @param SkinInfluence influence   Target influence.
+ * @return FloatArray Estimated rest position `[x, y]`.
  */
 private fun estimatedRestOf(canvas: FloatArray, vertexIndex: Int, influence: SkinInfluence): FloatArray {
 	val targetX = canvas[vertexIndex * 2].toDouble()

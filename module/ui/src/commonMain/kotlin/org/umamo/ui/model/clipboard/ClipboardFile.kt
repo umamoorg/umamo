@@ -40,26 +40,22 @@ import org.umamo.ui.workspace.editorstate.objectReferenceOf
 import org.umamo.ui.workspace.editorstate.selectionTargetOf
 
 /*
- * The clipboard the running editors share: Two files in the app's cache directory.
+ * Shared cross-process clipboard stored in the app cache directory:
  *
- * `clipboard.json`, the index, names the newest copy and says what kind of thing it is.  It is written as soon as
- * something is copied.  `clipboard-<id>.uma` has the copied objects and their art, as an ordinary document of just those,
- * and follows when it is ready.  So an editor always knows of the newest copy, even while its art is still being written,
- * and never reads that art only to know whether it can be pasted.
- *
- * Copied keys have a document of the objects they are of, without art.  Copied vertices are all in the index, since a paste
- * takes everything but their places from the mesh it goes into.
+ * `clipboard.json` (written immediately on copy) records the latest copy id and metadata.
+ * `clipboard-<id>.uma` (written asynchronously) stores the copied objects/art or key source model.
+ * Copied vertices live inline in the index.
  */
 
-/** The version of the index this editor writes, and the newest it reads. */
+/** Current clipboard index schema version (and maximum readable version). */
 private const val CLIPBOARD_INDEX_VERSION = 1
 
-/** What the id of a copy is made of.  It is part of a file's name, so nothing else is taken for one. */
+/** Valid copy id format, constraining filenames read or deleted from the cache directory. */
 private const val COPY_ID_PATTERN = "[0-9a-f]{32}"
 
 private val copyId = Regex(COPY_ID_PATTERN)
 
-/** The files that hold what was copied, and what a write that never finished leaves of one. */
+/** Matches copy document files and any temp files left by interrupted writes. */
 private val copyFileName = Regex("""\.?clipboard-($COPY_ID_PATTERN)\.uma(\.tmp-[0-9a-f]+)?""")
 
 private val indexJson =
@@ -69,14 +65,14 @@ private val indexJson =
 	}
 
 /**
- * What `clipboard.json` holds.
+ * Schema of `clipboard.json`.
  *
- * @property String          id       The copy's own id, never used for another.
- * @property CopiedKind      kind     What kind of thing was copied.
- * @property CopiedObjects?  objects  What the document of copied objects does not say of them; null for any other kind.
- * @property CopiedTracks?   keys     Which keys in their document were copied; null for any other kind.
- * @property CopiedVertices? vertices The copied vertices; null for any other kind.
- * @property Int             version  The version of this layout.
+ * @property String          id       Unique id for this copy.
+ * @property CopiedKind      kind     Payload kind.
+ * @property CopiedObjects?  objects  Object metadata accompanying the `.uma` document, or null for other kinds.
+ * @property CopiedTracks?   keys     Copied key metadata accompanying the `.uma` document, or null for other kinds.
+ * @property CopiedVertices? vertices Inline vertex payload, or null for other kinds.
+ * @property Int             version  Schema version.
  */
 @Serializable
 internal data class ClipboardIndex(
@@ -89,85 +85,85 @@ internal data class ClipboardIndex(
 )
 
 /**
- * The part of an [ObjectCopy] that its model does not say.
+ * Sidecar metadata for an [ObjectCopy] not encoded in its `.uma` document.
  *
- * @property List<String> deformers     The ids of the deformers that were copied, and are not there as parents alone.
- * @property List<String> deformerOrder The same ones in the order the document had them.
- * @property String       active        The object whose pasted object is to be the active one, as a reference.
+ * @property List<String> deformers     Ids of copied deformers (excluding ancestor-only stubs).
+ * @property List<String> deformerOrder Those deformer ids in source document order.
+ * @property String       active        Reference string for the active copied object.
  */
 @Serializable
 internal data class CopiedObjects(val deformers: List<String>, val deformerOrder: List<String>, val active: String)
 
 /**
- * The part of a [KeyCopy] that its model does not say.
+ * Sidecar metadata for a [KeyCopy] not encoded in its `.uma` document.
  *
- * @property List<CopiedTrack>  tracks The tracks with copied keys.
- * @property Map<String, Float> pose   What every parameter the tracks are keyed on was at, by its id.
+ * @property List<CopiedTrack>  tracks Tracks containing copied keys.
+ * @property Map<String, Float> pose   Parameter values at copy time, keyed by parameter id.
  */
 @Serializable
 internal data class CopiedTracks(val tracks: List<CopiedTrack>, val pose: Map<String, Float>)
 
 /**
- * The keys copied from one track on one parameter.
+ * Copied keys on one parameter track.
  *
- * @property List<String> owner     The object the track is of, as a reference.  A glue goes by the two drawables it joins.
- * @property FormChannel? channel   The value the track holds, or null for the object's shape.
- * @property String       parameter The parameter's id.
- * @property List<Int>    keys      Which of the track's keys there were copied, by their ordinals.
+ * @property List<String> owner     Reference string(s) for the owner (two drawable refs for a glue).
+ * @property FormChannel? channel   Track channel, or null for geometry.
+ * @property String       parameter Parameter id.
+ * @property List<Int>    keys      Indices of the copied keys along the parameter axis.
  */
 @Serializable
 internal data class CopiedTrack(val owner: List<String>, val channel: FormChannel?, val parameter: String, val keys: List<Int>)
 
 /**
- * The part of a [VertexCopy] that a paste into another document goes by.
+ * Serialized [VertexCopy] payload used when pasting into another document.
  *
- * @property FloatArray world        Where each vertex was drawn at the default pose, x right and z up.
- * @property IntArray   triangles    The copied faces, three places in [world] each.
- * @property IntArray   looseEdges   The copied edges that are a side of none of them, two places in [world] each.
- * @property Float      worldOriginX The world origin of the puppet they were copied from.
- * @property Float      worldOriginZ That origin's z.
+ * @property FloatArray world        Interleaved default-pose world coordinates (x right, z up).
+ * @property IntArray   triangles    Triangle index triples into [world].
+ * @property IntArray   looseEdges   Loose-edge index pairs into [world].
+ * @property Float      worldOriginX Source puppet world origin x.
+ * @property Float      worldOriginZ Source puppet world origin z.
  */
 @Serializable
 internal class CopiedVertices(val world: FloatArray, val triangles: IntArray, val looseEdges: IntArray, val worldOriginX: Float, val worldOriginZ: Float)
 
-/** What was found on the shared clipboard. */
+/** Result of reading the shared clipboard index. */
 internal sealed interface FoundCopy {
-	/** Tells this copy from any other. */
+	/** Unique key identifying this copy or unreadable payload. */
 	val key: String
 
 	/**
-	 * A copy this editor can paste.
+	 * Readable clipboard entry.
 	 *
-	 * @property ClipboardIndex index What the index says of it.
+	 * @property ClipboardIndex index Parsed index metadata.
 	 */
 	class Readable(val index: ClipboardIndex) : FoundCopy {
 		override val key: String get() = index.id
 	}
 
 	/**
-	 * A copy this editor cannot make sense of, such as one from a newer version.
+	 * Unreadable clipboard entry (for example, from a newer schema version).
 	 *
-	 * @property String reason Why, for the log.
+	 * @property String reason Diagnostic reason for logging.
 	 */
 	class Unreadable(override val key: String, val reason: String) : FoundCopy
 }
 
-/** Why what was copied cannot be read back. */
+/** Thrown when a shared clipboard payload cannot be read or fails validation. */
 internal class UnreadableCopyException(message: String) : Exception(message)
 
 /**
- * The files of the shared clipboard.  Everything here blocks, so it is called off the UI thread.
+ * Blocking file access for the shared clipboard cache directory.
  *
- * @param AppStorage storage The app's directories and files.
+ * @param AppStorage storage App storage provider.
  */
 internal class ClipboardFiles(private val storage: AppStorage) {
 	private val indexPath: Path = storage.cacheDirectory / "clipboard.json"
 
 	/**
-	 * What is on the shared clipboard.
+	 * Reads the latest entry from `clipboard.json`.
 	 *
-	 * @return FoundCopy? The newest copy, or null when there is none.
-	 * @throws IOException When the index is there and cannot be opened.
+	 * @return FoundCopy? The latest copy, or null when the index does not exist.
+	 * @throws IOException If the index exists and cannot be read.
 	 */
 	fun newest(): FoundCopy? {
 		val bytes = storage.readBytes(indexPath) ?: return null
@@ -184,50 +180,50 @@ internal class ClipboardFiles(private val storage: AppStorage) {
 
 			if (copyId.matches(index.id)) FoundCopy.Readable(index) else FoundCopy.Unreadable(contentHashOf(bytes), "its id is not one")
 		} catch (failure: IllegalArgumentException) {
-			// A SerializationException is one of these too.
+			// Includes SerializationException.
 			FoundCopy.Unreadable(contentHashOf(bytes), failure.message.orEmpty())
 		}
 	}
 
 	/**
-	 * Whether a copy is the newest one.
+	 * Returns true if [id] is still the latest entry in the index.
 	 *
-	 * @param String id The copy's id.
-	 * @return Boolean True while no editor has copied anything since.
+	 * @param String id Copy id to check.
+	 * @return Boolean True when no newer copy has been written.
 	 */
 	fun isNewest(id: String): Boolean = newest()?.key == id
 
 	/**
-	 * Makes a copy the newest one.
+	 * Writes [index] to `clipboard.json`.
 	 *
-	 * @param ClipboardIndex index What to say of it.
+	 * @param ClipboardIndex index Index entry to write.
 	 */
 	fun writeIndex(index: ClipboardIndex) {
 		storage.writeBytes(indexPath, indexJson.encodeToString(index).encodeToByteArray())
 	}
 
 	/**
-	 * Reads the document of a copy.
+	 * Reads the `.uma` document for [id].
 	 *
-	 * @param String id The copy's id.
-	 * @return ByteArray? The document, or null when there is none.
+	 * @param String id Copy id.
+	 * @return ByteArray? Document bytes, or null if missing.
 	 */
 	fun readDocument(id: String): ByteArray? = storage.readBytes(documentPath(id))
 
 	/**
-	 * Writes the document of a copy.
+	 * Writes the `.uma` document for [id].
 	 *
-	 * @param String    id    The copy's id.
-	 * @param ByteArray bytes The document.
+	 * @param String    id    Copy id.
+	 * @param ByteArray bytes Document bytes.
 	 */
 	fun writeDocument(id: String, bytes: ByteArray) {
 		storage.writeBytes(documentPath(id), bytes)
 	}
 
 	/**
-	 * Deletes the documents of every other copy.  One that cannot be deleted now goes with a later copy.
+	 * Removes clipboard document files belonging to copies other than [id].
 	 *
-	 * @param String id The id of the copy whose document stays.
+	 * @param String id Copy id to retain.
 	 */
 	fun deleteOtherDocuments(id: String) {
 		for (path in storage.list(storage.cacheDirectory)) {
@@ -240,20 +236,20 @@ internal class ClipboardFiles(private val storage: AppStorage) {
 	}
 
 	/**
-	 * The file of a copy's document.
+	 * Returns the document path for [id].
 	 *
-	 * @param String id The copy's id.
-	 * @return Path The path.
+	 * @param String id Copy id.
+	 * @return Path Document file path.
 	 */
 	private fun documentPath(id: String): Path = storage.cacheDirectory / "clipboard-$id.uma"
 }
 
 /**
- * What the index has to say of a copy.
+ * Builds the [ClipboardIndex] entry for [copied].
  *
- * @param String           id     The copy's id.
- * @param ClipboardContent copied What was copied.
- * @return ClipboardIndex? What to say, or null for a copy that came from the shared clipboard.
+ * @param String           id     Copy id.
+ * @param ClipboardContent copied Payload to index.
+ * @return ClipboardIndex? Index entry, or null if [copied] already originated from the shared clipboard.
  */
 internal fun clipboardIndexOf(id: String, copied: ClipboardContent): ClipboardIndex? =
 	when (copied) {
@@ -264,10 +260,10 @@ internal fun clipboardIndexOf(id: String, copied: ClipboardContent): ClipboardIn
 	}
 
 /**
- * The document of a copy, made off the UI thread.
+ * Serializes the backing `.uma` document for [copied] off the UI thread.
  *
- * @param ClipboardContent copied What was copied.
- * @return ByteArray? The document, or null for a copy that has none.
+ * @param ClipboardContent copied Payload to serialize.
+ * @return ByteArray? Document bytes, or null for payloads without a backing document.
  */
 internal suspend fun documentOf(copied: ClipboardContent): ByteArray? =
 	when (copied) {
@@ -277,12 +273,12 @@ internal suspend fun documentOf(copied: ClipboardContent): ByteArray? =
 	}
 
 /**
- * Reads a copy back.
+ * Deserializes a shared clipboard entry back into memory.
  *
- * @param ClipboardContent.InFile held         The copy.
- * @param Function                readDocument Reads its document.  It is not called for a copy that has none.
- * @return ClipboardContent What was copied.
- * @throws UnreadableCopyException When this version cannot read all of it, or its two files do not go together.
+ * @param ClipboardContent.InFile held         Unread clipboard entry.
+ * @param Function                readDocument Loader for the backing `.uma` bytes; unused for vertex copies.
+ * @return ClipboardContent Loaded clipboard payload.
+ * @throws UnreadableCopyException If the document is unreadable or mismatches the index.
  */
 internal suspend fun contentIn(held: ClipboardContent.InFile, readDocument: suspend () -> ByteArray): ClipboardContent {
 	val (_, kind, objects, keys, vertices) = held.index
@@ -309,10 +305,10 @@ internal suspend fun contentIn(held: ClipboardContent.InFile, readDocument: susp
 }
 
 /**
- * What the index has to say of copied objects beside their document.
+ * Builds index metadata for [objects].
  *
- * @param ObjectCopy objects The objects.
- * @return CopiedObjects What to say.
+ * @param ObjectCopy objects Copied objects.
+ * @return CopiedObjects Index metadata.
  */
 internal fun copiedObjectsOf(objects: ObjectCopy): CopiedObjects {
 	val copied = objects.deformerIds.toSet()
@@ -325,14 +321,12 @@ internal fun copiedObjectsOf(objects: ObjectCopy): CopiedObjects {
 }
 
 /**
- * Writes copied objects as a document of their own, off the UI thread.
+ * Serializes [objects] and their readable tile art into a standalone `.uma` document off the UI thread.
+ * Unreadable tiles are omitted while object references remain, letting paste report missing art.
  *
- * Art with no usable pixels is left out, and the objects drawn from it still name it, which is how a paste knows that
- * the art is missing.
- *
- * @param ObjectCopy       objects The objects.
- * @param SourceArtRasters art     The pixels of the tiles they are drawn from.
- * @return ByteArray The document.
+ * @param ObjectCopy       objects Copied objects.
+ * @param SourceArtRasters art     Tile raster store.
+ * @return ByteArray Serialized `.uma` document.
  */
 internal suspend fun documentOf(objects: ObjectCopy, art: SourceArtRasters): ByteArray {
 	val atlas = objects.model.atlas
@@ -344,11 +338,11 @@ internal suspend fun documentOf(objects: ObjectCopy, art: SourceArtRasters): Byt
 }
 
 /**
- * Writes a model as a document.
+ * Encodes [model] and [pngs] into `.uma` bytes.
  *
- * @param PuppetModel                 model The model.
- * @param Map<AtlasTileId, ByteArray> pngs  The pixels of its tiles.
- * @return ByteArray The document.
+ * @param PuppetModel                 model Model to encode.
+ * @param Map<AtlasTileId, ByteArray> pngs  PNG bytes keyed by tile id.
+ * @return ByteArray Serialized `.uma` document.
  */
 private fun documentHolding(model: PuppetModel, pngs: Map<AtlasTileId, ByteArray>): ByteArray {
 	val pixels = UmaPixelSource({ tileId -> pngs[AtlasTileId(tileId)] }, UmaRenderPagePixels.Derived, null)
@@ -357,11 +351,11 @@ private fun documentHolding(model: PuppetModel, pngs: Map<AtlasTileId, ByteArray
 }
 
 /**
- * Reads the document of a copy.
+ * Decodes a clipboard `.uma` document, rejecting read-only documents from newer schemas.
  *
- * @param ByteArray bytes The document.
- * @return UmaModel What it holds.
- * @throws UnreadableCopyException When this version cannot read all of it.
+ * @param ByteArray bytes `.uma` document bytes.
+ * @return UmaModel Decoded document.
+ * @throws UnreadableCopyException If the document is read-only.
  */
 private fun readableDocumentIn(bytes: ByteArray): UmaModel {
 	val document = Uma.read(bytes)
@@ -374,12 +368,12 @@ private fun readableDocumentIn(bytes: ByteArray): UmaModel {
 }
 
 /**
- * Reads copied objects back.
+ * Reconstructs an [ObjectCopy] and its [SourceArtRasters] from `.uma` bytes and index metadata.
  *
- * @param ByteArray     bytes  Their document.
- * @param CopiedObjects copied What the index says of them.
- * @return Pair<ObjectCopy, SourceArtRasters> The objects and their art.
- * @throws UnreadableCopyException When this version cannot read all of it, or the two do not go together.
+ * @param ByteArray     bytes  `.uma` document bytes.
+ * @param CopiedObjects copied Index metadata.
+ * @return Pair<ObjectCopy, SourceArtRasters> Decoded objects and tile art.
+ * @throws UnreadableCopyException If the document is unreadable or mismatches [copied].
  */
 internal fun objectsIn(bytes: ByteArray, copied: CopiedObjects): Pair<ObjectCopy, SourceArtRasters> {
 	val document = readableDocumentIn(bytes)
@@ -390,10 +384,10 @@ internal fun objectsIn(bytes: ByteArray, copied: CopiedObjects): Pair<ObjectCopy
 }
 
 /**
- * What the index has to say of copied keys beside their document.
+ * Builds index metadata for [keys].
  *
- * @param KeyCopy keys The keys.
- * @return CopiedTracks What to say.
+ * @param KeyCopy keys Copied keys.
+ * @return CopiedTracks Index metadata.
  */
 internal fun copiedTracksOf(keys: KeyCopy): CopiedTracks =
 	CopiedTracks(
@@ -412,12 +406,12 @@ internal fun copiedTracksOf(keys: KeyCopy): CopiedTracks =
 	)
 
 /**
- * Reads copied keys back, by copying them again from their document.
+ * Reconstructs a [KeyCopy] from `.uma` bytes and index metadata.
  *
- * @param ByteArray    bytes  Their document.
- * @param CopiedTracks copied What the index says of them.
- * @return KeyCopy The keys, without what was selected when they were copied, which means nothing in another document.
- * @throws UnreadableCopyException When this version cannot read all of it, or the two do not go together.
+ * @param ByteArray    bytes  `.uma` document bytes.
+ * @param CopiedTracks copied Index metadata.
+ * @return KeyCopy Decoded keys with an empty selection set.
+ * @throws UnreadableCopyException If the document is unreadable or mismatches [copied].
  */
 internal fun keysIn(bytes: ByteArray, copied: CopiedTracks): KeyCopy {
 	val model = UmaDocumentBridge.modelOf(readableDocumentIn(bytes))
@@ -435,10 +429,10 @@ internal fun keysIn(bytes: ByteArray, copied: CopiedTracks): KeyCopy {
 }
 
 /**
- * An object with keys, as references.
+ * Encodes a [KeyformOwner] as one or two object reference strings (two for a glue).
  *
- * @param KeyformOwner owner The object.
- * @return List<String> Its own reference, or for a glue those of the two drawables it joins.
+ * @param KeyformOwner owner Track owner.
+ * @return List<String> Reference string(s).
  */
 private fun referencesOf(owner: KeyformOwner): List<String> =
 	when (owner) {
@@ -449,10 +443,10 @@ private fun referencesOf(owner: KeyformOwner): List<String> =
 	}.map(::objectReferenceOf)
 
 /**
- * The object [referencesOf] was given.
+ * Decodes reference string(s) produced by [referencesOf] back into a [KeyformOwner].
  *
- * @param List<String> references Its references.
- * @return KeyformOwner? The object, or null when they name none.
+ * @param List<String> references Reference string(s).
+ * @return KeyformOwner? Decoded owner, or null if invalid.
  */
 private fun ownerOf(references: List<String>): KeyformOwner? {
 	val targets = references.map { reference -> selectionTargetOf(reference) ?: return null }
@@ -475,19 +469,19 @@ private fun ownerOf(references: List<String>): KeyformOwner? {
 }
 
 /**
- * What the index has to say of copied vertices.
+ * Builds index metadata for [vertices].
  *
- * @param VertexCopy vertices The vertices.
- * @return CopiedVertices What to say.
+ * @param VertexCopy vertices Copied vertices.
+ * @return CopiedVertices Index metadata.
  */
 internal fun copiedVerticesOf(vertices: VertexCopy): CopiedVertices = CopiedVertices(vertices.world, vertices.triangles, vertices.looseEdges, vertices.worldOriginX, vertices.worldOriginZ)
 
 /**
- * Reads copied vertices back.
+ * Reconstructs a [VertexCopy] from index metadata.
  *
- * @param CopiedVertices copied What the index says of them.
- * @return VertexCopy The vertices.
- * @throws UnreadableCopyException When it names vertices that are not in it.
+ * @param CopiedVertices copied Index metadata.
+ * @return VertexCopy Decoded vertices.
+ * @throws UnreadableCopyException If [copied] fails validation.
  */
 internal fun verticesIn(copied: CopiedVertices): VertexCopy =
 	vertexCopyFrom(copied.world, copied.triangles, copied.looseEdges, copied.worldOriginX, copied.worldOriginZ) ?: throw UnreadableCopyException("it names vertices that are not in it")

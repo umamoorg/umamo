@@ -39,14 +39,14 @@ import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 
-/** Pins what a paste of objects says: which notice, and what the log names. */
+/** Verifies the notice and log output emitted after pasting objects. */
 class PasteReportTest {
 	private val rig = StructureTestRig.model()
 	private val smile = Parameter(ParameterId("Smile"), "Smile", 0f, 1f, 0f)
 	private val tooLarge = SourceArtImportNotice.LayerLargerThanPage("Background")
 	private val notPacked = SourceArtImportNotice.LayerNotPacked("Sleeve", "its art is damaged")
 
-	/** The rig with a second parameter that its left drawable is keyed on, and that drawable clipped by the right one. */
+	/** Rig with [smile] keying `left`, clipped by `right`. */
 	private val there =
 		rig.copy(
 			parameters = rig.parameters + smile,
@@ -56,18 +56,18 @@ class PasteReportTest {
 	private fun keyedOn(drawable: Drawable, parameter: ParameterId): Drawable =
 		drawable.copy(geometryGrid = KeyformGrid(listOf(KeyformAxis(parameter, floatArrayOf(0f, 1f))), listOf(0, 1).map { key -> KeyformCell(intArrayOf(key), MeshDeltaForm(FloatArray(6) { key * 3f })) }))
 
-	/** A document with [parameters] and nothing drawn, on the rig's canvas. */
+	/** Empty document with [parameters] on the rig's canvas. */
 	private fun documentWith(vararg parameters: Parameter): PuppetModel =
 		rig.copy(parameters = parameters.toList(), parts = emptyList(), deformers = emptyList(), drawables = emptyList(), rootChildren = emptyList())
 
-	/** What was said: the notice, and the log lines by their level, in order. */
+	/** Captured paste notice and log lines grouped by level. */
 	private class Said(val messageKey: String, val arguments: List<String>, val lines: List<Pair<LogLevel, String>>) {
 		val notice get() = messageKey to arguments
 		val warnings get() = lines.filter { (level, _) -> level == LogLevel.Warn }.map { (_, line) -> line }
 		val findings get() = lines.filter { (level, _) -> level == LogLevel.Info }.map { (_, line) -> line }
 	}
 
-	/** Pastes [copied] of [source] into this session's document and reports it. */
+	/** Pastes [copied] from [source] into this session and returns the emitted report. */
 	private fun EditorSession.pasteAndSay(
 		source: PuppetModel,
 		copied: List<SelectionTarget>,
@@ -102,7 +102,7 @@ class PasteReportTest {
 		assertEquals("notice.clipboard.pasted" to listOf("1"), said.notice)
 	}
 
-	/** Nothing about what stayed the same is worth a line in the document the objects are from. */
+	/** Same-document pastes log only lost links. */
 	@Test
 	fun aPasteIntoTheSameDocumentLogsOnlyWhatWasLost() {
 		assertEquals(emptyList(), EditorSession(there).pasteAndSay(there, listOf(drawable("left"), drawable("right")), matching = null).lines)
@@ -133,7 +133,7 @@ class PasteReportTest {
 		assertTrue(said.warnings.all { line -> "Background" in line })
 	}
 
-	/** One notice is shown at a time, so with several kinds of finding it counts all of them. */
+	/** Multiple findings of different kinds are combined into a single count notice. */
 	@Test
 	fun findingsOfSeveralKindsAreCountedTogether() {
 		val mixed = EditorSession(documentWith()).pasteAndSay(there, listOf(drawable("left")), packNotices = listOf(tooLarge))
@@ -181,7 +181,7 @@ class PasteReportTest {
 		)
 	}
 
-	/** A whole puppet has hundreds of these, and each has to be found in the log. */
+	/** Large parameter lists split across multiple log lines. */
 	@Test
 	fun aLongListIsSeveralLines() {
 		val parameters = (1..45).map { number -> Parameter(ParameterId("P$number"), "P$number", 0f, 1f, 0f) }
@@ -194,7 +194,7 @@ class PasteReportTest {
 		assertEquals(parameters.map { parameter -> "'${parameter.name}'" }, lines.flatMap { line -> line.substringAfter(": ").split(", ") })
 	}
 
-	/** A name can be taken where the id is free. */
+	/** Name collisions rename the object even when its id is free. */
 	@Test
 	fun anObjectThatKeptOnlyItsIdIsNamed() {
 		val bone = rig.deformers.filterIsInstance<Deformer.Rotation>().first { deformer -> deformer.id == arm }
@@ -216,7 +216,7 @@ class PasteReportTest {
 		assertEquals("notice.clipboard.pasted" to listOf("1"), session.pasteAndSay(there, listOf(deformer(cage))).notice, "the document has such a warp now")
 	}
 
-	/** The rigger is editing the bones and would look for the new one among them. */
+	/** Reports when a pasted bone cannot join the active Edit session. */
 	@Test
 	fun aBoneThatDoesNotJoinTheOnesBeingEditedIsNamed() {
 		val swinging = KeyformGrid(listOf(KeyformAxis(ParameterId("P"), floatArrayOf(0f, 1f))), listOf(0, 1).map { key -> KeyformCell(intArrayOf(key), RotationPivotForm(700f, 200f, key * 20f, 1f)) })
@@ -232,7 +232,7 @@ class PasteReportTest {
 		assertEquals(emptyList(), sessionOverTheArm().pasteAndSay(source, listOf(deformer(arm))).warnings, "in Object mode there is nothing to join")
 	}
 
-	/** Nothing can be placed in a warp whose points are all one point, so the paste says whose art moved. */
+	/** Reports unkept art placement when a warp lattice is degenerate. */
 	@Test
 	fun artThatCannotBeKeptIsNamedInPlaceOfTheCount() {
 		val flat = DeformerId("flat")

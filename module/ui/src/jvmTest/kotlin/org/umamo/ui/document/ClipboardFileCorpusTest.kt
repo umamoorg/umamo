@@ -43,10 +43,9 @@ import kotlin.test.assertTrue
 import kotlin.time.measureTimedValue
 
 /**
- * Everything a paste goes by survives the way through the shared clipboard: each corpus puppet copied whole, and in part so
- * that much of what it names was not copied, reads back as it was, with its art.  So do all of its keys, and its meshes.
+ * Verifies that corpus puppets, keys, and meshes round-trip through the shared clipboard format with their art intact.
  *
- * Skips without the corpus.
+ * Skips when `cmo3.probe` is not configured.
  */
 class ClipboardFileCorpusTest {
 	private val samples: List<File> = System.getProperty("cmo3.probe")?.split(',').orEmpty().map(::File).filter { file -> file.isFile }
@@ -55,14 +54,14 @@ class ClipboardFileCorpusTest {
 		buildList {
 			model.parts.forEach { part -> add(SelectionTarget.Part(part.id)) }
 			model.drawables.forEach { drawable -> add(SelectionTarget.Drawable(drawable.id)) }
-			// Last to first, since the order they are copied in is not always the document's.
+			// Reversed so copy order differs from document order.
 			model.deformers.asReversed().forEach { deformer -> add(SelectionTarget.Deformer(deformer.id)) }
 		}
 
-	/** Every third object, and no part, which would bring all it holds. */
+	/** Every third non-part object (omitting parts avoids pulling in all descendants). */
 	private fun someOf(model: PuppetModel): List<SelectionTarget> = everythingIn(model).filter { target -> target !is SelectionTarget.Part }.filterIndexed { index, _ -> index % 3 == 0 }
 
-	/** Writes a copy and reads it back, and says how large it was and how long both took. */
+	/** Round-trips a copy through the clipboard format and logs size and timings. */
 	private suspend fun assertSurvives(label: String, objects: ObjectCopy, art: SourceArtRasters) {
 		val (document, written) = measureTimedValue { documentOf(objects, art) }
 		val (read, readBack) = measureTimedValue { objectsIn(document, copiedObjectsOf(objects)) }
@@ -76,20 +75,20 @@ class ClipboardFileCorpusTest {
 		assertEquals(objects.targets.toList(), there.targets.toList(), label)
 		assertEquals(objects.active, there.active, label)
 
-		// The id a paste gives a tile comes from these and its pixels.
+		// Tile ids generated on paste derive from atlas metadata and pixel contents.
 		assertEquals(objects.model.atlas, there.model.atlas, label)
 		objects.model.atlas.tiles.forEach { tile -> assertContentEquals(assertNotNull(art.pngOf(tile.id)), assertNotNull(artThere.pngOf(tile.id)), "$label: ${tile.id.raw}") }
 		assertContentEquals(document, documentOf(there, artThere), "$label: nothing is lost on the way")
 	}
 
-	/** Everything of a puppet that can have keys. */
+	/** All puppet entities that can own keyforms. */
 	private fun ownersIn(model: PuppetModel): List<KeyformOwner> =
 		model.drawables.map { drawable -> KeyformOwner.Drawable(drawable.id) } +
 			model.deformers.map { deformer -> KeyformOwner.Deformer(deformer.id) } +
 			model.parts.map { part -> KeyformOwner.Part(part.id) } +
 			model.glues.map { glue -> KeyformOwner.Glue(glue.meshA, glue.meshB) }
 
-	/** Every key of every object, by track and parameter. */
+	/** All key entries across every track and parameter in [model]. */
 	private fun keysIn(model: PuppetModel): List<Triple<KeyformTrackRef, Parameter, Int>> {
 		val parameterById = model.parameters.associateBy { parameter -> parameter.id }
 
@@ -103,7 +102,7 @@ class ClipboardFileCorpusTest {
 		}
 	}
 
-	/** Every key of a puppet copied at once, which is every kind of track there is, on one parameter and on several. */
+	/** Copies all keys across single- and multi-axis tracks and verifies round-trip equivalence. */
 	@Test
 	fun everyKeySurvivesTheSharedClipboard() {
 		if (samples.isEmpty()) {
@@ -126,7 +125,7 @@ class ClipboardFileCorpusTest {
 				assertEquals(copy.pose, read.pose, file.name)
 				assertTrue(diffPuppetModels(copy.model, read.model).isEmpty, "${file.name}: ${diffPuppetModels(copy.model, read.model)}")
 
-				// To the same objects of a puppet that is not the one they are from, every key a little further on.
+				// Paste as if targeting another document so keys shift forward consistently.
 				val targets = everythingIn(model).toSet()
 				val fromMemory = model.withKeysPasted(copy, keyLandingsFor(copy, targets, ParameterSelection(), fromAnotherDocument = true), pose)
 				val throughFile = model.withKeysPasted(read, keyLandingsFor(read, targets, ParameterSelection(), fromAnotherDocument = true), pose)
@@ -144,7 +143,7 @@ class ClipboardFileCorpusTest {
 		println("[clipboard-file] tracks copied: $copied")
 	}
 
-	/** The mesh of every drawable copied whole. */
+	/** Verifies that every drawable mesh round-trips through the shared clipboard format. */
 	@Test
 	fun everyMeshSurvivesTheSharedClipboard() {
 		if (samples.isEmpty()) {
@@ -189,7 +188,7 @@ class ClipboardFileCorpusTest {
 				val model = document.puppet
 
 				for ((label, targets) in listOf("whole" to everythingIn(model), "in part" to someOf(model))) {
-					// A puppet with nothing in it has nothing to copy.
+					// Skip empty puppets.
 					val objects = model.objectCopyOf(targets) ?: continue
 					assertSurvives("${file.name} $label", objects, document.artRasters)
 				}

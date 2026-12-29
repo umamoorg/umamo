@@ -38,7 +38,7 @@ import kotlin.test.assertNull
 import kotlin.test.assertSame
 import kotlin.test.assertTrue
 
-/** Pins the undo steps of a cut and a paste of keys, and what each leaves selected. */
+/** Verifies undo steps and selection updates for cutting and pasting keys. */
 class SessionKeyClipboardEditsTest {
 	private val rig = KeyClipboardTestRig
 	private val turn = rig.turn
@@ -82,7 +82,7 @@ class SessionKeyClipboardEditsTest {
 		assertEquals(stepsBefore, session.stepCount())
 	}
 
-	/** A held value is shown instead of the track, so it would hide the key that was just pasted under it. */
+	/** A pending override takes precedence over the track, so pasting clears it for that channel. */
 	@Test
 	fun aPasteAtThePoseDropsTheUnkeyedValueOfItsOwnChannelAlone() {
 		val session = session()
@@ -125,7 +125,7 @@ class SessionKeyClipboardEditsTest {
 		}
 	}
 
-	/** Delete leaves the keys of a track with forms missing, so there is nothing for a cut of one of them to remove. */
+	/** Delete refuses tracks with missing forms, so cut removes nothing either. */
 	@Test
 	fun aCutThatDeleteRefusesRemovesNothingAndRecordsNothing() {
 		val rigModel = rig.model()
@@ -150,7 +150,7 @@ class SessionKeyClipboardEditsTest {
 		assertEquals(stepsBefore, session.stepCount())
 	}
 
-	/** With all of its keys gone a warp or bone is unkeyed, and stays where it is with the parameter at its default. */
+	/** Removing all keys leaves a warp or bone unkeyed at its default-pose shape. */
 	@Test
 	fun cuttingEveryKeyOfAWarpOrBoneLeavesItAtRest() {
 		with(rig) {
@@ -178,7 +178,7 @@ class SessionKeyClipboardEditsTest {
 		}
 	}
 
-	/** Only the cut parameter's motion goes: what the other one does at the cut one's default is what is left. */
+	/** Removing one parameter's keys preserves motion from the other parameter at the cut one's default. */
 	@Test
 	fun cuttingEveryKeyOfOneOfTwoParametersLeavesTheOther() {
 		val session = session()
@@ -193,7 +193,7 @@ class SessionKeyClipboardEditsTest {
 		}
 	}
 
-	/** What is left is halfway between the two keys here, as the default is, and the shape of neither. */
+	/** Unkeying collapses the shape to the interpolated default pose between keys. */
 	@Test
 	fun cuttingEveryKeyLeavesTheShapeAtADefaultThatHasNoKey() {
 		with(rig) {
@@ -213,11 +213,11 @@ class SessionKeyClipboardEditsTest {
 		}
 	}
 
-	/** The same for a shape and a value that another parameter keeps keyed, at each of its keys. */
+	/** Same invariant for a multi-parameter shape and opacity track at an unkeyed default. */
 	@Test
 	fun cuttingEveryKeyOfOneOfTwoParametersLeavesTheOtherAsAtADefaultThatHasNoKey() {
 		with(rig) {
-			// Not a sum of what the two parameters do, so an opacity read at the wrong nod shows.
+			// Non-separable opacity so reading at the wrong nod value is detectable.
 			val opacity = KeyformGrid(listOf(KeyformAxis(turn.id, floatArrayOf(-30f, 30f)), KeyformAxis(nod.id, floatArrayOf(-30f, 30f))), listOf(0f to intArrayOf(0, 0), 0.5f to intArrayOf(1, 0), 0.25f to intArrayOf(0, 1), 1f to intArrayOf(1, 1)).map { (value, at) -> KeyformCell<ChannelValue>(at, ChannelValue.Scalar(value)) })
 			val model = rig.model().withTrackKeyRemoved(faceShape, turn, 1)
 			val session = session(model.copy(drawables = model.drawables.map { drawable -> if (drawable.id == face) drawable.copy(channelGrids = ChannelGrids(mapOf(FormChannel.OPACITY to opacity))) else drawable }))
@@ -235,7 +235,7 @@ class SessionKeyClipboardEditsTest {
 		}
 	}
 
-	/** The shape of a warp or bone with turn at [turnAt]. */
+	/** Evaluates warp or bone geometry with turn at [turnAt]. */
 	private fun PuppetModel.shapeAt(id: DeformerId, turnAt: Float): List<Any?> =
 		with(rig) {
 			val pose = mapOf(turn.id to turnAt)
@@ -261,9 +261,9 @@ class SessionKeyClipboardEditsTest {
 		}
 	}
 
-	// On the operation strip.
+	// Operation strip adjustments.
 
-	/** Sets the strip's rows, as the rigger does one at a time. */
+	/** Updates one or both operation-strip parameters in sequence. */
 	private fun EditorSession.setRows(position: KeyPastePosition? = null, merge: KeyPasteMerge? = null) {
 		for ((key, choiceKey) in listOf(KeyPasteParameterKeys.POSITION to position?.choiceKey, KeyPasteParameterKeys.MERGE to merge?.choiceKey)) {
 			val rows = assertNotNull(adjustableOperation.value).parameters
@@ -275,7 +275,7 @@ class SessionKeyClipboardEditsTest {
 		}
 	}
 
-	/** From any choice to any other, a changed row leaves the document and the selected keys as a first paste would have. */
+	/** Changing a strip parameter replays the paste from the pre-paste snapshot. */
 	@Test
 	fun aChangedRowPastesAgainFromWhereTheFirstPasteStarted() {
 		val session = session()
@@ -318,7 +318,7 @@ class SessionKeyClipboardEditsTest {
 		assertEquals(keyPasteParameters(KeyPastePosition.OriginalValues, KeyPasteMerge.ReplaceRange), assertNotNull(session.adjustableOperation.value).parameters)
 	}
 
-	/** With every key past the end of the parameter there is nothing to undo, but the row that lands them is one click away. */
+	/** An out-of-range paste records no undo step until an adjustment brings keys into range. */
 	@Test
 	fun aPasteThatIsAllOutOfRangeRecordsItsStepOnceARowLandsTheKeys() {
 		val session = session()
@@ -356,7 +356,7 @@ class SessionKeyClipboardEditsTest {
 		assertSame(before, session.model.value)
 	}
 
-	/** No row changes which objects the keys fit, so there is nothing to offer. */
+	/** Strip parameters cannot fix shape mismatches, so no adjustment strip is shown. */
 	@Test
 	fun aPasteThatFitsNowhereShowsNoRows() {
 		val session = session()
@@ -368,11 +368,11 @@ class SessionKeyClipboardEditsTest {
 		assertNull(session.adjustableOperation.value)
 	}
 
-	/** The rows paste again onto the objects the first paste went to. */
+	/** Adjusting the strip reapplies cross-document keys to the same target objects. */
 	@Test
 	fun keysOfAnotherDocumentGoToTheSelectedObjectUnderEveryRow() {
 		val cheek = SelectionTarget.Drawable(rig.cheek)
-		// The same object is selected at the copy, where that would send the keys back to the ear.
+		// Same object selected at copy time, which would target ear for a same-document paste.
 		val (source, session) = List(2) { session().also { opened -> opened.setSelection(Selection(setOf(cheek), cheek)) } }
 		val copy = source.copyOf(source.model.value.keysAt(rig.earShape, turn, 0f, 30f))
 		session.turnTo(-30f)
@@ -380,7 +380,7 @@ class SessionKeyClipboardEditsTest {
 		val rest = rig.moved(0f, 0f).positionDeltas.toList()
 		val turned = rig.moved(2f, 0f).positionDeltas.toList()
 
-		/** What the cheek does at each of its three keys. */
+		/** Returns cheek deltas at each of its three keys. */
 		fun cheekMoves(): List<List<Float>?> = listOf(-30f, 0f, 30f).map { value -> session.model.value.movesOf(rig.cheek, mapOf(turn.id to value)) }
 
 		val pasted = session.pasteKeys(copy, rig::keyRefOf, fromAnotherDocument = true)
@@ -395,7 +395,7 @@ class SessionKeyClipboardEditsTest {
 		assertSame(before, session.model.value)
 	}
 
-	/** What is held over a channel or a bone goes while a key is pasted right under it, and comes back when the row moves that key away. */
+	/** A pending channel override is cleared only while a pasted key occupies the playhead. */
 	@Test
 	fun aHeldValueComesBackWhenARowMovesTheKeyAwayFromThePlayhead() {
 		val session = session()
@@ -432,7 +432,7 @@ class SessionKeyClipboardEditsTest {
 		assertEquals(setOf(rig.rightArm), session.pendingDeformerForms.value.pivots.keys)
 	}
 
-	/** Where a track's keys are, or null with none. */
+	/** Key positions on [track], or null if unkeyed. */
 	private fun PuppetModel.keyValuesOf(track: KeyformTrackRef): List<Float>? =
 		trackFormsOf(track)
 			?.grid

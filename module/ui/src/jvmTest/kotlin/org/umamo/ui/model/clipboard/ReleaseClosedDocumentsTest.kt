@@ -18,7 +18,7 @@ import kotlin.test.assertNotNull
 import kotlin.test.assertNotSame
 import kotlin.test.assertSame
 
-/** Pins when the clipboard lets go of a document: as another takes its place, and no earlier. */
+/** Verifies that [ReleaseClosedDocuments] releases a document's art only when another document replaces it. */
 @OptIn(ExperimentalTestApi::class)
 class ReleaseClosedDocumentsTest {
 	@Test

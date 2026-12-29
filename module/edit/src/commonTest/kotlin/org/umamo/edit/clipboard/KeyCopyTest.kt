@@ -23,7 +23,7 @@ import kotlin.test.assertNull
 import kotlin.test.assertSame
 import kotlin.test.assertTrue
 
-/** Pins what a copy of keys holds. */
+/** Verifies what a [KeyCopy] captures. */
 class KeyCopyTest {
 	private val rig = KeyClipboardTestRig
 	private val model = rig.model()
@@ -65,7 +65,7 @@ class KeyCopyTest {
 		assertNull(model.keyCopyOf(listOf(Triple(rig.earShape, rig.turn, 9), Triple(rig.earShape, rig.nod, 0), Triple(rig.shapeOf(rig.cheek), rig.turn, 0)), emptyMap(), emptySet()))
 	}
 
-	/** The rig with the strand under one warp in another and shape keys on it, and an opacity on the part. */
+	/** Returns the rig with strand nested under tuft (inside fringe) and an opacity track on body. */
 	private fun withMoreKeys(): PuppetModel =
 		model.copy(
 			deformers = model.deformers.map { deformer -> if (deformer is Deformer.Warp && deformer.id == rig.tuft) deformer.copy(parent = rig.fringe) else deformer },
@@ -73,7 +73,7 @@ class KeyCopyTest {
 			parts = model.parts.map { part -> part.copy(channelGrids = ChannelGrids(mapOf(FormChannel.OPACITY to rig.keyed<ChannelValue>(rig.show, 0f to ChannelValue.Scalar(1f), 1f to ChannelValue.Scalar(0f))))) },
 		)
 
-	/** This is how a copy made in another editor is put together again. */
+	/** Verifies a [KeyCopy] can be rebuilt from the minimal model it carries. */
 	@Test
 	fun theSameCopyCanBeMadeFromTheModelACopyHolds() {
 		val puppet = withMoreKeys()
@@ -101,12 +101,12 @@ class KeyCopyTest {
 		}
 	}
 
-	/** The rest of the puppet, its art above all, must not go to the other editor, nor be kept once the puppet is closed. */
+	/** Verifies the copied model excludes unrelated objects, atlas data, and source records. */
 	@Test
 	fun theModelACopyHoldsHasOnlyWhatItsKeysAreOf() {
 		val puppet = withMoreKeys().copy(atlas = PuppetAtlas(storedUvsAddressPages = false), sources = listOf(ArtSource(ArtSourceId("art-0"), "art.psd", path = null, format = "psd")))
 
-		/** What the model of a copy holds: its drawables, deformers, and parts, how many glues, and its parameters. */
+		/** Summarizes owned objects and parameters inside a key copy's model. */
 		fun heldFor(track: KeyformTrackRef, parameter: Parameter): List<Any> =
 			assertNotNull(puppet.keyCopyOf(listOf(Triple(track, parameter, 0)), emptyMap(), emptySet())).model.let { held ->
 				assertEquals(PuppetAtlas.Empty to emptyList<ArtSource>(), held.atlas to held.sources, "$track")
@@ -120,7 +120,7 @@ class KeyCopyTest {
 		assertEquals(listOf(emptyList<Any>(), emptyList<Any>(), listOf(rig.body), 0, listOf(rig.show)), heldFor(rig.opacityOf(KeyformOwner.Part(rig.body)), rig.show), "a part without what is in it")
 	}
 
-	/** It is written as a document of its own, where every object has a place and no part holds one that is not there. */
+	/** Ensures every retained object appears in the copied model's tree with no dangling children. */
 	@Test
 	fun theModelACopyHoldsHasEveryObjectInItsTree() {
 		val held = assertNotNull(withMoreKeys().keyCopyOf(listOf(Triple(rig.opacityOf(KeyformOwner.Part(rig.body)), rig.show, 0), Triple(rig.shapeOf(rig.strand), rig.turn, 0)), emptyMap(), emptySet())).model

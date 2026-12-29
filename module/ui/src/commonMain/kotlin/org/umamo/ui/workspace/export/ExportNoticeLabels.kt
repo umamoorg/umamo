@@ -38,7 +38,7 @@ class ExportNoticePhrase(
 /** One format argument of an [ExportNoticePhrase]. */
 sealed interface ExportNoticeArgument {
 	/**
-	 * A value substituted as-is: a count, or document data (an id) that must never be translated.
+	 * A value substituted verbatim (such as a count or document id).
 	 *
 	 * @property Any value The value to format.
 	 */
@@ -531,10 +531,10 @@ internal fun exportReportMessage(report: ExportReport): String {
 }
 
 /**
- * Truncates [subjects] to [SUBJECTS_SHOWN] entries for display, appending a remainder count.  The
- * underlying [ExportReport] keeps the full list.
+ * Truncates [subjects] to [SUBJECTS_SHOWN] entries for display, appending a remainder count.
+ * The underlying [ExportReport] retains the full list.
  *
- * @param List subjects The affected entities' names.
+ * @param List subjects Affected entity names.
  * @return String The display text.
  */
 @Composable

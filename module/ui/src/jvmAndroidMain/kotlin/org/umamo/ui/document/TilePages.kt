@@ -5,13 +5,13 @@ import org.umamo.render.PuppetTextures
 import org.umamo.runtime.model.PuppetModel
 
 /**
- * The pages a file stores, with the page each tile of its puppet is on.
+ * Returns a copy of these textures with each puppet tile mapped to its render page index.
  *
- * A file's pages are in the order its drawables were read, which need not be the model's, so a tile's page is told by
- * the drawables over any tile beside it.  A page that no drawable is over is not among a CMO3's, and has no index here.
+ * File page order follows drawable read order, which can differ from model page order.
+ * Pages with no drawables referencing them are omitted from the map.
  *
- * @param PuppetModel puppet The file's puppet.
- * @return PuppetTextures The same pages.
+ * @param PuppetModel puppet Puppet owning the tiles.
+ * @return PuppetTextures Textures with populated [PuppetTextures.atlasIndexByTileId].
  */
 internal fun PuppetTextures.withTilesOf(puppet: PuppetModel): PuppetTextures {
 	val indexByModelPage = modelPageRenderIndices(puppet, atlasIndexByDrawableId)

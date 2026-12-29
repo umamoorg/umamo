@@ -14,10 +14,10 @@ import org.umamo.interop.cmo3.uuidOf
 import org.umamo.runtime.model.DrawableMesh
 
 /**
- * Keeps a file's deform paths in step with the meshes an export writes (CMO3 §3 Deform Paths).
+ * Keeps CMO3 deform paths synchronized with exported meshes (CMO3 §3 Deform Paths).
  *
- * A path is the official editor's own handle for reshaping a mesh, and nothing in the puppet model.  It names the
- * vertices of its mesh, and of any other mesh it moves, by number, so it holds only while those are the same vertices.
+ * Deform paths are editor-only handles that reference mesh vertices by index and uid, so they remain
+ * valid only while the underlying vertex numbering is unchanged.
  */
 internal class Cmo3DeformPathLowering(
 	context: Cmo3ExportContext,
@@ -26,16 +26,13 @@ internal class Cmo3DeformPathLowering(
 ) {
 	private val editor = context.editor
 
-	/** The drawables a path no longer moves, for the one notice. */
+	/** Names of drawables released from deform paths, collected for a single notice. */
 	private val releasedNames = LinkedHashSet<String>()
 
-	/** Whether a path was changed, which can leave the graph holding objects nothing names any more. */
+	/** True if any path was modified and the shared pool may need pruning. */
 	private var changedAnything = false
 
-	/**
-	 * The meshes that can have a path: the file's drawables, and the copies of a drawable that only a path still names.  An
-	 * editor-written file can hold such copies, each with paths of its own.
-	 */
+	/** Drawable sources and any detached mesh copies still referenced by deform paths. */
 	private val sources: Set<CArtMeshSource> by lazy {
 		val found = LinkedHashSet(index.drawableSources)
 		val waiting = ArrayDeque(index.drawableSources)
@@ -49,16 +46,18 @@ internal class Cmo3DeformPathLowering(
 		found
 	}
 
-	/** Every deform path of the file. */
+	/** All deform paths across [sources]. */
 	private val paths: List<CControllerExtension> get() = sources.flatMap(::pathsOf)
 
 	/**
-	 * Whether the paths over a mesh still fit it once it is written: it has every face the file gives it, and no fewer
-	 * vertices, so those are numbered as they were.  Nothing else says which vertex of a changed mesh was which.
+	 * Returns whether deform paths targeting [source] remain valid after writing [mesh].
 	 *
-	 * @param CArtMeshSource source The drawable's graph source, not yet written to.
-	 * @param DrawableMesh   mesh   The mesh to write.
-	 * @return Boolean True when they fit.
+	 * Paths stay valid when every stored face is still present and vertex count has not decreased,
+	 * preserving existing vertex indices.
+	 *
+	 * @param CArtMeshSource source Drawable graph source prior to writing.
+	 * @param DrawableMesh   mesh   Mesh to be written.
+	 * @return Boolean True if existing deform paths remain valid.
 	 */
 	fun stillFit(source: CArtMeshSource, mesh: DrawableMesh): Boolean {
 		// CMO3: CArtMeshSource fields indices / positions.
@@ -69,10 +68,10 @@ internal class Cmo3DeformPathLowering(
 	}
 
 	/**
-	 * Takes a mesh out of every path: its own are removed, and any other mesh's keeps what else it moves, if anything.
+	 * Removes [source] from all deform paths, dropping any path left with no targets.
 	 *
-	 * @param CArtMeshSource source The drawable's graph source.
-	 * @param String         name   The drawable's name, for the notice.
+	 * @param CArtMeshSource source Drawable graph source to detach.
+	 * @param String         name   Drawable display name for the notice.
 	 */
 	fun release(source: CArtMeshSource, name: String) {
 		var released = mutableGraphListOf(source._extensions)?.removeAll { extension -> extension is CControllerExtension } == true
@@ -88,7 +87,7 @@ internal class Cmo3DeformPathLowering(
 				mutableGraphListOf(path.subArtMeshGuids)?.removeAll { guid -> uuidOf(guid) == uuid }
 				released = true
 
-				// The editor writes none that moves nothing.  The path of a mesh copied there can name the original's vertices alone.
+				// The editor rejects empty deform paths, which can occur when a copied mesh references only the original's vertices.
 				if (pointsOf(path).isEmpty()) {
 					mutableGraphListOf(holder._extensions)?.removeAll { extension -> extension === path }
 				}
@@ -102,17 +101,17 @@ internal class Cmo3DeformPathLowering(
 	}
 
 	/**
-	 * Gives the paths over a mesh the ids its vertices are written with.
+	 * Updates point uids on all deform path entries targeting [source].
 	 *
-	 * @param CArtMeshSource source     The drawable's graph source.
-	 * @param IntArray       storedUids The ids the file gives its vertices.
-	 * @param IntArray       uids       The ids they are written with.
+	 * @param CArtMeshSource source     Drawable graph source.
+	 * @param IntArray       storedUids Previous vertex uids.
+	 * @param IntArray       uids       New vertex uids.
 	 */
 	fun renumber(source: CArtMeshSource, storedUids: IntArray, uids: IntArray) {
 		val uuid = uuidOf(source.guid)
 
 		for (point in paths.flatMap(::pointsOf)) {
-			// CMO3: MeshPointRef fields pointUid / _index.  An entry that moves nothing has the id -1.
+			// CMO3: MeshPointRef fields pointUid / _index.  Unused entries store -1.
 			if (uuidOf(point.artMeshGuid) == uuid && storedUids.getOrNull(point._index)?.toLong() == point.pointUid) {
 				point.pointUid = uids.getOrNull(point._index)?.toLong() ?: point.pointUid
 			}
@@ -120,24 +119,24 @@ internal class Cmo3DeformPathLowering(
 	}
 
 	/**
-	 * Points every path at the forms as they were written, has no mesh watched by a path that is gone, and reports the
-	 * drawables that lost one.  Call after the last form is written.
+	 * Prunes stale topology observers, syncs path point arrays with written forms, and emits any drop notice.
 	 *
-	 * @return Boolean True when a path was changed, so that the graph has to be pruned.
+	 * Call after the final mesh form is written.
+	 *
+	 * @return Boolean True if any path changed and the shared pool needs pruning.
 	 */
 	fun settle(): Boolean {
 		val listed = index.drawableSources.flatMap(::pathsOf)
 
 		for (watching in index.drawableSources.flatMap { source -> elementsOf(source._extensions).filterIsInstance<CTopologyObserverExtension>() }) {
-			// CMO3: CTopologyObserverExtension field observers, the paths that watch a mesh for a change of its vertices.  An
-			// empty list is what the editor writes for a mesh with none.  The path of a deleted mesh is gone too.
+			// CMO3: CTopologyObserverExtension field observers; empty list when no paths observe the mesh.
 			if (mutableGraphListOf(watching.observers)?.removeAll { path -> listed.none { candidate -> candidate === path } } == true) {
 				changedAnything = true
 			}
 		}
 
 		for (point in paths.flatMap(::pointsOf)) {
-			// CMO3: MeshPointRef field positions, the very array of the CArtMeshForm in its field keyForm.
+			// CMO3: MeshPointRef field positions shares the array instance of keyForm's CArtMeshForm.positions.
 			val written = (point.keyForm as? CArtMeshForm)?.positions as? FloatArray ?: continue
 
 			if (point.positions !== written) {
@@ -155,38 +154,38 @@ internal class Cmo3DeformPathLowering(
 	}
 
 	/**
-	 * The paths on a mesh.
+	 * Returns all deform path extensions on [source].
 	 *
 	 * CMO3: ACParameterControllableSource field _extensions -> CControllerExtension.
 	 *
-	 * @param CArtMeshSource source The mesh's graph source.
-	 * @return List<CControllerExtension> The paths.
+	 * @param CArtMeshSource source Drawable graph source.
+	 * @return List<CControllerExtension> The deform paths.
 	 */
 	private fun pathsOf(source: CArtMeshSource): List<CControllerExtension> = elementsOf(source._extensions).filterIsInstance<CControllerExtension>()
 
 	/**
-	 * The vertices a path moves.
+	 * Returns the vertex references moved by [path].
 	 *
-	 * @param CControllerExtension path The path.
-	 * @return List<MeshPointRef> The vertices.
+	 * @param CControllerExtension path Deform path extension.
+	 * @return List<MeshPointRef> The referenced vertices.
 	 */
 	private fun pointsOf(path: CControllerExtension): List<MeshPointRef> = elementsOf(path.targetPoints).mapNotNull(::pointOf)
 
 	/**
-	 * The vertex an entry of a path's list names.
+	 * Extracts the vertex reference from a path target entry.
 	 *
 	 * CMO3: TargetPoint field _point.
 	 *
-	 * @param Any? target The entry.
-	 * @return MeshPointRef? The vertex, or null when it names none.
+	 * @param Any? target Path target entry.
+	 * @return MeshPointRef? The vertex reference, or null if absent.
 	 */
 	private fun pointOf(target: Any?): MeshPointRef? = (target as? TargetPoint)?._point as? MeshPointRef
 
 	/**
-	 * A mesh's faces, each as its corners whichever way it winds.
+	 * Returns the mesh's faces as unordered vertex index sets.
 	 *
-	 * @param IntArray indices Three vertex indices per face.
-	 * @return Set<Set<Int>> The faces.
+	 * @param IntArray indices Triangle index list (three indices per face).
+	 * @return Set<Set<Int>> The unordered faces.
 	 */
 	private fun facesOf(indices: IntArray): Set<Set<Int>> = indices.toList().chunked(3).mapTo(HashSet()) { corners -> corners.toSet() }
 }

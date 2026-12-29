@@ -77,7 +77,7 @@ class GraphEditorTest {
 		assertFalse(editor.hasRecordedOrder(Leaf(), "Leaf"), "fresh object has none")
 	}
 
-	/** An array the document did not have in its pool is written in full from each field, unless it is shared. */
+	/** Verifies that an array absent from the source pool is written inline per field unless registered via [Cmo3GraphEditor.shareArray]. */
 	@Test
 	fun aSharedArrayIsWrittenOnceForEveryFieldThatHoldsIt() {
 		for (shares in listOf(false, true)) {
@@ -88,7 +88,7 @@ class GraphEditorTest {
 			strip.samePoints = points
 
 			if (shares) {
-				// The second time changes nothing.
+				// Second call is idempotent.
 				repeat(2) { Cmo3GraphEditor(graph).shareArray(points) }
 			}
 

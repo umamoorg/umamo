@@ -25,14 +25,14 @@ import kotlin.test.assertSame
 import kotlin.test.assertTrue
 
 /**
- * Pins which parameters objects from another document are keyed on, what happens to their keys where the two ranges
- * differ, and where an added parameter goes in the panel.
+ * Verifies parameter matching, range adjustments, and parameter-tree placement when pasting from
+ * another document.
  */
 class ParameterMatchingTest {
 	private val rig = ClipboardTestRig
 	private val model = rig.model()
 
-	/** Every part, drawable, and deformer of the rig, which together are keyed by every kind of track. */
+	/** Every part, drawable, and deformer in the rig, covering every track kind. */
 	private val everything: List<SelectionTarget> =
 		model.parts.map { part -> SelectionTarget.Part(part.id) } +
 			model.drawables.map { drawable -> SelectionTarget.Drawable(drawable.id) } +
@@ -40,10 +40,10 @@ class ParameterMatchingTest {
 
 	private val arm = SelectionTarget.Drawable(rig.arm)
 
-	/** The parameters the rig's objects are keyed on. */
+	/** Parameters keyed by objects in the rig. */
 	private val keyed = model.parameters.map { parameter -> parameter.id } - rig.unused
 
-	/** A document with no objects, holding the rig's parameters without the panel's groups and links. */
+	/** Empty document containing the rig's parameters without groups or links. */
 	private val empty =
 		PuppetModel(parameters = model.parameters, parts = emptyList(), deformers = emptyList(), drawables = emptyList(), rootChildren = emptyList(), rootPartId = null)
 
@@ -63,10 +63,10 @@ class ParameterMatchingTest {
 
 	private fun PastedObjects.copyOfArm(): Drawable = model.drawables.single { drawable -> drawable.id == drawableCopies.getValue(rig.arm) }
 
-	/** The keys this model's objects have on each parameter. */
+	/** Key values present on each parameter in this model. */
 	private fun PuppetModel.keysByParameter(): Map<ParameterId, List<Float>> = buildMap { forEachKeyedParameter { id, keys -> put(id, keys.toList()) } }
 
-	// The same parameter in both.
+	// Matching parameters.
 
 	@Test
 	fun aParameterBothHaveIsThisDocumentsOwn() {
@@ -86,9 +86,9 @@ class ParameterMatchingTest {
 		assertEquals(model.keysByParameter(), pasted.model.keysByParameter())
 	}
 
-	// Ranges that differ.
+	// Differing ranges.
 
-	/** Each kind of track is keyed on a parameter of its own, so one that was missed is named by its parameter. */
+	/** Each track kind uses a dedicated parameter so missing handling names the affected track. */
 	@Test
 	fun aWiderRangeGivesEveryTrackKeysAtItsEnds() {
 		val pasted = empty.withRanges(-1f, 2f).pasted(model.copyOf(everything))
@@ -110,7 +110,7 @@ class ParameterMatchingTest {
 		assertEquals(listOf(0f, 0f, 1f, 1f), lattice.cells.sortedBy { cell -> cell.coordinate.single() }.map { cell -> cell.form.controlPoints.first() })
 	}
 
-	/** The arm with its shape keyed only from [first] to [last] of the range 0 to 1, so it is hidden outside those. */
+	/** Returns the rig with arm geometry keyed only from [first] to [last] within 0..1. */
 	private fun armKeyedBetween(first: Float, last: Float): PuppetModel {
 		val grid = KeyformGrid(listOf(KeyformAxis(rig.armGeometry, floatArrayOf(first, last))), List(2) { keyIndex -> KeyformCell(intArrayOf(keyIndex), MeshDeltaForm(FloatArray(6))) })
 
@@ -142,7 +142,7 @@ class ParameterMatchingTest {
 		assertTrue(pasted.matchedParameters.none { matched -> matched.gotEndKeys })
 	}
 
-	/** A range that goes past one end and stops short of the other gets a key at the first alone. */
+	/** A shifted range adds an end key only on the side it extends past. */
 	@Test
 	fun aRangeThatIsMovedAlongGetsAKeyOnlyAtTheEndItGoesPast() {
 		val pasted = empty.withRanges(0.5f, 2f).pasted(model.copyOf(listOf(arm)))
@@ -153,7 +153,7 @@ class ParameterMatchingTest {
 		assertEquals(listOf(0f), matched.keysPastRange)
 	}
 
-	// Parameters that are added.
+	// Added parameters.
 
 	@Test
 	fun aParameterThisDocumentLacksIsAddedAsItWas() {
@@ -174,7 +174,7 @@ class ParameterMatchingTest {
 		assertEquals("ArmOpacity.001", pasted.model.parameter(rig.armOpacity).name)
 	}
 
-	/** Where the opened file had it, the id means what it did there, unlike that of a drawable or a deformer. */
+	/** Unlike drawables or deformers, a deleted parameter reuses its original id from the opened file. */
 	@Test
 	fun aParameterComesBackUnderAnIdTheOpenedFileHad() {
 		val pasted = empty.withParameterDeleted(rig.armGeometry).pasted(model.copyOf(listOf(arm)), opened = empty)
@@ -194,7 +194,7 @@ class ParameterMatchingTest {
 		assertTrue(rig.armBlend !in pasted.matchedParameters.map { matched -> matched.used.id })
 	}
 
-	/** Every kind of track has to follow its parameter to the new id, a blend shape's limit included. */
+	/** Every track kind, including blend-shape limits, must remap to the new parameter id. */
 	@Test
 	fun addedAsNewEverythingIsKeyedOnTheNewOnes() {
 		val pasted = empty.withRanges(-1f, 2f).pasted(model.copyOf(everything), MatchingParameters.AddAsNew)
@@ -214,7 +214,7 @@ class ParameterMatchingTest {
 		assertEquals(ParameterId("ArmGeometry_003"), pasted.addedParameters.getValue(rig.armGeometry))
 	}
 
-	/** The arm's parents are not pasted, so neither are the parameters only they are keyed on. */
+	/** Parameters used only by uncopied parents are excluded from both additions and matches. */
 	@Test
 	fun aParameterOnlyAnUncopiedParentUsedIsNeitherAddedNorListed() {
 		val none = empty.copy(parameters = emptyList()).pasted(model.copyOf(listOf(arm)))
@@ -225,7 +225,7 @@ class ParameterMatchingTest {
 		assertEquals(expected, empty.pasted(model.copyOf(listOf(arm))).matchedParameters.mapTo(HashSet()) { matched -> matched.used.id })
 	}
 
-	/** A parameter only an uncopied parent used counts for nothing, also when an object of this document's is keyed on it. */
+	/** Parameters used only by uncopied parents are ignored even if referenced by target objects. */
 	@Test
 	fun onlyWhatThePastedObjectsAreKeyedOnIsListed() {
 		val ownKeys = mapOf("a drawable" to rig.armGeometry, "a part" to rig.bodyOrder, "a deformer" to rig.upperPivot, "a glue" to rig.glueIntensity)
@@ -240,7 +240,7 @@ class ParameterMatchingTest {
 		}
 	}
 
-	/** It is what makes the choice worth offering, so it is the same whichever was chosen. */
+	/** Reported regardless of [MatchingParameters] choice so the UI can offer the option. */
 	@Test
 	fun aParameterInBothIsReportedUnderEitherChoice() {
 		val copied = model.copyOf(listOf(arm))
@@ -263,7 +263,7 @@ class ParameterMatchingTest {
 		assertTrue(!model.withObjectsPasted(copied, PasteLanding.WhereCopiedFrom) { _, unwrapped, _ -> unwrapped }.hasMatchingParameters, "the document it was copied in")
 	}
 
-	// The Parameters panel.
+	// Parameters panel tree.
 
 	private fun leaf(id: ParameterId) = ParameterNode.Param(id)
 
@@ -271,7 +271,7 @@ class ParameterMatchingTest {
 
 	private val armLeaves = listOf(leaf(rig.armBlend), leaf(rig.armLimit))
 
-	/** This document's parameter that is in no group of its own. */
+	/** Target-document parameter not belonging to any group. */
 	private val own = Parameter(ParameterId("Own"), "Own", 0f, 1f, 0f)
 
 	@Test
@@ -307,7 +307,7 @@ class ParameterMatchingTest {
 		)
 	}
 
-	/** Without groups the panel shows the plain list, which goes on only as long as nothing brings a group. */
+	/** Ungrouped panels stay flat until a pasted parameter introduces a group. */
 	@Test
 	fun aPanelWithNoGroupsIsListedOnceAGroupIsAdded() {
 		val ungrouped = model.copy(parameterTree = emptyList())
@@ -329,7 +329,7 @@ class ParameterMatchingTest {
 		assertEquals(emptyList(), empty.withParameterDeleted(rig.armOpacity).pasted(model.copyOf(listOf(arm))).model.parameterLinks, "one of the two is this document's")
 	}
 
-	/** Held to the arm's opacity track so that the test says which channel it means. */
+	/** Uses arm's opacity track to verify the channel key is preserved. */
 	@Test
 	fun aTrackThatIsExtendedKeepsItsChannel() {
 		val opacity = assertNotNull(empty.withRanges(-1f, 2f).pasted(model.copyOf(listOf(arm))).copyOfArm().channelGrids[FormChannel.OPACITY])

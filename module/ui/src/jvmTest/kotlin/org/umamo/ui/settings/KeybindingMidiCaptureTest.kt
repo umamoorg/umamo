@@ -58,10 +58,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
 
-/**
- * The keybindings page binds a MIDI control the way it binds a key: arm a chip, then press the button or move the
- * knob.
- */
+/** Verifies MIDI control binding and encoding selection in the keybindings editor. */
 @OptIn(ExperimentalTestApi::class)
 class KeybindingMidiCaptureTest {
 	private val defaultJson = """{"input":{"keybinding":{"preset":"default","overrides":{},"midi":{}}}}"""
@@ -69,30 +66,30 @@ class KeybindingMidiCaptureTest {
 	private val overlays = ShellOverlayState().apply { settingsVisible = true }
 	private val port = OnePortMidi()
 
-	/** What an unbound command's chip reads, as the running locale renders it. */
+	/** Localized label for an unbound command chip. */
 	private var unboundLabel = ""
 
-	/** What an armed chip reads, as the running locale renders it. */
+	/** Localized label for an armed capture chip. */
 	private var pressShortcutLabel = ""
 
-	/** What an armed controller slot's chip reads, as the running locale renders it. */
+	/** Localized label for an armed controller slot chip. */
 	private var moveControlLabel = ""
 
-	/** The controller slot's chip before a capture: CC 1 on channel 1, as the running locale names it. */
+	/** Localized label for the controller slot chip before capture (CC 1, channel 1). */
 	private var slotChipLabel = ""
 
-	/** The Absolute mode's name, as the running locale renders it. */
+	/** Localized label for Absolute MIDI encoding. */
 	private var absoluteLabel = ""
 
-	/** The two's complement mode's name, as the running locale renders it. */
+	/** Localized label for Two's Complement MIDI encoding. */
 	private var twosComplementLabel = ""
 
 	/**
-	 * Mounts the editor inside Preferences with MIDI input listening to the fake port.  The bound command starts with
-	 * Ctrl+S, and the controller slot with CC 1, so the unbound one's is the page's only "Unbound" chip.
+	 * Mounts the keybindings editor wired to the fake MIDI port.
+	 * The bound command starts with Ctrl+S and the controller slot with CC 1, leaving one Unbound chip.
 	 *
-	 * @param ComposeUiTest test The running UI test.
-	 * @return Settings The settings the editor writes its binds into.
+	 * @param ComposeUiTest test Running UI test.
+	 * @return Settings Settings instance updated by the editor.
 	 */
 	private fun mount(test: ComposeUiTest): Settings {
 		val fileSystem = FakeFileSystem()
@@ -138,9 +135,9 @@ class KeybindingMidiCaptureTest {
 	}
 
 	/**
-	 * Runs a test against the mounted editor and stops the MIDI input after it.
+	 * Runs [body] against the mounted editor and closes the MIDI port afterwards.
 	 *
-	 * @param Function body The test, given the settings the editor writes into.
+	 * @param Function body Test body receiving the editor settings.
 	 */
 	private fun withEditor(body: ComposeUiTest.(Settings) -> Unit) {
 		try {
@@ -163,7 +160,7 @@ class KeybindingMidiCaptureTest {
 			onNodeWithText(pressShortcutLabel).assertDoesNotExist()
 		}
 
-	/** A controller resting below its middle is no press, so the capture waits for one that is. */
+	/** Control values below the midpoint do not complete capture. */
 	@Test
 	fun aControllerBelowItsMiddleLeavesTheCaptureArmed() =
 		withEditor { settings ->
@@ -200,7 +197,7 @@ class KeybindingMidiCaptureTest {
 			assertNull(loadKeymap(settings).commandForMidi(pad))
 		}
 
-	/** A chord's chip armed, then a pad the command already holds pressed, leaves both binds as they were. */
+	/** Pressing a pad already bound to the command while rebinding its chord leaves both binds unchanged. */
 	@Test
 	fun aPadTheCommandHoldsPressedOverItsChordChangesNothing() =
 		withEditor { settings ->
@@ -217,7 +214,7 @@ class KeybindingMidiCaptureTest {
 			assertEquals("test.bound", keymap.commandForMidi(pad), "and so does the pad")
 		}
 
-	/** A slot's chip asks for a knob or slider, waits through a key and a pad, and takes the first knob moved. */
+	/** A controller slot ignores keys and notes and binds the first CC control moved. */
 	@Test
 	fun aSlotsChipBindsOnlyAKnobOrSlider() =
 		withEditor { settings ->
@@ -242,10 +239,7 @@ class KeybindingMidiCaptureTest {
 			assertEquals(listOf(knob), loadKeymap(settings).midiControlsFor("test.slot"), "in the place of the control it replaced")
 		}
 
-	/**
-	 * A slot's knob chip carries the mode the knob reports in, and a pick is stored on the knob.  A pitch bend has no
-	 * mode to pick, and a command run by a press has no column at all.
-	 */
+	/** Selecting a knob encoding stores it for that control; pitch bend has no encoding selector. */
 	@Test
 	fun aSlotsKnobPicksItsEncoding() =
 		withEditor { settings ->
@@ -263,7 +257,7 @@ class KeybindingMidiCaptureTest {
 			onNodeWithText(twosComplementLabel, useUnmergedTree = true).assertExists()
 		}
 
-	/** A knob marked relative has no up or down, so a button bind's capture passes over it and takes the pad after. */
+	/** Button capture skips controls marked as relative encoders. */
 	@Test
 	fun aButtonCapturePassesOverARelativeKnob() =
 		withEditor { settings ->

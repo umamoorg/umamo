@@ -53,17 +53,14 @@ import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 /**
- * The structural-synthesis gate: created and deleted parameters, created parameter groups,
- * duplicated and deleted drawables, deleted parts/deformers, and mesh topology edits reconcile
- * onto the CMO3 graph and survive an export/re-import.  A duplicated drawable's textureSourceId is
- * editor-only state (the re-imported file binds the atlas by the drawable's own id), and
- * rebuilt/duplicated forms follow the delta-vs-absolute bounded-ULP tier, so those two residues
- * are tolerated where noted.
+ * CMO3 structural round-trip tests covering parameter/group creation and deletion, object
+ * duplication and paste, deletion, and mesh topology edits.  Editor-only `textureSourceId` and
+ * bounded-ULP geometry/blend-shape drift are tolerated where noted.
  */
 class Cmo3ExportStructureRoundTripTest {
 	private val sample: File? = System.getProperty("cmo3.sample")?.let(::File)?.takeIf { it.isFile }
 
-	/** Where the files worth opening in the official editor are kept. */
+	/** Output directory for exported files inspected in the official editor. */
 	private val exportDirectory = File("build/duplicate-export")
 
 	private class RoundTrip(
@@ -73,12 +70,12 @@ class Cmo3ExportStructureRoundTripTest {
 	)
 
 	/**
-	 * Applies [edit] to the puppet of [file], exports it, and reads the export back.
+	 * Applies [edit] to [file], exports, and re-imports the written CMO3.
 	 *
-	 * @param File     file   The CMO3 file.
-	 * @param String?  keptAs What to call the written file under [exportDirectory], or null to keep none.
-	 * @param Function edit   The edit under test.
-	 * @return RoundTrip The edited and reimported models and the export's report.
+	 * @param File     file   CMO3 file.
+	 * @param String?  keptAs Optional output name under [exportDirectory].
+	 * @param Function edit   Edit to apply.
+	 * @return RoundTrip Edited/re-imported models and export report.
 	 */
 	private fun roundTrip(file: File, keptAs: String? = null, edit: (PuppetModel) -> PuppetModel): RoundTrip {
 		val cmo3 = Cmo3.read(file.readBytes())
@@ -105,15 +102,12 @@ class Cmo3ExportStructureRoundTripTest {
 	}
 
 	/**
-	 * Asserts a clean round trip except the tolerated per-drawable residues: TEXTURE_SOURCE
-	 * (editor-only state) and bounded-ULP GEOMETRY/BLEND_SHAPES drift on [drawableIds].  The export
-	 * report may carry WeldDivergence (a topology edit leaves the imported weld by definition) but
-	 * nothing else; the geometry grid and every edited cell must survive - a vanished grid or cell
-	 * is loss, not drift.
+	 * Asserts the round trip matches except for `TEXTURE_SOURCE` and bounded-ULP geometry/blend-shape
+	 * drift on [drawableIds], allowing only `WeldDivergence` notices.
 	 *
-	 * @param RoundTrip       result      The edited/reimported model pair and export report under test.
-	 * @param Set<DrawableId> drawableIds The drawables allowed to carry the tolerated residues.
-	 * @param String          label       Test-scenario label used in assertion failure messages.
+	 * @param RoundTrip       result      Round-trip result.
+	 * @param Set<DrawableId> drawableIds Drawables allowed tolerated residues.
+	 * @param String          label       Scenario label for assertion messages.
 	 */
 	private fun assertLosslessExceptDrawableResidue(result: RoundTrip, drawableIds: Set<DrawableId>, label: String) {
 		assertTrue(
@@ -244,10 +238,7 @@ class Cmo3ExportStructureRoundTripTest {
 		assertLosslessExceptDrawableResidue(result, setOf(duplicateId!!), "drawable duplicate")
 	}
 
-	/**
-	 * Two glued meshes, and a drawable with a mask of its own, duplicated together: every copy is new to the file, so
-	 * the export has to resolve a mask and a glue between objects it creates in the same pass.
-	 */
+	/** Duplicates two glued meshes and a masked drawable together to test intra-batch reference resolution. */
 	@Test
 	fun masksAndGlueAmongDuplicatesSurviveRoundTrip() {
 		val file = sampleOrSkip()
@@ -314,10 +305,7 @@ class Cmo3ExportStructureRoundTripTest {
 		assertEquals(source.geometryGrid!!.cells.map { cell -> cell.form.angle }, copy.geometryGrid!!.cells.map { cell -> cell.form.angle }, "and its source's keyed angles")
 	}
 
-	/**
-	 * Two glued meshes, a keyed warp, and a keyed bone pasted into a part none of them came from, so each copy goes where
-	 * its original is not.
-	 */
+	/** Pastes glued meshes, a warp, and a bone into a different part and verifies they re-import intact. */
 	@Test
 	fun objectsPastedIntoAnotherPartSurviveRoundTrip() {
 		val file = sampleOrSkip()
@@ -354,9 +342,8 @@ class Cmo3ExportStructureRoundTripTest {
 	}
 
 	/**
-	 * A part with a part in it, copied while it draws as one layer with a keyed opacity and two masks, one of them its own
-	 * art, and pasted after those settings were undone.  The file's own part never has them, so all of that is in the parts
-	 * the export makes for the copies.
+	 * Pastes a nested isolated part with keyed opacity and two masks (internal and external),
+	 * verifying the exported part retains those properties.
 	 */
 	@Test
 	fun aPastedPartSurvivesRoundTrip() {
@@ -417,7 +404,7 @@ class Cmo3ExportStructureRoundTripTest {
 		assertEquals(reopened.getValue(original).children.size, copy.children.size, "and holding as much as the original")
 	}
 
-	/** What a cut and a paste leave is what was there, so the file gets no part or mesh made anew. */
+	/** Cut-and-paste restores the original part and drawables under their existing ids and names. */
 	@Test
 	fun aPartCutAndPastedBackIsTheSamePartInTheFile() {
 		val file = sampleOrSkip()
@@ -447,11 +434,11 @@ class Cmo3ExportStructureRoundTripTest {
 	private fun PuppetModel.partAndDrawableNames(): List<Map<out Any, String>> = listOf(parts.associate { part -> part.id to part.name }, drawables.associate { drawable -> drawable.id to drawable.name })
 
 	/**
-	 * This model with [objects] pasted, none of whose parents is gone.
+	 * Pastes [objects] assuming no parent deformer is missing.
 	 *
-	 * @param ObjectCopy       objects The copied objects.
-	 * @param SelectionTarget? active  The active object, which says where the paste goes, or null for none.
-	 * @return PastedObjects The paste.
+	 * @param ObjectCopy       objects Copied objects.
+	 * @param SelectionTarget? active  Active target controlling placement, or null.
+	 * @return PastedObjects Paste result.
 	 */
 	private fun PuppetModel.pasted(objects: ObjectCopy, active: SelectionTarget?): PastedObjects =
 		withObjectsPasted(objects, pasteLandingFor(objects, active, emptyMap())) { _, _, removedId -> error("no parent is gone, got ${removedId.raw}") }
@@ -466,10 +453,7 @@ class Cmo3ExportStructureRoundTripTest {
 		assertLossless(result, "drawable delete")
 	}
 
-	/**
-	 * The export prunes the shared pool once after its deletions, so the written file holds nothing a
-	 * second prune would drop.  Without that prune the deleted drawable's pooled objects stay in the file.
-	 */
+	/** Export prunes unreachable shared-pool entries once, so a second prune is a no-op. */
 	@Test
 	fun aDeleteLeavesNothingUnreachableInTheSharedPool() {
 		val file = sampleOrSkip()

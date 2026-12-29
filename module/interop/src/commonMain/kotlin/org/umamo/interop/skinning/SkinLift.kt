@@ -107,12 +107,11 @@ class LiftedChain(
 class RefusedChain(val segmentIds: List<DrawableId>, val violations: List<ChainViolation>)
 
 /**
- * What a log says of a chain that was left as its segment meshes and glue: the meshes by name, and what stopped
- * the merge.
+ * Formats a log description for a refused chain using its segment names and violations.
  *
  * @param RefusedChain chain  The chain.
  * @param PuppetModel  puppet The imported puppet, for the segments' names.
- * @return String The account, in English, as a log line carries it.
+ * @return String The log message.
  */
 fun describeRefusedChain(chain: RefusedChain, puppet: PuppetModel): String {
 	val nameById = puppet.drawables.filter { drawable -> drawable.id in chain.segmentIds }.associate { drawable -> drawable.id to drawable.name }
@@ -125,11 +124,9 @@ fun describeRefusedChain(chain: RefusedChain, puppet: PuppetModel): String {
 }
 
 /**
- * What lifting a puppet's chains gave.
- *
- * @property PuppetModel        puppet  The puppet with each lifted chain merged; the puppet as given when none lifted.
+ * @property PuppetModel        puppet  The puppet with lifted chains merged; the input puppet when none lifted.
  * @property List<LiftedChain>  lifted  The chains that lifted.
- * @property List<RefusedChain> refused The chains left as they were, each with its reasons.
+ * @property List<RefusedChain> refused The chains left as segments and glue, each with its reasons.
  */
 class SkinLift(val puppet: PuppetModel, val lifted: List<LiftedChain>, val refused: List<RefusedChain>)
 
@@ -373,9 +370,8 @@ private fun mergedChainOf(puppet: PuppetModel, chain: SegmentChain, keepsStoredS
 	}
 
 	val triangleArray = triangles.toIntArray()
-	// CMO3 §3 Skinning Chains, "The segments": a segment still lists the edges of triangles another segment draws, which
-	// are no loose edges of the whole mesh.  A matching original holds the edges no segment has both ends of, and all of
-	// them in the order they had before the cut, so its own come first.
+	// Segments inherit loose edges from neighboring segments' triangles; merge and re-derive loose edges.
+	// CMO3 §3 Skinning Chains, "The segments".
 	val edges = ArrayList<Int>()
 	original?.drawable?.mesh?.looseEdges?.let { ends -> edges.addAll(ends.asList()) }
 	segments.forEachIndexed { segmentIndex, segment -> checkNotNull(segment.mesh).looseEdges.mapTo(edges) { end -> segmentVertices[segmentIndex][end] } }

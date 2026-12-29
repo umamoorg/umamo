@@ -20,9 +20,9 @@ private val BIRTH_QUAD_INDICES = intArrayOf(0, 1, 2, 0, 2, 3)
  * ([withLocalEqualToCanvas]); a CMO3 can still store an editable mesh apart from the rest shape, so they may
  * differ even there.
  *
- * A loose edge is a side of no triangle, so it is edited and saved but never drawn as art.  An edit that keeps the
- * mesh's topology goes through [withPositions] or [withUvs], which keep the loose edges, and one that changes it works
- * them out again with [looseEdgesOf].
+ * A loose edge belongs to no triangle; it is editable and persisted but not rendered as part of the surface.
+ * Topology-preserving edits go through [withPositions] or [withUvs] to retain [looseEdges], while topology
+ * changes recompute them with [looseEdgesOf].
  *
  * A plain `class`, not a `data class`: the fields are arrays, whose identity-based `equals` would make
  * a generated structural `equals` quietly wrong (the same trap [Keyform] sidesteps by hand).  A mesh is
@@ -32,7 +32,7 @@ private val BIRTH_QUAD_INDICES = intArrayOf(0, 1, 2, 0, 2, 3)
  * @property FloatArray localPositions The keyform-space base the deltas are measured from, [positions]' length.
  * @property FloatArray uvs            The texture coordinates.
  * @property IntArray   indices        The triangle indices.
- * @property IntArray   looseEdges     Two vertices per edge that is a side of no triangle, the lower first and each edge once.
+ * @property IntArray   looseEdges     Vertex index pairs for edges belonging to no triangle, ordered low index first with no duplicates.
  */
 class DrawableMesh(
 	val positions: FloatArray,
@@ -61,11 +61,11 @@ class DrawableMesh(
 	fun withUvs(newUvs: FloatArray): DrawableMesh = DrawableMesh(positions, localPositions, newUvs, indices, looseEdges)
 
 	/**
-	 * This mesh with its vertices moved: other positions for the same vertices, everything else shared.
+	 * Returns this mesh with updated vertex positions, sharing UVs, indices, and loose edges.
 	 *
 	 * @param FloatArray newPositions      The new canvas positions.
 	 * @param FloatArray newLocalPositions The new keyform-space base.
-	 * @return DrawableMesh The mesh.
+	 * @return DrawableMesh The updated mesh.
 	 */
 	fun withPositions(newPositions: FloatArray, newLocalPositions: FloatArray): DrawableMesh = DrawableMesh(newPositions, newLocalPositions, uvs, indices, looseEdges)
 
@@ -77,7 +77,7 @@ class DrawableMesh(
 		 * @param FloatArray positions  The canvas positions, also the base.
 		 * @param FloatArray uvs        The texture coordinates.
 		 * @param IntArray   indices    The triangle indices.
-		 * @param IntArray   looseEdges Two vertices per edge that is a side of no triangle.
+		 * @param IntArray   looseEdges Vertex index pairs for edges belonging to no triangle.
 		 * @return DrawableMesh The mesh.
 		 */
 		fun withLocalEqualToCanvas(positions: FloatArray, uvs: FloatArray, indices: IntArray, looseEdges: IntArray = NO_LOOSE_EDGES): DrawableMesh =

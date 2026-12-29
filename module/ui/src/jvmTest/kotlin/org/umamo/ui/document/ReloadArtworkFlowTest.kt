@@ -45,12 +45,7 @@ import kotlin.test.assertSame
 import kotlin.test.assertTrue
 
 /**
- * Reload and relink driven the way the shell drives them, over a document built from in-memory art
- * so no corpus is needed: a repainted and grown layer, an unchanged one, and a new one land as one
- * step; the pages the session publishes equal their derivation; undo shows the old pixels again by
- * pure snapshot; an adjustment re-lands the step; a reload with nothing changed pushes nothing; a
- * relink pulls the target layer's art when its file is read and changes the binding alone when not;
- * and a layer re-created under a new key is rebound in the reload at the strip's bar.
+ * Tests reload and relink flows using in-memory artwork with no corpus dependency.
  */
 class ReloadArtworkFlowTest {
 	private val options = SourceArtImportOptions(alphaThreshold = 1, birthMeshMargin = 2)
@@ -60,14 +55,11 @@ class ReloadArtworkFlowTest {
 	private val layerB = InMemoryLayer("lyid:2", "B", 1, LayerBounds(40, 40, 8, 8), solidRaster(8, 8, 2))
 	private val layerARepainted = InMemoryLayer("lyid:1", "A", 0, LayerBounds(10, 10, 12, 12), solidRaster(12, 12, 9))
 
-	/** Inserted at the TOP of the file (above A and B), the way an artist adds a layer in Photoshop. */
+	/** Layer inserted at the top of the stack above A and B. */
 	private val layerC = InMemoryLayer("lyid:3", "C", -1, LayerBounds(5, 50, 6, 6), solidRaster(6, 6, 3))
 
 	/**
-	 * A layer the file lost leaves its tile exactly as it was: same placement, same pages, same
-	 * coordinates - a reload with nothing to pack touches no page.  Exercised with the added layer on a
-	 * SECOND page, the way a full first page forces it, since that is where a re-pack that dropped or
-	 * re-indexed pages would strand the tile.
+	 * Verifies a removed layer keeps its tile placement, page index, and UVs untouched across reloads.
 	 */
 	@Test
 	fun aRemovedLayerLeavesItsTileAndThePagesUntouched() =
@@ -96,8 +88,7 @@ class ReloadArtworkFlowTest {
 			val packedOnce = session.model.value
 			val bigTile = packedOnce.atlas.tiles.first { tile -> tile.source?.layerKey == "lyid:9" }
 			assertNotNull(bigTile.placement, "the added layer was packed")
-			// A page that shrinks to a power of two always leaves a hole, so the second page is made by
-			// hand: the tile moved there through the repack edit (its coordinates re-derived with it).
+			// Move the added tile onto a second page explicitly to verify multi-page preservation.
 			val movedPlacement = AtlasPlacement(1, 2f, 2f, 1f, 1f, 0f)
 			val placements = packedOnce.atlas.tiles.associate { tile -> tile.id to (if (tile.id == bigTile.id) movedPlacement else tile.placement) }
 			val withBig = session.commitArtworkReloaded(DocumentChange.ReloadArtwork(1, 0, 0, 0, 0), packedOnce.withAtlasRepack(packedOnce.atlas.pages + AtlasPage(256, 256), placements, packedOnce.atlas.composition))
@@ -187,8 +178,7 @@ class ReloadArtworkFlowTest {
 
 			assertTrue(published.atlases.any { page -> page.rgba.any { byte -> byte == 9.toByte() } }, "the pages carry the repainted pixels")
 
-			// An adjustment re-lands the SAME step with wider re-born quads.  Before any undo, which
-			// retires the record.
+			// Adjust the reload step before undoing (undo retires the adjustable operation record).
 			val record = assertNotNull(session.adjustableOperation.value, "the reload registered on the strip")
 			val quadBefore = assertNotNull(carriedA.mesh).positions.copyOf()
 			val widened = record.parameters.map { parameter -> if (parameter.key == ImportParameterKeys.MARGIN && parameter is OperatorParameter.IntParameter) parameter.copy(value = parameter.value + 6) else parameter }
@@ -223,8 +213,7 @@ class ReloadArtworkFlowTest {
 			assertSame(settled, session.model.value)
 			assertEquals("hash-v2", session.model.value.sources.single().contentHash, "and the record keeps the hash of the reload that landed")
 
-			// A relink to another layer of the read file pulls that layer's art; without the file it
-			// changes the binding alone.
+			// Relinking with source art replaces the tile pixels; relinking without art updates only the binding.
 			val tileC = AtlasTileId("art-0/lyid:3")
 			val refB = SourceLayerRef(sourceId, "lyid:2", true)
 			assertTrue(runRelinkArtwork(host, RelinkArtworkRequest(tileC, refB, InMemoryArt(listOf(layerARepainted, layerB, layerC)), options), areaId = null))
@@ -244,10 +233,7 @@ class ReloadArtworkFlowTest {
 			follower.cancel()
 		}
 
-	/**
-	 * A relink whose art lands past the mesh it keeps says so, and with nothing to count it shows no
-	 * counts: the reload's notice would read "0 updated, 0 added" there.
-	 */
+	/** Relinking art that outgrows a kept custom mesh reports `notice.relink.outgrown` without counts. */
 	@Test
 	fun aRelinkWhoseArtOutgrowsItsMeshSaysSoWithoutCounts() =
 		runBlocking {
@@ -277,11 +263,7 @@ class ReloadArtworkFlowTest {
 			assertTrue(session.notice.value?.arguments.isNullOrEmpty(), "nothing counted, nothing shown as zero")
 		}
 
-	/**
-	 * A layer's eye toggle in the file follows into the drawable over it while that drawable still shows
-	 * the state the file last had - a step of its own, with no tile replaced and nothing packed - and
-	 * follows back when the layer is shown again.
-	 */
+	/** Visibility toggles in the source file propagate to unmodified drawables and undo cleanly. */
 	@Test
 	fun aLayerEyeToggleFollowsIntoTheDrawableAndBack() =
 		runBlocking {
@@ -363,9 +345,7 @@ class ReloadArtworkFlowTest {
 	@Test
 	fun tilesBoundToOneLostKeyRelinkTogetherAsOneStep() =
 		runBlocking {
-			// Two tiles under one binding, the shape a review row's Accept acts on: relinked in one request
-			// they land as one step (a request per tile would race, each superseding the next), with the
-			// file and without it.
+			// Relinking multiple tiles bound to the same lost key lands as a single undo step.
 			val load = buildArtDocument(InMemoryArt(listOf(layerA, layerB)), FileKind.Psd, "a.psd", "/art/a.psd", options)
 			val document = assertIs<ArtDocument>(assertIs<DocumentLoad.Loaded>(load).document)
 			val session = EditorSession(document.puppet, document.liveParams.values)
@@ -404,11 +384,7 @@ class ReloadArtworkFlowTest {
 			follower.cancel()
 		}
 
-	/**
-	 * A layer deleted and re-created under a new key with its pixels and place - Photoshop's duplicate,
-	 * delete the original, rename - reloads as one step that rebinds the rigged tile instead of minting
-	 * a fresh drawable beside it, and the strip leads with the Match Threshold row that decided it.
-	 */
+	/** A layer recreated under a new key with matching pixels and bounds rebinds to the existing tile. */
 	@Test
 	fun aReCreatedLayerReloadsAsARebindingWithTheThresholdRowFirst() =
 		runBlocking {
@@ -446,11 +422,7 @@ class ReloadArtworkFlowTest {
 			follower.cancel()
 		}
 
-	/**
-	 * A re-created layer repainted at the same place scores under certain: raising the reload's bar to
-	 * 100% re-lands the same step with the layer minted and the binding left for review, and lowering
-	 * it rebinds again - the strip and the document always agree.
-	 */
+	/** Adjusting the match threshold re-lands the reload step between rebinding and minting a new drawable. */
 	@Test
 	fun raisingTheReloadThresholdReLandsTheStepWithTheLayerMintedInstead() =
 		runBlocking {

@@ -37,7 +37,7 @@ import kotlin.test.assertNull
 import kotlin.test.assertSame
 import kotlin.test.assertTrue
 
-/** Pins a paste whose art has left the atlas since the copy: when it is packed, and when nothing is pasted instead. */
+/** Verifies pasting objects whose tiles have left the atlas since copy. */
 class PasteObjectsFlowTest {
 	private val stayingTile = AtlasTileId("staying")
 	private val goneTile = AtlasTileId("gone")
@@ -57,7 +57,7 @@ class PasteObjectsFlowTest {
 			atlasTileId = tileId,
 		)
 
-	/** A page with two drawables on it, each over a tile of its own. */
+	/** Atlas page with two tiled drawables. */
 	private fun model(): PuppetModel {
 		val drawables = listOf(quadOver(staying, stayingTile), quadOver(gone, goneTile))
 
@@ -76,7 +76,7 @@ class PasteObjectsFlowTest {
 		)
 	}
 
-	/** A session that had both drawables, one of them copied and then deleted with its tile. */
+	/** Session where [gone] was copied and then deleted along with its tile. */
 	private class Deleted(val session: EditorSession, val objects: ObjectCopy) {
 		val clipboard = EditorClipboard().apply { content = ClipboardContent.Objects(objects, session.documentKey, SourceArtRasters { null }) }
 		val held get() = assertIs<ClipboardContent.Objects>(clipboard.content)
@@ -94,7 +94,7 @@ class PasteObjectsFlowTest {
 		return Deleted(session, objects)
 	}
 
-	/** Waits for what a paste launched, whose pack runs on another thread. */
+	/** Awaits background repack jobs launched by a paste. */
 	private suspend fun TestScope.joinLaunched() {
 		testScheduler.advanceUntilIdle()
 		coroutineContext.job.children.forEach { child -> child.join() }
@@ -137,7 +137,7 @@ class PasteObjectsFlowTest {
 		assertEquals(model().atlas, session.model.value.atlas)
 	}
 
-	/** The paste is worked out over one model, so an edit made at any time before it lands ends it. */
+	/** Cancels the paste if the document changes before the repack completes. */
 	@Test
 	fun anEditMadeBeforeThePackIsDoneEndsThePaste() =
 		runTest {
@@ -189,7 +189,7 @@ class PasteObjectsFlowTest {
 			assertSame(newer, rig.clipboard.content)
 		}
 
-	/** Packing composes the pages from the tiles, so a drawable drawn from a page alone would lose its art. */
+	/** Repacking rebuilds pages from tiles, so baked-only drawables would lose their art. */
 	@Test
 	fun aDocumentWithArtOnItsPagesAloneRefusesThePack() =
 		runTest {
@@ -218,7 +218,7 @@ class PasteObjectsFlowTest {
 			assertEquals(listOf("Staying"), reports.single().refusals.map { refusal -> refusal.tileName })
 		}
 
-	/** A document with nothing left in it still has a page to come back to. */
+	/** Repacking still produces a page when the target document has no tiles left. */
 	@Test
 	fun artComesBackIntoADocumentThatHasNoneLeft() =
 		runTest {

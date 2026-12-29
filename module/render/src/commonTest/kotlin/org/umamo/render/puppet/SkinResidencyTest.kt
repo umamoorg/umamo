@@ -390,10 +390,7 @@ class SkinResidencyTest {
 		assertContentEquals(blend, cageUpdates[1].positions)
 	}
 
-	/**
-	 * A skinned mesh's cage is held while the overlay for an edit's new vertices is on its way: the mesh's own store takes
-	 * its new positions, and the overlay's is left with the ones the cage was drawn from.
-	 */
+	/** A held skinned cage keeps its previous overlay store positions while the new overlay is pending. */
 	@Test
 	fun aHeldCageOverASkinnedMeshIsNotRefilled() {
 		val source = skinRigModel(listOf(wholeStrip()))

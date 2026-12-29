@@ -25,39 +25,30 @@ import org.umamo.ui.theme.ProvideAppThemeFromSettings
 import org.umamo.ui.theme.UmamoTheme
 
 /**
- * Android entrypoint.  Mounts the same shared [EditorApp] shell desktop runs - the full File / Edit /
- * Workspace / Help menu bar, document open/save through the SAF picker, the per-document editing
- * session, area tree, command palette, and the Preferences window - over the Android storage/settings
- * foundation.  The 2D GL viewport is the one piece still platform-deferred: viewport areas render
- * placeholders (viewportServiceFactory = null) until the GLES sibling of the desktop render service
- * lands; the platform split stays confined to the viewport, as intended.
+ * Android entrypoint mounting the shared [EditorApp] shell over Android storage and settings.
+ * Viewport areas currently render placeholders (`viewportServiceFactory = null`) until the GLES render service lands.
  */
 class MainActivity : ComponentActivity() {
 	/**
-	 * Documents another app hands over - a `.uma` tapped in a file manager arrives as a VIEW intent - waiting for
-	 * the shell to open them.  Held by the activity so an intent delivered to the running editor (onNewIntent)
-	 * reaches the same shell as the one that launched it.
+	 * Queue of documents handed over via VIEW intents (for example, opening a `.uma` from a file manager).
+	 * Held on the activity so [onNewIntent] delivers to the running shell.
 	 */
 	private val openRequests = HostOpenRequests()
 
 	override fun onCreate(savedInstanceState: Bundle?) {
 		super.onCreate(savedInstanceState)
 
-		// Only a fresh launch reads the launching intent: a recreated activity (a rotation the manifest does not
-		// absorb, a process restore) would otherwise reopen the file over whatever the rigger has open by then.
+		// Read the launching intent only on a fresh start so recreation does not reopen it over the current document.
 		if (savedInstanceState == null) {
 			openFrom(intent)
 		}
 
-		// FileKit owns the activity-result registry its open/save pickers dispatch through, so it must be
-		// initialised once with the Activity before any file dialog (or a .clip read) runs.
+		// FileKit registers its activity-result launcher here, so initialize it before any file dialog runs.
 		FileKit.init(this)
 		val storage = androidAppStorage(this)
 		setContent {
-			// ProvideSettings loads settings asynchronously and gates the tree until they are ready; Android
-			// has no zero-window hazard (that is desktop-only), so the async load is safe here.  UmamoTheme
-			// wraps the whole content (matching desktop's Main) so LocalUmamoColors resolves to the active
-			// scheme for everything created here, including the future GLES viewport host.
+			// Settings load asynchronously on Android because there is no zero-window exit hazard.
+			// Wrap content in UmamoTheme so LocalUmamoColors resolves to the active scheme.
 			ProvideSettings(storage) {
 				ProvideAppThemeFromSettings {
 					UmamoTheme {
@@ -66,10 +57,8 @@ class MainActivity : ComponentActivity() {
 						val session = rememberEditorSessionFor(document)
 						val documentFile = rememberDocumentFileFor(document)
 						val exitGuard = rememberExitGuard()
-						// Back leaves the app (on Android 8 to 11 it destroys the root activity, edits and all), so
-						// while the document is dirty it asks through the same guard as File > Exit - and while a
-						// save or a model export is being written it goes through the guard too, which waits for
-						// the file to land.  A clean, idle document keeps the platform's own back behavior.
+						// Route Back through the exit guard while dirty or while a save/export is in flight.
+						// Android 8 to 11 destroy the root activity on Back.
 						val dirty = session?.dirty?.collectAsState()?.value == true
 						BackHandler(enabled = dirty || documentFile?.saving == true || exitGuard.workRunning) {
 							exitGuard.request { finish() }
@@ -81,8 +70,7 @@ class MainActivity : ComponentActivity() {
 							onOpen = { document = it },
 							onExit = { finish() },
 							exitGuard = exitGuard,
-							// The GLES puppet render service is the remaining platform work; until it lands the
-							// shared shell runs fully (menus, document, panels, thumbnails) with placeholder viewports.
+							// Placeholder viewports until the GLES puppet render service lands.
 							viewportServiceFactory = null,
 							openRequests = openRequests,
 							storage = storage,
@@ -94,8 +82,7 @@ class MainActivity : ComponentActivity() {
 	}
 
 	/**
-	 * A VIEW intent delivered while the editor is already running: the manifest makes the activity singleTask, so
-	 * a second document opens here - through the shell's unsaved-changes check - instead of in a second activity.
+	 * Handles a VIEW intent delivered to the running singleTask activity through the shell's unsaved-changes guard.
 	 *
 	 * @param Intent intent The new intent.
 	 */
@@ -106,10 +93,8 @@ class MainActivity : ComponentActivity() {
 	}
 
 	/**
-	 * Forwards the document a VIEW intent names to the shell.  The uri string is the same form the recent-files
-	 * list stores, so the shell opens it the way it opens a recent file.  The grant behind it is usually read-only
-	 * and never persistable: a Save to it can fail into the save alert (Save As works), and the recent entry it
-	 * leaves can fail later as the soft miss a stored uri already is.
+	 * Forwards a VIEW intent's document URI to the shell in the same format used by the recent-files list.
+	 * URI grants are typically read-only and non-persistable, so Save may fail (use Save As).
 	 *
 	 * @param Intent? intent The intent to read.
 	 */

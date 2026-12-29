@@ -18,8 +18,8 @@ import kotlin.test.assertNull
 import kotlin.test.assertSame
 
 /**
- * Pins what a paste does with ids, names, and references when the copy is from another document.  The document pasted
- * into is the rig as well, so every id in the copy is one this document has for something else.
+ * Verifies id, name, and reference handling when pasting from another document.  Both documents
+ * share the test rig so every copied id collides with a different local object.
  */
 class ObjectPasteFromAnotherDocumentTest {
 	private val rig = ClipboardTestRig
@@ -33,7 +33,7 @@ class ObjectPasteFromAnotherDocumentTest {
 
 	private fun copyOf(vararg targets: SelectionTarget): ObjectCopy = assertNotNull(model.objectCopyOf(targets.toList()))
 
-	/** A paste from another document, over this model opened as [opened], that leaves what falls to another parent where it is. */
+	/** Pastes [objects] from another document using [opened] as the baseline model. */
 	private fun PuppetModel.pastedFromAnother(
 		objects: ObjectCopy,
 		active: SelectionTarget? = null,
@@ -104,7 +104,7 @@ class ObjectPasteFromAnotherDocumentTest {
 		assertEquals(DrawableId("arm_001") to DrawableId("hand_001"), pasted.model.glues.last().let { glue -> glue.meshA to glue.meshB })
 	}
 
-	/** Its texture is found through its tile alone: a page number or another drawable's id would be this document's. */
+	/** Texture lookup relies on tile id only; foreign page numbers or source ids are cleared. */
 	@Test
 	fun aDrawableKeepsNoWordOfTheOtherDocumentsPages() {
 		val onPage = model.copy(drawables = model.drawables.map { drawable -> drawable.copy(texturePage = 1) })
@@ -134,7 +134,7 @@ class ObjectPasteFromAnotherDocumentTest {
 		assertEquals("loose", pasted.copyOf(rig.loose).name)
 	}
 
-	/** An export patches the opened file by id, so a pasted object under a deleted one's id would be written over it. */
+	/** Export patches the opened file by id, so reusing a deleted object's id would overwrite it. */
 	@Test
 	fun anIdTheOpenedFileHadIsTakenAfterItsObjectIsDeleted() {
 		val without = model.withDrawableDeleted(rig.loose).withDeformerDeleted(rig.spare, emptyMap()).withPartDeleted(rig.extra, cascade = true)
@@ -155,7 +155,7 @@ class ObjectPasteFromAnotherDocumentTest {
 		assertNull(without.pastedFromAnother(objects, opened = model).model.glues.single().id)
 	}
 
-	/** The hand here is a copy of a drawable that is gone, and its texture is still found under that one's id. */
+	/** Hand references a deleted drawable id via textureSourceId, so that id is treated as occupied. */
 	@Test
 	fun anIdATextureIsFoundByIsTaken() {
 		val named = model.copy(drawables = model.drawables.map { drawable -> if (drawable.id == rig.loose) drawable.copy(id = rig.handTexture) else drawable }, rootChildren = listOf(OrgChild.Drawable(rig.handTexture)))
@@ -164,7 +164,7 @@ class ObjectPasteFromAnotherDocumentTest {
 		assertEquals(DrawableId("hand-original_001"), pasted.drawableCopies.getValue(rig.handTexture))
 	}
 
-	/** In its own document an object that is back under its own id keeps a name others have; here it was never there. */
+	/** Cross-document paste numbers duplicate names even when the object id itself was free. */
 	@Test
 	fun aNameThatIsTakenIsNumberedThoughTheIdWasFree() {
 		val named =
@@ -178,7 +178,7 @@ class ObjectPasteFromAnotherDocumentTest {
 		assertEquals("arm.001", pasted.copyOf(DrawableId("other")).name)
 	}
 
-	// Where they land.
+	// Placement.
 
 	@Test
 	fun withNothingActiveTheyGoToTheEnd() {
@@ -189,7 +189,7 @@ class ObjectPasteFromAnotherDocumentTest {
 		assertEquals(model.deformers.map { deformer -> deformer.id } + DeformerId("upper_001"), pasted.deformers.map { deformer -> deformer.id })
 	}
 
-	/** The active object has the id of a copied one, which here says nothing. */
+	/** Matching a copied id on the active object has no special meaning across documents. */
 	@Test
 	fun anActiveObjectWithACopiedIdIsAPlaceLikeAnyOther() {
 		assertEquals(listOf("mask", "meshless", "body_001"), model.pastedFromAnother(copyOf(part(rig.body)), active = part(rig.inner)).model.childrenOf(rig.inner))
@@ -206,7 +206,7 @@ class ObjectPasteFromAnotherDocumentTest {
 		assertEquals(listOf("warp", "upper", "lower", "spare", "patch", "upper_001", "upper_002"), second.model.deformers.map { deformer -> deformer.id.raw })
 	}
 
-	/** With the first paste gone nothing is left to go beside, and the original's id is another object's. */
+	/** After undoing the first paste, no target remains to paste beside and the original id belongs elsewhere. */
 	@Test
 	fun aPasteAfterTheLastOneIsUndoneGoesToTheEnd() {
 		val objects = copyOf(drawable(rig.hand))

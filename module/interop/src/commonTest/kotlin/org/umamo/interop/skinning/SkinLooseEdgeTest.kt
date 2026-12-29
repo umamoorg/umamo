@@ -15,14 +15,14 @@ import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 /**
- * Loose edges on a skinned drawable, written as segments and joined again: each goes to a segment that holds both its
- * vertices, the hidden mesh holds them all, and a segment's edge that another segment draws a triangle on is none.
+ * Tests loose edges through skin lowering and re-lifting: segments receive edges whose endpoints they
+ * hold, the hidden mesh retains all edges, and edges shared with a neighbor's triangle are not loose.
  */
 class SkinLooseEdgeTest {
 	private val stored = stripPuppet().withDerivedRenderRoot()
 
 	/**
-	 * The vertex of a mesh that stands where a strip vertex does.
+	 * Returns the mesh vertex index matching [stripVertex], or -1 if absent.
 	 *
 	 * @param DrawableMesh mesh        The mesh, cut from the strip or joined to it.
 	 * @param Int          stripVertex The strip vertex.
@@ -32,7 +32,7 @@ class SkinLooseEdgeTest {
 		(0 until mesh.vertexCount).indexOfFirst { vertexIndex -> mesh.positions[vertexIndex * 2] == RIG_CANVAS[stripVertex * 2] && mesh.positions[vertexIndex * 2 + 1] == RIG_CANVAS[stripVertex * 2 + 1] }
 
 	/**
-	 * A drawable's loose edges, as the strip vertices they join.
+	 * Returns the drawable's loose edges mapped to strip vertex indices.
 	 *
 	 * @param Drawable drawable The drawable.
 	 * @return Set<Set<Int>> The two strip vertices of each edge.
@@ -45,7 +45,7 @@ class SkinLooseEdgeTest {
 	}
 
 	/**
-	 * A drawable with loose edges in place of its own.
+	 * Returns a copy of [drawable] with replaced loose edges and optional triangle indices.
 	 *
 	 * @param Drawable       drawable The drawable.
 	 * @param List<IntArray> edges    The two strip vertices of each edge.
@@ -74,7 +74,7 @@ class SkinLooseEdgeTest {
 		assertEquals(emptyList(), lowered.notices(session, partJoinsPieces = true, holdsLooseEdges = true))
 	}
 
-	/** Each segment of a file lists the edges it shares with a triangle its neighbor draws, and those are no loose edges of the joined mesh. */
+	/** Edges shared with a neighboring segment's triangle are not loose after lifting. */
 	@Test
 	fun aSideOfAnotherSegmentsTriangleIsNotLoose() {
 		// Without the triangle v2-v3-v4 the tip draws none on v2-v3, which is a side of the root's v1-v3-v2.
@@ -91,7 +91,7 @@ class SkinLooseEdgeTest {
 		}
 	}
 
-	/** Where a file's chain has no hidden mesh, an edge over two segments has nowhere to go and is reported. */
+	/** Without a hidden mesh, an edge spanning two segments cannot be stored and is reported. */
 	@Test
 	fun anEdgeNoSegmentHoldsIsReportedWhereThereIsNoHiddenMesh() {
 		val lift = liftSkinningChains(stored, listOf(stripChain(stored, withOriginal = false)))

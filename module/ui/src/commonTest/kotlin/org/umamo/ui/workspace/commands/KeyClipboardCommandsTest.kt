@@ -44,7 +44,7 @@ import kotlin.test.assertNotNull
 import kotlin.test.assertSame
 import kotlin.test.assertTrue
 
-/** Pins Cut, Copy, and Paste of keys as commands: when they act on keys and when on objects, and what each says. */
+/** Verifies key Cut, Copy, and Paste commands, routing between keys and objects, and notices. */
 class KeyClipboardCommandsTest {
 	private val rig = StructureTestRig
 	private val left = rig.drawable("left")
@@ -58,14 +58,14 @@ class KeyClipboardCommandsTest {
 
 	private fun shapeOf(id: DrawableId): KeyformTrackRef.Geometry = KeyformTrackRef.Geometry(KeyformOwner.Drawable(id))
 
-	/** One window with a keyform sheet open, which has [selected] selected and may have the pointer held down on it. */
+	/** Test window with a registered keyform sheet surface. */
 	private class Window(var hovered: HoveredSurface?) {
 		val clipboard = EditorClipboard()
 		val scrubCancel = ScrubCancelController()
 		var selected: List<Triple<KeyformTrackRef, Parameter, Int>> = emptyList()
 		var pointerHeld = false
 
-		/** The keys the sheet was told to show, one entry for each time. */
+		/** Keys passed to the sheet's reveal callback, one entry per call. */
 		val revealed = ArrayList<Set<TrackKeyRef>>()
 		private val sheets = KeyformSheetViews()
 
@@ -105,7 +105,7 @@ class KeyClipboardCommandsTest {
 
 	private fun EditorSession.stepCount(): Int = historyView.value.steps.size
 
-	/** Where the shape keys of a drawable are, or null with none. */
+	/** Shape key positions for a drawable, or null when unkeyed. */
 	private fun EditorSession.shapeKeysOf(id: String): List<Float>? =
 		model.value.drawables
 			.single { drawable -> drawable.id == DrawableId(id) }
@@ -115,7 +115,7 @@ class KeyClipboardCommandsTest {
 			?.keys
 			?.toList()
 
-	/** A rig session with [targets] selected and the parameter targeted, in a window with the pointer over [hovered]. */
+	/** Fixture session with [targets] selected and the parameter targeted. */
 	private fun opened(vararg targets: SelectionTarget, hovered: HoveredSurface? = overSheet): Triple<EditorSession, Window, CommandRegistry> {
 		val session = rig.sessionSelecting(*targets)
 		session.setParameterSelection(ParameterSelection.of(parameter.id))
@@ -124,7 +124,7 @@ class KeyClipboardCommandsTest {
 		return Triple(session, window, window.registryOver(session))
 	}
 
-	// What each acts on.
+	// Target resolution.
 
 	@Test
 	fun overASheetCopyTakesTheSelectedKeysAndChangesNothing() {
@@ -172,7 +172,7 @@ class KeyClipboardCommandsTest {
 		assertEquals("notice.clipboard.cutKeys" to listOf("2"), session.lastNotice())
 	}
 
-	/** Delete leaves the keys of a track with forms missing, so a cut of them only copies. */
+	/** Delete skips tracks with missing forms, so cutting them degrades to a copy. */
 	@Test
 	fun aCutThatRemovesNothingSaysCopied() {
 		val rigModel = rig.model()
@@ -230,7 +230,7 @@ class KeyClipboardCommandsTest {
 		assertFalse("edit.copy" in commands.applying(SheetKeys(emptyList())), "a mark with no key of its own")
 	}
 
-	/** An Outliner row's Cut and Copy are about its object, whatever the pointer crossed on the way there. */
+	/** Outliner row commands target the object even when keys are selected. */
 	@Test
 	fun anObjectsRowIsTakenEvenWithKeysSelected() {
 		val (session, window, commands) = opened()
@@ -264,7 +264,7 @@ class KeyClipboardCommandsTest {
 		assertEquals(drawablesBefore + 1, session.model.value.drawables.size, "copied objects are pasted over a sheet too")
 	}
 
-	/** Drawables, warps, bones, and parts alike: the rows say which objects are meant, so nothing else has to change. */
+	/** Row-targeted key paste applies to each selected drawable, warp, bone, or part. */
 	@Test
 	fun keysPastedOnObjectsRowsGoToEachOfThem() {
 		val (session, window, commands) = opened(right)
@@ -298,7 +298,7 @@ class KeyClipboardCommandsTest {
 		assertEquals("notice.clipboard.pastedKeysInRange" to listOf("1", "1"), session.lastNotice())
 	}
 
-	/** The sheet has no room for the strip, so it shows in the work surface the pointer was in before. */
+	/** The operation strip routes to the last work surface because the keyform sheet does not host one. */
 	@Test
 	fun aRowChangedOnTheStripPastesAgainAndSaysWhatItDid() {
 		val (session, window, commands) = opened()
@@ -362,7 +362,7 @@ class KeyClipboardCommandsTest {
 		assertEquals("notice.clipboard.pastedKeysThatFit" to listOf("0", "2"), without.lastNotice())
 	}
 
-	// When each applies.
+	// Availability.
 
 	@Test
 	fun keysAreCopiedInObjectAndPoseModeAndObjectsInObjectModeAlone() {
@@ -449,7 +449,7 @@ class KeyClipboardCommandsTest {
 		assertEquals(listOf(elsewhere.keySelection.value), window.revealed)
 	}
 
-	/** A whole puppet's keys can be pasted with one object selected, and each of the others has several tracks. */
+	/** A multi-object paste logs missing destination ids grouped by object. */
 	@Test
 	fun theLogListsTheObjectsWithNoneOfTheirIdSelected() {
 		val (session, window, commands) = opened()

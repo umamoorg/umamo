@@ -8,13 +8,13 @@ import kotlin.test.assertSame
 import kotlin.test.assertTrue
 
 /**
- * Which edges a mesh holds as loose ([looseEdgesOf]), and that a mesh moved or mapped anew keeps them.
+ * Tests loose-edge filtering ([looseEdgesOf]) and preservation across position and UV updates.
  */
 class LooseEdgesTest {
-	/** Two triangles over the vertices 0 to 3, sharing the edge 1-2. */
+	/** Two triangles over vertices 0..3 sharing edge 1-2. */
 	private val strip = intArrayOf(0, 1, 2, 1, 3, 2)
 
-	/** The strip with a line of two edges off vertex 3. */
+	/** The strip plus a two-edge chain extending from vertex 3. */
 	private val withLine =
 		DrawableMesh(
 			positions = FloatArray(12) { component -> component.toFloat() },
@@ -56,7 +56,7 @@ class LooseEdgesTest {
 		assertFailsWith<IllegalArgumentException> { DrawableMesh.withLocalEqualToCanvas(FloatArray(8), FloatArray(8), strip, intArrayOf(0, 3, 1)) }
 	}
 
-	/** The quad's other diagonal is a loose edge someone added, so a reload must not replace the mesh. */
+	/** Adding the quad's opposite diagonal as a loose edge marks it modified, so reload preserves the mesh. */
 	@Test
 	fun aBirthQuadWithALooseEdgeIsNoLongerUntouched() {
 		val corners = floatArrayOf(0f, 0f, 8f, 0f, 8f, 8f, 0f, 8f)

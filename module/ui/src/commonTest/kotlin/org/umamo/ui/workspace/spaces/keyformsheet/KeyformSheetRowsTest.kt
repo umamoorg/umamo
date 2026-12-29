@@ -39,15 +39,12 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 /**
- * Pins the sheet projection's row identities and mark flags: glue rows are keyed by the mesh PAIR (the
- * stable identity KeyformOwner.Glue itself encodes), blend-shape marks are not editable (they have
- * no track ref, so none of the sheet's ops can apply to them), and neither are the keys of the rows a
- * skinned drawable lists for the deformers it is weighted to.
+ * Verifies keyform sheet row identities, filter flags, pending-edit rings, and non-editable mark flags.
  */
 class KeyformSheetRowsTest {
 	private val angleX = ParameterId("ParamAngleX")
 
-	/** Chrome-free labels: the projection is Compose-free, so tests inject plain strings. */
+	/** Plain string labels for Compose-free projection tests. */
 	private fun labels(): KeyformTrackLabels =
 		KeyformTrackLabels(
 			channelName = { channel -> channel.name },
@@ -56,7 +53,7 @@ class KeyformSheetRowsTest {
 			ownerKindName = { kind -> kind.name },
 		)
 
-	/** A single-axis intensity track on angleX, so a glue owner has rows to project. */
+	/** Single-axis intensity track on [angleX]. */
 	private fun intensityTrack(): KeyformGrid<ChannelValue> =
 		KeyformGrid(
 			listOf(KeyformAxis(angleX, floatArrayOf(-1f, 1f))),
@@ -66,11 +63,11 @@ class KeyformSheetRowsTest {
 			),
 		)
 
-	/** A glue welding [meshA] and [meshB] with a keyed intensity track. */
+	/** Glue connecting [meshA] and [meshB] with a keyed intensity track. */
 	private fun glue(meshA: String, meshB: String): Glue =
 		Glue(DrawableId(meshA), DrawableId(meshB), emptyList(), ChannelGrids(mapOf(FormChannel.GLUE_INTENSITY to intensityTrack())))
 
-	/** A model holding [glues] and [drawables] under one angleX parameter. */
+	/** Model containing [glues] and [drawables] with one [angleX] parameter. */
 	private fun model(glues: List<Glue> = emptyList(), drawables: List<Drawable> = emptyList()): PuppetModel =
 		PuppetModel(
 			parameters = listOf(Parameter(angleX, angleX.raw, min = -1f, max = 1f, default = 0f)),
@@ -83,10 +80,10 @@ class KeyformSheetRowsTest {
 		)
 
 	/**
-	 * A meshless drawable keying its opacity and its draw order on angleX.
+	 * Meshless drawable keying opacity and draw order on [angleX].
 	 *
-	 * @param String id The drawable's id, also its name.
-	 * @return Drawable The drawable.
+	 * @param String id The drawable's id and name.
+	 * @return Drawable The fixture drawable.
 	 */
 	private fun channelKeyedDrawable(id: String): Drawable =
 		Drawable(
@@ -100,10 +97,10 @@ class KeyformSheetRowsTest {
 			channelGrids = ChannelGrids(mapOf(FormChannel.OPACITY to intensityTrack(), FormChannel.DRAW_ORDER to intensityTrack())),
 		)
 
-	/** Every row in the tree, flattened. */
+	/** Flattens the row tree in pre-order. */
 	private fun allRows(rows: List<TrackRow>): List<TrackRow> = rows.flatMap { row -> listOf(row) + allRows(row.children) }
 
-	/** A paste names the keys it made without a sheet to look them up in, so a row's key has to follow from its track alone. */
+	/** Row keys derive solely from their track or owner so pastes can reference keys without a sheet. */
 	@Test
 	fun aRowsKeyFollowsFromItsTrack() {
 		val lattice = latticeRigModel()
@@ -123,10 +120,7 @@ class KeyformSheetRowsTest {
 		assertTrue("deformer:${LATTICE_RIG_HEAD.raw}/geometry" in projections.last().tracksByRowKey)
 	}
 
-	/**
-	 * A folded group's summary over a stack with only some of its keys selected shows partly selected,
-	 * whichever track holds them, and selected only when the whole stack is.
-	 */
+	/** A folded summary mark reports partly selected when only a subset of its stacked keys is selected. */
 	@Test
 	fun aFoldedStackWithSomeKeysSelectedIsPartlySelected() {
 		val projection = keyformSheetRows(model(drawables = listOf(channelKeyedDrawable("d"))), angleX, labels())
@@ -134,10 +128,10 @@ class KeyformSheetRowsTest {
 		val drawOrderKey = TrackKeyRef(angleX, "drawable:d/DRAW_ORDER", 1)
 
 		/**
-		 * The folded group's summary mark at 1 with [selected] selected.
+		 * Summary mark selection at position 1 for the given [selected] keys.
 		 *
-		 * @param Set selected The key selection.
-		 * @return TrackMarkSelection The summary's selection.
+		 * @param Set selected The selected keys.
+		 * @return TrackMarkSelection The summary selection state.
 		 */
 		fun summaryAtOne(selected: Set<TrackKeyRef>): TrackMarkSelection =
 			summarizedMarks(projection.rows.single().withSelection(angleX, selected)).single { mark -> mark.position == 1f }.selection
@@ -148,10 +142,7 @@ class KeyformSheetRowsTest {
 		assertEquals(TrackMarkSelection.Unselected, summaryAtOne(emptySet()), "none of it")
 	}
 
-	/**
-	 * Removing an earlier glue must not migrate a later glue's row keys: selection and collapse state key
-	 * off the rowKey, and an ordinal key handed one glue's state to the next after a removal.
-	 */
+	/** Glue row keys derive from the mesh pair so removing an earlier glue preserves later keys. */
 	@Test
 	fun glueRowKeysSurviveAnEarlierRemoval() {
 		val glueAB = glue("a", "b")
@@ -165,7 +156,7 @@ class KeyformSheetRowsTest {
 		assertEquals(cdKeysBefore, cdKeysAfter, "removing another glue leaves this glue's row keys untouched")
 	}
 
-	/** Glue group rows are labeled with the meshes' display names, not their raw ids. */
+	/** Glue group rows display mesh names rather than raw ids. */
 	@Test
 	fun glueRowsAreLabeledWithDisplayNames() {
 		val eyeLeft =
@@ -185,7 +176,7 @@ class KeyformSheetRowsTest {
 		assertEquals("Eye L ↔ Eye R", glueGroupRow.label)
 	}
 
-	/** A drawable carrying all three track kinds at once, so a filter has something of each to drop. */
+	/** Drawable carrying geometry, channel, and blend-shape tracks. */
 	private fun drawableWithEveryTrackKind(): Drawable =
 		Drawable(
 			id = DrawableId("d"),
@@ -214,12 +205,7 @@ class KeyformSheetRowsTest {
 				),
 		)
 
-	/**
-	 * Each filter flag drops exactly its own kind of child row and leaves the other two alone.
-	 *
-	 * Gated while BUILDING the projection rather than while drawing, so a hidden track is absent from the
-	 * tree entirely - which is what keeps a summary mark from standing for a key the sheet is not showing.
-	 */
+	/** Track filters drop matching rows during projection so summary marks omit hidden keys. */
 	@Test
 	fun eachFilterFlagDropsOnlyItsOwnRows() {
 		val puppet = model(drawables = listOf(drawableWithEveryTrackKind()))
@@ -242,12 +228,7 @@ class KeyformSheetRowsTest {
 		assertTrue(withoutBlends.any { row -> row.key.endsWith("/geometry") }, "the geometry row is untouched")
 	}
 
-	/**
-	 * An owner filtered down to nothing loses its group row too, rather than sitting there empty.
-	 *
-	 * The group row is a disclosure for its children; an expandable row that expands into nothing reads as
-	 * a bug, and its summary marks would stand for keys the sheet is deliberately not showing.
-	 */
+	/** An owner with all child tracks filtered out drops its group row as well. */
 	@Test
 	fun anOwnerWithEveryTrackFilteredOutLosesItsGroupRow() {
 		val puppet = model(glues = listOf(glue("a", "b")))
@@ -259,12 +240,7 @@ class KeyformSheetRowsTest {
 		assertTrue(filtered.rows.isEmpty(), "with channels hidden the glue has no children left, so no group row either")
 	}
 
-	/**
-	 * The projection reports whether a filter actually DROPPED something, not merely that one is off.
-	 *
-	 * "Nothing is keyed here" and "you hid it" are opposite diagnoses; a flag that is off but hides nothing
-	 * on this rig must not make an empty sheet blame the filter for a rig that simply keys nothing.
-	 */
+	/** `hiddenByFilter` is true only when an active filter actually excluded rows. */
 	@Test
 	fun theProjectionReportsWhetherTheFilterDroppedAnything() {
 		val puppet = model(drawables = listOf(drawableWithEveryTrackKind()))
@@ -274,8 +250,7 @@ class KeyformSheetRowsTest {
 			"the drawable has a geometry track, so hiding geometry hid something",
 		)
 
-		// A rig with only channel tracks: hiding GEOMETRY takes nothing away from it, so the sheet must not
-		// claim a filter is responsible for what it shows.
+		// Glues have no geometry track, so disabling geometry hides nothing.
 		val glueOnly = model(glues = listOf(glue("a", "b")))
 		assertFalse(
 			keyformSheetRows(glueOnly, angleX, labels(), KeyformTrackFilter(geometry = false)).hiddenByFilter,
@@ -284,7 +259,7 @@ class KeyformSheetRowsTest {
 		assertTrue(keyformSheetRows(glueOnly, angleX, labels(), KeyformTrackFilter(channels = false)).hiddenByFilter)
 	}
 
-	/** Every group row carries the owner it names, so its own menu can act on the thing rather than a track. */
+	/** Group rows populate `ownerByRowKey` alongside `ownerKindByRowKey`. */
 	@Test
 	fun groupRowsCarryTheirOwner() {
 		val puppet = model(drawables = listOf(drawableWithEveryTrackKind()), glues = listOf(glue("a", "b")))
@@ -298,10 +273,7 @@ class KeyformSheetRowsTest {
 		)
 	}
 
-	/**
-	 * Blend-shape marks are NOT editable: the row has no track ref, so an editable mark would accept a
-	 * drag that silently reverts and a selection that Delete can never resolve.
-	 */
+	/** Blend-shape marks have no track ref and are not editable. */
 	@Test
 	fun blendShapeMarksAreNotEditable() {
 		val binding =
@@ -331,7 +303,7 @@ class KeyformSheetRowsTest {
 		assertTrue(blendMarks.none { mark -> mark.editable }, "no blend mark may accept a drag or a selection")
 	}
 
-	/** A warp holding an unkeyed Pose-mode lattice rings its geometry row at the pose; the others carry no ring. */
+	/** Unkeyed Pose-mode lattice edits show a pending ring on the warp's geometry row only. */
 	@Test
 	fun aPendingLatticeRingsItsGeometryRowAtThePose() {
 		val held = setOf<KeyformTrackRef>(KeyformTrackRef.Geometry(KeyformOwner.Deformer(LATTICE_RIG_BODY)))
@@ -343,10 +315,7 @@ class KeyformSheetRowsTest {
 		assertEquals(setOf("deformer:${LATTICE_RIG_BODY.raw}"), keyformSheetRows(latticeRigModel(), LATTICE_RIG_PARAMETER, labels(), heldTracks = held, poseValue = 0.5f).heldGroupRowKeys)
 	}
 
-	/**
-	 * A channel holding a typed value rings its own row at the pose - a key on that row stores the value there, wherever
-	 * the pointer is on the lane - while the owner's other channels and another owner's same channel carry no ring.
-	 */
+	/** Held channel values show a pending ring on that owner's channel row only. */
 	@Test
 	fun aHeldValueRingsItsChannelRowAtThePose() {
 		val held = setOf<KeyformTrackRef>(KeyformTrackRef.Channel(KeyableTarget(KeyformOwner.Drawable(DrawableId("a")), FormChannel.OPACITY)))
@@ -358,10 +327,7 @@ class KeyformSheetRowsTest {
 		assertNull(rows.single { row -> row.key == "drawable:a" }.pendingAt, "group rows carry no ring")
 	}
 
-	/**
-	 * A warp holding a lattice lists its geometry row with the ring even on a parameter it does not key yet - a key on
-	 * that row seeds the axis - while a warp holding nothing there stays unlisted.
-	 */
+	/** A warp with a held lattice appears even on parameters it does not key yet. */
 	@Test
 	fun aHeldLatticeListsBeforeItKeysOnTheParameter() {
 		val held = setOf<KeyformTrackRef>(KeyformTrackRef.Geometry(KeyformOwner.Deformer(LATTICE_RIG_BODY)))
@@ -378,11 +344,7 @@ class KeyformSheetRowsTest {
 		assertEquals(setOf(groupKey), projection.heldGroupRowKeys)
 	}
 
-	/**
-	 * A held value lists its channel row with the ring when its owner keys that channel only on another parameter;
-	 * the owner's other channels stay unlisted, and so does a channel keyed nowhere at all, whose pending value is only
-	 * a scrub preview.
-	 */
+	/** Held channel values list on unkeyed parameters only when the owner keys that channel elsewhere. */
 	@Test
 	fun aHeldValueListsBeforeItKeysOnTheParameter() {
 		val held =
@@ -401,7 +363,7 @@ class KeyformSheetRowsTest {
 		assertEquals(setOf("drawable:keyedElsewhere"), projection.heldGroupRowKeys)
 	}
 
-	/** The kind filter hides a held row as it hides any other, and says it did. */
+	/** Kind filters hide held rows and report `hiddenByFilter`. */
 	@Test
 	fun theKindFilterHidesAHeldRowToo() {
 		val held = setOf<KeyformTrackRef>(KeyformTrackRef.Geometry(KeyformOwner.Deformer(LATTICE_RIG_BODY)))
@@ -413,11 +375,10 @@ class KeyformSheetRowsTest {
 	}
 
 	/**
-	 * The skin rig's strip with its lower bone's offsets keyed on [parameterId] alone and no keyforms of its own, so
-	 * the only thing the strip keys on that parameter is a weighted deformer's offsets.
+	 * Skin rig with its lower bone's offsets keyed on [parameterId] and no drawable geometry grid.
 	 *
 	 * @param ParameterId parameterId The parameter.
-	 * @return PuppetModel The rig with the strip changed.
+	 * @return PuppetModel The modified rig.
 	 */
 	private fun rigKeyedOnlyThroughAWeight(parameterId: ParameterId): PuppetModel {
 		val rig = SkinTestRig.model()
@@ -433,13 +394,11 @@ class KeyformSheetRowsTest {
 	}
 
 	/**
-	 * A skinned drawable lists, beside its own geometry track, one row for each deformer it is weighted to whose
-	 * offsets key the parameter.  The row is named for the deformer, its marks are keys that cannot be edited, no
-	 * track stands behind it, and the folded drawable's summary does not count it.
+	 * Skinned drawables list read-only rows for weighted deformers with keyed offsets, excluded from group summaries.
 	 */
 	@Test
 	fun aSkinnedDrawableListsEachWeightedDeformersKeyedOffsets() {
-		// The lower bone under a name of its own, so the row's label is seen to be the name and its key the id.
+		// Rename the lower bone to verify the row label uses its name while its key uses its id.
 		val rig = SkinTestRig.model().let { model -> model.copy(deformers = model.deformers.map { deformer -> if (deformer is Deformer.Rotation && deformer.id == SkinTestRig.lower) deformer.copy(name = "Lower Arm") else deformer }) }
 		val projection = keyformSheetRows(rig, SkinTestRig.turn, labels())
 		val strip = projection.rows.single { row -> row.key == "drawable:strip" }
@@ -456,7 +415,7 @@ class KeyformSheetRowsTest {
 		assertEquals(3, summarizedMarks(strip).size)
 	}
 
-	/** A drawable that keys the parameter only through a weighted deformer still lists, and only on that parameter. */
+	/** Drawables keyed only through a weighted deformer's offsets still appear on that parameter. */
 	@Test
 	fun aDrawableKeyedOnlyThroughAWeightedDeformerStillLists() {
 		val sway = ParameterId("Sway")
@@ -471,7 +430,7 @@ class KeyformSheetRowsTest {
 		assertTrue(allRows(keyformSheetRows(rig, SkinTestRig.turn, labels()).rows).none { row -> row.key.startsWith("drawable:strip") }, "on a parameter the offsets do not key, the strip has no row")
 	}
 
-	/** The weight rows are deformation keys: the Geometry filter hides them, and the other two leave them. */
+	/** Weight offset rows are controlled by the geometry filter. */
 	@Test
 	fun theWeightRowsFollowTheGeometryFilter() {
 		val sway = ParameterId("Sway")

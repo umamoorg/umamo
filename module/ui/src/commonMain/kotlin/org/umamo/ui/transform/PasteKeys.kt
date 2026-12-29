@@ -10,11 +10,9 @@ import org.umamo.runtime.model.KeyformTrackRef
 import org.umamo.storage.UmamoLog
 
 /**
- * Tells the rigger what a paste of keys did: a notice counts them, and says when some were left out, and the log names
- * each with the reason.  A key counts once for every object it was meant for.  Objects that are not selected are listed
- * together, since a whole puppet's keys can be pasted onto a few of its objects.
+ * Emits a paste summary notice and logs omitted keys or keys flattened to a single parameter value.
  *
- * @param PastedKeys pasted The paste.
+ * @param PastedKeys pasted The completed key paste result.
  */
 internal fun EditorSession.reportKeysPasted(pasted: PastedKeys) {
 	val (notSelected, refused) = pasted.leftOut.partition { leftOut -> leftOut.reason == KeyLeftOutReason.NotSelected }
@@ -42,19 +40,19 @@ internal fun EditorSession.reportKeysPasted(pasted: PastedKeys) {
 }
 
 /**
- * Words keys that were not pasted, for the log.
+ * Formats a log entry describing keys skipped during paste.
  *
- * @param KeysLeftOut leftOut The keys.
- * @return String How many, where they were to go, and why they did not.
+ * @param KeysLeftOut leftOut The skipped keys and reason.
+ * @return String Formatted log message.
  */
 private fun describeKeysLeftOut(leftOut: KeysLeftOut): String =
 	"left out ${leftOut.count} key(s) for ${describeTrack(leftOut.landing.track)} on parameter '${leftOut.landing.parameterId.raw}': ${describeReason(leftOut.reason)}"
 
 /**
- * Words the objects whose keys were not pasted because no selected object has their id, for the log.
+ * Formats log lines listing objects whose keys were skipped because they were not selected.
  *
- * @param List<KeysLeftOut> leftOut Their keys.
- * @return List<String> The lines, none for no objects.
+ * @param List<KeysLeftOut> leftOut The skipped key entries.
+ * @return List<String> Formatted log lines, or empty when none were skipped for selection.
  */
 private fun describeNotSelected(leftOut: List<KeysLeftOut>): List<String> {
 	val names =
@@ -67,10 +65,10 @@ private fun describeNotSelected(leftOut: List<KeysLeftOut>): List<String> {
 }
 
 /**
- * Words why keys were not pasted, for the log.
+ * Formats a [KeyLeftOutReason] for log output.
  *
- * @param KeyLeftOutReason reason The reason.
- * @return String The reason, to follow the keys it is about.
+ * @param KeyLeftOutReason reason The skip reason.
+ * @return String Human-readable reason clause.
  */
 private fun describeReason(reason: KeyLeftOutReason): String =
 	when (reason) {
@@ -87,19 +85,19 @@ private fun describeReason(reason: KeyLeftOutReason): String =
 	}
 
 /**
- * Words a parameter whose effect on the copied keys was not carried over, for the log.
+ * Formats a log entry for copied keys sampled at a fixed value of an unkeyed parameter.
  *
- * @param KeysReadAtValue read The parameter and what it was at.
- * @return String Where the keys went and the value they were read at.
+ * @param KeysReadAtValue read The parameter and sampled value.
+ * @return String Formatted log message.
  */
 private fun describeKeysReadAtValue(read: KeysReadAtValue): String =
 	"${describeTrack(read.landing.track)} is not keyed on parameter '${read.parameterId.raw}', which the copied keys vary with, so it got them as they were at ${read.value}"
 
 /**
- * Words a track for the log.
+ * Formats a [KeyformTrackRef] for log output.
  *
- * @param KeyformTrackRef track The track.
- * @return String What it holds, and its object by kind and id.
+ * @param KeyformTrackRef track The track reference.
+ * @return String Channel or shape label with its owner.
  */
 private fun describeTrack(track: KeyformTrackRef): String {
 	val held =
@@ -112,10 +110,10 @@ private fun describeTrack(track: KeyformTrackRef): String {
 }
 
 /**
- * Words what a track belongs to, for the log.
+ * Formats a [KeyformOwner] for log output.
  *
- * @param KeyformOwner owner The owner.
- * @return String Its kind and id.
+ * @param KeyformOwner owner The track owner.
+ * @return String Kind and id label.
  */
 private fun describeOwner(owner: KeyformOwner): String =
 	when (owner) {

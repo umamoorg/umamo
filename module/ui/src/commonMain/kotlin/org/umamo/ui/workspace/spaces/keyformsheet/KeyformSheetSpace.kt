@@ -87,16 +87,9 @@ private val UNTARGETED_AXIS = TrackAxis(-1f, 1f)
 private const val UNTARGETED_TICK_COUNT = 2
 
 /**
- * The keyform sheet: for each parameter targeted in the Parameters panel, one track per (item, channel)
- * keyed on it, with the marks laid out across that parameter's authored range.
+ * Keyform sheet space: displays one section per targeted parameter, stacked in a shared scroll view.
  *
- * One section per targeted parameter, stacked under a single scroll, because a linked pad targets both of
- * its axes at once and a single-section sheet would show only half of what the panel says is selected.  A
- * parameter with nothing keyed on it still gets its ruler, so the pose can be set where its first keys go.  This
- * composable is the wiring: it derives the sections, holds the scroll and the drag cursor, registers the
- * area's command surface, and hands each section to [KeyformSheetSection].
- *
- * @param AreaScope scope The hosting area's scope.
+ * @param AreaScope scope Hosting area scope.
  */
 @Composable
 internal fun KeyformSheetSpace(scope: AreaScope) {
@@ -109,9 +102,7 @@ internal fun KeyformSheetSpace(scope: AreaScope) {
 		session?.parameterSelection ?: MutableStateFlow(ParameterSelection())
 	}.collectAsState()
 
-	// The key selection lives on the SESSION, not on this area's view state: it is snapshotted, and undo can
-	// only restore what the session holds.  Two open sheets therefore share one selection - the same trade
-	// the parameter target already makes.  A sheet with no session (previews, tests) simply has none.
+	// Key selection lives on the session so undo can restore it; open sheets share one selection.
 	val selectedKeys by remember(session) {
 		session?.keySelection ?: MutableStateFlow(emptySet())
 	}.collectAsState()
@@ -128,8 +119,7 @@ internal fun KeyformSheetSpace(scope: AreaScope) {
 	}.collectAsState()
 	val keysEditable = session != null && mode.editsKeys
 
-	// A mark drag that a switch into Edit mode interrupts loses its release handler, so nothing would clear its group
-	// preview and the selected marks would stay drawn off their keys.
+	// Clear any in-flight group drag preview if Edit mode interrupts the drag before release.
 	LaunchedEffect(keysEditable) {
 		if (!keysEditable) {
 			viewState.dragPreviewFraction = null
@@ -146,25 +136,16 @@ internal fun KeyformSheetSpace(scope: AreaScope) {
 	val sheetLabels = keyformSheetLabels()
 	val labels = rememberKeyformTrackLabels(sheetLabels)
 
-	// EVERY targeted parameter gets a section, not just the active one: clicking a linked pad targets both
-	// of its axes, and showing only one of them makes half the pad's keys invisible.  Ordered by the model
-	// so the sections read in the same order as the panel's rows, not in selection order.
+	// Show all targeted parameters (in model order) so both axes of a linked pad remain visible.
 	val targetedParameters =
 		remember(puppet, parameterSelection) {
 			puppet?.parameters?.filter { parameter -> parameter.id in parameterSelection.ids }.orEmpty()
 		}
-	// The backdrop is drawn whatever the sheet has to show, so an empty sheet still reads as a track region
-	// beside a label column rather than as blank panel.
-	// Either horizontal drag - panning the tracks, or resizing the label column - holds the resize cursor
-	// for the whole gesture.  Tracked here rather than inside each gesture because the cursor has to be
-	// declared ONCE, on a node that exists the whole time: a pointerHoverIcon that only appears mid-drag
-	// is not re-resolved until the pointer next crosses a node boundary, which mid-drag it may never do.
+	// Held on a persistent node so the resize cursor stays active throughout horizontal drags.
 	var panningTracks by remember { mutableStateOf(false) }
 	var resizingColumn by remember { mutableStateOf(false) }
 	val horizontalDrag = panningTracks || resizingColumn
-	// A Column, not a Box with the window indicator layered on: as an overlay the indicator painted over the
-	// bottom 8dp of the last row and - because it is draggable - swallowed the pointer there, so marks in
-	// that strip were unclickable whenever the sheet was zoomed.  As a sibling it cannot reach the rows.
+	// Column layout keeps the window scrollbar clear of the last row's clickable marks.
 	val scrollState = rememberScrollState()
 	val markRadiusPx = with(LocalDensity.current) { TRACK_MARK_RADIUS.toPx() }
 	Column(
@@ -212,9 +193,7 @@ internal fun KeyformSheetSpace(scope: AreaScope) {
 			// Not before a parameter is targeted: with no sections there are no groups, and a seed of none would leave
 			// every group folded once there are.
 			if (!viewState.seeded && projections.isNotEmpty()) {
-				// In a SideEffect so it runs only for APPLIED compositions: an abandoned composition rolls back
-				// the snapshot write to expandedKeys but not the plain seeded gate, which would strand the sheet
-				// all-collapsed forever - indistinguishable from a rig with nothing keyed.
+				// Seed inside SideEffect so abandoned compositions do not set seeded=true without expanding rows.
 				val seedKeys = projections.flatMap { (_, projection) -> projection.groupRowKeys }.toSet()
 				SideEffect {
 					if (!viewState.seeded) {
@@ -363,21 +342,14 @@ internal fun KeyformSheetSpace(scope: AreaScope) {
 }
 
 /**
- * Registers this area's command surface with the shell's open-sheet registry for as long as the sheet is open, with
- * tracks to show or none: the ruler zooms and is dragged either way.
+ * Registers this sheet area's command surface with [LocalKeyformSheetViews] while composed.
  *
- * The sheet's commands live at shell level, since per-area commands would let two open sheets clobber each
- * other in the last-write-wins registry.  The lambdas read the live view state and the current projections
- * and drag at dispatch time, through [rememberUpdatedState], so the effect never needs to re-run on an edit
- * or a selection change.
- *
- * @param String                areaId           The hosting area's id.
- * @param EditorSession?        session          The editing session, or null with none.
- * @param KeyformSheetViewState viewState        The area's view state.
- * @param List                  projections      Each targeted parameter and its tracks.
- * @param Function              dragSelectedKeys Previews or applies a drag of the whole selection; a nudge applies one,
- *   with no hand.
- * @param Function              revealKeys       Scrolls the sheet to keys.
+ * @param String                areaId           Hosting area id.
+ * @param EditorSession?        session          Editing session, or null.
+ * @param KeyformSheetViewState viewState        Area view state.
+ * @param List                  projections      Targeted parameters and their projections.
+ * @param Function              dragSelectedKeys Previews or commits a selection drag.
+ * @param Function              revealKeys       Scrolls the sheet to reveal given keys.
  */
 @Composable
 private fun KeyformSheetSurfaceEffect(
@@ -425,13 +397,11 @@ private fun KeyformSheetSurfaceEffect(
 }
 
 /**
- * Keeps [KeyformSheetViewState.pointerHeld] up to date from this element, and takes nothing from the gestures that hold the
- * pointer.
+ * Tracks [KeyformSheetViewState.pointerHeld] passively without consuming pointer events.
+ * Secondary-only presses are ignored because context menus capture the pointer release.
  *
- * A right button alone does not count.  It opens a menu, which then has the pointer, so its release may never arrive.
- *
- * @param KeyformSheetViewState viewState The area's view state.
- * @return Modifier This modifier with the tracking on it.
+ * @param KeyformSheetViewState viewState Area view state.
+ * @return Modifier Modifier with pointer tracking.
  */
 private fun Modifier.tracksHeldPointer(viewState: KeyformSheetViewState): Modifier =
 	pointerInput(viewState) {

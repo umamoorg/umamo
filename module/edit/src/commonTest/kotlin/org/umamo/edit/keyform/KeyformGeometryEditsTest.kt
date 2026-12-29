@@ -29,11 +29,9 @@ import kotlin.test.assertSame
 import kotlin.test.assertTrue
 
 /**
- * The geometry-track key ops - the half of the keyform sheet that has no channel behind it.
- *
- * Worth its own suite because geometry is the majority of what a corpus rig puts on screen, and because
- * its hide semantics differ per owner: a drawable falls back to its rest mesh when its grid goes away, a
- * deformer has no rest lattice and would vanish.
+ * Verifies geometry-track key editing: moving, crossing, inserting, collapsing, and drag planning.
+ * Collapsing a drawable removes its grid (falling back to rest mesh); collapsing a deformer retains
+ * the remaining form because deformers have no rest lattice.
  */
 class KeyformGeometryEditsTest {
 	private val angleX = ParameterId("ParamAngleX")
@@ -97,10 +95,8 @@ class KeyformGeometryEditsTest {
 		)
 
 	/**
-	 * A two-parameter model whose drawable keys on the VERTICAL axis only - the linked-pad shape.
-	 *
-	 * A pad targets both its axes but reports only the horizontal one as active, so this is the model where
-	 * "write on the active parameter" and "write on the one the rigger meant" give different answers.
+	 * Two-parameter model keyed only on the vertical axis, matching a 2D pad whose active parameter
+	 * is the horizontal axis.
 	 */
 	private fun padModel(): PuppetModel {
 		val vertical = Parameter(angleY, "ParamAngleY", min = -30f, max = 30f, default = 0f)
@@ -132,12 +128,7 @@ class KeyformGeometryEditsTest {
 		)
 	}
 
-	/**
-	 * A key dragged past its neighbour CROSSES it, taking its own form along.
-	 *
-	 * The axis re-sorts and the cells permute to match, so the deformation the rigger authored stays with
-	 * the key they dragged rather than staying at the ordinal it vacated.
-	 */
+	/** Dragging a key past its neighbor re-sorts the axis and permutes cells to carry its form. */
 	@Test
 	fun movingAGeometryKeyCrossesItsNeighbour() {
 		val moved = model().withGeometryKeyMoved(KeyformOwner.Drawable(drawableId), parameter, keyIndex = 1, toValue = 99f)
@@ -163,7 +154,7 @@ class KeyformGeometryEditsTest {
 		assertEquals(0.5f, insertedCell.form.positionDeltas[0], 1e-5f)
 	}
 
-	/** Removing down past two keys collapses a drawable's axis - it falls back to its rest mesh. */
+	/** Collapsing a drawable below two keys removes its grid so it falls back to its rest mesh. */
 	@Test
 	fun removingCollapsesADrawablesAxis() {
 		val owner = KeyformOwner.Drawable(drawableId)
@@ -173,7 +164,7 @@ class KeyformGeometryEditsTest {
 		assertNull(twice.drawables.single().geometryGrid, "below two keys the axis collapses entirely")
 	}
 
-	/** The same removal leaves a deformer, which has no rest lattice to fall back to, the shape of the key that was left. */
+	/** Collapsing a deformer retains the last key's form because deformers have no rest lattice. */
 	@Test
 	fun removingCollapsesADeformersAxisOntoTheKeyThatWasLeft() {
 		val owner = KeyformOwner.Deformer(deformerId)
@@ -197,18 +188,11 @@ class KeyformGeometryEditsTest {
 		assertSame(puppet, puppet.withGeometryKeyRemoved(owner, parameter, keyIndex = 0))
 	}
 
-	/**
-	 * Two keys close enough to draw on the same pixel are still individually addressable.
-	 *
-	 * The case that made dragging one of a near-coincident pair move the other: a value-based lookup
-	 * resolves to whichever key is nearer, and within EPS_KEY that is a coin toss.  Nothing forbids keys
-	 * this close - forbidding them would be the wrong cure - so the ordinal has to carry the identity.
-	 */
+	/** Near-coincident keys are addressed by ordinal rather than value lookup. */
 	@Test
 	fun nearCoincidentKeysAreStillIndividuallyAddressable() {
 		val owner = KeyformOwner.Drawable(drawableId)
-		// Walk the middle key to within a hair of the last one, then move the LAST one and check the
-		// middle stayed put - a value-based lookup would have grabbed whichever it reached first.
+		// Move key 1 close to key 2, then move key 2 to ensure ordinal addressing keeps key 1 put.
 		val crowded = model().withGeometryKeyMoved(owner, parameter, keyIndex = 1, toValue = 30f)
 		val middle = keysOf(crowded)[1]
 		assertTrue(30f - middle < 0.01f, "the middle key should have clamped right up against the last (at $middle)")
@@ -216,12 +200,7 @@ class KeyformGeometryEditsTest {
 		assertEquals(middle, keysOf(moved)[1], "moving the last key must not disturb the one beside it")
 	}
 
-	/**
-	 * A pose resolves to the ordinal of the key it is standing on, and to nothing between keys.
-	 *
-	 * What `Alt+I` acts on.  Removing "the nearest key" instead would guess at which one the user meant,
-	 * and a wrong guess silently destroys authored work.
-	 */
+	/** A pose resolves to the exact key ordinal it sits on, or -1 between keys. */
 	@Test
 	fun aPoseResolvesToTheKeyItStandsOn() {
 		val puppet = model()
@@ -238,11 +217,7 @@ class KeyformGeometryEditsTest {
 		assertEquals(-1, model().trackKeyIndexAtPose(glue, parameter, mapOf(angleX to 0f)))
 	}
 
-	/**
-	 * Moving several keys to one destination is ONE undo step, and each lands on its own track.
-	 *
-	 * The summary-row drag: marks stacked at a value stay stacked, and one Ctrl+Z restores all of them.
-	 */
+	/** Moving multiple keys to one value commits as a single undo step. */
 	@Test
 	fun movingSeveralKeysToOneValueIsOneStep() {
 		val session = EditorSession(model())
@@ -267,14 +242,13 @@ class KeyformGeometryEditsTest {
 	}
 
 	/**
-	 * This suite's model with ParamAngleX over [min]..[max], the drawable keyed at [drawableKeys] and the warp
-	 * at [warpKeys].
+	 * Builds the test model with ParamAngleX over [min]..[max] and custom key positions.
 	 *
-	 * @param Float      min          The parameter's minimum.
-	 * @param Float      max          The parameter's maximum.
-	 * @param FloatArray drawableKeys The drawable's three keys.
-	 * @param FloatArray warpKeys     The warp's three keys.
-	 * @return Pair The model and its parameter.
+	 * @param Float      min          Parameter minimum.
+	 * @param Float      max          Parameter maximum.
+	 * @param FloatArray drawableKeys Drawable key positions.
+	 * @param FloatArray warpKeys     Warp key positions.
+	 * @return Pair<PuppetModel, Parameter> The model and parameter.
 	 */
 	private fun rangedModel(min: Float, max: Float, drawableKeys: FloatArray, warpKeys: FloatArray): Pair<PuppetModel, Parameter> {
 		val ranged = parameter.copy(min = min, max = max, default = min)
@@ -296,10 +270,7 @@ class KeyformGeometryEditsTest {
 	private fun warpKeysOf(puppet: PuppetModel): List<Float> =
 		assertNotNull((puppet.deformers.single() as Deformer.Warp).geometryGrid).axes.single().keys.toList()
 
-	/**
-	 * A stack of keys dragged by the hand lands exactly where the hand let go, though the fraction alone
-	 * rounds it a few ULPs short: 0.5 + 1 * (-0.4) is 0.099999994 in float32.
-	 */
+	/** Anchored drags land at the exact target value despite float32 fraction rounding. */
 	@Test
 	fun theHandsStackLandsExactlyWhereItWasLetGo() {
 		val (puppet, ranged) = rangedModel(0f, 1f, floatArrayOf(0f, 0.5f, 1f), floatArrayOf(0f, 0.5f, 1f))
@@ -321,7 +292,7 @@ class KeyformGeometryEditsTest {
 		assertEquals(listOf(0f, 0.1f, 1f), warpKeysOf(session.model.value), "the whole stack lands together")
 	}
 
-	/** A hand that crosses a neighbour still lands exactly, and reports the ordinal it lands on. */
+	/** An anchored key crossing a neighbor still lands at the exact value and reports its new ordinal. */
 	@Test
 	fun aHandCrossingANeighbourLandsExactly() {
 		val (puppet, ranged) = rangedModel(-1f, 1f, floatArrayOf(-1f, 0f, 1f), floatArrayOf(-1f, 0f, 1f))
@@ -338,7 +309,7 @@ class KeyformGeometryEditsTest {
 		assertEquals(listOf(1, 1), landed)
 	}
 
-	/** A key that does not start under the hand travels by the fraction, as it always has. */
+	/** Unanchored keys in the same drag travel by the fraction delta. */
 	@Test
 	fun theRestOfTheGroupTravelsByTheFraction() {
 		val (puppet, ranged) = rangedModel(0f, 1f, floatArrayOf(0f, 0.5f, 1f), floatArrayOf(0f, 0.7f, 1f))
@@ -355,7 +326,7 @@ class KeyformGeometryEditsTest {
 		assertTrue(abs(warpKeysOf(session.model.value)[1] - 0.3f) < 1e-6f, "the warp key moved by the same share")
 	}
 
-	/** A wall that stops the group stops the hand short of where it was let go. */
+	/** Clamping any member of a group drag stops the anchor short of its target as well. */
 	@Test
 	fun aWallLimitedGroupIgnoresTheHand() {
 		val (puppet, ranged) = rangedModel(0f, 1f, floatArrayOf(0f, 0.5f, 1f), floatArrayOf(0.2f, 0.6f, 1f))
@@ -373,13 +344,8 @@ class KeyformGeometryEditsTest {
 	}
 
 	/**
-	 * A key dragged ONTO its neighbour reports its own new ordinal, not the neighbour's.
-	 *
-	 * Dragging a group into the axis end piles the leading key onto the key already sitting there, and the
-	 * collision nudge pushes it EPS_SPAN aside.  EPS_SPAN is WIDER than the EPS_KEY tolerance an
-	 * ordinal lookup uses, so asking "which key is at the value I requested" found the key that was already
-	 * there and handed back ITS ordinal - moving the sheet's selection onto the wrong mark, and collapsing
-	 * two selected keys into one entry when both resolved to it.
+	 * A dragged key nudged beside a neighbor by EPS_SPAN reports its own new ordinal rather than
+	 * the neighbor's.
 	 */
 	@Test
 	fun aKeyDraggedOntoItsNeighbourReportsItsOwnOrdinal() {
@@ -395,17 +361,10 @@ class KeyformGeometryEditsTest {
 		assertEquals(listOf(1, 2), landed, "the dragged keys report THEIR ordinals, not the resident key's")
 	}
 
-	/**
-	 * With two parameters targeted and no axis named, an unaimed key edit PARKS instead of guessing.
-	 *
-	 * The linked-pad case: a 2D pad targets both its axes but reports only the horizontal one as active, so
-	 * writing on the active one would silently always key the horizontal parameter and leave the vertical
-	 * section reading as unkeyed.  Answering the prompt replays the very same edit with the axis filled in.
-	 */
+	/** With multiple targeted parameters and no named axis, the edit parks and prompts the user. */
 	@Test
 	fun anAmbiguousTargetParksTheEditUntilAnAxisIsPicked() {
-		// The drawable keys on the VERTICAL axis only, while the pad reports the horizontal one as active -
-		// so writing on the active parameter would refuse outright and the pick has to be what decides.
+		// Drawable is keyed on vertical axis only while active parameter is horizontal.
 		val session = EditorSession(padModel())
 		session.setParameterSelection(ParameterSelection(setOf(angleX, angleY), active = angleX))
 		val track = KeyformTrackRef.Geometry(KeyformOwner.Drawable(drawableId))
@@ -421,7 +380,7 @@ class KeyformGeometryEditsTest {
 		assertEquals(listOf(-30f, 0f, 15f, 30f), keysOf(session.model.value), "the key landed on the PICKED axis")
 	}
 
-	/** A caller that names its axis - every sheet lane does - never sees the prompt. */
+	/** A caller specifying an explicit axis bypasses the prompt. */
 	@Test
 	fun aNamedAxisBypassesTheChoicePrompt() {
 		val session = EditorSession(padModel())
@@ -433,12 +392,7 @@ class KeyformGeometryEditsTest {
 		assertEquals(listOf(-30f, 0f, 15f, 30f), keysOf(session.model.value))
 	}
 
-	/**
-	 * Dragging a multi-key selection moves every member by the same distance, keeping their spacing.
-	 *
-	 * The whole point of a group drag: a delta applied per key preserves the shape the rigger authored,
-	 * where the summary drag's send-them-all-to-one-value deliberately does not.
-	 */
+	/** Dragging a multi-key selection translates all keys by the same delta. */
 	@Test
 	fun draggingASelectionMovesEveryKeyByTheSameDistance() {
 		val session = EditorSession(model())
@@ -453,17 +407,12 @@ class KeyformGeometryEditsTest {
 		assertTrue(!session.canUndo.value, "because it was one step")
 	}
 
-	/**
-	 * The drag stops at the MOST CONSTRAINED member rather than clamping each key on its own.
-	 *
-	 * Per-key clamping would let the keys nearest the end pile up while the rest kept travelling, silently
-	 * destroying the spacing - which is exactly the thing a group drag exists to preserve.
-	 */
+	/** Group drags stop at the most constrained member to preserve key spacing. */
 	@Test
 	fun aGroupDragStopsAtItsMostConstrainedMember() {
 		val session = EditorSession(model())
 		val track = KeyformTrackRef.Geometry(KeyformOwner.Drawable(drawableId))
-		// The key at 30 is already at the maximum, so the whole drag is refused rather than collapsing the pair.
+		// Key at 30 is at maximum, so the whole drag is refused.
 		session.dragTrackKeys(listOf(Triple(track, parameter, 1), Triple(track, parameter, 2)), fraction = 0.5f)
 		assertEquals(listOf(-30f, 0f, 30f), keysOf(session.model.value), "nothing moved, so nothing piled up")
 
@@ -472,7 +421,7 @@ class KeyformGeometryEditsTest {
 		assertEquals(listOf(-15f, 15f, 30f), keysOf(session.model.value), "both moved the same 15, and the gap is intact")
 	}
 
-	/** A key that crosses a neighbour reports its NEW ordinal, so the caller's selection can follow it. */
+	/** A key crossing a neighbor reports its new ordinal so callers can update selection. */
 	@Test
 	fun aGroupDragReportsWhereEachKeyLanded() {
 		val session = EditorSession(model())
@@ -483,7 +432,7 @@ class KeyformGeometryEditsTest {
 		assertEquals(listOf(1), landed, "and it now sits at ordinal 1")
 	}
 
-	/** Each member is clamped to its OWN parameter's range, so a mixed batch cannot push one out of range. */
+	/** Each member clamps to its own parameter range. */
 	@Test
 	fun aBatchMoveClampsPerParameter() {
 		val session = EditorSession(model())
@@ -492,14 +441,7 @@ class KeyformGeometryEditsTest {
 		assertEquals(30f, keysOf(session.model.value).last(), "clamped to the parameter's maximum")
 	}
 
-	/**
-	 * The landing QUERIES answer exactly what the edits they describe report.
-	 *
-	 * The sheet asks before the edit, because its key selection rides the edit's own snapshot and a selection
-	 * re-pointed afterwards reaches no history entry at all.  A query computed independently of the edit
-	 * could disagree with what the edit actually produces, so both go through one planner: the landing a
-	 * caller previews is guaranteed to be the landing the edit lands on.
-	 */
+	/** Landing queries share the edit planner and report the same ordinals as the edits. */
 	@Test
 	fun theLandingQueriesAgreeWithTheEditsTheyDescribe() {
 		val track = KeyformTrackRef.Geometry(KeyformOwner.Drawable(drawableId))

@@ -28,10 +28,8 @@ import kotlin.test.assertSame
 import kotlin.test.assertTrue
 
 /**
- * Pins the whole-atlas repack edit: pages and placements install atomically with every bound
- * drawable's coordinates re-derived against the NEW page inventory (the exact read a per-tile fold
- * gets wrong), unchanged mappings pass arrays through by reference, the session commit is one undo
- * step under its own label, and malformed input throws instead of half-applying.
+ * Verifies atomic whole-atlas repack edits: UV re-derivation against new page dimensions, reference
+ * preservation for unchanged mappings, single-step undo, and validation of malformed inputs.
  */
 class AtlasRepackEditsTest {
 	private val tileAId = AtlasTileId("tileA")
@@ -68,15 +66,14 @@ class AtlasRepackEditsTest {
 		)
 
 	/**
-	 * The stored coordinates a tile's art uvs take under one placement, built independently of the
-	 * edit's internals from the same corpus-proven affine algebra.
+	 * Computes page-addressed stored UVs for a tile placement using the inverse of the runtime affine.
 	 *
-	 * @param FloatArray      artUvs   Coordinates in the tile's own frame.
-	 * @param AtlasTileId     tileId   The tile they belong to.
-	 * @param AtlasPlacement? placed   Where the tile sits.
-	 * @param AtlasPage       page     The page the placement names.
-	 * @param Int             tileSide The square tile's side in pixels.
-	 * @return FloatArray The page-addressed stored coordinates.
+	 * @param FloatArray      artUvs   UVs in the tile's own frame.
+	 * @param AtlasTileId     tileId   Tile id.
+	 * @param AtlasPlacement? placed   Tile placement on the page.
+	 * @param AtlasPage       page     Target page.
+	 * @param Int             tileSide Square tile side length in pixels.
+	 * @return FloatArray Page-addressed stored UVs.
 	 */
 	private fun storedUvsAt(
 		artUvs: FloatArray,
@@ -150,8 +147,7 @@ class AtlasRepackEditsTest {
 
 	@Test
 	fun repackRederivesAgainstTheNewPageDimensionsNotTheOld() {
-		// The placement does not move at all; only the page grows.  A fold through the per-tile edit
-		// would read the new mapping off the old 64px inventory and leave these coordinates untouched.
+		// Only the page grows; a per-tile edit reading the old 64px page size would skip renormalizing.
 		val samePlacement = placement(0, 4f, 4f)
 		val atlas =
 			PuppetAtlas(
@@ -227,7 +223,7 @@ class AtlasRepackEditsTest {
 		)
 	}
 
-	/** The models differ in what the pack does not look at, and the pages that were made for the one are the other's too. */
+	/** A model sharing the same tiles can adopt an atlas pack produced for another model. */
 	@Test
 	fun anotherModelOverTheSameTilesTakesAPackAsItIs() {
 		val page = AtlasPage(64, 64)

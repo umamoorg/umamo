@@ -15,14 +15,8 @@ import org.umamo.runtime.model.layerUvsFromAtlasUvs
 import org.umamo.ui.viewport.gizmo.GizmoMeshGeometry
 
 /**
- * A UV area's shown geometry kept from one derive to the next, so an edit rebuilds only the meshes it
- * touched.  A UV drive previews a model in which only the moved meshes carry new texture coordinates, and
- * every shown mesh is re-derived on each one; this hands back the previous arrays for every mesh whose
- * inputs are the same instances, which spares the edge walk and the display mapping, and is what lets the
- * renderer upload only the moved meshes' positions, since it compares them by identity.
- *
- * Not thread-safe: the area's composition owns it.  Every entry is a pure function of what it is kept by,
- * so a composition that is thrown away leaves nothing wrong behind.
+ * Per-area cache of derived UV gizmo geometry so edits rebuild and re-upload only touched meshes.
+ * Not thread-safe; owned by the UV area's composition.
  */
 internal class UvGizmoGeometryCache {
 	/**

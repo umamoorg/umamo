@@ -34,8 +34,8 @@ import kotlin.test.assertTrue
  * everything, a flags-only value uploads flags and nothing else (by array identity), a weights-only value
  * the weights and nothing else, a repeated value
  * nothing, a new edge list or a replaced resident re-creates that mesh alone, a reorder re-uploads
- * nothing, the store grows but never shrinks, and null frees the buffers but keeps the store.  A mesh whose
- * resident has moved on to other vertices keeps its buffers and its place until a value that fits arrives.
+ * nothing, the store grows but never shrinks, and null frees the buffers but keeps the store.  Mismatched
+ * meshes keep their previous buffers and offset until a matching overlay arrives.
  */
 class MeshOverlayResidencyTest {
 	private val paramA = ParameterId("A")
@@ -309,7 +309,7 @@ class MeshOverlayResidencyTest {
 		assertFalse(residency.residencyChanged, "the re-pairing consumed the flag")
 	}
 
-	/** An edit adds vertices to one mesh: its cage stays as drawn beside the other's, then the value built for it replaces it. */
+	/** Adding vertices to one mesh holds its cage in place until the matching overlay arrives. */
 	@Test
 	fun aMeshWhoseResidentGainedVerticesIsHeldUntilItsValueArrives() {
 		val model = model()
@@ -342,17 +342,14 @@ class MeshOverlayResidencyTest {
 		assertTrue(residency.storeStale, "and its positions have to be captured")
 	}
 
-	/** Nothing is held that the store does not hold: an undrawn mesh, one its last pose hid, or any mesh once the store grows. */
+	/** Undrawn, previously hidden, or store-growing overlays are never held. */
 	@Test
 	fun onlyWhatTheStoreHoldsIsHeld() {
 		val model = model()
 		val edited = model.withVertexAdded(first)
 		val value = overlay(mesh(first), mesh(second))
 
-		/**
-		 * The meshes held after [first] gains a vertex and [next] is applied, having drawn [value] unless told otherwise,
-		 * and applied [undrawn] after it with no frame in between.
-		 */
+		/** Returns held mesh owners after [first] gains a vertex and [next] is applied. */
 		fun heldAfter(next: MeshOverlay = value, drawn: Boolean = true, shown: Boolean = true, undrawn: MeshOverlay = value): List<DrawableId?> {
 			val device = RecordingRenderDevice()
 			val drawableResidency = DrawableResidency(device)
@@ -383,7 +380,7 @@ class MeshOverlayResidencyTest {
 		assertEquals(emptyList(), heldAfter(next = MeshOverlay(MeshOverlayKind.ObjectWireframe, MeshOverlaySelectMode.Vertex, value.meshes, sizes)), "another kind draws it another way")
 	}
 
-	/** A selection made after the last capture moves no position, so the mesh can still be held. */
+	/** Selection updates do not move positions, so the mesh can stay held. */
 	@Test
 	fun aMeshStaysHoldableThroughASelectionChange() {
 		val model = model()
@@ -405,10 +402,7 @@ class MeshOverlayResidencyTest {
 		assertSame(selected.meshes.single(), residency.entries.single().mesh, "with the selection it was drawn with")
 	}
 
-	/**
-	 * A value for vertices the model does not have yet holds the mesh too, and going back to a value that fits captures
-	 * it again: the pose may have moved it while it was held.
-	 */
+	/** A value built for a future vertex count also holds the mesh; returning to a matching value marks it stale. */
 	@Test
 	fun aHeldMeshIsCapturedAgainOnceItFitsTheSameResident() {
 		val model = model()

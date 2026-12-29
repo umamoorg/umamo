@@ -6,10 +6,9 @@ import okio.Path.Companion.toPath
 import java.io.File
 
 /**
- * Builds the desktop [AppStorage] over the directories of the current user ([desktopDirectories]).  IO goes through the
- * real filesystem (`FileSystem.SYSTEM`).
+ * Builds desktop [AppStorage] over [desktopDirectories] using `FileSystem.SYSTEM`.
  *
- * @param String applicationName The app's directory name (e.g. "umamo").
+ * @param String applicationName The app's directory name (e.g., "umamo").
  * @return AppStorage The desktop storage.
  */
 fun desktopAppStorage(applicationName: String): AppStorage {
@@ -33,15 +32,14 @@ fun desktopAppStorage(applicationName: String): AppStorage {
 internal class DesktopDirectories(val config: String, val data: String, val cache: String)
 
 /**
- * The app's directories: Linux follows XDG (`~/.config`, `~/.local/share`, `~/.cache`), macOS uses
- * `~/Library/Application Support` and `~/Library/Caches`, and Windows uses `%APPDATA%` and `%LOCALAPPDATA%`, where the
- * cache is a folder in the data directory because Windows has no place of its own for one.
+ * Resolves per-OS app directories: XDG on Linux, Application Support / Caches on macOS,
+ * and `%APPDATA%` / `%LOCALAPPDATA%` on Windows (with cache nested inside local data).
  *
  * @param String   applicationName The app's directory name.
- * @param String   osName          The system's name, as the `os.name` property has it.
+ * @param String   osName          The `os.name` system property.
  * @param String   home            The user's home directory.
- * @param Function variable        Reads an environment variable, null when it is not set.
- * @return DesktopDirectories The directories.
+ * @param Function variable        Environment variable lookup returning null when unset.
+ * @return DesktopDirectories The resolved directories.
  */
 internal fun desktopDirectories(applicationName: String, osName: String, home: String, variable: (String) -> String?): DesktopDirectories {
 	val os = osName.lowercase()
@@ -66,11 +64,11 @@ internal fun desktopDirectories(applicationName: String, osName: String, home: S
 
 		else -> {
 			/**
-			 * The app's directory in one of XDG's base directories.
+			 * Resolves an XDG subdirectory, falling back to [home]/[fallback] when [name] is unset or blank.
 			 *
-			 * @param String name     The variable that moves the base directory.
-			 * @param String fallback The base directory without it, from the home directory.
-			 * @return String The app's directory.
+			 * @param String name     Environment variable name overriding the base directory.
+			 * @param String fallback Fallback directory relative to [home].
+			 * @return String The resolved app subdirectory.
 			 */
 			fun underXdg(name: String, fallback: String): String = "${variable(name)?.takeIf { it.isNotBlank() } ?: "$home/$fallback"}/$applicationName"
 

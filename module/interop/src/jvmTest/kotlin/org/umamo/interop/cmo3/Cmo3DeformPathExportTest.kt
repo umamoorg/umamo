@@ -44,8 +44,8 @@ import kotlin.test.assertSame
 import kotlin.test.assertTrue
 
 /**
- * Deform paths through the CMO3 export.  The file has one path, on Tail, which moves the vertices of Tail and of Sleeve.
- * Both are quads with the same vertex ids, which are not their vertices' places.
+ * Tests deform paths through CMO3 export using a path on `Tail` that targets both `Tail` and
+ * `Sleeve` (quads with matching vertex UIDs distinct from vertex indices).
  */
 class Cmo3DeformPathExportTest {
 	private val tail = DrawableId("ArtMesh1")
@@ -53,16 +53,16 @@ class Cmo3DeformPathExportTest {
 	private val quadIndices = intArrayOf(0, 1, 2, 0, 2, 3)
 	private val quad = meshOf(floatArrayOf(1f, 1f, 4f, 1f, 4f, 4f, 1f, 4f), quadIndices)
 
-	/** The quad's faces after one of their own. */
+	/** Quad with an extra vertex and triangle appended. */
 	private val withAnotherFace = meshOf(floatArrayOf(1f, 1f, 4f, 1f, 4f, 4f, 1f, 4f, 7f, 1f), intArrayOf(1, 4, 2) + quadIndices)
 
-	/** As many vertices as the quad and more, and other faces. */
+	/** Quad with a center vertex and re-triangulated faces. */
 	private val otherFaces = meshOf(floatArrayOf(1f, 1f, 4f, 1f, 4f, 4f, 1f, 4f, 2.5f, 2.5f), intArrayOf(0, 1, 4, 1, 2, 4, 2, 3, 4, 3, 0, 4))
 
-	/** The quad with a vertex on no face, which a path moves like any other. */
+	/** Quad with an unreferenced loose vertex that the path still targets. */
 	private val withALooseVertex = meshOf(floatArrayOf(1f, 1f, 4f, 1f, 4f, 4f, 1f, 4f, 7f, 1f), quadIndices)
 
-	/** One face of the quad, over fewer vertices. */
+	/** Single triangle covering fewer vertices than the quad. */
 	private val oneFace = meshOf(floatArrayOf(1f, 1f, 4f, 1f, 4f, 4f), intArrayOf(0, 1, 2))
 
 	private fun meshOf(positions: FloatArray, indices: IntArray): DrawableMesh = DrawableMesh.withLocalEqualToCanvas(positions, FloatArray(positions.size) { component -> positions[component] / 8f }, indices)
@@ -82,7 +82,7 @@ class Cmo3DeformPathExportTest {
 			runtimeTarget = RuntimeTarget.Cubism53,
 		)
 
-	/** What an export wrote and said.  [pathCount] counts every path in the file, whatever still leads to it. */
+	/** Export result; [pathCount] counts all `CControllerExtension` definitions in `main.xml`. */
 	private data class Exported(val model: CModelSource, val notices: List<ExportNotice>, val pathCount: Int)
 
 	private fun modelOf(bytes: ByteArray): CModelSource = assertIs<CModelSource>(Cmo3.read(bytes).root)
@@ -97,10 +97,7 @@ class Cmo3DeformPathExportTest {
 
 	private fun CArtMeshSource.uids(): IntArray = assertIs<IntArray>(assertNotNull(editableMeshOf(this)).pointUid)
 
-	/**
-	 * The file, as the editor writes a path: over every vertex of both meshes, with an entry that moves nothing.  [change] is
-	 * handed the file's model and the path before it is written.
-	 */
+	/** Builds a CMO3 with a deform path targeting every vertex of both meshes.  [change] mutates the model and path before writing. */
 	private fun fileWithPath(tailMesh: DrawableMesh = quad, change: (CModelSource, CControllerExtension) -> Unit = { _, _ -> }): ByteArray {
 		val page = PngCodec.write(RasterImage(8, 8, ByteArray(8 * 8 * 4) { index -> if (index % 4 == 3) 0xFF.toByte() else 0x40 }))
 		val fresh =
@@ -171,7 +168,7 @@ class Cmo3DeformPathExportTest {
 			effects = CArrayList<Any?>(if (uid < 0) emptyList() else listOf(Effect().apply { weight = 1f }))
 		}
 
-	/** Opens a file, gives the named drawables other meshes, exports onto it, and reads that back. */
+	/** Imports [file], replaces meshes listed in [meshes], exports back onto [file], and re-reads the result. */
 	private fun exportedWith(meshes: Map<DrawableId, DrawableMesh>, file: ByteArray = fileWithPath()): Exported =
 		exportedAfter(file) { opened -> opened.copy(drawables = opened.drawables.map { drawable -> meshes[drawable.id]?.let { mesh -> drawable.copy(mesh = mesh) } ?: drawable }) }
 
@@ -187,7 +184,7 @@ class Cmo3DeformPathExportTest {
 
 	private fun dropped(vararg names: String): List<ExportNotice> = listOf(ExportNotice.UnsupportedChange(ExportEntityCategory.Drawable, null, ExportNoticeReason.DeformPathsDropped(names.toList())))
 
-	/** Asserts each entry names a vertex its mesh has, by its place and its id, in the form the mesh has. */
+	/** Asserts every target point references an existing vertex with matching UID and form positions array. */
 	private fun assertFits(model: CModelSource, path: CControllerExtension) {
 		for (point in path.points()) {
 			val source = listOf(model.source(tail), model.source(sleeve)).single { candidate -> uuidOf(candidate.guid) == uuidOf(point.artMeshGuid) }
@@ -206,7 +203,7 @@ class Cmo3DeformPathExportTest {
 		assertFits(model, path)
 	}
 
-	/** The new ids are the vertices' places, and the path has them for that mesh alone. */
+	/** New vertices receive their indices as UIDs and are added to the path for the grown mesh only. */
 	@Test
 	fun aPathStaysOnAMeshThatOnlyGrew() {
 		val (model, notices) = exportedWith(mapOf(tail to withAnotherFace))
@@ -235,7 +232,7 @@ class Cmo3DeformPathExportTest {
 		}
 	}
 
-	/** Every face is as it was, and an entry of the path would name a vertex the mesh does not have. */
+	/** Removing a loose vertex invalidates the path even though all triangles remain unchanged. */
 	@Test
 	fun aPathIsLeftOutWhenAVertexOnNoFaceIsGone() {
 		val file = fileWithPath(tailMesh = withALooseVertex)
@@ -246,7 +243,7 @@ class Cmo3DeformPathExportTest {
 		assertEquals(emptyList(), model.source(tail).extensions<CControllerExtension>())
 	}
 
-	/** The path is still Tail's, and moves Tail alone. */
+	/** The path remains on `Tail` and drops its references to the modified `Sleeve`. */
 	@Test
 	fun aPathLetsGoOfAnotherMeshWithOtherVertices() {
 		val (model, notices) = exportedWith(mapOf(sleeve to otherFaces))
@@ -259,7 +256,7 @@ class Cmo3DeformPathExportTest {
 		assertFits(model, path)
 	}
 
-	/** The editor's own file can have a path on one mesh that moves another alone. */
+	/** A path owned by one mesh may target only another mesh. */
 	@Test
 	fun aPathIsLeftOutWhenItHasNothingElseToMove() {
 		val file =
@@ -275,7 +272,7 @@ class Cmo3DeformPathExportTest {
 		assertEquals(emptyList(), elementsOf(model.source(tail).extensions<CTopologyObserverExtension>().single().observers))
 	}
 
-	/** Nothing in the file leads to the deleted mesh any more. */
+	/** Deleting `Tail` removes the path and clears observer links on `Sleeve`. */
 	@Test
 	fun aDeletedMeshTakesItsPathWithIt() {
 		val (model, notices, pathCount) =
@@ -291,7 +288,7 @@ class Cmo3DeformPathExportTest {
 		assertEquals(emptyList(), elementsOf(model.source(sleeve).extensions<CTopologyObserverExtension>().single().observers))
 	}
 
-	/** Moving a vertex writes the form anew, with the same vertices. */
+	/** Moving vertices rewrites the form positions while keeping existing vertex targets valid. */
 	@Test
 	fun aPathFollowsAMeshThatWasMoved() {
 		val moved = meshOf(floatArrayOf(1f, 1f, 5f, 1f, 5f, 5f, 1f, 4f), quadIndices)
@@ -303,7 +300,7 @@ class Cmo3DeformPathExportTest {
 		assertFits(model, path)
 	}
 
-	/** An editor's file can hold an older copy of a mesh, which only an entry of a path leads to. */
+	/** Paths attached to an older mesh snapshot referenced only through a target point are also updated. */
 	@Test
 	fun aPathOnAnOlderCopyOfAMeshFollowsToo() {
 		val file =

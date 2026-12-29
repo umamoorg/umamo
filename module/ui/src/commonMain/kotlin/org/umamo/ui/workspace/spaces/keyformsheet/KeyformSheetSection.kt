@@ -64,8 +64,7 @@ internal fun SectionHeader(name: String, collapsed: Boolean, onToggle: () -> Uni
 			Modifier
 				.fillMaxWidth()
 				.background(colors.tabBackground)
-				// NOT focusable: a clickable takes focus, and a row that can be disposed by the very edit
-				// beside it leaves Compose with no focus owner, which kills every keyboard shortcut.
+				// Non-focusable so disposing this row cannot drop Compose's focus owner and break shortcuts.
 				.focusProperties { canFocus = false }
 				.clickable(onClick = onToggle)
 				.padding(horizontal = 6.dp, vertical = 4.dp),
@@ -78,35 +77,23 @@ internal fun SectionHeader(name: String, collapsed: Boolean, onToggle: () -> Uni
 }
 
 /**
- * One parameter's ruler and tracks.  With no tracks to show there is the ruler alone, which still says where the parameter
- * is and scrubs it.
+ * One parameter's ruler and tracks.  Shows the ruler alone when there are no tracks.
  *
- * Split out from [KeyformSheetSpace] so each section's marks recompose against their own projection and
- * playhead rather than the whole sheet's.
- *
- * @param Parameter              parameter             The parameter this section's domain comes from.
- * @param KeyformSheetProjection projection            Its tracks and their owning targets.
- * @param KeyformSheetLabels     labels                The sheet's chrome, for the menus.
- * @param Set<TrackKeyRef>       selectedKeys          The sheet-wide key selection (shared across sections).
- * @param TrackWindow            window                The visible slice of the parameter's range, shared by every section.
- * @param Dp                     labelColumnWidth      The label column's width, shared by every section.
- * @param Set<String>            expandedKeys          The open group rows, shared by every section.
- * @param Function               onToggleExpanded      Publishes a chevron click.
- * @param Function               onSelectedKeysChange  Publishes a new selection, recording it as its own undo step.
- * @param Function               onStageSelectedKeys   Publishes a new selection WITHOUT a step of its own, for a gesture
- *   that commits one immediately afterwards (or has just committed one) - see EditorSession.stageKeySelection.
- * @param Function               onDragSelectedKeys    Previews (commit = false) or applies (commit = true) a drag of the
- *   WHOLE selection by a fraction of each key's parameter range, with the key under the hand as the anchor
- *   a commit lands exactly.  Only the sheet can do this - the selection spans sections and a section sees
- *   only its own projection.
- * @param Boolean                keysEditable          Whether the mode lets keys change (EditorMode.editsKeys).  When it does not, a mark
- *   only selects - the lane gets no drag handlers, so it leaves its marks in place - and the lane menu's rows
- *   are grayed out.
- * @param Function               selectedMarkDragDelta The in-flight group drag in THIS section's domain units, drawn on
- *   its selected marks so they travel with the one under the hand.  A lambda so the per-frame read lands in
- *   the lane's draw scope rather than recomposing the sheet.
- * @param Function               onLaneBounds          Reports each lane's window bounds, for the box-select marquee.
- * @param Modifier               modifier              The layout modifier.
+ * @param Parameter              parameter             Section parameter.
+ * @param KeyformSheetProjection projection            Section tracks and owner bindings.
+ * @param KeyformSheetLabels     labels                Pre-resolved sheet labels.
+ * @param Set<TrackKeyRef>       selectedKeys          Sheet-wide key selection.
+ * @param TrackWindow            window                Shared visible range slice.
+ * @param Dp                     labelColumnWidth      Shared label column width.
+ * @param Set<String>            expandedKeys          Shared expanded group row keys.
+ * @param Function               onToggleExpanded      Toggles a group row's expansion.
+ * @param Function               onSelectedKeysChange  Replaces key selection as its own undo step.
+ * @param Function               onStageSelectedKeys   Stages key selection without an undo step (see EditorSession.stageKeySelection).
+ * @param Function               onDragSelectedKeys    Previews or commits a drag across the whole selection.
+ * @param Boolean                keysEditable          Whether the active mode permits key edits.
+ * @param Function               selectedMarkDragDelta In-flight group drag delta in this section's domain units.
+ * @param Function               onLaneBounds          Reports lane window bounds for marquee hit-testing.
+ * @param Modifier               modifier              Layout modifier.
  */
 @Composable
 internal fun KeyformSheetSection(
@@ -135,15 +122,8 @@ internal fun KeyformSheetSection(
 	val keymap = LocalKeymap.current
 	val markClipboardMenu = rememberCommandMenuFor(MARK_CLIPBOARD_ROWS)
 	val trackClipboardMenu = rememberCommandMenu(TRACK_CLIPBOARD_ROWS)
-	// The playhead follows the live scrub through snapshotFlow rather than a composition read:
-	// observedValues is one whole-map state replaced on every preview move of ANY parameter, so reading
-	// it while composing invalidated the entire sheet per pointer move (rememberParameterPoseState
-	// documents the same rule).  The initial read is deliberately unobserved; the flow delivers every later change to
-	// this section's own state alone.
-	//
-	// The state holds only what the shown pose names, null for a parameter not posed yet and, in Edit mode, for every
-	// one.  Such a parameter is at its default, read from the model here rather than by the flow: the effect outlives an
-	// edit of the default, and would go on giving the one it started with.
+	// Track live scrub updates via snapshotFlow to avoid invalidating the whole sheet per pointer move.
+	// When unposed (or in Edit mode), fall back to the model's current parameter default.
 	var posedValue by remember(parameter.id) {
 		mutableStateOf(Snapshot.withoutReadObservation { liveParams?.observedValues?.get(parameter.id) })
 	}
@@ -152,10 +132,7 @@ internal fun KeyformSheetSection(
 			.collect { value -> posedValue = value }
 	}
 	val playhead = posedValue ?: parameter.default
-	// Clamped at the model boundary too, not only in the lane: the lane clamps to the VISIBLE window, which is a
-	// subrange, but this is the call that reaches the evaluator - and a pose outside the parameter's range brackets
-	// nothing, so every entity keyed on it disappears.  The minOf/maxOf form tolerates a reversed (min > max) range from
-	// a malformed import, like every sibling clamp in this feature - a plain coerceIn throws on one mid-gesture.
+	// Clamp to the parameter's authored range (minOf/maxOf tolerates reversed min > max imports).
 	val scrubTo: (Float) -> Unit = { value ->
 		liveParams?.preview(parameter.id, value.coerceIn(minOf(parameter.min, parameter.max), maxOf(parameter.min, parameter.max)))
 	}
@@ -178,16 +155,7 @@ internal fun KeyformSheetSection(
 		expandedKeys = expandedKeys,
 		onToggleExpanded = onToggleExpanded,
 		decorFor = { row -> trackRowDecorOf(projection.ownerKindByRowKey[row.key], icons, colors) },
-		// Clicking a mark selects it AND scrubs to it: selection is what Delete acts on, and scrubbing is
-		// how you land the pose exactly on a key without hunting with the slider.  The two never conflict,
-		// so doing both is strictly more useful than choosing.
-		//
-		// SHIFT+click is the exception on both counts: it TOGGLES rather than replaces (toggle, not
-		// add-only, because it is the only gesture that can take a single mark back OUT of a selection
-		// without starting over), and it does NOT scrub - building a multi-key selection is a selection
-		// act, and having the pose jump to each mark on the way would fight the very comparison the
-		// selection is being built for.  The marquee stays add-only, which is the convention for a
-		// region gesture; a click is where toggling belongs.
+		// Plain click selects and scrubs; Shift+click toggles selection without moving the pose.
 		onMarkClick = { row, mark, additive ->
 			// A summary mark stands for every child key stacked at that value, so clicking it selects all
 			// of them - which is what makes Delete and the arrow nudges work on a folded group too.
@@ -197,11 +165,7 @@ internal fun KeyformSheetSection(
 				// Nothing follows a shift-click, so it records a step of its own.
 				onSelectedKeysChange(selectionAfterAdditiveClick(selectedKeys, clicked))
 			} else if (session != null && liveParams != null) {
-				// ONE undo step for the whole click, named for the selection rather than for the scrub it
-				// implies: the user clicked a keyframe, and the pose landing on it is the consequence.
-				// Recorded through the session rather than staged behind liveParams.commit because a click on
-				// the key the pose ALREADY sits on moves nothing - the pose commit would short-circuit and the
-				// selection would never reach history at all.
+				// Record through the session so clicking an already-current key still creates a history entry.
 				liveParams.preview(parameter.id, mark.position)
 				session.selectKeysAtPose(clicked, session.pose.value + (parameter.id to mark.position))
 			} else {
@@ -226,22 +190,14 @@ internal fun KeyformSheetSection(
 		// One undo step per gesture, at its end - the same contract a slider drag has.
 		onTrackScrubEnd = { _, _ ->
 			liveParams?.commit(setOf(parameter.id))
-			// CONFIRM the selection the press staged (see EditorSession.stageKeySelection): a no-op when the
-			// commit above folded it into the scrub's step, and a step of its own when the commit declined
-			// because the pose never moved.  Read live rather than from `selectedKeys`, which is this
-			// composition's snapshot of a selection the press has since changed.
+			// Confirm the staged selection in case commit() skipped when the pose did not change.
 			session?.setKeySelection(session.keySelection.value)
 		},
 		// The ruler moves the playhead and nothing else, so the selected keys can be looked at from another pose.
 		onRulerScrub = scrubTo,
 		onRulerScrubEnd = { liveParams?.commit(setOf(parameter.id)) },
 		rulerSnapTargets = { scrubSnapTargets(projection.rows, projection.groupRowKeys) },
-		// A drag works on the selection, and a mark that is not selected is selected as the drag starts:
-		// its keys replace the selection, as a click on it would.  STAGED, so the release records that
-		// selection and the move as one step.  The whole selection then follows the mark under the hand
-		// rather than snapping to it on release, which is what makes a group drag read as moving keys
-		// instead of as a deferred command.  The model is untouched until the release; only what is DRAWN
-		// moves.  Edit mode changes no key, so there the lane gets no drag handlers and a mark only selects.
+		// Dragging an unselected mark stages it as the selection so the drag and selection share one undo step.
 		onMarkDrag =
 			if (keysEditable) {
 				{ row, mark, at ->
@@ -289,11 +245,7 @@ internal fun KeyformSheetSection(
 			} else {
 				null
 			},
-		// Publishing the hovered row is what lets `I` / `Alt+I` aim at a track the way they already aim at a
-		// Properties row: point at it and press.  The projection maps the row back to what it edits; a row
-		// with no track ref (a group header, a blend-shape binding) publishes nothing, so the shortcut
-		// falls through to its notice rather than acting on something it cannot address.  The hover carries
-		// THIS section's parameter - the selection's active member can be the other axis of a linked pad.
+		// Publish the hovered track for I / Alt+I shortcuts, carrying this section's parameter id.
 		onLaneBounds = { row, bounds -> onLaneBounds(row, bounds) },
 		onLaneHover = { row, hit ->
 			projection.tracksByRowKey[row.key]?.let { track ->
@@ -329,16 +281,12 @@ internal fun KeyformSheetSection(
 }
 
 /**
- * A row's icon: its owner's, on a group row, and none on any other.
+ * Returns the icon decor for a row; only group rows carry an owner icon.
  *
- * Only group rows carry an icon: they are the rows that name a thing in the rig.  A channel track names a
- * property, and several of those (opacity, draw order) have no icon in the set - giving some of them art
- * and not others would read as a missing glyph rather than a category.
- *
- * @param KeyformOwnerKind? ownerKind The owner kind behind a group row, or null for any other row.
- * @param UmamoIcons        icons     The icon set.
- * @param UmamoColors       colors    The palette.
- * @return TrackRowDecor The row's decor.
+ * @param KeyformOwnerKind? ownerKind Owner kind for a group row, or null.
+ * @param UmamoIcons        icons     Icon set.
+ * @param UmamoColors       colors    Color palette.
+ * @return TrackRowDecor Row decor.
  */
 private fun trackRowDecorOf(ownerKind: KeyformOwnerKind?, icons: UmamoIcons, colors: UmamoColors): TrackRowDecor =
 	when (ownerKind) {
@@ -368,13 +316,10 @@ internal fun EmptySectionNotice(message: String, labelColumnWidth: Dp) {
 }
 
 /**
- * What a section with no rows says: that the filters hide them, or that nothing is keyed.
+ * Returns the empty-section message, distinguishing filtered-out rows from unkeyed parameters.
  *
- * "Nothing is keyed" and "you hid it" are opposite diagnoses, and only one of them is the user's own doing -
- * saying the first while a filter is eating the rows sends them looking for a rig problem that is not there.
- *
- * @param Boolean hiddenByFilter Whether the filters dropped rows that would otherwise be listed.
- * @return String The notice.
+ * @param Boolean hiddenByFilter True when filters dropped rows that would otherwise be shown.
+ * @return String Localized notice.
  */
 @Composable
 internal fun emptySectionMessage(hiddenByFilter: Boolean): String =

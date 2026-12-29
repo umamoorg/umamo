@@ -9,9 +9,8 @@ import kotlin.test.assertSame
 import kotlin.test.assertTrue
 
 /**
- * Pins the overlay layout's addressing and its pairing rule: offsets follow the overlay's mesh order
- * over the residents' vertex counts, and a mesh whose resident disagrees is kept as it was last drawn where
- * the store still holds it, or else left out without shifting what follows.
+ * Tests overlay layout offset assignment and pairing: mismatched meshes stay held when the store
+ * still holds their previous draw, and are otherwise skipped without shifting subsequent offsets.
  */
 class OverlayLayoutTest {
 	private val first = DrawableId("first")
@@ -55,7 +54,7 @@ class OverlayLayoutTest {
 		assertEquals(1, unflaggedLayout.placed.size, "empty face flags pair with any triangle count")
 	}
 
-	/** A mesh that was drawn stays as it was, at its own place and with its own counts, so what follows keeps its place too. */
+	/** Held meshes keep their previous counts and offset so subsequent meshes do not shift. */
 	@Test
 	fun aMismatchedMeshThatWasDrawnIsHeldInPlace() {
 		val drawnMesh = mesh(second, 3, faceCount = 1)
@@ -74,7 +73,7 @@ class OverlayLayoutTest {
 		assertEquals(13, layout.totalVertexCount)
 	}
 
-	/** A face count that disagrees holds the mesh too: an edit can add faces and no vertex. */
+	/** Face count mismatches also hold a mesh because edits can add faces without adding vertices. */
 	@Test
 	fun aFaceCountMismatchHoldsTheDrawnMesh() {
 		val drawnMesh = mesh(first, 4, faceCount = 2)
@@ -84,7 +83,7 @@ class OverlayLayoutTest {
 		assertFalse(planOverlayLayout(overlay(MeshOverlayKind.Edit, drawnMesh), mapOf(first to 4), mapOf(first to 2), drawn).placed.single().held, "a mesh that fits is never held")
 	}
 
-	/** The store holds a mesh's positions at one place only, and a drawable that is gone takes its cage with it. */
+	/** Meshes are not held if their offset moved or their drawable was removed. */
 	@Test
 	fun aDrawnMeshIsNotHeldAwayFromItsPlaceNorWithoutItsDrawable() {
 		val drawn = mapOf<ElementOwner, OverlayPlacement>(ElementOwner.Drawable(second) to OverlayPlacement(mesh(second, 3, faceCount = 1), second, 4))

@@ -38,7 +38,7 @@ object ProgressLabels {
 	/** Packing the atlas. */
 	const val ATLAS_PACKING = "progress.atlas.packing"
 
-	/** Reading what another running editor copied. */
+	/** Reading a shared clipboard copy from another editor instance. */
 	const val CLIPBOARD_READING = "progress.clipboard.reading"
 
 	/** Exporting the model to a file; one argument, the file's name. */

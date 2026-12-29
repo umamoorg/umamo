@@ -29,11 +29,11 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 /**
- * Pins a paste whose parent deformer was deleted since the copy: the objects go to the nearest parent left and stay
- * where they were drawn.
+ * Verifies pasting objects whose parent deformer was deleted since copy:
+ * they reparent to the nearest remaining ancestor and keep their evaluated positions.
  */
 class PasteObjectsTest {
-	/** Copies [copied], deletes [deleted], and pastes. */
+	/** Copies [copied], deletes [deleted], and pastes the copy. */
 	private fun EditorSession.pasteAfterDeleting(copied: List<SelectionTarget>, deleted: List<SelectionTarget>) {
 		val objects = assertNotNull(model.value.objectCopyOf(copied))
 		setSelection(Selection(deleted.toSet(), deleted.last()))
@@ -69,7 +69,7 @@ class PasteObjectsTest {
 		assertStayed(before, session.model.value, listOf("palm"))
 	}
 
-	/** The original was kept in place by the delete, and its copy lands on it. */
+	/** Copy lands at the same world position as the original kept in place by the delete. */
 	@Test
 	fun aCopyOfArtThatWasLeftBehindLandsOnIt() {
 		val session = EditorSession(StructureTestRig.model())
@@ -87,10 +87,7 @@ class PasteObjectsTest {
 		expected.forEachIndexed { index, value -> assertTrue(abs(value - actual[index]) <= 0.01f, "component $index at $pose: $value and ${actual[index]}") }
 	}
 
-	/**
-	 * Pastes [copied] of the rig into a document that has a bone of its own, a parameter P up to 2, and its world origin
-	 * 60 to the right of the rig's and 30 above it.
-	 */
+	/** Pastes [copied] from the rig into a document with parameter `P` up to 2 and world origin offset by (+60, +30). */
 	private fun pastedElsewhere(vararg copied: SelectionTarget): PuppetModel {
 		val there = StructureTestRig.model().copy(worldOriginX = 500f, worldOriginZ = -400f)
 		val bone = there.deformerById.getValue(arm) as Deformer.Rotation
@@ -112,7 +109,7 @@ class PasteObjectsTest {
 		return session.model.value
 	}
 
-	/** Asserts [names] are drawn at P = [value] 60 to the right of where the rig has them at P = [originalValue], and 30 up. */
+	/** Asserts [names] at `P = [value]` appear (+60, +30) from the original rig at `P = [originalValue]`. */
 	private fun assertDrawnBesideTheOriginals(pasted: PuppetModel, names: List<String>, value: Float, originalValue: Float = value) {
 		val originals = StructureTestRig.placesAt(StructureTestRig.model(), mapOf(StructureTestRig.parameterId to originalValue))
 		val places = StructureTestRig.placesAt(pasted, mapOf(StructureTestRig.parameterId to value))
@@ -139,7 +136,7 @@ class PasteObjectsTest {
 			assertDrawnBesideTheOriginals(withoutParents, listOf("caged", "palm", "spin", "cuff"), value)
 		}
 
-		// This document's P goes further, and there the objects hold the shape they had at the end of theirs.
+		// Beyond the source parameter range, pasted objects clamp to the boundary shape.
 		assertDrawnBesideTheOriginals(whole, everything, value = 2f, originalValue = 1f)
 	}
 }

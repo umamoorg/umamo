@@ -16,16 +16,13 @@ import org.umamo.runtime.model.looseEdgesOf
 import org.umamo.runtime.model.storedToArtAffineForTile
 
 /*
- * The mesh-topology half of the CMO3 export reconcile.  A drawable whose triangulation changed gets a
- * new GEditableMesh2 identity surface (point mirror, fresh vertex uids, the edges), which
- * the rest of the document hangs off, and its glues are re-bound to the new vertex ids.  A mesh of a
- * skinning chain takes its vertex uids from its chain's table instead, so the chain's meshes still share them,
- * and the texture coordinates its chain already stores for a vertex, so its copies of a vertex still agree.  A deform
- * path over a mesh follows its vertices to their new ids, and is left out when they are other vertices.
+ * Mesh-topology lowering for CMO3 export reconcile.  Rebuilds GEditableMesh2 identity data (point
+ * mirror, vertex uids, edges) when triangulation changes and rebinds glues to the new uid tables.
+ * Skinning-chain meshes draw uids and stored UVs from their chain tables; deform paths are updated
+ * or released when vertex topology changes.
  *
- * The drawables pass runs on one instance from start to end: it names the drawables it is about to
- * rewrite, rewrites them, then settles, so a glue between two rewritten drawables is bound once both
- * carry their new tables.
+ * One instance spans the drawables pass: expected rewrites are registered up front so glues between
+ * two rewritten drawables rebind once both carry their new tables.
  */
 internal class Cmo3MeshTopologyLowering(
 	context: Cmo3ExportContext,
@@ -60,11 +57,7 @@ internal class Cmo3MeshTopologyLowering(
 	}
 
 	/**
-	 * Re-binds every glue still left to a partner whose topology pass never ran, against the tables the
-	 * graph holds now - the binding it would have had without the wait, notice included.
-	 *
-	 * Before that, a chain's mesh whose vertex ids change and whose own topology pass never ran is given its new ids,
-	 * and its glues are bound to them: nothing else of it changed, and the ids alone tie it to its chain.
+	 * Rebinds deferred glues and applies pending vertex-id updates for renumbered chain meshes.
 	 */
 	fun settleTopologyRewrites() {
 		pendingTopology.clear()
@@ -93,12 +86,12 @@ internal class Cmo3MeshTopologyLowering(
 	}
 
 	/**
-	 * Writes an editable mesh's vertex ids, and gives them to the deform paths over it.
+	 * Writes an editable mesh's vertex ids and updates any deform paths referencing them.
 	 *
-	 * @param CArtMeshSource source       The drawable's graph source.
-	 * @param GEditableMesh2 editableMesh Its editable mesh.
-	 * @param IntArray       uids         The id of each vertex.
-	 * @param Int            nextUid      The id counter.
+	 * @param CArtMeshSource source       Drawable graph source.
+	 * @param GEditableMesh2 editableMesh Editable mesh.
+	 * @param IntArray       uids         Vertex uid table.
+	 * @param Int            nextUid      Next uid counter value.
 	 */
 	private fun writeVertexIds(source: CArtMeshSource, editableMesh: GEditableMesh2, uids: IntArray, nextUid: Int) {
 		// CMO3: GEditableMesh2 fields pointUid and nextPointUid.
@@ -110,13 +103,11 @@ internal class Cmo3MeshTopologyLowering(
 	}
 
 	/**
-	 * Rewrites a drawable's topology surface: indices, canvas positions, UVs, and the full
-	 * GEditableMesh2 rebuild (point mirror, freshly minted vertex uids, every edge once), then re-binds every
-	 * glue touching the drawable to the new uid table; a glue whose partner's own topology pass is still to come
-	 * is left to that pass, which re-binds it against both new tables.
+	 * Rewrites a drawable's topology arrays and GEditableMesh2 surface, then rebinds touching glues
+	 * (deferring any glue whose partner's topology pass is still pending).
 	 *
-	 * @param CArtMeshSource source         The drawable's graph source.
-	 * @param Drawable       editedDrawable The edited drawable.
+	 * @param CArtMeshSource source         Drawable graph source.
+	 * @param Drawable       editedDrawable Edited drawable.
 	 * @return Boolean True on success.
 	 */
 	fun lowerMeshTopology(source: CArtMeshSource, editedDrawable: Drawable): Boolean {
@@ -135,11 +126,7 @@ internal class Cmo3MeshTopologyLowering(
 			deformPaths.release(source, skinnedNameByMesh[editedDrawable.id] ?: editedDrawable.name)
 		}
 
-		// CMO3: CArtMeshSource fields indices / positions / uvs.  The positions are CANVAS-frame
-		// in every official file, and mesh.positions is the canvas editable mesh by the runtime's
-		// contract (a MOC3 import derives it through :render's restMeshesToCanvasSpace at load); the
-		// editor's atlas and mesh-edit views read this field as canvas geometry.  The forms are the
-		// keyform lowering's, rebuilt from mesh.localPositions.
+		// CMO3: CArtMeshSource fields indices / positions / uvs (canvas-frame positions; keyform forms use localPositions).
 		source.indices = mesh.indices.copyOf()
 		editor.ensureChildSlot(source, "CArtMeshSource", "indices", "keyforms")
 		source.positions = mesh.positions.copyOf()
@@ -188,15 +175,12 @@ internal class Cmo3MeshTopologyLowering(
 				continue
 			}
 
-			// A partner whose uid table is still missing is a fresh shell whose own topology pass is
-			// later in this same export - ITS re-bind loop covers this glue with both tables minted,
-			// so a premature attempt here would only raise a spurious notice.
+			// A partner with no uid table yet is a fresh shell rewritten later in this pass.
 			if (uidTableOf(glue.meshA) == null || uidTableOf(glue.meshB) == null) {
 				continue
 			}
 
-			// A partner whose topology pass is still to come holds its OLD uid table until then, and
-			// its own pass re-binds this glue against both new tables.
+			// Defer until the partner's pass writes its new uid table.
 			if (glue.meshA in pendingTopology || glue.meshB in pendingTopology) {
 				deferredGlues.add(glue)
 
@@ -292,7 +276,7 @@ internal class Cmo3MeshTopologyLowering(
 	private fun editableEdges(mesh: DrawableMesh): ShortArray {
 		val indices = mesh.indices
 		val sides = IntArray(indices.size * 2) { end -> (end / 2).let { corner -> if (end % 2 == 0) indices[corner] else indices[corner / 3 * 3 + (corner + 1) % 3] } }
-		// Against no triangles at all, every distinct edge comes out.
+		// Passing empty triangles keeps every distinct edge.
 		val edges = looseEdgesOf(sides + mesh.looseEdges, IntArray(0), mesh.vertexCount)
 
 		return ShortArray(edges.size) { end -> edges[end].toShort() }

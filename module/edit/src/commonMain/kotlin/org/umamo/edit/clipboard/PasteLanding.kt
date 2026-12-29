@@ -13,49 +13,44 @@ import org.umamo.runtime.model.PartId
 import org.umamo.runtime.model.PuppetModel
 
 /**
- * Where pasted parts and drawables go in the parts tree.  Warps and bones are not in it, so all a landing decides for
- * those is which deformer they are listed after, and never their parent.
+ * Destination in the parts tree for pasted parts and drawables.  For deformers, determines only list order (not parent).
  */
 sealed interface PasteLanding {
 	/**
-	 * Each right after the object it was copied from.
+	 * Immediately after each original item.
 	 *
-	 * @property Map<SelectionTarget, SelectionTarget> lastPaste What an earlier paste made of each copied object, to go
-	 *   after instead, where the model still has it.  Empty for none.
+	 * @property Map<SelectionTarget, SelectionTarget> lastPaste Items created by an earlier paste to insert after
+	 *   instead, if still present.
 	 */
 	data class BesideOriginals(val lastPaste: Map<SelectionTarget, SelectionTarget> = emptyMap()) : PasteLanding
 
-	/** Each back where it was copied from. */
+	/** Back at each item's original tree position. */
 	data object WhereCopiedFrom : PasteLanding
 
 	/**
-	 * At the end of a part.
+	 * At the end of [partId].
 	 *
-	 * @property PartId partId The part.
+	 * @property PartId partId Target part.
 	 */
 	data class IntoPart(val partId: PartId) : PasteLanding
 
 	/**
-	 * Right after a drawable, in whatever holds it.
+	 * Immediately after [drawableId] inside its container.
 	 *
-	 * @property DrawableId drawableId The drawable.
+	 * @property DrawableId drawableId Anchor drawable.
 	 */
 	data class AfterDrawable(val drawableId: DrawableId) : PasteLanding
 }
 
 /**
- * Where a paste goes when [active] is the active object.
+ * Chooses a [PasteLanding] for the current [active] object.  Copied originals and items from [lastPaste] are never
+ * treated as paste containers, preventing repeated pastes from nesting inside the previous copy.
  *
- * What was copied, and what the last paste made of it, never counts as a place to paste into: a part pasted twice would
- * otherwise go inside its own first copy, which the first paste left active.
- *
- * @param ObjectCopy                            objects   The copied objects.
- * @param SelectionTarget?                      active    The active object, or null for none.
- * @param Map<SelectionTarget, SelectionTarget> lastPaste What the last paste of [objects] made of each, or empty when
- *   there was none.
- * @param CopiedFrom                            from      The document [objects] are from.  In another one, an object with
- *   the id of a copied one is a place to paste into like any other.
- * @return PasteLanding Where the paste goes.
+ * @param ObjectCopy                            objects   Copied objects.
+ * @param SelectionTarget?                      active    Active target, or null.
+ * @param Map<SelectionTarget, SelectionTarget> lastPaste Previous paste mapping for [objects], or empty.
+ * @param CopiedFrom                            from      Origin document context.
+ * @return PasteLanding Chosen landing.
  */
 fun pasteLandingFor(
 	objects: ObjectCopy,
@@ -72,14 +67,14 @@ fun pasteLandingFor(
 	}
 
 /**
- * Where [landing] puts the topmost pasted parts and drawables.  Objects from another document have no original here and
- * no place they were copied from, so where [landing] names either they go to the end of the top level.
+ * Computes parts-tree insertions for the top-level items in [objects].  Cross-document items without a target slot
+ * append to the top level.
  *
- * @param PasteLanding landing Where the paste goes.
- * @param ObjectCopy   objects The copied objects.
- * @param CopiedFrom   from    The document they are from.
- * @param Function     copyOf  The pasted form of a copied part or drawable, or null when it is not pasted.
- * @return List<OrgInsertion> The insertions, in the order the objects were in.
+ * @param PasteLanding landing Chosen landing.
+ * @param ObjectCopy   objects Copied objects.
+ * @param CopiedFrom   from    Origin document context.
+ * @param Function     copyOf  Maps a copied node to its pasted node, or null if omitted.
+ * @return List<OrgInsertion> Insertions in source order.
  */
 internal fun PuppetModel.insertionsAt(landing: PasteLanding, objects: ObjectCopy, from: CopiedFrom, copyOf: (OrgChild) -> OrgChild?): List<OrgInsertion> {
 	val containers = containerByChild()
@@ -87,19 +82,19 @@ internal fun PuppetModel.insertionsAt(landing: PasteLanding, objects: ObjectCopy
 	val lastAfter = HashMap<OrgChild, OrgChild>()
 
 	/**
-	 * The place right after a part or drawable.
+	 * Returns the container and slot immediately after [child], or null if unlisted.
 	 *
-	 * @param OrgChild? child The part or drawable, or null for none.
-	 * @return Pair<PartId?, OrgSlot>? What holds it and the slot after it, or null when the tree does not list it.
+	 * @param OrgChild? child Anchor node, or null.
+	 * @return Pair<PartId?, OrgSlot>? Container and slot, or null.
 	 */
 	fun after(child: OrgChild?): Pair<PartId?, OrgSlot>? = if (child != null && child in containers) containers[child] to OrgSlot.After(child) else null
 
 	/**
-	 * The place a part or drawable was copied from: after the nearest one that was before it, itself first, and at the
-	 * start when none of those is left.
+	 * Resolves [original]'s saved tree position, falling back to the nearest surviving earlier sibling or container
+	 * start.
 	 *
-	 * @param OrgChild original The copied part or drawable.
-	 * @return Pair<PartId?, OrgSlot> The part and the slot in it, or the end of the top level when that part is gone.
+	 * @param OrgChild original Copied node.
+	 * @return Pair<PartId?, OrgSlot> Container and slot, or top-level end if the container is missing.
 	 */
 	fun whereCopiedFrom(original: OrgChild): Pair<PartId?, OrgSlot> {
 		val place = objects.places[original]?.takeIf { originalsAreHere } ?: return null to OrgSlot.End
@@ -119,21 +114,20 @@ internal fun PuppetModel.insertionsAt(landing: PasteLanding, objects: ObjectCopy
 				is PasteLanding.AfterDrawable -> after(OrgChild.Drawable(landing.drawableId)) ?: (null to OrgSlot.End)
 			}
 
-		// Several that go after the same one keep their order, so each goes after the one before it.
+		// Chain insertions sharing an anchor so pasted siblings keep their original order.
 		OrgInsertion(container, child, if (slot is OrgSlot.After) OrgSlot.After(lastAfter.put(slot.anchor, child) ?: slot.anchor) else slot)
 	}
 }
 
 /**
- * This model's deformers with the pasted ones among them.  Each is listed after what an earlier paste made of it, else
- * after its original, else after the nearest deformer that was before that one, and first when none of those is left.
- * One from another document has no original here, and goes to the end instead.
+ * Merges pasted deformers into this model's deformer list, placing same-document copies after their previous copy or
+ * original (or nearest preceding deformer) and cross-document copies at the end.
  *
- * @param Map<DeformerId, Deformer> pastedByOriginal The pasted deformers, by what each was copied from.
- * @param PasteLanding              landing          Where the paste goes.
- * @param List<DeformerId>          orderWhenCopied  Every deformer their document had when they were copied, in order.
- * @param CopiedFrom                from             The document they are from.
- * @return List<Deformer> The deformers.
+ * @param Map<DeformerId, Deformer> pastedByOriginal Pasted deformers keyed by source id.
+ * @param PasteLanding              landing          Chosen landing.
+ * @param List<DeformerId>          orderWhenCopied  Source document deformer order.
+ * @param CopiedFrom                from             Origin document context.
+ * @return List<Deformer> Merged deformer list.
  */
 internal fun PuppetModel.deformersWith(
 	pastedByOriginal: Map<DeformerId, Deformer>,
@@ -163,7 +157,7 @@ internal fun PuppetModel.deformersWith(
 	return if (originalsAreHere) besideNone + besideAnother else besideAnother + besideNone
 }
 
-/** This part or drawable as a selection names it. */
+/** This node as a [SelectionTarget]. */
 private val OrgChild.target: SelectionTarget
 	get() =
 		when (this) {

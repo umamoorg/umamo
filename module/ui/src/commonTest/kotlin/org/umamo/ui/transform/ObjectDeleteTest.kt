@@ -204,7 +204,7 @@ class ObjectDeleteTest {
 		assertFalse(partOnly.deleteSelectionKeepingRest())
 	}
 
-	/** Unlike the command, an Outliner row's delete takes parts: Delete keeps what is in them, and all of it is one step. */
+	/** An Outliner row's delete accepts parts, keeps their contents, and runs as one undo step. */
 	@Test
 	fun anOutlinerRowsDeleteTakesSeveralObjectsAndUngroupsTheirParts() {
 		val targets = arrayOf(SelectionTarget.Part(partId), drawable("left"), deformer(arm))
@@ -227,7 +227,7 @@ class ObjectDeleteTest {
 		assertSame(before, session.model.value)
 	}
 
-	/** Delete Hierarchy takes what is in the parts too, and the other objects as Delete does. */
+	/** Delete Hierarchy deletes part contents too, while leaving deformer children intact. */
 	@Test
 	fun anOutlinerRowsDeleteHierarchyTakesWhatThePartsHold() {
 		val targets = arrayOf(SelectionTarget.Part(partId), deformer(arm))

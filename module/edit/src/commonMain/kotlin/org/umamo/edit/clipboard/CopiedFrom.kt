@@ -6,24 +6,21 @@ import org.umamo.runtime.model.ParameterId
 import org.umamo.runtime.model.PuppetModel
 
 /**
- * The document copied objects are from, seen from the one they are pasted into.  It decides what an id in the copy means.
+ * Origin document of copied objects relative to the paste target, determining how copied ids are resolved.
  */
 sealed interface CopiedFrom {
-	/** The same document, where an id still names the object it named when it was copied. */
+	/** Same document; copied ids refer to the original objects. */
 	data object ThisDocument : CopiedFrom
 
 	/**
-	 * Another document, where the same id says nothing: that one's Warp_001 is not this one's.  Only a parameter is still
-	 * told by its id, since ParamAngleX means the same in every puppet.
+	 * A different document; object ids are unrelated except for parameters, whose ids carry meaning across puppets.
 	 *
-	 * @property PuppetModel        opened              The document pasted into, as it was opened.  No pasted object takes
-	 *   the id of one it held, deleted since or not, because an export patches the opened file by id and would write the
-	 *   pasted object over the old one.
-	 * @property Map                art                 What is known of the pixels of every tile in the copy, by the id it
-	 *   was copied with.
-	 * @property Set<ParameterId>   claimedParameterIds The ids a parameter that needs a new one must not be given: the
-	 *   session's own claimedParameterIds.
-	 * @property MatchingParameters matchingParameters  What happens with a parameter both documents have.
+	 * @property PuppetModel        opened              Target document as opened.  Pasted objects avoid its ids (even
+	 *   deleted ones) so export patching does not overwrite existing entries.
+	 * @property Map                art                 Pixel metadata for each copied tile, keyed by its source id.
+	 * @property Set<ParameterId>   claimedParameterIds Parameter ids already reserved by the session and unavailable for
+	 *   newly generated parameters.
+	 * @property MatchingParameters matchingParameters  How to handle parameters that exist in both documents.
 	 */
 	class AnotherDocument(
 		val opened: PuppetModel,
@@ -34,11 +31,11 @@ sealed interface CopiedFrom {
 }
 
 /**
- * What a paste has to know of the pixels of a tile copied in another document, which only its caller can read.
+ * Pixel metadata for a tile copied from another document.
  *
- * @property AtlasTileId pastedId    The id the tile takes when it is added.  It is made from the pixels, so the document has
- *   it only for the same art, from a paste before this one.
- * @property String      contentHash The content hash of the pixels, as [ArtSourceLayer.contentHash] holds it.
+ * @property AtlasTileId pastedId    Content-derived tile id assigned on import; matches an existing tile only if
+ *   identical art was already pasted.
+ * @property String      contentHash Hash of the tile pixels, matching [ArtSourceLayer.contentHash].
  */
 class CopiedTile(
 	val pastedId: AtlasTileId,
@@ -46,14 +43,14 @@ class CopiedTile(
 )
 
 /**
- * What a paste from another document does with a parameter both documents have.
+ * Policy for parameters present in both the source and target documents during a cross-document paste.
  *
- * @property String choiceKey The key the strip's Matching Parameters row stores for it.
+ * @property String choiceKey Key stored by the Matching Parameters option strip.
  */
 enum class MatchingParameters(val choiceKey: String) {
-	/** The pasted objects are keyed on this document's parameter. */
+	/** Bind pasted objects to the target document's existing parameter. */
 	UseDocuments("useDocuments"),
 
-	/** The copied parameter is added as well, under a new id and name, and the pasted objects are keyed on that. */
+	/** Import the copied parameter under a new id and name, and bind pasted objects to it. */
 	AddAsNew("addAsNew"),
 }

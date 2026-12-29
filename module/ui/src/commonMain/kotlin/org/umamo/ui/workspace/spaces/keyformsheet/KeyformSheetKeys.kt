@@ -13,11 +13,11 @@ import org.umamo.runtime.model.Parameter
 internal class SheetKeys(val keys: List<Triple<KeyformTrackRef, Parameter, Int>>)
 
 /**
- * The key of an object's group row in the keyform sheet.  A glue goes by the two meshes it joins, because its place in
- * the list of glues changes when another is removed.
+ * Returns the keyform sheet group row key for [owner].
+ * Glues are keyed by their mesh pair because list indices shift on removal.
  *
- * @param KeyformOwner owner The object.
- * @return String The row's key.
+ * @param KeyformOwner owner Track owner.
+ * @return String Row key.
  */
 internal fun sheetRowKeyOf(owner: KeyformOwner): String =
 	when (owner) {

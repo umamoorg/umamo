@@ -28,15 +28,13 @@ import org.umamo.runtime.model.channelTrackOf
  */
 
 /**
- * One track with the form type it holds: what it is keyed with, and how its forms blend, add up, and are written back.
- * For an edit that authors the forms of any track, whichever kind it is.
+ * Track descriptor bundling a track's grid, optional unkeyed form, interpolator, addition rule, and write-back function.
  *
- * @property KeyformGrid<TForm>?     grid         The track's keys, or null while it has none.
- * @property TForm?                  unkeyedForm  What the track shows while it has no keys, or null for a deformer, whose
- *   shape is only in its keys.
- * @property FormInterpolator<TForm> interpolator Blends two of its forms.
- * @property FormAddition<TForm>     addition     Adds the difference between two of its forms to a third.
- * @property Function                withGrid     The model with this track keyed by the grid it is handed.
+ * @property KeyformGrid<TForm>?     grid         The track's keys, or null while unkeyed.
+ * @property TForm?                  unkeyedForm  The value shown while unkeyed, or null for deformers.
+ * @property FormInterpolator<TForm> interpolator Blends two forms.
+ * @property FormAddition<TForm>     addition     Applies form deltas onto another form.
+ * @property Function                withGrid     Returns the model with this track keyed by the given grid.
  */
 internal class TrackForms<TForm>(
 	val grid: KeyformGrid<TForm>?,
@@ -47,10 +45,10 @@ internal class TrackForms<TForm>(
 )
 
 /**
- * [track] with the form type it holds.
+ * Returns the [TrackForms] descriptor for [track], or null if its owner or channel is absent.
  *
  * @param KeyformTrackRef track The track.
- * @return TrackForms? The track, or null when its owner is not in this model or has no such channel or shape.
+ * @return TrackForms? The track descriptor, or null.
  */
 internal fun PuppetModel.trackFormsOf(track: KeyformTrackRef): TrackForms<*>? =
 	when (track) {
@@ -120,8 +118,8 @@ fun PuppetModel.withTrackKeyRemoved(track: KeyformTrackRef, parameter: Parameter
 	}
 
 /**
- * This model with several of [track]'s keys removed from [parameter]'s axis.  Removing all of them leaves a track keyed
- * on other parameters too, or the shape of a deformer, as it is at the parameter's default, also when it has no key there.
+ * Removes several keys from [track] on [parameter]'s axis.  When removing every key from a multi-axis track or a
+ * deformer, inserts a key at the parameter default first so the remaining form matches the default pose.
  *
  * @param KeyformTrackRef track      The track to edit.
  * @param Parameter       parameter  The parameter whose axis to remove from.
@@ -136,7 +134,7 @@ fun PuppetModel.withTrackKeysRemoved(track: KeyformTrackRef, parameter: Paramete
 		return withTrackKeysRemovedInTurn(track, parameter, removed)
 	}
 
-	// The axis goes with its second to last key and leaves the form of the last, so the last has to be one at the default.
+	// Collapsing the axis leaves the last key's form, so keep the form at the default value.
 	val withDefault = trackFormsOf(track)?.withKeyBlendedAt(parameter.id, parameter.default) ?: this
 	val keysWithDefault = withDefault.trackKeysOn(track, parameter) ?: return this
 	val atDefault = nearestKeyIndex(keysWithDefault, parameter.default)
@@ -145,34 +143,31 @@ fun PuppetModel.withTrackKeysRemoved(track: KeyformTrackRef, parameter: Paramete
 }
 
 /**
- * This model with several of [track]'s keys removed from [parameter]'s axis one by one, highest first, so that no
- * removal renumbers a key still to be removed.
+ * Removes keys from [track] one by one from highest index to lowest so earlier removals do not renumber later indices.
  *
  * @param KeyformTrackRef track      The track to edit.
  * @param Parameter       parameter  The parameter whose axis to remove from.
- * @param List<Int>       keyIndices The keys' ordinals on that axis, each once.
+ * @param List<Int>       keyIndices The distinct key ordinals on that axis.
  * @return PuppetModel The model with the keys removed, or this on a refusal.
  */
 private fun PuppetModel.withTrackKeysRemovedInTurn(track: KeyformTrackRef, parameter: Parameter, keyIndices: List<Int>): PuppetModel =
 	keyIndices.sortedDescending().fold(this) { current, keyIndex -> current.withTrackKeyRemoved(track, parameter, keyIndex) }
 
 /**
- * The parameter values [track] has keys at on [parameter]'s axis.
+ * Returns the key values along [parameter]'s axis for [track], or null if unkeyed on that parameter.
  *
  * @param KeyformTrackRef track     The track to read.
  * @param Parameter       parameter The parameter whose axis to read.
- * @return FloatArray? The values in order, or null when the track is not keyed on the parameter.
+ * @return FloatArray? The sorted key values, or null.
  */
 private fun PuppetModel.trackKeysOn(track: KeyformTrackRef, parameter: Parameter): FloatArray? = trackGridOf(this, track)?.let { grid -> grid.axes.getOrNull(grid.axisIndexOf(parameter.id))?.keys }
 
 /**
- * The model with a key added to this track at [value], holding what the track does there at every key of its other
- * parameters.
+ * Inserts a shape-preserving key at [value] on [parameterId], returning null if no key was added.
  *
- * @param ParameterId parameterId The parameter to add it on.
- * @param Float       value       The parameter value of the key.
- * @return PuppetModel? The model with the key, or null when nothing is added: there is one already or one too close to
- *   tell apart, or the track is missing forms.
+ * @param ParameterId parameterId The parameter to insert on.
+ * @param Float       value       The parameter value for the new key.
+ * @return PuppetModel? The updated model, or null if a key already exists there, is too close to distinguish, or the track has no grid.
  */
 private fun <TForm> TrackForms<TForm>.withKeyBlendedAt(parameterId: ParameterId, value: Float): PuppetModel? {
 	val inserted = grid?.withKeyInserted(parameterId, value, interpolator)

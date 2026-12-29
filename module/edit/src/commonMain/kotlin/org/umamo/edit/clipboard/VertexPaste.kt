@@ -23,49 +23,39 @@ import org.umamo.runtime.model.storedToArtAffineForTile
 import kotlin.math.hypot
 
 /*
- * Copied vertices put into a mesh.
- *
- * In the mesh they were copied from they are copies of the original vertices, with what those hold now.  In any other
- * they are new vertices of that mesh, which move with it: each blends the keys, blend shapes, and weights of the mesh
- * where it lands, and gets the texture coordinates of the art there.
- *
- * They can also take the place of that other mesh.  They move the same way then, and its glue goes to the ones that are
- * where its glued vertices were.  A glued vertex with none there stays in the mesh without a face, since the glue would
- * be lost with it, and the drawable it is glued to still follows it.
+ * Pastes copied vertices into a drawable mesh.  In the source mesh, vertices duplicate their originals.  In another mesh,
+ * vertices blend attributes from the landing surface (and can optionally replace existing topology while transferring
+ * glued vertices).
  */
 
-/** How far past its art, in the art's own pixels, a vertex is before it counts as outside.  A mesh cut to the art's edge rounds by less. */
+/** Tolerance past an artwork edge, in art pixels, before a vertex counts as outside. */
 private const val ART_EDGE_TOLERANCE = 0.1f
 
-/** How close to a glued vertex of the mesh it replaces, in pixels, a pasted one is to take over its glue. */
+/** Maximum distance, in pixels, for a replacement vertex to take over an existing glued vertex. */
 private const val GLUE_TAKEOVER_DISTANCE = 0.05
 
 /**
- * What a paste of vertices does with a mesh they were not copied from.
+ * How pasted vertices interact with an existing target mesh.
  *
- * @property String choiceKey The key the strip's Existing Mesh row stores for it.
+ * @property String choiceKey Key stored for the settings strip's Existing Mesh row.
  */
 enum class ExistingMesh(val choiceKey: String) {
-	/** The pasted vertices are added to it. */
+	/** Appends pasted vertices to the target mesh. */
 	Keep("keep"),
 
-	/** The pasted vertices take its place. */
+	/** Replaces the target mesh topology with the pasted geometry. */
 	Replace("replace"),
 }
 
 /**
- * Copied vertices ready to go into a mesh.
+ * Prepared vertex paste ready to apply to a mesh.
  *
- * @property DrawableId       drawableId      The drawable whose mesh it is.
- * @property TopologyOpResult result          The edit that puts them in, the last vertices of the mesh.  It has them on the
- *   mesh, and not yet at [places].
- * @property FloatArray       places          Where each is to be drawn at the default pose, x right and z up.
- * @property Int              outsideArtCount How many of them are past the edge of the drawable's art.  None for a mesh they
- *   were copied from, or a drawable whose art is not known.
- * @property Boolean          canReplaceMesh  Whether they can take the place of the mesh: they have a face, and it is not the
- *   one they were copied from.
- * @property Set<Int>         gluedOffFaces   The glued vertices that this paste leaves without a face, as the mesh numbered
- *   them before.
+ * @property DrawableId       drawableId      Target drawable id.
+ * @property TopologyOpResult result          Topology edit appending the pasted vertices at the end of the mesh.
+ * @property FloatArray       places          Desired default-pose world positions (x right, z up).
+ * @property Int              outsideArtCount Count of pasted vertices outside the drawable's artwork bounds.
+ * @property Boolean          canReplaceMesh  Whether the copy contains faces and targets a different mesh.
+ * @property Set<Int>         gluedOffFaces   Original glued vertex indices left unattached to faces after replacement.
  */
 class VertexPaste(
 	val drawableId: DrawableId,
@@ -75,25 +65,21 @@ class VertexPaste(
 	val canReplaceMesh: Boolean = false,
 	val gluedOffFaces: Set<Int> = emptySet(),
 ) {
-	/** The index of the first pasted vertex in the edited mesh. */
+	/** Index of the first pasted vertex in the edited mesh. */
 	val firstPasted: Int get() = result.edit.newMesh.vertexCount - places.size / 2
 }
 
 /**
- * Works out a paste of copied vertices, with their faces and edges, into a drawable's mesh.
+ * Prepares a paste of [copy] into [drawableId]'s mesh at its original default-pose world positions (shifted by origin
+ * delta for cross-document copies).
  *
- * They go where they were drawn at the copy.  From another document that is as far from the world origin as there.
- *
- * @param DrawableId   drawableId          The drawable.
- * @param VertexCopy   copy                The vertices.
- * @param Boolean      fromAnotherDocument Whether they were copied in another document, whose ids mean nothing here.
- * @param FloatArray   world               Where each vertex of the drawable's mesh is drawn at the default pose, x right and z
- *   up.
- * @param Function     joinRestsOf         Where each vertex of that mesh would rest under a deformer it is not weighted to
- *   (x, y pairs; NaN if unreachable), or null if unavailable.
- * @param ExistingMesh existingMesh        What becomes of the mesh.  It is always kept when it is the one they were copied
- *   from, or when they have no face.
- * @return VertexPaste? The paste, or null when the mesh has no face large enough to put anything on.
+ * @param DrawableId   drawableId          Target drawable id.
+ * @param VertexCopy   copy                Copied vertices and topology.
+ * @param Boolean      fromAnotherDocument Whether [copy] originated in another document.
+ * @param FloatArray   world               Default-pose world positions (x right, z up) of the target mesh.
+ * @param Function     joinRestsOf         Rest-position provider for uninfluenced deformers, or null.
+ * @param ExistingMesh existingMesh        Whether to keep or replace a different target mesh when faces are present.
+ * @return VertexPaste? Prepared paste, or null if the target mesh cannot accept the paste.
  */
 fun PuppetModel.vertexPasteInto(
 	drawableId: DrawableId,
@@ -119,19 +105,16 @@ fun PuppetModel.vertexPasteInto(
 }
 
 /**
- * The paste into a mesh the vertices are not from.
+ * Prepares a paste onto a different mesh, falling back to single heaviest-vertex sources if blended skin binding fails.
  *
- * Where a deformer has no place for a vertex that is to be blended with its members, every pasted vertex takes all it
- * holds from the one vertex it is nearest to by weight instead, which needs no such place.
- *
- * @param Drawable     drawable     The drawable.
- * @param DrawableMesh mesh         Its mesh.
- * @param VertexCopy   copy         The vertices.
- * @param FloatArray   places       Where they go.
- * @param FloatArray   world        Where the mesh's vertices are drawn.
- * @param Function     joinRestsOf  Rests for vertices of the mesh as in [vertexPasteInto].
- * @param ExistingMesh existingMesh What becomes of the mesh, as in [vertexPasteInto].
- * @return VertexPaste? The paste, or null when the mesh has no face large enough to put anything on.
+ * @param Drawable     drawable     Target drawable.
+ * @param DrawableMesh mesh         Target mesh.
+ * @param VertexCopy   copy         Copied vertices and topology.
+ * @param FloatArray   places       Destination default-pose world positions.
+ * @param FloatArray   world        Target mesh world positions.
+ * @param Function     joinRestsOf  Rest-position provider for uninfluenced deformers.
+ * @param ExistingMesh existingMesh Whether to keep or replace the target mesh.
+ * @return VertexPaste? Prepared paste, or null if the target mesh cannot accept the paste.
  */
 private fun PuppetModel.pasteOnto(
 	drawable: Drawable,
@@ -174,11 +157,10 @@ private fun PuppetModel.pasteOnto(
 	val edges = if (replaces) pastedEdges else mesh.looseEdges + pastedEdges
 
 	/**
-	 * The edit that gives the pasted vertices what [sources] name, but for those that take over a glued vertex and with it
-	 * all that one holds.
+	 * Builds the topology edit from [sources], preserving original vertices for any that take over glue.
 	 *
-	 * @param List<VertexSource> sources One per pasted vertex.
-	 * @return MeshTopologyEdit? The edit, or null when it can't be made.
+	 * @param List<VertexSource> sources Vertex sources for the pasted vertices.
+	 * @return MeshTopologyEdit? Built edit, or null if construction fails.
 	 */
 	fun editWith(sources: List<VertexSource>): MeshTopologyEdit? {
 		val everySource = keptSources + sources.mapIndexed { index, source -> takenOver[index]?.let { vertexIndex -> VertexSource.FromOld(vertexIndex) } ?: source }
@@ -201,14 +183,13 @@ private fun PuppetModel.pasteOnto(
 }
 
 /**
- * Which pasted vertices take over the glue of a vertex they land on.  Each takes over one at most, and the closest pairs
- * go first.
+ * Greedily pairs each glued vertex with the closest eligible pasted vertex within [GLUE_TAKEOVER_DISTANCE].
  *
- * @param List<Int>  glued  The glued vertices.
- * @param FloatArray world  Where the mesh's vertices are drawn.
- * @param IntArray   takers The pasted vertices that can take over glue, as places in the copy.
- * @param FloatArray places Where the pasted vertices go.
- * @return Map<Int, Int> The glued vertex each one takes over, by its place in the copy.
+ * @param List<Int>  glued  Glued vertex indices on the target mesh.
+ * @param FloatArray world  Target mesh world positions.
+ * @param IntArray   takers Pasted vertex positions eligible to take over glue.
+ * @param FloatArray places Pasted vertex world positions.
+ * @return Map<Int, Int> Map from pasted position index to taken-over glued vertex index.
  */
 private fun glueTakenOver(glued: List<Int>, world: FloatArray, takers: IntArray, places: FloatArray): Map<Int, Int> {
 	val within =
@@ -230,26 +211,26 @@ private fun glueTakenOver(glued: List<Int>, world: FloatArray, takers: IntArray,
 }
 
 /**
- * This blend with all of its weight on the vertex that has the most.
+ * Collapses this blend to weight 1 on its heaviest contributing vertex.
  *
- * @return VertexSource.Weighted The blend of one vertex.
+ * @return VertexSource.Weighted Single-vertex source.
  */
 private fun VertexSource.Weighted.heaviestAlone(): VertexSource.Weighted = VertexSource.Weighted(intArrayOf(oldIndices[weights.indices.maxBy { term -> weights[term] }]), floatArrayOf(1f))
 
 /**
- * These vertex indices, counted from another first vertex.
+ * Offsets every index in this array by [first].
  *
- * @param Int first The index the vertex at 0 has.
- * @return IntArray The indices.
+ * @param Int first Index offset.
+ * @return IntArray Shifted indices.
  */
 private fun IntArray.shiftedBy(first: Int): IntArray = IntArray(size) { index -> this[index] + first }
 
 /**
- * How many texture coordinates are past the edge of a drawable's art.
+ * Counts how many stored UVs fall outside [drawable]'s artwork bounds by more than [ART_EDGE_TOLERANCE].
  *
- * @param Drawable   drawable The drawable.
- * @param FloatArray uvs      The texture coordinates, as its mesh stores them.
- * @return Int How many, 0 when the drawable has no tile to go by.
+ * @param Drawable   drawable Target drawable.
+ * @param FloatArray uvs      Stored mesh UVs.
+ * @return Int Out-of-bounds count, or 0 if no tile is bound.
  */
 private fun PuppetModel.outsideArtCountOf(drawable: Drawable, uvs: FloatArray): Int {
 	val tile = drawable.atlasTileId?.let(atlas.tileById::get) ?: return 0

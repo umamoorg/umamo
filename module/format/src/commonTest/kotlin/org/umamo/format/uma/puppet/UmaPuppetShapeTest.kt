@@ -52,9 +52,9 @@ class UmaPuppetShapeTest {
 	private fun withDrawable(drawable: UmaDrawable): UmaPuppet = UmaPuppet(drawables = listOf(drawable))
 
 	/**
-	 * The triangle with loose edges beside it.
+	 * Builds the sample triangle mesh with the given loose edges attached.
 	 *
-	 * @param IntArray looseEdges Two vertices per edge.
+	 * @param IntArray looseEdges Pairs of vertex indices, one pair per edge.
 	 * @return UmaMesh The mesh.
 	 */
 	private fun withLooseEdges(vararg looseEdges: Int): UmaMesh = UmaMesh(canvasPositions = positions, localPositions = positions, uvs = positions.copyOf(), indices = intArrayOf(0, 1, 2), looseEdges = looseEdges)

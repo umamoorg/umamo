@@ -27,16 +27,10 @@ import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
-/**
- * A row's context menu: which entries each kind of row offers, and that every entry acts on the row, or on everything
- * selected when the row is one of several that are.
- */
+/** Verifies outliner row context menu items and single-row versus multi-selection behavior. */
 @OptIn(ExperimentalTestApi::class)
 class OutlinerMenuTest {
-	/**
-	 * A part offers Cut, Copy, Paste, Select Hierarchy, the two toggles, Rename, Add Warp Deformer, then Delete and
-	 * Delete Hierarchy, in that order.
-	 */
+	/** Part context menu lists its entries in declared order. */
 	@Test
 	fun aPartsMenuListsEveryEntryInOrder() =
 		runComposeUiTest {
@@ -93,7 +87,7 @@ class OutlinerMenuTest {
 			assertTrue(deformerOf(harness, OutlinerIds.neck).isVisible, "the menu entry flips the one row")
 		}
 
-	/** A synthetic row names no entity, so it opens no menu. */
+	/** Synthetic rows represent no model entity and open no context menu. */
 	@Test
 	fun aSyntheticRowOpensNoMenu() =
 		runComposeUiTest {
@@ -126,7 +120,7 @@ class OutlinerMenuTest {
 			assertEquals(SelectionTarget.Part(OutlinerIds.head), selection.active)
 		}
 
-	/** Delete on a part ungroups it: its contents rise into its parent, in its place, as one undo step. */
+	/** Delete ungroups a part, hoisting its children into its parent as one undo step. */
 	@Test
 	fun deleteOnAPartUngroupsIt() =
 		runComposeUiTest {
@@ -160,7 +154,7 @@ class OutlinerMenuTest {
 			assertEquals(listOf(OrgChild.Drawable(OutlinerIds.loose), OrgChild.Part(OutlinerIds.limbs)), model.rootChildren)
 		}
 
-	/** Copy takes the row the menu is opened on and not the selection, and Paste goes to the row it is picked on. */
+	/** Copy acts on the clicked row without modifying selection; Paste inserts at the clicked row. */
 	@Test
 	fun copyAndPasteActOnTheRow() =
 		runComposeUiTest {
@@ -188,7 +182,7 @@ class OutlinerMenuTest {
 			)
 		}
 
-	/** A deformer's row offers all three, and a paste picked on it does not go under it. */
+	/** Deformers offer Cut, Copy, and Paste; pasting on a deformer inserts as a sibling. */
 	@Test
 	fun aDeformersRowCopiesAndPastes() =
 		runComposeUiTest {
@@ -221,7 +215,7 @@ class OutlinerMenuTest {
 		return selection
 	}
 
-	/** Cut on one of several selected rows takes them all, as Ctrl+X does, and puts them back with a paste. */
+	/** Cut on a selected row removes all selected rows as one undo step. */
 	@Test
 	fun cutOnASelectedRowTakesEverySelectedOne() =
 		runComposeUiTest {
@@ -238,7 +232,7 @@ class OutlinerMenuTest {
 			assertEquals(cursorBefore + 1, harness.historyCursor, "one undo step")
 		}
 
-	/** Delete ungroups the part and Delete Hierarchy, offered on the drawable's row for the part's sake, does not. */
+	/** Delete ungroups selected parts while Delete Hierarchy removes their subtrees. */
 	@Test
 	fun deleteOnASelectedRowTakesEverySelectedOne() {
 		for (hierarchy in listOf(false, true)) {
@@ -261,7 +255,7 @@ class OutlinerMenuTest {
 		}
 	}
 
-	/** The toggles leave everything selected as the row clicked ends up, and Select Hierarchy takes every subtree. */
+	/** Visibility, selectability, and Select Hierarchy act on all selected rows when invoked on a selected row. */
 	@Test
 	fun theTogglesAndSelectHierarchyOnASelectedRowTakeEverySelectedOne() =
 		runComposeUiTest {
@@ -285,7 +279,7 @@ class OutlinerMenuTest {
 			assertEquals(selection.targets + setOf(SelectionTarget.Drawable(OutlinerIds.chest), SelectionTarget.Drawable(OutlinerIds.hand)), harness.session.selection.value.targets)
 		}
 
-	/** On a row that is not selected every entry is that row's, whatever else is selected. */
+	/** Context menu actions on an unselected row leave the current selection unchanged. */
 	@Test
 	fun anUnselectedRowsEntriesLeaveTheSelectionAlone() =
 		runComposeUiTest {
@@ -315,7 +309,7 @@ class OutlinerMenuTest {
 			assertTrue(renameFieldOpen())
 		}
 
-	/** The menu's toggles act on the row alone: no Shift, so nothing under it is touched. */
+	/** Context menu toggles affect only the target row without cascading to descendants. */
 	@Test
 	fun theMenuTogglesActOnTheRowAlone() =
 		runComposeUiTest {
@@ -334,17 +328,13 @@ class OutlinerMenuTest {
 			assertTrue(drawableOf(harness, OutlinerIds.eye).isSelectable)
 		}
 
-	/**
-	 * Add Warp Deformer reads the session as the menu opens, not as the row last composed: a row that a selection
-	 * made elsewhere leaves alone still offers it enabled for that selection, and a row the mode switch leaves alone
-	 * stops listing it outside Object mode.
-	 */
+	/** Add Warp Deformer checks session selection and mode when the menu opens, not at row composition time. */
 	@Test
 	fun createWarpReadsTheSessionAsTheMenuOpens() =
 		runComposeUiTest {
 			val harness = mountOutliner(model = withAMeshOnTheEye())
 
-			// The Loose row composed with nothing selected, and selecting the eye recomposes nothing on it.
+			// Loose row composed with empty selection; selecting Eye does not recompose Loose.
 			harness.session.setSelection(Selection(setOf(SelectionTarget.Drawable(OutlinerIds.eye)), SelectionTarget.Drawable(OutlinerIds.eye)))
 			waitForIdle()
 			secondaryClickAt(rowBox(OutlinerNames.LOOSE).center)

@@ -294,7 +294,7 @@ data class Drawable(
 	 * session-created copy (Object-mode duplicate) carries its source's id here and the renderer
 	 * resolves the atlas through it; a copy of a copy inherits the original.  It is a key into that
 	 * mapping, not a reference to a live drawable: deleting the source keeps the copy's key, and the copy
-	 * keeps its art.  A drawable over a tile that is on a page needs no key, since the tile says which page.
+	 * keeps its art.  A drawable bound to a placed tile resolves its page through the tile and needs no key here.
 	 * UMA persists it (docs/format/UMA.md §4.6); no Cubism format does.
 	 */
 	val textureSourceId: DrawableId? = null,
@@ -416,9 +416,9 @@ fun PuppetModel.visibleDeformerIds(): Set<DeformerId> {
 	 * @return Boolean True when shown.
 	 */
 	fun partShown(partId: PartId?): Boolean =
-		when {
-			partId == null -> true
-			partId in reached -> partId in shownParts
+		when (partId) {
+			null -> true
+			in reached -> partId in shownParts
 			else -> partById[partId]?.isVisible ?: true
 		}
 

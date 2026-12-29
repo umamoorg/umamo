@@ -32,22 +32,22 @@ import kotlin.test.assertSame
 import kotlin.test.assertTrue
 
 /**
- * Pins what vertices get from a mesh they were not copied from, and when a mesh counts as the one they were.
+ * Verifies cross-mesh vertex attribute transfer and mesh-identity checks.
  *
- * The mesh is the 3x3 grid of the regeneration tests, drawn at ten pixels to a pixel of its art, so a place is written
- * as the point of the art it is over.
+ * Uses the 3x3 grid from [RegenerationFixtures] scaled by 10x so test coordinates map directly to
+ * art pixels.
  */
 class VertexPasteTest {
 	private val fixtures = RegenerationFixtures
 	private val target = fixtures.drawableId
 	private val bone = DeformerId("bone")
 
-	/** Where points of the art are drawn, x right and z up. */
+	/** Converts art pixel coordinates to world positions (X right, Z up). */
 	private fun drawnAt(artPoints: FloatArray): FloatArray = FloatArray(artPoints.size) { component -> if (component % 2 == 0) artPoints[component] * 10f else artPoints[component] * -10f }
 
 	private val gridWorld = drawnAt(fixtures.gridPoints)
 
-	/** A copy, from another drawable, of vertices that were drawn over some points of this art. */
+	/** Creates a [VertexCopy] from another drawable placed at [artPoints]. */
 	private fun copyOver(
 		vararg artPoints: Float,
 		triangles: IntArray = intArrayOf(),
@@ -64,7 +64,7 @@ class VertexPasteTest {
 		joinRestsOf: (DeformerId) -> FloatArray? = { null },
 	): VertexPaste? = vertexPasteInto(target, copy, fromAnotherDocument, world, joinRestsOf, existingMesh)
 
-	/** What each pasted vertex blends: the vertices of the mesh, and how much of each. */
+	/** Returns the blend weight map assigned to each pasted vertex. */
 	private fun VertexPaste.blends(): List<Map<Int, Float>> =
 		result.edit.vertexSources.drop(firstPasted).map { source -> assertIs<VertexSource.Weighted>(source).let { blend -> blend.oldIndices.toList().zip(blend.weights.toList()).toMap() } }
 
@@ -76,9 +76,9 @@ class VertexPasteTest {
 
 	private fun assertNear(expected: Float, actual: Float, label: String) = assertTrue(abs(expected - actual) <= 1e-5f, "$label: expected $expected and was $actual")
 
-	// What they get.
+	// Attribute transfer.
 
-	/** Art (24, 8) is in the face of vertices 0, 1, and 4, at a quarter, a half, and a quarter. */
+	/** Art (24, 8) lies inside face (0, 1, 4) with barycentric weights (0.25, 0.5, 0.25). */
 	@Test
 	fun aVertexOnAFaceBlendsTheKeysBlendShapesAndTextureOfItsCorners() {
 		for (atlas in listOf(fixtures.unplacedAtlas(), fixtures.placedAtlas())) {
@@ -108,7 +108,7 @@ class VertexPasteTest {
 		}
 	}
 
-	/** To the bit, so that a layout pasted back over its own mesh has the art it had. */
+	/** Exact vertex hits copy bit-for-bit so pasting back over the same layout preserves attributes. */
 	@Test
 	fun aVertexExactlyOverOneOfTheMeshTakesWhatThatOneHas() {
 		val model = fixtures.model()
@@ -121,7 +121,7 @@ class VertexPasteTest {
 		assertNotNull(edited.geometryGrid).cells.forEach { cell -> assertContentEquals(cell.form.positionDeltas.copyOfRange(8, 10), cell.form.positionDeltas.copyOfRange(18, 20)) }
 	}
 
-	/** Art (40, -8) is past the edge of vertices 1 and 2, a quarter of the way along. */
+	/** Art (40, -8) lies outside edge (1, 2), projecting 25% along it. */
 	@Test
 	fun aVertexOffTheMeshMovesAsItsEdgeDoesAndContinuesTheTexture() {
 		for (atlas in listOf(fixtures.unplacedAtlas(), fixtures.placedAtlas())) {
@@ -136,7 +136,7 @@ class VertexPasteTest {
 		}
 	}
 
-	/** Vertex 9 is on no face, where a pasted one lands: it is no part of the mesh's art. */
+	/** Loose vertex 9 is ignored during face projection. */
 	@Test
 	fun aVertexOnNoFaceIsNothingToLandOn() {
 		val withLoose =
@@ -164,7 +164,7 @@ class VertexPasteTest {
 		assertEquals(model.gluedPairs(), model.withMeshTopologyEdit(target, paste.result.edit).gluedPairs(), "it takes no glue")
 	}
 
-	/** Back faces can be culled, and a mirrored drawable winds the other way than the one its layout was copied from. */
+	/** Mirrored drawables invert triangle winding, so pasted faces flip to match the target mesh. */
 	@Test
 	fun facesThatWindTheOtherWayThanTheMeshAreTurnedOver() {
 		val turned = assertNotNull(fixtures.model().pasteOf(copyOver(8f, 8f, 24f, 8f, 24f, 24f, triangles = intArrayOf(0, 2, 1)))).result.edit.newMesh
@@ -172,9 +172,9 @@ class VertexPasteTest {
 		assertContentEquals(intArrayOf(9, 10, 11), turned.indices.copyOfRange(24, 27))
 	}
 
-	// Weights.
+	// Skin weights.
 
-	/** The model with the target weighted to one bone at vertices 0 and 1. */
+	/** Returns the target model weighted to [bone] at vertices 0 and 1. */
 	private fun skinned(): PuppetModel = fixtures.model().withTarget { drawable -> drawable.copy(skin = SkinBinding(listOf(SkinInfluence(bone, intArrayOf(0, 1), floatArrayOf(1f, 0.8f), floatArrayOf(0f, 0f, 10f, 0f))))) }
 
 	private fun Drawable.weightOf(vertexIndex: Int): Float? = assertNotNull(skin).influences.single().let { influence -> influence.vertices.indexOf(vertexIndex).takeIf { member -> member >= 0 }?.let(influence.weights::get) }
@@ -191,7 +191,7 @@ class VertexPasteTest {
 		assertNull(edited.weightOf(10), "over vertices that are in no group")
 	}
 
-	/** A paste is never refused for its weights: with no rest to blend with, each vertex is weighted as the nearest one is. */
+	/** Without rest positions for blending, each pasted vertex falls back to the nearest vertex's weights. */
 	@Test
 	fun withNoRestForACornerEveryVertexTakesTheNearestOnesWeights() {
 		val model = skinned()
@@ -207,9 +207,9 @@ class VertexPasteTest {
 		}
 	}
 
-	// Where they go, and into what.
+	// Placement and replace mode.
 
-	/** Only another document has a world origin of its own to be as far from. */
+	/** Cross-document pastes preserve distance from the source world origin. */
 	@Test
 	fun fromAnotherDocumentTheyKeepTheirDistanceFromTheWorldOriginInWholePixels() {
 		val model = fixtures.model().copy(worldOriginX = 100.4f, worldOriginZ = -29.6f)
@@ -219,13 +219,13 @@ class VertexPasteTest {
 		assertContentEquals(floatArrayOf(340f, -110f), assertNotNull(model.pasteOf(copy, fromAnotherDocument = true)).places)
 	}
 
-	/** This is how vertices copied in another editor come: without the mesh they are from. */
+	/** Cross-document pastes omit source-mesh topology metadata. */
 	@Test
 	fun fromAnotherDocumentTheirOwnMeshIsNotNeeded() {
 		val model = fixtures.model()
 		val copy = assertNotNull(model.vertexCopyOf(target, intArrayOf(1, 2, 4, 5), intArrayOf(1, 2, 4), intArrayOf(4, 5), gridWorld))
 
-		/** What each vertex of the mesh takes after the paste. */
+		/** Summarizes vertex sources produced by the paste. */
 		fun VertexPaste.sources(): List<Any> = result.edit.vertexSources.map { source -> if (source is VertexSource.Weighted) source.oldIndices.toList() to source.weights.toList() else source }
 
 		val saved = assertNotNull(vertexCopyFrom(copy.world, copy.triangles, copy.looseEdges, copy.worldOriginX, copy.worldOriginZ))
@@ -241,13 +241,13 @@ class VertexPasteTest {
 		}
 	}
 
-	/** Their own mesh gives them what the originals have, wherever they are.  An id says nothing about another document. */
+	/** Direct vertex copying applies only to the exact same mesh topology within the same document. */
 	@Test
 	fun onlyTheirOwnMeshAsItWasNumberedGivesThemWhatTheOriginalsHave() {
 		val model = fixtures.model()
 		val copy = assertNotNull(model.vertexCopyOf(target, intArrayOf(0, 1, 4), intArrayOf(0, 1, 4), intArrayOf(), gridWorld))
 
-		/** Whether the paste copies the original vertices outright. */
+		/** Returns whether the paste copies original vertices directly via [VertexSource.FromOld]. */
 		fun PuppetModel.copiesOriginals(held: VertexCopy, fromAnotherDocument: Boolean = false): Boolean =
 			assertNotNull(pasteOf(held, fromAnotherDocument)).let { paste -> paste.result.edit.vertexSources.drop(paste.firstPasted) == listOf(0, 1, 4).map { original -> VertexSource.FromOld(original) } }
 
@@ -270,9 +270,9 @@ class VertexPasteTest {
 		assertNull(model.pasteOf(copy, world = sliver), "they are under a pixel high, so how the texture goes on can't be told")
 	}
 
-	// In place of the mesh.
+	// Replacing existing mesh.
 
-	/** A copied face away from both glued vertices, with an edge to a vertex of its own. */
+	/** Copied face disjoint from glued vertices, with one loose edge. */
 	private val besideTheGlue = copyOver(2f, 2f, 20f, 2f, 20f, 18f, 8f, 40f, triangles = intArrayOf(0, 1, 2), looseEdges = intArrayOf(2, 3))
 
 	@Test
@@ -301,15 +301,15 @@ class VertexPasteTest {
 		assertEquals(listOf(0, 1), model.withMeshTopologyEdit(target, replacing.result.edit).pairsOfTarget().map { (ours) -> ours }, "each keeps its glue")
 	}
 
-	/** The glue of the target, its own vertex first in each pair, whichever side of the glue it is. */
+	/** Returns target glue pairs normalized with the target vertex first. */
 	private fun PuppetModel.pairsOfTarget(): List<List<Number>> =
 		glues.single().let { glue -> glue.pairs.map { pair -> if (glue.meshA == target) listOf(pair.indexA, pair.indexB, pair.weightA, pair.weightB) else listOf(pair.indexB, pair.indexA, pair.weightB, pair.weightA) } }
 
-	/** The model with the two ends of its glue the other way round. */
+	/** Returns the model with glue endpoints swapped. */
 	private fun PuppetModel.withGlueTurned(): PuppetModel =
 		copy(glues = glues.map { glue -> glue.copy(meshA = glue.meshB, meshB = glue.meshA, pairs = glue.pairs.map { pair -> GluePair(pair.indexB, pair.indexA, pair.weightB, pair.weightA) }) })
 
-	/** Vertex 2 is at art (64, 0) and vertex 4 at (32, 32); a hundredth of a pixel of art is drawn a tenth of a pixel wide. */
+	/** Vertex 2 is at art (64, 0) and vertex 4 at (32, 32); 0.01 art px is 0.1 world px. */
 	@Test
 	fun aPastedVertexTakesOverTheGlueOfTheOneItReplaces() {
 		for (model in listOf(fixtures.model(), fixtures.model().withGlueTurned())) {
@@ -336,7 +336,7 @@ class VertexPasteTest {
 		assertEquals(setOf(2, 4), offFaces.gluedOffFaces, "a vertex on no face holds none by its glue")
 	}
 
-	/** A split mesh keeps such vertices for the drawable at the other end, and they never were part of what is drawn. */
+	/** Split meshes keep loose glued vertices for the partner drawable; they remain untouched on replace. */
 	@Test
 	fun aGluedVertexThatWasOnNoFaceStaysAsItIs() {
 		val withLoose =
@@ -352,7 +352,7 @@ class VertexPasteTest {
 		assertTrue(paste.result.edit.vertexSources.drop(1).all { source -> source is VertexSource.Weighted }, "and none of the pasted ones is it")
 	}
 
-	/** This is what Replace is for: art is imported on a quad, and a layout made elsewhere goes over it. */
+	/** Primary use case for Replace: dropping an external mesh layout over an imported quad. */
 	@Test
 	fun aLayoutInPlaceOfAQuadShowsTheSameArt() {
 		val corners = floatArrayOf(0f, 0f, 64f, 0f, 64f, 64f, 0f, 64f)
@@ -389,7 +389,7 @@ class VertexPasteTest {
 		assertEquals(ExistingMesh.Keep, emptyList<OperatorParameter>().existingMesh())
 	}
 
-	// Off the art.
+	// Bounds reporting.
 
 	@Test
 	fun verticesPastTheEdgeOfTheArtAreCounted() {
@@ -404,7 +404,7 @@ class VertexPasteTest {
 		assertEquals(0, assertNotNull(fixtures.model().copy(atlas = PuppetAtlas()).pasteOf(copy)).outsideArtCount)
 	}
 
-	// The step.
+	// Undo step.
 
 	@Test
 	fun aPasteIsOneStepThatSelectsWhatItAddedInTheModeItWasIn() {

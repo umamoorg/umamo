@@ -7,21 +7,19 @@ import org.umamo.runtime.model.looseEdgesOf
 import org.umamo.runtime.model.meshOf
 
 /**
- * Copied vertices of one mesh, and the faces and edges copied with them.
+ * Copied vertices, triangles, and loose edges from one mesh.  Stores only positions and topology; paste
+ * ([vertexPasteInto]) derives keys, weights, and UVs from the destination mesh.
  *
- * It says where the vertices were and holds nothing else of them: a paste ([vertexPasteInto]) takes their keys, weights,
- * and texture coordinates from the mesh it goes into, as that mesh is by then.
- *
- * @property DrawableId? drawableId      The drawable they were copied from, or null when that is not known ([vertexCopyFrom]).
- * @property IntArray    vertices        Their indices in its mesh, ascending.
- * @property FloatArray  world           Where each was drawn at the default pose: x right and z up, in [vertices]' order.
- * @property IntArray    triangles       The copied faces, three corners each, every corner as a place in [vertices].
- * @property IntArray    looseEdges      The copied edges that are a side of none of [triangles], two places in [vertices] each.
- * @property IntArray    meshIndices     Every triangle of that mesh at the copy.
- * @property IntArray    meshLooseEdges  Every loose edge of that mesh at the copy.
- * @property Int         meshVertexCount How many vertices the mesh had.
- * @property Float       worldOriginX    The world origin of the puppet they were copied from.
- * @property Float       worldOriginZ    That origin's z.
+ * @property DrawableId? drawableId      Source drawable id, or null when reconstructed by [vertexCopyFrom].
+ * @property IntArray    vertices        Source vertex indices, sorted ascending.
+ * @property FloatArray  world           Default-pose world positions (x right, z up) in [vertices]' order.
+ * @property IntArray    triangles       Triangle indices referencing positions in [vertices].
+ * @property IntArray    looseEdges      Non-triangle edge indices referencing positions in [vertices].
+ * @property IntArray    meshIndices     Source mesh triangle indices at copy time.
+ * @property IntArray    meshLooseEdges  Source mesh loose-edge indices at copy time.
+ * @property Int         meshVertexCount Source mesh vertex count at copy time.
+ * @property Float       worldOriginX    Source puppet world origin x.
+ * @property Float       worldOriginZ    Source puppet world origin z.
  */
 class VertexCopy(
 	val drawableId: DrawableId?,
@@ -37,14 +35,14 @@ class VertexCopy(
 )
 
 /**
- * Copies vertices of a drawable's mesh, with some of the faces and edges between them.
+ * Copies vertices and selected faces/edges from a drawable's mesh.
  *
- * @param DrawableId drawableId The drawable.
- * @param IntArray   vertices   The vertices, in any order.
- * @param IntArray   triangles  The faces, three of [vertices] each.
- * @param IntArray   edges      The edges, two of [vertices] each.  Those of [triangles] may be among them.
- * @param FloatArray world      Where each vertex of the whole mesh is drawn at the default pose, x right and z up.
- * @return VertexCopy? The copy, or null when the mesh has none of [vertices].
+ * @param DrawableId drawableId Source drawable id.
+ * @param IntArray   vertices   Vertex indices to copy.
+ * @param IntArray   triangles  Triangle indices referencing [vertices].
+ * @param IntArray   edges      Edge indices referencing [vertices]; triangle edges are filtered out.
+ * @param FloatArray world      Default-pose world positions (x right, z up) for the full mesh.
+ * @return VertexCopy? The copy, or null if no valid vertices exist.
  */
 fun PuppetModel.vertexCopyOf(drawableId: DrawableId, vertices: IntArray, triangles: IntArray, edges: IntArray, world: FloatArray): VertexCopy? {
 	val mesh = meshOf(drawableId) ?: return null
@@ -73,15 +71,14 @@ fun PuppetModel.vertexCopyOf(drawableId: DrawableId, vertices: IntArray, triangl
 }
 
 /**
- * Copied vertices put together again from what was saved of them without the mesh they are from.  They are numbered as a
- * mesh of their own, and can only be pasted into another puppet.
+ * Reconstructs a [VertexCopy] from serialized geometry without source-mesh identity, for cross-document pasting.
  *
- * @param FloatArray world        Where each was drawn at the default pose, x right and z up.
- * @param IntArray   triangles    The faces, three places in [world] each.
- * @param IntArray   looseEdges   The edges that are a side of none of [triangles], two places in [world] each.
- * @param Float      worldOriginX The world origin of the puppet they were copied from.
- * @param Float      worldOriginZ That origin's z.
- * @return VertexCopy? The copy, or null when there are no vertices, or a face or an edge names one that is not there.
+ * @param FloatArray world        Default-pose world positions (x right, z up).
+ * @param IntArray   triangles    Triangle indices referencing positions in [world].
+ * @param IntArray   looseEdges   Loose-edge indices referencing positions in [world].
+ * @param Float      worldOriginX Source puppet world origin x.
+ * @param Float      worldOriginZ Source puppet world origin z.
+ * @return VertexCopy? Reconstructed copy, or null if input counts or indices are invalid.
  */
 fun vertexCopyFrom(world: FloatArray, triangles: IntArray, looseEdges: IntArray, worldOriginX: Float, worldOriginZ: Float): VertexCopy? {
 	val count = world.size / 2
@@ -105,20 +102,18 @@ fun vertexCopyFrom(world: FloatArray, triangles: IntArray, looseEdges: IntArray,
 }
 
 /**
- * Whether the copied vertices still have the indices in [mesh] that they were copied under.  What adds vertices, such as
- * Duplicate, puts them after the others and leaves every triangle and loose edge in place.  What removes some numbers the
- * rest anew.
+ * Returns whether [mesh] still has the same vertex indices, triangles, and loose edges as when this copy was taken.
  *
- * @param DrawableMesh mesh The mesh of the drawable they were copied from, as it is now.
- * @return Boolean True when they do.
+ * @param DrawableMesh mesh Current source mesh.
+ * @return Boolean Whether the original indices remain valid.
  */
 fun VertexCopy.hasIndicesOf(mesh: DrawableMesh): Boolean =
 	mesh.vertexCount >= meshVertexCount && mesh.indices.startsWith(meshIndices) && mesh.looseEdges.startsWith(meshLooseEdges)
 
 /**
- * Whether this array begins with all of another.
+ * Returns whether this array starts with all elements of [start].
  *
- * @param IntArray start The other array.
- * @return Boolean True when it does.
+ * @param IntArray start Expected prefix.
+ * @return Boolean Whether [start] is a prefix of this array.
  */
 private fun IntArray.startsWith(start: IntArray): Boolean = size >= start.size && start.indices.all { index -> this[index] == start[index] }

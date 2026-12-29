@@ -1,26 +1,25 @@
 package org.umamo.runtime.model
 
-/** The loose edges of a mesh that has none: one array, so a reader that compares by identity sees no change. */
+/** Shared empty array for meshes without loose edges so identity checks see no change. */
 val NO_LOOSE_EDGES = IntArray(0)
 
 /**
- * The loose edges among some candidate edges of a mesh: those that are a side of none of its triangles.
+ * Filters [candidates] to valid edges that do not belong to any triangle in [indices].
  *
- * Each edge comes out with its lower vertex first, once, in the order it was first offered.  A candidate that joins a
- * vertex to itself or names a vertex the mesh does not have is left out, so an edit can offer its edges as it
- * renumbered them.
+ * Returns each surviving edge once, low vertex index first, in first-seen order.  Self-loops and
+ * out-of-range vertex indices are discarded.
  *
- * @param IntArray candidates  Two vertices per edge, in either order.
+ * @param IntArray candidates  Vertex index pairs in either vertex order.
  * @param IntArray indices     The mesh's triangle indices.
- * @param Int      vertexCount How many vertices the mesh has.
- * @return IntArray Two vertices per loose edge; [NO_LOOSE_EDGES] when there is none.
+ * @param Int      vertexCount Total vertex count of the mesh.
+ * @return IntArray Vertex index pairs for loose edges, or [NO_LOOSE_EDGES] if none remain.
  */
 fun looseEdgesOf(candidates: IntArray, indices: IntArray, vertexCount: Int): IntArray {
 	if (candidates.isEmpty()) {
 		return NO_LOOSE_EDGES
 	}
 
-	// Holding the triangles' sides from the start leaves out a candidate that is one and a repeated one alike.
+	// Pre-populate triangle edges so both triangle sides and duplicate candidates fail taken.add.
 	val taken = HashSet<Long>(indices.size + candidates.size / 2)
 
 	for (triangleStart in 0..indices.size - 3 step 3) {
@@ -49,10 +48,10 @@ fun looseEdgesOf(candidates: IntArray, indices: IntArray, vertexCount: Int): Int
 }
 
 /**
- * One undirected edge as a single value, the same from either end.
+ * Packs an undirected edge into a canonical key independent of vertex order.
  *
- * @param Int vertexA One end.
- * @param Int vertexB The other.
- * @return Long The value.
+ * @param Int vertexA First vertex index.
+ * @param Int vertexB Second vertex index.
+ * @return Long Canonical edge key.
  */
 private fun edgeKeyOf(vertexA: Int, vertexB: Int): Long = (minOf(vertexA, vertexB).toLong() shl 32) or maxOf(vertexA, vertexB).toLong()

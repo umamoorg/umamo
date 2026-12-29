@@ -18,12 +18,11 @@ import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 
 /**
- * Holds the copy and paste rule to every reference in the model, by reading the model's own classes: each field that
- * holds an id, wherever it is.  A reference added to the model later fails here until the test rig has one and a paste
- * repoints it.
+ * Reflects over [PuppetModel] to verify every id reference field is covered by [ClipboardTestRig]
+ * and properly remapped or cleared during paste.
  */
 class ObjectCopyReferenceTest {
-	/** The fields that hold an id a paste is right to leave alone, each with the reason. */
+	/** ID fields intentionally left unchanged by paste, with reasons. */
 	private val leftAlone =
 		mapOf(
 			"Drawable.textureSourceId" to "a key into the texture pages, which outlives the drawable it names",
@@ -41,16 +40,16 @@ class ObjectCopyReferenceTest {
 			model.drawables.map { drawable -> SelectionTarget.Drawable(drawable.id) } +
 			model.deformers.map { deformer -> SelectionTarget.Deformer(deformer.id) }
 
-	/** An id found in a value, with the class and field that hold it. */
+	/** An id occurrence paired with its declaring `Class.field`. */
 	private data class FoundId(val field: String, val id: Any)
 
-	/** Whether a class is one of the model's typed ids, told by its shape so that a new kind of id counts at once. */
+	/** Detects model typed value-class ids by shape (`raw` property). */
 	private fun isId(type: KClass<*>): Boolean = type.isValue && type.qualifiedName?.startsWith("org.umamo.") == true && stateOf(type).singleOrNull()?.name == "raw"
 
-	/** Whether an id was read from an empty field: reflection hands one over as an id around null, and not as null. */
+	/** Detects nullable value-class ids boxed with a null `raw` field. */
 	private fun isEmpty(id: Any): Boolean = id::class.java.getDeclaredField("raw").apply { isAccessible = true }.get(id) == null
 
-	/** The fields that are a class's state: the ones its constructor takes.  The rest is derived from them. */
+	/** Returns primary-constructor state properties, excluding derived properties. */
 	private fun stateOf(type: KClass<*>): List<KProperty1<out Any, *>> {
 		val parameterNames = type.primaryConstructor?.parameters.orEmpty().mapNotNullTo(HashSet()) { parameter -> parameter.name }
 
@@ -59,7 +58,7 @@ class ObjectCopyReferenceTest {
 
 	private fun nameOf(type: KClass<*>): String = assertNotNull(type.qualifiedName).removePrefix("org.umamo.runtime.model.")
 
-	/** Every field reachable from [root] whose type holds an id, as "Class.field". */
+	/** Recursively collects every field reachable from [root] holding an id, as `Class.field`. */
 	private fun idFieldsOf(root: KClass<*>): Set<String> {
 		val fields = LinkedHashSet<String>()
 		val visited = HashSet<KClass<*>>()
@@ -89,7 +88,7 @@ class ObjectCopyReferenceTest {
 		return fields
 	}
 
-	/** Every id [root] holds, however deep, with the field that holds it. */
+	/** Recursively collects every non-empty id value inside [root] with its declaring field. */
 	private fun idsIn(root: Any): List<FoundId> {
 		val found = ArrayList<FoundId>()
 
@@ -130,7 +129,7 @@ class ObjectCopyReferenceTest {
 		return found
 	}
 
-	/** Every id that names something [model] has. */
+	/** Returns all entity, parameter, tile, and source ids defined in [model]. */
 	private fun heldBy(model: PuppetModel): Set<Any> =
 		buildSet {
 			model.parts.forEach { part -> add(part.id) }
@@ -144,7 +143,7 @@ class ObjectCopyReferenceTest {
 	private fun PuppetModel.pasted(objects: ObjectCopy, from: CopiedFrom = CopiedFrom.ThisDocument): PastedObjects =
 		withObjectsPasted(objects, PasteLanding.BesideOriginals(), from) { _, unwrapped, _ -> unwrapped }
 
-	/** What [pasted] added to the rig that names something else: its parts, drawables, deformers, and glue. */
+	/** Returns the parts, drawables, deformers, and glues added by [pasted]. */
 	private fun objectsIn(pasted: PastedObjects): List<Any> {
 		val copies: Set<Any> = (pasted.drawableCopies.values + pasted.deformerCopies.values + pasted.partCopies.values).toSet()
 
@@ -164,7 +163,7 @@ class ObjectCopyReferenceTest {
 		assertEquals(emptySet(), fields - filled - leftAlone.keys, "fields holding an id that ClipboardTestRig leaves empty")
 	}
 
-	/** Copied alone or together, objects pasted where none of the rest is must name only each other. */
+	/** Objects pasted into an empty model reference only other copied objects. */
 	@Test
 	fun aPasteIntoAnEmptyModelNamesNothingThatIsNotThere() {
 		val empty = PuppetModel(parameters = emptyList(), parts = emptyList(), deformers = emptyList(), drawables = emptyList(), rootChildren = emptyList(), rootPartId = null)
@@ -181,7 +180,7 @@ class ObjectCopyReferenceTest {
 		}
 	}
 
-	/** Copied together and pasted beside the originals, the copies must name each other and never an original. */
+	/** Copying the whole rig produces copies that reference only other copies. */
 	@Test
 	fun aPasteOfEverythingNamesOnlyTheCopies() {
 		val pasted = model.pasted(assertNotNull(model.objectCopyOf(everything)))
@@ -193,10 +192,7 @@ class ObjectCopyReferenceTest {
 		assertEquals(emptyList(), named.filter { found -> found.field !in leftAlone && found.id !in copies })
 	}
 
-	/**
-	 * Pasted from another document that has every id this one has, an object must name only what was copied with it: no
-	 * part, drawable, or deformer by the same id, and none by the key of a texture either.
-	 */
+	/** Cross-document paste references only objects included in the same copy. */
 	@Test
 	fun aPasteFromAnotherDocumentNamesNothingOfThisOne() {
 		for (targets in everything.map { target -> listOf(target) } + listOf(everything)) {
@@ -209,7 +205,7 @@ class ObjectCopyReferenceTest {
 		}
 	}
 
-	/** Added as new, no pasted object may be left on a parameter of this document's. */
+	/** Under [MatchingParameters.AddAsNew], pasted objects reference only newly added parameters. */
 	@Test
 	fun aPasteThatAddsItsParametersNamesNoneOfThisDocuments() {
 		val objects = assertNotNull(model.objectCopyOf(everything))

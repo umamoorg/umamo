@@ -67,8 +67,8 @@ public open class MeshPointRef {
 }
 
 /**
- * The other kind of point reference a deform path's list holds.  It has the fields of a [MeshPointRef] and none of its
- * own; every corpus instance has the point uid -1 and no effect.
+ * Secondary point-reference subtype found in deform path target lists.  Adds no fields over [MeshPointRef];
+ * corpus instances carry `pointUid = -1` and have no effect.
  *
  * @see <a href="https://docs.umamo.org/format/CMO3.md">CMO3.md §3 Deform Paths</a>
  */

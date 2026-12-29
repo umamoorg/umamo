@@ -26,12 +26,7 @@ import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
-/**
- * Pins the ruler of every section, with tracks under it or none: it is always there, dragging it poses the parameter, and
- * it leaves the selected keys alone.
- *
- * Body X runs from -10 to 10 and has keys.  Breath runs from 0 to 1 and has none, so its ruler reads 0, 0.2, 0.4, and on.
- */
+/** Verifies section ruler rendering, pose scrubbing, snapping, and edit-mode gating. */
 @OptIn(ExperimentalTestApi::class)
 class KeyformSheetRulerTest {
 	private fun assertAbout(expected: Float, actual: Float?, tolerance: Float = 0.1f) = assertTrue(actual != null && abs(actual - expected) <= tolerance, "expected about $expected, got $actual")
@@ -55,7 +50,7 @@ class KeyformSheetRulerTest {
 			assertTrue(sheetBoundsOfText("0.4").bottom <= notice.top && breathAt(harness, 0f).x <= notice.left, "and the notice is under it, clear of the label column")
 		}
 
-	/** As a drag on a track does: the pose follows live, and the release is one undo step. */
+	/** Ruler drags preview live and commit as a single undo step on release. */
 	@Test
 	fun draggingItPosesTheParameterAsOneStep() =
 		runComposeUiTest {
@@ -75,7 +70,7 @@ class KeyformSheetRulerTest {
 			assertEquals(PANEL_FIXTURE_POSE, harness.session.pose.value)
 		}
 
-	/** A paste in the middle of a drag would land where the playhead was, not where it is shown. */
+	/** Dragging the ruler sets `pointerHeld` so clipboard paste cannot fire mid-scrub. */
 	@Test
 	fun draggingItHoldsTheClipboardOff() =
 		runComposeUiTest {
@@ -88,7 +83,7 @@ class KeyformSheetRulerTest {
 			assertFalse(harness.keyformSheetViews.pointerHeld())
 		}
 
-	/** The case the ruler is always there for: with its last track cut, the parameter still says where a paste will land. */
+	/** With the last track cut, the ruler still positions the playhead for paste. */
 	@Test
 	fun theLastKeysCutCanBePastedWhereTheRulerPuts() =
 		runComposeUiTest {
@@ -110,7 +105,7 @@ class KeyformSheetRulerTest {
 			assertFalse(showsText(harness.text.sheetNoTracks))
 		}
 
-	/** A parameter whose two ends meet has one value, wherever the ruler is pressed. */
+	/** A zero-range parameter stays unchanged when its ruler is clicked. */
 	@Test
 	fun aParameterWithNoRangeStaysWhereItIs() =
 		runComposeUiTest {
@@ -142,7 +137,7 @@ class KeyformSheetRulerTest {
 			assertEquals(cursorBefore, harness.historyCursor)
 		}
 
-	/** It zooms with the rest of the sheet, and Frame All brings the whole of it back. */
+	/** Frame All resets the sheet window even with no keyed parameters. */
 	@Test
 	fun frameAllReachesASheetWithNothingKeyed() =
 		runComposeUiTest {
@@ -159,7 +154,7 @@ class KeyformSheetRulerTest {
 
 	// With tracks.
 
-	/** A press on empty track drops the selected keys.  The ruler does not, so they can be looked at from another pose. */
+	/** Dragging the ruler keeps selected keys intact. */
 	@Test
 	fun draggingItKeepsTheSelectedKeys() =
 		runComposeUiTest {
@@ -192,7 +187,7 @@ class KeyformSheetRulerTest {
 			assertEquals(8f, harness.committed(PanelIds.bodyX))
 		}
 
-	/** Edit mode shows the rig at rest, and nothing in the sheet may pose it. */
+	/** Edit mode displays the rig at rest, so ruler drags do not pose parameters. */
 	@Test
 	fun inEditModeItPosesNothing() =
 		runComposeUiTest {

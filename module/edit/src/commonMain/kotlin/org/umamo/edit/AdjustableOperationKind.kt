@@ -1,14 +1,14 @@
 package org.umamo.edit
 
-/** Where the rows a rigger sets on the operation strip are kept, for the operation's next run to start from. */
+/** Where operation-strip row settings are stored for the next run. */
 enum class RowMemory {
-	/** The session keeps them as each adjustment lands, and the operation reads them with [SessionToolSettings.adjustedRows]. */
+	/** Stored on the session as each adjustment lands and read via [SessionToolSettings.adjustedRows]. */
 	Session,
 
-	/** The operation writes them to a store of its own, since more than the strip reads them or they outlive the document. */
+	/** Stored elsewhere because it is shared outside the strip or outlives the document. */
 	OwnStore,
 
-	/** Nothing keeps them: each run sets its rows from its gesture, its command, or the Preferences. */
+	/** Not persisted; each run initializes rows from its gesture, command, or preferences. */
 	None,
 }
 

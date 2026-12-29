@@ -55,27 +55,24 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 
 /**
- * Holds every operation on the strip to what its [AdjustableOperationKind] says about its rows: where something keeps
- * them, a row the rigger sets is what the operation's next run starts from.
- *
- * [caseOf] covers the kinds exhaustively, so an operation new to the strip does not compile here until it has a case, and
- * the case fails until its next run reads the rows back.
+ * Verifies that every [AdjustableOperationKind] with persistent row memory initializes subsequent runs from the
+ * values last set in the operation strip.
  */
 class OperationStripMemoryTest {
 	/**
-	 * One operation ready to be run as the app runs it.
+	 * Executable test case for one operation strip entry.
 	 *
-	 * @property EditorSession session         The session, with what the operation acts on selected.
-	 * @property Set<String>   setByTheCommand The keys of the rows the command itself sets, whatever the strip last had.
-	 * @property Function      run             Runs it.
+	 * @property EditorSession session         Session with the operation's target selected.
+	 * @property Set<String>   setByTheCommand Parameter keys initialized by the command instead of remembered state.
+	 * @property Function      run             Invokes the operation.
 	 */
 	private class StripCase(val session: EditorSession, val setByTheCommand: Set<String> = emptySet(), val run: () -> Unit)
 
 	/**
-	 * A session on the skin rig in Object mode with one thing selected.
+	 * Builds an Object-mode session on the skin rig with [target] selected.
 	 *
-	 * @param SelectionTarget target What to select.
-	 * @return EditorSession The session.
+	 * @param SelectionTarget target Target to select.
+	 * @return EditorSession Configured session.
 	 */
 	private fun rigSession(target: SelectionTarget): EditorSession {
 		val rig = SkinTestRig.model()
@@ -86,13 +83,13 @@ class OperationStripMemoryTest {
 	}
 
 	/**
-	 * A session with some of one mesh's or lattice's points selected.
+	 * Builds a session with [points] selected on [owner] in [mode].
 	 *
-	 * @param SelectionTarget target The mesh or the warp.
-	 * @param ElementOwner    owner  The same, as the owner of the points.
-	 * @param EditorMode      mode   The mode to work in.
-	 * @param IntRange        points The points.
-	 * @return EditorSession The session.
+	 * @param SelectionTarget target Drawable or deformer target.
+	 * @param ElementOwner    owner  Element owner corresponding to [target].
+	 * @param EditorMode      mode   Interaction mode to enter.
+	 * @param IntRange        points Vertex indices to select.
+	 * @return EditorSession Configured session.
 	 */
 	private fun pointSession(target: SelectionTarget, owner: ElementOwner, mode: EditorMode, points: IntRange): EditorSession {
 		val session = rigSession(target)
@@ -104,27 +101,27 @@ class OperationStripMemoryTest {
 	}
 
 	/**
-	 * A case that dispatches a command from the shell's own tables.
+	 * Builds a case that runs [commandId] from the command tables.
 	 *
-	 * @param String        commandId The command.
-	 * @param EditorSession session   The session it runs in.
-	 * @return StripCase The case.
+	 * @param String        commandId Command id.
+	 * @param EditorSession session   Target session.
+	 * @return StripCase Constructed case.
 	 */
 	private fun commandCase(commandId: String, session: EditorSession): StripCase = StripCase(session) { everyCommandTable(session).single { command -> command.id == commandId }.handler.run(null) }
 
 	/**
-	 * The case for a weight tool, over the whole skinned strip.
+	 * Builds a weight tool case targeting the skinned strip.
 	 *
-	 * @param String commandId The tool's command.
-	 * @return StripCase The case.
+	 * @param String commandId Weight tool command id.
+	 * @return StripCase Constructed case.
 	 */
 	private fun weightCase(commandId: String): StripCase = commandCase(commandId, rigSession(SelectionTarget.Drawable(SkinTestRig.strip)))
 
 	/**
-	 * A case over one drawable of 64 px disc art, for the operations that read pixels.
+	 * Builds a case with a 64 px disc drawable for pixel-reading operations.
 	 *
-	 * @param Function launcherOf Makes the launcher the command calls, over the session.
-	 * @return StripCase The case.
+	 * @param Function launcherOf Factory returning the launcher to invoke.
+	 * @return StripCase Constructed case.
 	 */
 	private fun artCase(launcherOf: (EditorSession) -> (String?) -> Unit): StripCase {
 		val drawable = GenerateMeshFlowFixtures.quad(GenerateMeshFlowFixtures.drawableA, GenerateMeshFlowFixtures.tileA, 10f, 10f, 54f, 54f)
@@ -137,11 +134,11 @@ class OperationStripMemoryTest {
 	}
 
 	/**
-	 * How to run an operation, or null for one whose rows nothing keeps.
+	 * Returns the strip test case for [kind], or null if [kind] does not remember row values.
 	 *
-	 * @param AdjustableOperationKind kind  The operation.
-	 * @param CoroutineScope          scope Where an operation that works in the background runs.
-	 * @return StripCase? The case, or null.
+	 * @param AdjustableOperationKind kind  Operation kind.
+	 * @param CoroutineScope          scope Coroutine scope for asynchronous operations.
+	 * @return StripCase? Constructed case, or null.
 	 */
 	private fun caseOf(kind: AdjustableOperationKind, scope: CoroutineScope): StripCase? {
 		val art = GenerateMeshFlowFixtures.rasters(GenerateMeshFlowFixtures.tileA to GenerateMeshFlowFixtures.disc())
@@ -277,9 +274,9 @@ class OperationStripMemoryTest {
 	}
 
 	/**
-	 * A row at another value than the one it has, one step away so that the operation still lands under it.
+	 * Returns a copy of this parameter stepped to a neighboring value.
 	 *
-	 * @return OperatorParameter The row.
+	 * @return OperatorParameter Adjusted parameter.
 	 */
 	private fun OperatorParameter.moved(): OperatorParameter =
 		when (this) {
@@ -290,9 +287,9 @@ class OperationStripMemoryTest {
 		}
 
 	/**
-	 * What a row is set to.  Its range is left out, since another row can move it.
+	 * Returns this parameter's current value without its range bounds.
 	 *
-	 * @return Any The value.
+	 * @return Any Parameter value.
 	 */
 	private fun OperatorParameter.setting(): Any =
 		when (this) {
@@ -303,23 +300,23 @@ class OperationStripMemoryTest {
 		}
 
 	/**
-	 * What each row is set to, by its key.
+	 * Maps each parameter key to its current value.
 	 *
-	 * @return Map<String, Any> The settings.
+	 * @return Map<String, Any> Values keyed by parameter key.
 	 */
 	private fun List<OperatorParameter>.settings(): Map<String, Any> = associate { row -> row.key to row.setting() }
 
-	/** Waits for everything the operation launched. */
+	/** Joins child jobs launched by the operation. */
 	private suspend fun CoroutineScope.settle() {
 		coroutineContext.job.children.toList().joinAll()
 	}
 
 	/**
-	 * Runs an operation, sets each of its rows on the strip, takes it back, and runs it again.
+	 * Runs [case], adjusts each strip parameter, undoes, reruns, and returns any mismatched initial values.
 	 *
-	 * @param AdjustableOperationKind kind The operation.
-	 * @param StripCase               case How to run it.
-	 * @return List<String> What is wrong with the rows the second run starts from; empty when nothing is.
+	 * @param AdjustableOperationKind kind Operation kind.
+	 * @param StripCase               case Test case to execute.
+	 * @return List<String> Failure descriptions, or empty on success.
 	 */
 	private suspend fun CoroutineScope.problemsOf(kind: AdjustableOperationKind, case: StripCase): List<String> {
 		val session = case.session
@@ -338,7 +335,7 @@ class OperationStripMemoryTest {
 		for (key in ran.keys) {
 			val rows = live()?.parameters.orEmpty()
 			val moved = rows.single { row -> row.key == key }.moved()
-			// One row can set others (a preset sets the spacings), so a step may land on what the first run had.
+			// Dependent parameters (e.g. presets) may reset other rows, so step again if unchanged.
 			val apart = if (moved.setting() == ran[key]) moved.moved() else moved
 			session.adjustLastOperation(rows.withParameter(key, apart), adjustedKey = key)
 			settle()

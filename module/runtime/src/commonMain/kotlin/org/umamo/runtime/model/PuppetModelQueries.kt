@@ -160,10 +160,10 @@ fun PuppetAtlas.storedToArtAffineForTile(tileId: AtlasTileId): FloatArray? {
 }
 
 /**
- * The inventory row a tile's binding names: the layer as its artwork file had it when the document last read it.
+ * Looks up the source-layer inventory entry referenced by [ref] as of the last file read.
  *
- * @param SourceLayerRef ref The binding.
- * @return ArtSourceLayer? The row, or null when the file or the layer is not listed.
+ * @param SourceLayerRef ref The tile's source-layer binding.
+ * @return ArtSourceLayer? The matching inventory entry, or null if absent.
  */
 fun PuppetModel.artLayerOf(ref: SourceLayerRef): ArtSourceLayer? =
 	sources.firstOrNull { source -> source.id == ref.sourceId }?.layers?.firstOrNull { row -> row.key == ref.layerKey }
