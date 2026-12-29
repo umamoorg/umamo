@@ -60,7 +60,7 @@ class ShellMidiTurnTest {
 			runComposeUiTest {
 				val fileSystem = FakeFileSystem()
 				fileSystem.createDirectories("/config".toPath())
-				val settings = Settings.load(OkioAppStorage(fileSystem, "/config".toPath(), "/data".toPath()), runBlocking { defaultSettingsJson() })
+				val settings = Settings.load(OkioAppStorage(fileSystem, "/config".toPath(), "/data".toPath(), "/cache".toPath()), runBlocking { defaultSettingsJson() })
 				val handle = LiveParamsAdapter(liveParams, session)
 				midi.listen()
 				setContent {

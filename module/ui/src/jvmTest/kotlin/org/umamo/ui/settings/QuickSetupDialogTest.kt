@@ -120,7 +120,7 @@ class QuickSetupDialogTest {
 		val fileSystem = FakeFileSystem()
 		fileSystem.createDirectories("/config".toPath())
 
-		return Settings.load(OkioAppStorage(fileSystem, "/config".toPath(), "/data".toPath()), defaultJson)
+		return Settings.load(OkioAppStorage(fileSystem, "/config".toPath(), "/data".toPath(), "/cache".toPath()), defaultJson)
 	}
 
 	/**

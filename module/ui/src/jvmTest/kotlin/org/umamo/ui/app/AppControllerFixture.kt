@@ -57,7 +57,7 @@ internal class AppControllerFixture(
 		val fileSystem = FakeFileSystem()
 		val configDirectory = "/config".toPath()
 		fileSystem.createDirectories(configDirectory)
-		settings = Settings.load(OkioAppStorage(fileSystem, configDirectory, "/data".toPath()), "{}")
+		settings = Settings.load(OkioAppStorage(fileSystem, configDirectory, "/data".toPath(), "/cache".toPath()), "{}")
 
 		for (commandId in listOf("document.confirmReplace", "document.confirmExit", "document.openFailed", "document.alert", "document.confirm")) {
 			registry.register(Command(commandId, title = null) { argument -> invocations.add(commandId to argument) })

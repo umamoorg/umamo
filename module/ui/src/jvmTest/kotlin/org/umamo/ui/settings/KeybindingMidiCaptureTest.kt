@@ -97,7 +97,7 @@ class KeybindingMidiCaptureTest {
 	private fun mount(test: ComposeUiTest): Settings {
 		val fileSystem = FakeFileSystem()
 		fileSystem.createDirectories("/config".toPath())
-		val settings = Settings.load(OkioAppStorage(fileSystem, "/config".toPath(), "/data".toPath()), defaultJson)
+		val settings = Settings.load(OkioAppStorage(fileSystem, "/config".toPath(), "/data".toPath(), "/cache".toPath()), defaultJson)
 		val registry = CommandRegistry()
 		registry.registerAll(
 			listOf(

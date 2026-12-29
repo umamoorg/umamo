@@ -106,7 +106,7 @@ class KeybindingsSearchUiTest {
 	): PageLabels {
 		val fileSystem = FakeFileSystem()
 		fileSystem.createDirectories("/config".toPath())
-		val settings = Settings.load(OkioAppStorage(fileSystem, "/config".toPath(), "/data".toPath()), runBlocking { defaultSettingsJson() })
+		val settings = Settings.load(OkioAppStorage(fileSystem, "/config".toPath(), "/data".toPath(), "/cache".toPath()), runBlocking { defaultSettingsJson() })
 		beforeMount(settings)
 		val registry = CommandRegistry()
 		registry.registerAll(
