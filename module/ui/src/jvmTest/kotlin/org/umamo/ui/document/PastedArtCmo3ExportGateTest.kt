@@ -155,7 +155,7 @@ class PastedArtCmo3ExportGateTest {
 			}
 		}
 
-	/** Two faces, an edge of no face, and a vertex alone, into a mesh with keys in a warp and into one weighted to bones. */
+	/** Most of a mesh, with an edge of no face and a vertex alone, into one with keys in a warp and into one weighted to bones. */
 	@Test
 	fun verticesPastedIntoAnotherMeshExportAndReopen() =
 		runBlocking {
@@ -169,18 +169,18 @@ class PastedArtCmo3ExportGateTest {
 
 				for (target in listOf(keyed, skinned)) {
 					val source = nearestMeshTo(puppet, target)
-					val copy = facesAnEdgeAndAVertexOf(puppet, source)
+					val copy = mostOf(puppet, source)
 					edit(target.id)
 					session.pasteVertices(copy, fromAnotherDocument = false)
 
 					val mesh = assertNotNull(session.model.value.meshOf(target.id))
 					val before = assertNotNull(target.mesh)
 					assertEquals(before.vertexCount + copy.vertices.size, mesh.vertexCount)
-					assertEquals(before.indices.size + 6, mesh.indices.size)
+					assertEquals(before.indices.size + copy.triangles.size, mesh.indices.size)
 					assertEquals(before.looseEdges.size + 2, mesh.looseEdges.size)
 					val landed = worldsAt(session.model.value, emptyMap(), listOf(target.id)).single().copyOfRange(before.vertexCount * 2, mesh.vertexCount * 2)
 					val miss = worstDrift(listOf(copy.world), listOf(landed))
-					println("[pasted-art] ${file.name}: ${copy.vertices.size} vertices of ${source.name} land in ${target.name} within $miss px")
+					println("[pasted-art] ${file.name}: ${copy.vertices.size} vertices and ${copy.triangles.size / 3} faces of ${source.name} (${source.id.raw}) land in ${target.name} (${target.id.raw}) within $miss px")
 					assertTrue(miss <= 0.1f, "they land where they were copied ($miss px)")
 				}
 
@@ -253,15 +253,16 @@ class PastedArtCmo3ExportGateTest {
 		return candidates.minBy { drawable -> middleOf(drawable).let { (x, z) -> hypot(x - middleX, z - middleZ) } }
 	}
 
-	/** The first and last faces of a mesh, one side of a face that has no corner on them, and a corner of another such face. */
-	private fun facesAnEdgeAndAVertexOf(model: PuppetModel, drawable: Drawable): VertexCopy {
+	/** A mesh without the faces at one of its edges and at one other vertex, and with that edge and that vertex: enough of it to be seen in an editor. */
+	private fun mostOf(model: PuppetModel, drawable: Drawable): VertexCopy {
 		val corners = assertNotNull(drawable.mesh).indices.toList().chunked(3)
-		val faces = corners.first() + corners.last()
-		val edge = corners.first { face -> face.none { corner -> corner in faces } }.take(2)
-		val alone = corners.flatten().first { corner -> corner !in faces && corner !in edge }
-		val vertices = (faces + edge + alone).distinct().sorted()
+		val edge = corners.first().take(2)
+		val besideTheEdge = corners.filter { face -> face.any(edge::contains) }.flatten().toSet()
+		val alone = corners.flatten().last { corner -> corner !in besideTheEdge }
+		val faces = corners.filter { face -> alone !in face && face.none(edge::contains) }.flatten()
+		assertTrue(faces.isNotEmpty(), "probe: ${drawable.id.raw} has faces away from both")
 
-		return assertNotNull(model.vertexCopyOf(drawable.id, vertices.toIntArray(), faces.toIntArray(), edge.toIntArray(), worldsAt(model, emptyMap(), listOf(drawable.id)).single()))
+		return assertNotNull(model.vertexCopyOf(drawable.id, (faces + edge + alone).distinct().toIntArray(), faces.toIntArray(), edge.toIntArray(), worldsAt(model, emptyMap(), listOf(drawable.id)).single()))
 	}
 
 	/** Exports the document to the build folder and opens the file, which has everything in it and exports unedited as itself. */

@@ -16,6 +16,7 @@ Umamo is early alpha.
 * Bones: Object Mode can now grab, rotate, scale, and duplicate whole bones.
 * Bones: Pose Mode can now grab, rotate, and scale bones and key them to parameters.  Insert Key by Type(K) has a new Bone choice.
 * Edit Mode: Copy(Ctrl+C) and Paste(Ctrl+V) for the vertices, edges, and faces of a mesh.
+* Edit Mode: Copy(Ctrl+C) and Paste(Ctrl+V) for bones.
 * Format: CMO3 import and export now handle loose edges that are not part of a face.
 * Format: UMA now stores loose edges that are not part of a face.
 * Format: CMO3 and MOC3 import now reads Cubism skinning back into a single mesh with bone weights instead of separate meshes held together with glue.

@@ -40,6 +40,7 @@ import org.umamo.ui.resources.notice_clipboard_pasted_without_uncopied
 import org.umamo.ui.resources.notice_clipboard_superseded
 import org.umamo.ui.resources.notice_clipboard_unreadable_art
 import org.umamo.ui.resources.notice_clipboard_vertices_not_drawn
+import org.umamo.ui.resources.notice_edit_bone_copy_needs_whole
 import org.umamo.ui.resources.notice_edit_skin_weights_differ
 import org.umamo.ui.resources.notice_import_skinning_kept
 import org.umamo.ui.resources.notice_mesh_skinned
@@ -217,6 +218,7 @@ class NoticeTextTest {
 						noticeText("notice.clipboard.bakedAtlas", emptyList()),
 						noticeText("notice.clipboard.pageArt", emptyList()),
 						noticeText("notice.clipboard.unreadableArt", listOf("3")),
+						noticeText("notice.edit.boneCopyNeedsWhole"),
 					)
 				messages =
 					listOf(
@@ -231,6 +233,7 @@ class NoticeTextTest {
 						stringResource(Res.string.notice_clipboard_baked_atlas),
 						stringResource(Res.string.notice_clipboard_page_art),
 						stringResource(Res.string.notice_clipboard_unreadable_art, 3),
+						stringResource(Res.string.notice_edit_bone_copy_needs_whole),
 					)
 				labels = listOf(changeLabel(ClipboardChange.Cut(emptyList()).labelKey), changeLabel(ClipboardChange.Paste(emptyList()).labelKey))
 				labelTexts = listOf(stringResource(Res.string.history_object_cut), stringResource(Res.string.history_object_paste))
@@ -239,7 +242,7 @@ class NoticeTextTest {
 			waitForIdle()
 
 			assertEquals(messages, shown)
-			assertEquals(11, messages.distinct().size)
+			assertEquals(12, messages.distinct().size)
 			assertEquals(labelTexts, labels)
 		}
 

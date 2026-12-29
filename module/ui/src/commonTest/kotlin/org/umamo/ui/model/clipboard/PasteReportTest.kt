@@ -1,5 +1,6 @@
 package org.umamo.ui.model.clipboard
 
+import org.umamo.edit.EditorMode
 import org.umamo.edit.EditorSession
 import org.umamo.edit.Selection
 import org.umamo.edit.SelectionTarget
@@ -18,6 +19,7 @@ import org.umamo.runtime.model.MeshDeltaForm
 import org.umamo.runtime.model.Parameter
 import org.umamo.runtime.model.ParameterId
 import org.umamo.runtime.model.PuppetModel
+import org.umamo.runtime.model.RotationPivotForm
 import org.umamo.runtime.model.RuntimeTarget
 import org.umamo.runtime.model.WarpLatticeForm
 import org.umamo.storage.LogLevel
@@ -212,6 +214,22 @@ class PasteReportTest {
 		assertEquals(listOf("the pasted objects use WarpQuadTransform, which this puppet's runtime target, Cubism 3.0, does not have"), first.warnings)
 
 		assertEquals("notice.clipboard.pasted" to listOf("1"), session.pasteAndSay(there, listOf(deformer(cage))).notice, "the document has such a warp now")
+	}
+
+	/** The rigger is editing the bones and would look for the new one among them. */
+	@Test
+	fun aBoneThatDoesNotJoinTheOnesBeingEditedIsNamed() {
+		val swinging = KeyformGrid(listOf(KeyformAxis(ParameterId("P"), floatArrayOf(0f, 1f))), listOf(0, 1).map { key -> KeyformCell(intArrayOf(key), RotationPivotForm(700f, 200f, key * 20f, 1f)) })
+		val source = rig.copy(deformers = rig.deformers.map { deformer -> if (deformer is Deformer.Rotation && deformer.id == arm) deformer.copy(geometryGrid = swinging) else deformer })
+		val outOfReach = rig.copy(parameters = rig.parameters.map { parameter -> parameter.copy(default = -1f) })
+
+		fun sessionOverTheArm(): EditorSession = EditorSession(outOfReach).apply { setSelection(Selection(setOf(deformer(arm)), deformer(arm))) }
+
+		val edited = sessionOverTheArm().apply { setMode(EditorMode.Edit) }.pasteAndSay(source, listOf(deformer(arm)))
+		assertEquals("notice.clipboard.pastedNotes" to listOf("1", "1"), edited.notice)
+		assertEquals(listOf("bone 'arm_001' is not drawn at the default pose, so it cannot be edited"), edited.warnings)
+
+		assertEquals(emptyList(), sessionOverTheArm().pasteAndSay(source, listOf(deformer(arm))).warnings, "in Object mode there is nothing to join")
 	}
 
 	/** Nothing can be placed in a warp whose points are all one point, so the paste says whose art moved. */

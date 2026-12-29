@@ -199,14 +199,18 @@ class VertexClipboardCommandsTest {
 	}
 
 	@Test
-	fun noneAppliesOverALatticeOrABone() {
-		for (target in listOf(rig.deformer(rig.cage), rig.deformer(rig.arm))) {
+	fun noneAppliesOverALatticeAndPasteNotOverABone() {
+		val window = Window(overViewport)
+		window.registryOver(editing()).invoke("edit.copy")
+		assertIs<ClipboardContent.Vertices>(window.clipboard.content, "probe: vertices are held")
+
+		for ((target, applying) in listOf(rig.deformer(rig.cage) to emptyList(), rig.deformer(rig.arm) to listOf("edit.copy"))) {
 			val session = rig.sessionSelecting(target)
 			session.setMode(EditorMode.Edit)
 			val owner = assertNotNull(session.meshSelection.value.activeOwner, "probe: the session edits $target")
 			session.setMeshSelection(session.meshSelection.value.copy(elementsByOwner = mapOf(owner to setOf(MeshElement.Vertex(0), MeshElement.Vertex(1)))))
 
-			assertEquals(emptyList(), Window(overViewport).registryOver(session).applying(), "over $target")
+			assertEquals(applying, window.registryOver(session).applying(), "over $target")
 		}
 	}
 

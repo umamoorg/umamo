@@ -1,5 +1,6 @@
 package org.umamo.ui.model.clipboard
 
+import org.umamo.edit.EditorMode
 import org.umamo.edit.EditorSession
 import org.umamo.edit.SelectionTarget
 import org.umamo.edit.clipboard.CopiedFrom
@@ -23,8 +24,9 @@ import org.umamo.ui.transform.reportRehome
 /**
  * Reports a paste that has landed.
  *
- * Into the document the objects were copied from, only what could not be kept is said.  From another one the log also has
- * what was added, matched, and renamed, since none of that can be told from the objects.
+ * Into the document the objects were copied from, only what could not be kept is said, and which bones did not join the
+ * ones being edited.  From another one the log also has what was added, matched, and renamed, since none of that can be
+ * told from the objects.
  *
  * @param EditorSession session     The session of the document pasted into.
  * @param PreparedPaste prepared    The paste.
@@ -34,7 +36,7 @@ import org.umamo.ui.transform.reportRehome
 internal fun reportObjectsPasted(session: EditorSession, prepared: PreparedPaste, landed: PuppetModel, packNotices: List<SourceArtImportNotice> = emptyList()) {
 	val dropped = prepared.objects.droppedReferences
 	val fromAnotherDocument = prepared.from is CopiedFrom.AnotherDocument
-	val findings = if (fromAnotherDocument) keysOutOfReach(prepared) + featuresTheRuntimeLacks(prepared.base, landed) else emptyList()
+	val findings = bonesNotEdited(session, prepared) + if (fromAnotherDocument) keysOutOfReach(prepared) + featuresTheRuntimeLacks(prepared.base, landed) else emptyList()
 
 	if (fromAnotherDocument) {
 		describeArrival(prepared, landed).forEach { line -> UmamoLog.info("paste: $line") }
@@ -172,6 +174,21 @@ private fun objectsWithoutTheirParent(prepared: PreparedPaste): List<String> {
 			pasted.deformerCopies.mapNotNull { (original, copy) -> copied.deformerById.getValue(original).parent?.let { parent -> copy.raw to parent } }
 
 	return children.filter { (_, parent) -> parent !in pasted.deformerCopies }.map { (id, parent) -> "'$id' (was in '${parent.raw}')" }
+}
+
+/**
+ * Words the bones pasted in Edit mode that are not among the ones being edited.
+ *
+ * @param EditorSession session  The session of the document pasted into.
+ * @param PreparedPaste prepared The paste.
+ * @return List<String> A line for each such bone, none in another mode.
+ */
+private fun bonesNotEdited(session: EditorSession, prepared: PreparedPaste): List<String> {
+	if (session.mode.value != EditorMode.Edit) {
+		return emptyList()
+	}
+
+	return (prepared.objects.deformerCopies.values - session.meshSelection.value.boneIds.toSet()).map { boneId -> "bone '${boneId.raw}' is not drawn at the default pose, so it cannot be edited" }
 }
 
 /**
