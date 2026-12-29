@@ -1195,7 +1195,7 @@
 	<string name="notice_clipboard_copied_keys">Copied %1$d key(s).</string>
 	<string name="notice_clipboard_pasted_keys">Pasted %1$d key(s).</string>
 	<string name="notice_clipboard_pasted_keys_in_range">Pasted %1$d key(s).  %2$d would be outside the parameter's range.</string>
-	<string name="notice_clipboard_pasted_keys_that_fit">Pasted %1$d key(s) and left out %2$d.  See the log.</string>
+	<string name="notice_clipboard_pasted_keys_that_fit">Pasted %1$d key(s), but %2$d could not be pasted.  See the log.</string>
 	<!-- Copy and Paste of a mesh's vertices in Edit mode. -->
 	<string name="notice_clipboard_copied_vertices">Copied %1$d vertices.</string>
 	<string name="notice_clipboard_pasted_vertices">Pasted %1$d vertices.</string>
