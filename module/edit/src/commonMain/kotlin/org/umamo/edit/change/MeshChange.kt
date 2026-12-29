@@ -45,12 +45,12 @@ sealed interface MeshChange : Change {
 	}
 
 	/**
-	 * A topology edit of one mesh (duplicate / merge / rip / connect): the vertex count changes, every
+	 * A topology edit of one mesh (duplicate / paste / merge / rip / connect): the vertex count changes, every
 	 * keyform cell's deltas are rebuilt, and the glue pairs remap.  One change kind per operation so the
 	 * history panel names what happened.
 	 *
 	 * @property DrawableId drawableId The drawable whose mesh's topology changed.
-	 * @property String     labelKey   The operation's history label key (change.mesh.duplicate / merge / rip / connect).
+	 * @property String     labelKey   The operation's history label key (change.mesh.duplicate / paste / merge / rip / connect).
 	 */
 	data class TopologyEdit(val drawableId: DrawableId, override val labelKey: String) : MeshChange {
 		override val undoability: Undoability = Undoability.Undoable

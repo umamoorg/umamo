@@ -342,7 +342,7 @@ private fun selectedBoneOwners(model: PuppetModel, selection: Selection, valueOf
  * @param SelectionTarget? target The target, or null.
  * @return Boolean True for a bone.
  */
-private fun PuppetModel.isBone(target: SelectionTarget?): Boolean = target is SelectionTarget.Deformer && deformerById[target.id] is Deformer.Rotation
+internal fun PuppetModel.isBone(target: SelectionTarget?): Boolean = target is SelectionTarget.Deformer && deformerById[target.id] is Deformer.Rotation
 
 /**
  * Whether Edit mode can open on [owner]: a drawable that carries a mesh, a warp with a rest lattice, or a bone the

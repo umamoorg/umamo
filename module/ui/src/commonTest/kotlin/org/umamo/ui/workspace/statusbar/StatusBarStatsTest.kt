@@ -1,5 +1,8 @@
 package org.umamo.ui.workspace.statusbar
 
+import org.umamo.edit.MeshElement
+import org.umamo.edit.MeshSelectMode
+import org.umamo.edit.MeshSelection
 import org.umamo.edit.Selection
 import org.umamo.edit.SelectionTarget
 import org.umamo.runtime.model.BlendMode
@@ -7,6 +10,7 @@ import org.umamo.runtime.model.DeformerId
 import org.umamo.runtime.model.Drawable
 import org.umamo.runtime.model.DrawableId
 import org.umamo.runtime.model.DrawableMesh
+import org.umamo.runtime.model.ElementOwner
 import org.umamo.runtime.model.OrgChild
 import org.umamo.runtime.model.Part
 import org.umamo.runtime.model.PartId
@@ -94,6 +98,20 @@ class StatusBarStatsTest {
 		val puppet = model(listOf(drawable("face", triangleCount = 10)))
 		val selection = Selection(targets = setOf(SelectionTarget.Part(PartId("bag"))))
 		assertEquals(MeshTotals(vertexCount = 6, triangleCount = 4), selectedMeshTotals(puppet, selection))
+	}
+
+	/** In Edit mode two edges of a triangle are three vertices and no face; the third edge makes it one. */
+	@Test
+	fun editTotalsCountTheSelectedFacesAlone() {
+		val drawableId = DrawableId("face")
+		val owner = ElementOwner.Drawable(drawableId)
+		val meshes = listOf(drawableId to DrawableMesh.withLocalEqualToCanvas(FloatArray(8), FloatArray(8), intArrayOf(0, 1, 2, 1, 3, 2)))
+
+		fun totalsOf(vararg edges: MeshElement.Edge): MeshTotals =
+			selectedMeshTotals(meshes, MeshSelection(selectMode = MeshSelectMode.Edge, owners = listOf(owner), activeOwner = owner, elementsByOwner = mapOf(owner to edges.toSet<MeshElement>())))
+
+		assertEquals(MeshTotals(vertexCount = 3, triangleCount = 0), totalsOf(MeshElement.Edge.of(0, 1), MeshElement.Edge.of(1, 2)))
+		assertEquals(MeshTotals(vertexCount = 3, triangleCount = 1), totalsOf(MeshElement.Edge.of(0, 1), MeshElement.Edge.of(1, 2), MeshElement.Edge.of(0, 2)))
 	}
 
 	/** Deformer targets contribute nothing (influence is not containment). */

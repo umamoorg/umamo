@@ -15,6 +15,10 @@ Umamo is early alpha.
 * Bones: Envelopes set the area around a bone that Bind with Envelope Weights gives weight to.  Alt+S scales the radius and Ctrl+Alt+S scales the falloff in Edit Mode.
 * Bones: Object Mode can now grab, rotate, scale, and duplicate whole bones.
 * Bones: Pose Mode can now grab, rotate, and scale bones and key them to parameters.  Insert Key by Type(K) has a new Bone choice.
+* Edit Mode: Copy(Ctrl+C) and Paste(Ctrl+V) for the vertices, edges, and faces of a mesh.
+* Edit Mode: Copy(Ctrl+C) and Paste(Ctrl+V) for bones.
+* Format: CMO3 import and export now handle loose edges that are not part of a face.
+* Format: UMA now stores loose edges that are not part of a face.
 * Format: CMO3 and MOC3 import now reads Cubism skinning back into a single mesh with bone weights instead of separate meshes held together with glue.
 * Format: CMO3 and MOC3 export now shows a notice when bone weights or bone envelopes can not be written exactly.
 * Keyform Sheet: Cut(Ctrl+X), Copy(Ctrl+C), and Paste(Ctrl+V) for keys.
@@ -28,6 +32,7 @@ Umamo is early alpha.
 * Object Mode: Cut(Ctrl+X), Copy(Ctrl+C), and Paste(Ctrl+V) for drawables, parts, bones, and warp deformers.
 * Object Mode: Delete(X) deletes the selected drawables, bones, and warp deformers while keeping anything under them in place.
 * Object Mode: Set Parent and Clear Parent move the selected objects under the active deformer, or out to the root, while keeping them in place.
+* Operation Strip: Added an option for faces pasted into another mesh to be added or to replace.
 * Operation Strip: Pasted keys can be moved to their original values, scaled to the range of the parameter, or replace the keys between them.
 * Properties: The position, length, angle, and scale of a bone can now be edited.  These were read-only for rotation deformers.
 * Properties: New Vertex Groups section for drawables and Envelope section for bones on the Data tab.
@@ -66,9 +71,14 @@ Umamo is early alpha.
 * UI: The vertex dots on meshes and lattices now shrink when zoomed out so that they no longer cover up the lines.
 
 ### Fixed
+* Edit Mode: Duplicate(Shift+D) no longer copies faces that are not selected, such as the whole triangle when only two of its edges are.
+* Edit Mode: Duplicate(Shift+D) now copies selected edges that are not part of a selected face, instead of only their vertices.
+* Edit Mode: Connect(J) now leaves an edge along the whole cut, including where it crosses empty space.
+* Edit Mode: Merging vertices no longer disconnects the far corner of a face that collapses.
 * Edit Mode: Merge at Last no longer merges at the wrong vertex when more than one mesh is being edited.
 * Format: CMO3 and MOC3 export no longer writes a period in the IDs of duplicated objects.
 * Format: When relinking artwork on an opened CMO3 and then reloading it will no longer refer to the original artwork tile.
+* Format: CMO3 export no longer writes a broken deform path after the vertices of its mesh were changed.
 * Format: CMO3 export no longer leaves a glue behind in the file after one of its meshes was deleted.
 * Format: CMO3 export no longer leaves a glue without a part after deleting the part that held it.  This could crash the Cubism 5.4 editor when opening the file.
 * Format: CMO3 export now updates which part a drawable or part belongs to after it is moved, and writes it for parts created in Umamo.
@@ -87,8 +97,10 @@ Umamo is early alpha.
 * Sources: When reloading after deleting artwork now properly saves the deleted version instead.
 * UI: Clicking into a number field and leaving it without typing anything no longer rounds the value.
 * UI: Remove buttons in the Masked By list are no longer covered by the scrollbar.
+* UI: The status bar no longer counts a triangle as selected when only two of its edges are.
 * UI: Tooltips no longer block the first click on a control underneath them.
 * UI: Undo(Ctrl+Z) during a grab, rotate, or scale now cancels it instead of locking it to the Z axis.
+* Viewport: The mesh overlay will no longer flicker when pasting vertices.
 * Viewport: The Wireframe overlay now follows glued meshes.
 
 ## 0.6.0 - 2026-12-03

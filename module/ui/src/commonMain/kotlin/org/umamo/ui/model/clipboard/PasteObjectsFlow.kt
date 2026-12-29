@@ -68,14 +68,14 @@ internal class LandedPaste(
  * @param EditorClipboard clipboard The clipboard the objects came from.
  * @param PasteRunState   runState  The window's record of a paste in flight.
  * @return Function The action, handed the objects, the Outliner row Paste was picked on or null to go by the active
- *   object, the area the paste shows its settings in or null for none, and whether objects can be edited at the moment it
- *   is called.
+ *   object, the area the paste shows its settings in or null for none, and whether they can still be pasted at the
+ *   moment it is called.
  */
 internal fun pasteObjectsLauncher(
 	host: AtlasRepackHost,
 	clipboard: EditorClipboard,
 	runState: PasteRunState = PasteRunState(),
-): (held: ClipboardContent.Objects, clickedRow: SelectionTarget?, areaId: String?, editsObjects: () -> Boolean) -> Unit {
+): (held: ClipboardContent.Objects, clickedRow: SelectionTarget?, areaId: String?, canPaste: () -> Boolean) -> Unit {
 	/**
 	 * Records what a paste made, unless something else has been copied since.
 	 *
@@ -104,7 +104,7 @@ internal fun pasteObjectsLauncher(
 		}
 	}
 
-	return launcher@{ held, clickedRow, areaId, editsObjects ->
+	return launcher@{ held, clickedRow, areaId, canPaste ->
 		if (runState.running) {
 			return@launcher
 		}
@@ -112,14 +112,14 @@ internal fun pasteObjectsLauncher(
 		val active = clickedRow ?: host.session.selection.value.active
 
 		if (held.document !== host.session.documentKey) {
-			launchPaste(held) { runPasteFromAnotherDocument(host, held, active, areaId, editsObjects) }
+			launchPaste(held) { runPasteFromAnotherDocument(host, held, active, areaId, canPaste) }
 		} else {
 			val prepared = host.session.preparedPaste(held.objects, held.lastPastedIn(host.session.documentKey), active)
 
 			if (prepared.objects.tilesToPack.isEmpty()) {
 				remember(held, landPaste(host.session, prepared).copies)
 			} else {
-				launchPaste(held) { runPackedPaste(host, prepared, editsObjects = editsObjects) }
+				launchPaste(held) { runPackedPaste(host, prepared, canPaste = canPaste) }
 			}
 		}
 	}
@@ -155,11 +155,11 @@ private fun landPaste(
  *
  * When both documents have a parameter the objects are keyed on, the operation strip offers which of the two they use.
  *
- * @param AtlasRepackHost          host         The session, art, resolver, and shell callbacks.
- * @param ClipboardContent.Objects held         What was copied.
- * @param SelectionTarget?         active       The object that says where the paste goes, or null for none.
- * @param String?                  areaId       The area the strip shows in, or null for none.
- * @param Function                 editsObjects Whether objects can be edited, asked again when the art is read and packed.
+ * @param AtlasRepackHost          host     The session, art, resolver, and shell callbacks.
+ * @param ClipboardContent.Objects held     What was copied.
+ * @param SelectionTarget?         active   The object that says where the paste goes, or null for none.
+ * @param String?                  areaId   The area the strip shows in, or null for none.
+ * @param Function                 canPaste Whether they can still be pasted, asked again when the art is read and packed.
  * @return LandedPaste? The paste, or null when nothing was pasted.
  */
 internal suspend fun runPasteFromAnotherDocument(
@@ -167,7 +167,7 @@ internal suspend fun runPasteFromAnotherDocument(
 	held: ClipboardContent.Objects,
 	active: SelectionTarget?,
 	areaId: String?,
-	editsObjects: () -> Boolean,
+	canPaste: () -> Boolean,
 ): LandedPaste? {
 	val session = host.session
 	val base = session.model.value
@@ -196,7 +196,7 @@ internal suspend fun runPasteFromAnotherDocument(
 		return null
 	}
 
-	if (session.model.value !== base || !editsObjects()) {
+	if (session.model.value !== base || !canPaste()) {
 		reportSuperseded(session)
 
 		return null
@@ -205,7 +205,7 @@ internal suspend fun runPasteFromAnotherDocument(
 	val source = PasteFromElsewhere(session, held.objects, art.tiles, held.lastPastedIn(session.documentKey), active)
 	val matching = session.adjustedRows(AdjustableOperationKind.PasteObjects).matchingParameters()
 	val prepared = source.prepared(base, matching)
-	val landed = (if (prepared.objects.tilesToPack.isEmpty()) landPaste(session, prepared) else runPackedPaste(host, prepared, art.rasters, editsObjects)) ?: return null
+	val landed = (if (prepared.objects.tilesToPack.isEmpty()) landPaste(session, prepared) else runPackedPaste(host, prepared, art.rasters, canPaste)) ?: return null
 
 	if (prepared.objects.hasMatchingParameters) {
 		offerMatchingParameters(source, matching, landed.packNotices, areaId)
@@ -281,17 +281,17 @@ private fun reportSuperseded(session: EditorSession) {
  * the UI thread; the pack hops to the default dispatcher.  Nothing is pasted when the document changed meanwhile, when
  * its own art could not stay where it is, or when some of its drawables have no art but the pages a pack would replace.
  *
- * @param AtlasRepackHost host         The session, art, resolver, and shell callbacks.
- * @param PreparedPaste   prepared     The paste.
- * @param Map             rasters      The pixels of art the document has never had, by the id it is pasted under.
- * @param Function        editsObjects Whether objects can be edited, asked again when the pack is done.
+ * @param AtlasRepackHost host     The session, art, resolver, and shell callbacks.
+ * @param PreparedPaste   prepared The paste.
+ * @param Map             rasters  The pixels of art the document has never had, by the id it is pasted under.
+ * @param Function        canPaste Whether they can still be pasted, asked again when the pack is done.
  * @return LandedPaste? The paste, or null when nothing was pasted.
  */
 internal suspend fun runPackedPaste(
 	host: AtlasRepackHost,
 	prepared: PreparedPaste,
 	rasters: Map<AtlasTileId, DecodedImage> = emptyMap(),
-	editsObjects: () -> Boolean,
+	canPaste: () -> Boolean,
 ): LandedPaste? {
 	val session = host.session
 	val pasted = prepared.objects
@@ -323,7 +323,7 @@ internal suspend fun runPackedPaste(
 
 		is PackAroundOutcome.Packed -> {
 			// A gesture or a mode begun during the pack holds the objects as they are, as much as an edit changes them.
-			if (session.model.value !== prepared.base || !editsObjects()) {
+			if (session.model.value !== prepared.base || !canPaste()) {
 				reportSuperseded(session)
 
 				return null

@@ -52,11 +52,20 @@ class UmaPuppetShapeTest {
 	private fun withDrawable(drawable: UmaDrawable): UmaPuppet = UmaPuppet(drawables = listOf(drawable))
 
 	/**
+	 * The triangle with loose edges beside it.
+	 *
+	 * @param IntArray looseEdges Two vertices per edge.
+	 * @return UmaMesh The mesh.
+	 */
+	private fun withLooseEdges(vararg looseEdges: Int): UmaMesh = UmaMesh(canvasPositions = positions, localPositions = positions, uvs = positions.copyOf(), indices = intArrayOf(0, 1, 2), looseEdges = looseEdges)
+
+	/**
 	 * The shapes a valid puppet holds pass, so the refusals below are the rules and not noise.
 	 */
 	@Test
 	fun soundShapesPass() {
 		assertNull(UmaPuppetShape.firstProblem(samplePuppet()))
+		assertNull(UmaPuppetShape.firstProblem(withDrawable(UmaDrawable("D", "D", mesh = withLooseEdges(0, 1, 1, 2)))))
 		val geometry =
 			UmaPuppet(
 				deformers =
@@ -118,6 +127,9 @@ class UmaPuppetShapeTest {
 		assertRefused(withDrawable(UmaDrawable("D", "D", mesh = UmaMesh(canvasPositions = positions, localPositions = positions, uvs = floatArrayOf(0f, 0f), indices = intArrayOf(0, 1, 2)))), "drawables[D].mesh.uvs")
 		assertRefused(withDrawable(UmaDrawable("D", "D", mesh = UmaMesh(canvasPositions = positions, localPositions = positions, uvs = positions.copyOf(), indices = intArrayOf(0, 1)))), "drawables[D].mesh.indices")
 		assertRefused(withDrawable(UmaDrawable("D", "D", mesh = UmaMesh(canvasPositions = positions, localPositions = positions, uvs = positions.copyOf(), indices = intArrayOf(0, 1, 3)))), "drawables[D].mesh.indices[2]")
+		assertRefused(withDrawable(UmaDrawable("D", "D", mesh = withLooseEdges(0, 1, 2))), "drawables[D].mesh.looseEdges")
+		assertRefused(withDrawable(UmaDrawable("D", "D", mesh = withLooseEdges(0, 1, 1, 3))), "drawables[D].mesh.looseEdges[3]")
+		assertRefused(withDrawable(UmaDrawable("D", "D", mesh = withLooseEdges(0, 1, 2, 2))), "joins vertex 2 to itself")
 		assertRefused(withDrawable(UmaDrawable("D", "D", mesh = mesh, geometry = UmaMeshGrid(listOf(axis), listOf(UmaMeshCell(listOf(0), FloatArray(4)))))), "drawables[D].geometry.cells[0].positionDeltas")
 		assertRefused(withDrawable(UmaDrawable("D", "D", mesh = mesh, geometry = UmaMeshGrid(listOf(axis), listOf(UmaMeshCell(listOf(2), FloatArray(6)))))), "drawables[D].geometry.cells[0].coordinate[0]")
 		assertRefused(withDrawable(UmaDrawable("D", "D", mesh = mesh, geometry = UmaMeshGrid(listOf(axis), listOf(UmaMeshCell(listOf(0, 0), FloatArray(6)))))), "drawables[D].geometry.cells[0].coordinate")

@@ -3,6 +3,7 @@ package org.umamo.edit
 import org.umamo.runtime.model.Deformer
 import org.umamo.runtime.model.DrawableMesh
 import org.umamo.runtime.model.ElementOwner
+import org.umamo.runtime.model.NO_LOOSE_EDGES
 import org.umamo.runtime.model.PuppetModel
 import org.umamo.runtime.model.WarpLatticeLayout
 import org.umamo.runtime.model.latticeLayout
@@ -30,14 +31,14 @@ const val BONE_TAIL_VERTEX = 1
  * @property Int      vertexCount    How many vertices there are, isolated ones included.
  * @property IntArray faceCorners [cornersPerFace] vertex indices per face, around the face.
  * @property Int      cornersPerFace How many corners every face has: 3 for a triangle mesh, 4 for a lattice.
- * @property IntArray looseEdges     Two endpoints per edge that is no face's side, low endpoint first: a bone's one edge.
- *   Empty for a mesh and a lattice.
+ * @property IntArray looseEdges     Two endpoints per edge that is no face's side, low endpoint first: a mesh's own
+ *   ([DrawableMesh.looseEdges]) or a bone's one edge.  Empty for a lattice.
  */
 class ElementTopology(
 	val vertexCount: Int,
 	val faceCorners: IntArray,
 	val cornersPerFace: Int,
-	val looseEdges: IntArray = NO_EDGES,
+	val looseEdges: IntArray = NO_LOOSE_EDGES,
 ) {
 	init {
 		require(cornersPerFace >= 3) { "a face needs at least three corners, got $cornersPerFace" }
@@ -143,9 +144,6 @@ class ElementTopology(
 	}
 
 	companion object {
-		/** The loose edge list of a topology whose every edge is a face's side. */
-		private val NO_EDGES = IntArray(0)
-
 		/** A bone's topology, the same for every bone. */
 		private val BONE = ElementTopology(2, IntArray(0), 3, intArrayOf(BONE_HEAD_VERTEX, BONE_TAIL_VERTEX))
 
@@ -171,9 +169,9 @@ class ElementTopology(
 		 * A drawable mesh's topology.
 		 *
 		 * @param DrawableMesh mesh The mesh.
-		 * @return ElementTopology Its triangle topology.
+		 * @return ElementTopology Its triangles and its loose edges.
 		 */
-		fun ofMesh(mesh: DrawableMesh): ElementTopology = ofTriangles(mesh.vertexCount, mesh.indices)
+		fun ofMesh(mesh: DrawableMesh): ElementTopology = ElementTopology(mesh.vertexCount, mesh.indices, 3, mesh.looseEdges)
 
 		/**
 		 * A warp lattice's topology: its control points, its cells as faces, and so its grid lines as edges.

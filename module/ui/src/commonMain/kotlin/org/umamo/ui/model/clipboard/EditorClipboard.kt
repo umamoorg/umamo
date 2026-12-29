@@ -8,6 +8,7 @@ import org.umamo.edit.DocumentKey
 import org.umamo.edit.SelectionTarget
 import org.umamo.edit.clipboard.KeyCopy
 import org.umamo.edit.clipboard.ObjectCopy
+import org.umamo.edit.clipboard.VertexCopy
 import org.umamo.render.SourceArtRasters
 
 /**
@@ -76,6 +77,17 @@ sealed interface ClipboardContent {
 	 */
 	data class Keys(
 		val keys: KeyCopy,
+		override val document: DocumentKey,
+	) : ClipboardContent
+
+	/**
+	 * Copied vertices of a mesh, and the faces among them.
+	 *
+	 * @property VertexCopy  vertices The vertices.
+	 * @property DocumentKey document The document they were copied from.
+	 */
+	data class Vertices(
+		val vertices: VertexCopy,
 		override val document: DocumentKey,
 	) : ClipboardContent
 }

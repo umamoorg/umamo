@@ -7,11 +7,13 @@ import org.umamo.edit.BoneHeadAt
 import org.umamo.edit.ParameterUnit
 import org.umamo.edit.ProportionalFalloff
 import org.umamo.edit.TargetShape
+import org.umamo.edit.clipboard.ExistingMesh
 import org.umamo.edit.clipboard.KeyPasteMerge
 import org.umamo.edit.clipboard.KeyPasteParameterKeys
 import org.umamo.edit.clipboard.KeyPastePosition
 import org.umamo.edit.clipboard.MatchingParameters
 import org.umamo.edit.clipboard.ObjectPasteParameterKeys
+import org.umamo.edit.clipboard.VertexPasteParameterKeys
 import org.umamo.edit.mesh.LatticeResizeParameterKeys
 import org.umamo.edit.mesh.MergeParameterKeys
 import org.umamo.edit.mesh.MergeTarget
@@ -195,6 +197,8 @@ internal fun operatorParameterLabel(labelKey: String): String =
 
 		ObjectPasteParameterKeys.MATCHING -> stringResource(Res.string.paste_objects_options_matching)
 
+		VertexPasteParameterKeys.EXISTING_MESH -> stringResource(Res.string.paste_vertices_options_existing)
+
 		LatticeResizeParameterKeys.COLUMNS -> stringResource(Res.string.lattice_options_columns)
 
 		LatticeResizeParameterKeys.ROW_SPLITS -> stringResource(Res.string.lattice_options_row_splits)
@@ -316,6 +320,7 @@ internal fun operatorParameterDescriptionRes(labelKey: String): StringResource? 
 		KeyPasteParameterKeys.POSITION -> Res.string.paste_keys_options_position_description
 		KeyPasteParameterKeys.MERGE -> Res.string.paste_keys_options_merge_description
 		ObjectPasteParameterKeys.MATCHING -> Res.string.paste_objects_options_matching_description
+		VertexPasteParameterKeys.EXISTING_MESH -> Res.string.paste_vertices_options_existing_description
 		LatticeResizeParameterKeys.COLUMNS -> Res.string.lattice_options_columns_description
 		LatticeResizeParameterKeys.ROW_SPLITS -> Res.string.lattice_options_row_splits_description
 		LatticeResizeParameterKeys.COLUMN_SPLITS -> Res.string.lattice_options_column_splits_description
@@ -417,6 +422,16 @@ private fun choiceLabel(labelKey: String): String? {
 		return when (MatchingParameters.entries.firstOrNull { matching -> matching.choiceKey == key }) {
 			MatchingParameters.UseDocuments -> stringResource(Res.string.paste_objects_matching_use_own)
 			MatchingParameters.AddAsNew -> stringResource(Res.string.paste_objects_matching_add)
+			null -> null
+		}
+	}
+
+	if (labelKey.startsWith(VertexPasteParameterKeys.EXISTING_MESH_CHOICE_PREFIX)) {
+		val key = labelKey.removePrefix(VertexPasteParameterKeys.EXISTING_MESH_CHOICE_PREFIX)
+
+		return when (ExistingMesh.entries.firstOrNull { choice -> choice.choiceKey == key }) {
+			ExistingMesh.Keep -> stringResource(Res.string.paste_vertices_existing_keep)
+			ExistingMesh.Replace -> stringResource(Res.string.paste_vertices_existing_replace)
 			null -> null
 		}
 	}

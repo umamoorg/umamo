@@ -30,6 +30,7 @@ import okio.fakefilesystem.FakeFileSystem
 import org.jetbrains.compose.resources.stringResource
 import org.umamo.edit.EditorMode
 import org.umamo.edit.EditorSession
+import org.umamo.edit.MeshElement
 import org.umamo.edit.ParameterSelection
 import org.umamo.edit.Selection
 import org.umamo.edit.SelectionTarget
@@ -37,6 +38,8 @@ import org.umamo.edit.change.ParameterChange
 import org.umamo.edit.structure.rename
 import org.umamo.runtime.model.Deformer
 import org.umamo.runtime.model.DeformerId
+import org.umamo.runtime.model.DrawableId
+import org.umamo.runtime.model.meshOf
 import org.umamo.settings.Settings
 import org.umamo.storage.OkioAppStorage
 import org.umamo.ui.LocalSettings
@@ -227,9 +230,9 @@ class ViewportContextMenuTest {
 			assertEquals(1, host.presses, "the surface still saw the press")
 		}
 
-	/** Object mode's menu opens with the clipboard, and its rows act on the selection. */
+	/** Object mode's menu opens with the clipboard, and its rows act on the selected objects, which Edit mode's do not. */
 	@Test
-	fun theClipboardRowsActOnTheSelectionInObjectModeAlone() =
+	fun theClipboardRowsActOnTheSelectedObjectsInObjectModeAlone() =
 		runComposeUiTest {
 			val session = commandFixtureSession(EditorMode.Object)
 			val art = SelectionTarget.Drawable(session.model.value.drawables.single().id)
@@ -255,7 +258,8 @@ class ViewportContextMenuTest {
 			assertEquals(EditorMode.Edit, session.mode.value)
 			rightClickTheSurface()
 			assertEquals(1, popups())
-			assertEquals(listOf(0, 0, 0), labels.map { label -> menuRowsReading(label) })
+			assertEquals(listOf(1, 1, 1), labels.map { label -> menuRowsReading(label) })
+			assertEquals(listOf(0, 0, 0), labels.map { label -> menuRowsReading(label, pickable = true) }, "objects are on the clipboard, and no vertex is selected")
 		}
 
 	@Test
@@ -275,6 +279,30 @@ class ViewportContextMenuTest {
 			assertEquals(1, rowsReading("Select All", pickable = true))
 			assertEquals(1, rowsReading("Select Linked"))
 			assertEquals(0, rowsReading("Select All of Type"), "the by-kind pairs are Object mode's")
+		}
+
+	/** The clipboard rows stand first, as in Object mode, and Cut is grayed since vertices cannot be deleted. */
+	@Test
+	fun editModeOffersCopyAndPasteAndGraysCut() =
+		runComposeUiTest {
+			val session = commandFixtureSession(EditorMode.Edit)
+			val texts = HashMap<String, String>()
+			mount(session) {
+				texts["cut"] = stringResource(Res.string.cmd_cut)
+				texts["copy"] = stringResource(Res.string.cmd_copy)
+				texts["paste"] = stringResource(Res.string.cmd_paste)
+			}
+			val owner = assertNotNull(session.meshSelection.value.activeOwner)
+			runOnIdle { session.setMeshSelection(session.meshSelection.value.copy(elementsByOwner = mapOf(owner to setOf(MeshElement.Vertex(0), MeshElement.Vertex(1), MeshElement.Vertex(2))))) }
+
+			rightClickTheSurface()
+			assertEquals(listOf(1, 1, 1), listOf("cut", "copy", "paste").map { row -> menuRowsReading(texts.getValue(row)) })
+			assertEquals(listOf(0, 1, 0), listOf("cut", "copy", "paste").map { row -> menuRowsReading(texts.getValue(row), pickable = true) }, "nothing was copied yet")
+			clickMenuRow(texts.getValue("copy"))
+
+			rightClickTheSurface()
+			clickMenuRow(texts.getValue("paste"))
+			assertEquals(6, assertNotNull(session.model.value.meshOf(DrawableId("a"))).vertexCount)
 		}
 
 	@Test

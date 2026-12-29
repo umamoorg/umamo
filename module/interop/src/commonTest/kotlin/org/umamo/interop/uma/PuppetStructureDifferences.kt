@@ -118,6 +118,7 @@ private class DifferenceCollector(val differences: MutableList<String> = ArrayLi
 		floats("$path.localPositions", expected.localPositions, actual.localPositions)
 		floats("$path.uvs", expected.uvs, actual.uvs)
 		ints("$path.indices", expected.indices, actual.indices)
+		ints("$path.looseEdges", expected.looseEdges, actual.looseEdges)
 	}
 
 	/**
@@ -498,7 +499,11 @@ internal fun sourcesDifferences(expected: PuppetModel, actual: PuppetModel): Lis
  * @return List<String> One line per difference; empty when the documents are identical.
  */
 internal fun documentDifferences(expected: PuppetModel, actual: PuppetModel): List<String> =
-	puppetStructureDifferences(expected, actual) + atlasDifferences(expected, actual) + sourcesDifferences(expected, actual)
+	buildList {
+		addAll(puppetStructureDifferences(expected, actual))
+		addAll(atlasDifferences(expected, actual))
+		addAll(sourcesDifferences(expected, actual))
+	}
 
 /**
  * Compares two drawable blend forms.

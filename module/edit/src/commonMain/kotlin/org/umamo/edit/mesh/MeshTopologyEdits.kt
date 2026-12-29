@@ -207,6 +207,21 @@ fun PuppetModel.withMeshTopologyEdit(id: DrawableId, edit: MeshTopologyEdit, joi
 }
 
 /**
+ * The vertices of a drawable's mesh that some glue names.
+ *
+ * @param DrawableId drawableId  The drawable.
+ * @param Int        vertexCount How many vertices its mesh has.
+ * @return List<Int> The vertices, ascending.
+ */
+internal fun PuppetModel.gluedVerticesOf(drawableId: DrawableId, vertexCount: Int): List<Int> =
+	glues
+		.flatMap { glue ->
+			glue.pairs.flatMap { pair -> listOfNotNull(pair.indexA.takeIf { glue.meshA == drawableId }, pair.indexB.takeIf { glue.meshB == drawableId }) }
+		}.filter { vertexIndex -> vertexIndex in 0 until vertexCount }
+		.distinct()
+		.sorted()
+
+/**
  * Whether a drawable's skin can follow a topology edit: blended old vertices share deformers, or rest positions for
  * joining vertices are available.  Unskinned drawables always pass.
  *
@@ -338,19 +353,26 @@ internal fun remapPerVertex(values: FloatArray, vertexSources: List<VertexSource
  * in the SAME history push - splitting them would let undo tear the selection from the topology it
  * indexes into.  The result is re-derived into the current select mode ([rederiveTopologyResult]).
  *
- * @param String           labelKey    The operation's history label key (change.mesh.duplicate / merge / rip / connect).
+ * @param String           labelKey    The operation's history label key (change.mesh.duplicate / paste / merge / rip / connect).
  * @param DrawableId       drawableId  The edited mesh.
  * @param TopologyOpResult result      The op builder's outcome.
  * @param Function         joinRestsOf Rest positions for old mesh vertices as in [withMeshTopologyEdit]; unneeded when
  *   every new vertex copies a single old vertex.
+ * @param Function         placed      Given the edited model, that model with the new vertices moved to where they go.
  * @return Boolean True when a step was recorded; false for a no-op edit or one the drawable's skin cannot
  *   follow, after which a caller must not register the operation as adjustable (there is no step of its
  *   own to amend).
  */
-fun EditorSession.commitMeshTopology(labelKey: String, drawableId: DrawableId, result: TopologyOpResult, joinRestsOf: (DeformerId) -> FloatArray? = { null }): Boolean {
-	val newModel = model.value.withMeshTopologyEdit(drawableId, result.edit, joinRestsOf)
+fun EditorSession.commitMeshTopology(
+	labelKey: String,
+	drawableId: DrawableId,
+	result: TopologyOpResult,
+	joinRestsOf: (DeformerId) -> FloatArray? = { null },
+	placed: (PuppetModel) -> PuppetModel = { edited -> edited },
+): Boolean {
+	val edited = topologyEdited(model.value, drawableId, result, joinRestsOf, placed)
 
-	if (newModel === model.value) {
+	if (edited == null) {
 		if (!model.value.skinFollowsTopologyEdit(drawableId, result.edit, joinRestsOf)) {
 			emitNotice(SKIN_WEIGHTS_DIFFER_NOTICE, NoticePlacement.NearCursor)
 		}
@@ -358,6 +380,37 @@ fun EditorSession.commitMeshTopology(labelKey: String, drawableId: DrawableId, r
 		return false
 	}
 
+	val (newModel, newSelection) = edited
+	commitStep(MeshChange.TopologyEdit(drawableId, labelKey), model = newModel, meshSelection = newSelection)
+
+	return true
+}
+
+/**
+ * What a topology operation on one session mesh leaves: the edited model, and its result elements as the mesh selection,
+ * in the select mode the session is in ([rederiveTopologyResult]).
+ *
+ * @param PuppetModel      base        The model it works on.
+ * @param DrawableId       drawableId  The edited mesh.
+ * @param TopologyOpResult result      The op builder's outcome.
+ * @param Function         joinRestsOf Rest positions for old mesh vertices as in [withMeshTopologyEdit].
+ * @param Function         placed      Given the edited model, that model with the new vertices moved to where they go.
+ * @return Pair<PuppetModel, MeshSelection>? The model and the selection, or null when the edit does not apply.
+ */
+internal fun EditorSession.topologyEdited(
+	base: PuppetModel,
+	drawableId: DrawableId,
+	result: TopologyOpResult,
+	joinRestsOf: (DeformerId) -> FloatArray?,
+	placed: (PuppetModel) -> PuppetModel,
+): Pair<PuppetModel, MeshSelection>? {
+	val editedModel = base.withMeshTopologyEdit(drawableId, result.edit, joinRestsOf)
+
+	if (editedModel === base) {
+		return null
+	}
+
+	val newModel = placed(editedModel)
 	val current = meshSelection.value
 	val owner = ElementOwner.Drawable(drawableId)
 	val vertexResult =
@@ -368,10 +421,8 @@ fun EditorSession.commitMeshTopology(labelKey: String, drawableId: DrawableId, r
 			elementsByOwner = if (result.newElements.isEmpty()) emptyMap() else mapOf(owner to result.newElements),
 			activeElement = result.newElements.firstOrNull()?.let { element -> ActiveMeshElement(owner, element) },
 		)
-	val newSelection = rederiveTopologyResult(vertexResult, current.selectMode, drawableId, newModel)
-	commitStep(MeshChange.TopologyEdit(drawableId, labelKey), model = newModel, meshSelection = newSelection)
 
-	return true
+	return newModel to rederiveTopologyResult(vertexResult, current.selectMode, drawableId, newModel)
 }
 
 /**
@@ -379,9 +430,9 @@ fun EditorSession.commitMeshTopology(labelKey: String, drawableId: DrawableId, r
  * post-edit topology, where the new elements exist), so the mode survives a topology op as in Blender -
  * a face-mode duplicate leaves the new faces selected in face mode.
  *
- * Falls back to the vertex result when nothing in the target domain covers the new vertices: a
- * duplicated lone edge copies as loose vertices no edge or face contains, and leaving them unselected
- * would hide the copies and starve the follow-up auto-grab.
+ * Falls back to the vertex result when the target domain leaves any of the new vertices out: a vertex
+ * pasted without an edge is on none, and leaving it unselected would hide it over the original and leave
+ * it behind by the grab that follows.
  *
  * @param MeshSelection  vertexResult The op's result selection, in vertex mode.
  * @param MeshSelectMode selectMode   The session's current select mode to re-derive into.
@@ -404,8 +455,9 @@ private fun rederiveTopologyResult(
 			newModel.editTopologyOf(candidate)
 		}
 	val rederivedElements = rederived.elementsOf(drawableId)
+	val topology = newModel.editTopologyOf(ElementOwner.Drawable(drawableId)) ?: return vertexResult
 
-	if (rederivedElements.isEmpty()) {
+	if (MeshTopology.coveredVertexIndices(rederivedElements, topology).size < vertexResult.elementsOf(drawableId).size) {
 		return vertexResult
 	}
 
@@ -435,9 +487,41 @@ fun EditorSession.duplicateSelectedElements(): Boolean {
 	val drawableId = selection.activeDrawableId ?: return false
 	val mesh = model.value.meshOf(drawableId) ?: return false
 	val covered = MeshTopology.coveredVertexIndices(selection.elementsOf(drawableId), ElementTopology.ofMesh(mesh))
-	val result = MeshTopologyOps.duplicateElements(mesh, covered) ?: return false
+	val result = MeshTopologyOps.duplicateElements(mesh, covered, selectedTrianglesOf(drawableId), selectedEdgesOf(drawableId)) ?: return false
 
 	return commitMeshTopology("change.mesh.duplicate", drawableId, result)
+}
+
+/**
+ * The faces of [drawableId] the Edit session's selection holds ([MeshTopology.selectedFaces]).
+ *
+ * @param DrawableId drawableId The drawable.
+ * @return IntArray Three corners per face, in the mesh's order; empty for a drawable the session does not edit.
+ */
+fun EditorSession.selectedTrianglesOf(drawableId: DrawableId): IntArray {
+	val mesh = model.value.meshOf(drawableId) ?: return IntArray(0)
+	val selection = meshSelection.value
+	val topology = ElementTopology.ofMesh(mesh)
+	val faces = MeshTopology.selectedFaces(selection.elementsOf(drawableId), selection.selectMode, topology).map { face -> face.index }.filter(topology::hasFace).sorted()
+
+	return IntArray(faces.size * 3) { corner -> mesh.indices[faces[corner / 3] * 3 + corner % 3] }
+}
+
+/**
+ * The edges of [drawableId] the Edit session's selection holds ([MeshTopology.selectedEdges]), the sides of its selected
+ * faces included.
+ *
+ * @param DrawableId drawableId The drawable.
+ * @return IntArray Two vertices per edge, in the mesh's order; empty for a drawable the session does not edit.
+ */
+fun EditorSession.selectedEdgesOf(drawableId: DrawableId): IntArray {
+	val mesh = model.value.meshOf(drawableId) ?: return IntArray(0)
+	val selection = meshSelection.value
+	val topology = ElementTopology.ofMesh(mesh)
+	val selected = MeshTopology.selectedEdges(selection.elementsOf(drawableId), selection.selectMode, topology)
+	val edges = topology.edges.filter { edge -> edge in selected }
+
+	return IntArray(edges.size * 2) { end -> if (end % 2 == 0) edges[end / 2].endpointLow else edges[end / 2].endpointHigh }
 }
 
 /**

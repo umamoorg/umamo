@@ -7,6 +7,7 @@ import org.umamo.format.cmo3.model.gen.ColorComposition
 import org.umamo.interop.alphaBlendOfToken
 import org.umamo.interop.cmo3.Cmo3TextureFrames
 import org.umamo.interop.cmo3.displayNameOf
+import org.umamo.interop.cmo3.editableMeshOf
 import org.umamo.interop.cmo3.idStrOf
 import org.umamo.interop.cmo3.uuidOf
 import org.umamo.interop.colorBlendOfToken
@@ -23,6 +24,7 @@ import org.umamo.runtime.model.MeshForm
 import org.umamo.runtime.model.Parameter
 import org.umamo.runtime.model.ParameterId
 import org.umamo.runtime.model.deltasVsBase
+import org.umamo.runtime.model.looseEdgesOf
 import org.umamo.runtime.model.storedToArtAffineForTile
 
 /*
@@ -67,7 +69,7 @@ internal fun importDrawables(
 		val mesh =
 			meshOf(source, textureFrames, storedToArt)?.let { canvasMesh ->
 				val local = keyformBaseOf(canvasMesh.positions, formGrid, defaultOf) { artForm -> artForm.positions as FloatArray }
-				DrawableMesh(positions = canvasMesh.positions, localPositions = local, uvs = canvasMesh.uvs, indices = canvasMesh.indices)
+				canvasMesh.withPositions(canvasMesh.positions, local)
 			}
 		// One bundled grid, then split into per-vertex deltas and the render channels.
 		val fannedMesh =
@@ -108,7 +110,8 @@ internal fun importDrawables(
  * Reads an art mesh's canvas geometry.  CMO3: `CArtMeshSource.positions`/`uvs` are `float-array`
  * (interleaved x,y), `indices` is an `int-array` (3 per triangle).  The positions are the canvas editable
  * mesh; the returned mesh shares them as its base until the caller sets the keyforms' own.  The stored
- * `uvs` reach the model through [Cmo3TextureFrames.modelUvsOf].
+ * `uvs` reach the model through [Cmo3TextureFrames.modelUvsOf].  `GEditableMesh2.edge` lists every edge of the mesh, a
+ * `short-array` of vertex pairs, and those that are a side of no triangle are the mesh's loose edges.
  *
  * @param CArtMeshSource    source        The art-mesh source.
  * @param Cmo3TextureFrames textureFrames The document's texture frames.
@@ -120,7 +123,10 @@ private fun meshOf(source: CArtMeshSource, textureFrames: Cmo3TextureFrames, sto
 	val storedUvs = source.uvs as? FloatArray ?: FloatArray(0)
 	val indices = source.indices as? IntArray ?: IntArray(0)
 
-	return DrawableMesh.withLocalEqualToCanvas(positions, textureFrames.modelUvsOf(source, storedUvs, storedToArt), indices)
+	val storedEdges = editableMeshOf(source)?.edge as? ShortArray ?: ShortArray(0)
+	val edges = IntArray(storedEdges.size) { end -> storedEdges[end].toInt() and 0xFFFF }
+
+	return DrawableMesh.withLocalEqualToCanvas(positions, textureFrames.modelUvsOf(source, storedUvs, storedToArt), indices, looseEdgesOf(edges, indices, positions.size / 2))
 }
 
 /**

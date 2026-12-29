@@ -1,15 +1,8 @@
 package org.umamo.edit.structure
 
-import org.umamo.edit.ActiveMeshElement
-import org.umamo.edit.BONE_HEAD_VERTEX
-import org.umamo.edit.BONE_TAIL_VERTEX
 import org.umamo.edit.EditorMode
 import org.umamo.edit.EditorSession
-import org.umamo.edit.MeshElement
-import org.umamo.edit.MeshSelectMode
-import org.umamo.edit.MeshSelection
 import org.umamo.edit.NoticePlacement
-import org.umamo.edit.Selection
 import org.umamo.edit.SelectionTarget
 import org.umamo.edit.change.DrawableChange
 import org.umamo.edit.clipboard.PasteLanding
@@ -17,9 +10,8 @@ import org.umamo.edit.clipboard.PastedObjects
 import org.umamo.edit.clipboard.commitObjectsPasted
 import org.umamo.edit.clipboard.objectCopyOf
 import org.umamo.edit.clipboard.withObjectsPasted
-import org.umamo.runtime.model.ElementOwner
+import org.umamo.edit.toSelectionTarget
 import org.umamo.runtime.model.PuppetModel
-import org.umamo.runtime.model.boneId
 
 /**
  * Duplicates the objects [targets] names, by the rule a copy and a paste follow ([objectCopyOf], [withObjectsPasted]):
@@ -71,9 +63,7 @@ fun EditorSession.duplicateSelectedBones(): Boolean {
 		return false
 	}
 
-	val wholeBone = setOf<MeshElement>(MeshElement.Vertex(BONE_HEAD_VERTEX), MeshElement.Vertex(BONE_TAIL_VERTEX))
-	val wholeBoneIds = session.boneIds.filter { boneId -> session.elementsOf(ElementOwner.Bone(boneId)).containsAll(wholeBone) }
-	val duplicated = model.value.withObjectsDuplicated(wholeBoneIds.map { boneId -> SelectionTarget.Deformer(boneId) })
+	val duplicated = model.value.withObjectsDuplicated(session.wholeBoneIds.map { boneId -> SelectionTarget.Deformer(boneId) }, session.activeOwner?.toSelectionTarget())
 
 	if (duplicated == null) {
 		emitNotice("notice.edit.boneDuplicateNeedsWhole", NoticePlacement.NearCursor)
@@ -81,24 +71,7 @@ fun EditorSession.duplicateSelectedBones(): Boolean {
 		return false
 	}
 
-	val copyIds = duplicated.deformerCopies.values.toList()
-	val activeCopyId = session.activeOwner?.boneId?.let { activeId -> duplicated.deformerCopies[activeId] } ?: copyIds.last()
-	val copyOwners = copyIds.map { copyId -> ElementOwner.Bone(copyId) }
-	val newSelection = Selection(selection.value.targets + copyIds.map { copyId -> SelectionTarget.Deformer(copyId) }, SelectionTarget.Deformer(activeCopyId))
-	elementMemory.rememberActiveOwnerOf(duplicated.model, newSelection)
-	commitStep(
-		DrawableChange.Duplicate(emptyList(), copyIds),
-		model = duplicated.model,
-		selection = newSelection,
-		meshSelection =
-			MeshSelection(
-				owners = session.owners + copyOwners,
-				activeOwner = ElementOwner.Bone(activeCopyId),
-				selectMode = MeshSelectMode.Vertex,
-				elementsByOwner = copyOwners.associateWith { wholeBone },
-				activeElement = ActiveMeshElement(ElementOwner.Bone(activeCopyId), MeshElement.Vertex(BONE_TAIL_VERTEX)),
-			),
-	)
+	commitObjectsPasted(duplicated, DrawableChange.Duplicate(emptyList(), duplicated.deformerCopies.values.toList()))
 
 	return true
 }

@@ -15,6 +15,7 @@ import org.umamo.geometry.locate.TriangleLocator
 import org.umamo.geometry.predicate.orient2d
 import org.umamo.geometry.triangulation.refine.areaScaleOf
 import org.umamo.interop.ExportNotice
+import org.umamo.interop.ExportNoticeReason
 import org.umamo.interop.art.mesh.ArtMeshPreset
 import org.umamo.render.DecodedImage
 import org.umamo.render.SampledRegion
@@ -241,8 +242,12 @@ class GeneratedMeshCmo3ExportGateTest {
 	 */
 	private fun assertExportRoundTrip(file: File, prepared: PreparedCmo3Export, after: PuppetModel, drawableIds: List<DrawableId>) {
 		println("[generate-mesh]   export report: ${prepared.report.notices.map { notice -> notice::class.simpleName }}")
-		// A changed topology leaves the imported weld by definition, so WeldDivergence is the one notice owed.
-		assertTrue(prepared.report.notices.all { notice -> notice is ExportNotice.WeldDivergence }, "the export carries every regenerated mesh: ${prepared.report.notices}")
+		// A changed topology leaves the imported weld by definition, and a deform path of the file does not fit it.
+		val unexpected =
+			prepared.report.notices.filterNot { notice ->
+				notice is ExportNotice.WeldDivergence || (notice is ExportNotice.UnsupportedChange && notice.reason is ExportNoticeReason.DeformPathsDropped)
+			}
+		assertEquals(emptyList(), unexpected, "the export carries every regenerated mesh")
 		val exportedBytes = Cmo3.write(prepared.model)
 		val exportFile = File("build/auto-mesh/${file.nameWithoutExtension}GenerateMeshExportTest.cmo3")
 		exportFile.parentFile.mkdirs()

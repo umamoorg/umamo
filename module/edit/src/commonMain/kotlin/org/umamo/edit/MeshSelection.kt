@@ -7,6 +7,9 @@ import org.umamo.runtime.model.boneId
 import org.umamo.runtime.model.deformerId
 import org.umamo.runtime.model.drawableId
 
+/** Both points of a bone, which is what a session selects to have the bone whole. */
+internal val WHOLE_BONE: Set<MeshElement> = setOf(MeshElement.Vertex(BONE_HEAD_VERTEX), MeshElement.Vertex(BONE_TAIL_VERTEX))
+
 /**
  * The Edit-mode selection domain, mirroring Blender's vertex / edge / face select modes: which kind of
  * mesh element the pointer picks and the selection stores.  Only the current mode's domain is stored in
@@ -123,6 +126,9 @@ data class MeshSelection(
 
 	/** The session's bones, in session order: its owners that are bones. */
 	val boneIds: List<DeformerId> get() = owners.mapNotNull { owner -> owner.boneId }
+
+	/** The session's bones whose head and tail are both selected, in session order.  Only those are copied: half a bone is not a bone. */
+	val wholeBoneIds: List<DeformerId> get() = boneIds.filter { boneId -> elementsOf(ElementOwner.Bone(boneId)).containsAll(WHOLE_BONE) }
 
 	/** Whether the session edits meshes alone: it holds owners, and every one is a drawable's mesh. */
 	val editsMeshes: Boolean get() = owners.isNotEmpty() && owners.all { owner -> owner is ElementOwner.Drawable }
@@ -544,49 +550,11 @@ object MeshSelectionOps {
 			}
 
 			MeshSelectMode.Edge -> {
-				when (fromMode) {
-					MeshSelectMode.Vertex -> {
-						MeshTopology.edgesWithBothEndpointsSelected(
-							topology,
-							MeshTopology.coveredVertexIndices(elements, topology),
-						)
-					}
-
-					MeshSelectMode.Face -> {
-						elements
-							.filterIsInstance<MeshElement.Face>()
-							.flatMap { face -> topology.edgesOfFace(face.index) }
-							.toSet()
-					}
-
-					// Unreachable: the same-mode case returned above; kept for exhaustiveness.
-					MeshSelectMode.Edge -> {
-						elements
-					}
-				}
+				MeshTopology.selectedEdges(elements, fromMode, topology)
 			}
 
 			MeshSelectMode.Face -> {
-				when (fromMode) {
-					MeshSelectMode.Vertex -> {
-						MeshTopology.facesWithAllVerticesSelected(
-							topology,
-							MeshTopology.coveredVertexIndices(elements, topology),
-						)
-					}
-
-					MeshSelectMode.Edge -> {
-						MeshTopology.facesWithAllEdgesSelected(
-							topology,
-							elements.filterIsInstance<MeshElement.Edge>().toSet(),
-						)
-					}
-
-					// Unreachable: the same-mode case returned above; kept for exhaustiveness.
-					MeshSelectMode.Face -> {
-						elements
-					}
-				}
+				MeshTopology.selectedFaces(elements, fromMode, topology)
 			}
 		}
 

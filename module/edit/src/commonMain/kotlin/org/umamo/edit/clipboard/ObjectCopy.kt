@@ -1,6 +1,7 @@
 package org.umamo.edit.clipboard
 
 import org.umamo.edit.SelectionTarget
+import org.umamo.edit.isBone
 import org.umamo.edit.structure.containerByChild
 import org.umamo.runtime.eval.allAxes
 import org.umamo.runtime.model.BlendShapeBinding
@@ -46,6 +47,9 @@ class ObjectCopy(
 	val places: Map<OrgChild, PlaceInTree>,
 	val deformerOrder: List<DeformerId>,
 )
+
+/** Whether bones are all that was copied, which is all that can be pasted while bones are edited. */
+val ObjectCopy.holdsOnlyBones: Boolean get() = targets.all(model::isBone)
 
 /**
  * Where a part or drawable was in the parts tree.
@@ -259,9 +263,9 @@ internal fun PuppetModel.forEachKeyedParameter(visit: (ParameterId, FloatArray) 
 	fun visitTracks(channelGrids: ChannelGrids, blendShapes: List<BlendShapeBinding<*>>) {
 		channelGrids.allAxes().forEach { axis -> visit(axis.parameterId, axis.keys) }
 
-		for (binding in blendShapes) {
-			visit(binding.parameterId, binding.keys)
-			binding.limits.forEach { limit -> visit(limit.parameterId, NO_KEYS) }
+		for ((parameterId, keys, _, _, limits) in blendShapes) {
+			visit(parameterId, keys)
+			limits.forEach { limit -> visit(limit.parameterId, NO_KEYS) }
 		}
 	}
 

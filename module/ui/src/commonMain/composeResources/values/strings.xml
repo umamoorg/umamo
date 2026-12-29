@@ -295,10 +295,13 @@
 	     format, so a reason never repeats it.  Shared by both export paths: -->
 	<string name="export_reason_drawable_has_no_mesh">A drawable with no mesh cannot be written.</string>
 	<string name="export_reason_lattice_depth_flattened">The warp lattices of %1$s have Y depth editing data.  This file format does not handle Y depth so it is not exported.  The deformer(s) will still warp in 2D space.</string>
-	<string name="export_reason_bone_envelopes_dropped">This file format cannot hold bone envelopes, so the ones set on %1$s were left out.  Weights that were already bound are not affected.</string>
-	<string name="export_reason_skin_weights_reduced">This file format cannot hold the bone weights of %1$s exactly.  The smallest weights were left out so the mesh could be written, and the drawable(s) may move slightly differently when the file is opened again.</string>
+	<string name="export_reason_bone_envelopes_dropped">This file format cannot store bone envelopes, so the ones set on %1$s were left out.  Weights that were already bound are not affected.</string>
+	<string name="export_reason_loose_edges_dropped">This file format cannot store loose edges, so the ones in %1$s were left out.  Their vertices are still written.</string>
+	<string name="export_reason_skin_edges_dropped">An edge of %1$s belongs to no face and joins vertices that are weighted to different bones.  This file format holds those vertices in separate meshes, so the edge was left out.</string>
+	<string name="export_reason_skin_weights_reduced">This file format cannot store the bone weights of %1$s exactly.  The smallest weights were left out so the mesh could be written, and the drawable(s) may move slightly differently when the file is opened again.</string>
 	<string name="export_reason_skin_glue_weakened">A glue on %1$s joins vertices that are weighted to two bones.  This file format holds such a vertex once for each bone, so the glue was written onto one of the two and may pull the drawable(s) slightly less when the file is opened again.</string>
 	<string name="export_reason_skin_reopens_in_pieces">The mesh of %1$s has separate pieces and nothing in this file says that they belong together.  The drawable(s) look and move the same, but each piece becomes a drawable of its own when the file is opened again.</string>
+	<string name="export_reason_deform_paths_dropped">The mesh of %1$s was changed, so the deform path that moved it in the Cubism Editor no longer fits and was left out.  The drawable(s) look and move the same, but the path has to be made again there.</string>
 	<!-- MOC3 lowering.  %1$s in the two channel lines is a channel_* label; %1$s in the keyforms line is an
 	     export_bundle_* sentence; %1$d/%2$d in the conversion line
 	     are the returned and expected coordinate counts; %1$s in the mask line is the mask drawable
@@ -969,6 +972,7 @@
 	<string name="cmd_mesh_connect">Connect Vertices</string>
 	<string name="cmd_mesh_vertex_slide">Vertex Slide</string>
 	<string name="history_mesh_duplicate">Duplicate</string>
+	<string name="history_mesh_paste">Paste Vertices</string>
 	<string name="history_mesh_merge">Merge Vertices</string>
 	<string name="history_mesh_rip">Rip</string>
 	<string name="history_mesh_connect">Connect Vertices</string>
@@ -1059,6 +1063,7 @@
 	<string name="notice_edit_bone_has_no_pivot">This bone has no pivot to edit.</string>
 	<string name="notice_edit_bone_hidden_at_rest">This bone is not drawn at the default pose, so it cannot be edited.</string>
 	<string name="notice_edit_bone_duplicate_needs_whole">Select a bone's head and tail to duplicate it.</string>
+	<string name="notice_edit_bone_copy_needs_whole">Select a bone's head and tail to copy it.</string>
 	<string name="notice_edit_skin_weights_differ">Can't do that here: The vertices are weighted to different bones, and at the default pose the mesh is not drawn or a bone does not reach it.  Merging at the first or last vertex still works.</string>
 	<string name="notice_edit_bone_children_moved">%1$d object(s) under the edited bone could not be kept in place, so their art has moved.</string>
 	<string name="notice_edit_warp_has_no_lattice">This warp deformer has no lattice to edit.</string>
@@ -1189,6 +1194,13 @@
 	<string name="notice_clipboard_pasted_keys">Pasted %1$d key(s).</string>
 	<string name="notice_clipboard_pasted_keys_in_range">Pasted %1$d key(s).  %2$d would be outside the parameter's range.</string>
 	<string name="notice_clipboard_pasted_keys_that_fit">Pasted %1$d key(s) and left out %2$d.  See the log.</string>
+	<!-- Copy and Paste of a mesh's vertices in Edit mode. -->
+	<string name="notice_clipboard_copied_vertices">Copied %1$d vertices.</string>
+	<string name="notice_clipboard_pasted_vertices">Pasted %1$d vertices.</string>
+	<string name="notice_clipboard_pasted_vertices_outside_art">Pasted %1$d vertices.  %2$d are outside this drawable's art.</string>
+	<string name="notice_clipboard_pasted_vertices_glue_off_faces">Pasted %1$d vertices.  %2$d vertices with a glue are no longer on a face.  See the log.</string>
+	<string name="notice_clipboard_no_faces_to_paste_onto">Paste canceled: This mesh has no faces large enough to paste onto.</string>
+	<string name="notice_clipboard_vertices_not_drawn">This drawable is not drawn at the default pose, so its vertices can't be copied or pasted.</string>
 	<!-- The copied art has left the atlas since it was copied, so a paste has to pack it again. -->
 	<string name="notice_clipboard_superseded">Paste canceled: The puppet was being edited while the copied art was packed.</string>
 	<string name="notice_clipboard_baked_atlas">Paste canceled: The copied art is no longer in the atlas and packing it again would lose art that is only on this puppet's atlas pages.</string>
@@ -1451,6 +1463,9 @@
 	<string name="paste_objects_options_matching">Matching Parameters</string>
 	<string name="paste_objects_matching_use_own">Use This Puppet's</string>
 	<string name="paste_objects_matching_add">Add as New</string>
+	<string name="paste_vertices_options_existing">Existing Mesh</string>
+	<string name="paste_vertices_existing_keep">Keep</string>
+	<string name="paste_vertices_existing_replace">Replace</string>
 	<string name="lattice_options_columns">Columns</string>
 	<string name="lattice_options_row_splits">Row Splits</string>
 	<string name="lattice_options_column_splits">Column Splits</string>
@@ -1621,6 +1636,7 @@
 	<string name="create_bone_options_parameter_description">Add a parameter for the bone that already has -45 to 45 keyed.</string>
 	<string name="paste_keys_options_position_description">Where the pasted keys land.  At Playhead puts the first one at the parameter's current value.  Original Values puts each one back at the value it was copied from.  Scale to Range stretches or squeezes them to fit the parameter's minimum and maximum.</string>
 	<string name="paste_keys_options_merge_description">What happens to the keys that are already there.  Mix keeps them.  Replace Range removes the ones between the first and the last pasted key.</string>
+	<string name="paste_vertices_options_existing_description">What happens to the mesh that is already there.  Keep adds the pasted vertices to it.  Replace removes it and the pasted vertices still move the way they did previously.</string>
 	<string name="paste_objects_options_matching_description">What happens to a parameter that this puppet has too.  Use This Puppet's keys the pasted objects on the one that is already here.  Add as New adds the copied one under another name and keys them on that.</string>
 	<string name="rehome_options_keep_in_place_description">Keeps the item looking the same under its new parent, including its keyed motion.  When off, its values stay the same and it moves with the new parent.</string>
 	<string name="lattice_options_columns_description">The lattice's new cell count from left to right.</string>

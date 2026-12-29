@@ -355,17 +355,16 @@ internal fun buildHighlightSets(
 	active: MeshElement?,
 	selectMode: MeshSelectMode,
 	topology: ElementTopology,
-): MeshHighlightSets =
-	when (selectMode) {
+): MeshHighlightSets {
+	val selectedFaceIndices = MeshTopology.selectedFaces(elements, selectMode, topology).mapTo(HashSet()) { face -> face.index }
+	val selectedEdges = MeshTopology.selectedEdges(elements, selectMode, topology)
+
+	return when (selectMode) {
 		MeshSelectMode.Vertex -> {
-			val vertexIndices = elements.filterIsInstance<MeshElement.Vertex>().map { it.index }.toSet()
 			MeshHighlightSets(
-				selectedVertexIndices = vertexIndices,
-				selectedEdges = MeshTopology.edgesWithBothEndpointsSelected(topology, vertexIndices),
-				selectedFaceIndices =
-					MeshTopology.facesWithAllVerticesSelected(topology, vertexIndices)
-						.map { face -> face.index }
-						.toSet(),
+				selectedVertexIndices = elements.filterIsInstance<MeshElement.Vertex>().map { it.index }.toSet(),
+				selectedEdges = selectedEdges,
+				selectedFaceIndices = selectedFaceIndices,
 				activeVertexIndex = (active as? MeshElement.Vertex)?.index,
 				activeEdge = null,
 				activeFaceIndex = null,
@@ -373,14 +372,10 @@ internal fun buildHighlightSets(
 		}
 
 		MeshSelectMode.Edge -> {
-			val selectedEdges = elements.filterIsInstance<MeshElement.Edge>().toSet()
 			MeshHighlightSets(
 				selectedVertexIndices = emptySet(),
 				selectedEdges = selectedEdges,
-				selectedFaceIndices =
-					MeshTopology.facesWithAllEdgesSelected(topology, selectedEdges)
-						.map { face -> face.index }
-						.toSet(),
+				selectedFaceIndices = selectedFaceIndices,
 				activeVertexIndex = null,
 				activeEdge = active as? MeshElement.Edge,
 				activeFaceIndex = null,
@@ -388,14 +383,14 @@ internal fun buildHighlightSets(
 		}
 
 		MeshSelectMode.Face -> {
-			val faceIndices = elements.filterIsInstance<MeshElement.Face>().map { face -> face.index }.toSet()
 			MeshHighlightSets(
 				selectedVertexIndices = emptySet(),
-				selectedEdges = faceIndices.flatMap { faceIndex -> topology.edgesOfFace(faceIndex) }.toSet(),
-				selectedFaceIndices = faceIndices,
+				selectedEdges = selectedEdges,
+				selectedFaceIndices = selectedFaceIndices,
 				activeVertexIndex = null,
 				activeEdge = null,
 				activeFaceIndex = (active as? MeshElement.Face)?.index,
 			)
 		}
 	}
+}

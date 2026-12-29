@@ -200,9 +200,12 @@
 	<string name="export_reason_drawable_has_no_mesh">メッシュのないドローアブルは書き出せません。</string>
 	<string name="export_reason_lattice_depth_flattened">%1$s のワープ格子には Y 軸の奥行きの編集データがあります。このファイル形式は Y 軸の奥行きを扱えないため、奥行きは書き出されません。デフォーマは引き続き 2D 空間で変形します。</string>
 	<string name="export_reason_bone_envelopes_dropped">このファイル形式はボーンのエンベロープを保持できないため、%1$s に設定したエンベロープは省きました。紐付け済みのウェイトには影響しません。</string>
+	<string name="export_reason_loose_edges_dropped">このファイル形式は面に属さない辺を保持できないため、%1$s にあるそのような辺は省きました。頂点は書き出されます。</string>
+	<string name="export_reason_skin_edges_dropped">%1$s には、面に属さず、別々のボーンにウェイトがある頂点をつなぐ辺があります。このファイル形式はそれらの頂点を別々のメッシュに保持するため、その辺は省きました。</string>
 	<string name="export_reason_skin_weights_reduced">このファイル形式は %1$s のボーンのウェイトを正確には保持できません。メッシュを書き出せるように最も小さいウェイトを省いたため、ファイルを開き直すとドローアブルの動きがわずかに変わることがあります。</string>
 	<string name="export_reason_skin_glue_weakened">%1$s のグルーは、2 つのボーンにウェイトがある頂点をつないでいます。このファイル形式はそのような頂点をボーンごとに 1 つずつ保持するため、グルーはその片方に書き出しました。ファイルを開き直すと、グルーがドローアブルを引き寄せる量がわずかに小さくなることがあります。</string>
 	<string name="export_reason_skin_reopens_in_pieces">%1$s のメッシュは互いにつながっていない複数の部分に分かれており、それらが 1 つのメッシュであることを示す情報がこのファイルにはありません。見た目と動きは変わりませんが、ファイルを開き直すと、それぞれの部分が別々のドローアブルになります。</string>
+	<string name="export_reason_deform_paths_dropped">%1$s のメッシュが変更されたため、Cubism Editor で使われていた変形パスが合わなくなり、省きました。見た目と動きは変わりませんが、変形パスは Cubism Editor で作り直す必要があります。</string>
 	<!-- MOC3 エクスポート。%1$s はチャンネル名（channel_*）、キーフォームの行の %1$s は export_bundle_* の文、変換の行の %1$d/%2$d は返された座標数と本来の座標数、
 	     マスクの行の %1$s はマスク元の名前、ID の行の %1$d/%2$s はレコード長（バイト）と実際に書き出した ID。 -->
 	<string name="export_reason_channel_demoted_to_static">%1$s はオブジェクトのグリッドより狭い範囲にしかキーがないため、定数として書き出しました。MOC3 はオブジェクトごとに 1 つのグリッドしか保持できません。</string>
@@ -835,6 +838,7 @@
 	<string name="cmd_mesh_connect">頂点を連結</string>
 	<string name="cmd_mesh_vertex_slide">頂点スライド</string>
 	<string name="history_mesh_duplicate">複製</string>
+	<string name="history_mesh_paste">頂点を貼り付け</string>
 	<string name="history_mesh_merge">頂点をマージ</string>
 	<string name="history_mesh_rip">リップ</string>
 	<string name="history_mesh_connect">頂点を連結</string>
@@ -924,6 +928,7 @@
 	<string name="notice_edit_bone_has_no_pivot">このボーンには編集できる基準点がありません。</string>
 	<string name="notice_edit_bone_hidden_at_rest">このボーンはデフォルトのポーズで描画されないため、編集できません。</string>
 	<string name="notice_edit_bone_duplicate_needs_whole">ボーンを複製するには、ヘッドとテールの両方を選択してください。</string>
+	<string name="notice_edit_bone_copy_needs_whole">ボーンをコピーするには、ヘッドとテールの両方を選択してください。</string>
 	<string name="notice_edit_skin_weights_differ">ここでは実行できません。頂点のウェイトが異なるボーンに付いていて、デフォルトのポーズではメッシュが描画されていないか、ボーンが届きません。最初か最後の頂点へのマージは実行できます。</string>
 	<string name="notice_edit_bone_children_moved">編集したボーンの配下にある %1$d 個のオブジェクトをその場に保てなかったため、それらのアートが動きました。</string>
 	<string name="notice_edit_warp_has_no_lattice">このワープデフォーマには編集できる格子がありません。</string>
@@ -1043,6 +1048,12 @@
 	<string name="notice_clipboard_pasted_keys">%1$d 個のキーを貼り付けました。</string>
 	<string name="notice_clipboard_pasted_keys_in_range">%1$d 個のキーを貼り付けました。%2$d 個はパラメータの範囲外になるため貼り付けていません。</string>
 	<string name="notice_clipboard_pasted_keys_that_fit">%1$d 個のキーを貼り付け、%2$d 個は貼り付けませんでした。詳細はログに記録されています。</string>
+	<string name="notice_clipboard_copied_vertices">%1$d 個の頂点をコピーしました。</string>
+	<string name="notice_clipboard_pasted_vertices">%1$d 個の頂点を貼り付けました。</string>
+	<string name="notice_clipboard_pasted_vertices_outside_art">%1$d 個の頂点を貼り付けました。%2$d 個はこのドローアブルのアートの外にあります。</string>
+	<string name="notice_clipboard_pasted_vertices_glue_off_faces">%1$d 個の頂点を貼り付けました。グルーのある頂点 %2$d 個が、どの面にも含まれなくなりました。詳細はログに記録されています。</string>
+	<string name="notice_clipboard_no_faces_to_paste_onto">貼り付けを中止しました。このメッシュには、貼り付け先にできる大きさの面がありません。</string>
+	<string name="notice_clipboard_vertices_not_drawn">このドローアブルはデフォルトのポーズで描画されないため、頂点のコピーと貼り付けはできません。</string>
 	<string name="notice_clipboard_superseded">貼り付けを中止しました。コピーしたアートのパック中に、人形が編集されていました。</string>
 	<string name="notice_clipboard_baked_atlas">貼り付けを中止しました。コピーしたアートはすでにアトラスになく、パックし直すと、この人形のアトラスページ上にしかないアートが失われます。</string>
 	<string name="notice_clipboard_page_art">貼り付けを中止しました。MOC3 から作成された人形のアートはコピーできません。その人形を CMO3 としてエクスポートし、その CMO3 をインポートしてから、コピーし直してください。</string>
@@ -1292,6 +1303,9 @@
 	<string name="paste_objects_options_matching">一致するパラメータ</string>
 	<string name="paste_objects_matching_use_own">この人形のものを使用</string>
 	<string name="paste_objects_matching_add">新規として追加</string>
+	<string name="paste_vertices_options_existing">既存のメッシュ</string>
+	<string name="paste_vertices_existing_keep">残す</string>
+	<string name="paste_vertices_existing_replace">置き換え</string>
 	<string name="lattice_options_columns">列数</string>
 	<string name="lattice_options_row_splits">行の分割</string>
 	<string name="lattice_options_column_splits">列の分割</string>
@@ -1458,6 +1472,7 @@
 	<string name="create_bone_options_parameter_description">ボーン用のパラメータを追加し、-45〜45のキーをあらかじめ設定します。</string>
 	<string name="paste_keys_options_position_description">キーを貼り付ける位置。「再生ヘッド」は最初のキーをパラメータの現在の値に置きます。「元の値」は各キーをコピー元と同じ値に置きます。「範囲に合わせる」はパラメータの最小値と最大値に合わせてキーの間隔を伸縮します。</string>
 	<string name="paste_keys_options_merge_description">すでにあるキーの扱い。「ミックス」はそのまま残します。「範囲を置き換え」は、貼り付けた最初のキーと最後のキーの間にあるキーを削除します。</string>
+	<string name="paste_vertices_options_existing_description">すでにあるメッシュの扱い。「残す」は、貼り付けた頂点を元のメッシュに追加します。「置き換え」は元のメッシュを削除し、貼り付けた頂点は元のメッシュと同じように動きます。</string>
 	<string name="paste_objects_options_matching_description">この人形にも同じパラメータがある場合の扱い。「この人形のものを使用」は、貼り付けたオブジェクトのキーをこの人形のパラメータに置きます。「新規として追加」は、コピー元のパラメータを別の名前で追加し、キーをそちらに置きます。</string>
 	<string name="rehome_options_keep_in_place_description">項目を、キーのある動きも含めて、新しい親の下でも同じ見た目に保ちます。オフにすると値はそのままになり、新しい親と一緒に動きます。</string>
 	<string name="lattice_options_columns_description">格子の新しい横方向のセル数。</string>

@@ -3,6 +3,20 @@ package org.umamo.format.cmo3
 import org.jdom.Element
 import org.umamo.format.cmo3.caff.CaffArchive
 import org.umamo.format.cmo3.caff.CaffCodec
+import org.umamo.format.cmo3.model.custom.CModelSource
+import org.umamo.format.cmo3.model.custom.GEditableMesh2
+import org.umamo.format.cmo3.model.drawable.MeshPointRef
+import org.umamo.format.cmo3.model.drawable.PointInTriangle
+import org.umamo.format.cmo3.model.gen.CArtMeshForm
+import org.umamo.format.cmo3.model.gen.CArtMeshSource
+import org.umamo.format.cmo3.model.gen.CControllerExtension
+import org.umamo.format.cmo3.model.gen.CControllerPoint
+import org.umamo.format.cmo3.model.gen.CDrawableSourceSet
+import org.umamo.format.cmo3.model.gen.CEditableMeshExtension
+import org.umamo.format.cmo3.model.gen.CTopologyObserverExtension
+import org.umamo.format.cmo3.model.gen.TargetPoint
+import org.umamo.format.cmo3.model.identity.Guid
+import org.umamo.format.cmo3.model.identity.Id
 import org.umamo.format.cmo3.xml.XmlCodec
 import org.umamo.testkit.skipTest
 import java.io.File
@@ -26,6 +40,8 @@ import kotlin.test.assertTrue
  *
  * The gate also holds every id to the editor's rule.  The editor opens a file with an id outside the
  * rule, and reports each one in its log as an invalid object id.
+ *
+ * The third thing it holds is a deform path to the meshes it moves.
  */
 class Cmo3ShapeGateTest {
 	/** Serializer-owned tags whose children are elements rather than named fields. */
@@ -39,13 +55,7 @@ class Cmo3ShapeGateTest {
 
 	@Test
 	fun writtenElementShapesAllOccurInAnEditorWrittenFile() {
-		val probe = System.getProperty("cmo3.probe") ?: skipTest("cmo3.probe not present; skipping shape gate")
-		val files = probe.split(',').map { path -> File(path.trim()) }.filter { file -> file.isFile }
-		val (ours, official) = files.partition { file -> file.name.contains("ExportTest") }
-
-		if (ours.isEmpty() || official.isEmpty()) {
-			skipTest("shape gate needs both Umamo-written and editor-written corpus files; skipping")
-		}
+		val (ours, official) = probedFiles()
 
 		val knownShapes = HashMap<String, MutableSet<List<String>>>()
 
@@ -78,13 +88,7 @@ class Cmo3ShapeGateTest {
 
 	@Test
 	fun writtenIdsAreOnesTheEditorTakes() {
-		val probe = System.getProperty("cmo3.probe") ?: skipTest("cmo3.probe not present; skipping shape gate")
-		val files = probe.split(',').map { path -> File(path.trim()) }.filter { file -> file.isFile }
-		val (ours, official) = files.partition { file -> file.name.contains("ExportTest") }
-
-		if (ours.isEmpty() || official.isEmpty()) {
-			skipTest("shape gate needs both Umamo-written and editor-written corpus files; skipping")
-		}
+		val (ours, official) = probedFiles()
 
 		// An editor-written id outside the rule would mean the rule is not the editor's, so those are read too.
 		val violations = ArrayList<String>()
@@ -103,6 +107,127 @@ class Cmo3ShapeGateTest {
 		}
 
 		assertTrue(violations.isEmpty(), "ids the editor reports as invalid:\n" + violations.joinToString("\n"))
+	}
+
+	/**
+	 * A deform path names vertices of meshes by number (docs/format/CMO3.md § 3, Deform Paths).  The editor removes a path
+	 * whose control points are not on a face of its mesh, and logs an error.  The rest is how it writes every path.
+	 */
+	@Test
+	fun deformPathsNameVerticesTheirMeshesHave() {
+		val (ours, official) = probedFiles()
+		var pathCount = 0
+		val violations = ArrayList<String>()
+
+		for (file in official + ours) {
+			val model = Cmo3.read(file.readBytes()).root as? CModelSource ?: continue
+			val sources = elementsOf((model.drawableSourceSet as? CDrawableSourceSet)?._sources).filterIsInstance<CArtMeshSource>()
+			val sourceByUuid = sources.associateBy { source -> (source.guid as? Guid)?.uuid }
+
+			val paths = sources.flatMap { source -> elementsOf(source._extensions).filterIsInstance<CControllerExtension>() }
+
+			for (source in sources) {
+				// CMO3: CTopologyObserverExtension field observers.
+				val watching = elementsOf(source._extensions).filterIsInstance<CTopologyObserverExtension>().flatMap { extension -> elementsOf(extension.observers) }
+
+				if (watching.any { observer -> paths.none { path -> path === observer } }) {
+					violations.add("${file.name}: a path on no mesh of the file watches ${(source.id as? Id)?.idstr}")
+				}
+
+				for (path in elementsOf(source._extensions).filterIsInstance<CControllerExtension>()) {
+					pathCount++
+					pathFaults(path, source, sourceByUuid).groupingBy { fault -> fault }.eachCount().forEach { (fault, count) ->
+						violations.add("${file.name}: the path on ${(source.id as? Id)?.idstr} has $count $fault")
+					}
+				}
+			}
+		}
+
+		if (pathCount == 0) {
+			skipTest("no probed file has a deform path; skipping")
+		}
+
+		assertTrue(violations.isEmpty(), "deform paths that do not fit their meshes:\n" + violations.joinToString("\n"))
+	}
+
+	/**
+	 * What is wrong with a deform path, one entry per control point or list entry it is wrong for.
+	 *
+	 * @param CControllerExtension path         The path.
+	 * @param CArtMeshSource       source       The mesh it is on.
+	 * @param Map                  sourceByUuid Every mesh of the file by its guid.  A path can name one that was deleted.
+	 * @return List<String> The faults.
+	 */
+	private fun pathFaults(path: CControllerExtension, source: CArtMeshSource, sourceByUuid: Map<String?, CArtMeshSource>): List<String> {
+		val faces = (source.indices as? IntArray ?: IntArray(0)).toList().chunked(3).mapTo(HashSet()) { corners -> corners.toSet() }
+		val faults = ArrayList<String>()
+
+		// CMO3: CControllerPoint field pointInTriangle -> PointInTriangle fields ptIndex1 / ptIndex2 / ptIndex3.
+		for (corners in elementsOf(path.controlPoints).mapNotNull { point -> (point as? CControllerPoint)?.pointInTriangle as? PointInTriangle }) {
+			if (setOf(corners.ptIndex1, corners.ptIndex2, corners.ptIndex3) !in faces) {
+				faults.add("control points on no face")
+			}
+		}
+
+		// CMO3: TargetPoint field _point -> MeshPointRef fields pointUid / _index / keyForm / positions / artMeshGuid.
+		val points = elementsOf(path.targetPoints).mapNotNull { target -> (target as? TargetPoint)?._point as? MeshPointRef }
+
+		if (points.isEmpty()) {
+			faults.add("list with no entry")
+		}
+
+		for (point in points) {
+			if (point.positions !== (point.keyForm as? CArtMeshForm)?.positions) {
+				faults.add("entries with positions that are not their form's")
+			}
+
+			val named = sourceByUuid[point.artMeshGuid?.uuid] ?: continue
+			val uids = uidsOf(named)
+
+			if (point.pointUid != -1L && uids != null && uids.getOrNull(point._index)?.toLong() != point.pointUid) {
+				faults.add("entries that name no vertex by its id")
+			}
+		}
+
+		return faults
+	}
+
+	/**
+	 * The ids a mesh gives its vertices.
+	 *
+	 * @param CArtMeshSource source The mesh.
+	 * @return IntArray? The ids, or null when it has no editable mesh.
+	 */
+	private fun uidsOf(source: CArtMeshSource): IntArray? {
+		// CMO3: CEditableMeshExtension field editableMesh -> GEditableMesh2 field pointUid.
+		val extension = elementsOf(source._extensions).filterIsInstance<CEditableMeshExtension>().firstOrNull()
+
+		return (extension?.editableMesh as? GEditableMesh2)?.pointUid as? IntArray
+	}
+
+	/**
+	 * The entries of a list field.
+	 *
+	 * @param Any? list The field's value.
+	 * @return Iterable<Any?> The entries, or none when it holds no list.
+	 */
+	private fun elementsOf(list: Any?): Iterable<Any?> = list as? Iterable<*> ?: emptyList<Any?>()
+
+	/**
+	 * The files the run was given, and skips the test when either kind is missing.
+	 *
+	 * @return Pair<List<File>, List<File>> Umamo's files, then the editor's.
+	 */
+	private fun probedFiles(): Pair<List<File>, List<File>> {
+		val probe = System.getProperty("cmo3.probe") ?: skipTest("cmo3.probe not present; skipping shape gate")
+		val files = probe.split(',').map { path -> File(path.trim()) }.filter { file -> file.isFile }
+		val (ours, official) = files.partition { file -> file.name.contains("ExportTest") }
+
+		if (ours.isEmpty() || official.isEmpty()) {
+			skipTest("shape gate needs both Umamo-written and editor-written corpus files; skipping")
+		}
+
+		return ours to official
 	}
 
 	/**

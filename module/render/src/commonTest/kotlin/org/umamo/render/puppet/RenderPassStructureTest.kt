@@ -1663,6 +1663,57 @@ class RenderPassStructureTest {
 	}
 
 	/**
+	 * An edit that adds vertices reaches the renderer ahead of the overlay built for it.  The frames between the two draw
+	 * the cage as the last one did and capture nothing over it, at a new pose too, and the overlay that fits is captured
+	 * and drawn in its place.
+	 */
+	@Test
+	fun theCageIsDrawnAsItWasUntilTheOverlayForNewVerticesArrives() {
+		val source =
+			model(
+				drawables =
+					listOf(
+						drawable("art", bandQuad()).copy(geometryGrid = keyedOver(-1f, 1f)),
+						drawable("beside", fullQuad()).copy(geometryGrid = keyedOver(-1f, 1f)),
+					),
+				backToFront = listOf(OrgChild.Drawable(DrawableId("beside")), OrgChild.Drawable(DrawableId("art"))),
+			)
+		val device = RecordingRenderDevice()
+		val renderer = posedRenderer(source, device)
+		val target = mainTarget(device)
+		val before = overlayDrawsFor(renderer, device, target, overlayOver(MeshOverlayKind.Edit, MeshOverlaySelectMode.Vertex, listOf("art", "beside")))
+		val edited =
+			source.copy(
+				drawables =
+					source.drawables.map { drawable ->
+						if (drawable.id == DrawableId("art")) {
+							drawable("art", bandQuad() + floatArrayOf(0f, 0f)).copy(geometryGrid = keyedOver(-1f, 1f, vertexCount = 5))
+						} else {
+							drawable
+						}
+					},
+			)
+
+		assertEquals(ModelUpdateKind.Structural, renderer.updateModel(edited))
+
+		for (pose in listOf(emptyMap(), mapOf(paramA to 0.5f))) {
+			renderer.setPose(pose)
+			device.clearLog()
+			renderer.render(target, viewportSize, viewportSize)
+
+			assertEquals(before.map { draw -> draw.purpose to draw.baseOffset }, device.overlayDraws().map { draw -> draw.purpose to draw.baseOffset }, "the same draws at $pose")
+			assertEquals(before.map { draw -> draw.buffers }, device.overlayDraws().map { draw -> draw.buffers }, "from the same buffers at $pose")
+			assertEquals(listOf(4), device.capturePasses().single().captures.map { capture -> capture.destinationVertexOffset }, "and only the other mesh is captured at $pose")
+		}
+
+		val fitting = overlayOver(MeshOverlayKind.Edit, MeshOverlaySelectMode.Vertex, listOf("art"), vertexCount = 5)
+		val after = overlayDrawsFor(renderer, device, target, MeshOverlay(fitting.kind, fitting.selectMode, fitting.meshes + overlayOver(MeshOverlayKind.Edit, MeshOverlaySelectMode.Vertex, listOf("beside")).meshes, fitting.sizes))
+
+		assertEquals(listOf(0 to 5, 5 to 4), device.capturePasses().single().captures.map { capture -> capture.destinationVertexOffset to capture.vertexCount }, "the overlay that fits is captured whole")
+		assertEquals(setOf(0, 5), after.map { draw -> draw.baseOffset }.toSet())
+	}
+
+	/**
 	 * An overlay over the fixture's quads, every flag idle except the given actives.
 	 *
 	 * @param MeshOverlayKind         kind          The overlay kind.
@@ -1740,18 +1791,19 @@ class RenderPassStructureTest {
 	}
 
 	/**
-	 * A two-key zero-delta grid over A from [low] to [high], so a quad is posed exactly while A is in range.
+	 * A two-key zero-delta grid over A from [low] to [high], so a mesh is posed exactly while A is in range.
 	 *
-	 * @param Float low  The lower key.
-	 * @param Float high The upper key.
+	 * @param Float low         The lower key.
+	 * @param Float high        The upper key.
+	 * @param Int   vertexCount The mesh's vertices; a quad's by default.
 	 * @return KeyformGrid<MeshDeltaForm> The grid.
 	 */
-	private fun keyedOver(low: Float, high: Float): KeyformGrid<MeshDeltaForm> =
+	private fun keyedOver(low: Float, high: Float, vertexCount: Int = 4): KeyformGrid<MeshDeltaForm> =
 		KeyformGrid(
 			listOf(KeyformAxis(paramA, floatArrayOf(low, high))),
 			listOf(
-				KeyformCell(intArrayOf(0), MeshDeltaForm(FloatArray(8))),
-				KeyformCell(intArrayOf(1), MeshDeltaForm(FloatArray(8))),
+				KeyformCell(intArrayOf(0), MeshDeltaForm(FloatArray(vertexCount * 2))),
+				KeyformCell(intArrayOf(1), MeshDeltaForm(FloatArray(vertexCount * 2))),
 			),
 		)
 

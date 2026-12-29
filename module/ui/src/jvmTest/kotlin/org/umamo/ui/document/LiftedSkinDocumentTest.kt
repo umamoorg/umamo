@@ -250,7 +250,7 @@ class LiftedSkinDocumentTest {
 				"VerticesMergedAcrossAGroup" to { session ->
 					val merge = assertNotNull(MeshTopologyOps.mergeVertices(mesh, listOf(acrossAnEdge.first, acrossAnEdge.second), MergeTarget.AtCenter))
 
-					assertTrue(session.commitMeshTopology("change.mesh.merge", lifted.id, merge) { deformerId -> vertexGroupRestsOf(session.model.value, lifted.id, deformerId) }, "the skin follows the merge")
+					assertTrue(session.commitMeshTopology("change.mesh.merge", lifted.id, merge, joinRestsOf = { deformerId -> vertexGroupRestsOf(session.model.value, lifted.id, deformerId) }), "the skin follows the merge")
 				},
 				"BoneDeleted" to { session ->
 					session.setSelection(Selection(setOf(SelectionTarget.Deformer(lastDeformer)), SelectionTarget.Deformer(lastDeformer)))

@@ -10,6 +10,7 @@ import kotlinx.serialization.json.JsonObject
 import org.umamo.edit.EditorSession
 import org.umamo.format.cmo3.Cmo3
 import org.umamo.format.uma.UmaModel
+import org.umamo.interop.ExportNotice
 import org.umamo.render.SourceArtRasters
 import org.umamo.runtime.model.AtlasTileId
 import org.umamo.ui.model.SessionAtlasPages
@@ -18,8 +19,8 @@ import org.umamo.ui.model.clipboard.EditorClipboard
 import org.umamo.ui.model.clipboard.pasteObjectsLauncher
 import org.umamo.ui.model.repack.AtlasRepackHost
 import java.io.File
-import kotlin.test.assertFalse
 import kotlin.test.assertIs
+import kotlin.test.assertTrue
 
 /**
  * An open document and what the shell drives it with, for a test that edits, saves, and exports it the way the app does.
@@ -73,11 +74,11 @@ internal open class OpenDocumentWindow(val document: PuppetDocument, val scope: 
 		return target
 	}
 
-	/** Exports a CMO3, which must have nothing to report. */
-	suspend fun export(): ByteArray {
+	/** Exports a CMO3, which must have nothing to report but what [expected] accepts. */
+	suspend fun export(expected: (ExportNotice) -> Boolean = { false }): ByteArray {
 		awaitPages()
 		val prepared = prepareCmo3Export(document, exportedModelFor(document, session), pages.binding.value.textures, "tiles", nowMillis = 0L, obfuscateKey = 0)
-		assertFalse(prepared.report.notices.any(), "${prepared.report.notices}")
+		assertTrue(prepared.report.notices.all(expected), "${prepared.report.notices}")
 
 		return Cmo3.write(prepared.model)
 	}

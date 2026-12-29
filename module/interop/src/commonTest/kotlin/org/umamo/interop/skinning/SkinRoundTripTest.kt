@@ -396,23 +396,23 @@ class SkinRoundTripTest {
 		val session = lifted.withDrawable(RIG_ORIGINAL, ::asBlendedIslands)
 		val lowered = lowerSkins(session)
 
-		assertEquals(emptyList(), lowered.notices(session, partJoinsPieces = true), "the part names the hidden mesh")
-		assertEquals(inPieces("Strip"), lowered.notices(session, partJoinsPieces = false))
+		assertEquals(emptyList(), lowered.notices(session, partJoinsPieces = true, holdsLooseEdges = true), "the part names the hidden mesh")
+		assertEquals(inPieces("Strip"), lowered.notices(session, partJoinsPieces = false, holdsLooseEdges = false))
 		assertTrue(inPieces("Strip").single() in Moc3Export.toMocDocument(session, MocVersion.V50).report.notices)
 
 		// The part's id is taken, so the segments' part is numbered and no longer names the hidden mesh.
 		val taken = session.copy(parts = session.parts + Part(id = RIG_SKINNING_PART, name = "Taken", children = emptyList()))
-		assertEquals(inPieces("Strip"), lowerSkins(taken).notices(taken, partJoinsPieces = true))
+		assertEquals(inPieces("Strip"), lowerSkins(taken).notices(taken, partJoinsPieces = true, holdsLooseEdges = true))
 
 		// A file's chain with no hidden mesh is written back without one.
 		val lift = liftSkinningChains(stored, listOf(stripChain(stored, withOriginal = false)))
 		val named = lift.puppet.withDrawable(RIG_SEGMENT_ROOT, ::asBlendedIslands)
 		val onto = lowerSkins(named, StoredChains(stored, lift.puppet, lift.lifted))
 		assertEquals(null, onto.chains.single().originalId)
-		assertEquals(inPieces(named.drawable(RIG_SEGMENT_ROOT).name), onto.notices(named, partJoinsPieces = true))
+		assertEquals(inPieces(named.drawable(RIG_SEGMENT_ROOT).name), onto.notices(named, partJoinsPieces = true, holdsLooseEdges = true))
 
 		for (joined in listOf(lifted, withSkin { skin -> SkinBinding(skin.influences.take(1)) })) {
-			assertEquals(emptyList(), lowerSkins(joined).notices(joined, partJoinsPieces = false), "glue joins the segments")
+			assertEquals(emptyList(), lowerSkins(joined).notices(joined, partJoinsPieces = false, holdsLooseEdges = false), "glue joins the segments")
 		}
 	}
 

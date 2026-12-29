@@ -621,7 +621,7 @@ private fun copiedMesh(mesh: DrawableMesh): DrawableMesh {
 	val positions = mesh.positions.copyOf()
 	val localPositions = if (mesh.localPositions === mesh.positions) positions else mesh.localPositions.copyOf()
 
-	return DrawableMesh(positions, localPositions, mesh.uvs, mesh.indices)
+	return mesh.withPositions(positions, localPositions)
 }
 
 /**

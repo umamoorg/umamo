@@ -4,8 +4,8 @@ package org.umamo.runtime.model
 private val BIRTH_QUAD_INDICES = intArrayOf(0, 1, 2, 0, 2, 3)
 
 /**
- * An art mesh's static geometry: two sets of interleaved positions (x then y per vertex), the [uvs], and
- * the triangle [indices] (three per polygon).
+ * An art mesh's static geometry: two sets of interleaved positions (x then y per vertex), the [uvs], the
+ * triangle [indices] (three per polygon), and the [looseEdges].
  *
  * [positions] is the canvas-space editable mesh, in canvas pixels: what Cubism stores as
  * `CArtMeshSource.positions` and `GEditableMesh2.point`, what the canvas-facing code reads (thumbnails, the
@@ -20,6 +20,10 @@ private val BIRTH_QUAD_INDICES = intArrayOf(0, 1, 2, 0, 2, 3)
  * ([withLocalEqualToCanvas]); a CMO3 can still store an editable mesh apart from the rest shape, so they may
  * differ even there.
  *
+ * A loose edge is a side of no triangle, so it is edited and saved but never drawn as art.  An edit that keeps the
+ * mesh's topology goes through [withPositions] or [withUvs], which keep the loose edges, and one that changes it works
+ * them out again with [looseEdgesOf].
+ *
  * A plain `class`, not a `data class`: the fields are arrays, whose identity-based `equals` would make
  * a generated structural `equals` quietly wrong (the same trap [Keyform] sidesteps by hand).  A mesh is
  * referenced, not value-compared, so reference identity is the honest default here.
@@ -28,15 +32,18 @@ private val BIRTH_QUAD_INDICES = intArrayOf(0, 1, 2, 0, 2, 3)
  * @property FloatArray localPositions The keyform-space base the deltas are measured from, [positions]' length.
  * @property FloatArray uvs            The texture coordinates.
  * @property IntArray   indices        The triangle indices.
+ * @property IntArray   looseEdges     Two vertices per edge that is a side of no triangle, the lower first and each edge once.
  */
 class DrawableMesh(
 	val positions: FloatArray,
 	val localPositions: FloatArray,
 	val uvs: FloatArray,
 	val indices: IntArray,
+	val looseEdges: IntArray = NO_LOOSE_EDGES,
 ) {
 	init {
 		require(localPositions.size == positions.size) { "localPositions holds ${localPositions.size} components against ${positions.size} positions" }
+		require(looseEdges.size % 2 == 0) { "${looseEdges.size} loose edge vertices do not make whole edges" }
 	}
 
 	/** Vertex count - two floats (x, y) per vertex. */
@@ -51,19 +58,30 @@ class DrawableMesh(
 	 * @param FloatArray newUvs The new texture coordinates.
 	 * @return DrawableMesh The mesh.
 	 */
-	fun withUvs(newUvs: FloatArray): DrawableMesh = DrawableMesh(positions, localPositions, newUvs, indices)
+	fun withUvs(newUvs: FloatArray): DrawableMesh = DrawableMesh(positions, localPositions, newUvs, indices, looseEdges)
+
+	/**
+	 * This mesh with its vertices moved: other positions for the same vertices, everything else shared.
+	 *
+	 * @param FloatArray newPositions      The new canvas positions.
+	 * @param FloatArray newLocalPositions The new keyform-space base.
+	 * @return DrawableMesh The mesh.
+	 */
+	fun withPositions(newPositions: FloatArray, newLocalPositions: FloatArray): DrawableMesh = DrawableMesh(newPositions, newLocalPositions, uvs, indices, looseEdges)
 
 	companion object {
 		/**
 		 * A mesh whose keyform-space base is its canvas mesh, one shared array: a drawable with no deformer, whose
 		 * keyforms live on the canvas.
 		 *
-		 * @param FloatArray positions The canvas positions, also the base.
-		 * @param FloatArray uvs       The texture coordinates.
-		 * @param IntArray   indices   The triangle indices.
+		 * @param FloatArray positions  The canvas positions, also the base.
+		 * @param FloatArray uvs        The texture coordinates.
+		 * @param IntArray   indices    The triangle indices.
+		 * @param IntArray   looseEdges Two vertices per edge that is a side of no triangle.
 		 * @return DrawableMesh The mesh.
 		 */
-		fun withLocalEqualToCanvas(positions: FloatArray, uvs: FloatArray, indices: IntArray): DrawableMesh = DrawableMesh(positions, positions, uvs, indices)
+		fun withLocalEqualToCanvas(positions: FloatArray, uvs: FloatArray, indices: IntArray, looseEdges: IntArray = NO_LOOSE_EDGES): DrawableMesh =
+			DrawableMesh(positions, positions, uvs, indices, looseEdges)
 	}
 }
 
@@ -91,7 +109,7 @@ fun DrawableMesh.isUntouchedBirthQuad(
 	layerTop: Float,
 	tolerance: Float = 0.1f,
 ): Boolean {
-	if (vertexCount != 4 || artUvs.size != 8 || !indices.contentEquals(BIRTH_QUAD_INDICES)) {
+	if (vertexCount != 4 || artUvs.size != 8 || !indices.contentEquals(BIRTH_QUAD_INDICES) || looseEdges.isNotEmpty()) {
 		return false
 	}
 

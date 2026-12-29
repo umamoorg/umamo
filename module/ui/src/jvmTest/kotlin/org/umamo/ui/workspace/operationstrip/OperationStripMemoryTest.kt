@@ -44,7 +44,9 @@ import org.umamo.ui.model.repack.AtlasRepackSessionOptions
 import org.umamo.ui.model.repack.atlasRepackLauncher
 import org.umamo.ui.transform.SkinTestRig
 import org.umamo.ui.transform.StructureTestRig
+import org.umamo.ui.transform.copySelectedVertices
 import org.umamo.ui.transform.elementEditStage
+import org.umamo.ui.transform.pasteVertices
 import org.umamo.ui.viewport.viewport2d.editOwnerGeometries
 import org.umamo.ui.viewport.viewport2d.handleToShapeRequest
 import org.umamo.ui.workspace.commands.everyCommandTable
@@ -182,6 +184,14 @@ class OperationStripMemoryTest {
 				val launcher = pasteObjectsLauncher(pasteHost(session, scope), EditorClipboard().apply { content = held })
 
 				StripCase(session) { launcher(held, null, "area") { true } }
+			}
+
+			AdjustableOperationKind.PasteVertices -> {
+				val vertices = 0..2
+				val copied = pointSession(SelectionTarget.Drawable(SkinTestRig.parentShare), ElementOwner.Drawable(SkinTestRig.parentShare), EditorMode.Edit, vertices).copySelectedVertices()
+				val session = pointSession(SelectionTarget.Drawable(SkinTestRig.strip), ElementOwner.Drawable(SkinTestRig.strip), EditorMode.Edit, vertices)
+
+				StripCase(session) { session.pasteVertices(checkNotNull(copied), fromAnotherDocument = false, areaId = "area") }
 			}
 
 			AdjustableOperationKind.NormalizeAllWeights -> {

@@ -274,6 +274,7 @@ internal object ModelDiffCoverageTables {
 			compared("localPositions", DrawableField.GEOMETRY) { DrawableMesh(positions, moved(localPositions), uvs, indices) }
 			compared("uvs", DrawableField.MESH_UVS) { DrawableMesh(positions, localPositions, moved(uvs), indices) }
 			compared("indices", DrawableField.MESH_TOPOLOGY) { DrawableMesh(positions, localPositions, uvs, intArrayOf(0, 2, 1)) }
+			compared("looseEdges", DrawableField.MESH_TOPOLOGY) { DrawableMesh(positions, localPositions, uvs, indices, intArrayOf(0, 1)) }
 		}
 
 	val keyformGrid =

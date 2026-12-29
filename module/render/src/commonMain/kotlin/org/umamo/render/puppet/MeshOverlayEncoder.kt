@@ -144,17 +144,17 @@ internal class MeshOverlayEncoder(
 			frame.barrier(store)
 		}
 
-		overlayResidency.storeStale = false
+		overlayResidency.markStoreWritten()
 	}
 
 	/**
-	 * Whether the overlay capture deforms an overlay mesh this pose: one the pose shows whose positions the CPU
-	 * does not supply.
+	 * Whether the overlay capture deforms an overlay mesh this pose: one that follows the pose and whose positions the
+	 * CPU does not supply.
 	 *
 	 * @param OverlayResident entry The overlay mesh.
 	 * @return Boolean True when the capture writes its region.
 	 */
-	private fun isCaptured(entry: OverlayResident): Boolean = entry.gpuDrawable.visible && !entry.filledFromCpu
+	private fun isCaptured(entry: OverlayResident): Boolean = entry.followsPose && !entry.filledFromCpu
 
 	/**
 	 * Records the 2D overlay draws into the open pass over the finished art, per the frame's overlay value,

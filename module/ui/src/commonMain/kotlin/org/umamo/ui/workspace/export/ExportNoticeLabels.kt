@@ -91,6 +91,14 @@ fun exportNoticeReasonPhrase(reason: ExportNoticeReason): ExportNoticePhrase =
 			ExportNoticePhrase(Res.string.export_reason_bone_envelopes_dropped, listOf(ExportNoticeArgument.Literal(reason.boneNames.joinToString())))
 		}
 
+		is ExportNoticeReason.LooseEdgesDropped -> {
+			ExportNoticePhrase(Res.string.export_reason_loose_edges_dropped, listOf(ExportNoticeArgument.Literal(reason.drawableNames.joinToString())))
+		}
+
+		is ExportNoticeReason.SkinEdgesDropped -> {
+			ExportNoticePhrase(Res.string.export_reason_skin_edges_dropped, listOf(ExportNoticeArgument.Literal(reason.drawableNames.joinToString())))
+		}
+
 		is ExportNoticeReason.SkinWeightsReduced -> {
 			ExportNoticePhrase(Res.string.export_reason_skin_weights_reduced, listOf(ExportNoticeArgument.Literal(reason.drawableNames.joinToString())))
 		}
@@ -101,6 +109,10 @@ fun exportNoticeReasonPhrase(reason: ExportNoticeReason): ExportNoticePhrase =
 
 		is ExportNoticeReason.SkinReopensInPieces -> {
 			ExportNoticePhrase(Res.string.export_reason_skin_reopens_in_pieces, listOf(ExportNoticeArgument.Literal(reason.drawableNames.joinToString())))
+		}
+
+		is ExportNoticeReason.DeformPathsDropped -> {
+			ExportNoticePhrase(Res.string.export_reason_deform_paths_dropped, listOf(ExportNoticeArgument.Literal(reason.drawableNames.joinToString())))
 		}
 
 		// MOC3 lowering.

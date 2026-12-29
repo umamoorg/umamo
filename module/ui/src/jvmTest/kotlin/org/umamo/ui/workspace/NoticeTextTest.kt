@@ -7,9 +7,12 @@ import org.umamo.edit.OperatorParameter
 import org.umamo.edit.VertexGroupRef
 import org.umamo.edit.WeightTool
 import org.umamo.edit.change.ClipboardChange
+import org.umamo.edit.change.MeshChange
 import org.umamo.edit.change.WeightChange
+import org.umamo.edit.clipboard.ExistingMesh
 import org.umamo.edit.clipboard.MatchingParameters
 import org.umamo.edit.clipboard.objectPasteParameters
+import org.umamo.edit.clipboard.vertexPasteParameters
 import org.umamo.edit.weight.BindMethod
 import org.umamo.edit.weight.WEIGHT_LIMIT_DEFAULT
 import org.umamo.edit.weight.WeightParameterKeys
@@ -19,20 +22,28 @@ import org.umamo.edit.weight.weightToolParameters
 import org.umamo.runtime.model.DeformerId
 import org.umamo.runtime.model.DrawableId
 import org.umamo.ui.resources.Res
+import org.umamo.ui.resources.history_mesh_paste
 import org.umamo.ui.resources.history_object_cut
 import org.umamo.ui.resources.history_object_paste
 import org.umamo.ui.resources.history_unknown
 import org.umamo.ui.resources.notice_clipboard_baked_atlas
 import org.umamo.ui.resources.notice_clipboard_copied
+import org.umamo.ui.resources.notice_clipboard_copied_vertices
 import org.umamo.ui.resources.notice_clipboard_cut
+import org.umamo.ui.resources.notice_clipboard_no_faces_to_paste_onto
 import org.umamo.ui.resources.notice_clipboard_page_art
 import org.umamo.ui.resources.notice_clipboard_pasted
 import org.umamo.ui.resources.notice_clipboard_pasted_notes
 import org.umamo.ui.resources.notice_clipboard_pasted_too_large
+import org.umamo.ui.resources.notice_clipboard_pasted_vertices
+import org.umamo.ui.resources.notice_clipboard_pasted_vertices_glue_off_faces
+import org.umamo.ui.resources.notice_clipboard_pasted_vertices_outside_art
 import org.umamo.ui.resources.notice_clipboard_pasted_without_links
 import org.umamo.ui.resources.notice_clipboard_pasted_without_uncopied
 import org.umamo.ui.resources.notice_clipboard_superseded
 import org.umamo.ui.resources.notice_clipboard_unreadable_art
+import org.umamo.ui.resources.notice_clipboard_vertices_not_drawn
+import org.umamo.ui.resources.notice_edit_bone_copy_needs_whole
 import org.umamo.ui.resources.notice_edit_skin_weights_differ
 import org.umamo.ui.resources.notice_import_skinning_kept
 import org.umamo.ui.resources.notice_mesh_skinned
@@ -42,6 +53,9 @@ import org.umamo.ui.resources.notice_weights_group_out_of_reach
 import org.umamo.ui.resources.paste_objects_matching_add
 import org.umamo.ui.resources.paste_objects_matching_use_own
 import org.umamo.ui.resources.paste_objects_options_matching
+import org.umamo.ui.resources.paste_vertices_existing_keep
+import org.umamo.ui.resources.paste_vertices_existing_replace
+import org.umamo.ui.resources.paste_vertices_options_existing
 import org.umamo.ui.resources.weights_options_limit
 import org.umamo.ui.resources.weights_options_lock_active
 import org.umamo.ui.resources.weights_options_weight
@@ -210,6 +224,7 @@ class NoticeTextTest {
 						noticeText("notice.clipboard.bakedAtlas", emptyList()),
 						noticeText("notice.clipboard.pageArt", emptyList()),
 						noticeText("notice.clipboard.unreadableArt", listOf("3")),
+						noticeText("notice.edit.boneCopyNeedsWhole"),
 					)
 				messages =
 					listOf(
@@ -224,6 +239,7 @@ class NoticeTextTest {
 						stringResource(Res.string.notice_clipboard_baked_atlas),
 						stringResource(Res.string.notice_clipboard_page_art),
 						stringResource(Res.string.notice_clipboard_unreadable_art, 3),
+						stringResource(Res.string.notice_edit_bone_copy_needs_whole),
 					)
 				labels = listOf(changeLabel(ClipboardChange.Cut(emptyList()).labelKey), changeLabel(ClipboardChange.Paste(emptyList()).labelKey))
 				labelTexts = listOf(stringResource(Res.string.history_object_cut), stringResource(Res.string.history_object_paste))
@@ -232,25 +248,68 @@ class NoticeTextTest {
 			waitForIdle()
 
 			assertEquals(messages, shown)
-			assertEquals(11, messages.distinct().size)
+			assertEquals(12, messages.distinct().size)
 			assertEquals(labelTexts, labels)
 		}
 
 	@Test
-	fun aPasteOfObjectsReadsItsOwnStripRow() =
+	fun theVertexClipboardNoticesAndHistoryLabelReadTheirOwnTexts() =
 		runComposeUiTest {
-			val row = objectPasteParameters(MatchingParameters.UseDocuments).filterIsInstance<OperatorParameter.ChoiceParameter>().single()
 			var shown = emptyList<String>()
 			var texts = emptyList<String>()
 
 			setContent {
-				shown = (listOf(row.labelKey) + row.choices.map { choice -> assertNotNull(choice.labelKey) }).map { labelKey -> operatorParameterLabel(labelKey) }
-				texts = listOf(stringResource(Res.string.paste_objects_options_matching), stringResource(Res.string.paste_objects_matching_use_own), stringResource(Res.string.paste_objects_matching_add))
+				shown =
+					listOf(
+						noticeText("notice.clipboard.copiedVertices", listOf("3")),
+						noticeText("notice.clipboard.pastedVertices", listOf("3")),
+						noticeText("notice.clipboard.pastedVerticesOutsideArt", listOf("3", "2")),
+						noticeText("notice.clipboard.pastedVerticesGlueOffFaces", listOf("3", "2")),
+						noticeText("notice.clipboard.noFacesToPasteOnto"),
+						noticeText("notice.clipboard.verticesNotDrawn"),
+						changeLabel(MeshChange.TopologyEdit(DrawableId("a"), "change.mesh.paste").labelKey),
+					)
+				texts =
+					listOf(
+						stringResource(Res.string.notice_clipboard_copied_vertices, 3),
+						stringResource(Res.string.notice_clipboard_pasted_vertices, 3),
+						stringResource(Res.string.notice_clipboard_pasted_vertices_outside_art, 3, 2),
+						stringResource(Res.string.notice_clipboard_pasted_vertices_glue_off_faces, 3, 2),
+						stringResource(Res.string.notice_clipboard_no_faces_to_paste_onto),
+						stringResource(Res.string.notice_clipboard_vertices_not_drawn),
+						stringResource(Res.string.history_mesh_paste),
+					)
 			}
 
 			waitForIdle()
 
 			assertEquals(texts, shown)
-			assertEquals(3, texts.distinct().size)
+			assertEquals(7, texts.distinct().size)
+		}
+
+	@Test
+	fun aPasteOfObjectsAndOneOfVerticesReadTheirOwnStripRows() =
+		runComposeUiTest {
+			val rows = (objectPasteParameters(MatchingParameters.UseDocuments) + vertexPasteParameters(ExistingMesh.Keep)).filterIsInstance<OperatorParameter.ChoiceParameter>()
+			var shown = emptyList<String>()
+			var texts = emptyList<String>()
+
+			setContent {
+				shown = rows.flatMap { row -> listOf(row.labelKey) + row.choices.map { choice -> assertNotNull(choice.labelKey) } }.map { labelKey -> operatorParameterLabel(labelKey) }
+				texts =
+					listOf(
+						stringResource(Res.string.paste_objects_options_matching),
+						stringResource(Res.string.paste_objects_matching_use_own),
+						stringResource(Res.string.paste_objects_matching_add),
+						stringResource(Res.string.paste_vertices_options_existing),
+						stringResource(Res.string.paste_vertices_existing_keep),
+						stringResource(Res.string.paste_vertices_existing_replace),
+					)
+			}
+
+			waitForIdle()
+
+			assertEquals(texts, shown)
+			assertEquals(6, texts.distinct().size)
 		}
 }
