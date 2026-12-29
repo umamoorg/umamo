@@ -15,6 +15,7 @@ Umamo is early alpha.
 * Bones: Envelopes set the area around a bone that Bind with Envelope Weights gives weight to.  Alt+S scales the radius and Ctrl+Alt+S scales the falloff in Edit Mode.
 * Bones: Object Mode can now grab, rotate, scale, and duplicate whole bones.
 * Bones: Pose Mode can now grab, rotate, and scale bones and key them to parameters.  Insert Key by Type(K) has a new Bone choice.
+* Edit Mode: Copy(Ctrl+C) and Paste(Ctrl+V) for the vertices and faces of a mesh.
 * Format: CMO3 and MOC3 import now reads Cubism skinning back into a single mesh with bone weights instead of separate meshes held together with glue.
 * Format: CMO3 and MOC3 export now shows a notice when bone weights or bone envelopes can not be written exactly.
 * Keyform Sheet: Cut(Ctrl+X), Copy(Ctrl+C), and Paste(Ctrl+V) for keys.
@@ -89,6 +90,7 @@ Umamo is early alpha.
 * UI: Remove buttons in the Masked By list are no longer covered by the scrollbar.
 * UI: Tooltips no longer block the first click on a control underneath them.
 * UI: Undo(Ctrl+Z) during a grab, rotate, or scale now cancels it instead of locking it to the Z axis.
+* Viewport: The mesh overlay will now longer flicker when pasting vertices.
 * Viewport: The Wireframe overlay now follows glued meshes.
 
 ## 0.6.0 - 2026-12-03

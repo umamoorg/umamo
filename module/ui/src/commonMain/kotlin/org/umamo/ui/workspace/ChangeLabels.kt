@@ -107,6 +107,7 @@ internal fun changeLabel(labelKey: String?): String =
 		"change.uv.rotate" -> stringResource(Res.string.history_uv_rotate)
 		"change.uv.mirror" -> stringResource(Res.string.history_uv_mirror)
 		"change.mesh.duplicate" -> stringResource(Res.string.history_mesh_duplicate)
+		"change.mesh.paste" -> stringResource(Res.string.history_mesh_paste)
 		"change.mesh.merge" -> stringResource(Res.string.history_mesh_merge)
 		"change.mesh.rip" -> stringResource(Res.string.history_mesh_rip)
 		"change.mesh.connect" -> stringResource(Res.string.history_mesh_connect)

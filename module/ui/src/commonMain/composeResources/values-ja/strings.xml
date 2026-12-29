@@ -835,6 +835,7 @@
 	<string name="cmd_mesh_connect">頂点を連結</string>
 	<string name="cmd_mesh_vertex_slide">頂点スライド</string>
 	<string name="history_mesh_duplicate">複製</string>
+	<string name="history_mesh_paste">頂点を貼り付け</string>
 	<string name="history_mesh_merge">頂点をマージ</string>
 	<string name="history_mesh_rip">リップ</string>
 	<string name="history_mesh_connect">頂点を連結</string>
@@ -1043,6 +1044,9 @@
 	<string name="notice_clipboard_pasted_keys">%1$d 個のキーを貼り付けました。</string>
 	<string name="notice_clipboard_pasted_keys_in_range">%1$d 個のキーを貼り付けました。%2$d 個はパラメータの範囲外になるため貼り付けていません。</string>
 	<string name="notice_clipboard_pasted_keys_that_fit">%1$d 個のキーを貼り付け、%2$d 個は貼り付けませんでした。詳細はログに記録されています。</string>
+	<string name="notice_clipboard_copied_vertices">%1$d 個の頂点をコピーしました。</string>
+	<string name="notice_clipboard_pasted_vertices">%1$d 個の頂点を貼り付けました。</string>
+	<string name="notice_clipboard_vertices_not_drawn">このドローアブルはデフォルトのポーズで描画されないため、頂点のコピーと貼り付けはできません。</string>
 	<string name="notice_clipboard_superseded">貼り付けを中止しました。コピーしたアートのパック中に、人形が編集されていました。</string>
 	<string name="notice_clipboard_baked_atlas">貼り付けを中止しました。コピーしたアートはすでにアトラスになく、パックし直すと、この人形のアトラスページ上にしかないアートが失われます。</string>
 	<string name="notice_clipboard_page_art">貼り付けを中止しました。MOC3 から作成された人形のアートはコピーできません。その人形を CMO3 としてエクスポートし、その CMO3 をインポートしてから、コピーし直してください。</string>

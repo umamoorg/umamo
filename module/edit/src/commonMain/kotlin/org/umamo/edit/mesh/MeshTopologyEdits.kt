@@ -338,19 +338,26 @@ internal fun remapPerVertex(values: FloatArray, vertexSources: List<VertexSource
  * in the SAME history push - splitting them would let undo tear the selection from the topology it
  * indexes into.  The result is re-derived into the current select mode ([rederiveTopologyResult]).
  *
- * @param String           labelKey    The operation's history label key (change.mesh.duplicate / merge / rip / connect).
+ * @param String           labelKey    The operation's history label key (change.mesh.duplicate / paste / merge / rip / connect).
  * @param DrawableId       drawableId  The edited mesh.
  * @param TopologyOpResult result      The op builder's outcome.
  * @param Function         joinRestsOf Rest positions for old mesh vertices as in [withMeshTopologyEdit]; unneeded when
  *   every new vertex copies a single old vertex.
+ * @param Function         placed      Given the edited model, that model with the new vertices moved to where they go.
  * @return Boolean True when a step was recorded; false for a no-op edit or one the drawable's skin cannot
  *   follow, after which a caller must not register the operation as adjustable (there is no step of its
  *   own to amend).
  */
-fun EditorSession.commitMeshTopology(labelKey: String, drawableId: DrawableId, result: TopologyOpResult, joinRestsOf: (DeformerId) -> FloatArray? = { null }): Boolean {
-	val newModel = model.value.withMeshTopologyEdit(drawableId, result.edit, joinRestsOf)
+fun EditorSession.commitMeshTopology(
+	labelKey: String,
+	drawableId: DrawableId,
+	result: TopologyOpResult,
+	joinRestsOf: (DeformerId) -> FloatArray? = { null },
+	placed: (PuppetModel) -> PuppetModel = { edited -> edited },
+): Boolean {
+	val editedModel = model.value.withMeshTopologyEdit(drawableId, result.edit, joinRestsOf)
 
-	if (newModel === model.value) {
+	if (editedModel === model.value) {
 		if (!model.value.skinFollowsTopologyEdit(drawableId, result.edit, joinRestsOf)) {
 			emitNotice(SKIN_WEIGHTS_DIFFER_NOTICE, NoticePlacement.NearCursor)
 		}
@@ -358,6 +365,7 @@ fun EditorSession.commitMeshTopology(labelKey: String, drawableId: DrawableId, r
 		return false
 	}
 
+	val newModel = placed(editedModel)
 	val current = meshSelection.value
 	val owner = ElementOwner.Drawable(drawableId)
 	val vertexResult =

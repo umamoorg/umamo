@@ -61,6 +61,8 @@ private val OBJECT_ROWS =
 // Edit mode's menu entries.
 private val EDIT_ROWS =
 	listOf(
+		CommandMenuRow.Members(CommandSection.EditClipboard),
+		CommandMenuRow.Separator,
 		CommandMenuRow.Family(CommandFamily.MergeTarget, openerId = "mesh.merge"),
 		CommandMenuRow.Single("mesh.connect"),
 		CommandMenuRow.Single("mesh.duplicate"),

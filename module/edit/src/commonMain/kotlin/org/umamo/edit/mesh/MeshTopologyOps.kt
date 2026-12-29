@@ -76,22 +76,7 @@ object MeshTopologyOps {
 		}
 
 		// Faces whose three corners are all covered duplicate too, over the copied vertices.
-		val copiedTriangles = ArrayList<Int>()
-		val triangleCount = mesh.indices.size / 3
-
-		for (triangleIndex in 0 until triangleCount) {
-			val cornerA = mesh.indices[triangleIndex * 3]
-			val cornerB = mesh.indices[triangleIndex * 3 + 1]
-			val cornerC = mesh.indices[triangleIndex * 3 + 2]
-
-			if (cornerA in copyIndexByOld && cornerB in copyIndexByOld && cornerC in copyIndexByOld) {
-				copiedTriangles.add(copyIndexByOld.getValue(cornerA))
-				copiedTriangles.add(copyIndexByOld.getValue(cornerB))
-				copiedTriangles.add(copyIndexByOld.getValue(cornerC))
-			}
-		}
-
-		val newIndices = mesh.indices + copiedTriangles.toIntArray()
+		val newIndices = mesh.indices + trianglesAmong(mesh.indices, copyIndexByOld)
 
 		val sources = ArrayList<VertexSource>(newCount)
 
@@ -355,7 +340,6 @@ object MeshTopologyOps {
 		// One crossing per unique edge, shared by both triangles on that edge.
 		val crossingByEdge = LinkedHashMap<MeshElement.Edge, Int>()
 		val crossingSources = ArrayList<VertexSource.LerpOf>()
-		val oldCount = vertexCount
 
 		for (edge in MeshTopology.uniqueEdges(mesh.indices)) {
 			if (edge.endpointLow == vertexA || edge.endpointLow == vertexB || edge.endpointHigh == vertexA || edge.endpointHigh == vertexB) {
@@ -373,7 +357,7 @@ object MeshTopologyOps {
 					mesh.positions[edge.endpointHigh * 2],
 					mesh.positions[edge.endpointHigh * 2 + 1],
 				) ?: continue
-			crossingByEdge[edge] = oldCount + crossingSources.size
+			crossingByEdge[edge] = vertexCount + crossingSources.size
 			crossingSources.add(VertexSource.LerpOf(edge.endpointLow, edge.endpointHigh, crossing))
 		}
 
@@ -381,13 +365,13 @@ object MeshTopologyOps {
 			return null
 		}
 
-		val newCount = oldCount + crossingSources.size
+		val newCount = vertexCount + crossingSources.size
 		val newPositions = FloatArray(newCount * 2)
 		val newUvs = FloatArray(newCount * 2)
 		mesh.positions.copyInto(newPositions)
 		mesh.uvs.copyInto(newUvs, endIndex = minOf(mesh.uvs.size, newUvs.size))
 		crossingSources.forEachIndexed { crossingOrdinal, source ->
-			val newIndex = oldCount + crossingOrdinal
+			val newIndex = vertexCount + crossingOrdinal
 			val fraction = source.fraction
 			newPositions[newIndex * 2] = mesh.positions[source.oldA * 2] + (mesh.positions[source.oldB * 2] - mesh.positions[source.oldA * 2]) * fraction
 			newPositions[newIndex * 2 + 1] =
@@ -464,27 +448,11 @@ object MeshTopologyOps {
 						}
 					val previousCorner = corners[(sharedCorner + 2) % 3]
 					val nextCorner = corners[(sharedCorner + 1) % 3]
-					// Crossing on the edge ENTERING the shared corner vs LEAVING it, in winding order.
-					val entering =
-						if (slotFirst == (sharedCorner + 2) % 3) {
-							crossingFirst
-						} else if (slotSecond == (sharedCorner + 2) % 3) {
-							crossingSecond
-						} else {
-							-1
-						}
-					val leaving =
-						if (slotFirst == sharedCorner) {
-							crossingFirst
-						} else if (slotSecond == sharedCorner) {
-							crossingSecond
-						} else {
-							-1
-						}
-
-					if (entering < 0 || leaving < 0) {
-						return null
-					}
+					// Crossing on the edge ENTERING the shared corner vs LEAVING it, in winding order.  An edge's slot is
+					// the corner it leaves, so one of the two is always the shared corner's own.
+					val firstLeaves = slotFirst == sharedCorner
+					val entering = if (firstLeaves) crossingSecond else crossingFirst
+					val leaving = if (firstLeaves) crossingFirst else crossingSecond
 
 					newIndices.add(corners[sharedCorner])
 					newIndices.add(leaving)
@@ -505,7 +473,7 @@ object MeshTopologyOps {
 
 		val sources = ArrayList<VertexSource>(newCount)
 
-		for (oldIndex in 0 until oldCount) {
+		for (oldIndex in 0 until vertexCount) {
 			sources.add(VertexSource.FromOld(oldIndex))
 		}
 
@@ -571,6 +539,29 @@ object MeshTopologyOps {
 
 		return edgeT
 	}
+}
+
+/**
+ * The triangles with all three corners among some vertices, renumbered.
+ *
+ * @param IntArray      indices     The triangles, three corners each.
+ * @param Map<Int, Int> numberByOld The new number of each of the vertices.
+ * @return IntArray Those triangles over the new numbers, in the same order and winding.
+ */
+internal fun trianglesAmong(indices: IntArray, numberByOld: Map<Int, Int>): IntArray {
+	val kept = ArrayList<Int>()
+
+	for (corner in 0..indices.size - 3 step 3) {
+		val numberA = numberByOld[indices[corner]] ?: continue
+		val numberB = numberByOld[indices[corner + 1]] ?: continue
+		val numberC = numberByOld[indices[corner + 2]] ?: continue
+
+		kept.add(numberA)
+		kept.add(numberB)
+		kept.add(numberC)
+	}
+
+	return kept.toIntArray()
 }
 
 /**

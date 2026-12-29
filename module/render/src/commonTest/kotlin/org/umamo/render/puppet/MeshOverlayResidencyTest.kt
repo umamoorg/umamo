@@ -34,7 +34,8 @@ import kotlin.test.assertTrue
  * everything, a flags-only value uploads flags and nothing else (by array identity), a weights-only value
  * the weights and nothing else, a repeated value
  * nothing, a new edge list or a replaced resident re-creates that mesh alone, a reorder re-uploads
- * nothing, the store grows but never shrinks, and null frees the buffers but keeps the store.
+ * nothing, the store grows but never shrinks, and null frees the buffers but keeps the store.  A mesh whose
+ * resident has moved on to other vertices keeps its buffers and its place until a value that fits arrives.
  */
 class MeshOverlayResidencyTest {
 	private val paramA = ParameterId("A")
@@ -308,6 +309,123 @@ class MeshOverlayResidencyTest {
 		assertFalse(residency.residencyChanged, "the re-pairing consumed the flag")
 	}
 
+	/** An edit adds vertices to one mesh: its cage stays as drawn beside the other's, then the value built for it replaces it. */
+	@Test
+	fun aMeshWhoseResidentGainedVerticesIsHeldUntilItsValueArrives() {
+		val model = model()
+		val device = RecordingRenderDevice()
+		val drawableResidency = DrawableResidency(device)
+		drawableResidency.uploadAll(model, model.parameters) { null }
+		val residency = MeshOverlayResidency(device)
+		val value = overlay(mesh(first), mesh(second))
+		residency.applyAndDraw(value, drawableResidency.residents, model)
+		val drawn = residency.entries.first()
+		val edited = model.withVertexAdded(first)
+		drawableResidency.reconcile(model, edited) { null }
+		drawableResidency.residents.values.forEach { resident -> resident.visible = true }
+		residency.residencyChanged = true
+		device.clearLog()
+
+		residency.apply(value, drawableResidency.residents, edited)
+
+		assertEquals(listOf(true, false), residency.entries.map { entry -> entry.held })
+		assertSame(drawn.entry, residency.entries.first().entry, "the same draw, from the same buffers and place")
+		assertEquals(4, residency.entries.last().baseOffset, "and the mesh after it keeps its own place")
+		assertTrue(device.resourceEvents.isEmpty(), "nothing is uploaded or freed, got ${device.resourceEvents.map { event -> event::class.simpleName }}")
+
+		residency.applyAndDraw(overlay(mesh(first), value.meshes[1]), drawableResidency.residents, edited)
+		assertEquals(listOf(true, false), residency.entries.map { entry -> entry.held }, "a late value for the old vertices leaves it held")
+
+		residency.apply(overlay(mesh(first, vertexCount = 5, vertexFlags = ByteArray(5)), value.meshes[1]), drawableResidency.residents, edited)
+		assertEquals(listOf(false, false), residency.entries.map { entry -> entry.held })
+		assertSame(drawn.buffers, device.eventsOf<OverlayBuffersDestroyed>().single().buffers, "the held buffers are freed once, by the value that fits")
+		assertTrue(residency.storeStale, "and its positions have to be captured")
+	}
+
+	/** Nothing is held that the store does not hold: an undrawn mesh, one its last pose hid, or any mesh once the store grows. */
+	@Test
+	fun onlyWhatTheStoreHoldsIsHeld() {
+		val model = model()
+		val edited = model.withVertexAdded(first)
+		val value = overlay(mesh(first), mesh(second))
+
+		/**
+		 * The meshes held after [first] gains a vertex and [next] is applied, having drawn [value] unless told otherwise,
+		 * and applied [undrawn] after it with no frame in between.
+		 */
+		fun heldAfter(next: MeshOverlay = value, drawn: Boolean = true, shown: Boolean = true, undrawn: MeshOverlay = value): List<DrawableId?> {
+			val device = RecordingRenderDevice()
+			val drawableResidency = DrawableResidency(device)
+			drawableResidency.uploadAll(model, model.parameters) { null }
+			val residency = MeshOverlayResidency(device)
+
+			if (drawn) {
+				residency.applyAndDraw(value, drawableResidency.residents, model)
+			} else {
+				residency.apply(value, drawableResidency.residents, model)
+			}
+
+			residency.apply(undrawn, drawableResidency.residents, model)
+			drawableResidency.residents.getValue(first).visible = shown
+			drawableResidency.reconcile(model, edited) { null }
+			residency.residencyChanged = true
+			residency.apply(next, drawableResidency.residents, edited)
+
+			return residency.entries.filter { entry -> entry.held }.map { entry -> entry.mesh.drawableOwnerId }
+		}
+
+		assertEquals(listOf<DrawableId?>(first), heldAfter(), "the case the others differ from")
+		assertEquals(emptyList(), heldAfter(drawn = false), "its place in the store was never written")
+		assertEquals(emptyList(), heldAfter(drawn = false, undrawn = overlay(mesh(first, vertexFlags = byteArrayOf(1, 0, 0, 0)), mesh(second))), "nor by a selection change")
+		assertEquals(emptyList(), heldAfter(shown = false), "its cage was not on screen")
+		assertEquals(emptyList(), heldAfter(undrawn = overlay(mesh(first), mesh(second), mesh(third))), "the store grew and no frame has filled it since")
+		assertEquals(emptyList(), heldAfter(next = overlay(mesh(first), mesh(second), mesh(third))), "a store that grows starts empty")
+		assertEquals(emptyList(), heldAfter(next = MeshOverlay(MeshOverlayKind.ObjectWireframe, MeshOverlaySelectMode.Vertex, value.meshes, sizes)), "another kind draws it another way")
+	}
+
+	/** A selection made after the last capture moves no position, so the mesh can still be held. */
+	@Test
+	fun aMeshStaysHoldableThroughASelectionChange() {
+		val model = model()
+		val device = RecordingRenderDevice()
+		val drawableResidency = DrawableResidency(device)
+		drawableResidency.uploadAll(model, model.parameters) { null }
+		val residency = MeshOverlayResidency(device)
+		residency.applyAndDraw(overlay(mesh(first)), drawableResidency.residents, model)
+		val selected = overlay(mesh(first, vertexFlags = byteArrayOf(1, 0, 0, 0)))
+		residency.apply(selected, drawableResidency.residents, model)
+		assertFalse(residency.storeStale, "probe sanity: no capture follows the selection")
+		val edited = model.withVertexAdded(first)
+		drawableResidency.reconcile(model, edited) { null }
+		residency.residencyChanged = true
+
+		residency.apply(selected, drawableResidency.residents, edited)
+
+		assertTrue(residency.entries.single().held)
+		assertSame(selected.meshes.single(), residency.entries.single().mesh, "with the selection it was drawn with")
+	}
+
+	/**
+	 * A value for vertices the model does not have yet holds the mesh too, and going back to a value that fits captures
+	 * it again: the pose may have moved it while it was held.
+	 */
+	@Test
+	fun aHeldMeshIsCapturedAgainOnceItFitsTheSameResident() {
+		val model = model()
+		val (device, residents) = residentsOver(model)
+		val residency = MeshOverlayResidency(device)
+		val value = overlay(mesh(first))
+		residency.applyAndDraw(value, residents, model)
+		residency.applyAndDraw(overlay(mesh(first, vertexCount = 5, vertexFlags = ByteArray(5))), residents, model)
+		assertTrue(residency.entries.single().held, "probe sanity: the early value holds it")
+		assertFalse(residency.storeStale, "probe sanity: and leaves the store as it is")
+
+		residency.apply(value, residents, model)
+
+		assertFalse(residency.entries.single().held)
+		assertTrue(residency.storeStale)
+	}
+
 	@Test
 	fun disposeFreesTheBuffersAndTheStore() {
 		val model = model()
@@ -323,6 +441,41 @@ class MeshOverlayResidencyTest {
 		assertNull(residency.store)
 		assertTrue(residency.entries.isEmpty())
 	}
+
+	/**
+	 * Applies a value and marks the store as a frame that shows every mesh would.
+	 *
+	 * @param MeshOverlay                  overlay   The value.
+	 * @param Map<DrawableId, GpuDrawable> residents The residents, all made visible.
+	 * @param PuppetModel                  model     The model they reflect.
+	 */
+	private fun MeshOverlayResidency.applyAndDraw(overlay: MeshOverlay, residents: Map<DrawableId, GpuDrawable>, model: PuppetModel) {
+		residents.values.forEach { resident -> resident.visible = true }
+		apply(overlay, residents, model)
+		markStoreWritten()
+	}
+
+	/**
+	 * This model with one more vertex on a quad, on no face.
+	 *
+	 * @param DrawableId id The quad.
+	 * @return PuppetModel The edited model.
+	 */
+	private fun PuppetModel.withVertexAdded(id: DrawableId): PuppetModel =
+		copy(
+			drawables =
+				drawables.map { drawable ->
+					if (drawable.id == id) {
+						val positions = drawable.mesh!!.positions + floatArrayOf(5f, 5f)
+						drawable.copy(
+							mesh = DrawableMesh.withLocalEqualToCanvas(positions, FloatArray(positions.size), quadIndices),
+							geometryGrid = KeyformGrid(listOf(KeyformAxis(paramA, floatArrayOf(0f))), listOf(KeyformCell(intArrayOf(0), MeshDeltaForm(FloatArray(positions.size))))),
+						)
+					} else {
+						drawable
+					}
+				},
+		)
 
 	/**
 	 * The recorded events of one kind, in order.

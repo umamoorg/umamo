@@ -1,5 +1,6 @@
 package org.umamo.ui.workspace.commands
 
+import org.umamo.edit.EditorMode
 import org.umamo.edit.EditorSession
 import org.umamo.edit.Selection
 import org.umamo.edit.SelectionTarget
@@ -8,12 +9,14 @@ import org.umamo.edit.clipboard.ObjectCopy
 import org.umamo.edit.clipboard.PastedKeys
 import org.umamo.edit.clipboard.canCopyObjects
 import org.umamo.edit.clipboard.cutKeys
+import org.umamo.edit.clipboard.hasIndicesOf
 import org.umamo.edit.clipboard.keyCopyOf
 import org.umamo.edit.clipboard.objectCopyOf
 import org.umamo.edit.clipboard.pasteKeys
 import org.umamo.render.SourceArtRasters
 import org.umamo.runtime.model.KeyformTrackRef
 import org.umamo.runtime.model.Parameter
+import org.umamo.runtime.model.meshOf
 import org.umamo.ui.action.Command
 import org.umamo.ui.action.CommandArgumentAvailability
 import org.umamo.ui.action.CommandAvailability
@@ -23,7 +26,9 @@ import org.umamo.ui.kit.field.ScrubCancelController
 import org.umamo.ui.model.clipboard.ClipboardContent
 import org.umamo.ui.model.clipboard.EditorClipboard
 import org.umamo.ui.resources.*
+import org.umamo.ui.transform.copySelectedVertices
 import org.umamo.ui.transform.cutObjects
+import org.umamo.ui.transform.pasteVertices
 import org.umamo.ui.transform.reportKeysPasted
 import org.umamo.ui.workspace.SpaceKind
 import org.umamo.ui.workspace.spaces.keyformsheet.KeyformSheetViews
@@ -38,8 +43,12 @@ import org.umamo.ui.workspace.spaces.keyformsheet.sheetKeyRefOf
  * it: the objects of an Outliner row's menu (a [Selection] with the row as the active one), or the keys of a sheet's
  * mark ([SheetKeys]).
  *
- * Paste goes by what was copied, wherever the pointer is.  Keys from another document go to the selected objects, or to
- * the ones Paste is picked on, so there it needs one.  Pasted keys are scrolled to in the keyform sheet.
+ * In Edit mode over meshes, Copy and Paste act on the active mesh's vertices, except over a keyform sheet or on an
+ * Outliner row.  Cut does not apply there, since vertices cannot be deleted.
+ *
+ * Outside Edit mode, Paste goes by what was copied, wherever the pointer is.  Keys from another document go to the
+ * selected objects, or to the ones Paste is picked on, so there it needs one.  Pasted keys are scrolled to in the keyform
+ * sheet.
  *
  * None runs during a gesture, which has yet to put what it moves where it shows it.
  *
@@ -88,6 +97,28 @@ internal fun clipboardCommands(
 	fun editsKeys(): Boolean = availability.canEditKeys.isAvailable() && noGestureRuns()
 
 	/**
+	 * Whether vertices can be copied and pasted now, whatever is selected or held.
+	 *
+	 * @param Any? argument What the command is run with.
+	 * @return Boolean True in Edit mode over meshes with no gesture running, away from what stands for keys or objects.
+	 */
+	fun editsVertices(argument: Any?): Boolean =
+		argument == null && availability.inEditMode.isAvailable() && editorSession?.meshSelection?.value?.editsMeshes == true && noGestureRuns() && routing.areaOf(SpaceKind.KeyformSheet) == null
+
+	/**
+	 * Whether the active mesh is the one some vertices were copied from, and still has them where they were in it.
+	 *
+	 * @param ClipboardContent.Vertices held The copied vertices.
+	 * @return Boolean True when they can be pasted into it.
+	 */
+	fun isTheirMeshActive(held: ClipboardContent.Vertices): Boolean {
+		val session = editorSession?.takeIf { live -> live.documentKey === held.document } ?: return false
+		val activeMesh = session.meshSelection.value.activeDrawableId?.takeIf { active -> active == held.vertices.drawableId }?.let(session.model.value::meshOf)
+
+		return activeMesh != null && held.vertices.hasIndicesOf(activeMesh)
+	}
+
+	/**
 	 * The keys Cut and Copy act on.
 	 *
 	 * @param Any? argument What the command was run with.
@@ -130,7 +161,18 @@ internal fun clipboardCommands(
 		return objects
 	}
 
-	val withSomethingToCopy =
+	/**
+	 * Copies the active mesh's selected vertices to the clipboard, in place of what it held, and says how many.
+	 *
+	 * @param EditorSession session The open document's session.
+	 */
+	fun copyVertices(session: EditorSession) {
+		val copy = session.copySelectedVertices() ?: return
+		clipboard.content = ClipboardContent.Vertices(copy, session.documentKey)
+		session.emitNotice("notice.clipboard.copiedVertices", arguments = listOf(copy.vertices.size.toString()))
+	}
+
+	val withSomethingToCut =
 		CommandArgumentAvailability { argument ->
 			val keys = keysFor(argument)
 
@@ -140,13 +182,19 @@ internal fun clipboardCommands(
 				else -> editsObjects() && editorSession.model.value.canCopyObjects(selectionFor(argument, editorSession).targets)
 			}
 		}
+	val withSomethingToCopy =
+		CommandArgumentAvailability { argument ->
+			val hasVertices = editorSession?.meshSelection?.value?.let { elements -> elements.activeOwner?.let(elements::elementsOf) }.orEmpty().isNotEmpty()
+
+			withSomethingToCut.isAvailableFor(argument) || (hasVertices && editsVertices(argument))
+		}
 
 	return commandTable(
 		CommandTable.Clipboard,
 		Command(
 			"edit.cut",
 			title = Res.string.cmd_cut,
-			availableFor = withSomethingToCopy,
+			availableFor = withSomethingToCut,
 			group = CommandSection.EditClipboard,
 		) { argument ->
 			val session = editorSession ?: return@Command
@@ -175,6 +223,13 @@ internal fun clipboardCommands(
 			group = CommandSection.EditClipboard,
 		) { argument ->
 			val session = editorSession ?: return@Command
+
+			if (session.mode.value == EditorMode.Edit) {
+				copyVertices(session)
+
+				return@Command
+			}
+
 			val keys = keysFor(argument)
 
 			if (keys == null) {
@@ -191,14 +246,17 @@ internal fun clipboardCommands(
 					when (clipboard.content) {
 						is ClipboardContent.Keys -> editsKeys()
 						is ClipboardContent.Objects -> pasteObjects != null && editsObjects()
+						is ClipboardContent.Vertices -> editsVertices(argument = null)
 						null -> false
 					}
 				},
 			availableFor =
 				CommandArgumentAvailability { argument ->
-					val held = clipboard.content
-
-					held !is ClipboardContent.Keys || (editorSession != null && (held.document === editorSession.documentKey || selectionFor(argument, editorSession).targets.isNotEmpty()))
+					when (val held = clipboard.content) {
+						is ClipboardContent.Keys -> editorSession != null && (held.document === editorSession.documentKey || selectionFor(argument, editorSession).targets.isNotEmpty())
+						is ClipboardContent.Vertices -> argument == null && isTheirMeshActive(held)
+						is ClipboardContent.Objects, null -> true
+					}
 				},
 			group = CommandSection.EditClipboard,
 		) { argument ->
@@ -224,6 +282,10 @@ internal fun clipboardCommands(
 
 				is ClipboardContent.Objects -> {
 					pasteObjects?.invoke(held, clicked?.active, routing.operationStripArea(), ::editsObjects)
+				}
+
+				is ClipboardContent.Vertices -> {
+					editorSession?.pasteVertices(held.vertices)
 				}
 
 				null -> {}

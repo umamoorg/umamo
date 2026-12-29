@@ -7,6 +7,7 @@ import org.umamo.edit.OperatorParameter
 import org.umamo.edit.VertexGroupRef
 import org.umamo.edit.WeightTool
 import org.umamo.edit.change.ClipboardChange
+import org.umamo.edit.change.MeshChange
 import org.umamo.edit.change.WeightChange
 import org.umamo.edit.clipboard.MatchingParameters
 import org.umamo.edit.clipboard.objectPasteParameters
@@ -19,20 +20,24 @@ import org.umamo.edit.weight.weightToolParameters
 import org.umamo.runtime.model.DeformerId
 import org.umamo.runtime.model.DrawableId
 import org.umamo.ui.resources.Res
+import org.umamo.ui.resources.history_mesh_paste
 import org.umamo.ui.resources.history_object_cut
 import org.umamo.ui.resources.history_object_paste
 import org.umamo.ui.resources.history_unknown
 import org.umamo.ui.resources.notice_clipboard_baked_atlas
 import org.umamo.ui.resources.notice_clipboard_copied
+import org.umamo.ui.resources.notice_clipboard_copied_vertices
 import org.umamo.ui.resources.notice_clipboard_cut
 import org.umamo.ui.resources.notice_clipboard_page_art
 import org.umamo.ui.resources.notice_clipboard_pasted
 import org.umamo.ui.resources.notice_clipboard_pasted_notes
 import org.umamo.ui.resources.notice_clipboard_pasted_too_large
+import org.umamo.ui.resources.notice_clipboard_pasted_vertices
 import org.umamo.ui.resources.notice_clipboard_pasted_without_links
 import org.umamo.ui.resources.notice_clipboard_pasted_without_uncopied
 import org.umamo.ui.resources.notice_clipboard_superseded
 import org.umamo.ui.resources.notice_clipboard_unreadable_art
+import org.umamo.ui.resources.notice_clipboard_vertices_not_drawn
 import org.umamo.ui.resources.notice_edit_skin_weights_differ
 import org.umamo.ui.resources.notice_import_skinning_kept
 import org.umamo.ui.resources.notice_mesh_skinned
@@ -234,6 +239,35 @@ class NoticeTextTest {
 			assertEquals(messages, shown)
 			assertEquals(11, messages.distinct().size)
 			assertEquals(labelTexts, labels)
+		}
+
+	@Test
+	fun theVertexClipboardNoticesAndHistoryLabelReadTheirOwnTexts() =
+		runComposeUiTest {
+			var shown = emptyList<String>()
+			var texts = emptyList<String>()
+
+			setContent {
+				shown =
+					listOf(
+						noticeText("notice.clipboard.copiedVertices", listOf("3")),
+						noticeText("notice.clipboard.pastedVertices", listOf("3")),
+						noticeText("notice.clipboard.verticesNotDrawn"),
+						changeLabel(MeshChange.TopologyEdit(DrawableId("a"), "change.mesh.paste").labelKey),
+					)
+				texts =
+					listOf(
+						stringResource(Res.string.notice_clipboard_copied_vertices, 3),
+						stringResource(Res.string.notice_clipboard_pasted_vertices, 3),
+						stringResource(Res.string.notice_clipboard_vertices_not_drawn),
+						stringResource(Res.string.history_mesh_paste),
+					)
+			}
+
+			waitForIdle()
+
+			assertEquals(texts, shown)
+			assertEquals(4, texts.distinct().size)
 		}
 
 	@Test

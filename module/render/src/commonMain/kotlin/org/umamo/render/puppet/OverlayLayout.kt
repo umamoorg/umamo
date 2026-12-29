@@ -1,6 +1,7 @@
 package org.umamo.render.puppet
 
 import org.umamo.runtime.model.DrawableId
+import org.umamo.runtime.model.ElementOwner
 
 /**
  * One overlay mesh's place in the overlay position store.
@@ -8,11 +9,14 @@ import org.umamo.runtime.model.DrawableId
  * @property MeshOverlayMesh mesh       The mesh.
  * @property DrawableId      drawableId The resident drawable it pairs with.
  * @property Int             baseOffset Its first vertex's index in the store.
+ * @property Boolean         held       Whether this is the mesh as it was last drawn, kept until a value arrives that fits
+ *   its resident.
  */
 internal class OverlayPlacement(
 	val mesh: MeshOverlayMesh,
 	val drawableId: DrawableId,
 	val baseOffset: Int,
+	val held: Boolean = false,
 )
 
 /**
@@ -32,18 +36,23 @@ internal class OverlayLayout(
  * placed one gets the next region, so the order DEFINES the addressing, as the glue layout's walk does.
  *
  * This is where the pairing rule lives: a mesh whose resident disagrees with the counts its data was built
- * against is left out of this frame rather than guessed at, and comes back on the next publish.  Pure, so
- * the rule is testable without a device.
+ * against is never drawn over that resident.  An edit's model and the overlay built for it arrive separately, so
+ * until they agree the mesh stays as it was last drawn, at the place in the store that still holds those positions.
+ * One that was not drawn, or whose place has moved, is left out until the next publish, and one whose drawable is
+ * gone is left out at once.  Pure, so the rule is testable without a device.
  *
- * @param MeshOverlay          overlay                   The overlay to place.
- * @param Map<DrawableId, Int> residentVertexCountById   Each resident drawable's uploaded vertex count.
- * @param Map<DrawableId, Int> residentTriangleCountById Each resident drawable's uploaded triangle count.
+ * @param MeshOverlay                         overlay                   The overlay to place.
+ * @param Map<DrawableId, Int>                residentVertexCountById   Each resident drawable's uploaded vertex count.
+ * @param Map<DrawableId, Int>                residentTriangleCountById Each resident drawable's uploaded triangle count.
+ * @param Map<ElementOwner, OverlayPlacement> drawnByOwner              Each mesh the store holds the drawn positions of, as it
+ *   was placed.
  * @return OverlayLayout The plan; empty when nothing pairs.
  */
 internal fun planOverlayLayout(
 	overlay: MeshOverlay,
 	residentVertexCountById: Map<DrawableId, Int>,
 	residentTriangleCountById: Map<DrawableId, Int>,
+	drawnByOwner: Map<ElementOwner, OverlayPlacement> = emptyMap(),
 ): OverlayLayout {
 	val placed = ArrayList<OverlayPlacement>(overlay.meshes.size)
 	var totalVertexCount = 0
@@ -52,21 +61,21 @@ internal fun planOverlayLayout(
 		// A 2D overlay pairs each mesh with a resident drawable, so a lattice (which has none) is never placed here.
 		val drawableId = mesh.pairedDrawableId ?: continue
 		val residentVertexCount = residentVertexCountById[drawableId] ?: continue
-
-		if (residentVertexCount != mesh.vertexCount) {
-			continue
-		}
-
-		if (overlay.kind == MeshOverlayKind.Edit && mesh.faceFlags.isNotEmpty()) {
-			val residentTriangleCount = residentTriangleCountById[drawableId] ?: continue
-
-			if (residentTriangleCount != mesh.faceFlags.size) {
-				continue
+		// Only the Edit overlay draws faces, so only its face flags have to match.
+		val drawsFaces = overlay.kind == MeshOverlayKind.Edit && mesh.faceFlags.isNotEmpty()
+		val fits = residentVertexCount == mesh.vertexCount && (!drawsFaces || residentTriangleCountById[drawableId] == mesh.faceFlags.size)
+		val placement =
+			if (fits) {
+				OverlayPlacement(mesh, drawableId, totalVertexCount)
+			} else {
+				drawnByOwner[mesh.owner]
+					?.takeIf { drawn -> drawn.baseOffset == totalVertexCount }
+					?.let { drawn -> OverlayPlacement(drawn.mesh, drawableId, totalVertexCount, held = true) }
+					?: continue
 			}
-		}
 
-		placed.add(OverlayPlacement(mesh, drawableId, totalVertexCount))
-		totalVertexCount += mesh.vertexCount
+		placed.add(placement)
+		totalVertexCount += placement.mesh.vertexCount
 	}
 
 	return OverlayLayout(placed, totalVertexCount)

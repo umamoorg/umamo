@@ -100,6 +100,40 @@ class MeshOverlayLiveEngineTest {
 	}
 
 	/**
+	 * An edit that adds vertices reaches the renderer ahead of the overlay built for it, which is derived off the UI
+	 * thread.  Every frame between the two still shows the cage, and the overlay that fits takes over from it.
+	 */
+	@Test
+	fun theCageStaysWhileTheOverlayForNewVerticesIsOnItsWay() {
+		val model = probeModel()
+		val textures = PuppetTextures(listOf(solidBlueImage()), mapOf(probeId.raw to 0), false)
+		val service = OffscreenPuppetService(model, textures, LiveParams(emptyMap()))
+		service.start()
+
+		try {
+			val frames = service.register("area")
+			service.resize("area", 100, 100)
+
+			if (!awaitFrame(frames) { sample -> isArtBlue(sample) }) {
+				skipTest("[overlay-live] no GL frame arrived; skipping (context unavailable, or the art never rendered)")
+			}
+
+			val isFilled = { sample: Color -> sample.red > 0.9f && sample.green < 0.1f && sample.blue > 0.9f }
+			service.setMeshOverlayPalette(MeshOverlayPalette.Classic.copy(faceSelected = OverlayColor(1f, 0f, 1f, 1f)))
+			service.setMeshOverlay(bothFacesSelected())
+			assertTrue(awaitFrame(frames, isFilled), "the cage shows before the edit")
+
+			service.setModel(probeModel(withLargerQuad = true))
+			assertTrue(isFilled(sampleOf(awaitLargerArt(frames))), "the frame the edit first shows in still has the cage")
+
+			service.setMeshOverlay(nothingSelectedOver(vertexCount = 8))
+			assertTrue(awaitFrame(frames) { sample -> isArtBlue(sample) }, "and the overlay built for the edit replaces it")
+		} finally {
+			service.dispose()
+		}
+	}
+
+	/**
 	 * One overlay with weights serves every area, and each draws them or not by its own options: the area that shows them
 	 * fills in the ramp's color, a new array of weights recolors it, a zero weight takes the palette's zero color, and
 	 * the area that does not show them keeps the plain art throughout.
@@ -151,6 +185,20 @@ class MeshOverlayLiveEngineTest {
 	 */
 	private fun nothingSelected(): MeshOverlayMesh =
 		MeshOverlayMesh(ElementOwner.Drawable(probeId), 4, intArrayOf(0, 1, 1, 2, 0, 2, 1, 3, 2, 3), ByteArray(0), ByteArray(0), ByteArray(0), null, null, null)
+
+	/**
+	 * The Edit overlay over the probe in Edge mode with nothing flagged, over a probe of the given vertex count.
+	 *
+	 * @param Int vertexCount The vertices the probe has: its quad's four, and any after them.
+	 * @return MeshOverlay The overlay.
+	 */
+	private fun nothingSelectedOver(vertexCount: Int): MeshOverlay =
+		MeshOverlay(
+			MeshOverlayKind.Edit,
+			MeshOverlaySelectMode.Edge,
+			listOf(MeshOverlayMesh(ElementOwner.Drawable(probeId), vertexCount, intArrayOf(0, 1, 1, 2, 0, 2, 1, 3, 2, 3), ByteArray(0), ByteArray(0), ByteArray(0), null, null, null)),
+			cageSizes,
+		)
 
 	/**
 	 * The Edit overlay over the probe in Edge mode with both triangles selected and nothing else flagged.
@@ -209,6 +257,28 @@ class MeshOverlayLiveEngineTest {
 	}
 
 	/**
+	 * Waits for the first frame whose corner shows the art, which only the probe with its larger quad reaches.
+	 *
+	 * @param StateFlow<RenderedFrame?> frames The area's frame flow.
+	 * @return PixelMap The frame.
+	 */
+	private fun awaitLargerArt(frames: StateFlow<RenderedFrame?>): PixelMap {
+		val start = System.currentTimeMillis()
+
+		while (System.currentTimeMillis() - start < 5_000) {
+			val pixels = frames.value?.bitmap?.toPixelMap()
+
+			if (pixels != null && isArtBlue(pixels[1, 1])) {
+				return pixels
+			}
+
+			Thread.sleep(5)
+		}
+
+		error("no frame showed the edited model")
+	}
+
+	/**
 	 * The sample pixel: 20 pixels up and left of the frame's center.
 	 *
 	 * @param PixelMap pixels The frame.
@@ -236,9 +306,13 @@ class MeshOverlayLiveEngineTest {
 	/**
 	 * The one-quad model on a single 16x16 page.
 	 *
+	 * @param Boolean withLargerQuad Whether the mesh has a second quad after its own, five times the size.
 	 * @return PuppetModel The model.
 	 */
-	private fun probeModel(): PuppetModel {
+	private fun probeModel(withLargerQuad: Boolean = false): PuppetModel {
+		val positions = if (withLargerQuad) quadPositions + FloatArray(quadPositions.size) { index -> quadPositions[index] * 5f } else quadPositions
+		val uvs = if (withLargerQuad) quadUvs + quadUvs else quadUvs
+		val indices = if (withLargerQuad) quadIndices + IntArray(quadIndices.size) { index -> quadIndices[index] + 4 } else quadIndices
 		val drawable =
 			Drawable(
 				id = probeId,
@@ -246,11 +320,11 @@ class MeshOverlayLiveEngineTest {
 				parentDeformerId = null,
 				blendMode = BlendMode.Normal,
 				maskedBy = emptyList(),
-				mesh = DrawableMesh.withLocalEqualToCanvas(quadPositions, quadUvs, quadIndices),
+				mesh = DrawableMesh.withLocalEqualToCanvas(positions, uvs, indices),
 				geometryGrid =
 					KeyformGrid(
 						listOf(KeyformAxis(paramA, floatArrayOf(0f))),
-						listOf(KeyformCell(intArrayOf(0), MeshDeltaForm(FloatArray(quadPositions.size)))),
+						listOf(KeyformCell(intArrayOf(0), MeshDeltaForm(FloatArray(positions.size)))),
 					),
 			)
 
