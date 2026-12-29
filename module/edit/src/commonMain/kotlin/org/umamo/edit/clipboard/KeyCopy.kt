@@ -7,12 +7,18 @@ import org.umamo.runtime.eval.poseValueLookup
 import org.umamo.runtime.keyform.axisIndexOf
 import org.umamo.runtime.model.Deformer
 import org.umamo.runtime.model.DeformerId
+import org.umamo.runtime.model.DrawableId
 import org.umamo.runtime.model.KeyformGrid
 import org.umamo.runtime.model.KeyformOwner
 import org.umamo.runtime.model.KeyformTrackRef
+import org.umamo.runtime.model.OrgChild
 import org.umamo.runtime.model.Parameter
 import org.umamo.runtime.model.ParameterId
+import org.umamo.runtime.model.PartId
+import org.umamo.runtime.model.PuppetAtlas
 import org.umamo.runtime.model.PuppetModel
+import org.umamo.runtime.model.deformerChain
+import org.umamo.runtime.model.withDerivedRenderRoot
 
 /**
  * Copied keys, with everything a paste needs to put them on a track.  It shares the tracks' grids with the document
@@ -21,11 +27,14 @@ import org.umamo.runtime.model.PuppetModel
  * @property List<CopiedKeys>     keys      The keys, one entry for each track and parameter.
  * @property Pose                 pose      What every parameter the copied tracks are keyed on was at.
  * @property Set<SelectionTarget> selection The objects that were selected.
+ * @property PuppetModel          model     The objects the tracks are of, with the deformers above them and the parameters
+ *   they use, and no art.  A copy of the same keys made from it ([keyCopyOf]) is this one again.
  */
 class KeyCopy(
 	val keys: List<CopiedKeys>,
 	val pose: Pose,
 	val selection: Set<SelectionTarget>,
+	val model: PuppetModel,
 ) {
 	/** How many keys were copied. */
 	val count: Int get() = keys.sumOf { copied -> copied.values.size }
@@ -147,5 +156,42 @@ fun PuppetModel.keyCopyOf(keys: List<Triple<KeyformTrackRef, Parameter, Int>>, p
 	val valueAt = poseValueLookup(pose)
 	val keyedOn = copied.flatMapTo(LinkedHashSet<ParameterId>()) { entry -> entry.grid.axes.map { axis -> axis.parameterId } }
 
-	return KeyCopy(copied, keyedOn.associateWith(valueAt), selection)
+	return KeyCopy(copied, keyedOn.associateWith(valueAt), selection, withOnlyOwners(copied.mapTo(HashSet()) { entry -> entry.track.owner }))
+}
+
+/**
+ * The part of this model that says what the keys of some objects are: the objects, what they are measured from, and the
+ * parameters they use.
+ *
+ * @param Set<KeyformOwner> owners The objects.
+ * @return PuppetModel The model.
+ */
+private fun PuppetModel.withOnlyOwners(owners: Set<KeyformOwner>): PuppetModel {
+	val drawableIds = HashSet<DrawableId>()
+	val deformerIds = HashSet<DeformerId>()
+	val partIds = HashSet<PartId>()
+
+	for (owner in owners) {
+		when (owner) {
+			is KeyformOwner.Drawable -> drawableIds.add(owner.id)
+			is KeyformOwner.Deformer -> deformerIds.add(owner.id)
+			is KeyformOwner.Part -> partIds.add(owner.id)
+			is KeyformOwner.Glue -> drawableIds.addAll(listOf(owner.meshA, owner.meshB))
+		}
+	}
+
+	val keptDrawables = drawables.filter { drawable -> drawable.id in drawableIds }
+	val keptDeformers = (deformerIds + keptDrawables.mapNotNull { drawable -> drawable.parentDeformerId }).flatMapTo(HashSet()) { id -> deformerChain(id).map { deformer -> deformer.id } }
+	val keptParts = parts.filter { part -> part.id in partIds }.map { part -> part.copy(children = emptyList()) }
+
+	return copy(
+		parts = keptParts,
+		deformers = deformers.filter { deformer -> deformer.id in keptDeformers },
+		drawables = keptDrawables,
+		rootChildren = keptParts.map { part -> OrgChild.Part(part.id) } + keptDrawables.map { drawable -> OrgChild.Drawable(drawable.id) },
+		rootPartId = null,
+		glues = glues.filter { glue -> KeyformOwner.Glue(glue.meshA, glue.meshB) in owners },
+		atlas = PuppetAtlas.Empty,
+		sources = emptyList(),
+	).withOnlyUsedParameters().withDerivedRenderRoot()
 }

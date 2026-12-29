@@ -25,10 +25,15 @@ import okio.fakefilesystem.FakeFileSystem
 import org.umamo.edit.DocumentKey
 import org.umamo.edit.EditorSession
 import org.umamo.edit.SelectionTarget
+import org.umamo.edit.clipboard.keyCopyOf
 import org.umamo.edit.clipboard.objectCopyOf
+import org.umamo.edit.clipboard.vertexCopyFrom
 import org.umamo.interop.diffPuppetModels
 import org.umamo.render.SourceArtRasters
 import org.umamo.runtime.model.AtlasTileId
+import org.umamo.runtime.model.DrawableId
+import org.umamo.runtime.model.KeyformOwner
+import org.umamo.runtime.model.KeyformTrackRef
 import org.umamo.runtime.model.PuppetModel
 import org.umamo.storage.OkioAppStorage
 import org.umamo.storage.UmamoLog
@@ -140,6 +145,50 @@ class ClipboardSharingTest {
 			assertEquals(objects.active, read.objects.active)
 			assertEquals(objects.targets.toList(), read.objects.targets.toList())
 			assertEquals(objects.model.deformers.map { deformer -> deformer.id }, read.objects.model.deformers.map { deformer -> deformer.id }, "with the parents above them")
+		}
+
+	private fun copyOfKeys(): ClipboardContent.Keys {
+		val parameter = StructureTestRig.model().parameters.single()
+		val keys = StructureTestRig.model().keyCopyOf(listOf(Triple(KeyformTrackRef.Geometry(KeyformOwner.Drawable(DrawableId("right"))), parameter, 1)), emptyMap(), emptySet())
+
+		return ClipboardContent.Keys(assertNotNull(keys), DocumentKey())
+	}
+
+	private fun copyOfVertices(): ClipboardContent.Vertices = ClipboardContent.Vertices(assertNotNull(vertexCopyFrom(floatArrayOf(0f, 0f, 4f, 0f, 4f, 4f), intArrayOf(0, 1, 2), intArrayOf(), 0f, 0f)), DocumentKey())
+
+	@Test
+	fun copiedKeysReachTheOtherEditorWithADocument() =
+		runTest {
+			val here = editor()
+			val other = editor()
+
+			here.copy(copyOfKeys())
+			other.lookForNewerCopy()
+
+			assertEquals(1, documentsInCache().size)
+			val held = assertIs<ClipboardContent.InFile>(other.content)
+			assertEquals(CopiedKind.Keys, held.kind)
+			val read = assertIs<ClipboardContent.Keys>(other.read(held))
+			assertEquals(1, read.keys.count)
+			assertSame<ClipboardContent?>(read, other.content)
+		}
+
+	/** They are all in the index, so nothing is waited for, and the art of the copy before is not left lying about. */
+	@Test
+	fun copiedVerticesReachTheOtherEditorWithoutADocument() =
+		runTest {
+			val here = editor()
+			val other = editor()
+			here.copy(copyOf("arm"))
+			assertEquals(1, documentsInCache().size, "probe")
+
+			here.copy(copyOfVertices())
+			other.lookForNewerCopy()
+
+			assertTrue(documentsInCache().isEmpty())
+			val held = assertIs<ClipboardContent.InFile>(other.content)
+			assertEquals(CopiedKind.Vertices, held.kind)
+			assertContentEquals(intArrayOf(0, 1, 2), assertIs<ClipboardContent.Vertices>(other.read(held)).vertices.triangles)
 		}
 
 	/** Both windows may have the same file open, and nothing says what either changed since. */

@@ -219,6 +219,28 @@ class VertexPasteTest {
 		assertContentEquals(floatArrayOf(340f, -110f), assertNotNull(model.pasteOf(copy, fromAnotherDocument = true)).places)
 	}
 
+	/** This is how vertices copied in another editor come: without the mesh they are from. */
+	@Test
+	fun fromAnotherDocumentTheirOwnMeshIsNotNeeded() {
+		val model = fixtures.model()
+		val copy = assertNotNull(model.vertexCopyOf(target, intArrayOf(1, 2, 4, 5), intArrayOf(1, 2, 4), intArrayOf(4, 5), gridWorld))
+
+		/** What each vertex of the mesh takes after the paste. */
+		fun VertexPaste.sources(): List<Any> = result.edit.vertexSources.map { source -> if (source is VertexSource.Weighted) source.oldIndices.toList() to source.weights.toList() else source }
+
+		val saved = assertNotNull(vertexCopyFrom(copy.world, copy.triangles, copy.looseEdges, copy.worldOriginX, copy.worldOriginZ))
+
+		for (existingMesh in ExistingMesh.entries) {
+			val expected = assertNotNull(model.pasteOf(copy, fromAnotherDocument = true, existingMesh = existingMesh))
+			val actual = assertNotNull(model.pasteOf(saved, fromAnotherDocument = true, existingMesh = existingMesh))
+
+			assertContentEquals(expected.places, actual.places)
+			assertEquals(expected.sources(), actual.sources())
+			assertContentEquals(expected.result.edit.newMesh.indices, actual.result.edit.newMesh.indices)
+			assertContentEquals(expected.result.edit.newMesh.looseEdges, actual.result.edit.newMesh.looseEdges)
+		}
+	}
+
 	/** Their own mesh gives them what the originals have, wherever they are.  An id says nothing about another document. */
 	@Test
 	fun onlyTheirOwnMeshAsItWasNumberedGivesThemWhatTheOriginalsHave() {

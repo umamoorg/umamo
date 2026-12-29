@@ -10,12 +10,16 @@ import okio.fakefilesystem.FakeFileSystem
 import org.umamo.edit.DocumentKey
 import org.umamo.edit.EditorMode
 import org.umamo.edit.EditorSession
+import org.umamo.edit.MeshElement
 import org.umamo.edit.Selection
 import org.umamo.edit.SelectionTarget
 import org.umamo.edit.clipboard.objectCopyOf
 import org.umamo.interop.diffPuppetModels
 import org.umamo.render.SourceArtRasters
 import org.umamo.runtime.model.DrawableId
+import org.umamo.runtime.model.ElementOwner
+import org.umamo.runtime.model.KeyformOwner
+import org.umamo.runtime.model.KeyformTrackRef
 import org.umamo.runtime.model.OrgChild
 import org.umamo.runtime.model.Part
 import org.umamo.runtime.model.PartId
@@ -41,6 +45,7 @@ import org.umamo.ui.transform.StructureTestRig
 import org.umamo.ui.workspace.HoveredSurface
 import org.umamo.ui.workspace.SpaceKind
 import org.umamo.ui.workspace.spaces.keyformsheet.KeyformSheetViews
+import org.umamo.ui.workspace.spaces.keyformsheet.SheetKeys
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -49,7 +54,6 @@ import kotlin.test.assertNotEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertSame
 import kotlin.test.assertTrue
-import kotlin.time.TestTimeSource
 
 /** Pins Copy, Cut, and Paste between two editors as commands: two windows over one shared clipboard. */
 class SharedClipboardCommandsTest {
@@ -61,7 +65,7 @@ class SharedClipboardCommandsTest {
 	/** One editor, whose pointer is over a viewport. */
 	private inner class Window(private val scope: TestScope, val session: EditorSession, private val art: SourceArtRasters = SourceArtRasters { null }, shares: Boolean = true) {
 		private val files = ClipboardFiles(OkioAppStorage(fileSystem, "/config".toPath(), "/data".toPath(), "/cache".toPath()))
-		val clipboard = EditorClipboard(if (shares) ClipboardSharing(files, scope, TestTimeSource(), StandardTestDispatcher(scope.testScheduler)) else null)
+		val clipboard = EditorClipboard(if (shares) ClipboardSharing(files, scope, scope.testScheduler.timeSource, StandardTestDispatcher(scope.testScheduler)) else null)
 		val progress = ProgressTracker()
 		private val runState = PasteRunState()
 		val commands =
@@ -230,6 +234,101 @@ class SharedClipboardCommandsTest {
 
 			assertEquals(rig.boneIds.size + 1, here.session.model.value.deformers.count { deformer -> deformer.id !in rig.warpIds })
 			assertEquals(2, here.session.meshSelection.value.boneIds.size)
+		}
+
+	/** A window over the rig with [targets] selected, in [mode]. */
+	private fun TestScope.rigWindow(vararg targets: SelectionTarget, mode: EditorMode = EditorMode.Object): Window =
+		Window(
+			this,
+			rig.sessionSelecting(*targets).apply {
+				setMode(mode)
+				assertEquals(mode, this.mode.value, "probe: the rig can be in $mode")
+			},
+		)
+
+	/** Copies a key of the right drawable's shape in a window of its own, as from the menu of its mark in the keyform sheet. */
+	private suspend fun TestScope.copyAKeyElsewhere(): ClipboardContent {
+		val there = rigWindow(rig.drawable("right"))
+		there.run("edit.copy", SheetKeys(listOf(Triple(KeyformTrackRef.Geometry(KeyformOwner.Drawable(DrawableId("right"))), rig.model().parameters.single(), 1))))
+
+		return assertIs<ClipboardContent.Keys>(there.clipboard.content)
+	}
+
+	/** Copies the whole mesh of the left drawable in a window of its own. */
+	private suspend fun TestScope.copyVerticesElsewhere(): ClipboardContent {
+		val there = rigWindow(rig.drawable("left"), mode = EditorMode.Edit)
+		val owner = ElementOwner.Drawable(DrawableId("left"))
+		there.session.setMeshSelection(there.session.meshSelection.value.copy(elementsByOwner = mapOf(owner to setOf(MeshElement.Vertex(0), MeshElement.Vertex(1), MeshElement.Vertex(2)))))
+		there.run("edit.copy")
+
+		return assertIs<ClipboardContent.Vertices>(there.clipboard.content)
+	}
+
+	/** Asserts that Paste makes the same of a copy found in the file as it does of [copied] from memory, and changes something. */
+	private suspend fun TestScope.assertPastesTheSame(copied: ClipboardContent, argument: Any? = null, window: TestScope.() -> Window) {
+		val throughFile = window().apply { clipboard.lookForNewerCopy() }
+		val fromMemory = window().apply { clipboard.content = copied }
+		val before = throughFile.session.model.value
+		assertIs<ClipboardContent.InFile>(throughFile.clipboard.content, "probe: it has not been read")
+
+		throughFile.run("edit.paste", argument)
+		fromMemory.run("edit.paste", argument)
+
+		val pasted = throughFile.session.model.value
+		assertFalse(diffPuppetModels(before, pasted).isEmpty, "probe: something was pasted")
+		assertTrue(diffPuppetModels(pasted, fromMemory.session.model.value).isEmpty, "${diffPuppetModels(pasted, fromMemory.session.model.value)}")
+		assertEquals(fromMemory.lastNotice(), throughFile.lastNotice())
+	}
+
+	/** They go to what is selected there, as keys of any other puppet do. */
+	@Test
+	fun keysOfTheOtherWindowGoToTheSelectedObjects() =
+		runTest {
+			val copied = copyAKeyElsewhere()
+
+			assertPastesTheSame(copied) { rigWindow(rig.drawable("left")) }
+			assertPastesTheSame(copied) { rigWindow(rig.drawable("left"), rig.drawable("right")) }
+			assertPastesTheSame(copied, Selection(setOf(rig.drawable("left")), rig.drawable("left"))) { rigWindow() }
+
+			val nothingSelected = rigWindow().apply { clipboard.lookForNewerCopy() }
+			assertFalse(nothingSelected.canPaste(), "there is nothing to put them on")
+			nothingSelected.session.select(rig.drawable("left"))
+			assertTrue(nothingSelected.canPaste())
+		}
+
+	@Test
+	fun verticesOfTheOtherWindowGoIntoTheActiveMesh() =
+		runTest {
+			val copied = copyVerticesElsewhere()
+
+			assertPastesTheSame(copied) { rigWindow(rig.drawable("left"), mode = EditorMode.Edit) }
+			assertPastesTheSame(copied) { rigWindow(rig.drawable("right"), mode = EditorMode.Edit) }
+		}
+
+	/** Each can be pasted in some modes only, and the mode may be another one once the copy has been read. */
+	@Test
+	fun keysAndVerticesAreNotPastedInAModeThatDoesNotEditThem() =
+		runTest {
+			val left = rig.drawable("left")
+
+			for ((copy, here, other) in listOf<Triple<suspend () -> ClipboardContent, EditorMode, EditorMode>>(
+				Triple({ copyAKeyElsewhere() }, EditorMode.Object, EditorMode.Edit),
+				Triple({ copyVerticesElsewhere() }, EditorMode.Edit, EditorMode.Object),
+			)) {
+				copy()
+				val window = rigWindow(left, mode = here).apply { clipboard.lookForNewerCopy() }
+				val before = window.session.model.value
+
+				window.commands.invoke("edit.paste")
+				window.session.setMode(other)
+				window.settle()
+
+				assertSame(before, window.session.model.value, "from $here to $other")
+				assertEquals("notice.clipboard.superseded", window.lastNotice())
+				window.session.setMode(here)
+				window.run("edit.paste")
+				assertNotEquals(before, window.session.model.value, "what was read is kept, and can still be pasted")
+			}
 		}
 
 	/** An editor that has found a copy made in another one, and has not read it. */

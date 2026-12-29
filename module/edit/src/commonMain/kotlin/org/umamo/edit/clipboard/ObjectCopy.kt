@@ -148,18 +148,11 @@ fun PuppetModel.objectCopyOf(targets: Collection<SelectionTarget>, active: Selec
 			atlas = atlas.copy(tiles = tiles),
 			sources = sources.filter { source -> source.id in sourceIds },
 		)
-	val usedParameters = copied.parameterIdsInUse()
 	val containers = containerByChild()
 	val copiedTargets = targetsOf(partIds, drawableIds, deformerIds)
 
 	return ObjectCopy(
-		model =
-			copied
-				.copy(
-					parameters = parameters.filter { parameter -> parameter.id in usedParameters },
-					parameterLinks = parameterLinks.filter { link -> link.horizontal in usedParameters && link.vertical in usedParameters },
-					parameterTree = parameterTree.keepingOnly(usedParameters),
-				).withDerivedRenderRoot(),
+		model = copied.withOnlyUsedParameters().withDerivedRenderRoot(),
 		deformerIds = deformerIds.toList(),
 		targets = copiedTargets,
 		active = active?.takeIf(copiedTargets::contains) ?: targets.last(copiedTargets::contains),
@@ -246,6 +239,21 @@ private fun PuppetModel.inPanelOrder(children: Set<OrgChild>): List<OrgChild> {
 	rootChildren.forEach(::list)
 
 	return listed.filter(children::contains) + (children - listed)
+}
+
+/**
+ * This model without the parameters nothing in it is keyed on, and without the links and panel groups that leaves empty.
+ *
+ * @return PuppetModel The model.
+ */
+internal fun PuppetModel.withOnlyUsedParameters(): PuppetModel {
+	val used = parameterIdsInUse()
+
+	return copy(
+		parameters = parameters.filter { parameter -> parameter.id in used },
+		parameterLinks = parameterLinks.filter { link -> link.horizontal in used && link.vertical in used },
+		parameterTree = parameterTree.keepingOnly(used),
+	)
 }
 
 /**

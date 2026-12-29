@@ -71,11 +71,7 @@ internal class ClipboardSharing(
 	 * @param ClipboardContent copied What was copied.
 	 */
 	fun share(copied: ClipboardContent) {
-		if (copied !is ClipboardContent.Objects) {
-			return
-		}
-
-		val index = ClipboardIndex(Random.nextBytes(16).toHexString(), copied.kind, copiedObjectsOf(copied.objects))
+		val index = clipboardIndexOf(Random.nextBytes(16).toHexString(), copied) ?: return
 		val before = writing
 		seen.add(index.id)
 		ownCopies++
@@ -125,16 +121,10 @@ internal class ClipboardSharing(
 	 */
 	suspend fun contentOf(held: ClipboardContent.InFile): ClipboardContent? =
 		try {
-			val (read, elapsed) =
-				measureTimedValue {
-					val document = documentOnceWritten(held.index)
+			val (copied, elapsed) = measureTimedValue { withContext(background) { contentIn(held) { documentOnceWritten(held.index) } } }
+			UmamoLog.info("clipboard: read ${describeCopy(copied)} another editor copied, in ${elapsed.inWholeMilliseconds} ms")
 
-					withContext(background) { objectsIn(document, held.index.objects ?: throw UnreadableCopyException("it does not say what it holds")) }
-				}
-			val (objects, art) = read
-			UmamoLog.info("clipboard: read ${objects.targets.size} object(s) another editor copied, in ${elapsed.inWholeMilliseconds} ms")
-
-			ClipboardContent.Objects(objects, held.document, art)
+			copied
 		} catch (failure: CancellationException) {
 			throw failure
 		} catch (failure: Throwable) {
@@ -147,11 +137,11 @@ internal class ClipboardSharing(
 	/**
 	 * Writes a copy.
 	 *
-	 * @param ClipboardIndex           index  What to say of it.
-	 * @param ClipboardContent.Objects copied The copy.
-	 * @param Job?                     before The write this one takes over from, which may not have ended yet.
+	 * @param ClipboardIndex   index  What to say of it.
+	 * @param ClipboardContent copied The copy.
+	 * @param Job?             before The write this one takes over from, which may not have ended yet.
 	 */
-	private suspend fun write(index: ClipboardIndex, copied: ClipboardContent.Objects, before: Job?) {
+	private suspend fun write(index: ClipboardIndex, copied: ClipboardContent, before: Job?) {
 		try {
 			withContext(indexWrites) { files.writeIndex(index) }
 			// Only after the index, so that no editor pastes the copy before this one while its last bytes are written.
@@ -159,12 +149,12 @@ internal class ClipboardSharing(
 
 			val started = TimeSource.Monotonic.markNow()
 			withContext(background) { files.deleteOtherDocuments(index.id) }
-			val document = documentOf(copied.objects, copied.art)
+			val document = documentOf(copied)
 
 			withContext(background) {
 				if (files.isNewest(index.id)) {
-					files.writeDocument(index.id, document)
-					UmamoLog.info("clipboard: wrote ${copied.objects.targets.size} object(s) for other editors, ${document.size / 1024} KiB, in ${started.elapsedNow().inWholeMilliseconds} ms")
+					document?.let { bytes -> files.writeDocument(index.id, bytes) }
+					UmamoLog.info("clipboard: wrote ${describeCopy(copied)} for other editors, ${(document?.size ?: 0) / 1024} KiB, in ${started.elapsedNow().inWholeMilliseconds} ms")
 				}
 			}
 		} catch (failure: CancellationException) {
@@ -200,6 +190,20 @@ internal class ClipboardSharing(
 		}
 	}
 }
+
+/**
+ * How much was copied, for the log.
+ *
+ * @param ClipboardContent copied What was copied.
+ * @return String The number and what they are.
+ */
+private fun describeCopy(copied: ClipboardContent): String =
+	when (copied) {
+		is ClipboardContent.Objects -> "${copied.objects.targets.size} object(s)"
+		is ClipboardContent.Keys -> "${copied.keys.count} key(s)"
+		is ClipboardContent.Vertices -> "${copied.vertices.vertices.size} vertices"
+		is ClipboardContent.InFile -> "a copy"
+	}
 
 /**
  * Keeps [clipboard] up to date with the other running editors: it looks for a newer copy when the editor starts, and each
