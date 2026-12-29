@@ -40,19 +40,18 @@ class TopologyOpResult(
  */
 object MeshTopologyOps {
 	/**
-	 * Duplicates the covered vertices and the given faces over them in place, the copies appended
+	 * Duplicates the covered vertices and the given faces and edges between them in place, the copies appended
 	 * after the existing vertices and selected, ready for the auto-grab that follows a Blender Shift+D.
-	 * Refuses (null) when nothing is covered.
-	 *
-	 * An edge that is no side of a copied face is not carried: duplicating two adjacent vertices yields two
-	 * unconnected points.
+	 * An edge that is no side of a copied face is copied as a loose edge.  Refuses (null) when nothing is covered.
 	 *
 	 * @param DrawableMesh mesh            The mesh to duplicate within.
 	 * @param Set<Int>     coveredVertices The vertices the selection covers.
 	 * @param IntArray     triangles       The faces to duplicate, three of [coveredVertices] each.
+	 * @param IntArray     edges           The edges to duplicate, two of [coveredVertices] each.  Those of [triangles] may be
+	 *   among them.
 	 * @return TopologyOpResult? The edit + the copies as the new selection, or null.
 	 */
-	fun duplicateElements(mesh: DrawableMesh, coveredVertices: Set<Int>, triangles: IntArray): TopologyOpResult? {
+	fun duplicateElements(mesh: DrawableMesh, coveredVertices: Set<Int>, triangles: IntArray, edges: IntArray): TopologyOpResult? {
 		val orderedCovered = coveredVertices.filter { vertexIndex -> vertexIndex in 0 until mesh.vertexCount }.sorted()
 
 		if (orderedCovered.isEmpty()) {
@@ -80,6 +79,7 @@ object MeshTopologyOps {
 		}
 
 		val newIndices = mesh.indices + IntArray(triangles.size) { corner -> copyIndexByOld.getValue(triangles[corner]) }
+		val newEdges = mesh.looseEdges + IntArray(edges.size) { end -> copyIndexByOld.getValue(edges[end]) }
 
 		val sources = ArrayList<VertexSource>(newCount)
 
@@ -92,7 +92,7 @@ object MeshTopologyOps {
 		}
 
 		val newElements = copyIndexByOld.values.map { copyIndex -> MeshElement.Vertex(copyIndex) }.toSet<MeshElement>()
-		val newMesh = editedMesh(mesh, newPositions, newUvs, newIndices, mesh.looseEdges, sources) ?: return null
+		val newMesh = editedMesh(mesh, newPositions, newUvs, newIndices, newEdges, sources) ?: return null
 
 		return TopologyOpResult(MeshTopologyEdit(newMesh, sources), newElements)
 	}

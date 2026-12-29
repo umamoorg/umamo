@@ -15,7 +15,7 @@ import kotlin.test.assertSame
 /**
  * What the topology operations do with a mesh's loose edges: a merge moves them to the survivor and keeps what a
  * collapsed triangle leaves, a rip lets go of the marked ones, a cut keeps an edge along its whole length, a duplicate
- * leaves the mesh's own alone, and a generated mesh starts without any.
+ * copies the given ones and leaves the mesh's own alone, and a generated mesh starts without any.
  *
  * ```
  *   v2 - v3
@@ -158,9 +158,30 @@ class LooseEdgeTopologyTest {
 
 	@Test
 	fun aDuplicateLeavesTheMeshsOwnLooseEdges() {
-		val mesh = MeshTopologyOps.duplicateElements(withLine, setOf(0, 1, 3), intArrayOf(0, 1, 3))!!.edit.newMesh
+		val mesh = MeshTopologyOps.duplicateElements(withLine, setOf(0, 1, 3), intArrayOf(0, 1, 3), intArrayOf())!!.edit.newMesh
 
 		assertContentEquals(withLine.looseEdges, mesh.looseEdges)
+	}
+
+	/** The line alone, copied: joined up as the original is, and to nothing else. */
+	@Test
+	fun aDuplicatedLineIsALineOfItsOwn() {
+		val mesh = MeshTopologyOps.duplicateElements(withLine, setOf(1, 4, 5, 6), intArrayOf(), withLine.looseEdges)!!.edit.newMesh
+
+		assertContentEquals(withLine.looseEdges + intArrayOf(7, 8, 8, 9, 9, 10), mesh.looseEdges)
+		assertEquals(setOf(7, 8, 9, 10), linkedTo(mesh, 10))
+		assertEquals(setOf(0, 1, 2, 3, 4, 5, 6), linkedTo(mesh, 6), "the original is not joined to the copy")
+	}
+
+	/** The line with the face it comes off: the face's sides are given too, and stay the copied face's alone. */
+	@Test
+	fun aLineDuplicatedWithItsFaceComesOffTheCopiedFace() {
+		val edges = intArrayOf(0, 1, 1, 3, 0, 3) + withLine.looseEdges
+		val mesh = MeshTopologyOps.duplicateElements(withLine, setOf(0, 1, 3, 4, 5, 6), intArrayOf(0, 1, 3), edges)!!.edit.newMesh
+
+		assertContentEquals(quadIndices + intArrayOf(7, 8, 9), mesh.indices)
+		assertContentEquals(withLine.looseEdges + intArrayOf(8, 10, 10, 11, 11, 12), mesh.looseEdges)
+		assertEquals((7..12).toSet(), linkedTo(mesh, 12))
 	}
 
 	/** A generated mesh replaces the old one whole; a glued vertex that was on an edge stays, without the edge. */

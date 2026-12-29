@@ -3,6 +3,7 @@ package org.umamo.ui.transform
 import org.umamo.edit.EditorMode
 import org.umamo.edit.EditorSession
 import org.umamo.edit.ElementEditKind
+import org.umamo.edit.ElementTopology
 import org.umamo.edit.MeshElement
 import org.umamo.edit.MeshSelectMode
 import org.umamo.edit.MeshSelection
@@ -168,6 +169,27 @@ class PasteVerticesTest {
 		assertPlaces(world.copyOfRange(6, 12), world.copyOfRange(12, 18), "the second paste")
 	}
 
+	/** Pasted edges stay edges and stay selected as edges, on each kind of mesh, and are drawn where they were copied. */
+	@Test
+	fun pastedEdgesKeepEdgeMode() {
+		for (case in cases()) {
+			val session = editing(case.model, case.drawableId, case.vertices)
+			val before = assertNotNull(case.model.meshOf(case.drawableId))
+			val edge = assertNotNull(ElementTopology.ofMesh(before).edges.firstOrNull { edge -> edge.endpointLow in case.vertices && edge.endpointHigh in case.vertices }, "probe: ${case.drawableId.raw} has an edge there")
+			session.setMeshSelection(session.meshSelection.value.copy(selectMode = MeshSelectMode.Edge, elementsByOwner = mapOf(ElementOwner.Drawable(case.drawableId) to setOf<MeshElement>(edge))))
+			val copiedFrom = session.model.value.worldOf(case.drawableId)
+
+			session.pasteVertices(assertNotNull(session.copySelectedVertices()))
+
+			val pasted = MeshElement.Edge(before.vertexCount, before.vertexCount + 1)
+			val world = session.model.value.worldOf(case.drawableId)
+			assertContentEquals(before.looseEdges + intArrayOf(pasted.endpointLow, pasted.endpointHigh), assertNotNull(session.model.value.meshOf(case.drawableId)).looseEdges, case.drawableId.raw)
+			assertEquals(MeshSelectMode.Edge, session.meshSelection.value.selectMode, case.drawableId.raw)
+			assertEquals(setOf<MeshElement>(pasted), session.meshSelection.value.elementsOf(case.drawableId))
+			assertPlaces(listOf(edge.endpointLow, edge.endpointHigh).flatMap { vertexIndex -> listOf(copiedFrom[vertexIndex * 2], copiedFrom[vertexIndex * 2 + 1]) }.toFloatArray(), world.copyOfRange(before.vertexCount * 2, world.size), case.drawableId.raw)
+		}
+	}
+
 	/** Two edges of a triangle select its corners and not the face, and the clipboard holds just that. */
 	@Test
 	fun aCopyTakesTheSelectedFacesAndNotEveryOneItCovers() {
@@ -181,6 +203,8 @@ class PasteVerticesTest {
 		assertEquals(3, whole.triangles.size)
 		assertContentEquals(whole.vertices, open.vertices)
 		assertEquals(0, open.triangles.size)
+		assertContentEquals(intArrayOf(0, 1, 1, 2), open.looseEdges)
+		assertEquals(0, whole.looseEdges.size, "its edges are the face's")
 	}
 
 	@Test

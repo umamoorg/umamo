@@ -15,7 +15,7 @@ Umamo is early alpha.
 * Bones: Envelopes set the area around a bone that Bind with Envelope Weights gives weight to.  Alt+S scales the radius and Ctrl+Alt+S scales the falloff in Edit Mode.
 * Bones: Object Mode can now grab, rotate, scale, and duplicate whole bones.
 * Bones: Pose Mode can now grab, rotate, and scale bones and key them to parameters.  Insert Key by Type(K) has a new Bone choice.
-* Edit Mode: Copy(Ctrl+C) and Paste(Ctrl+V) for the vertices and faces of a mesh.
+* Edit Mode: Copy(Ctrl+C) and Paste(Ctrl+V) for the vertices, edges, and faces of a mesh.
 * Format: CMO3 import and export now handle loose edges that are not part of a face.
 * Format: UMA now stores loose edges that are not part of a face.
 * Format: CMO3 and MOC3 import now reads Cubism skinning back into a single mesh with bone weights instead of separate meshes held together with glue.
@@ -70,6 +70,7 @@ Umamo is early alpha.
 
 ### Fixed
 * Edit Mode: Duplicate(Shift+D) no longer copies faces that are not selected, such as the whole triangle when only two of its edges are.
+* Edit Mode: Duplicate(Shift+D) now copies selected edges that are not part of a selected face, instead of only their vertices.
 * Edit Mode: Connect(J) now leaves an edge along the whole cut, including where it crosses empty space.
 * Edit Mode: Merging vertices no longer disconnects the far corner of a face that collapses.
 * Edit Mode: Merge at Last no longer merges at the wrong vertex when more than one mesh is being edited.

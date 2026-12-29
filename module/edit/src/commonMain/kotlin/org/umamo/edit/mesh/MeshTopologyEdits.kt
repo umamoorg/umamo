@@ -387,9 +387,9 @@ fun EditorSession.commitMeshTopology(
  * post-edit topology, where the new elements exist), so the mode survives a topology op as in Blender -
  * a face-mode duplicate leaves the new faces selected in face mode.
  *
- * Falls back to the vertex result when the target domain leaves any of the new vertices out: a
- * duplicated lone edge copies as loose vertices no edge or face contains, and leaving them unselected
- * would hide them over the originals and leave them behind by the grab that follows.
+ * Falls back to the vertex result when the target domain leaves any of the new vertices out: a vertex
+ * pasted without an edge is on none, and leaving it unselected would hide it over the original and leave
+ * it behind by the grab that follows.
  *
  * @param MeshSelection  vertexResult The op's result selection, in vertex mode.
  * @param MeshSelectMode selectMode   The session's current select mode to re-derive into.
@@ -444,7 +444,7 @@ fun EditorSession.duplicateSelectedElements(): Boolean {
 	val drawableId = selection.activeDrawableId ?: return false
 	val mesh = model.value.meshOf(drawableId) ?: return false
 	val covered = MeshTopology.coveredVertexIndices(selection.elementsOf(drawableId), ElementTopology.ofMesh(mesh))
-	val result = MeshTopologyOps.duplicateElements(mesh, covered, selectedTrianglesOf(drawableId)) ?: return false
+	val result = MeshTopologyOps.duplicateElements(mesh, covered, selectedTrianglesOf(drawableId), selectedEdgesOf(drawableId)) ?: return false
 
 	return commitMeshTopology("change.mesh.duplicate", drawableId, result)
 }
@@ -462,6 +462,23 @@ fun EditorSession.selectedTrianglesOf(drawableId: DrawableId): IntArray {
 	val faces = MeshTopology.selectedFaces(selection.elementsOf(drawableId), selection.selectMode, topology).map { face -> face.index }.filter(topology::hasFace).sorted()
 
 	return IntArray(faces.size * 3) { corner -> mesh.indices[faces[corner / 3] * 3 + corner % 3] }
+}
+
+/**
+ * The edges of [drawableId] the Edit session's selection holds ([MeshTopology.selectedEdges]), the sides of its selected
+ * faces included.
+ *
+ * @param DrawableId drawableId The drawable.
+ * @return IntArray Two vertices per edge, in the mesh's order; empty for a drawable the session does not edit.
+ */
+fun EditorSession.selectedEdgesOf(drawableId: DrawableId): IntArray {
+	val mesh = model.value.meshOf(drawableId) ?: return IntArray(0)
+	val selection = meshSelection.value
+	val topology = ElementTopology.ofMesh(mesh)
+	val selected = MeshTopology.selectedEdges(selection.elementsOf(drawableId), selection.selectMode, topology)
+	val edges = topology.edges.filter { edge -> edge in selected }
+
+	return IntArray(edges.size * 2) { end -> if (end % 2 == 0) edges[end / 2].endpointLow else edges[end / 2].endpointHigh }
 }
 
 /**
