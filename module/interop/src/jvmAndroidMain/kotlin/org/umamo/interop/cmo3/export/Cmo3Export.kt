@@ -211,9 +211,9 @@ object Cmo3Export {
 				webResult.mintedBindings + drawableTextureBindings
 			}
 		val structure = lowerStructure(context, diff, notices, withChainMeshes(sessionBindings, lowered))
-		lowerFields(context, promotedDiff(context, diff, structure), notices, webResult)
+		val changedDeformPaths = lowerFields(context, promotedDiff(context, diff, structure), notices, webResult)
 
-		if (webResult.pruneNeeded || structure.deletedAnything) {
+		if (webResult.pruneNeeded || structure.deletedAnything || changedDeformPaths) {
 			context.editor.pruneUnreachableShared()
 		}
 
@@ -629,11 +629,13 @@ object Cmo3Export {
 	 * @param PuppetDiff                  diff      The promoted diff.
 	 * @param Cmo3ExportNotices           notices   The notice sink.
 	 * @param Cmo3AtlasWebLowering.Result webResult What the atlas-web reconcile did.
+	 * @return Boolean True when a deform path was changed, so that the shared pool has to be pruned.
 	 */
-	private fun lowerFields(context: Cmo3ExportContext, diff: PuppetDiff, notices: Cmo3ExportNotices, webResult: Cmo3AtlasWebLowering.Result) {
+	private fun lowerFields(context: Cmo3ExportContext, diff: PuppetDiff, notices: Cmo3ExportNotices, webResult: Cmo3AtlasWebLowering.Result): Boolean {
 		val index = Cmo3GraphIndex(context.modelSource)
 		val keyforms = Cmo3KeyformLowering(context, index, notices)
-		val topology = Cmo3MeshTopologyLowering(context, index, notices)
+		val deformPaths = Cmo3DeformPathLowering(context, index, notices)
+		val topology = Cmo3MeshTopologyLowering(context, index, notices, deformPaths)
 		val panelTree = Cmo3PanelTreeLowering(context, index, notices)
 		val parameters = Cmo3ParameterLowering(context, index, notices, panelTree)
 		parameters.lowerParameters(diff.parameters)
@@ -646,5 +648,7 @@ object Cmo3Export {
 		Cmo3GlueLowering(context, index, notices, keyforms, topology).lowerGlues(diff.glues)
 		Cmo3AtlasTileLowering(context, index, notices, webResult.pagesRecomposed, webResult.reconciledTileIds).lowerAtlasTiles(diff.atlasTiles)
 		Cmo3DocumentLowering(context, index, notices, panelTree, webResult.pagesRecomposed).lowerDocument(diff.document)
+
+		return deformPaths.settle()
 	}
 }

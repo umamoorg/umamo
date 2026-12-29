@@ -4,6 +4,7 @@ import org.jdom.Element
 import org.umamo.format.cmo3.serialize.ATTR_REF
 import org.umamo.format.cmo3.serialize.ChildSlot
 import org.umamo.format.cmo3.serialize.ModelGraph
+import org.umamo.format.cmo3.serialize.SharedRef
 import org.umamo.format.cmo3.serialize.VerbatimNode
 import java.lang.reflect.Modifier
 import java.util.Collections
@@ -61,6 +62,23 @@ public class Cmo3GraphEditor internal constructor(private val graph: ModelGraph)
 	 * @return Boolean Whether a recorded order exists.
 	 */
 	public fun hasRecordedOrder(owner: Any, tag: String): Boolean = graph.childOrder[owner]?.get(tag) != null
+
+	/**
+	 * Has an array written once, in the shared pool, and named from every field that holds it.  The writer does so on its
+	 * own for an object, and for an array only when the source document had that very array in its pool.
+	 *
+	 * @param FloatArray values The array.
+	 */
+	public fun shareArray(values: FloatArray) {
+		if (values in graph.sharedInfo) {
+			return
+		}
+
+		val nextId = graph.sharedInfo.values.maxOfOrNull { sharedRef -> sharedRef.id.removePrefix("#").toIntOrNull() ?: -1 } ?: -1
+		val nextIndex = graph.sharedInfo.values.maxOfOrNull { sharedRef -> sharedRef.index } ?: -1
+		graph.sharedOrder.add(values)
+		graph.sharedInfo[values] = SharedRef("#${nextId + 1}", nextIndex + 1, "float-array")
+	}
 
 	/**
 	 * Drops shared-pool entries no longer reachable from the model root, after structural deletes

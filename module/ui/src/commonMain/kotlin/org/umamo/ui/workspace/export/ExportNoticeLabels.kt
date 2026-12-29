@@ -111,6 +111,10 @@ fun exportNoticeReasonPhrase(reason: ExportNoticeReason): ExportNoticePhrase =
 			ExportNoticePhrase(Res.string.export_reason_skin_reopens_in_pieces, listOf(ExportNoticeArgument.Literal(reason.drawableNames.joinToString())))
 		}
 
+		is ExportNoticeReason.DeformPathsDropped -> {
+			ExportNoticePhrase(Res.string.export_reason_deform_paths_dropped, listOf(ExportNoticeArgument.Literal(reason.drawableNames.joinToString())))
+		}
+
 		// MOC3 lowering.
 		is ExportNoticeReason.ChannelDemotedToStatic -> {
 			val sentence =

@@ -105,6 +105,7 @@ class ModelGenerator {
 					"PointInTriangle",
 					"PointOnCurve",
 					"MeshPointRef",
+					"MeshPointRefEx",
 					"WarpDeformerOriginalShape",
 					"RotationDeformerOriginalShape",
 				),

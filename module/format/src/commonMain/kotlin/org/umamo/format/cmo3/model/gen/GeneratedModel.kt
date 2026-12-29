@@ -1119,9 +1119,6 @@ public class MeshGenerateSetting {
 	public var `thresholdAlpha`: Int = 0
 }
 
-@SerialTag("MeshPointRefEx")
-public class MeshPointRefEx
-
 @SerialTag("ModelImageEntry")
 public class ModelImageEntry {
 	public var `atlas`: Any? = null

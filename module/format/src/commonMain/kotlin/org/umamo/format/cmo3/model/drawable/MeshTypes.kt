@@ -55,7 +55,7 @@ public class PointOnCurve {
  * @see <a href="https://docs.umamo.org/format/CMO3.md">CMO3.md §3 Serializer mechanics</a>
  */
 @SerialTag("MeshPointRef")
-public class MeshPointRef {
+public open class MeshPointRef {
 	public var pointUid: Long = 0
 	public var coordType: CoordType? = null
 	public var keyForm: Any? = null
@@ -65,3 +65,12 @@ public class MeshPointRef {
 	public var _index: Int = 0
 	public var artMeshGuid: Guid? = null
 }
+
+/**
+ * The other kind of point reference a deform path's list holds.  It has the fields of a [MeshPointRef] and none of its
+ * own; every corpus instance has the point uid -1 and no effect.
+ *
+ * @see <a href="https://docs.umamo.org/format/CMO3.md">CMO3.md §3 Deform Paths</a>
+ */
+@SerialTag("MeshPointRefEx")
+public class MeshPointRefEx : MeshPointRef()

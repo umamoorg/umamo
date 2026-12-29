@@ -20,7 +20,8 @@ import org.umamo.runtime.model.storedToArtAffineForTile
  * new GEditableMesh2 identity surface (point mirror, fresh vertex uids, the edges), which
  * the rest of the document hangs off, and its glues are re-bound to the new vertex ids.  A mesh of a
  * skinning chain takes its vertex uids from its chain's table instead, so the chain's meshes still share them,
- * and the texture coordinates its chain already stores for a vertex, so its copies of a vertex still agree.
+ * and the texture coordinates its chain already stores for a vertex, so its copies of a vertex still agree.  A deform
+ * path over a mesh follows its vertices to their new ids, and is left out when they are other vertices.
  *
  * The drawables pass runs on one instance from start to end: it names the drawables it is about to
  * rewrite, rewrites them, then settles, so a glue between two rewritten drawables is bound once both
@@ -30,12 +31,14 @@ internal class Cmo3MeshTopologyLowering(
 	context: Cmo3ExportContext,
 	private val index: Cmo3GraphIndex,
 	private val notices: Cmo3ExportNotices,
+	private val deformPaths: Cmo3DeformPathLowering,
 ) {
 	private val editor = context.editor
 	private val edited = context.edited
 	private val textureFrames = context.textureFrames
 	private val chainVertexIds = context.chainVertexIds
 	private val chainStoredUvs = context.chainStoredUvs
+	private val skinnedNameByMesh = context.skinnedNameByMesh
 
 	/** Drawables whose topology pass this export has still to run; see [expectTopologyRewrites]. */
 	private val pendingTopology = HashSet<DrawableId>()
@@ -69,13 +72,14 @@ internal class Cmo3MeshTopologyLowering(
 
 		for (drawableId in chainVertexIds.renumbered) {
 			val table = chainVertexIds.tableOf(drawableId)
-			val editableMesh = index.drawableByIdStr[drawableId.raw]?.let(::editableMeshOf)
+			val source = index.drawableByIdStr[drawableId.raw]
+			val editableMesh = source?.let(::editableMeshOf)
 
 			if (drawableId in rewritten || table == null || editableMesh == null) {
 				continue
 			}
 
-			writeVertexIds(editableMesh, table.uids, table.nextUid)
+			writeVertexIds(source, editableMesh, table.uids, table.nextUid)
 			renumbered.add(drawableId)
 		}
 
@@ -89,14 +93,16 @@ internal class Cmo3MeshTopologyLowering(
 	}
 
 	/**
-	 * Writes an editable mesh's vertex ids.
+	 * Writes an editable mesh's vertex ids, and gives them to the deform paths over it.
 	 *
-	 * @param GEditableMesh2 editableMesh The editable mesh.
+	 * @param CArtMeshSource source       The drawable's graph source.
+	 * @param GEditableMesh2 editableMesh Its editable mesh.
 	 * @param IntArray       uids         The id of each vertex.
 	 * @param Int            nextUid      The id counter.
 	 */
-	private fun writeVertexIds(editableMesh: GEditableMesh2, uids: IntArray, nextUid: Int) {
+	private fun writeVertexIds(source: CArtMeshSource, editableMesh: GEditableMesh2, uids: IntArray, nextUid: Int) {
 		// CMO3: GEditableMesh2 fields pointUid and nextPointUid.
+		(editableMesh.pointUid as? IntArray)?.let { storedUids -> deformPaths.renumber(source, storedUids, uids) }
 		editableMesh.pointUid = uids.copyOf()
 		editor.ensureChildSlot(editableMesh, "GEditableMesh2", "pointUid", "meshGuid")
 		editableMesh.nextPointUid = nextUid
@@ -125,6 +131,10 @@ internal class Cmo3MeshTopologyLowering(
 			return false
 		}
 
+		if (!deformPaths.stillFit(source, mesh)) {
+			deformPaths.release(source, skinnedNameByMesh[editedDrawable.id] ?: editedDrawable.name)
+		}
+
 		// CMO3: CArtMeshSource fields indices / positions / uvs.  The positions are CANVAS-frame
 		// in every official file, and mesh.positions is the canvas editable mesh by the runtime's
 		// contract (a MOC3 import derives it through :render's restMeshesToCanvasSpace at load); the
@@ -149,7 +159,7 @@ internal class Cmo3MeshTopologyLowering(
 			// triangulation is authored by the indices now).
 			editableMesh.point = mesh.positions.copyOf()
 			editor.ensureChildSlot(editableMesh, "GEditableMesh2", "point", "pointPriority")
-			writeVertexIds(editableMesh, chainTable?.uids ?: IntArray(vertexCount) { vertexOrdinal -> vertexOrdinal }, chainTable?.nextUid ?: vertexCount)
+			writeVertexIds(source, editableMesh, chainTable?.uids ?: IntArray(vertexCount) { vertexOrdinal -> vertexOrdinal }, chainTable?.nextUid ?: vertexCount)
 			editableMesh.useDelaunayTriangulation = false
 			editor.ensurePresentAttr(editableMesh, "GEditableMesh2", "useDelaunayTriangulation")
 

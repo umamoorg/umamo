@@ -36,6 +36,7 @@ class ExportNoticeLabelsTest {
 			ExportNoticeReason.SkinWeightsReduced(listOf("Tail", "Sleeve")),
 			ExportNoticeReason.SkinGlueWeakened(listOf("Tail", "Sleeve")),
 			ExportNoticeReason.SkinReopensInPieces(listOf("Tail", "Sleeve")),
+			ExportNoticeReason.DeformPathsDropped(listOf("Tail", "Sleeve")),
 			ExportNoticeReason.ChannelDemotedToStatic(FormChannel.OPACITY, ChannelDemotionCause.ChannelCannotRefineOntoUnion),
 			ExportNoticeReason.ChannelDemotedToStatic(FormChannel.OPACITY, ChannelDemotionCause.GeometryCannotRefineOntoChannelKeys),
 			ExportNoticeReason.KeyformsDemotedToStatic(KeyformBundleRejection.KeysOutsideGeometrySpan),

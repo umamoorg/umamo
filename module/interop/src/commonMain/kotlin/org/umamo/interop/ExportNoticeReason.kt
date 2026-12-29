@@ -98,6 +98,15 @@ sealed interface ExportNoticeReason {
 	 */
 	data class SkinReopensInPieces(val drawableNames: List<String>) : ExportNoticeReason
 
+	/**
+	 * A deform path of the official editor moved these drawables, and their meshes have other vertices now.  A path names
+	 * the vertices it moves by number, so it could not be kept for them.  It is an editing handle, and nothing that is
+	 * drawn changes.  Raised once per export, as a document-level finding.
+	 *
+	 * @property List<String> drawableNames The drawables' display names, in the order they were written.
+	 */
+	data class DeformPathsDropped(val drawableNames: List<String>) : ExportNoticeReason
+
 	// MOC3 lowering.
 
 	/**

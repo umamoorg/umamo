@@ -219,10 +219,11 @@ class PastedArtCmo3ExportGateTest {
 				val reducedWeights = skinned?.let { drawable -> ExportNotice.UnsupportedChange(ExportEntityCategory.Drawable, null, ExportNoticeReason.SkinWeightsReduced(listOf(drawable.name))) }
 				val notices = ArrayList<ExportNotice>()
 				// A mesh with other vertices than it was imported with is always named.  Faces across several bones can have weights the file cannot hold.
+				// A deform path of the file does not fit a mesh whose vertices were replaced.
 				val reopened =
 					exportedAndReopened(file, name) { notice ->
 						notices.add(notice)
-						notice == reducedWeights || (notice is ExportNotice.WeldDivergence && notice.drawableNames.toSet() == namesPastedInto)
+						notice == reducedWeights || (notice is ExportNotice.WeldDivergence && notice.drawableNames.toSet() == namesPastedInto) || (replaces && namesPastedInto.containsAll(namesWithoutTheirPath(notice)))
 					}
 				val untouched = puppet.drawables.first { drawable -> pastedInto.none { target -> target.id == drawable.id } && canTakeVertices(puppet, drawable) }
 
@@ -267,6 +268,9 @@ class PastedArtCmo3ExportGateTest {
 					)
 				}
 			}.toSet()
+
+	/** The drawables a notice says lost a deform path, or a name no drawable has when it says something else. */
+	private fun namesWithoutTheirPath(notice: ExportNotice): List<String> = ((notice as? ExportNotice.UnsupportedChange)?.reason as? ExportNoticeReason.DeformPathsDropped)?.drawableNames ?: listOf("")
 
 	private fun gluePairCountsOf(model: PuppetModel): List<Int> = model.glues.map { glue -> glue.pairs.size }
 
