@@ -30,6 +30,7 @@ import org.umamo.ui.workspace.commands.DirtyDocumentPrompt
 import org.umamo.ui.workspace.editorstate.EDITOR_STATE_AREAS
 import org.umamo.ui.workspace.editorstate.EDITOR_STATE_SESSION
 import org.umamo.ui.workspace.editorstate.sessionStateJson
+import kotlin.time.Duration.Companion.milliseconds
 
 /**
  * How long a save waits for the renderer to draw its thumbnail before compositing one itself.  A capture
@@ -182,7 +183,7 @@ internal class DocumentSaveController(
 		val service = viewport.service ?: return null
 		val bounds = service.visibleContentBounds() ?: return null
 		val thumbnail =
-			withTimeoutOrNull(THUMBNAIL_RENDER_TIMEOUT_MILLIS) {
+			withTimeoutOrNull(THUMBNAIL_RENDER_TIMEOUT_MILLIS.milliseconds) {
 				service.renderImage(fitSquare(bounds, UMA_THUMBNAIL_SIZE), FrameBackdrop.Transparent, AreaOverlays.Default)
 			}
 
@@ -257,12 +258,12 @@ internal class DocumentSaveController(
 	/**
 	 * Runs [exit], asking first when the document is dirty: quitting discards the session the same way a
 	 * replace does.  Whichever way the exit comes - at once, after Don't Save, or after a save lands - it waits
-	 * for a model export started meanwhile, so the process never ends with an export half written.
+	 * for a model export or a copy started meanwhile, so the process never ends with either half written.
 	 *
 	 * @param Function exit Closes the application.
 	 */
 	fun confirmExit(exit: () -> Unit) {
-		val exitWhenIdle = { services.afterRunningExport(exit) }
+		val exitWhenIdle = { services.exitAfterWrites(exit) }
 		afterPendingWrites {
 			if (services.current().session?.dirty?.value == true) {
 				UmamoLog.info("quit: unsaved edits, asking")

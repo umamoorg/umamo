@@ -85,6 +85,7 @@ class MainActivity : ComponentActivity() {
 							// shared shell runs fully (menus, document, panels, thumbnails) with placeholder viewports.
 							viewportServiceFactory = null,
 							openRequests = openRequests,
+							storage = storage,
 						)
 					}
 				}

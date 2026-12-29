@@ -58,48 +58,12 @@ class PasteFromAnotherDocumentFlowTest {
 	private val hat = DrawableId("hat")
 	private val bone = DeformerId("bone")
 	private val firstTile = AtlasTileId("art-0/lyid:1")
-	private val artThere = SourceArtRasters { tileId -> solid(if (tileId == firstTile) 1 else 2) }
-	private val artHere = SourceArtRasters { tileId -> if (tileId == firstTile) solid(7) else null }
+	private val artThere = SourceArtRasters { tileId -> solidArt(if (tileId == firstTile) 1 else 2) }
+	private val artHere = SourceArtRasters { tileId -> if (tileId == firstTile) solidArt(7) else null }
 
-	private fun solid(value: Byte) = DecodedImage(ByteArray(16 * 16 * 4) { component -> if (component % 4 == 3) 0xFF.toByte() else value }, 16, 16)
-
-	private fun quadOver(id: DrawableId, tileId: AtlasTileId?) =
-		Drawable(
-			id = id,
-			name = id.raw,
-			parentDeformerId = null,
-			blendMode = BlendMode.Normal,
-			maskedBy = emptyList(),
-			mesh = DrawableMesh.withLocalEqualToCanvas(floatArrayOf(0f, 0f, 16f, 0f, 16f, 16f, 0f, 16f), floatArrayOf(0f, 0f, 0.25f, 0f, 0.25f, 0.25f, 0f, 0.25f), intArrayOf(0, 1, 2, 0, 2, 3)),
-			geometryGrid = null,
-			atlasTileId = tileId,
-		)
-
-	/** A document of one artwork file at [path], whose layers are drawn by [drawableIds] in turn. */
-	private fun documentOf(path: String, vararg drawableIds: String): PuppetModel {
-		val drawables = drawableIds.mapIndexed { index, raw -> quadOver(DrawableId(raw), AtlasTileId("art-0/lyid:${index + 1}")) }
-		val file = ArtSourceId("art-0")
-		val tiles =
-			drawables.mapIndexed { index, drawable ->
-				AtlasTile(assertNotNull(drawable.atlasTileId), drawable.name, 16, 16, AtlasPlacement(0, index * 32f, 0f, 1f, 1f, 0f), source = SourceLayerRef(file, "lyid:${index + 1}", true))
-			}
-		val layers = tiles.map { tile -> ArtSourceLayer(assertNotNull(tile.source).layerKey, tile.name, "", 0, 0, 16, 16, visible = true) }
-
-		return PuppetModel(
-			parameters = emptyList(),
-			parts = emptyList(),
-			deformers = emptyList(),
-			drawables = drawables,
-			rootChildren = drawables.map { drawable -> OrgChild.Drawable(drawable.id) },
-			rootPartId = null,
-			atlas = PuppetAtlas(pages = listOf(AtlasPage(64, 64)), tiles = tiles),
-			sources = listOf(ArtSource(file, path.substringAfterLast('/'), path, "psd", layers)),
-		)
-	}
-
-	private val there = documentOf("/there.psd", "arm", "leg")
+	private val there = artworkPuppet("/there.psd", "arm", "leg")
 	private val thereWithBone = there.copy(deformers = listOf(Deformer.Rotation(bone, "Bone", parent = null, partId = null, baseAngle = 0f, geometryGrid = null)))
-	private val here = documentOf("/here.psd", "hat")
+	private val here = artworkPuppet("/here.psd", "hat")
 
 	private fun target(id: DrawableId) = SelectionTarget.Drawable(id)
 
@@ -177,7 +141,7 @@ class PasteFromAnotherDocumentFlowTest {
 	@Test
 	fun artOfTheSameFileIsNotAdded() =
 		runTest {
-			val rig = Rig(model = documentOf("/there.psd", "hat"))
+			val rig = Rig(model = artworkPuppet("/there.psd", "hat"))
 
 			assertNotNull(rig.paste(this))
 
@@ -238,7 +202,7 @@ class PasteFromAnotherDocumentFlowTest {
 					runBlocking { proceed.await() }
 					artThere.decodeRaster(tileId)
 				}
-			val rig = Rig(model = documentOf("/there.psd", "hat"), art = slow)
+			val rig = Rig(model = artworkPuppet("/there.psd", "hat"), art = slow)
 			val paste = async { rig.paste(this@runTest) }
 			reading.await()
 			rig.session.setSelection(Selection(setOf(target(hat)), target(hat)))
@@ -255,7 +219,7 @@ class PasteFromAnotherDocumentFlowTest {
 	@Test
 	fun aGestureOrModeBegunMeanwhileEndsThePaste() =
 		runTest {
-			val duringTheRead = Rig(model = documentOf("/there.psd", "hat"))
+			val duringTheRead = Rig(model = artworkPuppet("/there.psd", "hat"))
 			assertNull(duringTheRead.paste(this) { false })
 			duringTheRead.assertNothingPasted("notice.clipboard.superseded")
 

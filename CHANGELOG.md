@@ -30,6 +30,7 @@ Umamo is early alpha.
 * MIDI: Knobs, sliders, and relative encoders can move parameters through 20 controller slots.
 * Object Mode: Add(Shift+A) opens a pie menu to add a bone or a warp deformer.
 * Object Mode: Cut(Ctrl+X), Copy(Ctrl+C), and Paste(Ctrl+V) for drawables, parts, bones, and warp deformers.
+* Object Mode: Copied objects can be pasted in another Umamo window or after  a system restart.
 * Object Mode: Delete(X) deletes the selected drawables, bones, and warp deformers while keeping anything under them in place.
 * Object Mode: Set Parent and Clear Parent move the selected objects under the active deformer, or out to the root, while keeping them in place.
 * Operation Strip: Added an option for faces pasted into another mesh to be added or to replace.

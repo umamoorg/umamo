@@ -15,6 +15,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.serialization.json.JsonObject
 import org.jetbrains.compose.resources.stringResource
 import org.umamo.edit.EditorSession
+import org.umamo.storage.AppStorage
 import org.umamo.storage.FileKitFilePicker
 import org.umamo.storage.UmamoLog
 import org.umamo.ui.LocalSettings
@@ -35,7 +36,10 @@ import org.umamo.ui.kit.FileDropTarget
 import org.umamo.ui.menu.APP_MENU_BAR
 import org.umamo.ui.model.SessionAtlasPages
 import org.umamo.ui.model.artwork.refuseArtworkAdd
+import org.umamo.ui.model.clipboard.ClipboardFiles
+import org.umamo.ui.model.clipboard.ClipboardSharing
 import org.umamo.ui.model.clipboard.EditorClipboard
+import org.umamo.ui.model.clipboard.FollowSharedClipboard
 import org.umamo.ui.model.clipboard.LocalEditorClipboard
 import org.umamo.ui.model.clipboard.ReleaseClosedDocuments
 import org.umamo.ui.progress.LocalProgressTracker
@@ -122,6 +126,8 @@ fun rememberDocumentFileFor(document: Document?): DocumentFile? = remember(docum
  *   the setting's row out.
  * @param Function?                     midiAccess             Makes the platform's MIDI access the editor listens to
  *   controllers through, or null for a host with no MIDI, whose MIDI preferences then say so.
+ * @param AppStorage?                   storage                Where the editor shares its clipboard with the others that
+ *   run and with the next one started, or null for a host whose clipboard is its own and ends with it.
  */
 @Composable
 fun EditorApp(
@@ -137,6 +143,7 @@ fun EditorApp(
 	openLogFolder: (() -> String?)? = null,
 	updateTransport: UpdateTransport? = null,
 	midiAccess: (() -> MidiAccess)? = null,
+	storage: AppStorage? = null,
 ) {
 	val settings = LocalSettings.current
 	val scope = rememberCoroutineScope()
@@ -154,7 +161,7 @@ fun EditorApp(
 	// Export Image's session memory, held here for the same reason.
 	val imageExportOptions = remember { ImageExportSessionOptions() }
 	// The clipboard, held here for the same reason: what was copied stays through a File > Open.
-	val clipboard = remember { EditorClipboard() }
+	val clipboard = remember { EditorClipboard(storage?.let { ClipboardSharing(ClipboardFiles(it), scope) }) }
 	// Quick Setup opens on a first run - no user settings file when the app loaded - and is held here for the
 	// same reason: a file opened while it is up swaps the document and rebuilds the shell, which must not close it.
 	val quickSetup = remember { QuickSetupState(visible = !settings.foundUserFile) }
@@ -178,6 +185,7 @@ fun EditorApp(
 		sessionAtlasPages?.follow()
 	}
 	ReleaseClosedDocuments(session?.documentKey, clipboard, scope)
+	FollowSharedClipboard(clipboard)
 	// An artwork import that could not carry everything as drawn says so once, on the status bar; the
 	// detail is already in the log.  Keyed on the session as well, so the notice lands on the session
 	// that owns the new document rather than the one being torn down.
@@ -221,6 +229,7 @@ fun EditorApp(
 				untitledName = { currentUntitledName },
 				hostHeap = hostHeap,
 				progress = progress,
+				clipboard = clipboard,
 			)
 		}
 	val save = remember { DocumentSaveController(services) }
@@ -270,7 +279,7 @@ fun EditorApp(
 
 	// The host's exits pass through the same guard as File > Exit.
 	DisposableEffect(exitGuard) {
-		val cleanup = exitGuard.install(workRunning = { services.modelExports.isBusy }) { exit -> save.confirmExit(exit) }
+		val cleanup = exitGuard.install(workRunning = { services.writesForExit }) { exit -> save.confirmExit(exit) }
 		onDispose { cleanup() }
 	}
 

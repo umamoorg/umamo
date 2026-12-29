@@ -7,7 +7,6 @@ import org.umamo.format.uma.UmaFormatException
 import org.umamo.format.uma.UmaModel
 import org.umamo.format.uma.UmaReadFailure
 import org.umamo.format.uma.UmaReadOnlyReason
-import org.umamo.format.uma.UmaWriterInfo
 import org.umamo.interop.AtlasPageSet
 import org.umamo.interop.uma.UmaDocumentBridge
 import org.umamo.render.PuppetTextures
@@ -17,7 +16,6 @@ import org.umamo.render.buildPuppetTextures
 import org.umamo.render.deriveAtlasTextures
 import org.umamo.runtime.model.PuppetModel
 import org.umamo.storage.UmamoLog
-import org.umamo.ui.help.ProjectInfo
 import org.umamo.ui.viewport.LiveParams
 import org.umamo.ui.viewport.initialLiveParams
 import org.umamo.ui.workspace.editorstate.EDITOR_STATE_SESSION
@@ -54,15 +52,6 @@ class UmaDocument(
 	val isReadOnly: Boolean
 		get() = uma.isReadOnly
 }
-
-/**
- * The writer record this application stamps into every `.uma` it saves: the manifest's `writer` names
- * the app and the version, which is what a later reader shows for "made by a newer Umamo".
- * Do NOT attempt to localize the "Umamo" application name or pull in the app_name string.
- *
- * @return UmaWriterInfo The record.
- */
-fun umamoWriterInfo(): UmaWriterInfo = UmaWriterInfo("Umamo", ProjectInfo.VERSION)
 
 /**
  * Assembles a [UmaDocument] from a file's bytes, mapping a refused file to the open error the shell shows.
