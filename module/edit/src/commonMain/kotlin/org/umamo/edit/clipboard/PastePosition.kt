@@ -118,7 +118,7 @@ private fun Drawable.meshShifted(mesh: DrawableMesh, right: Float, down: Float):
 			else -> mesh.localPositions.shifted(right, down)
 		}
 
-	return DrawableMesh(positions, localPositions, mesh.uvs, mesh.indices)
+	return mesh.withPositions(positions, localPositions)
 }
 
 /**

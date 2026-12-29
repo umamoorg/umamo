@@ -17,7 +17,6 @@ import org.umamo.runtime.model.Deformer
 import org.umamo.runtime.model.DeformerId
 import org.umamo.runtime.model.Drawable
 import org.umamo.runtime.model.DrawableId
-import org.umamo.runtime.model.DrawableMesh
 import org.umamo.runtime.model.KeyformCell
 import org.umamo.runtime.model.KeyformGrid
 import org.umamo.runtime.model.MeshDeltaForm
@@ -387,7 +386,7 @@ private class ParentChange(private val oldSpace: ParentSpaceMapping, private val
 				)
 			}
 
-		return drawable.copy(mesh = DrawableMesh(mesh.positions, kept.base, mesh.uvs, mesh.indices), geometryGrid = kept.grid, blendShapes = blendShapes)
+		return drawable.copy(mesh = mesh.withPositions(mesh.positions, kept.base), geometryGrid = kept.grid, blendShapes = blendShapes)
 	}
 
 	/**

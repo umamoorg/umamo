@@ -2,8 +2,8 @@ package org.umamo.interop.cmo3.export
 
 import org.umamo.format.cmo3.model.type.CAffine
 import org.umamo.runtime.model.Drawable
-import org.umamo.runtime.model.DrawableMesh
 import org.umamo.runtime.model.PuppetModel
+import kotlin.math.roundToLong
 
 /**
  * Co-locates the canvas meshes of baked atlas twins before fresh-graph synthesis.
@@ -78,12 +78,12 @@ internal object Cmo3TwinColocation {
 			val fit = fitAtlasPageToCanvasTransform(mesh.uvs, mesh.positions, page.width, page.height)
 			val placementKey =
 				listOf(
-					Math.round(fit.m00.toDouble() * 1024),
-					Math.round(fit.m01.toDouble() * 1024),
-					Math.round(fit.m10.toDouble() * 1024),
-					Math.round(fit.m11.toDouble() * 1024),
-					Math.round(fit.m02.toDouble()),
-					Math.round(fit.m12.toDouble()),
+					(fit.m00.toDouble() * 1024).roundToLong(),
+					(fit.m01.toDouble() * 1024).roundToLong(),
+					(fit.m10.toDouble() * 1024).roundToLong(),
+					(fit.m11.toDouble() * 1024).roundToLong(),
+					fit.m02.toDouble().roundToLong(),
+					fit.m12.toDouble().roundToLong(),
 				)
 			placementsBySlot
 				.getOrPut(SlotKey(pageIndex, mesh.uvs, mesh.indices)) { LinkedHashMap() }
@@ -127,7 +127,7 @@ internal object Cmo3TwinColocation {
 				val canvas = canvasByDrawableId[drawable.id.raw] ?: return@map drawable
 				val mesh = drawable.mesh ?: return@map drawable
 
-				drawable.copy(mesh = DrawableMesh(positions = canvas, localPositions = mesh.localPositions, uvs = mesh.uvs, indices = mesh.indices))
+				drawable.copy(mesh = mesh.withPositions(canvas, mesh.localPositions))
 			}
 
 		return Result(puppet.copy(drawables = colocatedDrawables), colocatedIds)

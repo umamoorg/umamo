@@ -8,11 +8,13 @@ import org.umamo.interop.ExportEntityCategory
 import org.umamo.interop.ExportNotice
 import org.umamo.interop.ExportNoticeReason
 import org.umamo.interop.ExportReport
+import org.umamo.interop.looseEdgesDroppedNotice
 import org.umamo.interop.moc3.Moc3ExportOptions
 import org.umamo.interop.mocVersion
 import org.umamo.interop.skinning.LoweredSkins
 import org.umamo.interop.skinning.StoredChains
 import org.umamo.interop.skinning.lowerSkins
+import org.umamo.runtime.model.Drawable
 import org.umamo.runtime.model.DrawableId
 import org.umamo.runtime.model.PuppetModel
 
@@ -96,8 +98,10 @@ object Moc3Export {
 		val downgraded = Moc3VersionDowngrade.strip(puppet, version)
 		noticeSink.addStripNotices(downgraded.notices)
 		val lowered = lowerSkins(downgraded.puppet, storedChains)
-		lowered.notices(downgraded.puppet, partJoinsPieces = false).forEach(noticeSink::add)
+		lowered.notices(downgraded.puppet, partJoinsPieces = false, holdsLooseEdges = false).forEach(noticeSink::add)
 		val eligibility = resolveExportEligibility(lowered.puppet, options)
+		// MOC3 §5.7: a mesh is its triangles alone.
+		looseEdgesDroppedNotice(writtenDrawablesOf(downgraded.puppet, lowered, eligibility))?.let(noticeSink::add)
 		// Everything below works on the STRIPPED and LOWERED rig, never the parameter.  The two are the
 		// same object whenever the target carries every feature the rig uses and the rig holds no skin,
 		// which is most corpus exports - so reading the parameter by mistake is invisible on all of them.
@@ -205,6 +209,22 @@ object Moc3Export {
 			}
 
 		return if (kept.size == lowered.puppet.glues.size) lowered.puppet else lowered.puppet.copy(glues = kept)
+	}
+
+	/**
+	 * The session's drawables that the file holds, a skinned one by any of its segments.
+	 *
+	 * @param PuppetModel           session     The rig before its skins were lowered.
+	 * @param LoweredSkins          lowered     The rig's skins as they are written.
+	 * @param Moc3ExportEligibility eligibility What the export writes and leaves out.
+	 * @return List<Drawable> The drawables, in document order.
+	 */
+	private fun writtenDrawablesOf(session: PuppetModel, lowered: LoweredSkins, eligibility: Moc3ExportEligibility): List<Drawable> {
+		val writtenIds = eligibility.drawables.mapTo(HashSet()) { drawable -> drawable.id }
+		val writtenChains = lowered.chains.filter { chain -> chain.segmentIds.any { segmentId -> segmentId in writtenIds } }
+		writtenChains.mapTo(writtenIds) { chain -> chain.drawableId }
+
+		return session.drawables.filter { drawable -> drawable.id in writtenIds }
 	}
 
 	/**

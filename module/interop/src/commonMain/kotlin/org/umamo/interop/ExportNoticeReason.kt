@@ -51,6 +51,22 @@ sealed interface ExportNoticeReason {
 	data class BoneEnvelopesDropped(val boneNames: List<String>) : ExportNoticeReason
 
 	/**
+	 * These drawables have loose edges, which the format cannot hold.  Their vertices are written, and nothing that is
+	 * drawn changes.  Raised once per export, as a document-level finding.
+	 *
+	 * @property List<String> drawableNames The drawables' display names, in document order.
+	 */
+	data class LooseEdgesDropped(val drawableNames: List<String>) : ExportNoticeReason
+
+	/**
+	 * These skinned drawables have a loose edge between vertices that no one mesh they are written as holds together, so
+	 * the file has nowhere to put it.  Raised once per export, as a document-level finding.
+	 *
+	 * @property List<String> drawableNames The drawables' display names, in document order.
+	 */
+	data class SkinEdgesDropped(val drawableNames: List<String>) : ExportNoticeReason
+
+	/**
 	 * These drawables' bone weights have no exact form in a Cubism file, which welds a vertex between two meshes at
 	 * most and draws a triangle from one: a vertex was weighted to more than two deformers, or a triangle's corners to
 	 * deformers of which none held all three.  Each was written as near as the format allows, with the smallest

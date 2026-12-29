@@ -86,7 +86,7 @@ class SkinningRoundTripProbeTest {
 		assertTrue(failures.isEmpty(), "a lifted file does not lower back to itself:\n" + failures.take(FAILURES_SHOWN).joinToString("\n"))
 
 		if (files.map { file -> file.name }.containsAll(SKINNED_MODELS)) {
-			assertEquals(17, chainCount, "lowered chains")
+			assertEquals(19, chainCount, "lowered chains")
 		}
 	}
 
@@ -239,7 +239,7 @@ class SkinningRoundTripProbeTest {
 		assertTrue(failures.isEmpty(), "a skin lowered with no file does not lift back to itself:\n" + failures.take(FAILURES_SHOWN).joinToString("\n"))
 
 		if (files.map { file -> file.name }.containsAll(SKINNED_MODELS)) {
-			assertEquals(17, liftedAgain, "skins lifted again")
+			assertEquals(19, liftedAgain, "skins lifted again")
 		}
 	}
 
@@ -389,7 +389,7 @@ class SkinningRoundTripProbeTest {
 
 	private companion object {
 		/** The models that hold a skinning chain. */
-		val SKINNED_MODELS = setOf("EricaTamamo", "modelD", "miku", "miku_verycursed", "modelE")
+		val SKINNED_MODELS = setOf("EricaTamamo", "EricaTamamoCubism53", "modelD", "miku", "miku_verycursed", "modelE")
 
 		/** How many failures the assertion message lists. */
 		const val FAILURES_SHOWN = 40

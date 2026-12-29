@@ -24,6 +24,7 @@ import org.umamo.runtime.model.RenderDrawable
 import org.umamo.runtime.model.RenderGroup
 import org.umamo.runtime.model.RenderNode
 import org.umamo.runtime.model.deriveRenderRoot
+import org.umamo.runtime.model.looseEdgesOf
 
 /*
  * The lowering: a skinned drawable written back as what the Skinning command leaves in a file (CMO3 §3 Skinning
@@ -91,7 +92,7 @@ class StoredChains(val stored: PuppetModel, val lifted: PuppetModel, val chains:
 					return@map drawable
 				}
 
-				drawable.copy(mesh = DrawableMesh(positions = canvas, localPositions = mesh.localPositions, uvs = mesh.uvs, indices = mesh.indices))
+				drawable.copy(mesh = mesh.withPositions(canvas, mesh.localPositions))
 			}
 
 		return StoredChains(stored.copy(drawables = moved), lifted, chains)
@@ -137,6 +138,8 @@ class LoweredChain(
  * @property List<DrawableId>            weakenedGlueDrawableIds The skinned drawables a glue welds to another mesh at a vertex
  *   two deformers carry between them.  A file holds that vertex twice and the glue was written onto one copy, so
  *   it pulls the vertex less than the puppet's own does, for an export to report.
+ * @property List<DrawableId>            cutEdgeDrawableIds      The skinned drawables with a loose edge that no mesh written holds: its
+ *   vertices are on no segment together, and the chain has no hidden mesh.
  * @property StoredChains?               stored                  The file the skins were written back onto, or null when there was none.  It is the
  *   file as given but for the ids in the two maps: an object of a chain whose id the puppet holds for something
  *   else was given another before anything was written onto it.
@@ -152,18 +155,21 @@ class LoweredSkins(
 	val renamedDrawableIds: Map<DrawableId, DrawableId> = emptyMap(),
 	val renamedPartIds: Map<PartId, PartId> = emptyMap(),
 	val weakenedGlueDrawableIds: List<DrawableId> = emptyList(),
+	val cutEdgeDrawableIds: List<DrawableId> = emptyList(),
 ) {
 	/**
 	 * What an export says of the skins a file could not hold exactly: one finding naming the drawables whose weights
-	 * were given up in part, one naming those a glue was written onto less strongly, and one naming those the file is
-	 * read back as several drawables of.
+	 * were given up in part, one naming those a glue was written onto less strongly, one naming those the file is
+	 * read back as several drawables of, and one naming those that lose a loose edge.
 	 *
 	 * @param PuppetModel session         The puppet the skins were lowered from, for the drawables' names.
 	 * @param Boolean     partJoinsPieces Whether the format is read with pieces no glue joins taken together by the part
 	 *   that names their hidden mesh, as a CMO3 is.
+	 * @param Boolean     holdsLooseEdges Whether the format has loose edges at all, as a CMO3 has.  One without them says so of
+	 *   every drawable, skinned or not.
 	 * @return List<ExportNotice> The findings; empty when every skin was written exactly.
 	 */
-	fun notices(session: PuppetModel, partJoinsPieces: Boolean): List<ExportNotice> {
+	fun notices(session: PuppetModel, partJoinsPieces: Boolean, holdsLooseEdges: Boolean): List<ExportNotice> {
 		val nameById = session.drawables.associate { drawable -> drawable.id to drawable.name }
 
 		/**
@@ -182,6 +188,7 @@ class LoweredSkins(
 			finding(limitedDrawableIds, ExportNoticeReason::SkinWeightsReduced),
 			finding(weakenedGlueDrawableIds, ExportNoticeReason::SkinGlueWeakened),
 			finding(inPieces, ExportNoticeReason::SkinReopensInPieces),
+			finding(if (holdsLooseEdges) cutEdgeDrawableIds else emptyList(), ExportNoticeReason::SkinEdgesDropped),
 		)
 	}
 }
@@ -289,6 +296,7 @@ private fun lowerSkinsOnto(puppet: PuppetModel, renamed: RenamedStoredChains?, t
 	val ids = FreeIds(puppet, stored, target)
 	val planned = ArrayList<PlannedChain>()
 	val limited = ArrayList<DrawableId>()
+	val cutEdges = ArrayList<DrawableId>()
 
 	for (drawable in puppet.drawables) {
 		val cut = skinCutOf(puppet, drawable) ?: continue
@@ -299,6 +307,10 @@ private fun lowerSkinsOnto(puppet: PuppetModel, renamed: RenamedStoredChains?, t
 
 		if (cut.isLimited) {
 			limited.add(drawable.id)
+		}
+
+		if (!names.makesOriginal && NO_EDGE_OWNER in cut.edgeOwner) {
+			cutEdges.add(drawable.id)
 		}
 
 		planned.add(
@@ -342,6 +354,7 @@ private fun lowerSkinsOnto(puppet: PuppetModel, renamed: RenamedStoredChains?, t
 		renamedDrawableIds = renamed?.drawableIds.orEmpty(),
 		renamedPartIds = renamed?.partIds.orEmpty(),
 		weakenedGlueDrawableIds = weakenedGlue.toList(),
+		cutEdgeDrawableIds = cutEdges,
 	)
 }
 
@@ -627,6 +640,11 @@ private fun generatedChain(drawable: Drawable, cut: SkinCut, names: ChainNames):
 				}
 			}
 
+			val edges =
+				cut.edgeOwner.indices.filter { edgeIndex -> cut.edgeOwner[edgeIndex] == shareIndex }.flatMap { edgeIndex ->
+					listOf(placeInSegment[shareIndex][mesh.looseEdges[edgeIndex * 2]], placeInSegment[shareIndex][mesh.looseEdges[edgeIndex * 2 + 1]])
+				}
+
 			val canvas = pairsAt(mesh.positions, order)
 			val base = pairsAt(share.restPositions, held)
 
@@ -648,7 +666,7 @@ private fun generatedChain(drawable: Drawable, cut: SkinCut, names: ChainNames):
 				parentDeformerId = share.deformerId,
 				// A segment samples the art the drawable does, which a file binds to the drawable's own id.
 				textureSourceId = drawable.textureSourceId ?: drawable.id,
-				mesh = DrawableMesh(canvas, base, pairsAt(mesh.uvs, order), indices.toIntArray()),
+				mesh = DrawableMesh(canvas, base, pairsAt(mesh.uvs, order), indices.toIntArray(), looseEdgesOf(edges.toIntArray(), indices.toIntArray(), order.size)),
 				geometryGrid = share.offsetGrid?.pickedAt(held),
 				blendShapes = share.blendShapes.pickedAt(held),
 				skin = null,
@@ -819,6 +837,7 @@ private fun Drawable.withChangesBetween(before: Drawable, from: Drawable): Drawa
 					localPositions = if (takesGeometry) fromMesh.localPositions else ownMesh.localPositions,
 					uvs = if (takesTopology || DrawableField.MESH_UVS in fields) fromMesh.uvs else ownMesh.uvs,
 					indices = if (takesTopology) fromMesh.indices else ownMesh.indices,
+					looseEdges = if (takesTopology) fromMesh.looseEdges else ownMesh.looseEdges,
 				)
 			},
 		geometryGrid = if (takesGeometry) from.geometryGrid else geometryGrid,

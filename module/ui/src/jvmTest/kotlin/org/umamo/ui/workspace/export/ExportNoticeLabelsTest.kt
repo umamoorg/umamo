@@ -31,6 +31,8 @@ class ExportNoticeLabelsTest {
 			ExportNoticeReason.DrawableHasNoMesh,
 			ExportNoticeReason.LatticeDepthFlattened(listOf("Face", "Hair")),
 			ExportNoticeReason.BoneEnvelopesDropped(listOf("Shoulder", "Elbow")),
+			ExportNoticeReason.LooseEdgesDropped(listOf("Tail", "Sleeve")),
+			ExportNoticeReason.SkinEdgesDropped(listOf("Tail", "Sleeve")),
 			ExportNoticeReason.SkinWeightsReduced(listOf("Tail", "Sleeve")),
 			ExportNoticeReason.SkinGlueWeakened(listOf("Tail", "Sleeve")),
 			ExportNoticeReason.SkinReopensInPieces(listOf("Tail", "Sleeve")),

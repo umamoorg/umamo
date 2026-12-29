@@ -10,12 +10,14 @@ import org.umamo.interop.cmo3.editableMeshOf
 import org.umamo.interop.cmo3.uuidOf
 import org.umamo.runtime.model.Drawable
 import org.umamo.runtime.model.DrawableId
+import org.umamo.runtime.model.DrawableMesh
 import org.umamo.runtime.model.Glue
+import org.umamo.runtime.model.looseEdgesOf
 import org.umamo.runtime.model.storedToArtAffineForTile
 
 /*
  * The mesh-topology half of the CMO3 export reconcile.  A drawable whose triangulation changed gets a
- * new GEditableMesh2 identity surface (point mirror, fresh vertex uids, the triangle edge set), which
+ * new GEditableMesh2 identity surface (point mirror, fresh vertex uids, the edges), which
  * the rest of the document hangs off, and its glues are re-bound to the new vertex ids.  A mesh of a
  * skinning chain takes its vertex uids from its chain's table instead, so the chain's meshes still share them,
  * and the texture coordinates its chain already stores for a vertex, so its copies of a vertex still agree.
@@ -103,9 +105,9 @@ internal class Cmo3MeshTopologyLowering(
 
 	/**
 	 * Rewrites a drawable's topology surface: indices, canvas positions, UVs, and the full
-	 * GEditableMesh2 rebuild (point mirror, freshly minted vertex uids, the unique triangle-edge
-	 * set), then re-binds every glue touching the drawable to the new uid table; a glue whose partner's
-	 * own topology pass is still to come is left to that pass, which re-binds it against both new tables.
+	 * GEditableMesh2 rebuild (point mirror, freshly minted vertex uids, every edge once), then re-binds every
+	 * glue touching the drawable to the new uid table; a glue whose partner's own topology pass is still to come
+	 * is left to that pass, which re-binds it against both new tables.
 	 *
 	 * @param CArtMeshSource source         The drawable's graph source.
 	 * @param Drawable       editedDrawable The edited drawable.
@@ -143,8 +145,8 @@ internal class Cmo3MeshTopologyLowering(
 			val chainTable = chainVertexIds.tableOf(editedDrawable.id)?.takeIf { table -> table.uids.size == vertexCount }
 			// CMO3: GEditableMesh2 - point mirrors the positions as its own array; pointUid gets a
 			// freshly minted 0..n-1 table (glues re-bind below, so re-minting is safe); edge is the
-			// unique undirected triangle-edge set; the Delaunay flag drops (the triangulation is
-			// authored by the indices now).
+			// triangles' unique undirected sides and then the loose edges; the Delaunay flag drops (the
+			// triangulation is authored by the indices now).
 			editableMesh.point = mesh.positions.copyOf()
 			editor.ensureChildSlot(editableMesh, "GEditableMesh2", "point", "pointPriority")
 			writeVertexIds(editableMesh, chainTable?.uids ?: IntArray(vertexCount) { vertexOrdinal -> vertexOrdinal }, chainTable?.nextUid ?: vertexCount)
@@ -152,7 +154,7 @@ internal class Cmo3MeshTopologyLowering(
 			editor.ensurePresentAttr(editableMesh, "GEditableMesh2", "useDelaunayTriangulation")
 
 			if (vertexCount <= Short.MAX_VALUE.toInt()) {
-				editableMesh.edge = triangleEdges(mesh.indices)
+				editableMesh.edge = editableEdges(mesh)
 				editor.ensureChildSlot(editableMesh, "GEditableMesh2", "edge", "edgePriority")
 			} else {
 				notices.unsupported(
@@ -270,36 +272,20 @@ internal class Cmo3MeshTopologyLowering(
 		index.drawableByIdStr[drawableId.raw]?.let { source -> editableMeshOf(source)?.pointUid as? IntArray }
 
 	/**
-	 * The unique undirected triangle edges as the editable mesh's short-indexed pair list.
+	 * A mesh's edges as the editable mesh lists them: each side of a triangle once, then the loose edges.
 	 *
-	 * @param IntArray indices The triangle list, three vertex indices per triangle.
-	 * @return ShortArray The edges, two vertex indices per edge.
+	 * CMO3: GEditableMesh2 field edge.
+	 *
+	 * @param DrawableMesh mesh The mesh.
+	 * @return ShortArray Two vertex indices per edge, the lower first.
 	 */
-	private fun triangleEdges(indices: IntArray): ShortArray {
-		val seen = LinkedHashSet<Int>()
-		var triangleStart = 0
+	private fun editableEdges(mesh: DrawableMesh): ShortArray {
+		val indices = mesh.indices
+		val sides = IntArray(indices.size * 2) { end -> (end / 2).let { corner -> if (end % 2 == 0) indices[corner] else indices[corner / 3 * 3 + (corner + 1) % 3] } }
+		// Against no triangles at all, every distinct edge comes out.
+		val edges = looseEdgesOf(sides + mesh.looseEdges, IntArray(0), mesh.vertexCount)
 
-		while (triangleStart + 2 < indices.size) {
-			for (cornerIndex in 0 until 3) {
-				val endpointA = indices[triangleStart + cornerIndex]
-				val endpointB = indices[triangleStart + (cornerIndex + 1) % 3]
-				val low = minOf(endpointA, endpointB)
-				val high = maxOf(endpointA, endpointB)
-				seen.add(low shl 16 or high)
-			}
-
-			triangleStart += 3
-		}
-
-		val edges = ShortArray(seen.size * 2)
-		var writeIndex = 0
-
-		for (packed in seen) {
-			edges[writeIndex++] = (packed shr 16).toShort()
-			edges[writeIndex++] = (packed and 0xFFFF).toShort()
-		}
-
-		return edges
+		return ShortArray(edges.size) { end -> edges[end].toShort() }
 	}
 
 	/**
@@ -307,7 +293,7 @@ internal class Cmo3MeshTopologyLowering(
 	 * array filled with [freshDefault] when none was stored.
 	 *
 	 * CMO3: GEditableMesh2 fields pointPriority / edgePriority - byte arrays on every corpus
-	 * mesh, never null (the editor NPEs on a null); points carry 10, triangle edges 30.
+	 * mesh, never null (the editor NPEs on a null); points carry 10, drawn edges 30, loose ones included.
 	 *
 	 * @param Any? existing     The stored priority array, or null.
 	 * @param Int  count        The entry count the new array needs.

@@ -47,6 +47,9 @@
 	* Chibi Tamamo carrying the icon to the application folder.
 * Large sweeping comment clean up pass.
 
+## ktlint
+* Improve docblock rule to indent wrapped parameter lines.
+
 ## Skeleton System
 * Bones
 	* Edit Mode - Need to show the head and tail as X/Z values instead of handling them like mesh points.  Mesh points was a good interim solution, but we need them to be bones.

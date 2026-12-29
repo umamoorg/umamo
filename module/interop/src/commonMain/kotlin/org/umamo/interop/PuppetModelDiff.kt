@@ -673,7 +673,7 @@ private fun meshFields(baseline: DrawableMesh?, edited: DrawableMesh?): Set<Draw
 		return setOf(DrawableField.MESH_TOPOLOGY)
 	}
 
-	if (baseline.vertexCount != edited.vertexCount || !baseline.indices.contentEquals(edited.indices)) {
+	if (baseline.vertexCount != edited.vertexCount || !baseline.indices.contentEquals(edited.indices) || !baseline.looseEdges.contentEquals(edited.looseEdges)) {
 		return setOf(DrawableField.MESH_TOPOLOGY)
 	}
 
@@ -689,7 +689,7 @@ private fun meshFields(baseline: DrawableMesh?, edited: DrawableMesh?): Set<Draw
 }
 
 /**
- * Whether two meshes match in vertex positions, texture coordinates, and triangle indices.
+ * Whether two meshes match in vertex positions, texture coordinates, triangle indices, and loose edges.
  *
  * @param DrawableMesh? baseline One mesh.
  * @param DrawableMesh? edited   The other.

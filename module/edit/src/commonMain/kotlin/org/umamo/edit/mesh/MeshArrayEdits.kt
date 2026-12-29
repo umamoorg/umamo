@@ -95,7 +95,7 @@ private fun Drawable.restingAt(mesh: DrawableMesh, rest: MeshRestPositions): Dra
 		return this
 	}
 
-	val movedMesh = if (meshMoves) DrawableMesh(positions = rest.positions, localPositions = rest.localPositions, uvs = mesh.uvs, indices = mesh.indices) else mesh
+	val movedMesh = if (meshMoves) mesh.withPositions(rest.positions, rest.localPositions) else mesh
 
 	return copy(mesh = movedMesh, skin = rested)
 }

@@ -200,7 +200,7 @@ class MeshTopologyEditsTest {
 	@Test
 	fun ripSplitsFanBySidePredicate() {
 		// Rip the shared edge's vertices (1, 2), marking triangle 1 as the side that takes the copies.
-		val result = MeshTopologyOps.ripElements(stripMesh, setOf(1, 2)) { triangleIndex -> triangleIndex == 1 }!!
+		val result = MeshTopologyOps.ripElements(stripMesh, setOf(1, 2)) { vertices -> 3 in vertices }!!
 		val mesh = result.edit.newMesh
 		assertEquals(6, mesh.vertexCount, "both shared vertices duplicate")
 		// Triangle 0 keeps the originals; triangle 1 re-points at the copies.
@@ -508,8 +508,8 @@ class MeshTopologyEditsTest {
 	fun editedMeshRefusesASourcePerVertexMismatch() {
 		val mesh = DrawableMesh(floatArrayOf(0f, 0f, 1f, 0f, 0f, 1f), floatArrayOf(0.1f, 0.1f, 0.2f, 0.1f, 0.1f, 0.2f), FloatArray(6), intArrayOf(0, 1, 2))
 		val sources = listOf(VertexSource.FromOld(0), VertexSource.FromOld(1))
-		assertNull(editedMesh(mesh, FloatArray(6), FloatArray(6), intArrayOf(0, 1, 2), sources), "three vertices over two sources")
-		val fitted = editedMesh(mesh, FloatArray(4), FloatArray(4), intArrayOf(0, 1, 1), sources)
+		assertNull(editedMesh(mesh, FloatArray(6), FloatArray(6), intArrayOf(0, 1, 2), IntArray(0), sources), "three vertices over two sources")
+		val fitted = editedMesh(mesh, FloatArray(4), FloatArray(4), intArrayOf(0, 1, 1), IntArray(0), sources)
 		assertEquals(listOf(0.1f, 0.1f, 0.2f, 0.1f), fitted!!.localPositions.toList(), "a fitted source list carries the base")
 	}
 }

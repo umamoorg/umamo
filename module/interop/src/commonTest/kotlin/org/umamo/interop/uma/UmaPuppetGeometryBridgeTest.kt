@@ -283,6 +283,28 @@ class UmaPuppetGeometryBridgeTest {
 		assertEquals(0, reopenedGroup.weights.size + reopenedGroup.restPositions.size)
 	}
 
+	/** A line of edges off a mesh survives a save, a mesh without one writes no key, and an edge that is a triangle's side is not kept as a loose one. */
+	@Test
+	fun looseEdgesRoundTripAndAMeshWithoutWritesNone() {
+		val base = geometryModel()
+		val withLine = DrawableMesh.withLocalEqualToCanvas(FloatArray(12) { component -> component.toFloat() }, FloatArray(12), intArrayOf(0, 1, 2, 0, 2, 3), intArrayOf(2, 4, 4, 5))
+
+		/** The model with the unskinned drawable's mesh replaced. */
+		fun withMesh(mesh: DrawableMesh): PuppetModel = base.copy(drawables = base.drawables.map { drawable -> if (drawable.id == DrawableId("D1")) drawable.copy(mesh = mesh, geometryGrid = null) else drawable })
+
+		val model = withMesh(withLine)
+		val written = UmaPuppetExport.puppetOf(model).drawables!!
+
+		assertTrue(puppetStructureDifferences(model, roundTrip(model)).isEmpty(), puppetStructureDifferences(model, roundTrip(model)).take(5).toString())
+		assertContentEquals(intArrayOf(2, 4, 4, 5), written[1].mesh!!.looseEdges)
+		assertNull(written[0].mesh!!.looseEdges, "a mesh with no loose edge writes no key")
+		assertEquals(listOf("drawables[1].mesh.looseEdges"), puppetStructureDifferences(model, withMesh(DrawableMesh(withLine.positions, withLine.localPositions, withLine.uvs, withLine.indices, intArrayOf(2, 4)))).map { difference -> difference.substringBefore(':') }, "the comparer sees them")
+
+		val unclean = withMesh(DrawableMesh(withLine.positions, withLine.localPositions, withLine.uvs, withLine.indices, intArrayOf(2, 0, 5, 4, 4, 5)))
+
+		assertContentEquals(intArrayOf(4, 5), roundTrip(unclean).drawables[1].mesh!!.looseEdges)
+	}
+
 	/**
 	 * A warp cell's depth survives a save bit for bit, and a flat lattice - Flat, or a depth of all 0 - writes no depth
 	 * and reads back Flat.
