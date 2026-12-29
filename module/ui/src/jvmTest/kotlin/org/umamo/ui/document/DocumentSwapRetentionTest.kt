@@ -1,12 +1,16 @@
 package org.umamo.ui.document
 
 import kotlinx.coroutines.runBlocking
+import org.umamo.edit.EditorMode
 import org.umamo.edit.EditorSession
+import org.umamo.edit.MeshElement
+import org.umamo.edit.MeshSelection
 import org.umamo.edit.SelectionOps
 import org.umamo.edit.SelectionTarget
 import org.umamo.edit.change.ParameterChange
 import org.umamo.edit.clipboard.keyCopyOf
 import org.umamo.edit.clipboard.objectCopyOf
+import org.umamo.runtime.model.ElementOwner
 import org.umamo.runtime.model.KeyformOwner
 import org.umamo.runtime.model.KeyformTrackRef
 import org.umamo.testkit.skipTest
@@ -15,6 +19,8 @@ import org.umamo.ui.model.clipboard.ClipboardContent
 import org.umamo.ui.model.clipboard.EditorClipboard
 import org.umamo.ui.model.clipboard.releaseDocument
 import org.umamo.ui.model.thumbnails.DrawableThumbnailer
+import org.umamo.ui.transform.captureDrawableWorld
+import org.umamo.ui.transform.copySelectedVertices
 import java.io.File
 import java.lang.ref.WeakReference
 import kotlin.test.Test
@@ -93,6 +99,23 @@ class DocumentSwapRetentionTest {
 		}
 
 		assertTrue(assertIs<ClipboardContent.Keys>(clipboard.content).keys.count > 0, "probe: the copy has keys")
+	}
+
+	/** Every vertex of a mesh, whose faces are an array of the document's. */
+	@Test
+	fun copiedVerticesDoNotKeepAReplacedDocument() {
+		val clipboard = EditorClipboard()
+		assertReplacedDocumentIsCollected { (_, session) ->
+			val drawable = session.model.value.drawables.first { drawable -> (drawable.mesh?.triangleCount ?: 0) > 2 && captureDrawableWorld(session.model.value, emptyMap(), drawable.id) != null }
+			val owner = ElementOwner.Drawable(drawable.id)
+			session.setSelection(SelectionOps.replace(SelectionTarget.Drawable(drawable.id)))
+			session.setMode(EditorMode.Edit)
+			session.setMeshSelection(MeshSelection(owners = listOf(owner), activeOwner = owner, elementsByOwner = mapOf(owner to List(drawable.mesh!!.vertexCount) { vertexIndex -> MeshElement.Vertex(vertexIndex) }.toSet<MeshElement>())))
+			clipboard.content = ClipboardContent.Vertices(assertNotNull(session.copySelectedVertices()), session.documentKey)
+			runBlocking { clipboard.releaseDocument(session.documentKey) }
+		}
+
+		assertTrue(assertIs<ClipboardContent.Vertices>(clipboard.content).vertices.triangles.isNotEmpty(), "probe: the copy has faces")
 	}
 
 	/**

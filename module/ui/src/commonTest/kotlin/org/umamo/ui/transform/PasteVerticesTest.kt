@@ -10,17 +10,23 @@ import org.umamo.edit.MeshSelection
 import org.umamo.edit.Selection
 import org.umamo.edit.SelectionTarget
 import org.umamo.edit.change.MeshChange
+import org.umamo.edit.mesh.MergeTarget
 import org.umamo.edit.mesh.commitMeshPositions
 import org.umamo.edit.mesh.duplicateSelectedElements
+import org.umamo.edit.mesh.mergeSelectedVertices
+import org.umamo.runtime.model.AtlasTile
+import org.umamo.runtime.model.AtlasTileId
 import org.umamo.runtime.model.Deformer
 import org.umamo.runtime.model.Drawable
 import org.umamo.runtime.model.DrawableId
+import org.umamo.runtime.model.DrawableMesh
 import org.umamo.runtime.model.ElementOwner
 import org.umamo.runtime.model.KeyformAxis
 import org.umamo.runtime.model.KeyformCell
 import org.umamo.runtime.model.KeyformGrid
 import org.umamo.runtime.model.OrgChild
 import org.umamo.runtime.model.ParameterId
+import org.umamo.runtime.model.PuppetAtlas
 import org.umamo.runtime.model.PuppetModel
 import org.umamo.runtime.model.RotationPivotForm
 import org.umamo.runtime.model.meshOf
@@ -33,7 +39,7 @@ import kotlin.test.assertNull
 import kotlin.test.assertSame
 import kotlin.test.assertTrue
 
-/** Pins where vertices pasted into their own mesh land, under every kind of parent, and that they keep what moves them. */
+/** Pins where pasted vertices land, in their own mesh and in another one, under every kind of parent, and what they move with. */
 class PasteVerticesTest {
 	private val rig = StructureTestRig
 	private val tolerance = 2e-3f
@@ -69,9 +75,9 @@ class PasteVerticesTest {
 		commitMeshPositions(MeshChange.TransformVertices(mapOf(drawableId to geometry.allIndices.toList()), ElementEditKind.Grab), mapOf(drawableId to geometry.worldToRest(moved)))
 	}
 
-	private fun assertPlaces(expected: FloatArray, actual: FloatArray, label: String) {
+	private fun assertPlaces(expected: FloatArray, actual: FloatArray, label: String, within: Float = tolerance) {
 		assertEquals(expected.size, actual.size, label)
-		expected.indices.forEach { component -> assertTrue(abs(expected[component] - actual[component]) <= tolerance, "$label, component $component: expected ${expected[component]} and was ${actual[component]}") }
+		expected.indices.forEach { component -> assertTrue(abs(expected[component] - actual[component]) <= within, "$label, component $component: expected ${expected[component]} and was ${actual[component]}") }
 	}
 
 	@Test
@@ -79,7 +85,7 @@ class PasteVerticesTest {
 		for (case in cases()) {
 			val pasted = editing(case.model, case.drawableId, case.vertices)
 			val duplicated = editing(case.model, case.drawableId, case.vertices)
-			pasted.pasteVertices(assertNotNull(pasted.copySelectedVertices()))
+			pasted.pasteVertices(assertNotNull(pasted.copySelectedVertices()), fromAnotherDocument = false)
 			assertTrue(duplicated.duplicateSelectedElements())
 
 			val ours = pasted.model.value.drawable(case.drawableId)
@@ -103,7 +109,7 @@ class PasteVerticesTest {
 			val movedMesh = session.model.value.worldOf(case.drawableId)
 			assertTrue(abs(movedMesh[0] - copiedFrom[0] - 6f) < tolerance, "probe: ${case.drawableId.raw} moved")
 
-			session.pasteVertices(copy)
+			session.pasteVertices(copy, fromAnotherDocument = false)
 
 			val world = session.model.value.worldOf(case.drawableId)
 			assertPlaces(movedMesh, world.copyOf(movedMesh.size), "${case.drawableId.raw}, what was there")
@@ -121,7 +127,7 @@ class PasteVerticesTest {
 			val canvasBefore = assertNotNull(session.model.value.meshOf(case.drawableId)).positions
 			session.moveMesh(case.drawableId, right = 6f, up = -4f)
 
-			session.pasteVertices(copy)
+			session.pasteVertices(copy, fromAnotherDocument = false)
 
 			val canvas = assertNotNull(session.model.value.meshOf(case.drawableId)).positions
 			assertPlaces(FloatArray(case.vertices.size * 2) { component -> canvasBefore[case.vertices[component / 2] * 2 + component % 2] }, canvas.copyOfRange(canvasBefore.size, canvas.size), case.drawableId.raw)
@@ -136,7 +142,7 @@ class PasteVerticesTest {
 			val copy = assertNotNull(session.copySelectedVertices())
 			session.moveMesh(case.drawableId, right = 6f, up = -4f)
 
-			session.pasteVertices(copy)
+			session.pasteVertices(copy, fromAnotherDocument = false)
 
 			val drawable = session.model.value.drawable(case.drawableId)
 			val vertexCount = assertNotNull(case.model.meshOf(case.drawableId)).vertexCount
@@ -162,7 +168,7 @@ class PasteVerticesTest {
 		val copy = assertNotNull(session.copySelectedVertices())
 		session.moveMesh(drawableId, right = 6f, up = -4f)
 
-		repeat(2) { session.pasteVertices(copy) }
+		repeat(2) { session.pasteVertices(copy, fromAnotherDocument = false) }
 
 		val world = session.model.value.worldOf(drawableId)
 		assertEquals(18, world.size)
@@ -179,7 +185,7 @@ class PasteVerticesTest {
 			session.setMeshSelection(session.meshSelection.value.copy(selectMode = MeshSelectMode.Edge, elementsByOwner = mapOf(ElementOwner.Drawable(case.drawableId) to setOf<MeshElement>(edge))))
 			val copiedFrom = session.model.value.worldOf(case.drawableId)
 
-			session.pasteVertices(assertNotNull(session.copySelectedVertices()))
+			session.pasteVertices(assertNotNull(session.copySelectedVertices()), fromAnotherDocument = false)
 
 			val pasted = MeshElement.Edge(before.vertexCount, before.vertexCount + 1)
 			val world = session.model.value.worldOf(case.drawableId)
@@ -188,6 +194,112 @@ class PasteVerticesTest {
 			assertEquals(setOf<MeshElement>(pasted), session.meshSelection.value.elementsOf(case.drawableId))
 			assertPlaces(listOf(edge.endpointLow, edge.endpointHigh).flatMap { vertexIndex -> listOf(copiedFrom[vertexIndex * 2], copiedFrom[vertexIndex * 2 + 1]) }.toFloatArray(), world.copyOfRange(before.vertexCount * 2, world.size), case.drawableId.raw)
 		}
+	}
+
+	/** Each kind of mesh takes the vertices of every other one, which are mostly far off it, and what it had stays put. */
+	@Test
+	fun intoAnotherMeshTheyLandWhereTheyWereCopied() {
+		for (target in cases()) {
+			for (source in cases().filter { case -> case.drawableId != target.drawableId }) {
+				val label = "${source.drawableId.raw} into ${target.drawableId.raw}"
+				val copy = assertNotNull(editing(source.model, source.drawableId, source.vertices).copySelectedVertices())
+				val session = editing(target.model, target.drawableId, target.vertices)
+
+				session.pasteVertices(copy, fromAnotherDocument = true)
+
+				val before = target.model.worldOf(target.drawableId)
+				val world = session.model.value.worldOf(target.drawableId)
+				assertPlaces(before, world.copyOf(before.size), "$label, what was there", within = 0f)
+				assertPlaces(copy.world, world.copyOfRange(before.size, world.size), "$label, what was pasted", within = 0.05f)
+				assertEquals("notice.clipboard.pastedVertices" to listOf(source.vertices.size.toString()), assertNotNull(session.notice.value).let { notice -> notice.messageKey to notice.arguments })
+			}
+		}
+	}
+
+	/** The canvas mesh is what the Cubism file stores beside the keyforms, so it goes as far off the mesh as the vertices do. */
+	@Test
+	fun intoAnotherMeshTheCanvasMeshFollows() {
+		val target = Case(SkinTestRig.model().let { model -> model.copy(rootChildren = model.drawables.map { drawable -> OrgChild.Drawable(drawable.id) }) }, SkinTestRig.strip, listOf(0))
+		val session = editing(target.model, target.drawableId, target.vertices)
+		val copy = assertNotNull(editing(rig.model(), DrawableId("right"), listOf(0, 1, 2)).copySelectedVertices())
+
+		session.pasteVertices(copy, fromAnotherDocument = true)
+
+		val canvas = assertNotNull(session.model.value.meshOf(target.drawableId)).positions
+		// The strip is laid out on the canvas where it is drawn, but for a pixel or so that its shares differ by.
+		assertPlaces(FloatArray(6) { component -> if (component % 2 == 0) copy.world[component] else -copy.world[component] }, canvas.copyOfRange(8, 14), "the pasted vertices", within = 2f)
+	}
+
+	/**
+	 * A layout that comes from the same puppet in another document lies over its own mesh, so that every pasted vertex has
+	 * to be drawn on the one under it, whatever the pose.
+	 */
+	@Test
+	fun intoAnotherMeshTheyMoveWithIt() {
+		for (case in cases()) {
+			val copy = assertNotNull(editing(case.model, case.drawableId, case.vertices).copySelectedVertices())
+			val session = editing(case.model, case.drawableId, case.vertices)
+			session.pasteVertices(copy, fromAnotherDocument = true)
+			val vertexCount = assertNotNull(case.model.meshOf(case.drawableId)).vertexCount
+			var farthest = 0f
+
+			for (pose in case.model.parameters.single().let { parameter -> listOf(parameter.min, 0.4f, parameter.max).map { value -> mapOf(parameter.id to value) } } + listOf(emptyMap())) {
+				val world = session.model.value.worldOf(case.drawableId, pose)
+				val under = FloatArray(case.vertices.size * 2) { component -> world[case.vertices[component / 2] * 2 + component % 2] }
+				assertPlaces(under, world.copyOfRange(vertexCount * 2, world.size), "${case.drawableId.raw} at $pose", within = 0.01f)
+				farthest = maxOf(farthest, under.indices.maxOf { component -> abs(under[component] - copy.world[component]) })
+			}
+
+			assertTrue(farthest > 1f || case.drawableId.raw in setOf("left", "sleeve", "palm"), "probe: ${case.drawableId.raw} moves ($farthest px)")
+		}
+	}
+
+	/** Their numbers mean other vertices once two of the mesh are merged, so they go by where they were. */
+	@Test
+	fun intoTheirMeshRenumberedByAMergeTheyLandWhereTheyWereCopied() {
+		val session = editing(SkinTestRig.model().let { model -> model.copy(rootChildren = model.drawables.map { drawable -> OrgChild.Drawable(drawable.id) }) }, SkinTestRig.strip, listOf(1, 2, 3))
+		val copy = assertNotNull(session.copySelectedVertices())
+		val owner = ElementOwner.Drawable(SkinTestRig.strip)
+		session.setMeshSelection(session.meshSelection.value.copy(elementsByOwner = mapOf(owner to setOf<MeshElement>(MeshElement.Vertex(0), MeshElement.Vertex(1)))))
+		session.mergeSelectedVertices(MergeTarget.AtLast, joinRestsOf = session.activeMeshGroupRests())
+		assertEquals(3, assertNotNull(session.model.value.meshOf(SkinTestRig.strip)).vertexCount, "probe: two are one")
+
+		session.pasteVertices(copy, fromAnotherDocument = false)
+
+		assertPlaces(copy.world, session.model.value.worldOf(SkinTestRig.strip).copyOfRange(6, 12), "the pasted vertices", within = 0.05f)
+	}
+
+	@Test
+	fun aMeshWithNoFacesTakesNoneAndSaysSo() {
+		val drawableId = DrawableId("left")
+		val faceless = rig.model().let { model -> model.copy(drawables = model.drawables.map { drawable -> if (drawable.id == drawableId) drawable.copy(mesh = DrawableMesh.withLocalEqualToCanvas(FloatArray(6), FloatArray(6), intArrayOf())) else drawable }) }
+		val copy = assertNotNull(editing(rig.model(), DrawableId("right"), listOf(0, 1, 2)).copySelectedVertices())
+		val session = editing(faceless, drawableId, emptyList())
+
+		session.pasteVertices(copy, fromAnotherDocument = true)
+
+		assertSame(faceless, session.model.value)
+		assertEquals("notice.clipboard.noFacesToPasteOnto", session.notice.value?.messageKey)
+	}
+
+	/** The art is under the "left" drawable alone, so what comes from "right" is all off it. */
+	@Test
+	fun theNoticeCountsTheVerticesThatAreOffTheArt() {
+		val drawableId = DrawableId("left")
+		val tile = AtlasTile(AtlasTileId("tile"), "tile", 40, 40)
+		val withArt =
+			rig.model().let { model ->
+				model.copy(
+					atlas = PuppetAtlas(tiles = listOf(tile)),
+					drawables = model.drawables.map { drawable -> if (drawable.id == drawableId) drawable.copy(mesh = drawable.mesh?.withUvs(floatArrayOf(0f, 0f, 1f, 0f, 1f, 1f)), atlasTileId = tile.id) else drawable },
+				)
+			}
+		val copy = assertNotNull(editing(withArt, DrawableId("right"), listOf(0, 1, 2)).copySelectedVertices())
+		val session = editing(withArt, drawableId, emptyList())
+
+		session.pasteVertices(copy, fromAnotherDocument = false)
+
+		assertEquals("notice.clipboard.pastedVerticesOutsideArt" to listOf("3", "3"), assertNotNull(session.notice.value).let { notice -> notice.messageKey to notice.arguments })
 	}
 
 	/** Two edges of a triangle select its corners and not the face, and the clipboard holds just that. */
@@ -229,7 +341,7 @@ class PasteVerticesTest {
 		assertEquals("notice.clipboard.verticesNotDrawn", hidden.notice.value?.messageKey)
 		val firstNotice = hidden.notice.value
 
-		hidden.pasteVertices(copy)
+		hidden.pasteVertices(copy, fromAnotherDocument = false)
 		assertSame(before, hidden.model.value)
 		assertEquals("notice.clipboard.verticesNotDrawn", hidden.notice.value?.messageKey)
 		assertTrue(hidden.notice.value !== firstNotice, "the paste says so too")

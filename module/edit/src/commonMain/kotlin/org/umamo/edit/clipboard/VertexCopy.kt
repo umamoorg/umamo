@@ -9,8 +9,8 @@ import org.umamo.runtime.model.meshOf
 /**
  * Copied vertices of one mesh, and the faces and edges copied with them.
  *
- * It says where the vertices were and holds nothing else of them: a paste takes their keys, weights, and texture
- * coordinates from the mesh it goes into, as that mesh is by then.
+ * It says where the vertices were and holds nothing else of them: a paste ([vertexPasteInto]) takes their keys, weights,
+ * and texture coordinates from the mesh it goes into, as that mesh is by then.
  *
  * @property DrawableId drawableId      The drawable they were copied from.
  * @property IntArray   vertices        Their indices in its mesh, ascending.

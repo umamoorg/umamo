@@ -4,18 +4,27 @@ import kotlinx.coroutines.runBlocking
 import org.junit.Rule
 import org.junit.rules.TemporaryFolder
 import org.umamo.edit.DocumentKey
+import org.umamo.edit.EditorMode
+import org.umamo.edit.MeshSelection
+import org.umamo.edit.Selection
 import org.umamo.edit.SelectionTarget
 import org.umamo.edit.clipboard.ObjectCopy
+import org.umamo.edit.clipboard.VertexCopy
 import org.umamo.edit.clipboard.objectCopyOf
+import org.umamo.edit.clipboard.vertexCopyOf
 import org.umamo.format.cmo3.Cmo3
 import org.umamo.format.cmo3.caff.CaffArchive
 import org.umamo.format.cmo3.caff.CaffCodec
 import org.umamo.interop.DrawableField
 import org.umamo.interop.EntityDiff
+import org.umamo.interop.ExportNotice
 import org.umamo.interop.diffPuppetModels
 import org.umamo.runtime.model.ChannelGrids
 import org.umamo.runtime.model.Deformer
+import org.umamo.runtime.model.Drawable
 import org.umamo.runtime.model.DrawableId
+import org.umamo.runtime.model.DrawableMesh
+import org.umamo.runtime.model.ElementOwner
 import org.umamo.runtime.model.KeyformAxis
 import org.umamo.runtime.model.KeyformGrid
 import org.umamo.runtime.model.OrgChild
@@ -23,13 +32,17 @@ import org.umamo.runtime.model.ParameterId
 import org.umamo.runtime.model.PuppetModel
 import org.umamo.runtime.model.applyAffine
 import org.umamo.runtime.model.deformerSelfAndDescendants
+import org.umamo.runtime.model.meshOf
 import org.umamo.runtime.model.storedToArtAffineForTile
 import org.umamo.testkit.skipTest
 import org.umamo.ui.model.clipboard.ClipboardContent
 import org.umamo.ui.model.clipboard.EditorClipboard
+import org.umamo.ui.transform.captureDrawableWorld
 import org.umamo.ui.transform.captureDrawableWorlds
+import org.umamo.ui.transform.pasteVertices
 import java.io.File
 import kotlin.math.abs
+import kotlin.math.hypot
 import kotlin.test.Test
 import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
@@ -40,11 +53,12 @@ import kotlin.test.assertTrue
 /**
  * Pastes objects of another document, with their art, and exports the result as a CMO3: into an opened one, into one with
  * a narrower parameter, and a whole puppet into a new document.  The copy is of the same model with its artwork files
- * somewhere else, so every id in it is taken in an opened document and none of its art is the document's own.
+ * somewhere else, so every id in it is taken in an opened document and none of its art is the document's own.  Vertices
+ * pasted into another mesh are exported the same way.
  *
- * Read back, each pasted drawable has its art and draws as the session draws it, what was there is unchanged, and an
- * unedited export of the file is byte-identical.  Each CMO3 is written to build/pasted-art for Cmo3ShapeGateTest and the
- * official editor.
+ * Read back, each drawable with something pasted has its art and draws as the session draws it, what was there is
+ * unchanged, and an unedited export of the file is byte-identical.  Each CMO3 is written to build/pasted-art for
+ * Cmo3ShapeGateTest and the official editor.
  *
  * Skips without the corpus sample.
  */
@@ -141,6 +155,59 @@ class PastedArtCmo3ExportGateTest {
 			}
 		}
 
+	/** Two faces, an edge of no face, and a vertex alone, into a mesh with keys in a warp and into one weighted to bones. */
+	@Test
+	fun verticesPastedIntoAnotherMeshExportAndReopen() =
+		runBlocking {
+			val (file, document) = openedSample()
+			val puppet = document.puppet
+			val keyed = puppet.drawables.first { drawable -> drawable.parentDeformerId?.let(puppet.deformerById::get) is Deformer.Warp && (drawable.geometryGrid?.cells?.size ?: 0) > 1 && canTakeVertices(puppet, drawable) }
+			val skinned = puppet.drawables.first { drawable -> drawable.skin != null && canTakeVertices(puppet, drawable) }
+
+			OpenDocumentWindow(document, this, temporaryFolder.root).whileOpen {
+				session.setMode(EditorMode.Edit)
+
+				for (target in listOf(keyed, skinned)) {
+					val source = nearestMeshTo(puppet, target)
+					val copy = facesAnEdgeAndAVertexOf(puppet, source)
+					edit(target.id)
+					session.pasteVertices(copy, fromAnotherDocument = false)
+
+					val mesh = assertNotNull(session.model.value.meshOf(target.id))
+					val before = assertNotNull(target.mesh)
+					assertEquals(before.vertexCount + copy.vertices.size, mesh.vertexCount)
+					assertEquals(before.indices.size + 6, mesh.indices.size)
+					assertEquals(before.looseEdges.size + 2, mesh.looseEdges.size)
+					val landed = worldsAt(session.model.value, emptyMap(), listOf(target.id)).single().copyOfRange(before.vertexCount * 2, mesh.vertexCount * 2)
+					val miss = worstDrift(listOf(copy.world), listOf(landed))
+					println("[pasted-art] ${file.name}: ${copy.vertices.size} vertices of ${source.name} land in ${target.name} within $miss px")
+					assertTrue(miss <= 0.1f, "they land where they were copied ($miss px)")
+				}
+
+				val after = session.model.value
+				// A mesh with other vertices than it was imported with always gets this notice.
+				val reopened = exportedAndReopened(file, "PastedVertices") { notice -> notice is ExportNotice.WeldDivergence && notice.drawableNames.toSet() == setOf(keyed.name, skinned.name) }
+				val untouched = puppet.drawables.first { drawable -> drawable.id != keyed.id && drawable.id != skinned.id && canTakeVertices(puppet, drawable) }
+
+				for (drawableId in listOf(keyed.id, skinned.id, untouched.id)) {
+					assertSameArt(after, drawableId, document, reopened.puppet, drawableId, reopened)
+					val expected = assertNotNull(after.meshOf(drawableId))
+					val actual = assertNotNull(reopened.puppet.meshOf(drawableId))
+					assertContentEquals(expected.looseEdges, actual.looseEdges)
+
+					// The file has a skinned mesh segment by segment, so its faces come back in the order of those.
+					if (drawableId == skinned.id) {
+						assertEquals(facesOf(expected), facesOf(actual))
+					} else {
+						assertContentEquals(expected.indices, actual.indices)
+					}
+				}
+
+				assertDrawnAlike(after, reopened.puppet, listOf(keyed.id))
+				assertDrawnAlike(after, reopened.puppet, listOf(skinned.id))
+			}
+		}
+
 	private suspend fun openedSample(): Pair<File, PuppetDocument> {
 		val file = sample ?: skipTest("cmo3.sample not present; skipping the pasted art export gate")
 
@@ -157,9 +224,49 @@ class PastedArtCmo3ExportGateTest {
 
 	private fun Map<SelectionTarget, SelectionTarget>.drawable(original: DrawableId): DrawableId = assertIs<SelectionTarget.Drawable>(this[SelectionTarget.Drawable(original)]).id
 
+	/** The faces of a mesh in one fixed order, each from its lowest corner on in the direction it winds. */
+	private fun facesOf(mesh: DrawableMesh): List<List<Int>> =
+		mesh.indices.toList().chunked(3).map { face -> face.indexOf(face.min()).let { lowest -> face.drop(lowest) + face.take(lowest) } }.sortedWith(compareBy({ face -> face[0] }, { face -> face[1] }, { face -> face[2] }))
+
+	/** Makes one drawable the mesh that is edited. */
+	private fun OpenDocumentWindow.edit(drawableId: DrawableId) {
+		val owner = ElementOwner.Drawable(drawableId)
+		session.setSelection(Selection(setOf(SelectionTarget.Drawable(drawableId)), SelectionTarget.Drawable(drawableId)))
+		session.setMeshSelection(MeshSelection(owners = listOf(owner), activeOwner = owner))
+		assertEquals(drawableId, session.meshSelection.value.activeDrawableId, "probe: the session edits ${drawableId.raw}")
+	}
+
+	private fun canTakeVertices(model: PuppetModel, drawable: Drawable): Boolean = drawable.atlasTileId != null && (drawable.mesh?.indices?.size ?: 0) >= 30 && captureDrawableWorld(model, emptyMap(), drawable.id) != null
+
+	/** The mesh whose middle is closest to that of [target], so that most of what is copied lands on it. */
+	private fun nearestMeshTo(model: PuppetModel, target: Drawable): Drawable {
+		val candidates = model.drawables.filter { drawable -> drawable.id != target.id && canTakeVertices(model, drawable) }
+
+		fun middleOf(drawable: Drawable): Pair<Double, Double> {
+			val world = worldsAt(model, emptyMap(), listOf(drawable.id)).single()
+
+			return world.indices.filter { component -> component % 2 == 0 }.map { component -> world[component] }.average() to world.indices.filter { component -> component % 2 == 1 }.map { component -> world[component] }.average()
+		}
+
+		val (middleX, middleZ) = middleOf(target)
+
+		return candidates.minBy { drawable -> middleOf(drawable).let { (x, z) -> hypot(x - middleX, z - middleZ) } }
+	}
+
+	/** The first and last faces of a mesh, one side of a face that has no corner on them, and a corner of another such face. */
+	private fun facesAnEdgeAndAVertexOf(model: PuppetModel, drawable: Drawable): VertexCopy {
+		val corners = assertNotNull(drawable.mesh).indices.toList().chunked(3)
+		val faces = corners.first() + corners.last()
+		val edge = corners.first { face -> face.none { corner -> corner in faces } }.take(2)
+		val alone = corners.flatten().first { corner -> corner !in faces && corner !in edge }
+		val vertices = (faces + edge + alone).distinct().sorted()
+
+		return assertNotNull(model.vertexCopyOf(drawable.id, vertices.toIntArray(), faces.toIntArray(), edge.toIntArray(), worldsAt(model, emptyMap(), listOf(drawable.id)).single()))
+	}
+
 	/** Exports the document to the build folder and opens the file, which has everything in it and exports unedited as itself. */
-	private suspend fun OpenDocumentWindow.exportedAndReopened(sample: File, name: String): Cmo3Document {
-		val exportedBytes = export()
+	private suspend fun OpenDocumentWindow.exportedAndReopened(sample: File, name: String, expected: (ExportNotice) -> Boolean = { false }): Cmo3Document {
+		val exportedBytes = export(expected)
 		val exportFile = File("build/pasted-art/${sample.nameWithoutExtension}${name}ExportTest.cmo3")
 		exportFile.parentFile.mkdirs()
 		exportFile.writeBytes(exportedBytes)

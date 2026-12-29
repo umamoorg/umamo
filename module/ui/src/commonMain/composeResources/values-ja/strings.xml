@@ -1048,6 +1048,8 @@
 	<string name="notice_clipboard_pasted_keys_that_fit">%1$d 個のキーを貼り付け、%2$d 個は貼り付けませんでした。詳細はログに記録されています。</string>
 	<string name="notice_clipboard_copied_vertices">%1$d 個の頂点をコピーしました。</string>
 	<string name="notice_clipboard_pasted_vertices">%1$d 個の頂点を貼り付けました。</string>
+	<string name="notice_clipboard_pasted_vertices_outside_art">%1$d 個の頂点を貼り付けました。%2$d 個はこのドローアブルのアートの外にあります。</string>
+	<string name="notice_clipboard_no_faces_to_paste_onto">貼り付けを中止しました。このメッシュには、貼り付け先にできる大きさの面がありません。</string>
 	<string name="notice_clipboard_vertices_not_drawn">このドローアブルはデフォルトのポーズで描画されないため、頂点のコピーと貼り付けはできません。</string>
 	<string name="notice_clipboard_superseded">貼り付けを中止しました。コピーしたアートのパック中に、人形が編集されていました。</string>
 	<string name="notice_clipboard_baked_atlas">貼り付けを中止しました。コピーしたアートはすでにアトラスになく、パックし直すと、この人形のアトラスページ上にしかないアートが失われます。</string>

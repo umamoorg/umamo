@@ -97,7 +97,7 @@ Umamo is early alpha.
 * UI: The status bar no longer counts a triangle as selected when only two of its edges are.
 * UI: Tooltips no longer block the first click on a control underneath them.
 * UI: Undo(Ctrl+Z) during a grab, rotate, or scale now cancels it instead of locking it to the Z axis.
-* Viewport: The mesh overlay will now longer flicker when pasting vertices.
+* Viewport: The mesh overlay will no longer flicker when pasting vertices.
 * Viewport: The Wireframe overlay now follows glued meshes.
 
 ## 0.6.0 - 2026-12-03

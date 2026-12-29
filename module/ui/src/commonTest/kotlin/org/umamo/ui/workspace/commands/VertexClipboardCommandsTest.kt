@@ -119,26 +119,43 @@ class VertexClipboardCommandsTest {
 		assertSame(before, session.model.value)
 	}
 
+	/** They go into the active mesh, whichever they are from, and into the one of another puppet. */
 	@Test
-	fun pasteAppliesOnlyWithTheirOwnMeshActive() {
+	fun pasteAppliesWithAnyMeshActive() {
 		val session = editing()
 		val window = Window(overViewport)
 		val commands = window.registryOver(session)
 		commands.invoke("edit.copy")
 
-		session.select(right, listOf(0), owners = listOf(right, left))
-		assertEquals(listOf("edit.copy"), commands.applying(), "another mesh")
-
-		session.select(left, emptyList())
-		assertEquals(listOf("edit.paste"), commands.applying(), "their mesh, with nothing selected")
+		session.select(right, emptyList(), owners = listOf(right, left))
+		assertEquals(listOf("edit.paste"), commands.applying(), "another mesh, with nothing selected")
+		assertTrue(commands.invoke("edit.paste"))
+		assertEquals(6 to 3, session.vertexCountOf(right) to session.vertexCountOf(left))
 
 		session.select(left, listOf(0, 1))
 		session.mergeSelectedVertices(MergeTarget.AtCenter)
 		assertEquals(2, session.vertexCountOf(left), "probe: two vertices were merged")
-		assertEquals(listOf("edit.copy"), commands.applying(), "their mesh, renumbered")
+		assertEquals(listOf("edit.copy", "edit.paste"), commands.applying(), "their mesh, renumbered")
 
 		val elsewhere = editing()
-		assertEquals(listOf("edit.copy"), window.registryOver(elsewhere).applying(), "a mesh with the same id in another puppet")
+		val commandsElsewhere = window.registryOver(elsewhere)
+		assertEquals(listOf("edit.copy", "edit.paste"), commandsElsewhere.applying(), "a mesh in another puppet")
+		assertTrue(commandsElsewhere.invoke("edit.paste"))
+		assertEquals(6, elsewhere.vertexCountOf(left))
+	}
+
+	/** A mesh with the same id in another puppet is not theirs, so the paste goes by that puppet's world origin. */
+	@Test
+	fun fromAnotherPuppetTheyKeepTheirDistanceFromTheWorldOrigin() {
+		val window = Window(overViewport)
+		window.registryOver(editing()).invoke("edit.copy")
+		val elsewhere = EditorSession(rig.model().copy(worldOriginX = 50f, worldOriginZ = -20f)).apply { setSelection(Selection(setOf(rig.drawable("left")), rig.drawable("left"))) }
+		elsewhere.setMode(EditorMode.Edit)
+
+		window.registryOver(elsewhere).invoke("edit.paste")
+
+		val positions = assertNotNull(elsewhere.model.value.meshOf(left)).positions
+		assertEquals(listOf(positions[0] + 50f, positions[1] + 20f), positions.slice(6..7), "canvas y runs down")
 	}
 
 	/** There the pointer is on keys or objects, which these commands leave alone in Edit mode. */

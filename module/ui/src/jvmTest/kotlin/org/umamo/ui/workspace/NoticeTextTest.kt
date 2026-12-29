@@ -28,11 +28,13 @@ import org.umamo.ui.resources.notice_clipboard_baked_atlas
 import org.umamo.ui.resources.notice_clipboard_copied
 import org.umamo.ui.resources.notice_clipboard_copied_vertices
 import org.umamo.ui.resources.notice_clipboard_cut
+import org.umamo.ui.resources.notice_clipboard_no_faces_to_paste_onto
 import org.umamo.ui.resources.notice_clipboard_page_art
 import org.umamo.ui.resources.notice_clipboard_pasted
 import org.umamo.ui.resources.notice_clipboard_pasted_notes
 import org.umamo.ui.resources.notice_clipboard_pasted_too_large
 import org.umamo.ui.resources.notice_clipboard_pasted_vertices
+import org.umamo.ui.resources.notice_clipboard_pasted_vertices_outside_art
 import org.umamo.ui.resources.notice_clipboard_pasted_without_links
 import org.umamo.ui.resources.notice_clipboard_pasted_without_uncopied
 import org.umamo.ui.resources.notice_clipboard_superseded
@@ -252,6 +254,8 @@ class NoticeTextTest {
 					listOf(
 						noticeText("notice.clipboard.copiedVertices", listOf("3")),
 						noticeText("notice.clipboard.pastedVertices", listOf("3")),
+						noticeText("notice.clipboard.pastedVerticesOutsideArt", listOf("3", "2")),
+						noticeText("notice.clipboard.noFacesToPasteOnto"),
 						noticeText("notice.clipboard.verticesNotDrawn"),
 						changeLabel(MeshChange.TopologyEdit(DrawableId("a"), "change.mesh.paste").labelKey),
 					)
@@ -259,6 +263,8 @@ class NoticeTextTest {
 					listOf(
 						stringResource(Res.string.notice_clipboard_copied_vertices, 3),
 						stringResource(Res.string.notice_clipboard_pasted_vertices, 3),
+						stringResource(Res.string.notice_clipboard_pasted_vertices_outside_art, 3, 2),
+						stringResource(Res.string.notice_clipboard_no_faces_to_paste_onto),
 						stringResource(Res.string.notice_clipboard_vertices_not_drawn),
 						stringResource(Res.string.history_mesh_paste),
 					)
@@ -267,7 +273,7 @@ class NoticeTextTest {
 			waitForIdle()
 
 			assertEquals(texts, shown)
-			assertEquals(4, texts.distinct().size)
+			assertEquals(6, texts.distinct().size)
 		}
 
 	@Test

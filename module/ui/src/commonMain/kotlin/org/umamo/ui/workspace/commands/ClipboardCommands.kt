@@ -9,14 +9,12 @@ import org.umamo.edit.clipboard.ObjectCopy
 import org.umamo.edit.clipboard.PastedKeys
 import org.umamo.edit.clipboard.canCopyObjects
 import org.umamo.edit.clipboard.cutKeys
-import org.umamo.edit.clipboard.hasIndicesOf
 import org.umamo.edit.clipboard.keyCopyOf
 import org.umamo.edit.clipboard.objectCopyOf
 import org.umamo.edit.clipboard.pasteKeys
 import org.umamo.render.SourceArtRasters
 import org.umamo.runtime.model.KeyformTrackRef
 import org.umamo.runtime.model.Parameter
-import org.umamo.runtime.model.meshOf
 import org.umamo.ui.action.Command
 import org.umamo.ui.action.CommandArgumentAvailability
 import org.umamo.ui.action.CommandAvailability
@@ -43,8 +41,9 @@ import org.umamo.ui.workspace.spaces.keyformsheet.sheetKeyRefOf
  * it: the objects of an Outliner row's menu (a [Selection] with the row as the active one), or the keys of a sheet's
  * mark ([SheetKeys]).
  *
- * In Edit mode over meshes, Copy and Paste act on the active mesh's vertices, except over a keyform sheet or on an
- * Outliner row.  Cut does not apply there, since vertices cannot be deleted.
+ * In Edit mode over meshes, Copy takes the active mesh's vertices and Paste puts them into the active mesh, whichever
+ * they are from, except over a keyform sheet or on an Outliner row.  Cut does not apply there, since vertices cannot be
+ * deleted.
  *
  * Outside Edit mode, Paste goes by what was copied, wherever the pointer is.  Keys from another document go to the
  * selected objects, or to the ones Paste is picked on, so there it needs one.  Pasted keys are scrolled to in the keyform
@@ -104,19 +103,6 @@ internal fun clipboardCommands(
 	 */
 	fun editsVertices(argument: Any?): Boolean =
 		argument == null && availability.inEditMode.isAvailable() && editorSession?.meshSelection?.value?.editsMeshes == true && noGestureRuns() && routing.areaOf(SpaceKind.KeyformSheet) == null
-
-	/**
-	 * Whether the active mesh is the one some vertices were copied from, and still has them where they were in it.
-	 *
-	 * @param ClipboardContent.Vertices held The copied vertices.
-	 * @return Boolean True when they can be pasted into it.
-	 */
-	fun isTheirMeshActive(held: ClipboardContent.Vertices): Boolean {
-		val session = editorSession?.takeIf { live -> live.documentKey === held.document } ?: return false
-		val activeMesh = session.meshSelection.value.activeDrawableId?.takeIf { active -> active == held.vertices.drawableId }?.let(session.model.value::meshOf)
-
-		return activeMesh != null && held.vertices.hasIndicesOf(activeMesh)
-	}
 
 	/**
 	 * The keys Cut and Copy act on.
@@ -254,7 +240,7 @@ internal fun clipboardCommands(
 				CommandArgumentAvailability { argument ->
 					when (val held = clipboard.content) {
 						is ClipboardContent.Keys -> editorSession != null && (held.document === editorSession.documentKey || selectionFor(argument, editorSession).targets.isNotEmpty())
-						is ClipboardContent.Vertices -> argument == null && isTheirMeshActive(held)
+						is ClipboardContent.Vertices -> argument == null && editorSession?.meshSelection?.value?.activeDrawableId != null
 						is ClipboardContent.Objects, null -> true
 					}
 				},
@@ -285,7 +271,7 @@ internal fun clipboardCommands(
 				}
 
 				is ClipboardContent.Vertices -> {
-					editorSession?.pasteVertices(held.vertices)
+					editorSession?.pasteVertices(held.vertices, held.document !== editorSession.documentKey)
 				}
 
 				null -> {}

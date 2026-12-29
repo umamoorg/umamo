@@ -3,9 +3,7 @@ package org.umamo.edit.mesh
 import org.umamo.edit.EditorSession
 import org.umamo.edit.MeshSelectionOps
 import org.umamo.edit.change.MeshChange
-import org.umamo.geometry.locate.TriangleLocator
 import org.umamo.geometry.mesh.PlanarTriangleMesh
-import org.umamo.geometry.predicate.orient2d
 import org.umamo.runtime.model.AtlasTileId
 import org.umamo.runtime.model.DrawableId
 import org.umamo.runtime.model.DrawableMesh
@@ -36,7 +34,7 @@ import org.umamo.runtime.model.storedToArtAffineForTile
  *     keyform-space base, every keyform cell's deltas, and every blend shape's deltas alike.
  *   - A vertex outside takes its deltas from the nearest boundary point, so no motion is ever
  *     amplified, and continues the geometry past that point with the boundary's own linear map
- *     (BoundaryExtrapolator).
+ *     (MeshSurface).
  *
  * New UVs are the art coordinates lowered back to the stored frame.  The triangles keep the old mesh's
  * winding in the art frame, so a mirrored drawable keeps the side it faces.
@@ -333,22 +331,16 @@ private fun PuppetModel.prepareSource(drawableId: DrawableId): SourcePreparation
 		}
 	}
 
-	val used = BooleanArray(vertexCount)
-
-	for (corner in mesh.indices) {
-		used[corner] = true
-	}
-
-	val pinnedOldVertices = (0 until vertexCount).filter { vertex -> pinned[vertex] && used[vertex] }.toIntArray()
-	val carriedOldVertices = (0 until vertexCount).filter { vertex -> pinned[vertex] && !used[vertex] }.toIntArray()
+	val referenced = verticesUsedBy(mesh.indices, vertexCount)
+	val (pinnedUsed, pinnedUnused) = (0 until vertexCount).filter { vertex -> pinned[vertex] }.partition(referenced.toHashSet()::contains)
+	val pinnedOldVertices = pinnedUsed.toIntArray()
+	val carriedOldVertices = pinnedUnused.toIntArray()
 	val pinPoints = DoubleArray(2 * pinnedOldVertices.size)
 
 	for ((pin, vertex) in pinnedOldVertices.withIndex()) {
 		pinPoints[2 * pin] = rasterPoints[2 * vertex].toDouble()
 		pinPoints[2 * pin + 1] = rasterPoints[2 * vertex + 1].toDouble()
 	}
-
-	val referenced = (0 until vertexCount).filter { vertex -> used[vertex] }.toIntArray()
 
 	if (2 * pinnedOldVertices.size > referenced.size) {
 		return SourcePreparation.Unusable(RegenerationRefusal.GluedThroughout)
@@ -394,7 +386,7 @@ private fun surroundingsOf(rasterPoints: FloatArray, triangles: IntArray, pinned
  * @param DrawableMesh mesh The mesh.
  * @return Boolean True when the arrays are consistent.
  */
-private fun isWellFormed(mesh: DrawableMesh): Boolean {
+internal fun isWellFormed(mesh: DrawableMesh): Boolean {
 	if (mesh.positions.size % 2 != 0 || mesh.uvs.size != mesh.positions.size || mesh.indices.size % 3 != 0 || mesh.indices.isEmpty()) {
 		return false
 	}
@@ -438,29 +430,6 @@ private fun hasAreaInArtFrame(points: FloatArray, triangles: IntArray): Boolean 
 	}
 
 	return false
-}
-
-/**
- * Twice a triangle's signed area with an exact sign (orient2d), positive for the generated meshes' winding.
- *
- * @param FloatArray points    The vertices.
- * @param IntArray   triangles The triangles.
- * @param Int        triangle  The triangle.
- * @return Double The signed area, doubled.
- */
-private fun signedDoubleArea(points: FloatArray, triangles: IntArray, triangle: Int): Double {
-	val first = triangles[3 * triangle]
-	val second = triangles[3 * triangle + 1]
-	val third = triangles[3 * triangle + 2]
-
-	return orient2d(
-		points[2 * first].toDouble(),
-		points[2 * first + 1].toDouble(),
-		points[2 * second].toDouble(),
-		points[2 * second + 1].toDouble(),
-		points[2 * third].toDouble(),
-		points[2 * third + 1].toDouble(),
-	)
 }
 
 /**
@@ -545,79 +514,27 @@ private fun transfer(source: SourcePreparation.Prepared, generated: PlanarTriang
 		copiedUvFrom[vertex] = oldVertices[0]
 	}
 
-	val oldVertexAt = HashMap<Long, Int>()
-
-	for (vertex in source.input.referencedOldVertices) {
-		oldVertexAt.getOrPut(pointKey(rasterPoints[2 * vertex], rasterPoints[2 * vertex + 1])) { vertex }
-	}
-
-	val locator = TriangleLocator(rasterPoints, oldMesh.indices)
-	val extrapolator = BoundaryExtrapolator(rasterPoints, oldMesh.positions, if (sharedBase) null else oldMesh.localPositions, source.input.referencedOldVertices)
-	val weights = DoubleArray(3)
-	val corners = IntArray(3)
+	val surface =
+		MeshSurface(rasterPoints, oldMesh.indices, source.input.referencedOldVertices, if (sharedBase) listOf(oldMesh.positions) else listOf(oldMesh.positions, oldMesh.localPositions))
+	val newArrays = if (sharedBase) listOf(newPositions) else listOf(newPositions, newLocal)
 
 	for (vertex in 0 until generatedCount) {
 		if (sources[vertex] != null) {
 			continue
 		}
 
-		val pointX = generated.positions[2 * vertex]
-		val pointY = generated.positions[2 * vertex + 1]
-		val coincident = oldVertexAt[pointKey(pointX, pointY)]
+		val place = surface.placeOf(generated.positions[2 * vertex], generated.positions[2 * vertex + 1]) ?: return null
 
-		if (coincident != null) {
-			sources[vertex] = VertexSource.Weighted(intArrayOf(coincident), floatArrayOf(1f))
-			copyInto(newPositions, vertex, oldMesh.positions, coincident)
-
-			if (!sharedBase) {
-				copyInto(newLocal, vertex, oldMesh.localPositions, coincident)
-			}
-
-			copiedUvFrom[vertex] = coincident
-
-			continue
+		if (!surface.carryInto(newArrays, vertex, place)) {
+			return null
 		}
 
-		val location = locator.locate(pointX.toDouble(), pointY.toDouble()) ?: return null
-		corners[0] = oldMesh.indices[3 * location.triangleIndex]
-		corners[1] = oldMesh.indices[3 * location.triangleIndex + 1]
-		corners[2] = oldMesh.indices[3 * location.triangleIndex + 2]
-		weights[0] = location.weightA.coerceIn(0.0, 1.0)
-		weights[1] = location.weightB.coerceIn(0.0, 1.0)
-		weights[2] = location.weightC.coerceIn(0.0, 1.0)
-		val weighted = weightedSource(corners, weights)
-		sources[vertex] = weighted
+		sources[vertex] = place.source
+		copiedUvFrom[vertex] = place.vertex ?: -1
 
-		if (location.isInside) {
-			blendInto(newPositions, vertex, oldMesh.positions, weighted)
-
-			if (!sharedBase) {
-				blendInto(newLocal, vertex, oldMesh.localPositions, weighted)
-			}
-
-			continue
+		if (place.isOutside) {
+			extrapolated.add(vertex)
 		}
-
-		val firstCorner = weighted.oldIndices[0]
-		val secondCorner = weighted.oldIndices[weighted.oldIndices.size - 1]
-		val fit = extrapolator.fitFor(firstCorner, secondCorner) ?: return null
-		var boundaryX = 0.0
-		var boundaryY = 0.0
-
-		for (term in weighted.oldIndices.indices) {
-			boundaryX += weighted.weights[term] * rasterPoints[2 * weighted.oldIndices[term]].toDouble()
-			boundaryY += weighted.weights[term] * rasterPoints[2 * weighted.oldIndices[term] + 1].toDouble()
-		}
-
-		val offsetU = pointX - boundaryX
-		val offsetV = pointY - boundaryY
-		extrapolateInto(newPositions, vertex, oldMesh.positions, weighted, fit.canvasJacobian, offsetU, offsetV)
-
-		if (!sharedBase) {
-			extrapolateInto(newLocal, vertex, oldMesh.localPositions, weighted, fit.localJacobian ?: return null, offsetU, offsetV)
-		}
-
-		extrapolated.add(vertex)
 	}
 
 	// Carried vertices follow the generated ones, each the old vertex itself and used by no triangle.  The old mesh's
@@ -635,16 +552,7 @@ private fun transfer(source: SourcePreparation.Prepared, generated: PlanarTriang
 	}
 
 	val newUvs = newUvsOf(generated, source, copiedUvFrom)
-	val newIndices = generated.triangles.copyOf()
-
-	if (windingSign(rasterPoints, oldMesh.indices) * windingSign(generated.positions, newIndices) < 0) {
-		for (triangle in 0 until newIndices.size / 3) {
-			val second = newIndices[3 * triangle + 1]
-			newIndices[3 * triangle + 1] = newIndices[3 * triangle + 2]
-			newIndices[3 * triangle + 2] = second
-		}
-	}
-
+	val newIndices = trianglesFacingAs(generated.triangles, generated.positions, oldMesh.indices, rasterPoints)
 	val newMesh =
 		if (sharedBase) {
 			DrawableMesh.withLocalEqualToCanvas(newPositions, newUvs, newIndices)
@@ -654,31 +562,6 @@ private fun transfer(source: SourcePreparation.Prepared, generated: PlanarTriang
 	val vertexSources = sources.map { vertexSource -> vertexSource ?: return null }
 
 	return MeshRegeneration.Built(MeshTopologyEdit(newMesh, vertexSources), extrapolated.toIntArray())
-}
-
-/**
- * The weighted source for the corners a location names: weights clamped to [0, 1] and normalized,
- * rounded to Float once, and zero terms dropped.
- *
- * @param IntArray    corners The triangle's three old vertices.
- * @param DoubleArray weights Their clamped weights.
- * @return VertexSource.Weighted The source.
- */
-private fun weightedSource(corners: IntArray, weights: DoubleArray): VertexSource.Weighted {
-	val total = weights[0] + weights[1] + weights[2]
-	val keptCorners = ArrayList<Int>(3)
-	val keptWeights = ArrayList<Float>(3)
-
-	for (corner in 0 until 3) {
-		val weight = (weights[corner] / total).toFloat()
-
-		if (weight != 0f) {
-			keptCorners.add(corners[corner])
-			keptWeights.add(weight)
-		}
-	}
-
-	return VertexSource.Weighted(keptCorners.toIntArray(), keptWeights.toFloatArray())
 }
 
 /**
@@ -722,60 +605,6 @@ private fun copyInto(target: FloatArray, vertex: Int, old: FloatArray, oldIndex:
 }
 
 /**
- * Writes a new vertex's pair as a weighted blend of old ones, measured from the first term so a large
- * coordinate keeps its precision.
- *
- * @param FloatArray            target   The new array.
- * @param Int                   vertex   The new vertex.
- * @param FloatArray            old      The old array.
- * @param VertexSource.Weighted weighted The blend.
- */
-private fun blendInto(target: FloatArray, vertex: Int, old: FloatArray, weighted: VertexSource.Weighted) {
-	val (blendX, blendY) = blendOf(old, weighted)
-	target[2 * vertex] = blendX.toFloat()
-	target[2 * vertex + 1] = blendY.toFloat()
-}
-
-/**
- * Writes a new vertex's pair past the boundary: the blend at the boundary point plus the boundary's
- * linear map applied to the offset from it.
- *
- * @param FloatArray            target   The new array.
- * @param Int                   vertex   The new vertex.
- * @param FloatArray            old      The old array.
- * @param VertexSource.Weighted weighted The boundary point's blend.
- * @param DoubleArray           jacobian The linear map, row-major (dxdu, dxdv, dydu, dydv).
- * @param Double                offsetU  The offset from the boundary point, art x.
- * @param Double                offsetV  The offset, art y.
- */
-private fun extrapolateInto(target: FloatArray, vertex: Int, old: FloatArray, weighted: VertexSource.Weighted, jacobian: DoubleArray, offsetU: Double, offsetV: Double) {
-	val (boundaryX, boundaryY) = blendOf(old, weighted)
-	target[2 * vertex] = (boundaryX + jacobian[0] * offsetU + jacobian[1] * offsetV).toFloat()
-	target[2 * vertex + 1] = (boundaryY + jacobian[2] * offsetU + jacobian[3] * offsetV).toFloat()
-}
-
-/**
- * The weighted blend of old pairs, as the first term plus each other term's weighted difference from it.
- *
- * @param FloatArray            old      The old array.
- * @param VertexSource.Weighted weighted The blend.
- * @return Pair<Double, Double> The blended x and y.
- */
-private fun blendOf(old: FloatArray, weighted: VertexSource.Weighted): Pair<Double, Double> {
-	val firstX = old[2 * weighted.oldIndices[0]].toDouble()
-	val firstY = old[2 * weighted.oldIndices[0] + 1].toDouble()
-	var blendX = firstX
-	var blendY = firstY
-
-	for (term in 1 until weighted.oldIndices.size) {
-		blendX += weighted.weights[term] * (old[2 * weighted.oldIndices[term]] - firstX)
-		blendY += weighted.weights[term] * (old[2 * weighted.oldIndices[term] + 1] - firstY)
-	}
-
-	return blendX to blendY
-}
-
-/**
  * The new mesh's stored UVs: a copied vertex's old stored UV, every other vertex's art point divided
  * by the tile's size and lowered to the stored frame.  The new mesh may run past the generated
  * vertices (the carried ones); each of those copies its UV.
@@ -807,33 +636,3 @@ private fun newUvsOf(generated: PlanarTriangleMesh, source: SourcePreparation.Pr
 
 	return storedUvs
 }
-
-/**
- * The sign of a mesh's total signed area: which way its triangles mostly wind.
- *
- * @param FloatArray points    The vertices.
- * @param IntArray   triangles The triangles.
- * @return Int 1, -1, or 0 for a mesh whose areas cancel.
- */
-private fun windingSign(points: FloatArray, triangles: IntArray): Int {
-	var total = 0.0
-
-	for (triangle in 0 until triangles.size / 3) {
-		total += signedDoubleArea(points, triangles, triangle)
-	}
-
-	return when {
-		total > 0.0 -> 1
-		total < 0.0 -> -1
-		else -> 0
-	}
-}
-
-/**
- * A point's lookup key: its two Float coordinates' bits, with negative zero folded into zero.
- *
- * @param Float x The point's x.
- * @param Float y The point's y.
- * @return Long The key.
- */
-private fun pointKey(x: Float, y: Float): Long = ((x + 0f).toRawBits().toLong() shl 32) or ((y + 0f).toRawBits().toLong() and 0xFFFFFFFFL)

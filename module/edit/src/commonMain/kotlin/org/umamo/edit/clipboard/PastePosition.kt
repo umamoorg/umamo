@@ -45,8 +45,21 @@ internal fun PuppetModel.withCanvasOf(copied: PuppetModel): PuppetModel {
  * @param PuppetModel document The model it is pasted into.
  * @return ObjectCopy The copy.
  */
-internal fun ObjectCopy.placedOn(document: PuppetModel): ObjectCopy =
-	movedBy((document.worldOriginX - model.worldOriginX).roundToInt(), (document.worldOriginZ - model.worldOriginZ).roundToInt())
+internal fun ObjectCopy.placedOn(document: PuppetModel): ObjectCopy {
+	val (right, up) = document.stepFromOrigin(model.worldOriginX, model.worldOriginZ)
+
+	return movedBy(right, up)
+}
+
+/**
+ * How far something from another document goes to be as far from this one's world origin as it was from its own, to the
+ * nearest whole pixel.
+ *
+ * @param Float originX The other document's world origin.
+ * @param Float originZ That origin's z.
+ * @return Pair<Int, Int> How far right and how far up, in pixels.
+ */
+internal fun PuppetModel.stepFromOrigin(originX: Float, originZ: Float): Pair<Int, Int> = (worldOriginX - originX).roundToInt() to (worldOriginZ - originZ).roundToInt()
 
 /**
  * This copy moved over the canvas, with its artwork files.  Only what is measured on the canvas changes, since a child

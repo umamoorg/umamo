@@ -1195,6 +1195,8 @@
 	<!-- Copy and Paste of a mesh's vertices in Edit mode. -->
 	<string name="notice_clipboard_copied_vertices">Copied %1$d vertices.</string>
 	<string name="notice_clipboard_pasted_vertices">Pasted %1$d vertices.</string>
+	<string name="notice_clipboard_pasted_vertices_outside_art">Pasted %1$d vertices.  %2$d are outside this drawable's art.</string>
+	<string name="notice_clipboard_no_faces_to_paste_onto">Paste canceled: This mesh has no faces large enough to paste onto.</string>
 	<string name="notice_clipboard_vertices_not_drawn">This drawable is not drawn at the default pose, so its vertices can't be copied or pasted.</string>
 	<!-- The copied art has left the atlas since it was copied, so a paste has to pack it again. -->
 	<string name="notice_clipboard_superseded">Paste canceled: The puppet was being edited while the copied art was packed.</string>

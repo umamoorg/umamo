@@ -111,7 +111,14 @@ class VertexCopyTest {
 	private fun EditorSession.copyOf(vararg vertices: Int): VertexCopy = assertNotNull(model.value.vertexCopyOf(sheet, vertices, selectedTrianglesOf(sheet), selectedEdgesOf(sheet), placesFor(sheetMesh().vertexCount)))
 
 	/** A paste that leaves every vertex where the original is now. */
-	private fun EditorSession.pasteInPlace(copy: VertexCopy): Int = commitVerticesPastedIntoTheirMesh(copy) { edited, _ -> edited }
+	private fun EditorSession.pasteInPlace(copy: VertexCopy): Int {
+		val paste = pasteOf(copy)
+		assertTrue(commitVerticesPasted(paste) { edited, _ -> edited })
+
+		return paste.places.size / 2
+	}
+
+	private fun EditorSession.pasteOf(copy: VertexCopy): VertexPaste = assertNotNull(model.value.vertexPasteInto(sheet, copy, fromAnotherDocument = false, placesFor(sheetMesh().vertexCount)))
 
 	// What a copy holds.
 
@@ -181,9 +188,6 @@ class VertexCopyTest {
 		session.mergeSelectedVertices(MergeTarget.AtCenter)
 		assertEquals(3, session.sheetMesh().vertexCount, "probe: two vertices are one")
 		assertFalse(copy.hasIndicesOf(session.sheetMesh()))
-		val merged = session.model.value
-		assertEquals(0, session.pasteInPlace(copy))
-		assertSame(merged, session.model.value)
 
 		session.undo()
 		assertTrue(copy.hasIndicesOf(session.sheetMesh()), "an undo brings the numbering back")
@@ -230,7 +234,6 @@ class VertexCopyTest {
 		session.duplicateSelectedElements()
 		assertEquals(7 to 6, session.sheetMesh().vertexCount to session.sheetMesh().indices.size, "probe: neither count tells")
 		assertFalse(copy.hasIndicesOf(session.sheetMesh()))
-		assertEquals(0, session.pasteInPlace(copy))
 	}
 
 	// What a paste into that mesh makes.
@@ -316,7 +319,7 @@ class VertexCopyTest {
 		var given: Pair<Int, Int>? = null
 		var placed: PuppetModel? = null
 
-		session.commitVerticesPastedIntoTheirMesh(copy) { edited, firstPasted ->
+		session.commitVerticesPasted(session.pasteOf(copy)) { edited, firstPasted ->
 			given = assertNotNull(edited.meshOf(sheet)).vertexCount to firstPasted
 			edited.copy(worldOriginX = 11f).also { model -> placed = model }
 		}
