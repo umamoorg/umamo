@@ -41,15 +41,15 @@ import kotlin.test.assertTrue
  * The gate also holds every id to the editor's rule.  The editor opens a file with an id outside the
  * rule, and reports each one in its log as an invalid object id.
  *
- * The third thing it holds is a deform path to the meshes it moves.
+ * Also checks that deform paths reference valid faces and vertices on their target meshes.
  */
 class Cmo3ShapeGateTest {
 	/** Serializer-owned tags whose children are elements rather than named fields. */
 	private val collectionTags: Set<String> = CMO3_STRUCTURAL_TAGS
 
 	/**
-	 * An id as the editor takes one: single-byte letters, digits, and "_" alone, 63 characters or less, and no digit
-	 * first (docs/format/CMO3.md § 6, Created-Entity Conventions).
+	 * Editor object id rule: ASCII letter or underscore followed by up to 62 ASCII letters, digits, or
+	 * underscores (docs/format/CMO3.md § 6, Created-Entity Conventions).
 	 */
 	private val editorId = Regex("[A-Za-z_][A-Za-z0-9_]{0,62}")
 
@@ -110,8 +110,8 @@ class Cmo3ShapeGateTest {
 	}
 
 	/**
-	 * A deform path names vertices of meshes by number (docs/format/CMO3.md § 3, Deform Paths).  The editor removes a path
-	 * whose control points are not on a face of its mesh, and logs an error.  The rest is how it writes every path.
+	 * Validates deform path mesh references (docs/format/CMO3.md § 3, Deform Paths).  The editor drops paths
+	 * whose control points do not lie on a mesh face and logs an error.
 	 */
 	@Test
 	fun deformPathsNameVerticesTheirMeshesHave() {
@@ -151,12 +151,12 @@ class Cmo3ShapeGateTest {
 	}
 
 	/**
-	 * What is wrong with a deform path, one entry per control point or list entry it is wrong for.
+	 * Returns one fault description per invalid control point or target entry on [path].
 	 *
-	 * @param CControllerExtension path         The path.
-	 * @param CArtMeshSource       source       The mesh it is on.
-	 * @param Map                  sourceByUuid Every mesh of the file by its guid.  A path can name one that was deleted.
-	 * @return List<String> The faults.
+	 * @param CControllerExtension path         The deform path to check.
+	 * @param CArtMeshSource       source       The mesh owning [path].
+	 * @param Map                  sourceByUuid All meshes in the file keyed by guid (targets may reference deleted meshes).
+	 * @return List<String> The collected faults.
 	 */
 	private fun pathFaults(path: CControllerExtension, source: CArtMeshSource, sourceByUuid: Map<String?, CArtMeshSource>): List<String> {
 		val faces = (source.indices as? IntArray ?: IntArray(0)).toList().chunked(3).mapTo(HashSet()) { corners -> corners.toSet() }
@@ -193,10 +193,10 @@ class Cmo3ShapeGateTest {
 	}
 
 	/**
-	 * The ids a mesh gives its vertices.
+	 * Returns the vertex uid array for [source], or null if it has no editable mesh.
 	 *
-	 * @param CArtMeshSource source The mesh.
-	 * @return IntArray? The ids, or null when it has no editable mesh.
+	 * @param CArtMeshSource source The mesh source.
+	 * @return IntArray? The vertex uids, or null.
 	 */
 	private fun uidsOf(source: CArtMeshSource): IntArray? {
 		// CMO3: CEditableMeshExtension field editableMesh -> GEditableMesh2 field pointUid.
@@ -206,17 +206,18 @@ class Cmo3ShapeGateTest {
 	}
 
 	/**
-	 * The entries of a list field.
+	 * Returns the elements of a serialized list field, or an empty iterable if [list] is not an [Iterable].
 	 *
-	 * @param Any? list The field's value.
-	 * @return Iterable<Any?> The entries, or none when it holds no list.
+	 * @param Any? list The field value.
+	 * @return Iterable<Any?> The list entries.
 	 */
 	private fun elementsOf(list: Any?): Iterable<Any?> = list as? Iterable<*> ?: emptyList<Any?>()
 
 	/**
-	 * The files the run was given, and skips the test when either kind is missing.
+	 * Loads the probed corpus files partitioned into Umamo-written and editor-written lists, skipping the
+	 * test when either group is absent.
 	 *
-	 * @return Pair<List<File>, List<File>> Umamo's files, then the editor's.
+	 * @return Pair<List<File>, List<File>> Umamo-written files, then editor-written files.
 	 */
 	private fun probedFiles(): Pair<List<File>, List<File>> {
 		val probe = System.getProperty("cmo3.probe") ?: skipTest("cmo3.probe not present; skipping shape gate")

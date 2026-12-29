@@ -9,19 +9,15 @@ import org.umamo.edit.change.VisibilityChange
 import org.umamo.edit.subtreeTargets
 
 /*
- * Target-aware convenience edits on an EditorSession, each one undo step: an entity (part/drawable/deformer) is
- * renamed, or toggled with others following it - the rest of a selection, or its outliner subtree (a Blender-style
- * Shift+Click on an outliner restriction icon).  These dispatch the right Change + transform per target kind so call
- * sites (the outliner's per-row eye and inline rename) stay a thin one-liner.  Hide Unselected and Unhide All act on
- * the whole document.
+ * Target-aware EditorSession wrappers for renaming, toggling visibility/selectability across
+ * selections or subtrees, hiding unselected branches, and unhiding all entities.
  */
 
 /**
- * Toggles the visibility of [target] and gives the rest of [targets] the state it gets, so that a mixed set ends up
- * alike, as one undo step.
+ * Flips visibility of [target] and applies the resulting state to all of [targets] as one undo step.
  *
- * @param SelectionTarget      target  The entity whose eyeball to flip.
- * @param Set<SelectionTarget> targets Everything that is to end up as [target] does.
+ * @param SelectionTarget      target  The primary target whose visibility flips.
+ * @param Set<SelectionTarget> targets All targets receiving the new state.
  */
 fun EditorSession.toggleVisibility(target: SelectionTarget, targets: Set<SelectionTarget> = setOf(target)) {
 	val newVisible = !model.value.visibilityOf(target)
@@ -56,11 +52,10 @@ fun EditorSession.rename(target: SelectionTarget, newName: String) {
 }
 
 /**
- * Toggles the viewport selectability of [target] and gives the rest of [targets] the state it gets, so that a mixed set
- * ends up alike, as one undo step.
+ * Flips viewport selectability of [target] and applies the resulting state to all of [targets] as one undo step.
  *
- * @param SelectionTarget      target  The entity whose selectability to flip.
- * @param Set<SelectionTarget> targets Everything that is to end up as [target] does.
+ * @param SelectionTarget      target  The primary target whose selectability flips.
+ * @param Set<SelectionTarget> targets All targets receiving the new state.
  */
 fun EditorSession.toggleSelectable(target: SelectionTarget, targets: Set<SelectionTarget> = setOf(target)) {
 	val newSelectable = !model.value.selectableOf(target)
@@ -74,29 +69,26 @@ fun EditorSession.toggleSelectable(target: SelectionTarget, targets: Set<Selecti
 }
 
 /**
- * Toggles viewport selectability for [target] and its whole outliner subtree as one undo step (a Blender-style
- * Shift+Click).
+ * Toggles viewport selectability for [target] and its outliner subtree as one undo step.
  *
- * @param SelectionTarget target The clicked subtree root.
+ * @param SelectionTarget target The subtree root.
  */
 fun EditorSession.toggleSelectableSubtree(target: SelectionTarget) {
 	toggleSelectable(target, model.value.subtreeTargets(target).toSet())
 }
 
 /**
- * Toggles visibility for [target] and its whole outliner subtree as one undo step, like the selectable variant: a
- * part's sub-parts and drawables, or a deformer's nested deformers.
+ * Toggles visibility for [target] and its outliner subtree as one undo step.
  *
- * @param SelectionTarget target The clicked subtree root.
+ * @param SelectionTarget target The subtree root.
  */
 fun EditorSession.toggleVisibilitySubtree(target: SelectionTarget) {
 	toggleVisibility(target, model.value.subtreeTargets(target).toSet())
 }
 
 /**
- * Hides everything outside the current selection as one undo step, each unselected branch at its topmost part
- * or drawable and each unselected deformer left shown (see unselectedBranches).  An empty selection, or one that
- * no longer resolves, records nothing.
+ * Hides unselected branches (via [unselectedBranches]) as one undo step.
+ * No-op when the selection is empty or resolves to nothing.
  */
 fun EditorSession.hideUnselected() {
 	val branches = model.value.unselectedBranches(selection.value.targets)
@@ -109,8 +101,7 @@ fun EditorSession.hideUnselected() {
 }
 
 /**
- * Turns on every part's, drawable's, and deformer's eye as one undo step, leaving the selection alone.  Nothing
- * hidden records nothing.
+ * Shows every hidden part, drawable, and deformer as one undo step without changing selection.
  */
 fun EditorSession.unhideAll() {
 	val hidden = model.value.hiddenTargets()

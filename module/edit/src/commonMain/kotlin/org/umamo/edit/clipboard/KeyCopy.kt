@@ -21,14 +21,14 @@ import org.umamo.runtime.model.deformerChain
 import org.umamo.runtime.model.withDerivedRenderRoot
 
 /**
- * Copied keys, with everything a paste needs to put them on a track.  It shares the tracks' grids with the document
- * they were copied from, which is safe because a grid never changes, so no later edit reaches a copy.
+ * Copied keys with the context needed to paste them.  Shares [KeyformGrid] instances with the source document; grids are
+ * immutable, so subsequent edits do not affect the copy.
  *
- * @property List<CopiedKeys>     keys      The keys, one entry for each track and parameter.
- * @property Pose                 pose      What every parameter the copied tracks are keyed on was at.
- * @property Set<SelectionTarget> selection The objects that were selected.
- * @property PuppetModel          model     The objects the tracks are of, with the deformers above them and the parameters
- *   they use, and no art.  A copy of the same keys made from it ([keyCopyOf]) is this one again.
+ * @property List<CopiedKeys>     keys      Copied keys, grouped by track and parameter.
+ * @property Pose                 pose      Parameter values when the keys were copied.
+ * @property Set<SelectionTarget> selection Objects selected at copy time.
+ * @property PuppetModel          model     Minimal model holding the key owners, their ancestor deformers, and the
+ *   parameters they use, without artwork.
  */
 class KeyCopy(
 	val keys: List<CopiedKeys>,
@@ -36,20 +36,18 @@ class KeyCopy(
 	val selection: Set<SelectionTarget>,
 	val model: PuppetModel,
 ) {
-	/** How many keys were copied. */
+	/** Total number of copied keys. */
 	val count: Int get() = keys.sumOf { copied -> copied.values.size }
 }
 
 /**
- * The keys copied from one track on one parameter.
+ * Keys copied from one track on one parameter.
  *
- * @property KeyformTrackRef track     The track.
- * @property Parameter       parameter The parameter, as it was.
- * @property List<Float>     values    Where on it the keys are, lowest first.
- * @property KeyformGrid<*>  grid      The whole track, since a key holds a form for each key of the track's other
- *   parameters, and the change it makes is measured from the track's form at the default.
- * @property ShapeFit?       fit       What a shape has to have in common with these to take them, or null for a track that
- *   holds values.
+ * @property KeyformTrackRef track     Source track.
+ * @property Parameter       parameter Source parameter snapshot.
+ * @property List<Float>     values    Copied key values, sorted ascending.
+ * @property KeyformGrid<*>  grid      Full track grid, used to read deltas from default and other-axis values.
+ * @property ShapeFit?       fit       Shape compatibility requirements, or null for channel tracks.
  */
 class CopiedKeys(
 	val track: KeyformTrackRef,
@@ -60,41 +58,41 @@ class CopiedKeys(
 )
 
 /**
- * What two shapes need in common for one to take the other's keys.
+ * Structural compatibility criteria for pasting shape keys onto another owner.
  *
- * @property DeformerId? parent       The deformer whose space the stored positions are in, or null for the canvas.
- * @property Boolean     parentIsWarp Whether that is a warp, whose space runs from 0 to 1 where a bone's is in pixels.  In
- *   another document the same id can be either.
- * @property ShapeSize   size         What is stored.
+ * @property DeformerId? parent       Parent deformer whose coordinate space stores the positions, or null for canvas space.
+ * @property Boolean     parentIsWarp Whether [parent] is a warp deformer (normalized 0–1 space) rather than a rotation
+ *   deformer (pixel space).
+ * @property ShapeSize   size         Stored geometry layout.
  */
 data class ShapeFit(val parent: DeformerId?, val parentIsWarp: Boolean, val size: ShapeSize)
 
-/** What a shape key stores a position for. */
+/** Stored geometry layout of a shape key. */
 sealed interface ShapeSize {
 	/**
-	 * Every point of a mesh.
+	 * Drawable mesh vertices.
 	 *
-	 * @property Int pointCount How many points the mesh has.
+	 * @property Int pointCount Vertex count.
 	 */
 	data class Mesh(val pointCount: Int) : ShapeSize
 
 	/**
-	 * Every point of a warp's lattice.
+	 * Warp deformer lattice points.
 	 *
-	 * @property Int rows    The lattice's rows.
-	 * @property Int columns The lattice's columns.
+	 * @property Int rows    Lattice row count.
+	 * @property Int columns Lattice column count.
 	 */
 	data class Lattice(val rows: Int, val columns: Int) : ShapeSize
 
-	/** A bone's one pivot. */
+	/** Rotation deformer pivot. */
 	data object Pivot : ShapeSize
 }
 
 /**
- * What [owner]'s shape is made of and measured from.
+ * Computes the [ShapeFit] of [owner], or null if it is absent or has no shape.
  *
- * @param KeyformOwner owner The entity.
- * @return ShapeFit? Its fit, or null when it is not in this model or has no shape.
+ * @param KeyformOwner owner Track owner.
+ * @return ShapeFit? Compatibility descriptor, or null.
  */
 internal fun PuppetModel.shapeFitOf(owner: KeyformOwner): ShapeFit? =
 	when (owner) {
@@ -119,21 +117,21 @@ internal fun PuppetModel.shapeFitOf(owner: KeyformOwner): ShapeFit? =
 	}
 
 /**
- * The fit of a shape under [parent].
+ * Builds a [ShapeFit] under [parent].
  *
- * @param DeformerId? parent The deformer whose space it is in, or null for the canvas.
- * @param ShapeSize   size   What is stored.
- * @return ShapeFit The fit.
+ * @param DeformerId? parent Parent deformer, or null for canvas space.
+ * @param ShapeSize   size   Stored geometry layout.
+ * @return ShapeFit Compatibility descriptor.
  */
 private fun PuppetModel.shapeFitUnder(parent: DeformerId?, size: ShapeSize): ShapeFit = ShapeFit(parent, parentIsWarp = parent != null && deformerById[parent] is Deformer.Warp, size)
 
 /**
- * Copies the keys [keys] names.
+ * Copies the specified keys from this model.
  *
- * @param List                 keys      The (track, parameter, key ordinal) triples.  One that names no key is passed over.
- * @param Pose                 pose      The pose the editor shows.
- * @param Set<SelectionTarget> selection The selected objects.
- * @return KeyCopy? The copy, or null when [keys] names no key.
+ * @param List                 keys      Triples of track, parameter, and key ordinal; invalid entries are skipped.
+ * @param Pose                 pose      Current editor pose.
+ * @param Set<SelectionTarget> selection Objects selected at copy time.
+ * @return KeyCopy? The copy, or null if no valid keys remain.
  */
 fun PuppetModel.keyCopyOf(keys: List<Triple<KeyformTrackRef, Parameter, Int>>, pose: Pose, selection: Set<SelectionTarget>): KeyCopy? {
 	val copied =
@@ -160,11 +158,10 @@ fun PuppetModel.keyCopyOf(keys: List<Triple<KeyformTrackRef, Parameter, Int>>, p
 }
 
 /**
- * The part of this model that says what the keys of some objects are: the objects, what they are measured from, and the
- * parameters they use.
+ * Returns a copy of this model retaining only [owners], their ancestor deformers, and the parameters they use.
  *
- * @param Set<KeyformOwner> owners The objects.
- * @return PuppetModel The model.
+ * @param Set<KeyformOwner> owners Owners to keep.
+ * @return PuppetModel Filtered model.
  */
 private fun PuppetModel.withOnlyOwners(owners: Set<KeyformOwner>): PuppetModel {
 	val drawableIds = HashSet<DrawableId>()

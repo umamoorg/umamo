@@ -4,15 +4,15 @@ import org.umamo.geometry.locate.TriangleLocator
 import org.umamo.geometry.predicate.orient2d
 
 /**
- * A mesh laid out in a plane, for giving new vertices what its own ones hold by where they are in that plane.
+ * Planar mesh lookup for transferring per-vertex attributes to new vertices.
  *
- * A new vertex on the mesh blends the corners of the triangle it is in.  One off the mesh blends the corners nearest to
- * it, so it never moves farther than the mesh does, while [carryInto] continues the values past the edge.
+ * Points inside the mesh interpolate the containing triangle's corners.  Points outside clamp their base value to the
+ * nearest boundary point and extrapolate the offset using [BoundaryExtrapolator].
  *
- * @param FloatArray       points       Where each vertex is in the plane, x then y.
- * @param IntArray         triangles    The mesh's triangles, three vertices each.
- * @param IntArray         usedVertices The vertices some triangle uses, ascending.
- * @param List<FloatArray> values       What the vertices hold that new ones are to be given, each two per vertex.
+ * @param FloatArray       points       Vertex coordinates, interleaved (x, y).
+ * @param IntArray         triangles    Triangle indices, three per triangle.
+ * @param IntArray         usedVertices Vertices referenced by triangles, sorted ascending.
+ * @param List<FloatArray> values       Attribute arrays to transfer, each interleaved (x, y) per vertex.
  */
 internal class MeshSurface(private val points: FloatArray, private val triangles: IntArray, usedVertices: IntArray, private val values: List<FloatArray>) {
 	private val locator = TriangleLocator(points, triangles)
@@ -26,13 +26,13 @@ internal class MeshSurface(private val points: FloatArray, private val triangles
 	}
 
 	/**
-	 * Where a point is on the mesh.
+	 * Location of a query point on the mesh.
 	 *
-	 * @property VertexSource.Weighted source    The vertices it blends: off the mesh, those of the nearest point on it.
-	 * @property Int?                  vertex    The vertex at exactly that point, or null.
-	 * @property Boolean               isOutside Whether it is off the mesh.
-	 * @property Double                offsetX   How far it is from the nearest point on the mesh, 0 for one on it.
-	 * @property Double                offsetY   The same along y.
+	 * @property VertexSource.Weighted source    Blending weights for the containing triangle or nearest boundary point.
+	 * @property Int?                  vertex    Matching vertex index on an exact hit, or null.
+	 * @property Boolean               isOutside True if the point lies outside the mesh.
+	 * @property Double                offsetX   Signed x offset from the nearest point on the mesh (0 when inside).
+	 * @property Double                offsetY   Signed y offset from the nearest point on the mesh (0 when inside).
 	 */
 	class Place(val source: VertexSource.Weighted, val vertex: Int?, val isOutside: Boolean, val offsetX: Double, val offsetY: Double)
 
@@ -66,13 +66,12 @@ internal class MeshSurface(private val points: FloatArray, private val triangles
 	}
 
 	/**
-	 * Gives a new vertex the mesh's values at a place: blended on the mesh, and past its edge continued the way they
-	 * change along it.
+	 * Writes transferred attribute values for [vertex] at [place], blending inside the mesh and extrapolating outside.
 	 *
-	 * @param List<FloatArray> targets The new vertices' values, in the order of [values].
-	 * @param Int              vertex  The new vertex.
-	 * @param Place            place   Where it is.
-	 * @return Boolean False when it is off the mesh and the mesh is too thin to tell how its values go on.
+	 * @param List<FloatArray> targets Destination arrays, ordered to match [values].
+	 * @param Int              vertex  Target vertex index.
+	 * @param Place            place   Query result from [placeOf].
+	 * @return Boolean False if [place] is outside the mesh and the boundary is too degenerate to extrapolate.
 	 */
 	fun carryInto(targets: List<FloatArray>, vertex: Int, place: Place): Boolean {
 		val fit = if (place.isOutside) extrapolator.fitFor(place.source.oldIndices.first(), place.source.oldIndices.last()) ?: return false else null
@@ -114,12 +113,11 @@ private fun weightedSource(corners: IntArray, weights: DoubleArray): VertexSourc
 }
 
 /**
- * The weighted blend of old pairs, as the first term plus each other term's weighted difference from it, so that a
- * large coordinate keeps its precision.
+ * Computes a weighted blend of old (x, y) pairs relative to the first term to preserve precision at large coordinates.
  *
- * @param FloatArray            old      The old array.
- * @param VertexSource.Weighted weighted The blend.
- * @return Pair<Double, Double> The blended x and y.
+ * @param FloatArray            old      Source attribute array.
+ * @param VertexSource.Weighted weighted Blend indices and weights.
+ * @return Pair<Double, Double> The blended (x, y) value.
  */
 private fun blendOf(old: FloatArray, weighted: VertexSource.Weighted): Pair<Double, Double> {
 	val firstX = old[2 * weighted.oldIndices[0]].toDouble()
@@ -176,13 +174,13 @@ internal fun signedDoubleArea(points: FloatArray, triangles: IntArray, triangle:
 }
 
 /**
- * Some triangles, turned over where they wind the other way than a mesh does, so that they show the side it shows.
+ * Returns a copy of [triangles] flipped if their dominant winding disagrees with [meshTriangles].
  *
- * @param IntArray   triangles     The triangles.
- * @param FloatArray points        The vertices they are over.
- * @param IntArray   meshTriangles The mesh's triangles.
- * @param FloatArray meshPoints    The mesh's vertices, in the same plane.
- * @return IntArray The triangles, in a new array.
+ * @param IntArray   triangles     Triangles to orient.
+ * @param FloatArray points        Vertices for [triangles].
+ * @param IntArray   meshTriangles Reference triangles.
+ * @param FloatArray meshPoints    Vertices for [meshTriangles], in the same plane.
+ * @return IntArray Re-oriented copy of [triangles].
  */
 internal fun trianglesFacingAs(triangles: IntArray, points: FloatArray, meshTriangles: IntArray, meshPoints: FloatArray): IntArray {
 	val facing = triangles.copyOf()

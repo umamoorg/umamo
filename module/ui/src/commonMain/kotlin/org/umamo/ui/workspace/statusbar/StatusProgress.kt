@@ -66,11 +66,11 @@ internal fun StatusProgress(tasks: List<ProgressTask>) {
 }
 
 /**
- * A task's label, localized; a label this table does not know shows its key, so a new task never shows blank.
+ * Returns the localized label for a task, falling back to [labelKey] for unknown keys.
  *
- * @param String       labelKey  The label, one of [ProgressLabels].
- * @param List<String> arguments Its arguments.
- * @return String The text.
+ * @param String       labelKey  Task label key from [ProgressLabels].
+ * @param List<String> arguments Placeholder arguments.
+ * @return String Localized label text.
  */
 @Composable
 internal fun progressText(labelKey: String, arguments: List<String>): String =

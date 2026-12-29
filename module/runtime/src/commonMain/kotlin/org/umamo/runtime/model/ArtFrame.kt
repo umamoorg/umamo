@@ -3,12 +3,12 @@ package org.umamo.runtime.model
 import kotlin.math.roundToInt
 
 /**
- * Where a piece of source art sits on the document canvas, in source pixels.
+ * Placement and dimensions of a source-art layer on the document canvas, in source pixels.
  *
- * @property Int left   Its left edge.
- * @property Int top    Its top edge, with y running down as in [ArtSourceLayer.top].
- * @property Int width  Its width.
- * @property Int height Its height.
+ * @property Int left   Left edge in canvas pixels.
+ * @property Int top    Top edge in canvas pixels, with y pointing down as in [ArtSourceLayer.top].
+ * @property Int width  Width in pixels.
+ * @property Int height Height in pixels.
  */
 data class ArtFrame(
 	val left: Int,
@@ -18,14 +18,13 @@ data class ArtFrame(
 )
 
 /**
- * The affine that carries texture coordinates from one piece of art to the art that replaces it, each still naming the
- * canvas pixel it named.  The mesh then stays where it is, and shows what the new art has there.  Coordinates on both
- * sides are normalized to their own art.
+ * Computes the affine transform that remaps normalized texture coordinates from [from] to [to] so each
+ * vertex continues to sample the same canvas pixel.
  *
- * @param ArtFrame from The art the coordinates are over.
- * @param ArtFrame to   The art that replaces it.
- * @return FloatArray The affine.
- * @pre [to] has a width and a height.
+ * @param ArtFrame from Source art frame.
+ * @param ArtFrame to   Replacement art frame.
+ * @return FloatArray The 2×3 row-major affine matrix.
+ * @pre [to] has positive width and height.
  */
 fun artUvCarryAffine(from: ArtFrame, to: ArtFrame): FloatArray =
 	floatArrayOf(
@@ -38,14 +37,13 @@ fun artUvCarryAffine(from: ArtFrame, to: ArtFrame): FloatArray =
 	)
 
 /**
- * Where a piece of art sits on the canvas, worked out from the meshes over it, for art no artwork file says it of: the
- * mean offset between each vertex and the art pixel its coordinates name, in whole pixels as a layer's place is.
+ * Estimates a layer's canvas origin from the meshes that sample it, rounding the mean vertex-to-pixel
+ * offset to whole pixels.  Used when no source artwork file supplies layer bounds.
  *
- * @param List<Pair<FloatArray, FloatArray>> meshes Each mesh's canvas positions with its texture coordinates, normalized
- *   to the art.
- * @param Int                                width  The art's width.
- * @param Int                                height The art's height.
- * @return ArtFrame The place, at the canvas corner when there is no mesh to read it from.
+ * @param List<Pair<FloatArray, FloatArray>> meshes Pairs of canvas positions and normalized art UVs per mesh.
+ * @param Int                                width  Art width in pixels.
+ * @param Int                                height Art height in pixels.
+ * @return ArtFrame Estimated frame, placed at (0, 0) when [meshes] contains no vertices.
  */
 fun fittedArtFrame(meshes: List<Pair<FloatArray, FloatArray>>, width: Int, height: Int): ArtFrame {
 	var sumX = 0.0

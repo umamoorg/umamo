@@ -14,18 +14,18 @@ import kotlin.test.assertSame
 import kotlin.test.assertTrue
 
 /**
- * Pins what a copy holds: what a part brings with it, the parents above, the glue between two copied meshes, and the
- * parameters, tiles, and artwork entries the copied objects use, and no others.
+ * Verifies what an [ObjectCopy] captures: part contents, ancestor deformers, glue between copied
+ * meshes, and only the parameters, tiles, and source entries referenced by copied objects.
  */
 class ObjectCopyTest {
 	private val rig = ClipboardTestRig
 	private val model = rig.model()
 
 	/**
-	 * A copy of [targets] from the rig, which must hold something.
+	 * Returns a non-null copy of [targets] from the rig.
 	 *
-	 * @param Array<SelectionTarget> targets The objects.
-	 * @return ObjectCopy The copy.
+	 * @param Array<SelectionTarget> targets Objects to copy.
+	 * @return ObjectCopy The created copy.
 	 */
 	private fun copyOf(vararg targets: SelectionTarget): ObjectCopy = assertNotNull(model.objectCopyOf(targets.toList()))
 
@@ -99,7 +99,7 @@ class ObjectCopyTest {
 		assertTrue(copyOf(SelectionTarget.Drawable(rig.hand)).model.glues.isEmpty(), "nor is the other")
 	}
 
-	/** Each parameter of the rig is keyed by one kind of track, so one missing from the set names the track missed. */
+	/** Each parameter keys one track kind, so any missing parameter identifies the omitted track. */
 	@Test
 	fun everyKindOfTrackBringsItsParameter() {
 		assertEquals(
@@ -115,7 +115,7 @@ class ObjectCopyTest {
 		assertEquals(emptyList(), copyOf(SelectionTarget.Drawable(rig.loose)).model.parameters)
 	}
 
-	/** A paste into another document places the parameters it adds by these. */
+	/** Cross-document paste uses these groups and links when adding parameters. */
 	@Test
 	fun parametersBringTheirGroupAndTheirLinkAndNoOthers() {
 		val arm = copyOf(SelectionTarget.Drawable(rig.arm)).model
@@ -146,7 +146,7 @@ class ObjectCopyTest {
 		assertSame(model.drawables.first { drawable -> drawable.id == rig.arm }, arm)
 	}
 
-	/** What another editor has of a copy: its model, which deformers were copied, their order, and the active one. */
+	/** Verifies an [ObjectCopy] can be reconstructed from its model, deformer list, order, and active target. */
 	@Test
 	fun aCopyIsPutTogetherAgainFromItsModel() {
 		val copy = assertNotNull(model.objectCopyOf(listOf(SelectionTarget.Drawable(rig.arm), SelectionTarget.Deformer(rig.spare), SelectionTarget.Deformer(rig.lower)), SelectionTarget.Deformer(rig.lower)))

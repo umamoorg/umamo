@@ -35,7 +35,7 @@ import kotlin.test.assertNull
 import kotlin.test.assertSame
 import kotlin.test.assertTrue
 
-/** Pins what pasted keys hold and where they land, by what the evaluator then shows. */
+/** Verifies pasted key values and landing positions via evaluator output. */
 class KeyPasteTest {
 	private val rig = KeyClipboardTestRig
 	private val model = rig.model()
@@ -43,7 +43,7 @@ class KeyPasteTest {
 	private val nod = rig.nod
 	private val show = rig.show
 
-	/** Pastes [keys] of [model] into [into] with [selected] selected since the copy and [target] targeted. */
+	/** Copies [keys] from [model] and pastes them into [into]. */
 	private fun paste(
 		keys: List<Triple<KeyformTrackRef, Parameter, Int>>,
 		at: Pose = emptyMap(),
@@ -71,7 +71,7 @@ class KeyPasteTest {
 		expected.zip(actual).forEach { (wanted, got) -> assertEquals(wanted, got, 0.001f, "$message: $expected and $actual") }
 	}
 
-	// On its own track and parameter.
+	// Same track and parameter.
 
 	@Test
 	fun aKeyPastedWhereItWasChangesNothing() {
@@ -102,7 +102,7 @@ class KeyPasteTest {
 		}
 	}
 
-	/** The key was not there when the copy was made, so its form is what the copied key blends to there. */
+	/** A key added on the other parameter after the copy blends in from the copied key. */
 	@Test
 	fun aKeyTheOtherParameterGotSinceIsFilledIn() {
 		val since = model.withTrackKeyMoved(rig.faceShape, nod, 1, 15f)
@@ -153,7 +153,7 @@ class KeyPasteTest {
 		assertSame(model.drawables.single { drawable -> drawable.id == rig.ear }.geometryGrid, pasted.model.drawables.single { drawable -> drawable.id == rig.ear }.geometryGrid)
 	}
 
-	/** Two keys closer than a pose can tell apart cannot both exist, so the one already there takes the form. */
+	/** Keys closer than the pose tolerance overwrite the existing key instead of adding a duplicate. */
 	@Test
 	fun aKeyThatLandsRightBesideAnotherOverwritesIt() {
 		val pasted = paste(model.keysAt(rig.earShape, turn, 30f), at = mapOf(turn.id to 0.0012f))
@@ -163,7 +163,7 @@ class KeyPasteTest {
 		assertEquals(rig.moved(2f, 0f).positionDeltas.toList(), pasted.model.movesOf(rig.ear))
 	}
 
-	// What becomes of the keys already there.
+	// Merge modes.
 
 	@Test
 	fun mixKeepsTheKeysBetweenAndReplaceRangeRemovesThem() {
@@ -184,9 +184,9 @@ class KeyPasteTest {
 		assertEquals(listOf(-30f, 0f, 7f, 30f), paste(model.keysAt(rig.earShape, turn, 30f), at = mapOf(turn.id to 7f), merge = KeyPasteMerge.ReplaceRange).model.keyValuesOf(rig.earShape, turn))
 	}
 
-	// On another parameter of the same track.
+	// Different parameter on the same track.
 
-	/** The first parameter would stop moving the object wherever the second is on a pasted key, its default included. */
+	/** Relative deltas keep the original parameter active instead of zeroing it out at pasted keys. */
 	@Test
 	fun onAnotherParameterTheKeysAddWhatTheyChange() {
 		val pasted = paste(model.keysAt(rig.earShape, turn, -30f, 0f, 30f), at = mapOf(show.id to 0f), target = show, position = KeyPastePosition.OriginalValues)
@@ -231,7 +231,7 @@ class KeyPasteTest {
 		assertEquals(1f, both.opacityAt(toggle, mapOf(show.id to 1f, turn.id to 1f)), "no more than fully shown by both")
 	}
 
-	// On another object.
+	// Different target object.
 
 	@Test
 	fun aShapeOnAnotherDrawableAddsWhatItChanges() {
@@ -252,7 +252,7 @@ class KeyPasteTest {
 		assertEquals(rig.moved(0f, 0f).positionDeltas.toList(), pasted.model.movesOf(rig.cheek))
 	}
 
-	/** A warp's points are stored as positions, so written as they are they would move it onto the one they were copied from. */
+	/** Warp control points are stored as absolute positions, so pasting applies deltas relative to the target. */
 	@Test
 	fun aShapeOnAnotherWarpLeavesItInItsPlace() {
 		val pasted = paste(model.keysAt(rig.fringeShape, turn, 30f), at = mapOf(turn.id to 30f), selected = SelectionTarget.Deformer(rig.tuft)).model
@@ -272,7 +272,7 @@ class KeyPasteTest {
 		assertNear(listOf(53f, 7f, 55f, 3f), pasted.pivotOf(rig.rightArm, mapOf(turn.id to 30f, nod.id to 30f)), "nod still moves it")
 	}
 
-	/** A copied show or hide has to do the same to art that was shown before. */
+	/** Scalar channels such as opacity copy their values directly onto the target object. */
 	@Test
 	fun aValueOnAnotherObjectIsTheCopiedOne() {
 		val pasted = paste(model.keysAt(rig.faceOpacity, turn, 0f, 30f), at = mapOf(turn.id to 0f), selected = SelectionTarget.Part(rig.body)).model
@@ -288,13 +288,13 @@ class KeyPasteTest {
 	fun aParameterOnlyTheCopiedTrackHadIsReadWhereItWas() {
 		val pasted = paste(model.keysAt(rig.faceShape, turn, 30f), at = mapOf(turn.id to 30f), selected = SelectionTarget.Drawable(rig.cheek), copyPose = mapOf(nod.id to 30f))
 
-		// The change turn makes while nod is at 30, and none of what nod itself does.
+		// Only the delta along turn while nod is held at 30.
 		assertNear(rig.moved(30f, 9f).positionDeltas.toList(), pasted.model.movesOf(rig.cheek, mapOf(turn.id to 30f)))
 		assertEquals(listOf(nod.id to 30f), pasted.readAtValue.map { read -> read.parameterId to read.value })
 		assertTrue(paste(model.keysAt(rig.earShape, turn, 30f), selected = SelectionTarget.Drawable(rig.cheek)).readAtValue.isEmpty())
 	}
 
-	// What is left out.
+	// Refusals.
 
 	@Test
 	fun aShapeThatDoesNotFitIsLeftOut() {
@@ -316,7 +316,7 @@ class KeyPasteTest {
 		}
 	}
 
-	/** The stored positions are measured from the parent, so they mean another place once it is another one. */
+	/** Stored positions are relative to the parent deformer, so reparenting invalidates the copy. */
 	@Test
 	fun aShapeOfAnObjectMovedUnderAnotherParentSinceIsLeftOut() {
 		val moved = model.copy(drawables = model.drawables.map { drawable -> if (drawable.id == rig.ear) drawable.copy(parentDeformerId = rig.tuft) else drawable })
@@ -347,9 +347,9 @@ class KeyPasteTest {
 		assertEquals(listOf(KeyLeftOutReason.OtherShape to 1), pasted.reasons())
 	}
 
-	// In another document.
+	// Cross-document paste.
 
-	/** Pastes [keys] of [from] into another document, onto [selected] there. */
+	/** Pastes [keys] from [from] into another document onto [selected]. */
 	private fun pasteElsewhere(
 		keys: List<Triple<KeyformTrackRef, Parameter, Int>>,
 		into: PuppetModel,
@@ -364,7 +364,7 @@ class KeyPasteTest {
 
 	private val faceTarget = SelectionTarget.Drawable(rig.face)
 
-	/** Its shape is where that document has it, which is not where the copied one was. */
+	/** Matching ids in another document are treated as distinct objects with their own rest shapes. */
 	@Test
 	fun anObjectOfTheSameIdElsewhereIsAnotherObject() {
 		val there = model.copy(drawables = model.drawables.map { drawable -> if (drawable.id == rig.face) drawable.copy(geometryGrid = rig.keyed(turn, -30f to rig.moved(0f, 0f), 0f to rig.moved(5f, 5f), 30f to rig.moved(9f, 9f))) else drawable })
@@ -375,7 +375,7 @@ class KeyPasteTest {
 		assertEquals(0.2f, pasted.model.opacityAt(rig.faceOpacity, mapOf(turn.id to 30f)))
 	}
 
-	/** Two versions of one puppet, where the newer one lacks what the older one does on turn. */
+	/** Copies turn keys for multiple objects from one version of a puppet to another lacking them. */
 	@Test
 	fun theKeysOfSeveralObjectsAreCarriedToAnotherVersionOfTheirPuppet() {
 		val tracks = listOf(rig.faceShape, rig.faceOpacity, rig.earShape, rig.fringeShape, rig.leftArmShape)
@@ -398,7 +398,7 @@ class KeyPasteTest {
 		}
 	}
 
-	/** A warp's children are measured in 0 to 1 and a bone's in pixels, and there the same id can be either. */
+	/** Warp children use normalized 0–1 coordinates while rotation children use pixels, so parent kinds must match. */
 	@Test
 	fun aParentOfTheSameIdElsewhereHasToBeOfTheSameKind() {
 		val strand = SelectionTarget.Drawable(rig.strand)
@@ -429,7 +429,7 @@ class KeyPasteTest {
 		assertEquals(listOf(KeyLeftOutReason.NotSelected to 2), pasted.reasons())
 	}
 
-	// Scaled to the range.
+	// Scaled to target range.
 
 	@Test
 	fun scaledKeysGoFromEndToEndOfTheOtherParameter() {
@@ -439,13 +439,13 @@ class KeyPasteTest {
 		assertEquals(listOf(0f, 0.5f, 1f), pasted.model.keyValuesOf(rig.earShape, show))
 		assertEquals(listOf(-30f, 0f, 30f), pasted.model.keyValuesOf(rig.earShape, turn), "the copied ones stay")
 
-		// Turn is at rest in the middle of its range and show at the start of its own, so the art is turned at rest now.
+		// Turn rests at midpoint while show starts at 0, so the rest pose shifts.
 		for ((showAt, turnAt) in listOf(0f to -30f, 0.5f to 0f, 1f to 30f)) {
 			assertNear(assertNotNull(model.movesOf(rig.ear, mapOf(turn.id to turnAt))), pasted.model.movesOf(rig.ear, mapOf(show.id to showAt)), "show at $showAt")
 		}
 	}
 
-	/** Copied at its distances, the same key would be 30 past the end of the other parameter. */
+	/** Scaling maps relative position within the source range rather than raw offset. */
 	@Test
 	fun aScaledKeyKeepsItsPlaceInTheRangeAndNotItsDistance() {
 		val keys = model.keysAt(rig.earShape, turn, 0f, 30f)
@@ -454,13 +454,13 @@ class KeyPasteTest {
 		assertEquals(listOf(0.5f, 1f), paste(keys, target = show, position = KeyPastePosition.ScaleToRange).run { landed.map { (track, parameter, keyIndex) -> model.trackKeyValue(track, parameter, keyIndex) } })
 	}
 
-	/** Equal ranges leave nothing to scale, so both choices land every key on the very same value. */
+	/** Equal parameter ranges produce identical key values under ScaleToRange and OriginalValues. */
 	@Test
 	fun scalingToAnEqualRangeIsPastingAtTheOriginalValues() {
 		val since = model.withTrackKeyMoved(rig.earShape, turn, 1, 7.3f)
 		val copy = assertNotNull(since.keyCopyOf(since.keysAt(rig.earShape, turn, -30f, 7.3f, 30f), emptyMap(), emptySet()))
 
-		// The ear is not keyed on nod yet, so there it also gets a key at the default that holds what it shows.
+		// The ear is unkeyed on nod, so it also receives a key at the default pose.
 		for ((target, values) in listOf(turn to listOf(-30f, 7.3f, 30f), nod to listOf(-30f, 0f, 7.3f, 30f))) {
 			val landings = keyLandingsFor(copy, emptySet(), ParameterSelection(setOf(target.id), target.id))
 			val scaled = since.withKeysPasted(copy, landings, mapOf(target.id to 12f), KeyPastePosition.ScaleToRange)
@@ -472,7 +472,7 @@ class KeyPasteTest {
 		assertSame(since, since.withKeysPasted(copy, keyLandingsFor(copy, emptySet(), ParameterSelection(setOf(turn.id), turn.id)), emptyMap(), KeyPastePosition.ScaleToRange).model)
 	}
 
-	/** The key at the default is not one of the copied ones: Mix keeps it, so the rest pose stays, and Replace Range takes it out. */
+	/** Mix preserves the inserted default-pose key; ReplaceRange removes it. */
 	@Test
 	fun scaledKeysReachTheEndsOfALargerRangeAroundTheRestPose() {
 		val small = model.copy(drawables = model.drawables.map { drawable -> if (drawable.id == rig.cheek) drawable.copy(geometryGrid = rig.keyed(show, 0f to rig.moved(0f, 0f), 1f to rig.moved(4f, 0f))) else drawable })
@@ -493,7 +493,7 @@ class KeyPasteTest {
 		}
 	}
 
-	/** Nothing goes missing without being counted: two keys that a small range squeezes into one are one pasted, one left out. */
+	/** Keys collapsed into one position by range scaling are reported as left out. */
 	@Test
 	fun keysThatAScaleSqueezesTogetherAreCounted() {
 		val close = model.withTrackKeyMoved(rig.earShape, turn, 1, 29.99f)

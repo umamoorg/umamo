@@ -5,23 +5,23 @@ import org.umamo.edit.ParameterChoice
 import org.umamo.edit.choiceValue
 
 /*
- * A paste of objects from another document on the operation settings strip.
+ * Operation settings strip definitions for pasting objects from another document.
  */
 
-/** The parameter keys the rows of a paste of objects carry. */
+/** Parameter keys for object-paste settings rows. */
 object ObjectPasteParameterKeys {
-	/** The Matching Parameters row: what happens with a parameter both documents have. */
+	/** Matching Parameters row: how to handle parameters present in both documents. */
 	const val MATCHING = "pasteObjects.matching"
 
-	/** The label-key prefix of the row's choices; the choice's [MatchingParameters.choiceKey] follows it. */
+	/** Label-key prefix for Matching Parameters choices; followed by [MatchingParameters.choiceKey]. */
 	const val MATCHING_CHOICE_PREFIX = "pasteObjects.matching."
 }
 
 /**
- * The strip's row for a paste of objects from another document: Matching Parameters.
+ * Builds the Matching Parameters row for the object-paste settings strip.
  *
- * @param MatchingParameters matching What happens with a parameter both documents have.
- * @return List<OperatorParameter> The row.
+ * @param MatchingParameters matching Initial parameter-matching mode.
+ * @return List<OperatorParameter> The settings row.
  */
 fun objectPasteParameters(matching: MatchingParameters): List<OperatorParameter> =
 	listOf(
@@ -34,9 +34,9 @@ fun objectPasteParameters(matching: MatchingParameters): List<OperatorParameter>
 	)
 
 /**
- * The choice these rows hold, and this document's own parameters when they have none.
+ * Reads the [MatchingParameters] choice from these rows, defaulting to [MatchingParameters.UseDocuments].
  *
- * @return MatchingParameters The choice.
+ * @return MatchingParameters Selected parameter-matching mode.
  */
 fun List<OperatorParameter>.matchingParameters(): MatchingParameters {
 	val choiceKey = choiceValue(ObjectPasteParameterKeys.MATCHING, MatchingParameters.UseDocuments.choiceKey)

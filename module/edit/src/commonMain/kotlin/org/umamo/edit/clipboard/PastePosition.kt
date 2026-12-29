@@ -10,17 +10,15 @@ import org.umamo.runtime.model.latticeLayout
 import kotlin.math.roundToInt
 
 /*
- * Where objects from another document go on this one's canvas: as far from the world origin as they were in theirs, and
- * at the size they had.  A document with nothing in it takes their canvas instead, so there they are exactly where they
- * were.
+ * Canvas placement for objects pasted from another document.  Objects preserve their offset from the world origin,
+ * unless the destination document is empty, in which case it adopts the copied canvas.
  */
 
 /**
- * This model with the canvas, the world origin, and the display of source layers that [copied] has, when there is nothing
- * in this one that they would move or resize: no drawable, no deformer, and no art.
+ * Adopts [copied]'s canvas dimensions, world origin, and source-layer rendering flag when this model is empty.
  *
- * @param PuppetModel copied The copied objects' model.
- * @return PuppetModel The model, or this one when it has something in it or [copied] has no canvas.
+ * @param PuppetModel copied Source model.
+ * @return PuppetModel Updated model, or this model if non-empty or if [copied] has no canvas size.
  */
 internal fun PuppetModel.withCanvasOf(copied: PuppetModel): PuppetModel {
 	val isEmpty = drawables.isEmpty() && deformers.isEmpty() && atlas.tiles.isEmpty()
@@ -39,11 +37,11 @@ internal fun PuppetModel.withCanvasOf(copied: PuppetModel): PuppetModel {
 }
 
 /**
- * This copy as far from the world origin of [document] as it was from the one it was copied under, to the nearest whole
- * pixel: an artwork file is only ever placed by whole ones, and the art has to stay under its meshes.
+ * Shifts this copy so its offset from [document]'s world origin matches its original offset, rounded to whole pixels so
+ * artwork stays aligned under meshes.
  *
- * @param PuppetModel document The model it is pasted into.
- * @return ObjectCopy The copy.
+ * @param PuppetModel document Destination model.
+ * @return ObjectCopy Positioned copy.
  */
 internal fun ObjectCopy.placedOn(document: PuppetModel): ObjectCopy {
 	val (right, up) = document.stepFromOrigin(model.worldOriginX, model.worldOriginZ)
@@ -52,22 +50,21 @@ internal fun ObjectCopy.placedOn(document: PuppetModel): ObjectCopy {
 }
 
 /**
- * How far something from another document goes to be as far from this one's world origin as it was from its own, to the
- * nearest whole pixel.
+ * Computes the whole-pixel offset from another document's world origin to this model's.
  *
- * @param Float originX The other document's world origin.
- * @param Float originZ That origin's z.
- * @return Pair<Int, Int> How far right and how far up, in pixels.
+ * @param Float originX Source document world origin x.
+ * @param Float originZ Source document world origin z.
+ * @return Pair<Int, Int> Horizontal (right) and vertical (up) shift in pixels.
  */
 internal fun PuppetModel.stepFromOrigin(originX: Float, originZ: Float): Pair<Int, Int> = (worldOriginX - originX).roundToInt() to (worldOriginZ - originZ).roundToInt()
 
 /**
- * This copy moved over the canvas, with its artwork files.  Only what is measured on the canvas changes, since a child
- * follows its parent: every canvas mesh, and the keyforms of what has no parent.
+ * Translates root deformers, canvas meshes, and artwork sources by ([deltaX], [deltaZ]) pixels.  Child deformers and
+ * parented local positions follow their parents.
  *
- * @param Int deltaX How far right, in pixels.
- * @param Int deltaZ How far up.
- * @return ObjectCopy The moved copy, or this one when it does not move.
+ * @param Int deltaX Horizontal shift right, in pixels.
+ * @param Int deltaZ Vertical shift up, in pixels.
+ * @return ObjectCopy Translated copy, or this copy if both deltas are zero.
  */
 internal fun ObjectCopy.movedBy(deltaX: Int, deltaZ: Int): ObjectCopy {
 	if (deltaX == 0 && deltaZ == 0) {
@@ -101,11 +98,11 @@ internal fun ObjectCopy.movedBy(deltaX: Int, deltaZ: Int): ObjectCopy {
 }
 
 /**
- * A deformer with no parent, moved with every form it has.
+ * Translates all forms of a root deformer.
  *
- * @param Float right How far right.
- * @param Float down  How far down.
- * @return Deformer The moved deformer.
+ * @param Float right Horizontal shift right.
+ * @param Float down  Vertical shift down.
+ * @return Deformer Translated deformer.
  */
 private fun Deformer.shifted(right: Float, down: Float): Deformer =
 	when (this) {
@@ -114,13 +111,12 @@ private fun Deformer.shifted(right: Float, down: Float): Deformer =
 	}
 
 /**
- * This drawable's mesh with the canvas one moved, and the one its keyforms are measured from as well when that is on the
- * canvas too.
+ * Translates this drawable's mesh in canvas space, and in local space when unparented.
  *
- * @param DrawableMesh mesh  The mesh.
- * @param Float        right How far right.
- * @param Float        down  How far down.
- * @return DrawableMesh The moved mesh.
+ * @param DrawableMesh mesh  Source mesh.
+ * @param Float        right Horizontal shift right.
+ * @param Float        down  Vertical shift down.
+ * @return DrawableMesh Translated mesh.
  */
 private fun Drawable.meshShifted(mesh: DrawableMesh, right: Float, down: Float): DrawableMesh {
 	val positions = mesh.positions.shifted(right, down)
@@ -135,10 +131,10 @@ private fun Drawable.meshShifted(mesh: DrawableMesh, right: Float, down: Float):
 }
 
 /**
- * These interleaved positions, moved.
+ * Translates interleaved (x, y) positions.
  *
- * @param Float right How far right.
- * @param Float down  How far down.
- * @return FloatArray The moved positions.
+ * @param Float right Horizontal shift right.
+ * @param Float down  Vertical shift down.
+ * @return FloatArray Translated positions.
  */
 private fun FloatArray.shifted(right: Float, down: Float): FloatArray = FloatArray(size) { component -> this[component] + if (component % 2 == 0) right else down }

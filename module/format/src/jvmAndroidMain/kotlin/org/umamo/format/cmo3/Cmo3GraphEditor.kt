@@ -64,10 +64,11 @@ public class Cmo3GraphEditor internal constructor(private val graph: ModelGraph)
 	public fun hasRecordedOrder(owner: Any, tag: String): Boolean = graph.childOrder[owner]?.get(tag) != null
 
 	/**
-	 * Has an array written once, in the shared pool, and named from every field that holds it.  The writer does so on its
-	 * own for an object, and for an array only when the source document had that very array in its pool.
+	 * Registers [values] in the shared pool so every field referencing it emits a pool reference instead of
+	 * an inline copy.  The writer pools objects automatically, but arrays only when already present in the
+	 * source pool.
 	 *
-	 * @param FloatArray values The array.
+	 * @param FloatArray values The array to share.
 	 */
 	public fun shareArray(values: FloatArray) {
 		if (values in graph.sharedInfo) {

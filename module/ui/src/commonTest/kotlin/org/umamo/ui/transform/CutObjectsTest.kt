@@ -35,15 +35,15 @@ import kotlin.test.assertSame
 import kotlin.test.assertTrue
 
 /**
- * Pins Cut: it takes out what the clipboard now holds and nothing else, leaves in place what a cut deformer carried,
- * and is one step that a paste reverses.
+ * Verifies Cut removes only copied targets, keeps orphaned children in place,
+ * and records a single undo step reversible by Paste.
  */
 class CutObjectsTest {
 	private val trim = PartId("trim")
 	private val lining = PartId("lining")
 	private val guide = DrawableId("guide")
 
-	/** Copies [targets], selects them, and cuts them, as the command does. */
+	/** Copies, selects, and cuts [targets]. */
 	private fun EditorSession.cut(vararg targets: SelectionTarget): ObjectCopy {
 		setSelection(Selection(targets.toSet(), targets.last()))
 		val objects = assertNotNull(model.value.objectCopyOf(targets.toList()))
@@ -60,7 +60,7 @@ class CutObjectsTest {
 
 	private fun EditorSession.lastNotice(): Pair<String, List<String>> = assertNotNull(notice.value).let { notice -> notice.messageKey to notice.arguments }
 
-	/** Asserts the two models hold the same objects in the same places of the parts tree and of the deformer list. */
+	/** Asserts both models have matching objects, hierarchy placement, and evaluated positions. */
 	private fun assertSameObjects(expected: PuppetModel, actual: PuppetModel) {
 		assertEquals(expected.rootChildren, actual.rootChildren)
 		assertEquals(expected.parts.associateBy { part -> part.id }, actual.parts.associateBy { part -> part.id })
@@ -85,10 +85,7 @@ class CutObjectsTest {
 			is Deformer.Rotation -> copy(geometryGrid = null)
 		}
 
-	/**
-	 * The rig with some of its art in two parts of their own, body > (right, trim > (left, lining > (guide, spun)), ...).
-	 * The guide has no mesh.
-	 */
+	/** Rig with nested parts `body > (right, trim > (left, lining > (guide, spun)), ...)`, where `guide` has no mesh. */
 	private fun rigWithSubParts(): PuppetModel {
 		val rig = StructureTestRig.model()
 		val moved = setOf(DrawableId("left"), DrawableId("spun"))
@@ -155,7 +152,7 @@ class CutObjectsTest {
 		assertNull(session.model.value.drawableOf(guide).mesh)
 	}
 
-	/** The rig with sub-parts, its bone spin filed in the lining. */
+	/** Rig with sub-parts and `spin` assigned to `lining`. */
 	private fun rigWithAFiledBone(): PuppetModel =
 		rigWithSubParts().let { model -> model.copy(deformers = model.deformers.map { deformer -> if (deformer is Deformer.Rotation && deformer.id == spin) deformer.copy(partId = lining) else deformer }) }
 
@@ -200,7 +197,7 @@ class CutObjectsTest {
 		assertStayed(before, session.model.value, listOf("caged", "spun", "spin"), swung)
 	}
 
-	/** As when the part is deleted with its contents from its Outliner row. */
+	/** Matches deleting a part with its contents from an Outliner row. */
 	@Test
 	fun aBoneFiledInACutPartStaysAndIsInNoPart() {
 		val session = EditorSession(rigWithAFiledBone())
@@ -211,7 +208,7 @@ class CutObjectsTest {
 		assertStayed(before, session.model.value, listOf("spin"), swung)
 	}
 
-	/** The clipboard never gets a drawable with no mesh that was selected on its own, so a cut would lose it. */
+	/** Standalone meshless drawables excluded from copy are left untouched by cut. */
 	@Test
 	fun aSelectedDrawableThatIsNotCopiedIsNotCut() {
 		val session = EditorSession(rigWithSubParts())
@@ -223,7 +220,7 @@ class CutObjectsTest {
 		assertEquals("notice.clipboard.cut" to listOf("1"), session.lastNotice())
 	}
 
-	/** Nothing can be placed in a warp whose points are all one point.  Only the art that stays is named. */
+	/** Reports unkept art placement when a warp lattice is degenerate, counting only remaining art. */
 	@Test
 	fun artThatCannotStayInPlaceIsNamedInsteadOfTheCount() {
 		val flat = DeformerId("flat")

@@ -78,9 +78,8 @@ class SourceArtRastersTest {
 	}
 
 	/**
-	 * The forward transform's orientation, stated explicitly so a sign flip cannot hide behind a
-	 * round-trip (which passes for either convention).  A 90 degree rotation with y running DOWN
-	 * carries the +x axis onto +y.
+	 * Verifies forward rotation orientation (`atlas = R(angle) · S · layer + position` with y down):
+	 * a 90-degree turn maps +x to +y.
 	 */
 	@Test
 	fun quarterTurnCarriesTheXAxisOntoY() {
@@ -117,10 +116,7 @@ class SourceArtRastersTest {
 		assertEquals(1f, layerUvs[3], 1e-4f, "the layer's far corner maps to uv 1")
 	}
 
-	/**
-	 * An unpacked drawable's uvs already address its layer image (ingest inverted the logical-frame
-	 * affine at import), so recovery must leave them alone - applying a placement would double-transform.
-	 */
+	/** Unpacked drawables already use layer-frame UVs and pass through unchanged. */
 	@Test
 	fun unpackedUvsPassThroughUntouched() {
 		val binding = DrawableLayerBinding(layerKey = "layer", placement = null, pageWidth = 0, pageHeight = 0)
@@ -130,12 +126,7 @@ class SourceArtRastersTest {
 		assertTrue(layerUvs.contentEquals(atlasUvs), "unpacked uvs must survive verbatim")
 	}
 
-	/**
-	 * The uv affine and its inverse are the round trip a layer-view EDIT depends on: a coordinate
-	 * authored over the art must reach the stored atlas frame and back unchanged.  Checked over every
-	 * placement shape the corpus contains, since a rotation or a mirror is exactly where an inverse
-	 * goes wrong quietly.
-	 */
+	/** Verifies the layer UV affine and its inverse round-trip across every placement shape. */
 	@Test
 	fun uvAffineRoundTripsThroughItsInverse() {
 		val shapes =
@@ -232,9 +223,8 @@ class SourceArtRastersTest {
 	}
 
 	/**
-	 * A store over already-decoded rasters (an artwork-origin document) hands out the SAME instance from
-	 * its cached and its uncached read: the renderer's texture cache and the viewport's freshness test
-	 * compare decoded images by identity, so a fresh wrapper per call would read as a changed image.
+	 * Pre-decoded stores return the same instance from both cached and uncached reads so identity
+	 * checks in the renderer cache and viewport stay valid.
 	 */
 	@Test
 	fun aDecodedStoreSharesOneInstanceAcrossBothReads() {

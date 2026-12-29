@@ -39,15 +39,9 @@ import kotlin.test.Test
 import kotlin.test.assertTrue
 
 /**
- * The mesh overlay's delivery gate, one level above the renderer: a real OffscreenPuppetService with its
- * render thread publishes the overlay and its palette the way the viewport binding does, and the frames
- * the area receives must show them, follow a palette change, and drop them again.  The read order in
- * the engine (the overlay handed to the renderer after the freshness stamp is read) cannot be pinned by
- * a unit test; this pins that what is published reaches the pixels and what is taken down leaves them.
- *
- * One solid blue quad over a 100x100 area, an Edge-mode overlay with both faces selected (so both fill
- * in the selected face color), sampled 20 pixels up and left of center: inside triangle 0, clear of the
- * diagonal and of every edge.  Self-skips when no GL context can be created (no frame ever arrives).
+ * End-to-end check that mesh overlays and palettes published to [OffscreenPuppetService] reach rendered
+ * frames, update on palette changes, and clear when removed.  Uses one solid blue quad on a 100x100
+ * area sampled at (center - 20, center - 20).  Skips when no GL context is available.
  */
 class MeshOverlayLiveEngineTest {
 	private val paramA = ParameterId("A")
@@ -99,10 +93,7 @@ class MeshOverlayLiveEngineTest {
 		}
 	}
 
-	/**
-	 * An edit that adds vertices reaches the renderer ahead of the overlay built for it, which is derived off the UI
-	 * thread.  Every frame between the two still shows the cage, and the overlay that fits takes over from it.
-	 */
+	/** Verifies the existing cage remains rendered until the overlay rebuilt for newly added vertices arrives. */
 	@Test
 	fun theCageStaysWhileTheOverlayForNewVerticesIsOnItsWay() {
 		val model = probeModel()
@@ -133,11 +124,7 @@ class MeshOverlayLiveEngineTest {
 		}
 	}
 
-	/**
-	 * One overlay with weights serves every area, and each draws them or not by its own options: the area that shows them
-	 * fills in the ramp's color, a new array of weights recolors it, a zero weight takes the palette's zero color, and
-	 * the area that does not show them keeps the plain art throughout.
-	 */
+	/** Verifies weight overlays respect each area's own overlay options and update on weight or palette changes. */
 	@Test
 	fun theWeightsReachOnlyTheAreaThatShowsThem() {
 		val model = probeModel()
@@ -187,9 +174,9 @@ class MeshOverlayLiveEngineTest {
 		MeshOverlayMesh(ElementOwner.Drawable(probeId), 4, intArrayOf(0, 1, 1, 2, 0, 2, 1, 3, 2, 3), ByteArray(0), ByteArray(0), ByteArray(0), null, null, null)
 
 	/**
-	 * The Edit overlay over the probe in Edge mode with nothing flagged, over a probe of the given vertex count.
+	 * Edit overlay over the probe in Edge mode with nothing flagged, using [vertexCount] vertices.
 	 *
-	 * @param Int vertexCount The vertices the probe has: its quad's four, and any after them.
+	 * @param Int vertexCount The probe's vertex count.
 	 * @return MeshOverlay The overlay.
 	 */
 	private fun nothingSelectedOver(vertexCount: Int): MeshOverlay =
@@ -257,7 +244,7 @@ class MeshOverlayLiveEngineTest {
 	}
 
 	/**
-	 * Waits for the first frame whose corner shows the art, which only the probe with its larger quad reaches.
+	 * Waits for the first frame where corner pixel (1, 1) shows the enlarged quad's blue art.
 	 *
 	 * @param StateFlow<RenderedFrame?> frames The area's frame flow.
 	 * @return PixelMap The frame.
@@ -304,9 +291,9 @@ class MeshOverlayLiveEngineTest {
 	}
 
 	/**
-	 * The one-quad model on a single 16x16 page.
+	 * One-quad model on a single 16x16 atlas page.
 	 *
-	 * @param Boolean withLargerQuad Whether the mesh has a second quad after its own, five times the size.
+	 * @param Boolean withLargerQuad Whether to append a second quad scaled 5x.
 	 * @return PuppetModel The model.
 	 */
 	private fun probeModel(withLargerQuad: Boolean = false): PuppetModel {

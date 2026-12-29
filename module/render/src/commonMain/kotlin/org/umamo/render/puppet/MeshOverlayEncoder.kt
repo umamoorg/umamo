@@ -80,15 +80,10 @@ internal class OverlayFrame(
 }
 
 /**
- * Records the mesh overlay's frame work: the capture of the overlay meshes' deformed positions into the
- * overlay store, and the overlay draws over the finished art - the 2D scene's from that captured store, and
- * every direct overlay's (a UV scene's, the deformer layer, the bones' envelopes, the direct Edit cage) from
- * the positions its residency uploaded.
+ * Records mesh overlay capture and draw passes.
  *
- * The capture mirrors the puppet store's: its own pass outside any render pass, once per frame whose store
- * is stale, followed by a barrier.  The draws go domain-major, so a pipeline is bound per domain rather than
- * per mesh and the actives land on top of every batch; an islands overlay ([drawIslands]) and a deformer
- * overlay ([drawDeformers]) order their draws by stacking instead.
+ * Capture mirrors the puppet store in its own pass followed by a barrier when stale.  Edit and
+ * wireframe draws run domain-major; islands and deformers stack by their own rules.
  *
  * @param DrawPipelines        pipelines        The capture and overlay pipelines.
  * @param SideTargetPool       sideTargets      The side targets, whose capacity names the screen-space divisor.
@@ -148,8 +143,7 @@ internal class MeshOverlayEncoder(
 	}
 
 	/**
-	 * Whether the overlay capture deforms an overlay mesh this pose: one that follows the pose and whose positions the
-	 * CPU does not supply.
+	 * Whether the overlay capture deforms this entry for the current pose.
 	 *
 	 * @param OverlayResident entry The overlay mesh.
 	 * @return Boolean True when the capture writes its region.

@@ -138,8 +138,7 @@ class LoweredChain(
  * @property List<DrawableId>            weakenedGlueDrawableIds The skinned drawables a glue welds to another mesh at a vertex
  *   two deformers carry between them.  A file holds that vertex twice and the glue was written onto one copy, so
  *   it pulls the vertex less than the puppet's own does, for an export to report.
- * @property List<DrawableId>            cutEdgeDrawableIds      The skinned drawables with a loose edge that no mesh written holds: its
- *   vertices are on no segment together, and the chain has no hidden mesh.
+ * @property List<DrawableId>            cutEdgeDrawableIds      Skinned drawables with a loose edge dropped because no segment holds both endpoints and there is no hidden mesh.
  * @property StoredChains?               stored                  The file the skins were written back onto, or null when there was none.  It is the
  *   file as given but for the ids in the two maps: an object of a chain whose id the puppet holds for something
  *   else was given another before anything was written onto it.
@@ -158,15 +157,11 @@ class LoweredSkins(
 	val cutEdgeDrawableIds: List<DrawableId> = emptyList(),
 ) {
 	/**
-	 * What an export says of the skins a file could not hold exactly: one finding naming the drawables whose weights
-	 * were given up in part, one naming those a glue was written onto less strongly, one naming those the file is
-	 * read back as several drawables of, and one naming those that lose a loose edge.
+	 * Builds export notices for skins that the target format cannot represent exactly.
 	 *
-	 * @param PuppetModel session         The puppet the skins were lowered from, for the drawables' names.
-	 * @param Boolean     partJoinsPieces Whether the format is read with pieces no glue joins taken together by the part
-	 *   that names their hidden mesh, as a CMO3 is.
-	 * @param Boolean     holdsLooseEdges Whether the format has loose edges at all, as a CMO3 has.  One without them says so of
-	 *   every drawable, skinned or not.
+	 * @param PuppetModel session         The puppet the skins were lowered from, for drawable names.
+	 * @param Boolean     partJoinsPieces Whether the format groups unglued pieces under a part named after their hidden mesh (true for CMO3).
+	 * @param Boolean     holdsLooseEdges Whether the format supports loose edges (true for CMO3).
 	 * @return List<ExportNotice> The findings; empty when every skin was written exactly.
 	 */
 	fun notices(session: PuppetModel, partJoinsPieces: Boolean, holdsLooseEdges: Boolean): List<ExportNotice> {

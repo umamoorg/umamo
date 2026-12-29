@@ -32,8 +32,7 @@ import kotlin.math.abs
  * loop.  The hover loop holds no stroke, so it still keys on the axis.  A plain class rather than a data
  * class: lambda equality is meaningless, and the holder is rebuilt every recomposition anyway.
  *
- * The gesture callbacks do not name the row: a lane binds its own to them, and the ruler, which has none, runs the same
- * loop.
+ * Gesture callbacks omit the row so lanes can bind their own row while the ruler shares the same loop.
  *
  * @property Function? onMarkClick     Invoked when a click lands on a mark, with whether Shift was held.
  * @property Function? onTrackScrub    Invoked as an empty-track drag moves, with the gesture's Shift state.
@@ -271,12 +270,12 @@ internal suspend fun PointerInputScope.trackLaneGestureLoop(
 }
 
 /**
- * The ruler's scrub loop: a lane with no marks, so every press on it scrubs.
+ * Runs the ruler scrub loop (a mark-less track lane where every press scrubs).
  *
- * @param State<TrackAxis>          axis         The domain, read per event so a zoom or pan mid-stroke does not end it.
- * @param Float                     markRadiusPx The strip's end inset, in pixels, which is the lanes' below it.
- * @param Float                     touchSlop    How far a press must travel before the playhead follows it.
- * @param State<TrackLaneCallbacks> callbacks    The owner's scrub callbacks, read at each use.
+ * @param State<TrackAxis>          axis         Domain axis, read per event so mid-stroke zoom/pan stays active.
+ * @param Float                     markRadiusPx Horizontal end inset in pixels, matching lanes below.
+ * @param Float                     touchSlop    Drag threshold before scrubbing begins.
+ * @param State<TrackLaneCallbacks> callbacks    Owner scrub callbacks.
  */
 internal suspend fun PointerInputScope.trackRulerScrubLoop(
 	axis: State<TrackAxis>,

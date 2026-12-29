@@ -23,96 +23,96 @@ import org.umamo.runtime.model.PuppetModel
 import org.umamo.runtime.model.channelGridsOf
 
 /**
- * Where along the parameter pasted keys land.
+ * Where pasted keys land along the target parameter.
  *
- * @property String choiceKey The key the strip's Position row stores for it.
+ * @property String choiceKey Key stored for the settings strip's Position row.
  */
 enum class KeyPastePosition(val choiceKey: String) {
-	/** The first key at the parameter's current value, and the rest at their distances from it. */
+	/** Places the first key at the parameter's current value, preserving relative spacing. */
 	AtPlayhead("atPlayhead"),
 
-	/** Each key at the value it was copied from. */
+	/** Places each key at its copied value. */
 	OriginalValues("originalValues"),
 
 	/**
-	 * Each key as far along the parameter's range as it was along the one it was copied from, the minimum at the minimum
-	 * and the maximum at the maximum.  The defaults need not meet, so the pose at rest can change.
+	 * Maps each key proportionally from the source parameter's range to the target parameter's range.  Defaults need not
+	 * align, so the rest pose may shift.
 	 */
 	ScaleToRange("scaleToRange"),
 }
 
 /**
- * What a paste does with the keys a track already has.  One right where a pasted key lands is overwritten either way.
+ * How pasted keys combine with existing keys on the target track.  Existing keys at exact landing values are always
+ * overwritten.
  *
- * @property String choiceKey The key the strip's Merge row stores for it.
+ * @property String choiceKey Key stored for the settings strip's Merge row.
  */
 enum class KeyPasteMerge(val choiceKey: String) {
-	/** The others stay. */
+	/** Preserves existing keys at other values. */
 	Mix("mix"),
 
-	/** The ones between the first and the last pasted key are removed. */
+	/** Removes existing keys strictly between the first and last pasted keys. */
 	ReplaceRange("replaceRange"),
 }
 
-/** Why a copied key was not pasted. */
+/** Reason a copied key was skipped during paste. */
 enum class KeyLeftOutReason {
-	/** It would land outside the parameter's range, where no pose could reach it. */
+	/** Lands outside the target parameter's range. */
 	OutOfRange,
 
-	/** The object is gone. */
+	/** Target object no longer exists. */
 	ObjectGone,
 
-	/** The keys are from another document, and none of the selected objects has the id of theirs. */
+	/** Copied from another document and no selected object shares this owner's id. */
 	NotSelected,
 
-	/** The parameter is gone. */
+	/** Target parameter no longer exists. */
 	ParameterGone,
 
-	/** The keys are from another document, and the parameter by that id is a blend shape's here and was not there, or the other way around. */
+	/** Copied from another document and the parameter with the same id has a different kind. */
 	OtherParameterKind,
 
-	/** The object has no such value, or no shape at all. */
+	/** Target object lacks the channel or shape track. */
 	NoSuchTrack,
 
-	/** The object has another number of points, another lattice size, or another kind of shape. */
+	/** Target shape has a different vertex count, lattice size, or geometry kind. */
 	OtherShape,
 
-	/** The object has another parent, so its stored positions are measured from something else. */
+	/** Target object has a different parent deformer coordinate space. */
 	OtherParent,
 
-	/** The parameter has no range, or one of the two tracks has holes in its grid. */
+	/** Target parameter has no range, or either track grid is sparse. */
 	NotKeyable,
 
-	/** Another of the pasted keys lands so close to it that no pose could tell the two apart. */
+	/** Lands within [EPS_KEY] of another pasted key. */
 	TooClose,
 }
 
 /**
- * Keys that were not pasted.
+ * Summary of keys skipped during paste.
  *
- * @property KeyLanding       landing Where they were meant to go.
- * @property Int              count   How many they are.
- * @property KeyLeftOutReason reason  Why.
+ * @property KeyLanding       landing Intended destination.
+ * @property Int              count   Number of skipped keys.
+ * @property KeyLeftOutReason reason  Skip reason.
  */
 class KeysLeftOut(val landing: KeyLanding, val count: Int, val reason: KeyLeftOutReason)
 
 /**
- * A parameter the copied keys vary with and the track they went to does not.  They were read at the one value the
- * parameter was at when they were copied.
+ * Records a source parameter absent from the target track, sampled at the copy-time pose.
  *
- * @property KeyLanding  landing     Where the keys went.
- * @property ParameterId parameterId The parameter.
- * @property Float       value       What it was at.
+ * @property KeyLanding  landing     Destination where the keys landed.
+ * @property ParameterId parameterId Sampled parameter.
+ * @property Float       value       Parameter value at copy time.
  */
 class KeysReadAtValue(val landing: KeyLanding, val parameterId: ParameterId, val value: Float)
 
 /**
- * What a paste of keys did.
+ * Result of pasting keys into a model.
  *
- * @property PuppetModel           model       The model with the keys in it, or the one it was run on when they change nothing.
- * @property List                  landed      Each pasted key as its track, its parameter, and its ordinal there.
- * @property List<KeysLeftOut>     leftOut     The keys that were not pasted.
- * @property List<KeysReadAtValue> readAtValue The parameters whose effect on the copied keys was not carried over.
+ * @property PuppetModel           model       Updated model, or the original model if unchanged.
+ * @property List                  landed      Landed keys as (track, parameter, key ordinal) triples.
+ * @property List<KeysLeftOut>     leftOut     Skipped keys.
+ * @property List<KeysReadAtValue> readAtValue Source parameters collapsed to their copy-time values.
  */
 class PastedKeys(
 	val model: PuppetModel,
@@ -122,21 +122,18 @@ class PastedKeys(
 )
 
 /**
- * Pastes copied keys where [landings] says.
+ * Pastes copied keys into this model at [landings].
  *
- * On the track and the parameter they were copied from, a key is put back as it was, at every key of the track's other
- * parameters.  On another parameter of that track, and for a shape on another object, what is added is the change the key
- * makes: how it differs from the copied track at the parameter's default.  So what the track already does with its other
- * parameters stays, and another object keeps its place.  Any other value on another object is the copied one, because a
- * copied show or hide has to show or hide whatever the object did before.  An object of another document is another
- * object, also when it has the same id.
+ * On the exact source track and parameter, keys overwrite their full slices directly.  On another parameter of that
+ * track, or for shape keys on another object, the delta from the source parameter's default is added.  Channel keys on
+ * another object copy their absolute values.  Objects from another document are treated as distinct even when ids match.
  *
- * @param KeyCopy          copy     The copied keys.
- * @param List<KeyLanding> landings Where they are to go ([keyLandingsFor]).
- * @param Pose             playhead The pose the editor shows.
- * @param KeyPastePosition position Where along the parameter they land.
- * @param KeyPasteMerge    merge    What happens to the keys already there.
- * @return PastedKeys What the paste did.
+ * @param KeyCopy          copy     Copied keys.
+ * @param List<KeyLanding> landings Destinations from [keyLandingsFor].
+ * @param Pose             playhead Current editor pose.
+ * @param KeyPastePosition position Placement mode along the target parameter.
+ * @param KeyPasteMerge    merge    Merge mode for existing keys.
+ * @return PastedKeys Result of the paste operation.
  */
 fun PuppetModel.withKeysPasted(
 	copy: KeyCopy,
@@ -168,7 +165,7 @@ fun PuppetModel.withKeysPasted(
 			landing.keys.values.mapNotNull { value ->
 				val wanted =
 					when (position) {
-						// Measured from the playhead, so the first key lands exactly on it.
+						// Offset from the playhead so the first key lands on it.
 						KeyPastePosition.AtPlayhead -> playheadAt(parameter.id) + (value - firstValue)
 
 						KeyPastePosition.OriginalValues -> value
@@ -211,12 +208,12 @@ fun PuppetModel.withKeysPasted(
 }
 
 /**
- * Why the keys of [landing] cannot go where it says at all, or null when they can.
+ * Returns the reason [landing] cannot be pasted, or null if it is valid.
  *
- * @param KeyLanding     landing   The landing.
- * @param Parameter?     parameter Its parameter in this model, or null when it is gone.
- * @param TrackForms<*>? forms     Its track in this model, or null when there is none.
- * @return KeyLeftOutReason? The reason, or null.
+ * @param KeyLanding     landing   Destination entry.
+ * @param Parameter?     parameter Target parameter, or null if missing.
+ * @param TrackForms<*>? forms     Target track forms, or null if missing.
+ * @return KeyLeftOutReason? Refusal reason, or null.
  */
 private fun PuppetModel.refusalOf(landing: KeyLanding, parameter: Parameter?, forms: TrackForms<*>?): KeyLeftOutReason? {
 	val copiedFit = landing.keys.fit
@@ -236,20 +233,20 @@ private fun PuppetModel.refusalOf(landing: KeyLanding, parameter: Parameter?, fo
 }
 
 /**
- * [value] when a key can be there.  One past an end by no more than a pose can tell apart is on it.
+ * Clamps [value] to this parameter's range if within [EPS_KEY], or returns null if outside.
  *
- * @param Float value The value.
- * @return Float? The value to key, or null when it is outside the range.
+ * @param Float value Candidate key value.
+ * @return Float? Clamped value, or null.
  */
 private fun Parameter.valueInRange(value: Float): Float? = if (value > min - EPS_KEY && value < max + EPS_KEY) value.coerceIn(min, max) else null
 
 /**
- * The value as far along this parameter's range as [value] is along [source]'s.  Two equal ranges give [value] itself, and
- * so does a source with no range, which has nothing to scale by.
+ * Maps [value] proportionally from [source]'s range onto this parameter's range.  Returns [value] unchanged if ranges
+ * match or [source] is not animatable.
  *
- * @param Parameter source The parameter the value is of.
- * @param Float     value  The value.
- * @return Float The value on this parameter, outside its range when [value] is outside the source's.
+ * @param Parameter source Source parameter.
+ * @param Float     value  Source key value.
+ * @return Float Scaled value, possibly outside this parameter's range.
  */
 private fun Parameter.valueScaledFrom(source: Parameter, value: Float): Float {
 	if (!source.isAnimatable || (source.min == min && source.max == max)) {
@@ -258,28 +255,28 @@ private fun Parameter.valueScaledFrom(source: Parameter, value: Float): Float {
 
 	val fraction = (value - source.min) / (source.max - source.min)
 
-	// Weighted this way around, both ends come out exact.
+	// Interpolate from both endpoints so min and max remain exact.
 	return min * (1f - fraction) + max * fraction
 }
 
 /**
- * What a paste did to one track.
+ * Result of pasting keys into one track.
  *
- * @property PuppetModel?      model      The model with the track in it, or null when the paste changed nothing.
- * @property List<Int>         keyIndices The ordinals of the pasted keys.
- * @property List<ParameterId> readAtCopy The parameters the copied keys were read at the copy's pose for.
+ * @property PuppetModel?      model      Updated model, or null if unchanged.
+ * @property List<Int>         keyIndices Ordinals of pasted keys.
+ * @property List<ParameterId> readAtCopy Source parameters sampled at the copy-time pose.
  */
 private class TrackPaste(val model: PuppetModel?, val keyIndices: List<Int>, val readAtCopy: List<ParameterId>)
 
 /**
- * Pastes the keys of [landing] on this track.
+ * Pastes [landing]'s keys onto this track.
  *
- * @param KeyCopy       copy         The copy they are from.
- * @param KeyLanding    landing      The landing, whose shape or channel is known to fit.
- * @param Parameter     parameter    The parameter they go on.
- * @param List          destinations Each key's value on the copied track, with the value it lands at.
- * @param KeyPasteMerge merge        What happens to the keys already there.
- * @return TrackPaste? What was done, or null when the track cannot be keyed on the parameter.
+ * @param KeyCopy       copy         Source key copy.
+ * @param KeyLanding    landing      Validated destination entry.
+ * @param Parameter     parameter    Target parameter.
+ * @param List          destinations Pairs of (copied value, destination value).
+ * @param KeyPasteMerge merge        Merge mode for existing keys.
+ * @return TrackPaste? Track paste result, or null if the track cannot be keyed on [parameter].
  */
 private fun <TForm> TrackForms<TForm>.keysPasted(
 	copy: KeyCopy,
@@ -297,8 +294,7 @@ private fun <TForm> TrackForms<TForm>.keysPasted(
 
 	for ((copiedValue, destination) in destinations) {
 		val inserted = working.withKeyInserted(parameter.id, destination, interpolator)
-		// The nearest key and not the one at the destination: a key too close to another is not inserted, since no pose
-		// could tell the two apart, and then that other one is the key to overwrite.
+		// A destination within EPS_KEY of an existing key is not inserted, so overwrite that nearest key instead.
 		val keyIndex = nearestKeyIndex(inserted.axes[axisIndex].keys, destination)
 
 		working = inserted.withSliceWritten(axisIndex, keyIndex, interpolator) { valueAt -> source.formAt(copiedValue, valueAt) } ?: return null
@@ -324,12 +320,12 @@ private fun <TForm> TrackForms<TForm>.keysPasted(
 }
 
 /**
- * What a pasted key holds at each combination of the track's other parameters.
+ * Resolves the form values written into each cell of a pasted key slice.
  *
- * @property TrackForms<TForm> track     The track that gets the keys, as it was before the paste.
- * @property KeyCopy           copy      The copy.
- * @property KeyLanding        landing   Where the keys go.
- * @property Parameter         parameter The parameter that gets them.
+ * @property TrackForms<TForm> track     Target track before the paste.
+ * @property KeyCopy           copy      Source key copy.
+ * @property KeyLanding        landing   Destination entry.
+ * @property Parameter         parameter Target parameter.
  */
 private class PasteSource<TForm>(
 	private val track: TrackForms<TForm>,
@@ -340,19 +336,16 @@ private class PasteSource<TForm>(
 	private val copiedParameter = landing.keys.parameter
 	private val addsChange = if (landing.isOwnTrack) parameter.id != copiedParameter.id else landing.track is KeyformTrackRef.Geometry
 
-	/**
-	 * The copied track's keys, which hold this track's form type: a landing keeps the channel, and a shape goes only to
-	 * one of its own size and kind.
-	 */
+	/** Validated to match [track]'s form type by [refusalOf]. */
 	@Suppress("UNCHECKED_CAST")
 	private val copiedGrid = landing.keys.grid as KeyformGrid<TForm>
 
 	/**
-	 * The form to store in one cell of the pasted key.
+	 * Computes the form to store in one cell of the pasted key.
 	 *
-	 * @param Float    copiedValue Where the key was on the copied parameter.
-	 * @param Function valueAt     The cell's value on each parameter the track is keyed on, and null for any other.
-	 * @return TForm? The form, or null when one of the grids has no form there.
+	 * @param Float    copiedValue Value on the copied parameter.
+	 * @param Function valueAt     Maps each axis parameter id to the cell's value, or null for absent parameters.
+	 * @return TForm? Computed form, or null if unavailable.
 	 */
 	fun formAt(copiedValue: Float, valueAt: (ParameterId) -> Float?): TForm? {
 		val copied = copiedFormAt(copiedValue, valueAt) ?: return null
@@ -373,18 +366,18 @@ private class PasteSource<TForm>(
 	}
 
 	/**
-	 * What the copied track holds at [copiedValue] and the cell's other values.
+	 * Evaluates the copied grid at [copiedValue] and the cell's remaining parameter values.
 	 *
-	 * @param Float    copiedValue The value on the copied parameter.
-	 * @param Function valueAt     The cell's value on each parameter the pasted track is keyed on, and null for any other.
-	 * @return TForm? The form, or null when the grid has none there.
+	 * @param Float    copiedValue Value on the copied parameter.
+	 * @param Function valueAt     Maps each target-grid parameter id to the cell's value, or null.
+	 * @return TForm? Evaluated form, or null if unavailable.
 	 */
 	private fun copiedFormAt(copiedValue: Float, valueAt: (ParameterId) -> Float?): TForm? =
 		copiedGrid.formAt(track.interpolator) { id ->
 			when (id) {
 				copiedParameter.id -> copiedValue
 
-				// The parameter being keyed is where the keys go and not where they are read.
+				// Read the target parameter at default because it is the destination axis here.
 				parameter.id -> parameter.default
 
 				else -> valueAt(id) ?: copy.pose.getValue(id)
@@ -393,12 +386,11 @@ private class PasteSource<TForm>(
 }
 
 /**
- * The form this grid blends to at one value on each of its parameters, one parameter at a time.  Past an axis's last key
- * the last key holds.
+ * Evaluates this grid at [valueAt] by collapsing one axis at a time, clamping past axis endpoints.
  *
- * @param FormInterpolator interpolator Blends two neighboring forms.
- * @param Function         valueAt      The value on each parameter.
- * @return TForm? The form, or null when the grid has a hole there.
+ * @param FormInterpolator interpolator Form blender.
+ * @param Function         valueAt      Value lookup per parameter id.
+ * @return TForm? Evaluated form, or null if a cell is missing.
  */
 private fun <TForm> KeyformGrid<TForm>.formAt(interpolator: FormInterpolator<TForm>, valueAt: (ParameterId) -> Float): TForm? {
 	var working = this
@@ -413,14 +405,13 @@ private fun <TForm> KeyformGrid<TForm>.formAt(interpolator: FormInterpolator<TFo
 }
 
 /**
- * This grid with every form at one key of an axis replaced.
+ * Returns a copy of this grid with every cell at [keyIndex] on [axisIndex] replaced by [formFor].
  *
- * @param Int              axisIndex    The axis.
- * @param Int              keyIndex     The key's ordinal on it.
- * @param FormInterpolator interpolator Tells whether a form is the one already there.
- * @param Function         formFor      The form for a cell, given its value on each parameter of the grid and null for any
- *   other.  Null when there is none, which refuses the whole write.
- * @return KeyformGrid? The grid, this one when every form is already there, or null when the write was refused.
+ * @param Int              axisIndex    Target axis index.
+ * @param Int              keyIndex     Target key ordinal on that axis.
+ * @param FormInterpolator interpolator Equality check for unchanged forms.
+ * @param Function         formFor      Supplies the replacement form for a cell, or null to abort the write.
+ * @return KeyformGrid? Updated grid, this grid if unchanged, or null if aborted.
  */
 private fun <TForm> KeyformGrid<TForm>.withSliceWritten(
 	axisIndex: Int,
@@ -454,18 +445,18 @@ private fun <TForm> KeyformGrid<TForm>.withSliceWritten(
 }
 
 /**
- * This grid without the keys of [parameterId] that lie between the lowest and the highest of [kept] and are none of them.
+ * Removes keys on [parameterId] strictly between the minimum and maximum of [kept] that are not in [kept].
  *
- * @param ParameterId parameterId The axis.
- * @param List<Float> kept        The keys to keep, each by its exact value.
- * @return KeyformGrid The grid.
+ * @param ParameterId parameterId Target axis parameter id.
+ * @param List<Float> kept        Exact key values to preserve.
+ * @return KeyformGrid Updated grid.
  */
 private fun <TForm> KeyformGrid<TForm>.withKeysBetweenRemoved(parameterId: ParameterId, kept: List<Float>): KeyformGrid<TForm> {
 	val axisIndex = axisIndexOf(parameterId)
 	val lowest = kept.min()
 	val highest = kept.max()
 
-	// From the top down, so that no removal renumbers a key still to be looked at.
+	// Remove descending so earlier indices stay valid.
 	return axes[axisIndex].keys.indices.reversed().fold(this) { grid, keyIndex ->
 		val value = axes[axisIndex].keys[keyIndex]
 

@@ -15,36 +15,33 @@ import org.umamo.edit.clipboard.holdsOnlyBones
 import org.umamo.render.SourceArtRasters
 
 /**
- * Supplies the application's [EditorClipboard].  Defaults to a standalone one, so a shell hosted without the app still
- * copies and pastes.
+ * Provides the application [EditorClipboard], defaulting to a standalone instance for tests and embedded shells.
  */
 val LocalEditorClipboard = staticCompositionLocalOf { EditorClipboard() }
 
 /**
- * What Copy keeps for Paste.  It holds one thing at a time: a new copy replaces the last, whatever kind either is.
+ * In-app clipboard holding one copied item at a time across documents, separate from the OS text clipboard.
  *
- * It belongs to the application and not to a document, so it outlasts the one it was filled from, and what it holds
- * must never lead back to a session.  It may lead to the document's art, but only until the document closes
- * ([releaseDocument]).  It is apart from the operating system's clipboard, which is for text.
+ * Stored items must not retain a reference to an [EditorSession]; art references from a closing document are
+ * detached by [releaseDocument].
  *
- * @property ClipboardSharing? sharing Passes copies between the running editors, or null for one that keeps its copies to
- *   itself.
- * @property ClipboardContent? content What was copied last, or null when nothing was.
+ * @property ClipboardSharing? sharing Cross-window clipboard sync, or null for process-local copies.
+ * @property ClipboardContent? content Most recent copied item, or null when empty.
  */
 class EditorClipboard internal constructor(internal val sharing: ClipboardSharing? = null) {
 	var content: ClipboardContent? by mutableStateOf(null)
 
 	/**
-	 * Keeps what was just copied, in place of what was kept before, for the other running editors too.
+	 * Replaces the current clipboard content and shares it with other running editor instances.
 	 *
-	 * @param ClipboardContent copied What was copied.
+	 * @param ClipboardContent copied The item to store.
 	 */
 	fun hold(copied: ClipboardContent) {
 		content = copied
 		sharing?.share(copied)
 	}
 
-	/** Takes over what another editor copied, if that is newer than what is kept.  Its contents are read when they are pasted. */
+	/** Checks the shared clipboard for a newer copy from another editor; payload reading is deferred until paste. */
 	internal suspend fun lookForNewerCopy() {
 		when (val found = sharing?.newerCopy()) {
 			is FoundCopy.Readable -> {
@@ -60,10 +57,10 @@ class EditorClipboard internal constructor(internal val sharing: ClipboardSharin
 	}
 
 	/**
-	 * Reads a copy another editor made, and keeps it unless something else has been copied since.
+	 * Loads a shared copy and stores it if [held] is still the current clipboard entry.
 	 *
-	 * @param ClipboardContent.InFile held The copy.
-	 * @return ClipboardContent? What was copied, or null when it cannot be read.
+	 * @param ClipboardContent.InFile held The pending shared copy reference.
+	 * @return ClipboardContent? The loaded copy, or null if unreadable.
 	 */
 	internal suspend fun read(held: ClipboardContent.InFile): ClipboardContent? {
 		val copied = sharing?.contentOf(held) ?: return null
@@ -76,51 +73,51 @@ class EditorClipboard internal constructor(internal val sharing: ClipboardSharin
 	}
 
 	/**
-	 * Changes what is kept along with [objects], unless something else has been copied since.
+	 * Updates the stored entry for [objects] if it is still the current clipboard content.
 	 *
-	 * @param ObjectCopy objects The copied objects.
-	 * @param Function   change  Given what is held with them now, what to hold.
+	 * @param ObjectCopy objects Target copied objects.
+	 * @param Function   change  Transform applied to the current [ClipboardContent.Objects].
 	 */
 	fun update(objects: ObjectCopy, change: (ClipboardContent.Objects) -> ClipboardContent.Objects) {
 		(content as? ClipboardContent.Objects)?.takeIf { held -> held.objects === objects }?.let { held -> content = change(held) }
 	}
 }
 
-/** The kinds of thing that can be copied, which is what decides where they can be pasted. */
+/** Kinds of clipboard payloads, controlling where each can be pasted. */
 @Serializable
 enum class CopiedKind {
 	/** Parts, drawables, warps, and bones. */
 	@SerialName("objects")
 	Objects,
 
-	/** Bones and nothing else, which can also be pasted while bones are edited. */
+	/** Bones only; also valid to paste during bone editing. */
 	@SerialName("bones")
 	Bones,
 
-	/** Keys of the keyform sheet. */
+	/** Keyform sheet keys. */
 	@SerialName("keys")
 	Keys,
 
-	/** Vertices of a mesh. */
+	/** Mesh vertices and faces. */
 	@SerialName("vertices")
 	Vertices,
 }
 
-/** One thing the clipboard can hold. */
+/** A clipboard payload. */
 sealed interface ClipboardContent {
-	/** The document it was copied from. */
+	/** Source document key. */
 	val document: DocumentKey
 
-	/** What kind of thing it is. */
+	/** Payload category. */
 	val kind: CopiedKind
 
 	/**
 	 * Copied parts, drawables, warps, and bones.
 	 *
-	 * @property ObjectCopy       objects   The objects.
-	 * @property DocumentKey      document  The document they were copied from.
-	 * @property SourceArtRasters art       The pixels of the tiles they are drawn from.
-	 * @property LastPaste?       lastPaste The last paste of them, or null before the first.
+	 * @property ObjectCopy       objects   The copied objects.
+	 * @property DocumentKey      document  Source document key.
+	 * @property SourceArtRasters art       Pixels of the referenced tiles.
+	 * @property LastPaste?       lastPaste Most recent paste of these objects, or null.
 	 */
 	data class Objects(
 		val objects: ObjectCopy,
@@ -131,20 +128,19 @@ sealed interface ClipboardContent {
 		override val kind: CopiedKind = if (objects.holdsOnlyBones) CopiedKind.Bones else CopiedKind.Objects
 
 		/**
-		 * What the last paste made of each copied object, for a paste into [into].
+		 * Returns the source-to-pasted mapping from the previous paste into [into], or empty otherwise.
 		 *
-		 * @param DocumentKey into The document being pasted into.
-		 * @return Map<SelectionTarget, SelectionTarget> The pasted objects by what each was copied from, or empty when the
-		 *   last paste was into another document or there was none.
+		 * @param DocumentKey into Target document key.
+		 * @return Map<SelectionTarget, SelectionTarget> Mapping from copied objects to pasted objects, or empty.
 		 */
 		fun lastPastedIn(into: DocumentKey): Map<SelectionTarget, SelectionTarget> = lastPaste?.takeIf { paste -> paste.document === into }?.copies.orEmpty()
 	}
 
 	/**
-	 * Copied keys of the keyform sheet.
+	 * Copied keyform sheet keys.
 	 *
-	 * @property KeyCopy     keys     The keys.
-	 * @property DocumentKey document The document they were copied from.
+	 * @property KeyCopy     keys     The copied keys.
+	 * @property DocumentKey document Source document key.
 	 */
 	data class Keys(
 		val keys: KeyCopy,
@@ -154,10 +150,10 @@ sealed interface ClipboardContent {
 	}
 
 	/**
-	 * Copied vertices of a mesh, and the faces among them.
+	 * Copied mesh vertices, faces, and edges.
 	 *
-	 * @property VertexCopy  vertices The vertices.
-	 * @property DocumentKey document The document they were copied from.
+	 * @property VertexCopy  vertices The copied vertices.
+	 * @property DocumentKey document Source document key.
 	 */
 	data class Vertices(
 		val vertices: VertexCopy,
@@ -167,12 +163,11 @@ sealed interface ClipboardContent {
 	}
 
 	/**
-	 * Something copied in another running editor, or before this one was started, that has not been read yet.
+	 * Unread copy written by another editor process or a previous session.
 	 *
-	 * It is always from another document, even when this editor has the same file open, because nothing says what either
-	 * changed since.
+	 * Treated as a foreign document even if the same file is open locally, because unsaved edits cannot be ruled out.
 	 *
-	 * @property ClipboardIndex index What the shared clipboard says of it.
+	 * @property ClipboardIndex index Index entry from the shared clipboard.
 	 */
 	class InFile internal constructor(internal val index: ClipboardIndex) : ClipboardContent {
 		override val document: DocumentKey = DocumentKey()
@@ -182,10 +177,10 @@ sealed interface ClipboardContent {
 }
 
 /**
- * What one paste made.  Its ids mean nothing outside the document it was made in.
+ * Result of a paste operation.  Its ids are scoped to [document].
  *
- * @property DocumentKey                           document The document it was made in.
- * @property Map<SelectionTarget, SelectionTarget> copies   The pasted objects by what each was copied from.
+ * @property DocumentKey                           document Target document key.
+ * @property Map<SelectionTarget, SelectionTarget> copies   Mapping from copied objects to pasted objects.
  */
 data class LastPaste(
 	val document: DocumentKey,

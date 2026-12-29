@@ -54,8 +54,8 @@ import kotlin.time.TestTimeSource
 import kotlin.time.TimeSource
 
 /**
- * Pins how what is copied in one editor gets to the others.  Two clipboards over one folder stand for two running editors,
- * and a new one over it for an editor started later.
+ * Verifies cross-editor clipboard sharing through a shared directory.
+ * Two clipboards over one directory model two running editors; a new one models a later launch.
  */
 class ClipboardSharingTest {
 	private val fileSystem = FakeFileSystem()
@@ -83,14 +83,14 @@ class ClipboardSharingTest {
 		awaitWrite()
 	}
 
-	/** What this editor would paste, read if it has to be. */
+	/** Returns the held objects, reading from disk first if needed. */
 	private suspend fun EditorClipboard.pasted(): ClipboardContent.Objects? = (content as? ClipboardContent.InFile)?.let { held -> read(held) }?.let { copied -> assertIs<ClipboardContent.Objects>(copied) } ?: content as? ClipboardContent.Objects
 
 	private fun namesIn(copied: ClipboardContent.Objects?): List<String> = copied?.objects?.model?.drawables.orEmpty().map { drawable -> drawable.name }
 
 	private fun documentsInCache(): List<Path> = fileSystem.list(cache).filter { path -> path.name.endsWith(".uma") || ".tmp-" in path.name }
 
-	/** How many errors have been logged since [block] started. */
+	/** Returns error messages logged while running [block]. */
 	private suspend fun errorsLoggedBy(block: suspend () -> Unit): List<String> {
 		val before = UmamoLog.entries.value.size
 		block()
@@ -125,7 +125,7 @@ class ClipboardSharingTest {
 			assertSame(read, other.content, "it is read once")
 		}
 
-	/** Which deformers were copied, their order, and the active one are not in the document. */
+	/** Preserves selected deformer ids, order, and active target stored in the index sidecar. */
 	@Test
 	fun copiedDeformersKeepWhatTheirDocumentDoesNotSay() =
 		runTest {
@@ -173,7 +173,7 @@ class ClipboardSharingTest {
 			assertSame<ClipboardContent?>(read, other.content)
 		}
 
-	/** They are all in the index, so nothing is waited for, and the art of the copy before is not left lying about. */
+	/** Vertices live inline in the index, so writing them drops the previous copy's document file. */
 	@Test
 	fun copiedVerticesReachTheOtherEditorWithoutADocument() =
 		runTest {
@@ -191,7 +191,7 @@ class ClipboardSharingTest {
 			assertContentEquals(intArrayOf(0, 1, 2), assertIs<ClipboardContent.Vertices>(other.read(held)).vertices.triangles)
 		}
 
-	/** Both windows may have the same file open, and nothing says what either changed since. */
+	/** Copies read from disk are always tagged as originating from another document. */
 	@Test
 	fun whatComesFromTheFileIsAlwaysFromAnotherDocument() =
 		runTest {
@@ -233,7 +233,7 @@ class ClipboardSharingTest {
 			assertEquals(listOf("arm", "leg"), namesIn(other.pasted()))
 		}
 
-	/** Read back, its own copy would become one from another document and lose its place among its originals. */
+	/** Reading back an editor's own copy would downgrade it to a cross-document copy. */
 	@Test
 	fun anEditorNeverTakesBackItsOwnCopy() =
 		runTest {
@@ -244,7 +244,7 @@ class ClipboardSharingTest {
 			here.lookForNewerCopy()
 			assertSame(copied, here.content)
 
-			// The index still being written is no reason either.
+			// An in-flight index write must not be read back either.
 			val next = copyOf("leg")
 			here.hold(next)
 			here.lookForNewerCopy()
@@ -300,7 +300,7 @@ class ClipboardSharingTest {
 			assertEquals(listOf("leg"), namesIn(other.pasted()))
 		}
 
-	/** Blocks its thread until [ended], and not for good, so that a test that fails meanwhile still ends. */
+	/** Spins until [ended] returns true, capped at 10 s so failing tests terminate. */
 	private fun blockUntil(ended: () -> Boolean) {
 		val started = TimeSource.Monotonic.markNow()
 
@@ -309,7 +309,7 @@ class ClipboardSharingTest {
 		}
 	}
 
-	/** An art that is read until it is told to end, and says when that has started and which tiles were asked for. */
+	/** Art source that blocks each decode until [ends] is set while recording requested tile ids. */
 	private inner class SlowArt {
 		@Volatile
 		var started = false
@@ -326,7 +326,7 @@ class ClipboardSharingTest {
 			}
 	}
 
-	/** Large art takes seconds, in which the other editor must neither paste the copy before nor wait for this one. */
+	/** A new copy's index is published before an earlier slow art write finishes. */
 	@Test
 	fun aNewCopyIsAnnouncedWhileTheOneBeforeIsStillBeingWritten() =
 		runTest {
@@ -353,7 +353,7 @@ class ClipboardSharingTest {
 			assertEquals(listOf("clipboard-${announced.index.id}.uma"), documentsInCache().map { path -> path.name })
 		}
 
-	/** The rest of a large copy's art is not read for nothing, which the next copy would have to wait for. */
+	/** Superseding a copy cancels remaining art reads so the next copy is not delayed. */
 	@Test
 	fun aCopyThatIsReplacedStopsReadingItsArt() =
 		runTest {
@@ -373,7 +373,7 @@ class ClipboardSharingTest {
 			assertTrue(slow.read.value.size < names.size, "${slow.read.value.size} of ${names.size} tiles were read")
 		}
 
-	/** The end of the first write must not be taken for the end of the second, which a quit waits for. */
+	/** The active write handle tracks the latest copy until its own write finishes. */
 	@Test
 	fun aCopyIsBeingWrittenUntilItsOwnWriteEnds() =
 		runTest {
@@ -394,7 +394,7 @@ class ClipboardSharingTest {
 			assertNull(here.sharing.writing)
 		}
 
-	/** A disk that takes as long as it is told to over the first document. */
+	/** File system that blocks opening the first document sink until [ends] is set. */
 	private inner class SlowDisk(disk: FileSystem) : ForwardingFileSystem(disk) {
 		@Volatile
 		var started = false
@@ -412,7 +412,7 @@ class ClipboardSharingTest {
 		}
 	}
 
-	/** Its document would appear after the older ones were deleted, and stay. */
+	/** Waits for an in-flight older document write so cleanup deletes it rather than leaving it orphaned. */
 	@Test
 	fun aDocumentWhoseLastBytesAreBeingWrittenIsWaitedForAndDeleted() =
 		runTest {
@@ -425,7 +425,7 @@ class ClipboardSharingTest {
 			}
 
 			here.hold(copyOf("leg"))
-			// The second write gets the time to end before the first, which it must not.
+			// Ensure the second write waits for the first instead of completing earlier.
 			withContext(Dispatchers.Default) { withTimeoutOrNull(300) { here.awaitWrite() } }
 			disk.ends = true
 			here.awaitWrite()
@@ -435,7 +435,7 @@ class ClipboardSharingTest {
 			assertEquals(listOf("clipboard-${newest.index.id}.uma"), documentsInCache().map { path -> path.name })
 		}
 
-	/** The write of a large copy may end after something else was copied in another window. */
+	/** Aborts writing a stale copy superseded by a newer copy from another editor. */
 	@Test
 	fun aCopyThatIsNoLongerTheNewestIsNotWritten() =
 		runTest {
@@ -477,7 +477,7 @@ class ClipboardSharingTest {
 			assertEquals(written, fileSystem.list(cache).associateWith { path -> fileSystem.read(path) { readByteString() } })
 		}
 
-	/** The folder also has files that are not the clipboard's, and what a process that was killed left behind. */
+	/** Cleanup removes only clipboard-owned and leftover temp files, leaving unrelated files intact. */
 	@Test
 	fun onlyTheClipboardsOwnFilesAreCleanedUp() =
 		runTest {
@@ -494,14 +494,14 @@ class ClipboardSharingTest {
 			assertTrue(left.none(leftover::contains), "$left")
 		}
 
-	/** A disk that takes no more bytes. */
+	/** File system that throws [IOException] on every sink open while [full] is true. */
 	private class FullDisk(disk: FileSystem) : ForwardingFileSystem(disk) {
 		var full = true
 
 		override fun sink(file: Path, mustCreate: Boolean): Sink = if (full) throw IOException("no space left") else super.sink(file, mustCreate)
 	}
 
-	/** What was copied before, there or here, is still in the file then, and must not come back over it. */
+	/** A failed write leaves the local copy active instead of restoring the older shared file. */
 	@Test
 	fun aCopyThatCannotBeWrittenIsStillPastedInItsOwnEditor() =
 		runTest {
@@ -526,7 +526,7 @@ class ClipboardSharingTest {
 			assertSame(copied, here.content)
 		}
 
-	/** Whatever goes wrong while the document is made, the editor goes on. */
+	/** Errors during document serialization abort the write without crashing the editor. */
 	@Test
 	fun runningOutOfMemoryEndsTheWriteAndNothingElse() =
 		runTest {
@@ -540,7 +540,7 @@ class ClipboardSharingTest {
 			assertTrue(documentsInCache().isEmpty())
 		}
 
-	/** Left out of the document, so that a paste says which objects have no art, as it does in the editor it was copied in. */
+	/** Unreadable tiles are omitted from the shared document so pasting reports the same missing-art notice. */
 	@Test
 	fun artThatCannotBeReadIsMissingInTheOtherEditorToo() =
 		runTest {
@@ -579,7 +579,7 @@ class ClipboardSharingTest {
 			assertEquals(listOf("arm"), namesIn(paste.await()))
 		}
 
-	/** However long ago it was copied: what counts is how long the rigger has waited. */
+	/** The five-second timeout counts wait time during paste, not the copy's age. */
 	@Test
 	fun aPasteGivesUpAfterFiveSeconds() =
 		runTest {
@@ -619,7 +619,7 @@ class ClipboardSharingTest {
 			assertEquals(listOf("leg"), namesIn(other.pasted()))
 		}
 
-	/** What was copied here meanwhile stays what the next paste pastes. */
+	/** A local copy made while reading from disk remains the active clipboard content. */
 	@Test
 	fun aCopyMadeDuringTheReadIsKept() =
 		runTest {
@@ -651,7 +651,7 @@ class ClipboardSharingTest {
 			assertTrue(logged.any { message -> "could not be read" in message }, "$logged")
 		}
 
-	/** A disk whose documents fill the memory. */
+	/** File system that throws an [Error] when opening `.uma` sources. */
 	private class HugeDocuments(disk: FileSystem) : ForwardingFileSystem(disk) {
 		override fun source(file: Path) = if (file.name.endsWith(".uma")) throw Error("the memory is full") else super.source(file)
 	}
@@ -668,7 +668,7 @@ class ClipboardSharingTest {
 			assertTrue(logged.any { message -> "the memory is full" in message }, "$logged")
 		}
 
-	/** An index that goes with another document names what that does not have. */
+	/** Rejects an index referencing objects missing from its accompanying document. */
 	@Test
 	fun anIndexThatDoesNotGoWithItsDocumentIsNotPasted() =
 		runTest {
@@ -686,7 +686,7 @@ class ClipboardSharingTest {
 			}
 		}
 
-	/** Nothing an older copy could be pasted from is left, and the paste is gray. */
+	/** An unreadable index clears the clipboard so an older copy cannot be pasted. */
 	@Test
 	fun anIndexThisEditorCannotReadLeavesNothingToPaste() =
 		runTest {
@@ -723,7 +723,7 @@ class ClipboardSharingTest {
 			}
 		}
 
-	/** What a later version adds to the same layout is left alone. */
+	/** Unknown JSON fields in the index are ignored for forward compatibility. */
 	@Test
 	fun membersThisEditorDoesNotKnowAreIgnored() =
 		runTest {
@@ -736,7 +736,7 @@ class ClipboardSharingTest {
 			assertIs<ClipboardContent.InFile>(other.content)
 		}
 
-	/** A disk whose index cannot be opened, as while Windows replaces it. */
+	/** File system that fails to open `clipboard.json` while [locked] is true. */
 	private class LockedIndex(disk: FileSystem) : ForwardingFileSystem(disk) {
 		var locked = true
 

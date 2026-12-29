@@ -11,13 +11,10 @@ import org.umamo.runtime.model.latticeDepthOf
 import org.umamo.runtime.model.valuesFor
 import kotlin.math.abs
 
-/** The smallest scale a ratio is taken from.  Below it the ratio says nothing about the size a bone was given. */
+/** Minimum scale used as a ratio denominator; below this, a scale ratio is unreliable. */
 private const val SMALLEST_SCALE = 1e-6f
 
-/**
- * The values a scalar or a color component of this channel can have.  A flag has none in between and is not measured
- * against it.
- */
+/** Valid range for a scalar or color component on this channel; flag channels have no intermediate values. */
 val FormChannel.valueRange: ClosedFloatingPointRange<Float>
 	get() =
 		when (this) {
@@ -33,51 +30,51 @@ val FormChannel.valueRange: ClosedFloatingPointRange<Float>
 		}
 
 /**
- * Adds the difference between two forms to a third, which is how a key keeps its effect where the shape or value it
- * started from is another one.
+ * Applies the relative change from one form to another onto a third form, preserving a key's effect when applied to a
+ * different base shape or value.
  *
  * @param TForm The form type.
  */
 internal interface FormAddition<TForm> {
 	/**
-	 * [onto] changed the way [to] differs from [from].  Where [onto] equals [from] the result is exactly [to].
+	 * Applies the change from [from] to [to] onto [onto].  Returns [to] directly when [onto] equals [from].
 	 *
-	 * @param TForm onto The form to change.
-	 * @param TForm from The form the difference is measured from.
-	 * @param TForm to   The form the difference leads to.
-	 * @return TForm The changed form.
+	 * @param TForm onto The base form to adjust.
+	 * @param TForm from The source form where the change starts.
+	 * @param TForm to   The source form where the change ends.
+	 * @return TForm The adjusted form.
 	 */
 	fun added(onto: TForm, from: TForm, to: TForm): TForm
 }
 
 /**
- * [onto] plus the step from [from] to [to].  Equal starts give [to] itself, which the sum could miss by its rounding.
+ * Adds `to - from` to [onto], returning [to] directly when [onto] == [from] to avoid rounding drift.
  *
- * @param Float onto The number to change.
- * @param Float from Where the step starts.
- * @param Float to   Where the step ends.
- * @return Float The changed number.
+ * @param Float onto The value to adjust.
+ * @param Float from Start of the delta.
+ * @param Float to   End of the delta.
+ * @return Float The adjusted value.
  */
 private fun stepAdded(onto: Float, from: Float, to: Float): Float = if (onto == from) to else onto + (to - from)
 
 /**
- * [stepAdded] over three arrays.  A shape can be stored with fewer numbers than its mesh has, and the missing ones are 0.
+ * Element-wise [stepAdded] over three arrays.  Missing entries in shorter source arrays default to 0.
  *
- * @param FloatArray onto The numbers to change.
- * @param FloatArray from Where each step starts.
- * @param FloatArray to   Where each step ends.
- * @return FloatArray The changed numbers.
+ * @param FloatArray onto The values to adjust.
+ * @param FloatArray from Start values of the delta.
+ * @param FloatArray to   End values of the delta.
+ * @return FloatArray The adjusted values.
  */
 private fun stepsAdded(onto: FloatArray, from: FloatArray, to: FloatArray): FloatArray =
 	FloatArray(onto.size) { componentIndex -> stepAdded(onto[componentIndex], from.getOrElse(componentIndex) { 0f }, to.getOrElse(componentIndex) { 0f }) }
 
-/** Adds a mesh's vertex offsets. */
+/** Adds mesh vertex deltas. */
 internal object MeshDeltaAddition : FormAddition<MeshDeltaForm> {
 	override fun added(onto: MeshDeltaForm, from: MeshDeltaForm, to: MeshDeltaForm): MeshDeltaForm =
 		MeshDeltaForm(stepsAdded(onto.positionDeltas, from.positionDeltas, to.positionDeltas))
 }
 
-/** Adds a lattice's control points and their depths. */
+/** Adds warp lattice control points and depths. */
 internal object WarpLatticeAddition : FormAddition<WarpLatticeForm> {
 	override fun added(onto: WarpLatticeForm, from: WarpLatticeForm, to: WarpLatticeForm): WarpLatticeForm {
 		val pointCount = onto.controlPoints.size / 2
@@ -92,7 +89,7 @@ internal object WarpLatticeAddition : FormAddition<WarpLatticeForm> {
 	}
 }
 
-/** Adds a bone's origin and angle, and multiplies its scale, so a bone of another size grows by the same share. */
+/** Adds bone origin and angle deltas, and multiplies scale ratios. */
 internal object RotationPivotAddition : FormAddition<RotationPivotForm> {
 	override fun added(onto: RotationPivotForm, from: RotationPivotForm, to: RotationPivotForm): RotationPivotForm =
 		RotationPivotForm(
@@ -109,9 +106,9 @@ internal object RotationPivotAddition : FormAddition<RotationPivotForm> {
 }
 
 /**
- * Adds a channel's values and holds the sum to what the channel can have.  A flag that differs turns the other one over.
+ * Adds channel value deltas clamped to the channel's valid range.  Differing flag values invert the target flag.
  *
- * @property FormChannel channel The channel the values are of.
+ * @property FormChannel channel The channel being updated.
  */
 internal class ChannelValueAddition(private val channel: FormChannel) : FormAddition<ChannelValue> {
 	override fun added(onto: ChannelValue, from: ChannelValue, to: ChannelValue): ChannelValue =
@@ -134,19 +131,19 @@ internal class ChannelValueAddition(private val channel: FormChannel) : FormAddi
 				ChannelValue.Flag(onto.flag != (from.flag != to.flag))
 			}
 
-			// Two kinds of value in one track is a malformed track, which keeps the kind it shows.
+			// Keep the existing value kind if a malformed track mixes value kinds.
 			else -> {
 				onto
 			}
 		}
 
 	/**
-	 * [stepAdded], held to the channel's range.  Equal starts give [to] as it is, even one an import left out of range.
+	 * [stepAdded] clamped to [channel]'s value range.  Returns [to] unmodified when [onto] == [from].
 	 *
-	 * @param Float onto The number to change.
-	 * @param Float from Where the step starts.
-	 * @param Float to   Where the step ends.
-	 * @return Float The changed number.
+	 * @param Float onto The value to adjust.
+	 * @param Float from Start of the delta.
+	 * @param Float to   End of the delta.
+	 * @return Float The adjusted value.
 	 */
 	private fun held(onto: Float, from: Float, to: Float): Float = if (onto == from) to else stepAdded(onto, from, to).coerceIn(channel.valueRange)
 }

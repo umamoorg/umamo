@@ -46,11 +46,10 @@ import org.umamo.ui.viewport.falloffLabel
 import org.umamo.ui.viewport.uv.PlacementParameterKeys
 
 /**
- * Maps an [org.umamo.edit.OperatorParameter.labelKey] to its localized row label.  Choice entry keys are
- * prefixed and resolved via [choiceLabel]; unmapped keys are returned verbatim so a newly added parameter
- * never renders blank.
+ * Maps an [org.umamo.edit.OperatorParameter.labelKey] to its localized row label.
+ * Choice keys are resolved via [choiceLabel]; unmapped keys are returned verbatim.
  *
- * @param String labelKey The parameter's stable label key.
+ * @param String labelKey Stable parameter label key.
  * @return String The localized label.
  */
 @Composable
@@ -96,9 +95,7 @@ internal fun operatorParameterLabel(labelKey: String): String =
 
 		MatchParameterKeys.THRESHOLD -> stringResource(Res.string.match_options_threshold)
 
-		// The transform rows share the placement rows' Move / Angle / Scale labels where the text is the
-		// same; the viewport's vertical axis is Z (Blender's axes: Y into the screen, Z up), so it has labels
-		// of its own.
+		// Reuses placement Move / Angle / Scale labels where the text matches; vertical axis is Z (Z up, Y into screen).
 		TransformParameterKeys.MOVE_X -> stringResource(Res.string.placement_options_move_x)
 
 		TransformParameterKeys.MOVE_Y -> stringResource(Res.string.placement_options_move_y)
@@ -241,14 +238,11 @@ internal fun operatorParameterLabel(labelKey: String): String =
 	}
 
 /**
- * Maps an [org.umamo.edit.OperatorParameter.labelKey] to the tooltip description shown on its row label.
+ * Maps an [org.umamo.edit.OperatorParameter.labelKey] to its tooltip description resource.
+ * Keyed by parameter key because shared display labels can have distinct meanings across operations.
  *
- * Keyed by parameter rather than display label, because two operations can share a label while meaning
- * different things (for example, Move Y in texture space vs. Move Z in viewport space).  Kept non-composable
- * so tests can verify that every parameter key has a description.
- *
- * @param String labelKey The parameter's stable label key.
- * @return StringResource? The description resource, or null for choice entries or unmapped keys.
+ * @param String labelKey Stable parameter label key.
+ * @return StringResource? The description resource, or null for choice entries and unmapped keys.
  */
 internal fun operatorParameterDescriptionRes(labelKey: String): StringResource? =
 	when (labelKey) {
@@ -353,12 +347,10 @@ internal fun operatorParameterDescriptionRes(labelKey: String): StringResource? 
 internal fun operatorParameterDescription(labelKey: String): String = operatorParameterDescriptionRes(labelKey)?.let { resource -> stringResource(resource) } ?: ""
 
 /**
- * Resolves the localized label for a prefixed choice entry key (falloff curve, rotation axis, depth surface,
- * To Shape target or cylinder axis, merge target, weight group subset, pasted keys' position or merge, pasted objects'
- * matching parameters, import anchor, or mesh preset).
+ * Resolves the localized label for a prefixed choice entry key.
  *
- * @param String labelKey The entry's label key.
- * @return String? The localized label, or null if the key does not match a known prefix.
+ * @param String labelKey Choice entry label key.
+ * @return String? The localized label, or null when the prefix is unknown.
  */
 @Composable
 private fun choiceLabel(labelKey: String): String? {

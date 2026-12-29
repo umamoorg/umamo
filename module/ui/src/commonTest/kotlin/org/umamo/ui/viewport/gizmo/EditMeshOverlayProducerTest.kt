@@ -228,7 +228,7 @@ class EditMeshOverlayProducerTest {
 		assertSame(before.meshes[1], after.meshes[1], "the other mesh keeps its entry")
 	}
 
-	/** An edge added between vertices the mesh already had leaves its triangle list as it was, and is still drawn and selected. */
+	/** An edge added between existing vertices leaves the triangle list unchanged and is still drawn and selected. */
 	@Test
 	fun aLooseEdgeAddedIsInTheCage() {
 		val producer = EditMeshOverlayProducer()
@@ -242,13 +242,13 @@ class EditMeshOverlayProducerTest {
 		assertEquals(2, flagOf(after, 1, 3), "the selected edge, active")
 	}
 
-	/** A mesh of edges alone has a wireframe, and one whose edge names a vertex it lacks is left out like any malformed mesh. */
+	/** A loose-edge-only mesh produces a wireframe; one with an out-of-range vertex index is omitted. */
 	@Test
 	fun aMeshOfLooseEdgesAloneHasAWireframe() {
 		val model = gizmoRigModel()
 		val selection = selectionOf(MeshSelectMode.Vertex, listOf(MeshElement.Vertex(0)))
 
-		/** The quad's object wireframe with its triangles gone and the given edges in their place. */
+		/** The quad's object wireframe with no triangles and the given loose edges. */
 		fun wireframeWith(vararg looseEdges: Int): MeshOverlay? {
 			val edgesAlone = withQuadMesh(model) { mesh -> DrawableMesh(mesh.positions, mesh.localPositions, mesh.uvs, IntArray(0), looseEdges) }
 

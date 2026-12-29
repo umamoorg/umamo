@@ -117,9 +117,8 @@ private fun <TDeformer : Deformer> CoverageTableBuilder<TDeformer>.deformerEntri
 }
 
 /**
- * Every model class's coverage table: the seven entity classes, then the value types the diff compares member by
- * member.  Types the diff compares with a data class's own equality need no table, since a property added to one is
- * compared without anyone placing it.
+ * Coverage tables for the seven entity classes and value types compared field-by-field by the diff.
+ * Types compared via data-class equality do not need entries.
  */
 internal object ModelDiffCoverageTables {
 	val puppetModel =

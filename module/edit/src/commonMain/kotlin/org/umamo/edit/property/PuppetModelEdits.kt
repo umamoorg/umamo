@@ -21,21 +21,16 @@ import org.umamo.runtime.model.screenColor
 import org.umamo.runtime.model.withDerivedRenderRoot
 
 /*
- * Pure property transforms over the immutable PuppetModel - a drawable's, a deformer's, a part's, or the
- * document's fields: each returns a new model that structurally shares every unchanged entity with its
- * input (a data class copy replaces only the touched list element), so producing a snapshot costs
- * O(changed spine), not O(model).  They never mutate their input, so they are trivially unit-testable and
- * safe to use as undo snapshots.  The mesh arrays, the target flags, the atlas placements, and the artwork
- * have transform files of their own; SessionPropertyEdits wraps these with history and change events.
+ * Pure copy-on-write property transforms for drawables, deformers, parts, and document fields.
+ * Session wrappers with undo/change events live in SessionPropertyEdits.
  */
 
 /**
- * Returns a copy of [this] with the drawable [id]'s color blend mode set to [mode], sharing every other
- * entity.  A no-op id (no such drawable, or the mode already matches) returns the same instance.
+ * Sets drawable [id]'s color blend mode to [mode].
  *
- * @param DrawableId id   The drawable to retarget.
+ * @param DrawableId id   The drawable id.
  * @param BlendMode  mode The new blend mode.
- * @return PuppetModel The model with that drawable's blend mode updated, or [this] if nothing changed.
+ * @return PuppetModel The updated model, or [this] if unchanged.
  */
 fun PuppetModel.withDrawableBlendMode(id: DrawableId, mode: BlendMode): PuppetModel {
 	val index = drawables.indexOfFirst { drawable -> drawable.id == id }
@@ -51,12 +46,11 @@ fun PuppetModel.withDrawableBlendMode(id: DrawableId, mode: BlendMode): PuppetMo
 }
 
 /**
- * Returns a copy of [this] with the drawable [id]'s alpha blend mode set to [mode], sharing every other
- * entity.  A no-op id (no such drawable, or the mode already matches) returns the same instance.
+ * Sets drawable [id]'s alpha blend mode to [mode].
  *
- * @param DrawableId     id   The drawable to retarget.
+ * @param DrawableId     id   The drawable id.
  * @param AlphaBlendMode mode The new alpha blend mode.
- * @return PuppetModel The model with that drawable's alpha blend mode updated, or [this] if nothing changed.
+ * @return PuppetModel The updated model, or [this] if unchanged.
  */
 fun PuppetModel.withDrawableAlphaBlendMode(id: DrawableId, mode: AlphaBlendMode): PuppetModel {
 	val index = drawables.indexOfFirst { drawable -> drawable.id == id }
@@ -72,12 +66,11 @@ fun PuppetModel.withDrawableAlphaBlendMode(id: DrawableId, mode: AlphaBlendMode)
 }
 
 /**
- * Returns a copy of [this] with the drawable [id]'s back-face culling set to [culling], sharing every
- * other entity.  A no-op id (no such drawable, or the flag already matches) returns the same instance.
+ * Sets drawable [id]'s back-face culling flag to [culling].
  *
- * @param DrawableId id      The drawable to retarget.
+ * @param DrawableId id      The drawable id.
  * @param Boolean    culling The new culling state.
- * @return PuppetModel The model with that drawable's culling updated, or [this] if nothing changed.
+ * @return PuppetModel The updated model, or [this] if unchanged.
  */
 fun PuppetModel.withDrawableCulling(id: DrawableId, culling: Boolean): PuppetModel {
 	val index = drawables.indexOfFirst { drawable -> drawable.id == id }
@@ -93,16 +86,11 @@ fun PuppetModel.withDrawableCulling(id: DrawableId, culling: Boolean): PuppetMod
 }
 
 /**
- * Returns a copy of [this] with the drawable [id]'s static opacity set to [opacity], sharing every other
- * entity.  A no-op id (no such drawable, or the value already matches) returns the same instance.
+ * Sets drawable [id]'s static opacity to [opacity].  Keyed opacity tracks shadow this value.
  *
- * Writes the STATIC only.  When the drawable keys opacity, the track shadows this and the edit is invisible
- * at any pose the track covers - which is why the Properties row routes a keyed channel's edit into the
- * pending-edit buffer instead of here.
- *
- * @param DrawableId id      The drawable to retarget.
+ * @param DrawableId id      The drawable id.
  * @param Float      opacity The new opacity.
- * @return PuppetModel The model with that drawable's opacity updated, or [this] if nothing changed.
+ * @return PuppetModel The updated model, or [this] if unchanged.
  */
 fun PuppetModel.withDrawableOpacity(id: DrawableId, opacity: Float): PuppetModel {
 	val index = drawables.indexOfFirst { drawable -> drawable.id == id }
@@ -118,16 +106,12 @@ fun PuppetModel.withDrawableOpacity(id: DrawableId, opacity: Float): PuppetModel
 }
 
 /**
- * Returns a copy of [this] with the drawable [id]'s static draw order set to [drawOrder], sharing every
- * other entity.  A no-op id (no such drawable, or the value already matches) returns the same instance.
+ * Sets drawable [id]'s static draw order to [drawOrder].  Does not re-derive renderRoot because
+ * drawable draw order is resolved per pose at render time.
  *
- * Deliberately does NOT re-derive the render root, unlike [withPartDrawOrder].  A part's draw order is
- * baked into the derived group tree; a drawable's is resolved per POSE at render time as its draw-order
- * channel's static, so the tree is unaffected and re-deriving would be wasted work on every edit.
- *
- * @param DrawableId id        The drawable to retarget.
+ * @param DrawableId id        The drawable id.
  * @param Float      drawOrder The new draw order.
- * @return PuppetModel The model with that drawable's draw order updated, or [this] if nothing changed.
+ * @return PuppetModel The updated model, or [this] if unchanged.
  */
 fun PuppetModel.withDrawableDrawOrder(id: DrawableId, drawOrder: Float): PuppetModel {
 	val index = drawables.indexOfFirst { drawable -> drawable.id == id }
@@ -143,15 +127,11 @@ fun PuppetModel.withDrawableDrawOrder(id: DrawableId, drawOrder: Float): PuppetM
 }
 
 /**
- * Returns a copy of [this] with drawable [id]'s static [FormChannel.MULTIPLY_COLOR] set to [color].
- * A no-op (missing drawable, or the color already set) returns the same instance.
+ * Sets drawable [id]'s static multiply color without touching keyform cells.
  *
- * Writes only the tint track's static, never the keyform cells, so authored per-keyform color animation
- * survives and the renderer's diffModel does not re-upload the drawable's geometry for a color change.
- *
- * @param DrawableId id    The drawable to retint.
+ * @param DrawableId id    The drawable id.
  * @param ColorRgb   color The new multiply color.
- * @return PuppetModel The model with that drawable's multiply color updated, or [this] if nothing changed.
+ * @return PuppetModel The updated model, or [this] if unchanged.
  */
 fun PuppetModel.withDrawableMultiplyColor(id: DrawableId, color: ColorRgb): PuppetModel {
 	val index = drawables.indexOfFirst { drawable -> drawable.id == id }
@@ -167,12 +147,11 @@ fun PuppetModel.withDrawableMultiplyColor(id: DrawableId, color: ColorRgb): Pupp
 }
 
 /**
- * Returns a copy of [this] with drawable [id]'s static [FormChannel.SCREEN_COLOR] set to [color]; see
- * [withDrawableMultiplyColor].
+ * Sets drawable [id]'s static screen color without touching keyform cells.
  *
- * @param DrawableId id    The drawable to retint.
+ * @param DrawableId id    The drawable id.
  * @param ColorRgb   color The new screen color.
- * @return PuppetModel The model with that drawable's screen color updated, or [this] if nothing changed.
+ * @return PuppetModel The updated model, or [this] if unchanged.
  */
 fun PuppetModel.withDrawableScreenColor(id: DrawableId, color: ColorRgb): PuppetModel {
 	val index = drawables.indexOfFirst { drawable -> drawable.id == id }
@@ -188,12 +167,11 @@ fun PuppetModel.withDrawableScreenColor(id: DrawableId, color: ColorRgb): Puppet
 }
 
 /**
- * Returns a copy of [this] with the drawable [id]'s mask-inversion flag set to [invert], sharing every
- * other entity.  A no-op id (no such drawable, or the flag already matches) returns the same instance.
+ * Sets drawable [id]'s mask-inversion flag to [invert].
  *
- * @param DrawableId id     The drawable to retarget.
- * @param Boolean    invert The new inverted-mask state.
- * @return PuppetModel The model with that drawable's mask inversion updated, or [this] if nothing changed.
+ * @param DrawableId id     The drawable id.
+ * @param Boolean    invert The new mask-inversion state.
+ * @return PuppetModel The updated model, or [this] if unchanged.
  */
 fun PuppetModel.withDrawableInvertMask(id: DrawableId, invert: Boolean): PuppetModel {
 	val index = drawables.indexOfFirst { drawable -> drawable.id == id }
@@ -209,19 +187,13 @@ fun PuppetModel.withDrawableInvertMask(id: DrawableId, invert: Boolean): PuppetM
 }
 
 /**
- * Returns a copy of [this] with the drawable [id] bound to the deformer [parentDeformerId] (null unbinds),
- * sharing every other entity.  A no-op id (no such drawable, or the binding already matches) returns the
- * same instance.  A drawable is deformed by, but never a child of, a deformer - so this is no tree surgery
- * and no render-order rederive.
+ * Rebinds drawable [id] to [parentDeformerId] (null unbinds).  Pass [localPositions] re-expressed in
+ * the new parent's space to preserve rest placement, or null to keep the existing base.
  *
- * The drawable's keyform-space base lives in its parent's space, so a rebinding that should leave the art
- * where it is passes the base re-expressed in the new parent's space as [localPositions] (the caller derives
- * it, since that takes the evaluator); with null the base is kept and the art follows the new parent.
- *
- * @param DrawableId  id               The drawable to rebind.
- * @param DeformerId? parentDeformerId The deformer that deforms it, or null to unbind.
- * @param FloatArray? localPositions   The base in the new parent's space, or null to keep the base.
- * @return PuppetModel The model with that binding updated, or [this] if nothing changed.
+ * @param DrawableId  id               The drawable id.
+ * @param DeformerId? parentDeformerId The parent deformer, or null to unbind.
+ * @param FloatArray? localPositions   Optional replacement base in the new parent's space.
+ * @return PuppetModel The updated model, or [this] if unchanged.
  */
 fun PuppetModel.withDrawableParentDeformer(id: DrawableId, parentDeformerId: DeformerId?, localPositions: FloatArray?): PuppetModel {
 	val index = drawables.indexOfFirst { drawable -> drawable.id == id }
@@ -237,13 +209,12 @@ fun PuppetModel.withDrawableParentDeformer(id: DrawableId, parentDeformerId: Def
 }
 
 /**
- * This drawable bound to [parentDeformerId], its base replaced by [localPositions] when that is one of the
- * mesh's length.  The canvas mesh is kept: the art does not move on the canvas.  A skin's influence of the new
- * parent is dropped ([withoutInfluencesOf]), since the parent carries that weight itself.
+ * Rebinds this drawable to [parentDeformerId], dropping any skin influence for the new parent and
+ * replacing localPositions when [localPositions] matches the mesh length.
  *
- * @param DeformerId? parentDeformerId The new parent, or null.
- * @param FloatArray? localPositions   The base in the new parent's space, or null to keep the base.
- * @return Drawable The drawable.
+ * @param DeformerId? parentDeformerId The new parent deformer, or null.
+ * @param FloatArray? localPositions   Optional replacement base in the new parent's space.
+ * @return Drawable The updated drawable.
  */
 internal fun Drawable.rebound(parentDeformerId: DeformerId?, localPositions: FloatArray?): Drawable {
 	val mesh = mesh
@@ -257,11 +228,11 @@ internal fun Drawable.rebound(parentDeformerId: DeformerId?, localPositions: Flo
 }
 
 /**
- * This drawable with its skin's influences of the given deformers dropped: their weight goes back to the parent,
- * and a skin left with no influence goes with them.
+ * Drops skin influences for [deformerIds], returning their weight to the parent and clearing the skin
+ * if no influences remain.
  *
- * @param Set<DeformerId> deformerIds The deformers whose influences are dropped.
- * @return Drawable The drawable, or this instance when its skin names none of them.
+ * @param Set<DeformerId> deformerIds Deformers whose influences are removed.
+ * @return Drawable The updated drawable, or [this] if unchanged.
  */
 internal fun Drawable.withoutInfluencesOf(deformerIds: Set<DeformerId>): Drawable {
 	val binding = skin ?: return this
@@ -275,12 +246,11 @@ internal fun Drawable.withoutInfluencesOf(deformerIds: Set<DeformerId>): Drawabl
 }
 
 /**
- * Returns a copy of [this] with the drawable [id]'s clip-mask list replaced by [maskedBy], sharing every
- * other entity.  A no-op id (no such drawable, or the list already matches) returns the same instance.
+ * Replaces drawable [id]'s clip-mask list with [maskedBy].
  *
- * @param DrawableId id       The drawable whose masks change.
- * @param List       maskedBy The drawables whose alpha now clips it.
- * @return PuppetModel The model with that mask list updated, or [this] if nothing changed.
+ * @param DrawableId id       The drawable id.
+ * @param List       maskedBy Drawables whose alpha clips this drawable.
+ * @return PuppetModel The updated model, or [this] if unchanged.
  */
 fun PuppetModel.withDrawableMaskedBy(id: DrawableId, maskedBy: List<DrawableId>): PuppetModel {
 	val index = drawables.indexOfFirst { drawable -> drawable.id == id }
@@ -296,14 +266,11 @@ fun PuppetModel.withDrawableMaskedBy(id: DrawableId, maskedBy: List<DrawableId>)
 }
 
 /**
- * Returns a copy of [this] with the deformer [id] bound to the organizational part [partId] (null clears
- * it), sharing every other entity.  A no-op id (no such deformer, or the binding already matches) returns
- * the same instance.  The part reference is loose - no Part.children entry corresponds to it - so this is a
- * flat field write; the copy is per-subtype because Deformer is a sealed interface.
+ * Sets deformer [id]'s organizational part binding to [partId] (null clears it).
  *
- * @param DeformerId id     The deformer to rebind.
- * @param PartId?    partId The part that owns it, or null to clear.
- * @return PuppetModel The model with that binding updated, or [this] if nothing changed.
+ * @param DeformerId id     The deformer id.
+ * @param PartId?    partId The owning part id, or null.
+ * @return PuppetModel The updated model, or [this] if unchanged.
  */
 fun PuppetModel.withDeformerPart(id: DeformerId, partId: PartId?): PuppetModel {
 	val index = deformers.indexOfFirst { deformer -> deformer.id == id }
@@ -323,15 +290,11 @@ fun PuppetModel.withDeformerPart(id: DeformerId, partId: PartId?): PuppetModel {
 }
 
 /**
- * Returns a copy of [this] with the deformer [id]'s static opacity set to [opacity], sharing every other
- * entity.  A no-op id (no such deformer, or the value already matches) returns the same instance.
+ * Sets deformer [id]'s static opacity (cascading multiplicatively to descendants at render time).
  *
- * A deformer's render channels CASCADE onto every drawable beneath it - they compose by product at render
- * time - so this is a different lever from setting each of those drawables' own opacity.
- *
- * @param DeformerId id      The deformer to retarget.
+ * @param DeformerId id      The deformer id.
  * @param Float      opacity The new opacity.
- * @return PuppetModel The model with that deformer's opacity updated, or [this] if nothing changed.
+ * @return PuppetModel The updated model, or [this] if unchanged.
  */
 fun PuppetModel.withDeformerOpacity(id: DeformerId, opacity: Float): PuppetModel =
 	withDeformerRewritten(id, { deformer -> deformer.opacity == opacity }) { deformer ->
@@ -342,12 +305,11 @@ fun PuppetModel.withDeformerOpacity(id: DeformerId, opacity: Float): PuppetModel
 	}
 
 /**
- * Returns a copy of [this] with the deformer [id]'s static multiply color set to [color], sharing every
- * other entity.  A no-op id (no such deformer, or the value already matches) returns the same instance.
+ * Sets deformer [id]'s static multiply color.
  *
- * @param DeformerId id    The deformer to retarget.
+ * @param DeformerId id    The deformer id.
  * @param ColorRgb   color The new multiply color.
- * @return PuppetModel The model with that deformer's multiply color updated, or [this] if unchanged.
+ * @return PuppetModel The updated model, or [this] if unchanged.
  */
 fun PuppetModel.withDeformerMultiplyColor(id: DeformerId, color: ColorRgb): PuppetModel =
 	withDeformerRewritten(id, { deformer -> deformer.multiplyColor == color }) { deformer ->
@@ -358,12 +320,11 @@ fun PuppetModel.withDeformerMultiplyColor(id: DeformerId, color: ColorRgb): Pupp
 	}
 
 /**
- * Returns a copy of [this] with the deformer [id]'s static screen color set to [color], sharing every
- * other entity.  A no-op id (no such deformer, or the value already matches) returns the same instance.
+ * Sets deformer [id]'s static screen color.
  *
- * @param DeformerId id    The deformer to retarget.
+ * @param DeformerId id    The deformer id.
  * @param ColorRgb   color The new screen color.
- * @return PuppetModel The model with that deformer's screen color updated, or [this] if unchanged.
+ * @return PuppetModel The updated model, or [this] if unchanged.
  */
 fun PuppetModel.withDeformerScreenColor(id: DeformerId, color: ColorRgb): PuppetModel =
 	withDeformerRewritten(id, { deformer -> deformer.screenColor == color }) { deformer ->
@@ -374,14 +335,11 @@ fun PuppetModel.withDeformerScreenColor(id: DeformerId, color: ColorRgb): Puppet
 	}
 
 /**
- * Returns a copy of [this] with the ROTATION deformer [id]'s static horizontal reflection set to [flip].
+ * Sets rotation deformer [id]'s static horizontal flip flag.
  *
- * A no-op (no such deformer, a warp - which has no reflection - or the value already matches) returns the
- * same instance.
- *
- * @param DeformerId id   The deformer to retarget.
- * @param Boolean    flip The new reflection state.
- * @return PuppetModel The model with that deformer's flip updated, or [this] if nothing changed.
+ * @param DeformerId id   The deformer id.
+ * @param Boolean    flip The new flip state.
+ * @return PuppetModel The updated model, or [this] if missing, a warp, or unchanged.
  */
 fun PuppetModel.withDeformerFlipX(id: DeformerId, flip: Boolean): PuppetModel =
 	withDeformerRewritten(id, { deformer -> deformer !is Deformer.Rotation || deformer.flipX == flip }) { deformer ->
@@ -389,11 +347,11 @@ fun PuppetModel.withDeformerFlipX(id: DeformerId, flip: Boolean): PuppetModel =
 	}
 
 /**
- * Returns a copy of [this] with the ROTATION deformer [id]'s static vertical reflection set to [flip].
+ * Sets rotation deformer [id]'s static vertical flip flag.
  *
- * @param DeformerId id   The deformer to retarget.
- * @param Boolean    flip The new reflection state.
- * @return PuppetModel The model with that deformer's flip updated, or [this] if nothing changed.
+ * @param DeformerId id   The deformer id.
+ * @param Boolean    flip The new flip state.
+ * @return PuppetModel The updated model, or [this] if missing, a warp, or unchanged.
  */
 fun PuppetModel.withDeformerFlipY(id: DeformerId, flip: Boolean): PuppetModel =
 	withDeformerRewritten(id, { deformer -> deformer !is Deformer.Rotation || deformer.flipY == flip }) { deformer ->
@@ -401,16 +359,12 @@ fun PuppetModel.withDeformerFlipY(id: DeformerId, flip: Boolean): PuppetModel =
 	}
 
 /**
- * The shared deformer-rewrite skeleton: find, refuse a no-op, copy-on-write.
+ * Shared copy-on-write helper for updating a single deformer.
  *
- * Deformer is a sealed interface with no shared copy, so every static setter would otherwise repeat the
- * same find / guard / toMutableList dance around a two-branch when.  Factored so adding a subtype is one
- * compile error per op rather than a silently unhandled branch.
- *
- * @param DeformerId id      The deformer to rewrite.
- * @param Function   isNoOp  True when the edit would change nothing, or does not apply to this subtype.
- * @param Function   rewrite Produces the replacement deformer.
- * @return PuppetModel The rewritten model, or [this] when the edit was a no-op.
+ * @param DeformerId id      The deformer id.
+ * @param Function   isNoOp  Returns true if the edit does not apply or changes nothing.
+ * @param Function   rewrite Produces the updated deformer.
+ * @return PuppetModel The updated model, or [this] on a no-op.
  */
 private inline fun PuppetModel.withDeformerRewritten(
 	id: DeformerId,
@@ -430,13 +384,11 @@ private inline fun PuppetModel.withDeformerRewritten(
 }
 
 /**
- * Returns a copy of [this] with the rotation deformer [id]'s base angle set to [angle], sharing every
- * other entity.  A no-op (no such deformer, a warp deformer - which has no base angle - or the angle
- * already matches) returns the same instance.
+ * Sets rotation deformer [id]'s base angle in degrees.
  *
- * @param DeformerId id    The deformer to retarget.
+ * @param DeformerId id    The deformer id.
  * @param Float      angle The new base angle in degrees.
- * @return PuppetModel The model with that deformer's base angle updated, or [this] if nothing changed.
+ * @return PuppetModel The updated model, or [this] if missing, a warp, or unchanged.
  */
 fun PuppetModel.withDeformerBaseAngle(id: DeformerId, angle: Float): PuppetModel {
 	val index = deformers.indexOfFirst { deformer -> deformer.id == id }
@@ -458,13 +410,11 @@ fun PuppetModel.withDeformerBaseAngle(id: DeformerId, angle: Float): PuppetModel
 }
 
 /**
- * Returns a copy of [this] with the bone [id]'s length set to [length] and its own envelope scaled with it
- * ([withLength]), sharing every other entity.  A no-op (no such deformer, a warp deformer - which has no length - or
- * the length already matches) returns the same instance.
+ * Sets bone [id]'s length and scales any custom envelope proportionally via [withLength].
  *
- * @param DeformerId id     The bone to change.
- * @param Float      length The new length, in the bone's own space; a negative one is taken as none.
- * @return PuppetModel The model with that bone's length updated, or [this] if nothing changed.
+ * @param DeformerId id     The bone id.
+ * @param Float      length New length in the bone's own space (clamped to >= 0).
+ * @return PuppetModel The updated model, or [this] if missing, a warp, or unchanged.
  */
 fun PuppetModel.withBoneLength(id: DeformerId, length: Float): PuppetModel {
 	val index = deformers.indexOfFirst { deformer -> deformer.id == id }
@@ -487,11 +437,11 @@ fun PuppetModel.withBoneLength(id: DeformerId, length: Float): PuppetModel {
 }
 
 /**
- * This bone at a new length, with an envelope of its own scaled by as much, so that it keeps its shape around the bone.
- * A bone that shrinks to no length, or grows from none, has no shape to keep and goes back to the default envelope.
+ * Returns a copy with [length] (clamped to >= 0) and any custom envelope scaled proportionally.
+ * Resets the envelope to default when scaling from or to zero length.
  *
- * @param Float length The new length, in the bone's own space; a negative one is taken as none.
- * @return Deformer.Rotation The bone, or this one when the length is the one it has.
+ * @param Float length New length in the bone's own space.
+ * @return Deformer.Rotation The updated bone, or [this] if unchanged.
  */
 fun Deformer.Rotation.withLength(length: Float): Deformer.Rotation {
 	val clamped = length.coerceAtLeast(0f)
@@ -500,7 +450,7 @@ fun Deformer.Rotation.withLength(length: Float): Deformer.Rotation {
 		return this
 	}
 
-	// From no length the factor is infinite.
+	// Scaling from zero length produces an infinite factor.
 	val factor = clamped / this.length
 	val scaled =
 		envelope?.takeIf { factor > 0f && factor.isFinite() }?.let { own ->
@@ -511,12 +461,10 @@ fun Deformer.Rotation.withLength(length: Float): Deformer.Rotation {
 }
 
 /**
- * This model with the sizes of bones' envelopes set.  A bone whose envelope already has its sizes, by its own or by
- * default, is left as it is, so a bone keeps the default until a size really changes.
+ * Updates bone envelopes for the given bone ids, leaving bones whose effective envelope matches unchanged.
  *
- * @param Map<DeformerId, BoneEnvelope> envelopeByBone The new sizes per bone, in the bone's own space; a negative one is
- *   taken as none, and an id that names no bone is passed over.
- * @return PuppetModel The model with the envelopes, or this one when nothing changed.
+ * @param Map<DeformerId, BoneEnvelope> envelopeByBone New envelope sizes per bone (dimensions clamped to >= 0).
+ * @return PuppetModel The updated model, or [this] if unchanged.
  */
 fun PuppetModel.withBoneEnvelopes(envelopeByBone: Map<DeformerId, BoneEnvelope>): PuppetModel {
 	val resized = LinkedHashMap<DeformerId, Deformer.Rotation>()
@@ -534,13 +482,11 @@ fun PuppetModel.withBoneEnvelopes(envelopeByBone: Map<DeformerId, BoneEnvelope>)
 }
 
 /**
- * Returns a copy of [this] with the warp deformer [id]'s FFD interpolation mode set to [quad], sharing
- * every other entity.  A no-op (no such deformer, a rotation deformer - which has no lattice - or the
- * flag already matches) returns the same instance.
+ * Sets warp deformer [id]'s quad-transform interpolation flag.
  *
- * @param DeformerId id   The deformer to retarget.
+ * @param DeformerId id   The deformer id.
  * @param Boolean    quad The new quad-transform state.
- * @return PuppetModel The model with that deformer's interpolation mode updated, or [this] if nothing changed.
+ * @return PuppetModel The updated model, or [this] if missing, a rotation deformer, or unchanged.
  */
 fun PuppetModel.withDeformerQuadTransform(id: DeformerId, quad: Boolean): PuppetModel {
 	val index = deformers.indexOfFirst { deformer -> deformer.id == id }
@@ -562,12 +508,11 @@ fun PuppetModel.withDeformerQuadTransform(id: DeformerId, quad: Boolean): Puppet
 }
 
 /**
- * Returns a copy of [this] with the part [id]'s guide-image (sketch) flag set to [sketch], sharing every
- * other entity.  A no-op id (no such part, or the flag already matches) returns the same instance.
+ * Sets part [id]'s guide-image (sketch) flag.
  *
- * @param PartId  id     The part to retarget.
+ * @param PartId  id     The part id.
  * @param Boolean sketch The new sketch state.
- * @return PuppetModel The model with that part's sketch flag updated, or [this] if nothing changed.
+ * @return PuppetModel The updated model, or [this] if unchanged.
  */
 fun PuppetModel.withPartSketch(id: PartId, sketch: Boolean): PuppetModel {
 	val index = parts.indexOfFirst { part -> part.id == id }
@@ -583,12 +528,11 @@ fun PuppetModel.withPartSketch(id: PartId, sketch: Boolean): PuppetModel {
 }
 
 /**
- * Returns a copy of [this] with the part [id]'s own draw order set to [order], sharing every other
- * entity.  A no-op id (no such part, or the value already matches) returns the same instance.
+ * Sets part [id]'s draw order and re-derives renderRoot.
  *
- * @param PartId id    The part to retarget.
+ * @param PartId id    The part id.
  * @param Int    order The new draw order.
- * @return PuppetModel The model with that part's draw order updated, or [this] if nothing changed.
+ * @return PuppetModel The updated model, or [this] if unchanged.
  */
 fun PuppetModel.withPartDrawOrder(id: PartId, order: Int): PuppetModel {
 	val index = parts.indexOfFirst { part -> part.id == id }
@@ -600,19 +544,16 @@ fun PuppetModel.withPartDrawOrder(id: PartId, order: Int): PuppetModel {
 	val updated = parts.toMutableList()
 	updated[index] = updated[index].copy(drawOrder = order)
 
-	// Draw order feeds the derived render tree (a part's group slot), so re-derive renderRoot or the
-	// renderer keeps sorting by the pre-edit order - the same reason every structural edit re-derives.
+	// Part draw order feeds the derived render tree.
 	return copy(parts = updated).withDerivedRenderRoot()
 }
 
 /**
- * Returns a copy of [this] with the part [id]'s rendering group mode set to [mode], sharing every other
- * entity.  Carries the whole mode value, so an Isolated switch and any composite sub-field edit go
- * through here alike.  A no-op id (no such part, or the mode already matches) returns the same instance.
+ * Sets part [id]'s rendering group mode and re-derives renderRoot.
  *
- * @param PartId        id   The part to retarget.
+ * @param PartId        id   The part id.
  * @param PartGroupMode mode The new group mode.
- * @return PuppetModel The model with that part's group mode updated, or [this] if nothing changed.
+ * @return PuppetModel The updated model, or [this] if unchanged.
  */
 fun PuppetModel.withPartGroupMode(id: PartId, mode: PartGroupMode): PuppetModel {
 	val index = parts.indexOfFirst { part -> part.id == id }
@@ -624,20 +565,16 @@ fun PuppetModel.withPartGroupMode(id: PartId, mode: PartGroupMode): PuppetModel 
 	val updated = parts.toMutableList()
 	updated[index] = updated[index].copy(groupMode = mode)
 
-	// Group mode decides whether the part is a render-tree boundary (Isolated/Grouped) or transparent
-	// (PassThrough hoists its children), so re-derive renderRoot or the plan keeps the old structure.
+	// Group mode determines whether the part is a render-tree boundary or pass-through.
 	return copy(parts = updated).withDerivedRenderRoot()
 }
 
 /**
- * Returns a copy of [this] with the part [id]'s latent compositing settings set to [composite], sharing
- * every other entity.  Stored independent of the part's group mode (so it survives a mode round-trip) and
- * applied only while the part is Isolated.  A no-op id (no such part, or the composite already matches)
- * returns the same instance.
+ * Sets part [id]'s compositing settings (applied while Isolated) and re-derives renderRoot.
  *
- * @param PartId        id        The part to retarget.
+ * @param PartId        id        The part id.
  * @param PartComposite composite The new composite settings.
- * @return PuppetModel The model with that part's composite updated, or [this] if nothing changed.
+ * @return PuppetModel The updated model, or [this] if unchanged.
  */
 fun PuppetModel.withPartComposite(id: PartId, composite: PartComposite): PuppetModel {
 	val index = parts.indexOfFirst { part -> part.id == id }
@@ -649,18 +586,16 @@ fun PuppetModel.withPartComposite(id: PartId, composite: PartComposite): PuppetM
 	val updated = parts.toMutableList()
 	updated[index] = updated[index].copy(composite = composite)
 
-	// resolvedComposite bakes the composite into RenderGroup.composite at derive time (masked-by parts
-	// expanded), so re-derive renderRoot or the renderer re-reads the pre-edit blend/opacity/colors/masks.
+	// Composite settings are baked into RenderGroup.composite during derive.
 	return copy(parts = updated).withDerivedRenderRoot()
 }
 
 /**
- * Returns a copy of [this] with the document canvas size set to [width] x [height] in world units,
- * sharing the rest of the model.  A no-op (both dimensions already match) returns the same instance.
+ * Sets the document canvas dimensions in world units.
  *
  * @param Float width  The new canvas width.
  * @param Float height The new canvas height.
- * @return PuppetModel The model with the canvas resized, or [this] if nothing changed.
+ * @return PuppetModel The updated model, or [this] if unchanged.
  */
 fun PuppetModel.withCanvasSize(width: Float, height: Float): PuppetModel {
 	if (canvasWidth == width && canvasHeight == height) {
@@ -671,12 +606,11 @@ fun PuppetModel.withCanvasSize(width: Float, height: Float): PuppetModel {
 }
 
 /**
- * Returns a copy of [this] with the world origin set to ([x], [z]) in world space, sharing the rest of
- * the model.  A no-op (both coordinates already match) returns the same instance.
+ * Sets the world origin in world space.
  *
  * @param Float x The new world-origin x.
  * @param Float z The new world-origin z (up).
- * @return PuppetModel The model with the world origin moved, or [this] if nothing changed.
+ * @return PuppetModel The updated model, or [this] if unchanged.
  */
 fun PuppetModel.withWorldOrigin(x: Float, z: Float): PuppetModel {
 	if (worldOriginX == x && worldOriginZ == z) {
@@ -687,11 +621,10 @@ fun PuppetModel.withWorldOrigin(x: Float, z: Float): PuppetModel {
 }
 
 /**
- * Returns a copy of [this] with the runtime-compatibility target set to [target], sharing the rest
- * of the model.  A no-op (the target already matches) returns the same instance.
+ * Sets the runtime-compatibility target.
  *
  * @param RuntimeTarget target The new runtime target.
- * @return PuppetModel The model with the target set, or [this] if nothing changed.
+ * @return PuppetModel The updated model, or [this] if unchanged.
  */
 fun PuppetModel.withRuntimeTarget(target: RuntimeTarget): PuppetModel {
 	if (runtimeTarget == target) {
@@ -702,11 +635,10 @@ fun PuppetModel.withRuntimeTarget(target: RuntimeTarget): PuppetModel {
 }
 
 /**
- * This model displaying from its source artwork rather than from the packed atlas, or itself when the
- * mode already matches.
+ * Toggles whether the model renders from source artwork or from the packed atlas.
  *
- * @param Boolean fromSourceLayers True to display from the source artwork, false from the atlas.
- * @return PuppetModel The model with the display mode applied.
+ * @param Boolean fromSourceLayers True to render from source artwork, false from the atlas.
+ * @return PuppetModel The updated model, or [this] if unchanged.
  */
 fun PuppetModel.withSourceLayerDisplay(fromSourceLayers: Boolean): PuppetModel {
 	if (rendersFromSourceLayers == fromSourceLayers) {

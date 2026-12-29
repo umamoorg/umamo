@@ -31,7 +31,7 @@ import kotlin.test.assertNotNull
 import kotlin.test.assertSame
 import kotlin.test.assertTrue
 
-/** Pins Copy and Paste of vertices as commands: when each applies in Edit mode, and what each says and leaves. */
+/** Verifies vertex Copy and Paste commands in Edit mode. */
 class VertexClipboardCommandsTest {
 	private val rig = StructureTestRig
 	private val left = DrawableId("left")
@@ -39,7 +39,7 @@ class VertexClipboardCommandsTest {
 	private val clipboardIds = listOf("edit.cut", "edit.copy", "edit.paste")
 	private val overViewport = HoveredSurface("viewport", SpaceKind.Viewport2D)
 
-	/** One window with the pointer over [hovered], and the commands over whichever session is open. */
+	/** Test window holding the hovered surface, clipboard, and command registry. */
 	private class Window(var hovered: HoveredSurface?) {
 		val clipboard = EditorClipboard()
 		val scrubCancel = ScrubCancelController()
@@ -56,13 +56,13 @@ class VertexClipboardCommandsTest {
 
 	private fun EditorSession.vertexCountOf(id: DrawableId): Int = assertNotNull(model.value.meshOf(id)).vertexCount
 
-	/** Selects [vertices] of [active], in an Edit session over [owners]. */
+	/** Selects [vertices] on [active] in an Edit session over [owners]. */
 	private fun EditorSession.select(active: DrawableId, vertices: List<Int>, owners: List<DrawableId> = listOf(active)) {
 		val owner = ElementOwner.Drawable(active)
 		setMeshSelection(MeshSelection(owners = owners.map { id -> ElementOwner.Drawable(id) }, activeOwner = owner, elementsByOwner = mapOf(owner to vertices.mapTo(LinkedHashSet<MeshElement>()) { vertexIndex -> MeshElement.Vertex(vertexIndex) })))
 	}
 
-	/** An Edit session over both plain drawables of the rig, with every vertex of the left one selected. */
+	/** Edit session over both plain drawables, with every vertex of the left drawable selected. */
 	private fun editing(): EditorSession =
 		rig.sessionSelecting(rig.drawable("right"), rig.drawable("left")).apply {
 			setMode(EditorMode.Edit)
@@ -95,7 +95,7 @@ class VertexClipboardCommandsTest {
 		assertSame(before, session.model.value)
 	}
 
-	/** Copy takes the active mesh's vertices alone, as Duplicate does, so with none on it there is nothing to copy. */
+	/** Copy only reads the active mesh, matching Duplicate. */
 	@Test
 	fun copyAppliesOnlyWithAVertexOfTheActiveMeshSelected() {
 		val session = editing()
@@ -120,7 +120,7 @@ class VertexClipboardCommandsTest {
 		assertSame(before, session.model.value)
 	}
 
-	/** They go into the active mesh, whichever they are from, and into the one of another puppet. */
+	/** Vertices paste into the active mesh regardless of origin, including another puppet. */
 	@Test
 	fun pasteAppliesWithAnyMeshActive() {
 		val session = editing()
@@ -146,7 +146,7 @@ class VertexClipboardCommandsTest {
 		assertEquals(6, elsewhere.vertexCountOf(left))
 	}
 
-	/** A mesh with the same id in another puppet is not theirs, so the paste goes by that puppet's world origin. */
+	/** A matching id in another puppet is a distinct mesh, so paste offsets from that puppet's world origin. */
 	@Test
 	fun fromAnotherPuppetTheyKeepTheirDistanceFromTheWorldOrigin() {
 		val window = Window(overViewport)
@@ -160,7 +160,7 @@ class VertexClipboardCommandsTest {
 		assertEquals(listOf(positions[0] + 50f, positions[1] + 20f), positions.slice(6..7), "canvas y runs down")
 	}
 
-	/** There the pointer is on keys or objects, which these commands leave alone in Edit mode. */
+	/** Keyform sheets and Outliner rows target keys or objects, so vertex clipboard commands stay unavailable there. */
 	@Test
 	fun noneAppliesOverAKeyformSheetOrOnAnOutlinerRow() {
 		val session = editing()

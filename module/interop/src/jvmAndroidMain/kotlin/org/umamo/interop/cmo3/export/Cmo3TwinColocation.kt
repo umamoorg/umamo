@@ -6,14 +6,11 @@ import org.umamo.runtime.model.PuppetModel
 import kotlin.math.roundToLong
 
 /**
- * Co-locates the canvas meshes of baked atlas twins before fresh-graph synthesis.
+ * Co-locates canvas meshes of baked atlas twins before fresh-graph synthesis.
  *
- * A .moc3 bake packs mirrored duplicates as ONE atlas slot - the same page, uvs, and triangles -
- * sampled by drawables that the deformer chain shows at different places.  The MOC3 import derives
- * each canvas mesh from the default pose, so such a twin arrives with a canvas mesh at its displayed
- * place (a mirrored twin's is the exact mirror of its partner's).  The CMO3 model-image web cannot
- * carry that: a CModelImage has a single canvas placement, so a shared material at two placements
- * loses every twin but one in the editor's source-image mode.
+ * A `.moc3` bake can pack mirrored duplicates into a single atlas slot sampled at different canvas
+ * placements.  Because a CMO3 `CModelImage` holds only one canvas placement, co-locating twins onto a
+ * shared representative prevents Cubism's source-image mode from dropping the extra placements.
  */
 internal object Cmo3TwinColocation {
 	/** The co-located inputs for the fresh-graph pipeline. */
@@ -50,17 +47,16 @@ internal object Cmo3TwinColocation {
 	}
 
 	/**
-	 * Gives every further canvas placement of a shared atlas slot the representative placement's canvas
-	 * mesh, so each slot reaches the image chain with a single placement.
+	 * Replaces each secondary placement's canvas mesh with the slot representative's canvas mesh.
 	 *
-	 * The representative is the slot's first placement, in drawable order, whose fit keeps orientation,
-	 * so the shared material holds the art upright; when every placement mirrors, it is the first
-	 * placement.  A drawable's keyform base, uvs, and indices are never touched.
+	 * Prefers the first orientation-preserving placement in drawable order so the shared material stays
+	 * upright; falls back to the first placement if all are mirrored.  Keyform bases, UVs, and indices
+	 * remain unchanged.
 	 *
-	 * @param PuppetModel puppet                The model to convert; mesh.positions is the canvas editable mesh.
-	 * @param List        pages                 The atlas pages, in model3 texture order; only their sizes are read.
-	 * @param Map         pageIndexByDrawableId Each drawable id's atlas page index.
-	 * @return Result The (possibly) co-located puppet and the drawables whose canvas mesh moved.
+	 * @param PuppetModel puppet                Model to convert; `mesh.positions` is the canvas editable mesh.
+	 * @param List        pages                 Atlas pages in model3 texture order (only dimensions are read).
+	 * @param Map         pageIndexByDrawableId Atlas page index per drawable id.
+	 * @return Result The co-located puppet and the ids of drawables whose canvas mesh moved.
 	 */
 	fun colocate(
 		puppet: PuppetModel,

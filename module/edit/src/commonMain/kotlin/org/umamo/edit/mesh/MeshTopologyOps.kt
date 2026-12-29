@@ -6,13 +6,10 @@ import org.umamo.runtime.model.DrawableMesh
 import org.umamo.runtime.model.looseEdgesOf
 import kotlin.math.abs
 
-/** The share of a cut, or of an edge it crosses, too short to tell from nothing. */
+/** Threshold below which a cut parameter or crossing offset is treated as endpoint-coincident. */
 private const val CUT_EPSILON = 1e-4f
 
-/**
- * Where a merge's surviving vertex lands (Blender's Merge menu): the merged vertices' centroid, or the
- * first / last vertex of the selection order.
- */
+/** Target position for a vertex merge's surviving vertex. */
 enum class MergeTarget {
 	AtCenter,
 	AtFirst,
@@ -20,13 +17,10 @@ enum class MergeTarget {
 }
 
 /**
- * One topology operation's outcome, ready for the session to commit: the mesh edit plus the elements
- * that should be selected afterwards (the duplicated copies, the merge survivor, the rip copies, the
- * cut path).  Null from a builder means the operation refused (nothing applicable, or a degenerate
- * geometry it will not guess at).
+ * Result of a topology op builder: the replacement mesh edit and the post-edit selection elements.
  *
  * @property MeshTopologyEdit edit        The mesh edit to commit.
- * @property Set<MeshElement> newElements The elements selected after the edit (the new topology's ids).
+ * @property Set<MeshElement> newElements Elements to select after the edit.
  */
 class TopologyOpResult(
 	val edit: MeshTopologyEdit,
@@ -34,22 +28,19 @@ class TopologyOpResult(
 )
 
 /**
- * Pure builders for the topology operations (Shift+D duplicate, M merge, V rip, J connect): each reads
- * one mesh and produces a [TopologyOpResult] for [withMeshTopologyEdit] to commit, or null to refuse.
- * They never touch the model - the session's commitMeshTopology is the single mutation path.
+ * Pure builders for mesh topology operations (duplicate, merge, rip, and connect).
+ * Each returns a [TopologyOpResult] for [withMeshTopologyEdit], or null to refuse.
  */
 object MeshTopologyOps {
 	/**
-	 * Duplicates the covered vertices and the given faces and edges between them in place, the copies appended
-	 * after the existing vertices and selected, ready for the auto-grab that follows a Blender Shift+D.
-	 * An edge that is no side of a copied face is copied as a loose edge.  Refuses (null) when nothing is covered.
+	 * Duplicates [coveredVertices] and the given [triangles] and [edges] in place.
+	 * Edges not belonging to a copied face are kept as loose edges.
 	 *
-	 * @param DrawableMesh mesh            The mesh to duplicate within.
-	 * @param Set<Int>     coveredVertices The vertices the selection covers.
-	 * @param IntArray     triangles       The faces to duplicate, three of [coveredVertices] each.
-	 * @param IntArray     edges           The edges to duplicate, two of [coveredVertices] each.  Those of [triangles] may be
-	 *   among them.
-	 * @return TopologyOpResult? The edit + the copies as the new selection, or null.
+	 * @param DrawableMesh mesh            The source mesh.
+	 * @param Set<Int>     coveredVertices Vertex indices covered by the selection.
+	 * @param IntArray     triangles       Face indices to duplicate (three vertices per face).
+	 * @param IntArray     edges           Edge indices to duplicate (two vertices per edge).
+	 * @return TopologyOpResult? The edit and copied-vertex selection, or null if nothing is covered.
 	 */
 	fun duplicateElements(mesh: DrawableMesh, coveredVertices: Set<Int>, triangles: IntArray, edges: IntArray): TopologyOpResult? {
 		val orderedCovered = coveredVertices.filter { vertexIndex -> vertexIndex in 0 until mesh.vertexCount }.sorted()
@@ -98,17 +89,13 @@ object MeshTopologyOps {
 	}
 
 	/**
-	 * Merges the given vertices into one survivor (Blender's M): AtCenter lands on their centroid with
-	 * averaged keyform deltas and UVs; AtFirst / AtLast keep the first / last vertex of the selection
-	 * order verbatim.  Unmerged vertices keep their order and the survivor appends last, so its index is
-	 * the same for every target.  An edge outlives the triangle a merge collapses, as a loose edge where no
-	 * other triangle has it, so the corner at its far end stays connected.  Refuses (null) with fewer than two
-	 * vertices.
+	 * Merges [orderedVertices] into a single survivor appended after the unmerged vertices.
+	 * Edges of collapsed triangles are preserved as loose edges where no remaining triangle uses them.
 	 *
-	 * @param DrawableMesh mesh            The mesh to merge within.
-	 * @param List<Int>    orderedVertices The vertices to merge, in selection order (first / last matter).
-	 * @param MergeTarget  target          Where the survivor lands.
-	 * @return TopologyOpResult? The edit + the survivor as the new selection, or null.
+	 * @param DrawableMesh mesh            The source mesh.
+	 * @param List<Int>    orderedVertices Vertices to merge, in selection order.
+	 * @param MergeTarget  target          Where the surviving vertex lands.
+	 * @return TopologyOpResult? The edit and survivor selection, or null if fewer than two valid vertices.
 	 */
 	fun mergeVertices(mesh: DrawableMesh, orderedVertices: List<Int>, target: MergeTarget): TopologyOpResult? {
 		val merged = orderedVertices.filter { vertexIndex -> vertexIndex in 0 until mesh.vertexCount }.distinct()
@@ -187,8 +174,7 @@ object MeshTopologyOps {
 			}
 		}
 
-		// Remap the triangles onto the survivor, dropping the ones the merge degenerates and offering their sides as
-		// loose edges.
+		// Remap triangles onto the survivor; keep sides of collapsed triangles as loose edges.
 		val newIndices = ArrayList<Int>(mesh.indices.size)
 		val collapsedSides = ArrayList<Int>()
 		val triangleCount = mesh.indices.size / 3
@@ -221,16 +207,13 @@ object MeshTopologyOps {
 	}
 
 	/**
-	 * Rips the covered vertices apart (Blender's V): each covered vertex with triangles or loose edges on both sides
-	 * is duplicated, and the ones the caller marks (the cursor's side) re-point at the copy - so the following grab
-	 * pulls that side away, opening a seam or letting go of a line.  Refuses (null) when no covered vertex has
-	 * something on each side.
+	 * Rips [coveredVertices] apart by duplicating each vertex that has incident elements on both
+	 * sides of [takesCopy] and re-pointing the marked side at the copies.
 	 *
-	 * @param DrawableMesh mesh            The mesh to rip within.
-	 * @param Set<Int>     coveredVertices The vertices the selection covers.
-	 * @param Function     takesCopy       Given a triangle's three vertices or a loose edge's two, true when it should
-	 *   follow the ripped copies (the overlay marks the ones on the pointer's side).
-	 * @return TopologyOpResult? The edit + the copies as the new selection, or null.
+	 * @param DrawableMesh mesh            The source mesh.
+	 * @param Set<Int>     coveredVertices Vertex indices covered by the selection.
+	 * @param Function     takesCopy       Returns true for triangles or loose edges that should move to the ripped copies.
+	 * @return TopologyOpResult? The edit and copied-vertex selection, or null if no vertex can rip.
 	 */
 	fun ripElements(mesh: DrawableMesh, coveredVertices: Set<Int>, takesCopy: (IntArray) -> Boolean): TopologyOpResult? {
 		val orderedCovered = coveredVertices.filter { vertexIndex -> vertexIndex in 0 until mesh.vertexCount }.sorted()
@@ -240,16 +223,16 @@ object MeshTopologyOps {
 		}
 
 		val oldCount = mesh.vertexCount
-		// How many triangles and loose edges at each vertex follow the copies, and how many stay.
+		// Counts of incident triangles and loose edges assigned to the copy vs. kept side.
 		val following = IntArray(oldCount)
 		val staying = IntArray(oldCount)
 
 		/**
-		 * The corners of each element of a vertex list, those that follow the copies told apart by a flag each.
+		 * Marks elements using [takesCopy] and tallies incident counts on [following] and [staying].
 		 *
-		 * @param IntArray vertices The vertex list.
-		 * @param Int      corners  How many vertices one element has.
-		 * @return BooleanArray Per element, whether it follows the copies.
+		 * @param IntArray vertices Interleaved element vertex indices.
+		 * @param Int      corners  Vertices per element.
+		 * @return BooleanArray Per-element flag indicating assignment to the ripped copies.
 		 */
 		fun markedOf(vertices: IntArray, corners: Int): BooleanArray =
 			BooleanArray(vertices.size / corners) { element ->
@@ -318,17 +301,14 @@ object MeshTopologyOps {
 	}
 
 	/**
-	 * Connects two vertices with a cut (Blender's J): splits every edge the straight segment between them
-	 * properly crosses and retriangulates the crossed triangles so the cut becomes real edges.  A stretch of the
-	 * cut over no triangle, such as from the end of a line to the mesh's outline, becomes a loose edge, and a loose
-	 * edge that already joined the two vertices is replaced by the cut.
-	 * Deliberately strict: an existing edge, nothing crossed, or a crossing pattern the split rules do
-	 * not cover refuses (null), since a refusal with a notice beats emitting a broken mesh.
+	 * Connects [vertexA] and [vertexB] with a straight cut, splitting crossed edges and retriangulating
+	 * crossed triangles.  Uncovered stretches become loose edges.  Returns null when no edge is crossed,
+	 * an edge already exists, or the crossing pattern is unsupported.
 	 *
-	 * @param DrawableMesh mesh    The mesh to cut within.
-	 * @param Int          vertexA The cut's first endpoint.
-	 * @param Int          vertexB The cut's second endpoint.
-	 * @return TopologyOpResult? The edit + the cut path as the new selection, or null.
+	 * @param DrawableMesh mesh    The source mesh.
+	 * @param Int          vertexA First cut endpoint.
+	 * @param Int          vertexB Second cut endpoint.
+	 * @return TopologyOpResult? The edit and cut-path selection, or null if refused.
 	 */
 	fun connectVertices(mesh: DrawableMesh, vertexA: Int, vertexB: Int): TopologyOpResult? {
 		val vertexCount = mesh.vertexCount
@@ -428,8 +408,7 @@ object MeshTopologyOps {
 					val apex = corners[(slot + 2) % 3]
 
 					if (apex != vertexA && apex != vertexB) {
-						// The crossing sits on an edge whose opposite corner is not the endpoint - a graze the
-						// split rules do not cover.
+						// Crossing lies on an edge whose opposite corner is neither cut endpoint.
 						return null
 					}
 
@@ -459,8 +438,7 @@ object MeshTopologyOps {
 						}
 					val previousCorner = corners[(sharedCorner + 2) % 3]
 					val nextCorner = corners[(sharedCorner + 1) % 3]
-					// Crossing on the edge ENTERING the shared corner vs LEAVING it, in winding order.  An edge's slot is
-					// the corner it leaves, so one of the two is always the shared corner's own.
+					// Distinguish entering vs. leaving edge crossings around the shared corner in winding order.
 					val firstLeaves = slotFirst == sharedCorner
 					val entering = if (firstLeaves) crossingSecond else crossingFirst
 					val leaving = if (firstLeaves) crossingFirst else crossingSecond
@@ -507,16 +485,14 @@ object MeshTopologyOps {
 	}
 
 	/**
-	 * The stretches of a cut that no triangle covers, each between two vertices on the cut.
+	 * Finds stretches of the cut segment not covered by any triangle, returned as vertex-index pairs.
+	 * Walks along the cut parameter so overlapping triangles are merged accurately.
 	 *
-	 * The covered ones may lap over each other, where a mesh lies over itself, so what is left is found by walking
-	 * along the cut and not by joining its vertices in turn.
-	 *
-	 * @param FloatArray     positions The positions of the cut mesh, x then y per vertex.
-	 * @param Int            vertexA   The cut's first endpoint.
-	 * @param Int            vertexB   The cut's second endpoint.
-	 * @param List<IntArray> covered   The stretches over triangles, two vertices each, in either order.
-	 * @return List<Int> Two vertices per stretch.
+	 * @param FloatArray     positions Interleaved vertex positions of the cut mesh.
+	 * @param Int            vertexA   First cut endpoint.
+	 * @param Int            vertexB   Second cut endpoint.
+	 * @param List<IntArray> covered   Triangle-covered stretches as vertex-index pairs.
+	 * @return List<Int> Interleaved endpoint pairs for uncovered stretches.
 	 */
 	private fun stretchesOverNoFace(positions: FloatArray, vertexA: Int, vertexB: Int, covered: List<IntArray>): List<Int> {
 		val cutX = positions[vertexB * 2] - positions[vertexA * 2]
@@ -549,19 +525,18 @@ object MeshTopologyOps {
 	}
 
 	/**
-	 * The proper-crossing parameter of the segment from start to end against the edge from edgeStart to
-	 * edgeEnd, or null: strictly interior on BOTH (an epsilon inside the endpoints) and non-parallel - the
-	 * strictness is what lets [connectVertices] refuse grazes and on-vertex hits instead of guessing.
+	 * Returns the crossing parameter along the edge when the two segments properly intersect
+	 * strictly inside both endpoints, or null otherwise.
 	 *
-	 * @param Float startX     The segment's start x.
-	 * @param Float startY     The segment's start y.
-	 * @param Float endX       The segment's end x.
-	 * @param Float endY       The segment's end y.
-	 * @param Float edgeStartX The edge's start x.
-	 * @param Float edgeStartY The edge's start y.
-	 * @param Float edgeEndX   The edge's end x.
-	 * @param Float edgeEndY   The edge's end y.
-	 * @return Float? The parameter along the edge at the crossing, or null when there is no proper crossing.
+	 * @param Float startX     Segment start x.
+	 * @param Float startY     Segment start y.
+	 * @param Float endX       Segment end x.
+	 * @param Float endY       Segment end y.
+	 * @param Float edgeStartX Edge start x.
+	 * @param Float edgeStartY Edge start y.
+	 * @param Float edgeEndX   Edge end x.
+	 * @param Float edgeEndY   Edge end y.
+	 * @return Float? Edge interpolation parameter at the crossing, or null.
 	 */
 	private fun properSegmentCrossing(
 		startX: Float,
@@ -597,20 +572,16 @@ object MeshTopologyOps {
 }
 
 /**
- * The replacement mesh a topology op ends with: [newPositions] as the canvas mesh, and the old keyform-space
- * base carried to the new vertex count through the same [sources] the keyform deltas follow, so every
- * rebuilt keyform (base plus delta) keeps the shape it had at each kept vertex.  Null when [sources] does
- * not name one source per new vertex, so the op refuses rather than build a mesh whose two arrays disagree
- * in length.
+ * Builds the replacement mesh for a topology op, remapping localPositions through [sources].
+ * Returns null if [sources] does not match the vertex count of [newPositions].
  *
  * @param DrawableMesh       mesh         The mesh before the op.
- * @param FloatArray         newPositions The op's canvas positions, two per new vertex.
- * @param FloatArray         newUvs       The op's texture coordinates.
- * @param IntArray           newIndices   The op's triangle indices.
- * @param IntArray           edges        The edges that may belong to no triangle, two new vertices each; those that do are
- *   left out ([looseEdgesOf]).
+ * @param FloatArray         newPositions New canvas positions (two floats per vertex).
+ * @param FloatArray         newUvs       New texture coordinates.
+ * @param IntArray           newIndices   New triangle indices.
+ * @param IntArray           edges        Candidate loose edges (two vertices each); triangle edges are stripped by [looseEdgesOf].
  * @param List<VertexSource> sources      One source per new vertex.
- * @return DrawableMesh? The replacement mesh, or null when the sources do not match the vertices.
+ * @return DrawableMesh? The replacement mesh, or null on count mismatch.
  */
 internal fun editedMesh(mesh: DrawableMesh, newPositions: FloatArray, newUvs: FloatArray, newIndices: IntArray, edges: IntArray, sources: List<VertexSource>): DrawableMesh? {
 	if (sources.size * 2 != newPositions.size) {

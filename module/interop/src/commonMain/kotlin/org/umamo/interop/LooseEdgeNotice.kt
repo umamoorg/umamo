@@ -3,11 +3,10 @@ package org.umamo.interop
 import org.umamo.runtime.model.Drawable
 
 /**
- * The one notice an export raises for the drawables with loose edges in a format that holds none, or null when none of
- * [drawables] has one.
+ * Builds the document-level notice for drawables with loose edges in formats that drop them, or null if none exist.
  *
- * @param Iterable<Drawable> drawables The exported drawables, in document order.
- * @return ExportNotice? The document-level notice naming the drawables, or null.
+ * @param Iterable<Drawable> drawables Exported drawables in document order.
+ * @return ExportNotice? The notice naming the affected drawables, or null.
  */
 internal fun looseEdgesDroppedNotice(drawables: Iterable<Drawable>): ExportNotice? {
 	val drawableNames = drawables.filter { drawable -> drawable.mesh?.looseEdges?.isNotEmpty() == true }.map { drawable -> drawable.name }

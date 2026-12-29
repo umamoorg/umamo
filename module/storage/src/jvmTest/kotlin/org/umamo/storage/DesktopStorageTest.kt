@@ -3,7 +3,7 @@ package org.umamo.storage
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
-/** Where the desktop editor keeps its files on each system, without running on it. */
+/** Unit tests for [desktopDirectories] across Linux, macOS, and Windows path rules. */
 class DesktopStorageTest {
 	private fun directoriesOn(osName: String, home: String, vararg variables: Pair<String, String>): List<String> {
 		val directories = desktopDirectories("umamo", osName, home, mapOf(*variables)::get)

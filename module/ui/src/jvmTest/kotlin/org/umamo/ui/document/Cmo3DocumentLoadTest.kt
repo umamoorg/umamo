@@ -8,15 +8,10 @@ import kotlin.test.assertIs
 import kotlin.test.assertTrue
 
 /**
- * End-to-end load of a real `.cmo3` through [loadDocument] into [buildCmo3Document], the counterpart
- * to [Moc3DocumentLoadTest]'s family check.  The failure paths are covered synthetically in
- * [DocumentLoadTest]; what this adds is the one thing fake bytes cannot prove - that a genuine
- * corpus model comes out with its embedded atlas decoded and bound to real drawables.
+ * End-to-end test loading a real `.cmo3` through [loadDocument] into [buildCmo3Document].
  *
- * That binding is what the atlas walk exists to produce, and a real model is the only thing that can
- * exercise it: synthetic bytes carry no embedded pages to decode.  Reads the corpus sample
- * (`-Dcmo3.sample`, defaulted to the local corpus by the build) and self-skips without it, so CI
- * stays green on a fresh clone.
+ * Verifies embedded atlas pages decode and bind to drawables and tiles.  Reads `-Dcmo3.sample` and skips
+ * when the corpus sample is absent.
  */
 class Cmo3DocumentLoadTest {
 	private val sample: File? = System.getProperty("cmo3.sample")?.let(::File)?.takeIf { it.isFile }
@@ -29,9 +24,7 @@ class Cmo3DocumentLoadTest {
 		val document = assertIs<Cmo3Document>(assertIs<DocumentLoad.Loaded>(load).document)
 		assertTrue(document.puppet.drawables.isNotEmpty(), "the corpus model has drawables")
 
-		// A CMO3 embeds its pixels, so a successful open must yield at least one decoded page - an empty
-		// atlas list here is the silent failure mode (every drawable would render in fallback color, and
-		// nothing else in the load path would complain).
+		// An empty atlas list indicates silent decode failure where drawables fall back to solid color.
 		val textures = document.textures
 		assertTrue(textures.atlases.isNotEmpty(), "at least one atlas page decoded")
 
@@ -40,15 +33,14 @@ class Cmo3DocumentLoadTest {
 			assertEquals(page.width * page.height * 4, page.rgba.size, "RGBA8888, tightly packed")
 		}
 
-		// Every mapped drawable must resolve to a page the renderer can actually index: PuppetRenderer
-		// looks pages up by direct list indexing, so a stale index is a first-frame crash.
+		// PuppetRenderer indexes pages directly, so out-of-range indices crash on the first frame.
 		assertTrue(textures.atlasIndexByDrawableId.isNotEmpty(), "drawables are bound to pages")
 
 		for ((drawableId, pageIndex) in textures.atlasIndexByDrawableId) {
 			assertTrue(pageIndex in textures.atlases.indices, "$drawableId points at a decoded page")
 		}
 
-		// The file gives a page to each drawable and to each tile, and the two are found in different ways.
+		// Drawable and tile page mappings are resolved independently and must agree.
 		val tiled = document.puppet.drawables.filter { drawable -> drawable.atlasTileId in textures.atlasIndexByTileId }
 		assertTrue(tiled.isNotEmpty(), "tiles are bound to pages")
 

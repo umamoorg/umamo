@@ -164,22 +164,20 @@ import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 /*
- * What the Parameters panel's composition tests share: one small rig that has every row kind the panel
- * draws, a miniature shell to mount the panel under, and the geometry that finds the controls with no
- * semantics of their own (the slider, the pad, and the dial are each a bare Canvas).
+ * Shared fixture for Parameters panel composition tests: a rig covering each row kind, a minimal shell host,
+ * and geometry helpers for canvas-only controls (slider, pad, dial).
  *
- * The rig, in panel order:
+ * Panel order:
+ *   Group "Face" (open)      Eye Open, Smile Shape, Smile (blend shape)
+ *   Pad                      Angle X / Angle Y (linked)
+ *   Slider                   Body X (link candidate: Breath)
+ *   Slider                   Breath
+ *   Group "Body" (closed)    Arm, Fixed (zero range)
  *
- *   Group "Face" (open)      Eye Open, Smile Shape, Smile (a blend-shape parameter)
- *   Pad                      Angle X over Angle Y, linked
- *   Slider                   Body X, whose link candidate is Breath
- *   Slider                   Breath, the last row of its run, so it has no candidate
- *   Group "Body" (closed)    Arm, then Fixed, whose range is empty
- *
- * Every row starts on a value no other row shows, so a row's number field is found by its text.
+ * Each row starts with a unique value so its number field can be located by text.
  */
 
-/** The pose the fixture opens on: a distinct value per row, with Eye Open alone sitting on its default. */
+/** Initial pose with distinct values per row (only Eye Open sits at its default). */
 internal val PANEL_FIXTURE_POSE: Map<ParameterId, Float> =
 	mapOf(
 		PanelIds.eyeOpen to 1f,
@@ -356,16 +354,14 @@ internal object PanelValues {
 }
 
 /**
- * The fixture rig.
+ * Fixture rig with Face (open), linked Angle pad, Body X, Breath, and Body (closed).
  *
- * @param RuntimeTarget    runtimeTarget The runtime the rig targets, which decides whether a blend-shape
- *   parameter may be created and whether Repeat is offered.
- * @param Set<ParameterId> repeating     The parameters that wrap past their limits; none by default.
- * @param FloatArray       bodyXKeys     The values the drawable is keyed at on Body X; 0 alone by default.
- * @param FloatArray       angleXKeys    The values a second drawable is keyed at on Angle X; none by default.
- * @param FloatArray       angleYKeys    The values that drawable is keyed at on Angle Y; none by default.  With neither, the
- *   rig has no second drawable.
- * @return PuppetModel The rig.
+ * @param RuntimeTarget    runtimeTarget Target runtime controlling blend-shape and Repeat availability.
+ * @param Set<ParameterId> repeating     Parameters with repeat enabled.
+ * @param FloatArray       bodyXKeys     Key values for the drawable on Body X.
+ * @param FloatArray       angleXKeys    Key values for the second drawable on Angle X.
+ * @param FloatArray       angleYKeys    Key values for the second drawable on Angle Y.
+ * @return PuppetModel Constructed rig.
  */
 internal fun panelFixtureModel(
 	runtimeTarget: RuntimeTarget = RuntimeTarget.NoTarget,
@@ -420,8 +416,7 @@ internal fun panelFixtureModel(
 				ParameterNode.Param(PanelIds.angleY),
 				ParameterNode.Param(PanelIds.bodyX),
 				ParameterNode.Param(PanelIds.breath),
-				// The parameter with no range sits in the closed group, so the rows the fixture opens on are the ones
-				// every test counts, and opening Body shows it.
+				// Keep the zero-range parameter inside the closed group so initial row counts remain fixed.
 				ParameterNode.Group(
 					PanelIds.body,
 					PanelNames.BODY,
@@ -705,9 +700,8 @@ internal class ParametersPanelHarness(
 	val sourcePresenceByPath: MutableMap<String, Boolean?> = HashMap()
 
 	/**
-	 * Holds every answer of the probe back until it completes, or null to answer at once.  A probe held
-	 * here has taken its answer already and gives it however long it waits, even once the round that asked
-	 * was overtaken: a look at the disk that is under way finishes whatever became of whoever asked.
+	 * Gate holding probe responses until completed; null responds immediately.
+	 * In-flight probes complete even if superseded, matching real disk I/O behavior.
 	 */
 	var sourcePresenceGate: CompletableDeferred<Unit>? = null
 
@@ -739,12 +733,11 @@ internal class ParametersPanelHarness(
 	val artworkRequests = ArtworkRequests()
 
 	/**
-	 * Whether a recorded request also lands on the session, as the binding-only change the app makes when it
-	 * cannot read the layer's file.  On, so the table shows what a relink, a delete, or an ignore did.
+	 * Whether recorded artwork requests also mutate the session directly.
 	 */
 	var applyArtworkEdits = true
 
-	/** The app's artwork orchestrations, standing in for the ones that read files: each records, then applies. */
+	/** Recording artwork operations standing in for file-reading orchestrations. */
 	val artwork =
 		ArtworkOperations(
 			importArtwork = { _, _ -> },
@@ -1021,9 +1014,7 @@ internal fun ComposeUiTest.mountParametersPanel(harness: ParametersPanelHarness)
 			) {
 				// The host's pose mirror: the panel follows the hand-off, so an undo reaches it through this.
 				MirrorSessionIntoLiveParams(harness.liveParams, harness.session)
-				// The shell's focus reclaim.  A text editor that leaves composition takes focus with it, and
-				// a focus left null kills every shortcut, so the root takes it back once no editor is live.
-				// Two frames, as in the shell: an immediate request is nulled right back out by the teardown.
+				// Shell focus reclaim: wait two frames so teardown does not immediately clear focus.
 				val textEntryLive = harness.overlays.selfFocusedOverlayOpen || harness.inlineEditController.cancel != null
 				LaunchedEffect(textEntryLive) {
 					if (textEntryLive) {
@@ -1039,8 +1030,7 @@ internal fun ComposeUiTest.mountParametersPanel(harness: ParametersPanelHarness)
 						Modifier
 							.fillMaxSize()
 							.testTag(PANEL_ROOT_TAG)
-							// Before the focus target it observes: after focusable() it reports whichever
-							// descendant holds focus, which would make every root-focus assertion pass.
+							// Placed before focusable() so this observes root focus rather than descendant focus.
 							.onFocusChanged { focusState -> harness.rootFocused = focusState.isFocused }
 							.focusRequester(harness.rootFocus)
 							.focusable()
@@ -1190,18 +1180,13 @@ internal fun ComposeUiTest.gripBounds(harness: ParametersPanelHarness, rowIndex:
 	panelBoundsOf(onAllNodesWithContentDescription(harness.text.reorderHandle, useUnmergedTree = true)[rowIndex])
 
 /**
- * Where a slider row's slider sits.  A slider is a bare Canvas, so its box is worked out from the two
- * neighbors that do have semantics: the row's grip on its left and its number field above its right end.
+ * Computes a slider row's bounds from its grip and number field because sliders render on bare Canvas.
+ * Padding offsets: grip.right + 14 dp left, field.right + 16 dp right, 18 dp height below the value row.
  *
- * The island pads its content by 6 dp and the slider pads itself by 8 dp, which puts the slider's left
- * edge 14 dp right of the grip.  The number field is followed by a 4 dp gap, the 20 dp link slot, and the
- * island's 6 dp, so the island ends 30 dp right of the field and the slider 14 dp short of that.  The
- * slider is 18 dp tall and sits directly under the value row.
- *
- * @param ParametersPanelHarness harness   The mounted harness.
- * @param Int                    rowIndex  The row, 0 for the first composed row.
- * @param String                 valueText The text the row's number field shows.
- * @return ControlBox The slider's box in the panel body's pixels.
+ * @param ParametersPanelHarness harness   Mounted harness.
+ * @param Int                    rowIndex  Zero-based composed row index.
+ * @param String                 valueText Text shown in the row's number field.
+ * @return ControlBox Slider bounds in panel-body pixels.
  */
 @OptIn(ExperimentalTestApi::class)
 internal fun ComposeUiTest.sliderBox(harness: ParametersPanelHarness, rowIndex: Int, valueText: String): ControlBox {
@@ -1609,10 +1594,9 @@ internal fun ComposeUiTest.clickMenuEntry(label: String) {
 }
 
 /**
- * Rests the pointer on the menu entry labelled [label], which is what opens a submenu's flyout on the
- * desktop.  A click would open it by the hover and close it again by the press.
+ * Rests the pointer on the menu entry labelled [label] to open a submenu flyout without clicking it closed.
  *
- * @param String label The entry's label.
+ * @param String label Menu entry label.
  */
 @OptIn(ExperimentalTestApi::class)
 internal fun ComposeUiTest.hoverMenuEntry(label: String) {

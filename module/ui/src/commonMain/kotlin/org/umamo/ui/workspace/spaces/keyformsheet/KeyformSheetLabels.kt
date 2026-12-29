@@ -9,23 +9,16 @@ import org.umamo.ui.properties.formChannelLabelRes
 import org.umamo.ui.resources.*
 
 /**
- * The sheet's localized chrome, resolved where the sheet composes and handed down whole.
+ * Localized chrome labels for the keyform sheet, resolved eagerly so Compose-free projections and
+ * menu builders can consume them.  Item names are user data and stay verbatim.
  *
- * Resolved EAGERLY into plain values rather than looked up where they are used: stringResource is itself
- * composable, so neither the Compose-free projection nor a menu built for a pointer event can reach it.
- * Channel and owner-kind labels are Umamo chrome; item names are the user's own data and are never
- * translated, so none are here.
- *
- * Immutable so Compose compares it by value: a holder built again from the same strings leaves every
- * section that takes it skippable.
- *
- * @param Map    channelNames   Each channel's short display label.
- * @param Map    ownerKindNames Each owner kind's display label, the subtitle under a group row's name.
- * @param String geometry       The label of a geometry track.
- * @param String blendShape     The label of a blend-shape track.
- * @param String insertKey      The lane menu entry that inserts a key.
- * @param String deleteKeys     The lane menu entry that deletes a key, or every selected one.
- * @param Map    selectOwner    The group label menu entry that selects the row's owner, per owner kind.
+ * @param Map    channelNames   Short display label per channel.
+ * @param Map    ownerKindNames Display label per owner kind.
+ * @param String geometry       Label for a geometry track.
+ * @param String blendShape     Label for a blend-shape track.
+ * @param String insertKey      Lane menu entry for inserting a key.
+ * @param String deleteKeys     Lane menu entry for deleting key(s).
+ * @param Map    selectOwner    Group label menu entry per owner kind.
  */
 @Immutable
 internal data class KeyformSheetLabels(
@@ -59,11 +52,10 @@ internal fun keyformSheetLabels(): KeyformSheetLabels {
 }
 
 /**
- * The labels the Compose-free projection is handed, kept across recompositions while the strings behind
- * them are unchanged, so the projection is not rebuilt for nothing.
+ * Returns the [KeyformTrackLabels] adapter for the Compose-free projection, memoized on string values.
  *
- * @param KeyformSheetLabels labels The sheet's chrome.
- * @return KeyformTrackLabels The projection's labels.
+ * @param KeyformSheetLabels labels Resolved sheet labels.
+ * @return KeyformTrackLabels Projection labels.
  */
 @Composable
 internal fun rememberKeyformTrackLabels(labels: KeyformSheetLabels): KeyformTrackLabels {
@@ -81,13 +73,9 @@ internal fun rememberKeyformTrackLabels(labels: KeyformSheetLabels): KeyformTrac
 }
 
 /**
- * Every channel's localized short label, resolved in one pass.
+ * Resolves short localized labels for all channels, sharing [formChannelLabelRes] with export notices.
  *
- * A map rather than a function because the projection is Compose-free and calls its label lookup from
- * ordinary code, where stringResource is unreachable.  The labels themselves come from
- * [formChannelLabelRes], shared with the export report so a channel reads the same in both.
- *
- * @return Map<FormChannel, String> The label per channel.
+ * @return Map<FormChannel, String> Label per channel.
  */
 @Composable
 private fun channelLabels(): Map<FormChannel, String> =

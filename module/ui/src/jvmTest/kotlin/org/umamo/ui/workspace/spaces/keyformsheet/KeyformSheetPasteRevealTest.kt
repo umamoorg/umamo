@@ -34,11 +34,7 @@ import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 
 /**
- * Pins what a paste does to the sheet's view: the pasted keys end up where they can be seen, and nothing moves that did not
- * have to.
- *
- * The Body X section lists Head and its Opacity, then a, its Geometry, and its Opacity: five rows of 34 dp under a header and
- * a ruler.
+ * Verifies how keyform paste scrolls, expands, and pans the sheet to reveal pasted keys without unnecessary movement.
  */
 @OptIn(ExperimentalTestApi::class)
 class KeyformSheetPasteRevealTest {
@@ -46,7 +42,7 @@ class KeyformSheetPasteRevealTest {
 	private val geometry = TrackKeyRef(PanelIds.bodyX, SheetRows.GEOMETRY, 0)
 	private val opacity = TrackKeyRef(PanelIds.bodyX, SheetRows.OPACITY, 0)
 
-	/** Head's Opacity key and a's at the same value, so that both land on the playhead. */
+	/** One opacity key from Head and one from a at matching values so both land on the playhead. */
 	private val bothOpacities = arrayOf(TrackKeyRef(PanelIds.bodyX, SheetRows.PART_OPACITY, 1), TrackKeyRef(PanelIds.bodyX, SheetRows.OPACITY, 2))
 
 	/** Mounts the sheet at [height], with [keys] copied and the playhead of every target at [playhead]. */
@@ -68,7 +64,7 @@ class KeyformSheetPasteRevealTest {
 		waitForIdle()
 	}
 
-	/** Turns the wheel over the sheet, which stops at the end of the rows. */
+	/** Scrolls the sheet wheel downward (clamped at the end of the rows). */
 	private fun ComposeUiTest.scrollDown(amount: Float) {
 		onNodeWithTag(PANEL_SHEET_TAG).performMouseInput {
 			moveTo(center)
@@ -77,11 +73,11 @@ class KeyformSheetPasteRevealTest {
 		waitForIdle()
 	}
 
-	/** Whether the whole of a row is inside the sheet.  A lane reports only the part of it that shows. */
+	/** Whether the entire height of [rowKey] is visible inside the sheet. */
 	private fun ComposeUiTest.showsAllOf(harness: ParametersPanelHarness, rowKey: String): Boolean =
 		abs(laneBox(harness, rowKey).let { lane -> lane.bottom - lane.top } - with(density) { TRACK_ROW_HEIGHT.toPx() }) < 0.5f
 
-	/** Where the scrolled rows are, by the name that heads the section. */
+	/** Top y of the Body X section header. */
 	private fun ComposeUiTest.bodyXTop(): Float = sheetBoundsOfText(PanelNames.BODY_X).top
 
 	// Up and down.
@@ -127,7 +123,7 @@ class KeyformSheetPasteRevealTest {
 			assertEquals(before, bodyXTop())
 		}
 
-	/** From Head's Opacity to a's Opacity is four rows, which 140 dp has room for only without Head's name. */
+	/** Four rows from Head's Opacity to a's Opacity fit in 140 dp only when Head's header scrolls out. */
 	@Test
 	fun theNameGivesWayWhenTheTracksNeedTheRoom() =
 		runComposeUiTest {
@@ -173,7 +169,7 @@ class KeyformSheetPasteRevealTest {
 			assertTrue(showsAllOf(harness, SheetRows.OPACITY), "a row that was not there to scroll to")
 		}
 
-	/** The object keys nothing on the parameter before the paste, so its group was never opened. */
+	/** Objects with no prior keys on the parameter expand on paste. */
 	@Test
 	fun anObjectThatGotItsFirstKeysIsOpen() =
 		runComposeUiTest {
@@ -255,7 +251,7 @@ class KeyformSheetPasteRevealTest {
 
 	// With nothing to show.
 
-	/** Keys the filters hide have no row to go to, then or once the filter is off again. */
+	/** Pasted keys hidden by active filters do not scroll, expand, or pan the sheet. */
 	@Test
 	fun keysTheFiltersHideMoveNothing() =
 		runComposeUiTest {

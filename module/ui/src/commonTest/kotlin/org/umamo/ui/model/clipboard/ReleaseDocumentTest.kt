@@ -27,7 +27,7 @@ import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertSame
 
-/** Pins what the clipboard keeps of a document that closes. */
+/** Verifies what the clipboard retains when its source document closes. */
 class ReleaseDocumentTest {
 	private val document = DocumentKey()
 	private val face = AtlasTileId("face")
@@ -35,7 +35,7 @@ class ReleaseDocumentTest {
 	private val pixels = mapOf(face to byteArrayOf(1, 2, 3, 4), hair to byteArrayOf(5, 6, 7, 8))
 	private val copies = mapOf<SelectionTarget, SelectionTarget>(SelectionTarget.Drawable(DrawableId("face")) to SelectionTarget.Drawable(DrawableId("face_001")))
 
-	/** A copy of one drawable over each of [tileIds]. */
+	/** Creates an object copy containing one drawable per tile id in [tileIds]. */
 	private fun copyOver(tileIds: List<AtlasTileId>): ObjectCopy {
 		val drawables =
 			tileIds.map { tileId ->
@@ -64,7 +64,7 @@ class ReleaseDocumentTest {
 		return assertNotNull(model.objectCopyOf(drawables.map { drawable -> SelectionTarget.Drawable(drawable.id) }))
 	}
 
-	/** The document's own art, which counts how often it is read. */
+	/** Mock document art source that counts decode calls. */
 	private inner class DocumentArt {
 		var reads = 0
 		val rasters =
@@ -116,7 +116,7 @@ class ReleaseDocumentTest {
 			assertContentEquals(pixels[hair], clipboard.objects.art.decodeRaster(hair)?.rgba)
 		}
 
-	/** The reading takes a while, and the next document is open meanwhile. */
+	/** Updates made while releasing the document are preserved. */
 	@Test
 	fun whatHappensDuringTheReadingStays() =
 		runBlocking {
@@ -133,7 +133,7 @@ class ReleaseDocumentTest {
 			val release = launch { clipboard.releaseDocument(document) }
 			reading.await()
 
-			// A paste into the next document records what it made.
+			// Record a paste performed in the next document.
 			clipboard.update(clipboard.objects.objects) { current -> current.copy(lastPaste = LastPaste(next, copies)) }
 			proceed.complete(Unit)
 			release.join()
@@ -164,7 +164,7 @@ class ReleaseDocumentTest {
 			assertSame(newer, clipboard.content)
 		}
 
-	/** An id names an object of the document it is in, so what a paste made in one says nothing in another. */
+	/** Last-paste mappings apply only to the document in which they were created. */
 	@Test
 	fun theLastPasteCountsOnlyWhereItWasMade() {
 		val held = ClipboardContent.Objects(copyOver(listOf(face)), document, DocumentArt().rasters, LastPaste(document, copies))

@@ -55,14 +55,14 @@ import kotlin.test.assertNotNull
 import kotlin.test.assertSame
 import kotlin.test.assertTrue
 
-/** Pins Copy, Cut, and Paste between two editors as commands: two windows over one shared clipboard. */
+/** Verifies cross-window Cut, Copy, and Paste over a shared clipboard. */
 class SharedClipboardCommandsTest {
 	private val rig = StructureTestRig
 	private val fileSystem = FakeFileSystem()
 	private val hat = SelectionTarget.Drawable(DrawableId("hat"))
 	private val arm = SelectionTarget.Drawable(DrawableId("arm"))
 
-	/** One editor, whose pointer is over a viewport. */
+	/** Test editor window hovering a viewport. */
 	private inner class Window(private val scope: TestScope, val session: EditorSession, private val art: SourceArtRasters = SourceArtRasters { null }, shares: Boolean = true) {
 		private val files = ClipboardFiles(OkioAppStorage(fileSystem, "/config".toPath(), "/data".toPath(), "/cache".toPath()))
 		val clipboard = EditorClipboard(if (shares) ClipboardSharing(files, scope, scope.testScheduler.timeSource, StandardTestDispatcher(scope.testScheduler)) else null)
@@ -80,7 +80,7 @@ class SharedClipboardCommandsTest {
 
 		fun lastNotice(): String? = session.notice.value?.messageKey
 
-		/** Waits for everything launched. */
+		/** Advances the test scheduler and joins all launched jobs. */
 		suspend fun settle() {
 			scope.testScheduler.advanceUntilIdle()
 			scope.coroutineContext.job.children.forEach { child -> child.join() }
@@ -94,7 +94,7 @@ class SharedClipboardCommandsTest {
 
 	private fun TestScope.artWindow(path: String, vararg drawables: String): Window = Window(this, EditorSession(artworkPuppet(path, *drawables)), artOf(path))
 
-	/** The art of the puppet at [path], of a color of its own. */
+	/** Solid-color source art rasters keyed by [path]. */
 	private fun artOf(path: String) = SourceArtRasters { tileId -> if (tileId.raw.startsWith("art-0/")) solidArt(path.hashCode().toByte()) else null }
 
 	private fun EditorSession.select(vararg targets: SelectionTarget) = setSelection(Selection(targets.toSet(), targets.last()))
@@ -130,7 +130,7 @@ class SharedClipboardCommandsTest {
 			assertSame(before, here.session.model.value)
 		}
 
-	/** Cut writes the objects before it takes them out. */
+	/** Cut writes to the shared clipboard before removing the objects. */
 	@Test
 	fun whatIsCutInOneWindowIsPastedInTheOther() =
 		runTest {
@@ -146,7 +146,7 @@ class SharedClipboardCommandsTest {
 			assertEquals(listOf("hat", "arm"), drawablesIn(here.session.model.value))
 		}
 
-	/** A paste through the file is the paste from memory, down to the ids of the art. */
+	/** Pasting through the shared file matches pasting from memory, including tile ids. */
 	@Test
 	fun aPasteThroughTheFileIsTheSameAsOneFromMemory() =
 		runTest {
@@ -166,13 +166,13 @@ class SharedClipboardCommandsTest {
 			assertEquals(fromMemory.session.model.value.atlas, pasted.atlas)
 			assertEquals(fromMemory.session.selection.value, throughFile.session.selection.value)
 
-			// The art is the same art, whichever way it comes.
+			// Both paths share the same tile identity.
 			throughFile.clipboard.content = there.clipboard.content
 			throughFile.run("edit.paste")
 			assertSame(pasted.atlas, throughFile.session.model.value.atlas)
 		}
 
-	/** Gray where the same copy from memory would be gray, though nothing but its kind is known. */
+	/** Availability for an unread file copy matches the corresponding in-memory copy kind. */
 	@Test
 	fun pasteIsGrayByTheKindOfWhatWasCopied() =
 		runTest {
@@ -198,7 +198,7 @@ class SharedClipboardCommandsTest {
 						},
 				)
 
-			/** Where Paste applies to a kind: with no argument, and on an Outliner row. */
+			/** Availability for [kind] with no argument and on an Outliner row. */
 			fun appliesTo(kind: CopiedKind): Map<String, Pair<Boolean, Boolean>> =
 				sessions.mapValues { (_, session) ->
 					val window = Window(this, session)
@@ -236,7 +236,7 @@ class SharedClipboardCommandsTest {
 			assertEquals(2, here.session.meshSelection.value.boneIds.size)
 		}
 
-	/** A window over the rig with [targets] selected, in [mode]. */
+	/** Rig window with [targets] selected in [mode]. */
 	private fun TestScope.rigWindow(vararg targets: SelectionTarget, mode: EditorMode = EditorMode.Object): Window =
 		Window(
 			this,
@@ -246,7 +246,7 @@ class SharedClipboardCommandsTest {
 			},
 		)
 
-	/** Copies a key of the right drawable's shape in a window of its own, as from the menu of its mark in the keyform sheet. */
+	/** Copies a key from the right drawable's shape track via a [SheetKeys] payload. */
 	private suspend fun TestScope.copyAKeyElsewhere(): ClipboardContent {
 		val there = rigWindow(rig.drawable("right"))
 		there.run("edit.copy", SheetKeys(listOf(Triple(KeyformTrackRef.Geometry(KeyformOwner.Drawable(DrawableId("right"))), rig.model().parameters.single(), 1))))
@@ -254,7 +254,7 @@ class SharedClipboardCommandsTest {
 		return assertIs<ClipboardContent.Keys>(there.clipboard.content)
 	}
 
-	/** Copies the whole mesh of the left drawable in a window of its own. */
+	/** Copies all vertices of the left drawable in a separate window. */
 	private suspend fun TestScope.copyVerticesElsewhere(): ClipboardContent {
 		val there = rigWindow(rig.drawable("left"), mode = EditorMode.Edit)
 		val owner = ElementOwner.Drawable(DrawableId("left"))
@@ -264,7 +264,7 @@ class SharedClipboardCommandsTest {
 		return assertIs<ClipboardContent.Vertices>(there.clipboard.content)
 	}
 
-	/** Asserts that Paste makes the same of a copy found in the file as it does of [copied] from memory, and changes something. */
+	/** Asserts that pasting from the shared file matches pasting [copied] from memory. */
 	private suspend fun TestScope.assertPastesTheSame(copied: ClipboardContent, argument: Any? = null, window: TestScope.() -> Window) {
 		val throughFile = window().apply { clipboard.lookForNewerCopy() }
 		val fromMemory = window().apply { clipboard.content = copied }
@@ -280,7 +280,7 @@ class SharedClipboardCommandsTest {
 		assertEquals(fromMemory.lastNotice(), throughFile.lastNotice())
 	}
 
-	/** They go to what is selected there, as keys of any other puppet do. */
+	/** Cross-document keys paste onto the target window's selected objects. */
 	@Test
 	fun keysOfTheOtherWindowGoToTheSelectedObjects() =
 		runTest {
@@ -305,7 +305,7 @@ class SharedClipboardCommandsTest {
 			assertPastesTheSame(copied) { rigWindow(rig.drawable("right"), mode = EditorMode.Edit) }
 		}
 
-	/** Each can be pasted in some modes only, and the mode may be another one once the copy has been read. */
+	/** A mode switch during an async read aborts the paste because key and vertex paste modes differ. */
 	@Test
 	fun keysAndVerticesAreNotPastedInAModeThatDoesNotEditThem() =
 		runTest {
@@ -331,7 +331,7 @@ class SharedClipboardCommandsTest {
 			}
 		}
 
-	/** An editor that has found a copy made in another one, and has not read it. */
+	/** Editor window that has detected a newer file copy but not read it yet. */
 	private suspend fun TestScope.withACopyToRead(session: EditorSession = EditorSession(artworkPuppet("/here.psd", "hat"))): Window {
 		val there = artWindow("/there.psd", "arm")
 		there.session.select(arm)
@@ -340,7 +340,7 @@ class SharedClipboardCommandsTest {
 		return Window(this, session, artOf("/here.psd")).apply { clipboard.lookForNewerCopy() }
 	}
 
-	/** Reading may take seconds, and the first of two would make the second one's place its own. */
+	/** Ignores overlapping paste requests while the first file read is in progress. */
 	@Test
 	fun aSecondPasteWhileTheFirstIsBeingReadIsIgnored() =
 		runTest {
@@ -377,7 +377,7 @@ class SharedClipboardCommandsTest {
 			assertNotEquals(before, here.session.model.value, "what was read is kept, and can still be pasted")
 		}
 
-	/** Bones can be pasted among the ones being edited, but not on a row there, which stands for objects. */
+	/** A row-targeted paste aborts if Edit mode starts during the read, since rows represent objects. */
 	@Test
 	fun aPasteOnARowEndsWhenItsBonesAreEditedDuringTheRead() =
 		runTest {
@@ -395,7 +395,7 @@ class SharedClipboardCommandsTest {
 			assertEquals("notice.clipboard.superseded", here.lastNotice())
 		}
 
-	/** The rigger may click elsewhere meanwhile. */
+	/** Target selection is captured when Paste is invoked, not when the read completes. */
 	@Test
 	fun theCopyGoesToWhatWasSelectedWhenPasteWasPressed() =
 		runTest {
@@ -430,7 +430,7 @@ class SharedClipboardCommandsTest {
 			assertEquals("notice.clipboard.unreadableCopy", here.lastNotice())
 			assertTrue(here.progress.tasks.value.isEmpty())
 
-			// It may only have been late.
+			// Simulate the file finishing its write after the failed read.
 			fileSystem.write(document) { write(whole) }
 			assertTrue(here.canPaste())
 			here.run("edit.paste")

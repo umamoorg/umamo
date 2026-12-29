@@ -40,10 +40,10 @@ import kotlin.test.assertSame
 import kotlin.test.assertTrue
 
 /**
- * The lowering on the rig's strip, from both ends.  With the file at hand, a lifted chain goes back onto the file's
- * own objects, changed only where the session changed the skinned drawable.  With none, a skin is written as the
- * Skinning command writes one: the drawable hidden, a part named after it directly behind, and in the part one
- * segment per deformer, glued where they share vertices.
+ * Tests skin lowering on the strip rig both with and without stored chain metadata.  With stored
+ * metadata, lifted chains lower back onto the original objects with only session edits applied.
+ * Without it, skins lower as a hidden drawable followed by a skinning part containing one glued
+ * segment per deformer.
  */
 class SkinLoweringTest {
 	private val stored = stripPuppet().withDerivedRenderRoot()
@@ -148,7 +148,7 @@ class SkinLoweringTest {
 		assertFalse(lowered.drawable(RIG_ORIGINAL).isVisible)
 	}
 
-	/** Each of the values a diff calls a drawable's statics goes where it changed, and brings none of the others. */
+	/** Each static drawable property propagates independently to every chain object. */
 	@Test
 	fun eachChangedStaticGoesToEveryChainObjectOnItsOwn() {
 		val tint = ColorRgb(0.5f, 0.25f, 1f)
@@ -208,7 +208,7 @@ class SkinLoweringTest {
 		assertEquals(stored.glues.single().id, lowered.glues.single().id)
 	}
 
-	/** With the tip bone gone from the skin, what it carried is the parent's, and the parent gets a segment. */
+	/** Removing the tip bone transfers its weight to the parent, which receives a new segment. */
 	@Test
 	fun weightLeftToTheParentIsASegmentUnderTheParent() {
 		val lowered = lowerSkins(lifted.withDrawable(RIG_ORIGINAL) { drawable -> drawable.copy(skin = SkinBinding(checkNotNull(drawable.skin).influences.filter { influence -> influence.deformerId == RIG_BONE_ROOT })) }, storedChains)
@@ -284,7 +284,7 @@ class SkinLoweringTest {
 		assertEquals(listOf<OrgChild>(OrgChild.Drawable(DrawableId("Strip2")), OrgChild.Drawable(RIG_SEGMENT_TIP)), renamedFile.part(RIG_SKINNING_PART).children)
 	}
 
-	/** A part the lift took out, whose id the session gave to a part of its own, goes back under another id. */
+	/** A removed part whose id the session reused lowers under a fresh id. */
 	@Test
 	fun aPartWhoseIdTheSessionGaveAwayIsRenamed() {
 		val taker = Part(id = RIG_SKINNING_PART, name = "Mine", children = emptyList())
@@ -299,7 +299,7 @@ class SkinLoweringTest {
 		assertEquals(emptyList(), lowered.puppet.part(RIG_SKINNING_PART).children)
 	}
 
-	/** A skinned drawable moved past its neighbor in its own list takes its chain there: the file's order no longer says where it stands. */
+	/** Reordering a skinned drawable in its parent list moves its lowered chain to the same position. */
 	@Test
 	fun aChainMovedWithinItsListStandsWhereTheSessionPutIt() {
 		val moved = lifted.withPart(RIG_PART) { part -> part.copy(children = part.children.reversed()) }.withDerivedRenderRoot()
@@ -312,7 +312,7 @@ class SkinLoweringTest {
 		)
 	}
 
-	/** Two chains in one list, swapped by the session: each chain's objects stand as the file has them, and the chains as the session has them. */
+	/** Swapping two chains in a shared list preserves each chain's internal order while reflecting the session order. */
 	@Test
 	fun twoChainsSwappedInTheirListStandAsTheSessionHasThem() {
 		val rootTwin = DrawableId("Twin0")
@@ -348,7 +348,7 @@ class SkinLoweringTest {
 		)
 	}
 
-	/** Segments stand in their part in the order the mesh draws their triangles: redrawn the other way round, the tip's stands in front. */
+	/** Segments are ordered in their part to match the mesh's triangle draw order. */
 	@Test
 	fun segmentsRedrawnInAnotherOrderStandAsTheMeshDrawsThem() {
 		val redrawn =
@@ -387,7 +387,7 @@ class SkinLoweringTest {
 		assertEquals(mapOf(RIG_ORIGINAL to masked, RIG_SEGMENT_ROOT to masked, RIG_SEGMENT_TIP to masked), changedDrawables(lowered))
 	}
 
-	/** A chain whose hidden mesh is out of step lifts as its root segment, and lowers with no hidden mesh made. */
+	/** A chain without a matching hidden mesh lifts as its root segment and lowers without creating one. */
 	@Test
 	fun aChainWithNoOriginalIsWrittenWithNone() {
 		val rootLift = liftSkinningChains(stored, listOf(stripChain(stored, withOriginal = false)))
@@ -401,7 +401,7 @@ class SkinLoweringTest {
 		assertSame(stored.drawable(RIG_ORIGINAL), lowered.puppet.drawable(RIG_ORIGINAL), "the stale hidden mesh is left as it is")
 	}
 
-	/** A chain with no hidden mesh is shown under its first segment's name, so that segment takes a rename. */
+	/** Without a hidden mesh, renaming the drawable updates its first segment. */
 	@Test
 	fun aRenameOfAChainWithNoHiddenMeshGoesToItsFirstSegment() {
 		val rootLift = liftSkinningChains(stored, listOf(stripChain(stored, withOriginal = false)))
@@ -415,7 +415,7 @@ class SkinLoweringTest {
 		assertEquals("Ribbon", lowered.drawable(RIG_SEGMENT_ROOT).name, "the drawable kept the segment's id, so the name is written as it is")
 	}
 
-	/** A chain that took its part's id reads its name from its first segment's without the mark, so a rename is written with it. */
+	/** A chain named after its part writes a rename back to its first segment with the `[0]` suffix. */
 	@Test
 	fun aRenameOfAChainNamedByItsPartIsWrittenWithTheFirstSegmentsMark() {
 		val baked = stored.copy(drawables = stored.drawables.filterNot { drawable -> drawable.id == RIG_ORIGINAL }).withPart(RIG_PART) { part -> part.copy(children = part.children - OrgChild.Drawable(RIG_ORIGINAL)) }
@@ -431,8 +431,7 @@ class SkinLoweringTest {
 		assertEquals(listOf("Ribbon[0]", "Strip[1]"), listOf(RIG_SEGMENT_ROOT, RIG_SEGMENT_TIP).map { id -> lowered.drawable(id).name })
 		assertEquals("Ribbon", again.puppet.drawable(RIG_ORIGINAL).name, "read again, the drawable has the name the session gave it")
 
-		// A first segment named as its own id is read as a bake's, which has no names, so the mark is what tells a
-		// drawable the session named that way apart.
+		// Suffix distinguishes an explicit rename to the segment id from an unnamed bake.
 		val namedAsTheSegment = bakedLift.puppet.withDrawable(RIG_ORIGINAL) { drawable -> drawable.copy(name = RIG_SEGMENT_ROOT.raw) }
 		val loweredAsTheSegment = lowerSkins(namedAsTheSegment, StoredChains(baked, bakedLift.puppet, bakedLift.lifted)).puppet
 		val againAsTheSegment = liftSkinningChains(loweredAsTheSegment, listOf(stripChain(loweredAsTheSegment, withOriginal = false)))
@@ -624,12 +623,7 @@ class SkinLoweringTest {
 		assertContentEquals(rigValues(root.positions, intArrayOf(3, 2)), rigValues(tip.positions, intArrayOf(0, 1)), "and the tip's copies rest on its")
 	}
 
-	/**
-	 * A chain with no hidden mesh is opened resting where its skin draws it: a loader moves the base of each vertex its
-	 * parent, which is no deformer, holds no weight on.  A copy the parent's segment holds at no weight is one of
-	 * those, and it is written at its canvas position, which that move leaves alone, so an untouched session still
-	 * lowers to the file's own objects.
-	 */
+	/** A chain with no hidden mesh lowers cleanly when its base moves on vertices where the parent holds zero weight. */
 	@Test
 	fun aBaseMovedWhereNoParentHoldsWeightIsNoChangeToAFilesChain() {
 		val file = fileWithACopyNoParentHoldsWeightOn()
@@ -652,9 +646,8 @@ class SkinLoweringTest {
 	}
 
 	/**
-	 * The rig as a file that holds what no parent keeps of the strip: its root segment under no deformer, resting on
-	 * its canvas mesh, with v2 welded at 1 and 0, so the tip bone carries v2 whole and the root segment holds a copy
-	 * of it at no weight.
+	 * Strip fixture with the root segment unparented and vertex v2 welded at weight 1/0, leaving a
+	 * zero-weight copy on the root segment.
 	 *
 	 * @return PuppetModel The file's puppet.
 	 */
@@ -667,9 +660,8 @@ class SkinLoweringTest {
 			}.copy(glues = listOf(Glue(RIG_SEGMENT_ROOT, RIG_SEGMENT_TIP, listOf(GluePair(2, 1, 1f, 0f), GluePair(3, 0, 0.5f, 0.5f)))))
 
 	/**
-	 * A parent's copy at no weight is written on the canvas only where nothing else says where it rests.  Beside a
-	 * hidden mesh it keeps that mesh's base, which the merge holds the parent's segment to.  Under a deformer it keeps
-	 * the drawable's own, which is in that deformer's space where a canvas position is not.
+	 * A zero-weight parent copy keeps the hidden mesh's base (when present) or the drawable's local
+	 * base (when under a deformer), using canvas coordinates only when neither applies.
 	 */
 	@Test
 	fun aParentsCopyAtNoWeightKeepsTheBaseAHiddenMeshOrADeformerGivesIt() {
@@ -752,9 +744,8 @@ class SkinLoweringTest {
 	}
 
 	/**
-	 * A vertex two bones carry between them is in a file twice, and a glue on it is written onto one copy, where it
-	 * pulls less than it does on the one vertex, so the lowering names the drawable.  A glue on a vertex one bone
-	 * carries whole is exact, and so is one where the vertex's other copy is at no weight.
+	 * Glues targeting a vertex split across two bones are reported as weakened; glues on single-bone
+	 * or zero-weight-copy vertices are exact.
 	 */
 	@Test
 	fun aGlueOnAVertexTwoBonesCarryIsSaidToPullLess() {
@@ -775,7 +766,7 @@ class SkinLoweringTest {
 		assertEquals(emptyList(), lowerSkins(wholeAndNone, storedChains).weakenedGlueDrawableIds, "the copy at no weight is welded onto the other whole")
 	}
 
-	/** A glue the file holds on a segment and the session left alone is the file's own again; one the session changed is written by rule. */
+	/** An unchanged stored glue on a segment is preserved verbatim; a modified glue is reassigned by rule. */
 	@Test
 	fun aGlueTheFileHoldsOnASegmentIsTheFilesAgain() {
 		// On v3, which both segments hold: the file welds the tip's copy, where the rule would pick the root's on the tie.
@@ -943,7 +934,7 @@ class SkinLoweringTest {
 		assertTrue(DrawableField.MESH_TOPOLOGY in changedDrawables(lowered).getValue(RIG_SEGMENT_TIP))
 	}
 
-	/** A tree a file stored, with the segments' part kept as a bake's is: untouched it is the file's again, and a changed chain's nodes are put where the drawable's stood. */
+	/** A stored render tree is preserved verbatim when untouched and updated in place when its chain changes. */
 	@Test
 	fun aStoredRenderTreeIsTheFilesAgainUntilItsChainChanges() {
 		// Not the order the part tree gives, which draws the other drawable first.

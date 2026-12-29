@@ -65,16 +65,12 @@ import org.umamo.ui.workspace.editorstate.LocalAreaViewStates
 import org.umamo.ui.workspace.editorstate.sessionViewStateOf
 
 /**
- * The one editing session per open puppet document (the undo history + dirty state live here),
- * recreated when the document swaps; null for no document.  Owned at the host level so both the host's
- * own chrome (e.g. the desktop title's unsaved marker) and [EditorApp] share the one session.
+ * Remembers the editing session for [document], owned at host level so host chrome shares it.
  *
- * A `.uma` opens on the session state it was saved with (docs/format/UMA.md § 7.4): the selection, the mode, the
- * cursors, and the tool settings are laid into the session's FIRST snapshot, so none of it is an undo step.  The
- * pose arrives the same way every document's does, through its live parameters.
+ * For a `.uma` document, restores saved view state into the initial snapshot so it does not create an undo step (UMA §7.4).
  *
- * @param Document? document The open document, or null.
- * @return EditorSession? The document's session, or null with no puppet document open.
+ * @param Document? document Open document, or null.
+ * @return EditorSession? Editing session for a puppet document, or null.
  */
 @Composable
 fun rememberEditorSessionFor(document: Document?): EditorSession? =
@@ -86,48 +82,30 @@ fun rememberEditorSessionFor(document: Document?): EditorSession? =
 	}
 
 /**
- * Where the open document saves - one [DocumentFile] per document, keyed on the same identity as the session
- * and owned at the host level for the same reason: the desktop title shows the `.uma` name the holder carries.
+ * Remembers the [DocumentFile] save target for [document], owned at host level alongside the session.
  *
- * @param Document? document The open document, or null.
- * @return DocumentFile? The document's save target, or null with no document.
+ * @param Document? document Open document, or null.
+ * @return DocumentFile? Save target, or null when no document is open.
  */
 @Composable
 fun rememberDocumentFileFor(document: Document?): DocumentFile? = remember(document) { document?.let { DocumentFile(it) } }
 
 /**
- * The shared editor shell both apps mount: a custom in-window menu bar over the document viewport.
- * [document] is owned by the caller, so host chrome like the window title tracks it, and [onOpen] swaps it.
+ * Shared editor shell mounted by desktop and Android hosts, with an in-window menu bar over the document viewport.
  *
- * The menu bar is drawn in-window (not a host-OS menu strip) so it looks and behaves identically on
- * every platform and can sit on the workspace tab row to save vertical space - the Blender-style
- * choice.  The trade-off is deliberate: there is no macOS system menu strip.
- *
- * @param Document?                     document               The open document, or null.
- * @param EditorSession?                session                The open document's editing session (non-null for a puppet document); drives
- *   undo/redo, the Edit-menu enabled state, and the saved marker.
- * @param DocumentFile?                 documentFile           Where the document saves (the `.uma` path and the model the next save lays
- *   over), remembered by the host beside the session; null with no document.
- * @param Function                      onOpen                 Called with a newly-opened document.
- * @param Function                      onExit                 Closes the application; File > Exit runs it through the unsaved-changes guard.
- * @param ExitGuard                     exitGuard              The host's route into the same guard, for the exits the host owns (the window's
- *   close button, the OS's quit, Android's back gesture); the shell installs its guard here while composed.
- * @param PuppetViewportServiceFactory? viewportServiceFactory Creates the platform render service, or
- *   null on a platform without a puppet renderer yet (viewport areas render placeholders).
- * @param HostOpenRequests?             openRequests           Files the operating system asks the running editor to open, or null for
- *   a host that receives none.
- * @param HostHeap?                     hostHeap               The memory limit the host started the editor with, or null for a host that has no
- *   say in it; a jar launch with a small one is warned at launch and told how to raise it when an export runs out.
- * @param Function?                     openLogFolder          Hands the session-log folder to the platform's file manager, returning null once it
- *   did or the folder's path when it could not; null for a host with no file manager to hand it to, which leaves
- *   Help > Open Log Folder out.
- * @param UpdateTransport?              updateTransport        The host's HTTP GET for the update check;
- *   null for a host that makes no network request, which leaves Help > Check for Updates, the check at launch, and
- *   the setting's row out.
- * @param Function?                     midiAccess             Makes the platform's MIDI access the editor listens to
- *   controllers through, or null for a host with no MIDI, whose MIDI preferences then say so.
- * @param AppStorage?                   storage                Where the editor shares its clipboard with the others that
- *   run and with the next one started, or null for a host whose clipboard is its own and ends with it.
+ * @param Document?                     document               Open document, or null.
+ * @param EditorSession?                session                Editing session for the open puppet document, or null.
+ * @param DocumentFile?                 documentFile           Save target for the open document, or null.
+ * @param Function                      onOpen                 Invoked with a newly opened document.
+ * @param Function                      onExit                 Closes the application after the unsaved-changes guard approves.
+ * @param ExitGuard                     exitGuard              Host exit hook routed through the same unsaved-changes guard.
+ * @param PuppetViewportServiceFactory? viewportServiceFactory Platform render service factory, or null without GPU rendering.
+ * @param HostOpenRequests?             openRequests           Stream of OS file-open requests, or null if unsupported.
+ * @param HostHeap?                     hostHeap               Host memory limit used for low-memory and OOM notices, or null.
+ * @param Function?                     openLogFolder          Opens the log folder in the file manager, returning an error path on failure, or null if unsupported.
+ * @param UpdateTransport?              updateTransport        HTTP GET transport for update checks, or null to disable update UI.
+ * @param Function?                     midiAccess             Factory for platform MIDI access, or null if unsupported.
+ * @param AppStorage?                   storage                App storage used for cross-instance clipboard sharing, or null for process-local clipboard.
  */
 @Composable
 fun EditorApp(
@@ -149,30 +127,19 @@ fun EditorApp(
 	val scope = rememberCoroutineScope()
 	val filePicker = remember { FileKitFilePicker() }
 	val commandRegistry = remember { CommandRegistry() }
-	// The sidebar's tabs and panels, held per window like the commands so a document swap keeps every
-	// registration (and a contributor's) in place.
+	// Held per window so registrations survive document swaps.
 	val sidebarRegistry = rememberSidebarRegistry()
-	// Held per window like the registries: the ports stay open across a document swap.
+	// Held per window so MIDI ports stay open across document swaps.
 	val midiInput = rememberMidiInput(midiAccess)
-	// The MOC3 export dialog's session memory: sticky for the application's life, never persisted.
-	// Held here rather than in the shell because it must survive document swaps (nothing in this
-	// remember block is keyed on the document), which is also why it outlives the export controller.
+	// Sticky session-scoped state kept outside document-keyed remember blocks.
 	val moc3ExportOptions = remember { Moc3ExportSessionOptions() }
-	// Export Image's session memory, held here for the same reason.
 	val imageExportOptions = remember { ImageExportSessionOptions() }
-	// The clipboard, held here for the same reason: what was copied stays through a File > Open.
 	val clipboard = remember { EditorClipboard(storage?.let { ClipboardSharing(ClipboardFiles(it), scope) }) }
-	// Quick Setup opens on a first run - no user settings file when the app loaded - and is held here for the
-	// same reason: a file opened while it is up swaps the document and rebuilds the shell, which must not close it.
+	// Visible on first launch when no user settings file exists; survives document swaps.
 	val quickSetup = remember { QuickSetupState(visible = !settings.foundUserFile) }
-	// The alerts the app raises about work that can finish across a document swap, held here for the same reason.
 	val appAlerts = remember { AppAlertQueues() }
-	// The long operations running now, for the status bar: held here for the same reason, since an open runs
-	// before the document it opens has a session and its progress must outlast the swap.
 	val progress = remember { ProgressTracker() }
-	// The session's effective atlas pages: a repack swaps them and undo swaps them back, driven by the
-	// model through the resolver's collector.  Created up here rather than in the viewport wiring so
-	// a save and an export read the same page set the viewport shows.
+	// Effective atlas pages shared by viewport, save, and export across repacks and undo.
 	val sessionAtlasPages =
 		remember(document, session) {
 			if (document is PuppetDocument && session != null) {
@@ -186,29 +153,22 @@ fun EditorApp(
 	}
 	ReleaseClosedDocuments(session?.documentKey, clipboard, scope)
 	FollowSharedClipboard(clipboard)
-	// An artwork import that could not carry everything as drawn says so once, on the status bar; the
-	// detail is already in the log.  Keyed on the session as well, so the notice lands on the session
-	// that owns the new document rather than the one being torn down.
+	// Keyed on session so notices target the newly opened session.
 	LaunchedEffect(document, session) {
 		if (document is ArtDocument && session != null && document.importNotices.isNotEmpty()) {
 			session.emitNotice("notice.import.artworkNotes")
 		}
 
-		// The same for an import that left some skinning chains as the glued meshes the file holds.
 		if (document is PuppetDocument && session != null && document.refusedChains.isNotEmpty()) {
 			session.emitNotice("notice.import.skinningKept", arguments = listOf(document.refusedChains.size.toString()))
 		}
 	}
-	// Every area's view state for this document, seeded from the editor state the file was saved with (UMA §7.3).
-	// Remembered here, beside the document read, so it is never paired with another document's areas.
+	// Seed area view states from the saved .uma editor state (UMA §7.3).
 	val areaViewStates = remember(document) { AreaViewStates((document as? UmaDocument)?.uma?.editorState?.get(EDITOR_STATE_AREAS) as? JsonObject) }
-	// Where this document's render service is handed to a save's cameras and thumbnail and Export Image, filled
-	// by the viewport wiring while the service lives.
+	// Holds the live render service for save cameras, thumbnails, and image export.
 	val viewportSlot = remember(document) { DocumentViewportSlot() }
 
-	// Everything derived from the open document, as one value built beside the document read.  The
-	// controllers made per document hold it; the ones that outlive documents read it through the holder
-	// below.
+	// Bundle per-document state into one value so controllers stay internally consistent.
 	val context =
 		remember(document, session, documentFile, sessionAtlasPages, areaViewStates, viewportSlot) {
 			OpenDocumentContext(document, session, documentFile, sessionAtlasPages, areaViewStates, viewportSlot)
@@ -235,24 +195,22 @@ fun EditorApp(
 	val save = remember { DocumentSaveController(services) }
 	val open = remember { DocumentOpenController(services, save) }
 
-	// A file the operating system hands the editor.
+	// Handle files opened via the OS.
 	LaunchedEffect(openRequests) {
 		openRequests?.requests?.collect { requestedPath -> open.openStoredPath(requestedPath) }
 	}
 
-	// A JAR launch with a small memory limit is told how to raise it, once per launch.
+	// Warn once per launch when a JAR starts with a small heap limit.
 	LaunchedEffect(Unit) {
 		val notice = lowMemoryNoticeRequest(hostHeap, settings) ?: return@LaunchedEffect
 		snapshotFlow { quickSetup.visible }.first { visible -> !visible }
 		snapshotFlow { commandRegistry.revision }.first { commandRegistry.invoke("document.alert", notice) }
 	}
 
-	// The update notice: Umamo says a newer release is published and never installs it.
-	// The release page opens in the platform's browser, through the handler the Help links use.
+	// Open release pages in the platform browser via the same URI handler as Help links.
 	val currentUriHandler by rememberUpdatedState(LocalUriHandler.current)
 	val openPage = remember { { url: String -> currentUriHandler.openLinkQuietly(url) } }
-	// The check at launch, once per launch and at most once a day.  It waits for Quick Setup on a first run, where the
-	// rigger may turn the check off, and then for the shell's confirm command, which registers from the shell's effect.
+	// Wait for Quick Setup and shell command registration before showing a launch update prompt.
 	LaunchedEffect(Unit) {
 		val transport = updateTransport ?: return@LaunchedEffect
 		snapshotFlow { quickSetup.visible }.first { visible -> !visible }
@@ -260,15 +218,11 @@ fun EditorApp(
 		snapshotFlow { commandRegistry.revision }.first { commandRegistry.invoke("document.confirm", notice) }
 	}
 
-	// The document's artwork watcher with its whole life (see rememberDocumentWatch): it follows the
-	// model's source list and the watch-mode setting, and lands its events on the session.
 	val documentWatch = rememberDocumentWatch(document, session, scope, settings, commandRegistry)
-	// The per-document controllers, remade with the context so each works from one consistent document,
-	// session, and page set.  Artwork exists only for a puppet document; without one the shell hides its commands.
+	// Recreate per-document controllers with the context so each uses a consistent document, session, and page set.
 	val artwork = remember(context, documentWatch) { context.puppet?.let { puppet -> ArtworkController(services, puppet, documentWatch) } }
 	val export = remember(context) { DocumentExportController(services, context.puppet, context.file, moc3ExportOptions) }
-	// Export Image draws through the puppet renderer, so it exists only for a puppet document on a platform
-	// that has one; without it the shell hides the command and the menu disables its row.
+	// Image export requires a puppet document and a platform render service.
 	val imageExport =
 		remember(context) {
 			context.puppet?.takeIf { viewportServiceFactory != null }?.let { puppet ->
@@ -334,8 +288,7 @@ fun EditorApp(
 			}
 		onDispose { cleanup() }
 	}
-	// Keyed on the export controller, which is remade with the document and the session: the handlers
-	// always reach the pair the export reconciles from, consistent by construction.
+	// Keyed on export so handlers always reference the current document/session pair.
 	DisposableEffect(commandRegistry, export) {
 		val cleanup =
 			commandRegistry.registerAll(
@@ -348,12 +301,7 @@ fun EditorApp(
 		onDispose { cleanup() }
 	}
 
-	// A file dropped on the window takes the same way in as one chosen from a dialog: a document replaces
-	// what is open (through the unsaved-changes gate file.openPath carries), artwork is added to it.  Both
-	// go through the registry rather than straight to a controller - that is what gives the add the hovered
-	// area its operation strip shows in, and what keeps a drop under the same availability gate as the menu.
-	// Where that gate turns artwork away because the open puppet cannot take it, the drop says so: the menu
-	// row is grayed, and a drop has no row to read.
+	// Dispatch dropped files through the command registry to reuse availability gates and target-area routing.
 	FileDropTarget(onDrop = { paths -> openDroppedFiles(paths, commandRegistry) { session?.let { open -> refuseArtworkAdd(open) } } }) {
 		CompositionLocalProvider(
 			LocalAreaViewStates provides areaViewStates,

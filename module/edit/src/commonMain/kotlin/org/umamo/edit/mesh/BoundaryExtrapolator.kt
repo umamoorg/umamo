@@ -3,23 +3,15 @@ package org.umamo.edit.mesh
 import org.umamo.geometry.packVertexPair
 
 /**
- * How what an old mesh's vertices hold continues past its own boundary, for new vertices that fall
- * outside it.
+ * Linear extrapolation of vertex attributes outside an old mesh's boundary.
  *
- * A vertex outside the old mesh is anchored at the nearest point of the boundary, which lies on a
- * boundary FEATURE (one old vertex, or one old edge), and moves away from it by a linear map: the
- * 2x2 linear part of a least-squares affine fit from the old vertices' points to the values they hold over
- * the old vertices nearest that feature.  The fit spans a neighbourhood rather than one triangle, so
- * the thin sliver triangles real meshes carry at their edges cannot blow it up, and it is exact
- * wherever the values are an affine map of the points.
+ * Each boundary feature (vertex or edge) caches a single 2x2 least-squares Jacobian fitted over nearby used
+ * vertices, widening the neighborhood until it is well-conditioned.  Ties break to the lower vertex index for
+ * deterministic output.
  *
- * One fit per feature, kept for the next vertex anchored there, so every vertex along one boundary
- * edge moves by the same map.  Ties between equally near vertices go to the lower index, so the
- * result is a function of the old mesh alone.
- *
- * @param FloatArray       points     Where the old vertices are, in pixels, x0, y0, ...
- * @param List<FloatArray> values     What they hold, each array two per vertex.
- * @param IntArray         candidates The old vertices some triangle uses, ascending - the only ones a fit may lean on.
+ * @param FloatArray       points     Old vertex positions, interleaved (x, y), in pixels.
+ * @param List<FloatArray> values     Attribute arrays to extrapolate, each interleaved (x, y) per vertex.
+ * @param IntArray         candidates Old vertices referenced by triangles, sorted ascending.
  */
 internal class BoundaryExtrapolator(
 	private val points: FloatArray,
@@ -33,7 +25,7 @@ internal class BoundaryExtrapolator(
 	 */
 	class Fit(val jacobians: List<DoubleArray>)
 
-	// Fits by feature, the two corner indices packed low-high; a lookup table only, never iterated.
+	// Cached fits keyed by packed (low, high) vertex pair; lookup only.
 	private val fitsByFeature = HashMap<Long, Fit?>()
 
 	/**
@@ -220,10 +212,10 @@ internal class BoundaryExtrapolator(
 	}
 
 	private companion object {
-		/** The neighbourhood a fit starts from. */
+		/** Initial neighborhood size for a local fit. */
 		const val INITIAL_NEIGHBOURS: Int = 8
 
-		/** The least variance, in square pixels, a neighbourhood must have in every direction. */
+		/** Minimum required covariance eigenvalue (in square pixels) in every direction. */
 		const val MINIMUM_SPREAD_SQUARED: Double = 1.0
 	}
 }

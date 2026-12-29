@@ -41,8 +41,7 @@ import kotlin.test.assertSame
 import kotlin.test.assertTrue
 
 /**
- * Pasting art whose artwork file was reloaded in between, over a document built from in-memory art and reloaded the way
- * the shell does it: the paste shows the art the document has now, under the coordinates the reload itself would give.
+ * Verifies that pasting art whose source file was reloaded in between samples the current reloaded art and UVs.
  */
 class PasteReloadedArtTest {
 	private val sourceId = ArtSourceId("art-0")
@@ -53,7 +52,7 @@ class PasteReloadedArtTest {
 	private val original = InMemoryArt(listOf(InMemoryLayer("lyid:1", "A", 0, LayerBounds(10, 10, 8, 8), solidRaster(8, 8, 1)), unchanged))
 	private val repainted = InMemoryArt(listOf(InMemoryLayer("lyid:1", "A", 0, LayerBounds(7, 5, 14, 12), solidRaster(14, 12, 9)), unchanged))
 
-	/** An open document over [original], and what the shell would drive it with. */
+	/** Test harness wrapping an open document session, page resolver, and repack host. */
 	private inner class Window(val session: EditorSession, private val document: ArtDocument, private val scope: CoroutineScope) {
 		val pages = SessionAtlasPages(session, document.puppet.atlas, document.textures, document.artRasters)
 		private val clipboard = EditorClipboard()
@@ -82,7 +81,7 @@ class PasteReloadedArtTest {
 			assertEquals(ReloadArtworkResult.Applied, runReloadArtwork(host, ReloadArtworkRequest(listOf(ReloadEntry(sourceId, repainted, contentHash = "v2")), options), areaId = null))
 		}
 
-		/** Asserts the pages on screen are the ones the model denotes. */
+		/** Asserts published pages match freshly derived atlas textures. */
 		suspend fun assertPagesFollow() {
 			val model = session.model.value
 
@@ -99,10 +98,7 @@ class PasteReloadedArtTest {
 		}
 	}
 
-	/**
-	 * Runs [block] over an open document whose first drawable has a mesh of its own, since a reload gives an untouched
-	 * quad a new mesh instead of carrying it.
-	 */
+	/** Runs [block] on a document whose first drawable has a custom mesh so reload preserves it. */
 	private fun withWindow(block: suspend Window.() -> Unit) =
 		runBlocking {
 			val document = assertIs<ArtDocument>(assertIs<DocumentLoad.Loaded>(buildArtDocument(original, FileKind.Psd, "a.psd", "/art/a.psd", options)).document)
@@ -152,7 +148,7 @@ class PasteReloadedArtTest {
 			assertPagesFollow()
 		}
 
-	/** With nothing drawn from it a reloaded tile is on no page, so the paste packs it. */
+	/** Unreferenced reloaded tiles have no placement, so pasting packs them onto a page. */
 	@Test
 	fun artDeletedThenReloadedThenPastedIsBackOnAPageRepainted() =
 		withWindow {
@@ -201,7 +197,7 @@ class PasteReloadedArtTest {
 			assertPagesFollow()
 		}
 
-	/** Asserts two drawables, each on a page of its own document, sample the same pixels of the same art. */
+	/** Asserts both drawables sample identical art-space UV coordinates. */
 	private fun assertSamePixels(expectedModel: PuppetModel, expectedId: DrawableId, actualModel: PuppetModel, actualId: DrawableId) {
 		val expected = expectedModel.artCoordinatesOf(expectedId)
 		val actual = actualModel.artCoordinatesOf(actualId)

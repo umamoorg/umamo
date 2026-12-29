@@ -36,17 +36,9 @@ import kotlin.test.assertSame
 import kotlin.test.assertTrue
 
 /**
- * Pins every command table's contents AND the order the shell registers them in.
+ * Verifies every command table's membership and shell registration order.
  *
- * Two things ride on this.  A command silently dropped by a refactor is otherwise invisible until a user
- * reaches for it - a menu row, a palette entry, or a chord that does nothing at all - because nothing else
- * in the tree enumerates the tables.  And [CommandRegistry] is insertion-ordered, which the command palette
- * shows verbatim for a blank query, so the order here IS the order the user reads; a regrouping that
- * shuffles it should be a deliberate edit to these lists, not a surprise.
- *
- * Every builder takes its collaborators as plain values and resolves the rest at dispatch time, so a
- * table builds with no document, no renderer, and no composition - which is what makes this test
- * possible at all.
+ * [CommandRegistry] preserves insertion order, which determines the command palette's blank-query ordering.
  */
 class CommandTableOrderTest {
 	private fun overlays(): ShellOverlayState = ShellOverlayState()
@@ -55,7 +47,7 @@ class CommandTableOrderTest {
 
 	private fun routing(): CommandRouting = CommandRouting { null }
 
-	/** The shell-chrome table: overlay toggles, the project links, the drag cancels, workspace tab navigation. */
+	/** Shell-chrome table. */
 	@Test
 	fun chromeTableIsComplete() {
 		val commands =
@@ -85,7 +77,7 @@ class CommandTableOrderTest {
 		)
 	}
 
-	/** The workspace-management and document-report tables, in the order the shell concatenates them. */
+	/** Workspace-management and document-report tables in shell registration order. */
 	@Test
 	fun workspaceAndDocumentTablesAreComplete() {
 		val commands = workspaceCommands(workspaces(), overlays()) { fixtureWorkspaceNames() } + documentCommands(overlays())
@@ -111,10 +103,7 @@ class CommandTableOrderTest {
 		)
 	}
 
-	/**
-	 * The viewport navigation table, the context-aware frame command, and the overlay toggles.  Built with no
-	 * render service, which only flips the availability gate - the tables themselves are the same either way.
-	 */
+	/** Viewport navigation, context frame, and overlay toggle tables. */
 	@Test
 	fun viewTablesAreComplete() {
 		val commands = viewCommands(AreaCameraHub(), routing(), viewportPresent = false)
@@ -162,11 +151,7 @@ class CommandTableOrderTest {
 		)
 	}
 
-	/**
-	 * The document-scoped groups in the order the shell concatenates them - by far the largest set, and
-	 * the one a split most easily loses a command from.  The eight proportional-falloff commands are
-	 * appended by a loop over the enum, so they trail their group's hand-written pair.
-	 */
+	/** Document-scoped command tables in shell registration order. */
 	@Test
 	fun sessionTablesAreComplete() {
 		val availability = SessionAvailability(null)
@@ -322,20 +307,14 @@ class CommandTableOrderTest {
 		)
 	}
 
-	/**
-	 * The workspace layout's file table and the log table, in the order the settings-backed shell
-	 * concatenates them.  Their actions are plain lambdas, so the tables build with no picker and no settings.
-	 */
+	/** Workspace layout file table and log table in registration order. */
 	@Test
 	fun workspaceFileAndLogTablesAreComplete() {
 		val commands = workspaceFileCommands({}, {}, {}) + logCommands {}
 		assertEquals(listOf("workspace.import", "workspace.exportThis", "workspace.exportAll", "logs.export"), commands.map { command -> command.id })
 	}
 
-	/**
-	 * Open Log Folder is a table of its own, registered by the app only when its host can show a folder, and its handler
-	 * is the host's call and nothing else.
-	 */
+	/** Open Log Folder invokes the host callback directly. */
 	@Test
 	fun theLogFolderTableRunsTheHostsOpener() {
 		var opened = 0
@@ -358,7 +337,7 @@ class CommandTableOrderTest {
 		assertEquals(1, checks)
 	}
 
-	/** The sidebar tab commands, which step the hovered area's sidebar. */
+	/** Sidebar tab navigation commands. */
 	@Test
 	fun sidebarTableIsComplete() {
 		assertEquals(
@@ -367,7 +346,7 @@ class CommandTableOrderTest {
 		)
 	}
 
-	/** The viewport chrome toggles, which flip the hovered viewport's own toolbar and sidebar. */
+	/** Viewport toolbar and sidebar visibility toggles. */
 	@Test
 	fun viewportChromeTableIsComplete() {
 		assertEquals(
@@ -376,10 +355,7 @@ class CommandTableOrderTest {
 		)
 	}
 
-	/**
-	 * The app-registered file tables.  Their actions are plain lambdas, which is what lets a commonMain test
-	 * build them at all - the document layer they actually call into is jvmAndroidMain.
-	 */
+	/** App-registered file, export, artwork, and image export tables. */
 	@Test
 	fun fileTablesAreComplete() {
 		val commands = fileCommands({}, {}, {}, {}, { true }, {}, {}, {}, { emptyList() }, {})
@@ -398,11 +374,7 @@ class CommandTableOrderTest {
 		assertEquals(listOf("file.exportImage"), fileImageExportCommands(routing()) { null }.map { command -> command.id })
 	}
 
-	/**
-	 * Export Image hides itself while nothing can be captured (the collaborator is null) and asks LIVE; fired, it
-	 * hands the export the 2D viewport the pointer last touched, and no area at all when that surface was
-	 * anything else - never a viewport the pointer has left.
-	 */
+	/** Export Image checks collaborator availability live and passes the hovered 2D viewport id or null. */
 	@Test
 	fun imageExportFollowsTheCollaboratorAndTheHoveredViewport() {
 		var exportImage: ((String?) -> Unit)? = null
@@ -420,10 +392,7 @@ class CommandTableOrderTest {
 		assertEquals(listOf("viewport-3", null), framedAreas)
 	}
 
-	/**
-	 * Export hides itself when no puppet document is open, and asks LIVE rather than at registration - the
-	 * palette must not offer an export that would no-op.
-	 */
+	/** Export availability is evaluated live against the open document state. */
 	@Test
 	fun exportAvailabilityFollowsTheOpenDocument() {
 		var exportable = false
@@ -433,11 +402,7 @@ class CommandTableOrderTest {
 		assertTrue(export.availability.isAvailable(), "the tier is queried per call, not sampled at registration")
 	}
 
-	/**
-	 * Opening a file by its path is argument-only: a recent file's row supplies the path, so the command
-	 * has no title for the palette, passes a path through untouched, and ignores anything that is not one
-	 * rather than opening a file nobody named.
-	 */
+	/** `file.openPath` is untitled and accepts only a String path payload. */
 	@Test
 	fun openingByPathTakesThePathAsItsArgument() {
 		val openedPaths = ArrayList<String>()
@@ -451,10 +416,7 @@ class CommandTableOrderTest {
 		assertEquals(listOf("/rigs/hero.uma"), openedPaths)
 	}
 
-	/**
-	 * Open Recent's rows are the recent files, each under its file name and carrying its whole path, read each time
-	 * they are asked for: the list changes with every open and save, and the table is registered once.
-	 */
+	/** Open Recent choices are queried live and display each file's basename while carrying its full path. */
 	@Test
 	fun openRecentOffersTheRecentFilesByNameReadLive() {
 		val recentFiles = ArrayList<String>()
@@ -469,13 +431,10 @@ class CommandTableOrderTest {
 		assertEquals(listOf("hero.uma" to "/rigs/hero.uma", "villain.cmo3" to "C:\\rigs\\villain.cmo3"), choices.list().map { choice -> choice.label to choice.argument })
 	}
 
-	/**
-	 * Undo and Redo apply only while the stack has a step for them, read live - which is what grays their menu rows
-	 * and keeps them out of the palette with nothing to undo.
-	 */
+	/** Undo and Redo availability reflects the live history stack. */
 	@Test
 	fun undoAndRedoApplyOnlyWhileTheStackHasAStep() {
-		// A session of its own over the fixture's model: the fixture's own session already holds the steps that set it up.
+		// Use a fresh session so setup steps from commandFixtureSession do not populate undo history.
 		val session = EditorSession(commandFixtureSession(EditorMode.Object).model.value)
 		val history = historyCommands(session, SessionAvailability(session), OperationStripState()).associateBy { command -> command.id }
 		val undo = history.getValue("edit.undo")
@@ -498,7 +457,7 @@ class CommandTableOrderTest {
 		assertTrue(closed.filter { command -> command.id != "edit.adjustLastOperation" }.none { command -> command.availability.isAvailable() }, "and neither applies with no document")
 	}
 
-	/** Each Help link command opens its own project URL, and nothing else, through the shell's opener. */
+	/** Each Help link command forwards its corresponding [ProjectInfo] URL. */
 	@Test
 	fun theHelpLinksOpenTheProjectUrls() {
 		val openedUrls = ArrayList<String>()
@@ -512,16 +471,7 @@ class CommandTableOrderTest {
 		assertEquals(listOf(ProjectInfo.SOURCE_CODE_URL, ProjectInfo.WEB_SITE_URL, ProjectInfo.DOCUMENTATION_URL), openedUrls)
 	}
 
-	/**
-	 * The artwork commands hide themselves while no document can take artwork (the collaborator is
-	 * null), ask LIVE, and hand the handler the area its operation strip shows in - fired over the
-	 * Sources panel, that is the last work surface the pointer touched, never the panel.  Reload also
-	 * asks the collaborator whether any file can be read; relink, delete, and ignore carry their requests
-	 * through, and ignore is argument-only, so it has no title for the palette.
-	 *
-	 * The import carries an optional one: with no payload it means "ask for a file", and with one it means
-	 * "add these" - the way a drop reaches the same id.
-	 */
+	/** Artwork commands evaluate availability live and route requests and the strip area id to the collaborator. */
 	@Test
 	fun artworkCommandsFollowTheCollaboratorAndTheStripArea() {
 		var operations: ArtworkOperations? = null

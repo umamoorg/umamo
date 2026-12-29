@@ -16,30 +16,24 @@ import androidx.compose.ui.unit.dp
 import org.umamo.ui.kit.menu.MenuItem
 
 /*
- * The track sheet test rig: a harness recording every callback a mounted sheet fires, a mount over a
- * fixed-size box, and the sheet's geometry derived from its public constants (never from literals), so a
- * test that aims at a row, a mark, or the chevron reads the same numbers the sheet lays out with.
- * Density is 1 under the test runner, so a dp is a pixel.
+ * Track sheet test fixture: callback harness, fixed-size mount helper, and layout geometry derived from
+ * public constants.  Density is 1 under the test runner, so 1 dp equals 1 px.
  */
 
-/** The test tag of the box the sheet fills. */
+/** Test tag for the box enclosing the sheet. */
 internal const val SHEET_TAG = "sheet"
 
-/** The mounted sheet's size. */
+/** Mounted sheet dimensions. */
 internal val SHEET_WIDTH: Dp = 600.dp
 internal val SHEET_HEIGHT: Dp = 200.dp
 
-/** The x where the track region starts: the label column plus its one-pixel divider. */
+/** Start x of the track region: label column width plus its 1 px divider. */
 internal val LANE_LEFT: Float = TRACK_LABEL_COLUMN_DEFAULT_WIDTH.value + 1f
 
-/** The x of a depth-zero row's chevron: the label cell's 4 dp start pad plus half the 16 dp slot. */
+/** Center x of a depth-zero row chevron (4 dp start pad + half of the 16 dp slot). */
 internal const val CHEVRON_X: Float = 4f + 8f
 
-/**
- * What a mounted sheet reported through each of its callbacks, in order, plus the one piece of state the
- * sheet is driven with (which rows are expanded), so a test asserts on the record rather than on a
- * handful of captured vars.
- */
+/** Records callbacks emitted by a mounted [TrackSheet] and holds its expanded row keys. */
 internal class TrackSheetHarness {
 	val markClicks = mutableListOf<Triple<TrackRow, TrackKeyMark, Boolean>>()
 	val scrubs = mutableListOf<Triple<TrackRow, Float, Boolean>>()
@@ -55,14 +49,14 @@ internal class TrackSheetHarness {
 	val rulerScrubs = mutableListOf<Float>()
 	val rulerScrubEnds = mutableListOf<Float>()
 
-	/** How many times a drag on the ruler asked for its snap targets. */
+	/** Number of times ruler dragging requested snap targets. */
 	var rulerSnapRequestCount = 0
 
-	/** The keys of the rows whose children the sheet shows; a test changes it in runOnIdle. */
+	/** Keys of expanded rows; tests mutate this inside runOnIdle. */
 	var expandedKeys: Set<String> by mutableStateOf(setOf(FixtureRows.OWNER))
 }
 
-/** The row keys the fixture rows carry. */
+/** Row keys used by [trackSheetFixtureRows]. */
 internal object FixtureRows {
 	const val OWNER = "owner"
 	const val OPACITY = "owner/opacity"
@@ -70,10 +64,9 @@ internal object FixtureRows {
 }
 
 /**
- * One group over two tracks: Opacity with marks at both ends and the middle (and a detail line), Angle with
- * a selected mark and a plain one.  The group is row 0, Opacity row 1, Angle row 2 while expanded.
+ * Fixture tree: one group containing Opacity (marks at -30, 0, 30) and Angle (marks at -10 selected, 20).
  *
- * @return List<TrackRow> The rows.
+ * @return List<TrackRow> Fixture rows.
  */
 internal fun trackSheetFixtureRows(): List<TrackRow> =
 	listOf(
@@ -99,18 +92,17 @@ internal fun trackSheetFixtureRows(): List<TrackRow> =
 	)
 
 /**
- * Mounts a sheet over the fixture rows in a [SHEET_WIDTH] x [SHEET_HEIGHT] box, every callback wired to
- * [harness].
+ * Mounts a [TrackSheet] in a [SHEET_WIDTH] x [SHEET_HEIGHT] box with callbacks recorded to [harness].
  *
- * @param TrackSheetHarness harness        Records what the sheet reports.
- * @param List<TrackRow>    rows           The rows to show.
- * @param TrackAxis         axis           The domain.
- * @param Float?            playhead       The playhead value, or null.
- * @param Function?         labelMenuItems The label-cell menu builder, or null for no label menus.
- * @param Function?         laneMenuItems  The lane menu builder, or null for no lane menus.
- * @param Function?         formatTick     The ruler's tick formatter, or null for the sheet's default.
- * @param Function?         snapTargets    The values a held-Ctrl drag latches onto, or null for a sheet that never snaps.
- * @param List<Float>       rulerTargets   The values a held-Ctrl drag on the ruler latches onto.
+ * @param TrackSheetHarness harness        Callback recorder.
+ * @param List<TrackRow>    rows           Rows to display.
+ * @param TrackAxis         axis           Horizontal axis domain.
+ * @param Float?            playhead       Playhead value, or null.
+ * @param Function?         labelMenuItems Label context menu builder, or null.
+ * @param Function?         laneMenuItems  Lane context menu builder, or null.
+ * @param Function?         formatTick     Ruler tick formatter, or null for the default.
+ * @param Function?         snapTargets    Ctrl-drag snap target provider, or null.
+ * @param List<Float>       rulerTargets   Ctrl-drag snap targets for the ruler.
  */
 @OptIn(ExperimentalTestApi::class)
 internal fun ComposeUiTest.mountTrackSheet(
@@ -174,42 +166,42 @@ internal fun ComposeUiTest.mountTrackSheet(
 }
 
 /**
- * The y through the middle of the ruler strip.
+ * Returns the center y of the ruler strip.
  *
- * @return Float The y in sheet pixels.
+ * @return Float Y coordinate in sheet pixels.
  */
 internal fun rulerCenterY(): Float = TRACK_RULER_HEIGHT.value / 2f
 
 /**
- * The y where the display line at [index] starts: the ruler, then that many rows with their gaps.
+ * Returns the top y of the display row at [index].
  *
- * @param Int index The line's position among the shown rows, from zero.
- * @return Float The y in sheet pixels.
+ * @param Int index Zero-based visible row index.
+ * @return Float Y coordinate in sheet pixels.
  */
 internal fun rowTop(index: Int): Float = TRACK_RULER_HEIGHT.value + index * (TRACK_ROW_HEIGHT.value + TRACK_ROW_GAP.value)
 
 /**
- * The y through the middle of the display line at [index].
+ * Returns the center y of the display row at [index].
  *
- * @param Int index The line's position among the shown rows, from zero.
- * @return Float The y in sheet pixels.
+ * @param Int index Zero-based visible row index.
+ * @return Float Y coordinate in sheet pixels.
  */
 internal fun rowCenterY(index: Int): Float = rowTop(index) + TRACK_ROW_HEIGHT.value / 2f
 
 /**
- * The track region's width in a sheet [sheetWidth] wide.
+ * Returns the lane width for a sheet of [sheetWidth].
  *
- * @param Float sheetWidth The sheet's width in pixels.
- * @return Float The lane width.
+ * @param Float sheetWidth Sheet width in pixels.
+ * @return Float Lane width in pixels.
  */
 internal fun laneWidth(sheetWidth: Float = SHEET_WIDTH.value): Float = sheetWidth - LANE_LEFT
 
 /**
- * The x where a lane draws [value], through the same mapping the marks go through.
+ * Returns the x coordinate where a lane renders [value].
  *
- * @param TrackAxis axis  The domain.
- * @param Float     value The domain value.
- * @return Float The x in sheet pixels.
+ * @param TrackAxis axis  Horizontal axis domain.
+ * @param Float     value Domain value.
+ * @return Float X coordinate in sheet pixels.
  */
 internal fun laneXOf(axis: TrackAxis, value: Float): Float =
 	LANE_LEFT + laneMarkOffsetX(axis, value, laneWidth(), TRACK_MARK_RADIUS.value)

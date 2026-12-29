@@ -134,7 +134,7 @@ class EditorSession private constructor(
 	 */
 	val baselineModel: PuppetModel = initialModel
 
-	/** Which open document this session edits, for something that outlives the session and must not hold it. */
+	/** Reference token identifying this open document, for long-lived objects like the clipboard that must not retain the session. */
 	val documentKey: DocumentKey = DocumentKey()
 
 	private val mutableModel = MutableStateFlow(initialModel)
@@ -519,8 +519,7 @@ class EditorSession private constructor(
 	 * For a no-step operation ([registerAdjustableOperationWithNoStep]), records the first step once [model] differs
 	 * from the live model.
 	 *
-	 * Everything but the model is the live state unless it is given, which is right for an operation whose step changes
-	 * nothing else, or changes it alike under every setting.
+	 * Unspecified state fields default to their current live values.
 	 *
 	 * @param AdjustableOperation              operation            The record the rerun was given.
 	 * @param PuppetModel                      model                The recomputed document model.
@@ -608,7 +607,7 @@ class EditorSession private constructor(
 	}
 
 	/**
-	 * Whether an adjustment of [operation] can still land, for a rerun with something of its own to hand over first.
+	 * Reports whether an adjustment of [operation] can still land.
 	 *
 	 * @param AdjustableOperation operation The record the rerun was given.
 	 * @return Boolean False once another push, an undo, or a document swap cleared the record.

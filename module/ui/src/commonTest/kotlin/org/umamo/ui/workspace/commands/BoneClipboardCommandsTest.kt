@@ -39,7 +39,7 @@ import kotlin.test.assertNull
 import kotlin.test.assertSame
 import kotlin.test.assertTrue
 
-/** Pins Copy and Paste of bones in Edit mode as commands: which bones a copy takes, where a paste can go, and what each says. */
+/** Verifies bone Copy and Paste commands in Edit mode. */
 class BoneClipboardCommandsTest {
 	private val rig = StructureTestRig
 	private val head = MeshElement.Vertex(BONE_HEAD_VERTEX)
@@ -47,7 +47,7 @@ class BoneClipboardCommandsTest {
 	private val clipboardIds = listOf("edit.cut", "edit.copy", "edit.paste")
 	private val handCopy = DeformerId("hand_001")
 
-	/** One window with the pointer over [hovered], and the commands over whichever session is open. */
+	/** Test window holding the hovered surface, clipboard, and command registry. */
 	private class Window(var hovered: HoveredSurface? = HoveredSurface("viewport", SpaceKind.Viewport2D)) {
 		val clipboard = EditorClipboard()
 		val scrubCancel = ScrubCancelController()
@@ -66,7 +66,7 @@ class BoneClipboardCommandsTest {
 
 	private fun EditorSession.boneIds(): List<DeformerId> = model.value.deformers.filterIsInstance<Deformer.Rotation>().map { bone -> bone.id }
 
-	/** An Edit session over the bones [points] names, the last active, with those points of each selected. */
+	/** Edit-mode session over the given bone elements, with the last bone active. */
 	private fun editing(vararg points: Pair<DeformerId, List<MeshElement>>, session: EditorSession = EditorSession(rig.model())): EditorSession =
 		session.apply {
 			val targets = points.map { (boneId, _) -> rig.deformer(boneId) }
@@ -142,7 +142,7 @@ class BoneClipboardCommandsTest {
 		}
 	}
 
-	/** Bones are objects, so a copy goes from one mode to the other, and into the bones being edited only when it is bones alone. */
+	/** Bones copy between Object and Edit modes; mixed selections cannot paste into Edit mode. */
 	@Test
 	fun bonesPasteInBothModesAndNothingElseDoesWhileBonesAreEdited() {
 		val session = rig.sessionSelecting(rig.deformer(rig.hand))
@@ -187,7 +187,7 @@ class BoneClipboardCommandsTest {
 		assertEquals(emptyList(), window.registryOver(posing).applying(), "in Pose mode")
 	}
 
-	/** Cut never applies, and there the pointer is on keys or objects, or a gesture has yet to place what it moves. */
+	/** Unavailable over keyform sheets, Outliner rows, and active gestures; Cut is always unavailable in Edit mode. */
 	@Test
 	fun noneAppliesOverAKeyformSheetOnAnOutlinerRowOrDuringAGesture() {
 		val session = editing(rig.hand to listOf(head, tail))
@@ -208,7 +208,7 @@ class BoneClipboardCommandsTest {
 		assertEquals(emptyList(), commands.applying(), "during a grab")
 	}
 
-	/** The strip works the paste out again, and the bones stay the ones being edited. */
+	/** Adjusting the operation strip re-applies the paste while preserving the bone Edit selection. */
 	@Test
 	fun intoAnotherPuppetTheyJoinTheBonesEditedThereAndTheStripKeepsThem() {
 		val window = Window()
@@ -234,7 +234,7 @@ class BoneClipboardCommandsTest {
 		assertEquals(listOf(rig.arm), there.meshSelection.value.boneIds)
 	}
 
-	/** Its keys do not reach the default P has there, so it is in the puppet and not among the bones being edited. */
+	/** A pasted bone whose keys miss the target parameter default is added with a notice and excluded from Edit selection. */
 	@Test
 	fun aBoneThatCannotBeEditedIsPastedAndNoted() {
 		val window = Window()

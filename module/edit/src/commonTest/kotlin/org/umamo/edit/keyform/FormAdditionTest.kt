@@ -12,7 +12,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
 
-/** Pins what each kind of form becomes when the difference between two others is added to it. */
+/** Verifies relative delta addition for each keyform value type. */
 class FormAdditionTest {
 	private fun scalar(channel: FormChannel, onto: Float, from: Float, to: Float): Float =
 		assertIs<ChannelValue.Scalar>(ChannelValueAddition(channel).added(ChannelValue.Scalar(onto), ChannelValue.Scalar(from), ChannelValue.Scalar(to))).value
@@ -20,7 +20,7 @@ class FormAdditionTest {
 	private fun scaleOf(onto: Float, from: Float, to: Float): Float =
 		RotationPivotAddition.added(RotationPivotForm(0f, 0f, 0f, onto), RotationPivotForm(0f, 0f, 0f, from), RotationPivotForm(0f, 0f, 0f, to)).scale
 
-	/** 0.9 + (0.2 - 0.9) is not 0.2 in 32 bits, and 0.1 * (0.9 / 0.1) is not 0.9. */
+	/** Float32 arithmetic does not cancel `onto + (to - from)` or `onto * (to / from)` exactly. */
 	@Test
 	fun equalStartsGiveTheEndItself() {
 		assertEquals(listOf(0.2f, 5f), MeshDeltaAddition.added(MeshDeltaForm(floatArrayOf(0.9f, 2f)), MeshDeltaForm(floatArrayOf(0.9f, 1f)), MeshDeltaForm(floatArrayOf(0.2f, 4f))).positionDeltas.toList())
@@ -54,7 +54,7 @@ class FormAdditionTest {
 		}
 	}
 
-	/** Nothing times any ratio, and no ratio at all from nothing. */
+	/** Zero base or zero source scale leaves the scale unchanged instead of dividing by zero. */
 	@Test
 	fun aScaleWithNoRatioStaysAsItIs() {
 		assertEquals(6f, scaleOf(3f, 0.5f, 1f))

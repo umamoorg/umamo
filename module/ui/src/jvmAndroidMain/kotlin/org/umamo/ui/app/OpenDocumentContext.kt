@@ -29,13 +29,11 @@ import org.umamo.ui.viewport.PuppetViewportService
 import org.umamo.ui.workspace.editorstate.AreaViewStates
 
 /**
- * An open puppet document with the session that edits it and the page set that session resolves to: the
- * three an edit-bearing operation needs TOGETHER.  Holding them as one value is what keeps a save or an
- * export from pairing one document's rig with another's atlas pages.
+ * Bundles an open puppet document with its editing session and resolved atlas pages so operations read them together.
  *
- * @property PuppetDocument     document   The open puppet document.
- * @property EditorSession      session    Its editing session.
- * @property SessionAtlasPages? atlasPages The session's resolved atlas pages (repack and undo aware), or null.
+ * @property PuppetDocument     document   Open puppet document.
+ * @property EditorSession      session    Editing session for [document].
+ * @property SessionAtlasPages? atlasPages Resolved atlas pages for [session], or null.
  */
 internal class OpenPuppet(
 	val document: PuppetDocument,
@@ -43,27 +41,22 @@ internal class OpenPuppet(
 	val atlasPages: SessionAtlasPages?,
 ) {
 	/**
-	 * The page set the session resolves to right now: the document's own pages until a repack composed a new
-	 * set, which is the identity gate a CMO3 export's page patch and a save's stored pages both key on.  Read
-	 * at the moment of the call, since a repack or an undo swaps it.
+	 * Returns the atlas page binding currently resolved by the session, falling back to the document's pages.
 	 *
-	 * @return AtlasPageBinding The atlas value and the page pixels it denotes.
+	 * @return AtlasPageBinding Atlas metadata and corresponding page pixels.
 	 */
 	fun pageBinding(): AtlasPageBinding = atlasPages?.binding?.value ?: AtlasPageBinding(document.puppet.atlas, document.textures)
 }
 
 /**
- * Everything the app derives from the open document, as one immutable value built where the document is
- * read.  A controller that lives for one document holds the value it was made with; a controller that
- * outlives documents asks for the current one at each call and then works from that single answer, so no
- * operation ever mixes one document's parts with another's.
+ * Snapshot of all app state derived from the open document.
  *
- * @property Document?            document       The open document, or null.
- * @property EditorSession?       session        The open document's editing session (non-null for a puppet document).
- * @property DocumentFile?        file           Where the document saves, or null with no document.
- * @property SessionAtlasPages?   atlasPages     The session's resolved atlas pages, or null with no puppet document.
- * @property AreaViewStates       areaViewStates Every area's view state for this document.
- * @property DocumentViewportSlot viewport       The document's render service while one is live.
+ * @property Document?            document       Open document, or null.
+ * @property EditorSession?       session        Editing session for the open puppet document, or null.
+ * @property DocumentFile?        file           Save target for the open document, or null.
+ * @property SessionAtlasPages?   atlasPages     Resolved atlas pages for the open puppet document, or null.
+ * @property AreaViewStates       areaViewStates Per-area view states for this document.
+ * @property DocumentViewportSlot viewport       Slot holding the live render service.
  */
 internal class OpenDocumentContext(
 	val document: Document?,
@@ -73,7 +66,7 @@ internal class OpenDocumentContext(
 	val areaViewStates: AreaViewStates,
 	val viewport: DocumentViewportSlot = DocumentViewportSlot(),
 ) {
-	/** The puppet document with its session and pages, or null unless a puppet document is open with its session. */
+	/** Open puppet bundle when both a [PuppetDocument] and its session are present. */
 	val puppet: OpenPuppet? =
 		if (document is PuppetDocument && session != null) {
 			OpenPuppet(document, session, atlasPages)
@@ -83,35 +76,28 @@ internal class OpenDocumentContext(
 }
 
 /**
- * Where the operations that use the renderer outside a viewport area - a save's cameras and thumbnail, Export
- * Image - find the open document's render service.
+ * Indirection holding the active document's render service for non-viewport operations such as thumbnails and image export.
  *
- * The service is built inside the document's composition, after the context that the controllers hold, so it
- * is handed over here rather than through the constructor: the viewport wiring fills the slot while the
- * service lives and clears it when the service goes, so nothing ever asks a disposed engine.  Empty on a
- * platform without a puppet renderer, where those operations fall back or hide.
+ * Populated by viewport wiring for the lifetime of the service and cleared on disposal.
  */
 internal class DocumentViewportSlot {
-	/** The live render service, or null while there is none. */
+	/** Live render service, or null when inactive. */
 	var service: PuppetViewportService? = null
 }
 
 /**
- * The collaborators every app controller shares, for the application's life.
+ * Collaborators shared across app controllers for the lifetime of the application.
  *
- * @property Settings        settings        The settings store.
- * @property CoroutineScope  scope           The app composable's scope the controllers' work runs in.
- * @property FilePicker      filePicker      The native open and save dialogs.
- * @property CommandRegistry commandRegistry The registry the shell's dialogs and alerts are raised through.
- * @property Function        current         The open document's context as of the call.  A controller registered once
- *   reads the document through this rather than holding one, which is what keeps a handler registered at
- *   launch from asking about whichever document was open then - none at all, on a normal launch.
- * @property Function        onOpen          Swaps a newly opened document in.
- * @property Function        untitledName    The localized name a never-saved document's Save As suggests.
- * @property HostHeap?       hostHeap        The memory limit the host started the editor with, which an export
- *   that runs out of memory names; null for a host that has no say in it.
- * @property ProgressTracker progress        Where the long operations the controllers run show while they work.
- * @property EditorClipboard clipboard       The application's clipboard, whose copy for the other editors a quit waits for.
+ * @property Settings        settings        Settings store.
+ * @property CoroutineScope  scope           Coroutine scope for controller work.
+ * @property FilePicker      filePicker      Native open and save dialogs.
+ * @property CommandRegistry commandRegistry Command registry used for shell dialogs and alerts.
+ * @property Function        current         Returns the currently open [OpenDocumentContext].
+ * @property Function        onOpen          Swaps in a newly opened document.
+ * @property Function        untitledName    Localized default name for saving an untitled document.
+ * @property HostHeap?       hostHeap        Host memory limit reported in OOM notices, or null.
+ * @property ProgressTracker progress        Tracker for active background operations.
+ * @property EditorClipboard clipboard       Application clipboard whose pending writes delay exit.
  */
 internal class EditorAppServices(
 	val settings: Settings,
@@ -125,16 +111,13 @@ internal class EditorAppServices(
 	val progress: ProgressTracker = ProgressTracker(),
 	val clipboard: EditorClipboard = EditorClipboard(),
 ) {
-	/** The model export running now, which a second export, a quit, and a document replace all defer to. */
+	/** Gate serializing model exports and delaying quit or document replacement. */
 	val modelExports: ModelExportGate = ModelExportGate()
 
 	/**
-	 * Runs [action] once no model export is running, telling the rigger on the status bar when it has to wait.
-	 * Every point that ends the process or swaps the document in calls this at the moment it acts: an export can
-	 * start at any time before that - during the unsaved-changes prompt, a save, or a document's load - since
-	 * nothing disables the export commands meanwhile.
+	 * Runs [action] once no model export is in flight, emitting a status notice while waiting.
 	 *
-	 * @param Function action What to do once no export is running.
+	 * @param Function action Callback invoked when exports are idle.
 	 */
 	fun afterRunningExport(action: () -> Unit) {
 		modelExports.afterPendingExport(
@@ -144,13 +127,12 @@ internal class EditorAppServices(
 		)
 	}
 
-	/** Whether something is being written that a quit has to wait for: A model export, or a copy for the other editors. */
+	/** Whether a model export or shared-clipboard write is currently in progress. */
 	val writesForExit: Boolean
 		get() = modelExports.isBusy || clipboard.sharing?.writing != null
 
 	/**
-	 * Quits once nothing is being written that would be lost ([writesForExit]), telling the rigger on the status bar when
-	 * that has to wait.
+	 * Runs [exit] after all active model exports and shared-clipboard writes complete.
 	 *
 	 * @param Function exit Closes the application.
 	 */
@@ -164,7 +146,7 @@ internal class EditorAppServices(
 				current().session?.emitNotice("notice.document.waitingForCopy", NoticePlacement.StatusBar)
 				scope.launch {
 					writing.join()
-					// An export or another copy may have started meanwhile.
+					// Re-check in case another export or clipboard write started while waiting.
 					exitAfterWrites(exit)
 				}
 			}
@@ -172,12 +154,9 @@ internal class EditorAppServices(
 	}
 
 	/**
-	 * What an artwork import seeds with, where it places a later file, and the mesh each new drawable starts
-	 * with, read at the moment the import runs so the preferences rows apply to the next import without a
-	 * restart.  A reload, relink, match, and replace read the same options, so a layer a reload adds is born
-	 * the way an import's would be.
+	 * Reads current artwork import options from [settings].
 	 *
-	 * @return SourceArtImportOptions The import options under the configured template, anchor, and initial mesh.
+	 * @return SourceArtImportOptions Import options for template, anchor, and initial mesh.
 	 */
 	fun configuredArtworkImportOptions(): SourceArtImportOptions =
 		artworkImportOptions(
@@ -188,11 +167,10 @@ internal class EditorAppServices(
 }
 
 /**
- * The mesh an artwork import gives each new drawable under [settings]: the quad, or a mesh generated
- * from the art at the mesh generation preset.
+ * Resolves the birth mesh mode configured in [settings].
  *
- * @param Settings settings The settings.
- * @return BirthMeshMode The birth mesh.
+ * @param Settings settings Settings store.
+ * @return BirthMeshMode Configured birth mesh mode.
  */
 internal fun configuredBirthMesh(settings: Settings): BirthMeshMode =
 	when (BirthMeshSetting.fromKey(settings.getString(IMPORT_BIRTH_MESH_KEY))) {

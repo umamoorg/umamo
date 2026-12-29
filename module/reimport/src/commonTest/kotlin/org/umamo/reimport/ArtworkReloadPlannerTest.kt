@@ -40,10 +40,7 @@ import kotlin.test.assertNull
 import kotlin.test.assertSame
 import kotlin.test.assertTrue
 
-/**
- * The reload planner over a hand-built model and in-memory art: what a changed, unchanged, moved,
- * added, and removed layer each turn into, and what a relink pulls.
- */
+/** Unit tests for [ArtworkReloadPlanner]: changed, unchanged, moved, added, removed, and relinked layers. */
 class ArtworkReloadPlannerTest {
 	private val source = ArtSourceId("art-0")
 	private val options = SourceArtImportOptions(alphaThreshold = 1, birthMeshMargin = 2)
@@ -52,16 +49,16 @@ class ArtworkReloadPlannerTest {
 	private val tile1 = AtlasTileId("art-0/lyid:1")
 	private val tile2 = AtlasTileId("art-0/lyid:2")
 
-	/** Layer 1 at (10, 20), 4x4, and layer 2 at (30, 40), 4x4, as the document last read them. */
+	/** Baseline layer 1 at (10, 20), 4x4, and layer 2 at (30, 40), 4x4. */
 	private val layer1 = TestLayer("lyid:1", "One", 0, LayerBounds(10, 20, 4, 4), solidRaster(4, 4, 1))
 	private val layer2 = TestLayer("lyid:2", "Two", 1, LayerBounds(30, 40, 4, 4), solidRaster(4, 4, 2))
 	private val oldRasters = mapOf(tile1 to layer1.raster, tile2 to layer2.raster)
 	private val oldRasterOf: (AtlasTileId) -> LayerRaster? = { tileId -> oldRasters[tileId] }
 
-	/** The mesh an untouched drawable over layer 1 carries: its birth quad. */
+	/** Default birth quad for layer 1. */
 	private val birthQuad1: DrawableMesh = SourceArtImport.birthMeshFor(layer1, options.alphaThreshold, options.birthMeshMargin)!!
 
-	/** An edited mesh over layer 2: a triangle covering only the layer's top-left pixel. */
+	/** Edited mesh over layer 2 covering only its top-left pixel. */
 	private val editedMesh2 = DrawableMesh.withLocalEqualToCanvas(floatArrayOf(30f, 40f, 31f, 40f, 30f, 41f), floatArrayOf(0f, 0f, 0.25f, 0f, 0f, 0.25f), intArrayOf(0, 1, 2))
 
 	private fun drawable(id: String, tileId: AtlasTileId, mesh: DrawableMesh): Drawable =
@@ -119,8 +116,7 @@ class ArtworkReloadPlannerTest {
 
 	@Test
 	fun anUntouchedSkinnedQuadIsKeptRatherThanReborn() {
-		// A skin's weights and rest positions are of the four vertices the quad has, so the quad is kept and its
-		// coordinates carried like an authored mesh, where the same quad with no skin is re-born.
+		// Skinned quads bind weights to their four vertices, so keep the quad and carry UVs.
 		val base = model()
 		val skin = SkinBinding(listOf(SkinInfluence(DeformerId("bone"), intArrayOf(0, 1), floatArrayOf(1f, 0.5f), FloatArray(4))))
 		val skinned = base.copy(drawables = base.drawables.map { drawable -> if (drawable.id == DrawableId("d1")) drawable.copy(skin = skin) else drawable })
@@ -134,8 +130,7 @@ class ArtworkReloadPlannerTest {
 
 	@Test
 	fun anUntouchedQuadUnderADeformerIsKeptRatherThanReborn() {
-		// The fresh quad would be born in canvas pixels, and a deformer child's base lives in the deformer's
-		// space, so the quad is kept and its coordinates carried like an authored mesh.
+		// Deformer children live in deformer space, so keep the quad and carry UVs instead of re-birthing in canvas space.
 		val base = model()
 		val underDeformer =
 			base.copy(
@@ -158,8 +153,7 @@ class ArtworkReloadPlannerTest {
 
 	@Test
 	fun aQuadOverOnePieceOfASplitLayerIsCarriedNotReborn() {
-		// Two pieces of layer 1, each an untouched-looking quad over its own half: re-born, either would
-		// become the whole layer's quad and cover the other piece's art.
+		// Split-layer pieces keep their own quads so neither expands to cover the whole layer.
 		val left = halfQuad(left = 10f, right = 12f, uvLeft = 0f, uvRight = 0.5f)
 		val right = halfQuad(left = 12f, right = 14f, uvLeft = 0.5f, uvRight = 1f)
 		val split = withTileOneDrawables(drawable("d1", tile1, left), drawable("d3", tile1, right))
@@ -183,13 +177,12 @@ class ArtworkReloadPlannerTest {
 	}
 
 	/**
-	 * A quad over a vertical strip of layer 1, its corners on the texels under them, as a split piece's
-	 * untouched quad is.
+	 * Quad covering a vertical strip of layer 1 with corners aligned to the underlying texels.
 	 *
-	 * @param Float left    The canvas left edge.
-	 * @param Float right   The canvas right edge.
-	 * @param Float uvLeft  The art-frame left edge, 0..1.
-	 * @param Float uvRight The art-frame right edge.
+	 * @param Float left    Canvas left edge.
+	 * @param Float right   Canvas right edge.
+	 * @param Float uvLeft  Art-frame left edge (0..1).
+	 * @param Float uvRight Art-frame right edge (0..1).
 	 * @return DrawableMesh The quad.
 	 */
 	private fun halfQuad(left: Float, right: Float, uvLeft: Float, uvRight: Float): DrawableMesh =
@@ -200,10 +193,10 @@ class ArtworkReloadPlannerTest {
 		)
 
 	/**
-	 * The model with these drawables over tile 1 in place of d1, d2 kept over tile 2.
+	 * Copy of [model] replacing d1 with [overTileOne] over tile 1 while keeping d2 over tile 2.
 	 *
-	 * @param Array<Drawable> overTileOne The drawables over tile 1.
-	 * @return PuppetModel The model.
+	 * @param Array<Drawable> overTileOne Drawables placed over tile 1.
+	 * @return PuppetModel The updated model.
 	 */
 	private fun withTileOneDrawables(vararg overTileOne: Drawable): PuppetModel {
 		val base = model()
@@ -214,8 +207,7 @@ class ArtworkReloadPlannerTest {
 
 	@Test
 	fun aMovedLayerUnderAnEditedMeshKeepsThePositionsAndCarriesTheCoordinates() {
-		// Layer 2 moved right by 3 and down by 1 with the same pixels: the mesh stays on the canvas and
-		// each vertex keeps sampling the canvas pixel under it, which is 3 art pixels further left now.
+		// Moved right 3 px, down 1 px with identical pixels: positions stay, UVs shift left 3/4 and up 1/4.
 		val moved = TestLayer("lyid:2", "Two", 1, LayerBounds(33, 41, 4, 4), layer2.raster)
 		val plan = assertNotNull(ArtworkReloadPlanner.plan(model(), source, TestArt(listOf(layer1, moved)), options, oldRasterOf))
 		assertEquals(listOf(tile2), plan.reload.replacedTiles.map { replaced -> replaced.oldId })
@@ -225,7 +217,7 @@ class ArtworkReloadPlannerTest {
 		assertEquals(listOf(DrawableId("d2")), plan.reload.outgrown, "the moved art now reaches past the small mesh")
 	}
 
-	/** An undone reload leaves its id without a tile, but the saved file may still hold the art it stood for. */
+	/** Undone reload tile ids remain reserved if saved art still exists for different pixels. */
 	@Test
 	fun aReplacementTakesNoIdThatStoodForOtherPixels() {
 		val repainted = TestLayer("lyid:1", "One", 0, layer1.bounds, solidRaster(4, 4, 9))
@@ -270,11 +262,7 @@ class ArtworkReloadPlannerTest {
 		assertTrue(plan.rasterByTile.containsKey(AtlasTileId("art-0/lyid:3")))
 	}
 
-	/**
-	 * A reload that finds a new layer inside a folder the document already holds as a part (the case
-	 * of every CMO3-origin document, whose parts are the PSD's folders) lands it in that part and mints
-	 * no part for any folder it added nothing to.
-	 */
+	/** Added layers inside an existing folder part join that part without creating parts for untouched folders. */
 	@Test
 	fun anAddedLayerJoinsTheExistingPartOfItsFolderAndUntouchedFoldersMintNothing() {
 		val headLayer1 = TestLayer("lyid:1", "One", 0, LayerBounds(10, 20, 4, 4), solidRaster(4, 4, 1), groupPath = "Head")
@@ -320,9 +308,7 @@ class ArtworkReloadPlannerTest {
 
 	@Test
 	fun aRelinkAcrossFilesReadsTheOldRowFromTheTilesOwnFile() {
-		// Tile 2 (file a, layer at (30, 40)) moves to file b's layer at (50, 60).  The edited mesh stays on
-		// the canvas, so its coordinates carry by the delta between the OLD row in file a and the new
-		// layer: read the old row from file b instead and the carry would be zero.
+		// Moving tile 2 from file a (30, 40) to file b (50, 60) must compute the UV carry from file a's old row.
 		val other = ArtSourceId("art-1")
 		val layer3 = TestLayer("lyid:3", "Three", 0, LayerBounds(50, 60, 4, 4), solidRaster(4, 4, 3))
 		val otherArt = TestArt(listOf(layer3))
@@ -339,12 +325,7 @@ class ArtworkReloadPlannerTest {
 		assertTrue(plan.reload.source.layers.single().present, "the new binding's row is present, not lost")
 	}
 
-	/**
-	 * A file placed on the document canvas (its record carries an offset) reloads in the document frame:
-	 * the read is placed by the record before the planner sees it, so an unchanged file plans nothing, a
-	 * repainted layer's untouched quad is re-born at the PLACED position, and the refreshed record keeps
-	 * the offset.
-	 */
+	/** Placed files reload in document space and preserve their canvas offset. */
 	@Test
 	fun aPlacedFileReloadsInTheDocumentFrameAndKeepsItsOffset() {
 		// Placed 100 px right and 200 px DOWN the canvas, which is z = -200 in the world axes.
@@ -371,10 +352,7 @@ class ArtworkReloadPlannerTest {
 		assertEquals(110 to 220, plan.reload.source.layers.first { row -> row.key == "lyid:1" }.let { row -> row.left to row.top }, "and its rows stay in the document frame")
 	}
 
-	/**
-	 * A relink onto a placed file carries the mesh by the OLD row in the tile's own file against the
-	 * target layer's PLACED bounds, so the canvas-attached vertex keeps sampling the same canvas pixel.
-	 */
+	/** Relinking onto a placed file carries UVs against the target layer's placed bounds. */
 	@Test
 	fun aRelinkOntoAPlacedFileCarriesAgainstThePlacedLayer() {
 		val other = ArtSourceId("art-1")
@@ -384,13 +362,12 @@ class ArtworkReloadPlannerTest {
 		val model = model().let { base -> base.copy(sources = base.sources + otherRecord.copy(layers = SourceArtImport.inventoryOf(otherArt))) }
 		val plan = assertNotNull(ArtworkReloadPlanner.planMatches(model, other, otherArt, listOf(tile2 to "lyid:3"), options, oldRasterOf))
 		val carried = plan.reload.drawableMeshes.getValue(DrawableId("d2"))
-		// The target sits at (30, 41) placed: the old row's (30, 40) is one pixel above it, so every
-		// coordinate moves up by a quarter of the 4 px raster.
+		// Placed target sits at (30, 41), one pixel below the old row at (30, 40), shifting V by -0.25.
 		assertContentEquals(floatArrayOf(0f, -0.25f, 0.25f, -0.25f, 0f, 0f), carried.uvs, "carried against the placed bounds")
 		assertEquals(-20 to 19, plan.reload.source.offsetX to plan.reload.source.offsetZ, "the target's record keeps its offset")
 	}
 
-	/** The read's modification time rides the refreshed record like the hash, and alone plans nothing. */
+	/** Modification time is recorded on the refreshed source like contentHash and triggers no reload by itself. */
 	@Test
 	fun theModificationTimeIsRecordedLikeTheHashAndAloneChangesNothing() {
 		val art = TestArt(listOf(layer1, layer2))
@@ -405,11 +382,7 @@ class ArtworkReloadPlannerTest {
 		assertEquals(9L, replaced.reload.source.lastModified, "a replacement records its own file's time")
 	}
 
-	/**
-	 * A layer erased to nothing is not a deletion the reconcile can act on: the tile keeps its art, the
-	 * inventory records the layer as empty, and the binding goes to review with its own reason - the
-	 * artist may have deleted it this way or left it blank on purpose.
-	 */
+	/** Erased layers keep their existing tile art, record empty = true, and go to review. */
 	@Test
 	fun aLayerErasedToNothingLeavesItsTileAndGoesToReview() {
 		val erased = TestLayer("lyid:1", "One", 0, LayerBounds(10, 20, 4, 4), LayerRaster(4, 4, ByteArray(64)))
@@ -421,8 +394,7 @@ class ArtworkReloadPlannerTest {
 		assertTrue(row.present && row.empty, "still in the file, recorded as empty")
 		assertEquals(listOf(10, 20, 4, 4), listOf(row.left, row.top, row.width, row.height), "with the frame the art last had, not the collapse")
 
-		// The artist undoes the erasure (the art program saves the layer collapsed to nothing meanwhile):
-		// the art is back where the tile's art came from, so nothing is replaced and no coordinate moves.
+		// Restoring the original pixels clears the review without replacing tiles or shifting UVs.
 		val collapsed = TestLayer("lyid:1", "One", 0, LayerBounds(0, 0, 0, 0), LayerRaster(0, 0, ByteArray(0)))
 		val whileErased = assertNotNull(ArtworkReloadPlanner.plan(model(), source, TestArt(listOf(collapsed, layer2)), options, oldRasterOf))
 		val erasedModel = model().copy(sources = listOf(whileErased.reload.source))
@@ -436,9 +408,7 @@ class ArtworkReloadPlannerTest {
 
 	@Test
 	fun acceptedMatchesReplaceTheirTilesInOnePlanAndDropTheLostRows() {
-		// Layer 2 was renamed under a new key and left for review by an earlier reload (its bar raised
-		// past the match), so its row is kept not present and the tile still binds the old key; the
-		// matcher's accepted pair moves the tile to the new layer.
+		// Layer 2 was renamed under a new key and left in review; accepting the match rebinds tile 2.
 		val renamed = TestLayer("lyid:5", "Two (final)", 1, LayerBounds(30, 40, 4, 4), layer2.raster)
 		val previous = model().sources.single()
 		val lostRows = inventoryWithMissing(previous.layers, SourceArtImport.inventoryOf(TestArt(listOf(layer1, renamed))), boundKeys = setOf("lyid:1", "lyid:2"))
@@ -457,8 +427,7 @@ class ArtworkReloadPlannerTest {
 
 	@Test
 	fun aReplacementRewritesTheRecordReboundsTheConfidentBindingsAndFlagsTheRest() {
-		// The same art saved from another program: new keys for the same layers, so both bindings are
-		// rebound by their pixels inside the replace step itself.
+		// Same art re-saved from another program with new keys: confident pixel matches rebind both tiles.
 		val clipOne = TestLayer("clip:a", "One", 0, LayerBounds(10, 20, 4, 4), layer1.raster)
 		val clipTwo = TestLayer("clip:b", "Two", 1, LayerBounds(30, 40, 4, 4), layer2.raster)
 		val descriptor = ArtSourceDescriptor("a.clip", "/a.clip", "clip")
@@ -473,8 +442,7 @@ class ArtworkReloadPlannerTest {
 		assertEquals(listOf("clip:a", "clip:b"), plan.reload.source.layers.map { layer -> layer.key }, "no lost row remains")
 		assertNull(plan.reload.additions)
 
-		// Art that resolves nothing: every binding is flagged as replaced, and the new file's layers stay
-		// unbound as the candidates the review matches against.
+		// Unresolved bindings are flagged as replaced; new layers stay unbound as review candidates.
 		val strangers =
 			TestArt(
 				listOf(
@@ -505,8 +473,7 @@ class ArtworkReloadPlannerTest {
 
 	@Test
 	fun aReCreatedLayerIsReboundInTheReloadInsteadOfMinted() {
-		// Layer 1 deleted and re-created under a new key (a duplicate, a paste) with its pixels and place:
-		// the rigged tile follows it in the same step and nothing is minted beside it.
+		// Re-created layer with matching pixels and position rebinds in place without minting a duplicate.
 		val recreated = TestLayer("lyid:3", "One", 0, LayerBounds(10, 20, 4, 4), layer1.raster)
 		val plan = assertNotNull(ArtworkReloadPlanner.plan(model(), source, TestArt(listOf(recreated, layer2)), options, oldRasterOf))
 		val replaced = plan.reload.replacedTiles.single()
@@ -527,8 +494,7 @@ class ArtworkReloadPlannerTest {
 
 	@Test
 	fun belowTheBarTheLayerIsMintedAndTheRowStaysForReviewWhileALowerBarRebinds() {
-		// Layer 1 deleted and an unrelated layer added: nothing near the bar, so the stranger is minted
-		// and the binding waits for a person; the same read at a lower bar rebinds instead.
+		// Unrelated new layer scores below the threshold, so it is minted while the lost binding stays in review.
 		val stranger = TestLayer("lyid:3", "Something else", 0, LayerBounds(200, 200, 8, 8), solidRaster(8, 8, 7))
 		val art = TestArt(listOf(stranger, layer2))
 		val atBar = assertNotNull(ArtworkReloadPlanner.plan(model(), source, art, options, oldRasterOf))
@@ -550,8 +516,7 @@ class ArtworkReloadPlannerTest {
 
 	@Test
 	fun twoLostKeysPreferringOneAddedLayerSettleOnTheMoreConfident() {
-		// Both layers deleted and one re-created with layer 1's pixels; the other lost binding hashes to
-		// it too (the same pixels), so the first in binding order takes it and the other waits.
+		// Two lost bindings share the same pixels as one new layer; the first in binding order claims it.
 		val samePixels = TestLayer("lyid:2", "Two", 1, LayerBounds(30, 40, 4, 4), layer1.raster)
 		val model = model().copy(sources = listOf(ArtSource(source, "a.psd", "/a.psd", "psd", SourceArtImport.inventoryOf(TestArt(listOf(layer1, samePixels))))))
 		val rasters = mapOf(tile1 to layer1.raster, tile2 to layer1.raster)
@@ -566,11 +531,7 @@ class ArtworkReloadPlannerTest {
 
 	@Test
 	fun anAcceptedMatchRetiresTheFreshDrawableOverItsLayerAndKeepsARiggedOne() {
-		// Layer 1 was re-created under lyid:3 and an earlier reload minted a fresh drawable for it (the
-		// match scored under the bar); accepting the reload's proposal now moves the rigged tile onto the
-		// layer and retires the fresh drawable with its tile - the tile the proposal named, and only
-		// while no rig structure hangs off it: reshaping its mesh does not keep it, keying it does, and
-		// the layer is then bound twice for a person to sort out.
+		// Accepting a match retires the unrigged duplicate tile listed in `retire`, but keeps a rigged one.
 		val recreated = TestLayer("lyid:3", "One", 0, LayerBounds(10, 20, 4, 4), layer1.raster)
 		val freshQuad = SourceArtImport.birthMeshFor(recreated, options.alphaThreshold, options.birthMeshMargin)!!
 		val tile3 = AtlasTileId("art-0/lyid:3")
@@ -605,9 +566,7 @@ class ArtworkReloadPlannerTest {
 
 	@Test
 	fun anIgnoredLayerIsNeverMintedUntilTheMarkIsCleared() {
-		// A third layer the rigger ignored (a sketch kept in the file): every reload finds it unbound and
-		// leaves it out, the mark rides the refreshed inventory, and the matcher never proposes it; clear
-		// the mark and the next reload mints it.
+		// Ignored layers stay excluded from minting and match proposals until un-ignored.
 		val third = TestLayer("lyid:3", "Sketch", 2, LayerBounds(50, 50, 2, 2), solidRaster(2, 2, 3))
 		val art = TestArt(listOf(layer1, layer2, third))
 		val base = model()
@@ -626,18 +585,14 @@ class ArtworkReloadPlannerTest {
 
 	@Test
 	fun aLayerEyeToggleFollowsIntoAnUntouchedDrawableAndLeavesAToggledOne() {
-		// Layer 1 hidden in the file: d1 still shows the state the file last had (shown), so it follows,
-		// with no tile replaced.  Hidden by the rigger first, d1 already differs from that state - its
-		// toggle is rig work - so the file's toggle changes nothing.
+		// File eye toggles propagate only when the drawable still matches the last recorded visibility.
 		val hidden = TestLayer("lyid:1", "One", 0, LayerBounds(10, 20, 4, 4), layer1.raster, visible = false)
 		val plan = assertNotNull(ArtworkReloadPlanner.plan(model(), source, TestArt(listOf(hidden, layer2)), options, oldRasterOf))
 		assertEquals(mapOf(DrawableId("d1") to false), plan.reload.drawableVisibility)
 		assertTrue(plan.reload.replacedTiles.isEmpty(), "an eye toggle replaces no tile")
 		assertEquals(false, plan.reload.source.layers.first { layer -> layer.key == "lyid:1" }.visible, "the inventory records the new state")
 
-		// d1 hidden while the inventory still says shown: the rigger's own toggle, so the file hiding the
-		// layer changes nothing; once the inventory records hidden too, the file showing it again is
-		// followed, since d1 then shows exactly the state the file last had.
+		// Manual hide differs from inventory, so hiding in the file is ignored; showing again after recording propagates.
 		val riggerHid = model().let { base -> base.copy(drawables = base.drawables.map { drawable -> if (drawable.id.raw == "d1") drawable.copy(isVisible = false) else drawable }) }
 		val untouched = assertNotNull(ArtworkReloadPlanner.plan(riggerHid, source, TestArt(listOf(hidden, layer2)), options, oldRasterOf))
 		assertTrue(untouched.reload.drawableVisibility.isEmpty(), "a drawable the rigger already hid is left alone")
@@ -648,10 +603,10 @@ class ArtworkReloadPlannerTest {
 		assertEquals(mapOf(DrawableId("d1") to true), shownAgain.reload.drawableVisibility, "shown again in the file, a hidden drawable that matches the recorded state follows back")
 	}
 
-	/** Whether an art pixel of the 20 x 20 L belongs to it: the square with its top-right quarter cut away. */
+	/** Predicate for the 20x20 L shape (square minus its top-right quadrant). */
 	private fun inEll(column: Int, row: Int): Boolean = column < 10 || row >= 10
 
-	/** An L-shaped mesh over a 20 x 20 layer at (50, 60), covering exactly the L: what a generated mesh of it looks like. */
+	/** L-shaped mesh covering the 20x20 layer at (50, 60). */
 	private val ellMesh =
 		DrawableMesh.withLocalEqualToCanvas(
 			floatArrayOf(50f, 60f, 60f, 60f, 60f, 70f, 70f, 70f, 70f, 80f, 50f, 80f),
@@ -660,11 +615,10 @@ class ArtworkReloadPlannerTest {
 		)
 
 	/**
-	 * The fixture's model with a third drawable, d3, under [ellMesh] over a 20 x 20 layer at (50, 60) whose
-	 * art the document last read as [oldArt].
+	 * Fixture model plus a third drawable `d3` under [ellMesh] over a 20x20 layer at (50, 60).
 	 *
 	 * @param LayerRaster oldArt The layer's pixels as last read.
-	 * @return Pair The model and the document's pixels by tile.
+	 * @return Pair The model and pixel lookup map.
 	 */
 	private fun ellModel(oldArt: LayerRaster): Pair<PuppetModel, Map<AtlasTileId, LayerRaster>> {
 		val tile3 = AtlasTileId("art-0/lyid:3")
@@ -716,8 +670,7 @@ class ArtworkReloadPlannerTest {
 
 	@Test
 	fun artTheMeshAlreadyLeftOutIsNotOutgrown() {
-		// The notch pixel was art before the reload too, and the mesh left it out then: the modeller's
-		// choice, not art that grew.  Only the color changes.
+		// Notch pixel was already opaque before the reload, so it is not flagged as outgrown.
 		val withSpeck: (Int, Int) -> Boolean = { column, row -> inEll(column, row) || (column == 14 && row == 5) }
 		val (base, rasters) = ellModel(rasterWhere(20, 20, 5, withSpeck))
 		val recolored = TestLayer("lyid:3", "Ell", 2, LayerBounds(50, 60, 20, 20), rasterWhere(20, 20, 9, withSpeck))

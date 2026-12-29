@@ -37,9 +37,8 @@ import kotlin.test.assertSame
 import kotlin.test.assertTrue
 
 /**
- * Pins what a paste does with ids, with each kind of reference (what it names copied too, not copied, and deleted
- * before the paste), with a parent that is gone, and with texture coordinates.  PasteLandingTest pins where the objects
- * land.
+ * Verifies id allocation, reference remapping/dropping, missing-parent handling, and UV updates
+ * during paste.  Placement order is covered by [PasteLandingTest].
  */
 class ObjectPasteTest {
 	private val rig = ClipboardTestRig
@@ -53,7 +52,7 @@ class ObjectPasteTest {
 
 	private fun PuppetModel.copyOf(vararg targets: SelectionTarget): ObjectCopy = assertNotNull(objectCopyOf(targets.toList()))
 
-	/** A paste that leaves the numbers of what falls to another parent as they are. */
+	/** Pastes [objects] beside originals without modifying coordinates of reparented items. */
 	private fun PuppetModel.pasted(objects: ObjectCopy): PastedObjects = withObjectsPasted(objects, PasteLanding.BesideOriginals()) { _, unwrapped, _ -> unwrapped }
 
 	private fun PuppetModel.drawableOf(id: DrawableId): Drawable = drawables.single { drawable -> drawable.id == id }
@@ -93,7 +92,7 @@ class ObjectPasteTest {
 		assertNull(pasted.copyOf(rig.loose).textureSourceId, "it is keyed by its own id, which it kept")
 	}
 
-	/** The rig with its loose drawable, its spare bone, and its extra part each named as another of its kind is. */
+	/** Returns the rig with loose, spare, and extra renamed to collide with existing siblings. */
 	private fun modelWithSharedNames(): PuppetModel =
 		model.copy(
 			drawables = model.drawables.map { drawable -> if (drawable.id == rig.loose) drawable.copy(name = "arm") else drawable },
@@ -101,7 +100,7 @@ class ObjectPasteTest {
 			parts = model.parts.map { part -> if (part.id == rig.extra) part.copy(name = "body") else part },
 		)
 
-	/** Names need not be unique, so one that something else has too is no sign that the object is still there. */
+	/** Names are not unique, so a shared name does not indicate the original object still exists. */
 	@Test
 	fun anObjectBackUnderItsOwnIdKeepsANameItShared() {
 		val shared = modelWithSharedNames()
@@ -118,7 +117,7 @@ class ObjectPasteTest {
 		assertEquals("body.001", second.model.partById.getValue(second.partCopies.getValue(rig.extra)).name)
 	}
 
-	/** Of two copied together under one name, the one still there gets the first number, and the one that is back none. */
+	/** When two copied objects share a name, only the one still present gets a numeric suffix. */
 	@Test
 	fun onlyTheCopyOfWhatIsStillThereIsNumbered() {
 		val shared = modelWithSharedNames()
@@ -128,7 +127,7 @@ class ObjectPasteTest {
 		assertEquals("arm.001", pasted.copyOf(rig.arm).name)
 	}
 
-	/** A copy numbered before the others are looked at would take d_001, which the second one is to keep. */
+	/** Prevents an earlier renumbered copy from claiming d_001 when the second copy keeps that id. */
 	@Test
 	fun noCopyIsNumberedOntoAnIdAnotherOneKeeps() {
 		val first = rig.triangle(DrawableId("d"))
@@ -185,7 +184,7 @@ class ObjectPasteTest {
 
 		assertEquals(listOf(DrawableId("loose_001")), together.model.partById.getValue(PartId("body_001")).composite.maskedBy)
 
-		// Clipped by a part that is not among the copied ones, there and then gone.
+		// Masked by a non-copied part that is deleted before paste.
 		val byExtra = model.copy(parts = model.parts.map { part -> if (part.id == rig.body) part.copy(composite = part.composite.copy(maskedByParts = listOf(rig.extra))) else part })
 		val byExtraCopy = byExtra.copyOf(part(rig.body))
 
@@ -221,7 +220,7 @@ class ObjectPasteTest {
 		assertNull(model.without(rig.spare).without(rig.lower).pasted(objects).copyOf(rig.arm).skin, "with none left it has no skin")
 	}
 
-	/** The parent is brought back for a moment to place the art, which must not bring back weights to it. */
+	/** Temporarily restoring a missing parent for placement must not restore skin weights to it. */
 	@Test
 	fun weightsOnAMissingParentAreDroppedToo() {
 		val underWarp = model.copy(deformers = model.deformers.map { deformer -> if (deformer.id == rig.upper) (deformer as Deformer.Rotation).copy(parent = rig.spare) else deformer })
@@ -256,7 +255,7 @@ class ObjectPasteTest {
 		assertEquals(noneLeft.deformers, pasted.model.deformers, "no parent brought back for the paste stays")
 	}
 
-	/** The nearest ancestor is the copy where that one was copied, as for a parent that is still there. */
+	/** When the direct parent is missing, the nearest surviving copied ancestor takes ownership. */
 	@Test
 	fun aCopiedAncestorTakesWhatAMissingParentHeld() {
 		val pasted = model.without(rig.lower).pasted(model.copyOf(drawable(rig.hand), deformer(rig.upper)))
@@ -281,7 +280,7 @@ class ObjectPasteTest {
 				assertTrue(held.all { id -> unwrapped.drawableOf(id).parentDeformerId == parent })
 				removed.add(removedId)
 
-				// What the hook answers is what the next step and the paste build on.
+				// The next step and final result build on the model returned by the hook.
 				unwrapped.copy(canvasWidth = unwrapped.canvasWidth + 1f)
 			}
 
@@ -290,7 +289,7 @@ class ObjectPasteTest {
 		assertEquals(gone.deformers, pasted.model.deformers)
 	}
 
-	/** Bone x is copied under the missing x_001: the copy is numbered as if x_001 were not brought back at all. */
+	/** A temporarily restored missing parent must not occupy an id needed by a copy. */
 	@Test
 	fun aParentBroughtBackNeverTakesACopysNumber() {
 		val base = model.deformerById.getValue(rig.spare) as Deformer.Rotation
@@ -402,12 +401,12 @@ class ObjectPasteTest {
 		assertSame(model.drawableOf(rig.arm).mesh?.uvs, pasted.copyOf(rig.arm).mesh?.uvs)
 	}
 
-	// Art that was reloaded between the copy and the paste.
+	// Art reloaded between copy and paste.
 
 	private val armLayer = SourceLayerRef(rig.armArt, "layer-arm", stableKey = true)
 	private val reloadedTile = AtlasTileId("arm~1")
 
-	/** The model with the arm's layer listed as [frame] in its artwork file. */
+	/** Returns the model with the arm layer listed at [frame] in its artwork source. */
 	private fun PuppetModel.withArmLayerAt(frame: ArtFrame): PuppetModel =
 		copy(
 			sources =
@@ -416,7 +415,7 @@ class ObjectPasteTest {
 				},
 		)
 
-	/** The model as a reload leaves it: [tile] in place of the one it supersedes, its layer listed as [frame]. */
+	/** Replaces the tile lineage with [tile] and updates the arm layer entry to [frame]. */
 	private fun PuppetModel.reloadedOnto(tile: AtlasTile, frame: ArtFrame): PuppetModel =
 		copy(
 			atlas = atlas.copy(tiles = atlas.tiles.filter { held -> held.id.lineageRoot != tile.id.lineageRoot } + tile),
@@ -426,7 +425,7 @@ class ObjectPasteTest {
 	private fun armTileOf(frame: ArtFrame, placement: AtlasPlacement?): AtlasTile =
 		AtlasTile(reloadedTile, "arm", frame.width, frame.height, placement, armLayer, replaces = rig.armTile)
 
-	/** The canvas pixel each vertex of [drawable] samples, by the inventory's word on where the art is. */
+	/** Returns canvas pixel coordinates sampled by each vertex of [drawable]. */
 	private fun PuppetModel.canvasPixelsUnder(drawable: Drawable): List<Float> {
 		val tile = atlas.tileById.getValue(assertNotNull(drawable.atlasTileId))
 		val layer = assertNotNull(artLayerOf(assertNotNull(tile.source)))
@@ -467,7 +466,7 @@ class ObjectPasteTest {
 		assertSamePixels(reloaded.canvasPixelsUnder(reloaded.drawableOf(rig.arm)), pasted.model.canvasPixelsUnder(pasted.copyOf(rig.arm)))
 	}
 
-	/** A reload that is undone and made again takes the same id for different art. */
+	/** A reload undone and reapplied can reuse the same tile id for art of a different size. */
 	@Test
 	fun theSameTileIdOverArtOfAnotherSizeIsArtThatWasReloaded() {
 		val shrunkFrame = ArtFrame(left = 12, top = 25, width = 8, height = 10)
@@ -480,7 +479,7 @@ class ObjectPasteTest {
 		assertSamePixels(copied.canvasPixelsUnder(copied.drawableOf(rig.arm)), pasted.model.canvasPixelsUnder(pasted.copyOf(rig.arm)))
 	}
 
-	/** A document that never listed the layer can only take the art to have stayed put, as a reload does. */
+	/** When the source never recorded layer bounds, assume the art stayed at its original position. */
 	@Test
 	fun artWithNoRecordedPlaceIsTakenNotToHaveMoved() {
 		val before = model.withArmLayerAt(firstFrame)
@@ -492,7 +491,7 @@ class ObjectPasteTest {
 		assertContentEquals(assertNotNull(expected.mesh).uvs, assertNotNull(unlisted.mesh).uvs)
 	}
 
-	/** Art that was on a page has to be back on one, and art that never was is left as it was. */
+	/** Only art that previously had a page placement is queued for repacking. */
 	@Test
 	fun onlyArtThatWasOnAPageHasToBePacked() {
 		val before = model.withArmLayerAt(firstFrame)
@@ -502,7 +501,7 @@ class ObjectPasteTest {
 		assertEquals(emptyList(), unplaced.pasted(unplaced.copyOf(drawable(rig.arm))).tilesToPack)
 	}
 
-	// Arrays of their own.
+	// Array isolation.
 
 	@Test
 	fun editingAPastedObjectChangesNeitherTheOriginalNorTheCopy() {

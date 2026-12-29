@@ -78,13 +78,11 @@ import org.umamo.runtime.model.looseEdgesOf
 import org.umamo.runtime.model.withDerivedRenderRoot
 
 /**
- * Builds a [PuppetModel] from the puppet entry (docs/format/UMA.md §4): restores each absent value to the
- * model's default and derives the render root from the organizational tree (UMA §4.2).
+ * Builds a [PuppetModel] from the UMA puppet entry (docs/format/UMA.md §4), applying defaults and
+ * deriving the render root from the organizational tree (UMA §4.2).
  *
- * The entry comes from the codec, which has already refused every shape the model cannot hold (UMA §4.8): a field
- * that belongs to another kind of object, arrays that disagree in size, and indices or keys out of range or order.
- * Ids are taken verbatim and references are not resolved: a reference to an object the entry does not hold is
- * carried as it is, never dropped.
+ * Input comes from the codec after shape validation (UMA §4.8).  Ids are taken verbatim and
+ * unresolved references are preserved.
  */
 object UmaPuppetImport {
 	/**
@@ -577,12 +575,11 @@ object UmaPuppetImport {
 }
 
 /**
- * A UMA mesh as the model's [DrawableMesh] (UMA §4.10): both position arrays as they were, equal ones as one
- * shared array, the shape a deformer-less drawable's mesh has in the model.  Its loose edges are held to the model's
- * rules ([looseEdgesOf]), so one another program wrote twice or along a triangle's side is one edge.
+ * Converts a UMA mesh to [DrawableMesh] (UMA §4.10), sharing the position array when local equals
+ * canvas and normalizing loose edges via [looseEdgesOf].
  *
- * @param UmaMesh mesh The mesh as read; the shape rules have already passed.
- * @return DrawableMesh The model's mesh.
+ * @param UmaMesh mesh Validated mesh record.
+ * @return DrawableMesh The runtime mesh.
  */
 private fun drawableMeshOf(mesh: UmaMesh): DrawableMesh {
 	val looseEdges = mesh.looseEdges?.let { edges -> looseEdgesOf(edges, mesh.indices, mesh.canvasPositions.size / 2) } ?: NO_LOOSE_EDGES

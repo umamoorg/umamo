@@ -5,30 +5,30 @@ import org.umamo.edit.ParameterChoice
 import org.umamo.edit.choiceValue
 
 /*
- * A paste of keys on the operation settings strip.
+ * Operation settings strip definitions for key pasting.
  */
 
-/** The parameter keys the rows of a paste of keys carry. */
+/** Parameter keys for key-paste settings rows. */
 object KeyPasteParameterKeys {
-	/** The Position row: where along the parameter the keys land. */
+	/** Position row: where pasted keys land along the target parameter. */
 	const val POSITION = "pasteKeys.position"
 
-	/** The Merge row: what happens to the keys already there. */
+	/** Merge row: how pasted keys combine with existing keys. */
 	const val MERGE = "pasteKeys.merge"
 
-	/** The label-key prefix of the Position row's choices; the choice's [KeyPastePosition.choiceKey] follows it. */
+	/** Label-key prefix for Position choices; followed by [KeyPastePosition.choiceKey]. */
 	const val POSITION_CHOICE_PREFIX = "pasteKeys.position."
 
-	/** The label-key prefix of the Merge row's choices; the choice's [KeyPasteMerge.choiceKey] follows it. */
+	/** Label-key prefix for Merge choices; followed by [KeyPasteMerge.choiceKey]. */
 	const val MERGE_CHOICE_PREFIX = "pasteKeys.merge."
 }
 
 /**
- * The strip's rows for a paste of keys: Position and Merge.
+ * Builds the Position and Merge rows for the key-paste settings strip.
  *
- * @param KeyPastePosition position Where along the parameter the keys land.
- * @param KeyPasteMerge    merge    What happens to the keys already there.
- * @return List<OperatorParameter> The two rows.
+ * @param KeyPastePosition position Initial position mode.
+ * @param KeyPasteMerge    merge    Initial merge mode.
+ * @return List<OperatorParameter> The two settings rows.
  */
 fun keyPasteParameters(position: KeyPastePosition, merge: KeyPasteMerge): List<OperatorParameter> =
 	listOf(
@@ -47,9 +47,9 @@ fun keyPasteParameters(position: KeyPastePosition, merge: KeyPasteMerge): List<O
 	)
 
 /**
- * The position these rows hold, and At Playhead when they have none.
+ * Reads the [KeyPastePosition] from these rows, defaulting to [KeyPastePosition.AtPlayhead].
  *
- * @return KeyPastePosition The position.
+ * @return KeyPastePosition Selected position mode.
  */
 internal fun List<OperatorParameter>.keyPastePosition(): KeyPastePosition {
 	val choiceKey = choiceValue(KeyPasteParameterKeys.POSITION, KeyPastePosition.AtPlayhead.choiceKey)
@@ -58,9 +58,9 @@ internal fun List<OperatorParameter>.keyPastePosition(): KeyPastePosition {
 }
 
 /**
- * The merge these rows hold, and Mix when they have none.
+ * Reads the [KeyPasteMerge] from these rows, defaulting to [KeyPasteMerge.Mix].
  *
- * @return KeyPasteMerge The merge.
+ * @return KeyPasteMerge Selected merge mode.
  */
 internal fun List<OperatorParameter>.keyPasteMerge(): KeyPasteMerge {
 	val choiceKey = choiceValue(KeyPasteParameterKeys.MERGE, KeyPasteMerge.Mix.choiceKey)

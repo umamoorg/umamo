@@ -25,8 +25,8 @@ import kotlin.test.assertSame
 import kotlin.test.assertTrue
 
 /**
- * Pins where the art of a paste comes from when the copy is from another document.  Both documents are the rig, so every
- * tile and artwork file of the copy has an id that is another one's here.
+ * Verifies artwork, tile, and source-file resolution when pasting from another document.  Both
+ * documents share the test rig so every copied tile and source id collides with a local one.
  */
 class ObjectPasteArtFromAnotherDocumentTest {
 	private val rig = ClipboardTestRig
@@ -42,12 +42,12 @@ class ObjectPasteArtFromAnotherDocumentTest {
 
 	private fun PuppetModel.withFile(id: ArtSourceId, change: (ArtSource) -> ArtSource): PuppetModel = copy(sources = sources.map { source -> if (source.id == id) change(source) else source })
 
-	/** The rig with its arm file at [path], listing [layers]. */
+	/** Returns the rig with its arm source at [path] containing [layers]. */
 	private fun documentWith(path: String?, vararg layers: ArtSourceLayer): PuppetModel = rig.model().withFile(rig.armArt) { file -> file.copy(path = path, layers = layers.toList()) }
 
 	private val there = documentWith("/there/arm.psd", row(armLayer), row(maskLayer), row("layer-leg"))
 
-	/** A document of other files that has a tile and a file under every id [there] has. */
+	/** Document containing distinct files that reuse every tile and source id present in [there]. */
 	private val here = documentWith("/here/arm.psd", row(armLayer), row(maskLayer))
 
 	private fun PuppetModel.copyOf(vararg targets: SelectionTarget): ObjectCopy = assertNotNull(objectCopyOf(targets.toList()))
@@ -61,18 +61,18 @@ class ObjectPasteArtFromAnotherDocumentTest {
 
 	private fun PuppetModel.fileOf(tile: AtlasTile): ArtSource = sources.single { source -> source.id == assertNotNull(tile.source).sourceId }
 
-	/** This document without the drawables and tiles of the arm file, which it still lists. */
+	/** Returns this document with arm drawables and tiles removed while keeping the arm source entry. */
 	private fun PuppetModel.withArmFileUnused(): PuppetModel =
 		withDrawablesDeleted(setOf(rig.arm, rig.hand, rig.mask)).let { left -> left.copy(atlas = left.atlas.copy(tiles = left.atlas.tiles.filter { tile -> tile.id == rig.looseTile })) }
 
-	/** The art pixel each vertex samples, in pixels of the tile. */
+	/** Returns the art pixel coordinate each vertex samples, in tile pixels. */
 	private fun PuppetModel.artPixelsUnder(drawable: Drawable): List<Float> {
 		val tile = atlas.tileById.getValue(assertNotNull(drawable.atlasTileId))
 
 		return applyAffine(assertNotNull(drawable.mesh).uvs, assertNotNull(atlas.storedToArtAffineForTile(tile.id))).mapIndexed { component, value -> value * if (component % 2 == 0) tile.width else tile.height }
 	}
 
-	/** The pixel of the artwork file each vertex samples, wherever the document put the file. */
+	/** Returns the source-file pixel coordinate each vertex samples, accounting for file offset. */
 	private fun PuppetModel.filePixelsUnder(drawable: Drawable): List<Float> {
 		val tile = atlas.tileById.getValue(assertNotNull(drawable.atlasTileId))
 		val layer = assertNotNull(artLayerOf(assertNotNull(tile.source)))
@@ -86,7 +86,7 @@ class ObjectPasteArtFromAnotherDocumentTest {
 		expected.forEachIndexed { index, value -> assertEquals(value, actual[index], 1e-3f, "component $index") }
 	}
 
-	// Art this document does not have.
+	// Art absent from the target document.
 
 	@Test
 	fun aTileIdThatIsTheSameHereIsOtherArt() {
@@ -109,7 +109,7 @@ class ObjectPasteArtFromAnotherDocumentTest {
 		assertNear(there.artPixelsUnder(there.drawables.single { drawable -> drawable.id == rig.mask }), pasted.model.artPixelsUnder(pasted.copyOf(rig.mask)))
 	}
 
-	/** Being on no page there says nothing about this document. */
+	/** Unplaced status in the source document does not apply to the target document. */
 	@Test
 	fun artThatWasOnNoPageIsPackedHere() {
 		val unplaced = there.copy(atlas = there.atlas.copy(tiles = there.atlas.tiles.map { tile -> tile.copy(placement = null) }))
@@ -148,9 +148,9 @@ class ObjectPasteArtFromAnotherDocumentTest {
 		assertNear(there.filePixelsUnder(objects.model.drawables.single()), second.model.filePixelsUnder(second.copyOf(rig.arm)))
 	}
 
-	// Its artwork file.
+	// Source file entry.
 
-	/** A reload brings in every layer nothing is drawn from, unless it is ignored. */
+	/** Reload imports unused source layers unless they are marked ignored. */
 	@Test
 	fun theArtworkFileComesWithTheLayersLeftBehindIgnored() {
 		val lost = row(maskLayer).copy(present = false)
@@ -173,7 +173,7 @@ class ObjectPasteArtFromAnotherDocumentTest {
 		assertEquals(listOf(rig.armArt, ArtSourceId("art-1"), ArtSourceId("art-2"), ArtSourceId("art-3")), pasted.model.sources.map { source -> source.id })
 	}
 
-	/** Without an entry a reload could not find the art, and an export of an opened file would give up on the atlas. */
+	/** Without a source entry, reload cannot locate the art and export of an opened file cannot repack the atlas. */
 	@Test
 	fun artFromNoFileIsListedWhereItsDrawablesHaveIt() {
 		val mesh = DrawableMesh.withLocalEqualToCanvas(floatArrayOf(14f, 24f, 22f, 24f, 14f, 32f), floatArrayOf(0.0625f, 0.0625f, 0.1875f, 0.0625f, 0.0625f, 0.1875f), intArrayOf(0, 1, 2))
@@ -194,9 +194,9 @@ class ObjectPasteArtFromAnotherDocumentTest {
 		}
 	}
 
-	// Art this document has as well.
+	// Art already present in the target document.
 
-	/** The two documents put the file in different places, and the layer has moved in the file since. */
+	/** Documents place the file at different offsets, and the layer has moved within the file. */
 	@Test
 	fun theSameLayerOfTheSameFileIsThisDocumentsArt() {
 		val placed = here.withFile(rig.armArt) { file -> file.copy(path = "/there/arm.psd", offsetX = 100, offsetZ = -50, layers = listOf(row(armLayer, left = 112, top = 75))) }
@@ -211,7 +211,7 @@ class ObjectPasteArtFromAnotherDocumentTest {
 
 	@Test
 	fun aFileIsTheSameByItsPathOrByItsContent() {
-		/** The tile the arm is pasted over, between two documents whose files are as given. */
+		/** Returns the tile id assigned to the pasted arm for the given source path/hash pairs. */
 		fun tileFor(thereFile: Pair<String?, String?>, hereFile: Pair<String?, String?>): AtlasTileId? {
 			val copied = there.withFile(rig.armArt) { file -> file.copy(path = thereFile.first, contentHash = thereFile.second) }
 			val document = here.withFile(rig.armArt) { file -> file.copy(path = hereFile.first, contentHash = hereFile.second) }
@@ -235,7 +235,7 @@ class ObjectPasteArtFromAnotherDocumentTest {
 		assertEquals(armPasted, document.pasted(there.copyOf(drawable(rig.arm))).copyOf(rig.arm).atlasTileId)
 	}
 
-	/** Its own art stays off the pages when the copied art was on none either. */
+	/** Local art stays unplaced when the copied art was also unplaced. */
 	@Test
 	fun thisDocumentsArtIsPackedOnlyForArtThatWasOnAPage() {
 		fun PuppetModel.placedAt(placement: AtlasPlacement?): PuppetModel = copy(atlas = atlas.copy(tiles = atlas.tiles.map { tile -> tile.copy(placement = placement) }))
@@ -245,9 +245,9 @@ class ObjectPasteArtFromAnotherDocumentTest {
 		assertEquals(emptyList(), sameFile.pasted(there.placedAt(null).copyOf(drawable(rig.arm))).tilesToPack)
 	}
 
-	// A layer this document lists and draws nothing from.
+	// Unused layer listed by the target document.
 
-	/** Whether the arm is bound to the layer [document] lists, and not to one of an entry of its own. */
+	/** Returns whether the pasted arm reuses the listed layer rather than creating a new source entry. */
 	private fun bindsToListedLayer(document: PuppetModel, opened: PuppetModel = document): Boolean {
 		val pasted = document.withArmFileUnused().pasted(there.copyOf(drawable(rig.arm)), opened)
 		assertEquals(armPasted, pasted.copyOf(rig.arm).atlasTileId, "probe: the art is added")
@@ -267,7 +267,7 @@ class ObjectPasteArtFromAnotherDocumentTest {
 		assertTrue(!bindsToListedLayer(documentWith("/elsewhere/arm.psd", row(armLayer, contentHash = "there-arm"))), "another file")
 	}
 
-	/** An export writes the pixels the opened file holds for such a layer, which may be others. */
+	/** Export writes pixels from the opened file for such a layer, which may differ from the pasted art. */
 	@Test
 	fun aLayerWithNoWordOnItsPixelsIsUsedOnlyInAnEntryOfThisSession() {
 		val document = documentWith("/there/arm.psd", row(armLayer))
@@ -276,7 +276,7 @@ class ObjectPasteArtFromAnotherDocumentTest {
 		assertTrue(bindsToListedLayer(document, opened = document.copy(sources = emptyList())))
 	}
 
-	/** Pieces of one file pasted one after the other share its entry. */
+	/** Multiple layers pasted sequentially from one file share a single source entry. */
 	@Test
 	fun aSecondPieceOfAFileJoinsTheEntryOfTheFirst() {
 		val first = here.pasted(there.copyOf(drawable(rig.arm)))

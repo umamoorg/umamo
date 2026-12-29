@@ -27,19 +27,18 @@ import org.umamo.ui.theme.LocalUmamoColors
 import org.umamo.ui.theme.LocalUmamoTypography
 
 /**
- * The ruler strip: evenly spaced domain ticks above the track lanes, with the playhead and the draggable
- * column separator.  Pressing or dragging on it scrubs the playhead, as on empty track.
+ * The ruler strip: evenly spaced domain ticks above the track lanes, with the playhead and draggable
+ * column separator.  Pressing or dragging scrubs the playhead.
  *
  * @param TrackAxis axis             The domain.
  * @param Float?    playhead         The playhead's domain value, or null.
  * @param Dp        labelColumnWidth The label column's width.
  * @param Function  formatTick       Renders a tick value.
  * @param Dp        markRadius       The track region's end inset, so ticks line up with the marks below.
- * @param Int       minimumTickCount The fewest ticks to rule ([TrackAxis.ticks]).
- * @param Function? onScrub          Invoked with the value under the pointer on the press and on every move of the drag.
- *   Null leaves the ruler inert.
- * @param Function? onScrubEnd       Invoked on the release, to commit the value it landed on.
- * @param Function? snapTargets      The domain values a held-Ctrl drag latches onto, asked at most once per press.
+ * @param Int       minimumTickCount Minimum number of ticks to generate ([TrackAxis.ticks]).
+ * @param Function? onScrub          Invoked on press and drag moves with the domain value under the pointer; null disables scrubbing.
+ * @param Function? onScrubEnd       Invoked on release to commit the final value.
+ * @param Function? snapTargets      Domain values a held-Ctrl drag snaps to, queried at most once per press.
  */
 @Composable
 internal fun TrackRuler(
@@ -58,7 +57,7 @@ internal fun TrackRuler(
 	// Computed once per axis and shared by the tick lines and the labels: the canvas lambda re-executes on
 	// every playhead frame during a scrub, and ticks() does log10/pow work plus a list build per call.
 	val ticks = remember(axis, minimumTickCount) { axis.ticks(minimumTickCount) }
-	// The axis and the callbacks reach the loop through latest-state holders, as a lane's do; see TrackLaneCallbacks.
+	// Pass axis and callbacks via rememberUpdatedState so mid-stroke updates do not cancel gestures; see TrackLaneCallbacks.
 	val latestAxis = rememberUpdatedState(axis)
 	val latestCallbacks =
 		rememberUpdatedState(

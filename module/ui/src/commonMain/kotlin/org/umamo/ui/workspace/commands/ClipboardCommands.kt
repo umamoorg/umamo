@@ -38,37 +38,21 @@ import org.umamo.ui.workspace.spaces.keyformsheet.SheetKeys
 import org.umamo.ui.workspace.spaces.keyformsheet.sheetKeyRefOf
 
 /**
- * The clipboard commands, a block of the Edit menu.
+ * Builds the Edit menu's clipboard commands (Cut, Copy, and Paste).
  *
- * Over a keyform sheet, Cut and Copy act on the selected keys, in the modes that edit keys.  Anywhere else they act on
- * the selected objects, in Object mode alone, where those are what is edited.  A menu opened on something runs them with
- * it: the objects of an Outliner row's menu (a [Selection] with the row as the active one), or the keys of a sheet's
- * mark ([SheetKeys]).
+ * Dispatches by focus and mode: keyform sheets act on keys, Edit mode handles mesh vertices or whole bones,
+ * and Object mode handles selected objects (or an Outliner row argument).  All commands are blocked while a
+ * gesture is in flight.
  *
- * In Edit mode over meshes, Copy takes the active mesh's vertices and Paste puts them into the active mesh, whichever
- * they are from.  Over bones, Copy takes the ones with head and tail selected, as the objects they are, and Paste takes
- * objects that are all bones and has them join the ones being edited.  Neither applies over a keyform sheet or on an
- * Outliner row there, and Cut not at all, since vertices and bones cannot be deleted in Edit mode.
- *
- * Outside Edit mode, Paste goes by what was copied, wherever the pointer is.  Keys from another document go to the
- * selected objects, or to the ones Paste is picked on, so there it needs one.  Pasted keys are scrolled to in the keyform
- * sheet.  Something copied in another running editor is read first, and then pasted if that is still allowed.
- *
- * None runs during a gesture, which has yet to put what it moves where it shows it.
- *
- * @param EditorSession?        editorSession The open document's session, or null (the commands then no-op).
- * @param SessionAvailability   availability  The shared document-scoped availability tiers.
- * @param EditorClipboard       clipboard     The application's clipboard.
- * @param ScrubCancelController scrubCancel   Says whether a number field is being scrubbed.
- * @param CommandRouting        routing       Says whether the pointer is over a keyform sheet, and where a paste shows its
- *   settings.
- * @param KeyformSheetViews     keyformSheets The open keyform sheets.
- * @param SourceArtRasters?     art           The open document's art, or null when it keeps none.
- * @param Function?             pasteObjects  Pastes copied objects into the open document (pasteObjectsLauncher), handed
- *   them, the Outliner row Paste was picked on or null to go by the active object, the area to show the paste's settings
- *   in or null for none, and whether they can still be pasted at the moment it is called; null when no document is open.
- * @param Function?             readCopy      Reads what another running editor copied (readCopyLauncher), handed that and
- *   what to do with it once it is read; null when no document is open, or for an editor that shares no clipboard.
+ * @param EditorSession?        editorSession The open document's session, or null when no document is open.
+ * @param SessionAvailability   availability  Shared document-scoped availability tiers.
+ * @param EditorClipboard       clipboard     Application clipboard.
+ * @param ScrubCancelController scrubCancel   Tracks active number-field scrubs.
+ * @param CommandRouting        routing       Resolves hovered areas and the operation strip host.
+ * @param KeyformSheetViews     keyformSheets Open keyform sheets.
+ * @param SourceArtRasters?     art           Open document's source art, or null.
+ * @param Function?             pasteObjects  Launcher that pastes copied objects into the open document, or null when no document is open.
+ * @param Function?             readCopy      Launcher that reads a copy held by another editor instance, or null when unavailable.
  * @return List<Command> The commands to register.
  */
 internal fun clipboardCommands(
@@ -83,41 +67,40 @@ internal fun clipboardCommands(
 	readCopy: ((held: ClipboardContent.InFile, onRead: (ClipboardContent) -> Unit) -> Unit)? = null,
 ): List<Command> {
 	/**
-	 * Whether no gesture is running, over the document or in a keyform sheet.
+	 * Returns true when no document or keyform-sheet gesture is active.
 	 *
-	 * @return Boolean True while none is.
+	 * @return Boolean True when idle.
 	 */
 	fun noGestureRuns(): Boolean = !gestureRuns(editorSession, scrubCancel) && !keyformSheets.pointerHeld()
 
 	/**
-	 * Whether objects can be cut, copied, and pasted now, whatever is selected or held.
+	 * Returns true when objects can be cut, copied, or pasted.
 	 *
-	 * @return Boolean True in Object mode with no gesture running.
+	 * @return Boolean True in Object mode with no active gesture.
 	 */
 	fun editsObjects(): Boolean = availability.inObjectMode.isAvailable() && noGestureRuns()
 
 	/**
-	 * Whether keys can be cut, copied, and pasted now, whatever is selected or held.
+	 * Returns true when keys can be cut, copied, or pasted.
 	 *
-	 * @return Boolean True in a mode that edits keys with no gesture running.
+	 * @return Boolean True in a key-editing mode with no active gesture.
 	 */
 	fun editsKeys(): Boolean = availability.canEditKeys.isAvailable() && noGestureRuns()
 
 	/**
-	 * Whether what is edited in Edit mode can be copied and pasted now, whatever is selected or held.
+	 * Returns the active Edit-mode selection when element clipboard actions apply.
 	 *
-	 * @param Any? argument What the command is run with.
-	 * @return MeshSelection? What is edited, or null outside Edit mode, while a gesture runs, or on what stands for keys or
-	 *   objects.
+	 * @param Any? argument Command invocation argument.
+	 * @return MeshSelection? The selection, or null when element clipboard actions are unavailable.
 	 */
 	fun editedElements(argument: Any?): MeshSelection? =
 		editorSession?.meshSelection?.value?.takeIf { argument == null && availability.inEditMode.isAvailable() && noGestureRuns() && routing.areaOf(SpaceKind.KeyformSheet) == null }
 
 	/**
-	 * Whether a kind of thing can be pasted now, wherever it was copied.
+	 * Returns true when [kind] can be pasted in the current mode and state.
 	 *
-	 * @param CopiedKind kind The kind.
-	 * @return Boolean True where that is what is edited.  Bones can be pasted where objects are, too.
+	 * @param CopiedKind kind Clipboard content kind.
+	 * @return Boolean True when [kind] is accepted now.  Bones are accepted in both Object mode and bone Edit mode.
 	 */
 	fun takes(kind: CopiedKind): Boolean =
 		when (kind) {
@@ -128,11 +111,11 @@ internal fun clipboardCommands(
 		}
 
 	/**
-	 * Whether what is kept can be pasted on what Paste is picked on.
+	 * Returns true when [held] can be pasted onto [argument].
 	 *
-	 * @param ClipboardContent held     What is kept.
-	 * @param Any?             argument What Paste is run with.
-	 * @return Boolean True when it can.
+	 * @param ClipboardContent held     Clipboard content.
+	 * @param Any?             argument Command invocation argument.
+	 * @return Boolean True when pasting is allowed.
 	 */
 	fun canPasteOn(held: ClipboardContent, argument: Any?): Boolean =
 		when (held.kind) {
@@ -142,11 +125,10 @@ internal fun clipboardCommands(
 		}
 
 	/**
-	 * The keys Cut and Copy act on.
+	 * Resolves the keys targeted by Cut or Copy, or null when the command targets objects.
 	 *
-	 * @param Any? argument What the command was run with.
-	 * @return List<Triple<KeyformTrackRef, Parameter, Int>>? The keys, none when the sheet under the pointer has none
-	 *   selected, or null when the command acts on objects.
+	 * @param Any? argument Command invocation argument.
+	 * @return List<Triple<KeyformTrackRef, Parameter, Int>>? The keys, empty when the hovered sheet has no selection, or null for objects.
 	 */
 	fun keysFor(argument: Any?): List<Triple<KeyformTrackRef, Parameter, Int>>? =
 		when (argument) {
@@ -156,11 +138,11 @@ internal fun clipboardCommands(
 		}
 
 	/**
-	 * Copies keys to the clipboard, in place of what it held.
+	 * Replaces the clipboard with copied keys.
 	 *
-	 * @param EditorSession session The open document's session.
-	 * @param List          keys    The keys.
-	 * @return KeyCopy? What was put there, or null when there is nothing to copy.
+	 * @param EditorSession session Open document's session.
+	 * @param List          keys    Keys to copy.
+	 * @return KeyCopy? The stored copy, or null when nothing could be copied.
 	 */
 	fun holdKeys(session: EditorSession, keys: List<Triple<KeyformTrackRef, Parameter, Int>>): KeyCopy? {
 		val copy = session.model.value.keyCopyOf(keys, session.shownPose, session.selection.value.targets) ?: return null
@@ -170,11 +152,11 @@ internal fun clipboardCommands(
 	}
 
 	/**
-	 * Copies objects to the clipboard, in place of what it held.
+	 * Replaces the clipboard with copied objects.
 	 *
-	 * @param EditorSession session   The open document's session.
-	 * @param Selection     selection The objects, and the active one of them.
-	 * @return ObjectCopy? What was put there, or null when there is nothing to copy.
+	 * @param EditorSession session   Open document's session.
+	 * @param Selection     selection Objects to copy, with the active target.
+	 * @return ObjectCopy? The stored copy, or null when nothing could be copied.
 	 */
 	fun holdObjects(session: EditorSession, selection: Selection): ObjectCopy? {
 		val objects = session.model.value.objectCopyOf(selection.targets, selection.active) ?: return null
@@ -184,9 +166,9 @@ internal fun clipboardCommands(
 	}
 
 	/**
-	 * Copies the active mesh's selected vertices to the clipboard, in place of what it held, and says how many.
+	 * Replaces the clipboard with the active mesh's selected vertices and reports the count.
 	 *
-	 * @param EditorSession session The open document's session.
+	 * @param EditorSession session Open document's session.
 	 */
 	fun copyVertices(session: EditorSession) {
 		val copy = session.copySelectedVertices() ?: return
@@ -195,10 +177,9 @@ internal fun clipboardCommands(
 	}
 
 	/**
-	 * Copies the edited bones with head and tail selected to the clipboard, in place of what it held, and says how many.
-	 * With none it says what to select and leaves the clipboard alone.
+	 * Replaces the clipboard with edited bones whose head and tail are both selected, or emits a notice if none qualify.
 	 *
-	 * @param EditorSession session The open document's session.
+	 * @param EditorSession session Open document's session.
 	 */
 	fun copyBones(session: EditorSession) {
 		val edited = session.meshSelection.value
@@ -212,21 +193,21 @@ internal fun clipboardCommands(
 	}
 
 	/**
-	 * Pastes something into the open document.
+	 * Pastes [held] into [session].
 	 *
-	 * @param EditorSession    session     The document's session.
-	 * @param ClipboardContent held        What to paste.
-	 * @param Selection?       clicked     The objects of the Outliner row Paste was picked on, or null.
-	 * @param String?          stripAreaId The area the paste's settings show in, or null for none.
-	 * @param String?          sheetAreaId The keyform sheet the pointer is over, or null for none.
+	 * @param EditorSession    session     Open document's session.
+	 * @param ClipboardContent held        Clipboard content to paste.
+	 * @param Selection?       clicked     Outliner row selection Paste was invoked on, or null.
+	 * @param String?          stripAreaId Area hosting the operation strip, or null.
+	 * @param String?          sheetAreaId Keyform sheet area under the pointer, or null.
 	 */
 	fun paste(session: EditorSession, held: ClipboardContent, clicked: Selection?, stripAreaId: String?, sheetAreaId: String?) {
 		when (held) {
 			is ClipboardContent.Keys -> {
 				/**
-				 * Says what a paste did, and scrolls to the keys it made.
+				 * Reports pasted keys and reveals them in the keyform sheet.
 				 *
-				 * @param PastedKeys pasted The paste, or the one a changed row of the strip made in its place.
+				 * @param PastedKeys pasted The paste result.
 				 */
 				fun show(pasted: PastedKeys) {
 					session.reportKeysPasted(pasted)
@@ -245,7 +226,7 @@ internal fun clipboardCommands(
 			}
 
 			is ClipboardContent.InFile -> {
-				// The copy goes to what is selected now, whatever is selected by the time it has been read.
+				// Capture the target now because the selection may change before the cross-editor read completes.
 				val target = clicked ?: session.selection.value
 
 				readCopy?.invoke(held) { copied ->
@@ -276,7 +257,7 @@ internal fun clipboardCommands(
 			when {
 				edited == null -> withSomethingToCut.isAvailableFor(argument)
 
-				// Which bones are selected whole is the copy's own check, as it is Duplicate's.
+				// Whole-bone selection is checked by copyBones, matching Duplicate.
 				edited.editsBones -> true
 
 				else -> edited.editsMeshes && edited.activeOwner?.let(edited::elementsOf).orEmpty().isNotEmpty()
@@ -303,7 +284,7 @@ internal fun clipboardCommands(
 			val copy = holdKeys(session, keys) ?: return@Command
 			val cutCount = session.cutKeys(keys, keys.mapTo(HashSet()) { (track, parameter, keyIndex) -> sheetKeyRefOf(track, parameter, keyIndex) })
 
-			// Nothing goes from a track with forms missing, which Delete leaves too.
+			// Tracks with missing forms cannot be cut, matching Delete.
 			if (cutCount == 0) {
 				session.emitNotice("notice.clipboard.copiedKeys", arguments = listOf(copy.count.toString()))
 			} else {

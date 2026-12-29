@@ -23,18 +23,15 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
-/**
- * Pins the ruler as something to drag: it moves the playhead from the press on, stays on the axis, latches under Ctrl, and
- * reports nothing to the tracks below it.
- */
+/** Verifies ruler scrubbing: immediate playhead updates, axis clamping, Ctrl snapping, and isolation from tracks. */
 @OptIn(ExperimentalTestApi::class)
 class TrackRulerScrubTest {
 	private val axis = TrackAxis(-30f, 30f)
 
-	/** The point on the ruler where [value] is drawn. */
+	/** Point on the ruler corresponding to [value]. */
 	private fun rulerAt(value: Float, over: TrackAxis = axis): Offset = Offset(laneXOf(over, value), rulerCenterY())
 
-	/** Presses at [from], moves through [through], and releases, all with [button]. */
+	/** Presses at [from], drags through [through], and releases using [button]. */
 	private fun ComposeUiTest.dragOnSheet(from: Offset, through: List<Offset>, button: MouseButton = MouseButton.Primary) {
 		onNodeWithTag(SHEET_TAG).performMouseInput {
 			moveTo(from)
@@ -75,7 +72,7 @@ class TrackRulerScrubTest {
 			assertNear(12f, harness.rulerScrubEnds.single())
 		}
 
-	/** Marks lie under the same x on the rows, and a press on the ruler is on none of them. */
+	/** Ruler drags do not trigger scrub or mark callbacks on the tracks below. */
 	@Test
 	fun theTracksBelowHearNothing() =
 		runComposeUiTest {
@@ -88,7 +85,7 @@ class TrackRulerScrubTest {
 			assertTrue(harness.scrubs.isEmpty() && harness.scrubEnds.isEmpty() && harness.markClicks.isEmpty() && harness.markDrags.isEmpty())
 		}
 
-	/** The labels lie over the strip, and a press on one is a press on the ruler. */
+	/** Pressing on a tick label scrubs the ruler. */
 	@Test
 	fun aPressOnALabelScrubsToo() =
 		runComposeUiTest {
@@ -115,7 +112,7 @@ class TrackRulerScrubTest {
 			assertEquals(listOf(30f, -30f), harness.rulerScrubEnds)
 		}
 
-	/** The right button belongs to menus, and the middle one pans. */
+	/** Secondary button opens menus and tertiary pans, so only primary scrubs. */
 	@Test
 	fun onlyThePrimaryButtonScrubs() =
 		runComposeUiTest {
@@ -147,7 +144,7 @@ class TrackRulerScrubTest {
 			assertEquals(1, harness.rulerSnapRequestCount)
 		}
 
-	/** A zoom in the middle of a drag moves the ruler under the pointer, and the drag goes on from there. */
+	/** A drag continues cleanly when the axis changes mid-drag (e.g. during zoom). */
 	@Test
 	fun aDragCarriesOnAcrossAnAxisChange() =
 		runComposeUiTest {

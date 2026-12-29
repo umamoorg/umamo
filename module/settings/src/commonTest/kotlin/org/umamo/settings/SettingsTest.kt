@@ -92,7 +92,7 @@ class SettingsTest {
 
 	@Test
 	fun foundUserFileIsTrueWithACorruptFile() {
-		// Present but unreadable is still found: the rigger's settings exist, they just did not parse.
+		// Present but unreadable still counts as found.
 		val (_, storage) = storageWith(userJson = "{ this is not json")
 		assertTrue(Settings.load(storage, "{}").foundUserFile)
 	}
@@ -102,7 +102,7 @@ class SettingsTest {
 		val (fileSystem, storage) = storageWith()
 		val settings = Settings.load(storage, """{"a":{"b":1}}""")
 		settings.setInt("a.b", 2)
-		// The write created the file, but the flag describes the load, not the disk now.
+		// foundUserFile reflects the initial load, not later writes.
 		assertTrue(fileSystem.exists(configDir / "settings.json"))
 		assertFalse(settings.foundUserFile)
 		// The next load finds it.
@@ -157,7 +157,7 @@ class SettingsTest {
 			@OptIn(ExperimentalCoroutinesApi::class)
 			runCurrent()
 
-			// The changes flow has no replay: a subscriber arriving after an event never sees it.
+			// The changes flow has no replay, so late subscribers miss earlier events.
 			val lateEvents = mutableListOf<String>()
 			val lateCollector = launch { settings.changes.collect { lateEvents.add(it) } }
 			@OptIn(ExperimentalCoroutinesApi::class)

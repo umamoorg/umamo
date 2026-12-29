@@ -51,7 +51,7 @@ import kotlin.test.assertNull
 import kotlin.test.assertSame
 import kotlin.test.assertTrue
 
-/** Pins how the art of objects copied in another document lands with them, and what keeps anything from landing. */
+/** Verifies cross-document paste art packing and cancellation conditions. */
 class PasteFromAnotherDocumentFlowTest {
 	private val arm = DrawableId("arm")
 	private val leg = DrawableId("leg")
@@ -67,7 +67,7 @@ class PasteFromAnotherDocumentFlowTest {
 
 	private fun target(id: DrawableId) = SelectionTarget.Drawable(id)
 
-	/** A document, and a clipboard holding [copied] of another one. */
+	/** Target document session paired with a clipboard holding [copied] from [from]. */
 	private inner class Rig(model: PuppetModel = here, from: PuppetModel = there, copied: List<SelectionTarget> = listOf(target(arm)), art: SourceArtRasters = artThere) {
 		val session = EditorSession(model)
 		val before = session.model.value
@@ -121,7 +121,7 @@ class PasteFromAnotherDocumentFlowTest {
 			assertSame(raster, artHere.decodeRaster(atlas.tiles.last().id), "the renderer knows the art by its instance")
 		}
 
-	/** The second piece needs a pack, which must not hand over the first one's art again. */
+	/** Repacking for the second piece omits tiles already registered by the first paste. */
 	@Test
 	fun onlyTheArtTheDocumentLackedIsHandedOver() =
 		runTest {
@@ -137,7 +137,7 @@ class PasteFromAnotherDocumentFlowTest {
 			assertSame(raster, artHere.decodeRaster(armTile))
 		}
 
-	/** The two documents share a file, so nothing is read into this one and nothing is packed. */
+	/** When both documents share the source file, existing tiles are reused without repacking. */
 	@Test
 	fun artOfTheSameFileIsNotAdded() =
 		runTest {
@@ -170,7 +170,7 @@ class PasteFromAnotherDocumentFlowTest {
 			assertEquals(listOf("2"), rig.session.notice.value?.arguments)
 		}
 
-	/** A pack composes the pages from the tiles, so a drawable drawn from a page alone would lose its art. */
+	/** Repacking rebuilds pages from tiles, so baked-only drawables would lose their art. */
 	@Test
 	fun aDocumentWithArtOnItsPagesAloneTakesNone() =
 		runTest {
@@ -190,7 +190,7 @@ class PasteFromAnotherDocumentFlowTest {
 			assertSame(rig.before.atlas, rig.session.model.value.atlas)
 		}
 
-	/** The paste is worked out over one model, and reading the art takes a while. */
+	/** Cancels the paste if the document changes during asynchronous art decoding. */
 	@Test
 	fun anEditMadeWhileTheArtIsReadEndsThePaste() =
 		runTest {
@@ -230,7 +230,7 @@ class PasteFromAnotherDocumentFlowTest {
 			assertEquals(2, asked, "probe: once after the read and once after the pack")
 		}
 
-	/** The one that lands changes the document, which would end the other with a notice that nothing was pasted. */
+	/** Ignores a second paste request while an earlier paste is still running. */
 	@Test
 	fun aPasteMadeWhileOneIsStillPackingIsIgnored() =
 		runTest {
@@ -245,7 +245,7 @@ class PasteFromAnotherDocumentFlowTest {
 			val rig = Rig(art = slow)
 			val runState = PasteRunState()
 
-			/** Pastes as the command does, which gets a new launcher whenever its table is made anew. */
+			/** Creates a fresh launcher per invocation, matching how command tables re-create it. */
 			fun paste() = pasteObjectsLauncher(pasteHost(rig.session, this, artHere), rig.clipboard, runState)(rig.held, null, null) { true }
 
 			suspend fun join() {
@@ -266,7 +266,7 @@ class PasteFromAnotherDocumentFlowTest {
 			assertEquals(3, rig.session.model.value.drawables.size, "the next one is not")
 		}
 
-	/** A paste in its own document that packs nothing is done when the command returns, and so is this one. */
+	/** Artless pastes commit synchronously before the command returns. */
 	@Test
 	fun aPasteWithNoArtLandsAtOnce() =
 		runTest {
@@ -277,7 +277,7 @@ class PasteFromAnotherDocumentFlowTest {
 			assertEquals(listOf(bone), rig.session.model.value.deformers.map { deformer -> deformer.id })
 		}
 
-	/** What the art was dropped for may come back, so its pixels are held only for a paste that landed. */
+	/** Cancelled pastes do not register decoded rasters in the target art store. */
 	@Test
 	fun aPasteThatEndsHandsOverNoPixels() =
 		runTest {
@@ -296,7 +296,7 @@ class PasteFromAnotherDocumentFlowTest {
 	private val smile = Parameter(ParameterId("Smile"), "Smile", 0f, 1f, 0f)
 	private val smileAsNew = ParameterId("Smile_001")
 
-	/** This document with every drawable keyed on Smile, which it lists. */
+	/** Copy of this model with every drawable keyed on [smile]. */
 	private fun PuppetModel.keyedOnSmile(): PuppetModel {
 		val cells = listOf(0, 1).map { key -> KeyformCell(intArrayOf(key), MeshDeltaForm(FloatArray(8) { key * 3f })) }
 
@@ -305,7 +305,7 @@ class PasteFromAnotherDocumentFlowTest {
 
 	private fun EditorSession.chooseMatching(matching: MatchingParameters) = adjustLastOperation(objectPasteParameters(matching))
 
-	/** The parameters each drawable is keyed on, by its id. */
+	/** Maps each drawable id to its geometry-grid parameter ids. */
 	private fun keysIn(model: PuppetModel): Map<String, List<ParameterId>> = model.drawables.associate { drawable -> drawable.id.raw to drawable.geometryGrid?.axes.orEmpty().map { axis -> axis.parameterId } }
 
 	@Test
@@ -323,7 +323,7 @@ class PasteFromAnotherDocumentFlowTest {
 			assertNull(onlyTheCopy.session.adjustableOperation.value, "there is nothing to choose between")
 		}
 
-	/** The art is where the first run packed it, so the pages on screen stay the ones they are. */
+	/** Changing the matching option re-keys the paste in place without repacking the atlas. */
 	@Test
 	fun aChangedRowKeysThePasteAnewInTheSameStep() =
 		runTest {
@@ -357,7 +357,7 @@ class PasteFromAnotherDocumentFlowTest {
 
 	private fun uvsOf(model: PuppetModel): FloatArray = assertNotNull(model.drawables.single { drawable -> drawable.id == arm }.mesh).uvs
 
-	/** Under Add as New no parameter is shared any more, and the row is still what takes that back. */
+	/** Persists the chosen matching option into the next paste while keeping the selector visible. */
 	@Test
 	fun theNextPasteStartsFromTheRowAndStillShowsIt() =
 		runTest {
@@ -381,7 +381,7 @@ class PasteFromAnotherDocumentFlowTest {
 			assertEquals(mapOf("hat" to listOf(smile.id), "arm" to listOf(smileAsNew), "arm_001" to listOf(ParameterId("Smile_002"))), keysIn(rig.session.model.value))
 		}
 
-	/** The log and the notice are about what the document has now. */
+	/** Refreshes the notice and log to match the re-keyed result. */
 	@Test
 	fun aChangedRowSaysWhatThePasteDidThisTime() =
 		runTest {

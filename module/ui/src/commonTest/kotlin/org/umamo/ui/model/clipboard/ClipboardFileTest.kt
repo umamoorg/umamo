@@ -39,7 +39,7 @@ import kotlin.test.assertNotNull
 import kotlin.test.assertSame
 import kotlin.test.assertTrue
 
-/** Pins that copied keys and vertices come back from the files of the shared clipboard as they were, or not at all. */
+/** Verifies that copied keys and vertices round-trip losslessly through shared clipboard files or are rejected. */
 class ClipboardFileTest {
 	private val rig = StructureTestRig
 	private val files = ClipboardFiles(OkioAppStorage(FakeFileSystem(), "/config".toPath(), "/data".toPath(), "/cache".toPath()))
@@ -54,11 +54,11 @@ class ClipboardFileTest {
 	private val bodyOpacity = KeyformTrackRef.Channel(KeyableTarget(KeyformOwner.Part(rig.partId), FormChannel.OPACITY))
 	private val glueIntensity = KeyformTrackRef.Channel(KeyableTarget(KeyformOwner.Glue(left, right), FormChannel.GLUE_INTENSITY))
 
-	/** A value keyed on turn at its two ends. */
+	/** Channel grid keyed at both ends of [turn]. */
 	private fun onTurn(channel: FormChannel, atMinimum: Float, atMaximum: Float): ChannelGrids =
 		ChannelGrids(mapOf(channel to KeyformGrid<ChannelValue>(listOf(KeyformAxis(turn.id, floatArrayOf(-30f, 30f))), listOf(KeyformCell(intArrayOf(0), ChannelValue.Scalar(atMinimum)), KeyformCell(intArrayOf(1), ChannelValue.Scalar(atMaximum))))))
 
-	/** The rig with a shape on two parameters, and opacities and a glue on one. */
+	/** Rig with a 2-parameter shape grid and 1-parameter opacity and glue grids. */
 	private val puppet: PuppetModel =
 		rig.model().let { model ->
 			val swingKeys = floatArrayOf(-1f, 0f, 1f)
@@ -79,7 +79,7 @@ class ClipboardFileTest {
 
 	private fun keyCopyOf(vararg keys: Triple<KeyformTrackRef, Parameter, Int>): KeyCopy = assertNotNull(puppet.keyCopyOf(keys.toList(), mapOf(turn.id to 12.3f), setOf(rig.drawable("right"))))
 
-	/** What another editor finds and reads after [copied] was written. */
+	/** Writes [copied] to the shared clipboard files and reads it back as another editor would. */
 	private suspend fun throughTheFiles(copied: ClipboardContent): ClipboardContent {
 		val index = assertNotNull(clipboardIndexOf("00112233445566778899aabbccddeeff", copied))
 		files.writeIndex(index)
@@ -90,7 +90,7 @@ class ClipboardFileTest {
 		return contentIn(held) { assertNotNull(files.readDocument(held.index.id)) }.also { read -> assertSame(held.document, read.document) }
 	}
 
-	/** Every kind of object, on one parameter and on the second of two, alone and all at once. */
+	/** Tests every target kind on single and multi-axis grids, individually and together. */
 	@Test
 	fun copiedKeysComeBackAsTheyWere() =
 		runTest {
@@ -127,13 +127,13 @@ class ClipboardFileTest {
 				assertTrue(diffPuppetModels(copy.model, read.model).isEmpty, "$chosen: ${diffPuppetModels(copy.model, read.model)}")
 				assertEquals(emptySet(), read.selection, "what was selected there says nothing here")
 
-				/** What a paste into another puppet makes of a copy. */
+				/** Result of pasting [held] into [puppet] as a cross-document paste. */
 				fun pasted(held: KeyCopy): PuppetModel = puppet.withKeysPasted(held, keyLandingsFor(held, everything, ParameterSelection(), fromAnotherDocument = true), mapOf(turn.id to -4f)).model
 				assertTrue(diffPuppetModels(pasted(copy), pasted(read)).isEmpty, "$chosen")
 			}
 		}
 
-	/** An index and a document that do not go together, or a track no version of Umamo would name so. */
+	/** Rejects mismatched index/document pairs and invalid track descriptors. */
 	@Test
 	fun keysThatAreNotInTheirDocumentAreRefused() =
 		runTest {
@@ -168,7 +168,7 @@ class ClipboardFileTest {
 			assertFailsWith<UnreadableCopyException>("none") { keysIn(document, whole.copy(tracks = emptyList())) }
 		}
 
-	/** To the last bit, though they are written as text. */
+	/** Verifies bit-exact float round-tripping through text serialization. */
 	@Test
 	fun copiedVerticesComeBackAsTheyWereWithoutADocument() =
 		runTest {
@@ -191,7 +191,7 @@ class ClipboardFileTest {
 		assertFailsWith<UnreadableCopyException> { verticesIn(CopiedVertices(FloatArray(6), intArrayOf(0, 1, 3), intArrayOf(), 0f, 0f)) }
 	}
 
-	/** Nothing is waited for or read for a copy that cannot be made sense of. */
+	/** Rejects an inconsistent index before attempting to read its document file. */
 	@Test
 	fun aCopyThatDoesNotSayWhatItHoldsIsRefusedBeforeItsDocumentIsRead() =
 		runTest {

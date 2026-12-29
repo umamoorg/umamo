@@ -163,12 +163,12 @@ data class TrackWindow(
 	}
 
 	/**
-	 * This window panned just far enough to show everything between two places, or unchanged when it already does.  With too
-	 * little room for all of it, the window starts at the first place.
+	 * Pans this window minimally so `[from, to]` is visible, or leaves it unchanged if already visible.
+	 * When the range exceeds the window span, aligns the window start to [from].
 	 *
-	 * @param Float from The first place to show, as a fraction of the full domain.
-	 * @param Float to   The last, likewise.
-	 * @return TrackWindow The window, as wide as this one.
+	 * @param Float from Range start as a fraction of the full domain.
+	 * @param Float to   Range end as a fraction of the full domain.
+	 * @return TrackWindow Panned window of the same span.
 	 */
 	fun pannedToShow(from: Float, to: Float): TrackWindow =
 		when {

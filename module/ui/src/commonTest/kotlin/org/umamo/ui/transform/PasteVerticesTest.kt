@@ -46,20 +46,20 @@ import kotlin.test.assertNull
 import kotlin.test.assertSame
 import kotlin.test.assertTrue
 
-/** Pins where pasted vertices land, in their own mesh and in another one, under every kind of parent, and what they move with. */
+/** Verifies pasted vertex placement, canvas-mesh tracking, and deformation inheritance across parent kinds. */
 class PasteVerticesTest {
 	private val rig = StructureTestRig
 	private val tolerance = 2e-3f
 
-	/** One drawable of a rig to copy vertices in. */
+	/** Test fixture pairing a model, drawable id, and vertex indices. */
 	private class Case(val model: PuppetModel, val drawableId: DrawableId, val vertices: List<Int>)
 
-	/** A plain drawable, one under a warp and one under a bone with keys of their own, and one weighted to two bones. */
+	/** Covers plain, warp-parented, bone-parented, and dual-bone-skinned drawables. */
 	private fun cases(): List<Case> =
 		listOf("left", "right", "caged", "sleeve", "palm").map { id -> Case(rig.model(), DrawableId(id), listOf(0, 1, 2)) } +
 			Case(SkinTestRig.model().let { model -> model.copy(rootChildren = model.drawables.map { drawable -> OrgChild.Drawable(drawable.id) }) }, SkinTestRig.strip, listOf(1, 2, 3))
 
-	/** An Edit session over a drawable of [model] with [vertices] selected. */
+	/** Opens an Edit session on [drawableId] with [vertices] selected. */
 	private fun editing(model: PuppetModel, drawableId: DrawableId, vertices: List<Int>): EditorSession {
 		val session = EditorSession(model)
 		val owner = ElementOwner.Drawable(drawableId)
@@ -75,7 +75,7 @@ class PasteVerticesTest {
 
 	private fun PuppetModel.worldOf(id: DrawableId, pose: Map<ParameterId, Float> = emptyMap()): FloatArray = assertNotNull(captureDrawableWorld(this, pose, id)).world
 
-	/** Moves every vertex of the drawable by a grab over the viewport. */
+	/** Translates every vertex of [drawableId] in world space by ([right], [up]). */
 	private fun EditorSession.moveMesh(drawableId: DrawableId, right: Float, up: Float) {
 		val geometry = assertNotNull(captureDrawableWorld(model.value, emptyMap(), drawableId))
 		val moved = FloatArray(geometry.world.size) { component -> geometry.world[component] + if (component % 2 == 0) right else up }
@@ -105,7 +105,7 @@ class PasteVerticesTest {
 		}
 	}
 
-	/** The mesh is moved after the copy, and the pasted vertices still go where they were copied from. */
+	/** Pasted vertices keep their original world positions after the target mesh moves. */
 	@Test
 	fun theyLandWhereTheyWereCopiedAndTheRestStaysWhereItIs() {
 		for (case in cases()) {
@@ -125,7 +125,7 @@ class PasteVerticesTest {
 		}
 	}
 
-	/** The canvas mesh is what the Cubism file stores beside the keyforms, so it has to follow to the same place. */
+	/** Canvas-space mesh positions follow the pasted vertices so Cubism exports stay aligned. */
 	@Test
 	fun theCanvasMeshMovesAsFarAsTheVerticesDo() {
 		for (case in cases()) {
@@ -141,7 +141,7 @@ class PasteVerticesTest {
 		}
 	}
 
-	/** Their keys and weights are the ones the original vertices have at the paste. */
+	/** Pasted vertices inherit keyform deltas and skin weights from their source vertices. */
 	@Test
 	fun theyKeepTheKeysAndWeightsOfTheOriginals() {
 		for (case in cases()) {
@@ -182,7 +182,7 @@ class PasteVerticesTest {
 		assertPlaces(world.copyOfRange(6, 12), world.copyOfRange(12, 18), "the second paste")
 	}
 
-	/** Pasted edges stay edges and stay selected as edges, on each kind of mesh, and are drawn where they were copied. */
+	/** Pasted loose edges stay edges in Edge mode at their original world positions. */
 	@Test
 	fun pastedEdgesKeepEdgeMode() {
 		for (case in cases()) {
@@ -203,7 +203,7 @@ class PasteVerticesTest {
 		}
 	}
 
-	/** Each kind of mesh takes the vertices of every other one, which are mostly far off it, and what it had stays put. */
+	/** Cross-mesh pastes place vertices at their copied world positions without disturbing existing vertices. */
 	@Test
 	fun intoAnotherMeshTheyLandWhereTheyWereCopied() {
 		for (target in cases()) {
@@ -223,7 +223,7 @@ class PasteVerticesTest {
 		}
 	}
 
-	/** The canvas mesh is what the Cubism file stores beside the keyforms, so it goes as far off the mesh as the vertices do. */
+	/** Canvas-space mesh positions track cross-mesh pasted vertices for Cubism export alignment. */
 	@Test
 	fun intoAnotherMeshTheCanvasMeshFollows() {
 		val target = Case(SkinTestRig.model().let { model -> model.copy(rootChildren = model.drawables.map { drawable -> OrgChild.Drawable(drawable.id) }) }, SkinTestRig.strip, listOf(0))
@@ -233,14 +233,11 @@ class PasteVerticesTest {
 		session.pasteVertices(copy, fromAnotherDocument = true)
 
 		val canvas = assertNotNull(session.model.value.meshOf(target.drawableId)).positions
-		// The strip is laid out on the canvas where it is drawn, but for a pixel or so that its shares differ by.
+		// Allow minor skinning-weight rounding differences between canvas and world layout.
 		assertPlaces(FloatArray(6) { component -> if (component % 2 == 0) copy.world[component] else -copy.world[component] }, canvas.copyOfRange(8, 14), "the pasted vertices", within = 2f)
 	}
 
-	/**
-	 * A layout that comes from the same puppet in another document lies over its own mesh, so that every pasted vertex has
-	 * to be drawn on the one under it, whatever the pose.
-	 */
+	/** Vertices pasted onto an identical layout from another document follow the target mesh across every pose. */
 	@Test
 	fun intoAnotherMeshTheyMoveWithIt() {
 		for (case in cases()) {
@@ -261,7 +258,7 @@ class PasteVerticesTest {
 		}
 	}
 
-	/** Their numbers mean other vertices once two of the mesh are merged, so they go by where they were. */
+	/** After merging renumbers indices, pasted vertices still land at their copied world positions. */
 	@Test
 	fun intoTheirMeshRenumberedByAMergeTheyLandWhereTheyWereCopied() {
 		val session = editing(SkinTestRig.model().let { model -> model.copy(rootChildren = model.drawables.map { drawable -> OrgChild.Drawable(drawable.id) }) }, SkinTestRig.strip, listOf(1, 2, 3))
@@ -278,10 +275,10 @@ class PasteVerticesTest {
 
 	private val area = "area"
 
-	/** Sets the strip's row for the last paste. */
+	/** Updates the last paste's [ExistingMesh] option. */
 	private fun EditorSession.setExistingMesh(choice: ExistingMesh) = adjustLastOperation(vertexPasteParameters(choice))
 
-	/** Everything a mesh is, to compare two of them to the bit. */
+	/** Captures mesh arrays, keyform deltas, and skin influences for exact comparison. */
 	private fun EditorSession.meshOfTarget(id: DrawableId): List<List<Number>> {
 		val drawable = model.value.drawable(id)
 		val mesh = assertNotNull(drawable.mesh)
@@ -291,7 +288,7 @@ class PasteVerticesTest {
 			drawable.skin?.influences.orEmpty().flatMap { influence -> listOf(influence.vertices.toList(), influence.weights.toList(), influence.restPositions.toList()) }
 	}
 
-	/** The same puppet in another document lays its own mesh over the old one, so the drawable has to move just as it did. */
+	/** Replacing a mesh with its copy from another document preserves deformation across every pose. */
 	@Test
 	fun aLayoutInPlaceOfAMeshMovesAsTheMeshDid() {
 		for (case in cases()) {
@@ -309,7 +306,7 @@ class PasteVerticesTest {
 		}
 	}
 
-	/** The strip ends where each choice would have started, on one undo step, and the row is what the next paste starts from. */
+	/** Toggling Keep/Replace runs inside one undo step and persists as the default for the next paste. */
 	@Test
 	fun switchingTheRowGivesWhatEachChoiceGivesAlone() {
 		for (case in cases()) {
@@ -363,7 +360,7 @@ class PasteVerticesTest {
 		assertEquals(4, assertNotNull(session.model.value.meshOf(drawableId)).vertexCount, "so what the last paste did with the mesh does not matter")
 	}
 
-	/** The left drawable's first two vertices are glued to the right one, and the art is under the left one alone. */
+	/** `left` has vertices 0 and 1 glued to `right` and owns the art tile. */
 	@Test
 	fun glueThatHoldsNoFaceAnyMoreIsCountedAndNamed() {
 		val drawableId = DrawableId("left")
@@ -398,7 +395,7 @@ class PasteVerticesTest {
 		session.setExistingMesh(ExistingMesh.Keep)
 		assertEquals("notice.clipboard.pastedVerticesOutsideArt" to listOf("3", "3"), said())
 
-		// With one vertex moved, the layout of the same drawable takes over the glue of the other one.
+		// Move one vertex inward so the replacement layout keeps one glued vertex and drops the other.
 		val moved = editing(glued.copy(glues = emptyList()), drawableId, listOf(0, 1, 2))
 		val geometry = assertNotNull(captureDrawableWorld(moved.model.value, emptyMap(), drawableId))
 		val inward = geometry.world.copyOf().also { places -> places[2] -= 6f }
@@ -423,7 +420,7 @@ class PasteVerticesTest {
 		assertEquals("notice.clipboard.noFacesToPasteOnto", session.notice.value?.messageKey)
 	}
 
-	/** The art is under the "left" drawable alone, so what comes from "right" is all off it. */
+	/** `left` owns the art tile, so vertices copied from `right` fall outside it. */
 	@Test
 	fun theNoticeCountsTheVerticesThatAreOffTheArt() {
 		val drawableId = DrawableId("left")
@@ -443,7 +440,7 @@ class PasteVerticesTest {
 		assertEquals("notice.clipboard.pastedVerticesOutsideArt" to listOf("3", "3"), assertNotNull(session.notice.value).let { notice -> notice.messageKey to notice.arguments })
 	}
 
-	/** Two edges of a triangle select its corners and not the face, and the clipboard holds just that. */
+	/** Selecting two edges of a triangle copies only the loose edges, omitting the unselected face. */
 	@Test
 	fun aCopyTakesTheSelectedFacesAndNotEveryOneItCovers() {
 		val drawableId = DrawableId("left")
@@ -468,7 +465,7 @@ class PasteVerticesTest {
 		assertNull(session.notice.value)
 	}
 
-	/** The bone over the drawable has no keys at the default pose, so there is no place to copy from or paste to. */
+	/** A drawable hidden at the default pose cannot be copied from or pasted to. */
 	@Test
 	fun aDrawableThatIsNotDrawnAtTheDefaultPoseIsLeftAlone() {
 		val drawableId = DrawableId("left")
@@ -488,7 +485,7 @@ class PasteVerticesTest {
 		assertTrue(hidden.notice.value !== firstNotice, "the paste says so too")
 	}
 
-	/** The rig with a drawable under a bone that is keyed only away from the default pose. */
+	/** Rig with [drawableId] parented under a bone keyed only away from the default pose. */
 	private fun hiddenAtRest(drawableId: DrawableId): PuppetModel {
 		val model = rig.model()
 		val awayFromTheDefault = KeyformGrid(listOf(KeyformAxis(rig.parameterId, floatArrayOf(0.5f, 1f))), listOf(KeyformCell(intArrayOf(0), RotationPivotForm(0f, 0f, 0f, 1f)), KeyformCell(intArrayOf(1), RotationPivotForm(0f, 0f, 0f, 1f))))

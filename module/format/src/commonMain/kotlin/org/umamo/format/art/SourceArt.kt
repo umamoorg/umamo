@@ -151,10 +151,10 @@ class LayerRaster(
 )
 
 /**
- * Whether this raster has the size and the pixels of [other].
+ * Whether this raster matches [other] in dimensions and RGBA bytes.
  *
  * @param LayerRaster other The raster to compare with.
- * @return Boolean True when they show the same art.
+ * @return Boolean True when both rasters have identical size and pixel data.
  */
 fun LayerRaster.hasPixelsOf(other: LayerRaster): Boolean = width == other.width && height == other.height && rgba.contentEquals(other.rgba)
 

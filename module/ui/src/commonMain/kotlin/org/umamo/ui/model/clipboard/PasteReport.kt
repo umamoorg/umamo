@@ -17,21 +17,16 @@ import org.umamo.ui.transform.describeList
 import org.umamo.ui.transform.reportRehome
 
 /*
- * What a paste of objects tells the rigger: a notice counts the objects and says when something about them wants a look,
- * and the log names everything the paste did beyond adding them.
+ * User notices and diagnostic log entries for object pastes.
  */
 
 /**
- * Reports a paste that has landed.
+ * Emits a paste notice and logs dropped links, findings, and cross-document changes.
  *
- * Into the document the objects were copied from, only what could not be kept is said, and which bones did not join the
- * ones being edited.  From another one the log also has what was added, matched, and renamed, since none of that can be
- * told from the objects.
- *
- * @param EditorSession session     The session of the document pasted into.
- * @param PreparedPaste prepared    The paste.
- * @param PuppetModel   landed      The model it left.
- * @param List          packNotices What the pack of its art could not do.
+ * @param EditorSession session     Target document session.
+ * @param PreparedPaste prepared    The paste plan.
+ * @param PuppetModel   landed      The resulting model.
+ * @param List          packNotices Notices from atlas packing.
  */
 internal fun reportObjectsPasted(session: EditorSession, prepared: PreparedPaste, landed: PuppetModel, packNotices: List<SourceArtImportNotice> = emptyList()) {
 	val dropped = prepared.objects.droppedReferences
@@ -68,16 +63,16 @@ internal fun reportObjectsPasted(session: EditorSession, prepared: PreparedPaste
 		}
 	}
 
-	// Last, since a new notice takes the place of the one before: art that moved matters more than the count.
+	// Emit last so it takes precedence over the count notice; moved art needs attention.
 	session.reportRehome(landed, prepared.rehome, "pasted")
 }
 
 /**
- * Words what became of objects from another document, one line for each kind of thing.
+ * Formats log lines summarizing objects imported from another document.
  *
- * @param PreparedPaste prepared The paste.
- * @param PuppetModel   landed   The model it left.
- * @return List<String> The lines.
+ * @param PreparedPaste prepared The paste plan.
+ * @param PuppetModel   landed   The resulting model.
+ * @return List<String> Formatted log lines.
  */
 private fun describeArrival(prepared: PreparedPaste, landed: PuppetModel): List<String> {
 	val pasted = prepared.objects
@@ -99,18 +94,18 @@ private fun describeArrival(prepared: PreparedPaste, landed: PuppetModel): List<
 }
 
 /**
- * Words the canvas of a model.
+ * Formats a model's canvas dimensions and world origin.
  *
- * @param PuppetModel model The model.
- * @return String Its size and world origin.
+ * @param PuppetModel model The model to describe.
+ * @return String Formatted canvas summary.
  */
 private fun canvasOf(model: PuppetModel): String = "${model.canvasWidth} x ${model.canvasHeight} with the origin at ${model.worldOriginX}, ${model.worldOriginZ}"
 
 /**
- * Words a parameter of this document's that is not set up as the copied one was.
+ * Formats a parameter whose range or default differs from the copied parameter.
  *
- * @param MatchedParameter matched The two parameters.
- * @return String Both ranges, and whether keys were added for the difference.
+ * @param MatchedParameter matched The copied and target parameters.
+ * @return String Formatted comparison summary.
  */
 private fun describeOtherRange(matched: MatchedParameter): String {
 	val endKeys = if (matched.gotEndKeys) ", so keys were added where its range goes further" else ""
@@ -119,33 +114,33 @@ private fun describeOtherRange(matched: MatchedParameter): String {
 }
 
 /**
- * Words the values a parameter takes.
+ * Formats a parameter's min, max, and default values.
  *
- * @param Parameter parameter The parameter.
- * @return String Its range and default.
+ * @param Parameter parameter The parameter to describe.
+ * @return String Formatted range summary.
  */
 private fun rangeOf(parameter: Parameter): String = "${parameter.min} to ${parameter.max} with the default ${parameter.default}"
 
 /**
- * Words which objects have another id or name than where they were copied.
+ * Formats log lines for objects whose id or name changed on paste.
  *
- * @param PreparedPaste prepared The paste.
- * @param PuppetModel   landed   The model it left.
- * @return List<String> The lines, each about one kind of object.
+ * @param PreparedPaste prepared The paste plan.
+ * @param PuppetModel   landed   The resulting model.
+ * @return List<String> Formatted log lines grouped by object kind.
  */
 private fun describeRenames(prepared: PreparedPaste, landed: PuppetModel): List<String> {
 	val copied = prepared.copied.model
 	val pasted = prepared.objects
 
 	/**
-	 * The lines about one kind of object.
+	 * Formats rename log lines for one object kind.
 	 *
-	 * @param String           kind   What the kind is called.
-	 * @param Map<TId, TId>    copies Each copied object's pasted one.
-	 * @param Map<TId, String> before The copied objects' names.
-	 * @param Map<TId, String> after  The names in the document.
-	 * @param Function         raw    An id as text.
-	 * @return List<String> The lines, none when all of them kept their ids and names.
+	 * @param String           kind   Object kind label.
+	 * @param Map<TId, TId>    copies Mapping from source ids to pasted ids.
+	 * @param Map<TId, String> before Source object names.
+	 * @param Map<TId, String> after  Resulting object names.
+	 * @param Function         raw    Formats an id as a string.
+	 * @return List<String> Formatted log lines, or empty when nothing changed.
 	 */
 	fun <TId> renamesOf(kind: String, copies: Map<TId, TId>, before: Map<TId, String>, after: Map<TId, String>, raw: (TId) -> String): List<String> {
 		val renamed = copies.filter { (original, copy) -> original != copy || before[original] != after[copy] }
@@ -161,10 +156,10 @@ private fun describeRenames(prepared: PreparedPaste, landed: PuppetModel): List<
 }
 
 /**
- * The objects that were under a warp or bone that was not copied.
+ * Lists pasted objects whose original parent deformer was not included in the copy.
  *
- * @param PreparedPaste prepared The paste.
- * @return List<String> Each by its pasted id, with the parent it had.
+ * @param PreparedPaste prepared The paste plan.
+ * @return List<String> Formatted entries with each object's pasted id and former parent.
  */
 private fun objectsWithoutTheirParent(prepared: PreparedPaste): List<String> {
 	val copied = prepared.copied.model
@@ -177,11 +172,11 @@ private fun objectsWithoutTheirParent(prepared: PreparedPaste): List<String> {
 }
 
 /**
- * Words the bones pasted in Edit mode that are not among the ones being edited.
+ * Lists bones pasted in Edit mode that are excluded from the editable bone set.
  *
- * @param EditorSession session  The session of the document pasted into.
- * @param PreparedPaste prepared The paste.
- * @return List<String> A line for each such bone, none in another mode.
+ * @param EditorSession session  Target document session.
+ * @param PreparedPaste prepared The paste plan.
+ * @return List<String> Warning lines, or empty outside Edit mode.
  */
 private fun bonesNotEdited(session: EditorSession, prepared: PreparedPaste): List<String> {
 	if (session.mode.value != EditorMode.Edit) {
@@ -192,10 +187,10 @@ private fun bonesNotEdited(session: EditorSession, prepared: PreparedPaste): Lis
 }
 
 /**
- * Words the pasted keys that no value of their parameter reaches.
+ * Lists pasted keys that fall outside the target parameter's range.
  *
- * @param PreparedPaste prepared The paste.
- * @return List<String> A line for each parameter with such keys.
+ * @param PreparedPaste prepared The paste plan.
+ * @return List<String> Warning lines for affected parameters.
  */
 private fun keysOutOfReach(prepared: PreparedPaste): List<String> =
 	prepared.objects.matchedParameters
@@ -203,11 +198,11 @@ private fun keysOutOfReach(prepared: PreparedPaste): List<String> =
 		.map { matched -> "the keys at ${matched.keysPastRange.joinToString()} on parameter '${matched.used.id.raw}' are outside its range of ${matched.used.min} to ${matched.used.max}" }
 
 /**
- * Words what the pasted objects brought that the runtime this document is for does not have.
+ * Lists features introduced by pasted objects that the target runtime does not support.
  *
- * @param PuppetModel before The model without them.
- * @param PuppetModel landed The model with them.
- * @return List<String> A line for each feature the document did not use before.
+ * @param PuppetModel before The model before pasting.
+ * @param PuppetModel landed The resulting model.
+ * @return List<String> Warning lines for newly used unsupported features.
  */
 private fun featuresTheRuntimeLacks(before: PuppetModel, landed: PuppetModel): List<String> =
 	(landed.unsupportedFeaturesInUse(landed.runtimeTarget) - before.unsupportedFeaturesInUse(landed.runtimeTarget)).map { feature ->
@@ -215,12 +210,11 @@ private fun featuresTheRuntimeLacks(before: PuppetModel, landed: PuppetModel): L
 	}
 
 /**
- * Words a link a paste could not keep.
+ * Formats a dropped cross-object reference for log output.
  *
- * @param DroppedReference dropped             The link.
- * @param Boolean          fromAnotherDocument Whether it was copied in another document, where this one can have something
- *   else by the id the link named.
- * @return String What it was, by id, and why it is gone.
+ * @param DroppedReference dropped             The dropped link.
+ * @param Boolean          fromAnotherDocument Whether the objects came from another document.
+ * @return String Formatted warning message.
  */
 private fun describeDroppedReference(dropped: DroppedReference, fromAnotherDocument: Boolean): String {
 	val why = if (fromAnotherDocument) "which was not copied" else "which is not in the document"
@@ -232,10 +226,10 @@ private fun describeDroppedReference(dropped: DroppedReference, fromAnotherDocum
 }
 
 /**
- * Words an object.
+ * Formats a [SelectionTarget] for log output.
  *
- * @param SelectionTarget target The object.
- * @return String Its kind and id.
+ * @param SelectionTarget target The object target.
+ * @return String Kind and id label.
  */
 private fun describeTarget(target: SelectionTarget): String =
 	when (target) {

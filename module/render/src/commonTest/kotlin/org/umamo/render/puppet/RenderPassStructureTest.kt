@@ -1662,11 +1662,7 @@ class RenderPassStructureTest {
 		assertEquals(3, device.overlayDraws().size, "the overlay draws as before")
 	}
 
-	/**
-	 * An edit that adds vertices reaches the renderer ahead of the overlay built for it.  The frames between the two draw
-	 * the cage as the last one did and capture nothing over it, at a new pose too, and the overlay that fits is captured
-	 * and drawn in its place.
-	 */
+	/** A mesh edit arriving ahead of its overlay keeps the previous cage drawn without overwriting it until the matching overlay lands. */
 	@Test
 	fun theCageIsDrawnAsItWasUntilTheOverlayForNewVerticesArrives() {
 		val source =

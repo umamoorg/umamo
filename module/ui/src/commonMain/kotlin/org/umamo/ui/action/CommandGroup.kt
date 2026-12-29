@@ -271,7 +271,7 @@ enum class CommandSection(override val parent: CommandFamily, val ruled: Boolean
 	/** Undo and Redo. */
 	EditHistory(CommandFamily.Edit),
 
-	/** Copying the selection and pasting what was copied. */
+	/** Cut, copy, and paste commands. */
 	EditClipboard(CommandFamily.Edit),
 
 	/** The settings window. */

@@ -11,21 +11,11 @@ import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 /**
- * Pins the export report's localization coverage.
- *
- * The phrase mappings are exhaustive `when`s, so a reason with no sentence does not compile.  What the
- * compiler cannot catch is the two failure modes this covers: a reason whose sentence is a copy of
- * another's (so the dialog explains the wrong thing), and a phrase whose argument count disagrees with
- * its template's placeholders (so the dialog prints a literal %1$d).
- *
- * The sample list below is the forcing function for the first: a sealed interface has no `entries`, so
- * coverage is checked against the reflected subclass list and a new case fails here until it is added.
+ * Verifies localization coverage for [ExportNoticeReason] and [KeyformBundleRejection]: every case maps to a
+ * distinct resource key whose placeholder count matches its supplied argument count.
  */
 class ExportNoticeLabelsTest {
-	/**
-	 * One instance of every [ExportNoticeReason] case.  Field values are arbitrary - only the case
-	 * identity and the argument count matter here.
-	 */
+	/** Sample instance for each [ExportNoticeReason] subtype; values are arbitrary. */
 	private val sampleReasons: List<ExportNoticeReason> =
 		listOf(
 			ExportNoticeReason.DrawableHasNoMesh,
@@ -108,8 +98,7 @@ class ExportNoticeLabelsTest {
 	fun everySampleCoversItsSealedHierarchy() {
 		val declaredReasons = ExportNoticeReason::class.sealedSubclasses.map { it.simpleName }.toSet()
 		val declaredRejections = KeyformBundleRejection::class.sealedSubclasses.map { it.simpleName }.toSet()
-		// Reflection over a sealed hierarchy yields an empty list when kotlin-reflect is off the test
-		// classpath, which would turn both assertions below into tautologies.  Fail loudly instead.
+		// Guard against missing kotlin-reflect turning the sealedSubclasses checks into tautologies.
 		assertTrue(declaredReasons.isNotEmpty(), "sealedSubclasses is empty; is kotlin-reflect missing?")
 		assertTrue(declaredRejections.isNotEmpty(), "sealedSubclasses is empty; is kotlin-reflect missing?")
 
@@ -151,12 +140,9 @@ class ExportNoticeLabelsTest {
 	}
 
 	/**
-	 * The distinct `%N$` placeholder count of every string in the default catalog.
+	 * Counts distinct `%N$` placeholders per string key by parsing the default `strings.xml` directly.
 	 *
-	 * Read from the source XML rather than the packed resource because the test needs the template
-	 * text, which the runtime accessor only exposes through a Compose environment.
-	 *
-	 * @return Map<String, Int> The placeholder count per resource key.
+	 * @return Map<String, Int> Placeholder count per resource key.
 	 */
 	private fun placeholderCountsByKey(): Map<String, Int> {
 		val catalog = File("src/commonMain/composeResources/values/strings.xml")

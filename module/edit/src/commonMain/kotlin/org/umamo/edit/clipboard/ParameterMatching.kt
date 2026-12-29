@@ -26,16 +26,16 @@ import org.umamo.runtime.model.SkinBinding
 import org.umamo.runtime.model.unsuffixed
 
 /*
- * Which parameters objects from another document are keyed on once they are pasted.
+ * Resolves which parameters cross-document pasted objects bind to.
  */
 
 /**
- * A parameter pasted objects from another document are keyed on that this document already had.
+ * A parameter shared between the source and destination documents during a cross-document paste.
  *
- * @property Parameter   copied        The parameter in the document the objects are from.
- * @property Parameter   used          This document's own, which they are keyed on now.
- * @property Boolean     gotEndKeys    Whether keys were added at the ends of [used]'s range, which goes past [copied]'s.
- * @property List<Float> keysPastRange The values of the pasted keys that are outside [used]'s range, where no pose reaches them.
+ * @property Parameter   copied        Source parameter definition.
+ * @property Parameter   used          Destination parameter bound after paste.
+ * @property Boolean     gotEndKeys    Whether endpoint keys were inserted where [used]'s range extends past [copied]'s.
+ * @property List<Float> keysPastRange Pasted key values outside [used]'s range.
  */
 class MatchedParameter(
 	val copied: Parameter,
@@ -45,14 +45,12 @@ class MatchedParameter(
 )
 
 /**
- * Copied objects, keyed on the parameters they are to be pasted on.
+ * Result of rekeying a copied model onto destination parameters.
  *
- * @property PuppetModel                   copied      The copy with those parameters in place of its own, in what is keyed
- *   on them and in its lists.  The ones the document lacks are as they are to be added to it.
- * @property Map<ParameterId, ParameterId> idByCopied  Each copied parameter's id, with the one that took its place.
- * @property Set<ParameterId>              withEndKeys The parameters that keys were added for at an end of the range.
- * @property Set<ParameterId>              inBoth      The copied parameters the document has too, whether its own took their
- *   place or not.
+ * @property PuppetModel                   copied      Rekeyed copy model.
+ * @property Map<ParameterId, ParameterId> idByCopied  Source-to-destination parameter id mapping.
+ * @property Set<ParameterId>              withEndKeys Destination parameters that received extended endpoint keys.
+ * @property Set<ParameterId>              inBoth      Source parameters that also exist in the destination document.
  */
 internal class ParameterMatching(
 	val copied: PuppetModel,
@@ -62,18 +60,15 @@ internal class ParameterMatching(
 )
 
 /**
- * Finds a parameter of this document for each one objects from another document are keyed on.
+ * Maps each parameter in [copied] to an existing destination parameter or a newly added one.
  *
- * One of the same id and kind is the same parameter, unless [from] asks for the copied one to be added as new.  Any other
- * is to be added, under a new id and name where this document has them.
+ * Parameters with matching id and kind are reused unless [from] selects [MatchingParameters.AddAsNew].  When a reused
+ * parameter's range extends beyond the source range, axes reaching the source endpoint receive an extended key at the
+ * destination endpoint so evaluation does not hide the object.
  *
- * Keys keep their values.  Where this document's range goes past the copied one, an object that was keyed up to that end
- * gets a key at the new end with the same form, since a pose outside its keys would hide it.  One whose keys stopped short
- * was hidden there already, and stays so.
- *
- * @param PuppetModel     copied The copied objects' model.
- * @param AnotherDocument from   What the paste knows of this document.
- * @return ParameterMatching The objects on their new parameters.
+ * @param PuppetModel     copied Copied objects model.
+ * @param AnotherDocument from   Cross-document paste context.
+ * @return ParameterMatching Rekeyed model and mapping metadata.
  */
 internal fun PuppetModel.parametersMatched(copied: PuppetModel, from: CopiedFrom.AnotherDocument): ParameterMatching {
 	val ownById = parameters.associateBy { parameter -> parameter.id }
@@ -84,7 +79,7 @@ internal fun PuppetModel.parametersMatched(copied: PuppetModel, from: CopiedFrom
 			MatchingParameters.AddAsNew -> emptyMap()
 		}
 	val toAdd = copied.parameters.filter { parameter -> parameter.id !in matchedById }
-	// A free id is kept even when the opened file had it: a parameter by that id means what the old one did.
+	// Reserve opened-file and claimed ids only for newly suffixed names; a free id can still be kept directly.
 	val passedOver = from.opened.parameters.map { parameter -> parameter.id } + from.claimedParameterIds
 	val addedIds = idsOfCopies(toAdd.map { parameter -> parameter.id }, parameters.map { parameter -> parameter.id }, ParameterId::raw, ::ParameterId, passedOver)
 	val addedNames = keptOrNumbered(toAdd.map { parameter -> parameter.name }, parameters.map { parameter -> parameter.name }) { name, taken -> firstFreeSuffixed(unsuffixed(name), taken) }
@@ -96,29 +91,29 @@ internal fun PuppetModel.parametersMatched(copied: PuppetModel, from: CopiedFrom
 }
 
 /**
- * Keys copied objects on other parameters.
+ * Rekeys copied objects onto target parameters.
  *
- * @property Map<Parameter, Parameter> usedByCopied Each copied parameter, with the one that takes its place.
+ * @property Map<Parameter, Parameter> usedByCopied Source-to-target parameter mapping.
  */
 private class ParameterRekeying(private val usedByCopied: Map<Parameter, Parameter>) {
-	/** The parameters keys were added for at an end of the range, among what was rekeyed so far. */
+	/** Destination parameters that received extended endpoint keys during rekeying. */
 	val withEndKeys = HashSet<ParameterId>()
 
 	private val moveById = usedByCopied.entries.associateBy { (copied, _) -> copied.id }
 
 	/**
-	 * The id that takes the place of a copied parameter's.
+	 * Maps a source parameter id to its target id, or returns [id] if unmapped.
 	 *
-	 * @param ParameterId id The copied id.
-	 * @return ParameterId The new one, or the same for a parameter the copied document did not have either.
+	 * @param ParameterId id Source parameter id.
+	 * @return ParameterId Mapped parameter id.
 	 */
 	private fun idFor(id: ParameterId): ParameterId = moveById[id]?.value?.id ?: id
 
 	/**
-	 * A copy with everything in it keyed on the new parameters.
+	 * Returns [model] with all parameter references and grids rekeyed.
 	 *
-	 * @param PuppetModel model The copied objects' model.
-	 * @return PuppetModel The rekeyed model.
+	 * @param PuppetModel model Copied objects model.
+	 * @return PuppetModel Rekeyed model.
 	 */
 	fun rekeyed(model: PuppetModel): PuppetModel =
 		model.copy(
@@ -132,10 +127,10 @@ private class ParameterRekeying(private val usedByCopied: Map<Parameter, Paramet
 		)
 
 	/**
-	 * Nodes of the Parameters panel over the new parameters.
+	 * Remaps parameter ids in tree nodes.
 	 *
-	 * @param List<ParameterNode> nodes The copied nodes.
-	 * @return List<ParameterNode> The new nodes.
+	 * @param List<ParameterNode> nodes Source nodes.
+	 * @return List<ParameterNode> Remapped nodes.
 	 */
 	private fun nodesFor(nodes: List<ParameterNode>): List<ParameterNode> =
 		nodes.map { node ->
@@ -146,10 +141,10 @@ private class ParameterRekeying(private val usedByCopied: Map<Parameter, Paramet
 		}
 
 	/**
-	 * A deformer keyed on the new parameters.
+	 * Rekeys a deformer.
 	 *
-	 * @param Deformer deformer The copied deformer.
-	 * @return Deformer The rekeyed one.
+	 * @param Deformer deformer Source deformer.
+	 * @return Deformer Rekeyed deformer.
 	 */
 	private fun deformerFor(deformer: Deformer): Deformer =
 		when (deformer) {
@@ -171,10 +166,10 @@ private class ParameterRekeying(private val usedByCopied: Map<Parameter, Paramet
 		}
 
 	/**
-	 * A drawable keyed on the new parameters, the offsets of its weights included.
+	 * Rekeys a drawable, including skin-influence offset grids.
 	 *
-	 * @param Drawable drawable The copied drawable.
-	 * @return Drawable The rekeyed one.
+	 * @param Drawable drawable Source drawable.
+	 * @return Drawable Rekeyed drawable.
 	 */
 	private fun drawableFor(drawable: Drawable): Drawable =
 		drawable.copy(
@@ -185,28 +180,28 @@ private class ParameterRekeying(private val usedByCopied: Map<Parameter, Paramet
 		)
 
 	/**
-	 * Channel tracks keyed on the new parameters.
+	 * Rekeys channel grids.
 	 *
-	 * @param ChannelGrids tracks The copied tracks.
-	 * @return ChannelGrids The rekeyed ones.
+	 * @param ChannelGrids tracks Source channel grids.
+	 * @return ChannelGrids Rekeyed channel grids.
 	 */
 	private fun tracksFor(tracks: ChannelGrids): ChannelGrids = ChannelGrids(tracks.gridsByChannel.mapValues { (_, grid) -> gridFor(grid, ChannelValueInterpolator) })
 
 	/**
-	 * Blend shapes on the new parameters.  They get no end keys: past its last key a blend shape holds that key's form.
+	 * Remaps blend-shape parameter and limit ids.  Blend shapes clamp past endpoints, so no end keys are added.
 	 *
-	 * @param List<BlendShapeBinding<TForm>> blendShapes The copied blend shapes.
-	 * @return List<BlendShapeBinding<TForm>> The same ones, driven and limited by the new parameters.
+	 * @param List<BlendShapeBinding<TForm>> blendShapes Source blend shapes.
+	 * @return List<BlendShapeBinding<TForm>> Remapped blend shapes.
 	 */
 	private fun <TForm : Any> blendShapesFor(blendShapes: List<BlendShapeBinding<TForm>>): List<BlendShapeBinding<TForm>> =
 		blendShapes.map { binding -> binding.copy(parameterId = idFor(binding.parameterId), limits = binding.limits.map { limit -> limit.copy(parameterId = idFor(limit.parameterId)) }) }
 
 	/**
-	 * A keyform grid on the new parameters, with the end keys their ranges need.
+	 * Rekeys a grid and inserts extended endpoint keys where required by target parameter ranges.
 	 *
-	 * @param KeyformGrid<TForm>      grid         The copied grid.
-	 * @param FormInterpolator<TForm> interpolator The grid's kind of form.
-	 * @return KeyformGrid<TForm> The rekeyed grid.
+	 * @param KeyformGrid<TForm>      grid         Source grid.
+	 * @param FormInterpolator<TForm> interpolator Grid form interpolator.
+	 * @return KeyformGrid<TForm> Rekeyed grid.
 	 */
 	private fun <TForm> gridFor(grid: KeyformGrid<TForm>, interpolator: FormInterpolator<TForm>): KeyformGrid<TForm> {
 		var working = KeyformGrid(grid.axes.map { axis -> KeyformAxis(idFor(axis.parameterId), axis.keys) }, grid.cells)
@@ -228,13 +223,12 @@ private class ParameterRekeying(private val usedByCopied: Map<Parameter, Paramet
 	}
 
 	/**
-	 * The ends of a parameter's range that keys copied from another one need a key at: each that is past them, where they
-	 * reached that end of the copied range.
+	 * Returns target range endpoints beyond [keys] where [keys] already reached the corresponding [copied] endpoint.
 	 *
-	 * @param FloatArray keys   The keys on the copied parameter, ascending.
-	 * @param Parameter  copied The copied parameter.
-	 * @param Parameter  used   The parameter they go on.
-	 * @return List<Float> The minimum, the maximum, both, or neither.
+	 * @param FloatArray keys   Ascending key values on [copied].
+	 * @param Parameter  copied Source parameter.
+	 * @param Parameter  used   Target parameter.
+	 * @return List<Float> Endpoints requiring extended keys.
 	 */
 	private fun newEndsOf(keys: FloatArray, copied: Parameter, used: Parameter): List<Float> {
 		if (keys.isEmpty()) {
@@ -249,18 +243,18 @@ private class ParameterRekeying(private val usedByCopied: Map<Parameter, Paramet
 }
 
 /**
- * Every parameter with the name of the panel group it is right inside, in the order the panel lists them.
+ * Pairs each parameter id with its enclosing group name (or null) in panel order.
  *
- * @return List<Pair<ParameterId, String?>> The parameters, null for the name of one in no group.
+ * @return List<Pair<ParameterId, String?>> Parameters with group names.
  */
 internal fun PuppetModel.parametersWithGroupNames(): List<Pair<ParameterId, String?>> {
 	val listed = LinkedHashMap<ParameterId, String?>()
 
 	/**
-	 * Lists the parameters among some nodes, those in the groups under them included.
+	 * Recursively records parameters under [nodes].
 	 *
-	 * @param List<ParameterNode> nodes     The nodes.
-	 * @param String?             groupName The name of the group they are in, or null for none.
+	 * @param List<ParameterNode> nodes     Nodes to traverse.
+	 * @param String?             groupName Enclosing group name, or null.
 	 */
 	fun list(nodes: List<ParameterNode>, groupName: String?) {
 		for (node in nodes) {
@@ -278,12 +272,11 @@ internal fun PuppetModel.parametersWithGroupNames(): List<Pair<ParameterId, Stri
 }
 
 /**
- * This model with parameters it has, and its panel does not list yet, listed: at the end of the first group by the name
- * each is to be in, of a new group at the end where there is none, or of the panel for one that is to be in no group.  A
- * panel with no groups goes without the list it does not need, unless one of these brings a group.
+ * Inserts [added] parameters into the parameter tree, appending to matching groups by name or creating new groups at the
+ * end.
  *
- * @param List<Pair<ParameterId, String?>> added Each parameter with its group's name, or null for none.
- * @return PuppetModel The model with the parameters listed.
+ * @param List<Pair<ParameterId, String?>> added Parameter ids paired with target group names (or null for root).
+ * @return PuppetModel Model with updated parameter tree.
  */
 internal fun PuppetModel.withParametersListed(added: List<Pair<ParameterId, String?>>): PuppetModel {
 	if (parameterTree.isEmpty() && added.all { (_, groupName) -> groupName == null }) {
@@ -308,21 +301,21 @@ internal fun PuppetModel.withParametersListed(added: List<Pair<ParameterId, Stri
 }
 
 /**
- * Finds a parameter group by its name, nested ones included.
+ * Finds the first group named [name] in depth-first panel order.
  *
- * @param List<ParameterNode> nodes The nodes to search.
- * @param String              name  The name.
- * @return ParameterNode.Group? The first one in panel order, or null when none has it.
+ * @param List<ParameterNode> nodes Nodes to search.
+ * @param String              name  Target group name.
+ * @return ParameterNode.Group? Matching group, or null.
  */
 private fun firstGroupNamed(nodes: List<ParameterNode>, name: String): ParameterNode.Group? =
 	nodes.filterIsInstance<ParameterNode.Group>().firstNotNullOfOrNull { group -> group.takeIf { group.name == name } ?: firstGroupNamed(group.children, name) }
 
 /**
- * These nodes with more at the end of one group, wherever it is among them.
+ * Appends [added] nodes to the group matching [groupId].
  *
- * @param ParameterGroupId    groupId The group.
- * @param List<ParameterNode> added   The nodes to add.
- * @return List<ParameterNode> The nodes with them.
+ * @param ParameterGroupId    groupId Target group id.
+ * @param List<ParameterNode> added   Nodes to append.
+ * @return List<ParameterNode> Updated nodes.
  */
 private fun List<ParameterNode>.withAddedToGroup(groupId: ParameterGroupId, added: List<ParameterNode>): List<ParameterNode> =
 	map { node ->

@@ -16,8 +16,7 @@ import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 /**
- * Pins a row's context menu: the entries each kind of row offers, in order, and that each entry runs the
- * very callback handed in.
+ * Verifies Outliner row context menu items, ordering, availability, and callback dispatch.
  */
 class OutlinerMenusTest {
 	private val labels =
@@ -39,7 +38,7 @@ class OutlinerMenusTest {
 	private val drawable = SelectionTarget.Drawable(DrawableId("eye"))
 	private val deformer = SelectionTarget.Deformer(DeformerId("warp"))
 
-	/** The calls a menu made, by the name of the callback, with the cascade flag a delete carried. */
+	/** Recorded callback invocations in order. */
 	private val calls = mutableListOf<String>()
 
 	private fun itemsFor(target: SelectionTarget, registry: CommandRegistry = CommandRegistry(), inObjectMode: Boolean = true, objects: Selection = Selection(setOf(target), target)): List<MenuItem> =
@@ -56,24 +55,24 @@ class OutlinerMenusTest {
 		)
 
 	/**
-	 * The entries' labels in order, a separator as null.
+	 * Menu labels in order, with null for separators.
 	 *
-	 * @param List items The menu.
-	 * @return List<String?> The labels.
+	 * @param List items The menu items.
+	 * @return List<String?> The entry labels.
 	 */
 	private fun labelsOf(items: List<MenuItem>): List<String?> = items.map { item -> (item as? MenuItem.Action)?.label }
 
 	/**
-	 * The action labelled [label].
+	 * Action entry with label [label].
 	 *
-	 * @param List   items The menu.
-	 * @param String label The label.
-	 * @return MenuItem.Action The entry.
+	 * @param List   items The menu items.
+	 * @param String label The label to find.
+	 * @return MenuItem.Action The matching action.
 	 */
 	private fun actionOf(items: List<MenuItem>, label: String): MenuItem.Action =
 		items.filterIsInstance<MenuItem.Action>().first { action -> action.label == label }
 
-	/** A part offers every entry: the clipboard, both toggles, and a delete that ungroups beside one that cascades. */
+	/** Part rows include clipboard, toggles, deformer creation, and both Delete variants. */
 	@Test
 	fun aPartOffersEveryEntryInOrder() {
 		assertEquals(
@@ -82,7 +81,7 @@ class OutlinerMenusTest {
 		)
 	}
 
-	/** A drawable has no hierarchy, so it has the single Delete; it can be put under a new bone or wrapped in a new warp. */
+	/** Drawable rows omit Delete Hierarchy. */
 	@Test
 	fun aDrawableHasASingleDelete() {
 		assertEquals(
@@ -91,7 +90,7 @@ class OutlinerMenusTest {
 		)
 	}
 
-	/** A deformer's menu has the visibility entry like any row's; it can be put under a new bone or wrapped in a new warp. */
+	/** Deformer rows include visibility and omit Delete Hierarchy. */
 	@Test
 	fun aDeformerHasAVisibilityEntry() {
 		assertEquals(
@@ -100,7 +99,7 @@ class OutlinerMenusTest {
 		)
 	}
 
-	/** Add Warp Deformer dispatches its command, and is enabled exactly when the command is. */
+	/** Add Warp Deformer dispatches `deformer.addWarp` and mirrors its availability. */
 	@Test
 	fun createWarpDispatchesItsCommandAndFollowsItsAvailability() {
 		val registry = CommandRegistry()
@@ -117,7 +116,7 @@ class OutlinerMenusTest {
 		assertEquals(1, created)
 	}
 
-	/** Add Bone dispatches its command, and is enabled exactly when the command is. */
+	/** Add Bone dispatches `deformer.addBone` and mirrors its availability. */
 	@Test
 	fun createBoneDispatchesItsCommandAndFollowsItsAvailability() {
 		val registry = CommandRegistry()
@@ -134,7 +133,7 @@ class OutlinerMenusTest {
 		assertEquals(1, created)
 	}
 
-	/** The clipboard rows act on what the menu acts on. */
+	/** Clipboard menu entries receive the menu's target selection. */
 	@Test
 	fun theClipboardRowsAreGivenTheObjects() {
 		val objects = Selection(setOf(part, drawable), part)
@@ -143,7 +142,7 @@ class OutlinerMenusTest {
 		assertEquals(listOf("copy:$objects"), calls)
 	}
 
-	/** A selected row stands for the whole selection, itself as the active one; any other row for itself alone. */
+	/** Selected rows act on the full selection with the clicked row active; unselected rows act alone. */
 	@Test
 	fun aSelectedRowsMenuActsOnTheWholeSelection() {
 		val selection = Selection(linkedSetOf(part, drawable), drawable)
@@ -154,14 +153,14 @@ class OutlinerMenusTest {
 		assertEquals(Selection(setOf(part), part), outlinerMenuObjects(part, Selection()))
 	}
 
-	/** Delete Hierarchy is there when any of the objects is a part, whichever row the menu is opened on. */
+	/** Delete Hierarchy appears whenever any target object is a part. */
 	@Test
 	fun deleteHierarchyIsListedWhenAPartIsAmongTheObjects() {
 		assertTrue("Delete Hierarchy" in labelsOf(itemsFor(drawable, objects = Selection(setOf(part, drawable), drawable))))
 		assertFalse("Delete Hierarchy" in labelsOf(itemsFor(drawable, objects = Selection(setOf(deformer, drawable), drawable))))
 	}
 
-	/** The clipboard and creating a deformer are Object mode's: no other mode lists them, on any row. */
+	/** Clipboard and deformer-creation entries appear only in Object mode. */
 	@Test
 	fun theClipboardAndCreatingADeformerAreListedOnlyInObjectMode() {
 		val registry = CommandRegistry()
@@ -181,7 +180,7 @@ class OutlinerMenusTest {
 		)
 	}
 
-	/** Select Hierarchy dispatches the objects through the registry, so the palette shares the edit. */
+	/** Select Hierarchy dispatches `outliner.selectHierarchy` with the target selection. */
 	@Test
 	fun selectHierarchyDispatchesTheObjectsThroughTheRegistry() {
 		val registry = CommandRegistry()
@@ -193,7 +192,7 @@ class OutlinerMenusTest {
 		assertEquals(Selection(setOf(part), part), received)
 	}
 
-	/** Each inline entry runs the very callback handed in; Delete ungroups and Delete Hierarchy cascades. */
+	/** Each inline entry invokes its corresponding callback. */
 	@Test
 	fun eachEntryRunsItsCallback() {
 		val items = itemsFor(part)

@@ -20,12 +20,12 @@ import kotlin.test.assertNotNull
 import kotlin.test.assertSame
 import kotlin.test.assertTrue
 
-/** Pins where objects from another document land on this one's canvas, and when this one takes theirs. */
+/** Verifies canvas positioning when pasting from another document and when adopting its canvas. */
 class PastePositionTest {
 	private val rig = ClipboardTestRig
 	private val pivot = KeyformGrid(emptyList<KeyformAxis>(), listOf(KeyformCell(intArrayOf(), RotationPivotForm(3f, 4f, 0f, 1f))))
 
-	/** The rig with a bone that has a place, and a layer in its arm file. */
+	/** Source rig with a positioned bone and layers listed in its arm source file. */
 	private val there =
 		rig.model().let { model ->
 			model.copy(
@@ -39,7 +39,7 @@ class PastePositionTest {
 			)
 		}
 
-	/** A document whose world origin is 30 to the right of [there]'s and 20 above it. */
+	/** Target document with its world origin offset by (+30, +20) relative to [there]. */
 	private val here = rig.model().copy(worldOriginX = 130f, worldOriginZ = -30f, sources = emptyList())
 
 	private val empty = PuppetModel(emptyList(), emptyList(), emptyList(), emptyList(), emptyList(), null, canvasWidth = 1200f, canvasHeight = 1200f, worldOriginX = 600f, worldOriginZ = -600f)
@@ -77,7 +77,7 @@ class PastePositionTest {
 		assertEquals(listOf(33f to -16f), pivotsOf(pasted.model, pasted.deformerCopies.getValue(rig.spare)))
 	}
 
-	/** Moving a child as well would move it twice. */
+	/** Parented objects inherit the offset through their parent rather than moving twice. */
 	@Test
 	fun whatHasAParentFollowsIt() {
 		val pasted = here.pasted(drawable(rig.hand), SelectionTarget.Deformer(rig.warp), SelectionTarget.Deformer(rig.upper), SelectionTarget.Deformer(rig.lower))
@@ -97,7 +97,7 @@ class PastePositionTest {
 		assertSame(mesh.positions, mesh.localPositions)
 	}
 
-	/** Reload puts a layer where its file is placed, so the file moves with the art over it. */
+	/** Reload places layers relative to the source file offset, so the file moves with the art. */
 	@Test
 	fun theArtworkFileMovesWithTheArt() {
 		val pasted = here.pasted(drawable(rig.mask))
@@ -117,7 +117,7 @@ class PastePositionTest {
 		assertEquals(unmoved.left + 30 to unmoved.top - 20, moved.left to moved.top)
 	}
 
-	/** An artwork file is placed by whole pixels, and its art has to stay under the meshes. */
+	/** Source file offsets are integers, so pasted objects shift by whole pixels to stay aligned. */
 	@Test
 	fun theyMoveByWholePixels() {
 		val pasted = here.copy(worldOriginX = 130.4f, worldOriginZ = -30.4f).pasted(drawable(rig.loose))
@@ -152,7 +152,7 @@ class PastePositionTest {
 		}
 	}
 
-	/** A MOC3 may have no canvas. */
+	/** MOC3 imports may omit canvas dimensions. */
 	@Test
 	fun aCopyFromNoCanvasBringsNone() {
 		val pasted = empty.pasted(drawable(rig.loose), copied = there.copy(canvasWidth = 0f, canvasHeight = 0f, worldOriginX = 0f, worldOriginZ = 0f))
@@ -161,7 +161,7 @@ class PastePositionTest {
 		assertEquals(600f to 600f, assertNotNull(pasted.copyOf(rig.loose).mesh).positions.let { positions -> positions[0] to positions[1] }, "it goes by the origin all the same")
 	}
 
-	/** Moving the origin there is not moving the art. */
+	/** Changing the origin within the same document does not reposition existing art. */
 	@Test
 	fun inItsOwnDocumentAPasteGoesByTheCanvas() {
 		val objects = assertNotNull(there.objectCopyOf(listOf(drawable(rig.loose))))

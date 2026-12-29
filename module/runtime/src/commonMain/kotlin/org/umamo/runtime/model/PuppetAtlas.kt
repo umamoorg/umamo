@@ -101,12 +101,11 @@ val AtlasTileId.revision: Int
 	}
 
 /**
- * The id the next reload of [previous]'s lineage mints: the lineage root with the first revision after
- * [previous]'s that is free.
+ * Returns the next reload id for [previous]'s lineage: the lineage root with the first free revision after
+ * [previous]'s.
  *
  * @param AtlasTileId previous The tile being superseded.
- * @param Function    isTaken  Whether an id is not free: a tile of the document has it, or it has stood for other
- *   pixels than the new tile's since the document was opened.
+ * @param Function    isTaken  Returns true when a candidate id is already in use or reserved for different pixels.
  * @return AtlasTileId The new tile's id.
  */
 fun reloadTileId(previous: AtlasTileId, isTaken: (AtlasTileId) -> Boolean): AtlasTileId {

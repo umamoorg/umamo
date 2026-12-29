@@ -20,14 +20,11 @@ import org.umamo.runtime.model.storedToArtAffineForTile
  */
 
 /**
- * This model with one atlas tile packed at [placement], every drawable over that art re-mapped so it
- * keeps sampling the same pixels.
+ * This model with one atlas tile packed at [placement], remapping every bound drawable's UVs so it keeps
+ * sampling the same pixels.
  *
- * Stored texture coordinates address the PAGE, so a placement that moved without them would re-point
- * every mesh at whatever now occupies the old spot; that is why this rewrites both together.
- *
- * PIXELS ARE NOT MOVED.  A page's bytes belong to the document, not the model, so the page must be
- * recomposed for the result to render; the session's page resolver does that from the committed model.
+ * Stored texture coordinates address the page, so moving a placement without remapping UVs would re-point
+ * meshes at whatever occupies the old region.  Pixels are not moved; the caller must recompose the page.
  *
  * @param AtlasTileId     tileId    The tile to place.
  * @param AtlasPlacement? placement Where its art now sits, or null to mark it unpacked.
@@ -289,10 +286,9 @@ fun PuppetModel.withAtlasRepack(
 }
 
 /**
- * This model with its art where [packed] has it, for one that lacks only the pack another model with the same tiles went
- * through.  It takes [packed] itself, so the pages composed for that are its pages too.
+ * This model with the same atlas layout as [packed], reusing [packed] directly so its composed pages apply.
  *
- * @param PuppetAtlas packed An atlas of the same tiles over the same art.
+ * @param PuppetAtlas packed An atlas containing the same tiles over the same art.
  * @return PuppetModel The model over that atlas.
  */
 fun PuppetModel.withPlacementsOf(packed: PuppetAtlas): PuppetModel =

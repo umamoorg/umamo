@@ -60,9 +60,10 @@ object MeshTopology {
 	}
 
 	/**
-	 * The vertices [elements] cover that a mesh of [vertexCount] vertices has - for a reader holding a selection and a
-	 * mesh it captured separately, which can arrive a moment apart (a duplicate or a rip grows the selection before the
-	 * reader sees the larger mesh).
+	 * Vertices covered by [elements] that fit within [vertexCount].
+	 *
+	 * Guards readers that capture a selection and a mesh separately, where a duplicate or rip can grow the
+	 * selection before the larger mesh is observed.
 	 *
 	 * @param Set<MeshElement> elements    The selected elements (any mix of domains).
 	 * @param ElementTopology  topology    The owner's topology.
@@ -72,7 +73,7 @@ object MeshTopology {
 	fun coveredVertexIndicesWithin(elements: Set<MeshElement>, topology: ElementTopology, vertexCount: Int): Set<Int> {
 		val covered = coveredVertexIndices(elements, topology)
 
-		// Returned as built when nothing drops, so a sum over it runs in the order a modal transform's capture sums it in.
+		// Return as built when nothing is dropped to preserve iteration order for callers summing over it.
 		if (covered.all { vertexIndex -> vertexIndex < vertexCount }) {
 			return covered
 		}
@@ -135,9 +136,8 @@ object MeshTopology {
 	}
 
 	/**
-	 * The faces a selection holds, by the derive-up rule of its select mode: the selected faces themselves, those with
-	 * every edge selected, or those with every vertex selected.  It is what the cage fills as selected and what Copy and
-	 * Duplicate take, so a face between selected ones that is not filled is not copied either.
+	 * Faces held by [elements] under [selectMode]'s derive-up rule: selected faces directly, faces with all
+	 * edges selected, or faces with all vertices selected.  Shared by selection display, Copy, and Duplicate.
 	 *
 	 * @param Set<MeshElement> elements   The owner's selected elements, of [selectMode]'s domain.
 	 * @param MeshSelectMode   selectMode The select mode they were selected in.
@@ -152,9 +152,8 @@ object MeshTopology {
 		}
 
 	/**
-	 * The edges a selection holds, by the rule of its select mode: those with both ends selected, the selected edges
-	 * themselves, or the sides of the selected faces.  It is what the cage draws as selected and what Copy and Duplicate
-	 * take, as [selectedFaces] is for faces.
+	 * Edges held by [elements] under [selectMode]'s rule: edges with both endpoints selected, selected edges
+	 * directly, or sides of selected faces.  Shared by selection display, Copy, and Duplicate.
 	 *
 	 * @param Set<MeshElement> elements   The owner's selected elements, of [selectMode]'s domain.
 	 * @param MeshSelectMode   selectMode The select mode they were selected in.

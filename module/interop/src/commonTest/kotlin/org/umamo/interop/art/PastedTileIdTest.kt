@@ -8,7 +8,7 @@ import org.umamo.runtime.model.lineageRoot
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
-/** Pins what the id of a pasted tile is made from: whatever tells its art from any other. */
+/** Tests that pasted tile ids depend only on properties distinguishing the tile's art. */
 class PastedTileIdTest {
 	private val tile = AtlasTile(AtlasTileId("art-0/lyid:1~2"), "Arm", 4, 8)
 	private val file = ArtSource(ArtSourceId("art-0"), "arm.psd", "/art/arm.psd", "psd")

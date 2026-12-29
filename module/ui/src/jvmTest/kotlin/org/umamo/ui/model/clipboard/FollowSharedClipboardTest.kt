@@ -17,7 +17,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
 
-/** Pins when an editor looks for what another one copied: as it starts, and each time its window gets the focus. */
+/** Verifies that [FollowSharedClipboard] syncs on start and on window focus. */
 @OptIn(ExperimentalTestApi::class)
 class FollowSharedClipboardTest {
 	private class FocusableWindow : WindowInfo {

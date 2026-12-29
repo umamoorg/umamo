@@ -13,14 +13,13 @@ import java.util.zip.ZipInputStream
 import java.util.zip.ZipOutputStream
 
 /*
- * Synthetic `.uma` files for the tests in this package: a document the codec wrote from an empty rig, and
- * the same file rewritten by hand where a case needs a manifest this writer would never produce.
+ * Synthetic `.uma` test fixtures, including hand-patched manifests for edge cases the writer does not emit.
  */
 
 /**
- * A `.uma` the codec wrote from a new document's empty puppet.
+ * Serializes a blank document's puppet as a `.uma`.
  *
- * @return ByteArray The file.
+ * @return ByteArray Encoded `.uma` bytes.
  */
 internal fun emptyDocumentBytes(): ByteArray {
 	val puppet = newBlankDocument().puppet
@@ -30,13 +29,12 @@ internal fun emptyDocumentBytes(): ByteArray {
 }
 
 /**
- * [bytes] re-zipped with its manifest text passed through [rewrite] and [extraEntries] appended, keeping
- * the stored mimetype first as the format requires.
+ * Re-zips [bytes] with its manifest passed through [rewrite] and [extraEntries] appended, keeping `mimetype` stored first.
  *
- * @param ByteArray bytes        A UMA file.
- * @param List      extraEntries Entries to append, path to contents.
- * @param Function  rewrite      The manifest's new text given its old one.
- * @return ByteArray The rewritten file.
+ * @param ByteArray bytes        Source `.uma` bytes.
+ * @param List      extraEntries Additional archive entries as path-to-bytes pairs.
+ * @param Function  rewrite      Transform applied to `manifest.json` text.
+ * @return ByteArray Rewritten `.uma` bytes.
  */
 internal fun rewritten(bytes: ByteArray, extraEntries: List<Pair<String, ByteArray>> = emptyList(), rewrite: (String) -> String): ByteArray {
 	val output = ByteArrayOutputStream()
@@ -75,11 +73,10 @@ internal fun rewritten(bytes: ByteArray, extraEntries: List<Pair<String, ByteArr
 }
 
 /**
- * [bytes] with a REQUIRED entry of a kind this version does not know (`future/thing.json`) added, which is
- * what opens a document read-only.
+ * Adds a required unknown entry (`future/thing.json`) to [bytes] so the file opens read-only.
  *
- * @param ByteArray bytes A UMA file.
- * @return ByteArray The file with the entry.
+ * @param ByteArray bytes Source `.uma` bytes.
+ * @return ByteArray Modified `.uma` bytes.
  */
 internal fun withUnknownRequiredEntry(bytes: ByteArray): ByteArray =
 	rewritten(
@@ -93,8 +90,8 @@ internal fun withUnknownRequiredEntry(bytes: ByteArray): ByteArray =
 	}
 
 /**
- * A `.uma` of an empty puppet that opens read-only.
+ * Creates a blank `.uma` containing an unknown required entry so it opens read-only.
  *
- * @return ByteArray The file.
+ * @return ByteArray Encoded `.uma` bytes.
  */
 internal fun umaBytesWithUnknownRequiredEntry(): ByteArray = withUnknownRequiredEntry(emptyDocumentBytes())

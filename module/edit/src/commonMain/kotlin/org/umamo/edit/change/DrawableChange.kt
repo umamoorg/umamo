@@ -45,13 +45,10 @@ sealed interface DrawableChange : Change {
 	}
 
 	/**
-	 * Duplicates whole objects (Object-mode Shift+D): each copied drawable gets a fresh id and name and sits after
-	 * its source in the org tree; so does each copied part, holding copies of what its source holds; each copied warp
-	 * or bone gets a fresh id and name and the same forms.  The links among the copies are their own: a copy is under,
-	 * clipped by, weighted to, and glued to the copies of whatever was copied with it.  Glue to a mesh that was not
-	 * copied stays with the original.
+	 * Duplicates whole objects (Object-mode Shift+D).  Copies receive fresh ids and names, are inserted after their
+	 * sources, and re-link references among copied objects.  Glue to uncopied meshes stays attached to the original.
 	 *
-	 * @property List<DrawableId> ids         The created drawable copies, those in a copied part included.
+	 * @property List<DrawableId> ids         The created drawable copies, including those in copied parts.
 	 * @property List<DeformerId> deformerIds The created warp and bone copies.
 	 * @property List<PartId>     partIds     The created part copies.
 	 */
@@ -71,11 +68,10 @@ sealed interface DrawableChange : Change {
 	}
 
 	/**
-	 * Deletes the selected objects (Object-mode Delete, or an Outliner row's): each drawable is removed with its
-	 * references scrubbed, and each warp or bone is unwrapped, what it carried going to its parent and resting where it
-	 * rested.  A part goes from the Outliner alone, with what it holds or without.
+	 * Deletes selected objects (Object-mode Delete or Outliner delete).  Drawables are removed with references
+	 * scrubbed; warps and bones are unwrapped so their children re-home to their parent in place.
 	 *
-	 * @property List<DrawableId> ids         The deleted drawables, those that go with a part not included.
+	 * @property List<DrawableId> ids         The deleted drawables, excluding those removed with a deleted part.
 	 * @property List<DeformerId> deformerIds The deleted warps and bones.
 	 * @property List<PartId>     partIds     The deleted parts.
 	 */

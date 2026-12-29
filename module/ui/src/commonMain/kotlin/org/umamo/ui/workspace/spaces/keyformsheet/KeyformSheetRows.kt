@@ -19,22 +19,11 @@ import org.umamo.ui.tracks.TrackRowTone
 import org.umamo.ui.tracks.summarizedMarks
 
 /*
- * The PuppetModel -> track rows projection: everything the keyform sheet knows about the document.
- *
- * This is the ONLY place the sheet touches the model.  org.umamo.ui.tracks stays domain-agnostic so the
- * eventual time-based animation dope sheet can reuse the same widgets, which means the mapping from
- * "keyform grids on a parameter" to "rows of marks" has to live on this side of the boundary.
- *
- * Compose-free so the projection is unit-testable without a composition.
+ * Compose-free projection from PuppetModel to keyform sheet track rows.
+ * org.umamo.ui.tracks stays domain-agnostic so a future dope sheet can reuse its widgets.
  */
 
-/**
- * The kinds of thing that can own keyform tracks, which is what decides a group row's icon and its type
- * subtitle.
- *
- * Coarser than the model's own type hierarchy on purpose: the sheet only needs enough to pick an icon,
- * and every one of these already has art in the icon set.
- */
+/** Group row owner categories used to pick icons and subtitles. */
 enum class KeyformOwnerKind {
 	Drawable,
 	WarpDeformer,
@@ -44,15 +33,12 @@ enum class KeyformOwnerKind {
 }
 
 /**
- * Which kinds of track the sheet lists.
+ * Track kinds included in the projection.  Applied during projection build so hidden tracks
+ * drop empty group rows and are excluded from summary marks.
  *
- * Applied while BUILDING the projection rather than while drawing, so a filtered-out track is absent from
- * the row tree entirely - an owner left with nothing loses its group row too, and a summary mark never
- * stands for a key the user cannot see.
- *
- * @property Boolean geometry    Whether geometry (deformation) tracks are listed.
- * @property Boolean channels    Whether channel (property) tracks are listed.
- * @property Boolean blendShapes Whether blend-shape tracks are listed.
+ * @property Boolean geometry    Include geometry tracks.
+ * @property Boolean channels    Include channel tracks.
+ * @property Boolean blendShapes Include blend-shape tracks.
  */
 class KeyformTrackFilter(
 	val geometry: Boolean = true,
@@ -66,16 +52,13 @@ class KeyformTrackFilter(
 }
 
 /**
- * The labels the projection needs, resolved by the caller from string resources.
+ * Pre-resolved localized labels injected into the Compose-free projection.
+ * Item names are user data and stay verbatim.
  *
- * Injected rather than looked up here so the projection stays Compose-free AND localized: these are Umamo
- * chrome, and the guardrail is that no UI string is hardcoded.  Item names are NOT here - those are the
- * user's own document data and are never translated.
- *
- * @property Function channelName   A channel's short display label.
- * @property String   geometry      The label for a geometry track.
- * @property String   blendShape    The label for a blend-shape track.
- * @property Function ownerKindName An owner kind's display label, shown as a group row's subtitle.
+ * @property Function channelName   Short display label per channel.
+ * @property String   geometry      Label for geometry tracks.
+ * @property String   blendShape    Label for blend-shape tracks.
+ * @property Function ownerKindName Display label per owner kind.
  */
 class KeyformTrackLabels(
 	val channelName: (FormChannel) -> String,
@@ -85,31 +68,17 @@ class KeyformTrackLabels(
 )
 
 /**
- * The sheet's projection of a rig: rows to draw, and what each row edits.
+ * Keyform sheet projection of a rig for one parameter: display rows alongside model bindings.
+ * All collections must remain immutable after construction so Compose skips equal projections.
  *
- * The targets and owner kinds ride alongside rather than inside [TrackRow] because a row is a
- * domain-agnostic widget input - org.umamo.ui.tracks must never learn what a keyform channel is - so the
- * mapping back to the model stays on this side of the boundary, keyed by the row's own identity.
- *
- * @property List    rows                   The group rows, each carrying its tracks as children.
- * @property Map     tracksByRowKey         What each track row edits.  A GROUP row has no entry (it names the owner,
- *   not a track), neither does a blend-shape row (a blend binding is not a keyform grid, so the sheet's
- *   grid ops cannot touch it), and neither does a bone-weight row (the sheet has no op that writes a
- *   weighted deformer's offsets) - so a null lookup is the sheet's "this row is read-only" signal.
- * @property Map     ownerKindByRowKey      The owner kind behind each GROUP row, for its icon.
- * @property Map     ownerByRowKey          The model reference behind each GROUP row, so the row's own menu can act on
- *   the thing it names rather than on a track.
- * @property Set     groupRowKeys           Every group row's key, so a caller can seed "expand all".
- * @property Map     summaryMembersByRowKey What each GROUP row's summary marks stand for, indexed by the
- *   summary ordinal the collapsed row draws them under.
- * @property Boolean hiddenByFilter         Whether the filter dropped at least one row that would otherwise be
- *   listed - what lets an empty sheet say "hidden by filters" instead of "nothing is keyed here", which
- *   are opposite diagnoses and only one of them is the user's own doing.
- * @property Set     heldGroupRowKeys       The group rows with a track holding an edit, so the sheet can open them and show
- *   the ring (a group row carries none of its own).
- *
- * Equal by value: a projection is built again from every model an edit publishes, and a section handed
- * one equal to the last skips.  Nothing may change a list or a map of it once it is built.
+ * @property List    rows                   Group rows with their child track rows.
+ * @property Map     tracksByRowKey         Editable [KeyformTrackRef] per row key; group, blend-shape, and bone-weight rows are absent (read-only).
+ * @property Map     ownerKindByRowKey      Owner kind per group row key.
+ * @property Map     ownerByRowKey [KeyformOwner] per group row key.
+ * @property Set     groupRowKeys           All group row keys.
+ * @property Map     summaryMembersByRowKey Child keys represented by each group row's summary mark ordinals.
+ * @property Boolean hiddenByFilter         True when the active filter hid at least one row.
+ * @property Set     heldGroupRowKeys       Group row keys containing at least one track with an unkeyed edit.
  */
 data class KeyformSheetProjection(
 	val rows: List<TrackRow>,
@@ -122,37 +91,26 @@ data class KeyformSheetProjection(
 	val heldGroupRowKeys: Set<String> = emptySet(),
 ) {
 	/**
-	 * The child keys a summary mark stands for, or null when the row is not a collapsed group's.
+	 * Returns the child keys represented by a group row's summary mark, or null for non-summary marks.
 	 *
-	 * Null is the caller's signal that the mark is an ordinary one addressing a single key, so a summary
-	 * and a plain mark never have to be told apart by anything but this lookup.
-	 *
-	 * @param String rowKey       The row the mark was drawn on.
-	 * @param Int    summaryIndex The mark's ordinal within that row's summary.
-	 * @return List<TrackKeyRef>? The keys it stands for, or null.
+	 * @param String rowKey       Row key.
+	 * @param Int    summaryIndex Summary mark ordinal.
+	 * @return List<TrackKeyRef>? Represented keys, or null.
 	 */
 	fun summaryMembers(rowKey: String, summaryIndex: Int): List<TrackKeyRef>? =
 		summaryMembersByRowKey[rowKey]?.getOrNull(summaryIndex)
 }
 
 /**
- * The per-(item, channel) tracks keyed on [parameterId], in outliner order, grouped under their owner.
+ * Projects all tracks keyed on [parameterId] in outliner order, grouped by owner.
  *
- * One row per channel rather than one per item, because an item can key opacity on a parameter its geometry
- * never touches, and collapsing those into one row would hide exactly the thing the sheet exists to show.
- * The tracks hang under a per-owner group row so a rig with hundreds of deformers can be folded down to the
- * handful being worked on; a collapsed group still shows its subtree's key positions, so folding hides the
- * detail, never the fact that keys are there.
- *
- * @param PuppetModel          puppet      The rig.
- * @param ParameterId          parameterId The parameter whose tracks to list.
- * @param KeyformTrackLabels   labels      The localized chrome labels.
- * @param KeyformTrackFilter   filter      Which kinds of track to list.
- * @param Set<KeyformTrackRef> heldTracks  The tracks holding an edit not yet keyed, as the viewport shows them
- *   (org.umamo.edit.heldTracks); each one's row marks it at [poseValue], where a key on that row would store it,
- *   and is listed even when its track keys only other parameters.
- * @param Float?               poseValue   The pose's value on [parameterId].
- * @return KeyformSheetProjection The rows and their model bindings; empty when nothing keys on it or holds an edit.
+ * @param PuppetModel          puppet      Rig model.
+ * @param ParameterId          parameterId Parameter to project.
+ * @param KeyformTrackLabels   labels      Pre-resolved chrome labels.
+ * @param KeyformTrackFilter   filter      Track-kind filter.
+ * @param Set<KeyformTrackRef> heldTracks  Tracks holding unkeyed edits; listed with a pending mark at [poseValue].
+ * @param Float?               poseValue   Current pose value on [parameterId].
+ * @return KeyformSheetProjection Rows and bindings for the parameter.
  */
 fun keyformSheetRows(
 	puppet: PuppetModel,
@@ -246,16 +204,13 @@ fun keyformSheetRows(
 private class BoneWeightTrack(val deformerKey: String, val deformerName: String, val marks: List<TrackKeyMark>)
 
 /**
- * Accumulates one owner at a time into the group rows, targets, and kind map that make up a projection.
+ * Accumulates owner group rows and binding maps in a single pass so row keys stay consistent across maps.
  *
- * A builder rather than three separate passes because the row key is the join between all three maps, and
- * deriving it in more than one place would let them drift apart.
- *
- * @property KeyformTrackLabels   labels      The localized chrome labels.
- * @property ParameterId          parameterId The parameter being listed, which is part of a key ref's identity.
- * @property KeyformTrackFilter   filter      Which kinds of track to list.
- * @property Set<KeyformTrackRef> heldTracks  The tracks holding an edit not yet keyed.
- * @property Float?               poseValue   Where a held track's row marks its edit.
+ * @property KeyformTrackLabels   labels      Pre-resolved chrome labels.
+ * @property ParameterId          parameterId Parameter being projected.
+ * @property KeyformTrackFilter   filter      Track-kind filter.
+ * @property Set<KeyformTrackRef> heldTracks  Tracks holding unkeyed edits.
+ * @property Float?               poseValue   Current pose value for pending marks.
  */
 private class ProjectionBuilder(
 	private val labels: KeyformTrackLabels,
@@ -295,12 +250,10 @@ private class ProjectionBuilder(
 	) {
 		val ownerKey = sheetRowKeyOf(owner)
 		val children = ArrayList<TrackRow>()
-		// A track holding an edit lists before it keys on this parameter, so its ring shows where the sheet's I
-		// stores the edit; that key seeds the axis.
+		// Track rows with unkeyed edits stay visible before their first key on this parameter.
 		val shownGeometryMarks = geometryMarks ?: emptyList<TrackKeyMark>().takeIf { KeyformTrackRef.Geometry(owner) in heldTracks }
 
-		// Recorded per DROPPED row rather than per enabled flag: a flag that is off but hides nothing on this
-		// rig must not make an empty sheet blame the filter for a rig that simply keys nothing here.
+		// Track per dropped row so an unused filter flag does not report an empty sheet as filtered.
 		if (shownGeometryMarks != null && !filter.geometry) {
 			hiddenByFilter = true
 		}
@@ -317,15 +270,11 @@ private class ProjectionBuilder(
 					pendingAt = pendingAtOf(track),
 				),
 			)
-			// A geometry row is editable: its key POSITIONS are ordinary grid algebra.  Leaving it unaddressable
-			// would make the sheet silently swallow every gesture on what is, after compaction, nearly every row a
-			// corpus rig shows.
+			// Geometry key positions are editable via standard grid algebra.
 			tracks[rowKey] = track
 		}
 
-		// A weighted deformer's offsets are keys of the drawable's deformation, so they list beside its geometry
-		// track and under the same filter.  The sheet has no op that writes them, so each gets a row but no
-		// track ref, as a blend shape does.
+		// Weighted deformer offsets share the geometry filter and are read-only in the sheet.
 		if (boneWeightTracks.isNotEmpty() && !filter.geometry) {
 			hiddenByFilter = true
 		}
@@ -366,8 +315,7 @@ private class ProjectionBuilder(
 			tracks[rowKey] = channelTrack
 		}
 
-		// A blend-shape binding is not a keyform grid, so it gets a row but no track ref: the sheet's ops
-		// would have nothing to apply, and offering a drag that reverts is worse than offering none.
+		// Blend-shape bindings are not keyform grids, so they omit a track ref and stay read-only.
 		if (blendShapeMarks.isNotEmpty() && !filter.blendShapes) {
 			hiddenByFilter = true
 		}
@@ -410,15 +358,10 @@ private class ProjectionBuilder(
 	private fun pendingAtOf(track: KeyformTrackRef): Float? = poseValue?.takeIf { track in heldTracks }
 
 	/**
-	 * The keys each group row's summary marks stand for.
+	 * Resolves the child keys for each summary mark using [summarizedMarks] so ordinals match drawing.
 	 *
-	 * Built from the same `summarizedMarks` the collapsed row draws with, so the ordinals line up by
-	 * construction rather than by two implementations agreeing.  A child key with no track ref (a
-	 * blend-shape binding) is excluded at source - `summarizedMarks` only summarizes editable marks - so a
-	 * summary mark never promises to move something that cannot move.
-	 *
-	 * @param TrackRow groupRow The group row to resolve.
-	 * @return List The member keys per summary ordinal.
+	 * @param TrackRow groupRow Group row to resolve.
+	 * @return List Member keys per summary ordinal.
 	 */
 	private fun summaryMembersOf(groupRow: TrackRow): List<List<TrackKeyRef>> =
 		summarizedMarks(groupRow).map { summaryMark ->
@@ -482,14 +425,11 @@ private fun boneWeightTracksOf(drawable: Drawable, puppet: PuppetModel, paramete
 }
 
 /**
- * The marks for each blend-shape binding driven by [parameterId], drawn as squares.
+ * Marks for each blend-shape binding driven by [parameterId], drawn as non-editable squares.
  *
- * Squares rather than circles because a blend-shape key is not a keyform-grid key and cannot be moved or
- * removed by the sheet's ops - the shape is the affordance saying so, and matches the parameter slider.
- *
- * @param List        bindings    Each binding's driving parameter and its key positions.
- * @param ParameterId parameterId The parameter being listed.
- * @return List The marks per matching binding, in binding order.
+ * @param List        bindings    Binding parameter ids and key positions.
+ * @param ParameterId parameterId Parameter being projected.
+ * @return List Marks per matching binding, in binding order.
  */
 private fun blendShapeMarksOf(
 	bindings: List<Pair<ParameterId, FloatArray>>,

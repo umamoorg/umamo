@@ -34,13 +34,13 @@ import kotlin.test.assertNull
 import kotlin.test.assertSame
 import kotlin.test.assertTrue
 
-/** Pins Cut, Copy, and Paste of objects as commands: when each applies, what it says, and what a paste after a paste does. */
+/** Verifies object Cut, Copy, and Paste commands, their availability rules, and repeated pastes. */
 class ClipboardCommandsTest {
 	private val rig = StructureTestRig
 	private val left = rig.drawable("left")
 	private val clipboardIds = listOf("edit.cut", "edit.copy", "edit.paste")
 
-	/** One window: the clipboard it keeps, the scrub it may be in, and the commands over whichever session is open. */
+	/** Test window holding the clipboard, scrub-cancel state, and command registry. */
 	private class Window {
 		val clipboard = EditorClipboard()
 		val scrubCancel = ScrubCancelController()
@@ -59,7 +59,7 @@ class ClipboardCommandsTest {
 
 	private fun EditorSession.lastNotice(): Pair<String, List<String>> = assertNotNull(notice.value).let { notice -> notice.messageKey to notice.arguments }
 
-	// What each does.
+	// Behavior.
 
 	@Test
 	fun copyChangesNothingInTheDocumentAndPasteIsOneStep() {
@@ -119,7 +119,7 @@ class ClipboardCommandsTest {
 		assertTrue(commands.applies("edit.paste"))
 	}
 
-	/** The count is of everything a part brought, since that is what the paste adds. */
+	/** The notice counts everything brought by the part, matching what paste adds. */
 	@Test
 	fun aPartPastedTwiceGivesTwoBesideEachOther() {
 		val session = rig.sessionSelecting(SelectionTarget.Part(rig.partId))
@@ -165,12 +165,12 @@ class ClipboardCommandsTest {
 		assertEquals("notice.clipboard.pastedWithoutLinks" to listOf("1", "1"), withoutMask.lastNotice())
 	}
 
-	// Run on objects, as an Outliner row's menu runs them.
+	// Object-targeted invocation (Outliner row context menu).
 
-	/** What the menu of an unselected row runs a command with. */
+	/** Selection payload matching an Outliner row context menu invocation. */
 	private fun rowOf(target: SelectionTarget): Selection = Selection(setOf(target), target)
 
-	/** The rig with an empty part after the one everything is in. */
+	/** Fixture model with an empty part appended after the main part. */
 	private fun withAnEmptyPart(): PuppetModel =
 		rig.model().let { model -> model.copy(parts = model.parts + Part(PartId("extra"), "extra", emptyList()), rootChildren = model.rootChildren + OrgChild.Part(PartId("extra"))) }
 
@@ -190,7 +190,7 @@ class ClipboardCommandsTest {
 		assertEquals(selection, session.selection.value)
 	}
 
-	/** A paste picked with several rows selected goes to the row clicked, and not to the one that was active. */
+	/** Pasting onto a selected row targets the clicked row over the active row. */
 	@Test
 	fun severalObjectsAreTakenTogetherAndPastedAtTheRowClicked() {
 		val session = EditorSession(withAnEmptyPart())
@@ -219,7 +219,7 @@ class ClipboardCommandsTest {
 		assertEquals(OrgChild.Drawable(DrawableId("left_002")), session.model.value.childrenOf(rig.partId).let { children -> children[children.indexOf(OrgChild.Drawable(DrawableId("caged"))) + 1] })
 	}
 
-	/** A warp or bone is no place in the parts tree, so a paste on one goes where the keys put it with that one active. */
+	/** Deformers are outside the parts tree, so pasting onto one uses the copied objects' original location. */
 	@Test
 	fun pasteOnADeformerGoesWhereTheObjectsWereCopiedFrom() {
 		for (clicked in listOf(rig.cage, rig.spin)) {
@@ -235,7 +235,7 @@ class ClipboardCommandsTest {
 		}
 	}
 
-	/** A part pasted on its own row must not go inside itself. */
+	/** Pasting a part onto its own row inserts it as a sibling instead of nesting it inside itself. */
 	@Test
 	fun pasteOnACopiedPartGoesBesideIt() {
 		val session = EditorSession(withAnEmptyPart())
@@ -270,7 +270,7 @@ class ClipboardCommandsTest {
 		assertEquals(emptyList(), clipboardIds.filter { id -> commands.applies(id, rowOf(left)) }, "in Edit mode")
 	}
 
-	// When each applies.
+	// Availability.
 
 	@Test
 	fun noneAppliesOutsideObjectMode() {

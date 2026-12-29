@@ -85,13 +85,12 @@ internal fun KeyformSheetViewState.openTo(found: List<KeysInSection>) {
 }
 
 /**
- * The part of a section to scroll to: the tracks its keys are on, from the first to the last, with the name of the first
- * one's object above them if there is room.  When there is no room for all the tracks, it is as many as fit from the first one on.
+ * Returns the vertical rect covering a section's key tracks (including the first group header if it fits).
  *
- * @param KeysInSection section        The section and its keys.
- * @param Set<String>   expandedKeys   The open group rows.
- * @param Int           viewportHeight How much of the sheet can be seen at once, in pixels.
- * @return Rect The part, in pixels from the top of the section's ruler.
+ * @param KeysInSection section        Section and its keys.
+ * @param Set<String>   expandedKeys   Expanded group row keys.
+ * @param Int           viewportHeight Visible sheet height in pixels.
+ * @return Rect Target rect in pixels relative to the section ruler.
  */
 private fun Density.partToShow(section: KeysInSection, expandedKeys: Set<String>, viewportHeight: Int): Rect {
 	val rowKeys = flattenTrackRows(section.projection.rows, expandedKeys).map { line -> line.row.key }
@@ -104,18 +103,15 @@ private fun Density.partToShow(section: KeysInSection, expandedKeys: Set<String>
 }
 
 /**
- * What shows keys in the sheet: it opens the sections and groups they are in, pans a zoomed sheet to them, and scrolls to
- * the tracks of the first section that has any.  It scrolls no further than it takes to show those tracks under the name of
- * their object, or as many of them as fit, from the first one on.
+ * Returns a callback that expands, pans to, and scrolls to the given keys once the sheet reflects
+ * the current session model.
  *
- * It can be handed the keys of an edit that was only just made, which reach the sheet some frames later.
- *
- * @param EditorSession?        session     The editing session, or null with none, which shows nothing.
- * @param KeyformSheetViewState viewState   The area's view state.
- * @param List                  projections Each targeted parameter and its tracks.
- * @param ScrollState           scrollState The sheet's vertical scroll.
- * @param Map                   sections    What scrolls to a part of each section's tracks.
- * @return Function Shows the keys it is given.
+ * @param EditorSession?        session     Editing session, or null.
+ * @param KeyformSheetViewState viewState   Area view state.
+ * @param List                  projections Targeted parameters and their projections.
+ * @param ScrollState           scrollState Sheet vertical scroll state.
+ * @param Map                   sections    Per-section [BringIntoViewRequester] map.
+ * @return Function Callback revealing the given keys.
  */
 @Composable
 internal fun rememberKeyReveal(
@@ -132,12 +128,12 @@ internal fun rememberKeyReveal(
 
 	LaunchedEffect(session, viewState) {
 		requests.collectLatest { keys ->
-			// Until the sheet has composed with the model the keys are in, its rows are the ones from before the edit.
+			// Wait until the sheet composes with the session's latest model snapshot.
 			snapshotFlow { currentPuppet.value }.first { puppet -> puppet === session?.model?.value }
 			val found = keysBySection(keys, currentProjections.value)
 			val section = found.firstOrNull() ?: return@collectLatest
 			viewState.openTo(found)
-			// The rows opened just now are composed in the next frame, and have their place by the one after it.
+			// Wait two frames so newly expanded rows compose and receive layout bounds.
 			withFrameNanos {}
 			withFrameNanos {}
 

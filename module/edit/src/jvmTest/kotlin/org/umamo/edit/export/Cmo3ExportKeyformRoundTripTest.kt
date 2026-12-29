@@ -63,30 +63,25 @@ import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 
 /**
- * The keyform-lowering gate: keyform value edits, key inserts/deletes, channel-track edits, and
- * statics reconcile onto the CMO3 grid web and survive an export/re-import.  Channel values
- * round-trip bit-exact (values pass through unchanged), and a key deletion keeps every surviving
- * form's stored floats in the file.  Drawable GEOMETRY is held to bounded ULP on the edited
- * drawable, compared as rebuilt shapes (localPositions + Δ): CMO3 stores absolutes, Umamo a base
- * and deltas, and a re-import measures its deltas from its own reference cell - the same
- * bounded-ULP tier the fidelity contract already assigns to geometry.
+ * CMO3 keyform round-trip tests covering geometry edits, key inserts/deletes, channel tracks,
+ * statics, and bone/paste edits.  Channel values round-trip bit-exact; drawable geometry is checked
+ * within bounded ULP on rebuilt positions (`localPositions + Δ`).
  */
 class Cmo3ExportKeyformRoundTripTest {
 	private val sample: File? = System.getProperty("cmo3.sample")?.let(::File)?.takeIf { it.isFile }
 
-	/** Where the bone and paste cases keep the files they export, so the shape gate and the official editor can check each edit. */
+	/** Output directory for exported files inspected by external shape checks or the official editor. */
 	private val exportDirectory = File("build/bone-keyform")
 
 	/**
-	 * One export and re-import, with the art-mesh forms' stored floats on both sides of it.
+	 * Result of one CMO3 export/re-import cycle.
 	 *
-	 * @property PuppetModel  edited              The edited model that was exported.
-	 * @property PuppetModel  reimported          The model the exported file re-imports as.
-	 * @property ExportReport report              The export's notices.
-	 * @property Map          formsBefore         Every CArtMeshForm's stored positions in the file as read, by drawable id then form guid.
-	 * @property Map          formsAfter          The same over the exported file.
-	 * @property List?        changedMainXmlLines Each line of main.xml the export changed, as it read before and after,
-	 *   or null when the export added or removed lines.
+	 * @property PuppetModel  edited              Model passed to export.
+	 * @property PuppetModel  reimported          Model re-imported from written bytes.
+	 * @property ExportReport report              Export notices.
+	 * @property Map          formsBefore         Stored CArtMeshForm positions before export, keyed by drawable id and form guid.
+	 * @property Map          formsAfter          Stored CArtMeshForm positions after export, keyed by drawable id and form guid.
+	 * @property List?        changedMainXmlLines Modified `main.xml` line pairs, or null if line count changed.
 	 */
 	private class RoundTrip(
 		val edited: PuppetModel,
@@ -98,14 +93,12 @@ class Cmo3ExportKeyformRoundTripTest {
 	)
 
 	/**
-	 * Exports [file] with [edit] applied to its imported model, and reads the written file back.
+	 * Applies [edit] to [file], exports, and re-imports the written CMO3.
 	 *
-	 * @param File     file   The corpus file.
-	 * @param String?  keptAs A name to keep the written file under, in [exportDirectory], for the shape gate and the
-	 *   official-editor check; null to keep nothing.
-	 * @param Function edit   The edit under test.
-	 * @return RoundTrip Both models, the export's notices, the art-mesh forms on both sides, and the main.xml lines the
-	 *   export changed.
+	 * @param File     file   Corpus CMO3 file.
+	 * @param String?  keptAs Optional output name under [exportDirectory].
+	 * @param Function edit   Edit to apply before export.
+	 * @return RoundTrip Export and re-import results.
 	 */
 	private fun roundTrip(file: File, keptAs: String? = null, edit: (PuppetModel) -> PuppetModel): RoundTrip {
 		val sourceBytes = file.readBytes()
@@ -136,10 +129,10 @@ class Cmo3ExportKeyformRoundTripTest {
 	}
 
 	/**
-	 * The lines of a CMO3's decompressed main.xml.
+	 * Returns decompressed `main.xml` lines from [cmo3Bytes].
 	 *
-	 * @param ByteArray cmo3Bytes The file.
-	 * @return List<String> Its lines.
+	 * @param ByteArray cmo3Bytes CMO3 file bytes.
+	 * @return List<String> XML lines.
 	 */
 	private fun mainXmlLines(cmo3Bytes: ByteArray): List<String> =
 		CaffCodec
@@ -150,11 +143,10 @@ class Cmo3ExportKeyformRoundTripTest {
 			.lines()
 
 	/**
-	 * Every CArtMeshForm's stored positions in [root], by the owning source's id and the form's guid, copied so a
-	 * later export's writes cannot reach them.
+	 * Collects copied CArtMeshForm position arrays from [root], keyed by source id and form guid.
 	 *
-	 * @param CModelSource root The CMO3's model source.
-	 * @return Map The positions per form per drawable.
+	 * @param CModelSource root CMO3 model source.
+	 * @return Map Positions per form per drawable.
 	 */
 	private fun artMeshFormPositions(root: CModelSource): Map<String, Map<String, FloatArray>> {
 		val byDrawable = LinkedHashMap<String, MutableMap<String, FloatArray>>()
@@ -190,14 +182,11 @@ class Cmo3ExportKeyformRoundTripTest {
 	}
 
 	/**
-	 * Asserts the round trip is clean except, at most, a bounded-ULP GEOMETRY residue on the one
-	 * edited drawable: every cell rebuilds (`localPositions + Δ`) within one ulp of the larger of its value
-	 * and either base.  The rebuilt shapes are compared, not the deltas, because a re-import measures the
-	 * deltas from its own reference cell, which an edit to the grid can move.
+	 * Asserts the round trip matches except for bounded-ULP geometry drift on [drawableId].
 	 *
-	 * @param RoundTrip  result     The edited/reimported model pair and export report under test.
-	 * @param DrawableId drawableId The one drawable allowed to carry the tolerated residue.
-	 * @param String     label      Test-scenario label used in assertion failure messages.
+	 * @param RoundTrip  result     Round-trip result.
+	 * @param DrawableId drawableId Drawable allowed bounded-ULP geometry drift.
+	 * @param String     label      Scenario label for assertion messages.
 	 */
 	private fun assertLosslessWithinGeometryUlp(result: RoundTrip, drawableId: DrawableId, label: String) {
 		assertTrue(result.report.isEmpty, "$label: expected no notices, got ${result.report.notices}")
@@ -248,11 +237,10 @@ class Cmo3ExportKeyformRoundTripTest {
 	private fun sampleOrSkip(): File = sample ?: skipTest("cmo3.sample not present; skipping keyform round-trip test")
 
 	/**
-	 * The first corpus file whose imported model satisfies [predicate] - the channel-track cases
-	 * search the whole probe corpus because compaction leaves many models with statics only.
+	 * Returns the first probe corpus file matching [predicate], or skips the test if none matches.
 	 *
-	 * @param Function predicate The feature the test needs.
-	 * @return File The matching file.  The test is skipped when no corpus model has the feature.
+	 * @param Function predicate Required model feature.
+	 * @return File Matching corpus file.
 	 */
 	private fun firstProbeFileWith(predicate: (PuppetModel) -> Boolean): File {
 		val spec = System.getProperty("cmo3.probe") ?: System.getProperty("cmo3.sample") ?: skipTest("cmo3.probe not present; skipping")
@@ -344,11 +332,8 @@ class Cmo3ExportKeyformRoundTripTest {
 	}
 
 	/**
-	 * A key delete leaves every surviving cell untouched, so the lowering reuses each stored float rather than
-	 * rebuilding it from the base: the file keeps those forms bit for bit, and only the removed key's forms are
-	 * gone.  The re-imported model is held to the geometry tier instead: the middle key is usually the reference
-	 * cell the base was taken from, so the re-import takes its base from another cell, and a component far smaller
-	 * than that base rebuilds within its ulp rather than bit for bit.
+	 * Key delete preserves stored floats for every surviving form bit-for-bit; re-imported deltas
+	 * are checked within bounded ULP because the reference cell may shift.
 	 */
 	@Test
 	fun geometryKeyDeleteKeepsEverySurvivingFormBitForBit() {
@@ -448,8 +433,7 @@ class Cmo3ExportKeyformRoundTripTest {
 	@Test
 	fun partDrawOrderTrackSurvivesExactly() {
 		val file = sampleOrSkip()
-		// No corpus model keeps a part draw-order track after compaction, so AUTHOR one: a fresh
-		// axis and varying values, exercising whole-web synthesis (new binding, fresh CPartForms).
+		// No corpus model keeps a part draw-order track after compaction, so synthesize one.
 		val result =
 			roundTrip(file) { puppet ->
 				val part = puppet.parts.first { it.channelGrids.isEmpty }
@@ -480,8 +464,7 @@ class Cmo3ExportKeyformRoundTripTest {
 	fun glueIntensityTrackSurvivesExactly() {
 		val file =
 			firstProbeFileWith { probe -> probe.glues.isNotEmpty() }
-		// No corpus model keeps an intensity track after compaction, so AUTHOR one on an existing
-		// glue: a fresh axis with varying weld strength.
+		// No corpus model keeps an intensity track after compaction, so synthesize one.
 		val result =
 			roundTrip(file) { puppet ->
 				val glueIndex = 0
@@ -740,9 +723,7 @@ class Cmo3ExportKeyformRoundTripTest {
 			}
 		assertEdited(imported, result, "bone pivot edit")
 		assertLossless(result, "bone pivot edit")
-		// Only this bone's forms are written: no line is added or removed, and every line that differs is one of its
-		// form elements or that form's guid.  The pool is written in key order, so two forms that the file held in
-		// another order trade places, each keeping its guid.
+		// Only the edited bone's forms and guids change; pool order may swap entries.
 		val changedLines = assertNotNull(result.changedMainXmlLines, "bone pivot edit: no line of main.xml is added or removed")
 		val formCount = keyedBone(imported!!).geometryGrid!!.cells.size
 		assertTrue(changedLines.isNotEmpty(), "bone pivot edit: the edited form is written")
@@ -861,17 +842,17 @@ class Cmo3ExportKeyformRoundTripTest {
 	}
 
 	/**
-	 * [puppet] with the copied keys of one parameter pasted.
+	 * Returns [puppet] with the copied keys pasted onto the specified target.
 	 *
-	 * @param PuppetModel          puppet    The model to paste into.
-	 * @param PuppetModel          source    The model the keys are copied from.
-	 * @param KeyformTrackRef      track     The track they are copied from.
-	 * @param Parameter            parameter The parameter they are copied from.
-	 * @param List<Int>            keys      Their ordinals.
-	 * @param Set<SelectionTarget> onto      The objects selected after the copy, or none to paste back on the track.
-	 * @param Parameter            pasteOn   The targeted parameter.
-	 * @param Float                playhead  The value it is at.
-	 * @return PuppetModel The model with the keys in it.
+	 * @param PuppetModel          puppet    Target model.
+	 * @param PuppetModel          source    Source model.
+	 * @param KeyformTrackRef      track     Source track.
+	 * @param Parameter            parameter Source parameter.
+	 * @param List<Int>            keys      Source key ordinals.
+	 * @param Set<SelectionTarget> onto      Post-copy selection, or empty to paste onto [track].
+	 * @param Parameter            pasteOn   Target parameter.
+	 * @param Float                playhead  Target parameter value.
+	 * @return PuppetModel Updated model.
 	 */
 	private fun withKeysCopied(
 		puppet: PuppetModel,

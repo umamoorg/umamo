@@ -47,12 +47,8 @@ internal fun importDrawables(
 	atlasIngest: Cmo3AtlasIngest,
 	textureFrames: Cmo3TextureFrames,
 ): List<Drawable> {
-	// Render order: drawables painted back-to-front.  The parts-tree DFS (panel order, top = front)
-	// is front-to-back, so the drawable list is its reverse - the last panel entry is the backmost,
-	// drawn first. drawOrder (all 500 in the corpus) and its animation refine this later; the tree
-	// walk is the param-independent base.  CMO3: CPartSource._childGuids holds child parts / deformers
-	// / meshes in panel order; the drawableSourceSet is creation order, not stacking order.  The context's
-	// renderIndexByUuid (the part tree's panel walk) is the source of both this order and panelOrder.
+	// Paint back-to-front by reversing the parts-tree DFS panel order (last panel entry is backmost).
+	// CMO3: CPartSource._childGuids stores panel order; drawableSourceSet is creation order.
 	val orderedDrawableSources = context.drawableSources.sortedByDescending { context.renderIndexByUuid[uuidOf(it.guid)] ?: Int.MAX_VALUE }
 	val defaultByParameter = parameters.associate { parameter -> parameter.id to parameter.default }
 	val defaultOf = { parameterId: ParameterId -> defaultByParameter[parameterId] ?: 0f }
@@ -60,8 +56,7 @@ internal fun importDrawables(
 	return orderedDrawableSources.map { source ->
 		// A placed tile's drawable takes its coordinates on the tile's page (Cmo3TextureFrames).
 		val storedToArt = atlasIngest.tileIdByDrawableId[idStrOf(source.id).orEmpty()]?.let { tileId -> atlasIngest.atlas.storedToArtAffineForTile(tileId) }
-		// The forms as stored, absolute; the base they are measured from is the reference form's own
-		// positions, in the forms' space, so every delta is a difference within one space.
+		// Keyform base positions are sampled in the stored forms' space so deltas stay in one coordinate space.
 		val formGrid =
 			buildGrid(source.keyformGridSource, source.keyforms, context.paramIdByUuid) { form ->
 				(form as? CArtMeshForm)?.takeIf { artForm -> artForm.positions is FloatArray }
@@ -107,11 +102,11 @@ internal fun importDrawables(
 }
 
 /**
- * Reads an art mesh's canvas geometry.  CMO3: `CArtMeshSource.positions`/`uvs` are `float-array`
- * (interleaved x,y), `indices` is an `int-array` (3 per triangle).  The positions are the canvas editable
- * mesh; the returned mesh shares them as its base until the caller sets the keyforms' own.  The stored
- * `uvs` reach the model through [Cmo3TextureFrames.modelUvsOf].  `GEditableMesh2.edge` lists every edge of the mesh, a
- * `short-array` of vertex pairs, and those that are a side of no triangle are the mesh's loose edges.
+ * Reads an art mesh's canvas geometry.
+ *
+ * CMO3: `CArtMeshSource.positions` and `uvs` are interleaved x,y float arrays; `indices` is a
+ * triangle int array.  `uvs` convert through [Cmo3TextureFrames.modelUvsOf], and `GEditableMesh2.edge`
+ * holds short vertex-index pairs from which non-triangle edges become loose edges.
  *
  * @param CArtMeshSource    source        The art-mesh source.
  * @param Cmo3TextureFrames textureFrames The document's texture frames.

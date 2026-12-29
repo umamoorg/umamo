@@ -38,8 +38,8 @@ import org.umamo.runtime.model.WarpLatticeForm
 import org.umamo.runtime.model.withDerivedRenderRoot
 
 /**
- * The rig the key copy and paste tests share: two or more of each kind of object with a shape, so that keys can go from
- * one to another, at different places, so that a shape pasted where it does not belong shows.
+ * Shared fixture for keyframe copy/paste tests with multiple distinct objects and parameters so
+ * misrouted shapes or coordinates are detectable.
  */
 internal object KeyClipboardTestRig {
 	/** -30 to 30, at 0 by default. */
@@ -95,23 +95,23 @@ internal object KeyClipboardTestRig {
 	val faceOpacity = opacityOf(KeyformOwner.Drawable(face))
 	val glueIntensity = KeyformTrackRef.Channel(KeyableTarget(KeyformOwner.Glue(face, ear), FormChannel.GLUE_INTENSITY))
 
-	/** The opacity of [owner]. */
+	/** Returns the opacity track for [owner]. */
 	fun opacityOf(owner: KeyformOwner): KeyformTrackRef.Channel = KeyformTrackRef.Channel(KeyableTarget(owner, FormChannel.OPACITY))
 
-	/** The shape of a drawable. */
+	/** Returns the geometry track for a drawable. */
 	fun shapeOf(id: DrawableId): KeyformTrackRef.Geometry = KeyformTrackRef.Geometry(KeyformOwner.Drawable(id))
 
-	/** The shape of a warp or bone. */
+	/** Returns the geometry track for a warp or bone. */
 	fun shapeOf(id: DeformerId): KeyformTrackRef.Geometry = KeyformTrackRef.Geometry(KeyformOwner.Deformer(id))
 
-	/** A track keyed on one parameter. */
+	/** Builds a single-parameter keyform grid. */
 	fun <TForm> keyed(parameter: Parameter, vararg forms: Pair<Float, TForm>): KeyformGrid<TForm> =
 		KeyformGrid(listOf(KeyformAxis(parameter.id, FloatArray(forms.size) { index -> forms[index].first })), forms.mapIndexed { index, (_, form) -> KeyformCell(intArrayOf(index), form) })
 
-	/** Every point of a mesh moved by ([x], [y]). */
+	/** Returns a mesh delta translating every vertex by ([x], [y]). */
 	fun moved(x: Float, y: Float, pointCount: Int = 3): MeshDeltaForm = MeshDeltaForm(FloatArray(pointCount * 2) { index -> if (index % 2 == 0) x else y })
 
-	/** A one-cell lattice of side 10 with its corner at ([x], [y]), its last corner pulled out by [pull]. */
+	/** Builds a 1 x 1 lattice of size 10 at ([x], [y]) with the last corner offset by [pull]. */
 	fun lattice(x: Float, y: Float, pull: Float = 0f, depth: LatticeDepth = LatticeDepth.Flat): WarpLatticeForm =
 		WarpLatticeForm(floatArrayOf(x, y, x + 10f, y, x, y + 10f, x + 10f + pull, y + 10f + pull), depth)
 
@@ -126,10 +126,10 @@ internal object KeyClipboardTestRig {
 	private fun drawable(id: DrawableId, pointCount: Int = 3, parent: DeformerId? = null): Drawable =
 		Drawable(id = id, name = id.raw, parentDeformerId = parent, blendMode = BlendMode.Normal, maskedBy = emptyList(), mesh = mesh(pointCount), geometryGrid = null)
 
-	/** The move the face makes at one key of turn and one of nod: no sum of the two, so a key read at the wrong nod shows. */
+	/** Non-separable face delta so reading at the wrong nod value is detectable. */
 	fun faceMove(turnKey: Float, nodKey: Float): MeshDeltaForm = moved(turnKey, nodKey + turnKey * nodKey / 100f)
 
-	/** The rig. */
+	/** Builds the shared test rig. */
 	fun model(): PuppetModel {
 		val keys = floatArrayOf(-30f, 0f, 30f)
 		val faceGrid =
@@ -202,23 +202,23 @@ internal object KeyClipboardTestRig {
 		).withDerivedRenderRoot()
 	}
 
-	/** The keys of [track] at [values] of [parameter], as the keyform sheet hands them over. */
+	/** Looks up key indices on [track] for [values] on [parameter]. */
 	fun PuppetModel.keysAt(track: KeyformTrackRef, parameter: Parameter, vararg values: Float): List<Triple<KeyformTrackRef, Parameter, Int>> =
 		values.map { value -> Triple(track, parameter, trackKeyIndexAt(track, parameter, value).also { keyIndex -> check(keyIndex >= 0) { "$track has no key at $value" } }) }
 
-	/** How far a drawable's points are moved at [pose], or null while it has no shape keys. */
+	/** Evaluates drawable position deltas at [pose], or null when unkeyed. */
 	fun PuppetModel.movesOf(id: DrawableId, pose: Pose = emptyMap()): List<Float>? = meshGridDefaultDeltas(drawables.single { drawable -> drawable.id == id }.geometryGrid, poseValueLookup(pose))?.toList()
 
-	/** A warp's points at [pose]. */
+	/** Evaluates warp control points at [pose]. */
 	fun PuppetModel.pointsOf(id: DeformerId, pose: Pose = emptyMap()): List<Float>? = warpControlPointsAt((deformerById.getValue(id) as Deformer.Warp).geometryGrid, poseValueLookup(pose))?.toList()
 
-	/** A warp's depth at [pose]. */
+	/** Evaluates warp depth at [pose]. */
 	fun PuppetModel.depthOf(id: DeformerId, pose: Pose = emptyMap()): LatticeDepth? = warpDepthAt((deformerById.getValue(id) as Deformer.Warp).geometryGrid, poseValueLookup(pose))
 
-	/** A bone's origin, angle, and scale at [pose]. */
+	/** Evaluates a bone's origin, angle, and scale at [pose]. */
 	fun PuppetModel.pivotOf(id: DeformerId, pose: Pose = emptyMap()): List<Float>? =
 		rotationFormAt((deformerById.getValue(id) as Deformer.Rotation).geometryGrid, poseValueLookup(pose))?.let { form -> listOf(form.originX, form.originY, form.angle, form.scale) }
 
-	/** A key as a sheet might name it. */
+	/** Constructs a [TrackKeyRef] for a sheet key. */
 	fun keyRefOf(track: KeyformTrackRef, parameter: Parameter, keyIndex: Int): TrackKeyRef = TrackKeyRef(parameter.id, track.toString(), keyIndex)
 }

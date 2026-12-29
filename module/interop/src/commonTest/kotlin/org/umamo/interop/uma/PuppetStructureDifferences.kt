@@ -18,10 +18,9 @@ import org.umamo.runtime.model.WarpForm
 import org.umamo.runtime.model.valuesFor
 
 /*
- * The structural comparer the UMA round-trip tests share: every field the puppet entry carries - structure,
- * meshes, keyform grids, channel tracks, blend shapes, glue, skins - and the derived render root, compared exactly:
- * floats by their bits, since a shortest-round-trip decimal and a buffer both give back the same bits and
- * anything less is a bug.
+ * Structural comparer shared by the UMA round-trip tests.  Compares all puppet entry fields
+ * (structure, meshes, keyform grids, channel tracks, blend shapes, glue, skins) and the derived
+ * render root, checking floats bit-for-bit.
  */
 
 /**

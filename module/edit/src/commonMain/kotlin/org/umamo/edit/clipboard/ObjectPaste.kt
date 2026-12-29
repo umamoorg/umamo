@@ -28,49 +28,42 @@ import org.umamo.runtime.model.unsuffixed
 import org.umamo.runtime.model.unsuffixedId
 import org.umamo.runtime.model.withDerivedRenderRoot
 
-/** What an id copied in another document can name here. */
+/** Empty sentinel model used when resolving ids copied from another document. */
 private val NOTHING_TO_LINK_TO = PuppetModel(parameters = emptyList(), parts = emptyList(), deformers = emptyList(), drawables = emptyList(), rootChildren = emptyList(), rootPartId = null)
 
-/**
- * A link a copy had and its pasted object does not, because what it named was neither copied nor in the model, or was in
- * another document.
- */
+/** A reference dropped during paste because its target was neither copied nor present in the destination. */
 sealed interface DroppedReference {
 	/**
-	 * A clipping mask.
+	 * A clipping mask reference that was dropped.
 	 *
-	 * @property SelectionTarget pasted The pasted drawable or part it clipped.
-	 * @property SelectionTarget mask   The drawable or part that clipped it.
+	 * @property SelectionTarget pasted The pasted drawable or part.
+	 * @property SelectionTarget mask   The missing mask target.
 	 */
 	data class Mask(val pasted: SelectionTarget, val mask: SelectionTarget) : DroppedReference
 
 	/**
-	 * The weights to one deformer.  What they took goes back to the drawable's parent.
+	 * Skin weights referencing a missing deformer; their weight returns to the drawable's parent.
 	 *
 	 * @property DrawableId pasted   The pasted drawable.
-	 * @property DeformerId deformer The deformer it was weighted to.
+	 * @property DeformerId deformer The missing deformer.
 	 */
 	data class Weights(val pasted: DrawableId, val deformer: DeformerId) : DroppedReference
 }
 
 /**
- * A model with copied objects pasted into it, and what the paste did.
+ * Result of pasting copied objects into a [PuppetModel].
  *
- * @property PuppetModel                           model                 The model with the pasted objects.
- * @property Map<DrawableId, DrawableId>           drawableCopies        Each copied drawable's pasted one, in the order copied.
- * @property Map<DeformerId, DeformerId>           deformerCopies        Each copied deformer's pasted one, in the order copied.
- * @property Map<PartId, PartId>                   partCopies            Each copied part's pasted one, in the order copied.
- * @property Map<ParameterId, ParameterId>         addedParameters       The parameters the paste added, each by the copied one it is.
- * @property List<MatchedParameter>                matchedParameters     The parameters of this document that objects from another
- *   one are keyed on now.  Empty for a paste into the document the copy is from.
- * @property Boolean                               hasMatchingParameters Whether an object from another document is keyed on a
- *   parameter this one has too, so that [CopiedFrom.AnotherDocument.matchingParameters] makes a difference.
- * @property List<AtlasTileId>                     tilesToPack           The art tiles of [model] that are on no page, where the
- *   copied art was on one or came from another document.  Pasted drawables sample them, so they have to be packed before
- *   the paste is done.
- * @property List<DroppedReference>                droppedReferences     The links that could not be kept.
- * @property Map<SelectionTarget, SelectionTarget> copies                The three maps of copies as one: the parts, the drawables, then the deformers.
- * @property SelectionTarget                       active                The one of [copies] that is to be the active object.
+ * @property PuppetModel                           model                 The updated model.
+ * @property Map<DrawableId, DrawableId>           drawableCopies        Original-to-pasted drawable id map, in copy order.
+ * @property Map<DeformerId, DeformerId>           deformerCopies        Original-to-pasted deformer id map, in copy order.
+ * @property Map<PartId, PartId>                   partCopies            Original-to-pasted part id map, in copy order.
+ * @property Map<ParameterId, ParameterId>         addedParameters       Parameters added by the paste, keyed by copied id.
+ * @property List<MatchedParameter>                matchedParameters     Destination parameters bound to objects copied from another document.
+ * @property Boolean                               hasMatchingParameters Whether cross-document objects key on parameters also present here.
+ * @property List<AtlasTileId>                     tilesToPack           Unplaced atlas tiles sampled by pasted drawables that must be packed before finalizing.
+ * @property List<DroppedReference>                droppedReferences     References dropped during paste.
+ * @property Map<SelectionTarget, SelectionTarget> copies                Combined map of pasted parts, drawables, and deformers.
+ * @property SelectionTarget                       active                The pasted target that should become active.
  */
 class PastedObjects(
 	val model: PuppetModel,
@@ -87,30 +80,14 @@ class PastedObjects(
 )
 
 /**
- * Pastes [objects] into this model where [landing] says.
- *
- * In the document they were copied from, an id or name nothing in the model has is kept, and any other takes the next free
- * number, except that an object back under its own id keeps its name whatever else is named that.  A reference goes to the
- * copy of what it names when that was copied too, and otherwise to the object the model has by that id.  A parameter, art
- * tile, or artwork entry the model lacks is added back, and a mask or a weight with nothing left to name is dropped.  An
- * object whose parent is gone goes under the nearest ancestor that is left, and one whose art was reloaded shows the art the
- * model has now.
- *
- * From another document, the same id is another object, so what was not copied counts as gone, and a name that is taken is
- * numbered even where the id was free.  Parameters are the exception: they are matched by id ([parametersMatched]).  Art
- * is told by its pixels and by the artwork file it came from ([artFor]).  The objects keep their distance from the world
- * origin ([placedOn]), and a model with nothing in it takes the canvas they were on ([withCanvasOf]).
- *
- * Keeping art in place under another parent needs the evaluator, which :edit cannot see, so the caller hands [rehome].
- * It is called once for each parent that is gone, the deepest first.
+ * Pastes [objects] into this model at [landing], resolving ids, names, parameters, artwork tiles,
+ * and missing parent deformers according to [from].
  *
  * @param ObjectCopy   objects The copied objects.
- * @param PasteLanding landing Where they go in the parts tree, and beside which deformers.
- * @param CopiedFrom   from    The document they were copied from.
- * @param Function     rehome  Given the model with the objects under the parent that is gone, the model with that parent
- *   taken out and its children's numbers untouched, and the parent's id: the second model with those children kept in
- *   place.
- * @return PastedObjects The model with the objects, and what the paste did.
+ * @param PasteLanding landing Target location in the parts tree and deformer list.
+ * @param CopiedFrom   from    Origin document relative to this model.
+ * @param Function     rehome  Re-expresses children in place when removing a missing parent deformer, called deepest first.
+ * @return PastedObjects The updated model and paste metadata.
  */
 fun PuppetModel.withObjectsPasted(
 	objects: ObjectCopy,
@@ -131,13 +108,13 @@ fun PuppetModel.withObjectsPasted(
 	}
 
 /**
- * [withObjectsPasted] for objects that are where they go on this model's canvas.
+ * Pastes [objects] that are already positioned on this model's canvas.
  *
  * @param ObjectCopy   objects The copied objects.
- * @param PasteLanding landing Where they go in the parts tree, and beside which deformers.
- * @param CopiedFrom   from    The document they were copied from.
- * @param Function     rehome  Keeps the children of a parent that is gone in place, as [withObjectsPasted] says.
- * @return PastedObjects The model with the objects, and what the paste did.
+ * @param PasteLanding landing Target location in the parts tree and deformer list.
+ * @param CopiedFrom   from    Origin document relative to this model.
+ * @param Function     rehome  Re-expresses children in place when removing a missing parent deformer.
+ * @return PastedObjects The updated model and paste metadata.
  */
 private fun PuppetModel.withPlacedObjectsPasted(
 	objects: ObjectCopy,
@@ -154,8 +131,7 @@ private fun PuppetModel.withPlacedObjectsPasted(
 	val drawableCopies = idsOfCopies(copied.drawables.map { drawable -> drawable.id }, taken.drawables, DrawableId::raw, ::DrawableId)
 	val deformerCopies = idsOfCopies(objects.deformerIds, taken.deformers, DeformerId::raw, ::DeformerId)
 	val partCopies = idsOfCopies(copied.parts.map { part -> part.id }, taken.parts, PartId::raw, ::PartId)
-	// The parents that are gone stand in the model only until everything under them is placed, so they take their ids
-	// last and never push a copy to another number.
+	// Assign stand-in ids last so temporary missing-parent wrappers do not shift copied deformer ids.
 	val standIns = idsOfCopies(missingParents.map { deformer -> deformer.id }, taken.deformers + deformerCopies.values, DeformerId::raw, ::DeformerId)
 	val art = artFor(copied, from)
 	val links = PastedLinks(linkable, from, drawableCopies, deformerCopies, partCopies, standIns, art.tileCopies)
@@ -199,7 +175,7 @@ private fun PuppetModel.withPlacedObjectsPasted(
 	val matchedParameters = matching?.let { found -> matchedParametersIn(pasted, objects.model.parameters, found, copies.values.toSet()) }.orEmpty()
 
 	return PastedObjects(
-		// Deformers alone leave the parts tree and what is drawn as they were.
+		// Skip re-deriving the render root when only deformers were pasted.
 		model = if (pastedDrawables.isEmpty() && pastedParts.isEmpty()) pasted else pasted.withDerivedRenderRoot(),
 		drawableCopies = drawableCopies,
 		deformerCopies = deformerCopies,
@@ -215,12 +191,12 @@ private fun PuppetModel.withPlacedObjectsPasted(
 }
 
 /**
- * The ids pasted objects must not take.
+ * Ids reserved during paste so copied objects do not collide with existing entities.
  *
- * @property List<DrawableId> drawables The drawables' ids.
- * @property List<DeformerId> deformers The deformers' ids.
- * @property List<PartId>     parts     The parts' ids.
- * @property List<String>     glues     The names glues were authored with.
+ * @property List<DrawableId> drawables Reserved drawable ids.
+ * @property List<DeformerId> deformers Reserved deformer ids.
+ * @property List<PartId>     parts     Reserved part ids.
+ * @property List<String>     glues     Reserved glue names.
  */
 private class TakenIds(
 	val drawables: List<DrawableId>,
@@ -230,12 +206,11 @@ private class TakenIds(
 )
 
 /**
- * The ids objects pasted into this model must not take: the ones it has.  For objects from another document that is also
- * every one the file had when it was opened, and every one a drawable's texture is found by, since either would tie the
- * pasted object to something of this document's.
+ * Collects the ids pasted objects must avoid.  For cross-document pastes, also reserves ids from
+ * the file as opened and texture source ids so pasted objects cannot alias existing entries.
  *
- * @param CopiedFrom from The document the objects are from.
- * @return TakenIds The ids.
+ * @param CopiedFrom from Origin document relative to this model.
+ * @return TakenIds The reserved ids.
  */
 private fun PuppetModel.idsTakenFor(from: CopiedFrom): TakenIds =
 	when (from) {
@@ -256,13 +231,13 @@ private fun PuppetModel.idsTakenFor(from: CopiedFrom): TakenIds =
 	}
 
 /**
- * This document's own parameters that the pasted objects are keyed on.
+ * Reports destination parameters keyed by the pasted objects, in the order of [copied].
  *
- * @param PuppetModel          model    The model with the objects in it.
- * @param List<Parameter>      copied   The parameters the copy has, as they are in its document.
- * @param ParameterMatching    matching The parameters found for those.
- * @param Set<SelectionTarget> pasted   The pasted objects.
- * @return List<MatchedParameter> The parameters, in the order of [copied].
+ * @param PuppetModel          model    The model containing the pasted objects.
+ * @param List<Parameter>      copied   The copied parameters as authored in their source document.
+ * @param ParameterMatching    matching Parameter match results.
+ * @param Set<SelectionTarget> pasted   The pasted targets.
+ * @return List<MatchedParameter> Matched parameters used by the pasted objects.
  */
 private fun PuppetModel.matchedParametersIn(model: PuppetModel, copied: List<Parameter>, matching: ParameterMatching, pasted: Set<SelectionTarget>): List<MatchedParameter> {
 	val ownById = parameters.associateBy { parameter -> parameter.id }
@@ -270,7 +245,7 @@ private fun PuppetModel.matchedParametersIn(model: PuppetModel, copied: List<Par
 	val drawables = model.drawables.filter { drawable -> SelectionTarget.Drawable(drawable.id) in pasted }
 	val drawableIds = drawables.mapTo(HashSet()) { drawable -> drawable.id }
 
-	// Read from the objects as they ended up: one that lost its parent may have been keyed anew to stay in place.
+	// Inspect the final pasted objects because rehoming may have added keys.
 	model
 		.copy(
 			parts = model.parts.filter { part -> SelectionTarget.Part(part.id) in pasted },
@@ -288,17 +263,15 @@ private fun PuppetModel.matchedParametersIn(model: PuppetModel, copied: List<Par
 }
 
 /**
- * Turns copied objects into the ones to paste, each reference repointed: to the copy of what it names, else to the
- * object the document has by that id.  What it can do neither with is dropped, and noted in [dropped].
+ * Remaps copied objects and their references onto destination ids, recording unresolvable links in [dropped].
  *
- * @property PuppetModel                   document       What an id in the copy can name: the model being pasted into, or an
- *   empty one when the copy is from another document.
- * @property CopiedFrom                    from           The document the copy is from.
- * @property Map<DrawableId, DrawableId>   drawableCopies Each copied drawable's new id.
- * @property Map<DeformerId, DeformerId>   deformerCopies Each copied deformer's new id.
- * @property Map<PartId, PartId>           partCopies     Each copied part's new id.
- * @property Map<DeformerId, DeformerId>   standIns       The new id of each parent the document no longer has.
- * @property Map<AtlasTileId, AtlasTileId> tileCopies     The tile each copied one is pasted over.
+ * @property PuppetModel                   document       Reference lookup model (empty for cross-document pastes).
+ * @property CopiedFrom                    from           Origin document relative to the destination.
+ * @property Map<DrawableId, DrawableId>   drawableCopies Original-to-pasted drawable id map.
+ * @property Map<DeformerId, DeformerId>   deformerCopies Original-to-pasted deformer id map.
+ * @property Map<PartId, PartId>           partCopies     Original-to-pasted part id map.
+ * @property Map<DeformerId, DeformerId>   standIns       Temporary ids for missing parent deformers.
+ * @property Map<AtlasTileId, AtlasTileId> tileCopies     Original-to-destination atlas tile id map.
  */
 private class PastedLinks(
 	private val document: PuppetModel,
@@ -309,16 +282,16 @@ private class PastedLinks(
 	private val standIns: Map<DeformerId, DeformerId>,
 	private val tileCopies: Map<AtlasTileId, AtlasTileId>,
 ) {
-	/** The links that could not be kept, in the order they were met. */
+	/** References dropped during remapping, in encounter order. */
 	val dropped = ArrayList<DroppedReference>()
 
 	private val documentDrawableIds = document.drawables.mapTo(HashSet()) { drawable -> drawable.id }
 
 	/**
-	 * A copied drawable as it is pasted, with arrays of its own.
+	 * Builds a pasted copy of [drawable] with remapped references and cloned position arrays.
 	 *
 	 * @param Drawable drawable The copied drawable.
-	 * @param String   name     The name it takes.
+	 * @param String   name     The assigned display name.
 	 * @return Drawable The drawable to paste.
 	 */
 	fun pastedDrawable(drawable: Drawable, name: String): Drawable {
@@ -331,9 +304,8 @@ private class PastedLinks(
 			maskedBy = masksOf(SelectionTarget.Drawable(pastedId), drawable.maskedBy),
 			mesh = drawable.mesh?.let(::copiedMesh),
 			geometryGrid = drawable.geometryGrid?.withCellsRewrapped(),
-			// The atlas mapping is keyed by the source format's ids, so under a new id the drawable finds its texture
-			// through the one it was copied from, or the original when that one was a copy itself.  Another document's
-			// ids and pages mean something else in this one's mapping.
+			// Atlas mapping keys by source id, so renamed copies retain their original textureSourceId.
+			// Cross-document ids and pages refer to a different atlas mapping and are cleared.
 			textureSourceId =
 				when {
 					from is CopiedFrom.AnotherDocument -> null
@@ -347,11 +319,11 @@ private class PastedLinks(
 	}
 
 	/**
-	 * A copied deformer, or a parent standing in for one that is gone, as it is pasted.
+	 * Builds a pasted copy of [deformer] (or a missing-parent stand-in) with remapped references.
 	 *
 	 * @param Deformer   deformer The copied deformer.
-	 * @param DeformerId pastedId The id it takes.
-	 * @param String     name     The name it takes.
+	 * @param DeformerId pastedId The assigned id.
+	 * @param String     name     The assigned display name.
 	 * @return Deformer The deformer to paste.
 	 */
 	fun pastedDeformer(deformer: Deformer, pastedId: DeformerId, name: String): Deformer {
@@ -365,10 +337,10 @@ private class PastedLinks(
 	}
 
 	/**
-	 * A copied part as it is pasted, holding the copies of what it held.
+	 * Builds a pasted copy of [part] with remapped children and masks.
 	 *
 	 * @param Part   part The copied part.
-	 * @param String name The name it takes.
+	 * @param String name The assigned display name.
 	 * @return Part The part to paste.
 	 */
 	fun pastedPart(part: Part, name: String): Part {
@@ -384,10 +356,10 @@ private class PastedLinks(
 	}
 
 	/**
-	 * The copy of a child of the parts tree.
+	 * Maps an org-tree child to its pasted copy, or null if it was not copied.
 	 *
-	 * @param OrgChild child The copied part or drawable.
-	 * @return OrgChild? Its copy, or null when it was not copied.
+	 * @param OrgChild child The copied child reference.
+	 * @return OrgChild? The pasted reference, or null.
 	 */
 	fun copyOf(child: OrgChild): OrgChild? =
 		when (child) {
@@ -396,19 +368,19 @@ private class PastedLinks(
 		}
 
 	/**
-	 * Where a copy's parent deformer went.
+	 * Resolves the destination parent deformer id for a copied object.
 	 *
-	 * @param DeformerId? parentId The parent it was copied under, or null for none.
-	 * @return DeformerId? The parent it is pasted under, or null for none.
+	 * @param DeformerId? parentId The original parent id, or null.
+	 * @return DeformerId? The resolved parent id, or null.
 	 */
 	private fun parentOf(parentId: DeformerId?): DeformerId? = parentId?.let { id -> deformerCopies[id] ?: id.takeIf(document.deformerById::containsKey) ?: standIns[id] }
 
 	/**
-	 * The drawables that clip a pasted object.
+	 * Resolves drawable mask ids, recording dropped ones in [dropped].
 	 *
 	 * @param SelectionTarget  pasted The pasted object.
-	 * @param List<DrawableId> masks  The drawables that clipped the copied one.
-	 * @return List<DrawableId> The masks that could be kept.
+	 * @param List<DrawableId> masks  The original mask ids.
+	 * @return List<DrawableId> The kept mask ids.
 	 */
 	private fun masksOf(pasted: SelectionTarget, masks: List<DrawableId>): List<DrawableId> =
 		masks.mapNotNull { id ->
@@ -419,11 +391,11 @@ private class PastedLinks(
 		}
 
 	/**
-	 * The parts that clip a pasted part.
+	 * Resolves part mask ids, recording dropped ones in [dropped].
 	 *
 	 * @param SelectionTarget pasted The pasted part.
-	 * @param List<PartId>    masks  The parts that clipped the copied one.
-	 * @return List<PartId> The masks that could be kept.
+	 * @param List<PartId>    masks  The original part mask ids.
+	 * @return List<PartId> The kept part mask ids.
 	 */
 	private fun partMasksOf(pasted: SelectionTarget, masks: List<PartId>): List<PartId> =
 		masks.mapNotNull { id ->
@@ -434,12 +406,11 @@ private class PastedLinks(
 		}
 
 	/**
-	 * A copied drawable's weights as they are pasted.  A deformer that is gone takes its weights with it, even where one
-	 * of its ancestors is left, as when it is deleted.
+	 * Remaps skin influences onto pasted or existing deformers, recording dropped ones in [dropped].
 	 *
-	 * @param DrawableId  pastedId The pasted drawable.
-	 * @param SkinBinding skin     The copied weights.
-	 * @return SkinBinding? The weights that could be kept, or null for none.
+	 * @param DrawableId  pastedId The pasted drawable id.
+	 * @param SkinBinding skin     The original skin binding.
+	 * @return SkinBinding? The remapped binding, or null if no influences remain.
 	 */
 	private fun pastedSkin(pastedId: DrawableId, skin: SkinBinding): SkinBinding? {
 		val kept =
@@ -458,11 +429,11 @@ private class PastedLinks(
 }
 
 /**
- * The parents above the copied objects that this model does not have, up to the nearest one it has or that was copied.
+ * Collects unique ancestor deformers in [copied] missing from both this model and [deformerIds].
  *
  * @param PuppetModel      copied      The copied objects' model.
- * @param List<DeformerId> deformerIds The deformers of it that were copied.
- * @return List<Deformer> The missing parents, each once.
+ * @param List<DeformerId> deformerIds The copied deformer ids.
+ * @return List<Deformer> The missing ancestors.
  */
 private fun PuppetModel.missingParentsOf(copied: PuppetModel, deformerIds: List<DeformerId>): List<Deformer> {
 	val copiedIds = deformerIds.toSet()
@@ -474,12 +445,11 @@ private fun PuppetModel.missingParentsOf(copied: PuppetModel, deformerIds: List<
 }
 
 /**
- * This model without the parents that stood in for ones that are gone, what they carried going to the parent above
- * each.  The deepest goes first, so whatever is kept in place is something that stays.
+ * Removes temporary [standIns] deepest first, rehoming their children in place via [rehome].
  *
- * @param Collection<DeformerId> standIns The parents to take out.
- * @param Function               rehome   Keeps the children of each in place ([withObjectsPasted]).
- * @return PuppetModel The model without them.
+ * @param Collection<DeformerId> standIns Stand-in deformer ids to remove.
+ * @param Function               rehome   Re-expresses children in place when removing a stand-in.
+ * @return PuppetModel The model without stand-ins.
  */
 private fun PuppetModel.withStandInsRemoved(
 	standIns: Collection<DeformerId>,
@@ -488,16 +458,12 @@ private fun PuppetModel.withStandInsRemoved(
 	standIns.sortedByDescending { id -> deformerChain(id).size }.fold(this) { before, id -> rehome(before, before.withDeformerDeleted(id, emptyMap()), id) }
 
 /**
- * This model with the parameters a paste added settled.  One nothing is keyed on is taken out again, since only a parent
- * that is gone used it.
+ * Drops unused parameters in [addedIds] and inserts the remaining ones into the parameter panel tree.
+ * Cross-document parameters preserve their source group names and links.
  *
- * Each of the others joins the end of the panel's tree, when the panel has one.  From another document it goes with those
- * of its group instead: into the group by that name, or a new one at the end.  Two that were linked there are linked here,
- * where both were added.
- *
- * @param Set<ParameterId>   addedIds The parameters the paste added.
- * @param ParameterMatching? matching The copy they came with, from another document, or null for a paste into its own.
- * @return PuppetModel The model with only the parameters it needs added.
+ * @param Set<ParameterId>   addedIds Parameters added by the paste.
+ * @param ParameterMatching? matching Cross-document parameter match data, or null for same-document pastes.
+ * @return PuppetModel The updated model.
  */
 private fun PuppetModel.withParametersSettled(addedIds: Set<ParameterId>, matching: ParameterMatching?): PuppetModel {
 	if (addedIds.isEmpty()) {
@@ -521,13 +487,12 @@ private fun PuppetModel.withParametersSettled(addedIds: Set<ParameterId>, matchi
 }
 
 /**
- * Copied glues as they are pasted, each between the copies of its two meshes.  An id is only the name a glue was
- * authored with, so one that is taken is left off instead of numbered.
+ * Remaps copied glues onto their pasted drawable copies, clearing duplicate glue names.
  *
  * @param List<Glue>                  copied         The copied glues.
- * @param Map<DrawableId, DrawableId> drawableCopies Each copied drawable's new id.
- * @param Collection<String>          held           The ids that are taken.
- * @return List<Glue> The glues to paste.
+ * @param Map<DrawableId, DrawableId> drawableCopies Original-to-pasted drawable id map.
+ * @param Collection<String>          held           Glue names already in use.
+ * @return List<Glue> The remapped glues.
  */
 private fun pastedGlues(copied: List<Glue>, drawableCopies: Map<DrawableId, DrawableId>, held: Collection<String>): List<Glue> {
 	val taken = held.toHashSet()
@@ -541,31 +506,29 @@ private fun pastedGlues(copied: List<Glue>, drawableCopies: Map<DrawableId, Draw
 }
 
 /**
- * The id each copied object takes: its own when nothing has it, else the next number on its base.  A copy of d_001 is
- * d_002, since numbering the whole id would only ever grow it.
+ * Assigns each copied id its original value if free, otherwise the next numbered suffix on its base.
  *
- * @param List<TId>       copied     The copied objects' ids.
- * @param List<TId>       held       The ids that are taken.
- * @param Function        raw        An id's text.
- * @param Function        wrap       The id of a text.
- * @param Collection<TId> passedOver Ids that are free to keep, and that no number may land on.
- * @return Map<TId, TId> Each copied id's new one, in the order given.
+ * @param List<TId>       copied     Copied ids.
+ * @param List<TId>       held       Reserved ids.
+ * @param Function        raw        Extracts the string form of an id.
+ * @param Function        wrap       Constructs an id from its string form.
+ * @param Collection<TId> passedOver Ids allowed to be kept verbatim, but unavailable for numbering.
+ * @return Map<TId, TId> Original-to-assigned id map.
  */
 internal fun <TId> idsOfCopies(copied: List<TId>, held: List<TId>, raw: (TId) -> String, wrap: (String) -> TId, passedOver: Collection<TId> = emptyList()): Map<TId, TId> =
 	copied.zip(keptOrNumbered(copied.map(raw), held.map(raw), passedOver.map(raw)) { id, taken -> firstFreeSuffixedId(unsuffixedId(id), taken) }.map(wrap)).toMap()
 
 /**
- * The display name each copied object takes, by [idsOfCopies]'s rule, except that one back in its own document under its
- * own id keeps its name too.  Names need not be unique, so an object that was cut may share its own with others that are
- * still there.
+ * Assigns display names for copied objects.  Objects returning to their own document under their
+ * original id may keep their existing name even when already used.
  *
- * @param List<TObject> copied The copied objects.
- * @param List<TObject> held   The model's objects of that kind.
- * @param Map<TId, TId> copies The id each copied object takes.
- * @param CopiedFrom    from   The document the copied objects are from.
- * @param Function      id     An object's id.
- * @param Function      name   An object's name.
- * @return List<String> Each one's name, in the order given.
+ * @param List<TObject> copied Copied objects.
+ * @param List<TObject> held   Existing destination objects of the same kind.
+ * @param Map<TId, TId> copies Assigned id map.
+ * @param CopiedFrom    from   Origin document relative to the destination.
+ * @param Function      id     Extracts an object's id.
+ * @param Function      name   Extracts an object's name.
+ * @return List<String> Assigned names, in input order.
  */
 private fun <TObject, TId> namesOfCopies(copied: List<TObject>, held: List<TObject>, copies: Map<TId, TId>, from: CopiedFrom, id: (TObject) -> TId, name: (TObject) -> String): List<String> {
 	val isBack = copied.map { item -> from is CopiedFrom.ThisDocument && copies[id(item)] == id(item) }
@@ -574,14 +537,14 @@ private fun <TObject, TId> namesOfCopies(copied: List<TObject>, held: List<TObje
 }
 
 /**
- * Each of [wanted] that [held] does not have or that may be shared, as it is, and a numbered form of every other.
+ * Keeps each entry in [wanted] when unused or allowed by [mayBeShared]; otherwise replaces it via [numbered].
  *
- * @param List<String> wanted      The ids or names wanted.
- * @param List<String> held        The ones that are taken.
- * @param List<String> passedOver  More that a numbered form must not be, though one of [wanted] may.
- * @param Function     mayBeShared Whether the one at an index is kept even when it is taken.
- * @param Function     numbered    The first numbered form of one that is not taken.
- * @return List<String> One for each wanted, in the order given.
+ * @param List<String> wanted      Candidate ids or names.
+ * @param List<String> held        Already-used values.
+ * @param List<String> passedOver  Values disallowed as generated suffixes.
+ * @param Function     mayBeShared Returns whether the entry at an index may collide with [held].
+ * @param Function     numbered    Produces the next free numbered form for a colliding value.
+ * @return List<String> Resolved values, in input order.
  */
 internal fun keptOrNumbered(
 	wanted: List<String>,
@@ -591,7 +554,7 @@ internal fun keptOrNumbered(
 	numbered: (String, (String) -> Boolean) -> String,
 ): List<String> {
 	val heldSet = held.toHashSet()
-	// Whatever is kept is taken before anything is numbered, so no number lands on one that a later object keeps.
+	// Reserve all kept candidates before numbering so suffixes do not collide with later entries.
 	val taken =
 		buildList {
 			addAll(held)
@@ -603,16 +566,14 @@ internal fun keptOrNumbered(
 }
 
 /**
- * This grid in cells of its own, each holding the form its source's cell holds, so a later write to one cell of a
- * copy never reaches the grid it was copied from.
+ * Copies the grid's cell wrappers so mutating a pasted cell does not affect the source grid.
  *
  * @return KeyformGrid<TForm> The re-wrapped grid.
  */
 private fun <TForm> KeyformGrid<TForm>.withCellsRewrapped(): KeyformGrid<TForm> = KeyformGrid(axes, cells.map { cell -> KeyformCell(cell.coordinate, cell.form) })
 
 /**
- * A copy of [mesh] with its own position arrays, so moving the copy never moves the original; a mesh whose canvas and
- * keyform-space positions are one shared array stays shared in the copy.
+ * Copies [mesh] with cloned position arrays, preserving aliasing when positions and localPositions share an array.
  *
  * @param DrawableMesh mesh The mesh to copy.
  * @return DrawableMesh The copy.
@@ -625,8 +586,7 @@ private fun copiedMesh(mesh: DrawableMesh): DrawableMesh {
 }
 
 /**
- * A copy of [skin] with its own rest position arrays and offset cells, as [copiedMesh] gives a copy its own positions,
- * so moving the copy never moves the original.  Members and weights stay shared, as a mesh's uvs and indices do.
+ * Copies [skin] with cloned rest position arrays and re-wrapped offset cells.
  *
  * @param SkinBinding skin The skin to copy.
  * @return SkinBinding The copy.

@@ -14,27 +14,25 @@ import org.umamo.edit.toSelectionTarget
 import org.umamo.runtime.model.PuppetModel
 
 /**
- * Duplicates the objects [targets] names, by the rule a copy and a paste follow ([objectCopyOf], [withObjectsPasted]):
- * each copy takes the next free number and sits right after its original, and the links among the copies stay among the
- * copies.
+ * Duplicates [targets] beside their originals using [objectCopyOf] and [withObjectsPasted],
+ * keeping internal links among the copies.
  *
- * @param Collection<SelectionTarget> targets The objects, in the order their copies are numbered.
- * @param SelectionTarget?            active  The one of them whose copy is to be the active object.
- * @return PastedObjects? The model with the copies, or null when [targets] names nothing that can be copied.
+ * @param Collection<SelectionTarget> targets Objects to duplicate, in numbering order.
+ * @param SelectionTarget?            active  Target whose copy should become active.
+ * @return PastedObjects? The updated model and copy metadata, or null if nothing is copyable.
  */
 fun PuppetModel.withObjectsDuplicated(targets: Collection<SelectionTarget>, active: SelectionTarget? = null): PastedObjects? {
 	val objects = objectCopyOf(targets, active) ?: return null
 
-	// Every original is still here, so no parent is gone and nothing has to be kept in place.
+	// All originals remain in the model, so no parent needs rehoming.
 	return withObjectsPasted(objects, PasteLanding.BesideOriginals()) { _, unwrapped, _ -> unwrapped }
 }
 
 /**
- * Duplicates every selected part with its contents, meshed drawable, warp, and bone (Object-mode Shift+D) as ONE undo
- * step ([withObjectsDuplicated]), and selects the copies so the caller's following Grab pulls them away under the
- * pointer, Blender-style.
+ * Duplicates all selected parts, meshed drawables, warps, and bones in Object mode as one undo
+ * step, leaving the copies selected.
  *
- * @return List<SelectionTarget> The created copies (empty when nothing was eligible).
+ * @return List<SelectionTarget> Created copies, or empty if nothing was eligible.
  */
 fun EditorSession.duplicateSelectedObjects(): List<SelectionTarget> {
 	if (mode.value != EditorMode.Object) {
@@ -49,12 +47,10 @@ fun EditorSession.duplicateSelectedObjects(): List<SelectionTarget> {
 }
 
 /**
- * Duplicates the bones of the Edit session whose head and tail are both selected (Edit-mode Shift+D over bones) as
- * ONE undo step, keeping the hierarchy among the copies, and leaves the copies' points selected so the caller's
- * following Grab pulls them away under the pointer.  The copies join the session and the object selection.  With no
- * bone whole in the selection it says so near the cursor and copies nothing: half a bone is not a bone.
+ * Duplicates bones whose head and tail are both selected in Edit mode as one undo step,
+ * selecting the copies' points.  Emits a notice when no whole bone is selected.
  *
- * @return Boolean True when copies were made.
+ * @return Boolean True if copies were made.
  */
 fun EditorSession.duplicateSelectedBones(): Boolean {
 	val session = meshSelection.value

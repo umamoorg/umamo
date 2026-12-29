@@ -57,29 +57,19 @@ import kotlin.test.assertNotNull
 import kotlin.test.assertSame
 import kotlin.test.assertTrue
 
-/** The posed landing's sampling stride, in art pixels. */
+/** Sampling stride for posed landing checks, in art pixels. */
 private const val POSED_STRIDE: Int = 6
 
-/** A landing histogram's bin width, in art pixels. */
+/** Histogram bin width in art pixels. */
 private const val HISTOGRAM_BIN_WIDTH: Double = 0.005
 
-/** A landing histogram's bins; the last gathers everything past them. */
+/** Histogram bin count; the final bin captures overflow values. */
 private const val HISTOGRAM_BINS: Int = 10000
 
 /**
- * Generate Mesh from Art over a whole real rig, through to the CMO3 the official editor opens: every
- * drawable of the corpus sample with a mesh and art regenerated at Standard in one step.
+ * End-to-end gate regenerating meshes on a corpus rig at Standard preset and verifying CMO3 export round-trip.
  *
- * It gates what must hold - nothing refused by the atlas, every skip one the rigger can act on, every
- * glue pair kept, every opaque art pixel under the new meshes, no piece of a new mesh covering no art, every new vertex showing its art at rest
- * where the old mesh drew it, the art between them following the rig's old shape within the
- * Deformation Tolerance, no tile left in place sampling a neighbour's paint it did not sample before,
- * one undo restoring the rig, and an export that reads back with the same meshes and reopens as a
- * byte-identical no-op - and prints what it measures: the counts, how far art moves at rest and in each
- * parameter's extremes, and how much art split pieces of one layer now both cover.  The export is
- * written to build/auto-mesh for Cmo3ShapeGateTest and the official editor.
- *
- * Skips without the corpus sample.
+ * Writes the exported file to `build/auto-mesh` for shape-gate and official-editor checks.  Skips without `cmo3.sample`.
  */
 class GeneratedMeshCmo3ExportGateTest {
 	private val sample: File? = System.getProperty("cmo3.sample")?.let(::File)?.takeIf { it.isFile }
@@ -101,10 +91,10 @@ class GeneratedMeshCmo3ExportGateTest {
 			val base = session.model.value
 			val targets = base.drawables.filter { drawable -> drawable.mesh != null && drawable.atlasTileId != null }.map { drawable -> drawable.id }
 			val options = MeshGenerationOptions.of(ArtMeshPreset.Standard)
-			// One decoder for the test: the pipeline's run and the probes below read the same art once.
+			// Share one decoder across the pipeline run and subsequent probes.
 			val decode = RunTileDecoder { tileId -> document.artRasters.decodeRaster(tileId) }
 
-			// The pipeline once more beside the flow, for the outcome's skips and packed tiles.
+			// Run the pure pipeline directly to inspect skips and packed tile counts.
 			val outcome =
 				withContext(Dispatchers.Default) {
 					val plan = planMeshGeneration(base, targets, decode)
@@ -113,7 +103,7 @@ class GeneratedMeshCmo3ExportGateTest {
 			val generated = assertIs<GenerateMeshOutcome.Generated>(outcome, "the atlas refused nothing")
 			val allowedSkips = setOf(GenerateMeshSkipReason.OverBudget, GenerateMeshSkipReason.NothingOpaque, GenerateMeshSkipReason.DegenerateOldMesh, GenerateMeshSkipReason.GluedThroughout, GenerateMeshSkipReason.Skinned)
 			assertTrue(generated.skips.values.all { reason -> reason in allowedSkips }, "only skips a rigger can act on: ${generated.skips}")
-			// The sample's two tails open as skinned drawables, whose bone weights a generated mesh would not keep.
+			// Skinned drawables are skipped because regeneration does not preserve bone weights.
 			val skinnedIds = base.drawables.filter { drawable -> drawable.skin != null }.mapTo(HashSet()) { drawable -> drawable.id }
 			assertTrue(skinnedIds.isNotEmpty(), "the sample holds a skinned drawable")
 			assertEquals(skinnedIds, generated.skips.filterValues { reason -> reason == GenerateMeshSkipReason.Skinned }.keys, "each skinned drawable is left as it is, and nothing else for that reason")
@@ -167,9 +157,7 @@ class GeneratedMeshCmo3ExportGateTest {
 	 */
 	private fun assertLandings(base: PuppetModel, after: PuppetModel, drawableIds: List<DrawableId>, decode: (AtlasTileId) -> DecodedImage?, threshold: Int, tolerance: Double) {
 		val landings = restLanding(base, after, drawableIds, decode, threshold)
-		// At its vertices the new mesh shows its art where the old mesh drew it.  Between them the art
-		// follows the new triangles, so where the rest pose bends art inside one of them the two differ by
-		// that bend.
+		// Rest-pose error reflects warp curvature within coarse original triangles.
 		val vertexErrors = landings.flatMap { landing -> landing.vertexErrors }.sorted()
 		val pixelErrors = landings.flatMap { landing -> landing.pixelErrors }.sorted()
 		val bentCount = landings.count { landing -> (landing.pixelErrors.maxOrNull() ?: 0.0) > 1.0 }
@@ -188,14 +176,10 @@ class GeneratedMeshCmo3ExportGateTest {
 		println("[generate-mesh]   rest-pose landing over the art in art px: ${summary(artPixelErrors)}; $strayingCount drawable(s) move some art more than 1 art px")
 
 		assertTrue(percentile(vertexErrors, 0.99) <= 0.05, "the new vertices land where the old mesh drew their art (p99 ${percentile(vertexErrors, 0.99)} px)")
-		// Between them the new mesh keeps the old vertices that hold the rig's bends, so the art follows
-		// the old shape within the Deformation Tolerance.  What strays further is a new vertex itself:
-		// where a warp curves inside one large old triangle, a vertex there shows its art where the
-		// warp puts it rather than on that triangle's flat blend - two drawables of this rig.
+		// New vertices inside a large curved old triangle diverge slightly from its flat interpolation.
 		assertTrue(percentile(artPixelErrors, 0.99) <= tolerance, "the art follows the rig's old shape within the tolerance (p99 ${percentile(artPixelErrors, 0.99)} art px)")
 		assertTrue(strayingCount <= 2, "at most the two drawables whose warp curves inside an old triangle move art more than 1 art px: $strayingCount")
-		// Posed, the drawable's own keyforms and blend shapes are held too; a parent deformer bending
-		// differently away from rest is not, which is what the tail measures.
+		// Posed checks preserve drawable keyforms and blend shapes; parent deformer differences appear in the tail.
 		val posedNanos = System.nanoTime()
 		val posed = posedLanding(base, after, landings, decode, threshold)
 		println(
@@ -206,14 +190,13 @@ class GeneratedMeshCmo3ExportGateTest {
 	}
 
 	/**
-	 * Reports what the regenerated split pieces cover - the seam pixels now under two pieces, and the
-	 * pieces that cover no art - and asserts every new piece covers art.
+	 * Reports seam overlap and artless mesh components after regeneration, asserting every new component covers art.
 	 *
-	 * @param PuppetModel      base        The rig before.
-	 * @param PuppetModel      after       The rig after.
-	 * @param List<DrawableId> drawableIds The regenerated drawables.
-	 * @param Function         decode      Decodes a tile's art.
-	 * @param Int              threshold   The alpha that counts as art.
+	 * @param PuppetModel      base        Rig before regeneration.
+	 * @param PuppetModel      after       Rig after regeneration.
+	 * @param List<DrawableId> drawableIds Regenerated drawable ids.
+	 * @param Function         decode      Tile decoder.
+	 * @param Int              threshold   Alpha threshold for opaque art.
 	 */
 	private fun reportSplitPieces(base: PuppetModel, after: PuppetModel, drawableIds: List<DrawableId>, decode: (AtlasTileId) -> DecodedImage?, threshold: Int) {
 		println("[generate-mesh]   split-piece seam: ${seamOverlapPixels(base, after, decode, threshold)} art pixel(s) now under two pieces' meshes that were under at most one")
@@ -226,8 +209,7 @@ class GeneratedMeshCmo3ExportGateTest {
 			println("[generate-mesh]     '${nameById[drawableId]}' (${drawableId.raw}): $count, old ${artlessBefore[drawableId]}")
 		}
 
-		// A glued vertex off the art is joined to it by the old triangles around it, and one no triangle
-		// used is carried rather than meshed around, so no piece of a new mesh is there for glue alone.
+		// Every component of a regenerated mesh must cover at least one opaque art pixel.
 		assertEquals(0, artlessAfter.values.sum(), "every piece of every new mesh covers art")
 	}
 
@@ -242,7 +224,7 @@ class GeneratedMeshCmo3ExportGateTest {
 	 */
 	private fun assertExportRoundTrip(file: File, prepared: PreparedCmo3Export, after: PuppetModel, drawableIds: List<DrawableId>) {
 		println("[generate-mesh]   export report: ${prepared.report.notices.map { notice -> notice::class.simpleName }}")
-		// A changed topology leaves the imported weld by definition, and a deform path of the file does not fit it.
+		// Topology changes intentionally emit WeldDivergence and DeformPathsDropped notices.
 		val unexpected =
 			prepared.report.notices.filterNot { notice ->
 				notice is ExportNotice.WeldDivergence || (notice is ExportNotice.UnsupportedChange && notice.reason is ExportNoticeReason.DeformPathsDropped)

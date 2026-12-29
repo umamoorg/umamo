@@ -34,9 +34,8 @@ import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 
 /**
- * Loose edges through the CMO3 export: a mesh with an edge across it and a line of edges off it is written with both, on
- * a fresh file and onto an opened one, skinned or not, and reads back as it was.  The exports are kept under
- * build/loose-edges for the shape gate and the official editor.
+ * Tests loose edges through fresh and reconcile CMO3 export (both unskinned and skinned).  Outputs
+ * are written under `build/loose-edges` for inspection in the official editor and shape gate.
  *
  * ```
  *   3 - 2
@@ -52,10 +51,10 @@ class Cmo3LooseEdgeExportTest {
 	private val withLine = meshOf(floatArrayOf(1f, 1f, 4f, 1f, 4f, 4f, 1f, 4f, 5.5f, 1f, 7f, 1f), intArrayOf(1, 4, 4, 5, 1, 3))
 	private val quadAlone = meshOf(floatArrayOf(1f, 1f, 4f, 1f, 4f, 4f, 1f, 4f), IntArray(0))
 
-	/** The bone carries two corners and the line's far end, and the parent the rest, so the line's last edge is on no segment. */
+	/** Bone covers vertices 2, 3, and 5; parent covers the rest, leaving the last loose edge spanning both. */
 	private val skin = SkinBinding(listOf(SkinInfluence(boneId, intArrayOf(2, 3, 5), floatArrayOf(1f, 0.5f, 1f), floatArrayOf(0f, 0f, -3f, 0f, 3f, -3f))))
 
-	/** What an export says of any drawable whose mesh was edited: nothing about its edges. */
+	/** Expected export notice for an edited mesh; does not mention loose edges. */
 	private val meshChanged = listOf<ExportNotice>(ExportNotice.WeldDivergence(listOf("Tail")))
 
 	/** The quad over [positions], and [looseEdges]. */
@@ -108,7 +107,8 @@ class Cmo3LooseEdgeExportTest {
 	private fun reopened(written: ByteArray): PuppetModel = Cmo3Import.importModelSource(assertIs<CModelSource>(Cmo3.read(written).root), liftSkinning = true).puppet
 
 	/**
-	 * Opens a file, changes its drawable, exports onto it, and holds what it reads back as to the change.
+	 * Opens [source], applies [change] to its drawable, exports back onto it, and asserts notices and
+	 * round-trip diff match expectations.
 	 *
 	 * @param ByteArray          source  The file.
 	 * @param String             name    What to keep the export as.
@@ -138,7 +138,7 @@ class Cmo3LooseEdgeExportTest {
 	/** The loose edges of the one drawable a file reads back as. */
 	private fun looseEdgesIn(written: ByteArray): IntArray = assertNotNull(reopened(written).drawables.single().mesh).looseEdges
 
-	/** The stored mesh lists the triangles' sides and then the loose edges, each at the priority of a drawn edge. */
+	/** The stored mesh lists triangle edges followed by loose edges, all with priority 30. */
 	@Test
 	fun aFreshFileHoldsTheEdges() {
 		val written = freshFile(puppet(withLine))
@@ -156,7 +156,7 @@ class Cmo3LooseEdgeExportTest {
 		exportedOnto(freshFile(puppet(quadAlone)), "LooseEdgesAdded", meshChanged) { drawable -> drawable.copy(mesh = withLine) }
 	}
 
-	/** An edge taken away or added between vertices the mesh keeps is a change on its own. */
+	/** Adding or removing loose edges without moving vertices still exports cleanly. */
 	@Test
 	fun anEdgeChangedAloneIsWritten() {
 		val changed = intArrayOf(1, 4, 2, 5)
@@ -170,7 +170,7 @@ class Cmo3LooseEdgeExportTest {
 		assertContentEquals(changed, looseEdgesIn(written))
 	}
 
-	/** The line runs from what the parent carries to what the bone does, so only the hidden mesh has its last edge. */
+	/** With the loose-edge chain split across parent and bone, only the hidden mesh retains the spanning edge. */
 	@Test
 	fun aLineThatFollowsTwoBonesComesBack() {
 		val onto = exportedOnto(freshFile(puppet(withLine)), "LooseEdgesSkinned", emptyList()) { drawable -> drawable.copy(skin = skin) }

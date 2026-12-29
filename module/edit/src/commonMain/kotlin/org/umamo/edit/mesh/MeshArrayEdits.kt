@@ -8,36 +8,28 @@ import org.umamo.runtime.model.DrawableMesh
 import org.umamo.runtime.model.PuppetModel
 
 /*
- * Mesh array edits: the copy-on-write folds that replace a drawable's rest shape (the canvas mesh plus the
- * keyform-space base, and under a skin where each influence's members rest) or its texture coordinates, one
- * drawable or many in one pass, and the session commits that record a finished modal gesture over them as ONE
- * undo step.  Copy-on-write at the mesh leaf: a new DrawableMesh shares every array it did not change, so a
- * prior snapshot's arrays are never mutated.
+ * Copy-on-write folds replacing drawable rest positions or texture UVs, plus session commit helpers
+ * that record a finished gesture as one undo step.  Replaced DrawableMesh instances share unchanged
+ * arrays so prior snapshots remain immutable.
  */
 
 /**
- * Returns a copy of [this] with the drawable [id]'s rest shape replaced by [rest] - both the canvas editable
- * mesh and the keyform-space base the deltas are measured from - sharing every other drawable and the rest
- * of the model.  The one-drawable form of the batch below, under its rules.
+ * Replaces drawable [id]'s rest positions and keyform-space base with [rest].
+ * Pass freshly built arrays (for example from [MeshTransforms]), not live mesh arrays.
  *
- * The caller must pass freshly built arrays (e.g. from [MeshTransforms]); never the live mesh arrays.
- *
- * @param DrawableId        id   The drawable whose mesh to retarget.
- * @param MeshRestPositions rest The new canvas mesh and base, each the current length.
- * @return PuppetModel The model with that mesh updated, or [this] if nothing changed.
+ * @param DrawableId        id   The drawable to update.
+ * @param MeshRestPositions rest New canvas positions and base of matching length.
+ * @return PuppetModel The updated model, or [this] if unchanged.
  */
 fun PuppetModel.withMeshPositions(id: DrawableId, rest: MeshRestPositions): PuppetModel = withMeshPositions(mapOf(id to rest))
 
 /**
- * Returns a copy of [this] with the drawable [id]'s texture UVs replaced by [newUvs], sharing every
- * other drawable and the rest of the model.  The positions and indices arrays are shared by reference,
- * so retargeting which atlas texels a mesh samples never disturbs its rest geometry.
+ * Replaces drawable [id]'s texture UVs with [newUvs], sharing positions and indices by reference.
+ * Pass a freshly built array (for example from [MeshTransforms]), not the live mesh array.
  *
- * The caller must pass a freshly built array (e.g. from [MeshTransforms]); never the live mesh array.
- *
- * @param DrawableId id     The drawable whose texture mapping to retarget.
- * @param FloatArray newUvs The new interleaved (u, v) atlas coordinates, same length as the current.
- * @return PuppetModel The model with that mesh's UVs updated, or [this] if nothing changed.
+ * @param DrawableId id     The drawable to update.
+ * @param FloatArray newUvs New interleaved (u, v) coordinates of matching length.
+ * @return PuppetModel The updated model, or [this] if unchanged.
  */
 fun PuppetModel.withMeshUvs(id: DrawableId, newUvs: FloatArray): PuppetModel {
 	val index = drawables.indexOfFirst { drawable -> drawable.id == id }
@@ -59,27 +51,20 @@ fun PuppetModel.withMeshUvs(id: DrawableId, newUvs: FloatArray): PuppetModel {
 }
 
 /**
- * Returns a copy of [this] with several drawables' rest shapes replaced at once - each the canvas editable
- * mesh and the keyform-space base the deltas are measured from, and under a skin where each influence's
- * members rest - in one pass over the drawables.
+ * Batch-replaces rest shapes for multiple drawables in one pass.  Keyform deltas remain untouched
+ * because they are measured relative to the base.  Returns [this] when nothing changed.
  *
- * No keyform delta is touched: a delta measured from the moved base moves with it, which is what keeps every
- * keyed shape following a rest-shape edit.  When nothing changes the same instance comes back, which is how
- * the session tells a no-op commit from an edit.
- *
- * @param Map<DrawableId, MeshRestPositions> restById Each drawable's new rest shape.
- * @return PuppetModel The model with those meshes updated, or [this] if nothing changed.
+ * @param Map<DrawableId, MeshRestPositions> restById New rest shape per drawable.
+ * @return PuppetModel The updated model, or [this] if unchanged.
  */
 fun PuppetModel.withMeshPositions(restById: Map<DrawableId, MeshRestPositions>): PuppetModel = withMeshEntries(restById) { drawable, mesh, rest -> drawable.restingAt(mesh, rest) }
 
 /**
- * This drawable resting at [rest]: its mesh over the new canvas mesh and base, and its skin's members where the
- * rest shape puts them.  An entry of another length than the mesh changes nothing, and neither does one that
- * holds the arrays the drawable already has.
+ * Returns this drawable updated with [rest], or [this] when lengths mismatch or array references are unchanged.
  *
  * @param DrawableMesh      mesh The drawable's mesh.
  * @param MeshRestPositions rest The new rest shape.
- * @return Drawable The moved drawable, or this one when nothing changes.
+ * @return Drawable The updated drawable, or [this] if unchanged.
  */
 private fun Drawable.restingAt(mesh: DrawableMesh, rest: MeshRestPositions): Drawable {
 	if (rest.positions.size != mesh.positions.size || rest.localPositions.size != mesh.localPositions.size) {
@@ -101,24 +86,20 @@ private fun Drawable.restingAt(mesh: DrawableMesh, rest: MeshRestPositions): Dra
 }
 
 /**
- * Returns a copy of [this] with several drawables' texture UVs replaced at once: the batch form of
- * [withMeshUvs], under the same rules as the positions batch.
+ * Batch-replaces texture UVs for multiple drawables in one pass.
  *
- * @param Map<DrawableId, FloatArray> newUvsById Each drawable's new interleaved (u, v) atlas coordinates.
- * @return PuppetModel The model with those meshes' UVs updated, or [this] if nothing changed.
+ * @param Map<DrawableId, FloatArray> newUvsById New interleaved (u, v) coordinates per drawable.
+ * @return PuppetModel The updated model, or [this] if unchanged.
  */
 fun PuppetModel.withMeshUvs(newUvsById: Map<DrawableId, FloatArray>): PuppetModel =
 	withMeshEntries(newUvsById) { drawable, mesh, uvs -> if (uvs === mesh.uvs || uvs.size != mesh.uvs.size) drawable else drawable.copy(mesh = mesh.withUvs(uvs)) }
 
 /**
- * The one pass both batch folds share: each meshed drawable named in [entriesById], at its first occurrence,
- * takes its entry through [rebuild], which answers with the drawable it was given when the entry changes nothing
- * it can apply.
+ * Applies [rebuild] once per meshed drawable named in [entriesById], returning [this] if no entry changed.
  *
- * @param Map<DrawableId, TEntry> entriesById The new values by drawable.
- * @param Function                rebuild     The drawable carrying the entry, or the drawable itself when the entry changes nothing:
- *   the arrays it already holds, or a length mismatch.
- * @return PuppetModel The edited model, or [this] if nothing changed.
+ * @param Map<DrawableId, TEntry> entriesById New values keyed by drawable id.
+ * @param Function                rebuild     Returns the updated drawable, or its input when unchanged.
+ * @return PuppetModel The updated model, or [this] if unchanged.
  */
 private inline fun <TEntry> PuppetModel.withMeshEntries(
 	entriesById: Map<DrawableId, TEntry>,
@@ -153,46 +134,40 @@ private inline fun <TEntry> PuppetModel.withMeshEntries(
 }
 
 /**
- * Commits a mesh-vertex edit (a finished modal G / S / R gesture) as ONE undo step: each session
- * drawable's rest shape (canvas mesh and keyform-space base) becomes its entry in [restByDrawable].
+ * Commits a mesh-vertex transform gesture as one undo step.
  *
- * @param MeshChange                         change         The edit descriptor (a [MeshChange.TransformVertices]).
- * @param Map<DrawableId, MeshRestPositions> restByDrawable Each edited drawable's committed rest shape.
+ * @param MeshChange                         change         The edit descriptor ([MeshChange.TransformVertices]).
+ * @param Map<DrawableId, MeshRestPositions> restByDrawable Committed rest shape per drawable.
  */
 fun EditorSession.commitMeshPositions(change: MeshChange, restByDrawable: Map<DrawableId, MeshRestPositions>) {
 	mutate(change) { current -> current.withMeshPositions(restByDrawable) }
 }
 
 /**
- * Commits an Object-mode transform of several drawables (a finished modal G / S / R gesture) as ONE undo
- * step: each drawable's rest shape (canvas mesh and keyform-space base) becomes its entry in
- * [restByDrawable].
+ * Commits an Object-mode drawable transform gesture as one undo step.
  *
- * @param MeshChange                         change         The edit descriptor (a [MeshChange.TransformObjects]).
- * @param Map<DrawableId, MeshRestPositions> restByDrawable Each moved drawable's committed rest shape.
+ * @param MeshChange                         change         The edit descriptor ([MeshChange.TransformObjects]).
+ * @param Map<DrawableId, MeshRestPositions> restByDrawable Committed rest shape per drawable.
  */
 fun EditorSession.commitObjectPositions(change: MeshChange, restByDrawable: Map<DrawableId, MeshRestPositions>) {
 	mutate(change) { current -> current.withMeshPositions(restByDrawable) }
 }
 
 /**
- * Commits an Object-mode transform that moves warps or bones - with or without drawables - as ONE undo step.  A
- * deformer's new forms come from the evaluator (each one mapped through its parent), which :edit cannot see, so the
- * caller hands over the whole transformed model and this records it.
+ * Commits a precomputed Object-mode transform involving warps or bones as one undo step.
  *
  * @param MeshChange.TransformObjects change      The edit descriptor.
- * @param PuppetModel                 transformed The model with every moved object in place.
+ * @param PuppetModel                 transformed The transformed model.
  */
 fun EditorSession.commitObjectTransform(change: MeshChange.TransformObjects, transformed: PuppetModel) {
 	mutate(change) { transformed }
 }
 
 /**
- * Commits a UV edit (a finished modal G / S / R gesture in the UV editor, or a Mirror command) as
- * ONE undo step: each edited drawable's texture coordinates become its entry in [newUvsByDrawable].
+ * Commits a UV edit gesture or mirror command as one undo step.
  *
- * @param MeshChange                  change           The edit descriptor (a [MeshChange.TransformUvs] or [MeshChange.MirrorUvs]).
- * @param Map<DrawableId, FloatArray> newUvsByDrawable Each edited drawable's committed atlas UVs.
+ * @param MeshChange                  change           The edit descriptor ([MeshChange.TransformUvs] or [MeshChange.MirrorUvs]).
+ * @param Map<DrawableId, FloatArray> newUvsByDrawable Committed atlas UVs per drawable.
  */
 fun EditorSession.commitMeshUvs(change: MeshChange, newUvsByDrawable: Map<DrawableId, FloatArray>) {
 	mutate(change) { current -> current.withMeshUvs(newUvsByDrawable) }

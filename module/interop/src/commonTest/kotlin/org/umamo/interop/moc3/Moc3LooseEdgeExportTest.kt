@@ -21,8 +21,8 @@ import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
 
 /**
- * Loose edges through the MOC3 export: the file has none, so a mesh with some is written byte for byte as one without,
- * and the report names every written drawable that has them in one notice.
+ * Tests that MOC3 export omits loose edges without altering other output bytes and reports every
+ * written drawable that has them in one notice.
  */
 class Moc3LooseEdgeExportTest {
 	private val stored = stripPuppet().withDerivedRenderRoot()
@@ -35,7 +35,7 @@ class Moc3LooseEdgeExportTest {
 			drawable.copy(mesh = DrawableMesh(mesh.positions, mesh.localPositions, mesh.uvs, mesh.indices, intArrayOf(0, mesh.vertexCount - 1)))
 		}
 
-	/** What an export of [edged] says beyond an export of [plain], once their files are held to be the same. */
+	/** Asserts [plain] and [edged] export identically and returns notices added by [edged]. */
 	private fun noticesBeyond(plain: PuppetModel, edged: PuppetModel, options: Moc3ExportOptions = Moc3ExportOptions.Default): List<ExportNotice> {
 		val withoutEdges = Moc3Export.toMocDocument(plain, MocVersion.V50, options = options)
 		val withEdges = Moc3Export.toMocDocument(edged, MocVersion.V50, options = options)
@@ -53,7 +53,7 @@ class Moc3LooseEdgeExportTest {
 		assertEquals(dropped("Strip[1]"), noticesBeyond(stored, stored.withEdgeOn(RIG_SEGMENT_TIP)))
 	}
 
-	/** A drawable the file leaves out loses nothing by its edges, and is not named for them. */
+	/** Omitted drawables drop no edges and are not named in the notice. */
 	@Test
 	fun aDrawableThatIsNotWrittenIsNotNamed() {
 		val edged = stored.withEdgeOn(RIG_ORIGINAL)
@@ -62,7 +62,7 @@ class Moc3LooseEdgeExportTest {
 		assertEquals(emptyList(), noticesBeyond(stored, edged, Moc3ExportOptions(exportHiddenDrawables = false)))
 	}
 
-	/** A skinned drawable is written as its segments, and named itself whether or not the mesh they are cut from is written too. */
+	/** A skinned drawable is named once even when its hidden mesh is omitted. */
 	@Test
 	fun aSkinnedDrawableIsNamedOnce() {
 		val lifted = liftSkinningChains(stored, listOf(stripChain(stored))).puppet

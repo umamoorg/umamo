@@ -15,15 +15,14 @@ import org.umamo.runtime.model.PuppetModel
 import org.umamo.storage.UmamoLog
 import kotlin.coroutines.cancellation.CancellationException
 
-/** How many tiles are read at once: enough to be quick, and few enough that their pixels do not add up in memory. */
+/** Concurrency cap for decoding clipboard tiles without spiking memory. */
 private const val TILES_READ_AT_ONCE = 4
 
 /**
- * The art of a copy as a paste into another document takes it.
+ * Decoded artwork prepared for pasting into another document.
  *
- * @property Map<AtlasTileId, CopiedTile>   tiles   What the paste goes by, for each tile that could be read, by the id it
- *   was copied with.
- * @property Map<AtlasTileId, DecodedImage> rasters Their pixels, by the id each has when it is pasted.
+ * @property Map<AtlasTileId, CopiedTile>   tiles   Tile metadata keyed by source tile id.
+ * @property Map<AtlasTileId, DecodedImage> rasters Decoded pixels keyed by destination tile id.
  */
 internal class CopiedArt(
 	val tiles: Map<AtlasTileId, CopiedTile>,
@@ -31,11 +30,11 @@ internal class CopiedArt(
 )
 
 /**
- * Reads the art of [copied], off the UI thread.
+ * Decodes all readable tiles from [copied] off the UI thread.
  *
  * @param PuppetModel      copied The copied objects' model.
- * @param SourceArtRasters art    The pixels of its tiles.
- * @return CopiedArt The art, without the tiles that have no usable pixels.
+ * @param SourceArtRasters art    The tile raster store.
+ * @return CopiedArt Decoded tiles, omitting any without usable pixels.
  */
 internal suspend fun copiedArtOf(copied: PuppetModel, art: SourceArtRasters): CopiedArt {
 	val fileById = copied.sources.associateBy { source -> source.id }
@@ -53,11 +52,11 @@ internal suspend fun copiedArtOf(copied: PuppetModel, art: SourceArtRasters): Co
 }
 
 /**
- * Reads something of each tile, a few at a time and off the UI thread.
+ * Runs [read] for each tile in parallel on a bounded worker pool.
  *
- * @param List<AtlasTileId> tileIds The tiles.
- * @param Function          read    Reads one, or gives null when it has no usable pixels.  Called from several threads.
- * @return Map<AtlasTileId, TRead> What was read, without the tiles there was nothing of or that failed.
+ * @param List<AtlasTileId> tileIds The tiles to process.
+ * @param Function          read    Thread-safe per-tile reader returning null when unavailable.
+ * @return Map<AtlasTileId, TRead> Results keyed by tile id, omitting nulls and failures.
  */
 internal suspend fun <TRead : Any> readTiles(tileIds: List<AtlasTileId>, read: (AtlasTileId) -> TRead?): Map<AtlasTileId, TRead> =
 	withContext(Dispatchers.Default.limitedParallelism(TILES_READ_AT_ONCE)) {

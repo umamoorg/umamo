@@ -6,10 +6,8 @@ import okio.IOException
 import okio.Path
 
 /**
- * The app's file foundation: where its config, data, and cache live (per-OS) and read/write over those locations.
- * The platform factories (`desktopAppStorage`, `androidAppStorage`) resolve the directories; everything
- * else is shared.  Backed by okio so one API covers desktop and Android - Kotlin's stdlib has no common
- * `File` type, and `java.io.File` is JVM-only.
+ * Platform-agnostic config, data, and cache file access backed by okio.
+ * Platform factories (`desktopAppStorage`, `androidAppStorage`) resolve the directories.
  */
 interface AppStorage {
 	/** Per-user config directory (small JSON: settings, keymaps, layout).  Parents created on write. */
@@ -19,8 +17,8 @@ interface AppStorage {
 	val dataDirectory: Path
 
 	/**
-	 * Per-user directory for files the app can do without.  The system may empty it at any time, and no backup has it.
-	 * On Android everything else is backed up, and one large file would push the settings out of that backup.
+	 * Directory for disposable files excluded from backups and eligible for system eviction.
+	 * Keeping large cache files here avoids crowding settings out of Android backups.
 	 */
 	val cacheDirectory: Path
 
@@ -50,12 +48,12 @@ interface AppStorage {
 	fun readBytes(path: Path): ByteArray?
 
 	/**
-	 * Replaces [path] with [bytes] as a whole, creating parent directories as needed: whoever reads it meanwhile, another
-	 * running editor included, gets the old contents or the new ones, and never a part.
+	 * Atomically replaces [path] with [bytes], creating parent directories as needed.
+	 * Concurrent readers see either the old or the new contents.
 	 *
 	 * @param Path      path  The destination file.
 	 * @param ByteArray bytes The complete contents.
-	 * @throws IOException When they cannot be written.  What was there is still there.
+	 * @throws IOException If writing fails; any existing file is left intact.
 	 */
 	fun writeBytes(path: Path, bytes: ByteArray)
 
@@ -66,10 +64,10 @@ interface AppStorage {
 	fun list(directory: Path): List<Path>
 
 	/**
-	 * Deletes a file.
+	 * Deletes [path].
 	 *
-	 * @param Path path The file.
-	 * @return Boolean Whether it is gone, true too if it was never there.  Windows keeps a file that is open somewhere.
+	 * @param Path path The file to delete.
+	 * @return Boolean True if the file is gone (including when it did not exist); false on IO error such as an open handle on Windows.
 	 */
 	fun delete(path: Path): Boolean
 
@@ -81,11 +79,9 @@ interface AppStorage {
 }
 
 /**
- * okio-backed [AppStorage]: directories come from the platform factory; IO goes through the supplied
- * [fileSystem] - the real one on a device, or okio's `FakeFileSystem` in tests (so settings logic is
- * testable with no real disk).
+ * okio-backed [AppStorage] over [fileSystem] (real filesystem in production, `FakeFileSystem` in tests).
  *
- * @property FileSystem fileSystem      The filesystem to read/write through.
+ * @property FileSystem fileSystem      The filesystem to read and write through.
  * @property Path       configDirectory Resolved config directory.
  * @property Path       dataDirectory   Resolved data directory.
  * @property Path       cacheDirectory  Resolved cache directory.
@@ -116,7 +112,7 @@ class OkioAppStorage(
 		return try {
 			fileSystem.read(path) { readByteArray() }
 		} catch (failure: FileNotFoundException) {
-			// Another editor may delete it in between.  A file that is still there could not be opened.
+			// Concurrent deletion between exists() and read() surfaces as FileNotFoundException.
 			if (fileSystem.exists(path)) {
 				throw failure
 			}

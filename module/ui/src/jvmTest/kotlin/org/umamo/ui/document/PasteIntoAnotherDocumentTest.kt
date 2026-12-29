@@ -50,10 +50,9 @@ import kotlin.test.assertSame
 import kotlin.test.assertTrue
 
 /**
- * Pasting art of one document into another, and what the other then saves, reloads, and exports.  Every document of
- * imported artwork calls its first file art-0, so the two have the same tile and file ids for different art.
+ * Tests pasting art across documents with colliding default source/tile ids (`art-0`) and verifying save, reload, and export.
  *
- * Each layer is of one color, which is what tells the art apart.
+ * Each layer uses a distinct solid color byte to identify its artwork.
  */
 class PasteIntoAnotherDocumentTest {
 	@get:Rule
@@ -72,7 +71,7 @@ class PasteIntoAnotherDocumentTest {
 	private suspend fun documentOf(art: InMemoryArt, path: String): PuppetDocument =
 		assertIs<PuppetDocument>(assertIs<DocumentLoad.Loaded>(buildArtDocument(art, FileKind.Psd, path.substringAfterLast('/'), path, options)).document)
 
-	/** What Copy keeps of [document]'s drawables of these names. */
+	/** Copies the named drawables from [document]. */
 	private fun copyOf(document: PuppetDocument, vararg names: String): EditorClipboard = copyOf(document, document.puppet, *names)
 
 	private fun copyOf(document: PuppetDocument, model: PuppetModel, vararg names: String): EditorClipboard {
@@ -87,7 +86,7 @@ class PasteIntoAnotherDocumentTest {
 
 	private fun inDocument(block: suspend OpenDocumentWindow.() -> Unit) = inDocument({ documentOf(here, "/here/here.psd") }, block)
 
-	/** This document as a file of its own, opened. */
+	/** Saves the document and reopens it as a `.uma`. */
 	private suspend fun OpenDocumentWindow.reopenedUma(): PuppetDocument = save().let { file -> opened(file.readBytes(), file.name, file.path) }
 
 	private suspend fun OpenDocumentWindow.reopenedCmo3(): PuppetDocument = opened(export(), "exported.cmo3", "/exported.cmo3")
@@ -105,11 +104,11 @@ class PasteIntoAnotherDocumentTest {
 
 	private fun OpenDocumentWindow.pastedTileOf(name: String): AtlasTileId = assertNotNull(drawable(session.model.value, name).atlasTileId)
 
-	/** The color each drawable shows, by its name, from the tiles. */
+	/** Returns each drawable's solid color byte read from its tile raster. */
 	private fun colorsIn(document: PuppetDocument, model: PuppetModel = document.puppet): Map<String, Int?> =
 		model.drawables.associate { drawable -> drawable.name to valueIn(document.artRasters, assertNotNull(drawable.atlasTileId, drawable.name)) }
 
-	/** The color each drawable shows, by its name, from the page pixel in the middle of its art; null for one the viewport finds no page for. */
+	/** Returns each drawable's color byte sampled at the midpoint of its atlas page UVs, or null if unbound. */
 	private fun colorsOnPages(model: PuppetModel, textures: PuppetTextures): Map<String, Int?> =
 		model.drawables.associate { drawable ->
 			val page = atlasPageIndexFor(drawable, textures)?.let(textures.atlases::get) ?: return@associate drawable.name to null
@@ -123,7 +122,7 @@ class PasteIntoAnotherDocumentTest {
 	@Test
 	fun pastedArtIsSavedOverAFileThatHasItsOldId() =
 		inDocument {
-			// The file holds the document's own art-0/lyid:1 before the paste.
+			// Seed the file on disk with the target document's own art-0/lyid:1 before pasting.
 			save()
 			paste(copyOf(documentOf(there, "/there/there.psd"), "Arm", "Head"))
 
@@ -138,7 +137,7 @@ class PasteIntoAnotherDocumentTest {
 			assertEquals(model.sources, reopened.puppet.sources)
 		}
 
-	/** An art store that outlives its document has PNGs in place of the document's own rasters. */
+	/** Released documents replace their raster stores with standalone PNGs. */
 	@Test
 	fun artIsPastedAfterItsDocumentClosed() =
 		inDocument {
@@ -171,7 +170,7 @@ class PasteIntoAnotherDocumentTest {
 			assertEquals(1, colorsIn(reopenedUma())["Arm"], "the pixels are still here for a redo")
 		}
 
-	/** Reload adds every new layer of a file, and to this document nearly the whole file is new. */
+	/** Reloading a source with pasted subset layers updates only the pasted layers without adding unrelated layers. */
 	@Test
 	fun aReloadRefreshesThePastedArtAndAddsNoOtherLayer() =
 		inDocument {
@@ -202,7 +201,7 @@ class PasteIntoAnotherDocumentTest {
 
 	private val smile = Parameter(ParameterId("Smile"), "Smile", 0f, 1f, 0f)
 
-	/** This model with the drawable of this name keyed on Smile, which it lists. */
+	/** Returns a copy of this model with the named drawable keyed on [smile]. */
 	private fun PuppetModel.withSmileOn(name: String): PuppetModel =
 		copy(
 			parameters = parameters + smile,
@@ -217,7 +216,7 @@ class PasteIntoAnotherDocumentTest {
 				},
 		)
 
-	/** Nothing is packed again for the other parameter, and what is saved and exported is the paste as it is now. */
+	/** Remapping pasted parameters preserves existing atlas page bindings across save and export. */
 	@Test
 	fun aPasteKeyedAnewKeepsItsArtOnThePages() =
 		inDocument {
@@ -248,7 +247,7 @@ class PasteIntoAnotherDocumentTest {
 			assertSame(before, session.model.value)
 		}
 
-	/** The art is on a page already, so nothing is packed and the pages stay the ones they were. */
+	/** Pasting identical art a second time reuses existing atlas pages. */
 	@Test
 	fun aSecondPasteShowsItsArt() =
 		inDocument {
@@ -292,7 +291,7 @@ class PasteIntoAnotherDocumentTest {
 			assertEquals(mapOf<String, Int?>("Arm" to 1, "Leg" to 2, "Head" to 3, "Arm.001" to 1), colorsOnScreen())
 		}
 
-	/** The file was saved after its arm was deleted, so what it was opened with has no drawable over that art. */
+	/** Verifies art remains visible when reopening a file saved after deleting its drawable. */
 	@Test
 	fun artNoDrawableOfTheDocumentShowsIsShownAgain() =
 		runBlocking {
@@ -303,7 +302,7 @@ class PasteIntoAnotherDocumentTest {
 				files = listOf(reopenedUma(), reopenedCmo3())
 			}
 
-			// An opened CMO3 saved as it is keeps the pages it came with, where other files have theirs made on opening.
+			// Re-saving an opened CMO3 retains its stored pages; other documents derive pages on open.
 			OpenDocumentWindow(files.last(), this, temporaryFolder.root).whileOpen { files += reopenedUma() }
 			assertEquals(listOf(false, true), files.filterIsInstance<UmaDocument>().map { file -> file.storedPages != null }, "probe: one of each")
 
@@ -317,7 +316,7 @@ class PasteIntoAnotherDocumentTest {
 			}
 		}
 
-	/** The repack makes pages while the arm is deleted, so they are of a puppet without it. */
+	/** Verifies art pasted back after a repack while deleted is visible. */
 	@Test
 	fun artPastedBackAfterARepackIsShown() =
 		inDocument({ documentOf(there, "/there/there.psd") }) {
@@ -336,7 +335,7 @@ class PasteIntoAnotherDocumentTest {
 
 	private fun positionsOf(model: PuppetModel, name: String): FloatArray = assertNotNull(drawable(model, name).mesh).positions
 
-	/** The pasted art is somewhere else than its file has it, and stays as far from there after a reload. */
+	/** Reloading preserves the pasted canvas offset. */
 	@Test
 	fun aReloadLeavesPastedArtWhereItWasPasted() =
 		runBlocking {
@@ -363,7 +362,7 @@ class PasteIntoAnotherDocumentTest {
 					val model = session.model.value
 					val inItsOwn = assertNotNull(original)
 					val expected = positionsOf(inItsOwn, "Arm")
-					// The world origins are the centers of a 164 x 104 and a 64 x 64 canvas.
+					// Offset between centers of the 164x104 and 64x64 canvases.
 					assertContentEquals(FloatArray(expected.size) { component -> expected[component] + if (component % 2 == 0) 50f else 20f }, positionsOf(model, "Arm"), case)
 					assertContentEquals(artCoordinatesOf(inItsOwn, "Arm"), artCoordinatesOf(model, "Arm"), case)
 					assertEquals(9, valueOf(pastedTileOf("Arm")), case)
@@ -398,7 +397,7 @@ class PasteIntoAnotherDocumentTest {
 			assertSame(model, session.model.value)
 		}
 
-	/** The copied model with one drawable's art from no file, as art put together from several layers is. */
+	/** Detaches source provenance from the named drawable's tile to simulate composite art. */
 	private fun PuppetModel.withoutFileFor(name: String): PuppetModel {
 		val tileId = drawable(this, name).atlasTileId
 
@@ -444,10 +443,7 @@ class PasteIntoAnotherDocumentTest {
 			OpenDocumentWindow(opened(assertNotNull(bytes), "here.cmo3", "/here.cmo3"), this, temporaryFolder.root).whileOpen { assertExportsWithPastedArt() }
 		}
 
-	/**
-	 * The file still lists the layer, and an export writes the pixels it has for a listed layer.  The document has no
-	 * other word on them, so art pasted over that layer must not be taken for it.
-	 */
+	/** Repainted art pasted for a layer still listed without a hash in an opened CMO3 exports the pasted pixels. */
 	@Test
 	fun repaintedArtOfALayerAnOpenedCmo3StillListsIsExportedRepainted() =
 		runBlocking {
@@ -480,7 +476,7 @@ class PasteIntoAnotherDocumentTest {
 			assertEquals(mapOf<String, Int?>("Hat" to 7, "Shoe" to 8, "Arm" to 1, "Head" to 3), colorsOnPages(reopened.puppet, reopened.textures))
 		}
 
-	/** Both documents imported one file, so the paste brings no art. */
+	/** When both documents reference the same source file, pasting shares the existing tile without duplicating art. */
 	@Test
 	fun artOfAFileBothDocumentsHaveIsSharedAndExported() =
 		inDocument({ documentOf(there, "/there/there.psd") }) {

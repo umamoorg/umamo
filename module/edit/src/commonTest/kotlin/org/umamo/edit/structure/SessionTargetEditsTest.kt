@@ -18,13 +18,11 @@ import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 /**
- * Session-level tests for the target toggles in SessionTargetEdits.kt: rename, visibility, selectable, and
- * the subtree variants - each one undo step, each scrubbing exactly the entities the outliner shows.
+ * Verifies session-level target toggles (rename, visibility, selectable) and their subtree
+ * variants, ensuring each commits as one undo step over the outliner subtree.
  */
 class SessionTargetEditsTest {
-	/**
-	 * Renaming a target through the session is one undoable, dirtying step; undo restores the old name.
-	 */
+	/** Renaming a target commits as one undoable, dirtying step. */
 	@Test
 	fun renameTargetIsOneUndoStep() {
 		val session = EditorSession(model())
@@ -42,9 +40,7 @@ class SessionTargetEditsTest {
 		assertEquals("Warp", session.model.value.deformers.first { it.id == DeformerId("w") }.name)
 	}
 
-	/**
-	 * A blank rename is ignored (no step, no name change), and renaming to the current name is a no-op.
-	 */
+	/** Blank and no-op renames record no undo step. */
 	@Test
 	fun blankOrNoOpRenameRecordsNothing() {
 		val session = EditorSession(model())
@@ -56,9 +52,7 @@ class SessionTargetEditsTest {
 		assertEquals("A", session.model.value.parts.first { it.id == PartId("a") }.name)
 	}
 
-	/**
-	 * toggleVisibility flips one target's eye as one step, a deformer's included.
-	 */
+	/** toggleVisibility flips one target's visibility as a single undo step, including deformers. */
 	@Test
 	fun toggleVisibilityTargetFlipsOneEntity() {
 		val session = EditorSession(model())
@@ -78,7 +72,7 @@ class SessionTargetEditsTest {
 		assertFalse(session.canUndo.value)
 	}
 
-	/** With others along, all of them get the state the target gets, whatever they had, as one step. */
+	/** Multi-target toggles apply the clicked target's new state uniformly as one step. */
 	@Test
 	fun togglingATargetWithOthersLeavesThemAlike() {
 		val session = EditorSession(model().withDrawableVisibility(DrawableId("d"), false).withDrawableSelectable(DrawableId("d"), false))
@@ -99,10 +93,7 @@ class SessionTargetEditsTest {
 		assertFalse(session.canUndo.value, "each was one step")
 	}
 
-	/**
-	 * toggleSelectable flips a part/drawable/deformer selectability as one step; undo restores it, and the
-	 * model exposes the flag through selectableOf.
-	 */
+	/** toggleSelectable flips selectability for any target kind as one undo step. */
 	@Test
 	fun toggleSelectableFlipsAnyTargetKind() {
 		val session = EditorSession(model())
@@ -120,11 +111,7 @@ class SessionTargetEditsTest {
 		assertTrue(session.model.value.deformers.first { it.id == DeformerId("w") }.isSelectable)
 	}
 
-	/**
-	 * subtreeTargets mirrors the outliner's tree: a part yields its descendant parts plus their drawables,
-	 * a deformer yields nested deformers only (never the drawables bound via parentDeformerId), a drawable
-	 * is a leaf, and a malformed parent cycle still terminates with each deformer yielded once.
-	 */
+	/** subtreeTargets follows the outliner hierarchy and terminates cleanly on parent cycles. */
 	@Test
 	fun subtreeTargetsEnumeratesWhatTheOutlinerShows() {
 		val fixture = deleteModel()
@@ -173,11 +160,7 @@ class SessionTargetEditsTest {
 		)
 	}
 
-	/**
-	 * A Shift+Click subtree selectable toggle covers the part, its descendant parts, and their drawables as
-	 * ONE undo step - a single undo restores the whole cascade - while everything outside the subtree is
-	 * untouched.
-	 */
+	/** Shift+Click subtree selectable toggle updates the part subtree as one undo step. */
 	@Test
 	fun toggleSelectableSubtreeIsOneUndoStepOverThePartSubtree() {
 		val session = EditorSession(deleteModel())
@@ -204,11 +187,7 @@ class SessionTargetEditsTest {
 		assertFalse(session.canUndo.value, "the whole cascade was one step")
 	}
 
-	/**
-	 * The subtree toggle sets a uniform value (Blender parity), not a per-node flip: with d2 already
-	 * unselectable, toggling on A drives ALL subtree entities to the clicked node's flipped state, and a
-	 * second toggle brings them all back together.
-	 */
+	/** Subtree toggle applies the clicked node's flipped state uniformly rather than inverting each child. */
 	@Test
 	fun toggleSelectableSubtreeUnifiesMixedInitialStates() {
 		val session = EditorSession(deleteModel().withDrawableSelectable(DrawableId("d2"), false))
@@ -228,10 +207,7 @@ class SessionTargetEditsTest {
 		assertTrue(allOn.drawables.first { it.id == DrawableId("d2") }.isSelectable)
 	}
 
-	/**
-	 * A subtree toggle on a deformer covers its nested deformers only - the drawables bound to them via
-	 * parentDeformerId live under their parts in the outliner and stay untouched.
-	 */
+	/** Deformer subtree toggle covers nested deformers only, leaving bound drawables untouched. */
 	@Test
 	fun toggleSelectableSubtreeOnDeformerCoversNestedDeformersOnly() {
 		val session = EditorSession(deleteModel())
@@ -249,10 +225,7 @@ class SessionTargetEditsTest {
 		assertFalse(session.canUndo.value)
 	}
 
-	/**
-	 * The visibility subtree toggle hides the part subtree's parts and drawables as one step, leaving the
-	 * deformers alone; on a deformer it hides the deformer and its nested deformers as one step.
-	 */
+	/** Visibility subtree toggle updates the outliner subtree as one undo step. */
 	@Test
 	fun toggleVisibilitySubtreeHidesTheOutlinerSubtree() {
 		val session = EditorSession(deleteModel())
@@ -283,9 +256,7 @@ class SessionTargetEditsTest {
 		assertFalse(session.canUndo.value, "the deformer subtree was one step")
 	}
 
-	/**
-	 * On a drawable (a leaf) the subtree toggles degenerate to plain single-entity toggles.
-	 */
+	/** Subtree toggles on a drawable leaf act as plain single-target toggles. */
 	@Test
 	fun toggleSubtreeOnDrawableIsAPlainSingleToggle() {
 		val session = EditorSession(deleteModel())
@@ -307,12 +278,7 @@ class SessionTargetEditsTest {
 		assertFalse(session.canUndo.value, "each leaf toggle was exactly one step")
 	}
 
-	/**
-	 * Hide Unselected with one drawable selected hides each unselected branch at its topmost node, as one
-	 * step: the sibling part B and the other root part T each get one flag, their contents keep theirs, and
-	 * the selection's ancestors R and A stay shown.  The partless deformers w and w2 are hidden too, each by
-	 * its own eye.
-	 */
+	/** Hide Unselected hides each topmost unselected branch and partless deformer in one step. */
 	@Test
 	fun hideUnselectedHidesTheTopmostUnselectedBranches() {
 		val model = deleteModel()
@@ -337,9 +303,7 @@ class SessionTargetEditsTest {
 		assertTrue(session.deformerVisible("w") && session.deformerVisible("w2"))
 	}
 
-	/**
-	 * A selected part keeps its whole subtree as it is, an eye already off inside it included.
-	 */
+	/** A selected part preserves its subtree visibility flags as-is. */
 	@Test
 	fun hideUnselectedLeavesASelectedPartsContentsAlone() {
 		val model = deleteModel().withDrawableVisibility(DrawableId("d2"), false)
@@ -347,11 +311,7 @@ class SessionTargetEditsTest {
 		assertEquals(listOf(SelectionTarget.Part(PartId("T")), SelectionTarget.Deformer(DeformerId("w")), SelectionTarget.Deformer(DeformerId("w2"))), model.unselectedBranches(setOf(SelectionTarget.Part(PartId("A")))))
 	}
 
-	/**
-	 * A selected deformer keeps its part and the parts above it shown, so its lattice stays drawn, while the
-	 * part's unselected art is hidden, and so is the deformer nested in it: a deformer hides nothing under it,
-	 * so w2 takes its own eye.
-	 */
+	/** A selected deformer keeps its owning part chain visible while hiding unselected siblings and children. */
 	@Test
 	fun hideUnselectedKeepsASelectedDeformersPartShown() {
 		val base = deleteModel()
@@ -369,9 +329,7 @@ class SessionTargetEditsTest {
 		)
 	}
 
-	/**
-	 * A branch whose eye is already off is neither listed nor entered, so its contents are untouched.
-	 */
+	/** Already-hidden branches are skipped without modifying their children. */
 	@Test
 	fun hideUnselectedSkipsAnAlreadyHiddenBranch() {
 		val model = deleteModel().withPartVisibility(PartId("T"), false)
@@ -379,10 +337,7 @@ class SessionTargetEditsTest {
 		assertEquals(listOf(SelectionTarget.Part(PartId("B")), SelectionTarget.Deformer(DeformerId("w")), SelectionTarget.Deformer(DeformerId("w2"))), model.unselectedBranches(setOf(SelectionTarget.Drawable(DrawableId("d1")))))
 	}
 
-	/**
-	 * A deformer whose part Hide Unselected hides keeps its own eye, as a hidden part's contents do; only a
-	 * deformer still shown after the part branches are hidden is listed.
-	 */
+	/** Deformers inside an already-hidden part branch keep their own visibility flags. */
 	@Test
 	fun hideUnselectedLeavesADeformerItsHiddenPartAlreadyHides() {
 		val base = deleteModel()
@@ -400,9 +355,7 @@ class SessionTargetEditsTest {
 		)
 	}
 
-	/**
-	 * A deformer whose own eye is already off is not listed again.
-	 */
+	/** Already-hidden deformers are not listed again. */
 	@Test
 	fun hideUnselectedSkipsAnAlreadyHiddenDeformer() {
 		val model = deleteModel().withDeformerVisibility(DeformerId("w"), false)
@@ -413,10 +366,7 @@ class SessionTargetEditsTest {
 		)
 	}
 
-	/**
-	 * With nothing selected, or a selection naming only objects that are gone, there is nothing to keep, so
-	 * nothing is hidden and no step is recorded.
-	 */
+	/** Empty or stale selections hide nothing and record no undo step. */
 	@Test
 	fun hideUnselectedWithNothingToKeepRecordsNothing() {
 		val session = EditorSession(deleteModel())
@@ -433,10 +383,7 @@ class SessionTargetEditsTest {
 		assertTrue(session.partVisible("R") && session.partVisible("T"))
 	}
 
-	/**
-	 * Unhide All turns on every part's, drawable's, and deformer's eye as one step and leaves the selection
-	 * alone; with nothing hidden it records nothing.
-	 */
+	/** Unhide All restores every target's visibility in one step without changing selection. */
 	@Test
 	fun unhideAllShowsEverythingAsOneStep() {
 		val hidden =
@@ -467,14 +414,14 @@ class SessionTargetEditsTest {
 		assertFalse(session.partVisible("B") || session.drawableVisible("d2") || session.drawableVisible("d3") || session.deformerVisible("w2"))
 	}
 
-	/** Whether part [rawId]'s own eye is on. */
+	/** Whether part [rawId] is visible. */
 	private fun EditorSession.partVisible(rawId: String): Boolean = model.value.parts.first { part -> part.id == PartId(rawId) }.isVisible
 
-	/** Whether drawable [rawId]'s own eye is on. */
+	/** Whether drawable [rawId] is visible. */
 	private fun EditorSession.drawableVisible(rawId: String): Boolean =
 		model.value.drawables.first { drawable -> drawable.id == DrawableId(rawId) }.isVisible
 
-	/** Whether deformer [rawId]'s own eye is on. */
+	/** Whether deformer [rawId] is visible. */
 	private fun EditorSession.deformerVisible(rawId: String): Boolean =
 		model.value.deformers.first { deformer -> deformer.id == DeformerId(rawId) }.isVisible
 

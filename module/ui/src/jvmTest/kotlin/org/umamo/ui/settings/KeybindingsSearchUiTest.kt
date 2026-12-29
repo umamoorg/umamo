@@ -60,25 +60,21 @@ import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 
 /**
- * Drives the keybindings page's search with real input under the shell's real modal ladder: a typed query opens a
- * folded card and hides what does not match, and the record button looks a pressed chord up without the ladder
- * taking the press for Preferences.
+ * Verifies keybindings search filtering and chord recording under the modal key ladder.
  *
- * Two commands sit on two cards: the grab command under Transform, bound to Ctrl+S and then F4, and the settings
- * command under Edit, unbound.  Every lookup goes by the string the page renders, read in composition, so a reworded
- * string never breaks one.
+ * Looks up controls by their resolved resource strings so wording changes do not break tests.
  */
 @OptIn(ExperimentalTestApi::class)
 class KeybindingsSearchUiTest {
 	/**
-	 * The page's text as the running locale renders it.
+	 * Localized strings rendered by the keybindings page.
 	 *
-	 * @property String grab          The bound command's title.
-	 * @property String settings      The unbound command's title.
-	 * @property String editHeading   The heading of the unbound command's card.
-	 * @property String unbound       What an unbound command's chip reads.
-	 * @property String record        The record button's label.
-	 * @property String pressShortcut What an armed chip, and the cover over a recording search, reads.
+	 * @property String grab          Bound command title.
+	 * @property String settings      Unbound command title.
+	 * @property String editHeading   Heading of the Edit category card.
+	 * @property String unbound       Unbound chip label.
+	 * @property String record        Record button label.
+	 * @property String pressShortcut Capture prompt label.
 	 */
 	private class PageLabels(
 		val grab: String,
@@ -90,13 +86,13 @@ class KeybindingsSearchUiTest {
 	)
 
 	/**
-	 * Mounts the page under a root that routes keys through the modal ladder, with Preferences marked open.
+	 * Mounts the keybindings page under a root that previews keys through [handleModalKeyLadder].
 	 *
-	 * @param ComposeUiTest        test        The running UI test.
-	 * @param ShellOverlayState    overlays    The shell's overlay state.
-	 * @param KeyCaptureController keyCapture  The capture controller the ladder and the page share.
-	 * @param Function             beforeMount Prepares the settings before the page reads them (a fold, say).
-	 * @return PageLabels The page's text, for the lookups.
+	 * @param ComposeUiTest        test        Running UI test.
+	 * @param ShellOverlayState    overlays    Shell overlay state.
+	 * @param KeyCaptureController keyCapture  Shared capture controller.
+	 * @param Function             beforeMount Hook to modify settings before composition.
+	 * @return PageLabels Resolved strings for node lookup.
 	 */
 	private fun mount(
 		test: ComposeUiTest,
@@ -181,7 +177,7 @@ class KeybindingsSearchUiTest {
 		test.waitForIdle()
 	}
 
-	/** A typed query forces the folded card it matches open and hides every row that does not match. */
+	/** A typed query expands matching folded cards and hides non-matching rows. */
 	@Test
 	fun aQueryOpensAFoldedCardAndHidesTheRest() {
 		runComposeUiTest {
@@ -221,7 +217,7 @@ class KeybindingsSearchUiTest {
 		}
 	}
 
-	/** The record button takes the next press as the chord to look up, and the page narrows to what it runs. */
+	/** Recording a chord filters to the bound command without closing Preferences. */
 	@Test
 	fun aRecordedChordNarrowsToTheCommandItRuns() {
 		runComposeUiTest {
@@ -242,7 +238,7 @@ class KeybindingsSearchUiTest {
 		}
 	}
 
-	/** A typed query for a command's second chord finds the command, every chord of it shown. */
+	/** A typed query matching a secondary chord shows the command with all of its chords. */
 	@Test
 	fun aQueryMatchesASecondChord() {
 		runComposeUiTest {
@@ -258,7 +254,7 @@ class KeybindingsSearchUiTest {
 		}
 	}
 
-	/** A recorded press of a command's second chord narrows to that command, every chord of it shown. */
+	/** Recording a secondary chord filters to the command with all of its chords shown. */
 	@Test
 	fun aRecordedSecondChordNarrowsToItsCommand() {
 		runComposeUiTest {
@@ -275,16 +271,12 @@ class KeybindingsSearchUiTest {
 
 			onNodeWithText(labels.grab, useUnmergedTree = true).assertExists()
 			onNodeWithText(labels.settings, useUnmergedTree = true).assertDoesNotExist()
-			// The field reads F4 now, so the first chord's chip is what shows the row is whole.
+			// The search field displays F4 now; verify the first chord chip remains visible.
 			onNodeWithText(formatAccelerator(parseKeyChord("primary+KeyS")!!), useUnmergedTree = true).assertExists()
 		}
 	}
 
-	/**
-	 * While it records, the search field is covered whole by the armed face, and a click on that cover reaches
-	 * nothing: the recording stays armed and the next press is still the chord looked up.  A click that got through
-	 * to the field would take the keyboard there and strand the recording.
-	 */
+	/** Clicking the recording overlay keeps capture armed instead of focusing the search field behind it. */
 	@Test
 	fun aClickOnTheRecordingCoverKeepsRecording() {
 		runComposeUiTest {
@@ -310,7 +302,7 @@ class KeybindingsSearchUiTest {
 		}
 	}
 
-	/** A recording armed while the search field holds the keyboard takes it from the field and still captures. */
+	/** Starting capture while the search field is focused steals focus without cancelling capture. */
 	@Test
 	fun aRecordingArmedFromTheFocusedFieldStillCaptures() {
 		runComposeUiTest {
@@ -332,7 +324,7 @@ class KeybindingsSearchUiTest {
 		}
 	}
 
-	/** Escape while recording cancels the recording, not Preferences, and leaves the list as it was. */
+	/** Escape cancels chord recording without closing Preferences. */
 	@Test
 	fun escapeWhileRecordingCancelsItAndLeavesPreferencesOpen() {
 		runComposeUiTest {
@@ -355,7 +347,7 @@ class KeybindingsSearchUiTest {
 		}
 	}
 
-	/** Arming a row's chip ends a recording, so the next press rebinds the row rather than searching. */
+	/** Arming a row chip ends search recording so the next press rebinds the row. */
 	@Test
 	fun armingAChipEndsARecording() {
 		runComposeUiTest {

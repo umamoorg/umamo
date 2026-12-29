@@ -14,11 +14,11 @@ import kotlin.test.assertFailsWith
 import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 
-/** Two running editors need not be of the same version. */
+/** Verifies clipboard compatibility across editor versions. */
 class ClipboardFileVersionTest {
 	private val rig = StructureTestRig
 
-	/** What this version would drop could be what the objects need, so none of them is pasted. */
+	/** Unknown required entries are rejected so objects are not pasted with missing data. */
 	@Test
 	fun copiedObjectsThisVersionCannotReadInFullAreRefused() =
 		runBlocking {

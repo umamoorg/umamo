@@ -93,7 +93,7 @@ class PuppetExportTexturesTest {
 
 	@Test
 	fun aDrawableOverATileTakesTheTilesPage() {
-		// The two disagree when the set is older than the drawable: the id was a deleted drawable's before.
+		// Tile page wins over stale drawable-id mapping when an id was reused after deletion.
 		val textures = PuppetTextures(emptyList(), mapOf("A" to 0), premultipliedAlpha = false, atlasIndexByTileId = mapOf(AtlasTileId("arm") to 3))
 		val bound = withTexturePagesFrom(modelOf(drawable("A").copy(atlasTileId = AtlasTileId("arm")), drawable("New").copy(atlasTileId = AtlasTileId("arm"))), textures)
 

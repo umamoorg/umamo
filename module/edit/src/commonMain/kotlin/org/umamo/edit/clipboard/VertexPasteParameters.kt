@@ -5,23 +5,23 @@ import org.umamo.edit.ParameterChoice
 import org.umamo.edit.choiceValue
 
 /*
- * A paste of vertices into a mesh they were not copied from, on the operation settings strip.
+ * Operation settings strip definitions for pasting vertices onto another mesh.
  */
 
-/** The parameter keys the rows of a paste of vertices carry. */
+/** Parameter keys for vertex-paste settings rows. */
 object VertexPasteParameterKeys {
-	/** The Existing Mesh row: what happens to the mesh that is pasted into. */
+	/** Existing Mesh row: whether pasted vertices append to or replace the target mesh. */
 	const val EXISTING_MESH = "pasteVertices.existingMesh"
 
-	/** The label-key prefix of the row's choices; the choice's [ExistingMesh.choiceKey] follows it. */
+	/** Label-key prefix for Existing Mesh choices; followed by [ExistingMesh.choiceKey]. */
 	const val EXISTING_MESH_CHOICE_PREFIX = "pasteVertices.existingMesh."
 }
 
 /**
- * The strip's row for a paste of vertices: Existing Mesh.
+ * Builds the Existing Mesh row for the vertex-paste settings strip.
  *
- * @param ExistingMesh existingMesh What happens to the mesh that is pasted into.
- * @return List<OperatorParameter> The row.
+ * @param ExistingMesh existingMesh Initial existing-mesh mode.
+ * @return List<OperatorParameter> The settings row.
  */
 fun vertexPasteParameters(existingMesh: ExistingMesh): List<OperatorParameter> =
 	listOf(
@@ -34,9 +34,9 @@ fun vertexPasteParameters(existingMesh: ExistingMesh): List<OperatorParameter> =
 	)
 
 /**
- * The choice these rows hold, and to keep the mesh when they have none.
+ * Reads the [ExistingMesh] choice from these rows, defaulting to [ExistingMesh.Keep].
  *
- * @return ExistingMesh The choice.
+ * @return ExistingMesh Selected existing-mesh mode.
  */
 fun List<OperatorParameter>.existingMesh(): ExistingMesh {
 	val choiceKey = choiceValue(VertexPasteParameterKeys.EXISTING_MESH, ExistingMesh.Keep.choiceKey)

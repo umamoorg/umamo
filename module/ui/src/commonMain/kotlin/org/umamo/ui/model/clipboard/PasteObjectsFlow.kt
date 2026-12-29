@@ -31,28 +31,24 @@ import org.umamo.ui.transform.commitPaste
 import org.umamo.ui.transform.preparedPaste
 
 /*
- * Pasting objects.  Nearly every paste into the document they were copied from lands at once.  One whose art has left the
- * atlas since, because its tile was deleted or was reloaded with nothing drawn from it, first has that art packed around
- * the rest, off the UI thread like every other pack.
- *
- * Into another document the art goes with the objects, so it is read first, also off the UI thread, and what the document
- * lacks is packed the same way.
+ * Asynchronous object paste pipeline.  Same-document pastes with intact atlas tiles commit synchronously;
+ * missing tiles and cross-document pastes decode and pack off the UI thread first.
  */
 
 /**
- * Whether a paste is still being read or packed.  Held for as long as the window and not in the launcher, which is
- * made anew whenever the command table is.
+ * Tracks whether an async paste is currently running.  Scoped to the window rather than the launcher, which is
+ * recreated whenever the command table rebuilds.
  */
 internal class PasteRunState {
-	/** True from the launch of such a paste until it has landed or given up. */
+	/** True while a paste is loading or packing. */
 	var running: Boolean = false
 }
 
 /**
- * A paste that has been recorded.
+ * Result of a committed paste operation.
  *
- * @property Map<SelectionTarget, SelectionTarget> copies      What it made of each copied object.
- * @property List<SourceArtImportNotice>           packNotices What the pack of its art could not do.
+ * @property Map<SelectionTarget, SelectionTarget> copies      Mapping from copied objects to pasted objects.
+ * @property List<SourceArtImportNotice>           packNotices Notices emitted during atlas packing.
  */
 internal class LandedPaste(
 	val copies: Map<SelectionTarget, SelectionTarget>,
@@ -60,16 +56,13 @@ internal class LandedPaste(
 )
 
 /**
- * The paste command's action for one document: it pastes what it is given over [host]'s session, and records in
- * [clipboard] what that made, which is where the next paste of the same objects goes.  A call while an earlier paste is
- * still packing its art is ignored, since that one's landing would only end this one.
+ * Returns a paste launcher for [host]'s session that records the resulting mapping in [clipboard] and ignores
+ * overlapping calls while another paste is running.
  *
- * @param AtlasRepackHost host      The session, and what a pack of its atlas needs.
- * @param EditorClipboard clipboard The clipboard the objects came from.
- * @param PasteRunState   runState  The window's record of a paste in flight.
- * @return Function The action, handed the objects, the Outliner row Paste was picked on or null to go by the active
- *   object, the area the paste shows its settings in or null for none, and whether they can still be pasted at the
- *   moment it is called.
+ * @param AtlasRepackHost host      Session and atlas packing dependencies.
+ * @param EditorClipboard clipboard Source clipboard.
+ * @param PasteRunState   runState  Window-scoped guard for in-flight pastes.
+ * @return Function Action taking the copied objects, optional clicked Outliner row, optional area id, and a validity check.
  */
 internal fun pasteObjectsLauncher(
 	host: AtlasRepackHost,
@@ -77,20 +70,20 @@ internal fun pasteObjectsLauncher(
 	runState: PasteRunState = PasteRunState(),
 ): (held: ClipboardContent.Objects, clickedRow: SelectionTarget?, areaId: String?, canPaste: () -> Boolean) -> Unit {
 	/**
-	 * Records what a paste made, unless something else has been copied since.
+	 * Records the latest paste mapping on [clipboard] if [held] is still current.
 	 *
-	 * @param ClipboardContent.Objects              held   What was pasted.
-	 * @param Map<SelectionTarget, SelectionTarget> copies What the paste made of each object.
+	 * @param ClipboardContent.Objects              held   The pasted clipboard entry.
+	 * @param Map<SelectionTarget, SelectionTarget> copies Mapping from copied objects to pasted objects.
 	 */
 	fun remember(held: ClipboardContent.Objects, copies: Map<SelectionTarget, SelectionTarget>) {
 		clipboard.update(held.objects) { current -> current.copy(lastPaste = LastPaste(host.session.documentKey, copies)) }
 	}
 
 	/**
-	 * Launches a paste that may take a while.  One with nothing to read or pack is done when this returns.
+	 * Runs [paste] while holding [runState], starting synchronously until the first suspension point.
 	 *
-	 * @param ClipboardContent.Objects held  What is pasted.
-	 * @param Function                 paste Pastes it, and gives what landed, or null for nothing.
+	 * @param ClipboardContent.Objects held  The clipboard entry being pasted.
+	 * @param Function                 paste Async paste operation returning the landed result, or null.
 	 */
 	fun launchPaste(held: ClipboardContent.Objects, paste: suspend () -> LandedPaste?) {
 		runState.running = true
@@ -126,13 +119,13 @@ internal fun pasteObjectsLauncher(
 }
 
 /**
- * Records a paste as one undo step, and says what it did.
+ * Commits [prepared] as one undo step and emits notices/logs for the result.
  *
- * @param EditorSession session     The document's session.
- * @param PreparedPaste prepared    The paste.
- * @param PuppetModel   newModel    The model to record: the paste's own, or that one with its art packed.
- * @param List          packNotices What the pack could not do.
- * @return LandedPaste The paste as it landed.
+ * @param EditorSession session     Target document session.
+ * @param PreparedPaste prepared    The prepared paste.
+ * @param PuppetModel   newModel    Model to commit (with packed placements when applicable).
+ * @param List          packNotices Atlas packing notices.
+ * @return LandedPaste The committed paste result.
  */
 private fun landPaste(
 	session: EditorSession,
@@ -147,20 +140,16 @@ private fun landPaste(
 }
 
 /**
- * Pastes objects copied in another document, with their art, as one undo step.  Runs on the UI thread; the reading and
- * the pack hop off it.
+ * Pastes objects from another document along with their tile artwork as one undo step.
+ * Aborts if any drawable lacks portable tile art or readable pixels; offers parameter matching when both documents
+ * share keyed parameter ids.
  *
- * Nothing is pasted when some of the art cannot be taken along: a drawable without a tile has its art only on the pages
- * of the document it was copied in, and a tile may have no usable pixels.
- *
- * When both documents have a parameter the objects are keyed on, the operation strip offers which of the two they use.
- *
- * @param AtlasRepackHost          host     The session, art, resolver, and shell callbacks.
- * @param ClipboardContent.Objects held     What was copied.
- * @param SelectionTarget?         active   The object that says where the paste goes, or null for none.
- * @param String?                  areaId   The area the strip shows in, or null for none.
- * @param Function                 canPaste Whether they can still be pasted, asked again when the art is read and packed.
- * @return LandedPaste? The paste, or null when nothing was pasted.
+ * @param AtlasRepackHost          host     Session, raster store, resolver, and callbacks.
+ * @param ClipboardContent.Objects held     Copied objects and source art.
+ * @param SelectionTarget?         active   Target object controlling placement, or null.
+ * @param String?                  areaId   Area hosting the operation strip, or null.
+ * @param Function                 canPaste Validity check re-evaluated after async reading and packing.
+ * @return LandedPaste? The committed paste, or null if aborted.
  */
 internal suspend fun runPasteFromAnotherDocument(
 	host: AtlasRepackHost,
@@ -215,14 +204,13 @@ internal suspend fun runPasteFromAnotherDocument(
 }
 
 /**
- * A paste from another document that can be worked out again.  The strip holds it for as long as it offers the paste's
- * settings, so it has what is known of the art and none of the pixels.
+ * Pixel-free cross-document paste context retained by the operation strip for parameter-matching adjustments.
  *
- * @property EditorSession                         session The session of the document pasted into.
- * @property ObjectCopy                            objects What was copied.
- * @property Map<AtlasTileId, CopiedTile>          tiles   What is known of its art, by the id each tile was copied with.
- * @property Map<SelectionTarget, SelectionTarget> last    What the paste before this one made in the document.
- * @property SelectionTarget?                      active  The object that says where the paste goes, or null for none.
+ * @property EditorSession                         session Target document session.
+ * @property ObjectCopy                            objects Copied objects.
+ * @property Map<AtlasTileId, CopiedTile>          tiles   Tile metadata keyed by source tile id.
+ * @property Map<SelectionTarget, SelectionTarget> last    Mapping from the prior paste in this document.
+ * @property SelectionTarget?                      active  Target object controlling placement, or null.
  */
 private class PasteFromElsewhere(
 	val session: EditorSession,
@@ -232,26 +220,23 @@ private class PasteFromElsewhere(
 	private val active: SelectionTarget?,
 ) {
 	/**
-	 * Works the paste out.
+	 * Recomputes the paste against [base] using [matching].
 	 *
-	 * @param PuppetModel        base     The model to paste into.
-	 * @param MatchingParameters matching What happens with a parameter both documents have.
-	 * @return PreparedPaste The paste.
+	 * @param PuppetModel        base     Model to paste into.
+	 * @param MatchingParameters matching Matching-parameter resolution mode.
+	 * @return PreparedPaste The prepared paste.
 	 */
 	fun prepared(base: PuppetModel, matching: MatchingParameters): PreparedPaste =
 		session.preparedPaste(objects, last, active, CopiedFrom.AnotherDocument(session.baselineModel, tiles, session.claimedParameterIds, matching), base)
 }
 
 /**
- * Offers on the operation strip what the paste that just landed does with a parameter both documents have.
+ * Registers an adjustable operation for matching parameter ids, reusing the initial atlas packing on re-evaluation.
  *
- * A changed row works the paste out again and leaves its art where the first run packed it, since the pack does not depend
- * on what the objects are keyed on.
- *
- * @param PasteFromElsewhere source      The paste.
- * @param MatchingParameters matching    What it did with such a parameter.
- * @param List               packNotices What the pack of its art could not do, which every run has to say.
- * @param String?            areaId      The area the strip shows in, or null for none.
+ * @param PasteFromElsewhere source      Retained cross-document paste context.
+ * @param MatchingParameters matching    Initial parameter-matching mode.
+ * @param List               packNotices Atlas packing notices replayed on each adjustment.
+ * @param String?            areaId      Area hosting the operation strip, or null.
  */
 private fun offerMatchingParameters(source: PasteFromElsewhere, matching: MatchingParameters, packNotices: List<SourceArtImportNotice>, areaId: String?) {
 	val session = source.session
@@ -267,9 +252,9 @@ private fun offerMatchingParameters(source: PasteFromElsewhere, matching: Matchi
 }
 
 /**
- * Says that nothing was pasted because the document was being edited meanwhile.
+ * Logs and emits a notice indicating the paste was aborted due to concurrent edits.
  *
- * @param EditorSession session The document's session.
+ * @param EditorSession session Target document session.
  */
 private fun reportSuperseded(session: EditorSession) {
 	UmamoLog.warn("paste: the document was being edited while the copied art was packed; nothing was pasted")
@@ -277,15 +262,14 @@ private fun reportSuperseded(session: EditorSession) {
 }
 
 /**
- * Packs the art [prepared] needs around the art already on the pages, then records the paste as one undo step.  Runs on
- * the UI thread; the pack hops to the default dispatcher.  Nothing is pasted when the document changed meanwhile, when
- * its own art could not stay where it is, or when some of its drawables have no art but the pages a pack would replace.
+ * Packs tiles required by [prepared] around existing atlas placements off the UI thread, then commits as one undo step.
+ * Aborts if the document changes mid-pack, existing tiles cannot stay in place, or drawables rely on baked atlas pages.
  *
- * @param AtlasRepackHost host     The session, art, resolver, and shell callbacks.
- * @param PreparedPaste   prepared The paste.
- * @param Map             rasters  The pixels of art the document has never had, by the id it is pasted under.
- * @param Function        canPaste Whether they can still be pasted, asked again when the pack is done.
- * @return LandedPaste? The paste, or null when nothing was pasted.
+ * @param AtlasRepackHost host     Session, raster store, resolver, and callbacks.
+ * @param PreparedPaste   prepared The prepared paste.
+ * @param Map             rasters  New tile pixels keyed by destination tile id.
+ * @param Function        canPaste Validity check re-evaluated after packing.
+ * @return LandedPaste? The committed paste, or null if aborted.
  */
 internal suspend fun runPackedPaste(
 	host: AtlasRepackHost,
@@ -322,14 +306,14 @@ internal suspend fun runPackedPaste(
 		}
 
 		is PackAroundOutcome.Packed -> {
-			// A gesture or a mode begun during the pack holds the objects as they are, as much as an edit changes them.
+			// A gesture or mode change started mid-pack invalidates the prepared paste just like a model edit.
 			if (session.model.value !== prepared.base || !canPaste()) {
 				reportSuperseded(session)
 
 				return null
 			}
 
-			// Only the art the document gained: what it had already keeps the pixels the renderer knows it by.
+			// Store only newly added tiles so existing tiles keep their cached rasters.
 			host.artRasters.addDecoded(rasters.filterKeys { tileId -> tileId in outcome.model.atlas.tileById && tileId !in prepared.base.atlas.tileById })
 			val landed = landPaste(session, prepared, outcome.model, outcome.notices)
 			host.sessionAtlasPages?.prewarm(outcome.model.atlas, outcome.textures)

@@ -164,10 +164,10 @@ class MeshGizmoGeometryTest {
 		assertEquals(setOf(0), highlight.selectedFaceIndices)
 	}
 
-	/** The edges drawn as selected are the ones Copy and Duplicate take, in every select mode. */
+	/** Highlighted edges match [MeshTopology.selectedEdges] in every select mode. */
 	@Test
 	fun theEdgesThatLightUpAreTheSelectedOnes() {
-		// The quad with a loose edge from its vertex 3 to a fifth one.
+		// Quad with a loose edge from vertex 3 to vertex 4.
 		val topology = ElementTopology.ofMesh(DrawableMesh.withLocalEqualToCanvas(FloatArray(10), FloatArray(10), quadIndices, intArrayOf(3, 4)))
 		val selections =
 			mapOf(

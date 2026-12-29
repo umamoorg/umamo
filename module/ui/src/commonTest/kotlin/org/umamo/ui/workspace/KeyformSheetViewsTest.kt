@@ -11,12 +11,7 @@ import kotlin.test.assertNull
 import kotlin.test.assertSame
 import kotlin.test.assertTrue
 
-/**
- * Pins the shell-level sheet registry's dispatch-time resolution: the hovered sheet wins, a lone sheet
- * resolves without hover, two un-hovered sheets are ambiguous for view ops but a unique selection
- * disambiguates the selection ops, and unregistration is by identity so a replacement registration
- * cannot be torn down by the older composition's dispose.
- */
+/** Verifies [KeyformSheetViews] dispatch resolution and identity-based unregistration. */
 class KeyformSheetViewsTest {
 	private fun surface(
 		hasSelection: Boolean = false,
@@ -36,7 +31,7 @@ class KeyformSheetViewsTest {
 			reveal = reveal,
 		)
 
-	/** Escape has to find the armed sheet wherever it is, since arming is per area but the key is global. */
+	/** Arming is per area, so Escape looks up whichever sheet is armed. */
 	@Test
 	fun theArmedSheetIsFoundWhicheverAreaHoldsIt() {
 		val views = KeyformSheetViews()
@@ -50,7 +45,7 @@ class KeyformSheetViewsTest {
 		assertNull(quiet.armedBoxSelect(), "with nothing armed, Escape falls through to the branches below it")
 	}
 
-	/** A key held in one sheet is held for the other too, since both show the same tracks. */
+	/** A pointer held in any sheet counts as held across all sheets, since they share the same tracks. */
 	@Test
 	fun aPointerHeldOnOneSheetIsHeldForAll() {
 		val views = KeyformSheetViews()
@@ -64,7 +59,7 @@ class KeyformSheetViewsTest {
 		assertFalse(views.pointerHeld())
 	}
 
-	/** The hovered sheet area always wins, regardless of how many are open. */
+	/** The hovered sheet area takes precedence over all other open sheets. */
 	@Test
 	fun hoveredAreaWins() {
 		val views = KeyformSheetViews()
@@ -76,7 +71,7 @@ class KeyformSheetViewsTest {
 		assertSame(sheetA, views.resolve("a"))
 	}
 
-	/** A second sheet is often left looking at something else, so a paste over one of them leaves the other alone. */
+	/** Revealing keys targets the given area, or every registered sheet when no area is given. */
 	@Test
 	fun newKeysAreShownInTheSheetTheyWereMadeOverOrElseInEverySheet() {
 		val views = KeyformSheetViews()
@@ -103,7 +98,7 @@ class KeyformSheetViewsTest {
 		assertEquals(listOf("a", "b"), shownIn)
 	}
 
-	/** A lone open sheet resolves with no hover at all - the single-sheet case must keep working. */
+	/** A single open sheet resolves without hover. */
 	@Test
 	fun aLoneSheetResolvesWithoutHover() {
 		val views = KeyformSheetViews()
@@ -113,7 +108,7 @@ class KeyformSheetViewsTest {
 		assertSame(sheet, views.resolveForSelection(null))
 	}
 
-	/** Two un-hovered sheets are genuinely ambiguous for a view op, so nothing resolves. */
+	/** Multiple unhovered sheets are ambiguous for view operations and resolve to null. */
 	@Test
 	fun twoUnhoveredSheetsAreAmbiguousForViewOps() {
 		val views = KeyformSheetViews()
@@ -122,7 +117,7 @@ class KeyformSheetViewsTest {
 		assertNull(views.resolve(null))
 	}
 
-	/** A unique selection is itself a statement about which sheet is meant, so selection ops resolve it. */
+	/** A unique selection disambiguates selection operations when no sheet is hovered. */
 	@Test
 	fun aUniqueSelectionDisambiguatesSelectionOps() {
 		val views = KeyformSheetViews()
@@ -132,7 +127,7 @@ class KeyformSheetViewsTest {
 		assertSame(selected, views.resolveForSelection(null))
 	}
 
-	/** Unregistration is by identity: a stale dispose must not tear down a newer registration. */
+	/** Unregistration checks identity so a stale dispose leaves a replacement registered. */
 	@Test
 	fun unregisterIsByIdentity() {
 		val views = KeyformSheetViews()

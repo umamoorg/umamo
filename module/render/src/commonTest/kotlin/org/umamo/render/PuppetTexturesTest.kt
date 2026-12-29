@@ -12,10 +12,8 @@ import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 
 /**
- * Contract checks for [buildPuppetTextures], the format-agnostic core both ingest paths end at, and
- * for the two opposite [UndecodablePagePolicy] answers layered on it: MOC3 fails the whole build so a
- * broken family surfaces as an import error, CMO3 drops the page and keeps the rest of the rig
- * openable.  Synthetic pixels only - no corpus dependency, so this runs on every target.
+ * Contract checks for [buildPuppetTextures] and [UndecodablePagePolicy]: MOC3 fails the build on a
+ * broken page while CMO3 skips it and renumbers subsequent pages.  Uses synthetic pixels only.
  */
 class PuppetTexturesTest {
 	private fun pngOfSize(width: Int, height: Int): ByteArray =
@@ -82,7 +80,7 @@ class PuppetTexturesTest {
 		assertEquals(true, textures.premultipliedAlpha)
 	}
 
-	/** Which page a drawable is on, by what the drawable and the page set know of each other. */
+	/** Resolves page index from tile id first, falling back to texture source or drawable id. */
 	@Test
 	fun aDrawableIsOnThePageOfItsTileOrElseOfTheIdItsFileGaveIt() {
 		val textures = PuppetTextures(emptyList(), mapOf("Arm" to 0, "Leg" to 1), premultipliedAlpha = false, atlasIndexByTileId = mapOf(AtlasTileId("hat") to 2))

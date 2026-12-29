@@ -17,13 +17,13 @@ import org.umamo.runtime.model.DrawableId
 import org.umamo.runtime.model.PuppetModel
 
 /**
- * A paste worked out over a document and not yet recorded in it.
+ * A paste computed against [base] and not yet committed.
  *
- * @property PuppetModel     base    The model it was worked out over.  It can only be recorded over the same one.
- * @property ObjectCopy      copied  What is pasted.
- * @property PastedObjects   objects What the paste made.
- * @property ChildrenRehomed rehome  Which pasted objects lost their parent and could not be kept where they were.
- * @property CopiedFrom      from    The document the objects are from.
+ * @property PuppetModel     base    The model the paste was computed against.
+ * @property ObjectCopy      copied  The source copy.
+ * @property PastedObjects   objects The pasted model delta and metadata.
+ * @property ChildrenRehomed rehome  Pasted objects whose lost parent prevented preserving rest placement.
+ * @property CopiedFrom      from    Origin document relative to the target.
  */
 internal class PreparedPaste(
 	val base: PuppetModel,
@@ -34,16 +34,14 @@ internal class PreparedPaste(
 )
 
 /**
- * Pastes [objects] over a model of this session's where [active] says ([pasteLandingFor]), changing nothing yet.  An object whose
- * parent is gone goes to the nearest one left and stays where it was drawn, keyed motion included.
+ * Computes a paste of [objects] onto [base] without committing, rehoming orphaned children to keep their rest pose.
  *
  * @param ObjectCopy                            objects   The copied objects.
- * @param Map<SelectionTarget, SelectionTarget> lastPaste What the last paste of them made of each, or empty.
- * @param SelectionTarget?                      active    The object that says where the paste goes, or null for none.
- * @param CopiedFrom                            from      The document they were copied from.
- * @param PuppetModel                           base      The model to paste into: the session's, or the one an earlier run of
- *   the same paste went into.
- * @return PreparedPaste The paste, for [commitPaste].
+ * @param Map<SelectionTarget, SelectionTarget> lastPaste Mapping from the previous paste of [objects], or empty.
+ * @param SelectionTarget?                      active    Target object determining placement ([pasteLandingFor]), or null.
+ * @param CopiedFrom                            from      Origin document relative to the target.
+ * @param PuppetModel                           base      Model to paste into.
+ * @return PreparedPaste The prepared paste for [commitPaste].
  */
 internal fun EditorSession.preparedPaste(
 	objects: ObjectCopy,
@@ -66,11 +64,11 @@ internal fun EditorSession.preparedPaste(
 }
 
 /**
- * Records [prepared] as one undo step and selects what it made.
+ * Commits [prepared] as one undo step and selects the pasted objects.
  *
- * @param PreparedPaste prepared The paste.
- * @param PuppetModel   newModel The model to record: the paste's own, or that one with its art packed.
- * @return Map<SelectionTarget, SelectionTarget> What the paste made of each copied object.
+ * @param PreparedPaste prepared The prepared paste.
+ * @param PuppetModel   newModel The model to commit (with packed atlas placements if needed).
+ * @return Map<SelectionTarget, SelectionTarget> Mapping from copied objects to pasted objects.
  * @pre The session's model is still [PreparedPaste.base].
  */
 internal fun EditorSession.commitPaste(prepared: PreparedPaste, newModel: PuppetModel = prepared.objects.model): Map<SelectionTarget, SelectionTarget> {

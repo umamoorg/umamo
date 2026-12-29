@@ -42,12 +42,11 @@ import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
-/** How long a case waits for a flow to read its art, and a held read for its release. */
+/** Timeout waiting for a background flow to reach or release a read latch. */
 private const val READ_TIMEOUT_SECONDS = 60L
 
 /**
- * A tile id stands for one set of pixels for as long as the document is open, whatever is undone, deleted, or dropped in
- * between: a save keeps the art its file holds under an id, so an id that came to mean other art would reopen as the old.
+ * Verifies tile ids remain uniquely bound to one pixel payload across undo, delete, and dropped operations.
  */
 class TileIdentityTest {
 	@get:Rule
@@ -64,10 +63,10 @@ class TileIdentityTest {
 
 	private fun art(vararg layers: InMemoryLayer): InMemoryArt = InMemoryArt(layers.toList())
 
-	/** The artwork file with its first layer repainted. */
+	/** Returns [original] with layer A repainted. */
 	private fun repainted(value: Byte, size: Int = 8): InMemoryArt = art(layer("lyid:1", "A", value, size), unchanged)
 
-	/** An open document, and what the shell would drive it with. */
+	/** Test harness wrapping an open document session, page resolver, and repack host. */
 	private inner class Window(document: PuppetDocument, scope: CoroutineScope) : OpenDocumentWindow(document, scope, temporaryFolder.root) {
 		fun reloadRequest(art: SourceArt, source: ArtSourceId = sourceId): ReloadArtworkRequest =
 			ReloadArtworkRequest(listOf(ReloadEntry(source, art, contentHash = "0".repeat(64))), options)
@@ -85,7 +84,7 @@ class TileIdentityTest {
 		suspend fun add(name: String, file: SourceArt): Boolean =
 			runAddArtwork(host, AddArtworkRequest(file, ArtSourceDescriptor("$name.psd", "/art/$name.psd", "psd"), options), areaId = null)
 
-		/** Launches [flow] over [art], runs [meanwhile] while the flow is held at its first read of it, and waits for the flow. */
+		/** Starts [flow] over [art], executes [meanwhile] while the first layer read is paused, then resumes and joins [flow]. */
 		suspend fun whileReading(art: SourceArt, flow: suspend (SourceArt) -> Unit, meanwhile: () -> Unit) {
 			val reading = CountDownLatch(1)
 			val proceed = CountDownLatch(1)
@@ -119,7 +118,7 @@ class TileIdentityTest {
 			assertNull(session.model.value.atlas.tileById[firstTile], "probe: the art is gone")
 		}
 
-		/** Saves, and asserts the screen and the reopened file both show the art the session's tiles hold. */
+		/** Saves and asserts both live pages and reopened `.uma` match the session tiles. */
 		suspend fun assertSaveShowsTheSameArt(expectedValue: Int) {
 			val model = session.model.value
 			val reopened = open(save())
@@ -158,7 +157,7 @@ class TileIdentityTest {
 			assertSaveShowsTheSameArt(expectedValue = 9)
 		}
 
-	/** The size is in the file's index, which the writer checks against the art it keeps. */
+	/** Tile dimensions are validated by the writer against stored bytes. */
 	@Test
 	fun aReloadOfAnotherSizeAfterAnUndoneOneCanBeSaved() =
 		withNewDocument {
@@ -209,7 +208,7 @@ class TileIdentityTest {
 			assertSaveShowsTheSameArt(expectedValue = 9)
 		}
 
-	/** With one tile, the reload packs it where it was, so only its id tells the atlas from the opened one. */
+	/** A single tile repacks to the same placement, so only its id distinguishes the reload from the saved file. */
 	@Test
 	fun deletedArtAReloadBringsBackIsShownRepaintedInAnOpenedFile() =
 		runBlocking {
@@ -248,7 +247,7 @@ class TileIdentityTest {
 			assertNull(valueOf(AtlasTileId("art-0/lyid:1~2")), "the id the adjustment planned is still free")
 		}
 
-	/** The export of an opened CMO3 places a tile's art by its lineage. */
+	/** CMO3 export maps each tile's artwork by its lineage root. */
 	@Test
 	fun aLayerThatComesBackAfterARelinkIsExportedWithItsOwnArt() =
 		runBlocking {

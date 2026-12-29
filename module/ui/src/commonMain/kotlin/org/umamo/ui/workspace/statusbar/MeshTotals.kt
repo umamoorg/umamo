@@ -21,12 +21,10 @@ import org.umamo.runtime.model.PuppetModel
 internal data class MeshTotals(val vertexCount: Int, val triangleCount: Int)
 
 /**
- * The whole model's mesh totals: every drawable that carries a mesh contributes its vertex and
- * triangle counts (a drawable's mesh is nullable - some drawables carry no geometry, and skipping
- * them is the contract).
+ * Sums vertex and triangle counts across all meshed drawables in [puppet].
  *
- * @param PuppetModel puppet The loaded rig.
- * @return MeshTotals The model-wide vertex / triangle sums.
+ * @param PuppetModel puppet Loaded rig.
+ * @return MeshTotals Model-wide vertex and triangle totals.
  */
 internal fun meshTotals(puppet: PuppetModel): MeshTotals {
 	var vertexCount = 0
@@ -42,13 +40,12 @@ internal fun meshTotals(puppet: PuppetModel): MeshTotals {
 }
 
 /**
- * The mesh totals covered by an object-mode [selection]: directly selected drawables plus every
- * drawable nested under a selected part (a folder selection counts its art, recursively).  Deformer
- * targets contribute nothing - a deformer's influence set is a rig relationship, not containment.
+ * Sums mesh totals for an Object-mode selection, including drawables nested inside selected parts.
+ * Deformers contribute nothing.
  *
- * @param PuppetModel puppet    The loaded rig.
- * @param Selection   selection The object-mode selection.
- * @return MeshTotals The selected vertex / triangle sums.
+ * @param PuppetModel puppet    Loaded rig.
+ * @param Selection   selection Object-mode selection.
+ * @return MeshTotals Selected vertex and triangle totals.
  */
 internal fun selectedMeshTotals(puppet: PuppetModel, selection: Selection): MeshTotals {
 	val partById = puppet.parts.associateBy { part -> part.id }

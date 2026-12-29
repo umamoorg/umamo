@@ -20,16 +20,12 @@ import org.umamo.runtime.model.ElementOwner
 import org.umamo.runtime.model.PuppetModel
 
 /**
- * Commits a paste as one undo step and selects everything it made, so that a following Grab moves all of it.  What a
- * pasted part holds is selected too, since a transform passes over the part itself.
+ * Commits pasted objects as one undo step and selects the created items (or joins pasted editable bones while in bone
+ * edit mode).
  *
- * While bones are edited, what it made joins them with head and tail selected, and what was selected before stays part of
- * the object selection.  A bone the default pose does not draw cannot be edited, so that one is only added to the model.
- *
- * @param PastedObjects pasted   What the paste made.
- * @param Change        change   What the step is recorded as.
- * @param PuppetModel   newModel The session's model with the objects in it: the one [pasted] holds, or that one with
- *   its art packed.
+ * @param PastedObjects pasted   Result of the paste operation.
+ * @param Change        change   Undo history label.
+ * @param PuppetModel   newModel Resulting model, optionally with newly packed art.
  */
 fun EditorSession.commitObjectsPasted(pasted: PastedObjects, change: Change, newModel: PuppetModel = pasted.model) {
 	val editedBefore = meshSelection.value
@@ -69,13 +65,12 @@ fun EditorSession.commitObjectsPasted(pasted: PastedObjects, change: Change, new
 }
 
 /**
- * Commits a paste of vertices as one undo step and selects them.
+ * Commits pasted vertices as one undo step and selects them.
  *
- * @param VertexPaste paste       The paste.
- * @param Function    joinRestsOf The rests [paste] was worked out with.
- * @param Function    place       Given the model with the pasted vertices in the mesh, and the index of the first of them,
- *   the model with each where it is to be drawn.
- * @return Boolean True when the step was recorded.
+ * @param VertexPaste paste       Prepared vertex paste.
+ * @param Function    joinRestsOf Rest-position provider used to build [paste].
+ * @param Function    place       Maps the edited model and first pasted vertex index to the placed model.
+ * @return Boolean Whether the step was recorded.
  */
 fun EditorSession.commitVerticesPasted(
 	paste: VertexPaste,
@@ -84,14 +79,13 @@ fun EditorSession.commitVerticesPasted(
 ): Boolean = commitMeshTopology("change.mesh.paste", paste.drawableId, paste.result, joinRestsOf, placed = { edited -> place(edited, paste.firstPasted) })
 
 /**
- * Lands a paste of vertices that a changed row of the strip had worked out again, over the step of the first one, and
- * selects them.
+ * Amends the previous vertex-paste step with an updated result from the operation settings strip.
  *
- * @param AdjustableOperation record      The record of the first paste.
- * @param VertexPaste         paste       The paste, into the model that one started from.
- * @param Function            joinRestsOf The rests [paste] was worked out with.
- * @param Function            place       Puts the pasted vertices where they are to be drawn, as in [commitVerticesPasted].
- * @return Boolean True when it landed.
+ * @param AdjustableOperation record      Record of the original paste step.
+ * @param VertexPaste         paste       Updated paste built from [record]'s base snapshot.
+ * @param Function            joinRestsOf Rest-position provider used to build [paste].
+ * @param Function            place       Maps the edited model and first pasted vertex index to the placed model.
+ * @return Boolean Whether the amendment succeeded.
  */
 fun EditorSession.amendVerticesPasted(
 	record: AdjustableOperation,

@@ -66,12 +66,7 @@ import kotlin.test.assertNotEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 
-/**
- * Pins that the notices a skinned mesh raises read their own messages: the refusal of a topology edit across
- * vertices weighted to different bones, Generate Mesh's count of the skinned drawables it skipped, and an import's
- * count of the glued meshes it could not merge.  A key the table does not map reads the generic message, which says
- * nothing of why.  The weight edits' notice, History labels, and strip row labels are pinned the same way.
- */
+/** Verifies that skinning, weight, and clipboard notices, History labels, and strip rows resolve to distinct localized messages. */
 @OptIn(ExperimentalTestApi::class)
 class NoticeTextTest {
 	@Test
@@ -106,7 +101,7 @@ class NoticeTextTest {
 			assertNotEquals("", unknown, "probe sanity: the resources loaded")
 		}
 
-	/** Each thing a bind could not do has a message with its count, and the bind's own row and its three ways each read their own label. */
+	/** Bind notices format their counts, and the method parameter and choices resolve to distinct labels. */
 	@Test
 	fun theBindReadsItsOwnNoticesAndStripRow() =
 		runComposeUiTest {
@@ -133,7 +128,7 @@ class NoticeTextTest {
 			assertTrue(rowLabels.none { label -> label.isEmpty() || label == methodRow.labelKey || methodRow.choices.any { choice -> choice.labelKey == label } }, "$rowLabels")
 		}
 
-	/** The notice names the deformer it is handed, every weight edit has a History label of its own, and each strip row reads its own label. */
+	/** Weight notices interpolate the deformer name, and weight edits and strip rows resolve to distinct labels. */
 	@Test
 	fun theWeightEditsReadTheirOwnNoticeHistoryLabelsAndStripRows() =
 		runComposeUiTest {
@@ -198,10 +193,7 @@ class NoticeTextTest {
 			assertTrue(subsetLabels.none { label -> label in subsetKeys } && subsetLabels.distinct().size == 2, "as has each choice of groups: $subsetLabels")
 		}
 
-	/**
-	 * Copy and Paste each say how many, a paste that lost links says how many of those, one that was not made says why,
-	 * and the paste has a History label.
-	 */
+	/** Object clipboard notices and History labels resolve to distinct localized strings. */
 	@Test
 	fun theClipboardReadsItsOwnNoticesAndHistoryLabels() =
 		runComposeUiTest {

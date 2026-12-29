@@ -163,10 +163,10 @@ private fun PuppetModel.withChannelGrids(owner: KeyformOwner, channelGrids: Chan
 	}
 
 /**
- * [target]'s channel as [trackFormsOf] hands it over.
+ * Returns [TrackForms] for [target]'s channel.
  *
  * @param KeyableTarget target The entity and channel.
- * @return TrackForms<ChannelValue>? The channel, or null when the entity is unknown or has no such channel.
+ * @return TrackForms<ChannelValue>? The channel descriptor, or null when the entity is unknown or lacks the channel.
  */
 internal fun PuppetModel.channelFormsOf(target: KeyableTarget): TrackForms<ChannelValue>? {
 	val grids = channelGridsOf(target.owner) ?: return null
@@ -371,9 +371,9 @@ fun EditorSession.removeChannelKey(target: KeyableTarget, parameter: Parameter) 
 }
 
 /**
- * The kind guard's counterpart for callers building a value: the neutral value of [channel]'s kind.
+ * Returns the neutral value for [channel]'s kind.
  *
- * @return ChannelValue The neutral value: zero, black, or false.
+ * @return ChannelValue Zero, black, or false.
  */
 internal fun FormChannel.neutralValue(): ChannelValue =
 	when (valueKind) {

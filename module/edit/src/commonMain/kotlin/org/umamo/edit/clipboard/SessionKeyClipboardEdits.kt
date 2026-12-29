@@ -20,20 +20,15 @@ import org.umamo.runtime.model.Parameter
 import org.umamo.runtime.model.PuppetModel
 
 /**
- * Pastes [copy] as one undo step, selects the keys it made, and puts the step on the operation strip with its Position and
- * Merge rows, which start as the rigger last set them.  A changed row pastes again from where the first paste started: at
- * the same objects, the same parameters, and the same playhead.
+ * Pastes [copy] as one undo step, selects the pasted keys, and registers the adjustable operation strip.
  *
- * A paste that changes nothing records nothing.  It shows its rows all the same, unless every key was left out for a
- * reason no row changes, so that keys that all fell outside the range are one choice away from landing.
- *
- * @param KeyCopy              copy                The copied keys.
- * @param Function             keyRefOf            A pasted key as the keyform sheet names it.
- * @param Set<SelectionTarget> clicked             The objects Paste was picked on, empty when it was picked on none.
- * @param String?              areaId              The area the strip shows in, or null.
- * @param Boolean              fromAnotherDocument Whether the keys were copied in another document.
- * @param Function             adjusted            Called with what a changed row's paste did.
- * @return PastedKeys What the paste did.
+ * @param KeyCopy              copy                Copied keys.
+ * @param Function             keyRefOf            Maps a pasted key to its sheet [TrackKeyRef].
+ * @param Set<SelectionTarget> clicked             Objects targeted by the context menu, or empty.
+ * @param String?              areaId              Area hosting the operation strip, or null.
+ * @param Boolean              fromAnotherDocument Whether [copy] originated in another document.
+ * @param Function             adjusted            Invoked with the result when a settings-strip adjustment succeeds.
+ * @return PastedKeys Result of the paste operation.
  */
 fun EditorSession.pasteKeys(
 	copy: KeyCopy,
@@ -47,26 +42,26 @@ fun EditorSession.pasteKeys(
 	val playhead = shownPose
 
 	/**
-	 * Pastes over [base] as [rows] say.
+	 * Applies [rows] to [base].
 	 *
-	 * @param PuppetModel             base The model to paste into.
-	 * @param List<OperatorParameter> rows The strip's rows.
-	 * @return PastedKeys What the paste did.
+	 * @param PuppetModel             base Target model.
+	 * @param List<OperatorParameter> rows Settings-strip rows.
+	 * @return PastedKeys Result of the paste.
 	 */
 	fun pastedInto(base: PuppetModel, rows: List<OperatorParameter>): PastedKeys = base.withKeysPasted(copy, landings, playhead, rows.keyPastePosition(), rows.keyPasteMerge())
 
 	/**
-	 * The pasted keys as the sheet names them.
+	 * Converts landed keys to [TrackKeyRef] values.
 	 *
-	 * @param PastedKeys pasted The paste.
-	 * @return Set<TrackKeyRef> The keys.
+	 * @param PastedKeys pasted Paste result.
+	 * @return Set<TrackKeyRef> Key references.
 	 */
 	fun keyRefsOf(pasted: PastedKeys): Set<TrackKeyRef> = pasted.landed.mapTo(LinkedHashSet()) { (track, parameter, keyIndex) -> keyRefOf(track, parameter, keyIndex) }
 
 	/**
-	 * Pastes again under a record's rows, with everything a paste touches worked out from where the first one started.
+	 * Re-runs the paste from [record]'s base snapshot using its current rows.
 	 *
-	 * @param AdjustableOperation record The record with the rows the rigger set.
+	 * @param AdjustableOperation record Adjustable operation record.
 	 */
 	fun adjust(record: AdjustableOperation) {
 		val base = record.baseSnapshot
@@ -107,12 +102,11 @@ fun EditorSession.pasteKeys(
 }
 
 /**
- * The channels a paste keyed right at [playhead].  An unkeyed value held for one of them would be shown over the pasted
- * key.
+ * Returns channels keyed directly at [playhead] so pending unkeyed values do not mask pasted keys.
  *
- * @param Pose       playhead The pose the editor shows.
- * @param PastedKeys pasted   The paste.
- * @return Set<KeyableTarget> The channels.
+ * @param Pose       playhead Current editor pose.
+ * @param PastedKeys pasted   Paste result.
+ * @return Set<KeyableTarget> Channels to clear from pending edits.
  */
 private fun channelsKeyedAt(playhead: Pose, pasted: PastedKeys): Set<KeyableTarget> =
 	pasted.landed
@@ -120,12 +114,12 @@ private fun channelsKeyedAt(playhead: Pose, pasted: PastedKeys): Set<KeyableTarg
 		.mapNotNullTo(HashSet()) { (track, _, _) -> (track as? KeyformTrackRef.Channel)?.target }
 
 /**
- * Removes the keys a cut put on the clipboard, as one undo step.  A key that Delete leaves in place, on a track with
- * forms missing, is left here too, and the count can be less than was copied.
+ * Removes cut keys as one undo step.  Keys preserved by [removeTrackKeys] (such as on incomplete grids) are excluded
+ * from the returned count.
  *
- * @param List             keys    The (track, parameter, key ordinal) triples that were copied.
- * @param Set<TrackKeyRef> keyRefs The same keys as the keyform sheet names them.
- * @return Int How many were removed.
+ * @param List             keys    Triples of track, parameter, and key ordinal copied.
+ * @param Set<TrackKeyRef> keyRefs Corresponding sheet key references.
+ * @return Int Number of keys actually removed.
  */
 fun EditorSession.cutKeys(keys: List<Triple<KeyformTrackRef, Parameter, Int>>, keyRefs: Set<TrackKeyRef>): Int {
 	val before = model.value

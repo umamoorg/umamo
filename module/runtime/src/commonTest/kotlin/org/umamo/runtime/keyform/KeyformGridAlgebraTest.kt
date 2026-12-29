@@ -179,7 +179,7 @@ class KeyformGridAlgebraTest {
 		assertEquals(listOf(angleY), collapsed.axes.map { axis -> axis.parameterId }, "angleX collapsed rather than keeping one key")
 	}
 
-	/** An entity whose shape is nowhere but in its grid keeps the form of whichever key was left. */
+	/** Verifies that `keepLastForm` preserves the surviving key's form in a zero-axis grid instead of returning null. */
 	@Test
 	fun removingBelowTwoKeysCanKeepTheLastForm() {
 		val before = track(floatArrayOf(0f, 10f), floatArrayOf(7f, 100f))

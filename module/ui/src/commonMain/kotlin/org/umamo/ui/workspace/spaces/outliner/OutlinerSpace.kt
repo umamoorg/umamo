@@ -71,19 +71,12 @@ import org.umamo.ui.workspace.spaces.zebraFill
  */
 
 /**
- * The outliner space: the unified Blender-style tree of the rig, a single puppet root holding the Deformers
- * deformer hierarchy followed by the parts, each part listing its drawables and sub-parts.
+ * Outliner space: unified tree of the rig's deformers, parts, and drawables.
+ * Reveals externally selected rows (and the active selection when clearing search), while clicks
+ * inside the outliner leave the scroll position alone.
  *
- * A selection made elsewhere (a viewport pick, an undo) reveals its row - ancestors expand and the list
- * scrolls only as far as shows the row whole - but a click inside the outliner never scrolls the list.
- * Clearing the search reveals the active selection the same way, so a row picked out of the results is not
- * stranded behind a branch that closes again.
- *
- * This composable is the wiring: it derives the tree and its visible rows, holds the list, the rename
- * state, and the drag state, runs the two reveal effects, and hands each row to [OutlinerRowView].
- *
- * @param AreaScope scope    The hosting area's scope carrying the shared view state.
- * @param Modifier  modifier The layout modifier.
+ * @param AreaScope scope    Hosting area scope.
+ * @param Modifier  modifier Layout modifier.
  */
 @Composable
 fun OutlinerSpace(scope: AreaScope, modifier: Modifier = Modifier) {
@@ -179,11 +172,7 @@ fun OutlinerSpace(scope: AreaScope, modifier: Modifier = Modifier) {
 		revealOutlinerTarget(active, filteredTree, viewState, isOpen, listState)
 	}
 
-	// Reveal-on-search-cleared: a search opens every branch, so a row clicked out of the results sits in a
-	// branch that closes again the moment the query goes away.  Revealing the active selection on that edge
-	// keeps it in view.  Strictly the searching -> not-searching edge: doing it on every query change would
-	// pull the list to the selection on each keystroke, and expand the ancestors of whatever the shifting
-	// matches happen to be, which is nearly every branch.
+	// Strictly trigger on the searching -> not-searching edge so typing does not jump the scroll position.
 	var wasSearching by remember { mutableStateOf(searching) }
 	LaunchedEffect(searching) {
 		val searchCleared = wasSearching && !searching
@@ -253,9 +242,7 @@ fun OutlinerSpace(scope: AreaScope, modifier: Modifier = Modifier) {
 							session = editorSession,
 							onSelect = { toggle, extend ->
 								val target = row.node.target
-								// An armed relation pick (a Properties eyedropper) claims the click.  It claims a
-								// row it will NOT accept too - selecting would record an undo step and swap the
-								// Properties panel, and the arming field with it, out from under the pick.
+								// Claim any click during relation pick so selecting cannot unmount the arming Properties field.
 								val pickOutcome = target?.let { pressed -> relationPick.click(pressed) } ?: PickClickOutcome.Ignored
 
 								// A resolved or swallowed pick leaves the selection as it was, so there is no change
@@ -315,15 +302,13 @@ fun OutlinerSpace(scope: AreaScope, modifier: Modifier = Modifier) {
 }
 
 /**
- * Reveals [target]'s row: opens every closed ancestor of it in the tree, then brings the row into view.  The one
- * body both reveal effects share, so the two entry points cannot drift into revealing a row differently.
- * Every read here runs in the effect's coroutine, never under composition.
+ * Expands closed ancestors of [target] and scrolls its row into view.
  *
- * @param SelectionTarget   target       The entity whose row to reveal.
- * @param OutlinerNode      filteredTree The tree as filtered, whose rows the list shows.
- * @param OutlinerViewState viewState    The area's view state, which opens each ancestor that is closed.
- * @param Function          isOpen       Reports whether a node id is open, after the ancestors are.
- * @param LazyListState     listState    The list to scroll.
+ * @param SelectionTarget   target       Entity to reveal.
+ * @param OutlinerNode      filteredTree Filtered tree currently displayed.
+ * @param OutlinerViewState viewState    Area view state used to expand ancestors.
+ * @param Function          isOpen       Reports whether a node id is expanded.
+ * @param LazyListState     listState    List state to scroll.
  */
 private suspend fun revealOutlinerTarget(
 	target: SelectionTarget,
@@ -348,12 +333,12 @@ private suspend fun revealOutlinerTarget(
 }
 
 /**
- * Scroll a row into view, but only if it is actually out of view.
+ * Scrolls [index] into view only if it is currently outside the viewport.
  *
- * @param LazyListState      listState The list to scroll.
- * @param LazyListLayoutInfo layout    The list's layout of the rows it shows now.
- * @param Int                index     The row's index in the list.
- * @param String             rowId     The row's node id, which is its key in the list.
+ * @param LazyListState      listState List state to scroll.
+ * @param LazyListLayoutInfo layout    Current layout snapshot.
+ * @param Int                index     Item index.
+ * @param String             rowId     Node id key in the list.
  */
 private suspend fun scrollRowIntoView(listState: LazyListState, layout: LazyListLayoutInfo, index: Int, rowId: String) {
 	val placed = layout.visibleItemsInfo.firstOrNull { item -> item.key == rowId }

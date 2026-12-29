@@ -30,9 +30,8 @@ import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 
 /**
- * The lift over what the lowering writes: a skin written out as segments and glue with no file at hand comes back
- * as the skin it was, whatever its deformers and weights, so a skin that an export wrote is a skin again when the
- * file is opened.
+ * Tests lifting skins back from lowered segment/glue output with no stored chain metadata, verifying
+ * that exported skins round-trip cleanly across deformer layouts and weights.
  */
 class SkinRoundTripTest {
 	private val stored = stripPuppet().withDerivedRenderRoot()
@@ -103,8 +102,8 @@ class SkinRoundTripTest {
 		influence.copy(weights = influence.weights.copyOf().also { weights -> weights[influence.vertices.indexOf(vertexIndex)] = weight })
 
 	/**
-	 * Holds a puppet to coming back from a lowering as it went in: nothing refused, nothing a model diff reports, and
-	 * every list as it was.
+	 * Asserts [session] survives lowering and re-lifting with no refusals, empty model diff, unchanged
+	 * ordering, and no skin problems.
 	 *
 	 * @param PuppetModel session The puppet.
 	 * @return PuppetModel The puppet as lifted again.
@@ -125,9 +124,8 @@ class SkinRoundTripTest {
 	}
 
 	/**
-	 * Holds a puppet whose skin is written with something added or given up to lifting again, and to lowering from
-	 * then on to exactly what was written the first time.  The hidden mesh alone may differ, in the order of its
-	 * triangles: it is written in the session's order, and read back in the order its segments draw.
+	 * Asserts [session] reaches a fixed point after one lower/lift cycle (ignoring hidden-mesh
+	 * triangle order on the second lowering).
 	 *
 	 * @param PuppetModel session The puppet.
 	 * @return Drawable The rig's skinned drawable as lifted again.
@@ -368,9 +366,8 @@ class SkinRoundTripTest {
 	}
 
 	/**
-	 * Two islands, each blended between two bones throughout: no vertex has room for the copy that would join their
-	 * segments, so no glue runs from one island to the other.  The hidden mesh holds both, and the skin comes back whole.
-	 * With no hidden mesh nothing says they are one, and the chain is refused.
+	 * Disconnected islands blended between two bones cannot be glued together, so they round-trip only
+	 * via the hidden mesh; without it, lifting refuses the chain.
 	 */
 	@Test
 	fun islandsNoGlueJoinsComeBackAsTheHiddenMeshTheyWereCutFrom() {
@@ -386,10 +383,7 @@ class SkinRoundTripTest {
 		assertTrue(refused.violations.all { violation -> violation is ChainViolation.SegmentNotGlued }, "${refused.violations}")
 	}
 
-	/**
-	 * Islands no glue joins are reported by name wherever the file is read back with each as a drawable of its own: in
-	 * every bake, and in a project where no part names a hidden mesh that holds them all.
-	 */
+	/** Disconnected islands are reported when the output format or part structure cannot rejoin them on reopen. */
 	@Test
 	fun islandsThatComeBackApartAreReported() {
 		val inPieces = { name: String -> listOf<ExportNotice>(ExportNotice.UnsupportedChange(ExportEntityCategory.Drawable, null, ExportNoticeReason.SkinReopensInPieces(listOf(name)))) }
@@ -416,7 +410,7 @@ class SkinRoundTripTest {
 		}
 	}
 
-	/** Two weights a little short of 1, which the model takes as leaving the parent nothing, are written to sum to 1 and come back. */
+	/** Weights slightly below 1 that leave no parent share are normalized to sum to 1 without a notice. */
 	@Test
 	fun weightsALittleShortOfOneComeBackSummingToOne() {
 		val session = withSkin { skin -> SkinBinding(listOf(weighted(skin.influences[0], vertexOf[2], 0.3333334f), weighted(skin.influences[1], vertexOf[2], 0.6666663f))) }
@@ -427,7 +421,7 @@ class SkinRoundTripTest {
 		assertEquals(emptyList(), lowerSkins(session).limitedDrawableIds, "nothing is given up, so nothing is reported")
 	}
 
-	/** A blend shape that fades a skinned drawable is written onto every segment, each fading and none moving, and comes back as the drawable's one shape. */
+	/** A fading blend shape replicates onto every segment and lifts back as one binding. */
 	@Test
 	fun aBlendShapeThatFadesTheDrawableComesBack() {
 		val fades = listOf(BlendShapeBinding(RIG_PARAMETER, floatArrayOf(0f, 1f), 0, listOf(null, MeshForm(FloatArray(12), drawOrder = 420f, opacity = 0f))))
