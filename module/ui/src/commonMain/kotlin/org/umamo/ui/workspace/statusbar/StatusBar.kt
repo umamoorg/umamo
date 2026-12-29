@@ -21,9 +21,7 @@ import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.delay
 import org.jetbrains.compose.resources.stringResource
 import org.umamo.edit.EditorMode
-import org.umamo.edit.ElementTopology
 import org.umamo.edit.MeshSelectMode
-import org.umamo.edit.MeshTopology
 import org.umamo.edit.NoticePlacement
 import org.umamo.edit.SelectionTarget
 import org.umamo.edit.editTopologyOf
@@ -44,6 +42,7 @@ import org.umamo.ui.theme.LocalUmamoColors
 import org.umamo.ui.theme.LocalUmamoTypography
 import org.umamo.ui.workspace.LocalHoveredSurfaceTracker
 import org.umamo.ui.workspace.noticeText
+import kotlin.time.Duration.Companion.milliseconds
 
 /*
  * The status bar: the strip itself (this file), the shortcut suggestions it derives from command hints
@@ -140,7 +139,7 @@ private fun StatusNotice() {
 	// Auto-dismiss this notice after the visible window; keyed on the serial so a repeat of the same text
 	// restarts the timer, and clearNotice only clears if a newer notice has not replaced it meanwhile.
 	LaunchedEffect(current.serial) {
-		delay(NOTICE_VISIBLE_MS)
+		delay(NOTICE_VISIBLE_MS.milliseconds)
 		session.clearNotice(current.serial)
 	}
 	Text(
@@ -332,17 +331,7 @@ private fun ModelStats() {
 			if (sessionMeshes.isNotEmpty() && !meshSelection.isEmpty) {
 				selectedTotals =
 					remember(meshSelection, sessionMeshes) {
-						var coveredVertexTotal = 0
-						var coveredFaceTotal = 0
-
-						for ((drawableId, mesh) in sessionMeshes) {
-							val topology = ElementTopology.ofMesh(mesh)
-							val coveredVertexIndices = MeshTopology.coveredVertexIndices(meshSelection.elementsOf(drawableId), topology)
-							coveredVertexTotal += coveredVertexIndices.size
-							coveredFaceTotal += MeshTopology.facesWithAllVerticesSelected(topology, coveredVertexIndices).size
-						}
-
-						MeshTotals(vertexCount = coveredVertexTotal, triangleCount = coveredFaceTotal)
+						selectedMeshTotals(sessionMeshes, meshSelection)
 					}
 			}
 		} else {

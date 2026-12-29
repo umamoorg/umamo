@@ -567,26 +567,7 @@ object MeshSelectionOps {
 			}
 
 			MeshSelectMode.Face -> {
-				when (fromMode) {
-					MeshSelectMode.Vertex -> {
-						MeshTopology.facesWithAllVerticesSelected(
-							topology,
-							MeshTopology.coveredVertexIndices(elements, topology),
-						)
-					}
-
-					MeshSelectMode.Edge -> {
-						MeshTopology.facesWithAllEdgesSelected(
-							topology,
-							elements.filterIsInstance<MeshElement.Edge>().toSet(),
-						)
-					}
-
-					// Unreachable: the same-mode case returned above; kept for exhaustiveness.
-					MeshSelectMode.Face -> {
-						elements
-					}
-				}
+				MeshTopology.selectedFaces(elements, fromMode, topology)
 			}
 		}
 

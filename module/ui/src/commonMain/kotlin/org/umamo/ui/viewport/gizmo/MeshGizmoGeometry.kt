@@ -355,17 +355,16 @@ internal fun buildHighlightSets(
 	active: MeshElement?,
 	selectMode: MeshSelectMode,
 	topology: ElementTopology,
-): MeshHighlightSets =
-	when (selectMode) {
+): MeshHighlightSets {
+	val selectedFaceIndices = MeshTopology.selectedFaces(elements, selectMode, topology).mapTo(HashSet()) { face -> face.index }
+
+	return when (selectMode) {
 		MeshSelectMode.Vertex -> {
 			val vertexIndices = elements.filterIsInstance<MeshElement.Vertex>().map { it.index }.toSet()
 			MeshHighlightSets(
 				selectedVertexIndices = vertexIndices,
 				selectedEdges = MeshTopology.edgesWithBothEndpointsSelected(topology, vertexIndices),
-				selectedFaceIndices =
-					MeshTopology.facesWithAllVerticesSelected(topology, vertexIndices)
-						.map { face -> face.index }
-						.toSet(),
+				selectedFaceIndices = selectedFaceIndices,
 				activeVertexIndex = (active as? MeshElement.Vertex)?.index,
 				activeEdge = null,
 				activeFaceIndex = null,
@@ -377,10 +376,7 @@ internal fun buildHighlightSets(
 			MeshHighlightSets(
 				selectedVertexIndices = emptySet(),
 				selectedEdges = selectedEdges,
-				selectedFaceIndices =
-					MeshTopology.facesWithAllEdgesSelected(topology, selectedEdges)
-						.map { face -> face.index }
-						.toSet(),
+				selectedFaceIndices = selectedFaceIndices,
 				activeVertexIndex = null,
 				activeEdge = active as? MeshElement.Edge,
 				activeFaceIndex = null,
@@ -388,14 +384,14 @@ internal fun buildHighlightSets(
 		}
 
 		MeshSelectMode.Face -> {
-			val faceIndices = elements.filterIsInstance<MeshElement.Face>().map { face -> face.index }.toSet()
 			MeshHighlightSets(
 				selectedVertexIndices = emptySet(),
-				selectedEdges = faceIndices.flatMap { faceIndex -> topology.edgesOfFace(faceIndex) }.toSet(),
-				selectedFaceIndices = faceIndices,
+				selectedEdges = selectedFaceIndices.flatMap { faceIndex -> topology.edgesOfFace(faceIndex) }.toSet(),
+				selectedFaceIndices = selectedFaceIndices,
 				activeVertexIndex = null,
 				activeEdge = null,
 				activeFaceIndex = (active as? MeshElement.Face)?.index,
 			)
 		}
 	}
+}

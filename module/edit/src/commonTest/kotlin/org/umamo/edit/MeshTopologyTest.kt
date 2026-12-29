@@ -106,6 +106,19 @@ class MeshTopologyTest {
 		)
 	}
 
+	/** The faces a selection holds are the ones its own select mode lights: T stays out while only its neighbors or two of its edges are selected. */
+	@Test
+	fun selectedFacesFollowTheSelectMode() {
+		val neighbors = setOf(MeshElement.Face(1), MeshElement.Face(2), MeshElement.Face(3))
+		val twoEdges = setOf(MeshElement.Edge.of(0, 1), MeshElement.Edge.of(1, 2))
+		val corners = setOf(MeshElement.Vertex(0), MeshElement.Vertex(1), MeshElement.Vertex(2))
+
+		assertEquals(neighbors, MeshTopology.selectedFaces(neighbors, MeshSelectMode.Face, spokeTopology))
+		assertEquals(emptySet(), MeshTopology.selectedFaces(twoEdges, MeshSelectMode.Edge, spokeTopology))
+		assertEquals(setOf(MeshElement.Face(0)), MeshTopology.selectedFaces(twoEdges + MeshElement.Edge.of(0, 2), MeshSelectMode.Edge, spokeTopology))
+		assertEquals(setOf(MeshElement.Face(0)), MeshTopology.selectedFaces(corners, MeshSelectMode.Vertex, spokeTopology))
+	}
+
 	// Two disconnected components: the strip (vertices 0-3) plus a lone triangle (vertices 4-6).
 	private val twoIslandIndices = intArrayOf(0, 1, 2, 1, 3, 2, 4, 5, 6)
 

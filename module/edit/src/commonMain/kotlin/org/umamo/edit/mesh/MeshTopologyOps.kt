@@ -36,19 +36,19 @@ class TopologyOpResult(
  */
 object MeshTopologyOps {
 	/**
-	 * Duplicates the covered vertices (and every face fully covered by them) in place, the copies appended
+	 * Duplicates the covered vertices and the given faces over them in place, the copies appended
 	 * after the existing vertices and selected, ready for the auto-grab that follows a Blender Shift+D.
 	 * Refuses (null) when nothing is covered.
 	 *
-	 * DrawableMesh is triangles-only, so a covered EDGE whose triangles have an uncovered third corner has
-	 * no representation of its own and is not carried: duplicating two adjacent vertices yields two
-	 * unconnected points.
+	 * DrawableMesh is triangles-only, so an edge that is no side of a copied face has no representation of
+	 * its own and is not carried: duplicating two adjacent vertices yields two unconnected points.
 	 *
 	 * @param DrawableMesh mesh            The mesh to duplicate within.
 	 * @param Set<Int>     coveredVertices The vertices the selection covers.
+	 * @param IntArray     triangles       The faces to duplicate, three of [coveredVertices] each.
 	 * @return TopologyOpResult? The edit + the copies as the new selection, or null.
 	 */
-	fun duplicateElements(mesh: DrawableMesh, coveredVertices: Set<Int>): TopologyOpResult? {
+	fun duplicateElements(mesh: DrawableMesh, coveredVertices: Set<Int>, triangles: IntArray): TopologyOpResult? {
 		val orderedCovered = coveredVertices.filter { vertexIndex -> vertexIndex in 0 until mesh.vertexCount }.sorted()
 
 		if (orderedCovered.isEmpty()) {
@@ -75,8 +75,7 @@ object MeshTopologyOps {
 			}
 		}
 
-		// Faces whose three corners are all covered duplicate too, over the copied vertices.
-		val newIndices = mesh.indices + trianglesAmong(mesh.indices, copyIndexByOld)
+		val newIndices = mesh.indices + IntArray(triangles.size) { corner -> copyIndexByOld.getValue(triangles[corner]) }
 
 		val sources = ArrayList<VertexSource>(newCount)
 
@@ -539,29 +538,6 @@ object MeshTopologyOps {
 
 		return edgeT
 	}
-}
-
-/**
- * The triangles with all three corners among some vertices, renumbered.
- *
- * @param IntArray      indices     The triangles, three corners each.
- * @param Map<Int, Int> numberByOld The new number of each of the vertices.
- * @return IntArray Those triangles over the new numbers, in the same order and winding.
- */
-internal fun trianglesAmong(indices: IntArray, numberByOld: Map<Int, Int>): IntArray {
-	val kept = ArrayList<Int>()
-
-	for (corner in 0..indices.size - 3 step 3) {
-		val numberA = numberByOld[indices[corner]] ?: continue
-		val numberB = numberByOld[indices[corner + 1]] ?: continue
-		val numberC = numberByOld[indices[corner + 2]] ?: continue
-
-		kept.add(numberA)
-		kept.add(numberB)
-		kept.add(numberC)
-	}
-
-	return kept.toIntArray()
 }
 
 /**

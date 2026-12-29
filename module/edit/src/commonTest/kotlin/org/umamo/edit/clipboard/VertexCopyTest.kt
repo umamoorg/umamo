@@ -11,6 +11,7 @@ import org.umamo.edit.mesh.MergeTarget
 import org.umamo.edit.mesh.MeshTopologyOps
 import org.umamo.edit.mesh.duplicateSelectedElements
 import org.umamo.edit.mesh.mergeSelectedVertices
+import org.umamo.edit.mesh.selectedTrianglesOf
 import org.umamo.edit.setMeshSelectMode
 import org.umamo.runtime.model.BlendMode
 import org.umamo.runtime.model.Drawable
@@ -81,12 +82,21 @@ class VertexCopyTest {
 		setMeshSelection(MeshSelection(owners = listOf(owner), activeOwner = owner, elementsByOwner = mapOf(owner to vertices.mapTo(LinkedHashSet<MeshElement>()) { vertexIndex -> MeshElement.Vertex(vertexIndex) })))
 	}
 
+	/** This session in edge mode with [edges] selected. */
+	private fun EditorSession.withEdges(vararg edges: MeshElement.Edge): EditorSession {
+		setMeshSelectMode(MeshSelectMode.Edge)
+		setMeshSelection(meshSelection.value.copy(elementsByOwner = mapOf(ElementOwner.Drawable(sheet) to edges.toSet<MeshElement>())))
+
+		return this
+	}
+
 	private fun EditorSession.sheetMesh(): DrawableMesh = assertNotNull(model.value.meshOf(sheet))
 
 	/** Places that say which vertex they are of. */
 	private fun placesFor(vertexCount: Int): FloatArray = FloatArray(vertexCount * 2) { component -> component.toFloat() }
 
-	private fun EditorSession.copyOf(vararg vertices: Int): VertexCopy = assertNotNull(model.value.vertexCopyOf(sheet, vertices, placesFor(sheetMesh().vertexCount)))
+	/** A copy of [vertices] with the faces the session's selection holds. */
+	private fun EditorSession.copyOf(vararg vertices: Int): VertexCopy = assertNotNull(model.value.vertexCopyOf(sheet, vertices, selectedTrianglesOf(sheet), placesFor(sheetMesh().vertexCount)))
 
 	/** A paste that leaves every vertex where the original is now. */
 	private fun EditorSession.pasteInPlace(copy: VertexCopy): Int = commitVerticesPastedIntoTheirMesh(copy) { edited, _ -> edited }
@@ -94,8 +104,8 @@ class VertexCopyTest {
 	// What a copy holds.
 
 	@Test
-	fun aCopyHoldsItsVerticesInOrderWithTheirPlacesAndTheFacesAmongThem() {
-		val copy = assertNotNull(model().vertexCopyOf(sheet, intArrayOf(3, 1, 2, 1, 99), placesFor(4)))
+	fun aCopyHoldsItsVerticesInOrderWithTheirPlacesAndTheFacesGiven() {
+		val copy = assertNotNull(model().vertexCopyOf(sheet, intArrayOf(3, 1, 2, 1, 99), intArrayOf(1, 3, 2), placesFor(4)))
 
 		assertEquals(sheet, copy.drawableId)
 		assertContentEquals(intArrayOf(1, 2, 3), copy.vertices)
@@ -104,16 +114,21 @@ class VertexCopyTest {
 		assertEquals(7f to 9f, copy.worldOriginX to copy.worldOriginZ)
 	}
 
+	/** The faces are those the overlay fills: a vertex selection's, or with edges only the ones selected all around. */
 	@Test
-	fun aFaceWithACornerThatWasNotCopiedIsLeftOut() {
-		assertContentEquals(intArrayOf(), assertNotNull(model().vertexCopyOf(sheet, intArrayOf(0, 1, 3), placesFor(4))).triangles)
+	fun theFacesOfACopyAreTheSelectedOnes() {
+		assertContentEquals(intArrayOf(1, 3, 2), editing(1, 2, 3).selectedTrianglesOf(sheet))
+		assertContentEquals(intArrayOf(), editing(0, 1, 3).selectedTrianglesOf(sheet), "vertex 2 is not selected")
+		assertContentEquals(intArrayOf(), editing(1, 2, 3).selectedTrianglesOf(other), "a drawable the session does not edit")
+		assertContentEquals(intArrayOf(), editing().withEdges(MeshElement.Edge(1, 3), MeshElement.Edge(2, 3)).selectedTrianglesOf(sheet))
+		assertContentEquals(intArrayOf(1, 3, 2), editing().withEdges(MeshElement.Edge(1, 3), MeshElement.Edge(2, 3), MeshElement.Edge(1, 2)).selectedTrianglesOf(sheet))
 	}
 
 	@Test
 	fun withNoVertexOfTheMeshThereIsNoCopy() {
-		assertNull(model().vertexCopyOf(sheet, intArrayOf(), placesFor(4)))
-		assertNull(model().vertexCopyOf(sheet, intArrayOf(4), placesFor(4)))
-		assertNull(model().vertexCopyOf(DrawableId("absent"), intArrayOf(0), placesFor(4)))
+		assertNull(model().vertexCopyOf(sheet, intArrayOf(), intArrayOf(), placesFor(4)))
+		assertNull(model().vertexCopyOf(sheet, intArrayOf(4), intArrayOf(), placesFor(4)))
+		assertNull(model().vertexCopyOf(DrawableId("absent"), intArrayOf(0), intArrayOf(), placesFor(4)))
 	}
 
 	// When it still fits its mesh.
@@ -145,7 +160,7 @@ class VertexCopyTest {
 	@Test
 	fun aCopyDoesNotFitAMeshWithOtherFaces() {
 		val mesh = assertNotNull(model().meshOf(sheet))
-		val copy = assertNotNull(model().vertexCopyOf(sheet, intArrayOf(0), placesFor(4)))
+		val copy = assertNotNull(model().vertexCopyOf(sheet, intArrayOf(0), intArrayOf(), placesFor(4)))
 
 		assertFalse(copy.hasIndicesOf(DrawableMesh.withLocalEqualToCanvas(mesh.positions, mesh.uvs, intArrayOf(0, 1, 3, 0, 3, 2))))
 		assertFalse(copy.hasIndicesOf(DrawableMesh.withLocalEqualToCanvas(mesh.positions, mesh.uvs, intArrayOf(0, 1, 2))))
@@ -155,7 +170,7 @@ class VertexCopyTest {
 	@Test
 	fun aCopyOfLooseVerticesDoesNotFitAMeshWithFewer() {
 		val loose = model().let { model -> model.copy(drawables = model.drawables.map { drawable -> drawable.copy(mesh = DrawableMesh.withLocalEqualToCanvas(FloatArray(8), FloatArray(8), intArrayOf())) }) }
-		val copy = assertNotNull(loose.vertexCopyOf(sheet, intArrayOf(0, 1), placesFor(4)))
+		val copy = assertNotNull(loose.vertexCopyOf(sheet, intArrayOf(0, 1), intArrayOf(), placesFor(4)))
 
 		assertTrue(copy.hasIndicesOf(DrawableMesh.withLocalEqualToCanvas(FloatArray(8), FloatArray(8), intArrayOf())))
 		assertFalse(copy.hasIndicesOf(DrawableMesh.withLocalEqualToCanvas(FloatArray(6), FloatArray(6), intArrayOf())))
@@ -202,6 +217,21 @@ class VertexCopyTest {
 		assertEquals(setOf<MeshElement>(MeshElement.Vertex(1)), session.meshSelection.value.elementsOf(sheet))
 	}
 
+	/** Two edges of a triangle, copied and pasted: their three vertices with no face, as Duplicate leaves them. */
+	@Test
+	fun twoEdgesOfATriangleArePastedWithoutItsFace() {
+		val edges = arrayOf(MeshElement.Edge(1, 3), MeshElement.Edge(2, 3))
+		val pasted = editing().withEdges(*edges)
+		val duplicated = editing().withEdges(*edges)
+
+		assertEquals(3, pasted.pasteInPlace(pasted.copyOf(1, 2, 3)))
+		assertTrue(duplicated.duplicateSelectedElements())
+
+		assertContentEquals(intArrayOf(0, 1, 2, 1, 3, 2), pasted.sheetMesh().indices)
+		assertContentEquals(duplicated.sheetMesh().indices, pasted.sheetMesh().indices)
+		assertEquals(duplicated.meshSelection.value, pasted.meshSelection.value)
+	}
+
 	/** The place step works on the mesh that already has the vertices, and what it answers is what the step records. */
 	@Test
 	fun theVerticesArePlacedBeforeTheStepIsRecorded() {
@@ -230,6 +260,6 @@ class VertexCopyTest {
 
 		assertEquals(10, session.sheetMesh().vertexCount)
 		assertContentEquals(intArrayOf(0, 1, 2, 1, 3, 2, 4, 5, 6, 7, 8, 9), session.sheetMesh().indices)
-		assertContentEquals(assertNotNull(MeshTopologyOps.duplicateElements(session.sheetMesh(), setOf(0, 1, 2))).edit.newMesh.positions.copyOfRange(20, 26), session.sheetMesh().positions.copyOfRange(14, 20))
+		assertContentEquals(assertNotNull(MeshTopologyOps.duplicateElements(session.sheetMesh(), setOf(0, 1, 2), intArrayOf(0, 1, 2))).edit.newMesh.positions.copyOfRange(20, 26), session.sheetMesh().positions.copyOfRange(14, 20))
 	}
 }

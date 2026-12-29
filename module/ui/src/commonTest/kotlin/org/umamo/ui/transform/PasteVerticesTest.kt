@@ -4,6 +4,7 @@ import org.umamo.edit.EditorMode
 import org.umamo.edit.EditorSession
 import org.umamo.edit.ElementEditKind
 import org.umamo.edit.MeshElement
+import org.umamo.edit.MeshSelectMode
 import org.umamo.edit.MeshSelection
 import org.umamo.edit.Selection
 import org.umamo.edit.SelectionTarget
@@ -165,6 +166,21 @@ class PasteVerticesTest {
 		val world = session.model.value.worldOf(drawableId)
 		assertEquals(18, world.size)
 		assertPlaces(world.copyOfRange(6, 12), world.copyOfRange(12, 18), "the second paste")
+	}
+
+	/** Two edges of a triangle select its corners and not the face, and the clipboard holds just that. */
+	@Test
+	fun aCopyTakesTheSelectedFacesAndNotEveryOneItCovers() {
+		val drawableId = DrawableId("left")
+		val session = editing(rig.model(), drawableId, listOf(0, 1, 2))
+		val whole = assertNotNull(session.copySelectedVertices())
+		val edges = setOf<MeshElement>(MeshElement.Edge.of(0, 1), MeshElement.Edge.of(1, 2))
+		session.setMeshSelection(session.meshSelection.value.copy(selectMode = MeshSelectMode.Edge, elementsByOwner = mapOf(ElementOwner.Drawable(drawableId) to edges)))
+		val open = assertNotNull(session.copySelectedVertices())
+
+		assertEquals(3, whole.triangles.size)
+		assertContentEquals(whole.vertices, open.vertices)
+		assertEquals(0, open.triangles.size)
 	}
 
 	@Test

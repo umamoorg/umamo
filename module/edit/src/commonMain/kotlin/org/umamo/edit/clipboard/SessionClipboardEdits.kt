@@ -35,7 +35,8 @@ fun EditorSession.commitObjectsPasted(pasted: PastedObjects, change: Change, new
  */
 fun EditorSession.commitVerticesPastedIntoTheirMesh(copy: VertexCopy, place: (edited: PuppetModel, firstPasted: Int) -> PuppetModel): Int {
 	val mesh = model.value.meshOf(copy.drawableId)?.takeIf { current -> copy.hasIndicesOf(current) } ?: return 0
-	val result = MeshTopologyOps.duplicateElements(mesh, copy.vertices.toSet()) ?: return 0
+	val triangles = IntArray(copy.triangles.size) { corner -> copy.vertices[copy.triangles[corner]] }
+	val result = MeshTopologyOps.duplicateElements(mesh, copy.vertices.toSet(), triangles) ?: return 0
 	val recorded = commitMeshTopology("change.mesh.paste", copy.drawableId, result, placed = { edited -> place(edited, mesh.vertexCount) })
 
 	return if (recorded) copy.vertices.size else 0

@@ -387,9 +387,9 @@ fun EditorSession.commitMeshTopology(
  * post-edit topology, where the new elements exist), so the mode survives a topology op as in Blender -
  * a face-mode duplicate leaves the new faces selected in face mode.
  *
- * Falls back to the vertex result when nothing in the target domain covers the new vertices: a
+ * Falls back to the vertex result when the target domain leaves any of the new vertices out: a
  * duplicated lone edge copies as loose vertices no edge or face contains, and leaving them unselected
- * would hide the copies and starve the follow-up auto-grab.
+ * would hide them over the originals and leave them behind by the grab that follows.
  *
  * @param MeshSelection  vertexResult The op's result selection, in vertex mode.
  * @param MeshSelectMode selectMode   The session's current select mode to re-derive into.
@@ -412,8 +412,9 @@ private fun rederiveTopologyResult(
 			newModel.editTopologyOf(candidate)
 		}
 	val rederivedElements = rederived.elementsOf(drawableId)
+	val topology = newModel.editTopologyOf(ElementOwner.Drawable(drawableId)) ?: return vertexResult
 
-	if (rederivedElements.isEmpty()) {
+	if (MeshTopology.coveredVertexIndices(rederivedElements, topology).size < vertexResult.elementsOf(drawableId).size) {
 		return vertexResult
 	}
 
@@ -443,9 +444,24 @@ fun EditorSession.duplicateSelectedElements(): Boolean {
 	val drawableId = selection.activeDrawableId ?: return false
 	val mesh = model.value.meshOf(drawableId) ?: return false
 	val covered = MeshTopology.coveredVertexIndices(selection.elementsOf(drawableId), ElementTopology.ofMesh(mesh))
-	val result = MeshTopologyOps.duplicateElements(mesh, covered) ?: return false
+	val result = MeshTopologyOps.duplicateElements(mesh, covered, selectedTrianglesOf(drawableId)) ?: return false
 
 	return commitMeshTopology("change.mesh.duplicate", drawableId, result)
+}
+
+/**
+ * The faces of [drawableId] the Edit session's selection holds ([MeshTopology.selectedFaces]).
+ *
+ * @param DrawableId drawableId The drawable.
+ * @return IntArray Three corners per face, in the mesh's order; empty for a drawable the session does not edit.
+ */
+fun EditorSession.selectedTrianglesOf(drawableId: DrawableId): IntArray {
+	val mesh = model.value.meshOf(drawableId) ?: return IntArray(0)
+	val selection = meshSelection.value
+	val topology = ElementTopology.ofMesh(mesh)
+	val faces = MeshTopology.selectedFaces(selection.elementsOf(drawableId), selection.selectMode, topology).map { face -> face.index }.filter(topology::hasFace).sorted()
+
+	return IntArray(faces.size * 3) { corner -> mesh.indices[faces[corner / 3] * 3 + corner % 3] }
 }
 
 /**

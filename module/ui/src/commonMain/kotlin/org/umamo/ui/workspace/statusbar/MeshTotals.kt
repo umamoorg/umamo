@@ -1,8 +1,12 @@
 package org.umamo.ui.workspace.statusbar
 
+import org.umamo.edit.ElementTopology
+import org.umamo.edit.MeshSelection
+import org.umamo.edit.MeshTopology
 import org.umamo.edit.Selection
 import org.umamo.edit.SelectionTarget
 import org.umamo.runtime.model.DrawableId
+import org.umamo.runtime.model.DrawableMesh
 import org.umamo.runtime.model.OrgChild
 import org.umamo.runtime.model.Part
 import org.umamo.runtime.model.PartId
@@ -77,6 +81,27 @@ internal fun selectedMeshTotals(puppet: PuppetModel, selection: Selection): Mesh
 		val mesh = drawable.mesh ?: continue
 		vertexCount += mesh.vertexCount
 		triangleCount += mesh.triangleCount
+	}
+
+	return MeshTotals(vertexCount, triangleCount)
+}
+
+/**
+ * The mesh totals of an Edit session's selection: the vertices it covers, and the faces it holds as the cage fills them.
+ *
+ * @param List<Pair<DrawableId, DrawableMesh>> meshes    The meshes being edited.
+ * @param MeshSelection                        selection The selection on them.
+ * @return MeshTotals The selected vertex / triangle sums.
+ */
+internal fun selectedMeshTotals(meshes: List<Pair<DrawableId, DrawableMesh>>, selection: MeshSelection): MeshTotals {
+	var vertexCount = 0
+	var triangleCount = 0
+
+	for ((drawableId, mesh) in meshes) {
+		val topology = ElementTopology.ofMesh(mesh)
+		val elements = selection.elementsOf(drawableId)
+		vertexCount += MeshTopology.coveredVertexIndices(elements, topology).size
+		triangleCount += MeshTopology.selectedFaces(elements, selection.selectMode, topology).size
 	}
 
 	return MeshTotals(vertexCount, triangleCount)

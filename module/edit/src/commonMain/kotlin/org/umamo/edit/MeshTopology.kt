@@ -135,6 +135,23 @@ object MeshTopology {
 	}
 
 	/**
+	 * The faces a selection holds, by the derive-up rule of its select mode: the selected faces themselves, those with
+	 * every edge selected, or those with every vertex selected.  It is what the cage fills as selected and what Copy and
+	 * Duplicate take, so a face between selected ones that is not filled is not copied either.
+	 *
+	 * @param Set<MeshElement> elements   The owner's selected elements, of [selectMode]'s domain.
+	 * @param MeshSelectMode   selectMode The select mode they were selected in.
+	 * @param ElementTopology  topology   The owner's topology.
+	 * @return Set<MeshElement.Face> The faces.
+	 */
+	fun selectedFaces(elements: Set<MeshElement>, selectMode: MeshSelectMode, topology: ElementTopology): Set<MeshElement.Face> =
+		when (selectMode) {
+			MeshSelectMode.Vertex -> facesWithAllVerticesSelected(topology, coveredVertexIndices(elements, topology))
+			MeshSelectMode.Edge -> facesWithAllEdgesSelected(topology, elements.filterIsInstance<MeshElement.Edge>().toSet())
+			MeshSelectMode.Face -> elements.filterIsInstance<MeshElement.Face>().toSet()
+		}
+
+	/**
 	 * Every vertex connected to [seedVertexIndex] through the mesh's edges, the seed included - the flood
 	 * fill behind Select Linked (Blender's L).  An out-of-range seed yields an empty set.
 	 *

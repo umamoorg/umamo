@@ -67,6 +67,7 @@ Umamo is early alpha.
 * UI: The vertex dots on meshes and lattices now shrink when zoomed out so that they no longer cover up the lines.
 
 ### Fixed
+* Edit Mode: Duplicate(Shift+D) no longer copies faces that are not selected, such as the whole triangle when only two of its edges are.
 * Edit Mode: Merge at Last no longer merges at the wrong vertex when more than one mesh is being edited.
 * Format: CMO3 and MOC3 export no longer writes a period in the IDs of duplicated objects.
 * Format: When relinking artwork on an opened CMO3 and then reloading it will no longer refer to the original artwork tile.
@@ -88,6 +89,7 @@ Umamo is early alpha.
 * Sources: When reloading after deleting artwork now properly saves the deleted version instead.
 * UI: Clicking into a number field and leaving it without typing anything no longer rounds the value.
 * UI: Remove buttons in the Masked By list are no longer covered by the scrollbar.
+* UI: The status bar no longer counts a triangle as selected when only two of its edges are.
 * UI: Tooltips no longer block the first click on a control underneath them.
 * UI: Undo(Ctrl+Z) during a grab, rotate, or scale now cancels it instead of locking it to the Z axis.
 * Viewport: The mesh overlay will now longer flicker when pasting vertices.
