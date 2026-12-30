@@ -961,12 +961,14 @@
 	<string name="cmd_uv_snap_cursor_selected">Cursor to Selected</string>
 	<string name="cmd_uv_snap_cursor_grid">Cursor to Grid</string>
 
-	<!-- Selection / navigation tools: Select Linked, Frame Selected, the Alt+Q mesh switch, Select Hierarchy. -->
+	<!-- Selection / navigation tools: Select Linked, Frame Selected, the Alt+Q mesh switch, and what the Outliner does with a hierarchy. -->
 	<string name="cmd_mesh_select_linked_cursor">Select Linked under Cursor</string>
 	<string name="cmd_mesh_select_linked">Select Linked</string>
 	<string name="cmd_view_frame_selected">Frame Selected</string>
 	<string name="cmd_switch_object_under_cursor">Switch Editing Object</string>
 	<string name="cmd_outliner_select_hierarchy">Select Hierarchy</string>
+	<string name="cmd_outliner_expand_hierarchy">Expand Hierarchy</string>
+	<string name="cmd_outliner_collapse_hierarchy">Collapse Hierarchy</string>
 	<string name="cmd_relation_select">Select</string>
 	<string name="cmd_relation_clear">Clear</string>
 	<string name="cmd_relation_pick">Pick</string>

@@ -172,6 +172,7 @@ private fun fixtureDrawable(id: DrawableId, name: String, visible: Boolean = tru
  * @param PuppetModel                model      The rig the session opens on.
  * @param DrawableThumbnailProvider? thumbnails The art the outliner previews, or null for no previews.
  * @param Dp                         height     The outliner's height; a short one makes its list scroll.
+ * @param Map<String, String>        chords     Command ids by the chord bound to each.
  * @return ParametersPanelHarness The mounted harness.
  */
 @OptIn(ExperimentalTestApi::class)
@@ -179,8 +180,9 @@ internal fun ComposeUiTest.mountOutliner(
 	model: PuppetModel = outlinerFixtureModel(),
 	thumbnails: DrawableThumbnailProvider? = null,
 	height: Dp = PANEL_OUTLINER_HEIGHT,
+	chords: Map<String, String> = emptyMap(),
 ): ParametersPanelHarness {
-	val harness = ParametersPanelHarness(showOutliner = true, thumbnails = thumbnails, model = model)
+	val harness = ParametersPanelHarness(showOutliner = true, thumbnails = thumbnails, model = model, chords = chords)
 	harness.outlinerSize = DpSize(PANEL_OUTLINER_WIDTH, height)
 	mountParametersPanel(harness)
 

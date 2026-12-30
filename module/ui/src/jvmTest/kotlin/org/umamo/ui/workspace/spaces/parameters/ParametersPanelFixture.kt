@@ -144,6 +144,7 @@ import org.umamo.ui.workspace.commands.objectCommands
 import org.umamo.ui.workspace.commands.parameterCommands
 import org.umamo.ui.workspace.commands.registerAll
 import org.umamo.ui.workspace.commands.selectCommands
+import org.umamo.ui.workspace.commands.structureCommands
 import org.umamo.ui.workspace.layout.WorkspaceLayoutController
 import org.umamo.ui.workspace.layout.defaultLayout
 import org.umamo.ui.workspace.rowdrag.LocalRowDragCancel
@@ -155,6 +156,8 @@ import org.umamo.ui.workspace.shell.toShellKeyStroke
 import org.umamo.ui.workspace.spaces.keyformsheet.KeyformSheetSpace
 import org.umamo.ui.workspace.spaces.keyformsheet.KeyformSheetViews
 import org.umamo.ui.workspace.spaces.keyformsheet.LocalKeyformSheetViews
+import org.umamo.ui.workspace.spaces.outliner.LocalOutlinerFoldHub
+import org.umamo.ui.workspace.spaces.outliner.OutlinerFoldHub
 import org.umamo.ui.workspace.spaces.outliner.OutlinerSpace
 import org.umamo.ui.workspace.spaces.sources.SourcesSpace
 import kotlin.math.PI
@@ -504,7 +507,10 @@ private fun keyedTriangle(id: DrawableId, axes: List<KeyformAxis>): Drawable {
  * @property String outlinerRename         The outliner's Rename entry.
  * @property String outlinerDelete         The outliner's Delete entry.
  * @property String deleteHierarchy        The outliner's Delete Hierarchy entry.
+ * @property String outlinerAddBone        The outliner's Add Bone entry.
  * @property String outlinerAddWarp        The outliner's Add Warp Deformer entry.
+ * @property String expandHierarchy        The outliner's Expand Hierarchy entry.
+ * @property String collapseHierarchy      The outliner's Collapse Hierarchy entry.
  * @property String cut                    The outliner's Cut entry.
  * @property String copy                   The outliner's Copy entry.
  * @property String paste                  The outliner's Paste entry.
@@ -586,7 +592,10 @@ internal class PanelText(
 	val outlinerRename: String,
 	val outlinerDelete: String,
 	val deleteHierarchy: String,
+	val outlinerAddBone: String,
 	val outlinerAddWarp: String,
+	val expandHierarchy: String,
+	val collapseHierarchy: String,
 	val cut: String,
 	val copy: String,
 	val paste: String,
@@ -656,6 +665,7 @@ internal class ArtworkRequests(
  * @property SourceArtRasters?          sourceArt             The document's source-art pixels, which a Sources tile row previews,
  *                                                            or null for a document that holds none.
  * @property Function                   onSourcePresenceAsked Told the path each time the file-presence probe is asked, as it is asked.
+ * @param Map<String, String> chords Command ids by the chord bound to each, beside the panel's own shortcut.
  */
 internal class ParametersPanelHarness(
 	runtimeTarget: RuntimeTarget = RuntimeTarget.NoTarget,
@@ -670,6 +680,7 @@ internal class ParametersPanelHarness(
 	val showSources: Boolean = false,
 	val sourceArt: SourceArtRasters? = null,
 	val onSourcePresenceAsked: (path: String) -> Unit = {},
+	chords: Map<String, String> = emptyMap(),
 ) {
 	val session = EditorSession(model, PANEL_FIXTURE_POSE)
 	val liveParams: LiveParams = initialLiveParams(session.model.value, PANEL_FIXTURE_POSE)
@@ -685,10 +696,11 @@ internal class ParametersPanelHarness(
 	val overlays = ShellOverlayState()
 	val clipboard = EditorClipboard()
 	val registry = CommandRegistry()
-	val keymap = Keymap(mapOf(parseKeyChord("primary+KeyS")!! to PANEL_SHORTCUT_COMMAND))
+	val keymap = Keymap(chords.entries.associate { (spec, commandId) -> parseKeyChord(spec)!! to commandId } + (parseKeyChord("primary+KeyS")!! to PANEL_SHORTCUT_COMMAND))
 	val rootFocus = FocusRequester()
 	val keyableHover = KeyableHover()
 	val keyformSheetViews = KeyformSheetViews()
+	val outlinerFolds = OutlinerFoldHub()
 	val relationPick = RelationPickController()
 	val sourcesScope = AreaScope(PANEL_SOURCES_AREA_ID)
 	val settings: Settings = inMemorySettings()
@@ -888,10 +900,15 @@ internal fun ComposeUiTest.mountParametersPanel(harness: ParametersPanelHarness)
 	}
 
 	if (harness.showOutliner) {
-		// The outliner's menu dispatches Select Hierarchy, Add Bone, and Add Warp Deformer through the registry.
+		// What the outliner's menu dispatches through the registry, routed as though the pointer were over it.
 		// No selection handle: each reads the selection off the session.
-		harness.registry.registerAll(objectCommands(harness.session, null, SessionAvailability(harness.session)))
-		harness.registry.registerAll(addCommands(harness.session, CommandRouting { null }, SessionAvailability(harness.session)))
+		val routing = CommandRouting { HoveredSurface(PANEL_OUTLINER_AREA_ID, SpaceKind.Outliner) }
+		val availability = SessionAvailability(harness.session)
+		harness.registry.registerAll(
+			objectCommands(harness.session, null, routing, harness.outlinerFolds, availability) +
+				addCommands(harness.session, routing, availability) +
+				structureCommands(harness.session, routing),
+		)
 	}
 
 	if (harness.showSources) {
@@ -955,7 +972,10 @@ internal fun ComposeUiTest.mountParametersPanel(harness: ParametersPanelHarness)
 				outlinerRename = stringResource(Res.string.outliner_menu_rename),
 				outlinerDelete = stringResource(Res.string.outliner_menu_delete),
 				deleteHierarchy = stringResource(Res.string.outliner_menu_delete_hierarchy),
+				outlinerAddBone = stringResource(Res.string.cmd_deformer_add_bone),
 				outlinerAddWarp = stringResource(Res.string.cmd_deformer_add_warp),
+				expandHierarchy = stringResource(Res.string.cmd_outliner_expand_hierarchy),
+				collapseHierarchy = stringResource(Res.string.cmd_outliner_collapse_hierarchy),
 				cut = stringResource(Res.string.cmd_cut),
 				copy = stringResource(Res.string.cmd_copy),
 				paste = stringResource(Res.string.cmd_paste),
@@ -1004,6 +1024,7 @@ internal fun ComposeUiTest.mountParametersPanel(harness: ParametersPanelHarness)
 				LocalSelection provides rememberSessionEditorState(harness.session),
 				LocalKeyableHover provides (if (harness.showKeyformSheet) harness.keyableHover else null),
 				LocalKeyformSheetViews provides (if (harness.showKeyformSheet) harness.keyformSheetViews else null),
+				LocalOutlinerFoldHub provides harness.outlinerFolds,
 				LocalRelationPick provides harness.relationPick,
 				LocalDrawableThumbnails provides harness.thumbnails,
 				LocalSettings provides harness.settings,

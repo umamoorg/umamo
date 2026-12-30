@@ -812,6 +812,8 @@
 	<string name="cmd_view_frame_selected">選択部分を画面に収める</string>
 	<string name="cmd_switch_object_under_cursor">編集対象を切り替え</string>
 	<string name="cmd_outliner_select_hierarchy">階層を選択</string>
+	<string name="cmd_outliner_expand_hierarchy">階層を展開</string>
+	<string name="cmd_outliner_collapse_hierarchy">階層を折りたたむ</string>
 	<string name="cmd_relation_select">選択</string>
 	<string name="cmd_relation_clear">クリア</string>
 	<string name="cmd_relation_pick">取得</string>

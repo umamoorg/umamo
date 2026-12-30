@@ -76,6 +76,7 @@ import org.umamo.ui.workspace.sidebar.AreaSidebarHub
 import org.umamo.ui.workspace.sidebar.SidebarState
 import org.umamo.ui.workspace.spaces.keyformsheet.KeyformSheetSurface
 import org.umamo.ui.workspace.spaces.keyformsheet.KeyformSheetViews
+import org.umamo.ui.workspace.spaces.outliner.OutlinerFoldHub
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -191,7 +192,7 @@ class CommandDispatchTest {
 		for (mode in EditorMode.entries) {
 			val session = session(mode)
 			assertEquals(mode, session.mode.value, "the session must really be in $mode mode")
-			val availableById = objectCommands(session, null, SessionAvailability(session)).associate { command -> command.id to command.availability.isAvailable() }
+			val availableById = objectCommands(session, null, routing(null), OutlinerFoldHub(), SessionAvailability(session)).associate { command -> command.id to command.availability.isAvailable() }
 
 			for (id in listOf("object.hideUnselected", "object.unhideAll")) {
 				assertEquals(mode == EditorMode.Object, availableById.getValue(id), "$id in $mode mode")
@@ -203,7 +204,7 @@ class CommandDispatchTest {
 		session.toggleVisibility(drawable)
 		assertFalse(session.model.value.drawables.first().isVisible)
 
-		objectCommands(session, null, SessionAvailability(session)).run("object.unhideAll")
+		objectCommands(session, null, routing(null), OutlinerFoldHub(), SessionAvailability(session)).run("object.unhideAll")
 
 		assertTrue(session.model.value.drawables.first().isVisible)
 	}
@@ -222,7 +223,7 @@ class CommandDispatchTest {
 				override fun set(selection: Selection) = session.setSelection(selection)
 			}
 
-		objectCommands(session, handle, SessionAvailability(session)).run("object.toggleVisibility")
+		objectCommands(session, handle, routing(null), OutlinerFoldHub(), SessionAvailability(session)).run("object.toggleVisibility")
 
 		assertFalse(session.model.value.deformers.single().isVisible)
 		assertFalse(session.model.value.drawables.single().isVisible)

@@ -60,6 +60,8 @@ import org.umamo.ui.workspace.sidebar.AreaSidebarHub
 import org.umamo.ui.workspace.sidebar.LocalAreaSidebarHub
 import org.umamo.ui.workspace.spaces.keyformsheet.KeyformSheetViews
 import org.umamo.ui.workspace.spaces.keyformsheet.LocalKeyformSheetViews
+import org.umamo.ui.workspace.spaces.outliner.LocalOutlinerFoldHub
+import org.umamo.ui.workspace.spaces.outliner.OutlinerFoldHub
 
 /**
  * State and controller seams held for the shell's lifetime.
@@ -153,6 +155,9 @@ internal class ShellControllers(
 	/** The open keyform sheets, whose armed marquee claims Escape. */
 	val keyformSheetViews = KeyformSheetViews()
 
+	/** The open outliners' folds, registered by each for its lifetime; the fold commands resolve one here when they run. */
+	val outlinerFolds = OutlinerFoldHub()
+
 	/**
 	 * The camera-bearing areas' per-area controllers, registered by each 2D viewport and UV space for its
 	 * lifetime; the view commands resolve the hovered area here at dispatch time (one hub for both surfaces).
@@ -219,6 +224,7 @@ internal class ShellControllers(
 			LocalSplitterDragCancel provides splitterDragCancel,
 			LocalKeyableHover provides keyableHover,
 			LocalKeyformSheetViews provides keyformSheetViews,
+			LocalOutlinerFoldHub provides outlinerFolds,
 			LocalRelationPick provides relationPick,
 			LocalHoveredSurfaceTracker provides hoveredSurfaces,
 			LocalAreaCameraHub provides areaCameras,

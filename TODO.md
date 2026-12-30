@@ -80,9 +80,6 @@
 ## Operation Strip
 * Scale Objects, Move Objects, Rotate Objects - Should live update when scrubbing.
 
-## Outliner and Other Areas
-* When right clicking on a row that will take the action, it should highlight it.  For example, if I right click on a drawable that is not the current selection, it should become temporarily highlighted so that it is obvious that I'm adding a bone to that drawable.
-
 ## Colors
 * Change viewport.deformer.latticePending to not be so close to the selection orange.
 
@@ -123,9 +120,9 @@
 	* Lattice vertices should be colored by their current Y+/- position.
 	* Option to show drawable meshes in 3D shape with a header control to toggle it.
 
-## Outliner
-* Expand/Collapse Hierarchy (May apply to other list based areas as well.)
-* Delete on context menu is missing the X accelerator indicator.
+## Sources
+* Expand/Collapse Hierarchy
+* Using the wrong chevron, it should be the same as the Outliner.
 
 ## Tools, Shortcuts, and Gizmos
 * Improvements
@@ -256,9 +253,7 @@ See format planning document: docs/plan/uma-format.md
 
 ## Settings
 * Keybinding - input.keybinding (Includes keyboard, mouse, and pen buttons.)
-	* Search field for bindings.
 	* Dim or use a different color for "Unbound".
-	* Multiple binds for the same shortcut.  The command palette has two bindings in the default preset, but no way to edit them.
 	* Z/X axis lock and other context dependent keys need to be exposed in the key map along with indicating their context.
 * Pen Binding (JPen, Wacom) - input.pen (Includes pen, pressure, and things related to the radial menu.)
 * Quick Setup
@@ -284,7 +279,7 @@ See format planning document: docs/plan/uma-format.md
 * One time, permanently dismissable message dialog informing users to not edit MOC3 files without permission from the author.
 
 ## Build and Distribute
-* Eventually get installers, signing, and automatic updates setup.
+* Finish anything related to installers and signing.
 
 ## MacOS
 * Zoom with the touchpad on my 2014 Macbook Pro is glitchy.  It will jump around and even go the wrong direction.

@@ -19,8 +19,6 @@ import org.umamo.ui.resources.*
  * @param String rename          The menu entry that opens a row's inline rename.
  * @param String delete          The menu entry that deletes a row; a part keeps its contents.
  * @param String deleteHierarchy The menu entry that deletes a part with its whole subtree.
- * @param String addBone         The menu entry that adds a bone deformer.
- * @param String addWarp         The menu entry that adds a warp deformer.
  */
 @Immutable
 internal data class OutlinerLabels(
@@ -34,8 +32,6 @@ internal data class OutlinerLabels(
 	val rename: String,
 	val delete: String,
 	val deleteHierarchy: String,
-	val addBone: String,
-	val addWarp: String,
 )
 
 /**
@@ -56,6 +52,4 @@ internal fun outlinerLabels(): OutlinerLabels =
 		rename = stringResource(Res.string.outliner_menu_rename),
 		delete = stringResource(Res.string.outliner_menu_delete),
 		deleteHierarchy = stringResource(Res.string.outliner_menu_delete_hierarchy),
-		addBone = stringResource(Res.string.cmd_deformer_add_bone),
-		addWarp = stringResource(Res.string.cmd_deformer_add_warp),
 	)

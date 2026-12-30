@@ -6,7 +6,6 @@ import org.umamo.runtime.model.DeformerId
 import org.umamo.runtime.model.DrawableId
 import org.umamo.runtime.model.PartId
 import org.umamo.ui.action.Command
-import org.umamo.ui.action.CommandAvailability
 import org.umamo.ui.action.CommandRegistry
 import org.umamo.ui.kit.menu.MenuItem
 import org.umamo.ui.workspace.commands.registerAll
@@ -31,8 +30,6 @@ class OutlinerMenusTest {
 			rename = "Rename",
 			delete = "Delete",
 			deleteHierarchy = "Delete Hierarchy",
-			addBone = "Add Bone",
-			addWarp = "Add Warp Deformer",
 		)
 	private val part = SelectionTarget.Part(PartId("head"))
 	private val drawable = SelectionTarget.Drawable(DrawableId("eye"))
@@ -41,12 +38,31 @@ class OutlinerMenusTest {
 	/** Recorded callback invocations in order. */
 	private val calls = mutableListOf<String>()
 
-	private fun itemsFor(target: SelectionTarget, registry: CommandRegistry = CommandRegistry(), inObjectMode: Boolean = true, objects: Selection = Selection(setOf(target), target)): List<MenuItem> =
+	/** Entries standing in for the registry-built ones, each recording the argument it was built for. */
+	private val commandMenus =
+		OutlinerCommandMenus(
+			clipboard = { argument -> listOf(entry("Copy", "copy", argument)) },
+			folds = { argument -> listOf(entry("Expand Hierarchy", "expand", argument), entry("Collapse Hierarchy", "collapse", argument)) },
+			adds = { argument -> listOf(entry("Add Bone", "addBone", argument), entry("Add Warp Deformer", "addWarp", argument)) },
+			delete = { argument -> listOf(entry("Delete", "deleteSelection", argument)) },
+		)
+
+	private fun entry(label: String, call: String, argument: Any?): MenuItem = MenuItem.Action(label, onSelect = { calls += "$call:$argument" })
+
+	private fun itemsFor(
+		target: SelectionTarget,
+		registry: CommandRegistry = CommandRegistry(),
+		inObjectMode: Boolean = true,
+		objects: Selection = Selection(setOf(target), target),
+		selection: Selection = Selection(),
+	): List<MenuItem> =
 		outlinerRowMenuItems(
 			objects,
+			selection,
+			areaId = "outliner-1",
 			labels,
 			registry,
-			clipboardMenu = { argument -> listOf(MenuItem.Action("Copy", onSelect = { calls += "copy:$argument" })) },
+			commandMenus,
 			inObjectMode,
 			onToggleVisibility = { calls += "visibility" },
 			onToggleSelectable = { calls += "selectable" },
@@ -76,7 +92,7 @@ class OutlinerMenusTest {
 	@Test
 	fun aPartOffersEveryEntryInOrder() {
 		assertEquals(
-			listOf("Copy", null, "Select Hierarchy", null, "Toggle Visibility", "Toggle Selectability", "Rename", null, "Add Bone", "Add Warp Deformer", null, "Delete", "Delete Hierarchy"),
+			listOf("Copy", null, "Select Hierarchy", "Expand Hierarchy", "Collapse Hierarchy", null, "Toggle Visibility", "Toggle Selectability", "Rename", null, "Add Bone", "Add Warp Deformer", null, "Delete", "Delete Hierarchy"),
 			labelsOf(itemsFor(part)),
 		)
 	}
@@ -85,7 +101,7 @@ class OutlinerMenusTest {
 	@Test
 	fun aDrawableHasASingleDelete() {
 		assertEquals(
-			listOf("Copy", null, "Select Hierarchy", null, "Toggle Visibility", "Toggle Selectability", "Rename", null, "Add Bone", "Add Warp Deformer", null, "Delete"),
+			listOf("Copy", null, "Select Hierarchy", "Expand Hierarchy", "Collapse Hierarchy", null, "Toggle Visibility", "Toggle Selectability", "Rename", null, "Add Bone", "Add Warp Deformer", null, "Delete"),
 			labelsOf(itemsFor(drawable)),
 		)
 	}
@@ -94,52 +110,51 @@ class OutlinerMenusTest {
 	@Test
 	fun aDeformerHasAVisibilityEntry() {
 		assertEquals(
-			listOf("Copy", null, "Select Hierarchy", null, "Toggle Visibility", "Toggle Selectability", "Rename", null, "Add Bone", "Add Warp Deformer", null, "Delete"),
+			listOf("Copy", null, "Select Hierarchy", "Expand Hierarchy", "Collapse Hierarchy", null, "Toggle Visibility", "Toggle Selectability", "Rename", null, "Add Bone", "Add Warp Deformer", null, "Delete"),
 			labelsOf(itemsFor(deformer)),
 		)
 	}
 
-	/** Add Warp Deformer dispatches `deformer.addWarp` and mirrors its availability. */
+	/** The registry's entries are handed what the menu acts on, or nothing when that is the selection their chords act on. */
 	@Test
-	fun createWarpDispatchesItsCommandAndFollowsItsAvailability() {
-		val registry = CommandRegistry()
-		var created = 0
-		var available = false
-		registry.registerAll(listOf(Command("deformer.addWarp", title = null, availability = CommandAvailability { available }) { created++ }))
-
-		assertFalse(actionOf(itemsFor(drawable, registry), "Add Warp Deformer").enabled)
-		available = true
-		val action = actionOf(itemsFor(drawable, registry), "Add Warp Deformer")
-		assertTrue(action.enabled)
-		action.onSelect()
-
-		assertEquals(1, created)
-	}
-
-	/** Add Bone dispatches `deformer.addBone` and mirrors its availability. */
-	@Test
-	fun createBoneDispatchesItsCommandAndFollowsItsAvailability() {
-		val registry = CommandRegistry()
-		var created = 0
-		var available = false
-		registry.registerAll(listOf(Command("deformer.addBone", title = null, availability = CommandAvailability { available }) { created++ }))
-
-		assertFalse(actionOf(itemsFor(drawable, registry), "Add Bone").enabled)
-		available = true
-		val action = actionOf(itemsFor(drawable, registry), "Add Bone")
-		assertTrue(action.enabled)
-		action.onSelect()
-
-		assertEquals(1, created)
-	}
-
-	/** Clipboard menu entries receive the menu's target selection. */
-	@Test
-	fun theClipboardRowsAreGivenTheObjects() {
+	fun theRegistryEntriesAreGivenTheObjectsUnlessTheyAreTheSelection() {
 		val objects = Selection(setOf(part, drawable), part)
-		actionOf(itemsFor(part, objects = objects), "Copy").onSelect()
+		val run = { selection: Selection ->
+			calls.clear()
+			listOf("Copy", "Add Bone", "Add Warp Deformer").forEach { label -> actionOf(itemsFor(part, objects = objects, selection = selection), label).onSelect() }
 
-		assertEquals(listOf("copy:$objects"), calls)
+			calls.toList()
+		}
+
+		assertEquals(listOf("copy:$objects", "addBone:$objects", "addWarp:$objects"), run(Selection()))
+		assertEquals(listOf("copy:$objects", "addBone:$objects", "addWarp:$objects"), run(objects.copy(active = drawable)), "a chord would act beside the other object")
+		assertEquals(listOf("copy:null", "addBone:null", "addWarp:null"), run(objects))
+	}
+
+	/** The fold entries name the area and the row of every object. */
+	@Test
+	fun theFoldEntriesNameTheAreaAndTheRows() {
+		actionOf(itemsFor(part, objects = Selection(setOf(part, deformer), part)), "Collapse Hierarchy").onSelect()
+
+		assertEquals(listOf("collapse:${OutlinerFoldRequest("outliner-1", setOf("part:head", "deformer:warp"))}"), calls)
+	}
+
+	/** Delete is the delete command's own entry only for the selection, in Object mode, with no part in it. */
+	@Test
+	fun deleteIsTheCommandsOnlyWhereItsChordDoesTheSame() {
+		val both = Selection(setOf(drawable, deformer), deformer)
+		val withPart = Selection(setOf(drawable, part), drawable)
+		val deleted = { items: List<MenuItem> ->
+			calls.clear()
+			actionOf(items, "Delete").onSelect()
+
+			calls.single()
+		}
+
+		assertEquals("deleteSelection:null", deleted(itemsFor(drawable, objects = both.copy(active = drawable), selection = both)))
+		assertEquals("delete:false", deleted(itemsFor(drawable, selection = both)), "one row of several")
+		assertEquals("delete:false", deleted(itemsFor(drawable, objects = withPart, selection = withPart)), "a part is among them")
+		assertEquals("delete:false", deleted(itemsFor(drawable, objects = both, selection = both, inObjectMode = false)))
 	}
 
 	/** Selected rows act on the full selection with the clicked row active; unselected rows act alone. */
@@ -163,20 +178,17 @@ class OutlinerMenusTest {
 	/** Clipboard and deformer-creation entries appear only in Object mode. */
 	@Test
 	fun theClipboardAndCreatingADeformerAreListedOnlyInObjectMode() {
-		val registry = CommandRegistry()
-		registry.registerAll(listOf(Command("deformer.addBone", title = null) {}, Command("deformer.addWarp", title = null) {}))
-
 		assertEquals(
-			listOf("Select Hierarchy", null, "Toggle Visibility", "Toggle Selectability", "Rename", null, "Delete"),
-			labelsOf(itemsFor(drawable, registry, inObjectMode = false)),
+			listOf("Select Hierarchy", "Expand Hierarchy", "Collapse Hierarchy", null, "Toggle Visibility", "Toggle Selectability", "Rename", null, "Delete"),
+			labelsOf(itemsFor(drawable, inObjectMode = false)),
 		)
 		assertEquals(
-			listOf("Select Hierarchy", null, "Toggle Visibility", "Toggle Selectability", "Rename", null, "Delete"),
-			labelsOf(itemsFor(deformer, registry, inObjectMode = false)),
+			listOf("Select Hierarchy", "Expand Hierarchy", "Collapse Hierarchy", null, "Toggle Visibility", "Toggle Selectability", "Rename", null, "Delete"),
+			labelsOf(itemsFor(deformer, inObjectMode = false)),
 		)
 		assertEquals(
-			listOf("Select Hierarchy", null, "Toggle Visibility", "Toggle Selectability", "Rename", null, "Delete", "Delete Hierarchy"),
-			labelsOf(itemsFor(part, registry, inObjectMode = false)),
+			listOf("Select Hierarchy", "Expand Hierarchy", "Collapse Hierarchy", null, "Toggle Visibility", "Toggle Selectability", "Rename", null, "Delete", "Delete Hierarchy"),
+			labelsOf(itemsFor(part, inObjectMode = false)),
 		)
 	}
 

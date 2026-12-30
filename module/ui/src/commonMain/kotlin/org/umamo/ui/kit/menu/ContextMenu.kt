@@ -44,28 +44,32 @@ fun ContextMenuArea(
  * Variant of [ContextMenuArea] that evaluates [itemsOnOpen] each time the menu opens, for callers that
  * do not recompose when the state read by their entries changes.  Resolve localized strings beforehand.
  *
- * @param Function itemsOnOpen Builds the menu entries when the menu opens (also used by nested text menus).
- * @param Modifier modifier    The layout modifier for the wrapping box.
- * @param Boolean  suppressed  Whether a request is swallowed without opening the menu.
- * @param Function content     The content the context menu is attached to.
+ * @param Function itemsOnOpen  Builds the menu entries when the menu opens (also used by nested text menus).
+ * @param Modifier modifier     The layout modifier for the wrapping box.
+ * @param Boolean  suppressed   Whether a request is swallowed without opening the menu.
+ * @param Function onOpenChange Called with true as the menu opens and false as it closes.
+ * @param Function content      The content the context menu is attached to.
  */
 @Composable
 fun ContextMenuArea(
 	itemsOnOpen: () -> List<MenuItem>,
 	modifier: Modifier = Modifier,
 	suppressed: Boolean = false,
+	onOpenChange: (open: Boolean) -> Unit = {},
 	content: @Composable () -> Unit,
 ) {
 	var open by remember { mutableStateOf(false) }
 	var anchorOffset by remember { mutableStateOf(IntOffset.Zero) }
 	// Read through updated state: the gesture detector keeps the handler it started with.
 	val swallowRequests by rememberUpdatedState(suppressed)
+	val currentOnOpenChange by rememberUpdatedState(onOpenChange)
 	Box(
 		modifier =
 			modifier.contextMenuGesture { localOffset ->
 				if (!swallowRequests) {
 					anchorOffset = localOffset
 					open = true
+					currentOnOpenChange(true)
 				}
 			},
 	) {
@@ -78,7 +82,10 @@ fun ContextMenuArea(
 			val items = remember { itemsOnOpen() }
 			Menu(
 				items = items,
-				onDismissRequest = { open = false },
+				onDismissRequest = {
+					open = false
+					currentOnOpenChange(false)
+				},
 				positionProvider = AtPointPositionProvider(anchorOffset),
 				focusable = true,
 			)

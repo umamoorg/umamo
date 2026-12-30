@@ -28,6 +28,7 @@ import org.umamo.ui.workspace.operationstrip.OperationStripState
 import org.umamo.ui.workspace.rowdrag.RowDragCancelController
 import org.umamo.ui.workspace.sidebar.AreaSidebarHub
 import org.umamo.ui.workspace.spaces.keyformsheet.KeyformSheetViews
+import org.umamo.ui.workspace.spaces.outliner.OutlinerFoldHub
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -160,7 +161,7 @@ class CommandTableOrderTest {
 		val commands =
 			historyCommands(null, availability, OperationStripState()) +
 				clipboardCommands(null, availability, EditorClipboard(), ScrubCancelController(), routing, sheets, null, null) +
-				objectCommands(null, null, availability) +
+				objectCommands(null, null, routing, OutlinerFoldHub(), availability) +
 				transformCommands(null, routing, availability) +
 				selectCommands(null, routing, sheets, availability) +
 				snapCommands(null, routing, availability, AreaOverlayHub()) +
@@ -188,6 +189,8 @@ class CommandTableOrderTest {
 				"object.hideUnselected",
 				"object.unhideAll",
 				"outliner.selectHierarchy",
+				"outliner.expandHierarchy",
+				"outliner.collapseHierarchy",
 				"mesh.grab",
 				"mesh.rotate",
 				"mesh.scale",
