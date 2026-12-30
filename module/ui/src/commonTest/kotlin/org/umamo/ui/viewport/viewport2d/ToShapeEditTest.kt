@@ -1,23 +1,33 @@
 package org.umamo.ui.viewport.viewport2d
 
+import org.umamo.edit.ActiveMeshElement
 import org.umamo.edit.AdjustableOperation
 import org.umamo.edit.DepthSurface
 import org.umamo.edit.EditorMode
 import org.umamo.edit.EditorSession
+import org.umamo.edit.ElementEditKind
+import org.umamo.edit.KeyformAim
 import org.umamo.edit.MeshElement
 import org.umamo.edit.OperatorParameter
 import org.umamo.edit.Selection
 import org.umamo.edit.SelectionTarget
 import org.umamo.edit.TargetShape
 import org.umamo.edit.TransformPivotMode
+import org.umamo.edit.change.DeformerChange
+import org.umamo.edit.keyform.PoseKeyKind
+import org.umamo.edit.keyform.captureKeysOnTracks
+import org.umamo.edit.keyform.posedKeyTracks
 import org.umamo.edit.transform.ToShapeParameterKeys
 import org.umamo.edit.withParameter
+import org.umamo.runtime.eval.withDefaultLattices
 import org.umamo.runtime.model.Deformer
+import org.umamo.runtime.model.DeformerFormOverrides
 import org.umamo.runtime.model.DeformerId
 import org.umamo.runtime.model.ElementOwner
 import org.umamo.runtime.model.KeyformAxis
 import org.umamo.runtime.model.KeyformCell
 import org.umamo.runtime.model.KeyformGrid
+import org.umamo.runtime.model.LatticeDepth
 import org.umamo.runtime.model.OrgChild
 import org.umamo.runtime.model.Parameter
 import org.umamo.runtime.model.ParameterId
@@ -26,12 +36,16 @@ import org.umamo.runtime.model.PartId
 import org.umamo.runtime.model.PuppetModel
 import org.umamo.runtime.model.WarpLatticeForm
 import org.umamo.runtime.model.depthAt
+import org.umamo.runtime.model.latticeLayout
+import org.umamo.runtime.model.valuesFor
 import org.umamo.ui.transform.elementEditStage
+import org.umamo.ui.transform.resetSelectedToDefaultForm
 import kotlin.math.PI
 import kotlin.math.sin
 import kotlin.math.sqrt
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNotEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertSame
@@ -69,7 +83,8 @@ private val SHAPE_HALF_TURN_QUARTER_OUT = SHAPE_HALF_TURN_RADIUS * sin(20f / SHA
 
 /**
  * Tests To Shape as a Pose-mode lattice edit ([handleToShapeRequest]): pending lattice output and depth rotation,
- * adjustable strip updates over a single undo step, mode and no-op guards, and Individual Origins.
+ * adjustable strip updates over a single undo step, mode and no-op guards, Individual Origins, and starting from the
+ * default form, which must land where a Reset to Default and a To Shape after it do.
  */
 class ToShapeEditTest {
 	/**
@@ -215,7 +230,7 @@ class ToShapeEditTest {
 		assertSame(modelBefore, session.model.value, "a posed edit leaves the model alone until a key")
 		assertEquals("change.pose.toShape", session.historyView.value.steps.last().labelKey)
 		assertEquals(
-			listOf(ToShapeParameterKeys.SHAPE, ToShapeParameterKeys.AXIS, ToShapeParameterKeys.DEGREES, ToShapeParameterKeys.FACTOR),
+			listOf(ToShapeParameterKeys.START_FROM, ToShapeParameterKeys.SHAPE, ToShapeParameterKeys.AXIS, ToShapeParameterKeys.DEGREES, ToShapeParameterKeys.FACTOR),
 			record.parameters.map { row -> row.key },
 		)
 		assertEquals(STRIP_AREA, record.areaId)
@@ -412,5 +427,120 @@ class ToShapeEditTest {
 		assertEquals(40f + SHAPE_WHOLE_TURN_RADIUS, pendingPoint(session, SHAPE_FACE, 2, 3).first, 1e-3f)
 		assertEquals(240f, pendingPoint(session, SHAPE_HAIR, 2, 0).first, 1e-3f, "the hair's behind its own")
 		assertEquals(240f - SHAPE_WHOLE_TURN_RADIUS, pendingPoint(session, SHAPE_HAIR, 2, 1).first, 1e-3f)
+	}
+
+	/** The lattices a session holds pending, as plain values: each warp's points and depths. */
+	private fun heldOf(session: EditorSession): Map<DeformerId, List<Float>> =
+		session.pendingDeformerForms.value.lattices.mapValues { (_, form) -> form.controlPoints.toList() + form.depth.valuesFor(form.controlPoints.size / 2).toList() }
+
+	private fun keyLattice(session: EditorSession) = session.captureKeysOnTracks(assertNotNull(session.posedKeyTracks(PoseKeyKind.Lattice)), SHAPE_PARAMETER, KeyformAim.Pose)
+
+	/** A sphere after a cylinder keyed over the default key, bent from the default form, is the sphere of a warp nothing has bent. */
+	@Test
+	fun aSecondShapeFromTheDefaultFormIsNotBentFromTheFirst() {
+		val untouched = session()
+		assertNotNull(toShape(untouched, TargetShape.Sphere))
+		val session = EditorSession(session().model.value.withDefaultLattices()).also { fresh -> openOn(fresh, listOf(SHAPE_FACE)) }
+		val birth = (session.model.value.deformerById.getValue(SHAPE_FACE) as Deformer.Warp).defaultLattice
+		assertNotNull(toShape(session, TargetShape.Cylinder))
+		keyLattice(session)
+		assertTrue(session.pendingDeformerForms.value.isEmpty, "precondition: the cylinder is keyed")
+		val steps = session.historyView.value.steps.size
+
+		assertNotNull(toShape(session, TargetShape.Sphere))
+		assertNotEquals(heldOf(untouched), heldOf(session), "from the current shape, it bends the cylinder")
+		choose(session, ToShapeParameterKeys.START_FROM, "defaultForm")
+
+		assertEquals(heldOf(untouched), heldOf(session))
+		assertEquals(untouched.pivotDepth.value, session.pivotDepth.value, "the depth rotation turns round the sphere laid down")
+		assertEquals(steps + 1, session.historyView.value.steps.size, "the row rewrites the one step")
+		assertSame(birth, (session.model.value.deformerById.getValue(SHAPE_FACE) as Deformer.Warp).defaultLattice, "and leaves the default form")
+	}
+
+	/** Selects [warps] and every point of each in Pose mode. */
+	private fun openOn(session: EditorSession, warps: List<DeformerId>) {
+		val targets = warps.map { deformerId -> SelectionTarget.Deformer(deformerId) }
+		session.setSelection(Selection(targets.toSet(), targets.last()))
+		session.setMode(EditorMode.Pose)
+		assertEquals(EditorMode.Pose, session.mode.value)
+		val model = session.model.value
+		session.setMeshSelection(
+			session.meshSelection.value.copy(
+				elementsByOwner = warps.associate { deformerId -> ElementOwner.Deformer(deformerId) to (0 until (model.deformerById.getValue(deformerId) as Deformer.Warp).latticeLayout.pointCount).map { pointIndex -> MeshElement.Vertex(pointIndex) }.toSet() },
+			),
+		)
+	}
+
+	/**
+	 * A warp and one inside it, both held out of shape and only some points of the inner one selected: under every pivot
+	 * mode, bending from the default form lands to the bit where resetting those points and bending them does.
+	 */
+	@Test
+	fun startingFromTheDefaultFormIsAResetThenABend() {
+		val held =
+			DeformerFormOverrides(
+				lattices =
+					mapOf(
+						LATTICE_RIG_BODY to WarpLatticeForm(floatArrayOf(5f, 3f, 52f, -4f, -6f, 44f, 47f, 39f), LatticeDepth.PerPoint(floatArrayOf(1f, 2f, 3f, 4f))),
+						LATTICE_RIG_HEAD to WarpLatticeForm(floatArrayOf(0.1f, 0.3f, 0.8f, 0.2f, 0.3f, 0.9f, 0.7f, 0.6f), LatticeDepth.PerPoint(floatArrayOf(5f, 0f, 0f, 6f))),
+					),
+			)
+
+		fun opened(pivotMode: TransformPivotMode): EditorSession {
+			val session = EditorSession(latticeRigModel().withDefaultLattices())
+			openOn(session, listOf(LATTICE_RIG_BODY, LATTICE_RIG_HEAD))
+			val head = ElementOwner.Deformer(LATTICE_RIG_HEAD)
+			val some = setOf(MeshElement.Vertex(0), MeshElement.Vertex(1), MeshElement.Vertex(3))
+			session.setMeshSelection(session.meshSelection.value.copy(elementsByOwner = session.meshSelection.value.elementsByOwner + (head to some), activeElement = ActiveMeshElement(head, MeshElement.Vertex(3))))
+			session.setPivotMode(pivotMode)
+			session.commitPendingDeformerForms(DeformerChange.PoseLattice(held.lattices.keys.toList(), ElementEditKind.Grab), held)
+
+			return session
+		}
+
+		for (pivotMode in TransformPivotMode.entries) {
+			for (shape in TargetShape.entries) {
+				val reset = opened(pivotMode)
+				reset.resetSelectedToDefaultForm()
+				assertNotNull(toShape(reset, shape))
+				adjust(reset, ToShapeParameterKeys.DEGREES) { row -> (row as OperatorParameter.FloatParameter).copy(value = 120f) }
+
+				val session = opened(pivotMode)
+				assertNotNull(toShape(session, shape))
+				adjust(session, ToShapeParameterKeys.DEGREES) { row -> (row as OperatorParameter.FloatParameter).copy(value = 120f) }
+				val bentFromCurrent = heldOf(session)
+				choose(session, ToShapeParameterKeys.START_FROM, "defaultForm")
+
+				assertNotEquals(bentFromCurrent, heldOf(session), "$pivotMode, $shape")
+				assertEquals(heldOf(reset), heldOf(session), "$pivotMode, $shape")
+				assertEquals(reset.pivotDepth.value, session.pivotDepth.value, "$pivotMode, $shape")
+
+				choose(session, ToShapeParameterKeys.START_FROM, "currentShape")
+				assertEquals(bentFromCurrent, heldOf(session), "$pivotMode, $shape: and back")
+			}
+		}
+	}
+
+	/** With no factor the points stop at the shape they start from: the default form is somewhere new, unless they are there already. */
+	@Test
+	fun noFactorFromTheDefaultFormGoesBackToIt() {
+		val session = EditorSession(session().model.value.withDefaultLattices()).also { fresh -> openOn(fresh, listOf(SHAPE_FACE)) }
+		val birth = assertNotNull((session.model.value.deformerById.getValue(SHAPE_FACE) as Deformer.Warp).defaultLattice)
+		assertNotNull(toShape(session, TargetShape.Cylinder))
+		choose(session, ToShapeParameterKeys.START_FROM, "defaultForm")
+		adjust(session, ToShapeParameterKeys.FACTOR) { row -> (row as OperatorParameter.FloatParameter).copy(value = 0f) }
+		session.undo()
+		val steps = session.historyView.value.steps.size
+
+		assertNotNull(toShape(session, TargetShape.Cylinder), "the rows kept from the last run")
+		assertEquals(steps, session.historyView.value.steps.size, "the points are at their default form, so nothing moved")
+
+		val bent = WarpLatticeForm(FloatArray(birth.controlPoints.size) { component -> birth.controlPoints[component] * 1.5f }, birth.depth)
+		session.commitPendingDeformerForms(DeformerChange.PoseLattice(listOf(SHAPE_FACE), ElementEditKind.Grab), DeformerFormOverrides(lattices = mapOf(SHAPE_FACE to bent)))
+		val record = assertNotNull(toShape(session, TargetShape.Cylinder))
+
+		assertEquals("defaultForm", (record.parameters.first { row -> row.key == ToShapeParameterKeys.START_FROM } as OperatorParameter.ChoiceParameter).value, "the choice is remembered")
+		assertEquals("change.pose.toShape", session.historyView.value.steps.last().labelKey)
+		assertEquals(birth.controlPoints.toList(), assertNotNull(session.pendingDeformerForms.value.lattices[SHAPE_FACE]).controlPoints.toList())
 	}
 }

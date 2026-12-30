@@ -19,13 +19,11 @@ import org.umamo.interop.PartField
 import org.umamo.interop.PuppetDiff
 import org.umamo.interop.cmo3.Cmo3TextureFrames
 import org.umamo.interop.cmo3.import.Cmo3Import
-import org.umamo.interop.defaultFormsDroppedNotice
 import org.umamo.interop.diffPuppetModels
 import org.umamo.interop.sameCanvasMesh
 import org.umamo.interop.skinning.LoweredSkins
 import org.umamo.interop.skinning.StoredChains
 import org.umamo.interop.skinning.lowerSkins
-import org.umamo.runtime.eval.defaultValueLookup
 import org.umamo.runtime.model.AtlasTileId
 import org.umamo.runtime.model.Deformer
 import org.umamo.runtime.model.DeformerId
@@ -174,8 +172,6 @@ object Cmo3Export {
 		val context = Cmo3ExportContext(target, modelSource, target.edit(), baseline, written, textureFrames, tileRasters, nowMillis, chainVertexIds, chainStoredUvs, skinnedNameByMesh, weldKeptMeshIdsOf(edited, lowered, diff, modelSource))
 
 		inexactSkins.forEach(notices::add)
-		// Judged on the session and not on the diff: a lattice keyed away from its default form changes no default form.
-		defaultFormsDroppedNotice(edited.deformers, edited.drawables, edited.defaultValueLookup())?.let(notices::add)
 
 		// The atlas-web reconcile runs before the graph lowering so the stale-page notices know
 		// whether the stored pages already show the new packing.  Strictly diff-gated by the CALLER:

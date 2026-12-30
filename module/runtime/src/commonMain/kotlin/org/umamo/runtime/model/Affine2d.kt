@@ -11,6 +11,12 @@ import kotlin.math.sin
  */
 
 /**
+ * How flat a point set may be and still be fitted ([fitAffine]): about 30000 times as long as it is wide.  Points on one
+ * line stay under it whatever way the line runs, since storing them as floats puts them only that far off it.
+ */
+private const val FLATTEST_FITTED_SPREAD = 1e-9
+
+/**
  * The affine that changes nothing.
  *
  * @return FloatArray The affine.
@@ -116,6 +122,84 @@ fun invertAffine(affine: FloatArray): FloatArray? {
 		m10,
 		m11,
 		-(m10 * affine[2] + m11 * affine[5]),
+	)
+}
+
+/**
+ * The affine that carries [from] closest to [to], point by point, by least squares: the exact one where an affine relates
+ * the two at all.
+ *
+ * @param FloatArray from The interleaved (x, y) pairs to carry.
+ * @param FloatArray to   Where each should land, as many pairs.
+ * @return FloatArray? The affine, or null when [from] lies on one line or in one place, which fixes no affine, or the two
+ *                     hold different numbers of points.
+ */
+fun fitAffine(from: FloatArray, to: FloatArray): FloatArray? {
+	val pointCount = from.size / 2
+
+	if (from.size != to.size || pointCount < 3) {
+		return null
+	}
+
+	var fromMeanX = 0.0
+	var fromMeanY = 0.0
+	var toMeanX = 0.0
+	var toMeanY = 0.0
+
+	for (pointIndex in 0 until pointCount) {
+		fromMeanX += from[pointIndex * 2]
+		fromMeanY += from[pointIndex * 2 + 1]
+		toMeanX += to[pointIndex * 2]
+		toMeanY += to[pointIndex * 2 + 1]
+	}
+
+	fromMeanX /= pointCount
+	fromMeanY /= pointCount
+	toMeanX /= pointCount
+	toMeanY /= pointCount
+
+	// About their means the translation drops out, which leaves one 2x2 system for each row of the affine.
+	var spreadXX = 0.0
+	var spreadXY = 0.0
+	var spreadYY = 0.0
+	var crossXToX = 0.0
+	var crossYToX = 0.0
+	var crossXToY = 0.0
+	var crossYToY = 0.0
+
+	for (pointIndex in 0 until pointCount) {
+		val fromX = from[pointIndex * 2] - fromMeanX
+		val fromY = from[pointIndex * 2 + 1] - fromMeanY
+		val toX = to[pointIndex * 2] - toMeanX
+		val toY = to[pointIndex * 2 + 1] - toMeanY
+		spreadXX += fromX * fromX
+		spreadXY += fromX * fromY
+		spreadYY += fromY * fromY
+		crossXToX += fromX * toX
+		crossYToX += fromY * toX
+		crossXToY += fromX * toY
+		crossYToY += fromY * toY
+	}
+
+	val determinant = spreadXX * spreadYY - spreadXY * spreadXY
+	val spread = spreadXX + spreadYY
+
+	if (determinant <= FLATTEST_FITTED_SPREAD * spread * spread) {
+		return null
+	}
+
+	val m00 = (spreadYY * crossXToX - spreadXY * crossYToX) / determinant
+	val m01 = (spreadXX * crossYToX - spreadXY * crossXToX) / determinant
+	val m10 = (spreadYY * crossXToY - spreadXY * crossYToY) / determinant
+	val m11 = (spreadXX * crossYToY - spreadXY * crossXToY) / determinant
+
+	return floatArrayOf(
+		m00.toFloat(),
+		m01.toFloat(),
+		(toMeanX - m00 * fromMeanX - m01 * fromMeanY).toFloat(),
+		m10.toFloat(),
+		m11.toFloat(),
+		(toMeanY - m10 * fromMeanX - m11 * fromMeanY).toFloat(),
 	)
 }
 

@@ -15,7 +15,6 @@ import org.umamo.ui.viewport.GridConfig
 import org.umamo.ui.viewport.ObjectPickCandidate
 import org.umamo.ui.viewport.PuppetViewportService
 import org.umamo.ui.viewport.ViewportOverlayState
-import org.umamo.ui.viewport.gizmo.activeElementMedian
 import org.umamo.ui.viewport.gizmo.editableGeometryOrNotice
 import org.umamo.ui.viewport.gizmo.handleSelectLinkedRequest
 
@@ -122,8 +121,8 @@ internal suspend fun collectEditGizmoRequests(
 }
 
 /**
- * Runs a To Shape over [geometries] ([runToShape]), handing it the overlay's owners as plain world geometry, their
- * topologies, and the active element's own median.
+ * Runs a To Shape over [geometries] ([runToShape]), handing it the overlay's owners as plain world geometry and their
+ * topologies.
  *
  * @param EditorSession           session    The session owning the selection and the commits.
  * @param List<EditOwnerGeometry> geometries The session owners' live geometry.
@@ -143,7 +142,6 @@ internal fun handleToShapeRequest(
 		session,
 		geometries.map { geometry -> geometry.worldGeometry },
 		geometries.associate { geometry -> geometry.owner to geometry.topology },
-		activeElementMedian(session.meshSelection.value, geometries.map { geometry -> geometry.gizmo }),
 		stage,
 		shape,
 		areaId,

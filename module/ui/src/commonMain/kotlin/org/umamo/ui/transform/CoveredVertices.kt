@@ -1,9 +1,11 @@
 package org.umamo.ui.transform
 
 import org.umamo.edit.ElementTopology
+import org.umamo.edit.MeshElement
 import org.umamo.edit.MeshSelection
 import org.umamo.edit.MeshTopology
 import org.umamo.edit.mesh.MeshRestPositions
+import org.umamo.edit.transform.MeshTransforms
 import org.umamo.runtime.model.DeformerId
 import org.umamo.runtime.model.DrawableId
 import org.umamo.runtime.model.ElementOwner
@@ -65,6 +67,17 @@ internal fun coveredVerticesOf(
 
 		if (inside.isEmpty()) null else CoveredVertices(geometry, topology, inside)
 	}
+
+/**
+ * The median of the vertices one element covers.
+ *
+ * @param MeshElement     element   The element.
+ * @param ElementTopology topology  Its owner's topology.
+ * @param FloatArray      positions Its owner's points, interleaved, in the space the median is wanted in.
+ * @return Pair<Float, Float>? The median, or null when the element covers no vertex.
+ */
+internal fun elementMedian(element: MeshElement, topology: ElementTopology, positions: FloatArray): Pair<Float, Float>? =
+	MeshTopology.coveredVertexIndices(setOf(element), topology).takeIf { indices -> indices.isNotEmpty() }?.let { indices -> MeshTransforms.medianPivot(positions, indices) }
 
 /**
  * The median of the covered vertices as a gesture's preview has moved them; an owner the preview does not

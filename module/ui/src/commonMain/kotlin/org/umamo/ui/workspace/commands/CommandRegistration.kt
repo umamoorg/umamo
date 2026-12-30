@@ -91,6 +91,9 @@ internal class SessionAvailability(private val session: EditorSession?) {
 	/** Applies when editing mesh or lattice elements (excluding bones). */
 	val editingMeshesOrLattices = CommandAvailability { session?.let { live -> live.mode.value.editsElements && !live.selectsObjects && !live.meshSelection.value.editsBones } == true }
 
+	/** Applies in Edit mode over meshes, whose vertices have UVs. */
+	val editingMeshes = CommandAvailability { session?.let { live -> live.mode.value == EditorMode.Edit && live.meshSelection.value.editsMeshes } == true }
+
 	/** Cached availability tier per [TopologyEdit]. */
 	private val editTiers: Map<TopologyEdit, CommandAvailability> =
 		TopologyEdit.entries.associateWith { edit ->

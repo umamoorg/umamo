@@ -54,6 +54,7 @@ import org.umamo.ui.resources.cmd_copy
 import org.umamo.ui.resources.cmd_cut
 import org.umamo.ui.resources.cmd_form_reset_to_default_row
 import org.umamo.ui.resources.cmd_form_set_default_row
+import org.umamo.ui.resources.cmd_mesh_reset_to_uv_shape
 import org.umamo.ui.resources.cmd_object_bind_automatic_row
 import org.umamo.ui.resources.cmd_object_bind_empty_row
 import org.umamo.ui.resources.cmd_object_bind_envelope_row
@@ -358,23 +359,23 @@ class ViewportContextMenuTest {
 			assertEquals(0, rowsReading("Insert Lattice Key"), "the rows show no palette title")
 		}
 
-	/** Every mode's menu holds the Default Form submenu, with Reset grayed where no points can be selected. */
+	/** Every mode's menu holds the Default Form submenu, with the resets grayed where they have no points to put back. */
 	@Test
-	fun theDefaultFormSubmenuGraysResetInObjectMode() {
-		for ((mode, resets) in listOf(EditorMode.Object to 0, EditorMode.Edit to 1, EditorMode.Pose to 1)) {
+	fun theDefaultFormSubmenuGraysTheResetsThatDoNotApply() {
+		for ((mode, resets) in listOf(EditorMode.Object to listOf(0, 0), EditorMode.Edit to listOf(1, 1), EditorMode.Pose to listOf(1, 0))) {
 			runComposeUiTest {
 				var family = ""
 				var rows = emptyList<String>()
 				mount(commandFixtureSession(mode)) {
 					family = stringResource(Res.string.menu_default_form)
-					rows = listOf(stringResource(Res.string.cmd_form_set_default_row), stringResource(Res.string.cmd_form_reset_to_default_row))
+					rows = listOf(stringResource(Res.string.cmd_form_set_default_row), stringResource(Res.string.cmd_form_reset_to_default_row), stringResource(Res.string.cmd_mesh_reset_to_uv_shape))
 				}
 
 				rightClickTheSurface()
 				hoverMenuRow(family)
 
-				assertEquals(listOf(1, 1), rows.map { row -> menuRowsReading(row) }, "$mode")
-				assertEquals(listOf(1, resets), rows.map { row -> menuRowsReading(row, pickable = true) }, "$mode")
+				assertEquals(listOf(1, 1, 1), rows.map { row -> menuRowsReading(row) }, "$mode")
+				assertEquals(listOf(1) + resets, rows.map { row -> menuRowsReading(row, pickable = true) }, "$mode")
 			}
 		}
 	}

@@ -17,6 +17,7 @@ Umamo is early alpha.
 * Bones: Pose Mode can now grab, rotate, and scale bones and key them to parameters.  Insert Key by Type(K) has a new Bone choice.
 * Clipboard: Copied objects, keys, and vertices can be pasted in another Umamo instance or after a system restart.
 * Default Forms: Drawable meshes and warp deformer lattices now store a default form that can be set and then reset back to.
+* Default Forms: Drawables meshes can also be reset to the UV mesh shape.
 * Edit Mode: Copy(Ctrl+C) and Paste(Ctrl+V) for the vertices, edges, and faces of a mesh.
 * Edit Mode: Copy(Ctrl+C) and Paste(Ctrl+V) for bones.
 * Format: CMO3 import and export now handle loose edges that are not part of a face.
@@ -35,6 +36,7 @@ Umamo is early alpha.
 * Object Mode: Delete(X) deletes the selected drawables, bones, and warp deformers while keeping anything under them in place.
 * Object Mode: Set Parent and Clear Parent move the selected objects under the active deformer, or out to the root, while keeping them in place.
 * Operation Strip: Added an option for faces pasted into another mesh to be added or to replace.
+* Operation Strip: To Shape now has a "Start From" option to have the shape operation start from the default form or the current shape.
 * Operation Strip: Pasted keys can be moved to their original values, scaled to the range of the parameter, or replace the keys between them.
 * Properties: The position, length, angle, and scale of a bone can now be edited.  These were read-only for rotation deformers.
 * Properties: New Vertex Groups section for drawables and Envelope section for bones on the Data tab.

@@ -38,14 +38,6 @@ sealed interface ExportNoticeReason {
 	data class BoneEnvelopesDropped(val boneNames: List<String>) : ExportNoticeReason
 
 	/**
-	 * Warps and drawables had default forms dropped that differ from their shape at the default pose, which is what an
-	 * import takes instead.  Document-level notice raised once per export.
-	 *
-	 * @property List<String> objectNames Display names, warps first, each kind in document order.
-	 */
-	data class DefaultFormsDropped(val objectNames: List<String>) : ExportNoticeReason
-
-	/**
 	 * Drawables had loose edges dropped by a format that stores triangles only.  Document-level notice
 	 * raised once per export.
 	 *

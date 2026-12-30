@@ -474,14 +474,13 @@ class Cmo3ExportRoundTripTest {
 		// so the geometry survives exactly while the weld-divergence notice names the edited mesh.
 		val weld = result.report.notices.filterIsInstance<ExportNotice.WeldDivergence>().singleOrNull()
 		assertTrue(weld != null && weld.drawableNames.isNotEmpty(), "weld notice fires for a base-geometry edit")
-		// The mesh no longer has its default form, which the CMO3 cannot store, so that alone is reported and lost.
-		val nudged = result.edited.drawables.first { it.mesh != null }
-		assertEquals(
-			listOf<ExportNoticeReason>(ExportNoticeReason.DefaultFormsDropped(listOf(nudged.name))),
-			result.report.notices.filterIsInstance<ExportNotice.UnsupportedChange>().map { notice -> notice.reason },
-			"a base nudge lowers fully",
+		assertTrue(
+			result.report.notices.none { it is ExportNotice.UnsupportedChange },
+			"a base nudge lowers fully: ${result.report.notices}",
 		)
 		val residual = diffPuppetModels(result.reimported, result.edited)
+		// The import makes the nudged shape the mesh's default form, since the CMO3 stores none.
+		val nudged = result.edited.drawables.first { it.mesh != null }
 		assertEquals(listOf<EntityDiff<DrawableId, DrawableField>>(EntityDiff.Changed(nudged.id, setOf(DrawableField.DEFAULT_FORM))), residual.drawables, "vertex nudge lost through export/import")
 		assertTrue(residual.copy(drawables = emptyList()).isEmpty, "the nudge changed more than its drawable: $residual")
 	}

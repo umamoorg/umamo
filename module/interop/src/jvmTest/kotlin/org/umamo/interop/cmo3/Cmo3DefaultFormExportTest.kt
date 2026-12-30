@@ -7,9 +7,6 @@ import org.umamo.format.cmo3.caff.CaffCodec
 import org.umamo.format.cmo3.model.custom.CModelSource
 import org.umamo.format.png.PngCodec
 import org.umamo.format.raster.RasterImage
-import org.umamo.interop.ExportEntityCategory
-import org.umamo.interop.ExportNotice
-import org.umamo.interop.ExportNoticeReason
 import org.umamo.interop.cmo3.export.Cmo3Conversion
 import org.umamo.interop.cmo3.export.Cmo3Export
 import org.umamo.interop.cmo3.export.Cmo3PageImage
@@ -31,18 +28,14 @@ import kotlin.test.assertEquals
 import kotlin.test.assertIs
 import kotlin.test.assertNotNull
 import kotlin.test.assertSame
-import kotlin.test.assertTrue
 
 /**
  * Default forms through the CMO3 export and import: an import takes each from the shape at the default pose, and an
- * export of one that differs from it writes nothing and names the object in one notice.
+ * export of one that differs from it writes and reports nothing.
  */
 class Cmo3DefaultFormExportTest {
 	private val square = floatArrayOf(0f, 0f, 8f, 0f, 0f, 8f, 8f, 8f)
 	private val quad = floatArrayOf(8f, 0f, 8f, 8f, 0f, 8f, 0f, 0f)
-
-	/** The one notice an export of [withOwnDefaults] raises. */
-	private val notice = ExportNotice.UnsupportedChange(ExportEntityCategory.Document, null, ExportNoticeReason.DefaultFormsDropped(listOf("Face", "Cheek")))
 
 	private fun puppet(): PuppetModel {
 		val cheek =
@@ -97,21 +90,11 @@ class Cmo3DefaultFormExportTest {
 	}
 
 	@Test
-	fun anEditOfThemAloneRaisesOneNoticeAndLeavesTheGraph() {
+	fun anEditOfThemAloneReportsNothingAndLeavesTheGraph() {
 		val sourceBytes = Cmo3.write(freshOf(puppet()).model)
-		val untouched = Cmo3.read(sourceBytes)
 		val edited = Cmo3.read(sourceBytes)
 
-		assertEquals(emptyList(), Cmo3Export.apply(importOf(untouched), untouched).notices)
-		assertEquals(listOf<ExportNotice>(notice), Cmo3Export.apply(importOf(edited).withOwnDefaults(), edited).notices)
+		assertEquals(emptyList(), Cmo3Export.apply(importOf(edited).withOwnDefaults(), edited).notices)
 		assertEquals(mainXmlLines(sourceBytes), mainXmlLines(Cmo3.write(edited)), "a default form writes nothing into the graph")
-	}
-
-	@Test
-	fun aFreshConversionNamesThemOnce() {
-		val droppedIn = { result: Cmo3Conversion.Result -> result.report.notices.filter { reported -> reported is ExportNotice.UnsupportedChange && reported.reason is ExportNoticeReason.DefaultFormsDropped } }
-
-		assertEquals(listOf<ExportNotice>(notice), droppedIn(freshOf(puppet().withOwnDefaults())))
-		assertTrue(droppedIn(freshOf(puppet())).isEmpty())
 	}
 }

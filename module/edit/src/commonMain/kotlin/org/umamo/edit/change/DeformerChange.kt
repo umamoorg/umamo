@@ -54,11 +54,17 @@ sealed interface DeformerChange : Change {
 		override val undoability: Undoability = Undoability.Undoable
 		override val labelKey: String =
 			when (kind) {
-				ElementEditKind.Grab -> "change.lattice.move"
+				// A lattice has no UVs, so a reset to them reads as a plain move if passed.
+				ElementEditKind.Grab, ElementEditKind.ResetToUvShape -> "change.lattice.move"
+
 				ElementEditKind.Scale -> "change.lattice.scale"
+
 				ElementEditKind.Rotate -> "change.lattice.rotate"
+
 				ElementEditKind.VertexSlide -> "change.lattice.slide"
+
 				ElementEditKind.ToShape -> "change.lattice.toShape"
+
 				ElementEditKind.ResetToDefault -> "change.lattice.resetToDefault"
 			}
 	}
@@ -73,8 +79,8 @@ sealed interface DeformerChange : Change {
 		override val undoability: Undoability = Undoability.Undoable
 		override val labelKey: String =
 			when (kind) {
-				// Bones have no Vertex Slide, To Shape, or default form; label them as a plain move if passed.
-				ElementEditKind.Grab, ElementEditKind.VertexSlide, ElementEditKind.ToShape, ElementEditKind.ResetToDefault -> "change.bone.move"
+				// Bones have no Vertex Slide, To Shape, or form to reset to; label them as a plain move if passed.
+				ElementEditKind.Grab, ElementEditKind.VertexSlide, ElementEditKind.ToShape, ElementEditKind.ResetToDefault, ElementEditKind.ResetToUvShape -> "change.bone.move"
 
 				ElementEditKind.Scale -> "change.bone.scale"
 
@@ -168,11 +174,17 @@ sealed interface DeformerChange : Change {
 		override val undoability: Undoability = Undoability.Undoable
 		override val labelKey: String =
 			when (kind) {
-				ElementEditKind.Grab -> "change.pose.move"
+				// A lattice has no UVs, so a reset to them reads as a plain move if passed.
+				ElementEditKind.Grab, ElementEditKind.ResetToUvShape -> "change.pose.move"
+
 				ElementEditKind.Scale -> "change.pose.scale"
+
 				ElementEditKind.Rotate -> "change.pose.rotate"
+
 				ElementEditKind.VertexSlide -> "change.pose.slide"
+
 				ElementEditKind.ToShape -> "change.pose.toShape"
+
 				ElementEditKind.ResetToDefault -> "change.pose.resetToDefault"
 			}
 	}
