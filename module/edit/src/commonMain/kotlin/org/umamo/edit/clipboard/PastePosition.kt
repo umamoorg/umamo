@@ -1,12 +1,11 @@
 package org.umamo.edit.clipboard
 
-import org.umamo.runtime.keyform.withLatticeShifted
+import org.umamo.runtime.keyform.withEveryLatticeMapped
 import org.umamo.runtime.keyform.withPivotsShifted
 import org.umamo.runtime.model.Deformer
 import org.umamo.runtime.model.Drawable
 import org.umamo.runtime.model.DrawableMesh
 import org.umamo.runtime.model.PuppetModel
-import org.umamo.runtime.model.latticeLayout
 import kotlin.math.roundToInt
 
 /*
@@ -106,12 +105,12 @@ internal fun ObjectCopy.movedBy(deltaX: Int, deltaZ: Int): ObjectCopy {
  */
 private fun Deformer.shifted(right: Float, down: Float): Deformer =
 	when (this) {
-		is Deformer.Warp -> withLatticeShifted(FloatArray(latticeLayout.pointCount * 2) { component -> if (component % 2 == 0) right else down })
+		is Deformer.Warp -> withEveryLatticeMapped { points -> points.shifted(right, down) }
 		is Deformer.Rotation -> withPivotsShifted(right, down)
 	}
 
 /**
- * Translates this drawable's mesh in canvas space, and in local space when unparented.
+ * Translates this drawable's mesh in canvas space, and in local space with its default form when unparented.
  *
  * @param DrawableMesh mesh  Source mesh.
  * @param Float        right Horizontal shift right.
@@ -127,7 +126,9 @@ private fun Drawable.meshShifted(mesh: DrawableMesh, right: Float, down: Float):
 			else -> mesh.localPositions.shifted(right, down)
 		}
 
-	return mesh.withPositions(positions, localPositions)
+	val defaultPositions = if (parentDeformerId != null) mesh.defaultPositions else mesh.defaultMovedWith(localPositions) { default -> default.shifted(right, down) }
+
+	return mesh.withPositions(positions, localPositions, defaultPositions)
 }
 
 /**

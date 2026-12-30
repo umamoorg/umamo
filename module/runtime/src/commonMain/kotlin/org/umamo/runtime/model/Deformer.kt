@@ -86,6 +86,12 @@ sealed interface Deformer {
 		 * [geometryGrid] result; empty when the deformer has none.  (CMO3 keyformMorphTargetSet.)
 		 */
 		val blendShapes: List<BlendShapeBinding<WarpForm>> = emptyList(),
+		/**
+		 * The lattice the warp goes back to, in its parent's space like every keyed one, or null for a warp with no
+		 * lattice.  Keying and reshaping leave it alone, while moving the whole warp, resampling it, or changing its
+		 * parent carries it along.  Editing data only: no deformation reads it.  (CMO3 and MOC3 hold none.)
+		 */
+		val defaultLattice: WarpLatticeForm? = null,
 	) : Deformer
 
 	/**

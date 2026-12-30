@@ -210,7 +210,7 @@ fun PuppetModel.withDrawableParentDeformer(id: DrawableId, parentDeformerId: Def
 
 /**
  * Rebinds this drawable to [parentDeformerId], dropping any skin influence for the new parent and
- * replacing localPositions when [localPositions] matches the mesh length.
+ * replacing the base and the default form with [localPositions] when its length matches the mesh.
  *
  * @param DeformerId? parentDeformerId The new parent deformer, or null.
  * @param FloatArray? localPositions   Optional replacement base in the new parent's space.
@@ -224,7 +224,7 @@ internal fun Drawable.rebound(parentDeformerId: DeformerId?, localPositions: Flo
 		return bound.copy(parentDeformerId = parentDeformerId)
 	}
 
-	return bound.copy(parentDeformerId = parentDeformerId, mesh = mesh.withPositions(mesh.positions, localPositions))
+	return bound.copy(parentDeformerId = parentDeformerId, mesh = mesh.withPositions(mesh.positions, localPositions, localPositions))
 }
 
 /**

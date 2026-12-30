@@ -23,6 +23,7 @@ import org.umamo.runtime.model.GluePair
 import org.umamo.runtime.model.KeyformAxis
 import org.umamo.runtime.model.KeyformCell
 import org.umamo.runtime.model.KeyformGrid
+import org.umamo.runtime.model.LatticeDepth
 import org.umamo.runtime.model.MeshDeltaForm
 import org.umamo.runtime.model.MeshForm
 import org.umamo.runtime.model.OrgChild
@@ -37,6 +38,7 @@ import org.umamo.runtime.model.PuppetAtlas
 import org.umamo.runtime.model.PuppetModel
 import org.umamo.runtime.model.RuntimeTarget
 import org.umamo.runtime.model.SourceLayerRef
+import org.umamo.runtime.model.WarpLatticeForm
 import org.umamo.runtime.model.reloadTileId
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -310,6 +312,29 @@ class PuppetModelDiffTest {
 				indices = intArrayOf(2, 1, 0),
 			)
 		assertEquals(setOf(DrawableField.MESH_TOPOLOGY), fieldsAfter(gridded.copy(mesh = rewound)))
+	}
+
+	/** A default form is its own field, and a base moved along with it is not a change of it. */
+	@Test
+	fun aDefaultFormIsItsOwnField() {
+		val mesh = drawable("d1").mesh!!
+		val moved = floatArrayOf(0f, 0f, 10f, 0f, 5f, 10f)
+
+		fun shaped(base: FloatArray, default: FloatArray): PuppetModel = puppet(drawables = listOf(drawable("d1").copy(mesh = DrawableMesh(mesh.positions, base, mesh.uvs, mesh.indices, defaultPositions = default))))
+
+		val untouched = shaped(mesh.localPositions, mesh.localPositions)
+		assertEquals(setOf(DrawableField.DEFAULT_FORM), onlyChangedFields(diffPuppetModels(untouched, shaped(mesh.localPositions, moved)).drawables))
+		assertEquals(setOf(DrawableField.GEOMETRY), onlyChangedFields(diffPuppetModels(untouched, shaped(moved, moved)).drawables), "the default form is the base on both sides")
+		assertTrue(diffPuppetModels(untouched, shaped(mesh.localPositions, mesh.localPositions.copyOf())).isEmpty, "a copy is the same form")
+
+		fun backTo(lattice: WarpLatticeForm?): PuppetModel =
+			puppet(deformers = listOf(Deformer.Warp(DeformerId("w"), "w", null, null, rows = 1, columns = 1, isQuadTransform = true, geometryGrid = null, defaultLattice = lattice)))
+
+		val flat = WarpLatticeForm(FloatArray(8))
+		assertTrue(diffPuppetModels(backTo(flat), backTo(WarpLatticeForm(FloatArray(8)))).isEmpty)
+		assertTrue(diffPuppetModels(backTo(null), backTo(flat)).isEmpty, "a warp with none has none to compare")
+		assertEquals(setOf(DeformerField.DEFAULT_FORM), onlyChangedFields(diffPuppetModels(backTo(flat), backTo(WarpLatticeForm(FloatArray(8) { 1f }))).deformers))
+		assertEquals(setOf(DeformerField.DEFAULT_FORM), onlyChangedFields(diffPuppetModels(backTo(flat), backTo(WarpLatticeForm(FloatArray(8), LatticeDepth.PerPoint(floatArrayOf(0f, 0f, 0f, 1f))))).deformers), "depth counts")
 	}
 
 	/** Adding or moving a loose edge is a topology change even with identical triangles. */

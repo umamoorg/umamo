@@ -193,6 +193,7 @@ internal object ModelDiffCoverageTables {
 			compared("multiplyColor", DeformerField.STATICS) { copy(multiplyColor = ColorRgb(0.5f, 1f, 1f)) }
 			compared("screenColor", DeformerField.STATICS) { copy(screenColor = ColorRgb(0.5f, 0f, 0f)) }
 			compared("blendShapes", DeformerField.BLEND_SHAPES) { copy(blendShapes = emptyList()) }
+			compared("defaultLattice", DeformerField.DEFAULT_FORM) { copy(defaultLattice = defaultLattice?.let { lattice -> WarpLatticeForm(moved(lattice.controlPoints), lattice.depth) }) }
 		}
 
 	val rotation =
@@ -270,10 +271,11 @@ internal object ModelDiffCoverageTables {
 		coverageOf(DrawableMesh::class.java, CoverageFixture.meshRoute) {
 			compared("positions", DrawableField.MESH_POSITIONS) { DrawableMesh(moved(positions), localPositions, uvs, indices) }
 			// The keyform-space base is not a mesh field: what moving it changes is the keyforms.
-			compared("localPositions", DrawableField.GEOMETRY) { DrawableMesh(positions, moved(localPositions), uvs, indices) }
+			compared("localPositions", DrawableField.GEOMETRY) { DrawableMesh(positions, moved(localPositions), uvs, indices, defaultPositions = defaultPositions) }
 			compared("uvs", DrawableField.MESH_UVS) { DrawableMesh(positions, localPositions, moved(uvs), indices) }
 			compared("indices", DrawableField.MESH_TOPOLOGY) { DrawableMesh(positions, localPositions, uvs, intArrayOf(0, 2, 1)) }
 			compared("looseEdges", DrawableField.MESH_TOPOLOGY) { DrawableMesh(positions, localPositions, uvs, indices, intArrayOf(0, 1)) }
+			compared("defaultPositions", DrawableField.DEFAULT_FORM) { DrawableMesh(positions, localPositions, uvs, indices, defaultPositions = moved(defaultPositions)) }
 		}
 
 	val keyformGrid =

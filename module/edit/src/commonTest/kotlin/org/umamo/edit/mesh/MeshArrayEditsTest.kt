@@ -117,6 +117,25 @@ class MeshArrayEditsTest {
 		assertSame(source, source.withMeshPositions(mapOf(first to MeshRestPositions(source.drawables[0].mesh!!.positions, source.drawables[0].mesh!!.localPositions, listOf(movedMembers)))), "a drawable with no skin has no members to move")
 	}
 
+	/** A reshape leaves the default form to go back to, and only a rest shape that gives one replaces it. */
+	@Test
+	fun aReshapeLeavesTheDefaultForm() {
+		val model = model()
+		val original = model.drawables[0].mesh!!.localPositions
+		val moved = triangle(9f)
+
+		val reshaped = model.withMeshPositions(mapOf(first to MeshRestPositions.shared(moved)))
+		assertSame(original, reshaped.drawables[0].mesh!!.defaultPositions)
+		assertSame(original, reshaped.withMeshPositions(mapOf(first to MeshRestPositions.shared(triangle(4f)))).drawables[0].mesh!!.defaultPositions, "a second reshape too")
+
+		val carried = triangle(6f)
+		val replaced = reshaped.withMeshPositions(mapOf(first to MeshRestPositions(moved, moved, defaultPositions = carried)))
+		assertSame(carried, replaced.drawables[0].mesh!!.defaultPositions, "a default form alone is an edit")
+		assertSame(moved, replaced.drawables[0].mesh!!.localPositions)
+		assertSame(replaced, replaced.withMeshPositions(mapOf(first to MeshRestPositions(moved, moved, defaultPositions = carried))), "the one it holds changes nothing")
+		assertSame(replaced, replaced.withMeshPositions(mapOf(first to MeshRestPositions(moved, moved, defaultPositions = FloatArray(4)))), "one of the wrong length changes nothing")
+	}
+
 	@Test
 	fun aNoOpBesideAnEditIsSkipped() {
 		val model = model()

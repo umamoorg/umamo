@@ -64,7 +64,7 @@ internal fun importDrawables(
 		val mesh =
 			meshOf(source, textureFrames, storedToArt)?.let { canvasMesh ->
 				val local = keyformBaseOf(canvasMesh.positions, formGrid, defaultOf) { artForm -> artForm.positions as FloatArray }
-				canvasMesh.withPositions(canvasMesh.positions, local)
+				canvasMesh.withPositions(canvasMesh.positions, local, local)
 			}
 		// One bundled grid, then split into per-vertex deltas and the render channels.
 		val fannedMesh =

@@ -118,6 +118,7 @@ private class DifferenceCollector(val differences: MutableList<String> = ArrayLi
 		floats("$path.uvs", expected.uvs, actual.uvs)
 		ints("$path.indices", expected.indices, actual.indices)
 		ints("$path.looseEdges", expected.looseEdges, actual.looseEdges)
+		floats("$path.defaultPositions", expected.defaultPositions, actual.defaultPositions)
 	}
 
 	/**
@@ -333,6 +334,15 @@ internal fun puppetStructureDifferences(expected: PuppetModel, actual: PuppetMod
 						floats("$formPath.depth", leftForm.depth.valuesFor(leftForm.controlPoints.size / 2), rightForm.depth.valuesFor(rightForm.controlPoints.size / 2))
 					}
 					blendShapes(path, left.blendShapes, right.blendShapes) { formPath, leftForm: WarpForm, rightForm -> warpForm(formPath, leftForm, rightForm) }
+					val leftDefault = left.defaultLattice
+					val rightDefault = right.defaultLattice
+
+					if (leftDefault == null || rightDefault == null) {
+						same("$path.defaultLattice present", leftDefault != null, rightDefault != null)
+					} else {
+						floats("$path.defaultLattice.controlPoints", leftDefault.controlPoints, rightDefault.controlPoints)
+						floats("$path.defaultLattice.depth", leftDefault.depth.valuesFor(leftDefault.controlPoints.size / 2), rightDefault.depth.valuesFor(rightDefault.controlPoints.size / 2))
+					}
 				}
 
 				left is Deformer.Rotation && right is Deformer.Rotation -> {

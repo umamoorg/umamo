@@ -368,7 +368,9 @@ private class ParentChange(private val oldSpace: ParentSpaceMapping, private val
 				)
 			}
 
-		return drawable.copy(mesh = mesh.withPositions(mesh.positions, kept.base), geometryGrid = kept.grid, blendShapes = blendShapes)
+		val defaultPositions = mesh.defaultMovedWith(kept.base, kept.moves::pointsMoved)
+
+		return drawable.copy(mesh = mesh.withPositions(mesh.positions, kept.base, defaultPositions), geometryGrid = kept.grid, blendShapes = blendShapes)
 	}
 
 	/**

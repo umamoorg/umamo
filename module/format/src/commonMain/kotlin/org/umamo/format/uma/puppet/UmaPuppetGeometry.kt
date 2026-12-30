@@ -20,13 +20,15 @@ import kotlinx.serialization.json.JsonElement
  * Two position arrays of one length: [canvasPositions], the editable mesh on the canvas, and [localPositions],
  * the same mesh in the space its keyforms live in, which every `positionDeltas` is relative to.
  *
- * @property FloatArray canvasPositions x, y per vertex on the canvas, before any deformer applies (an accessor).
- * @property FloatArray localPositions  x, y per vertex in the keyforms' own space: the parent deformer's, or the
- *                                      canvas for a drawable with none (an accessor).
- * @property FloatArray uvs             u, v per vertex (an accessor).
- * @property IntArray   indices         Three per triangle (an accessor).
- * @property IntArray?  looseEdges      Two vertex indices per edge not belonging to any triangle (an accessor), or
- *                                      null when there are none.
+ * @property FloatArray  canvasPositions  x, y per vertex on the canvas, before any deformer applies (an accessor).
+ * @property FloatArray  localPositions   x, y per vertex in the keyforms' own space: the parent deformer's, or the
+ *                                        canvas for a drawable with none (an accessor).
+ * @property FloatArray  uvs              u, v per vertex (an accessor).
+ * @property IntArray    indices          Three per triangle (an accessor).
+ * @property IntArray?   looseEdges       Two vertex indices per edge not belonging to any triangle (an accessor), or
+ *                                        null when there are none.
+ * @property FloatArray? defaultPositions x, y per vertex of the shape the mesh goes back to, in the space of
+ *                                        [localPositions] (an accessor), or null when it is [localPositions].
  */
 @Serializable
 public class UmaMesh(
@@ -35,6 +37,19 @@ public class UmaMesh(
 	@Contextual val uvs: FloatArray,
 	@Contextual val indices: IntArray,
 	@Contextual val looseEdges: IntArray? = null,
+	@Contextual val defaultPositions: FloatArray? = null,
+)
+
+/**
+ * UMA §4.5: the lattice a warp goes back to.
+ *
+ * @property FloatArray  controlPoints The absolute lattice points, x, y per point (an accessor).
+ * @property FloatArray? depth         The depth per lattice point (an accessor); absent when the lattice lies flat.
+ */
+@Serializable
+public class UmaDefaultLattice(
+	@Contextual val controlPoints: FloatArray,
+	@Contextual val depth: FloatArray? = null,
 )
 
 /**

@@ -42,5 +42,7 @@ class MeshDriveJobsTest {
 		transform.applyProportional(ProportionalEditState(ProportionalFalloff.Linear, 30f), 30f)
 		assertEquals(quadOnly + ElementOwner.Drawable(RIG_OTHER), meshDriveJobs(transform, geometryByOwner, wholeMeshes = false).map { job -> job.owner }, "the halo reaching it gives it a job")
 		assertEquals(quadOnly, meshDriveJobs(transform, geometryByOwner, wholeMeshes = true).map { job -> job.owner }, "a whole-mesh capture reads no halo")
+		assertEquals(listOf(true), meshDriveJobs(transform, geometryByOwner, wholeMeshes = true).map { job -> job.isWhole }, "which moves an object, its default form with it")
+		assertEquals(listOf(false, false), meshDriveJobs(transform, geometryByOwner, wholeMeshes = false).map { job -> job.isWhole })
 	}
 }

@@ -7,15 +7,20 @@ import org.umamo.runtime.model.DeformerId
 import org.umamo.runtime.model.KeyformAxis
 import org.umamo.runtime.model.KeyformCell
 import org.umamo.runtime.model.KeyformGrid
+import org.umamo.runtime.model.LatticeDepth
 import org.umamo.runtime.model.ParameterId
 import org.umamo.runtime.model.WarpForm
 import org.umamo.runtime.model.WarpLatticeForm
 import org.umamo.runtime.model.applyAffine
+import org.umamo.runtime.model.depthAt
 import org.umamo.runtime.model.identityAffine
+import org.umamo.runtime.model.latticeDepthOf
 import kotlin.math.abs
 import kotlin.test.Test
 import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
+import kotlin.test.assertIs
+import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertSame
 import kotlin.test.assertTrue
@@ -91,6 +96,20 @@ class WarpLatticeTransformsTest {
 		assertContentEquals(expected(square(0f)), transformed.geometryGrid!!.cells[0].form.controlPoints)
 		assertContentEquals(expected(square(10f)), transformed.geometryGrid.cells[1].form.controlPoints)
 		assertContentEquals(expected(square(20f)), transformed.blendShapes.single().forms[1]!!.controlPoints)
+	}
+
+	/** Moving the whole warp carries its default form, depth included, while reshaping the lattice leaves it to go back to. */
+	@Test
+	fun onlyTheMapCarriesTheDefaultForm() {
+		val default = WarpLatticeForm(square(40f), LatticeDepth.PerPoint(floatArrayOf(1f, 2f, 3f, 4f)))
+		val original = warp().copy(defaultLattice = default)
+		val mapped = assertNotNull(original.withEveryLatticeMapped({ depth -> latticeDepthOf(FloatArray(4) { point -> depth.depthAt(point) * 2f }) }) { points -> FloatArray(points.size) { component -> points[component] + 1f } }.defaultLattice)
+
+		assertContentEquals(square(41f), mapped.controlPoints)
+		assertContentEquals(floatArrayOf(2f, 4f, 6f, 8f), assertIs<LatticeDepth.PerPoint>(mapped.depth).values)
+		assertSame(default.depth, original.withEveryLatticeMapped { points -> points.copyOf() }.defaultLattice?.depth, "the depth is kept unless a map for it is given")
+		assertSame(default, original.withLatticeShifted(FloatArray(8) { 5f }, LatticeDepth.PerPoint(FloatArray(4) { 5f })).defaultLattice)
+		assertNull(warp().withEveryLatticeMapped { points -> points.copyOf() }.defaultLattice, "a warp with none gets none")
 	}
 
 	/** The identity affine and a zero shift change no value. */

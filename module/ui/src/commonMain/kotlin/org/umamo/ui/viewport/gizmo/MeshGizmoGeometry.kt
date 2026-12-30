@@ -9,12 +9,12 @@ import org.umamo.edit.MeshSelectMode
 import org.umamo.edit.MeshSelection
 import org.umamo.edit.MeshSelectionOps
 import org.umamo.edit.MeshTopology
-import org.umamo.edit.transform.MeshTransforms
 import org.umamo.render.ViewportCamera
 import org.umamo.render.pick.distanceToSegment
 import org.umamo.runtime.model.DrawableId
 import org.umamo.runtime.model.ElementOwner
 import org.umamo.runtime.model.drawableId
+import org.umamo.ui.transform.elementMedian
 
 /*
  * The gizmo kit both work surfaces share, the 2D viewport and the UV editor: screen-space hit tests and
@@ -106,13 +106,8 @@ private fun GizmoMeshGeometry.hiddenIn(selectMode: MeshSelectMode): BooleanArray
 internal fun activeElementMedian(selection: MeshSelection, geometries: List<GizmoMeshGeometry>): Pair<Float, Float>? {
 	val active = selection.activeElement ?: return null
 	val activeGeometry = geometries.firstOrNull { geometry -> geometry.owner == active.owner } ?: return null
-	val activeCovered = MeshTopology.coveredVertexIndices(setOf(active.element), activeGeometry.topology)
 
-	return if (activeCovered.isEmpty()) {
-		null
-	} else {
-		MeshTransforms.medianPivot(activeGeometry.positions, activeCovered)
-	}
+	return elementMedian(active.element, activeGeometry.topology, activeGeometry.positions)
 }
 
 /**

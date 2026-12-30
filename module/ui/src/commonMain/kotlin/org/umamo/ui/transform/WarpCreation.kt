@@ -122,6 +122,7 @@ internal fun warpCreationOf(model: PuppetModel, targets: Collection<SelectionTar
 		} else {
 			worldPointsIntoParent(parentSpace, boxLattice(world, rows, columns, birth.marginPercent))
 		}
+	val lattice = WarpLatticeForm(latticeLocal)
 	val warpId = model.freshDeformerId(WARP_BASE_NAME)
 	val warp =
 		Deformer.Warp(
@@ -132,7 +133,8 @@ internal fun warpCreationOf(model: PuppetModel, targets: Collection<SelectionTar
 			rows = rows,
 			columns = columns,
 			isQuadTransform = birth.quad,
-			geometryGrid = KeyformGrid(emptyList(), listOf(KeyformCell(IntArray(0), WarpLatticeForm(latticeLocal)))),
+			geometryGrid = KeyformGrid(emptyList(), listOf(KeyformCell(IntArray(0), lattice))),
+			defaultLattice = lattice,
 		)
 	val rehome = wrappedUnder(model.withDeformerBeforeWrapped(warp, deformers), warpId, drawables, deformers)
 

@@ -142,6 +142,7 @@
 	<string name="menu_parent">親</string>
 	<string name="menu_bone_names">ボーン名</string>
 	<string name="menu_weights">ウェイト</string>
+	<string name="menu_default_form">デフォルト形状</string>
 	<string name="menu_select_all_of_type">種類ですべて選択</string>
 	<string name="menu_invert_selection_of_type">種類で選択を反転</string>
 	<string name="menu_select_kind_parts">パーツ</string>
@@ -505,11 +506,14 @@
 	<string name="history_mesh_rotate">頂点を回転</string>
 	<string name="history_mesh_slide">頂点をスライド</string>
 	<string name="history_mesh_to_shape">頂点を形状に変形</string>
+	<string name="history_mesh_reset_to_default">頂点をデフォルト形状に戻す</string>
+	<string name="history_mesh_reset_to_uv_shape">頂点を UV の形状に戻す</string>
 	<string name="history_lattice_move">格子の点を移動</string>
 	<string name="history_lattice_scale">格子の点を拡縮</string>
 	<string name="history_lattice_rotate">格子の点を回転</string>
 	<string name="history_lattice_slide">格子の点をスライド</string>
 	<string name="history_lattice_to_shape">格子の点を形状に変形</string>
+	<string name="history_lattice_reset_to_default">格子の点をデフォルト形状に戻す</string>
 	<string name="history_lattice_resize">格子の分割数</string>
 	<string name="history_bone_move">ボーンの点を移動</string>
 	<string name="history_bone_scale">ボーンの点を拡縮</string>
@@ -543,6 +547,7 @@
 	<string name="history_pose_rotate">ポーズ：格子の点を回転</string>
 	<string name="history_pose_slide">ポーズ：格子の点をスライド</string>
 	<string name="history_pose_to_shape">ポーズ：格子の点を形状に変形</string>
+	<string name="history_pose_reset_to_default">ポーズ：格子の点をデフォルト形状に戻す</string>
 	<string name="history_pose_bone_move">ポーズ：ボーンを移動</string>
 	<string name="history_pose_bone_scale">ポーズ：ボーンを拡縮</string>
 	<string name="history_pose_bone_rotate">ポーズ：ボーンを回転</string>
@@ -554,6 +559,7 @@
 	<string name="history_object_move">オブジェクトを移動</string>
 	<string name="history_object_scale">オブジェクトを拡縮</string>
 	<string name="history_object_rotate">オブジェクトを回転</string>
+	<string name="history_default_form_set">デフォルト形状に設定</string>
 	<string name="history_object_duplicate">オブジェクトを複製</string>
 	<string name="history_object_delete">オブジェクトを削除</string>
 	<string name="history_object_cut">オブジェクトを切り取り</string>
@@ -778,6 +784,11 @@
 	<string name="cmd_mesh_generate_from_art">アートからメッシュを生成</string>
 	<string name="cmd_mesh_generate_quad">四角形メッシュを生成</string>
 	<string name="cmd_lattice_subdivide">格子を細分化</string>
+	<string name="cmd_form_set_default">デフォルト形状に設定</string>
+	<string name="cmd_form_set_default_row">デフォルト形状に設定</string>
+	<string name="cmd_form_reset_to_default">デフォルト形状に戻す</string>
+	<string name="cmd_form_reset_to_default_row">デフォルト形状に戻す</string>
+	<string name="cmd_mesh_reset_to_uv_shape">UV の形状に戻す</string>
 	<string name="cmd_deformer_add_warp">ワープデフォーマを追加</string>
 	<string name="cmd_deformer_add_bone">ボーンを追加</string>
 	<string name="cmd_object_add">追加</string>
@@ -859,6 +870,13 @@
 	<string name="history_drawable_duplicate">ドローアブルを複製</string>
 	<string name="notice_merge_needs_vertices">マージには2つ以上の選択頂点が必要です（頂点モード）。</string>
 	<string name="notice_to_shape_nothing">変形するものがありません：ピボットから広がる格子の点を選択してください。</string>
+	<string name="notice_default_form_set">%1$d 個のオブジェクトのデフォルト形状を設定しました。</string>
+	<string name="notice_default_form_already_set">すでにデフォルト形状に設定されています。</string>
+	<string name="notice_default_form_nothing_to_set">設定するものがありません：このポーズで表示されているドローアブルかワープデフォーマを選択してください。</string>
+	<string name="notice_default_form_nothing_selected">戻すものがありません：頂点または格子の点を選択してください。</string>
+	<string name="notice_default_form_already_reset">選択した点はすでにデフォルト形状です。</string>
+	<string name="notice_default_form_already_uv_shape">選択した頂点はすでに UV の形状です。</string>
+	<string name="notice_default_form_no_uv_shape">%1$d 個のメッシュをスキップしました：UV が一直線上にあるため、戻す形状がありません。</string>
 	<string name="notice_connect_needs_two_vertices">連結にはちょうど2つの選択頂点が必要です（頂点モード）。</string>
 	<string name="notice_connect_refused">連結できません。カットが何も横断しないか、形状が退化しています。</string>
 	<string name="notice_rip_nothing">ここではリップできません。分割できる面の扇がありません。</string>
@@ -1289,6 +1307,8 @@
 	<string name="weights_options_gain">ゲイン</string>
 	<string name="weights_options_iterations">反復回数</string>
 	<string name="weights_options_expand">拡張</string>
+	<string name="to_shape_options_start_from">開始形状</string>
+	<string name="to_shape_start_from_current">現在の形状</string>
 	<string name="to_shape_options_shape">形状</string>
 	<string name="to_shape_options_degrees">角度</string>
 	<string name="lattice_options_rows">行数</string>
@@ -1463,10 +1483,11 @@
 	<string name="weights_options_factor_description">各ウェイトを周囲の頂点の平均にどれだけ近づけるか。</string>
 	<string name="weights_options_iterations_description">ウェイトをスムーズにする回数。</string>
 	<string name="weights_options_expand_description">0 より大きいとウェイトのある範囲が広がり、0 より小さいと狭まります。</string>
+	<string name="to_shape_options_start_from_description">選択した点の変形を始める形状。現在の形状、またはデフォルト形状。</string>
 	<string name="to_shape_options_shape_description">選択した点を巻き付ける面（正面から見た形）。</string>
 	<string name="to_shape_options_axis_description">円柱が沿う軸。球面では使いません。</string>
 	<string name="to_shape_options_degrees_description">選択が形状に巻き付く角度。180 で前半分、360 で一周、0 で平らなままです。</string>
-	<string name="to_shape_options_factor_description">点を形状へ近づける割合。0 で元の位置、1 で完全に形状の上。</string>
+	<string name="to_shape_options_factor_description">点を形状へ近づける割合。0 で開始形状の位置、1 で完全に形状の上。</string>
 	<string name="lattice_options_rows_description">格子の新しい縦方向のセル数。</string>
 	<string name="create_warp_options_rows_description">新しいワープの縦方向のセル数。</string>
 	<string name="create_warp_options_columns_description">新しいワープの横方向のセル数。</string>

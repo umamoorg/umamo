@@ -492,6 +492,56 @@ class ChildRehomeTest {
 	}
 
 	/**
+	 * Going back to its default form puts a child where that would have put it under the old parent, so each default
+	 * form is converted with the shape that is drawn.
+	 */
+	@Test
+	fun aDefaultFormIsKeptInPlaceToo() {
+		val original = floatArrayOf(10f, 20f, 70f, 40f, 30f, 90f)
+		val originalLattice = floatArrayOf(20f, 20f, 80f, 25f, 15f, 70f, 90f, 80f)
+		val rig = model()
+		val atRoot =
+			rig.copy(
+				drawables = rig.drawables.map { drawable -> drawable.copy(mesh = drawable.mesh!!.let { mesh -> mesh.withPositions(mesh.positions, mesh.localPositions, original) }) },
+				deformers = rig.deformers.map { deformer -> if (deformer is Deformer.Warp && deformer.id == innerId) deformer.copy(defaultLattice = WarpLatticeForm(originalLattice)) else deformer },
+			)
+
+		/** Where the children would be drawn with their default forms as their shape at the default pose. */
+		fun assertDefaultsAt(model: PuppetModel, tolerance: Float, move: String) {
+			for (drawableId in listOf(plainId, keyedId)) {
+				val default = assertNotNull(model.drawables.single { drawable -> drawable.id == drawableId }.mesh).defaultPositions
+
+				assertClose(worldOf(atRoot.withBase(drawableId, original), drawableId, emptyMap()), worldOf(model.withBase(drawableId, default), drawableId, emptyMap()), tolerance, "$move: $drawableId")
+			}
+
+			val inner = model.deformerById.getValue(innerId) as Deformer.Warp
+			val backAtDefault = model.copy(deformers = model.deformers.map { deformer -> if (deformer.id == innerId) inner.copy(geometryGrid = swayGrid(assertNotNull(inner.defaultLattice), inner.defaultLattice!!)) else deformer })
+
+			assertClose(floatArrayOf(20f, -20f, 80f, -25f, 15f, -70f, 90f, -80f), assertNotNull(warpLatticeAt(backAtDefault, emptyMap(), innerId)).world, tolerance, "$move: inner")
+		}
+
+		assertDefaultsAt(atRoot, 0f, "probe sanity")
+		val inCage = rehomed(atRoot, cageId)
+		assertDefaultsAt(inCage, 1e-3f, "root to warp")
+		val inTurner = rehomed(inCage, turnerId)
+		assertDefaultsAt(inTurner, 1e-2f, "warp to rotation")
+		assertDefaultsAt(rehomed(inTurner, null), 1e-2f, "back at the root")
+
+		val untouched = assertNotNull(rehomed(rig, turnerId).drawables.first().mesh)
+		assertSame(untouched.localPositions, untouched.defaultPositions, "a mesh at its default form keeps one array for the two")
+	}
+
+	/**
+	 * This rig with [drawableId]'s base replaced.
+	 *
+	 * @param DrawableId drawableId The drawable.
+	 * @param FloatArray base       The new base.
+	 * @return PuppetModel The rig.
+	 */
+	private fun PuppetModel.withBase(drawableId: DrawableId, base: FloatArray): PuppetModel =
+		copy(drawables = drawables.map { drawable -> if (drawable.id == drawableId) drawable.copy(mesh = drawable.mesh!!.withPositions(base, base, base)) else drawable })
+
+	/**
 	 * A warp adds no scale of its own: a bone inside one takes the scale the warp's own parent hands on.  So a warp
 	 * moved under a scaled bone, or out from under one, would resize every bone it carries; each of those takes the
 	 * change up in its own scale, and stays the size it was at every key.

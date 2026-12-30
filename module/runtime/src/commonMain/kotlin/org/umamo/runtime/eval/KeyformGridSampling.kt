@@ -1,5 +1,6 @@
 package org.umamo.runtime.eval
 
+import org.umamo.runtime.model.Deformer
 import org.umamo.runtime.model.Drawable
 import org.umamo.runtime.model.KeyformCell
 import org.umamo.runtime.model.KeyformGrid
@@ -286,6 +287,19 @@ public fun warpDepthAt(grid: KeyformGrid<WarpLatticeForm>?, paramValue: (Paramet
 	val corners = gridCorners(grid, paramValue) ?: return null
 
 	return warpDepthOver(grid, corners)
+}
+
+/**
+ * The lattice this warp's keys blend to at the pose [valueOf] reads: its parent-space points and their depths before
+ * any blend shape adds to them, which is what a pending Pose-mode lattice stands in for.
+ *
+ * @param Function valueOf Each parameter's value at the pose.
+ * @return WarpLatticeForm? The lattice, or null when the grid does not bracket the pose.
+ */
+public fun Deformer.Warp.gridLatticeAt(valueOf: (ParameterId) -> Float): WarpLatticeForm? {
+	val controlPoints = warpControlPointsAt(geometryGrid, valueOf) ?: return null
+
+	return WarpLatticeForm(controlPoints, warpDepthAt(geometryGrid, valueOf) ?: LatticeDepth.Flat)
 }
 
 /**

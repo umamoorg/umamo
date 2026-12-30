@@ -4,6 +4,7 @@ import org.umamo.format.uma.Uma
 import org.umamo.format.uma.UmaModel
 import org.umamo.format.uma.UmaWriteException
 import org.umamo.format.uma.UmaWriterInfo
+import org.umamo.format.uma.puppet.UmaMesh
 import org.umamo.runtime.model.BlendMode
 import org.umamo.runtime.model.BlendShapeBinding
 import org.umamo.runtime.model.BlendWeightLimit
@@ -133,6 +134,7 @@ class UmaPuppetGeometryBridgeTest {
 						geometryGrid = KeyformGrid(axes.take(1), (0 until 3).map { keyIndex -> KeyformCell(intArrayOf(keyIndex), WarpLatticeForm(quadFloats(keyIndex * 10f))) }),
 						channelGrids = ChannelGrids(linkedMapOf(FormChannel.OPACITY to track(listOf(ChannelValue.Scalar(1f), ChannelValue.Scalar(0.25f), ChannelValue.Scalar(1f))))),
 						blendShapes = listOf(BlendShapeBinding(ParameterId("P1"), floatArrayOf(0f, 1f), 0, listOf(null, WarpForm(quadFloats(-5f), 0.5f)))),
+						defaultLattice = WarpLatticeForm(quadFloats(40f), LatticeDepth.PerPoint(floatArrayOf(-0.0f, 2f, -3f, 4f))),
 					),
 					Deformer.Rotation(
 						id = DeformerId("R1"),
@@ -159,7 +161,7 @@ class UmaPuppetGeometryBridgeTest {
 						parentDeformerId = DeformerId("R1"),
 						blendMode = BlendMode.Normal,
 						maskedBy = emptyList(),
-						mesh = quad,
+						mesh = DrawableMesh(quad.positions, quad.localPositions, quad.uvs, quad.indices, defaultPositions = quadFloats(50f)),
 						geometryGrid = KeyformGrid(axes, denseCells),
 						channelGrids = colorTracks,
 						blendShapes = listOf(BlendShapeBinding(ParameterId("P1"), floatArrayOf(0f, 1f), 0, listOf(null, MeshForm(quadFloats(9f), 510f, 0.5f, ColorRgb(0.9f, 0.9f, 0.9f), ColorRgb(0.1f, 0f, 0f))), limits)),
@@ -299,6 +301,31 @@ class UmaPuppetGeometryBridgeTest {
 		val unclean = withMesh(DrawableMesh(withLine.positions, withLine.localPositions, withLine.uvs, withLine.indices, intArrayOf(2, 0, 5, 4, 4, 5)))
 
 		assertContentEquals(intArrayOf(4, 5), roundTrip(unclean).drawables[1].mesh!!.looseEdges)
+	}
+
+	/** A mesh at its default form writes none and reads back with one array for the two, and a file that stores no default form gets them from its rest shape. */
+	@Test
+	fun defaultFormsRoundTripAndAFileWithoutThemGetsThem() {
+		val model = geometryModel()
+		val written = UmaPuppetExport.puppetOf(model)
+		val reopened = roundTrip(model)
+		val untouched = reopened.drawables[1].mesh!!
+
+		assertContentEquals(quadFloats(50f), written.drawables!![0].mesh!!.defaultPositions)
+		assertNull(written.drawables!![1].mesh!!.defaultPositions, "a mesh at its default form writes no key")
+		assertSame(untouched.localPositions, untouched.defaultPositions)
+		assertContentEquals(quadFloats(40f), assertNotNull((reopened.deformers.first() as Deformer.Warp).defaultLattice).controlPoints)
+
+		val withoutKeys =
+			written.copy(
+				deformers = written.deformers!!.map { deformer -> deformer.copy(defaultLattice = null) },
+				drawables = written.drawables!!.map { drawable -> drawable.copy(mesh = drawable.mesh!!.let { mesh -> UmaMesh(mesh.canvasPositions, mesh.localPositions, mesh.uvs, mesh.indices, mesh.looseEdges) }) },
+			)
+		val derived = UmaPuppetImport.modelOf(withoutKeys)
+		val derivedMesh = derived.drawables[0].mesh!!
+
+		assertContentEquals(quadFloats(10f), assertNotNull((derived.deformers.first() as Deformer.Warp).defaultLattice).controlPoints, "the lattice keyed at the default pose")
+		assertSame(derivedMesh.localPositions, derivedMesh.defaultPositions)
 	}
 
 	/** Warp cell depths round-trip bit-for-bit; flat and all-zero depths omit the key and read back as [LatticeDepth.Flat]. */

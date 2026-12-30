@@ -123,7 +123,7 @@ internal object Cmo3TwinColocation {
 				val canvas = canvasByDrawableId[drawable.id.raw] ?: return@map drawable
 				val mesh = drawable.mesh ?: return@map drawable
 
-				drawable.copy(mesh = mesh.withPositions(canvas, mesh.localPositions))
+				drawable.copy(mesh = mesh.withPositions(canvas, mesh.localPositions, mesh.defaultPositions))
 			}
 
 		return Result(puppet.copy(drawables = colocatedDrawables), colocatedIds)

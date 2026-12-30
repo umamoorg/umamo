@@ -87,6 +87,14 @@ internal class ToolLatches : SessionToolLatches {
 		private set
 
 	/**
+	 * True while the active mesh operator is placing vertices just made (the Grab a Duplicate starts), whose default
+	 * form goes with them.  An operator latched over it carries the same placing on.  Reset whenever a step is recorded
+	 * or the operator ends.
+	 */
+	override var activeMeshOperatorPlacesNewVertices: Boolean = false
+		private set
+
+	/**
 	 * The edit the running mesh operator's move finishes, or null when no edit waits on that move.  With no move
 	 * recorded the edit came to nothing, and is taken back.  Reset whenever a step is recorded or the operator ends.
 	 */
@@ -98,9 +106,13 @@ internal class ToolLatches : SessionToolLatches {
 	/** The change of the step the running mesh operator's move lands on, or null (see [meshOperatorAwaitsMove]). */
 	val awaitedMoveChange: Change? get() = awaitedMove?.change
 
-	/** Marks a step as recorded: whatever the running mesh operator was waiting on has landed, or is the history's now. */
+	/**
+	 * Marks a step as recorded: whatever the running mesh operator was waiting on has landed, or is the history's now,
+	 * and the vertices it was placing are in place.
+	 */
 	fun stepRecorded() {
 		awaitedMove = null
+		activeMeshOperatorPlacesNewVertices = false
 	}
 
 	/**
@@ -127,6 +139,7 @@ internal class ToolLatches : SessionToolLatches {
 		mutableActiveMeshOperator.value = null
 		activeMeshOperatorSuppressesProportional = false
 		activeMeshOperatorRotatesInDepth = false
+		activeMeshOperatorPlacesNewVertices = false
 		mutableActiveObjectOperator.value = null
 		mutableActiveUvOperator.value = null
 		mutableActiveSelectTool.value = null
@@ -156,6 +169,8 @@ internal class ToolLatches : SessionToolLatches {
 	 * @param Boolean          rotatesInDepth       True when a Rotate may turn about X or Z (Pose mode); ignored for the others.
 	 * @param AwaitedMove?     awaits               The edit this operator's move finishes, or null when no edit waits on it (see
 	 *                                              [meshOperatorAwaitsMove]).
+	 * @param Boolean          placesNewVertices    True when the operator places vertices just made, which suppresses
+	 *                                              proportional editing as well (see [activeMeshOperatorPlacesNewVertices]).
 	 */
 	fun latchMeshOperator(
 		kind: MeshOperatorKind,
@@ -163,13 +178,16 @@ internal class ToolLatches : SessionToolLatches {
 		suppressProportional: Boolean,
 		rotatesInDepth: Boolean = false,
 		awaits: AwaitedMove? = null,
+		placesNewVertices: Boolean = false,
 	) {
 		// Another mesh operator latched while one runs carries the same gesture on, so what that gesture was waiting
-		// on waits on this one.
+		// on waits on this one, and the vertices it was placing are placed by this one.
 		val carried = awaitedMove.takeIf { mutableActiveMeshOperator.value != null }
+		val placesNew = placesNewVertices || activeMeshOperatorPlacesNewVertices
 		awaitedMove = null
 		clearTransient(clearZoomRegion = true, clearAxisConstraint = true)
-		activeMeshOperatorSuppressesProportional = suppressProportional
+		activeMeshOperatorPlacesNewVertices = placesNew
+		activeMeshOperatorSuppressesProportional = suppressProportional || placesNew
 		activeMeshOperatorRotatesInDepth = rotatesInDepth && kind == MeshOperatorKind.Rotate
 		awaitedMove = awaits ?: carried
 		mutableActiveMeshOperator.value = ActiveOperator(kind, areaId)
@@ -186,6 +204,7 @@ internal class ToolLatches : SessionToolLatches {
 		mutableAxisConstraint.value = null
 		activeMeshOperatorSuppressesProportional = false
 		activeMeshOperatorRotatesInDepth = false
+		activeMeshOperatorPlacesNewVertices = false
 		unmoved?.takeBack?.invoke()
 	}
 

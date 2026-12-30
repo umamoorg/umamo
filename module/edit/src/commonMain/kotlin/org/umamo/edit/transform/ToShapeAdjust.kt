@@ -19,6 +19,9 @@ private const val TO_SHAPE_DEGREES_STEP = 1f
 
 /** The parameter keys and choice label-key prefixes To Shape's rows carry. */
 object ToShapeParameterKeys {
+	/** The Start From row: the shape the points are bent from. */
+	const val START_FROM = "toShape.startFrom"
+
 	/** The Shape row: the surface the points wrap onto. */
 	const val SHAPE = "toShape.shape"
 
@@ -31,6 +34,9 @@ object ToShapeParameterKeys {
 	/** The Factor row: how far the points go toward the shape. */
 	const val FACTOR = "toShape.factor"
 
+	/** The label-key prefix of the Start From row's choices; the starting shape's [ShapeStart.choiceKey] follows it. */
+	const val START_FROM_CHOICE_PREFIX = "toShape.startFrom."
+
 	/** The label-key prefix of the Shape row's choices; the shape's [TargetShape.choiceKey] follows it. */
 	const val SHAPE_CHOICE_PREFIX = "toShape.shape."
 
@@ -39,13 +45,19 @@ object ToShapeParameterKeys {
 }
 
 /**
- * The strip's rows for a To Shape that landed with [settings]: Shape, Axis, Degrees, and Factor.
+ * The strip's rows for a To Shape that landed with [settings]: Start From, Shape, Axis, Degrees, and Factor.
  *
  * @param ToShapeSettings settings The shape the points were wrapped onto.
- * @return List The four rows.
+ * @return List The five rows.
  */
 fun toShapeParameters(settings: ToShapeSettings): List<OperatorParameter> =
 	listOf(
+		OperatorParameter.ChoiceParameter(
+			ToShapeParameterKeys.START_FROM,
+			ToShapeParameterKeys.START_FROM,
+			settings.startFrom.choiceKey,
+			ShapeStart.entries.map { start -> ParameterChoice(start.choiceKey, ToShapeParameterKeys.START_FROM_CHOICE_PREFIX + start.choiceKey) },
+		),
 		OperatorParameter.ChoiceParameter(
 			ToShapeParameterKeys.SHAPE,
 			ToShapeParameterKeys.SHAPE,
@@ -71,8 +83,8 @@ fun toShapeParameters(settings: ToShapeSettings): List<OperatorParameter> =
 	)
 
 /**
- * The settings the strip's rows name: a row that is absent or names nothing known falls back to Cylinder, Z, a factor of
- * 1, and a whole turn, and the factor and degrees are held to their ranges.
+ * The settings the strip's rows name: a row that is absent or names nothing known falls back to the current shape,
+ * Cylinder, Z, a factor of 1, and a whole turn, and the factor and degrees are held to their ranges.
  *
  * @param List parameters The strip's rows.
  * @return ToShapeSettings The shape to wrap onto.
@@ -86,4 +98,5 @@ fun toShapeSettingsOf(parameters: List<OperatorParameter>): ToShapeSettings =
 			parameters.floatValue(ToShapeParameterKeys.DEGREES, TO_SHAPE_FULL_TURN_DEGREES).let { degrees ->
 				if (degrees.isNaN()) TO_SHAPE_FULL_TURN_DEGREES else degrees.coerceIn(0f, TO_SHAPE_FULL_TURN_DEGREES)
 			},
+		startFrom = shapeStartOf(parameters.choiceValue(ToShapeParameterKeys.START_FROM, ShapeStart.CurrentShape.choiceKey)),
 	)

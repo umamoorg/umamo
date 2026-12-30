@@ -7,14 +7,17 @@ import org.umamo.runtime.model.DrawableMesh
  * and parent-space base positions ([DrawableMesh.localPositions]).  For an unparented drawable both
  * share one array.  Skinned drawables also carry per-influence rest arrays.
  *
- * @property FloatArray        positions      The new canvas editable mesh.
- * @property FloatArray        localPositions The new keyform-space base, [positions]' length.
- * @property List<FloatArray>? influenceRests Per-influence rest positions in skin order, or null to leave the skin unchanged.
+ * @property FloatArray        positions        The new canvas editable mesh.
+ * @property FloatArray        localPositions   The new keyform-space base, [positions]' length.
+ * @property List<FloatArray>? influenceRests   Per-influence rest positions in skin order, or null to leave the skin unchanged.
+ * @property FloatArray?       defaultPositions The new default form ([DrawableMesh.defaultPositions]) of a mesh moved as a whole,
+ *                                              or null to leave it unchanged, as a reshape does.
  */
 class MeshRestPositions(
 	val positions: FloatArray,
 	val localPositions: FloatArray,
 	val influenceRests: List<FloatArray>? = null,
+	val defaultPositions: FloatArray? = null,
 ) {
 	companion object {
 		/**

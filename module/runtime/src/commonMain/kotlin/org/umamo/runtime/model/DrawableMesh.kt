@@ -20,6 +20,11 @@ private val BIRTH_QUAD_INDICES = intArrayOf(0, 1, 2, 0, 2, 3)
  * ([withLocalEqualToCanvas]); a CMO3 can still store an editable mesh apart from the rest shape, so they may
  * differ even there.
  *
+ * [defaultPositions] is the shape the mesh goes back to, a base in the same space and the same sense as
+ * [localPositions].  Reshaping the mesh leaves it alone, while moving the whole object, renumbering its vertices,
+ * or changing its parent carries it along.  A mesh nobody has reshaped shares one array for the two.  Editing
+ * data only: no evaluation reads it.
+ *
  * A loose edge belongs to no triangle; it is editable and persisted but not rendered as part of the surface.
  * Topology-preserving edits go through [withPositions] or [withUvs] to retain [looseEdges], while topology
  * changes recompute them with [looseEdgesOf].
@@ -28,11 +33,12 @@ private val BIRTH_QUAD_INDICES = intArrayOf(0, 1, 2, 0, 2, 3)
  * a generated structural `equals` quietly wrong (the same trap [Keyform] sidesteps by hand).  A mesh is
  * referenced, not value-compared, so reference identity is the honest default here.
  *
- * @property FloatArray positions      The canvas-space editable mesh.
- * @property FloatArray localPositions The keyform-space base the deltas are measured from, [positions]' length.
- * @property FloatArray uvs            The texture coordinates.
- * @property IntArray   indices        The triangle indices.
- * @property IntArray   looseEdges     Vertex index pairs for edges belonging to no triangle, ordered low index first with no duplicates.
+ * @property FloatArray positions        The canvas-space editable mesh.
+ * @property FloatArray localPositions   The keyform-space base the deltas are measured from, [positions]' length.
+ * @property FloatArray uvs              The texture coordinates.
+ * @property IntArray   indices          The triangle indices.
+ * @property IntArray   looseEdges       Vertex index pairs for edges belonging to no triangle, ordered low index first with no duplicates.
+ * @property FloatArray defaultPositions The keyform-space base the mesh goes back to, [localPositions]' length; the base itself for a new mesh.
  */
 class DrawableMesh(
 	val positions: FloatArray,
@@ -40,9 +46,11 @@ class DrawableMesh(
 	val uvs: FloatArray,
 	val indices: IntArray,
 	val looseEdges: IntArray = NO_LOOSE_EDGES,
+	val defaultPositions: FloatArray = localPositions,
 ) {
 	init {
 		require(localPositions.size == positions.size) { "localPositions holds ${localPositions.size} components against ${positions.size} positions" }
+		require(defaultPositions.size == localPositions.size) { "defaultPositions holds ${defaultPositions.size} components against ${localPositions.size} local positions" }
 		require(looseEdges.size % 2 == 0) { "${looseEdges.size} loose edge vertices do not make whole edges" }
 	}
 
@@ -52,22 +60,39 @@ class DrawableMesh(
 	/** Triangle (polygon) count - three indices per triangle. */
 	val triangleCount: Int get() = indices.size / 3
 
+	/** Whether the mesh already has its default form: [defaultPositions] holds what [localPositions] does. */
+	val isAtDefaultForm: Boolean get() = defaultPositions === localPositions || defaultPositions.contentEquals(localPositions)
+
 	/**
-	 * This mesh with [newUvs] in place of its texture coordinates, both position arrays shared.
+	 * This mesh with [newUvs] in place of its texture coordinates, every position array shared.
 	 *
 	 * @param FloatArray newUvs The new texture coordinates.
 	 * @return DrawableMesh The mesh.
 	 */
-	fun withUvs(newUvs: FloatArray): DrawableMesh = DrawableMesh(positions, localPositions, newUvs, indices, looseEdges)
+	fun withUvs(newUvs: FloatArray): DrawableMesh = DrawableMesh(positions, localPositions, newUvs, indices, looseEdges, defaultPositions)
 
 	/**
-	 * Returns this mesh with updated vertex positions, sharing UVs, indices, and loose edges.
+	 * Returns this mesh with updated vertex positions, sharing UVs, indices, and loose edges.  The default form has no
+	 * default value here, so each caller says whether its edit keeps it, moves it ([defaultMovedWith]), or replaces it.
 	 *
-	 * @param FloatArray newPositions      The new canvas positions.
-	 * @param FloatArray newLocalPositions The new keyform-space base.
+	 * @param FloatArray newPositions        The new canvas positions.
+	 * @param FloatArray newLocalPositions   The new keyform-space base.
+	 * @param FloatArray newDefaultPositions The new default form.
 	 * @return DrawableMesh The updated mesh.
 	 */
-	fun withPositions(newPositions: FloatArray, newLocalPositions: FloatArray): DrawableMesh = DrawableMesh(newPositions, newLocalPositions, uvs, indices, looseEdges)
+	fun withPositions(newPositions: FloatArray, newLocalPositions: FloatArray, newDefaultPositions: FloatArray): DrawableMesh =
+		DrawableMesh(newPositions, newLocalPositions, uvs, indices, looseEdges, newDefaultPositions)
+
+	/**
+	 * The default form after an edit that carries it along with the base: [newLocalPositions] itself for a mesh at its
+	 * default form, so the two keep sharing one array, and otherwise the default form through [map].
+	 *
+	 * @param FloatArray newLocalPositions The base after the edit.
+	 * @param Function   map               Puts the default form through the same edit, as a fresh array.
+	 * @return FloatArray The new default form.
+	 */
+	inline fun defaultMovedWith(newLocalPositions: FloatArray, map: (FloatArray) -> FloatArray): FloatArray =
+		if (isAtDefaultForm) newLocalPositions else map(defaultPositions)
 
 	companion object {
 		/**

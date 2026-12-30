@@ -250,6 +250,7 @@ class WarpCreationTest {
 		val grid = assertNotNull(warp.geometryGrid)
 		assertTrue(grid.axes.isEmpty(), "born with no axis")
 		assertEquals(1, grid.cells.size, "and one keyform")
+		assertSame(grid.cells.single().form, warp.defaultLattice, "which is its default form")
 		assertSpans(grownBox(listOf(worldAt(before, "left"), worldAt(before, "right")), 10f), latticeAt(creation.model))
 		assertEquals(listOf(DrawableId("left"), DrawableId("right")), creation.wrappedDrawables)
 		assertEquals(createdId, parentOf(creation.model, "left"))

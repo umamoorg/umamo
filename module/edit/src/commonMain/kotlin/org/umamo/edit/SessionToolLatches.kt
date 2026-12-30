@@ -127,6 +127,12 @@ interface SessionToolLatches {
 	 */
 	fun meshOperatorRotatesInDepth(kind: MeshOperatorKind): Boolean
 
+	/**
+	 * True while the active mesh operator is placing vertices just made (the Grab a Duplicate starts), whose default
+	 * form goes with them.  Reset whenever a step is recorded or the operator ends.
+	 */
+	val activeMeshOperatorPlacesNewVertices: Boolean
+
 	/** Clears the active modal mesh operator (the overlay calls this on confirm or cancel). */
 	fun clearMeshOperator()
 
