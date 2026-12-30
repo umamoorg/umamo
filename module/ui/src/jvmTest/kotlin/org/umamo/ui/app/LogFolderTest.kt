@@ -8,10 +8,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
-/**
- * Pins what Open Log Folder shows: nothing when the host handed the folder over, and one alert naming the folder
- * when it could not, so the rigger still has a path to copy.
- */
+/** Tests that [openLogFolderOrAlert] alerts with the folder path only when the host fails to open it. */
 class LogFolderTest {
 	@Test
 	fun aFolderTheHostOpenedRaisesNoAlert() =

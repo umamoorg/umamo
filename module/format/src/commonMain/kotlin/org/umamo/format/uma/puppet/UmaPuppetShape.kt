@@ -28,12 +28,8 @@ internal val UmaFormChannel.valueKind: UmaChannelValueKind
 		}
 
 /**
- * The puppet entry's shape rules the schema classes cannot enforce on their own (docs/format/UMA.md §4.8, §4.10-4.15):
- * the fields that belong to one kind of object and not another, the arrays that must agree in size, and the indices
- * and keys that must stay in range and in order.
- *
- * The reader refuses a file that breaks one, and the writer refuses to save one, so a document Umamo saves always
- * reopens.  Each problem names the value's path the way the reader reports it (`drawables[D].mesh.indices[2]`).
+ * Validates puppet shape invariants that schema classes cannot express (UMA §4.8, §4.10-4.15):
+ * kind-specific fields, matching array sizes, and index/key ordering.
  */
 internal object UmaPuppetShape {
 	/**
@@ -521,9 +517,8 @@ internal object UmaPuppetShape {
 	}
 
 	/**
-	 * Checks [values] never step down: the evaluator brackets a parameter value by scanning keys in order, so a key
-	 * below its predecessor would place forms at the wrong values without any error.  Equal neighbors are allowed;
-	 * the evaluator treats their empty span as a snap.
+	 * Checks that [values] are non-decreasing so key bracketing stays accurate.  Equal neighbors are
+	 * allowed and act as a snap.
 	 *
 	 * @param List<Float> values The values, in stored order.
 	 * @param String      path   Where the list sits; a problem names the element under it.

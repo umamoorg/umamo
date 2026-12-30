@@ -9,10 +9,8 @@ import androidx.compose.runtime.staticCompositionLocalOf
 val LocalQuickSetup = staticCompositionLocalOf<QuickSetupState?> { null }
 
 /**
- * Whether the Quick Setup modal is showing.  Held for the application's life rather than by the shell, which
- * is rebuilt for every document: a first run that opens a file while the modal is up keeps the modal.  The
- * app makes one - open on a first run - and provides it through [LocalQuickSetup]; the shell's overlay state
- * reads and writes it like its other overlay flags.
+ * Visibility state for the Quick Setup modal.  Held at application scope so opening a file does not
+ * dismiss it when the shell rebuilds.
  *
  * @param Boolean visible Whether the modal starts open.
  */

@@ -21,10 +21,10 @@ internal class SourcesRowVisual(
 )
 
 /**
- * The icon a row draws with, carrying the row's status the way a traffic light does: green for a settled
- * binding, amber for one that holds only by name or waits on a decision, red for what is unbound or missing,
- * and the muted text color for a layer the rigger ignored.  The glyph says what the row is, so the status
- * word is a tooltip, never row text.  Pure, so the mapping is testable without a composition.
+ * Maps a Sources tree row to its leading icon, status tint, and tooltip label.
+ *
+ * The glyph identifies the row kind while the tint signals binding status (settled, caution,
+ * missing/unbound, or ignored).  Pure, so the mapping is testable without a composition.
  *
  * @param SourcesNode node   The row.
  * @param UmamoIcons  icons  The icon set.
@@ -47,16 +47,16 @@ internal fun sourcesRowVisual(node: SourcesNode, icons: UmamoIcons, colors: Umam
 
 				SourcesStatus.BoundByName -> SourcesRowVisual(icons.linked, colors.signalCaution, Res.string.sources_status_bound_unstable)
 
-				// The tile is bound, but to a layer its file no longer lists: linked to nothing, waiting on a decision.
+				// Bound to a layer its file no longer lists.
 				SourcesStatus.NeedsReview -> SourcesRowVisual(icons.unlinked, colors.signalCaution, Res.string.sources_status_needs_review)
 
-				// Bound to a layer the file still has but erased: the same wait, with a different reason on the tooltip.
+				// Bound to a layer the file still lists, but with no pixels left.
 				SourcesStatus.Emptied -> SourcesRowVisual(icons.unlinked, colors.signalCaution, Res.string.sources_status_emptied)
 
-				// Bound to a key the replacement file does not mint: the same wait again, and the tooltip says so.
+				// Bound to a key the replacement file does not mint.
 				SourcesStatus.SourceReplaced -> SourcesRowVisual(icons.unlinked, colors.signalCaution, Res.string.sources_status_replaced)
 
-				// Kept out of the rig on purpose: no signal color, since the row is settled rather than waiting.
+				// Excluded from the rig by choice; muted because no decision is pending.
 				SourcesStatus.Ignored -> SourcesRowVisual(icons.unlinked, colors.textMuted, Res.string.sources_status_ignored)
 
 				else -> SourcesRowVisual(icons.linked, colors.signalGood, Res.string.sources_status_bound)
@@ -67,7 +67,7 @@ internal fun sourcesRowVisual(node: SourcesNode, icons: UmamoIcons, colors: Umam
 			when (node.status) {
 				SourcesStatus.Unplaced -> SourcesRowVisual(icons.spaceTexture, colors.signalCaution, Res.string.sources_status_unplaced)
 
-				// Bound to a file the document does not list: the binding waits on a decision, like a lost layer's.
+				// Bound to a file the document does not list.
 				SourcesStatus.SourceNotListed -> SourcesRowVisual(icons.spaceTexture, colors.signalCaution, Res.string.sources_status_source_not_listed)
 
 				else -> SourcesRowVisual(icons.spaceTexture, colors.text, null)
@@ -78,8 +78,7 @@ internal fun sourcesRowVisual(node: SourcesNode, icons: UmamoIcons, colors: Umam
 			SourcesRowVisual(icons.mesh, colors.outlinerObjectTint, null)
 		}
 
-		// Every tile under the group is unbound or bound to a file the document does not list; the one red
-		// marker at the heading is the group's status.
+		// All tiles under this group are unbound or missing a listed source; the heading carries their status.
 		SourcesNodeKind.UnboundGroup -> {
 			SourcesRowVisual(icons.unlinked, colors.signalBad, Res.string.sources_status_unbound)
 		}

@@ -19,14 +19,12 @@ internal class RelinkGroup(
 )
 
 /**
- * The relink list for [query]: every file with every layer when the query is blank; otherwise a layer
- * survives when its name matches, a whole file survives when the FILE name matches, and a file with
- * nothing left under it is dropped.  Grouped by file so the file name is read once as a heading and
- * a long one can never push the layer names out of a row.
+ * Filters and groups [sources] for the relink picker.  A blank query keeps everything; otherwise a
+ * file matches whole by name, or keeps only its matching layers.  Files with no remaining layers drop out.
  *
  * @param List<ArtSource> sources The document's artwork files.
  * @param String          query   The search text, matched case-insensitively after trimming.
- * @return List<RelinkGroup> The files and their surviving layers, in document order.
+ * @return List<RelinkGroup> The matching files and layers in document order.
  */
 internal fun relinkGroups(sources: List<ArtSource>, query: String): List<RelinkGroup> {
 	val trimmed = query.trim()
@@ -46,17 +44,13 @@ internal fun relinkGroups(sources: List<ArtSource>, query: String): List<RelinkG
 }
 
 /**
- * The binding to the layer [layerKey] of [sourceId]: the one rule for how strong a layer's key is, which
- * a pick from the relink list, an accepted proposal, and the layer's own row all go by, so a row and the
- * binding it hands out never disagree.
+ * Constructs a [SourceLayerRef] for [layerKey] in [sourceId], inheriting key stability from any
+ * existing bound tile in [tiles] and falling back to [layerKeyLooksStable].
  *
- * A tile already bound to the layer carries the strength the reader that minted the key gave it, which is
- * what the row's status reads; only for a layer no tile binds is the key's shape all there is to go by.
- *
- * @param List<AtlasTile> tiles    The tiles whose bindings are asked; the document's, or the ones bound to the layer.
+ * @param List<AtlasTile> tiles    Tiles whose bindings inform key stability.
  * @param ArtSourceId     sourceId The file the layer belongs to.
  * @param String          layerKey The reader's key for the layer.
- * @return SourceLayerRef The binding, typed stable or by name.
+ * @return SourceLayerRef The binding, marked stable or name-based.
  */
 internal fun relinkTargetRef(tiles: List<AtlasTile>, sourceId: ArtSourceId, layerKey: String): SourceLayerRef {
 	val bound =

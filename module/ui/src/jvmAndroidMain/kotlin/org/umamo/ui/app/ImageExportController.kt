@@ -35,11 +35,8 @@ import org.umamo.ui.workspace.AlertRequest
 import org.umamo.ui.workspace.export.ExportOptionsRequest
 
 /**
- * Export Image for ONE open document: the options dialog, the destination, a capture straight from the viewport
- * renderer, and the PNG on disk.
- *
- * Made per document like the format exports, holding its [OpenPuppet] and the slot its render service arrives
- * in.  An export is not a save: nothing here touches the dirty state.
+ * Handles Export Image for a single open document: opens the options dialog, prompts for a destination, renders
+ * through the viewport renderer, and writes the PNG.  Does not modify the document's dirty state.
  *
  * @property EditorAppServices         services       The app's shared collaborators.
  * @property OpenPuppet                puppet         The open puppet document with its session.
@@ -55,10 +52,7 @@ internal class ImageExportController(
 	private val sessionOptions: ImageExportSessionOptions,
 ) {
 	/**
-	 * Opens the Export Image dialog, framed around what there is to capture right now: the 2D viewport area the
-	 * command resolved (none when no 2D viewport has been touched), the canvas, and the shown content at the
-	 * current pose.  Confirming records what the dialog says to remember - the options, keeping a region it only
-	 * fell back from - and continues to the destination and the render.
+	 * Opens the Export Image dialog seeded with the current view, canvas, and visible content bounds.
 	 *
 	 * @param String? viewportAreaId The 2D viewport area the View region frames, or null for none.
 	 */
@@ -80,8 +74,8 @@ internal class ImageExportController(
 	}
 
 	/**
-	 * Asks where, renders, encodes, and writes.  The frame is resolved again after the picker closes rather
-	 * than taken from the dialog, so the image is of what the viewport shows when it is drawn.
+	 * Prompts for an output file, renders the frame, encodes it as PNG, and writes it to disk.  The frame is
+	 * resolved after the picker closes so the capture reflects the current viewport state.
 	 *
 	 * @param ImageExportOptions options        The confirmed options.
 	 * @param String?            viewportAreaId The 2D viewport area the View region frames, or null for none.
@@ -129,8 +123,7 @@ internal class ImageExportController(
 		puppet.session.emitNotice("notice.document.exportingImage", NoticePlacement.StatusBar)
 		val bytes =
 			try {
-				// A grid capture draws the grid and the axes as the viewport it frames shows them; with no viewport
-				// behind the export, the editor's defaults.
+				// Match the source viewport's grid and axis overlays, falling back to defaults when none is active.
 				val overlays = viewportAreaId?.let { areaId -> service.areaOverlays(areaId) } ?: AreaOverlays.Default
 				val image = service.renderImage(frame, options.frameBackdrop(), overlays)
 
@@ -142,8 +135,7 @@ internal class ImageExportController(
 
 				withContext(Dispatchers.Default) { PngCodec.write(image) }
 			} catch (failure: OutOfMemoryError) {
-				// The image and its encoding are the large allocations here, up to a gigabyte each at the edge
-				// limit; running short costs this export, not the editor and the rig's unsaved work.
+				// Rendering and PNG encoding can allocate up to ~1 GB each at the edge limit; fail the export, not the editor.
 				UmamoLog.error("export image: ran out of memory at ${frame.width}x${frame.height}", failure)
 				alert(destination, getString(Res.string.export_image_failed_memory, frame.width, frame.height))
 
@@ -151,7 +143,7 @@ internal class ImageExportController(
 			}
 
 		try {
-			// Once the bytes exist they land, as with a save: a torn-down composition must not leave half a file.
+			// Keep the write non-cancellable so tearing down composition cannot leave a truncated file.
 			withContext(NonCancellable) { destination.writeReplacing(bytes) }
 		} catch (failure: IOException) {
 			UmamoLog.error("export image: could not write ${destination.name}", failure)

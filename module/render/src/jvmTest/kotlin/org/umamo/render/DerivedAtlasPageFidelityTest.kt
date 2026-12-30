@@ -14,17 +14,10 @@ import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 
 /**
- * A page Umamo composes from a CMO3's tiles and placements shows what the editor's own page shows.
+ * Verifies that deriving atlas pages from a CMO3's tiles and placements reproduces the file's own
+ * pages.
  *
- * The derivation is what every atlas change leaves the document drawing - a reload, a replace, an add,
- * a repack all re-derive the WHOLE page from each tile's raster - and what a CMO3 export then writes
- * back.  So an unedited atlas, derived, must come back as the page the file holds: nothing painted
- * where the editor's page is transparent (meshes reach past their art, and anything painted there
- * shows as a fringe), and every edge resampled the way the editor resamples it, bilinearly against
- * the transparency beyond the art, so its coverage matches to a few steps of alpha.
- *
- * Gated on `cmo3.sample` (Erica by default: one 8192 page, 176 tiles whose rasters are cropped tight to
- * their art, 84 of them at fractional positions); skips by assumption without it.
+ * Gated on `cmo3.sample`; skips by assumption without it.
  */
 class DerivedAtlasPageFidelityTest {
 	private companion object {
@@ -43,11 +36,7 @@ class DerivedAtlasPageFidelityTest {
 		/** How far a compared pixel's color may sit from the file's before it counts as different. */
 		const val COLOR_TOLERANCE = 24
 
-		/**
-		 * The share of compared pixels whose color may differ past [COLOR_TOLERANCE].  The editor's own
-		 * translucent edge texels run slightly darker than the art's color, where the derivation keeps the
-		 * art's color; a handful of edge pixels differ that way and nothing else does.
-		 */
+		/** Maximum allowed fraction of compared pixels differing beyond [COLOR_TOLERANCE]. */
 		const val MAXIMUM_COLOR_MISMATCH_FRACTION = 1e-4f
 	}
 

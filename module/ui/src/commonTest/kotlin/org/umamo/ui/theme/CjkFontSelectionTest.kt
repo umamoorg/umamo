@@ -12,11 +12,8 @@ import kotlin.test.assertEquals
 /**
  * Pins the UI-language to Noto Sans CJK cut mapping.
  *
- * The cut has to be selected rather than appended to the family: every language-specific Noto Sans CJK
- * cut carries the same codepoints, so a second cut listed after the first is unreachable - fallback
- * fires on a missing glyph, and nothing is missing.  A refactor that "adds Korean support" by appending
- * the KR face instead of selecting it renders identically to having no KR face at all, which no visual
- * check would catch.  This test fails that refactor.
+ * Cuts must be selected explicitly: every language-specific Noto Sans CJK cut covers the same
+ * codepoints, so appending a second cut to the font family makes it unreachable via fallback.
  */
 class CjkFontSelectionTest {
 	/**

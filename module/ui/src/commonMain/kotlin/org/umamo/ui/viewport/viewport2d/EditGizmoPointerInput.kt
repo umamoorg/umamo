@@ -79,21 +79,14 @@ internal suspend fun PointerInputScope.editGizmoPointerLoop(
 			}
 
 			if (latchedOperator != null) {
-				// MODAL: the shared controller drives the transform over the captured shape and
-				// swallows every event (stale discard, virtual-pointer drive, cursor wrap,
-				// RMB-cancel / LMB-confirm, proportional-radius scroll via the target).
+				// Modal transform: consumes all events for the captured gesture.
 				gesture.lastPointer = gesture.modalController.handleEvent(event, change, modalTransform, activeCamera, size, gesture.areaScreenOrigin)
 			} else if (latchedTool is ActiveSelectTool.Circle) {
-				// CIRCLE SELECT: the shared controller paints / erases / commits the stroke and
-				// consumes every event (paired with the navigation gate so MMB / wheel do not
-				// also pan / zoom); see MarqueeSelectController.handleCircleEvent.
+				// Circle select: consumes all events while painting or erasing.
 				marquee.handleCircleEvent(event, change, latchedTool.radiusPx, activeCamera, size)
 			} else {
-				// ELEMENT PICK AND BOX SELECT, armed or not: the flow shared with the UV editor and
-				// Object mode (Shift+RightClick places the viewport's 2D cursor here).  Only
-				// primary-driven events and right-clicks are consumed, so middle-drag pan and wheel
-				// zoom fall through.  The deformer hover follows the same events first: in Pose mode an idle lattice
-				// or a bone lights up where Alt+Q would take it, and Edit mode draws none, so nothing lights there.
+				// Element pick and box select; middle-drag pan and wheel zoom fall through.
+				// Track deformer hover first so Pose mode highlights what Alt+Q would pick.
 				deformerHover.track(event, change)
 				meshPick.handleEvent(event, change, latchedTool is ActiveSelectTool.BoxArmed, activeCamera, size)
 			}

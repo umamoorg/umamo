@@ -13,12 +13,10 @@ import org.umamo.ui.workspace.AlertRequest
 import org.umamo.ui.workspace.ConfirmRequest
 
 /**
- * Help > Check for Updates: asks GitHub whatever the setting, the day, or a skipped release say, and always answers -
- * the newer release's dialog, or an alert saying the running version is the newest, that nothing is published yet,
- * or why the check failed.  The request runs off the UI thread.
+ * Runs a user-requested update check on the IO dispatcher, ignoring the automatic-check setting and skipped
+ * versions, and always surfaces a dialog or alert with the outcome.
  *
- * @param EditorAppServices services  The app's shared collaborators: the scope the check runs in, the settings it
- *   records itself in, and the registry its dialogs go through.
+ * @param EditorAppServices services  The app's shared collaborators.
  * @param UpdateTransport   transport The host's HTTP GET.
  * @param Function          openPage  Opens a page in the browser.
  * @param Function          nowMillis The time now, in milliseconds since the epoch.
@@ -55,9 +53,8 @@ internal fun checkForUpdatesOnRequest(
 }
 
 /**
- * The check at launch, when it is due: the newer release's dialog, unless the rigger skipped it.  Anything else -
- * nothing newer, nothing published, no network - is only logged: a launch never opens with a dialog about a check
- * the rigger did not ask for.  An answered check is recorded, so the next one waits a day.
+ * Runs the periodic update check at launch if due, returning a dialog request only for an unskipped newer
+ * release.  Other outcomes are logged without interrupting startup.
  *
  * @param UpdateTransport transport The host's HTTP GET.
  * @param Settings        settings  The settings the check reads and records itself in.

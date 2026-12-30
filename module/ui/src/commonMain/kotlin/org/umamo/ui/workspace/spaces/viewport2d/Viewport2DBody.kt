@@ -41,16 +41,11 @@ import org.umamo.ui.workspace.sidebar.SidebarDrawer
  */
 
 /**
- * The 2D viewport body: the injected [LocalViewportHost]'s rendered surface, with the floating chrome (the
- * left tool toolbar and the right sidebar drawer) overlaid.
+ * Renders the 2D viewport surface with its floating tool toolbar and right sidebar drawer.
  *
- * The grid, the axes, and the canvas are the renderer's.  With no host (a platform with no puppet renderer
- * yet) the area is the plain backdrop color and nothing else, because a painted grid that cannot pan or
- * zoom would promise a work surface that is not there.
- *
- * The mode's context menu wraps the surface alone, so the floating chrome's right-click still reaches the
- * area menu, and stays shut while any gesture is live, so a gesture's own right press never opens a menu
- * beside it.
+ * Without a [LocalViewportHost], shows only the plain backdrop so the area does not imply an interactive
+ * surface.  The context menu wraps only the surface (so chrome right-clicks reach the area menu) and stays
+ * suppressed during any live gesture.
  *
  * @param AreaScope scope The hosting area context (its id keys the host's GL surface).
  */
@@ -58,13 +53,9 @@ import org.umamo.ui.workspace.sidebar.SidebarDrawer
 internal fun Viewport2DBody(scope: AreaScope) {
 	val host = LocalViewportHost.current
 	val chrome = LocalViewportChrome.current
-	// The area's view state, shared with the header's overlays control through the hosting AreaScope.  Taken
-	// unconditionally: an area with no host (a platform without a renderer) still keeps and saves its choice.
+	// Shared with the header's overlays control; created even without a host so settings persist.
 	val viewState = scope.spaceState(VIEWPORT_VIEW_STATE_KEY) { Viewport2DViewState() }
-	// Register this viewport area's camera controller for its lifetime, into the same per-area hub the UV
-	// editor registers into, so the shell's view commands (Fit / 1:1 / zoom / Frame Selected) resolve THIS
-	// area when the pointer last touched it.  Only when a render service and session exist - with no
-	// viewport nothing registers, matching the hidden view commands.
+	// Register this area's camera controller for its lifetime so view commands target this area when active.
 	val service = LocalPuppetViewportService.current
 	val session = LocalEditorSession.current
 	val areaCameraHub = LocalAreaCameraHub.current
@@ -76,10 +67,7 @@ internal fun Viewport2DBody(scope: AreaScope) {
 			onDispose { }
 		}
 	}
-	// Register the area's overlay, toolbar, and sidebar states for its lifetime, so the shell's view.overlay.*,
-	// view.toggle*, and view.sidebar.* commands act on THIS area when the pointer last touched it.  Unlike the
-	// camera, the states exist with or without a renderer, so nothing gates the registration; the commands carry
-	// their own gates.
+	// Register overlay, toolbar, and sidebar states unconditionally; commands gate their own availability.
 	val overlayHub = LocalAreaOverlayHub.current
 	val toolbarHub = LocalAreaToolbarHub.current
 	val sidebarHub = LocalAreaSidebarHub.current
@@ -93,16 +81,13 @@ internal fun Viewport2DBody(scope: AreaScope) {
 			sidebarHub?.unregister(scope.areaId)
 		}
 	}
-	// The state's mirror of the application's grid, kept here rather than by the render host, so the popover's
-	// fields and the snap commands resolve the setting with or without a renderer behind the area.
+	// Kept here so grid popover fields and snap commands work even without a renderer.
 	ApplicationGridMirror(viewState.overlays)
-	// The floating chrome stops the pointer reaching the surface, except while one of this area's gestures
-	// owns it: a G started over the surface keeps following the pointer across the drawer.
+	// Let active viewport gestures keep tracking the pointer when crossing over floating chrome.
 	val gestureOwnsPointer = rememberGestureOwnsAreaPointer(session, scope.areaId)
 	val contextMenu = rememberViewportContextMenu(session)
 	val anyGestureLive = rememberAnyGestureLive(session)
-	// The host seam takes only the area id, so the area's overlay visibility reaches its cursor and HUD overlays
-	// through the local.
+	// Pass overlay visibility via local because the host seam accepts only the area id.
 	CompositionLocalProvider(LocalAreaOverlays provides viewState.overlays) {
 		Box(modifier = Modifier.fillMaxSize()) {
 			ContextMenuArea(itemsOnOpen = contextMenu ?: { emptyList() }, modifier = Modifier.fillMaxSize(), suppressed = anyGestureLive || contextMenu == null) {

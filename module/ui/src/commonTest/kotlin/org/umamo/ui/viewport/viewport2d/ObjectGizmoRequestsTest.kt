@@ -23,11 +23,7 @@ import kotlin.test.assertNull
 import kotlin.test.assertSame
 import kotlin.test.assertTrue
 
-/**
- * Pins the whole-object overlay's request routing ([collectObjectGizmoRequests]): a snap runs in the area it names,
- * in Object mode and while bones are posed, where it poses them; and Alt+Q runs in the area it names and only in Pose
- * mode, where it switches onto the lattice or bone under the pointer or asks for the picker over a stack.
- */
+/** Pins [collectObjectGizmoRequests] area routing for snaps and Pose-mode Alt+Q switching. */
 @OptIn(ExperimentalCoroutinesApi::class)
 class ObjectGizmoRequestsTest {
 	private val turn = SelectionTarget.Deformer(LATTICE_RIG_TURN)

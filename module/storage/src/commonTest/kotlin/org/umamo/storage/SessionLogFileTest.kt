@@ -20,9 +20,7 @@ import kotlin.test.assertTrue
 import kotlin.time.Instant
 
 /**
- * Pins what a session log on disk promises a bug report: one file per session with a readable line per
- * record and an error's whole stack trace, a bounded number of files and a bounded size, and no failure of
- * its own ever reaching the code that logged.
+ * Tests [SessionLogFile]: naming, formatting, stack traces, pruning, size caps, and failure handling.
  */
 class SessionLogFileTest {
 	private val directory = "/data/umamo/logs".toPath()

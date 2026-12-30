@@ -13,11 +13,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
-/**
- * Pins the one-export-at-a-time rule: a second export is refused while one runs, and whatever would replace the
- * document or quit waits for the running export however it ends - two exports at once, or an export under a
- * document that is already loading its successor, is how a large model runs out of memory.
- */
+/** Pins the single-active-export rule and that replace or quit actions wait for any running export to finish. */
 @OptIn(ExperimentalCoroutinesApi::class)
 class ModelExportGateTest {
 	@Test

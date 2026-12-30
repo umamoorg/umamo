@@ -88,10 +88,8 @@ internal object UmaTexturesEntry {
 	}
 
 	/**
-	 * Assigns every record its pixel entry for a save (UMA §5.7): a tile the file already holds keeps its path and
-	 * its bytes, a new tile takes a minted path and its PNG from [pixels], the render pages follow [pixels]'s mode,
-	 * and the thumbnail is recorded from its PNG's own header at the path the file's thumbnail already has, or at one
-	 * nothing else holds.  Paths and render pages the caller set on the index are ignored; the layout owns them.
+	 * Assigns pixel entry paths and payloads for a save (UMA §5.7).  Existing tiles keep their paths
+	 * and bytes; caller-supplied paths and render pages on [updated] are ignored.
 	 *
 	 * @param UmaTextures    updated       The index to save.
 	 * @param UmaTextures?   retained      The index as read from the file, or null for a document without one.
@@ -152,9 +150,8 @@ internal object UmaTexturesEntry {
 	}
 
 	/**
-	 * The render pages [mode] records.  A stored image names an entry that already holds its bytes rather than a copy
-	 * of it: a PNG this save writes (a tile a drawable samples directly), or a render page the file holds, so saving
-	 * the same pages again writes the same file.
+	 * Resolves the render pages for [mode], reusing paths when identical bytes are already written or
+	 * retained in the archive.
 	 *
 	 * @param UmaRenderPages?     retained     The render pages as read.
 	 * @param UmaRenderPagePixels mode         What the drawables sample.

@@ -1,13 +1,9 @@
 package org.umamo.format.uma
 
 /**
- * The domain entry kinds this reader understands, each with the schema version it reads and writes
- * (docs/format/UMA.md §3.2).
- *
- * The wire name is the stable identifier a manifest record's `kind` carries and the one thing a reader
- * dispatches on; the enum constant's own name never reaches a file, so renaming one changes nothing on
- * disk.  An entry whose kind is not listed here, or whose `minVersion` is above [version], is preserved
- * byte for byte rather than read.
+ * The domain entry kinds this reader understands and the schema version it reads and writes
+ * (docs/format/UMA.md §3.2).  Entries with an unknown kind or `minVersion` above [version] are
+ * preserved byte for byte.
  *
  * @property String  wireName    The manifest `kind` value.
  * @property String  defaultPath Where a writer puts a new entry of this kind.  A read entry keeps the

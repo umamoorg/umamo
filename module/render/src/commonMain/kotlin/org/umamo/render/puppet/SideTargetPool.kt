@@ -6,17 +6,12 @@ import org.umamo.render.device.RenderTargetSpec
 import org.umamo.render.device.TextureFormat
 
 /**
- * The screen-space side targets a frame renders into and samples back: the mask coverage target, the
- * draw-order target, the destination snapshot, and one composite layer target per nesting depth.
+ * Screen-space side targets shared across a frame: mask coverage, draw-order, destination snapshot,
+ * and one composite layer target per nesting depth.
  *
- * All of them share ONE capacity, because the composite shader samples layer, snapshot, and mask
- * through a single screenTexSize divisor - so they must share allocation dims, and they grow together.
- * This class is the one owner of that capacity.
- *
- * Grow-only: the targets are kept at a per-axis high-water capacity and rendered into via an
- * origin-anchored viewport, so a gutter drag's per-frame size changes never destroy + recreate them.
- * The shader's screen-space lookup divides gl_FragCoord by the ALLOCATED size (screenTexSize), which is
- * what keeps the lookup lined up when the capacity exceeds the viewport.
+ * All targets share one grow-only high-water capacity because the composite shader divides
+ * `gl_FragCoord` by a single allocated `screenTexSize`.  Renders anchor at the origin so resizing
+ * within capacity avoids reallocating targets.
  *
  * Render thread only.  Constructing it touches no device; every other call must run with the device's
  * context current.

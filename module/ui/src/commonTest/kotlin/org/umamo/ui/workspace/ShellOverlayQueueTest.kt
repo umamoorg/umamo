@@ -19,13 +19,8 @@ import kotlin.test.assertSame
 import kotlin.test.assertTrue
 
 /**
- * Pins the modal alerts' queues: one of each kind shows at a time, and a later arrival of that kind waits behind
- * it in arrival order rather than replacing it.
- *
- * Exports and saves finish in the background, so an overwrite confirm or a failure alert can land while one of
- * its kind is still unread.  A replaced prompt is one the rigger never saw, and the Enter meant for it answers
- * the replacement - so what matters is that nothing is lost, nothing jumps the line, and a click drawn for one
- * arrival never answers the next.
+ * Pins FIFO queueing for modal alerts, confirmations, and reports so background arrivals never overwrite
+ * an unread prompt.
  */
 class ShellOverlayQueueTest {
 	/**
@@ -346,11 +341,7 @@ class ShellOverlayQueueTest {
 		assertSame(repackArrival, overlays.topmostModalAlert)
 	}
 
-	/**
-	 * An alert the app raises through the shell that a document swap is replacing shows in the shell that
-	 * replaces it: a read-only document says so right after it is swapped in, and an export's report lands just
-	 * as a replace that waited for the export goes ahead.  Confirmations stay with their shell.
-	 */
+	/** App-layer alerts survive a document swap, while shell-scoped confirmations clear with their shell. */
 	@Test
 	fun theAppsAlertsSurviveADocumentSwap() {
 		val appAlerts = AppAlertQueues()

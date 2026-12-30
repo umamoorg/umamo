@@ -29,35 +29,21 @@ internal enum class Cmo3StoredFrame {
 }
 
 /**
- * Which image each CMO3 drawable is shown from, and how its stored texture coordinates reach that image -
- * the one place the CMO3 boundary decides a drawable's texture frame, on import and on export alike.
+ * Maps each CMO3 drawable between its sampled image and Umamo's model texture coordinates on both
+ * import and export.
  *
- * The editor can point a drawable at three kinds of image: an atlas page, its model image's own raster
- * (`_filteredImage`), or a reduced cache copy of that raster (a `CCachedImage` other than the raster itself,
- * the raster padded to a multiple of 64 and scaled down).  Stored coordinates live in one of two frames:
- * the sampled image's own, or the cache frame - the padded raster, which is also the reduced copy's frame.
- * A packed drawable over a page or the raster stores its sampled image's frame; an unpacked drawable, and
- * any drawable over a reduced copy, stores the cache frame.  `GTexture2D.transformImageResource01toLogical01`
- * carries the raster-to-cache scale (raster size over its 64-aligned padding, per axis), so the cache frame
- * reaches the raster through that affine's inverse.
+ * A CMO3 drawable points at an atlas page, its model image's raster (`_filteredImage`), or a
+ * reduced cache copy padded to a multiple of 64.  Packed drawables over a page or raster store the
+ * sampled image's [0,1] frame; unpacked drawables and drawables over a reduced copy store the cache
+ * frame, related to the raster by `GTexture2D.transformImageResource01toLogical01`.
  *
- * Umamo keeps no cache frame and no reduced copy, and reads every placed tile off its page.  A drawable
- * whose tile the editor packed (it has an atlas entry, so the tile has a placement) takes model coordinates
- * in that PAGE's frame whatever its texture names: a model saved in source-layer display points its
- * drawables at model images or their copies, yet its atlas page is in the file and is what the editor shows
- * with the source artwork off.  Any other drawable takes its model image's raster frame, and a drawable
- * over a reduced copy is shown from the raster - the copy is the editor's display cache and has no meaning
- * outside it.  The export runs the same chain backward, so the file keeps the frame the editor reads.
+ * Umamo has no cache frame or reduced copy: placed tiles use their atlas page's frame, and other
+ * drawables use their model image's raster frame.  The caller passes each tile's stored-to-art
+ * affine ([org.umamo.runtime.model.storedToArtAffineForTile]) from the imported atlas on import and
+ * from the edited model on export.
  *
- * The tile's placement arrives as its stored-to-art affine ([org.umamo.runtime.model.storedToArtAffineForTile]):
- * the import's atlas on the way in, the EDITED model's on the way out, so a repack's new placement converts
- * correctly while the art frame - which a repack never moves - is what reaches the file.
- *
- * The set of reduced copies is taken once, from the graph as it was read.  An export that rewrites a model
- * image rebuilds its cache and would otherwise make its copy vanish in the middle of the pass; each query
- * reads the drawable's CURRENT texture against that set, so only a deliberate retarget of the texture moves
- * a drawable out of the cache frame.  The atlas pages, by contrast, are read live: a pack-in points its
- * drawable at a page the same export may have just minted, and that drawable stores the page's frame.
+ * Reduced copies are snapshotted from the graph as read so mid-export cache rebuilds do not drop
+ * entries; atlas pages are queried live so newly minted pages report [Cmo3StoredFrame.Page].
  *
  * @param CModelSource modelSource The CMO3's root model source, as read.
  */

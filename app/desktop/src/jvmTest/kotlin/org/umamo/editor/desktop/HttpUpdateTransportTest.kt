@@ -10,19 +10,18 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 
 /**
- * Pins the update check's HTTP GET against a server on the loopback interface: the request carries the headers it
- * is given, a success and an error status both come back with their bodies - GitHub explains a rate limit in the
- * body of its 403 - and a request that gets no answer at all throws, which the check reports as unanswered.
+ * Tests [HttpUpdateTransport] against a loopback HTTP server: header forwarding, body preservation on
+ * success and error responses (GitHub returns rate-limit details in 403 bodies), and [IOException] on
+ * refused connections.
  */
 class HttpUpdateTransportTest {
 	/**
-	 * Runs [block] against a local server that answers every request with [status] and [body], and returns the
-	 * request headers the server saw alongside the block's result.
+	 * Runs [block] against a local server returning [status] and [body] for every request.
 	 *
-	 * @param Int      status The status the server answers with.
-	 * @param String   body   The body it answers with.
-	 * @param Function block  Runs against the server's address.
-	 * @return Pair The block's result, then the headers of the last request, by lower-case name.
+	 * @param Int      status Response status code.
+	 * @param String   body   Response body.
+	 * @param Function block  Callback receiving the server URL.
+	 * @return Pair The callback result and the lower-cased headers from the last request.
 	 */
 	private fun <T> withServer(
 		status: Int,
@@ -84,7 +83,7 @@ class HttpUpdateTransportTest {
 
 	@Test
 	fun noAnswerThrows() {
-		// A port that was free a moment ago: nothing listens on it, so the connection is refused.
+		// Closed port; nothing listens on it, so the connection is refused.
 		val closedPort = ServerSocket(0).use { socket -> socket.localPort }
 
 		assertFailsWith<IOException> {

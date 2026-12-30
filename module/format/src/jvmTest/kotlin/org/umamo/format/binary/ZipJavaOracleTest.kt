@@ -15,10 +15,9 @@ import kotlin.test.assertTrue
 import java.util.zip.ZipEntry as JavaZipEntry
 
 /**
- * Differential test against java.util.zip in both directions, the way ImageIO stayed an oracle for the
- * PNG codec: archives Java writes read identically through ZipArchive, archives ZipWriter writes read
- * identically through ZipFile and ZipInputStream, and every corpus .kra lists and inflates the same
- * through both readers.
+ * Differential test against `java.util.zip` in both directions: archives written by Java read
+ * identically through [ZipArchive], archives written by [ZipWriter] read identically through
+ * [ZipFile] and [ZipInputStream], and corpus `.kra` files match through both readers.
  */
 class ZipJavaOracleTest {
 	/**

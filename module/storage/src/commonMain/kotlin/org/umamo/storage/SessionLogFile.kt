@@ -39,19 +39,10 @@ private const val SUFFIX_DIGITS = 4
 private const val MAX_NAME_ATTEMPTS = 8
 
 /**
- * One session's log on disk: every line [UmamoLog] takes while the session runs, timestamped, level-tagged,
- * and with an error's full stack trace, which the in-memory buffer drops.  It is what a rigger attaches to a
- * bug report, including after a crash, so each line is written and flushed before [write] returns and the
- * file stays open for the whole session - a crash handler never has to open a file.
+ * Per-session log file on disk for bug reports and post-crash inspection.
  *
- * Each session writes its own file and [open] prunes the oldest, so two editor processes (a second launch
- * opens a second window) never share one; a session that marks its file ([SessionLogLocks]) keeps it out of
- * another session's pruning for as long as it runs.  A size cap bounds a runaway session: past the soft cap only
- * errors are still written, and past the hard cap nothing is, each announced by one marker line.  The caps
- * leave room for errors because the failure after a flood of warnings is the line a report needs.
- *
- * Writes are serialized by a lock rather than handed to a writer coroutine: a line handed off would still be
- * in flight when a crash ends the process.
+ * Each line is formatted outside the lock, written, and flushed synchronously under the lock so crash
+ * logs stay complete.  Past the soft cap only errors are written; past the hard cap writes stop.
  *
  * @property Path path The file this session writes.
  */
@@ -127,8 +118,7 @@ class SessionLogFile private constructor(
 				}
 			}
 
-			// Released here even when a failed write already closed the file: the lines it holds are still this
-			// session's until the session ends.
+			// Release even if a failed write already closed the file.
 			releaseHold?.invoke()
 			releaseHold = null
 		}
@@ -187,7 +177,7 @@ class SessionLogFile private constructor(
 			locks: SessionLogLocks = SessionLogLocks.None,
 		): SessionLogFile {
 			fileSystem.createDirectories(directory)
-			// Before this session's own file exists, so the probe never touches the file this session holds.
+			// Prune before creating this session's file so it is never seen as a candidate.
 			pruneSessionLogs(fileSystem, directory, keptSessions - 1, locks)
 			var attempt = 0
 

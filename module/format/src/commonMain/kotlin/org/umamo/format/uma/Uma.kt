@@ -20,9 +20,8 @@ import org.umamo.format.binary.rangeEquals
  */
 public object Uma : FormatCodec<UmaModel> {
 	/**
-	 * The media type a UMA file announces itself with - the content of its `mimetype` entry (UMA §2) - and the one
-	 * name every operating-system registration has to agree on: the freedesktop entry, the Android intent filter,
-	 * and the desktop package's file association.
+	 * The media type carried by a UMA file's `mimetype` entry (UMA §2), shared by desktop and Android
+	 * file associations.
 	 */
 	public const val MIME_TYPE: String = UmaContainer.MIMETYPE
 
@@ -117,8 +116,7 @@ public object Uma : FormatCodec<UmaModel> {
 			entries += UmaEntry(record.path, record.kind, record.version, record.minVersion, record.required, record.record, content)
 		}
 
-		// UMA §3.3: every other entry is a payload, kept exactly; nothing is garbage-collected.  Each stays a slice of the
-		// file's bytes, which the document holds anyway, rather than a second copy.
+		// UMA §3.3: keep every unlisted entry as an uncopied slice of the archive bytes.
 		val listedPaths = manifest.records.mapTo(HashSet()) { record -> record.path }
 		val archiveOrder = ArrayList<String>(archive.entries.size)
 		val payloads = ArrayList<UmaPayload>()
@@ -146,8 +144,7 @@ public object Uma : FormatCodec<UmaModel> {
 	}
 
 	/**
-	 * Writes [model] as a UMA archive: the mimetype first and stored, the manifest second, then every other
-	 * entry in the order the document holds them, all stamped with the fixed epoch.
+	 * Writes [model] as a UMA archive with a fixed epoch timestamp.
 	 *
 	 * @param UmaModel model The document.
 	 * @return ByteArray The archive.
@@ -178,8 +175,7 @@ public object Uma : FormatCodec<UmaModel> {
 				return
 			}
 
-			// UMA §3.5: a payload an entry owns that a save rebuilt (a buffer, a pixel entry) is written stored in place
-			// of the payload read, or not at all when the entry no longer names it.
+			// UMA §3.5: write rebuilt owned payloads stored, or omit them when dropped.
 			val owned = model.ownedPayloads[path]
 
 			if (owned != null) {

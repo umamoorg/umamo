@@ -21,17 +21,12 @@ import org.umamo.runtime.model.PuppetModel
 import org.umamo.ui.model.LiveParamsHandle
 
 /**
- * The pose as the panel's rows see it: the value each control shows, and the writes a control makes.
+ * Pose values and lock-gated writes for the Parameters panel rows.
  *
- * Stable, so a row handed the same state skips.  The values are snapshot state read one key at a time,
- * which is what keeps a scrub to the rows whose value moved.
- *
- * @param SnapshotStateMap<ParameterId, Float> values        The pose the panel holds, one value per parameter the pose names.
- * @param ParameterPoseWriter                  writer        The lock-gated writes, which echo into [values].
- * @param Boolean                              showsRest     Whether every control shows its parameter's default: the pose is pinned, and
- *   the editor shows the rig at rest.  [values] keeps the pinned pose, which shows again once unpinned.
- * @param Function                             committedPose Reads the session's committed pose as it stands, which a cancelled preview
- *   goes back to.  Empty with no session.
+ * @param SnapshotStateMap<ParameterId, Float> values        Displayed pose values keyed by parameter id.
+ * @param ParameterPoseWriter                  writer        Lock-gated pose writer echoing into [values].
+ * @param Boolean                              showsRest     Whether controls show defaults while the pose is pinned.
+ * @param Function                             committedPose Reads the session's current committed pose.
  */
 @Stable
 internal class ParameterPoseState(
@@ -56,15 +51,10 @@ internal class ParameterPoseState(
 		}
 
 	/**
-	 * The value a parameter's control shows, as state that changes only when this parameter's value does.
-	 *
-	 * The values are one snapshot map, and a read of it is invalidated by a write to any key: a control
-	 * reading [valueOf] directly would run again on every write to every parameter, which a scrub makes on
-	 * every pointer move.  Derived state reads the map on each write and passes on only a change of its own
-	 * value.  Read it in the scope that draws the control, as [valueOf].
+	 * Returns [parameter]'s displayed value as derived state so only changes to this key recompose.
 	 *
 	 * @param Parameter parameter The parameter to read.
-	 * @return State<Float> The value to show, as [valueOf] gives it.
+	 * @return State<Float> The displayed value.
 	 */
 	@Composable
 	fun rememberShownValue(parameter: Parameter): State<Float> = remember(this, parameter) { derivedStateOf { valueOf(parameter) } }
@@ -150,26 +140,15 @@ internal fun rememberParameterPoseWriter(liveParams: LiveParamsHandle?, session:
  */
 @Composable
 internal fun rememberParameterPoseState(puppet: PuppetModel, liveParams: LiveParamsHandle?, session: EditorSession?): ParameterPoseState {
-	// Keyed on WHICH parameters exist, not on the model instance.  Every document edit publishes a new
-	// PuppetModel - moving a keyform key, recoloring a drawable - and a map keyed on that would be thrown away
-	// and rebuilt on each one, restarting the effect below and replacing the state every row holds.  The set of
-	// parameters is what this map is about, and it survives an ordinary edit.
+	// Key on parameter ids rather than the model instance so unrelated document edits keep the map.
 	val parameterIds = remember(puppet) { puppet.parameters.map { parameter -> parameter.id } }
 	val values =
 		remember(parameterIds) {
-			// Only what the pose names.  A new parameter has no value of its own until it is first posed, and shows its
-			// default as the model has it then.
 			mutableStateMapOf<ParameterId, Float>().apply { putAll(liveParams?.values.orEmpty()) }
 		}
 	val parametersLocked = rememberParametersLocked(session)
-	// The panel follows one source at a time.  The live hand-off is the session's pose with whatever any gesture is
-	// previewing laid over it, so it brings an undo, a redo, and a scrub made elsewhere (the keyform sheet's track
-	// region, a controller's knob).  Following the session's pose beside it would put a parameter another gesture is
-	// still moving back on its committed value at every commit.
-	//
-	// The session's pose is the source where the hand-off is not the rig's: with none to follow, and while the lock is
-	// on, when Edit mode publishes the rest pose it shows.  Following it then also drops a scrub still held when the
-	// lock engages, whose release the writer refuses, so the way out shows the committed pose.
+	// Follow one source at a time: liveParams includes active previews, while session.pose supplies
+	// the rest pose when locked or when no live handle exists.
 	LaunchedEffect(values, liveParams, session, parametersLocked) {
 		if (liveParams == null || parametersLocked) {
 			session?.pose?.collect { pose -> followPose(values, pose) }

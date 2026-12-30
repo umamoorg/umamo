@@ -11,8 +11,7 @@ import kotlin.test.assertIs
 import kotlin.test.assertTrue
 
 /**
- * Pins that every file that cannot open as UMA fails with its typed reason (docs/format/UMA.md §3.4),
- * never with an untyped crash and never by opening something wrong.
+ * Verifies that invalid UMA inputs fail with their typed [UmaReadFailure] reason (UMA §3.4).
  */
 class UmaReadFailureTest {
 	private val puppetRecord = recordJson("model/puppet.json", "puppet", required = true)

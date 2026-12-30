@@ -43,28 +43,19 @@ import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
-// The most a tiled capture may differ from a whole one at a pixel a triangle edge crosses: one of the
-// pixel's four supersamples at full coverage, a quarter of the 8-bit range.
+// Maximum difference between a tiled and whole capture on a pixel cut by a triangle edge (one of
+// four supersamples).
 private const val EDGE_SAMPLE_DIFFERENCE = 64
 
-// How many pixels of one capture may differ by that much.  A rasterizer snaps vertex positions to its
-// sub-pixel grid, and where they snap depends on the viewport, so a supersample whose center lies on a
-// triangle edge to within that grid is covered through one viewport and not through another.  A tile is a
-// different viewport from the whole image, so the two captures disagree on those samples: a handful per
-// image, on hardware and software rasterizers alike (at most five across the corpus rigs, each within
-// 0.003 of a pixel of an edge).  The limit stays below the shortest tile edge used here, so a fault along a
-// seam, which differs for the length of the seam, cannot fit under it.
+// Maximum pixels allowed to differ by up to EDGE_SAMPLE_DIFFERENCE across viewports due to sub-pixel
+// vertex snapping.  Kept below the shortest tile edge used here so a seam fault fails the check.
 private const val EDGE_SAMPLE_PIXEL_LIMIT = 16
 
 /**
- * Pins [PuppetRenderer.renderSnapshot]: the image capture behind Export Image and the saved thumbnail.
+ * Tests [PuppetRenderer.renderSnapshot] for Export Image and thumbnail capture.
  *
- * One flat-color quad sits in the upper-right quadrant of a 200 x 200 capture at a 1:1 camera on the
- * origin, so the quad covers image columns 120..180 and rows 20..80, the world axes cross at column and
- * row 100, and the top-left corner is empty canvas.  The quad is untextured, so it draws its fallback
- * color at 0.85 alpha - a known premultiplied value to check the read-back against.
- *
- * Self-skips in a display-less environment (no GL context), like [SelectionTintTest].
+ * Uses one untextured flat quad covering columns 120..180 and rows 20..80 in a 200x200 capture at a
+ * 1:1 camera on the origin (fallback color at 0.85 alpha).  Self-skips without a GL context.
  */
 class PuppetSnapshotRenderTest {
 	private val imageSize = 200
@@ -220,8 +211,7 @@ class PuppetSnapshotRenderTest {
 	fun transparentCaptureLeavesTheCanvasClearAndDrawsNoTintOrAxes() {
 		requireHeadlessGl("[snapshot-transparent]")
 		val renderer = viewportRenderer(GlRenderDevice())
-		// The axes are asked for, as an area's frame asks for them: a transparent capture has no backdrop pass
-		// to draw them in, which is what the two axis assertions below hold it to.
+		// Request axes to confirm a transparent capture omits them without a backdrop pass.
 		val image =
 			assertNotNull(
 				renderer.renderSnapshot(ViewportCamera(0f, 0f, 1f), imageSize, imageSize, FrameBackdrop.Transparent, overlays = FrameOverlays(axes = true)),
@@ -345,9 +335,8 @@ class PuppetSnapshotRenderTest {
 	}
 
 	/**
-	 * The same seam check on a real rig, where tiles cut through masks, isolated groups, and extended-blend
-	 * composites - each of which renders into screen-space side targets and scissors to its own bounds per
-	 * tile.  Model A carries all three.  Corpus- and GL-gated: skips without Model A or a context.
+	 * Seam check on a corpus rig with masks, isolated groups, and extended-blend composites.
+	 * Skips without `modelA.moc3` or a GL context.
 	 */
 	@Test
 	fun aTiledCaptureOfACorpusRigMatchesAWholeOne() {

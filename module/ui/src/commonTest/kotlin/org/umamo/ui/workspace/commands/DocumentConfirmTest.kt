@@ -20,15 +20,7 @@ import kotlin.test.assertNull
 import kotlin.test.assertSame
 import kotlin.test.assertTrue
 
-/**
- * Pins what the destructive confirms ask and what answering them runs.
- *
- * The prompts guard work that cannot be recovered - a replaced document's unsaved edits, a quit over
- * them - so two things matter beyond the dialog appearing at all.  The button has to name the
- * destructive verb rather than a generic Confirm, since that label is the whole warning once the
- * message has been skimmed; and the action has to run on confirm and only on confirm, which nothing
- * else in the tree checks without a composition.
- */
+/** Pins destructive confirmation prompts: verb labels, save-first alternatives, and confirm-only execution. */
 class DocumentConfirmTest {
 	/**
 	 * A registry carrying the document table, over the given overlay state.

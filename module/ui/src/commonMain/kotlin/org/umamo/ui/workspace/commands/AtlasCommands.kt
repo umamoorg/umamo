@@ -7,10 +7,9 @@ import org.umamo.ui.resources.*
 /**
  * The document's atlas commands: operations on the packed texture pages themselves.
  *
- * The repack handler is a nullable collaborator resolved at DISPATCH time, like every table
- * collaborator: a null handler (no document, or a platform without one) makes the dispatch a no-op
- * behind the availability gate.  The document-wide repack can fire from anywhere, so the handler
- * receives the area its operation settings strip shows in ([CommandRouting.operationStripArea]).
+ * The repack handler is resolved at dispatch time; a null handler makes dispatch a no-op behind
+ * the availability gate.  The handler receives the area hosting the operation settings strip
+ * ([CommandRouting.operationStripArea]).
  *
  * @param SessionAvailability availability The shared document-scoped availability tiers.
  * @param CommandRouting      routing      The hovered-area resolver, read at dispatch.

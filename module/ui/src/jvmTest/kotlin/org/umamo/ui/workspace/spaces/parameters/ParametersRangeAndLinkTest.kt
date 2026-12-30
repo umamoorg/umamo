@@ -55,7 +55,7 @@ class ParametersRangeAndLinkTest {
 			assertEquals(500f, parameterOf(harness, PanelIds.bodyX).max)
 		}
 
-	/** A max typed onto the min keeps what was typed, and the min steps one below it rather than the range going flat. */
+	/** A max typed onto the min keeps what was typed and steps the min one below it, so the range never goes flat. */
 	@Test
 	fun aRangeEditNeverHidesTheParameter() =
 		runComposeUiTest {

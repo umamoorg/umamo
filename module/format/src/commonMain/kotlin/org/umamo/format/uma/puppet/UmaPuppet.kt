@@ -3,13 +3,9 @@ package org.umamo.format.uma.puppet
 import kotlinx.serialization.Serializable
 
 /*
- * The puppet entry's file-side shape (docs/format/UMA.md §4): `model/puppet.json` as it is written, one
- * class per object the schema names, properties in the order the file lists them.
- *
- * Every optional property is nullable with a null default, so an absent key and a null are the same
- * thing and neither is written.  What counts as a default is decided by the bridge that fills these
- * classes, not here: a value is left out only when it is bit-for-bit the model's own default, which a
- * default value on these properties could not express (an IEEE comparison takes -0.0 for 0.0).
+ * The puppet entry's JSON schema (docs/format/UMA.md §4).  Optional properties default to null so
+ * absent keys and nulls match and are omitted.  The bridge decides which values equal the model
+ * default (avoiding IEEE -0.0 == 0.0 collisions).
  */
 
 /**

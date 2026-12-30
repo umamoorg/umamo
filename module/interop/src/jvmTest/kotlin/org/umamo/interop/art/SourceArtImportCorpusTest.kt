@@ -12,12 +12,8 @@ import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 
 /**
- * Runs the bridge over every real layered file in the local corpus (PSD, CLIP, KRA), which is the
- * only way to see what a reader actually emits - folder paths no group describes, weak keys that
- * collide, text and empty layers - land on the model as the synthetic test says they should.
- *
- * Corpus-gated the way the readers' own tests are: every sample under `test/corpus/{psd,clip,krita}`
- * found by walking up from the working directory, self-skipping when none exist.
+ * Imports every layered artwork sample under `test/corpus/{psd,clip,krita}` and verifies drawable,
+ * tile, and source-inventory invariants.  Skips when no samples are present.
  */
 class SourceArtImportCorpusTest {
 	private fun locateSamples(): List<File> {

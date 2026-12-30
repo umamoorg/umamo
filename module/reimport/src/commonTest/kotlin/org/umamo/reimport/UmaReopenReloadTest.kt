@@ -26,10 +26,8 @@ import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 
 /**
- * The reopen-then-reload promise the native format makes (docs/format/UMA.md §5, §6): a reload planned against a
- * document before it was saved and one planned against the same document reopened from its `.uma` are the same
- * plan, because the file carries the whole re-import baseline - the inventory with its flags and hashes, the
- * bindings, the lineage, the file's placement on the canvas, and the tiles' pixels byte for byte.
+ * Verifies that saving and reopening a `.uma` preserves the full re-import baseline
+ * (docs/format/UMA.md §5, §6), producing an identical reload plan.
  */
 class UmaReopenReloadTest {
 	private val options = SourceArtImportOptions(alphaThreshold = 1, birthMeshMargin = 2)

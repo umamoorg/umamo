@@ -17,12 +17,9 @@ import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 /**
- * Holds every operating-system registration of the `.uma` type to the codec.  The type is declared in places no
- * compiler connects - the tarball's freedesktop MIME entry and desktop entry (which the Linux installers install too,
- * rewritten by the build), the desktop package's build script, and the Android manifest - and a registration that
- * names another string, or a magic rule that reads another offset, fails silently: the file manager just stops
- * recognising the file.  The magic is not compared to a table here, it is EVALUATED against the bytes the writer
- * really produces (docs/format/UMA.md § 2).
+ * Verifies that all OS registrations of `.uma` (freedesktop MIME XML, desktop entry, build script,
+ * and Android manifest) agree with [Uma], and evaluates the MIME magic rules against real writer
+ * output (docs/format/UMA.md § 2).
  */
 class OsAssociationFilesTest {
 	/** Gradle runs a module's tests from the module directory, which is what these paths are relative to. */
@@ -35,10 +32,10 @@ class OsAssociationFilesTest {
 	private class MagicRule(val offset: Int, val expected: ByteArray, val nested: List<MagicRule>)
 
 	/**
-	 * The bytes a shared-mime-info `string` value denotes: C-style escapes, of which the entry uses the octal form.
+	 * Decodes a shared-mime-info `string` value, supporting octal C-style escapes.
 	 *
-	 * @param String value The attribute's text.
-	 * @return ByteArray The bytes to find.
+	 * @param String value Attribute text.
+	 * @return ByteArray Decoded bytes.
 	 */
 	private fun magicBytesOf(value: String): ByteArray {
 		val bytes = ByteArrayOutputStream()
@@ -58,10 +55,10 @@ class OsAssociationFilesTest {
 	}
 
 	/**
-	 * The `match` rules directly under [parent], each with its own nested rules.
+	 * Parses the `match` rules directly under [parent], including nested rules.
 	 *
 	 * @param Element parent A `magic` or `match` element.
-	 * @return List<MagicRule> The rules.
+	 * @return List<MagicRule> The parsed rules.
 	 */
 	private fun rulesUnder(parent: Element): List<MagicRule> {
 		val rules = ArrayList<MagicRule>()
@@ -80,12 +77,11 @@ class OsAssociationFilesTest {
 	}
 
 	/**
-	 * Whether [content] satisfies any of [rules]: a rule holds when its bytes sit at its offset AND, when it has
-	 * nested rules, one of those holds too - the shared MIME database's own semantics.
+	 * Evaluates whether [content] satisfies any rule in [rules] and its nested rules.
 	 *
-	 * @param ByteArray       content The file's bytes.
-	 * @param List<MagicRule> rules   The alternatives.
-	 * @return Boolean True when one matches.
+	 * @param ByteArray       content File bytes.
+	 * @param List<MagicRule> rules   Alternative rules.
+	 * @return Boolean True when a rule matches.
 	 */
 	private fun matches(content: ByteArray, rules: List<MagicRule>): Boolean =
 		rules.any { rule ->
@@ -103,11 +99,10 @@ class OsAssociationFilesTest {
 	}
 
 	/**
-	 * A ZIP whose first entry is a stored `mimetype` holding [mimetype] - the shape KRA, EPUB, and OpenDocument
-	 * share with UMA - or a plain ZIP when [mimetype] is null.
+	 * Builds a ZIP with an optional stored `mimetype` entry at index 0.
 	 *
-	 * @param String? mimetype The first entry's content, or null for none.
-	 * @return ByteArray The archive.
+	 * @param String? mimetype Content of the `mimetype` entry, or null to omit it.
+	 * @return ByteArray The archive bytes.
 	 */
 	private fun zipAnnouncing(mimetype: String?): ByteArray {
 		val bytes = ByteArrayOutputStream()
@@ -143,9 +138,8 @@ class OsAssociationFilesTest {
 		assertTrue(matches(written, rules), "and so does the freedesktop magic")
 		assertFalse(matches(zipAnnouncing(null), rules), "a plain ZIP is not a UMA")
 		assertFalse(matches(zipAnnouncing("application/x-krita"), rules), "nor is another format that announces itself the same way")
-		// The shared database gives application/zip's bare-signature magic 60 and its ZIP-based formats (EPUB,
-		// OpenDocument) 70.  Above 60 so an extensionless .uma is not read as a plain ZIP; below 80, the level at
-		// which magic would outrank a file's NAME and a .uma renamed to .zip would stop opening as an archive.
+		// shared-mime-info assigns 60 to application/zip and 70 to ZIP-based formats.  Stay above 60 so
+		// extensionless .uma files are detected, and below 80 so magic never overrides a renamed .zip extension.
 		val priority = magic.getAttribute("priority").toInt()
 		assertTrue(priority in 61..79, "priority $priority must sit above application/zip's 60 and below the name-outranking 80")
 	}
@@ -180,10 +174,8 @@ class OsAssociationFilesTest {
 	}
 
 	/**
-	 * The Linux installers install the tarball's own desktop entry, rewritten by the build (linuxInstallerResources):
-	 * Exec and Icon become jpackage's placeholders for the installed launcher and icon, and TryExec and the comments go.
-	 * The tarball's entry keeps the exact lines those rewrites match - the launcher taking the file as a path (%f),
-	 * never a URI (%U), which Main would take for a path and fail to load.  The build fails too if they stop matching.
+	 * Verifies that Linux installers reuse the tarball desktop entry, rewriting `Exec` and `Icon`
+	 * to jpackage placeholders.  `%f` is required because `Main` expects a filesystem path, not a URI (`%U`).
 	 */
 	@Test
 	fun theInstallersDesktopEntryIsTheTarballsRewritten() {

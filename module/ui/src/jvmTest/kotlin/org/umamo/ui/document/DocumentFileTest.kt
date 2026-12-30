@@ -9,14 +9,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertNull
 
 /**
- * Pins what a quit or a document replace does about a save that is still being written: it waits.
- *
- * The write runs on a background thread the process does not wait for, so an exit that goes ahead
- * mid-save kills it - the file never lands and a partial temporary is left on disk.  Nothing about the
- * document stops that on its own, because an import that was never edited is clean, with nothing unsaved
- * to ask about.  So the wait is the guard, and these are its four outcomes.
- *
- * Also pins the name an export suggests, which follows where the document saves.
+ * Tests [DocumentFile.afterPendingSave] and [DocumentFile.exportBaseName].
  */
 @OptIn(ExperimentalCoroutinesApi::class)
 class DocumentFileTest {
@@ -82,8 +75,7 @@ class DocumentFileTest {
 		}
 
 	/**
-	 * A document born from a file of [path], for the export-name cases: an artwork document over the blank
-	 * document's empty rig, since only the path matters here.
+	 * Creates a [DocumentFile] backed by an [ArtDocument] with [path] over a blank model.
 	 *
 	 * @param String path The origin file's path.
 	 * @return DocumentFile The document's file holder.

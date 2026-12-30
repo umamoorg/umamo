@@ -4,8 +4,7 @@ import androidx.compose.ui.unit.dp
 import org.umamo.ui.kit.SCROLLBAR_THICKNESS
 
 /*
- * The measurements every Sources row shares.  The row body lays its slots out by these and the space
- * stripes its list by the row height, so each number has one home.
+ * Shared layout metrics for Sources rows.
  */
 
 /** Row height, shared by every row; the zebra fill behind the list stripes by it. */

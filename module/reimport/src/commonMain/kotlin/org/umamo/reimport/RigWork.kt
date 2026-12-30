@@ -4,11 +4,8 @@ import org.umamo.runtime.model.AtlasTileId
 import org.umamo.runtime.model.PuppetModel
 
 /*
- * What a merge may remove.  A reload that finds a layer no tile binds mints a fresh drawable for it;
- * when that layer turns out to be a lost layer re-created (a duplicate, a paste), the rigged tile
- * takes the layer and the fresh drawable is redundant - but only while no rig structure hangs off it.
- * One predicate says so, read by the planner, the suggestions, and the Sources space alike, so the
- * proposal, the step, and the chip's wording agree on what goes.
+ * Shared predicate deciding whether a tile's drawables carry no rig work and may be removed during a
+ * merge.  Used by the planner, suggestions, and Sources space so all three agree.
  */
 
 /**

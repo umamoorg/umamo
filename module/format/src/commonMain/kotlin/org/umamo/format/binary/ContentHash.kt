@@ -3,11 +3,8 @@ package org.umamo.format.binary
 import okio.ByteString.Companion.toByteString
 
 /*
- * The content hash the document records for what it read - a file's bytes, a layer's pixels - and
- * that the re-import compares against: the watcher to skip a save that changed nothing, the matcher to
- * recognize a renamed layer whose pixels did not change.  One algorithm, named here and nowhere else:
- * SHA-256 as lowercase hex, which is what the native format persists (docs/format/UMA.md §6.4).
- * :storage's contentHashOfFile is the streaming form of the same digest for a file on disk.
+ * Shared content digest used by the native format (docs/format/UMA.md §6.4) and re-import checks:
+ * SHA-256 as lowercase hex.  `:storage`'s contentHashOfFile is the streaming equivalent.
  */
 
 /**

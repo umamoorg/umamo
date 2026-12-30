@@ -11,11 +11,8 @@ import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 /**
- * A relinked artwork file survives the CMO3 round trip: the record's new path and name lower onto
- * the layered image the editor decomposed the file into, so the re-read document points at the file
- * the rigger chose rather than at the path of the machine that first imported it.
- *
- * Skips without the corpus sample.
+ * Verifies a relinked artwork path, name, and modification time survive a CMO3 round trip.
+ * Skips without `cmo3.sample`.
  */
 class Cmo3SourceFileExportTest {
 	private val sample: File? = System.getProperty("cmo3.sample")?.let(::File)?.takeIf { it.isFile }

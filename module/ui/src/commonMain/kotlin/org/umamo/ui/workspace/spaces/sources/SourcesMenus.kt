@@ -9,10 +9,7 @@ import org.umamo.ui.workspace.commands.ReloadScope
 import org.umamo.ui.workspace.commands.ReplaceRequest
 
 /*
- * The entries of every menu a row and its chip show.  Plain functions over the resolved labels: a menu's
- * entries are new objects on every build either way, so nothing here needs composition, and commonTest
- * pins the entries directly.  A row's chip and its context menu build their entries here alike, so a
- * mouse and a pen reach the same actions.
+ * Menu entry builders shared by Sources rows and their dropdown chips.
  */
 
 /** The command Replace Artwork dispatches; the app picks the file. */
@@ -78,21 +75,18 @@ internal fun reviewMenuItems(labels: SourcesLabels, acceptLabel: String?, onAcce
 	}
 
 /**
- * The searchable relink menu: every listed file's layers under the file's name, with the search box on
- * top and Unbind and Delete Art leading when offered - the tile chip's menu and the review chip's by-hand
- * page.  The current binding reads dimmed and does nothing; a query that matches nothing leaves one dimmed
- * line saying so.
+ * Builds the searchable relink menu grouped by artwork file, with optional Unbind and Delete Art
+ * entries at the top.  The current binding is disabled.
  *
  * @param SourcesLabels     labels        The space's localized chrome.
- * @param List<RelinkGroup> groups        The files and the layers to list under each, as the query left them.
- * @param SourceLayerRef?   current       The binding the picker starts from, shown dimmed, or null.
+ * @param List<RelinkGroup> groups        The filtered files and layers.
+ * @param SourceLayerRef?   current       The current binding (shown disabled), or null.
  * @param String            query         The search text.
- * @param Function          onQueryChange Takes the edited search text.
- * @param Function?         onUnbind      Clears the binding, offered as an Unbind row when non-null; null hides the row.
- * @param Function?         onDelete      Removes the tile from the atlas, offered as a Delete Art row when
- *   non-null (a tile no drawable samples); null hides the row.
- * @param Function          onPick        Takes the chosen layer by its file and key; the menu dismisses itself.
- * @return List<MenuItem> The menu, search box first.
+ * @param Function          onQueryChange Called when the search text changes.
+ * @param Function?         onUnbind      Clears the binding, or null to hide Unbind.
+ * @param Function?         onDelete      Removes the tile, or null to hide Delete Art.
+ * @param Function          onPick        Called with the chosen file id and layer key.
+ * @return List<MenuItem> The menu items, starting with the search box.
  */
 internal fun relinkMenuItems(
 	labels: SourcesLabels,

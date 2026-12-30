@@ -17,9 +17,8 @@ import org.umamo.ui.transform.moveDeformerKeepingRest
 import org.umamo.ui.workspace.rowdrag.RowDragController
 
 /**
- * Draws the drop insertion line for a drop-target row: along the top edge for a Before drop, the bottom
- * edge for After, starting at the row's indent so it reads as landing at the target's nesting.  An Into
- * drop draws nothing here; the row itself shows the whole-row fill instead.
+ * Draws the drop insertion line along the top (Before) or bottom (After) edge of a target row,
+ * starting at the row's indent.  An Into drop uses the row fill instead.
  *
  * @param RowDropBand? band        The row's current drop band, or null when it is not the target.
  * @param Int          depth       The row's depth, which sets where the line starts.
@@ -51,15 +50,14 @@ internal fun Modifier.outlinerDropLine(band: RowDropBand?, depth: Int, accentCol
 	}
 
 /**
- * Applies the drop at the end of a drag as one undo step, resolved through :edit's [resolveOutlinerDrop]:
- * the same band rules the row indicator drew, so what the user saw is what happens.
+ * Applies the drop at the end of a drag as one undo step using [resolveOutlinerDrop].
  *
- * @param RowDragController<SelectionTarget> controller The drag state (read for the dragged + target + band, then ended).
- * @param List                               rows       The visible rows, to resolve a node id to its selection target.
- * @param PuppetModel                        puppet     The model, to resolve the target's parent and siblings.
- * @param EditorSession?                     session    The session the move is dispatched through (null = no document, no-op).
- * @param Function                           stripArea  Names the area a deformer move's operation strip shows in, or null for nowhere.
- * @param Function                           expand     Opens the given node id, so a nest-inside drop's destination shows the moved item land.
+ * @param RowDragController<SelectionTarget> controller The drag state (read then ended).
+ * @param List                               rows       The visible rows, to resolve a node id to its target.
+ * @param PuppetModel                        puppet     The model, to resolve parent and siblings.
+ * @param EditorSession?                     session    The session to apply the move on, or null for a no-op.
+ * @param Function                           stripArea  Names the area for a deformer move's operation strip, or null.
+ * @param Function                           expand     Expands the destination node id on a nest-inside drop.
  */
 internal fun performOutlinerDrop(
 	controller: RowDragController<SelectionTarget>,

@@ -6,11 +6,9 @@ import kotlin.math.floor
 import kotlin.math.roundToInt
 
 /*
- * Thumbnail rasterization over the neutral raster: the fit every CMO3 icon takes (the art scaled so
- * its longer edge fills a square, centered, transparent elsewhere - the shape the official editor
- * writes for layer, model-image, drawable, and model icons), the area-average scale beneath it, and
- * the rectangle crop a texture patch is cut with.  Pure Kotlin, so the desktop and Android exports
- * render identical icons.
+ * Thumbnail rasterization over RasterImage: fitting art into a centered transparent square (the
+ * icon shape the official Cubism Editor writes in CMO3), area-average resampling, and rectangle
+ * cropping.
  */
 
 /**
@@ -53,11 +51,8 @@ public fun RasterImage.scaledToLongerEdge(edge: Int): RasterImage {
 }
 
 /**
- * This raster resampled to [targetWidth] x [targetHeight].
- *
- * Each destination pixel is the area average of the source rectangle it covers, computed in
- * premultiplied space: averaging straight RGB across an alpha edge would drag the matte color into
- * the visible pixels and darken the fringe.
+ * Resamples this raster to [targetWidth] x [targetHeight] using premultiplied area averaging so
+ * transparent matte colors do not darken alpha edges.
  *
  * @param Int targetWidth  The width in pixels, at least 1.
  * @param Int targetHeight The height in pixels, at least 1.

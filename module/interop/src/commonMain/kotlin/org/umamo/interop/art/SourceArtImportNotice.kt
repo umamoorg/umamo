@@ -5,10 +5,8 @@ import org.umamo.format.art.SourceLayerKind
 import org.umamo.runtime.model.BlendMode
 
 /**
- * One thing an artwork import could not carry onto the model as drawn, named so the rigger can act
- * on it.  Anything unrepresentable surfaces as a notice, never as a silent drop - the same rule the
- * export notices follow.  Presentation-free: the shell logs each one and raises a single status
- * notice.
+ * Reports an artwork import detail that could not be represented directly on the model.  The shell
+ * logs each notice and surfaces a summary without silently dropping data.
  */
 sealed interface SourceArtImportNotice {
 	/** A text, vector, adjustment, or fill layer: no stored pixels, so no drawable. */

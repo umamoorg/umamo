@@ -106,9 +106,8 @@ class SourceWatchCoordinatorTest {
 	@Test
 	fun theOpenTimeHashWaitsForTheWatchToArm() =
 		runTest {
-			// The hash must not be read before the watcher holds its baseline: a save between the two
-			// would otherwise become the baseline and go unreported.  Here the disk changes while the
-			// watch is still arming, and the check reads the state AFTER arming.
+			// Wait until the watcher holds its baseline before reading the disk hash, so a save during
+			// arming is reported as stale at open instead of becoming the baseline.
 			val harness = harness(armByHand = true)
 			harness.disk.hashByPath["/a.psd"] = "h1"
 			harness.coordinator.track(listOf(WatchedSource(fileA, "/a.psd", "h1")))

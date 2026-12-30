@@ -32,16 +32,10 @@ import kotlin.test.assertTrue
 /**
  * Pins which commands the status bar may suggest, and in which document states.
  *
- * The status bar recomputes its suggestions when the registered table (and so the document), the editor
- * mode, the hovered space, or the keymap changes - and on nothing else, because a command's availability
- * is a live query the composition cannot observe.  So a hinted command's availability, and its hint's
- * suggestedWhen, may depend on the document and the mode ALONE.  One that also read the selection, an
- * armed tool, or the atlas would leave its suggestion standing (or missing) until the pointer next
- * crossed into another space.
- *
- * What a predicate reads is nothing a test can derive, so the hinted table is pinned whole instead.  A
- * command that gains a hint must change this map, which is the moment to check that both of its
- * predicates answer from the document and the mode and nothing more.
+ * The status bar recomputes its suggestions when the registered table (document), editor mode,
+ * hovered space, or keymap changes.  Because availability is a live query the composition cannot
+ * observe, a hinted command's availability and suggestedWhen must depend on the document and mode
+ * alone.  This test pins the full hinted table so any new hint is checked against that rule.
  */
 class StatusHintTableTest {
 	/**
@@ -55,8 +49,8 @@ class StatusHintTableTest {
 	private data class SuggestedIn(val noDocument: Boolean, val objectMode: Boolean, val editMode: Boolean, val poseMode: Boolean)
 
 	/**
-	 * Whether each hinted command is suggested over [session], by id: available, and its hint worth
-	 * suggesting.  The space is left out on purpose - CommandSpacesTableTest pins that dimension.
+	 * Whether each hinted command is suggested over [session], by id.  The space dimension is left
+	 * out because CommandSpacesTableTest covers it.
 	 *
 	 * @param EditorSession? session The session the tables close over, or null for no document.
 	 * @return Map<String, Boolean> Every hinted command's id with whether it is suggested.
@@ -113,9 +107,8 @@ class StatusHintTableTest {
 	}
 
 	/**
-	 * An Edit session over bones suggests Extrude and then the two envelope sizes after the transforms, the one place they
-	 * apply, and none of it is cut under any preset.  A narrow window shows only the start of the list, so Extrude comes
-	 * ahead of the envelope.
+	 * An Edit session over bones suggests Extrude ahead of the two envelope sizes (so narrow windows
+	 * keep Extrude visible), and none of the suggestions are cut under any preset.
 	 */
 	@Test
 	fun aBoneSessionSuggestsItsOwnList() {
@@ -139,12 +132,7 @@ class StatusHintTableTest {
 		}
 	}
 
-	/**
-	 * Over a viewport under the default keymap, each mode reads as its own short list: the way into Edit mode and
-	 * the visibility toggle from Object mode, the element domains from Edit mode, and from Pose mode, which works on
-	 * the posed lattices' elements and keys them, Insert Key (I and the K pie as one entry), the way into Edit mode,
-	 * and the element domains.
-	 */
+	/** Under the default keymap, each mode suggests its own list over a viewport. */
 	@Test
 	fun eachModeSuggestsItsOwnListOverAViewport() {
 		val transforms = listOf(Res.string.status_bind_grab, Res.string.status_bind_rotate, Res.string.status_bind_scale)

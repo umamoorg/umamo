@@ -119,16 +119,9 @@ internal class ComposableRunCounter(
 }
 
 /**
- * Pins what a scrub recomposes.  Every pointer move of a scrub writes the pose, so whatever reads the
- * pose runs again per move; what keeps a scrub cheap is that nothing else does.
- *
- * The rows read the pose from one shared map, so a write to it reaches every row that shows a value.
- * Each of those rows re-runs the small lambda that reads it, and only the row whose value moved goes on
- * to run its controls: the others skip, because nothing handed to them changed.  That skip is what these
- * cases hold on to.
- *
- * Counted through Compose's own tracing hook, which is internal to the runtime.  It is the only way to
- * see a skip without putting test hooks in the panel itself.
+ * Pins what a scrub recomposes, counted through Compose's internal tracing hook so the panel needs no
+ * test hooks.  Rows read the pose from one shared map, so each move re-runs the small reader lambda on
+ * every value-showing row; only the moved row should go on to run its controls while the others skip.
  */
 @OptIn(ExperimentalTestApi::class, InternalComposeTracingApi::class)
 class ParametersRecompositionTest {

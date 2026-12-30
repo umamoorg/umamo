@@ -15,10 +15,9 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 /**
- * Pins the retained-archive PNG primitives a page mint/delete leans on: an added entry round-trips
- * by name with `main_xml` still last and the corpus obfuscation convention, the path allocator
- * continues past the retained maximum, and a removal leaves every other entry served.  Skips
- * without the sample.
+ * Verifies the retained-archive PNG operations: added entries round-trip by name with `main_xml`
+ * kept last and obfuscation preserved, the path allocator continues past the retained max, and
+ * removing an entry leaves the others intact.  Skips without the sample.
  */
 class Cmo3ArchivePngTest {
 	private val sample: File? = System.getProperty("cmo3.sample")?.let(::File)?.takeIf { it.isFile }
@@ -52,7 +51,7 @@ class Cmo3ArchivePngTest {
 		val added = assertNotNull(rereadArchive.byPath(mintedPath))
 		assertTrue(added.obfuscated, "pixel entries follow the corpus obfuscation convention")
 
-		// A second add under the same path must refuse rather than shadow.
+		// A second add under the same path must fail instead of shadowing the first entry.
 		assertFailsWith<IllegalArgumentException> { model.addLayerPng(resource, donorPng) }
 	}
 

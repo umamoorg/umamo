@@ -135,10 +135,8 @@ class SuggestionsTest {
 
 	@Test
 	fun aBoundLayerIsNeverProposedOnTheModelAloneAndTheConfidentPicksTakeEachCandidateOnce() {
-		// The lost Nose was re-created as lyid:3 and a reload minted a fresh drawable for it.  On the
-		// model alone the layer is bound and so not a candidate - nothing here tells that fresh drawable
-		// from any other untouched one - but a proposal that names it (the reload's own, scored before it
-		// minted) retires exactly that tile, and never a tile with rig work over it.
+		// On the model alone, bound lyid:3 is excluded from candidates.  When a reload proposal claims
+		// it, only tiles without rig work may be retired.
 		val fresh = drawable("fresh", "t3", freshQuad)
 		val tiles =
 			listOf(

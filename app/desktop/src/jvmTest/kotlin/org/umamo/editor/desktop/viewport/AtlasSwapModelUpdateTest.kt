@@ -28,14 +28,9 @@ import kotlin.test.Test
 import kotlin.test.assertTrue
 
 /**
- * The live-repack integration gate, one level above the renderer: a real OffscreenPuppetService with
- * its render thread and pairing loop, driven with the exact publish sequence the UI performs on a
- * repack - setModel with a NEW atlas value, setAtlasPages with the binding composed for it - and
- * then a plain UV edit.  The UV edit is the point: after a page-count-changing repack, editing a
- * mapping must still re-render (the modelG report: UV edits stopped updating the render after a
- * 5-page document repacked to 2).
- *
- * Self-skips when no GL context can be created (no frame ever arrives).
+ * Integration test for live atlas repacking through [OffscreenPuppetService]: publishes a repack
+ * with a new atlas and matching binding, then verifies a subsequent UV edit still re-renders.
+ * Skips when no GL context is available.
  */
 class AtlasSwapModelUpdateTest {
 	private val paramA = ParameterId("A")
@@ -116,7 +111,7 @@ class AtlasSwapModelUpdateTest {
 		)
 	}
 
-	/** Waits until the area publishes a frame satisfying [accept], or returns null on timeout. */
+	/** Waits until the area publishes a frame satisfying [accept], or returns false on timeout. */
 	private fun awaitFrame(
 		frames: StateFlow<RenderedFrame?>,
 		deadlineMillis: Long = 5_000,
@@ -168,9 +163,8 @@ class AtlasSwapModelUpdateTest {
 				skipTest("[atlas-swap-live] no GL frame arrived; skipping (context unavailable, or baseline never rendered)")
 			}
 
-			// The repack, in the UI's publish order: the committed model first (the session collector),
-			// then the binding composed for its atlas (the resolver).  Page count changes 1 -> 2 and the
-			// probe moves to page 1, whose LEFT half is blue.
+			// Publish in the UI's order: committed model first, then the binding for its atlas.
+			// Page count changes 1 -> 2 and the probe moves to page 1's blue left half.
 			val repackedAtlas = PuppetAtlas(pages = listOf(AtlasPage(16, 16), AtlasPage(16, 16)))
 			val repackedModel = modelWith(repackedAtlas, quadUvs(0.25f, 0.5f))
 			val repackedTextures =
@@ -187,8 +181,7 @@ class AtlasSwapModelUpdateTest {
 				"the repacked pair must render (probe on page 1's blue half)",
 			)
 
-			// The UV edit: same atlas instance, the mapping moves to the WHITE half.  This is the exact
-			// gesture the modelG report says stops updating the render.
+			// Same atlas instance, UV moved to page 1's white right half.
 			val editedModel =
 				repackedModel.copy(
 					drawables =

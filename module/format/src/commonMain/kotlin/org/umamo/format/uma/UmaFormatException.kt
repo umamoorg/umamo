@@ -19,8 +19,7 @@ public sealed interface UmaReadFailure {
 	}
 
 	/**
-	 * The container version is newer than this reader understands, so nothing in the file can be trusted
-	 * to mean what this reader thinks.
+	 * The container version is newer than this reader supports.
 	 *
 	 * @property Int found     The file's container version.
 	 * @property Int supported The newest container version this reader understands.

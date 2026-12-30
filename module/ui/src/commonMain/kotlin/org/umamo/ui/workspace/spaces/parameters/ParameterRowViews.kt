@@ -80,11 +80,7 @@ internal fun ParameterRowView(
 ) {
 	val colors = LocalUmamoColors.current
 	val key = rowKey(row)
-	// The panel builds its row objects again every time it recomposes, around the same parameters.  What
-	// the grip is handed is taken so that it stays the same object across that: the callback reads the
-	// row through state rather than holding it, and the subject is remembered on what it is made of - the
-	// key, and for a pad the vertical axis its key leaves out.  Either one new each time would run the
-	// grip again with nothing changed.
+	// Read row via state and memoize subject on stable ids so row rebuilds do not restart the grip.
 	val currentRow by rememberUpdatedState(row)
 	val subject = remember(key, (row as? ParameterRow.Pair2D)?.vertical?.id) { parameterMoveSubjectOf(row) }
 	// Drop this row's window bounds when it scrolls off, so the drop hit-test never
@@ -100,10 +96,7 @@ internal fun ParameterRowView(
 	}
 	val dropBand: RowDropBand? = dragRole.bandOrNull
 	val isDragged = dragRole == RowDragRole.Dragged
-	// A row being named asks to be shown whole.  Its rename field asks for itself the moment it takes
-	// focus, and a list scrolling toward the row stops for that as soon as the field is in view, which
-	// leaves whatever of the row sits above the field cut off.  The row's own request holds the field's
-	// inside it, so the list keeps going until both are met.
+	// Bring the full row into view when renaming so the focused field's scroll does not clip the row top.
 	val wholeRow = remember { BringIntoViewRequester() }
 	val beingNamed = isBeingNamed(row, viewState.renamingGroupId, viewState.renamingParameterId)
 	LaunchedEffect(beingNamed) {
@@ -135,11 +128,7 @@ internal fun ParameterRowView(
 			rowKey = key,
 			dragController = dragController,
 			onDrop = onDrop,
-			// Clicking the handle targets the row's parameters.  The island itself is
-			// crowded - slider, pad, name, numeric field, reset glyph all consume their
-			// own pointer input - so the handle is the one reliably empty place to click,
-			// and it already means "this row" for the drag.  A group header selects
-			// nothing: it owns no parameter to key on.
+			// The grip is the reliable target area on crowded islands; group headers select nothing.
 			onSelect = {
 				parameterSelectionOf(currentRow)?.let { selection ->
 					session?.setParameterSelection(selection)
@@ -250,12 +239,7 @@ private fun ParameterGroupRow(
 					}
 				},
 				onStartRename = {
-					// The double-click's first press already fired the immediate single-click
-					// toggle; flip the group back so renaming does not also open / close it.
-					// Flip the LIVE map value, not the captured row's - the capture can be a
-					// recomposition stale under a fast double click, and flipping a stale
-					// value re-applies the first toggle instead of undoing it.  Under a fold lock
-					// the first press toggled nothing, and there is nothing to flip back.
+					// Undo the first press's single-click toggle using the live map value so it cannot be stale.
 					if (!foldLocked) {
 						expandedGroups[row.groupId] = !(expandedGroups[row.groupId] ?: row.expanded)
 					}
@@ -508,9 +492,7 @@ private fun parameterRenameSlot(
 	ParameterRenameSlot(
 		renaming = viewState.renamingParameterId == parameterId,
 		onStart = {
-			// The double click's first press already toggled the range editor; toggle it back, so that
-			// renaming a parameter does not also open or close its ranges.  From the LIVE value, as the
-			// group header does with its fold: a value captured in composition can be one press stale.
+			// Undo the first press's range-editor toggle using the live map value.
 			viewState.openRangeEditors[rangeEditorId] = viewState.openRangeEditors[rangeEditorId] != true
 			viewState.renamingParameterId = parameterId
 		},

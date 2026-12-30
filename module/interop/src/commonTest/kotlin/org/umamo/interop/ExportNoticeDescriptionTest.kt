@@ -6,11 +6,8 @@ import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 /**
- * Pins the one log line per export notice that the editor's log and the command-line tool's report share.
- *
- * The line is a diagnostic surface read off a bug report, so it has to name what it is about and stay
- * short: a finding over a whole rig can list hundreds of drawables, and the line names the first few and
- * counts the rest instead of burying every other line of the log.
+ * Pins the shared log-line format for export notices: identifies the subject and truncates long lists
+ * with a count.
  */
 class ExportNoticeDescriptionTest {
 	@Test

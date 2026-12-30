@@ -15,9 +15,8 @@ import kotlin.test.Test
 import kotlin.test.assertTrue
 
 /**
- * Guards the retained-tree merge against schema drift: every array of objects a domain entry can hold must have a
- * list rule - an identity, or replaced whole - or a save could not decide what its elements' unknown keys belong
- * to (UMA §4.7).
+ * Guards the retained-tree merge against schema drift: every array of objects in a domain entry
+ * needs a list rule (identity or replace-whole) so saves can associate unknown keys (UMA §4.7).
  */
 class UmaEntrySchemaTest {
 	/**

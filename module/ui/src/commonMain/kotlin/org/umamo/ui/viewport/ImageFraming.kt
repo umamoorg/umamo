@@ -67,7 +67,7 @@ data class ImageExportOptions(
 	val solidColorHex: String,
 ) {
 	companion object {
-		/** A transparent, tightly cropped capture of the posed puppet at 1:1: the image most often wanted. */
+		/** A transparent, tightly cropped capture of the posed puppet at 1:1. */
 		val Default: ImageExportOptions = ImageExportOptions(ImageRegion.Content, 100f, ImageBackground.Transparent, "#FFFFFFFF")
 	}
 }

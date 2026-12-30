@@ -37,17 +37,15 @@ import org.umamo.ui.workspace.rowdrag.RowCoordinatesHolder
 import org.umamo.ui.workspace.rowdrag.RowDragController
 
 /**
- * The leading drag handle of a parameter row (a slider, a pad, or a group header).  Dragging it reorders
- * the row or moves it into / out of a group.  Uses raw pointerInput (immediate drag on a dedicated grip,
- * since the row body carries sliders and pads), which also never requests focus: a focused node that
- * leaves composition takes keyboard focus with it, and every shortcut then stays dead until the next click.
+ * Leading drag handle for a parameter row (slider, pad, or group header).  Uses raw pointerInput so
+ * it never steals keyboard focus from the shell root.
  *
- * @param String                                  gripLabel      The localized accessible label for the handle.
+ * @param String                                  gripLabel      The localized accessible label.
  * @param ParameterMoveSubject                    subject        What a drag of this row relocates.
- * @param String                                  rowKey         The row's stable key (the drag / drop identity).
+ * @param String                                  rowKey         The row's stable drag/drop key.
  * @param RowDragController<ParameterMoveSubject> dragController The shared drag state.
  * @param Function                                onDrop         Invoked on release to apply the move.
- * @param Function                                onSelect       Invoked when the handle is clicked rather than dragged.
+ * @param Function                                onSelect       Invoked when clicked without dragging.
  */
 @Composable
 internal fun ParameterGripHandle(
@@ -61,14 +59,10 @@ internal fun ParameterGripHandle(
 	val colors = LocalUmamoColors.current
 	val gripCoordinates = remember { RowCoordinatesHolder() }
 	val touchSlop = LocalViewConfiguration.current.touchSlop
-	// Read at gesture time, not keyed into pointerInput: the callbacks are rebuilt on every recomposition
-	// of the panel, and keying the gesture to them would cancel an in-flight drag the moment anything
-	// upstream recomposed.
+	// Keep latest callbacks via state so upstream recompositions do not cancel an active drag.
 	val latestSelect by rememberUpdatedState(onSelect)
 	val latestDrop by rememberUpdatedState(onDrop)
-	// Tooltipped as well as named, unlike the disclosure chevrons: a grip's two jobs (drag to reorder, click
-	// to target the row) are not something the parameter name beside it conveys.  The wrapper only wraps -
-	// the drag's onGloballyPositioned stays on the fixed-size face, so grip coordinates are unchanged.
+	// Wrapper leaves onGloballyPositioned on the fixed-size Box so grip coordinates stay unchanged.
 	Tooltip(text = gripLabel) {
 		Box(
 			modifier =
@@ -77,19 +71,13 @@ internal fun ParameterGripHandle(
 					// A hand cursor on hover signals the row is grabbable here (desktop only; touch has no hover).
 					.pointerHoverIcon(PointerIcon.Hand)
 					.onGloballyPositioned { coordinates -> gripCoordinates.coordinates = coordinates }
-					// ONE handler resolving tap versus drag off a single stream.  A separate tap detector beside
-					// detectDragGestures loses the race - the drag detector consumes the press first - which is
-					// the same trap the keyform sheet's lanes fell into.
+					// Handle tap and drag in one stream so drag detection cannot swallow taps.
 					.pointerInput(rowKey) {
 						awaitEachGesture {
 							val down = awaitFirstDown(requireUnconsumed = false)
 							val origin = gripCoordinates.coordinates?.boundsInWindow()
 							var dragging = false
-							// Only a REAL release completes the gesture.  Everything else - the coroutine
-							// cancelled mid-drag (the row scrolled out of composition), the pointer id lost, a
-							// change consumed by another handler - must cancel a live drag rather than drop it,
-							// and must never turn a press into a click.  The finally is what runs the cancel on
-							// cancellation, which awaitEachGesture itself gives no hook for.
+							// Only a real release commits or selects; cancellations and lost pointers end cleanly.
 							var released = false
 
 							try {
@@ -150,14 +138,10 @@ internal fun ParameterGripHandle(
 }
 
 /**
- * Draws the before / after insertion line for a drop-target row.  Into is drawn by the group header's own
- * fill, so this only handles the reorder bands; a null band or an Into draws nothing.
+ * Draws the Before / After insertion line over a drop-target row.  Drawn over content so the opaque
+ * ParameterIsland fill does not hide it.
  *
- * Drawn OVER the row's content, not behind it: the line sits on the row's top / bottom edge, and the
- * ParameterIsland inside fills that same edge with an opaque elevation color, so a drawBehind line is
- * completely hidden by its own child.
- *
- * @param RowDropBand band        The row's current drop band, or null when it is not the target.
+ * @param RowDropBand band        The row's current drop band, or null.
  * @param Color       accentColor The insertion-line color.
  * @return Modifier The modifier drawing the line over the row.
  */

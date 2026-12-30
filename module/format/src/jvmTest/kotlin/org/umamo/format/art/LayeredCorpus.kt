@@ -6,12 +6,8 @@ import org.umamo.format.psd.PsdReader
 import java.io.File
 
 /**
- * Locates every layered corpus sample (PSD, CLIP, KRA) with the reader that decodes it, walking up
- * from the working directory to find test/corpus.
- *
- * Shared by every corpus-gated layered-art test, so a new corpus subdirectory or a new reader reaches
- * all of them at once: a private copy that missed the addition would keep its test printing "checked
- * N samples" while never seeing the new format.
+ * Locates every layered corpus sample (PSD, CLIP, KRA) with its matching reader by walking up from
+ * the working directory to find `test/corpus`.
  *
  * @return List<Pair<File, ArtReader>> The samples, empty when no corpus is present.
  */

@@ -4,12 +4,8 @@ import androidx.compose.ui.graphics.Color
 import org.umamo.ui.theme.UmamoColors
 
 /*
- * The keyed state of one editable field, and the color that expresses it - Blender's keyframe tinting.
- *
- * What it communicates is not decoration: BetweenKeys says "edit here and it is lost unless you key it",
- * and ModifiedUnkeyed says "that is exactly what has happened".  Without them, manual keying silently
- * discards work on the next scrub, which is the single biggest friction a Cubism migrant hits (Cubism
- * auto-keys, so the situation never arises there).
+ * Keyed state and tint colors for editable fields, distinguishing keyed, unkeyed-between-keys, and
+ * modified-unkeyed edits when manual keying is active.
  */
 
 /** The keyed state of a field, in the order a rigger encounters them. */
@@ -46,14 +42,12 @@ fun KeyedFieldState.tint(colors: UmamoColors): Color? =
 	}
 
 /**
- * The FILL for this state, or null for [KeyedFieldState.None] (the control keeps its ordinary background).
+ * Returns the background fill tint for this state, or null for [KeyedFieldState.None].
  *
- * A text control tints its whole background rather than drawing an outline, which reads far better down a
- * column of rows; a control whose fill already means something (a checkbox, a color swatch) keeps the
- * [tint] outline instead.  The token is translucent, so the control's own hover fill still shows through.
+ * Used by text controls; controls whose fill already carries meaning keep the [tint] outline.
  *
  * @param UmamoColors colors The active scheme.
- * @return Color? The fill, or null when the field is not keyed.
+ * @return Color? The fill tint, or null when the field is not keyed.
  */
 fun KeyedFieldState.backgroundTint(colors: UmamoColors): Color? =
 	when (this) {

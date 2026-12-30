@@ -3,9 +3,8 @@ package org.umamo.ui.l10n
 import android.content.res.Resources
 
 /**
- * The device's preferred UI languages, from the system configuration's locale list (the order the user set in
- * the system language settings).  Resources.getSystem() is the system's own configuration, which neither
- * Locale.setDefault - what applyAppLocale calls - nor a per-app override changes.
+ * Returns the device's preferred UI language tags from `Resources.getSystem()`, which ignores
+ * `Locale.setDefault` and per-app overrides.
  *
  * @return List<String> The preferred language tags, most preferred first.
  */

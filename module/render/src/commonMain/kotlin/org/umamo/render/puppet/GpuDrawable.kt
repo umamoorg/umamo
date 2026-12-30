@@ -31,10 +31,8 @@ internal class GpuDrawable(
 	// and setAtlasPages re-stamps every resident - the index map moves with the pages, not just the
 	// handles.
 	var atlasTexture: GpuTexture?,
-	// The drawable's SOURCE ARTWORK alternative to the atlas, and the affine carrying its stored
-	// coordinates into that image's frame.  Both var: a drawable acquires them when the document
-	// switches to source-artwork display, which is a state change, not a re-upload.  Null means the
-	// mode is not engaged, or this drawable has no recoverable art and keeps rendering from the atlas.
+	// Optional source-artwork override and its UV affine.  Both are vars because switching to
+	// source-artwork display updates residents without re-uploading.
 	var layerTexture: GpuTexture? = null,
 	var layerUvAffine: FloatArray? = null,
 	val color: FloatArray,
@@ -71,8 +69,7 @@ internal class GpuDrawable(
 	var boundsSkin: SkinBinding? = null,
 ) {
 	/**
-	 * The texture this drawable actually samples: its source artwork when the document displays from
-	 * artwork AND this drawable has recoverable art, else the atlas page it was packed onto.
+	 * The texture this drawable samples: its source artwork when set, else its atlas page.
 	 *
 	 * @return GpuTexture? The texture to bind, or null when the drawable has neither.
 	 */

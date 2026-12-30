@@ -5,9 +5,8 @@ import kotlin.test.assertEquals
 import kotlin.test.assertNull
 
 /**
- * Pins the tracker's observable kind to its last-touched surface.  The status bar reads the kind and the
- * command handlers read the surface, so the two disagreeing would suggest shortcuts for one space while
- * a press acts in another.
+ * Pins [HoveredSurfaceTracker.observedKind] to the last-touched surface so the status bar and command
+ * handlers agree on the active space.
  */
 class HoveredSurfaceTrackerTest {
 	/** Nothing is observed before the pointer touches a surface. */
@@ -51,11 +50,7 @@ class HoveredSurfaceTrackerTest {
 		assertEquals(SpaceKind.UvEditor, tracker.observedKind)
 	}
 
-	/**
-	 * Switching the touched area to another space re-stamps it at once.  A header-dropdown switch sends
-	 * no pointer event over the leaf, so waiting for one would leave dispatch, the status bar, and the
-	 * palette all reading the space the area used to host.
-	 */
+	/** Switching the touched area's space re-stamps it immediately because the dropdown sends no leaf pointer event. */
 	@Test
 	fun switchingTheTouchedAreasSpaceRestampsItsKind() {
 		val tracker = HoveredSurfaceTracker()

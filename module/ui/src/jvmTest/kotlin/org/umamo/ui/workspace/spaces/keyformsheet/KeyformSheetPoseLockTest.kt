@@ -79,7 +79,7 @@ class KeyformSheetPoseLockTest {
 		assertTrue(actual != null && abs(actual - expected) <= TRACK_TOLERANCE, "expected about $expected, got $actual")
 	}
 
-	/** In Object mode a press on the track scrubs the parameter, as one step.  The cases below mean nothing unless this holds. */
+	/** In Object mode a press on the track scrubs the parameter as one undo step. */
 	@Test
 	fun inObjectModeATrackPressScrubsThePose() =
 		runComposeUiTest {

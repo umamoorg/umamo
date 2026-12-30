@@ -51,17 +51,9 @@ import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 /**
- * The converted-repack export gate, end to end on the modelG corpus fixture: a MOC3-origin
- * conversion with five pages repacks (consolidating pages, moving most tiles across them) and
- * exports through the SHIPPED policy; the re-read file must be exactly as consistent as the
- * original import.
- *
- * This is the modelG bug's regression net: before the atlas-web reconcile, this pipeline wrote new
- * placements and coordinates against old page membership and old images, and the reimport showed a
- * quarter of the drawables displaced.  The saved artifact recording that state lives OUTSIDE the
- * golden glob (test/corpus/cmo3/invalid/), because it fails the corpus invariants by nature.
- *
- * Skips without the fixture.
+ * Regression test for converted-model atlas repacking on the modelG fixture: consolidating five pages and
+ * exporting through the standard policy must keep drawable UV-to-tile mapping, canvas affines, and page
+ * references consistent.  Skips without `cmo3.repackSample`.
  */
 class ConvertedRepackGateTest {
 	private val sample: File? = System.getProperty("cmo3.repackSample")?.let(::File)?.takeIf { it.isFile }
@@ -169,7 +161,7 @@ class ConvertedRepackGateTest {
 		val baselineDecode = decodeRasterOf(cmo3)
 		val baselineJumble = jumbleStats(imported, baselineDecode)
 
-		// The SHIPPED repack input, packed at the document's own page size.
+		// Standard repack input, packed at the document's own page size.
 		val packInput = buildRepackPackInput(imported) { tileId -> baselineDecode(tileId) }
 		val options =
 			AtlasPackOptions(maxPageSize = imported.atlas.pages.maxOf { page -> max(page.width, page.height) })
@@ -192,7 +184,7 @@ class ConvertedRepackGateTest {
 			"the fixture's repack consolidates pages (the page-delete arm)",
 		)
 
-		// The SHIPPED export policy: the effective page set is the repack's own.
+		// Effective page set is the repack's own.
 		val effective = generatedPuppetTextures(packResult.pages, repacked, premultipliedAlpha = false)
 		val probeDocument =
 			Cmo3Document(
@@ -244,7 +236,7 @@ class ConvertedRepackGateTest {
 			"the reimport shows no displacement beyond the import's own baseline",
 		)
 
-		// The composition invariant holds for EVERY re-read entry, non-pure canvas affines included.
+		// Composition invariant must hold for every re-read entry, including non-pure canvas affines.
 		// CMO3: CModelSource field textureManager -> CTextureManager fields _textureAtlases /
 		// _modelImageGroups.
 		val textureManager = rereadSource.textureManager as CTextureManager

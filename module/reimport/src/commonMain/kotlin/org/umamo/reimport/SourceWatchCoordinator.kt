@@ -13,14 +13,9 @@ import kotlinx.coroutines.launch
 import org.umamo.runtime.model.ArtSourceId
 
 /*
- * The policy between a file watcher and a reload: which files a document watches, when a burst of
- * write events has settled, whether the settled file actually changed (its hash against what the
- * document last read), and when the editor is idle enough to take the reload.  Pure over injected
- * time and hashing, so the whole of it runs under a test clock; the watcher and the hash are the only
- * things that touch a disk.
- *
- * Every field is confined to the scope's dispatcher: the watcher delivers on it, the app calls on
- * it, and the timers run on it.  Nothing here is thread-safe by any other means.
+ * Reload policy between a [SourceWatcher] and the editor: tracks watched files, debounces write
+ * bursts, verifies content hashes, and waits for editor idleness.  All state is confined to the
+ * scope's dispatcher.
  */
 
 /**
@@ -127,10 +122,9 @@ class SourceWatchCoordinator(
 	val events: SharedFlow<SourceWatchEvent> = mutableEvents.asSharedFlow()
 
 	/**
-	 * Tracks exactly [sources]: new files begin watching and are checked once against their recorded
-	 * hash (a file edited while the document was closed is reported as stale), files no longer listed
-	 * stop, and a file whose recorded hash caught up with the disk leaves the pending set.  Called with
-	 * the model's source list whenever it changes; with the mode off, tracks nothing.
+	 * Replaces the tracked set with [sources]: starts newly listed files (with an open-time staleness
+	 * check), stops removed ones, and clears pending flags when recorded hashes catch up.  Tracks
+	 * nothing when [mode] is [WatchMode.Off].
 	 *
 	 * @param List<WatchedSource> sources The listed files with real paths.
 	 */
@@ -320,9 +314,8 @@ class SourceWatchCoordinator(
 	}
 
 	/**
-	 * The one-time check newly tracked files get against what the document recorded ([isStaleAtOpen]), so
-	 * a file edited while the document was closed is reported before anyone asks.  A modification time can
-	 * move with no change in the bytes, which a reload then finds and acknowledges.
+	 * Checks newly tracked files once against their recorded state ([isStaleAtOpen]) to report edits
+	 * made while the document was closed.
 	 *
 	 * @param List<TrackedSource> entries The files that just began tracking.
 	 */

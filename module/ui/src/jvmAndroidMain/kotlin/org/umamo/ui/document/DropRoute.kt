@@ -7,31 +7,19 @@ import org.umamo.ui.action.CommandRegistry
 import org.umamo.ui.workspace.commands.ImportArtworkRequest
 
 /**
- * What a set of dropped files means: which way in the gesture takes, and which of its files that way
- * leaves behind.
- *
- * A drop is one gesture, so it gets one meaning.  The FIRST file decides which - a rigger dragging a
- * document in and a rigger dragging artwork in are doing two different things, and there is no honest
- * reading of a gesture that does both at once.  Whatever the chosen way cannot use is reported as
- * [ignored] rather than silently dropped, so a rigger who grabbed more than they meant to can see it.
- *
- * Classified by extension alone, deliberately.  The extension is enough to pick the route, and the route's
- * own loader then detects the real format from the bytes - so a mislabelled file still ends up refused by a
- * reader rather than accepted by a router.  That is the same division the command line already uses for a
- * path handed over by the operating system.
+ * Classification of a set of dropped files.  The first file's extension selects the route (loaders still verify
+ * the real format from bytes), and incompatible files are reported in [ignored].
  */
 internal sealed interface DropRoute {
 	/** The files the chosen way in cannot use, in the order they were dropped. */
 	val ignored: List<String>
 
 	/**
-	 * Open [path] as the whole document, replacing what is open.
-	 *
-	 * Also where a file of no recognized kind lands: the loader is what tells a rigger their file is not
-	 * one Umamo reads, and it already does that with a named alert.
+	 * Opens [path] as the document, replacing what is open.  Unrecognized extensions route here so the loader
+	 * reports the failure alert.
 	 *
 	 * @property String       path    The file to open.
-	 * @property List<String> ignored The rest of the drop - only one document can be open.
+	 * @property List<String> ignored The remaining dropped files.
 	 */
 	class OpenDocument(val path: String, override val ignored: List<String>) : DropRoute
 
@@ -68,15 +56,9 @@ internal fun dropRouteFor(paths: List<String>): DropRoute {
 }
 
 /**
- * Opens what was dropped on the editor, by dispatching the command its [DropRoute] calls for.
- *
- * Through the registry rather than into a controller, for two reasons: the artwork add needs the hovered
- * area its operation strip shows in, which only the shell's routing can answer at dispatch, and a document
- * open needs the unsaved-changes gate that `file.openPath` is defined to carry.  Both are already what
- * those ids do, so a drop is one more way in to them and not a path of its own.
- *
- * A menu row grays when its command does not apply, and a drop has no row to read.  So dropped artwork the open
- * document cannot take is handed to [onArtworkRefused], which says why where it can.
+ * Dispatches dropped [paths] through [commands] so document opens use the unsaved-changes gate and artwork
+ * imports use command routing.  Calls [onArtworkRefused] when artwork is dropped on a document that cannot
+ * accept it.
  *
  * @param List<String>    paths            The dropped files' stored paths, in the order the platform reported them.
  * @param CommandRegistry commands         The registry the two file commands are registered in.

@@ -19,13 +19,10 @@ import org.umamo.ui.theme.LocalUmamoColors
 import org.umamo.ui.theme.LocalUmamoShapes
 
 /**
- * Whether this drag-and-drop event carries files at all - the question a drop target answers before it
- * joins a session.
+ * Reports whether this drag-and-drop event advertises files.
  *
- * Separate from [droppedFilePaths] because of when each may be asked.  A platform may not hand over the
- * payload of a drag still in flight (AWT says so explicitly: a drag event's transfer data can be
- * unavailable until the drop), while what KINDS of data the drag carries is known from the start.  So this
- * inspects only the advertised shape, and the paths are read once the file has actually been let go.
+ * Separate from [droppedFilePaths] because some platforms (including AWT) expose only the advertised
+ * data flavors during drag hover and withhold the payload until drop.
  *
  * @return Boolean True when the drag advertises files this target could take.
  */
@@ -42,12 +39,8 @@ expect fun DragAndDropEvent.carriesFiles(): Boolean
 expect fun DragAndDropEvent.droppedFilePaths(): List<String>
 
 /**
- * Wraps [content] in a surface that accepts files dropped on it from outside the application, framing
- * itself in the accent color while a drag it would accept is over it.
- *
- * Only a drag carrying files starts a session here, so a text or image drag falls through to whatever else
- * in the hierarchy wants it; [onDrop] alone decides what each path means.  The frame is an overlaid sibling
- * so it neither re-lays-out [content] nor takes any space from it.
+ * Wraps [content] in a surface that accepts external file drops and highlights with an accent border
+ * while a matching drag hovers over it.
  *
  * @param Function onDrop  Called with the dropped files' stored paths; never called with an empty list.
  * @param Function content The content the drop target covers.
@@ -69,8 +62,7 @@ fun FileDropTarget(onDrop: (List<String>) -> Unit, content: @Composable () -> Un
 					dragOver = false
 				}
 
-				// Clears on the session's end as well as on exit: a drag cancelled outside the window
-				// (Escape, or a release over another application) sends no exit, and the frame would stay.
+				// Also clear on session end: a drag cancelled outside the window sends no exit event.
 				override fun onEnded(event: DragAndDropEvent) {
 					dragOver = false
 				}

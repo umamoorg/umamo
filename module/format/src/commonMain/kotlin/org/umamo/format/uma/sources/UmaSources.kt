@@ -34,9 +34,8 @@ public data class UmaSources(
  * @property List<UmaSourceLayer>? layers       The layer inventory as of the last read, in the file's draw order.
  * @property Int?                  offsetX      How far right of the document canvas's top-left corner the file's
  *   own top-left corner sits, in pixels; absent means 0 (the file shares the document's frame).
- * @property Int?                  offsetZ      How far UP from the document canvas's top-left corner the file's
- *   top-left corner sits, in pixels - the viewport's world axes, so a file placed lower on the canvas carries a
- *   negative value; absent means 0.
+ * @property Int?                  offsetZ      How far up from the document canvas's top-left corner the file's
+ *   top-left corner sits in pixels (world z up, so lower files are negative); absent means 0.
  */
 @Serializable
 public data class UmaSource(

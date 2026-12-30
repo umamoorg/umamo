@@ -157,9 +157,8 @@ class Cmo3SourceLayerWebTest {
 	}
 
 	/**
-	 * A tile bound to a file the document does not list, or to a layer its file never inventoried, routes as a
-	 * flat image of its own that carries the binding it stands in for, and the fresh conversion reports that
-	 * binding; a tile bound to nothing routes the same way and carries none.
+	 * Tiles whose binding does not resolve to an inventory row route as flat images carrying that binding
+	 * and emit an export notice.  Unbound tiles route the same way with no notice.
 	 */
 	@Test
 	fun aBindingNoListedRowResolvesRoutesAsAFlatImageAndIsReported() {

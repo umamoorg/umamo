@@ -8,9 +8,7 @@ import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 /**
- * The self-check passes where the editor itself runs, and says so the way an installer test reads it: one line per
- * check, each OK, the same lines in the report file as on the output, and exit code 0.  The installer tests in CI run
- * the same checks against each packaged runtime; this keeps a broken check from reaching them first.
+ * Tests [runSelfCheck] output formatting, report file parity, failure reporting, and symlinked runtime detection.
  */
 class SelfCheckTest {
 	@Test

@@ -16,10 +16,7 @@ import kotlinx.serialization.json.intOrNull
  * tree it was read from, so keys this writer does not own stay where they were.
  */
 
-/**
- * The JSON every UMA entry this codec emits goes through: pretty-printed with tabs, keys in tree order.
- * Parsing is plain JSON; unknown keys are kept by working on trees rather than decoding into classes.
- */
+/** The JSON formatter used when emitting UMA entries. */
 @OptIn(ExperimentalSerializationApi::class)
 internal val UmaJson: Json =
 	Json {
@@ -28,10 +25,8 @@ internal val UmaJson: Json =
 	}
 
 /**
- * The JSON a domain entry's schema classes decode from and encode to, as trees.
- *
- * Unknown keys are ignored here because the retained tree keeps them (UMA §4.7); nulls are omitted, so an
- * absent optional key and a null are one thing; special floats are refused, since JSON cannot carry them.
+ * The JSON codec for domain entry schemas.  Unknown keys stay in the retained tree (UMA §4.7), and
+ * nulls are omitted so absent optional keys match null.
  */
 internal val UmaEntryJson: Json =
 	Json {
@@ -40,9 +35,8 @@ internal val UmaEntryJson: Json =
 		encodeDefaults = false
 	}
 
-// UMA §3.3: the deepest the manifest or a live entry may nest, the root counting as one level.  The JSON parser and
-// every walk over a tree - the accessor check, the identity check, the merge, the buffer layout - recurse, so the bound
-// keeps each one shallow on any thread whatever the file holds.
+// UMA §3.3: maximum nesting depth for the manifest and live entries (root is level 1).
+// Bounds recursion across parsing, validation, merging, and buffer layout.
 internal const val UMA_MAXIMUM_JSON_DEPTH = 256
 
 // UMA §3.1: the manifest's own keys.
@@ -83,9 +77,8 @@ internal fun <T> decodeUmaEntry(json: Json, serializer: DeserializationStrategy<
 	}
 
 /**
- * Whether the JSON [text] nests deeper than [UMA_MAXIMUM_JSON_DEPTH] levels, read off its brackets before it is parsed:
- * the parser itself recurses once per nested array, so a tree too deep to walk is too deep to parse.  Brackets inside
- * strings are not counted.
+ * Whether the JSON [text] nests deeper than [UMA_MAXIMUM_JSON_DEPTH] levels, checked by scanning
+ * brackets outside strings before parsing.
  *
  * @param String text The JSON text.
  * @return Boolean True when an object or array opens deeper than the limit.
@@ -129,9 +122,8 @@ internal fun jsonTextNestsTooDeep(text: String): Boolean {
 }
 
 /**
- * Whether [tree] nests deeper than [UMA_MAXIMUM_JSON_DEPTH] levels, for a tree a save built rather than parsed.  The
- * walk stops as soon as it passes the limit, so its own recursion never goes deeper than the limit however deep the
- * tree.
+ * Whether [tree] nests deeper than [UMA_MAXIMUM_JSON_DEPTH] levels.  Stops walking as soon as the
+ * limit is exceeded.
  *
  * @param JsonElement tree  The tree.
  * @param Int         depth The level [tree] sits at, the root being 1.

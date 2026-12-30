@@ -5,26 +5,15 @@ import org.umamo.runtime.model.ParameterId
 import org.umamo.ui.model.LiveParamsHandle
 
 /**
- * The panel's writes to the pose: a preview that records no undo step, the commit that ends a gesture as
- * one step, and the discrete edits built from the two.
+ * Writes pose previews and commits for the Parameters panel.
  *
- * Parameters are LOCKED while in Edit mode: Edit mode edits the neutral state of the base mesh and is
- * pinned to the neutral pose (the viewport shows rest via a display-only override), so no scrub may move
- * the session pose out from under it.  The pose seam refuses such a write from anyone; the lock here is
- * the panel's own, and what it adds is that a refused write never reaches the values the panel holds.
- * The sliders show the rest pose meanwhile, as the viewport does, and the Object-mode pose they hold
- * shows again on exit.
- * Range, link, rename, create, and delete are document edits rather than pose writes, so none of them
- * comes through this class.
+ * Pose writes are locked while in Edit mode, which pins the rig to its neutral pose; [locked] is
+ * captured at construction so callbacks cannot observe a stale mode change.  Document edits (range,
+ * link, rename, create, delete) do not pass through this writer.
  *
- * The lock is a constructor value, not a read at write time.  A writer stands for one state of the lock
- * and is replaced when the mode changes, so a callback holding a writer can never act on a lock that has
- * since flipped.
- *
- * @param LiveParamsHandle? liveParams       The pose seam the writes go through, or null with no posable document.
- * @param Boolean           locked           Whether every write is refused.
- * @param Function          recordLocalValue Called with each previewed (id, value) ahead of the seam, so a panel
- *   showing the value moves with its own write.  Does nothing by default.
+ * @param LiveParamsHandle? liveParams       The pose seam, or null with no posable document.
+ * @param Boolean           locked           Whether pose writes are refused.
+ * @param Function          recordLocalValue Called with each previewed (id, value) ahead of the seam.
  */
 internal class ParameterPoseWriter(
 	private val liveParams: LiveParamsHandle?,
@@ -83,14 +72,9 @@ internal class ParameterPoseWriter(
 }
 
 /**
- * Brings the panel's displayed values up to a pose, writing only the entries that differ.
+ * Updates [values] to match [pose], writing only changed entries and dropping absent keys.
  *
- * The guard is what lets the panel follow its own writes for free: a commit publishes the pose the panel
- * is already showing, and an entry that already matches is not written, so nothing that reads it is
- * invalidated.  A parameter the pose does not name is at its default, so its value is dropped and the
- * control falls back to the default.
- *
- * @param MutableMap<ParameterId, Float> values The displayed values, written in place.
+ * @param MutableMap<ParameterId, Float> values The displayed values, updated in place.
  * @param Map<ParameterId, Float>        pose   The pose to follow.
  */
 internal fun followPose(values: MutableMap<ParameterId, Float>, pose: Map<ParameterId, Float>) {

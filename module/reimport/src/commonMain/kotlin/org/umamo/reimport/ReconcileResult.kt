@@ -3,10 +3,8 @@ package org.umamo.reimport
 import org.umamo.runtime.model.SourceLayerRef
 
 /*
- * The reconcile's vocabulary.  The binding itself is model state - `AtlasTile.source`, a
- * SourceLayerRef naming the artwork file and the layer key the reader minted - so this module adds
- * no identity type of its own: one key representation, minted by the readers, persisted on the tile,
- * and diffed here.  See AGENTS.md "Re-import".
+ * Reconcile outcome types.  Bindings reuse the model's `AtlasTile.source` (`SourceLayerRef`).
+ * See AGENTS.md "Re-import".
  */
 
 /** Why a binding needs a person's decision rather than an automatic update. */
@@ -39,11 +37,9 @@ sealed interface ReconcileResult {
 	data class Added(val layerKey: String) : ReconcileResult
 
 	/**
-	 * A binding whose key the re-read art no longer has, rebound by the matcher to a layer no tile was
-	 * bound to at or above the threshold - the lost layer re-created under a new key - so its tile
-	 * takes that layer's art in the same step instead of a fresh drawable being minted beside it.
+	 * A missing binding rebound by the matcher to an unbound layer at or above the confidence threshold.
 	 *
-	 * @property SourceLayerRef binding  The binding as it was, under the lost key.
+	 * @property SourceLayerRef binding  The previous binding under the lost key.
 	 * @property String         layerKey The layer it moved to.
 	 * @property Float          score    The matcher's confidence, 0..1.
 	 */

@@ -1,13 +1,10 @@
 package org.umamo.format.binary
 
 /*
- * A strict reader for ordinary multi-entry ZIP archives, in commonMain so every target reads the same
- * bytes the same way: the UMA container and the KRA reader both stand on it.
+ * Strict multi-entry ZIP reader in commonMain, backing both UMA containers and KRA archives.
  *
- * Strict where the shared DEFLATE seam is deliberately lenient.  inflateRawDeflate recovers what it can
- * from a damaged stream, which suits a half-readable image; an archive entry instead has a declared size
- * and CRC-32, and this reader holds every entry to both, so a truncated, corrupt, or lying archive fails
- * loudly (docs/format/UMA.md §1).
+ * Unlike lenient raw DEFLATE inflation, every archive entry is validated against its declared size
+ * and CRC-32 (docs/format/UMA.md §1).
  */
 
 /**
@@ -147,13 +144,8 @@ internal class ZipArchive private constructor(
 		/**
 		 * Finds the end of central directory record and, through it, the central directory.
 		 *
-		 * The record has a variable-length comment, so it is found by scanning the tail of the file.  A
-		 * candidate counts only when its comment ends exactly at the end of the file and the directory it
-		 * describes is really there.  A comment can hold bytes that look like an end record, and one at the
-		 * very end even satisfies the comment rule, so the EARLIEST valid candidate wins: the genuine record
-		 * precedes any look-alike its own comment contains.  The scan runs upward and stops at the first
-		 * candidate that describes a directory, so a look-alike after the genuine record is never examined and
-		 * cannot fail the read.
+		 * The record has a variable-length comment, so the tail is scanned upward and the earliest valid
+		 * candidate wins: a genuine end record precedes any look-alike embedded in its own comment.
 		 *
 		 * @param ByteReader reader The archive, little-endian.
 		 * @return CentralDirectory The directory's extent and entry count.
@@ -462,8 +454,8 @@ internal class ZipArchive private constructor(
 		/**
 		 * Validates the local file header an entry points at and returns where its payload starts.
 		 *
-		 * The payload offset comes from the LOCAL header's own name and extra lengths, which may differ from
-		 * the central directory's copy (writers put different extra fields in each).
+		 * The payload offset uses the local header's name and extra lengths, which may differ from the
+		 * central directory's copy.
 		 *
 		 * @param ByteReader reader          The archive, little-endian.
 		 * @param Long       localOffset     The local header's declared offset.

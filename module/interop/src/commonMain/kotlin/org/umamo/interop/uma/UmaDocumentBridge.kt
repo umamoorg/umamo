@@ -13,7 +13,7 @@ import org.umamo.runtime.model.AtlasTileId
 import org.umamo.runtime.model.PuppetModel
 
 /**
- * What a reopened document's renderer needs beside its model (docs/format/UMA.md §5.5): the page images its drawables
+ * What a reopened document's renderer needs beside its model (UMA §5.5): the page images its drawables
  * sample, or null when the pages derive from the tiles, and every tile's PNG for the document's pixel store.
  *
  * @property AtlasPageSet? pageSet The imported page images with each drawable's image, or null when the loader
@@ -66,8 +66,8 @@ object UmaDocumentBridge {
 	/**
 	 * The model [document] describes: the puppet with its atlas and linked source art.
 	 *
-	 * The editor entry is not read here, and that is the whole of the rule: a file with `editor/` stripped loads the
-	 * same model because nothing in the model ever came from it (docs/format/UMA.md § 7).
+	 * The editor entry is intentionally ignored here so stripping `editor/` never alters the loaded
+	 * model (UMA §7).
 	 *
 	 * @param UmaModel document The document.
 	 * @return PuppetModel The model.

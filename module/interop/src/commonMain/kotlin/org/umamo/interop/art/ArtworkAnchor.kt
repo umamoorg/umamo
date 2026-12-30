@@ -1,14 +1,12 @@
 package org.umamo.interop.art
 
 /**
- * Where a later artwork file's canvas is anchored on the document canvas when it is added: the nine
- * anchors the art programs' own Canvas Size dialogs offer, so a file whose canvas the artist resized
- * around some anchor lands back where the art was drawn.  A file the same size as the document canvas
- * lands identically under every anchor.
+ * Anchor point used when placing an imported artwork canvas onto the document canvas, matching the
+ * nine positions of standard Canvas Size dialogs.
  *
  * @property String key        The stable setting and strip value.
- * @property Float  horizontal How far along the document's width the file's width is anchored (0 left, 0.5 center, 1 right).
- * @property Float  vertical   How far along the document's height the file's height is anchored (0 top, 0.5 middle, 1 bottom).
+ * @property Float  horizontal Horizontal anchor along the document width (0 left, 0.5 center, 1 right).
+ * @property Float  vertical   Vertical anchor along the document height (0 top, 0.5 middle, 1 bottom).
  */
 enum class ArtworkAnchor(val key: String, val horizontal: Float, val vertical: Float) {
 	TopLeft("topLeft", 0f, 0f),
@@ -23,7 +21,7 @@ enum class ArtworkAnchor(val key: String, val horizontal: Float, val vertical: F
 	;
 
 	companion object {
-		/** The anchor a fresh install adds with: the art programs' own default when a canvas is resized. */
+		/** Default anchor for newly installed configurations. */
 		val Default: ArtworkAnchor = Center
 
 		/**

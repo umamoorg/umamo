@@ -15,8 +15,7 @@ import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
 
 /**
- * Pins the one promise a save makes about the file on disk: it is either the old file or the new one,
- * never something in between, and no temporary is left behind either way.
+ * Tests atomic replacement semantics and leftover temporary cleanup in [writeReplacing].
  */
 class WriteReplacingTest {
 	private val directory = "/documents".toPath()

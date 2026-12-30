@@ -5,9 +5,8 @@ import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 /**
- * Pins the seed templates: the stored-key round trip and its stale-key fallback, and the humanoid
- * dataset's shape - verbatim standard ids, no repeats - since every Live2D-compatible consumer keys
- * on exactly those ids.
+ * Tests [ParameterTemplate] key round-trips, fallback for unknown keys, and the humanoid template's
+ * verbatim standard parameter ids.
  */
 class ParameterTemplateTest {
 	@Test

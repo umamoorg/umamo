@@ -24,12 +24,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
 
-/**
- * Pins the Edit overlay's request routing ([collectEditGizmoRequests]): with two areas collecting, each
- * request runs in the area it names and nowhere else, an empty edit answers with the notice once, and
- * Alt+Q switches directly or asks for the picker - over the drawables in Edit mode, over the drawn lattices in
- * Pose mode.
- */
+/** Pins [collectEditGizmoRequests] area routing, empty-edit notices, and Alt+Q switching in Edit and Pose modes. */
 @OptIn(ExperimentalCoroutinesApi::class)
 class EditGizmoRequestsTest {
 	/** Where the host last saw the pointer in each area. */

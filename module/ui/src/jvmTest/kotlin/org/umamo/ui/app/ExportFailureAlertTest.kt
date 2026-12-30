@@ -19,16 +19,13 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 /**
- * Pins that a failed export costs the export and never the session: whatever the export throws becomes an
- * alert and a logged stack instead of reaching Compose's window exception handler, which would show a bare Java
- * error and ask the window to close.
+ * Tests that export failures become alerts and log entries instead of escaping to the window exception handler.
  */
 class ExportFailureAlertTest {
 	private val jarLaunch = HostHeap(2L * 1024 * 1024 * 1024, packagedLaunch = false, jarFileName = "umamo-linux-x64-0.4.0.jar")
 
 	/**
-	 * The error the guard logged for [destinationName], found by the name each test gives its own export so the
-	 * app-wide log's other lines never match.
+	 * Returns the last logged error whose message contains [destinationName], or null if none exists.
 	 *
 	 * @param String destinationName The export's file name.
 	 * @return String? The logged message, or null when none was logged.
@@ -52,7 +49,7 @@ class ExportFailureAlertTest {
 		runTest {
 			val fixture = AppControllerFixture(this, hostHeap = jarLaunch)
 
-			// Where the export's work runs: the error crosses back to the guard through withContext.
+			// Error crosses back to the guard through withContext.
 			val result = fixture.services.alertingExportFailures("oom-background.cmo3") { withContext(Dispatchers.Default) { throw OutOfMemoryError("Java heap space") } }
 
 			assertNull(result)

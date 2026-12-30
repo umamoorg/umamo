@@ -14,9 +14,8 @@ import org.umamo.runtime.model.PartGroupMode
 import org.umamo.runtime.model.RuntimeTarget
 
 /*
- * The runtime model's enums against the puppet entry's (docs/format/UMA.md §4.1).  Every mapping is an
- * exhaustive `when` in both directions, so a constant added on either side is a compile error here rather
- * than a value that silently fails to round-trip.
+ * Bidirectional enum mappings between runtime types and the UMA puppet entry (UMA §4.1).  Every
+ * mapping is an exhaustive `when` so adding a constant on either side fails to compile here.
  */
 
 /**

@@ -3,13 +3,11 @@ package org.umamo.edit
 import org.umamo.edit.change.Change
 
 /*
- * The record behind "adjust the last operation".
+ * State for adjustable ("adjust last operation") commands.
  *
- * An operation that has settings runs at once with its defaults and registers one of these.  Editing
- * a parameter re-runs the operation from the base snapshot the record holds and lands the result over
- * the operation's own history step (History.amendTop), so an adjustment costs one run of the operation
- * and nothing is replayed.  Everything here is plain data the UI renders and the session owns; nothing
- * about Compose or any one operation may appear in this file.
+ * An adjustable operation runs immediately with defaults and registers an [AdjustableOperation].
+ * Changing a parameter re-runs the operation from its captured base snapshot and amends the top
+ * history entry in place.
  */
 
 /** The unit a numeric parameter is shown in. */
@@ -185,13 +183,11 @@ fun List<OperatorParameter>.choiceValue(key: String, fallback: String): String =
 	(firstOrNull { parameter -> parameter.key == key } as? OperatorParameter.ChoiceParameter)?.value ?: fallback
 
 /**
- * The one operation that may still be adjusted: what it committed, what it ran from, its current
- * settings, and how to run it again.
+ * The active adjustable operation: its base snapshot, current settings, and rerun callback.
  *
- * Immutable; an adjustment replaces the session's record with [withParameters], and the two share an
- * [identity] so a rerun launched against the earlier value still lands (see
- * [EditorSession.amendLastCommit]).  The [baseSnapshot] is held here rather than looked up in the
- * history because a cap of one drops it from the stack the moment the operation pushes.
+ * Immutable; adjustments replace the session's record via [withParameters] while preserving
+ * [identity] so in-flight reruns can validate against the current record.  [baseSnapshot] is stored
+ * directly because a history limit of 1 evicts it as soon as the operation pushes.
  *
  * @property AdjustableOperationKind kind         Which operation it is.
  * @property Change                  change       The change the operation committed; its label titles the strip.

@@ -25,11 +25,7 @@ import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
-/**
- * Pins the Object overlay's modal transform ([ObjectModalTransform]) over a real session, without
- * Compose: a Grab previews the whole drawable and commits it as one registered TransformObjects step,
- * a selection with nothing projectable drops the latch, and a cancel commits nothing.
- */
+/** Pins [ObjectModalTransform] latching, preview driving, commit registration, and cancellation. */
 @OptIn(ExperimentalCoroutinesApi::class)
 class ObjectModalTransformTest {
 	/** Where the pointer rests as the gesture latches: the gesture measures from here. */

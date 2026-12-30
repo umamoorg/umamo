@@ -8,12 +8,9 @@ import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 /**
- * Pins which commands are scoped to a space, and to which.
+ * Pins which commands are scoped to specific spaces so palette filtering matches handler routing.
  *
- * A scope is read off what a handler's routing does, which no test can derive - so the table is pinned
- * whole instead.  A command that gains or loses a scope must change this map, which is the moment to
- * check the handler really is a no-op everywhere else: a scope narrower than its handler hides a
- * command that would have run, and the palette is the only place that shows.
+ * Adding or removing a scope requires updating this map after verifying the handler is a no-op elsewhere.
  */
 class CommandSpacesTableTest {
 	/** The scoped commands, each with the spaces its handler acts in; every other command is Everywhere. */
@@ -100,11 +97,7 @@ class CommandSpacesTableTest {
 		assertEquals(expected, actual)
 	}
 
-	/**
-	 * Every texture-coordinate command is scoped.  The one leak this dimension exists to close is a command
-	 * of the UV table listed over a 2D viewport, so a new one that forgets its scope fails here by name rather
-	 * than waiting to be noticed in the palette.
-	 */
+	/** Every UV command is scoped to the UV editor so it never leaks into a 2D viewport palette. */
 	@Test
 	fun everyUvCommandIsScoped() {
 		val uvCommands = everyCommandTable().filter { command -> command.table == CommandTable.Uv }

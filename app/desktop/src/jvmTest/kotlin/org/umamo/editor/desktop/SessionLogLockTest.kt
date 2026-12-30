@@ -15,8 +15,8 @@ import kotlin.test.assertTrue
 import kotlin.time.Instant
 
 /**
- * The second process [SessionLogLockTest] runs: marks the session log its one argument names, says whether it
- * could on stdout, and keeps the mark until its stdin closes.
+ * Helper process for [SessionLogLockTest]: locks the given session log, prints status to stdout,
+ * and holds the lock until stdin closes.
  */
 object SessionLogLockHolder {
 	/**
@@ -41,10 +41,8 @@ object SessionLogLockHolder {
 }
 
 /**
- * Pins the session-log mark across two real processes, which is the only way to prove it: the lock belongs to
- * a process, so within one JVM a second attempt fails differently than another process's would.  A log another
- * process marks is reported held and survives pruning, the mark keeps no one from reading or appending to the
- * file, and the mark ends with the process that took it.
+ * Tests cross-process session log locking: a log locked by another process survives pruning, allows
+ * reads and appends, and releases when that process exits.
  */
 class SessionLogLockTest {
 	@Test
@@ -63,7 +61,7 @@ class SessionLogLockTest {
 			try {
 				assertEquals("held", holder.inputStream.bufferedReader().readLine(), "the second process marks the log")
 				assertTrue(FileChannelSessionLogLocks.isHeldElsewhere(heldLog.toOkioPath()))
-				// The marked byte lies past the content, so reading and appending are untouched.
+				// The locked byte lies past EOF, so reads and appends remain unblocked.
 				assertTrue(Files.readString(heldLog).startsWith("# a running session's log"))
 				Files.writeString(heldLog, "appended\n", StandardOpenOption.APPEND)
 

@@ -12,11 +12,8 @@ import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 /**
- * Pins the affine page composer against the packer's own blit: an exact integer translation is
- * byte-identical to [composeAtlasPages] (so a repack's pages derive unchanged), a quarter turn at an
- * integer position reproduces the packer's turned blit texel for texel, a scale covers the scaled
- * footprint, the bleed band surrounds a rotated tile on every side, an off-page footprint clips
- * without throwing, and overlapping placements paint in list order.
+ * Tests [composeAtlasPagesAffine] against [composeAtlasPages] for exact translations and quarter
+ * turns, and verifies scaling, bleed bands, clipping, and overlap ordering.
  */
 class AtlasPageComposeAffineTest {
 	private val pageSide = 16
@@ -247,8 +244,7 @@ class AtlasPageComposeAffineTest {
 	@Test
 	fun aLaterOpaqueTexelReplacesAndATranslucentOneComposites() {
 		val solid = opaquePackItem("s", 3, 3)
-		// The sparse tile placed so its opaque (0, 0) covers the solid tile's (1, 1) and its
-		// half-transparent (4, 4) covers... nothing: place a second copy so (4, 4) lands on the solid.
+		// Place sparse so its opaque (0, 0) covers solid (1, 1); a second placement covers it with translucent (4, 4).
 		val page =
 			composeAtlasPagesAffine(
 				pageWidths,

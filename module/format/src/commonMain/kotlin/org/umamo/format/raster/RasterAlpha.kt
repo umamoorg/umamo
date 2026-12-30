@@ -1,18 +1,15 @@
 package org.umamo.format.raster
 
 /*
- * Alpha conversions over the neutral raster, for pixels read back from a renderer: a GPU framebuffer
- * holds premultiplied color, while [RasterImage] and every file format that carries it (PNG first)
- * hold straight alpha.
+ * Alpha conversions for GPU read-back rasters.  Framebuffers hold premultiplied color, while
+ * [RasterImage] and image codecs such as PNG hold straight alpha.
  */
 
 /**
  * Converts this raster's premultiplied RGBA to straight alpha in place.
  *
- * In place because the raster is a renderer's read-back, owned by whoever asked for it: a capture can be
- * a gigabyte, and a converted copy beside it would double what it holds at its peak.  A premultiplied
- * pixel whose color exceeds its alpha (an additive contribution over nothing) has no straight form; the
- * clamp keeps its hue as close as the byte range allows.
+ * Mutates in place to avoid doubling peak memory on large captures.  Channels exceeding alpha (such
+ * as additive glow) are clamped to byte range to preserve hue.
  */
 public fun RasterImage.unpremultiplyInPlace() {
 	var offset = 0
@@ -37,9 +34,7 @@ public fun RasterImage.unpremultiplyInPlace() {
 /**
  * Sets every pixel's alpha to 255 in place, leaving its color as it is.
  *
- * For pixels rendered over an opaque background, where premultiplied and straight color coincide and
- * any alpha short of 255 is only what a blend left in the channel, not coverage.  In place for the same
- * reason as [unpremultiplyInPlace].
+ * Used for pixels rendered over an opaque background, where any alpha below 255 is blending residue.
  */
 public fun RasterImage.setOpaqueAlphaInPlace() {
 	var alphaOffset = 3

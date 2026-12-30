@@ -53,9 +53,8 @@ public data class UmaReadOnlyReason(
 )
 
 /**
- * An archive entry kept exactly as it was read: its ZIP metadata and its payload as stored, for writing
- * back without inflating or recompressing it.  The payload stays where it is in the file's bytes rather than
- * being copied out, so a document holds its file once.
+ * An archive entry kept as read: its ZIP metadata and a slice into the archive bytes holding its
+ * stored payload.
  *
  * @property ZipEntry  zipEntry The entry as the archive declared it; its payload offset locates the payload.
  * @property ByteArray archive  The whole file's bytes, which hold the payload.
@@ -139,16 +138,9 @@ public class UmaPayload internal constructor(
 )
 
 /**
- * A UMA document at the container level: the manifest's entries, each either understood or preserved,
- * and every other archive entry preserved (docs/format/UMA.md §3).
- *
- * The domain contents stay raw JSON trees here; the typed schemas are layered on per entry kind.
- * Nothing this model did not create is ever dropped: preserved entries and payloads are written back
- * exactly as read, and an entry this reader cannot interpret that the file marks required makes the
- * document read-only instead of editable.
- *
- * A document read from a file keeps that file's bytes for its life: its preserved entries and payloads are slices of
- * them, never copies, so the file is held once rather than twice.
+ * A UMA document at the container level (docs/format/UMA.md §3).  Preserved entries and payloads
+ * stay as slices of the archive bytes and are written back verbatim; a required entry this reader
+ * cannot interpret makes the document read-only.
  *
  * @property UmaWriterInfo?          writer          The application that last wrote the file, or null.
  * @property List<UmaEntry>          entries         The manifest-listed entries, in manifest order.
@@ -177,10 +169,8 @@ public class UmaModel internal constructor(
 	inheritedSources: Lazy<UmaSources?>? = null,
 ) {
 	/**
-	 * Each buffer payload's decompressed bytes by path, decompressed on first use to resolve accessors.  Held as
-	 * lazy values so a document read from several threads decompresses each buffer once and safely.  Pixel
-	 * entries never come through here: holding every tile's bytes a second time for the model's life would
-	 * double an open's memory.
+	 * Decompressed buffer payloads by path, initialized lazily and thread-safely.  Pixel entries bypass
+	 * this map to avoid retaining a second copy of every tile for the document's lifetime.
 	 */
 	private val decodedPayloads: Map<String, Lazy<ByteArray>> by lazy {
 		payloads.associate { payload ->
@@ -221,9 +211,7 @@ public class UmaModel internal constructor(
 		get() = readOnlyReasons.isNotEmpty()
 
 	/**
-	 * Whether the document's entry of [kind] is one this reader cannot interpret (UMA §3.3).  Such an entry occupies
-	 * its kind: a save carries it byte for byte and cannot set that kind's content, so an editor can hold back the
-	 * edits that would need to.
+	 * Whether the document's entry of [kind] is preserved because this reader cannot interpret it (UMA §3.3).
 	 *
 	 * @param UmaEntryKind kind The entry kind.
 	 * @return Boolean True when the kind's entry is carried rather than read.
@@ -231,46 +219,30 @@ public class UmaModel internal constructor(
 	public fun holdsTooNewEntry(kind: UmaEntryKind): Boolean = entries.any { entry -> entry.liveKind == null && UmaEntryKind.ofWireName(entry.kind) == kind }
 
 	/**
-	 * The puppet entry's content (docs/format/UMA.md §4), or null when the document has no live puppet entry.
-	 *
-	 * Decoded once per model, and reused by a model derived from this one that keeps the entry; a model read from a file
-	 * has already decoded it, so a malformed puppet entry fails the read rather than a later access.
+	 * The puppet entry's content (docs/format/UMA.md §4), or null when absent or preserved.
 	 */
 	public val puppet: UmaPuppet? by puppetDecode
 
 	/**
-	 * The textures entry's content (docs/format/UMA.md §5), or null when the document has no live textures entry.
-	 *
-	 * Decoded once per model, and reused by a model derived from this one that keeps the entry; a model read from a file
-	 * has already decoded it, so a malformed index, or one that names a pixel entry the archive does not hold, fails the
-	 * read.
+	 * The textures entry's content (docs/format/UMA.md §5), or null when absent or preserved.
 	 */
 	public val textures: UmaTextures? by texturesDecode
 
 	/**
-	 * The sources entry's content (docs/format/UMA.md §6), or null when the document has no live sources entry.
-	 *
-	 * Decoded once per model, and reused by a model derived from this one that keeps the entry; a model read from a file
-	 * has already decoded it.
+	 * The sources entry's content (docs/format/UMA.md §6), or null when absent or preserved.
 	 */
 	public val sources: UmaSources? by sourcesDecode
 
 	/**
-	 * The editor entry's tree (docs/format/UMA.md §7), or null when the document has no live editor entry.
-	 *
-	 * A dynamic tree rather than a typed decode: the entry is open-ended and read tolerantly by whoever owns each
-	 * member, so there is no schema here to decode against and nothing in it can fail a read.  It is never an input
-	 * to the puppet, the atlas, or the sources (UMA §7).
+	 * The editor entry's raw JSON tree (docs/format/UMA.md §7), or null when absent or preserved.
+	 * Never an input to the puppet, atlas, or sources.
 	 */
 	public val editorState: JsonObject?
 		get() = liveContent(UmaEntryKind.Editor)
 
 	/**
-	 * This document with its puppet entry set to [puppet], laid over the entry's tree as read so every key
-	 * this writer does not own survives (UMA §4.7), or added when the document has no puppet entry.
-	 *
-	 * The puppet's buffer is rebuilt in the same step: every accessor in the merged tree - the new arrays and
-	 * any a newer writer left under keys this one does not know - is laid out afresh in document order.
+	 * Returns this document with its puppet entry set to [puppet], merging over the retained tree
+	 * (UMA §4.7) and rebuilding the puppet's buffer in document order.
 	 *
 	 * @param UmaPuppet puppet The puppet.
 	 * @return UmaModel The updated document.
@@ -298,12 +270,9 @@ public class UmaModel internal constructor(
 	}
 
 	/**
-	 * This document with its textures entry set to [textures], laid over the entry's tree as read so every key
-	 * this writer does not own survives (UMA §5.8), or added when the document has no textures entry.
-	 *
-	 * The pixel entries are laid out in the same step (UMA §5.7): a tile the file holds keeps its entry byte for
-	 * byte without asking [pixels] for it, and every pixel entry the index no longer names leaves the file.  The
-	 * paths and render pages [textures] carries are ignored.
+	 * Returns this document with its textures entry set to [textures], merging over the retained tree
+	 * (UMA §5.8) and laying out pixel entries from [pixels] (UMA §5.7).  Paths and render pages on
+	 * [textures] are ignored.
 	 *
 	 * @param UmaTextures    textures The index.
 	 * @param UmaPixelSource pixels   The pixels the save writes.
@@ -356,11 +325,8 @@ public class UmaModel internal constructor(
 	}
 
 	/**
-	 * This document with [patch] laid over its editor entry as a JSON Merge Patch (UMA §7.5): a member the patch
-	 * names is set, one it names null is removed, and every other member of the tree as read survives.
-	 *
-	 * A document with no editor entry gains one only when the merge leaves something to write, and a merge that
-	 * changes nothing returns this document, so a save of untouched editor state writes the same bytes.
+	 * Returns this document with [patch] applied to its editor entry as a JSON Merge Patch (UMA §7.5),
+	 * or this document unchanged when the merge produces no diff or an empty new entry.
 	 *
 	 * @param JsonObject patch The members to set, and the ones to remove as nulls.
 	 * @return UmaModel The updated document.
@@ -381,8 +347,8 @@ public class UmaModel internal constructor(
 	}
 
 	/**
-	 * The bytes of the payload at [path] - a tile's or a page's PNG, say - as the next save would write them:
-	 * the bytes a save laid out, else the archive's payload decompressed and verified afresh on every call.
+	 * Returns the payload bytes at [path] as the next save would write them: rebuilt owned bytes, or
+	 * the archive payload decompressed and verified on each call.
 	 *
 	 * @param String path The payload's path.
 	 * @return ByteArray? The bytes, or null when the document holds no such payload.
@@ -396,9 +362,8 @@ public class UmaModel internal constructor(
 	}
 
 	/**
-	 * The first bytes of the payload at [path], enough to read a PNG header, without decompressing more of it than
-	 * that or keeping anything: a check of a pixel entry's size needs no more, and its bytes are verified whenever
-	 * they are read.
+	 * Returns the first [PAYLOAD_HEADER_BYTES] bytes of the payload at [path] without decompressing
+	 * the whole entry, enough to validate a PNG header.
 	 *
 	 * @param String path The payload's path.
 	 * @return ByteArray? At most [PAYLOAD_HEADER_BYTES] bytes, or null when the document holds no such payload.
@@ -415,10 +380,8 @@ public class UmaModel internal constructor(
 		}
 
 		if (!zipEntry.isEncrypted && zipEntry.method == ZipRecords.METHOD_DEFLATED) {
-			// Only the stream's first bytes are inflated: a deflate block's Huffman tables and 64 bytes of
-			// output fit well inside the bound, and the inflater copies whatever it is handed before it starts,
-			// so handing it the whole payload would copy a page-sized PNG to read its header.  A stream too
-			// sparse for the bound (a run of empty blocks) inflates short and takes the full path instead.
+			// Only inflate the stream prefix so reading a PNG header does not copy a whole page.
+			// Streams too sparse for the bound inflate short and fall through to full decoding.
 			val bounded = inflateRawDeflate(raw.archive, zipEntry.payloadOffset, minOf(zipEntry.compressedSize, PAYLOAD_HEADER_SOURCE_BYTES), PAYLOAD_HEADER_BYTES)
 
 			if (bounded.size >= minOf(PAYLOAD_HEADER_BYTES, zipEntry.uncompressedSize)) {
@@ -509,8 +472,7 @@ public class UmaModel internal constructor(
 		if (existingIndex >= 0) {
 			val existing = entries[existingIndex]
 
-			// UMA §3.3: an entry too new to interpret occupies its kind; writing a second one beside it would
-			// leave the file with two entries of one kind, and replacing it would lose what a newer writer put there.
+			// UMA §3.3: a preserved entry occupies its kind and cannot be replaced or duplicated.
 			if (existing.content !is UmaEntryContent.Live) {
 				throw UmaWriteException(existing.path, "the file's ${kind.wireName} entry is too new for this reader to replace")
 			}
@@ -538,9 +500,7 @@ public class UmaModel internal constructor(
 	public fun withWriter(writer: UmaWriterInfo): UmaModel = derived(writer, entries, ownedPayloads, null)
 
 	/**
-	 * A document over the given fields and this one's payloads, handed every finished decode of this one except the
-	 * kind a save set afresh: an entry's decode depends only on its own tree and the payloads its kind owns, so every
-	 * other kind's still describes the new document.
+	 * Returns a derived document reusing every initialized domain decode except [replaced].
 	 *
 	 * @param UmaWriterInfo? writer        The writer record.
 	 * @param List<UmaEntry> entries       The manifest-listed entries.

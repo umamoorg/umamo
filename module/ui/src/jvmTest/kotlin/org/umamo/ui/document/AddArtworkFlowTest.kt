@@ -25,14 +25,9 @@ import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 
 /**
- * Add Artwork into an open document, driven the way the shell drives it: a second PSD read through
- * [readArtwork], appended and packed by [runAddArtwork] over a live session with its page resolver
- * following, then undone, then adjusted through the operation record.
- *
- * What only a real pair of files proves: the added art packs into the gaps without moving a single
- * existing placement, the pages the session publishes equal their derivation, the step is one undo,
- * and an adjustment of the margin re-lands the same step with wider quads.  Gated on `psd.sample`
- * with the sibling `EricaVisibilityTest.psd` as the second file; self-skips without either.
+ * Tests Add Artwork end to end on a real PSD pair: packing into gaps without moving existing tiles, matching
+ * derived atlas pages, single-step undo, and margin adjustment.  Skips without `psd.sample` and its sibling
+ * `EricaVisibilityTest.psd`.
  */
 class AddArtworkFlowTest {
 	private val sample: File? = System.getProperty("psd.sample")?.let(::File)?.takeIf { it.isFile }
@@ -91,8 +86,7 @@ class AddArtworkFlowTest {
 				assertTrue(page.rgba.contentEquals(derived.atlases[pageIndex].rgba), "published page $pageIndex equals its derivation")
 			}
 
-			// An adjustment re-lands the SAME step: wider birth quads, same source.  It has to come before
-			// any undo, which retires the record by design.
+			// Adjust before undo because undo retires the adjustable operation record.
 			val record = assertNotNull(session.adjustableOperation.value, "the add registered on the strip")
 			val addedDrawable = grown.drawables.first { drawable -> drawable.atlasTileId in addedTiles.map { tile -> tile.id }.toSet() }
 			val quadBefore = assertNotNull(addedDrawable.mesh).positions.copyOf()
@@ -119,13 +113,8 @@ class AddArtworkFlowTest {
 		}
 
 	/**
-	 * The first artwork imported into a NEW document gives the rig its frame and its axes, and a second
-	 * file leaves both alone.
-	 *
-	 * This is the path every rig starts on - a new document opens empty and artwork is imported into
-	 * it - so the first import is what seeds the rig: the file's canvas over the placeholder one, the
-	 * world origin at its center, the parameter template, and the flat parameter tree the CMO3 export
-	 * reads.
+	 * Verifies that the first artwork imported into a blank document sets its canvas, world origin, and
+	 * parameters, and that a second import leaves them unchanged.
 	 */
 	@Test
 	fun theFirstImportIntoANewDocumentSeedsItsCanvasAndParameters() =
@@ -176,8 +165,7 @@ class AddArtworkFlowTest {
 				"and the tree is materialized flat, which the CMO3 export reads",
 			)
 
-			// A second file is placed within the frame the first one set: it redefines neither the canvas
-			// nor the axes, template in hand or not.
+			// A second file must not overwrite the canvas or parameters established by the first.
 			val secondRead = assertNotNull(readArtwork(second.readBytes(), second.name), "the second file reads as artwork")
 			assertTrue(
 				runAddArtwork(

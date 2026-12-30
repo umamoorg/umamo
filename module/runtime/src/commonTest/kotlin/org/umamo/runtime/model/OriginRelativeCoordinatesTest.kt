@@ -6,10 +6,7 @@ import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 /**
- * Unit-tests the rigger's coordinate frame: positions read from the world axes, and the Origin fields read
- * from the canvas's bottom-left corner with Z up.  Corpus-free - hand-built models with a canvas and an origin
- * exercise the default center origin, both round trips off center, the canvas-less model, and a canvas height
- * change.
+ * Tests origin-relative coordinate conversions and canvas-bottom-left Origin readings.
  */
 class OriginRelativeCoordinatesTest {
 	/**

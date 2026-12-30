@@ -6,10 +6,9 @@ import org.umamo.runtime.model.AtlasTileId
 import org.umamo.runtime.model.DrawableId
 
 /**
- * One visible row after flattening: the node and its depth.
+ * One visible row after flattening: the node and its nesting depth.
  *
- * Immutable, as its node is: the rows are built again on every fold, and a row built again for the same
- * node at the same depth equals the one before it, so its composable skips.
+ * Immutable so unchanged rows keep structural equality and skip recomposition when rebuilt.
  *
  * @property SourcesNode node  The node the row shows.
  * @property Int         depth How deep the row sits, 0 for a file and the unbound group.
@@ -59,12 +58,9 @@ internal sealed interface SourcesPreviewSubject {
 }
 
 /**
- * The art a row previews on hover, or null for a row with none in the document, such as an unbound layer
- * whose pixels live only in its file.  A layer under review still binds its old tile, so its row previews
- * the art the review is about.
+ * Returns the art a row previews on hover, or null if the document holds no pixels for it.
  *
- * A layer's tile is read off the row's own list, not off the rows listed under it: a search lists only
- * the tiles it matches, and the row stands for the binding whatever is listed.
+ * Reads [SourcesNode.tileIds] directly so a search filter hiding child rows does not hide the preview.
  *
  * @param SourcesNode node The hovered row.
  * @return SourcesPreviewSubject? What the row previews, or null for nothing.
@@ -78,8 +74,9 @@ internal fun sourcesPreviewSubject(node: SourcesNode): SourcesPreviewSubject? =
 	}
 
 /**
- * The drawables a row's click selects, read off the row's own list, so a click asks the model nothing and
- * selects the same whatever a search leaves listed under the row.
+ * Returns the drawables selected when clicking a row.
+ *
+ * Reads [SourcesNode.drawableIds] directly so selection stays consistent even when a search filters children.
  *
  * @param SourcesNode node The clicked row.
  * @return List The targets, possibly empty.

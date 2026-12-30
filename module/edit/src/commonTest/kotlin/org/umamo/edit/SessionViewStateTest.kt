@@ -24,9 +24,9 @@ import kotlin.test.assertSame
 import kotlin.test.assertTrue
 
 /**
- * Pins how a session opens on the state a document was saved with (docs/format/UMA.md § 7.4): it is where the
- * history STARTS - never an undo step, never a dirty mark - it is fitted to the model first, and what the session
- * gathers for the next save is what it was opened with.
+ * Tests restoring and gathering [SessionViewState] (docs/format/UMA.md § 7.4): restored state forms
+ * the session baseline without creating undo steps or dirtying the document, and missing ids are
+ * pruned against the model.
  */
 class SessionViewStateTest {
 	/**
@@ -95,7 +95,7 @@ class SessionViewStateTest {
 		assertEquals(saved, session.viewState(), "what the session gathers is what it opened with")
 	}
 
-	/** Proportional editing saved OFF keeps the configuration a toggle brings back. */
+	/** Proportional editing saved off keeps the configuration restored on toggle. */
 	@Test
 	fun aDisabledProportionalConfigurationComesBackOnToggle() {
 		val saved = SessionViewState(proportionalSettings = ProportionalEditState(ProportionalFalloff.Root, 48f))

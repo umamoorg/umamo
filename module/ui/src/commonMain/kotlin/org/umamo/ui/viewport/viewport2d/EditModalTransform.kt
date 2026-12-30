@@ -150,11 +150,7 @@ internal class EditModalTransform(
 		selection: MeshSelection,
 		stage: ElementEditStage,
 	) {
-		// Offer every owner in the edit to the shared capture builder, which keeps one with nothing covered as a
-		// bystander.  A moving owner's world geometry is frozen so the whole drag transforms a fixed snapshot - a
-		// COPY of a mesh's (rest / displayed / world), a lattice's bake as it is.  A bystander's is taken as the
-		// overlay composed it: that capture is a fresh bake over the immutable model, nothing writes into its
-		// arrays, and most bystanders never move, so copying every mesh in the edit per latch would buy nothing.
+		// Moving owners freeze a snapshot copy; bystanders reuse the immutable bake directly.
 		val geometryByOwner = LinkedHashMap<ElementOwner, OwnerWorldGeometry>()
 		val sources =
 			geometries.map { geometry ->
@@ -198,10 +194,8 @@ internal class EditModalTransform(
 			}
 		transform.applyProportional(proportionalState, proportionalState?.radiusWorld ?: 0f)
 
-		// Vertex Slide needs an active vertex with at least one incident neighbor; only the CANDIDATES
-		// freeze here - the best edge is re-picked from the live pointer every move (Blender re-picks
-		// continuously, so the slide hops between connected edges mid-drag).  Without candidates the
-		// operator drops, AFTER the gesture begins, so the teardown resyncs the renderer as for any gesture.
+		// Only candidates freeze here; the best edge is re-picked from the live pointer every move.
+		// Without candidates the operator drops after gesture begin so teardown resyncs the renderer.
 		val slide = if (kind == MeshOperatorKind.VertexSlide) slideContextFor(selection, geometries) else null
 
 		gesture.begin(EditGesture(transform, geometryByOwner, slide, stage), gesture.lastPointer)
@@ -268,8 +262,8 @@ internal class EditModalTransform(
 	}
 
 	/**
-	 * Re-derives the capture's weights after a proportional toggle or falloff change MID-GESTURE (O falls
-	 * through the shell ladder to the keymap while an operator runs); the next pointer move applies them.
+	 * Re-derives the capture's weights after a proportional toggle or falloff change mid-gesture; the
+	 * next pointer move applies them.
 	 *
 	 * @param ProportionalEditState? state The proportional state now in effect, or null for off.
 	 */
@@ -298,8 +292,8 @@ internal class EditModalTransform(
 	}
 
 	/**
-	 * Confirms the in-flight gesture at the latest pointer, committing what moved as ONE undo step registered on the
-	 * operation settings strip, then clears the operator (its teardown resyncs the renderer).
+	 * Confirms the in-flight gesture at the latest pointer, committing what moved as one undo step
+	 * registered on the operation settings strip, then clears the operator.
 	 */
 	override fun confirm() {
 		drive.settle()
@@ -314,10 +308,8 @@ internal class EditModalTransform(
 				request.jobs.mapNotNull { job -> job.drawableId?.takeIf { drawableId -> drawableId in result.preview }?.let { drawableId -> drawableId to job.movedIndices.toList() } }.toMap()
 			val recorded = session.commitDrive(result.foldedOnto(session.model.value), gestureData.stage, gestureData.transform.operatorKind.editKind, movedIndicesByDrawable)
 
-			// The strip's rows for the step just pushed, over the RETAINED capture so an adjustment
-			// replays the same frozen geometry - registered before the operator clears, since the
-			// teardown drops the capture.  A commit that recorded nothing (the geometry landed where it
-			// started) has no step of its own to amend, so it registers nothing.
+			// Register on the retained capture before clearing the operator (teardown drops it).
+			// Skip when nothing moved.
 			if (recorded) {
 				registerOnStrip(gestureData)
 			}
@@ -344,9 +336,8 @@ internal class EditModalTransform(
 				registerSlideAdjustment(session, areaId, transform, gestureData.geometryByOwner, gestureData.stage, slide.owner, slide.activeVertex, landing.neighborIndex, landing.factor)
 			}
 		} else if (parameters != null) {
-			// A suppressed latch (the duplicate / rip auto-grab) took no weights, so it offers no
-			// proportional rows; every other transform does, on or off, so the halo can be
-			// added after the fact the way Blender's redo panel allows.
+			// Suppressed latches take no weights, so offer no proportional rows.  Other transforms
+			// offer them whether proportional editing is on or off so it can be toggled post-commit.
 			val proportional =
 				if (session.meshOperatorTakesProportional(transform.operatorKind)) {
 					val state = session.proportionalEdit.value
@@ -375,11 +366,9 @@ internal class EditModalTransform(
 	}
 
 	/**
-	 * The wheel resizes the proportional influence radius mid-gesture (Blender's behavior): geometric
-	 * steps and weights re-derived from the frozen originals at once, on the UI thread, and a drive
-	 * submitted so the mesh responds without a pointer move.  With the primary modifier held during a Rotate
-	 * rotating in depth about a locked axis, it pushes the pivot along Y instead - wheel up away from the viewer, one
-	 * fixed world step per whole notch ([pivotDepthSteppedFrom]) - and re-drives the same way.
+	 * Scroll resizes the proportional influence radius mid-gesture, re-deriving weights from the
+	 * frozen originals.  With the primary modifier held during a depth Rotate on a locked axis, it
+	 * steps the pivot along Y instead ([pivotDepthSteppedFrom]).
 	 *
 	 * @param Float          steps       The scroll in wheel steps; negative (wheel up) grows the radius.
 	 * @param Boolean        primaryHeld True while the primary modifier is held.

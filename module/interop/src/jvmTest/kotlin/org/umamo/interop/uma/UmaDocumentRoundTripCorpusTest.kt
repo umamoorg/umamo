@@ -36,17 +36,11 @@ import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 
 /**
- * The native format's whole-document gate over the corpus (docs/format/UMA.md §4-§6): every CMO3, every MOC3,
- * and every layered artwork file imports, saves as UMA with its pixels, reopens, and compares identical and
- * bit-exact across the puppet, the atlas, and the linked source art; every tile's PNG comes back byte for byte,
- * and each drawable samples the same image bytes the source format's loader gave it; the saved file rewrites byte
- * for byte; and the CPU evaluation of the reopened model matches the original's bit for bit at the default
- * pose, the all-minimum and all-maximum poses, and eight seeded random ones.  The models named for measurement
- * print their save and open costs.
+ * Whole-document UMA round-trip test over the corpus (docs/format/UMA.md §4–§6): imports CMO3, MOC3,
+ * and layered artwork files, saves/reopens as UMA, and verifies model equality, byte-exact PNGs and
+ * rewrites, and bit-exact CPU deformation across default, extreme, and seeded random poses.
  *
- * Corpus-gated: `cmo3.probe` (every corpus .cmo3 by default), `moc3.samples` (the moc3 corpus directory, each
- * moc's pages read beside it through its model3.json), and the PSD / CLIP / KRA files under test/corpus found by
- * walking up from the working directory.  Each format self-skips when its samples are absent.
+ * Gated on `cmo3.probe`, `moc3.samples`, and `test/corpus/{psd,clip,krita}`; each leg skips if absent.
  */
 class UmaDocumentRoundTripCorpusTest {
 	private val writer = UmaWriterInfo("Umamo", "corpus-test")
@@ -62,7 +56,7 @@ class UmaDocumentRoundTripCorpusTest {
 	// Every sample's failure, so one run reports the whole corpus rather than its first broken sample.
 	private val failures = ArrayList<String>()
 
-	// The models whose save and open costs are recorded in the design plan.
+	// Samples for which save/open timing is printed.
 	private val measuredSamples = setOf("EricaTamamo.cmo3", "modelF.cmo3", "EricaTamamo.moc3", "modelF.moc3")
 
 	/**
@@ -147,8 +141,7 @@ class UmaDocumentRoundTripCorpusTest {
 			val expectedGeometry = evaluator.evaluate(expected, pose)
 
 			if (poseIndex == 0) {
-				// Two empty evaluations would match without comparing anything, so a model that draws something must
-				// evaluate to something.
+				// Guard against vacuous equality when the model has visible meshes.
 				val visible = expected.visibleDrawableIds()
 				val drawsSomething = expected.drawables.any { drawable -> drawable.mesh != null && drawable.id in visible }
 				assertTrue(!drawsSomething || expectedGeometry.worldPositions.values.any { positions -> positions.isNotEmpty() }, "$label: the evaluation is not empty")

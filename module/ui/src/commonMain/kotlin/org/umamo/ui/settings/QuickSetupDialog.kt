@@ -51,15 +51,12 @@ import org.umamo.ui.theme.LocalUmamoTypography
 /** The banner's width-to-height ratio. */
 private const val SPLASH_BANNER_ASPECT = 2f
 
-/** The card's widest extent; the banner art is authored at three times this width (see [SplashBanner]). */
+/** The card's maximum width. */
 private val QUICK_SETUP_MAX_WIDTH = 560.dp
 
 /**
- * The Quick Setup modal a first run opens with (and Help > Quick Setup... reopens): a banner over the few
- * choices worth making before anything else, in the preferences window's own rows.  Like that window, every
- * change writes through to settings at once, so the app re-localizes and re-themes live behind the scrim and
- * every way out only closes it.  A first run opens with the language already matched from the operating
- * system (see seedFirstRunSettings).
+ * First-run Quick Setup modal (also opened from Help > Quick Setup...).  Changes write straight to
+ * settings, updating language and theme live behind the scrim.
  *
  * @param Function onDismiss Closes the modal.
  */
@@ -77,10 +74,7 @@ fun QuickSetupDialog(onDismiss: () -> Unit) {
 		contentAlignment = Alignment.Center,
 	) {
 		Surface(
-			// 90% of the window, but never wider than the cap.  The order matters: fillMaxWidth pins an exact width
-			// that a later widthIn cannot shrink, so wrapContentWidth frees it first and the cap then applies to
-			// what is left.  The card swallows clicks (enabled = false) so a press inside it is not read as a scrim
-			// dismissal; the freed space beside a capped card has no handler, so a press there reaches the scrim.
+			// Wrap before widthIn so the max cap shrinks the 90% width; disabled clickable absorbs inner clicks.
 			modifier =
 				Modifier
 					.fillMaxWidth(0.9f)
@@ -107,10 +101,7 @@ fun QuickSetupDialog(onDismiss: () -> Unit) {
 					UpdateCheckSettingRow()
 				}
 				Row(modifier = Modifier.fillMaxWidth().padding(20.dp), verticalAlignment = Alignment.CenterVertically) {
-					// Importing the settings of a previous version belongs at the start of this row, where Blender
-					// puts its "Load 3.3 Settings" button.  It has nothing to do while every build reads and writes
-					// the one unversioned <config>/umamo/settings.json (see desktopAppStorage), so a new build already
-					// starts on the old file; it becomes meaningful once versions keep their settings side by side.
+					// Settings import belongs here once versions store separate settings files.
 					Spacer(modifier = Modifier.weight(1f))
 					Button(label = stringResource(Res.string.quick_setup_continue), onClick = onDismiss, primary = true)
 				}

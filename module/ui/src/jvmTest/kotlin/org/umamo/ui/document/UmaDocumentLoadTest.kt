@@ -24,11 +24,9 @@ import kotlin.test.assertIs
 import kotlin.test.assertTrue
 
 /**
- * How a `.uma` opens through the same byte-level loader every other document uses: as a UmaDocument, with
- * the file kept whole for the next save; read-only when the file holds a required entry this version
- * cannot interpret; and with a typed reason when it cannot open at all.  Synthetic files throughout - a
- * document the codec wrote from an empty rig, then rewritten by hand where a case needs a manifest this
- * writer would never produce.
+ * Tests opening `.uma` files through [loadDocument]: normal open, read-only open when a required
+ * entry is unsupported, and typed failures for newer formats or corrupt bytes.  Uses synthetic
+ * documents generated from an empty rig and patched in memory where needed.
  */
 class UmaDocumentLoadTest {
 	@Test

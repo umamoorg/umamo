@@ -36,9 +36,8 @@ import kotlin.test.assertTrue
 import kotlin.test.fail
 
 /**
- * Pins the textures entry (docs/format/UMA.md §5): every field round-trips, the layout assigns and keeps pixel
- * paths, pixel entries the index stops naming leave the file while ones it never named stay (UMA §5.7), the render
- * pages follow their mode (UMA §5.5), and each rule a reader enforces fails with its path.
+ * Verifies the textures entry (UMA §5): field round-tripping, pixel path allocation and pruning
+ * (UMA §5.7), render page modes (UMA §5.5), and validation errors.
  */
 class UmaTexturesEntryTest {
 	private val indexPath = "textures/index.json"
@@ -215,8 +214,7 @@ class UmaTexturesEntryTest {
 	}
 
 	/**
-	 * A thumbnail is written when given and leaves with its entry when not, and a key a newer writer planted in it
-	 * leaves too rather than making the file unreadable.
+	 * A thumbnail is written when provided and removed with its entry and any unknown keys when absent.
 	 */
 	@Test
 	fun theThumbnailComesAndGoes() {
@@ -278,8 +276,8 @@ class UmaTexturesEntryTest {
 	}
 
 	/**
-	 * A document saved twice before it is written lays its new pixel entries out in index order - tiles, render pages,
-	 * thumbnail - exactly as one save of the second index does, not in the order the saves wrote them.
+	 * Chained edits before writing still emit new pixel entries in index order: tiles, render pages,
+	 * then thumbnail.
 	 */
 	@Test
 	fun chainedSavesKeepIndexOrder() {
@@ -336,9 +334,8 @@ class UmaTexturesEntryTest {
 	}
 
 	/**
-	 * A deflated pixel entry is probed from its first bytes alone, so a page-sized PNG is not copied through
-	 * the heap to read its header - and a stream too sparse for that probe still opens, through the full
-	 * inflate the probe falls back to.
+	 * Deflated pixel entries are header-probed from their leading bytes, falling back to full inflate
+	 * for sparse streams.
 	 */
 	@Test
 	fun aSparseDeflatedPixelEntryStillReads() {

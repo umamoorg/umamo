@@ -22,13 +22,10 @@ import okio.Buffer
 import org.umamo.format.binary.ByteReader
 
 /*
- * Bulk arrays in buffer entries (docs/format/UMA.md §4.9).  A domain entry's per-vertex arrays
- * live in a little-endian buffer entry the domain owns, each named from the JSON by an accessor - an object
- * holding exactly `buffer`, `byteOffset`, `byteLength`, `count`, and `componentType`.
- *
- * Accessors are recognized anywhere in a tree, under a known key or not, and every save lays the owned buffer
- * out afresh from them in document order.  That is what lets an accessor a newer writer put under a key this
- * reader does not know keep its bytes, instead of pointing at an offset the rewritten buffer moved.
+ * Bulk arrays in buffer entries (UMA §4.9).  Per-vertex arrays live in a little-endian buffer
+ * referenced from JSON by an accessor with keys `buffer`, `byteOffset`, `byteLength`, `count`, and
+ * `componentType`.  Accessors are recognized anywhere in a tree and laid out afresh on every save
+ * so unknown keys carrying accessors keep valid offsets.
  */
 
 /** UMA §4.9: the alignment of an accessor whose component type this reader does not know, the largest a type may need. */
@@ -96,8 +93,7 @@ internal class UmaAccessor(
 		const val SCRATCH_BUFFER = "umamo:scratch"
 
 		/**
-		 * [element] as an accessor, or null when it is not one: an object with exactly the five accessor
-		 * keys, `buffer` and `componentType` strings, and the three sizes non-negative integers.
+		 * Parses [element] as an accessor, or null when its keys or field types do not match UMA §4.9.
 		 *
 		 * @param JsonElement element The value.
 		 * @return UmaAccessor? The accessor.
@@ -130,8 +126,7 @@ internal class UmaAccessor(
 }
 
 /**
- * Where the first accessor in [tree] breaks a rule: a buffer that does not exist, a known component type
- * whose length or alignment is wrong, or bytes past the buffer's end.
+ * Returns the first accessor rule violation in [tree], or null when every accessor is valid.
  *
  * @param JsonElement tree    The entry's JSON.
  * @param Function    buffers Resolves a buffer path to its bytes, or null when there is no such buffer.
@@ -239,16 +234,14 @@ internal class UmaBufferLayout(
 )
 
 /**
- * Lays every accessor in [tree] out into one buffer at [ownedPath], in document order: each accessor's bytes
- * are copied from the buffer it names, aligned to its component size (eight bytes for a type this reader does
- * not know), and the accessor is rewritten to point into the new buffer.
+ * Lays every accessor in [tree] out into a single buffer at [ownedPath] in document order, aligned
+ * to its component size, and rewrites each accessor to point into that buffer.
  *
  * @param JsonElement tree      The entry's JSON.
  * @param String      ownedPath The path of the buffer the entry owns.
  * @param Function    sources   Resolves a buffer path, the scratch buffer included, to its bytes.
  * @return UmaBufferLayout The rewritten tree and the owned buffer.
- * @throws IllegalStateException When an accessor names bytes its source does not hold; a tree read from a
- *   file has already been validated, so this is a bug in the caller.
+ * @throws IllegalStateException When an accessor names bytes its source does not hold.
  */
 internal fun layOutBuffer(tree: JsonElement, ownedPath: String, sources: (String) -> ByteArray?): UmaBufferLayout {
 	val output = Buffer()

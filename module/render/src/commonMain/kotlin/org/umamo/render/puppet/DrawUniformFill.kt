@@ -95,8 +95,7 @@ internal fun fillFragment(
 	masked: Boolean,
 ) {
 	fragment.reset()
-	// The CHOSEN handle, not the atlas one: a drawable rendering from its source artwork has no atlas
-	// binding in play, and keying off the wrong field would draw it as a flat color.
+	// Key off the chosen texture handle, not the atlas handle, so source-artwork draws bind as textured.
 	val activeTexture = gpuDrawable.activeTexture()
 
 	if (activeTexture != null) {
@@ -151,8 +150,7 @@ internal fun FragmentUniforms.reset() {
 	highlightBlue = 0f
 	drawOrder = 0
 	orderOpacity = 1f
-	// IDENTITY, not zero.  Every other field here resets to a harmless zero; this one cannot - a zeroed
-	// affine maps every texture coordinate onto texel (0, 0), so the whole draw samples one pixel.
+	// Identity, not zero: a zeroed affine collapses every UV sample onto texel (0, 0).
 	setIdentityUvAffine(uvAffine)
 }
 

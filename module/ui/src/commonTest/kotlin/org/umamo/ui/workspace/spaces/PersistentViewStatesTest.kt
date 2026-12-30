@@ -48,8 +48,8 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 /**
- * Pins each space's saved view state (docs/format/UMA.md §7.3): what it writes comes back, a state at its
- * defaults writes nothing but nulls, and a member that is the wrong shape is skipped rather than thrown over.
+ * Pins each space's saved view state (docs/format/UMA.md §7.3): values round-trip, defaults write
+ * only nulls, and malformed members are skipped without throwing.
  */
 class PersistentViewStatesTest {
 	/**

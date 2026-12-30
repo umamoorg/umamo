@@ -133,10 +133,9 @@ class AtlasCollisionRegionsTest {
 
 	@Test
 	fun overlappingBoxesWithDisjointTrianglesAndPixelsNeverCollide() {
-		// The screenshot: a wide tile whose single triangular mesh overhangs its art and fills only the
-		// upper-left half of its box, and a strand whose sliver mesh hugs its diagonal pixels.  Placed
-		// so the strand's pixels sit inside the wide mesh's BOX (its lower-right corner) while no
-		// triangle touches the other tile's pixels or its extrusion band.
+		// A wide tile whose triangular mesh overhangs its art and fills only the upper-left half of
+		// its box, paired with a diagonal strand whose pixels sit in the empty lower-right corner of
+		// that box without touching any triangle or extrusion band.
 		val wideArt = raster(40, 20) { x, y -> x < 20 && y in 4 until 16 }
 		val wideMask = TileOpaqueMask.of(wideArt, LayerBounds(0, 4, 20, 12), alphaThreshold = 1)
 		val wideMesh = assertNotNull(TileMeshMask.of(listOf(triangle(0f, 2f, 24f, 2f, 0f, 18f))))

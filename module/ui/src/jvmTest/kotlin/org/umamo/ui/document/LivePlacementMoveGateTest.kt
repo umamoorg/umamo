@@ -36,12 +36,9 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 /**
- * The live placement-move gate, driven the way the gizmo drives it: a repack (so the atlas is a
- * generated one whose numbering the resolver and the export share), then one tile moved by whole
- * pixels and another turned and reduced through the session's placement commit, the page resolver
- * recomposing, and the export writing what the resolver shows.  Proves the pieces agree: the moved
- * tile's pixels sit at the new spot verbatim, its vertices still sample the same art pixels, and the
- * file reads back with the placements, coordinates, and pages the session holds.
+ * End-to-end gate for moving and transforming atlas tile placements on a repacked atlas.
+ * Verifies that moved tile pixels, UV art sampling, and reimported CMO3 placements and pages
+ * match the session state.
  *
  * Skips without the corpus sample.
  */

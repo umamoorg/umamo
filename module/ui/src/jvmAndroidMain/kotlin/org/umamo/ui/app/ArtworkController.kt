@@ -69,15 +69,12 @@ private class PickedArtwork(
 )
 
 /**
- * The artwork operations over ONE open puppet document: Import Artwork, Reload, the Sources space's relink,
- * Match Automatically, Replace Artwork, Delete Art, and the layer ignore.  Each reads files the way only
- * the app can - the picker, a path on the platform's file system - and lands the result on the session as
- * one undoable edit.  None of them swaps the document or asks over unsaved changes: artwork is ADDED to
- * the open document, the way importing an object into a Blender scene adds to it.
+ * Artwork operations for one open puppet document: Import Artwork, Reload, relink, Match Automatically,
+ * Replace Artwork, Delete Art, and layer ignore.  Each reads files from the picker or file system and
+ * applies the result to the session as one undoable edit without replacing the document.
  *
- * Made per document and holding its [OpenPuppet], so every operation lands on the session its files
- * belong to.  The shell registers the commands (see fileArtworkCommands) and reads [operations] at
- * dispatch, because the area an operation's strip shows in is a question only the shell's routing answers.
+ * Scoped to its [OpenPuppet] so every operation lands on the matching session.  The shell registers
+ * the commands (see fileArtworkCommands) and reads [operations] at dispatch to resolve the target area.
  *
  * @property EditorAppServices services The app's shared collaborators.
  * @property OpenPuppet        puppet   The open puppet document with its session and pages.
@@ -89,19 +86,15 @@ internal class ArtworkController(
 	private val watch: DocumentWatch?,
 ) {
 	/**
-	 * The suggestions the last operation that read a file scored for its unresolved bindings, for the
-	 * Sources space's review chips.  An operation replaces what stands for the files it read and leaves the
-	 * rest; a new document starts empty, since it gets a new controller.
+	 * Suggestions scored by the last file-reading operation for unresolved bindings (Sources review chips).
+	 * Each operation replaces entries only for the files it read.
 	 */
 	private val suggestions = MutableStateFlow<SourceSuggestions>(emptyMap())
 
 	/** The published suggestions as the Sources space reads them: one instance for the controller's life. */
 	val suggestionState: SourceSuggestionState = SourceSuggestionState(suggestions)
 
-	/**
-	 * The host every artwork operation over the open document lands through: the same one the repack
-	 * builds, so an add, a reload, and a relink share its report route and its resolver pre-warm.
-	 */
+	/** Shared host for artwork operations, matching the repack report route and resolver pre-warm. */
 	private val host: AtlasRepackHost =
 		AtlasRepackHost(
 			session = puppet.session,
@@ -115,9 +108,8 @@ internal class ArtworkController(
 		)
 
 	/**
-	 * The operations as the shell's artwork command table takes them.  A reload has something to read when
-	 * any listed file has a real path - checked without touching the disk, since the palette asks on every
-	 * listing; a missing file is found out by the reload.
+	 * Operations handed to the shell's artwork command table.  `canReload` checks only for a real path
+	 * without touching disk, because the palette queries availability on every listing.
 	 */
 	val operations: ArtworkOperations =
 		ArtworkOperations(
@@ -173,20 +165,14 @@ internal class ArtworkController(
 	}
 
 	/**
-	 * The artwork import: each file's layers join the open document as one undoable edit, by the one path the
-	 * File menu, the Sources space, and a drop on the window share.
+	 * Imports artwork files into the open document as one undoable edit per file.  When [request] has
+	 * multiple paths, they run sequentially so each packs against the model left by the previous add.
 	 *
-	 * With no [request] it asks for a file.  With one it adds the files one after another, each awaited: an
-	 * add packs against the model as it stood when it began, so two running at once would each pack as though
-	 * the other had not happened.
-	 *
-	 * @param ImportArtworkRequest? request The files to add, or null to ask for one.
-	 * @param String?               areaId  The area the command fired over, resolved by the shell before the
-	 *   picker opens; it is where the operation strip shows once the import lands.
+	 * @param ImportArtworkRequest? request The files to add, or null to prompt with the picker.
+	 * @param String?               areaId  The area where the operation strip displays.
 	 */
 	private fun importArtwork(request: ImportArtworkRequest?, areaId: String?) {
-		// The command does not apply to a document that cannot take art, so this is reached only if one is asked
-		// some other way.  Asked before the picker opens, so such a document never waits on a file being read.
+		// Guard before opening the picker so an incompatible document never waits on a file read.
 		if (refuseArtworkAdd(puppet.session)) {
 			return
 		}
@@ -206,11 +192,7 @@ internal class ArtworkController(
 	}
 
 	/**
-	 * Reads the artwork file at [path], describing it the way the document records a file.
-	 *
-	 * A file that yields no art raises the unrecognized-file alert an open would, so a dropped file that
-	 * turns out not to be artwork is named rather than silently skipped.  The reasons are not told apart:
-	 * the reader reports them as one absence, and the distinction would not change what the rigger does.
+	 * Reads the artwork file at [path] and raises an unrecognized-file alert if no art is produced.
 	 *
 	 * @param String path The file's stored path.
 	 * @return PickedArtwork? The read file, or null when no art came out of it.
@@ -242,9 +224,8 @@ internal class ArtworkController(
 	}
 
 	/**
-	 * Reloads the listed artwork files present on disk, those the scope names or every one, as one undo step,
-	 * and tells the watcher how it ended so it knows whether to wait for the model's new hashes, try again, or
-	 * let go.  Real file-system paths only: a platform uri has no reader here.
+	 * Reloads listed artwork files present on disk (filtered by [reloadScope], or all) as one undo step,
+	 * and notifies the watcher of the outcome.  Handles real file-system paths only.
 	 *
 	 * @param String?      areaId      The area the operation strip shows in.
 	 * @param ReloadScope? reloadScope The files to re-read, or null for every present file.
@@ -284,8 +265,7 @@ internal class ArtworkController(
 				return@launch
 			}
 
-			// A reload that lands publishes what its matcher left under the bar (scored before it minted);
-			// one that found nothing changed re-scores the files as they stand.
+			// Publish under-threshold suggestions on apply; re-score as-is when nothing changed.
 			val result = runReloadArtwork(host, ReloadArtworkRequest(entries, services.configuredArtworkImportOptions(), InventoryLayerMatcher.DEFAULT_THRESHOLD), areaId) { scored -> publishSuggestions(covered, scored) }
 
 			if (result == ReloadArtworkResult.NothingChanged) {
@@ -341,9 +321,8 @@ internal class ArtworkController(
 	}
 
 	/**
-	 * Reads every listed file it can and rebinds the bindings the files no longer resolve to the layers the
-	 * matcher is confident about, as one undo step with the threshold on the strip; what it is not sure
-	 * about it publishes as suggestions for the rows that need review.
+	 * Rebinds unresolved bindings across readable listed files when the matcher is confident, as one
+	 * undo step.  Lower-confidence candidates are published as review suggestions.
 	 *
 	 * @param String? areaId The area the operation strip shows in.
 	 */

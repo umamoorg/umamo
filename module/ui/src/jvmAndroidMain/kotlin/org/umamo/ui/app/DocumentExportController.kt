@@ -39,14 +39,12 @@ import kotlin.random.Random
 import kotlin.time.Clock
 
 /**
- * The CMO3 and MOC3 exports of ONE open document.  Both puppet document kinds export to either format:
- * Export CMO3 reconciles onto a fresh read of a CMO3-origin document's retained graph and synthesizes a
- * fresh one otherwise, while Export MOC3 bakes fresh from the model whatever the origin.  Neither writes
- * into the open document.
+ * CMO3 and MOC3 exports for one open document.  Export CMO3 reconciles onto a fresh read of a
+ * CMO3-origin document's retained graph (or synthesizes one otherwise); Export MOC3 bakes fresh
+ * from the model.  Neither modifies the open document.
  *
- * Made per document and holding its [OpenPuppet], so the document, the session, and the page set an export
- * reconciles from are the same three for the controller's whole life - a mismatched set would write one
- * model's rig onto another's atlas pages.  The export commands re-register whenever it is remade.
+ * Scoped to its [OpenPuppet] so the document, session, and page set stay matched for the controller's
+ * lifetime.  The export commands re-register whenever it is recreated.
  *
  * @property EditorAppServices        services          The app's shared collaborators.
  * @property OpenPuppet?              puppet            The open puppet document with its session and pages, or null.
@@ -65,8 +63,8 @@ internal class DocumentExportController(
 	val canExport: Boolean = puppet != null
 
 	/**
-	 * Exports the open document to a `.cmo3` the rigger picks.  An export is not a save: the dirty baseline
-	 * stays put, since only a save marks the session saved, and only for the `.uma` it wrote.
+	 * Exports the open document to a picked `.cmo3` without clearing the dirty state, since only
+	 * saving `.uma` marks the session saved.
 	 */
 	fun exportCmo3() {
 		val exported = puppet ?: return
@@ -86,14 +84,8 @@ internal class DocumentExportController(
 	}
 
 	/**
-	 * Lowers the open document into a CMO3 and writes it to [destination].  The bytes land through a
-	 * replace-write, as a save's do, so a failed write leaves whatever was there rather than half a file.
-	 *
-	 * The model and the page set are read here, on the UI thread, and the seconds of work that turn them into
-	 * bytes run off it, so the editor stays usable and the export's task paints on the status bar while a large
-	 * model exports.
-	 * That holds for a CMO3-origin document too: its reconcile lowers onto a working copy read from the
-	 * document's archive, never onto the graph the open document reads.
+	 * Lowers the open document into a CMO3 off the UI thread and writes it atomically to [destination].
+	 * CMO3-origin documents reconcile onto a working copy read from the archive, never the open graph.
 	 *
 	 * @param OpenPuppet   exported      The document being exported, with its session and pages.
 	 * @param PlatformFile destination   The picked file.
@@ -105,8 +97,7 @@ internal class DocumentExportController(
 		// The session's resolved page set: the document's own instance until a repack
 		// composed a new one, which is exactly the gate the archive patch keys on.
 		val effectiveTextures = exported.pageBinding().textures
-		// Named in the log because both outcomes are otherwise silent: an unedited model exports
-		// the graph as-is with an empty report, and the document's own pages mean no page patch.
+		// Log both outcomes because an unedited export emits an empty report and skips page patching.
 		UmamoLog.info(
 			"export: model ${if (edited === puppetDocument.puppet) "is the unedited import" else "carries session edits"}" +
 				" (atlas ${if (edited.atlas === puppetDocument.puppet.atlas) "unchanged" else "repacked"});" +
@@ -166,8 +157,8 @@ internal class DocumentExportController(
 	}
 
 	/**
-	 * Asks where the moc family goes, builds it off the UI thread, and writes it - at once when nothing of the
-	 * family is already there, else after the overwrite warning.
+	 * Picks a destination, builds the moc family off the UI thread, and writes it (prompting before
+	 * overwriting existing sidecar or texture files).
 	 *
 	 * @param OpenPuppet        exported The document being exported, with its session and pages.
 	 * @param Moc3ExportOptions options  What the rigger chose to include.
@@ -175,8 +166,7 @@ internal class DocumentExportController(
 	private suspend fun prepareMoc3(exported: OpenPuppet, options: Moc3ExportOptions) {
 		val puppetDocument = exported.document
 		val destination = services.filePicker.saveFile(file?.exportBaseName ?: services.untitledName(), FileKind.Moc3.extension) ?: return
-		// Re-resolved at write time: the dialog is modeless enough that the session could undo between confirm and
-		// the picker closing.  Read here, on the UI thread; only the build leaves it.
+		// Re-read after the picker closes in case the session changed while the dialog was open.
 		val edited = exportedModelFor(puppetDocument, exported.session)
 		val effectiveTextures = exported.pageBinding().textures
 		val bundle =
@@ -194,9 +184,7 @@ internal class DocumentExportController(
 					}
 				}
 			} ?: return
-		// The native save dialog confirmed the picked file only; the rest of the family (manifest, cdi3,
-		// textures, sidecars) lands beside it unannounced, so anything already there gets one warning naming
-		// what an OK would replace.
+		// Warn before overwriting companion files that the native save dialog did not ask about.
 		val existing = existingBundleFiles(destination, bundle)
 
 		if (existing.isEmpty()) {
@@ -209,12 +197,10 @@ internal class DocumentExportController(
 			"document.confirm",
 			ConfirmRequest(
 				message = Res.string.confirm_export_overwrite,
-				// File names are document data, listed in full - the dialog wraps, and a name the warning omitted
-				// is a file the rigger did not agree to lose.
+				// List full filenames so the rigger sees every file that will be overwritten.
 				arguments = listOf(existing.size, existing.joinToString()),
 				confirmLabel = Res.string.dialog_overwrite,
-				// The warning holds no claim on the gate - a dismissed confirm has no callback that could release
-				// one - so the write takes its own.
+				// Re-acquire the gate because a dismissed confirm dialog has no callback to release it.
 				onConfirm = {
 					if (!services.modelExports.tryStart(services.scope) { writeMoc3(exported, destination, bundle) }) {
 						exported.session.emitNotice("notice.document.exportBusy", NoticePlacement.StatusBar)
@@ -233,8 +219,7 @@ internal class DocumentExportController(
 	 */
 	private suspend fun writeMoc3(exported: OpenPuppet, destination: PlatformFile, bundle: Moc3Sidecars.Bundle) {
 		services.alertingExportFailures(destination.name) {
-			// Once the family starts to land it lands whole: a torn-down composition must not leave a moc beside
-			// the textures and sidecars of an older export.
+			// Finish writing the whole bundle even if the composition is torn down mid-write.
 			val written =
 				services.progress.track(ProgressLabels.MODEL_EXPORTING, listOf(destination.name)) {
 					withContext(NonCancellable + Dispatchers.IO) { writeMoc3Bundle(destination, bundle) }
@@ -263,9 +248,8 @@ internal class DocumentExportController(
 }
 
 /**
- * Runs one export's work and turns its failure into an alert, so a failed export costs the export rather than
- * the session: left alone, a failure escapes the app's scope to Compose's window exception handler, which shows a
- * bare Java error and asks the window to close.  Cancellation passes through untouched.
+ * Runs one export's work and converts failures into an alert so a failed export does not crash
+ * the session.  Cancellation passes through untouched.
  *
  * @param String   destinationName The file the export writes, named in the alert and the log.
  * @param Function work            The export's work.

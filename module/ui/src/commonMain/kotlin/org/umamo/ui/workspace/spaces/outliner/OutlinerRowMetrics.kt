@@ -8,10 +8,8 @@ import androidx.compose.ui.unit.dp
 import org.umamo.edit.SelectionTarget
 
 /*
- * The measurements every outliner row shares.  The row body lays its slots out by these, and
- * outlinerContentWidth adds the same slots up to fix every row to one width, so the two must agree: a
- * slot added to the row is a term added to the sum here.  Every gap and padding the two share is named
- * here, so neither holds a number of its own to fall out of step with.
+ * Shared layout metrics for outliner rows.  Keep synchronized with the row body slots so
+ * outlinerContentWidth matches rendered widths.
  */
 
 /** Per-depth indentation, matching the Parameters space's folder indent. */
@@ -55,14 +53,13 @@ internal val OUTLINER_ICON_LABEL_GAP = 4.dp
 internal val OUTLINER_TRAILING_GAP = 6.dp
 
 /**
- * Measures the single width every row is fixed to: the wider of the viewport and the longest row.  Fixing
- * all rows to one width is what keeps the selection / hover backgrounds full-width and the horizontal scroll
- * range constant as rows scroll in and out.
+ * Measures the shared row width: the wider of [viewportWidth] and the longest row, keeping
+ * selection highlights full-width and the horizontal scroll range stable during scrolling.
  *
  * @param List         rows                 The visible rows.
  * @param TextMeasurer measurer             Measures label widths.
  * @param Density      density              For dp <-> px conversion.
- * @param Dp           viewportWidth        The available width - the floor for the result.
+ * @param Dp           viewportWidth        The minimum width floor.
  * @param TextStyle    bodyStyle            The label style for non-drawable rows.
  * @param TextStyle    drawableStyle        The label style for drawable rows.
  * @param Boolean      showSelectableColumn Whether the pointer restriction column renders.

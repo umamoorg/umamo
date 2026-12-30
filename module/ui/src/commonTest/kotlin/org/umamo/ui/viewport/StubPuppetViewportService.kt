@@ -24,11 +24,10 @@ import org.umamo.runtime.model.WarpLatticeForm
 import org.umamo.ui.model.DrawableThumbnailProvider
 
 /**
- * A render service with no renderer behind it, for tests of the viewport overlays: it records every model
- * an overlay pushes through [setModel] (a gesture's previews and the resync that ends it), every mesh
- * overlay, deformer overlay, pose preview, set of pending forms, palette, and UV scene content published to it,
- * and every world-rectangle fit, and answers the picks and the deformer queries from tables the test fills.
- * Everything else does nothing, since no overlay under test reads it.
+ * Headless [PuppetViewportService] stub for viewport overlay tests.
+ *
+ * Records pushed models, overlays, previews, palettes, UV scene content, and camera requests, and answers
+ * pick and deformer queries from test-populated maps.
  */
 internal class StubPuppetViewportService : PuppetViewportService {
 	/** Every model pushed through [setModel], oldest first. */
@@ -475,8 +474,7 @@ internal class StubPuppetViewportService : PuppetViewportService {
 	}
 
 	/**
-	 * A copy of [centroids] as it is now, counting the snapshot: a copy, so a case that changes the map after
-	 * a press can show the gesture kept the snapshot it took.
+	 * Returns a copy of [centroids] and increments [centroidSnapshots], so tests can mutate the map afterward.
 	 *
 	 * @return Map Each drawable's world centroid.
 	 */

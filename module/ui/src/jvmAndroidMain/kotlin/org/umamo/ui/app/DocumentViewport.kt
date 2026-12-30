@@ -89,14 +89,9 @@ internal fun DocumentViewport(
 	when (document) {
 		is PuppetDocument -> {
 			key(document) {
-				// The session is created per-document by the host and is non-null for a puppet document;
-				// the fallback only guards a desync.  Panels read LocalPuppet (a live projection of the session
-				// model) and drive edits through LocalEditorSession / the session-backed selection handle.
+				// The host normally supplies a non-null session; the fallback only guards a desync.
 				val activeSession = session ?: remember(document) { EditorSession(document.puppet, document.liveParams.values) }
-				// The undo cap is a preference, not a construction-time constant, so it is applied here rather
-				// than passed to the constructor: the desktop host builds the session outside the settings
-				// provider, and a committed change has to reach the stack of the document already open.  Keying
-				// the session's own remember on the value would instead discard the stack on every change.
+				// Apply the history cap reactively so preference changes reach the open session without discarding its undo stack.
 				val historyLimit by rememberIntSetting(HistorySettings.HISTORY_LIMIT_KEY, HistorySettings.HISTORY_LIMIT_DEFAULT)
 				LaunchedEffect(activeSession, historyLimit) {
 					activeSession.historyLimit = historyLimit
@@ -125,9 +120,7 @@ internal fun DocumentViewport(
 					} else {
 						null
 					}
-				// The render service is handed to what uses it outside an area - a save's cameras and thumbnail,
-				// Export Image - while it lives, and taken back when it goes, so nothing asks a disposed engine.  A
-				// slot already refilled by a newer service is left alone.
+				// Publish the render service while it lives and clear only if no newer service replaced it.
 				val viewportService = viewport?.service
 				DisposableEffect(viewportSlot, viewportService) {
 					viewportSlot?.service = viewportService
@@ -139,10 +132,7 @@ internal fun DocumentViewport(
 				}
 				val liveParamsHandle = remember(document, activeSession) { LiveParamsAdapter(document.liveParams, activeSession) }
 				MirrorSessionIntoLiveParams(document.liveParams, activeSession)
-				// Without a viewport the thumbnails come straight from the shared thumbnailer, so the
-				// outliner's hover previews work before a platform puppet renderer exists.  Keyed on the
-				// page set: a repack stales every crop, and the live path gets the same eviction through
-				// the picker's setTextures.
+				// Fall back to the shared thumbnailer when no viewport service exists; key on atlasPages so repacks invalidate crops.
 				val thumbnails =
 					viewport?.thumbnails
 						?: remember(document, atlasPages) { DrawableThumbnailer(document.puppet, atlasPages.textures) }

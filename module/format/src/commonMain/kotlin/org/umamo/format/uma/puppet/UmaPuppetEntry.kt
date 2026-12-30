@@ -24,18 +24,10 @@ import org.umamo.format.uma.umaEntryJsonWithBuffers
  * and the element identities its arrays merge by.
  */
 internal object UmaPuppetEntry {
-	// Separates the two ids of a composite identity: the NUL character, which no id contains.  Built with Char(0)
-	// rather than written as a character literal, so the source stays plain text.
+	// NUL separates composite identity parts because no id contains it.
 	private val IDENTITY_SEPARATOR: Char = Char(0)
 
-	/**
-	 * UMA §4.7: how each array of objects in the puppet entry matches elements across a save.  A parameter,
-	 * part, deformer, or drawable is its id; a link is its pair; a parameter-tree node and an org ref are
-	 * their id qualified by which kind of id it is, so a part and a drawable that share a raw id stay apart.
-	 * A grid axis, a blend shape, and a limit are their parameter; a cell is its key value on each axis; a glue is
-	 * its ordered mesh pair; a skin's influence is its deformer.  Blend forms and limit points are values, replaced
-	 * whole.
-	 */
+	/** UMA §4.7: element-matching rules for puppet JSON arrays across a save. */
 	val identities: UmaIdentityTable =
 		UmaIdentityTable(
 			mapOf(
@@ -169,10 +161,8 @@ internal object UmaPuppetEntry {
 	)
 
 	/**
-	 * The reader of a cell's identity in [grid] (UMA §4.7): the key value the cell sits at on each axis, named by the
-	 * axis's parameter and in parameter order, so a key added before the cell or a reordering of the axes leaves it
-	 * the same cell.  A repeated key is told apart by its position among the keys equal to it.  A cell whose coordinate
-	 * does not resolve through the axes has no identity, which the shape rules report first.
+	 * Returns a cell identity reader for [grid] (UMA §4.7) keyed by each axis's parameter and key value
+	 * in parameter order, with duplicate keys disambiguated by occurrence index.
 	 *
 	 * @param JsonObject grid The grid holding the cells.
 	 * @return Function The identity reader.

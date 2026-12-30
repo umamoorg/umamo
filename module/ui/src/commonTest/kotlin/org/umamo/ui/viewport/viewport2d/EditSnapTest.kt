@@ -9,10 +9,9 @@ import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
 
 /**
- * Pins the Edit-mode snaps that aim at the active element ([handleEditSnapRequest]) - the cursor moves
- * onto the active element's own median, and the selection piles onto it - and the grid snap, which rounds
- * each covered vertex to the step it is handed, the executing area's.  The rig's quad has vertex 0 at
- * world (0, 0), vertex 1 at (20, 0), and vertex 2 at (20, -20).
+ * Pins Edit-mode active-element and grid snaps in [handleEditSnapRequest].
+ *
+ * The rig's quad has vertex 0 at world (0, 0), vertex 1 at (20, 0), and vertex 2 at (20, -20).
  */
 class EditSnapTest {
 	/**

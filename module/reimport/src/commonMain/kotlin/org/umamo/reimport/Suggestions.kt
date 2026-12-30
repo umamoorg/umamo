@@ -8,30 +8,23 @@ import org.umamo.runtime.model.AtlasTileId
 import org.umamo.runtime.model.PuppetModel
 
 /*
- * What the document proposes for a binding its file no longer resolves.  The inventory keeps a lost
- * layer's row, flagged not present, for as long as a tile binds it - its name, bounds, and hash are
- * what the matcher scores candidates against and what the Sources space names the row by - and the
- * row leaves the inventory on the first refresh after nothing binds it.  A suggestion is only ever a
- * proposal: accepting one is the same relink a person makes by hand.
+ * Proposed relinks for bindings whose source layer no longer resolves.  The inventory retains a lost
+ * layer's row (marked not present) while a tile binds it, so matching and the Sources space keep its
+ * name, bounds, and hash; once nothing binds it, the row is dropped on the next refresh.
  */
 
 /**
- * The inventory a refresh records: [fresh] as read, plus every [previous] row whose key the fresh art
- * lacks and a tile still binds, marked not present and whether a Replace Artwork lost it
- * ([ArtSourceLayer.replaced]).  A lost row nothing binds is dropped - there is no binding left to review.
- *
- * The rows of [untouchedKeys] keep their previous state, so a change the plan did not carry into their
- * tiles is still seen by the next reload.  A row that reads as erased keeps the canvas frame its art
- * last had: an art program saves an erased layer with a collapsed rectangle, and a reload that finds
- * the art back would otherwise carry every coordinate by the bogus difference.  The rigger's ignore mark
- * ([ArtSourceLayer.ignored]) is the document's, not the file's, so a fresh row carries its previous row's.
+ * Builds the inventory recorded by a refresh: [fresh] plus every [previous] row missing from [fresh]
+ * that a tile still binds, marked not present and flagged with [ArtSourceLayer.replaced].  Rows in
+ * [untouchedKeys] keep their previous state so the next reload still sees unapplied changes; erased
+ * rows keep their last non-empty canvas frame; fresh rows carry over [ArtSourceLayer.ignored].
  *
  * @param List<ArtSourceLayer> previous          The inventory as the document held it.
  * @param List<ArtSourceLayer> fresh             The inventory of the art as just read.
  * @param Set<String>          boundKeys         The keys the tiles bound to this file carry after the plan.
  * @param Set<String>          untouchedKeys     The bound keys whose tiles the plan did not update.
  * @param Boolean              lostByReplacement Whether the rows lost in this refresh were lost to a Replace Artwork.
- * @return List<ArtSourceLayer> The rows to record, the fresh ones first in their order, then the kept lost ones in theirs.
+ * @return List<ArtSourceLayer> The rows to record, fresh ones first, then retained lost ones.
  */
 fun inventoryWithMissing(
 	previous: List<ArtSourceLayer>,
@@ -71,9 +64,8 @@ fun inventoryWithMissing(
 }
 
 /**
- * The row the matcher scores a lost binding by: the inventory's not-present row when it kept one, else
- * a row made from the tile itself - its name and size, at an unknown place - so a binding the
- * inventory never listed (a CMO3 walk's stray) still gets candidates.
+ * Returns the inventory row used to score a lost binding, synthesizing one from [tile]'s name and
+ * size when the inventory never listed it (for example, a CMO3 import stray).
  *
  * @param ArtSourceLayer? row  The inventory's row for the key, or null.
  * @param AtlasTile       tile The tile bound to it.
@@ -83,13 +75,9 @@ private fun missingRowFor(row: ArtSourceLayer?, tile: AtlasTile): ArtSourceLayer
 	row ?: ArtSourceLayer(tile.source?.layerKey ?: tile.id.raw, tile.name, "", 0, 0, 0, 0, visible = true, present = false)
 
 /**
- * The best candidate for every binding to [sourceId] its inventory does not list as present - or lists
- * as erased to nothing - keyed by the lost layer's key.  The candidates are the file's present layers
- * with art that no tile is bound to and the rigger has not ignored - never a bound one, since on the
- * model alone nothing tells a re-created layer's fresh drawable from any other untouched drawable; the
- * proposal that names a bound layer comes only from a reload that scored the binding before it minted
- * the layer.  Without rasters the ranking rests on the inventory alone; with them the matcher compares
- * pixels too.
+ * Returns the best unbound, non-empty, non-ignored candidate for each binding to [sourceId] that is
+ * missing from its inventory or erased, keyed by the lost layer's key.  Bound layers are excluded
+ * because the model alone cannot distinguish a freshly minted drawable from an untouched one.
  *
  * @param PuppetModel  model             The document's model.
  * @param ArtSourceId  sourceId          The file whose lost layers are scored.
@@ -147,9 +135,7 @@ fun suggestionsFor(
 }
 
 /**
- * The suggestions for [sourceId]'s unresolved bindings against its art as just read, so a file never
- * reloaded still scores - what the reload planner scores before it mints, and what an operation that
- * read the file publishes for the review chips.
+ * Scores [sourceId]'s unresolved bindings against a freshly read [inventory], without mutating [model].
  *
  * @param PuppetModel          model             The model as it stands.
  * @param ArtSourceId          sourceId          The file.
@@ -177,9 +163,8 @@ fun suggestionsAgainstRead(
 }
 
 /**
- * The matches to apply out of [suggestions]: those at or above [threshold], best first, each candidate
- * taken once - two lost layers that both prefer one candidate are settled in favor of the more
- * confident, the other left for a person (its suggestion stands).
+ * Selects matches from [suggestions] scoring at or above [threshold], highest score first, claiming
+ * each candidate at most once.
  *
  * @param Map<String, LayerMatch> suggestions The best candidate per lost key.
  * @param Float                   threshold   The confidence bar, 0..1, inclusive.
@@ -201,10 +186,8 @@ fun confidentMatches(suggestions: Map<String, LayerMatch>, threshold: Float): Ma
 }
 
 /**
- * The tiles a rebinding onto [candidateKey] may retire: those of [sourceId] bound to that key whose
- * drawables carry no rig work, such as the fresh drawable a reload minted for the layer before the lost
- * layer's rig work claimed it.  A tile with rig work over it stays bound, two tiles then sharing the
- * layer for a person to sort out.
+ * Returns tiles bound to [candidateKey] on [sourceId] (excluding [except]) that carry no rig work
+ * and can be retired when a lost layer rebinds to [candidateKey].
  *
  * @param PuppetModel      model        The model the rebinding applies to.
  * @param ArtSourceId      sourceId     The file.

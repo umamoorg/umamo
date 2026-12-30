@@ -17,10 +17,7 @@ import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
-/**
- * Pins who is told about a small memory limit and what they are told: only a jar launch, only below the
- * threshold, only until they ask not to be, and always with a command they can paste.
- */
+/** Pins low-memory notice eligibility, formatting, and dismissal behavior. */
 class HostHeapTest {
 	private val twoGibibytes = 2L * 1024 * 1024 * 1024
 	private val jarLaunch = HostHeap(twoGibibytes, packagedLaunch = false, jarFileName = "umamo-linux-x64-0.4.0.jar")
@@ -99,8 +96,7 @@ class HostHeapTest {
 
 	@Test
 	fun aJarThatRelaunchedWithTheOptionIsTreatedLikeTheLauncher() {
-		// On a machine under about 6 GB even half the memory stays under the threshold, and the command the
-		// alerts print is exactly what the relaunch already ran - so there is nothing to tell this launch.
+		// On machines under ~6 GB, half the memory still stays under the threshold, so there is nothing new to suggest.
 		val relaunched = HostHeap(twoGibibytes, packagedLaunch = false, jarFileName = "umamo-linux-x64-0.4.0.jar", heapOptionApplied = true)
 
 		assertFalse(lowHeapNoticeDue(relaunched, noticeEnabled = true))

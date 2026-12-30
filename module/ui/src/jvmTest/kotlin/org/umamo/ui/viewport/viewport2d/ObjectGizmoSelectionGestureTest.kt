@@ -35,11 +35,10 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 /**
- * Pins what the Object-mode gizmo overlay does with the pointer when no transform runs: the click pick
- * and its modifiers, the Alt overlap stack, the un-armed box, the armed Box (B) and Circle (C) tools with
- * the circle's tint preview, Escape, the other area staying inert, the Shift+S snaps, and a drag while Zoom
- * Region is armed.  The stub answers a click pick from the area's stack, whatever the point, and the region
- * tests from the centroids each case places: the quad's at screen (200, 150), the other's at (346.7, 136.7).
+ * Pins Object-mode gizmo overlay selection behavior: clicks and modifiers, Alt overlap stacks,
+ * box and circle selection tools, Escape, area isolation, Shift+S snaps, and Zoom Region drags.
+ * The stub answers click picks from the area's stack and region tests from placed centroids
+ * (quad at screen (200, 150), other at (346.7, 136.7)).
  */
 @OptIn(ExperimentalTestApi::class)
 class ObjectGizmoSelectionGestureTest {

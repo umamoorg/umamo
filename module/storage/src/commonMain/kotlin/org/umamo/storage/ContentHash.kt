@@ -7,14 +7,12 @@ import okio.blackholeSink
 import okio.buffer
 
 /**
- * The content hash of the file at [path], streamed rather than loaded - an artwork file can run to
- * hundreds of megabytes, and the watcher hashes it on every settled save.  The same digest as
- * :format's contentHashOf (SHA-256 as lowercase hex), which is where the algorithm is named.
+ * Streams the SHA-256 content hash of the file at [path] as lowercase hex, matching `:format`'s
+ * `contentHashOf`.
  *
  * @param FileSystem fileSystem The file system to read through.
- * @param Path       path       The file.
- * @return String? The digest as lowercase hex, or null when the file cannot be read (missing, being
- *   written, or refused).
+ * @param Path       path       The file to hash.
+ * @return String? The lowercase hex digest, or null if the file cannot be read.
  */
 fun contentHashOfFile(fileSystem: FileSystem, path: Path): String? =
 	runCatching {

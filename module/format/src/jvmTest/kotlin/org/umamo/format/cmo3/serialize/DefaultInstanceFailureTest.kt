@@ -39,10 +39,9 @@ class RefusesToConstruct {
 }
 
 /**
- * Holds the serializer's default-instance probe to the difference between a class that will not instantiate
- * and a JVM that ran out of memory.  Reflection wraps both in an InvocationTargetException; the first means
- * "no default, write every field", the second must fail the write rather than finish a file that silently
- * carries every default-valued field.
+ * Verifies that the default-instance probe distinguishes construction failures from [OutOfMemoryError]:
+ * reflection wraps both in `InvocationTargetException`, so a failing constructor writes all fields
+ * while OOM aborts the operation.
  */
 class DefaultInstanceFailureTest {
 	/**
