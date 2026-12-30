@@ -30,15 +30,11 @@ import org.umamo.ui.viewport.PuppetViewportService
  */
 
 /**
- * The open document's runtime [PuppetModel] for the composition, or null when nothing is open.
+ * The open document's runtime [PuppetModel], or null when nothing is open.
  *
- * A tracked local, unlike its neighbors: its value is a new model after every committed edit and every
- * undo, and a tracked local's change runs the scopes that READ it and no others.  Read it where the model
- * is used, as low as that is; a composable that reads it only to pass it down runs on every commit for
- * nothing.  Asking whether a document is open at all is [documentIsOpen]'s business.
- *
- * Compared by reference.  The session publishes a model only when it differs from the last, and two rigs
- * compared by value are walked whole.
+ * Tracked rather than static so edits recompose only scopes that read it; use [documentIsOpen] to check
+ * whether a document exists.  Compared by reference because the session publishes a new instance only on
+ * change.
  */
 val LocalPuppet = compositionLocalOf<PuppetModel?>(referentialEqualityPolicy()) { null }
 
@@ -67,9 +63,8 @@ val LocalPuppetRenderSync = staticCompositionLocalOf<PuppetRenderSync?> { null }
 val LocalPuppetViewportService = staticCompositionLocalOf<PuppetViewportService?> { null }
 
 /**
- * The open document's decoded texture atlas pages for the composition, or null when nothing is open:
- * the SESSION's effective page set ([SessionAtlasPages]), which is what the renderer shows.  A repack (or
- * its undo) changes the value and recomposes the whole subtree, the right price for so rare an event.
+ * The open document's decoded texture atlas pages ([SessionAtlasPages]), or null when nothing is open.
+ * Changes only on repack or undo.
  */
 val LocalPuppetTextures = staticCompositionLocalOf<PuppetTextures?> { null }
 
@@ -81,15 +76,9 @@ val LocalPuppetTextures = staticCompositionLocalOf<PuppetTextures?> { null }
 val LocalSessionAtlasPages = staticCompositionLocalOf<SessionAtlasPages?> { null }
 
 /**
- * The open document's source artwork - the layers the puppet was authored against, before packing -
- * or null when nothing is open.  The UV editor's layer view shows one of these under a drawable's
- * mapping, which is the pre-atlas counterpart of what [LocalPuppetTextures] serves.
- *
- * A document whose format retains no source art (a MOC3, the packed endpoint) provides an EMPTY
- * store rather than null, so a surface distinguishes "no document" from "this document has no source
- * art" without a second signal.  Rasters decode on first request inside the store, so the value
- * handed here stays stable for the document's life - which matters, because a static local's change
- * recomposes the whole subtree.
+ * The open document's pre-atlas source artwork, or null when nothing is open.  Formats without retained
+ * source art (such as MOC3) provide an empty store so callers can distinguish them from no open document.
+ * Rasters decode lazily, keeping this reference stable for the document's life.
  */
 val LocalSourceArtRasters = staticCompositionLocalOf<SourceArtRasters?> { null }
 
@@ -141,10 +130,8 @@ interface PuppetRenderSync {
 	/**
 	 * The uncommitted model a gesture is currently previewing, or null when none is in flight.
 	 *
-	 * Compose state rather than a flow: it is written from the pointer loop on the main thread and read
-	 * during composition, so a surface that reads it recomposes with the gesture and needs no collector.
-	 * It is NOT session state - nothing here touches history, dirty, or the committed model - so a
-	 * surface that wants the document as SAVED keeps reading [LocalPuppet].
+	 * Backed by Compose state so read-only surfaces follow the gesture without touching session history,
+	 * dirty flags, or the committed model ([LocalPuppet]).
 	 */
 	val preview: State<PuppetModel?>
 
@@ -199,21 +186,16 @@ interface DrawableThumbnailProvider {
  * recorded for undo.  Scrubbing is a two-phase gesture: [preview] streams the in-progress value to the
  * renderer every frame with no undo step, and [commit] records one undo step at the gesture boundary.
  *
- * Both writes are refused while Edit mode pins the pose, so a control that scrubs needs no lock of its
- * own to be safe.  A control that also SHOWS the value it writes still has to know, or it would show a
- * value the write never took.
+ * Both writes are refused while Edit mode pins the pose; callers that also display the value must check
+ * pinning themselves.
  */
 interface LiveParamsHandle {
 	/** The current parameter values (parameter id → value). */
 	val values: Map<ParameterId, Float>
 
 	/**
-	 * The same values, read as Compose state so whatever reads them recomposes when the pose moves -
-	 * including mid-scrub, where [values] is a plain volatile read that no observer ever sees change.
-	 *
-	 * Deliberately a second property rather than making [values] observable.  The scrub path writes on
-	 * every pointer move, so a caller that only needs the pose once (seeding a control, constructing a
-	 * session) must be able to read it WITHOUT taking a per-frame recomposition dependency on it.
+	 * The same values as Compose state so readers recompose during scrubs.  Kept separate from [values] so
+	 * one-shot readers do not subscribe to per-frame updates.
 	 */
 	val observedValues: Map<ParameterId, Float>
 

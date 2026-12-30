@@ -4,18 +4,9 @@ import org.umamo.runtime.model.Deformer
 import org.umamo.runtime.model.DeformerId
 
 /*
- * The coordinate seam between a `.moc3`'s stored values and the runtime's convention, in BOTH
- * directions.
- *
- * MOC3 stores geometry in three different spaces depending on what an object hangs from, and only
- * one of them differs from the runtime's - so an import converts a minority of values and an
- * export has to invert exactly that same minority.  There is also a unit seam on rotation scale
- * that is easy to miss and impossible to see in a single object: the FIRST rotation on each root
- * path carries the pixels-per-unit factor and every rotation below it does not.
- *
- * Import and export live in one file because the failure mode of two copies is invisible until it
- * is catastrophic.  Get the rotation-ancestor predicate subtly wrong in one of them and a whole
- * subtree exports at the wrong scale, with nothing but a differential oracle to say so.
+ * Bidirectional coordinate seam between `.moc3` storage spaces and the runtime convention.
+ * Only root-space positions/deltas and the first rotation deformer's scale along each root path
+ * differ by the canvas mapping; both directions live here so they stay exact inverses.
  *
  * @see <a href="https://docs.umamo.org/format/MOC3.md">MOC3.md §5.3</a>
  */
@@ -37,7 +28,7 @@ enum class PointSpace {
  *
  * @property Float pixelsPerUnit Canvas pixels per model unit; 1 when the source carried no canvas.
  * @property Float originX       The canvas-space origin's x.
- * @property Float originY       The canvas-space origin's y, in CANVAS orientation (not negated).
+ * @property Float originY       The canvas-space origin's y, in canvas orientation (not negated).
  */
 class MocCanvasMapping(
 	val pixelsPerUnit: Float,
@@ -129,9 +120,7 @@ fun convertPointsToMoc(space: PointSpace, points: FloatArray, canvas: MocCanvasM
 
 /**
  * Converts interleaved delta components from the moc's stored [space] to the runtime's convention.
- *
- * Unlike [convertPointsToRuntime] the canvas ORIGIN does not apply - it cancels out of a difference -
- * so a root-space delta scales by ppu only; the other spaces pass through.
+ * Root-space deltas scale by ppu only (canvas origin cancels out); other spaces pass through.
  *
  * @param PointSpace       space  The stored space.
  * @param FloatArray       deltas Interleaved x,y deltas as stored in the moc.
@@ -168,12 +157,8 @@ fun convertDeltasToMoc(space: PointSpace, deltas: FloatArray, canvas: MocCanvasM
 }
 
 /**
- * The px→model unit factor a rotation deformer's stored scale carries.
- *
- * Along every root path the FIRST rotation is where the accumulated scale chain converts pixel-scale
- * local space into model units, so only that rotation's stored scale carries the factor.  Every
- * rotation below it - whatever its direct parent's kind - inherits it through the accumulator and
- * stores its scale verbatim.
+ * The px→model unit factor carried by a rotation deformer's stored scale.  Only the first rotation
+ * along each root path carries it; descendants inherit it through the transform accumulator.
  *
  * @param Boolean          hasRotationAncestor Whether a rotation sits anywhere above this deformer.
  * @param MocCanvasMapping canvas              The document's canvas mapping.
@@ -183,7 +168,7 @@ fun rotationScaleFactor(hasRotationAncestor: Boolean, canvas: MocCanvasMapping):
 	if (hasRotationAncestor) 1f else effectiveScale(canvas)
 
 /**
- * Whether a rotation deformer sits anywhere on each deformer's ancestor chain, by FILE index.
+ * Whether a rotation deformer sits anywhere on each deformer's ancestor chain, by file index.
  *
  * @param Int      deformerCount How many deformers there are.
  * @param Function parentIndexOf Each deformer's parent index (-1 at the root).
@@ -216,7 +201,7 @@ fun rotationAncestorFlags(
 	}
 
 /**
- * [rotationAncestorFlags]' predicate over a RUNTIME deformer list, keyed by deformer id.
+ * [rotationAncestorFlags] over a runtime deformer list, keyed by deformer id.
  *
  * The export walks ids rather than file indices, but the predicate must stay the one the import used:
  * any rotation anywhere above, under the same step cap against a cyclic parent chain.

@@ -28,11 +28,8 @@ import kotlin.test.assertSame
 import kotlin.test.assertTrue
 
 /**
- * Pins what a UV area publishes to the render service as its session and scene change: the surface and its
- * extent, with the Edit wireframe laid on it while the session edits and the islands in Object mode; one
- * publish per change of what is shown, none for inputs that show the same; the area's circle stroke shown
- * before it commits, its commit settling without another publish; a density change republishing the same
- * meshes; and the placement drag's preview riding the page in Object mode only.
+ * Tests [publishUvScene]: surface/extent publishing with Edit wireframe or Object islands, deduplication of
+ * unchanged inputs, circle-stroke previews, density updates, and Object-only placement previews.
  */
 @OptIn(ExperimentalCoroutinesApi::class)
 class UvScenePublishTest {
@@ -143,8 +140,7 @@ class UvScenePublishTest {
 			assertEquals(2, painted.overlay.meshes.single().vertexFlags[2].toInt(), "showing what it painted")
 			assertNull(session.meshPreviewSelection.value, "through the area alone, not the session's preview")
 
-			// The marquee commits the stroke, then clears it: the committed selection is the stroke itself, so
-			// the wireframe it shows does not change.
+			// Committing the stroke clears the preview; the resulting wireframe is unchanged.
 			session.setMeshSelection(stroke)
 			publish.stroke.value = null
 			runCurrent()

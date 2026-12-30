@@ -3,12 +3,11 @@ package org.umamo.geometry.polyline
 import org.umamo.geometry.IntStack
 
 /*
- * Douglas-Peucker simplification over polylines, reporting which vertices to KEEP rather than building
- * a new polyline: the mesher pins the kept vertices as keypoints and resamples between them, and the
- * alpha contour simplifier keeps the lattice corners it names.  Iterative (an explicit range stack), so
- * a long ring cannot exhaust a Kotlin/Native stack.  A vertex is kept when it deviates from the current
- * span's segment by strictly more than the tolerance, so a tolerance of zero drops exactly the collinear
- * vertices.  The walk is shared; the Double and Int front ends differ only in how they measure.
+ * Douglas-Peucker simplification over polylines, reporting which vertices to keep instead of building
+ * a new polyline.  Iterative (an explicit range stack) so long rings cannot overflow a Kotlin/Native
+ * stack.  A vertex is kept when its deviation from the current span's segment strictly exceeds the
+ * tolerance, so a tolerance of zero drops collinear vertices.  The Double and Int front ends share
+ * the walk and differ only in how they measure.
  */
 
 /** The largest coordinate magnitude the Int overload accepts: every product it forms then fits a Long. */
@@ -176,7 +175,7 @@ private inline fun simplifySpan(
 	pending: IntStack,
 	squaredDistanceToSegment: (vertex: Int, start: Int, end: Int) -> Double,
 ) {
-	// Ranges are pairs of UNWRAPPED positions, so a ring's span may run past the last index.
+	// Ranges are pairs of unwrapped positions, so a ring's span may run past the last index.
 	pending.push(first)
 	pending.push(if (last > first) last else last + vertexCount)
 

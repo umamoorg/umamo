@@ -44,10 +44,8 @@ private fun sideOfX(x: Float): Side? =
 	}
 
 /**
- * Renames each selected bone for the side it rests on as one undo step ([sidedName]): a name that marks the other
- * side is flipped, and a name that marks none has ".L" or ".R" added.  A bone that rests on the line, or that the
- * default pose does not draw, keeps its name.  When no name changes, nothing is recorded and a notice near the cursor
- * says so.
+ * Renames each selected bone with a `.L` / `.R` suffix based on its rest side relative to X = 0 as one undo step.
+ * Emits a notice when no names change.
  *
  * @return Boolean True when a step was recorded.
  */

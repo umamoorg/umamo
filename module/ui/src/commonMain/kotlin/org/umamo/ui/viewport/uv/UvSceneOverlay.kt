@@ -30,13 +30,8 @@ import org.umamo.ui.viewport.gizmo.EditMeshOverlayProducer
 import org.umamo.ui.viewport.gizmo.GizmoMeshGeometry
 
 /*
- * A UV area's scene as the render service draws it: the shown surface, the extent a fit takes in beside
- * it, and the overlay over the surface - the session meshes' Edit wireframe in Edit mode, every shown
- * island in Object mode, with the placement drag's preview under the islands over a page
- * (UvObjectSceneOverlay.kt) - published together as the area's UvSceneContent so a surface and what is
- * drawn over it reach the render thread as one value.  The renderer draws the overlay from the meshes'
- * display positions (UvDisplayMapping.kt), which this hands over by identity, so a drive uploads only the
- * meshes it moved.  Nothing here draws.
+ * Combines a UV area's shown surface, extent, and Edit/Object overlay into one UvSceneContent value for
+ * the render service.
  */
 
 /**
@@ -45,7 +40,7 @@ import org.umamo.ui.viewport.gizmo.GizmoMeshGeometry
  * @property UvSceneContent          content       The shown surface, carrying no overlay.
  * @property ContentBounds?          islandExtent  The shown meshes' display-space bounds, or null for none.
  * @property PuppetModel             model         The model the geometries were projected from: the live preview while a
- *   gesture runs, so every area follows the drag.
+ *                                                 gesture runs, so every area follows the drag.
  * @property List<GizmoMeshGeometry> geometries    The shown meshes in display space.
  * @property Map<DrawableId, Float>  frontRankById The rest-pose front rank the islands stack by (larger is nearer).
  * @property OverlayColor            scrimColor    The placement scrim's color, from the theme.
@@ -60,13 +55,7 @@ internal class UvShownScene(
 )
 
 /**
- * Publishes a UV area's scene to [service] for as long as it runs.  It publishes only when the content (the
- * overlay and the preview by identity) or the extent changes, so a Grab's confirm, which commits what the
- * preview already showed, publishes nothing.
- *
- * The circle stroke and the placement scene are the area's own rather than the session's, so what a UV area
- * paints or drags is drawn over that area alone.  The derive runs on [deriveDispatcher] with the latest input
- * winning, and the publish lands back on the caller's dispatcher.
+ * Publishes a UV area's derived scene to [service] whenever its content or extent changes.
  *
  * @param PuppetViewportService  service          The render service to publish to.
  * @param String                 areaId           The UV area the scene is for.
@@ -173,9 +162,8 @@ private fun withScene(content: UvSceneContent, overlay: DirectMeshOverlay?, plac
 	}
 
 /**
- * Turns the session's state over one UV area's shown scene into the renderer's [DirectMeshOverlay]: the
- * shared [EditMeshOverlayProducer]'s Edit overlay narrowed to the shown meshes, each paired by identity with
- * the shown geometry's display positions and triangle indices, so the renderer re-uploads only what moved.
+ * Pairs [EditMeshOverlayProducer]'s Edit overlay with each shown mesh's display positions and triangle
+ * indices by identity so the renderer re-uploads only what moved.
  *
  * Not thread-safe: one sequential derive owns it.
  */

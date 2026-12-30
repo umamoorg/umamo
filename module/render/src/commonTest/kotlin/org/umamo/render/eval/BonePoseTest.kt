@@ -34,10 +34,8 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 /**
- * Pins where an edit of a bone lands: the pivot a move, a turn, or a scale of the whole bone holds at the pose, and
- * the change of its rest a new head and tail come to, under a root, a bone, a reflected bone, and a warp.  Each
- * landing is checked by evaluating it: the bone must be drawn where the edit put it.  What an edit leaves as it was
- * keeps its numbers exactly.
+ * Tests world-to-parent-space bone edit landings (pose pivots and rest changes) across root, nested, reflected,
+ * and warped bones, verifying exact preservation of unchanged components.
  */
 class BonePoseTest {
 	/** One bone of one rig at one pose, named for the failure message. */

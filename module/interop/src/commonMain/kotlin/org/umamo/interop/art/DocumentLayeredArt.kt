@@ -16,13 +16,9 @@ import org.umamo.runtime.model.layerKeyLooksStable
 import kotlin.math.roundToInt
 
 /*
- * The art a document holds for one of its listed files, as source art: what Relink and Match read when the
- * file is not on disk and the document has no CMO3 decomposition to fall back to - a reopened CMO3-origin
- * `.uma`, or any document whose artwork file has gone.  Each tile keeps the pixels its layer had when it was
- * last read, so a layer some tile binds reads as that tile's art; a layer no tile binds has no pixels
- * anywhere in the document and reads as a layer with none, which the planners treat as nothing to pull.
- * Like a CMO3's decomposition it is the art as last read, never the file as it is now, so a reload never
- * reads it.
+ * Exposes a document's retained layer inventory and bound tile pixels as [SourceArt] for Relink and
+ * Match when the source file is unavailable on disk and there is no CMO3 decomposition to fall back to.
+ * Unbound layers expose no pixels.
  */
 
 /**
@@ -75,10 +71,8 @@ private class DocumentLayeredArt(
 ) : SourceArt
 
 /**
- * The file [sourceId] names as the document holds it: one source layer per present inventory row, in the
- * file's layer order, each reading as the pixels of the tile bound to it.  The rows already sit on the
- * document canvas - an inventory row records the layer where the file's offset put it - so the art is never
- * placed again.
+ * Returns the source art retained by the document for [sourceId]: one layer per present inventory row
+ * in file order, backed by its bound tile's pixels in canvas coordinates.
  *
  * @param PuppetModel model    The model, with its current tiles (a reloaded tile's pixels included).
  * @param ArtSourceId sourceId The file to read.

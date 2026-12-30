@@ -5,14 +5,11 @@ import org.umamo.format.raster.RasterImage
 import org.umamo.format.raster.ReadOnlyRasterCodec
 
 /**
- * Pure-Kotlin WebP reader (desktop JVM and Android), read only.
+ * Pure-Kotlin lossless VP8L WebP reader (standalone or inside a VP8X container), decoding to a
+ * straight-alpha RGBA8888 top-first [RasterImage].
  *
- * Decodes lossless VP8L WebP (directly or inside a VP8X extended container) to the neutral
- * straight-alpha RGBA8888 top-first [RasterImage] - VP8L pixels are natively RGBA, so no
- * conversion is needed.  Lossy VP8, animation, and VP8L encode are out of scope and rejected with
- * a clear message.  Ported from TwelveMonkeys imageio-webp's lossless decoder over a ByteArray, so
- * it decodes identically on desktop and Android (no javax.imageio).  Read-only, hence the Reader
- * suffix: a read+write codec takes the bare format name, like Cmo3 / Moc3.
+ * Lossy VP8, animation, and VP8L encoding are unsupported and rejected.  Ported from TwelveMonkeys
+ * imageio-webp over a `ByteArray` for identical desktop JVM and Android behavior.
  */
 public object WebPReader : ReadOnlyRasterCodec {
 	override val kind: FileKind = FileKind.WebP

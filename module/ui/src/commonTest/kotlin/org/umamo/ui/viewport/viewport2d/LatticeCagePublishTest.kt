@@ -21,9 +21,8 @@ import kotlin.test.assertNull
 import kotlin.test.assertSame
 
 /**
- * Pins the lattice cage's publish to the render service: entering Edit mode on a warp publishes its cage, a drag's
- * moved points publish a cage over the same overlay with new positions, an edit that leaves the lattice where it
- * was publishes nothing, and leaving Edit mode takes the cage down.
+ * Tests [publishLatticeCage]: publishing on entering Edit mode on a warp, updating positions during a drag
+ * while reusing the overlay, ignoring unrelated edits, and clearing on exit.
  */
 @OptIn(ExperimentalCoroutinesApi::class)
 class LatticeCagePublishTest {

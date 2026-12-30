@@ -8,11 +8,7 @@ import kotlin.test.assertNull
 import kotlin.test.assertSame
 import kotlin.test.assertTrue
 
-/**
- * Pins a skin's own arithmetic and rules: the weight each vertex leaves its parent and the tolerance that weight is
- * read through, the count of deformers a vertex is weighted to, the rewrite of the members' rest positions, the
- * deformers that carry a drawable, the lookup of the drawables a deformer influences, and each rule a skin can break.
- */
+/** Tests [SkinBinding] weight math, influence counts, rest-position rewrites, drawable lookups, and validation rules. */
 class SkinBindingTest {
 	private val parent = DeformerId("parent")
 	private val upper = DeformerId("upper")

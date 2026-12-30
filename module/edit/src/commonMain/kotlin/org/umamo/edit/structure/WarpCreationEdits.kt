@@ -5,9 +5,8 @@ import org.umamo.edit.ParameterUnit
 import org.umamo.edit.mesh.LATTICE_DIVISION_MAX
 
 /*
- * Add Warp Deformer's face on the operation settings strip.  Building the warp - the selection's bounds mapped
- * into its parent's space, the wrapped items kept in place under it - needs the evaluator, which :edit cannot see, so
- * the caller computes the created model and commitDeformerCreation records it.
+ * Operation-strip parameters for Add Warp Deformer.  The evaluator-dependent model build happens
+ * outside :edit; commitDeformerCreation records the result.
  */
 
 /** The cells along each axis a warp is born with, and the fewest it is born with under a warp the pose moves. */

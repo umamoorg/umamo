@@ -26,11 +26,8 @@ internal class Cmo3PanelTreeLowering(
 	private val editor = context.editor
 
 	/**
-	 * Rebuilds a part's _childGuids from the edited org children, preserving non-org entries
-	 * (deformers, unknown guids) by anchor: each keeps its position after the nearest preceding org
-	 * child that survives, else moves to the end.  The org tree's single source of truth is the
-	 * model's ordered children; the graph list is derived from it plus the preserved entries, and so is
-	 * each child's parentGuid back-pointer to this part.
+	 * Rebuilds a part's _childGuids from the edited org children, keeping non-org entries
+	 * (deformers, unknown guids) anchored after their nearest surviving preceding org child.
 	 *
 	 * @param CPartSource source         The part (or root part) whose list is rebuilt.
 	 * @param List        editedChildren The edited model's ordered org children.
@@ -93,9 +90,8 @@ internal class Cmo3PanelTreeLowering(
 	}
 
 	/**
-	 * Rebuilds a parameter group's _childGuids from the edited tree nodes, and refreshes every
-	 * child's redundant parentGroupGuid back-pointer to this group (the walk is authoritative, but
-	 * the editor maintains the back-pointers, so the export does too).
+	 * Rebuilds a parameter group's _childGuids from the edited tree nodes and refreshes each
+	 * child's parentGroupGuid back-pointer.
 	 *
 	 * @param CParameterGroup group       The group (or the hidden root group) to rebuild.
 	 * @param List            editedNodes The edited model's ordered child nodes.

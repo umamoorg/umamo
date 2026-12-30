@@ -23,14 +23,9 @@ import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 
 /**
- * An UNKEYED drawable - no geometry grid, no channel track, the state every drawable born from an
- * artwork import is in - exports to a CMO3 the official editor can open.
- *
- * The editor requires a keyform grid with its default form on every source: setKeyformGridSource
- * rejects null and getDefaultKeyForm throws "no KeyForms" on an empty pool, and a model with either
- * floods the log and crashes on open.  So the written art mesh must carry an axis-less grid with one
- * cell and one form holding the base mesh, and the file must re-import to the same drawable.  Pinned
- * here on a synthetic puppet, so the rule cannot rot behind corpus models whose meshes are all keyed.
+ * Verifies an unkeyed drawable (no geometry grid or channel track) exports with a default keyform
+ * grid cell and re-imports intact.  Cubism's `setKeyformGridSource` rejects null and
+ * `getDefaultKeyForm` throws "no KeyForms" on an empty pool.
  */
 class Cmo3UnkeyedDrawableExportTest {
 	private val base = floatArrayOf(1f, 1f, 7f, 1f, 7f, 7f, 1f, 7f)

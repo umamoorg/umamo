@@ -25,13 +25,11 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 /**
- * Pins where an artwork operation reads a listed file's art from when the file itself is out of reach.
+ * Verifies where artwork operations read layer art when the listed source file is unavailable:
+ * CMO3 documents use their embedded decomposed layers, other documents fall back to held tiles,
+ * and files on disk are placed by their record's offset.
  *
- * A CMO3 carries the layers the official editor decomposed out of the artist's file, so a relink or a Match
- * Automatically on a CMO3-origin document still has the art to work with on a machine that never had the
- * PSD.  Any other document falls back to the art it holds: a layer a tile binds reads as that tile, a layer
- * no tile binds has no pixels, and the record's rows are what the operation keeps.  A file that is there is
- * placed by its record's offset.  The CMO3 case skips without the corpus sample.
+ * The CMO3 case skips without the corpus sample.
  */
 class SourceReadTest {
 	private val sample: File? = System.getProperty("cmo3.sample")?.let(::File)?.takeIf { it.isFile }
@@ -95,10 +93,9 @@ class SourceReadTest {
 		}
 
 	/**
-	 * A missing file on a document with no CMO3 to fall back to reads as the art the document holds: each
-	 * present row a tile binds takes that tile's pixels at the row's position, which already carries the
-	 * record's offset; a row no tile binds, and a row the file erased, has none; a row the file lost is left
-	 * out; and the operation keeps the record's present rows as its inventory.
+	 * A missing file on a non-CMO3 document reads the art held in the document: bound present rows
+	 * take their tile pixels at the row's already-offset position, unbound or erased rows have no
+	 * pixels, and lost rows are omitted.  The record's present rows stay as the inventory.
 	 */
 	@Test
 	fun aMissingFileOnAnyOtherDocumentReadsTheArtTheDocumentHolds() =

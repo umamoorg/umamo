@@ -8,18 +8,11 @@ import com.pinterest.ktlint.rule.engine.core.api.RuleId
 import org.jetbrains.kotlin.com.intellij.lang.ASTNode
 
 /**
- * Reports display code that reads the pose the session committed.
+ * Reports display code reading a session's committed pose (`pose`, `shownPose`) or importing a committed
+ * gesture stage reader.
  *
- * A scrub previews a pose every frame and commits it once, on release, which is what keeps a drag to one undo
- * step.  A panel that measures at the session's own pose therefore shows the numbers the drag started from while
- * the viewport moves, and nothing fails: it compiles, and it is right whenever nobody is dragging.  The panels
- * measure where the viewport shows the rig instead (`rememberShownPlacement` and `rememberShownPose` in
- * `org.umamo.ui.model`), which follows a scrub, an unkeyed pose, and a gesture.
- *
- * In the display packages it reports a session's `pose` or `shownPose` read, and an import of the stage the
- * viewport's gestures capture at, which holds the committed pose on purpose.  A rule has no types, so a session is
- * a receiver whose name ends in `session`, or the session composition local's `current`.  Nothing is
- * autocorrected: the fix is a different reader, not a different spelling.
+ * Scrubs and gestures preview without committing until release, so panels in [DISPLAY_PACKAGES] must read
+ * `rememberShownPlacement` or `rememberShownPose` instead.  Not autocorrected.
  */
 public class NoCommittedPoseInDisplayRule :
 	Rule(

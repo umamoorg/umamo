@@ -17,17 +17,13 @@ import org.umamo.edit.floatValue
 import kotlin.math.PI
 
 /*
- * The modal transforms' face on the operation settings strip - the half that knows no geometry: the
- * numbers a Grab / Rotate / Scale (or a Vertex Slide) landed with as the strip's typed rows, the
- * parameters those rows mean, and the proportional rows' state.  The registrations that replay a
- * frozen capture through the viewport's world geometry live in :ui (TransformAdjustRegistration.kt in
- * org.umamo.ui.transform) and cannot be here: :edit and :render are siblings over :runtime, and the
- * world-to-base inverse needs :render's evaluator.  The UV editor's registration replays through its own frame
- * alone, so it is beside this file (UvTransformAdjust.kt).
+ * Geometry-free side of the modal transforms' operation settings strip: parameter keys, row builders, and
+ * proportional row state.  The 2D viewport registrations live in :ui (TransformAdjustRegistration.kt in
+ * org.umamo.ui.transform) because they need :render's evaluator.  The UV editor's registration lives in
+ * UvTransformAdjust.kt beside this file.
  *
- * There is no axis-constraint row, for the reason the placement gesture has none: a lock only zeroes
- * one Grab component or pins one Scale factor at 1, so the per-component rows already say it.  A Rotate's
- * Axis row is not a constraint: it names the axis the turn went about, which no other row carries.
+ * Axis locks have no dedicated row because locking only zeroes a Grab component or pins a Scale factor to 1,
+ * which the per-component rows already express.  A Rotate's Axis row is separate: it identifies the turn axis.
  */
 
 /** The widest angle an Angle row accepts, in degrees either way. */
@@ -52,30 +48,23 @@ private const val PROPORTIONAL_SIZE_STEP = 1f
 private const val SLIDE_FACTOR_STEP = 0.01f
 
 /**
- * The numbers one modal transform applies, in the positions' units: a Grab's translation, a Scale's
- * factors, a Rotate's angle, the rest at identity.  During a drag the UI resolves one from each pointer
- * frame; after the commit the operation settings strip shows it as rows and builds one back from them,
- * so the same transform runs from a pointer or a typed value.
+ * Transform parameters applied in the gesture's coordinate space: world space in the 2D viewport (x right,
+ * y world Z up) and display texels in the UV editor (x right, y up).  Depth fields apply only in world space.
  *
- * The positions' space is the gesture's: world space in the 2D viewport (x right, y world Z, up) and display texels
- * in the UV editor (x right, y up).  The depth fields are world-only, read by a turn in the 2D viewport.
+ * For Rotate, Y is the in-plane view axis; X and Z rotate in depth about [pivotDepth] over [depthSurface].
  *
- * A Rotate also names its axis: Y, the view axis, is the in-plane turn, and X or Z rotate the art in depth about the
- * pivot pushed to [pivotDepth], over [depthSurface] (see DepthRotation.kt).  The depth and surface are read only by a
- * turn about X or Z.
- *
- * @property Float        deltaX          The Grab translation's x, in the positions' space (identity 0 for the other
- *   operators).
+ * @property Float        deltaX          The Grab translation's x, in the positions' space (identity 0 for other
+ *                                        operators).
  * @property Float        deltaY          The Grab translation's y, in the positions' space (up: world Z in the 2D viewport).
- * @property Float        factorX         The Scale factor along x, unitless (identity 1 for the other operators).
+ * @property Float        factorX         The Scale factor along x, unitless (identity 1 for other operators).
  * @property Float        factorY         The Scale factor along y, unitless.
- * @property Float        rotationRadians The Rotate angle in the positions' sense (identity 0 for the others); about X
- *   or Z, positive turns the front toward +x or tilts it toward -z.
- * @property RotationAxis rotationAxis    The axis the Rotate turns about (Y, the in-plane turn, for the others).
+ * @property Float        rotationRadians The Rotate angle in the positions' sense (identity 0 for others); about X
+ *                                        or Z, positive turns the front toward +x or tilts it toward -z.
+ * @property RotationAxis rotationAxis    The axis the Rotate turns about (Y for other operators).
  * @property Float        pivotDepth      The pivot's depth along world Y, positive into the screen, in world px.
  * @property DepthSurface depthSurface    How deep the points sit before a turn about X or Z.
  * @property Float        deltaDepth      The Grab's move along world Y, positive into the screen, in world px (identity 0;
- *   read only for points that carry depth, a lattice's).
+ *                                        read only for points that carry depth).
  */
 class TransformGestureParameters(
 	val deltaX: Float,
@@ -161,14 +150,12 @@ object TransformParameterKeys {
  */
 enum class TransformRowSpace {
 	/**
-	 * World units in a 2D viewport: the positions' y runs up and is world Z, shown as the Z axis (the project uses
-	 * Blender's axes, Y into the screen and Z up, and the axis-lock badge says "along Z").
+	 * World units in a 2D viewport: positions' y runs up and is world Z (right-handed, Y into the screen, Z up).
 	 */
 	World,
 
 	/**
-	 * Display texels in the UV editor: the vertical row reads y DOWN, as the page and the placement
-	 * strip's rows do, and the angle's sign flips with it (the flip mirrors a rotation's sense).
+	 * Display texels in the UV editor: the vertical row reads y down, and the angle sign flips to match.
 	 */
 	UvDisplay,
 }
@@ -190,9 +177,8 @@ class ProportionalRows(
 	val connectedOnly: Boolean,
 ) {
 	/**
-	 * The state the rows describe, or null while the flag is off - what the capture's halos re-derive
-	 * from.  The state's radius is [radius] in the gesture space's units; a caller writing it back to the
-	 * session's WORLD radius from another space substitutes its own.
+	 * Returns the proportional state described by these rows, or null when disabled.  Callers writing back
+	 * to the session's world radius from another space substitute their own radius.
 	 *
 	 * @return ProportionalEditState? The state, or null.
 	 */
@@ -219,24 +205,18 @@ class ProportionalRows(
 }
 
 /**
- * The strip's rows for a Grab / Rotate / Scale that landed with [parameters]: the move's two
- * components, the angle in degrees, or the Scale's factors, followed by the proportional rows when the
- * gesture could take weights.  A Rotate that could rotate in depth adds its Axis, Depth, and Surface rows after
- * the angle, whichever axis it landed about, so a turn can be added after the fact as the halo can.  A Vertex
- * Slide has no rows here (see [slideParameters]).  The scale of an envelope has its one factor.
+ * Builds the operation settings strip rows for a committed transform operator.  Vertex Slide has no rows here
+ * (see [slideParameters]).
  *
  * @param MeshOperatorKind           kind            The operator that ran.
  * @param TransformGestureParameters parameters      The numbers it landed with, in the gesture space's units.
  * @param TransformRowSpace          space           The space the rows read in.
  * @param ProportionalRows?          proportional    The proportional rows, or null when the gesture took no
- *   weights (Object mode, a suppressed auto-grab).
- * @param Boolean                    rotatesInDepth  True when the gesture could rotate in depth (a Pose-mode Rotate);
- *   read only for a Rotate.
- * @param Boolean                    movesInDepth    True when the gesture moved points that carry depth (a lattice's);
- *   read only for a Grab.
- * @param Boolean                    scalesUniformly True when the gesture moved a whole bone, whose scale is one
- *   number: the two factors are then one setting shown along both axes, or, when the Scale was locked to an axis, the
- *   one row of that axis; read only for a Scale.
+ *                                                   weights (Object mode, a suppressed auto-grab).
+ * @param Boolean                    rotatesInDepth  True when a Rotate could turn in depth (Pose mode).
+ * @param Boolean                    movesInDepth    True when a Grab moved points that carry depth (a lattice).
+ * @param Boolean                    scalesUniformly True when a Scale moved a whole bone (uniform or axis-locked
+ *                                                   single-number scale).
  * @return List The rows, empty for an operator that has none.
  */
 fun transformParameters(
@@ -405,15 +385,13 @@ fun proportionalRowsOf(parameters: List<OperatorParameter>): ProportionalRows? {
 }
 
 /**
- * Re-derives [transform]'s proportional halos from its frozen positions under the rows' proportional
- * settings, when the rows carry any: the entries' influence and moved sets change with the radius,
- * curve, and flag.  For a rerun over a RETAINED capture, which is no longer live, so rewriting its
- * halos is safe.
+ * Re-derives [transform]'s proportional halos from its frozen positions using the rows' proportional
+ * settings, when present.  Safe only for a retained (non-live) capture.
  *
  * @param ModalTransformCapture transform  The frozen capture.
  * @param List                  parameters The rows, possibly edited.
  * @return ProportionalRows? The rows the halos were derived under, or null when the rows carry none
- *   (the capture is left as it was).
+ *                           (the capture is left as it was).
  */
 fun rederiveProportionalHalos(transform: ModalTransformCapture, parameters: List<OperatorParameter>): ProportionalRows? {
 	val rows = proportionalRowsOf(parameters) ?: return null

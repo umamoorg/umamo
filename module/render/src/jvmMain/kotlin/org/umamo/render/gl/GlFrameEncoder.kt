@@ -53,15 +53,11 @@ private const val FACE_VERTICES = 3
 private const val QUAD_VERTICES = 6
 
 /**
- * The GL implementation of one frame's recorded work.
+ * OpenGL implementation of [FrameEncoder].
  *
- * GL has no command buffer, so "recording" is really "issuing immediately": each call runs against the
- * current context as it arrives.  The encoder shape still earns its keep - it names the target every pass
- * writes and fixes each pipeline's blend up front, both of which read better than the ambient-state
- * idiom - and it is what a Metal backend, which does have command buffers, would map onto directly.
+ * GL has no command buffer, so recorded calls execute immediately against the current context.
  *
- * @param Int emptyVao A bound VAO for the attribute-less draws (grid, axis, image quad); a core profile
- *   requires one even when the shader synthesises positions from gl_VertexID.
+ * @param Int emptyVao Bound VAO for attribute-less draws (core profile requires one for `gl_VertexID` draws).
  */
 internal class GlFrameEncoder(private val emptyVao: Int) : FrameEncoder {
 	override fun beginRenderPass(spec: RenderPassSpec): RenderPassEncoder {
@@ -78,10 +74,8 @@ internal class GlFrameEncoder(private val emptyVao: Int) : FrameEncoder {
 			GL11.glDisable(GL11.GL_SCISSOR_TEST)
 		}
 
-		// The draw-order target rides the pass as its second color attachment, detached from a pass that has
-		// none (an attachment is framebuffer state, and a pass that samples the order must not keep it attached).
-		// Both the attachment and the draw-buffer list persist on the framebuffer, so each is changed only when
-		// the pass needs another value than the target was left with.
+		// Detach the draw-order attachment when unused so passes that sample it never leave it bound.
+		// Track framebuffer state on the target to skip redundant attachment and draw-buffer calls.
 		val order = spec.drawOrderTarget as GlRenderTarget?
 
 		if (order !== target.attachedDrawOrder) {
@@ -94,9 +88,7 @@ internal class GlFrameEncoder(private val emptyVao: Int) : FrameEncoder {
 		}
 
 		if (spec.loadAction == LoadAction.Clear) {
-			// With a scissor set, the clear is confined to the rect too - that is the point: a
-			// bounds-scissored composite layer never pays a full-viewport clear.  The list names the color
-			// target alone first, so the order the art behind already wrote is kept.
+			// Clear only the color attachment so existing draw-order values remain intact.
 			listDrawBuffers(target, both = false)
 			GL11.glClearColor(spec.clearRed, spec.clearGreen, spec.clearBlue, spec.clearAlpha)
 			GL11.glClear(GL11.GL_COLOR_BUFFER_BIT)
@@ -125,15 +117,12 @@ internal class GlFrameEncoder(private val emptyVao: Int) : FrameEncoder {
 	}
 
 	override fun barrier(store: DeformedPositionStore) {
-		// The declared write→read dependency on the position store.  The WSL d3d12/Mesa stack does not order
-		// transform-feedback writes before a later texture-buffer read, and glMemoryBarrier does not cover
-		// feedback writes (they are coherent-pipeline writes), so the full sync is the only reliable fix.
-		// Called only on pose-change frames, so a static pose pays nothing.
+		// Full sync because Mesa/d3d12 does not order transform-feedback writes before texture-buffer reads.
 		GL11.glFinish()
 	}
 
 	override fun endFrame() {
-		// Nothing to submit on GL: the calls already ran.  A command-buffer backend would commit here.
+		// Calls execute immediately on GL.
 	}
 }
 
@@ -142,18 +131,15 @@ internal class GlFrameEncoder(private val emptyVao: Int) : FrameEncoder {
  *
  * @param Int            emptyVao     A bound VAO for the attribute-less draws.
  * @param GlRenderTarget target       The target the pass draws into, whose framebuffer's draw-buffer list the
- *   pipeline binds keep in step with what each program writes.
+ *                                    pipeline binds keep in step with what each program writes.
  * @param Boolean        hasDrawOrder Whether the pass carries a draw-order target as its second draw buffer, which
- *   the art pipelines write and every other pipeline leaves out of its draw-buffer list.
+ *                                    the art pipelines write and every other pipeline leaves out of its draw-buffer list.
  */
 internal class GlRenderPassEncoder(private val emptyVao: Int, private val target: GlRenderTarget, private val hasDrawOrder: Boolean = false) : RenderPassEncoder {
 	private var pipeline: GlRenderPipeline? = null
 	private val current: GlRenderPipeline get() = pipeline ?: error("setPipeline before drawing")
 
-	// Per-program state is re-established only when the program actually switches.  A uniform keeps its value
-	// on the program object across binds, and the renderer passes the same camera / store state for a whole
-	// pass, so re-sending them per draw is wasted work: a run of same-blend drawables would otherwise churn
-	// glUseProgram + blend + samplers + camera every draw.
+	// Re-upload per-program camera and store state only when the program switches.
 	private var cameraApplied = false
 	private var storeStateApplied = false
 
@@ -182,9 +168,7 @@ internal class GlRenderPassEncoder(private val emptyVao: Int, private val target
 		GL20.glUseProgram(glPipeline.program)
 		applyBlend(glPipeline.blend)
 		applyCull(glPipeline.cullBackFaces)
-		// A program with one output must not be given a second draw buffer: what it would write there is
-		// undefined.  So the list follows the pipeline: both buffers for the art programs in an order pass,
-		// the color target alone for everything else.
+		// Include the second draw buffer only for art pipelines inside an order pass.
 		listDrawBuffers(target, both = hasDrawOrder && glPipeline.writesDrawOrder)
 		// Sampler → texture unit is constant per program; -1 for a sampler the program lacks is a no-op.
 		val locations = glPipeline.locations
@@ -417,8 +401,7 @@ internal class GlRenderPassEncoder(private val emptyVao: Int, private val target
 	override fun end() {
 		GL30.glBindVertexArray(0)
 		GL20.glUseProgram(0)
-		// Scissor is per-pass state established in beginRenderPass; dropping it here keeps the
-		// between-pass operations (resolve blits, read-backs) unclipped whatever pass ran last.
+		// Disable scissor so subsequent resolves and read-backs stay unclipped.
 		GL11.glDisable(GL11.GL_SCISSOR_TEST)
 	}
 
@@ -451,8 +434,7 @@ internal class GlRenderPassEncoder(private val emptyVao: Int, private val target
 		GL20.glUniform3f(locations.highlightColor, fragment.highlightRed, fragment.highlightGreen, fragment.highlightBlue)
 		GL20.glUniform1i(locations.drawOrder, fragment.drawOrder)
 		GL20.glUniform1f(locations.orderOpacity, fragment.orderOpacity)
-		// Sent every draw, like the rest of these - a program that does not declare them resolves -1, and
-		// glUniform* with -1 is a defined no-op, so the grid / composite / axis pipelines ignore it.
+		// Uniforms not declared by the active program resolve to -1, which glUniform ignores.
 		GL20.glUniform3f(locations.uvAffineRow0, fragment.uvAffine[0], fragment.uvAffine[1], fragment.uvAffine[2])
 		GL20.glUniform3f(locations.uvAffineRow1, fragment.uvAffine[3], fragment.uvAffine[4], fragment.uvAffine[5])
 		GL20.glUniform1i(locations.useMask, if (fragment.useMask) 1 else 0)
@@ -465,13 +447,9 @@ internal class GlRenderPassEncoder(private val emptyVao: Int, private val target
 }
 
 /**
- * Records the pass-1 deform capture into the shared position store.
+ * Records pass-1 deform capture into the shared position store.
  *
- * One transform-feedback session serves every capture that continues where the last one ended: the store
- * is laid out contiguously in capture order, so the draws append under one begin / end pair, and a capture
- * at any other offset (a mesh the walk skipped, a mesh placed elsewhere) closes the session and opens
- * one at its offset.  Beginning and ending feedback per mesh drains the pipeline on the desktop drivers, so
- * a rig of a thousand meshes pays that drain once per gap instead of once per mesh.
+ * Contiguous captures share one transform-feedback session to avoid per-mesh pipeline drains.
  */
 internal class GlDeformCapturePassEncoder(
 	private val pipeline: GlDeformCapturePipeline,
@@ -527,12 +505,9 @@ internal class GlDeformCapturePassEncoder(
 }
 
 /**
- * Marshals a mesh's per-pose deform uniforms and binds its delta (and, for a warp parent, control-point)
- * texture.
+ * Marshals per-pose deform uniforms and binds the delta (and optional warp control-point) texture.
  *
- * Shared by the pass-2 draw and the pass-1 capture so the two paths cannot diverge: they feed the exact
- * same deform inputs to the exact same DEFORM_GLSL, which is what lets GpuDeformValidationTest's pin on the
- * draw path also stand for the capture path.  Both pass their own reused scratch buffers.
+ * Shared by pass-1 capture and pass-2 draw so both paths feed identical inputs to `DEFORM_GLSL`.
  *
  * @param GlUniformLocations locations           The bound program's uniform locations.
  * @param DeformUniforms     deform              The per-pose deform inputs.
@@ -618,12 +593,8 @@ private fun bindTexture2D(unit: Int, texture: GpuTexture) {
 }
 
 /**
- * Sets the face-culling state for a pipeline.  Applied on every pipeline bind (like blend) because
- * GL cull state is global - a culled drawable's pipeline must not leak culling into the next draw.
- * The front face is CW: corpus rest meshes bake CLOCKWISE in the renderer's Y-negated world space
- * (probed 50933:0 on EricaTamamo), so a culled drawable stays visible at rest and disappears only
- * when a deformation flips it inside-out.  This winding convention is inferred from corpus mesh
- * data, not yet cross-checked against the official editor's own culling render.
+ * Sets face-culling state for a pipeline.  Front faces are clockwise in the renderer's Y-negated
+ * world space, inferred from corpus rest meshes (not yet cross-checked against the official editor).
  *
  * @param Boolean cullBackFaces True to cull back faces; false leaves the mesh double-sided.
  */

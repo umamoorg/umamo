@@ -1,10 +1,8 @@
 package org.umamo.format.cmo3.caff
 
 /**
- * One logical file inside a CAFF archive.  [content] is the fully-decoded payload
- * (de-obfuscated and decompressed); compression/obfuscation describe how it is stored on disk.
- *
- * Holds decoded bytes rather than a file offset.
+ * One logical file inside a CAFF archive.  [content] is the decoded payload; [compression] and
+ * [obfuscated] describe how it is stored on disk.
  *
  * @see <a href="https://docs.umamo.org/format/CMO3.md">CMO3.md §1 FILE TABLE</a>
  */
@@ -33,7 +31,7 @@ public class CaffPreview(
 
 	public companion object {
 		/**
-		 * A NO_PREVIEW placeholder (what real cmo3 files contain).
+		 * Returns a NO_PREVIEW placeholder.
 		 *
 		 * @return CaffPreview The placeholder preview.
 		 */
@@ -43,10 +41,9 @@ public class CaffPreview(
 }
 
 /**
- * An in-memory CAFF archive: header metadata, optional preview, and the ordered file entries.
+ * In-memory CAFF archive: header metadata, optional preview, and ordered file entries.
  *
- * Entry order is significant - the model serializer assigns file paths positionally, and
- * consumers map them by order (e.g. the i-th CImageResource ↔ the i-th imageFileBuf*).
+ * Entry order is significant because consumers match resources positionally.
  *
  * @see <a href="https://docs.umamo.org/format/CMO3.md">CMO3.md §1 Container: CAFF</a>
  */

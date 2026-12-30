@@ -13,10 +13,8 @@ import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 /**
- * Refinement over the shapes that make it hard: a thin rectangle (long boundary edges, every
- * triangle a sliver), an L (a reflex corner), a comb (narrow teeth), and a 10-degree wedge (an input
- * angle no vertex can widen).  Each is checked as a constrained Delaunay triangulation after every
- * added vertex, and at the end for its angles, its limits, and its statistics.
+ * Quality refinement tests on thin rectangles, L shapes, combs, and narrow wedges.  Each case checks
+ * constrained Delaunay validity after every insertion plus final angle, limit, and statistic checks.
  */
 class QualityRefinementTest {
 	@Test
@@ -159,7 +157,7 @@ class QualityRefinementTest {
 		val directionCount = STAR_DIRECTIONS.size / 2
 		val star =
 			DoubleArray(2 * directionCount) { component ->
-				// Integer directions in counterclockwise order, scaled with sqrt alone: no platform's sine can differ.
+				// Integer directions scaled with sqrt only, avoiding platform differences in sin/cos.
 				val direction = component / 2
 				val length = sqrt((STAR_DIRECTIONS[2 * direction] * STAR_DIRECTIONS[2 * direction] + STAR_DIRECTIONS[2 * direction + 1] * STAR_DIRECTIONS[2 * direction + 1]).toDouble())
 				STAR_DIRECTIONS[component] / length

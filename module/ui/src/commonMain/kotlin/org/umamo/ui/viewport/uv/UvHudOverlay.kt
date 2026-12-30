@@ -43,11 +43,8 @@ internal fun UvHudOverlay(
 	val uvOperator by session.activeUvOperator.collectAsState()
 	val axisConstraint by session.axisConstraint.collectAsState()
 	val proportionalEdit by session.proportionalEdit.collectAsState()
-	// The modal status badge (top center): only the INITIATING area shows it - the latch itself names
-	// the area, so the gate is reactive.  An Object-mode latch is a placement gesture: the badge says
-	// so and carries the host-owned drag readout (the snapped delta, angle, or factor, and any overlap
-	// or off-page warning), since the Object overlay that computes it is a sibling and can only reach
-	// this chrome through the host.
+	// Only the initiating area shows the modal status badge.  For an Object-mode placement gesture,
+	// it appends the host-owned drag readout (delta, angle, or factor, plus any overlap warning).
 	val badgeOperator = uvOperator?.takeIf { operator -> operator.areaId == areaId }
 
 	if (badgeOperator != null) {

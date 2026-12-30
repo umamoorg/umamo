@@ -41,14 +41,7 @@ import kotlin.test.assertNull
 import kotlin.test.assertSame
 import kotlin.test.assertTrue
 
-/**
- * Pins Add Bone: the bone is born with one keyform under the selection's nearest common ancestor, named "Bone"
- * (suffixed when taken), with its head at the middle of what the selection carries or on the 2D cursor and its tail
- * straight above it at a tenth of the canvas's shorter side, whatever its parent turns or scales it by; the wrapped
- * items rest where they rested with their keyed motion; with nothing selected it is born on the cursor at the root;
- * the commit is one step that selects the bone, and the strip reruns it with the other head and with an angle
- * parameter, which the next bone is then born with; and only Object mode creates.
- */
+/** Tests Add Bone creation, placement, parenting, wrapping, optional angle parameter, and undo/adjust behavior. */
 class BoneCreationTest {
 	private val parameterId = ParameterId("P")
 	private val cageId = DeformerId("cage")
@@ -92,9 +85,7 @@ class BoneCreationTest {
 		)
 
 	/**
-	 * Two root drawables in the body part, one keyed; a root warp over canvas pixels 300..500 holding a keyed drawable
-	 * and a keyed bone; and a root bone turned 30 degrees and scaled by half again, holding a drawable.  All but the two
-	 * root drawables are in the head part.
+	 * Builds a rig with root drawables, a keyed warp containing keyed children, and a turned, scaled root bone.
 	 *
 	 * @return PuppetModel The model.
 	 */

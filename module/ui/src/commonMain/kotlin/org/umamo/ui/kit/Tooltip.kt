@@ -10,10 +10,7 @@ import org.umamo.ui.theme.LocalUmamoColors
 import org.umamo.ui.theme.LocalUmamoShapes
 import org.umamo.ui.theme.LocalUmamoTypography
 
-/**
- * The widest a tooltip's label runs before it wraps.  A control's name never reaches it; a row's
- * description is a sentence or two, and without the cap it would draw as one line across the window.
- */
+/** Maximum tooltip width before text wraps. */
 private val TOOLTIP_MAX_WIDTH = 280.dp
 
 /**
@@ -32,13 +29,10 @@ private val TOOLTIP_MAX_WIDTH = 280.dp
 expect fun Tooltip(text: String, modifier: Modifier = Modifier, content: @Composable () -> Unit)
 
 /**
- * The tooltip's floating card: a small rounded popover reading like the kit's menus, with the label in the
- * primary text color.  Shared by the desktop [Tooltip] and by every other transient label that should read
- * as a tooltip (the near-cursor notice and the relation-pick badge position one through [modifier]), so no
- * hand-rolled card drifts out of step with it.
+ * The tooltip's floating card, shared by [Tooltip] and other transient labels.
  *
  * @param String   text     The tooltip label.
- * @param Modifier modifier The layout modifier, applied to the card (a caller may position it).
+ * @param Modifier modifier The layout modifier, applied to the card.
  */
 @Composable
 internal fun TooltipCard(text: String, modifier: Modifier = Modifier) {

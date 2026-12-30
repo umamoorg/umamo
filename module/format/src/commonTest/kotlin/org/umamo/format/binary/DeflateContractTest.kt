@@ -6,13 +6,9 @@ import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 /**
- * Pins the DEFLATE seam's contract.  In commonTest, so it also runs against Kotlin/Native.
- *
- * Nothing called [inflateZlib] directly before this, so its best-effort behaviour was untested even
- * though every reader leans on it: a truncated or corrupt stream must yield the bytes recovered so
- * far rather than throwing, which is what lets a partly damaged art file still decode.  The
- * `maximumSize` bound matters just as much — it is the only thing standing between a malicious or
- * corrupt stream and an unbounded allocation.
+ * Tests for the common DEFLATE bridge ([inflateZlib], [deflateZlib], [inflateRawDeflate],
+ * [deflateRawDeflate]): round-trip, truncated/corrupt recovery, the `maximumSize` cap, and
+ * raw-vs-zlib framing.
  */
 class DeflateContractTest {
 	// Compressible, PNG-scanline-ish data: a repeating ramp with enough structure to deflate well.
@@ -27,8 +23,7 @@ class DeflateContractTest {
 
 	@Test
 	fun truncatedStreamRecoversWhatItCan() {
-		// The load-bearing case: a half-supplied stream must not throw, and must not silently yield
-		// nothing either — the recovered prefix is what a damaged file still renders from.
+		// A truncated stream returns its decodable prefix instead of throwing.
 		val recovered = inflateZlib(compressed, 0, compressed.size / 2, raw.size)
 		assertTrue(recovered.isNotEmpty(), "a truncated stream must still recover its decodable prefix")
 		assertTrue(recovered.size < raw.size, "a truncated stream must not somehow produce everything")
@@ -49,7 +44,7 @@ class DeflateContractTest {
 
 	@Test
 	fun respectsTheMaximumSizeBound() {
-		// The guard against a decompression bomb: stop at the stated size, however much is available.
+		// Cap output at maximumSize even when more decompressed bytes remain.
 		assertEquals(1_000, inflateZlib(compressed, 0, compressed.size, 1_000).size, "output is capped at maximumSize")
 		assertContentEquals(raw.copyOfRange(0, 1_000), inflateZlib(compressed, 0, compressed.size, 1_000), "the capped prefix is still correct")
 	}
@@ -70,8 +65,7 @@ class DeflateContractTest {
 
 	@Test
 	fun roundTripsRawDeflateAtEveryCaffLevel() {
-		// Raw (unwrapped) deflate is what a ZIP entry's payload is; CompressOption uses levels 0/1/5.
-		// The trailing-dummy-byte requirement of nowrap mode makes this worth pinning explicitly.
+		// CompressOption uses levels 0, 1, and 5; raw deflate requires nowrap framing.
 		for (level in intArrayOf(0, 1, 5, 9)) {
 			val rawStream = deflateRawDeflate(raw, level)
 			assertContentEquals(raw, inflateRawDeflate(rawStream, 0, rawStream.size, raw.size), "raw deflate round-trip at level $level")
@@ -80,9 +74,7 @@ class DeflateContractTest {
 
 	@Test
 	fun rawDeflateIsExactlyTheZlibStreamWithoutItsFraming() {
-		// If the wrapper ever leaked back into the raw path, the CAFF codec's ZIP framing would be
-		// silently wrong — a ZIP reader does not expect zlib's 0x78 header or its Adler-32 trailer.
-		// Compare at the SAME level (6 == zlib's default), so only the framing differs.
+		// Compare at level 6 (zlib's default) so only the 2-byte header and 4-byte Adler-32 trailer differ.
 		val zlibStream = deflateZlib(raw)
 		val rawStream = deflateRawDeflate(raw, 6)
 		assertEquals(0x78, zlibStream[0].toInt() and 0xFF, "zlib framing starts with the 0x78 CMF byte")

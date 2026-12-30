@@ -9,13 +9,8 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 /**
- * What the editor opens into, and what File > New makes.
- *
- * Three of these pin decisions that are invisible until they are wrong.  A new document must be CLEAN,
- * or the quit guard asks about work nobody did and the first Ctrl+N of a session prompts for nothing.
- * It must carry a canvas, because the viewport, the properties panel, and an export all read one and a
- * 0x0 rig has no frame to draw.  And its raster store must be its own: artwork decodes into whatever
- * store the document hands the import, so a shared one would carry this document's art into the next.
+ * Tests [newBlankDocument]: empty collections, centered non-zero canvas, clean session state, and isolated
+ * raster store.
  */
 class BlankDocumentTest {
 	@Test

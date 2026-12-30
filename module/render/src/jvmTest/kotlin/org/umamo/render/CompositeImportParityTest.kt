@@ -149,17 +149,10 @@ class CompositeImportParityTest {
 	}
 
 	/**
-	 * The DISTINCT non-identity deformer render channel values in [puppet], sorted and rounded.
+	 * Returns sorted distinct non-identity deformer render channel values in [puppet].
 	 *
-	 * A value set rather than a per-deformer join because the two import paths do not share deformer
-	 * ids - MOC3 synthesizes `Deformer<n>` from file order while CMO3 carries the authored id - so
-	 * there is nothing to join on.
-	 *
-	 * DISTINCT rather than a multiset because the two files legitimately store different keyform
-	 * COUNTS for the same rig: baking resamples the grid (one corpus model carries 191 warp keyforms
-	 * in its .cmo3 and 436 in its .moc3).  Multiplicity is therefore not a parity claim; the set of
-	 * authored values is.  That still catches what matters - a path that drops the channels yields an
-	 * empty set, and one that mis-scales a value yields a different member.
+	 * Compares value sets instead of per-deformer joins because MOC3 synthesizes `Deformer<n>` ids
+	 * while CMO3 keeps authored ids, and baking resamples keyform counts.
 	 *
 	 * @param PuppetModel puppet The imported rig.
 	 * @return List<String> Sorted distinct "opacity|multiply|screen" rows.

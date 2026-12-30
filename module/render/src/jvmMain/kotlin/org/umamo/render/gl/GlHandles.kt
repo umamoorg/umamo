@@ -41,15 +41,10 @@ internal class GlMesh(
 ) : GpuMesh
 
 /**
- * A render target: its framebuffer plus whichever attachment backs it.
+ * A render target with its framebuffer and either a texture or a renderbuffer attachment.
  *
- * Exactly one of [colorTexture] / [colorRenderbuffer] is non-zero, chosen by `RenderTargetSpec.sampled`.
- * A renderbuffer is the cheaper write-only surface but cannot be sampled OR read back directly, which is
- * precisely why the flag exists rather than always allocating a texture.
- *
- * The framebuffer's second attachment and its draw-buffer list are framebuffer state that outlives a
- * pass, so the target remembers both and a pass changes them only when it needs other values: a frame
- * that culls nothing, and a pass resumed on the target it left, issue no attachment or draw-buffer call.
+ * Exactly one of [colorTexture] or [colorRenderbuffer] is non-zero, selected by `RenderTargetSpec.sampled`.
+ * Tracks attached draw-order and draw-buffer state to skip redundant framebuffer changes.
  */
 internal class GlRenderTarget(
 	val framebuffer: Int,
@@ -85,15 +80,9 @@ internal class GlDeformedPositionStore(
 ) : DeformedPositionStore
 
 /**
- * Every uniform any of this backend's programs declares, resolved once at pipeline creation.
+ * All uniform locations across this backend's shader programs, resolved once at pipeline creation.
  *
- * One flat set rather than a per-purpose struct, because GL makes it free: `glGetUniformLocation` returns
- * -1 for a uniform a program does not declare (or that its compiler optimised away), and `glUniform*`
- * with -1 is a defined no-op.  So the grid pipeline simply has -1 for every puppet uniform and setting
- * them costs a branch in the driver.
- *
- * Resolving them ONCE here is the point: the renderer previously looked a location up by name on every
- * draw - 36 call sites' worth of string lookups per frame.
+ * Unused uniforms resolve to -1, for which `glUniform*` is a no-op.
  */
 internal class GlUniformLocations(program: Int) {
 	// Per-pass.  viewportSize is the grid and overlay programs' genuine viewport extent; screenTexSize is the

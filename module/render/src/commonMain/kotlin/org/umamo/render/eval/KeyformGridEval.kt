@@ -18,9 +18,7 @@ import org.umamo.runtime.model.ParameterId
 
 /**
  * Samples an art-mesh keyform grid into local (parent-deformer-space) vertex positions:
- * `base + Σ wᵢ·Δᵢ` (interleaved x,y).  Because the corner weights sum to 1, this equals the
- * Umamo C++ Runtime's absolute-keyform blend.  Returns null when the mesh is hidden at
- * these parameters.
+ * `base + Σ wᵢ·Δᵢ` (interleaved x,y).  Returns null when the mesh is hidden at these parameters.
  *
  * @param KeyformGrid grid       The mesh's keyform grid.
  * @param FloatArray  base       The mesh's rest-pose positions.
@@ -38,13 +36,8 @@ internal fun sampleMeshLocal(
 }
 
 /**
- * Blends a mesh's local positions from precomputed corners: `base + Σ wᵢ·Δᵢ`.  Splitting corner selection
- * out of [sampleMeshLocal] lets `preparePose` compute the weights once - backend-neutrally - and feed both
- * the CPU apply path and the GPU shader the same corner set.
- *
- * A null [grid] is an UNKEYED drawable, not an error: it contributes no deltas, so the result is the rest
- * mesh.  An unkeyed drawable is a normal state - a freshly created one, or one whose last keyform axis was
- * just removed - and it has to render, or the rigger cannot see the thing they are about to key.
+ * Blends a mesh's local positions from precomputed corners: `base + Σ wᵢ·Δᵢ`.  A null [grid]
+ * represents an unkeyed drawable and returns the rest mesh unchanged.
  *
  * @param KeyformGrid?       grid    The mesh's keyform grid, or null when the drawable is unkeyed.
  * @param FloatArray         base    The mesh's rest-pose positions (interleaved x,y).

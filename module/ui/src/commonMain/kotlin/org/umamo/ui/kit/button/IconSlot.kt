@@ -17,14 +17,10 @@ import org.umamo.ui.theme.UmamoIcon
 import org.umamo.ui.theme.drawIcon
 
 /**
- * A labeled glyph whose gesture the caller owns: a themed icon centered in a fixed-size box, carrying the
- * accessible name and (by default) the matching hover tooltip.  This is [IconButton]'s sibling for the
- * slots that cannot be an [IconButton] - a tree row's eye, its selectable pointer, a disclosure chevron -
- * because they consume their own press so the whole-row selection handler skips them, and they must not
- * take keyboard focus off a row the very edit beside them can dispose.
+ * A themed glyph centered in a fixed-size box with an accessible name and optional hover tooltip.
  *
- * Both live here so the kit's label contract has one neighborhood rather than two: a control's accessible
- * name doubles as its hover label, and passing one string to both keeps them in lockstep.
+ * Used in slots whose caller owns the press gesture and must avoid taking keyboard focus (for example,
+ * tree-row toggles and disclosure chevrons).
  *
  * @param UmamoIcon icon               The glyph to draw.
  * @param String    contentDescription The accessible name (the face is only a glyph).
@@ -32,9 +28,8 @@ import org.umamo.ui.theme.drawIcon
  * @param Modifier  modifier           Applied to the sized face, so the caller's gesture covers the whole slot.
  * @param DpSize    slotSize           The hit box; set it equal to [glyphSize] for a bare inline glyph.
  * @param Dp        glyphSize          The drawn glyph size inside the box.
- * @param String    hoverLabel         The tooltip text, defaulting to [contentDescription].  A slot sitting
- *   beside its own visible text passes "" to keep the accessible name without a hover card that only
- *   repeats what is already on screen.
+ * @param String    hoverLabel         The tooltip text, defaulting to [contentDescription].  Pass "" when
+ *                                     adjacent visible text already labels the slot.
  */
 @Composable
 fun IconSlot(
@@ -46,9 +41,7 @@ fun IconSlot(
 	glyphSize: Dp = 16.dp,
 	hoverLabel: String = contentDescription,
 ) {
-	// Unlike IconButton, the caller's modifier rides on the FACE rather than the tooltip wrapper: here it
-	// carries the gesture, which has to cover the slot's hit box exactly.  The wrapper sizes to the face,
-	// so the hover region matches either way.
+	// Apply the caller's modifier to the face box so its gesture covers the exact hit box.
 	Tooltip(text = hoverLabel) {
 		Box(
 			modifier =

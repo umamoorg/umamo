@@ -22,20 +22,17 @@ import org.umamo.runtime.model.PartId
 import org.umamo.runtime.model.PuppetModel
 
 /*
- * The one write path behind a relation field - its list, its eyedropper, and its context menu - and Copy to Selected.
- * A parent deformer is bound keeping the object where it rests (Rehome.kt), so this sits beside the other
- * keep-in-place lowerings.  Every write reads the live model: a pick resolves long after it was armed, and the panel
- * stays editable in between.
+ * Shared write path for relation fields (list, eyedropper, and context menu) and Copy to Selected.  Reads the live
+ * model on write because eyedropper picks resolve asynchronously.  Lives here because parent-deformer binding keeps
+ * objects at rest (Rehome.kt).
  */
 
 /** The notice Copy to Selected raises for the selected objects the binding was refused for. */
 private const val COPY_SKIPPED_NOTICE = "notice.relation.copySkipped"
 
 /**
- * Binds [slot] to [target] as one undo step: a single relation takes [target] as its object (null clears it), a mask
- * list adds it, and a mask row only unbinds (a target changes nothing there).  A binding the slot does not admit, or
- * one it already holds, records nothing.  A parent deformer's binding registers Keep in Place on the operation strip
- * in [areaId].
+ * Binds [slot] to [target] (or clears it when null) as one undo step.  Invalid or unchanged bindings record nothing.
+ * Parent-deformer bindings register Keep in Place on the operation strip in [areaId].
  *
  * @param RelationSlot     slot   The relation.
  * @param SelectionTarget? target The object to bind, or null to unbind.
@@ -76,11 +73,8 @@ internal fun EditorSession.bindRelation(slot: RelationSlot, target: SelectionTar
 }
 
 /**
- * Gives the selected objects of [slot]'s owner's kind the binding the owner holds, as one undo step: Its parent part
- * or its parent deformer (an unbound one included), or a mask row's entry added to each one's masks.  An object that
- * already holds it is passed over; one the binding is refused for (it would nest inside itself, or it takes no such
- * mask) is skipped, and one notice says how many were.  A parent deformer's copy keeps every object where it rests and
- * registers Keep in Place on the operation strip in [areaId].  A whole mask list copies nothing.
+ * Copies [slot]'s binding onto every selected object of the same owner kind as one undo step.  Refused peers are
+ * skipped with a notice; parent-deformer copies keep objects at rest and register Keep in Place in [areaId].
  *
  * @param RelationSlot slot   The relation, on the object whose binding is copied.
  * @param String?      areaId The area the strip should show in, or null for nowhere.
@@ -189,8 +183,7 @@ private fun EditorSession.bindParentDeformer(owner: SelectionTarget, deformerId:
 }
 
 /**
- * Commits [owner]'s masks as [changed] holds them, through the edit its kind's masks have, so the step carries the
- * same label the field's own edits do.  Nothing is recorded when [changed] is the model as it is.
+ * Commits [owner]'s updated masks from [changed], or does nothing when [changed] is identical to the current model.
  *
  * @param SelectionTarget owner   The drawable or part.
  * @param PuppetModel     changed The model with the masks changed.

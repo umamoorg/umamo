@@ -27,14 +27,8 @@ import kotlin.test.Test
 import kotlin.test.assertTrue
 
 /**
- * Proves the GPU renderer re-uploads an edited UV array in place so the textured art actually
- * resamples - the UV editor's live-preview and commit path.  Renders a quad sampling the LEFT (red)
- * half of a two-color atlas into an offscreen FBO, retargets its UVs at the RIGHT (green) half via
- * [PuppetRenderer.updateModel] with the positions, indices, and keyforms untouched by reference
- * (exactly the shape a withMeshUvs edit produces, so the uvs-only tier runs - not the structural
- * re-upload), re-renders, and asserts the drawn art flipped color without moving.
- *
- * Self-skips in a display-less environment (no GL context), like [GeometryReuploadTest].
+ * Verifies [PuppetRenderer.updateModel] re-uploads edited UV arrays in place without rebuilding
+ * positions or indices, resampling the texture without moving geometry.  Skips without a GL context.
  */
 class UvReuploadTest {
 	private val viewportSize = 200
@@ -45,7 +39,7 @@ class UvReuploadTest {
 	private val quadPositions = floatArrayOf(-60f, -60f, 60f, -60f, -60f, 60f, 60f, 60f)
 	private val quadIndices = intArrayOf(0, 1, 2, 1, 3, 2)
 
-	// The atlas halves, sampled with a safe margin so the NEAREST lookup never straddles the color seam.
+	// Sampled away from the center seam so NEAREST filtering never straddles both halves.
 	private val leftHalfUvs = floatArrayOf(0.05f, 0.95f, 0.45f, 0.95f, 0.05f, 0.05f, 0.45f, 0.05f)
 	private val rightHalfUvs = floatArrayOf(0.55f, 0.95f, 0.95f, 0.95f, 0.55f, 0.05f, 0.95f, 0.05f)
 
@@ -76,8 +70,7 @@ class UvReuploadTest {
 				blendMode = BlendMode.Normal,
 				maskedBy = emptyList(),
 				mesh = DrawableMesh.withLocalEqualToCanvas(quadPositions.copyOf(), leftHalfUvs.copyOf(), quadIndices),
-				// A single zero-delta keyform so the drawable is "keyed" (an unkeyed drawable is skipped
-				// by the renderer); the base mesh alone drives its shape.
+				// Single zero-delta keyform so the drawable is keyed while the base mesh drives its shape.
 				geometryGrid =
 					KeyformGrid(
 						listOf(KeyformAxis(paramA, floatArrayOf(0f))),
@@ -96,9 +89,11 @@ class UvReuploadTest {
 	}
 
 	/**
-	 * The same model with the probe's UVs retargeted at the green half - positions, indices, and
-	 * keyforms shared by reference, the exact shape withMeshUvs produces, so only the uvs-only tier
-	 * may run.
+	 * Returns [source] with the probe's UVs retargeted to the green half, sharing positions, indices,
+	 * and keyforms by reference so only the UV-upload tier runs.
+	 *
+	 * @param PuppetModel source Original model.
+	 * @return PuppetModel UV-updated model.
 	 */
 	private fun uvShiftedModel(source: PuppetModel): PuppetModel {
 		val drawable = source.drawables.single()
@@ -206,7 +201,13 @@ class UvReuploadTest {
 		return ArtColorStats(count, (sumRed / count).toFloat(), (sumGreen / count).toFloat(), (sumX / count).toFloat(), (sumY / count).toFloat())
 	}
 
-	/** Reads the bound framebuffer's RGBA pixels into a fresh buffer (bottom-up rows; consistent A vs B). */
+	/**
+	 * Reads the bound framebuffer's RGBA pixels (bottom-up rows).
+	 *
+	 * @param Int width  Framebuffer width in pixels.
+	 * @param Int height Framebuffer height in pixels.
+	 * @return ByteBuffer Read pixel buffer.
+	 */
 	private fun readPixels(width: Int, height: Int): ByteBuffer {
 		val buffer = BufferUtils.createByteBuffer(width * height * 4)
 		GL11.glReadPixels(0, 0, width, height, GL11.GL_RGBA, GL11.GL_UNSIGNED_BYTE, buffer)
@@ -214,7 +215,13 @@ class UvReuploadTest {
 		return buffer
 	}
 
-	/** Creates and binds an RGBA8 offscreen framebuffer to render the puppet into for read-back. */
+	/**
+	 * Creates and binds an RGBA8 offscreen framebuffer.
+	 *
+	 * @param Int width  Framebuffer width in pixels.
+	 * @param Int height Framebuffer height in pixels.
+	 * @return Int GL framebuffer handle.
+	 */
 	private fun createColorFbo(width: Int, height: Int): Int {
 		val framebuffer = GL30.glGenFramebuffers()
 		GL30.glBindFramebuffer(GL30.GL_FRAMEBUFFER, framebuffer)

@@ -35,8 +35,8 @@ internal enum class SourceReadOrigin {
  * @property Long?            lastModified The file's modification time when read, or null when it did not come from the file.
  * @property SourceReadOrigin origin       Where the art came from.
  * @property List?            inventory    The inventory the operation must keep for the file, or null to take the art's own: a
- *   read of the document's tiles keeps the record's rows as they are, since those tiles carry no hashes or review flags of
- *   their own to rewrite them with.
+ *                                         read of the document's tiles keeps the record's rows as they are, since those tiles carry no hashes or review flags of
+ *                                         their own to rewrite them with.
  */
 internal class SourceRead(
 	val art: SourceArt,
@@ -47,10 +47,7 @@ internal class SourceRead(
 )
 
 /**
- * A listed file read from [path] and placed on the document canvas by its record's offset - the ONE
- * way a listed file's disk read reaches an operation, so the reload, the relink, and the match all see
- * its layers in the frame the drawables and the inventory share.  A file that shares the document's
- * frame (offset zero) comes back as read.
+ * Reads a listed source from [path] and places its art on the document canvas using [source]'s offset.
  *
  * @param ArtSource source The listed file, for its offset.
  * @param String    path   The path to read.
@@ -63,14 +60,13 @@ internal suspend fun readListedArtworkAt(source: ArtSource, path: String): ReadA
 }
 
 /**
- * One listed file's art the way every operation over it reads it: from disk when the file is there and
- * reads, else from what the document holds for it - a CMO3's decomposed layer PNGs, then the document's
- * own tiles.  The fallbacks already sit on the document canvas, so neither is placed again.
+ * Reads a listed source's art from disk when available, falling back to the CMO3's decomposed layer PNGs and
+ * then to the document's own tiles.  The fallbacks are already in document canvas coordinates.
  *
- * @param PuppetDocument     puppetDocument The open document the file is listed on, for its CMO3 and its pixels.
- * @param PuppetModel        model          The session's model as it stands, for the tiles the file's layers bind.
+ * @param PuppetDocument     puppetDocument The open document the file is listed on.
+ * @param PuppetModel        model          The session's current model.
  * @param ArtSource          source         The listed file.
- * @param SourceFilePresence presence       The file-presence probe; the app's logged okio probe by default.
+ * @param SourceFilePresence presence       The file-presence probe.
  * @return SourceRead? The art and where it came from, or null when nothing could be read.
  */
 internal suspend fun readSourceArt(

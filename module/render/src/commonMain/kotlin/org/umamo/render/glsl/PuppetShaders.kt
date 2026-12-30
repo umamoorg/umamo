@@ -1,18 +1,11 @@
 package org.umamo.render.glsl
 
-// The puppet render programs' GLSL, shared by the GL-family backends.
-//
-// Each builder returns a READY-TO-COMPILE source: the preamble is already applied and there is no
-// `trimIndent()` left for a caller to remember, so no call site can trim a source differently from
-// another.
-//
-// Metal shares none of this; see GlslDialect.
+// Puppet render GLSL builders, shared by GL-family backends.  Each returns ready-to-compile source
+// with the dialect header prepended.
 
 /**
- * The live-render vertex shader: deforms via [DEFORM_GLSL]'s `deformWorld`, then projects.
- *
- * The deform body is shared with the pass-1 capture shader and the GPU-vs-CPU validation test, so
- * all three exercise identical math rather than three hand-kept copies.
+ * Live-render vertex shader: deforms via [DEFORM_GLSL]'s `deformWorld`, then projects.
+ * Shared with the pass-1 capture shader and GPU-vs-CPU validation tests.
  *
  * @param GlslDialect dialect The target flavor.
  * @return String The ready-to-compile source.
@@ -42,10 +35,8 @@ internal fun puppetVertexShader(dialect: GlslDialect): String =
  *
  * @param GlslDialect dialect The target flavor.
  * @return String The ready-to-compile source.
- * @warning The [GlslDialect.Es300] output is NOT compilable as-is: `samplerBuffer` is GLES 3.2, and the
- *   Android baseline is 3.0.  Making it portable means repacking the shared position buffer as a regular
- *   2D texture indexed `(i % width, i / width)`.  The parameter is accepted here so the seam exists, not
- *   because ES works today.
+ * @warning The [GlslDialect.Es300] output does not compile as-is because `samplerBuffer` requires
+ *          GLES 3.2; ES 3.0 needs a 2D texture indexed `(index % width, index / width)`.
  */
 internal fun puppetStoreVertexShader(dialect: GlslDialect): String =
 	glslHeader(dialect) +
@@ -72,26 +63,14 @@ internal fun puppetStoreVertexShader(dialect: GlslDialect): String =
 		"}\n"
 
 /**
- * The shared puppet fragment shader: samples the bound art texture through the stored-to-sampled uv
- * affine (or a flat color), applies the clip mask, tints the selection highlight, and writes
- * PREMULTIPLIED alpha (`rgb * alpha, alpha`) - which is why every blend mode's source factor is `GL_ONE`.
+ * Shared puppet fragment shader: samples the atlas (or flat color), applies the clip mask and
+ * selection highlight, and writes premultiplied alpha (`rgb * alpha, alpha`).
  *
- * A linear art texture is filtered in-shader, in premultiplied space: four `texelFetch` taps, each
- * weighted by its own coverage, then converted back to straight color for the tint math.  Art is stored
- * straight, and the hardware filter averages straight colors, so an alpha edge takes on whatever color
- * the neighboring transparent texels hold - black on every CMO3 layer image, and on any page composed
- * from them - as a dark, texel-stepped fringe.  Because the taps bypass the sampler, the shader applies
- * the texture's wrap itself, told by the `atlasTransparentBorder` flag; a nearest texture reads one
- * texel, where the two color spaces agree, so it keeps the hardware lookup.  A port must keep this
- * filter rather than trade it back for a plain `texture()` call.
- *
- * The mask is sampled by `gl_FragCoord.xy / screenTexSize` - screen space, with the divisor the mask
- * texture's ALLOCATED size (equal to the viewport size only when the texture is exactly viewport-sized;
- * side targets are grow-only, so it is usually the high-water capacity).  The coverage pass renders at
- * the same origin-anchored viewport, so fragment (x, y) reads coverage texel (x, y) exactly.  That is
- * self-consistent under either framebuffer origin convention (GL's bottom-left, Metal's top-left) and so
- * needs no per-dialect flip; it only holds while the mask pass and this pass share a convention, which a
- * port must keep true.
+ * Linear textures are filtered in premultiplied space via four `texelFetch` taps, then divided back
+ * to straight color before tinting; hardware filtering would bleed transparent texels' black RGB
+ * into alpha edges.  Because `texelFetch` bypasses the sampler, wrap is handled via
+ * `atlasTransparentBorder`.  The mask is sampled at `gl_FragCoord.xy / screenTexSize`, where
+ * `screenTexSize` is the mask target's allocated capacity.
  *
  * @param GlslDialect dialect The target flavor.
  * @return String The ready-to-compile source.

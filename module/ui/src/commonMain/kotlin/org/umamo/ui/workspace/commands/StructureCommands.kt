@@ -18,9 +18,8 @@ import org.umamo.ui.transform.deleteSelectionKeepingRest
 import org.umamo.ui.transform.setParentKeepingRest
 
 /**
- * The commands that change what the rig is made of from the object selection: Delete, which removes the selected
- * drawables and unwraps the selected warps and bones, and the Parent family, which puts the selection under the
- * active deformer or under none, or binds its art to its bones.  Each leaves what it touches where it rests.
+ * Registers object-structure commands: Delete, Parent pie, Set Parent, bone binding, and Clear Parent.  Each keeps
+ * affected items at their rest positions.
  *
  * @param EditorSession? editorSession The open document's session, or null (every command then no-ops).
  * @param CommandRouting routing       The hovered-area resolver, read at dispatch for the area a strip shows in.

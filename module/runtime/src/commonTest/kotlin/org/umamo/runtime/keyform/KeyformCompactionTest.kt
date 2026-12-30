@@ -21,14 +21,9 @@ import kotlin.test.assertSame
 import kotlin.test.assertTrue
 
 /**
- * Pins exact-only compaction and, most importantly, that compaction and refinement are MUTUAL INVERSES
- * bit-for-bit.
- *
- * That property is the whole basis for compacting an imported rig: a key is dropped only when the stored
- * form is bit-equal to the blend of its neighbours, and refinement restores it by evaluating the very same
- * FormInterpolator expression on the very same inputs, so IEEE-754 determinism does the rest.  It is a
- * theorem about shared code, not about tolerance - which is why this file asserts equality exactly, while
- * KeyformGridAlgebraTest's arbitrary key insertion may only assert to a bound.
+ * Tests exact-only compaction and verifies that compaction and refinement are bit-exact mutual
+ * inverses.  Both share the same FormInterpolator expression, so IEEE-754 determinism guarantees
+ * exact restoration (unlike arbitrary key insertion in KeyformGridAlgebraTest).
  */
 class KeyformCompactionTest {
 	private val angleX = ParameterId("ParamAngleX")
@@ -103,8 +98,8 @@ class KeyformCompactionTest {
 	}
 
 	/**
-	 * A flag track drops constant AXES but never an interior key: a flag snaps to the floor cell instead
-	 * of blending, so "equal to the blend of its neighbours" is not a sound drop test for one.
+	 * A flag track drops constant axes but keeps interior keys: flags snap to the floor cell instead
+	 * of blending, so the neighbor-blend drop test does not apply.
 	 */
 	@Test
 	fun aFlagTrackKeepsItsInteriorKeys() {
@@ -122,17 +117,15 @@ class KeyformCompactionTest {
 	}
 
 	/**
-	 * Two ADJACENT interpolable keys are the trap the greedy pass falls into: the first key's drop is
-	 * justified against a neighbour that itself drops next, and refinement then rebuilds the first from
-	 * the surviving endpoints - a different IEEE-754 rounding sequence.  The values below are a concrete
-	 * float32 case where that direct rebuild differs by an ULP (found by exhaustive search), so this test
-	 * fails against an unverified greedy drop pass.
+	 * Two adjacent interpolable keys catch an unverified greedy pass: dropping the first against a
+	 * neighbor that also drops next rebuilds it via a different IEEE-754 rounding sequence.  These
+	 * float32 values differ by an ULP under a direct rebuild.
 	 */
 	@Test
 	fun adjacentInterpolableKeysStayMutualInverses() {
 		val v0 = scalar(0.102f)
 		val v3 = scalar(0.1014f)
-		// Constructed to make the greedy pass drop key 1 (against 0 and 3) and then key 3 (against 0 and 4).
+		// Constructed so the greedy pass drops index 1 (against 0 and 2) and then index 2 (against 0 and 3).
 		val v2 = ChannelValueInterpolator.interpolate(v0, v3, 0.75f)
 		val v1 = ChannelValueInterpolator.interpolate(v0, v2, 1f / 3f)
 		val original =
@@ -161,7 +154,7 @@ class KeyformCompactionTest {
 	fun aNonSpanningConstantAxisIsNeverDroppedOrLifted() {
 		val spans: (KeyformAxis) -> Boolean = { axis -> axis.keys.first() <= -1f && axis.keys.last() >= 1f }
 
-		// Constant along a NON-spanning sole axis: kept as-is, because poses below 0.5 read the static.
+		// Constant along a non-spanning sole axis: kept as-is, because poses below 0.5 read the static.
 		val gated = track(floatArrayOf(0.5f, 1f), floatArrayOf(0.4f, 0.4f))
 		val gatedResult = gated.compacted(ChannelValueInterpolator, axisSpansRange = spans)
 		assertSame(gated, assertIs<CompactionResult.Reduced<ChannelValue>>(gatedResult).grid)
@@ -275,8 +268,7 @@ class KeyformCompactionTest {
 
 		val compacted = model.withChannelsCompacted()
 
-		// The glue IS rewritten here - its track lifts to a static - so this is the rewrite that must
-		// carry the id, not a pass-through that trivially would.
+		// The glue is rewritten here when its track lifts to a static, so it must carry the id.
 		assertEquals(0.4f, compacted.glues.single().intensity, "the spanning constant lifted")
 		assertEquals("Glue__ArtMesh48__ArtMesh49", compacted.glues.single().id)
 	}
@@ -355,9 +347,8 @@ class KeyformCompactionTest {
 	}
 
 	/**
-	 * THE invariant: compact, then refine back onto the original key set, and every stored value is
-	 * bit-identical to what it was.  This is the property an importer's compaction pass and an exporter's
-	 * union bake both rest on.
+	 * Compacting and refining back onto the original key set restores every stored value
+	 * bit-identically.
 	 */
 	@Test
 	fun compactionAndRefinementAreMutualInverses() {
@@ -395,9 +386,8 @@ class KeyformCompactionTest {
 	}
 
 	/**
-	 * Refinement is span-clamped: a union key outside a track's own key span is NOT inserted.  Widening the
-	 * span would resurrect a track its author keyed to fall out of range - the toggle-part pattern - which
-	 * is a change to the rig, not a change in precision.
+	 * Refinement is span-clamped: union keys outside a track's own key span are not inserted, so
+	 * tracks keyed to fall out of range keep their fallback behavior.
 	 */
 	@Test
 	fun refinementNeverWidensAnExistingSpan() {

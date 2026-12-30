@@ -21,10 +21,8 @@ import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 /**
- * Pins the 2D viewport's lattice hover through the overlays themselves: the free pointer publishes the lattice a
- * click there would take, for its own area alone, only when it changes, passing a locked warp over; a press, a
- * gesture, another area's gesture, and leaving the mode clear it; and Pose mode's overlay hovers the idle lattices
- * the same way.  The stub answers the lattice pick from each area's stack, whatever the point.
+ * Pins 2D viewport lattice hover publishing in Object and Pose modes.  The stub answers lattice picks from per-area
+ * stacks regardless of pointer position.
  */
 @OptIn(ExperimentalTestApi::class)
 class LatticeHoverGestureTest {
@@ -123,9 +121,7 @@ class LatticeHoverGestureTest {
 			val fixture = mountGizmoOverlays(latticeRigSession(listOf(SelectionTarget.Deformer(LATTICE_RIG_BODY))))
 			fixture.service.deformerStackByArea[LEFT_AREA] = listOf(LATTICE_RIG_HEAD)
 			moveIn(LEFT_AREA, listOf(pointA))
-			// Edit mode publishes no lattice layer, so the renderer's picks answer nothing there; the stub answers
-			// whatever it holds, so the case empties it the way the renderer would.  The Edit overlay mounts under the
-			// resting pointer and looks once, which then finds nothing and publishes nothing.
+			// Clear the stub to match the renderer, which publishes no lattice layer in Edit mode.
 			fixture.service.deformerStackByArea[LEFT_AREA] = emptyList()
 
 			fixture.session.toggleEditMode()

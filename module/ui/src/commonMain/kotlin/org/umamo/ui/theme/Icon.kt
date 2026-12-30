@@ -12,9 +12,7 @@ import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.graphics.vector.PathParser
 
 /**
- * The bundled icon set.  Despite the name there is no CompositionLocal here yet; it is a shared
- * top-level value referenced directly (for example LocalUmamoIcons.reset), kept so a per-theme
- * override can layer on later without touching call sites.
+ * The bundled icon set, exposed as a top-level value referenced directly (e.g. `LocalUmamoIcons.reset`).
  */
 val LocalUmamoIcons =
 	UmamoIcons(
@@ -469,12 +467,8 @@ sealed interface IconStyle {
 }
 
 /**
- * One paint layer of an icon: a parsed path, how it is painted, and its opacity relative to the tint
- * color the caller draws with.  Opacity is what carries a two-tone icon's contrast (Blender's icon set
- * encodes its dark/light pairing as a full-strength layer over a muted one), so both tones derive from
- * the single caller color and follow the theme automatically.  A layer may instead carry its OWN
- * color for genuinely multi-color art (the 2D cursor's red / blue axis stubs), overriding the caller
- * tint for that layer only; theme-following icons leave it null.
+ * One paint layer of an icon.  Two-tone icons encode contrast via [opacity] over the caller's tint;
+ * multi-color art (such as [UmamoIcons.cursor2d]) sets an explicit [color] instead.
  *
  * @param Path      path    The parsed vector outline.
  * @param IconStyle style   Fill-versus-stroke descriptor used when drawing.
@@ -613,7 +607,7 @@ private fun simpleIcon(pathData: String): UmamoIcon =
  * @param String pathData SVG "d" attribute contents; may hold several "M..." subpaths.
  * @param Float  opacity  The source path's fill-opacity (1 = the highlight layer).
  * @param Color? color    The layer's own paint color, overriding the caller's tint; null to follow it (the
- *   default for every theme-following layer).
+ *                        default for every theme-following layer).
  * @return IconLayer The layer ready to compose into a [compositeIcon].
  */
 private fun compositeIconLayer(pathData: String, opacity: Float = 1f, color: Color? = null): IconLayer =

@@ -51,11 +51,11 @@ private val ASPECT_LOCK_GUTTER = 24.dp
  * @param Boolean                  enabled           Whether the fields and the lock accept input; disabled, they only show the values.
  * @param Boolean                  uniform           Whether the two fields are one number, always equal, with the lock held on.
  * @param Function                 onCommit          Called with the new (first, second) values: a typed value, a chevron step, or a
- *   scrub's release.  The field not edited passes its value through, or its locked partner value.
+ *                                                   scrub's release.  The field not edited passes its value through, or its locked partner value.
  * @param Function?                onPreview         Called with the (first, second) values on each frame of a scrub, or null when
- *   only the fields show the scrub until its release commits.
+ *                                                   only the fields show the scrub until its release commits.
  * @param Function?                onScrubCancel     Called when a scrub is cancelled, after both fields fell back to their
- *   values, or null with nothing to put back.
+ *                                                   values, or null with nothing to put back.
  */
 @Composable
 fun AspectLockFieldPair(
@@ -105,8 +105,7 @@ fun AspectLockFieldPair(
 	}
 	val shownPair = scrubbedPair ?: FieldPairValues(firstValue, secondValue)
 	// The lock overlays the gutter the rows reserve, so the fields shrink by exactly the lock's width while the
-	// label column keeps its half of the FULL row width - that is what keeps the pair lined up with the plain
-	// rows above and below it.
+	// label column keeps its half of the full row width - that keeps the pair lined up with adjacent rows.
 	Box(modifier = Modifier.fillMaxWidth()) {
 		FieldStack(
 			listOf(
@@ -214,7 +213,7 @@ fun AspectLockFieldPair(
 internal fun wholeValueOf(value: Float, range: IntRange): Int = value.roundToInt().coerceIn(range)
 
 /**
- * The value an [AspectLockFieldPair] gives the field NOT edited when the other becomes [editedValue].
+ * The value an [AspectLockFieldPair] gives the field not edited when the other becomes [editedValue].
  *
  * Locked, the partner scales by the magnitude of the edited field's factor and keeps its own sign, so each
  * axis keeps its own mirror: a scale pair of (-1, 1) edited to (2, ?) becomes (2, 2), not (2, -2).

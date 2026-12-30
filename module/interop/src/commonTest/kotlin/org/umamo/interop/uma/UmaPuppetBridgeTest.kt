@@ -41,9 +41,8 @@ import kotlin.test.assertFailsWith
 import kotlin.test.assertTrue
 
 /**
- * Pins the puppet entry's bridge in both directions (docs/format/UMA.md §4) on synthetic models: every
- * structure field away from its default and every enum value survives a save exactly, and defaults stay out of
- * the file.  The shapes the flat schema cannot enforce are the format layer's (UmaPuppetShapeTest).
+ * Pins the puppet entry bridge (docs/format/UMA.md §4) on synthetic models: non-default fields and enum
+ * values round-trip verbatim, and defaults are omitted.
  */
 class UmaPuppetBridgeTest {
 	private val writer = UmaWriterInfo("Umamo", "test")
@@ -198,8 +197,7 @@ class UmaPuppetBridgeTest {
 	}
 
 	/**
-	 * The comparer the round trips rest on does see a single flipped bit, a renamed object, and a reordered
-	 * list, so an empty result means something.
+	 * Verifies the comparer detects single-bit changes, renames, and reordering.
 	 */
 	@Test
 	fun comparerSeesSmallDifferences() {

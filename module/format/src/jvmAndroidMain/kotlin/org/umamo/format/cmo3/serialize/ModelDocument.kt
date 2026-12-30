@@ -6,12 +6,8 @@ import org.jdom.ProcessingInstruction
 import org.umamo.format.cmo3.xml.XmlCodec
 
 /**
- * The parsed model document (main.xml): the `<root>` graph plus its `<?version?>`/`<?import?>`
- * processing instructions, with navigable views over the shared pool and the main root.
- *
- * It wraps the live JDOM [document], so [write] re-emits it byte-identically while unmodified.  The
- * serializer model: `<root>` holds a `<shared>` pool of referenceable objects (each `xs.id`/`xs.idx`)
- * and a `<main>` root; uses reference each def via `xs.ref`.
+ * The parsed model document (`main.xml`): `<root>` with its `<shared>` pool (`xs.id`/`xs.idx`,
+ * referenced via `xs.ref`), `<main>` root, and `<?version?>`/`<?import?>` processing instructions.
  *
  * @see <a href="https://docs.umamo.org/format/CMO3.md">CMO3.md §3 Payload: main.xml</a>
  */
@@ -83,10 +79,9 @@ public class ModelDocument private constructor(
 	public fun versionOf(className: String): Int? = versions[className]
 
 	/**
-	 * Re-emits the document to bytes.  Byte-identical to the source while the underlying JDOM is
-	 * unmodified (verbatim fallback); reflects edits once the typed layer mutates [document].
+	 * Re-emits the document as UTF-8 XML bytes in the editor's format.
 	 *
-	 * @return ByteArray UTF-8 XML in the editor's exact format.
+	 * @return ByteArray UTF-8 XML bytes.
 	 */
 	public fun write(): ByteArray = XmlCodec.write(document)
 

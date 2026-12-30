@@ -16,33 +16,21 @@ import kotlin.math.ceil
 import kotlin.math.floor
 
 /*
- * The placement gizmo's page-space bookkeeping: the mesh reach each tile must keep clear, the
- * footprint a placement occupies on its page, and the two regions a collision is made of.
+ * Page-space bookkeeping for the placement gizmo: per-tile mesh reach reserves, placement footprints,
+ * and asymmetric collision regions.
  *
- * A collision is asymmetric and exact on both sides.  What goes wrong when tiles overlap is a mesh
- * SAMPLING another tile's opaque pixels, so every tile has a sampled region - the coverage of its
- * triangles, rasterized in its own pixel frame, through its placement - and a painted region - its
- * opaque texels, the composer never letting a transparent one erase anything - and tile A collides
- * with tile B when A's triangles land on B's paint or B's triangles land on A's paint.  The two sides
- * are different shapes on purpose: the typical mesh extends PAST its art, and those overhanging
- * triangles are exactly where a neighbor's pixels cause damage, while a tile's pixels outside its own
- * mesh are still paint another tile's triangles can land on.  A bounding box on either side lies for
- * strand-shaped art and for meshes that sample only part of their layer.  A mover's paint is its own
- * opaque mask; the bystanders' paint is the shown page itself, whose composed alpha IS what is painted
- * there.
+ * Tile A collides with tile B when A's sampled region (its rasterized mesh coverage) touches B's
+ * painted region (its opaque texels), or vice versa.  The two shapes differ because meshes commonly
+ * extend past their art, while opaque pixels outside a tile's own mesh can still be sampled by a
+ * neighbor.  A mover's paint comes from its opaque mask; bystanders' paint comes from the composed
+ * page's alpha.
  *
- * Session-free and GL-free.  It lives beside the derivation rather than in the editing module because
- * a footprint is a derivation question (which pixels will the compose write) and needs the trim the
- * derivation draws, and because the repack and the drag must reserve by ONE rule - a reserve computed
- * two ways would let a hand-nudged tile land where the next repack refuses to put it.
+ * Lives beside atlas derivation so repack and drag share one reserve rule.
  */
 
 /**
- * How far a mesh bound may sit from a whole art pixel and still count as on it, in art pixels.  Stored
- * coordinates are float32 page fractions re-derived whenever a placement moves, so a mesh edge exactly on a
- * pixel edge comes back a few ULPs to either side of it; floored or ceiled raw, that noise would widen the
- * reserve by a whole pixel, and a tile's footprint and origin would shift each time it moved.  Far below
- * any reach a mesh really has past a pixel edge.
+ * Tolerance in art pixels for rounding float32 mesh bounds to whole pixels.  Prevents ULP noise from
+ * re-derived page coordinates from widening a tile's reserve and shifting its footprint on move.
  */
 private const val RESERVE_EDGE_TOLERANCE = 1e-3f
 
@@ -50,18 +38,9 @@ private const val RESERVE_EDGE_TOLERANCE = 1e-3f
 private const val OCCUPANCY_BLOCK_SIDE = 8
 
 /**
- * Per tile, the union of its bound drawables' mesh reach in the tile's own art frame, rounded out to
- * whole pixels - what a pack must keep clear BEYOND the opaque pixels.
- *
- * The pixels alone do not bound what samples a tile: an art mesh rings outside the opaque region
- * (Erica's reach up to 58px past their trim, and past the raster itself), so a pack spaced by
- * opaque bounds puts one tile's mesh footprint over its neighbor's art - the mesh then renders the
- * neighbor's pixels wherever they are opaque.  The official editor's own packing keeps mesh
- * footprints disjoint, and this is how the repack matches it.
- *
- * A drawable whose mapping will not resolve (a placement naming a page the atlas lacks) contributes
- * nothing here; if it is bound, the repack's refusal pass aborts before the reserve could have
- * mattered.
+ * Computes the union of each tile's bound drawables' mesh reach in the tile's art frame, rounded out
+ * to whole pixels.  Packing reserves this margin beyond opaque bounds to keep neighboring meshes from
+ * sampling each other's pixels, matching the official Cubism Editor's packing.
  *
  * @param PuppetModel model The model whose bindings to measure.
  * @return Map Each bound tile's reserve, absent when a tile has no measurable mesh.
@@ -79,8 +58,8 @@ public fun meshReserveByTile(model: PuppetModel): Map<AtlasTileId, AtlasPackRese
 }
 
 /**
- * One drawable's mesh reach in its tile's art frame, rounded out to whole pixels by the same rule as
- * [meshReserveByTile] - so the reserves of a tile's drawables union to the tile's own reserve.
+ * Computes one drawable's mesh reach in its tile's art frame, rounded out to whole pixels using the
+ * same rule as [meshReserveByTile].
  *
  * @param PuppetModel model      The model.
  * @param DrawableId  drawableId The drawable.
@@ -150,10 +129,8 @@ private fun reserveOfBounds(bounds: FloatArray): AtlasPackReserve =
 
 /**
  * A placement's axis-aligned extent on its page, in continuous page pixels: the bounds of the
- * tile-local rectangle (the trim, widened by the mesh reserve) through the placement.
- *
- * A rotated tile's footprint is its bounding box, so a test over one over-warns for a turned tile and
- * never under-warns - the first-cut approximation the gizmo's warnings run on.
+ * tile-local rectangle (trim widened by mesh reserve) after placement.  Rotated tiles use their
+ * bounding box, so overlap checks are conservative.
  *
  * @property Float left   The left edge.
  * @property Float top    The top edge.
@@ -320,14 +297,12 @@ data class PixelRect(
 }
 
 /**
- * The shown page's painted pixels - the bystanders' painted region as one surface.
+ * The composed page's painted pixels, representing all bystanders' painted regions as one surface.
  *
- * The composed page's alpha IS what is painted there (a bleed band carries none, so it reads empty), so no tile needs
- * decoding: one pass over the page reduces it to a bitset of 8x8 blocks for fast rejection, and the
- * exact alpha stays behind it for the pixels a sampled region actually touches.  The rectangles a
- * caller names are read as empty - the spots the movers are leaving.
+ * Uses the page's alpha directly (bleed bands carry zero alpha) with an 8x8 block bitset for fast
+ * rejection.  Excluded rectangles mark the spots movers are leaving.
  *
- * Holds the page's pixel buffer by reference; it is never written.
+ * Holds the page's pixel buffer by reference without mutating it.
  *
  * @property Int width  The page width in pixels.
  * @property Int height The page height in pixels.
@@ -635,8 +610,8 @@ fun meshTrianglesOf(model: PuppetModel, tileId: AtlasTileId): List<FloatArray> {
 }
 
 /**
- * The triangles of ONE drawable's mesh in its tile's own pixel frame - the part of the tile's art that
- * drawable shows, by the same conversion [meshTrianglesOf] unions over every drawable on the tile.
+ * Returns the triangles of one drawable's mesh in its tile's pixel frame, using the same conversion
+ * that [meshTrianglesOf] unions across a tile.
  *
  * @param PuppetModel model      The model.
  * @param DrawableId  drawableId The drawable.

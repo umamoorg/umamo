@@ -38,13 +38,9 @@ import kotlin.test.assertNotSame
 import kotlin.test.assertTrue
 
 /**
- * A CMO3-origin document with a file added through Add Artwork exports it: the retained graph gains
- * a layered image for the file with a layer per tile, a model image and an entry per tile, and the
- * created drawables over them bind through the minted web.  Read back, the file lists its layers
- * under their keys with their pixels, the drawables re-import verbatim, and a reopened export is a
- * byte-identical no-op - the same gate an unedited corpus file passes.
- *
- * Skips without the corpus sample.
+ * Tests that artwork added to a CMO3-origin document exports as a layered image with placed tiles and
+ * reopens bound by key, with an unedited re-export remaining byte-identical on `main.xml`.  Skips without
+ * `cmo3.sample`.
  */
 class AddedArtCmo3ExportGateTest {
 	private val sample: File? = System.getProperty("cmo3.sample")?.let(::File)?.takeIf { it.isFile }
@@ -74,8 +70,7 @@ class AddedArtCmo3ExportGateTest {
 					rememberOptions = { _, _ -> },
 				)
 			val before = session.model.value
-			// Two opaque layers keyed the way a PSD keys them, so the export writes Photoshop ids and the
-			// reopened file keys them stably.
+			// PSD-style layer keys ensure export writes Photoshop ids that reopen stably.
 			val layerA = InMemoryLayer("lyid:9001", "Added A", 0, LayerBounds(10, 20, 24, 16), solidRaster(24, 16, 0x5A))
 			val layerB = InMemoryLayer("lyid:9002", "Added B", 1, LayerBounds(40, 60, 12, 12), solidRaster(12, 12, 0x3C))
 			val art = InMemoryArt(listOf(layerA, layerB), before.canvasWidth.toInt(), before.canvasHeight.toInt())
@@ -152,8 +147,7 @@ class AddedArtCmo3ExportGateTest {
 				assertEquals(key, boundTile.source?.layerKey, "${drawable.name} binds to its layer's tile")
 			}
 
-			// Reopened through the loader, an unedited re-export is the byte-identical no-op every
-			// unedited CMO3 passes.
+			// Reopened through the loader, an unedited re-export must leave main.xml byte-identical.
 			val reopenedLoad = loadDocument(exportedBytes, "gate.cmo3", "/art/gate.cmo3")
 			val reopened = assertIs<Cmo3Document>(assertIs<DocumentLoad.Loaded>(reopenedLoad).document)
 			assertTrue(reopened.puppet.atlas.tiles.filter { tile -> tile.source?.sourceId?.raw == rereadAdded.id.raw }.all { tile -> tile.source?.stableKey == true }, "the added tiles reopen bound by key")

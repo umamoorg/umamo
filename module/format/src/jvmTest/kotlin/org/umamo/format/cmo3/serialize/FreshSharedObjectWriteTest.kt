@@ -11,10 +11,9 @@ import kotlin.test.assertSame
 import kotlin.test.assertTrue
 
 /**
- * Pins reconcile-mode writing of FRESH shared objects (objects attached after read and referenced
- * more than once): the def must hoist into the shared pool after the preserved entries, its id must
- * not collide with any preserved id, and a re-read must resolve every reference to one instance.
- * Also pins that an unedited graph still re-emits byte-identically (the hoist is a no-op for it).
+ * Tests reconcile-mode writing of fresh shared objects (attached after read and referenced more
+ * than once): the definition hoists into the shared pool without colliding with preserved ids, and
+ * re-reading resolves both references to one instance.  Unedited graphs still emit byte-identically.
  */
 class FreshSharedObjectWriteTest {
 	private val engine = SerializeEngine.of(listOf(Node::class, Vec::class, Leaf::class))

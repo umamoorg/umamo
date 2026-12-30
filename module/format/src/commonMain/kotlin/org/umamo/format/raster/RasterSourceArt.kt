@@ -8,12 +8,11 @@ import org.umamo.format.art.SourceArt
 import org.umamo.format.art.SourceLayer
 
 /**
- * Wraps a single decoded [RasterImage] as a one-layer [SourceArt], so a flat raster (PNG, BMP, …)
- * rides the same source-art ingest path as the layered readers (PSD, CLIP, KRA).
+ * Wraps a decoded [RasterImage] as a one-layer [SourceArt] so flat rasters (PNG, BMP, …) share the
+ * source-art ingest path with layered readers (PSD, CLIP, KRA).
  *
- * A flat image carries no per-layer stable identity, so the layer's id is [name], marked unstable: a
- * re-import can only match it by content.  The pixels are handed through by reference - the caller
- * must not mutate [RasterImage.rgba] afterwards.
+ * The single layer uses [name] as an unstable id because flat images carry no persistent layer
+ * identity.  Pixels are passed by reference; do not mutate [RasterImage.rgba] afterwards.
  *
  * @param RasterImage image The decoded flat image (RGBA8888, straight alpha, top-first).
  * @param String      name  A display name / provisional layer id for the single layer (e.g. the file name).

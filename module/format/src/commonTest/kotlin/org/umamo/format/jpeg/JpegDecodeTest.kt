@@ -8,14 +8,8 @@ import kotlin.test.assertFailsWith
 import kotlin.test.assertTrue
 
 /**
- * Validates [JpegReader]'s decode against golden fixtures.  Each fixture is a tiny JPEG encoded by
- * libjpeg (via Pillow) plus the RGBA libjpeg itself decodes it to.  JPEG is lossy, but decoding is
- * deterministic: this decoder implements the same fixed-point IDCT, upsampling filters, and YCbCr
- * conversion as the reference implementation, so the pixels must match exactly.  The fixtures span
- * baseline 4:4:4 / 4:2:0 / 4:2:2 (the triangle upsampling filters), grayscale, restart intervals, and
- * progressive frames — whose default libjpeg scan script exercises spectral selection plus both DC and
- * AC successive approximation (the refinement scans).  Fixtures are embedded base64 so the test is
- * self-contained.
+ * Validates [JpegReader] against embedded libjpeg-golden fixtures spanning baseline 4:4:4, 4:2:0,
+ * 4:2:2, grayscale, restart intervals, and progressive frames.  Pixels must match libjpeg exactly.
  */
 class JpegDecodeTest {
 	/**
@@ -334,11 +328,7 @@ class JpegDecodeTest {
 		)
 	}
 
-	/**
-	 * Arithmetic-coded JPEG is out of scope and must be refused by name rather than decoded to garbage.
-	 * The fixture is a baseline JPEG whose SOF0 marker is patched to SOF9, which is how a decoder sees
-	 * an arithmetic frame.
-	 */
+	/** Arithmetic-coded JPEG (SOF9) is unsupported and must be refused by name. */
 	@Test
 	fun rejectsArithmeticCoded() {
 		val arithmetic =

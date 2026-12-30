@@ -21,9 +21,8 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 /**
- * Pins the compatibility model against files a newer writer could produce (docs/format/UMA.md §3.3):
- * what opens editable, what opens read-only, and that everything this reader does not own survives a
- * save byte for byte (UMA §3.3).
+ * Verifies forward compatibility against archives from newer writers (UMA §3.3): what opens
+ * editable, what opens read-only, and that unknown entries survive a save byte for byte.
  */
 class UmaCompatibilityTest {
 	private val puppetRecord = recordJson("model/puppet.json", "puppet", required = true)
@@ -279,9 +278,8 @@ class UmaCompatibilityTest {
 	}
 
 	/**
-	 * A manifest that lists the puppet's own buffer path as an entry - a foreign writer's doing - opens, but a
-	 * puppet cannot be written over it, and the refusal is the write contract's exception: the app's save flow
-	 * catches that one to report a document it cannot save, where a bare state error would crash it.
+	 * A manifest that lists the puppet's buffer path as an entry opens, and writing the puppet over it
+	 * throws [UmaWriteException] so the save flow can report an unsavable document.
 	 */
 	@Test
 	fun aManifestListedBufferPathRefusesThePuppetWrite() {

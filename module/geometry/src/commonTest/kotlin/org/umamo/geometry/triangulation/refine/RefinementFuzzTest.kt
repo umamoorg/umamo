@@ -12,11 +12,8 @@ import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 /**
- * Seeded fuzzing of refinement: star polygons with star holes and scattered points, point sets with
- * no boundary, a check that refuses every inward cut, and points snapped to a coarse grid (collinear
- * boundary runs, cocircular quads).  Every added vertex is followed by a structural validation and the
- * region oracle, and every result by the brute-force constrained Delaunay check and the refinement
- * invariants.
+ * Seeded fuzz tests for refinement over star polygons with holes, hull-only point sets, inward-cut
+ * refusals, and grid-snapped boundaries.  Validates structure and regions after each insertion.
  */
 class RefinementFuzzTest {
 	@Test

@@ -11,12 +11,9 @@ import kotlin.test.Test
 import kotlin.test.assertTrue
 
 /**
- * Pins the corpus encodings of GEditableMesh2's untyped fields, which the CMO3 export's geometry
- * sync and the topology rebuild both depend on: point is a float-array mirroring the art mesh's
- * positions (a SEPARATE array object, never a shared ref to CArtMeshSource.positions), pointUid is
- * an int-array of one uid per vertex, and edge is a SHORT-array of vertex-index pairs into the
- * point array (vertex ordinals, not uids).  Printed distributions feed docs/format/CMO3.md; the
- * assertions are the invariants the export writes against.
+ * Checks corpus encodings of GEditableMesh2's untyped fields: point is a FloatArray matching
+ * CArtMeshSource.positions (separate array instance), pointUid is an IntArray with one entry per
+ * vertex, and edge is a ShortArray of vertex-index pairs.
  */
 class GEditableMeshProbeTest {
 	@Test

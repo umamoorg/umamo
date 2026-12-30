@@ -40,7 +40,7 @@ internal enum class BoneLanding {
  * One bone's share of a drive: the bone as the gesture found it, and the frame's move of it.
  *
  * @property BonePose   pose        The bone at the pose the gesture captured it at: the session's pose for a posed bone, the
- *   default pose for one moved as an object.
+ *                                  default pose for one moved as an object.
  * @property FloatArray affine      The frame's world affine about the bone's pivot group, which places its head.
  * @property Float      turnDegrees How far the frame turns the bone, counter-clockwise as the viewport shows it.
  * @property Float      scaleFactor What the frame multiplies the bone's scale by.
@@ -76,12 +76,12 @@ internal class ObjectDriveRequest(
  * @property MeshDriveResult                    mesh           The drawables' new rest shapes and the folded model.
  * @property Map<DeformerId, Deformer.Warp>     landedWarps    Each moving warp moved as a whole.
  * @property Map<DeformerId, WarpLatticeForm>   previews       Each moving warp's grid lattice at the defaults, what the
- *   renderer's pose preview shows of it.
+ *                                                             renderer's pose preview shows of it.
  * @property Map<DeformerId, RotationPivotForm> bonePivots     Each moving bone's pivot as this frame draws it, what the
- *   renderer's pose preview shows of it: for a posed bone its pivot at the pose, which a confirm holds pending, and
- *   for a bone moved as an object its pivot at the defaults.
+ *                                                             renderer's pose preview shows of it: for a posed bone its pivot at the pose, which a confirm holds pending, and
+ *                                                             for a bone moved as an object its pivot at the defaults.
  * @property Map<DeformerId, Float>             boneBaseAngles Each bone moved as an object's base angle as it lands, which the
- *   renderer's pose preview shows beside its pivot ([bonePreviewOf]); empty when the bones are posed.
+ *                                                             renderer's pose preview shows beside its pivot ([bonePreviewOf]); empty when the bones are posed.
  * @property Map<DeformerId, Deformer.Rotation> landedBones    Each bone moved as a whole; empty when the bones are posed.
  */
 internal class ObjectDriveResult(

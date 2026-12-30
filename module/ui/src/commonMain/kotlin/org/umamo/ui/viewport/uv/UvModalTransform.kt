@@ -10,18 +10,12 @@ import org.umamo.ui.viewport.gizmo.ModalGestureState
 import org.umamo.ui.viewport.gizmo.ModalTransformTarget
 
 /**
- * The commit side both UV gizmo overlays share for a modal G / S / R latched on the session's UV operator:
- * the gesture state, the rule that only the area the latch names drives it, the cancel, and the teardowns.
- * What a gesture captures, drives, and commits differs by mode - texture coordinates in Edit mode, atlas
- * placements in Object mode - and is the subclass's.  The pointer-side mechanics (stale discard, virtual
- * pointer, wrap, button semantics) live in [org.umamo.ui.viewport.gizmo.ModalTransformController], which is
- * handed this as its target.
+ * Shared base for the UV gizmo overlays' modal G / S / R commit side.  Subclasses supply mode-specific
+ * capture, drive, and commit behavior; pointer handling lives in ModalTransformController.
  *
- * One instance per area, created with `remember(areaId)`: the pointer loop and the session collectors are
- * long-running and keep the instance they started with, so a subclass holds nothing that may change under
- * them except through a State holder it reads when used.
+ * One instance lives per area via `remember(areaId)`, so subclasses hold mutable inputs only through State.
  *
- * @param String        areaId  The UV editor area the overlay covers; only an operator latched here drives.
+ * @param String        areaId  The UV editor area the overlay covers.
  * @param EditorSession session The session owning the UV operator latch.
  */
 internal abstract class UvModalTransform<TCapture>(
@@ -65,8 +59,8 @@ internal abstract class UvModalTransform<TCapture>(
 	 * Tears the gesture down as the operator clears.
 	 *
 	 * @return Boolean True when this area owned a gesture, so the caller restores whatever the gesture
-	 *   previewed; a bystander teardown (at mount, or another area's latch) must not, or it would stomp the
-	 *   initiating area's live preview.
+	 *                 previewed; a bystander teardown (at mount, or another area's latch) must not, or it would stomp the
+	 *                 initiating area's live preview.
 	 */
 	open fun end(): Boolean = gesture.end()
 

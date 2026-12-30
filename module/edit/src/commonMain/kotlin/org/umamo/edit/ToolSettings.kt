@@ -8,12 +8,9 @@ import org.umamo.runtime.model.DrawableId
 import org.umamo.runtime.model.ParameterId
 
 /**
- * The tool settings a session carries between gestures and a saved document carries between sessions: the
- * 2D and UV cursors, the transform pivot mode, proportional editing with the configuration it
- * re-enables with, the control each parameter shows, and the weight tools' settings.  Apart from the transient
- * latches ([ToolLatches]) because these are what [seed] lays in from a saved [SessionViewState] and what the
- * session's viewState() gathers back; the public face is [SessionToolSettings], which [EditorSession] delegates to
- * this one instance.
+ * Backing implementation of [SessionToolSettings], seeded from [SessionViewState] when a session is
+ * constructed.  Kept separate from [ToolLatches] because these settings survive mode switches and
+ * serialize with the session's view state.
  *
  * @param Function notify Emits a transient user notice (the proportional toggles confirm through it).
  */
@@ -51,9 +48,8 @@ internal class ToolSettings(private val notify: (String, NoticePlacement) -> Uni
 	/** Proportional editing, non-null while enabled (see [SessionToolSettings.proportionalEdit]). */
 	override val proportionalEdit: StateFlow<ProportionalEditState?> = mutableProportionalEdit.asStateFlow()
 
-	// The configuration proportional editing applies with, kept while it is off: the falloff, radius, and
-	// connected flag survive an off/on toggle (the circle-select radius pattern), so O comes back the way it
-	// was left.  Equal to the live state whenever proportional editing is on.
+	// Kept while proportional editing is off so re-enabling restores the last falloff, radius, and
+	// connected flag.  Equal to the live state whenever proportional editing is on.
 	private val mutableProportionalSettings = MutableStateFlow(DEFAULT_PROPORTIONAL_EDIT_STATE)
 
 	/** The proportional configuration, live or remembered (see [SessionToolSettings.proportionalSettings]). */
@@ -183,9 +179,8 @@ internal class ToolSettings(private val notify: (String, NoticePlacement) -> Uni
 	}
 
 	/**
-	 * Toggles proportional editing on or off (Blender's O), restoring the last falloff and radius on
-	 * re-enable and confirming either way with a near-cursor notice (an idle toggle has no other
-	 * visible effect - the influence circle only shows during a modal transform).
+	 * Toggles proportional editing on or off, restoring the remembered settings and posting a
+	 * near-cursor notice.
 	 */
 	override fun toggleProportionalEdit() {
 		if (mutableProportionalEdit.value != null) {
@@ -198,10 +193,8 @@ internal class ToolSettings(private val notify: (String, NoticePlacement) -> Uni
 	}
 
 	/**
-	 * Toggles Connected Only for proportional editing (influence measured along mesh edges instead of
-	 * straight-line, so the halo never leaps to unconnected geometry).  Proportional editing itself stays
-	 * as it is: while it is off the flag is what the next toggle brings back (Blender's rule - changing a
-	 * setting never switches the tool on).  Confirms either way with a near-cursor notice.
+	 * Toggles Connected Only without changing whether proportional editing is enabled, posting a
+	 * near-cursor notice.
 	 */
 	override fun toggleProportionalConnected() {
 		val updated = mutableProportionalSettings.value.let { settings -> settings.copy(connectedOnly = !settings.connectedOnly) }
@@ -213,8 +206,7 @@ internal class ToolSettings(private val notify: (String, NoticePlacement) -> Uni
 	}
 
 	/**
-	 * Sets Connected Only outright, silently: the control that calls this shows the flag itself.
-	 * Proportional editing itself stays as it is.
+	 * Sets Connected Only silently without changing whether proportional editing is enabled.
 	 *
 	 * @param Boolean connectedOnly Whether influence spreads only along mesh edges.
 	 */
@@ -223,8 +215,7 @@ internal class ToolSettings(private val notify: (String, NoticePlacement) -> Uni
 	}
 
 	/**
-	 * Selects the proportional falloff curve.  Proportional editing itself stays as it is: while it is off
-	 * the curve is what the next toggle brings back, and the header chip's curve glyph shows it.
+	 * Selects the proportional falloff curve without changing whether proportional editing is enabled.
 	 *
 	 * @param ProportionalFalloff falloff The falloff curve the influence weights follow.
 	 */
@@ -233,8 +224,8 @@ internal class ToolSettings(private val notify: (String, NoticePlacement) -> Uni
 	}
 
 	/**
-	 * Sets the proportional influence radius, clamped to the allowed range.  Proportional editing itself
-	 * stays as it is: while it is off the radius is what the next toggle brings back.
+	 * Sets the clamped proportional influence radius without changing whether proportional editing is
+	 * enabled.
 	 *
 	 * @param Float radiusWorld The influence radius in world units (canvas px).
 	 */
@@ -243,8 +234,7 @@ internal class ToolSettings(private val notify: (String, NoticePlacement) -> Uni
 	}
 
 	/**
-	 * Stores a changed proportional configuration, and makes it the live state only while proportional
-	 * editing is on - the one rule every setting write follows, so no setter can switch the tool on.
+	 * Stores [settings] and updates the live state only if proportional editing is already enabled.
 	 *
 	 * @param ProportionalEditState settings The configuration to store.
 	 */
@@ -257,10 +247,8 @@ internal class ToolSettings(private val notify: (String, NoticePlacement) -> Uni
 	}
 
 	/**
-	 * Sets proportional editing outright - on with [state] (its radius clamped), or off with null -
-	 * silently, and remembering the configuration a later toggle restores.  The operation settings
-	 * strip's write-back: the proportional rows of an adjusted transform become the state the next
-	 * gesture starts from, and the strip's rows are their own confirmation, so no notice fires.
+	 * Sets proportional editing outright and silently, clamping radius and remembering it for the next
+	 * toggle.
 	 *
 	 * @param ProportionalEditState? state The state to set, or null to turn proportional editing off.
 	 */
@@ -367,10 +355,7 @@ internal class ToolSettings(private val notify: (String, NoticePlacement) -> Uni
 	}
 
 	/**
-	 * Lays a saved session's tool state in, silently: the cursors, the pivot mode, the depth rotation's pivot depth and
-	 * surface, proportional editing with the configuration it would re-enable with, the parameters' controls and
-	 * controller slots, and the weight tools' settings.  Called once, as the session is built, so nothing here is a
-	 * gesture and nothing here posts a notice.
+	 * Seeds saved tool state silently during session construction.
 	 *
 	 * @param SessionViewState viewState The saved state, already fitted to the model.
 	 */

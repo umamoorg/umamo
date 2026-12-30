@@ -27,12 +27,8 @@ import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 /**
- * Proves the world-origin axis lines actually rasterize: with [FrameOverlays.axes] on for the frame,
- * it gains a horizontal red X axis row and a vertical blue Z axis column crossing at the model's world
- * origin, and with the flag off (the default, which keeps render-diff tests line-free) the frame
- * contains neither.  Renders into an offscreen FBO at a fixed 1:1 camera so the origin's
- * pixel position is predictable.  Skips in a display-less environment, like [GeometryReuploadTest] - via a
- * JUnit assumption, so the run reports SKIPPED rather than a green pass that asserted nothing.
+ * Verifies world-origin axis lines render only when [FrameOverlays.axes] is enabled: a horizontal
+ * red X row and vertical blue Z column crossing at the model's world origin.  Skips without a GL context.
  */
 class WorldAxisLinesTest {
 	private val viewportSize = 400
@@ -98,7 +94,12 @@ class WorldAxisLinesTest {
 		assertTrue(blueRun > viewportSize / 2, "the Z axis column spans the viewport (got $blueRun blue pixels)")
 	}
 
-	/** Counts red-dominant pixels per row across the center band and returns the largest row count. */
+	/**
+	 * Counts red-dominant pixels per row across the center band and returns the largest count.
+	 *
+	 * @param ByteBuffer frame RGBA pixel buffer.
+	 * @return Int Largest red pixel count in a row.
+	 */
 	private fun maxRedRunInCenterRows(frame: ByteBuffer): Int {
 		var best = 0
 
@@ -117,7 +118,12 @@ class WorldAxisLinesTest {
 		return best
 	}
 
-	/** Counts blue-dominant pixels per column across the center band and returns the largest column count. */
+	/**
+	 * Counts blue-dominant pixels per column across the center band and returns the largest count.
+	 *
+	 * @param ByteBuffer frame RGBA pixel buffer.
+	 * @return Int Largest blue pixel count in a column.
+	 */
 	private fun maxBlueRunInCenterColumns(frame: ByteBuffer): Int {
 		var best = 0
 
@@ -156,7 +162,13 @@ class WorldAxisLinesTest {
 		return blue > red + 40 && blue > green + 40
 	}
 
-	/** Reads the bound framebuffer's RGBA pixels into a fresh buffer (bottom-up rows). */
+	/**
+	 * Reads the bound framebuffer's RGBA pixels (bottom-up rows).
+	 *
+	 * @param Int width  Framebuffer width in pixels.
+	 * @param Int height Framebuffer height in pixels.
+	 * @return ByteBuffer Read pixel buffer.
+	 */
 	private fun readPixels(width: Int, height: Int): ByteBuffer {
 		val buffer = BufferUtils.createByteBuffer(width * height * 4)
 		GL11.glReadPixels(0, 0, width, height, GL11.GL_RGBA, GL11.GL_UNSIGNED_BYTE, buffer)

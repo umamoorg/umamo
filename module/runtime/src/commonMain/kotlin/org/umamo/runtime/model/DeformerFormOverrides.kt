@@ -10,10 +10,10 @@ package org.umamo.runtime.model
  *
  * @property Map<DeformerId, WarpLatticeForm>   lattices   The lattices, by warp.
  * @property Map<DeformerId, RotationPivotForm> pivots     The pivots, by bone.  A pivot's angle is the keyed angle alone:
- *   the bone's base angle is added on top, as it is to a key's.
+ *                                                         the bone's base angle is added on top, as it is to a key's.
  * @property Map<DeformerId, Float>             baseAngles Base angles, by bone, each standing in for the bone's own.  Only a preview
- *   of a bone moved whole holds one, beside its pivot, so the preview draws the bone where it lands over the model
- *   before the move and after it alike.  A pose edit never does: no key stores a base angle.
+ *                                                         of a bone moved whole holds one, beside its pivot, so the preview draws the bone where it lands over the model
+ *                                                         before the move and after it alike.  A pose edit never does: no key stores a base angle.
  */
 data class DeformerFormOverrides(
 	val lattices: Map<DeformerId, WarpLatticeForm> = emptyMap(),

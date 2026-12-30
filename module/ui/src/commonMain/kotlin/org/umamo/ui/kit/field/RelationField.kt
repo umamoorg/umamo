@@ -71,17 +71,10 @@ private val RELATION_DROPDOWN_MAX_HEIGHT = 260.dp
 private val RELATION_DROPDOWN_MIN_WIDTH = 140.dp
 
 /**
- * A Blender-style single relation picker: one box that shows the bound entity and, once focused, doubles
- * as the search field for rebinding it.  A leading glyph carries the bound entity's type, a trailing "x"
- * clears the binding, and a trailing eyedropper (when [onPick] is supplied) hands the pick to the viewport
- * or the outliner instead of the list.
+ * A single-relation picker showing the bound entity at rest and acting as a searchable dropdown when
+ * focused, with a leading type glyph, clear button, and optional eyedropper ([onPick]).
  *
  * `[type glyph] [current relation, or the typed query] [x] [eyedropper]`
- *
- * Like [NumberField] and [HexColorField] it lends its cancel hook to [LocalInlineEditController] while
- * focused, so the shell's root key handler yields keystrokes to the field instead of firing shortcuts, and opens
- * the kit's text menu, so a right-click shows the enclosing area's menu (the caller's relation menu) above the
- * clipboard rows rather than Compose's own.
  *
  * @param T The candidate entity type.
  * @param Object?   selected         The currently bound entity, or null when unbound.
@@ -91,10 +84,9 @@ private val RELATION_DROPDOWN_MIN_WIDTH = 140.dp
  * @param Function  onSelect         Binds an entity, or null to clear the binding.
  * @param Modifier  modifier         The layout modifier (the caller supplies the width).
  * @param Function? onPick           Arms an eyedropper pick, or null to omit the eyedropper.
- * @param Boolean   picking          Whether a pick armed by THIS field is in flight (lights the eyedropper).
+ * @param Boolean   picking          Whether a pick armed by this field is in flight (lights the eyedropper).
  * @param String    placeholder      The muted text shown when nothing is bound.
- * @param String    clearDescription The accessible label of the clear button (NOT the placeholder - that
- *   would announce the search prompt as the button's name).
+ * @param String    clearDescription The accessible label of the clear button.
  * @param String    pickDescription  The accessible label of the eyedropper button.
  */
 @Composable
@@ -123,9 +115,8 @@ fun <T> RelationField(
 	var query by remember { mutableStateOf(TextFieldValue()) }
 	var highlighted by remember { mutableStateOf(0) }
 	var anchorWidthPx by remember { mutableStateOf(0) }
-	// Whether the text field has composed with the query since focus landed.  Until it has it still holds the
-	// read-out, and what it sends (the focusing tap placing its caret in the bound name) is about that text, not an
-	// edit of the query.  Only read in callbacks, so writing it after composition recomposes nothing.
+	// Tracks whether BasicTextField has composed with query since focus landed, so the focusing tap
+	// on the read-out text is not treated as a query edit.
 	val queryShown = remember { mutableStateOf(false) }
 	SideEffect {
 		queryShown.value = focused
@@ -166,10 +157,8 @@ fun <T> RelationField(
 		onSelect(value)
 		query = TextFieldValue()
 
-		// ONLY when this field actually holds focus.  The clear "x" is shown while unfocused, and clearing
-		// focus from there would null the shell root's focus owner - killing every keyboard shortcut until
-		// Tab traversal reclaims it (the same hazard IconButton.suppressFocus exists to avoid).  Blurring a
-		// focused field is safe: dropping the lent inline-edit hook triggers the shell's focus-reclaim.
+		// Clear focus only when this field holds it; calling clearFocus from the unfocused clear button
+		// would null the shell root's focus owner and break shortcuts.
 		if (focused) {
 			focusManager.clearFocus()
 		}
@@ -239,9 +228,7 @@ fun <T> RelationField(
 				Spacer(modifier = Modifier.width(4.dp))
 			}
 
-			// The kit's text menu, so a right-click shows whatever the enclosing area offers (a Properties row's
-			// relation menu) above the clipboard rows.  Over the read-out the whole bound name is the selection, so
-			// Copy copies it; while searching the menu edits the query.
+			// Keep the kit text menu active so enclosing area items appear above clipboard actions.
 			TextEditContextMenuArea(
 				value = if (focused) query else TextFieldValue(selectedLabel, selection = TextRange(0, selectedLabel.length)),
 				onValueChange = { edited ->
@@ -324,13 +311,12 @@ fun <T> RelationField(
 			Popup(
 				popupPositionProvider = BelowAnchorPositionProvider,
 				onDismissRequest = { focusManager.clearFocus() },
-				// NOT focusable: a focusable popup would blur the search field the moment it opened.
+				// Keep non-focusable so opening the popup does not blur the search field.
 				properties = PopupProperties(focusable = false),
 			) {
 				Surface(color = colors.menuBackground, shape = shapes.medium) {
 					Box {
-						// Pinned to the field's own width: a LazyColumn fills whatever max width it is handed,
-						// and inside a popup that is the whole window, so an unbounded one spans the screen.
+						// Pin to anchor width because a LazyColumn inside a popup otherwise expands to the full window.
 						LazyColumn(
 							state = listState,
 							modifier =
@@ -348,8 +334,7 @@ fun <T> RelationField(
 								)
 							}
 						}
-						// matchParentSize keeps the scrollbar a pure overlay - it fills this box rather than the
-						// popup's window-sized constraints, so it cannot inflate the dropdown to full height.
+						// Keep the scrollbar overlaid without inflating the dropdown height.
 						Box(modifier = Modifier.matchParentSize()) {
 							VerticalScrollbarOverlay(listState)
 						}

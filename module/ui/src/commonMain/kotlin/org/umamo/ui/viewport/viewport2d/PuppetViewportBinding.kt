@@ -111,7 +111,7 @@ private const val SOURCE_LAYER_FILL_CHUNK = 8
  * @property DrawableThumbnailProvider thumbnails Art-mesh previews for the Outliner hover (LocalDrawableThumbnails).
  * @property PuppetRenderSync          renderSync Streams transient preview models to the renderer (LocalPuppetRenderSync).
  * @property PuppetViewportService     service    The render service itself (LocalPuppetViewportService), so the UV
- *           editor can register a UV-editor area and drive its camera through the same engine.
+ *                                                editor can register a UV-editor area and drive its camera through the same engine.
  */
 class PuppetViewportBinding(
 	val host: ViewportHost,
@@ -234,14 +234,14 @@ internal fun selectionTintOf(selection: Selection, mode: EditorMode, previewSele
  *
  * @param PuppetModel                  puppet         The rig to render (the document's model at open; the service builds from it).
  * @param AtlasPageBinding             atlasPages     The session's effective atlas pages, paired with their atlas value;
- *   re-published into the live service when a repack (or its undo) swaps them.
+ *                                                    re-published into the live service when a repack (or its undo) swaps them.
  * @param SourceArtRasters             artRasters     The document's source artwork pixels, for the source-artwork display.
  * @param LiveParams                   liveParams     The shared parameter hand-off.
  * @param EditorSession                session        The per-document session (its selection drives picking + tint, its model
- *   drives the visibility re-render).
+ *                                                    drives the visibility re-render).
  * @param PuppetViewportServiceFactory serviceFactory Creates (and starts) the platform render service.
  * @param Map                          initialCameras The cameras the document was saved with, by area and surface (docs/format/UMA.md § 7.3);
- *   read once, as the service is built.
+ *                                                    read once, as the service is built.
  * @return PuppetViewportBinding The host, the render service, and the preview seams the shell and app wire up.
  */
 @Composable
@@ -719,9 +719,9 @@ fun rememberPuppetViewportHost(
  * @param EditorSession         session    The session whose armed tools gate this layer.
  * @param Function              setPanning Reports whether a middle-mouse pan is in progress (drives the grab cursor).
  * @note This loop stamps NOTHING about where the pointer is.  Every workspace leaf carries that (see
- *   stampsHoveredSurface), and commands resolve their area from it at dispatch; a viewport-only second
- *   answer here would disagree with that one the moment the pointer moved to another space, so there is
- *   deliberately none.
+ *       stampsHoveredSurface), and commands resolve their area from it at dispatch; a viewport-only second
+ *       answer here would disagree with that one the moment the pointer moved to another space, so there is
+ *       deliberately none.
  */
 private suspend fun PointerInputScope.viewportNavigation(
 	service: PuppetViewportService,

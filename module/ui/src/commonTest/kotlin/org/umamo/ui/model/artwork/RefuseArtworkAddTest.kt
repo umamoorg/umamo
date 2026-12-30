@@ -24,10 +24,7 @@ import kotlin.test.assertNull
 import kotlin.test.assertSame
 import kotlin.test.assertTrue
 
-/**
- * Pins which documents refuse Import Artwork: one with a drawable that has no tile renders that drawable from
- * the atlas pages alone, and the add's pack would replace those pages, so the add changes nothing and says why.
- */
+/** Tests that Import Artwork refuses documents containing drawables without tiles, leaving the model unchanged. */
 class RefuseArtworkAddTest {
 	private val tileId = AtlasTileId("tile")
 

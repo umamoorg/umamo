@@ -81,12 +81,9 @@ fun diffModuleGraph(expected: Map<String, Collection<String>>, actual: Map<Strin
 }
 
 /**
- * Holds the dependencies between modules to a table that is checked in.
+ * Compares shipping source-set module dependencies against the checked-in table.
  *
- * The compiler takes any dependency a build script declares, so a new edge between modules arrives as
- * one quiet line in one script.  With the table, it is also a changed line in a file whose whole subject
- * is which module may see which, and that is where a reviewer meets it.  Only shipping source sets are
- * read: a test may reach further than the code it tests.
+ * Test source sets are excluded so tests can reach beyond shipping boundaries.
  */
 @CacheableTask
 abstract class CheckModuleBoundariesTask : DefaultTask() {

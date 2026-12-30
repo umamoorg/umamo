@@ -29,7 +29,7 @@ import org.umamo.format.moc3.model.Deformer as MocDeformer
  * @param Moc3KeyformPool   pool       Interned into: every deformer claims a binding index here.
  * @param Moc3ExportIds     ids        Claimed from: each deformer's written id.
  * @param Moc3ExportNotices noticeSink Appended to: keyform losses, deformers with no form to write, and one notice each
- *   for the warps' editing depth and the bones' envelopes, which the file cannot hold.
+ *                                     for the warps' editing depth and the bones' envelopes, which the file cannot hold.
  * @return List<MocDeformer> The records, in plan order.
  */
 internal fun lowerDeformers(
@@ -80,15 +80,11 @@ internal fun lowerDeformers(
 					)
 				}
 
-				// A MOC3 addresses an object's forms as `gridSize` rows from its own keyform base, and
-				// the static binding 0 still declares ONE row - so an object that writes zero rows puts
-				// its base on top of the next object's, and the last one sends the reader off the end of
-				// the table.  Every object kind writes at least one form for that reason.
+				// Every MOC3 object must emit at least one form row; zero rows collide with the next
+				// object's keyform base (static binding 0 declares one row).
 				val cellCount = maxOf(bundle?.cells?.size ?: 0, 1)
-				// Unlike a drawable, which falls back to its rest mesh, a grid-less warp has no lattice
-				// anywhere in the model - so the form it is obliged to write is a correctly SIZED empty
-				// one.  The reader slices (rows + 1) x (columns + 1) control points back out by that
-				// arithmetic, and a short array would desynchronize every warp block after it.
+				// A grid-less warp emits a zero-filled lattice sized to (rows + 1) x (columns + 1) x 2 so
+				// subsequent warp blocks stay aligned on read.
 				val controlPointFloats = (deformer.rows + 1) * (deformer.columns + 1) * 2
 				WarpDeformer(
 					id = ids.deformerId(deformer.id),
@@ -154,7 +150,7 @@ internal fun lowerDeformers(
 				// pivot-less rotation has a well-defined fallback the warp does not: the identity
 				// transform, which is what `pivot == null` already resolves to below.
 				val cellCount = maxOf(bundle?.cells?.size ?: 0, 1)
-				// Only the FIRST rotation on each root path carries the px->model factor.
+				// Only the first rotation on each root path carries the px->model factor.
 				val scaleFactor =
 					context.rotationScaleFactorFor(deformer)
 				RotationDeformer(

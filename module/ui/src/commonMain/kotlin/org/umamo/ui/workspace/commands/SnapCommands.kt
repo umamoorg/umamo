@@ -20,8 +20,7 @@ import org.umamo.ui.workspace.SpaceKind
 import org.umamo.ui.workspace.SpaceScope
 
 /**
- * Reports whether [pivotMode] is the transform pivot.  With no document open the pivot reads as the median point, the
- * one a session starts on, so the pivot control shows the same face before the first file opens.
+ * Returns whether [pivotMode] is active, defaulting to MedianPoint when no document is open.
  *
  * @param EditorSession?     editorSession The open document's session, or null.
  * @param TransformPivotMode pivotMode     The pivot to report on.
@@ -31,12 +30,7 @@ private fun pivotState(editorSession: EditorSession?, pivotMode: TransformPivotM
 	CommandState { (editorSession?.pivotMode?.value ?: TransformPivotMode.MedianPoint) == pivotMode }
 
 /**
- * The transform pivot modes (the Period pie / the palette) and the Shift+S snap operations over world
- * space.
- *
- * The pivot setters and the arithmetical cursor snaps run right here; the geometry-dependent snaps go
- * through the session's request flow to the active mode's overlay, which owns the world projections.  A
- * grid snap rounds to the grid of the 2D viewport the pointer is over, read through the areas' overlay hub.
+ * Transform pivot-mode commands and world-space snap operations.
  *
  * @param EditorSession?      editorSession The open document's session, or null (every command then no-ops).
  * @param CommandRouting      routing       Resolves which area the pointer means at dispatch time.
@@ -113,10 +107,8 @@ internal fun snapCommands(
 			title = Res.string.cmd_snap_pie,
 			availability = availability.hasDocument,
 		) {
-			// Blender's hovered-area routing (the key acts where the pointer is): over the UV editor this opens
-			// the UV snap pie - its entries snap texture coordinates in Edit mode and placed art tiles in Object
-			// mode, and nothing in Pose mode, where the UV editor is view-only, so no pie opens there; everywhere
-			// else the world snap pie, mirroring how mesh.grab / scale / rotate route to beginUvOperator.
+			// Over a UV editor open the UV snap pie (except in Pose mode, where the UV editor is view-only);
+			// elsewhere open the world snap pie.
 			editorSession?.let { live ->
 				if (routing.isHovering(SpaceKind.UvEditor)) {
 					if (live.mode.value != EditorMode.Pose) {
@@ -147,13 +139,11 @@ internal fun snapCommands(
 			group = CommandSection.SnapCursor,
 			icon = LocalUmamoIcons.cursor,
 		) {
-			// The hovered 2D viewport's grid is the one the snap rounds to, since each area draws its own; over
-			// anything else the command does nothing (Blender's hovered-area rule, no fallback).
+			// Round to the hovered 2D viewport's grid, with no fallback over other areas.
 			val areaId = routing.viewportArea()
 
 			if (editorSession != null && areaId != null) {
-				// An unplaced cursor snaps from the world origin (its resting place).  The world grid is anchored
-				// on the origin, so the snap targets the same lines that viewport's backdrop draws.
+				// An unplaced cursor snaps from the world origin.
 				val step = (areaOverlays.forArea(areaId)?.grid ?: GridConfig()).snapStep
 				val cursor = editorSession.cursor2dOrWorldOrigin()
 				val (snappedX, snappedZ) = editorSession.model.value.snapToWorldGrid(cursor.worldX, cursor.worldZ, step)

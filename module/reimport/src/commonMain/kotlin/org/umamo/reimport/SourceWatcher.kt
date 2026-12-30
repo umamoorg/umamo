@@ -1,15 +1,11 @@
 package org.umamo.reimport
 
 /**
- * Watches a source-art file for on-disk changes - the trigger of the headline "file refreshes"
- * workflow.
+ * Watches a source-art file for on-disk changes.
  *
- * Modelled with a `fun interface` (SAM) listener and an [AutoCloseable] subscription so the contract
- * carries no coroutine/Flow dependency at this layer.  [PollingSourceWatcher] is the one
- * implementation, over okio so it runs on every Kotlin target; a platform notification API could
- * back another, but none is needed.  The policy above it - settling a burst of events, hashing to
- * skip a save that changed nothing, waiting for the editor to go idle - is [SourceWatchCoordinator]'s,
- * so an implementation only has to say "this path changed".
+ * Uses a `fun interface` listener and [AutoCloseable] subscription to avoid coroutine or Flow
+ * dependencies at this layer.  [PollingSourceWatcher] is the okio-backed implementation.  Debouncing,
+ * content hashing, and idle gating live in [SourceWatchCoordinator].
  */
 interface SourceWatcher {
 	/** Receives change notifications for a watched path. */
@@ -28,10 +24,9 @@ interface SourceWatcher {
 	 */
 	interface Subscription : AutoCloseable {
 		/**
-		 * Suspends until the watcher holds the file's baseline, from which point every change is
-		 * reported.  A change the watcher first sees while taking that baseline is folded into it, so a
-		 * caller that reads the file BEFORE this returns and takes what it read as current could have the
-		 * file change under it, unreported, in between.  Returns at once for a closed subscription.
+		 * Suspends until the watcher records the file's initial baseline, after which every change is
+		 * reported.  Call this before reading a baseline so a concurrent edit cannot be folded into the
+		 * watcher's initial state unreported.  Returns immediately for a closed subscription.
 		 */
 		suspend fun awaitArmed()
 	}

@@ -195,15 +195,15 @@ internal fun isBeingNamed(row: ParameterRow, renamingGroupId: ParameterGroupId?,
  * @param Map               parameterById   id -> Parameter, for resolving tree leaves and link partners.
  * @param Map               expanded        Live group expand state (group id -> open); absent => initiallyOpen.
  * @param Set?              visibleParamIds When non-null, only parameters in this set are emitted (the "affects
- *                                  the selected object" filter and the header search), and a group with
- *                                  no surviving rows is dropped; null means no filter (every parameter
- *                                  is shown).
+ *                                          the selected object" filter and the header search), and a group with
+ *                                          no surviving rows is dropped; null means no filter (every parameter
+ *                                          is shown).
  * @param Boolean           forceExpanded   When true every group renders open whatever [expanded] says - what a
- *                                  search does, so a match cannot hide inside a collapsed group.  The
- *                                  rigger's own fold state is read again the moment it is false.
+ *                                          search does, so a match cannot hide inside a collapsed group.  The
+ *                                          rigger's own fold state is read again the moment it is false.
  * @param ParameterGroupId? namingGroupId   The group whose name is open for editing, or null.  Its header
- *                                  is kept, with every group it sits inside, although a filter leaves it
- *                                  nothing to show: a group created under a filter is empty.
+ *                                          is kept, with every group it sits inside, although a filter leaves it
+ *                                          nothing to show: a group created under a filter is empty.
  * @return List<ParameterRow> The rows in panel order.
  */
 internal fun buildParameterRows(
@@ -374,7 +374,7 @@ private fun groupHoldsGroup(group: ParameterNode.Group, groupId: ParameterGroupI
  * @param LinkInfo linkInfo        The link lookups.
  * @param Map      parameterById   id -> Parameter, for resolving a link's vertical partner.
  * @param Set?     visibleParamIds The filter set, or null for no filter.  A slider survives when its id is
- *                               in the set; a pad survives when EITHER member is (it is one control).
+ *                                 in the set; a pad survives when EITHER member is (it is one control).
  * @return List<ParameterRow> The slider / pad rows for the run.
  */
 private fun pairRun(

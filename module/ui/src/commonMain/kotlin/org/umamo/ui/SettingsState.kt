@@ -10,20 +10,17 @@ import androidx.compose.runtime.setValue
 import org.umamo.settings.Settings
 
 /**
- * A write-through, reactive binding to one string setting: reading the returned state yields the current
- * value (the user override, else the default), and assigning to it persists immediately via
- * [Settings.setString] - the auto-save the preferences UI is built on, with no commit step.
+ * Reactive, write-through binding to a string setting.  Writes persist immediately via [Settings.setString].
  *
  * @param String key     The dotted settings key (e.g. "interface.theme").
- * @param String default The value used when the key is absent (rarely hit; defaultSettings.json seeds most).
- * @return MutableState A state whose getter reads the merged value and whose setter persists to the user layer.
+ * @param String default Fallback value if [key] is absent.
+ * @return MutableState State reflecting the merged value and persisting writes to the user layer.
  */
 @Composable
 fun rememberStringSetting(key: String, default: String): MutableState<String> {
 	val settings = LocalSettings.current
 	val backing = remember(settings, key) { mutableStateOf(settings.getString(key) ?: default) }
-	// Re-read when this key is written from anywhere, so a value changed by another control or command
-	// (not just this binding's own setter) reflects here too.
+	// Keep in sync with writes made from other controls or commands.
 	LaunchedEffect(settings, key) {
 		settings.changes.collect { changedKey ->
 			if (changedKey == key) {
@@ -36,12 +33,10 @@ fun rememberStringSetting(key: String, default: String): MutableState<String> {
 }
 
 /**
- * The [MutableState] returned by [rememberStringSetting]: reads delegate to [backing] (kept current by
- * the settings `changes` collector), and a write both persists through [Settings.setString] and updates
- * [backing] at once so the new value is visible on the very next read without waiting for the flow to
- * round-trip.
+ * [MutableState] returned by [rememberStringSetting].  Updates [backing] immediately on write
+ * before persisting through [Settings.setString].
  *
- * @property Settings     settings The settings instance the write persists into.
+ * @property Settings     settings The settings instance to persist into.
  * @property String       key      The dotted key being bound.
  * @property MutableState backing  The local state mirroring the merged value.
  */
@@ -53,8 +48,6 @@ private class WriteThroughSettingState(
 	override var value: String
 		get() = backing.value
 		set(newValue) {
-			// Update the local mirror first so the read is immediate, then persist (which also emits on
-			// `changes`; the collector re-reading the now-identical value is a harmless no-op).
 			backing.value = newValue
 			settings.setString(key, newValue)
 		}
@@ -65,19 +58,17 @@ private class WriteThroughSettingState(
 }
 
 /**
- * A write-through, reactive binding to one number-valued setting - the [rememberStringSetting]
- * counterpart for numeric keys, with the same auto-save and external-change semantics.
+ * Reactive, write-through binding to an integer setting.  Writes persist immediately via [Settings.setInt].
  *
  * @param String key     The dotted settings key (e.g. "viewport.zoomStepPercent").
- * @param Int    default The value used when the key is absent (rarely hit; defaultSettings.json seeds most).
- * @return MutableState A state whose getter reads the merged value and whose setter persists to the user layer.
+ * @param Int    default Fallback value if [key] is absent.
+ * @return MutableState State reflecting the merged value and persisting writes to the user layer.
  */
 @Composable
 fun rememberIntSetting(key: String, default: Int): MutableState<Int> {
 	val settings = LocalSettings.current
 	val backing = remember(settings, key) { mutableStateOf(settings.getInt(key) ?: default) }
-	// Re-read when this key is written from anywhere, so a value changed by another control or command
-	// (not just this binding's own setter) reflects here too.
+	// Keep in sync with writes made from other controls or commands.
 	LaunchedEffect(settings, key) {
 		settings.changes.collect { changedKey ->
 			if (changedKey == key) {
@@ -90,10 +81,10 @@ fun rememberIntSetting(key: String, default: Int): MutableState<Int> {
 }
 
 /**
- * The [MutableState] returned by [rememberIntSetting]: the numeric twin of
- * [WriteThroughSettingState], persisting through [Settings.setInt].
+ * [MutableState] returned by [rememberIntSetting].  Updates [backing] immediately on write
+ * before persisting through [Settings.setInt].
  *
- * @property Settings     settings The settings instance the write persists into.
+ * @property Settings     settings The settings instance to persist into.
  * @property String       key      The dotted key being bound.
  * @property MutableState backing  The local state mirroring the merged value.
  */
@@ -105,8 +96,6 @@ private class WriteThroughIntSettingState(
 	override var value: Int
 		get() = backing.value
 		set(newValue) {
-			// Update the local mirror first so the read is immediate, then persist (which also emits on
-			// `changes`; the collector re-reading the now-identical value is a harmless no-op).
 			backing.value = newValue
 			settings.setInt(key, newValue)
 		}
@@ -117,19 +106,17 @@ private class WriteThroughIntSettingState(
 }
 
 /**
- * A write-through, reactive binding to one number-valued setting - the [rememberStringSetting]
- * counterpart for numeric keys, with the same auto-save and external-change semantics.
+ * Reactive, write-through binding to a double setting.  Writes persist immediately via [Settings.setDouble].
  *
- * @param String key     The dotted settings key (e.g. "viewport.zoomStepPercent").
- * @param Double default The value used when the key is absent (rarely hit; defaultSettings.json seeds most).
- * @return MutableState A state whose getter reads the merged value and whose setter persists to the user layer.
+ * @param String key     The dotted settings key.
+ * @param Double default Fallback value if [key] is absent.
+ * @return MutableState State reflecting the merged value and persisting writes to the user layer.
  */
 @Composable
 fun rememberDoubleSetting(key: String, default: Double): MutableState<Double> {
 	val settings = LocalSettings.current
 	val backing = remember(settings, key) { mutableStateOf(settings.getDouble(key) ?: default) }
-	// Re-read when this key is written from anywhere, so a value changed by another control or command
-	// (not just this binding's own setter) reflects here too.
+	// Keep in sync with writes made from other controls or commands.
 	LaunchedEffect(settings, key) {
 		settings.changes.collect { changedKey ->
 			if (changedKey == key) {
@@ -142,10 +129,10 @@ fun rememberDoubleSetting(key: String, default: Double): MutableState<Double> {
 }
 
 /**
- * The [MutableState] returned by [rememberDoubleSetting]: the numeric twin of
- * [WriteThroughSettingState], persisting through [Settings.setDouble].
+ * [MutableState] returned by [rememberDoubleSetting].  Updates [backing] immediately on write
+ * before persisting through [Settings.setDouble].
  *
- * @property Settings     settings The settings instance the write persists into.
+ * @property Settings     settings The settings instance to persist into.
  * @property String       key      The dotted key being bound.
  * @property MutableState backing  The local state mirroring the merged value.
  */
@@ -157,8 +144,6 @@ private class WriteThroughDoubleSettingState(
 	override var value: Double
 		get() = backing.value
 		set(newValue) {
-			// Update the local mirror first so the read is immediate, then persist (which also emits on
-			// `changes`; the collector re-reading the now-identical value is a harmless no-op).
 			backing.value = newValue
 			settings.setDouble(key, newValue)
 		}
@@ -169,19 +154,17 @@ private class WriteThroughDoubleSettingState(
 }
 
 /**
- * A write-through, reactive binding to one boolean-valued setting - the [rememberStringSetting]
- * counterpart for flag keys, with the same auto-save and external-change semantics.
+ * Reactive, write-through binding to a boolean setting.  Writes persist immediately via [Settings.setBoolean].
  *
  * @param String  key     The dotted settings key (e.g. "viewport.rendering.supersample").
- * @param Boolean default The value used when the key is absent (rarely hit; defaultSettings.json seeds most).
- * @return MutableState A state whose getter reads the merged value and whose setter persists to the user layer.
+ * @param Boolean default Fallback value if [key] is absent.
+ * @return MutableState State reflecting the merged value and persisting writes to the user layer.
  */
 @Composable
 fun rememberBooleanSetting(key: String, default: Boolean): MutableState<Boolean> {
 	val settings = LocalSettings.current
 	val backing = remember(settings, key) { mutableStateOf(settings.getBoolean(key) ?: default) }
-	// Re-read when this key is written from anywhere, so a value changed by another control or command
-	// (not just this binding's own setter) reflects here too.
+	// Keep in sync with writes made from other controls or commands.
 	LaunchedEffect(settings, key) {
 		settings.changes.collect { changedKey ->
 			if (changedKey == key) {
@@ -194,10 +177,10 @@ fun rememberBooleanSetting(key: String, default: Boolean): MutableState<Boolean>
 }
 
 /**
- * The [MutableState] returned by [rememberBooleanSetting]: the flag twin of
- * [WriteThroughSettingState], persisting through [Settings.setBoolean].
+ * [MutableState] returned by [rememberBooleanSetting].  Updates [backing] immediately on write
+ * before persisting through [Settings.setBoolean].
  *
- * @property Settings     settings The settings instance the write persists into.
+ * @property Settings     settings The settings instance to persist into.
  * @property String       key      The dotted key being bound.
  * @property MutableState backing  The local state mirroring the merged value.
  */
@@ -209,8 +192,6 @@ private class WriteThroughBooleanSettingState(
 	override var value: Boolean
 		get() = backing.value
 		set(newValue) {
-			// Update the local mirror first so the read is immediate, then persist (which also emits on
-			// `changes`; the collector re-reading the now-identical value is a harmless no-op).
 			backing.value = newValue
 			settings.setBoolean(key, newValue)
 		}

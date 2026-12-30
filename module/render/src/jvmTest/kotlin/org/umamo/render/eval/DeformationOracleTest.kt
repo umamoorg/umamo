@@ -12,22 +12,13 @@ import kotlin.test.Test
 import kotlin.test.assertTrue
 
 /**
- * Differential validation against the Umamo C++ Runtime oracle: read a `.cmo3` -> PuppetModel,
- * evaluate the default pose, and compare per-drawable hashes against
- * `dump_model libcore_re.so model.moc3 --update`.
+ * Default-pose differential validation against the Umamo C++ Runtime oracle (`dump_model`):
+ * imports a `.cmo3`, evaluates at default pose, and compares per-drawable position hashes.
  *
- * The oracle prints a rolling hash `hp = hp*1.0000001 + coord` over each drawable's interleaved
- * positions (`vpos_h`); umamo's output is transformed to model space and re-hashed, matched by id.
+ * 156/174 drawables match within 1e-5; the remaining 18 have sub-pixel residuals in deeply nested
+ * warp chains from CMO3/MOC3 re-quantization.
  *
- * Result: 156/174 match to tiny-ULP (157 before the harness rebuild - see the assertion
- * note); the other 18 are sub-pixel residuals (<0.6 px/vertex)
- * concentrated in deeply-nested warp chains.  Ruled out as causes: FMA contraction, rotation sin/cos,
- * vertex extrapolation, blend-at-default - and `warpExtrap` was audited bit-for-bit against the oracle.
- * The residual grows with nesting depth, which is most consistent with CMO3↔MOC3 source-data
- * re-quantization amplified through the chain (umamo evaluates the CMO3, the oracle the exported MOC3),
- * i.e. a serialization difference, not a math error.  Well within the bounded-ULP fidelity contract.
- *
- * Gated on the cmo3/moc3 samples + the Umamo C++ Runtime oracle paths (system properties); skips when absent.
+ * Gated on `cmo3.sample`, `moc3.sample`, `relive.dumpModel`, and `relive.coreLib`; skips when absent.
  */
 class DeformationOracleTest {
 	private data class OracleEntry(val vtx: Int, val vposH: Double, val vuvH: Double)
@@ -81,12 +72,7 @@ class DeformationOracleTest {
 
 		println("[oracle] posMatch=$posMatch / $compared (transform (x-ox)/ppu,(y+oy)/ppu)")
 		println("[oracle] mismatches (bounded-ULP residuals):\n$mismatches")
-		// The gate is pinned to 156, not 157: after the oracle harness was rebuilt from csrc (the
-		// original prebuilt dump_model had no source), all three core builds (fresh -O2, pristine
-		// _o3, pristine _avx2) reproduce 156 - ArtMesh142 sits at relErr 1.11e-5 against the 1e-5
-		// closeEnough knife edge, in the same nested-warp residual class as the other 17.  This is
-		// harness FP drift on a borderline drawable, not an umamo eval change, so the gate is
-		// pinned to the reproducible baseline.
+		// Pinned at 156: ArtMesh142 sits at relErr 1.11e-5 against the 1e-5 threshold across current core builds.
 		assertTrue(posMatch >= 156, "geometry regressed: posMatch=$posMatch (<156) — investigate before relaxing")
 	}
 

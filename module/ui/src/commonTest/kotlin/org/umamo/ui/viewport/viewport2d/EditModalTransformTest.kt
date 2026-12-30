@@ -36,11 +36,7 @@ import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
-/**
- * Pins the Edit overlay's modal transform ([EditModalTransform]) over a real session, without Compose:
- * what a latch captures and when it drops, what a drive previews, what a confirm commits and registers,
- * and when the wheel and a mid-gesture proportional change apply.
- */
+/** Pins [EditModalTransform] latching, preview driving, commit registration, wheel radius adjustment, and proportional-edit updates. */
 @OptIn(ExperimentalCoroutinesApi::class)
 class EditModalTransformTest {
 	/** Where the pointer rests as the gesture latches: the gesture measures from here. */

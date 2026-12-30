@@ -24,13 +24,9 @@ import kotlin.test.assertNotSame
 import kotlin.test.assertSame
 
 /**
- * Pins that an edit of a deformer's own space keeps skinned art where it rests: an Edit-mode edit of a bone's rest
- * and a reshape of a warp's lattice re-express the vertices weighted to that deformer, as they re-express what is
- * under it, so the mesh rests where it rested and its keyed motion stays what it was.
+ * Tests that bone rest edits and warp lattice reshapes keep skinned vertices in place at rest and preserve keyed motion.
  *
- * The oracle is [SkinTestRig]'s shares: each influence's members also stand under the same deformer as a drawable
- * with no skin, which the edit keeps in place as a child, so the skinned mesh must stay on their weighted sum at
- * every pose.
+ * Measured against [SkinTestRig]'s unskinned share drawables.
  */
 class SkinnedKeepInPlaceTest {
 	private val rest = emptyMap<ParameterId, Float>()

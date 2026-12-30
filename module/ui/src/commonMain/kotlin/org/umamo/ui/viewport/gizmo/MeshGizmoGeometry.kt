@@ -35,13 +35,13 @@ import org.umamo.runtime.model.drawableId
  * re-implementing the hit / box / circle rules.
  *
  * @property ElementOwner        owner      What the elements belong to (the selection key): a drawable's mesh, or a warp's
- *   lattice.
+ *                                          lattice.
  * @property ElementTopology     topology   The vertices, edges, and faces.
  * @property FloatArray          positions  The interleaved (x, y) vertex positions in the hosting space's
- *   world units (what the area camera projects).
+ *                                          world units (what the area camera projects).
  * @property BackFacingElements? backFacing The elements that face away from the viewer, which a click passes over
- *   for any other within reach (and a hidden back for good), or null when none do or the surface does not prefer the
- *   front.
+ *                                          for any other within reach (and a hidden back for good), or null when none do or the surface does not prefer the
+ *                                          front.
  */
 internal class GizmoMeshGeometry(
 	val owner: ElementOwner,
@@ -63,7 +63,7 @@ internal class GizmoMeshGeometry(
  * @property BooleanArray edges    One per edge, in the topology's edge order.
  * @property BooleanArray faces    One per face.
  * @property Boolean      hidden   Whether the area draws them at no opacity: then nothing picks them, even with no other
- *   element within reach, and a box or a brush leaves them out, since what does not show cannot be aimed at.
+ *                                 element within reach, and a box or a brush leaves them out, since what does not show cannot be aimed at.
  */
 internal class BackFacingElements(
 	val vertices: BooleanArray,
@@ -101,7 +101,7 @@ private fun GizmoMeshGeometry.hiddenIn(selectMode: MeshSelectMode): BooleanArray
  * @param MeshSelection           selection  The mesh selection.
  * @param List<GizmoMeshGeometry> geometries The shown meshes' gizmo geometry.
  * @return Pair<Float, Float>? The median, or null when nothing is active, the active mesh is not shown,
- *   or its element covers no vertex.
+ *                             or its element covers no vertex.
  */
 internal fun activeElementMedian(selection: MeshSelection, geometries: List<GizmoMeshGeometry>): Pair<Float, Float>? {
 	val active = selection.activeElement ?: return null

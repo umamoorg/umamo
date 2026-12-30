@@ -13,11 +13,8 @@ import kotlin.test.assertNotEquals
 import kotlin.test.assertTrue
 
 /**
- * One vertex at a time: a split exactly on a boundary edge, beside it on the outside (across a hull
- * edge and into a hole) and on the inside, either side of an interior segment, a refused split, and the
- * straight walk's results - inside, blocked, on an edge, along a constrained edge, through vertices,
- * and onto a vertex.  The store is validated and its regions checked against a fresh classification
- * after every change.
+ * Single-vertex Steiner insertion tests: boundary/hole/interior splits, refused splits, walk outcomes,
+ * and cavity collection.  Validates structure and regions after each mutation.
  */
 class SteinerInsertionTest {
 	private val square = doubleArrayOf(0.0, 0.0, 10.0, 0.0, 10.0, 10.0, 0.0, 10.0)

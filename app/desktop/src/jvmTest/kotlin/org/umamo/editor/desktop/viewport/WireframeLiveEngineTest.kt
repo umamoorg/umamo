@@ -40,28 +40,18 @@ import kotlin.test.assertSame
 import kotlin.test.assertTrue
 
 /**
- * The wireframe's per-area gate, one level above the renderer: a real OffscreenPuppetService with its render
- * thread holds one Object-mode wireframe for two 2D areas of one document, and each area draws it or not as
- * ITS render options ask, a change to one area's options repainting that area alone.
- *
- * One solid blue quad over each 100x100 area, its diagonal edge through the frame's center, drawn six display
- * pixels wide in an opaque magenta idle edge color so the line survives the supersample's downscale; the
- * center pixel is magenta where the wireframe draws, half magenta where it draws at half opacity, and the
- * art's blue where it does not.  The same two areas carry the selection tint's per-area gate.  Self-skips
- * when no GL context can be created (no frame ever arrives).
+ * Verifies per-area wireframe visibility, opacity, culling, and selection tint on
+ * [OffscreenPuppetService].  Skips when no GL context is available.
  */
 class WireframeLiveEngineTest {
 	private val paramA = ParameterId("A")
 	private val probeId = DrawableId("WireframeProbe")
 	private val frontId = DrawableId("WireframeFront")
 
-	// An 80x80 quad in front of the probe, covering the origin while its own diagonal (from (60, -20) to
-	// (-20, 60), the line x + y = 40) passes 28 world units from it, so the center pixel shows only the back
-	// quad's wire or the front quad's art.
+	// Front 80x80 quad covering the origin; its diagonal (x + y = 40) misses the center pixel.
 	private val frontPositions = floatArrayOf(-20f, -20f, 60f, -20f, -20f, 60f, 60f, 60f)
 
-	// A 120x120 quad centered at the origin, keyed with one zero-delta form; its triangles share the diagonal
-	// from (60, -60) to (-60, 60), which passes through the origin.
+	// Back 120x120 quad centered at the origin; its diagonal passes through the center pixel.
 	private val quadPositions = floatArrayOf(-60f, -60f, 60f, -60f, -60f, 60f, 60f, 60f)
 	private val quadUvs = floatArrayOf(0.3f, 0.7f, 0.7f, 0.7f, 0.3f, 0.3f, 0.7f, 0.3f)
 	private val quadIndices = intArrayOf(0, 1, 2, 1, 3, 2)
@@ -101,10 +91,7 @@ class WireframeLiveEngineTest {
 		}
 	}
 
-	/**
-	 * Each area fades the wireframe as its own opacity asks: over one held wireframe, an area at half opacity
-	 * shows the edge at half over the art while an area at full shows it whole.
-	 */
+	/** Each area applies its own wireframe opacity. */
 	@Test
 	fun eachAreaFadesTheWireframeAsItsOwnOpacityAsks() {
 		val model = probeModel()
@@ -135,10 +122,7 @@ class WireframeLiveEngineTest {
 		}
 	}
 
-	/**
-	 * Each area tints the selection as its own options ask: the one quad selected and tinted toward red, an area
-	 * that declines the tint shows the plain art while the other shows it tinted.
-	 */
+	/** Each area applies its own selection-tint flag. */
 	@Test
 	fun eachAreaTintsTheSelectionAsItsOwnOptionsAsk() {
 		val model = probeModel()
@@ -171,11 +155,7 @@ class WireframeLiveEngineTest {
 		}
 	}
 
-	/**
-	 * Each area culls the wireframe as its own options ask: over a back quad whose diagonal crosses the frame's
-	 * center and a front quad covering the center off its own diagonal, the area at the defaults reads the art
-	 * at the center (the back quad's wire left out under the front), the area with culling off reads the wire.
-	 */
+	/** Each area applies its own wireframe-culling flag. */
 	@Test
 	fun eachAreaCullsTheWireframeAsItsOwnOptionsAsk() {
 		val model = coveredProbeModel()

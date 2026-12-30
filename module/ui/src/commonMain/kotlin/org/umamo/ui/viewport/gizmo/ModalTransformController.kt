@@ -37,7 +37,7 @@ internal interface ModalTransformTarget {
 	 * @param ViewportCamera camera         The area camera.
 	 * @param IntSize        size           The area size in pixels.
 	 * @return Boolean True when a drive was submitted; false when there is nothing to drive yet (the
-	 *   gesture capture has not landed), which also skips the cursor wrap for the event.
+	 *                 gesture capture has not landed), which also skips the cursor wrap for the event.
 	 */
 	fun drivePreview(virtualPointer: Offset, camera: ViewportCamera, size: IntSize): Boolean
 
@@ -91,7 +91,7 @@ internal interface ModalTransformTarget {
  * whole modal interaction - wrap, stale-event discard, button semantics - by implementing the target.
  *
  * @param CursorWrapState cursorWrap The gesture's wrap bookkeeping (also reset by the overlay's
- *   capture latch / teardown effect).
+ *                                   capture latch / teardown effect).
  */
 internal class ModalTransformController(
 	private val cursorWrap: CursorWrapState,
@@ -106,9 +106,9 @@ internal class ModalTransformController(
 	 * @param ViewportCamera       camera           The area camera.
 	 * @param IntSize              size             The area size in pixels.
 	 * @param Offset?              areaScreenOrigin The area's top-left in absolute screen pixels, or null before
-	 *   first layout.
+	 *                                              first layout.
 	 * @return Offset The pointer position the overlay should record: the frozen stale landing, the
-	 *   wrap landing, or the event position.
+	 *                wrap landing, or the event position.
 	 */
 	fun handleEvent(
 		event: PointerEvent,

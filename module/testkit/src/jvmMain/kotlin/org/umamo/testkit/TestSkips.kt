@@ -4,14 +4,10 @@ import org.junit.AssumptionViolatedException
 import java.io.File
 
 /**
- * Ends the calling test as skipped, with the reason in its report.
+ * Ends the calling test as skipped with [reason], rather than returning silently as passed.
  *
- * A test that cannot reach what it verifies (its corpus sample is absent, its frame never arrived) must
- * not simply return: a returned test reports PASSED, and a run that verified nothing then reads exactly
- * like one that verified everything.  This works from anywhere under the test, a helper included.
- *
- * @param String reason Why the test cannot run, as the report will state it.
- * @return Nothing Never returns: the calling test ends here.
+ * @param String reason Why the test cannot run.
+ * @return Nothing Never returns.
  */
 fun skipTest(reason: String): Nothing = throw AssumptionViolatedException(reason)
 

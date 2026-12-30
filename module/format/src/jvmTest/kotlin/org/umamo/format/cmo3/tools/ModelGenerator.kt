@@ -13,35 +13,26 @@ import java.io.File
 import kotlin.test.Test
 
 /**
- * Sample-driven code generator for the reflective Cubism model classes.  Reads each sample's main.xml,
- * infers every tag's serialized field signature (name/type/order, <super> inheritance,
- * @DontSerializeIfDefault for sometimes-present fields), detects enums, and reports custom
- * (attribute-bearing) tags for hand-writing.  Emits model classes + a registration function.
+ * Sample-driven code generator for the reflective Cubism model classes.  Reads each sample's
+ * main.xml, infers serialized field signatures (name, type, order, `<super>` inheritance, and
+ * `@DontSerializeIfDefault` for sometimes-present fields), detects enums, and reports custom
+ * attribute-bearing tags for hand-writing.  Emits model classes and a registration function.
  *
- * ADDITIVE, never destructive.  The previously generated model is an INPUT: the output is the union of
- * what is already there and what the corpus proves.  This is not a nicety.  The generator only ever sees
- * what the samples happen to exercise, so a replace-everything run deletes every part of the format
- * that no sample reaches -- measured against a 4-sample corpus, that was 31 enum constants, 7 whole
- * enums, 29 classes, and 128 fields.  And nothing would catch it: an unused enum constant fails no
- * test, and a dropped class falls back to verbatim and still round-trips byte-identical.  So the rule
- * is: add what is newly proven, keep everything else exactly as it stands.
+ * Merges additively over the previously generated model so declarations not exercised by the
+ * current corpus are preserved (unused enum constants fail no test, and dropped classes fall back
+ * to verbatim nodes).
  *
- * Run with: -Dcmo3.generate=true.  Input samples come from -Dcmo3.gensample (defaults to the whole
- * cmo3/ corpus, so the union spans every version and feature available).  The byte-identity gate over
- * that same corpus validates the output.
+ * Run with `-Dcmo3.generate=true`.  Samples come from `-Dcmo3.gensample` (defaults to the cmo3/
+ * corpus).  The byte-identity gate over the same corpus validates the output.
  */
 class ModelGenerator {
 	/**
-	 * Fields that must ALWAYS serialize, overriding the sometimes-present inference.
+	 * Fields that must always serialize, overriding sometimes-present inference.
 	 *
-	 * The `@DontSerializeIfDefault` rule is "the corpus does not always carry this field", which is
-	 * a statement about the SAMPLES.  For these the official editor's custom deserializers
-	 * dereference the field unconditionally (CPartForm.opacity once the form carries its colors)
-	 * and NPE at load when it is absent, so omitting it writes a file Cubism cannot open - the corpus
-	 * merely happens to include older-era samples that predate the field.  Only a FRESH object honors
-	 * the annotation (a read one replays the fields it was read with), so an entry here changes what
-	 * Umamo creates and nothing it round-trips.  The exception lives here, in the generator, and NOT
-	 * as a hand-edit of the output, so a from-scratch regeneration reproduces it.
+	 * The official editor's custom deserializers dereference these unconditionally (for CPartForm,
+	 * once the form carries colors) and NPE at load if absent.  Older corpus samples omit them, so
+	 * inference would otherwise mark them `@DontSerializeIfDefault`.  Only freshly created objects
+	 * honor the annotation; read objects replay the fields they arrived with.
 	 *
 	 * Keyed "Tag.field"; the value is the comment emitted above the property.
 	 */
@@ -296,11 +287,8 @@ class ModelGenerator {
 	}
 
 	/**
-	 * The repository root, located by walking up for settings.gradle.kts.
-	 *
-	 * Not derived from the sample path: that would assume the corpus sits a fixed depth below the root,
-	 * and a wrong guess writes the generated model somewhere nothing compiles it (the gitignored corpus,
-	 * say).
+	 * Locates the repository root by walking up for `settings.gradle.kts`, independent of the
+	 * sample path depth.
 	 *
 	 * @return File The repository root.
 	 */
@@ -360,11 +348,9 @@ class ModelGenerator {
 	}
 
 	/**
-	 * Emits the model as the union of what was already generated and what the samples prove.
-	 *
-	 * Every existing declaration is carried through verbatim, including ones no sample exercises: the
-	 * corpus is evidence of what the format DOES contain, never of what it does not.  New tags, new
-	 * enum constants, and new fields are added; nothing is removed or rewritten.
+	 * Emits the model as the union of the previously generated declarations and what the samples
+	 * prove.  Existing declarations are carried through verbatim; only new tags, enum constants,
+	 * and fields are added.
 	 *
 	 * @param File                 rootDir    The repository root.
 	 * @param Map<String, TagInfo> reflective Inferred reflective classes.
@@ -396,9 +382,7 @@ class ModelGenerator {
 			}
 
 			val values = (previous + inferred).sorted()
-			// A SINGLE-constant enum gets a trailing comma because that is what ktlintFormat writes;
-			// emitting it here keeps generate -> format idempotent.  Without it every regeneration
-			// produced a spurious diff on exactly these enums that the next format run reversed.
+			// Trailing comma on single-constant enums matches ktlintFormat so generate -> format is idempotent.
 			val constants = values.joinToString(", ") + if (values.size == 1) "," else ""
 			builder.appendLine("@SerialTag(\"$tag\")")
 			builder.appendLine("public enum class $tag { $constants }")
@@ -479,11 +463,8 @@ class ModelGenerator {
 	}
 
 	/**
-	 * Emits the registration function over the union of every generated declaration.
-	 *
-	 * Reads the model file back rather than registering only what this run inferred: the model is a
-	 * union, so registering just the inferred subset would leave every carried-over class unregistered
-	 * and silently drop it to verbatim -- the same deletion the merge exists to prevent, one file over.
+	 * Emits the registration function by re-reading the merged model file so carried-over classes
+	 * stay registered instead of falling back to verbatim nodes.
 	 *
 	 * @param File                 rootDir    The repository root.
 	 * @param Map<String, TagInfo> reflective Inferred reflective classes (already merged into the model).

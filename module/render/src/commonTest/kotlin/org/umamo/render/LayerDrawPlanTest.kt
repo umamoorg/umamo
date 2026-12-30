@@ -20,14 +20,8 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 /**
- * Pins which drawables map onto their source artwork and which fall back to the atlas, and that
- * working the mapping out costs no decoding.
- *
- * The mode is best-effort per drawable rather than a clean flip, so the interesting cases are the ways
- * a drawable can fail to map: no binding, or a placement that will not invert.  Each keeps the drawable
- * on the atlas and counts it, because a puppet drawn mostly from its atlas must not look like one drawn
- * from its artwork.  Art that will not DECODE is deliberately not one of those cases here - the plan
- * carries no pixels, so that failure surfaces later, from the batch that tried.
+ * Pins which drawables map onto source artwork and which fall back to the atlas, and verifies that
+ * planning decodes no pixels.  Undecodable art surfaces later when pixels are delivered.
  */
 class LayerDrawPlanTest {
 	private fun meshedDrawable(rawId: String, tileId: String? = null): Drawable =

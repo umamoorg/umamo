@@ -6,9 +6,8 @@ import kotlin.test.Test
 import kotlin.test.assertTrue
 
 /**
- * Measures how many of the CMO3's chains a UID-free signature recovers from each MOC3 bake, and how many
- * hand-placed glues it mistakes for skinning.  It reports without gating: whether a MOC3 import lifts by
- * the signature or keeps its segments is decided from these figures.
+ * Reports how many CMO3 skinning chains a UID-free signature recovers from each MOC3 bake, and how many hand-placed
+ * glues it falsely matches.  Informational probe without gating.
  *
  * Corpus-gated: skips when `moc3.samples` holds no MOC3 with glue.
  */

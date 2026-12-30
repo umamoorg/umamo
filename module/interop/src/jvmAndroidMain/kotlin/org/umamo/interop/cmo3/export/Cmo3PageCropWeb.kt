@@ -24,91 +24,28 @@ import org.umamo.format.raster.cropped
 import org.umamo.interop.cmo3.mutableGraphListOf
 
 /*
- * WHY THIS FILE EXISTS, AND WHY IT CUTS UP THE ATLAS
+ * Synthesizes a source-document web by cropping each drawable's UV bounding box out of the packed
+ * atlas page.  A CMO3 expects a CLayeredImage tree of per-layer images, model images, and atlas
+ * entries; a MOC3 carries only packed pages and UVs, so this fabricates a stand-in document per
+ * page.  Artwork-origin tiles write real layers through Cmo3SourceLayerWeb and skip this path.
  *
- * A CMO3 is built around SOURCE ART: the editor decomposes an imported PSD/CLIP/KRA into a
- * CLayeredImage tree of per-layer images, and everything else (model images, atlas entries,
- * placements) hangs off that.  A .moc3 carries none of it - only the packed atlas pages and UVs.
- * So a MOC3-origin export has to FABRICATE a source document, and the only raw material available
- * is the packed page.  That is the whole reason this file slices each drawable's uv bounding
- * box back out of the atlas and presents the crop as if it were an imported layer.  None of that
- * cutting is inherent to the format; it is reconstruction of information the bake threw away.
+ * The model-image web exists for Cubism's texture-atlas and mesh-edit views, which derive
+ * mesh-over-texture placement from the model images (without it, the editor reports an empty atlas).
+ * The one known scaling limit is peak memory when switching back to atlas mode on very large models
+ * such as modelF (~850 MB), because atlas recompositing scales with total overlapping crop area.
  *
- * An artwork-origin document needs none of it: its tiles hold the real rasters, so those write as
- * real layers of their file's layered image through Cmo3SourceLayerWeb, and the crop path here
- * serves only the drawables that have no such art.  The page half (one atlas and one shared texture
- * per page) and the model-image web around a layer (modelImageOver) are shared by both.
- *
- * The cutting is NOT what makes a file render.  A third-party converter's CMO3 renders in the
- * official editor with NO source document at all (zero CLayeredImage / CLayer / CModelImage /
- * ModelImageEntry, drawables carrying only a CTextureInput_TextureAtlasRegion) - and it renders
- * despite geometry that is offset by a constant from Cubism's own golden file for the same model.
- * The web here exists for the editor's texture-atlas and mesh-edit VIEWS, which derive
- * mesh-over-texture placement from the model images; a single whole-page image cannot place
- * hundreds of drawables and drew every mesh at its assembled canvas position instead.  Do not
- * "simplify" by deleting the web: that shape was tested and the editor errors with an empty atlas.
- *
- * The output renders in the official editor and switches between layered-art and texture-atlas
- * display modes.  The one known failure is scale: modelF (~850 MB, several hundred layers) OOMs
- * the editor on the switch BACK to atlas mode.  Atlas mode recomposites the page out of the
- * materials, so peak memory tracks the total area of the crops cut below, not the page size - a uv
- * bounding box overlaps its neighbours, so that total can run to a multiple of the page.  Measure
- * it before concluding the editor is simply out of room.
- *
- * WHAT IT BUILDS, mirroring the official ATLAS-MODE shape (EricaTamamo,
- * isTextureInputModelImageMode=false): one CTextureAtlas + ONE SHARED GTexture2D per page that
- * every packed drawable on the page samples with atlas-frame UVs, plus a PER-DRAWABLE model-image
- * web - each drawable's texture patch cropped out of the page as its own CLayer + CModelImage +
- * ModelImageEntry, the entry carrying the patch's packing origin (materialLocalToAtlasTransform)
- * and the drawable's fitted atlas-to-canvas placement (atlasLocalToCanvasTransform).
- *
- * Every CModelImage carries the editor's layer-filter web (a CLayerSelector feeding a
- * CLayerFilter, connected through per-document shared FilterValue definitions) plus a filtered
- * image, a cached-image manager, and icon thumbnails - the official reader's custom deserializers
- * dereference these, so a null is a hard failure, not a cosmetic gap.  The filter definition
- * guids are editor-static constants (identical uuids in every corpus file).
- *
- * The synthetic source doc is the ATLAS PAGE's own frame, mirroring how an official document's
- * CLayeredImage carries the source PSD's size rather than the canvas
- * (ModelWithOffscreenPartClipping: a 500x500 doc inside a 1000x2000 canvas - Erica's doc merely
- * happens to equal its canvas).  Each layer's boundsOnImageDoc carries the placement translation
- * as its origin (equal to the owning CModelImage's _materialLocalToCanvasTransform translation on
- * all 892 corpus layers) and the imageResource dims as its size (also 892 of 892); official docs
- * sit origin-aligned on the canvas, so their doc rects and canvas placements coincide, and our
- * patch layers keep that equality by writing the canvas placement.
- *
- * WHERE THE PACKING'S SCALE AND ROTATION LIVE: not on the ModelImageEntry.  Each crop is an
- * axis-aligned rect of page pixels lifted at scale 1, so position-only IS the honest
- * materialLocalToAtlasTransform for it; whatever the packer did to the art - rotate, mirror, scale
- * - is carried by the page fit, which both atlasLocalToCanvasTransform and the model image's
- * _materialLocalToCanvasTransform compose (see fitAtlasPageToCanvasTransform, and note the
- * mean-centering there is what lets a rotated packing survive the fit at all).
- *
- * A patch rect starts as a uv BOUNDING BOX, so unless the mesh is itself a page-aligned rectangle
- * the rect also spans page pixels the packer nested into the leftover corners - a neighbour's
- * artwork.  The crop is therefore masked to the mesh's own triangles (coverageMaskOf) rather than
- * copied verbatim, then TRIMMED to the masked pixels' opaque bounds, with the packing origin,
- * placement, and layer bounds all derived from the trimmed rect together.  Un-masked, the editor
- * takes the foreign pixels for this drawable's artwork - they follow the patch when the atlas is
- * rearranged, and a repack stamps them back into the page.
- *
- * Remaining deliberate simplification, validated by the official-editor gate: the cached images
- * are the raw resources themselves (SCALE_1, nothing prerendered; their
- * transformRawImageToCachedImage records the 64-aligned padding fraction like every corpus
- * cache entry).  The icons are real: each layer's, model image's, and drawable's is its art fitted
- * into the square the way the editor writes it (Cmo3Icons).
+ * Each page mirrors the official atlas-mode shape (one CTextureAtlas and shared GTexture2D per
+ * page, plus a CLayer, CModelImage, and ModelImageEntry per distinct crop).  Each crop is lifted at
+ * scale 1, so materialLocalToAtlasTransform holds only its packing origin while the page fit carries
+ * any packing rotation, mirror, or scale.  Crops are masked to the mesh's triangles and trimmed to
+ * opaque bounds so neighboring atlas artwork does not travel with the patch.  Cached images wrap
+ * the raw resources at scale 1 with 64-aligned padding.
  */
 internal object Cmo3PageCropWeb {
 	/**
-	 * What makes two drawables share one CModelImage: the same crop rect and the same mesh.  The
-	 * mesh is part of the identity because it masks the crop - two drawables over one rect with
-	 * different topology no longer produce the same pixels.  The fitted PLACEMENT is deliberately
-	 * NOT part of the key, and that is only safe because Cmo3TwinColocation has already given every
-	 * different-placement twin its slot representative's canvas mesh: official twins are always
-	 * CO-LOCATED (160 of 160 uv-identical corpus groups share one canvas mesh), the shared image
-	 * carries a single canvas placement, and duplicating a material over one slot instead makes
-	 * the editor's atlas view - a recomposite of the materials - stack the shared art's alpha
-	 * (2a - a*a per extra copy), rendering the atlas more opaque than source-image mode.
+	 * Key for sharing one CModelImage across drawables with the same crop rect and mesh topology.
+	 * Fitted placement is omitted because Cmo3TwinColocation already assigns uv-identical twins a
+	 * single canvas mesh, avoiding stacked alpha in the editor's atlas view.
 	 */
 	private class PatchWebKey(
 		private val patchRect: IntArray,
@@ -188,19 +125,9 @@ internal object Cmo3PageCropWeb {
 	private const val COVERAGE_BLEED_MARGIN = 2
 
 	/**
-	 * Which pixels of a patch rect the drawable's own mesh covers, grown by [COVERAGE_BLEED_MARGIN].
-	 *
-	 * A patch rect is the mesh's axis-aligned uv bounding box, so for any mesh that is not itself a
-	 * page-aligned rectangle the rect also spans page pixels belonging to whatever the packer nested
-	 * into the leftover corners.  Copying the rect verbatim hands those foreign pixels to this
-	 * drawable's CModelImage, which the editor treats as the drawable's own artwork - it travels
-	 * with the patch when the atlas is rearranged and gets stamped back into the page on a repack.
-	 * Masking to the triangles keeps the crop rect (so every placement transform is unchanged) while
-	 * dropping pixels the mesh never samples.
-	 *
-	 * Rasterization is CONSERVATIVE - a pixel counts as covered when its square overlaps a triangle
-	 * at all, not when its center happens to land inside one.  Cubism meshes carry long sliver
-	 * triangles along a silhouette, and center sampling drops the ones thinner than a pixel.
+	 * Builds a conservative coverage mask over a patch rect for the drawable's triangles, dilated by
+	 * [COVERAGE_BLEED_MARGIN].  Conservative square-overlap sampling preserves sub-pixel silhouette
+	 * slivers while masking out neighboring atlas artwork in the bounding box corners.
 	 *
 	 * @param FloatArray uvs        Interleaved atlas-frame uvs.
 	 * @param IntArray   indices    Triangle indices, three per triangle.
@@ -211,7 +138,7 @@ internal object Cmo3PageCropWeb {
 	 * @param Int        cropWidth  The patch rect's width.
 	 * @param Int        cropHeight The patch rect's height.
 	 * @return BooleanArray One flag per crop pixel in row-major order, or null when the mesh carries
-	 *         no triangles to mask with (the whole rect is then kept).
+	 *                      no triangles to mask with (the whole rect is then kept).
 	 */
 	private fun coverageMaskOf(
 		uvs: FloatArray,
@@ -496,9 +423,7 @@ internal object Cmo3PageCropWeb {
 		layeredImage.apply {
 			name = pageName
 			memo = ""
-			// CMO3: CLayeredImage width/height - the SOURCE document's own frame, unrelated to
-			// the canvas (ModelWithOffscreenPartClipping: a 500x500 doc in a 1000x2000 canvas).
-			// Our synthetic source document IS the atlas page, so the page dims are its frame.
+			// CMO3: CLayeredImage width/height - the source document's frame, which is the atlas page here.
 			width = page.width
 			height = page.height
 			// A rendered page has no source file on anyone's disk; the bare name is the honest
@@ -612,25 +537,14 @@ internal object Cmo3PageCropWeb {
 		val coverage =
 			coverageMaskOf(region.uvs, region.indices, page.width, page.height, patchX0, patchY0, cropWidth, cropHeight)
 		val maskedCrop = maskedCropOf(decodedPage, patchX0, patchY0, cropWidth, cropHeight, coverage)
-		// Trim the masked crop to its opaque pixel bounds: an official layer rect
-		// records the ART's own bounds, not the mesh's reach (the auto-mesh margin
-		// the uv bbox includes), and trimming lands within ~1px median of the
-		// editor's own rects on the EricaTamamo differential.  A fully transparent
-		// crop (a mesh over empty page pixels) keeps the untrimmed rect.
+		// Trim to opaque bounds so layer rects match artwork rather than the mesh's UV margin.
 		val opaqueBounds =
 			analyzeAlpha(cropWidth, cropHeight, maskedCrop.rgba, contourEpsilon = 0f)?.opaqueBounds
 		val trimmedCrop = if (opaqueBounds == null) maskedCrop else maskedCrop.cropped(opaqueBounds)
 		val trimmedX0 = patchX0 + (opaqueBounds?.left ?: 0)
 		val trimmedY0 = patchY0 + (opaqueBounds?.top ?: 0)
-		// Anchor the web on an INTEGER canvas placement, official-style: every
-		// official _materialLocalToCanvasTransform translation is a whole number
-		// (176 of 176 on EricaTamamo) while the packing origin and the page fit
-		// carry complementary FRACTIONS whose composition reproduces it exactly.
-		// So snap the placement to the nearest canvas pixel and back-solve the
-		// declared packing origin through the fit - the whole chain then composes
-		// without a rounding step, and boundsOnImageDoc equals the placement
-		// bit-for-bit instead of disagreeing by the rounding residue (the editor's
-		// source-image view shows that residue as a subtle per-layer misplacement).
+		// Snap the canvas placement to an integer pixel (matching official files) and back-solve the
+		// fractional packing origin through the page fit so boundsOnImageDoc matches exactly.
 		val patchPlacement = materialLocalToCanvas(pageFit, trimmedX0, trimmedY0)
 		patchPlacement.m02 = kotlin.math.round(patchPlacement.m02)
 		patchPlacement.m12 = kotlin.math.round(patchPlacement.m12)
@@ -691,9 +605,7 @@ internal object Cmo3PageCropWeb {
 			Cmo3ModelImageWeb.modelImageOver(region.drawableIdStr, document.layeredImage, patchLayer, cropResource, trimmedCrop, patchPlacement.copyAffine(), group.group, names, pngEntries, nowMillis)
 		group.modelImages.add(patchImage)
 		atlasEntries.add(
-			// The declared packing origin is the fit-inverse of the snapped placement
-			// (fractional, like every official entry), NOT the raw crop rect origin, so
-			// the web composes to the integer placement exactly.
+			// Use the fit-inverse of the snapped placement so the web composes to an integer placement.
 			Cmo3PageWeb.packedEntry(
 				atlas = atlas,
 				modelImageGuid = patchImage.guid,
@@ -710,8 +622,7 @@ internal object Cmo3PageCropWeb {
 			),
 		)
 
-		// The drawable icons show the crop, which IS the mesh's uv box; twins share the
-		// bytes and each takes an entry of its own, like the editor's one icon per drawable.
+		// Drawable icons share the encoded PNG bytes across twins, each with its own archive entry.
 		return PatchWeb(patchImage.guid as Guid, Cmo3Icons.iconPngOf(trimmedCrop, 32), Cmo3Icons.iconPngOf(trimmedCrop, 16))
 	}
 

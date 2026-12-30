@@ -24,7 +24,7 @@ private const val EDGE_ON_SINE = 1e-6f
  *
  * @property BooleanArray points One per control point: every cell touching it faces away.
  * @property BooleanArray edges  One per grid line, in [WarpLatticeLayout.edgeEndpoints] order: every cell beside it
- *   faces away.
+ *                               faces away.
  * @property BooleanArray cells  One per cell, in cell order: the cell faces away.
  */
 class LatticeBackFacing(

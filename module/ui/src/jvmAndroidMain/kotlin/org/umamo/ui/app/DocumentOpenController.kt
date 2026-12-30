@@ -28,22 +28,17 @@ import org.umamo.ui.resources.alert_document_read_only
 import org.umamo.ui.workspace.AlertRequest
 
 /**
- * Everything that REPLACES the open document: New, Open, the CMO3 and MOC3 imports, and a file opened by
- * its stored path (Open Recent, or a file the operating system hands the running editor).  Each goes
- * through the unsaved-changes gate first, since a replace discards the session.
+ * Operations that replace the open document: New, Open, CMO3 and MOC3 imports, and opens by stored
+ * path (Open Recent or OS handoff).  Each passes through the unsaved-changes gate first.
  *
- * A file is read and built off the UI thread, with its progress on the status bar, so the window stays
- * responsive while a large document opens.  That leaves the rigger free to keep editing the document being
- * replaced, so a load that finds the document edited since the gate passed asks again before it swaps.  One
- * open runs at a time: another open, or New, while one runs is refused with a notice rather than raced.
- *
- * Lives for the application's life, like the save controller whose gate it borrows.  An artwork import is
- * NOT here: it adds to the open document rather than replacing it (see ArtworkController).
+ * Loads run off the UI thread so the window stays responsive; if the document is edited while a load
+ * is in flight, the gate prompts again before swapping.  Only one open runs at a time.  Artwork
+ * imports live in ArtworkController because they add to the open document.
  *
  * @property EditorAppServices      services The app's shared collaborators.
  * @property DocumentSaveController save     The owner of the unsaved-changes gate.
  * @property Function               load     Reads and builds one file into a document, given the artwork import
- *   options and the open's task; the real loader by default, and a stand-in for tests.
+ *                                           options and the open's task; the real loader by default, and a stand-in for tests.
  */
 internal class DocumentOpenController(
 	private val services: EditorAppServices,
@@ -58,10 +53,8 @@ internal class DocumentOpenController(
 		get() = opening != null
 
 	/**
-	 * Lands the result of a load: success records the recent file and swaps the document in, and a failure
-	 * raises the shell's modal alert (document.openFailed) so the rigger sees why nothing opened.  The swap waits
-	 * for a model export started while the prompt was up or the file was read: the export reads the document
-	 * being replaced.
+	 * Applies a load result: success records the recent file and swaps in after any running export;
+	 * failure raises `document.openFailed`.
 	 *
 	 * @param DocumentLoad load The load's result.
 	 */
@@ -84,8 +77,7 @@ internal class DocumentOpenController(
 		// is null-safe because the type it arrives as covers the new, unsaved document too.
 		opened.path?.let { path -> services.settings.addRecentFile(path) }
 
-		// What the document says about its artwork files, before anything probes them: the recorded
-		// path is what a reload, the watcher, and the Sources space will all go by.
+		// Log recorded source paths before anything probes them.
 		for (source in (opened as? PuppetDocument)?.puppet?.sources.orEmpty()) {
 			val recorded = source.path
 
@@ -98,8 +90,7 @@ internal class DocumentOpenController(
 
 		services.onOpen(opened)
 
-		// A file that opened read-only says so once, up front: Save is greyed for the document's life, and a
-		// rigger who edits it for an hour before finding that out has been misled.
+		// Warn immediately on read-only documents because Save stays disabled for the session.
 		if (opened is UmaDocument && opened.isReadOnly) {
 			val entries = opened.readOnlyReasons.joinToString { reason -> "${reason.path} (${reason.kind})" }
 			services.commandRegistry.invoke("document.alert", AlertRequest(Res.string.alert_document_read_only, listOf(opened.displayName, entries)))
@@ -131,9 +122,8 @@ internal class DocumentOpenController(
 	}
 
 	/**
-	 * File > Import > CMO3.  The picker offers CMO3 alone: artwork comes in through Import Artwork, which adds
-	 * to the open document rather than replacing it, and MOC3 through its own row, keeping a source project
-	 * and a baked runtime distinct in the UI.
+	 * File > Import > CMO3.  Restricts the picker to CMO3 so source projects stay separate from baked
+	 * MOC3 runtimes and additive artwork imports.
 	 */
 	fun importCmo3ViaPicker() {
 		pickAndLoad(FileKind.Cmo3)
@@ -169,11 +159,10 @@ internal class DocumentOpenController(
 	}
 
 	/**
-	 * Opens the file [choose] names over the open document, behind the unsaved-changes gate and as the one
-	 * open running.  The file is chosen on the app's scope, since a native dialog wants the UI thread; only
-	 * the read and the build leave it.
+	 * Opens the file produced by [choose] over the open document, behind the unsaved-changes gate.
+	 * Selection runs on the UI thread; reading and building run off it.
 	 *
-	 * @param Function choose Names the file, or null when there is none to open (a cancelled picker).
+	 * @param Function choose Names the file, or null when cancelled.
 	 */
 	private fun openFile(choose: suspend () -> PlatformFile?) {
 		if (refusedWhileOpening()) {
@@ -210,8 +199,7 @@ internal class DocumentOpenController(
 	}
 
 	/**
-	 * Lands a finished load, first asking again when the document it replaces was edited after the
-	 * unsaved-changes gate passed - the answer given then did not cover those edits.
+	 * Lands a finished load, re-prompting if the open document was edited after the gate passed.
 	 *
 	 * @param DocumentLoad   load             The load's result.
 	 * @param EditorSession? confirmedSession The session the gate passed over, or null when none was open.

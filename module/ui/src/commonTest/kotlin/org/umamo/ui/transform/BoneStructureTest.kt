@@ -14,11 +14,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
 
-/**
- * Pins the Outliner's drop and its row delete over bones, the paths a warp already took: a bone re-nested into a warp,
- * a warp into a bone, a bone into a bone, and a bone out to the root each rest where they rested with everything they
- * carry, and a deleted bone leaves its art, its bone, and its warp in place under the parent it had.
- */
+/** Tests Outliner reparenting and row deletion for bones while preserving rest positions. */
 class BoneStructureTest {
 	/**
 	 * Re-nests [moved] under [newParent] as an Outliner drop does, and asserts [names] rest where they rested.

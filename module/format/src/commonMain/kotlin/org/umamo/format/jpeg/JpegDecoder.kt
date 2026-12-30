@@ -1,8 +1,7 @@
-// JPEG decoder: marker/segment parsing (T.81 Annex B), the sequential and progressive Huffman scan
-// decoders (T.81 Annex F and G), chroma upsampling, and color conversion.  The upsampling filters and
-// the YCbCr->RGB fixed-point constants follow the Independent JPEG Group's jdsample.c / jdcolor.c, and
-// the progressive scan decoders follow jdphuff.c, so that output is byte-identical to libjpeg (and
-// therefore to libjpeg-turbo, ImageIO, and PIL).
+// JPEG decoder: marker parsing (T.81 Annex B), sequential and progressive Huffman scans (T.81
+// Annex F and G), chroma upsampling, and color conversion.  Filters, fixed-point constants, and
+// progressive scan decoding follow libjpeg (jdsample.c, jdcolor.c, jdphuff.c) for byte-identical
+// output.
 
 package org.umamo.format.jpeg
 
@@ -11,8 +10,8 @@ package org.umamo.format.jpeg
  *
  * @property width          Image width in pixels.
  * @property height         Image height in pixels.
- * @property componentCount 1     for grayscale, 3 for RGB (color conversion is already applied).
- * @property samples width * height * componentCount interleaved samples.
+ * @property componentCount 1 for grayscale, 3 for RGB (color conversion is already applied).
+ * @property samples        Interleaved samples, width * height * componentCount bytes.
  */
 internal class JpegImage(
 	val width: Int,
@@ -28,13 +27,9 @@ internal object JpegColorTransform {
 }
 
 /**
- * One frame component (T.81 B.2.2): its sampling factors, quantization table, coefficient buffer, and
- * decoded plane.
- *
- * Coefficients are held for the whole component rather than transformed block-by-block, because a
- * progressive image refines the same coefficients across many scans and can only be transformed once
- * every scan has been read.  They are stored raw (still quantized), in natural order, exactly as
- * libjpeg's JCOEF blocks are.
+ * One frame component (T.81 B.2.2): its sampling factors, quantization table, raw (still quantized)
+ * coefficient buffer in natural order, and decoded plane.  Coefficients are buffered for the whole
+ * component because progressive scans refine them across multiple passes before IDCT.
  */
 private class JpegComponent(
 	val identifier: Int,
@@ -63,19 +58,16 @@ private class JpegComponent(
  * Decodes a complete JPEG datastream.
  *
  * @param ByteArray bytes                The JPEG datastream, starting at SOI.
- * @param Int?      forcedColorTransform JpegColorTransform.NONE / .YCBCR to override the stream's own
- *                                  color-space signalling (TIFF's PhotometricInterpretation is
- *                                  authoritative for JPEG-in-TIFF), or null to auto-detect.
+ * @param Int?      forcedColorTransform JpegColorTransform.NONE / .YCBCR to override stream
+ *                                       color-space signalling (e.g. TIFF PhotometricInterpretation),
+ *                                       or null to auto-detect.
  * @return JpegImage The decoded image.
  */
 internal fun decodeJpeg(bytes: ByteArray, forcedColorTransform: Int? = null): JpegImage = JpegDecoder(bytes, forcedColorTransform).decode()
 
 /**
- * The JPEG decoder: baseline / extended sequential Huffman (SOF0 / SOF1) and progressive Huffman
- * (SOF2).
- *
- * Lossless, arithmetic-coded, differential, and 12-bit frames are rejected with a clear message
- * rather than decoded incorrectly.
+ * Baseline / extended sequential Huffman (SOF0 / SOF1) and progressive Huffman (SOF2) decoder.
+ * Rejects lossless, arithmetic-coded, differential, and 12-bit frames.
  */
 private class JpegDecoder(private val bytes: ByteArray, private val forcedColorTransform: Int?) {
 	private val quantizationTables = arrayOfNulls<IntArray>(4)
@@ -414,11 +406,8 @@ private class JpegDecoder(private val bytes: ByteArray, private val forcedColorT
 		maxHorizontalSamplingFactor = parsed.maxOf { it.horizontalSamplingFactor }
 		maxVerticalSamplingFactor = parsed.maxOf { it.verticalSamplingFactor }
 
-		// Every component must upsample by a whole number, which T.81 permits to be false (Hi/Vi are
-		// independent 1..4 fields) but no real encoder emits.  libjpeg rejects these outright
-		// ("Fractional sampling not implemented yet", jdsample.c), and matching libjpeg's output is
-		// the whole point of this decoder, so decline them rather than invent a fractional filter
-		// whose results nothing else would agree with.
+		// T.81 allows non-integer sampling ratios, but libjpeg rejects them ("Fractional sampling
+		// not implemented yet", jdsample.c); reject them to match libjpeg.
 		for (component in parsed) {
 			require(
 				maxHorizontalSamplingFactor % component.horizontalSamplingFactor == 0 &&
@@ -463,9 +452,7 @@ private class JpegDecoder(private val bytes: ByteArray, private val forcedColorT
 			val component =
 				components.firstOrNull { it.identifier == componentIdentifier }
 					?: throw IllegalArgumentException("JPEG scan names unknown component $componentIdentifier")
-			// Td/Ta are 4-bit fields but only four tables of each class exist; validate before they
-			// reach dcHuffmanTables/acHuffmanTables, which are sized 4 and would throw an index error
-			// over the "references undefined ... table" message dcTableFor/acTableFor exist to give.
+			// Td/Ta are 4-bit fields, but only four tables of each class exist.
 			val tableSelectors = bytes[fieldStart + 1].toInt() and 0xFF
 			val dcTableIndex = tableSelectors shr 4
 			val acTableIndex = tableSelectors and 0x0F
@@ -1019,9 +1006,7 @@ private class JpegDecoder(private val bytes: ByteArray, private val forcedColorT
 		val verticalExpansion = maxVerticalSamplingFactor / component.verticalSamplingFactor
 		val output = ByteArray(frameWidth * frameHeight)
 
-		// Test the factors, not the ratio: integer division makes a 3:2 component's expansion 1, and
-		// copying whole rows out of a plane narrower than the frame would run off its end.  readFrame
-		// rejects such frames outright, so this only has to not be the thing that discovers it.
+		// Check factors directly because integer division truncates 3:2 to 1.
 		if (component.horizontalSamplingFactor == maxHorizontalSamplingFactor && component.verticalSamplingFactor == maxVerticalSamplingFactor) {
 			for (row in 0 until frameHeight) {
 				component.plane.copyInto(output, row * frameWidth, row * component.planeStride, row * component.planeStride + frameWidth)

@@ -32,26 +32,21 @@ import org.umamo.ui.theme.UmamoIcon
 import org.umamo.ui.theme.drawIcon
 
 /**
- * A small flat or elevation-filled icon button: a themed glyph over an optional control-fill chip, flat
- * (no ripple) with hover feedback.  Consolidates the kit's icon buttons - the reset and close affordances
- * are this control with a preset icon and size.
+ * A small flat or filled icon button with hover feedback and no ripple.
  *
- * The default suppresses keyboard focus because these buttons live inside the shell tree, where a click
- * that removes or restructures the button's own row would otherwise leave the focus owner null and the
- * shell root's onPreviewKeyEvent (all keyboard dispatch) dead until Tab traversal reclaims focus.  A
- * button anchored in stable chrome (a dialog header) can opt back in with [suppressFocus] = false.
+ * Focus is suppressed by default because these buttons live inside the shell tree, where removing a
+ * focused button on click would drop keyboard focus from the shell root.  Dialog chrome can pass
+ * `suppressFocus = false`.
  *
  * @param UmamoIcon            icon               The glyph to draw.
  * @param Function             onClick            Click callback.
  * @param String               contentDescription The accessible label (the face is only a glyph).
  * @param Modifier             modifier           Layout modifier.
- * @param IconButtonAppearance appearance         Flat glyph, a Filled elevation chip (background plus corners), or a Segment of a butted run.
+ * @param IconButtonAppearance appearance         Flat glyph, Filled chip, or Segment of a butted run.
  * @param DpSize               size               The button's box, square by default; 26x20 for header controls.
- * @param Dp                   glyphSize          The drawn glyph size, honored even when it exceeds [size]
- *   (the glyph then overhangs its box rather than being capped).
+ * @param Dp                   glyphSize          The drawn glyph size, honored even when it exceeds [size].
  * @param Boolean              active             A lit toggle state (accent glyph when Flat, accent fill otherwise).
- * @param Boolean              enabled            When false the glyph dims to the disabled tint and clicks are inert
- *   (no-document chrome renders its controls this way rather than hiding them).
+ * @param Boolean              enabled            When false the glyph dims to the disabled tint and clicks are inert.
  * @param Boolean              suppressFocus      When true the click never pulls keyboard focus off the shell root.
  */
 @Composable
@@ -143,9 +138,8 @@ sealed interface IconButtonAppearance {
 	data object Flat : IconButtonAppearance
 
 	/**
-	 * Filled: a control-fill elevation chip (a background plus corner rounding) sits under the glyph, the
-	 * fill brightening on hover and switching to the accent while active.  This is the treatment that lets
-	 * any icon button read as a raised button at rest.
+	 * Filled: a rounded control-fill chip with a border that brightens on hover and switches to accent while
+	 * active.
 	 *
 	 * @property CornerBasedShape shape The corner rounding of the elevation fill.
 	 */

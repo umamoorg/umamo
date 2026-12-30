@@ -59,12 +59,10 @@ import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 
 /**
- * The save the app runs, driven end to end on real documents: open, edit through a session, write the
- * `.uma` with the same writer File > Save uses, mark the session saved with the same snapshot, reopen
- * through the same loader, and find the edit there.  Every origin the editor can hold takes the trip - a
- * CMO3, a MOC3 family, an artwork file, and a new document with art imported into it - plus the two rules
- * the design pins: a save after a repack derives its pages (UMA §5.5), and a save of an unedited reopen writes
- * the same bytes (UMA §3.5).  Gated on the corpus samples; each case self-skips without its file.
+ * End-to-end save gate covering every document origin (CMO3, MOC3, artwork, and a new document
+ * with imported art): open, edit, save via [writeUmaDocument], mark saved, and reopen.  Also
+ * verifies that saving after a repack derives pages (UMA §5.5) and saving an unedited reopen
+ * preserves bytes (UMA §3.5).  Each case skips when its corpus sample is missing.
  */
 class UmaSaveGateTest {
 	@get:Rule
@@ -264,8 +262,7 @@ class UmaSaveGateTest {
 		}
 
 	/**
-	 * The path every rig starts on now: a new document, artwork imported into it, saved.  The document has no
-	 * file of its own and no base, so every tile is encoded from its raster.
+	 * A new document with imported art has no backing file or base, so every tile is encoded from its raster.
 	 */
 	@Test
 	fun aNewDocumentWithImportedArtSavesAndReopens() =
@@ -328,9 +325,7 @@ class UmaSaveGateTest {
 		}
 
 	/**
-	 * A thumbnail the viewport renderer drew is the one the file stores, pixel for pixel - the writer only
-	 * composites its own when it is handed none.  The supplied image is one no composite of the sample could
-	 * produce, so finding it in the file proves which of the two landed.
+	 * Stores a supplied viewport-rendered thumbnail verbatim rather than compositing a fallback.
 	 */
 	@Test
 	fun aRenderedThumbnailIsTheOneTheFileStores() =

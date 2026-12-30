@@ -16,9 +16,7 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 /**
- * Pins what the rigger is shown.  Help > Check for Updates always answers - the newer release's dialog, or an alert
- * for the newest version, for nothing published, and for a failure.  The check at launch shows only a newer release
- * the rigger has not skipped, stays silent otherwise, and records only an answered check.
+ * Tests alert and dialog behavior for requested and launch-time update checks.
  */
 class UpdateCheckControllerTest {
 	/** The time the tests run at, in milliseconds since the epoch. */
@@ -61,8 +59,7 @@ class UpdateCheckControllerTest {
 		runTest {
 			val fixture = AppControllerFixture(this)
 
-			// Each check fetches on a real IO thread, so checks left running together raise their alerts in the
-			// order their threads finish.  Settling after each one keeps the alerts in the order asked.
+			// Settle after each check because IO threads otherwise finish out of order.
 			for (response in listOf(release("v0.0.1"), TransportResponse(404, "{}"), null)) {
 				checkForUpdatesOnRequest(fixture.services, answering(response), openPage = {}, nowMillis = { now })
 				fixture.settle()

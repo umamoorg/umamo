@@ -1,11 +1,8 @@
 package org.umamo.ui.l10n
 
 /**
- * The desktop JVM's system language, read from the user.* system properties the JVM fills from the operating
- * system at startup.  Locale.setDefault - what applyAppLocale calls - never rewrites these properties, so the
- * answer does not depend on whether the app has applied its own language yet.  The display variants win where
- * the JVM sets them (the platforms whose display and format locales can differ), since the UI language is the
- * display one.  The JVM reports a single language, not the operating system's whole preference list.
+ * Returns the desktop JVM's single OS language tag from the `user.*` startup properties, which
+ * `Locale.setDefault` does not modify.  Prefers `.display` variants when set.
  *
  * @return List<String> The system language tag, or empty when the JVM reports none.
  */

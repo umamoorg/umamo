@@ -11,16 +11,10 @@ import org.umamo.runtime.model.ParameterId
 import org.umamo.runtime.model.PartId
 
 /**
- * The id each object is written under, one namespace per moc id space.
+ * Allocates the written id for each object, one namespace per MOC3 id table.
  *
- * MOC3 §5.4 makes every id a fixed 64-byte record, so an id whose UTF-8 form does not fit with room
- * for the terminator is shortened here rather than left for the writer's precondition to throw past the
- * report; CMO3 places no width limit on these ids, and 22 CJK characters already exceed the record.
- *
- * Shortening is also what MINTS DUPLICATES: two names that differ only past the 63rd byte truncate to
- * the same string, which a re-import would merge into one object.  So a shortened id is disambiguated,
- * and every id the model can write VERBATIM is claimed up front, at construction, so shortening can
- * only ever yield ground, never rename a later object whose id needed no shortening at all.
+ * MOC3 §5.4 stores every id in a fixed 64-byte record.  Ids that exceed that limit are truncated and
+ * disambiguated.  All ids that already fit are claimed up front so truncation never renames them.
  *
  * @see <a href="https://docs.umamo.org/format/MOC3.md">MOC3.md §5.4</a>
  */
@@ -29,16 +23,13 @@ internal class Moc3ExportIds(
 	glues: List<Glue>,
 	noticeSink: Moc3ExportNotices,
 ) {
-	// One namespace per id space, because a moc's sections are separate id tables: a part and a
-	// drawable sharing a name collide nowhere, so disambiguating across the two would rename an object
-	// for no reason.
+	// MOC3 sections are separate id tables, so collisions only occur within each category.
 	private val parameterSpace = Moc3IdSpace(ExportEntityCategory.Parameter, plan.parameters.map { parameter -> parameter.id.raw }, noticeSink)
 	private val partSpace = Moc3IdSpace(ExportEntityCategory.Part, plan.parts.map { part -> part.id.raw }, noticeSink)
 	private val deformerSpace = Moc3IdSpace(ExportEntityCategory.Deformer, plan.deformers.map { deformer -> deformer.id.raw }, noticeSink)
 	private val drawableSpace = Moc3IdSpace(ExportEntityCategory.Drawable, plan.drawables.map { drawable -> drawable.id.raw }, noticeSink)
 
-	// A glue with no id of its own is named after its two meshes, which can be as long as both their ids, so
-	// every glue's name is settled and claimed here, as every other object's is.
+	// Settle derived glue names up front so they participate in initial claiming.
 	private val glueModelIds = writtenGlueIds(glues)
 	private val glueSpace = Moc3IdSpace(ExportEntityCategory.Glue, glueModelIds, noticeSink)
 
@@ -75,19 +66,17 @@ internal class Moc3ExportIds(
 	fun drawableId(id: DrawableId): String = drawableSpace.writtenId(id.raw)
 
 	/**
-	 * The name of the glue at [glueIndex] before the record's width is applied: its own id, or the one made
-	 * from its two meshes.  A notice about the glue names it by this.
+	 * Returns the glue name at [glueIndex] before truncation, for use in notices.
 	 *
 	 * @param Int glueIndex The glue's index in the exported model's glue list.
-	 * @return String The glue's name.
+	 * @return String The glue's model name.
 	 */
 	fun glueModelId(glueIndex: Int): String = glueModelIds[glueIndex]
 
 	/**
-	 * The id the glue at [glueIndex] is written under.
+	 * Returns the written id for the glue at [glueIndex].
 	 *
-	 * Takes the glue's place in the list because a glue's id is only a name: nothing references a glue, so
-	 * the model carries no typed id for it, and one read from a file with none has no id at all.
+	 * Indexed by position because glues carry no typed id in the runtime model.
 	 *
 	 * @param Int glueIndex The glue's index in the exported model's glue list.
 	 * @return String The id to write.
@@ -95,12 +84,11 @@ internal class Moc3ExportIds(
 	fun glueId(glueIndex: Int): String = glueSpace.writtenId(glueModelIds[glueIndex])
 
 	/**
-	 * What every object asked about so far was written as, frozen for the sidecars to read.
+	 * Freezes the mapping of model ids to written ids for sidecar generation.
 	 *
-	 * Called after the lowering, when each producer has asked once per record it wrote - so the result
-	 * covers exactly the objects the file contains.
+	 * Call after lowering completes so the snapshot matches the records actually written.
 	 *
-	 * @return Moc3WrittenIds The model-id → written-id mapping, by space.
+	 * @return Moc3WrittenIds The model-id to written-id mapping per space.
 	 */
 	fun writtenIds(): Moc3WrittenIds =
 		Moc3WrittenIds(
@@ -112,13 +100,9 @@ internal class Moc3ExportIds(
 }
 
 /**
- * What an export actually wrote each object's id as, so the sidecars beside the moc (the `cdi3.json`
- * above all) name each object by the string the runtime joins them on, not by a model id the record
- * width forced short.
+ * Maps model ids to the ids actually written into the MOC3, for sidecar files such as `cdi3.json`.
  *
- * An id the export never wrote (a dropped drawable) maps to itself, since there is no written form to
- * report; whether an object was written at all is a separate question a sidecar asks before naming it
- * ([wrotePart] / [wroteDrawable]).
+ * Unwritten ids map to themselves; call [wrotePart] or [wroteDrawable] to test presence.
  *
  * @see <a href="https://docs.umamo.org/format/MOC3.md">MOC3.md §5.4</a>
  */
@@ -129,10 +113,7 @@ class Moc3WrittenIds internal constructor(
 	private val drawables: Map<String, String>,
 ) {
 	/**
-	 * Whether the moc contains a record for [id].
-	 *
-	 * A part in a sketch subtree is left out of the bake entirely, so a sidecar entry for it names
-	 * nothing the file contains.
+	 * Returns whether the moc contains a record for [id].
 	 *
 	 * @param PartId id The part's model id.
 	 * @return Boolean True when the export wrote it.
@@ -140,11 +121,9 @@ class Moc3WrittenIds internal constructor(
 	fun wrotePart(id: PartId): Boolean = id.raw in parts
 
 	/**
-	 * Whether the moc contains a record for [id].
+	 * Returns whether the moc contains a record for [id].
 	 *
-	 * A dropped drawable (a sketch subtree, a missing mesh, a mesh past the index width, a hidden one the
-	 * options leave out) holds no claim on its id, so an over-long id can be shortened onto exactly that
-	 * string; a sidecar naming the dropped object would then carry two entries under one id.
+	 * Dropped drawables do not claim their ids, so another truncated id may reuse that string.
 	 *
 	 * @param DrawableId id The drawable's model id.
 	 * @return Boolean True when the export wrote it.
@@ -160,10 +139,9 @@ class Moc3WrittenIds internal constructor(
 	fun parameterId(id: ParameterId): String = parameters[id.raw] ?: id.raw
 
 	/**
-	 * Every parameter id the moc contains, as written - what a sidecar carried through verbatim must name to
-	 * find a parameter.
+	 * Returns every written parameter id present in the moc.
 	 *
-	 * @return Set<String> The written ids.
+	 * @return Set<String> The written parameter ids.
 	 */
 	fun writtenParameterIds(): Set<String> = parameters.values.toSet()
 
@@ -176,18 +154,14 @@ class Moc3WrittenIds internal constructor(
 	fun partId(id: PartId): String = parts[id.raw] ?: id.raw
 
 	/**
-	 * Every part id the moc contains, as written - what a pose, or a motion's part-opacity curve, carried
-	 * through verbatim must name to find a part.
+	 * Returns every written part id present in the moc.
 	 *
-	 * @return Set<String> The written ids.
+	 * @return Set<String> The written part ids.
 	 */
 	fun writtenPartIds(): Set<String> = parts.values.toSet()
 
 	/**
 	 * The id [id] was written under.
-	 *
-	 * Carried for completeness rather than for a reader that exists today: a moc names its deformers
-	 * and nothing else does, since cdi3 has no deformer entries.
 	 *
 	 * @param DeformerId id The deformer's model id.
 	 * @return String The written id.
@@ -204,24 +178,21 @@ class Moc3WrittenIds internal constructor(
 }
 
 /**
- * One moc id table: which names are spoken for, and what each model id ended up written as.
+ * Tracks claimed names and assigned written ids for a single MOC3 id table.
  *
- * @param List<String> modelIds Every id the rig gives this space, claimed if it fits.
- * @property ExportEntityCategory category   The entity category, for the notices it raises.
- * @property Moc3ExportNotices    noticeSink Appended to when an id has to be shortened.
+ * @param List<String> modelIds Every id in this space; those that fit are claimed up front.
+ * @property ExportEntityCategory category   The entity category used in notices.
+ * @property Moc3ExportNotices    noticeSink Sink for truncation notices.
  */
 private class Moc3IdSpace(
 	private val category: ExportEntityCategory,
 	modelIds: List<String>,
 	private val noticeSink: Moc3ExportNotices,
 ) {
-	// Only the ids that FIT are claimed: an over-long one is not written under its own name, so
-	// reserving it would block a shortened id from a string the file never contains.
+	// Only claim ids that fit; over-long ids are never written under their original name.
 	private val claimedIds: MutableSet<String> = modelIds.filterTo(HashSet()) { modelId -> fitsIdRecord(modelId) }
 
-	// Memoized so an object asked about twice gets one answer and one notice.  The deformer lowering
-	// asks from each of its two type branches, and a second unmemoized call would "collide" the id
-	// with the claim its own first call made.
+	// Memoized so repeated lookups return the same written id without raising duplicate notices.
 	private val writtenIdByModelId = HashMap<String, String>()
 
 	/**
@@ -256,8 +227,7 @@ private class Moc3IdSpace(
 		var written = truncated
 		var disambiguator = 2
 
-		// The suffix has to be part of what gets fitted, not appended after it, or disambiguating would
-		// push the id back over the record width it was just trimmed to.
+		// Fit the suffix inside the record limit so disambiguation cannot overflow.
 		while (!claimedIds.add(written)) {
 			written = fittedToIdRecord(modelId, "-$disambiguator")
 			disambiguator++
@@ -297,17 +267,14 @@ private fun fittedToIdRecord(
 	suffix: String = "",
 ): String {
 	val suffixBytes = suffix.encodeToByteArray().size
-	// Trimmed by CHARACTER so the result stays valid UTF-8; cutting at a byte offset could land
-	// mid-sequence and write a broken code point into the record.
+	// Trim by character so UTF-8 sequences stay intact.
 	var fitted = id
 
 	while (fitted.isNotEmpty() && fitted.encodeToByteArray().size + suffixBytes >= Sections.ID_STRIDE) {
 		fitted = fitted.dropLast(1)
 	}
 
-	// A Kotlin Char is a UTF-16 code unit, so an astral character (emoji, rarer CJK) is TWO of them:
-	// trimming can leave the leading half behind, which encodes as a replacement byte rather than as
-	// the character it was part of.  Dropping it only shortens the result, so it cannot re-overflow.
+	// Avoid leaving a dangling high surrogate from a split surrogate pair.
 	if (fitted.isNotEmpty() && fitted.last().isHighSurrogate()) {
 		fitted = fitted.dropLast(1)
 	}

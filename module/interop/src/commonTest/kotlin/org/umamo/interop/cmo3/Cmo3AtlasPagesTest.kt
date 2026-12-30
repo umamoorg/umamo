@@ -13,13 +13,9 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 /**
- * Contract checks for [cmo3AtlasPages] over hand-built graphs.  The walk takes a CModelSource plus an
- * injected pixel lookup rather than a Cmo3Model, which is exactly what lets this run without a corpus
- * `.cmo3` - and on every target, since the CMO3 node classes are commonMain.
+ * Tests [cmo3AtlasPages] resource walking over synthetic [CModelSource] graphs.
  *
- * Only the WALK is covered here: which resources become pages and who samples them.  Whether a page's
- * bytes decode, and what a broken one costs, belongs to the renderer's shared builder and is covered by
- * PuppetTexturesTest - this walk never decodes anything.
+ * Image decoding is tested separately in PuppetTexturesTest.
  */
 class Cmo3AtlasPagesTest {
 	/**
@@ -103,8 +99,7 @@ class Cmo3AtlasPagesTest {
 				if (requested === goodPage) byteArrayOf(1) else null
 			}
 
-		// A resource that yielded nothing is a remembered answer too, so its second drawable costs no
-		// second lookup - two distinct resources, two reads.
+		// Missing-byte results are cached, so each distinct resource is fetched once.
 		assertEquals(2, reads, "each distinct resource is resolved once, failures included")
 		assertEquals(1, pageSet.pageBytes.size, "only the resource with bytes becomes a page")
 		assertEquals(0, pageSet.atlasIndexByDrawableId["ArtMeshGood"])

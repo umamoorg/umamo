@@ -32,13 +32,9 @@ import kotlin.test.assertSame
 import kotlin.test.assertTrue
 
 /**
- * Pins what the Transform rows measure at: an item sits where the forms shown in place of its deformers' keys put
- * it, an unkeyed pose the session holds and a gesture's preview alike; a pose held over an item stops the rows
- * writing it, where a gesture's preview and a warp's own held lattice do not; and the session's own placement is
- * the rest pose with no forms while Edit mode pins the pose.
+ * Tests how [ShownPlacement] resolves held poses, previews, and Transform panel writability.
  *
- * The rig's root bone has its pivot on the world origin; its art is a quad over x 0..5, centered on 2.5.  The body
- * warp spans world x 0..40 with the head warp inside it, both centered on 20.
+ * The rig's root bone pivots at the origin with its quad over x 0..5 (center 2.5); the body warp spans x 0..40 (center 20).
  */
 class ShownPlacementTest {
 	/** The root bone's pivot 8 to the right of its keys, with their turn and size. */
@@ -141,10 +137,7 @@ class ShownPlacementTest {
 		assertEquals(100f, assertNotNull(warpWorldTransform(session.model.value, session.shownPlacement(), LATTICE_RIG_BODY, session.mode.value)).bounds.centerX, 1e-3f, "and the row shows what was typed")
 	}
 
-	/**
-	 * A scrub of a warp's row shows the moved lattice in place of the warp's keys, so it shows over an unkeyed lattice
-	 * the warp holds itself, exactly where the commit lands once the move has given that lattice up.
-	 */
+	/** Warp row scrubs preview over the warp's held unkeyed lattice where the commit lands. */
 	@Test
 	fun aWarpsRowScrubShowsOverTheLatticeItHolds() {
 		val session = EditorSession(latticeRigModel())

@@ -7,19 +7,14 @@ import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 /**
- * Pins preview parity for skins, against both forms a Cubism file gives them.  At the rest pose and at keyed poses,
- * the evaluator's skin deform over a file imported with its chains lifted lands every vertex where its result over
- * the file's own segments and glue does, within bounded ULP.  And it lands every vertex where its result over the
- * segments and glue the lowering writes for the same skins does, which is what makes a lowered export the skin it
- * was made from.
+ * Pins CPU deformation parity for lifted skins against both the original CMO3 segments/glue and freshly lowered
+ * segments/glue within bounded ULP.
  *
  * Corpus-gated: skips when `cmo3.probe` lists no skinned sample.
  */
 class SkinningPreviewParityProbeTest {
 	/**
-	 * The lowering's own segments and glue, made with no file at hand, move as the skin does.  Each skin is lowered by
-	 * the rule alone, as a `.uma` saved from the document is, and the evaluator's result over the lowered puppet is
-	 * set beside its result over the skins, copy by copy.
+	 * Verifies that evaluating lifted skins matches segments and glue freshly lowered without an original file.
 	 */
 	@Test
 	fun theSkinDeformMatchesItsLoweredSegmentsAndGlue() {
@@ -68,9 +63,7 @@ class SkinningPreviewParityProbeTest {
 	}
 
 	/**
-	 * The evaluator's skin deform, run over the import that lifts every chain into one skinned drawable, lands each
-	 * vertex where the segments and glue put its copies: within the bound for a vertex two bones share, and on the
-	 * same bits for a vertex one bone carries whole.
+	 * Verifies that evaluating lifted skins matches the original file's segments and glue (bit-exact for single-bone vertices).
 	 */
 	@Test
 	fun theEvaluatorsSkinDeformMatchesTheSegmentsAndGlue() {

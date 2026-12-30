@@ -9,19 +9,17 @@ import org.umamo.runtime.model.ParameterLink
 import org.umamo.runtime.model.ParameterNode
 
 /**
- * Imports the parameter axes, in file order.
+ * Imports parameter axes in file order.
  *
- * File order is the addressing every keyform axis and every blend record uses to name its driving
- * parameter, so this list is not reordered.
+ * File order is preserved because keyform axes and blend records address parameters by index.
  *
  * @param Moc3ImportContext context The import's derived state.
- * @return List<Parameter> The runtime parameters, in file order.
+ * @return List<Parameter> The runtime parameters in file order.
  */
 internal fun importParameters(context: Moc3ImportContext): List<Parameter> =
 	context.mocDocument.parameters.mapIndexed { parameterIndex, source ->
 		Parameter(
-			// Through the context's table, not from source.id: a file carrying the same id twice resolves
-			// the repeat to a synthesized id there, and building it here instead would re-merge the two.
+			// Use the deduplicated id table so duplicate file ids remain distinct.
 			id = context.parameterIds[parameterIndex],
 			// cdi3: DisplayParameter.name is the display label; fall back to the id (ParamAngleX).
 			name = context.parameterNameById[source.id] ?: source.id,
@@ -36,7 +34,7 @@ internal fun importParameters(context: Moc3ImportContext): List<Parameter> =
 	}
 
 /**
- * Imports the LINKED ("combined") parameter pairs that cdi3 records - the editor's 2D pads.
+ * Imports linked (combined) parameter pairs from cdi3.
  *
  * @param Moc3ImportContext context The import's derived state.
  * @return List<ParameterLink> The pairs, empty without cdi3.
@@ -44,8 +42,8 @@ internal fun importParameters(context: Moc3ImportContext): List<Parameter> =
 internal fun importParameterLinks(context: Moc3ImportContext): List<ParameterLink> {
 	val knownParameterIds = context.parameterIds.toSet()
 
-	// cdi3: CombinedParameters is an array of [horizontal, vertical] id pairs - the editor's LINKED
-	// parameter pads.  Entries that are not a 2-pair or name an unknown parameter are skipped.
+	// cdi3: CombinedParameters is an array of [horizontal, vertical] id pairs.
+	// Skip malformed entries or unknown parameter ids.
 	return context.displayInfo?.combinedParameters.orEmpty().mapNotNull { pair ->
 		val horizontalId = pair.getOrNull(0)?.let(::ParameterId) ?: return@mapNotNull null
 		val verticalId = pair.getOrNull(1)?.let(::ParameterId) ?: return@mapNotNull null
@@ -61,9 +59,8 @@ internal fun importParameterLinks(context: Moc3ImportContext): List<ParameterLin
 /**
  * Builds the parameter-panel group tree from cdi3 display info.
  *
- * cdi3 stores two flat lists (parameters and groups, each naming an owning groupId; "" = root), so
- * within each group the leaf parameters come first (cdi3 order) followed by sub-groups (cdi3 order) -
- * the original interleaving is not recorded in a baked export.
+ * cdi3 stores flat parameter and group lists referencing parent `groupId`, so each group places
+ * its parameters before its sub-groups in cdi3 order.
  *
  * @param Moc3ImportContext context The import's derived state.
  * @return List<ParameterNode> The root children (empty when cdi3 is absent).
@@ -111,8 +108,7 @@ internal fun importParameterTree(context: Moc3ImportContext): List<ParameterNode
 
 	val tree = childrenOf("")
 
-	// Safety net: any moc parameter cdi3 never mentions still gets a root leaf, so the panel tree
-	// covers every axis (the tree replaces the flat list when non-empty).
+	// Append any moc parameter absent from cdi3 so the tree covers every axis.
 	val placedParameterIds =
 		buildSet {
 			/**

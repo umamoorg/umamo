@@ -15,15 +15,15 @@ import org.umamo.runtime.model.PartId
  * changing a pixel.
  *
  * @property Set<PartId>                flattenable            Isolated parts whose composite is a
- *   pose-identity Normal/Over over an all-Normal/Over subtree.  The renderer draws those inline - no
- *   layer, no snapshot, no composite draw; premultiplied Over is associative, so the pixels are identical
- *   up to one less 8-bit quantization.
+ *                                                             pose-identity Normal/Over over an all-Normal/Over subtree.  The renderer draws those inline - no
+ *                                                             layer, no snapshot, no composite draw; premultiplied Over is associative, so the pixels are identical
+ *                                                             up to one less 8-bit quantization.
  * @property Map<PartId, PosedAabb>     compositeBounds        The conservative world bounds of each
- *   isolated subtree.  The renderer scissors the layer clear, snapshot copy, and composite draw to them -
- *   except Out-alpha composites, whose blend erases the destination wherever the layer is EMPTY, so they
- *   keep the full-viewport path.
+ *                                                             isolated subtree.  The renderer scissors the layer clear, snapshot copy, and composite draw to them -
+ *                                                             except Out-alpha composites, whose blend erases the destination wherever the layer is EMPTY, so they
+ *                                                             keep the full-viewport path.
  * @property Map<DrawableId, PosedAabb> extendedDrawableBounds The conservative world bounds of each
- *   extended-blend drawable, scissored to the same way.
+ *                                                             extended-blend drawable, scissored to the same way.
  */
 internal class CompositeAcceleration(
 	val flattenable: Set<PartId>,
@@ -37,24 +37,22 @@ internal class CompositeAcceleration(
 }
 
 /**
- * Derives the per-pose composite acceleration state from the freshly resolved plan.  A subtree
- * containing a drawable whose bounds cannot be computed publishes NO bounds, so render() falls back
- * to the full-viewport path - conservatism is the contract, an undersized bound would clip pixels.
+ * Derives per-pose composite acceleration state from [plan].  A subtree containing any drawable with
+ * uncomputable bounds publishes no bounds, keeping the full-viewport path so pixels are never clipped.
  *
- * Backend-neutral - it decides WHICH layer work can be skipped or confined, never how a layer is drawn.
+ * Backend-neutral: decides which layer work can be skipped or confined, never how a layer is drawn.
  *
  * @param List<RenderPlanNode>              plan                 The pose's resolved render plan.
  * @param Map<PartId, PartRenderState>      compositeStates      The pose-blended composite channels per
- *   isolated part.
+ *                                                               isolated part.
  * @param Map<DrawableId, GpuDrawable>      residents            The resident drawables, carrying this
- *   pose's stamps.
+ *                                                               pose's stamps.
  * @param Map<DrawableId, List<DrawableId>> gluePartnersById     Glue weld partners by drawable, both
- *   directions.
+ *                                                               directions.
  * @param Boolean                           flattenEnabled       Whether identity composites draw inline.
  * @param Boolean                           boundsScissorEnabled Whether layer work is confined to bounds.
  * @return CompositeAcceleration The pose's acceleration state.
- * @pre The residents carry THIS pose's stamps: the bounds are read from each resident's corners, parent
- *   transform, blend state, and skin inputs, so this runs after the pose is applied to them.
+ * @pre The residents carry this pose's stamps, so this must run after the pose is applied to them.
  */
 internal fun planCompositeAcceleration(
 	plan: List<RenderPlanNode>,
@@ -71,8 +69,7 @@ internal fun planCompositeAcceleration(
 	val flattenable = HashSet<PartId>()
 	val compositeBounds = HashMap<PartId, PosedAabb>()
 	val extendedBounds = HashMap<DrawableId, PosedAabb>()
-	// Memoized per-drawable UNWELDED world bounds; a glue mesh's welded bounds union its posed
-	// partners' in (welds move each side within the hull of both unwelded shapes).
+	// Memoized per-drawable unwelded world bounds; glue welds union posed partners' bounds in.
 	val ownBoundsById = HashMap<DrawableId, PosedAabb?>()
 
 	/**
@@ -133,10 +130,8 @@ internal fun planCompositeAcceleration(
 	}
 
 	/**
-	 * Walks one composite subtree, returning its bounds (null = at least one drawn child had no
-	 * computable bounds) and whether its CONTENT is flatten-transparent: every drawn drawable
-	 * plain Normal/Over, and every nested composite itself blending Normal/Over (its internals
-	 * only shape its own layer; Over's associativity makes its placement dest-agnostic).
+	 * Walks one composite subtree, returning its bounds (null when any drawn child lacks bounds) and
+	 * whether its content is flatten-transparent (all Normal/Over drawables and nested composites).
 	 *
 	 * @param RenderPlanComposite node The isolated part's plan node.
 	 * @return Pair<PosedAabb?, Boolean> The subtree's bounds, and whether its content flattens.

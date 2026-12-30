@@ -13,21 +13,10 @@ import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 /**
- * Pins the on-disk identity of the section indices a bake once had to carry verbatim from a
- * reference container, so they can be folded into the typed `Section` enum knowing what they hold
- * rather than guessing.
- *
- * Every index below is typed and synthesized now - `MocRuntimeSlots` sizes the runtime slots,
- * `MocDerivedIndexes` rebuilds the drawable and render-order start columns, and `MocLowering` writes
- * the part keyform base, the per-form color rows, and the parameter start columns - which is what
- * makes `MocEncoder.bakeFresh` possible without a reference file.  The identities pinned here are
- * the evidence those writers are derived from, so the probe stays as the gate that catches a corpus
- * sample contradicting one.
- *
- * Sections 137-142 are per-FORM color row references, not blend-shape sections, and their multiply
- * and screen arrays are bit-identical, the same shape the offscreen keyform rows (162/163) already
- * have.  Section 56's empty-slot filler is not arbitrary either: it is -1 for a NORMAL parameter and
- * 0 for a BLEND_SHAPE one, which is what makes the column reproducible.
+ * Verifies the on-disk identity of synthesized MOC3 sections backing `MocRuntimeSlots`,
+ * `MocDerivedIndexes`, and `MocLowering`.  Sections 137-142 are per-form color row references with
+ * bit-identical multiply/screen pairs, and section 56 uses -1 for normal parameters and 0 for
+ * blend-shape parameters in empty slots.
  *
  * @see <a href="https://docs.umamo.org/format/MOC3.md">MOC3.md §5.6</a>
  */
@@ -77,8 +66,8 @@ class UnmodeledSectionIdentityProbeTest {
 	}
 
 	/**
-	 * Sections 2, 29-32, 49, 89, 102, and 154 are per-object `u64` runtime slots: the runtime fills
-	 * them after the memory-cast, so they are all-zero on disk and only need to be SIZED on write.
+	 * Sections 2, 29-32, 49, 89, 102, and 154 are per-object `u64` runtime slots, zero on disk and
+	 * populated by the runtime after memory-cast.
 	 */
 	@Test
 	fun runtimeSlotSectionsAreAllZeroOnDisk() {
@@ -125,9 +114,8 @@ class UnmodeledSectionIdentityProbeTest {
 	}
 
 	/**
-	 * Sections 44, 45, 47, 5, and 81 are start columns: the running prefix sum of a count column that
-	 * IS modeled.  Section 47's base is the offscreen mask block that precedes the drawable masks in
-	 * section 80, so it is taken from entry 0 rather than assumed zero.
+	 * Sections 44, 45, 47, 5, and 81 are prefix sums of their corresponding count columns.  Section
+	 * 47 starts after the offscreen mask prefix in section 80.
 	 */
 	@Test
 	fun startColumnsArePrefixSumsOfTheirCountColumns() {
@@ -187,13 +175,8 @@ class UnmodeledSectionIdentityProbeTest {
 	}
 
 	/**
-	 * Sections 137-142 are per-FORM color row references, `colorBase[object] + gridIndex`, and each
-	 * pair's multiply and screen arrays are bit-identical.
-	 *
-	 * An earlier revision of `MOC3.md` §5.6 lumped 115-148 together as blend-shape sections, which is
-	 * wrong for these six: they belong to WarpForm / RotForm / ArtMeshForm and arrived in Cubism 5.
-	 * Both halves of the claim are checked here, per form of every object of every v5+ sample, and the
-	 * table now names the six individually.
+	 * Sections 137-142 are per-form color row references (`colorBase[object] + gridIndex`) introduced
+	 * in Cubism 5, with bit-identical multiply and screen arrays.
 	 */
 	@Test
 	fun perFormColorReferencesAreBasePlusGridIndex() {
@@ -255,13 +238,9 @@ class UnmodeledSectionIdentityProbeTest {
 	}
 
 	/**
-	 * Section 56 is the parameter's binding-set start: the prefix sum of section 57 over parameters
-	 * that HAVE bindings, with the empty slots filled by -1 for a NORMAL parameter and 0 for a
-	 * BLEND_SHAPE one.  Section 103 is the same shape over section 104, based at the end of the
-	 * preceding key region rather than at zero.
-	 *
-	 * The empty-slot filler is what made this column look arbitrary: both values occur in one file
-	 * (LimeBirb, modelF), and only the parameter type separates them.
+	 * Section 56 is the parameter binding-set start (prefix sum of section 57 over bound parameters),
+	 * with empty slots set to -1 for normal parameters and 0 for blend-shape parameters.  Section 103
+	 * is the corresponding prefix sum over section 104, based at entry 0.
 	 */
 	@Test
 	fun parameterStartColumnsFollowTheTypedEmptySlotConvention() {

@@ -9,12 +9,8 @@ import kotlinx.serialization.encoding.Decoder
 import kotlinx.serialization.encoding.Encoder
 
 /**
- * The closed inventory of editor space types an area can host.  This is the Blender "editor type":
- * any area can be switched to any of these via its header dropdown, so the set is agnostic, not tied
- * to a fixed dock position.
- *
- * Each entry carries a stable string [key] used for serialization - we serialize by key, not by
- * ordinal or enum name, so reordering or renaming an entry never corrupts a saved layout.
+ * Editor space types an area can host.  Serialized by stable [key] rather than ordinal or enum name so
+ * reordering entries preserves saved layouts.
  *
  * @property String key The stable serialization token (never reorder-sensitive).
  */
@@ -32,17 +28,15 @@ enum class SpaceKind(val key: String) {
 	 */
 	Sources("sources"),
 
-	/** The parts + deformer hierarchy (Blender's Outliner equivalent). */
+	/** The parts and deformer hierarchy. */
 	Outliner("outliner"),
 
 	/** The parameter cockpit: sliders and the multi-key 2D pad. */
 	Parameters("parameters"),
 
 	/**
-	 * The keyform sheet: per-(item, channel) tracks over the targeted parameter's range.
-	 *
-	 * Named for what it shows rather than "dope sheet", which is left free for the time-based animation
-	 * editor - both will exist, and a serialized key cannot be renamed without resetting saved layouts.
+	 * The keyform sheet: per-(item, channel) tracks over the targeted parameter's range.  The
+	 * `dopesheet` key is reserved for the time-based animation editor.
 	 */
 	KeyformSheet("keyformsheet"),
 
@@ -71,11 +65,9 @@ enum class SpaceKind(val key: String) {
 }
 
 /**
- * Whether a space hosts the operation settings strip: the work surfaces ([SpaceScope.WorkSurfaces], the 2D
- * viewport and the UV editor), and nothing else.  A panel never shows the strip - Blender's redo panel is a region of the
- * editors that have one - so a command fired over a panel places its strip in the last work surface the
- * pointer touched instead (CommandRouting.operationStripArea), and a work surface switched to a panel
- * after the operation stops showing it until it is switched back.
+ * Whether a space hosts the operation settings strip ([SpaceScope.WorkSurfaces]: the 2D viewport and UV
+ * editor).  Commands fired over a panel place their strip in the last-touched work surface
+ * (CommandRouting.operationStripArea).
  */
 internal val SpaceKind.hostsOperationStrip: Boolean
 	get() = SpaceScope.WorkSurfaces.appliesIn(this)

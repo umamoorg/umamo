@@ -7,11 +7,9 @@ import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
 
 /**
- * Exercises [TiffReader] with synthetic, hand-built single-strip TIFFs whose pixels are known exactly
- * (mirroring PsdSyntheticTest), covering each compression (uncompressed, PackBits, LZW, Deflate),
- * photometric (RGB, gray with WhiteIsZero, palette), the horizontal predictor, RGBA ExtraSamples
- * alpha, 16-bit down-conversion, and both byte orders.  In-test PackBits/LZW/Deflate encoders drive
- * the compressed paths so no corpus is needed.
+ * Exercises [TiffReader] with synthetic single-strip TIFFs covering uncompressed, PackBits, LZW, and
+ * Deflate compression, RGB/gray/palette photometrics, horizontal predictor, unassociated alpha,
+ * 16-bit down-conversion, and both byte orders.
  */
 class TiffDecodeTest {
 	private fun bytes(vararg values: Int): ByteArray = ByteArray(values.size) { values[it].toByte() }
@@ -32,6 +30,9 @@ class TiffDecodeTest {
 
 	/**
 	 * Encodes a field's values little-endian.
+	 *
+	 * @param Field field The field to encode.
+	 * @return ByteArray The encoded bytes.
 	 */
 	private fun encodeValues(field: Field): ByteArray {
 		val out = Buffer()
@@ -52,7 +53,20 @@ class TiffDecodeTest {
 	}
 
 	/**
-	 * Builds a little-endian single-strip TIFF from a fixed set of fields plus the strip data.
+	 * Builds a single-strip TIFF from the given fields and strip data.
+	 *
+	 * @param Int       width           Image width in pixels.
+	 * @param Int       height          Image height in pixels.
+	 * @param IntArray  bitsPerSample   Bits per sample per channel.
+	 * @param Int       samplesPerPixel Number of samples per pixel.
+	 * @param Int       photometric     Photometric interpretation code.
+	 * @param Int       compression     Compression code.
+	 * @param ByteArray stripData       Encoded strip bytes.
+	 * @param Int?      predictor       Optional predictor tag value.
+	 * @param IntArray? colorMap        Optional 16-bit palette planes.
+	 * @param IntArray? extraSamples    Optional ExtraSamples tag values.
+	 * @param Boolean   bigEndian       True for MM byte order; false for II.
+	 * @return ByteArray The assembled TIFF file bytes.
 	 */
 	private fun buildTiff(
 		width: Int,
@@ -168,7 +182,14 @@ class TiffDecodeTest {
 		return out
 	}
 
-	/** Writes a field's short/long values inline into the 4-byte value slot, in file byte order. */
+	/**
+	 * Writes a field's short/long values inline into the 4-byte value slot, in file byte order.
+	 *
+	 * @param ByteArray out       Destination buffer.
+	 * @param Int       at        Offset of the 4-byte value slot.
+	 * @param Field     field     The field to encode.
+	 * @param Boolean   bigEndian True for MM byte order; false for II.
+	 */
 	private fun putInlineField(out: ByteArray, at: Int, field: Field, bigEndian: Boolean) {
 		var cursor = at
 
@@ -183,7 +204,12 @@ class TiffDecodeTest {
 		}
 	}
 
-	/** Byte-swaps each 16-bit value in [littleEndianBlock] (external SHORT arrays are always 16-bit). */
+	/**
+	 * Byte-swaps each 16-bit value in [littleEndianBlock] for big-endian output.
+	 *
+	 * @param ByteArray littleEndianBlock The little-endian 16-bit values.
+	 * @return ByteArray The byte-swapped copy.
+	 */
 	private fun swapShorts(littleEndianBlock: ByteArray): ByteArray {
 		val out = ByteArray(littleEndianBlock.size)
 		var index = 0
@@ -223,7 +249,12 @@ class TiffDecodeTest {
 
 	// --- Strip-data encoders. ---
 
-	/** PackBits-encodes [data] as one literal run per 128-byte chunk (valid; my decoder reads literals). */
+	/**
+	 * PackBits-encodes [data] as literal runs of up to 128 bytes.
+	 *
+	 * @param ByteArray data Raw strip bytes.
+	 * @return ByteArray PackBits-encoded bytes.
+	 */
 	private fun packBitsEncode(data: ByteArray): ByteArray {
 		val out = Buffer()
 		var index = 0
@@ -239,13 +270,7 @@ class TiffDecodeTest {
 	}
 
 	/**
-	 * zlib-compresses [data] for a TIFF Deflate/ZIP strip.
-	 *
-	 * Uses the shared bridge rather than a platform Deflater so this test runs on every target.  That
-	 * does mean the Deflate case round-trips through our own compressor, unlike the LZW and PackBits
-	 * cases which have independent encoders below — acceptable because zlib framing is not ours to get
-	 * wrong (the bridge delegates to the platform), and the assertions still pin the predictor,
-	 * photometric, and assembly logic that this test actually exists to cover.
+	 * zlib-compresses [data] for a TIFF Deflate/ZIP strip via the shared bridge.
 	 *
 	 * @param ByteArray data The raw strip bytes.
 	 * @return ByteArray The zlib stream.
@@ -254,6 +279,9 @@ class TiffDecodeTest {
 
 	/**
 	 * TIFF-spec LZW encode (MSB-first, 9-12 bit codes, early change) matching [decodeLzw].
+	 *
+	 * @param ByteArray data Raw strip bytes.
+	 * @return ByteArray LZW-encoded bytes.
 	 */
 	private fun lzwEncode(data: ByteArray): ByteArray {
 		val out = Buffer()
@@ -321,7 +349,15 @@ class TiffDecodeTest {
 		return out.readByteArray()
 	}
 
-	/** Applies the horizontal-differencing predictor forward (encoder side) to 8-bit sample rows. */
+	/**
+	 * Applies the horizontal-differencing predictor forward to 8-bit sample rows.
+	 *
+	 * @param ByteArray data            Raw sample bytes.
+	 * @param Int       width           Image width in pixels.
+	 * @param Int       height          Image height in pixels.
+	 * @param Int       samplesPerPixel Samples per pixel.
+	 * @return ByteArray Differenced sample bytes.
+	 */
 	private fun predictHorizontal(data: ByteArray, width: Int, height: Int, samplesPerPixel: Int): ByteArray {
 		val out = data.copyOf()
 		val rowBytes = width * samplesPerPixel

@@ -99,9 +99,7 @@ class CompositeImportTest {
 		// The fields-survive-uncheck evidence: latent composition values on a NON-offscreen part must
 		// not materialize an Isolated group mode.
 		assertTrue(puppet.parts.any { it.activeComposite == null }, "non-offscreen parts stay non-isolated")
-		// Latent capture: those authored composition values are now stored on the part regardless of mode
-		// (for UMA to track), so a non-isolated part carries a non-default composite while activeComposite
-		// stays null.
+		// Latent composition values are captured even on non-isolated parts, while activeComposite stays null.
 		assertTrue(
 			puppet.parts.any { it.activeComposite == null && it.composite != PartComposite() },
 			"a non-offscreen part captured its latent composite settings",
@@ -178,10 +176,8 @@ class CompositeImportTest {
 
 	@Test
 	fun pre53PartOpacityDefaultsToOpaque() {
-		// Erica Tamamo is a pre-5.3 model whose parts never author the float CPartForm.opacity, so the
-		// @DontSerializeIfDefault field parses as 0f = "unset -> fully opaque" (Cubism's semantic default),
-		// NOT 0%.  Without the ingest remap the part-opacity cascade renders the whole part subtree invisible
-		// (every drawable under a part goes to opacity 0); only the two root-level drawables stayed visible.
+		// EricaTamamo is pre-5.3 and omits CPartForm.opacity, so 0f means unset (opaque) rather than 0%.
+		// Without the ingest remap, every drawable under a part cascades to opacity 0.
 		val file = probeFiles()["EricaTamamo.cmo3"] ?: skipTest("EricaTamamo.cmo3 not present; skipping")
 		val model = importCmo3(file)
 		assertTrue(model.parts.isNotEmpty(), "EricaTamamo carries parts")
@@ -194,11 +190,8 @@ class CompositeImportTest {
 
 	@Test
 	fun staticCmo3PartCarriesNoKeyformGrid() {
-		// A CMO3 part with no parameter binding must NOT keep a single-cell channel track: the eval samples
-		// the track OVER the static PartComposite, so a lingering track would shadow an edited composite
-		// opacity/color and an isolated static part's edit would never render (Moc3Import already yields
-		// empty channel grids for an unbound part - this keeps CMO3 consistent).  A part with real
-		// animation keeps its tracks (below).
+		// An unbound CMO3 part must not keep a single-cell channel track, which would shadow edits to
+		// static PartComposite values; parameter-bound parts keep their tracks.
 		val files = probeFiles()
 
 		if ("EricaTamamo.cmo3" !in files && "modelA.cmo3" !in files) {

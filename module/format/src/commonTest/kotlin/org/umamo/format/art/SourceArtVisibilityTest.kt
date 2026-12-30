@@ -5,9 +5,8 @@ import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 /**
- * Unit tests for the format-agnostic visibility cascade ([SourceArt.isEffectivelyVisible]) - the
- * single rule every source-art renderer shares for deciding whether a layer is drawn.  These exercise
- * the cascade purely from the neutral model, so they need no corpus file and run on every platform.
+ * Unit tests for [SourceArt.isEffectivelyVisible] over synthetic [SourceArt] inputs (no corpus
+ * needed).
  */
 class SourceArtVisibilityTest {
 	/** A minimal SourceGroup carrying only path + visibility. */

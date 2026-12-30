@@ -11,10 +11,7 @@ import org.umamo.ui.workspace.sidebar.SIDEBAR_MIN_WIDTH
 import org.umamo.ui.workspace.sidebar.SidebarState
 
 /*
- * The `sidebar` member of a work surface's block, the `viewport` or `uv` member of an area block
- * (docs/format/UMA.md § 7.3): how an area's SidebarState is written into the editor state and read back,
- * beside the other editor-state serializers.  Extension functions rather than members of the state, as the
- * overlay serializers are.
+ * Serializes and restores a work surface's `sidebar` member (UMA § 7.3).
  */
 
 /** The member name a work surface's block holds its sidebar under (UMA § 7.3). */
@@ -36,11 +33,8 @@ private const val EXPANDED_PANELS_MEMBER = "expandedPanels"
 private const val COLLAPSED_PANELS_MEMBER = "collapsedPanels"
 
 /**
- * This state as its surface block's `sidebar` member: a JSON null while everything sits at its default, else
- * an object naming EVERY member, the value where it deviates and a JSON null where it does not, so a member
- * can go back to its default in a file saved as a merge patch (UMA § 7.5).  The open choice is written once
- * the rigger made one, even when it matches the application's default; a tab or panel id that names nothing
- * registered right now is written as it was read.
+ * Serializes this state as the surface block's `sidebar` member, or null when at defaults.  Non-null objects
+ * emit every member (defaulted values as JSON null) so merge-patch saves can clear them (UMA § 7.5).
  *
  * @return JsonElement The member value.
  */
@@ -61,10 +55,8 @@ internal fun SidebarState.sidebarJsonOrNull(): JsonElement {
 }
 
 /**
- * Takes the sidebar a document was saved with, starting from the defaults so an absent member means its
- * default.  Tolerant like every editor-state reader (UMA § 7.1): a member of the wrong type is skipped, a
- * width that is not above zero is skipped and one out of range is held to the range, and ids that name
- * nothing registered are kept.
+ * Restores sidebar state from [tree] after resetting to defaults, tolerating wrong types and clamping width
+ * (UMA § 7.1).
  *
  * @param JsonObject? tree The member as the file held it, or null when it is absent or not an object.
  */

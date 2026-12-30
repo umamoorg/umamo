@@ -53,12 +53,9 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 /**
- * A drawable's bone weights through the CMO3 export, for a skin no file holds: the export writes it as the Skinning
- * command would have (docs/format/CMO3.md §3 Skinning Chains), the drawable hidden beside a part of segment meshes
- * welded by glue, whether the skin was added on a retained graph or the drawable was created by a fresh conversion.
- * Read again with its chains merged, the file gives the skin back.  A skin merged from another file's chain, as a
- * bake's is, goes onto a fresh graph as that chain.  Every mesh of a chain names the one piece of art.  The exports
- * are kept under build/skin for the shape gate and the official editor.
+ * Verifies CMO3 export of skinned drawables as Skinning chains (docs/format/CMO3.md §3 Skinning Chains)
+ * on retained graphs, fresh conversions, and chains lifted from baked files.  Exports are written under
+ * build/skin for the shape gate and the official editor.
  */
 class Cmo3SkinExportTest {
 	private val exportDirectory = File("build/skin")
@@ -199,9 +196,8 @@ class Cmo3SkinExportTest {
 	}
 
 	/**
-	 * A bone that takes one vertex as it lets another go keeps a segment of as many vertices, which draws the same
-	 * triangles, none.  The segment's vertex ids still have to change with its vertices, or its glue would pair two
-	 * different vertices and the file would read back with the segment as a mesh of its own.
+	 * A bone trading one vertex for another must update its segment's vertex ids so its glue keeps
+	 * pairing matching vertices on re-import.
 	 */
 	@Test
 	fun aSegmentThatTradesOneVertexForAnotherIsStillFoundInItsChain() {
@@ -274,9 +270,8 @@ class Cmo3SkinExportTest {
 	}
 
 	/**
-	 * A mesh of two triangles that share no vertex, each blended throughout between two bones of its own.  No vertex has
-	 * room for the copy that would join the islands' segments, so the file holds two groups of glued meshes.  Their part
-	 * is named after the hidden mesh, and they hold all of it between them, so they are read as one chain.
+	 * Disconnected triangle islands blended between separate bone pairs still reopen as one chain
+	 * when their part names the hidden mesh and they cover all of it.
 	 */
 	@Test
 	fun islandsBlendedThroughoutReopenAsOneMesh() {
@@ -355,11 +350,8 @@ class Cmo3SkinExportTest {
 	}
 
 	/**
-	 * A skin merged from a bake's chain goes onto a fresh graph as that chain.  The bake holds no mesh the segments
-	 * were cut from, so none is written.  Its segments keep the names the bake gives them.  The drawable is named
-	 * after the segments' part, so the page set knows it only by a segment, and it finds its art through that one.
-	 * And each copy of a shared vertex is written at the one place the merged mesh rests, where a bake has its copies
-	 * a little apart, so the chain is found again.
+	 * A skin merged from a bake's chain exports as that chain without a synthetic hidden mesh,
+	 * preserving segment names and writing shared vertices at their merged rest positions.
 	 */
 	@Test
 	fun aSkinMergedFromABakesChainIsWrittenAsThatChain() {
@@ -433,9 +425,8 @@ class Cmo3SkinExportTest {
 	}
 
 	/**
-	 * A file still holds what a session deleted until the export takes it out, and an export finds the object to write
-	 * by its id.  A new segment counted up into a deleted drawable's id would be written onto that drawable's object,
-	 * art and all, so it takes the next id the file does not hold.
+	 * New segments skip ids still held by drawables deleted in the session so export does not
+	 * overwrite the deleted drawable's source object.
 	 */
 	@Test
 	fun aNewSegmentDoesNotTakeTheIdOfADrawableTheSessionDeleted() {
@@ -463,9 +454,8 @@ class Cmo3SkinExportTest {
 	}
 
 	/**
-	 * A skin one bone carries whole has one segment, which no glue would reach, and a file marks a chain by nothing
-	 * but its glue.  So the drawable's parent is given a segment of the first triangle's corners at no weight, welded
-	 * onto the bone's copies, and the file reads back as the one skinned drawable.
+	 * A skin weighted wholly to one bone still emits a zero-weight parent segment welded by glue so
+	 * re-import recognizes the chain.
 	 */
 	@Test
 	fun aSkinOneBoneCarriesWholeIsFoundAgain() {

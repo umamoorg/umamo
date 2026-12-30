@@ -64,11 +64,8 @@ import kotlin.test.assertSame
 import kotlin.test.assertTrue
 
 /**
- * Pins Pose mode on a warp's lattice through the 2D overlay itself, at a pose between the rig's keys: Ctrl+Tab opens
- * the selected warp's points, the select modes pick points, grid lines, and cells, a drag previews through the
- * renderer's lattice preview so the art follows with no model push, and the confirm holds the shape pending as one
- * step the strip amends; keying it stores the shape and clears the mark, a scrub discards it with a notice, and Alt+Q
- * moves the session to another warp.
+ * Tests Pose mode on a warp's lattice through the 2D overlay at a pose between keys, covering selection,
+ * depth rotation, drags, pending lattice forms, keying, scrub discard, and warp switching.
  *
  * The lattice rig's body warp spans world x 0..40 and z -40..0: points 0 (0, 0), 1 (40, 0), 2 (0, -40), and
  * 3 (40, -40), one cell between them; the head warp sits inside it.

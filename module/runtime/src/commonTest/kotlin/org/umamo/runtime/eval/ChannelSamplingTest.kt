@@ -15,9 +15,8 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 /**
- * Pins the per-channel pose sampling: the static fallback (untracked, or out of range - which NEVER
- * hides), the override precedence (a pending unkeyed edit wins over both track and static), the
- * flag channel's floor-cell snap, and allAxes' flatten across every track.
+ * Tests per-channel pose sampling: static fallbacks, override precedence, flag floor-cell snapping,
+ * and [ChannelGrids.allAxes] flattening.
  */
 class ChannelSamplingTest {
 	private val angleX = ParameterId("ParamAngleX")
@@ -45,7 +44,7 @@ class ChannelSamplingTest {
 		assertEquals(0.5f, grids.scalarAt(FormChannel.OPACITY, 0.25f, poseX(0.5f)), "between keys blends")
 	}
 
-	/** Out of the track's range falls back to the static - keying opacity never hides the art. */
+	/** Out of the track's range falls back to the static value so keying opacity never hides the art. */
 	@Test
 	fun scalarAtOutOfRangeFallsBackToStatic() {
 		val grids = ChannelGrids(mapOf(FormChannel.OPACITY to scalarTrack(0f, 1f)))
@@ -79,7 +78,7 @@ class ChannelSamplingTest {
 		assertEquals(override.color, grids.colorAt(FormChannel.MULTIPLY_COLOR, staticColor, poseX(0.5f), override))
 	}
 
-	/** A flag snaps to the FLOOR cell between keys rather than blending a boolean. */
+	/** A flag snaps to the floor cell between keys rather than blending a boolean. */
 	@Test
 	fun flagAtSnapsToTheFloorCell() {
 		val flagTrack = track(angleX, floatArrayOf(0f, 1f), listOf(ChannelValue.Flag(false), ChannelValue.Flag(true)))
@@ -102,8 +101,8 @@ class ChannelSamplingTest {
 	}
 
 	/**
-	 * allAxes is a FLATTEN in channel order, not a dedupe: two tracks keying the same parameter each
-	 * contribute their own axis, because each track brackets its own keys.
+	 * [ChannelGrids.allAxes] flattens in channel order without deduplicating, because each track
+	 * brackets its own keys.
 	 */
 	@Test
 	fun allAxesFlattensEveryTrackAxisInChannelOrder() {

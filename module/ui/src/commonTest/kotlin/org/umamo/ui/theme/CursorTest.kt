@@ -18,15 +18,13 @@ import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 
 /**
- * Verifies the bundled cursor set parses (accessing [LocalUmamoCursors] forces every path through the SVG
- * path parser) and that each cursor is drawable: a positive viewport, at least one layer, and every layer
- * carrying real geometry that is actually painted.  A second group rasterizes drawCursor to confirm the
- * hotspot lands on the caller's anchor.
+ * Verifies that every bundled cursor parses with a positive viewport and painted layers,
+ * and that `drawCursor` places each hotspot on the caller's anchor.
  */
 class CursorTest {
 	private val cursors = LocalUmamoCursors
 
-	/** Every cursor in the set, so the assertions below cover all of them rather than a sample. */
+	/** Every cursor in the set, so all assertions cover the full set. */
 	private val allCursors: List<Pair<String, UmamoCursor>> =
 		listOf(
 			"blade" to cursors.blade,
@@ -68,7 +66,7 @@ class CursorTest {
 			"zoomOut" to cursors.zoomOut,
 		)
 
-	/** The list above must hold the entire set, so no cursor slips past the per-cursor checks. */
+	/** Fails if any bundled cursor is omitted from [allCursors]. */
 	@Test
 	fun everyCursorIsCovered() {
 		assertTrue(allCursors.size == 37, "expected all 37 cursors, listed ${allCursors.size}")
@@ -97,7 +95,7 @@ class CursorTest {
 		assertEquals(CursorHotspot.TopRight, cursors.eraser.hotspot, "eraser head is top-right")
 		assertEquals(CursorHotspot.TopCenter, cursors.handPoint.hotspot, "pointing fingertip is top-center")
 		assertEquals(CursorHotspot.MiddleCenter, cursors.crosshair.hotspot, "crosshair is centered")
-		// pick_area is a lone +; its hotspot is the center of its own bounds, i.e. the default.
+		// pick_area is a centered plus sign, so its hotspot uses the default bounds center.
 		assertEquals(CursorHotspot.MiddleCenter, cursors.pickArea.hotspot, "pick_area + is centered")
 	}
 
@@ -139,8 +137,14 @@ class CursorTest {
 	private data class PaintedBox(val left: Int, val top: Int, val right: Int, val bottom: Int)
 
 	/**
-	 * Rasterizes [cursor] at [anchor]/[pixelSize] onto a sentinel-filled bitmap and returns the tight box
-	 * of the painted (non-sentinel) pixels, or null if nothing was drawn.
+	 * Rasterizes [cursor] onto a sentinel-filled bitmap and returns the tight bounds
+	 * of the painted pixels, or null if nothing was drawn.
+	 *
+	 * @param UmamoCursor cursor    The cursor definition to rasterize.
+	 * @param Offset      anchor    The hotspot anchor in bitmap pixels.
+	 * @param Float       pixelSize The cursor draw size in pixels.
+	 * @param Int         dimension The square bitmap width and height in pixels.
+	 * @return PaintedBox? The painted bounding box, or null if nothing was drawn.
 	 */
 	private fun paintedBounds(cursor: UmamoCursor, anchor: Offset, pixelSize: Float, dimension: Int = 220): PaintedBox? {
 		// Magenta is used by none of the cursors (white / black / blue / green), so it reads as "unpainted".

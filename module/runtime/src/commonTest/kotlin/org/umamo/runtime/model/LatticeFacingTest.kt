@@ -10,11 +10,7 @@ import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
-/**
- * Pins which parts of a lattice face away from the viewer: a cell drawn against the grid's own order (columns along
- * +X, rows down -Z) faces away, but only in a lattice that carries depth; a point or grid line faces away when every
- * cell touching it does, and a cell seen edge-on never does.
- */
+/** Tests back-face detection for deep warp lattices, their points, and their grid edges. */
 class LatticeFacingTest {
 	/** Some depth, so the lattice is not flat. */
 	private fun deep(pointCount: Int): LatticeDepth = LatticeDepth.PerPoint(FloatArray(pointCount) { pointIndex -> pointIndex + 1f })

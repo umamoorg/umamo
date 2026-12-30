@@ -41,8 +41,7 @@ sealed interface PartChange : Change {
 	}
 
 	/**
-	 * Deletes a part.  A cascade removes the whole subtree (the part, descendant parts, and their drawables);
-	 * an ungroup removes only the folder and re-homes its contents up one level.
+	 * Deletes a part, either cascading its subtree or ungrouping its contents up one level.
 	 *
 	 * @property PartId  id      The deleted part.
 	 * @property Boolean cascade True for a subtree delete, false for an ungroup.
@@ -53,8 +52,7 @@ sealed interface PartChange : Change {
 	}
 
 	/**
-	 * Toggles a part's guide-image (sketch) flag - an editor-only reference overlay, excluded from
-	 * runtime (MOC3) export.
+	 * Toggles a part's guide-image (sketch) flag, which excludes it from MOC3 export.
 	 *
 	 * @property PartId  id     The part whose sketch flag changed.
 	 * @property Boolean sketch The new sketch state.
@@ -76,9 +74,7 @@ sealed interface PartChange : Change {
 	}
 
 	/**
-	 * Sets a part's rendering group mode (PassThrough / Grouped / Isolated), carrying the whole mode
-	 * value - an Isolated switch brings its full composite, so one change covers a mode swap and any
-	 * composite sub-field edit alike.
+	 * Sets a part's rendering group mode (PassThrough, Grouped, or Isolated).
 	 *
 	 * @property PartId        id   The part whose group mode changed.
 	 * @property PartGroupMode mode The new group mode.
@@ -89,9 +85,7 @@ sealed interface PartChange : Change {
 	}
 
 	/**
-	 * Sets a part's compositing settings (opacity / blend / alpha / mask), stored latently regardless of
-	 * group mode - so an isolated part's composite survives leaving and re-entering Isolated.  Applied only
-	 * while the part is Isolated.
+	 * Sets a part's compositing settings, stored independently of group mode and applied only while Isolated.
 	 *
 	 * @property PartId        id        The part whose composite changed.
 	 * @property PartComposite composite The new composite settings.

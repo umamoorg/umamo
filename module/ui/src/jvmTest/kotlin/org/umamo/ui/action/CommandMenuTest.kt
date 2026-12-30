@@ -18,9 +18,8 @@ import kotlin.test.assertSame
 import kotlin.test.assertTrue
 
 /**
- * How a command family becomes a menu, over commands made up for each case: a family's sections are its blocks, a
- * family inside it is a submenu, and each row is built from its command alone.  An arranged menu, which names
- * commands and families row by row, is built the same way.
+ * Tests building menus from command families and arranged row lists: section blocks and separators, nested
+ * submenus, shortcuts, argument-scoped rows, check-list ticks, and dispatch bracketing.
  */
 class CommandMenuTest {
 	/**

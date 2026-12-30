@@ -17,10 +17,8 @@ import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 /**
- * Pins the control preference: under the slider choice a repeating parameter shows its slider, which wraps, and a pair
- * with a repeating member its pad, and changing the choice swaps the controls in the open panel.  A parameter's or a
- * pair's own pick beats the preference, outlives Repeat, and keys a pair on its upper member.  The panel's other suites
- * run at the default, the dial, except where a case sets the slider choice.
+ * Verifies the repeat-control preference and per-parameter/per-pair control overrides.
+ * Other panel test suites run under the default dial preference.
  *
  * Body X runs -10..10.  Angle X and Angle Y run -30..30.
  */

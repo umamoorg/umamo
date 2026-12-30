@@ -1,47 +1,35 @@
 package org.umamo.format.art
 
 /**
- * Default alpha threshold: a pixel counts as opaque when its alpha byte is at least this value.
+ * Default minimum alpha byte for a pixel to count as opaque.
  *
- * 1 means any nonzero alpha counts, which keeps the trimmed bounds lossless for the atlas
- * packer: no antialiased edge pixel (alpha 1..10) is ever cut away, so nothing visible can be
- * clipped at an atlas tile boundary.  Consumers wanting a stricter silhouette (the auto-mesh)
- * pass a higher threshold instead of changing this default.
+ * 1 keeps antialiased edge pixels inside the trimmed atlas bounds.  Callers wanting a tighter
+ * silhouette (such as auto-meshing) pass a higher threshold.
  */
 public const val DEFAULT_ALPHA_THRESHOLD: Int = 1
 
 /**
- * Default Douglas-Peucker simplification tolerance for the alpha contour, in pixels.
+ * Default Douglas-Peucker simplification tolerance for alpha contours, in pixels.
  *
- * 1.0 collapses the unit staircase that a 45 degree antialiased edge traces (maximum deviation
- * from the true diagonal is sqrt(2)/2, about 0.707 px) into single segments, while the
- * Douglas-Peucker guarantee keeps the simplified polygon within one pixel of the exact mask
- * boundary.  0 keeps the exact lattice ring.
+ * 1.0 collapses 45-degree unit staircases (deviation sqrt(2)/2 ≈ 0.707 px) while staying within
+ * one pixel of the mask boundary.  0 keeps exact lattice rings.
  */
 public const val DEFAULT_CONTOUR_EPSILON: Float = 1.0f
 
 /**
- * The opaque-region description of one raster: pixel-tight trimmed bounds, an occupancy
- * summary, and the boundary contour(s) of the thresholded alpha mask.  This is the shared
- * foundation the atlas packer (trimmed rects) and the auto-mesh (silhouette) both consume.
+ * Opaque-region description of a raster: pixel-tight trimmed bounds, opaque pixel count, and
+ * thresholded alpha-mask boundary contours.
  *
- * A plain class, not a data class: it holds contour point arrays (via [contours]) for which
- * generated structural equality would deep-compare arrays.  Identity equality is the right
- * default, matching [LayerRaster].
+ * Plain class so equality stays by identity instead of deep-comparing contour point arrays.
  */
 public class AlphaAnalysis(
-	/**
-	 * Pixel-tight bounds of the opaque region, RASTER-LOCAL: left/top are relative to the
-	 * raster's own origin, not the source canvas.  Offset by the layer's canvas position via
-	 * [opaqueBoundsOnCanvas] when canvas space is needed.
-	 */
+	/** Raster-local pixel-tight opaque bounds; use [opaqueBoundsOnCanvas] for canvas space. */
 	public val opaqueBounds: LayerBounds,
 	/** Number of pixels whose alpha met the threshold. */
 	public val opaquePixelCount: Int,
 	/**
-	 * Boundary contours of the thresholded alpha mask, raster-local, one per opaque island
-	 * plus one per enclosed hole ([AlphaContour.isHole]).  Never empty on a non-null analysis,
-	 * and always contains at least one non-hole contour.
+	 * Raster-local boundary contours: one per opaque island plus one per enclosed hole
+	 * ([AlphaContour.isHole]).  Never empty, and contains at least one non-hole contour.
 	 */
 	public val contours: List<AlphaContour>,
 ) {
@@ -51,24 +39,15 @@ public class AlphaAnalysis(
 }
 
 /**
- * One closed boundary loop of the thresholded alpha mask.
+ * One closed boundary loop of a thresholded alpha mask.
  *
- * Points are integer pixel-corner lattice coordinates (x in 0..width, y in 0..height, y down),
- * raster-local: a contour point is a corner BETWEEN pixels, not a pixel center, so pixel
- * (column, row) occupies the unit square [column, column+1] x [row, row+1] and the polygon is
- * watertight and pixel-exact.  Closure is implicit: the last point connects back to the first
- * (they are never equal).  Winding encodes the region side: walking the ring keeps opaque
- * pixels on the right (y-down), so outer contours have positive shoelace area and holes have
- * negative.  [isHole] is derived from the exact ring and is the authoritative flag: the
- * winding redundancy is guaranteed only for exact rings (contourEpsilon 0), because an
- * adversarially self-intersecting simplified ring's shoelace sign may disagree (the known
- * simplifier limitation) — do not re-derive hole-ness from a simplified ring's winding.
+ * Points are raster-local integer pixel-corner lattice coordinates (x in 0..width, y in 0..height,
+ * y down): pixel (column, row) occupies [column, column+1] x [row, row+1].  Closure is implicit.
+ * Walking the loop keeps opaque pixels on the right, so exact rings have positive shoelace area for
+ * outer contours and negative for holes.  [isHole] is computed from the exact ring; do not
+ * re-derive it from a simplified ring, which can self-intersect.
  *
- * A contour may touch itself at a saddle corner (a repeated non-consecutive vertex, "weakly
- * simple"); it never crosses itself.
- *
- * A plain class, not a data class: it wraps a point array for which generated structural
- * equality would deep-compare on every call.
+ * Plain class so equality stays by identity instead of deep-comparing [points].
  */
 public class AlphaContour(
 	/** Flattened corner coordinates x0, y0, x1, y1, ...; the final point connects to the first. */
@@ -78,24 +57,17 @@ public class AlphaContour(
 )
 
 /**
- * Analyzes the opaque region of an RGBA8888 straight-alpha raster (top row first): pixel-tight
- * trimmed bounds, opaque pixel count, and the traced boundary contours, optionally simplified.
+ * Computes raster-local trimmed bounds, opaque pixel count, and traced boundary contours for an
+ * RGBA8888 straight-alpha raster.  Output is deterministic.
  *
- * This is a threshold-mask description, not an Edelsbrunner alpha shape.  Output is fully
- * deterministic for a given input, which downstream repacking relies on.
- *
- * Returns null if and only if no pixel meets [alphaThreshold], including the 1x1 transparent
- * placeholders the CLIP/KRA readers emit for empty layers.  A 1 px sliver keeps its true bounds:
- * excluding it is consumer policy, so a genuine hairline art layer is never dropped here.
+ * Returns null only when no pixel meets [alphaThreshold].
  *
  * @param Int       width          Raster width in pixels; may be 0.
  * @param Int       height         Raster height in pixels; may be 0.
- * @param ByteArray rgba           RGBA8888 pixels, straight alpha, row-major from the top row; exactly width * height * 4 bytes.
+ * @param ByteArray rgba           RGBA8888 straight-alpha pixels, row-major from the top row.
  * @param Int       alphaThreshold Minimum alpha byte value (1..255) for a pixel to count as opaque.
- * @param Float     contourEpsilon Douglas-Peucker tolerance in pixels; 0 keeps the exact lattice rings.
- * @return AlphaAnalysis The RASTER-LOCAL opaque-region description (bounds and contours are
- *         relative to the raster's own origin, not the source canvas), or null when nothing
- *         meets the threshold.
+ * @param Float     contourEpsilon Douglas-Peucker tolerance in pixels; 0 keeps exact lattice rings.
+ * @return AlphaAnalysis? The raster-local opaque-region description, or null when nothing meets the threshold.
  */
 public fun analyzeAlpha(
 	width: Int,
@@ -113,10 +85,7 @@ public fun analyzeAlpha(
 	}
 	require(contourEpsilon >= 0f) { "contourEpsilon must be non-negative: $contourEpsilon" }
 
-	// Pass 1: one row-major sweep folds the trimmed bounds and the count, and builds the
-	// bit-packed mask the tracer walks.  Packed LongArray, not BooleanArray: an 8192^2 layer
-	// is 67M pixels — 8.4 MB packed versus 67 MB boolean, and the tracer needs a second
-	// same-geometry bitset (Android heap decides this).
+	// Bit-packed mask keeps memory manageable on large layers (8192^2 is ~8.4 MB packed vs 67 MB boolean).
 	val pixelCount = width * height
 	val maskWords = LongArray((pixelCount + 63) ushr 6)
 	var opaquePixelCount = 0
@@ -128,8 +97,7 @@ public fun analyzeAlpha(
 
 	for (rowIndex in 0 until height) {
 		for (columnIndex in 0 until width) {
-			// The `and 0xFF` is load-bearing: Kotlin Byte is signed, so alpha 128..255 reads
-			// negative without it and a >= threshold compare silently drops those pixels.
+			// Unsigned conversion: Byte is signed, so 128..255 would compare negative otherwise.
 			val alpha = rgba[pixelIndex * 4 + 3].toInt() and 0xFF
 
 			if (alpha >= alphaThreshold) {
@@ -173,8 +141,7 @@ public fun analyzeAlpha(
 	val contours =
 		if (contourEpsilon > 0f) {
 			exactContours.map { contour ->
-				// simplifyClosedRing returns the input array itself when nothing can drop;
-				// reuse the contour object then instead of re-wrapping the same ring.
+				// Reuse the original contour object when simplification dropped nothing.
 				val simplifiedPoints = simplifyClosedRing(contour.points, contourEpsilon)
 
 				if (simplifiedPoints === contour.points) {
@@ -195,8 +162,8 @@ public fun analyzeAlpha(
  * contract.
  *
  * @param Int   alphaThreshold Minimum alpha byte value (1..255) for a pixel to count as opaque.
- * @param Float contourEpsilon Douglas-Peucker tolerance in pixels; 0 keeps the exact lattice rings.
- * @return AlphaAnalysis The opaque-region description, or null when nothing meets the threshold.
+ * @param Float contourEpsilon Douglas-Peucker tolerance in pixels; 0 keeps exact lattice rings.
+ * @return AlphaAnalysis? The opaque-region description, or null when nothing meets the threshold.
  */
 public fun LayerRaster.analyzeAlpha(
 	alphaThreshold: Int = DEFAULT_ALPHA_THRESHOLD,
@@ -204,16 +171,14 @@ public fun LayerRaster.analyzeAlpha(
 ): AlphaAnalysis? = analyzeAlpha(width, height, rgba, alphaThreshold, contourEpsilon)
 
 /**
- * Analyzes this layer's opaque region from its stored raster pixels.
+ * Analyzes this layer's opaque region from its stored raster pixels, ignoring compositing
+ * properties (opacity, visibility, blend mode, and channel mask).
  *
- * Deliberately ignores the layer's compositing properties — opacity, visible, blend, and
- * channelMask describe how the pixels composite, not what is stored, and applying them is
- * consumer policy.  Results are raster-local; use [opaqueBoundsOnCanvas] with
- * [SourceLayer.bounds] for canvas space.
+ * Results are raster-local; use [opaqueBoundsOnCanvas] with [SourceLayer.bounds] for canvas space.
  *
  * @param Int   alphaThreshold Minimum alpha byte value (1..255) for a pixel to count as opaque.
- * @param Float contourEpsilon Douglas-Peucker tolerance in pixels; 0 keeps the exact lattice rings.
- * @return AlphaAnalysis The opaque-region description, or null when nothing meets the threshold.
+ * @param Float contourEpsilon Douglas-Peucker tolerance in pixels; 0 keeps exact lattice rings.
+ * @return AlphaAnalysis? The opaque-region description, or null when nothing meets the threshold.
  */
 public fun SourceLayer.analyzeAlpha(
 	alphaThreshold: Int = DEFAULT_ALPHA_THRESHOLD,

@@ -14,14 +14,8 @@ import kotlin.test.assertSame
 import kotlin.test.assertTrue
 
 /**
- * Pins what lets a CMO3 export of a MOC3-origin document read the document's own decoded pages instead of
- * decoding its page PNGs a second time: those pages ARE the PNGs decoded, page for page in the same order, and
- * the export hands them over without copying them and gives them back untouched - the viewport draws from the
- * very same buffers.
- *
- * Reads the corpus sample (`-Dmoc3.sample`, defaulted to the local corpus by the build) and self-skips without it.
- * The whole-corpus proof that the files an export writes did not change is the before-and-after comparison
- * recorded in the distribution plan; this is the invariant that comparison rests on.
+ * Tests that CMO3 export of a MOC3-origin document reuses the document's decoded page buffers without copying
+ * or mutating them.  Skips without `moc3.sample`.
  */
 class DecodedPageExportTest {
 	private val sample: File? = System.getProperty("moc3.sample")?.let(::File)?.takeIf { it.isFile }

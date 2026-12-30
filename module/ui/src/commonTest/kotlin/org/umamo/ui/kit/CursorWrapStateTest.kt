@@ -8,16 +8,12 @@ import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
-/**
- * The wrap-gesture bookkeeping rules (CursorWrapState) with the platform warp injected: the virtual pointer stays
- * continuous across a teleport, the ACTUAL landing is folded (not the requested target), stale pre-warp events
- * resolve to the landing, a warp-less platform folds nothing, and a landing that never held comes back out.
- */
+/** Tests [CursorWrapState] wrap-gesture bookkeeping with an injected platform warp. */
 class CursorWrapStateTest {
 	private val origin = Offset(1000f, 500f)
 	private val reach = 150f
 
-	/** A warp that lands exactly where asked - the ideal platform. */
+	/** A warp that lands exactly where requested. */
 	private fun exactWarp(): (Float, Float) -> Offset? = { screenX, screenY -> Offset(screenX, screenY) }
 
 	@Test
@@ -46,7 +42,7 @@ class CursorWrapStateTest {
 		val landed = state.warpTo(position, Offset(4f, 150f), origin)
 		assertNotNull(landed)
 		assertEquals(7f, landed.x)
-		// Continuity still holds against the ACTUAL landing, so the offset absorbed the platform skew.
+		// Continuity holds against the actual landing, so the offset absorbs the platform skew.
 		assertEquals(position, state.virtualPointer(landed))
 	}
 
@@ -75,7 +71,7 @@ class CursorWrapStateTest {
 		// The real post-warp event lands near the landing: fresh, and it clears the pending landing.
 		assertNull(state.resolveArrival(landed + Offset(1f, 0f), reach))
 		assertFalse(state.warpPending)
-		// With the landing confirmed, even a far position is a legitimate move, not a stale one.
+		// After confirmation, a far position is treated as a real move.
 		assertNull(state.resolveArrival(Offset(398f, 150f), reach))
 	}
 

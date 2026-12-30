@@ -35,9 +35,8 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 
 /**
- * The running tasks on the strip: a task shows in place of the transient notice, with its count and how many
- * more run behind it; the notice raised meanwhile shows once the tasks end; and the tasks show with no
- * document open, since an open runs before the document it opens has a session.
+ * Verifies running-task display on the status bar: tasks replace transient notices until they finish,
+ * show counts and overflow when known, and appear even when no document is open.
  */
 @OptIn(ExperimentalTestApi::class)
 class StatusProgressTest {

@@ -9,8 +9,8 @@ import kotlinx.serialization.Serializable
  * @property String   id   The stable workspace identity (also the title-resolution key for built-ins).
  * @property AreaNode root The root of this workspace's area tree.
  * @property String?  name The user-supplied display name, or null for a built-in whose title is
- *   resolved from [id] (so a built-in's tab label stays localized).  User-created and duplicated
- *   workspaces carry a literal name here - user data, shown verbatim, never localized.
+ *                         resolved from [id] (so a built-in's tab label stays localized).  User-created and duplicated
+ *                         workspaces carry a literal name here - user data, shown verbatim, never localized.
  */
 @Serializable
 data class Workspace(

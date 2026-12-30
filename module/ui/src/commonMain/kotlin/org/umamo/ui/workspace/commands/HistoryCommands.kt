@@ -8,15 +8,7 @@ import org.umamo.ui.resources.*
 import org.umamo.ui.workspace.operationstrip.OperationStripState
 
 /**
- * The undo-history commands.  All three walk the session's snapshot stack or its adjustable record,
- * which is why they need no routing: history is per document, not per area, so where the pointer
- * is has no bearing on what they undo.
- *
- * Undo and Redo are the Edit menu's first block, and apply only while the stack has a step for them to
- * take, which is what grays their rows.
- *
- * Adjust Last Operation (Blender's F9) toggles the operation settings strip open: the strip already
- * sits where the last operation ran, so opening it is all the command has to do.
+ * Document-scoped undo, redo, and Adjust Last Operation commands.
  *
  * @param EditorSession?      editorSession  The open document's session, or null (the commands then no-op).
  * @param SessionAvailability availability   The shared document-scoped availability tiers.

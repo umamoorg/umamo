@@ -82,21 +82,12 @@ internal fun resolvedUvProportionalRadius(radiusState: MutableState<Float?>, fra
 }
 
 /**
- * The captured state of an in-flight UV transform: the shared [ModalTransformCapture], whose entries hold each
- * mesh's frozen display-space coordinates as their positions, with the frame those coordinates were mapped in.
- * UVs live in one flat display space, so unlike the Edit gesture there is no deformer mapping: the operator
- * transforms the display coordinates directly.
+ * Captured state of an in-flight UV transform.  The [frame] and [proportionalRadius] freeze at capture so
+ * mid-gesture surface switches do not corrupt the display-to-UV inverse or radius units.
  *
- * The frame freezes here so the display-to-uv conversion at drive and commit always matches the space the
- * originals were mapped in (the shown surface can hop mid-gesture: the page commands still dispatch during a
- * modal, and the active drawable can change from another area).  The radius state freezes with it, because
- * the radius is in that frame's texels too.
- *
- * @property ModalTransformCapture transform          The shared gesture capture (entries, groups, anchor, halos, kind).
- * @property UvEditFrame           frame              The space the gesture is authored in (its texel size and the conversion
- *   back to the stored coordinates).
- * @property MutableState<Float?>  proportionalRadius The proportional radius of the surface the gesture began
- *   on, in its display texels; seeded by the time the gesture exists.
+ * @property ModalTransformCapture transform          The shared gesture capture.
+ * @property UvEditFrame           frame              The space the gesture is authored in.
+ * @property MutableState<Float?>  proportionalRadius The proportional radius state of the starting surface.
  */
 internal class UvEditGesture(
 	val transform: ModalTransformCapture,
@@ -105,19 +96,12 @@ internal class UvEditGesture(
 )
 
 /**
- * The commit side of the UV Edit overlay's modal G / S / R over raw texture coordinates, previewing through
- * the render sync so the 2D viewport shows the art resampling as the mapping moves.
+ * Commit side of the UV Edit overlay's modal G / S / R over texture coordinates.  Uses a per-surface
+ * texel-unit proportional radius kept frozen with the gesture's frame.
  *
- * The proportional radius is the UV editor's own, in display texels - the session's world radius is scaled
- * for the puppet canvas and means nothing on a texture surface.  The host keeps one per shown surface, and a
- * gesture keeps the radius state of the surface it began on to the end, with its frame, so a page or layer
- * switch mid-gesture leaves the wheel, the weights, and the strip rows on the surface the gesture's
- * coordinates are measured in.
- *
- * @param String                      areaId             The UV editor area the overlay covers; only an operator latched here drives.
- * @param EditorSession               session            The session owning the mesh selection, the model, and the UV latch.
- * @param State<MutableState<Float?>> proportionalRadius The shown surface's radius state, as the host
- *   currently hands it over.
+ * @param String                      areaId             The UV editor area the overlay covers.
+ * @param EditorSession               session            The session owning the mesh selection, model, and UV latch.
+ * @param State<MutableState<Float?>> proportionalRadius The shown surface's radius state.
  * @param Function                    pushPreview        Pushes a folded preview model to the renderer.
  */
 internal class UvEditModalTransform(
@@ -219,13 +203,9 @@ internal class UvEditModalTransform(
 
 			for (job in request.jobs) {
 				val transformed = committed[job.drawableId] ?: continue
-				// Only the moved vertices are written; untouched ones keep their exact stored values (see
-				// storedUvsWithMoved).  Same discipline as the snap path, and the reason a gesture over a
-				// wide selection does not report every mesh it covered as edited.
+				// Write only moved vertices so untouched coordinates keep their exact stored values.
 				newUvsByDrawable[job.drawableId] = storedUvsForCommit(session.model.value, job.drawableId, job.movedIndices, transformed, gestureData.frame)
-				// The moved set, not just the covered set: proportional editing moves weighted unselected
-				// vertices too, and the change metadata must name every vertex touched, as the drive that
-				// computed these coordinates moved them.
+				// Record every moved vertex including proportional neighbors.
 				vertexIndicesByDrawable[job.drawableId] = job.movedIndices.toList()
 			}
 
@@ -234,12 +214,7 @@ internal class UvEditModalTransform(
 
 				session.commitMeshUvs(MeshChange.TransformUvs(vertexIndicesByDrawable, transform.operatorKind), newUvsByDrawable)
 
-				// The strip's rows for the step just pushed, over the RETAINED capture and frame so an
-				// adjustment replays the same frozen coordinates - registered before the operator clears,
-				// since the teardown drops the capture.  A commit that recorded nothing has no step to amend.
-				// The proportional radius here is the editor's own texel radius, so the write-back keeps the
-				// session's world radius as it was and lands the row's value on the surface the gesture ran
-				// on, which stays this step's surface whatever is shown when the row is edited.
+				// Register before clearing the operator so the teardown does not drop the retained capture.
 				if (parameters != null && session.model.value !== modelBefore) {
 					val radiusState = gestureData.proportionalRadius
 					val proportional = ProportionalRows.of(session.proportionalEdit.value, resolvedUvProportionalRadius(radiusState, gestureData.frame))

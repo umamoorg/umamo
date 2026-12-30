@@ -21,13 +21,13 @@ import org.umamo.render.device.RenderTarget
  *
  * @param RenderDevice   device         The backend to render and read back through.
  * @param ViewportCamera camera         The view: the world point at the image's center and the output
- *   pixels per world unit.
+ *                                      pixels per world unit.
  * @param Int            width          The image width in pixels.
  * @param Int            height         The image height in pixels.
  * @param Int            tileEdge       The largest tile edge in output pixels.
  * @param Function       shouldContinue Asked before each tile; false abandons the capture.
  * @param Function       renderTile     Draws one tile: the target to draw into, the tile's camera (already
- *   carrying the supersample in its zoom), and the framebuffer width and height to draw at.
+ *                                      carrying the supersample in its zoom), and the framebuffer width and height to draw at.
  * @return RasterImage? The pixels, top row first, or null when the capture was abandoned.
  */
 internal fun captureSnapshot(

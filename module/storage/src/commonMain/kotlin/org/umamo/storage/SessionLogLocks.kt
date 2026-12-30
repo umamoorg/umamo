@@ -3,12 +3,10 @@ package org.umamo.storage
 import okio.Path
 
 /**
- * How a running session marks its log as in use, so another session's pruning leaves it alone.
+ * Marks a running session's log file as in use so pruning in another session leaves it alone.
  *
- * Pruning cannot tell a finished session's log from a running one's by trying to delete it: only Windows
- * refuses to delete a file another process holds open, while Linux and macOS unlink it and the running
- * session goes on writing to a file no one can find.  A host that can take an operating-system lock supplies
- * one ([SessionLogFile.open]); the default, [None], marks nothing and leaves the delete to decide.
+ * On POSIX systems an open file can still be unlinked, so hosts that can acquire an OS lock supply
+ * an implementation to [SessionLogFile.open].  The default [None] relies on file-system behavior.
  */
 interface SessionLogLocks {
 	/**

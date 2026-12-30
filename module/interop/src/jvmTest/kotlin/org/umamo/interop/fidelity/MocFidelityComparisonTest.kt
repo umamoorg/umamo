@@ -18,13 +18,8 @@ import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 /**
- * The comparator the fidelity gates share catches what they exist to catch: a dropped object, a grid that
- * evaluates differently, drift past the tolerance, a changed attribute, and reordered sibling parts, while
- * passing drift within it and a part table laid out differently around the same sibling order.
- *
- * Each case edits one real corpus document and compares the edit with the original, so the gates' own
- * runs never have to be broken to show they would fail.  The sibling part order cases build small
- * parts-only documents instead, since reordering a real part table means remapping every part index in it.
+ * Verifies [compareMocDocuments] against single-change edits to a corpus MOC3 document and small
+ * synthetic part trees: missing objects, grid drift, attribute mismatches, and sibling part order.
  */
 class MocFidelityComparisonTest {
 	/**

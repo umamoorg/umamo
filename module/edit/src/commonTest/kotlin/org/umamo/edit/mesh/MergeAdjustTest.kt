@@ -22,7 +22,7 @@ import kotlin.test.assertNull
 
 /**
  * Pins the merge's face on the operation settings strip: a merge registers with its Merge At row,
- * switching the row re-merges the SAME vertices from the base at the new target over the same step
+ * switching the row re-merges the same vertices from the base at the new target over the same step
  * (the survivor keeps its index, so the selection the step carries stays valid), and an unknown
  * choice falls back to the target the merge ran with.
  */

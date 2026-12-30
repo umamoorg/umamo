@@ -1,7 +1,7 @@
 package org.umamo.reimport
 
 /**
- * What a document does when a watched artwork file changes on disk - the `import.watchMode` setting.
+ * Policy for reacting to changes in watched artwork files on disk (`import.watchMode`).
  *
  * @property String key The setting value.
  */
@@ -21,8 +21,7 @@ enum class WatchMode(val key: String) {
 		val Default: WatchMode = Auto
 
 		/**
-		 * The mode a setting value names, or [Default] for a value no mode carries (a stale or absent
-		 * setting must not turn watching off by accident).
+		 * Resolves a setting value to its mode, falling back to [Default] for unknown or absent values.
 		 *
 		 * @param String? key The setting value.
 		 * @return WatchMode The mode.

@@ -14,8 +14,8 @@ private const val FAR: Double = 1e20
 internal const val UNREACHED: Int = Int.MAX_VALUE
 
 /**
- * Writes, for every cell, the squared distance in cell units to the nearest FEATURE cell - a cell
- * whose flag equals [featureFlag].  Distances are measured between cell centers.
+ * Writes, for every cell, the squared distance in cell units to the nearest feature cell (a cell
+ * whose flag equals [featureFlag]).  Distances are measured between cell centers.
  *
  * @param BooleanArray cells       The per-cell flags, row-major.
  * @param Boolean      featureFlag The flag value that marks a feature cell.

@@ -11,15 +11,10 @@ import org.jetbrains.kotlin.com.intellij.psi.impl.source.tree.LeafPsiElement
 import org.jetbrains.kotlin.com.intellij.psi.tree.IElementType
 
 /**
- * Keeps Markdown bold and italics out of comments and docblocks.
+ * Removes Markdown bold and italics (`**text**`, `*text*`, `_text_`) from comments and docblocks.
  *
- * A comment says what it has to in plain words: `**text**`, `*text*`, and `_text_` are reported, and
- * autocorrect drops the markers and keeps the text.
- *
- * Each comment line is read by itself, and a marker only counts where it reads as emphasis: the
- * opening one at the start of a word and the closing one at the end of a word.  That leaves
- * multiplication (`a * b`, `w*d`), glob patterns, snake_case and double-underscore names, and the `_`
- * placeholder alone.  A backtick code span and a fenced code block are never read.
+ * Only matches markers at word boundaries, leaving multiplication, globs, snake_case, `_` placeholders,
+ * backtick spans, and fenced code blocks alone.
  */
 public class NoCommentEmphasisRule :
 	Rule(
@@ -149,8 +144,7 @@ public class NoCommentEmphasisRule :
 	 * @param List<IntRange> markers Each marker's offsets into the comment's text.
 	 */
 	private fun removeMarkers(comment: ASTNode, markers: List<IntRange>) {
-		// Every leaf is found before any is rewritten: rewriting a leaf swaps a new node into the tree,
-		// and a line comment or block comment is itself the one leaf all of its markers sit in.
+		// Collect leaves before mutating because replacing text swaps nodes in the AST.
 		val markersByLeaf = LinkedHashMap<ASTNode, MutableList<IntRange>>()
 
 		for (marker in markers) {
@@ -203,12 +197,7 @@ public class NoCommentEmphasisRule :
 		/** An inline code span. */
 		val CODE_SPAN = Regex("""`[^`]*`""")
 
-		/**
-		 * Emphasis written with asterisks, then with an underscore.  Group 1 is the marker, which closes
-		 * the run it opened.  The opening marker follows a space, bracket, or quote and leads straight
-		 * into a word; the closing one ends a word and is followed by a space or punctuation.  That is
-		 * stricter than Markdown, so a product written without spaces (`(a)*(b)*(c)`) is not emphasis.
-		 */
+		/** Emphasis with asterisks or underscores; group 1 is the delimiter.  Tighter than Markdown to skip `(a)*(b)`. */
 		val EMPHASIS_PATTERNS: List<Regex> =
 			listOf(
 				Regex("""(?<=^|[\s(\["'])(\*{1,3})(?=[\w"'(\[])[^*]+?(?<=[\w.,:;!?)"'\]])\1(?=$|[\s.,:;!?)\]"'])"""),

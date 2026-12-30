@@ -40,12 +40,9 @@ private val TOOLTIP_GAP_BEFORE_CURSOR = 4.dp
 private val TOOLTIP_WINDOW_MARGIN = 4.dp
 
 /**
- * What one tooltip tracks between pointer events: where the pointer rests over its content, whether its card shows,
- * and the wait that will show it.
- *
- * The content and the card sit in different layers, so a pointer crossing from one to the other leaves the first
- * before it reaches the second.  [leaving] holds that moment open: leaving either marks it, turning up over either
- * clears it, and only a mark still standing a frame later hides the card.
+ * Tracks pointer dwell state for one tooltip across its content and card layers.
+ * [leaving] bridges the exit-then-enter gap when the pointer crosses between layers;
+ * only a mark still set on the next snapshot hides the card.
  */
 private class TooltipDwell {
 	/** Where the content is laid out, for telling whether a point over the card is over the content too. */
@@ -118,9 +115,8 @@ private class TooltipDwell {
 }
 
 /**
- * The placement of a tooltip card beside the cursor rather than against its content, matching the Blender-style
- * pointer focus, with the card moving to the cursor's other side near a window edge (see
- * [CursorClearPositionProvider]).
+ * Places a tooltip card clear of the cursor, flipping sides near a window edge
+ * (see [CursorClearPositionProvider]).
  *
  * @param Offset cursorPosition The cursor relative to the tooltip's content, in pixels.
  * @return PopupPositionProvider The provider placing the card clear of that point.

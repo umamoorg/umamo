@@ -26,20 +26,16 @@ import org.umamo.ui.viewport.gizmo.overlaySelectModeOf
 import org.umamo.ui.viewport.gizmo.reusedOverlay
 
 /*
- * The 2D viewport's bone cage: each bone an Edit session edits, drawn as its kite from positions of its own - the
- * bone as the default pose draws it, or the head and tail a drag has moved, since editing a bone's rest moves the
- * cage and never the art.  Its head and its tail are the two dots a click takes, lit by the rules a mesh's vertices
- * are, and the kite between them lights and fills when both are selected, as an edge of a mesh does.
+ * Direct bone cage for the 2D viewport: draws each edited bone as a kite at its rest pose or active drag positions.
+ * Head and tail follow mesh vertex selection rules; the kite body highlights when both endpoints are selected.
  */
 
 /** A bone's two points as a cage of their own, for a bone with no length: there is no kite to draw between them. */
 private const val POINTS_ALONE = 2
 
 /**
- * Turns a bone session's state into the renderer's direct cage.  It hands back the previous cage while the mode, the
- * selection, the model, the sizes, and the drag's points are the ones it was built from, so a publish that changes
- * none of them uploads nothing; and a bone's entry holds as long as its selected set, its active point, and its
- * shape do, so a drag re-uploads positions and no flags.
+ * Builds and caches the renderer's direct bone cage for an Edit session.  Reuses the previous cage and entry flags
+ * when inputs are unchanged so drags only re-upload positions.
  *
  * Not thread-safe: one sequential derive owns it.
  */
@@ -74,9 +70,7 @@ internal class BoneCageProducer {
 	private var lastCage: DirectMeshOverlay? = null
 
 	/**
-	 * The cage for one state: in Edit mode, every bone of the session the default pose draws, in the session's
-	 * order, each from the head and tail a drag holds for it, or else as the model rests it; null outside Edit mode,
-	 * or when the session edits no bone.
+	 * Builds the cage for the active bone Edit session, or returns null outside Edit mode or with no edited bones.
 	 *
 	 * @param EditorMode                   mode          The editor mode.
 	 * @param MeshSelection                selection     The selection to show.
@@ -152,9 +146,7 @@ internal class BoneCageProducer {
 }
 
 /**
- * One bone's cage entry: its head's and its tail's flags as the mesh derive lights two vertices, the kite's other
- * points left idle and drawing no dot, and the flag of the one edge between head and tail on every line and both
- * halves of the kite, so the body lights and fills when both of its points are selected.
+ * Builds one bone's cage entry with endpoint vertex flags and the head-to-tail edge flag applied across the kite body.
  *
  * @param ElementOwner     owner         The bone's owner.
  * @param Set<MeshElement> elements      Its selected points.

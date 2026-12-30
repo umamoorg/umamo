@@ -31,11 +31,8 @@ import kotlin.test.assertSame
 import kotlin.test.assertTrue
 
 /**
- * A later artwork file placed on the rig's canvas, driven the way the shell drives it over in-memory
- * art: the first file sets the canvas and carries no placement rows; a smaller second file lands
- * centered with its record keeping the offset; the strip's Align and Offset rows re-land the step;
- * a reload of the placed file finds nothing changed and re-borns a repainted layer at the placed
- * position; and undo restores the model.
+ * Tests placing a second artwork file on an existing canvas over in-memory art: centering,
+ * Align and Offset adjustments on the same step, reloading at the placed position, and undo.
  */
 class PlacedArtworkFlowTest {
 	private val options = SourceArtImportOptions(alphaThreshold = 1, birthMeshMargin = 2)
@@ -86,8 +83,8 @@ class PlacedArtworkFlowTest {
 			assertContentEquals(floatArrayOf(24f, 24f, 32f, 24f, 32f, 32f, 24f, 32f), assertNotNull(patchDrawable.mesh).positions, "the birth quad sits at the placed position")
 			assertEquals(64f to 64f, placed.canvasWidth to placed.canvasHeight, "the canvas is the first file's still")
 
-			// Align to the top-left with a 3 px nudge along x and 5 px UP along Z re-lands the SAME step at
-			// offset (3, 5): z is up, so the quad's canvas y drops by 5.
+			// Align to the top-left with +3 px along X and +5 px along Z re-lands the same step at
+			// offset (3, 5); Z is up, so canvas y decreases by 5.
 			val record = assertNotNull(session.adjustableOperation.value, "the add registered on the strip")
 			assertEquals(listOf(ImportParameterKeys.ALIGN, ImportParameterKeys.OFFSET_X, ImportParameterKeys.OFFSET_Z, ImportParameterKeys.ALPHA_THRESHOLD, ImportParameterKeys.MARGIN), record.parameters.map { parameter -> parameter.key })
 			val adjusted =
@@ -123,7 +120,7 @@ class PlacedArtworkFlowTest {
 			assertEquals(ReloadArtworkResult.NothingChanged, runReloadArtwork(host, reread, areaId = null), "a placed read matches the placed inventory")
 			assertSame(realigned, session.model.value)
 
-			// Repainted in its own frame, it re-borns at the PLACED position and the record keeps the offset.
+			// Repainted in its own frame, the layer recreates its mesh at the placed position and keeps the offset.
 			val repainted = InMemoryArt(listOf(InMemoryLayer("lyid:9", "Patch", 0, LayerBounds(2, 2, 6, 6), solidRaster(6, 6, 7))), widthPx = 16, heightPx = 16)
 			val reload = ReloadArtworkRequest(listOf(ReloadEntry(realignedSource.id, repainted.placedFor(realignedSource), contentHash = "v2")), options)
 			assertEquals(ReloadArtworkResult.Applied, runReloadArtwork(host, reload, areaId = null))

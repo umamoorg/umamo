@@ -54,21 +54,21 @@ import org.umamo.ui.workspace.shell.PersistentEditorShell
  * @param Document?                     document               The open document, or null.
  * @param EditorSession?                session                The open document's editing session (non-null for a puppet document).
  * @param SessionAtlasPages?            sessionAtlasPages      The session's resolved atlas page set (repack/undo
- *   aware); null with no puppet document, in which case the document's own decoded textures are used.
+ *                                                             aware); null with no puppet document, in which case the document's own decoded textures are used.
  * @param CommandRegistry               commandRegistry        The registry the file commands are registered in (drives the keymap).
  * @param SidebarRegistry               sidebarRegistry        The window's sidebar tabs and panels, handed to each shell.
  * @param List                          appMenu                The menu bar, one command family per menu, mounted by each shell.
  * @param PuppetViewportServiceFactory? viewportServiceFactory Creates the platform render service, or null.
  * @param FilePicker                    filePicker             The app's native dialogs, forwarded to the shell for its own file commands.
  * @param ArtworkOperations?            artwork                The app's artwork orchestrations over the hovered area, handed to
- *   the shell for a puppet document only (the shell registers the commands; see fileArtworkCommands); null
- *   with no puppet document, which hides them.
+ *                                                             the shell for a puppet document only (the shell registers the commands; see fileArtworkCommands); null
+ *                                                             with no puppet document, which hides them.
  * @param SourceWatchState?             sourceWatch            The document's artwork watcher's state for the Sources space, or null.
  * @param SourceSuggestionState?        sourceSuggestions      The published relink suggestions for the Sources space's review chips, or null.
  * @param DocumentViewportSlot?         viewportSlot           Where the render service is handed to the operations that use it outside an
- *   area (a save's cameras and thumbnail, Export Image) while it lives; null when nothing asks.
+ *                                                             area (a save's cameras and thumbnail, Export Image) while it lives; null when nothing asks.
  * @param Function?                     exportImage            Export Image over a 2D viewport area, handed to the shell for a puppet document on a
- *   platform with a renderer (the shell registers the command); null otherwise, which hides it.
+ *                                                             platform with a renderer (the shell registers the command); null otherwise, which hides it.
  */
 @Composable
 internal fun DocumentViewport(
@@ -89,14 +89,9 @@ internal fun DocumentViewport(
 	when (document) {
 		is PuppetDocument -> {
 			key(document) {
-				// The session is created per-document by the host and is non-null for a puppet document;
-				// the fallback only guards a desync.  Panels read LocalPuppet (a live projection of the session
-				// model) and drive edits through LocalEditorSession / the session-backed selection handle.
+				// The host normally supplies a non-null session; the fallback only guards a desync.
 				val activeSession = session ?: remember(document) { EditorSession(document.puppet, document.liveParams.values) }
-				// The undo cap is a preference, not a construction-time constant, so it is applied here rather
-				// than passed to the constructor: the desktop host builds the session outside the settings
-				// provider, and a committed change has to reach the stack of the document already open.  Keying
-				// the session's own remember on the value would instead discard the stack on every change.
+				// Apply the history cap reactively so preference changes reach the open session without discarding its undo stack.
 				val historyLimit by rememberIntSetting(HistorySettings.HISTORY_LIMIT_KEY, HistorySettings.HISTORY_LIMIT_DEFAULT)
 				LaunchedEffect(activeSession, historyLimit) {
 					activeSession.historyLimit = historyLimit
@@ -125,9 +120,7 @@ internal fun DocumentViewport(
 					} else {
 						null
 					}
-				// The render service is handed to what uses it outside an area - a save's cameras and thumbnail,
-				// Export Image - while it lives, and taken back when it goes, so nothing asks a disposed engine.  A
-				// slot already refilled by a newer service is left alone.
+				// Publish the render service while it lives and clear only if no newer service replaced it.
 				val viewportService = viewport?.service
 				DisposableEffect(viewportSlot, viewportService) {
 					viewportSlot?.service = viewportService
@@ -139,10 +132,7 @@ internal fun DocumentViewport(
 				}
 				val liveParamsHandle = remember(document, activeSession) { LiveParamsAdapter(document.liveParams, activeSession) }
 				MirrorSessionIntoLiveParams(document.liveParams, activeSession)
-				// Without a viewport the thumbnails come straight from the shared thumbnailer, so the
-				// outliner's hover previews work before a platform puppet renderer exists.  Keyed on the
-				// page set: a repack stales every crop, and the live path gets the same eviction through
-				// the picker's setTextures.
+				// Fall back to the shared thumbnailer when no viewport service exists; key on atlasPages so repacks invalidate crops.
 				val thumbnails =
 					viewport?.thumbnails
 						?: remember(document, atlasPages) { DrawableThumbnailer(document.puppet, atlasPages.textures) }

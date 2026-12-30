@@ -24,9 +24,7 @@ import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 /**
- * A button group's segments: a labeled segment shows its label beside its glyph and reports whether it is lit,
- * a vertical group stacks its segments into one block of one width, icon-only segments keep their fixed face,
- * and the hover label shows only when it says something the face does not.
+ * Tests [ButtonGroup] segment labels, vertical stacking width, icon-only sizing, and tooltips.
  */
 @OptIn(ExperimentalTestApi::class)
 class ButtonGroupTest {

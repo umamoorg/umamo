@@ -8,11 +8,8 @@ import kotlin.test.assertIs
 import kotlin.test.assertTrue
 
 /**
- * Discovery and failure classification of the MOC3 sidecar loader ([buildMoc3Document]): every
- * rejection path must report the matching [DocumentOpenError], and the optional-cdi3 degradation
- * must keep the import working on raw ids.  All file IO is injected, so the rules run against fake
- * readers; the moc-dependent paths read the corpus sample (`-Dmoc3.sample`, defaulted to the local
- * corpus by the build) and self-skip without it.
+ * Verifies sidecar discovery, failure classification, and missing-cdi3 degradation in [buildMoc3Document].
+ * File IO is injected; corpus-dependent tests self-skip when `-Dmoc3.sample` is absent.
  */
 class Moc3DocumentLoadTest {
 	private val sample: File? = System.getProperty("moc3.sample")?.let(::File)?.takeIf { it.isFile }
@@ -30,8 +27,7 @@ class Moc3DocumentLoadTest {
 
 	@Test
 	fun unparseableManifestFailsAsParseFailed() {
-		// The manifest EXISTS but is not JSON: that is a parse failure, not a missing file - the
-		// alert must not claim a file is absent when it sits right next to the moc.
+		// The manifest exists but is invalid JSON, so report ParseFailed rather than MissingManifest.
 		val load =
 			buildMoc3Document("puppet.moc3", "puppet.moc3", ByteArray(64)) { reference ->
 				if (reference == "puppet.model3.json") "not json".encodeToByteArray() else null

@@ -18,7 +18,7 @@ import org.umamo.format.uma.identityByStringKey
  *
  * @property UmaTextures textures The index, every record naming its pixel entry.
  * @property Map         payloads The pixel paths this save owns, in write order: bytes to write stored, or
- *   null for a path the index no longer names, which is dropped (UMA §5.7).
+ *                                null for a path the index no longer names, which is dropped (UMA §5.7).
  */
 internal class UmaTexturesLayout(
 	val textures: UmaTextures,
@@ -56,10 +56,10 @@ internal object UmaTexturesEntry {
 	 * @param JsonObject tree          The entry's JSON.
 	 * @param String     path          The entry's path, for the failure.
 	 * @param Function   payloadHeader Resolves an archive path to the first bytes of its payload (a PNG header's
-	 *   worth at least, when the payload is that long), or null when the archive holds no such payload.
+	 *                                 worth at least, when the payload is that long), or null when the archive holds no such payload.
 	 * @return UmaTextures The index.
 	 * @throws UmaFormatException When the tree breaks the schema, repeats a tile id, names a pixel entry the
-	 *   archive does not hold, or names one whose PNG header disagrees with its record.
+	 *                            archive does not hold, or names one whose PNG header disagrees with its record.
 	 */
 	fun decode(tree: JsonObject, path: String, payloadHeader: (String) -> ByteArray?): UmaTextures {
 		val textures = decodeUmaEntry(UmaEntryJson, UmaTextures.serializer(), tree, path)
@@ -88,22 +88,20 @@ internal object UmaTexturesEntry {
 	}
 
 	/**
-	 * Assigns every record its pixel entry for a save (UMA §5.7): a tile the file already holds keeps its path and
-	 * its bytes, a new tile takes a minted path and its PNG from [pixels], the render pages follow [pixels]'s mode,
-	 * and the thumbnail is recorded from its PNG's own header at the path the file's thumbnail already has, or at one
-	 * nothing else holds.  Paths and render pages the caller set on the index are ignored; the layout owns them.
+	 * Assigns pixel entry paths and payloads for a save (UMA §5.7).  Existing tiles keep their paths
+	 * and bytes; caller-supplied paths and render pages on [updated] are ignored.
 	 *
 	 * @param UmaTextures    updated       The index to save.
 	 * @param UmaTextures?   retained      The index as read from the file, or null for a document without one.
 	 * @param UmaPixelSource pixels        The pixels to write.
 	 * @param String         entryPath     The entry's path, for a failure.
 	 * @param Set<String>    pathsInUse    Every path the archive holds or a save already owns, so a minted path
-	 *   never collides with one, whoever named it.
+	 *                                     never collides with one, whoever named it.
 	 * @param Function       payloadHeader Resolves an archive path to its payload's first bytes, or null.
 	 * @param Function       payloadBytes  Resolves an archive path to its payload's bytes, or null.
 	 * @return UmaTexturesLayout The laid-out index and the pixel entries to write or drop.
 	 * @throws UmaWriteException When a new tile has no pixels, kept render pages are missing, a PNG is not one, or
-	 *   the laid-out index breaks a rule a reader would refuse.
+	 *                           the laid-out index breaks a rule a reader would refuse.
 	 */
 	fun layOut(
 		updated: UmaTextures,
@@ -152,9 +150,8 @@ internal object UmaTexturesEntry {
 	}
 
 	/**
-	 * The render pages [mode] records.  A stored image names an entry that already holds its bytes rather than a copy
-	 * of it: a PNG this save writes (a tile a drawable samples directly), or a render page the file holds, so saving
-	 * the same pages again writes the same file.
+	 * Resolves the render pages for [mode], reusing paths when identical bytes are already written or
+	 * retained in the archive.
 	 *
 	 * @param UmaRenderPages?     retained     The render pages as read.
 	 * @param UmaRenderPagePixels mode         What the drawables sample.

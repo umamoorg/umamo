@@ -11,29 +11,22 @@ import okio.Source
 import okio.buffer
 
 /*
- * DEFLATE for the raster codecs and the CMO3 CAFF container.
- *
- * Two framings, because the callers need both:
- *   - zlib (RFC 1950: 2-byte header + deflate + Adler-32) — PNG IDAT, TIFF Deflate, PSD ZIP
- *     channels, CLIP tiles.
- *   - raw deflate (no wrapper; zlib's windowBits = -15) — the payload of a ZIP entry, which is what
- *     the CAFF codec frames for CMO3's compressed blobs.
+ * DEFLATE helpers in two framings: zlib (RFC 1950) for PNG, TIFF, PSD, and CLIP streams; raw
+ * deflate (windowBits = -15) for ZIP entry payloads in CAFF archives.
  */
 
 /** Asks zlib for its default (level 6), matching java.util.zip's DEFAULT_COMPRESSION. */
 private const val DEFAULT_COMPRESSION_LEVEL = -1
 
 /**
- * Inflates the zlib stream at [sourceOffset] into its decompressed bytes.
+ * Inflates a zlib stream starting at [sourceOffset].
  *
- * Best-effort by design: a truncated or corrupt stream yields the bytes recovered so far rather than
- * throwing, matching the other readers and letting a partly damaged image still decode.
+ * Best-effort: a truncated or corrupt stream returns the bytes recovered so far instead of throwing.
  *
  * @param ByteArray source       The buffer holding the zlib stream.
  * @param Int       sourceOffset Offset of the stream's first byte.
  * @param Int       sourceLength Compressed byte count.
- * @param Int       maximumSize  An upper bound on the output, so a malformed stream cannot inflate without
- *                          limit; pass the decompressed size the container states.
+ * @param Int       maximumSize  Upper bound on output bytes (typically the container's declared size).
  * @return ByteArray The inflated bytes.
  */
 internal fun inflateZlib(source: ByteArray, sourceOffset: Int, sourceLength: Int, maximumSize: Int): ByteArray =
@@ -86,9 +79,7 @@ private fun inflate(source: ByteArray, sourceOffset: Int, sourceLength: Int, max
 	val available = minOf(sourceLength, source.size - sourceOffset)
 	val compressed = Buffer().write(source, sourceOffset, available)
 
-	// A raw stream has no trailer, and zlib wants a byte of lookahead past the final block to notice
-	// it is finished; without it the inflater asks for more input at the very end and okio raises EOF.
-	// java.util.zip documents the same "extra dummy byte" requirement for its nowrap mode.
+	// Raw streams lack a trailer; one trailing byte satisfies zlib's lookahead past the final block.
 	if (rawDeflate) {
 		compressed.writeByte(0)
 	}
@@ -105,8 +96,7 @@ private fun inflate(source: ByteArray, sourceOffset: Int, sourceLength: Int, max
 	} catch (_: IOException) {
 		// Best-effort: return what inflated so far rather than failing the whole decode.
 	} finally {
-		// Releases the inflater.  On a truncated stream close() can itself raise, which must not mask
-		// the bytes already recovered.
+		// Truncated streams can throw on close(); ignore so recovered bytes are returned.
 		try {
 			inflaterSource.close()
 		} catch (_: IOException) {
@@ -118,12 +108,9 @@ private fun inflate(source: ByteArray, sourceOffset: Int, sourceLength: Int, max
 }
 
 /**
- * A zlib stream inflated on demand, for a caller that consumes the output a piece at a time (PNG's
- * scanlines) rather than holding all of it at once.
+ * Incremental zlib inflater for streaming callers (such as PNG scanlines).
  *
- * Best-effort like [inflateZlib]: a truncated or corrupt stream ends early instead of throwing, and
- * every read after that point delivers nothing.  The caller bounds the output by how much it asks
- * for, so a stream that would inflate past what its container describes is never expanded further.
+ * Best-effort like [inflateZlib]: a truncated or corrupt stream ends early instead of throwing.
  *
  * @param Source compressed The zlib stream.
  */

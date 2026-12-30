@@ -33,9 +33,8 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 /**
- * Pins a warp moved as a whole object: under a root or a rotation parent the evaluated lattice is the world affine of
- * the old one at every pose, keyed motion and blend shapes included, and the art inside follows; under a warp parent
- * the rest lattice lands on the affine of the rest; and the drag preview shows exactly what the confirm lands.
+ * Verifies whole-warp object transforms: root and rotation-parented warps apply the affine across
+ * poses and blend shapes, warp-parented warps match at rest, and drag previews match commits.
  */
 class WarpObjectTransformTest {
 	private val angle = ParameterId("ParamAngle")

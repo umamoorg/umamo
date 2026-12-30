@@ -38,15 +38,14 @@ import kotlin.test.assertSame
 import kotlin.test.assertTrue
 
 /**
- * Pins the lattice rewrites at rest: a quad-mode refinement by whole multiples keeps the map exactly and touches no
- * child, any other size or a triangle-split one resamples approximately and keeps the children where they rest, nested
- * warps land parents first, the Quad toggle keeps the children too, and the session commits each as one step - the
- * resizes adjustable on the operation strip, Edit mode dropping only the resized lattice's points, Pose mode refused.
+ * Verifies rest-pose lattice resizing, subdivision, and quad toggling: exact whole-multiple quad
+ * refinements preserve maps without touching children, other rewrites keep children in place,
+ * nested warps apply parents first, and Pose mode refuses edits.
  */
 class LatticeResizeTest {
 	private val inner = DrawableId("inner")
 
-	// How close a kept world point must be, in world units: well inside the keep-in-place landing tolerance.
+	// World-unit tolerance for kept points.
 	private val tolerance = 1e-3f
 
 	/**

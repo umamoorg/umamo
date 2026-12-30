@@ -26,15 +26,10 @@ import kotlin.test.Test
 import kotlin.test.assertTrue
 
 /**
- * Proves a mid-session atlas page swap actually re-points the residents: setAtlasPages must destroy
- * and re-upload the page handles AND re-stamp every resident through the NEW index map, because a
- * repack can move a drawable to a different page.  The swap moves the probe from page 0 of a
- * one-page set to page 1 of a two-page set whose page 0 is a decoy color - a renderer that re-uploads
- * handles but keeps the old index shows the decoy, and one that skips the swap entirely shows the
- * original.  The page view is then checked at the ORIGINAL index, which must show the new texels
- * (same index, new pixels - the freshness case the engine's atlas bump exists for).
+ * Verifies that [PuppetRenderer.setAtlasPages] re-uploads page handles and re-stamps residents using
+ * the new index map, and that page views at an existing index reflect swapped-in texels.
  *
- * Self-skips in a display-less environment (no GL context), like [SourceLayerDisplayRenderTest].
+ * Self-skips without a GL context.
  */
 class AtlasPageSwapRenderTest {
 	private val viewportSize = 200
@@ -115,8 +110,7 @@ class AtlasPageSwapRenderTest {
 
 		assertCenterChannel(frame(), "red", "before the swap the probe samples its original red page")
 
-		// The swap: two pages, the probe on page 1.  Page 0 turns into a green decoy, so keeping the old
-		// index (or the old handles) is visibly distinct from following the new map to blue.
+		// Swap to two pages with the probe on page 1 and a green decoy on page 0.
 		renderer.setAtlasPages(
 			PuppetTextures(
 				listOf(solidImage(0x00, 0xFF, 0x00), solidImage(0x00, 0x00, 0xFF)),
@@ -126,7 +120,7 @@ class AtlasPageSwapRenderTest {
 		)
 		assertCenterChannel(frame(), "blue", "after the swap the probe samples page 1 of the new set")
 
-		// The page view at the ORIGINAL index shows the new texels: same index, new pixels.
+		// Page index 0 now holds the new decoy texels.
 		GL30.glBindFramebuffer(GL30.GL_FRAMEBUFFER, framebuffer)
 		renderer.renderAtlasPage(target, 0, viewportSize, viewportSize)
 		assertCenterChannel(readPixels(viewportSize, viewportSize), "green", "page index 0 now shows the swapped-in texels")

@@ -1,9 +1,6 @@
 package org.umamo.ui.settings
 
-/**
- * The settings keys and bundled defaults for the Parameters panel.  The same split as the viewport's keys object: the
- * panel and the preferences row both read these constants, so neither duplicates the key literal.
- */
+/** Settings keys and defaults for the Parameters panel. */
 internal object ParametersSettings {
 	const val REPEAT_CONTROL_KEY = "interface.parameters.repeatControl"
 
@@ -12,8 +9,7 @@ internal object ParametersSettings {
 }
 
 /**
- * The control a repeating parameter shows, stored as its key.  A pair with a repeating member follows the same
- * choice: the dial preference gives it a dial per axis, and the slider preference gives it its pad.
+ * Control widget used for repeating parameters (and pairs containing a repeating member).
  */
 internal enum class RepeatControlSetting(val key: String) {
 	/** A dial, which loops as the value does. */

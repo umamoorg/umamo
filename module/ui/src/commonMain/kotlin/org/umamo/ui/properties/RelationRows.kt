@@ -23,8 +23,7 @@ import org.umamo.ui.workspace.operationstrip.LocalOperationStripArea
 import org.umamo.ui.workspace.pickingFor
 
 /*
- * The single-value relation rows - bind the active item to a part or to a deformer - plus the deformer type
- * glyph they and the Data tab share.  The multi-value lists live in MaskEditors.kt.
+ * Single-value relation rows (parent part, parent deformer) and the shared deformer icon helper.
  */
 
 /**
@@ -40,9 +39,7 @@ internal fun deformerIcon(deformer: Deformer): UmamoIcon =
 	}
 
 /**
- * A labelled row binding the active item to an organizational part, through the shared relation picker:
- * the field lists every part the slot admits, and its eyedropper takes a part from a viewport click (resolved
- * through the clicked drawable's owner) or an outliner row.
+ * Labelled relation picker binding the active item to a parent part, with eyedropper support.
  *
  * @param StringResource          labelRes       The row's localized label.
  * @param StringResource          descriptionRes What the relation means, as the label's tooltip.
@@ -57,7 +54,7 @@ internal fun PartRelationRow(
 	slot: RelationSlot.ParentPart,
 ) {
 	val relationPick = LocalRelationPick.current
-	// Asked as the binding lands, so the strip follows the pointer's state then.
+	// Evaluated at commit time so the strip reflects the pointer's area on release.
 	val stripArea = LocalOperationStripArea.current
 	val session = context.session
 	val admits = context.puppet.relationAdmitter(slot)
@@ -97,7 +94,7 @@ internal fun DeformerRelationRow(
 	slot: RelationSlot.ParentDeformer,
 ) {
 	val relationPick = LocalRelationPick.current
-	// Asked as the binding lands, so the strip follows the pointer's state then.
+	// Evaluated at commit time so the strip reflects the pointer's area on release.
 	val stripArea = LocalOperationStripArea.current
 	val session = context.session
 	val admits = context.puppet.relationAdmitter(slot)
@@ -122,8 +119,7 @@ internal fun DeformerRelationRow(
 }
 
 /**
- * Wraps a relation field so a right-click opens its relation menu ([relationFieldMenu]), over its trailing buttons as
- * well as its text, where the field's own text menu shows the same rows above the clipboard ones.
+ * Wraps a relation field so right-clicking anywhere on it (including trailing buttons) opens [relationFieldMenu].
  *
  * @param RelationSlot slot    The field's relation.
  * @param Function     content The field.

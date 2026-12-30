@@ -7,11 +7,8 @@ import org.umamo.edit.change.Change
 import org.umamo.runtime.model.PuppetModel
 
 /**
- * The session's undo machinery: the snapshot [History] stack, the saved baseline (both the exact
- * snapshot for the history panel's marker and the model instance for the reference-equality dirty
- * flag), and the flags/view derived from them.  [EditorSession] pushes snapshots and republishes
- * flows from the ones this hands back; the derived flows here are exposed on the session unchanged.
- * Dirty is measured against the model only, so pose-only and selection-only steps never trip it.
+ * Session undo machinery: snapshot [History] stack, saved baseline (snapshot reference for the
+ * history panel marker and model reference for dirty tracking), and derived flows.
  */
 internal class HistoryCore(initialSnapshot: EditorSnapshot, initialHistoryLimit: Int) {
 	private val history = History(initialSnapshot, initialHistoryLimit)
@@ -28,11 +25,8 @@ internal class HistoryCore(initialSnapshot: EditorSnapshot, initialHistoryLimit:
 		}
 
 	/**
-	 * The live step's snapshot - what the last push (or the last undo) recorded.
-	 *
-	 * Distinct from the session's live flows, which run ahead of it whenever an edit is being previewed
-	 * without being recorded.  A caller that must decide whether an edit would record anything new has to
-	 * compare against THIS, not against the flows.
+	 * Snapshot at the live history cursor.  Compare against this rather than the session's live
+	 * flows, which can run ahead during unrecorded previews.
 	 */
 	val current: EditorSnapshot get() = history.current
 
@@ -116,12 +110,8 @@ internal class HistoryCore(initialSnapshot: EditorSnapshot, initialHistoryLimit:
 	fun jumpTo(index: Int): EditorSnapshot? = history.jumpTo(index)
 
 	/**
-	 * Moves the saved baseline to [model]: it becomes the dirty reference, and the stack entry holding that
-	 * instance becomes the panel's saved marker.
-	 *
-	 * The entry is found by the model's identity rather than taken to be the live one, because a save
-	 * writes off-thread and an edit landed meanwhile makes a newer, never-persisted entry live.  A model no
-	 * entry holds any more (the step was trimmed) falls back to the live entry.
+	 * Moves the saved baseline to [model].  Looks up the matching stack entry by model identity
+	 * because saves run off-thread and newer edits may be live; falls back to the live entry if trimmed.
 	 *
 	 * @param PuppetModel model The model instance just persisted.
 	 */
@@ -144,9 +134,7 @@ internal class HistoryCore(initialSnapshot: EditorSnapshot, initialHistoryLimit:
 	}
 
 	/**
-	 * Builds the current [HistoryView] from the stack: one [HistoryStep] per entry (its label key and
-	 * whether it is the saved baseline) plus the live cursor.  The saved flag is by snapshot reference, so
-	 * exactly one row is marked even when adjacent selection-only steps share a model instance.
+	 * Projects the stack into a [HistoryView]; marks the saved row by snapshot reference.
 	 *
 	 * @return HistoryView The projected stack for the panel.
 	 */

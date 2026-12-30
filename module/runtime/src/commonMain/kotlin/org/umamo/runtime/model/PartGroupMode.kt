@@ -1,10 +1,9 @@
 package org.umamo.runtime.model
 
 /**
- * How a part groups its subtree for rendering.  Three levels of one grouping mode - Cubism models
- * these as two entangled checkboxes ("Group by Draw Order" and "offscreen drawing", the latter
- * forcing the former on); Umamo folds them into a single sealed type so the illegal combination is
- * unrepresentable and the Cubism naming stops at the CMO3/MOC3 import boundary.
+ * How a part groups its subtree for rendering.  Folds Cubism's two coupled checkboxes ("Group by
+ * Draw Order" and "offscreen drawing", where the latter requires the former) into a single sealed
+ * type so the invalid combination cannot be represented.
  */
 sealed interface PartGroupMode {
 	/**
@@ -29,13 +28,10 @@ sealed interface PartGroupMode {
 }
 
 /**
- * A part's latent compositing settings: how the subtree's rendered layer blends back into the scene
- * when the part's group mode is [PartGroupMode.Isolated].  Stored on [Part.composite] independent of the
- * mode, so the settings survive the part leaving and re-entering Isolated (and the UMA native format can
- * track them).  The keyformed composite channels (opacity, multiply/screen colors) ride the part's
- * [Part.channelGrids]; the static fallbacks here apply when that grid is absent, mirroring the
- * [Part.drawOrder] + grid pattern.  (Cubism 5.3 "offscreen drawing" - CMO3
- * `CPartSource.useOffscreen` and friends; MOC3 §5.6 sections 152-163.)
+ * A part's latent compositing settings, used when [Part.groupMode] is [PartGroupMode.Isolated].
+ * Stored on [Part.composite] independently so settings survive toggling Isolated off and back on.
+ * Keyformed composite channels live in [Part.channelGrids]; the static values here are fallbacks.
+ * (Cubism 5.3 "offscreen drawing": CMO3 `CPartSource.useOffscreen`; MOC3 §5.6 sections 152-163.)
  */
 data class PartComposite(
 	/** The composite's color blend mode.  (CMO3 colorComposition; MOC3 s157 colorMode.) */
@@ -49,13 +45,9 @@ data class PartComposite(
 	 */
 	val maskedBy: List<DrawableId> = emptyList(),
 	/**
-	 * Parts whose descendant drawables also clip the composite - an Umamo extension over the Cubism data
-	 * model, which stores only drawable ids.  Keeping the part reference (rather than expanding it at
-	 * authoring time, as Cubism does) means the mask follows the part as its children change.  The render
-	 * tree sees the expansion, never these ids: [PuppetModel.deriveRenderRoot] resolves each part to its
-	 * descendant drawables and merges them into [maskedBy] for the [RenderGroup] it builds, so the stored
-	 * value keeps the grouping for the UI while the renderer stays drawable-only.  A CMO3 export flattens
-	 * this away (that format has nowhere to put it); UMA carries it.
+	 * Parts whose descendant drawables also clip the composite (an Umamo extension; Cubism stores
+	 * only drawable ids).  [PuppetModel.deriveRenderRoot] expands these into [maskedBy] for the
+	 * [RenderGroup] so the renderer stays drawable-only.  Flattened on CMO3 export; preserved in UMA.
 	 */
 	val maskedByParts: List<PartId> = emptyList(),
 	/** When true, the clip is inverted - the composite shows outside the [maskedBy] coverage.  (CMO3 invertClippingMask; MOC3 offscreen flags bit 3.) */

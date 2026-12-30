@@ -36,11 +36,9 @@ import kotlin.math.min
 internal const val DEFORMER_LINE_HIT_RADIUS_PX = 4f
 
 /**
- * The world point each selectable object is boxed and brushed by: the ONE source the Object overlay's
- * box and circle selection read.  That is each drawable's world centroid and each drawn deformer's center, a
- * lattice's or a bone's (see [viewportSelectionAnchors]), snapshotted at the press that starts a select gesture (the
- * pose is fixed for the whole drag, so one snapshot serves every move) and tested against the region each
- * frame.
+ * The world point each selectable object is boxed and brushed by: the single source the Object
+ * overlay's box and circle selection read.  That is each drawable's world centroid and each drawn
+ * deformer's center (see [viewportSelectionAnchors]), snapshotted when a select gesture starts.
  *
  * One instance per area: the marquee, the pick controller, and the armed box all refresh and read this
  * same holder, so a snapshot any of them takes is the one the others test against.
@@ -216,7 +214,7 @@ internal fun circleStampSelection(
 
 /**
  * A finished box drag's selection: every selectable object whose world anchor the box encloses
- * (Shift adds to the current selection).  Shared by the armed (Blender B) and un-armed paths.
+ * (Shift adds to the current selection).  Shared by armed and un-armed paths.
  *
  * @param Selection                        current      The selection the box applies to.
  * @param Offset                           start        The box's press corner in area-local pixels.

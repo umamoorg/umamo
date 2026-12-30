@@ -32,21 +32,17 @@ import kotlin.test.assertTrue
 private const val CHANNEL_TOLERANCE = 3
 
 /**
- * End-to-end layer compositing through [PuppetRenderer]: the always-shader legacy parity (an
- * isolated part with a legacy blend renders identically to the same drawable blended
- * fixed-function), the composite channels (opacity, multiply color), the composite clip mask with
- * invert, two-level nesting, and back-face culling.  Flat-color drawables (no atlas) keep every
- * expectation analytic; the backdrop is pure black so "over black" collapses to the layer's own
- * premultiplied color.  Skips without a GL context.
+ * End-to-end layer compositing tests through [PuppetRenderer]: legacy blend parity, composite
+ * opacity and multiply color, clip masks with invert, nested composites, and back-face culling.
+ * Uses flat-color drawables over a black backdrop.  Skips without a GL context.
  */
 class CompositeRendererTest {
 	private val viewportSize = 64
 	private val paramA = ParameterId("A")
 	private val blackGrid = GridColors(0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f)
 
-	// A full-viewport quad in the fixed 1:1 camera (world x,y in [-32, 32]).  With the standard
-	// indices (0,1,2)(1,3,2) the triangles land CLOCKWISE in the renderer's Y-negated world - the
-	// corpus front-face convention - so they survive back-face culling.
+	// Full-viewport quad in the 1:1 camera (world x,y in [-32, 32]).  Indices (0,1,2)(1,3,2) wind
+	// clockwise in the renderer's Y-negated world, matching the corpus front-face convention.
 	private val fullQuad = floatArrayOf(-32f, -32f, 32f, -32f, -32f, 32f, 32f, 32f)
 	private val frontIndices = intArrayOf(0, 1, 2, 1, 3, 2)
 	private val backIndices = intArrayOf(0, 2, 1, 1, 2, 3)
@@ -54,8 +50,7 @@ class CompositeRendererTest {
 	// The left half of the viewport, as a clip-mask source.
 	private val leftHalfQuad = floatArrayOf(-32f, -32f, 0f, -32f, -32f, 32f, 0f, 32f)
 
-	// Opacity is its own channel now, so the geometry grid carries deltas only; callers pass the opacity
-	// to the drawable's static instead.
+	// Opacity is a separate channel, so the geometry grid holds deltas only.
 	private fun restGrid(positions: FloatArray): KeyformGrid<MeshDeltaForm> =
 		KeyformGrid(
 			listOf(KeyformAxis(paramA, floatArrayOf(0f))),
@@ -100,7 +95,14 @@ class CompositeRendererTest {
 			worldOriginZ = 0f,
 		).withDerivedRenderRoot()
 
-	/** Renders [source] and returns the RGBA of the pixel at ([x], [y]) in top-first image space. */
+	/**
+	 * Renders [source] and returns the RGBA pixel at ([x], [y]) in top-first image space.
+	 *
+	 * @param PuppetModel source The model to render.
+	 * @param Int         x      Column in pixels.
+	 * @param Int         y      Row from the top in pixels.
+	 * @return IntArray RGBA values in 0..255.
+	 */
 	private fun renderPixel(source: PuppetModel, x: Int, y: Int): IntArray {
 		val device = GlRenderDevice()
 		val renderer = PuppetRenderer(source, PuppetTextures(emptyList(), emptyMap(), premultipliedAlpha = false), device)
@@ -144,9 +146,7 @@ class CompositeRendererTest {
 	@Test
 	fun legacyCompositeMatchesFixedFunctionBlending() {
 		requireHeadlessGl("[composite-renderer]")
-		// The same two quads: base Normal, top legacy Multiply at 0.6 opacity.  Fixed-function
-		// path (drawable-level blend) vs the always-shader composite path (the top quad wrapped
-		// in a legacy Multiply/Over isolated part) must land on the same pixels.
+		// Compare fixed-function drawable Multiply against the same quad in a legacy Multiply/Over isolated part.
 		val base = drawable("base")
 		val fixedFunction =
 			model(
@@ -166,9 +166,7 @@ class CompositeRendererTest {
 	fun premultipliedModesIgnoreTheAlphaBlendSetting() {
 		requireHeadlessGl("[composite-renderer]")
 
-		// The "(Before 5.3)" Add/Multiply composite in premultiplied format and ignore the Alpha
-		// blend setting, so an isolated composite using one renders identically whether its alpha
-		// mode is Over or Disjoint.  A modern mode would diverge (it honors the alpha mode).
+		// Premultiplied Add/Multiply modes ignore AlphaBlendMode (Over and Disjoint produce the same output).
 		for (mode in listOf(BlendMode.AdditivePremultiplied, BlendMode.MultiplyPremultiplied)) {
 			fun composited(alpha: AlphaBlendMode): PuppetModel =
 				model(
@@ -227,10 +225,7 @@ class CompositeRendererTest {
 	fun compositeClipMaskGatesTheCompositeAndInverts() {
 		requireHeadlessGl("[composite-renderer]")
 
-		// The composite is clipped by a hidden left-half mask drawable.  Coverage is the mask's
-		// ALPHA - the fallback color's 0.85, not 1.0 - so the clipped side shows 0.85x the plain
-		// composite and the inverted inside keeps the 0.15 remainder (fractional coverage is the
-		// Cubism semantic; a soft-edged mask clips softly).
+		// Coverage is the mask's alpha (the fallback color's 0.85), so inverted clipping keeps the 0.15 remainder.
 		fun clipped(invert: Boolean): PuppetModel {
 			val maskSource = drawable("clip", positions = leftHalfQuad, isVisible = false)
 			val composite = PartComposite(maskedBy = listOf(DrawableId("clip")), invertMask = invert)
@@ -252,7 +247,7 @@ class CompositeRendererTest {
 		val rightX = viewportSize * 3 / 4
 		val centerY = viewportSize / 2
 		val plainPixel = renderPixel(plain, leftX, centerY)
-		val maskAlpha = 0.85f // fallbackColorFor's fixed alpha - the mask source's coverage
+		val maskAlpha = 0.85f // fallbackColorFor's fixed alpha.
 		val straightLeft = renderPixel(clipped(invert = false), leftX, centerY)
 		val straightRight = renderPixel(clipped(invert = false), rightX, centerY)
 		assertPixelClose(
@@ -285,8 +280,7 @@ class CompositeRendererTest {
 				rootChildren = listOf(OrgChild.Part(PartId("fx"))),
 			)
 		val plainPixel = renderCenterPixel(plain)
-		// Inner keeps only blue (multiply 0,0,1), outer halves the whole thing (opacity 0.5) -
-		// over black, the pixel must be exactly (0, 0, blue/2).
+		// Inner keeps blue only; outer halves opacity.  Over black, the result is (0, 0, blue/2).
 		val inner = isolatedPart("inner", "top", PartComposite(multiplyColor = ColorRgb(0f, 0f, 1f)))
 		val outer =
 			Part(
@@ -313,9 +307,7 @@ class CompositeRendererTest {
 	@Test
 	fun drawableMultiplyColorTintsThePlainDraw() {
 		requireHeadlessGl("[composite-renderer]")
-		// A flat drawable over black with NO composite - just its own 5.3 per-art-mesh multiply color
-		// (1,0,0) on the plain draw path.  Over black the pixel is the layer's premultiplied color, so
-		// the tint must keep red and zero green/blue.
+		// Per-drawable multiply color (1, 0, 0) without a composite wrapper.
 		val positions = fullQuad
 		val tinted =
 			Drawable(
@@ -326,7 +318,6 @@ class CompositeRendererTest {
 				maskedBy = emptyList(),
 				mesh = DrawableMesh.withLocalEqualToCanvas(positions, FloatArray(positions.size), frontIndices),
 				geometryGrid = restGrid(positions),
-				// The tint is a channel with a static; no track needed to prove the renderer applies it.
 				multiplyColor = ColorRgb(1f, 0f, 0f),
 			)
 		val plainPixel = renderCenterPixel(model(listOf(drawable("top")), rootChildren = listOf(OrgChild.Drawable(DrawableId("top")))))

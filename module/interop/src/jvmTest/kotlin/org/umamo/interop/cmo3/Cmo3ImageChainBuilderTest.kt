@@ -43,10 +43,9 @@ import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 /**
- * Gates the fresh-graph image chain: atlas pages embed as by-name CAFF entries the read-back
- * model resolves (the extractPuppetTextures contract - texture -> srcImageResource -> archive
- * path), and a drawable bound through Cmo3DrawableTextureBinding round-trips with VERBATIM UVs
- * (the atlas-region input keeps the importer on the packed, no-remap path).
+ * Tests [Cmo3ImageChainBuilder]: atlas pages embed as by-name CAFF entries resolved through
+ * `texture -> srcImageResource -> archive path`, and drawables bound via
+ * `Cmo3DrawableTextureBinding` round-trip with verbatim UVs.
  */
 class Cmo3ImageChainBuilderTest {
 	private fun solidPage(size: Int, value: Byte): Cmo3PageImage {
@@ -163,7 +162,7 @@ class Cmo3ImageChainBuilderTest {
 	@Test
 	fun cropClearsPagePixelsTheMeshDoesNotCover() {
 		val skeleton = Cmo3SkeletonBuilder.buildBlank("Mask Test", 32, 32, RuntimeTarget.Cubism53.cmo3TargetVersionNo())
-		// A fully opaque page: every pixel the crop keeps or clears is distinguishable from padding.
+		// Fully opaque page so kept and cleared pixels are distinguishable from padding.
 		val pageSize = 32
 		val pageRgba = ByteArray(pageSize * pageSize * 4) { 0x7F }
 		val page = Cmo3PageImage(PngCodec.write(RasterImage(pageSize, pageSize, pageRgba)), pageSize, pageSize)
@@ -235,9 +234,7 @@ class Cmo3ImageChainBuilderTest {
 	@Test
 	fun cropTrimsToOpaquePixelBounds() {
 		val skeleton = Cmo3SkeletonBuilder.buildBlank("Trim Test", 32, 32, RuntimeTarget.Cubism53.cmo3TargetVersionNo())
-		// A transparent page with one opaque block at x 10..14, y 12..18: the mesh's uv bbox is
-		// much larger, so the trim must shrink the crop to the block - what an official layer
-		// rect records (the art's bounds, not the mesh's reach).
+		// Transparent page with one opaque block at x 10..14, y 12..18; trim shrinks the crop to it.
 		val pageSize = 32
 		val pageRgba = ByteArray(pageSize * pageSize * 4)
 
@@ -288,8 +285,7 @@ class Cmo3ImageChainBuilderTest {
 		assertEquals(12, bounds.y, "bounds origin y is the block's canvas position (identity fit)")
 		assertEquals(5, bounds.width, "bounds width is the trimmed crop's width")
 		assertEquals(7, bounds.height, "bounds height is the trimmed crop's height")
-		// The cache transform records the raw dims over the 64-aligned cache raster (5/64, 7/64);
-		// identity here stretches the art by the padding fraction in the editor's source-image mode.
+		// The cache transform maps raw dimensions onto the 64-aligned cache raster.
 		val modelImage =
 			elementsOf(
 				elementsOf(textureManager._modelImageGroups)
@@ -309,12 +305,9 @@ class Cmo3ImageChainBuilderTest {
 	@Test
 	fun sameSlotSameMeshSharesOneMaterial() {
 		val skeleton = Cmo3SkeletonBuilder.buildBlank("Twin Test", 100, 100, RuntimeTarget.Cubism53.cmo3TargetVersionNo())
-		// Two drawables sampling the SAME atlas slot with the SAME mesh share one CModelImage at
-		// the builder level (duplicating a material over one slot makes the editor's atlas
-		// recomposite stack the shared art's alpha).  Different-placement twins only reach the
-		// builder like this when the caller skips Cmo3TwinColocation - the conversion gives them
-		// one canvas mesh first, because the shared image carries a single canvas placement and
-		// the second twin would go missing in source-image mode.
+		// Two drawables sampling the same atlas slot share one CModelImage so recompositing does not
+		// stack their alpha.  Different-placement twins only reach the builder when Cmo3TwinColocation
+		// is skipped.
 		val pageSize = 32
 		val pageRgba = ByteArray(pageSize * pageSize * 4)
 
@@ -379,11 +372,8 @@ class Cmo3ImageChainBuilderTest {
 	@Test
 	fun placementSnapsToIntegerCanvasOrigin() {
 		val skeleton = Cmo3SkeletonBuilder.buildBlank("Snap Test", 32, 32, RuntimeTarget.Cubism53.cmo3TargetVersionNo())
-		// The trim fixture's opaque block, but positions carry a FRACTIONAL translation
-		// (+0.4, -0.3): the layer placement must snap to whole canvas pixels (every official
-		// _materialLocalToCanvasTransform translation is integral), bounds must equal the
-		// snapped transform without a second rounding, and the declared packing origin must
-		// carry the complementary fraction so the web still composes exactly.
+		// Fractional translation (+0.4, -0.3): placement snaps to whole canvas pixels, bounds match
+		// the snapped transform, and the packing origin carries the complementary fraction.
 		val pageSize = 32
 		val pageRgba = ByteArray(pageSize * pageSize * 4)
 
@@ -453,8 +443,7 @@ class Cmo3ImageChainBuilderTest {
 		val pageSize = 8
 		val pageRgba = ByteArray(pageSize * pageSize * 4) { index -> index.toByte() }
 		val page = Cmo3PageImage(PngCodec.write(RasterImage(pageSize, pageSize, pageRgba)), pageSize, pageSize)
-		// uv bbox [0.25, 0.5] x [0.5, 1.0] -> patch x 2..4, y 4..8; positions via the exact affine
-		// canvas = (2*pageX + 3, -1*pageY + 10) so the fit recovers it.
+		// uv bbox [0.25, 0.5] x [0.5, 1.0] -> patch x 2..4, y 4..8; canvas = (2*pageX + 3, -1*pageY + 10).
 		val uvs = floatArrayOf(0.25f, 0.5f, 0.5f, 0.5f, 0.25f, 1.0f, 0.5f, 1.0f)
 		val positions =
 			FloatArray(uvs.size) { index ->
@@ -499,11 +488,8 @@ class Cmo3ImageChainBuilderTest {
 		assertEquals(2f, entryPlacement.m00, 1e-4f, "entry placement matches the fit")
 		assertEquals(10f, entryPlacement.m12, 1e-3f, "entry placement matches the fit")
 
-		// The synthetic source doc is the PAGE's frame (official docs carry the source image's own
-		// size, not the canvas), and the layer's boundsOnImageDoc carries the patch's canvas
-		// placement as its origin with the crop dims as its size - every corpus layer's rect
-		// equals its model image's _materialLocalToCanvasTransform translation plus its
-		// imageResource dims.
+		// The synthetic source document uses the page dimensions; boundsOnImageDoc holds the patch's
+		// canvas placement and crop dimensions.
 		val layeredImage =
 			elementsOf(textureManager._rawImages)
 				.filterIsInstance<LayeredImageWrapper>()

@@ -90,15 +90,9 @@ private fun layerKindOf(row: ClipLayerRow, textLayerIds: Set<Long>): SourceLayer
 	}
 
 /**
- * Builds the neutral, ordered [SourceLayer] list from the CLIP layer table.
- *
- * The layer tree is encoded as MainId links: a node's LayerFirstChildIndex points at its first
- * child and LayerNextIndex at its next sibling (0 terminates each chain).  We descend from
- * Canvas.CanvasRootFolder (a synthetic root that is never emitted) and flatten depth-first.  The
- * firstChild/nextSibling walk visits the bottom-most layer first (verified: the root's first
- * child in the corpus is "Paper", Clip Studio's default background), so the produced list is
- * bottom-to-top - the painter's-algorithm order the compositor expects, matching the KRA reader.
- * Folders contribute only their name to the slash-joined groupPath; only leaf layers are emitted.
+ * Builds the neutral [SourceLayer] list (bottom-to-top, order = top-most-first) and folder groups
+ * by walking the MainId link lists from Canvas.CanvasRootFolder.  Folders contribute only their
+ * name to groupPath.
  *
  * @param ClipCanvas canvas          The document geometry and root-folder id.
  * @param List       rows            All layer rows (in any order; indexed internally by MainId).
@@ -223,8 +217,7 @@ private fun toSourceLayer(row: ClipLayerRow, groupPath: String, order: Int, rast
 	// CLIP: LayerUuid is rename/reorder-stable - the strongest re-import key; fall back to the
 	// numeric MainId only if a layer somehow lacks a uuid.
 	val stableId = row.uuid?.takeIf { uuid -> uuid.isNotBlank() } ?: row.mainId.toString()
-	// Decoded raster supplies real bounds; otherwise a 1x1 transparent placeholder at the layer
-	// offset keeps downstream dimensions valid (mirrors the KRA reader's empty-layer placeholder).
+	// Decoded raster supplies real bounds; otherwise use a 1x1 transparent placeholder at layer offset.
 	val bounds = raster?.bounds ?: LayerBounds(left = row.offsetX.toInt(), top = row.offsetY.toInt(), width = 1, height = 1)
 	val pixels = raster?.raster ?: LayerRaster(width = 1, height = 1, rgba = ByteArray(4))
 

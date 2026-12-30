@@ -4,11 +4,8 @@ import org.umamo.format.art.LayerBlend
 import org.umamo.runtime.model.BlendMode
 
 /**
- * How one source-art blend lands on the model's blend modes.
- *
- * Three outcomes, kept distinct because the rigger's remedy differs: an exact mapping needs no word,
- * an approximation is worth a notice so an artist who leaned on the exact formula knows, and an
- * unsupported blend falls back to Normal with a notice so the change is never silent.
+ * Result of mapping a source-art blend mode to a [BlendMode]: exact, approximate (emit a notice),
+ * or unsupported (fall back to [BlendMode.Normal] with a notice).
  */
 sealed interface LayerBlendMapping {
 	/** The blend mode the model gets, Normal for an unsupported one. */

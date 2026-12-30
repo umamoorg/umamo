@@ -39,14 +39,9 @@ import org.umamo.ui.viewport.LiveParams
 import org.umamo.ui.viewport.initialLiveParams
 
 /**
- * The file-presence probe the Sources space, the artwork operations, and the watcher all read: an okio
- * existence check over a real path.  A uri and a path the file system refuses both read as unknown
- * rather than missing - the space must never accuse a file it could not check.  One logged instance
- * for the app's life, so a path is named in the log once and again only when its answer changes.
- *
- * The check itself runs on the IO dispatcher and nothing else does, so a caller on the interface's
- * thread never waits on the disk, and the log and the last answers stay in the caller's context.  The
- * catch sits inside the hop: around it, it would take a cancellation for a failed check.
+ * Shared file-presence probe using okio on the IO dispatcher.  URIs and unreadable paths report as unknown (null)
+ * so callers do not treat uncheckable paths as missing.  The catch sits inside `withContext` so cancellation
+ * propagates instead of being swallowed.
  */
 internal val systemSourceFilePresence: SourceFilePresence =
 	LoggedSourceFilePresence { path ->
@@ -57,23 +52,14 @@ internal val systemSourceFilePresence: SourceFilePresence =
 		}
 	}::probe
 
-/**
- * The picker filter for File > Import > Artwork: every layered and flat-raster format the registry reads,
- * its `.jpeg` and `.tif` aliases included.  Derived from the registry rather than listed here, so a new art
- * format reaches the picker by being registered.
- */
+/** File extensions accepted by File > Import > Artwork, derived from [FormatRegistry]. */
 internal val artworkImportExtensions: List<String> = FormatRegistry.extensionsFor(FileRole.Artwork)
 
 /**
- * A rig born from an artwork file - a layered PSD / CLIP / KRA, or a flat raster wrapped as one layer.
+ * A document created from a layered artwork file (PSD, CLIP, KRA) or a single-layer flat raster.
+ * No source-format graph is retained, so CMO3 export synthesizes a fresh graph on export.
  *
- * Nothing format-specific is retained: the reader's layer tree became the model's source inventory,
- * the layers' pixels became the raster store, and the pack that ran at open became the model's atlas
- * and these pages.  Export has no retained graph to reconcile onto, so a CMO3 export synthesizes a
- * fresh one the way a MOC3-origin document's does.
- *
- * @property List importNotices Everything the import could not carry as drawn - already logged, kept
- *   so the shell can say once that there are notes to read.
+ * @property List importNotices Import notices emitted during load, already logged.
  */
 class ArtDocument(
 	override val path: String,
@@ -85,9 +71,7 @@ class ArtDocument(
 ) : PuppetDocument
 
 /**
- * The options an artwork import runs with under [template], [anchor], and [birthMesh].  The bridge
- * takes the resolved parameter list and knows nothing about templates, so the template-to-parameters
- * step happens once here for every caller.
+ * Resolves [SourceArtImportOptions] from [template], [anchor], and [birthMesh].
  *
  * @param ParameterTemplate template  The parameter set to seed.
  * @param ArtworkAnchor     anchor    Where a later file is anchored on the rig's canvas.
@@ -108,7 +92,7 @@ fun artworkImportOptions(
  * @property FileKind  kind         The format it was read from.
  * @property String    contentHash  The whole-file content hash of the bytes it was read from.
  * @property Long?     lastModified The file's modification time (epoch milliseconds) when read, or null
- *   when the bytes came without a file the platform can stat.
+ *                                  when the bytes came without a file the platform can stat.
  */
 class ReadArtwork(
 	val art: SourceArt,
@@ -133,12 +117,11 @@ fun fileModifiedAtMillis(path: String): Long? {
 }
 
 /**
- * Reads [bytes] as artwork when they are one of the art formats the registry knows (PSD / CLIP / KRA,
- * or PNG / BMP / JPEG / WebP / TIFF as a one-layer document), and null for anything else - a model
- * format, an unrecognized file, or a file that fails to parse, which is logged.
+ * Parses [bytes] as artwork if they match a registered layered or flat-raster format, or returns null
+ * for non-art formats, unrecognized files, or parse failures (which are logged).
  *
  * @param ByteArray bytes The file contents.
- * @param String    name  The file name (the extension fallback for detection; the log's name).
+ * @param String    name  The file name for extension fallback and logging.
  * @return ReadArtwork? The art and its format, or null.
  */
 fun readArtwork(bytes: ByteArray, name: String): ReadArtwork? {
@@ -152,10 +135,8 @@ fun readArtwork(bytes: ByteArray, name: String): ReadArtwork? {
 }
 
 /**
- * Reads the artwork file at [path] - a real file-system path recorded on a source at import - off the
- * calling thread, and null when it cannot: a platform uri (Android's SAF handles have no path to
- * read), a missing or unreadable file, or bytes that are not artwork.  Every failure is logged, so the
- * reload that asked can say which file it skipped.
+ * Reads and parses the artwork file at a file-system [path] off the calling thread.  Returns null for
+ * content URIs, missing or unreadable files, or non-art bytes; failures are logged.
  *
  * @param String path The recorded path.
  * @return ReadArtwork? The art and its format, or null.
@@ -199,20 +180,17 @@ internal fun artworkOf(codec: FormatCodec<*>, bytes: ByteArray, name: String): S
 	}
 
 /**
- * Assembles an [ArtDocument] from parsed source art, making the birth meshes one after another
- * ([buildArtDocumentConcurrently] is the parallel form an open from the app runs).
- *
- * Throws nothing of its own - the byte-level [loadDocument] wraps this call, so a reader result that
- * trips the bridge or the pack surfaces as ParseFailed there.
+ * Builds an [ArtDocument] from parsed source art, generating birth meshes sequentially.
+ * Callers such as [loadDocument] are responsible for catching reader or packer exceptions.
  *
  * @param SourceArt              art          The parsed source art.
- * @param FileKind               kind         The format it was read from, recorded on the model's source list.
- * @param String                 name         The file name (the failure display name, the source's name).
+ * @param FileKind               kind         The format it was read from.
+ * @param String                 name         The file name.
  * @param String                 path         The stored path or URI string recorded on the document.
- * @param SourceArtImportOptions options      The seed parameters, threshold, and margin the import runs with.
- * @param String?                contentHash  The whole-file content hash of the bytes the art was read from, recorded on its source.
- * @param Long?                  lastModified The file's modification time when read, recorded on its source; null when unknown.
- * @param ProgressHandle?        progress     Says when the atlas packs, or null.
+ * @param SourceArtImportOptions options      The seed parameters, threshold, and margin.
+ * @param String?                contentHash  The whole-file content hash of the source bytes.
+ * @param Long?                  lastModified The file's modification time, or null when unknown.
+ * @param ProgressHandle?        progress     Progress handle for atlas packing, or null.
  * @return DocumentLoad The loaded document, or NoArtLayers when nothing in the file can be rigged.
  */
 internal fun buildArtDocument(
@@ -260,13 +238,12 @@ internal suspend fun buildArtDocumentConcurrently(
 }
 
 /**
- * The rest of an artwork open once its drawables have their meshes: the pack at open, the notes, and the
- * document over the decoded rasters.
+ * Packs the imported drawables' atlas, logs notices, and returns the assembled [ArtDocument].
  *
  * @param SourceArtImportResult imported The import, its births landed.
  * @param String                name     The file name.
  * @param String                path     The stored path or URI string recorded on the document.
- * @param ProgressHandle?       progress Says when the atlas packs, or null.
+ * @param ProgressHandle?       progress Progress handle for atlas packing, or null.
  * @return DocumentLoad The loaded document, or NoArtLayers when nothing in the file can be rigged.
  */
 private fun finishArtDocument(imported: SourceArtImportResult, name: String, path: String, progress: ProgressHandle?): DocumentLoad {
@@ -280,9 +257,7 @@ private fun finishArtDocument(imported: SourceArtImportResult, name: String, pat
 		return DocumentLoad.Failed(DocumentOpenFailure(DocumentOpenError.NoArtLayers, name))
 	}
 
-	// Every raster is wrapped into ONE decoded image up front, so the store's cached and uncached reads hand
-	// out the same instance for a tile - the identity the renderer's texture cache and the viewport's freshness
-	// test compare by.
+	// Wrap each raster once so cached and uncached reads return the same instance for renderer identity checks.
 	val decodedByTile = imported.rasterByTile.mapValues { (_, raster) -> DecodedImage(raster.rgba, raster.width, raster.height) }
 	val decodeRaster: (AtlasTileId) -> DecodedImage? = { tileId -> decodedByTile[tileId] }
 	progress?.stage(ProgressLabels.ATLAS_PACKING)

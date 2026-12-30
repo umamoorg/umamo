@@ -27,30 +27,24 @@ private const val END_OF_EXCLUSIVE = 0xF7
 private const val FIRST_REAL_TIME = 0xF8
 
 /**
- * What one MIDI message says about a control: where it now stands, and whether it is held.
+ * Decoded state of one MIDI control message.
  *
- * @property MidiControl control  The control the message came from.
- * @property Int         value    The raw value: a controller value or a note's velocity, 0 to 127, or a pitch bend,
- *   0 to 16383.  A note released reads 0.
- * @property Float       position The value from 0 at the control's lowest to 1 at its highest, with its center on
- *   exactly 0.5: CC 64, or a bend of 8192.  So a knob turned to its middle reads as the middle, though 128 values
- *   have no middle one.  A note reads 1 while held and 0 released.
- * @property Boolean     held     Whether the control is down, read as a button: a note between its Note On and its
- *   Note Off, or a controller at 64 or above.  A pitch bend is never held.
+ * @property MidiControl control  The source control.
+ * @property Int         value    Raw value: 0 to 127 for CC or note velocity (0 on release), or 0 to 16383 for pitch bend.
+ * @property Float       position Normalized position in 0..1 with center values (CC 64, bend 8192) mapped to exactly 0.5;
+ *                                notes map to 1 held, 0 released.
+ * @property Boolean     held     True for a held note or a CC value of 64 or above; always false for pitch bend.
  */
 data class MidiEvent(val control: MidiControl, val value: Int, val position: Float, val held: Boolean)
 
 /**
- * Reads the channel messages in a run of MIDI 1.0 bytes as control events, in the order they were sent.
+ * Decodes channel voice messages from MIDI 1.0 bytes into [MidiEvent]s, honoring running status.
+ * Skips System, Program Change, aftertouch, channel mode messages (CC 120–127), and truncated trailing messages.
  *
- * Running status is followed within the run.  System Exclusive, System Common, and System Real Time messages,
- * Program Change, both kinds of aftertouch, and the channel mode messages (controllers 120 to 127) name no
- * control and are skipped, as is a message the run ends inside.
- *
- * @param ByteArray data   The bytes a port delivered.
- * @param Int       start  The index of the first byte to read.
- * @param Int       length How many bytes to read.
- * @return List<MidiEvent> The control events, possibly none.
+ * @param ByteArray data   Raw MIDI bytes from the port.
+ * @param Int       start  First byte index to read.
+ * @param Int       length Number of bytes to read.
+ * @return List<MidiEvent> Decoded control events.
  */
 fun decodeMidi1(data: ByteArray, start: Int, length: Int): List<MidiEvent> {
 	val events = ArrayList<MidiEvent>(1)

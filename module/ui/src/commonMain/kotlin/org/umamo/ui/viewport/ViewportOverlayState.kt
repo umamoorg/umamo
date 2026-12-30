@@ -11,13 +11,8 @@ import org.umamo.ui.rememberDoubleSetting
 import org.umamo.ui.rememberIntSetting
 
 /*
- * What the 2D viewport and the UV editor draw OVER the rigger's art, per area: ViewportOverlayColors.kt
- * holds the colors those overlays draw in, OverlayCatalog.kt declares the settings an area has for them, and
- * this file holds an area's values of those settings and the grid geometry it draws and snaps to.  The state
- * is an area's (two viewports may show different overlays and different grids), parked on the hosting
- * AreaScope by the space body, written into the document's editor state as the `overlays` member of the area
- * block's `viewport` or `uv` member (docs/format/UMA.md § 7.3), and read by the overlays themselves through
- * LocalAreaOverlays.
+ * Per-area overlay settings and grid geometry for the 2D viewport and UV editor (docs/format/UMA.md § 7.3),
+ * provided to overlays through LocalAreaOverlays.
  */
 
 /**
@@ -34,11 +29,8 @@ enum class OverlaySurface {
 }
 
 /**
- * One area's overlay settings and grid: the Show Overlays master, a value for each setting its surface offers
- * ([overlaySettingsFor]), and the grid geometry the area draws and snaps to.  The master gates every overlay's EFFECT
- * while leaving each toggle as the rigger set it, so switching it back on restores the set they had.  Drawing code reads
- * [shows], never a toggle's own value, so an overlay follows the master without checking it.  The grid is the area's own
- * once edited, else the application's, resolved through [grid].
+ * One area's overlay settings and grid geometry.  Drawing code reads [shows] so overlays respect [showOverlays]
+ * without losing individual toggle values.
  *
  * @param OverlaySurface surface The work surface this state belongs to.
  */
@@ -50,20 +42,13 @@ class ViewportOverlayState(val surface: OverlaySurface) {
 	private val values: Map<OverlaySetting<*>, MutableState<Any>> = overlaySettingsFor(surface).associateWith { setting -> mutableStateOf(setting.default) }
 
 	/**
-	 * The area's own grid geometry, or null while the area follows the application's grid for its surface (the
-	 * viewport.grid.* setting on a 2D viewport, viewport.uvGrid.* on a UV editor).  The first edit of a grid field
-	 * in the overlays popover gives the area its own; the reset beside the fields takes it back.  Saved as the
-	 * `gridGeometry` key on both surfaces: the scale is world units on a 2D viewport and texels on a UV editor, one
-	 * grid model read in each surface's unit.
+	 * The area's own grid geometry, or null to follow the application's grid setting.
+	 * Saved under `gridGeometry` (world units on a 2D viewport, texels on a UV editor).
 	 */
 	var gridGeometry by mutableStateOf<GridConfig?>(null)
 
 	/**
-	 * The application's grid for this surface as [ApplicationGridMirror] last mirrored it from the settings;
-	 * never saved.  Mirrored here so every reader of the area - the snap handlers, the hovered-area commands,
-	 * the popover's fields - resolves the one grid the renderer draws through [grid] without reaching for the
-	 * settings themselves.  Seeded with the surface's bundled default, so an area with no mirror behind it
-	 * shows the grid a fresh install does.
+	 * The application's grid for this surface as mirrored by [ApplicationGridMirror]; never saved.
 	 */
 	var applicationGrid by mutableStateOf(GridConfig.applicationDefault(surface))
 
@@ -162,11 +147,8 @@ fun rememberApplicationGrid(surface: OverlaySurface): GridConfig {
 }
 
 /**
- * Keeps [state]'s mirror of the application's grid current from the settings of its surface, for the area's
- * readers that resolve its grid through [ViewportOverlayState.grid]: the popover's fields, the snap commands,
- * and the gizmo overlays' snap handlers.  Mounted by the space body that owns the state, with or without a
- * renderer behind the area, so a platform with no render host resolves the setting too and never the
- * built-in default.
+ * Mirrors the application's grid settings for [state]'s surface into [state.applicationGrid] so readers
+ * without a renderer still resolve the configured grid.
  *
  * @param ViewportOverlayState state The area's overlay state.
  */

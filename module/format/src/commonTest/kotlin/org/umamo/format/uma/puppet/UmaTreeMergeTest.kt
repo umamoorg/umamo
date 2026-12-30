@@ -14,9 +14,8 @@ import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 
 /**
- * Pins the retained-tree merge on the puppet entry (docs/format/UMA.md §4.7): keys a newer writer adds
- * to any object kind survive an older writer's edits and saves, travel with their object's identity rather
- * than its position, and leave only with the object they belong to.
+ * Verifies retained-tree merging for the puppet entry (UMA §4.7): unknown keys follow object
+ * identity across edits and deletions, and are dropped only when their owning object is removed.
  */
 class UmaTreeMergeTest {
 	/**

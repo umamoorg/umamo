@@ -136,7 +136,7 @@ internal fun isOpenableDocumentPath(path: String): Boolean = FormatRegistry.kind
  * exits if it ever has zero windows).
  *
  * @param Array<String> args Optional: a `.uma`, `.cmo3`, or `.moc3` path; or `--self-check` and an optional report
- *   file, which runs the headless checks an installer test asks for instead of the editor.
+ *                           file, which runs the headless checks an installer test asks for instead of the editor.
  */
 fun main(args: Array<String>) {
 	// Run headless self-check (SelfCheck.kt) before initializing AWT, settings, or logs.

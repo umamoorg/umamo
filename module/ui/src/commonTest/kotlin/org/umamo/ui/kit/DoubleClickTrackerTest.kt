@@ -39,10 +39,7 @@ class DoubleClickTrackerTest {
 		assertFalse(tracker.registerPress(10_200L), "a triple click is a double, then a single")
 	}
 
-	/**
-	 * A modified press never takes part in a double click, on either side of the pair.  Ctrl-clicking a row
-	 * twice toggles it in and out, and a plain click right after a Ctrl-click selects rather than renames.
-	 */
+	/** A modified press never pairs with another press on either side of a double click. */
 	@Test
 	fun aModifiedPressNeverPairs() {
 		val secondModified = DoubleClickTracker(windowMillis = 300L)

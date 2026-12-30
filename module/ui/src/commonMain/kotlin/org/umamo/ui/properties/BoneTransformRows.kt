@@ -40,17 +40,8 @@ import org.umamo.ui.viewport.LocalLiveMeshPreview
 import org.umamo.ui.workspace.operationstrip.LocalOperationStripArea
 
 /*
- * The Transform rows of a bone: its Head and Tail where the viewport shows them, its Length, its own Angle and
- * Scale, and its Base Angle.  The rows follow the mode, each writing what its gesture writes there
- * (BoneRowEdits.kt): in Pose mode the Head, the Angle, and the Scale pose the bone unkeyed; in Edit mode the Head,
- * the Tail, the Length, and the Base Angle edit the rest of a bone the session edits, with the art held in place; in
- * Object mode the Head and the Scale move the whole bone and the Length and the Base Angle are set as they are.  A
- * row that does not write in the mode shows its number dimmed.
- *
- * The Head, the Angle, and the Scale are the pivot a key stores, so outside Edit mode those fields wear the pivot's
- * keyed tint and their rows carry the key menu and the hover a key command aims at.
- *
- * The Data tab's Envelope rows are here as well, since they write as the Length does.
+ * Transform and Envelope property rows for a bone, delegating writes to BoneRowEdits.kt so typed values match
+ * viewport gestures in each mode.
  */
 
 /** How small and how large a bone's Scale may be typed, as the operation strip's Scale rows take it. */
@@ -110,12 +101,10 @@ private fun FieldScrubPreview.previewBoneRow(plan: BoneRowPlan?) {
 }
 
 /**
- * One of a bone's Transform rows: its Head pair, its Tail pair, its Length, or its own Angle and Scale.  The Head
- * and Tail are where the viewport draws them, so a keyed scale moves the Tail while the Length, the model's own
- * number, stays.  When the pose does not draw the bone there is nothing to show: the Head row shows one note for the
- * run.
+ * Renders one bone Transform row (Head, Tail, Length, or Angle and Scale).  Shows a single muted note on Head
+ * when the current pose does not draw the bone.
  *
- * @param PropertyContext  context    The row's context (its session supplies what is shown and the mode).
+ * @param PropertyContext  context    The row's context (supplies shown placement and mode).
  * @param DeformerId       deformerId The shown bone.
  * @param BoneTransformRow row        Which row to draw.
  */
@@ -241,12 +230,10 @@ internal fun BoneTransformRows(context: PropertyContext, deformerId: DeformerId,
 }
 
 /**
- * A bone's Base Angle field, shared by Object > Transform and the Data tab's deformer section so the two cannot
- * drift apart.  In Object mode it sets the number, and the bone and its art turn with it; in Edit mode it turns the
- * rest of a bone the session edits and holds the art in place; in Pose mode it only shows.
+ * Bone Base Angle field shared by Object > Transform and the Data tab deformer section.
  *
  * @param Deformer.Rotation deformer The deformer the field edits.
- * @param EditorSession?    session  The editing session, or null with none (the field then edits nothing).
+ * @param EditorSession?    session  The editing session, or null with none.
  */
 @Composable
 internal fun DeformerBaseAngleField(deformer: Deformer.Rotation, session: EditorSession?) {
@@ -267,12 +254,10 @@ internal fun DeformerBaseAngleField(deformer: Deformer.Rotation, session: Editor
 }
 
 /**
- * A bone's Head Radius, Tail Radius, and Falloff fields.  In Object mode, and in Edit mode for a bone the session
- * edits, they set the sizes; elsewhere they only show them.  The viewport draws the envelope while one is scrubbed,
- * and the fields follow one that is dragged there.
+ * Bone Head Radius, Tail Radius, and Falloff fields.  Editable in Object mode and for bones in an Edit session.
  *
  * @param Deformer.Rotation bone    The bone the fields edit.
- * @param EditorSession?    session The editing session, or null with none (the fields then edit nothing).
+ * @param EditorSession?    session The editing session, or null with none.
  */
 @Composable
 internal fun BoneEnvelopeFields(bone: Deformer.Rotation, session: EditorSession?) {

@@ -100,7 +100,7 @@ internal fun ShellCursorOverlayStack(pointerPosition: () -> Offset?) {
  * escape area bounds, and being the only instance means no viewport can show a duplicate.
  *
  * @param Offset?  pointerPosition The last pointer position in shell-root pixels, or null before any
- *   pointer event (a keyboard-opened pie then centers in the window).
+ *                                 pointer event (a keyboard-opened pie then centers in the window).
  * @param Modifier modifier        The layout modifier (the shell passes a window fill).
  */
 @Composable
@@ -137,7 +137,7 @@ internal fun ShellPieMenuHost(pointerPosition: Offset?, modifier: Modifier = Mod
  * pointer input.
  *
  * @param Offset?  pointerPosition The last pointer position in shell-root pixels, or null before any
- *   pointer event (the notice then anchors at the window's lower center).
+ *                                 pointer event (the notice then anchors at the window's lower center).
  * @param Modifier modifier        The layout modifier (the shell passes a window fill).
  */
 @Composable
@@ -179,7 +179,7 @@ internal fun ShellNearCursorNotice(pointerPosition: Offset?, modifier: Modifier 
  * Properties row, and it must not be clipped to that panel's box.
  *
  * @param Offset?  pointerPosition The last pointer position in shell-root pixels, or null before any
- *   pointer event (the prompt then opens at the window's center).
+ *                                 pointer event (the prompt then opens at the window's center).
  * @param Modifier modifier        The layout modifier (the shell passes a window fill).
  */
 @Composable

@@ -5,9 +5,8 @@ import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 /**
- * Pins the depth inset's floor: the pivot climbs toward the horizon as it is pushed away and drops in front of the
- * art plane when pulled toward the viewer, the receding lines converge on the vanishing point, and a deep push widens
- * the framing rather than crowding it with lines.
+ * Tests the depth inset floor geometry: pivot placement relative to the art plane and horizon, vanishing-point
+ * convergence of receding lines, and grid-step widening at large depths to avoid crowding.
  */
 class PivotDepthInsetGeometryTest {
 	private val width = 160f

@@ -12,9 +12,8 @@ import org.umamo.ui.kit.Text
 import org.umamo.ui.theme.LocalUmamoTypography
 
 /**
- * A centered-label space body for a space with nothing of its own to show: Tool Details, which is not
- * built yet, the UV editor with no render service to draw with, and Properties when its search matches
- * no row.  Deliberately tiny, so any space can fall back to it.
+ * Centered-label fallback body for spaces with nothing to display (such as an unrendered UV editor or an
+ * empty Properties search).
  *
  * @param String   label    The text to show centered; empty for a bare panel.
  * @param Modifier modifier The layout modifier.

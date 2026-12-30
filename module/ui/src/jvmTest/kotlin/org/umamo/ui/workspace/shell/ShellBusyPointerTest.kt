@@ -13,10 +13,7 @@ import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 /**
- * When the shell's busy pointer shows: once a tracked operation has run for the grace, and not a frame
- * longer than the last one runs.  A reader recomposes only when that answer flips, never for a task's steps.
- *
- * Stepped by hand on the main clock, since the grace is a delay the clock owns.
+ * Verifies when the shell's busy pointer activates using a manually stepped main clock.
  */
 @OptIn(ExperimentalTestApi::class)
 class ShellBusyPointerTest {

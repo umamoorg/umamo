@@ -9,10 +9,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
-/**
- * Drives BlankLineAroundControlFlowRule through the real ktlint engine, alone, so each case shows
- * exactly what the rule changes and nothing a standard rule would.
- */
+/** Tests [BlankLineAroundControlFlowRule] in isolation via the ktlint engine. */
 class BlankLineAroundControlFlowRuleTest {
 	private val engine = KtLintRuleEngine(ruleProviders = setOf(RuleProvider { BlankLineAroundControlFlowRule() }))
 

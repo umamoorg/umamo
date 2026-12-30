@@ -10,8 +10,7 @@ import org.umamo.ui.kit.textentry.InlineEditController
 import org.umamo.ui.workspace.ShellOverlayState
 
 /**
- * Whether a press that has finished dispatching should end text entry and hand the keyboard back to the
- * shell root.
+ * Whether a completed press should end text entry and return focus to the shell root.
  *
  * @param Boolean textEntryActive         Whether a text editor has parked its cancel hook.
  * @param Boolean pressLandedOnTextEditor Whether the press landed on a text editor's own surface.
@@ -25,10 +24,8 @@ internal fun shouldReleaseTextEntry(
 ): Boolean = textEntryActive && !pressLandedOnTextEditor && !selfFocusedOverlayOpen
 
 /**
- * Watches one node for the presses that end text entry, reporting each press twice: [beginPress] on the
- * Initial pass, before any descendant has seen it, and [settlePress] on the Final pass, once every
- * descendant has handled it.  Installed on the shell root, whose two calls clear and then read the
- * editor's press claim.  Consumes nothing.
+ * Observes presses on one node, calling [beginPress] on the Initial pass and [settlePress] on the
+ * Final pass without consuming events.
  *
  * @param Function beginPress  Runs on each press's Initial pass, before any descendant sees it.
  * @param Function settlePress Runs on the same press's Final pass, after every descendant has seen it.
@@ -52,16 +49,14 @@ internal suspend fun PointerInputScope.observeTextEntryPresses(
 }
 
 /**
- * Hands the keyboard back to [focusRequester] after a press that lands away from a live text editor, so a
- * filter cannot keep the keyboard after the pointer has moved on.
+ * Moves keyboard focus to [focusRequester] after a press outside any live text editor.
  *
- * The release takes focus and never clears it, since a null focus owner silently kills every shortcut.
- * Moving focus still fires each control's onFocusChanged(hasFocus = false), and that is what commits an
- * inline rename and unparks the cancel hook.
+ * Requests focus instead of clearing it because a null focus owner disables shortcuts; the focus
+ * transfer still triggers `onFocusChanged(hasFocus = false)` to commit inline edits.
  *
- * @param InlineEditController inlineEditController The text-entry seam: the cancel hook and the press claim.
- * @param ShellOverlayState    overlays             The modal chrome; a self-focused overlay keeps its keyboard.
- * @param FocusRequester       focusRequester       The shell root's focus, taken back on a release.
+ * @param InlineEditController inlineEditController The text-entry seam holding the cancel hook and press claim.
+ * @param ShellOverlayState    overlays             The modal chrome; self-focused overlays keep focus.
+ * @param FocusRequester       focusRequester       The shell root's focus requester.
  * @return Modifier This modifier, observing the presses that end text entry.
  */
 internal fun Modifier.releaseTextEntryOnPress(

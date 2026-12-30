@@ -36,14 +36,9 @@ import kotlin.test.assertSame
 import kotlin.test.assertTrue
 
 /**
- * Pins a move of a skinned mesh's vertices: an Edit-mode drag of some, a Vertex Slide of one, and an Object-mode
- * Grab, Rotate, and Scale of all of them land the vertices where the gesture put them at rest, and at every other
- * pose the mesh is where its shares put it once each share took the same move.  The Transform rows write a skinned
- * drawable through the same path, and the sidebar's live median of a drag in flight follows it.
+ * Tests vertex moves, slides, object transforms, Transform row writes, and live medians on skinned meshes.
  *
- * The shares are the oracle ([SkinTestRig]): the strip's parent's share and each bone's members stand beside it as
- * drawables with no skin, moved here through the write-back a drawable with no skin goes through.  So a skinned move
- * is right when the strip sits on their weighted sum at the rest pose, at both ends of the turn, and between keys.
+ * Measured against [SkinTestRig]'s unskinned share drawables across rest and posed keyframes.
  */
 class SkinnedMoveTest {
 	private val rest = emptyMap<ParameterId, Float>()

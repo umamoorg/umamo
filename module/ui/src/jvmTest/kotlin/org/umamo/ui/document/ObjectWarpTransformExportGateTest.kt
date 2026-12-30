@@ -36,15 +36,11 @@ import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 
 /**
- * Object-mode moves of whole warps over a real rig, through to the CMO3 the official editor opens and the UMA the
- * editor saves.  On the corpus sample: the root warp with the most art under it turns and grows as an object, every
- * drawable reached through warps alone landing on the world affine of where it was; a warp nested in another warp
- * moves, its rest lattice landing on the affine of its rest; and a warp is duplicated with its art and the copy moved
- * away.  The export reopens with every one of those lattices and their art where the session has them, at rest and at
- * every parameter's extremes, and so does the UMA.  The export is written to build/object-warp for Cmo3ShapeGateTest
- * and the official editor.
+ * Export gate for Object-mode warp transforms: rotates/scales a root warp, moves a nested warp, duplicates
+ * a warp with its art and shifts the copy, and verifies CMO3 and UMA round trips at rest and parameter
+ * extremes.  Writes CMO3 to build/object-warp for Cmo3ShapeGateTest and the official Cubism Editor.
  *
- * Skips without the corpus sample.
+ * Skips without `cmo3.sample`.
  */
 class ObjectWarpTransformExportGateTest {
 	@get:Rule

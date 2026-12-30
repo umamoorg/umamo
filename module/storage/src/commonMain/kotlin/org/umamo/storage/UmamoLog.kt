@@ -7,16 +7,10 @@ import kotlinx.coroutines.flow.update
 import kotlin.time.Clock
 import kotlin.time.Instant
 
-/**
- * The most recent log lines kept in memory.  A whole session's diagnostics fit comfortably; the log is
- * low-traffic (startup, GL init, file-IO outcomes), so this is generous headroom, not a tight ring.
- */
+/** Maximum number of recent log lines retained in memory. */
 private const val MAX_LOG_ENTRIES = 2000
 
-/**
- * The severity of a logged line.  The stdout transport prints every level identically; the in-app console
- * colors Warn and Error distinctly, and a file sink tags each line with it.
- */
+/** Severity level for a logged line. */
 enum class LogLevel {
 	Info,
 	Warn,
@@ -24,8 +18,7 @@ enum class LogLevel {
 }
 
 /**
- * One retained log line: its severity and its already-composed message (for an Error with a cause the
- * message is the same "message: cause" text the terminal prints, so nothing is lost off the console).
+ * One retained log line with its severity and composed message.
  *
  * @property LogLevel level   The severity the call site named.
  * @property String   message The final, fully-composed message text.
@@ -33,8 +26,7 @@ enum class LogLevel {
 data class LogEntry(val level: LogLevel, val message: String)
 
 /**
- * One logged line as a sink receives it: the retained entry's level and composed message, plus the moment
- * it was logged and the originating failure, whose stack trace the in-memory entry does not keep.
+ * One logged line delivered to a [LogSink], including timestamp and optional cause.
  *
  * @property Instant    timestamp When the line was logged.
  * @property LogLevel   level     The severity the call site named.
@@ -49,14 +41,12 @@ class LogRecord(
 )
 
 /**
- * A destination for logged lines beyond stdout and the in-memory buffer, such as the desktop's session log
- * file.  Called synchronously on the logging thread, from any thread, so a line is as durable as the sink
- * makes it by the time the log call returns.
+ * Additional synchronous destination for logged lines, such as a session log file.
+ * Invoked on the logging thread.
  */
 fun interface LogSink {
 	/**
-	 * Takes one logged line.  Never throws: a sink that fails disables itself rather than turning a log call
-	 * into a crash.
+	 * Accepts one logged line.  Must not throw; a failing sink should disable itself.
 	 *
 	 * @param LogRecord record The line to take.
 	 */
@@ -64,30 +54,19 @@ fun interface LogSink {
 }
 
 /**
- * The app's minimal diagnostic log.  A seam, not a framework: call sites name a severity instead of
- * hardcoding the transport, so routing can change in one place.  Every line goes to stdout with the
- * established "[Umamo]" prefix, to a bounded in-memory buffer ([entries]) the editor's Logs panel collects -
- * so a user who launched without a terminal can still read the output - and to every sink attached with
- * [addSink], which is how the desktop keeps a log file per session.
+ * Diagnostic logger routing lines to stdout (`[Umamo]` prefix), a bounded in-memory buffer
+ * ([entries]) for the Logs panel, and any sinks attached via [addSink].
  *
- * Lives in :storage because it is the bottom-most shared module every target already depends on;
- * logging is platform plumbing in the same sense as config directories and file IO.
- *
- * This is for diagnostics only.  Anything the user must see goes through a UI surface (a notice or
- * a dialog), never only through this log.
+ * For diagnostics only.  User-facing errors belong in a UI notice or dialog.
  */
 object UmamoLog {
-	/**
-	 * The retained log lines, oldest first, capped at [MAX_LOG_ENTRIES] (oldest dropped past the cap).
-	 * A StateFlow so the Logs panel recomposes as lines arrive; writes are lock-free and thread-safe,
-	 * so any thread (the GL thread, a coroutine dispatcher) may log.
-	 */
+	/** Retained log lines, oldest first, capped at [MAX_LOG_ENTRIES].  Thread-safe and lock-free. */
 	val entries: StateFlow<List<LogEntry>>
 		get() = mutableEntries.asStateFlow()
 
 	private val mutableEntries = MutableStateFlow<List<LogEntry>>(emptyList())
 
-	/** The attached sinks, replaced whole on attach and detach so a line in flight reads one consistent list. */
+	/** Replaced atomically on attach/detach so emitters observe a consistent snapshot. */
 	private val sinks = MutableStateFlow<List<LogSink>>(emptyList())
 
 	/**
@@ -138,8 +117,8 @@ object UmamoLog {
 	}
 
 	/**
-	 * Sends one line to every transport.  The sinks go first: a crash handler's line is on disk before
-	 * anything else this call does can fail.
+	 * Sends one line to every transport.  Sinks run first so crash output reaches disk before stdout
+	 * or buffer updates can fail.
 	 *
 	 * @param LogLevel   level    The line's severity.
 	 * @param String     composed The fully-composed message text.
@@ -161,9 +140,7 @@ object UmamoLog {
 	}
 
 	/**
-	 * Appends one entry to the retained buffer, dropping the oldest lines past the cap.  update{} is a
-	 * lock-free compare-and-set loop (safe from any thread) and its transform is pure, so a retry under
-	 * contention is harmless.
+	 * Appends one entry to the retained buffer, dropping the oldest entries past [MAX_LOG_ENTRIES].
 	 *
 	 * @param LogLevel level   The entry's severity.
 	 * @param String   message The fully-composed message text.
@@ -172,10 +149,7 @@ object UmamoLog {
 		mutableEntries.update { existing -> (existing + LogEntry(level, message)).takeLast(MAX_LOG_ENTRIES) }
 	}
 
-	/**
-	 * Empties the retained buffer.  Test-only: [UmamoLog] is an app-lifetime singleton, so tests reset it
-	 * between cases to avoid order coupling.  Not a user-facing clear.
-	 */
+	/** Empties the retained buffer between tests. */
 	internal fun clear() {
 		mutableEntries.value = emptyList()
 	}

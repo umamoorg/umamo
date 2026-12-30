@@ -13,12 +13,8 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 
 /**
- * The Help menu carries Open Log Folder and Check for Updates exactly where the host registered them: a row whose
- * command was never registered would do nothing when chosen, which on a platform without a file manager to hand the
- * folder to, or without a network request to make, is every time.
- *
- * The two come from tables of their own, registered by the app ahead of the shell's, and still sit after Quick Setup
- * in one block with it: the block's order is declared, not the order its tables arrive in.
+ * Verifies that the Help menu includes Open Log Folder and Check for Updates only when the host
+ * registers their command tables, and preserves their declared order even when registered first.
  */
 class HelpMenuTest {
 	/**

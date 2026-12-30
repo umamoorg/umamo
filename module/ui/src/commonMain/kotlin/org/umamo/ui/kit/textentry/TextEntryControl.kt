@@ -23,8 +23,7 @@ import org.umamo.ui.theme.LocalRestingPointerIcon
 @Composable
 fun TextEntryControl(controller: InlineEditController = LocalInlineEditController.current, content: @Composable () -> Unit) {
 	val interaction = remember { MutableInteractionSource() }
-	// A plain value, not the state: onDispose must see what the effect began with, and the state already reads the
-	// exit by the time the effect is disposed for it.
+	// Read as a plain value so onDispose sees the hovered state this effect started with.
 	val hovered = interaction.collectIsHoveredAsState().value
 	// Cleared on dispose as well as on exit: a clear button leaves with the text it clears, under the pointer.
 	DisposableEffect(hovered, controller) {

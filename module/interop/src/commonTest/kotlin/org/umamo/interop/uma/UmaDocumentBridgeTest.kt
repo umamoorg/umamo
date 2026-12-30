@@ -33,9 +33,8 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 /**
- * Pins the whole-document bridge (docs/format/UMA.md §5, §6) on synthetic models: every atlas and source field
- * survives a save exactly for every atlas shape, a reopened document samples the render pages it was saved with or
- * derives them, and the comparer the corpus gate relies on sees a one-bit change.
+ * Pins the whole-document UMA bridge (docs/format/UMA.md §5, §6) on synthetic models: atlas and source
+ * round-trips, stored vs. derived render pages, and comparer sensitivity.
  */
 class UmaDocumentBridgeTest {
 	private val writer = UmaWriterInfo("Umamo", "test")
@@ -94,9 +93,7 @@ class UmaDocumentBridgeTest {
 		).withDerivedRenderRoot()
 
 	/**
-	 * An atlas using every field: layer-addressed coordinates, a composition off the defaults, a placed and pinned
-	 * tile with a stable binding and a placement whose floats a decimal round trip is most likely to bend, a
-	 * reloaded tile with a weak binding and a lineage, and a bare tile.
+	 * An atlas exercising every optional field and float edge case.
 	 *
 	 * @return PuppetAtlas The atlas.
 	 */

@@ -13,31 +13,16 @@ import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 /**
- * The core reference-free export gate: `moc3 -> PuppetModel -> moc3` preserves the rig.
+ * Verifies the reference-free MOC3 round trip (`moc3 -> PuppetModel -> moc3`) across corpus v1-v6
+ * models, and checks that a second round trip produces identical bytes.
  *
- * This is the test that says whether a reference-free export actually works.  It imports a corpus
- * MOC3, exports the resulting [org.umamo.runtime.model.PuppetModel] back to a document with NO
- * reference container, writes it, and compares the file as read back with the source, object by object
- * and keyform by keyform, through the fidelity comparator the export gates share.  A divergence fails
- * unless it is a known loss of this path.
- *
- * Comparison is by ID, never by list position.  A MOC3 addresses everything by index, but the
- * export re-derives those indices from the runtime model's own ordering (parents before children,
- * which the source file also satisfies but need not have satisfied in the same order), so equal
- * indices are not part of the contract - equal CONTENT under the same id is.  Keyform-binding
- * numbering is likewise not compared: a MOC3's binding indices are the editor's internal creation
- * order, unrecoverable from a runtime model, so the pool is semantically equivalent rather than
- * identically numbered.  Parameters are the exception, since nothing reorders them.
- *
- * A file Umamo wrote must also survive a second trip byte for byte: whatever the first trip changes
- * about a source, the second has nothing left to change.
- *
- * Scoped to v1-v6 - every version the format models.
+ * Compares objects by id through [compareMocDocuments] (excluding keyform-binding numbering).
+ * Parameters retain file order and are compared positionally.
  */
 class Moc3ExportRoundTripTest {
 	private val samplesDir: File? = System.getProperty("moc3.samples")?.let(::File)?.takeIf { it.isDirectory }
 
-	/** The versions the export currently covers in full. */
+	/** The MOC3 versions covered by export. */
 	private val supportedVersions = setOf(1, 2, 3, 4, 5, 6)
 
 	private fun samples(): List<File> =
@@ -92,9 +77,7 @@ class Moc3ExportRoundTripTest {
 				check("parameter[$index]", source.parameters.getOrNull(index), exported.parameters.getOrNull(index))
 			}
 
-			// A mesh's grid comes from its geometry, which keeps its axes whatever compaction does to its
-			// channels, so a mesh keeps its keyform count exactly; the comparator allows a value-preserving
-			// change of shape, which only a geometry-less owner may make.
+			// Meshes keep their exact keyform count because geometry axes are preserved through compaction.
 			val sourceMeshesById = source.artMeshes.associateBy { it.id }
 
 			for (mesh in exported.artMeshes) {
@@ -102,8 +85,7 @@ class Moc3ExportRoundTripTest {
 				check("mesh ${mesh.id} keyform count", expected.keyforms.size, mesh.keyforms.size)
 			}
 
-			// Offscreens (moc 6) carry one keyform row per cell of their OWNER PART's grid, and a row count
-			// that disagrees with it desynchronizes the runtime's per-offscreen base for every later offscreen.
+			// MOC3 v6 offscreens must have one keyform row per cell of their owner part's grid.
 			for (offscreen in exported.offscreens) {
 				val owner = exported.parts.getOrNull(offscreen.ownerPartIndex) ?: continue
 				check("offscreen(${owner.id}) keyform rows", owner.drawOrderKeyforms.size, offscreen.keyforms.size)

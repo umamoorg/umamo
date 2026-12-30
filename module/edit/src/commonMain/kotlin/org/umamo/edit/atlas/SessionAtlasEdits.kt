@@ -15,8 +15,7 @@ import org.umamo.runtime.model.PuppetModel
  */
 
 /**
- * Packs one piece of source art at [placement] as a single undo step, re-mapping every drawable over it
- * so the art keeps meaning what it did - [setAtlasPlacements] over one tile.
+ * Packs one piece of source art at [placement] as a single undo step, remapping bound drawables.
  *
  * @param AtlasTileId     tileId    The tile to place.
  * @param AtlasPlacement? placement Where its art now sits, or null to mark it unpacked.
@@ -26,17 +25,12 @@ fun EditorSession.setAtlasPlacement(tileId: AtlasTileId, placement: AtlasPlaceme
 }
 
 /**
- * Packs several pieces of source art at once as ONE undo step - a placement gesture over a
- * multi-tile selection is one edit, not one step per tile - re-mapping every drawable over them so
- * the art keeps meaning what it did.
- *
- * The pages' PIXELS are session state derived from the model, not part of it: the session's page
- * resolver composes the pages the new placements denote once this commit publishes (and re-composes
- * them on undo), so nothing here touches a pixel and no snapshot ever carries one.
+ * Packs several pieces of source art as one undo step, remapping bound drawables.  Page pixels are
+ * derived session state composed by the page resolver after commit.
  *
  * @param Map               placementByTile Each tile's new placement, keyed by tile, null to mark it unpacked.
  * @param MeshOperatorKind? kind            The placement operator that produced the move (it names the
- *   step), or null for a placement written by no gesture.
+ *                                          step), or null for a placement written by no gesture.
  */
 fun EditorSession.setAtlasPlacements(
 	placementByTile: Map<AtlasTileId, AtlasPlacement?>,
@@ -46,8 +40,7 @@ fun EditorSession.setAtlasPlacements(
 }
 
 /**
- * Pins or unpins the placed tiles among [tileIds] as one undo step, so a repack keeps (or may move)
- * them - withAtlasPins under the one history push a pin command or checkbox should be.
+ * Pins or unpins the placed tiles among [tileIds] as one undo step.
  *
  * @param Collection<AtlasTileId> tileIds The tiles to pin or unpin.
  * @param Boolean                 pinned  True to pin, false to unpin.
@@ -57,13 +50,8 @@ fun EditorSession.setAtlasPins(tileIds: Collection<AtlasTileId>, pinned: Boolean
 }
 
 /**
- * Repacks the whole atlas as a single undo step: the new page inventory and every tile's placement
- * land together, with every bound drawable's coordinates re-derived over them ([withAtlasRepack]).
- *
- * The page PIXELS are session state the caller swaps in beside this commit, which is why the
- * committed model comes back: the caller pre-warms the session's page resolver with the SAME atlas
- * instance this publishes (the resolver memoizes by identity), so the commit resolves its pages by
- * cache hit.
+ * Repacks the whole atlas as a single undo step, returning the committed model so the caller can
+ * pre-warm the session's identity-keyed page resolver.
  *
  * @param List             pages            The new page inventory.
  * @param Map              placementsByTile Every tile's new placement, keyed by tile, null for unpacked.

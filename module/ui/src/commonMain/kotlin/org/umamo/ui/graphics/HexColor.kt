@@ -4,9 +4,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
 
 /**
- * Parses a hex color string into a Compose color: 8 hex digits are AARRGGBB, 6 are RRGGBB with an opaque
- * alpha.  A leading '#' and surrounding whitespace are tolerated.  Returns null for anything else (wrong
- * length, non-hex characters, empty), so callers can fall back to a default rather than render garbage.
+ * Parses a hex color string into a Compose color: 8 hex digits are AARRGGBB, 6 are RRGGBB with opaque
+ * alpha.  Tolerates a leading '#' and surrounding whitespace; returns null for any invalid input.
  *
  * @param String text The hex string to parse (e.g. "#CCFF9800" or "2962FF").
  * @return Color? The parsed color, or null when [text] is not a valid hex color.

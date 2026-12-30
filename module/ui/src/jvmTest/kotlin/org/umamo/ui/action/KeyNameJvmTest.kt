@@ -6,9 +6,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 
 /**
- * Pins the desktop numpad normalization: AWT delivers the physical numpad keys as codes that differ
- * from (or arrive located differently than) the codes Compose's Key.NumPad* constants are built from,
- * and without [normalizeKeyPosition] those bindings silently never fire.
+ * Verifies desktop numpad normalization in [normalizeKeyPosition] for AWT key codes and locations.
  */
 class KeyNameJvmTest {
 	@Test

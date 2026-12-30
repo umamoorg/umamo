@@ -19,23 +19,21 @@ import org.umamo.ui.kit.BoxGestureSurface
 internal data class AreaProjection(val camera: ViewportCamera, val size: IntSize)
 
 /**
- * The viewport surfaces' box select - the 2D viewport and the UV editor, Edit and Object mode, armed
- * (Blender's B) and not - as kit's BoxGestureFlow run over a [MarqueeSelectController].  The RULES are the
- * flow's; this class is what they mean here:
- *   - an armed tool is the session's select-tool latch, so disarming clears it;
- *   - while a box is in flight the session's viewportGestureActive flag is up: it keeps navigation from
- *     also panning, routes Escape to the gesture cancel, and holds undo until the release;
- *   - an un-armed Shift+RightClick places the space's cursor at the unprojected point (Blender's
- *     gesture; the Cursor pivot mode and the snap / mirror commands anchor on it).
+ * Box select for the 2D viewport and UV editor, Edit and Object modes, armed or plain.  Wraps
+ * [BoxGestureFlow] around a [MarqueeSelectController]:
+ *   - disarming clears the session's select-tool latch;
+ *   - while a box is in flight, `viewportGestureActive` blocks navigation panning, routes Escape
+ *     to cancel, and defers undo until release;
+ *   - an un-armed Shift+RightClick places the space's cursor at the unprojected point.
  *
  * @param EditorSession              session      The session owning the select-tool latch and the gesture flag.
  * @param MarqueeSelectController<*> marquee      The rubber-band this flow drives; its applyBox lands the box.
  * @param Function                   placeCursor  Places the space's cursor at a Shift+RightClick, given the unprojected point.
  * @param Function                   onClick      The un-armed sub-threshold click, given the release event and its change.
  * @param Function                   pressSelects Selects what is under an un-armed press, if the surface does that, and
- *   says whether it did (then no box starts); by default nothing does.
+ *                                                says whether it did (then no box starts); by default nothing does.
  * @param Function                   onBoxBegin   Runs at the press that starts a box (the viewport's Object mode refreshes its
- *   selection anchors here); defaults to nothing.
+ *                                                selection anchors here); defaults to nothing.
  */
 internal class BoxSelectFlow(
 	private val session: EditorSession,
@@ -88,8 +86,7 @@ internal class BoxSelectFlow(
 	private val flow = BoxGestureFlow(surface)
 
 	/**
-	 * Handles one pointer event while nothing else owns the area (no transform, no circle tool): the
-	 * rules on the flow, over this viewport's meaning of them.
+	 * Handles one pointer event while no transform or circle tool owns the area.
 	 *
 	 * @param PointerEvent       event  The full pointer event (buttons and modifiers).
 	 * @param PointerInputChange change The event's first change (position and consumption).
@@ -102,8 +99,8 @@ internal class BoxSelectFlow(
 	}
 
 	/**
-	 * Abandons an in-flight box, dropping the rubber-band without touching the selection and lowering the
-	 * gesture flag; a no-op when none is in flight, so callers invoke it unconditionally.
+	 * Abandons an in-flight box without changing the selection and lowers the gesture flag.  Safe
+	 * to call when no box is active.
 	 */
 	fun cancel() {
 		flow.cancel()

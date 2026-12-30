@@ -8,29 +8,15 @@ import kotlin.math.floor
 import kotlin.math.roundToInt
 
 /*
- * Pixel composition for the atlas packer: writing one trimmed tile into a page buffer, optionally
- * quarter-turned, and bleeding its edge color outward into the surrounding gutter - plus the general
- * affine blit a hand-authored placement needs, since a rigger may rotate or scale a tile on the page
- * where the packer never would.
+ * Pixel composition for the atlas packer: writes trimmed tiles into page buffers, handles quarter
+ * turns and zero-alpha edge bleeding, and provides an affine blit for hand-authored placements.
  *
- * The gutter band carries the edge's COLOR at zero alpha, never its coverage.  A mesh reaches past the
- * art it samples, so anything opaque painted around a tile shows as a fringe wherever its art meets the
- * edge of its raster; the band's only job is to give a straight-alpha bilinear filter the edge's color to
- * blend toward, so a transparent black neighbor does not darken the edge.  Umamo's renderer filters
- * premultiplied and never sees the band's color, but a page also leaves in an export, and Cubism's own
- * pages carry the same band.  Beyond the art the page is transparent, exactly as the source layer is.
+ * Gutter bands carry edge color at zero alpha so straight-alpha bilinear filtering does not bleed
+ * transparent black at tile borders (matching Cubism's pages).
  *
- * Every writer here goes through ONE rule, writeSample: a sample never erases content.  A destination
- * pixel nobody has painted (alpha 0) takes the sample verbatim, transparent or not - which is what keeps
- * the packer's disjoint pages byte-identical, since every pixel it touches is untouched.  Over painted
- * content a transparent sample is skipped, an opaque one replaces (later placements win), a
- * translucent one composites source-over, and a bleed band - synthetic pixels - never beats real
- * ones.  Hand-authored placements overlap; without the rule a later tile's transparent margin would
- * cut a box out of the tile beneath it.
- *
- * Kept apart from the packing geometry so the blit can be read and tested as pixels, which is where
- * a packer's silent bugs live - an orientation flipped, an extrusion off by one, a stride computed
- * from the wrong width.
+ * All writers go through writeSample so content is never erased: untouched destination pixels
+ * (alpha 0) take the sample verbatim; over painted content, transparent and synthetic bleed
+ * samples are skipped, opaque samples overwrite, and translucent samples composite source-over.
  */
 
 /**
@@ -206,9 +192,8 @@ private fun sourceOffsetOfPlaced(
 /**
  * Copies one trimmed tile into a page buffer under the content-preserving rule.
  *
- * A quarter turn is COUNTER-CLOCKWISE in the page's y-down frame, matching how a placement records
- * rotation: source pixel (tileX, tileY) lands at (destinationX + tileY, destinationY + trimWidth - 1
- * - tileX), so the destination footprint is trimHeight wide by trimWidth tall.
+ * A quarter turn is counter-clockwise in the page's y-down frame: source pixel (tileX, tileY)
+ * lands at (destinationX + tileY, destinationY + trimWidth - 1 - tileX).
  *
  * @param ByteArray   page         The destination page, RGBA8888 row-major from the top.
  * @param Int         pageWidth    The page width in pixels.
@@ -247,13 +232,10 @@ internal fun blitTile(
 }
 
 /**
- * Bleeds a placed tile's edge colors outward into the surrounding gutter, at zero alpha.
+ * Bleeds a placed tile's edge colors outward into the surrounding gutter at zero alpha.
  *
- * The edge is read from the SOURCE raster, not from the page: under the content-preserving rule a
- * tile's transparent edge may not have landed on the page at all, and the band must carry the tile's
- * own texel color, never whatever another tile left there.  The caller guarantees room by reserving a
- * gutter of at least [extrude] on every side, so nothing clamps against the page edge here - a silent
- * clamp would hide exactly the arithmetic mistake this is most likely to make.
+ * Reads edge colors from the source raster (not the page) so another tile's pixels never leak into
+ * this tile's bleed band.  Callers must reserve a gutter of at least [extrude] on every side.
  *
  * @param ByteArray   page         The destination page, RGBA8888 row-major from the top.
  * @param Int         pageWidth    The page width in pixels.
@@ -395,7 +377,7 @@ public fun composeAtlasPages(
  * @property Int         pageIndex  The page the tile lands on.
  * @property LayerBounds trim       The opaque sub-rectangle of the tile's raster that is drawn, raster-local.
  * @property FloatArray  tileToPage The affine (m00, m01, m02, m10, m11, m12) mapping tile pixels to
- *   page pixels, both frames y-down with pixel (x, y) spanning [x, x + 1) by [y, y + 1).
+ *                                  page pixels, both frames y-down with pixel (x, y) spanning [x, x + 1) by [y, y + 1).
  */
 public class AtlasTilePlacement(
 	public val key: String,
@@ -468,12 +450,8 @@ public fun composeAtlasPagesAffine(
 }
 
 /**
- * Paints one tile onto a page through its affine: the packer's own blit and edge bleed when the
- * affine is one of the packer's exact placements with room for the band, else the resampling blit.
- *
- * The ONE path a hand-authored placement takes, whether [composeAtlasPagesAffine] derives it from a
- * model or [packAtlas] keeps it as a fixed tile beside the tiles it packed, so a page the packer
- * composed and the page a derivation composes from the same placement cannot differ.
+ * Paints one tile onto a page through its affine: uses the packer's blit and edge bleed for exact
+ * placements that fit with their band, else falls back to the resampling blit.
  *
  * @param ByteArray     page       The destination page, RGBA8888 row-major from the top.
  * @param Int           pageWidth  The page width in pixels.
@@ -587,7 +565,7 @@ private class ExactPlacement(
  * @param FloatArray  affine The tile-to-page affine to classify.
  * @param LayerBounds trim   The tile's drawn sub-rectangle, raster-local.
  * @return ExactPlacement? The blit origin and turn, or null when the affine scales, rotates by
- *   anything but a packer turn, or lands between pixels.
+ *                         anything but a packer turn, or lands between pixels.
  */
 private fun exactPlacement(affine: FloatArray, trim: LayerBounds): ExactPlacement? {
 	val quarterTurns: Int
@@ -733,17 +711,12 @@ internal fun blitTileAffine(
 }
 
 /**
- * Samples the tile at a continuous tile-space point, bilinearly over the four surrounding texels, with
- * every texel beyond the trim transparent.
+ * Samples the tile bilinearly at a continuous tile-space point, treating texels outside the trim
+ * as transparent.
  *
- * Transparent beyond the trim, not clamped to it: the art ends at the trim's edge, and a pixel center
- * half a texel past an opaque edge must come out half covered - which is also how the editor resamples
- * a tile it places between pixels.  A tap beyond the trim still lends the nearest edge texel's color, so
- * a point no texel covers carries the edge's color at zero alpha, and the covered texels' colors are
- * averaged by their alpha: straight-alpha texels interpolate in premultiplied space and convert back,
- * because averaging straight RGB across an alpha edge drags the matte color into the visible pixels.  A
- * point exactly on a texel center copies that texel verbatim, so an integer-aligned placement (a quarter
- * turn, an exact translation the packer's blit could not take) stays byte-exact.
+ * Out-of-trim taps still contribute the nearest edge texel's color for zero-alpha bleed.  Covered
+ * taps average RGB in premultiplied space to avoid dragging matte color across alpha edges, and
+ * exact texel centers return the source texel verbatim.
  *
  * @param ByteArray source      The source raster, RGBA8888 row-major from the top.
  * @param Int       sourceWidth The source raster's row stride in pixels.

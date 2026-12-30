@@ -150,9 +150,7 @@ class MocSectionsTest {
 				"${file.name}: keyform base monotonic",
 			)
 
-			// Version gating: color-base sections are v4+ only.  Per-mesh, so a mesh-less model
-			// (the offscreen extraction family) has an empty region even on v6 - the invariant is
-			// v4+ AND at least one drawable.
+			// Version gating: color-base sections are v4+ only and absent on mesh-less models.
 			val v4plus = model.versionByte >= MocVersion.V42.byteValue
 			assertEquals(
 				v4plus && model.drawableCount > 0,

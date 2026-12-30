@@ -11,32 +11,17 @@ import org.jetbrains.kotlin.com.intellij.psi.impl.source.tree.LeafPsiElement
 import org.jetbrains.kotlin.com.intellij.psi.tree.IElementType
 
 /**
- * Keeps a blank line around every control-flow block and before every jump.
+ * Requires a blank line around multi-line control-flow statements (`if`, `when`, `for`, `while`,
+ * `do`-`while`, `try`) and before jump statements (`return`, `throw`, `break`, `continue`).
  *
- * Inside a block of statements (a function, accessor, init, or lambda body, a branch or loop body, a
- * script's top level), a statement is set off from the statement before it by a blank line when:
- *
- *  - it is a control-flow block: an `if`, `when`, `for`, `while`, `do`-`while`, or `try` statement that
- *    spans more than one line,
- *  - the statement before it is a control-flow block, or
- *  - it is a jump: `return`, `throw`, `break`, or `continue`.
- *
- * The first statement of a block never takes one, so a block never opens on a blank line, and the
- * standard rules already keep one from closing on one.  Only whole statements count: an `if` or `when`
- * used as a value (`val side = if (...) ... else ...`) and a jump inside an expression (`?: return`)
- * belong to the statement that holds them, and a one-line `if (...) a else b` reads as an expression,
- * not a block.  Comment lines above a statement belong to it, so the blank line goes above them; a
- * comment trailing the previous statement on its line stays with that statement.
- *
- * Autocorrect adds the missing line break to the whitespace the two statements already share, keeping
- * its indentation.  Statements sharing one line are left alone.
+ * Value expressions, single-line statements, and the first statement in a block are exempt.
+ * Leading comments stay attached to the statement below them; trailing comments stay with the line above.
  */
 public class BlankLineAroundControlFlowRule :
 	Rule(
 		ruleId = RuleId("$UMAMO_RULE_SET_ID:blank-line-around-control-flow"),
 		about = About(maintainer = "Umamo"),
-		// A one-line `if` only becomes a block once it is braced, so the bracing rule goes first and a
-		// single format pass leaves the new block with its blank lines.
+		// Run after the bracing rule so newly braced `if` blocks get blank lines in the same pass.
 		visitorModifiers =
 			setOf(
 				VisitorModifier.RunAfterRule(
@@ -106,7 +91,7 @@ public class BlankLineAroundControlFlowRule :
 			between = between.treeNext
 		}
 
-		// No line break at all: the two share a line, which is not this rule's to split.
+		// Statements share one line; leave splitting to another rule.
 		val lineBreak = firstLineBreak ?: return
 		emit(lineBreak.startOffset + lineBreak.textLength, reason, true).ifAutocorrectAllowed {
 			val whitespace = lineBreak.text

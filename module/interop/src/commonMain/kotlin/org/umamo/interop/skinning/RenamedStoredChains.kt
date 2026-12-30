@@ -32,7 +32,7 @@ internal class RenamedStoredChains(val chains: StoredChains, val drawableIds: Ma
  * @param PuppetModel  session The session's puppet.
  * @param StoredChains stored  The file the session's skins were lifted from.
  * @return RenamedStoredChains The file's chains as they are written back onto, and what was renamed; the chains as
- *   given when the session took no id.
+ *                             given when the session took no id.
  */
 internal fun withTakenIdsRenamed(session: PuppetModel, stored: StoredChains): RenamedStoredChains {
 	val sessionDrawableIds = session.drawables.mapTo(HashSet()) { drawable -> drawable.id }

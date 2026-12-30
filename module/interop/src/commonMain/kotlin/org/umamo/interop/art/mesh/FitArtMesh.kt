@@ -21,9 +21,8 @@ public data class MeshFit(val budget: Int?, val holesFilled: Boolean)
 public class FittedArtMesh(public val result: ArtMeshResult, public val fit: MeshFit?)
 
 /**
- * Meshes art under the settings asked for and, while the mesher finds it over the vertex budget, again
- * under a raised budget and then with holes filled, so art the settings cannot fit (lace and webs whose
- * every hole is a ring of its own, layers of many specks) is meshed however it fits rather than skipped.
+ * Meshes art under [settings], raising the vertex budget up to [budgetCap] and then filling holes if
+ * the result stays over budget.
  *
  * @param AlphaChannel          alpha           The art's alpha.
  * @param ArtMeshSettings       settings        The settings asked for.
@@ -70,9 +69,8 @@ public fun fitArtMesh(
 }
 
 /**
- * Whether a throwable is a guard inside the meshing refusing to go on (a require or a check in the
- * mesher, the triangulator, or the transfer), which a caller turns into a skip or a notice rather than
- * a crash.  A cancellation is an IllegalStateException too, but always propagates.
+ * Returns true when this throwable is a meshing guard failure ([IllegalArgumentException] or
+ * [IllegalStateException], excluding [CancellationException]).
  *
  * @return Boolean True for a guard's refusal.
  */

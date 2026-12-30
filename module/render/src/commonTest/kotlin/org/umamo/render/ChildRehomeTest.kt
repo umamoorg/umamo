@@ -33,12 +33,9 @@ import kotlin.test.assertSame
 import kotlin.test.assertTrue
 
 /**
- * Pins re-expressing children across a change of parent: a keyed and an unkeyed drawable, a warp, and a rotation
- * each keep their rest and their keyed motion on screen moving from the root into a warp, from the warp into a turned
- * and scaled rotation, and back to the root - exactly between affine spaces, a rotation child keeping its world
- * pivot, angle, and size - and within the landing tolerance into a curved warp, while a child the new parent cannot
- * reach is reported and left as it was.  The members of a skin weighted to a deformer whose own frame changes, or
- * whose drawable moves under another parent, keep their rest and keyed motion the same way.
+ * Verifies that reparented children (keyed and unkeyed drawables, warps, rotations, and skin influences)
+ * preserve their rest pose and keyed motion across affine and curved parent transitions, and that
+ * unreachable children are reported and left untouched.
  */
 class ChildRehomeTest {
 	private val cageId = DeformerId("cage")

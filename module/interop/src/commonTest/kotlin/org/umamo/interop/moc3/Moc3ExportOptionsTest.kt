@@ -21,12 +21,10 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 /**
- * What [Moc3ExportOptions] includes and omits, and that the options-less default stays the carrying
- * behavior the lowering always had.
+ * Tests what [Moc3ExportOptions] includes and omits, and confirms the default options carry hidden
+ * objects with their visibility flag clear.
  *
- * Synthetic rigs on purpose: the corpus is what the official editor wrote, and its bakes already had
- * their hidden objects deleted or carried by the editor's own dialog - the option surface under test
- * here is Umamo's.
+ * Uses synthetic rigs because corpus files are baked outputs of the official editor.
  */
 class Moc3ExportOptionsTest {
 	/**
@@ -125,7 +123,7 @@ class Moc3ExportOptionsTest {
 			.filterIsInstance<ExportNotice.UnsupportedChange>()
 			.associate { notice -> notice.subject to notice.reason }
 
-	/** The options-less export carries every hidden object with its flag clear, exactly as before. */
+	/** Default export options carry every hidden object with its visibility flag clear. */
 	@Test
 	fun defaultOptionsCarryHiddenObjectsWithTheFlagClear() {
 		val lowered = Moc3Export.toMocDocument(puppetWithHiddenObjects(), MocVersion.V50)
@@ -150,7 +148,7 @@ class Moc3ExportOptionsTest {
 		assertEquals(emptyList(), lowered.report.notices, "carrying everything has nothing to report")
 	}
 
-	/** Omitting hidden parts drops the whole subtree - the visible child part included - with notices. */
+	/** Omitting hidden parts drops the entire subtree, including visible child parts, with notices. */
 	@Test
 	fun omittingHiddenPartsDropsTheSubtree() {
 		val options = Moc3ExportOptions(exportHiddenParts = false)
@@ -188,7 +186,7 @@ class Moc3ExportOptionsTest {
 		)
 	}
 
-	/** A hidden mask a surviving drawable clips by is kept, flag clear, rather than unclipping it. */
+	/** A hidden mask referenced by a surviving drawable is kept with its flag clear. */
 	@Test
 	fun aHiddenMaskASurvivorReferencesIsKept() {
 		val partId = PartId("Part1")
@@ -278,8 +276,7 @@ class Moc3ExportOptionsTest {
 			Moc3Export.toMocDocument(puppet, MocVersion.V50, options = Moc3ExportOptions(pixelsPerUnitOverride = 200f))
 		assertEquals(200f, doubled.document.canvas?.pixelsPerUnit)
 
-		// Twice the pixels per unit means every model-space position is half the size.  The record and
-		// the geometry must come from the same number - a header-only override would fail this.
+		// Twice the pixels per unit halves every model-space position; both record and geometry must share it.
 		val defaultedPositions = defaulted.document.artMeshes.single().keyforms.single().vertexPositions
 		val doubledPositions = doubled.document.artMeshes.single().keyforms.single().vertexPositions
 		val coordinateIndex = defaultedPositions.indices.first { index -> abs(defaultedPositions[index]) > 1e-6f }

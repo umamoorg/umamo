@@ -21,10 +21,8 @@ import kotlin.test.assertSame
 import kotlin.test.assertTrue
 
 /**
- * Pins the UV Edit wireframe's derive over the rig's page: it lists the session meshes the scene shows,
- * each paired with exactly the display positions and triangle indices the shown geometry holds, with the
- * selection's flags on each mesh; and it keeps the value, and every array a mesh did not change, by
- * identity, which is what spares the renderer its uploads.
+ * Verifies [UvEditOverlayProducer]: pairs shown session meshes with their display positions,
+ * triangle indices, and selection flags, preserving unchanged instances and arrays by identity.
  */
 class UvEditOverlayProducerTest {
 	private val sizes = MeshOverlaySizes(3.5f, 1f, 2.5f)

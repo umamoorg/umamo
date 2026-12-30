@@ -115,7 +115,7 @@ class EditorSessionTest {
 	}
 
 	/**
-	 * A new edit after an undo discards the redo branch (linear history, the v1 choice).
+	 * A new edit after an undo discards the redo branch (linear history).
 	 */
 	@Test
 	fun editAfterUndoDiscardsRedo() {
@@ -147,9 +147,8 @@ class EditorSessionTest {
 	}
 
 	/**
-	 * A save snapshots the model and writes it off-thread, so the baseline moves to THAT instance: an edit
-	 * landed meanwhile keeps the document dirty, undoing back to the saved instance clears it, and the
-	 * history panel's saved marker sits on the row that was written rather than on the live one.
+	 * A save snapshots the model off-thread, so markSaved moves the baseline to that instance: later
+	 * edits remain dirty, undoing back to it clears dirty, and the saved marker sits on its row.
 	 */
 	@Test
 	fun markSavedOfASnapshotLeavesALaterEditDirty() {
@@ -256,7 +255,7 @@ class EditorSessionTest {
 		session.setMeshSelection(MeshSelectionOps.add(session.meshSelection.value, DrawableId("a"), MeshElement.Vertex(0)))
 		session.setMode(EditorMode.Object)
 
-		// Edit a DIFFERENT mesh in between: switching back to it later must not have forgotten a's memory.
+		// Edit a different mesh in between: switching back later must not forget a's memory.
 		session.setSelection(SelectionOps.replace(SelectionTarget.Drawable(DrawableId("b"))))
 		session.setMode(EditorMode.Edit)
 		assertEquals(listOf(DrawableId("b")), session.meshSelection.value.drawableIds)
@@ -298,7 +297,7 @@ class EditorSessionTest {
 		session.undo() // undo the {2} selection -> back to {0,1}
 		assertEquals(setOf<MeshElement>(MeshElement.Vertex(0), MeshElement.Vertex(1)), session.meshSelection.value.elementsOf(DrawableId("d")))
 
-		session.undo() // undo the move -> geometry restored AND the selection it carried ({0,1})
+		session.undo() // undo the move -> geometry restored and the selection it carried ({0,1})
 		assertEquals(0f, session.model.value.drawables.first().mesh!!.positions[0])
 		assertEquals(setOf<MeshElement>(MeshElement.Vertex(0), MeshElement.Vertex(1)), session.meshSelection.value.elementsOf(DrawableId("d")))
 	}

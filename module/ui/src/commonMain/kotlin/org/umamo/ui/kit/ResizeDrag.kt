@@ -18,9 +18,9 @@ import androidx.compose.ui.unit.dp
  * Makes this element a resize grip: dragging it along [orientation] changes a size by the distance dragged, held
  * between [min] and [max].
  *
- * With [collapseBelow] set, the grip can also fold what it sizes away, as dragging a Blender region's edge far
- * enough hides the region: once the size the pointer asks for, followed from where the drag began without the
- * limits, falls below [collapseBelow], [onCollapse] is called once and the rest of that drag changes nothing.
+ * With [collapseBelow] set, the grip can also fold what it sizes away: once the size the pointer asks for,
+ * followed from where the drag began without the limits, falls below [collapseBelow], [onCollapse] is called
+ * once and the rest of that drag changes nothing.
  *
  * @param Function    size             The size the drag changes, read at each step.
  * @param Dp          min              The smallest the size may become.
@@ -29,7 +29,7 @@ import androidx.compose.ui.unit.dp
  * @param PointerIcon hoverIcon        The cursor over the grip.
  * @param Function    onResize         Receives each new size, already held to the limits.
  * @param Boolean     growsBackward    True when dragging toward the start (left, or up) grows the size, as for a grip on
- *   the start edge of something anchored at its end.
+ *                                     the start edge of something anchored at its end.
  * @param Function    onDraggingChange Told when a drag starts and when it ends, to hold a cursor meanwhile.
  * @param Dp?         collapseBelow    The asked-for size under which the drag collapses, or null for a grip that never does.
  * @param Function    onCollapse       Called once when a drag collapses.

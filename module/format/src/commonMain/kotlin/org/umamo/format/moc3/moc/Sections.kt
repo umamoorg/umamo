@@ -1,13 +1,7 @@
 package org.umamo.format.moc3.moc
 
 /**
- * `.moc3` container constants and the CountInfo field indices.
- *
- * Section-table INDICES do not live here - every one of them is a [Section] enum entry carrying
- * its element type, sizing rule, and per-version index, so `MocSections` can decode it and the
- * lossless gate can check it.  A bare index constant sitting alongside that enum would name a
- * section neither of them can see, so what remains here is the container geometry and the
- * CountInfo field numbers, which are not sections at all.
+ * `.moc3` container constants and CountInfo field indices.  Section-table indices live in [Section].
  *
  * @see <a href="https://docs.umamo.org/format/MOC3.md">MOC3.md §section map</a>
  */
@@ -38,9 +32,8 @@ public object Sections {
 	public const val CI_ROTATION_FORMS: Int = 8
 	public const val CI_ARTMESH_FORMS: Int = 9
 
-	// MOC3 §5.1 CountInfo field 12: the stored keyform-binding record count.  Authoritative over
-	// object references - a mesh-less model carries one EMPTY binding (0 axes) that only static
-	// parts point at (probed on the ModelWithOffscreen family).
+	// MOC3 §5.1 CountInfo field 12: stored keyform-binding count (authoritative over object refs;
+	// a mesh-less model carries an empty 0-axis binding referenced only by static parts).
 	public const val CI_KEYFORM_BINDINGS: Int = 12
 	public const val CI_RENDER_ORDER_GROUPS: Int = 18
 	public const val CI_RENDER_ORDER_CHILDREN: Int = 19
@@ -53,13 +46,13 @@ public object Sections {
 	public const val CI_BLENDSHAPE_SUB_CORNERS: Int = 29
 	public const val CI_BLENDSHAPE_SUB_BINDINGS: Int = 30
 
-	// MOC3 v5+ §5.6: blend-shape part objects.  Note CountInfo is NOT hard-capped at 32 words on
-	// v5 - Model C (v5) carries CI 32/33; the reader is slice-length-driven, so these decode fine.
+	// MOC3 v5+ §5.6: blend-shape part objects.  CountInfo extends past 32 words on v5 (Model C
+	// carries CI 32/33); the reader is slice-length-driven.
 	public const val CI_BLENDSHAPE_PARTS: Int = 32
 	public const val CI_BLENDSHAPE_ROTATIONS: Int = 33
 
-	// MOC3 v5+ §5.6: glue blend-shape objects (sections 149-151).  Zero in every corpus sample, and
-	// the lowering deliberately writes zero here, so nothing downstream models a glue blend shape yet.
+	// MOC3 v5+ §5.6: glue blend-shape objects (sections 149-151).  Zero on every corpus sample; the
+	// lowering writes zero here.
 	public const val CI_BLENDSHAPE_GLUES: Int = 34
 
 	// MOC3 v6 §5.1 CountInfo field 35: offscreen render targets (sections 152-163).

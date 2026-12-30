@@ -4,12 +4,16 @@ import kotlin.test.Test
 import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
 
-/**
- * Pins [flipRowsVertically] - the bottom-up-read-back to top-first conversion.  Tiny, but it is the one
- * place the framebuffer Y convention is decided, and getting it backwards silently mirrors every dump.
- */
+/** Tests [flipRowsVertically] for bottom-up to top-first row conversion. */
 class PixelRowsTest {
-	/** One opaque RGBA pixel, so a row's identity is readable at the call site. */
+	/**
+	 * Builds one opaque RGBA pixel.
+	 *
+	 * @param Int red   The red channel (0..255).
+	 * @param Int green The green channel (0..255).
+	 * @param Int blue  The blue channel (0..255).
+	 * @return ByteArray Four RGBA bytes.
+	 */
 	private fun pixel(red: Int, green: Int, blue: Int): ByteArray = byteArrayOf(red.toByte(), green.toByte(), blue.toByte(), 255.toByte())
 
 	private val redRow = pixel(255, 0, 0)
@@ -36,8 +40,7 @@ class PixelRowsTest {
 
 	@Test
 	fun flipRowsVerticallyMovesWholeRowsNotPixels() {
-		// Rows are [A B] then [C D]; the flip must yield [C D] then [A B], NOT a reversal of the whole
-		// buffer (which would give [D C] [B A]) - the classic way to get this wrong.
+		// Whole rows swap: [A B] [C D] becomes [C D] [A B], keeping pixel order within each row.
 		val topRow = pixel(10, 10, 10) + pixel(20, 20, 20)
 		val bottomRow = pixel(30, 30, 30) + pixel(40, 40, 40)
 		val flipped = flipRowsVertically(topRow + bottomRow, width = 2, height = 2)

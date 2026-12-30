@@ -26,20 +26,9 @@ import kotlin.test.Test
 import kotlin.test.assertTrue
 
 /**
- * Proves the object-mode selection tint distinguishes the active (last-selected) drawable from a merely
- * selected one: both are pushed as selected, one is pushed as active, and the renderer must tint the
- * active one toward [PuppetRenderer.setActiveSelectionHighlightColor] (green here) while the other tints
- * toward [PuppetRenderer.setSelectionHighlightColor] (blue here).  Renders two separated flat-color
- * quads into an offscreen FBO and asserts the active quad reads greener and less blue than the selected
- * quad.  Because the two quads are identical apart from which one is active, any green/blue asymmetry is
- * caused solely by the active tint - so a control frame with no active drawable first asserts the two read
- * alike, isolating the effect of [PuppetRenderer.setActiveSelection].
- *
- * The relative comparison (active greener / less blue than selected) holds for any base drawable color:
- * the active mixes toward green and the selected toward blue at the same strength, so the active's green
- * channel is always the higher and its blue the lower of the pair.
- *
- * Self-skips in a display-less environment (no GL context), like [GeometryReuploadTest].
+ * Verifies object-mode selection tint distinguishes the active drawable from merely selected ones,
+ * and that declining the tint for a frame draws them unselected without clearing selection state.
+ * Skips without a GL context.
  */
 class SelectionTintTest {
 	private val viewportSize = 400
@@ -64,8 +53,7 @@ class SelectionTintTest {
 			blendMode = BlendMode.Normal,
 			maskedBy = emptyList(),
 			mesh = DrawableMesh.withLocalEqualToCanvas(positions.copyOf(), quadUvs, quadIndices),
-			// A single zero-delta keyform so the drawable is "keyed" (an unkeyed drawable is skipped by the
-			// renderer); the base mesh alone drives its shape.
+			// Single zero-delta keyform so the drawable is keyed while the base mesh drives its shape.
 			geometryGrid = KeyformGrid(meshAxis(), listOf(KeyformCell(intArrayOf(0), MeshDeltaForm(FloatArray(positions.size))))),
 		)
 
@@ -93,8 +81,7 @@ class SelectionTintTest {
 		// Device-owned target; the raw fbo id is read for this test's own bottom-up glReadPixels.
 		val target = device.createRenderTarget(RenderTargetSpec(viewportSize, viewportSize, TextureFormat.Rgba8, sampled = true))
 		val framebuffer = (target as GlRenderTarget).framebuffer
-		// A fixed 1:1 camera centered on the origin, so one world unit == one screen pixel: the left quad
-		// lands at col ~100, the right at ~300, both at row ~200.
+		// Fixed 1:1 camera centered on the origin: left quad at col ~100, right at ~300, row ~200.
 		renderer.setCamera(ViewportCamera(0f, 0f, 1f))
 		renderer.setShownDrawables(setOf(leftId, rightId))
 		renderer.setSelection(setOf(leftId, rightId))
@@ -123,9 +110,7 @@ class SelectionTintTest {
 		println(
 			"[selection-tint] control L=$controlLeft R=$controlRight | active L=$activeLeft R=$selectedRight",
 		)
-		// Each quad is compared to ITSELF across the two frames (identical pixels, so the grid backdrop
-		// bleeding through the quad's alpha cancels out) - the two quads sit at different screen columns
-		// where the backdrop differs, so a cross-quad brightness comparison is not meaningful.
+		// Compare each quad to itself across frames so backdrop bleed at different columns cancels out.
 
 		// With no active drawable both quads tint toward the selection blue, so both read blue-dominant.
 		assertTrue(
@@ -222,8 +207,12 @@ class SelectionTintTest {
 	private val quadScreenRow = 200
 
 	/**
-	 * The mean (red, green, blue) over an 11x11 window centered on the given screen column/row, each 0..255.
-	 * Averaging smooths any anti-aliased edge and flat-color dithering at the sample point.
+	 * Mean RGB over an 11x11 window centered on ([centerCol], [centerRow]).
+	 *
+	 * @param ByteBuffer frame     Rendered RGBA frame.
+	 * @param Int        centerCol Center column in pixels.
+	 * @param Int        centerRow Center row in pixels.
+	 * @return Triple<Int, Int, Int> Mean red, green, and blue in 0..255.
 	 */
 	private fun averageColor(frame: ByteBuffer, centerCol: Int, centerRow: Int): Triple<Int, Int, Int> {
 		var sumRed = 0L
@@ -244,7 +233,13 @@ class SelectionTintTest {
 		return Triple((sumRed / count).toInt(), (sumGreen / count).toInt(), (sumBlue / count).toInt())
 	}
 
-	/** Reads the bound framebuffer's RGBA pixels into a fresh buffer (bottom-up rows; consistent across frames). */
+	/**
+	 * Reads the bound framebuffer's RGBA pixels (bottom-up rows).
+	 *
+	 * @param Int width  Framebuffer width in pixels.
+	 * @param Int height Framebuffer height in pixels.
+	 * @return ByteBuffer Read pixel buffer.
+	 */
 	private fun readPixels(width: Int, height: Int): ByteBuffer {
 		val buffer = BufferUtils.createByteBuffer(width * height * 4)
 		GL11.glReadPixels(0, 0, width, height, GL11.GL_RGBA, GL11.GL_UNSIGNED_BYTE, buffer)
@@ -252,7 +247,13 @@ class SelectionTintTest {
 		return buffer
 	}
 
-	/** Creates and binds an RGBA8 offscreen framebuffer to render the puppet into for read-back. */
+	/**
+	 * Creates and binds an RGBA8 offscreen framebuffer.
+	 *
+	 * @param Int width  Framebuffer width in pixels.
+	 * @param Int height Framebuffer height in pixels.
+	 * @return Int GL framebuffer handle.
+	 */
 	private fun createColorFbo(width: Int, height: Int): Int {
 		val framebuffer = GL30.glGenFramebuffers()
 		GL30.glBindFramebuffer(GL30.GL_FRAMEBUFFER, framebuffer)

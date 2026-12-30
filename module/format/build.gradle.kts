@@ -18,37 +18,15 @@ kotlin {
 	// bytecode level.  `jvmToolchain` replaces hand-set sourceCompatibility/targetCompatibility.
 	jvmToolchain(21)
 
-	// NOTE: `-Xexpect-actual-classes` used to live here, opting in to the Beta expect/actual CLASS
-	// feature (KT-61573) purely because CaffZip was an expect/actual object.  It no longer is: the ZIP
-	// framing is plain commonMain code over the shared DEFLATE seam, and the module's only remaining
-	// expect is `useClipDatabase`, a top-level fun — which needs no opt-in.  Do not add the flag back
-	// without a declaration that genuinely requires it.
+	// Do not re-add `-Xexpect-actual-classes`: the only remaining expect is the top-level fun `useClipDatabase`.
 
-	// The `jvmAndroidMain` group this module's CMO3 codec lives in comes from the
-	// `umamo.kmp-jvmandroid` convention plugin — CMO3 read/write is a JDOM + Kotlin-reflection XML
-	// serializer (NOT Java object serialization — see docs/format/CMO3.md), and those are JVM-only APIs.
-	// NOTE: commonMain purity is a COMPILER GUARANTEE in this module, not a convention — the iosArm64
-	// target below is non-JVM, so `java.*` in commonMain is an unresolved reference rather than a
-	// latent surprise.  (That is not true of a JVM-only module: there, commonMain resolves `java.*`
-	// happily and the root build's `checkCommonSourcePurity` regex task is the only net.)
+	// `jvmAndroidMain` hosts the CMO3 codec (JDOM + Kotlin-reflection XML serializer, see docs/format/CMO3.md).
+	// commonMain purity is compiler-enforced here by the iosArm64() target below.
 
 	jvm()
 
-	// The iPadOS target — and the reason commonMain purity is enforceable rather than merely intended.
-	// Windows, macOS, Linux and Android all run on the JVM (`:desktop` is jvm() packaged per-OS by
-	// jpackage), so iOS is the ONLY platform here that is not, and the only one that can catch a
-	// `java.*` leak or a `final`-on-native stdlib inheritance at compile time.  It is not a proxy: no
-	// stand-in target is used, because a stand-in would prove "non-JVM" without proving Apple — and a
-	// dependency that publishes linuxX64 but not iosArm64 would sail straight through it.
-	//
-	// Compiles on Linux and on ubuntu CI: the Kotlin/Native Linux distribution bundles an iOS sysroot
-	// and the ios_arm64 platform klibs, and :format is a library with no binaries.framework {}, so
-	// nothing here needs Xcode's linker.  Real iPadOS builds and native test runs happen on Apple
-	// hardware; this target is what makes the daily loop and CI fail fast instead of days later.
-	//
-	// iosArm64 is a DEVICE target, so it has no runnable test task — the gate is compile-time, and
-	// therefore nothing pulls it into `check` on its own; that is what `umamo.kmp-ios-gate` above fixes.
-	// Add iosSimulatorArm64() if native test EXECUTION on the Mac is wanted.
+	// Compile-only non-JVM target (wired into `check` by `umamo.kmp-ios-gate`) to enforce commonMain
+	// purity and Apple dependency availability on Linux CI without Xcode.
 	iosArm64()
 
 	// New AGP KMP-aware Android target: declared inside `kotlin {}` (not a separate
@@ -139,23 +117,16 @@ sqldelight {
 	}
 }
 
-// Corpus wiring for the sample-gated tests (the `umamo.test-corpus` convention plugin).  Explicit `-D`
-// wins, the local golden corpus is the default, and absent both the test self-skips — see
-// org.umamo.buildlogic.resolveCorpusSample in gradle/build-logic for the rules and why they are what
-// they are.
-//
-// Most art readers (kra/clip/psd/tiff/jpeg/png/webp) additionally auto-discover test/corpus by walking
-// up from the test working directory, so they need no default here — their entries exist only so an
-// explicit `-D` can override.  `bmp.sample` was dropped: nothing reads it.
+// Corpus wiring for sample-gated tests (`umamo.test-corpus`).  Explicit `-D` wins, else the local
+// golden corpus is used, else tests self-skip.  Art readers also auto-discover test/corpus, so their
+// entries exist for `-D` overrides.
 umamoTestCorpus {
 	maxHeap("4g")
 	sample(
 		"cmo3.sample",
-		// Forwarded so AllVersionsGateTest can run at all — it was omitted here, so the
-		// cross-version parity gate could never see its property and always skipped.
+		// Used by AllVersionsGateTest.
 		"cmo3.probe",
-		// The MOC3 decode/lowering/bake/probe gates walk the whole moc3 corpus - without this they
-		// silently self-skipped on a plain `:format:jvmTest`.
+		// Used by MOC3 decode, lowering, bake, and probe gates.
 		"moc3.samples",
 		"kra.sample",
 		"clip.sample",
@@ -164,15 +135,11 @@ umamoTestCorpus {
 		"tiff.sample",
 		"webp.sample",
 		"jpeg.sample",
-		// ModelGenerator's input set.  Defaults to the whole cmo3/ corpus so the generated model is the
-		// union across every sample (see sharedCorpusDefault).
+		// ModelGenerator input set (defaults to the whole cmo3/ corpus).
 		"cmo3.gensample",
-		// Cmo3ResaveDumpTest's input list.  Explicit-only (the shared table has no entry), so the resave
-		// dump never floods build/ on a plain test run.
+		// Cmo3ResaveDumpTest input list (explicit-only so resave dumps do not flood build/).
 		"cmo3.resave",
 	)
-	// ModelGenerator's on-switch — a boolean, not a path, so it goes through `flag` and skips the
-	// file-existence check.  Without the forwarding the generator reads a property nobody set and
-	// skips: nothing is generated, whatever the command line asked for.
+	// ModelGenerator's boolean switch (uses `flag` to skip the file-existence check).
 	flag("cmo3.generate")
 }

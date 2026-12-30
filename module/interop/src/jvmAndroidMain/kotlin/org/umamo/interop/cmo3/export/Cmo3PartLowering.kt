@@ -124,7 +124,7 @@ internal class Cmo3PartLowering(
 		val drawOrderTrack = editedPart.channelGrids[FormChannel.DRAW_ORDER]
 
 		if (drawOrderTrack != null) {
-			// Import re-derives the static from the FIRST grid form, so a static that matches the
+			// Import re-derives the static from the first grid form, so a static that matches the
 			// track's head cell survives on its own; only a disagreeing static is actually lost.
 			val headDrawOrder = (drawOrderTrack.cells.firstOrNull()?.form as? ChannelValue.Scalar)?.value?.toInt()
 
@@ -146,10 +146,9 @@ internal class Cmo3PartLowering(
 	}
 
 	/**
-	 * Lowers a part composite's flat fields (blend modes, masks, invert); the keyformed statics
-	 * (opacity, colors) live in CPartForm cells and land with keyform lowering.  Part-typed masks
-	 * (an Umamo extension) flatten to their descendant drawables - CMO3 has nowhere to keep the
-	 * part reference, so the grouping itself is reported as not carried.
+	 * Lowers a part composite's flat fields (blend modes, masks, invert).  Part-typed masks
+	 * flatten to their descendant drawables and report a notice because CMO3 stores only
+	 * drawable GUIDs.
 	 *
 	 * @param CPartSource source       The part's graph source.
 	 * @param PartId      partId       The part's id (for notices).
@@ -212,9 +211,8 @@ internal class Cmo3PartLowering(
 			val screenTrack = editedPart.channelGrids[FormChannel.SCREEN_COLOR]
 
 			if (opacityTrack != null || multiplyTrack != null || screenTrack != null) {
-				// With tracks present the statics live in the grid cells; import re-derives each
-				// from the FIRST form, so a static matching its track's head cell survives on its
-				// own and only a disagreeing (or track-less-but-changed) one is actually lost.
+				// With tracks present, import re-derives each static from the first form, so only
+				// a disagreeing value is lost.
 				val opacitySurvives = (opacityTrack?.cells?.firstOrNull()?.form as? ChannelValue.Scalar)?.value == editedComposite.opacity
 				val multiplySurvives =
 					(multiplyTrack?.cells?.firstOrNull()?.form as? ChannelValue.Color)?.color == editedComposite.multiplyColor

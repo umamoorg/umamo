@@ -10,9 +10,8 @@ private const val OUTLINE_DOT_COUNT = 4
 private val OUTLINE_CORNER_SIDES = intArrayOf(0, 1, 1, 2, 2, 3, 3, 0)
 
 /**
- * One warp's lattice as the current pose draws it: its layout and its control points in world space.  A lattice
- * shown only because its area shows every warp draws slim, so an area full of them stays readable; a selected or
- * active one shows its whole grid ([shapeFor]).
+ * One warp lattice in world space.  Idle lattices draw as a slim outline; selected and active lattices draw the
+ * full grid ([shapeFor]).
  *
  * @property WarpLatticeLayout layout The lattice's points, grid lines, and cells.
  * @property FloatArray        world  The control points, interleaved x, z, in the layout's point order.

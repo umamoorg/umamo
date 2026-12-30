@@ -25,12 +25,8 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 
 /**
- * What a keyable properties row DISPLAYS: the pending unkeyed edit, else the track at the pose, else the
- * static.
- *
- * Driven through a real composition because the resolver reads the session's flows, and the bug it exists
- * to prevent - a keyed color field stuck on the shadowed static, so typing a new value looked rejected -
- * is invisible to any test that does not actually recompose on those flows.
+ * Verifies displayed channel value precedence in composition: pending unkeyed edit, then track value
+ * at the current pose, then static value.
  */
 class DisplayedChannelValueTest {
 	private val angleX = ParameterId("ParamAngleX")
@@ -79,10 +75,7 @@ class DisplayedChannelValueTest {
 			rootPartId = null,
 		)
 
-	/**
-	 * A keyed channel shows the TRACK's value, not the static it shadows - and a pending unkeyed edit wins
-	 * over both, so a typed value stays on screen instead of snapping back.
-	 */
+	/** A keyed channel displays the track value over the static value, and pending edits override both. */
 	@OptIn(ExperimentalTestApi::class)
 	@Test
 	fun pendingEditWinsOverTrackWhichWinsOverStatic() =

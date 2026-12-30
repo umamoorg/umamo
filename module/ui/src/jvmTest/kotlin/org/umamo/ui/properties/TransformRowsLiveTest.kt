@@ -57,14 +57,9 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 
 /**
- * The Transform rows against what the viewport shows, not what the session last committed: a parameter scrub moves a
- * drawable's, a part's, a warp's, and a bone's numbers with each frame and commits the pose once; an undo moves them
- * back; an unkeyed pose moves a bone's numbers and those of the art under it; a gesture's preview moves them over
- * that; and Edit mode shows the rig at rest whatever was scrubbed.
- *
- * Driven through a composition with the hand-off and its mirror the document shell provides, because the three
- * sources a row reads meet only there: the pose in the live hand-off, the unkeyed forms in the session, and a
- * gesture's forms in the hand-off again.
+ * Pins [TransformSection]'s live readout against the viewport's shown state across parameter scrubs, undos, unkeyed
+ * poses, gesture previews, and Edit mode.  Mounts the hand-off and mirror directly because the live pose, unkeyed
+ * forms, and gesture previews meet there.
  */
 @OptIn(ExperimentalTestApi::class)
 class TransformRowsLiveTest {

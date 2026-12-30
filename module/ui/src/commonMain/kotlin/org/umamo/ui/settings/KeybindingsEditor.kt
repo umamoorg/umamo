@@ -171,10 +171,9 @@ private enum class MidiCaptureKind {
 }
 
 /**
- * The keymap preset row, bound write-through to input.keybinding.preset: the keybindings editor and Quick
- * Setup share it.  A switch keeps the user's per-command overrides, which layer on whichever preset is chosen.
+ * Keymap preset row bound to `input.keybinding.preset`, shared by the keybindings editor and Quick Setup.
  *
- * @param Function onSelect Called after a preset is picked, for the host's own bookkeeping.
+ * @param Function onSelect Called after a preset is picked.
  * @param Boolean  quick    True to label the row for Quick Setup.
  */
 @Composable
@@ -205,10 +204,8 @@ internal fun KeymapPresetSettingRow(onSelect: () -> Unit = {}, quick: Boolean = 
 }
 
 /**
- * The keybindings editor: pick a preset, then find and rebind individual commands under their categories.  The
- * preset dropdown and every rebind write through settings (input.keybinding.preset / .overrides / .midi) and the
- * shell re-resolves the live [LocalKeymap] reactively, so a change takes effect across menus, the palette, and
- * dispatch immediately.  Only the commands a bind can run appear, under their titles ([bindableCommands]).
+ * The keybindings editor: preset picker, search, and per-command chord/MIDI rebinding backed by
+ * `input.keybinding.preset`, `.overrides`, and `.midi`.  Only bindable commands appear ([bindableCommands]).
  *
  * @param PreferencesFolds folds The window's fold state, which each category card persists into.
  */
@@ -221,8 +218,7 @@ internal fun KeybindingsEditor(folds: PreferencesFolds) {
 	var search by remember { mutableStateOf<KeybindingSearch>(KeybindingSearch.Text("")) }
 	var pendingConflict by remember { mutableStateOf<KeybindingConflict?>(null) }
 	val captureFocus = remember { FocusRequester() }
-	// Arming takes the keyboard in the same call.  Left to an effect, a press in the frame between would be
-	// captured as the chord while its typed character still went to a focused search field.
+	// Request focus synchronously so a key pressed before the next frame is not typed into the search field.
 	val arm: (KeybindingCapture) -> Unit = { armed ->
 		capture = armed
 		captureFocus.requestFocus()
@@ -303,8 +299,7 @@ internal fun KeybindingsEditor(folds: PreferencesFolds) {
 				EncodingColumn(bind, controlSettings) { control, encoding -> setMidiEncoding(settings, control, encoding) }
 			}
 			val boundSearch = search as? KeybindingSearch.Bound
-			// What dispatch resolves the recorded press to, so the page answers "what does this press run" exactly as
-			// the shell would, the macOS Control fallback included.
+			// Match dispatch's resolution (including the macOS Control fallback).
 			val firingCommandId =
 				when (val recorded = boundSearch?.bind) {
 					is CommandBind.Key -> keymap.commandForPress(recorded.chord)
@@ -380,10 +375,7 @@ internal fun KeybindingsEditor(folds: PreferencesFolds) {
 			commands[conflict.existingCommandId]?.titleText()
 				?: conflict.existingCommandId
 		val chordLabel = bindLabel(conflict.bind)
-		// The prompt goes through the shell's confirm queue rather than a dialog of its own, so Enter
-		// reassigns and Escape cancels it: a dialog drawn here sits outside the shell's key ladder, where
-		// Escape falls to the Preferences overlay and closes it behind the prompt.  The strings resolve
-		// here, where composition can read them, and the conflict clears once handed over.
+		// Route through the shell's confirm queue so Enter confirms and Escape cancels instead of closing Preferences.
 		LaunchedEffect(conflict) {
 			commands.invoke(
 				"document.confirm",
@@ -526,14 +518,11 @@ private fun MidiCaptureEffect(kind: MidiCaptureKind?, onCaptured: (CommandBind) 
 }
 
 /**
- * The page's search: a text field matched against names and what the chips show, with a keyboard button that looks
- * a pressed chord or a touched MIDI control up instead.  While it records, an armed chip face covers the whole
- * field, so the field cannot be mistaken for the place to type the shortcut; the search underneath is untouched
- * until a chord or control lands, so a cancelled recording leaves the list as it was.
+ * Page search field with a button to record a key chord or MIDI control for lookup.
  *
  * @param KeybindingSearch search           The current search.
  * @param Boolean          recording        Whether the page is recording a chord or control to look up.
- * @param Function         onSearchChange   Receives the typed text as a text search.
+ * @param Function         onSearchChange   Receives typed text as a text search.
  * @param Function         onStartRecording Arms the recording.
  */
 @Composable
@@ -592,21 +581,17 @@ private fun NoMatchesLine(boundSearch: KeybindingSearch.Bound?, firingCommandId:
 }
 
 /**
- * A command's rows on the keybindings page: one per chord, then one per MIDI control, under the command's name, with
- * the buttons that remove and add them and reorder the chords, so the rigger also chooses which chord comes first,
- * the one menus show.  No menu shows a control, so the controls keep the order they were bound in.
+ * A command's chord and MIDI bind rows, with add, remove, and chord reorder controls.
  *
  * @param String                  title           The command's localized display name.
  * @param List                    binds           The command's chords then its controls, each in order.
- * @param String                  capturePrompt   What an armed chip asks for: a shortcut, or a knob or slider for a
- *   command a control drives.
- * @param Function?               encodingColumn  Draws each row's encoding column, for a command a control drives, or
- *   null for a command with none.
- * @param KeybindingCapture.Bind? armed           The capture armed on one of these rows, or null when none is.
- * @param Function                onArm           Arms a capture: the bind it replaces, or null to add one.
+ * @param String                  capturePrompt   What an armed chip asks for.
+ * @param Function?               encodingColumn  Draws each row's encoding column for value commands, or null.
+ * @param KeybindingCapture.Bind? armed           The active capture on one of these rows, or null.
+ * @param Function                onArm           Arms a capture replacing the given bind, or adding one if null.
  * @param Function                onRemove        Removes one of the binds.
- * @param Function                onMoveUp        Moves one of the chords a place earlier.
- * @param Function                onCancelCapture Ends the armed capture without a bind.
+ * @param Function                onMoveUp        Moves a chord one place earlier.
+ * @param Function                onCancelCapture Cancels the armed capture.
  */
 @Composable
 private fun KeybindingBindRows(
@@ -780,22 +765,14 @@ private fun BindRowButton(icon: UmamoIcon, label: String, enabled: Boolean = tru
 }
 
 /**
- * The page's one key sink: whichever control is armed, a chip or the search's recording, the next key combination
- * lands here as its chord (a bare Escape cancels).
+ * The page's single focus node for key captures, kept mounted so row removals never drop focus.
+ * Announces active captures on [LocalKeyCapture] so Preferences does not consume Escape.
  *
- * It is the page's only focus node for captures, mounted for as long as the page is.  A control that held the
- * keyboard itself would take focus along when its row left the list, and with focus on nothing no key reaches the
- * shell at all: the reassign prompt a taken chord raises would answer to neither Enter nor Escape.
- *
- * The capture is announced on [LocalKeyCapture], because the shell's root handler previews every key before the sink
- * sees it and would otherwise take Escape to close Preferences.  A capture ends when the sink loses the keyboard, so
- * a click into the search field leaves no capture listening behind it.
- *
- * @param FocusRequester focusRequester  The sink's focus, requested by whatever arms a capture.
- * @param Function       isCapturing     Whether a capture is armed, asked as each key arrives.
+ * @param FocusRequester focusRequester  The sink's focus requester.
+ * @param Function       isCapturing     Whether a capture is armed.
  * @param Function       onCaptured      Receives a captured chord.
  * @param Function       onCancelCapture Ends the capture without a chord.
- * @return Modifier The focus node and key sink, for the page's outermost node.
+ * @return Modifier The focus node and key sink modifier.
  */
 @Composable
 private fun rememberChordCaptureSink(
@@ -902,15 +879,13 @@ private fun ChordChipFace(label: String, armed: Boolean, modifier: Modifier = Mo
 }
 
 /**
- * Turns a key event during capture into a chord: ignores key-up and bare modifier presses (waiting for a
- * real key), treats unmodified Escape as cancel, and otherwise emits the chord via [onCaptured].  The key
- * naming is the shared [keyName] table and the modifiers come from [keyChordOf], the rule dispatch decodes
- * with, so a captured chord dispatches identically at runtime - a literal Control on macOS included.
+ * Converts a key-down event during capture into a chord (unmodified Escape cancels; bare modifiers wait).
+ * Uses [keyName] and [keyChordOf] so captured chords match runtime dispatch.
  *
  * @param KeyEvent event           The key event during capture.
  * @param Function onCaptured      Receives the captured chord.
- * @param Function onCancelCapture Cancels capture (unmodified Escape).
- * @return Boolean true when the event was handled (consumed).
+ * @param Function onCancelCapture Cancels capture.
+ * @return Boolean True when the event was consumed.
  */
 private fun handleCaptureKey(event: KeyEvent, onCaptured: (KeyChord) -> Unit, onCancelCapture: () -> Unit): Boolean {
 	if (event.type != KeyEventType.KeyDown) {

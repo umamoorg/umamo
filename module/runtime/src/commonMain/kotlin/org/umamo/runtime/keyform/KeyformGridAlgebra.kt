@@ -53,7 +53,7 @@ enum class OutOfSpanKeyPolicy {
  * @param Parameter parameter   The parameter to bind to; its min / default / max define the seeded keys.
  * @param TForm     currentForm The form to hold at every seeded key (the entity's present look).
  * @return KeyformGrid The grid with the axis appended, the receiver when it already keys [parameter], or
- *   null on a refusal (a sparse receiver, or a range too narrow for two distinct keys).
+ *                     null on a refusal (a sparse receiver, or a range too narrow for two distinct keys).
  */
 fun <TForm> KeyformGrid<TForm>?.withAxisSeeded(parameter: Parameter, currentForm: TForm): KeyformGrid<TForm>? {
 	if (this != null && axisIndexOf(parameter.id) >= 0) {
@@ -477,11 +477,11 @@ fun <TForm> KeyformGrid<TForm>.withKeyMoved(parameterId: ParameterId, keyIndex: 
  * @param ParameterId parameterId           The axis to remove a key from.
  * @param Int         keyIndex              The key's index on that axis.
  * @param Int         collapseBelowKeyCount The key count below which the axis collapses instead; two by default,
- *   which the exporter can lower when it deliberately wants a degenerate axis.
+ *                                          which the exporter can lower when it deliberately wants a degenerate axis.
  * @param Boolean     keepLastForm          When true, collapsing the last axis preserves the surviving key's form
- *   as a zero-axis single-cell grid ([withAxisCollapsedKeepingCell]) instead of returning null.
+ *                                          as a zero-axis single-cell grid ([withAxisCollapsedKeepingCell]) instead of returning null.
  * @return KeyformGrid The reduced grid, the receiver when the removal was refused, or null when no axes remain
- *   and [keepLastForm] is false.
+ *                     and [keepLastForm] is false.
  */
 fun <TForm> KeyformGrid<TForm>.withKeyRemoved(
 	parameterId: ParameterId,
@@ -573,7 +573,7 @@ fun <TForm> KeyformGrid<TForm>.withCellWritten(coordinate: IntArray, form: TForm
  * @param TForm            form         The form to capture.
  * @param FormInterpolator interpolator Fills each newly inserted slice.
  * @return KeyformGrid The grid with the capture written, or the receiver when the grid is sparse or a pose
- *   value cannot be keyed.
+ *                     value cannot be keyed.
  */
 fun <TForm> KeyformGrid<TForm>.withFormCaptured(
 	pose: (ParameterId) -> Float,

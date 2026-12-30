@@ -6,16 +6,11 @@ import org.umamo.format.art.LayerRaster
 import org.umamo.render.DecodedImage
 
 /**
- * The decoded wrapper of each layer raster an operation pulls, minted once per raster: a re-run of the
- * operation that read the art hands the raster store the same instances again, and the renderer's
- * texture cache and the viewport's freshness test key on that identity.
+ * Lazily caches one [DecodedImage] wrapper per [LayerRaster] instance, keyed by identity.
  *
- * LayerRaster is a plain class, so the map keys by identity - which is the point: the wrapper of one
- * raster is one object for the request's life.  Filled one raster at a time, as each is asked for: a
- * layer's raster can decode on first use (a CMO3's layers, the document's own tiles), so a request whose
- * plan pulls one layer decodes one layer, and one that pulls nothing decodes nothing.  The lock is for the
- * off-thread passes that share a request: they run on the default dispatcher, and two adjustments of the
- * strip can overlap.
+ * Re-runs of an operation hand the raster store the same wrapper instances so the renderer's texture
+ * cache and viewport freshness checks stay valid.  Synchronized for overlapping off-thread strip
+ * adjustments.
  */
 internal class DecodedLayerRasters {
 	private val lock = SynchronizedObject()

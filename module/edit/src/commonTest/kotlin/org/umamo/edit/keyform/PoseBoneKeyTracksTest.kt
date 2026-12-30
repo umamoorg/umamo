@@ -29,9 +29,8 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 /**
- * Pins which tracks a Pose-mode key writes on while whole bones are posed: the selected bones the pose draws stand
- * where a lattice session's warps do, each kind names the bone's own tracks, the lattice and bone kinds each name
- * nothing of the other, and plain Insert Key stores what a bone holds.  The warps' side is [PoseKeyTracksTest].
+ * Tests which keyform tracks are targeted when keying posed bones in Pose mode.
+ * The warp-lattice counterpart is [PoseKeyTracksTest].
  */
 class PoseBoneKeyTracksTest {
 	private val pose = mapOf(parameterP to 0.5f)

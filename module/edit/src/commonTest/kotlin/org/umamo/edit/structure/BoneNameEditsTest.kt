@@ -23,10 +23,8 @@ import kotlin.test.assertSame
 import kotlin.test.assertTrue
 
 /**
- * Pins renaming bones by side in :edit: Flip Names swaps the side in each selected bone's name as one step, so a
- * selected pair trade names; a name with no side, an unselected bone, and a warp are left alone; ids never change;
- * with nothing to flip a notice says so and nothing is recorded; a posed bone keeps the pose it holds; and a set of
- * names is committed as one step that lists only the bones whose names changed.
+ * Tests side-based bone renaming in `:edit`: flipping side suffixes, preserving ids and held poses,
+ * and committing batch renames in a single undo step.
  */
 class BoneNameEditsTest {
 	private val armLeft = DeformerId("armA")

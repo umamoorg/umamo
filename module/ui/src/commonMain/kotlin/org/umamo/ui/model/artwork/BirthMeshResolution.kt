@@ -17,16 +17,13 @@ import org.umamo.ui.progress.ProgressLabels
 import org.umamo.ui.viewport.gizmo.mapInBalancedChunks
 
 /*
- * The birth meshes an import, an add, or a reload names, made in parallel with their count on the status
- * bar.  The bridge and the reload planner name the births (BirthMeshes.kt); this meshes them, since the
- * threads live here.
+ * Meshes pending birth meshes in parallel and reports progress to the status bar.
  */
 
 /**
- * The meshes one operation's births were fitted to, by the layer's pixels and the settings.  A mesh is in
- * the raster's own pixels, before the art is placed on the canvas, so an adjustment that only moves the
- * art - the Align and Offset rows - finds every mesh already made, and one that changes the threshold
- * meshes afresh.  Lives as long as the operation's request, which the strip's record keeps.
+ * Caches fitted birth meshes by layer raster and settings for one operation.
+ *
+ * Meshes are in raster pixels before canvas placement, so placement-only edits reuse cached meshes.
  */
 internal class BirthMeshCache {
 	private val lock = SynchronizedObject()
@@ -37,9 +34,7 @@ internal class BirthMeshCache {
 		get() = synchronized(lock) { fittedByArt.size }
 
 	/**
-	 * The fitted mesh of one birth's art: the one made before, or a new one.  The meshing runs outside the
-	 * lock so births mesh in parallel; two threads asking for the same art at once both mesh it, and the
-	 * first to finish is kept.
+	 * Returns the cached fitted mesh for [pending], or fits and caches a new one.
 	 *
 	 * @param PendingBirth pending The birth.
 	 * @return FittedArtMesh The mesher's answer for its art.
@@ -59,9 +54,7 @@ internal class BirthMeshCache {
 }
 
 /**
- * Meshes every pending birth, in parallel chunks on the caller's dispatcher, counting each on [progress].
- * A guard inside the mesher that refuses one birth leaves that drawable its quad and the rest go on; a
- * cancellation propagates.
+ * Meshes every pending birth in parallel chunks, reporting each to [progress].
  *
  * @param List<PendingBirth> pending  The births.
  * @param BirthMeshCache?    cache    The operation's cache, or null to mesh everything afresh.

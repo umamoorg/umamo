@@ -5,10 +5,8 @@ import org.umamo.runtime.model.ColorRgb
 import org.umamo.runtime.model.FormChannel
 
 /*
- * Readers over a map of lifted channel constants - the values that channel tracks collapsed to, waiting
- * to be written into their owner's static fields.  Shared by the post-import compaction pass
- * (ChannelCompaction) and the parameter-delete collapse (ParameterCrudEdits in :edit), so the two paths
- * that lift a track into a static cannot drift apart.
+ * Readers over lifted channel constants waiting to be written into their owner's static fields.
+ * Shared by ChannelCompaction and parameter-delete collapse (ParameterCrudEdits in :edit).
  */
 
 /**
@@ -43,10 +41,7 @@ fun Map<FormChannel, ChannelValue>.flagOr(channel: FormChannel, fallback: Boolea
 
 /**
  * The lifted DRAW_ORDER constant as an exact Int, or null when absent or fractional.
- *
- * A part-like owner stores its draw order in an Int slot, so a fractional constant cannot lift - rounding
- * it could reorder two siblings the track kept distinct.  Callers pair this with [hasFractionalDrawOrder]
- * to keep such a value as a track instead.
+ * Fractional values stay as tracks so rounding cannot reorder siblings.
  *
  * @return Int? The exactly-integral lifted draw order, or null.
  */

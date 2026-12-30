@@ -57,9 +57,8 @@ import kotlin.test.assertSame
 import kotlin.test.assertTrue
 
 /**
- * The synthetic documents, art, and hosts the mesh generation flow tests share: two 64 px tiles, two
- * drawables, quads over art rectangles, discs and bars of art, and a host whose strip reruns land in a
- * given scope.  A canvas is the art moved by ([ORIGIN_X], [ORIGIN_Y]), as a birth quad's is.
+ * Shared synthetic documents, rasters, and hosts for the mesh generation flow tests.  Canvas coordinates
+ * are art coordinates offset by ([ORIGIN_X], [ORIGIN_Y]).
  */
 internal object GenerateMeshFlowFixtures {
 	/** The first tile, 64 px square (64 x 32 under a bar). */
@@ -144,10 +143,10 @@ internal object GenerateMeshFlowFixtures {
 	/**
 	 * A raster painted where a predicate says so.
 	 *
-	 * @param Int                   width  The width.
-	 * @param Int                   height The height.
-	 * @param Int                   alpha  The alpha of the pixels the predicate marks.
-	 * @param (Int, Int) -> Boolean opaque Whether a pixel is opaque.
+	 * @param Int      width  The width.
+	 * @param Int      height The height.
+	 * @param Int      alpha  The alpha of the pixels the predicate marks.
+	 * @param Function opaque Whether a pixel is opaque.
 	 * @return DecodedImage The raster.
 	 */
 	fun raster(width: Int, height: Int, alpha: Int = 255, opaque: (Int, Int) -> Boolean): DecodedImage {
@@ -244,8 +243,7 @@ internal object GenerateMeshFlowFixtures {
 	}
 
 	/**
-	 * A quad over the disc art whose first corner is a vertex twice, its two triangles each using one
-	 * copy - a duplicated seam vertex, as a split mesh welded back together carries.
+	 * A quad over the disc art with its first corner duplicated, so each triangle uses one copy.
 	 *
 	 * @param DrawableId  id      The drawable.
 	 * @param AtlasTileId tileId  The tile.

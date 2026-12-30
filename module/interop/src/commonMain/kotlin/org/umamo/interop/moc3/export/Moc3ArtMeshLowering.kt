@@ -60,9 +60,7 @@ internal fun lowerArtMeshes(
 		val triangleIndices =
 			ShortArray(mesh.indices.size) { index -> mesh.indices[index].toShort() }
 
-		// -1 is the "no atlas page bound" sentinel and a moc has no way to spell it, so the write
-		// clamps to page 0.  On a multi-page rig that is the WRONG texture rather than a near miss,
-		// which is worth a notice even though the file it produces is structurally valid.
+		// MOC3 cannot represent -1 ("no atlas page"), so clamp to page 0 and report it.
 		if (drawable.texturePage < 0) {
 			noticeSink.unsupported(
 				ExportEntityCategory.Drawable,
@@ -71,9 +69,7 @@ internal fun lowerArtMeshes(
 			)
 		}
 
-		// A mask naming a drawable this export dropped has no file index to reference.  Filtering it
-		// is the only option, but doing so silently would leave the mesh rendering unclipped with
-		// nothing in the report to explain why.
+		// Drop masks referencing excluded drawables and report them.
 		val maskIndices = ArrayList<Int>(drawable.maskedBy.size)
 		val unresolvedMasks = ArrayList<String>()
 
@@ -112,7 +108,7 @@ internal fun lowerArtMeshes(
 			keyformBindingIndex = keyforms?.bindingIndex ?: 0,
 			keyforms =
 				(0 until cellCount).map { cellIndex ->
-					// THE load-bearing invariant: base + delta is the absolute parent-space position.
+					// Base + delta gives the absolute parent-space position.
 					val deltas =
 						(bundle?.cells?.getOrNull(cellIndex)?.geometry as? MeshDeltaForm)
 							?.positionDeltas
@@ -139,10 +135,7 @@ internal fun lowerArtMeshes(
 }
 
 /**
- * The drawable's constant-flag byte.
- *
- * Note bit 2 is the INVERSE of culling: the flag means "double sided", so a culled drawable clears
- * it.  Getting that backwards silently double-draws every back face.
+ * The drawable's constant-flag byte.  Bit 2 means double-sided (the inverse of culling).
  *
  * @param Drawable drawable             The drawable.
  * @param Boolean  extendedBlendEnabled Whether the target version carries the 5.3 extended-blend

@@ -12,12 +12,8 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 /**
- * Pins the keyform-authoring target: which parameter an insert would write a key on.
- *
- * It lives on the session rather than a panel's view state because it is SHARED - a keyform sheet in one
- * area has to follow the parameter picked in a parameters panel in another - and it rides the undo stack
- * like the object and mesh selections, so undoing back across a keyform edit restores the target that edit
- * was made against.
+ * Verifies the shared keyform-authoring parameter selection, which lives on the session so panels
+ * stay synchronized and undo restores the target an edit was made against.
  */
 class ParameterSelectionTest {
 	private val angleX = ParameterId("ParamAngleX")
@@ -102,8 +98,8 @@ class ParameterSelectionTest {
 	}
 
 	/**
-	 * The prune rides INSIDE the delete's history entry: redo (or a History jump to the entry) restores
-	 * the pruned target, never the dangling id the panel recorded before the delete.
+	 * The prune rides inside the delete's history entry so redo restores the pruned target rather
+	 * than the dangling id.
 	 */
 	@Test
 	fun redoOfADeleteRestoresThePrunedTarget() {

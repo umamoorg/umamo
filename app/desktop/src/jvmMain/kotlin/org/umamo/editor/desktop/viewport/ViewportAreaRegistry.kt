@@ -560,7 +560,7 @@ internal class ViewportAreaRegistry {
 	 * @param Int      width         The current area width.
 	 * @param Int      height        The current area height.
 	 * @param Function contentBounds Supplies the rectangle of the scene and content it is handed, evaluated only
-	 *   when a fit is needed.
+	 *                               when a fit is needed.
 	 * @return ViewportCamera The area's current camera.
 	 */
 	fun establishCamera(

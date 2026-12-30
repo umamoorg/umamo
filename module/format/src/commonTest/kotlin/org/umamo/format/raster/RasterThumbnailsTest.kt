@@ -8,9 +8,8 @@ import kotlin.test.assertSame
 import kotlin.test.assertTrue
 
 /**
- * The thumbnail fit every CMO3 icon takes: the longer edge fills the square, the aspect holds, the
- * art centers on the shorter axis, and the averaging runs in premultiplied space so an alpha edge
- * keeps its color.
+ * Verifies square thumbnail fitting: the longer edge fills the square, aspect ratio is preserved,
+ * the image is centered on the shorter axis, and averaging runs in premultiplied space.
  */
 class RasterThumbnailsTest {
 	private fun opaque(width: Int, height: Int, red: Int, green: Int, blue: Int): RasterImage =
@@ -60,8 +59,8 @@ class RasterThumbnailsTest {
 
 	@Test
 	fun averagingRunsInPremultipliedSpace() {
-		// One opaque red pixel and three transparent black ones average to quarter-alpha RED, not a
-		// quarter-alpha dark red: the transparent pixels contribute coverage, never color.
+		// Transparent pixels contribute coverage only, so one opaque red pixel and three
+		// transparent black pixels average to quarter-alpha red.
 		val rgba = ByteArray(2 * 2 * 4)
 		rgba[0] = 0xFF.toByte()
 		rgba[3] = 0xFF.toByte()
@@ -96,8 +95,8 @@ class RasterThumbnailsTest {
 
 	@Test
 	fun aScaleDownAveragesInPremultipliedSpace() {
-		// An opaque blue pixel beside a transparent white one halves to half-alpha BLUE: the transparent
-		// pixel's color never reaches the result.
+		// Transparent pixels contribute coverage only, so opaque blue beside transparent white
+		// averages to half-alpha blue.
 		val rgba = byteArrayOf(0, 0, 0xFF.toByte(), 0xFF.toByte(), 0xFF.toByte(), 0xFF.toByte(), 0xFF.toByte(), 0)
 		val scaled = RasterImage(2, 1, rgba).scaledTo(1, 1)
 		assertEquals(listOf(0, 0, 255, 128), pixel(scaled, 0, 0))

@@ -18,11 +18,7 @@ import kotlin.test.assertFalse
 import kotlin.test.assertIs
 import kotlin.test.assertTrue
 
-/**
- * Pins what the update check makes of GitHub's answers - a newer release, the same or an older one, none published
- * yet, an error status, no answer at all, an unreadable one - and the settings that decide when the check at launch
- * runs and what it stays quiet about.
- */
+/** Pins update-check response handling, launch scheduling, and version-skipping settings. */
 class UpdateCheckTest {
 	/**
 	 * A transport that answers every request with one response and remembers what it was asked.

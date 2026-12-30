@@ -32,8 +32,7 @@ import kotlin.test.assertTrue
 private const val LABEL_TAG = "verticalLabel"
 
 /**
- * The vertical label as drawn: its column is the line height wide and as long as the label set vertically,
- * Latin turns clockwise, and a label cut short still carries its whole text for tests and screen readers.
+ * Tests [VerticalText] column sizing, clockwise Latin rotation, and truncation reporting.
  */
 class VerticalTextRenderTest {
 	/**

@@ -8,12 +8,8 @@ import java.awt.datatransfer.DataFlavor
 import java.io.File
 
 /**
- * Whether the AWT drag carries a file list.
- *
- * Asks the transferable which flavors it offers, never for the data: a drag still in flight may not be
- * able to produce its contents yet, but it always says what it holds.  A drag Compose routed here from
- * something other than AWT has no transferable at all, which is not an error - it is a drag this target
- * does not want.
+ * Returns whether the AWT drag offers a file list flavor.  Queries flavor support instead of transfer data so
+ * in-flight drags do not fail before contents are materialized.
  *
  * @return Boolean True when the drag offers a file list.
  */
@@ -22,14 +18,8 @@ actual fun DragAndDropEvent.carriesFiles(): Boolean =
 	runCatching { awtTransferable.isDataFlavorSupported(DataFlavor.javaFileListFlavor) }.getOrDefault(false)
 
 /**
- * The absolute paths of the files an AWT drop carries.
- *
- * Reads [DataFlavor.javaFileListFlavor] directly rather than going through Compose's `dragData()`, which
- * hands back percent-encoded `file:` uris that would then have to be decoded - a step that gets non-ASCII
- * names wrong, and there is no reason to take it when AWT already offers the files themselves.
- *
- * Directories are dropped here rather than passed on: a caller would read one as a file, fail, and report
- * an unreadable file for something the rigger never claimed was one.
+ * Returns absolute paths for the regular files in an AWT drop.  Reads [DataFlavor.javaFileListFlavor] directly
+ * to avoid percent-encoding issues with non-ASCII names in `file:` URIs, and filters out directories.
  *
  * @return List The dropped files' absolute paths, in the order AWT reported them.
  */

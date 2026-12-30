@@ -39,10 +39,8 @@ import org.umamo.ui.workspace.sidebar.SidebarState
 internal fun builtInSidebarRegistry(): SidebarRegistry = SidebarRegistry().also { registry -> registerBuiltInSidebar(registry) }
 
 /**
- * Provides what a sidebar reads around [content], as the shell provides it: an empty command registry and the
- * default keymap, [registry], chrome defaults with the sidebar open, the model as [session] publishes it, the
- * session, and the session-backed selection and mode handles.  [extra] adds the locals a case needs beyond those,
- * such as the density, the settings, the UI language, or the scrub-cancel seam.
+ * Provides what a sidebar reads around [content], matching the shell's locals.  [extra] supplies any
+ * additional locals a test needs (density, settings, UI language, or scrub-cancel seam).
  *
  * @param EditorSession   session  The session the sidebar reads and writes.
  * @param SidebarRegistry registry The window's registry.

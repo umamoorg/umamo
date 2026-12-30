@@ -15,10 +15,7 @@ private const val DELEGATE_KEPT = "kept"
 /** The prefix of the probe's report that it could not run, followed by the reason. */
 private const val PROBE_SKIPPED = "skip: "
 
-/**
- * The second process [MacAppDelegateTest] runs: starts AWT and then GLFW in the order the editor does, and reports
- * on stdout whether AWT's NSApplication delegate is the delegate afterwards.
- */
+/** Child process run by [MacAppDelegateTest] to check that AWT's NSApplication delegate survives GLFW startup. */
 object MacAppDelegateProbe {
 	/**
 	 * Runs the probe and prints its one-line report.
@@ -42,7 +39,7 @@ object MacAppDelegateProbe {
 			return PROBE_SKIPPED + "a headless JVM has no AWT application delegate"
 		}
 
-		// Desktop starts AWT's toolkit, which installs the JDK's ApplicationDelegate, as the editor's main does.
+		// Desktop starts AWT's toolkit and installs the JDK's ApplicationDelegate.
 		Desktop.getDesktop()
 		val awtDelegate = currentAppKitDelegate()
 
@@ -56,7 +53,7 @@ object MacAppDelegateProbe {
 			return PROBE_SKIPPED + "no GL context: ${context.failureReason()}"
 		}
 
-		// The restore runs on the AppKit thread without the caller waiting, so give it a moment to land.
+		// The restore runs asynchronously on the AppKit thread.
 		val deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(5)
 
 		while (currentAppKitDelegate() != awtDelegate && System.nanoTime() < deadline) {
@@ -68,12 +65,10 @@ object MacAppDelegateProbe {
 }
 
 /**
- * The viewport's GLFW must leave AWT's NSApplication delegate in place, since that delegate is how a file opened
- * from Finder and the Dock's Quit reach a running Umamo.  Runs in a process of its own: the editor always starts AWT
- * before GLFW, and a test JVM whose other tests have already started GLFW cannot start AWT afterwards.  macOS only.
+ * Verifies GLFW leaves AWT's NSApplication delegate intact for Finder opens and Dock quits.  Runs in a subprocess
+ * because GLFW cannot precede AWT in the same JVM (macOS only).
  */
 class MacAppDelegateTest {
-	/** The delegate AWT installed is the delegate again once the offscreen context has started GLFW. */
 	@Test
 	fun theOffscreenContextLeavesTheAwtDelegateInPlace() {
 		if (!isMacOs()) {

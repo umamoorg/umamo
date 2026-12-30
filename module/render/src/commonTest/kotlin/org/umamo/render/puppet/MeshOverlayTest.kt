@@ -10,8 +10,8 @@ import kotlin.test.assertSame
 import kotlin.test.assertTrue
 
 /**
- * Pins the overlay value's self-consistency contract (what a producer must get right, and what throws
- * when it does not) and the classic palette's correspondence to the settings defaults.
+ * Verifies [MeshOverlayMesh] validation rules and that [MeshOverlayPalette.Classic] matches the
+ * default overlay colors.
  */
 class MeshOverlayTest {
 	private val drawableId = DrawableId("quad")

@@ -108,7 +108,7 @@ class GpuSkinValidationTest {
 	fun aGluedSkinnedStripWeldsOnTopOfItsBlend() {
 		requireHeadlessGl("[gpu-skin-glue]")
 		val strip = wholeStrip()
-		// The anchor carries NO indices: it draws nothing and exists only as a weld partner, far from the strip.
+		// The anchor carries no indices: it draws nothing and exists only as a weld partner, far from the strip.
 		val anchorQuad = skinRigDrawable(anchorId, BONE_RIG_CAGE, SKIN_RIG_CAGE_RESTS.copyOf())
 		val anchorMesh = anchorQuad.mesh!!
 		val anchor = anchorQuad.copy(mesh = DrawableMesh(anchorMesh.positions, anchorMesh.localPositions, anchorMesh.uvs, IntArray(0)))

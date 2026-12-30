@@ -30,7 +30,7 @@ class MidiControlTest {
 		}
 	}
 
-	/** A setting written by hand or by a later build reads as no control rather than a wrong one. */
+	/** Malformed or unknown specs read as null. */
 	@Test
 	fun aSpecNamingNoControlReadsAsNull() {
 		val malformed =

@@ -23,13 +23,12 @@ private class AnchorPress {
 }
 
 /**
- * The click on a popup's anchor (a chip face, a menu-bar label, a swatch), used in place of a plain
- * clickable so the anchor toggles its popup.  A press on the anchor of an open popup closes it, and only
- * a press on the anchor of a closed one runs [onClick].
+ * Toggle click modifier for a popup anchor: a press while the popup is open closes it, and only a press while
+ * closed runs [onClick].
  *
  * @param Boolean                   expanded          Whether the anchor's popup is showing.
  * @param MutableInteractionSource? interactionSource The hover and press source the anchor's face reads, or
- *   null for none.
+ *                                                    null for none.
  * @param Indication?               indication        The press and hover indication, or null for none.
  * @param Boolean                   enabled           When false, clicks are inert.
  * @param Function                  onClick           Called on a click whose press landed while the popup was closed.

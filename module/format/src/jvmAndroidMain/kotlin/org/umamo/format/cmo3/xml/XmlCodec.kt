@@ -8,12 +8,10 @@ import java.io.ByteArrayInputStream
 import java.io.ByteArrayOutputStream
 
 /**
- * Parses and emits the serialized model XML (main.xml) using the editor's exact JDOM backend.
+ * Parses and emits main.xml using the official editor's JDOM format.
  *
- * Matches the editor's writer: XMLOutputter + Format.getPrettyFormat() with indent "" and
- * TextMode TRIM (line separator "\r\n", UTF-8).  Using JDOM 1.1.3 with the same Format reproduces
- * main.xml byte-for-byte across the whole corpus; this class centralises that contract so every
- * emit path (generic round-trip and the typed model) shares one formatter.
+ * Uses `Format.getPrettyFormat()` with empty indent and `TextMode.TRIM` (CRLF, UTF-8) via
+ * JDOM 1.1.3 so decompressed main.xml matches the editor byte-for-byte across the corpus.
  *
  * @see <a href="https://docs.umamo.org/format/CMO3.md">CMO3.md §3 Payload: main.xml</a>
  */

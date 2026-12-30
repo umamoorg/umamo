@@ -82,22 +82,14 @@ internal suspend fun PointerInputScope.objectGizmoPointerLoop(
 			}
 
 			if (operator != null) {
-				// MODAL transform: the shared controller drives every captured drawable over the
-				// shared pivot and swallows every event (stale discard, virtual-pointer drive,
-				// cursor wrap, RMB-cancel / LMB-confirm).
+				// Modal transform: consumes all events for the captured gesture.
 				gesture.lastPointer = gesture.modalController.handleEvent(event, change, modalTransform, activeCamera, size, gesture.areaScreenOrigin)
 			} else if (tool is ActiveSelectTool.Circle) {
-				// CIRCLE SELECT: the shared controller paints drawables by centroid, previews the
-				// stroke through the GPU tint, and consumes every event; see
-				// MarqueeSelectController.handleCircleEvent.
+				// Circle select: consumes all events while painting or erasing.
 				marquee.handleCircleEvent(event, change, tool.radiusPx, activeCamera, size)
 			} else {
-				// CLICK PICK AND BOX SELECT, armed (Blender's B) or not: the flow shared with the Edit
-				// overlay and the UV editor - a drag boxes (Shift adds), a sub-threshold release is the
-				// click pick (replace / toggle / Alt overlap) or, armed, just disarms, and
-				// Shift+RightClick places the 2D cursor.  Only primary-driven events and right-clicks are
-				// consumed, so middle-drag pan and wheel zoom fall through to the navigation layer.  The deformer
-				// hover follows the same events first, so the lattice or bone a click would take lights up before it.
+				// Click pick and box select; middle-drag pan and wheel zoom fall through.
+				// Track deformer hover first so the target highlights before click.
 				deformerHover.track(event, change)
 				objectPick.handleEvent(event, change, tool is ActiveSelectTool.BoxArmed, activeCamera, size)
 			}

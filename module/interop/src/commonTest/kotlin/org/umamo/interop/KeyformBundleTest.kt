@@ -14,15 +14,10 @@ import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 /**
- * The shared re-bundler's contract, and in particular the two [OutOfSpanPolicy] branches.
+ * Tests the shared keyform re-bundler and both [OutOfSpanPolicy] branches.
  *
- * The out-of-span case is the one worth pinning: a channel keyed over a NARROWER span than the union
- * cannot be placed in the bundled grid without inventing values at the keys it never covered.  CMO3
- * declines the whole owner; MOC3 cannot, because a MOC3 object with no keyform produces a file the
- * runtime will not load, so it drops that one channel to its static instead.  Both branches are
- * exercised here because each caller only ever reaches its own - `Cmo3KeyformLowering` never passes
- * DemoteChannel and `Moc3KeyformLowering` never passes RejectOwner - so neither format's own gates
- * can catch a regression in the other's policy.
+ * Covers both `RejectOwner` (used by CMO3) and `DemoteChannel` (used by MOC3) directly since each
+ * caller exercises only one policy.
  */
 class KeyformBundleTest {
 	private val angleX = ParameterId("ParamAngleX")
@@ -64,7 +59,7 @@ class KeyformBundleTest {
 
 	private val statics = mapOf(FormChannel.OPACITY to ChannelValue.Scalar(1f))
 
-	/** Geometry spanning -30..30 with a channel keyed only over the NARROWER -10..10. */
+	/** Geometry spanning -30..30 with a channel keyed only over -10..10. */
 	private fun outOfSpanInputs(): Pair<KeyformGrid<Float>, ChannelGrids> =
 		geometry(floatArrayOf(-30f, 0f, 30f)) to
 			ChannelGrids(mapOf(FormChannel.OPACITY to track(floatArrayOf(-10f, 0f, 10f))))
@@ -109,15 +104,13 @@ class KeyformBundleTest {
 			bundle.demotedChannels,
 			"the dropped channel is named, with why",
 		)
-		// Every cell falls back to the static rather than to an invented interpolation.
+		// Every cell falls back to the static value.
 		assertTrue(bundle.cells.isNotEmpty(), "the bundle has cells")
 		assertTrue(
 			bundle.cells.all { cell -> cell.channels[FormChannel.OPACITY] == statics.getValue(FormChannel.OPACITY) },
 			"a demoted channel reads its static in every cell",
 		)
-		// The union is BOTH sets of keys (-30, -10, 0, 10, 30): the geometry refines onto all five
-		// because they fall inside its own span, which is precisely why the narrower channel cannot -
-		// it would have to invent values at -30 and 30.  Demoting it does not shrink the grid.
+		// Demoting the channel does not shrink the union axis.
 		assertEquals(5, bundle.cells.size, "the union keeps every key from both sides")
 		assertEquals(
 			listOf(-30f, -10f, 0f, 10f, 30f),
@@ -127,9 +120,8 @@ class KeyformBundleTest {
 	}
 
 	/**
-	 * Geometry that stores both keys of a pair the evaluator cannot tell apart keeps both in the bundle,
-	 * and a channel keyed on a subset of that axis refines onto it.  This is the shape an imported rig
-	 * has: every track of an object starts on the object's one grid.
+	 * Geometry storing a near-coincident key pair keeps both keys in the bundle, and a channel keyed
+	 * on a subset refines onto it.
 	 */
 	@Test
 	fun aNearKeyPairTheGeometryStoresIsBundledWithBothKeys() {
@@ -152,8 +144,7 @@ class KeyformBundleTest {
 	}
 
 	/**
-	 * A channel key within the snap tolerance of a geometry key is that key met again, and never
-	 * displaces it: the geometry is what must refine onto the union.
+	 * A channel key within snap tolerance of a geometry key does not displace the geometry key.
 	 */
 	@Test
 	fun aChannelKeyNeverDisplacesAGeometryKeyItCoincidesWith() {
@@ -167,8 +158,7 @@ class KeyformBundleTest {
 	}
 
 	/**
-	 * A near pair only a channel stores still merges to one key.  The geometry could not take the
-	 * second, so keeping both would cost the whole owner where merging costs that one channel.
+	 * A near-coincident key pair appearing only in a channel merges to one key and demotes that channel alone.
 	 */
 	@Test
 	fun aNearKeyPairOnlyAChannelStoresCostsThatChannelAlone() {
@@ -193,9 +183,8 @@ class KeyformBundleTest {
 	}
 
 	/**
-	 * A channel keyed past the geometry's own span gives way to it.  The geometry has no form to hold out
-	 * there, so the channel falls to its static and its keys stay out of the grid, while the geometry and
-	 * a later channel it can carry stay keyed.  Rejecting the owner is the other policy's answer.
+	 * Under [OutOfSpanPolicy.DemoteChannel], a channel extending past the geometry span is demoted
+	 * without dropping other channels or the owner.
 	 */
 	@Test
 	fun aChannelTheGeometryCannotCarryIsDemotedAlone() {
@@ -289,17 +278,15 @@ class KeyformBundleTest {
 				requireGeometry = true,
 				outOfSpanPolicy = OutOfSpanPolicy.DemoteChannel,
 			)
-		// Not demotable: a warp or rotation with keyed channels but no lattice has nothing to write.
+		// Geometry-less owners cannot be demoted when geometry is required.
 		assertTrue(result is KeyformBundleResult.Unrepresentable, "geometry-less is an error when required")
 	}
 
 	/**
-	 * An AXIS-LESS channel track still carries its value, and that value beats the owner's static.
+	 * An axis-less channel track overrides the owner's static default.
 	 *
-	 * A track can be a single cell with no axes - an authored constant that was never lifted into the
-	 * static - and the static in that state still holds an untouched default.  The early return for
-	 * "no keys anywhere" used to fill channels straight from the statics, which silently replaced every
-	 * such value; a MOC3 export of an uncompacted import wrote 1.0 opacity over an authored 0.66.
+	 * Regression test: the early return for "no keys anywhere" previously filled channels from
+	 * statics, causing an uncompacted MOC3 export to write 1.0 opacity over an authored 0.66.
 	 */
 	@Test
 	fun anAxisLessChannelTrackBeatsTheStatic() {
@@ -324,7 +311,7 @@ class KeyformBundleTest {
 		)
 	}
 
-	/** Guards the interpolator the other cases lean on, so a failure there reads as its own cause. */
+	/** Smoke check for [ChannelValueInterpolator] used by the tests above. */
 	@Test
 	fun channelValueInterpolatorBlendsScalars() {
 		val blended = ChannelValueInterpolator.interpolate(ChannelValue.Scalar(0f), ChannelValue.Scalar(10f), 0.25f)

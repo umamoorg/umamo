@@ -7,9 +7,8 @@ import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 /**
- * Pins [gestureAffine] to [applyOperator]: the affine a whole object moves by is exactly what the operator does to
- * every point of it, for a Grab, a Scale, and a Rotate about an off-origin pivot.  Also pins the Scale of a group that
- * scales by one number: it keeps its proportions under an axis lock, which only keeps its origin's travel to the axis.
+ * Verifies that [gestureAffine] matches [applyOperator] for Grab, Scale, and Rotate, and that
+ * uniform-scale groups preserve proportions under axis locks.
  */
 class GestureAffineTest {
 	/**

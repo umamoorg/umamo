@@ -1,24 +1,20 @@
 package org.umamo.format.uma
 
 /**
- * The domain entry kinds this reader understands, each with the schema version it reads and writes
- * (docs/format/UMA.md §3.2).
- *
- * The wire name is the stable identifier a manifest record's `kind` carries and the one thing a reader
- * dispatches on; the enum constant's own name never reaches a file, so renaming one changes nothing on
- * disk.  An entry whose kind is not listed here, or whose `minVersion` is above [version], is preserved
- * byte for byte rather than read.
+ * The domain entry kinds this reader understands and the schema version it reads and writes
+ * (docs/format/UMA.md §3.2).  Entries with an unknown kind or `minVersion` above [version] are
+ * preserved byte for byte.
  *
  * @property String  wireName    The manifest `kind` value.
  * @property String  defaultPath Where a writer puts a new entry of this kind.  A read entry keeps the
- *   path its file gave it.
+ *                               path its file gave it.
  * @property Int     version     The schema version this reader understands and this writer emits.
  * @property Int     minVersion  The `minVersion` this writer declares: the oldest schema version a reader
- *   may treat the entry as.
+ *                               may treat the entry as.
  * @property Boolean required    Whether understanding the entry is necessary to interpret or edit the
- *   document at all.
+ *                               document at all.
  * @property String? bufferPath  The buffer entry this kind owns for its bulk arrays, or null when it has none
- *   (UMA §4.9: an entry's accessors name only buffers it owns, and no two entries share one).
+ *                               (UMA §4.9: an entry's accessors name only buffers it owns, and no two entries share one).
  */
 public enum class UmaEntryKind(
 	public val wireName: String,

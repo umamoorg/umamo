@@ -17,10 +17,8 @@ import java.io.File
 import java.util.Locale
 
 /*
- * The mesh subcommand: run the art mesher over a source artwork document's layers and show what it
- * made - per-layer counts, triangle quality, and timing on stdout and in mesh.txt, the run's smallest
- * angles in 5-degree buckets, and with --preview a wireframe picture of each mesh over its art.  The mesher's standalone inspection surface, beside
- * the editor's own Generate Mesh from Art command (mesh.generateFromArt).
+ * The `mesh` subcommand runs the art mesher over source artwork layers, prints per-layer stats and
+ * an angle histogram to stdout and `mesh.txt`, and optionally writes wireframe previews with `--preview`.
  */
 
 /** The report's histogram bucket width, degrees. */
@@ -45,8 +43,8 @@ private val SETTING_OPTIONS =
 /**
  * Runs `mesh <file> [<directory>] [options]`.
  *
- * Output lands in a NEW subdirectory named after the input with a `-mesh` suffix, created under the
- * given directory (default: the input file's own directory).
+ * Output lands in a new `<input>-mesh` subdirectory under the given directory (defaulting to the
+ * input file's directory).
  *
  * @param List arguments The subcommand's arguments.
  * @return Int The exit code; 1 when the mesher withheld a mesh after a failed structural check.

@@ -20,11 +20,8 @@ import org.umamo.ui.viewport.gizmo.drawOwnedModalTransformHud
 import org.umamo.ui.viewport.gizmo.drawSelectToolAffordances
 
 /**
- * Draws the Object overlay's gesture chrome: the rubber band, the armed select tool's affordance, and the
- * modal HUD.  The pointer, the marquee corners, the capture, and the axis constraint are read HERE, in the
- * draw phase, never while the overlay composes - so a pointer move or a mid-gesture axis change redraws
- * this layer without recomposing anything.  The axis arrives as a State holder because it is read only for
- * the gesture this area owns.  What Object mode draws over the puppet beyond the chrome joins this file.
+ * Draws the Object overlay's gesture chrome: rubber band, armed select tool affordance, and modal HUD.
+ * Dynamic state is read here during the draw phase to avoid recomposing on pointer moves.
  *
  * @param MarqueeSelectController<Selection>                  marquee         The area's box / circle machinery.
  * @param ModalGestureState<ObjectGesture, MeshRestPositions> gesture         The area's modal gesture state.
@@ -51,8 +48,7 @@ internal fun DrawScope.drawObjectGizmoChrome(
 	// The box rubber-band.
 	drawRubberBand(marquee.boxStart, marquee.boxCurrent, style)
 
-	// Armed select-tool affordances (Blender B / C), shared chrome with the Edit gizmo.  Only the arming area
-	// draws them - the latch is session-global, every split viewport draws.
+	// Armed select-tool affordances; only the arming area draws them.
 	drawSelectToolAffordances(
 		tool = ownedSelectTool,
 		pointer = gesture.lastPointer,
@@ -62,9 +58,7 @@ internal fun DrawScope.drawObjectGizmoChrome(
 		crosshairCursor = LocalUmamoCursors.crosshair,
 	)
 
-	// Modal transform HUD, shared chrome with the Edit gizmo (see drawModalTransformHud).  Only the initiating
-	// area draws it: the capture exists solely in the overlay whose area the operator latch names, so its
-	// presence IS the ownership gate.
+	// Only the initiating area draws modal chrome; capture presence gates ownership.
 	drawOwnedModalTransformHud(
 		owned = hudOperator != null,
 		pivotWorld = gesture.capture?.transform?.anchor,

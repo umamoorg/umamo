@@ -72,8 +72,8 @@ enum class RailContentSide {
 }
 
 /**
- * A vertical rail of labelled tabs, read down the column ([VerticalText]): Blender's sidebar tabs.  Tabs
- * never take focus, so selecting one leaves the keyboard where it was.
+ * A vertical rail of labelled tabs, read down the column ([VerticalText]).  Tabs never take focus, so
+ * selecting one leaves the keyboard where it was.
  *
  * The rail paints no background and leaves no inset on the content's side: the caller paints the strip it
  * sits in, or none for tabs floating over a work surface, and chooses how far the tabs stand from the content.
@@ -86,7 +86,7 @@ enum class RailContentSide {
  * @param Dp              maxLabelLength The longest a label runs before it is cut short and shown whole in a tooltip.
  * @param Color           tabFill        A tab's fill, or Unspecified for the panel background.
  * @param Color           selectedFill   The selected tab's fill, the color of the content it switches, or Unspecified for
- *   the header background.
+ *                                       the header background.
  * @param Color           tabBorder      A tab's hairline border when not selected, or Unspecified for none.
  * @param Color           selectedBorder The selected tab's hairline border, or Unspecified for none.
  */
@@ -180,7 +180,7 @@ private fun RailTab(
 					.clip(shape)
 					.background(fill, shape)
 					.then(outline)
-					// NOT focusable: a tab click must leave the keyboard with the shell root, or every shortcut
+					// Not focusable: a tab click must leave the keyboard with the shell root, or every shortcut
 					// dies until something focusable is clicked again.
 					.focusProperties { canFocus = false }
 					.selectable(

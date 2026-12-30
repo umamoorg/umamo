@@ -7,8 +7,7 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 /**
- * Pins the track sheet's domain model - the one place a horizontal domain appears, and therefore the whole
- * reason the keyform sheet and a future time-based dope sheet can share the same widgets.
+ * Verifies the track sheet's horizontal domain mapping, ticks, row flattening, mark summary, and viewport window math.
  */
 class TrackAxisTest {
 	/** A value maps to its proportional position, and the mapping inverts. */
@@ -22,12 +21,7 @@ class TrackAxisTest {
 		assertEquals(-30f, axis.valueAt(0f))
 	}
 
-	/**
-	 * A degenerate axis maps everything to the middle rather than dividing by zero.
-	 *
-	 * A parameter whose min equals its max is not animatable but still renders a row, and a NaN sweeping
-	 * through the layout would take the whole panel with it.
-	 */
+	/** A degenerate axis maps every value to 0.5 to avoid dividing by zero. */
 	@Test
 	fun aDegenerateAxisDoesNotDivideByZero() {
 		val axis = TrackAxis(5f, 5f)
@@ -36,7 +30,7 @@ class TrackAxisTest {
 		assertTrue(axis.fractionOf(0f).isFinite())
 	}
 
-	/** An out-of-range value maps outside 0..1 rather than being clamped, so it stays detectable. */
+	/** Out-of-range values map outside 0..1 without clamping so they stay detectable. */
 	@Test
 	fun outOfRangeStaysOutOfRange() {
 		val axis = TrackAxis(0f, 10f)
@@ -44,14 +38,14 @@ class TrackAxisTest {
 		assertTrue(axis.fractionOf(15f) > 1f)
 	}
 
-	/** Ticks land on human-readable steps that scale with the domain, not a fixed count. */
+	/** Ticks land on readable steps scaled to the domain. */
 	@Test
 	fun ticksUseAReadableStep() {
 		assertEquals(listOf(-30f, -20f, -10f, 0f, 10f, 20f, 30f), TrackAxis(-30f, 30f).ticks())
 		assertEquals(listOf(-1f, -0.5f, 0f, 0.5f, 1f), TrackAxis(-1f, 1f).ticks())
 	}
 
-	/** A degenerate axis yields one tick instead of spinning. */
+	/** A degenerate axis yields a single tick and terminates. */
 	@Test
 	fun degenerateTicksTerminate() {
 		assertEquals(listOf(5f), TrackAxis(5f, 5f).ticks())
@@ -94,7 +88,7 @@ class TrackAxisTest {
 		)
 	}
 
-	/** Depth and the chevron flags come from the tree, not from the caller. */
+	/** Depth and expandability flags come from the tree structure. */
 	@Test
 	fun flatteningReportsDepthAndExpandability() {
 		val tree = listOf(TrackRow(key = "owner", label = "Owner", children = listOf(TrackRow(key = "leaf", label = "Leaf"))))
@@ -124,13 +118,7 @@ class TrackAxisTest {
 		assertEquals(listOf(-30f, 0f, 30f), summarizedMarks(row).map { mark -> mark.position })
 	}
 
-	/**
-	 * Summary marks are renumbered to their ordinal within the summary.
-	 *
-	 * The winner's own ordinal is meaningless across the group - two channels keyed at one value can hold
-	 * different ordinals - whereas a summary ordinal is a stable name the owner maps back to the whole set
-	 * of keys the mark stands for.
-	 */
+	/** Summary marks are renumbered sequentially by ascending position. */
 	@Test
 	fun summaryMarksAreRenumberedByPosition() {
 		val row =
@@ -217,12 +205,7 @@ class TrackAxisTest {
 		)
 	}
 
-	/**
-	 * A drag is bounded by the AXIS, not by neighbouring marks.
-	 *
-	 * Neighbours stopped being walls when keys gained the ability to cross: the grid re-sorts and permutes
-	 * its cells to match, so clamping here would refuse a gesture the model accepts.
-	 */
+	/** A drag is bounded by the axis so keys can cross each other. */
 	@Test
 	fun dragBoundsSpanTheAxis() {
 		assertEquals(-30f..30f, dragBoundsOf(TrackAxis(-30f, 30f)))
@@ -243,12 +226,7 @@ class TrackAxisTest {
 		assertEquals(TrackAxis(-15f, 15f), TrackWindow(0.25f, 0.75f).axisOver(full))
 	}
 
-	/**
-	 * The same window over two unrelated ranges lands at the same SCREEN positions.
-	 *
-	 * The reason the window is normalized: a linked pad shows two parameters at once, and a shared
-	 * absolute window would overshoot the narrower one entirely.
-	 */
+	/** A normalized window maps different parameter ranges to matching screen positions. */
 	@Test
 	fun oneWindowKeepsTwoDomainsInStep() {
 		val window = TrackWindow(0.25f, 0.75f)
@@ -259,7 +237,7 @@ class TrackAxisTest {
 		assertEquals(wide.fractionOf(0f), narrow.fractionOf(0.5f), 1e-5f, "both sit at the same screen x")
 	}
 
-	/** Zooming holds the anchor under the pointer rather than drifting toward the center. */
+	/** Zooming keeps the anchor point fixed under the pointer. */
 	@Test
 	fun zoomingHoldsItsAnchor() {
 		val zoomed = TrackWindow.Full.zoomedBy(0.5f, focus = 0.25f)
@@ -267,7 +245,7 @@ class TrackAxisTest {
 		assertEquals(0.25f, zoomed.start + zoomed.span * 0.25f, 1e-5f, "the anchored domain point stays put")
 	}
 
-	/** Zooming out near an end walks the window inward instead of running off the domain. */
+	/** Zooming out near an edge shifts the window inward to stay inside the domain. */
 	@Test
 	fun zoomingOutStaysInsideTheDomain() {
 		val atEnd = TrackWindow(0.9f, 1f)
@@ -283,13 +261,7 @@ class TrackAxisTest {
 		assertEquals(TrackWindow.MIN_SPAN, TrackWindow.Full.zoomedBy(1e-9f, focus = 0.5f).span, 1e-6f)
 	}
 
-	/**
-	 * Panning keeps the span and stops at either end of the domain.
-	 *
-	 * Compared with a tolerance rather than by value: the window is carried as two floats, so re-anchoring
-	 * it lands an ULP off by construction.  Asserting equality here would be asserting that float addition
-	 * is exact, which is a different (and false) claim than the one this test is about.
-	 */
+	/** Panning keeps the span and clamps at both ends of the domain. */
 	@Test
 	fun panningKeepsTheSpanAndStopsAtTheEnds() {
 		val window = TrackWindow(0.4f, 0.6f)
@@ -309,11 +281,7 @@ class TrackAxisTest {
 		assertEquals(TrackWindow.Full, TrackWindow.Full.pannedToShow(0f, 1f))
 	}
 
-	/**
-	 * Tick labels ROUND to two decimals rather than truncate: the axis generates ticks by repeated float
-	 * addition, so a 0.2-step tick arrives as 0.59999996 - truncation labeled it "0.59" beside 0.2 and
-	 * 0.4, and negative ticks truncated the other way.
-	 */
+	/** Tick labels round to two decimals to hide accumulated float error from repeated addition. */
 	@Test
 	fun tickLabelsRoundInsteadOfTruncating() {
 		assertEquals("0.6", defaultTickLabel(0.59999996f), "accumulated float error rounds up to the meant tick")

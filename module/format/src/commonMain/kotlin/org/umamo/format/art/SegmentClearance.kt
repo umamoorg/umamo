@@ -5,16 +5,16 @@ import kotlin.math.floor
 
 /*
  * The two exact checks an outline chord must pass before the mesher trusts it, both against the
- * full-resolution pixels rather than the downsampled field.
+ * full-resolution pixels.
  *
- * CLEARANCE: every opaque pixel SQUARE stays at least the required distance from the chord, measured
+ * Clearance: every opaque pixel square stays at least the required distance from the chord, measured
  * as true Euclidean distance between the segment and the unit square.  Only pixels within the
  * chord's dilated band are visited.
  *
- * CAP: no opaque pixel CENTER lies inside a polygon - the polygon between a chord and the stretch of
- * dense ring it replaces.  Clearance alone cannot rule this out: a chord bridging a concave stretch
- * can swallow a whole speck far from every pixel it passes, and even-odd classification would then
- * erase the speck.  Counted by scanlines through pixel-center rows, even-odd.
+ * Cap: no opaque pixel center lies inside a polygon (the polygon between a chord and the stretch of
+ * dense ring it replaces).  Clearance alone cannot rule this out: a chord bridging a concave stretch
+ * can swallow a speck far from every pixel it passes, and even-odd classification would erase it.
+ * Counted by scanlines through pixel-center rows, even-odd.
  */
 
 /**

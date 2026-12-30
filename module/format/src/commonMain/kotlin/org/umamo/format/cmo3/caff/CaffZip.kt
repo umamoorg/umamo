@@ -12,13 +12,11 @@ import org.umamo.format.binary.inflateRawDeflate
 import kotlin.time.Clock
 
 /**
- * The single-entry zip framing CAFF wraps FAST/SMALL blobs in.
+ * Single-entry partial ZIP framing used by CAFF FAST/SMALL blobs.
  *
- * A CAFF compressed blob is a PARTIAL zip stream holding one entry named "contents": a local file
- * header, a raw DEFLATE payload, a data descriptor, and then the end of the blob.  It carries no
- * central directory and no EOCD — measured on the corpus, not assumed (CMO3.md §1 has the byte
- * layout and the evidence).  So this is not `ZipOutputStream` output and cannot be produced by it:
- * that class always appends both records on close.  The framing is pure byte manipulation instead.
+ * Each blob holds one entry named `"contents"`: local file header, raw DEFLATE payload, and data
+ * descriptor, with no central directory or EOCD (CMO3.md §1).  `ZipOutputStream` always emits both
+ * trailing records on close, so framing is handled directly.
  *
  * @see <a href="https://docs.umamo.org/format/CMO3.md">CMO3.md §1 Compression</a>
  */
@@ -26,19 +24,15 @@ internal object CaffZip {
 	// CMO3: the compressed blob is a single-entry zip stream; the entry is always named "contents".
 	private val ENTRY_NAME = "contents".encodeToByteArray()
 
-	// ZIP: general-purpose flags.  Bit 3 (0x08) says the CRC and sizes follow in a data descriptor
-	// rather than the local header; bit 11 (0x0800) declares the name UTF-8.  The editor sets both
-	// (measured: 0x0808), so a real .cmo3 carries zeroed sizes up front — a reader that trusts them
-	// reads nothing.
+	// ZIP: general-purpose flags.  Bit 3 (0x08) defers CRC/sizes to the data descriptor (zeroed in the
+	// local header); bit 11 (0x0800) marks the entry name UTF-8.  The editor sets both (0x0808).
 	private const val FLAGS = ZipRecords.FLAG_DATA_DESCRIPTOR or ZipRecords.FLAG_UTF8_NAME
 
 	/**
 	 * Inflates a single-entry CAFF zip stream back to the raw payload.
 	 *
-	 * Reads only what the framing guarantees: the local header's name/extra lengths locate the
-	 * payload, and the DEFLATE stream ends itself.  The sizes in the local header are ignored because
-	 * the editor zeroes them (flag bit 3); the real ones are in the trailing data descriptor, which is
-	 * data the inflater simply stops before.
+	 * Uses only the local header's name/extra lengths to locate the payload and ignores its zeroed
+	 * size fields (flag bit 3); the trailing data descriptor provides the inflation cap.
 	 *
 	 * @param ByteArray zipStream The full zip stream bytes (already de-obfuscated).
 	 * @return ByteArray The decompressed "contents" payload.
@@ -57,17 +51,8 @@ internal object CaffZip {
 	}
 
 	/**
-	 * The uncompressed size the blob's trailing data descriptor declares, else [Int.MAX_VALUE].
-	 *
-	 * This is the only output bound the format offers.  The CAFF file table's storedSize delimits the
-	 * INPUT — compressed bytes — and says nothing about how far they inflate: the corpus blobs expand
-	 * 3.5x to 6.7x, but DEFLATE reaches ~1000:1, so a crafted entry could otherwise balloon toward
-	 * gigabytes in memory before anyone notices.  A blob ends at its data descriptor (CMO3.md §1 has
-	 * the measured layout and the per-sample numbers), and that record's usize field is exactly the
-	 * bound wanted.
-	 *
-	 * Treated as a cap, never a promise: a descriptor that lies truncates only its own entry, and
-	 * anything unrecognizable falls back to unbounded rather than corrupting an otherwise valid read.
+	 * Returns the uncompressed size from the trailing data descriptor as an inflation cap, or
+	 * [Int.MAX_VALUE] when no usable descriptor is present.
 	 *
 	 * @param ByteReader reader The full blob, little-endian.
 	 * @return Int The declared uncompressed size, or Int.MAX_VALUE when no usable descriptor is found.
@@ -85,9 +70,7 @@ internal object CaffZip {
 			return Int.MAX_VALUE
 		}
 
-		// ZIP: data descriptor @ +0x0C uncompressed size.  Zero is what the LOCAL header carries, so a
-		// zero here reads as "not really a descriptor"; past Int range needs zip64 and cannot be a
-		// ByteArray length anyway.  Both fall back rather than truncate.
+		// ZIP: data descriptor @ +0x0C uncompressed size; treat 0 or >Int.MAX_VALUE as unusable.
 		val declared = reader.u32(descriptorStart + 12)
 
 		return if (declared in 1..Int.MAX_VALUE.toLong()) declared.toInt() else Int.MAX_VALUE
@@ -99,8 +82,8 @@ internal object CaffZip {
 	 * @param ByteArray contents    The raw payload to compress.
 	 * @param Int       level       DEFLATE level (CompressOption.zipLevel).
 	 * @param Int       dosDateTime The MS-DOS modification stamp: date in the high 16 bits, time in the
-	 *                            low 16.  Defaults to the local wall clock, which is what the editor
-	 *                            writes; injectable so tests can assert on the emitted bytes.
+	 *                              low 16.  Defaults to the local wall clock, which is what the editor
+	 *                              writes; injectable so tests can assert on the emitted bytes.
 	 * @return ByteArray The zip stream bytes (before any obfuscation).
 	 */
 	fun zipSingle(contents: ByteArray, level: Int, dosDateTime: Int = currentDosDateTime()): ByteArray {
@@ -134,20 +117,12 @@ internal object CaffZip {
 		out.writeIntLe(deflated.size)
 		out.writeIntLe(contents.size)
 
-		// Ends here — no central directory, no end-of-central-directory record.  That is not an
-		// omission, it is what a CAFF blob measurably is: de-obfuscating the corpus sample finds one
-		// PK\x03\x04 and one PK\x07\x08, and zero of either record (CMO3.md §1).  Re-emitting without
-		// them reproduces the original's exact file size, which is the same fact from the other side.
-		// Writing them would append 76 bytes the format does not carry, growing the file on each save
-		// — and is why this cannot be ZipOutputStream, which emits both unconditionally on close.
+		// CAFF blobs omit the central directory and EOCD records (CMO3.md §1).
 		return out.readByteArray()
 	}
 
 	/**
-	 * The local wall clock now, as an MS-DOS date/time pair.
-	 *
-	 * Local, not UTC: a DOS timestamp has no zone, and the editor writes local time — matching it is
-	 * the point of stamping a clock here at all.
+	 * Current local wall-clock time as an MS-DOS date/time pair (matching the editor).
 	 *
 	 * @return Int The stamp: date in the high 16 bits, time in the low 16.
 	 */

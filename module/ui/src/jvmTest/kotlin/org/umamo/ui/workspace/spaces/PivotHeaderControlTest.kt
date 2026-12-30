@@ -27,10 +27,8 @@ import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 /**
- * The transform pivot control on the 2D viewport's REAL header strip, with the real pivot commands: the chip
- * wears the current pivot's glyph and no label, the panel opens under its Transform Pivot Point heading with
- * one option per pivot and the current one lit, and a pick sets the pivot while the panel stays open.  The
- * options are the pivot family as the registry lists it.
+ * Tests the transform pivot control on the 2D viewport header with the real pivot commands: glyph-only
+ * chip, popover selection state, external updates, and sourcing options from the registry.
  */
 @OptIn(ExperimentalTestApi::class)
 class PivotHeaderControlTest {

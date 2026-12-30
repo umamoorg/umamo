@@ -26,10 +26,9 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 /**
- * The live repack-then-export gate, driven the way the shell drives it: the session's repack command,
- * the page resolver following the model, the export policy reading the resolver's pages, the bytes
- * written and re-read.  Every unit gate below this exercises one stage in isolation; this is the one
- * that proves the stages agree, so an exported file carries the arrangement the viewport shows.
+ * End-to-end gate for repacking an atlas and exporting to CMO3.
+ * Verifies that the exported file carries the repacked placements, UVs, and page images
+ * published by the page resolver.
  *
  * Skips without the corpus sample.
  */
@@ -113,7 +112,7 @@ class LiveRepackExportGateTest {
 			}
 
 			assertEquals(0, uvMismatches, "drawables whose exported uvs differ from the session's")
-			// The page BYTES the file carries must be the resolver's pages, not the imported originals.
+			// The exported page bytes must match the resolver's pages, not the imported originals.
 			val exportedPages = cmo3AtlasPages(reread.root as CModelSource) { resource -> reread.extractLayerPng(resource) }.pageBytes
 			val expectedPages = effective.atlases.map { page -> encodeAtlasPng(page) }
 			assertEquals(expectedPages.size, exportedPages.size, "exported page count")

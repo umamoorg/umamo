@@ -6,12 +6,9 @@ import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
 
 /**
- * Validates [WebPReader]'s VP8L lossless decode against golden fixtures.  Each fixture is a tiny VP8L
- * `.webp` (encoded by libwebp via Pillow) plus the RGBA libwebp itself decodes it to; since VP8L is
- * lossless, our decoder must reproduce those exact pixels.  The fixtures span solid color, an RGB
- * gradient (predictor / subtract-green), an alpha gradient, a four-color image (color-indexing), a
- * larger image (LZ77 backward references), and a 64x64 image with two dissimilar halves (multiple
- * Huffman meta-groups / color cache).  Fixtures are embedded base64 so the test is self-contained.
+ * Validates [WebPReader]'s lossless VP8L decode against embedded libwebp-golden fixtures spanning
+ * solid color, gradients, alpha, color indexing, LZ77 back-references, and multiple Huffman
+ * meta-groups.
  */
 class WebpVp8lDecodeTest {
 	/**

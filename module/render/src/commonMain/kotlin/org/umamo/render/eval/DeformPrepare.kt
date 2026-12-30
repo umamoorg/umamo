@@ -21,11 +21,9 @@ import org.umamo.runtime.model.PuppetModel
 import org.umamo.runtime.model.RenderGroup
 
 /**
- * The corner set of an entity with no keyform grid: one full-weight corner into a cell map that holds
- * nothing, so every blend contributes zero and the entity evaluates at its rest state.
- *
- * Shared rather than rebuilt per drawable per frame, and deliberately NOT an empty list - an empty corner
- * set would make the weights sum to zero, which is a different thing entirely.
+ * Corner set for an entity with no keyform grid: one full-weight corner into an empty cell map, so
+ * every blend contributes zero and the entity evaluates at its rest state.  An empty list would make
+ * weights sum to zero instead.
  */
 internal val REST_CORNERS: List<WeightedCell> = listOf(WeightedCell(0, 1f))
 
@@ -103,16 +101,16 @@ internal class PoseDeformInputs(
 )
 
 /**
- * Computes the cheap, backend-neutral deform inputs for [model] at [parameters]: the multilinear keyform
- * weights per mesh and each mesh's baked deformer-cascade transform - never per-vertex geometry.  Shared
- * verbatim by the CPU ([applyCpuDeform]) and the eventual GPU apply paths.
+ * Computes the backend-neutral deform inputs for [model] at [parameters]: multilinear keyform
+ * weights per mesh and baked deformer-cascade transforms.  Shared by [applyCpuDeform] and the GPU
+ * apply path.
  *
  * @param PuppetModel           model            The rig.
  * @param Map                   parameters       Parameter id → value (partial; the rest default).
  * @param Map                   channelOverrides Pending unkeyed channel edits, which win over the stored value - how
- *   a value the user typed but has not keyed shows in the viewport without entering the document.
+ *                                               a value the user typed but has not keyed shows in the viewport without entering the document.
  * @param DeformerFormOverrides formOverrides    Pending forms by deformer, each standing in for that deformer's grid
- *   blend - how a lattice or a bone posed but not yet keyed shows in the viewport without entering the document.
+ *                                               blend - how a lattice or a bone posed but not yet keyed shows in the viewport without entering the document.
  * @return PoseDeformInputs The backend-neutral per-pose inputs.
  */
 internal fun preparePose(
@@ -134,11 +132,8 @@ internal fun preparePose(
 	for (drawable in model.drawables) {
 		val mesh = drawable.mesh ?: continue
 
-		// An UNKEYED drawable renders at its rest mesh rather than vanishing: one full-weight corner into
-		// an empty cell map contributes no deltas, and every blend site already treats a missing cell as a
-		// zero contribution.  Null corners keep meaning a pose outside a keyed grid's range, which hides the drawable
-		// unless a skin places it instead (DrawableDeformInputs.producesGeometry), so "no grid" and
-		// "out of range" stay distinguishable - they are opposite outcomes.
+		// Unkeyed drawables render at their rest mesh via REST_CORNERS.  Null corners indicate a pose
+		// outside a keyed grid's range, which hides the drawable unless a skin places it.
 		val grid = drawable.geometryGrid
 		val corners = if (grid != null) gridCorners(grid, paramValue) else REST_CORNERS
 		val parentDeformerId = drawable.parentDeformerId
@@ -177,12 +172,10 @@ internal fun preparePose(
 				overrides?.get(KeyableTarget(drawableOwner, FormChannel.SCREEN_COLOR)),
 			)
 
-		// Blend shapes: additive deltas on every channel the record carries, not just the scalars.  Each
-		// contribution's form holds its stored delta plus the grid-at-default reference (added at import),
-		// so subtracting that reference back out here recovers the delta exactly.  Opacity and the colors
-		// clamp to [0,1] only AFTER summing - clamping per contribution would bias a record whose
-		// neighbours pull the other way.  Draw order is left unrounded (the Umamo C++ Runtime rounds
-		// (int)(0.001+v) at sort time; Umamo sorts floats - MOC3.md §5.6).
+		// Blend shapes: additive deltas on every channel (forms store delta + default reference, so
+		// subtracting the reference recovers the delta).  Clamp after summing to avoid biasing
+		// opposing contributions.  Draw order stays unrounded here; renderPlan and paintOrder quantize
+		// it to int at sort time (MOC3.md §5.6).
 		if (blend != null) {
 			for (contribution in blend.contributions) {
 				val form = contribution.form
@@ -259,17 +252,11 @@ internal fun preparePose(
 					),
 			)
 		}
-	// Blend each group's (animated) part draw order, so the renderer can position whole groups per
-	// pose - part groups with parameter-driven draw order swap front/back as their parameter moves.
-	// The same walk blends each ISOLATED group's composite channels (opacity, multiply/screen
-	// colors), falling back to the PartComposite statics when the part has no grid or the axis is
-	// out of range.
+	// Blend each group's part draw order and each isolated group's composite channels (falling back
+	// to PartComposite statics when untracked or out of range).
 	val partDrawOrders = HashMap<PartId, Float>()
 	val partCompositeStates = HashMap<PartId, PartRenderState>()
-	// The render tree carries a group's tracks but not its part's blend records, so the blend pass
-	// needs the part itself.  Taken from the model, which memoizes it: this runs once per rendered
-	// frame, so building the map here would allocate one entry per part per frame for data that is
-	// immutable across all of them.
+	// Taken from the model's memoized map because this runs every rendered frame.
 	val partsById = model.partById
 
 	/**
@@ -283,9 +270,8 @@ internal fun preparePose(
 		val partOwner = partId?.let { KeyformOwner.Part(it) }
 
 		if (partId != null && partOwner != null) {
-			// Null when the part has no draw-order track or the pose is out of its range; with no blend
-			// record contributing either, the map entry is then left ABSENT so the renderer keeps the
-			// part's static slot - the map's sparseness is the signal.
+			// Leave absent when neither a track nor a blend record contributes, so the renderer keeps the
+			// part's static slot.
 			val tracked =
 				channels.scalarOrNull(
 					FormChannel.DRAW_ORDER,
@@ -396,7 +382,7 @@ internal fun applyCpuDeform(model: PuppetModel, inputs: PoseDeformInputs): Defor
 
 /**
  * Seam-welds each glue's vertex pairs in place from pre-resolved intensities: `A' = A + (B−A)·wA·i`,
- * `B' = B + (A−B)·wB·i` (the Umamo C++ Runtime's `applyGlue`, on the Y-flipped world buffers).
+ * `B' = B + (A−B)·wB·i` on the Y-flipped world buffers.
  *
  * @param List<GlueInputs>           glues          The resolved glue affecters.
  * @param Map<DrawableId,FloatArray> worldPositions Per-drawable deformed positions (mutated).

@@ -41,8 +41,8 @@ internal class DocumentWatch(
 	val coordinator: SourceWatchCoordinator,
 ) {
 	/**
-	 * What the watcher tells the Sources space, as ONE instance for the watcher's life: it is handed to a
-	 * static composition local, where a fresh wrapper per recomposition would invalidate the whole shell.
+	 * Watcher state exposed to the Sources space as one instance for the watcher's life, avoiding
+	 * full-shell invalidation of the static composition local.
 	 */
 	val state: SourceWatchState = SourceWatchState(coordinator.pending, coordinator.serial)
 
@@ -54,12 +54,10 @@ internal class DocumentWatch(
 }
 
 /**
- * The open document's artwork watcher, with its whole life: one per open puppet document, closed when
- * the document goes, following the model's source list and landing its events on the session.
+ * Tracks the open puppet document's artwork watcher, forwarding events to the session.
  *
- * The watcher runs over the CALLER's scope rather than one of its own, because that scope's dispatcher
- * is what confines the coordinator's state.  A due reload goes THROUGH the command registry, so the
- * operation strip shows in the last work surface exactly as a pressed Reload does.
+ * Uses the caller's scope so its dispatcher confines coordinator state.  Due reloads dispatch through
+ * the command registry so the operation strip displays in the last active work surface.
  *
  * @param Document?       document        The open document, or null.
  * @param EditorSession?  session         The open document's session, or null.

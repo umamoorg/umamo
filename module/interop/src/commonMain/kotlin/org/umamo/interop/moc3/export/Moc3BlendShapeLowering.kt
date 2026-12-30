@@ -32,19 +32,11 @@ import org.umamo.runtime.model.RotationPivotForm
 import org.umamo.runtime.model.WarpForm
 
 /*
- * Lowers the runtime's blend-shape bindings back into MOC3 records.
+ * Lowers runtime blend-shape bindings back into MOC3 records.
  *
- * A stored MOC3 blend row is a pure DELTA; the runtime form is that delta plus the object's grid form
- * interpolated at the DEFAULT pose, which the import added so the evaluator can subtract the same
- * reference back out.  Exporting therefore means subtracting that reference again - and it has to be
- * the SAME reference, computed by the same `org.umamo.runtime.eval` samplers the evaluator calls, or
- * the loop does not close.
- *
- * The reference comes from the SESSION grid, not from a refined copy.  That is the fixed point: the
- * evaluator subtracts whatever grid the model currently holds, a re-import of this export rebuilds
- * exactly that grid, so sampling the session grid makes export → import → eval cancel.  (Compaction's
- * refinement is bit-exact, so the two sample identically anyway - but only one of them is the
- * definition.)
+ * Stored MOC3 blend rows are pure deltas; runtime forms store the delta plus the session grid
+ * interpolated at the default pose.  Subtracting that same reference (computed by the
+ * `org.umamo.runtime.eval` samplers) keeps export → import → eval a fixed point.
  *
  * @see <a href="https://docs.umamo.org/format/MOC3.md">MOC3.md §5.6</a>
  */
@@ -97,10 +89,8 @@ internal fun lowerBlendShapes(
 		}
 
 	/**
-	 * Assembles one record from a binding, given a per-key payload builder.
-	 *
-	 * The NEUTRAL key's form is null in the runtime binding and its stored row is all zeros, which the
-	 * builder produces naturally by receiving null.
+	 * Assembles one record from a binding, given a per-key payload builder.  A null form produces
+	 * the zeroed neutral row.
 	 *
 	 * @param BlendShapeTarget  target     The owner kind.
 	 * @param Int               localIndex The owner's kind-local index.
@@ -210,13 +200,9 @@ internal fun lowerBlendShapes(
 					continue
 				}
 
-				// Resolved only once the deformer is known to carry blend shapes: `spaceOfParent` is a
-				// lookup the caller supplies, and asking it for every deformer in the rig would pay for a
-				// result that is discarded on all of them in a model with no blend shapes.
+				// Resolve space only for deformers that actually carry blend shapes.
 				val space = spaceOfParent(deformer.parent)
-				// The UNIFIED deformer index, not the kind-local one: `MocLowering` maps it through
-				// `warpLocalByDeformer` itself, so handing it a kind-local index would re-map an already
-				// -mapped value and name a different deformer.  The decoder produces the same convention.
+				// Unified deformer index; MocLowering maps it through warpLocalByDeformer.
 				val localIndex = plan.deformerIndex(deformer.id)
 				val reference = warpControlPointsAt(deformer.geometryGrid, defaultValue) ?: FloatArray(0)
 				val referenceOpacity =

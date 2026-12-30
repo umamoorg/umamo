@@ -18,9 +18,8 @@ import org.umamo.ui.resources.noto_sans_cjk_sc_regular
 import org.umamo.ui.resources.noto_sans_cjk_tc_regular
 
 /*
- * The custom type scale.  The 15 role names mirror the familiar scale (displayLarge … labelSmall) so call
- * sites only swap the accessor (MaterialTheme.typography.X → LocalUmamoTypography.current.X).  Inter for
- * Latin, a Noto Sans CJK cut chosen by UI language for CJK; Regular only (heavier weights synthesize).
+ * Type scale: Inter for Latin with a locale-appropriate Noto Sans CJK fallback (Regular only; heavier
+ * weights are synthesized).
  */
 
 /** The active type scale (defaults to the system family; [UmamoTheme] provides the Inter/Noto scale). */
@@ -52,8 +51,7 @@ fun rememberUiFontFamily(): FontFamily =
 fun rememberCjkFontFamily(): FontFamily = FontFamily(Font(cjkFontFor(LocalAppLocale.current), FontWeight.Normal))
 
 /**
- * Picks the Noto Sans CJK cut for a UI language tag.  Pure (no composition), so the mapping is assertable
- * without a composition, the same split [umamoTypographyWith] makes for the type scale.
+ * Picks the Noto Sans CJK cut for a BCP-47 UI language tag.  Pure so unit tests can verify it directly.
  *
  * @param String languageTag The active BCP-47 tag, bare ("ko") or regional ("ko-KR").
  * @return FontResource The cut for that language.
@@ -84,10 +82,7 @@ private fun chineseCjkFontFor(subtags: List<String>): FontResource =
 		else -> Res.font.noto_sans_cjk_sc_regular
 	}
 
-/**
- * The role-named text styles.  Same 15 roles as the familiar scale, so migrating a call site is a one-token
- * change.
- */
+/** The 15 role-named text styles. */
 data class UmamoTypography(
 	val displayLarge: TextStyle,
 	val displayMedium: TextStyle,
@@ -107,9 +102,7 @@ data class UmamoTypography(
 )
 
 /**
- * Builds the type scale on [family].  Pure (no composition), so it backs both the composable [umamoTypography]
- * and the [LocalUmamoTypography] fallback.  Sizes mirror the conventional scale; titles and labels use Medium
- * (synthesized from the bundled Regular).
+ * Builds the type scale on [family] (pure, backing both [umamoTypography] and the fallback default).
  *
  * @param FontFamily family The family to apply to every style.
  * @return UmamoTypography The built scale.

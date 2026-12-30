@@ -69,7 +69,7 @@ internal fun computeCursorWrap(local: Offset, size: IntSize, margin: Float, inse
  * @param Offset  position The arriving pointer position in area-local pixels.
  * @param IntSize size     The area size in pixels.
  * @return Offset? The landing to freeze the pointer at when [position] is stale, or null when the event is fresh
- *   and processing should continue.
+ *                 and processing should continue.
  */
 internal fun CursorWrapState.resolveArrival(position: Offset, size: IntSize): Offset? = resolveArrival(position, min(size.width, size.height) / 2f)
 
@@ -81,7 +81,7 @@ internal fun CursorWrapState.resolveArrival(position: Offset, size: IntSize): Of
  * @param Offset  position         The current pointer position in area-local pixels.
  * @param IntSize size             The area size in pixels.
  * @param Offset? areaScreenOrigin The area's top-left in absolute screen pixels, or null before first layout (no
- *   wrap can happen without it).
+ *                                 wrap can happen without it).
  * @return Offset? The landed area-local position (the caller's new pointer), or null when no wrap happened.
  */
 internal fun CursorWrapState.maybeWrap(position: Offset, size: IntSize, areaScreenOrigin: Offset?): Offset? {

@@ -53,8 +53,8 @@ fun SelectionTarget.pickKind(): PickKind =
 	}
 
 /**
- * The kinds a pick for [slot] accepts: A part for an parent part, a deformer for a parent deformer, and for clip masks
- * whatever may clip the owner (drawables, and parts too for a part's composite).
+ * Returns the pick kinds accepted for [slot]: a part for a parent part, a deformer for a parent deformer,
+ * and clip masks (drawables, plus parts for a part's composite).
  *
  * @param RelationSlot slot The relation.
  * @return Set<PickKind> The accepted kinds.
@@ -67,9 +67,8 @@ fun pickKindsOf(slot: RelationSlot): Set<PickKind> =
 	}
 
 /**
- * What a surface should do with a click while a relation pick may be armed.  Stated once here because the
- * wrong answer is subtle: letting an unaccepted click through changes the selection, which swaps the
- * Properties panel - and the very field that armed the pick - out from under the user mid-interaction.
+ * Outcome of clicking an entity while a relation pick may be armed.  Surfaces suppress normal selection
+ * while armed so the Properties panel cannot swap out the arming field mid-pick.
  */
 enum class PickClickOutcome {
 	/** The click bound the entity; the pick is over.  The surface should not also select. */
@@ -83,17 +82,14 @@ enum class PickClickOutcome {
 }
 
 /**
- * One in-flight "pick a relation" interaction: which kinds the arming field accepts, which entities of those
- * kinds it admits, an [owner] key identifying the field that armed it, and the callback that receives the
- * chosen entity.  [onPicked] is invoked at most once - the resolving surface clears the request as it fires.
+ * One in-flight relation pick: accepted kinds, admission predicate, arming field identity, optional
+ * model lookup, and a single-shot [onPicked] callback.
  *
  * @property Set      accepts  The entity kinds this pick will honour; a click on anything else is ignored.
  * @property Any?     owner    The arming field's identity, so only that field lights its eyedropper.
- * @property Function admits   Whether an entity of an accepted kind may be bound: the field's own exclusions (a
- *   deformer cannot parent itself), so the eyedropper refuses what the field's list leaves out.
- * @property Function model    The document the pick binds in, read as a target resolves, so a drawable can stand for
- *   its part or its parent deformer ([targetFor]); null when there is none, and a drawable then stands only for
- *   itself.
+ * @property Function admits   Whether an entity of an accepted kind may be bound (e.g. excluding self-parenting).
+ * @property Function model    The document the pick binds in, allowing a drawable to stand for its part or parent
+ *                             deformer ([targetFor]); null when unavailable.
  * @property Function onPicked Receives the picked entity.
  */
 class RelationPickRequest(
@@ -115,11 +111,9 @@ class RelationPickRequest(
 	fun takes(target: SelectionTarget): Boolean = target.pickKind() in accepts && admits(target)
 
 	/**
-	 * What a click on [entity] binds, or null when that is nothing this pick takes.  A part or a deformer stands for
-	 * itself.  A drawable stands for its art, which binds the first kind the pick accepts: the drawable itself, its
-	 * parent part, or its parent deformer.  Deliberately one mapping and not a fallback chain, so a refused drawable
-	 * never binds its whole part instead.  Every surface that resolves a pick reads this, so a drawable binds the same
-	 * thing whether its art in a viewport or its row in the outliner is clicked.
+	 * Resolves what a click on [entity] binds, or null if not accepted.  Parts and deformers stand for
+	 * themselves; a drawable maps to itself, its parent part, or its parent deformer (first accepted kind,
+	 * no fallback chain).
 	 *
 	 * @param SelectionTarget entity The entity under the pointer.
 	 * @return SelectionTarget? The target a click on it binds, or null.
@@ -136,8 +130,7 @@ class RelationPickRequest(
 	}
 
 	/**
-	 * What a drawable's art stands for in a pick that does not take the drawable itself: Tts parent part, or its
-	 * parent deformer, by the kind the pick accepts.
+	 * Resolves a drawable's parent part or parent deformer when the pick does not accept drawables directly.
 	 *
 	 * @param DrawableId drawableId The drawable.
 	 * @return SelectionTarget? The part or the deformer, or null when it has none or the pick has no model.
@@ -182,13 +175,8 @@ private class ArtLookups(val model: PuppetModel) {
 }
 
 /**
- * The shell slot holding the one in-flight relation pick, mirroring [org.umamo.ui.workspace.rowdrag.RowDragCancelController].  A pick is
- * deliberately NOT an [org.umamo.edit.ToolLatches] latch: every latch is scoped to one viewport area, but a
- * pick must also resolve from the outliner.  Parking it here also keeps a panel concern out of the edit
- * module.  One pointer means at most one pick anywhere, so a single slot serves every field.
- *
- * Resolving a pick must NOT go through the real selection: [org.umamo.edit.EditorSession.setSelection]
- * records an undo step and would swap the Properties panel out from under the field that armed the pick.
+ * Shell slot holding the single in-flight relation pick, allowing resolution from both viewports and the
+ * outliner without changing selection (which records undo and swaps the Properties panel).
  *
  * @property RelationPickRequest? request The in-flight pick, or null when none is armed.
  */
@@ -214,7 +202,7 @@ class RelationPickController {
 	 * @param Any?     owner    The arming field's identity, so only it lights its eyedropper.
 	 * @param Function admits   Whether an entity of an accepted kind may be bound; every one by default.
 	 * @param Function model    The document the pick binds in, so a drawable can stand for its part or its parent
-	 *   deformer; none by default.
+	 *                          deformer; none by default.
 	 * @param Function onPicked Receives the picked entity.
 	 */
 	fun arm(
@@ -230,10 +218,7 @@ class RelationPickController {
 	}
 
 	/**
-	 * Arms a pick for [slot]: owned by the slot, which is the field's identity, admitting what the slot admits in the
-	 * model as it is when the pointer reaches a target, and binding the pick through bindRelation, so the eyedropper
-	 * button and the menu's Pick arm the same pick.  A drawable stands for its part or its parent deformer in the
-	 * session's model.
+	 * Arms a pick for [slot], using the slot as owner and binding via bindRelation when resolved.
 	 *
 	 * @param RelationSlot  slot      The relation.
 	 * @param EditorSession session   The session the binding is made in.
@@ -260,10 +245,8 @@ class RelationPickController {
 	}
 
 	/**
-	 * Publishes what the pointer is over, named as what a click there would bind ([RelationPickRequest.targetFor]).
-	 * Ignored when no pick is armed, and an entity that binds nothing the pick takes (an unaccepted kind, or one the
-	 * field does not admit) reports as nothing - so a surface may report freely without gating itself, and the badge
-	 * never names a target the click would refuse.
+	 * Publishes the resolved target under the pointer ([RelationPickRequest.targetFor]), or null when
+	 * unaccepted.  Ignored when no pick is armed.
 	 *
 	 * @param SelectionTarget? target The entity under the pointer, or null for nothing pickable.
 	 */
@@ -314,9 +297,8 @@ class RelationPickController {
 	}
 
 	/**
-	 * How a selecting surface (an outliner row) should treat a click on [target].  While ANY pick is armed
-	 * the surface must not change the selection - even for an entity the pick will not accept - because
-	 * selecting would swap the Properties panel, and the arming field with it, out from under the pick.
+	 * Reports how a selecting surface should handle a click on [target].  While any pick is armed, the
+	 * surface must not change selection.
 	 *
 	 * @param SelectionTarget target The entity the user clicked.
 	 * @return PickClickOutcome Resolved (bound it), Swallowed (armed but unaccepted), or Ignored (no pick).
@@ -329,9 +311,8 @@ class RelationPickController {
 		}
 
 	/**
-	 * Resolves the in-flight pick with what [target] binds ([RelationPickRequest.targetFor]), clearing the request
-	 * first so the callback cannot re-enter.  An entity that binds nothing the pick takes leaves the pick armed, so
-	 * a stray click on the wrong thing does not silently end the interaction.
+	 * Resolves the in-flight pick with [target] if accepted, clearing the request before calling
+	 * [RelationPickRequest.onPicked].  Leaves the pick armed if unaccepted.
 	 *
 	 * @param SelectionTarget target The entity the user clicked.
 	 * @return Boolean True when the pick was resolved (the caller should consume the click).
@@ -349,14 +330,8 @@ class RelationPickController {
 }
 
 /**
- * Whether a pick armed by [owner] is in flight, AND the guarantee that it is cancelled if that field
- * leaves the composition.
- *
- * The two belong together: an armed pick parks a callback plus a full-window hidden cursor in shell state,
- * so a field that arms one and then disappears - a Properties tab switch, a selection change, closing the
- * document - would otherwise strand the editor with an invisible pointer, an eyedropper badge, and a
- * callback closing over entities from a document that is gone.  Reading the flag through this function
- * means a call site cannot take the cue without also taking the cleanup.
+ * Returns whether a pick armed by [owner] is in flight, and cancels it when this composable leaves the
+ * composition so a disappearing field cannot strand the editor in pick mode.
  *
  * @param Any? owner The field identity to test.
  * @return Boolean True when a pick armed by that field is in flight.

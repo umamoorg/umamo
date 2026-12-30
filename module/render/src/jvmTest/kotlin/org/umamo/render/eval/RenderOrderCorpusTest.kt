@@ -15,10 +15,9 @@ import kotlin.test.assertEquals
 import kotlin.test.assertNotEquals
 
 /**
- * Corpus E2E for draw order.  The official editor's license blocks re-saving an edited model, so instead
- * this bumps a real drawable's keyform draw order in flight and asserts the whole chain (CMO3
- * import → deformation eval → [paintOrder]) lifts it to the front - the real-model counterpart of the
- * synthetic `RenderOrderTest`.  Gated on `-Dcmo3.sample`; self-skips without it.
+ * Corpus end-to-end test for draw order: bumps the backmost drawable's keyform draw order in memory
+ * and asserts the import, eval, and [paintOrder] pipeline moves it to the front.
+ * Gated on `-Dcmo3.sample`; self-skips without it.
  */
 class RenderOrderCorpusTest {
 	private fun elements(collection: Any?): List<Any?> =
@@ -35,8 +34,7 @@ class RenderOrderCorpusTest {
 		Assume.assumeTrue("[ord-e2e] no cmo3.sample corpus model", file.isFile)
 		val root = Cmo3.read(file).root as? CModelSource ?: skipTest("[ord-e2e] ${file.name}: root is not a CModelSource")
 
-		// The backmost drawable at the default pose (parts-tree order, all draw orders equal - an empty
-		// map makes paintOrder fall back to the Cubism default for every drawable, i.e. the base order).
+		// Find the backmost drawable under default order (all equal, so base parts-tree order applies).
 		val baseline = Cmo3Import.fromModelSource(root)
 		val backmost = baseline.drawables.firstOrNull() ?: skipTest("[ord-e2e] ${file.name} has no drawables")
 		val defaultOrder = paintOrder(baseline.drawables.map { it.id }, emptyMap())

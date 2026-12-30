@@ -90,8 +90,7 @@ class ChannelPreviewEditsTest {
 		assertTrue(!session.canUndo.value, "a preview records no undo step")
 	}
 
-	/**
-	 * Committing an unkeyed channel writes the static AND retires the preview.
+	/** Committing an unkeyed channel writes the static and retires the preview.
 	 *
 	 * Without the retire the stale pending value keeps shadowing the static just written, so the field
 	 * stays tinted as an uncommitted edit even though the edit landed.
@@ -109,7 +108,7 @@ class ChannelPreviewEditsTest {
 		assertTrue(session.canUndo.value, "the commit is one undo step")
 	}
 
-	/** A whole scrub is ONE undo step however many frames it previewed through. */
+	/** A whole scrub is one undo step however many frames it previewed through. */
 	@Test
 	fun aScrubIsOneUndoStep() {
 		val session = EditorSession(model(keyed = false))
@@ -128,7 +127,7 @@ class ChannelPreviewEditsTest {
 	}
 
 	/**
-	 * On a KEYED channel a commit stays pending, because writing the static would be shadowed by the track.
+	 * On a keyed channel a commit stays pending, because writing the static would be shadowed by the track.
 	 */
 	@Test
 	fun commitOnAKeyedChannelStaysPending() {
@@ -144,9 +143,7 @@ class ChannelPreviewEditsTest {
 	/**
 	 * A pending edit is an undo step, and undoing it puts the previous pending value back.
 	 *
-	 * The value is transient - the next pose move discards it - but discarding is not the same as never
-	 * having happened.  It shows in the viewport the moment it is made, which is the whole test of whether
-	 * something belongs in history; Blender records the equivalent edit and the panel promises the same.
+	 * Although the next pose move discards it, it updates the viewport immediately, so it belongs in history.
 	 */
 	@Test
 	fun aPendingEditIsItsOwnUndoStep() {
@@ -219,11 +216,10 @@ class ChannelPreviewEditsTest {
 	/**
 	 * Re-typing a value the live step already records still puts it back in the viewport.
 	 *
-	 * The commit's no-op guard asks history, not the live map, and that is right - a scrub has already
-	 * written its last preview frame there.  But the two DO diverge: a pose scrub retires pending edits
-	 * through the preview path, which records nothing, so a scrub that ends where it began leaves history
-	 * holding a value the live map no longer has.  Returning outright then dropped the re-typed value on the
-	 * floor: no override reached the renderer and the field showed none of its uncommitted-edit tint.
+	 * The commit's no-op guard checks history, not the live map, because a scrub has already written its
+	 * last preview frame there.  When a pose scrub retires pending edits through the preview path without
+	 * recording it and then returns home, history still holds a value the live map lacks.  Returning
+	 * outright would drop the re-typed value instead of republishing the override and its tint.
 	 */
 	@Test
 	fun reTypingAValueHistoryStillHoldsRepublishesIt() {
@@ -264,8 +260,7 @@ class ChannelPreviewEditsTest {
 	}
 
 	/**
-	 * A cancelled scrub over a COMMITTED pending value puts that value back rather than dropping it - the
-	 * one case clearPendingChannelEdit would get wrong.
+	 * A cancelled scrub over a committed pending value puts that value back rather than dropping it.
 	 */
 	@Test
 	fun aCancelledScrubRestoresTheCommittedPendingValue() {

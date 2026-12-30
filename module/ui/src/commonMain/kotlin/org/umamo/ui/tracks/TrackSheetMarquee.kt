@@ -30,20 +30,9 @@ import org.umamo.ui.theme.hiddenPointerIcon
 import org.umamo.ui.theme.selectionOverlayStyle
 
 /**
- * The box-select marquee: a rubber band over a whole scrolling sheet, reporting the region it enclosed.
+ * Armed box-select marquee overlay that reports the enclosed region in window coordinates.
  *
- * ARMED rather than always-on, because an unmodified drag on a lane already means something (drag a key,
- * or scrub the playhead), and a marquee that pre-empted those would cost the common gesture to serve the
- * rarer one.  Arming through a command means the same `B` and the same registry route the viewport's box
- * select uses, so the muscle memory carries.  The gesture itself is kit's BoxGestureFlow, the rules every
- * box select in the editor answers to.
- *
- * Reports WINDOW coordinates - the same space the lanes report their bounds in - so the owner can resolve
- * the region against rows that live inside a scroll it knows nothing about.
- *
- * While armed and before the drag begins it shows the same affordance the viewport's armed box select
- * does, marching-ants guides through the pointer and a drawn crosshair standing in for the hidden OS
- * cursor, so the armed mode is visible on screen.
+ * Armed via command rather than always-on so unmodified lane drags remain free for key drags and scrubbing.
  *
  * @param Boolean  armed     Whether a marquee is awaiting its drag.
  * @param Function onSelect  Receives the enclosed region and whether the gesture was additive (Shift).
@@ -66,9 +55,7 @@ fun TrackSheetMarqueeOverlay(
 	val latestSelect by rememberUpdatedState(onSelect)
 	val latestDismiss by rememberUpdatedState(onDismiss)
 	var windowOffset by remember { mutableStateOf(Offset.Zero) }
-	// The band and the flow live with the overlay and need no dispose guard: a disarm unmounts it, and the
-	// loop's last event on the way out - the release Compose sends already consumed - abandons the band
-	// through the flow before the two are discarded with the composition.
+	// Disarming unmounts the overlay after the flow receives the release and clears any active band.
 	val band =
 		remember {
 			TrackMarqueeBand(
@@ -88,9 +75,7 @@ fun TrackSheetMarqueeOverlay(
 				.onGloballyPositioned { coordinates -> windowOffset = coordinates.boundsInWindow().topLeft }
 				// Hide the OS cursor so only the drawn crosshair shows, matching the armed viewport gesture.
 				.pointerHoverIcon(hiddenPointerIcon(), overrideDescendants = true)
-				// A SECOND pointerInput, on the Initial pass and consuming nothing: the flow below only reads
-				// the pointer while a button is down, which is why the guides need their own observer rather
-				// than a position latched inside the drag.
+				// Separate Initial-pass observer because the gesture flow only reads pointers while a button is down.
 				.pointerInput(Unit) {
 					awaitPointerEventScope {
 						while (true) {
@@ -117,8 +102,7 @@ fun TrackSheetMarqueeOverlay(
 	) {
 		val pointer = band.current ?: hoverPoint
 
-		// Guides only BEFORE the drag: once a band exists it says everything the guides did, and keeping
-		// both draws four lines through a box that is already outlined.
+		// Hide guides once the rubber band starts drawing.
 		if (band.origin == null && pointer != null) {
 			drawCrosshairGuides(pointer, size, style)
 		}

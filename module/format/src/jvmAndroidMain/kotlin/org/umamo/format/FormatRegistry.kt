@@ -13,37 +13,27 @@ import org.umamo.format.uma.Uma
 import org.umamo.format.webp.WebPReader
 
 /**
- * The registry of binary container codecs Umamo can read/write, and the entry point for dispatching
- * an unknown file to the right one.
+ * Registry of binary container codecs and entry point for dispatching unknown files.
  *
  * Lives in `jvmAndroidMain` because it references [Cmo3], whose JDOM/reflection serializer is
- * JVM-only (it still sees the commonMain [Moc3]).  Holds heterogeneous `FormatCodec<*>` since the
- * models share no supertype; a caller does `detect(bytes)?.read(bytes)` and then branches on the
- * returned model type or the codec's [FormatCodec.kind].  Text sidecars (`model3.json` etc.) are
- * not registered here - they are `String`-shaped and live as helpers on [Moc3].
+ * JVM/Android-only.  Callers hold codecs as `FormatCodec<*>` and branch on [FormatCodec.kind].
+ * Text sidecars sit outside this registry as helpers on [Moc3].
  */
 public object FormatRegistry {
 	/**
-	 * Every registered codec, in priority order (first magic match wins in [detect]): the native UMA
-	 * container, the model codecs (CMO3, MOC3), the layered art readers (CLIP, KRA, PSD), and the flat raster
-	 * codecs (PNG, BMP, JPEG, WebP, TIFF).  The magics do not collide: UMA and KRA are both ZIPs announcing themselves through a mimetype entry,
-	 * but each probe matches only its own mimetype string.  The raster codecs sit last, so BMP's short
-	 * 2-byte "BM" magic is checked after the longer signatures.
+	 * Registered codecs in priority order (first magic match wins in [detect]).  UMA and KRA match
+	 * distinct ZIP mimetype entries; raster codecs sit last so BMP's 2-byte "BM" magic runs after
+	 * longer signatures.
 	 */
 	private val codecs: List<FormatCodec<*>> =
 		listOf(Uma, Cmo3, Moc3, ClipReader, KraReader, PsdReader, PngCodec, BmpCodec, JpegReader, WebPReader, TiffReader)
 
 	/**
-	 * Identifies the codec for [bytes], preferring a reliable magic-byte match and falling back to the
-	 * file extension when no codec recognizes the leading bytes.
-	 *
-	 * Magic comes first because it is content-truthful - a mislabeled file still routes correctly.
-	 * The extension fallback exists for container formats whose magic is not self-identifying (e.g. a
-	 * ZIP-based .kra whose mimetype marker a third-party tool stripped), where the name is the only
-	 * remaining signal.  [fileName] may be a bare name or a full path; only its extension is read.
+	 * Identifies the codec for [bytes] by magic bytes, falling back to [fileName]'s extension when
+	 * no magic matches (e.g. a `.kra` whose mimetype entry was stripped).
 	 *
 	 * @param ByteArray bytes    The file contents to identify.
-	 * @param String?   fileName The file name or path, used only for the extension fallback.
+	 * @param String?   fileName The file name or path for the extension fallback.
 	 * @return FormatCodec<*>? The matching codec, or null when unrecognized.
 	 */
 	public fun detect(bytes: ByteArray, fileName: String? = null): FormatCodec<*>? {
@@ -54,14 +44,10 @@ public object FormatRegistry {
 	}
 
 	/**
-	 * Identifies a file kind from its name alone - the extension or one of its aliases, case-insensitively.
-	 *
-	 * Name-only, so it says nothing about whether the bytes are what the name claims: it routes a caller
-	 * holding a path and no contents (a command-line argument, a dropped file), and it is [detect]'s
-	 * extension fallback.
+	 * Identifies a file kind from [fileName]'s extension or aliases, case-insensitively.
 	 *
 	 * @param String fileName The file name or path; only its extension is read.
-	 * @return FileKind? The kind that claims that extension, or null when none does.
+	 * @return FileKind? The matching kind, or null when none matches.
 	 */
 	public fun kindForFileName(fileName: String): FileKind? {
 		val extension = fileName.substringAfterLast('.', "").lowercase()
@@ -75,8 +61,7 @@ public object FormatRegistry {
 	}
 
 	/**
-	 * Returns the registered codec for [kind], or null when no codec is registered for it (e.g. the
-	 * JSON kind, whose sidecars are text helpers rather than codecs).
+	 * Returns the registered codec for [kind], or null when none is registered.
 	 *
 	 * @param FileKind kind The file kind to look up.
 	 * @return FormatCodec<*>? The codec for that kind, or null.
@@ -84,21 +69,18 @@ public object FormatRegistry {
 	public fun forKind(kind: FileKind): FormatCodec<*>? = codecs.firstOrNull { codec -> codec.kind == kind }
 
 	/**
-	 * The file extensions Umamo can read, derived from the registered codecs - the single source of
-	 * truth for an open-file picker's filter list (so it tracks the registry instead of a frozen list).
+	 * Distinct readable extensions derived from the registered codecs.
 	 *
-	 * @return List the distinct readable extensions, without the leading dot.
+	 * @return List The distinct readable extensions, without the leading dot.
 	 */
 	public fun readableExtensions(): List<String> =
 		codecs.filter { codec -> codec.kind.readable }.map { codec -> codec.kind.extension }.distinct()
 
 	/**
-	 * The file extensions of every registered kind that takes [role], aliases included - the single source
-	 * of truth for a picker filter over one way in (e.g. Import Artwork's filter, which is every art format
-	 * the registry reads and nothing else).
+	 * Distinct extensions (including aliases) for every registered kind with the given [role].
 	 *
-	 * @param FileRole role The way in to filter by.
-	 * @return List the distinct extensions, without the leading dot, in registry order.
+	 * @param FileRole role The role to filter by.
+	 * @return List The distinct extensions, without the leading dot, in registry order.
 	 */
 	public fun extensionsFor(role: FileRole): List<String> =
 		codecs.map { codec -> codec.kind }

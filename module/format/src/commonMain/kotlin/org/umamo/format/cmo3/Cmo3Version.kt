@@ -3,15 +3,9 @@ package org.umamo.format.cmo3
 import org.umamo.format.FormatVersion
 
 /**
- * Known CMO3 schema generations Umamo supports.
- *
- * Modelled as a `sealed interface` so the compiler forces every `when` over versions to be
- * exhaustive: adding a generation without handling it everywhere becomes a compile error, not a
- * silent runtime gap.
+ * Supported CMO3 schema generations.  Sealed so `when` expressions are exhaustive.
  */
 sealed interface Cmo3Version : FormatVersion {
-	// `data object` = a singleton with generated equals/hashCode/toString.  There is exactly one
-	// of each version, so an object (not a class) is the right modelling.
 	data object V3 : Cmo3Version {
 		override val label = "cmo3 / Cubism 3.x"
 	}
@@ -25,8 +19,7 @@ sealed interface Cmo3Version : FormatVersion {
 	}
 
 	/**
-	 * Human-readable summary.  The `when` has no `else` branch on purpose - the sealed hierarchy makes
-	 * it exhaustive, so a future `V6` won't compile until handled here.
+	 * Human-readable support summary.
 	 *
 	 * @return String The summary sentence.
 	 */

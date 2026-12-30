@@ -21,14 +21,8 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 /**
- * Verifies To Shape's bend: the sheet keeps its size along the surface (the middle at full scale, the sides
- * foreshortened), the degrees set how far round it wraps (180 puts the farthest point on the rim, 360 meets the ends at
- * the back, 0 stays flat), a cylinder about either axis leaves the other axis alone, a half sphere rounds every way
- * without folding a cell, the factor blends, an off-center pivot bends round its farther reach, a selection with no
- * reach stays put, Individual Origins bends each lattice round its own center, each bent point lands at the depth the
- * shape puts it at (blended by the factor), the session's depth rotation takes the radius scaled by the factor and the
- * Unchanged surface, a flat shape puts its setup back, a center past the Depth row's reach hands over no pivot, and a
- * depth rotation with the radius as its depth turns a half cylinder, and over Unchanged a whole one, exactly.
+ * Tests To Shape's cylinder and sphere bending, arc-length preservation, depth output, pivot modes,
+ * and handoff to depth rotation.
  */
 class ToShapeTest {
 	private val quarterTurn = (PI / 2.0).toFloat()
@@ -324,10 +318,7 @@ class ToShapeTest {
 		}
 	}
 
-	/**
-	 * A wrap so slight its center sits past the Depth row's reach hands over no pivot rather than a clamped one, and a
-	 * factor that brings the center within reach hands it over.
-	 */
+	/** A wrap whose center falls beyond the Depth row's limit hands over no pivot unless scaled back within reach. */
 	@Test
 	fun aCenterPastTheDepthLimitHandsOverNothing() {
 		val piece = shapePiecesOf(listOf(source(warp, grid(4, 100f), 4)), TransformPivotMode.MedianPoint, null, null).single()
@@ -427,8 +418,8 @@ class ToShapeTest {
 	}
 
 	/**
-	 * The primary case: a whole-turn cylinder turned about its center over Unchanged puts every column, the back half
-	 * included, at R sin(phi + theta) and R (1 - cos(phi + theta)) deep, and two turns are one turn by their sum.
+	 * A whole-turn cylinder rotated about its center over Unchanged places every column at R sin(phi + theta)
+	 * and R (1 - cos(phi + theta)), and sequential turns compose by summing their angles.
 	 */
 	@Test
 	fun aWholeTurnCylinderTurnsRoundItsCenterOverUnchanged() {

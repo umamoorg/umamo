@@ -3,8 +3,7 @@ package org.umamo.ui.action
 import androidx.compose.ui.input.key.Key
 
 /**
- * The identity: Android key codes carry no location (KEYCODE_NUMPAD_DOT is its own code), so the
- * event key already equals the named constant.
+ * Returns [key] unchanged; Android key codes carry no location distinction (numpad keys have distinct codes).
  *
  * @param Key key The key from a key event.
  * @return Key The key unchanged.

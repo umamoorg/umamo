@@ -11,21 +11,20 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 /**
- * Pins when a jar relaunches itself with more memory, and the command it relaunches with: only a small, plain
- * jar launch does, and the child is the same launch in every other respect - so a rigger's own options, a
- * debugger, or a second pass are never overridden or doubled.
+ * Tests jar heap relaunch decisions and command construction: only a plain, small-heap jar launch
+ * relaunches, preserving user options and avoiding double relaunches or debugger interference.
  */
 class JarRelaunchTest {
 	private val twoGibibytes = 2L * 1024 * 1024 * 1024
 
 	/**
-	 * The facts of a small jar launch, with any field overridden.
+	 * Builds [JarLaunchFacts] for a small-heap jar launch with optional overrides.
 	 *
-	 * @param List    inputArguments The JVM options.
-	 * @param Long    maxHeapBytes   The heap limit.
-	 * @param String? javaCommand    The running Java, or null.
-	 * @param String? relaunchedFrom The relaunch property, or null.
-	 * @return JarLaunchFacts The facts.
+	 * @param List    inputArguments JVM options.
+	 * @param Long    maxHeapBytes   Heap limit in bytes.
+	 * @param String? javaCommand    Running Java executable, or null.
+	 * @param String? relaunchedFrom Relaunch marker property, or null.
+	 * @return JarLaunchFacts The launch facts.
 	 */
 	private fun smallJarLaunch(
 		inputArguments: List<String> = listOf("-Dfile.encoding=UTF-8"),
@@ -35,7 +34,7 @@ class JarRelaunchTest {
 	): JarLaunchFacts = JarLaunchFacts("/home/rigger/umamo-linux-x64-0.4.0.jar", javaCommand, inputArguments, maxHeapBytes, relaunchedFrom)
 
 	/**
-	 * The reason a launch runs in process, failing when it would relaunch instead.
+	 * Extracts the [RunInProcessReason] from [decision], failing if it is a relaunch.
 	 *
 	 * @param JarRelaunchDecision decision The decision.
 	 * @return RunInProcessReason The reason.
@@ -69,8 +68,7 @@ class JarRelaunchTest {
 
 	@Test
 	fun aMachineSizeAloneIsNotAHeapLimit() {
-		// -XX:MaxRAM says how big the machine is, not how much of it the heap may take, so it relaunches - and
-		// the child keeps it, which is what lets an end-to-end check stand in for a small machine.
+		// -XX:MaxRAM sets physical RAM size, not heap limit, so it still relaunches and forwards the flag.
 		val decision = decideJarRelaunch(smallJarLaunch(inputArguments = listOf("-XX:MaxRAM=4g")), emptyList())
 
 		assertEquals("-XX:MaxRAM=4g", assertIs<JarRelaunchDecision.Relaunch>(decision).command[1])
@@ -101,7 +99,7 @@ class JarRelaunchTest {
 
 	@Test
 	fun programArgumentsStayWholeElements() {
-		// ProcessBuilder takes one element per argument, so nothing is split or quoted on the way through.
+		// ProcessBuilder passes each element verbatim, without shell splitting or quoting.
 		val arguments = listOf("/home/rigger/My Rigs/リグ.uma", "--flag with spaces")
 
 		val command = assertIs<JarRelaunchDecision.Relaunch>(decideJarRelaunch(smallJarLaunch(), arguments)).command
@@ -131,8 +129,7 @@ class JarRelaunchTest {
 
 	@Test
 	fun aJarStartedWithTheOptionIsNotToldToUseIt() {
-		// The rigger followed the README: on a machine under about 6 GB the limit still sits under the threshold,
-		// which keeps the launch in process, and the alerts must not print the command it was started with.
+		// On machines under ~6 GB the option still yields a heap below the alert threshold; suppress the redundant hint.
 		val startedWithTheOption = smallJarLaunch(inputArguments = listOf(JAR_HEAP_OPTION))
 		assertEquals(RunInProcessReason.ExplicitHeapLimit, reasonOf(decideJarRelaunch(startedWithTheOption, emptyList())))
 

@@ -6,15 +6,8 @@ import kotlin.test.Test
 import kotlin.test.assertTrue
 
 /**
- * An offscreen composite runs over the FULL viewport, so where its layer has no coverage the layer's
- * source alpha is 0 and the composite must leave the destination untouched.  This was NOT true while
- * Out was misread as Porter-Duff SRC-out (destination factor 0): an empty Out layer wrote transparent
- * over every pixel and blanked the whole frame - which is what a deformer-hidden Out mesh (modelA's
- * hologram overlay at ParamHologram=0) did to the entire character.  The corrected DST-flavored Out
- * (Fa = 0, Fb = 1-as) preserves an untouched destination inherently, as do the other four modes.
- *
- * This pins the invariant at the reference level for every alpha mode; `CompositeSweepTest` then pins
- * the composite shader to this reference, so the two cannot drift.
+ * Verifies that an offscreen composite with zero source alpha leaves the destination untouched for
+ * every blend and alpha mode.  An empty Out layer must not blank the viewport when its mesh is hidden.
  */
 class BlendMathEmptyLayerTest {
 	private val destinations =

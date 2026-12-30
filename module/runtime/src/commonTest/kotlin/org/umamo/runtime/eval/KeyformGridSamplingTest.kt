@@ -18,13 +18,8 @@ import kotlin.test.assertSame
 import kotlin.test.assertTrue
 
 /**
- * Pins the pure grid-sampling layer: bindBracket's range/snap contract, gridCorners' multilinear
- * corner selection (including the 16-corner budget), and the pose-sampling helpers the renderer's
- * evaluator and the MOC3 import both call (meshGridDefaultDeltas, warpControlPointsAt,
- * rotationFormAt).
- *
- * The grid ALGEBRA (seeding, insertion, compaction) is pinned in runtime.keyform; this file pins the
- * read side that every other feature blends through.
+ * Tests grid sampling: [bindBracket] range and snap behavior, [gridCorners] multilinear corner
+ * selection (including the 16-corner budget), and the pose-sampling helpers.
  */
 class KeyformGridSamplingTest {
 	private val angleX = ParameterId("ParamAngleX")
@@ -74,7 +69,7 @@ class KeyformGridSamplingTest {
 		assertTrue(outside.fraction > 0f, "outside EPS_KEY interpolates")
 	}
 
-	/** The snap window extends past the LAST key too, so a slider resting a hair over stays keyed. */
+	/** The snap window extends past the last key so a slider resting just over stays keyed. */
 	@Test
 	fun bindBracketSnapsJustAboveTheLastKey() {
 		assertEquals(AxisBracket(2, 0f), bindBracket(floatArrayOf(0f, 1f, 2f), 2.0005f))
@@ -127,9 +122,8 @@ class KeyformGridSamplingTest {
 	}
 
 	/**
-	 * Past the 16-corner budget an axis snaps to its lower key instead of splitting: five fractional
-	 * two-key axes yield 16 corners (four split), with the fifth axis pinned at key 0 - every linear
-	 * index stays below the fifth axis's stride.
+	 * Past the 16-corner budget, an axis snaps to its lower key instead of splitting: five fractional
+	 * two-key axes yield 16 corners with the fifth axis pinned at key 0.
 	 */
 	@Test
 	fun gridCornersFifthFractionalAxisSnapsWithinCornerBudget() {

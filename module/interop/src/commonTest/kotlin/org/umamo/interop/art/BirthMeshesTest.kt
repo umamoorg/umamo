@@ -20,9 +20,8 @@ import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 /**
- * A birth mesh: the mesher's mesh placed as a drawable's, every vertex's canvas position and art-frame
- * coordinate two views of the same art pixel, every art pixel inside it, the quad's winding kept, and
- * a layer the mesher cannot mesh refused with its reason.
+ * Verifies birth-mesh placement: canvas/UV correspondence, opaque-pixel coverage, preserved quad
+ * winding, and refusal reasons for unmeshable layers.
  */
 class BirthMeshesTest {
 	/** A 40 x 30 raster with an opaque disc of radius 12 at (20, 15) and a faint ring of alpha 60 around it. */

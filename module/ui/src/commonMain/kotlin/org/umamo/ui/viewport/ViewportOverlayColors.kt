@@ -13,12 +13,10 @@ import org.umamo.ui.rememberStringSetting
 import org.umamo.ui.resources.*
 
 /*
- * The settings-backed colors the viewport and UV editor draw OVER the rigger's art - the Edit-mode
- * element palette, the placement state colors (the collision warning, the pinned highlight), the deformers' colors,
- * and the selection highlights the GL viewport tints with.  User colors (Settings > Colors), never theme
- * colors: no theme can know what reads against a given piece of art.  Each is declared once, in ViewportColorSetting,
- * which the Colors page draws its rows from; meshOverlayPaletteOf maps them onto the renderer's palette by hand.
- * A new over-art color belongs here, never in UmamoColors.
+ * Settings-backed colors drawn over the art in the viewport and UV editor: Edit-mode element
+ * colors, placement state colors, deformer colors, and selection highlight tints.  Declared in
+ * ViewportColorSetting so the Colors settings page derives its rows from a single source, and
+ * mapped to MeshOverlayPalette by meshOverlayPaletteOf.
  */
 
 /** The card or sub-panel of the Colors page a color sits in. */
@@ -48,9 +46,9 @@ private enum class ColorRole(val label: StringResource, val description: StringR
 }
 
 /**
- * One over-art color of the user's settings, an #AARRGGBB hex string under its key.  The entries of a group are its rows
- * on the Colors page, in order.  The defaults are kept in lockstep with defaultSettings.json (the merged-settings
- * baseline); the one here is the fallback for a missing or unparseable value.
+ * One over-art color from user settings, stored as an #AARRGGBB hex string.  Group entries match
+ * the Colors page row order.  Defaults mirror defaultSettings.json and serve as fallback for
+ * missing or unparseable values.
  *
  * @param OverlayColor builtIn The bundled default, the renderer's own where its palette has the color.
  *
@@ -129,7 +127,7 @@ internal enum class ViewportColorSetting(
 	/** Selected (or derived-selected) face fills. */
 	FaceSelected("viewport.meshEdit.faceSelected", MeshOverlayPalette.Classic.faceSelected, ViewportColorGroup.Face, ColorRole.Selected),
 
-	/** The active face's centroid dot, never a fill, which would blank the art. */
+	/** The active face's centroid dot. */
 	FaceActive("viewport.meshEdit.faceActive", MeshOverlayPalette.Classic.faceActive, ViewportColorGroup.Face, ColorRole.Active),
 
 	/** The vertices of weight 0 that the vertex group weights mark, in place of their color ramp. */

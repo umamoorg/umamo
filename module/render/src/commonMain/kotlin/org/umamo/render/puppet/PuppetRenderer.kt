@@ -39,9 +39,8 @@ import org.umamo.runtime.model.visibleDrawableIds
 import kotlin.concurrent.Volatile
 
 /**
- * Framebuffer pixels per output pixel for an image capture.  Two, and only two: the resolve is a
- * filtered blit, which at exactly 2:1 samples the midpoint of each 2x2 block and so IS the box average,
- * while at 4:1 it would sample 4 of 16 texels and alias.
+ * Framebuffer pixels per output pixel for an image capture.  Exact 2:1 ensures the filtered blit
+ * resolve samples the midpoint of each 2x2 block (a box average) instead of aliasing.
  */
 const val SNAPSHOT_SUPERSAMPLE = 2
 
@@ -59,40 +58,21 @@ const val SNAPSHOT_TILE_EDGE = 2048
 private const val MINIMUM_DRAWN_OPACITY = 0.5f / 255f
 
 /**
- * GPU-deforming puppet renderer, over a [RenderDevice].
+ * GPU-deforming puppet renderer over a [RenderDevice].  Keyform morphs and the deformer cascade run
+ * in the vertex shader; glue and skinned meshes draw from a shared position store filled via
+ * transform feedback (or CPU upload for skins).  Holds no GL calls directly and runs on the render
+ * thread with [device]'s context current.
  *
- * The keyform morph + deformer cascade run in the vertex shader; the CPU only prepares the cheap per-pose
- * data.  Glue (seam-welding vertex pairs across two meshes) is a two-pass GPU step: pass 1
- * transform-feedback-deforms every unskinned glue-involved mesh into one shared position store, pass 2
- * renders the visible glue meshes welding own + partner positions read from that store.  A skinned mesh
- * draws from the same store, its region filled with its positions under its parent and its influences,
- * summed by weight.  Every other mesh renders in a single deform pass.  Draws in Cubism render order with
- * per-drawable opacity, blend, and masks.
- *
- * This class holds NO GL - every GPU operation goes through [device], and every decision (the store's layout,
- * pose resolution, model diff) is a backend-neutral call into `org.umamo.render.puppet`.  A second
- * backend is therefore a second [RenderDevice], not a second renderer.  It runs on the render thread; the
- * host makes [device]'s context current there.
- *
- * It is the one entry point over the pieces that do the work, each owning a single concern:
- *  - [DrawPipelines]: the fixed-purpose pipelines, and the art-mesh draw pipelines per blend and cull.
- *  - [SideTargetPool]: the mask coverage, destination snapshot, and composite layer targets, at the
- *    one capacity they share.
- *  - [DrawableResidency]: the drawables resident on the GPU, their reconcile after an edit, the
- *    per-pose state stamped onto them, and the position store glued and skinned meshes draw from.
- *  - [ArtResidency]: the atlas pages and the source artwork those drawables sample.
- *  - [RenderPlanEncoder]: a pose's render plan recorded as passes - the draws, the mask coverage, and
- *    the layer composites.
- *  - [BackdropEncoder]: the grid, the world axes, the flat image underlay, and the placement preview.
- *  - [MeshOverlayResidency] and [MeshOverlayEncoder]: the 2D mesh overlay's store and buffers, its
- *    capture, and the overlay draws of every scene.
- *  - [UvSceneResidency]: each UV area's overlay store and buffers, and its placement crops.
- *  - The deformer layer ([DeformerOverlay], [deformerLayerOf]): the warps' lattices and the bones drawn over the
- *    2D art, read from the pose being drawn, in a [DirectOverlayResidency] of its own.  The envelopes of its bones
- *    ([boneEnvelopeLayerOf]) are drawn the same way, under everything else drawn over the art.
- *
- * What stays here is what ties those to one model and one pose: the current model, the pose's resolved
- * plan, the view the host set, and what is published to the UI thread for picking.
+ * Delegates work to:
+ *  - [DrawPipelines]: fixed-purpose and art-mesh pipelines.
+ *  - [SideTargetPool]: mask coverage, destination snapshot, and composite layer targets.
+ *  - [DrawableResidency]: GPU-resident drawables, edit reconcile, per-pose state, and position store.
+ *  - [ArtResidency]: atlas pages and source artwork textures.
+ *  - [RenderPlanEncoder]: pose render plan recorded as passes.
+ *  - [BackdropEncoder]: grid, world axes, underlay image, and placement preview.
+ *  - [MeshOverlayResidency] / [MeshOverlayEncoder]: 2D mesh overlay store, capture, and draws.
+ *  - [UvSceneResidency]: per-UV-area overlay store, buffers, and placement crops.
+ *  - [DeformerOverlay] / [DirectOverlayResidency]: warp lattices, bones, and bone envelopes.
  *
  * @property PuppetModel  model  The model at construction; [updateModel] replaces it.
  * @param PuppetTextures textures The atlas page set at construction; [setAtlasPages] replaces it.
@@ -344,11 +324,11 @@ class PuppetRenderer(
 	 * device, so a pose can be evaluated for [posedContentBounds] with no context at all.
 	 *
 	 * @param Map<ParameterId, Float>          parameters       The parameter values; one left out takes its
-	 *   default.
+	 *                                                          default.
 	 * @param Map<KeyableTarget, ChannelValue> channelOverrides Channel values that replace what the pose
-	 *   would sample, by target.
+	 *                                                          would sample, by target.
 	 * @param DeformerFormOverrides            formOverrides    Forms that replace a deformer's grid blend at
-	 *   this pose, a warp's lattice or a bone's pivot (its blend shapes still add on top).
+	 *                                                          this pose, a warp's lattice or a bone's pivot (its blend shapes still add on top).
 	 */
 	fun setPose(
 		parameters: Map<ParameterId, Float>,
@@ -523,7 +503,7 @@ class PuppetRenderer(
 	 *
 	 * @param PuppetModel newModel The current model.
 	 * @return ModelUpdateKind Whether the caller may keep the pose ([ModelUpdateKind.PositionsOnly]) or
-	 *   must rebuild it ([ModelUpdateKind.Structural]).
+	 *                         must rebuild it ([ModelUpdateKind.Structural]).
 	 */
 	fun updateModel(newModel: PuppetModel): ModelUpdateKind {
 		val positionsOnly = lastPoseInputs != null && newModel.differsOnlyInMeshPositions(currentModel)
@@ -680,7 +660,7 @@ class PuppetRenderer(
 	 * @param Int           viewportWidth  The target width in pixels.
 	 * @param Int           viewportHeight The target height in pixels.
 	 * @param FrameBackdrop backdrop       What the puppet is drawn over: the grid (the viewport), or a flat
-	 *   fill (an image capture).
+	 *                                     fill (an image capture).
 	 * @param FrameOverlays overlays       What the frame draws beyond the backdrop.
 	 */
 	fun render(
@@ -745,17 +725,17 @@ class PuppetRenderer(
 	 * @param Set<DrawableId> selected       The drawables tinted as selected.
 	 * @param DrawableId?     active         The drawable tinted as active, or null.
 	 * @param MeshOverlay?    overlay        The mesh overlay drawn over the art, or null for none; its
-	 *   device objects must already reflect it (the viewport applies before each frame, a capture passes null).
+	 *                                       device objects must already reflect it (the viewport applies before each frame, a capture passes null).
 	 * @param FrameOverlays   overlays       What the frame draws beyond the backdrop; its grid lines and axes draw with
-	 *   a grid backdrop alone.
+	 *                                       a grid backdrop alone.
 	 * @param Boolean         cullWireframe  Whether the frame writes the draw order first and culls the
-	 *   wireframe by it (a capture never does).
+	 *                                       wireframe by it (a capture never does).
 	 * @param Boolean         drawDeformers  Whether the deformer layer draws over the art and the mesh overlay; its
-	 *   device objects must already reflect it (a capture never draws it).
+	 *                                       device objects must already reflect it (a capture never draws it).
 	 * @param Boolean         drawEditDirect Whether the direct Edit cage draws over the art and the mesh overlay; its
-	 *   device objects must already reflect it (a capture never draws it).
+	 *                                       device objects must already reflect it (a capture never draws it).
 	 * @param Boolean         drawEnvelopes  Whether the bones' envelopes draw over the art, under the other overlays; their
-	 *   device objects must already reflect them (a capture never draws them).
+	 *                                       device objects must already reflect them (a capture never draws them).
 	 */
 	private fun renderFrame(
 		target: RenderTarget,
@@ -875,36 +855,23 @@ class PuppetRenderer(
 	}
 
 	/**
-	 * Renders the current pose into a CPU image: the puppet as the viewport draws it, over [backdrop], with
-	 * no selection tint and no editor chrome.
+	 * Renders the current pose into a premultiplied CPU image over [backdrop] without selection tint
+	 * or editor chrome, tiled at [tileEdge] output pixels and supersampled by [SNAPSHOT_SUPERSAMPLE].
 	 *
-	 * The image renders at [SNAPSHOT_SUPERSAMPLE] into a surface of its own, in tiles of at most [tileEdge]
-	 * output pixels stitched into one image ([captureSnapshot]).
+	 * Leaves host camera, scale, and selection untouched, and releases side targets if the capture
+	 * grew them.  Render thread only, with the device context current.
 	 *
-	 * Nothing the host set is disturbed: the capture draws through a camera, render scale, and empty
-	 * selection of its own, and the side targets are released again when the capture grew them, so a
-	 * large capture does not leave its high-water allocation behind for the viewport to carry.
+	 * Over a transparent backdrop, Additive and Multiply drawables leave no coverage where nothing
+	 * lies beneath them.
 	 *
-	 * Over a transparent backdrop, a fixed-function Additive drawable adds color but no alpha, and Multiply
-	 * scales what is beneath it.  Where nothing lies beneath them they leave no coverage, so they drop out
-	 * of the image, as they do wherever the puppet is composited over transparency.
-	 *
-	 * Must run on the render thread with the device's context current, between frames.  A large capture is
-	 * many tiles, so [shouldContinue] is asked before each one: a host shutting down stops the capture at
-	 * the next tile rather than waiting for the whole image.
-	 *
-	 * @param ViewportCamera camera         The view: the world point at the image's center and the output
-	 *   pixels per world unit.
+	 * @param ViewportCamera camera         The view: center world point and output pixels per world unit.
 	 * @param Int            width          The image width in pixels.
 	 * @param Int            height         The image height in pixels.
 	 * @param FrameBackdrop  backdrop       What the puppet is drawn over.
-	 * @param Int            tileEdge       The largest tile edge in output pixels (tests shrink it to force
-	 *   tiling).
-	 * @param FrameOverlays  overlays       The grid lines and axes a grid backdrop draws; the mesh overlay is
-	 *   never a capture's business, whatever this says.
-	 * @param Function       shouldContinue Asked before each tile; false abandons the capture.  Last, so a
-	 *   caller's trailing lambda is this.
-	 * @return RasterImage? The pixels, PREMULTIPLIED, top row first, or null when the capture was abandoned.
+	 * @param Int            tileEdge       The largest tile edge in output pixels.
+	 * @param FrameOverlays  overlays       The grid lines and axes for a grid backdrop; mesh overlays are ignored.
+	 * @param Function       shouldContinue Asked before each tile; false abandons the capture.
+	 * @return RasterImage? Premultiplied pixels, top row first, or null if abandoned.
 	 */
 	fun renderSnapshot(
 		camera: ViewportCamera,

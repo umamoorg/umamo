@@ -54,19 +54,14 @@ import org.umamo.ui.theme.LocalUmamoTypography
 import kotlin.math.roundToInt
 
 /**
- * A compact hex color entry: a live swatch beside a text field accepting "#AARRGGBB" (or "#RRGGBB",
- * treated as opaque), the swatch opening an RGB-slider popover.  Every keystroke that parses commits
- * immediately through [onValueChange] in canonical form, so any live consumer follows the typing with no
- * confirm step; text that does not parse stays local to the field until focus loss re-seeds it.
- *
- * Like [NumberField], it lends its cancel hook to [LocalInlineEditController] while focused, so the editor
- * shell's root key handler yields keystrokes to the field (hex digits are also bare-digit shortcuts).
+ * A compact hex color entry: a live swatch beside a text field accepting "#AARRGGBB" or "#RRGGBB",
+ * with the swatch opening an RGB-slider popover.  Parseable edits commit immediately through
+ * [onValueChange] in canonical form; unparseable text stays local until focus is lost.
  *
  * @param String          value         The persisted color as canonical "#AARRGGBB" text.
  * @param Function        onValueChange Called with the canonical hex of each parseable edit.
  * @param Modifier        modifier      Layout modifier (the caller supplies the width).
- * @param KeyedFieldState keyState      The keyform state to tint the field with (outline on the swatch, background
- *   fill on the text field).
+ * @param KeyedFieldState keyState      The keyform state tint (outline on the swatch, fill on the text field).
  */
 @Composable
 fun HexColorField(
@@ -76,8 +71,7 @@ fun HexColorField(
 	keyState: KeyedFieldState = KeyedFieldState.None,
 ) {
 	val colors = LocalUmamoColors.current
-	// The SWATCH keeps the outline form of the keyed tint, because its background IS the user's own color and
-	// has nothing to spare; the hex field beside it takes the tint as a fill, like every other text control.
+	// The swatch background shows the user's color, so its keyed state is drawn on the border.
 	val swatchBorderColor = keyState.tint(colors) ?: colors.controlBorder
 	val keyedFill = keyState.backgroundTint(colors) ?: Color.Transparent
 	val shapes = LocalUmamoShapes.current
@@ -88,15 +82,8 @@ fun HexColorField(
 	var text by remember { mutableStateOf(TextFieldValue(value, TextRange(value.length))) }
 	var pickerOpen by remember { mutableStateOf(false) }
 
-	// Mirror the external value - and do it EVEN WHILE FOCUSED, because this field is not the only writer
-	// of what it shows.  The swatch's own picker, a parameter scrub moving a keyed channel, and undo all
-	// change the value underneath it; skipping the mirror while focused would pin the field to whatever it
-	// last held, and since nothing takes focus back off it, a keyed color would stay frozen on its first key
-	// while the viewport went on blending.
-	//
-	// The compare is on the PARSED color, not the text, and that is what keeps this from fighting the
-	// typist: the user's own keystroke round-trips out through onValueChange and comes back equal, so it
-	// re-seeds nothing.  Half-typed text that does not parse is left alone for the same reason.
+	// Mirror external changes even while focused (for example from the picker, scrubs, or undo).
+	// Compare parsed colors so the user's own canonical round-trip or half-typed input is not overwritten.
 	LaunchedEffect(value, focused) {
 		val typed = parseHexColor(text.text)
 
@@ -133,10 +120,7 @@ fun HexColorField(
 				Popup(
 					popupPositionProvider = BelowAnchorPositionProvider,
 					onDismissRequest = { pickerOpen = false },
-					// NOT focusable: a focusable popup pulls focus off the shell root, and nothing restores it
-					// on dismiss - every keyboard shortcut stays dead until Tab traversal reclaims it (the
-					// hazard IconButton.suppressFocus exists to avoid).  The sliders are pointer-driven, so the
-					// popover needs no focus of its own; dismissal still works via the outside-click handler.
+					// Keep the popover non-focusable so dismissing it does not pull focus off the shell root.
 					properties = PopupProperties(focusable = false),
 				) {
 					// The popover edits the persisted color; a slider commit round-trips through onValueChange
@@ -199,8 +183,7 @@ fun HexColorField(
 }
 
 /**
- * Applies one hex-field edit: shows it, and persists it when the TEXT changed and parses.  Shared by the
- * field and its context menu so a pasted color takes effect exactly like a typed one.
+ * Applies one hex-field edit to local state and persists it when the text changed and parses.
  *
  * @param TextFieldValue edited        The value the field or menu produced.
  * @param TextFieldValue previous      The value it replaces, for telling an edit from a selection move.
@@ -215,8 +198,7 @@ private fun commitHexEdit(
 ) {
 	show(edited)
 
-	// A caret or selection move arrives through the same callback as an edit; persisting it would make an
-	// undo step on a keyed channel for a value that never changed.
+	// Ignore caret and selection moves so they do not create undo steps.
 	if (edited.text == previous.text) {
 		return
 	}
@@ -225,9 +207,8 @@ private fun commitHexEdit(
 }
 
 /**
- * The RGB-slider popover a [HexColorField] swatch opens: a preview strip over three channel sliders.  The
- * sliders drive a local draft so the preview follows every frame, but [onColorChange] fires only when a
- * slider gesture ends, so a whole drag is one commit (and one undo step).
+ * The RGB-slider popover opened by a [HexColorField] swatch.  Sliders update a local draft for live
+ * preview and invoke [onColorChange] when a gesture ends so each drag is one commit.
  *
  * @param Color    color         The current committed color the sliders start from.
  * @param Function onColorChange Commits a picked color (fired at each slider gesture's end).

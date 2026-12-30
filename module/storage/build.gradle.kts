@@ -1,5 +1,4 @@
-// :storage — multiplatform app-file foundation: per-OS config/data directories, file IO (okio), and a
-// native open/save dialog contract.  The low-level base :settings (and later the editor UI) build on.
+// :storage — multiplatform config/data directories, okio file IO, logging, and native file dialogs.
 
 plugins {
 	alias(libs.plugins.kotlinMultiplatform)
@@ -20,26 +19,22 @@ kotlin {
 	sourceSets {
 		commonMain {
 			dependencies {
-				// `api` (not `implementation`): okio's `Path`/`FileSystem` appear in AppStorage's public
-				// surface, so consumers (:settings, apps) see them transitively.
+				// okio's Path and FileSystem appear in AppStorage's public surface.
 				api(libs.okio)
-				// `api` again: FileKit's `PlatformFile` is the FilePicker contract's return type, and the
-				// apps call `FileKit.init`, so both must reach consumers transitively.  Pulls filekit-core.
+				// FileKit's PlatformFile is FilePicker's return type, and apps call FileKit.init.
 				api(libs.filekitDialogs)
-				// `api` because UmamoLog's retained-log buffer exposes a StateFlow in its public surface, so
-				// consumers (the UI's Logs panel) see kotlinx-coroutines transitively - same rule as okio/FileKit.
+				// UmamoLog exposes StateFlow in its public surface.
 				api(libs.kotlinxCoroutinesCore)
-				// The session log file's lock: its writes are synchronous, so a crash handler's last line is
-				// on disk before the process exits.
+				// Session log file lock; synchronous writes keep crash output on disk before exit.
 				implementation(libs.atomicfu)
 			}
 		}
 		commonTest {
 			dependencies {
 				implementation(kotlin("test"))
-				// okio's in-memory FileSystem, so OkioAppStorage's tests run with no real disk.
+				// In-memory FileSystem for disk-free OkioAppStorage tests.
 				implementation(libs.okio.fakefilesystem)
-				// runTest, for the session log's concurrent-writer test.
+				// For runTest in the session log concurrent-writer test.
 				implementation(libs.kotlinxCoroutinesTest)
 			}
 		}

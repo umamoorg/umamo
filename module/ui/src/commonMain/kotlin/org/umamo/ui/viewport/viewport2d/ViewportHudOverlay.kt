@@ -21,7 +21,7 @@ import kotlin.math.roundToInt
  * status badge, the active-mesh info chip, and the zoom readout.  Draw-only - it installs no pointer
  * input, so it can sit topmost without stealing gestures from the gizmo overlays.
  *
- * The zoom readout reads the LIVE [liveCamera]: the wheel updates it immediately, where the frame
+ * The zoom readout reads the live [liveCamera]: the wheel updates it immediately, where the frame
  * camera lags the raster by a few frames.
  *
  * @param String          areaId     This viewport's area id (gates the badge to the initiating area).
@@ -41,10 +41,8 @@ fun ViewportHudOverlay(
 	val axisConstraint by session.axisConstraint.collectAsState()
 	val proportionalEdit by session.proportionalEdit.collectAsState()
 
-	// The modal status badge (top center): only the INITIATING area shows it - the latch itself names
-	// the area, so the gate is reactive.  The proportional segment rides only for the operators that
-	// weight it: Edit-mode G / S / R (mesh operators), never Vertex Slide (single-vertex,
-	// positions-only), a suppressed latch (the duplicate / rip auto-grab), or object-mode transforms.
+	// Only the initiating area shows the modal status badge.  Proportional state applies only to
+	// mesh G / S / R operators (not Vertex Slide, suppressed latches, or object transforms).
 	val liveOperator = meshOperator ?: objectOperator
 
 	if (liveOperator != null && liveOperator.areaId == areaId) {

@@ -8,9 +8,8 @@ import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 
 /**
- * Pins the ZIP reader's contract: what it reads back from well-formed archives, and that every kind of
- * damage or deceit fails loudly with a ZipFormatException rather than yielding wrong bytes.  In
- * commonTest, so the same contract compiles for Kotlin/Native.
+ * Pins the ZIP reader's contract across well-formed archives and malformed inputs, ensuring errors
+ * fail loudly with [ZipFormatException].
  */
 class ZipArchiveTest {
 	// Compressible enough that DEFLATE genuinely shrinks it.
@@ -243,10 +242,7 @@ class ZipArchiveTest {
 		assertContentEquals(compressible, archive.contents(archive.entries.first()), "and its entries inflate")
 	}
 
-	/**
-	 * A look-alike after the genuine end record that would fail the read if it were examined - one declaring another
-	 * disk, one declaring Zip64 over a locator look-alike - is never reached, so the archive reads.
-	 */
+	/** A look-alike end record inside the archive comment is ignored. */
 	@Test
 	fun failingLookAlikeInCommentIsNeverExamined() {
 		val original = archiveOf(Triple("first", compressible, true), Triple("second", "two".encodeToByteArray(), false))
@@ -290,11 +286,7 @@ class ZipArchiveTest {
 		assertFailsWith<ZipFormatException> { ZipArchive.read(bytes) }
 	}
 
-	/**
-	 * An end record whose fields say "look in the Zip64 records" with no Zip64 locator before it fails by
-	 * naming those records, not as "not a ZIP": the archive is a damaged Zip64 one, which is what a bug report
-	 * needs to say.
-	 */
+	/** An end record with Zip64 sentinels and no locator reports the missing Zip64 records. */
 	@Test
 	fun zip64SentinelsWithoutALocatorNameTheMissingRecords() {
 		val bytes = archiveOf(Triple("a", byteArrayOf(1, 2, 3), false))
@@ -311,11 +303,7 @@ class ZipArchiveTest {
 		assertTrue(failure.message.orEmpty().contains("Zip64"), "the failure names the missing records: ${failure.message}")
 	}
 
-	/**
-	 * The per-entry Zip64 extra field carries only the values whose classic fields hold the sentinel, in
-	 * APPNOTE order, and a field it is too short for fails loudly.  The writer never emits one, so each shape
-	 * is patched into a classic archive by hand.
-	 */
+	/** Zip64 extra fields supply only sentinelled classic fields in APPNOTE order and reject short data. */
 	@Test
 	fun zip64ExtraFieldsResolveTheSentinelledFields() {
 		val contents = byteArrayOf(9, 8, 7, 6, 5)

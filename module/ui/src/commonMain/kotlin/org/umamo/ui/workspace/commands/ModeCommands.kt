@@ -15,13 +15,9 @@ import org.umamo.ui.resources.*
 import org.umamo.ui.theme.LocalUmamoIcons
 
 /**
- * The selection-clear and editor-mode commands.  Escape-to-clear is handled in the modal key ladder
- * (so it yields to an in-flight drag's area.dragCancel), not bound here; mode.toggleEdit is bound to
- * Tab in the default and Blender presets (the Cubism preset leaves it unbound), and mode.togglePose to
- * a literal Ctrl+Tab in all three.
+ * Selection-clear and editor-mode commands.
  *
- * Its own table rather than part of the session groups because it closes over the shell's selection and
- * mode handles instead of the session itself, so it re-registers on a different trigger.
+ * Kept separate from session-scoped tables because these close over [selection] and [editorMode] handles.
  *
  * @param SelectionHandle?  selection  The selection handle, or null with no document.
  * @param EditorModeHandle? editorMode The mode handle, or null with no document.
@@ -31,15 +27,12 @@ internal fun modeCommands(selection: SelectionHandle?, editorMode: EditorModeHan
 	// Selection and mode commands need an open document (its selection / mode holders exist).
 	val hasSelection = CommandAvailability { selection != null }
 	val hasMode = CommandAvailability { editorMode != null }
-	// The Edit toggle runs from every mode, and is suggested only on the way IN: the label reads "Edit Mode",
-	// which from inside Edit mode names where the user already is.  The Pose toggle carries no hint: the status
-	// bar cannot tell a viewport from a UV editor when it suggests, and over a UV editor Pose mode offers
-	// nothing (and would push its Object-mode list past the strip's limit); the header's mode menu shows it.
+	// Suggest the Edit-mode hint only outside Edit mode; Pose mode omits a status hint because the status
+	// bar does not distinguish a viewport from a UV editor.
 	val outsideEditMode = CommandAvailability { editorMode != null && editorMode.mode != EditorMode.Edit }
 
 	/**
-	 * Reports whether [mode] is the editor's mode.  With no document open the mode reads as Object, the one a
-	 * session starts in, so the header's mode chip shows the same face before the first file opens.
+	 * Returns whether [mode] is active, defaulting to Object mode when no document is open.
 	 *
 	 * @param EditorMode mode The mode to report on.
 	 * @return CommandState The state of the command that sets [mode].
@@ -71,8 +64,7 @@ internal fun modeCommands(selection: SelectionHandle?, editorMode: EditorModeHan
 		) {
 			editorMode?.togglePose()
 		},
-		// Explicit set-mode commands, the family the viewport header's mode dropdown lists (and the palette).
-		// setMode no-ops when already in the requested mode, so re-selecting the current row records no undo step.
+		// Explicit mode setters for the viewport header dropdown and palette; setMode no-ops when unchanged.
 		Command(
 			"mode.object",
 			title = Res.string.cmd_mode_object,

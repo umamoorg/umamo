@@ -14,9 +14,8 @@ import org.umamo.runtime.model.SkinInfluence
 import org.umamo.runtime.model.skinShareWeightsOf
 
 /*
- * What an export to CMO3 or MOC3 would take from a drawable's vertex weights, told before the export runs: the marks
- * over a mesh being edited and the command that selects those vertices both read it here.  Neither applies to a puppet
- * whose runtime target plays any weights, though an export of it still reports the drawables it took weight from.
+ * Previews which vertices and triangles a CMO3 or MOC3 export would strip weight from.  Shared by the mesh overlay
+ * and the selection command.  Always returns null for runtime targets that support unlimited vertex weights.
  */
 
 /**

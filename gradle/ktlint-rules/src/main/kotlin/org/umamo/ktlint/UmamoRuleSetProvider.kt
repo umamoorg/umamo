@@ -8,11 +8,9 @@ import com.pinterest.ktlint.rule.engine.core.api.RuleSetId
 internal const val UMAMO_RULE_SET_ID = "umamo"
 
 /**
- * The `umamo` rule set: Umamo's house style rules that ktlint's standard set does not carry.
+ * Umamo's custom ktlint rule set, loaded via META-INF/services.
  *
- * The engine finds it through the service file in META-INF/services.  Its rules run beside the
- * standard ones in both ktlintCheck and ktlintFormat, and an .editorconfig turns one off the usual way
- * (`ktlint_umamo_<rule-name> = disabled`).
+ * Disable individual rules in `.editorconfig` with `ktlint_umamo_<rule-name> = disabled`.
  */
 public class UmamoRuleSetProvider : RuleSetProviderV3(RuleSetId(UMAMO_RULE_SET_ID)) {
 	/**

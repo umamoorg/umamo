@@ -42,7 +42,7 @@ sealed interface RowDragRole<out Band> {
  *
  * @param String   rowKey  The row's stable key.
  * @param Function bandFor The space's drop rule for this row, as [RowDragController.roleOf] takes it.
- *   Read through state, so a rule built again for the same row starts nothing over.
+ *                         Read through state, so a rule built again for the same row starts nothing over.
  * @return State<RowDragRole> The row's part.
  */
 @Composable

@@ -43,9 +43,8 @@ class HeatWeightsTest {
 	}
 
 	/**
-	 * On a narrow strip at one distance from both segments the heat has one strength throughout, and the equation has a
-	 * solution in closed form: the weight falls by a factor of e over the distance divided by the root of the strength.
-	 * At a strength of 1 that is what Blender's bone heat does on a flat mesh.
+	 * On a narrow strip equidistant from both segments, heat strength is uniform and the equation has a closed-form
+	 * solution: weight decays by e over distance divided by the root of the strength.
 	 */
 	@Test
 	fun aWeightFadesOverTheDistanceToTheSegments() {

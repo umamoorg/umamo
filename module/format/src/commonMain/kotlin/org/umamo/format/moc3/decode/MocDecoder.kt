@@ -17,12 +17,8 @@ import org.umamo.format.moc3.model.RotationDeformer
 import org.umamo.format.moc3.model.WarpDeformer
 
 /**
- * Resolves a parsed [MocModel] into the semantic [MocDocument]: the keyform-binding grid and each
- * object's per-keyform values (vertex positions, opacity, draw-order, color, deformer transforms).
- *
- * Reads the typed Layer-1 sections and follows the base/index tables - it does not evaluate the
- * model (no interpolation/cascade).  Blend shapes (MOC3 v4+) and offscreens (MOC3 v6) are assembled
- * too.  Every section index is modeled in [Section], so nothing is left to raw access.
+ * Resolves a parsed [MocModel] into a [MocDocument] by reading the Layer-1 sections and following
+ * the base/index tables.  Does not evaluate interpolation or deformer cascades.
  *
  * @see <a href="https://docs.umamo.org/format/MOC3.md">MOC3.md §5.6</a>
  */
@@ -77,10 +73,8 @@ public object MocDecoder {
 		// GLUES
 		val glueList = decodeGlues(sections)
 
-		// Register glue bindings in the cache like every other object kind: a glue names a binding
-		// from the same shared table (MOC3.md §5.6), and without this a glue-exclusive binding would
-		// be missing from MocDocument.keyformBinding (dropping the glue's parameter-driven intensity
-		// downstream) AND from MocDocument.bindings (dropping its table rows from a re-bake).
+		// Register glue bindings like other objects (MOC3.md §5.6) so glue-exclusive bindings stay
+		// present in both MocDocument.keyformBinding and MocDocument.bindings on re-bake.
 		for (glue in glueList) {
 			bindings.binding(glue.keyformBindingIndex)
 		}
@@ -131,8 +125,7 @@ public object MocDecoder {
 				maskData,
 			)
 
-		// Probed last, and deliberately so: it measures the trailing region against the bindings
-		// registered by every object kind above, the glue pass included.
+		// Probe last so the trailing region is checked against bindings from every object kind above.
 		val keyPositionsHasParameterUnion = bindings.hasParameterUnionRegion(blendShapeList.isEmpty())
 
 		return MocDocument(
@@ -179,16 +172,14 @@ public object MocDecoder {
 	}
 
 	/**
-	 * Decodes the offscreen render targets (moc 6), including their per-keyform opacity/color and
-	 * mask indices.  An offscreen's keyforms ride its owner part's keyform grid (no offscreen
-	 * keyform-binding section exists; MOC3 §5.6, OffscreenKeyformProbeTest): opacity rows in
-	 * section 161 and the color tables' PREFIX rows are laid out per offscreen in offscreen order.
+	 * Decodes offscreen render targets (moc 6), including per-keyform opacity/color and mask
+	 * indices.  Each offscreen rides its owner part's keyform grid (MOC3 §5.6): opacity rows in
+	 * section 161 and color rows at the prefix of the shared color tables.
 	 *
 	 * @param MocSections sections    The model's typed sections.
 	 * @param Int         count       Number of offscreens from CountInfo.
 	 * @param List<Part>  parts       The decoded parts (their grids size the keyform runs).
-	 * @param ColorTables colorTables The shared color tables (§5.6 sections 108-113); an offscreen's
-	 *                                rows are the block's prefix, so they address it by row directly.
+	 * @param ColorTables colorTables The shared color tables (§5.6 sections 108-113).
 	 * @param IntArray    maskData    The full MASK_INDEX_DATA table (§5.6 section 80).
 	 * @return List<Offscreen> The decoded offscreens (empty when absent).
 	 */
@@ -223,9 +214,7 @@ public object MocDecoder {
 					)
 				}
 			keyformRowCursor += keyformCount
-			// MOC3 v6 §5.6 s158: the offscreen's masks sit at the s158 offset from the BLOCK START -
-			// the offscreen entries are the block's prefix, before the drawables' masks (pinned on
-			// Model A: pupil offscreens clip the Whites masks, matching the CMO3 clipGuidList).
+			// MOC3 v6 §5.6 s158: offscreen masks are the prefix of MASK_INDEX_DATA, before drawables.
 			val maskIndices = maskData.copyOfRange(maskBases[offscreenIndex], maskBases[offscreenIndex] + maskCounts[offscreenIndex])
 			Offscreen(
 				owner[offscreenIndex],

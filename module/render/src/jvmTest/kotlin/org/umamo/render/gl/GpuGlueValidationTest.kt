@@ -31,28 +31,11 @@ import kotlin.test.Test
 import kotlin.test.assertTrue
 
 /**
- * Differential validation that the GPU's two-pass glue weld reaches the screen where the CPU oracle says
- * it should, at load and after every kind of structural edit.
+ * Differential check that the GPU two-pass glue weld matches [applyCpuDeform] at load and after
+ * structural edits (remesh, anchor key edit, vertex add, anchor delete, and earlier-glue delete).
  *
- * [GpuDeformValidationTest] excludes glue, and `GlueTest` / `GlueCorpusTest` exercise only the CPU
- * `applyGluesResolved`; this covers the parts unique to the GPU path and easiest to get wrong: the
- * per-vertex weld attributes `planPositionStoreLayout` plans (partner GLOBAL index, glue index, weld weight), the
- * shared position buffer's per-mesh base offsets, the pass-1 transform-feedback deform, and the pass-2
- * weld shader's partner lookup.  A wrong base offset or a swapped partner index welds a vertex toward
- * garbage.  The edit stages re-plan that layout, or re-upload a mesh under it, in session: a remesh, a
- * key edit on the anchor, a vertex added, a deleted anchor, and a deleted earlier glue, each of which
- * must land where the oracle says.
- *
- * The probe is built so the weld's effect is unmissable rather than a sub-pixel nudge.  Two quads sit far
- * apart with a gap between them; the glue pulls mesh B's left edge all the way onto mesh A's right edge
- * (weightB = 1), so a working weld stretches B across the gap and a broken one leaves it where it was.
- * Mesh A is deliberately INDEX-LESS - a pure weld anchor that draws nothing - which both makes B's drawn
- * extent unambiguous (nothing else is on screen) and exercises the anchor path, since an index-less mesh
- * is skipped at upload unless it is glued or skinned.
- *
- * The assertion is against [applyCpuDeform], not a hardcoded pixel: the CPU oracle (which welds via
- * `applyGluesResolved`) says where B's leftmost vertex lands, and the render must agree within a pixel.
- * Bounded-pixel is the bar, per the geometry fidelity tier - never bit-identical.
+ * Mesh A is an index-less weld anchor; mesh B is a separate quad pulled onto A's right edge by a
+ * full-weight glue.  Checks both left and right edges against the CPU oracle within 1 pixel.
  */
 class GpuGlueValidationTest {
 	private val viewportSize = 400
@@ -60,13 +43,13 @@ class GpuGlueValidationTest {
 	private val anchorId = DrawableId("glue_anchor_a")
 	private val weldedId = DrawableId("glue_welded_b")
 
-	// A pure-black backdrop, so "art" is simply "not black" and no grid line can be mistaken for coverage.
+	// Pure-black backdrop so non-black pixels identify rendered art.
 	private val blackGrid = GridColors(0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f)
 
-	// Mesh A: the weld anchor, x in [-120, -60].  Vertices 1 and 3 are its RIGHT edge (x = -60).
+	// Mesh A (weld anchor), x in [-120, -60].  Vertices 1 and 3 are its right edge (x = -60).
 	private val anchorPositions = floatArrayOf(-120f, -30f, -60f, -30f, -120f, 30f, -60f, 30f)
 
-	// Mesh B: the welded quad, x in [60, 120].  Vertices 0 and 2 are its LEFT edge (x = 60).
+	// Mesh B (welded quad), x in [60, 120].  Vertices 0 and 2 are its left edge (x = 60).
 	private val weldedPositions = floatArrayOf(60f, -30f, 120f, -30f, 60f, 30f, 120f, 30f)
 
 	/** A single-cell keyform grid with zero deltas - the mesh sits at its rest positions. */
@@ -136,7 +119,7 @@ class GpuGlueValidationTest {
 	 * @return PuppetModel The probe model.
 	 */
 	private fun model(welded: Boolean): PuppetModel {
-		// The anchor carries NO indices: it draws nothing and exists only as a weld partner.
+		// The anchor carries no indices so it acts purely as a weld partner and draws nothing.
 		val anchor = drawable(anchorId, anchorPositions, IntArray(0))
 		val welded2 = drawable(weldedId, weldedPositions, intArrayOf(0, 1, 2, 1, 3, 2))
 		// weightA = 0 pins the anchor in place; weightB = 1 moves B's seam vertex fully onto its partner.
@@ -280,10 +263,8 @@ class GpuGlueValidationTest {
 	/**
 	 * Asserts a rendered column extent matches the CPU oracle's within a pixel.
 	 *
-	 * BOTH edges are checked, not just the welded one.  The right edge is what catches an addressing bug
-	 * that is self-consistent but out of bounds - a uniformly shifted base offset moves the writes, the
-	 * own-reads, and the partner-reads together, so the welded edge still lands correctly and only the
-	 * mesh's last vertex runs off the end of the shared buffer.  A left-edge-only probe is blind to it.
+	 * Checks both edges: a uniformly shifted base offset leaves the welded edge intact while pushing
+	 * the right edge out of bounds.
 	 *
 	 * @param String         label    The stage, for the failure message.
 	 * @param Pair<Int, Int> actual   The rendered (leftmost, rightmost) columns.
@@ -314,7 +295,7 @@ class GpuGlueValidationTest {
 			coordIndex += 2
 		}
 
-		// The rightmost COVERED column is the last one inside the edge, hence the -1 against the exclusive edge.
+		// The rightmost covered column is one before the exclusive edge.
 		return worldXToColumn(minX) to worldXToColumn(maxX) - 1
 	}
 
@@ -336,7 +317,7 @@ class GpuGlueValidationTest {
 	 * @param PuppetModel  source The model at load.
 	 * @param PuppetModel? edited The edited model, or null for the load frame alone.
 	 * @return Pair<Pair<Int, Int>, Pair<Int, Int>> The extent before and after the edit (the same when
-	 *   there is no edit).
+	 *                                              there is no edit).
 	 */
 	private fun renderedExtents(source: PuppetModel, edited: PuppetModel?): Pair<Pair<Int, Int>, Pair<Int, Int>> {
 		val device = GlRenderDevice()

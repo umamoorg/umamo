@@ -18,9 +18,8 @@ import org.umamo.ui.kit.menu.MenuItem
 import org.umamo.ui.theme.UmamoIcon
 
 /**
- * A single-choice form dropdown: the current selection's (optional) icon and label shown in a [DropdownChip]
- * styled as a field, opening a [Menu] of the options beneath it.  The menu opens at least as wide as the
- * field, so a value picked near the field's trailing edge stays under the pointer.
+ * A single-choice dropdown displaying the current option in a field-styled [DropdownChip] and opening
+ * a [Menu] at least as wide as the field beneath it.
  *
  * @param T         selected The currently selected option.
  * @param List      options  The options to choose from, in display order.

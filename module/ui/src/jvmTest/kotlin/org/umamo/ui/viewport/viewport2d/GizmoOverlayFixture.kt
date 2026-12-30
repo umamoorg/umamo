@@ -42,15 +42,13 @@ import org.umamo.ui.workspace.RelationPickController
 import org.umamo.ui.workspace.commands.inMemorySettings
 
 /*
- * The viewport gizmo overlays, with the Zoom Region and relation-pick overlays above them, mounted the way
- * PuppetViewportBinding mounts them, twice: two areas side by side over ONE session and ONE render
- * service, so a case can check that a gesture belongs to the area it started in.  The render service is
- * the stub, which records what the overlays push and never renders, and the camera is the rig's.  Density
- * is one, so a dp is a pixel and the rig's screen coordinates are the pointer coordinates the input
- * helpers take (gizmo/GizmoPointerInputHelpers.kt, which address an area by its tag).
+ * Mounts the viewport gizmo overlays (plus Zoom Region and relation-pick overlays) side by side
+ * in two areas sharing one session and one stub render service, so tests can verify that gestures
+ * stay scoped to their starting area.  Density is 1 so dp equals pixels and screen coordinates
+ * match the pointer helpers in gizmo/GizmoPointerInputHelpers.kt.
  *
- * Pointer moves stay well inside an area and never cross into the other: a modal overlay drives on Exit
- * as well as Move, and a move within WRAP_MARGIN_PX of an edge would warp the real cursor.
+ * Pointer moves stay well inside an area and never cross into the other: a modal overlay drives
+ * on Exit as well as Move, and moving within WRAP_MARGIN_PX of an edge would warp the real cursor.
  */
 
 /** What the fixture holds for a case to inspect. */
@@ -101,7 +99,7 @@ internal class GizmoOverlayFixture(
  *
  * @param EditorSession session The session to run the overlays over.
  * @param Function?     beside  A surface to mount to the right of the two areas, under the same locals, for a case
- *   that watches the overlays from outside them; null for none.
+ *                              that watches the overlays from outside them; null for none.
  * @return GizmoOverlayFixture What the case inspects.
  */
 @OptIn(ExperimentalTestApi::class)

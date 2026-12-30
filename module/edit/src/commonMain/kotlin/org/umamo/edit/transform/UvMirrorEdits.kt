@@ -39,7 +39,7 @@ internal class EditableUvCoverage(val mesh: DrawableMesh, val vertexIndices: Set
  * @param MeshSelection    selection        The live Edit-mode selection.
  * @param PuppetModel      model            The live model.
  * @param Set<DrawableId>? shownDrawableIds The meshes the authoring surface shows, or null for every selected
- *   mesh.
+ *                                          mesh.
  * @return Map<DrawableId, EditableUvCoverage> The covered meshes keyed by drawable, in selection order.
  */
 internal fun editableUvCoverage(selection: MeshSelection, model: PuppetModel, shownDrawableIds: Set<DrawableId>?): Map<DrawableId, EditableUvCoverage> {
@@ -69,19 +69,16 @@ internal fun editableUvCoverage(selection: MeshSelection, model: PuppetModel, sh
 }
 
 /**
- * Mirrors the selected vertices' texture coordinates about the transform pivot as ONE undo step -
- * the UV editor's Mirror U / V commands, serving the duplicated-and-flipped texture regions
- * workflow (both eyes sampling one eye texture).
+ * Mirrors the selected vertices' texture coordinates about the transform pivot as one undo step.
  *
- * [frame] names the space the user is mirroring in, since an axis in the atlas page's frame is a
- * different axis in a rotated or mirrored source layer's.  [shownDrawableIds] narrows the mirror to the
- * meshes the authoring surface shows: a mesh on another page or layer is measured in another space, so
- * its coordinates would move the shared pivot and be reflected through a frame they are not in.
+ * [frame] names the authoring space because an atlas-page axis differs from a rotated or mirrored source
+ * layer's axis.  [shownDrawableIds] restricts the mirror to meshes shown on that surface so off-surface
+ * coordinates neither shift the shared pivot nor reflect through the wrong frame.
  *
  * @param Boolean          mirrorU          True to mirror horizontally (u about the pivot), false vertically (v).
  * @param UvFrame?         frame            The authoring frame, or null when the stored coordinates are the frame.
  * @param Set<DrawableId>? shownDrawableIds The meshes the authoring surface shows, or null for every
- *   selected mesh.
+ *                                          selected mesh.
  */
 fun EditorSession.mirrorSelectedUvs(mirrorU: Boolean, frame: UvFrame? = null, shownDrawableIds: Set<DrawableId>? = null) {
 	if (mode.value != EditorMode.Edit) {
@@ -148,11 +145,8 @@ fun EditorSession.mirrorSelectedUvs(mirrorU: Boolean, frame: UvFrame? = null, sh
 				)
 		}
 
-		// Back to the stored form, then overwrite ONLY the covered vertices onto the current stored
-		// array: a frame round trip is exact in the reals but not in floats, so rebuilding from the
-		// stored values is what keeps an untouched vertex bit-identical (and out of the export's
-		// changed-uv set).  Without a frame the mirrored array is already stored-form and this is a
-		// straight copy of the moved components.
+		// Overwrite only covered vertices on the stored array so untouched vertices stay bit-identical
+		// (a float round trip through the frame would otherwise mark them changed for export).
 		val storedMirrored = frame?.fromFrame(mirroredUvs) ?: mirroredUvs
 		val newUvs = mesh.uvs.copyOf()
 
@@ -168,13 +162,8 @@ fun EditorSession.mirrorSelectedUvs(mirrorU: Boolean, frame: UvFrame? = null, sh
 }
 
 /**
- * Resolves the shared UV mirror pivot for the single-anchor pivot modes, falling back to the combined
- * covered median (the Median Point result) when the mode's anchor is unresolvable, so a mirror never
- * silently does nothing because a pivot was never placed.
- *
- * Resolved in the AUTHORING frame throughout, so every anchor means the same thing the reflection
- * does - including the UV cursor, which is stored in atlas coordinates and converts in like the
- * meshes do.
+ * Resolves the shared UV mirror pivot for single-anchor pivot modes in the authoring frame, falling back to
+ * the combined covered median when the mode's anchor cannot be resolved.
  *
  * @param Map<DrawableId, Set<Int>>     coveredByDrawable  Each edited mesh's covered vertex indices.
  * @param Map<DrawableId, DrawableMesh> meshByDrawable     Each edited mesh, keyed like the covered map.

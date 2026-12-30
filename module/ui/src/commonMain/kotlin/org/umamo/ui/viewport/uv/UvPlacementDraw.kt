@@ -13,10 +13,7 @@ import org.umamo.runtime.model.AtlasPlacement
 import org.umamo.ui.viewport.gizmo.worldToScreen
 
 /**
- * Draws the painter's side of a collision on top of the frame's islands: a mover whose paint lies under another
- * tile's triangles outlines its opaque region with the art's own contour (never a box), and a spill outlines
- * the trim that leaves the page.  A bystander painter has no contour without a decode; its tinted islands
- * stand for it.
+ * Draws the mover's opaque alpha contours for paint collisions and its trim quad for off-page spills.
  *
  * @param PlacementGesture?    capture      The in-flight placement gesture, or null.
  * @param PlacementDragResult? result       Its latest evaluation, or null before the first drive.
@@ -53,8 +50,7 @@ internal fun DrawScope.drawPlacementCollisions(
 }
 
 /**
- * Where a tile-local point lands on screen under [placement]: through the placement into page pixels,
- * through the display flip, and through the area camera.
+ * Maps a tile-local point through the flipped placement affine and camera to screen coordinates.
  *
  * @param Float          tileX         The tile-local x.
  * @param Float          tileY         The tile-local y.
@@ -107,8 +103,7 @@ private fun DrawScope.drawTileQuad(
 }
 
 /**
- * Strokes a tile's opaque contours on screen under [placement]: each loop's lattice corners carried
- * through the placement and the camera, holes included, so the outline follows the art.
+ * Strokes a tile's opaque contour loops on screen under [placement].
  *
  * @param List<AlphaContour> contours   The loops, raster-local.
  * @param AtlasPlacement     placement  Where the tile sits.

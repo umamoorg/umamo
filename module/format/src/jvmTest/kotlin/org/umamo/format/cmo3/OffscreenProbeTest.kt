@@ -127,8 +127,7 @@ class OffscreenProbeTest {
 				}
 			}
 
-			// Enum tallies: every composition value observed, split by owner class, plus the same fields
-			// on NON-offscreen parts (do the fields ever appear when the checkbox is off?).
+			// Enum tallies by owner class, including non-offscreen parts.
 			val partColor = partSources.groupingBy { "${it.useOffscreen}/${it.colorComposition}" }.eachCount()
 			val partAlpha = partSources.groupingBy { "${it.useOffscreen}/${it.alphaComposition}" }.eachCount()
 			println("  part colorComposition (useOffscreen/value -> count): $partColor")

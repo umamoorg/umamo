@@ -1,14 +1,13 @@
 package org.umamo.runtime.model
 
 /**
- * How a drawable or a layer composite blends its color against what's already drawn.  Mirrors
- * Cubism's color blend modes: the three legacy pre-5.3 modes (bare CMO3 tokens, fixed-function
- * blending) plus the fifteen 5.3 modes (shader compositing).  An `enum` (not sealed) because the set
- * is fixed and each case is a plain value with no extra data.
+ * How a drawable or layer composite blends its color against what is already drawn.  Mirrors
+ * Cubism's color blend modes: the three legacy pre-5.3 fixed-function modes plus the fifteen 5.3
+ * shader-composited modes.
  *
  * Each constant cites its CMO3 ColorComposition token and its MOC3 packed colorMode int
- * (sections 153/157, `colorMode or (alphaMode shl 8)`); the mapping lives in explicit functions
- * (BlendModeMapping), never in ordinals.
+ * (sections 153/157, `colorMode or (alphaMode shl 8)`).  The mapping lives in BlendModeMapping,
+ * never in ordinals.
  */
 enum class BlendMode {
 	/** Legacy Normal.  CMO3 `NORMAL`; MOC3 colorMode 0 (constant-flags bits clear). */
@@ -82,9 +81,9 @@ enum class BlendMode {
 }
 
 /**
- * How a drawable or a layer composite combines its ALPHA with the destination - Cubism 5.3's
+ * How a drawable or layer composite combines its alpha with the destination: Cubism 5.3's
  * Porter-Duff-style alpha blend list, orthogonal to [BlendMode].  Pre-5.3 sources have no alpha
- * mode; they behave as [Over].
+ * mode and behave as [Over].
  *
  * Each constant cites its CMO3 AlphaComposition token and MOC3 packed alphaMode int
  * (sections 153/157, bits 8-15).

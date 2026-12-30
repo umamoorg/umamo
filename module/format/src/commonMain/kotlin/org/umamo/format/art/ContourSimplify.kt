@@ -3,17 +3,11 @@ package org.umamo.format.art
 import org.umamo.geometry.polyline.douglasPeuckerKeypoints
 
 /**
- * Simplifies a closed lattice ring with Douglas-Peucker, returning a subset of its vertices.
+ * Simplifies a closed lattice ring with Douglas-Peucker, anchored at index 0 for determinism.
  *
- * The ring is anchored at index 0, the tracer's deterministic topmost-then-leftmost start vertex, so
- * the output is deterministic.  Every kept vertex is an original lattice vertex on the exact mask
- * boundary, and the result deviates from that boundary by at most epsilon.  A result under 3 points
- * (a 1xN sliver's rectangle at epsilon 1 collapses to its two anchors) returns the unsimplified ring
- * instead.
- *
- * Known limitation, accepted for v1: on adversarial shapes Douglas-Peucker can produce a
- * self-intersecting simplified ring.  Callers needing a guaranteed-simple polygon should pass a smaller
- * epsilon (or 0) until a topology-preserving variant exists.
+ * Returns the input array unchanged if fewer than 3 vertices would remain.  Note that
+ * Douglas-Peucker is not topology-preserving and can produce self-intersections on adversarial
+ * shapes; pass a smaller epsilon or 0 if simplicity is required.
  *
  * @param IntArray points  Flattened x0, y0, x1, y1, ... closed ring; last point connects to the first.
  * @param Float    epsilon Maximum allowed deviation from the input ring, in pixels; non-negative.

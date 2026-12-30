@@ -22,9 +22,8 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 /**
- * The pack that lands new art in an open document: the placed art holds still and refuses the pack if
- * it would be lost, while new art and art the document has not placed yet is placed when it fits and
- * left unplaced, with a note, when it does not.
+ * Verifies [packNewTilesAround]: placed art stays put (or refuses the pack if lost), while new
+ * and previously unplaced art is placed when it fits or noted when it does not.
  */
 class PackNewTilesAroundTest {
 	private val placedId = AtlasTileId("placed")

@@ -12,21 +12,15 @@ import kotlin.test.Test
 import kotlin.test.assertTrue
 
 /**
- * Posed differential validation of PART-target blend-shape records against the runtime.
+ * Posed differential validation of part-target blend-shape records against the Cubism Core runtime.
  *
- * A part's only blendable channel is its draw order, so unlike the drawable and deformer records these
- * carry no geometry and no color - and their effect is invisible to every other oracle gate, which
- * compares positions and per-drawable channels.  What a part draw-order delta actually moves is the
- * SORT: a grouped part's whole subtree changes places among its siblings.  So this gate compares the
- * core's post-update render order (`csmGetDrawableRenderOrders`) against ours.
+ * A part's only blendable channel is draw order, which affects subtree sort order without moving
+ * geometry or changing color.  This test compares the core's post-update render order
+ * (`csmGetDrawableRenderOrders`) against ours, since Umamo sorts floats while the core rounds to an
+ * integer first (MOC3.md §5.6).
  *
- * Comparing the ORDER rather than the raw draw-order value is deliberate.  The two runtimes agree on
- * the ordering but not necessarily on the number behind it - Umamo sorts floats where the core rounds
- * to an integer first (MOC3.md §5.6) - so the value is a weaker and noisier signal than the permutation
- * it produces, which is what actually reaches the screen.
- *
- * Gated on `relive.dumpModel` + `relive.coreLib` + `moc3.samples`; skips when any is absent.  modelC is
- * the only corpus model carrying a part-target record, so the corpus reaches this through it alone.
+ * Gated on `relive.dumpModel`, `relive.coreLib`, and `moc3.samples`; skips when any is absent.
+ * modelC is the only corpus model with a part-target record.
  */
 class PartBlendShapeOracleTest {
 	@Test
@@ -56,8 +50,7 @@ class PartBlendShapeOracleTest {
 				continue
 			}
 
-			// Pose each record at every non-neutral key carrying an actual delta: a zero row would move
-			// nothing and prove nothing.
+			// Pose each record at every non-neutral key with a non-zero delta.
 			val poses = LinkedHashSet<Map<String, Float>>()
 
 			for (record in partRecords) {
@@ -85,8 +78,7 @@ class PartBlendShapeOracleTest {
 			for (pose in poses) {
 				val dump = runOracleDump(dumpModel, coreLib, mocFile, pose)
 				val parameterValues = pose.entries.associate { ParameterId(it.key) to it.value }
-				// Our render order is the drawable id sequence back-to-front; the core reports a slot per
-				// drawable, so invert it to the same shape before comparing.
+				// Our render order is back-to-front drawable ids; the core reports a slot per drawable, so invert it.
 				val inputs = preparePose(puppet, parameterValues)
 				val ours =
 					renderOrder(

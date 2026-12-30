@@ -10,10 +10,7 @@ import org.umamo.ui.properties.TransformSection
 import org.umamo.ui.resources.*
 
 /**
- * The Item tab's Transform panel: where whole objects are selected (Object mode, and Pose mode while bones are
- * posed) the Properties panel's own Transform rows for the shown item ([SidebarContext.shownTarget]), so both panels
- * edit the same values through the same writes; otherwise the selected vertices or lattice points
- * ([EditMedianPanel]).
+ * Item tab's Transform panel: shows [TransformSection] for object/bone selections, or [EditMedianPanel] otherwise.
  *
  * @param SidebarContext context The sidebar's context.
  */

@@ -10,35 +10,16 @@ import org.umamo.geometry.triangulation.compareAlongLine
 import kotlin.math.sqrt
 
 /*
- * Greedy insertion of a guide into a classified triangulation - Garland and Heckbert's greedy insertion
- * turned around: rather than approximating a height field from scratch, the triangulation already
- * covers the plane and gains, one step at a time, what holds the guide where its linear interpolation
- * strays furthest, until nothing strays past the tolerance or the share of the cap runs out.
+ * Greedy insertion of a piecewise-linear guide into a classified triangulation: at each step, insert
+ * what holds the guide where its linear interpolation strays furthest, until the error is within
+ * tolerance or the cap runs out.
  *
- * Two piecewise-linear surfaces over one plane differ linearly inside each cell of their overlay, so
- * they part furthest at an overlay vertex: a guide vertex, or a point where a guide edge crosses a
- * triangulation edge (the triangulation's own vertices carry the guide's values and part by nothing).
- * Both are checked exactly, inside the domain: every candidate vertex where it lies, and every guide
- * edge at each of its crossings, found by walking the edge's straight line through the triangulation.
- *
- * A vertex that strays is inserted at its exact Float point.  An edge that strays is held as a chain of
- * constraints through vertices along it: its ends go in first; from an end in the domain toward one
- * outside it, the chain follows the edge to where it leaves the domain; any constraint across the edge
- * splits where the edge crosses it and joins the chain; then each piece becomes a constraint.  The
- * triangulation then carries the guide's crease, no crossing is left, and no later flip can take it
- * away.  An edge with both ends outside the domain grows its chain both ways from its worst crossing;
- * one whose chain is whole and still strays gains a vertex at its worst crossing.  A boundary edge
- * splits only where the caller's check allows; a constraint with no room for the split gives way when
- * it bounds nothing (an inner segment) and holds no other guide edge's crease, and otherwise stops the
- * chain - two creases that cross where neither can split (a folded guide) keep the first held, the
- * other goes without.  An operation backstop bounds the run besides.
- *
- * An error is the largest, over the guide's fields, of the distance between the guide's value at a
- * point and the triangulation's interpolation there of the guide's values at its own vertices, divided
- * by the field's scale.  A vertex the guide inserts carries the guide's exact values; any other vertex
- * carries the guide's interpolation at its point, so a vertex's values never change, and a candidate's
- * error changes only when a triangle it was measured in goes.  The worst candidate goes next, ties to
- * the lowest.  A candidate that can be held no way at all is left out.
+ * Two piecewise-linear surfaces differ linearly inside each cell of their overlay, so the maximum
+ * error occurs at a guide vertex or where a guide edge crosses a triangulation edge.  A straying
+ * vertex goes in at its exact Float point.  A straying edge becomes a chain of constraints along its
+ * crossings, splitting any constraint it hits (boundaries only when the caller allows; unblocked
+ * non-boundary constraints give way when there is no room to split).  Each error is normalized by its
+ * field's scale, and an operation backstop bounds the run.
  */
 
 /** A vertex candidate's triangle when it has none: outside the domain, already in place, or left out. */

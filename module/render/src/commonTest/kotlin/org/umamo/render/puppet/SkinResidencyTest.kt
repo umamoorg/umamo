@@ -580,7 +580,7 @@ class SkinResidencyTest {
 	 * @param PuppetModel             source The model.
 	 * @param Map<ParameterId, Float> pose   The first pose.
 	 * @return Triple<RecordingRenderDevice, PuppetRenderer, RecordedTarget> The device, the renderer, and its
-	 *   target.
+	 *                                                                       target.
 	 */
 	private fun rendered(source: PuppetModel, pose: Map<ParameterId, Float>): Triple<RecordingRenderDevice, PuppetRenderer, RecordedTarget> {
 		val device = RecordingRenderDevice()

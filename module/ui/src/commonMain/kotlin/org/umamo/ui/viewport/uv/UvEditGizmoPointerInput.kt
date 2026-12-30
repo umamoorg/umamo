@@ -42,10 +42,7 @@ internal suspend fun PointerInputScope.uvEditGizmoPointerLoop(
 			val latchedUvOperator = session.activeUvOperator.value
 			val latchedTool = session.activeSelectTool.value
 
-			// A gesture belongs to its initiating area, and the viewport-owned operators can never belong to a
-			// UV area: while any of them (or another area's UV operator / armed tool) is live, this overlay is
-			// fully inert - Escape and Enter stay global through the shell key ladder, and navigation still
-			// falls through to the layer below.
+			// Ignore events while a viewport operator or another area's UV operator/tool owns the gesture.
 			if (session.activeMeshOperator.value != null ||
 				session.activeObjectOperator.value != null ||
 				(latchedUvOperator != null && latchedUvOperator.areaId != areaId) ||
@@ -59,9 +56,7 @@ internal suspend fun PointerInputScope.uvEditGizmoPointerLoop(
 			val activeCamera = liveCamera.value
 			val size = liveSize.value
 
-			// Zoom Region armed for this area: the region overlay above owns the next drag.  One armed mid-drag
-			// leaves this drag's events here (the hit path is fixed at the press), so the box in flight is
-			// abandoned rather than left to follow the pointer after Zoom Region disarms.
+			// Cancel any in-flight box drag when Zoom Region is armed for this area.
 			if (session.zoomRegionArmedArea.value == areaId) {
 				meshPick.cancel()
 
@@ -74,17 +69,11 @@ internal suspend fun PointerInputScope.uvEditGizmoPointerLoop(
 			}
 
 			if (latchedUvOperator != null) {
-				// MODAL: the shared controller drives the transform over the captured mapping and swallows
-				// every event.
 				gesture.lastPointer = gesture.modalController.handleEvent(event, change, modalTransform, activeCamera, size, gesture.areaScreenOrigin)
 			} else if (latchedTool is ActiveSelectTool.Circle) {
-				// CIRCLE SELECT: the shared controller paints / erases / commits the stroke and consumes every
-				// event (paired with the navigation gate so MMB / wheel do not also pan / zoom).
 				marquee.handleCircleEvent(event, change, latchedTool.radiusPx, activeCamera, size)
 			} else {
-				// ELEMENT PICK AND BOX SELECT, armed or not: the flow shared with the 2D viewport.  Only
-				// primary-driven events and right-clicks are consumed, so middle-drag pan and wheel zoom fall
-				// through.
+				// Only primary and right-click events are consumed; middle-drag pan and wheel zoom fall through.
 				meshPick.handleEvent(event, change, latchedTool is ActiveSelectTool.BoxArmed, activeCamera, size)
 			}
 		}

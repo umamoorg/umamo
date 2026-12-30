@@ -43,19 +43,16 @@ import kotlin.test.assertSame
 import kotlin.test.assertTrue
 
 /**
- * The recomposed-page export gate over the atlas-web reconcile: a repack's pages replace the file's
- * stored page images (clearing the stale-page notice), a resize updates every dimension field
- * including the cached-image manager's padding diagonal, a page-count growth mints an atlas and
- * re-homes the moved entries with their drawables retargeted, an unbound pack-out removes its
- * entry - while a page inventory disagreeing with the edited model, or a pack-out a drawable still
- * binds, declines the WHOLE reconcile and keeps the honest notices.
+ * Integration tests for recomposed-page CMO3 atlas export: replacing stored page images, updating
+ * dimensions and padding diagonals, growing page count, removing unbound entries, and declining the
+ * whole reconcile on page-count mismatch or bound pack-out.
  */
 class Cmo3ExportRepackTest {
 	private val sample: File? = System.getProperty("cmo3.sample")?.let(::File)?.takeIf { it.isFile }
 
 	private fun sampleOrSkip(): File = sample ?: skipTest("cmo3.sample not present; skipping export repack test")
 
-	/** A tiny valid PNG whose bytes are recognizably NOT any corpus page. */
+	/** Builds a tiny valid PNG distinct from any corpus page. */
 	private fun markerPng(): ByteArray {
 		val rgba = ByteArray(2 * 2 * 4) { pixelByte -> (pixelByte * 17 + 3).toByte() }
 
@@ -167,8 +164,7 @@ class Cmo3ExportRepackTest {
 		val resources = pageResourcesOf(modelSource)
 		val originalBytes = resources.map { (_, resource) -> assertNotNull(cmo3.extractLayerPng(resource)) }
 		val marker = markerPng()
-		// One page more than the EDITED model tracks: the pages are the repack's own output, so a
-		// count disagreeing with the model is caller inconsistency and declines whole.
+		// One extra page beyond the edited model's count: caller mismatch must decline the whole reconcile.
 		val pages =
 			List(resources.size + 1) { Cmo3PageImage(marker, 64, 64) }
 
@@ -438,9 +434,7 @@ class Cmo3ExportRepackTest {
 
 		val packedOut = packedTiles[0]
 		val rebindTarget = packedTiles[1]
-		// Manufacture the unbound-placed shape the repack packs out: rebind the tile's drawables to a
-		// sibling tile (the rebinding itself is not lowered and takes its own notice, which this gate
-		// does not assert on), then pack the now-unbound tile out.
+		// Rebind the tile's drawables to a sibling so the tile becomes unbound before packing it out.
 		val edited =
 			imported
 				.copy(
@@ -489,8 +483,7 @@ class Cmo3ExportRepackTest {
 
 		val resources = pageResourcesOf(modelSource)
 		val originalBytes = resources.map { (_, resource) -> assertNotNull(cmo3.extractLayerPng(resource)) }
-		// Packing a BOUND tile out would strand its drawables' page sampling - the reconcile must
-		// decline whole rather than remove the entry from under them.
+		// Packing out a bound tile would strand its drawables' page sampling, so the reconcile declines whole.
 		val edited = imported.withAtlasPlacement(packed.id, null)
 		val marker = markerPng()
 		val pages =

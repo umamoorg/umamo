@@ -9,9 +9,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 
 /**
- * Verifies To Shape's strip rows: they read back as the settings they were built from, the Axis row offers only X and Z,
- * the Degrees row runs 0 to 360 in degrees, and a row that is missing, unknown, or out of range falls back to Cylinder,
- * Z, a factor of 1, and a whole turn.
+ * Tests To Shape's parameter rows: round-tripping, valid choices, and fallback defaults for invalid or missing values.
  */
 class ToShapeAdjustTest {
 	/** Every row reads back as what it was built from. */

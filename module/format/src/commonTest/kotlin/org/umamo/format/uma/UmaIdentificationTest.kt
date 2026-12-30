@@ -10,8 +10,8 @@ import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 /**
- * Pins how a UMA file identifies itself (docs/format/UMA.md §2) and the layout the writer gives it: the
- * fixed-offset mimetype probe accepts exactly what the writer emits and nothing merely similar.
+ * Verifies UMA file identification (UMA §2) and writer layout: the fixed-offset mimetype probe
+ * accepts writer output and rejects near misses.
  */
 class UmaIdentificationTest {
 	private val written = Uma.write(UmaModel.create(TEST_WRITER).withLiveContent(UmaEntryKind.Puppet, sampleTree("puppet")))

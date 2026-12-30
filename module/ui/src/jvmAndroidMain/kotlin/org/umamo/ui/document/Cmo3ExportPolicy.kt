@@ -17,34 +17,29 @@ import org.umamo.storage.UmamoLog
 import org.umamo.ui.model.thumbnails.DrawableThumbnailer
 
 /*
- * Decides WHAT a CMO3 export writes; the app layer picks the destination and writes the bytes.
+ * Decides what a CMO3 export writes; the app layer picks the destination and writes the bytes.
  *
- * The counterpart to Moc3ExportPolicy, and pure for the same reason: the origin branch below is the
- * difference between reconciling onto a retained graph and synthesizing a fresh one, which is the
- * single most consequential choice the export makes and so is the one that most needs a test.
+ * Pure counterpart to Moc3ExportPolicy so the origin branch (reconciling onto a retained graph vs.
+ * synthesizing a fresh one) can be tested directly.
  */
 
 /**
- * Lowers [edited] into a CMO3 for [document], reconciling onto the graph a CMO3-origin document retained
- * from import, or onto one synthesized fresh for any other origin.  The returned model is the export's own,
- * and nothing else reads it.
+ * Lowers [edited] into a CMO3 for [document], reconciling onto a retained graph for CMO3-origin
+ * documents or synthesizing a fresh graph for all other origins.
  *
- * The clock and the container key are PARAMETERS, not calls: [Cmo3Conversion.freshCmo3] is
- * deterministic given them, and that determinism is only reachable if the seam extends to the app
- * boundary.  The caller is the one place that reads a wall clock or mints a key.
+ * The clock and container key are parameters so [Cmo3Conversion.freshCmo3] stays deterministic;
+ * the caller reads the wall clock and mints the key.
  *
  * @param PuppetDocument document          The document being exported.
  * @param PuppetModel    edited            The model to write; see [exportedModelFor].
- * @param PuppetTextures effectiveTextures The SESSION's page set; recomposed pages reach the
- *                                    archive through it, and the document's own instance means
- *                                    the archive is left untouched.
+ * @param PuppetTextures effectiveTextures The session's page set; passing the document's own
+ *                                         instance leaves the archive untouched.
  * @param String         modelName         The display name a synthesized skeleton records.
- * @param Long           nowMillis         The timestamp a synthesized image chain, or a layer minted into a
- *                                    retained graph, records.
+ * @param Long           nowMillis         The timestamp recorded by a synthesized image chain or a
+ *                                         newly minted layer.
  * @param Int            obfuscateKey      The container XOR key; the editor mints one per save.
- * @param RasterImage?   modelThumbnail    The model's rest-pose thumbnail the file's model icons take,
- *                                    or null to leave them (blank on a fresh graph, the import's on a
- *                                    retained one).
+ * @param RasterImage?   modelThumbnail    The rest-pose thumbnail for the file's model icons, or
+ *                                         null to leave them blank or unchanged.
  * @return PreparedCmo3Export The model to serialize plus its report.
  */
 fun prepareCmo3Export(
@@ -57,15 +52,10 @@ fun prepareCmo3Export(
 	modelThumbnail: RasterImage? = null,
 ): PreparedCmo3Export =
 	when (document) {
-		// A CMO3-origin document reconciles onto a working copy of its retained graph, read fresh from the
-		// archive's untouched main_xml entry.  The reconcile mutates its target pass by pass with no
-		// rollback, so the document's own graph - which its rasters, a source read, and a UMA save keep
-		// reading - is never the target: every export, a failed one included, leaves it as it was opened,
-		// and each export diffs against the file as imported.  The page patch is gated by INSTANCE
-		// identity: the session's resolver republishes the document's own textures whenever the atlas
-		// sits at its imported baseline (an unedited document, or a repack undone), so passing pages here
-		// happens exactly when the session composed new ones - the strict gate the byte-identity contract
-		// needs.
+		// Reconcile onto a working copy read fresh from the untouched archive entry because
+		// Cmo3Export.apply mutates in place with no rollback, leaving the open document intact.
+		// Instance identity gates page patching: the session republishes document.textures at the
+		// imported baseline and swaps in a new instance only when pages were recomposed.
 		is Cmo3Document -> {
 			val workingCopy = Cmo3.read(document.cmo3.archive)
 			val recomposedPages =
@@ -76,9 +66,8 @@ fun prepareCmo3Export(
 				} else {
 					emptyList()
 				}
-			// The document's own rasters ride along so a reloaded tile rewrites its retained layer and
-			// an added tile mints one; the reconcile reads them only for tiles the graph must change, and
-			// through the uncached decode, which is safe off the UI thread.
+			// Rasters are decoded uncached (safe off the UI thread) so reloaded tiles rewrite their
+			// retained layers and added tiles mint new ones.
 			val report =
 				Cmo3Export.apply(
 					edited,
@@ -91,11 +80,8 @@ fun prepareCmo3Export(
 			PreparedCmo3Export(workingCopy, report)
 		}
 
-		// An artwork-origin document has no retained graph either: the pages it packed at open, or the
-		// session's repack of them, are re-encoded and synthesized into a fresh graph the same way,
-		// with the document's own rasters handed over so every tile writes its real layer rather than
-		// a slice of a page.  A new document that was never saved is the same case - whatever artwork
-		// was brought into it is in its own store, and an untouched one synthesizes an empty rig.
+		// Artwork and unsaved blank documents have no retained graph; synthesize a fresh one using
+		// the document's own rasters so each tile writes its real layer.
 		is ArtDocument, is BlankDocument -> {
 			val result =
 				Cmo3Conversion.freshCmo3(
@@ -111,10 +97,8 @@ fun prepareCmo3Export(
 			PreparedCmo3Export(result.model, result.report)
 		}
 
-		// A UMA document has no retained graph either, since a `.uma` never carries one: a fresh graph is
-		// synthesized as for an artwork document, over the pages conversionPagesFor picks (the file's stored
-		// render pages behind the same identity gate as the CMO3 branch).  The document's own rasters ride
-		// along so every tile writes its real layer.
+		// UMA files carry no CMO3 graph; synthesize a fresh one over conversionPagesFor using the
+		// document's own rasters.
 		is UmaDocument -> {
 			val conversion = conversionPagesFor(document, edited, effectiveTextures)
 			val result =
@@ -131,9 +115,8 @@ fun prepareCmo3Export(
 			PreparedCmo3Export(result.model, result.report)
 		}
 
-		// A MOC3-origin document has no retained graph: synthesize a fresh one from the blank skeleton
-		// + the retained atlas pages, then reconcile onto it.  Its skins go back as the bake's own segments,
-		// glue, and parts, under the bake's ids.
+		// MOC3 documents have no retained graph; synthesize a fresh one from the retained atlas pages
+		// and preserve baked skins via storedChains.
 		is Moc3Document -> {
 			val result =
 				Cmo3Conversion.freshCmo3(
@@ -159,12 +142,10 @@ fun prepareCmo3Export(
 class RenderedCmo3Export(val bytes: ByteArray, val report: ExportReport)
 
 /**
- * Renders [edited] into the bytes of a CMO3 and the report of its lowering ([prepareCmo3Export]).
+ * Renders [edited] into CMO3 bytes and the lowering report ([prepareCmo3Export]).
  *
- * One call so that nothing else outlives it: the lowered model graph with every PNG entry it carries is
- * unreachable by the time the caller writes the bytes anywhere, rather than held across the write.  Reads only
- * immutable state - a [Cmo3Document]'s lowering included, since it reconciles onto a working copy read from the
- * document's archive and decodes the document's rasters uncached - so the caller may run it off the UI thread.
+ * Dropping the lowered model graph here lets PNG entries be collected before the caller writes
+ * bytes.  Reads only immutable state and decodes rasters uncached, so it is safe off the UI thread.
  *
  * @param PuppetDocument document          The document being exported.
  * @param PuppetModel    edited            The model to write; see [exportedModelFor].
@@ -182,8 +163,7 @@ fun renderCmo3Export(
 	nowMillis: Long,
 	obfuscateKey: Int,
 ): RenderedCmo3Export {
-	// The model's own icons come from the outliner's rest-pose composite, over the same pages the export
-	// writes - pure CPU, so the Android shell writes them too.
+	// Rest-pose composite over the exported pages; pure CPU, so Android writes model icons too.
 	val modelThumbnail = DrawableThumbnailer(edited, effectiveTextures).modelRasterFor()
 	val prepared = prepareCmo3Export(document, edited, effectiveTextures, modelName, nowMillis, obfuscateKey, modelThumbnail)
 
@@ -191,12 +171,11 @@ fun renderCmo3Export(
 }
 
 /**
- * The atlas pages a fresh-graph synthesis builds its image chain from: the document's page PNGs
- * ([Moc3Document.pagePngs], which says why the decoded set is the list) with each decoded page's size and
- * pixels.
+ * Builds fresh-graph image-chain pages from [document]'s retained PNGs ([Moc3Document.pagePngs])
+ * and decoded pixels.
  *
- * The pixels come from the document's own page set, the one those PNGs were decoded into - never the
- * session's, which a repack of added artwork can replace while the PNGs stay the document's.
+ * Uses the document's own atlas set rather than the session's so repacking added artwork cannot
+ * desync pixels from the retained PNGs.
  *
  * @param Moc3Document document The MOC3-origin document being converted.
  * @return List The pages, in decoded page order.
@@ -219,19 +198,16 @@ internal class ConversionPages(
 )
 
 /**
- * The pages a fresh-graph synthesis of a UMA document builds from.
+ * Builds fresh-graph image-chain pages for a UMA document.
  *
- * While the atlas is at the document's baseline and the file stores render pages, those are the pages - but
- * in the render numbering, where a CMO3 import lists every image a drawable samples in the order its loader
- * met them, an unpacked drawable's raster among them (docs/format/UMA.md §5.5).  Handed over as they are,
- * each raster would become an atlas of its own and a placed tile's entry would land on whatever page shares
- * its index, so they are put into the MODEL's page order ([modelOrderPages]).  A derived page set is in the
- * model's order by construction.
+ * Stored render pages are reused while the atlas remains at baseline, but CMO3 imports order
+ * render images by loader encounter including unpacked drawables (docs/format/UMA.md §5.5).
+ * [modelOrderPages] remaps them to model page order; derived page sets already use model order.
  *
  * @param UmaDocument    document          The document being exported.
  * @param PuppetModel    edited            The model being written.
  * @param PuppetTextures effectiveTextures The session's page set.
- * @return ConversionPages The pages and the page map.
+ * @return ConversionPages The pages and drawable-to-page map.
  */
 internal fun conversionPagesFor(document: UmaDocument, edited: PuppetModel, effectiveTextures: PuppetTextures): ConversionPages {
 	val stored = document.storedPages?.takeIf { pageSet -> effectiveTextures === document.textures && pageSet.pageBytes.size == effectiveTextures.atlases.size }
@@ -260,10 +236,7 @@ internal fun conversionPagesFor(document: UmaDocument, edited: PuppetModel, effe
 }
 
 /**
- * This decoded page as the raster the conversion reads, over the same pixel buffer rather than a copy.
- *
- * The viewport draws from that buffer and the conversion only reads it, so a copy would cost the export a
- * page's worth of memory for nothing.
+ * Wraps this decoded page's pixel buffer as a [RasterImage] without copying.
  *
  * @return RasterImage The page's pixels.
  */

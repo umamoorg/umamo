@@ -8,12 +8,8 @@ import kotlin.math.max
 import kotlin.math.min
 
 /*
- * The matcher over what the inventory knows plus, when the file could be read, the pixels: a layer
- * that kept its pixels under a new name is recognized by its content hash outright; otherwise the
- * name, the folder, where it sits on the canvas, how big it is, and what it looks like each vote,
- * and the votes are averaged over the signals that could be read.  Pixels are compared only for the
- * candidates the metadata already likes, so a file of hundreds of layers costs a handful of small
- * resamples, not hundreds of decodes.
+ * Matches missing layers by content hash first, then by a weighted mean of name, path, bounds, size,
+ * and (for the top metadata candidates only) resampled pixel similarity.
  */
 
 /** The weight each signal carries in the combined score. */

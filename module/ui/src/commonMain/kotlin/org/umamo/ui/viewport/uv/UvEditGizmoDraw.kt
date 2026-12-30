@@ -50,8 +50,7 @@ internal fun DrawScope.drawUvEditGizmoChrome(
 ) {
 	drawRubberBand(marquee.boxStart, marquee.boxCurrent, style)
 
-	// Armed select-tool affordances (Blender B / C), shared chrome with the viewport overlays.  Only the
-	// arming area draws them - the latch is session-global, every UV area composes this.
+	// Only the arming area draws select-tool affordances since the latch is session-global.
 	drawSelectToolAffordances(
 		tool = ownedSelectTool,
 		pointer = gesture.lastPointer,
@@ -61,9 +60,7 @@ internal fun DrawScope.drawUvEditGizmoChrome(
 		crosshairCursor = LocalUmamoCursors.crosshair,
 	)
 
-	// Modal transform HUD (axis line, pivot dash, drawn cursor, proportional ring), shared chrome with the
-	// viewport overlays.  Only the initiating area draws it - the capture exists solely in the overlay whose
-	// area the operator latch names.
+	// Only the initiating area owns the capture and draws the modal transform HUD.
 	drawOwnedModalTransformHud(
 		owned = hudOperator != null,
 		pivotWorld = gesture.capture?.transform?.anchor,

@@ -30,15 +30,8 @@ import kotlin.test.assertSame
 import kotlin.test.assertTrue
 
 /**
- * The pose while Edit mode pins it.
- *
- * Edit mode edits the neutral state of the base mesh and shows the rig at rest, so the pose Object mode
- * left is held until Edit mode is left.  The session is where that is enforced: a caller asking for a pose
- * move is refused whoever it is, and what it hands over is never trusted - in Edit mode the pose a view
- * has on hand is the rest pose it is being shown, not the rig's.
- *
- * An edit aimed at "the pose" acts at the pose that is shown, which in Edit mode is the rest pose: a key
- * inserted there lands where the rigger is looking, not at a pose that will only come back on exit.
+ * Tests pose pinning in Edit mode: Edit mode displays and keys against the rest pose while
+ * preserving the Object-mode pose until exit.
  */
 class PosePinTest {
 	private val angleX = ParameterId("ParamAngleX")

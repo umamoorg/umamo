@@ -15,16 +15,12 @@ kotlin {
 
 	jvm()
 
-	// The iPadOS ship target, mirroring :format (see its docblock for the full rationale): it makes
-	// commonMain purity a compiler guarantee.  Compiles on Linux/CI (klib only, no Xcode linker); a
-	// device target has no runnable test task, so `umamo.kmp-ios-gate` wires `check` to the compiles.
+	// iPadOS ship target: enforces commonMain purity at compile time (klib only, no Xcode linker).
+	// Wired into `check` by `umamo.kmp-ios-gate`.
 	iosArm64()
 
-	// RUNS the commonTest suite under Kotlin/Native, in addition to iosArm64 - not as a stand-in for it.
-	// The predicates' exactness rests on every multiply and add rounding on its own (no fused
-	// multiply-add), which the JVM guarantees and Kotlin/Native has to be shown to keep; iosArm64 only
-	// compiles, so without a runnable native target that assumption would never be tested.  A host
-	// target, so `check` runs it on its own (linuxX64Test).
+	// Runs commonTest under Kotlin/Native so non-fused multiply-add rounding for the exact
+	// predicates is verified on a native target, not only on the JVM.
 	linuxX64()
 
 	android {

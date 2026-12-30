@@ -59,16 +59,10 @@ import java.nio.ByteBuffer
 private val DIALECT = GlslDialect.Core330
 
 /**
- * The desktop OpenGL 3.3 core [RenderDevice], over LWJGL.
+ * Desktop OpenGL 3.3 core [RenderDevice] backed by LWJGL.
  *
- * This is where the GL lives.  Everything above it - the puppet renderer, the eval, the pose resolution -
- * is backend-neutral, so a second backend is a second device rather than a second renderer.  Every method
- * assumes a GL context is current on the calling thread; the host makes it so.
- *
- * A near-transliteration of this becomes the Android GLES 3.0 device: the calls are the same, differing
- * only in binding style (LWJGL statics vs the GLES out-param form) and the one place GLES 3.0 lacks a
- * texture buffer (the puppet's and the overlay's stores, [createDeformedPositionStore], where the GLES port repacks
- * as a 2D texture behind [DeformedPositionStore]).
+ * Every method assumes a GL context is current on the calling thread.  On Android GLES 3.0,
+ * [createDeformedPositionStore] must be backed by a 2D texture because GLES 3.0 lacks texture buffers.
  */
 class GlRenderDevice : RenderDevice {
 	// An empty VAO for the attribute-less draws (grid, axis lines, image quads): a core profile still
@@ -507,10 +501,7 @@ class GlRenderDevice : RenderDevice {
 		GL30.glBindFramebuffer(GL30.GL_READ_FRAMEBUFFER, glSource.framebuffer)
 		GL30.glBindFramebuffer(GL30.GL_DRAW_FRAMEBUFFER, glDestination.framebuffer)
 
-		// Content sits at GL (0, 0): every pass runs glViewport(0, 0, used, used), so the used region
-		// IS the bottom-left rows.  GL_LINEAR makes the downscale a box filter - the supersample
-		// resolve.  On GL this whole primitive IS a blit; on Metal it cannot be (a blit encoder neither
-		// filters nor scales), which is why the interface names the effect rather than the mechanism.
+		// Content sits at GL (0, 0), so the used region is the bottom-left rectangle.
 		if (region == null) {
 			GL30.glBlitFramebuffer(
 				0,
@@ -525,9 +516,7 @@ class GlRenderDevice : RenderDevice {
 				GL11.GL_LINEAR,
 			)
 		} else {
-			// A same-size sub-rectangle copy (the composite path's snapshot).  The rect is
-			// top-left-origin per the ScissorRect contract; GL blits bottom-up, so the flip is against
-			// the USED height - flipping against a larger allocation would land above the content.
+			// Flip top-left-origin ScissorRect against the used height for GL's bottom-up blit.
 			val bottomUpY = sourceUsedHeight - region.y - region.height
 			GL30.glBlitFramebuffer(
 				region.x,
@@ -576,9 +565,7 @@ class GlRenderDevice : RenderDevice {
 		GL30.glBindFramebuffer(GL30.GL_READ_FRAMEBUFFER, glTarget.framebuffer)
 		val pbo = acquirePbo(usedWidth * usedHeight * 4)
 		GL15.glBindBuffer(GL21.GL_PIXEL_PACK_BUFFER, pbo.id)
-		// With a PBO bound, the last argument is a BUFFER OFFSET, not a client pointer - glReadPixels
-		// returns immediately and the copy happens asynchronously on the GPU timeline.  The used
-		// region is the bottom-left rows (passes viewport at the origin), so the read starts at (0, 0).
+		// With a PBO bound, the final 0L is a buffer offset for async read-back starting at (0, 0).
 		GL11.glReadPixels(0, 0, usedWidth, usedHeight, GL11.GL_RGBA, GL11.GL_UNSIGNED_BYTE, 0L)
 		GL15.glBindBuffer(GL21.GL_PIXEL_PACK_BUFFER, 0)
 		val fence = GL32.glFenceSync(GL32.GL_SYNC_GPU_COMMANDS_COMPLETE, 0)
@@ -596,9 +583,7 @@ class GlRenderDevice : RenderDevice {
 			return null // still in flight; the ticket stays live to poll again
 		}
 
-		// The fence signaled, so the read is done and the ticket is consumed HERE - exactly once, whether or
-		// not the map below succeeds.  Returning null past this point would make the caller treat a consumed
-		// ticket as still-in-flight and re-poll it, tripping the spent check and killing the render thread.
+		// Mark the ticket consumed before mapping so a map failure cannot trigger a re-poll.
 		glTicket.spent = true
 		GL15.glBindBuffer(GL21.GL_PIXEL_PACK_BUFFER, glTicket.pbo.id)
 		// Explicitly typed: the inferred type would carry LWJGL's jspecify @Nullable, which is not
@@ -618,8 +603,7 @@ class GlRenderDevice : RenderDevice {
 			GL15.glUnmapBuffer(GL21.GL_PIXEL_PACK_BUFFER) // only when the map actually succeeded
 		}
 
-		// A map failure (a driver error that should never happen) leaves topDown zero-filled: one black
-		// frame rather than a permanently frozen viewport, and null keeps meaning "still in flight".
+		// On a map failure, return a zero-filled frame rather than null (which means still in flight).
 		GL15.glBindBuffer(GL21.GL_PIXEL_PACK_BUFFER, 0)
 		GL32.glDeleteSync(glTicket.fence)
 		freePbos.addLast(glTicket.pbo)
@@ -737,9 +721,7 @@ class GlRenderDevice : RenderDevice {
 		GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_WRAP_T, glWrap)
 
 		if (wrap == TextureWrap.ClampToTransparentBorder) {
-			// Transparent AND black: under linear filtering the border's RGB joins the blend across the
-			// art's outermost half-texel, so a border that is merely alpha-zero but colored tints that
-			// fringe.  Zero everywhere matches what the packed atlas's own padding contributes there.
+			// Transparent black so linear filtering does not tint the art's outermost half-texel.
 			GL11.glTexParameterfv(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_BORDER_COLOR, floatArrayOf(0f, 0f, 0f, 0f))
 		}
 	}
@@ -879,12 +861,8 @@ class GlRenderDevice : RenderDevice {
 }
 
 /**
- * Interleaves a mesh's planned weld attributes into the 12-byte-per-vertex form a store mesh's VAO reads:
- * int partner global index, int glue index, float weld weight, in the native byte order [BufferUtils]
- * allocates - which is what `glVertexAttribIPointer` reads back.
- *
- * The layout is GL's; `org.umamo.render.puppet.planPositionStoreLayout` decided the values.  A free function, not
- * a device method, since it touches no device state.
+ * Interleaves weld attributes into 12-byte vertex entries (partner index, glue index, weld weight)
+ * in native byte order for `glVertexAttribIPointer`.
  *
  * @param GlueVertexAttributes attributes The mesh's planned per-vertex weld attributes.
  * @return ByteBuffer The interleaved buffer, flipped and ready to upload.

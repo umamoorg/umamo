@@ -34,7 +34,7 @@ private const val FITTING_ROUNDS = 8
  *
  * @property IntArray triangleOwner    The share each triangle is drawn by, one that holds all three of its corners.
  * @property IntArray limitedVertices  The vertices that gave a weight up for being held by more than
- *   [CUBISM_INFLUENCE_LIMIT] shares, ascending.
+ *                                     [CUBISM_INFLUENCE_LIMIT] shares, ascending.
  * @property IntArray reducedTriangles The triangles a corner of gave a weight up for, ascending.
  * @property IntArray reducedVertices  Those corners, ascending.
  */
@@ -55,7 +55,7 @@ class CubismSkinFit(
  *
  * @param IntArray triangles     The triangles to give a share, three vertex indices each.
  * @param Function carriesWeight Whether a share (first argument) can carry weight on a vertex (second) that joins it.  The
- *   parent alone can unless it is given: its base holds every vertex, and an influence knows only where its members rest.
+ *                               parent alone can unless it is given: its base holds every vertex, and an influence knows only where its members rest.
  * @return CubismSkinFit The share each triangle is drawn by, and what gave weight up.
  */
 fun SkinShareWeights.fitToCubism(
@@ -91,7 +91,7 @@ fun SkinShareWeights.fitToCubism(
  * @param IntArray triangles     The mesh's triangles, three vertex indices each.
  * @param IntArray vertices      The vertices whose weights may change.
  * @param Int      limit         The most shares each of those vertices has been held to.  Over [CUBISM_INFLUENCE_LIMIT] an
- *   export reduces the skin either way, so nothing is changed.
+ *                               export reduces the skin either way, so nothing is changed.
  * @param Function carriesWeight Whether a share (first argument) can carry weight on a vertex (second) that joins it.
  */
 fun SkinShareWeights.fitVerticesToCubism(triangles: IntArray, vertices: IntArray, limit: Int, carriesWeight: (shareIndex: Int, vertexIndex: Int) -> Boolean) {

@@ -24,9 +24,8 @@ import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
 
 /**
- * Pins the 2D drive's parallel compute against its sequential one on the real default dispatcher: with
- * every mesh its own chunk, the threads finish in any order, and the result must still be the sequential
- * one element for element, in capture order.
+ * Verifies that parallel 2D mesh drive on the default dispatcher matches sequential drive element for
+ * element and in capture order, even when each mesh runs as its own chunk.
  */
 class MeshDriveParallelTest {
 	/**

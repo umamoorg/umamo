@@ -20,13 +20,9 @@ import org.umamo.ui.viewport.gizmo.drawCursorMarker
 import org.umamo.ui.viewport.gizmo.worldToScreen
 
 /**
- * The world-space 2D cursor marker, drawn at a screen-constant size in every mode because it anchors
- * pivots and snaps regardless of mode.
- *
- * The cursor is a control, not HUD chrome, so it draws in this draw-only overlay of its own, above the
- * gizmo chrome and below the informational HUD.  It projects through the DISPLAYED frame's camera so it
- * never swims against the raster.  Hiding it through the area's overlays leaves the cursor placed, and
- * the pivot and snap commands keep reading it.
+ * Draw-only world-space 2D cursor marker, rendered at screen-constant size in every mode.  Projects
+ * through the displayed frame's camera so it stays locked to the raster; hiding it via area
+ * overlays leaves the cursor active for pivots and snaps.
  *
  * @param EditorSession   session  The session whose 2D cursor this overlay draws.
  * @param ViewportCamera? camera   The displayed frame's camera (world<->screen); null skips drawing.

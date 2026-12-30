@@ -4,15 +4,10 @@ import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.ui.unit.dp
 import org.umamo.ui.viewport.ViewportSettings
 
-/* The application's defaults for the 2D viewport's floating chrome: whether the left tool toolbar and the
- * right sidebar drawer show in an area that has no choice of its own.  Each area keeps its own choice once
- * the rigger toggles it there (ChromeVisibility), and a saved document carries it.  The defaults live in
- * settings (ViewportSettings' SHOW_TOOLBAR_KEY / SHOW_SIDEBAR_KEY), set in Preferences, and are provided by
- * the settings-backed shell wrapper; the plain EditorShell reads no settings, so it renders ViewportSettings'
- * fallbacks.
- *
- * The operation strip's inset sits here too.  The strip host provides it and the viewport's zoom badge
- * reads it, so it is a seam between the two packages and belongs to neither. */
+/* Application defaults for the 2D viewport's floating chrome (toolbar and sidebar visibility),
+ * resolved from settings (ViewportSettings.SHOW_TOOLBAR_KEY / SHOW_SIDEBAR_KEY) and overridden per area
+ * by ChromeVisibility.  LocalOperationStripInset sits here as the seam between the strip host and the
+ * viewport zoom badge. */
 
 /**
  * The active [ViewportChromeState] defaults.  Non-static: the persistent shell swaps the value on every

@@ -61,24 +61,18 @@ private fun sourceSetOf(changedFile: String, module: ModuleFacts): String? {
 }
 
 /**
- * Tells whether a source set is compiled for more than the JVM and Android.
- *
- * Those are the ones the non-JVM gates exist for: a JVM-only source set cannot leak a JVM API into a
- * target that lacks it.
+ * Tells whether a source set compiles for targets beyond JVM and Android.
  *
  * @param String sourceSet The source set name.
- * @return Boolean True for `commonMain`, `commonTest`, and the native source sets.
+ * @return Boolean True for `commonMain`, `commonTest`, and native source sets.
  */
 private fun isSharedSourceSet(sourceSet: String): Boolean = !sourceSet.startsWith("jvm") && !sourceSet.startsWith("android") && sourceSet != "main" && sourceSet != "test"
 
 /**
- * Chooses the tasks that cover a set of changed files.
+ * Chooses the verification tasks covering a set of changed files.
  *
- * A changed module runs its tests; a module that depends on one whose main sources changed is compiled,
- * tests included, since that is where a changed signature breaks.  The non-JVM gates (the metadata and
- * iOS compiles, the native tests) are chosen only for a module that has a native target and only when a
- * shared source set changed, and the Android compile only when an Android source set did, so a JVM-only
- * edit pays for neither.  A change to the build itself counts as a change to every module.
+ * Changed modules run their tests, dependents of changed main sources are compiled, and non-JVM or Android
+ * gates run only when their source sets changed.  Build-wide changes verify every module.
  *
  * @param List<String>      changedFiles The changed and untracked files, as paths from the repository root.
  * @param List<ModuleFacts> modules      Every module of the root build.
@@ -235,10 +229,9 @@ private fun dependentsOf(changedPaths: Set<String>, modules: List<ModuleFacts>):
 }
 
 /**
- * Runs what covers the files changed in the working tree, and says what it chose.
+ * Prints the plan report for `verifyChanged`.
  *
- * The choosing happens while the build is configured, where task dependencies can still be added, so the
- * task itself only prints the report.
+ * Task dependencies are wired during configuration, so the task action only logs the report.
  */
 @DisableCachingByDefault(because = "It only reports what its dependencies were chosen for.")
 abstract class VerifyChangedTask : DefaultTask() {

@@ -28,9 +28,8 @@ import kotlin.test.assertIs
 import kotlin.test.assertTrue
 
 /**
- * A bone the editor did not write: the export gives it the shape the official editor gives a rotation deformer it
- * makes (docs/format/CMO3.md, Created-Entity Conventions).  It is born with one keyform and no parameter axes, under
- * the root, a warp, or another bone, and may be keyed on a parameter created in the same export.
+ * Verifies created rotation deformers in CMO3 export (docs/format/CMO3.md, Created-Entity Conventions):
+ * single-keyform creation under each parent kind and keying on parameters created in the same export.
  */
 class Cmo3CreatedBoneTest {
 	private val warpId = DeformerId("Wrap")

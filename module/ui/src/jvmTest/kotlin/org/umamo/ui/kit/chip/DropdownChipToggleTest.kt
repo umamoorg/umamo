@@ -22,9 +22,7 @@ import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 /**
- * A chip carrying a [ChipToggle] is two controls in one face: the glyph half flips the toggle and never opens
- * the panel, the chevron half opens the panel and never flips the toggle, and a disabled chip does neither.  A
- * value glyph rides the chevron half.
+ * Tests split [PopupChip] behavior with a [ChipToggle] and an optional value icon.
  */
 @OptIn(ExperimentalTestApi::class)
 class DropdownChipToggleTest {

@@ -13,16 +13,15 @@ import org.umamo.format.raster.RasterImage
 import org.umamo.format.raster.ReadOnlyRasterCodec
 
 /**
- * Pure-Kotlin TIFF reader (desktop JVM and Android), read only.
+ * Pure-Kotlin classic (non-BigTIFF) TIFF reader, decoding the first image to a straight-alpha
+ * RGBA8888 top-first [RasterImage].
  *
- * Decodes the first image of a classic (non-BigTIFF) TIFF to the neutral straight-alpha RGBA8888
- * top-first [RasterImage].  Scope: uncompressed / PackBits / LZW / Deflate / CCITT (Modified Huffman
- * RLE, T.4, T.6) / baseline JPEG strips and tiles; WhiteIsZero / BlackIsZero grayscale, RGB, palette,
- * and YCbCr (JPEG only); 1/2/4/8/16-bit unsigned samples (16 down-converts to 8, roadmap invariant
- * #6); horizontal-differencing predictor; chunky and planar configurations; ExtraSamples alpha
- * (associated -> un-premultiplied, unassociated -> straight).  Anything else (old-style JPEG /
- * float / CIELab / CMYK / BigTIFF / progressive JPEG) is rejected with a clear message.  Uses only
- * java.util.zip, so it decodes identically on both targets (no javax.imageio).
+ * Supports uncompressed, PackBits, LZW, Deflate, CCITT (Modified Huffman RLE, T.4, T.6), and
+ * baseline JPEG strips and tiles; WhiteIsZero/BlackIsZero grayscale, RGB, palette, and JPEG YCbCr;
+ * 1/2/4/8/16-bit unsigned samples (16 down-converted to 8); horizontal-differencing predictor;
+ * chunky and planar layouts; and ExtraSamples alpha (associated un-premultiplied).  Other variants
+ * (old-style JPEG, float, CIELab, CMYK, BigTIFF, progressive JPEG) are rejected.  Uses only
+ * `java.util.zip` for identical desktop JVM and Android behavior.
  */
 public object TiffReader : ReadOnlyRasterCodec {
 	override val kind: FileKind = FileKind.Tiff
@@ -214,10 +213,8 @@ public object TiffReader : ReadOnlyRasterCodec {
 			littleEndian = littleEndian,
 			ccittType = ccittType,
 			ccittOptions = ccittOptions,
-			// Follows the probed type, not the tag.  TIFF 6.0 starts every Modified Huffman RLE row on
-			// a byte boundary, and that is as true of a stream the probe above unmasked as of one
-			// honestly tagged compression 2 - keying this off `compression` instead would decode the
-			// same bytes two different ways depending only on how the encoder labelled them.
+			// Follows the probed type, not the tag: TIFF 6.0 byte-aligns every Modified Huffman RLE
+			// row, including streams mislabelled as T.4.
 			ccittByteAligned = ccittType == TiffConstants.COMPRESSION_CCITT_MODIFIED_HUFFMAN_RLE,
 			jpegTables = if (compression == TiffConstants.COMPRESSION_JPEG) directory.bytes(TiffConstants.TAG_JPEG_TABLES) else null,
 			jpegColorTransform = jpegColorTransform,

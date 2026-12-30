@@ -16,9 +16,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 
 /**
- * Pins how a fresh-graph synthesis gets from a document's render page numbering - every image a drawable
- * samples, in the order a CMO3 loader met it, an unpacked drawable's raster among them - to the model's own
- * page order, which is what a placed tile's entry counts in.
+ * Verifies how fresh-graph synthesis maps loader render page indices back to the model's atlas page order.
  */
 class Cmo3ConversionPagesTest {
 	/**

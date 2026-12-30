@@ -12,17 +12,15 @@ import kotlin.test.assertSame
 import kotlin.test.assertTrue
 
 /**
- * Pins the two launch facts the desktop reads off the JVM that a bug report depends on: which jar the editor
- * was started from, which the heap alerts name, and that a crash's reason reaches the log before the handler
- * that was there before sees it.  Also that the folder opener behind Open Log Folder neither hangs on its own
- * output nor outlives its timeout.
+ * Tests launch diagnostics: jar filename detection, uncaught exception logging delegation, and folder
+ * opener pipe handling and timeout enforcement.
  */
 class LaunchDiagnosticsTest {
 	@Test
 	fun aSingleJarOnTheClassPathIsTheLaunchedJar() {
 		assertEquals("umamo-linux-x64-0.4.0.jar", launchedJarFileName("umamo-linux-x64-0.4.0.jar", ":"))
 		assertEquals("umamo-linux-x64-0.4.0.jar", launchedJarFileName("/home/rigger/Downloads/umamo-linux-x64-0.4.0.jar", ":"))
-		// Windows' separator and an upper-case extension; forward slashes, which java.io.File reads on every OS.
+		// Windows separator and uppercase extension; java.io.File handles forward slashes on every OS.
 		assertEquals("umamo-windows-x64-0.4.0.JAR", launchedJarFileName("C:/Users/rigger/umamo-windows-x64-0.4.0.JAR", ";"))
 	}
 
@@ -40,8 +38,7 @@ class LaunchDiagnosticsTest {
 			skipTest("skipping: no POSIX shell to stand in for xdg-open")
 		}
 
-		// A megabyte of output is far past what a pipe holds: left in a pipe nothing reads, the opener would block
-		// on its write and never exit.
+		// 1 MiB exceeds pipe buffer capacity; unread output would deadlock the child process.
 		assertTrue(runFolderOpener(listOf("/bin/sh", "-c", "head -c 1048576 /dev/zero"), timeoutSeconds = 10))
 		assertFalse(runFolderOpener(listOf("/bin/sh", "-c", "exit 3"), timeoutSeconds = 10), "a failing opener reports failure")
 	}

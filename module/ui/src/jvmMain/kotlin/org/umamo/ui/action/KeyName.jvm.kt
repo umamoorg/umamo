@@ -29,12 +29,10 @@ private val numpadOnlyKeyCodes =
 	)
 
 /**
- * Remaps the numpad key codes AWT actually delivers onto the codes Compose's located constants are
- * built from.  Compose desktop defines Key.NumPadDot as Key(VK_PERIOD, NUMPAD) and Key.NumPadComma as
- * Key(VK_COMMA, NUMPAD), but AWT reports the physical keys as VK_DECIMAL / VK_SEPARATOR - so without
- * this remap the raw event key can never equal the constant and every NumpadDecimal binding is dead.
- * The remaining numpad-only codes match their constants code-for-code and only need the defensive
- * re-location for X stacks that under-report the key location.
+ * Remaps AWT numpad key codes onto Compose's located constants.  AWT delivers `VK_DECIMAL` and
+ * `VK_SEPARATOR`, whereas Compose defines `Key.NumPadDot` and `Key.NumPadComma` as `VK_PERIOD` and
+ * `VK_COMMA` at `KEY_LOCATION_NUMPAD`.  Also re-locates numpad-only codes when X stacks under-report
+ * their key location.
  *
  * @param Key key The key from a key event.
  * @return Key The key to match the named constants against.

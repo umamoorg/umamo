@@ -36,7 +36,7 @@ import kotlin.math.hypot
  * @property Boolean rootToTip      The A mesh's bone is an ancestor of the B mesh's bone.
  * @property Boolean tipToRoot      The B mesh's bone is an ancestor of the A mesh's bone.
  * @property Boolean inSkinningPart Both meshes stand in one part named as the Skinning command names the part of
- *   a cut mesh's segments (CMO3 §3 Skinning Chains, "The part").
+ *                                  a cut mesh's segments (CMO3 §3 Skinning Chains, "The part").
  * @property Int     carrierCopies  Copies their own mesh's triangles do not draw.
  */
 class MocGlueSignature(

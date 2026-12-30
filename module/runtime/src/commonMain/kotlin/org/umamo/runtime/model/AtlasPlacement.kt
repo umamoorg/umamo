@@ -5,34 +5,22 @@ import kotlin.math.cos
 import kotlin.math.sin
 
 /*
- * Where a document's source art sits on its atlas pages, and the affine algebra that maps between the
- * two frames.
+ * Authored atlas placements and affine transforms between source-art and atlas-page coordinates.
  *
- * Model state rather than render state: a placement is authored (a repack moves it), so it has to
- * survive undo, diff, and export like any other document content.  It lives here, in the module with no
- * dependencies, because every consumer needs it - the renderer to sample, the UV editor to map, and the
- * CMO3 export to write - and the export path deliberately cannot see the renderer.
+ * Lives in :runtime because the renderer, UV editor, and CMO3 export all need it, and :interop cannot
+ * depend on :render.
  */
 
 /**
- * Where one tile's upright source art sits on an atlas page: the transform the packer applied to it, as
- * translation / scale / rotation.
+ * Where one tile's upright source art sits on an atlas page, as translation, scale, and rotation.
  *
- * A Transform/Rotation/Scale(TRS) rather than a rect because that is what the source formats actually
- * carry and what the corpus actually uses.  Rotation and scale both occur, and a rect-plus-quarter-turn
- * model would silently discard them on import.  A packer that only ever emits axis-aligned unit-scale
- * placements writes the constrained subset (scale 1, rotation 0) and loses nothing.
+ * Stored as TRS because source formats carry arbitrary rotation and scale.  Rotation is in degrees
+ * counter-clockwise about the layer origin, applied after scale, in page pixels with y running down
+ * (v = 0 is the top row).
  *
- * Rotation is DEGREES, counter-clockwise, about the layer's own origin, applied after scale; the frame
- * is page pixels with y running DOWN (v = 0 is the page's top row), matching how the decoder emits rows
- * and how the sampler addresses them.
- *
- * [pageIndex] indexes [PuppetAtlas.pages], which is the DOCUMENT's page order.  For an IMPORTED
- * document it is deliberately NOT the renderer's page numbering: the two are derived independently
- * (the renderer collects pages in drawable-encounter order and renumbers when one fails to decode),
- * so an index is only ever valid against the list it came from.  A page set Umamo generates itself
- * (a repack's) is built index-parallel to [PuppetAtlas.pages], so for generated sets the two
- * numberings coincide by construction.
+ * [pageIndex] indexes [PuppetAtlas.pages] in document order.  For imported documents this is separate
+ * from the renderer's page numbering, which collects pages in drawable-encounter order and renumbers
+ * when a decode fails.  For Umamo-generated page sets, both lists are index-parallel.
  *
  * @property Int   pageIndex       The atlas page the art packs onto, indexing [PuppetAtlas.pages].
  * @property Float positionX       The packing origin's x on the page, in pixels (fractional in real files).
@@ -51,15 +39,10 @@ data class AtlasPlacement(
 )
 
 /**
- * One drawable's resolved link to its source art: which tile it samples, and how its stored atlas
- * texture coordinates map back into that tile's own pixel frame.
+ * One drawable's resolved link to its source art and the atlas-to-layer coordinate mapping.
  *
- * A null [placement] means the drawable renders from the art directly rather than from a packed page -
- * its stored uvs already address the tile image, so the mapping is the identity.  Applying a placement
- * inverse to those would be a double transform.
- *
- * The page dimensions ride here rather than being looked up per call because a binding is resolved once
- * and then applied per vertex, and because a drawable sampling its art directly has no page at all.
+ * A null [placement] means the drawable samples its art directly, so its stored UVs already address
+ * the tile image and the mapping is the identity.
  *
  * @property String          layerKey   The tile this drawable samples.
  * @property AtlasPlacement? placement  The packing transform, or null when the drawable samples the art directly.
@@ -74,12 +57,8 @@ data class DrawableLayerBinding(
 )
 
 /**
- * The placement's inverse as a 2x3 affine (m00, m01, m02, m10, m11, m12) mapping page pixels back to
- * layer pixels.
- *
- * The forward transform is `atlas = R(angle) . S . layer + position`, so the inverse is
- * `layer = S^-1 . R(-angle) . (atlas - position)`.  Resolved once per placement so a whole mesh
- * converts without recomputing the trigonometry per vertex.
+ * Returns the inverse of [placement] as a 2x3 affine (m00, m01, m02, m10, m11, m12) mapping page
+ * pixels back to layer pixels.
  *
  * @param AtlasPlacement placement The packing transform to invert.
  * @return FloatArray? The inverse affine, or null when the placement is degenerate (a zero scale).
@@ -109,9 +88,8 @@ fun inversePlacementAffine(placement: AtlasPlacement): FloatArray? {
 }
 
 /**
- * The placement's forward transform as a 2x3 affine (m00, m01, m02, m10, m11, m12) mapping layer
- * pixels to page pixels - [atlasPixelOf]'s algebra as a matrix, for callers that compose it with
- * other affines rather than applying it pointwise.
+ * Returns the forward transform of [placement] as a 2x3 affine (m00, m01, m02, m10, m11, m12) mapping
+ * layer pixels to page pixels.
  *
  * @param AtlasPlacement placement The packing transform.
  * @return FloatArray The forward affine.
@@ -170,12 +148,9 @@ fun layerPixelOf(placement: AtlasPlacement, atlasX: Float, atlasY: Float): Float
 }
 
 /**
- * The whole atlas-uv to layer-uv mapping for a binding, as one 2x3 affine (m00, m01, m02, m10, m11,
- * m12) over NORMALIZED coordinates.
+ * Returns the normalized atlas-UV to layer-UV mapping for [binding] as a 2x3 affine.
  *
- * The per-vertex chain is uv times the page size, through the placement inverse, divided by the layer's
- * size - all affine, so it folds into a single matrix that any consumer can apply in either direction
- * (see [invertAffine]).  A binding with no placement maps by the identity (see [DrawableLayerBinding]).
+ * A binding with no placement returns the identity affine.
  *
  * @param DrawableLayerBinding binding     The drawable's binding.
  * @param Int                  layerWidth  The source tile's width in pixels.

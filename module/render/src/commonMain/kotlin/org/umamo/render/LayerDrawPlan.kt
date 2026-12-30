@@ -14,28 +14,16 @@ import org.umamo.runtime.model.layerUvAffineOf
 class DrawableLayerDraw(val layerKey: String, val uvAffine: FloatArray)
 
 /**
- * Which artwork every drawable would display from, and what each image would cost to hold - the
- * mapping half of source-artwork display, carrying no pixels at all.
+ * The pixel-free mapping half of source-artwork display: which artwork each drawable samples and each
+ * image's decoded byte cost.
  *
- * ALWAYS COMPLETE: it covers every drawable whose art this document can recover, whether or not that
- * art is currently decoded or resident on the GPU.  That completeness is what lets the renderer bound
- * residency without losing information - a layer dropped for budget can be promoted again later
- * because its mapping never went away, and [unresolvedDrawableCount] keeps meaning "no artwork
- * exists" rather than drifting into "not resident right now".
- *
- * Cheap to build and cheap to hold: [layerByteCostByKey] comes from the model's atlas tile sizes, so
- * the cost of every image is known BEFORE any of them decode, which is what makes a budget
- * enforceable up front instead of after the memory is already spent.
- *
- * A drawable absent from [drawsByDrawableId] renders from its atlas page as usual, so a document
- * whose artwork is only partly recoverable still draws whole.
+ * Covers every drawable with recoverable artwork regardless of current GPU residency, so evicted
+ * layers can be promoted later.  [layerByteCostByKey] derives from atlas tile dimensions before
+ * decoding.  Drawables absent from [drawsByDrawableId] render from their atlas page.
  *
  * @property Map<String, DrawableLayerDraw> drawsByDrawableId       Each drawable's draw, by raw drawable id.
- * @property Map<String, Long>              layerByteCostByKey      What each distinct image costs decoded, in bytes.
- *   Keyed by LAYER, not by drawable: duplicated art is shared, so a layer is paid for once.
- * @property Int                            unresolvedDrawableCount How many meshed drawables have no recoverable artwork at all
- *   and so keep displaying from the atlas.  Reported rather than hidden: a puppet drawn mostly from
- *   its atlas should not look like one drawn from its artwork.
+ * @property Map<String, Long>              layerByteCostByKey      Decoded image cost in bytes, keyed by layer so shared art is counted once.
+ * @property Int                            unresolvedDrawableCount Meshed drawables with no recoverable artwork that fall back to the atlas.
  */
 class LayerDrawPlan(
 	val drawsByDrawableId: Map<String, DrawableLayerDraw>,
@@ -61,21 +49,13 @@ class LayerDrawPlan(
 }
 
 /**
- * A delivery of decoded artwork answering what the renderer asked for - the pixel half, transient by
- * design.
+ * A transient batch of decoded source-artwork images.
  *
- * Pixels arrive in batches rather than as one complete set, and THAT is what keeps this affordable:
- * the producer decodes a chunk, hands it over, and drops its reference before decoding the next, so
- * the heap holds one chunk rather than the document's whole artwork.  A rig whose layers would be a
- * gigabyte decoded costs a few tens of megabytes to stream.
- *
- * Batches are additive and order-independent - the renderer uploads whatever a batch carries that its
- * current plan still maps, and ignores the rest - so a late batch from a superseded plan is harmless
- * rather than something to detect.
+ * Batches are additive and order-independent: the renderer uploads any entry still mapped by its
+ * current plan and ignores the rest.
  *
  * @property Map<String, DecodedImage> rastersByLayerKey    The decoded images, by layer key.
- * @property Set<String>               undecodableLayerKeys Layers whose pixels would not decode.  Reported so the
- *   drawables over them can be counted as artwork-less rather than merely absent from this batch.
+ * @property Set<String>               undecodableLayerKeys Layers that failed to decode.
  */
 class LayerRasterBatch(
 	val rastersByLayerKey: Map<String, DecodedImage>,
@@ -83,10 +63,7 @@ class LayerRasterBatch(
 )
 
 /**
- * Works out which source artwork each drawable would display from, and what each image would cost.
- *
- * Decodes nothing: it reads only the immutable model's atlas, so it is cheap enough to rebuild
- * whenever the drawable set or a placement changes, and safe on a background thread.
+ * Builds the source-artwork draw plan and per-layer decoded byte costs without decoding pixels.
  *
  * @param PuppetModel model The puppet whose drawables need artwork.
  * @return LayerDrawPlan Each drawable's mapping plus the per-layer byte cost.
@@ -115,8 +92,7 @@ fun buildLayerDrawPlan(model: PuppetModel): LayerDrawPlan {
 			continue
 		}
 
-		// Four bytes per pixel: what the image occupies once decoded to RGBA and again once uploaded,
-		// which is the quantity the residency budget is denominated in.
+		// Four bytes per pixel (RGBA), matching decoded and uploaded memory cost.
 		layerByteCostByKey[binding.layerKey] = tile.width.toLong() * tile.height.toLong() * 4L
 		drawsByDrawableId[drawable.id.raw] = DrawableLayerDraw(binding.layerKey, affine)
 	}

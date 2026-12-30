@@ -7,9 +7,9 @@ import kotlin.test.assertSame
 import kotlin.test.assertTrue
 
 /**
- * Pins the part-as-mask extension: a part used as a clip mask expands to its descendant drawables (through
- * nested parts) in the DERIVED render tree only, while the authored composite keeps the part reference for
- * the UI.  Also pins the dedup when a drawable is masked both directly and through an ancestor part.
+ * Pins the part-as-mask extension: a part used as a clip mask expands to its descendant drawables
+ * in the derived render tree only, leaving the authored composite with the part reference.
+ * Also pins deduplication when a drawable is masked both directly and through an ancestor part.
  */
 class PartMaskResolveTest {
 	private val maskLeafId = DrawableId("maskLeaf")
@@ -106,9 +106,8 @@ class PartMaskResolveTest {
 
 	@Test
 	fun theRenderCompositeCarriesNoPartIdsAtAll() {
-		// PartComposite documents that the render tree sees the EXPANSION and never the part ids.  Leaving
-		// them beside the expansion would let any consumer that later honours them clip by the same drawables
-		// twice, so the resolved copy must clear the field, not merely add to maskedBy.
+		// The render tree sees only the expansion; leaving maskedByParts set would let a consumer
+		// that honors it clip by the same drawables twice.
 		val authored = PartComposite(maskedByParts = listOf(maskPartId))
 		val rendered = renderedComposite(model(authored))
 
@@ -118,7 +117,7 @@ class PartMaskResolveTest {
 
 	@Test
 	fun directAndPartReachedMasksMergeWithoutDuplicates() {
-		// maskLeaf is masked directly AND sits under the masking part: it must appear once.
+		// maskLeaf is masked directly and sits under the masking part; it must appear once.
 		val authored = PartComposite(maskedBy = listOf(maskLeafId), maskedByParts = listOf(maskPartId))
 		assertEquals(listOf(maskLeafId, maskNestedId), renderedComposite(model(authored))?.maskedBy)
 	}

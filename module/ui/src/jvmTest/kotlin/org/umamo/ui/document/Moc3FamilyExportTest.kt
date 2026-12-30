@@ -10,28 +10,19 @@ import kotlin.test.assertIs
 import kotlin.test.assertTrue
 
 /**
- * The exported moc FAMILY loads back through the importer that reads a Cubism-baked one.
+ * Tests that an exported MOC3 family re-imports cleanly through [buildMoc3Document]: manifest
+ * references, atlas page paths, cdi3 display names, and retained sidecars.
  *
- * The MOC3's own fidelity is gated far more sharply elsewhere (against the official core); what this
- * covers is everything AROUND it - that the manifest names files that exist, that the atlas pages are
- * where the manifest says, that the cdi3 carries the display names a moc cannot, and that the
- * sidecars an import retained come back out.  Those are exactly the parts a runtime needs and the moc
- * itself says nothing about.
- *
- * The round trip runs entirely in memory once the sample is read: the bundle is a list of named byte
- * arrays, so the loader's injected `readRelative` reads it directly and no temporary directory is
- * involved.
- *
- * Gated on `-Dmoc3.sample` (defaulted to the local corpus by the build); self-skips without it.
+ * Runs in memory via `readRelative`.  Gated on `-Dmoc3.sample`; self-skips without it.
  */
 class Moc3FamilyExportTest {
 	private val sample: File? = System.getProperty("moc3.sample")?.let(::File)?.takeIf { it.isFile }
 
 	/**
-	 * Imports the sample, exports its family, and re-imports that.
+	 * Imports the sample, exports its family, and re-imports the bundle.
 	 *
 	 * @param String basename The base name to export under.
-	 * @return Pair The source document and the re-imported one.  The test is skipped when the sample is absent.
+	 * @return Pair The source and re-imported documents.  Skips the test when the sample is absent.
 	 */
 	private fun roundTrip(basename: String): Pair<Moc3Document, Moc3Document> {
 		val sampleFile = sample ?: skipTest("moc3.sample not present")
@@ -43,9 +34,7 @@ class Moc3FamilyExportTest {
 			}
 		val loaded = assertIs<DocumentLoad.Loaded>(source).document as Moc3Document
 
-		// Through the SHIPPED policy, not a copy of it: the page naming, the verbatim-vs-re-encode
-		// choice, and the basename strip are the rules under test, so re-deriving them here would only
-		// ever assert that the test agrees with itself.
+		// Run through the production export policy to test its actual rules.
 		val bundle = prepareMoc3Export(loaded, loaded.puppet, loaded.textures, "$basename.moc3")
 		val byName = bundle.files.associate { file -> file.name to file.bytes }
 		val reimported =
@@ -69,9 +58,7 @@ class Moc3FamilyExportTest {
 	@Test
 	fun displayNamesSurviveTheFamily() {
 		val (source, reimported) = roundTrip("Exported")
-		// Compared BY ID: the export re-derives its own object ordering (parts pre-order, deformers
-		// parent-first), so a positional comparison would report every name as wrong on any model whose
-		// authored order differs from that walk.
+		// Compare by id because export re-orders parts (pre-order) and deformers (parent-first).
 		assertEquals(
 			source.puppet.drawables.associate { it.id to it.name },
 			reimported.puppet.drawables.associate { it.id to it.name },
@@ -97,9 +84,7 @@ class Moc3FamilyExportTest {
 	@Test
 	fun retainedSidecarsAreReemittedVerbatim() {
 		val (source, reimported) = roundTrip("Exported")
-		// Keyed by (kind, name) rather than compared directly: PassThroughSidecar has no value equality,
-		// and the KIND is half of what this asserts.  A sidecar that returns with the right bytes filed
-		// under the wrong manifest section is written beside the moc but no longer wired to the rig.
+		// Key by (kind, fileName) to verify both value equality and manifest section classification.
 		assertEquals(
 			source.sidecars.associate { sidecar -> (sidecar.kind to sidecar.fileName) to sidecar.text },
 			reimported.sidecars.associate { sidecar -> (sidecar.kind to sidecar.fileName) to sidecar.text },
@@ -139,8 +124,7 @@ class Moc3FamilyExportTest {
 			assertContains(names, reference, "the manifest names $reference, which the bundle does not contain")
 		}
 
-		// The non-file sections are user data with no home in PuppetModel; losing them on a round trip
-		// would silently delete a rigger's eye-blink wiring.
+		// Non-file sections have no PuppetModel representation and must survive the round trip.
 		assertEquals(loaded.manifest.groups, manifest.groups, "auto-wiring groups")
 		assertEquals(loaded.manifest.hitAreas, manifest.hitAreas, "hit areas")
 	}

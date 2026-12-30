@@ -1,19 +1,11 @@
 package org.umamo.format.kra
 
 /**
- * Maps a Krita layer's color space onto a converter that packs each source pixel into the neutral
- * model's RGBA8888 straight-alpha format.
+ * Converts Krita layer pixels (RGBA and GRAYA in U8, U16, or F32) into straight-alpha RGBA8888.
  *
- * Two things vary between Krita color spaces and must be handled here.  First, channel byte order:
- * Krita's integer RGB spaces store BGRA (KoBgrU8Traits / KoBgrU16Traits with blue at 0, green at 1,
- * red at 2), while its float RGB space stores RGBA (KoRgbColorSpaceTraits with red at 0, green at 1,
- * blue at 2).  Grayscale is gray then alpha (KoGrayColorSpaceTraits).  Second, bit depth: 8/16-bit
- * integer and 32-bit float, down-converted to 8-bit (16-bit keeps the most-significant byte; float
- * is clamped to 0..1 and scaled).  The model is always RGBA8888, so high-depth precision cannot be
- * preserved regardless - this is lossy by the model's contract.
- *
- * Scope: RGBA and GRAYA in U8, U16, and F32.  Half-float (F16) and other models (CMYK, LAB, XYZ,
- * YCbCr) raise a clear error rather than silently mis-decoding.
+ * Integer RGB spaces store BGRA, float RGB stores RGBA, and grayscale stores gray then alpha.
+ * Higher depths down-convert to 8-bit (U16 keeps the MSB; F32 clamps to 0..1).  F16 and other color
+ * models raise an error.
  */
 internal enum class KraColorDepth {
 	UnsignedByte, // U8
@@ -135,12 +127,8 @@ private fun floatByteToUnorm8(source: ByteArray, offset: Int): Byte {
 }
 
 /**
- * Resolves a Krita colorspacename (such as RGBA, RGBA16, RGBAF32, or GRAYA) to a KraPixelFormat,
- * cross-checking the implied pixel size against the tile file's authoritative PIXELSIZE.
- *
- * Family comes from the prefix (RGBA or GRAYA) and depth from a suffix scan (F32 means float, F16
- * is unsupported, any 16 means uint16, otherwise uint8) - robust across Krita's historically
- * inconsistent names without enumerating every exact string.
+ * Resolves a Krita colorspacename (such as RGBA, RGBA16, RGBAF32, or GRAYA) to a [KraPixelFormat]
+ * and verifies its pixel size against the tile header's PIXELSIZE.
  *
  * @param String colorspaceName The layer's colorspacename attribute.
  * @param Int    tilePixelSize  Bytes per pixel from the tile header (PIXELSIZE).

@@ -7,7 +7,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
-/** Which rows of a keybindings category card a search leaves standing, for typed text and for a recorded chord. */
+/** Tests keybinding category card filtering for text queries and recorded chords. */
 class KeybindingSearchTest {
 	private val rows =
 		listOf(

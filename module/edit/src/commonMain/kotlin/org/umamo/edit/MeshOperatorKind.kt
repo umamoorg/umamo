@@ -1,30 +1,20 @@
 package org.umamo.edit
 
 /**
- * The active modal mesh operator: Blender-style Grab (translate), Scale, or Rotate, a Vertex Slide, or
- * the scale of a bone's envelope.  The session latches one of these while a gesture is in flight (the
- * desktop overlay drives the pointer tracking and the corresponding [MeshTransforms] function); null
- * means no operator is running.
+ * The active modal mesh operator latched while a viewport gesture is in flight; null means none.
  */
 enum class MeshOperatorKind {
 	Grab,
 	Scale,
 	Rotate,
 
-	/**
-	 * Slides the active vertex along one of its incident edges (Blender's Shift+V), clamped between the
-	 * endpoints.  Edit mode only, driven by the Edit overlay's own slide branch (the pointer projects
-	 * onto the edge rather than through the shared operator math).
-	 */
+	/** Slides the active vertex along an incident edge (Edit mode only). */
 	VertexSlide,
 
-	/**
-	 * Scales the radius of a bone's envelope at each of its selected points.  Edit mode over bones only, and it moves
-	 * no point.
-	 */
+	/** Scales the radius of a bone's envelope at selected points (Edit mode over bones only). */
 	EnvelopeRadius,
 
-	/** Scales the falloff of the envelope of each bone with a selected point, where [EnvelopeRadius] scales the radii. */
+	/** Scales the envelope falloff of each bone with a selected point. */
 	EnvelopeFalloff,
 	;
 

@@ -88,7 +88,7 @@ fun composeAffine(outer: FloatArray, inner: FloatArray): FloatArray =
 	)
 
 /**
- * Inverts a 2x3 affine, turning a mapping INTO a frame into the mapping back OUT of it.
+ * Inverts a 2x3 affine, turning a mapping into a frame into the mapping back out of it.
  *
  * @param FloatArray affine The affine to invert (m00, m01, m02, m10, m11, m12).
  * @return FloatArray? The inverse, or null when the affine is degenerate (a zero determinant).

@@ -16,19 +16,13 @@ import org.umamo.ui.transform.ShownPlacement
 import org.umamo.ui.transform.elementEditStageOf
 
 /*
- * Resolving where the viewport shows the rig, for display code.
- *
- * A scrub previews a pose and a gesture previews forms without committing either to the session, which is what keeps
- * a whole drag to one undo step.  So a panel that reads the session's own pose shows the numbers the drag started
- * from while the viewport moves.  What a panel measures at comes from here instead: the pose as the live hand-off
- * has it, the session's unkeyed forms, and a running gesture's.  The umamo:no-committed-pose-in-display ktlint rule
- * reports a display package that reads the session's pose itself.
+ * Resolves the live displayed pose and placement for UI panels so scrubs and running gestures update display
+ * readouts before committing to the session.  Enforced by umamo:no-committed-pose-in-display.
  */
 
 /**
- * The pose the viewport shows, collected so a scrub recomposes the caller with each frame it publishes: the pose the
- * live hand-off holds when the host provides one, else the session's own, and the rest pose while the mode pins it
- * (EditorMode.shownPose), whichever of the two it came from.
+ * The pose currently shown in the viewport (live hand-off if present, else session pose), pinned to rest when
+ * required by the editor mode.
  *
  * @param EditorSession? session The open document's session, or null with none.
  * @param PuppetModel    puppet  The model, whose parameters supply the rest pose.
@@ -63,10 +57,8 @@ private fun rememberHeldForms(session: EditorSession?): DeformerFormOverrides {
 }
 
 /**
- * Where the viewport shows the rig ([ShownPlacement]): the shown pose ([rememberShownPose]), the session's unkeyed
- * forms, the forms a running viewport gesture previews, and the drawables an Object-mode gesture moves whole.  What
- * every Transform row measures its item at, so its numbers follow a scrub, an unkeyed pose, and a drag of art, a
- * warp, or a bone as the viewport does.  Remembered, so the instance changes only when one of the four does.
+ * The combined [ShownPlacement] for the viewport: shown pose, unkeyed forms, live gesture form previews, and
+ * Object-mode drawable previews.
  *
  * @param EditorSession? session The open document's session, or null with none.
  * @param PuppetModel    puppet  The model, whose parameters supply the rest pose.
@@ -83,10 +75,8 @@ internal fun rememberShownPlacement(session: EditorSession?, puppet: PuppetModel
 }
 
 /**
- * The stage a panel over the session's elements measures and writes at ([elementEditStageOf]): at rest while the
- * mode pins the pose, else at the shown pose with the session's unkeyed forms in place.  A running gesture's
- * preview is left out: the panel writes from this stage, and its own drag would otherwise move the base it measures
- * from.  The gesture's points reach the panel through the live mesh preview instead.
+ * The [ElementEditStage] panels measure and write against (omits live gesture previews so a panel's own drag
+ * does not shift its baseline).
  *
  * @param EditorSession session The open document's session.
  * @param PuppetModel   puppet  The model, whose parameters supply the rest pose.

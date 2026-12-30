@@ -24,17 +24,17 @@ import org.umamo.render.ViewportCamera
  *
  * @param Function seedStroke       The committed selection a fresh stroke starts from.
  * @param Function stampStroke      Applies one brush stamp (working, erasing, center, radiusPx, camera,
- *   size) and returns the updated working selection.
+ *                                  size) and returns the updated working selection.
  * @param Function commitStroke     Commits the finished stroke as one undo step.
  * @param Function applyBox         Applies a finished box drag (start, end, additive, camera, size).
  * @param Function setCircleRadius  Resizes the brush (the session clamps and remembers it).
  * @param Function clearTool        Leaves the armed select tool (a right-click inside the circle tool).
  * @param Function onStrokeBegin    Runs before the first stamp of a stroke (the Object overlay
- *   refreshes its selection anchors here); defaults to nothing.
+ *                                  refreshes its selection anchors here); defaults to nothing.
  * @param Function previewStroke    Publishes the live stroke after every stamp and null when the stroke
- *   ends (the Object overlay's GPU tint); defaults to nothing.
+ *                                  ends (the Object overlay's GPU tint); defaults to nothing.
  * @param Function setGestureActive Raises the session's select-drag flag as a stroke begins and lowers it
- *   as the stroke ends (see BoxSelectFlow for what the flag gates); defaults to nothing.
+ *                                  as the stroke ends (see BoxSelectFlow for what the flag gates); defaults to nothing.
  */
 internal class MarqueeSelectController<StrokeSelection>(
 	private val seedStroke: () -> StrokeSelection,

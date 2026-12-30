@@ -11,30 +11,23 @@ import org.umamo.runtime.model.WarpLatticeForm
 import org.umamo.runtime.model.depthAt
 
 /*
- * Pure keyform-grid sampling: the multilinear corner selection and the pose-sampling helpers that
- * both the renderer's evaluator (:render) and the MOC3 import (Moc3Import) must agree on.  It lives
- * here rather than in :render's eval so the import can compute the blend-shape delta reference (the
- * grid form at the DEFAULT pose) with the EXACT same arithmetic the evaluator later subtracts - any
- * divergence between the two would leak into every MOC3-imported blend shape as a residual offset.
+ * Pure keyform-grid sampling shared by :render and MOC3 import so blend-shape default-pose
+ * subtraction uses the exact same arithmetic in both places.
  */
 
-// Bracket tolerances match the Umamo C++ Runtime, needed for ULP-parity with the differential-oracle test.
-// A value within EPS_KEY of a key snaps to it; a key span below EPS_SPAN contributes no fraction.
-// runtime.keyform's grid algebra shares them: authoring a key closer than EPS_KEY to an existing one, or a
-// span below EPS_SPAN, produces a grid this evaluator cannot resolve, so the algebra refuses both - and it
-// must refuse against these exact values, not a second copy of them.
+// Bracket tolerances matching the Umamo C++ Runtime for differential-oracle parity.
+// runtime.keyform's grid algebra reuses these exact constants when rejecting near-duplicate keys or
+// degenerate spans.
 
 /**
- * The key-coincidence tolerance.  Public because :interop's keyform export refinement merges union
- * axes against the same snap distance the sampling here and the grid algebra use; every consumer
- * must bracket against this exact value, never a copy of it.
+ * Key-coincidence tolerance shared by sampling, grid algebra, and :interop's keyform export refinement.
  */
 public const val EPS_KEY: Float = 0.001f
 
 internal const val EPS_SPAN = 0.0015f
 
-// The Umamo C++ Runtime caps the multilinear corner set at 16 (kbCorners `maxc`); past that an axis snaps to its
-// lower key instead of splitting.  Replicated for fidelity (matters only for >4 fractional axes).
+// Matches the Umamo C++ Runtime's 16-corner cap (kbCorners `maxc`); beyond 4 fractional axes,
+// extra axes snap to their lower key.
 private const val MAX_CORNERS = 16
 
 /**
@@ -145,11 +138,7 @@ public fun gridCorners(grid: KeyformGrid<*>, paramValue: (ParameterId) -> Float)
 }
 
 /**
- * Indexes a grid's cells by their stride-folded linear index (axis `a`'s stride = Π key counts of the
- * earlier axes), so a [WeightedCell.linearIndex] from [gridCorners] resolves to the matching cell.
- *
- * A delegate to the grid's own CACHED index: the grid is immutable, and building the map per call would
- * put hundreds of transient HashMaps on every scrub frame.
+ * Indexes a grid's cells by stride-folded linear index using the grid's cached map.
  *
  * @param KeyformGrid grid The grid to index.
  * @return Map<Int, KeyformCell> linear index → cell.
@@ -157,11 +146,9 @@ public fun gridCorners(grid: KeyformGrid<*>, paramValue: (ParameterId) -> Float)
 public fun <TForm> cellsByLinearIndex(grid: KeyformGrid<TForm>): Map<Int, KeyformCell<TForm>> = grid.cellsByLinearIndex
 
 /**
- * The cell a drawable's keyform-space base is taken from: on every axis the key nearest the parameter's default
- * (ties to the lower key), or the grid's first cell when no cell sits at that coordinate.  An importer makes
- * this cell's absolute positions the base (DrawableMesh.localPositions), so its delta is exactly zero and the
- * base is the rest shape whenever the default lands on keys.  The MOC3 import's index rule
- * (`Moc3KeyformImport.defaultCellIndexOf`) picks the same cell over the moc's own grid layout.
+ * The cell a drawable's keyform-space base is taken from: on every axis the key nearest the parameter's
+ * default (ties to the lower key), or the first cell when that coordinate is absent.  Matches
+ * `Moc3KeyformImport.defaultCellIndexOf`.
  *
  * @param KeyformGrid grid      The grid.
  * @param Function    defaultOf The default value per parameter id.
@@ -191,10 +178,8 @@ public fun <TForm> referenceCellOf(grid: KeyformGrid<TForm>, defaultOf: (Paramet
 }
 
 /**
- * The keyform-space base an importer gives a drawable whose keyforms it read as absolute positions: the
- * [referenceCellOf] cell's absolutes, copied.  [canvas] itself (one shared array) when there is no grid, when
- * the reference form's length does not match the mesh, or when its values are the canvas mesh's own - a
- * drawable with no deformer whose rest shape is its editable mesh.
+ * The keyform-space base for an importer that read absolute keyform positions: a copy of
+ * [referenceCellOf]'s absolutes, or [canvas] when ungridded, mismatched in size, or equal to [canvas].
  *
  * @param FloatArray  canvas     The canvas editable mesh.
  * @param KeyformGrid grid       The keyforms as read, or null for an unkeyed drawable.
@@ -219,11 +204,9 @@ public fun <TForm> keyformBaseOf(
 }
 
 /**
- * The drawable's grid form at the DEFAULT pose as position deltas vs the keyform-space base
- * (DrawableMesh.localPositions) - the shared blend-shape delta reference.  Null when the drawable is
- * ungridded, the default pose is out of the grid's range, or the grid has no cell there (the reference
- * is then zero).  Static per drawable: the CPU pose prep, the GPU delta-texture bake, and the MOC3
- * import all call this and must agree.
+ * The drawable's grid form at the default pose as position deltas relative to [DrawableMesh.localPositions],
+ * or null when ungridded, out of range, or missing a cell there.  Shared by CPU pose prep, GPU delta-texture
+ * bake, and MOC3 import.
  *
  * @param Drawable drawable     The drawable.
  * @param Function defaultValue Default value per parameter id.
@@ -232,8 +215,7 @@ public fun <TForm> keyformBaseOf(
 public fun meshGridDefaultDeltas(drawable: Drawable, defaultValue: (ParameterId) -> Float): FloatArray? = meshGridDefaultDeltas(drawable.geometryGrid, defaultValue)
 
 /**
- * A mesh keyform grid's form at the DEFAULT pose as position deltas vs the base the grid's own deltas are measured
- * from: [meshGridDefaultDeltas] for a grid that is not a drawable's own, such as one influence of a skin holds.
+ * A mesh keyform grid's form at the default pose as position deltas relative to its own base.
  *
  * @param KeyformGrid? grid         The grid.
  * @param Function     defaultValue Default value per parameter id.
@@ -318,7 +300,7 @@ public fun warpDepthOver(grid: KeyformGrid<WarpLatticeForm>, corners: List<Weigh
 	var blended: FloatArray? = null
 	var resolvedAnyCell = false
 
-	// This is not the same as blendedAt() despite looking similar.
+	// Tracks resolvedAnyCell separately from blended so a pose covered only by Flat corners returns Flat instead of null.
 	for ((linearIndex, weight) in corners) {
 		val form = byLinearIndex[linearIndex]?.form ?: continue
 		resolvedAnyCell = true
@@ -339,9 +321,7 @@ public fun warpDepthOver(grid: KeyformGrid<WarpLatticeForm>, corners: List<Weigh
 
 /**
  * The rotation pivot transform grid-blended at the given pose, or null when unkeyed or out of range.
- *
- * The reflection flags are NOT here: they snap to the floor cell rather than blending, so they live as
- * FLAG channels on the deformer's ChannelGrids and are read through flagAt.
+ * Reflection flags snap to the floor cell and live on the deformer's ChannelGrids.
  *
  * @param KeyformGrid? grid       The rotation's geometry grid.
  * @param Function     paramValue Value per parameter id defining the pose.

@@ -47,9 +47,8 @@ import org.umamo.ui.theme.drawIcon
 internal val TEXT_FIELD_HORIZONTAL_PADDING = 6.dp
 
 /**
- * A compact checkbox row: a small box (accent-filled with a checkmark when on, neutral when off) plus a
- * label, the whole row toggling [onCheckedChange].  A disabled row ignores clicks and dims - it still
- * shows its stored state, so a setting gated behind another one reads as "remembered but inert".
+ * A compact checkbox row that toggles [onCheckedChange].  When disabled, it dims and ignores clicks
+ * while still displaying its stored state.
  *
  * @param Boolean         checked         Current state.
  * @param Function        onCheckedChange Toggle callback.
@@ -73,8 +72,7 @@ fun Checkbox(
 			checked -> colors.controlBorder
 			else -> colors.controlBackground
 		}
-	// The keyed tint replaces the box's ordinary border, the way HexColorField does it - a checkbox is
-	// small enough that a second mark beside it would be the louder signal, not the quieter one.
+	// Reuse the box border for the keyed tint to avoid adding a second indicator next to the small box.
 	val boxBorder = keyState.tint(colors) ?: colors.controlBorder
 	val labelColor = if (enabled) colors.text else colors.textDisabled
 	Row(
@@ -82,8 +80,7 @@ fun Checkbox(
 			Modifier
 				.fillMaxWidth()
 				.height(22.dp)
-				// NOT focusable, like SectionHeader: a toggle in transient chrome (the operation settings
-				// strip) would otherwise carry focus out of the composition with it and strand the keyboard.
+				// Keep focus off transient chrome toggles so disposing one cannot strand keyboard shortcuts.
 				.focusProperties { canFocus = false }
 				.clickable(
 					interactionSource = interaction,
@@ -118,7 +115,7 @@ fun Checkbox(
  * @param Modifier  modifier      Layout modifier.
  * @param String?   placeholder   Optional dimmed hint shown while the field is empty.
  * @param Function? trailing      Optional control pinned inside the field's trailing edge (a clear
- *   affordance, a unit label).  It takes its width out of the text's, so it never overlaps the value.
+ *                                affordance, a unit label).  It takes its width out of the text's, so it never overlaps the value.
  */
 @Composable
 fun TextField(
@@ -133,17 +130,14 @@ fun TextField(
 	val controller = LocalInlineEditController.current
 	val focusManager = LocalFocusManager.current
 	var focused by remember { mutableStateOf(false) }
-	// Held as a TextFieldValue purely so the context menu can act on a selection; the public API stays
-	// String-shaped, and the caret is re-pinned to the end whenever the caller replaces the text out from
-	// under the field (a cleared search box, a reset).
+	// Hold TextFieldValue internally for context-menu selection while keeping the public API String-based.
 	var fieldValue by remember { mutableStateOf(TextFieldValue(value, TextRange(value.length))) }
 
 	if (fieldValue.text != value) {
 		fieldValue = TextFieldValue(value, TextRange(value.length))
 	}
 
-	// Park the cancel hook only while focused; the shell checks it to yield Space / letters to the field
-	// and to route Escape (clear focus) here.  Drop it on focus loss and on dispose-while-focused.
+	// Clear the parked cancel hook if disposed while focused.
 	DisposableEffect(Unit) {
 		onDispose {
 			if (focused) {
@@ -188,9 +182,7 @@ fun TextField(
 					},
 			decorationBox = { innerTextField ->
 				Row(verticalAlignment = Alignment.CenterVertically) {
-					// The weighted box IS the text viewport - BasicTextField scrolls the caret into THIS box - so
-					// a trailing control takes its width out of the text's rather than sitting on top of it.  An
-					// overlaid control would hide the caret exactly when the value outgrows the field.
+					// Keep the trailing control outside the text viewport so scrolling text never goes under it.
 					Box(modifier = Modifier.weight(1f)) {
 						// Overlay the placeholder behind the field's own text so it disappears as soon as the user types.
 						if (placeholder != null && value.isEmpty()) {

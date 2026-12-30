@@ -6,25 +6,18 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 
 /**
- * Supplies the [KeyCaptureController] a host shares with the capturing controls nested under it.  Defaults to a
- * standalone instance, so a control used without a coordinating host still works - with no host previewing keys
- * there is nobody to stand aside.
+ * Supplies the [KeyCaptureController] shared with capturing controls beneath it.  Defaults to a
+ * standalone instance for controls without a coordinating host.
  */
 val LocalKeyCapture = staticCompositionLocalOf { KeyCaptureController() }
 
 /**
- * A coordination seam between a control that is capturing the next key press (the keybindings editor's chord
- * chip) and a host that runs its own keyboard dispatch.
+ * Coordinates a control capturing the next key press (such as the keybindings chord chip) with a
+ * host that runs its own keyboard dispatch.
  *
- * The host's root key handler previews every key before the focused control sees it, so a capture cannot defend
- * itself: the host would take Escape for whatever overlay the control sits in and close it, where the control
- * means Escape to cancel the capture alone.  This is narrower than [InlineEditController] on purpose.  A text
- * field inside an overlay gives Escape to the overlay, which is what a rigger expects of a dialog; a capture is
- * an armed state that owns the WHOLE keyboard - any key may be the one being bound - so while one is live the
- * host stands aside entirely and the control's own handler decides every key, Escape included.
- *
- * A count rather than a flag: one control can end its capture in the same pass another begins, and the order
- * of those two must not leave the host thinking nothing is capturing.
+ * Because the host previews keys before focused controls see them, it stands aside while a capture
+ * is active so the control owns every key, including Escape.  Uses a count so overlapping end/begin
+ * calls from two controls in the same pass do not drop the active state.
  */
 class KeyCaptureController {
 	private var liveCaptures by mutableIntStateOf(0)

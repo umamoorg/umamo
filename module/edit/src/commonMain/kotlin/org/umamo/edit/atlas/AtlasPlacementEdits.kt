@@ -43,7 +43,7 @@ fun PuppetModel.withAtlasPlacement(tileId: AtlasTileId, placement: AtlasPlacemen
  *
  * @param Map placementByTile Each tile's new placement, keyed by tile, null to mark it unpacked.
  * @return PuppetModel The model with the placements and the re-derived coordinates, or [this] when
- *   nothing changes or the edit cannot be expressed.
+ *                     nothing changes or the edit cannot be expressed.
  */
 fun PuppetModel.withAtlasPlacements(placementByTile: Map<AtlasTileId, AtlasPlacement?>): PuppetModel {
 	if (placementByTile.isEmpty()) {
@@ -169,7 +169,7 @@ internal sealed interface TileRemapOutcome {
  * @param AtlasTileId tileId    The tile whose mapping changed.
  * @param AtlasTileId newTileId The tile they will address in [newAtlas], for one that another has replaced.
  * @param FloatArray? artChange Carries coordinates over the old tile's art to the new tile's, or null when both hold
- *   the same art.
+ *                              the same art.
  * @return TileRemapOutcome Unchanged, inexpressible, or the remap to apply.
  */
 internal fun tileRemap(
@@ -232,7 +232,7 @@ internal fun List<Drawable>.remappedOver(remapByTile: Map<AtlasTileId, AtlasTile
  * @param List             pages            The new page inventory.
  * @param Map              placementsByTile Every tile's new placement, keyed by tile, null for unpacked.
  * @param AtlasComposition composition      The trim and extrusion policy the pack composed under, recorded
- *   so the pages derive the same way; defaults to the atlas's current policy.
+ *                                          so the pages derive the same way; defaults to the atlas's current policy.
  * @return PuppetModel The repacked model, or [this] when nothing changes.
  */
 fun PuppetModel.withAtlasRepack(

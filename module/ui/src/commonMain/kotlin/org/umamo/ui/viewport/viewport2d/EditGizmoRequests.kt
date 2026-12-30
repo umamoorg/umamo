@@ -21,8 +21,8 @@ import org.umamo.ui.viewport.gizmo.handleSelectLinkedRequest
 
 /**
  * Collects the keymap commands the Edit overlay executes for its area: Select Linked, Alt+Q switch
- * object, Rip, the Shift+S snaps, and To Shape.  Only the area each request names runs it, checked BEFORE the
- * empty-geometry notice so a request over nothing to edit answers once, from the asking area.
+ * object, Rip, the Shift+S snaps, and To Shape.  Area gating runs before the empty-geometry notice so
+ * a request over empty geometry answers once, from the asking area.
  *
  * Runs until its caller's effect is cancelled.  Everything that changes while it runs is read through
  * a State holder at request time, never captured by value.
@@ -37,7 +37,7 @@ import org.umamo.ui.viewport.gizmo.handleSelectLinkedRequest
  * @param State<Offset>                  areaPointer      Where the pointer last was in the area, tracked by the host.
  * @param Function                       onOverlapRequest Opens the overlap-picker popup for an Alt+Q over 2+ stacked candidates.
  * @param ViewportOverlayState?          overlays         The area's overlay state, whose grid a grid snap rounds to and whose back-facing
- *   dimming Select Linked picks under; null (no area state, a standalone shell) rounds to the built-in grid.
+ *                                                        dimming Select Linked picks under; null (no area state, a standalone shell) rounds to the built-in grid.
  */
 internal suspend fun collectEditGizmoRequests(
 	areaId: String,
@@ -52,7 +52,7 @@ internal suspend fun collectEditGizmoRequests(
 	overlays: ViewportOverlayState?,
 ) {
 	coroutineScope {
-		// Select Linked (Blender's L / Ctrl+L).
+		// Select Linked (L / Ctrl+L).
 		launch {
 			session.selectLinkedRequests.collect { request ->
 				if (request.areaId != areaId) {
@@ -84,7 +84,7 @@ internal suspend fun collectEditGizmoRequests(
 				handleSwitchEditOwnerRequest(session, service, areaId, areaPointer.value, onOverlapRequest)
 			}
 		}
-		// Rip (Blender's V): duplicate the covered vertices, re-point the pointer-side triangles, auto-grab.
+		// Rip (V): duplicate covered vertices, re-point pointer-side triangles, auto-grab.
 		launch {
 			session.ripRequests.collect { requestedAreaId ->
 				if (requestedAreaId != areaId) {
@@ -95,9 +95,7 @@ internal suspend fun collectEditGizmoRequests(
 				handleRipRequest(session, editable.filterIsInstance<EditMeshGeometry>(), areaId, areaPointer.value, camera.value, size.value)
 			}
 		}
-		// The geometry-dependent Shift+S snaps for Edit and Pose mode.  Only the pointer's own area executes: every
-		// open 2D viewport composes this collector, and an ungated request would commit once per viewport.
-		// The handler ignores the area - a snap acts on the model - so the payload's id is purely the election.
+		// Area-gated so only one viewport commits the model snap.
 		launch {
 			session.snapRequests.collect { request ->
 				if (request.areaId != areaId) {

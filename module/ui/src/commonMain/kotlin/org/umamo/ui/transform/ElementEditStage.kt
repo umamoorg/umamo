@@ -14,10 +14,9 @@ import org.umamo.runtime.model.ParameterId
 import org.umamo.runtime.model.WarpLatticeForm
 
 /*
- * Where a session's element edits land.  Edit and Pose mode share one way of working - the same overlay, picks,
- * select modes, and G / R / S - and differ in exactly this: Edit mode captures at rest and reshapes the rest
- * lattice, Pose mode captures at the pose with the pending forms in place and holds what it shapes pending.
- * Every capture and every write path reads the stage rather than the mode, so the difference lives here alone.
+ * Where a session's element edits land.  Edit mode captures at rest and reshapes the rest lattice; Pose mode
+ * captures at the pose with pending forms applied and holds edits pending.  Capture and write paths read the
+ * stage instead of the mode so this distinction lives in one place.
  */
 
 /** The pose a session's elements are captured at, and how a lattice edit made there lands. */
@@ -36,8 +35,7 @@ internal sealed interface ElementEditStage {
 	}
 
 	/**
-	 * Pose mode: the session's pose with its pending forms in place, where an edit of a lattice or a bone is held
-	 * pending at the pose and the art follows it.
+	 * Pose mode: the session's pose with pending forms applied, holding lattice and bone edits pending.
 	 *
 	 * @property Map<ParameterId, Float> pose          The pose.
 	 * @property DeformerFormOverrides   formOverrides The pending lattices and pivots.
@@ -70,12 +68,10 @@ internal fun elementEditStageOf(
 internal fun EditorSession.elementEditStage(): ElementEditStage = elementEditStageOf(mode.value, pose.value, pendingDeformerForms.value)
 
 /**
- * The stage [session] edits at ([elementEditStageOf]), collected so a change of its mode, pose, or pending forms
- * recomposes the caller, and remembered so every reader in one composition agrees on the same instance.
+ * Returns the stage [session] edits at, remembered against its committed pose and pending forms so viewport
+ * overlays do not recompose on every frame of a parameter scrub.
  *
- * The pose is the one the session committed, which a parameter scrub leaves alone until its release: the viewport's
- * overlays capture a gesture here, and a scrub must not recompose them with every frame.  A panel that shows
- * numbers measures where the viewport shows the rig instead (rememberShownEditStage beside the session's locals).
+ * Display panels use rememberShownEditStage instead to track the live preview pose.
  *
  * @param EditorSession session The session.
  * @return ElementEditStage The stage.

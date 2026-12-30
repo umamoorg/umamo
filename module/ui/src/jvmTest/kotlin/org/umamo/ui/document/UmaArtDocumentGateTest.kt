@@ -38,15 +38,12 @@ import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 
 /**
- * The native format's promise for artwork documents, end to end through the app's own open (docs/format/UMA.md §5,
- * §6): each corpus PSD, CLIP, and KRA opened packed, saved as UMA with its tiles and a thumbnail, and reopened comes
- * back with the same atlas and source records; the pages composed from the reopened tiles are byte for byte the
- * pages the open composed; and a reload of changed art planned before the save and one planned after the reopen are
- * the same plan.  Once with quads, and once with every drawable born a mesh generated from its art (the reload's
- * own births landed too).
+ * End-to-end UMA round-trip gate for artwork documents (docs/format/UMA.md §5, §6).
+ * Each corpus PSD, CLIP, and KRA is opened, saved as UMA with its tiles and a thumbnail, and
+ * reopened to confirm matching atlas/source records, byte-identical derived pages, and an identical
+ * reload plan for changed art (for both quads and generated birth meshes).
  *
- * Corpus-gated: the PSD / CLIP / KRA files under test/corpus found by walking up from the working directory,
- * self-skipping when none exist.
+ * Skips when no artwork samples exist under test/corpus.
  */
 class UmaArtDocumentGateTest {
 	private val writer = UmaWriterInfo("Umamo", "gate-test")
@@ -143,9 +140,7 @@ class UmaArtDocumentGateTest {
 		return emptyList()
 	}
 
-	/**
-	 * Every corpus artwork file opens, saves, reopens, derives, and reloads as the promise says.
-	 */
+	/** Opens, saves, reopens, derives, and reloads every corpus artwork file with quad birth meshes. */
 	@Test
 	fun artworkDocumentsReopenAndReloadAsSaved() {
 		runGate(artworkImportOptions(), "quads")
@@ -212,8 +207,7 @@ class UmaArtDocumentGateTest {
 	}
 
 	/**
-	 * One sample's open, save, reopen, derivation, and reload.  The file is parsed once and the document built from
-	 * that parse, as the app's open does, so the reload leg reuses the same layers rather than holding a second copy.
+	 * Runs the open, save, reopen, derivation, and reload checks for one sample.
 	 *
 	 * @param File                   sample  The artwork file.
 	 * @param SourceArtImportOptions options The import options.

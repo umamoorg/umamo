@@ -222,7 +222,7 @@ enum class TrackKeyShape {
  * @property TrackKeyShape      shape     How to draw it.
  * @property TrackMarkSelection selection How much of what it stands for is in the current key selection.
  * @property Boolean            editable  Whether it may be selected, dragged, or removed; an owner's read-only kind of
- *   key may not, which is why [summarizedMarks] leaves it out of a group's summary rather than folding it in.
+ *                                        key may not, which is why [summarizedMarks] leaves it out of a group's summary rather than folding it in.
  */
 data class TrackKeyMark(
 	val keyIndex: Int,
@@ -294,8 +294,8 @@ enum class TrackRowTone {
  * @property List<TrackKeyMark> marks     The row's marks, in any order.
  * @property List<TrackRow>     children  Rows nested under this one, shown only while it is expanded.
  * @property Float?             pendingAt Where along the axis the row holds an edit not yet keyed, drawn as a hollow mark in the
- *   modified color; null for none.  Not a key - it neither picks nor drags - only a reminder that keying there
- *   would store something new.
+ *                                        modified color; null for none.  Not a key - it neither picks nor drags - only a reminder that keying there
+ *                                        would store something new.
  */
 data class TrackRow(
 	val key: String,

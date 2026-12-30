@@ -91,9 +91,8 @@ public class SerializeEngine internal constructor(
 	}
 
 	/**
-	 * Reads a model document into a [ModelGraph]: the `<main>` root object plus the shared pool
-	 * (preserving each shared object's xs.id/xs.idx and order), the processing instructions, and the
-	 * `<root>` attributes - everything needed to re-emit byte-identically.
+	 * Reads a model document into a [ModelGraph]: the `<main>` root object, shared pool (preserving
+	 * `xs.id`/`xs.idx` and order), processing instructions, and `<root>` attributes.
 	 *
 	 * @param Document document The model document.
 	 * @return ModelGraph The reconstructed graph with preserved identity metadata.
@@ -154,8 +153,8 @@ public class SerializeEngine internal constructor(
 	}
 
 	/**
-	 * Re-emits a [ModelGraph] to a document, reusing the preserved shared ids/order and PIs so an
-	 * unedited graph round-trips byte-identical.
+	 * Re-emits a [ModelGraph] to a document, reusing preserved shared ids, order, and PIs so an
+	 * unedited graph round-trips identically.
 	 *
 	 * @param ModelGraph graph The graph to serialize.
 	 * @return Document The reconstructed model document.
@@ -185,11 +184,9 @@ public class SerializeEngine internal constructor(
 			sharedElement.addContent(defElement)
 		}
 
-		// Hoist fresh shared defs (objects added after read whose second use stamped an xs.id on the
-		// first inline def) into <shared>, the same replace-with-ref move writeRoot performs.  This
-		// runs after both the main and the preserved-pool emission so defs nested inside preserved
-		// shared subtrees are caught too.  xs.idx continues past the preserved maximum, keeping fresh
-		// entries clear of the source document's pool indexes.
+		// Hoist fresh shared defs (added after read) into <shared>, replacing their first inline
+		// occurrence with a ref.  Runs after both main and preserved-pool emission so nested defs
+		// are caught too, continuing xs.idx past the preserved maximum.
 		var nextSharedIndex = (graph.sharedInfo.values.maxOfOrNull { sharedRef -> sharedRef.index } ?: -1) + 1
 
 		for (def in context.sharedDefs.sortedBy { it.index }) {

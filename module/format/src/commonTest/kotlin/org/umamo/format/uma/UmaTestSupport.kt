@@ -8,8 +8,7 @@ import org.umamo.format.binary.ZipRecords
 import org.umamo.format.binary.ZipWriter
 
 /*
- * Builders for the UMA tests: hand-made archives shaped like files a newer, older, or foreign writer
- * could produce, so each compatibility rule is exercised from bytes rather than from the codec's own model.
+ * Builders for hand-made UMA test archives that exercise compatibility rules from raw bytes.
  */
 
 /** The writer record the tests stamp on documents they create. */

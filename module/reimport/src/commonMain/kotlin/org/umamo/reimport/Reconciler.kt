@@ -7,13 +7,12 @@ import org.umamo.runtime.model.ArtSourceLayer
 import org.umamo.runtime.model.SourceLayerRef
 
 /**
- * Reconciles existing rig bindings (the model's per-tile [SourceLayerRef]s) against freshly-read
- * source art - the headline "file refreshes" feature.
+ * Reconciles existing rig bindings (the model's per-tile [SourceLayerRef]s) against freshly read
+ * source art.
  *
- * Hard rule: re-import never destroys rig work.  Matched layers update in place;
- * added layers become new tiles bound to their layer; removed/renamed layers are flagged for review,
- * never silently deleted.  The output [ReconcileReport] is therefore a reviewable diff, not an applied
- * mutation - [ArtworkReloadPlanner] turns the matched and added halves into a model delta.
+ * Re-import never destroys rig work: matched layers update in place, added layers become new bound
+ * tiles, and removed or renamed layers are flagged for review.  [ArtworkReloadPlanner] applies the
+ * matched and added halves of the returned [ReconcileReport].
  */
 interface Reconciler {
 	/**
@@ -39,15 +38,11 @@ data class ReconcileReport(
 }
 
 /**
- * The reconcile every reload runs: a binding matches when the re-read art has a raster layer under
- * exactly its key, a raster layer no binding names is added, and a binding whose key the art no
- * longer has needs review.  Keys only - the readers mint them stable where the format allows (a CLIP
- * or Krita uuid, Photoshop's lyid) and the fuzzy matching a weak key needs is a [LayerMatcher]'s work
- * ([InventoryLayerMatcher], run over the review half by [suggestionsFor]), never this reconcile's.
+ * Matches bindings by exact raster layer key: matching keys stay matched, unbound raster layers are
+ * added, and missing keys need review.  Fuzzy matching for weak keys runs separately via
+ * [InventoryLayerMatcher] and [suggestionsFor].
  *
- * Non-raster layers (folders, text, adjustment layers) are invisible to it: they never became tiles
- * at import, so they are neither matched nor added, and a raster layer that turned into one reads as
- * missing, which is the honest answer.
+ * Non-raster layers (folders, text, adjustment layers) are skipped because they never become tiles.
  */
 object KeyReconciler : Reconciler {
 	/**
@@ -132,9 +127,8 @@ data class LayerMatch(
 )
 
 /**
- * The matcher for the hard case: a binding whose layer key the file no longer has, ranked against the
- * file's layers no tile is bound to.  Scored rather than decided - the caller applies a threshold or
- * shows the ranking, and a person can always override.
+ * Ranks unbound layers against a missing binding.  Returns scores so callers can threshold or
+ * present candidates for manual override.
  */
 fun interface LayerMatcher {
 	/**

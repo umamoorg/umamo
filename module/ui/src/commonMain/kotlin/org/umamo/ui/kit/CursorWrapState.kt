@@ -3,13 +3,11 @@ package org.umamo.ui.kit
 import androidx.compose.ui.geometry.Offset
 
 /**
- * The cursor-wrap bookkeeping for one gesture that warps the OS cursor as it goes: the accumulated wrap offset that
- * keeps the virtual pointer continuous across teleports, the pending-landing guard that discards stale pre-warp
- * events, and the fold rule that uses the ACTUAL landed position.  Where to warp, and when, is the caller's.  The
- * platform warp call is injected so every rule is unit-testable without Compose input or a real OS cursor.
+ * Cursor-wrap bookkeeping for a gesture that warps the OS cursor: tracks the accumulated wrap offset, guards
+ * against stale pre-warp events, and folds the actual landed position.
  *
- * @param Function warp Warps the OS cursor to an absolute screen position and returns where it actually landed, or
- *   null when the platform cannot warp; defaults to [warpCursor].
+ * @param Function warp Warps the OS cursor to an absolute screen position and returns where it landed, or null
+ *                      when unsupported; defaults to [warpCursor].
  */
 internal class CursorWrapState(
 	private val warp: (Float, Float) -> Offset? = ::warpCursor,
@@ -40,14 +38,12 @@ internal class CursorWrapState(
 	fun virtualPointer(rawPosition: Offset): Offset = rawPosition + wrapOffset
 
 	/**
-	 * Filters one arriving position against a pending warp.  Events generated before a warp but delivered after it
-	 * still carry old positions, and reading them against the post-warp [wrapOffset] would spike the gesture and
-	 * re-trigger the wrap; one farther than [reach] from the warp landing is stale.
+	 * Filters an arriving position against a pending warp; positions farther than [reach] from the landing are
+	 * treated as stale pre-warp events.
 	 *
 	 * @param Offset position The arriving pointer position in gesture-local pixels.
-	 * @param Float  reach    How far from the landing a fresh event may arrive, in pixels.
-	 * @return Offset? The landing to freeze the pointer at when [position] is stale, or null when the event is fresh
-	 *   and processing should continue.
+	 * @param Float  reach    Maximum distance from the landing for a fresh event, in pixels.
+	 * @return Offset? The landing to clamp to when stale, or null when the event is fresh.
 	 */
 	fun resolveArrival(position: Offset, reach: Float): Offset? {
 		val expectedLanding = pendingWarpLanding
@@ -68,15 +64,14 @@ internal class CursorWrapState(
 	 * @param Offset  position The current pointer position in gesture-local pixels.
 	 * @param Offset  target   Where the cursor should land, in the same pixels.
 	 * @param Offset? origin   The gesture surface's top-left in absolute screen pixels, or null before first layout (no
-	 *   warp can happen without it).
+	 *                         warp can happen without it).
 	 * @return Offset? The landed gesture-local position (the caller's new pointer), or null when no warp happened.
 	 */
 	fun warpTo(position: Offset, target: Offset, origin: Offset?): Offset? {
 		val screenOrigin = origin ?: return null
 		val landedScreen = warp(screenOrigin.x + target.x, screenOrigin.y + target.y) ?: return null
 		val landed = Offset(landedScreen.x - screenOrigin.x, landedScreen.y - screenOrigin.y)
-		// Fold where the OS says the cursor landed, not the requested target: the warp rounds, clamps, and can rescale,
-		// and a request-vs-landing difference would accumulate as drift across wraps.
+		// Fold the OS-reported landing rather than the requested target so rounding/clamping does not drift.
 		val jump = position - landed
 		wrapOffset += jump
 		pendingWarpLanding = landed
@@ -86,8 +81,7 @@ internal class CursorWrapState(
 	}
 
 	/**
-	 * Takes the pending warp back out of [wrapOffset], for a landing that never held: the next events kept coming from
-	 * where the cursor was before it, so the virtual pointer goes back to reading them as it did then.
+	 * Reverts the pending warp from [wrapOffset] when the landing did not hold.
 	 */
 	fun abandonPendingWarp() {
 		if (pendingWarpLanding == null) {

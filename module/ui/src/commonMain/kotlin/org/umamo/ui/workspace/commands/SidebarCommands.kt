@@ -8,10 +8,7 @@ import org.umamo.ui.workspace.sidebar.AreaSidebarHub
 import org.umamo.ui.workspace.sidebar.SidebarState
 
 /**
- * The sidebar tab commands, stepping the sidebar of the work surface the pointer last touched to the next or
- * previous tab on its rail, wrapping past either end: the palette's and the keymap's path onto what
- * Ctrl+wheel over the rail does.  Each work surface registers its area's sidebar state into the shared hub;
- * with the pointer over no such area, or the sidebar closed, a command does nothing.  They ship unbound.
+ * Commands stepping the hovered work surface's sidebar to the next or previous tab, wrapping at either end.
  *
  * @param AreaSidebarHub areaSidebars The work surfaces' per-area sidebar state registry.
  * @param CommandRouting routing      Resolves which area the pointer means at dispatch time.

@@ -37,14 +37,9 @@ import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 
 /**
- * Bones posed and keyed over a real rig, through to the CMO3 the official editor opens and the UMA the editor saves.
- * On the corpus sample, at a pose between two keys of a parameter: a bone with another bone under it is moved,
- * turned, and grown, and keyed on that parameter, and the bone under it is turned and keyed on a parameter it was
- * never keyed on, which seeds the axis.  Each keyed bone is drawn at the pose where it was posed, and the export
- * reopens with both bones where the session has them - at the pose, at rest, and at every parameter's extremes - and
- * so does the UMA.  The export is written to build/pose-keyed for Cmo3ShapeGateTest and the official editor.
- *
- * Skips without the corpus sample.
+ * End-to-end export gate for Pose-mode keyed bones across CMO3 and UMA, verifying keyed transforms and newly seeded
+ * parameter axes reopen in place.  Writes the exported CMO3 to `build/pose-keyed` for `Cmo3ShapeGateTest` and the
+ * official editor; skips without `cmo3.sample`.
  */
 class PoseKeyedBoneExportGateTest {
 	@get:Rule

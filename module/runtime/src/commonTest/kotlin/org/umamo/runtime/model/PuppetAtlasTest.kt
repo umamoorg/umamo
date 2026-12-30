@@ -7,14 +7,11 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 /**
- * Covers how a drawable resolves to its source art: which tile, whether it reads a packed page or the
- * art directly, and which page's dimensions the mapping is built against.
+ * Tests how a drawable resolves to its source art tile, whether it reads a packed page or the art
+ * directly, and which page dimensions its mapping uses.
  *
- * The packed-versus-direct decision is the load-bearing one.  The model derives it from whether the
- * document's stored coordinates address the packed pages ([PuppetAtlas.storedUvsAddressPages]) and
- * whether the tile was packed at all, never from the importing format's resource identity.  Getting it
- * wrong does not fail loudly - it silently swaps a drawable's UV editor between the layer frame and the
- * atlas frame - so each arm is pinned here.
+ * The packed-versus-direct decision depends on [PuppetAtlas.storedUvsAddressPages] and whether the
+ * tile has a placement, never on the display mode or importing format.
  */
 class PuppetAtlasTest {
 	private fun drawable(rawId: String, tileId: String? = null): Drawable =
@@ -84,12 +81,8 @@ class PuppetAtlasTest {
 	}
 
 	/**
-	 * Which frame the stored coordinates are in is a fact about the FILE, not about what is on screen.
-	 *
-	 * A document whose drawables sample the packed pages has page-space coordinates whether or not the
-	 * rigger is currently looking at the artwork - so toggling the display must not reinterpret them.
-	 * Deriving the frame from the display mode looked right at import, where the two agree, and broke
-	 * the moment anyone flipped the switch: the layer view drew every mesh at its atlas position.
+	 * Stored coordinate space is a property of the file, so toggling source-layer display must not
+	 * reinterpret packed coordinates as layer-space coordinates.
 	 */
 	@Test
 	fun theDisplayModeDoesNotReinterpretStoredCoordinates() {
@@ -109,11 +102,8 @@ class PuppetAtlasTest {
 	}
 
 	/**
-	 * A document saved sampling its per-layer rasters has coordinates that already address the art.
-	 *
-	 * The corpus case is a model saved in combined-layer display mode: a packed atlas sits beside it,
-	 * but the drawables point at the layer images, so inverting a page-space placement over those
-	 * coordinates would throw every mesh thousands of pixels away.
+	 * A document saved sampling its per-layer rasters already stores layer-space UVs, so its mapping
+	 * is the identity even when a packed atlas is present.
 	 */
 	@Test
 	fun aDocumentWhoseCoordinatesAddressTheArtMapsThroughTheIdentity() {
@@ -141,8 +131,7 @@ class PuppetAtlasTest {
 
 	@Test
 	fun aPlacementNamingAMissingPageResolvesToNothingRatherThanTheIdentity() {
-		// Broken wiring, not a directly-sampled tile: answering "identity" would draw the mesh in the
-		// wrong frame instead of admitting the binding cannot be formed.
+		// Broken wiring must fail to resolve rather than returning an identity mapping in the wrong frame.
 		val model =
 			modelOf(
 				PuppetAtlas(pages = emptyList(), tiles = listOf(packedTile("t0", pageIndex = 3))),
@@ -199,8 +188,7 @@ class PuppetAtlasTest {
 	}
 
 	/**
-	 * A tile's source binding is document data that rides through every tile edit: a placement change
-	 * copies the tile and must keep the binding, and a model with no linked art has no sources at all.
+	 * A tile keeps its source binding across placement edits, and a model with no linked art has no sources.
 	 */
 	@Test
 	fun aTileKeepsItsSourceBindingThroughAPlacementChange() {

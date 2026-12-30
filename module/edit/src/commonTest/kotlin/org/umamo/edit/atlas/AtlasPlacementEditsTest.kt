@@ -38,7 +38,7 @@ import kotlin.test.assertTrue
  * Pins the multi-tile placement edit the gizmo commits through: every drawable over each moved tile
  * re-maps in one pass (drawables sharing a tile move together), untouched drawables pass their arrays
  * through by reference, one fault anywhere in the map refuses the whole edit, the session commit is
- * ONE undo step, the step's label names the operator that ran, a pin lands only on a placed tile and
+ * one undo step, the step's label names the operator that ran, a pin lands only on a placed tile and
  * leaves with its placement, and the Object-mode UV latch admits exactly the selections that have
  * packed art to move.
  */

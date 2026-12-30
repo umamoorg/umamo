@@ -22,12 +22,7 @@ import kotlin.test.assertNull
 import kotlin.test.assertSame
 import kotlin.test.assertTrue
 
-/**
- * Pins Auto-Name Left/Right: each selected bone is named for the side of the world's X = 0 line it rests on, +X the
- * character's left, read off its head and off its tail when the head is on the line; a bone on the line, one the
- * default pose does not draw, and an unselected one keep their names; a name that already marks a side is kept or
- * flipped, not added to; the step is one; and with nothing to rename a notice says so.
- */
+/** Tests Auto-Name Left/Right bone side naming and undo/notice behavior. */
 class BoneNamesTest {
 	private val originX = 500f
 	private val parameterId = ParameterId("P")
@@ -44,7 +39,7 @@ class BoneNamesTest {
 	private fun bone(id: String, name: String, headX: Float, baseAngle: Float = 0f): Deformer.Rotation =
 		Deformer.Rotation(DeformerId(id), name, null, null, baseAngle, KeyformGrid(emptyList(), listOf(KeyformCell(IntArray(0), RotationPivotForm(originX + headX, 300f, 0f, 1f)))), length = 80f)
 
-	/** A bone keyed only away from the default pose, which therefore does not draw it there. */
+	/** A bone keyed only away from the default pose so it is not drawn at rest. */
 	private val hiddenAtRest =
 		Deformer.Rotation(DeformerId("hidden"), "hidden", null, null, 0f, KeyformGrid(listOf(KeyformAxis(parameterId, floatArrayOf(0.5f, 1f))), listOf(KeyformCell(intArrayOf(0), RotationPivotForm(originX + 200f, 300f, 0f, 1f)), KeyformCell(intArrayOf(1), RotationPivotForm(originX + 200f, 300f, 0f, 1f)))), length = 80f)
 

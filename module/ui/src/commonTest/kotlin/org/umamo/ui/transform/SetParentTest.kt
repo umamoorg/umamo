@@ -28,13 +28,7 @@ import kotlin.test.assertNull
 import kotlin.test.assertSame
 import kotlin.test.assertTrue
 
-/**
- * Pins Set Parent and Clear Parent over the object selection: every other selected drawable, warp, and bone goes
- * directly under the active deformer, or to the root, as one step with each resting where it rested; what is already
- * there is left out; a deformer the new parent sits inside is held back with a notice, which is all that happens when
- * nothing else is selected; the strip's Keep in Place reruns the step with the numbers kept; and only Object mode
- * re-parents.
- */
+/** Tests Set Parent and Clear Parent over object selections, including cycle rejection and Keep in Place reruns. */
 class SetParentTest {
 	private fun parentOf(model: PuppetModel, drawableId: String): DeformerId? = model.drawables.first { candidate -> candidate.id == DrawableId(drawableId) }.parentDeformerId
 
@@ -93,7 +87,7 @@ class SetParentTest {
 		assertEquals(listOf("1"), session.notice.value?.arguments)
 	}
 
-	/** With nothing selected but a deformer the parent sits inside, Set Parent still answers: it says why, and records nothing. */
+	/** When only a held-back deformer is selected, Set Parent emits the notice without recording a step. */
 	@Test
 	fun aSelectionOfNothingButAHeldBackDeformerIsToldWhyAndRecordsNothing() {
 		val session = sessionSelecting(deformer(arm), deformer(hand))

@@ -8,11 +8,9 @@ import org.umamo.format.raster.RasterImage
 /**
  * Pure-Kotlin BMP codec (desktop JVM and Android), read and write.
  *
- * Reads uncompressed Windows BMPs - 24-bit BGR and 32-bit BGRA (BI_RGB), and 16/32-bit
- * BI_BITFIELDS with explicit channel masks - into the neutral straight-alpha RGBA8888 top-first
- * [RasterImage].  Writes a 32-bit BITMAPV4HEADER file with explicit RGBA channel masks so straight
- * alpha round-trips losslessly.  Palette (<= 8-bit) and RLE BMPs are out of scope and rejected.
- * Trivial and dependency-free, so it doubles as a debug-dump and round-trip test vehicle.
+ * Reads uncompressed Windows BMPs (24-bit BGR, 32-bit BGRA BI_RGB, and 16/32-bit BI_BITFIELDS)
+ * into straight-alpha RGBA8888 top-first [RasterImage].  Writes 32-bit BITMAPV4HEADER BMPs with
+ * explicit RGBA masks for lossless straight alpha.  Palette (<= 8-bit) and RLE BMPs are rejected.
  */
 public object BmpCodec : RasterCodec {
 	override val kind: FileKind = FileKind.Bmp

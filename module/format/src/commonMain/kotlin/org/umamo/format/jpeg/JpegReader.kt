@@ -7,14 +7,10 @@ import org.umamo.format.raster.ReadOnlyRasterCodec
 /**
  * Pure-Kotlin JPEG reader (desktop JVM and Android), read only.
  *
- * Decodes sequential (SOF0 / SOF1) and progressive (SOF2) Huffman JPEG, 8-bit, grayscale or
- * 3-component color, with restart intervals and any sampling factors, to the neutral straight-alpha
- * RGBA8888 top-first [RasterImage] (alpha is always opaque — JPEG carries no alpha channel).
- * Progressive support matters in practice, not as a nicety: it is what most of the web serves, so the
- * common art sources (Twitter/X, Pixiv, Photoshop "Save for Web") emit it by default.
- *
- * Lossless, arithmetic-coded, differential, 12-bit, and CMYK/YCCK frames are rejected with a clear
- * message.  Uses no javax.imageio, so it decodes identically on both targets.
+ * Decodes 8-bit grayscale or 3-component sequential (SOF0 / SOF1) and progressive (SOF2) Huffman
+ * JPEGs, including restart intervals and arbitrary sampling factors, to an opaque straight-alpha
+ * RGBA8888 top-first [RasterImage].  Rejects lossless, arithmetic-coded, differential, 12-bit, and
+ * CMYK/YCCK frames.  Uses no javax.imageio, so output is identical on both targets.
  */
 public object JpegReader : ReadOnlyRasterCodec {
 	override val kind: FileKind = FileKind.Jpeg

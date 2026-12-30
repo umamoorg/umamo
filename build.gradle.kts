@@ -1,6 +1,4 @@
-// Root build script.  Plugins are declared here with `apply false` purely to pin their
-// versions for the whole build; each module opts in by `alias(...)`-ing the ones it needs.
-// This avoids every module repeating version numbers (the version catalog holds those).
+// Root build script.  Pins plugin versions via `apply false` so subprojects omit versions.
 
 import org.gradle.api.tasks.testing.logging.TestExceptionFormat
 import org.jlleitschuh.gradle.ktlint.KtlintExtension
@@ -18,14 +16,8 @@ plugins {
 	id("umamo.verification")
 }
 
-// Apply ktlint to every subproject so tab-based style (see .editorconfig) is enforced
-// uniformly. ktlint reads .editorconfig, so no rule config is needed here.
-//
-// Beside the standard rules, every ktlint task also runs Umamo's own rule set (gradle/ktlint-rules, the
-// `umamo` rules), resolved through the included build so a rule edit rebuilds before the next check.
-// The engine version is pinned to the one that rule set compiles against.
-// Read once here: inside `subprojects {}` the `libs` accessor resolves against each subproject, which has
-// no catalog extension of its own.
+// Apply ktlint and Umamo's custom rules (gradle/ktlint-rules) to every subproject using .editorconfig.
+// Read once here because `subprojects {}` has no catalog accessor of its own.
 val ktlintEngineVersion = libs.versions.ktlintEngine
 
 ktlint {
@@ -61,17 +53,8 @@ subprojects {
 		"ktlintRuleset"("org.umamo:ktlint-rules")
 	}
 
-	// Name every test as it runs, and print failures in full.
-	//
-	// Gradle's defaults report a passing run as a single count, which is the one shape this build must
-	// not have: the corpus- and GL-gated tests self-skip when their input is missing, and "239 tests
-	// completed" reads identically whether the GL suite rendered pixels or sat out the whole run.  Naming
-	// passed AND skipped tests is what tells those two apart in a CI log.
-	//
-	// FULL rather than the default SHORT because SHORT prints only "AssertionError at File.kt:120" and
-	// drops the message - which is where a failure says what it actually was (HeadlessGlGate puts the
-	// GLFW error code and description there).  Standard streams stay off: the tests print per-pixel
-	// diagnostics that would bury everything else.
+	// Log passed, skipped, and failed tests individually so skipped corpus/GL gates are visible in CI,
+	// with FULL exception format to preserve failure messages (standard streams stay off).
 	tasks.withType<Test>().configureEach {
 		testLogging {
 			events("passed", "skipped", "failed")
@@ -80,46 +63,13 @@ subprojects {
 	}
 }
 
-// Keeps the common source sets free of JVM-only APIs.
+// Guards commonMain and commonTest against JVM-only APIs on modules that lack a non-JVM compile gate.
+// `:format` (and other modules with `umamo.kmp-ios-gate`) also verify this at compile time via iosArm64().
 //
-// This is NOT redundant with the compiler.  Every target today is JVM-based (desktop JVM +
-// Android/ART), so the common source set resolves `java.*` and the `kotlin.jvm.*` default import
-// perfectly happily — a commonMain file can call java.util.zip and still compile.  That only
-// stops being true the day a non-JVM target (Kotlin/Native, for iPadOS) is added, at which point
-// every accumulated leak surfaces at once, in code nobody has touched for months.  This task
-// turns that latent debt into an immediate failure instead.
-//
-// commonTest is in scope too, and deliberately: it has to compile for every target its commonMain
-// does, so a JVM-only API there is the same latent break, and a test source set is exactly where one
-// slips in unnoticed (a test that only ever runs on the JVM still has to build everywhere).  It is
-// also where the leaks were: `"ABCD".toByteArray(Charsets.US_ASCII)` in a shared test reads as
-// harmless until the day it isn't.
-//
-// Three rules, each from a real leak found in this tree.  Note that none of them is only about imports:
-// the JVM's default imports (`java.lang.*`, `kotlin.jvm.*`, `kotlin.text.Charsets`) mean JVM-only APIs
-// can appear with no import line to grep for, and even a non-default API can be written out in full at
-// the use site — `catch (_: java.util.zip.DataFormatException)` needs no import and was exactly how the
-// old ClipRaster reached zlib.
-//   1. No `java.*` / `javax.*`, whether imported or spelled out at the use site — put the code in
-//      jvmAndroidMain, or hide the platform behind an expect/actual (see
-//      org.umamo.format.clip.useClipDatabase for the pattern).  Reach for a common-code library
-//      before either: okio covers DEFLATE and buffers, which is how org.umamo.format.binary.Deflate
-//      retired the expect/actual it used to need.
-//   2. `@Jvm*` annotations must be imported explicitly from `kotlin.jvm`.  They are optional
-//      expectations, so non-JVM targets ignore them — but `kotlin.jvm.*` is a default import only
-//      on JVM, so an unimported `@JvmInline` is an unresolved reference off-JVM.
-//   3. No `Charsets` — `kotlin.text.Charsets` is JVM-only, so `String(bytes, US_ASCII)` and
-//      `toByteArray(UTF_16BE)` do not exist off-JVM.  Use org.umamo.format.binary.BinaryText, or
-//      `encodeToByteArray()` when the bytes really are meant to be UTF-8.
-//      (`decodeToString()` is NOT a general substitute: it is UTF-8 only.)
-//
-// This check is a net, not a proof: it catches the leak classes we have actually hit.  The definitive
-// check is compiling against a real non-JVM target — and `:format` now does exactly that: it carries
-// an `iosArm64()` target, so its commonMain purity is a compiler guarantee and this task is only a
-// faster pre-check there.  (The two blockers this note used to name — CArrayList/CHashMap extending
-// java.util collections — were resolved by delegating instead of inheriting.)  Every other module is
-// still JVM-only, and for those this task remains the only thing holding the line; the way to upgrade
-// one is to copy :format's target, not to grow this regex.
+// Rules (checked against code lines, including qualified uses without imports):
+//   1. No `java.*` or `javax.*` (use jvmAndroidMain, expect/actual, or okio).
+//   2. Explicit `import kotlin.jvm.Jvm*` for `@Jvm*` annotations (not default-imported off-JVM).
+//   3. No `kotlin.text.Charsets` (use `encodeToByteArray()`/`decodeToString()` for UTF-8 or BinaryText).
 val commonSources =
 	fileTree(rootDir) {
 		include(

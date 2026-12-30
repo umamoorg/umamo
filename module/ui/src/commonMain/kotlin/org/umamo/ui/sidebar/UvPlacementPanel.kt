@@ -24,10 +24,7 @@ import org.umamo.ui.resources.*
 import org.umamo.ui.viewport.uv.LocalUvSidebarSurface
 
 /**
- * The UV editor's Item tab in Object mode: where the shown drawable's art sits on its page, the tile placement the
- * UV editor's Object-mode Grab, Rotate, and Scale move, its position in page pixels from the top-left with y down.
- * Each typed value is one undo step filed as the matching move, and the fields are dimmed wherever that placement
- * drag would refuse.
+ * UV editor's Item tab in Object mode: shows and edits the shown drawable's tile placement on its page.
  *
  * @param SidebarContext context The sidebar's context.
  */

@@ -1,8 +1,7 @@
 package org.umamo.ui.settings
 
 /**
- * The mesh an artwork import gives each new drawable, as the import.birthMesh setting stores it: the
- * quad over the layer's art, or a mesh generated from the art at the mesh generation preset.
+ * The mesh an artwork import gives each new drawable, stored by the import.birthMesh setting.
  *
  * @property String key The value the setting stores.
  */

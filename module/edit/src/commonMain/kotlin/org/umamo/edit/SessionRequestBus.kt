@@ -5,14 +5,8 @@ import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.asSharedFlow
 
 /**
- * The session's request buses: fire-and-forget signals from command handlers to the area that
- * executes them - a viewport or UV editor overlay, or the UV editor space itself.  Every one exists
- * for the same reason - the operation needs something only the receiving area has (the pointer
- * position, the projected geometry, the in-flight working positions, the area's own view state), so
- * the session cannot execute it directly; it signals here and the observing collector executes.
- * Pure plumbing with no other session state involved, hence a separate collaborator; [EditorSession]
- * delegates its [SessionRequests] face to this one instance, so every flow and request method is reached
- * on the session unchanged.
+ * Fire-and-forget request buses from command handlers to the area overlay that executes them
+ * (viewports and UV editors).  [EditorSession] delegates [SessionRequests] to this instance.
  */
 internal class SessionRequestBus : SessionRequests {
 	private val mutableSnapRequests = MutableSharedFlow<SnapRequest>(extraBufferCapacity = 4)
@@ -152,48 +146,33 @@ internal class SessionRequestBus : SessionRequests {
 }
 
 /**
- * One Select Linked request: which flood variant, and which area's overlay executes it.  The area is
- * resolved ONCE at command dispatch (the hovered surface at that instant) and carried in the payload,
- * so two collectors reading a volatile independently can never double- or zero-execute when the
- * pointer crosses areas between resumptions.
+ * Select Linked request carrying the executing [areaId], resolved once at command dispatch so
+ * multiple collectors never double- or zero-execute.
  *
  * @property Boolean fromSelection True to flood from the whole selection (Ctrl+L), false from the cursor (L).
- * @property String? areaId        The area whose overlay executes, or null when no surface was ever touched
- *   (then no collector matches and the request is a clean no-op).
+ * @property String? areaId        The executing area, or null if none (clean no-op).
  */
 data class SelectLinkedRequest(val fromSelection: Boolean, val areaId: String?)
 
 /**
- * One UV snap request: which operation, and which UV editor area's overlay executes it.  The area is
- * resolved ONCE at command dispatch (the hovered surface at that instant) and carried in the payload,
- * exactly like [SelectLinkedRequest] - there is no area answer anywhere else for a collector to fall back
- * on, so gating on this id is the whole mechanism.
+ * UV snap request carrying the executing UV editor's [areaId], resolved once at command dispatch.
  *
  * @property UvSnapKind kind   The snap operation to perform.
- * @property String?    areaId The UV editor area whose overlay executes, or null when the hovered surface
- *   was not a UV editor (then no collector matches and the request is a clean no-op).
+ * @property String?    areaId The executing UV editor area, or null if none (clean no-op).
  */
 data class UvSnapRequest(val kind: UvSnapKind, val areaId: String?)
 
 /**
- * One mirror request: which axis, and which UV editor area's overlay executes it.
- *
- * Mirror is expressed in normalized coordinates, but the axis it reflects about depends on the surface
- * being authored over, and only the overlay knows which that is.  So it takes the same route the snaps
- * do - the area resolved ONCE at command dispatch, carried here, and the overlay supplying the frame
- * when it executes.
+ * UV mirror request carrying the executing UV editor's [areaId], resolved once at command dispatch
+ * so the overlay supplies the reflection frame.
  *
  * @property Boolean mirrorU True to mirror horizontally, false vertically.
- * @property String? areaId  The UV editor area whose overlay executes, or null when the hovered surface
- *   was not a UV editor (then no collector matches and the request is a clean no-op).
+ * @property String? areaId  The executing UV editor area, or null if none (clean no-op).
  */
 data class UvMirrorRequest(val mirrorU: Boolean, val areaId: String?)
 
 /**
- * The page operations a UV editor area's texture selection understands: cycling pins the next or
- * previous atlas page with wrap-around from the currently shown page, and FollowSelection clears the
- * pin back to the auto-follow default.  These retarget a VIEW (the receiving area's per-area page
- * pin), never the model, which is why they ride the request bus rather than the Change pipeline.
+ * Per-area UV editor atlas-page view operations (view state only, never recorded as a Change).
  */
 enum class UvPageKind {
 	NextPage,
@@ -202,41 +181,27 @@ enum class UvPageKind {
 }
 
 /**
- * One page-switch request: which operation, and which UV editor area executes it.  The area is
- * resolved ONCE at command dispatch (the hovered surface at that instant) and carried in the payload,
- * exactly like [UvSnapRequest] - there is no area answer anywhere else for a collector to fall back
- * on, so gating on this id is the whole mechanism.
+ * UV page-switch request carrying the executing UV editor's [areaId], resolved once at command dispatch.
  *
  * @property UvPageKind kind   The page operation to perform.
- * @property String?    areaId The UV editor area that executes, or null when the hovered surface was not
- *   a UV editor (then no collector matches and the request is a clean no-op).
+ * @property String?    areaId The executing UV editor area, or null if none (clean no-op).
  */
 data class UvPageRequest(val kind: UvPageKind, val areaId: String?)
 
 /**
- * One world-space snap request: which operation, and which viewport area's overlay executes it.  The area
- * is resolved ONCE at command dispatch (the hovered surface at that instant) and carried in the payload,
- * exactly like [SelectLinkedRequest] and [UvSnapRequest].
- *
- * The handlers ignore the area - a snap acts on the model, not on one viewport - so its only job here is
- * ELECTION: every open viewport composes a collector, and without an id in the payload each would have to
- * read a shared volatile to decide whether it is the one, which can double- or zero-execute when the
- * pointer crosses areas between resumptions.
+ * World-space snap request carrying the executing viewport's [areaId], resolved once at command
+ * dispatch to elect exactly one collector.
  *
  * @property SnapKind kind   The snap operation to perform.
- * @property String?  areaId The viewport area whose overlay executes, or null when the pointer is not on a
- *   viewport (then no collector matches and the request is a clean no-op).
+ * @property String?  areaId The executing viewport area, or null if none (clean no-op).
  */
 data class SnapRequest(val kind: SnapKind, val areaId: String?)
 
 /**
- * One To Shape request: the surface its command named, and which viewport area's overlay executes it.  The area is
- * resolved ONCE at command dispatch and carried in the payload, as [SnapRequest]'s is, so exactly one of the open
- * viewports runs it; that viewport's operation strip then carries the rows that switch the shape after the fact.
+ * To Shape request carrying the executing viewport's [areaId], resolved once at command dispatch.
  *
  * @property TargetShape shape  The surface the selected points wrap onto first.
- * @property String?     areaId The viewport area whose overlay executes, or null when the pointer is not on a viewport
- *   (then no collector matches and the request is a clean no-op).
+ * @property String?     areaId The executing viewport area, or null if none (clean no-op).
  */
 data class ToShapeRequest(val shape: TargetShape, val areaId: String?)
 

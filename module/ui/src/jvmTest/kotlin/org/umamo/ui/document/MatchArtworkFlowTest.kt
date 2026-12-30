@@ -40,12 +40,9 @@ import kotlin.test.assertSame
 import kotlin.test.assertTrue
 
 /**
- * Match Automatically and Replace Artwork driven the way the shell drives them, over a document built
- * from in-memory art: a file whose layers came back under new keys, one recognizable by its pixels
- * and one only weakly, matched at the default bar as one step with the weak one left as a suggestion;
- * the strip's threshold re-landing the step with both; undo restoring; a same-format twin replacing
- * the record by key; a cross-format twin rebinding every binding by its pixels inside the replace
- * step; and a Match after a reload merging the fresh drawable the reload minted into the rigged tile.
+ * End-to-end tests for Match Automatically and Replace Artwork over in-memory source art:
+ * threshold adjustment, undo/redo, same- and cross-format replacement, and merging a freshly
+ * minted drawable after a reload.
  */
 class MatchArtworkFlowTest {
 	/**
@@ -129,9 +126,8 @@ class MatchArtworkFlowTest {
 		}
 
 	/**
-	 * A match confident on everything but pixels, where the layer has no pixels to pull - the file read from the
-	 * document's own tiles, whose unbound rows have none - applies nothing and stays a suggestion on the lost
-	 * binding's row, rather than vanishing from both the step and the review.
+	 * A confident match whose layer has no pixels to pull (such as an unbound row read from document
+	 * tiles) applies nothing and remains a suggestion on the lost binding's row.
 	 */
 	@Test
 	fun aConfidentMatchWithNoArtToPullStaysASuggestion() =
@@ -193,10 +189,8 @@ class MatchArtworkFlowTest {
 	@Test
 	fun raisingTheThresholdPastTheMatchAmendsTheStepBackToTheBase() =
 		runBlocking {
-			// A rename at the same place with repainted pixels scores just under certain, so the strip's
-			// threshold can be raised past it.  Doing so must take the rebinding with it - the step amends
-			// back to the base and the proposal is published - so the strip and the document agree; a
-			// certain (hash-equal) match scores exactly 1 and survives any bar, which is right.
+			// A rename at the same bounds with repainted pixels scores just under 1.0, so raising the
+			// threshold to 100% reverts the rebinding and publishes the proposal.  Hash-equal matches score 1.0.
 			val repainted = InMemoryLayer("lyid:5", "Hair Front", 0, LayerBounds(10, 10, 8, 8), solidRaster(8, 8, 3))
 			val load = buildArtDocument(InMemoryArt(listOf(hair)), FileKind.Psd, "a.psd", "/art/a.psd", options)
 			val document = assertIs<ArtDocument>(assertIs<DocumentLoad.Loaded>(load).document)
@@ -253,9 +247,8 @@ class MatchArtworkFlowTest {
 	@Test
 	fun twoLostLayersPreferringOneCandidateSettleOnTheMoreConfidentAndKeepTheOther() =
 		runBlocking {
-			// Two layers with the same pixels come back as ONE layer under a new key: both hash-match it.
-			// One takes it; the other must stay a suggestion, counted as remaining, not vanish because its
-			// candidate was spoken for.
+			// Two layers with identical pixels collapse to one layer under a new key; one claims it, and
+			// the other stays as a suggestion counted as remaining.
 			val front = InMemoryLayer("lyid:1", "Hair Front", 0, LayerBounds(10, 10, 8, 8), solidRaster(8, 8, 1))
 			val back = InMemoryLayer("lyid:2", "Hair Back", 1, LayerBounds(10, 30, 8, 8), front.raster)
 			val merged = InMemoryLayer("lyid:5", "Hair", 0, LayerBounds(10, 10, 8, 8), front.raster)
@@ -321,8 +314,8 @@ class MatchArtworkFlowTest {
 			assertEquals("change.document.replaceArtwork", currentStepLabel(session))
 			assertTrue(published.isEmpty())
 
-			// A cross-format twin: the same art under other keys.  Every binding is rebound by its pixels
-			// inside the replace step, nothing minted, no lost row, nothing left to suggest.
+			// Cross-format twin: same art under different keys.  Every binding rebinds by pixels inside
+			// the replace step with no new tiles minted or lost rows left behind.
 			val clipHair = InMemoryLayer("clip:a", "Hair Front", 0, LayerBounds(10, 10, 8, 8), hair.raster)
 			val clipEye = InMemoryLayer("clip:b", "Eye L", 1, LayerBounds(40, 40, 8, 8), eye.raster)
 			val clip = ArtSourceDescriptor("a.clip", "/art/a.clip", "clip", "hash-c")
@@ -352,10 +345,8 @@ class MatchArtworkFlowTest {
 		}
 
 	/**
-	 * A reload whose lost layer's best candidate scores under the bar mints the candidate as a fresh
-	 * drawable; the lost row then proposes that layer all the same, since only a fresh, untouched
-	 * drawable sits over it, and a Match at a lower bar moves the rigged tile onto the layer and
-	 * retires the fresh drawable with its tile - one step, no doubled art.
+	 * When a reload mints a candidate below the bar as a fresh drawable, a subsequent Match at a lower
+	 * threshold moves the rigged tile onto that layer and retires the fresh drawable in one step.
 	 */
 	@Test
 	fun aMatchAfterAReloadMergesTheFreshDrawableIntoTheRiggedTile() =

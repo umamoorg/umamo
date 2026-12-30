@@ -17,18 +17,13 @@ import org.umamo.ui.theme.LocalUmamoIcons
 import org.umamo.ui.theme.LocalUmamoShapes
 
 /**
- * The logs panel's area-header controls: a flexible gap, then Copy the whole log to the clipboard and Export
- * it to a file.  The log exists from startup, independent of any open puppet, so the controls are always live.
- *
- * Copy stays an inline handler because the clipboard is a composition-local reachable here and no shortcut
- * or menu needs it.  Export is the registry command logs.export's own button, because the shell that mounts this
- * header holds the FilePicker the write goes through.  The two ride one item so the pair collapses together.
+ * Logs panel area-header controls: copy all entries to clipboard and export them to a file.
+ * Copy stays inline because it reads the composition-local clipboard; export dispatches `logs.export`.
  */
 internal fun OverflowRowScope.logsHeaderControls() {
 	flexibleSpace()
 	item("logTools") {
-		// LocalClipboardManager / setText are deprecated in favor of the suspend LocalClipboard, but the
-		// replacement needs a platform-built ClipEntry and a coroutine scope - overkill for a one-shot button.
+		// Suppress deprecation to avoid introducing a platform ClipEntry and coroutine scope for a one-shot copy.
 		@Suppress("DEPRECATION")
 		val clipboard = LocalClipboardManager.current
 		Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {

@@ -1,14 +1,13 @@
 package org.umamo.ui.workspace.layout
 
 /**
- * The localized chrome a workspace's name is made from, for the code that names one outside a composition: the
- * workspace commands run on a key press or a menu pick, where no resource can be resolved.  The shell resolves these
- * inside its locale key after every language switch and the commands read them when they run.
+ * Localized chrome strings used to name workspaces outside composition (such as key-triggered commands).
+ * Resolved by the shell whenever the locale changes.
  *
  * @property String              newBaseName   The base name a new or imported workspace is named from (deduped).
  * @property String              copySuffix    What follows a workspace's title in the name of its copy.
  * @property Map<String, String> builtinTitles The built-in workspaces' titles by id; a built-in has no stored name
- *   until it is renamed, and shows its title in the meantime.
+ *                                             until it is renamed, and shows its title in the meantime.
  */
 internal class WorkspaceNames(
 	val newBaseName: String,

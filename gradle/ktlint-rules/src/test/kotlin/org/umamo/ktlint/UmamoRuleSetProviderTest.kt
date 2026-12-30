@@ -3,10 +3,7 @@ package org.umamo.ktlint
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
-/**
- * Pins the rules the `umamo` rule set hands the engine, so a rule written but never registered fails here
- * instead of silently never running.
- */
+/** Verifies all `umamo` ktlint rules are registered in [UmamoRuleSetProvider]. */
 class UmamoRuleSetProviderTest {
 	@Test
 	fun registersEveryUmamoRule() {

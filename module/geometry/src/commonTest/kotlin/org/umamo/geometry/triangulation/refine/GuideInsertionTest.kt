@@ -14,16 +14,8 @@ import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 
 /**
- * Greedy insertion of a guide: a guide whose fields are affine adds nothing, a fold is followed until
- * nothing strays past the tolerance, every inserted vertex is a guide vertex's Float point bit for bit,
- * errors read in the plane's units through each field's scale, angle refinement runs first and stops
- * short of the guide's share - all of the cap is refinement's when the guide has nothing to hold - what
- * the guide holds stands, nothing inside the guide strays past the
- * tolerance (measured over the two surfaces, not the guide's candidates), a guide vertex on the
- * boundary splits it where the check allows, a crease running out past the boundary splits it where it
- * crosses, a crease with both ends outside the domain is held across it, a crease grazing a boundary
- * corner stays held, a segment that bounds nothing gives way where a crease cannot split it, and two
- * creases that cross where neither can split keep the first held rather than trading places forever.
+ * Tests for greedy guide insertion: affine guides, fold tracking, exact Float vertex reuse, field
+ * scaling, cap sharing, boundary/crease splits, and crossing creases.
  */
 class GuideInsertionTest {
 	/** The domain: a rectangle around the guide, so every guide vertex lies inside it. */
@@ -188,8 +180,7 @@ class GuideInsertionTest {
 
 		assertRefinedMesh(cut, result, options)
 		assertFalse(result.statistics.guideStoppedByCap)
-		// Checked against the two surfaces directly, not through the guide's own candidates: the mesh's
-		// interpolation of the guide's values at its vertices, against the guide, over a fine grid.
+		// Compare the mesh's interpolated guide values directly against the guide on a fine grid.
 		val worst = largestDeviation(guide, result, 0.0..100.0, 0.0..15.0, 0.125)
 		assertTrue(worst <= 0.25 + 1e-6, "$worst")
 	}
@@ -291,8 +282,8 @@ class GuideInsertionTest {
 	}
 
 	/**
-	 * A field that is the plane with a tent along x: up by [amplitude] at x = 50, back to nothing by x = 40
-	 * and x = 60 - linear between grid columns, so the grid guide holds it exactly.
+	 * A tent field along x: raised by [amplitude] at x = 50, falling linearly to zero at x = 40 and
+	 * x = 60 so the grid guide represents it exactly.
 	 *
 	 * @param FloatArray points    The grid points the tent is read at.
 	 * @param Float      amplitude The tent's height.

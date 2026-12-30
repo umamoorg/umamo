@@ -1,5 +1,4 @@
-// :settings — JSON settings engine over :storage: bundled defaults ← user overrides (← vendor later),
-// dotted-key get/set, persistence, and a change-event Flow. → :storage, kotlinx-serialization, coroutines.
+// :settings — JSON settings engine over :storage (bundled defaults overlaid with user overrides).
 
 plugins {
 	alias(libs.plugins.kotlinMultiplatform)
@@ -21,7 +20,7 @@ kotlin {
 	sourceSets {
 		commonMain {
 			dependencies {
-				// `api`: AppStorage + JsonElement appear in the Settings surface, so consumers see them.
+				// Exposed in the Settings public surface.
 				api(project(":storage"))
 				api(libs.kotlinxSerializationJson)
 				implementation(libs.kotlinxCoroutinesCore)
@@ -30,9 +29,9 @@ kotlin {
 		commonTest {
 			dependencies {
 				implementation(kotlin("test"))
-				// In-memory FileSystem so settings load/merge/persist is tested with no real disk.
+				// In-memory FileSystem for disk-free settings tests.
 				implementation(libs.okio.fakefilesystem)
-				// runTest for the change-event Flow assertion.
+				// For runTest in change-event Flow tests.
 				implementation(libs.kotlinxCoroutinesTest)
 			}
 		}

@@ -7,13 +7,9 @@ import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 /**
- * Pins the merge machinery ModelGenerator relies on to be additive.
- *
- * Worth its own test because a parser that quietly under-reports is the exact failure that makes a
- * "merge" delete things: it cannot see what it is about to drop.  An earlier brace-matching parser did
- * precisely that -- a brace-less `class X : Y()` swallowed the declarations after it, and eleven
- * present classes read as missing.  These assertions run against the real generated file, so they
- * fail if the emitted shape ever drifts away from what the parser understands.
+ * Pins the additive merge machinery used by ModelGenerator against the real generated file.
+ * Fails if the emitted shape drifts from what [parseGeneratedModel] understands, including the
+ * brace-less `class X : Y()` form.
  */
 class GeneratedModelSourceTest {
 	private val generatedModel =
@@ -45,7 +41,7 @@ class GeneratedModelSourceTest {
 		}
 
 		val model = parseGeneratedModel(generatedModel)
-		// `public class CBlend_Normal : ACBlend()` has no body -- the shape that broke the old parser.
+		// `public class CBlend_Normal : ACBlend()` has no body.
 		val bodyless = model.classes.values.filter { it.isBodyless }
 		assertTrue(bodyless.isNotEmpty(), "the brace-less form must be recognized, not skipped")
 		assertTrue(bodyless.all { it.fields.isEmpty() }, "a brace-less class has no fields to collect")
@@ -87,8 +83,7 @@ class GeneratedModelSourceTest {
 
 	@Test
 	fun mergeInsertsANewFieldInPositionRatherThanAppending() {
-		// The load-bearing case: the serializer emits fields in declaration order, so a new field
-		// appended to the end would move it in the XML and break byte-identity.
+		// Serializer emits fields in declaration order, so new fields must land in position.
 		val existing = listOf("alpha", "charlie")
 		val inferred = listOf("alpha", "bravo", "charlie")
 		assertEquals(listOf("alpha", "bravo", "charlie"), mergeFieldOrder(existing, inferred))
@@ -104,7 +99,7 @@ class GeneratedModelSourceTest {
 
 	@Test
 	fun mergeNeverDropsAFieldEvenWhenTheOrdersDisagree() {
-		// Contradictory orders cannot both be honoured; what matters is that nothing vanishes.
+		// Contradictory orders cannot both be honored; no field may vanish or duplicate.
 		val existing = listOf("alpha", "bravo", "charlie")
 		val inferred = listOf("charlie", "bravo", "alpha")
 		val merged = mergeFieldOrder(existing, inferred)

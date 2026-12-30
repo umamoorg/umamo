@@ -39,10 +39,9 @@ import kotlin.test.assertSame
 import kotlin.test.assertTrue
 
 /**
- * Pins what the Edit-mode gizmo overlay does with the pointer and the session's requests, through the
- * overlay itself: a modal transform previews into the render service and commits one step when
- * confirmed, a gesture belongs to the area it started in, the idle pointer selects, and the requests
- * that need no geometry still answer when there is none to project.
+ * Pins Edit-mode gizmo overlay behavior for pointer input and session requests: modal transforms
+ * preview and commit as one step, gestures stay scoped to their starting area, idle pointers
+ * select, and non-geometric requests still report notices.
  */
 @OptIn(ExperimentalTestApi::class)
 class EditGizmoOverlayGestureTest {
@@ -52,7 +51,7 @@ class EditGizmoOverlayGestureTest {
 	/** Forty pixels right of [gestureStart]: ten world units at the rig's zoom. */
 	private val tenUnitsRight = Offset(240f, 150f)
 
-	/** A Grab moved and clicked commits ONE step, registers the strip for its area, and resyncs once. */
+	/** A Grab moved and clicked commits one step, registers the strip for its area, and resyncs once. */
 	@Test
 	fun aClickConfirmsTheGrabAsOneStep() =
 		runComposeUiTest {

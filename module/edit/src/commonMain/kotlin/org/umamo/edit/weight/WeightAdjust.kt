@@ -142,7 +142,7 @@ fun bindParameters(method: BindMethod, limit: Int): List<OperatorParameter> =
 	}
 
 /**
- * Builds the operation strip rows for Automatic Weights: Which groups to work out, and the limit.
+ * Builds the operation strip rows for Automatic Weights: which groups to work out, and the limit.
  *
  * @param WeightSubset subset Which vertex groups to work out.
  * @param Int          limit  The maximum number of deformers allowed per vertex.

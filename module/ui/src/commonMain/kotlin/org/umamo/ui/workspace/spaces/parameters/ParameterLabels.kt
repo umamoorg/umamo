@@ -6,11 +6,7 @@ import org.jetbrains.compose.resources.stringResource
 import org.umamo.ui.resources.*
 
 /**
- * The panel's localized chrome, resolved where the panel composes and handed down whole, so a row names
- * what it shows without a lookup of its own.
- *
- * Immutable so Compose compares it by value: a holder built again from the same strings leaves every
- * control that takes it skippable.
+ * Localized chrome strings for the Parameters panel.
  *
  * @param String reset                  The accessible label of a row's reset glyph.
  * @param String rangeToggle            The accessible label of the chevron that opens a range editor.
@@ -52,7 +48,7 @@ internal data class ParameterLabels(
 /**
  * Resolves the panel's chrome in the current locale.
  *
- * @return ParameterLabels The labels, which follow a live locale switch like any other string read.
+ * @return ParameterLabels The resolved labels.
  */
 @Composable
 internal fun parameterLabels(): ParameterLabels =

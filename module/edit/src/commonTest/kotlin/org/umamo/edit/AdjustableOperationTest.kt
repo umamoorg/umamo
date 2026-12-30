@@ -16,13 +16,8 @@ import kotlin.test.assertSame
 import kotlin.test.assertTrue
 
 /**
- * Pins the session half of adjusting the last operation: a registration captures the base and the
- * committed change, an adjustment re-runs from that base and rewrites the operation's own step, any
- * other push or a restore clears the record, a stale amend after a clear is refused, an amended step
- * dirties a saved document, and a registration against the wrong model or without a push is refused.  An
- * operation that ran and changed nothing shows its rows with no step, and records its step the first time an
- * adjustment changes the model.  The rows the rigger sets are kept for the next run where the operation's kind says the
- * session keeps them.
+ * Tests session-side adjustable operation handling: base capture, in-place rerun/amend, clearing
+ * on other commits or restores, stale amend rejection, no-op records, and session row memory.
  */
 class AdjustableOperationTest {
 	private val partId = PartId("a")
@@ -45,11 +40,11 @@ class AdjustableOperationTest {
 	private fun parameters(width: Int): List<OperatorParameter> = listOf(OperatorParameter.IntParameter(widthKey, "op.width", width, 0, 100))
 
 	/**
-	 * Runs the test's stand-in operation: renames the part to "w<width>" as one commit and registers it
-	 * as adjustable, its rerun renaming from the BASE to the width it is given.
+	 * Runs a test operation that renames the part to "w<width>" and registers it as adjustable,
+	 * rerunning from the base snapshot.
 	 *
-	 * @param EditorSession session The session to run in.
-	 * @param Int           width   The operation's one setting.
+	 * @param EditorSession session Session to run in.
+	 * @param Int           width   Operation setting.
 	 * @return AdjustableOperation The live record.
 	 */
 	private fun runOperation(session: EditorSession, width: Int): AdjustableOperation {
@@ -179,10 +174,9 @@ class AdjustableOperationTest {
 	}
 
 	/**
-	 * Runs the stand-in operation at width 0, where it leaves the part's name as it is: the commit records nothing,
-	 * and the operation goes on the strip with no step.  Its rerun renames from the base at any other width.
+	 * Runs the test operation at width 0 (no change), registering it without a history step.
 	 *
-	 * @param EditorSession session The session to run in.
+	 * @param EditorSession session Session to run in.
 	 * @return AdjustableOperation The live record.
 	 */
 	private fun runOperationThatChangesNothing(session: EditorSession): AdjustableOperation {

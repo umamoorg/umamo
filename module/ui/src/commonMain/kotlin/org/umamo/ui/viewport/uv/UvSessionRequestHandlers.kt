@@ -26,19 +26,15 @@ import kotlin.math.round
 import kotlin.math.roundToInt
 
 /**
- * Executes the UV editor's Shift+S snaps in Edit mode, over the shown surface's texture coordinates (Object
- * mode moves placed art instead - see handleUvObjectSnapRequest).  A selection move commits ONE TransformUvs
- * step, the commit path a finished modal UV gesture uses, over the covered vertices of the meshes on the
- * shown surface alone, as the modal capture scopes them.
+ * Executes the UV editor's Shift+S snaps in Edit mode over the shown surface's texture coordinates.
+ * Selection moves commit one TransformUvs step over the covered vertices on the shown surface.
  *
  * @param EditorSession           session    The session owning the selection, the UV cursor, and the commit.
  * @param List<GizmoMeshGeometry> geometries The shown meshes' display-space gizmo geometry.
- * @param UvEditFrame             frame      The shown surface's texel size plus how a coordinate over it reaches the
- *   stored texture coordinates.  Snap-to-pixel therefore targets the SHOWN surface's texel lattice -
- *   an atlas texel over a page, an artwork texel over a source layer - which is the right target in
- *   each, though a placement that scales makes them different lattices.
+ * @param UvEditFrame             frame      The shown surface's texel size and coordinate mapping; snap-to-pixel
+ *                                           targets this surface's texel lattice.
  * @param UvSnapKind              kind       The requested snap.
- * @param GridConfig              grid       The executing area's grid, the scale in texels and the subdivisions its backdrop draws.
+ * @param GridConfig              grid       The executing area's grid configuration.
  */
 internal fun handleUvSnapRequest(
 	session: EditorSession,
@@ -99,7 +95,7 @@ internal fun handleUvSnapRequest(
 				val display = geometry.positions
 				val transformedDisplay =
 					when (kind) {
-						// Every covered vertex lands ON the cursor (Blender's pile-up semantics).
+						// Collapse every covered vertex onto the cursor.
 						UvSnapKind.SelectionToCursor -> {
 							MeshTransforms.collapseVertices(display, covered, cursorDisplayX, cursorDisplayY)
 						}
@@ -179,19 +175,13 @@ internal fun snapUvCursor(session: EditorSession, frame: UvEditFrame, kind: UvSn
 }
 
 /**
- * Executes the UV editor's Shift+S snaps in Object mode, where the unit of motion is a placed art tile: the
- * selection moves translate tile placements on the shown atlas page, and the cursor moves read them.  A
- * tile's origin is its footprint center (footprintCenterDisplay), the point Individual Origins turns it
- * about, so Cursor to Selected followed by Selection to Cursor moves nothing.
- *
- * The movable tiles are the ones a placement drag would move, and with none the snap answers with the drag's
- * own notices.  Every move commits as ONE placement step; like every snap, it registers no operation-strip
- * entry and runs none of the drag's overlap checks.  A document that changed while the movers' art decoded
- * drops the snap rather than commit placements read from the old one.
+ * Executes the UV editor's Shift+S snaps in Object mode over placed art tiles on the shown atlas
+ * page.  Moves commit as one placement step and are dropped if the document changes during art
+ * decode.
  *
  * @param EditorSession           session           The session owning the selection, the UV cursor, and the commit.
  * @param UvPlacementSurface?     surface           The shown atlas page and the source-art store, or null over a source
- *   layer, where only the cursor-only snaps run.
+ *                                                  layer, where only the cursor-only snaps run.
  * @param List<GizmoMeshGeometry> geometries        The shown islands' display geometry, which names the tiles shown.
  * @param UvEditFrame             frame             The shown surface's frame, mapping the UV cursor to display space and back.
  * @param UvSnapKind              kind              The requested snap.

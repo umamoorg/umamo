@@ -19,30 +19,21 @@ private val HEAD_ALONE = setOf(0)
 private const val DEGREES_PER_RADIAN = 180f / PI_F
 
 /**
- * How far, in world units, a bone's head may land from where it is and still count as left there, how far its drawn
- * head-to-tail vector may differ along either axis from the one it has and still count as unchanged, and how far a
- * new tail may sit off the bone's own line and still count as on it.  A turn or a scale about the head hands the
- * head back through an affine, and a bone moved whole has its head and its tail shifted by one distance: either way
- * the sums round apart by a few ten-thousandths at canvas coordinates in the thousands, while a move, a turn, or a
- * stretch anyone could see is far larger.
+ * World-space tolerance for treating a bone's head, head-to-tail vector, or tail-on-axis offset as unchanged,
+ * absorbing affine rounding at large canvas coordinates.
  */
 private const val UNMOVED_TOLERANCE = 1e-3f
 
 /*
- * A bone as one pose draws it, and where an edit of it lands.
- *
- * A bone's keyed pivot is in its parent's space: the origin where the parent maps it, the angle on top of whatever turn
- * the parent gives at that origin, the scale times the parent's.  An edit is made in world space, where the viewport
- * draws the bone, so landing it means finding the pivot that draws the bone there.  That is done here, once, for the
- * two things an edit lands as: a pivot at the pose (what a pose edit holds and a key stores), and a change of the
- * bone's rest (its head, its base angle, and its length).
+ * Maps world-space bone edits back into the bone's parent-space pivot (for pose keys) or rest properties
+ * (origin, base angle, and length).
  */
 
 /**
  * One bone at one pose, in world space with x right and z up, as the viewport draws it.
  *
  * @property RotationPivotForm  gridPivot     The grid-blended pivot (or the pending pivot standing in for it), in the
- *   parent's space: what a capture at this pose writes into the grid.
+ *                                            parent's space: what a capture at this pose writes into the grid.
  * @property Float              headWorldX    The head's world x.
  * @property Float              headWorldZ    The head's world z.
  * @property Float              tailWorldX    The tail's world x: the head itself for a bone with no length.
@@ -70,19 +61,13 @@ class BonePose internal constructor(
 	private val renderedOriginY: Float get() = gridPivot.originY + (blend?.originY ?: 0f)
 
 	/**
-	 * The pivot that draws this bone with its head at ([headX], [headZ]), turned by [turnDegrees] from where it is
-	 * drawn now, and scaled by [scaleFactor]: what a move, a turn, or a scale of the whole bone lands as at the pose.
-	 *
-	 * The turn is added to the keyed angle as it is given, never wrapped, so a turn past a full circle keys the whole
-	 * of it.  A head moved under a warp takes the warp's own turn at the new spot into account, so the bone is drawn
-	 * at the angle asked for and not one the warp added.  Whatever the edit leaves as it was comes back exactly - the
-	 * origin of a head left where it is ([keepsHeadAt]), the scale under a factor of 1 - so a turn poses no move and a
-	 * gesture that ends where it began hands back the pivot it started from.
+	 * Computes the parent-space pivot placing the bone's head at ([headX], [headZ]), rotated by [turnDegrees]
+	 * (unwrapped), and scaled by [scaleFactor].  Unchanged components are preserved verbatim.
 	 *
 	 * @param Float headX       The head's new world x.
 	 * @param Float headZ       The head's new world z.
-	 * @param Float turnDegrees How far the bone turns, counter-clockwise as the viewport shows it.
-	 * @param Float scaleFactor What the bone's scale is multiplied by.
+	 * @param Float turnDegrees Counter-clockwise turn in degrees.
+	 * @param Float scaleFactor Scale multiplier.
 	 * @return RotationPivotForm? The pivot, or null when the parent cannot place the head there.
 	 */
 	fun posedAt(headX: Float, headZ: Float, turnDegrees: Float, scaleFactor: Float): RotationPivotForm? {
@@ -103,9 +88,8 @@ class BonePose internal constructor(
 	}
 
 	/**
-	 * Whether a head landing at world ([headX], [headZ]) is the head left where it is.  A turn or a scale about the
-	 * head itself hands it back a few float steps off, the pivot's own coordinates rounding through the affine, and
-	 * that is no move: landed as one, it would write the rounding into the origin beside keys that hold the exact one.
+	 * Whether ([headX], [headZ]) is within [UNMOVED_TOLERANCE] of the current head, avoiding affine rounding drift
+	 * during in-place rotation or scaling.
 	 *
 	 * @param Float headX The head's world x.
 	 * @param Float headZ The head's world z.
@@ -114,16 +98,14 @@ class BonePose internal constructor(
 	fun keepsHeadAt(headX: Float, headZ: Float): Boolean = abs(headX - headWorldX) <= UNMOVED_TOLERANCE && abs(headZ - headWorldZ) <= UNMOVED_TOLERANCE
 
 	/**
-	 * What changes at rest so the bone runs from a head at ([headX], [headZ]) to a tail at ([tailX], [tailZ]): how far
-	 * its origin moves, how far its base angle turns, and its new length.  Its scale is never changed: a bone drawn
-	 * longer has a longer length.  Whatever the edit leaves as it was comes back exactly, so an edit writes only what it
-	 * changed.
+	 * Computes the rest-state change placing the bone from ([headX], [headZ]) to ([tailX], [tailZ]), adjusting
+	 * origin, base angle, and length without changing scale.  Unchanged components are preserved verbatim.
 	 *
 	 * @param Float headX  The head's new world x.
 	 * @param Float headZ  The head's new world z.
 	 * @param Float tailX  The tail's new world x.
 	 * @param Float tailZ  The tail's new world z.
-	 * @param Float length The bone's length now, kept when the head-to-tail vector is unchanged or its scale is zero.
+	 * @param Float length Current bone length, kept when unchanged or when drawn scale is zero.
 	 * @return BoneRestLanding? The change, or null when the parent cannot place the head there.
 	 */
 	fun restLandedAt(headX: Float, headZ: Float, tailX: Float, tailZ: Float, length: Float): BoneRestLanding? {
@@ -216,7 +198,7 @@ class BoneRestLanding(
  * @param DeformerId            boneId        The bone.
  * @param DeformerFormOverrides formOverrides Pending forms by deformer, standing in for those deformers' grid blends.
  * @return BonePose? The bone, or null when the model holds no bone by that id or the renderer would not draw it:
- *   unkeyed, out of its keyed range, or under an ancestor that is.
+ *                   unkeyed, out of its keyed range, or under an ancestor that is.
  */
 fun bonePoseAt(
 	model: PuppetModel,
@@ -232,7 +214,7 @@ fun bonePoseAt(
  * @param PuppetModel            model         The rig.
  * @param Map                    parameters    Parameter id -> value (partial; the rest default).
  * @param DeformerFormOverrides  formOverrides Pending forms by deformer, standing in for those deformers' grid blends:
- *   the pivots of the bones asked about, and the lattices and pivots of their ancestors.
+ *                                             the pivots of the bones asked about, and the lattices and pivots of their ancestors.
  * @param Collection<DeformerId> boneIds       The bones to bake for.
  */
 class BonePoseResolver(
@@ -275,9 +257,7 @@ class BonePoseResolver(
 			tailWorldZ = -points[1],
 			parentMapping = ParentSpaceMapping(parentWorld),
 			blend = rotationBlendDeltas(rotation, pose.paramValue, pose.defaultValue),
-			// One unit along the bone's own axis, (0, -1), through the transform's linear part alone: its direction in
-			// world space and the scale it is drawn at.  Taken without the origin, since two points a unit apart at
-			// canvas coordinates in the thousands differ by a float's last digits.
+			// Linear image of (0, -1) gives the bone's world direction and scale without origin cancellation.
 			axisWorldX = -world.xform.c15,
 			axisWorldZ = world.xform.c13,
 		)

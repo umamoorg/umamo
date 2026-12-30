@@ -11,20 +11,11 @@ import org.jetbrains.kotlin.com.intellij.psi.impl.source.tree.PsiWhiteSpaceImpl
 import org.jetbrains.kotlin.com.intellij.psi.tree.IElementType
 
 /**
- * Keeps a file's top-level properties above its code: below the imports and any file comment, before the
- * first class, object, or function.
+ * Keeps value-holding top-level properties above the first class, object, or function.
  *
- * A property is held to it when it holds a value: an initializer, a delegate, or no getter at all
- * (`lateinit`, `expect`).  An extension property, or any other whose value is its getter, is code the way
- * a function is, so it stays beside what it extends and counts as code itself.  A typealias is neither
- * held nor code.
- *
- * Autocorrect moves each property below the code, in source order, to just above the first class, object,
- * or function.  Top-level properties are initialized in source order, so keeping theirs keeps that.  A
- * property takes the comments its node holds: its docblock, the comment lines directly above it, and a
- * comment on its own line.  A comment set off from it by a blank line stays where it is.  Two properties
- * that sat next to each other keep the gap between them; any other pair is set a blank line apart.
- * Scripts are left alone, since their top-level statements run in order.
+ * Extension and getter-only properties count as code and stay in place.  Scripts are skipped.
+ * Autocorrect moves misplaced properties in source order to preserve initialization order, carrying
+ * attached comments and spacing.
  */
 public class TopLevelPropertiesFirstRule :
 	Rule(
@@ -39,11 +30,9 @@ public class TopLevelPropertiesFirstRule :
 	private val misplaced = ArrayList<ASTNode>()
 
 	/**
-	 * Finds the file's first code, then reports, and on approval marks to move, each value-holding property
-	 * that follows it.
+	 * Records value-holding top-level properties that appear after the file's first code.
 	 *
-	 * The report is made while the property itself is visited, since the engine reads a suppression against
-	 * the node being visited and a property's own annotation covers only that property.
+	 * Reported on the property node itself so per-property suppressions apply.
 	 *
 	 * @param ASTNode   node The node being visited; the FILE node and its properties are examined.
 	 * @param Function3 emit Reports a violation and answers whether to correct it.

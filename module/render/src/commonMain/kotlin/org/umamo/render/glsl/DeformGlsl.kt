@@ -227,11 +227,8 @@ internal const val DEFORM_GLSL =
 	"""
 
 /**
- * The transform-feedback deform shader: runs [DEFORM_GLSL]'s `deformWorld` and captures the result as
- * `outWorld` (no projection), for the renderer's glue pass and the GPU-vs-CPU validation test.  Its
- * varying `outWorld` must be registered via `glTransformFeedbackVaryings` before linking.
- *
- * Transform feedback is core in GL 3.3 AND GLES 3.0, so both dialects can run this as-is.
+ * The transform-feedback deform shader capturing [DEFORM_GLSL]'s `deformWorld` output as `outWorld`.
+ * Register `outWorld` via `glTransformFeedbackVaryings` before linking.
  *
  * @param GlslDialect dialect The target flavor.
  * @return String The ready-to-compile source.

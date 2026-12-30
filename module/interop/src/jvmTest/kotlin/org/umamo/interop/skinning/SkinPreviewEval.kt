@@ -66,9 +66,8 @@ fun drivingKeys(puppet: PuppetModel, drawableIds: Collection<DrawableId>): Map<P
 }
 
 /**
- * The poses a parity check samples: the defaults; each driving parameter alone at each of its keys and at
- * each midpoint between them; and seeded random poses over every driving parameter.  Values are clamped
- * into each parameter's range, so the evaluator reads them as given.
+ * Builds parity-probe poses: defaults, each driving parameter at its keys and midpoints, and seeded random poses,
+ * all clamped to each parameter's range.
  *
  * @param PuppetModel puppet          The puppet.
  * @param Map         drivingKeys     Each driving parameter's keys.

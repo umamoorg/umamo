@@ -148,12 +148,11 @@ class UvEditFrame(
 }
 
 /**
- * The stored uvs a texture-coordinate edit commits: the drawable's current values with ONLY the moved
+ * The stored uvs a texture-coordinate edit commits: the drawable's current values with only the moved
  * vertices overwritten from the transformed display positions.
  *
- * Rebuilding from the stored array keeps an untouched vertex bit-identical: a display round trip is not
- * exact in floats, and the export's changed-uv test is a bitwise compare, so converting everything would
- * report meshes the gesture never touched as edited.
+ * Rebuilding from the stored array keeps untouched vertices bit-identical; a full display round trip can
+ * shift floats and make unchanged meshes look edited to the export's bitwise comparison.
  *
  * @param FloatArray      storedUvs        The drawable's current stored coordinates.
  * @param Collection<Int> movedIndices     The vertices the operation actually moved.
@@ -210,7 +209,7 @@ fun storedUvsForCommit(
 }
 
 /**
- * The frame of a UV editor showing an atlas page: the display texels ARE the stored frame.
+ * The frame of a UV editor showing an atlas page: display texels are the stored frame.
  *
  * @param Int pageWidth  The shown page's width in texels.
  * @param Int pageHeight The shown page's height in texels.
@@ -240,8 +239,7 @@ fun sourceLayerEditFrame(binding: DrawableLayerBinding, layerWidth: Int, layerHe
 	val frameFromStored = layerUvAffineOf(binding, layerWidth, layerHeight) ?: return null
 	val storedFromFrame = invertAffine(frameFromStored) ?: return null
 
-	// An unpacked drawable's art IS its stored frame, so it takes the page view's own null-conversion
-	// path rather than carrying a pair of identity matrices through every commit.
+	// An unpacked drawable's art is its stored frame, so reuse the null-conversion page path.
 	if (frameFromStored.contentEquals(identityAffine())) {
 		return atlasPageEditFrame(layerWidth, layerHeight)
 	}

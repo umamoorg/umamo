@@ -14,11 +14,7 @@ import kotlin.test.Test
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
-/**
- * Pins which deformers a pose draws: one whose own keyform grid, and every grid up its parent chain, brackets the
- * pose, with the chain reaching the root; and that the warp and bone forms of the question each answer for their own
- * kind alone.
- */
+/** Tests which deformers are drawn at a pose (keyform bracket and acyclic parent chain) for both warp and bone queries. */
 class DeformerDrawnAtTest {
 	private val swing = ParameterId("Swing")
 	private val cage = DeformerId("cage")

@@ -33,12 +33,12 @@ private const val JAR_FILE_NAME_PLACEHOLDER = "umamo-<target>-<version>.jar"
  *
  * @property Long    maxBytes          The most the heap may grow to.
  * @property Boolean packagedLaunch    Whether the installed launcher started the editor; false for a jar or a
- *   development run.
+ *                                     development run.
  * @property String? jarFileName       The jar's file name when the editor was started from one, which the
- *   command the alerts print names; null otherwise.
+ *                                     command the alerts print names; null otherwise.
  * @property Boolean heapOptionApplied Whether [JAR_HEAP_OPTION] already sets a jar's limit - it relaunched itself
- *   with the option, or the rigger started it with that option: its limit is then what the installed launcher
- *   would give it, and printing the option again would offer nothing.
+ *                                     with the option, or the rigger started it with that option: its limit is then what the installed launcher
+ *                                     would give it, and printing the option again would offer nothing.
  */
 class HostHeap(
 	val maxBytes: Long,

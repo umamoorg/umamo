@@ -6,16 +6,10 @@ import org.jetbrains.compose.resources.stringResource
 import org.umamo.ui.resources.*
 
 /**
- * The Sources space's localized chrome, resolved where the space composes and handed down whole, so a row,
- * its chip, and its menus name what they show without a lookup of their own.  The document's own names (its
- * files, layers, art, and drawables) are never here: they are the rigger's data, not chrome.  Neither is a
- * text that takes a value: a row's secondary text, its status word, and a proposal's Accept entry are
- * resolved where the value is known.
+ * Localized chrome strings for the Sources space.  Document names (files, layers, art, and drawables)
+ * and parameterized status strings are not included here.
  *
- * Immutable so Compose compares it by value: a holder built again from the same strings leaves every row
- * that takes it skippable.
- *
- * @param String unboundArt     The row that groups the art bound to no layer.
+ * @param String unboundArt     The row that groups art bound to no layer.
  * @param String fileActions    The accessible name of a file row's chip.
  * @param String replaceArtwork The entry that repoints a file's record at another file.
  * @param String reloadFile     The entry that reads one file again.
@@ -51,7 +45,7 @@ internal data class SourcesLabels(
 /**
  * Resolves the Sources space's chrome in the current locale.
  *
- * @return SourcesLabels The labels, which follow a live locale switch like any other string read.
+ * @return SourcesLabels The resolved labels.
  */
 @Composable
 internal fun sourcesLabels(): SourcesLabels =

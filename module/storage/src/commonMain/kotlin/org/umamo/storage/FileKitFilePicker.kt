@@ -7,24 +7,20 @@ import io.github.vinceglb.filekit.dialogs.openFilePicker
 import io.github.vinceglb.filekit.dialogs.openFileSaver
 
 /**
- * The [FilePicker] over FileKit's native dialogs.  FileKit already abstracts each platform's picker (Win32 /
- * Cocoa / GTK on desktop, Storage Access Framework on Android), so this single commonMain implementation
- * serves every platform, including Android once the Activity calls `FileKit.init`.
- *
- * `FileKit.init` must run once at startup before any call here (desktop: in `main`; Android: in the Activity).
+ * [FilePicker] implementation backed by FileKit's native dialogs on desktop and Android.
+ * Call `FileKit.init` once at startup before invoking this picker.
  */
 class FileKitFilePicker : FilePicker {
 	override suspend fun openFile(extensions: List<String>): PlatformFile? =
 		FileKit.openFilePicker(type = fileKitType(extensions))
 
 	override suspend fun saveFile(suggestedName: String, extension: String): PlatformFile? =
-		// `defaultExtension` is the hint FileKit appends to the saved name (the `extension` arg is deprecated).
+		// `defaultExtension` appends the hint to the saved name; the `extension` parameter is deprecated.
 		FileKit.openFileSaver(suggestedName = suggestedName, defaultExtension = extension)
 
 	/**
-	 * Maps our extension allow-list to a FileKit type filter: a specific [FileKitType.File] when extensions
-	 * are given, or the unfiltered "any file" type when the list is empty (an empty filter would otherwise
-	 * mean "allow nothing").
+	 * Maps an extension allow-list to a FileKit filter.  An empty list selects "any file" because an
+	 * empty filter would allow nothing.
 	 *
 	 * @param List<String> extensions Allowed extensions without the dot; empty = any.
 	 * @return FileKitType The matching FileKit type filter.

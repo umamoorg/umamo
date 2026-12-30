@@ -43,11 +43,7 @@ import kotlin.test.assertNull
 import kotlin.test.assertSame
 import kotlin.test.assertTrue
 
-/**
- * Tests rest positions when a vertex joins a vertex group on the skin rig: the strip's last vertex belongs only
- * to the lower bone, so assigning it to the upper bone makes it join.  It must stay put at the default pose and
- * follow the weighted sum of its bones when posed.
- */
+/** Tests rest position computation when vertices join vertex groups on [SkinTestRig]. */
 class VertexGroupRestsTest {
 	private val tolerance = 2e-3f
 	private val lastVertex = 3
@@ -277,7 +273,7 @@ class VertexGroupRestsTest {
 		assertEquals(listOf(false, true, false, true), unreached(model, folded))
 	}
 
-	/** A warp folded back short of the strip's far end takes the vertices it reaches, which stand still, and leaves out the others. */
+	/** A folded warp accepts only reachable vertices, keeps them in place at rest, and reports unreachable ones. */
 	@Test
 	fun aVertexOutOfAFoldedWarpsReachStaysOutAlone() {
 		val folded = DeformerId("folded")

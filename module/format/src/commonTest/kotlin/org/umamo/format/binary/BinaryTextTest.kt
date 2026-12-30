@@ -6,7 +6,7 @@ import kotlin.test.assertEquals
 
 /**
  * Pins the common-code text conversions against the JVM charset behavior they replicate: US-ASCII
- * decode with U+FFFD for high bytes (NOT Latin-1), and BOM-less UTF-16BE encode.
+ * decode with U+FFFD for high bytes (not Latin-1), and BOM-less UTF-16BE encode.
  */
 class BinaryTextTest {
 	/** Bytes above 0x7F decode to the replacement character, matching the JVM's US_ASCII decoder. */

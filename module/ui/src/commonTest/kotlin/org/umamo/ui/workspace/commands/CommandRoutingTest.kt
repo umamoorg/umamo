@@ -16,13 +16,8 @@ import kotlin.test.assertEquals
 import kotlin.test.assertNull
 
 /**
- * Pins the one place a command asks "which area does the pointer mean".
- *
- * The rules these cover were previously five separate private helpers and a scatter of inline SpaceKind
- * comparisons, none of which any test could reach - they only ran inside a live composition.  Several
- * are asymmetric in ways that read like bugs and are not, so the asymmetries are asserted deliberately:
- * a hovered UV editor blocks a select tool outside Edit mode but still claims a transform, and the
- * kind-agnostic lookups stay kind-agnostic.
+ * Tests [CommandRouting], including intentional asymmetries such as UV editors blocking select tools
+ * outside Edit mode while still accepting transform targets.
  */
 class CommandRoutingTest {
 	private val viewportArea = "viewport-1"
@@ -46,8 +41,7 @@ class CommandRoutingTest {
 		assertNull(CommandRouting({ HoveredSurface(sheetArea, SpaceKind.KeyformSheet) }, { null }).operationStripArea(), "never a panel")
 		assertNull(routing(HoveredSurface(sheetArea, SpaceKind.KeyformSheet)).operationStripArea(), "the default remembers no work surface and knows no workspace")
 
-		// A fresh shell: the pointer went straight from the file picker to a panel, so no work surface was
-		// ever touched, and the workspace's first one takes the strip - a hovered or remembered one still wins.
+		// Fresh shell: no work surface touched yet, so the workspace default receives the strip.
 		val untouched = CommandRouting({ HoveredSurface(sheetArea, SpaceKind.KeyformSheet) }, { null }, { viewportArea })
 		assertEquals(viewportArea, untouched.operationStripArea(), "an untouched shell yields to the workspace's first work surface")
 		assertEquals(uvArea, CommandRouting({ null }, { lastWorkSurface }, { viewportArea }).operationStripArea(), "the last touched still outranks the workspace default")
@@ -61,9 +55,8 @@ class CommandRoutingTest {
 	}
 
 	/**
-	 * The viewport a capture frames: the hovered one wins, a panel crossed on the way to the File menu yields
-	 * to the last viewport touched, and with none touched there is none.  The acting lookup keeps refusing the
-	 * fallback, since a command that acts must act where the pointer is.
+	 * Capture framing uses the hovered viewport or falls back to the last-touched viewport, while
+	 * [CommandRouting.viewportArea] keeps refusing the fallback.
 	 */
 	@Test
 	fun aCaptureFramesTheHoveredViewportElseTheLastOneTouched() {
@@ -125,8 +118,8 @@ class CommandRoutingTest {
 	}
 
 	/**
-	 * hoveredAreaIdAnyKind stays kind-agnostic.  Narrowing it to one kind would look like a cleanup and
-	 * would silently change Select Linked, which genuinely executes in a viewport AND in a UV editor.
+	 * [CommandRouting.hoveredAreaIdAnyKind] stays kind-agnostic for callers such as Select Linked that
+	 * run in both viewports and UV editors.
 	 */
 	@Test
 	fun hoveredAreaIdIsKindAgnostic() {
@@ -137,12 +130,8 @@ class CommandRoutingTest {
 	}
 
 	/**
-	 * Every space kind resolves, not just the three that happen to stamp the tracker today.
-	 *
-	 * Swept over [SpaceKind.entries] rather than a hand-picked sample so a tenth kind cannot be added
-	 * without deciding what routing does with it: every kind names its own area and only its own, and
-	 * exactly two - the 2D viewport and the UV editor - can host a transform.  The remaining seven resolve
-	 * nothing, which is what makes a key pressed over a panel do nothing instead of acting elsewhere.
+	 * Sweeps [SpaceKind.entries] so new kinds must define their routing behavior; only 2D viewports and
+	 * UV editors return a transform target.
 	 */
 	@Test
 	fun everySpaceKindResolves() {
@@ -157,8 +146,7 @@ class CommandRoutingTest {
 				assertNull(routing.areaOf(other), "a hovered ${kind.name} must not answer as ${other.name}")
 			}
 
-			// Exactly two kinds can host a transform, and each hosts it in ITS OWN area; the other seven
-			// resolve nothing rather than reaching back to a viewport the pointer has left.
+			// Only 2D viewports and UV editors host transforms; other spaces return null.
 			val expectedTarget =
 				when (kind) {
 					SpaceKind.UvEditor -> TransformTarget.Uv(areaId)
@@ -170,11 +158,7 @@ class CommandRoutingTest {
 	}
 
 	/**
-	 * A hovered space with no camera registered resolves no camera, so the view commands no-op rather than
-	 * reaching into whichever viewport the pointer last visited.
-	 *
-	 * The lookup itself lives in ViewCommands (it needs the hub); what is pinned here is the input to it -
-	 * that a panel hover reports the PANEL's area id, which no camera is registered under.
+	 * A hovered panel reports its own area id, which owns no camera.
 	 */
 	@Test
 	fun aPanelHoverNamesAnAreaThatOwnsNoCamera() {
@@ -191,25 +175,19 @@ class CommandRoutingTest {
 	}
 
 	/**
-	 * In Object mode a hovered UV editor arms NOTHING - it must not fall back to the viewport.  The UV
-	 * overlay only composes in Edit mode, and the session's arm is mode-agnostic, so a fallback would
-	 * latch a tool on an area with nothing to drive or cancel it.
+	 * Outside Edit mode, a hovered UV editor refuses select tools without falling back to a viewport.
 	 */
 	@Test
 	fun selectToolRefusesAHoveredUvEditorOutsideEditMode() {
 		val routing = routing(HoveredSurface(uvArea, SpaceKind.UvEditor))
 		assertNull(routing.selectToolArea(session(EditorMode.Object)), "Object mode over a UV editor arms nothing")
 		assertNull(routing.selectToolArea(null), "no document arms nothing")
-		// Not vacuous: the same routing DOES arm in Edit mode, so the nulls above are the mode gate talking.
+		// Verify the same routing arms in Edit mode.
 		assertEquals(uvArea, routing.selectToolArea(session(EditorMode.Edit)))
 	}
 
 	/**
-	 * A select tool arms in the hovered VIEWPORT and nowhere else.
-	 *
-	 * There is no "last viewport" fallback: a marquee is a pointer gesture, so arming one in an area the
-	 * pointer is not over would latch a tool the user cannot drive, exactly as it would in a UV editor
-	 * outside Edit mode.
+	 * Select tools arm only in a hovered viewport (or UV editor in Edit mode), with no fallback.
 	 */
 	@Test
 	fun selectToolArmsOnlyInAHoveredViewport() {
@@ -221,9 +199,7 @@ class CommandRoutingTest {
 	}
 
 	/**
-	 * A transform over a hovered UV editor targets the UV editor in EITHER mode: routing is session-blind
-	 * here, and beginUvOperator does its own Edit-mode refusal.  The asymmetry with selectToolArea above
-	 * is deliberate - both end in a refusal outside Edit mode, just at different layers.
+	 * Transforms over a hovered UV editor target it in either mode; beginUvOperator enforces the Edit-mode check.
 	 */
 	@Test
 	fun transformTargetsAHoveredUvEditorInEitherMode() {
@@ -231,10 +207,7 @@ class CommandRoutingTest {
 	}
 
 	/**
-	 * A transform runs in the hovered viewport, and in no viewport at all when the pointer is elsewhere.
-	 *
-	 * The hovered viewport's OWN id is what comes back - the property the retired second resolver could not
-	 * guarantee, since it remembered the last viewport touched rather than the one under the pointer.
+	 * Transforms run in the hovered viewport, or return null when the pointer is elsewhere.
 	 */
 	@Test
 	fun transformRunsOnlyWhereThePointerIs() {
@@ -253,8 +226,7 @@ class CommandRoutingTest {
 	}
 
 	/**
-	 * The resolver is read on every call, never sampled once.  A routing instance outlives the document
-	 * swaps and area edits that move the pointer, so a captured answer would go permanently stale.
+	 * The resolver is read on every call rather than captured once.
 	 */
 	@Test
 	fun theResolverIsReadPerCall() {

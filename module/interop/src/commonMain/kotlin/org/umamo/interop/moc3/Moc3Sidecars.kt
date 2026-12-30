@@ -23,16 +23,8 @@ import org.umamo.runtime.model.ParameterNode
 import org.umamo.runtime.model.PuppetModel
 
 /**
- * Builds the whole `.moc3` FILE FAMILY - the moc, its `model3.json` manifest, a `cdi3.json` of
- * display names, the atlas pages, and whatever sidecars the document was imported with.
- *
- * A baked model is a family, not a file: the runtime loads the manifest, and the manifest is what
- * names the atlas pages a moc's texture indices point into.  Writing the moc alone produces something
- * no runtime can open, so the export's unit is this bundle.
- *
- * Everything here is pure - the caller supplies the atlas bytes and the retained sidecar texts, and
- * receives named byte arrays to write wherever it likes.  That keeps the family layout testable
- * without a filesystem, and keeps the IO (and its per-platform limits) in the app layer.
+ * Builds a complete `.moc3` export bundle: the moc binary, `model3.json`, `cdi3.json`, atlas
+ * pages, and any retained sidecars.  Pure in-memory assembly so file layout is testable without I/O.
  *
  * @see <a href="https://docs.umamo.org/format/MOC3.md">MOC3.md § Export</a>
  */
@@ -41,11 +33,7 @@ object Moc3Sidecars {
 	private val MOC3_EXTENSION: String = ".${FileKind.Moc3.extension}"
 
 	/**
-	 * The family base name for a moc file called [fileName] - every sibling is named off this.
-	 *
-	 * The strip ignores CASE, so a file spelled `X.MOC3` names its siblings after `X` rather than after an
-	 * `X.MOC3.moc3` no write ever produces.  Import and export both derive the name this way, so a
-	 * re-export lands the family in the shape the model already used.
+	 * The family base name for [fileName], stripped case-insensitively so siblings match.
 	 *
 	 * @param String fileName The moc's own file name.
 	 * @return String The base name the rest of the family hangs off.
@@ -64,11 +52,11 @@ object Moc3Sidecars {
 	 * first candidate that reads and parses wins.
 	 *
 	 * @param String?  manifestReference The manifest's DisplayInfo reference, or null when it names none or
-	 *   there is no manifest.
+	 *                                   there is no manifest.
 	 * @param String   basename          The family's base name ([basenameFor]), for the sibling fallback.
 	 * @param Function readRelative      Reads a family-directory-relative reference, or null when missing.
 	 * @param Function onUnparseable     Told about each candidate that exists but does not parse, before the
-	 *   next one is tried.
+	 *                                   next one is tried.
 	 * @return Cdi3Json? The display info, or null when no candidate reads and parses.
 	 */
 	fun readDisplayInfo(
@@ -145,7 +133,7 @@ object Moc3Sidecars {
 	 * @property List         files       The family, moc first.
 	 * @property String       mocFileName The moc's own file name.
 	 * @property ExportReport report      The notices from the moc lowering, plus one per carried sidecar that names
-	 *   parameters the moc does not contain and one per sidecar that names parts it does not.
+	 *                                    parameters the moc does not contain and one per sidecar that names parts it does not.
 	 */
 	class Bundle(val files: List<BundleFile>, val mocFileName: String, val report: ExportReport)
 
@@ -159,9 +147,9 @@ object Moc3Sidecars {
 	 * @param List              sidecars     The retained sidecars to carry through.
 	 * @param Model3Json?       source       The imported manifest, whose non-file sections carry through.
 	 * @param Moc3ExportOptions options      What the rigger chose to include; the default is the
-	 *   options-less behavior.
+	 *                                       options-less behavior.
 	 * @param StoredChains?     storedChains The file [puppet]'s skins were merged from, so the bake holds each
-	 *   as that file does, or null; see [Moc3Export.toMocDocument].
+	 *                                       as that file does, or null; see [Moc3Export.toMocDocument].
 	 * @return Bundle The files to write, which of them is the moc, and the report.
 	 */
 	fun bundle(
@@ -218,9 +206,7 @@ object Moc3Sidecars {
 						expressions = source?.fileReferences?.expressions,
 						motions = source?.fileReferences?.motions,
 					),
-				// Auto-wiring groups (EyeBlink / LipSync) and hit areas are USER DATA that lives only in
-				// the manifest.  Nothing in PuppetModel holds them, so dropping them here would quietly
-				// delete a rigger's eye-blink wiring on the first MOC3 round trip.
+				// Groups (EyeBlink / LipSync) and hit areas live only in the manifest; preserve them verbatim.
 				groups = source?.groups,
 				hitAreas = source?.hitAreas,
 			)
@@ -310,16 +296,12 @@ object Moc3Sidecars {
 		}
 
 	/**
-	 * The `cdi3.json` for [puppet]: parameter, group, part, and art-mesh display names.
+	 * Builds `cdi3.json` for [puppet] with parameter, group, part, and art-mesh display names.
 	 *
-	 * Written whenever [Moc3ExportOptions.includeDisplayInfo] allows it, even when every name equals its
-	 * id, so the rigger's choice may shape the family but the data in it may not.
-	 *
-	 * Every id is the one the MOC was written with ([writtenIds]): the runtime joins the two files on that
-	 * string, so a shortened id taken from the model would strand its display name, group placement, and
-	 * combined-parameter pairing.  Parameter GROUP ids stay verbatim, since they exist only in this file.
-	 * Parts and art meshes are filtered to the ones the lowering WROTE: a dropped object claims no id, so
-	 * an over-long id could shorten onto exactly its string and leave two entries under one id.
+	 * Always written when [Moc3ExportOptions.includeDisplayInfo] is true, even if every name matches
+	 * its id.  Uses [writtenIds] so display names stay joined with any shortened MOC3 ids; parameter
+	 * group ids stay verbatim since they exist only in `cdi3.json`.  Parts and art meshes are
+	 * filtered to those actually written to the moc.
 	 *
 	 * @param PuppetModel    puppet     The rig.
 	 * @param Moc3WrittenIds writtenIds What the lowering wrote each object's id as.
@@ -360,8 +342,7 @@ object Moc3Sidecars {
 				puppet.parameters.map { parameter ->
 					DisplayParameter(
 						id = writtenIds.parameterId(parameter.id),
-						// Keyed by the MODEL id: the group walk above indexed the parameter tree, which
-						// holds model ids like everything else in the rig.
+						// Keyed by model id to match the parameter tree walk above.
 						groupId = groupIdByParameter[parameter.id.raw] ?: "",
 						name = parameter.name,
 					)

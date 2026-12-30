@@ -38,9 +38,8 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 
 /**
- * The buttons that stand for one command, over commands made up for each case: a button is its command's - the
- * title or the glyph, the pick, when it is grayed, and when it is lit - and reads the command's live state again
- * whenever its caller recomposes.
+ * Tests single-command buttons ([CommandButton], [CommandIconButton], [CommandButtonRow]): label/glyph binding,
+ * enabled and active states, missing-command handling, and recomposition updates.
  */
 @OptIn(ExperimentalTestApi::class)
 class CommandControlsTest {

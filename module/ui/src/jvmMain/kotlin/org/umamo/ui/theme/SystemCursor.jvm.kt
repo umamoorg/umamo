@@ -17,23 +17,15 @@ import java.util.concurrent.ConcurrentHashMap
 import kotlin.math.max
 import kotlin.math.roundToInt
 
-/**
- * The fallback cursor box used when the toolkit reports no preferred size.  32x32 is the near-universal
- * native cursor size, so this is only a guard against a toolkit that answers 0.
- */
+/** Fallback cursor size in pixels when the toolkit reports 0. */
 private const val FALLBACK_CURSOR_SIZE = 32
 
-/**
- * The fraction of the cursor box the art spans.  Kept under 1 so a hotspot that sits on the art's edge
- * still has a pixel of margin inside the bitmap and the outline is not clipped by the box.
- */
+/** Fraction of the cursor box spanned by the art, leaving margin for edge hotspots and outlines. */
 private const val CURSOR_ART_FRACTION = 0.9f
 
 /**
- * Baked cursors, keyed by the cursor definition.  Without this every hover frame would rasterize a fresh
- * bitmap and ask the toolkit for a new native cursor, since the icon is resolved during composition.  The
- * bundled cursors are a single top-level value, so the same key instance comes back each time.  Concurrent
- * because composition is not pledged to one thread, and a torn HashMap would be a genuine crash.
+ * Cached baked cursors keyed by [UmamoCursor], avoiding re-rasterization on every composition.
+ * Uses [ConcurrentHashMap] because composition is not confined to one thread.
  */
 private val bakedCursors = ConcurrentHashMap<UmamoCursor, PointerIcon>()
 
@@ -53,11 +45,8 @@ private val hiddenCursorIcon: PointerIcon by lazy {
 }
 
 /**
- * Rasterizes [cursor] into an AWT custom cursor at the toolkit's preferred cursor size.
- *
- * The hotspot is resolved against the PAINTED bounds (not the authored viewport), mirroring what
- * drawCursor does on the overlay path, so the same art tracks the pointer identically whether the OS or
- * the viewport overlay is drawing it.
+ * Rasterizes [cursor] into an AWT custom cursor at the toolkit's preferred size.
+ * Resolves the hotspot against the painted bounds to match `drawCursor`.
  *
  * @param UmamoCursor cursor The cursor definition to bake.
  * @return PointerIcon The AWT-backed cursor, or the default if the toolkit refuses one.
@@ -69,7 +58,7 @@ private fun bakeCursor(cursor: UmamoCursor): PointerIcon =
 		val boxSize = max(preferred?.width ?: 0, preferred?.height ?: 0).takeIf { it > 0 } ?: FALLBACK_CURSOR_SIZE
 		val artSpan = boxSize * CURSOR_ART_FRACTION
 
-		// Match drawCursor: scale so the art's LONGER side spans artSpan, keeping the authored aspect.
+		// Match drawCursor: scale so the longer side spans artSpan, preserving aspect ratio.
 		val bounds = cursor.bounds
 		val drawScale = artSpan / max(bounds.width, bounds.height)
 		val artWidth = bounds.width * drawScale

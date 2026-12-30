@@ -14,11 +14,9 @@ import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 /**
- * Pins that a MOC3 export reports a sidecar it carried through verbatim when the sidecar names parameters or
- * parts the moc does not contain - the export face of the dangling-reference rule (docs/format/UMA.md §3.6):
- * the file is written as it was, and the report says which ids now find nothing.  Physics reads and drives
- * parameters, an expression sets them, a motion curves parameters and part opacities, and a pose switches
- * parts; a file that does not parse raises nothing and is still carried.
+ * Verifies that pass-through sidecars are preserved verbatim on MOC3 export and report any referenced
+ * parameters or parts absent from the moc (docs/format/UMA.md §3.6).  Unparseable sidecars are carried
+ * without a notice.
  */
 class Moc3SidecarNoticeTest {
 	/**

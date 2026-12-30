@@ -25,12 +25,7 @@ sealed interface DeformerPlacement {
 	class Warp(val worldMinX: Float, val worldMinZ: Float, val worldMaxX: Float, val worldMaxZ: Float) : DeformerPlacement
 
 	/**
-	 * A rotation deformer's pivot, the head of its bone, with its own angle and scale and where its tail lands.  The
-	 * angle and scale are the deformer's own (its base angle plus what its keyforms and blend shapes add, and the
-	 * scale those same keyforms and blend shapes give it), not the world values every ancestor composes onto them:
-	 * under a warp the world angle carries an inherited part probed from the lattice, which moves whenever the
-	 * lattice does.  The tail is the bone's length along its axis put through the whole transform, so it is where
-	 * the viewport draws it.
+	 * A rotation deformer's world pivot and tail, paired with its own local angle and scale.
 	 *
 	 * @property Float worldPivotX  The pivot's world x.
 	 * @property Float worldPivotZ  The pivot's world z.
@@ -50,18 +45,13 @@ sealed interface DeformerPlacement {
 }
 
 /**
- * Resolves where [deformerId] sits at [parameters], baking the deformer and its ancestors alone, so a panel
- * reading one deformer never pays for the whole rig.  Parameters resolve as the renderer resolves them: the
- * pose's value, else the parameter's default, and blend shapes measure from the real defaults, so the
- * answer is where the viewport draws the deformer.
+ * Resolves where [deformerId] sits at [parameters] by baking only its ancestor chain.
  *
  * @param PuppetModel           model         The rig.
  * @param Map                   parameters    Parameter id -> value (partial; the rest default).
  * @param DeformerId            deformerId    The deformer to place.
- * @param DeformerFormOverrides formOverrides Pending forms by deformer, standing in for those deformers' grid blends,
- *   so an unkeyed pose is placed where the viewport draws it.
- * @return DeformerPlacement? The placement, or null when the model does not hold the deformer, or the
- *   renderer would not draw it: unkeyed, out of its keyed range, or under an ancestor that is.
+ * @param DeformerFormOverrides formOverrides Pending forms standing in for grid blends.
+ * @return DeformerPlacement? The placement, or null if absent or not drawn at this pose.
  */
 fun deformerPlacement(
 	model: PuppetModel,

@@ -13,10 +13,8 @@ import kotlin.test.assertSame
 import kotlin.test.assertTrue
 
 /**
- * Pins [History.amendTop], the primitive behind adjusting the last operation: it rewrites the live
- * step in place without growing the stack or moving the cursor, refuses while a redo branch exists,
- * and works at the oldest entry under a cap of one.  And [History.dropTop], which takes the live step back with
- * nothing kept to redo, for the step it is given and no other.
+ * Tests [History.amendTop] (in-place rewrite without growing the stack, blocked during redo) and
+ * [History.dropTop] (removes the matching live step without creating a redo branch).
  */
 class HistoryAmendTest {
 	private val part = Part(PartId("a"), "A", children = emptyList())

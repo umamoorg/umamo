@@ -8,7 +8,7 @@ import org.umamo.runtime.model.PuppetModel
 import kotlin.math.hypot
 
 /*
- * Bones to bind a real rig's art to, for the tests that bind a corpus model: The ones whose heads stand nearest to it.
+ * Helpers for selecting the bones whose heads sit nearest a drawable in corpus binding tests.
  */
 
 /**

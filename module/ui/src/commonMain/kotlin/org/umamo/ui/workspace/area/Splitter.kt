@@ -66,7 +66,7 @@ internal enum class SpineEdge {
  * @param Float     axisPx     The node's measured length along the split axis, in pixels.
  * @param Float     minPx      The minimum size the divider-adjacent panels may shrink to, in pixels.
  * @param Float     splitterPx The divider bar's own thickness, in pixels (a fixed sibling of the two
- *        weighted children, so each split distributes axisPx minus splitterPx).
+ *                             weighted children, so each split distributes axisPx minus splitterPx).
  * @return SplitNode The rewritten split, or the same instance when the drag is a no-op.
  */
 fun dragSplitBoundary(node: SplitNode, dragPx: Float, axisPx: Float, minPx: Float, splitterPx: Float): SplitNode {
@@ -183,7 +183,7 @@ internal fun boundaryDragBounds(node: SplitNode, axisPx: Float, minPx: Float, sp
  * @param SplitOrientation orientation The dragged split's orientation (the drag axis).
  * @param Float            axisPx      The subtree's current extent along the drag axis, in pixels.
  * @param Float            deltaPx     This subtree's own extent change, in pixels (the clamped drag, sign-adjusted
- *        by the caller: positive on the growing side, negative on the shrinking side).
+ *                                     by the caller: positive on the growing side, negative on the shrinking side).
  * @param Float            splitterPx  The divider bar thickness, in pixels.
  * @param SpineEdge        edge        Which end of the subtree touches the dragged divider.
  * @return AreaNode The rewritten subtree, or the same instance when nothing inside changes.

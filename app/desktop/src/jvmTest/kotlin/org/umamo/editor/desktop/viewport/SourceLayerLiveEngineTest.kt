@@ -30,17 +30,9 @@ import kotlin.test.Test
 import kotlin.test.assertTrue
 
 /**
- * The source-artwork hand-off's freshness, one level above the renderer: a real OffscreenPuppetService
- * with its render thread is handed a layer plan and then the layer's pixels the way the viewport binding
- * hands them over, and the area must re-render for each.  Neither publish bumps a render version; the
- * loop bumps its pose version when it applies them, so an area can never stamp itself fresh over a frame
- * of the outgoing art.  The race a publish-time bump allowed depends on timing and cannot be pinned, but
- * the invariant that closes it can: with no bump at publish, only the apply-time bump re-renders the area,
- * so this fails if that bump is ever removed.
- *
- * One quad over a 100x100 area, drawn from a solid blue atlas page and then from a solid red layer,
- * sampled 20 pixels up and left of center.  Self-skips when no GL context can be created (no frame ever
- * arrives).
+ * Verifies that applying a source-layer plan and delivering layer pixels each trigger a re-render on
+ * [OffscreenPuppetService].  Publish calls do not bump render versions, so only apply-time bumps
+ * advance the frame.  Skips when no GL context is available.
  */
 class SourceLayerLiveEngineTest {
 	private val paramA = ParameterId("A")
@@ -68,9 +60,7 @@ class SourceLayerLiveEngineTest {
 				skipTest("[artwork-live] no GL frame arrived; skipping (context unavailable, or the atlas never rendered)")
 			}
 
-			// Stage 1: the plan alone re-renders the area.  The puppet stays on its atlas until the layer
-			// is resident, so the frame is still blue, but it is a NEW frame - rendered after the loop
-			// applied the plan, which the pixels below need: the renderer drops pixels it never asked for.
+			// Stage 1: the plan triggers a new frame (still blue until the layer raster arrives).
 			val atlasFrame = frames.value
 			service.setSourceLayerPlan(
 				LayerDrawPlan(

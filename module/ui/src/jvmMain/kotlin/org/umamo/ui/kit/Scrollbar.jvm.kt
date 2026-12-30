@@ -16,10 +16,7 @@ import androidx.compose.ui.unit.dp
 import org.umamo.ui.theme.LocalUmamoColors
 
 /**
- * The flat, palette-keyed scrollbar style shared by every overlay below: a thin rounded thumb tinted
- * from [LocalUmamoColors].scrollbarThumb that brightens on hover.  Foundation's ScrollbarStyle (not
- * Material), so it stays within the project's no-Material design system while reusing the well-tested
- * bar widget.
+ * Flat, palette-keyed scrollbar style shared by the overlays below, built on Foundation's `ScrollbarStyle`.
  *
  * @return ScrollbarStyle The themed style for the active color scheme.
  */

@@ -47,16 +47,10 @@ private class GlyphInk(
 )
 
 /**
- * The OpenType vertical-forms feature reaches the bundled CJK font through the desktop text stack.
+ * Tests that the OpenType `vert` feature reaches the bundled CJK font through the desktop text stack.
  *
- * Vertical labels keep CJK upright and stack it one glyph per cell, which only reads right when ー, the small
- * kana, and the CJK punctuation take the vertical forms the font carries: shaped horizontally they are the
- * horizontal forms, a dash across the column and a stop in the wrong corner.  These cases draw one glyph
- * with and without the feature and look at where its ink lands, so a toolkit upgrade that stops passing the
- * feature on fails here rather than in a label nobody looks at.
- *
- * The family is the CJK cut alone: through the UI family, where these glyphs are reached by falling back from
- * Inter, the feature turns them into unrelated ideographs.
+ * Uses the CJK font family directly because fallback from Inter maps these glyphs to unrelated
+ * ideographs when `vert` is active.
  */
 class VerticalFormsFeatureTest {
 	/**

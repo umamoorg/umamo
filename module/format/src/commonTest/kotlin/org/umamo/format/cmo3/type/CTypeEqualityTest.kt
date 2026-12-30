@@ -5,10 +5,8 @@ import kotlin.test.assertEquals
 import kotlin.test.assertNotEquals
 
 /**
- * Pins the hand-forwarded equals/hashCode/toString on the CMO3 collection types.  Kotlin's `by`
- * delegation does NOT forward these three, so without the overrides two equal lists would compare
- * by identity - the exact trap the classes document.  This is the load-bearing behavior, not the
- * delegated MutableList/MutableMap surface.
+ * Pins the forwarded `equals`/`hashCode`/`toString` overrides on the CMO3 collection types, since
+ * Kotlin `by` delegation does not forward them.
  */
 class CTypeEqualityTest {
 	/** A CArrayList equals a plain list with the same elements, in both directions. */

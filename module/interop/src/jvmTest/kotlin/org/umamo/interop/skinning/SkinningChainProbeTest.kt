@@ -6,8 +6,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 /**
- * Pins that the detector finds every chain the Skinning command left in the corpus, with the figures an
- * independent count measured on 2026-11-24, and that every chain keeps the invariants a lift relies on.
+ * Pins skinning chain detection figures (measured 2026-11-24) and lift invariants across the corpus.
  *
  * Corpus-gated: skips when `cmo3.probe` lists no sample.
  */
@@ -23,10 +22,8 @@ class SkinningChainProbeTest {
 	private data class FileFigures(val chains: Int, val segments: Int, val skinningGlues: Int, val handPlacedGlues: Int)
 
 	/**
-	 * CMO3 §3 Skinning Chains, "The glue": the glue between segments k and k + 1 is `Glue_<k>_<k+1>_`, followed by a
-	 * counter over the file that the first such glue goes without, and a glue placed by hand is named after the ids
-	 * its two meshes had when it was made, which a later rename of a mesh does not follow.  The export names what it
-	 * creates by the same two rules.
+	 * Verifies glue id naming against CMO3 §3 Skinning Chains: `Glue_<k>_<k+1>_` with a file-wide counter for
+	 * skinning glues, and `Glue__<meshA>__<meshB>` (at creation time) for hand-placed glues.
 	 */
 	@Test
 	fun everyGlueOfASkinnedFileCarriesTheEditorsId() {

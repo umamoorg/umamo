@@ -60,10 +60,7 @@ fun SectionHeader(label: String, expanded: Boolean, onToggle: () -> Unit, modifi
 				.fillMaxWidth()
 				.height(22.dp)
 				.background(if (hovered) colors.rowHover else Color.Transparent)
-				// NOT focusable: a header can sit in chrome that leaves the composition on the next edit (the
-				// operation settings strip, a Properties section that hides when its rows go), and Compose
-				// leaves focus null when the focused node is disposed - every keyboard shortcut then dies
-				// until something focusable is clicked again.  The keyboard belongs to the shell root.
+				// Keep focus off transient chrome headers so disposing one cannot leave focus null and break shortcuts.
 				.focusProperties { canFocus = false }
 				.clickable(interactionSource = interaction, indication = null, onClick = onToggle)
 				.padding(horizontal = 4.dp),
@@ -76,10 +73,8 @@ fun SectionHeader(label: String, expanded: Boolean, onToggle: () -> Unit, modifi
 }
 
 /**
- * A collapsible section card: a [SectionHeader] over the section's rows, raised one step above the panel
- * it sits on unless a card floating over a work surface passes its own [fill] and [border].  The card
- * fills the width it is offered; a caller that sizes it itself does so through [modifier], which comes
- * first.
+ * A collapsible section card with a [SectionHeader] over its rows.  Fills the offered width unless
+ * constrained by [modifier].
  *
  * @param String   title    The section heading.
  * @param Boolean  expanded Whether the rows are shown.
@@ -114,8 +109,7 @@ fun SectionCard(
 		if (expanded) {
 			Column(
 				modifier = Modifier.fillMaxWidth().padding(start = 12.dp, end = 8.dp, top = 2.dp, bottom = 8.dp),
-				// Breathing room between separate rows so filled controls do not touch; a FieldStack's own
-				// 1.dp seam is internal, so stacked groups stay tight.
+				// Spacing between separate rows; FieldStack uses its own tighter 1.dp internal seam.
 				verticalArrangement = Arrangement.spacedBy(SECTION_ROW_SPACING),
 				content = content,
 			)
@@ -124,9 +118,8 @@ fun SectionCard(
 }
 
 /**
- * A collapsible sub-panel inside a [SectionCard]'s body: a [SectionHeader] over its own rows.  The card's
- * body inset is what sets the header in from the card's, so the rows take no indent of their own and their
- * label and control halves line up with the card's other rows.
+ * A collapsible sub-panel inside a [SectionCard].  Uses the card's body inset without extra indentation
+ * so rows align with the card's other rows.
  *
  * @param String   title    The sub-panel heading.
  * @param Boolean  expanded Whether the rows are shown.
@@ -147,7 +140,7 @@ fun NestedSection(
 
 		if (expanded) {
 			Column(
-				// A little air under the last row, so the next sub-panel's header reads as a new group.
+				// Extra bottom padding separates this sub-panel from the next header.
 				modifier = Modifier.fillMaxWidth().padding(top = 2.dp, bottom = 4.dp),
 				verticalArrangement = Arrangement.spacedBy(SECTION_ROW_SPACING),
 				content = content,

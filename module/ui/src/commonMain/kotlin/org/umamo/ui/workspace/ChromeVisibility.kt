@@ -12,10 +12,8 @@ import androidx.compose.runtime.staticCompositionLocalOf
 internal val LocalAreaToolbarHub = staticCompositionLocalOf<AreaToolbarHub?> { null }
 
 /**
- * Whether one area shows a piece of its chrome, such as the 2D viewport's toolbar or sidebar: the area's own
- * choice once the rigger toggled it there, else the application's default for areas that have none.  The
- * choice stays the area's once made, even when it matches the default, so changing the default later never
- * flips an area the rigger set.
+ * Tracks whether one area shows a piece of chrome.  Once toggled, the area keeps its explicit choice even
+ * when it matches the default so later default changes do not override it.
  */
 class ChromeVisibility {
 	/** The area's own choice, or null while the area follows the application's default. */

@@ -34,18 +34,15 @@ import org.umamo.ui.theme.LocalUmamoShapes
 import org.umamo.ui.theme.LocalUmamoTypography
 
 /**
- * Supplies the [MenuBarController] a host shares with its [MenuBar].  Defaults to a standalone instance
- * so a bar used without a coordinating host still works: it falls back to its own focus-based Escape
- * handling and to pointer dismissal (outside click / selection).
+ * Supplies the [MenuBarController] shared with a [MenuBar].  Defaults to a standalone instance for bars
+ * without a coordinating host.
  */
 val LocalMenuBarController = staticCompositionLocalOf { MenuBarController() }
 
 /**
- * A tiny coordination seam between a [MenuBar] and a host that runs its own keyboard dispatch.  While a
- * menu-bar menu is open the bar parks a close callback here; a host whose key handler would otherwise
- * claim Escape first (the editor shell's root onPreviewKeyEvent, where Escape is bound to a command)
- * pulls this and dismisses the menu before its own shortcut for that key fires.  Holds null whenever no
- * menu-bar menu is open.  Only a [MenuBar] should write it.
+ * Coordination seam between a [MenuBar] and a host with its own keyboard dispatch.  While a menu is
+ * open, the bar stores a close callback here so the host can dismiss it on Escape before running
+ * shortcuts.  Only [MenuBar] should write it.
  *
  * @property Function closeOpenMenu Closes the currently open menu, or null when none is open.
  */
@@ -54,14 +51,9 @@ class MenuBarController {
 }
 
 /**
- * A horizontal strip of top-level menu labels (File, Help, …), each opening its [TopLevelMenu] as a
- * [Menu] dropped beneath it.  While any menu is open, hovering a different label switches to it, so a
- * user can sweep across the bar without re-clicking.  Built from kit [Menu]s - an in-window bar rather
- * than a host-OS menu strip, so it works on desktop and tablet alike.
- *
- * The dropdowns open non-focusable so the labels keep receiving hover for the sweep, which leaves the
- * keyboard dismiss to the bar itself; a host with its own key dispatch coordinates through
- * [LocalMenuBarController] instead.
+ * An in-window horizontal strip of top-level menus (File, Help, …) built from kit [Menu]s.  While a
+ * menu is open, hovering another label switches to it without re-clicking.  Dropdowns are non-focusable
+ * so labels keep receiving hover; Escape dismissal runs through the bar or [LocalMenuBarController].
  *
  * @param List     menus    The top-level menus in bar order.
  * @param Modifier modifier The layout modifier.
@@ -73,18 +65,13 @@ fun MenuBar(menus: List<TopLevelMenu>, modifier: Modifier = Modifier) {
 	val closeMenu = remember { { openIndex = null } }
 	val controller = LocalMenuBarController.current
 
-	// Opening a menu pulls keyboard focus to the bar so Escape can dismiss it: the dropdowns are
-	// non-focusable (keeping the window focused so the labels keep receiving hover for the sweep below),
-	// which leaves the bar itself to own the keyboard dismiss.  Keyed on the open/closed transition, not
-	// the index, so sweeping between menus does not re-request focus on every label change.
+	// Focus the bar on open/close transitions so Escape works while dropdowns stay non-focusable for hover sweep.
 	LaunchedEffect(openIndex != null) {
 		if (openIndex != null) {
 			focusRequester.requestFocus()
 		}
 	}
-	// While open, park the close callback on the shared controller so a host that dispatches keys ahead
-	// of this bar (the editor shell claims Escape at its root before it ever reaches here) can dismiss
-	// the menu first.  Cleared on close and on disposal so a stale closer never lingers.
+	// Register closeMenu on the shared controller so hosts intercepting Escape dismiss the menu first.
 	DisposableEffect(openIndex, controller) {
 		controller.closeOpenMenu = if (openIndex == null) null else closeMenu
 		onDispose { controller.closeOpenMenu = null }
@@ -168,11 +155,7 @@ private fun MenuBarLabel(
 		}
 
 		if (menuOpen) {
-			// Non-focusable so the host window keeps focus and the bar keeps receiving hover (the
-			// sweep-to-switch above): a focusable popup would starve the labels of hover events.  The
-			// keyboard dismiss is owned by the bar / its host instead; outside-click dismissal still
-			// routes through onDismissRequest regardless of focusability.  The branch leaves the composition
-			// when the menu closes, so each opening builds the entries afresh.
+			// Keep non-focusable so labels keep receiving hover events for sweep-to-switch; rebuild items per open.
 			val items = remember { menu.items() }
 			Menu(
 				items = items,

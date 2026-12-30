@@ -15,13 +15,8 @@ class Crate {
 }
 
 /**
- * Pins the on-disk contract of the two CMO3 collection types, corpus-free.
- *
- * These carry real weight: CArrayList must emit <carray_list> (not <array_list>) and CHashMap must
- * emit <hash_map> preserving insertion order — SerializeEngine picks both by an `is` check ordered
- * subtype-before-supertype, and CMO3 byte-identity depends on the tag and the entry order.  Nothing
- * else covers this without a corpus sample, so a change to how these types are declared could
- * otherwise break round-trip with every gate still green.
+ * Corpus-free pin for [CArrayList] (`<carray_list>`) and [CHashMap] (`<hash_map>`) serialization,
+ * including insertion-order preservation.
  */
 class CTypeRoundTripTest {
 	private fun engine(): SerializeEngine {
@@ -36,7 +31,7 @@ class CTypeRoundTripTest {
 		val crate =
 			Crate().apply {
 				items = CArrayList(listOf("first", "second", "third"))
-				// Deliberately NOT alphabetical: proves order is preserved, not re-hashed.
+				// Non-alphabetical order verifies insertion order is preserved.
 				lookup =
 					CHashMap<String, Int>().apply {
 						put("zulu", 26)

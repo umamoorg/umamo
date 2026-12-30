@@ -11,26 +11,14 @@ import kotlin.test.Test
 import kotlin.test.assertTrue
 
 /**
- * The strongest gate available on the MOC3 export: import a corpus model, export it WITHOUT a
- * reference container, and make the runtime evaluate both files.
+ * Reference-free MOC3 export oracle test: imports each corpus model, exports it without a reference
+ * container, and runs both files through the official core to compare evaluated drawables and
+ * offscreens.
  *
- * Our evaluator is out of the loop entirely here.  Both sides run through the same core, so the
- * comparison isolates the only question that matters - did the file we wrote encode the same rig -
- * from the separate question of whether our own math matches theirs.  A semantic round trip cannot
- * do that: it compares our reading of our own output.
- *
- * "The export loads at all" is gated for free.  `runOracleDump` fails the test when the runtime's
- * consistency check rejects the file or `dump_model` exits non-zero, and a file with a stale
- * CountInfo, a mis-sized runtime-slot array, an off-by-one prefix sum, or a draw-group rule violation
- * is refused by one or the other.
- *
- * `vuvH` is a free canary on the texcoord prefix sum (section 44), which nothing else exercises.
- *
- * Scoped to v1-v6 - every version the format models.  Gated on `relive.dumpModel` +
- * `relive.coreLib` + `moc3.samples`.
+ * Scoped to v1-v6.  Gated on `relive.dumpModel`, `relive.coreLib`, and `moc3.samples`.
  */
 class Moc3ExportOracleTest {
-	/** The versions the export currently covers in full. */
+	/** The MOC3 versions covered by export. */
 	private val supportedVersions = setOf(1, 2, 3, 4, 5, 6)
 
 	@Test
@@ -67,8 +55,7 @@ class Moc3ExportOracleTest {
 			exported++
 			println("[export-oracle] ${mocFile.name}: ${bytes.size} bytes, ${report.notices.size} notices")
 
-			// The default pose alone is a real gate here: it exercises every static section plus the
-			// grid blend at each parameter's own default, which is where a mis-lowered binding shows up.
+			// Default pose exercises static sections and grid blending at each parameter's default.
 			val sourceDump = runOracleDump(dumpModel, coreLib, mocFile, emptyMap())
 			val exportedDump = runOracleDump(dumpModel, coreLib, exportedFile, emptyMap())
 
@@ -103,14 +90,7 @@ class Moc3ExportOracleTest {
 				compareOracleChannel(mismatches, mocFile.name, drawableId, "scr", expected.screenRgba, actual.screenRgba)
 			}
 
-			// Offscreens (moc 6): the `O` lines carry the owner, the packed blend, the mask list, and the
-			// composite channels the runtime interpolated - the only end-to-end check that an isolated
-			// part's own layer survived the export.
-			//
-			// Everything positional is resolved to an ID first.  The export re-derives part and drawable
-			// ordering from the runtime model, so the two files number the same objects differently, and a
-			// raw index comparison would report every offscreen in a reordered model as wrong while a
-			// genuinely misowned one hid among them.
+			// Resolve positional indices to ids before comparing MOC3 v6 offscreens because export reorders objects.
 			val expectedOffscreens = sourceDump.offscreens.associateBy { sourceDump.partIds.getOrNull(it.ownerPartIndex) }
 			val actualOffscreens =
 				exportedDump.offscreens.associateBy { exportedDump.partIds.getOrNull(it.ownerPartIndex) }
@@ -183,8 +163,7 @@ class Moc3ExportOracleTest {
 		val expectedMasks = expected.maskIndices.mapNotNull { sourceDump.drawableIds.getOrNull(it) }
 		val actualMasks = actual.maskIndices.mapNotNull { exportedDump.drawableIds.getOrNull(it) }
 
-		// Order is not compared: a clip set is a set, and the export emits it in the runtime model's own
-		// order rather than the source file's.
+		// Compare clip masks as sets because export emits them in runtime model order.
 		if (expectedMasks.toSet() != actualMasks.toSet()) {
 			mismatches.add("$fileName $subject masks: $expectedMasks vs $actualMasks")
 		}

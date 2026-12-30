@@ -10,15 +10,11 @@ import kotlin.test.Test
 import kotlin.test.assertTrue
 
 /**
- * A deformer child's keyforms come back through the editor's MOC3 path - the import, the rest pass that sets
- * each canvas mesh (restMeshesToCanvasSpace), and the export - within the precision of the keyforms' own space,
- * with no triangle turned over.  The import measures every delta from the default cell, in the keyforms' own
- * space, so nearly every component comes back bit for bit; a component far smaller than that base has no float
- * delta that reaches it, and comes back within one ulp of the base, the precision the space itself has.
- * Root-space meshes go through the canvas affine (ppu and origin), which no float round trip inverts exactly,
- * so they are not compared.
+ * Verifies that deformer-child keyforms survive MOC3 import, [restMeshesToCanvasSpace], and export
+ * within one ULP of the base keyform magnitude, with no flipped triangles.  Root-space meshes are
+ * excluded because the canvas affine (ppu/origin) is not bit-exact under float round trips.
  *
- * Gated on `moc3.samples`; self-skips when it names no directory.
+ * Gated on `moc3.samples`; skips when unset.
  */
 class Moc3KeyformExactnessTest {
 	private val samples: List<File> =

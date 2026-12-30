@@ -10,48 +10,14 @@ import org.umamo.runtime.model.deriveRenderRoot
 import org.umamo.runtime.model.partByDrawable
 
 /**
- * Maps a decoded MOC3 document (`:format`) plus its optional cdi3 display info into the concrete
- * [PuppetModel] (`:runtime`) - the baked-runtime counterpart of `Cmo3Import`.
+ * Converts a decoded [MocDocument] and optional cdi3 display info into a [PuppetModel].
  *
- * MOC3 references everything by index (list position), so the mapping is a single pass over each
- * list with index → id tables built up front.  Three format gaps shape the result:
- *
- *  - Coordinate space.  MOC3 keyform positions are absolute values in the OWNING OBJECT'S PARENT
- *    SPACE, and every parent space but the root matches the runtime's convention VERBATIM (verified
- *    value-for-value against the CMO3 corpus twin): normalized lattice (u, v) under a warp parent and
- *    the pixel-scale local frame under a rotation parent, angles in degrees with the same sign.  Only
- *    the root space differs - the MOC stores model units around CanvasInfo's origin, same Y-down
- *    orientation - so root-space values map through the affine canvas = origin + ppu·model (see
- *    [Moc3ImportContext.pointSpaceOf]).  The one unit seam: a rotation parented to the root or a warp
- *    carries the px→model factor in its keyform scale, so those scales multiply by ppu to land in the
- *    runtime's pixel world; rotation-parented rotations keep their scale verbatim.  One caveat: the
- *    runtime's canvas mesh (DrawableMesh.positions) is canvas-space EDITING geometry in the CMO3
- *    convention, which a MOC does not store - this import gives both arrays the parent-space base
- *    (DrawableMesh.localPositions, the only one evaluation reads), and `:render`'s
- *    restMeshesToCanvasSpace derives the canvas mesh by evaluating the default pose (the document
- *    loader applies it).
- *  - Names.  The binary stores ids (deformers included, §5.6 s11) but no display names; parameter/part
- *    names come from cdi3.json when present, and everything else falls back to the format id - the same
- *    rule `Cmo3Import` uses for an unnamed source.  A deformer's authored label is lost for good (the
- *    bake drops it and cdi3 carries no deformer entries), so its name is the id, plus the drawable it
- *    deforms when exactly one is in reach: "Warp40 (ArtMesh5)".
- *  - Blend shapes.  MOC3 records store per-key DELTAS relative to the object's grid form at the
- *    DEFAULT pose (MOC3.md §5.6), while the runtime `BlendShapeBinding` keeps grid-convention
- *    forms and the evaluator re-subtracts that same grid-at-default reference.  The mapping
- *    therefore ADDS the reference back when synthesizing each form - computed with the shared
- *    org.umamo.runtime.eval sampling helpers, the exact functions the evaluator later calls, so the
- *    round trip cancels to ULP.
- *
- * Offscreens have no runtime object of their own: each ingests into its owner part's
- * [org.umamo.runtime.model.PartComposite], making the part Isolated, with its keyformed
- * opacity/color channels merged into the part's grid (they ride the same cells, MOC3 §5.6).
- *
- * This object is only the orchestrator.  The work sits in per-concern producers beside it -
- * [importParameters], [importParameterLinks], [importParameterTree], [importDeformers],
- * [importDrawables], [importGlues], [importRenderRoot], and [importParts] - over one immutable
- * [Moc3ImportContext].  There is no mutable collaborator to pass alongside it, unlike the export's
- * keyform pool and notice sink: an import reports nothing and interns nothing, so a producer's whole
- * input is the context.
+ * Orchestrates the per-concern producers over a shared [Moc3ImportContext].  Root-space coordinates
+ * map from model units to canvas pixels via CanvasInfo; warp-lattice and rotation-local spaces match
+ * the runtime convention verbatim.  Deformer display names are absent from MOC3 and fall back to the
+ * id (with the sole affected drawable appended when unambiguous).  Blend-shape deltas are converted
+ * into absolute referenced forms using the default-pose grid reference.  Offscreens ingest into their
+ * owner part's [org.umamo.runtime.model.PartComposite] as an Isolated part.
  *
  * @see <a href="https://docs.umamo.org/format/MOC3.md">MOC3.md §5</a>
  */
@@ -61,9 +27,9 @@ object Moc3Import {
 	 *
 	 * @param MocDocument mocDocument     The decoded semantic model.
 	 * @param Cdi3Json?   displayInfo     The sibling cdi3.json (display names, parameter groups, combined
-	 *                                parameters), or null to fall back to raw format ids everywhere.
+	 *                                    parameters), or null to fall back to raw format ids everywhere.
 	 * @param Boolean     compactChannels Whether to run the post-import channel compaction (on by default);
-	 *   see Cmo3Import.fromModelSource.
+	 *                                    see Cmo3Import.fromModelSource.
 	 * @return PuppetModel The concrete runtime puppet.
 	 */
 	fun fromMocDocument(
@@ -80,17 +46,12 @@ object Moc3Import {
 		val drawables = importDrawables(context)
 		val glues = importGlues(context)
 
-		// THE ordering contract of this import.  Panel order - the parts panel's stacking - is not stored
-		// in a moc at all; it is RECONSTRUCTED from the render tree, and both the org tree's child sort
-		// and the flat drawable order below read that reconstruction.  Running the org tree first throws
-		// nothing: every panel index would simply be absent, which yields a different and entirely
-		// plausible ordering.  Moc3ImportOrderTest is what makes that visible.
+		// Build the render tree before parts so panel order can be reconstructed from it.
 		val renderRoot = importRenderRoot(context)
 		val panelIndexByDrawable = panelIndexesFrom(renderRoot)
 		val importedParts = importParts(context, panelIndexByDrawable)
 
-		// The flat drawables list is kept back-to-front (the storage/base order, mirroring Cmo3Import's
-		// panel-derived ordering); unplaced drawables keep file order at the back.
+		// Keep the flat drawables list back-to-front; unplaced drawables trail at the back in file order.
 		val orderedDrawables =
 			drawables.sortedByDescending { drawable -> panelIndexByDrawable[drawable.id] ?: Int.MAX_VALUE }
 
@@ -112,31 +73,20 @@ object Moc3Import {
 				canvasHeight = context.canvas?.height ?: 0f,
 				worldOriginX = context.canvasOriginX,
 				worldOriginZ = -context.canvasOriginY,
-				// Retained purely so an export can invert this import's space conversions; the evaluator and
-				// the renderer never read it.  The CANVAS's own value, not the 1f identity that
-				// Moc3ImportContext.canvasMapping substitutes for a canvas-less model - an export has to be
-				// able to tell "this moc baked at 1" from "this document never had a bake scale" and pick
-				// its own default for the second.
+				// Keep the raw canvas ppu (or null when absent) so export can distinguish an authored 1f from no canvas.
 				pixelsPerUnit = context.canvas?.pixelsPerUnit,
-				// MOC3 §3 Version Gating: the version byte is a hard fact of the baked file, so the import
-				// starts at the matching Cubism target rather than NoTarget.
+				// MOC3 §3 Version Gating: start at the matching Cubism target.
 				runtimeTarget = runtimeTargetOfMocVersion(mocDocument.version),
 			)
-		// Four post-passes, and their order is load-bearing in one place: compaction runs LAST, after the
-		// render-root fallback, because deriveRenderRoot reads the channel tracks that compaction lifts
-		// into statics.
-		//
-		// Section 15 is authoritative when it places anything.  When it places NOTHING - a stripped or
-		// synthesized MOC3 that omits or zeroes the section, which MocDecoder reads defensively for - the
-		// org tree would be a flat root, so fall back to inferring membership from the drawables.
+		// Compaction must run last because deriveRenderRoot reads the channel tracks compaction lifts.
+		// Fall back to inferring deformer parts only when MOC3 §5.6 s15 assigned none.
 		val withDeformerParts =
 			if (deformers.isNotEmpty() && deformers.all { deformer -> deformer.partId == null }) {
 				model.copy(deformers = inferDeformerParts(deformers, orderedDrawables, model.partByDrawable()))
 			} else {
 				model
 			}
-		// A moc stores no bone length (it is editing data, MOC3 §5.6 holds a rotation's transform alone), so each
-		// bone takes the length the model's own shape gives it.
+		// MOC3 §5.6 stores no bone lengths, so synthesize defaults from the model geometry.
 		val withBoneLengths = withDeformerParts.withDefaultBoneLengths()
 		val withRenderRoot =
 			if (renderRoot != null) {

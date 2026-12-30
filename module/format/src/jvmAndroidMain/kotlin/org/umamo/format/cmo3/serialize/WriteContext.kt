@@ -7,11 +7,9 @@ import java.util.IdentityHashMap
  * Mutable write-side state: object-identity tracking and the shared pool (written-object map,
  * shared list, ref-id and write-index counters).
  *
- * In reconcile mode ([preassignedShared] != null) objects that were shared on read are emitted as
- * xs.ref using their preserved id, so a round-trip stays byte-identical even through verbatim content.
- * Any other object referenced more than once - fresh or newly-shared, in or out of reconcile mode -
- * goes through the same hoist-on-second-use path, with fresh ids continuing past the preserved
- * maximum so they never collide with one.
+ * In reconcile mode ([preassignedShared] != null), objects that were shared on read emit as
+ * xs.ref using their preserved id.  Other objects referenced more than once are hoisted on second
+ * use with fresh ids continuing past the preserved maximum so they never collide.
  */
 internal class WriteContext(
 	private val registry: SerializerRegistry,
@@ -42,8 +40,7 @@ internal class WriteContext(
 
 	/**
 	 * The child sequence read for [owner] at the [tag] level, or null for a freshly constructed object.
-	 * When non-null it is replayed verbatim (order, presence and unknown children all preserved), so a
-	 * round-trip reproduces the source exactly - independent of schema version.
+	 * When non-null, order, presence, and unknown children are replayed verbatim.
 	 *
 	 * @param Any    owner The object the record is kept for.
 	 * @param String tag   The class level of the owner, by tag.

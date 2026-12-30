@@ -78,7 +78,7 @@ import kotlin.math.roundToInt
  * @property Int              pageHeight The shown page's height in texels.
  * @property SourceArtRasters artRasters The document's source-art pixels (the movers' crops and masks).
  * @property DecodedImage?    pageImage  The shown page's decoded pixels - the bystanders' paint - or
- *   null before the page has loaded, in which case only movers test against each other.
+ *                                       null before the page has loaded, in which case only movers test against each other.
  */
 internal class UvPlacementSurface(
 	val pageWidth: Int,
@@ -144,7 +144,7 @@ internal class PlacementMover(
  * @property AtlasPlacement     placement     Where it sits.
  * @property SampledRegion?     sampled       The coverage of its triangles on the page, or null when it has no measurable mesh.
  * @property PlacementFootprint paintedBounds The bounds its paint can occupy (its whole tile through
- *   the placement, grown by the extrusion band), for attributing a painted pixel the page reports.
+ *                                            the placement, grown by the extrusion band), for attributing a painted pixel the page reports.
  */
 internal class PlacementBystander(
 	val tileId: AtlasTileId,
@@ -196,11 +196,11 @@ internal class PlacementDragResult(
  * The captured state of an in-flight placement gesture.
  *
  * @property ModalTransformCapture transform                 The shared capture over the moving islands: its anchor is
- *   the HUD pivot and the shared-pivot modes' center, its rotation tracker keeps Rotate continuous.
+ *                                                           the HUD pivot and the shared-pivot modes' center, its rotation tracker keeps Rotate continuous.
  * @property List                  movers                    The tiles the gesture moves.
  * @property List                  bystanders                The page's other placed tiles, for the collision test.
  * @property PageOccupancy?        occupancy                 The shown page's paint with the movers' old spots read as
- *   empty, or null when the page was not available (movers then test only each other).
+ *                                                           empty, or null when the page was not available (movers then test only each other).
  * @property Map                   tileByDrawable            Each moving drawable's tile.
  * @property Map                   frozenPositionsByDrawable Each moving drawable's display positions at latch.
  * @property Int                   pageWidth                 The page width in pixels.
@@ -694,7 +694,7 @@ internal fun footprintCenterDisplay(footprint: PlacementFootprint, pageHeight: I
  * @param UvPlacementSurface      surface The shown page and the source-art store.
  * @param Collection<AtlasTileId> tileIds The tiles to find origins for.
  * @return Map<AtlasTileId, Pair<Float, Float>>? Each tile's origin, or null when the shown page and the
- *   model disagree or a tile's art will not decode to its own size (the drag's Not Derivable).
+ *                                               model disagree or a tile's art will not decode to its own size (the drag's Not Derivable).
  */
 internal fun placementFootprintCenters(model: PuppetModel, surface: UvPlacementSurface, tileIds: Collection<AtlasTileId>): Map<AtlasTileId, Pair<Float, Float>>? {
 	val reserveByTile = meshReserveByTile(model)

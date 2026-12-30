@@ -28,10 +28,8 @@ import org.umamo.runtime.model.invertAffine
 import org.umamo.runtime.model.storedToArtAffineForTile
 
 /**
- * Models for the mesh regeneration tests: a drawable over a 64 px tile with a 3x3 grid mesh (eight
- * triangles, the generated meshes' winding), a non-affine canvas, a separate keyform-space base, two
- * keyform cells, and a blend shape, glued to a second drawable at two of its vertices - plus the
- * "generated" meshes the tests hand to the builder, triangulated from point sets with no raster.
+ * Test fixtures for mesh regeneration: a rigged 3x3 grid drawable over a 64 px tile, a glued partner
+ * drawable, and helpers that triangulate point sets without a raster.
  */
 internal object RegenerationFixtures {
 	val drawableId = DrawableId("art")

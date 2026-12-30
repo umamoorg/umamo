@@ -25,18 +25,15 @@ import org.umamo.ui.workspace.export.ExportOptionsDialog
 import org.umamo.ui.workspace.export.exportReportMessage
 
 /**
- * The shell's modal overlays, painted in stacking order straight into the root surface's content.
+ * Renders the shell's modal overlays in stacking order as siblings of the content column so their
+ * scrims cover the entire window.
  *
- * They are siblings of the shell's content column, so their full-window scrims cover the menu bar and
- * tab strip too and the chrome behind is not interactable while one is open.  Emits no layout of its
- * own, so the order of the calls below is the stacking order: the reverse of the order the modal key
- * ladder hands them keys, so the overlay taking Escape and Enter is always the one on top.  Each modal
- * alert is keyed on the arrival it shows, so the next arrival gets a fresh dialog and a late click never
- * answers it.
+ * Call order matches stacking order, the reverse of the modal key ladder.  Each alert is keyed on
+ * its arrival instance so the next queued alert gets a fresh dialog.
  *
  * @param ShellOverlayState     overlays        The modal chrome flags and alert queues.
  * @param CommandRegistry       commandRegistry The registry the palette lists and dispatches into.
- * @param HoveredSurfaceTracker hoveredSurfaces The tracker the palette reads the space it was summoned over from.
+ * @param HoveredSurfaceTracker hoveredSurfaces The tracker supplying the space the palette opened over.
  */
 @Composable
 internal fun ShellModalOverlays(
@@ -45,15 +42,9 @@ internal fun ShellModalOverlays(
 	hoveredSurfaces: HoveredSurfaceTracker,
 ) {
 	if (overlays.paletteVisible) {
-		// The space the palette was summoned over, read once per open.  The palette's scrim
-		// keeps every leaf from stamping while it is up, so this is also the surface the
-		// registry resolves when the chosen command runs - the list and the dispatch cannot
-		// disagree about where the pointer is.
+		// Capture once per open so the listed commands match the surface the scrim freezes underneath.
 		val paletteSurfaceKind = remember { hoveredSurfaces.observedKind }
-		// Remembered because this group recomposes whenever any modal arrives or leaves, and a fresh
-		// list each time would re-query every availability and recompose the palette with it.  The
-		// palette is modal, so nothing changes what applies while it is up; the revision covers the
-		// table itself.
+		// Avoid re-querying every availability while other modals arrive or leave.
 		val paletteList =
 			remember(commandRegistry.revision, paletteSurfaceKind) {
 				paletteCommands(commandRegistry.all(), paletteSurfaceKind)
@@ -89,17 +80,14 @@ internal fun ShellModalOverlays(
 		QuickSetupDialog(onDismiss = { overlays.quickSetupVisible = false })
 	}
 
-	// The export-options dialog, the last of the self-focused family (its number field owns
-	// focus); the modal alerts below still paint above it.  The request's continuation runs
-	// from its own Export button, so dismissal here is unconditional.
+	// Export options dialog (its number field owns focus); modal alerts paint above it.
 	overlays.pendingExportOptions?.let { request ->
 		ExportOptionsDialog(
 			request = request,
 			onDismiss = { overlays.pendingExportOptions = null },
 		)
 	}
-	// The repack refusal report, the lowest of the modal alerts.  Unlike the export report it
-	// describes work that did NOT happen: the repack aborted whole rather than dropping these tiles.
+	// Repack refusal report: lists tiles that prevented the repack from running at all.
 	overlays.repackReport?.let { report ->
 		key(report) {
 			MessageDialog(
@@ -108,8 +96,7 @@ internal fun ShellModalOverlays(
 			)
 		}
 	}
-	// The export report, in the same modal family: advisory only - the export has already
-	// been written when it shows.
+	// Advisory export report shown after the file has already been written.
 	overlays.exportReport?.let { report ->
 		key(report) {
 			MessageDialog(
@@ -140,13 +127,11 @@ internal fun ShellModalOverlays(
 			)
 		}
 	}
-	// A destructive command raised a confirm: a modal scrim over the whole shell, painted last
-	// so it floats above the tabs, the area tree, the palette, the settings window, and the alerts.
+	// Confirm dialog paints last so it floats above all other overlays and alerts.
 	overlays.pendingConfirm?.let { request ->
 		key(request) {
 			ConfirmDialog(
-				// Format only when the prompt takes arguments: an argument-free prompt may carry a
-				// literal % (a scale, a progress figure) that a formatter would choke on.
+				// Format only when arguments exist so literal '%' characters stay intact.
 				message =
 					if (request.arguments.isEmpty()) {
 						stringResource(request.message)

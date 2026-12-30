@@ -27,11 +27,8 @@ import kotlin.test.assertSame
 import kotlin.test.assertTrue
 
 /**
- * Pins the UV Object scene's derive over the placed rig: every shown island back to front by the rest front
- * rank in the roles the selection, the collisions, and the pins give it; a moving island at its preview
- * positions; a selection change that keeps every array by identity; and over a page the placement preview -
- * the scrims over the movers' old trims, the crops at their new placements, and the ghost while its atlas is
- * committed.
+ * Tests [UvObjectOverlayProducer] over the placed rig: island ordering and styling, preview positions,
+ * array reuse across selection changes, placement scrims/crops, and ghost lifetime.
  */
 class UvObjectOverlayProducerTest {
 	private val sizes = MeshOverlaySizes(3.5f, 1f, 2.5f)
@@ -80,7 +77,7 @@ class UvObjectOverlayProducerTest {
 	@Test
 	fun aCollidingTileOutlinesInTheWarningRole() {
 		val model = uvRigPlacedModel()
-		// Forty page pixels right puts the quad's tile over the triangle's.
+		// Moving 40 page pixels right overlaps the quad tile with the triangle tile.
 		val drag = uvRigPlacementDrag(model, deltaTexels = 40f)
 		assertTrue(UV_RIG_QUAD_TILE in drag.result.overlappingTileIds, "the fixture's move does collide")
 

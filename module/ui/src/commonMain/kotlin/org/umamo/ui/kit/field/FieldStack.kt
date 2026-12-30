@@ -10,18 +10,14 @@ import org.umamo.ui.kit.StackPosition
 import org.umamo.ui.kit.stackPositionOf
 
 /**
- * The hairline seam between two butted fields in a vertical [FieldStack].  The panel surface behind the
- * stack shows through this gap, so the division follows the theme (a dark seam over a dark island, a light
- * seam over a light one) rather than being a drawn border - the vertical analogue of a ButtonGroup's
- * SEGMENT_GAP, keeping both stacked runs visually consistent.
+ * The hairline seam between two butted fields in a vertical [FieldStack], letting the panel surface show
+ * through so the division follows the theme.
  */
 val FIELD_STACK_SEAM = 1.dp
 
 /**
- * Lays out a vertical run of butted fields as one joined group, Blender-style: the fields sit flush with a
- * [FIELD_STACK_SEAM] hairline between them, and only the run's outer corners round.  The vertical
- * [org.umamo.ui.kit.button.ButtonGroup]: the container hands each row the [StackPosition] to pass to its
- * field, so a caller never hand-threads First / Middle / Last.
+ * Lays out a vertical run of butted fields separated by [FIELD_STACK_SEAM], rounding only the outer
+ * corners.  Passes each row its [StackPosition] in the run.
  *
  * @param List     rows     The stacked rows in top-to-bottom order; each is given its position in the run.
  * @param Modifier modifier The layout modifier for the enclosing column.

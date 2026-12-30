@@ -32,13 +32,10 @@ import kotlin.test.assertSame
 import kotlin.test.assertTrue
 
 /**
- * Pins what a topology edit does to a skinned mesh: a new vertex that is one old vertex takes that vertex's
- * weight, rest position, and offsets under every deformer it was weighted to; one made from several old vertices
- * takes their mean or blend, one that is not weighted to a deformer counting at weight 0 from where it would join;
- * and an edit that needs such a place where none is known is refused whole, with a notice from the session.  Generate
- * Mesh refuses a skinned drawable outright.
+ * Tests how topology edits update skinned meshes, including blending weights across member and non-member vertices,
+ * refusing edits that lack required join rests, and rejecting Generate Mesh on skinned drawables.
  *
- * The fixture is the two-triangle strip of the topology tests, v0 (0,0), v1 (2,0), v2 (0,2), v3 (2,2), with bone A
+ * The fixture is a two-triangle strip, v0 (0,0), v1 (2,0), v2 (0,2), v3 (2,2), with bone A
  * over v0, v1, and v3, bone B over v1 and v3, and v2 left to its parent.
  */
 class MeshTopologySkinTest {
@@ -264,11 +261,7 @@ class MeshTopologySkinTest {
 		assertNull(session.notice.value)
 	}
 
-	/**
-	 * With no place known to join at, a merge at the center of vertices on different bones changes nothing and says
-	 * why; at the first vertex it lands, the survivor taking that vertex's weights; and moving it to the center from
-	 * the operation settings strip is refused the same way, leaving the step as it landed.
-	 */
+	/** Merging vertices on different bones refuses AtCenter without join rests, accepts AtFirst, and refuses adjusting back to AtCenter. */
 	@Test
 	fun mergeAtCenterOverDifferentBonesWithNoRestIsRefusedAndAtFirstLands() {
 		val source = model()

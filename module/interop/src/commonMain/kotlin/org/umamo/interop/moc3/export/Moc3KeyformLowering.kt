@@ -18,25 +18,12 @@ import org.umamo.runtime.model.ParameterId
 import org.umamo.format.moc3.model.KeyformAxis as MocKeyformAxis
 
 /**
- * The keyform-binding pool a `.moc3` addresses every object's forms through, plus the per-object
- * bundles that ride it.
+ * Deduplicated pool of keyform bindings referenced by exported MOC3 objects.
  *
- * The runtime keeps geometry and each channel on their own axes; a MOC3 stores ONE dense grid per
- * object and every object points at a shared, deduplicated binding record describing that grid's
- * parameter axes.  So an export has to re-bundle each object (shared with the CMO3 path - see
- * [buildKeyformBundle]) and then intern the resulting axis signature into a pool.
- *
- * BINDING 0 IS RESERVED for the zero-axis (static) binding and emitted whether or not anything
- * references it.  That is not tidiness: it is corpus-universal across all 26 samples, and the
- * mesh-less `ModelWithOffscreen` family proves the runtime expects the record to exist even when
- * only static parts point at it.
- *
- * The pool's NUMBERING will not match the source file's on a round trip.  A MOC3's binding indices
- * are the editor's internal creation order - first-reference order over the object lists is
- * non-ascending in 9 of 10 non-trivial corpus models - and [org.umamo.runtime.model.PuppetModel]
- * deliberately does not carry them, since format indices in the runtime model would invert the
- * module graph.  The pool is therefore semantically equivalent, not byte-identical, and every
- * round-trip gate canonicalizes before comparing.
+ * Runtime geometry and channels live on separate axes; MOC3 stores one dense grid per object and
+ * interns its axis signature into this shared pool.  Binding 0 is always reserved for the zero-axis
+ * static binding, matching the corpus and runtime expectations.  Pool indices need not match a
+ * source file's creation-order numbering.
  *
  * @see <a href="https://docs.umamo.org/format/MOC3.md">MOC3.md §5.6</a>
  */
@@ -100,15 +87,8 @@ class Moc3ObjectKeyforms(
 )
 
 /**
- * Re-bundles one object, interns its binding, and reports what the bundling could not keep.
- *
- * MOC3 takes [OutOfSpanPolicy.DemoteChannel] rather than CMO3's reject: every moc object must carry at
- * least one keyform, so declining an owner would mean writing nothing for it and producing a file the
- * runtime cannot load.  Losing one channel's animation is the strictly smaller loss.
- *
- * Both losses are reported here rather than by each caller, so no object kind can take one silently: a
- * channel demoted to its static, and a set that will not bundle at all, which leaves the caller one
- * static form to write.
+ * Re-bundles one object using [OutOfSpanPolicy.DemoteChannel], interns its binding, and records
+ * notices for demoted channels or unrepresentable grids.
  *
  * @param Moc3KeyformPool      pool            The shared binding pool.
  * @param Moc3ExportNotices    noticeSink      Appended to: demoted channels, and a set that will not bundle.

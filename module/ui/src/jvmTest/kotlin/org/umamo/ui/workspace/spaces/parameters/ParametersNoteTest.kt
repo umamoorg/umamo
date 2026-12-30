@@ -20,8 +20,7 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 /**
- * Pins the note field at the foot of a parameter's range editor: where it shows, that an edit of it is one
- * step when it ends, and that the keyboard comes back to the shell however the edit ends.
+ * Verifies the parameter note field: placement, single-step commits, and focus hand-back on exit.
  */
 @OptIn(ExperimentalTestApi::class)
 class ParametersNoteTest {
@@ -197,8 +196,8 @@ class ParametersNoteTest {
 		}
 
 	/**
-	 * The note fields on screen, top to bottom.  The only text fields an idle panel holds, since a range
-	 * field is a text field only while it is being typed in.
+	 * Returns visible note fields from top to bottom.
+	 * Idle panels expose no other text fields because range fields become text inputs only while editing.
 	 *
 	 * @return SemanticsNodeInteractionCollection The fields.
 	 */

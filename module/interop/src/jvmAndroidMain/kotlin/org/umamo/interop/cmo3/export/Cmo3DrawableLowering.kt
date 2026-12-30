@@ -225,10 +225,9 @@ internal class Cmo3DrawableLowering(
 	}
 
 	/**
-	 * Lowers an edited canvas editable mesh: rewrites CArtMeshSource.positions and mirrors the editable mesh's
-	 * point array.  The forms are not touched: CMO3 stores them as absolutes in the keyforms' own space, which the
-	 * keyform lowering rebuilds from the drawable's keyform-space base, so a canvas move leaves every form's floats
-	 * as they are.
+	 * Lowers an edited canvas mesh by rewriting CArtMeshSource.positions and mirroring the editable
+	 * mesh's point array.  Forms are left alone because the keyform lowering rebuilds them from the
+	 * keyform-space base.
 	 *
 	 * @param CArtMeshSource source         The drawable's graph source.
 	 * @param DrawableId     drawableId     The drawable's id (for notices).
@@ -259,10 +258,8 @@ internal class Cmo3DrawableLowering(
 	}
 
 	/**
-	 * Lowers edited UVs into the frame the drawable stores ([Cmo3TextureFrames.storedUvsOf]) - the import's
-	 * remap run backward, off the edited tile's page through its EDITED placement when it has one.
-	 * Unchanged texel pairs keep the stored values so the round trip cannot drift them, but only while the
-	 * tile's placement is the one those values were read under: a moved placement moves every model pair.
+	 * Lowers edited UVs into the drawable's stored frame ([Cmo3TextureFrames.storedUvsOf]), keeping
+	 * stored values for unchanged pairs while the tile's placement matches the baseline.
 	 *
 	 * @param CArtMeshSource source         The drawable's graph source.
 	 * @param DrawableId     drawableId     The drawable's id (for notices).

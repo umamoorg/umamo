@@ -12,22 +12,12 @@ import kotlin.math.max
 import kotlin.math.min
 
 /*
- * Exact per-pose drawable world bounds - the screen rectangle the composite scissor is built from.
+ * Per-pose drawable world bounds used to build the composite scissor rectangle.
  *
- * The renderer confines a composite layer's clear, destination snapshot, and composite draw to the
- * isolated subtree's screen rect, so an isolated group costs fill proportional to its own extent
- * rather than the whole viewport.  Conservatism is the whole contract: an undersized bound clips
- * rendered pixels (a head-top or an arm past its warp lattice would vanish), so this evaluates the
- * SAME deform the shader does - `base + Sigma w_i * delta_i`, plus blend-shape deltas, through the
- * parent deformer, then the Y negation - and takes the true AABB of the deformed vertices.  A cheap
- * analytic lattice bound was tried and abandoned: a warp deformer's out-of-lattice extrapolation is
- * piecewise and does not decompose into a conservative closed form, so it undersized at the extremes.
- * A skinned drawable's bound is the union of its parts' bounds ([skinnedWorldBounds]), which can exceed the
- * drawn mesh but never falls short of it.
- *
- * The per-vertex walk is allocation-free (a running min/max plus a 2-float transform scratch) and the
- * cells map is precomputed once at upload, so it costs only the composited drawables' vertices per
- * pose - a fraction of a full CPU deform, and dwarfed by the fill it saves.
+ * Evaluates the same vertex deform as the shader (`base + Sigma w_i * delta_i`, blend-shape deltas,
+ * parent deformer, and Y negation) because a warp deformer's out-of-lattice extrapolation is piecewise
+ * and has no conservative closed-form bound.  A skinned drawable's bound is the union of its parts'
+ * bounds ([skinnedWorldBounds]), which is conservative.
  */
 
 /** An axis-aligned bounding rectangle in the renderer's post-Y-negation world space. */
@@ -39,18 +29,15 @@ internal class PosedAabb(
 )
 
 /**
- * The exact deformed-world AABB of one drawable at the current pose: the keyform-blended local
- * vertices (plus blend-shape deltas) pushed through [parentWorld] and Y-negated, min/maxed.  Mirrors
- * `deformMeshWorldFromCorners` component for component so the bound can never disagree with the
- * rendered geometry.  Returns null when the mesh is empty.
+ * Computes the deformed-world AABB of one drawable at the current pose, mirroring
+ * `deformMeshWorldFromCorners` component for component.
  *
  * @param FloatArray                           base        The mesh's rest positions, interleaved x,y.
  * @param Map<Int, KeyformCell<MeshDeltaForm>> cells       The grid's cells by linear index (precomputed once).
  * @param List<WeightedCell>                   corners     The pose's active keyform corners and weights.
  * @param DeformerWorld?                       parentWorld The baked parent transform, or null for a direct mesh.
  * @param MeshBlendState?                      blend       The pose's resolved blend-shape state, or null.
- * @return PosedAabb? The world bounds, or null when the mesh has no vertices or a vertex deforms to a
- *   non-finite position (an unusable bound the renderer treats as "no bound", keeping the full-viewport path).
+ * @return PosedAabb? The world bounds, or null when the mesh is empty or a vertex is non-finite.
  */
 internal fun deformedWorldBounds(
 	base: FloatArray,
@@ -122,9 +109,7 @@ internal fun deformedWorldBounds(
 		maxY = max(maxY, worldZ)
 	}
 
-	// A non-finite extent (a warp-extrapolated vertex divided by a degenerate cell, or corrupt control
-	// points) is NOT a usable bound: publish none, so the renderer keeps the safe full-viewport path
-	// rather than deriving a garbage scissor rect that would clip the whole subtree.
+	// Non-finite extents are unusable for scissoring; return null so the renderer falls back to full viewport.
 	if (!minX.isFinite() || !minY.isFinite() || !maxX.isFinite() || !maxY.isFinite()) {
 		return null
 	}
@@ -133,19 +118,15 @@ internal fun deformedWorldBounds(
 }
 
 /**
- * The world bounds of a skinned drawable at the current pose, exact or larger: the union of its bounds through its
- * parent, where the parent keeps weight, and of each influence's members through that influence's deformer.
- *
- * A blended vertex is a sum of its positions under the deformers that move it, weighted by numbers from 0 to 1 that
- * sum to 1, so it lies between those positions and inside the union of their bounds.  The union can be larger than
- * the drawn mesh, never smaller.
+ * Computes conservative world bounds for a skinned drawable as the union of its parent's bounds
+ * (when the parent keeps weight) and each influence's member bounds.
  *
  * @param SkinBinding      binding      The skin, as the model holds it now.
  * @param SkinDeformInputs skinInputs   The skin's per-pose inputs.
  * @param PosedAabb?       parentBounds The drawable's bounds through its parent ([deformedWorldBounds] over its own base),
- *   read only where the parent keeps weight.
+ *                                      read only where the parent keeps weight.
  * @return PosedAabb? The world bounds, or null when a part that places vertices has none: an influence the pose
- *   does not place, or one with a non-finite extent.
+ *                    does not place, or one with a non-finite extent.
  */
 internal fun skinnedWorldBounds(binding: SkinBinding, skinInputs: SkinDeformInputs, parentBounds: PosedAabb?): PosedAabb? {
 	var bounds: PosedAabb? = null

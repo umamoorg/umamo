@@ -32,18 +32,11 @@ import kotlin.test.Test
 import kotlin.test.assertTrue
 
 /**
- * Every CMO3 drawable's texture mapping, checked against the Cubism Editor's own MOC3 export of the same
- * model: its atlas sampled at its own coordinates is what the drawable really shows, so it is ground truth
- * for both of Umamo's displays and owes nothing to Umamo's reading of the CMO3.
+ * Checks every CMO3 drawable's atlas and source-layer texture sampling against the Cubism Editor's
+ * MOC3 export of the same model.  Catches misreading of reduced cache-copy coordinates, which address
+ * the padded copy instead of the model image's raster.
  *
- * The atlas display is the document's render image sampled at the model's coordinates; the source display
- * is the tile's raster sampled through the tile's stored-to-art mapping.  Both must show the art the MOC3
- * shows at the same point of the same mesh.  A drawable whose texture is the editor's reduced cache copy
- * of its model image is the class this exists for: its stored coordinates address the padded copy, not
- * the model image's own raster, so a reading that confuses the two draws the art squeezed and cut off.
- *
- * Pairs `cmo3/<stem>.cmo3` from `cmo3.probe` with `moc3/<stem>/<stem>.moc3` under `moc3.samples`; skips by
- * assumption when no pair exists, so an unfed run reports skipped rather than green.
+ * Pairs `cmo3.probe` files with `moc3/<stem>/<stem>.moc3` under `moc3.samples`; skips when none match.
  */
 class Cmo3TextureFrameOracleTest {
 	private companion object {
@@ -117,8 +110,7 @@ class Cmo3TextureFrameOracleTest {
 	}
 
 	/**
-	 * The resources that are a model image's reduced cache copy rather than its raster or an atlas page -
-	 * worked out here from the file alone, so the oracle's own classification owes nothing to the import.
+	 * Finds reduced cache-copy resources directly from the CMO3 graph, independent of the importer.
 	 *
 	 * @param CModelSource root The CMO3's model source.
 	 * @return Set<CImageResource> The copies, compared by identity.

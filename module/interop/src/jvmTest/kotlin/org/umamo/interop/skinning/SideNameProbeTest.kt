@@ -17,15 +17,8 @@ import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 /**
- * Counts how the corpus names its sides, against the side rule (SideNames.kt): for the names and the ids of the
- * deformers, drawables, parts, and parameters of every model, how many each form of the rule reads, and how many look
- * sided in a way the rule does not read - a letter with no separator (ArmL, EyeLOpen), a mark in the middle of the
- * name, a letter with digits after it.  For the drawables the rule does read, it also measures which half of the
- * canvas the art rests on, which is what says whether a rig's L is the character's left or the viewer's.
- *
- * It reports figures.  The names are a rigger's own, so no distribution of forms is a failure.  It asserts the one
- * thing the side rule's commands lean on, that no model puts its L to -X: a pair of drawables whose names differ only
- * by side is measured against itself, and the L one is the one further to +X.
+ * Reports corpus side-naming patterns against `SideNames.kt` and near misses the rule ignores.
+ * Asserts that no model rests more matched L/R pairs with R further to +X, confirming L denotes the character's left.
  *
  * Corpus-gated: skips when `cmo3.probe` lists no sample.
  */
@@ -201,12 +194,10 @@ class SideNameProbeTest {
 	}
 
 	/**
-	 * How the pairs of marked drawables rest: for each drawable marked left whose name flipped is the name of exactly
-	 * one other drawable, which of the two rests further to +X.  A pair is measured against itself, so a character
-	 * drawn off the canvas's middle counts the same as one on it.
+	 * Counts matched L/R drawable pairs where the L drawable or R drawable rests further to +X.
 	 *
 	 * @param PuppetModel puppet The imported model.
-	 * @return IntArray The pairs whose left one is further to +X, and those whose right one is.
+	 * @return IntArray Counts for `[leftFurtherPlusX, rightFurtherPlusX]`.
 	 */
 	private fun pairsOf(puppet: PuppetModel): IntArray {
 		val pairs = IntArray(2)
@@ -255,11 +246,10 @@ class SideNameProbeTest {
 	}
 
 	/**
-	 * Where the drawables whose names mark a side rest: how many marked left and right sit on each half of the canvas.
-	 * Art within a hundredth of the canvas's width of the middle is on the line and is left out.
+	 * Counts sided drawables on each half of the canvas, excluding those within [ON_THE_LINE_SHARE] of the origin.
 	 *
 	 * @param PuppetModel puppet The imported model.
-	 * @return IntArray Left on +X, left on -X, right on +X, right on -X.
+	 * @return IntArray Counts for `[leftPlusX, leftMinusX, rightPlusX, rightMinusX]`.
 	 */
 	private fun halvesOf(puppet: PuppetModel): IntArray {
 		val halves = IntArray(4)

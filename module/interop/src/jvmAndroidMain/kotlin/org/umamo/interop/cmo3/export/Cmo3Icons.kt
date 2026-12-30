@@ -16,13 +16,9 @@ import kotlin.math.ceil
 import kotlin.math.floor
 
 /*
- * The thumbnails a CMO3 carries, as the official editor writes them (docs/format/CMO3.md section 4,
- * Thumbnails): every icon is a CImageIcon over a CWritableImage naming an image*.png entry, a
- * straight-alpha RGBA PNG exactly the square's size, holding the art fitted into the square.  A
- * layer's icons fit its whole raster, a model image's its filtered image, a drawable's the patch its
- * mesh covers on that image, the model's a rendered thumbnail.  One builder serves the fresh graph
- * (entries collected for the assembler) and the retained graph (entries embedded as they are
- * minted, or replaced in place at an icon's existing path).
+ * CMO3 icon builders (docs/format/CMO3.md §4, Thumbnails).  Each icon is a CImageIcon wrapping a
+ * CWritableImage backed by a square straight-alpha RGBA PNG entry, shared between the fresh graph
+ * (collected for the assembler) and the retained graph (embedded or replaced in place).
  */
 
 /**

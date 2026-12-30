@@ -12,18 +12,9 @@ import kotlin.test.assertTrue
 import kotlin.test.fail
 
 /**
- * The art mesher over every raster layer of every real layered file in the local corpus (PSD, CLIP,
- * KRA), at every preset and once more at Standard with holes filled, each mesh checked by the same
- * independent oracle the synthetic tests use: orientation, manifold edges, every art pixel covered,
- * every boundary edge clear of the art, and with holes filled one disc per outline ring.  Every
- * preset refines toward its minimum angle, so each mesh is also held to refinement's promise: what
- * stays below the angle is what refinement could not help, unless the vertex budget ran out.  Real
- * art is where the shapes the synthetic tests never imagined live - ragged antialiasing, hair tips,
- * lace, specks of eraser residue - and it reports counts, quality (smallest angles in 5-degree
- * buckets), the vertices refinement added, and timing per sample.
- *
- * Corpus-gated the way the readers' own tests are: every sample under `test/corpus/{psd,clip,krita}`
- * found by walking up from the working directory, self-skipping when none exist.
+ * Runs the art mesher over every raster layer in `test/corpus/{psd,clip,krita}` at every preset (and
+ * Standard with holes filled), checking each mesh with `assertValidArtMesh` and the refiner's angle
+ * target.  Self-skips when no corpus samples exist.
  */
 class ArtMeshCorpusTest {
 	/** Every preset, and Standard again with holes filled. */

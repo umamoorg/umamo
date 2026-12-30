@@ -6,26 +6,18 @@ import org.umamo.runtime.model.DrawableMesh
 import org.umamo.runtime.model.PuppetModel
 
 /*
- * What a regenerated mesh should keep of the rig built on the old one: the old mesh laid out in its art
- * pixels - the same points the pins and the transfer read - carrying one field per thing the rig draws
- * through it.  The rest pose's world positions, the keyform-space base, and the base moved by each
- * keyform cell's deltas and by each blend shape's forms.  The mesher keeps the old vertices where the
- * new mesh would stray from any of them by more than the deformation tolerance, and the transfer copies a
- * kept vertex's rig exactly, since it lands on the old vertex's own point.
- *
- * Each field reads in art pixels through its scale: the world's own (canvas pixels per art pixel), the
- * base's own (keyform-space units per art pixel - a warp child's base spans 0 to 1), and the base's
- * scale again for every deformed form.  A form keeps the base's scale, so a keyform that squashes the
- * art is not judged at its squashed size, which would magnify its errors.
+ * Builds the PiecewiseLinearGuide that preserves a drawable's rig during mesh regeneration:
+ * rest-pose world positions, keyform-space base, and deformed keyform/blend-shape forms, each scaled
+ * back into art pixels.  Deformed forms reuse the base's scale so squashed keyforms do not amplify
+ * error.
  */
 
 /**
- * The guide that keeps a drawable's rig through a regeneration, or null when the drawable has no mesh
- * the input was read from or its rig gives no field with area.  The input carries the old mesh laid
- * out in art pixels, so nothing is prepared again here.
+ * Builds the deformation guide that preserves a drawable's rig during regeneration, or null if the
+ * drawable has no matching mesh or no field with positive area.
  *
  * @param RegenerationInput.Ready input              The input the mesh is generated for, read off this model.
- * @param FloatArray?             restWorldPositions The drawable's world positions in the rest pose, one pair per old vertex, or null when it has none (hidden, or nothing places it).
+ * @param FloatArray?             restWorldPositions The drawable's world positions in the rest pose, one pair per old vertex, or null when it has none.
  * @return PiecewiseLinearGuide? The guide.
  */
 fun PuppetModel.deformationGuideFor(input: RegenerationInput.Ready, restWorldPositions: FloatArray?): PiecewiseLinearGuide? {

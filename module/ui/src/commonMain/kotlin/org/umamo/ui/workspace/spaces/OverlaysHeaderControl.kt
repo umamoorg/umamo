@@ -60,12 +60,9 @@ private val OPACITY_PERCENT_RANGE = 0..100
 private const val OPACITY_PERCENT_STEP = 5
 
 /**
- * The overlays control both work-surface headers mount at their trailing end, Blender's two-part Viewport
- * Overlays control as one chip: the glyph half is the Show Overlays toggle and the chevron half opens the
- * popover of per-overlay rows and fields under their section headings.  Both halves write the area's
- * [ViewportOverlayState] directly - a per-area view choice, not a session operation, so no registry dispatch
- * (the view.overlay.* commands are the separate, hovered-area-routed path onto the same state).  The rows stay
- * enabled while the master is off, so the rigger can set up the overlays they want before switching it on.
+ * Two-part overlays header control: the icon toggles Show Overlays, and the chevron opens a popover for
+ * per-overlay rows and fields.  Both write the area's [ViewportOverlayState] directly.  Rows stay enabled
+ * while the master toggle is off so overlays can be configured beforehand.
  *
  * @param ViewportOverlayState state   The area's overlay state.
  * @param Boolean              enabled Whether the control takes input (false renders it disabled, the 2D header's no-document look).
@@ -117,8 +114,7 @@ internal fun OverlaysHeaderControl(state: ViewportOverlayState, enabled: Boolean
 }
 
 /**
- * A toggle's checkbox row, which shows the toggle itself and not its effect under the master: the row shows what comes
- * back when the master returns.
+ * Checkbox row for a single toggle, reflecting its stored value even while the master toggle is off.
  *
  * @param ViewportOverlayState state  The area's overlay state.
  * @param OverlayToggle        toggle The toggle.
@@ -134,9 +130,7 @@ private fun ToggleRow(state: ViewportOverlayState, toggle: OverlayToggle) {
 }
 
 /**
- * An Opacity field: one of the area's opacities as a whole percent, 0 to 100.  A commit of the percent the field
- * already shows is no edit, so leaving the field changes nothing.  The field ends where the grid fields do, leaving the
- * reset icon's slot empty, so the popover's fields share one right edge.
+ * Integer percent field (0 to 100) for an overlay opacity, aligned with the grid fields' right edge.
  *
  * @param ViewportOverlayState state   The area's overlay state.
  * @param OverlayOpacity       opacity The opacity the field edits.
@@ -192,10 +186,8 @@ private fun ZeroWeightsField(state: ViewportOverlayState) {
 }
 
 /**
- * The grid geometry fields under the Grid row, Scale and Subdivisions on both surfaces: the scale is world
- * units on a 2D viewport and texels on a UV editor.  The fields show the grid the area draws; an edit gives
- * the area a grid of its own, and the reset beside Scale, shown only then, returns it to following the
- * application's grid.
+ * Scale and Subdivisions fields for the area's grid.  Editing gives the area its own grid override; the
+ * reset icon beside Scale restores the application default.
  *
  * @param ViewportOverlayState state The area's overlay state.
  */
@@ -203,12 +195,7 @@ private fun ZeroWeightsField(state: ViewportOverlayState) {
 private fun GridGeometryFields(state: ViewportOverlayState) {
 	val grid = state.grid
 	val own = state.gridGeometry != null
-	// A field commits on focus loss as well as on Enter, so leaving it - the popover closing on Escape, a
-	// click elsewhere - hands back the value it already showed.  Only a value that differs is an edit;
-	// the same one must not give the area a grid of its own that merely equals the application's.  The
-	// Scale field commits what it shows, rounded to its places, so a scale carrying more places than that
-	// (a file's, a setting's) is the same value when its rounding comes back: the guard compares what the
-	// field shows, not the floats.
+	// Fields commit on focus loss too, so compare formatted display text to avoid storing a redundant override.
 	GridGeometryRow(
 		label = stringResource(Res.string.overlay_grid_scale),
 		description = stringResource(Res.string.overlay_grid_scale_description),
@@ -247,8 +234,7 @@ private fun GridGeometryFields(state: ViewportOverlayState) {
 }
 
 /**
- * One grid field row, a property field row whose control half holds the field and, at its end, the reset
- * icon while the row carries it, else a spacer of the icon's size so the field keeps its width either way.
+ * Property row for a grid field with an optional reset icon or matching trailing spacer.
  *
  * @param String   label       The field's label.
  * @param String   description What the field sets, the label's tooltip.

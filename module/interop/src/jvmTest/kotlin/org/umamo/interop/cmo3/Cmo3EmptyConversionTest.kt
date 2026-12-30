@@ -12,9 +12,8 @@ import kotlin.test.assertIs
 import kotlin.test.assertTrue
 
 /**
- * A puppet with nothing in it converts to a CMO3 that writes and reads back: the installed app's self-check runs
- * exactly this to prove the bundled runtime carries the XML stack and the reflective serializer, so the case it
- * exercises is pinned here rather than first met on a rigger's machine.
+ * Verifies an empty puppet converts to a CMO3 that writes and reads back.  The installed app's
+ * self-check uses this path to validate the bundled XML stack and reflective serializer.
  */
 class Cmo3EmptyConversionTest {
 	@Test

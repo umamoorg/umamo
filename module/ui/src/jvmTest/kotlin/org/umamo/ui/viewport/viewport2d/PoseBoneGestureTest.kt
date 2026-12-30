@@ -44,11 +44,7 @@ import kotlin.test.assertSame
 import kotlin.test.assertTrue
 
 /**
- * Pins G / R / S over whole bones in Pose mode, driven through the real Object overlay: a gesture previews the
- * bone's pivot with no model push and lands as one pending step the strip reruns, a turn and a scale land where the
- * viewport would draw them, a Scale locked to an axis keeps the head on it and still scales the bone by one number, a
- * second gesture builds on the first, a selected chain moves once or curls by the pivot mode, a cancel leaves nothing,
- * a gesture that ends where it began records nothing, and a key stores the pose.
+ * Verifies Grab, Rotate, and Scale over whole bones in Pose mode through the real Object overlay.
  */
 @OptIn(ExperimentalTestApi::class)
 class PoseBoneGestureTest {
@@ -56,15 +52,14 @@ class PoseBoneGestureTest {
 	private val turn = SelectionTarget.Deformer(LATTICE_RIG_TURN)
 	private val tip = SelectionTarget.Deformer(tipId)
 
-	/** Where the pointer rests before a gesture latches: the gesture measures from here. */
+	/** Pointer rest position before a gesture latches. */
 	private val gestureStart = LATTICE_RIG_GESTURE_START
 
 	/** Forty pixels right of [gestureStart]: ten world units at the rig's zoom. */
 	private val tenUnitsRight = LATTICE_RIG_TEN_UNITS_RIGHT
 
 	/**
-	 * A session over the lattice rig's bone chain ([latticeRigModelWithBoneChain]) with the given bones selected, the
-	 * last active, and Pose mode entered: whole bones are what is selected.
+	 * Creates a Pose-mode session over the bone chain with [selected] bones selected (last active).
 	 *
 	 * @param List<SelectionTarget> selected The bones to select.
 	 * @return EditorSession The session.
@@ -80,8 +75,8 @@ class PoseBoneGestureTest {
 	}
 
 	/**
-	 * Latches [kind] in the left area and drags it ten world units right from [gestureStart], through a point on the
-	 * way: a Rotate measures its angle from one pointer sample to the next, so it needs two.
+	 * Latches [kind] in the left area and drags ten world units right from [gestureStart].
+	 * Uses an intermediate sample because Rotate measures angle from consecutive pointer samples.
 	 *
 	 * @param EditorSession    session The session.
 	 * @param MeshOperatorKind kind    The operator.
@@ -162,7 +157,7 @@ class PoseBoneGestureTest {
 			assertEquals("change.pose.bone.rotate", session.historyView.value.steps.last().labelKey)
 			assertNotEquals(0f, pending(session, LATTICE_RIG_TURN).angle, "the drag turned it")
 
-			// Set the strip's Angle to a turn worth seeing, and hold the bone to what that turn does to its tail.
+			// Adjust the strip's Angle and verify the tail rotation matches.
 			val record = assertNotNull(session.adjustableOperation.value)
 			val row = record.parameters.first { parameter -> parameter.key == TransformParameterKeys.ANGLE } as OperatorParameter.FloatParameter
 			val adjusted = record.parameters.withParameter(TransformParameterKeys.ANGLE, row.copy(value = 30f))
@@ -197,9 +192,7 @@ class PoseBoneGestureTest {
 		}
 
 	/**
-	 * A Scale about the 2D cursor, locked to an axis: the head goes out from the cursor along that axis alone, the bone
-	 * scales by the gesture's one factor all the same, and the strip shows that factor as the locked axis's row alone,
-	 * so its rerun keeps the lock.
+	 * Verifies an axis-locked Scale about the 2D cursor moves the head along that axis only while scaling uniformly.
 	 */
 	@Test
 	fun aScaleLockedToAnAxisKeepsTheHeadOnItAndStillScalesTheBone() =
@@ -294,7 +287,7 @@ class PoseBoneGestureTest {
 			assertTrue(fixture.service.pushedPosePreviews.last().isEmpty, "the preview is cleared")
 		}
 
-	/** A Grab locked to X and dragged along Z alone goes nowhere: it records no step and leaves the bone unposed. */
+	/** A Grab locked to X and dragged only along Z records no step. */
 	@Test
 	fun aGestureThatEndsWhereItBeganRecordsNothing() =
 		runComposeUiTest {

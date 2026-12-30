@@ -11,10 +11,9 @@ import kotlin.math.floor
 import kotlin.math.roundToInt
 
 /*
- * A mesh drawn over the art it was generated from, for a human to judge: the layer on a checkerboard,
- * triangles below the minimum angle tinted orange, interior edges in blue, boundary edges (the outline)
- * in magenta, vertices as yellow dots, the vertices refinement added green, pins red.  The canvas grows
- * past the raster wherever the mesh does, since an outline runs outside the art.
+ * Renders a mesh over its layer art on a checkerboard for visual inspection: sub-target triangles in
+ * orange, interior edges in blue, boundary edges in magenta, vertices in yellow, Steiner vertices in
+ * green, and pins in red.
  */
 
 /** Checkerboard square side, in canvas pixels before scaling. */
@@ -80,7 +79,7 @@ internal fun renderWireframe(raster: LayerRaster, mesh: PlanarTriangleMesh, scal
 	canvas.paintBackground(raster, originX, originY, scale)
 
 	for (triangle in 0 until mesh.triangleCount) {
-		// A degenerate triangle has no angle (NaN), so it is never tinted - as the report never counts it.
+		// Degenerate triangles have NaN angle, so skip tinting to match the report.
 		if (mesh.smallestAngleDegrees(triangle) < minimumAngle) {
 			canvas.fillTriangle(canvasCornersOf(mesh, triangle, originX, originY, scale), UNDER_TARGET_COLOR, UNDER_TARGET_OPACITY)
 		}

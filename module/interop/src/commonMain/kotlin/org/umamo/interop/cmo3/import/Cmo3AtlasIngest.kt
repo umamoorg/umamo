@@ -47,10 +47,10 @@ import org.umamo.runtime.model.SourceLayerRef
  * @property PuppetAtlas atlas               The document's pages and tiles, with each tile's placement.
  * @property Map         tileIdByDrawableId  Raw drawable id to the tile it samples; absent when it has none.
  * @property Map         imageResourceByTile The graph resource holding each tile's pixels, for the
- *   document's pixel supplier - metadata ingest reads no bytes, so decoding stays the caller's.
+ *                                           document's pixel supplier - metadata ingest reads no bytes, so decoding stays the caller's.
  * @property List        sources             The layered images the editor imported, as the model's
- *   source list: identity, name, the advisory PSD path, and the layer inventory walked from the
- *   editor's decomposed layer tree ([walkLayeredImage]) - the same walk that mints each tile's binding.
+ *                                           source list: identity, name, the advisory PSD path, and the layer inventory walked from the
+ *                                           editor's decomposed layer tree ([walkLayeredImage]) - the same walk that mints each tile's binding.
  */
 public class Cmo3AtlasIngest(
 	public val atlas: PuppetAtlas,
@@ -65,21 +65,12 @@ public class Cmo3AtlasIngest(
 }
 
 /**
- * Reads a CMO3's layered-art web into the model's atlas.
+ * Reads a CMO3's layered-art web into the model's atlas without decoding pixel data.
  *
- * The web is three joined structures and this walks all three: the texture manager's atlas pages carry
- * a `ModelImageEntry` per packed image (where the packer put it), the model-image groups carry the
- * images themselves (the art, and its size), and each art mesh's texture-input extension names the
- * image it samples.  The join key throughout is the model image's guid, which becomes the tile id.
- *
- * Nothing is decoded here: an image's dimensions come off its resource record, so a model with hundreds
- * of layers ingests without touching a pixel.  [Cmo3AtlasIngest.imageResourceByTile] is what lets the
- * caller decode later, on demand.
- *
- * A drawable's placement is deliberately NOT resolved here.  Whether a drawable reads a packed page or
- * its art directly follows from the document's display mode and whether its tile was packed at all -
- * both of which are model state - so the model derives it (`PuppetModel.atlasBindingFor`) rather than
- * this ingest freezing an answer that an edit would then have to keep in step.
+ * Joins the texture manager's atlas pages (`ModelImageEntry` placements), model-image groups
+ * (baked image dimensions and sources), and each art mesh's texture-input extension on the model
+ * image's guid.  Drawable placement resolution stays on `PuppetModel.atlasBindingFor` so edits do
+ * not leave a frozen decision stale.
  *
  * @param CModelSource modelSource The CMO3's root model source.
  * @return Cmo3AtlasIngest The atlas, the per-drawable tile binding, and the pixel resources.
@@ -93,8 +84,8 @@ public fun cmo3AtlasIngest(modelSource: CModelSource): Cmo3AtlasIngest {
 	// renderer's own page numbering, which is derived from drawable encounter order.
 	val atlases = elementsOf(textureManager._textureAtlases).filterIsInstance<CTextureAtlas>()
 	val pages = atlases.map { atlas -> AtlasPage(atlas.width, atlas.height) }
-	// CMO3: CTextureAtlas field cachedAtlasImage - the page's own pixels.  A drawable whose texture points AT
-	// one stores page-space coordinates.  Identity membership is the test, CImageResource being a plain class.
+	// CMO3: CTextureAtlas field cachedAtlasImage.  Drawables pointing at a page store page-space
+	// coordinates; identity membership tests this because CImageResource is a plain class.
 	val atlasPageResources = atlases.mapNotNull { atlas -> atlas.cachedAtlasImage as? CImageResource }.toHashSet()
 	val placementByModelImageGuid = HashMap<String, AtlasPlacement>()
 
@@ -102,9 +93,8 @@ public fun cmo3AtlasIngest(modelSource: CModelSource): Cmo3AtlasIngest {
 		for (entry in elementsOf(atlas.modelImages).filterIsInstance<ModelImageEntry>()) {
 			// CMO3: ModelImageEntry field modelImageGuid - the join back to the pooled model image.
 			val modelImageGuid = uuidOf(entry.modelImageGuid) ?: continue
-			// CMO3: ModelImageEntry field materialLocalToAtlasTransform - the packer's work, as a
-			// GTransform2 (position, scale, eulerAngle in DEGREES).  Absent scale defaults to 1: a
-			// GTransform2 with no scale child is the unscaled case, not a collapse to zero.
+			// CMO3: ModelImageEntry field materialLocalToAtlasTransform (GTransform2 with eulerAngle in
+			// degrees).  Absent scale defaults to 1.
 			val transform = entry.materialLocalToAtlasTransform as? GTransform2 ?: continue
 			val position = transform.position as? GVector2
 			val scale = transform.scale as? GVector2
@@ -321,7 +311,7 @@ internal fun walkLayeredImage(image: CLayeredImage): List<WalkedCmo3Layer> {
  * @param CLayeredImage image    The layered image to walk.
  * @param ArtSourceId   sourceId The source id the bindings carry.
  * @return LayeredImageInventory The rows and the per-layer bindings, both empty when the image has no
- *   layer tree.
+ *                               layer tree.
  */
 private fun layeredImageInventory(image: CLayeredImage, sourceId: ArtSourceId): LayeredImageInventory {
 	val rows = ArrayList<ArtSourceLayer>()
@@ -394,9 +384,8 @@ private fun photoshopLayerIdOf(identifier: Any?): Int? {
 internal class SoleLayerInput(val imageGuid: String, val input: CLayerInputData)
 
 /**
- * The one layer input of a model image's selector map, when exactly one artwork layer composites
- * into it - which is every model image across the corpus - else null.  Shared by the ingest's binding
- * walk and the export's retained-layer rewrite, so both agree on which layer a tile IS.
+ * Returns the sole layer input from a model image's selector map, or null if the image does not
+ * composite exactly one layer.  Shared by ingest binding and export layer rewriting.
  *
  * @param CModelImage modelImage The model image to resolve.
  * @return SoleLayerInput? The input, or null.
@@ -442,8 +431,8 @@ internal fun soleLayerInputOf(modelImage: CModelImage): SoleLayerInput? {
  *
  * @param CModelImage modelImage             The model image to resolve.
  * @param Map         refByLayerGuidBySource Each listed layered image's per-layer bindings, keyed by
- *   the image guid; a map keyed by an unlisted image binds to nothing rather than to a source the
- *   document does not have.
+ *                                           the image guid; a map keyed by an unlisted image binds to nothing rather than to a source the
+ *                                           document does not have.
  * @return SourceLayerRef? The binding, or null.
  */
 private fun soleSourceLayerRefOf(modelImage: CModelImage, refByLayerGuidBySource: Map<String, Map<String, SourceLayerRef>>): SourceLayerRef? {

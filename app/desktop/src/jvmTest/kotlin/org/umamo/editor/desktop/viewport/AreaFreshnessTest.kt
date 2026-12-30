@@ -20,12 +20,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 
 /**
- * Pins the per-area scheduling matrix: every stamp matching is fresh; a size-only staleness waits on the
- * resize throttle while the size is in motion and renders at the interactive scale once the throttle
- * elapses or at the settle scale once the size holds still; any other staleness renders at once at the
- * scale the motion allows; an interactive frame stays size-stale so the settle pass restores quality;
- * a puppet area and a UV area each watch only their own versions; the passCamera compares by identity; and
- * the first size observation never stamps.  Pure over a hand-built slot, so no render thread is needed.
+ * Tests the per-area render scheduling matrix in [decideAreaRender] and size-observation stamping.
  */
 class AreaFreshnessTest {
 	private val passCamera = ViewportCamera.fit(ContentBounds(0f, 0f, 100f, 100f), 200, 100)
@@ -75,7 +70,7 @@ class AreaFreshnessTest {
 		assertEquals(AreaRenderDecision.Fresh, decide(freshUvSlot()))
 	}
 
-	/** An area's own render options count for both kinds: a changed value re-renders, by value, not by counter. */
+	/** Changed overlays re-render both puppet and UV areas. */
 	@Test
 	fun aChangedOverlaysValueMakesEitherAreaStale() {
 		val changed = AreaOverlays.Default.copy(frame = AreaOverlays.Default.frame.copy(gridLines = false))
@@ -83,7 +78,7 @@ class AreaFreshnessTest {
 		assertEquals(AreaRenderDecision.Render(2), decide(freshUvSlot().apply { overlays = changed }), "and so does a UV area")
 	}
 
-	/** A lattice hover rides the area's overlays, so hovering a warp re-renders the area and nothing else is needed. */
+	/** Hovering a warp deformer changes overlays and triggers a puppet-area re-render. */
 	@Test
 	fun aLatticeHoverMakesThePuppetAreaStale() {
 		val hovered = AreaOverlays.Default.withHoveredDeformer(DeformerId("warp"))
@@ -96,7 +91,7 @@ class AreaFreshnessTest {
 		assertEquals(AreaRenderDecision.Fresh, decide(rendered), "and an unchanged one does not")
 	}
 
-	/** A new instance equal by value is as fresh as the stamp itself, so an equal re-push renders nothing. */
+	/** Overlays compare by value, so an equal instance stays fresh. */
 	@Test
 	fun anEqualOverlaysValueIsFresh() {
 		val equal = AreaOverlays(GridConfig(), FrameOverlays(gridLines = true, axes = true, meshOverlay = true))
@@ -174,11 +169,7 @@ class AreaFreshnessTest {
 		assertEquals(AreaRenderDecision.Render(2), decide(redecoded), "a re-decoded raster is new pixels")
 	}
 
-	/**
-	 * A UV area's overlay rides its content, so it is watched by the content's equality: the same overlay
-	 * instance is fresh, an overlay appearing or a newly published one renders, and the surface the camera
-	 * keys ignores it.
-	 */
+	/** UV overlays compare by instance identity and do not affect [UvSceneContent.surfaceId]. */
 	@Test
 	fun aUvAreaWatchesItsOverlayByIdentity() {
 		val overlay = directOverlay()
@@ -198,7 +189,7 @@ class AreaFreshnessTest {
 		)
 	}
 
-	/** A page's placement preview rides its content the same way: the same instance is fresh, a new one renders. */
+	/** Placement previews compare by instance identity and do not affect [UvSceneContent.surfaceId]. */
 	@Test
 	fun aUvAreaWatchesItsPlacementByIdentity() {
 		val placement = placementPreview()

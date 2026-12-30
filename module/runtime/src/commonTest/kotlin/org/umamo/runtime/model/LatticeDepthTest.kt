@@ -15,11 +15,7 @@ import kotlin.test.assertNull
 import kotlin.test.assertSame
 import kotlin.test.assertTrue
 
-/**
- * Pins a warp lattice's depth through the model and the grid algebra: an all-zero depth is flat, flat reads as 0
- * everywhere, a depth counts in exact form equality, the interpolator and the posed blend carry it beside the points,
- * compaction never merges keys that differ only in depth, and the whole-lattice walk keeps it or shifts it alike.
- */
+/** Tests warp lattice depth across model equality, interpolation, posed evaluation, compaction, and lattice shifts. */
 class LatticeDepthTest {
 	private val angle = ParameterId("ParamAngleX")
 

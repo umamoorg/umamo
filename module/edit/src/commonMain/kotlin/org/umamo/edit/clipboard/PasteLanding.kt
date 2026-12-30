@@ -20,7 +20,7 @@ sealed interface PasteLanding {
 	 * Immediately after each original item.
 	 *
 	 * @property Map<SelectionTarget, SelectionTarget> lastPaste Items created by an earlier paste to insert after
-	 *   instead, if still present.
+	 *                                                           instead, if still present.
 	 */
 	data class BesideOriginals(val lastPaste: Map<SelectionTarget, SelectionTarget> = emptyMap()) : PasteLanding
 

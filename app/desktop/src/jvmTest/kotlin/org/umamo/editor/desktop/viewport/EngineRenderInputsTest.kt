@@ -36,10 +36,8 @@ import kotlin.test.assertNull
 import kotlin.test.assertSame
 
 /**
- * Pins the render inputs' publish rules: which changes bump which render version, that an identical
- * value is a no-op, that the atlas binding, the layer plan, and delivered artwork publish without a
- * bump (the loop bumps when it applies them), that delivered artwork drains in order, and how a model
- * push is classified.  Pure: the inputs hold no GL.
+ * Tests [EngineRenderInputs] publish rules, render-version bumps, raster queueing, and model update
+ * classification without a GL context.
  */
 class EngineRenderInputsTest {
 	private val paramA = ParameterId("A")
@@ -186,8 +184,7 @@ class EngineRenderInputsTest {
 	@Test
 	fun aModelPushIsClassifiedAndBumpsOnce() {
 		val inputs = inputs()
-		// The shape every preview push of a Grab has: a new mesh over the same uvs and indices, everything
-		// else carried by reference.
+		// Typical preview push: new vertex positions with shared UVs and indices.
 		val drawable = model.drawables.single()
 		val mesh = drawable.mesh!!
 		val movedMesh = DrawableMesh.withLocalEqualToCanvas(floatArrayOf(-50f, -50f, 50f, -50f, -50f, 50f, 50f, 50f), mesh.uvs, mesh.indices)
@@ -203,11 +200,7 @@ class EngineRenderInputsTest {
 		assertBumps(inputs, 2, 0, "the same instance again")
 	}
 
-	/**
-	 * The mesh overlay publishes by identity: a new instance bumps the puppet version once, the same one
-	 * again does nothing, and an equal-looking new instance still counts (the producer hands back the
-	 * same instance whenever nothing it shows changed, so a new one means new content).
-	 */
+	/** Mesh overlays compare by identity, so any new instance bumps the puppet version. */
 	@Test
 	fun aMeshOverlayPublishBumpsOnlyOnANewInstance() {
 		val inputs = inputs()
@@ -226,10 +219,7 @@ class EngineRenderInputsTest {
 		assertBumps(inputs, 3, 0, "none again")
 	}
 
-	/**
-	 * The palette publishes by equality: an equal copy is a no-op, and a changed color bumps both versions,
-	 * since the puppet areas and the UV areas both draw their overlays in it.
-	 */
+	/** Palette updates compare by value and bump both versions when changed. */
 	@Test
 	fun aMeshOverlayPaletteBumpsOnlyOnAChange() {
 		val inputs = inputs()

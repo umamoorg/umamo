@@ -29,8 +29,8 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 /**
- * An armed relation pick ends on any command the registry runs, however it was dispatched, for as long as the shell's
- * observer is composed: a command run under the pick would start beneath its hidden cursor.
+ * Verifies an armed relation pick ends before any command runs while the shell observer is composed, so commands
+ * never start beneath the pick's hidden cursor.
  */
 @OptIn(ExperimentalTestApi::class)
 class RelationPickCommandEndTest {

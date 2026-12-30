@@ -3,8 +3,7 @@ package org.umamo.ui.document
 import org.umamo.geometry.locate.TriangleLocator
 
 /**
- * The position an art point takes inside a mesh: its containing triangle's corner positions blended by
- * its barycentric weights.
+ * Returns the barycentrically blended position of an art point inside [locator]'s mesh.
  *
  * @param TriangleLocator locator   The mesh's art-pixel locator.
  * @param IntArray        indices   The mesh's triangles.

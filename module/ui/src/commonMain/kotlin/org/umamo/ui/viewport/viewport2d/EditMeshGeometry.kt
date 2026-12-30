@@ -72,14 +72,9 @@ internal enum class BackFacingPick {
 }
 
 /**
- * One session mesh's live geometry at the neutral pose: its [DrawableWorldGeometry] (the rest arrays, the
- * posed rest shape, and its world projection, plus the deformer-chain mapping and the world->rest inverse),
- * along with its mesh and its topology.  The Edit session spans several meshes, so the overlay
- * carries one of these per drawable.
- *
- * The geometry is the SAME primitive the object gizmo and the Properties transform panel use, so
- * an Edit-mode drag inverts a transformed world shape back onto the rest arrays through the shared
- * [DrawableWorldGeometry.worldToRest] rather than an open-coded round trip.
+ * One session mesh's live geometry at the neutral pose, wrapping its [DrawableWorldGeometry] with its
+ * mesh and topology.  Reuses [DrawableWorldGeometry.worldToRest] to invert transformed world
+ * shapes back onto the rest arrays.
  *
  * @property DrawableWorldGeometry worldGeometry The drawable's rest / displayed / world geometry and inverse.
  * @property DrawableMesh          mesh          The drawable's live mesh (positions, localPositions, uvs, indices).
@@ -108,7 +103,7 @@ internal class EditMeshGeometry(
 	override val gizmo = GizmoMeshGeometry(owner, topology, worldGeometry.world)
 
 	/**
-	 * Inverts a transformed WORLD shape back onto the rest arrays - the write-back a drag ends with.
+	 * Inverts a transformed world shape back onto the rest arrays.
 	 *
 	 * @param FloatArray transformedWorld The reshaped world positions.
 	 * @param Set<Int>   indices          The vertices the transform touched.

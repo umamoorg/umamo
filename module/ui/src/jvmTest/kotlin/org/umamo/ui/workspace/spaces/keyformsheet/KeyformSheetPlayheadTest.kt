@@ -25,11 +25,8 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 /**
- * Pins where the playhead stands for a parameter the shown pose does not name: at its default as the model has it now,
- * so an edit of the default moves it.  That is a parameter not posed yet, and in Edit mode every one, since the sheet
- * shows the rest pose there.
- *
- * Body X runs from -10 to 10 with its default at 0, and no key of the sheet rig stands at the new default of 2.5.
+ * Verifies that the playhead follows a parameter's default when the shown pose omits it (including in Edit mode).
+ * Body X spans -10 to 10 (default 0); the rig has no key at the edited default of 2.5.
  */
 @OptIn(ExperimentalTestApi::class)
 class KeyformSheetPlayheadTest {
@@ -113,11 +110,10 @@ class KeyformSheetPlayheadTest {
 	}
 
 	/**
-	 * Asserts the geometry lane draws the playhead at [value], read off the pixels just inside the lane's top edge, where
-	 * the line runs and no mark reaches.
+	 * Asserts the geometry lane draws the playhead at [value], sampled near its top edge clear of key marks.
 	 *
 	 * @param ParametersPanelHarness harness The mounted harness.
-	 * @param Float                  value   The value the line should stand at.
+	 * @param Float                  value   The expected parameter value.
 	 */
 	private fun ComposeUiTest.assertPlayheadAt(harness: ParametersPanelHarness, value: Float) {
 		val sheet = panelBoundsOf(onNodeWithTag(PANEL_SHEET_TAG))

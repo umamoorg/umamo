@@ -11,11 +11,9 @@ import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 
 /*
- * The retained-tree merge (docs/format/UMA.md §4.7): a domain entry is written by laying the freshly
- * encoded schema object over the JSON tree the file was read with, so every key this reader does not know
- * survives the save.  The schema's own descriptors say which keys are known, so the merge never drifts from
- * the classes; the one thing they cannot say - which array elements are the same object across an edit -
- * comes from an identity table per entry kind.
+ * Retained-tree merge (docs/format/UMA.md §4.7): merges freshly encoded schema output over the JSON
+ * tree as read so unknown keys survive a save.  Schema descriptors identify known keys; per-entry
+ * identity tables match array elements across edits.
  */
 
 /** The holder an array with no enclosing object resolves its identities in. */
@@ -27,8 +25,8 @@ internal sealed interface UmaListRule {
 	 * Elements are matched by an identity read from their JSON, so each keeps its unknown keys.
 	 *
 	 * @property Function identityIn Given the object holding the array, the reader of an element's identity, which
-	 *   yields null for an element that carries none.  The holder is resolved once per array, so an identity that
-	 *   depends on it (a grid cell's key values, read through its grid's axes) costs nothing per element.
+	 *                               yields null for an element that carries none.  The holder is resolved once per array, so an identity that
+	 *                               depends on it (a grid cell's key values, read through its grid's axes) costs nothing per element.
 	 */
 	class ByIdentity(val identityIn: (JsonObject) -> (JsonObject) -> String?) : UmaListRule
 
@@ -61,13 +59,9 @@ internal class UmaIdentityTable(private val rules: Map<String, UmaListRule>) {
 internal fun identityByStringKey(key: String): UmaListRule = UmaListRule.ByIdentity { _ -> { element -> jsonStringOrNull(element[key]) } }
 
 /**
- * [updated] laid over [retained]: known keys from [updated] in schema order, each merged with the retained
- * value it replaces, followed by [retained]'s unknown keys in their original order.
- *
- * A map merges value by value under the same key.  Arrays of objects merge element by element through
- * [identities]: the output follows [updated]'s order, each element merged with the retained element of the
- * same identity, and a retained element with no counterpart - a deleted object - leaves with its unknown
- * keys.  Arrays of values are replaced whole.
+ * Merges [updated] over [retained], preserving unknown keys in objects and matching object-array
+ * elements through [identities] (UMA §4.7).  Deleted elements are dropped with their unknown keys;
+ * value arrays are replaced whole.
  *
  * @param JsonElement?     retained   The tree as read, or null for an object new to the file.
  * @param JsonElement      updated    The freshly encoded tree.
@@ -174,10 +168,8 @@ private fun mergeObject(retained: JsonObject?, updated: JsonElement, descriptor:
 			continue
 		}
 
-		// UMA §4.7: an object omitted because everything it knows is at its default (a part's composite) still
-		// carries the keys this reader did not know, so it keeps an object holding just those.  An object with a
-		// required key (a tile's placement, a drawable's mesh) is omitted because it is gone, and its unknown keys
-		// leave with it, as a deleted array element's do; keeping them would write an object no reader accepts.
+		// UMA §4.7: an omitted all-optional object keeps any unknown keys it carried; an object with
+		// required keys was deleted, so its unknown keys are dropped with it.
 		val retainedChild = retained?.get(key) as? JsonObject
 
 		if (retainedChild != null && elementDescriptor.kind == StructureKind.CLASS && everyElementIsOptional(elementDescriptor)) {
@@ -281,13 +273,8 @@ private fun mergeMap(retained: JsonObject?, updated: JsonElement, valueDescripto
 }
 
 /**
- * [patch] applied to [target] as a JSON Merge Patch (RFC 7386), which is how the editor entry is written over the
- * tree as read (docs/format/UMA.md §7.5).
- *
- * The editor entry is a dynamic tree with no schema descriptor to say which keys a writer knows, so it cannot go
- * through [mergeRetainedTree]; a member the patch does not name survives, which is what keeps a newer writer's
- * members in the file.  Members keep the order [target] had them in, and new ones follow in [patch]'s order, so the
- * same state always writes the same bytes.
+ * Applies [patch] to [target] as a JSON Merge Patch (RFC 7386) for the editor entry (UMA §7.5),
+ * preserving unmentioned members and existing key order.
  *
  * @param JsonObject target The tree as read.
  * @param JsonObject patch  The members to set, and the ones to remove as nulls.

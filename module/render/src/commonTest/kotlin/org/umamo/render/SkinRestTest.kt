@@ -19,9 +19,8 @@ import kotlin.test.assertEquals
 import kotlin.test.assertSame
 
 /**
- * The base a skinned drawable under no deformer is given at load: where its skin draws it at the default pose, for
- * each vertex the parent holds no weight on, so weight handed back to the parent later draws the vertex where it
- * was.  The canvas mesh, and the base of a vertex the parent already holds, stay as they are.
+ * Tests resting unparented skinned drawables at their default-pose positions for vertices with no parent weight,
+ * leaving canvas meshes and parent-weighted vertices unchanged.
  */
 class SkinRestTest {
 	private val boneId = DeformerId("Bone")

@@ -8,10 +8,7 @@ import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
-/**
- * A skinned drawable's shares: which there are and in what order, what each holds of a vertex, and the limit that
- * holds a vertex to so many of them.
- */
+/** Tests skin share ordering, per-vertex weights, and share-count limiting. */
 class SkinShareWeightsTest {
 	/**
 	 * The strip's shares under a skin of the given influences.

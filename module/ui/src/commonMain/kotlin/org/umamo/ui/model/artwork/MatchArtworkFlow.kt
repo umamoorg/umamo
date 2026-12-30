@@ -41,14 +41,10 @@ import org.umamo.ui.model.repack.AtlasRepackRefusal
 import org.umamo.ui.model.repack.AtlasRepackReport
 
 /*
- * Match Automatically and Replace Artwork: the two operations that resolve a binding the file no
- * longer carries a key for.  Match scores every such binding against the file's unbound layers (and
- * the layers bound only to fresh, untouched drawables, which a match then retires) and rebinds the
- * confident ones, with the threshold on the operation strip so the same read files re-score at another
- * bar; Replace repoints one record at another file, reloading what the new file resolves by key,
- * rebinding what the matcher is confident about at the same threshold row, and leaving the rest for
- * review.  Both pack, commit, and register exactly as a reload does, and both publish the suggestions
- * they could not apply, scored with the pixels they read, for the Sources space's review chips.
+ * Match Automatically and Replace Artwork: resolve bindings whose keys are missing from the source
+ * file.  Match scores unresolved bindings against unbound layers (and untouched fresh drawables) and
+ * rebinds confident matches; Replace repoints a source record at a new file, reloading by key and
+ * matching the rest.  Both publish remaining suggestions for the Sources space's review chips.
  */
 
 /** The strip row keys the match operation reads its values back by. */
@@ -69,10 +65,10 @@ typealias SourceSuggestions = Map<Pair<ArtSourceId, String>, LayerMatch>
  * @property Float                  threshold The confidence at or above which a match is applied, 0..1.
  * @property SourceArtImportOptions options   The threshold and margin every re-born quad uses.
  * @property SourceSuggestions      standing  The proposals published for the review chips as they
- *   stand: a lost binding the read files offer no unbound candidate for falls back to its standing
- *   proposal when that names a layer bound only to fresh, untouched drawables (a reload minted them
- *   for the re-created layer), and taking it retires those drawables - so a Match after a reload
- *   merges at the bar the way Accept on the row does.
+ *                                            stand: a lost binding the read files offer no unbound candidate for falls back to its standing
+ *                                            proposal when that names a layer bound only to fresh, untouched drawables (a reload minted them
+ *                                            for the re-created layer), and taking it retires those drawables - so a Match after a reload
+ *                                            merges at the bar the way Accept on the row does.
  */
 class MatchArtworkRequest(
 	val entries: List<ReloadEntry>,
@@ -100,7 +96,7 @@ class MatchArtworkRequest(
  * @property String?                contentHash The whole-file content hash of the bytes [art] came from.
  * @property SourceArtImportOptions options     The threshold and margin a re-born quad uses.
  * @property Float                  threshold   The confidence, 0..1, at or above which a binding the new
- *   file does not resolve by key takes its best candidate among the file's layers in the same step.
+ *                                              file does not resolve by key takes its best candidate among the file's layers in the same step.
  */
 class ReplaceArtworkRequest(
 	val sourceId: ArtSourceId,
@@ -148,7 +144,7 @@ private sealed interface MatchOutcome {
 	 *
 	 * @property PuppetModel       model         The base with the delta applied and packed.
 	 * @property PuppetTextures?   textures      The pages the pack composed, index-parallel to the model's, or
-	 *   null when nothing was packed and the pages stand as they are.
+	 *                                           null when nothing was packed and the pages stand as they are.
 	 * @property Map               decodedByTile The new tiles' pixels, for the raster store.
 	 * @property List              notices       The planner's notes plus every new tile the pack left unplaced.
 	 * @property List              outgrown      Drawables whose kept mesh no longer covers the new art.
@@ -190,9 +186,7 @@ internal fun matchThresholdOf(parameters: List<OperatorParameter>, fallback: Flo
 	(parameters.floatValue(MatchParameterKeys.THRESHOLD, fallback * 100f) / 100f).coerceIn(0f, 1f)
 
 /**
- * Scores [sourceId]'s unresolved bindings against [art]: the model's inventory refreshed against the
- * read art (so a file never reloaded still scores), the tiles' pixels and the art's layers handed
- * to the matcher - the one scorer the reload planner runs before it mints.
+ * Scores [sourceId]'s unresolved bindings against [art] using [InventoryLayerMatcher].
  *
  * @param PuppetModel          model      The model as it stands.
  * @param ArtSourceId          sourceId   The file.
@@ -291,9 +285,7 @@ private fun matchOutcome(
 		val retire = acceptedByLostKey.values.flatMapTo(HashSet()) { candidateKey -> retirable[candidateKey].orEmpty() }
 		val plan =
 			ArtworkReloadPlanner.planMatches(model, entry.sourceId, entry.art, accepted, options, tileRaster, entry.contentHash, inventory = entry.inventory, lastModified = entry.lastModified, retire = retire)
-		// A confident match the plan could not pull - its layer has no art this read can give, as a layer no tile
-		// binds has none when the file is read from the document's own tiles - stays a suggestion for its row
-		// rather than vanishing from both the step and the review.
+		// Keep unpullable confident matches in the review list instead of dropping them.
 		val rebound = plan?.reload?.replacedTiles?.mapTo(HashSet()) { replaced -> replaced.oldId }.orEmpty()
 
 		for ((tileId, _) in accepted) {
@@ -479,16 +471,12 @@ private inline fun packMatched(
 }
 
 /**
- * Matches the document's unresolved bindings to the layers the matcher is confident about as ONE
- * undo step registered on the strip, and publishes the suggestions it did not apply, even when
- * nothing was confident enough for a step.
- *
- * Runs on the UI thread; the scoring, planning, and pack hop to the default dispatcher.  Planned
- * against the model current at the start, so any edit landing meanwhile supersedes it.
+ * Matches confident unresolved bindings as one undo step registered on the strip, and publishes
+ * remaining suggestions even when nothing qualifies.
  *
  * @param AtlasRepackHost     host    The session, art, resolver, scope, and shell callbacks.
  * @param MatchArtworkRequest request The files as read and the threshold.
- * @param String?             areaId  The area the strip shows in, or null.
+ * @param String?             areaId  The area where the strip shows, or null.
  * @param Function            publish Takes the suggestions for the review chips.
  * @return Boolean Whether a step landed.
  */
@@ -503,8 +491,7 @@ suspend fun runMatchArtwork(host: AtlasRepackHost, request: MatchArtworkRequest,
 	if (!landMatch(host, "match artwork", modelAtStart, outcome, publish) { model -> session.commitArtworkMatched(outcome.appliedChange<DocumentChange.MatchArtwork>(), model) }) {
 		if (outcome is MatchOutcome.NothingApplied) {
 			UmamoLog.info("match artwork: nothing was rebound at ${percentOf(request.threshold)}% across ${request.entries.size} file(s); ${outcome.suggestions.size} suggestion(s) published")
-			// No suggestion at all means no candidate was left to score - every layer is bound to rig
-			// work - which is a different thing to tell a person than a bar nothing reached.
+			// Empty suggestions means no unbound candidates remain, distinct from a bar nothing reached.
 			session.emitNotice(if (outcome.suggestions.isEmpty()) "notice.match.noCandidates" else "notice.match.nothing", NoticePlacement.StatusBar)
 		}
 
@@ -522,8 +509,7 @@ suspend fun runMatchArtwork(host: AtlasRepackHost, request: MatchArtworkRequest,
 }
 
 /**
- * Re-scores the match for an adjustment of the strip: the record's threshold and import rows over the
- * record's base model with the SAME read files, landed over the operation's own step.
+ * Re-scores the match from [record]'s adjusted strip parameters using the same read files.
  *
  * @param AtlasRepackHost     host    The session, resolver, and shell callbacks the first run had.
  * @param AdjustableOperation record  The record with the adjusted parameters.
@@ -591,13 +577,12 @@ private suspend fun adjustMatch(
 }
 
 /**
- * Repoints one artwork record at another file as ONE undo step, registered on the strip with the
- * threshold row ahead of the import rows, and publishes the suggestions for whatever the new file
- * resolved neither by key nor by a confident match.
+ * Repoints one artwork record at another file as one undo step, registers it on the strip, and
+ * publishes suggestions for bindings left unresolved.
  *
  * @param AtlasRepackHost       host    The session, art, resolver, scope, and shell callbacks.
  * @param ReplaceArtworkRequest request The record and the new file.
- * @param String?               areaId  The area the strip shows in, or null.
+ * @param String?               areaId  The area where the strip shows, or null.
  * @param Function              publish Takes the suggestions for the review chips.
  * @return Boolean Whether the step landed.
  */

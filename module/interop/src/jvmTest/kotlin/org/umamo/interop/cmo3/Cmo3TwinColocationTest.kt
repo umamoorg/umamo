@@ -28,9 +28,8 @@ import kotlin.test.assertSame
 import kotlin.test.assertTrue
 
 /**
- * Pins the twin co-location prepass: baked twins over one atlas slot reach the image chain with ONE canvas
- * mesh - the shape every official file has - so a MOC3-origin conversion keeps its own pages and shares one
- * material per slot rather than copying the patch onto a page of its own.
+ * Verifies twin co-location: baked twins over one atlas slot share a single canvas mesh so MOC3-origin
+ * conversions keep their pages and share one material per slot.
  */
 class Cmo3TwinColocationTest {
 	private val pageSize = 32

@@ -29,22 +29,19 @@ enum class DeformerRole {
 }
 
 /**
- * The deformers the 2D viewport draws over the art, each in its role, and the sizes it draws them at: a warp as its
- * lattice, a rotation as a bone.  The roles only name the deformers: the renderer reads each one's shape from the pose
- * it is drawing, so a deformer follows its art through every pose without a new value, and the clicks that read the
- * same pose land on what is drawn.
+ * Deformers drawn over the art in the 2D viewport, paired with display sizes and pending/envelope flags.
  *
- * An [DeformerRole.Idle] deformer draws only in a frame that shows every deformer of its kind
- * ([org.umamo.render.FrameOverlays.allLattices], [org.umamo.render.FrameOverlays.allBones]); a selected or active one
- * draws in every frame that draws the mesh overlay.
+ * [DeformerRole.Idle] entries draw only when [org.umamo.render.FrameOverlays.allLattices] or
+ * [org.umamo.render.FrameOverlays.allBones] is enabled; selected and active entries draw whenever the mesh overlay
+ * is enabled.
  *
  * @property Map<DeformerId, DeformerRole>     roles      The deformers to draw, each in its role.  One the pose hides is left
- *   out.
+ *                                                        out.
  * @property MeshOverlaySizes                  sizes      The dot radius and the line width, in display pixels.
  * @property Set<DeformerId>                   pendingIds The deformers posed in Pose mode and not yet keyed, a warp's lattice or a
- *   bone's pivot, each drawn in its kind's pending color whatever its role.
+ *                                                        bone's pivot, each drawn in its kind's pending color whatever its role.
  * @property Map<DeformerId, BoneEnvelopeView> envelopes  The bones whose envelope to draw, which need not be in [roles]: the
- *   Edit cage draws a bone being edited.
+ *                                                        Edit cage draws a bone being edited.
  */
 class DeformerOverlay(
 	val roles: Map<DeformerId, DeformerRole>,
@@ -84,9 +81,9 @@ sealed interface DeformerPoints {
  * @property IntArray   edgeEndpoints The edges as index pairs into [positions].
  * @property Int        dotCount      How many points, from the first, draw a dot and pick as a point.
  * @property IntArray   fillTriangles The filled triangles as index triples into [positions]: a bone's body.  Empty
- *   for a shape that never fills, as a lattice is.
+ *                                    for a shape that never fills, as a lattice is.
  * @property Float?     dotSpacing    How far apart the dotted points sit, in world units, for a shape whose dots shrink at
- *   low zoom to stay apart, as a lattice's do ([pointSpacing]); null for dots that keep their size, a bone's.
+ *                                    low zoom to stay apart, as a lattice's do ([pointSpacing]); null for dots that keep their size, a bone's.
  */
 class DeformerShape(
 	val positions: FloatArray,
@@ -132,13 +129,8 @@ internal fun deformerPointsOf(
 }
 
 /**
- * The deformer layer the renderer draws: a direct overlay of kind [MeshOverlayKind.Deformers] holding each deformer
- * [overlay] lists that [points] holds, in model order, each styled by its kind, role, and pending mark
- * ([MeshStyle.Lattice], [MeshStyle.Bone]) and drawn in its role's shape ([DeformerPoints.shapeFor]).  Null when none
- * of them is drawn.
- *
- * [previous] is handed back whole when nothing in it changed, and each mesh value in it is reused while its style
- * and shape hold, so a frame over an unchanged pose and selection uploads nothing.
+ * Builds the [MeshOverlayKind.Deformers] layer for the posed deformers in [overlay], reusing unchanged instances
+ * from [previous].  Returns null when nothing is drawn.
  *
  * @param DeformerOverlay                 overlay  The deformers to draw and their roles.
  * @param Map<DeformerId, DeformerPoints> points   The current pose's deformers ([deformerPointsOf]), in model order.
@@ -301,9 +293,8 @@ fun deformersDrawnIn(
 }
 
 /**
- * The shapes a frame drawing with [overlays] draws of [points]: each deformer [deformersDrawnIn] keeps, in its
- * role's shape ([DeformerPoints.shapeFor]).  What a click or a hover in that frame can land on, so a deformer picks
- * exactly where it is drawn.
+ * Returns the drawn [DeformerShape] for each visible deformer in [points], in model order, matching what clicks
+ * and hovers can hit.
  *
  * @param DeformerOverlay?                overlay  The deformers the renderer holds, or null.
  * @param Map<DeformerId, DeformerPoints> points   The current pose's deformers, in model order.

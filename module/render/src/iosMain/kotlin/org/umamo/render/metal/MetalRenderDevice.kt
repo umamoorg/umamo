@@ -21,45 +21,24 @@ import org.umamo.render.device.TextureFormat
 import org.umamo.render.device.TextureWrap
 
 /**
- * The iPadOS Metal [RenderDevice] - a STUB marking the port's entry point; nothing is implemented.
+ * Stub iPadOS Metal [RenderDevice]; nothing is implemented yet.
  *
- * Implementing this ONE interface is the whole port: `PuppetRenderer` and everything it stands on
- * (the deform eval, pose resolution, glue planning, model diff) are backend-neutral commonMain and
- * come along for free.  Kotlin/Native reaches Metal directly via `platform.Metal`; a Swift-side
- * implementation bridged through this interface works too.
- *
- * What is genuinely different from the GL device, decided up front so the port does not rediscover it:
- *  - Shaders are MSL, keyed by [RenderPipelineSpec.purpose] - the GLSL in `org.umamo.render.glsl` is a
- *    GL-family asset and none of it is reused.  The fidelity-critical piece is `deformWorld`
- *    (DeformGlsl.kt): ~200 lines whose `warpExtrap` lattice extrapolation silently breaks rig fidelity
- *    if mistranslated.  Build the MSL equivalent of `GpuDeformValidationTest` (the GPU-vs-CPU oracle;
- *    the CPU side is commonMain and already available here) BEFORE trusting the translation - and the
- *    glue equivalent of `GpuGlueValidationTest` alongside it.
- *  - [createDeformCapturePipeline] / the capture pass: Metal has no transform feedback - a compute
- *    kernel reads base positions + the delta texture and writes the store, which is naturally a
- *    `device float2*` buffer here rather than any texture.
- *  - [FrameEncoder.barrier] is a GENUINE no-op: Metal orders encoder-to-encoder resource dependencies
- *    within a command buffer itself.  Correct, not a stub - do not add a wait.
- *  - Blend is baked into the MTLRenderPipelineState per [RenderPipelineSpec] (the API is already shaped
- *    for that); `LoadAction`/`StoreAction` map 1:1 onto MTLRenderPassDescriptor and are real wins on a
- *    tile-based GPU (the grid pass is DontCare - the tile is never fetched).
- *  - [readPixels] returns TOP row first per the API contract.  Metal's origin is already top-left, so
- *    unlike the GL device there is NO row flip here.
- *  - Two conventions inside the shaders are CONTENT, not backend, and must be kept verbatim in MSL:
- *    `deformWorld`'s final Y negation (the CMO3 Y-down → Umamo Y-up format convention) and the atlas
- *    page quad's V-flip (Y-up display vs top-first atlas rows).  "Correcting" either for Metal's
- *    texture origin inverts the rig or the page.
- *  - The mask pass and the main pass must share one screen-space convention (the fragment position the
- *    coverage lookup divides by viewport size) - self-consistent per backend, silently wrong if only
- *    one pass is flipped.  Worst on masked warp meshes, which draw twice.
- *  - The uniform structs ([org.umamo.render.device.DeformUniforms] etc.) are MUTABLE AND REUSED per
- *    draw: marshal every field before returning (`setVertexBytes` copies, so that is natural) and
- *    never retain the instance.
- *
- * The mesh overlay (the Edit-mode wireframe, dots, and fills) is five more pipelines, instanced over a
- * deformed-position store of its own: on this backend the per-instance index, flag, and weight buffers go through
- * per-instance buffers (stepFunction perInstance), the corner from [[vertex_id]] and the primitive from
- * [[instance_id]].
+ * Key differences from the OpenGL backend:
+ *  - Shaders are MSL keyed by [RenderPipelineSpec.purpose], and `deformWorld` (especially `warpExtrap`)
+ *    needs an MSL equivalent of `GpuDeformValidationTest` and `GpuGlueValidationTest`.
+ *  - [createDeformCapturePipeline] uses a compute kernel writing a `device float2*` buffer instead of
+ *    transform feedback.
+ *  - [FrameEncoder.barrier] is a genuine no-op because Metal orders encoder dependencies within a
+ *    command buffer.
+ *  - Blend state is baked into `MTLRenderPipelineState`; `LoadAction` and `StoreAction` map directly
+ *    to `MTLRenderPassDescriptor`.
+ *  - [readPixels] returns top row first with no row flip because Metal's origin is already top-left.
+ *  - Keep `deformWorld`'s final Y negation and the atlas quad V-flip verbatim; both are content
+ *    conventions, not backend origin flips.
+ *  - The mask pass and main pass must share one screen-space convention for coverage lookup.
+ *  - Uniform structs are mutable and reused per draw; copy all fields before returning (`setVertexBytes`).
+ *  - Mesh overlay pipelines are instanced over a deformed-position store using per-instance buffers,
+ *    with corner from `[[vertex_id]]` and primitive from `[[instance_id]]`.
  */
 class MetalRenderDevice : RenderDevice {
 	override fun createTexture(

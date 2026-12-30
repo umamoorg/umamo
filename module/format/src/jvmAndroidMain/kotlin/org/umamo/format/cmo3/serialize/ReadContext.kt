@@ -36,7 +36,7 @@ internal class ReadContext(
 		slots(owner, tag).add(ChildSlot.KnownField(propertyName))
 
 	/**
-	 * Records, in document order, a child of [owner] the [tag] serializer did not recognise.
+	 * Records, in document order, a child of [owner] the [tag] serializer did not recognize.
 	 *
 	 * @param Any     owner   The object the record is kept for.
 	 * @param String  tag     The class level of the owner, by tag.
@@ -65,8 +65,8 @@ internal class ReadContext(
 	}
 
 	/**
-	 * Materializes the value for [element]: null marker, a resolved xs.ref, or a freshly
-	 * created+populated value via the tag's serializer.
+	 * Materializes the value for [element]: null marker, resolved xs.ref, or a freshly
+	 * created and populated value via the tag's serializer.
 	 *
 	 * @param Element element The source element.
 	 * @return Any? The created value.
@@ -88,9 +88,7 @@ internal class ReadContext(
 			return VerbatimNode(element.clone() as Element)
 		}
 
-		// A typed serializer may still fail on evolved/unknown content (e.g. a newer enum constant,
-		// an added field, a missing no-arg constructor).  Fall back to verbatim + report, so format
-		// evolution never crashes or loses data - it just isn't typed yet.
+		// Fall back to verbatim and report when a typed serializer fails on unknown or evolved content.
 		return try {
 			val instance = serializer.createInstance(element, this) ?: return null
 			element.getAttributeValue(ATTR_ID)?.let { references[it] = instance }

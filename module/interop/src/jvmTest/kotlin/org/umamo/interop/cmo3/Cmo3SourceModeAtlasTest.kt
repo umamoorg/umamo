@@ -23,16 +23,10 @@ import kotlin.test.Test
 import kotlin.test.assertTrue
 
 /**
- * A model saved in source-layer display is read onto the atlas pages the file carries.
+ * Verifies CMO3 files saved in source-layer display still map placed drawables onto the file's atlas
+ * pages, matching the corresponding tile rasters through each placement.
  *
- * The editor keeps a model's atlas whichever display it was saved in; saved in source-layer display, its
- * drawables' textures name model images instead, and nothing a drawable samples names the page.  Umamo
- * still reads every placed tile's drawable onto that page, so its atlas display is the editor's atlas.
- * For every such corpus save: the coordinates address pages, every placed drawable is shown from its
- * tile's page image byte for byte, and the page at a drawable's coordinates shows what its tile's raster
- * shows at the same point through the placement - the atlas display and the source display agree.
- *
- * Gated on `cmo3.probe`; skips by assumption when no corpus save is of this shape.
+ * Gated on `cmo3.probe`; skips when no sample has this shape.
  */
 class Cmo3SourceModeAtlasTest {
 	private companion object {

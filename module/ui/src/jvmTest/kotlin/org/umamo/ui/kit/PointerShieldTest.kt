@@ -41,8 +41,7 @@ private val OFF_BUTTON = Offset(75f, 75f)
 private class Landings(var surfacePresses: Int = 0, var buttonClicks: Int = 0)
 
 /**
- * The pointer shield: blocking, its own controls answer the pointer and the space between them keeps it
- * from the surface beneath; passing through, the surface gets every press and the controls stay inert.
+ * Tests [PointerShield] blocking and pass-through behavior.
  */
 class PointerShieldTest {
 	/**

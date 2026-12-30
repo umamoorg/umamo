@@ -45,12 +45,8 @@ import kotlin.test.assertNull
 import kotlin.test.assertSame
 
 /**
- * Pins which deformers the 2D viewport is told to draw, a warp as its lattice and a rotation as a bone, and in which
- * role: every shown one in Object and Pose mode, the active one active and the other selected ones selected, none
- * in Edit mode, nothing for a hidden deformer or one in a hidden part, a posed warp left to the session's cage, and
- * none an armed deformer pick would refuse unless it is selected; and a publish only when that answer changes, so an
- * edit that leaves the roles as they were publishes nothing.  Beside them, whose envelope it draws: the selected bones'
- * over the art and the edited bones' in Edit mode while some area shows envelopes, and one being changed always.
+ * Tests which deformers and bone envelopes the 2D viewport publishes across modes, visibility, pick filters,
+ * pending poses, and drag previews, including skipping redundant publishes.
  */
 @OptIn(ExperimentalCoroutinesApi::class)
 class DeformerOverlayPublishTest {

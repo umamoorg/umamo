@@ -130,8 +130,7 @@ private fun putParameterKeyRuns(
 		return
 	}
 
-	// Section 103 holds offsets into KEY_POSITIONS relative to its start, so seed the cursor
-	// at regionStart rather than 0.
+	// Section 103 offsets are relative to the start of KEY_POSITIONS.
 	var cursor = regionStart
 	val starts =
 		counts.map { count ->

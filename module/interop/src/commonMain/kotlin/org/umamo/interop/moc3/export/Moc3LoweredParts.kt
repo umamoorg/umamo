@@ -8,10 +8,10 @@ import org.umamo.runtime.model.PartId
 import org.umamo.format.moc3.model.Part as MocPart
 
 /**
- * The lowered parts, plus the keyform bundles the offscreen lowering has to reuse.
+ * Lowered part records and the keyform bundles reused by offscreen lowering.
  *
- * @property List<MocPart> records          The part records, in file order.
- * @property Map           keyformsByPartId Each part's bundle, for the offscreen lowering.
+ * @property List<MocPart>                    records          The part records in file order.
+ * @property Map<PartId, Moc3ObjectKeyforms?> keyformsByPartId Each part's bundle for offscreen lowering.
  */
 internal class Moc3LoweredParts(
 	val records: List<MocPart>,
@@ -21,17 +21,14 @@ internal class Moc3LoweredParts(
 /**
  * Lowers every exportable part into a MOC3 part record.
  *
- * An offscreen's keyforms ride its OWNER PART'S grid - Σ of the owner grid sizes is CountInfo 36 - so
- * the part's bundle is built once here and handed back for the offscreen lowering to read.  Building it
- * twice would let the two disagree about the grid an offscreen is indexed against; RETURNING it rather
- * than writing it into shared state is what makes lowering offscreens first a compile error instead of
- * a silently empty map.
+ * Returns each part's keyform bundle because offscreens share their owner part's grid
+ * (sum of owner grid sizes is CountInfo 36).
  *
  * @param Moc3ExportContext context    The export's derived state.
- * @param Moc3KeyformPool   pool       Interned into: every part claims a binding index here.
- * @param Moc3ExportIds     ids        Claimed from: each part's written id.
- * @param Moc3ExportNotices noticeSink Appended to: channel demotions.
- * @return Moc3LoweredParts The records and their bundles.
+ * @param Moc3KeyformPool   pool       Pool to intern binding indices into.
+ * @param Moc3ExportIds     ids        Id allocator for part ids.
+ * @param Moc3ExportNotices noticeSink Sink for channel demotions.
+ * @return Moc3LoweredParts The lowered records and their bundles.
  */
 internal fun lowerParts(
 	context: Moc3ExportContext,
@@ -43,8 +40,7 @@ internal fun lowerParts(
 	val partKeyformsById = HashMap<PartId, Moc3ObjectKeyforms?>()
 	val records =
 		plan.parts.map { part ->
-			// An isolated part's composite channels ride the same cells as its draw order, so they are
-			// bundled together; a non-isolated part has no composite to key.
+			// Isolated parts store composite channels alongside draw order on the same grid.
 			val compositeChannels =
 				if (context.offscreensEnabled && part.isIsolated) {
 					renderChannels(context.colorsEnabled)
@@ -80,7 +76,7 @@ internal fun lowerParts(
 			MocPart(
 				id = ids.partId(part.id),
 				parentPartIndex = plan.partIndex(context.partParentById[part.id]),
-				// A static part points at binding 0, which is what the import's `> 0` static test expects.
+				// Static parts use binding index 0, matching the import's > 0 check.
 				keyformBindingIndex = if (cellCount > 1) keyforms!!.bindingIndex else 0,
 				drawOrderKeyforms =
 					FloatArray(maxOf(cellCount, 1)) { cellIndex ->

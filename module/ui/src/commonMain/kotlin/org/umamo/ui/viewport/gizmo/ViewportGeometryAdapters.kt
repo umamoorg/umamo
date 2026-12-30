@@ -11,11 +11,8 @@ import org.umamo.render.pick.worldToScreenX
 import org.umamo.render.pick.worldToScreenY
 
 /*
- * Compose-typed adapters over the pure screen-space geometry in :render's ScreenSpacePick.kt: the
- * overlays speak Offset / IntSize / MeshElement, the geometry speaks plain floats and ordinals, and
- * this file is the only place the two meet.  Every function here is a thin projection or an
- * ordinal-to-element mapping - the actual math lives (and is tested) in :render, where the UV editor
- * reuses it through its own camera.
+ * Compose-typed adapters over the pure screen-space picking math in :render's ScreenSpacePick.kt.
+ * Converts between Offset / IntSize / MeshElement and plain floats / ordinals.
  */
 
 /** Pointer distance (px) within which a click selects a vertex or an edge. */
@@ -146,7 +143,7 @@ internal fun verticesInBox(positions: FloatArray, cornerA: Offset, cornerB: Offs
 		.withoutExcluded(excluded)
 
 /**
- * The set of edges fully enclosed by the box (both endpoints inside) - Blender's edge box-select rule.
+ * The set of edges fully enclosed by the box (both endpoints inside).
  *
  * @param FloatArray             positions The interleaved world posed positions.
  * @param List<MeshElement.Edge> edges     The mesh's unique edges.

@@ -156,8 +156,8 @@ internal fun alphaBlendOfPacked(packed: Int): AlphaBlendMode =
 	}
 
 /**
- * The LEGACY 2-bit constant-flag encoding of [mode] - the only blend a moc below v6 can express, so a
- * 5.3+ mode falls back to its nearest pre-5.3 ancestor ([nearestLegacyBlendMode]).
+ * The legacy 2-bit constant-flag encoding of [mode].  Pre-v6 MOC3 files have no packed blend
+ * section, so 5.3+ modes fall back to [nearestLegacyBlendMode].
  *
  * @param BlendMode mode The runtime blend mode.
  * @return Int The constant-flag bits (0 for Normal).
@@ -170,11 +170,8 @@ internal fun legacyBlendFlagOf(mode: BlendMode): Int =
 	}
 
 /**
- * The pre-5.3 mode [mode] degrades to when the target version cannot carry it.
- *
- * The same nearest-ancestor rule [legacyBlendFlagOf] encodes, as a runtime mode rather than as flag
- * bits, so a version downgrade rewrites the MODEL to what the file will actually say instead of
- * leaving the two to disagree about what "additive" means.
+ * The nearest pre-5.3 mode that [mode] degrades to when the target version cannot represent it.
+ * Matches [legacyBlendFlagOf] so downgrades rewrite the model to match what the file stores.
  *
  * @param BlendMode mode The authored blend mode.
  * @return BlendMode The nearest mode a pre-5.3 runtime understands.
@@ -195,11 +192,9 @@ internal fun nearestLegacyBlendMode(mode: BlendMode): BlendMode =
 	}
 
 /**
- * The constant-flag bits of [mode] when the pair names the mode EXACTLY, else 0.
- *
- * This is the ECHO a moc 6 offscreen's flag byte carries beside its authoritative packed blend - every
- * corpus offscreen sets the bit for colorMode 1 or 2 and clears it for every other mode - so it never
- * approximates; [legacyBlendFlagOf] is the approximating form, for a DOWNGRADE with no packed section.
+ * The constant-flag bits of [mode] when the pair matches exactly, else 0.  Used for the echo flag
+ * byte alongside the authoritative packed blend in MOC3 v6 offscreens; use [legacyBlendFlagOf]
+ * when approximating for older versions without a packed section.
  *
  * @param BlendMode mode The runtime blend mode.
  * @return Int The constant-flag bits (0 unless the mode is exactly additive- or multiply-premultiplied).
@@ -212,11 +207,8 @@ internal fun exactLegacyBlendFlagOf(mode: BlendMode): Int =
 	}
 
 /**
- * Packs [color] and [alpha] into the MOC3 v6 blend int (sections 153 / 157).
- *
- * The exact inverse of [colorBlendOfPacked] and [alphaBlendOfPacked], written as the same ordinal
- * tables read backwards so a mode added to one direction is a compile error in the other rather than a
- * silently unpackable value.
+ * Packs [color] and [alpha] into the MOC3 v6 blend int (sections 153/157).  Exhaustive inverse
+ * of [colorBlendOfPacked] and [alphaBlendOfPacked].
  *
  * @param BlendMode      color The runtime color blend mode.
  * @param AlphaBlendMode alpha The runtime alpha blend mode.

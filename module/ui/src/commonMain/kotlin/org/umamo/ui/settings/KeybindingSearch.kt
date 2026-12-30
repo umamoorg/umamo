@@ -38,8 +38,7 @@ internal fun KeybindingSearch.isActive(): Boolean =
  *
  * @property String commandId  The command's id.
  * @property String title      The command's localized name.
- * @property List   bindLabels The text each of the command's chips shows, its chords' and its MIDI controls', or
- *   "Unbound" alone for a command with none, so a search for what any of its chips says finds the row.
+ * @property List   bindLabels Labels for each chord and MIDI chip (or "Unbound" when none).
  */
 internal class KeybindingSearchRow(val commandId: String, val title: String, val bindLabels: List<String>)
 
@@ -51,7 +50,7 @@ internal class KeybindingSearchRow(val commandId: String, val title: String, val
  * @param List             rows            The card's rows, in order.
  * @param KeybindingSearch search          The current search.
  * @param String?          firingCommandId The command a recorded press runs (what dispatch resolves it to), or null when it
- *   runs none; read only for a recorded search.
+ *                                         runs none; read only for a recorded search.
  * @return SectionVisibility Whether the card shows and which rows to draw.
  */
 internal fun keybindingCardVisibility(title: String, rows: List<KeybindingSearchRow>, search: KeybindingSearch, firingCommandId: String?): SectionVisibility =

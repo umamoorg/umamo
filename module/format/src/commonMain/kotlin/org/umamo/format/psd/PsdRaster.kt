@@ -7,19 +7,15 @@ package org.umamo.format.psd
 import org.umamo.format.art.LayerBounds
 import org.umamo.format.art.LayerRaster
 import org.umamo.format.binary.inflateZlib
+import org.umamo.format.clip.ClipRaster
 
 /**
  * Decodes one PSD layer's channel image data into a straight-alpha RGBA8888 [LayerRaster].
  *
- * A pure-Kotlin pixel decoder, needed because TwelveMonkeys / javax.imageio is absent on Android.
- * A layer's pixels are stored as separate channel planes (R, G, B, alpha, …), each independently
- * compressed; this object decompresses each plane, reduces it to 8 bits, and interleaves them to
- * RGBA cropped to the layer bounds.
- * A raster layer mask (channel -2, and -3 beside a vector mask) is decoded at its own rectangle
- * and multiplied into the alpha, so the raster is the layer as the artist sees it - the same
- * baking the CLIP reader applies.  Supported: 8/16-bit RGB(A) and Grayscale, Indexed-color, and
- * 1-bit Bitmap.  CMYK, Lab, Multichannel, Duotone, and 32-bit float are rejected by
- * [PsdReader] before reaching here.
+ * Decompresses each planar channel (color, alpha, and raster masks -2 and -3), reduces it to
+ * 8 bits, interleaves to RGBA cropped to the layer bounds, and multiplies enabled masks into alpha.
+ * Supports 8/16-bit RGB(A) and Grayscale, Indexed-color, and 1-bit Bitmap.  [PsdReader] rejects
+ * CMYK, Lab, Multichannel, Duotone, and 32-bit float before calling here.
  *
  * @see <a href="https://docs.umamo.org/format/PSD.md">PSD.md §4 Channel image data</a>
  */
@@ -118,9 +114,8 @@ internal object PsdRaster {
 		val plane = maskPlane.plane
 		val maskWidth = mask.bounds.width
 		val maskHeight = mask.bounds.height
-		// The mask rectangle's origin in LAYER pixel coordinates.  The rectangle is canvas-placed whatever
-		// its relative-to-layer flag says (see [PsdLayerMask]); offsetting by the layer as the flag
-		// suggests would throw every mask clear of its layer.
+		// Mask origin in layer pixel coordinates.  The rectangle is always canvas-placed regardless
+		// of the relative-to-layer flag (see [PsdLayerMask]).
 		val originX = mask.bounds.left - layerBounds.left
 		val originY = mask.bounds.top - layerBounds.top
 
@@ -335,9 +330,7 @@ internal object PsdRaster {
 	/**
 	 * Inflates a zlib stream of [length] bytes at [offset] into a buffer of [expected] bytes.
 	 *
-	 * PSD ZIP channels are standard zlib streams (header + Adler-32), so the shared platform bridge
-	 * decodes them.  A short or malformed stream yields a partially filled (zero-padded) buffer rather
-	 * than throwing, mirroring [org.umamo.format.clip.ClipRaster].
+	 * A short or malformed stream returns a zero-padded partial buffer, matching [ClipRaster].
 	 *
 	 * @param ByteArray bytes    The buffer holding the compressed stream.
 	 * @param Int       offset   Offset of the zlib stream.
@@ -352,7 +345,7 @@ internal object PsdRaster {
 			return inflated
 		}
 
-		// A short stream leaves the rest zero-filled; the layer is best-effort rather than a hard failure.
+		// Zero-fill the remainder on a short stream so decoding degrades gracefully.
 		val out = ByteArray(expected)
 		inflated.copyInto(out, 0, 0, minOf(inflated.size, expected))
 

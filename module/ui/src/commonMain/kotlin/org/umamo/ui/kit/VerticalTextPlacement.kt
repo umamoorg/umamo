@@ -335,7 +335,7 @@ internal fun verticalSegmentsOf(text: String): List<VerticalSegment> {
  *
  * @property VerticalSegment segment           The segment measured.
  * @property FloatArray      clusterEndLengths The distance from the segment's start to the end of each of its
- *   clusters, in px, ascending; the last is the segment's length.
+ *                                             clusters, in px, ascending; the last is the segment's length.
  * @property Float           crossExtent       The segment's extent across the column, in px.
  */
 internal class MeasuredSegment(
@@ -363,7 +363,7 @@ internal class EllipsisMetrics(
  *
  * @property Int   segmentIndex     The segment's index in the measured list.
  * @property Int   keptClusterCount How many of its clusters are kept; fewer than all only for the segment a cut
- *   falls inside.
+ *                                  falls inside.
  * @property Float alongOffset      Its start down the column, in px.
  * @property Float length           Its kept length down the column, in px.
  * @property Float crossOffset      Its offset across the column, in px, centering it in the thickness.
@@ -380,7 +380,7 @@ internal class SegmentPlacement(
  * Where the ellipsis lands after a cut.
  *
  * @property GlyphOrientation orientation Which ellipsis it is: lying on its side after rotated text, standing
- *   upright (the vertical ellipsis) after upright text.
+ *                                        upright (the vertical ellipsis) after upright text.
  * @property Float            alongOffset Its start down the column, in px.
  * @property Float            length      Its length down the column, in px.
  * @property Float            crossOffset Its offset across the column, in px.
@@ -400,7 +400,7 @@ internal class EllipsisPlacement(
  * @property Boolean            truncated Whether the label was cut short.
  * @property List               segments  The kept segments, top to bottom.
  * @property EllipsisPlacement? ellipsis  The ellipsis after a cut, or null when the label was not cut (or not
- *   even the ellipsis fit).
+ *                                        even the ellipsis fit).
  */
 internal class VerticalTextPlacement(
 	val thickness: Float,
@@ -435,7 +435,7 @@ private class CutPoint(
  * @param EllipsisMetrics rotatedEllipsis  The ellipsis that follows rotated text.
  * @param EllipsisMetrics uprightEllipsis  The ellipsis that follows upright text.
  * @param Float           minimumThickness The narrowest the column may be, in px: the line height, so labels in one
- *   style share one width whatever their script.
+ *                                         style share one width whatever their script.
  * @param Float           maxLength        The longest the column may be, in px; positive infinity for no limit.
  * @return VerticalTextPlacement The laid-out label.
  */

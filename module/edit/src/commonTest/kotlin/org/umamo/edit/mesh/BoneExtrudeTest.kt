@@ -31,13 +31,8 @@ import kotlin.test.assertSame
 import kotlin.test.assertTrue
 
 /**
- * Pins Extrude over a bone Edit session: a selected tail, or a whole bone, grows a child that starts on the tail; a
- * head selected alone grows a sibling that starts on the head, unless it shares its joint with a selected tail; the
- * new bone is named after its source, has one keyform and no length, joins the session with its tail alone selected,
- * and a Grab is latched to pull that tail out.  The extrude is one step, which the Grab's move lands on, and it is
- * taken back whole, with nothing kept to redo, when the Grab ends with no step recorded: cancelled, ended by an undo
- * or a mode switch, or replaced by another tool.  Only a Grab carries the pull on.  The strip adjusts that one step,
- * and a cancelled extrude gives the step before it its strip back.
+ * Tests Extrude in a bone Edit session: creating child or sibling bones, latching the follow-up Grab,
+ * folding the move into one undo step, and rolling back when the Grab ends without recording a step.
  */
 class BoneExtrudeTest {
 	private val spine = PoseBoneTestRig.spine

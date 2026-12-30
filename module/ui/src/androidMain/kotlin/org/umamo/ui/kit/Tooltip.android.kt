@@ -5,11 +5,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 
 /**
- * Touch tooltip: touch input has no hover, so the content renders unchanged - only the caller's layout
- * [modifier] is carried through.  A long-press tooltip using [TooltipCard] will land with the Android
- * target, at which point [text] starts being used.
+ * Renders [content] inside a wrapper [Box] with [modifier].  Touch input has no hover state,
+ * so [text] is currently unused on Android.
  *
- * @param String   text     The tooltip label (unused until long-press tooltips land).
+ * @param String   text     The tooltip label (unused on Android).
  * @param Modifier modifier The layout modifier, applied to the wrapper.
  * @param Function content  The control the tooltip describes.
  */

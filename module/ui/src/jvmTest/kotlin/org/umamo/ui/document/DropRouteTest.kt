@@ -10,10 +10,7 @@ import kotlin.test.assertIs
 import kotlin.test.assertSame
 
 /**
- * Pins what a drop MEANS, which is the whole of the decision a drop makes before any file is read: a
- * document replaces the open one, artwork is added to it, and the first file settles which of the two the
- * gesture was.  Everything the chosen way cannot use has to come back as ignored rather than disappear -
- * a rigger who grabbed one file too many should be able to find out.
+ * Tests [dropRouteFor] classification and [openDroppedFiles] command dispatch.
  */
 class DropRouteTest {
 	@Test
@@ -51,11 +48,7 @@ class DropRouteTest {
 		assertEquals(listOf("/rigs/Erica.uma"), route.ignored, "the gesture was an add; the document is not quietly opened instead")
 	}
 
-	/**
-	 * A file of no kind the registry claims still routes to the open, which is what puts it in front of the
-	 * loader - and the loader is what tells the rigger their file is not one Umamo reads.  Routing it to the
-	 * add would swallow it into a reader that has no alert of its own for "this is not artwork".
-	 */
+	/** Unrecognized extensions route to open so the loader reports the unsupported-file alert. */
 	@Test
 	fun anUnrecognizedFileRoutesToTheOpenSoItsFailureIsReported() {
 		val route = assertIs<DropRoute.OpenDocument>(dropRouteFor(listOf("/downloads/notes.txt", "/art/face.psd")))
@@ -93,10 +86,7 @@ class DropRouteTest {
 		assertEquals(0, refusals)
 	}
 
-	/**
-	 * Artwork dropped on a document that cannot take it is handed back to be explained: the menu row for the same
-	 * command is grayed there, and a drop has no row to read.
-	 */
+	/** Artwork dropped on a document that cannot accept it triggers the refusal callback. */
 	@Test
 	fun droppedArtworkTheDocumentCannotTakeIsHandedBack() {
 		val added = ArrayList<Any?>()

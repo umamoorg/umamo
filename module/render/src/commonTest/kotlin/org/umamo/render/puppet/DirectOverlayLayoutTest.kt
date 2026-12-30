@@ -7,9 +7,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertSame
 
 /**
- * Pins the direct overlay layout: offsets follow the overlay's mesh order over each mesh's own vertex
- * count, each placement carries the overlay's own arrays, and a mesh whose positions or triangle indices
- * disagree with it is left out without shifting what follows.
+ * Verifies [planDirectOverlayLayout] ordering, array forwarding, and skipping of mismatched meshes.
  */
 class DirectOverlayLayoutTest {
 	private val first: ElementOwner = ElementOwner.Drawable(DrawableId("first"))

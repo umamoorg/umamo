@@ -49,10 +49,8 @@ class RuntimeTargetIngestTest {
 
 	@Test
 	fun overreachingDocumentReportsItsStripDiff() {
-		// ModelWithOffscreenSDK3.3 was saved by the official editor with offscreen drawing enabled
-		// BEFORE the target was switched to SDK 3.3 - the editor keeps the out-of-target data in the
-		// file, the exact never-break behavior Umamo mirrors.  Its ingest must land on Cubism33 and
-		// the strip diff against that target must flag the offscreen use.
+		// ModelWithOffscreenSDK3.3 keeps offscreen data saved before switching target to SDK 3.3.
+		// Verify ingest lands on Cubism33 and flags the unsupported feature.
 		val puppet = importByName("ModelWithOffscreenSDK3.3.cmo3") ?: skipTest("cmo3.probe has no ModelWithOffscreenSDK3.3.cmo3; skipping strip-diff corpus test")
 		assertEquals(RuntimeTarget.Cubism33, puppet.runtimeTarget)
 		val stripDiff = puppet.unsupportedFeaturesInUse(RuntimeTarget.Cubism33)

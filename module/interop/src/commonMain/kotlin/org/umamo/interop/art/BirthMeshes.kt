@@ -14,14 +14,9 @@ import org.umamo.runtime.model.DrawableId
 import org.umamo.runtime.model.DrawableMesh
 
 /*
- * The meshes an import gives its new drawables.  Every drawable is minted with its quad; under the
- * Automatic mode the import also names it as a pending birth, and the caller meshes the pending births -
- * in parallel and with progress where it can, one after another where it cannot - and hands the meshes
- * back.  Minting never waits on the mesher, so the bridge and the reload planner stay free of threads,
- * and a layer the mesher cannot mesh simply keeps the quad it already has.
- *
- * A born mesh is an ordinary mesh: nothing remembers how it was made, so the modeler's first edit and
- * every reload after treat it exactly like one drawn by hand.
+ * Initial meshes assigned to newly imported drawables.  Every drawable starts with a quad; in
+ * Automatic mode the import also queues a pending birth so the caller can run the art mesher
+ * separately and apply the resulting meshes.  If meshing fails, the drawable keeps its quad.
  */
 
 /** How an import gives each new drawable its first mesh. */
@@ -111,9 +106,8 @@ class BirthResolution(val outcomes: Map<DrawableId, BirthOutcome>) {
  */
 object BirthMesher {
 	/**
-	 * Meshes one pending birth's art, raising the budget and then filling holes while the settings
-	 * cannot fit it.  A guard inside the mesher may throw; [outcomeOf] the answer, and catch with
-	 * [isMeshingGuardFailure].
+	 * Meshes one pending birth's art, raising the budget and filling holes as needed to fit.  Guard
+	 * failures may throw and should be caught with [isMeshingGuardFailure].
 	 *
 	 * @param PendingBirth pending The pending birth.
 	 * @return FittedArtMesh The mesher's answer.
@@ -161,9 +155,8 @@ object BirthMesher {
 	}
 
 	/**
-	 * A mesh in the raster's own pixels placed as a drawable's mesh, with the canvas positions and
-	 * art-frame texture coordinates the birth quad gives too.  The triangles keep the mesher's
-	 * orientation, which is the quad's.
+	 * Places a mesh from raster pixel coordinates into a drawable mesh with canvas positions and
+	 * art-frame UVs.
 	 *
 	 * @param PlanarTriangleMesh mesh    The mesh, raster pixels, y down.
 	 * @param PendingBirth       pending The pending birth it is for.

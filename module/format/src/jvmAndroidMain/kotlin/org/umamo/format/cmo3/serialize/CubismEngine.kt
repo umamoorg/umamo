@@ -1,9 +1,8 @@
 package org.umamo.format.cmo3.serialize
 
 /**
- * Builds a [SerializeEngine] wired with every typed Cubism subsystem implemented so far.  Tags not
- * yet modelled fall back to [VerbatimNode] (reported via [diagnostics]), so the result always reads
- * and writes a complete model losslessly - coverage simply grows over time.
+ * Builds a [SerializeEngine] wired with all typed Cubism subsystems.  Unmodeled tags fall back to
+ * [VerbatimNode] and are reported via [diagnostics].
  *
  * @param SerializeDiagnostics diagnostics Sink for unmodeled-tag reports (default no-op).
  * @return SerializeEngine The configured engine.
@@ -12,7 +11,7 @@ package org.umamo.format.cmo3.serialize
  */
 public fun cubismEngine(diagnostics: SerializeDiagnostics = SerializeDiagnostics.None): SerializeEngine {
 	val registry = SerializerRegistry()
-	// Subsystems are added here as they are typed; order is irrelevant (tag-keyed).
+	// Order is irrelevant (tag-keyed).
 	registerIdentitySubsystem(registry) // *Guid + *Id
 	registerValueTypeSubsystem(registry) // GVector2, CRect, CColor, CAffine
 	registerMeshSubsystem(registry) // CoordType, PointInTriangle, PointOnCurve, MeshPointRef

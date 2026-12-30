@@ -22,10 +22,8 @@ import kotlin.test.assertSame
 import kotlin.test.assertTrue
 
 /**
- * Pins Shift+D's duplicate over a bone Edit session: a bone with its head and its tail both selected is copied whole,
- * with its keys and its length, right after its source; copies keep the hierarchy among themselves; the copies join
- * the session and the object selection with both points selected, so the Grab that follows moves them whole; and with
- * no bone whole in the selection nothing is copied and a notice says why.
+ * Tests Shift+D duplication in a bone Edit session: copying wholly selected bones, preserving internal hierarchy,
+ * and refusing partial selections.
  */
 class EditBoneDuplicateTest {
 	private val spine = PoseBoneTestRig.spine

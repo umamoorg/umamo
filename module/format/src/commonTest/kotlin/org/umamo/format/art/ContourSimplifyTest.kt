@@ -7,9 +7,9 @@ import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 /**
- * Unit tests for the closed-ring Douglas-Peucker simplifier: epsilon-zero identity and
- * collinear collapse, the staircase collapse the 1.0 px default exists for, the under-3-points
- * fallback, the within-epsilon deviation guarantee, and determinism.
+ * Unit tests for the closed-ring Douglas-Peucker simplifier: epsilon-zero identity, collinear
+ * collapse, staircase collapse at the 1.0 px default, the under-3-points fallback, deviation
+ * bounds, and determinism.
  */
 class ContourSimplifyTest {
 	@Test

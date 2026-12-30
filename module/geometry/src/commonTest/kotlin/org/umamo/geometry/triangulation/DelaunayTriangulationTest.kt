@@ -7,9 +7,8 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 
 /**
- * The Delaunay triangulation on ordinary input: the smallest cases, random point sets checked by
- * brute force, the internal structure validated after every single insertion, independence from the
- * caller's point order, determinism, and input validation.
+ * Delaunay triangulation tests for base cases, random point sets, per-insertion structural checks,
+ * input-order independence, determinism, and input validation.
  */
 class DelaunayTriangulationTest {
 	@Test

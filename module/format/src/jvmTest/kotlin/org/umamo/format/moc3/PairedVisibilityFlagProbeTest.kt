@@ -19,34 +19,18 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 
 /**
- * Pins which half of each paired MOC3 boolean flag column carries the editor's visibility toggle,
- * by joining every corpus CMO3 against its own baked MOC3 twin.
+ * Verifies which half of each paired MOC3 boolean flag column carries visibility by joining CMO3
+ * files against their baked MOC3 twins: parts (s7, s8), deformers (s13, s14), and art meshes
+ * (s37, s38).
  *
- * Three object classes store two adjacent `Bool32` columns whose split has never been pinned:
- * parts (s7, s8), deformers (s13, s14), and art meshes (s37, s38).
+ * Only the first column of each pair ever deviates from 1 (Azxiana hides 7 of 623 deformers in
+ * s13; miku_verycursed hides 3 of 100 art meshes in s37).  The join checks `s37 == 0` implies
+ * hidden, since Cubism normally drops hidden objects on bake (e.g. EricaTamamo, modelD, miku) and
+ * twins can drift (modelE).  Deformers (Azxiana has no twin) and parts (no twin keeps a hidden
+ * part) remain inferred from the art-mesh pair.
  *
- * Only the FIRST column of each pair ever deviates from 1 - Azxiana hides 7 of 623 deformers in
- * s13, miku_verycursed hides 3 of 100 art meshes in s37 - while s14 and s38 are 1 on every object
- * of every sample.  A column that is never anything but 1 cannot be the toggle that hides things.
- *
- * The join is one-directional on purpose, because a bake normally DELETES what the editor hides:
- * across the twins, a CMO3-hidden object is simply absent from the MOC3 (EricaTamamo drops 3 art
- * meshes, modelD drops 4 plus 2 parts, miku drops 5 plus a part).  Only miku_verycursed keeps
- * them - the editor's "export invisible drawable" option - and there all 3 hidden meshes are
- * present with s37 = 0 and nothing else is.  So the provable direction is `s37 == 0` implies
- * hidden, and that is what this asserts; "hidden implies s37 == 0" is NOT assertable, both
- * because the object is usually gone and because the twins can drift (modelE hides ArtMesh153 in
- * a CMO3 saved after its bake, so the MOC3 still has it visible).
- *
- * Two things stay deliberately unpinned.  Deformers: Azxiana is the only sample with an s13
- * deviation and it has no CMO3 twin, so s13 = visible is an inference from the art-mesh pair's
- * proven shape, not a join result.  Parts: no twin keeps a hidden part, so s7 and s8 are both
- * all-1 and nothing distinguishes which is `visible_artmeshes` and which is `visible_deformers`.
- *
- * NOTE for the export: the drop-on-bake behavior above is the official editor's default, and an
- * Umamo export makes it a choice (Moc3ExportOptions' exportHiddenParts / exportHiddenDrawables in
- * :interop).  A hidden art mesh or part the export keeps, and every hidden deformer, is written out
- * with its first flag set to 0 rather than omitted.
+ * Umamo exposes dropping hidden parts/drawables via Moc3ExportOptions in :interop, and writes kept
+ * hidden objects with their first flag set to 0.
  *
  * @see <a href="https://docs.umamo.org/format/MOC3.md">MOC3.md §5.6</a>
  */
@@ -153,9 +137,7 @@ class PairedVisibilityFlagProbeTest {
 				val firstFlag = flagColumn(model, pair.firstFlagSection, count) ?: continue
 				val secondFlag = flagColumn(model, pair.secondFlagSection, count) ?: continue
 
-				// The second column has never been observed carrying anything but 1, on any object of any
-				// sample.  If a future sample breaks this, the split is genuinely more complex than
-				// "first = visible" and the docs must stop claiming otherwise.
+				// The second column is always 1 across the corpus.
 				val secondDeviations = secondFlag.count { it != 1 }
 				assertEquals(
 					0,
@@ -167,8 +149,7 @@ class PairedVisibilityFlagProbeTest {
 				val cmo3Hidden = hiddenIdsByKind.getValue(pair.label)
 				val mocIds = ids.toSet()
 
-				// The provable direction: anything the moc flags zero is hidden in the editor.  The
-				// converse does not hold - see the class docblock.
+				// One-directional: anything flagged 0 in the moc is hidden in the CMO3.
 				assertEquals(
 					emptySet(),
 					flaggedHidden - cmo3Hidden,
@@ -188,9 +169,7 @@ class PairedVisibilityFlagProbeTest {
 			}
 		}
 
-		// A join that never saw a flagged object would pass vacuously and prove nothing about the split,
-		// which is the exact failure mode a corpus gate is prone to.  miku_verycursed is the one sample
-		// that exports its hidden art meshes instead of dropping them, so the twins must reach 3 here.
+		// Guard against a vacuous pass; miku_verycursed exports its 3 hidden art meshes.
 		assertEquals(
 			3,
 			joinedDeviations,
@@ -199,13 +178,8 @@ class PairedVisibilityFlagProbeTest {
 	}
 
 	/**
-	 * Census over EVERY corpus moc, twin or not: the second column of each pair is constant 1, and the
-	 * only deviations anywhere are in the first columns.
-	 *
-	 * This is what carries the deformer half of the claim.  Azxiana is the sole sample with an s13
-	 * deviation and it has no CMO3 twin, so the join above cannot reach it; pinning the census keeps
-	 * the observation from silently evaporating, and a future sample that puts a zero in s8, s14, or
-	 * s38 fails here rather than quietly invalidating the docs.
+	 * Checks across every corpus moc that the second column of each flag pair is constant 1 and only
+	 * the first columns deviate.  Covers Azxiana's s13 deviation, which has no CMO3 twin.
 	 */
 	@Test
 	fun onlySecondFlagsAreConstantAcrossTheWholeCorpus() {
@@ -215,9 +189,7 @@ class PairedVisibilityFlagProbeTest {
 			skipTest("moc3.samples not present; skipping paired flag census")
 		}
 
-		// work/ holds our own bake outputs, excluded like every other corpus walk does.  This census
-		// pins what the EDITOR writes; including our bakes would let the export's own output vouch for
-		// the invariant it is supposed to be measured against.
+		// Exclude work/ (our own bake outputs) so only editor-written files are checked.
 		val files =
 			samplesDir
 				.walkTopDown()
@@ -258,8 +230,7 @@ class PairedVisibilityFlagProbeTest {
 			}
 		}
 
-		// Pinned: the two samples that carry a deviation at all, and how many.  Azxiana's is the only
-		// evidence that the deformer pair splits the same way the art-mesh pair provably does.
+		// Pinned corpus deviations; Azxiana is the sole evidence for the deformer pair split.
 		assertEquals(
 			mapOf(
 				"Azxiana.moc3 deformer DEFORMER_IS_VISIBLE" to 7,

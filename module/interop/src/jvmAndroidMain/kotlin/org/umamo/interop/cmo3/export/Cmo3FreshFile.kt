@@ -7,13 +7,9 @@ import org.umamo.format.cmo3.caff.CaffEntry
 import org.umamo.format.cmo3.caff.CompressOption
 
 /**
- * Assembles a complete .cmo3 byte stream for a fresh (never-read) model root, following the
- * corpus-wide container conventions (docs/format/CMO3.md §2 invariants): every entry obfuscated,
- * PNG entries RAW with an empty tag, main.xml FAST-compressed and LAST in the file table.
- *
- * The result is meant to be fed straight back through `Cmo3.read`, which returns a [Cmo3Model]
- * with normal read-side metadata - the reconcile exporter then treats the fresh graph exactly
- * like a read document.
+ * Assembles a complete `.cmo3` byte stream for a fresh model root following the container invariants
+ * in docs/format/CMO3.md §2: every entry obfuscated, PNGs raw with an empty tag, and `main.xml`
+ * fast-compressed and last.  Feed the result to [Cmo3.read] to obtain a normal [Cmo3Model].
  */
 internal object Cmo3FreshFile {
 	/** One embedded PNG entry: the unique archive path plus the raw PNG bytes. */

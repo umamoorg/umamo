@@ -63,12 +63,8 @@ import org.umamo.ui.theme.LocalUmamoTypography
 import org.umamo.ui.transform.copyVertexWeightToSelected
 
 /*
- * The Item tab's Vertex Weights panel: what the active vertex gives its parent and each vertex group it is in.
- *
- * A row names a group and holds the vertex's weight in it, to type or to scrub.  Beside the weight, one button copies
- * it to the other selected vertices and one takes the vertex out of the group.  The parent's row comes first and only
- * shows, since the parent keeps whatever the groups leave.  Setting a weight moves the others by the same rule Assign
- * follows, so while one is scrubbed the other rows move with it.
+ * Item tab Vertex Weights panel: shows the active vertex's parent share and per-group weights, with copy/remove
+ * controls.  Scrubbing previews renormalized weights live.
  */
 
 /** The decimals a weight shows, and is set to. */
@@ -145,8 +141,7 @@ internal fun VertexWeightsPanel(context: SidebarContext) {
 		}
 	}
 
-	// What the footer's commands read to say whether they apply: the active vertex and the vertices selected with it,
-	// the locks, and the weights.
+	// Observe selection, locks, and model so footer command availability updates reactively.
 	ObserveForCommands(context.meshSelection, remembered, context.puppet)
 	CommandButtonRow(LocalCommands.current.inGroup(CommandFamily.VertexWeights).map { command -> command.id }, underHeading = true)
 }

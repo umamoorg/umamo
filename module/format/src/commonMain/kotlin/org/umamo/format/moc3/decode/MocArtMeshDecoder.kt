@@ -7,12 +7,11 @@ import org.umamo.format.moc3.model.ArtMesh
 import org.umamo.format.moc3.model.ArtMeshKeyform
 
 /**
- * Decodes the drawables into [ArtMesh]es: their geometry slices and per-keyform values.
+ * Decodes drawables into [ArtMesh]es with their geometry slices and per-keyform values.
  *
- * A drawable's UVs, triangle indices, and mask indices are not addressed by any index table -
- * they are CONCATENATED per drawable in drawable order, so the decode carries a running cursor
- * per table and advances it by that drawable's own counts.  The mask cursor is the one that does
- * not start at zero: the offscreen mask entries are the block's prefix (MOC3 v6 §5.6 section 80).
+ * UVs, triangle indices, and mask indices are concatenated in drawable order, so cursors advance
+ * by each drawable's counts.  The mask block starts with the offscreen mask entries on MOC3 v6
+ * (MOC3 v6 §5.6 section 80).
  */
 internal class MocArtMeshDecoder(
 	sections: MocSections,
@@ -40,9 +39,8 @@ internal class MocArtMeshDecoder(
 	private val indexData = sections.shortArray(Section.ARTMESH_INDEX_DATA)
 
 	/**
-	 * Where the drawables' mask entries begin: the offscreen entries are the block's PREFIX and
-	 * the drawables' masks follow (pinned on Model A against the CMO3 ground truth + the runtime's
-	 * s158 addressing, which offsets from the block start).  Pre-v6 there is no prefix.
+	 * Start offset of drawable masks in the mask block: offscreen mask entries form a prefix on
+	 * MOC3 v6 (s158 addressing).  Zero on pre-v6 files.
 	 */
 	private val offscreenMaskTotal =
 		if (sections.isPresent(Section.OFFSCREEN_MASK_COUNT)) {

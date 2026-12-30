@@ -45,7 +45,7 @@ internal class Cmo3KeyformGridWeb(
 		}
 
 	/**
-	 * The forms of the CURRENT graph grid keyed by their per-parameter key values, for reuse.
+	 * The forms of the current graph grid keyed by their per-parameter key values, for reuse.
 	 *
 	 * @param Any? gridSourceField The owner's keyformGridSource.
 	 * @param Any? formsField      The owner's keyforms pool.

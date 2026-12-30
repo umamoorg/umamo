@@ -8,27 +8,22 @@ import org.umamo.render.withTexturePagesFrom
 import org.umamo.runtime.model.PuppetModel
 
 /*
- * Decides WHAT a MOC3 export writes; Moc3DocumentWriter decides where the bytes land.
+ * Decides what a MOC3 export writes; Moc3DocumentWriter writes the bytes.
  *
- * The split is what makes the rules testable: everything here is pure, so the page naming, the
- * verbatim-vs-re-encode choice, and the family's shape can be exercised from a hand-built document
- * without a picker or a filesystem.  The app layer keeps only the picker call, the write, and the
- * report.
+ * Kept pure so page naming, verbatim-vs-re-encode selection, and bundle layout can be tested
+ * without a file picker or filesystem.
  */
 
 /**
  * Builds the exported MOC3 family for [document] at the picked file name.
  *
- * @param PuppetDocument    document          The document being exported (for a MOC3 origin, its source
- *                                       manifest and page bytes).
+ * @param PuppetDocument    document          The document being exported (including source manifest
+ *                                            and page bytes for MOC3-origin documents).
  * @param PuppetModel       edited            The model to write; see [exportedModelFor].
- * @param PuppetTextures    effectiveTextures The SESSION's page set - the document's own for an
- *                                       unedited atlas, the recomposed set after a repack - so the
- *                                       written pages match what the viewport shows.
- * @param String            destinationName   The picked file's own name, which the family is named after.
- * @param Moc3ExportOptions options           What the rigger chose to include; the default is the
- *                                       options-less behavior.
- * @return Bundle The named byte arrays to write, plus the report of anything unrepresentable.
+ * @param PuppetTextures    effectiveTextures The session's page set, matching what the viewport shows.
+ * @param String            destinationName   The picked file name used to name the family.
+ * @param Moc3ExportOptions options           What to include in the export.
+ * @return Bundle The named byte arrays to write plus the report of unrepresentable items.
  */
 fun prepareMoc3Export(
 	document: PuppetDocument,
@@ -37,10 +32,9 @@ fun prepareMoc3Export(
 	destinationName: String,
 	options: Moc3ExportOptions = Moc3ExportOptions.Default,
 ): Moc3Sidecars.Bundle {
-	// The page binding comes from the decoded atlas set, not the model: a CMO3-origin document has no
-	// page index of its own (see withTexturePagesFrom).
+	// Bind page indices from the decoded atlas set because CMO3-origin models carry none.
 	val bound = withTexturePagesFrom(edited, effectiveTextures)
-	// FileKit appends the extension, so the destination's own name is the family's base name.
+	// FileKit appends the extension, so derive the family base name from the picked file name.
 	val basename = Moc3Sidecars.basenameFor(destinationName)
 	val moc3Document = document as? Moc3Document
 
@@ -51,20 +45,18 @@ fun prepareMoc3Export(
 		sidecars = exportedSidecarsFor(passThroughSidecars(moc3Document), options),
 		source = moc3Document?.manifest,
 		options = options,
-		// The file the document's skins were merged from, so the bake holds each as that file does.
+		// Preserve baked skins as stored in the file they were merged from.
 		storedChains = document.storedChains,
 	)
 }
 
 /**
- * The pass-through sidecars an export carries under [options].
+ * Filters retained pass-through sidecars according to [options].
  *
- * Filtered HERE, before the bundle, because the manifest derives its physics/userData references
- * from the sidecar list it is handed - dropping a sidecar upstream drops its reference with it,
- * so the two cannot disagree.
+ * Applied before bundling so the manifest omits references to dropped sidecars.
  *
  * @param List              sidecars The retained pass-through sidecars.
- * @param Moc3ExportOptions options  What the rigger chose to include.
+ * @param Moc3ExportOptions options  What to include in the export.
  * @return List The sidecars to bundle.
  */
 internal fun exportedSidecarsFor(
@@ -85,22 +77,15 @@ internal fun exportedSidecarsFor(
 	}
 
 /**
- * The atlas pages the family writes, in the decoded set's page order.
+ * Builds the exported atlas pages in the decoded set's page order.
  *
- * Page names come from the SOURCE manifest when there is one, so a re-export lands the family in the
- * shape (and the subdirectory) the model already used.  A document of any other origin has no manifest,
- * so its pages are named the way the official editor's bake names them - a `Basename.Resolution/`
- * subfolder holding `texture_NN.png` files, the shape every corpus manifest follows.  Bytes are the
- * source PNGs verbatim when the document retains them, which is both faster and lossless.
+ * Preserves manifest names and source PNG bytes when available.  Other origins use the official
+ * Cubism layout (`Basename.Resolution/texture_NN.png`) and re-encode decoded pixels.  Iterates
+ * the decoded set so every page referenced by a model index is emitted.
  *
- * Driven by the DECODED set rather than the retained bytes: that set is what the model's page indices
- * were resolved against, so a source whose manifest lists more pages than decoded cannot silently
- * emit a page nothing samples.
- *
- * @param PuppetTextures textures     The document's decoded atlas set, which drives the page list.
- * @param Moc3Document?  moc3Document The document when it came from a moc, else null (any other origin,
- *                                    which has neither source names nor source bytes).
- * @param String         basename     The family base name, for synthesized page names.
+ * @param PuppetTextures textures     The decoded atlas set driving the page list.
+ * @param Moc3Document?  moc3Document The source MOC3 document, or null for other origins.
+ * @param String         basename     The family base name for synthesized page names.
  * @return List The pages to write.
  */
 internal fun atlasPagesFor(
@@ -114,33 +99,28 @@ internal fun atlasPagesFor(
 		val sourceName = moc3Document?.manifest?.fileReferences?.textures?.getOrNull(pageIndex)
 		Moc3Sidecars.AtlasPage(
 			fileName = sourceName ?: "$textureFolder/texture_${paddedPageIndex(pageIndex)}.png",
-			// The verbatim-bytes preference is only reachable for a MOC3-origin document, whose pages
-			// nothing recomposes: the repack's availability gate needs atlas tiles, and Import Artwork
-			// refuses a document whose drawables have none (refuseArtworkAdd) - so a recomposed effective
-			// set can never be shadowed by stale retained bytes here.
+			// Safe because MOC3-origin pages are never recomposed (repack requires atlas tiles and
+			// Import Artwork rejects documents without them).
 			bytes = moc3Document?.atlasPages?.getOrNull(pageIndex) ?: encodeAtlasPng(atlas),
 		)
 	}
 }
 
 /**
- * The single per-project resolution the texture subfolder is named with.
+ * Returns the single resolution suffix for the texture subfolder (`Basename.Resolution/`).
  *
- * The official layout carries ONE resolution for the whole family (`Azxiana.4096/`,
- * `modelF.16384/`), so a set whose pages differ still has to pick one number - the largest
- * dimension across every page, which is the size the export target actually needed.
+ * Uses the largest dimension across all pages to match the official single-folder layout.
  *
  * @param PuppetTextures textures The decoded atlas set.
- * @return Int The folder resolution; 0 only for a set with no pages, which names no files.
+ * @return Int The largest page dimension, or 0 when there are no pages.
  */
 private fun atlasResolutionFor(textures: PuppetTextures): Int =
 	textures.atlases.maxOfOrNull { atlas -> maxOf(atlas.width, atlas.height) } ?: 0
 
 /**
- * A page index in the official texture file naming: at least two digits, so page 3 is
- * `texture_03.png` while page 100 keeps all its digits.
+ * Formats a page index with at least two digits (for example, `03` or `100`).
  *
  * @param Int pageIndex The page's index in the decoded set.
- * @return String The padded index.
+ * @return String The padded index string.
  */
 private fun paddedPageIndex(pageIndex: Int): String = pageIndex.toString().padStart(2, '0')

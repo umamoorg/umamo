@@ -313,7 +313,7 @@ class ParameterCrudEditsTest {
 	}
 
 	/**
-	 * A sparse sole-axis geometry grid with no cell at the kept key is dropped and NOT reported: zero deltas
+	 * A sparse sole-axis geometry grid with no cell at the kept key is dropped and not reported: zero deltas
 	 * and no grid both draw the base mesh.
 	 */
 	@Test
@@ -494,8 +494,7 @@ class ParameterCrudEditsTest {
 	}
 
 	/**
-	 * A glue's intensity TRACK is scrubbed too, so a deleted parameter leaves no dangling axis behind.
-	 * Glue was the one owner the original scrub walk missed entirely.
+	 * A glue's intensity track is scrubbed too, so a deleted parameter leaves no dangling axis behind.
 	 */
 	@Test
 	fun deleteScrubsGlueIntensityTrack() {

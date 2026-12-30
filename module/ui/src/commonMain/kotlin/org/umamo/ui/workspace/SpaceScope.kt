@@ -1,20 +1,14 @@
 package org.umamo.ui.workspace
 
 /**
- * The editor spaces something belongs to: a command, a sidebar panel, or a rule that holds over the work
- * surfaces alone.  Held once so every consumer that means "the work surfaces" reads the same set.
- *
- * What belonging means is the consumer's:
- * - A command's scope is the "where" beside its availability's "when": the command palette hides a command
- *   outside its spaces and the status bar suggests it only inside them.  Dispatch never reads it.
- * - A sidebar panel's scope names the work surfaces whose sidebar shows the panel.
+ * The set of editor spaces a command, sidebar panel, or work-surface rule applies to.
  */
 sealed interface SpaceScope {
 	/**
 	 * Reports whether something with this scope belongs to a surface of [kind].
 	 *
 	 * @param SpaceKind? kind The space in question, or null when there is none (the pointer has touched no
-	 *   surface yet).
+	 *                        surface yet).
 	 * @return Boolean True when [kind] is in the scope.
 	 */
 	fun appliesIn(kind: SpaceKind?): Boolean
@@ -34,7 +28,7 @@ sealed interface SpaceScope {
 	 * Belongs to the listed spaces alone.
 	 *
 	 * @property Set<SpaceKind> kinds The spaces in the scope; never empty, so a scope that is allowed nowhere
-	 *   cannot be declared.
+	 *                                cannot be declared.
 	 */
 	data class Only(val kinds: Set<SpaceKind>) : SpaceScope {
 		init {
@@ -42,8 +36,7 @@ sealed interface SpaceScope {
 		}
 
 		/**
-		 * Applies when [kind] is one of [kinds].  A null kind matches nothing: the pointer has touched no
-		 * surface, so a command's handler would resolve no area to act in either.
+		 * Applies when [kind] is one of [kinds]; a null kind matches nothing.
 		 *
 		 * @param SpaceKind? kind The space in question, or null when there is none.
 		 * @return Boolean True when [kind] is listed.
@@ -61,26 +54,13 @@ sealed interface SpaceScope {
 		/** The UV editor alone: a page or source layer's texture coordinates. */
 		val UvEditor: SpaceScope = Only(setOf(SpaceKind.UvEditor))
 
-		/**
-		 * The two work surfaces, the 2D viewport and the UV editor: the spaces with a camera, the modal
-		 * transforms, the select tools, a sidebar, and the operation strip.  A new camera-bearing or
-		 * transform-hosting space joins here, and the commands, sidebar panels, and strip scoped to the work
-		 * surfaces follow it.
-		 */
+		/** The 2D viewport and UV editor: the camera-bearing work surfaces. */
 		val WorkSurfaces: SpaceScope = Only(workSurfaceKinds)
 
-		/**
-		 * The work surfaces plus the keyform sheet: the commands that mean one thing over a work surface
-		 * and the sheet's own version of it over a sheet (Frame All, Box Select).  Derived from the work
-		 * surfaces, so a space that joins them is covered here too.
-		 */
+		/** The work surfaces plus the keyform sheet (for commands like Frame All and Box Select). */
 		val WorkSurfacesAndSheet: SpaceScope = Only(workSurfaceKinds + SpaceKind.KeyformSheet)
 
-		/**
-		 * The surfaces showing keyable things, the keyform sheet's lanes, the Properties rows, and the 2D viewport,
-		 * whose Pose-mode session keys the warps it poses: the insert / delete pair that writes to whichever keyable
-		 * the pointer is over.
-		 */
+		/** Surfaces showing keyable items: the keyform sheet, Properties, and the 2D viewport. */
 		val KeyableSurfaces: SpaceScope = Only(setOf(SpaceKind.KeyformSheet, SpaceKind.Properties, SpaceKind.Viewport2D))
 
 		/**

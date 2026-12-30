@@ -75,10 +75,8 @@ internal class Cmo3DocumentLowering(
 					lowerSourceFiles()
 				}
 
-				// A page appearing, vanishing, or resizing is a repack's output, and repacking rewrites
-				// the page IMAGES too.  When the caller patched them (pagesRecomposed) the page set IS
-				// reconciled and nothing is owed; otherwise the per-tile placements still lower and this
-				// says the page set itself was not.
+				// A page change comes from repacking, which also rewrites page images.  Report it when
+				// pagesRecomposed is false.
 				DocumentField.ATLAS_PAGES -> {
 					if (!pagesRecomposed) {
 						notices.unsupported(ExportEntityCategory.Document, null, ExportNoticeReason.AtlasPageNotRecomposed)
@@ -86,8 +84,7 @@ internal class Cmo3DocumentLowering(
 				}
 
 				DocumentField.WORLD_ORIGIN -> {
-					// An origin AT the canvas center survives implicitly (import derives exactly that),
-					// so only an off-center origin is unrepresentable and worth a notice.
+					// An origin at the canvas center is implied on import; only an off-center origin needs a notice.
 					if (!edited.isOriginAtCanvasCenter()) {
 						notices.unsupported(ExportEntityCategory.Document, null, ExportNoticeReason.NoAuthoredWorldOrigin)
 					}
@@ -194,17 +191,12 @@ internal class Cmo3DocumentLowering(
 	}
 
 	/**
-	 * Lowers each listed file's name, path, and modification time onto the layered image the editor
-	 * decomposed it into, so a document reopened in either editor points at the file the rigger last
-	 * relinked and knows when it was read.
+	 * Lowers each baseline-listed source file's name, path, and modification time onto its
+	 * CLayeredImage.
 	 *
 	 * CMO3: CModelSource field textureManager -> CTextureManager field _rawImages -> LayeredImageWrapper
-	 * field image -> CLayeredImage fields name / psdFile / psdFileLastModified.  The image is keyed by
-	 * the guid the import minted the source id from; psdFile is the external-reference file shape, its
-	 * text the absolute path on the machine that linked it, and psdFileLastModified the source's
-	 * modification time in epoch milliseconds (docs/format/CMO3.md section 4).  Only a record the
-	 * baseline also lists is a repointed file; one it lacks is art added this session, which the atlas
-	 * web exports instead.
+	 * field image -> CLayeredImage fields name / psdFile / psdFileLastModified (docs/format/CMO3.md §4).
+	 * Files absent from the baseline are new artwork handled by the atlas web instead.
 	 */
 	private fun lowerSourceFiles() {
 		val textureManager = index.modelSource.textureManager as? CTextureManager
@@ -261,13 +253,8 @@ internal class Cmo3DocumentLowering(
 	}
 
 	/**
-	 * Lowers the source-artwork display mode: the texture manager's flag AND the per-drawable input
-	 * pointer it selects.
-	 *
-	 * The flag alone is not the whole state.  Flipping the mode in the official editor also retargets
-	 * each art mesh's currentTextureInputData between its model-image input and its atlas-region one
-	 * (docs/format/CMO3.md §4), so writing only the flag would leave every drawable pointing at the
-	 * input the OTHER mode samples - a file that says one thing and points at another.
+	 * Lowers the source-artwork display mode, updating both the texture manager's flag and each art
+	 * mesh's active texture-input pointer (docs/format/CMO3.md §4).
 	 */
 	private fun lowerSourceLayerDisplay() {
 		// CMO3: CModelSource field textureManager -> CTextureManager field isTextureInputModelImageMode.

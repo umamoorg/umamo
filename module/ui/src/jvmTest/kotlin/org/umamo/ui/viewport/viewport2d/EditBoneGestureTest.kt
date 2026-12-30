@@ -52,16 +52,10 @@ import kotlin.test.assertSame
 import kotlin.test.assertTrue
 
 /**
- * Pins Edit mode over a bone, driven through the real element overlay: a click takes its head or its tail and a click
- * on its kite takes both; a drag moves the cage alone, with no model push, and lands as one "Move Bone Points" step
- * with the art and the bone under it where they were; a tail scaled about its head is the length alone, and both
- * points turned about it are the base angle; the box, Select All, the snaps, and a typed median reach the two points
- * as they reach a lattice's; a cancel or leaving the mode drops the drag; an extrude pulls a new bone out of the
- * tail and leaves none when it is not pulled; a duplicate of a whole bone is grabbed away whole; and the scale of an
- * envelope changes the bone's sizes and nothing else.
+ * Pins Edit-mode bone gestures (selection, transform, snap, extrude, duplicate, and envelope scaling) through the
+ * real element overlay.
  *
- * The rig's root bone rests with its head on world (10, -10) and its tail twenty above it on (10, 10); a bone of
- * length ten sits on its tail, and a quad of art hangs under it.
+ * The root bone spans world (10, -10) to (10, 10), with a length-10 child bone on its tail and a quad of art under it.
  */
 @OptIn(ExperimentalTestApi::class)
 class EditBoneGestureTest {

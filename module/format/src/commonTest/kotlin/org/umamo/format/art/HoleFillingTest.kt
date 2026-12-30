@@ -10,10 +10,7 @@ import kotlin.test.assertSame
 import kotlin.test.assertTrue
 
 /**
- * Filling the field's holes: the exterior cells match the traced rings exactly (saddles included),
- * an annulus and a bullseye fill solid, the outer side is untouched, a wide inlet stays open while a
- * narrow one closes, the filled field never rises above the original, and art with nothing to fill
- * gets the same field back.
+ * Tests for filling holes in the signed distance field, including saddle connectivity and inlets.
  */
 class HoleFillingTest {
 	@Test

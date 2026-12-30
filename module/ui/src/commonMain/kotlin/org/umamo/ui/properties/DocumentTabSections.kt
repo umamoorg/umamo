@@ -29,8 +29,7 @@ import org.umamo.ui.kit.field.SelectField
 import org.umamo.ui.resources.*
 
 /*
- * The Document tab's sections: properties of the document itself rather than of any selected item, so they
- * are the one tab that shows with an empty selection.
+ * Document tab sections: properties of the document itself, shown even when nothing is selected.
  */
 
 /** Document > Canvas: the document canvas size and world origin. */
@@ -42,7 +41,7 @@ internal val CanvasSection =
 			val puppet = context.puppet
 			val session = context.session
 			listOf(
-				// Width + height joined into one stacked group; the whole stack is one searchable row.
+				// Width and height share one searchable stacked row.
 				PropertyRow(
 					terms = listOf(Res.string.properties_field_canvas_width, Res.string.properties_field_canvas_height),
 				) { _ ->
@@ -84,9 +83,7 @@ internal val CanvasSection =
 						),
 					)
 				},
-				// The origin x / z into a second stacked group below it.  The origin places the world axes every
-				// other position reads from, so it alone is measured on the canvas: from its bottom-left corner,
-				// Z up.  Each row converts only its own axis and passes the other's stored value through.
+				// Origin is measured from the canvas bottom-left corner (Z up); each row updates only its own axis.
 				PropertyRow(
 					terms = listOf(Res.string.properties_field_origin_x, Res.string.properties_field_origin_z),
 				) { _ ->
@@ -134,14 +131,10 @@ internal val CanvasSection =
 	)
 
 /**
- * Document > Display: whether the puppet displays from its source artwork or from the packed atlas.
+ * Document > Display: toggles display from source artwork versus the packed atlas.
  *
- * Document content rather than an app preference - the source formats author it, and a CMO3 carries it
- * on its texture manager - so the toggle writes the model as one undo step and round-trips on export.
- *
- * Shown for every open document, including one whose artwork the renderer cannot display from (a MOC3
- * origin retains none): the toggle records authored intent, which round-trips and applies once the
- * artwork is there.
+ * Stored on the model (and exported to CMO3's texture manager) as authored intent, so it stays visible
+ * even when the document has no displayable source artwork.
  */
 internal val DisplaySection =
 	PropertySection(
@@ -164,13 +157,10 @@ internal val DisplaySection =
 	)
 
 /**
- * Document > Runtime: the document's runtime-compatibility target (Cubism, Ayagami) and the features
- * it restricts.  The selector writes [org.umamo.runtime.model.PuppetModel.runtimeTarget] as one undo
- * step; the restricted list derives from the capability matrix, never a hardcoded per-target list.
+ * Document > Runtime: the document's runtime-compatibility target and the features it restricts.
  *
- * A CMO3 export persists every target: Cubism targets as their literals, NoTarget as the editor's
- * SDK(N/A)/Latest sentinel, and an Ayagami build at its effective Cubism level (its identity cannot
- * survive CMO3, so a reopen shows the matching Cubism target; UMA carries the identity natively).
+ * CMO3 export writes Cubism targets verbatim, NoTarget as the SDK(N/A)/Latest sentinel, and Ayagami
+ * builds at their effective Cubism level (UMA preserves the Ayagami identity natively).
  */
 internal val RuntimeSection =
 	PropertySection(
@@ -195,8 +185,7 @@ internal val RuntimeSection =
 						)
 					}
 				},
-				// The whole restricted list is one searchable row so header search keeps the block
-				// intact, same rationale as the stacked canvas fields above.
+				// Keep the restricted list in one searchable row so filtering preserves the whole block.
 				PropertyRow(
 					terms = listOf(Res.string.properties_runtime_restricted, Res.string.properties_runtime_no_restrictions),
 				) { _ ->
@@ -205,10 +194,7 @@ internal val RuntimeSection =
 					if (restricted.isEmpty()) {
 						PropertyLine(stringResource(Res.string.properties_runtime_no_restrictions))
 					} else {
-						// Marking the entries THIS document actually uses turns the abstract per-target
-						// list into a decision aid (the same strip diff a MOC3 export will confirm).  The
-						// scan walks every drawable, part, and deformer, so it is keyed to the model
-						// instance rather than recomputed on every recomposition.
+						// Keyed to the model instance because the scan walks every drawable, part, and deformer.
 						val featuresInUse = remember(puppet) { puppet.unsupportedFeaturesInUse(puppet.runtimeTarget) }
 						Column {
 							PropertyLine(stringResource(Res.string.properties_runtime_restricted))

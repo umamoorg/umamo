@@ -7,14 +7,8 @@ import kotlin.math.sign
 import kotlin.math.sqrt
 
 /*
- * The depth rotation: a modal Rotate about the world X or Z axis instead of the view axis Y.  The art lives in the X/Z
- * plane, so the turn lifts each point into 3D at a depth, rotates it about the pivot, and hands back where it lands:
- * the projected x and z, and the depth it turned to, which a lattice stores and a mesh drops.  The position arrays'
- * second component is world Z (up), as everywhere in the 2D viewport; depth is world Y, positive into the screen.  The
- * pivot can sit at a depth of its own (pushed along Y), and the surface decides how deep each point sits before the
- * turn: Unchanged keeps the depth the point has, Flat lays it on the plane at depth 0, Cylinder bends it around a
- * cylinder along the rotation axis so every row (or column) curves alike, and Sphere lays it over a sphere around the
- * pivot so the middle of the selection travels further than its outline.
+ * Depth rotation math: rotates points about world X or Z in 3D around a pivot at depth Y (positive
+ * into the screen) and projects back to world (x, z), returning updated depths alongside positions.
  */
 
 /** How far one wheel step pushes a depth rotation's pivot along world Y, in world px, whatever the zoom. */
@@ -25,7 +19,7 @@ const val PIVOT_DEPTH_STEP = 5f
  *
  * @property FloatArray positions Interleaved world x, z (up).
  * @property FloatArray depths    One depth per point along world Y, in world px from the art plane, positive into the
- *   screen.
+ *                                screen.
  */
 class PointsInDepth(
 	val positions: FloatArray,
@@ -52,11 +46,7 @@ val DepthSurface.choiceKey: String
 	get() = name.replaceFirstChar { first -> first.lowercaseChar() }
 
 /**
- * The depth offset of one point from the pivot before a depth rotation, along world Y (positive into the screen):
- * Unchanged keeps the point at [pointDepth]; Flat puts it on the art's plane, [pivotDepth] in front of the pivot;
- * Cylinder puts it on the cylinder of radius |[pivotDepth]| through the pivot along [axis], and Sphere on the sphere of
- * that radius around the pivot - on the viewer's side for a pivot pushed away (a negative depth mirrors it), and a point
- * past the rim on the pivot's own plane.
+ * Returns a point's depth offset from the pivot along world Y (positive into the screen) under [surface].
  *
  * @param Float        offsetX    The point's offset from the pivot along world X.
  * @param Float        offsetZ    The point's offset from the pivot along world Z (the positions' second component).
@@ -122,7 +112,7 @@ private fun onDepthRim(pivotDepth: Float, distanceSquared: Float): Float {
  *
  * @param Float pivotDepth The pivot's depth along world Y, in world px.
  * @param Float steps      The direction; only its sign is read (negative is wheel up), and the caller gathers a scroll into
- *   whole notches.
+ *                         whole notches.
  * @return Float The stepped depth; [pivotDepth] unchanged for a zero scroll.
  */
 fun pivotDepthSteppedFrom(pivotDepth: Float, steps: Float): Float {

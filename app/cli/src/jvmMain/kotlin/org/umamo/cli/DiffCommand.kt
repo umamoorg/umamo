@@ -15,9 +15,8 @@ import org.umamo.runtime.model.PartId
  */
 
 /**
- * Runs `diff <a> <b>`: imports both files (either format, both normalized to canvas space by the
- * import path) and prints the per-category difference.  Exit stays 0 either way - a diff is a
- * report, not a failure.
+ * Runs `diff <a> <b>`: imports both files into canvas space and prints the per-category difference.
+ * Always exits 0.
  *
  * @param List arguments The subcommand's arguments.
  * @return Int The exit code.
@@ -88,8 +87,7 @@ private fun <TId, TField : Comparable<TField>> printCategory(label: String, diff
 }
 
 /**
- * The bare id string of a typed entity id - the value-class toString ("PartId(raw=...)") is noise
- * in a report meant for humans and diff scripts.
+ * Returns the raw string of a typed entity id.
  *
  * @param Any? id The typed entity id.
  * @return String The raw id text.

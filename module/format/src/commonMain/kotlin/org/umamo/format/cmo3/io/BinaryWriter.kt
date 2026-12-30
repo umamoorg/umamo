@@ -1,10 +1,7 @@
 package org.umamo.format.cmo3.io
 
 /**
- * Big-endian, XOR-obfuscating writer into a growable byte buffer.
- *
- * Inverse of [BinaryReader];
- * same big-endian + width-keyed XOR conventions.
+ * Big-endian, XOR-obfuscating writer into a growable byte buffer.  Inverse of [BinaryReader].
  *
  * @see <a href="https://docs.umamo.org/format/CMO3.md">CMO3.md §1 Container: CAFF</a>
  */
@@ -108,12 +105,10 @@ public class BinaryWriter(initialCapacity: Int = 64 * 1024) {
 	}
 
 	/**
-	 * Writes a big-endian 64-bit integer, XOR-obfuscated with ((long) key << 32) | key.
+	 * Writes a big-endian 64-bit integer, XOR-obfuscated with `((long) key << 32) | key`.
 	 *
-	 * CMO3: the editor's 64-bit mask ORs the SIGN-EXTENDED key, so a negative key floods the
-	 * high dword to all-ones (corpus-pinned: every negative-key file stores 0xFFFFFFFF high
-	 * dwords for sub-4GB offsets).  A zero-extended mask matches only positive keys - the
-	 * official reader then decodes garbage offsets and reports the file as empty.
+	 * CMO3: the editor sign-extends [key] before the OR, so negative keys fill the high dword with
+	 * `0xFFFFFFFF` for sub-4 GiB offsets.
 	 *
 	 * @param Long value Value to write.
 	 * @param Int  key   Obfuscation key (0 = none).

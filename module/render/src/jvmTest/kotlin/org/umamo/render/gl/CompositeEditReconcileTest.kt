@@ -29,13 +29,9 @@ import kotlin.test.Test
 import kotlin.test.assertTrue
 
 /**
- * The "an edit reaches the viewport" gate: pushes an EDITED model through the same
- * [PuppetRenderer.updateModel] + [PuppetRenderer.setPose] path the render loop drives, on ONE persistent
- * renderer, and asserts the pixels change.  This is what a fresh-renderer-per-model test (like
- * [CompositeRendererTest]) cannot catch - a composite-only edit is a ModelDiff Keep with no buffer work,
- * so the resident is reused, and the renderer must still pick up the new blend/mask (drawable) or the
- * re-derived render tree (part) rather than the state captured at upload.  Flat-color drawables over a
- * black backdrop keep the expectations analytic.  Skips without a GL context.
+ * Verifies that edits pushed through [PuppetRenderer.updateModel] and [PuppetRenderer.setPose]
+ * on a persistent renderer update the rendered pixels, including composite-only edits that reuse
+ * existing buffers.  Uses flat-color drawables over a black backdrop.  Skips without a GL context.
  */
 class CompositeEditReconcileTest {
 	private val viewportSize = 64
@@ -96,8 +92,7 @@ class CompositeEditReconcileTest {
 		)
 
 	/**
-	 * One persistent renderer that shows successive model snapshots through the edit path
-	 * (updateModel → setPose → render), exactly as the render loop does.
+	 * Persistent renderer driven through updateModel, setPose, and render.
 	 */
 	private inner class LiveRenderer(initial: PuppetModel) {
 		private val device = GlRenderDevice()
@@ -131,9 +126,7 @@ class CompositeEditReconcileTest {
 	@Test
 	fun drawableBlendEditReflectsAfterUpdateModel() {
 		requireHeadlessGl("[composite-edit-reconcile]")
-		// A single flat quad over black.  Normal draws its color; a Multiply over black collapses to 0
-		// (the src factor is the destination color, which is black).  The blend edit does no buffer
-		// work (a ModelDiff Keep), so this passes only if updateModel re-stamps the resident's blend.
+		// A blend-only edit is a ModelDiff Keep with no buffer work, so the resident must pick up the new blend.
 		val normal = model(listOf(drawable("top")), rootChildren = listOf(OrgChild.Drawable(DrawableId("top"))))
 		val live = LiveRenderer(normal)
 		live.show(normal)
@@ -151,9 +144,7 @@ class CompositeEditReconcileTest {
 	@Test
 	fun drawableMaskEditReflectsAfterUpdateModel() {
 		requireHeadlessGl("[composite-edit-reconcile]")
-		// A full quad, then masked by a hidden left-half source: adding the mask hides the right half.
-		// Editing maskedBy is a Keep (no buffer work), so the right half only disappears if updateModel
-		// re-stamps the resident's mask ids.  The mask source is already resident in both snapshots.
+		// Editing maskedBy is a Keep with no buffer work, so the resident must pick up the new mask ids.
 		val maskSource = drawable("clip", positions = leftHalfQuad, isVisible = false)
 		val rootChildren = listOf(OrgChild.Drawable(DrawableId("clip")), OrgChild.Drawable(DrawableId("top")))
 		val unmasked = model(listOf(maskSource, drawable("top")), rootChildren = rootChildren)
@@ -177,9 +168,7 @@ class CompositeEditReconcileTest {
 	fun partCompositeOpacityEditReflectsAfterUpdateModel() {
 		requireHeadlessGl("[composite-edit-reconcile]")
 
-		// An isolated part composited over black at opacity 1, then edited to 0.5.  The edit re-derives
-		// renderRoot (withPartComposite does now), and updateModel + setPose rebuild the plan from it, so
-		// the composite must halve - the end-to-end proof that a part composite edit reaches the screen.
+		// An isolated part composited over black at opacity 1, then halved to 0.5.
 		fun withOpacity(opacity: Float): PuppetModel =
 			model(
 				drawables = listOf(drawable("top")),

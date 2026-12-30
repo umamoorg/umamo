@@ -32,10 +32,8 @@ import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 /**
- * Pins the pies' entries: every pie is its command family, or one section of it, as the registry lists it, so its
- * table's order is its slot order; the key-type pie offers Lattice, Bone, Opacity, Colors, and All; and a chip is
- * enabled exactly when its command is available - so Colors grays out on a target without the colors, and a pie whose
- * family no registry carries has no chip to pick.
+ * Tests pie menu entries derived from the command registry: slot order, metadata inheritance, availability
+ * gating, and empty results when a family is unregistered.
  */
 class ViewportPieMenusTest {
 	/**
@@ -46,11 +44,7 @@ class ViewportPieMenusTest {
 	 */
 	private fun registryOver(session: EditorSession): CommandRegistry = CommandRegistry().apply { everyCommandTable(session).forEach { command -> register(command) } }
 
-	/**
-	 * The ring each pie draws, slot by slot, clockwise from West.  The order is the family's, as its table
-	 * registers it, and it is what the hand and the 1-8 digit picks know - so a table edit that moves a slot
-	 * should be a deliberate edit to these lists.
-	 */
+	/** Verifies each pie's slot order clockwise from West (matching digits 1-8). */
 	@Test
 	fun eachPieOffersItsChoicesInSlotOrder() {
 		val registry = registryOver(commandFixtureSession(EditorMode.Object))
@@ -91,7 +85,7 @@ class ViewportPieMenusTest {
 		}
 	}
 
-	/** A pie holds nothing of its own: ids, labels, and glyphs are its listing's members', and its title the family's heading. */
+	/** Verifies ids, labels, icons, and title come directly from the registry listing. */
 	@Test
 	fun aPieIsItsListingAsTheRegistryListsIt() {
 		val registry = registryOver(commandFixtureSession(EditorMode.Object))
@@ -148,7 +142,7 @@ class ViewportPieMenusTest {
 		assertEquals(listOf(LocalUmamoIcons.bone, LocalUmamoIcons.warpDeformer), pieMenuEntriesFor(PieMenuKind.Add, registry).map { entry -> entry.icon }, "each kind's own glyph")
 	}
 
-	/** The two kinds of deformer a pose shapes come first, Lattice and then Bone, ahead of what either can key. */
+	/** Verifies the Insert Key pie lists Lattice and Bone before Opacity, Colors, and All. */
 	@Test
 	fun theKeyTypePieOffersItsFiveChoicesInSlotOrder() {
 		val entries = pieMenuEntriesFor(PieMenuKind.InsertKey, registryOver(commandFixtureSession(EditorMode.Pose)))

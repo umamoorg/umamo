@@ -31,21 +31,10 @@ import org.jetbrains.kotlin.psi.KtBlockExpression
 internal const val STATEMENT_IF_BRACES_RULE_ID = "$UMAMO_RULE_SET_ID:statement-if-braces"
 
 /**
- * Braces every branch of a statement `if`, with the branch body on its own line.
+ * Braces every branch of a statement `if`, with each branch body on its own line.
  *
- * An `if` is a statement when its value provably goes unused:
- *
- *  - its chain has no final `else`, which Kotlin only allows where the value is unused, or
- *  - it stands where no value is read: any statement of a function, accessor, constructor,
- *    initializer, loop, or `finally` body, a statement that is not the last one of its block, or the
- *    last statement of a branch block whose own `if`, `when`, or `try` is a statement by this same test.
- *
- * Every other `if` is left alone as a value: an initializer, argument, operand, `return` value, or
- * expression body, and the last statement of a lambda, whose last expression is its value.  An
- * `else if` continues its chain rather than being a branch that needs braces.
- *
- * The standard `multiline-if-else` rule braces a branch whose body sits on its own line and lets a
- * one-line `if (x) return` pass; this rule runs after it and covers that one-line form.
+ * Covers one-line statement forms that `standard:multiline-if-else` allows; value `if` expressions and
+ * `else if` continuations are left alone.
  */
 public class StatementIfBracesRule :
 	Rule(

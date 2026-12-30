@@ -8,10 +8,8 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 
 /**
- * Pins the dropdown placement geometry: a menu drops below its anchor when it fits, flips above when it
- * would overflow the window bottom, and clamps when it fits neither way.  This is the regression the long
- * Masked By list exposed - the provider used to return the anchor's bottom unconditionally, so a tall menu
- * ran off screen and its tail was unreachable.
+ * Pins dropdown placement geometry: drops below its anchor when it fits, flips above when overflowing
+ * the bottom edge, and clamps horizontally and vertically when it fits neither way.
  */
 class MenuPositionTest {
 	private val window = IntSize(1000, 800)

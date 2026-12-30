@@ -24,18 +24,11 @@ import kotlin.test.Test
 import kotlin.test.assertTrue
 
 /**
- * Whether a warp's rest lattice can be DERIVED rather than stored, checked over every warp of every corpus model.
- *
- * Edit mode reshapes a warp's lattice at rest by shifting every form it carries, with the rest itself derived as
- * the lattice at the default pose; that holds only if the derivation is reliable on real rigs.  This counts what
- * would reopen storing a rest lattice instead - warps the default pose hides, which have no derived rest, and blend
- * shapes that contribute at the default pose, which make the derived rest more than the grid's - and asserts what
- * the edit relies on:
- *  - a shift moves the evaluated lattice by exactly its delta wherever the warp's own parameters take it;
- *  - repeated shifts and their negations return, with no drift beyond a few ULP;
- *  - re-expressing a shifted warp's direct children keeps every converted child where it rests, within the
- *    landing tolerance, on the corpus's real (often nested, curved) cages.
- * The counts are printed for the record; the assertions fail on any violation.
+ * Corpus check for deriving a warp's rest lattice at the default pose instead of storing it separately.
+ * Reports warps hidden at defaults and warps with active default blend shapes, and asserts that:
+ *  - shifting a warp moves its evaluated lattice by the exact delta across parameter sweeps;
+ *  - repeated shift/unshift round trips stay within [RELATIVE_TOLERANCE];
+ *  - [warpChildrenKeptInPlace] preserves converted direct children within [LANDING_TOLERANCE_PX].
  */
 class WarpRestLatticeCorpusTest {
 	private companion object {

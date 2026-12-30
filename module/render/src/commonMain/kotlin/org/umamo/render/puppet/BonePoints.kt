@@ -3,10 +3,7 @@ package org.umamo.render.puppet
 import org.umamo.render.eval.RotationWorld
 import org.umamo.runtime.eval.boneTailLocal
 
-/**
- * How far along the bone, as a share of its length, the kite is widest, and how far to either side of the axis it
- * reaches there, as the same share.  The shape of Blender's octahedral bone seen side on.
- */
+/** Fraction of bone length along the axis and to each side where the octahedral kite is widest. */
 private const val KITE_SHOULDER_SHARE = 0.1f
 
 /** The kite's points: the head, the tail, and the two shoulders, in that order. */
@@ -25,12 +22,9 @@ private val KITE_TRIANGLES = intArrayOf(0, 2, 3, 2, 1, 3)
 private val NO_EDGES = IntArray(0)
 
 /**
- * One bone as the current pose draws it: a kite from its head, the rotation's pivot, to its tail, widest a tenth of
- * the way along.  Every point goes through the bone's own transform, so the kite turns, scales, and reflects with the
- * bone, and a bone scaled down to nothing shrinks to nothing.  It draws the same in every role.
+ * One bone as the current pose draws it: an octahedral kite from head to tail, transformed with the bone.
  *
- * @property FloatArray world The kite's points, interleaved x, z: the head, the tail, and the two shoulders.  A
- *   bone with no length holds its head alone.
+ * @property FloatArray world Kite points, interleaved x, z: head, tail, and two shoulders (or head alone for zero length).
  */
 class BonePoints(
 	override val world: FloatArray,

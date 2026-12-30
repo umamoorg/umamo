@@ -6,13 +6,7 @@ import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 
-/**
- * Pins the host-side half of the quit guard: who decides, and what happens when nobody does.
- *
- * Both failure modes are silent and bad in opposite directions.  A guard that is never consulted means
- * the window's close button drops unsaved work without asking; a request that goes nowhere when no
- * guard is installed means the close button stops closing the app at all.
- */
+/** Pins the host-side quit guard: consulting an installed guard and falling back to an immediate exit when none is installed. */
 class ExitGuardTest {
 	@Test
 	fun withNoGuardInstalledTheExitRunsAtOnce() {
@@ -55,8 +49,7 @@ class ExitGuardTest {
 
 	@Test
 	fun aStaleCleanupLeavesAReplacementGuardInPlace() {
-		// The shell re-installs before a disposed composition's cleanup runs; a cleanup that cleared the
-		// slot blindly would leave the app unguarded from then on.
+		// The shell re-installs before a disposed composition's cleanup runs.
 		val guard = ExitGuard()
 		var replacementCount = 0
 		var exitCount = 0
@@ -72,8 +65,7 @@ class ExitGuardTest {
 
 	@Test
 	fun theHostSeesTheWorkAnExitWaitsFor() {
-		// Android keeps the platform's own back for a clean document; while an export is written it must route
-		// back through the guard, which waits for the file to land.
+		// Android handles back directly for a clean document, and routes through the guard while work runs.
 		val guard = ExitGuard()
 		var exportRunning = false
 		assertFalse(guard.workRunning, "with no guard installed there is nothing to wait for")

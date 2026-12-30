@@ -16,26 +16,16 @@ import org.umamo.storage.UmamoLog
 import org.umamo.ui.viewport.AtlasPageBinding
 
 /**
- * The session's effective atlas pages: which pixels the model's current atlas value denotes.
+ * Tracks the effective atlas pages for the session's current [PuppetAtlas].
  *
- * Pages are DERIVED state, not history state - a snapshot must never hold pixels - so this follows
- * the session's model and resolves each atlas value to a page set.  Undo and redo therefore swap pages
- * with no help from anyone: restoring the model IS the trigger.
+ * Pages are derived state outside undo history.  Lookup is memoized by atlas reference identity,
+ * keeping the baseline plus one derived entry so redo hits the cache without retaining old full-size
+ * page sets.  UI-thread confined; derivation runs on [Dispatchers.Default].
  *
- * Resolution is memoized by ATLAS IDENTITY, which the model's copy-on-write discipline makes exact:
- * every non-atlas edit passes `atlas` through by reference, and undo restores the very instance the
- * snapshot holds.  The cache is the baseline plus ONE derived entry - a page set is hundreds of
- * megabytes at full size, so holding generations would be ruinous; the single slot gives redo its
- * free round trip, and an older generation re-derives off-thread while the current pages keep
- * rendering.
- *
- * UI-thread confined (the binding is Compose state); only the derivation itself runs on the default
- * dispatcher.
- *
- * @property EditorSession    session          The session whose model drives the resolution.
+ * @property EditorSession    session          The session whose model drives resolution.
  * @property PuppetAtlas      baselineAtlas    The imported document's atlas value.
  * @property PuppetTextures   baselineTextures The imported document's decoded pages.
- * @property SourceArtRasters artRasters       The source-art pixels a generated value composes from.
+ * @property SourceArtRasters artRasters       The source-art pixels used to compose derived pages.
  */
 class SessionAtlasPages(
 	private val session: EditorSession,
@@ -107,9 +97,7 @@ class SessionAtlasPages(
 			if (textures != null) {
 				AtlasPageBinding(atlas, textures)
 			} else {
-				// Unreachable for an atlas the repack authored (its placements derive by construction).
-				// Publishing the previous pixels under the NEW atlas keeps the engine's model/pages pairing
-				// from holding forever: wrong pixels beat a frozen viewport, and the log names the fault.
+				// Fall back to the previous pixels under the new atlas so the viewport does not freeze.
 				UmamoLog.error("atlas pages: the current atlas is not derivable; keeping the previous pages")
 				AtlasPageBinding(atlas, mutableBinding.value.textures)
 			}

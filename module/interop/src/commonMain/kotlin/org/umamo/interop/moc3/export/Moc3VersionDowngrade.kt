@@ -23,28 +23,12 @@ import org.umamo.runtime.model.multiplyColor
 import org.umamo.runtime.model.screenColor
 
 /**
- * Removes from a copy of the rig everything the export target's runtime cannot load.
+ * Strips features from a copy of the rig that the target MOC3 version cannot store.
  *
- * A MOC3 version is a hard capability boundary: a Cubism 3.0 MOC3 has nowhere to put a blend shape, a color
- * table, or an offscreen, and the sections that would carry them do not exist in its table.  Dropping
- * them at the SECTION level is not enough - the CountInfo would still count the keyforms a stripped
- * section no longer holds - so the removal happens here, on the [PuppetModel], before any lowering
- * runs.  The lowering then sees one shape it can express completely.
- *
- * Reporting is the other half of the reason: a notice raised here names entities the rigger
- * recognizes ("Warp40", "ParamAngleX"), while the same loss detected after lowering could only name
- * section indices.
- *
- * What can be carried is asked of the SECTION TABLE, not of [RuntimeTarget.supports].  The two ladders
- * are close but not the same, and where they differ the section table is the one that decides what a
- * file can hold: [RuntimeTarget] follows the official editor's target dialog, which gates the reversed
- * mask at Cubism 4.0 even though its constant-flag bit is carried by every MOC3 version back to v1.
- * Stripping on the editor's ladder would drop from a v1 or v2 export a mask the file has room for.
- *
- * The consequence is that a pre-export confirmation built on
- * [org.umamo.runtime.model.unsupportedFeaturesInUse] can name a feature this does not strip.  That is
- * the conservative direction (it over-warns, never under-warns), and the report returned here is what
- * actually happened.
+ * Removal happens on [PuppetModel] before lowering so `CountInfo` counts stay consistent and
+ * notices can name runtime entities.  Capability is checked against the [Section] table rather
+ * than [RuntimeTarget.supports] because the section table determines what a file can actually
+ * hold (for example, reversed masks live in constant-flag bits present since v1).
  *
  * @see <a href="https://docs.umamo.org/format/MOC3.md">MOC3.md § Export</a>
  */
@@ -121,11 +105,7 @@ object Moc3VersionDowngrade {
 						stripPartComposites(stripped, ::report)
 					}
 
-					// Carried by EVERY moc version, so `carries` is unconditionally true and this never runs:
-					// the reversed mask is a bit in the constant-flag byte, which goes back to v1.  The arm
-					// exists to keep the `when` exhaustive, not because there is work to do.  If a future
-					// version gate ever drops it, this has to grow a real strip - returning the model
-					// unchanged would write the feature into a file with nowhere to put it.
+					// Present as a constant-flag bit in every moc version; arm kept for exhaustiveness.
 					RuntimeFeature.ReversedMask -> {
 						stripped
 					}
@@ -173,8 +153,7 @@ object Moc3VersionDowngrade {
 
 			RuntimeFeature.PartComposite -> Section.OFFSCREEN_OWNER_PART.indexIn(version) >= 0
 
-			// The reversed mask is a BIT in the drawable/offscreen constant-flag byte, not a section of
-			// its own, and that byte is in every version - so no moc version has to give it up.
+			// Reversed mask is a bit in the constant-flag byte, present in every version.
 			RuntimeFeature.ReversedMask -> true
 
 			// Neither is representable in PuppetModel, so no version can fail to carry what is not there.

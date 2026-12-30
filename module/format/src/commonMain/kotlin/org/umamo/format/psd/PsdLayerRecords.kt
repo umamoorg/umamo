@@ -43,7 +43,7 @@ internal data class PsdChannelInfo(
  * One raster layer mask's geometry, from the layer's mask data block: where its pixels sit, what
  * value it takes outside them, and whether it applies at all.
  *
- * PSD: a mask channel's plane is sized to THIS rectangle, not the layer's, and the mask reads as
+ * PSD: a mask channel's plane is sized to this rectangle, not the layer's, and the mask reads as
  * [defaultColor] everywhere outside it.  The rectangle is in canvas coordinates: Photoshop sets the
  * "position relative to layer" flag on every mask in the corpus and writes canvas coordinates
  * anyway, so the flag is recorded but never applied.
@@ -191,10 +191,8 @@ internal object PsdLayerRecords {
 			val (userMask, realUserMask) = readLayerMaskData(buffer)
 			skipLengthPrefixed(buffer) // PSD: layer blending ranges
 			val nameLength = buffer.readU8() // PSD: legacy Pascal-string name length
-			// The name is user text, not a tag: decode UTF-8, never readAscii (which is US-ASCII and
-			// would turn every byte of a Japanese layer name into U+FFFD).  UTF-8 is what Photoshop
-			// writes here in practice; the strictly-correct source is the Unicode name in the luni
-			// additional-info block, which this parser does not read yet.
+			// Decode as UTF-8 because the name is user text (non-ASCII bytes break US-ASCII).  The
+			// Unicode name in the `luni` additional-info block is not read yet.
 			val name = buffer.readBytes(nameLength).decodeToString()
 			buffer.position = extraDataEnd // skip past any additional layer-info blocks we don't read
 
@@ -232,15 +230,11 @@ internal object PsdLayerRecords {
 	}
 
 	/**
-	 * Reads a layer record's Layer Mask / Adjustment Layer Data block, leaving the cursor just past it.
+	 * Reads a layer record's Layer Mask / Adjustment Layer Data block, leaving the cursor past it.
 	 *
-	 * PSD: u32 size (0 = no mask), then the mask rectangle (i32 top / left / bottom / right), a u8
-	 * default color (0 or 255), and a u8 flags byte - bit 0 = rectangle relative to the layer, bit 1 =
-	 * mask disabled, bit 4 = mask parameters follow (a flags byte, then a u8 density and / or an f64
-	 * feather for the user and the vector mask as its bits say).  A 20-byte block ends with 2 bytes of
-	 * padding; a longer one carries the "real" user mask instead - u8 real flags, u8 real background,
-	 * and the real rectangle - which describes the pixel mask (channel -3) when a vector mask (whose
-	 * rasterization is channel -2) sits beside it.
+	 * PSD: u32 size (0 = no mask), mask rectangle (i32 top/left/bottom/right), u8 default color,
+	 * u8 flags (bit 0 = relative to layer, bit 1 = disabled, bit 4 = parameters follow).  Blocks
+	 * longer than 20 bytes also carry the real user mask geometry for channel -3.
 	 *
 	 * @param ByteReader buffer The reader, positioned at the block's size field.
 	 * @return Pair The channel -2 mask and the channel -3 mask, either null when absent.
@@ -331,16 +325,8 @@ internal object PsdLayerRecords {
 	}
 
 	/**
-	 * Scans a layer record's extra-data region for an additional-layer-info block with the given
-	 * 4-char [key] and returns the u32 right after the block's length field, or null when the key is
-	 * absent.  Used for both lsct (the Section Divider Setting / folder type) and lyid (the stable
-	 * Photoshop layer id).
-	 *
-	 * The additional layer info is a run of blocks, each a 4-char signature ('8BIM' or '8B64'), a
-	 * 4-char key, a u32 length, then that many data bytes - but the data padding varies by writer, so
-	 * rather than walk block lengths we scan for the key behind a valid signature (the 8-byte
-	 * signature+key prefix makes a false match in mask/range/name bytes effectively impossible).  All
-	 * reads here are absolute so the caller's cursor is left untouched.
+	 * Scans a layer record's extra-data region for an additional-layer-info block (`8BIM`/`8B64` + [key])
+	 * and returns the u32 after its length field, or null when absent.  Leaves the cursor untouched.
 	 *
 	 * @param ByteReader buffer      The whole-file reader.
 	 * @param Int        regionStart First byte of the extra-data region.
@@ -376,11 +362,7 @@ internal object PsdLayerRecords {
 	}
 
 	/**
-	 * Maps a PSD 4-char blend-mode key to our [LayerBlend].
-	 *
-	 * The keys are the space-padded 4-char codes Photoshop writes (PSD.java BLEND_*).  Keys with no
-	 * neutral-model equivalent (Dissolve) and any unknown key degrade to [LayerBlend.Normal]; "pass"
-	 * (folder pass-through) is handled separately by the caller and also reads as Normal here.
+	 * Maps a PSD 4-char blend-mode key to [LayerBlend]; unmapped keys (including "pass") default to Normal.
 	 *
 	 * @param String key The 4-character blend mode key (e.g. `"norm"`, `"mul "`).
 	 * @return LayerBlend the matching mode, or Normal.

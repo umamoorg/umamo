@@ -39,22 +39,16 @@ import org.umamo.format.png.PngCodec
 import org.umamo.format.raster.RasterImage
 
 /**
- * Builds the blank CModelSource spine a fresh (never-read) CMO3 starts from, mirroring what the
- * official editor writes for New -> Save As (BareMinimum.cmo3; docs/format/CMO3.md §3 The
- * Blank-Model Skeleton).  Everything content-bearing - parameters, parts, deformers, drawables,
- * glues, the image chain - is deliberately absent: the reconcile exporter creates the model's own
- * entities against this skeleton, and the image-chain builder populates the texture manager.
+ * Builds the blank CModelSource spine a fresh CMO3 starts from, mirroring BareMinimum.cmo3
+ * (docs/format/CMO3.md §3).  Content-bearing entities are omitted; the reconcile exporter and
+ * image-chain builder populate them afterwards.
  *
- * Fields the modern editor always writes as explicit defaults (useOffscreen=false,
- * invertClippingMask=false, an explicit null internalColor_direct_argb) emit on fresh objects
- * too - their DontSerializeIfDefault annotations are hand-removed in the generated model, because
- * the official reader's custom deserializers reject their absence.
+ * Fields the modern editor always writes explicitly (`useOffscreen`, `invertClippingMask`, null
+ * `internalColor_direct_argb`) have their `@DontSerializeIfDefault` annotations removed in the
+ * generated model because the official reader's deserializers require them.
  *
- * ERA NOTE: seeding from BareMinimum means a fresh graph declares fileFormatVersion 504000000
- * (Cubism 5.4) even though a MOC3-origin conversion populates nothing 5.x, while Cubism's own golden
- * (402030000) and a third-party converter's output (401030000) for the same model are both 4.x.  The
- * 5.4-era graph opens and renders in the official editor (see [Cmo3Conversion]); an era-matched graph
- * (4.x version PIs, dropping the 5.x-only fields) remains untried.
+ * ERA NOTE: seeding from BareMinimum declares fileFormatVersion 504000000 (Cubism 5.4) even for
+ * MOC3-origin conversions that populate no 5.x features; an era-matched 4.x graph remains untried.
  */
 internal object Cmo3SkeletonBuilder {
 	/**
@@ -80,8 +74,8 @@ internal object Cmo3SkeletonBuilder {
 	 * @param Int         canvasHeight    The canvas height in pixels (CImageCanvas field pixelHeight).
 	 * @param Int         targetVersionNo The persisted runtime target (CModelSource field targetVersionNo).
 	 * @param RasterImage modelThumbnail  The model's rest-pose thumbnail the three model icons fit, or
-	 *                              null for the blank icons the editor writes for a model it never
-	 *                              rendered (ModelWithOffscreenPartClipping carries exactly that).
+	 *                                    null for the blank icons the editor writes for a model it never
+	 *                                    rendered (ModelWithOffscreenPartClipping carries exactly that).
 	 * @return BlankSkeleton The fresh root plus icon PNG entries.
 	 */
 	internal fun buildBlank(
@@ -105,7 +99,7 @@ internal object Cmo3SkeletonBuilder {
 				guid = freshGuid("CModelGuid")
 				name = modelName
 
-				// CMO3: CModelSource field editorEdition - 15 is likely an enterprise license so we'll just write that out.(CMO3.md § Editor Edition)
+				// CMO3: CModelSource field editorEdition - 15 likely denotes the enterprise license (CMO3.md § Editor Edition).
 				editorEdition = EditorEdition().apply { edition = 15 }
 
 				canvas =

@@ -28,16 +28,8 @@ import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 
 /**
- * End-to-end open of a real layered PSD through [loadDocument] into [buildArtDocument]: the bridge,
- * the pack at open, and the document's page set, then the CMO3 export the shell would run on it.
- *
- * Two things only a real file proves.  The pages the pack composed at open must equal the pages
- * [deriveAtlasTextures] composes from the packed model - the derivation is what undo and the resolver
- * rebuild from, so a difference there is a viewport that changes when nothing was edited.  And the
- * fresh-graph export must re-import to the same rig, which is the promise that an artwork-origin
- * document is shippable from the moment it opens.
- *
- * Reads `psd.sample` (defaulted to the local corpus by the build) and self-skips without it.
+ * End-to-end test loading a corpus PSD via [loadDocument], verifying its packed pages match
+ * [deriveAtlasTextures], and checking that CMO3 export round-trips the rig.  Skips without `psd.sample`.
  */
 class ArtDocumentLoadTest {
 	private val sample: File? = System.getProperty("psd.sample")?.let(::File)?.takeIf { it.isFile }
@@ -89,7 +81,7 @@ class ArtDocumentLoadTest {
 			assertNotNull(document.artRasters.rasterFor(tile.id), "tile '${tile.name}' has its pixels")
 		}
 
-		// The pack's pages ARE the derivation's pages, byte for byte.
+		// Every packed page must match deriveAtlasTextures byte for byte.
 		val derived = assertNotNull(deriveAtlasTextures(puppet, document.artRasters, premultipliedAlpha = false), "the packed model derives")
 		assertEquals(document.textures.atlases.size, derived.atlases.size, "derived page count")
 
@@ -117,10 +109,8 @@ class ArtDocumentLoadTest {
 		val reread = Cmo3.read(exportedBytes)
 		val rereadRoot = reread.root as CModelSource
 
-		// Every exported art mesh carries a keyform grid with its default cell.  The official editor
-		// refuses a mesh without one (setKeyformGridSource rejects null, getDefaultKeyForm throws "no
-		// KeyForms"), and every drawable born from artwork is unkeyed - so this is the line between a
-		// file that opens in Cubism and one that fills its log and crashes.
+		// Cubism requires every exported art mesh to carry a keyform grid and a default keyform
+		// (setKeyformGridSource rejects null; getDefaultKeyForm throws "no KeyForms").
 		val artMeshes = graphElements((rereadRoot.drawableSourceSet as? CDrawableSourceSet)?._sources).filterIsInstance<CArtMeshSource>()
 		assertEquals(puppet.drawables.size, artMeshes.size, "one art mesh per drawable in the written graph")
 
@@ -130,8 +120,7 @@ class ArtDocumentLoadTest {
 			assertTrue(graphElements(artMesh.keyforms).isNotEmpty(), "art mesh '${artMesh.localName}' has a default form")
 		}
 
-		// The model's own icon is the rest-pose composite: not blank, and shaped like the drawn model
-		// (the union of the visible drawables' rest bounds), which the layered-image frame is not.
+		// Model icon uses the rest-pose composite rather than the layered-image frame.
 		val modelIconPath = assertNotNull(((rereadRoot._icon64 as? CImageIcon)?.image as? CWritableImage)?.image?.archivePath, "the model has a 64px icon")
 		val modelIcon = PngCodec.read(assertNotNull(reread.archive.byPath(modelIconPath), "the model icon is embedded").content)
 		assertEquals(64 to 64, modelIcon.width to modelIcon.height)
@@ -156,8 +145,7 @@ class ArtDocumentLoadTest {
 		val thumbnailAspect = modelThumbnail.width.toFloat() / modelThumbnail.height
 		assertTrue(abs(iconAspect - thumbnailAspect) <= thumbnailAspect * 0.1f, "the icon is shaped like the rest-pose composite: $iconAspect vs $thumbnailAspect")
 		val reimported = Cmo3Import.fromModelSource(rereadRoot)
-		// Compared by id, not by list position: a CMO3's storage order is not the panel order (the org
-		// tree is), and the ids are what the export writes and the re-import reads back.
+		// Compare by id because CMO3 storage order differs from panel order.
 		val rereadById = reimported.drawables.associateBy { drawable -> drawable.id }
 		assertEquals(puppet.drawables.map { drawable -> drawable.id }.toSet(), rereadById.keys, "the same drawables come back")
 		assertEquals(
@@ -167,8 +155,7 @@ class ArtDocumentLoadTest {
 		)
 		assertEquals(puppet.rootChildren, reimported.rootChildren, "the org tree's root keeps its order")
 		assertEquals(puppet.parameters.map { parameter -> parameter.id }, reimported.parameters.map { parameter -> parameter.id }, "the seeded parameters")
-		// Every parameter sits in the written group hierarchy: the editor logs a recovery for each one it
-		// finds outside it, and the re-import builds this tree from that hierarchy alone.
+		// Re-import builds parameterTree from the group hierarchy; ungrouped parameters trigger editor recovery logs.
 		assertEquals(
 			puppet.parameters.map { parameter -> ParameterNode.Param(parameter.id) },
 			reimported.parameterTree,
@@ -189,8 +176,7 @@ class ArtDocumentLoadTest {
 			}
 		}
 
-		// The written web is the real art: the file's record, every layer under its key with its canvas
-		// rect, every tile's placement, and every layer's pixels.
+		// Verify the exported layered image, layer rects, tile placements, and pixel bytes.
 		val ingest = cmo3AtlasIngest(rereadRoot)
 		val source = puppet.sources.single()
 		val rereadSource = ingest.sources.single()
@@ -223,8 +209,7 @@ class ArtDocumentLoadTest {
 			assertTrue(original.rgba.contentEquals(layer.raster.rgba), "'${tile.name}' pixels round-trip byte for byte")
 		}
 
-		// The export reopens as a CMO3-origin document whose bindings are the stable keys the PSD
-		// reader mints, so a reload against the PSD lands by key - the reopen-then-refresh promise.
+		// Export reopens as a CMO3 document whose tiles retain stable PSD keys for subsequent reloads.
 		val reopened = assertIs<Cmo3Document>(assertIs<DocumentLoad.Loaded>(loadDocument(exportedBytes, "gate.cmo3", "/art/gate.cmo3")).document)
 		assertEquals(puppet.atlas.tiles.size, reopened.puppet.atlas.tiles.size, "one tile per layer on reopen")
 		assertTrue(reopened.puppet.atlas.tiles.all { tile -> tile.source?.stableKey == true }, "every reopened binding is a stable key")

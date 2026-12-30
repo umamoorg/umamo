@@ -53,7 +53,7 @@ internal val WorldAxis.medianCoordinate: MedianCoordinate
  *
  * @property ModalTransformCapture                 transform       The Grab capture.
  * @property Map<ElementOwner, OwnerWorldGeometry> geometryByOwner Each captured owner's geometry, a bystander's
- *   included.
+ *                                                                 included.
  * @property WorldMedian                           median          The covered median as captured.
  * @property ElementEditStage                      stage           Where the geometry was captured, and so how a moved lattice lands.
  */
@@ -70,7 +70,7 @@ internal class CoveredMedianMove(
 	 * @param MedianCoordinate coordinate The coordinate typed on.
 	 * @param Float            worldValue The world coordinate (or depth, in world px) the median should land on.
 	 * @return TransformGestureParameters? The Grab, or null when the median is already there or a depth is typed over
-	 *   vertices that carry none.
+	 *                                     vertices that carry none.
 	 */
 	fun parametersFor(coordinate: MedianCoordinate, worldValue: Float): TransformGestureParameters? {
 		val delta =
@@ -97,7 +97,7 @@ internal class CoveredMedianMove(
 	 * @param TransformGestureParameters parameters The Grab.
 	 * @param PuppetModel                baseModel  The model the moved rest shapes fold onto.
 	 * @return MeshDriveResult Each moved mesh's new rest shape and each moved lattice's points (with their pending forms
-	 *   at the pose), with the folded model.
+	 *                         at the pose), with the folded model.
 	 */
 	fun drive(parameters: TransformGestureParameters, baseModel: PuppetModel): MeshDriveResult =
 		computeMeshDrive(
@@ -121,7 +121,7 @@ internal class CoveredMedianMove(
  * @param MeshSelection                      selection       The mesh selection.
  * @param List<OwnerWorldGeometry>           geometries      Every owner in the edit, as captured from the committed model.
  * @param Map<ElementOwner, ElementTopology> topologyByOwner Each owner's topology, as captured with its geometry; an
- *   owner without one is not offered.
+ *                                                           owner without one is not offered.
  * @param ElementEditStage                   stage           Where they were captured.
  * @return CoveredMedianMove? The move, or null when nothing is covered.
  */
@@ -160,7 +160,7 @@ internal fun coveredMedianMove(
  * @param MedianCoordinate  coordinate The coordinate scrubbed.
  * @param Float             worldValue The world coordinate (or depth) the median would land on.
  * @return MeshDriveResult? The previewed drive, or null when it would change nothing or a modal transform owns the
- *   meshes.
+ *                          meshes.
  */
 internal fun EditorSession.previewCoveredMedianMove(move: CoveredMedianMove, coordinate: MedianCoordinate, worldValue: Float): MeshDriveResult? {
 	if (activeMeshOperator.value != null) {

@@ -37,9 +37,7 @@ import kotlin.test.assertSame
 import kotlin.test.assertTrue
 
 /**
- * Pins what landing a load does, and that replacing the document goes through the unsaved-changes gate.
- * A failure must reach the rigger as an alert and open nothing; a success is recorded and swapped in; a
- * file that opened read-only says so once, up front, since Save is greyed for the document's life.
+ * Tests document load handling, unsaved-changes gating, read-only alerts, and off-thread loading.
  */
 @OptIn(ExperimentalCoroutinesApi::class)
 class DocumentOpenControllerTest {
@@ -95,9 +93,8 @@ class DocumentOpenControllerTest {
 		}
 
 	/**
-	 * Opening a stored path is the one entry every file the editor is HANDED comes through - Open Recent, a
-	 * document the operating system passes over, a file dropped on the window - so the unsaved-changes gate
-	 * has to sit on it and not on each of those callers.
+	 * Opening a stored path is shared by Open Recent, OS launch requests, and drag-and-drop, so the
+	 * unsaved-changes gate lives on it.
 	 */
 	@Test
 	fun openingAStoredPathOverADirtyDocumentAsksFirst() =
@@ -113,13 +110,13 @@ class DocumentOpenControllerTest {
 			assertTrue(fixture.opened.isEmpty(), "nothing is read until the prompt is answered")
 			assertIs<DirtyDocumentPrompt>(fixture.argumentsOf("document.confirmReplace").single()).discard()
 			fixture.settle()
-			// The path does not exist, so the load fails - which is the proof it was attempted at all.
+			// The missing path fails to load, proving the load ran after discarding.
 			assertEquals(1, fixture.argumentsOf("document.openFailed").size, "and then the load runs")
 		}
 
 	/**
-	 * A file named on the command line opens through [DocumentOpenController.openStoredPath] over the empty
-	 * document the editor starts in, so it raises the same read-only alert File > Open does.
+	 * A command-line file opens through [DocumentOpenController.openStoredPath] and raises the same read-only
+	 * alert as File > Open.
 	 */
 	@Test
 	fun aReadOnlyFileHandedOverAtLaunchSaysSo() =
@@ -227,8 +224,7 @@ class DocumentOpenControllerTest {
 		}
 
 	/**
-	 * A loader that holds every load until the test lets it go, recording where it ran and the task handle
-	 * it was given.
+	 * A loader that pauses each load until released, recording the calling thread and progress handle.
 	 *
 	 * @property DocumentLoad result What every load returns.
 	 */
@@ -281,7 +277,7 @@ class DocumentOpenControllerTest {
 			val loaded = assertIs<DocumentLoad.Loaded>(loadDocument(emptyDocumentBytes(), "rig.uma", "/rigs/rig.uma"))
 			val loader = HeldLoader(loaded)
 			val open = controllerOver(fixture, loader)
-			// The thread itself, not its name: the coroutine debug agent names it differently per coroutine.
+			// Compare thread identity; coroutine debug names vary per coroutine.
 			val callingThread = Thread.currentThread()
 
 			open.openStoredPath("/rigs/rig.uma")
@@ -341,7 +337,7 @@ class DocumentOpenControllerTest {
 			loader.entered.await()
 			assertTrue(fixture.argumentsOf("document.confirmReplace").isEmpty(), "a clean document opens without asking")
 
-			// The window stays live while the file loads, so the rigger can edit what is about to be replaced.
+			// Edit the live document while the replacement is still loading.
 			session.setCanvasSize(session.model.value.canvasWidth + 64f, session.model.value.canvasHeight)
 			loader.release.complete(Unit)
 			fixture.settle()

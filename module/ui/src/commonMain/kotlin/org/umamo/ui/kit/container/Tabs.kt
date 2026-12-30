@@ -55,8 +55,7 @@ fun Tab(selected: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier, l
 		modifier =
 			modifier
 				.padding(horizontal = 2.dp)
-				// NOT focusable: a tab click must leave the keyboard with the shell root, or every shortcut dies
-				// once the tab leaves the composition, until something focusable is clicked again.
+				// Keep focus with the shell root so disposing the tab cannot leave focus null and break shortcuts.
 				.focusProperties { canFocus = false }
 				.clickable(interactionSource = interaction, indication = null, onClick = onClick)
 				.background(fill, shape = shapes.medium)

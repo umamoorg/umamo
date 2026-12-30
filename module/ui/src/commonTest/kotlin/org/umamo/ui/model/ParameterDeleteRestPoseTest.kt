@@ -22,10 +22,8 @@ import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 /**
- * Pins a parameter delete's blend scrub against the CPU evaluator itself, not against the scrub's own idea of
- * exactness: where [ownersWhoseRestChangesOnDeleting] reports nothing, the rig evaluates at its default pose to
- * the same vertices after the delete as before it, and where it reports an owner, the vertices really move.
- * `:ui` hosts the test because it is the module that sees both `:edit` and `:render`.
+ * Verifies [ownersWhoseRestChangesOnDeleting] against [CpuDeformationEvaluator] at the default pose.
+ * Hosted in `:ui` because it depends on both `:edit` and `:render`.
  */
 class ParameterDeleteRestPoseTest {
 	private val deletedId = ParameterId("ParamDeleted")

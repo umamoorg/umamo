@@ -7,17 +7,14 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 /**
- * Pins one wrapping gesture with the cursor warp injected: a crossing warps the cursor to where the control reads it, a
- * fresh event carries on from the landing, a stale one holds at it, a landing that never holds is taken back out and
- * warps no more, and with no warp the value wraps under the pointer all the same.
+ * Tests [ControlWrapTracker] wrapping gestures with an injected cursor warp.
  *
- * The slider's band starts at 10 and runs 200, with an 8 detent, so the pointer crosses past 218 and a lap is 208.  The
- * control sits at (1000, 500) on screen.
+ * The test band starts at 10 with travel 200 and detent 8 (crosses past 218; lap is 208), at screen origin (1000, 500).
  */
 class ControlWrapTrackerTest {
 	private val requests = mutableListOf<Offset>()
 
-	/** Lands every request exactly, as an ideal platform does, and records it. */
+	/** Records every warp request and lands it exactly where requested. */
 	private val exactWarp: (Float, Float) -> Offset? = { screenX, screenY -> Offset(screenX, screenY).also { request -> requests.add(request) } }
 
 	@Test

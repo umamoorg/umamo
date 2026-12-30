@@ -11,10 +11,8 @@ import org.umamo.runtime.model.PuppetModel
 import org.umamo.runtime.model.deformerChain
 
 /*
- * Rewriting a warp's lattice at rest without moving its art: a new resolution (rows and columns, or a subdivision)
- * resampled from the old map, and the Quad transform toggled between bilinear and triangle-split mapping.  Both
- * re-express the warp's children so they rest where they rested.  Lives in :ui because the resample and the
- * keep-in-place both need :render's evaluator.
+ * Rest-state warp lattice rewrites (resolution changes, subdivisions, and Quad transform toggles) that keep
+ * children in place.  Lives in :ui because resampling and keep-in-place require :render's evaluator.
  */
 
 /**
@@ -47,10 +45,7 @@ internal class LatticeRewrite(
 }
 
 /**
- * Lowers new lattice resolutions onto [model]: each warp in [sizes] resampled onto its new grid, every grid cell and
- * blend-shape form included ([resampledTo]), with its children resting where they rested.  A quad-mode refinement by
- * whole multiples keeps the old map exactly, inside the lattice and in the extrapolation beyond it, so only another
- * size re-expresses the children.
+ * Resamples each warp in [sizes] onto a new grid and re-expresses children when the mapping changes.
  *
  * @param PuppetModel                  model The model the lattices are resized in.
  * @param Map<DeformerId, LatticeSize> sizes Each resized warp's new resolution.
@@ -71,9 +66,7 @@ internal fun latticeResizeOf(model: PuppetModel, sizes: Map<DeformerId, LatticeS
 	}
 
 /**
- * Lowers a Quad transform toggle onto [model]: [warpId] switched to bilinear ([quad]) or triangle-split mapping, with
- * its children re-expressed so they rest where they rested.  The two mappings agree only on an affine lattice, so
- * the children are always re-expressed.
+ * Switches [warpId] between bilinear ([quad]) and triangle-split mapping and re-expresses its children.
  *
  * @param PuppetModel model  The model the warp is in.
  * @param DeformerId  warpId The warp.

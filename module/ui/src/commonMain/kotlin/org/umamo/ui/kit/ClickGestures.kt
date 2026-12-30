@@ -13,9 +13,8 @@ import androidx.compose.ui.input.pointer.isShiftPressed
 import androidx.compose.ui.input.pointer.pointerInput
 
 /**
- * Longest gap between two presses that still counts as a double click.  One fixed window for every caller
- * and platform, rather than each gesture reading its own view configuration, so a double click feels the
- * same in every panel and the timing core stays free of composition.
+ * Maximum gap between two presses that still counts as a double click.  Shared across callers so timing is
+ * consistent in every panel.
  */
 private const val DOUBLE_CLICK_MILLIS = 300L
 
@@ -72,22 +71,18 @@ class DoubleClickTracker(private val windowMillis: Long = DOUBLE_CLICK_MILLIS) {
 }
 
 /**
- * A single- and double-click detector that fires the single-click action IMMEDIATELY on press, where
- * `Modifier.clickable` and `detectTapGestures(onDoubleTap = …)` defer it by the double-tap window.  A double
- * click therefore runs the single action and then the double one; callers rely on the double action
- * replacing what the single one showed (e.g. an inline rename field taking over a row).
+ * Detects single and double clicks, firing [onSingle] immediately on press so a double click runs
+ * [onSingle] followed by [onDouble].
  *
- * A press holding a selection modifier (Ctrl, Meta, or Shift) always goes to [onSingle], so Ctrl-clicking a
- * row twice toggles it twice rather than renaming it.  Secondary and already-consumed presses are ignored,
- * so a wrapping context menu still opens, and a handled press is left unconsumed unless [consumePress] says
- * otherwise, so a long-press drag sharing the row still sees it.  Raw pointerInput never requests focus, so
- * keyboard dispatch stays on the shell root.
+ * Modified presses (Ctrl, Meta, or Shift) always invoke [onSingle] so repeated Ctrl-clicks toggle rather
+ * than triggering [onDouble].  Ignores secondary and already-consumed presses, and uses raw `pointerInput`
+ * so keyboard focus stays on the shell root.
  *
  * @param Function onSingle          Called on a primary press that is not the second half of a double click.
  * @param Function onDouble          Called on a second unmodified primary press within [doubleClickMillis].
  * @param Boolean  enabled           Whether presses are handled at all.
  * @param Long     doubleClickMillis The double-click window in milliseconds.
- * @param Boolean  consumePress      Whether a press this handles is consumed, keeping it from every ancestor.
+ * @param Boolean  consumePress      Whether handled presses are consumed.
  * @return Modifier The modifier with the press-timing detector attached.
  */
 @Composable

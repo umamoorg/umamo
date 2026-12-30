@@ -29,9 +29,8 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 /**
- * Pins the puppet entry's buffer (docs/format/UMA.md §4.9): what an accessor is, what a sound one
- * must satisfy, how a save lays the owned buffer out, and that an accessor under a key this reader does not know
- * keeps its bytes when the buffer is rebuilt around it.
+ * Verifies the puppet entry's buffer layout (UMA §4.9): accessor validation, deterministic layout on
+ * save, and preservation of unknown accessor bytes across buffer rebuilds.
  */
 class UmaBufferTest {
 	private val bufferPath = "model/buffers.bin"

@@ -14,18 +14,12 @@ import org.umamo.ui.workspace.layout.WorkspaceLayoutController
 import org.umamo.ui.workspace.rowdrag.RowDragCancelController
 
 /**
- * The shell-chrome commands: overlay toggles (palette, preferences, Help), the project links, the drag
- * cancels, and workspace tab navigation.  All are real registry commands, so a key binding, a menu, or the
- * shell's key ladder drives them through the one dispatch point.
- *
- * Several are rows of the bar's menus and name the block they sit in: the settings close the Edit menu, the
- * tab navigation opens the Workspace menu, and the links, Quick Setup, and the two dialogs are three blocks of
- * Help.  Each block lists its rows in the order they are registered here.
+ * Shell-chrome commands: overlay toggles, project links, drag cancels, and workspace tab navigation.
  *
  * @param ShellOverlayState            overlays           The overlay flags the toggles flip.
- * @param AreaDragController           dragController     The area CORNER drag state area.dragCancel aborts.
- * @param SplitterDragCancelController splitterDragCancel The divider-drag seam area.dragCancel also aborts;
- *   that drag's session lives in SplitContainer's own state, so it can only be reached through this.
+ * @param AreaDragController           dragController     The area corner drag state area.dragCancel aborts.
+ * @param SplitterDragCancelController splitterDragCancel The divider-drag seam area.dragCancel also aborts,
+ *                                                        reaching SplitContainer's local drag session.
  * @param RowDragCancelController      rowDragCancel      The row-drag seam row.dragCancel invokes.
  * @param WorkspaceLayoutController    workspaces         The layout state workspace.prev/next shift.
  * @param Function                     openLink           Opens a project URL through the platform's handler.
@@ -55,14 +49,12 @@ internal fun chromeCommands(
 			dragController.cancelDrag()
 			splitterDragCancel.cancel?.invoke()
 		},
-		// The panel row-drag cancel dispatched from the shell's Escape precedence (mirroring area.dragCancel).
+		// Panel row-drag cancel, dispatched from the shell's Escape precedence.
 		Command(
 			"row.dragCancel",
 			title = null,
 		) { rowDragCancel.cancel?.invoke() },
-		// The preferences window opens through the registry like everything else, so the Edit menu, the
-		// Ctrl/Cmd+, binding, and the command palette all reach it through the one dispatch point.  Titled,
-		// so it surfaces in the palette ("Settings") for free.
+		// Preferences dialog; wired through the Edit menu, Ctrl/Cmd+,, and the palette.
 		Command(
 			"edit.preferences",
 			title = Res.string.cmd_preferences,
@@ -72,8 +64,7 @@ internal fun chromeCommands(
 		) {
 			overlays.settingsVisible = !overlays.settingsVisible
 		},
-		// The Help dialogs open through the registry too, so the Help menu and the palette (both titled,
-		// so they surface there for free) reach them through the one dispatch point.
+		// Help dialogs, reachable from the Help menu and the palette.
 		Command(
 			"help.credits",
 			title = Res.string.menu_credits,
@@ -88,7 +79,7 @@ internal fun chromeCommands(
 		) {
 			overlays.aboutVisible = !overlays.aboutVisible
 		},
-		// Quick Setup opens by itself on a first run; this reopens it (the Help menu and the palette).
+		// Reopens Quick Setup (which otherwise runs automatically on first launch).
 		Command(
 			"help.quickSetup",
 			title = Res.string.menu_quick_setup,
@@ -96,9 +87,7 @@ internal fun chromeCommands(
 		) {
 			overlays.quickSetupVisible = !overlays.quickSetupVisible
 		},
-		// The project links are commands as well, so the Help menu's rows dispatch like every other row and
-		// the palette finds the documentation by name.  The URLs come from ProjectInfo, the same source the
-		// About dialog shows.
+		// Project links, using the same URLs shown in the About dialog.
 		Command(
 			"help.sourceCode",
 			title = Res.string.menu_source_code,
@@ -120,8 +109,7 @@ internal fun chromeCommands(
 		) {
 			openLink(ProjectInfo.DOCUMENTATION_URL)
 		},
-		// Workspace navigation: titled so they surface in the palette, and the Workspace menu's first block, which a
-		// tab's own menu lists too.
+		// Workspace tab navigation for the Workspace menu, tab menus, and palette.
 		Command(
 			"workspace.prev",
 			title = Res.string.cmd_workspace_prev,

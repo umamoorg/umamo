@@ -21,12 +21,9 @@ import org.umamo.ui.viewport.gizmo.drawCursorMarker
 import org.umamo.ui.viewport.gizmo.worldToScreen
 
 /**
- * The UV cursor marker (the texture-space 2D cursor), the UV editor's twin of [org.umamo.ui.viewport.viewport2d.Cursor2dOverlay],
- * drawn above the gizmo chrome in both modes.  Draw-only; placement stays a gizmo gesture (Shift+RightClick).
- *
- * The cursor is stored in ATLAS coordinates and placed through the shown surface's frame, so it is one
- * cursor, the same point on the art wherever it is seen.  The area's overlays control hides only the
- * marker; the pivot and snap commands keep reading the cursor.
+ * Draw-only UV cursor marker, drawn above gizmo chrome in both modes.  The cursor is stored in
+ * atlas coordinates and projected through the shown surface's frame so it marks the same point on
+ * the art across views.  Hiding it via area overlays only hides the marker.
  *
  * @param EditorSession   session  The session whose UV cursor this overlay draws.
  * @param UvEditFrame     frame    The shown surface's texel size plus its conversion from stored coordinates.
@@ -65,9 +62,8 @@ internal fun UvCursorOverlay(
 }
 
 /**
- * Places the UV cursor where a Shift+RightClick lands on the shown surface: the display point converts
- * through the surface's frame into the ATLAS coordinates the cursor is stored in.  Both UV gizmo overlays
- * place it this way, over a page and over a source layer alike.
+ * Places the UV cursor at a Shift+RightClick landing, converting display space into stored atlas
+ * coordinates through the shown surface's frame.
  *
  * @param EditorSession session  The session owning the UV cursor.
  * @param UvEditFrame   frame    The shown surface's frame.

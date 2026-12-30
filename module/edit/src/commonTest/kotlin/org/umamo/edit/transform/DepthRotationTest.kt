@@ -11,10 +11,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 /**
- * Verifies the depth rotation's math: Flat's closed form (a squash by the cosine and a slide of the pivot's depth times
- * the sine), the right-handed signs, the Cylinder along the axis and the Sphere around the pivot and where each meets Flat,
- * Unchanged turning each point at its own depth and every surface handing the turned depth back, T's surface cycle, the
- * weighted halo, and the in-plane Y turn staying exactly the ordinary rotation and keeping every depth.
+ * Verifies depth rotation math, surface modes, pivot depth stepping, weighted halos, and choice-key round-trips.
  */
 class DepthRotationTest {
 	private val quarterTurn = (PI / 2.0).toFloat()

@@ -14,20 +14,16 @@ import org.umamo.ui.l10n.systemLanguageTags
 import org.umamo.ui.resources.Res
 
 /**
- * App-wide settings, provided once at the Compose root by [ProvideSettings].  Reading it before it is
- * provided is a programming error (the `error` default fires).  `static` because the [Settings] instance
- * is stable for the app's life - individual values change through its `changes` flow, not by swapping the
- * local - so Compose need not track reads of this local for recomposition.
+ * App-wide settings provided at the Compose root by [ProvideSettings].  Static because the [Settings]
+ * instance lives for the app's lifetime; individual values update via [Settings.changes].
  */
 val LocalSettings = staticCompositionLocalOf<Settings> { error("LocalSettings not provided — wrap content in ProvideSettings") }
 
 /**
- * Loads [Settings] over the platform [storage] (bundled `defaultSettings.json` ← the user's file) and
- * provides it as [LocalSettings] to [content].  The load is async (the bundled default is a Compose
- * resource), so [content] renders once settings are ready; for a tiny config file that's an imperceptible
- * first frame.  Each app supplies the right [storage] (`desktopAppStorage` / `androidAppStorage`).
+ * Loads [Settings] over [storage] asynchronously and provides it as [LocalSettings] to [content].
+ * Renders [content] once loading completes.
  *
- * @param AppStorage storage The platform storage (config directory + IO).
+ * @param AppStorage storage The platform storage (config directory and IO).
  * @param Function   content The app content that may read [LocalSettings].
  */
 @Composable
@@ -41,27 +37,24 @@ fun ProvideSettings(storage: AppStorage, content: @Composable () -> Unit) {
 }
 
 /**
- * Reads the bundled `defaultSettings.json` (a Compose Multiplatform resource, so desktop and Android share
- * one baseline) as text.
+ * Reads the bundled `defaultSettings.json` Compose resource as UTF-8 text.
  *
  * @return String The default settings JSON.
  */
 suspend fun defaultSettingsJson(): String = Res.readBytes("files/defaultSettings.json").decodeToString()
 
 /**
- * Loads the app's settings - the bundled defaults under the user's file - and seeds a first run's choices, so
- * every platform starts from the same state.  The one load path both apps take: the desktop entrypoint calls
- * it directly (it must hold settings before its window opens), and [ProvideSettings] calls it for Android.
+ * Loads app settings from bundled defaults overlaid with the user file, and seeds first-run choices.
+ * Used directly by desktop (before opening its window) and by [ProvideSettings] on Android.
  *
- * @param AppStorage storage The platform storage (config directory + IO).
+ * @param AppStorage storage The platform storage (config directory and IO).
  * @return Settings The loaded, first-run-seeded settings.
  */
 suspend fun loadAppSettings(storage: AppStorage): Settings = Settings.load(storage, defaultSettingsJson()).also { settings -> seedFirstRunSettings(settings) }
 
 /**
- * Seeds what a first run decides before anything is shown: the UI language, matched from the operating
- * system's preferred languages.  The match is written even when it is English, so it creates the user file
- * and the next launch does not treat itself as a first run.
+ * Seeds the UI language from [systemTags] on first launch.  Writes the match even for English so
+ * the user file is created and subsequent launches skip first-run seeding.
  *
  * @param Settings settings   The freshly loaded settings.
  * @param List     systemTags The operating system's preferred language tags, most preferred first.

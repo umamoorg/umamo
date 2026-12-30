@@ -30,24 +30,16 @@ import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 /**
- * Proves the GPU renderer re-uploads an edited base mesh so the textured art actually moves: an
- * Object/Edit-mode G/S/R commits new positions, and those positions must reach the VBO on the next
- * render or the art visibly lags behind the mesh.  Renders a flat-color quad into an offscreen FBO, shifts
- * its base positions via [PuppetRenderer.updateModel], re-renders, and asserts the drawn art's pixel
- * centroid moved by the expected screen delta - once for a direct (undeformed) drawable and once for a
- * rotation-deformer-parented one, so a parented drawable's art fully tracks the edit rather than lagging
- * partway.  Also asserts [PuppetRenderer.pickGeometry] follows the edit, so picking stays in sync with
- * what's drawn.
- *
- * Self-skips in a display-less environment (no GL context), like [GpuDeformValidationTest].
+ * Verifies [PuppetRenderer.updateModel] re-uploads edited base mesh positions for direct and
+ * rotation-parented drawables and keeps [PuppetRenderer.pickGeometry] in sync.
+ * Skips without a GL context.
  */
 class GeometryReuploadTest {
 	private val viewportSize = 400
 	private val paramA = ParameterId("A")
 	private val probeId = DrawableId("MotionProbe")
 
-	// A 120x120 quad centered at the origin; at zoom 1 it covers pixels ~140..260, so a +60 shift stays fully
-	// on-screen in the 400x400 viewport (no edge clipping to bias the centroid).
+	// 120x120 quad centered at the origin so a +60 shift stays inside the 400x400 viewport.
 	private val quadPositions = floatArrayOf(-60f, -60f, 60f, -60f, -60f, 60f, 60f, 60f)
 	private val quadUvs = FloatArray(8)
 	private val quadIndices = intArrayOf(0, 1, 2, 1, 3, 2)
@@ -63,8 +55,7 @@ class GeometryReuploadTest {
 			blendMode = BlendMode.Normal,
 			maskedBy = emptyList(),
 			mesh = DrawableMesh.withLocalEqualToCanvas(quadPositions.copyOf(), quadUvs, quadIndices),
-			// A single zero-delta keyform, so the probe is keyed like a rigged drawable while the base mesh
-			// alone drives its shape.
+			// Single zero-delta keyform so the probe is keyed while the base mesh alone drives its shape.
 			geometryGrid = KeyformGrid(meshAxis(), listOf(KeyformCell(intArrayOf(0), MeshDeltaForm(FloatArray(quadPositions.size))))),
 		)
 
@@ -78,7 +69,12 @@ class GeometryReuploadTest {
 			rootPartId = null,
 		)
 
-	/** The same model with the probe's base positions translated +[shiftWorld] in x (a fresh positions array). */
+	/**
+	 * Returns [source] with the probe's base positions translated +[shiftWorld] in x.
+	 *
+	 * @param PuppetModel source The original model.
+	 * @return PuppetModel The shifted model.
+	 */
 	private fun shiftedModel(source: PuppetModel): PuppetModel {
 		val drawable = source.drawables.single()
 		val shifted =
@@ -96,9 +92,7 @@ class GeometryReuploadTest {
 
 	@Test
 	fun rotationParentedDrawableArtFollowsBaseEdit() {
-		// An identity rotation (angle 0, scale 1, origin 0,0) so the parent-transform path (parentType 1) runs
-		// yet the expected screen delta stays the direct +shiftWorld - proving the re-uploaded base flows
-		// through the deformer cascade and lands at the new place, rather than the parent absorbing the move.
+		// Identity rotation exercises parentType 1 while keeping the expected delta equal to +shiftWorld.
 		val deformerId = DeformerId("R")
 		val rotation =
 			Deformer.Rotation(
@@ -113,8 +107,11 @@ class GeometryReuploadTest {
 	}
 
 	/**
-	 * Renders [source] and its base-shifted variant into an offscreen FBO and asserts the drawn art moved by
-	 * the expected screen delta and that pick geometry followed.  Self-skips (returns) with no GL context.
+	 * Renders [source] and its base-shifted variant, asserting the drawn centroid and pick geometry move
+	 * by +[shiftWorld].  Skips without a GL context.
+	 *
+	 * @param PuppetModel source The model to test.
+	 * @param String      label  Label for diagnostic output.
 	 */
 	private fun runMotionCase(source: PuppetModel, label: String) {
 		requireHeadlessGl("[geometry-reupload]")
@@ -124,8 +121,7 @@ class GeometryReuploadTest {
 		// Device-owned target; the raw fbo id is read for this test's own bottom-up glReadPixels.
 		val target = device.createRenderTarget(RenderTargetSpec(viewportSize, viewportSize, TextureFormat.Rgba8, sampled = true))
 		val framebuffer = (target as GlRenderTarget).framebuffer
-		// A fixed 1:1 camera centered on the origin, so one world unit == one screen pixel and the frame
-		// never moves - only the art does.  Held across both renders.
+		// Fixed 1:1 camera centered on the origin so one world unit equals one pixel.
 		renderer.setCamera(ViewportCamera(0f, 0f, 1f))
 
 		// Background only (the drawable hidden), so the art can be isolated by differencing against it.
@@ -159,15 +155,19 @@ class GeometryReuploadTest {
 		)
 		assertTrue(massA > 1000, "$label: frame A drew too little art (mass $massA) - the probe did not render")
 		assertTrue(massB > 1000, "$label: frame B drew too little art (mass $massB)")
-		// The whole quad translated rigidly, so its pixel centroid shifts by exactly the world delta at
-		// zoom 1.  A generous tolerance covers anti-aliased edge pixels near the flat-color threshold.
+		// Tolerance covers anti-aliased edge pixels near the threshold.
 		assertEquals(shiftWorld, centroidBx - centroidAx, 4f, "$label: art did not move by the edited base delta")
 		assertTrue(abs(centroidBy - centroidAy) < 4f, "$label: art drifted in y (${centroidBy - centroidAy})")
-		// Pick geometry must follow the edit too (world x unchanged by the global Y-flip).
+		// World x is unchanged by the global Y-flip.
 		assertEquals(shiftWorld, pickBx - pickAx, 0.5f, "$label: pick geometry did not follow the base edit")
 	}
 
-	/** The mean world-space x of the probe's current pick geometry (the CPU deform runs against currentModel). */
+	/**
+	 * Mean world-space x of the probe's current pick geometry.
+	 *
+	 * @param PuppetRenderer renderer The renderer to query.
+	 * @return Float Mean world x, or NaN when no geometry is available.
+	 */
 	private fun pickCentroidX(renderer: PuppetRenderer): Float {
 		val positions = renderer.pickGeometry()?.worldPositions?.getValue(probeId) ?: return Float.NaN
 		var sum = 0f
@@ -184,8 +184,13 @@ class GeometryReuploadTest {
 	}
 
 	/**
-	 * The pixel centroid (col, row) of the art, isolated as every pixel that differs from [background] by
-	 * more than a flat threshold on any channel, plus the count of such pixels (the art's covered area).
+	 * Pixel centroid (col, row) and pixel count of pixels differing from [background] above threshold.
+	 *
+	 * @param ByteBuffer frame      Rendered RGBA frame.
+	 * @param ByteBuffer background Background-only RGBA frame.
+	 * @param Int        width      Frame width in pixels.
+	 * @param Int        height     Frame height in pixels.
+	 * @return Triple<Float, Float, Int> Centroid x, centroid y, and covered pixel count.
 	 */
 	private fun maskCentroid(frame: ByteBuffer, background: ByteBuffer, width: Int, height: Int): Triple<Float, Float, Int> {
 		val threshold = 20
@@ -215,7 +220,13 @@ class GeometryReuploadTest {
 		return Triple((sumX / count).toFloat(), (sumY / count).toFloat(), count)
 	}
 
-	/** Reads the bound framebuffer's RGBA pixels into a fresh buffer (bottom-up rows; consistent A vs B). */
+	/**
+	 * Reads the bound framebuffer's RGBA pixels (bottom-up rows).
+	 *
+	 * @param Int width  Framebuffer width in pixels.
+	 * @param Int height Framebuffer height in pixels.
+	 * @return ByteBuffer Read pixel buffer.
+	 */
 	private fun readPixels(width: Int, height: Int): ByteBuffer {
 		val buffer = BufferUtils.createByteBuffer(width * height * 4)
 		GL11.glReadPixels(0, 0, width, height, GL11.GL_RGBA, GL11.GL_UNSIGNED_BYTE, buffer)

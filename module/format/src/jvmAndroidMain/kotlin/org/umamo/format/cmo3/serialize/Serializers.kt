@@ -119,10 +119,9 @@ internal class ListSerializer(
 }
 
 /**
- * Reflective serializer for a model class, bound to one class in the hierarchy: writes this class's
- * declared properties as child
- * elements (xs.n = property name) in backing-field declaration order, and nests the superclass as a
- * `<SuperTag xs.n="super">` child unless @SuppressSerializeSuperClass.
+ * Reflective serializer for a model class, bound to one class in the hierarchy: writes declared
+ * properties as child elements (`xs.n` = property name) in backing-field declaration order, and
+ * nests the superclass as `<SuperTag xs.n="super">` unless `@SuppressSerializeSuperClass`.
  *
  * @see <a href="https://docs.umamo.org/format/CMO3.md">CMO3.md §3 Serializer mechanics</a>
  */
@@ -173,10 +172,9 @@ internal class ReflectiveClassSerializer(
 			.filter { classDefaultIfDefault || it.findAnnotation<DontSerializeIfDefault>() != null }
 			.map { it.name }.toSet()
 
-	// A class that will not instantiate has no default to compare against, so its fields are all written.  An
-	// Error is not that case: [newInstance] rethrows one unwrapped, so an OutOfMemoryError fails the write rather
-	// than being remembered as "no default" and leaving a finished file carrying every default-valued field it
-	// should skip.
+	// Classes without a no-arg constructor have no default to compare against, so all fields are
+	// written.  Errors are rethrown by [newInstance] so failures like OutOfMemoryError are not
+	// swallowed as "no default".
 	private val defaultInstance: Any? by lazy {
 		if (skipIfDefault.isEmpty()) {
 			null
@@ -198,11 +196,8 @@ internal class ReflectiveClassSerializer(
 	}
 
 	/**
-	 * A fresh instance of [kClass] from its no-argument constructor.
-	 *
-	 * An Error the constructor throws is unwrapped from its InvocationTargetException (JDK 18+, JEP 416, wraps
-	 * Errors too), so no caller that recovers from an Exception can mistake running out of memory for a class
-	 * that will not instantiate.
+	 * Creates a fresh instance of [kClass] via its no-arg constructor.  Unwraps any [Error] from
+	 * [InvocationTargetException] (JDK 18+, JEP 416) so callers catching [Exception] do not swallow it.
 	 *
 	 * @return Any The new instance.
 	 */

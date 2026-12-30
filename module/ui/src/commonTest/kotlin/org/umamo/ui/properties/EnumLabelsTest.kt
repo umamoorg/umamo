@@ -9,9 +9,8 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 
 /**
- * Pins the enum-label coverage and the part group-mode projection.  The label resolvers are exhaustive
- * `when`s (a missing entry would not compile), so this asserts each enum maps to a distinct resource per
- * entry, and that the three-way group-mode projection round-trips while preserving an Isolated composite.
+ * Verifies that every enum entry maps to a distinct label resource and that the three-way
+ * [PartGroupMode] projection round-trips cleanly.
  */
 class EnumLabelsTest {
 	@Test

@@ -27,13 +27,9 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 
 /**
- * A blend-shape owner's positional deltas are un-converted from ITS OWN parent's space.
+ * Tests that blend-shape position deltas are converted using the owner's parent space.
  *
- * The blend pass is the third caller of the context's `spaceOfParent`, alongside the art-mesh and
- * deformer lowerings, and the three must agree.  Root space is the only one carrying the px→model
- * divide, so resolving a parented owner as root scales its whole blend shape by the pixels-per-unit -
- * a rig-scale error rather than a rounding one, and invisible in a document whose ppu happens to be 1.
- * This rig therefore uses a ppu of 4 so the two arms cannot produce the same numbers.
+ * Uses a pixels-per-unit of 4 so root-space conversion differs visibly from warp-parented verbatim storage.
  */
 class Moc3BlendShapeSpaceTest {
 	private val morphParameter = ParameterId("ParamMorph")
@@ -57,15 +53,13 @@ class Moc3BlendShapeSpaceTest {
 		)
 
 	/**
-	 * A drawable with a two-vertex mesh and one blend shape, under [parentDeformerId].
+	 * Builds a two-vertex drawable with one blend shape under [parentDeformerId].
 	 *
-	 * The mesh is present because the pass sizes its delta row from the vertex count.  The geometry grid
-	 * is all zeros rather than absent: a parented drawable with no grid has no parent-local form to
-	 * write and export eligibility drops it, and zeros keep the subtracted default-pose reference at
-	 * zero so the stored row is the authored delta converted, with nothing else folded in.
+	 * Uses a zeroed geometry grid so the subtracted default-pose reference stays zero and export
+	 * eligibility retains the parented drawable.
 	 *
 	 * @param String      id               The drawable id.
-	 * @param DeformerId? parentDeformerId The owning deformer, null at the root.
+	 * @param DeformerId? parentDeformerId The owning deformer, or null at the root.
 	 * @return Drawable The drawable.
 	 */
 	private fun blendDrawable(id: String, parentDeformerId: DeformerId?): Drawable =

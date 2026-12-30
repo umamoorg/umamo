@@ -13,10 +13,7 @@ import kotlin.test.assertTrue
 /** The tabs on every case's rail, top to bottom. */
 private val SHOWN = listOf("umamo.item", "umamo.tool", "umamo.view")
 
-/**
- * One area's sidebar state: the tab it shows when the rigger's choice is or is not on the rail, stepping
- * along the rail, and folding panels.
- */
+/** Tests [SidebarState] tab resolution, cycling, panel expansion, and stack width clamping. */
 class SidebarStateTest {
 	/**
 	 * A panel with no rows.
@@ -37,7 +34,7 @@ class SidebarStateTest {
 		assertEquals("umamo.view", state.resolvedActiveTab(SHOWN))
 	}
 
-	/** A choice off the rail shows the first tab instead, and is kept for when it comes back. */
+	/** Falls back to the first tab when the active choice is absent, while preserving it until it returns. */
 	@Test
 	fun aChoiceOffTheRailIsKept() {
 		val state = SidebarState()
@@ -84,7 +81,7 @@ class SidebarStateTest {
 		assertTrue(state.isExpanded(folded))
 	}
 
-	/** A panel folded and opened again is back at its default and keeps no entry, so nothing is saved for it. */
+	/** Removes the persisted entry when a panel is toggled back to its default state. */
 	@Test
 	fun foldingBackToTheDefaultLeavesNoEntry() {
 		val state = SidebarState()
@@ -95,7 +92,7 @@ class SidebarStateTest {
 		assertTrue(state.expandedByPanel.isEmpty())
 	}
 
-	/** The stack keeps the rigger's width when the area has room, and is held between its limits and the room left. */
+	/** Clamps the stack width between its limits and the remaining area width. */
 	@Test
 	fun theStackWidthFitsTheArea() {
 		assertEquals(200.dp, sidebarStackWidth(200.dp, 600.dp), "the chosen width fits")

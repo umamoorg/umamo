@@ -14,11 +14,8 @@ import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 /**
- * The Generate Mesh from Art rows: options survive the trip through the rows, every row is clamped into
- * what the mesher accepts (the threshold never below the atlas's), a preset re-seeds only the density
- * rows, the strand width among them (the budget, its interior thinning limit, Strand Rungs, and the
- * deformation tolerance stay), and the session memory starts from the settings' preset and then follows
- * what landed.
+ * Verifies Generate Mesh from Art option rows: round-trip fidelity, clamping (threshold floored at
+ * the atlas threshold), preset reseeding of density rows only, and session memory precedence.
  */
 class MeshGenerationOptionsTest {
 	@Test

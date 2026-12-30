@@ -14,8 +14,7 @@ import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 /**
- * The publisher tells the demand tracker which overlays its area shows: each overlay's row under the master, sent again
- * on a flip, never for a UV editor or a missing state, and withdrawn as the area leaves.
+ * Pins how [OverlayDemandPublisher] tracks active 2D viewport overlay toggles and ignores UV areas or missing state.
  */
 @OptIn(ExperimentalTestApi::class)
 class OverlayDemandPublisherTest {

@@ -24,16 +24,13 @@ import org.umamo.runtime.model.envelopeOrDefault
 import org.umamo.storage.UmamoLog
 
 /*
- * Binding the selected drawables to the selected bones and warps, and working out the weights of bound ones again.
- *
- * The weights are :edit's to work out, from where the default pose draws the art and the bones.  That takes the evaluator
- * :edit cannot see, so it is measured here and handed over as plain numbers.  Whatever a bind could not do as asked is
- * said here as well, as one notice near the cursor and a line for each case in the log.
+ * Captures default-pose world geometry and bone envelopes for :edit's bind and automatic-weights operations.
+ * Lives in :ui because :edit cannot depend on :render's evaluator.
  */
 
 /**
- * What a bind reads of one model at the default pose, each thing measured when it is first asked for.  It holds on to the
- * model, so a rerun from the operation strip reads the numbers the first run did.
+ * Lazily measures one model at the default pose for binding, pinning the model so operation-strip reruns read
+ * the original numbers.
  *
  * @property PuppetModel model The model.
  */
@@ -141,9 +138,8 @@ internal fun EditorSession.bindSelectionToBones(method: BindMethod, areaId: Stri
 }
 
 /**
- * Works out again the weights of the vertices the session's selection is on ([weightTargets]), for the groups their
- * drawables already have, with the Subset and the Limit the rigger last ran it with.  It says what could not be done as
- * asked the way a bind does.
+ * Recomputes weights on the currently selected vertices ([weightTargets]) for their existing vertex groups,
+ * reusing the last Subset and Limit settings.
  *
  * @param String? areaId The area the operation strip shows in, or null.
  */
@@ -236,7 +232,7 @@ private fun EditorSession.bindNotes(
 	val leftOut = findings.flatMap(BindFindings::leftOut).distinct()
 	val warpsWithNoBone = findings.flatMap(BindFindings::warpsWithNoBone).distinct()
 	val outOfReach = findings.flatMap(BindFindings::outOfReach).distinct()
-	// A blend shape moves the parent's share alone, so it is lost on the vertices that share no longer holds whole.
+	// Blend shapes only move the parent share, so weighting a vertex drops blend shapes there.
 	val withBlendShapes =
 		findings.map(BindFindings::drawableId).filter { drawableId ->
 			drawableId !in alreadyWeighted && drawableById[drawableId]?.let { drawable -> drawable.blendShapes.isNotEmpty() && drawable.isWeighted() } == true

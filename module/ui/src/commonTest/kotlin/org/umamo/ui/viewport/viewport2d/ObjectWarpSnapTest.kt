@@ -23,11 +23,8 @@ import kotlin.test.assertSame
 import kotlin.test.assertTrue
 
 /**
- * Pins Object-mode Shift+S over warps: a warp snaps as a whole by its lattice's centroid, the warp inside it
- * following, as one "Move Objects" step, and the cursor snaps read a warp's centroid like a drawable's.  A selected
- * warp inside a selected warp is sent to a target of its own, and only Keep Offset leaves it to be carried.
- *
- * The lattice rig's body warp spans world x 0..40 and z -40..0, so its centroid is (20, -20).
+ * Tests Object-mode snaps over warps: centroid snapping, nested warp handling, and Keep Offset.
+ * The lattice rig's body warp spans world x 0..40 and z -40..0 (centroid (20, -20)).
  */
 class ObjectWarpSnapTest {
 	/**
@@ -78,7 +75,7 @@ class ObjectWarpSnapTest {
 		assertEquals(-20f, cursor.worldZ, 1e-3f)
 	}
 
-	/** Object mode draws a warp's pending lattice, so the cursor snaps read the lattice as drawn, not as keyed. */
+	/** Reads a warp's pending lattice (as drawn) for cursor snaps. */
 	@Test
 	fun theCursorSnapsReadAPendingLatticeAsTheViewportDrawsIt() {
 		val session = latticeRigSession(listOf(SelectionTarget.Deformer(LATTICE_RIG_BODY)))
@@ -92,10 +89,7 @@ class ObjectWarpSnapTest {
 		assertEquals(-20f, cursor.worldZ, 1e-3f)
 	}
 
-	/**
-	 * A selection snap moves the warp's keys, so the keyed warp is what lands on the target.  A lattice held unkeyed at
-	 * the defaults stood in for keys that have now moved, and is dropped.
-	 */
+	/** Snaps the keyed warp to the cursor and clears any unkeyed pending lattice it held. */
 	@Test
 	fun aWarpHoldingAnUnkeyedLatticeStillLandsOnTheCursor() {
 		val session = latticeRigSession(listOf(SelectionTarget.Deformer(LATTICE_RIG_BODY)))
@@ -121,8 +115,7 @@ class ObjectWarpSnapTest {
 	}
 
 	/**
-	 * A session whose inner warp has been moved off the outer warp's center, to (29, -14): it starts centered there,
-	 * where being carried and being sent would look the same.
+	 * Returns a session with the inner warp centered at (29, -14), distinct from the outer warp's center.
 	 *
 	 * @return EditorSession The session, in Object mode with the inner warp selected.
 	 */
@@ -135,7 +128,7 @@ class ObjectWarpSnapTest {
 		return session
 	}
 
-	/** Cursor to Selected reads every selected item, a warp inside a selected warp included. */
+	/** Cursor to Selected includes nested selected warps. */
 	@Test
 	fun cursorToSelectedReadsAWarpInsideASelectedWarpToo() {
 		val session = sessionWithTheInnerWarpOffCenter()
@@ -148,7 +141,7 @@ class ObjectWarpSnapTest {
 		assertEquals(-17f, cursor.worldZ, 1e-3f, "and between -20 and -14")
 	}
 
-	/** A selected warp inside a selected warp is sent to the cursor as the outer one is: both centroids land on it. */
+	/** Sends both outer and nested selected warps to the cursor. */
 	@Test
 	fun aWarpInsideASelectedWarpLandsOnTheCursorToo() {
 		val session = sessionWithTheInnerWarpOffCenter()
@@ -168,7 +161,7 @@ class ObjectWarpSnapTest {
 		assertSame(before, session.model.value)
 	}
 
-	/** Every other selected item comes to the active one's center, an item inside the active one included, and the active one stays. */
+	/** Moves a selected nested warp to the active outer warp's center without modifying the outer warp. */
 	@Test
 	fun aWarpInsideTheActiveWarpComesToItsCenter() {
 		val session = sessionWithTheInnerWarpOffCenter()
@@ -181,7 +174,7 @@ class ObjectWarpSnapTest {
 		assertSame(bodyBefore, session.model.value.deformerById[LATTICE_RIG_BODY], "which is not written")
 	}
 
-	/** Keep Offset moves the selection as one piece: the outer warp is written, and the warp inside it is carried. */
+	/** Keep Offset moves only the outer warp, carrying nested warps with it. */
 	@Test
 	fun keepOffsetCarriesTheWarpInsideASelectedWarp() {
 		val session = latticeRigSession(listOf(body, head))
@@ -196,11 +189,7 @@ class ObjectWarpSnapTest {
 		assertSame(headBefore, session.model.value.deformerById[LATTICE_RIG_HEAD], "without being written")
 	}
 
-	/**
-	 * Art sent to a target of its own is written through everything above it, so an unkeyed pose on an unselected
-	 * warp between it and the selected warp refuses the snap.  Keep Offset writes the outer warp alone and carries the
-	 * art, pose and all, so it still runs.
-	 */
+	/** Refuses snaps that would write art under an unselected warp's unkeyed pose, while allowing Keep Offset. */
 	@Test
 	fun artUnderAnUnselectedWarpsUnkeyedPoseRefusesASnapThatWouldWriteIt() {
 		val inner = DrawableId("inner")

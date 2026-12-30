@@ -9,8 +9,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 
 /**
- * Pins the one property the host-to-shell open seam exists for: a request made before anything collects - a cold
- * launch's double-clicked file, which the OS delivers before the first composition - is held, not dropped.
+ * Tests that [HostOpenRequests] buffers cold-launch requests arriving before a collector attaches.
  */
 @OptIn(ExperimentalCoroutinesApi::class)
 class HostOpenRequestsTest {
@@ -30,10 +29,7 @@ class HostOpenRequestsTest {
 			collector.cancelAndJoin()
 		}
 
-	/**
-	 * A collector that went away - the shell recomposed under another document - does not take the seam with it:
-	 * the next collector receives what is asked afterwards, and nothing is delivered twice.
-	 */
+	/** Replacing a collector delivers only subsequent requests to the new collector. */
 	@Test
 	fun aLaterCollectorReceivesLaterRequests() =
 		runTest {

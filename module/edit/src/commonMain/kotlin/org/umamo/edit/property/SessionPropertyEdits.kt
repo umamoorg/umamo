@@ -18,17 +18,8 @@ import org.umamo.runtime.model.PuppetModel
 import org.umamo.runtime.model.RuntimeTarget
 
 /*
- * Scalar property edits on an EditorSession, driven by the Properties panel's editable controls.  Each
- * applies one field change as a single undo step via mutate, dispatching the typed Change plus its
- * PuppetModelEdits transform, and short-circuits to nothing on a no-op (the builder returns the same
- * model instance).  These are the write half of the Properties panel: a checkbox / dropdown / numeric
- * field commit calls exactly one of these, and a registry command flipping the same document field
- * (document.toggleSourceArtworkDisplay) goes through the same entry point rather than mutating in
- * parallel, so both routes produce the one identical undo step.  Continuous numeric scrubbing previews
- * in the widget and commits one of these on release, so there is no per-frame mutation and no
- * history-side coalescing (the same single-commit-per-gesture granularity the parameter scrub documents
- * in ParameterChange.SetValue).  A field whose scrub the viewport follows takes its frames from the
- * setter's preview twin, which builds the same model without recording it.
+ * Session-level scalar property edits driven by the Properties panel and commands.  Each commits one
+ * undo step via mutate and is a no-op when the model builder returns the same instance.
  */
 
 /**
@@ -298,11 +289,7 @@ fun EditorSession.setRuntimeTarget(target: RuntimeTarget) {
 }
 
 /**
- * Switches the puppet between displaying from its source artwork and from the packed atlas, as one
- * undo step.
- *
- * A display choice that is document content rather than an app preference: the source formats author
- * it, so it round-trips and it marks the document dirty like any other authored value.
+ * Switches the puppet between displaying from its source artwork and from the packed atlas as one undo step.
  *
  * @param Boolean fromSourceLayers True to display from the source artwork, false from the atlas.
  */

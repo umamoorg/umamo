@@ -62,7 +62,7 @@ internal class RenderPlanEncoder(
 	 *
 	 * @param FrameEncoder frame The frame being recorded.
 	 * @pre The skinned residents' regions are already filled ([DrawableResidency.fillSkinnedPositions]): this
-	 *   clears the store's stale flag for the whole store.
+	 *      clears the store's stale flag for the whole store.
 	 */
 	fun encodeStoreCapture(frame: FrameEncoder) {
 		// Pass 1: capture the deformed positions of every mesh the store holds that deforms on its own.  Only
@@ -121,11 +121,9 @@ internal class RenderPlanEncoder(
 	): RenderPassEncoder = renderPlanNodes(frame, plan, target, 0, inputs, startPass, scissor = null, orderTarget = inputs.drawOrderTarget, orderOpacity = 1f)
 
 	/**
-	 * Walks a render-plan span into [target], each [RenderPlanComposite] node (and each extended-blend
-	 * drawable, as an implicit singleton composite) rendered into a pooled layer target and composited
-	 * back as one layer.  Passes never nest - the frame stays a flat pass sequence, and the CURRENT pass
-	 * travels through as the return value.  A plan with no composite nodes and no extended-blend
-	 * drawables costs zero extra passes and zero resolves.
+	 * Walks a render-plan span into [target], rendering each [RenderPlanComposite] (and each
+	 * extended-blend drawable) into a pooled layer target and compositing it back.  Passes never nest,
+	 * so the active pass is returned.
 	 *
 	 * @param FrameEncoder         frame        The frame being recorded.
 	 * @param List<RenderPlanNode> nodes        The span to draw, back-to-front.
@@ -134,15 +132,15 @@ internal class RenderPlanEncoder(
 	 * @param FrameInputs          inputs       The frame's inputs.
 	 * @param RenderPassEncoder    startPass    The open pass on [target].
 	 * @param ScissorRect?         scissor [target]'s own pass scissor (a composite layer's
-	 *   bounds rect when this span IS an isolated subtree), re-applied whenever the span resumes a
-	 *   pass on [target]; null at the top level.
+	 *                                     bounds rect when this span is an isolated subtree), re-applied whenever the span resumes a
+	 *                                     pass on [target]; null at the top level.
 	 * @param RenderTarget?        orderTarget  The draw-order target every pass the span opens on [target]
-	 *   carries, re-attached whenever the span resumes: the frame's at the top level and inside a composite
-	 *   that covers, null inside one that tints (and in a frame that culls nothing), so nothing under a
-	 *   tinting composite writes the order at any depth.
+	 *                                          carries, re-attached whenever the span resumes: the frame's at the top level and inside a composite
+	 *                                          that covers, null inside one that tints (and in a frame that culls nothing), so nothing under a
+	 *                                          tinting composite writes the order at any depth.
 	 * @param Float                orderOpacity The product of the enclosing composites' opacities, by which a
-	 *   draw's alpha is scaled before the draw-order threshold: a layer draws its children at full opacity and
-	 *   fades them at the composite, but what covers a wire is what the viewer sees.
+	 *                                          draw's alpha is scaled before the draw-order threshold: a layer draws its children at full opacity and
+	 *                                          fades them at the composite, but what covers a wire is what the viewer sees.
 	 * @return RenderPassEncoder The open pass on [target] after the span (may differ from [startPass]).
 	 */
 	private fun renderPlanNodes(
@@ -268,13 +266,13 @@ internal class RenderPlanEncoder(
 	 * @param Int                 depth         The composite nesting depth (its layer target's pool slot).
 	 * @param FrameInputs         inputs        The frame's inputs.
 	 * @param ScissorRect?        layerRect     The subtree's bounds - confines the layer clear + subtree
-	 *   draw, null for a full-viewport layer (Out alpha or uncomputable bounds).
+	 *                                          draw, null for a full-viewport layer (Out alpha or uncomputable bounds).
 	 * @param ScissorRect?        parentScissor [target]'s own scissor (the enclosing layer's rect), null at
-	 *   the top level; the composite-back is confined to it intersected with [layerRect].
+	 *                                          the top level; the composite-back is confined to it intersected with [layerRect].
 	 * @param RenderTarget?       parentOrder   The draw-order target the enclosing span's passes carry, which
-	 *   the subtree inherits when this composite covers and the pass after the composite carries again.
+	 *                                          the subtree inherits when this composite covers and the pass after the composite carries again.
 	 * @param Float               orderOpacity  The opacity product the subtree's draws scale their alpha by
-	 *   before the draw-order threshold, this composite's own included.
+	 *                                          before the draw-order threshold, this composite's own included.
 	 * @return RenderPassEncoder The fresh open pass on [target] after the composite.
 	 */
 	private fun compositeGroup(
@@ -339,10 +337,10 @@ internal class RenderPlanEncoder(
 	 * @param Int           depth         The composite nesting depth (its layer target's pool slot).
 	 * @param FrameInputs   inputs        The frame's inputs.
 	 * @param ScissorRect?  layerRect     The drawable's bounds - confines the layer clear + draw, null
-	 *   for a full-viewport layer (Out alpha or uncomputable bounds).
+	 *                                    for a full-viewport layer (Out alpha or uncomputable bounds).
 	 * @param ScissorRect?  parentScissor [target]'s own scissor, null at the top level.
 	 * @param RenderTarget? parentOrder   The draw-order target the enclosing span's passes carry, which the
-	 *   pass after the composite carries again; the drawable's own layer pass writes none.
+	 *                                    pass after the composite carries again; the drawable's own layer pass writes none.
 	 * @return RenderPassEncoder The fresh open pass on [target] after the composite.
 	 */
 	private fun compositeDrawable(
@@ -410,7 +408,7 @@ internal class RenderPlanEncoder(
 	 * @param ScissorRect?  compositeScissor    The rect the snapshot + composite are confined to, or null.
 	 * @param ScissorRect?  continuationScissor The scissor the returned pass carries, or null.
 	 * @param RenderTarget? continuationOrder   The draw-order target the returned pass carries: the enclosing
-	 *   span's, so a span under a tinting composite stays without one past a nested composite.
+	 *                                          span's, so a span under a tinting composite stays without one past a nested composite.
 	 * @return RenderPassEncoder A fresh open pass on [target] under [continuationScissor].
 	 */
 	private fun encodeComposite(
@@ -423,11 +421,8 @@ internal class RenderPlanEncoder(
 		continuationOrder: RenderTarget?,
 	): RenderPassEncoder {
 		// Snapshot the destination so the composite shader can sample it (a pass cannot sample its
-		// own target); the copy is ordered between the passes around it, and confined to the same
-		// rect the composite draw reads and writes.  Used-region resolve: [target] can be the main
-		// draw target (the surface's capacity) or a pooled layer (the side-target capacity), and the
-		// snapshot has its own capacity - equal USED extents anchored at the origin is the invariant,
-		// and the scissor rect flips against the used height.
+		// own target).  Source and snapshot share equal used extents anchored at the origin, and
+		// the scissor rect flips against the used height.
 		val snapshot = sideTargets.snapshotTarget ?: error("composite targets not allocated")
 		device.resolveUsed(target, inputs.viewportWidth, inputs.viewportHeight, snapshot, inputs.viewportWidth, inputs.viewportHeight, compositeScissor)
 		val compositePass = frame.beginRenderPass(passSpec(target, LoadAction.Load, inputs.viewportWidth, inputs.viewportHeight, scissor = compositeScissor))
@@ -444,16 +439,13 @@ internal class RenderPlanEncoder(
 		texturesScratch.destinationSnapshot = null
 		compositePass.end()
 
-		// A fresh pass under the ENCLOSING span's scissor - the composite's own scissor must not leak
-		// onto whatever the caller draws next into this target.
+		// Resume under the enclosing span's scissor so this composite's scissor does not leak.
 		return frame.beginRenderPass(passSpec(target, LoadAction.Load, inputs.viewportWidth, inputs.viewportHeight, scissor = continuationScissor, drawOrder = continuationOrder))
 	}
 
 	/**
-	 * Renders the mask sources' coverage into the shared mask target, as its own cleared pass at the
-	 * render's USED viewport (the same origin-anchored projection as the main pass, so fragment (x, y)
-	 * there reads coverage texel (x, y) here).  The Clear load fills the whole capacity texture
-	 * (a clear ignores the viewport) - harmless, and cheap next to reallocating it at each viewport size.
+	 * Renders the mask sources' coverage into the shared mask target as a cleared pass at the used
+	 * viewport, so fragment (x, y) reads coverage texel (x, y).
 	 *
 	 * @param FrameEncoder     frame   The frame being recorded.
 	 * @param List<DrawableId> maskIds The mask source drawables.
@@ -474,9 +466,7 @@ internal class RenderPlanEncoder(
 				continue
 			}
 
-			// Coverage is the mask's shape at full intensity, unmasked, and ALWAYS Normal blend regardless
-			// of the mask drawable's own blend mode: an Additive or Multiply source would leave the cleared
-			// coverage target's alpha at 0, so the masked drawable would sample zero coverage and vanish.
+			// Coverage is always drawn with Normal blend so Additive or Multiply mask sources still write alpha.
 			drawDrawable(
 				coverage,
 				mask,
@@ -503,17 +493,17 @@ internal class RenderPlanEncoder(
 	 * @param GpuDrawable       gpuDrawable  The resident drawable to draw.
 	 * @param FrameInputs       inputs       The frame's inputs.
 	 * @param BlendMode         blendMode    The blend to draw with - the drawable's own for the main pass,
-	 *   forced [BlendMode.Normal] for a mask-coverage draw (see [renderMaskCoverage]).
+	 *                                       forced [BlendMode.Normal] for a mask-coverage draw (see [renderMaskCoverage]).
 	 * @param Float             opacity      The opacity to draw at.
 	 * @param Float             highlight    How far to tint toward the highlight color (0 = untinted).
 	 * @param Boolean           isActive     Whether the tint is the active drawable's rather than the
-	 *   selection's.
+	 *                                       selection's.
 	 * @param Boolean           masked       Whether the draw samples [maskCoverage].
 	 * @param GpuTexture?       maskCoverage The clip mask's coverage, or null when unmasked.
 	 * @param Int               drawOrder    The back-to-front index the draw's covering fragments write into the
-	 *   pass's draw-order target, or 0 for none.
+	 *                                       pass's draw-order target, or 0 for none.
 	 * @param Float             orderOpacity The enclosing composites' opacity product the alpha is scaled by
-	 *   before the order threshold.
+	 *                                       before the order threshold.
 	 */
 	private fun drawDrawable(
 		pass: RenderPassEncoder,
@@ -555,8 +545,7 @@ internal class RenderPlanEncoder(
  * What one frame draws with: the view it projects through, the selection it tints, the pose's
  * composite state, and the mesh overlay drawn over the art.
  *
- * Read ONCE, when the frame begins, and carried through every pass of it - so a frame is drawn from one
- * consistent set of values whatever a setter does while it is being recorded.
+ * Per-frame inputs captured once when the frame begins so every pass sees consistent values.
  *
  * @property WorldToNdc                   affine               The camera affine.
  * @property Int                          viewportWidth        The viewport width in pixels.
@@ -567,19 +556,19 @@ internal class RenderPlanEncoder(
  * @property FloatArray                   highlightColor       The color selected drawables tint toward.
  * @property FloatArray                   activeHighlightColor The color the active drawable tints toward.
  * @property Boolean                      boundsScissorEnabled Whether composite layer work is confined to
- *   the bounds [acceleration] carries.
+ *                                                             the bounds [acceleration] carries.
  * @property Map<PartId, PartRenderState> compositeStates      The pose-blended composite channels per
- *   isolated part.
+ *                                                             isolated part.
  * @property CompositeAcceleration        acceleration         The pose's composite acceleration state.
  * @property MeshOverlay?                 overlay              The mesh overlay drawn over the art, or null
- *   for none (a capture).
+ *                                                             for none (a capture).
  * @property MeshOverlayPalette           overlayPalette       The colors the overlay draws with.
  * @property FrameOverlays                overlays             The frame's overlay options, which every overlay
- *   drawn over the art reads.
+ *                                                             drawn over the art reads.
  * @property RenderTarget?                drawOrderTarget      The draw-order target the frame's art passes write
- *   as their second draw buffer and the wireframe edges cull by, or null when the frame culls nothing.
+ *                                                             as their second draw buffer and the wireframe edges cull by, or null when the frame culls nothing.
  * @property Map<DrawableId, Int>         drawOrderOf          Each drawn drawable's back-to-front index, 1 the
- *   backmost, which its covering fragments write; empty when the frame culls nothing.
+ *                                                             backmost, which its covering fragments write; empty when the frame culls nothing.
  */
 internal class FrameInputs(
 	val affine: WorldToNdc,

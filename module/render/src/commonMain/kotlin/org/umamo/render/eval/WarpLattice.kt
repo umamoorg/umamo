@@ -8,23 +8,15 @@ import org.umamo.runtime.model.ParameterId
 import org.umamo.runtime.model.PuppetModel
 
 /**
- * A warp's lattice at one pose, in the three spaces an edit needs it in: its parent's space before blend
- * shapes ([gridLocal]), its parent's space as rendered ([local]), and world space ([world]), with the mapping
- * between its parent's space and world.
- *
- * The rest lattice is this at the default pose - a warp stores none of its own, so it is derived, the same way
- * the rest view of a drawable is.
+ * A warp's lattice at one pose in its parent's space (before and after blend shapes) and in world space.
  *
  * @property Int                rows          The lattice's cell count along v.
  * @property Int                columns       The lattice's cell count along u.
- * @property FloatArray         gridLocal     The grid-blended control points (or the pending lattice standing in for them),
- *   interleaved x, y, in the parent's space: what a capture at this pose writes into the grid.
- * @property FloatArray         local [gridLocal] with the blend shapes added: the lattice as rendered, in the parent's space.
- * @property FloatArray         world         The rendered lattice in world space, x right and z up - the space the viewport
- *   draws and picks in.
- * @property ParentSpaceMapping parentMapping Between the warp's parent's space and world space at this pose.
- * @property LatticeDepth       gridDepth     How deep each control point sits at this pose: the pending lattice's depth, else the
- *   grid's depths blended like [gridLocal].  Blend shapes carry no depth, so it is the lattice's depth as rendered too.
+ * @property FloatArray         gridLocal     Grid-blended control points (or pending lattice) in parent space.
+ * @property FloatArray         local [gridLocal] plus blend shapes in parent space.
+ * @property FloatArray         world         The rendered lattice in world space (x right, z up).
+ * @property ParentSpaceMapping parentMapping Mapping between parent space and world space at this pose.
+ * @property LatticeDepth       gridDepth     Per-point depth from the pending lattice or blended grid.
  */
 class WarpLattice internal constructor(
 	val rows: Int,
@@ -37,16 +29,13 @@ class WarpLattice internal constructor(
 )
 
 /**
- * Warp [deformerId]'s lattice at [parameters], baking the warp and its ancestors alone ([WarpLatticeResolver] over
- * that one warp), so one warp never pays for the whole rig.  Parameters resolve as the renderer resolves them, and
- * blend shapes measure from the real defaults, so the lattice is where the viewport draws it.
+ * Resolves [deformerId]'s lattice at [parameters] by baking only its ancestor chain.
  *
  * @param PuppetModel           model         The rig.
  * @param Map                   parameters    Parameter id -> value (partial; the rest default).
  * @param DeformerId            deformerId    The warp.
- * @param DeformerFormOverrides formOverrides Pending forms by deformer, standing in for those deformers' grid blends.
- * @return WarpLattice? The lattice, or null when the model holds no warp by that id or the renderer would not
- *   draw it: unkeyed, out of its keyed range, or under an ancestor that is.
+ * @param DeformerFormOverrides formOverrides Pending forms standing in for grid blends.
+ * @return WarpLattice? The lattice, or null if absent or not drawn at this pose.
  */
 fun warpLatticeAt(
 	model: PuppetModel,
@@ -56,15 +45,12 @@ fun warpLatticeAt(
 ): WarpLattice? = WarpLatticeResolver(model, parameters, formOverrides, listOf(deformerId)).lattice(deformerId)
 
 /**
- * Resolves the lattices of many warps at one (model, pose), baking the deformer worlds once for all of them: the
- * union of the named warps' ancestor chains ([ancestorChain]), or the whole rig when no warps are named.  The one
- * lattice evaluation - [warpLatticeAt] is this over a single warp - so per warp the answer never depends on what else
- * was asked.
+ * Batch resolver for warp lattices at one (model, pose), baking the union of the named warps' ancestor
+ * chains once (or all deformers when [warpIds] is null).
  *
  * @param PuppetModel             model         The rig.
  * @param Map                     parameters    Parameter id -> value (partial; the rest default).
- * @param DeformerFormOverrides   formOverrides Pending forms by deformer, standing in for those deformers' grid blends:
- *   the lattices of the warps asked about, and the lattices and pivots of their ancestors.
+ * @param DeformerFormOverrides   formOverrides Pending forms standing in for grid blends.
  * @param Collection<DeformerId>? warpIds       The warps to bake for, or null for every deformer.
  */
 class WarpLatticeResolver(

@@ -3,13 +3,11 @@ package org.umamo.edit
 import org.umamo.edit.change.Change
 
 /*
- * The record behind "adjust the last operation".
+ * State for adjustable ("adjust last operation") commands.
  *
- * An operation that has settings runs at once with its defaults and registers one of these.  Editing
- * a parameter re-runs the operation from the base snapshot the record holds and lands the result over
- * the operation's own history step (History.amendTop), so an adjustment costs one run of the operation
- * and nothing is replayed.  Everything here is plain data the UI renders and the session owns; nothing
- * about Compose or any one operation may appear in this file.
+ * An adjustable operation runs immediately with defaults and registers an [AdjustableOperation].
+ * Changing a parameter re-runs the operation from its captured base snapshot and amends the top
+ * history entry in place.
  */
 
 /** The unit a numeric parameter is shown in. */
@@ -52,7 +50,7 @@ sealed interface OperatorParameter {
 	 * @property ParameterUnit unit               The display unit.
 	 * @property String?       ratioPartnerKey    The key of the next setting this one can be ratio-locked with, or null.
 	 * @property Boolean       uniformWithPartner True when this setting and its ratio partner are one number: the two
-	 *   always hold the same value, and their lock cannot be released.
+	 *                                            always hold the same value, and their lock cannot be released.
 	 */
 	data class FloatParameter(
 		override val key: String,
@@ -127,7 +125,7 @@ sealed interface OperatorParameter {
  *
  * @property String  key      The stable value the operation reads back.
  * @property String? labelKey The key the UI resolves to the entry's label, or null to show [key] verbatim
- *   (a page size, a number the rigger recognises).
+ *                            (a page size, a number the rigger recognises).
  */
 data class ParameterChoice(
 	val key: String,
@@ -185,31 +183,29 @@ fun List<OperatorParameter>.choiceValue(key: String, fallback: String): String =
 	(firstOrNull { parameter -> parameter.key == key } as? OperatorParameter.ChoiceParameter)?.value ?: fallback
 
 /**
- * The one operation that may still be adjusted: what it committed, what it ran from, its current
- * settings, and how to run it again.
+ * The active adjustable operation: its base snapshot, current settings, and rerun callback.
  *
- * Immutable; an adjustment replaces the session's record with [withParameters], and the two share an
- * [identity] so a rerun launched against the earlier value still lands (see
- * [EditorSession.amendLastCommit]).  The [baseSnapshot] is held here rather than looked up in the
- * history because a cap of one drops it from the stack the moment the operation pushes.
+ * Immutable; adjustments replace the session's record via [withParameters] while preserving
+ * [identity] so in-flight reruns can validate against the current record.  [baseSnapshot] is stored
+ * directly because a history limit of 1 evicts it as soon as the operation pushes.
  *
  * @property AdjustableOperationKind kind         Which operation it is.
  * @property Change                  change       The change the operation committed; its label titles the strip.
  * @property String?                 areaId       The area the operation ran in, or null for one that ran nowhere in
- *   particular (the strip then shows nowhere; the record stays adjustable through the F9 command).
+ *                                                particular (the strip then shows nowhere; the record stays adjustable through the F9 command).
  * @property List                    parameters   The current settings, in display order.
  * @property EditorSnapshot          baseSnapshot The state the operation ran from.
  * @property Function                rerun        Runs the operation again from [baseSnapshot] under the record it is
- *   given (whose [parameters] are the new values) and lands through [EditorSession.amendLastCommit].  The
- *   client's closure, which owns whatever expensive inputs it retained and launches its own coroutine if
- *   it needs one.
+ *                                                given (whose [parameters] are the new values) and lands through [EditorSession.amendLastCommit].  The
+ *                                                client's closure, which owns whatever expensive inputs it retained and launches its own coroutine if
+ *                                                it needs one.
  * @property Any                     identity     Shared by every value of one registration, so a stale value can be
- *   told from a cleared record.
+ *                                                told from a cleared record.
  * @property String?                 adjustedKey  The key of the setting the latest adjustment set - even to the value
- *   it already had, which is how a rerun tells "choose this preset again" from no change - or null before
- *   any adjustment or when the adjustment did not say.
+ *                                                it already had, which is how a rerun tells "choose this preset again" from no change - or null before
+ *                                                any adjustment or when the adjustment did not say.
  * @property Boolean                 hasStep      Whether the operation has a history step.  False for a no-op until an
- *   adjustment changes the model.
+ *                                                adjustment changes the model.
  * @property Set<String>             adjustedKeys Keys of settings modified by an adjustment since the operation ran.
  */
 class AdjustableOperation internal constructor(

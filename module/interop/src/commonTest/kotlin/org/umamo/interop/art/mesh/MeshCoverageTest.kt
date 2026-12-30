@@ -6,9 +6,8 @@ import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 /**
- * Whether a mesh covers its art, pixel by pixel: art reaching into a concave mesh's notch is cut off
- * even inside the mesh's bounding box, a pixel center on an edge counts as inside, both windings count,
- * a flat triangle covers nothing, and art the caller excuses as already cut off does not count.
+ * Verifies per-pixel mesh coverage: concave notches, edge-center inclusion, both windings, flat
+ * triangles, alpha thresholds, and caller-excused pixels.
  */
 class MeshCoverageTest {
 	/** An L over a 20 x 20 frame: the square (0, 0)-(20, 20) with its top-right quarter (10..20, 0..10) cut away. */

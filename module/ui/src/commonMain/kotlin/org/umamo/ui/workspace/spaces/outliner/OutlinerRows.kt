@@ -6,14 +6,10 @@ import org.umamo.edit.SelectionOps
 import org.umamo.edit.SelectionTarget
 
 /**
- * One outliner node paired with its tree depth: the unit the body's list renders, and the row a drop, a
- * reveal, and a range selection count over.
- *
- * Immutable, as its node is: the rows are built again on every fold, and a row built again for the same
- * node at the same depth equals the one before it, so its composable skips.
+ * One outliner node paired with its tree depth.
  *
  * @property OutlinerNode node  The node.
- * @property Int          depth The node's depth below the root, 0 for the root itself.
+ * @property Int          depth The node's depth below the root (0 for the root).
  */
 @Immutable
 internal data class OutlinerRow(val node: OutlinerNode, val depth: Int)
@@ -74,12 +70,10 @@ internal fun pathTo(root: OutlinerNode, target: SelectionTarget): List<String>? 
 }
 
 /**
- * Computes the selection after a row click given the held modifiers: plain replaces, Ctrl / Cmd
- * ([toggle]) toggles the one target, and Shift ([extend]) range-selects from the active row to the
- * clicked one over the currently visible [rows], adding that contiguous run to the existing selection
- * (a mass-select).  With no active anchor the range is just the clicked row.
+ * Computes the selection after a row click: plain replaces, Ctrl / Cmd toggles, and Shift adds the
+ * visible range from the active row to [clickedIndex].
  *
- * @param List            rows         The currently visible rows, in display order (the range runs over these).
+ * @param List            rows         The currently visible rows in display order.
  * @param Selection       current      The selection before the click.
  * @param Int             clickedIndex The clicked row's index in [rows].
  * @param SelectionTarget target       The clicked row's target (becomes active).

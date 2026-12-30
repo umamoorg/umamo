@@ -14,10 +14,7 @@ import org.umamo.edit.transform.buildModalTransformCapture
 import org.umamo.ui.viewport.gizmo.GizmoMeshGeometry
 
 /*
- * The texture coordinates an Edit-mode selection covers on a UV surface and where their median sits: what the UV
- * editor's Shift+S snaps from and what the sidebar's UV Vertex / Median panel shows and moves, so the two cannot
- * disagree, and the meshes a UV transform's capture is offered.  Display space throughout: texels of the shown
- * surface, y up.
+ * Covered texture coordinates and median calculation for a UV selection, in display space (texels, y up).
  */
 
 /**
@@ -78,10 +75,7 @@ internal fun uvCoveredMedian(covered: List<UvCoveredVertices>): UvDisplayMedian?
 }
 
 /**
- * Every shown mesh in the edit as a UV transform's capture source, its display coordinates copied: one with the
- * vertices [coveredIndicesOf] names as covered, or with none as a bystander, which only a straight-line proportional
- * halo can move.  The UV editor's own G / S / R and a typed median move both offer their meshes through here, so a
- * strip adjustment of either reaches the same meshes.
+ * Returns every shown mesh in the edit as a UV transform capture source with copied display coordinates.
  *
  * @param MeshSelection           selection        The mesh selection, whose owners are the edit.
  * @param List<GizmoMeshGeometry> geometries       The shown meshes' display-space geometry.
@@ -100,16 +94,13 @@ internal fun uvCaptureSources(
 	}
 
 /**
- * Captures the coordinates [selection] covers across the shown meshes for a move of their median.  The pivot is the
- * median point with no anchors, since a Grab ignores the pivot, and every shown mesh is offered the way the UV
- * editor's own Grab offers them ([uvCaptureSources]), so proportional editing turned on from the strip afterward
- * reaches the same meshes that Grab's would.
+ * Captures the covered coordinates across shown meshes for a median move, including bystander meshes so
+ * proportional editing from the operation strip behaves consistently with Grab.
  *
  * @param MeshSelection           selection   The mesh selection.
- * @param List<GizmoMeshGeometry> geometries  The shown meshes' display geometry, read from the COMMITTED coordinates.
+ * @param List<GizmoMeshGeometry> geometries  The shown meshes' committed display geometry.
  * @param UvEditFrame             frame       The surface's authoring frame.
- * @param MutableState<Float?>    radiusState The surface's proportional radius, which the move reads when it registers on
- *   the strip and an adjusted strip row writes back.
+ * @param MutableState<Float?>    radiusState The surface's proportional radius state.
  * @return UvMedianMove? The move, or null when nothing is covered.
  */
 internal fun uvMedianMove(selection: MeshSelection, geometries: List<GizmoMeshGeometry>, frame: UvEditFrame, radiusState: MutableState<Float?>): UvMedianMove? {

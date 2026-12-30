@@ -17,24 +17,15 @@ import org.umamo.runtime.model.SkinBinding
 import org.umamo.runtime.model.nearestBone
 
 /*
- * A bind: the weights a drawable's vertices give a set of bones, worked out from where the bones lie over the art at
- * the default pose.
+ * Computes vertex weights for a drawable against a set of deformers at the default pose.
  *
- * Only the chosen deformers' groups are worked out.  By heat, the bones of the drawable's other groups take part, so a
- * bone worked out again takes only the vertices that are nearer to it than to them, and the other groups are scaled to
- * what it leaves.  A vertex none of the other groups gives weight to goes to the chosen bones whole.  A warp that is not
- * chosen is weighed by the bone it is under, so its group keeps no vertex from that bone where the bone is chosen.  A
- * group whose bone cannot take part keeps its weights as a locked one does, since nothing says what it should give up.
- *
- * By envelope, a vertex gets what each envelope gives it there, all of its weights come down together where they pass 1,
- * and what is left is the parent's.
- *
- * A chosen deformer that is the drawable's own parent takes part as the others do.  Its share is what the groups leave,
- * since a skin never names the parent.  A parent that is not chosen can take part too ([BoneBind.parentTakesPart]):
- * it then keeps what is nearer to it than to the chosen deformers, on the vertices they hold or get.
+ * Heat weights include non-chosen groups' bones so existing groups compete for nearby vertices; groups whose bone
+ * cannot participate stay held.  Envelope weights fall off into the drawable's parent and normalize down only when a
+ * vertex exceeds 1.  When the drawable's parent is chosen (or joins via [BoneBind.parentTakesPart]), its share is the
+ * remainder left by the skin groups.
  */
 
-/** The weight under which a worked-out weight is dropped, as in Blender's bone heat. */
+/** Threshold below which a computed weight is dropped. */
 private const val DROPPED_WEIGHT = 0.025
 
 /** The weight from which a worked-out weight stands as it is.  From [DROPPED_WEIGHT] up to here it grows from 0. */
@@ -60,9 +51,9 @@ enum class BindMethod(val parameterKey: String) {
  * Where a drawable's vertices go when they join a deformer's group.
  *
  * @property FloatArray                  rests   Where each mesh vertex rests in the deformer's space, x then y, NaN for a vertex
- *   the deformer cannot reach.
+ *                                               the deformer cannot reach.
  * @property KeyformGrid<MeshDeltaForm>? offsets The drawable's own keyed shapes in the deformer's space, two floats per
- *   mesh vertex in each cell, or null for a drawable with none.
+ *                                               mesh vertex in each cell, or null for a drawable with none.
  */
 class BindPlaces(val rests: FloatArray, val offsets: KeyformGrid<MeshDeltaForm>? = null)
 
@@ -71,9 +62,9 @@ class BindPlaces(val rests: FloatArray, val offsets: KeyformGrid<MeshDeltaForm>?
  *
  * @property DrawableId drawableId The drawable.
  * @property FloatArray positions  Where the default pose draws each mesh vertex in the world, two floats per vertex, in the
- *   same axes as the bones.
+ *                                 same axes as the bones.
  * @property IntArray?  vertices   The vertices to weight, or null for all of them.  The weights are worked out over the
- *   whole mesh either way.
+ *                                 whole mesh either way.
  * @property Function   placesOf   Where its vertices go when they join a deformer's group, or null when none can.
  */
 class BindDrawable(val drawableId: DrawableId, val positions: FloatArray, val vertices: IntArray? = null, val placesOf: (DeformerId) -> BindPlaces?)
@@ -84,12 +75,12 @@ class BindDrawable(val drawableId: DrawableId, val positions: FloatArray, val ve
  * @property Set<DeformerId> deformerIds     The chosen bones and warps.
  * @property BindMethod      method          How the weights are worked out.
  * @property Int             limit           The most deformers a vertex is left weighted to, the drawable's parent counted
- *   where it keeps weight.
+ *                                           where it keeps weight.
  * @property Function        envelopeOf      A bone as the default pose draws it, with its envelope around it, or null for a bone
- *   it does not draw.
+ *                                           it does not draw.
  * @property SkinShareRule?  rule            What each skin is held to beside the limit, or null for the limit alone.
  * @property Boolean         parentTakesPart Whether the drawable's own parent takes part where it is not chosen.  It does not
- *   where a chosen deformer or another group follows the same bone.
+ *                                           where a chosen deformer or another group follows the same bone.
  */
 class BoneBind(
 	val deformerIds: Set<DeformerId>,
@@ -105,9 +96,9 @@ class BoneBind(
  *
  * @property DrawableId       drawableId        The drawable.
  * @property List<DeformerId> leftOut           The chosen bones no weight could be worked out from: not drawn at the default
- *   pose, or with no solution for the heat from them.  Their groups are as they were.
+ *                                              pose, or with no solution for the heat from them.  Their groups are as they were.
  * @property List<DeformerId> warpsWithNoBone   The chosen warps with no bone above them to take the weights of, or none that
- *   an earlier warp had not taken.  Each has a group, with no vertex in it unless it had some.
+ *                                              an earlier warp had not taken.  Each has a group, with no vertex in it unless it had some.
  * @property List<DeformerId> outOfReach        The deformers some vertex would have been weighted to, and could not join.
  * @property Int              islandsOutOfSight How many separate pieces of the art see no bone, and took their nearest.
  */
@@ -131,13 +122,13 @@ internal class BoundSkin(val skin: SkinBinding, val findings: BindFindings)
  * The part each deformer plays when a drawable is bound.
  *
  * @property Map<DeformerId, DeformerId> takerByBone     By each bone weights are worked out from, the chosen deformer that takes
- *   them: the bone, or a warp under it.
+ *                                                       them: the bone, or a warp under it.
  * @property List<DeformerId>            competingBones  The bones of the groups that are not worked out, which take part
- *   so as to keep their vertices.
+ *                                                       so as to keep their vertices.
  * @property Set<DeformerId>             held            The deformers whose groups keep their members and weights: the locked
- *   ones, and the ones with no bone to take part by.
+ *                                                       ones, and the ones with no bone to take part by.
  * @property Set<DeformerId>             workedOut       The chosen deformers whose groups hold what the bind gives them and
- *   nothing from before.
+ *                                                       nothing from before.
  * @property List<DeformerId>            leftOut         As [BindFindings.leftOut].
  * @property List<DeformerId>            warpsWithNoBone As [BindFindings.warpsWithNoBone].
  */

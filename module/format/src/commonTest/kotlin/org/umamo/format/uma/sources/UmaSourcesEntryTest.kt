@@ -25,9 +25,8 @@ import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 
 /**
- * Pins the sources entry (docs/format/UMA.md §6): every inventory field and flag round-trips, a hash is the one
- * form this reader knows (UMA §6.4), keys a newer writer planted follow their source and layer across edits, and
- * each rule a reader enforces fails with its path.
+ * Verifies the sources entry (UMA §6): field round-tripping, hash validation (UMA §6.4), retained-tree
+ * identity merging, and malformed-entry error paths.
  */
 class UmaSourcesEntryTest {
 	private val indexPath = "source/index.json"

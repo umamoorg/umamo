@@ -31,13 +31,11 @@ import kotlin.test.assertNotSame
 import kotlin.test.assertTrue
 
 /**
- * An Edit-mode lattice reshape over a real rig, through to the CMO3 the official editor opens and the UMA the editor
- * saves: the corpus warp with the most children has an interior point dragged within its cell, the reshape commits, and the export
- * reopens with the warp's lattice where the session has it at rest and at every parameter's extremes, and with its
- * children's art resting where it rested before the reshape.  The UMA round trip carries the same.  The export is
- * written to build/lattice-reshape for Cmo3ShapeGateTest and the official editor.
+ * Export gate for Edit-mode lattice reshaping: nudges an interior point on the corpus warp with the most
+ * children, checks rest positions, and verifies CMO3 and UMA round trips at rest and parameter extremes.
+ * Writes CMO3 to build/lattice-reshape for Cmo3ShapeGateTest and the official Cubism Editor.
  *
- * Skips without the corpus sample.
+ * Skips without `cmo3.sample`.
  */
 class LatticeReshapeExportGateTest {
 	@get:Rule
@@ -66,7 +64,7 @@ class LatticeReshapeExportGateTest {
 			val childWarps = base.deformers.filter { deformer -> deformer.parent == warp.id && deformer is Deformer.Warp }.map { deformer -> deformer.id }
 			assertTrue(children.isNotEmpty(), "the gate needs a warp with art under it")
 
-			// An interior point nudged by a fraction of one cell, so no cell folds over the art under it.
+			// Nudge an interior point by less than one cell so no cell folds over child art.
 			val lattice = assertNotNull(warpLatticeAt(base, emptyMap(), warp.id))
 			val pointIndex = (lattice.rows / 2) * (lattice.columns + 1) + lattice.columns / 2
 			val width = (0 until lattice.world.size / 2).maxOf { index -> lattice.world[index * 2] } - (0 until lattice.world.size / 2).minOf { index -> lattice.world[index * 2] }

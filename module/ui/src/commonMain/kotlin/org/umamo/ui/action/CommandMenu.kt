@@ -7,19 +7,8 @@ import org.jetbrains.compose.resources.stringResource
 import org.umamo.ui.kit.menu.MenuItem
 
 /*
- * Menus read from the command registry.  A command family is a menu: its sections are the menu's blocks, the
- * families that sit inside it are its submenus, and every row's label, glyph, accelerator, and grayed state come
- * from the row's command.  Nothing that shows a menu holds a row of its own, so the same family is the same menu on
- * the bar, under a pointer, or anywhere else it is named.
- *
- * A menu that cuts across families - what a right-click offers over a surface - is an arrangement instead: a
- * list of rows naming commands and families, built by the same code.  A command names one family, so such a menu
- * cannot be one, and what it holds is the choice and the order alone: every row is still read from its command.
- *
- * A menu is built in two steps, because the two halves of a row are known at different times.  Its labels are
- * resources, which only a composition can resolve, so they are resolved there along with which commands the registry
- * holds.  Whether a row is grayed is a live query the snapshot system cannot see, so it is asked as the menu opens,
- * by the builder the composition hands back.
+ * Builds menus from the command registry.  Labels and registered commands are resolved during composition;
+ * availability is queried lazily when the menu opens so live snapshot-untracked predicates stay current.
  */
 
 /** One row of an arranged menu ([rememberCommandMenu]). */
@@ -32,15 +21,11 @@ sealed interface CommandMenuRow {
 	data class Single(val commandId: String) : CommandMenuRow
 
 	/**
-	 * A family's or a section's rows, inline: a section's own commands and submenus, or a family's whole menu with
-	 * its rules.  Each row goes by its label in the family, so this belongs where that label reads on its own
-	 * ("Mirror X") or under the family's heading.
+	 * A family's or section's rows inlined using each row's group label.
 	 *
-	 * @property CommandListing group    The family or the section.
-	 * @property Any?           argument What every row runs its command with, for a menu opened on one thing among several
-	 *   (a workspace's tab), or null to name none.  A row run with an argument shows no accelerator: the chord runs
-	 *   the command with none, which may not be the same thing.  It holds against the argument a menu is opened with
-	 *   ([rememberCommandMenuFor]), which aims only the rows that name none.
+	 * @property CommandListing group    The family or section.
+	 * @property Any?           argument Optional argument passed to every row, overriding the menu-open argument;
+	 *                                   suppresses accelerators since chords run with no argument.
 	 */
 	data class Members(val group: CommandListing, val argument: Any? = null) : CommandMenuRow
 
@@ -49,7 +34,7 @@ sealed interface CommandMenuRow {
 	 *
 	 * @property CommandFamily family   The family.
 	 * @property String?       openerId The command that opens the family as a pie, whose title then labels the submenu and
-	 *   without which the row is left out; null for a family nothing opens, which goes under its own heading.
+	 *                                  without which the row is left out; null for a family nothing opens, which goes under its own heading.
 	 */
 	data class Family(val family: CommandFamily, val openerId: String? = null) : CommandMenuRow
 
@@ -90,18 +75,11 @@ private sealed interface ResolvedRow {
 }
 
 /**
- * The menu [family] stands for, as the builder to call when the menu opens.
- *
- * The family's sections are its blocks, in the order they are declared and with a rule before each that asks for one;
- * a family with no sections is one block.  A block lists its own commands, in their table's order, then the families
- * that sit inside it, each a submenu under its heading.  A block nothing is registered in is left out with its rule,
- * and so is a submenu with no row.
- *
- * The composition calling this is subscribed to the registry, so a table registered later reaches a menu built before
- * it.
+ * Builds a lazy menu provider for [family] from its sections, commands, and nested families.
+ * Empty blocks, stranded separators, and empty submenus are omitted.
  *
  * @param CommandFamily family The family the menu stands for.
- * @return Function The builder: the menu's entries, with each row's grayed state as it is when called.
+ * @return Function Builder returning menu items with availability evaluated when called.
  */
 @Composable
 internal fun rememberFamilyMenu(family: CommandFamily): () -> List<MenuItem> {
@@ -128,16 +106,11 @@ internal fun rememberCommandMenu(rows: List<CommandMenuRow>): () -> List<MenuIte
 }
 
 /**
- * An arranged menu, as the builder to call with what the menu is opened on: [rows] resolved once, and every row
- * that names no argument of its own run with the one handed over.  A list whose items each open the same menu on
- * themselves resolves it once for all of them this way.
- *
- * The composition calling this is subscribed to the registry, as [rememberFamilyMenu]'s is, and the builder is the
- * same object while the rows resolve the same, so it can be handed down a list without recomposing it.
+ * Builds a lazy menu provider for [rows] that applies an optional target argument when opened to rows without
+ * an argument of their own.
  *
  * @param List<CommandMenuRow> rows The menu's rows.
- * @return Function The builder: the menu's entries for an argument, or for none, with each row's grayed state as it
- *   is when called.
+ * @return Function Builder taking an optional argument and returning menu items evaluated when called.
  */
 @Composable
 internal fun rememberCommandMenuFor(rows: List<CommandMenuRow>): (argument: Any?) -> List<MenuItem> {
@@ -379,26 +352,16 @@ private fun menuItemOf(
 	}
 
 /**
- * The menu entry that stands for [command]: built from the command alone, so it can never run one command and show
- * another's accelerator, glyph, or grayed state.
- *
- * A command offered with a list of arguments is a submenu of them, a row apiece under the argument's own label, and
- * cannot open while the list is empty.  Any other command is one row, with its glyph and whatever chord the keymap
- * binds to it - unless the row runs it with an argument, since the chord runs it with none.
- *
- * A row built here stands outside any family's menu, so it carries no tick slot whatever state its command reports:
- * the check-list style is a family's, and reaches a row through that family's menu ([rememberFamilyMenu], or a
- * family or section named in an arrangement).
+ * Builds a single standalone [MenuItem] for [command] with its glyph, chord (when [argument] is null), and live
+ * availability.  Does not show a check-list tick; use [rememberFamilyMenu] or a family/section row for check lists.
  *
  * @param Command         command  The command the entry stands for.
- * @param String          label    The entry's label, already resolved.
- * @param CommandRegistry commands The registry the entry dispatches through.
- * @param Keymap          keymap   The keymap the accelerator is read from.
- * @param Any?            argument What the entry runs the command with, or null for none.
- * @param Function        around   Runs the dispatch it is handed, for a site that has to set something up for the command to
- *   read and clear it after: a menu owns the pointer by the time a row is picked, so a command that reads what the
- *   pointer was over needs that published again around its run.
- * @return MenuItem The entry, grayed when the command does not apply as this is called.
+ * @param String          label    The resolved label.
+ * @param CommandRegistry commands The registry to dispatch through.
+ * @param Keymap          keymap   The keymap used for the accelerator.
+ * @param Any?            argument Optional argument passed to the command.
+ * @param Function        around   Wraps dispatch (for example, to re-publish pointer target state while a menu owns focus).
+ * @return MenuItem The menu entry with current availability.
  */
 internal fun commandMenuItem(
 	command: Command,

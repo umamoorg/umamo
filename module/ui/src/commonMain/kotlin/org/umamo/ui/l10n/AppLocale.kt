@@ -23,12 +23,9 @@ const val LOCALE_SETTINGS_KEY: String = "localization.locale"
 const val FALLBACK_LOCALE_TAG: String = "en"
 
 /**
- * The UI languages Umamo ships, in display order: one entry per composeResources catalog, keyed by the BCP-47
- * tag written to localization.locale (which applyAppLocale feeds to the resource environment).  A language tag
- * ("ja") has its catalog in values-<language>/, a regional tag ("zh-TW") in values-<language>-r<REGION>/.
- *
- * The values are endonyms shown verbatim whatever the active UI language: a language's own name is identity,
- * not chrome to translate, and it is what a rigger who cannot read the current language looks for.
+ * The UI languages Umamo ships, in display order, keyed by the BCP-47 tag stored in `localization.locale`.
+ * Language tags (`ja`) map to `values-<language>/`; regional tags (`zh-TW`) map to
+ * `values-<language>-r<REGION>/`.  Values are endonyms shown verbatim regardless of active locale.
  */
 val UI_LANGUAGE_ENDONYMS: Map<String, String> =
 	linkedMapOf(
@@ -137,10 +134,8 @@ fun rememberLocaleTag(settings: Settings): State<String> =
 	}
 
 /**
- * Applies [languageTag] as the process resource locale on the current platform.  Compose
- * Multiplatform has no first-party "override the resource locale at runtime" API yet (JetBrains issue
- * #4197), so the portable lever is the JVM default locale, which the desktop/Android resource
- * environment derives from. expect/actual keeps java.util.Locale out of commonMain (absent there).
+ * Applies [languageTag] as the process resource locale on the current platform.  Compose Multiplatform lacks
+ * a runtime resource-locale override API (JetBrains issue #4197), so this updates the JVM default locale.
  *
  * @param String languageTag The BCP-47 language tag to apply.
  */

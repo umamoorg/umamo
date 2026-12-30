@@ -5,25 +5,22 @@ import kotlin.test.Test
 import kotlin.test.assertTrue
 
 /**
- * Holds the launch options - the ones that keep a JDK 24 or later runtime quiet about native access and
- * sun.misc.Unsafe - to the release workflow's checks of what it packaged: the app image's umamo.cfg, and the
- * uber jar's manifest, which carries the same two plus Multi-Release.  The build script states them and the
- * workflow asserts them line by line, and nothing but this test connects the two: an option renamed in one
- * place would pass the build, fail the release, or, worse, ship unchecked.
+ * Verifies that the JVM launch options and uber-jar manifest attributes declared in `build.gradle.kts`
+ * match what `.github/workflows/release.yml` checks on packaged builds.
  */
 class LauncherJvmOptionsTest {
 	/** Gradle runs a module's tests from the module directory, which is what these paths are relative to. */
 	private val buildScript = File("build.gradle.kts")
 	private val releaseWorkflow = File("../../.github/workflows/release.yml")
 
-	/** The options every launcher carries, in the `=` form that keeps each one line of umamo.cfg. */
+	/** Launcher JVM options in `=` form so each occupies one line in `umamo.cfg`. */
 	private val launcherOptions =
 		listOf(
 			"--enable-native-access=ALL-UNNAMED",
 			"--add-exports=java.base/jdk.internal.misc=ALL-UNNAMED",
 		)
 
-	/** The manifest attributes the uber jar carries, as the build script spells each key and value. */
+	/** Manifest attributes required on the uber jar. */
 	private val manifestAttributes =
 		listOf(
 			"Multi-Release" to "true",

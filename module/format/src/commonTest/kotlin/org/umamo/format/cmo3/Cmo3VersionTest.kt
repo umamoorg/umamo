@@ -8,8 +8,7 @@ import kotlin.test.assertTrue
 class Cmo3VersionTest {
 	@Test
 	fun everyVersionDescribesItself() {
-		// If a new Cmo3Version is added, `describe()` won't compile until handled - this test just
-		// confirms the wired-up path produces a non-empty label for each known version.
+		// Verifies each version produces a non-empty label.
 		val all = listOf(Cmo3Version.V3, Cmo3Version.V4, Cmo3Version.V5)
 		all.forEach { version ->
 			assertTrue(version.describe().isNotEmpty(), "describe() empty for $version")

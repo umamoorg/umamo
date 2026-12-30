@@ -15,11 +15,9 @@ import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 
 /**
- * Pins the retained-tree merge on the puppet entry's geometry half (docs/format/UMA.md §4.7): keys a
- * newer writer puts in a mesh, a grid axis, a cell, a channel track, a blend shape, a limit, a glue, or a skin and
- * its influences survive a rename, a mesh edit, and deletions that shift what follows; a cell keeps its keys at its
- * key values; blend forms are values and are replaced whole; channel tracks merge by channel; a skin's influences
- * merge by deformer.
+ * Verifies retained-tree merging for puppet geometry (UMA §4.7): unknown keys follow object identity
+ * across edits and deletions, cells match by key values, channel tracks merge by channel, skin
+ * influences merge by deformer, and blend forms replace whole.
  */
 class UmaGeometryMergeTest {
 	private val axis = UmaAxis("P0", listOf(-1f, 0f, 1f))

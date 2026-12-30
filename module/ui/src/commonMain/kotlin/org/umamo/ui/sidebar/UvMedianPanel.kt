@@ -20,8 +20,7 @@ import org.umamo.ui.viewport.uv.uvCoveredVertices
 import org.umamo.ui.viewport.uv.uvMedianMove
 
 /**
- * The move the panel's writes drive, captured at the first write and kept until a commit: every frame of a scrub
- * drives the same capture, though each frame's preview rebuilds the surface the readout comes from.
+ * Lazily captures the UV median move on first write and reuses it across a scrub's frames until commit.
  *
  * @param Function capture Builds the move from the committed coordinates, or null when nothing is covered.
  */
@@ -37,9 +36,7 @@ private class UvMedianWrites(private val capture: () -> UvMedianMove?) {
 }
 
 /**
- * The UV editor's Item tab in Edit mode: the mean of the covered texture coordinates across every shown mesh in the
- * edit, on the shown page or source artwork in texels from its top-left with y down.  A typed or scrubbed value moves
- * them all together as the UV editor's Grab would, one undo step the operation strip can adjust.
+ * UV editor's Item tab in Edit mode: shows and moves the mean position of covered UVs in y-down texels.
  *
  * @param SidebarContext context The sidebar's context.
  */
@@ -59,8 +56,7 @@ internal fun UvMedianPanel(context: SidebarContext) {
 
 	val frame = surface.frame
 	val liveSurface = rememberUpdatedState(surface)
-	// Keyed on the committed model, never on the surface: the panel's own scrub previews through the render sync,
-	// which rebuilds the surface every frame, and a capture taken from a preview would measure its move from there.
+	// Keyed on the committed model so scrub previews rebuilding the surface do not shift the move origin.
 	val writes =
 		remember(context.puppet, selection, frame) {
 			UvMedianWrites {

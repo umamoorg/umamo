@@ -15,17 +15,10 @@ import org.umamo.runtime.model.WarpLatticeForm
 internal val LocalLiveMeshPreview = staticCompositionLocalOf<LiveMeshPreview?> { null }
 
 /**
- * The rest shapes, lattice points, bone points, and bone envelopes an Edit- or Pose-mode modal transform or a field's
- * scrub is previewing, for a read-only surface outside the gesture's own area that has to follow it (the sidebar's
- * Vertex / Median panel, the bone envelopes the 2D viewport draws, and its cage of a lattice or a bone, which a rest
- * drag moves while the art stays put, and a posed lattice drag moves with the art).
+ * Live preview channel for Edit- and Pose-mode modal transforms and field scrubs.
  *
- * The 2D modal transforms push their preview straight to the render service rather than through
- * PuppetRenderSync's preview state, which the UV areas read and which a positions-only drag must not recompose
- * them with every frame.  This is that preview's own, narrower channel.  One slot serves the window: a session
- * latches one mesh operator at a time, so at most one gesture writes it.  The transform that owns the gesture
- * writes each published drive and clears the slot as the gesture ends, so a reader never holds a preview the
- * renderer has dropped.
+ * Kept separate from PuppetRenderSync's preview state so high-frequency vertex drags do not recompose UV areas
+ * on every frame.  The owning transform writes each update and clears it on exit.
  */
 internal class LiveMeshPreview {
 	/** The previewed rest shape per moving mesh, or null while no Edit-mode modal transform has published one. */

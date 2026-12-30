@@ -44,7 +44,7 @@ internal fun structuralSections(context: MocLoweringContext): Map<Int, ByteArray
 	sink.putBytes(Section.ARTMESH_CONSTANT_FLAGS, ByteArray(doc.artMeshes.size) { doc.artMeshes[it].constantFlags.toByte() })
 	// MOC3 v6 §5.6 section 153: packed extended blend mode (dropped below v6 by SectionSink).
 	sink.putInts(Section.ARTMESH_EXTENDED_BLEND, doc.artMeshes.map { it.extendedBlend })
-	// Preserve hidden art meshes with isVisible = 0 rather than dropping them.
+	// Preserve hidden art meshes with isVisible = 0.
 	sink.putInts(Section.ARTMESH_IS_VISIBLE, doc.artMeshes.map { if (it.isVisible) 1 else 0 })
 	sink.putInts(Section.ARTMESH_IS_ENABLED, doc.artMeshes.map { if (it.isEnabled) 1 else 0 })
 	sink.putInts(Section.ARTMESH_VERTEX_COUNT, doc.artMeshes.map { it.vertexCount })

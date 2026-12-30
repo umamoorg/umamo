@@ -16,10 +16,7 @@ public class LittleEndianWriter(initialCapacity: Int = 64 * 1024) {
 		private set
 
 	/**
-	 * Grows the backing buffer if needed so that [additional] more bytes fit from [position].
-	 *
-	 * Doubles capacity (amortised O(1) appends), but jumps straight to the required size when a single
-	 * write exceeds a doubling.
+	 * Grows the backing buffer if needed so [additional] more bytes fit from [position].
 	 *
 	 * @param Int additional Number of bytes about to be written.
 	 */
@@ -81,9 +78,8 @@ public class LittleEndianWriter(initialCapacity: Int = 64 * 1024) {
 	/**
 	 * Writes a little-endian 16-bit integer (low 16 bits used).
 	 *
-	 * Takes an [Int] and masks rather than taking a [Short] with a range precondition: callers pass
-	 * `shortValue.toInt()`, which sign-extends above 32767, and a mesh with more than 32767 vertices
-	 * writes exactly those values.  A `require` here would reject a file the format permits.
+	 * Takes [Int] without a range check because callers pass sign-extended `Short.toInt()` values
+	 * for indices above 32767.
 	 *
 	 * @param Int value Value to write; only the low 16 bits are used.
 	 */
@@ -129,9 +125,8 @@ public class LittleEndianWriter(initialCapacity: Int = 64 * 1024) {
 	/**
 	 * Writes [value] as a fixed-width [width]-byte NUL-terminated record, zero-padded to width.
 	 *
-	 * Inverse of [LittleEndianReader.readFixedString].  MOC3 IDs are 64-byte records holding
-	 * plain ASCII (MOC3 §5.4), so the encoded form must fit in `width - 1` bytes to leave room for
-	 * the terminator; the corpus's longest id is well inside that.
+	 * MOC3 IDs are 64-byte ASCII records (MOC3 §5.4), so the encoded form must leave room for the
+	 * terminator.
 	 *
 	 * @param String value The identifier to write.
 	 * @param Int    width Record width in bytes (e.g. 64).

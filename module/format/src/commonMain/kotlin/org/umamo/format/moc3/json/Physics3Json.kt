@@ -5,11 +5,10 @@ import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonPrimitive
 
 /**
- * `*.physics3.json` - the physics rig definition (input/output bindings, particle chains).
+ * `*.physics3.json` physics rig definition (input/output bindings and particle chains).
  *
- * Physical quantities (weights, scales, positions, forces, normalization bounds) are kept as
- * [JsonPrimitive] so the editor's exact numeric tokens round-trip (it prints integral floats
- * without a trailing `.0`).  The physics math is out of scope here; this only models the file.
+ * Physical quantities are kept as [JsonPrimitive] so integral floats without a trailing `.0`
+ * round-trip verbatim.
  *
  * @see <a href="https://docs.umamo.org/format/MOC3.md">MOC3.md §physics3.json</a>
  */

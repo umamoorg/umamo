@@ -27,9 +27,8 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 
 /**
- * The pie numbers its choices clockwise from West, and a pick is by direction: the chip a number is drawn on sits
- * where that number's slot is, and a release in a direction picks the entry numbered there.  A pie with fewer than
- * eight choices fills the first slots and leaves the rest of the ring open.
+ * Verifies [PieMenuOverlay]'s clockwise-from-West numbering, directional release picking, and open-side splitting for
+ * fewer than eight entries.
  */
 @OptIn(ExperimentalTestApi::class)
 class PieMenuOverlayTest {

@@ -3,11 +3,8 @@ package org.umamo.ui.viewport
 import org.umamo.edit.EditorSession
 
 /**
- * The camera operations one editor area exposes to the shell's view commands (Fit / 1:1 / zoom / Zoom
- * Region / Frame Selected).  Both the 2D viewport and the UV editor host camera-bearing areas, and each
- * registers one of these into the AreaCameraHub for its area's lifetime; the shell's view commands
- * resolve the hovered area's controller through the hub at dispatch time.  A new camera-bearing space
- * reuses this by registering its own implementation - never by adding a branch to the view commands.
+ * Camera operations an editor area registers with `AreaCameraHub` for the shell's view commands
+ * (Fit, 1:1, zoom, Zoom Region, Frame Selected).
  */
 internal interface CameraController {
 	/** Frames the area's content to fit. */
@@ -41,14 +38,12 @@ internal interface CameraController {
 }
 
 /**
- * A [CameraController] backed by the shared [PuppetViewportService], bound to one fixed area.  The five
- * navigation ops are identical across every camera-bearing space - they only differ in which area they
- * target and in how Frame Selected computes its bounds - so this hoists them here against the fixed
- * [areaId], leaving [frameSelected] to each concrete space.
+ * Shared [CameraController] backed by [PuppetViewportService] for a fixed [areaId], leaving
+ * [frameSelected] to each concrete space.
  *
- * @property PuppetViewportService service The render service holding this area's per-area camera.
- * @property EditorSession         session The session, for the Zoom Region arming flag and Frame Selected bounds.
- * @property String                areaId  The area this controller drives (the same id its space registered under).
+ * @property PuppetViewportService service The render service holding this area's camera.
+ * @property EditorSession         session The session, for Zoom Region arming and Frame Selected bounds.
+ * @property String                areaId  The area this controller drives.
  */
 internal abstract class ServiceCameraController(
 	protected val service: PuppetViewportService,

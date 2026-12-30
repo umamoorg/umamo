@@ -9,10 +9,7 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 /**
- * The shared row drag state's hit-test: the target is whatever visible row the pointer's Y is over
- * except the dragged row, a shared edge belongs to the lower row only, empty space is no target, a
- * fresh grab starts with none, and cancelling clears everything at once.  And the part each row plays
- * in a drag, which is what a row draws its drag feedback from.
+ * Pins the shared row drag state's hit-testing and each row's role during a drag.
  */
 class RowDragControllerTest {
 	private fun controllerOverThreeRows(): RowDragController<String> =

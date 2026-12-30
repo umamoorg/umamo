@@ -1,9 +1,8 @@
 package org.umamo.interop.art.mesh
 
 /**
- * The art mesher's ready-made settings, by how densely a part should be meshed.  Every preset uses
- * the default alpha threshold and vertex budget; the numbers are starting points, tuned against the
- * test corpus's artwork.
+ * Preset densities for the art mesher.  All presets share the default alpha threshold and vertex
+ * budget.
  *
  * @property String          key      The stable name settings and the strip store the preset by.
  * @property ArtMeshSettings settings The settings the preset stands for.

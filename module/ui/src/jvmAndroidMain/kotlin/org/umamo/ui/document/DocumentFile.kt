@@ -9,27 +9,14 @@ import kotlinx.coroutines.launch
 import org.umamo.format.uma.UmaModel
 
 /**
- * Where a document saves, held apart from the document itself.
- *
- * A [Document] is the identity the editing session keys on, so a save must not replace it: a CMO3-origin
- * document stays a Cmo3Document after its first save, and its exports keep reconciling onto a fresh read of
- * the graph it retained.  Everything a save changes lives here instead - the `.uma` the document now lives
- * in and the [UmaModel] the next save lays over - one holder per open document, remembered by the host
- * beside the session.  A document with no file yet (a new one, or an import that was never saved) has no
- * path until its first Save As, which is what makes that first Save a Save As.
+ * Mutable save state held alongside an open [Document], so saving updates the target `.uma` path and overlay
+ * base without replacing the document identity (preserving retained graphs such as a CMO3 origin).
  */
 class DocumentFile(origin: Document) {
-	/**
-	 * The `.uma` a plain Save writes without asking: the file the document was opened from, or the one its
-	 * first Save As wrote; null until then.  The window title follows it.
-	 */
+	/** Target `.uma` path for plain Save, or null until the first Save As. */
 	var umaPath: String? by mutableStateOf((origin as? UmaDocument)?.path)
 
-	/**
-	 * The document the next save lays over, so every key this version does not know and every tile the
-	 * file already holds survive in place: the file as opened, then each save's result; null until the first
-	 * save mints an empty one.
-	 */
+	/** Base [UmaModel] the next save lays over so unknown entries and existing tiles survive; null until first save. */
 	var base: UmaModel? = (origin as? UmaDocument)?.uma
 
 	/** Whether the document opened read-only - it holds a required entry this version cannot interpret. */
@@ -42,21 +29,13 @@ class DocumentFile(origin: Document) {
 	var saving: Boolean by mutableStateOf(false)
 
 	/**
-	 * The save in flight, completing true when the file landed and false when it did not (a cancelled
-	 * dialog, a refused or failed write); null before the first save.  Kept so that whatever would end the
-	 * process or replace the document can wait for it ([afterPendingSave]).
+	 * In-flight save completing true on success and false on cancel or failure; null before the first save.
 	 */
 	var saveJob: Deferred<Boolean>? = null
 
 	/**
-	 * Runs [action] once no save is being written: at once when none is in flight, else when the one in
-	 * flight lands - and not at all when it fails.
-	 *
-	 * Quitting is what makes this necessary.  The write runs on a background thread the process does not
-	 * wait for, so an exit that went ahead mid-save would kill it, leaving a partial temporary on disk and
-	 * no file - even for a document that reads as clean, since an import that was never edited has nothing
-	 * unsaved to stop the quit with.  A failed save abandons the action because the rigger asked for a file
-	 * and did not get one; the failure alert says why, and quitting is theirs to ask for again.
+	 * Runs [action] immediately if no save is in flight, or after the active save succeeds.  If the active save
+	 * fails, [action] is skipped so callers such as quit do not discard a document whose write did not land.
 	 *
 	 * @param CoroutineScope scope     The scope the wait runs in.
 	 * @param Function       onWaiting Called when there is a save to wait for, before the wait.
@@ -89,10 +68,8 @@ class DocumentFile(origin: Document) {
 	val suggestedBaseName: String? = origin.path?.let { saveSuggestedName(origin.displayName) }
 
 	/**
-	 * The name an export suggests: the `.uma` the document saves to, else the file it came from, minus the
-	 * extension - so a document saved as `hero.uma` exports as `hero`, and one opened from `hero.psd` as `hero`,
-	 * not `hero.psd`.  Read live, so it follows a Save As; null for a document with neither, which the caller
-	 * names the localized untitled name.
+	 * Base file name suggested for exports: follows [umaPath] after a Save As, else the origin file name without
+	 * its extension; null when neither exists.
 	 */
 	val exportBaseName: String?
 		get() = umaPath?.let { path -> saveSuggestedName(fileDisplayName(path)) } ?: suggestedBaseName

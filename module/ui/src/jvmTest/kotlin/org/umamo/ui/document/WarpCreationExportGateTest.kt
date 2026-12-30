@@ -38,14 +38,9 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 /**
- * Structural warp edits over a real rig, through to the CMO3 the official editor opens, the UMA the editor saves, and
- * the MOC3 a runtime loads: a warp is created around keyed drawables and a child warp under the same warp, a second
- * warp is re-nested under a third (or the root, when no warp encloses it), and a fourth warp with warps and keyed
- * drawables under it is deleted - each on its own subtree, each keeping the art it touches where it rested.  The
- * export reopens with the created, re-nested, and re-homed lattices and their art where the session has them at rest
- * and at every parameter's extremes; the UMA round trip carries the same; and the MOC3 carries the created warp's
- * single keyform and rests its art where the session does.  The CMO3 is written to build/warp-create for
- * Cmo3ShapeGateTest and the official editor.
+ * Tests structural warp creation, re-nesting, and deletion on a real CMO3 rig through CMO3, UMA, and
+ * MOC3 export.  Each edit targets its own subtree and preserves rest positions.  The exported CMO3 is
+ * written to build/warp-create for Cmo3ShapeGateTest and the official editor.
  *
  * Skips without the corpus sample.
  */
@@ -71,16 +66,16 @@ class WarpCreationExportGateTest {
 			val childWarpsOf = { parentId: DeformerId -> shown.filter { warp -> warp.parent == parentId && subtreeArt(base, warp.id).isNotEmpty() } }
 			val keyedChildrenOf = { parentId: DeformerId -> base.drawables.filter { drawable -> drawable.parentDeformerId == parentId && drawable.mesh != null && drawable.geometryGrid != null }.map { drawable -> drawable.id } }
 
-			// The created warp's home: a warp holding keyed drawables beside a child warp with art.
+			// Pick a warp holding keyed drawables beside a child warp with art.
 			val home = shown.filter { warp -> keyedChildrenOf(warp.id).size >= 2 && childWarpsOf(warp.id).isNotEmpty() }.maxBy { warp -> keyedChildrenOf(warp.id).size }
 			val wrappedDrawables = keyedChildrenOf(home.id).take(3)
 			val wrappedWarp = childWarpsOf(home.id).first()
-			// The deleted warp: warps and keyed drawables under it, on a subtree of its own.
+			// Pick a deleted warp on its own subtree with both child warps and keyed drawables.
 			val deleted =
 				shown
 					.filter { warp -> apart(base, warp.id, home.id) && childWarpsOf(warp.id).isNotEmpty() && keyedChildrenOf(warp.id).isNotEmpty() }
 					.maxBy { warp -> childWarpsOf(warp.id).size + keyedChildrenOf(warp.id).size }
-			// The re-nested warp and its new parent: apart from both, the parent's lattice around the warp's where one is.
+			// Pick a re-nested warp and a new parent on separate subtrees, preferring an enclosing lattice.
 			val reNested = shown.first { warp -> warp.parent != null && apart(base, warp.id, home.id) && apart(base, warp.id, deleted.id) && subtreeArt(base, warp.id).isNotEmpty() }
 			val newParent =
 				shown.firstOrNull { warp ->
@@ -164,9 +159,8 @@ class WarpCreationExportGateTest {
 		}
 
 	/**
-	 * Asserts [drawableIds] rest in [after] where they rested in [before], and reports how far they stray at each
-	 * parameter's extremes.  Nothing bounds that: re-parented art follows its new parent's motion, a deleted warp's own
-	 * motion is gone, and a created warp carries its parent's motion to the art only at its own control points.
+	 * Asserts [drawableIds] rest in [after] where they rested in [before], and logs drift at each
+	 * parameter's extremes (which is unbounded across re-parenting, deletion, and warp creation).
 	 *
 	 * @param PuppetModel      before      The model before the edit.
 	 * @param PuppetModel      after       The model after it.
@@ -182,8 +176,7 @@ class WarpCreationExportGateTest {
 	}
 
 	/**
-	 * Asserts [reopened] draws the warps and the art where [after] does: at rest, and with each parameter at its
-	 * minimum and its maximum.
+	 * Asserts [reopened] draws [warpIds] and [art] where [after] does at rest and parameter extremes.
 	 *
 	 * @param PuppetModel      after    The session's model.
 	 * @param PuppetModel      reopened The reopened model.

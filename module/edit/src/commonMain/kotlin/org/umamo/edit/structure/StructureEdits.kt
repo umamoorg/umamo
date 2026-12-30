@@ -16,12 +16,8 @@ import org.umamo.runtime.model.partSelfAndDescendants
 import org.umamo.runtime.model.withDerivedRenderRoot
 
 /*
- * Organizational-tree structure edits.  The org tree (PuppetModel.rootChildren + Part.children - an ordered
- * mix of sub-parts and drawables) is the single source of truth for the hierarchy AND the parts-panel
- * order, and that order is the draw-order tiebreak.  So one move - withOrgChildMoved - covers reparenting a
- * part, re-homing a drawable, reordering siblings, and interleaving a drawable between parts; every move
- * re-derives the render order from the tree.  Deformer moves are separate (deformers live in the Armature,
- * not the org tree).
+ * Organizational-tree and deformer-hierarchy moves.  The org tree (rootChildren and Part.children)
+ * defines panel order and draw-order tiebreaks, so withOrgChildMoved re-derives render order.
  */
 
 /**
@@ -49,9 +45,7 @@ private fun List<OrgChild>.withChildInsertedBefore(child: OrgChild, before: OrgC
 }
 
 /**
- * Returns a copy of [this] with the org child [child] (a sub-part or a drawable) moved under [newParentId]
- * (null = the top level) and positioned before [before] there (null / absent = appended).  The parts-panel
- * order is the draw-order tiebreak, so the render order is re-derived.
+ * Returns a copy of [this] with [child] moved under [newParentId] before [before], re-deriving render order.
  *
  * @param OrgChild  child       The sub-part or drawable to move.
  * @param PartId?   newParentId The destination part, or null for the top level.
@@ -63,9 +57,7 @@ fun PuppetModel.withOrgChildMoved(child: OrgChild, newParentId: PartId?, before:
 		return this
 	}
 
-	// The subtree set contains the part itself, so this rejects self-parenting and any deeper cycle at once.
-	// The Properties picker filters its candidates against the same query, so an illegal target is not
-	// offered there rather than being silently refused here.
+	// Rejects self-parenting and deeper cycles.
 	if (child is OrgChild.Part && newParentId != null && newParentId in partSelfAndDescendants(child.id)) {
 		return this
 	}
@@ -133,14 +125,12 @@ private fun Deformer.withParent(newParent: DeformerId?): Deformer =
  * @param DeformerId? newParentId The destination parent deformer, or null for an armature root.
  * @param DeformerId? beforeId    The sibling to insert before, or null to append.
  * @return PuppetModel The model with the deformer moved, or [this] if the deformer is absent or the move
- *   would form a cycle.
+ *                     would form a cycle.
  */
 fun PuppetModel.withDeformerMoved(id: DeformerId, newParentId: DeformerId?, beforeId: DeformerId?): PuppetModel {
 	val deformer = deformers.firstOrNull { it.id == id } ?: return this
 
-	// The subtree set contains id itself, so this rejects self-parenting and any deeper cycle at once.  The
-	// Properties picker filters its candidates against the same query, so an illegal target is not offered
-	// there rather than being silently refused here.
+	// Rejects self-parenting and deeper cycles.
 	if (newParentId != null && newParentId in deformerSelfAndDescendants(id)) {
 		return this
 	}

@@ -10,8 +10,8 @@ import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 /**
- * Pins Frame Selected over deformers: a selected warp frames its lattice as the pose draws it, a selected bone its
- * kite, in Pose mode too while bones are posed, and a selection of warps and art frames the box holding both.
+ * Tests Frame Selected over deformers: warps frame their lattices, bones frame their kites (including in
+ * Pose mode), and mixed selections frame their combined bounds.
  */
 class LatticeFrameSelectedTest {
 	@Test

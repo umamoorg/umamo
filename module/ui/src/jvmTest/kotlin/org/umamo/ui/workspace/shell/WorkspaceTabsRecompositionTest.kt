@@ -20,8 +20,7 @@ private const val SHELL_PACKAGE_PREFIX = "org.umamo.ui.workspace.shell."
 private const val FIXTURE_CLASS = "WorkspaceTabsFixture"
 
 /**
- * Pins what a tab drag recomposes.  The drag offset is read where the held tab is drawn and by the derived
- * reorder preview, so a pointer move composes nothing until the predicted destination changes.
+ * Verifies that dragging a workspace tab recomposes nothing until the predicted destination changes.
  */
 @OptIn(ExperimentalTestApi::class, InternalComposeTracingApi::class)
 class WorkspaceTabsRecompositionTest {
@@ -47,7 +46,7 @@ class WorkspaceTabsRecompositionTest {
 		test.waitForIdle()
 	}
 
-	/** The strip has to compose at all, or the absence below would pass by seeing nothing. */
+	/** Ensures the counter observes the strip composing before asserting absences. */
 	@Test
 	fun theCounterSeesTheStripCompose() =
 		countingStripRuns { counter ->

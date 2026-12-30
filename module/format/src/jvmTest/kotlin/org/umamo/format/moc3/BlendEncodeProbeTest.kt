@@ -49,8 +49,8 @@ class BlendEncodeProbeTest {
 					.map { rowIndex -> rowIndex - deltaStart }
 			println("[encode-probe] ${file.name} deltaStart=$deltaStart nonzeroMultiplyRows=$nonZeroMultiply nonzeroScreenRows=$nonZeroScreen")
 
-			// My assumed order: warp records, mesh records, rotation records (parts excluded); print
-			// each record's delta-row span under that assumption with its kind + target + parameter.
+			// Assumed order: warp records, mesh records, rotation records (parts excluded); print
+			// each record's delta-row span with its kind, target, and parameter.
 			val warpRecords = document.blendShapes.filter { it.target == BlendShapeTarget.WARP }
 			val meshRecords = document.blendShapes.filter { it.target == BlendShapeTarget.ART_MESH }
 			val rotationRecords = document.blendShapes.filter { it.target == BlendShapeTarget.ROTATION }

@@ -6,16 +6,9 @@ import kotlin.math.min
 import kotlin.math.sqrt
 
 /*
- * Screen-space hit-testing and region enclosure over an interleaved (x, y) positions array, projected
- * through a ViewportCamera - the geometry seam the Edit-mode gizmo overlays use for element picking,
- * box select, and the circle brush, and that a UV editor can reuse verbatim by projecting through its
- * own camera.  Everything here is pure and Compose-free: points are plain floats, sizes are plain ints,
- * and results are ORDINALS - vertex indices, edge ordinals into the caller's edge array, and face
- * ordinals - so this module never depends on any UI element type.
- *
- * Edges come in as an interleaved endpoint array (two vertex indices per edge, the caller's edge order);
- * the point-in-triangle test is shared with the world-space picker (pointInTriangle in Picker.kt),
- * which is coordinate-space agnostic.
+ * Screen-space hit-testing and region enclosure over interleaved (x, y) positions projected through
+ * a ViewportCamera.  Results are plain ordinals (vertex indices, edge pair indices, or face indices).
+ * Edges are interleaved endpoint pairs; point-in-triangle testing reuses pointInTriangle in Picker.kt.
  */
 
 /**
@@ -42,7 +35,7 @@ fun worldToScreenY(worldZ: Float, camera: ViewportCamera, viewportHeight: Int): 
 	(camera.centerY - worldZ) * camera.zoom + viewportHeight / 2f
 
 /**
- * Maps a screen pixel x back to world space - the exact inverse of [worldToScreenX].
+ * Maps a screen pixel x back to world space (the inverse of [worldToScreenX]).
  *
  * @param Float          screenX       The screen x in pixels.
  * @param ViewportCamera camera        The projecting camera.
@@ -53,7 +46,7 @@ fun screenToWorldX(screenX: Float, camera: ViewportCamera, viewportWidth: Int): 
 	camera.centerX + (screenX - viewportWidth / 2f) / camera.zoom
 
 /**
- * Maps a screen pixel y back to world space - the exact inverse of [worldToScreenY].
+ * Maps a screen pixel y back to world space (the inverse of [worldToScreenY]).
  *
  * @param Float          screenY        The screen y in pixels.
  * @param ViewportCamera camera         The projecting camera.
@@ -64,9 +57,7 @@ fun screenToWorldZ(screenY: Float, camera: ViewportCamera, viewportHeight: Int):
 	camera.centerY - (screenY - viewportHeight / 2f) / camera.zoom
 
 /**
- * The distance from a point to the segment start-end: the point is projected onto the segment's line
- * with the projection parameter clamped into [0, 1], so endpoints measure correctly.  Space-agnostic
- * (the gizmos use it in screen pixels).
+ * Returns the Euclidean distance from a point to the finite segment from start to end.
  *
  * @param Float pointX The point x.
  * @param Float pointY The point y.
@@ -108,8 +99,7 @@ fun distanceToSegment(pointX: Float, pointY: Float, startX: Float, startY: Float
 class ScreenHit(val index: Int, val distancePx: Float)
 
 /**
- * The vertex index under the pointer within [hitRadiusPx], or null.  Picks the nearest within the radius
- * ([nearestVertex]).
+ * Returns the vertex index nearest the pointer within [hitRadiusPx], or null.
  *
  * @param FloatArray     positions      The interleaved (x, y) world positions.
  * @param Float          pointerX       The pointer x in screen pixels.
@@ -133,8 +123,7 @@ fun hitTestVertex(
 ): Int? = nearestVertex(positions, pointerX, pointerY, hitRadiusPx, camera, viewportWidth, viewportHeight, excluded = excluded)?.index
 
 /**
- * The vertex nearest the pointer within [hitRadiusPx], with its distance, or null: the one hit-test a vertex and a
- * lattice control point are picked by.
+ * Returns the vertex nearest the pointer within [hitRadiusPx] along with its distance, or null.
  *
  * @param FloatArray     positions      The interleaved (x, y) world positions.
  * @param Float          pointerX       The pointer x in screen pixels.
@@ -143,8 +132,7 @@ fun hitTestVertex(
  * @param ViewportCamera camera         The projecting camera.
  * @param Int            viewportWidth  The viewport width in pixels.
  * @param Int            viewportHeight The viewport height in pixels.
- * @param Int            vertexCount    How many of the vertices, from the first, can be hit: every one by default, fewer when only
- *   the first are drawn as dots (a slim lattice's corners).
+ * @param Int            vertexCount    Number of leading vertices eligible for hit-testing.
  * @param BooleanArray?  excluded       The vertices that cannot be hit, by index, or null for none.
  * @return ScreenHit? The nearest vertex and its distance, or null.
  */
@@ -183,8 +171,7 @@ fun nearestVertex(
 }
 
 /**
- * The edge under the pointer within [hitRadiusPx], or null.  Picks the nearest by point-to-segment
- * distance in screen space, so a click between two close edges resolves to the closer one ([nearestEdge]).
+ * Returns the ordinal of the edge nearest the pointer within [hitRadiusPx], or null.
  *
  * @param FloatArray     positions      The interleaved (x, y) world positions.
  * @param IntArray       edgeEndpoints  The edges as interleaved endpoint vertex indices (two per edge).
@@ -210,8 +197,7 @@ fun hitTestEdge(
 ): Int? = nearestEdge(positions, edgeEndpoints, pointerX, pointerY, hitRadiusPx, camera, viewportWidth, viewportHeight, excluded)?.index
 
 /**
- * The edge nearest the pointer within [hitRadiusPx] by point-to-segment distance, with its distance, or null: the one
- * hit-test a mesh edge and a lattice grid line are picked by.
+ * Returns the edge nearest the pointer within [hitRadiusPx] by segment distance, or null.
  *
  * @param FloatArray     positions      The interleaved (x, y) world positions.
  * @param IntArray       edgeEndpoints  The edges as interleaved endpoint vertex indices (two per edge).
@@ -264,9 +250,8 @@ fun nearestEdge(
 }
 
 /**
- * The face under the pointer, or null.  Where a deformed mesh overlaps itself and several faces contain the
- * pointer, the one with the nearest centroid wins, a deterministic tie-break that favors the face whose click
- * affordance is closest.
+ * Returns the ordinal of the face containing the pointer, or null.  When faces overlap, the one with
+ * the nearest screen centroid wins.
  *
  * @param FloatArray     positions      The interleaved (x, y) world positions.
  * @param IntArray       faceCorners [cornersPerFace] vertex indices per face, around the face.
@@ -400,8 +385,7 @@ private fun centroidOf(screen: FloatArray, cornersPerFace: Int, axis: Int): Floa
 }
 
 /**
- * The set of vertices whose screen projection lies inside the rectangle spanned by the two corners
- * (a rubber-band box select).
+ * Returns the vertices whose screen projections fall inside the rectangle spanned by the two corners.
  *
  * @param FloatArray     positions      The interleaved (x, y) world positions.
  * @param Float          cornerAx       One box corner's x in screen pixels.
@@ -443,7 +427,7 @@ fun verticesInBox(
 }
 
 /**
- * The set of edges fully enclosed by the box (both endpoints inside) - Blender's edge box-select rule.
+ * Returns the ordinals of edges with both endpoints inside the box.
  *
  * @param FloatArray     positions      The interleaved (x, y) world positions.
  * @param IntArray       edgeEndpoints  The edges as interleaved endpoint vertex indices (two per edge).
@@ -481,8 +465,7 @@ fun edgesInBox(
 }
 
 /**
- * The set of faces whose screen centroid (the mean of their corners) lies inside the box - matching the centroid
- * dot drawn as the face-mode click affordance, so the box selects exactly the visible dots it covers.
+ * Returns the ordinals of faces whose screen centroid lies inside the box.
  *
  * @param FloatArray     positions      The interleaved (x, y) world positions.
  * @param IntArray       faceCorners [cornersPerFace] vertex indices per face, around the face.
@@ -529,8 +512,7 @@ fun facesInBox(
 }
 
 /**
- * The set of vertices whose screen projection lies within [radiusPx] of the brush center - the
- * Circle-select brush.
+ * Returns the vertices whose screen projections lie within [radiusPx] of the brush center.
  *
  * @param FloatArray     positions      The interleaved (x, y) world positions.
  * @param Float          centerX        The brush center x in screen pixels.
@@ -566,8 +548,7 @@ fun verticesInCircle(
 }
 
 /**
- * The set of edges the brush touches: an edge is included when the brush center is within [radiusPx] of
- * the edge segment in screen space (Blender's circle brush paints any edge the disc overlaps).
+ * Returns the ordinals of edges whose screen segment comes within [radiusPx] of the brush center.
  *
  * @param FloatArray     positions      The interleaved (x, y) world positions.
  * @param IntArray       edgeEndpoints  The edges as interleaved endpoint vertex indices (two per edge).
@@ -615,9 +596,7 @@ fun edgesInCircle(
 }
 
 /**
- * The set of faces whose screen centroid (the mean of their corners) lies within [radiusPx] of the brush center -
- * matching the centroid dot the face-mode overlay draws, so the brush paints the dots it covers (consistent with
- * box select).
+ * Returns the ordinals of faces whose screen centroid lies within [radiusPx] of the brush center.
  *
  * @param FloatArray     positions      The interleaved (x, y) world positions.
  * @param IntArray       faceCorners [cornersPerFace] vertex indices per face, around the face.

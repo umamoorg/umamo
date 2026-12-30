@@ -26,14 +26,10 @@ import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 
 /**
- * The Automatic birth mesh over real artwork: Erica's PSD (`psd.sample`) and LimeBirb.psd beside it, each
- * opened the way the app opens artwork - its births meshed in parallel, packed at open - and against the
- * same file opened with quads.  Every drawable is born a generated mesh or says why it kept its quad,
- * every triangle keeps the quad's winding, every art pixel at the import's threshold lies inside its mesh,
- * the atlas takes at most one page more than the quads', and the open stays under a time ceiling
- * (`-DautomaticBirth.ceilingMs` overrides it).  Each phase's time is printed.  Each document is also
- * exported to build/auto-mesh for Cmo3ShapeGateTest and the official editor.  Self-skips without
- * `psd.sample`.
+ * Gate test for Automatic birth meshing over Erica's PSD (`psd.sample`) and sibling LimeBirb.psd.
+ * Checks generated mesh coverage, winding, atlas page overhead (<= +1 vs. quads), and open time ceiling
+ * (`-DautomaticBirth.ceilingMs`).  Writes exports to build/auto-mesh for Cmo3ShapeGateTest and the
+ * official Cubism Editor.  Self-skips without `psd.sample`.
  */
 class AutomaticBirthImportGateTest {
 	private val sample: File? = System.getProperty("psd.sample")?.let(::File)?.takeIf { file -> file.isFile }
@@ -135,8 +131,8 @@ class AutomaticBirthImportGateTest {
 	}
 
 	/**
-	 * How many pages the file packs onto with quads: the baseline the generated meshes' looser pack is held to.
-	 * Its own function, so the quad document is gone before the Automatic one is built.
+	 * Counts atlas pages packed with quads as a baseline; isolated so the quad document can be collected
+	 * before building the Automatic document.
 	 *
 	 * @param ReadArtwork read The read file.
 	 * @param File        file The file.
@@ -157,7 +153,7 @@ class AutomaticBirthImportGateTest {
 	private fun millisSince(started: Long): Long = (System.nanoTime() - started) / 1_000_000
 
 	companion object {
-		/** The open's ceiling: about twice the 4.4 s LimeBirb.psd's 330 layers took on the development machine. */
+		/** Default open ceiling (~2x the 4.4 s measured for LimeBirb.psd's 330 layers). */
 		private const val DEFAULT_CEILING_MILLIS: Long = 10_000L
 	}
 }

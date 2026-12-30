@@ -12,18 +12,11 @@ import org.umamo.runtime.model.PartId
 import org.umamo.runtime.model.PuppetModel
 
 /**
- * Every ordering and index decision an export makes, resolved ONCE.
+ * Resolves the file order and list index of every exported object once.
  *
- * A `.moc3` is entirely index-addressed - a drawable names its part and its deformer by list
- * position, a deformer names its parent, a render-order child names a drawable.  So the file
- * order of each object list is not a detail: it is the addressing scheme, and every lowering has
- * to agree on it exactly.  Resolving it here means a lowering can only ask "what index is this
- * id?" and never invent an answer.
- *
- * Two orderings are load-bearing rather than arbitrary.  Parts and deformers are emitted
- * PARENT-BEFORE-CHILD because every corpus file is written that way (parent index < own index,
- * universally, v1 through v6) and the runtime's own single forward pass over the deformer list
- * depends on it - a child seen before its parent would read an unresolved transform.
+ * A `.moc3` addresses parts, deformers, drawables, and render-order children by list position, so
+ * every lowering reads indices from here.  Parts and deformers are emitted parent-before-child
+ * because the runtime evaluates deformers in a single forward pass.
  *
  * @see <a href="https://docs.umamo.org/format/MOC3.md">MOC3.md §5.6</a>
  */
@@ -91,13 +84,8 @@ class Moc3IndexPlan private constructor(
 			return Moc3IndexPlan(
 				parts = orderedParts,
 				deformers = orderedDeformers,
-				// Drawables and parameters carry no intra-list dependency, so their runtime order is
-				// already a valid file order and keeping it makes the export's output stable.
-				//
-				// The list is the drawables that will ACTUALLY be written, not every drawable the rig has.
-				// A MOC3 addresses drawables by position, so if the export drops one - a mesh-less drawable,
-				// say - and the plan still counted it, every index after it would name the wrong drawable
-				// and every mask reference would silently shift.
+				// Keep runtime order for drawables and parameters (no intra-list dependencies).  Only
+				// exported drawables are indexed so omitted items do not shift later references or masks.
 				drawables = exportableDrawables,
 				parameters = puppet.parameters,
 				partIndexById = orderedParts.withIndex().associate { (index, part) -> part.id to index },
@@ -111,11 +99,8 @@ class Moc3IndexPlan private constructor(
 		}
 
 		/**
-		 * The parts in org-tree pre-order, so a parent always precedes its children.
-		 *
-		 * Walks the TREE rather than sorting the flat list, because the tree is the authoritative
-		 * hierarchy - the flat [PuppetModel.parts] is a lookup list whose order carries no meaning.  A
-		 * part the tree never reaches (an orphan) is appended so the export cannot silently drop it.
+		 * Parts in org-tree pre-order so every parent precedes its children.  Orphaned parts not
+		 * reachable from the tree are appended so none are dropped.
 		 *
 		 * @param PuppetModel puppet The rig.
 		 * @return List<Part> The parts in file order.

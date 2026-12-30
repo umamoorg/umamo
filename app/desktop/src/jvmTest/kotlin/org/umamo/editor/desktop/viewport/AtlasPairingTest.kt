@@ -10,10 +10,9 @@ import kotlin.test.assertNull
 import kotlin.test.assertSame
 
 /**
- * Pins the render loop's model/pages pairing: an atlas-changing model is held until the binding
- * composed for its atlas arrives (undo must never render repacked pixels under baseline
- * coordinates), non-atlas edits pass untouched, and the baseline's equal-but-distinct atlas
- * instance still pairs.  Pure - the decision is exactly what the loop carries out.
+ * Tests [resolveAtlasPairing]: atlas-changing models wait until matching pages arrive (preventing
+ * undo from rendering repacked pixels under baseline coordinates), non-atlas edits pass immediately,
+ * and structurally equal baseline atlas instances still pair.
  */
 class AtlasPairingTest {
 	private fun modelWith(atlas: PuppetAtlas): PuppetModel =

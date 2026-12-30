@@ -19,7 +19,7 @@ import kotlin.test.assertTrue
 
 /**
  * Pins the relation edits the Properties panel's pickers write through: each binds a flat cross-link field
- * (no tree surgery), returns the SAME instance on a no-op (unchanged value or a missing id), works on both
+ * (no tree surgery), returns the same instance on a no-op (unchanged value or a missing id), works on both
  * deformer subtypes, and commits exactly one undo step through its session op.
  */
 class RelationEditsTest {

@@ -24,13 +24,8 @@ import kotlin.test.assertContentEquals
 import kotlin.test.assertTrue
 
 /**
- * Pins the grow-only side targets (mask coverage + composite snapshot/pool): one renderer rendering
- * 96 -> 64 -> 96 must produce, at each size, pixels identical to a fresh renderer whose side targets
- * are exactly that size.  The 64 render is the load-bearing case - the long-lived renderer's side
- * targets stay at 96-capacity, so it exercises the capacity-sized screenTexSize divisor (mask AND
- * composite sampling) and the used-height flip in the destination-snapshot resolve.  The scene has a
- * clip-masked quad and a Darken (5.3 extended blend) quad so both the mask path and the composite
- * path are on screen.
+ * Verifies grow-only side targets (mask coverage and composite snapshot/pool): rendering 96 -> 64 -> 96
+ * on one renderer matches fresh exact-size renderers at each size.
  */
 class SideTargetGrowthTest {
 	private val largeSize = 96
@@ -109,14 +104,12 @@ class SideTargetGrowthTest {
 		val device = GlRenderDevice()
 		val longLived = newRenderer(device)
 
-		// Establish the 96-capacity side targets, and pin the scene is not degenerate: some red
-		// byte must differ from the 0.5-grey backdrop (alpha bytes are excluded - they are 255
-		// everywhere and would satisfy a whole-array check vacuously).
+		// Establish 96-capacity side targets and confirm the scene draws over the 0.5-grey backdrop.
 		val firstLarge = renderAt(device, longLived, largeSize)
 		val drewSomething = (firstLarge.rgba.indices step 4).any { redIndex -> (firstLarge.rgba[redIndex].toInt() and 0xFF) != 0x80 }
 		assertTrue(drewSomething, "the scene draws over the backdrop")
 
-		// The load-bearing case: 96-capacity side targets rendering a 64 viewport.
+		// Render at 64 using the 96-capacity side targets.
 		val shrunk = renderAt(device, longLived, smallSize)
 		val exactSmall = renderAt(device, newRenderer(device), smallSize)
 		assertContentEquals(exactSmall.rgba, shrunk.rgba, "a 64 render off 96-capacity side targets matches an exact-size renderer")

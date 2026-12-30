@@ -1,12 +1,8 @@
 package org.umamo.render.glsl
 
-// The layer-composite program's GLSL, shared by the GL-family backends.
-//
-// The fragment shader is a line-for-line mirror of the pure reference in
-// org.umamo.render.puppet.BlendMath (`compositeReference`) - the reference is the spec, the
-// analytic GL tests compare read-back pixels against it, and any change must land in both.
-// Formulas are the PUBLIC standards only (W3C Compositing and Blending Level 1, Porter-Duff,
-// X Render conjoint/disjoint); nothing here is derived from the official Cubism SDK.
+// Layer-composite GLSL, shared by GL-family backends.
+// Mirrors org.umamo.render.puppet.BlendMath.compositeReference using W3C Compositing and Blending
+// Level 1, Porter-Duff, and X Render conjoint/disjoint formulas.
 
 /**
  * The composite vertex shader: an attribute-less full-screen triangle from `gl_VertexID`
@@ -127,7 +123,7 @@ internal fun compositeFragmentShader(dialect: GlslDialect): String =
 			}
 
 			if (colorMode == 11) {
-				//Color Doge
+				//Color Dodge
 				return (b <= 0.0) ? 0.0 : ((s >= 1.0) ? 1.0 : min(1.0, b / (1.0 - s)));
 			}
 

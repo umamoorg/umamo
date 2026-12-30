@@ -73,12 +73,10 @@ import kotlin.test.assertSame
 import kotlin.test.assertTrue
 
 /**
- * The sidebar's Vertex Weights panel, mounted on the Item tab over the skin rig with the vertex group commands
- * registered: when it shows, a row per group of the active vertex under the parent's share, a weight typed and
- * scrubbed, a lock, the row's copy and remove buttons, and the two commands under the rows.
+ * Pins the sidebar's Vertex Weights panel on the Item tab over the skin rig.
  *
- * The rig's strip has vertex 0 on the upper bone whole, vertex 1 half on the upper and a quarter on the lower, vertex
- * 2 the other way about, and vertex 3 on the lower bone whole; the cage above them keeps the quarters left over.
+ * The strip's vertices are weighted as: 0 all upper, 1 half upper / quarter lower, 2 quarter upper / half lower, and
+ * 3 all lower; the cage warp above them retains any leftover share.
  */
 @OptIn(ExperimentalTestApi::class)
 class VertexWeightsPanelTest {

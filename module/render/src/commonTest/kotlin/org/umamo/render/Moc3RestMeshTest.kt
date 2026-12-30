@@ -22,11 +22,10 @@ import kotlin.test.assertEquals
 import kotlin.test.assertSame
 
 /**
- * Unit tests for [restMeshesToCanvasSpace] on a tiny synthetic model.  The pass sets ONLY the canvas
- * editable mesh (DrawableMesh.positions) to the rest shape; the keyform-space base, every keyform, every
- * blend shape, and every channel track pass through as the same instances, so evaluation cannot change.
- * Pins the modelA hologram regression too, where a pass that rebuilt each MeshForm silently dropped its
- * multiply/screen colors, stripping the per-drawable tints off every MOC3-imported model.
+ * Unit tests for [restMeshesToCanvasSpace].  The pass updates only the canvas editable mesh
+ * (`DrawableMesh.positions`) to the rest shape; the keyform-space base, keyforms, blend shapes,
+ * and channel tracks remain the same instances.  Also covers the regression where rebuilding each
+ * `MeshForm` silently dropped multiply/screen tints on MOC3-imported models.
  */
 class Moc3RestMeshTest {
 	private val paramA = ParameterId("A")

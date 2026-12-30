@@ -20,16 +20,8 @@ import org.umamo.runtime.model.applyAffine
 private val HEAD_ALONE = setOf(0)
 
 /*
- * Whole bones as a transform's items, and a bone moved as an object lowered onto the model.
- *
- * A whole bone is captured as one point, its head, whichever mode moves it: the Median Point is then the median of
- * the heads, and Individual Origins turns each bone about its own.
- *
- * Object mode moves a bone the way it moves a warp: as one thing, at every pose.  Every pivot the bone carries has
- * its origin mapped through the same world transform, so the keyed motion goes with it; a turn goes on the base
- * angle, the one number every key shares; a scale multiplies every key's.  The art and the bones under it follow,
- * because they live in the bone's space.  Lives in :ui for the reason the warp's twin does (WarpObjectTransform.kt):
- * each origin maps through the bone's parent, which needs :render's evaluator.
+ * Whole-bone transform capture and Object-mode lowering.  Each bone is captured by its head so pivots and turns
+ * apply across all keys while children follow in bone space.  Lives in :ui because parent mapping needs :render.
  */
 
 /**
@@ -79,7 +71,7 @@ internal fun boneHeadSources(poseById: Map<DeformerId, BonePose>): List<ModalCap
  * @param SelectionTarget?          active   The object selection's active item.
  * @param Map<DeformerId, BonePose> captured The bones the gesture captured at [stage], which saves baking one again.
  * @return Pair<Float, Float>? The head, x and z, or null when nothing is active or the active item is no bone the
- *   stage draws.
+ *                             stage draws.
  */
 internal fun activeBoneHead(
 	model: PuppetModel,
@@ -94,23 +86,12 @@ internal fun activeBoneHead(
 }
 
 /**
- * [bone] moved as a whole by [move], which holds the bone as the default pose draws it.  The origin of every pivot it
- * carries is taken through its parent at rest into world space, moved by the move's affine, and brought back; the turn
- * is added to its base angle; and every pivot's scale is multiplied.
- *
- * At the root that moves the bone by the affine at every pose.  Under a bone it moves in its parent's frame: the
- * default pose draws it at the affine of where it was, and the parent's own keyed motion carries it as it carried it
- * before.  Under a warp each origin is a per-point inverse through the parent's rest lattice, and the base angle also
- * takes off whatever the warp itself turns the bone by at its new head, so the default pose draws the bone turned by
- * the move's turn and no more.
- *
- * A move that changes nothing hands back [bone] itself, so a gesture that ends where it began rewrites no key.  A turn
- * or a scale about the bone's own head leaves the head where it is, and with it every origin that draws the head
- * there: those keep their numbers, not the few float steps the affine rounds its own pivot by.
+ * Moves [bone] as a whole by [move], mapping every pivot origin through its parent at rest, adding the turn to
+ * `baseAngle`, and multiplying every pivot's scale.  Returns [bone] unchanged on a no-op move.
  *
  * @param Deformer.Rotation bone The bone.
  * @param BoneMove          move Its move, with the bone captured at the default pose.
- * @return Deformer.Rotation? The moved bone, or null when its parent cannot place its head where the move puts it.
+ * @return Deformer.Rotation? The moved bone, or null when its parent cannot place its head at the target.
  */
 internal fun landedBone(bone: Deformer.Rotation, move: BoneMove): Deformer.Rotation? {
 	if (move.changesNothing) {
@@ -146,13 +127,11 @@ private fun BonePose.drawsHeadFrom(origin: FloatArray): Boolean {
 }
 
 /**
- * This model with every bone in [moveById] moved as a whole ([landedBone]).  Each one maps through its parent as the
- * model has it, so a bone here must not sit under a bone or a warp that moves too: an Object-mode transform moves
- * only the outermost selected items.  A turn of every bone about its own head is the one move that may nest, since it
- * leaves each bone's default-pose head where its parent has it and so reads nothing its parent's own turn changes.
+ * Returns this model with every bone in [moveById] transformed ([landedBone]).  Callers must pass only outermost
+ * selected items (except pure rotations about each bone's own head).
  *
- * @param Map<DeformerId, BoneMove> moveById Each moved bone's move, with the bone captured at the default pose.
- * @return PuppetModel The model with the bones moved; the same instance when none could be.
+ * @param Map<DeformerId, BoneMove> moveById Each moved bone's move, captured at the default pose.
+ * @return PuppetModel The updated model, or this instance when none changed.
  */
 internal fun PuppetModel.withBonesTransformed(moveById: Map<DeformerId, BoneMove>): PuppetModel {
 	val landedById = LinkedHashMap<DeformerId, Deformer.Rotation>(moveById.size)
@@ -166,14 +145,11 @@ internal fun PuppetModel.withBonesTransformed(moveById: Map<DeformerId, BoneMove
 }
 
 /**
- * What a drag shows of a moved bone before it lands: its grid pivot at the default pose and its base angle, both read
- * off the moved bone itself.  So the preview is exactly what the confirm commits, a default lying between two keys
- * included, and it draws the same over the model the commit replaces as over the one it lands: the renderer can take
- * the committed model a frame before the preview clears.
+ * Builds the live preview override for a moved bone from its default-pose pivot and base angle.
  *
  * @param Function          defaultValueOf Each parameter's value at the default pose.
  * @param Deformer.Rotation landed         The moved bone.
- * @return DeformerFormOverrides? The bone's pivot and base angle, or null when the default pose does not draw it.
+ * @return DeformerFormOverrides? The override, or null when the default pose does not draw the bone.
  */
 internal fun bonePreviewOf(defaultValueOf: (ParameterId) -> Float, landed: Deformer.Rotation): DeformerFormOverrides? {
 	val pivot = rotationFormAt(landed.geometryGrid, defaultValueOf) ?: return null

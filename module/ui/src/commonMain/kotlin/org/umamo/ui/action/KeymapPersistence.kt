@@ -32,9 +32,8 @@ const val KEYMAP_MIDI_KEY: String = "input.keybinding.midi"
 private const val KEYMAP_SETTINGS_PREFIX: String = "input.keybinding"
 
 /**
- * Reads the user's overrides as each command's chords, in order.  Never throws: an entry that is not a list is
- * skipped, and so is a spec that does not parse, so a corrupt or hand-mangled value falls back to the preset rather
- * than breaking input.  A chord listed twice for one command counts once.
+ * Reads per-command chord overrides in order, deduplicating entries and skipping invalid values without
+ * throwing.
  *
  * @param Settings settings The settings store to read from.
  * @return Map Each overridden command's chords, in order (empty = unbound).
@@ -109,10 +108,9 @@ internal fun writeMidiBinds(settings: Settings, binds: Map<String, List<MidiCont
 }
 
 /**
- * The keymap a preset, the overrides on it, and the MIDI binds resolve to.  Each command keeps one chord list, its
- * override's when it has one and the preset's otherwise.  Where two lists name one chord, an override outranks the
- * preset and a later override an earlier one, so the chord runs one command only; a control two MIDI lists name
- * goes to the later.  The editor never writes such a pair, so only a hand-edited file reaches those rules.
+ * Resolves a preset, user overrides, and MIDI binds into a [Keymap].  Each command keeps one chord list
+ * (override if present, else preset); if a hand-edited file binds the same input twice, overrides outrank
+ * the preset and later entries win.
  *
  * @param Map presetBinds The preset's chords by command ([keymapPresetBinds]).
  * @param Map overrides   The user's chords by command ([readKeymapOverrides]).
@@ -167,9 +165,8 @@ private fun selectedPresetId(settings: Settings): String = settings.getString(KE
 fun loadKeymap(settings: Settings): Keymap = resolveKeymap(keymapPresetBinds(selectedPresetId(settings)), readKeymapOverrides(settings), readMidiBinds(settings))
 
 /**
- * The active [Keymap] as live state: resolved from the selected preset plus the user's overrides, and
- * re-resolved whenever any input.keybinding setting changes, so a preset switch or a rebind in the
- * settings window reaches the menu's accelerator hints, the palette, and live dispatch at once.
+ * Provides the active [Keymap] as Compose state, re-resolving whenever any `input.keybinding` setting
+ * changes.
  *
  * @param Settings settings The settings store to resolve from and follow.
  * @return State The live keymap.
@@ -312,8 +309,7 @@ private fun writeCommandBinds(settings: Settings, binds: Map<String, List<KeyCho
 }
 
 /**
- * Clears all user overrides, returning the keymap to the selected preset's bindings (the preset choice is
- * left unchanged).  The "reset shortcuts" action.  The MIDI binds stay: no preset holds any to return to.
+ * Clears all user chord overrides, returning to the selected preset while leaving MIDI binds intact.
  *
  * @param Settings settings The settings store to write to.
  */

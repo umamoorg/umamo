@@ -44,16 +44,12 @@ private const val PROBE_TAG = "[edit-grab-render-perf]"
 private const val LABEL_WIDTH = 86
 
 /**
- * Print-only render-thread perf probe on the moc3.perfSample model (modelF by default: 1330 drawables, 220k
- * vertices): what one whole-selection Grab preview push costs the renderer on the path the engine runs - the
- * reconcile and position re-upload with the positions-only refresh, the pose rebake when the push was
- * structural, the frame, and the read-back - and then, in a second loop, the rebake a positions-only push no
- * longer pays, split into its CPU halves, in a third the frame with the Edit overlay a select-all publishes
- * over every mesh, in a fourth the frame with the Object-mode wireframe of every mesh (shown and hidden), and in
- * a fifth a UV area's frame with that overlay and with the Object-mode islands.
- * Runs on whatever GL the host has (software under CI and WSLg, so the GPU rows are indicative and the CPU
- * rows are what matter).  Pins nothing.  Skips without a GL context or the corpus.  Standard streams are off
- * in the build, so the rows show with --info or in build/test-results.
+ * Print-only render-thread perf probe on the moc3.perfSample model (modelF by default: 1330 drawables,
+ * 220k vertices).  Measures whole-selection Grab preview pushes on the engine's path, the skipped
+ * forced rebake split into its CPU halves, select-all Edit overlays, Object-mode wireframes, and UV
+ * scene overlays and islands.  Runs on whatever GL the host has (software under CI and WSLg, so the
+ * CPU rows are what matter).  Pins nothing and skips without a GL context or the corpus.  Standard
+ * streams are off in the build, so rows show with --info or in build/test-results.
  */
 class EditGrabRenderPerfProbeTest {
 	private val viewportWidth = 1600
@@ -239,11 +235,8 @@ class EditGrabRenderPerfProbeTest {
 	}
 
 	/**
-	 * The frame with the Object-mode wireframe of every mesh: the first frame (every edge buffer uploaded, the
-	 * capture, the draws), a still frame culled (the draw-order pass over every drawable, then the draws), a
-	 * still frame unculled (the draws alone, so the two differ by the order pass), a frame that holds the
-	 * wireframe but hides it (an area with the row off while another has it on: no capture, no draws), and a
-	 * frame after a preview push (re-capture + order + draws).
+	 * Times the Object-mode wireframe of every mesh: first frame, still culled, still unculled, hidden,
+	 * and after a preview push.
 	 *
 	 * @param PuppetRenderer renderer The renderer.
 	 * @param RenderTarget   target   The frame target.
@@ -300,12 +293,9 @@ class EditGrabRenderPerfProbeTest {
 	}
 
 	/**
-	 * A UV area's frame over a 4096-texel surface with the select-all Edit overlay of every mesh drawn over
-	 * it from display positions: the frame without the overlay, the first frame with it (the store, the
-	 * buffers, and every position uploaded), a still frame, and frames after one mesh and after every mesh
-	 * moved (their positions uploaded).  The moved rows alternate between two overlays, so every round
-	 * uploads what moved.  Then the Object-mode islands of every mesh: the first frame, a still one, and
-	 * one after a selection change.
+	 * Times a UV area's 4096-texel frame with a select-all Edit overlay (bare, first, still, one mesh
+	 * moved, and all meshes moved) and with Object-mode islands (first, still, and restyled).  Moved
+	 * rounds alternate overlays so every round uploads.
 	 *
 	 * @param PuppetRenderer renderer The renderer.
 	 * @param RenderTarget   target   The frame target.

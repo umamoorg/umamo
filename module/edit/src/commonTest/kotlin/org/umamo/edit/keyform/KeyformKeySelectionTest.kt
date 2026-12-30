@@ -66,8 +66,8 @@ class KeyformKeySelectionTest {
 	/**
 	 * An insert shifts the selection up from where it lands, and leaves everything below it alone.
 	 *
-	 * The asymmetry follows from the renumbering rule itself: an insert to the RIGHT of a selected mark
-	 * renumbers nothing below it, so the selection already names the right key; an insert to the LEFT lands
+	 * The asymmetry follows from the renumbering rule itself: an insert to the right of a selected mark
+	 * renumbers nothing below it, so the selection already names the right key; an insert to the left lands
 	 * at or above the selected ordinal, so the selection must shift up by one to keep naming it.
 	 */
 	@Test

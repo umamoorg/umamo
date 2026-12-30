@@ -28,12 +28,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 /**
- * The sheet-wide zoom / pan gestures, driven with real pointer input over a real scroll container.
- *
- * The scroll container is the point: these gestures live on an ancestor of it, and the pass they claim
- * events on is what decides whether the wheel zooms or merely scrolls, and whether a middle press reaches
- * the pan at all or is eaten by the lanes underneath.  None of that is visible without the ancestor
- * relationship in place.
+ * Verifies sheet-wide zoom and pan gestures over a nested scroll container.
  */
 class TrackWindowGestureTest {
 	/** A middle-button drag over the track region pans the window. */
@@ -122,7 +117,7 @@ class TrackWindowGestureTest {
 			assertEquals(panned, window, "a move after the middle release does not pan")
 		}
 
-	/** A middle-button drag over the LABEL column is not a pan - that region is not the track. */
+	/** A middle-button drag over the label column does not pan. */
 	@OptIn(ExperimentalTestApi::class)
 	@Test
 	fun middleDragOverTheLabelsDoesNothing() =
@@ -180,8 +175,7 @@ class TrackWindowGestureTest {
 			}
 			onNodeWithTag("sheet").performMouseInput { moveTo(Offset(400f, 100f)) }
 			onNodeWithTag("sheet").performKeyInput { keyDown(Key.CtrlLeft) }
-			// Negative is wheel-UP, which zooms in; positive zooms out, and from a fully framed window
-			// that is correctly a no-op.
+			// Negative scroll zooms in; positive zooms out (a no-op on TrackWindow.Full).
 			onNodeWithTag("sheet").performMouseInput { scroll(-1f) }
 			onNodeWithTag("sheet").performKeyInput { keyUp(Key.CtrlLeft) }
 			waitForIdle()

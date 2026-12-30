@@ -29,7 +29,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 
 /**
- * Pins the mesh overlay's GL pieces at the DEVICE level, with no renderer: a hand-built capture of one
+ * Pins the mesh overlay's GL pieces at the device level, with no renderer: a hand-built capture of one
  * triangle into a store, then each overlay draw against it, read back pixel by pixel.  The frame is 64
  * pixels square behind a camera that maps world x to column 32 + x and (through the deform's Y negation)
  * mesh y to top-first row 32 + y.  Opaque test colors (idle red, selected green, active blue) and generous

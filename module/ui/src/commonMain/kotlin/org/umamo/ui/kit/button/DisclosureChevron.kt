@@ -11,14 +11,9 @@ import org.umamo.ui.resources.*
 import org.umamo.ui.theme.LocalUmamoIcons
 
 /**
- * The expand / collapse chevron every tree in the app draws: a down glyph while open, a right glyph while
- * closed, named for the action a click performs.  Shared so the art and the label stay in one place.
- *
- * The default label matters more than it looks: a disclosure row's visible text names the section but never
- * says whether it is open, so the chevron's accessible name is the only place that state is exposed.  For
- * the same reason the tooltip is off by default - the chevron always sits beside its own readable label, and
- * a hover card repeating on-screen text is noise.  A caller with a genuinely icon-only chevron passes
- * [hoverLabel].
+ * Shared expand/collapse chevron: down glyph when open, right glyph when closed.  Defaults its
+ * accessible name to the click action (Expand/Collapse) and leaves the hover tooltip blank since
+ * disclosure rows usually carry an adjacent label; pass [hoverLabel] for icon-only chevrons.
  *
  * @param Boolean  expanded           Whether the section is open (down glyph) or closed (right glyph).
  * @param Color    tint               The glyph color, resolved by the caller against its own row state.

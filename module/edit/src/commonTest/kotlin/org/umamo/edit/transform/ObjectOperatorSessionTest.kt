@@ -27,9 +27,8 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 /**
- * Verifies the Object-mode session surface: the select-tool guards relaxed for Object mode, the object
- * operator's eligibility guard and single-step commit, and the transient-tool clears that keep an armed
- * object tool from leaking across a mode switch or an undo.
+ * Verifies the Object-mode session surface: select-tool guards, object operator eligibility and
+ * single-step commits, and transient-tool teardown on mode switch or undo.
  */
 class ObjectOperatorSessionTest {
 	private fun meshDrawable(id: String, positions: FloatArray): Drawable =
@@ -169,7 +168,7 @@ class ObjectOperatorSessionTest {
 		assertFalse(session.canUndo.value, "committing the same positions records nothing")
 	}
 
-	// (The object change's history label is pinned across every operator kind in TransformChangeLabelTest.)
+	// History labels for all operator kinds are tested in TransformChangeLabelTest.
 
 	/** Switching to Edit mode clears an armed object select tool, so it cannot leak into the Edit overlay. */
 	@Test

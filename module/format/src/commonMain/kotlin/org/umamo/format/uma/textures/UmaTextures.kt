@@ -15,13 +15,13 @@ import kotlinx.serialization.Serializable
  * UMA §5.2: the textures entry's root.
  *
  * @property Boolean?        storedUvsAddressPages Whether the drawables' stored texture coordinates address the
- *   packed pages rather than the art; absent means true.
+ *                                                 packed pages rather than the art; absent means true.
  * @property UmaComposition? composition           The trim and extrusion policy the pages derive under; absent
- *   means the packer's defaults.
+ *                                                 means the packer's defaults.
  * @property List<UmaPage>?  pages                 The atlas's pages, in page order: the sizes placements index.
  * @property List<UmaTile>?  tiles                 Every piece of source art, in document order.
  * @property UmaRenderPages? renderPages           The imported page images the drawables sample, absent when the
- *   pages derive from the tiles (UMA §5.5).
+ *                                                 pages derive from the tiles (UMA §5.5).
  * @property UmaThumbnail?   thumbnail             The document's thumbnail, absent when there is none.
  */
 @Serializable
@@ -38,9 +38,9 @@ public data class UmaTextures(
  * UMA §5.2: the policy the pages derive under.
  *
  * @property Int? alphaThreshold The minimum alpha (1 to 255) a pixel needs to count as opaque when a tile is
- *   trimmed; absent means 1.
+ *                               trimmed; absent means 1.
  * @property Int? extrude        How many pixels of gutter around each tile carry its edge color, at alpha 0;
- *   absent means 2.
+ *                               absent means 2.
  */
 @Serializable
 public data class UmaComposition(
@@ -66,7 +66,7 @@ public data class UmaPage(
  *
  * @property List<UmaRenderPage> pages         The images, in the order the map indexes.
  * @property Map<String, Int>?   drawablePages Each sampling drawable's id, mapped to its image's index; absent when
- *   none samples one.
+ *                                             none samples one.
  */
 @Serializable
 public data class UmaRenderPages(
@@ -96,10 +96,10 @@ public data class UmaRenderPage(
  * @property Int           width     The art's width in pixels.
  * @property Int           height    The art's height in pixels.
  * @property String?       path      The archive entry holding the tile's pixels; required in a file, assigned
- *   by the layout before a save.
+ *                                   by the layout before a save.
  * @property UmaPlacement? placement Where the tile sits on its page, or absent when it was never packed.
  * @property UmaSourceRef? source    The source layer the art came from, or absent when the document retains
- *   no binding.
+ *                                   no binding.
  * @property Boolean?      pinned    Whether a repack keeps the placement where it is; absent means false.
  * @property String?       replaces  The tile this one superseded when its layer was reloaded, or absent.
  */
@@ -170,7 +170,7 @@ public data class UmaThumbnail(
  * render pages by mode, and the thumbnail.
  *
  * @property Function            tile        Yields a tile's PNG by tile id.  Called only for a tile the file does
- *   not hold yet, since a tile's pixels never change; null refuses the save.
+ *                                           not hold yet, since a tile's pixels never change; null refuses the save.
  * @property UmaRenderPagePixels renderPages What the drawables sample.
  * @property ByteArray?          thumbnail   The thumbnail's PNG, or null for no thumbnail.
  */

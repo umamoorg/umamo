@@ -1,16 +1,12 @@
 package org.umamo.interop.moc3
 
 /**
- * What a MOC3 export includes, chosen at export time rather than stored on the document.
+ * Per-export options for a MOC3 export, covering both lowering flags and sidecar toggles.
  *
- * The defaults here are the API's compatibility contract, not the export dialog's: an options-less
- * call carries hidden objects with their flag clear, drops guide subtrees, emits every sidecar, and
- * resolves the canvas scale by [org.umamo.interop.moc3.export.Moc3Export.mocPixelsPerUnitFor].  The
- * dialog seeds its own first-launch defaults in the UI layer, and those match the official editor's
- * bake instead (hidden objects dropped), so the two default sets are deliberately not the same thing.
- *
- * One class carries both the lowering's flags and the bundle's sidecar toggles, so an export
- * handler threads a single value end to end.
+ * Defaults here are the API's compatibility contract (hidden objects kept with flag clear, guide
+ * subtrees dropped, sidecars emitted, canvas scale resolved automatically).  The export dialog
+ * initializes its own defaults in the UI layer to match Cubism Editor's bake (hidden objects
+ * dropped).
  *
  * @property Boolean exportHiddenParts     Write hidden part subtrees, flag clear, instead of
  *                                         dropping them the way the official bake does.

@@ -40,13 +40,10 @@ public object CaffCodec {
 	)
 
 	/**
-	 * True if [candidateBytes] starts with the unobfuscated `CAFF` magic.
-	 *
-	 * The magic sits at +0x00 and is read with XOR key 0 (cleartext), so a leading-bytes compare is
-	 * a sound sniff without parsing the container - CMO3.md §1.
+	 * True if [candidateBytes] starts with the unobfuscated `CAFF` magic at +0x00 (CMO3.md §1).
 	 *
 	 * @param ByteArray candidateBytes Candidate file contents.
-	 * @return Boolean Whether this looks like a CAFF container (e.g. a `.cmo3`).
+	 * @return Boolean Whether this looks like a CAFF container.
 	 */
 	public fun isCaff(candidateBytes: ByteArray): Boolean {
 		val magic = CaffArchive.MAGIC.encodeToByteArray() // CAFF: magic @ +0x00, unobfuscated
@@ -171,11 +168,8 @@ public object CaffCodec {
 	}
 
 	/**
-	 * Decodes only the first entry carrying [tag], leaving every other blob untouched.
-	 *
-	 * A cheap probe next to [read]: the header and file table are parsed (CMO3.md §1 FILE TABLE), but
-	 * just the matching blob is de-obfuscated and decompressed - a version sniff over a `.cmo3` skips
-	 * inflating the embedded layer PNGs this way.
+	 * Decodes only the first entry carrying [tag], skipping all other blobs (used for cheap version
+	 * probing without inflating embedded layer PNGs).
 	 *
 	 * @param ByteArray bytes The full .cmo3 (or other CAFF) file contents.
 	 * @param String    tag   The archive tag to look up (e.g. [CaffArchive.TAG_MAIN_XML]).

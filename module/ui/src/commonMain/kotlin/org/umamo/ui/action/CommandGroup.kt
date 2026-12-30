@@ -61,7 +61,7 @@ internal fun CommandListing.sectionIn(family: CommandFamily): CommandSection? {
  * A table function builds its list through commandTable, which is what places its commands here.
  *
  * @property KeymapCategory keymapCategory The category the keybindings page lists the table's commands under, unless
- *   a command names its own.
+ *                                         a command names its own.
  */
 enum class CommandTable(val keymapCategory: KeymapCategory) : CommandGroup {
 	Add(KeymapCategory.Deformers),
@@ -131,12 +131,12 @@ enum class CommandTable(val keymapCategory: KeymapCategory) : CommandGroup {
  * listed in that function's order.  What spans tables is the family as a whole, section by section.
  *
  * @property StringResource heading   The label over the family wherever it is shown: a menu's name, a submenu's row, a
- *   pie's title.
+ *                                    pie's title.
  * @property Function       parentOf  Names the listing the family sits inside.  Read on first use and never while the entries
- *   are built, since a section names its family and a family may name a section.
+ *                                    are built, since a section names its family and a family may name a section.
  * @property Boolean        checkList Whether the family's menu is a check list: its rows carry a tick slot, ticked on the
- *   member in effect.  A family opts in; any other family's menu shows its rows' glyphs and no tick, whatever state
- *   its members report.
+ *                                    member in effect.  A family opts in; any other family's menu shows its rows' glyphs and no tick, whatever state
+ *                                    its members report.
  */
 enum class CommandFamily(
 	val heading: StringResource,
@@ -247,7 +247,7 @@ enum class CommandFamily(
  *
  * @property CommandFamily parent The family the section is a slice of.
  * @property Boolean       ruled  Whether a menu puts a rule before the section.  False joins it to the block before it, which
- *   is how one block draws from more than one table function and still has a declared order.
+ *                                is how one block draws from more than one table function and still has a declared order.
  */
 enum class CommandSection(override val parent: CommandFamily, val ruled: Boolean = true) : CommandListing {
 	/** The puppet's own file: New, Open, Open Recent, the saves, and the Import and Export submenus. */

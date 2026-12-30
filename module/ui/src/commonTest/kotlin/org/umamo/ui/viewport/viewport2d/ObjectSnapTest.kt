@@ -5,10 +5,8 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 
 /**
- * Pins the Object-mode grid snap ([handleObjectSnapRequest]): a selected drawable's centroid rounds to the
- * step it is handed, the executing area's, and the whole drawable translates by that delta.  The rig's quad
- * spans world x 0..20 and z -20..0, so its centroid is world (10, -10); a parentless drawable's local y is
- * its world z negated.
+ * Tests Object-mode grid snapping ([handleObjectSnapRequest]) using the executing area's grid step.
+ * The rig quad spans world x 0..20 and z -20..0 (centroid (10, -10)); local y is negated world z.
  */
 class ObjectSnapTest {
 	/** With a 25-unit step the centroid rounds to the origin, and every vertex moves by the same (-10, +10). */

@@ -28,16 +28,9 @@ import kotlin.test.assertSame
 import kotlin.test.assertTrue
 
 /**
- * Pins what a bone's Transform rows write in each mode.  Pose mode: the Head, the Angle, and the Scale pose the bone
- * unkeyed, the row reading back what was typed, and nothing else writes.  Edit mode: the Head, the Tail, the Length,
- * and the Base Angle edit the rest of a bone the session edits, with what is under the bone resting where it rested,
- * the Length and the Base Angle exactly as typed.  Object mode: the Head and the Scale move the whole bone, every key,
- * with its art following and the operation strip registered, only at the default pose and under no unkeyed pose, and
- * previewed over a pose the bone holds itself; the Length and the Base Angle are set as they are at any pose.  The
- * envelope is set where the Length is.  A plan writes nothing.
+ * Tests bone Transform panel row edits across Pose, Edit, and Object modes.
  *
- * The rig's root bone rests from the world origin to twenty above it, turned by nothing, at a scale of one.  A bone
- * of length ten sits on its tail, and a quad of art hangs under the root bone over x 0..5, centered on (2.5, 7.5).
+ * The rig's root bone runs from the origin to (0, 20) with a child bone of length 10 on its tail and a quad centered at (2.5, 7.5).
  */
 class BoneRowEditsTest {
 	private val turn = LATTICE_RIG_TURN
@@ -180,7 +173,7 @@ class BoneRowEditsTest {
 		}
 	}
 
-	/** An envelope moves nothing, so both modes set it as it is, at any pose, and only what is typed off the sizes it has is a step. */
+	/** Envelope edits apply at any pose and only record a step when values change. */
 	@Test
 	fun theEnvelopeIsSetAsItIsWhereTheLengthIs() {
 		for ((mode, pose) in listOf(EditorMode.Edit to emptyMap(), EditorMode.Object to emptyMap(), EditorMode.Object to mapOf(LATTICE_RIG_PARAMETER to 1f))) {
@@ -202,10 +195,7 @@ class BoneRowEditsTest {
 		}
 	}
 
-	/**
-	 * Edit mode edits the bones its session holds, the ones its cage draws.  A bone shown in the panel beside them has
-	 * no rest on screen for a write to show on, so its rows only show.
-	 */
+	/** Edit mode only allows writes to bones currently in the edit session. */
 	@Test
 	fun editModeWritesOnlyTheBonesItsSessionEdits() {
 		val session = sessionIn(EditorMode.Edit)
@@ -224,10 +214,7 @@ class BoneRowEditsTest {
 		assertSame(model, session.model.value)
 	}
 
-	/**
-	 * A scrub of an Object-mode row shows the moved bone's pivot in place of its keys, so it shows over an unkeyed pose
-	 * the bone holds itself, exactly where the commit lands once the move has given that pose up.
-	 */
+	/** Object-mode scrubs preview over the bone's held unkeyed pose where the commit lands. */
 	@Test
 	fun anObjectMoveIsPreviewedOverThePoseTheBoneHolds() {
 		val session = sessionIn(EditorMode.Pose)

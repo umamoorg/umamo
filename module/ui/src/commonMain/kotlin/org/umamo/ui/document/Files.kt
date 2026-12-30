@@ -4,19 +4,17 @@ package org.umamo.ui.document
 private const val MAXIMUM_EXTENSION_LENGTH = 5
 
 /**
- * The display name for a stored file path (titles, the Open Recent menu).  A pure string helper — it
- * never touches the filesystem — so it degrades gracefully for Android SAF `content://` URIs, whose
- * last segment stands in until real SAF display-name resolution lands.
+ * Returns the display name for a stored path or URI string without touching the filesystem.  For Android
+ * SAF `content://` URIs, returns the trailing segment.
  *
  * @param String path The stored path or URI string.
- * @return String The trailing segment, with both separator conventions handled.
+ * @return String The trailing segment, handling both `/` and `\`.
  */
 fun fileDisplayName(path: String): String = path.substringAfterLast('/').substringAfterLast('\\')
 
 /**
- * Whether [path] is a path the file system can probe, read, and watch, as opposed to a platform uri.
- * Android's SAF hands back `content://` handles with no path behind them, so every file-system
- * operation over a stored path asks this first and treats a uri as unknowable rather than missing.
+ * Reports whether [path] is a filesystem path that can be probed, read, and watched, rather than a
+ * platform URI such as an Android SAF `content://` handle.
  *
  * @param String path The stored path or uri string.
  * @return Boolean True for a file-system path, false for a uri.
@@ -24,12 +22,8 @@ fun fileDisplayName(path: String): String = path.substringAfterLast('/').substri
 fun isFileSystemPath(path: String): Boolean = !path.contains("://")
 
 /**
- * The base name to seed a Save As or an export dialog with: [displayName] minus whatever file extension it
- * carries.
- *
- * Any extension, not only the formats a rig is saved in: a rig built by importing `hero.psd` is still named
- * after it, and its first save should suggest `hero`, never `hero.psd.uma`.  FileKit re-appends the
- * destination's extension itself.
+ * Returns [displayName] without its trailing file extension, for seeding Save As and export dialogs
+ * (FileKit appends the destination extension).
  *
  * @param String displayName The document's file name.
  * @return String The name without its extension.

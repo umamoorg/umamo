@@ -7,9 +7,7 @@ import kotlin.test.assertNull
 import kotlin.test.assertSame
 
 /**
- * Unit-tests [UmamoLog]'s retained buffer - the in-memory log the editor's Logs panel reads - and its sinks.
- * Resets the buffer before each case, and detaches every sink it attaches, because UmamoLog is an
- * app-lifetime singleton whose state would otherwise leak between tests.
+ * Tests [UmamoLog]'s retained buffer and sinks, resetting shared singleton state around each case.
  */
 class UmamoLogTest {
 	@BeforeTest
@@ -52,7 +50,7 @@ class UmamoLogTest {
 
 	@Test
 	fun bufferCapsAtTheMaximumDroppingOldest() {
-		// Append past the documented cap (MAX_LOG_ENTRIES = 2000); the oldest lines fall off the front.
+		// Matches MAX_LOG_ENTRIES.
 		val cap = 2000
 		val overflow = 50
 
@@ -62,7 +60,7 @@ class UmamoLogTest {
 
 		val entries = UmamoLog.entries.value
 		assertEquals(cap, entries.size)
-		// The first `overflow` lines were dropped: the window now starts at `overflow` and ends at the last.
+		// The first `overflow` lines should have been dropped.
 		assertEquals("line $overflow", entries.first().message)
 		assertEquals("line ${cap + overflow - 1}", entries.last().message)
 	}

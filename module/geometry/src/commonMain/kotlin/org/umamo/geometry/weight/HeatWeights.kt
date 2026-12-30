@@ -41,11 +41,11 @@ private const val BASE_ITERATIONS = 1000
  * How strongly each segment holds each vertex of a mesh.
  *
  * @property List<FloatArray> weights           Per segment, its weight at every vertex, 0 to 1.  A vertex's weights sum to 1,
- *   or are all 0 where only unsolved segments reach it or its position is not a number.
+ *                                              or are all 0 where only unsolved segments reach it or its position is not a number.
  * @property List<Int>        unsolvedSegments  The segments no solution was found for.  They hold nothing, and the
- *   others share the vertices between them.
+ *                                              others share the vertices between them.
  * @property Int              islandsOutOfSight How many separate pieces of the mesh see no segment, and so took their
- *   nearest ones as if they did.
+ *                                              nearest ones as if they did.
  */
 public class HeatWeights(
 	public val weights: List<FloatArray>,
@@ -216,7 +216,7 @@ private class HeatSurface(mesh: PlanarTriangleMesh) {
  *
  * @property DoubleArray       strength          Per vertex, how strong its heat is.
  * @property List<DoubleArray> shares            Per segment, the part of each vertex's heat that is this segment's: 1 for
- *   the one nearest, or an even split between several equally near.
+ *                                               the one nearest, or an even split between several equally near.
  * @property Int               islandsOutOfSight How many pieces of the mesh see no segment, vertices on their own left out.
  */
 private class HeatSources(val strength: DoubleArray, val shares: List<DoubleArray>, val islandsOutOfSight: Int)

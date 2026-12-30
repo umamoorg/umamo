@@ -10,17 +10,13 @@ import kotlin.test.Test
 import kotlin.test.assertTrue
 
 /**
- * The art-sourcing roadmap's named Phase-A validation: decode a real PNG through the pure-Kotlin
- * [PngCodec] and through javax.imageio (the decoder the retired `decodePngToRgba` used), and assert
- * the straight-alpha RGBA byte streams are pixel-identical.  This is the drop-in-replacement proof
- * for the CMO3 atlas path.
+ * Compares the pure-Kotlin [PngCodec] against `javax.imageio` pixel for pixel across real PNGs.
  *
- * The one reference serves every bit depth: ImageIO's ColorModel reduces a 16-bit sample with the same
- * linear equation PngCodec applies (PNG spec §13.12), so a 16-bit file is compared exactly too.
+ * ImageIO's ColorModel reduces 16-bit samples with the same linear equation PngCodec applies
+ * (PNG spec §13.12), so 16-bit files are compared identically.
  *
- * Corpus-gated: point `-Dpng.sample=/path/to/atlas.png` at a real PNG, or drop `.png` files anywhere
- * under `test/corpus/` — the atlas pages that ship beside a model's `.moc3` are exactly the intended
- * sample.  Absent → the test self-skips, so CI stays green without a committed corpus.
+ * Corpus-gated: set `-Dpng.sample=/path/to/atlas.png` or place `.png` files under `test/corpus/`.
+ * Self-skips when absent.
  */
 class PngDecodeParityTest {
 	// How many samples ImageIO could read and so were compared at all.
@@ -142,8 +138,8 @@ class PngDecodeParityTest {
 	}
 
 	/**
-	 * Builds one row of the reference through ImageIO's ColorModel, as the retired `decodePngToRgba`
-	 * did, unpacking each packed ARGB pixel to straight-alpha RGBA.
+	 * Builds one row of the reference through ImageIO's ColorModel, unpacking packed ARGB pixels
+	 * to straight-alpha RGBA.
 	 *
 	 * @param BufferedImage reference   The ImageIO decode.
 	 * @param Int           rowIndex    The image row to read.

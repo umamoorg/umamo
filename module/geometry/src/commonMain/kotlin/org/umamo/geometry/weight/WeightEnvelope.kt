@@ -3,8 +3,8 @@ package org.umamo.geometry.weight
 import kotlin.math.hypot
 
 /**
- * A capsule around a segment that gives full weight inside it and fades to none past it.  The radius runs evenly from
- * the start's to the end's, and past an end it is that end's.  The fade is Blender's envelope falloff.
+ * A capsule around a segment that gives full weight inside it and fades quadratically to zero past it.
+ * The radius interpolates linearly from start to end, and stays constant beyond either endpoint.
  *
  * @property WeightSegment segment     The segment.
  * @property Double        startRadius The radius at the segment's start.

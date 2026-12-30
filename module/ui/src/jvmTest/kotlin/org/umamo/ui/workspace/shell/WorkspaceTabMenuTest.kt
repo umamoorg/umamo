@@ -18,9 +18,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 
 /**
- * A workspace tab's own menu, and the strip's "+" button, over the real workspace commands: the menu is the
- * workspace's Rename, Duplicate, and Delete aimed at the tab it was opened on, whichever workspace is active, then
- * the tab navigation.
+ * Verifies the workspace tab context menu and the strip's "+" button against the real workspace commands.
  */
 @OptIn(ExperimentalTestApi::class)
 class WorkspaceTabMenuTest {

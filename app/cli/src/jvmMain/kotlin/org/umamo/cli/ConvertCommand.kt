@@ -81,8 +81,7 @@ private fun convertCmo3ToMoc3Family(loaded: LoadedInput.Cmo3Input, outputFile: F
 	val importedPuppet = importPuppet(loaded)
 	val modelSource = (loaded.model.root as CModelSource)
 	val pageSet = cmo3AtlasPages(modelSource) { imageResource -> loaded.model.extractLayerPng(imageResource) }
-	// Skip matches the editor's CMO3 loader: a page that will not decode drops rather than failing the
-	// whole conversion, and Skip never returns null, so the fallback is unreachable.
+	// Match the editor's CMO3 loader: drop undecodable pages.  Skip never returns null.
 	val textures =
 		buildPuppetTextures(
 			pageSet.pageBytes,
@@ -90,8 +89,7 @@ private fun convertCmo3ToMoc3Family(loaded: LoadedInput.Cmo3Input, outputFile: F
 			pageSet.premultipliedAlpha,
 			UndecodablePagePolicy.Skip,
 		) ?: PuppetTextures(emptyList(), emptyMap(), pageSet.premultipliedAlpha)
-	// CMO3 drawables arrive on the -1 texture-page sentinel (CMO3 binds textures through the layered-art
-	// web, not a page index), so real pages must land before the lowering can name them.
+	// CMO3 drawables start on the -1 page sentinel, so assign real page indices before lowering.
 	val puppet = withTexturePagesFrom(importedPuppet, textures)
 	val pages =
 		textures.atlases.mapIndexed { pageIndex, atlas ->
@@ -160,8 +158,7 @@ private fun convertMoc3ToCmo3(loaded: LoadedInput.Moc3Input, outputFile: File) {
 }
 
 /**
- * Prints an export report's notices to stderr - advisory, never fatal.  Each line is the same one the
- * editor's log carries for that notice, so a report reads alike whichever tool wrote the file.
+ * Prints an export report's advisory notices to stderr, formatted like the editor log.
  *
  * @param ExportReport report The lowering's report.
  */

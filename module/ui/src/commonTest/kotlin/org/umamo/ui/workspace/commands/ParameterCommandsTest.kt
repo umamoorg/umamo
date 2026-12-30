@@ -20,10 +20,8 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 /**
- * Pins Toggle Repeat: it runs on the parameter it is aimed at, under every runtime target, and grays
- * everywhere it has nothing to aim at.  Pins the control commands too: a single row's run with a parameter in no
- * link, a pair's with its horizontal member, each is the one in effect while its control shows, and a pick is no
- * undo step and no change to the document.
+ * Tests Toggle Repeat and the parameter control commands: availability gating, undo behavior, and active-state
+ * tracking for single rows and linked pairs.
  */
 class ParameterCommandsTest {
 	private val drip = ParameterId("ParamDrip")
@@ -175,9 +173,8 @@ class ParameterCommandsTest {
 	}
 
 	/**
-	 * Every command here runs with the parameter a row hands it, and says so: none applies with no argument, and the
-	 * keybindings list offers none of them, Toggle Repeat included though it has a title to list.  A control is
-	 * untitled besides, since only its family's menu ever shows it.
+	 * Every command here requires a target parameter argument and is excluded from the keybindings list; control
+	 * commands carry a row label without a title.
 	 */
 	@Test
 	fun everyCommandNeedsItsParameterAndIsNeverOfferedAChord() {

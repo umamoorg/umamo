@@ -20,14 +20,9 @@ import kotlinx.coroutines.delay
 import org.umamo.ui.workspace.rowdrag.RowCoordinatesHolder
 
 /*
- * The hover art preview a list space pops beside a rested-on row, shared by the Outliner and the Sources
- * space so both keep one rest delay and one ownership rule.  A space holds one state, each row reports
- * its own hover into it, and the space draws the one preview the state shows beside its row
- * (RowThumbnailPreview).  What a row previews is the space's business: the state carries only the row's
- * key, which the space resolves back to its art.
- *
- * The state also follows the pointer over the space (trackRowHoverPointer), because a row with no room
- * beside it shows its preview at the pointer instead.
+ * Shared hover art preview state for list spaces (Outliner and Sources).  Tracks the rested-on row
+ * key and the pointer position in window pixels so previews without room beside a row anchor at the
+ * pointer.
  */
 
 /** Pause the pointer must rest on a row before its art preview pops, so a sweep down the list does not flicker. */
@@ -44,11 +39,9 @@ private const val ROW_HOVER_PREVIEW_DELAY_MILLIS = 10L
 internal data class RowHoverPreview<Key>(val key: Key, val name: String, val rowBounds: Rect)
 
 /**
- * One list space's hover preview: the row under the pointer the moment it is hovered, and the row whose
- * preview shows, which lags it by the rest delay.
+ * Tracks a list space's hovered row, its delayed preview row, and the last pointer position.
  *
- * Only the row that owns the current preview may clear it.  Moving onto the next row reports that row
- * first, so the old row's exit, arriving after, must not undo it.
+ * Only the owning row can clear [hovered], so a previous row's late exit cannot dismiss the next row.
  */
 @Stable
 internal class RowHoverPreviewState<Key> {
@@ -98,11 +91,10 @@ internal class RowHoverPreviewState<Key> {
 }
 
 /**
- * The space's hover preview state, with the rest delay running: [RowHoverPreviewState.shown] follows
- * [RowHoverPreviewState.hovered] only once the hovered row has held for the delay.  The delay re-arms on
- * every change of row, so only a rested pointer surfaces a preview.
+ * Remembers a [RowHoverPreviewState] whose [RowHoverPreviewState.shown] trails
+ * [RowHoverPreviewState.hovered] by [ROW_HOVER_PREVIEW_DELAY_MILLIS].
  *
- * @return RowHoverPreviewState The state.
+ * @return RowHoverPreviewState The preview state.
  */
 @Composable
 internal fun <Key> rememberRowHoverPreviewState(): RowHoverPreviewState<Key> {
@@ -122,11 +114,8 @@ internal fun <Key> rememberRowHoverPreviewState(): RowHoverPreviewState<Key> {
 }
 
 /**
- * Reports one row's hover into [state]: the row's preview while it is hovered, withdrawn when the pointer
- * leaves, when the row stops having art to preview, or when the row leaves the list (scrolled away or
- * filtered out), so a row that is gone never leaves its preview standing.
- *
- * Keyed on the row's identity, so a row slot that comes to hold another item reports the new one.
+ * Reports one row's hover into [state] while hovered and enabled, clearing it on exit, disable, or
+ * disposal.
  *
  * @param RowHoverPreviewState state        The space's hover preview state.
  * @param Key                  key          The row's identity.
@@ -158,12 +147,11 @@ internal fun <Key> ReportRowHover(
 }
 
 /**
- * Follows the pointer over a list space into [state], so a preview with no room beside its row can anchor
- * to the pointer.  One tracker on the space's root covers every row.  It reads each event on the initial
- * pass and consumes nothing, so the rows under it see the same events they always did.
+ * Observes pointer positions over a list space into [state] on the initial pass without consuming
+ * events, so previews with no room beside their row can anchor to the pointer.
  *
  * @param RowHoverPreviewState state   The space's hover preview state.
- * @param Boolean              enabled Whether the space previews art at all; false attaches nothing.
+ * @param Boolean              enabled Whether hover previews are enabled.
  * @return Modifier This modifier with the tracker attached.
  */
 @Composable

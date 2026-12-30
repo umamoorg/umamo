@@ -8,12 +8,8 @@ import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 /**
- * The export dialog's session memory: what it opens with, what sticks across documents, and what
- * deliberately does not.
- *
- * The two-lifetime rule under test: toggles are sticky for the whole session while the scale is
- * sticky only per document, re-seeding from the model on a document change - a confirmed bake
- * scale is a property of one rig, not of the rigger.
+ * Tests [Moc3ExportSessionOptions]: initial defaults, cross-document sticky toggles, and
+ * per-document sticky scale.
  */
 class ExportOptionsSessionTest {
 	/**
@@ -40,8 +36,7 @@ class ExportOptionsSessionTest {
 	fun theFirstOpenGetsTheEditorMatchingDefaults() {
 		val opened = Moc3ExportSessionOptions().dialogOptionsFor("/models/a.cmo3", puppetOf(canvasWidth = 100f))
 
-		// The dialog defaults drop hidden objects and guides, like the official bake - deliberately
-		// NOT Moc3ExportOptions.Default, which is the options-less API's carry-everything contract.
+		// Dialog defaults drop hidden objects and guides to match Cubism, unlike Moc3ExportOptions.Default.
 		assertFalse(opened.exportHiddenParts)
 		assertFalse(opened.exportHiddenDrawables)
 		assertFalse(opened.exportGuideImageParts)

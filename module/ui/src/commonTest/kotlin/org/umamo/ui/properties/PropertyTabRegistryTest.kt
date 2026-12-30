@@ -19,7 +19,7 @@ import kotlin.test.assertSame
  * exercise the design without a UI harness.
  */
 class PropertyTabRegistryTest {
-	/** A minimal, empty model - enough to build a [PropertyContext] (the visibility predicates read only the target). */
+	/** A minimal empty model for building a [PropertyContext] in visibility-predicate tests. */
 	private fun emptyPuppet(): PuppetModel =
 		PuppetModel(
 			parameters = emptyList(),
@@ -80,7 +80,7 @@ class PropertyTabRegistryTest {
 		assertEquals(listOf(PropertyTabId.Document, PropertyTabId.Object), merged.visibleTabs(visibleContext).map { it.id })
 		assertSame(replacement, merged.tab(PropertyTabId.Document))
 		assertSame(appended, merged.tab(PropertyTabId.Object))
-		// The base registry is untouched - withOverrides returns a new registry.
+		// The base registry stays untouched because withOverrides returns a new instance.
 		assertSame(original, base.tab(PropertyTabId.Document))
 	}
 }

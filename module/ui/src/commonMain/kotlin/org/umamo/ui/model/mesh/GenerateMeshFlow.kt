@@ -28,19 +28,12 @@ import org.umamo.ui.progress.track
 import kotlin.math.round
 
 /*
- * Generate Mesh from Art and Generate Quad Mesh as operations: the run on the UI thread around the
- * headless pipeline (GenerateMeshPipeline.kt), committed as ONE undo step and registered on the operation
- * settings strip, whose adjustments re-mesh from the same starting model.  The Add Artwork flow's shape:
- * the model is read at the start, the work runs on the default dispatcher, and the result lands only if
- * the model is still the one it was built from.  The two commands share all of it; the run's MeshRecipe
- * says which one it is.
+ * UI-thread orchestration for Generate Mesh from Art and Generate Quad Mesh around GenerateMeshPipeline.kt.
+ * Commits each run as one undo step and registers it on the operation settings strip.
  */
 
 /**
- * The skips a row of the operation strip can undo: the Alpha Threshold for art too faint, Minimum
- * Outline Points or the threshold for art that fits no budget, the Outer Margin (a quad's Margin) for
- * pinned art with no room, the spacings for a mesh the mesher withheld.  A run that generates nothing but
- * one of these still opens the strip.
+ * Skip reasons that an operation strip adjustment can resolve, so the strip opens even if nothing generated.
  */
 private val ROW_ADJUSTABLE_SKIPS: Set<GenerateMeshSkipReason> =
 	setOf(GenerateMeshSkipReason.NothingOpaque, GenerateMeshSkipReason.OverBudget, GenerateMeshSkipReason.PinnedWithoutRoom, GenerateMeshSkipReason.Withheld)
@@ -75,8 +68,7 @@ internal class GenerateMeshHost(
 internal data class GenerateMeshNotice(val messageKey: String, val arguments: List<String> = emptyList())
 
 /**
- * The notice an outcome reports, the condition a rigger can most readily act on winning over the plain
- * count.  Generate Quad Mesh reports through the same notices.
+ * Returns the status notice for [outcome], prioritizing actionable skip reasons.
  *
  * @param GenerateMeshOutcome outcome The outcome.
  * @return GenerateMeshNotice The notice.
@@ -109,12 +101,7 @@ internal fun generateMeshNoticeOf(outcome: GenerateMeshOutcome): GenerateMeshNot
 }
 
 /**
- * Generates meshes by [options] for [targets] (and every drawable sharing their art) as ONE undo step
- * and registers the step on the operation settings strip.
- *
- * Runs on the UI thread; the planning, the meshing, and any pack run on the default dispatcher.  The
- * meshes are built against the model current at the start, so any edit landing meanwhile supersedes
- * them.  A guard tripping anywhere in the pipeline is a refusal with a notice, never a crash.
+ * Generates meshes with [options] for [targets] and shared-art drawables as one undo step on the strip.
  *
  * @param GenerateMeshHost host    The session, art, resolver, scope, and options memory.
  * @param List<DrawableId> targets The drawables asked for.
@@ -156,8 +143,7 @@ internal suspend fun runGenerateMesh(host: GenerateMeshHost, targets: List<Drawa
 	if (outcome !is GenerateMeshOutcome.Generated) {
 		emitNotice(session, generateMeshNoticeOf(outcome))
 
-		// When a row could change the outcome, an unchanged step opens the strip on it, so the rigger is
-		// never left with no way to reach the rows; an adjustment that generates lands over the step.
+		// Open the strip via an unchanged step when adjusting a row can recover the run.
 		if (outcome is GenerateMeshOutcome.NothingGenerated && outcome.skips.values.any { reason -> reason in ROW_ADJUSTABLE_SKIPS } && session.commitUnchangedGeneration(modelAtStart, plan.drawableIds, kind)) {
 			host.rememberOptions(landedOptions)
 			registerGenerateMesh(host, modelAtStart, areaId, plan, landedOptions, minimumAlphaThreshold)
@@ -182,8 +168,7 @@ internal suspend fun runGenerateMesh(host: GenerateMeshHost, targets: List<Drawa
 }
 
 /**
- * Registers a landed run on the operation settings strip, each adjustment re-seeding the rows its recipe
- * asks for ([MeshRecipe.reseededRows]) and cancelling the rerun still in flight.
+ * Registers a committed run on the operation settings strip and launches reruns when rows change.
  *
  * @param GenerateMeshHost host                  The host.
  * @param PuppetModel      committed             The model the run committed.
@@ -224,10 +209,7 @@ private fun registerGenerateMesh(
 }
 
 /**
- * Re-meshes for an adjustment of the strip: the record's rows become the recipe, the SAME plan meshes
- * again over the record's base model, and the result lands over the operation's own step.  An outcome
- * that generates nothing leaves the previous result standing; a newer adjustment, or a record cleared
- * while this one ran, drops it.
+ * Re-meshes for a strip adjustment using [plan] over the record's base model, amending the operation's step.
  *
  * @param GenerateMeshHost    host                  The host.
  * @param AdjustableOperation record                The record with the adjusted rows.
@@ -290,8 +272,7 @@ internal suspend fun adjustGenerateMesh(
 }
 
 /**
- * Logs the drawables a run covers without being asked for, because they share art with one that was:
- * a twin outside the selection changes too, and the log is where the rigger finds out which.
+ * Logs drawables included because they share art with the requested targets.
  *
  * @param PuppetModel      base        The model the run started on, for the names.
  * @param List<DrawableId> targets     The drawables asked for.
@@ -310,8 +291,7 @@ private fun logSharedArt(base: PuppetModel, targets: List<DrawableId>, drawableI
 }
 
 /**
- * Logs one outcome: every skipped drawable with its reason, what the mesher adjusted for every generated
- * drawable (the rows on the strip still show what was asked), every pack refusal, and the counts.
+ * Logs skips, mesher adjustments, pack refusals, and summary counts for one outcome.
  *
  * @param PuppetModel         base    The model the run started on, for the names.
  * @param GenerateMeshOutcome outcome The outcome.
@@ -416,9 +396,7 @@ private fun emitNotice(session: EditorSession, notice: GenerateMeshNotice) {
 }
 
 /**
- * The drawables a mesh generation is asked for: the Edit-mode session's meshes, whole, or the
- * Object-mode selection's drawables that have a mesh.  The run adds every drawable sharing their art.
- * Pose mode names none: a generated mesh is a rest edit of drawables, which Pose mode never makes.
+ * Returns the drawables eligible for mesh generation in the current editor mode.
  *
  * @param EditorSession session The document's session.
  * @return List<DrawableId> The drawables, empty when nothing is selected to mesh.
@@ -431,10 +409,9 @@ internal fun generateMeshTargets(session: EditorSession): List<DrawableId> =
 	}
 
 /**
- * Whether a mesh generation run is in flight - one for both Generate Mesh from Art and Generate Quad
- * Mesh, so the two never race over one document.  Held for as long as the window, beside the options
- * memory, because the command table that holds the launchers is rebuilt whenever its keys change (a
- * selection change mid-run does) and a flag inside a launcher would start over with it.
+ * Tracks whether a mesh generation run is in flight across both generation commands.
+ *
+ * Held at window scope so command-table rebuilds do not reset the guard mid-run.
  */
 internal class MeshGenerationRunState {
 	/** True from a run's launch until it has landed or given up. */
@@ -442,10 +419,7 @@ internal class MeshGenerationRunState {
 }
 
 /**
- * The Generate Mesh from Art command's action for one document: each call meshes the drawables
- * [generateMeshTargets] names, starting from the options the window remembers (or the settings' preset
- * before any run), and shows its strip over the area it is given.  A call while a run of either command
- * is still going is ignored - the rigger sees the first one land.
+ * Returns the Generate Mesh from Art command action for one document.
  *
  * @param EditorSession                session            The document's session.
  * @param SourceArtRasters             artRasters         The document's raster store.
@@ -474,10 +448,7 @@ internal fun generateMeshLauncher(
 	}
 
 /**
- * The Generate Quad Mesh command's action for one document: each call gives the drawables
- * [generateMeshTargets] names a quad over their art, starting from the margin and threshold the window
- * remembers (or the import's margin before any run), and shows its strip over the area it is given.  A
- * call while a run of either command is still going is ignored.
+ * Returns the Generate Quad Mesh command action for one document.
  *
  * @param EditorSession                session            The document's session.
  * @param SourceArtRasters             artRasters         The document's raster store.

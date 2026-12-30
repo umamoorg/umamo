@@ -3,15 +3,15 @@ package org.umamo.format.art
 /*
  * Sub-pixel iso-contours of a scalar field sampled on a grid, by marching squares.
  *
- * A node is INSIDE when its value is strictly below the level.  Each crossing is linearly
+ * A node is inside when its value is strictly below the level.  Each crossing is linearly
  * interpolated along its grid edge, with the parameter clamped to [1/64, 63/64], so every ring vertex
  * lies in the open interior of its own edge: rings never touch a node, rings at one level are
  * pairwise disjoint, and no ring has a zero-length edge.  A saddle square (two inside corners on one
- * diagonal) is decided by the average of its four corners - a rule monotone in the level, so a ring
- * at one level never crosses a ring at another.
+ * diagonal) is decided by the average of its four corners, which is monotone in the level so rings
+ * at different levels never cross.
  *
- * Rings keep the inside on the LEFT of travel in raw coordinates (the right on screen, y down), so an
- * outer boundary has positive shoelace area and a hole negative - the convention AlphaContour uses.
+ * Rings keep the inside on the left of travel in raw coordinates (the right on screen, y down), so an
+ * outer boundary has positive shoelace area and a hole negative, matching AlphaContour.
  * Rings are closed implicitly and start at their lowest crossing-edge id, so the output is a function
  * of the field and level alone.  A ring is only guaranteed closed when every border node is outside.
  */

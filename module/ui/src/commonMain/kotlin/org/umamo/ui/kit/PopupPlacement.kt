@@ -13,20 +13,14 @@ import kotlin.math.max
 internal val POINTER_ARROW_CLEARANCE = 16.dp
 
 /**
- * True while composing inside a popup that already owns the outside-click and Esc dismiss.  Only one
- * popup in a tree may be focusable, so a popup opened from inside another one must not take focus and
- * fight it for the dismiss - the inner press would otherwise read as "outside" to the outer popup, which
- * would tear the inner one down mid-click.  Popups that host arbitrary caller content (the overflow
- * dropdown, a filter panel) provide this so the menus and chips inside them yield automatically.
+ * True while composing inside a popup that already owns outside-click and Esc dismiss.  Nested popups
+ * should remain non-focusable so clicks inside them do not dismiss the outer popup.
  */
 val LocalPopupDismissOwned = compositionLocalOf { false }
 
 /**
- * Positions a popup at its anchor's bottom-left - a menu dropping straight down from its trigger (the
- * menu-bar label or the area type selector) - kept on screen: the left edge is clamped into the window,
- * and a menu that would overflow the bottom flips ABOVE its anchor instead, falling back to a clamped
- * position when it fits neither way (a menu taller than the window then starts at the top edge and
- * scrolls).  Without this a long dropdown simply ran off the bottom and its tail was unreachable.
+ * Positions a popup below its anchor's bottom-left, flipping above if it overflows the bottom edge and
+ * clamping to keep it inside the window.
  */
 internal object BelowAnchorPositionProvider : PopupPositionProvider {
 	override fun calculatePosition(
@@ -64,16 +58,10 @@ internal class AtPointPositionProvider(private val localOffset: IntOffset) : Pop
 }
 
 /**
- * Positions a popup beside a cursor point [cursorOffset] inside its anchor, clear of the pointer on each
- * axis: after the cursor (right and below in left-to-right layouts) where the card fits, mirrored to before
- * it (left or above) on an axis where it would cross the window's [windowMargin].  The card moves wholly to
- * the other side of the cursor, so it never sits over the pointer's hotspot - a card there would take the
- * click meant for the control beneath it.  An axis where the card fits on neither side is clamped into the
- * window instead; the other axis still keeps the card clear of the hotspot.
+ * Positions a popup beside [cursorOffset], flipping to the opposite side on an axis when it would
+ * cross [windowMargin] and clamping if neither side fits.
  *
- * The two sides take different gaps because the pointer's arrow hangs right and down from its hotspot:
- * [gapAfter] has to clear the arrow itself, while [gapBefore] faces bare space, so the same gap there
- * would read as a much wider one.
+ * Separate gaps account for the pointer arrow hanging right and down from its hotspot.
  *
  * @property IntOffset cursorOffset The cursor point relative to the anchor's top-left, in pixels.
  * @property Int       gapAfter     The gap between the cursor and a card right of or below it, in pixels.

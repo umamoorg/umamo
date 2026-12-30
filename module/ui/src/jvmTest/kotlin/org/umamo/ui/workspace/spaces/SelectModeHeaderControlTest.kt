@@ -24,9 +24,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 
 /**
- * The select-mode buttons on the 2D viewport's REAL header strip, with the real select-mode commands: one button
- * per mesh domain with the selection's lit, a pick makes it the selection's, and the buttons are the select-mode
- * family as the registry lists it.
+ * Verifies the select-mode buttons on the 2D viewport header strip with the real select-mode commands.
  */
 @OptIn(ExperimentalTestApi::class)
 class SelectModeHeaderControlTest {

@@ -32,14 +32,15 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 /**
- * Binding the keyed art of a real rig, which lies under its curved warps.  Each drawable is bound to the two bones nearest
- * to it, with its keys moved to parameters of their own first, so that every key can be played with the whole rig at rest.
- * And bound to more bones than a file holds on one vertex, its weights still leave an export nothing to reduce.
- *
- * Skips without the corpus sample.
+ * Tests heat-binding keyed art under curved warps in a corpus rig, checking in-place key playback and export weight
+ * limits.  Skips without the corpus sample.
  */
 class BoneBindCorpusTest {
-	/** The model with every drawable's own geometry keyed on parameters nothing else is keyed on. */
+	/**
+	 * Returns the model with every drawable's own geometry keyed on isolated parameters.
+	 *
+	 * @return PuppetModel The rewritten model.
+	 */
 	private fun PuppetModel.withArtKeyedApart(): PuppetModel {
 		val apart = parameters.associate { parameter -> parameter.id to parameter.copy(id = ParameterId("${parameter.id.raw}Apart")) }
 
@@ -49,7 +50,14 @@ class BoneBindCorpusTest {
 		)
 	}
 
-	/** Where a drawable is drawn at a pose. */
+	/**
+	 * Evaluates a drawable's world vertex positions at [pose].
+	 *
+	 * @param PuppetModel model    The model.
+	 * @param Drawable    drawable The drawable.
+	 * @param Map         pose     The parameter values.
+	 * @return FloatArray The world-space vertices.
+	 */
 	private fun drawnAt(model: PuppetModel, drawable: Drawable, pose: Map<ParameterId, Float>): FloatArray = captureDrawableWorlds(model, pose, listOf(drawable.id)).single().world
 
 	/**

@@ -5,9 +5,8 @@ import kotlin.test.assertEquals
 import kotlin.test.assertNull
 
 /**
- * Unit-tests the per-drawable service queries in PuppetModelQueries: the pickable sets exclude
- * hidden and mesh-less drawables, the part-name lookup follows the org tree, and the atlas key
- * resolves a duplicate to its texture source.
+ * Unit-tests the per-drawable queries in PuppetModelQueries: pickable sets exclude hidden and
+ * mesh-less drawables, and part-name lookup follows the org tree.
  */
 class PuppetModelQueriesTest {
 	private val meshedId = DrawableId("meshed")

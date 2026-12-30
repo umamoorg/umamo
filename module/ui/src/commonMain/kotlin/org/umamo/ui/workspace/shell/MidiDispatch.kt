@@ -38,7 +38,7 @@ internal val CONTROLLER_REST_DELAY = 300.milliseconds
  * @param CommandRegistry commandRegistry The registry the commands run through, whose every press ends the turns first.
  * @param Function        modalState      Reads everything the precedence consults, afresh for each event.
  * @return MidiDispatch? The dispatch, so the shell can end the turns at a pointer press too, or null on a platform with
- *   no MIDI input.
+ *                       no MIDI input.
  */
 @Composable
 internal fun rememberMidiDispatch(commandRegistry: CommandRegistry, modalState: () -> ShellModalState): MidiDispatch? {
@@ -60,9 +60,8 @@ internal fun rememberMidiDispatch(commandRegistry: CommandRegistry, modalState: 
 }
 
 /**
- * Ends every turn [dispatch] is following when a command run by a press is asked for, so the command acts on the pose on
- * screen rather than on the one before the turn, and Undo takes back the turn even as the first step there is.  Another
- * control's moves end nothing: two knobs turned together are two turns.
+ * Ends active controller turns whenever a press command is requested so the command sees the live pose and Undo
+ * captures the turn.  Other controller moves do not interrupt each other.
  *
  * @param CommandRegistry commandRegistry The registry whose commands end the turns.
  * @param MidiDispatch    dispatch        The dispatch following them.
@@ -76,12 +75,9 @@ internal fun endTurnsOnCommand(commandRegistry: CommandRegistry, dispatch: MidiD
 	}
 
 /**
- * The shell's reading of one stream of MIDI events.  A control bound to a command that runs on a press runs it at each
- * press ([MidiPresses]).  A continuous control bound to a command a control drives ([CommandInput.Value]) runs it with
- * every position it reports, or every turn for a knob marked as a relative encoder, then once with
- * [ControllerInput.End] after it has rested for [CONTROLLER_REST_DELAY], or sooner where something else begins
- * ([endTurns]).  It drives nothing while a gesture that took the pose runs ([gestureHoldsPose]).  A relative knob has no
- * up or down, so it never presses.
+ * Dispatches a stream of MIDI events through the command registry.  Press commands fire on edges ([MidiPresses]);
+ * continuous value commands receive moves or relative clicks and end with [ControllerInput.End] after
+ * [CONTROLLER_REST_DELAY] or when interrupted by [endTurns].
  *
  * @param CoroutineScope scope           Where the rest timers run: the caller's scope, so they stop with it.
  * @param Function       modalState      Reads everything the precedence consults, with the keymap and the registry.
@@ -163,8 +159,7 @@ internal class MidiDispatch(
 			scope.launch {
 				delay(CONTROLLER_REST_DELAY)
 				restTimers.remove(commandId)
-				// The rest is never held back by a modal: it closes a gesture already begun, so what the moves
-				// previewed is committed rather than left hanging.
+				// Always finish an already-started gesture so previewed moves commit even if a modal opens.
 				modalState().commandRegistry.endControllerGesture(commandId)
 			}
 

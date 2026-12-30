@@ -12,20 +12,11 @@ import kotlin.test.Test
 import kotlin.test.assertTrue
 
 /**
- * CountInfo ↔ section-length self-consistency for the lowering's own output.
+ * Checks CountInfo against section lengths in [MocLowering]'s synthesized output.
  *
- * Every CountInfo field sizes one or more sections, and the official runtime allocates from the field
- * and then indexes into the section.  A field that over-counts its section sends the runtime reading
- * past the end of the buffer it just allocated - inside the official core that is a segfault, not a
- * rejected file - and a field that under-counts silently truncates whatever addresses the tail.  Both
- * halves are produced by [MocLowering], from separate traversals of the same document, so nothing but
- * this check makes them agree.
- *
- * Asserted against the SYNTHESIZED bytes rather than the corpus file's raw slices: a raw slice runs to
- * the next section's offset and so includes alignment padding, which makes an exact length comparison
- * impossible.  The synthesized map holds element regions with no padding, and the lowering is
- * byte-exact against the corpus (`MocLoweringTest`), so an identity proven here holds of the real
- * editor-written files too.  Skips gracefully without samples.
+ * The runtime allocates buffers from CountInfo and indexes into sections without bounds checks, so
+ * both halves must agree.  Checked against synthesized bytes because raw corpus slices include
+ * alignment padding.
  *
  * @see <a href="https://docs.umamo.org/format/MOC3.md">MOC3.md §5.6</a>
  */
@@ -37,9 +28,7 @@ class MocCountInfoConsistencyTest {
 			?: emptyList()
 
 	/**
-	 * The CountInfo field sizing each per-object [Sizing] rule.  Mirrors `MocSections.count`, spelled
-	 * out here on purpose: a test that derived its expectation from the code under test would agree
-	 * with any change to it.
+	 * CountInfo field sizing each per-object [Sizing] rule, mirrored explicitly from `MocSections.count`.
 	 */
 	private val countFieldBySizing: Map<Sizing, Int> =
 		mapOf(
@@ -66,9 +55,7 @@ class MocCountInfoConsistencyTest {
 		)
 
 	/**
-	 * The CountInfo field sizing each [Sizing.TABLE] section.  A table section's element count comes
-	 * from a CountInfo field rather than from its own sizing rule, so the pairing has to be written
-	 * out.  Sections absent here are unchecked and reported as such.
+	 * CountInfo field sizing each [Sizing.TABLE] section.  Unlisted sections are logged as unchecked.
 	 */
 	private val countFieldByTableSection: Map<Section, Int> =
 		mapOf(
@@ -188,8 +175,7 @@ class MocCountInfoConsistencyTest {
 		println("[countinfo] ${files.size} models, $checkedTotal section/field identities checked")
 		failures.forEach { failureMessage -> println("[countinfo] FAIL $failureMessage") }
 		assertTrue(failures.isEmpty(), "CountInfo disagrees with the sections it sizes:\n" + failures.joinToString("\n"))
-		// A gate that checks nothing passes.  The corpus produces ~100 sized sections per model, so a
-		// collapse to a handful means the lowering stopped producing, not that the identities improved.
+		// Guard against a silent collapse in lowering output (~100 sized sections per corpus model).
 		assertTrue(
 			checkedTotal > 50 * files.size,
 			"CountInfo consistency covered only $checkedTotal identities across ${files.size} models",

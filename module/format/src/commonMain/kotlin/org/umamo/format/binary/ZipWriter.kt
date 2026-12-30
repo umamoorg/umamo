@@ -5,14 +5,14 @@ import okio.Buffer
 /**
  * Builds an ordinary multi-entry ZIP archive in memory, in insertion order.
  *
- * Every entry's sizes and CRC-32 are known before it is written, so each local header carries them and
- * no data descriptor follows.  No extra fields are written, which is what fixes a first stored entry's
- * payload at offset 30 plus its name length - the UMA mimetype probe relies on it (docs/format/UMA.md §1).
- * Output is a pure function of the entries added and [dosDateTime]: no wall clock, no host attributes.
+ * Every entry's sizes and CRC-32 are known upfront, so local headers carry them with no data
+ * descriptor or extra fields.  That fixes a first stored entry's payload at offset 30 plus its name
+ * length, which the UMA mimetype probe depends on (docs/format/UMA.md §1).  Output depends solely on
+ * added entries and [dosDateTime].
  *
  * @param Int dosDateTime The MS-DOS modification stamp every entry carries: date in the high 16 bits,
- *   time in the low 16 (see ZipRecords.dosDateTimeOf).  A parameter rather than a clock read, so the
- *   caller decides whether archives are byte-reproducible.
+ *                        time in the low 16 (see ZipRecords.dosDateTimeOf).  A parameter rather than a clock read, so the
+ *                        caller decides whether archives are byte-reproducible.
  */
 internal class ZipWriter(private val dosDateTime: Int) {
 	/**
@@ -205,7 +205,7 @@ internal class ZipWriter(private val dosDateTime: Int) {
 	 * @param Int       sourceVersionNeeded The version needed a copied entry's source declared, or 0.
 	 * @param Int       entryDosDateTime    The MS-DOS stamp the entry carries.
 	 * @param Boolean   writesDescriptor    Whether the local header leaves the CRC-32 and sizes zero for a data
-	 *   descriptor after the payload (flag bit 3).
+	 *                                      descriptor after the payload (flag bit 3).
 	 */
 	private fun writeEntry(
 		name: String,

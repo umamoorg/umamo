@@ -76,7 +76,7 @@ internal fun className(instance: Long): String {
  * The NSApplication delegate as it stands, to give back after something replaces it.
  *
  * @return Long The current delegate; 0 off macOS, before anything has created the application, when it has no
- *   delegate, or when the Objective-C runtime cannot be called.
+ *              delegate, or when the Objective-C runtime cannot be called.
  */
 internal fun currentAppKitDelegate(): Long {
 	if (!isMacOs()) {

@@ -10,13 +10,7 @@ import org.umamo.runtime.model.ElementOwner
 import org.umamo.runtime.model.drawableId
 
 /**
- * How Individual Origins ([TransformPivotMode.IndividualOrigins]) partitions one mesh into pivot groups.
- *
- * The two editing contexts read the same pivot mode differently, which the mode's own docblock already
- * describes: in Edit and the UV editor a mesh's covered vertices split into connectivity islands, each
- * turning about its own centroid; in Object mode a whole object turns about its single centroid.  Making
- * that an explicit parameter of [buildModalTransformCapture] keeps the one difference visible instead of
- * hiding it in two copies of the group-derivation code.
+ * How [TransformPivotMode.IndividualOrigins] partitions one mesh into pivot groups.
  */
 enum class IndividualOriginScope {
 	/** Split the covered set into connectivity islands (Edit mode, the UV editor). */
@@ -36,10 +30,10 @@ enum class IndividualOriginScope {
  *
  * @property ElementOwner    owner          The drawable, warp, or bone these points belong to (the capture's per-mesh key).
  * @property FloatArray      positions      The frozen interleaved positions the operator transforms and the pivots
- *   are measured in.  The builder does not copy it - the caller freezes (copies) it before handing it over, or
- *   hands over an array nothing writes into.
+ *                                          are measured in.  The builder does not copy it - the caller freezes (copies) it before handing it over, or
+ *                                          hands over an array nothing writes into.
  * @property ElementTopology topology       The mesh's topology, sized to [positions] (connectivity for islands and the
- *   geodesic proportional falloff).  An Object-mode whole-object source connects nothing.
+ *                                          geodesic proportional falloff).  An Object-mode whole-object source connects nothing.
  * @property Set<Int>        coveredIndices The vertices the selection covers on this mesh.
  */
 class ModalCaptureSource(
@@ -50,18 +44,13 @@ class ModalCaptureSource(
 )
 
 /**
- * One mesh inside an in-flight modal transform: its frozen source geometry plus the pivot groups its
- * covered vertices turn about, and the proportional-editing halo re-derived from the same frozen positions.
- * A bystander - a mesh in the edit with nothing selected - has no covered vertices and no groups, and moves
- * only where a halo reaches it.
- *
- * [influence] and [movedIndices] are the only mutable state, because a mid-gesture radius or falloff change
- * re-derives them - always from [positions], never from a live preview, so the influence ring can never
- * feed back on its own output.
+ * One mesh inside an in-flight modal transform: frozen source geometry, pivot groups, and derived
+ * proportional-editing halo.  [influence] and [movedIndices] are always re-derived from [positions]
+ * so mid-gesture radius changes never feed back on preview geometry.
  *
  * @property ElementOwner              owner          The drawable, warp, or bone this entry belongs to.
  * @property FloatArray                positions      The frozen positions the operator transforms (shared by reference from the
- *   source - never mutated).
+ *                                                    source - never mutated).
  * @property Set<Int>                  coveredIndices The vertices the selection covers on this mesh.
  * @property ElementTopology           topology       The mesh's topology.
  * @property List<TransformPivotGroup> groups         The pivot groups the covered vertices turn about.
@@ -85,7 +74,7 @@ class ModalCaptureEntry internal constructor(
 		private set
 
 	/**
-	 * Takes a halo the capture derived from the FROZEN positions, and the moved set it implies.
+	 * Assigns a proportional halo derived from the frozen positions and updates [movedIndices].
 	 *
 	 * @param Map<Int, ProportionalInfluence> halo The influenced unselected vertices, empty for none.
 	 */
@@ -101,21 +90,14 @@ class ModalCaptureEntry internal constructor(
 }
 
 /**
- * The captured state of an in-flight modal transform, frozen when the operator latches so the whole drag is
- * atomic across the meshes it moves.  Shared by the Edit, Object, and UV gizmo overlays: each freezes its
- * own-space geometry into [ModalCaptureSource]s, resolves its own active-element and cursor anchors, and
- * hands both to [buildModalTransformCapture]; what comes back is identical in shape across all three.
- *
- * Overlays that need extra per-mesh data the shared capture does not carry (the Edit and Object overlays'
- * deformer-chain mapping, the UV editor's page dimensions) hold it in a map keyed on
- * [ModalCaptureEntry.owner] rather than a second index-aligned list.
+ * Captured state for an in-flight modal transform, shared by Edit, Object, and UV gizmo overlays.
  *
  * @property List<ModalCaptureEntry> entries      The meshes the gesture can move: one per source with covered
- *   vertices, then one per bystander, each in source order, all with positions in one shared space.
+ *                                                vertices, then one per bystander, each in source order, all with positions in one shared space.
  * @property Pair<Float, Float>      anchor       The point in the gesture's space that factors and angles measure
- *   against (and the shared-pivot modes turn about); the HUD's pivot marker draws here.
+ *                                                against (and the shared-pivot modes turn about); the HUD's pivot marker draws here.
  * @property MeshOperatorKind        operatorKind The operator that latched, frozen so the commit names the
- *   operation that actually ran rather than re-reading a latch that may already have cleared.
+ *                                                operation that actually ran rather than re-reading a latch that may already have cleared.
  */
 class ModalTransformCapture internal constructor(
 	val entries: List<ModalCaptureEntry>,
@@ -129,9 +111,8 @@ class ModalTransformCapture internal constructor(
 	val owners: List<ElementOwner> get() = entries.map { entry -> entry.owner }
 
 	/**
-	 * Re-derives every mesh's proportional halo from the frozen originals, on latch and again on a mid-gesture
-	 * radius or falloff change.  A straight-line halo reaches across meshes, a bystander included, while
-	 * Connected Only never leaves its own mesh (Blender's rule).
+	 * Re-derives every mesh's proportional halo from its frozen positions.  Straight-line halos cross
+	 * meshes; Connected Only stays within each mesh.
 	 *
 	 * @param ProportionalEditState? state  The proportional configuration, or null to clear the halos.
 	 * @param Float                  radius The influence radius in the gesture space's units (unused when [state] is null).
@@ -165,7 +146,7 @@ class ModalTransformCapture internal constructor(
  *
  * @property Pair<Float, Float>                           anchor        The shared anchor in the sources' space.
  * @property Map<ElementOwner, List<TransformPivotGroup>> groupsByOwner Each source with covered vertices to the pivot
- *   groups they turn about, in source order; a bystander has no entry.
+ *                                                                      groups they turn about, in source order; a bystander has no entry.
  */
 class PivotResolution internal constructor(
 	val anchor: Pair<Float, Float>,
@@ -183,9 +164,9 @@ class PivotResolution internal constructor(
  * @param TransformPivotMode       pivotMode             The active pivot mode (which anchor, and single vs per-island groups).
  * @param IndividualOriginScope    individualOriginScope How Individual Origins partitions a mesh.
  * @param Pair<Float, Float>?      activeAnchor          The Active-Element anchor the caller resolved, (x, y) in the sources' space, or
- *   null to fall back to the median.
+ *                                                       null to fall back to the median.
  * @param Pair<Float, Float>?      cursorAnchor          The Cursor anchor the caller resolved, (x, y) in the sources' space, or null to
- *   fall back to the median.
+ *                                                       fall back to the median.
  * @return PivotResolution? The anchor and groups, or null when no source had covered vertices.
  */
 fun resolvePivotGroups(
@@ -224,8 +205,7 @@ fun resolvePivotGroups(
 			TransformPivotMode.Cursor -> cursorAnchor ?: median
 		}
 	val groupsByOwner = LinkedHashMap<ElementOwner, List<TransformPivotGroup>>(moving.size)
-	// A whole bone scales by one number, so whole objects moved with one all do, the art and the warps beside it
-	// included: the selection keeps its proportions as the bone must.
+	// A whole bone scales uniformly, so every whole object moving with it scales uniformly as well.
 	val scalesUniformly = individualOriginScope == IndividualOriginScope.WholeMesh && moving.any { source -> source.owner is ElementOwner.Bone }
 
 	for (source in moving) {
@@ -287,9 +267,9 @@ private fun ownOriginOf(source: ModalCaptureSource): Pair<Float, Float> =
  * @param IndividualOriginScope    individualOriginScope How Individual Origins partitions a mesh.
  * @param MeshOperatorKind         operatorKind          The operator that latched (frozen onto the capture).
  * @param Pair<Float, Float>?      activeAnchor          The Active-Element anchor the caller resolved, (x, y) in the sources' space, or
- *   null to fall back to the median.
+ *                                                       null to fall back to the median.
  * @param Pair<Float, Float>?      cursorAnchor          The Cursor anchor the caller resolved, (x, y) in the sources' space, or null to
- *   fall back to the median.
+ *                                                       fall back to the median.
  * @return ModalTransformCapture? The capture, or null when no source had covered vertices (no gesture runs).
  */
 fun buildModalTransformCapture(

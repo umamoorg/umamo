@@ -17,10 +17,8 @@ import org.umamo.runtime.model.isFlat
 import org.umamo.runtime.model.latticeDepthOf
 
 /*
- * An Edit-mode reshape of warp lattices, lowered onto the model.  Edit mode shapes a cage to the art without moving
- * the art: the dragged world points become a parent-space offset that every form of the warp shifts by, so each
- * keyed motion stays what it was, and the warp's children are re-expressed in the reshaped lattice so they rest
- * where they rested.  Lives in :ui because the inverse and the keep-in-place both need :render's evaluator.
+ * Lowers Edit-mode warp lattice reshapes onto the model by shifting every form in parent space and re-expressing
+ * children so they stay in place.  Lives in :ui because the inverse and keep-in-place require :render's evaluator.
  */
 
 /**
@@ -28,7 +26,7 @@ import org.umamo.runtime.model.latticeDepthOf
  *
  * @property PuppetModel      model                The model with every lattice reshaped and every child it could keep in place kept.
  * @property List<DrawableId> unconvertedDrawables The drawables left as they were, direct children and those with
- *   vertices weighted to a reshaped warp; their art moves.
+ *                                                 vertices weighted to a reshaped warp; their art moves.
  * @property List<DeformerId> unconvertedDeformers The direct child deformers left as they were.
  */
 internal class LatticeReshape(
@@ -41,15 +39,12 @@ internal class LatticeReshape(
 }
 
 /**
- * Lowers dragged lattice points onto [model]: each warp in [targetWorldById] ends with its rest lattice on the given
- * world points and its children resting where they rested.  Warps are taken parents first, each inverted through
- * its parent as that parent's own reshape left it, so nested edited warps each land where they were dragged.
+ * Lowers dragged world lattice points onto [model], visiting parents first so nested warps invert through
+ * their updated ancestors.
  *
  * @param PuppetModel                   model           The model the lattices are dragged over.
- * @param Map<DeformerId, FloatArray>   targetWorldById Each reshaped warp's new rest lattice in world space,
- *   interleaved x, z.
- * @param Map<DeformerId, LatticeDepth> targetDepthById Each reshaped warp's new rest depth; a warp it does not name
- *   keeps its depth.
+ * @param Map<DeformerId, FloatArray>   targetWorldById Each reshaped warp's new rest lattice in world space (interleaved x, z).
+ * @param Map<DeformerId, LatticeDepth> targetDepthById Optional new rest depth per warp.
  * @return LatticeReshape The reshaped model and the children it could not keep in place.
  */
 internal fun latticeReshapeOf(
@@ -93,14 +88,12 @@ internal fun latticeReshapeOf(
 }
 
 /**
- * Visits each warp of [deformerIds] parents first, one depth level at a time, with its lattice from the resolver
- * [resolverFor] makes for that level: a level bakes its warps' chains once, and the resolver is re-made after the
- * level lands, so a child reads its parents as they landed.  Warps of one level are never each other's ancestors, so
- * one level's landings cannot move another warp of the same level.  A warp the resolver does not draw is skipped.
+ * Visits each warp in [deformerIds] parents first, one hierarchy depth level at a time, rebuilding the resolver
+ * after each level so children see updated ancestors.
  *
  * @param PuppetModel            model       The model whose hierarchy orders the warps.
  * @param Collection<DeformerId> deformerIds The warps, in the order a level visits them.
- * @param Function               resolverFor Makes the resolver for one level's warps, over whatever the earlier levels landed.
+ * @param Function               resolverFor Makes the resolver for one level's warps.
  * @param Function               visit       Called with each drawn warp and its lattice.
  */
 internal fun forEachWarpParentsFirst(

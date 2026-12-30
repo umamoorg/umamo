@@ -21,34 +21,14 @@ import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 /**
- * A CMO3 exported to MOC3 describes the same rig as the editor's own bake of that model.
+ * Compares Umamo's CMO3-to-MOC3 export against the official Cubism Editor's own bake across corpus
+ * twins (same model saved as `.cmo3` and baked to `.moc3`).
  *
- * The corpus holds TWINS - the same model saved as `.cmo3` and baked to `.moc3` by the official
- * editor - which makes this the only test that can check the export against something other than our
- * own reading of it.  Every other MOC3 gate starts from a moc: import it, write it back, compare.
- * That proves self-consistency and nothing about whether our lowering agrees with Cubism's.
+ * Both documents are matched by id and compared via `compareMocDocuments`.  Texture page indices
+ * are excluded because CMO3 stores no per-drawable page index; UVs are still compared.  Object
+ * order is ignored.
  *
- * The export is written, read back, and compared with the bake through the fidelity comparator the
- * export gates share, every object matched by id.  Structure compares as equality: object sets,
- * kinds, parentage, mesh topology, mask lists, parameter ranges.  Those are decisions, not arithmetic -
- * if the editor put a drawable under a warp, so must we.  Keyform grids compare by what they evaluate
- * to, within the comparator's tolerance.  The CMO3 holds the editor's source-space values and the moc
- * its baked ones, and on every same-revision twin the export reproduces that transform to float
- * precision, so a value past the tolerance is a lowering that disagrees with the editor's.
- * `Cmo3ToMoc3OracleTest` compares the evaluated result through the runtime as well.  Object order is
- * not compared.
- *
- * The TEXTURE PAGE is not compared, and cannot be: a CMO3 has no per-drawable page field (it binds
- * through the layered-art web), so a CMO3-origin drawable carries no page index, and the packed pages a
- * moc indexes into are produced BY the bake - so the editor's page numbers describe a packing the
- * imported rig does not record.  What the export writes is its own page set (one per embedded image, or
- * the retained atlas for a MOC3-origin document), and the family it writes is self-consistent with it.
- * The UVs are compared.
- *
- * A divergence fails unless it is a known loss of this path.
- *
- * Gated on `cmo3.probe` + `moc3.samples`, joined by base name; self-skips whenever the two sets share
- * no base name, which includes either property being absent.
+ * Gated on `cmo3.probe` and `moc3.samples`, paired by base name; skips when no pair exists.
  */
 class Cmo3ToMoc3CrossFormatTest {
 	/**
@@ -116,12 +96,7 @@ class Cmo3ToMoc3CrossFormatTest {
 
 					continue
 				}
-			// A twin pair is only an oracle when the two files are the same REVISION of the model.  The
-			// corpus has one pair that is not - the moc was baked from a different edit of the project, and
-			// it disagrees about meshes, parameters, and the deformer tree alike - so comparing them would
-			// report dozens of "divergences" that say nothing about the lowering.  Detected rather than
-			// named, so the rule survives a corpus change, and counted in the summary so a pair that
-			// silently stops comparing cannot hide.
+			// Skip twin pairs baked from different revisions of the same project.
 			val bakedMeshIds = baked.artMeshes.map { it.id }.toSet()
 			val missingMeshes = bakedMeshIds - ours.artMeshes.map { it.id }.toSet()
 
@@ -132,12 +107,8 @@ class Cmo3ToMoc3CrossFormatTest {
 			}
 
 			compared++
-			// What the editor's bake omits and ours keeps: HIDDEN objects.  The official bake deletes them
-			// unless "export invisible drawable" is ticked; Umamo asks the same through Moc3ExportOptions,
-			// but this test lowers with the options-less API default, which keeps them (flag clear) -
-			// deleting something the rigger can still see in the outliner is a silent destructive edit.
-			// That makes an unexpected id acceptable ONLY when the source says it is hidden - anything
-			// else is a bug.
+			// The official bake omits hidden objects by default; Moc3Export's default keeps them with the
+			// visibility flag clear, so extra ids are allowed only when hidden in the source.
 			val hiddenParts = source.parts.filterNot { part -> part.isVisible }.mapTo(HashSet()) { it.id.raw }
 			val hiddenDrawables =
 				source.drawables

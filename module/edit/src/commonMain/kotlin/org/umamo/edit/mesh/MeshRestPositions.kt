@@ -3,22 +3,13 @@ package org.umamo.edit.mesh
 import org.umamo.runtime.model.DrawableMesh
 
 /**
- * A drawable's rest shape as the two arrays a geometry write-back sets together: the canvas editable mesh
- * ([DrawableMesh.positions]) and the keyform-space base the deltas are measured from
- * ([DrawableMesh.localPositions]).
- *
- * The two move apart under a deformer: a world-space move shifts the canvas mesh by canvas pixels and the
- * base by however far that is in the parent's space.  For a drawable with no deformer they are one space,
- * and a write-back passes the same array twice so the mesh keeps sharing it.
- *
- * A skinned drawable rests in more spaces than its parent's: the members of each influence rest in that
- * influence's deformer's space, and a move of the drawable's vertices moves them there too.  So its
- * write-back carries those beside the two arrays.
+ * A drawable's rest shape written back together: canvas editable positions ([DrawableMesh.positions])
+ * and parent-space base positions ([DrawableMesh.localPositions]).  For an unparented drawable both
+ * share one array.  Skinned drawables also carry per-influence rest arrays.
  *
  * @property FloatArray        positions      The new canvas editable mesh.
  * @property FloatArray        localPositions The new keyform-space base, [positions]' length.
- * @property List<FloatArray>? influenceRests Where the members of each influence of the drawable's skin rest,
- *   one array per influence in the skin's order, or null for a write-back that leaves the skin as it is.
+ * @property List<FloatArray>? influenceRests Per-influence rest positions in skin order, or null to leave the skin unchanged.
  */
 class MeshRestPositions(
 	val positions: FloatArray,

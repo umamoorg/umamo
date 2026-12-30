@@ -19,17 +19,8 @@ import kotlin.test.Test
 import kotlin.test.assertTrue
 
 /**
- * Measures where a rotation deformer's handle points and how long it is, against the one thing the corpus offers to
- * compare it with: the next joint.  A bone's tail is its head plus its length along one of its own axes, and the
- * editor stores only the length (`CRotationDeformerSource.handleLengthOnCanvas`), so which axis is the handle's has to
- * be read off the data.  For every rotation deformer with exactly one child rotation deformer, the probe puts a handle
- * along each of the four candidate axes and reports how many point at the child's pivot, and how the handle's length
- * compares with the distance to it.
- *
- * It reports figures and asserts only that every stored length is a usable number: a rigger may point a handle
- * anywhere, so no distribution is a failure.
- *
- * Corpus-gated: skips when `cmo3.probe` lists no sample.
+ * Probes rotation deformer handle orientation and length (`CRotationDeformerSource.handleLengthOnCanvas`)
+ * against each single-child rotation deformer's pivot.  Skips when `cmo3.probe` lists no sample.
  */
 class BoneHandleProbeTest {
 	/**
@@ -52,7 +43,7 @@ class BoneHandleProbeTest {
 	 *
 	 * @property Boolean                inChain       Whether the bone carries a segment of a skinning chain.
 	 * @property Map<HandleAxis, Float> degreesByAxis The angle between each candidate handle and the direction to the
-	 *   child's pivot, in degrees.
+	 *                                                child's pivot, in degrees.
 	 * @property Float                  lengthRatio   The distance to the child's pivot over the handle's length, both on the canvas.
 	 */
 	private class Measured(val inChain: Boolean, val degreesByAxis: Map<HandleAxis, Float>, val lengthRatio: Float)

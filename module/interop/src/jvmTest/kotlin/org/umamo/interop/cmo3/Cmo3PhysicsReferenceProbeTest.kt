@@ -16,16 +16,8 @@ import kotlin.test.Test
 import kotlin.test.assertTrue
 
 /**
- * Surveys how a CMO3's physics settings name the parameters they read and drive, so the export can tell when
- * a parameter it deletes is still named by retained physics (docs/format/CMO3.md §3).
- *
- * What it tallies: the class of each `CPhysicsInput.source` and `CPhysicsOutput.destination` value, whether
- * that value is the very guid object a `CParameterSource` carries (the writer's shared-reference form) or
- * merely the same uuid, and which containers hold the settings (`_sourceCubismPhysics`,
- * `selectedCubismPhysics`).
- *
- * Corpus-gated: self-skips when `cmo3.probe` names no sample, and fails when the samples it read hold no
- * physics at all, since the survey would then prove nothing.
+ * Surveys how CMO3 physics settings reference parameters (docs/format/CMO3.md §3) by tallying input/output
+ * guid shapes and container fields.  Corpus-gated on `cmo3.probe`.
  */
 class Cmo3PhysicsReferenceProbeTest {
 	/**

@@ -27,7 +27,7 @@ public data class TriangleLocation(
  * Point location over an arbitrary triangle mesh: overlapping, folded, either winding, not Delaunay -
  * the shape a hand-edited UV layout can take.
  *
- * A query inside some triangle reports the LOWEST-indexed triangle containing it (edges included, by
+ * A query inside some triangle reports the lowest-indexed triangle containing it (edges included, by
  * exact orientation tests), so a point on a shared edge or in an overlap always resolves the same way.
  * A query inside none reports the nearest triangle, ties to the lower index, with its weights clamped
  * onto that triangle's boundary.  Zero-area triangles are skipped throughout; a mesh with nothing else

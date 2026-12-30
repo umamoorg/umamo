@@ -6,10 +6,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
-/**
- * Pins how a parameter value resolves before the evaluator reads it: inside the range it stands, outside it a normal
- * axis clamps and a repeating one wraps, and exactly max stays max on both.
- */
+/** Tests parameter clamping and wrapping before evaluation, keeping max reachable on repeating axes. */
 class PoseValuesTest {
 	private val tolerance = 1e-5f
 
@@ -25,10 +22,7 @@ class PoseValuesTest {
 		}
 	}
 
-	/**
-	 * Umamo keeps exactly max where the runtime evaluates it as min (measured in ParameterRepeatOracleTest), so the
-	 * max key stays reachable.
-	 */
+	/** Umamo keeps exact max (unlike the runtime, per ParameterRepeatOracleTest) so the max key remains reachable. */
 	@Test
 	fun bothEndsStandOnARepeatingAxis() {
 		assertEquals(0f, unit(repeat = true).wrapOrClamp(0f))

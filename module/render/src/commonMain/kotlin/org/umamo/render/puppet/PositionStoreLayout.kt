@@ -7,22 +7,14 @@ import org.umamo.runtime.model.Glue
 import org.umamo.runtime.model.PuppetModel
 
 /**
- * One store mesh's per-vertex weld attributes, parallel arrays indexed by the mesh's own vertex index.
+ * Per-vertex weld attributes for a position-store mesh, as parallel arrays indexed by local vertex index.
  *
- * A vertex that is not glued points at ITSELF with weight 0 - a weld that is arithmetically a no-op
- * (`own + (own - own) * 0`), which is why the shader needs no "is this vertex glued" branch beyond the
- * cheap [glueIndex] test.  A skinned mesh no glue names carries nothing else.
+ * Un-glued vertices point at themselves with weight 0 so the shader needs only a [glueIndex] check.  Kept as
+ * separate arrays so shared code stays independent of any backend's packed vertex-attribute layout and endianness.
  *
- * Three arrays rather than one packed byte blob deliberately.  The packed form is a GL vertex-attribute
- * layout (12 bytes/vertex, native byte order), and encoding it here would put a backend's memory layout
- * into shared code AND force this module to invent an endianness convention that the GL side would then
- * have to honor silently.  What each vertex welds to is shared; how the bytes sit is the backend's.
- *
- * @property IntArray   partnerIndex Per vertex: the partner's GLOBAL index in the shared position store,
- *   or the vertex's own global index when it is not glued.
- * @property IntArray   glueIndex    Per vertex: which glue supplies the per-pose intensity, or -1 when
- *   not glued.
- * @property FloatArray weldWeight   Per vertex: how far to move toward the partner (0 when not glued).
+ * @property IntArray   partnerIndex Partner's global index in the shared store, or the vertex's own when un-glued.
+ * @property IntArray   glueIndex    Glue index supplying per-pose intensity, or -1 when un-glued.
+ * @property FloatArray weldWeight   Weld blend weight toward the partner (0 when un-glued).
  */
 public class GlueVertexAttributes(
 	val partnerIndex: IntArray,
@@ -47,9 +39,8 @@ internal enum class StoreFill {
  * positions from its region and welds toward its partners', so a skinned mesh welds like any other.
  *
  * @property List glues             The glue list the plan was made from, which [positionStoreLayoutFits]
- *   compares a later model against.
- * @property Set  glueMeshIds       Every mesh in any glue pair, INCLUDING zero-triangle anchors, which
- *   draw nothing but whose deformed positions are weld partners.
+ *                                  compares a later model against.
+ * @property Set  glueMeshIds       Every mesh in any glue pair, including zero-triangle anchor meshes.
  * @property Map  fillById          Each store mesh's fill.  Its keys are the store's meshes.
  * @property Map  baseOffsetById    Each store mesh's first vertex index in the shared store.
  * @property Int  globalVertexCount The total vertex count, which the store must hold.
@@ -70,24 +61,14 @@ internal class PositionStoreLayout(
 }
 
 /**
- * Plans [model]'s position store: the meshes that draw from it, their base offsets, how each region is
- * written, and every vertex's weld attributes.
+ * Plans [model]'s backend-neutral position store: regions, fill kinds, and per-vertex weld attributes.
  *
- * Backend-neutral - it decides WHAT sits where and what welds to what, in terms of vertex indices, and
- * nothing about how a GPU stores it.
- *
- * The offsets are assigned by walking [PuppetModel.drawables] in order twice, giving each store mesh the
- * next region: the meshes pass 1 captures first, then the skinned ones.  That order DEFINES the addressing.
- * The writes (a capture or a fill into a mesh's own region) and the read (a draw fetching its own vertices
- * and a partner's by global index) depend on producer and consumer agreeing on it exactly.  The captured
- * meshes sit together so their captures run on in one pass with no region to step over.
+ * Offsets walk [PuppetModel.drawables] in order twice—captured meshes first so pass 1 stays contiguous, then
+ * skinned meshes.  Producers and consumers rely on this exact order.
  *
  * @param PuppetModel model The rig.
- * @return PositionStoreLayout The addressing plan; empty throughout when the model has no glue and no skin.
- * @note A glue pair whose vertex index is outside its mesh throws here, whereas the CPU weld
- *   (`applyGluesResolved`) silently skips it.  The divergence is left visible rather than quietly papered
- *   over - a malformed pair should be dealt with deliberately, not by two different behaviors in two
- *   backends.
+ * @return PositionStoreLayout The addressing plan; empty when the model has no glue and no skin.
+ * @note Out-of-bounds glue pair vertex indices throw here, whereas `applyGluesResolved` skips them on the CPU.
  */
 internal fun planPositionStoreLayout(model: PuppetModel): PositionStoreLayout {
 	val glueMeshIds = HashSet<DrawableId>()
@@ -133,10 +114,7 @@ internal fun planPositionStoreLayout(model: PuppetModel): PositionStoreLayout {
 
 	// Then each pair points both members at each other, by global index.
 	for ((glueIndex, glue) in model.glues.withIndex()) {
-		// glue #65+ has no slot in the shader's fixed glueIntensity[MAX_GLUES] uniform array, and a
-		// vertex tagged with it would index that array out of bounds.  Leave those vertices at their -1
-		// (unwelded) default rather than tag them - this is what makes resolvePose's "renders unwelded"
-		// promise actually true.
+		// Glues at or past MAX_GLUES have no slot in glueIntensity[MAX_GLUES]; leave their vertices unwelded (-1).
 		if (glueIndex >= MAX_GLUES) {
 			continue
 		}

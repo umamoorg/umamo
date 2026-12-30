@@ -39,15 +39,11 @@ import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 
 /**
- * Pose-mode lattices keyed over a real rig, through to the CMO3 the official editor opens and the UMA the editor saves.
- * On the corpus sample, at a pose between two keys of a parameter: the root warp with the most art under it has half
- * its points shaped and keyed on that parameter, and a warp nested in it has a point shaped and keyed on a parameter
- * it was never keyed on, which seeds the axis.  Each keyed lattice shows the shape at the pose, and the export reopens
- * with both lattices and the art under them where the session has them - at the pose, at rest, and at every
- * parameter's extremes - and so does the UMA.  The export is written to build/pose-keyed for Cmo3ShapeGateTest and
- * the official editor.
+ * Export gate for Pose-mode lattice keying: shapes and keys a root warp on an existing axis between keys
+ * and a nested warp on a newly seeded axis, then verifies CMO3 and UMA round trips at the pose, rest, and
+ * parameter extremes.  Writes CMO3 to build/pose-keyed for Cmo3ShapeGateTest and the official Cubism Editor.
  *
- * Skips without the corpus sample.
+ * Skips without `cmo3.sample`.
  */
 class PoseKeyedLatticeExportGateTest {
 	@get:Rule

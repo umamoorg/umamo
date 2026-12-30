@@ -14,21 +14,14 @@ import org.umamo.runtime.model.MeshForm
 import org.umamo.runtime.model.deltasVsBase
 
 /**
- * Imports every art mesh, in file order.
+ * Imports every art mesh in file order.
  *
- * File order is preserved here and re-sorted into panel order only once the render tree has been read,
- * because a MOC3 addresses drawables positionally - masks, glues, and render-order leaves are all file
- * indices into this list.
- *
- * The keyform-space base comes from the DEFAULT-POSE cell of the drawable's keyform grid, and every cell
- * then re-expresses as a delta against it, within the keyforms' own space.  The multilinear blend is
- * base-independent in exact arithmetic, so the choice moves evaluated geometry by rounding at most; what
- * keeps that rounding at the space's own precision is that the base and the forms share one space.  The
- * canvas mesh is the same array until :render's restMeshesToCanvasSpace derives it at load.
- * `Moc3Cmo3ParityTest` (rest vertices against the CMO3 twin) and the export round trip pin the choice.
+ * File order is preserved until the render tree is read because masks, glues, and render-order leaves
+ * reference drawables by file index.  The default-pose cell serves as the keyform-space base so all
+ * forms share one coordinate space.
  *
  * @param Moc3ImportContext context The import's derived state.
- * @return List<Drawable> The runtime drawables, in file order.
+ * @return List<Drawable> The runtime drawables in file order.
  */
 internal fun importDrawables(context: Moc3ImportContext): List<Drawable> =
 	context.mocDocument.artMeshes.mapIndexed { drawableIndex, source ->
@@ -69,18 +62,15 @@ internal fun importDrawables(context: Moc3ImportContext): List<Drawable> =
 					)
 				}
 			}?.fanOutMesh()
+		// Use the deduplicated id table so duplicate file ids remain distinct.
 		val drawable =
 			Drawable(
-				// Through the context's table, not from source.id: a file carrying the same id twice
-				// resolves the repeat to a synthesized id there, and building it here instead would
-				// re-merge the two - masks, part membership, and keyforms landing on one drawable.
 				id = context.drawableIdsByFileIndex[drawableIndex],
-				// The MOC3 itself carries no drawable names; only the cdi3 Meshes extension does, so a
-				// file the official editor wrote falls back to the format id.
+				// MOC3 stores no drawable names; fall back to the format id when cdi3 has none.
 				name = context.drawableNameById[source.id] ?: source.id,
 				parentDeformerId = context.deformerIds.getOrNull(source.parentDeformerIndex),
 				// MOC3 v6 §5.6 s153: a nonzero packed extended blend overrides the legacy 2-bit
-				// constant-flags field (which then only carries the old-runtime approximation).
+				// constant-flags field.
 				blendMode =
 					if (source.extendedBlend != 0) {
 						colorBlendOfPacked(source.extendedBlend)
@@ -95,13 +85,11 @@ internal fun importDrawables(context: Moc3ImportContext): List<Drawable> =
 				invertMask = source.constantFlags and ConstantFlag.IS_INVERTED_MASK != 0,
 				// MOC3 §5.5: constant-flags bit 2 is IS_DOUBLE_SIDED; culling is its inverse.
 				culling = source.constantFlags and ConstantFlag.IS_DOUBLE_SIDED == 0,
-				// MOC3 §5.6 s37: the editor's eye toggle.  A bake normally deletes what is hidden, so
-				// this is true for almost every imported drawable - but a file exported with hidden
-				// meshes kept carries the flag, and Umamo's own export always does.
+				// MOC3 §5.6 s37: the editor's eye toggle.
 				isVisible = source.isVisible,
-				// Lock IS editor-only authoring state the bake drops, so everything imports unlocked.
+				// Lock state is editor-only and not stored in MOC3.
 				isSelectable = true,
-				// MOC3 §5.6 s41: the atlas page this mesh samples, so a detached model can still say.
+				// MOC3 §5.6 s41: atlas page index.
 				texturePage = source.textureIndex,
 				mesh = mesh,
 				geometryGrid = fannedMesh?.geometry,

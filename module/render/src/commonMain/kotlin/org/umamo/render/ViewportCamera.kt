@@ -15,16 +15,10 @@ import kotlin.math.roundToInt
 data class ContentBounds(val minX: Float, val minY: Float, val width: Float, val height: Float)
 
 /**
- * A 2D viewport camera over the puppet's world space: an orthographic pan/zoom, no rotation.  The model
- * renders 1:1 (one world unit = one model pixel = one screen pixel) at [zoom] == 1.  Deformation never
- * reframes the view - the camera is set once (fit on open) and thereafter moved only by the user.
+ * Pure 2D orthographic camera (pan and zoom, no rotation) over world space.
  *
- * Every edit helper is PURE - it returns a new camera and touches no GL - so the navigation math
- * unit-tests without a context.  The render backend consumes only [worldToNdc].
- *
- * Coordinate conventions: screen pixels measure +x right, +y DOWN from the top-left; world space is
- * +y UP (the deform shader flips Cubism's native +y-down before projection).  The screen-to-world math
- * below therefore carries the Y sign explicitly.
+ * At [zoom] == 1, one world unit equals one screen pixel.  Screen coordinates measure +x right and
+ * +y down from the top-left; world space is +y up.
  *
  * @property Float centerX World X shown at the viewport center.
  * @property Float centerY World Y shown at the viewport center.
@@ -120,8 +114,7 @@ data class ViewportCamera(val centerX: Float, val centerY: Float, val zoom: Floa
 	fun withActualSize(): ViewportCamera = copy(zoom = 1f)
 
 	/**
-	 * Frames a screen-pixel rectangle (Blender's Zoom Region / Shift+B): the dragged box fills the viewport,
-	 * centered on the box center.  The two corners may be given in any order.
+	 * Frames a screen-pixel rectangle, centered on its center.  Corners may be given in any order.
 	 *
 	 * @param Float leftPx         One horizontal box edge in screen pixels.
 	 * @param Float topPx          One vertical box edge in screen pixels.
@@ -143,8 +136,7 @@ data class ViewportCamera(val centerX: Float, val centerY: Float, val zoom: Floa
 		val newZoom = (zoom * fitScale).coerceIn(MIN_ZOOM, MAX_ZOOM)
 		val rectCenterXpx = (minX + maxX) / 2f
 		val rectCenterYpx = (minY + maxY) / 2f
-		// Unproject the box center through the CURRENT camera (screen->world; Y flips), the inverse of the
-		// same affine worldToNdc applies, so the box center lands at the viewport center under the new camera.
+		// Unproject the box center through the current camera (screen-down to world-up).
 		val worldCenterX = centerX + (rectCenterXpx - viewportWidth / 2f) / zoom
 		val worldCenterZ = centerY + (viewportHeight / 2f - rectCenterYpx) / zoom
 

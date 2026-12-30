@@ -14,8 +14,7 @@ import org.umamo.ui.viewport.gizmo.ModalGestureState
 import org.umamo.ui.viewport.gizmo.drawOwnedModalTransformHud
 
 /**
- * Draws the UV Object overlay's gesture chrome: the rubber band and the modal HUD.  Everything
- * gesture-live is read here, in the draw phase, never while the overlay composes.
+ * Draws the UV Object overlay's rubber band and modal HUD during the draw phase.
  *
  * @param MarqueeSelectController<Selection>              marquee        The area's box machinery.
  * @param ModalGestureState<PlacementGesture, FloatArray> gesture        The area's placement gesture state.

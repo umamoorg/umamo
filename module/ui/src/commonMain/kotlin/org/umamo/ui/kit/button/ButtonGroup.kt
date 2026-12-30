@@ -61,18 +61,13 @@ private val SEGMENT_ICON_LABEL_GAP = 6.dp
 
 /**
  * One segment of a [ButtonGroup]: an icon toggle, optionally labeled, that lights with the accent while
- * [selected].  This is a data model rather than a slot DSL (same reasoning as [org.umamo.ui.kit.menu.MenuItem]) - the
- * group must know each segment's position to shape its corners, so callers hand over a list and one renderer
- * draws it.
+ * [selected].  Passed as data so the group knows each segment's position when shaping its corners.
  *
  * @property UmamoIcon icon               The segment's glyph.
  * @property Boolean   selected           Whether the segment is lit (the caller owns the toggle state).
  * @property Function  onClick            Invoked on tap; the caller flips its own state.
- * @property String    contentDescription The accessible name, and the segment's hover label whenever it says
- *   something the face does not.  Required: an icon-only segment's face is only a glyph, so an absent name
- *   would leave it nameless to a screen reader and silent on hover at once.
- * @property String?   label              Text drawn beside the glyph, or null for an icon-only segment.  A label equal to
- *   [contentDescription] makes the hover label redundant, so the segment shows none.
+ * @property String    contentDescription Accessible name and hover tooltip (suppressed if equal to [label]).
+ * @property String?   label              Text drawn beside the glyph, or null for an icon-only segment.
  */
 data class ButtonGroupItem(
 	val icon: UmamoIcon,
@@ -83,11 +78,9 @@ data class ButtonGroupItem(
 )
 
 /**
- * A Blender-style run of butted toggles: the segments sit flush against each other separated by a
- * hairline seam, with the group's outer corners rounded and every shared edge square - one pill-shaped
- * control rather than a run of isolated chips.  Each segment carries its own selected state, so the
- * group serves both independent toggles and radio-style sets - the caller decides the semantics in its
- * onClick handlers.  A vertical group is an expanded option list, Blender's enum laid out in a panel.
+ * A run of butted toggle segments separated by a hairline seam, with rounded outer corners and square
+ * shared edges.  Each segment carries its own selected state, so callers implement either independent
+ * toggles or radio sets in [ButtonGroupItem.onClick].
  *
  * @param List      items    The segments, in display order.
  * @param Modifier  modifier The layout modifier.
@@ -171,9 +164,7 @@ private fun ButtonGroupSegment(item: ButtonGroupItem, shape: Shape, axis: StackA
 		Modifier
 			.clip(shape)
 			.background(fill)
-			// NOT focusable: a group can leave the composition with its own click (Edit mode's select modes go
-			// when the mode does), and a focused node leaving takes focus with it, killing every shortcut until
-			// something focusable is clicked again.  The keyboard belongs to the shell root.
+			// Not focusable so removing a segment on click never drops keyboard focus from the shell root.
 			.focusProperties { canFocus = false }
 			.clickable(interactionSource = interaction, indication = null, onClick = item.onClick)
 			.semantics {

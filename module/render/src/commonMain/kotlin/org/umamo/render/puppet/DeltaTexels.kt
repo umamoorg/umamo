@@ -10,36 +10,22 @@ import org.umamo.runtime.model.MeshDeltaForm
 import org.umamo.runtime.model.ParameterId
 
 /**
- * The linear cell extent of a keyform grid - the product of each axis's key count.
- *
- * This is the delta texture's width: one column per keyform cell, addressed by the cell's linear index
- * (the same index [org.umamo.runtime.eval.WeightedCell.linearIndex] carries, which is how the vertex
- * shader's active corners find their column).
- *
- * A null grid is an UNKEYED drawable and gets a single all-zero column, so it renders at rest through the
- * same shader and uniform layout as a keyed one.
+ * Returns the delta texture width for a keyform grid (product of each axis's key count, floored at 1).
+ * Unkeyed drawables get a single zero column so they share the keyed shader path.
  *
  * @param KeyformGrid? grid The mesh's keyform grid, or null when the drawable is unkeyed.
- * @return Int The cell count, floored at 1 so an axis-less or absent grid still gets its single rest cell.
+ * @return Int The cell count, floored at 1.
  */
 internal fun keyformCellCount(grid: KeyformGrid<MeshDeltaForm>?): Int = maxOf(1, grid?.cellCount ?: 1)
 
 /**
- * Builds a mesh's per-keyform-cell vertex deltas as RG texels: row = vertex id, column = cell linear
- * index, RG = (Δx, Δy).  This is the `p = base + Σ wᵢ·Δᵢ` morph's Δ table, which the vertex shader
- * texel-fetches per active corner.
+ * Builds a mesh's per-keyform-cell vertex deltas as row-major RG texels (row = vertex id,
+ * column = cell linear index, RG = Δx, Δy) for the vertex shader to fetch per active corner.
  *
- * Backend-neutral by construction: it returns plain texels, so each backend uploads them its own way
- * (an RG32F 2D texture on the GL family; whatever Metal prefers).  Emitting a backend's buffer type here
- * would put a texture-upload decision in shared code.
- *
- * @param KeyformGrid? grid        The mesh's keyform grid, or null when the drawable is unkeyed (which
- *   yields an all-zero single column - the rest mesh).
+ * @param KeyformGrid? grid        The mesh's keyform grid, or null for an unkeyed rest column.
  * @param Int          vertexCount The mesh's vertex count (the texture height).
  * @param Int          cellCount   The grid's linear cell extent from [keyformCellCount] (the width).
- * @param Map          cells       The grid's cells by linear index; defaults to [cellsByLinearIndex] of
- *   [grid], but a caller that already built the map (the drawable upload also needs it for the composite
- *   bounds walk) can pass it in to avoid rebuilding it.
+ * @param Map          cells       The grid's cells by linear index, reusable when already computed.
  * @return FloatArray The texels, row-major, length `vertexCount * cellCount * 2`.
  */
 internal fun buildDeltaTexels(
@@ -60,8 +46,7 @@ internal fun buildDeltaTexels(
 				texels[writeIndex + 1] = deltas[vertexIndex * 2 + 1]
 			}
 
-			// else: leave (0, 0) - a missing cell or a short delta array, both reachable in real models, means
-			// no offset from rest rather than an error.
+			// Leave missing cells or short delta arrays at (0, 0): no offset from rest.
 			writeIndex += 2
 		}
 	}
@@ -70,10 +55,8 @@ internal fun buildDeltaTexels(
 }
 
 /**
- * The static column assignment of a drawable's blend-shape delta forms in its delta texture:
- * blend columns are appended after the grid's [cellCount] columns, in (binding order, key order),
- * skipping neutral/absent forms (their delta is zero and never fetched).  CPU pose prep, the texel
- * bake, and the per-frame uniform fill all agree through this one mapping.
+ * Maps a drawable's non-neutral blend-shape delta forms to texture columns appended after the
+ * grid's [cellCount] columns, in (binding order, key order).
  *
  * @property Int cellCount        The grid's own column count (blend columns start here).
  * @property Int blendColumnCount Number of appended blend columns.
@@ -130,17 +113,15 @@ internal fun blendColumnLayout(drawable: Drawable, cellCount: Int): BlendColumnL
 }
 
 /**
- * Builds a mesh's delta texels INCLUDING its appended blend-shape columns: the grid columns as
- * [buildDeltaTexels], then one column per non-neutral blend form holding its reference-resolved delta
- * (form minus the grid-at-default reference) per vertex.  Static per model, like the grid columns.
+ * Builds a mesh's delta texels including appended blend-shape columns holding each non-neutral
+ * form's delta relative to the grid-at-default reference.
  *
  * @param KeyformGrid       grid         The mesh's keyform grid.
- * @param Drawable          drawable     The drawable (blend forms + reference resolution).
+ * @param Drawable          drawable     The drawable (blend forms and reference resolution).
  * @param Function          defaultValue Default value per parameter id (the reference pose).
  * @param Int               vertexCount  The mesh's vertex count (the texture height).
  * @param BlendColumnLayout layout       The column assignment from [blendColumnLayout].
- * @param Map               cells        The grid's cells by linear index; defaults to [cellsByLinearIndex]
- *   of [grid], but a caller that already built the map can pass it in to avoid rebuilding it.
+ * @param Map               cells        The grid's cells by linear index, reusable when already computed.
  * @return FloatArray The texels, row-major, length `vertexCount * (cellCount + blendColumnCount) * 2`.
  */
 internal fun buildDeltaTexelsWithBlend(

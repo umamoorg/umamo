@@ -10,10 +10,9 @@ import org.umamo.interop.cmo3.elementsOf
 import org.umamo.interop.cmo3.uuidOf
 
 /*
- * The retained graph's atlas web indexed by tile id (the model image guid), the one walk both the
- * web reconcile and the per-tile placement lowering read.  Two copies of the walk would have to
- * agree on guid filtering and on capturing the FULL canvas affine, or the reconcile and the lowering
- * that runs right after it could classify one tile differently inside a single export.
+ * Indexes the retained graph's atlas web by tile id (model image guid).  Shared by the web
+ * reconcile and per-tile placement lowering so both apply the same guid filtering and full canvas
+ * affine capture.
  */
 
 /**
@@ -57,10 +56,8 @@ internal class Cmo3AtlasWebIndex(
  */
 internal fun indexAtlasWeb(textureManager: CTextureManager): Cmo3AtlasWebIndex {
 	// CMO3: CTextureManager field _textureAtlases -> CTextureAtlas field modelImages -> ModelImageEntry
-	// field modelImageGuid.  Which atlas holds an entry IS the tile's page membership.  A guid-less or
-	// guid-duplicated entry cannot be tracked against the model; it stays where it sits and only
-	// constrains page deletion.  Indices are the RAW list positions, which is what the reconcile
-	// addresses the list by.
+	// field modelImageGuid.  Entry containment defines page membership; indices are raw list
+	// positions.  Guid-less or duplicate entries stay put and only constrain page deletion.
 	val siteByTileId = HashMap<String, AtlasEntrySite>()
 	val strayEntryAtlasIndices = ArrayList<Int>()
 
@@ -79,11 +76,8 @@ internal fun indexAtlasWeb(textureManager: CTextureManager): Cmo3AtlasWebIndex {
 	}
 
 	// CMO3: CTextureManager field _modelImageGroups -> CModelImageGroup field _modelImages -> CModelImage
-	// fields guid / _materialLocalToCanvasTransform - where the art sits on the CANVAS.  A repack moves
-	// art on the page and never on the canvas, so this is the fixed point every rewritten transform
-	// pair has to keep composing to.  The FULL affine, not just its translation: an official file's
-	// model images are pure translations, but a converted graph carries the original packing's linear
-	// part here, and the composition must reproduce it.
+	// fields guid / _materialLocalToCanvasTransform.  Keep the full affine (not just translation) so
+	// converted graphs preserve their linear part when recomposing transforms.
 	val modelImageByTileId = HashMap<String, CModelImage>()
 	val canvasAffineByTileId = HashMap<String, FloatArray>()
 

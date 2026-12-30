@@ -120,33 +120,33 @@ fun Density.trackLineTop(lineIndex: Int): Int =
  * @param Function       decorFor              The per-row icon provider.
  * @param Function       formatTick            Renders a ruler tick value; defaults to a trimmed decimal.
  * @param Function?      onMarkClick           Invoked with the row, the mark nearest a click, and whether the click was
- *   ADDITIVE (Shift held) - the owner decides what additive means, since only it holds the selection.
+ *                                             ADDITIVE (Shift held) - the owner decides what additive means, since only it holds the selection.
  * @param Function?      onTrackScrub          Invoked on press and on every move of a drag that missed every mark, with
- *   whether Shift was held when the gesture began - so a Shift+click that MISSES a mark can decline to
- *   clear the selection the user was building.
+ *                                             whether Shift was held when the gesture began - so a Shift+click that MISSES a mark can decline to
+ *                                             clear the selection the user was building.
  * @param Function?      onTrackScrubEnd       Invoked when such a drag is released, to commit the value it landed on.
  * @param Function?      onRulerScrub          Invoked on ruler press and drag moves with the domain value under the pointer.
- *   Separate from [onTrackScrub] because ruler scrubs move only the playhead; null disables ruler scrubbing.
+ *                                             Separate from [onTrackScrub] because ruler scrubs move only the playhead; null disables ruler scrubbing.
  * @param Function?      onRulerScrubEnd       Invoked on ruler drag release to commit the final value.
  * @param Function?      onMarkDrag            Invoked with the row, the dragged mark, and its live domain position on every
- *   move of a mark drag - what lets an owner preview a whole SELECTION following the one being dragged.
+ *                                             move of a mark drag - what lets an owner preview a whole SELECTION following the one being dragged.
  * @param Function?      onMarkDragEnd         Invoked with the row, the dragged mark, and its released domain position.  Null
- *   leaves the marks in place: a press on one is then a click however far the pointer travels.
+ *                                             leaves the marks in place: a press on one is then a click however far the pointer travels.
  * @param Function       selectedMarkDragDelta A domain offset drawn on every SELECTED mark, and on the selected part
- *   of every partly-selected one, while a group drag is in flight, so the rest of the selection travels with
- *   the one under the hand instead of jumping on release.  In this axis's own units; the owner converts, since only it knows what the group is being
- *   dragged along.  NULL means no group drag is in flight - distinct from 0f, which means one IS in flight
- *   but has been clamped to a standstill, and in that case the mark under the hand must stop with the rest
- *   instead of running on and snapping back.  A LAMBDA, read inside the lane's draw: a plain value would
- *   make every pointer frame of a drag recompose the whole sheet, where a draw-scope read only redraws.
+ *                                             of every partly-selected one, while a group drag is in flight, so the rest of the selection travels with
+ *                                             the one under the hand instead of jumping on release.  In this axis's own units; the owner converts, since only it knows what the group is being
+ *                                             dragged along.  NULL means no group drag is in flight - distinct from 0f, which means one IS in flight
+ *                                             but has been clamped to a standstill, and in that case the mark under the hand must stop with the rest
+ *                                             instead of running on and snapping back.  A LAMBDA, read inside the lane's draw: a plain value would
+ *                                             make every pointer frame of a drag recompose the whole sheet, where a draw-scope read only redraws.
  * @param Function?      laneMenuItems         Builds the context-menu items for a lane hit; null disables the menu.
  * @param Function?      labelMenuItems        Builds the context-menu items for a row's LABEL cell; null disables it.
- *   Separate from [laneMenuItems] because the two halves of a row answer different questions - the lane is
- *   about a key at a position, the label is about the thing the row names.
+ *                                             Separate from [laneMenuItems] because the two halves of a row answer different questions - the lane is
+ *                                             about a key at a position, the label is about the thing the row names.
  * @param Function?      onLaneHover           Reports the live hit under the pointer, or null on exit, for hover-aimed commands.
  * @param Function?      onLaneBounds          Reports each lane's window bounds, so a region gesture can resolve rows.
  * @param Function?      snapTargets           The domain values a drag latches onto while Ctrl is held, asked at most once per
- *   press, when Ctrl is first held, with the row and the mark pressed (null for empty track).
+ *                                             press, when Ctrl is first held, with the row and the mark pressed (null for empty track).
  * @param Function?      rulerSnapTargets      The same for a drag on the ruler.
  * @param Dp             markRadius            Half-extent of a drawn mark, and the inset applied at both ends of the track region.
  */

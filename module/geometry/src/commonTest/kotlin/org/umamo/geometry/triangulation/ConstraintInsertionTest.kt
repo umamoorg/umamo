@@ -8,10 +8,9 @@ import kotlin.test.assertFailsWith
 import kotlin.test.assertTrue
 
 /**
- * Constraint insertion: a constraint overrides the Delaunay choice, cuts through many edges, splits at
- * vertices lying on it, shares pieces with an overlapping constraint, and is rejected - leaving the
- * triangulation exactly as it was - when it crosses one already present.  Plus input validation and
- * a seeded fuzz that validates the internal structure after every constraint.
+ * Constraint insertion tests: overriding Delaunay tie-breaks, splitting at collinear vertices,
+ * sharing overlapping pieces, rejecting crossing constraints without side effects, input validation,
+ * and seeded fuzz checks.
  */
 class ConstraintInsertionTest {
 	@Test

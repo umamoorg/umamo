@@ -1,19 +1,11 @@
-// Convention plugin for the root project: says honestly how a build went, and runs what covers a change.
+// Root-project convention plugin for verification reporting and targeted checks:
 //
-// Two things, both about reading a Gradle run correctly:
-//
-//   1. A summary when any build ends: the failed tasks, the tasks asked for by name that did not run,
-//      what each test task found with its skipped tests named, and a last line that opens with
-//      `VERDICT:`.  Gradle's own closing line cannot do that job: "BUILD SUCCESSFUL" is as true of a run
-//      whose gated tests all sat out as of one that exercised them.  See
-//      org.umamo.buildlogic.VerificationSummaryService.
-//   2. `./gradlew verifyChanged`, which maps the files changed in the working tree to the modules they
-//      belong to and runs the tests, compile gates, and lint that cover them.  Pass `-PverifyBase=<ref>`
-//      to count everything since the branch left that ref, committed work included.  See
-//      org.umamo.buildlogic.planVerification for the rules.
-//
-// It also registers `checkModuleBoundaries`, which holds the dependencies between modules to the table in
-// gradle/module-dependencies.txt.  See org.umamo.buildlogic.CheckModuleBoundariesTask.
+//   1. Build summary with a `VERDICT:` line distinguishing OK, INCOMPLETE (skipped/no-source requested
+//      tasks), and FAILED runs.  See VerificationSummaryService.
+//   2. `./gradlew verifyChanged` (optional `-PverifyBase=<ref>`), wiring tests, compile gates, and lint
+//      for changed files.  See planVerification.
+//   3. `checkModuleBoundaries`, comparing module dependencies to gradle/module-dependencies.txt.
+//      See CheckModuleBoundariesTask.
 
 import org.umamo.buildlogic.BuildEventServices
 import org.umamo.buildlogic.CheckModuleBoundariesTask
@@ -35,8 +27,7 @@ val verificationSummary =
 
 objects.newInstance<BuildEventServices>().listenerRegistry.onTaskCompletion(verificationSummary)
 
-// The plan is made only when the task is asked for.  Git's answer becomes an input of the configuration
-// cache, so asking on every build would throw the cache away each time a file was first touched.
+// Only compute the plan when requested so git status does not invalidate the configuration cache on unrelated builds.
 val verifyChangedRequested = requestedTaskNames.any { taskName -> taskName.trimStart(':') == "verifyChanged" }
 
 val verifyChanged =
@@ -57,7 +48,7 @@ fun gitPaths(vararg arguments: String): List<String> =
 	providers
 		.exec {
 			workingDir = rootDir
-			// quotePath off, so a path with a non-ASCII character comes back as itself and not as an escape.
+			// Keep non-ASCII paths unescaped.
 			commandLine(listOf("git", "-c", "core.quotePath=false") + arguments)
 		}.standardOutput.asText
 		.get()
@@ -66,8 +57,7 @@ fun gitPaths(vararg arguments: String): List<String> =
 
 if (verifyChangedRequested) {
 	val baseRef = providers.gradleProperty("verifyBase").orNull
-	// With a base, everything since the branch left it, the uncommitted work included; without, the
-	// working tree against HEAD.
+	// With a base ref, include commits since the merge base plus uncommitted changes.
 	val trackedChanges = if (baseRef == null) gitPaths("diff", "--name-only", "HEAD") else gitPaths("diff", "--name-only", "--merge-base", baseRef)
 	val changedFiles = (trackedChanges + gitPaths("ls-files", "--others", "--exclude-standard")).distinct().sorted()
 	val repositoryRoot = rootDir

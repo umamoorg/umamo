@@ -28,14 +28,8 @@ import org.umamo.runtime.model.DeformerId
 import org.umamo.runtime.model.PuppetModel
 
 /*
- * What a bone's Transform rows write.  The rows follow the mode, each writing what its gesture writes there: in Pose
- * mode the bone's pivot at the pose, held unkeyed until a key stores it; in Edit mode the rest of a bone the session
- * edits, with what is under the bone kept in place; in Object mode the whole bone, every key, its art following.
- * Each write goes through the landing the viewport's own gesture uses, so a typed value and a drag cannot disagree.
- * The bone's Envelope rows write through here too, in the modes that set its length: they are numbers the bone stores.
- *
- * Lives in :ui for the reason the landings do: every one of them maps through the bone's parent, which needs
- * :render's evaluator.
+ * Planning and committing bone Transform and Envelope property row edits across Pose, Edit, and Object modes.
+ * Shares landing paths with viewport gestures and lives in :ui because parent mapping needs :render's evaluator.
  */
 
 /** One number of a bone's Transform rows. */
@@ -194,20 +188,18 @@ internal sealed interface BoneRowPlan {
 	 * @property BoneRestEdit                edit The edited model.
 	 * @property ElementEditKind             kind What the edit did to the bone's points, for the history label.
 	 * @property Map<DeformerId, FloatArray> cage The bone's head, then tail, in world space as the edit rests it,
-	 *   which is all a preview of it shows: the art does not move.
+	 *                                            which is all a preview of it shows: the art does not move.
 	 */
 	class Rest(val edit: BoneRestEdit, val kind: ElementEditKind, val cage: Map<DeformerId, FloatArray>) : BoneRowPlan
 
 	/**
-	 * Object mode: the whole bone moved or scaled, every key, as the viewport's own G or S lands it.
+	 * Object mode: whole bone move or scale across all keys.
 	 *
-	 * @property ModalTransformCapture      transform  The bone captured by its head, as the gesture captures it.
-	 * @property TransformGestureParameters parameters The gesture's numbers.
-	 * @property Map<DeformerId, BonePose>  poses      The bone as the default pose draws it.
-	 * @property Map<DeformerId, BoneMove>  moves      The bone's move.
-	 * @property DeformerFormOverrides      preview    The moved bone's pivot at the default pose and its base angle, which a
-	 *   scrub shows in place of the bone's keys as the viewport's gesture does.  So it shows over an unkeyed pose the
-	 *   bone holds itself, which the move gives up when it lands.
+	 * @property ModalTransformCapture      transform  The bone captured by its head.
+	 * @property TransformGestureParameters parameters The gesture parameters.
+	 * @property Map<DeformerId, BonePose>  poses      The bone at the default pose.
+	 * @property Map<DeformerId, BoneMove>  moves      The planned bone move.
+	 * @property DeformerFormOverrides      preview    Default-pose pivot and base angle shown during scrubs.
 	 */
 	class Object(
 		val transform: ModalTransformCapture,
@@ -234,16 +226,12 @@ internal sealed interface BoneRowPlan {
 }
 
 /**
- * Plans writing [value] into bone [boneId]'s Transform rows in the session's mode, without writing anything.  The
- * bone is measured where the session shows it with no gesture running ([shownPlacement]), so a scrub's own preview
- * never moves what its next frame is planned from.
- *
- * An envelope is planned even at the sizes it has, so its outline stays in view as a scrub passes them.
+ * Plans writing [value] into bone [boneId]'s Transform rows against the current [shownPlacement] without mutating
+ * state.  Envelopes still plan when unchanged so the outline stays visible during scrubs.
  *
  * @param DeformerId   boneId The bone.
  * @param BoneRowValue value  The value.
- * @return BoneRowPlan? The plan, or null when the rows do not write that number here ([boneRowWrites]), the pose does
- *   not draw the bone, or the value changes nothing.
+ * @return BoneRowPlan? The plan, or null when disallowed ([boneRowWrites]), not drawn, or unchanged.
  */
 internal fun EditorSession.planBoneRow(boneId: DeformerId, value: BoneRowValue): BoneRowPlan? {
 	val currentModel = model.value
@@ -364,7 +352,7 @@ private fun posedRow(model: PuppetModel, shown: ShownPlacement, bone: Deformer.R
 
 	val held = pose.gridPivot
 
-	// A pivot form is compared number by number: two forms holding the same pivot are still two forms.
+	// Compare field by field because PivotForm has no structural equality here.
 	if (pivot.originX == held.originX && pivot.originY == held.originY && pivot.angle == held.angle && pivot.scale == held.scale) {
 		return null
 	}
@@ -472,8 +460,7 @@ private fun objectRow(model: PuppetModel, bone: Deformer.Rotation, value: BoneRo
 		}
 	}
 
-	// The bone as its keys draw it at the default pose: an unkeyed pose it holds itself is given up when the move
-	// lands, as an Object-mode gesture gives it up.
+	// Measure against keyed default pose (any unkeyed pose is dropped when an Object-mode move lands).
 	val rest = bonePoseAt(model, emptyMap(), bone.id) ?: return null
 	val parameters = parametersOf(rest) ?: return null
 	val poses = mapOf(bone.id to rest)

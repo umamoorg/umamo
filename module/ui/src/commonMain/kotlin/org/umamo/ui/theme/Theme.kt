@@ -16,17 +16,14 @@ private const val THEME_SETTING_KEY = "interface.theme"
 private const val DEFAULT_THEME_MODE = "dark"
 
 /**
- * The active theme mode ("dark" | "light" | "system") for the composition.  Mirrors [LocalAppLocale]: a
- * static local with a sensible default, so [UmamoTheme] is safe to use even where settings are never
- * provided (a preview, or a subtree mounted outside the settings scope) - it simply renders the default
- * mode there.  Every app entrypoint feeds the real value in from settings via [ProvideAppThemeFromSettings].
+ * The active theme mode ("dark", "light", or "system") for the composition.
+ * Defaults to "dark" when settings are absent; app entrypoints populate it via [ProvideAppThemeFromSettings].
  */
 val LocalThemeMode = staticCompositionLocalOf { DEFAULT_THEME_MODE }
 
 /**
- * The Umamo theme: resolves the palette (dark or light per [LocalThemeMode]) and provides the custom design
- * tokens - [LocalUmamoColors], [LocalUmamoTypography], [LocalUmamoShapes] - to the subtree.  There is no
- * Material here; the kit widgets ([org.umamo.ui.kit]) read these locals directly.
+ * Resolves the color palette per [LocalThemeMode] and provides [LocalUmamoColors],
+ * [LocalUmamoTypography], and [LocalUmamoShapes].
  *
  * @param Function content The UI to render under the theme.
  */
@@ -47,9 +44,7 @@ fun UmamoTheme(content: @Composable () -> Unit) {
 }
 
 /**
- * Resolves the theme mode from [LocalSettings] and provides it as [LocalThemeMode], reactively, so an in-app
- * theme change re-themes the running app.  Place this where settings are available; a subtree without
- * settings simply skips it and uses the [LocalThemeMode] default.
+ * Reads the theme mode from [LocalSettings] and provides it via [LocalThemeMode], updating on changes.
  *
  * @param Function content The subtree to render under the resolved theme mode.
  */

@@ -10,11 +10,9 @@ package org.umamo.runtime.model
 fun PuppetModel.withDerivedRenderRoot(): PuppetModel = copy(renderRoot = deriveRenderRoot())
 
 /**
- * Derives the draw-order group tree ([PuppetModel.renderRoot]) from the organizational tree, the single
- * source of truth for hierarchy and panel order, so any org-tree edit yields correct draw order by
- * recomputing it rather than maintaining a parallel render structure.  Mirrors Cubism: a grouped or
- * isolated part becomes a [RenderGroup] boundary, and a pass-through part hoists its children into the
- * enclosing group.
+ * Derives the draw-order group tree ([PuppetModel.renderRoot]) from the organizational tree.
+ * Grouped and isolated parts become [RenderGroup] boundaries; pass-through parts hoist their
+ * children into the enclosing group.
  *
  * @return RenderGroup The derived render-order root.
  */
@@ -22,13 +20,8 @@ fun PuppetModel.deriveRenderRoot(): RenderGroup {
 	val partById = parts.associateBy { it.id }
 	val drawableIds = drawables.mapTo(HashSet()) { it.id }
 
-	// Parts used as clip masks are an Umamo extension the renderer never sees: expand each to its
-	// descendant drawables here, so a RenderGroup's composite carries one flat drawable-only mask list.
-	// Shares flattenedMasks with the export path, so what ships can never clip differently from what the
-	// viewport shows.  Most models mask by drawables alone and short-circuit without walking anything.
-	//
-	// The index is built at most once per derive, and only when some composite actually uses part masks -
-	// building it per composite would cost O(parts * masked composites) on every model mutation.
+	// Expand part-typed clip masks into flat drawable lists via the shared flattenedMasks helper,
+	// so viewport rendering and export clip identically.  Built lazily only if any composite uses them.
 	val maskSubtrees by lazy { drawablesByPartSubtree() }
 
 	/**
@@ -44,9 +37,7 @@ fun PuppetModel.deriveRenderRoot(): RenderGroup {
 			return composite
 		}
 
-		// maskedByParts is CLEARED, not just expanded: PartComposite documents that the render tree sees the
-		// expansion and never these ids, so leaving them would let any consumer that later honors them apply
-		// the same drawables twice.
+		// Clear maskedByParts after expansion so downstream consumers cannot apply them twice.
 		return composite.copy(maskedBy = flattenedMasks(composite, maskSubtrees), maskedByParts = emptyList())
 	}
 

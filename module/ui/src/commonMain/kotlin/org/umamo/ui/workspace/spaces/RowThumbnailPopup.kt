@@ -136,7 +136,7 @@ private class RowPreviewPositionProvider(
  * @param ImageBitmap thumbnail       The cropped art preview.
  * @param Rect        anchorRect      The hovered row's bounds, in window pixels, the card is placed beside.
  * @param Function    pointerInWindow The pointer in window pixels, or null when it is not known; read only
- *   when the row has no room beside it.
+ *                                    when the row has no room beside it.
  */
 @Composable
 fun RowThumbnailPreview(name: String, thumbnail: ImageBitmap, anchorRect: Rect, pointerInWindow: () -> Offset?) {

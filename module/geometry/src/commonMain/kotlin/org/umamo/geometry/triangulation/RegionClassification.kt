@@ -15,7 +15,7 @@ internal class RegionClassification(val inside: BooleanArray, val consistent: Bo
 
 /**
  * Labels every triangle inside or outside the boundary rings with the even-odd rule, spreading
- * breadth-first from the ghost triangles, which lie outside every ring.  Parity is decided per EDGE
+ * breadth-first from the ghost triangles, which lie outside every ring.  Parity is decided per edge
  * crossing, never at a vertex, so rings that touch at a corner (the alpha tracer's saddle corners)
  * classify correctly and two rings sharing an edge cancel there.
  *

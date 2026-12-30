@@ -6,13 +6,9 @@ import kotlin.math.roundToInt
 import kotlin.math.sqrt
 
 /**
- * A densely traced closed ring and a sparse selection of points on it, chosen by arc length.
- *
- * The dense ring is the field's contour, vertex by vertex; the samples are arc positions along it, so
- * every sample lies exactly on the dense ring and every chord between two samples replaces a known
- * stretch of it.  That correspondence is what lets a chord be checked against the stretch it cuts
- * across, and refined by promoting a dense vertex from that stretch.  Sample coordinates are rounded
- * to Float, because Float is what a mesh stores and every check must see the stored values.
+ * A densely traced closed ring paired with arc-length samples rounded to Float.  Because every chord
+ * between samples maps to a known dense stretch, chords can be checked and refined by promoting
+ * skipped dense vertices.
  *
  * @property DoubleArray dense The traced ring, x0, y0, x1, y1, ...; closed implicitly.
  */
@@ -280,9 +276,7 @@ internal class SampledRing(private val dense: DoubleArray) {
 				insertSample(arcAt[promoted])
 				refinedChordCount++
 
-				// The chord now ends at the promoted sample; re-check it from the same start.  A sample
-				// promoted across the ring's start lands first in the list, which opens a NEW first chord
-				// the scan has already passed - so the whole ring is scanned again afterwards.
+				// Re-check from the same start; if the promoted sample wrapped before startArc, rescan the ring.
 				if (arcAt[promoted] < startArc) {
 					chord = samples.size - 1
 					scanAgain = true
@@ -594,12 +588,9 @@ internal class SampledRing(private val dense: DoubleArray) {
 }
 
 /**
- * Thins a traced ring: drops every vertex closer than a separation to the last vertex kept (and,
- * at the end, to the first).  Where the field sits almost exactly on the level at a grid node, the
- * crossings on that node's edges all land beside it, a cluster of vertices hundredths of a pixel
- * apart; promoted as samples they would make near-zero-area triangles.  Each dropped vertex lies
- * within the separation of a kept one, so the thinned ring stays within that distance of the traced
- * one - the outline's level carries the slack to pay for it.
+ * Thins a traced ring by dropping vertices closer than [separation] to the last kept vertex (and at
+ * the end, to the first), preventing near-duplicate contour clusters from creating degenerate
+ * triangles while keeping the ring within [separation] of the traced contour.
  *
  * @param DoubleArray ring       The traced ring, x0, y0, ...; closed implicitly.
  * @param Double      separation The least distance kept between consecutive vertices.

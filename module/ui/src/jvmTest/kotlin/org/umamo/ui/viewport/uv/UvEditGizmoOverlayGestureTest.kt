@@ -40,12 +40,9 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 /**
- * Pins what the UV editor's Edit-mode gizmo overlay does with the pointer and the session's requests,
- * through the overlay itself: a modal transform previews through the render sync and commits one step
- * through the frame it was authored in, a gesture belongs to the area it started in, the proportional
- * radius belongs to the surface a gesture began on, a gesture that loses its surface is cancelled rather
- * than left latched and one latched over nothing is dropped, the idle pointer selects, and the requests
- * answer once, from the asking area, even over a surface with nothing of the edit on it.
+ * Tests the UV editor's Edit-mode gizmo overlay with pointer and session requests, covering modal
+ * transforms, per-area gesture and radius ownership, surface-loss cancellation, idle selection, and
+ * empty-surface notices.
  */
 @OptIn(ExperimentalTestApi::class)
 class UvEditGizmoOverlayGestureTest {
@@ -82,7 +79,7 @@ class UvEditGizmoOverlayGestureTest {
 		assertNull(session.activeUvOperator.value, "the seeding Grab was cancelled")
 	}
 
-	/** A Grab moved and clicked commits ONE step, registers the strip for its area, and resyncs once. */
+	/** A Grab moved and clicked commits one step, registers the strip for its area, and resyncs once. */
 	@Test
 	fun aClickConfirmsTheGrabAsOneStep() =
 		runComposeUiTest {
@@ -314,8 +311,8 @@ class UvEditGizmoOverlayGestureTest {
 		}
 
 	/**
-	 * When the shown surface stops holding any of the edit's meshes mid-gesture, the gesture cannot go on:
-	 * it is cancelled and the renderer resynced, rather than left latched to an overlay that is gone.
+	 * When the shown surface stops holding any of the edit's meshes mid-gesture, the gesture is cancelled
+	 * and the renderer resynced so it does not stay latched to a gone overlay.
 	 */
 	@Test
 	fun emptyingTheSurfaceMidGestureCancelsIt() =
@@ -348,9 +345,8 @@ class UvEditGizmoOverlayGestureTest {
 		}
 
 	/**
-	 * Pins the restart the cancel prevents: a gesture that lived through a stretch with nothing shown would
-	 * be captured again from a fresh gesture state whose pointer is (0, 0), so its next move would land far
-	 * away.  Confirming right after the meshes show again must not move anything.
+	 * Regression guard: a gesture surviving an empty surface would recapture from a fresh gesture state at
+	 * (0, 0), causing the next move to jump.  Confirming after meshes return must not move anything.
 	 */
 	@Test
 	fun aGestureDoesNotRestartFromTheOrigin() =
@@ -466,9 +462,8 @@ class UvEditGizmoOverlayGestureTest {
 		}
 
 	/**
-	 * A Grab latched over a surface with none of the edit's meshes is dropped with the notice: nothing there
-	 * could begin it, and left latched it would hold the area's pan and zoom off and begin from a fresh
-	 * gesture state at (0, 0) once the meshes showed again.  Confirming after they show moves nothing.
+	 * A Grab latched over an empty surface is dropped with the notice so it cannot block pan/zoom or
+	 * recapture from (0, 0) once meshes return.
 	 */
 	@Test
 	fun aGrabOverAnEmptySurfaceIsDroppedWithTheNotice() =

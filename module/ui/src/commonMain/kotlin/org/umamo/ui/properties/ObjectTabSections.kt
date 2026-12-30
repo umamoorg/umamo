@@ -32,20 +32,15 @@ import org.umamo.ui.transform.warpWorldTransform
 import org.umamo.ui.workspace.operationstrip.LocalOperationStripArea
 
 /*
- * The Object tab's sections: the universal properties of the shown item - where it sits and what it is bound
- * to - as opposed to the type-specific data in DataTabSections.kt.
+ * Object tab sections: universal placement and relation properties of the shown item.
  */
 
 /**
- * Object > Transform: the shown item's placement.  A drawable has no scalar transform - its placement IS
- * its geometry - so the rows measure its WORLD bounds and write back through the deformer chain (see
- * DrawableWorldTransform.kt for why world, and not the raw base mesh array); a warp's rows do the same for its
- * lattice.  A bone's rows write what its gesture writes in the mode (BoneTransformRows.kt), and a part shows where
- * it sits read-only (ReadOnlyTransformRows.kt).  Axes are labeled by Blender's axes (Y into the screen, Z up), the
- * same naming the G / S / R axis lock uses.
+ * Object > Transform: world-space placement of the shown item (X right, Z up, Y into screen).
  *
- * An item with nothing to transform, such as a mesh-less drawable, contributes no rows, so sectionVisibility
- * hides the whole section rather than drawing an empty card.
+ * Drawables and warps edit their world bounds through the deformer chain; bones edit via
+ * BoneTransformRows.kt; parts display read-only bounds.  Items without transformable geometry emit
+ * no rows so the section hides itself.
  */
 internal val TransformSection =
 	PropertySection(
@@ -122,7 +117,7 @@ internal val TransformSection =
 					},
 				)
 			} else {
-				// Nothing transformable: contribute no rows so the section hides entirely (see the docblock).
+				// Empty rows hide the section card.
 				emptyList()
 			}
 		},
@@ -156,8 +151,7 @@ internal val RelationsSection =
 			val deformer = context.activeDeformer()
 			val part = context.activePart()
 
-			// Each row is one relation slot of the shown item: its eligible candidates (a part or a deformer never nests
-			// inside its own subtree) and its writes come from the slot, so the list, the eyedropper, and the menu agree.
+			// Slot definitions supply both eligible candidates (excluding self subtrees) and writes.
 			val owner =
 				when {
 					drawable != null -> SelectionTarget.Drawable(drawable.id)
@@ -172,8 +166,7 @@ internal val RelationsSection =
 				buildList {
 					add(
 						PropertyRow(terms = listOf(Res.string.properties_part_ref)) { _ ->
-							// A part shows (and can rebind) the part it is nested in; a top-level one reads as unbound,
-							// and clearing the field moves it back out to the root.
+							// Clearing a part's parent moves it back to the root.
 							PartRelationRow(
 								labelRes = Res.string.properties_part_ref,
 								descriptionRes = Res.string.properties_part_ref_description,
@@ -201,15 +194,12 @@ internal val RelationsSection =
 	)
 
 /**
- * The writes one item's Transform rows make, each in world values: a Position commit (registering the operation strip
- * in the area given) and its scrub preview, and a Size commit and its preview.  A drawable's rows and a warp's differ
- * only in these and in their descriptions.
+ * World-space Transform row operations for a drawable or warp.
  *
  * @property Function commitCenter  Moves the item's bounds center to (x, z), registering the strip in the area.
- * @property Function previewCenter Shows that move as the frame of the scrub given: the model it would record for a
- *   drawable, the moved lattice in place of its keys for a warp.
+ * @property Function previewCenter Previews that move on the given [FieldScrubPreview].
  * @property Function commitSize    Resizes the item's bounds to (width, height), registering the strip in the area.
- * @property Function previewSize   Shows that resize as the frame of the scrub given, as [previewCenter] shows a move.
+ * @property Function previewSize   Previews that resize on the given [FieldScrubPreview].
  */
 private class TransformRowWrites(
 	val commitCenter: EditorSession.(Float, Float, String?) -> Unit,
@@ -254,10 +244,7 @@ internal fun rememberRowMode(context: PropertyContext): EditorMode = context.ses
 private fun DrawableTransformRows(context: PropertyContext, drawableId: DrawableId, showSize: Boolean) {
 	val shown = rememberShownPlacement(context.session, context.puppet)
 	val mode = rememberRowMode(context)
-	// Keyed, because this is a full posed evaluation of the drawable's deformer chain - not something to
-	// redo when an unrelated recomposition happens to sweep the panel.  (Both Transform rows still evaluate
-	// once each when the model or what is shown genuinely changes; sharing one evaluation across them would mean
-	// merging them into a single row and giving up per-row search.)
+	// Keyed to avoid re-evaluating the deformer chain on unrelated recompositions.
 	val transform = remember(context.puppet, shown, mode, drawableId) { drawableWorldTransform(context.puppet, shown, drawableId, mode) } ?: return
 	val writes =
 		remember(drawableId) {
@@ -310,13 +297,9 @@ private fun WarpTransformRows(context: PropertyContext, deformerId: DeformerId, 
 }
 
 /**
- * One of an item's two Transform rows - Position X/Z, or Size X/Z with its aspect lock - over its world box: the rows
- * a drawable and a warp share.
+ * Shared world-bounds Position or Size row for drawables and warps.
  *
- * The caller resolves the box in the composition where the viewport shows the item, so the fields follow a pose
- * scrub, an unkeyed pose, and a mode switch; the section's rows() lambda cannot, since it is not composable and
- * re-runs only when the model changes.  A scrub previews through the row's [FieldScrubPreview], and the commit
- * registers the operation strip the way the viewport's G / S do (see TransformRowAdjust.kt).
+ * Resolves in composition so values follow pose scrubs, pending poses, and mode switches.
  *
  * @param PropertyContext          context      The row's context.
  * @param ItemWorldTransform       transform    The item's world box and whether the rows may write it.
@@ -336,12 +319,11 @@ private fun TransformRows(
 	val bounds = transform.bounds
 	val editable = session != null && transform.editable
 	val scrub = rememberFieldScrubPreview(editable)
-	// Read here, called in the commit: the answer is the pointer's state as the release lands.
+	// Evaluated at commit time so the strip reflects the pointer's area on release.
 	val stripArea = LocalOperationStripArea.current
 
 	if (showSize) {
-		// A degenerate axis (zero extent) has no ratio to preserve, so a locked edit against one changes only the
-		// edited axis - and the resize then leaves the degenerate one alone.
+		// Zero-extent axes have no aspect ratio, so locked edits adjust only the changed axis.
 		AspectLockFieldPair(
 			firstLabel = stringResource(Res.string.properties_field_size_x),
 			firstDescription = stringResource(descriptions.sizeX),

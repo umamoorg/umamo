@@ -29,13 +29,12 @@ import org.umamo.runtime.model.WarpLatticeForm
 import kotlin.test.assertNotNull
 
 /*
- * The rig the lattice and bone tests share: two warps in a Body part, one in a Guide part, a rotation, and a quad of
- * art.
- *   - body: a root 1x1 warp over world x 0..40 and z -40..0.
- *   - head: a 1x1 warp inside body.
- *   - guide: a root 1x1 warp in the Guide part, which a test can hide.
- *   - turn: a root rotation, which has no lattice.
- *   - art: a 20 x 20 quad at the root of the org tree, under no deformer.
+ * Shared lattice and bone test rig:
+ *   - body: root 1x1 warp over world x 0..40, z -40..0 (Body part).
+ *   - head: 1x1 warp inside body.
+ *   - guide: root 1x1 warp in the Guide part.
+ *   - turn: root rotation.
+ *   - art: 20 x 20 quad at the org tree root.
  */
 
 /** The parameter every keyed entity of the rig is keyed on, with two keys holding one form. */
@@ -74,10 +73,10 @@ internal val LATTICE_RIG_LOW_DEPTH = floatArrayOf(0f, 4f, 8f, 12f)
 /** The body warp's depth at the second key (1); the rest pose (0) blends the two half and half. */
 internal val LATTICE_RIG_HIGH_DEPTH = floatArrayOf(10f, 20f, 30f, 40f)
 
-/** Where the pointer rests before a gesture latches in a rig viewport: the gesture measures from here. */
+/** Default gesture start offset in a rig viewport. */
 internal val LATTICE_RIG_GESTURE_START = Offset(200f, 150f)
 
-/** Forty pixels right of [LATTICE_RIG_GESTURE_START]: ten world units at the rig's zoom. */
+/** Forty pixels right of [LATTICE_RIG_GESTURE_START] (10 world units at rig zoom). */
 internal val LATTICE_RIG_TEN_UNITS_RIGHT = Offset(240f, 150f)
 
 /**
@@ -156,8 +155,7 @@ internal fun latticeRigModel(): PuppetModel {
 }
 
 /**
- * The rig's model with its rotation made a chain of two bones: the rotation given a length of 20, a second bone of
- * length 10 on its tail, and a quad of art under the rotation, over x 0..5 beside its head.
+ * Returns the rig model with a two-bone chain and a quad under the root rotation.
  *
  * @return PuppetModel The model.
  */
@@ -192,8 +190,7 @@ internal fun latticeRigModelWithBoneChain(): PuppetModel {
 }
 
 /**
- * The rig's model with the body warp deep: its keys hold [LATTICE_RIG_LOW_DEPTH] and [LATTICE_RIG_HIGH_DEPTH] beside
- * their unchanged points.
+ * Returns the rig model with [LATTICE_RIG_LOW_DEPTH] and [LATTICE_RIG_HIGH_DEPTH] on the body warp's keys.
  *
  * @return PuppetModel The model.
  */

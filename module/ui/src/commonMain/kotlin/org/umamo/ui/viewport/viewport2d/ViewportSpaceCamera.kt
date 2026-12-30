@@ -44,8 +44,8 @@ internal class ViewportSpaceCamera(
 					)
 				coveredWorldExtent(covered)
 			} else {
-				// The selected drawables' whole posed geometry and the selected deformers' lattices and bones, at the
-				// LIVE pose - what the viewport shows.  Pose mode is here too while bones are posed.
+				// Selected drawables' whole posed geometry and selected deformers at the live pose.
+				// Pose mode also lands here while bones are posed.
 				val selection = session.selection.value
 				val drawableExtent = eligibleTransformDrawables(selection, model)?.let { eligibleIds -> worldExtentOf(captureDrawableWorlds(model, session.pose.value, eligibleIds)) }
 				val selectedDeformers = selection.targets.mapNotNullTo(HashSet()) { target -> (target as? SelectionTarget.Deformer)?.id }

@@ -38,7 +38,7 @@ internal fun commandTable(table: CommandTable, vararg commands: Command): List<C
  * @param List<Command> commands Commands to register.
  * @return Function Cleanup unregistering those commands.
  * @warning Registration is insertion-ordered and re-registering moves a group to the tail.
- *   Both the blank-query command palette and the status bar's truncated hint list follow that order.
+ *          Both the blank-query command palette and the status bar's truncated hint list follow that order.
  */
 internal fun CommandRegistry.registerAll(commands: List<Command>): () -> Unit {
 	commands.forEach { command -> register(command) }

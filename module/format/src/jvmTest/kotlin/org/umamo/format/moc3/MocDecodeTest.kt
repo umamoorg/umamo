@@ -40,8 +40,7 @@ class MocDecodeTest {
 			skipTest("moc3.samples not present; skipping union-region flag test")
 		}
 
-		// The only corpus samples that append the union region; every other file (including all blend
-		// models) omits it.  Probed across the corpus - byte-identical section tables split both ways.
+		// Corpus samples that append the union region; all other files (including blend models) omit it.
 		val carriesUnion = setOf("modelD.moc3", "miku_verycursed.moc3")
 
 		for (file in files) {
@@ -322,9 +321,8 @@ class MocDecodeTest {
 			}
 
 			if (file.name.startsWith("Azxiana")) {
-				// A 4.2-era bake: blend shapes present, but the color tables carry NO blend delta
-				// region (its CountInfo 23/24 count base rows only), so every record keyform must
-				// decode null colors rather than read past the tables' end.
+				// A 4.2-era bake: blend shapes present, but color tables carry no blend delta
+				// region (CountInfo 23/24 count base rows only), so keyforms must decode null colors.
 				assertEquals(20, doc.blendShapes.size, "Azxiana: blend-shape records")
 				val hasDeltaColor =
 					doc.blendShapes.any { blend ->
@@ -341,8 +339,7 @@ class MocDecodeTest {
 			}
 
 			if (file.name.startsWith("modelA")) {
-				// The delta region IS present on the 5.x bakes: keyform colors decode non-null
-				// (zeros where unauthored), the counterpart of the Azxiana absence anchor.
+				// 5.x bakes carry the delta region, so keyform colors decode non-null.
 				val meshKeyform =
 					doc.blendShapes.first { it.target == BlendShapeTarget.ART_MESH }
 						.keyforms.filterIsInstance<BlendShapeKeyform.Mesh>().first()

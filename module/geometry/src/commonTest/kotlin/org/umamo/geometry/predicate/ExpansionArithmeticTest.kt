@@ -8,7 +8,7 @@ import kotlin.test.assertEquals
 /**
  * Unit tests for the exact expansion arithmetic under the predicates: each tail recovers its
  * operation's roundoff exactly, and expansion sums and scales are exact.  This suite runs on the JVM
- * AND on linuxX64, where the fused-multiply-add check below is the reason the native target exists.
+ * and on linuxX64, where the fused-multiply-add check below is the reason the native target exists.
  */
 class ExpansionArithmeticTest {
 	@Test

@@ -13,18 +13,15 @@ import org.umamo.edit.SelectionTarget
 import org.umamo.runtime.model.PuppetModel
 
 /**
- * Backs the common [SelectionHandle] and [EditorModeHandle] with an [EditorSession], so every selection
- * gesture and mode toggle the panels make flows through the session, which records it as an undo step.
- * Reads go through Compose [State] mirrors of the session's flows, so panels recompose on change,
- * including when undo / redo restore a prior selection.
+ * Backs [SelectionHandle] and [EditorModeHandle] with an [EditorSession] so panel gestures record undo
+ * steps and reads observe Compose [State] mirrors.
  *
- * This thin adapter is the only place the session's flows become Compose-observable state, which keeps
- * :edit free of Compose.
+ * Keeps `:edit` free of Compose.
  *
- * @property EditorSession session         The session every selection gesture and mode change is routed to.
- * @property State         selectionMirror The session's selection, mirrored as Compose state.
- * @property State         modeMirror      The session's mode, mirrored as Compose state.
- * @property State         lastActive      The item last made active, kept across a deselect, or null before any.
+ * @property EditorSession session         The session receiving selection and mode changes.
+ * @property State         selectionMirror The session's selection as Compose state.
+ * @property State         modeMirror      The session's mode as Compose state.
+ * @property State         lastActive      The last active item, kept across a deselect, or null before any.
  */
 class SessionEditorState internal constructor(
 	private val session: EditorSession,
@@ -35,8 +32,7 @@ class SessionEditorState internal constructor(
 	override val selection: Selection get() = selectionMirror.value
 
 	/**
-	 * The item the one-item panels show, remembering the item last made active across a deselect, as
-	 * Blender keeps showing the active object (see [shownTargetOf]).
+	 * The item single-item panels show, keeping the last active item across a deselect (see [shownTargetOf]).
 	 *
 	 * @param PuppetModel model The open document's model.
 	 * @return SelectionTarget? The item to show, or null when there is none.
@@ -79,11 +75,10 @@ class SessionEditorState internal constructor(
 }
 
 /**
- * Remembers a [SessionEditorState] over [session], stable while [session] is, so providing it into
- * [LocalSelection] / [LocalEditorMode] does not thrash the composition.
+ * Remembers a [SessionEditorState] for [session] so composition-local providers stay stable.
  *
  * @param EditorSession session The open document's session.
- * @return SessionEditorState The session-backed selection + mode handle.
+ * @return SessionEditorState The session-backed selection and mode handle.
  */
 @Composable
 fun rememberSessionEditorState(session: EditorSession): SessionEditorState {

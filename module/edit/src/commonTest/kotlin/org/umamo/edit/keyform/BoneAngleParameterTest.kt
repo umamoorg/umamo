@@ -23,10 +23,8 @@ import kotlin.test.assertSame
 import kotlin.test.assertTrue
 
 /**
- * A bone's angle parameter: a new parameter running 45 degrees to either side of 0, with the bone's angle keyed at
- * its two ends and its default, so the slider turns the bone.  The stored angle rises with the parameter: a positive
- * value raises the angle the bone's rows show.  The bone's shape at the default pose and every key it already had
- * stay as they were.
+ * Tests creating angle parameters for bones: ±45° range keyed at ends and default while preserving existing keys and
+ * the default-pose shape.
  */
 class BoneAngleParameterTest {
 	private val born = DeformerId("Bone_001")

@@ -276,7 +276,7 @@ class MeshSelectionOpsTest {
 		assertEquals(listOf(drawableD), converted.owners)
 	}
 
-	/** A mode switch converts EVERY session mesh's elements against its own topology. */
+	/** A mode switch converts every session mesh's elements against its own topology. */
 	@Test
 	fun changeSelectModeConvertsPerMesh() {
 		val selection =
@@ -314,8 +314,8 @@ class MeshSelectionOpsTest {
 	}
 
 	/**
-	 * The headline Blender rule: edges of the neighbors can cover every vertex of the center triangle T
-	 * without selecting T - a face derives only from all three of its OWN edges, never from vertex coverage.
+	 * Neighbor edges can cover every vertex of center triangle T without selecting T; a face derives
+	 * only from all three of its own edges.
 	 */
 	@Test
 	fun edgeToFaceRequiresOwnEdgesNotVertexCoverage() {
@@ -469,9 +469,8 @@ class MeshSelectionOpsTest {
 	}
 
 	/**
-	 * An additive box keeps a mesh's set INSTANCE when it adds nothing to it - an empty entry, or elements
-	 * the mesh already has - so a consumer keyed on the set's identity (the GPU overlay's flags) sees that
-	 * mesh as untouched.  A brush stroke passes every session mesh on every stamp.
+	 * An additive box preserves an untouched mesh's set instance so identity-keyed consumers (such as
+	 * the GPU overlay) skip it.
 	 */
 	@Test
 	fun anAdditiveBoxKeepsAnUntouchedMeshSetByIdentity() {
@@ -487,8 +486,7 @@ class MeshSelectionOpsTest {
 	}
 
 	/**
-	 * A remove keeps a mesh's set INSTANCE when it removes nothing from it: an empty entry, or elements the
-	 * mesh does not have.
+	 * A remove preserves an untouched mesh's set instance for empty or absent entries.
 	 */
 	@Test
 	fun aRemoveKeepsAnUntouchedMeshSetByIdentity() {

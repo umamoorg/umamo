@@ -15,19 +15,10 @@ import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 /**
- * Cross-import blend-binding parity: the same corpus model imported from `.cmo3` (editor forms)
- * and from its baked `.moc3` (delta rows + the grid-at-default reference re-added) must produce
- * structurally IDENTICAL BlendShapeBindings - same objects, driving parameters, keys, neutral
- * placement, and limit curves.
+ * Cross-import blend-binding parity between `.cmo3` and `.moc3`: verifies identical binding structure
+ * (objects, driving parameters, keys, neutral placement, and limit curves) and bounded form deltas.
  *
- * Form VALUES are compared under per-kind ceilings rather than exactly - float noise accumulates
- * through the delta + grid-at-default reconstruction and the canvas-space rewrite.  Measured, the
- * corpus reconstructs SUB-PIXEL (mesh <= 0.36 px, control points and rotation fields <= 3e-4), so
- * the pinned ceilings sit just above that class and reject any space or reference-frame
- * regression outright.  End-to-end geometric parity against the Umamo C++ Runtime is
- * BlendShapeOracleTest's job; this test isolates the import mapping itself.
- *
- * Gated on `cmo3.probe` + `moc3.samples` (the build defaults both); skips when absent.
+ * Gated on `cmo3.probe` and `moc3.samples`; skips when absent.
  */
 class BlendBindingParityTest {
 	@Test
@@ -137,11 +128,7 @@ class BlendBindingParityTest {
 					"maxControlPointDelta=$maxControlPointDelta maxRotationDelta=$maxRotationDelta",
 			)
 			assertTrue(meshBindingPairs + warpBindingPairs + rotationBindingPairs > 0, "$name: compared some bindings")
-			// Ceilings pinned from the first measured run: maxMeshDelta 0.352 px (Model A) / 0.204
-			// (Model C), maxControlPointDelta 1.3e-4, maxRotationDelta 2.5e-4, scalar deltas exactly
-			// 0 - the reconstruction is sub-pixel across the corpus, so the ceilings sit just above
-			// the measured float-noise class and reject any space or reference-frame regression
-			// outright.
+			// Ceilings sit just above measured corpus float noise (mesh <= 0.352 px, cp <= 1.3e-4, rot <= 2.5e-4).
 			assertTrue(maxMeshDelta <= 1f, "$name: mesh form parity ceiling (got $maxMeshDelta)")
 			assertTrue(maxScalarDelta <= 0.001f, "$name: scalar form parity ceiling (got $maxScalarDelta)")
 			assertTrue(maxControlPointDelta <= 0.001f, "$name: warp cp parity ceiling (got $maxControlPointDelta)")

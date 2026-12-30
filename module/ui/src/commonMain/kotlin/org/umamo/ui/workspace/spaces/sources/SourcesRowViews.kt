@@ -57,25 +57,22 @@ import org.umamo.ui.workspace.spaces.RowHoverPreviewState
 private const val DELETE_ART_COMMAND = "sources.deleteArt"
 
 /**
- * One row with its context menu attached, whose entries are the row's own chip's, so a mouse and a pen
- * reach the same actions.
+ * Renders one Sources row with its context menu attached.
  *
- * Whether a row has a menu follows its status, and a status can change under a live row: a drop turns an
- * unbound layer bound.  So the frame holds what has to outlive that change - the hover source, the row's
- * coordinates, and the effect that clears its drag bounds - and reads none of it: the body reads the hover,
- * so resting on a row runs the body alone.
+ * Keeps hover state, layout coordinates, and drag-bounds disposal above [SourcesRowBody] so status
+ * changes do not drop them and hover updates recompose only the body.
  *
  * @param SourcesRow           row                  The row.
  * @param Boolean              expanded             Whether the row's children are shown.
- * @param Boolean              selected             Whether the row's drawable is in the session selection.
+ * @param Boolean              selected             Whether the row's drawable is selected.
  * @param SourcesLabels        labels               The space's localized chrome.
- * @param SourcesViewState     viewState            The area's view state, which the row folds through.
+ * @param SourcesViewState     viewState            The area's view state.
  * @param Function             onSelect             Selects the given targets.
- * @param Function             onRelink             Rebinds tiles to one layer (null unbinds), retiring the tiles the accepted proposal named.
+ * @param Function             onRelink             Rebinds tiles to one layer (null unbinds), retiring the listed tiles.
  * @param RowDragController    dragController       The space's drag state.
  * @param Function             onDrop               Applies the drop on release.
- * @param Boolean              hoverPreviewsEnabled Whether the space can preview art at all, so a row reports its hover.
- * @param RowHoverPreviewState hoverPreview         The space's hover preview state the row reports into.
+ * @param Boolean              hoverPreviewsEnabled Whether hover art previews are enabled.
+ * @param RowHoverPreviewState hoverPreview         The space's hover preview state.
  */
 @Composable
 internal fun SourcesRowView(
@@ -94,11 +91,9 @@ internal fun SourcesRowView(
 	val node = row.node
 	val onToggle = { viewState.toggleFold(node.id) }
 	val interaction = remember { MutableInteractionSource() }
-	// Held as the state, never read here: a read would run the frame, and the menu's entries with it, on
-	// every hover.
+	// Pass as a State and read inside SourcesRowBody so hover updates skip the outer menu frame.
 	val hovered = interaction.collectIsHoveredAsState()
-	// Plain (non-snapshot) holder for the row's layout coordinates, so onGloballyPositioned never forces a
-	// recompose; the hover report and the drag read the live window bounds from it on demand.
+	// Plain holder avoids recomposition on onGloballyPositioned.
 	val boundsHolder = remember { RowCoordinatesHolder() }
 	// Drop this row's drag-hit-test bounds when it leaves the list, so a drop never targets a row that is gone.
 	DisposableEffect(node.id) {
@@ -271,9 +266,7 @@ private fun SourcesRowBody(
 			IconSlot(icon = visual.icon, contentDescription = statusLabel, tint = visual.tint, glyphSize = SOURCES_GLYPH_SIZE)
 		}
 		Spacer(modifier = Modifier.width(SOURCES_ICON_LABEL_GAP))
-		// The label and detail share ONE weighted slot, so the label's unused share is slack inside it and
-		// the trailing chip lands flush right on every row; a second weighted child in the outer row would
-		// leave that slack at the row's end instead.
+		// Share one weighted slot so the trailing chip stays flush right on every row.
 		Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.weight(1f)) {
 			Text(text = node.label, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
 			val detail = detailText(node.detail)

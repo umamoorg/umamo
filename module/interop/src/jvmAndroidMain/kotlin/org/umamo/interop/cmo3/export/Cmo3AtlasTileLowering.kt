@@ -32,20 +32,15 @@ internal class Cmo3AtlasTileLowering(
 	private val edited = context.edited
 
 	/**
-	 * Lowers each moved atlas tile onto its packed entry - the packing transform AND the inverse the
-	 * file composes it against.
+	 * Lowers each moved atlas tile onto its packed entry, updating both the packing transform and
+	 * its canvas inverse.
 	 *
-	 * A model image is UPRIGHT CANVAS-SPACE art, and the format states the invariant as a composition
+	 * A repack moves art on the page while leaving canvas placement unchanged, so
+	 * `atlasLocalToCanvasTransform` is recomputed to preserve the composition invariant
 	 * (docs/format/CMO3.md §6): `atlasLocalToCanvasTransform` composed with
-	 * `materialLocalToAtlasTransform` reproduces `_materialLocalToCanvasTransform`, a pure translation
-	 * every one of the corpus's model images obeys.  A repack moves art on the PAGE, never on the
-	 * CANVAS, so the canvas placement is deliberately left alone and the atlas-to-canvas half is
-	 * recomputed to hold the composition.  Writing only the packing transform would break an invariant
-	 * the official editor's own reader depends on.
-	 *
-	 * What this does NOT do is redraw the page.  When the caller has not patched the stored page
-	 * images (pagesRecomposed), they still show the art where it used to be, so a moved placement
-	 * takes [ExportNoticeReason.AtlasPageNotRecomposed]; a patched export clears it.
+	 * `materialLocalToAtlasTransform` reproduces `_materialLocalToCanvasTransform`.  When stored page
+	 * images were not recomposed (`pagesRecomposed` is false), moved tiles report
+	 * [ExportNoticeReason.AtlasPageNotRecomposed].
 	 *
 	 * @param List diffs The per-tile diffs.
 	 */
@@ -133,23 +128,18 @@ internal class Cmo3AtlasTileLowering(
 	 *
 	 * @param ModelImageEntry entry        The packed entry to move.
 	 * @param AtlasPlacement  placement    Where the art now sits on its page.
-	 * @param FloatArray      canvasAffine Where the art sits on the CANVAS, which does not move.
+	 * @param FloatArray      canvasAffine Where the art sits on the canvas, which does not move.
 	 */
 	private fun lowerAtlasEntry(entry: ModelImageEntry, placement: AtlasPlacement, canvasAffine: FloatArray) {
-		// CMO3: ModelImageEntry field materialLocalToAtlasTransform - written into the entry's EXISTING
-		// GTransform2 when it has one, so the element keeps its instance.
+		// CMO3: ModelImageEntry field materialLocalToAtlasTransform - reuse the existing GTransform2
+		// instance when present.
 		val transform = (entry.materialLocalToAtlasTransform as? GTransform2) ?: GTransform2()
 		entry.materialLocalToAtlasTransform = Cmo3PageWeb.writePacking(transform, placement)
 		editor.ensureChildSlot(entry, "ModelImageEntry", "materialLocalToAtlasTransform", "atlasLocalToCanvasTransform")
 
-		// CMO3: ModelImageEntry field atlasLocalToCanvasTransform - the other half of the composition.
-		//
-		// NOT simply the placement's inverse: the pair must compose to the art's CANVAS placement,
-		// which does not move when the art is repacked.  The full composition canvas-affine after
-		// placement-inverse serves both corpus shapes: an official file's pure-translation canvas
-		// placement reduces it to the inverse plus that origin (dropping the origin term would slide
-		// every model image to the canvas corner), and a converted graph's canvas placement carries
-		// the original packing's linear part, which a translation-only write would drop.
+		// CMO3: ModelImageEntry field atlasLocalToCanvasTransform - composed as canvasAffine after
+		// placement inverse so the pair keeps reproducing the unchanged canvas placement (preserving
+		// both an official file's translation origin and a converted graph's linear part).
 		val canvasTransform = entry.atlasLocalToCanvasTransform as? CAffine
 
 		if (canvasTransform == null) {

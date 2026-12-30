@@ -44,13 +44,10 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 /**
- * A drag-scrub under the real key ladder: Escape cancels the scrub - the field returns to its value, nothing
- * commits, and the selection that put the field on screen survives - instead of falling through to the
- * arms that would unmount the field mid-drag.
+ * Tests [NumberField] drag-scrub cancellation under the shell's modal key ladder.
  *
- * Driven with real presses and real key events because the bug lived between the two: the field claimed no
- * key, so the shell's clear-selection branch took Escape, the row left the composition, and the gesture's
- * cancel committed the draft.
+ * Uses real pointer and key events so Escape must be intercepted before the clear-selection arm unmounts the
+ * field and drops the scrub.
  */
 @OptIn(ExperimentalTestApi::class)
 class NumberFieldScrubCancelTest {
@@ -251,8 +248,8 @@ class NumberFieldScrubCancelTest {
 			mount(this, harness)
 			val field = onNodeWithTag(FIELD_TAG).fetchSemanticsNode().boundsInRoot
 
-			// Three strokes with a frame between: the chevron composes on hover, is pressed, then goes with
-			// the hover - the sequence that strands focus on a focusable chevron.
+			// Three frames: hover composes the chevron, press activates it, then unhover removes it.
+			// A focusable chevron would strand focus after disappearing.
 			onNodeWithTag(ROOT_TAG).performMouseInput {
 				advanceEventTime(GESTURE_GAP_MILLIS)
 				moveTo(Offset(field.right - CHEVRON_INSET_PX, field.center.y))
@@ -276,8 +273,7 @@ class NumberFieldScrubCancelTest {
 		}
 
 	/**
-	 * Mounts a scrubbable field under a root that behaves like the shell's keyboard root: focused, carrying
-	 * the real modal ladder over the harness's state.
+	 * Mounts a scrubbable field under a focused root carrying the real modal key ladder.
 	 *
 	 * @param ComposeUiTest test    The running UI test.
 	 * @param Harness       harness The state this case shares with its composition.
@@ -286,8 +282,7 @@ class NumberFieldScrubCancelTest {
 		test.setContent {
 			UmamoTheme {
 				CompositionLocalProvider(LocalScrubCancel provides harness.scrubCancel) {
-					// The shell's root takes focus on open; performKeyInput delivers to the focused node and
-					// focuses nothing itself.
+					// Take focus on open because performKeyInput delivers only to the focused node.
 					LaunchedEffect(Unit) {
 						harness.rootFocus.requestFocus()
 					}

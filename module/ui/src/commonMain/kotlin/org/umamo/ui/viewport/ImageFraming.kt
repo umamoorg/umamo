@@ -55,10 +55,10 @@ enum class ImageBackground {
  *
  * @property ImageRegion     region        The part of the world to frame.
  * @property Float           scalePercent  The size relative to the region's own: the area's pixels for View,
- *   one pixel per world unit for Canvas and Content.  100 is 1:1.
+ *                                         one pixel per world unit for Canvas and Content.  100 is 1:1.
  * @property ImageBackground background    What the puppet is drawn over.
  * @property String          solidColorHex The Solid background's color as canonical "#AARRGGBB", kept while
- *   another background is chosen so switching back finds it again.
+ *                                         another background is chosen so switching back finds it again.
  */
 data class ImageExportOptions(
 	val region: ImageRegion,
@@ -67,7 +67,7 @@ data class ImageExportOptions(
 	val solidColorHex: String,
 ) {
 	companion object {
-		/** A transparent, tightly cropped capture of the posed puppet at 1:1: the image most often wanted. */
+		/** A transparent, tightly cropped capture of the posed puppet at 1:1. */
 		val Default: ImageExportOptions = ImageExportOptions(ImageRegion.Content, 100f, ImageBackground.Transparent, "#FFFFFFFF")
 	}
 }

@@ -33,10 +33,8 @@ import kotlin.test.assertSame
 import kotlin.test.assertTrue
 
 /**
- * Pins Edit mode on a warp's lattice through the 2D overlay itself: points, grid lines, and whole cells select with
- * the mesh kit's gestures; a drag previews the cage alone - no model reaches the renderer, so the art holds still -
- * and lands as one reshape step that keeps the warp's children in place; and every other write (the strip's rerun,
- * a slide along a grid line, Shift+S, a typed median) lands the same way.
+ * Tests Edit mode on a warp's lattice through the 2D overlay, covering selection, cage-only drag previews,
+ * reshape commits, slides, snaps, and typed medians.
  *
  * The lattice rig's body warp spans world x 0..40 and z -40..0: points 0 (0, 0), 1 (40, 0), 2 (0, -40), and
  * 3 (40, -40), one cell between them; the head warp sits inside it.

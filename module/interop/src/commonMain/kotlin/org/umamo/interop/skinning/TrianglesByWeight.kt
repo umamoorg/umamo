@@ -24,7 +24,7 @@ class TrianglesByWeight(val owner: IntArray, val tiedTriangles: Int)
  * @param IntArray triangles      The triangles, three vertex indices each.
  * @param Int      influenceCount The influences, listed root first.
  * @param Function weightOf       The weight a vertex (first argument) gives an influence (second), or NaN when the vertex
- *   is not weighted to it.
+ *                                is not weighted to it.
  * @return TrianglesByWeight Each triangle's influence, and how many tied.
  */
 fun trianglesByWeight(triangles: IntArray, influenceCount: Int, weightOf: (Int, Int) -> Float): TrianglesByWeight {

@@ -26,27 +26,22 @@ import org.umamo.ui.theme.LocalUmamoShapes
 import org.umamo.ui.theme.UmamoIcon
 
 /**
- * A [DropdownChip] over a stay-open panel of arbitrary content: only an outside click or Esc dismisses
- * it, so several controls can be driven in one visit.  That is why this is a raw [Popup] rather than the
- * kit [org.umamo.ui.kit.menu.Menu], which dismisses per click.
- *
- * Leave [expanded] null and the chip owns its open state; hoist it with [onExpandedChange] when the caller
- * has to force the panel shut.
+ * A [DropdownChip] over a stay-open [Popup] panel dismissed only by an outside click or Escape, so
+ * multiple controls can be changed in one visit.  Leave [expanded] null for chip-owned state, or hoist
+ * it with [onExpandedChange] when the caller must close the panel programmatically.
  *
  * @param String            contentDescription The accessible label for the chip (the face is icon-only).
  * @param Modifier          modifier           The layout modifier.
- * @param UmamoIcon         icon               The chip's leading glyph, or null for a chevron-only face.
+ * @param UmamoIcon?        icon               The chip's leading glyph, or null for a chevron-only face.
  * @param Boolean?          expanded           The open state when hoisted; null to let the chip own it.
  * @param Function?         onExpandedChange   Open-state sink, required when [expanded] is hoisted.
- * @param Boolean           enabled            When false the chip dims and clicks are inert.
+ * @param Boolean           enabled            When false, the chip dims and ignores clicks.
  * @param DropdownChipStyle style              The face's role: Header chrome by default, Compact for a list row.
  * @param Color?            iconTint           A status color for the glyph at rest, or null for the chip's own content color.
- * @param ChipToggle?       iconToggle         A toggle riding on the glyph, splitting the face into the glyph's own button and the
- *   chevron that opens the panel (see [ChipToggle]).
+ * @param ChipToggle?       iconToggle         A toggle splitting the face into the glyph button and the chevron (see [ChipToggle]).
  * @param UmamoIcon?        valueIcon          A glyph beside the chevron showing the panel's current value, or null for none.
  * @param Color?            valueIconTint      A status color for the value glyph at rest, or null for the chip's own content color.
- * @param Dp?               panelMinWidth      The narrowest the panel's content may be, or null for no floor; the panel
- *   hugs its widest row above it (see [PopupPanel]).
+ * @param Dp?               panelMinWidth      The minimum width of the panel's content, or null for no floor (see [PopupPanel]).
  * @param Function          content            The panel's rows.
  */
 @Composable
@@ -92,22 +87,17 @@ fun PopupChip(
 }
 
 /**
- * The stay-open panel a [PopupChip] drops: a raw [Popup] below its anchor, styled like the kit
- * [org.umamo.ui.kit.menu.Menu] but dismissed only by an outside click or Esc.  Usable on its own inside a
- * [DropdownChip] slot, for a chip that shows a Menu on one visit and a panel on the next.
+ * A stay-open [Popup] panel below its anchor, dismissed only by an outside click or Escape.  Provides
+ * [LocalPopupDismissOwned] so nested menus and chips yield focus and dismissal to this popup.
  *
- * The panel provides [LocalPopupDismissOwned], so a [org.umamo.ui.kit.menu.Menu] or nested chip composed inside the content
- * yields the dismiss to this popup instead of fighting it for focus.
- *
- * @param Function onDismissRequest Called on an outside click or Esc.
- * @param Dp?      minContentWidth  The narrowest the column may be, or null for no floor; the panel otherwise
- *   hugs its widest row, so a label that needs more still widens it rather than being cut.
+ * @param Function onDismissRequest Called on an outside click or Escape.
+ * @param Dp?      minContentWidth  The minimum column width, or null to hug the widest row.
  * @param Function content          The panel's rows.
  */
 @Composable
 fun PopupPanel(onDismissRequest: () -> Unit, minContentWidth: Dp? = null, content: @Composable ColumnScope.() -> Unit) {
 	val colors = LocalUmamoColors.current
-	// The floor raises the minimum the intrinsic width is then coerced into, so the column is the wider of the two.
+	// Coerce the intrinsic max width up to the minimum floor when specified.
 	val widthModifier =
 		if (minContentWidth != null) {
 			Modifier.widthIn(min = minContentWidth).width(IntrinsicSize.Max)

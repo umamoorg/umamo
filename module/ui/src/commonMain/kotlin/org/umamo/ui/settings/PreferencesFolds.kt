@@ -78,10 +78,9 @@ internal enum class PreferencesSection(val id: String, val title: StringResource
 internal fun keybindingFoldId(category: KeymapCategory): String = "keybindings.${category.id}"
 
 /**
- * Which preferences cards are folded, bound write-through to [PreferencesSettings.COLLAPSED_SECTIONS_KEY]: a toggle
- * persists at once, like every other preferences change, so the folds survive closing the window and the app.
+ * Collapsible preferences card fold state, persisted write-through to [PreferencesSettings.COLLAPSED_SECTIONS_KEY].
  *
- * @param Settings settings The settings the folds are read from and written to.
+ * @param Settings settings The settings backing fold persistence.
  */
 @Stable
 internal class PreferencesFolds(private val settings: Settings) {

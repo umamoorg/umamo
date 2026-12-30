@@ -34,14 +34,11 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 /**
- * Pins that the renderer's position store layout follows a glued model through every structural edit: after any
- * [PuppetRenderer.updateModel], each glue mesh is uploaded with the weld attributes and store region
- * [planPositionStoreLayout] gives the edited model, the store fits that layout, and nothing else is re-uploaded.
- * The oracle is the plan itself: what a fresh upload of the edited model would produce.
+ * Verifies that position store layout and glue weld attributes stay aligned with
+ * [planPositionStoreLayout] across structural model updates without unnecessary re-uploads.
  *
- * The fixture is an index-less anchor (a weld partner that draws nothing) and a welded quad whose left
- * edge is pulled fully onto the anchor's right edge, the pair the structure tests use.  Every position
- * array is fresh per model, so a mesh is identified by the array it was uploaded from.
+ * Uses an index-less anchor paired with a welded quad whose left edge pulls onto the anchor's right
+ * edge.  Each model allocates fresh position arrays so meshes can be identified by reference.
  */
 class GlueResidencyTest {
 	private val paramA = ParameterId("A")
@@ -217,7 +214,7 @@ class GlueResidencyTest {
 	 *
 	 * @param PuppetModel source The model.
 	 * @return Triple<RecordingRenderDevice, PuppetRenderer, RecordedTarget> The device, the renderer, and
-	 *   its target.
+	 *                                                                       its target.
 	 */
 	private fun rendered(source: PuppetModel): Triple<RecordingRenderDevice, PuppetRenderer, RecordedTarget> {
 		val device = RecordingRenderDevice()

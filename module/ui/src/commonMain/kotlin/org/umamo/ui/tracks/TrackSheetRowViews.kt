@@ -91,7 +91,7 @@ internal fun TrackSheetRow(
 ) {
 	val colors = LocalUmamoColors.current
 	val toneBackground = toneBackgroundOf(line.row.tone)
-	// A collapsed GROUP summarizes its whole subtree, so folding a rig away still shows where its keys are.
+	// Collapsed groups summarize their subtree's marks.
 	val marks = remember(line.row, line.expandable, line.expanded) { shownMarks(line) }
 	Row(modifier = Modifier.fillMaxWidth().height(TRACK_ROW_HEIGHT), verticalAlignment = Alignment.CenterVertically) {
 		TrackRowLabel(
@@ -150,12 +150,9 @@ private fun TrackRowLabel(
 ) {
 	val colors = LocalUmamoColors.current
 	val typography = LocalUmamoTypography.current
-	// Only wrap a name in a tooltip when it is ACTUALLY clipped: a tooltip that repeats text already fully
-	// on screen is noise, and Tooltip treats a blank label as "no tooltip".
+	// Only attach a tooltip when the label is actually truncated.
 	var nameTruncated by remember(line.row.key) { mutableStateOf(false) }
-	// Built ONCE per composition, not on the pointer event: the labels are localized through
-	// stringResource, which only runs while composing.  An empty list means this row has nothing to
-	// offer, so no gesture is attached at all rather than a blank popup opening on right-click.
+	// Build menu items during composition because stringResource cannot run inside a pointer callback.
 	val items = menuItems?.invoke(line.row).orEmpty()
 	var menuOpen by remember(line.row.key) { mutableStateOf(false) }
 	var menuOffset by remember(line.row.key) { mutableStateOf(IntOffset.Zero) }
@@ -236,8 +233,7 @@ private fun TrackRowLabel(
 @Composable
 private fun ExpandChevron(expanded: Boolean, onClick: () -> Unit) {
 	val colors = LocalUmamoColors.current
-	// NOT focusable: a row can be disposed by the very edit its chevron is next to, and a disposed focus
-	// owner leaves Compose with none, killing every keyboard shortcut.
+	// Keep non-focusable so disposing a row next to its chevron does not strand Compose with no focus owner.
 	val toggleGesture =
 		Modifier.pointerInput(onClick) {
 			awaitEachGesture {

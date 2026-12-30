@@ -10,12 +10,11 @@ import org.umamo.ui.theme.LocalUmamoIcons
 import kotlin.math.roundToInt
 
 /**
- * One target an Alt click found under the cursor: a drawable whose art is there, or a deformer whose drawn lattice
- * or bone is.  The overlap picker lists these, and a surface's Alt stack is built from them.
+ * A target found under the cursor by an Alt click, listed in the overlap picker.
  *
- * @property SelectionTarget target     What a pick of this row selects.
- * @property Float           centrality How unambiguously the click meant a drawable's art ([PickCandidate.centrality]);
- *   unused for a deformer, which a click takes first whenever it lands on one.
+ * @property SelectionTarget target     What picking this row selects.
+ * @property Float           centrality How unambiguously the click hit a drawable's art ([PickCandidate.centrality]);
+ *                                      unused for deformers.
  */
 class ObjectPickCandidate(
 	val target: SelectionTarget,
@@ -31,10 +30,7 @@ internal fun List<PickCandidate>.asObjectPickCandidates(): List<ObjectPickCandid
 	map { candidate -> ObjectPickCandidate(SelectionTarget.Drawable(candidate.id), candidate.centrality) }
 
 /**
- * The overlap-picker popup's state: where to anchor it, the candidate rows, the pre-highlighted row,
- * and the requesting surface's pick action (an Alt click replaces the object selection; Alt+Q switches
- * what is edited or posed) - the popup itself is mode-agnostic.  Hosted by whichever space
- * mounts the popup (the 2D viewport and the UV editor each own one), area-local like the anchor.
+ * The overlap-picker popup's state: area-local anchor, candidate rows, default highlight, and pick callback.
  */
 internal data class OverlapState(
 	val anchor: IntOffset,
@@ -44,10 +40,8 @@ internal data class OverlapState(
 )
 
 /**
- * Builds the overlap-popup state from a hit at [position] with [candidates], in the stack's order, pre-highlighting
- * what a plain click there would take: the first deformer when the stack has one, else the highest-centrality
- * drawable.  The name and thumbnail lookups are pure model/texture reads, so any area kind may call this - a
- * UV-editor area included.
+ * Builds overlap-popup state from [candidates] at [position], pre-highlighting the first deformer or
+ * else the highest-centrality drawable.
  *
  * @param PuppetViewportService     service    The service that supplies the drawable names and (cached) thumbnails.
  * @param PuppetModel               model      The model the deformer names and parts are read from.
@@ -80,9 +74,7 @@ internal fun overlapStateFrom(
 }
 
 /**
- * One row of the popup for [target]: "Name (Part)" - what the rigger named it plus the part that owns it,
- * since that is what they recognize on a crowded stack.  A nameless entity falls back to its stable id, and
- * one with no part (or a part with no name) drops the parenthetical.
+ * Formats one popup row for [target] as "Name (Part)", falling back to the stable id when unnamed.
  *
  * @param PuppetViewportService service The service that supplies the drawable names and thumbnails.
  * @param PuppetModel           model   The model the deformer names and parts are read from.

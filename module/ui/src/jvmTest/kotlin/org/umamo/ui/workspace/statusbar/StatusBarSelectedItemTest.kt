@@ -34,17 +34,23 @@ import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 /**
- * The status strip's selected-item zone names what is selected as the session selects it: the active object where
- * whole objects are selected, a posed bone included, and nothing for a lattice whose points are all unselected.
+ * Verifies the status bar's selected-item zone for posed bones and unselected lattices.
  */
 @OptIn(ExperimentalTestApi::class)
 class StatusBarSelectedItemTest {
-	/** How many text nodes on the strip read exactly [name]. */
+	/**
+	 * Counts text nodes on the strip matching [name] verbatim.
+	 *
+	 * @param String name The exact text to match.
+	 * @return Int The matching node count.
+	 */
 	private fun ComposeUiTest.namedCount(name: String): Int = onAllNodesWithText(name, useUnmergedTree = true).fetchSemanticsNodes().size
 
 	/**
-	 * Composes the strip over a rig session with [target] selected and active, with no commands registered so the
-	 * hint zone is empty.
+	 * Composes the status strip over a rig session with [target] selected and active.
+	 *
+	 * @param SelectionTarget target The item to select and make active.
+	 * @return EditorSession The mounted session.
 	 */
 	private fun ComposeUiTest.composeStripOver(target: SelectionTarget): EditorSession =
 		latticeRigSession(listOf(target)).also { session ->

@@ -20,19 +20,12 @@ import org.umamo.runtime.model.canvasCenterWorldOriginZ
 import org.umamo.runtime.model.deriveRenderRoot
 
 /**
- * Maps a parsed CMO3 model graph (`:format`) into the concrete [PuppetModel] (`:runtime`).
+ * Orchestrates conversion of a parsed CMO3 model graph (`:format`) into a runtime [PuppetModel].
  *
- * This is the boundary that keeps CMO3's serialization quirks out of the deformation core.  The
- * raw graph is loosely typed (object fields are `Any?` holding already-resolved instances) and its
- * structure is encoded as GUID strings (`targetDeformerGuid`, `parentGuid`, `clipGuidList`), not
- * object links.  So mapping is two passes: (1) index every source by its GUID uuid → runtime id;
- * (2) build the runtime entities, resolving each cross-reference through those indices.
- *
- * This object is only the orchestrator.  The first pass is [Cmo3ImportContext]; the second sits in
- * per-concern producers beside it - [importParameters], [importParameterLinks], [importParameterTree],
- * [importParts], [importDeformers], [importDrawables], [importGlues], and [importRootChildren] - each
- * reading that one immutable context.  The skinning lift ([liftSkinningChains]) runs over the finished puppet
- * when a caller asks for it.
+ * Pass 1 ([Cmo3ImportContext]) indexes every source by GUID uuid to runtime id.  Pass 2 runs the
+ * per-category importers ([importParameters], [importParameterLinks], [importParameterTree],
+ * [importParts], [importDeformers], [importDrawables], [importGlues], [importRootChildren]) against
+ * that context.  When requested, [liftSkinningChains] runs on the finished puppet.
  *
  * @see <a href="https://docs.umamo.org/format/CMO3.md">CMO3.md §3 Model object graph</a>
  */
@@ -42,10 +35,10 @@ object Cmo3Import {
 	 *
 	 * @param CModelSource modelSource     The parsed model root.
 	 * @param Boolean      compactChannels Whether to run the post-import channel compaction (on by default).
-	 *   Off imports the fanned-out tracks verbatim, which is the reference an equivalence test diffs
-	 *   against and the switch to flip when bisecting a suspected compaction fault.
+	 *                                     Off imports the fanned-out tracks verbatim, which is the reference an equivalence test diffs
+	 *                                     against and the switch to flip when bisecting a suspected compaction fault.
 	 * @param Boolean      liftSkinning    Whether to merge each skinning chain into one drawable with bone weights; see
-	 *   [importModelSource].
+	 *                                     [importModelSource].
 	 * @return PuppetModel The concrete runtime puppet.
 	 */
 	fun fromModelSource(modelSource: CModelSource, compactChannels: Boolean = true, liftSkinning: Boolean = false): PuppetModel =
@@ -60,9 +53,9 @@ object Cmo3Import {
 	 * @param CModelSource modelSource     The parsed model root.
 	 * @param Boolean      compactChannels Whether to run the post-import channel compaction; see [fromModelSource].
 	 * @param Boolean      liftSkinning    Whether to merge each chain the editor's Skinning command left (segment meshes
-	 *   welded by glue, docs/format/CMO3.md §3 Skinning Chains) into one drawable with bone weights.  Off imports the
-	 *   segments and their glue as the file stores them, which the result holds either way, beside the records of
-	 *   what was merged: an export writes a session's skins back onto them.
+	 *                                     welded by glue, docs/format/CMO3.md §3 Skinning Chains) into one drawable with bone weights.  Off imports the
+	 *                                     segments and their glue as the file stores them, which the result holds either way, beside the records of
+	 *                                     what was merged: an export writes a session's skins back onto them.
 	 * @return Cmo3ImportedDocument The puppet plus the atlas ingest it carries, and what the lift did when asked.
 	 */
 	fun importModelSource(modelSource: CModelSource, compactChannels: Boolean = true, liftSkinning: Boolean = false): Cmo3ImportedDocument {
@@ -85,26 +78,15 @@ object Cmo3Import {
 		val glues = importGlues(context)
 		val rootChildren = importRootChildren(context, parts, drawables)
 
-		// CMO3: CModelSource.canvas -> CImageCanvas fields pixelWidth / pixelHeight - the document canvas
-		// size.  A drawable's canvas mesh (DrawableMesh.positions) lives in this canvas px space (Y down, the
-		// canvas rect spanning [0, width] x [0, height]; art may overhang it); the deform eval NEGATES Y into
-		// world space.
-		// A model without a canvas keeps the (0, 0) defaults.
+		// CMO3: CModelSource.canvas -> CImageCanvas fields pixelWidth / pixelHeight.  Drawable meshes
+		// live in canvas pixel space (Y down); deform eval negates Y into world space.
 		val canvas = modelSource.canvas as? CImageCanvas
 		val canvasWidth = (canvas?.pixelWidth ?: 0).toFloat()
 		val canvasHeight = (canvas?.pixelHeight ?: 0).toFloat()
 
-		// The world origin is the CANVAS CENTER - the same origin a MOC3 export computes for CanvasInfo
-		// (MOC3 §5.3 originX/originY = canvasWidth/2, canvasHeight/2 across the whole corpus).  It is NOT
-		// CModelSource.modelInfo's CModelInfo.originInPixels: that CPoint sits at its (0, 0) default in
-		// every corpus model, so reading it collapses both axis lines onto the canvas corner.  The center
-		// is canvas-space, so its y negates into world space like every vertex (a positive canvas y stored
-		// raw would float a full canvas above the art - the "X axis above the head" bug).  The viewport
-		// axes cross here and snap.cursorToWorldOrigin lands here.  canvasCenterWorldOriginX / Z are the one
-		// definition of that center, shared with the CMO3 export's check for an origin it cannot store.
-
-		// Draw order is a pure derivation of the org tree + the parts' draw-order group flags / values, so
-		// the renderer's render-order tree is computed, never a parallel source of truth that can drift.
+		// World origin is the canvas center, matching MOC3 CanvasInfo (§5.3).  CModelInfo.originInPixels
+		// stays at (0, 0) in corpus models and is ignored.  Draw order derives from the org tree and
+		// part draw-order groups.
 		val model =
 			PuppetModel(
 				parameters = parameters,

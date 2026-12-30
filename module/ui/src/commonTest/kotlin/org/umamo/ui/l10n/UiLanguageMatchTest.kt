@@ -38,10 +38,7 @@ class UiLanguageMatchTest {
 		assertEquals("en", matchUiLanguage(listOf("de-DE", "es"), shipped))
 	}
 
-	/**
-	 * Every Chinese tag lands on the catalog of its script: the region catalogs are the only Chinese ones, so a
-	 * script-only tag, a foreign region, a parent region, and the bare language all take the script fallback.
-	 */
+	/** Chinese tags resolve to their script's region catalog when no exact match exists. */
 	@Test
 	fun chineseTagsFindTheirScriptsCatalog() {
 		for (simplifiedTag in listOf("zh-CN", "zh_cn", "zh-Hans", "zh-Hans-US", "zh-SG", "zh-MY", "zh", "zh-US")) {
@@ -53,10 +50,7 @@ class UiLanguageMatchTest {
 		}
 	}
 
-	/**
-	 * The script fallback is the last candidate for its tag, and it never crosses scripts: Traditional with no
-	 * Traditional catalog moves on to the next preferred language rather than taking Simplified.
-	 */
+	/** The script fallback never crosses between Simplified and Traditional catalogs. */
 	@Test
 	fun theScriptFallbackNeverCrossesScripts() {
 		assertEquals("zh-TW", matchUiLanguage(listOf("zh-Hant-HK", "ja-JP"), shipped))

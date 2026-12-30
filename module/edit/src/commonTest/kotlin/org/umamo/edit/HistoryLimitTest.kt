@@ -12,10 +12,7 @@ import kotlin.test.assertSame
 import kotlin.test.assertTrue
 
 /**
- * Verifies the retained-undo-step cap: that pushing past it drops the oldest steps while keeping the
- * cursor on the live one, that a degenerate cap still retains a usable stack, and that reassigning the
- * cap at runtime (what the History Steps preference does) trims immediately without ever discarding the
- * live step or a reachable redo branch.
+ * Verifies retained-undo-step capping, minimum clamping, and runtime cap resizing.
  */
 class HistoryLimitTest {
 	private val part = Part(PartId("a"), "A", children = emptyList())
@@ -88,10 +85,7 @@ class HistoryLimitTest {
 		assertEquals(1, history.steps.size)
 	}
 
-	/**
-	 * Lowering the cap trims the stack there and then - the preference frees memory without waiting for the
-	 * next edit - while the live step itself is untouched.
-	 */
+	/** Lowering the cap trims immediately without moving the live step. */
 	@Test
 	fun loweringTheCapTrimsImmediately() {
 		val history = History(snapshot("seed"), 100)
@@ -107,8 +101,7 @@ class HistoryLimitTest {
 	}
 
 	/**
-	 * With the cursor mid-history the trim stops at the live step: the current state and every reachable
-	 * redo step survive, so the stack may legitimately still exceed the cap until later pushes shed it.
+	 * With the cursor mid-history, trimming stops at the live step so reachable redo steps survive.
 	 */
 	@Test
 	fun loweringTheCapNeverTrimsPastTheLiveStep() {
@@ -151,10 +144,7 @@ class HistoryLimitTest {
 		assertEquals(10, history.steps.size)
 	}
 
-	/**
-	 * The session's cap - the property the preference writes - trims the stack and republishes the derived
-	 * state, so the history panel drops the same rows and canUndo reflects the shortened stack.
-	 */
+	/** Setting the session cap trims the stack and republishes the history view. */
 	@Test
 	fun sessionCapTrimsAndRepublishesTheHistoryView() {
 		val session = EditorSession(model("A"))

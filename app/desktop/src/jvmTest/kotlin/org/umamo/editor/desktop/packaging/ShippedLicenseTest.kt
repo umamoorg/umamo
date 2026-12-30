@@ -6,12 +6,8 @@ import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 /**
- * Holds the license to where it ships: inside the app image, so the archive and every installer made from the image
- * carry the GPL's text, and never as an installer page to agree to - the plugin's licenseFile would put an
- * Agree/Disagree dialog on the DMG, and `--license-file` in packageWindowsMsi an "I accept" page in the MSI - since
- * the GPL asks no one to accept it to run the program.  The DEB and RPM tasks pass `--license-file` on purpose: there
- * it installs the copyright file and asks nothing.  The release workflow checks the built image for the file, and
- * the macOS install test fails on a DMG that stops to ask.
+ * Verifies that `LICENSE` ships inside the app image and that neither the DMG nor the MSI prompts
+ * the user to accept it.  DEB and RPM pass `--license-file` only to install copyright metadata.
  */
 class ShippedLicenseTest {
 	/** Gradle runs a module's tests from the module directory, which is what these paths are relative to. */

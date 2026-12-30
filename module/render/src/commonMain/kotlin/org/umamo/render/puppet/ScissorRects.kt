@@ -5,18 +5,15 @@ import org.umamo.render.device.WorldToNdc
 import kotlin.math.ceil
 import kotlin.math.floor
 
-// Padding (in ON-SCREEN pixels, scaled to framebuffer pixels by the pixel scale handed to scissorRectOf)
-// added around a composite layer's conservative bounds before it becomes a scissor rect - a small guard so
-// bilinear atlas sampling at the mesh edge and float rounding in the world->pixel map can never clip a
-// fringe pixel the un-scissored path would keep.
+// On-screen pixel padding around composite layer bounds (scaled by pixelScale) so bilinear sampling
+// and float rounding at mesh edges cannot clip fringe pixels.
 private const val SCISSOR_PAD_PX = 2
 
 /**
  * Maps world bounds to a padded, viewport-clamped scissor rectangle (top-left-origin pixels),
  * or null when the bounds land entirely off the viewport.
  *
- * Backend-neutral - it decides WHERE a layer's work is confined, in pixels, and nothing about how a
- * backend applies a scissor.
+ * Backend-neutral: decides where a layer's work is confined without referencing a backend.
  *
  * @param PosedAabb  bounds         The world-space bounds.
  * @param WorldToNdc affine         The camera affine.
@@ -41,17 +38,13 @@ internal fun scissorRectOf(
 	// NDC +Y is up; top-left-origin rows count down from the top.
 	val pixelTop = (0.5f - maxOf(ndcYa, ndcYb) * 0.5f) * viewportHeight
 	val pixelBottom = (0.5f - minOf(ndcYa, ndcYb) * 0.5f) * viewportHeight
-	// The fringe guard is a constant ON-SCREEN size, so it scales with the supersample factor, or a
-	// 1x-sufficient pad under-covers the fringe at 2x+ and clips an edge texel.
+	// Keep the fringe guard constant in on-screen pixels across supersample factors.
 	val pad = SCISSOR_PAD_PX * pixelScale
 	val viewportWidthF = viewportWidth.toFloat()
 	val viewportHeightF = viewportHeight.toFloat()
-	// Pad and clamp in FLOAT space before the Int conversion.  A warp-extrapolated vertex can push a
-	// pixel edge far past Int range; Float.toInt() would then saturate and the -/+ pad would wrap via
-	// unchecked Int overflow to the WRONG end of the clamp, vanishing the layer instead of covering
-	// the viewport.  Float coerceIn clamps ±Infinity correctly; a NaN edge never reaches here
-	// (deformedWorldBounds publishes no bound for a non-finite vertex, so render() keeps the full
-	// viewport path).
+	// Pad and clamp in float space before converting to Int so warp-extrapolated vertices past Int
+	// range cannot saturate and wrap across the viewport on pad arithmetic.  NaN edges are filtered
+	// earlier by deformedWorldBounds.
 	val left = (floor(pixelLeft) - pad).coerceIn(0f, viewportWidthF).toInt()
 	val right = (ceil(pixelRight) + pad).coerceIn(0f, viewportWidthF).toInt()
 	val top = (floor(pixelTop) - pad).coerceIn(0f, viewportHeightF).toInt()

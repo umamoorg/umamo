@@ -29,9 +29,7 @@ import kotlin.test.assertTrue
 private const val TARGET_TAG = "box-gesture"
 
 /**
- * The box gesture's rules under real pointer input, over a surface that only records what the flow asked
- * of it: what starts a box, what lands or abandons it, what a click and a right-click do armed and not,
- * and what reaches the surface with no box in flight.
+ * Tests [BoxGestureFlow] under real pointer input using a recording surface.
  */
 @OptIn(ExperimentalTestApi::class)
 class BoxGestureFlowTest {
@@ -152,7 +150,7 @@ class BoxGestureFlowTest {
 			assertEquals(listOf("Press", "Move", "Release"), consumed.distinct())
 		}
 
-	/** Shift at the RELEASE makes the landing additive, whatever was held at the press. */
+	/** Shift at release makes the landing additive, regardless of press state. */
 	@Test
 	fun shiftAtTheReleaseLandsAdditively() =
 		runComposeUiTest {
@@ -234,7 +232,7 @@ class BoxGestureFlowTest {
 			assertEquals(2, consumed.count { type -> type == "Press" }, "the primary press and the right-click are both the flow's")
 		}
 
-	/** Armed, the mid-drag right-click abandons AND disarms. */
+	/** Armed, a mid-drag right-click abandons and disarms. */
 	@Test
 	fun aRightClickMidArmedDragAbandonsAndDisarms() =
 		runComposeUiTest {
@@ -340,9 +338,8 @@ class BoxGestureFlowTest {
 		}
 
 	/**
-	 * A pointer loop whose node leaves composition under a pressed pointer gets a synthetic release that
-	 * arrives already consumed; the flow abandons the box on it rather than landing a band the user never
-	 * let go of.
+	 * Unmounting mid-drag delivers a synthetic already-consumed release; the flow abandons the box
+	 * instead of landing it.
 	 */
 	@Test
 	fun unmountingMidDragAbandons() =

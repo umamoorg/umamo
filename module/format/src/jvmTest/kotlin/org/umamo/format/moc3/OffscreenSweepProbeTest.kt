@@ -90,7 +90,7 @@ class OffscreenSweepProbeTest {
 				}
 			println("  CountInfo diffs at fields $diffs real=${diffs.map { realCount[it] }} ours=${diffs.map { ourCount[it] }}")
 			println("  countInfo[0..22]=${realCount.take(23)}")
-			// Color-table presence (the falsified MocSectionsTest invariant).
+			// Color-table presence (empty on mesh-less models).
 			println("  colorSections present: ${(108..113).map { model.section(it)?.size ?: 0 }}")
 
 			// Render-order groups for the 84/85 analysis.
@@ -98,9 +98,8 @@ class OffscreenSweepProbeTest {
 				println("  group[$groupIndex] children=${group.children.map { child -> "k${child.kind}:i${child.index}:g${child.groupIndex}" }}")
 			}
 
-			// Drawable-level extraction for the PartClipping bake: constant flags (culling bit) and a
-			// full section-size map to locate where a drawable's EXTENDED blend (screen/out) lands -
-			// the legacy 2-bit flag field cannot express it.
+			// Drawable-level extraction for the PartClipping bake: constant flags and section sizes
+			// to locate where a drawable's extended blend mode (screen/out) is stored.
 			if ("PartClipping" in file.name) {
 				for ((drawableIndex, mesh) in doc.artMeshes.withIndex()) {
 					println(

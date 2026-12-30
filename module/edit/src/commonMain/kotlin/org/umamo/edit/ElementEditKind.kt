@@ -1,9 +1,7 @@
 package org.umamo.edit
 
 /**
- * What reshaped a set of points in one step, which names the step in the history: one of the modal operators, or To
- * Shape, the one-shot wrap of the selection onto a cylinder or a sphere.  The mesh, rest-lattice, and posed-lattice
- * changes all read it, so every way of moving points is labelled through one rule.
+ * History label category for operations that reshape points (modal operators and To Shape).
  */
 enum class ElementEditKind {
 	Grab,
@@ -14,8 +12,7 @@ enum class ElementEditKind {
 }
 
 /**
- * The edit kind a finished modal operator files its step under.  The two that scale an envelope reshape no points, so
- * their steps are named for the envelope instead, and here they read as the Scale they are.
+ * The [ElementEditKind] a finished modal operator records under.  Envelope-scaling operators map to [ElementEditKind.Scale].
  */
 val MeshOperatorKind.editKind: ElementEditKind
 	get() =

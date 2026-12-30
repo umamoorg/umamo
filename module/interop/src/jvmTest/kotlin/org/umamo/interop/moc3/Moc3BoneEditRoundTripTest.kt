@@ -22,12 +22,8 @@ import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 /**
- * A bone edited in Umamo survives a MOC3 export: a pivot written onto a key it has, and a key added to an axis it
- * has, read back from the written file.  The MOC3 lowering rebuilds every keyform from the model, so an edited bone
- * takes the path an imported one does; this pins the values through it.
- *
- * Angles and scales pass through as stored, so they are held to a float-noise tolerance.  An origin is converted to
- * the MOC3's spaces and back, so it is held to a looser one.
+ * Verifies that bone edits (pivot changes, inserted keys, and newly created child bones) survive a
+ * MOC3 export and re-import round trip.
  */
 class Moc3BoneEditRoundTripTest {
 	private val samplesDir: File? = System.getProperty("moc3.samples")?.let(::File)?.takeIf { it.isDirectory }

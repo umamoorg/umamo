@@ -11,9 +11,8 @@ import kotlin.test.assertSame
 import kotlin.test.assertTrue
 
 /**
- * Pins what an area's overlay state asks the renderer for: every effective flag under the master, the grid
- * geometry it is handed (its own over the application's), no axes and no wireframe for a UV editor, and
- * everything shown on the application's grid when there is no area state at all.
+ * Verifies [areaOverlaysFor]: effective frame flags under the master toggle, area grid overrides,
+ * UV-editor exclusions, and default behavior when no area state is present.
  */
 class AreaOverlaysTest {
 	/** The application's grid the tests hand the area. */
@@ -134,8 +133,8 @@ class AreaOverlaysTest {
 	}
 
 	/**
-	 * Every setting changes what the renderer is asked for, but the two overlays Compose draws over the frame.  The mapping
-	 * is written by hand, so this is what finds a setting it leaves out.
+	 * Every setting except the two Compose-drawn overlays changes the frame flags.
+	 * Guards the hand-written mapping against omitted settings.
 	 */
 	@Test
 	fun everySettingReachesTheFrame() {

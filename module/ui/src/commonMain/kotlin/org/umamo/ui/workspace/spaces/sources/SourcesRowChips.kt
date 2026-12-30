@@ -20,18 +20,15 @@ import org.umamo.ui.theme.LocalUmamoColors
 import org.umamo.ui.theme.LocalUmamoIcons
 
 /*
- * The chip a row ends with.  Each is a Compact dropdown chip over a kit Menu, like every other menu in the
- * application, and each builds its entries only while it is open: a closed chip costs its row a glyph.
- * The entries themselves come from SourcesMenus.kt.
+ * Trailing dropdown chips for Sources rows.  Each chip builds its Menu entries only while open,
+ * reusing the builders in SourcesMenus.kt.
  */
 
 /**
- * A row's actions chip: the entries the row's context menu offers, drawn as the kit [Menu] so the chip
- * and the context menu are one menu in two places.  A file row's chip replaces or reloads the file; an
- * unbound layer row's chip ignores the layer, or stops ignoring it.
+ * A row's actions chip, displaying the same entries as the row's context menu.
  *
  * @param String   contentDescription The chip's accessible name.
- * @param Function items              Builds the menu's entries, called while the chip is open.
+ * @param Function items              Builds the menu entries while the chip is open.
  */
 @Composable
 internal fun SourcesActionsChip(contentDescription: String, items: () -> List<MenuItem>) {
@@ -49,16 +46,12 @@ internal fun SourcesActionsChip(contentDescription: String, items: () -> List<Me
 }
 
 /**
- * A review row's chip: accept the matcher's proposal, relink by hand through the same list a tile row's
- * chip shows, or leave the binding as it is.  Accepting relinks every tile bound to the lost key as one
- * step, so the tiles move together and the art is pulled exactly as a manual relink pulls it.
+ * A review row's chip: accept the matcher's proposal, switch to manual relinking, or leave unchanged.
  *
- * The open chip reads the open document only while it shows, so the row is handed no model.
- *
- * @param SourcesNode    node     The review row, carrying its suggestion when there is one.
- * @param SourceLayerRef ref      The lost binding the row stands for.
+ * @param SourcesNode    node     The review row, carrying its optional suggestion.
+ * @param SourceLayerRef ref      The lost binding the row represents.
  * @param SourcesLabels  labels   The space's localized chrome.
- * @param Function       onRelink Rebinds the tiles as one step (null unbinds), with the tiles the proposal retires.
+ * @param Function       onRelink Rebinds tiles as one step (null unbinds), retiring the listed tiles.
  */
 @Composable
 internal fun ReviewChip(
@@ -122,9 +115,7 @@ internal fun ReviewChip(
 					val wording = if (proposal.retires.isEmpty()) Res.string.sources_suggestion_accept else Res.string.sources_suggestion_accept_merge
 					stringResource(wording, proposal.candidateName, percentOf(proposal.score))
 				}
-			// The proposal page and the list are one open chip: picking Relink Manually flips the chip to
-			// the list.  A menu row runs its action before the root dismiss, so the dismiss sees the flag
-			// and keeps the chip open.
+			// Flip to the relink list inside the same open chip; onDismiss checks byHand so the menu stays open.
 			Menu(
 				items =
 					reviewMenuItems(
@@ -149,16 +140,14 @@ internal fun ReviewChip(
 }
 
 /**
- * A tile row's relink chip: a searchable menu of every listed file's layers, grouped under the file,
- * plus Unbind while the tile is bound and Delete Art while nothing samples it.  Picking closes the menu
- * and rebinds as one undo step.  The list reads the open document only while it shows, so the row is
- * handed no model.
+ * A tile row's relink chip, opening a searchable picker grouped by file with optional Unbind and
+ * Delete Art actions.
  *
  * @param AtlasTileId     tileId    The tile the chip rebinds.
- * @param SourceLayerRef? current   The layer the tile is bound to now, or null for a tile bound to none.
- * @param Boolean         canDelete Whether the tile may leave the atlas: no drawable samples it.
+ * @param SourceLayerRef? current   The tile's current binding, or null.
+ * @param Boolean         canDelete Whether the tile may be removed (no drawable samples it).
  * @param SourcesLabels   labels    The space's localized chrome.
- * @param Function        onRelink  Rebinds tiles to one layer (null unbinds); a chip relink retires nothing.
+ * @param Function        onRelink  Rebinds tiles to one layer (null unbinds).
  * @param Function        onDelete  Removes the tile from the atlas.
  */
 @Composable

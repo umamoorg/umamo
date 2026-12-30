@@ -18,9 +18,7 @@ public sealed interface ArtMeshNotice {
 	public data class WorkingGridCoarsened(val requestedCellSize: Int, val cellSize: Int) : ArtMeshNotice
 
 	/**
-	 * The mesh would have exceeded the vertex budget, so it was coarsened: the interior thinned first,
-	 * and only once the outline and pins filled the budget themselves was the interior left to
-	 * refinement and the outline widened.
+	 * The mesh would have exceeded the vertex budget, so spacing was coarsened.
 	 *
 	 * @property Double  outlineSpacing  The outline spacing used, pixels.
 	 * @property Double? interiorSpacing The interior spacing used, pixels, or null when the interior was left to refinement.
@@ -60,9 +58,8 @@ public sealed interface ArtMeshNotice {
 	public data class OutlineDensified(val chordCount: Int) : ArtMeshNotice
 
 	/**
-	 * Refinement reached the vertex budget - with a rig to follow, its part of the budget, the rest
-	 * held for the old vertices that keep the rig, used or not - before every triangle reached the
-	 * minimum angle; the mesh is valid, only some triangles stay narrower than asked.
+	 * Refinement reached the vertex budget (or its share when reserving room for guide vertices)
+	 * before every triangle met the minimum angle.
 	 *
 	 * @property Int underTargetTriangleCount The triangles left below the minimum angle.
 	 */

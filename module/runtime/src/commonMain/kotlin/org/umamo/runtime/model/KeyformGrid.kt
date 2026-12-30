@@ -29,11 +29,8 @@ class KeyformGrid<TForm>(
 	val cells: List<KeyformCell<TForm>>,
 ) {
 	/**
-	 * This grid's per-axis strides for folding a coordinate into a linear cell index.
-	 *
-	 * Axis 0 is the FASTEST varying (stride 1).  The resulting index is the shared contract between a
-	 * WeightedCell, a stored cell, and the GPU delta texture's column - defined HERE, on the type that
-	 * owns it, so the evaluator, the shape queries, and the grid algebra cannot drift apart.
+	 * Per-axis strides for folding a coordinate into a linear cell index.  Axis 0 varies fastest
+	 * (stride 1), matching WeightedCell and GPU delta-texture column indexing.
 	 *
 	 * @return IntArray One stride per axis, in axis order.
 	 */
@@ -71,13 +68,9 @@ class KeyformGrid<TForm>(
 	}
 
 	/**
-	 * The cells indexed by their stride-folded linear index, built on first use and cached.
+	 * Cells indexed by their stride-folded linear index, lazily cached.
 	 *
-	 * Cached because the grid is immutable and the per-frame evaluator reads this map on every channel
-	 * sample of every entity - rebuilt per read, it would be hundreds of transient HashMaps per scrub
-	 * frame on a corpus rig.
-	 * PUBLICATION mode: a racing first read may compute twice but never blocks, and the render thread
-	 * must never take a lock.
+	 * Uses PUBLICATION mode so the render thread never takes a lock on first read.
 	 */
 	val cellsByLinearIndex: Map<Int, KeyformCell<TForm>> by lazy(LazyThreadSafetyMode.PUBLICATION) {
 		val byIndex = HashMap<Int, KeyformCell<TForm>>(cells.size)
@@ -101,8 +94,7 @@ class KeyformGrid<TForm>(
  */
 class MeshForm(
 	val positionDeltas: FloatArray,
-	// Defaults are Cubism's own (drawOrder 500, fully opaque, identity tints); the CMO3 importer always
-	// sets them explicitly, so the defaults only serve geometry-only unit tests that don't exercise these.
+	// Defaults match Cubism (drawOrder 500, opaque, identity tints); importers set them explicitly.
 	val drawOrder: Float = DEFAULT_DRAW_ORDER.toFloat(),
 	val opacity: Float = 1f,
 	val multiplyColor: ColorRgb = ColorRgb.MultiplyIdentity,
@@ -125,15 +117,12 @@ class PartForm(
 )
 
 /**
- * A warp-deformer keyform: the absolute FFD control-point positions (interleaved x,y).  Warp
- * sources carry no separate rest lattice, so the forms are kept absolute; the evaluator interpolates
- * them directly.
+ * A warp-deformer keyform: absolute FFD control-point positions (interleaved x, y) plus cascading
+ * render channels.  Warp sources carry no separate rest lattice, so forms are stored absolute.
  *
- * [opacity] / [multiplyColor] / [screenColor] are the deformer's own render channels, which CASCADE
- * down the deformer chain onto every drawable underneath (see `DeformerCascade`).  Riggers use the
- * opacity as a parameter-driven subtree show/hide switch, so dropping it renders whole effect
- * subtrees permanently visible.  (CMO3 `ACDeformerForm.opacity`/`multiplyColor`/`screenColor`;
- * MOC3 `WarpKeyform`.) A deformer has no draw order - that is a drawable/part concept.
+ * [opacity], [multiplyColor], and [screenColor] cascade down the deformer chain onto every
+ * drawable underneath (see `DeformerCascade`).  (CMO3 `ACDeformerForm.opacity`/`multiplyColor`/
+ * `screenColor`; MOC3 `WarpKeyform`.)
  */
 class WarpForm(
 	val controlPoints: FloatArray,

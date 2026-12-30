@@ -21,12 +21,9 @@ import kotlin.test.Test
 import kotlin.test.assertTrue
 
 /**
- * Pins what recomposes the UV editor's gizmo overlays.  The pointer, the live preview, the radius, and the
- * modal HUD's inputs are read where they are drawn, not where the overlay composes, so hovering, driving a
- * gesture, and changing the radius, the falloff, or the axis mid-gesture redraw the chrome and run no
- * composable; the wireframe is the render service's, so a circle stamp or a selection change runs none
- * either.  These are the overlays' own costs: the host follows the render sync's preview by design,
- * so in the app a drive recomposes the space around them.
+ * Tests what recomposes the UV editor's gizmo overlays.  Hovering, driving a gesture, changing modal HUD
+ * inputs, stamping a circle stroke, and changing mesh selection redraw chrome or render state without
+ * recomposing the overlays; host-level preview recomposition is excluded by the fixture.
  */
 @OptIn(ExperimentalTestApi::class, InternalComposeTracingApi::class)
 class UvEditGizmoRecompositionTest {

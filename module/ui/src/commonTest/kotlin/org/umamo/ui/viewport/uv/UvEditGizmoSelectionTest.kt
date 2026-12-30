@@ -8,9 +8,8 @@ import kotlin.test.assertEquals
 import kotlin.test.assertNull
 
 /**
- * Pins the UV Edit overlay's selection pieces over the rig's page: the shared mesh marquee boxes the shown
- * geometry it reads when the box lands and publishes no mesh preview to the session.  What the wireframe
- * lights up is the scene producer's (UvEditOverlayProducerTest).
+ * Verifies [meshMarquee] boxes the shown geometry read at landing without publishing a session
+ * mesh preview.  Wireframe highlight behavior is covered by UvEditOverlayProducerTest.
  */
 class UvEditGizmoSelectionTest {
 	/** A box drag lands on the vertices it encloses, in the geometry read at the landing. */

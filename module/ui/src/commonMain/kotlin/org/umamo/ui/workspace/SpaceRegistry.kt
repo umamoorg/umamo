@@ -101,20 +101,9 @@ class AreaScope(
 }
 
 /**
- * Describes one editor space: its [kind], the localized [title] shown in the dropdown menu, the [icon]
- * shown in the area header and beside the title in the dropdown, and the [content] factory that renders
- * it given its [AreaScope].  Keeping content a `@Composable (AreaScope) -> Unit` lambda lets the app
- * override specific kinds (notably the GL viewport) without `:ui` depending on any platform code.
- *
- * [headerContent] is the optional space-specific header strip, rendered by the (otherwise
- * space-agnostic) area header after the editor-type dropdown.  The viewports mount the mode dropdown
- * and select-mode buttons here.  Declared before [content] so the existing trailing-lambda construction
- * sites stay valid.
- *
- * The slot declares ITEMS into an overflow-aware strip rather than emitting composables into a Row: a
- * control that does not fit collapses into the strip's trailing dropdown instead of being squeezed to
- * nothing.  Because the builder is not itself composable, a CompositionLocal may only be read inside an
- * item's body - see [org.umamo.ui.kit.container.OverflowRowScope].
+ * Describes one editor space: its [kind], localized [title], [icon], optional [headerContent], and
+ * [content] composable factory.  [headerContent] populates an overflow-aware strip; CompositionLocals
+ * must be read inside each item's body ([OverflowRowScope]).
  *
  * @property SpaceKind      kind          The space type this describes.
  * @property StringResource title         The localized dropdown label.

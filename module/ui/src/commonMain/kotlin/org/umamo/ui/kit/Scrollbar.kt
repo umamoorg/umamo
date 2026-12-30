@@ -7,12 +7,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 
-/**
- * The thickness every scrollbar in the editor draws at.
- *
- * Shared rather than restated per bar: a scrollbar is a pointer target before it is a decoration, and one
- * that is thinner than the others is measurably harder to hit for no reason the user can see.
- */
+/** Shared thickness for every scrollbar so pointer target sizes stay consistent. */
 val SCROLLBAR_THICKNESS: Dp = 8.dp
 
 /** The shortest a scrollbar thumb may draw, so a long scroll still leaves something to grab. */

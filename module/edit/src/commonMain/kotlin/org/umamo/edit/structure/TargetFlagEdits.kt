@@ -18,9 +18,7 @@ import org.umamo.runtime.model.visibleDeformerIds
  */
 
 /**
- * Returns a copy of [this] with the part [id]'s Parts-panel visibility set to [visible], sharing every
- * other part and the rest of the model.  A no-op id (no such part, or the flag already matches) returns
- * the same instance, so callers can compare by reference to detect a real change.
+ * Returns a copy of [this] with part [id]'s visibility set to [visible], or [this] if unchanged.
  *
  * @param PartId  id      The part to retoggle.
  * @param Boolean visible The new visibility.
@@ -40,9 +38,7 @@ fun PuppetModel.withPartVisibility(id: PartId, visible: Boolean): PuppetModel {
 }
 
 /**
- * Returns a copy of [this] with the drawable [id]'s own Parts-panel visibility set to [visible], sharing
- * every other drawable and the rest of the model.  A no-op id (no such drawable, or the flag already
- * matches) returns the same instance.
+ * Returns a copy of [this] with drawable [id]'s visibility set to [visible], or [this] if unchanged.
  *
  * @param DrawableId id      The drawable to retoggle.
  * @param Boolean    visible The new visibility.
@@ -62,8 +58,7 @@ fun PuppetModel.withDrawableVisibility(id: DrawableId, visible: Boolean): Puppet
 }
 
 /**
- * Returns a copy of [this] with the deformer [id]'s eye set to [visible], handling both deformer kinds and sharing
- * every other entity.  A no-op id (no such deformer, or the flag already matches) returns the same instance.
+ * Returns a copy of [this] with deformer [id]'s visibility set to [visible], or [this] if unchanged.
  *
  * @param DeformerId id      The deformer to retoggle.
  * @param Boolean    visible The new visibility.
@@ -87,8 +82,7 @@ fun PuppetModel.withDeformerVisibility(id: DeformerId, visible: Boolean): Puppet
 }
 
 /**
- * Returns a copy of [this] with the part [id]'s display name set to [name], sharing every other entity.
- * A no-op id (no such part, or the name already matches) returns the same instance.
+ * Returns a copy of [this] with part [id]'s display name set to [name], or [this] if unchanged.
  *
  * @param PartId id   The part to rename.
  * @param String name The new display name.
@@ -108,8 +102,7 @@ fun PuppetModel.withPartName(id: PartId, name: String): PuppetModel {
 }
 
 /**
- * Returns a copy of [this] with the drawable [id]'s display name set to [name], sharing every other
- * entity.  A no-op id (no such drawable, or the name already matches) returns the same instance.
+ * Returns a copy of [this] with drawable [id]'s display name set to [name], or [this] if unchanged.
  *
  * @param DrawableId id   The drawable to rename.
  * @param String     name The new display name.
@@ -129,9 +122,7 @@ fun PuppetModel.withDrawableName(id: DrawableId, name: String): PuppetModel {
 }
 
 /**
- * Returns a copy of [this] with the deformer [id]'s display name set to [name], sharing every other
- * entity.  Handles both deformer kinds.  A no-op id (no such deformer, or the name already matches)
- * returns the same instance.
+ * Returns a copy of [this] with deformer [id]'s display name set to [name], or [this] if unchanged.
  *
  * @param DeformerId id   The deformer to rename.
  * @param String     name The new display name.
@@ -155,8 +146,7 @@ fun PuppetModel.withDeformerName(id: DeformerId, name: String): PuppetModel {
 }
 
 /**
- * Returns a copy of [this] with the part [id]'s selectable flag set to [selectable], sharing every other
- * entity.  A no-op id (no such part, or the flag already matches) returns the same instance.
+ * Returns a copy of [this] with part [id]'s selectable flag set to [selectable], or [this] if unchanged.
  *
  * @param PartId  id         The part whose selectability to set.
  * @param Boolean selectable The new selectable state.
@@ -176,8 +166,7 @@ fun PuppetModel.withPartSelectable(id: PartId, selectable: Boolean): PuppetModel
 }
 
 /**
- * Returns a copy of [this] with the drawable [id]'s selectable flag set to [selectable], sharing every
- * other entity.  A no-op id (no such drawable, or the flag already matches) returns the same instance.
+ * Returns a copy of [this] with drawable [id]'s selectable flag set to [selectable], or [this] if unchanged.
  *
  * @param DrawableId id         The drawable whose selectability to set.
  * @param Boolean    selectable The new selectable state.
@@ -197,8 +186,7 @@ fun PuppetModel.withDrawableSelectable(id: DrawableId, selectable: Boolean): Pup
 }
 
 /**
- * Returns a copy of [this] with the deformer [id]'s selectable flag set to [selectable], handling both
- * deformer kinds and sharing every other entity.  A no-op id returns the same instance.
+ * Returns a copy of [this] with deformer [id]'s selectable flag set to [selectable], or [this] if unchanged.
  *
  * @param DeformerId id         The deformer whose selectability to set.
  * @param Boolean    selectable The new selectable state.
@@ -235,8 +223,7 @@ fun PuppetModel.visibilityOf(target: SelectionTarget): Boolean =
 	}
 
 /**
- * Returns a copy of [this] with every entity in [targets] set to [visible], structurally sharing untouched
- * entities.  Folding all targets into one model makes the whole multi-selection toggle a single undo step.
+ * Returns a copy of [this] with every entity in [targets] set to [visible] in one step.
  *
  * @param Set     targets The selected targets to retoggle.
  * @param Boolean visible The new visibility.
@@ -269,18 +256,12 @@ fun PuppetModel.hiddenTargets(): List<SelectionTarget> =
 		deformers.filter { deformer -> !deformer.isVisible }.map { deformer -> SelectionTarget.Deformer(deformer.id) }
 
 /**
- * The objects Hide Unselected turns off: every part or drawable that is neither selected nor above something
- * selected, taken at its topmost node so a hidden part's contents keep their own eyes, then every unselected
- * deformer still shown once those are hidden.
- *
- * A selected part's contents stay as they are.  A selected deformer keeps its part shown, since a deformer under
- * a hidden part is hidden with it, and a deformer that hiding its part already hides keeps its own eye.  An object
- * whose eye is already off is left out, and the walk never turns an eye on, so a selected object that is hidden
- * stays hidden.
+ * Returns the targets that Hide Unselected turns off: topmost visible unselected parts and drawables
+ * not containing a selected target, followed by any unselected deformers still visible afterward.
  *
  * @param Set<SelectionTarget> selected The selection to keep shown.
  * @return List<SelectionTarget> The parts and drawables to hide in tree order, then the deformers in model order;
- *   empty when no selected target resolves.
+ *                               empty when no selected target resolves.
  */
 fun PuppetModel.unselectedBranches(selected: Set<SelectionTarget>): List<SelectionTarget> {
 	val resolved = selected.filter { target -> hasTarget(target) }
@@ -396,8 +377,7 @@ fun PuppetModel.selectableOf(target: SelectionTarget): Boolean =
 	}
 
 /**
- * Returns a copy of [this] with every entity in [targets] set to [selectable], structurally sharing
- * untouched entities.  Folding all targets into one model makes a whole subtree toggle a single undo step.
+ * Returns a copy of [this] with every entity in [targets] set to [selectable] in one step.
  *
  * @param Set     targets    The targets to retoggle.
  * @param Boolean selectable The new selectable state.

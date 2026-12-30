@@ -19,10 +19,8 @@ import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 /**
- * Gates the blank-skeleton builder, part of the fresh-graph synthesis: a built blank assembles
- * into a .cmo3 that reads back through the normal codec and imports as an empty puppet with the
- * right document fields, and its CModelSource child sequence matches BareMinimum.cmo3 (the
- * official editor's own New -> Save As) exactly.
+ * Tests [Cmo3SkeletonBuilder]: a built blank reads back as an empty puppet with matching document
+ * fields, and its `CModelSource` child sequence matches `BareMinimum.cmo3`.
  */
 class Cmo3SkeletonBuilderTest {
 	@Test
@@ -34,8 +32,7 @@ class Cmo3SkeletonBuilderTest {
 				skeleton.iconEntries,
 				obfuscateKey = 0x49C74776.toInt(),
 			)
-		// The assembled blank doubles as the manual official-editor gate's input: open
-		// build/fresh-blank.cmo3 in the Cubism Editor to validate from-scratch acceptance.
+		// Write build/fresh-blank.cmo3 for manual opening in the official Cubism Editor.
 		File("build/fresh-blank.cmo3").writeBytes(bytes)
 
 		val model = Cmo3.read(bytes)

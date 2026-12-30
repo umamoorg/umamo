@@ -28,14 +28,13 @@ import org.umamo.runtime.model.PuppetModel
  * @property Set<DeformerId>  deformerIds The selected bones and warps, in the model's order.
  * @property List<DrawableId> withoutMesh The selected drawables with no mesh to weight, in the model's order.
  * @property Boolean          hasBone     Whether a bone is among the deformers.  Art selected with a bone may be meant to be
- *   bound to it as well as put under it; with a warp alone it is nearly always put under it.
+ *                                        bound to it as well as put under it; with a warp alone it is nearly always put under it.
  */
 class BindTargets(val drawableIds: List<DrawableId>, val deformerIds: Set<DeformerId>, val withoutMesh: List<DrawableId>, val hasBone: Boolean)
 
 /**
- * What a bind would act on where the session stands: the selected drawables, and the selected bones and warps.  Which of
- * them is active does not matter.  With only drawables that have no mesh the targets bind nothing and still name them,
- * so the rigger is told why.
+ * Targets for a bind: the selected drawables and selected deformers.  If only meshless drawables are selected they are
+ * still returned in [BindTargets.withoutMesh] so the caller can explain why nothing bound.
  *
  * @return BindTargets? The targets, or null outside Object mode, or with no drawable or no deformer selected.
  */
@@ -64,13 +63,13 @@ fun EditorSession.bindTargets(): BindTargets? {
  * @param Set<DeformerId>    deformerIds The bones and warps.
  * @param BindMethod         method      How the weights are worked out, which the command names.
  * @param Function           envelopeOf  A bone as the default pose draws it, with its envelope around it, or null for a bone it
- *   does not draw; asked for any bone of the model.
+ *                                       does not draw; asked for any bone of the model.
  * @param Int                limit       The most deformers a vertex is left weighted to; by default as the rigger last set the
- *   row, and [WEIGHT_LIMIT_DEFAULT] before that.
+ *                                       row, and [WEIGHT_LIMIT_DEFAULT] before that.
  * @param String?            areaId      The area the strip shows in, or null.
  * @param SkinShareRule?     rule        What each skin is held to beside the limit, or null for the limit alone.
  * @param Function           reported    Called with what each drawable's bind could not do as asked, once the first run has landed
- *   and again after each run a changed row makes.
+ *                                       and again after each run a changed row makes.
  * @return Boolean True when a step was recorded.
  */
 fun EditorSession.bindToBones(
@@ -93,15 +92,15 @@ fun EditorSession.bindToBones(
  *
  * @param List<BindDrawable> drawables  The drawables and their vertices, each as the default pose draws it.
  * @param Function           envelopeOf A bone as the default pose draws it, with its envelope around it, or null for a bone it
- *   does not draw; asked for any bone of the model.
+ *                                      does not draw; asked for any bone of the model.
  * @param WeightSubset       subset     Which of each drawable's groups to work out; by default as the rigger last set the row,
- *   and all of them before that.
+ *                                      and all of them before that.
  * @param Int                limit      The most deformers a vertex is left weighted to; by default as the rigger last set the
- *   row, and [WEIGHT_LIMIT_DEFAULT] before that.
+ *                                      row, and [WEIGHT_LIMIT_DEFAULT] before that.
  * @param String?            areaId     The area the strip shows in, or null.
  * @param SkinShareRule?     rule       What each skin is held to beside the limit, or null for the limit alone.
  * @param Function           reported   Called with what could not be done as asked on each drawable, once the first run has
- *   landed and again after each run a changed row makes.
+ *                                      landed and again after each run a changed row makes.
  * @return Boolean True when a step was recorded.
  */
 fun EditorSession.runAutomaticWeights(

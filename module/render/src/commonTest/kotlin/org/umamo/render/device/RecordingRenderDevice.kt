@@ -24,8 +24,8 @@ internal enum class RecordedTextureKind {
  * @property RecordedTextureKind kind   What it holds.
  * @property Int                 width  Width in texels.
  * @property Int                 height Height in texels.
- * @property ByteArray?          pixels The uploaded RGBA array BY REFERENCE, so a test can tell which image
- *   a texture came from; null for a float or target texture.
+ * @property ByteArray?          pixels The uploaded RGBA array by reference, so a test can tell which image
+ *                                      a texture came from; null for a float or target texture.
  * @property TextureWrap?        wrap   The wrap it was created with; null for a float or target texture.
  */
 internal class RecordedTexture(
@@ -233,9 +233,9 @@ internal sealed interface RecordedDraw {
  * @property Int                parentType        0 direct, 1 rotation, 2 warp; 0 for a draw from the store.
  * @property List<Float>        glueIntensities   The per-glue weld intensities; empty for a deforming draw.
  * @property Int                drawOrder         The back-to-front index the draw's covering fragments write into
- *   the pass's draw-order target; 0 for a draw that writes none.
+ *                                                the pass's draw-order target; 0 for a draw that writes none.
  * @property Float              orderOpacity      The composite opacity product the alpha is scaled by before the
- *   order threshold.
+ *                                                order threshold.
  * @property RecordedStore?     store             The store drawn from, or null for a deforming draw.
  * @property Int                storeVertexOffset The mesh's first vertex in the store; 0 for a deforming draw.
  */
@@ -490,27 +490,17 @@ internal class TargetDestroyed(
 ) : ResourceEvent
 
 /**
- * A [RenderDevice] that draws nothing and records what it was asked to do, so a test can assert on the
- * renderer's pass structure and resource traffic without a GPU.
+ * A [RenderDevice] that draws nothing and records passes, draws, uniforms, resolves, and resource
+ * lifecycle events for headless assertions without a GPU.
  *
- * Pixels cannot show structure: a composite the renderer flattened and one it composited for real land
- * on the same pixels, which is the whole point of flattening.  This records the passes, their load
- * actions and scissors, the draws and the values their uniforms held, the copies between targets, and
- * every resource created, updated, or freed.
- *
- * It also holds the renderer to the device contract on every run, failing the test the moment the
- * renderer breaks it: a handle used or freed after it was freed, a pass begun inside another, a draw
- * issued with the wrong pipeline for its kind, a copy made while a pass is open, or a pass sampling the
- * target it is writing.
- *
- * What it deliberately does not record is anything a backend is free to vary: pipelines are handed out
- * by spec and reused, exactly as the contract allows, so the order they are first asked for in leaves no
- * trace.
+ * Enforces the device contract on every run (use-after-free, nested passes, wrong pipeline purpose,
+ * resolves during an open pass, and feedback sampling of the active target).  Pipelines are cached
+ * by spec and reused, so first-request order is not recorded.
  *
  * Single-threaded, like every device.
  *
  * @property Int maxTextureEdge The texture edge the device reports it can sample, so a test can stand in for a
- *   GPU smaller than the art it uploads.
+ *                              GPU smaller than the art it uploads.
  */
 internal class RecordingRenderDevice(private val maxTextureEdge: Int = RECORDED_MAX_TARGET_SIZE) : RenderDevice {
 	private val recordedSteps = ArrayList<RecordedStep>()

@@ -23,8 +23,8 @@ import kotlin.test.assertNull
 import kotlin.test.assertSame
 
 /**
- * Pins the editor entry (docs/format/UMA.md §7): it is written as a JSON Merge Patch over the tree as read, it is
- * never minted empty, and a file with it stripped loads the same puppet and sources (UMA §7).
+ * Verifies the editor entry (UMA §7): written as a JSON Merge Patch over the read tree, omitted when
+ * empty, and safe to strip without affecting the puppet or sources.
  */
 class UmaEditorEntryTest {
 	/**
@@ -187,8 +187,8 @@ class UmaEditorEntryTest {
 	}
 
 	/**
-	 * UMA §7: a file with its editor entry and that entry's manifest record stripped loads the same puppet and
-	 * the same sources, because nothing in the model is read from the editor entry.
+	 * UMA §7: stripping the editor entry and its manifest record leaves the loaded puppet, sources,
+	 * and textures unchanged.
 	 */
 	@Test
 	fun aFileStrippedOfItsEditorEntryLoadsTheSameDocument() {

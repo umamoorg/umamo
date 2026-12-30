@@ -78,45 +78,36 @@ private val RELATION_LIST_PADDING = 2.dp
 val RELATION_ROW_BUTTON_SIZE = DpSize(16.dp, 16.dp)
 
 /**
- * The multi-value sibling of [RelationField]: a scrollable list of bound entities, each row carrying its
- * type glyph, its name, and a remove button, over an add field that searches the remaining candidates and
- * offers the same eyedropper.  A grab handle under the list drags its height, so a long list can be given
- * room without the whole panel growing.
+ * The multi-value sibling of [RelationField]: a scrollable, vertically resizable list of bound entities
+ * above an add-search field with an optional eyedropper.  Rows are keyed by [keyOf] and are not
+ * reorderable.
  *
- * The bound list is a set, not a sequence - for clip masks the order does not affect coverage - so rows are
- * not reorderable.
- *
- * Optionally tracks an active row (scrolling it into view), marks rows non-removable, and places a per-row
- * control before the remove button and one for the whole list beside the add field.
+ * Optionally tracks an active row (scrolling it into view), marks rows non-removable, and places a
+ * per-row control before the remove button and a list-level control beside the add field.
  *
  * @param T The bound entity type.
  * @param List      entries           The currently bound entities, in display order.
  * @param List      candidates        The entities the add field offers (the caller excludes those already bound).
  * @param Function  label             The display name of an entity (also what the add field's search matches).
- * @param Function  keyOf             The entity's STABLE identity, used to key its row.  Not the label: a display name
- *   comes from the source art and is not unique (a PSD routinely holds several "Layer 1"), so keying on it
- *   would let two rows share one key and reuse each other's per-row state.
+ * @param Function  keyOf             The entity's stable identity used to key its row (labels may collide).
  * @param Function  icon              The type glyph of an entity.
  * @param Function  onAdd             Binds an entity.
  * @param Function  onRemove          Unbinds an entity.
  * @param Modifier  modifier          The layout modifier.
  * @param Function? onPick            Arms an eyedropper pick, or null to omit the eyedropper.
- * @param Boolean   picking           Whether a pick armed by THIS field is in flight.
+ * @param Boolean   picking           Whether a pick armed by this field is in flight.
  * @param String    addPlaceholder    The muted text shown in the empty add field.
  * @param String    emptyLabel        The muted text shown when nothing is bound.
  * @param String    removeDescription The accessible label of a row's remove button.
  * @param String    pickDescription   The accessible label of the add field's eyedropper.
- * @param Dp?       height            The list's height when the caller holds it, or null for the list to hold its own.  The list
- *   leaves the composition whenever its row does (a tab change, a folded section, another selection), so only a
- *   caller-held height survives that.
- * @param Function? onHeightChange    Receives each dragged height, for a caller that holds it.
- * @param Function? entryMenu         A bound row's context menu, as the builder to call when it opens, or null for rows with
- *   none.
+ * @param Dp?       height            Hoisted list height, or null to manage height locally.
+ * @param Function? onHeightChange    Receives each dragged height when hoisted.
+ * @param Function? entryMenu         A bound row's context menu builder, or null for none.
  * @param Any?      activeKey         The [keyOf] of the active row, or null for none.
  * @param Function? onActivate        Makes a clicked row active, or null to disable row activation.
  * @param Function  removable         Whether a row can be removed; non-removable rows reserve the button's space for alignment.
- * @param Function? entryControl      A control of the row's own, drawn before its remove button, or null for none.
- * @param Function? addFieldAction    A control for the whole list, drawn after the add field and as tall as it, or null for none.
+ * @param Function? entryControl      A control drawn before a row's remove button, or null for none.
+ * @param Function? addFieldAction    A control drawn after the add field, or null for none.
  */
 @Composable
 fun <T> RelationListField(
@@ -247,14 +238,13 @@ fun <T> RelationListField(
 			}
 			VerticalScrollbarOverlay(scrollState)
 		}
-		// The resize grab handle: Blender puts it under the list, centered.
+		// Centered resize handle for the list's own height.
 		Box(
 			modifier =
 				Modifier
 					.fillMaxWidth()
 					.height(RELATION_GRIP_HEIGHT)
-					// The grip drags the list's own height; the panel around it is untouched (this is not an area
-					// splitter).
+					// Resizes only this list, leaving the enclosing panel untouched.
 					.dragResizes(
 						size = { listHeight },
 						min = RELATION_LIST_MIN_HEIGHT,
@@ -301,8 +291,7 @@ private fun RelationBoundRow(
 	val shapes = LocalUmamoShapes.current
 	val interaction = remember { MutableInteractionSource() }
 	val hovered by interaction.collectIsHoveredAsState()
-	// The Outliner's selected row: at full strength the fill is as bright as the row's muted glyphs, and in the dark
-	// theme it is the very color of a lit one.
+	// Match the Outliner's selected row fill at reduced alpha so muted glyphs stay legible.
 	val background =
 		when {
 			active -> colors.selection.copy(alpha = 0.75f)

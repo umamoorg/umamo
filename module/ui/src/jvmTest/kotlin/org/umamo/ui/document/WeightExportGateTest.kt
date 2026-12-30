@@ -82,15 +82,9 @@ private const val REOPENED_SLACK = 0.001f
 private const val BAKE_SLACK = 0.05f
 
 /**
- * The weight commands through a real file and back.  A skinning chain's weights are edited by the commands a rigger
- * runs, the puppet is exported as a CMO3 onto the file it came from, and the file reopens merged and equal to what the
- * session held: the weight a vertex was assigned, a vertex that joined a group resting where the session put it, a
- * vertex taken out of a group, a vertex's weight left with the chain's parent, and a whole chain a weight tool went
- * over.  A vertex under three deformers is reported and Limit Total clears the report.  A skin made over fresh art, by
- * hand or by a bind, exports to a CMO3 and to a MOC3, and so does a bind in the project itself: of all of its plain art,
- * and of a chain it came with.
- *
- * The exports are kept under build/weights for the shape gate and the official editor.
+ * End-to-end export gate for vertex-group weight commands and binds across CMO3 and MOC3, including limit-total
+ * reporting and fresh-art skinning.  Exports are written under `build/weights` for the shape gate and the official
+ * editor.
  */
 class WeightExportGateTest {
 	private val exportDirectory = File("build/weights")
@@ -182,10 +176,8 @@ class WeightExportGateTest {
 		)
 
 	/**
-	 * A puppet without the members a group holds at weight 0.  A file draws a triangle from one group's mesh, so a corner
-	 * with room for another group is put in one at weight 0 where the three have none in common (docs/format/CMO3.md §6,
-	 * "Skins: The Lowering").  Nothing moves by it, and it reads back as such a member.  A vertex two other groups carry
-	 * is let go by a group that holds it at weight 0.
+	 * A puppet without zero-weight group members.  CMO3 stores triangles per group mesh and may add zero-weight
+	 * corners when three vertices share no group (docs/format/CMO3.md §6, "Skins: The Lowering").
 	 *
 	 * @param PuppetModel puppet The puppet.
 	 * @return PuppetModel The puppet with the members that carry weight.
@@ -233,9 +225,9 @@ class WeightExportGateTest {
 	 * @param EditorSession  session      The session.
 	 * @param String         name         The kept file's name, without the ending every kept export takes.
 	 * @param Boolean        weightedAnew Whether the weights are the session's own and not the file's worked over, so that the
-	 *   file puts corners of its triangles in groups at weight 0 as it needs them.
+	 *                                    file puts corners of its triangles in groups at weight 0 as it needs them.
 	 * @param Boolean        asDrawn      Whether the groups are held to what they draw alone ([asItsGroupsDraw]), and not to how
-	 *   they are listed and stored.
+	 *                                    they are listed and stored.
 	 * @return List<String> What is not as the session has it, empty when the file is the session.
 	 */
 	private fun faultsOfCmo3Export(document: PuppetDocument, session: EditorSession, name: String, weightedAnew: Boolean = document !is Cmo3Document, asDrawn: Boolean = false): List<String> {
@@ -362,10 +354,8 @@ class WeightExportGateTest {
 	}
 
 	/**
-	 * Weight tools over every group of every chain, in Object mode.  Smooth spreads a group past its edge, and Levels
-	 * leaves the parent some of a vertex two groups share, so each is followed by Limit Total, as a rigger exporting to
-	 * Cubism runs it.  At five passes of Smooth one of the sample's groups ends on as many vertices as it began with and
-	 * not the same ones, and Clean takes the last vertex out of that one.
+	 * Weight tools over every group of every chain in Object mode.  Smooth and Levels are followed by Limit Total to
+	 * satisfy the Cubism export limit.
 	 */
 	@Test
 	fun aChainTheWeightToolsWentOverExportsAndReopensAsTheSessionLeftIt() {

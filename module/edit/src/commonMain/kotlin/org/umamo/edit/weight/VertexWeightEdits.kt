@@ -149,7 +149,7 @@ fun EditorSession.normalizeVertexWeights(vertex: WeightVertex) {
  * @param DeformerId   deformerId The deformer the group is of.
  * @param IntArray     toVertices The vertices to give it to.
  * @param FloatArray?  joinRests  Where each mesh vertex rests in the group's deformer's space, x then y, for the
- *   vertices that join the group; null sets the weight on its members alone.
+ *                                vertices that join the group; null sets the weight on its members alone.
  */
 fun EditorSession.copyVertexWeight(vertex: WeightVertex, deformerId: DeformerId, toVertices: IntArray, joinRests: FloatArray?) {
 	val rules = weightEditRulesOf(vertex.drawableId)
@@ -169,7 +169,7 @@ fun EditorSession.copyVertexWeight(vertex: WeightVertex, deformerId: DeformerId,
  * @param WeightVertex                vertex     The vertex the weights are read from.
  * @param IntArray                    toVertices The vertices to give them to.
  * @param Map<DeformerId, FloatArray> joinRests  Where each mesh vertex rests in a deformer's space, x then y, for each
- *   group a vertex may have to join.
+ *                                               group a vertex may have to join.
  */
 fun EditorSession.copyVertexWeights(vertex: WeightVertex, toVertices: IntArray, joinRests: Map<DeformerId, FloatArray>) {
 	val locked = lockedVertexGroupsOf(vertex.drawableId)

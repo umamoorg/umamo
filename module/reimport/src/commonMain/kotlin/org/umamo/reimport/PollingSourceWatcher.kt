@@ -13,21 +13,11 @@ import kotlin.coroutines.CoroutineContext
 import kotlin.coroutines.EmptyCoroutineContext
 
 /**
- * A [SourceWatcher] that polls: every [pollMillis] each watched file is stat-ed through okio, and a
- * change of size or modification time - or of existence - is a change.  Polling rather than a
- * platform notification API on purpose: okio's file system is the one that runs on every Kotlin
- * target, JVM, Android, and Native alike, and a document watches a handful of files, so a stat per
- * file per second is nothing.  The coordinator above settles and hashes, so a poll only has to say
- * "something happened"; an art program's temp-file-then-rename save changes the watched file's
- * metadata like any other write.
+ * Polling [SourceWatcher] backed by okio metadata checks (size, mtime, existence), chosen for
+ * cross-target portability.  A baseline stamp is recorded on subscribe and exposed via
+ * [SourceWatcher.Subscription.awaitArmed] so an open-time hash never races the initial stamp.
  *
- * A file's baseline stamp is taken the moment it is watched, not at the loop's next tick: a caller
- * that hashes the file right after subscribing (the coordinator's open-time check) waits on the
- * subscription's [SourceWatcher.Subscription.awaitArmed], so the stamp precedes the hash and a save
- * landing between the two is a change against the stamp rather than the stamp itself.
- *
- * Listeners are called in [scope]'s own dispatcher; the stats run under [statContext] (an IO
- * dispatcher from the app), so a slow network drive never holds the UI.
+ * Listeners run on [scope]'s dispatcher; metadata reads run on [statContext].
  *
  * @param CoroutineScope   scope       The scope the poll loop and the deliveries run in.
  * @param FileSystem       fileSystem  The file system the paths live on.
@@ -119,9 +109,8 @@ class PollingSourceWatcher(
 	}
 
 	/**
-	 * Takes a registration's baseline stamp and arms it.  A tick that stat-ed the file first has already
-	 * set the baseline; that one stands, since a change between the two stats must then be reported
-	 * against it rather than folded into a later one.
+	 * Takes a registration's baseline stamp and arms it.  An earlier poll tick's stamp stands so a
+	 * change between the two stats is reported against it.
 	 *
 	 * @param Registration registration The registration to baseline.
 	 */

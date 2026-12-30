@@ -6,9 +6,9 @@ import org.umamo.edit.hasTarget
 import org.umamo.runtime.model.PuppetModel
 
 /**
- * The item the panels that show one item at a time show (the Properties panel's Object and Data tabs, the
- * sidebar's Item tab), as Blender's do: the active item, even when several are selected; else the item last
- * made active, which stays shown after a deselect; else any selected item.  Every candidate must still be in
+ * The item shown by panels that display one item at a time (the Properties panel's Object and Data tabs,
+ * and the sidebar's Item tab): the active item, even when several are selected; else the item last made
+ * active, which stays shown after a deselect; else any selected item.  Every candidate must still be in
  * [model], since deleting an object leaves the selection naming it.
  *
  * @param Selection        selection  The object selection.

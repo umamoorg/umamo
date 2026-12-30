@@ -14,9 +14,7 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 /**
- * Rename, Duplicate, and Delete Workspace: each acts on the workspace whose id it is run with, which is how a tab's
- * own menu aims it at that tab, and on the active one when run with none, from the Workspace menu, the palette, or a
- * key.
+ * Tests Rename, Duplicate, and Delete Workspace targeting either an explicit workspace id or the active workspace.
  */
 class WorkspaceCommandsTest {
 	/**

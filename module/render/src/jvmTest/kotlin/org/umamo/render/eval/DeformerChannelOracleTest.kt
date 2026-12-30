@@ -14,26 +14,13 @@ import kotlin.test.Test
 import kotlin.test.assertTrue
 
 /**
- * Posed differential validation of the DEFORMER channel cascade against the Umamo C++ runtime.
+ * Posed differential validation of deformer channel cascading (opacity, multiply, screen) against
+ * the Umamo C++ runtime.
  *
- * A warp or rotation deformer carries its own opacity and multiply/screen color per keyform, and
- * the runtime folds those down the deformer chain into every drawable underneath before exposing
- * `csmGetDrawableOpacities` / `...MultiplyColors` / `...ScreenColors`.  This gate compares that
- * exposed per-drawable result against [preparePose]'s, so it covers the whole chain: the drawable's
- * own keyform channels and the deformer cascade between them.
+ * Reads [MocDocument] directly to find deformers with non-identity channels and derives a sweep over
+ * their driving parameters' key positions and midpoints.
  *
- * Poses are DERIVED, not hand-written: for each model the test reads the format layer to find which
- * deformers actually author a non-identity channel, walks those deformers' keyform bindings to the
- * parameters that drive them, and sweeps each such parameter across its own key positions plus the
- * midpoints between them.  Hand-picked poses would silently stop exercising a model whose rig was
- * re-authored; derived ones follow it.
- *
- * The format layer is also why the interesting-deformer search reads [MocDocument] rather than the
- * imported [org.umamo.runtime.model.PuppetModel]: searching through the app's own import would only
- * prove the cascade agrees with itself, while reading the moc3 source of truth directly keeps the
- * gate honest against an independent read of which deformers actually author a channel.
- *
- * Gated on `relive.dumpModel` + `relive.coreLib` + `moc3.samples`; skips when any is absent.
+ * Gated on `relive.dumpModel`, `relive.coreLib`, and `moc3.samples`; skips when absent.
  */
 class DeformerChannelOracleTest {
 	/** Cubism identity: fully opaque, white multiply, black screen. */
@@ -76,10 +63,7 @@ class DeformerChannelOracleTest {
 				continue
 			}
 
-			// The canvas-space rebase is part of the app's real ingest path, and it must preserve every
-			// non-positional keyform channel (the modelA hologram tint regression: the rebase rebuilt
-			// MeshForms and silently dropped multiply/screen colors).  The channels this gate compares
-			// are rebase-invariant, so running the rebased model keeps the gate on the rendered path.
+			// Rebase to canvas space to match the app's ingest path (channels are rebase-invariant).
 			val puppet = org.umamo.render.restMeshesToCanvasSpace(Moc3Import.fromMocDocument(mocDocument, null))
 			val poses = derivePoses(mocDocument, drivingParameters)
 			comparedModels++
@@ -94,13 +78,9 @@ class DeformerChannelOracleTest {
 					val oracleEntry = dump.entries[drawableInputs.drawableId.raw] ?: continue
 
 					/*
-					 * The runtime FREEZES an art mesh whose own keyform binding - or any ancestor
-					 * deformer's - is out of its keyed parameter range, skipping it entirely during the
-					 * update, so every computed field stays at the zero it was allocated with.  Umamo
-					 * instead evaluates such a drawable live, and that difference spans geometry as well
-					 * as these channels (the oracle reports `vpos_h=0` for them), so it is a separate gap
-					 * from the channel cascade this test gates - see TODO § Puppet Model, CMO3, MOC3.
-					 * Excluded here so this gate keeps measuring one thing.
+					 * The runtime skips art meshes whose binding or ancestor deformer is out of its keyed
+					 * parameter range, leaving all fields zeroed.  Umamo evaluates them live; exclude them
+					 * here so this test isolates the channel cascade.
 					 */
 					if (oracleNeverEvaluated(oracleEntry)) {
 						skippedNeverEvaluated++
@@ -191,11 +171,8 @@ class DeformerChannelOracleTest {
 	}
 
 	/**
-	 * Builds the pose sweep: the default pose, then each driving parameter visited alone at each of
-	 * its key positions and at the midpoints between them.
-	 *
-	 * One parameter moves at a time on purpose.  A combined sweep would multiply out to thousands of
-	 * dumps, and a mismatch in one would not say which axis caused it.
+	 * Builds a pose sweep: the default pose, then each driving parameter moved alone across its key
+	 * positions and segment midpoints.
 	 *
 	 * @param MocDocument mocDocument       The decoded model (for parameter defaults).
 	 * @param Map         drivingParameters Parameter id → key positions to visit.
@@ -219,10 +196,7 @@ class DeformerChannelOracleTest {
 				}
 			}
 
-			// Raw, not clamped to the declared range: a keyform axis can carry key positions outside it (nothing
-			// in the format forbids a rig keeping keys from a since-narrowed range), and both evaluators resolve the
-			// value into [min, max] before evaluating, clamping it or, on a repeating axis, wrapping it
-			// (`ParameterRepeatOracleTest` measures the runtime's), so a visit past the range gates that too.
+			// Keep raw key positions (even outside [min, max]) so both evaluators exercise clamping/wrapping.
 			for (value in visits.distinct().sorted()) {
 				// Skip the default - the empty pose already covers it, and repeating it wastes a dump.
 				if (value == parameter.defaultValue) {

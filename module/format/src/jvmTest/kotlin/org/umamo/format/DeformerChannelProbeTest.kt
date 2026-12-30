@@ -21,21 +21,11 @@ import java.io.File
 import kotlin.test.Test
 
 /**
- * Print-only probe answering one question across the whole corpus: does any real model author a
- * non-default opacity, multiply color, or screen color on a WARP or ROTATION DEFORMER keyform?
+ * Print-only corpus probe checking whether any model authors non-default opacity, multiply color,
+ * or screen color on a warp or rotation deformer keyform.
  *
- * Both format layers already decode those channels - CMO3 `ACDeformerForm.opacity`/`multiplyColor`/
- * `screenColor` (inherited by `CWarpDeformerForm` and `CRotationDeformerForm`), and MOC3
- * `WarpKeyform`/`RotationKeyform`.  The runtime ingest is what drops them: `WarpForm` holds only
- * control points and `RotationForm` only the pivot transform, so a deformer-level opacity is
- * silently ignored at render time.  This probe measures how much that costs on real art before the
- * fix is scoped.
- *
- * Prints the drawable-side channels alongside as the control group - those ARE ingested
- * (`MeshForm.opacity`/`multiplyColor`/`screenColor`), so a model showing deformer channels in the
- * same range as its drawable channels is direct evidence the gap matters.
- *
- * Pins nothing; skips gracefully without a corpus.  Feeds TODO § Puppet Model, CMO3, MOC3.
+ * Prints drawable keyform channels alongside as a control group (those are ingested by the
+ * runtime).  Pins nothing; skips when no corpus is configured.
  */
 class DeformerChannelProbeTest {
 	/** Cubism's identity values: fully opaque, white multiply, black screen. */
@@ -51,8 +41,7 @@ class DeformerChannelProbeTest {
 			?.let(::File)
 			?.takeIf { it.isDirectory }
 			?.walkTopDown()
-			// work/ holds OUR round-trip output (baked-*/docbaked-*), not authored art - scanning it
-			// would double-count every source model under a different name.
+			// work/ holds round-trip output (baked-*/docbaked-*), not authored art.
 			?.filter { it.isFile && it.extension.equals("moc3", ignoreCase = true) && !it.path.contains("/work/") }
 			?.sortedBy { it.name }
 			?.toList()

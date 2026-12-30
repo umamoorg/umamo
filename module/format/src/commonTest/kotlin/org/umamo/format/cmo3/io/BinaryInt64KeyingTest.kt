@@ -4,14 +4,12 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 
 /**
- * Pins the 64-bit obfuscation mask to the editor's semantics: ((long) key << 32) | key with a
- * SIGN-EXTENDING OR operand, so a negative key floods the high dword with ones.
+ * Pins the 64-bit obfuscation mask to the editor's sign-extending form: `((long) key << 32) | key`,
+ * where a negative key floods the high dword with ones.
  *
- * Corpus proof: every negative-key official file stores 0xFFFFFFFF as the raw high dword of its
- * sub-4GB entry offsets (miku.cmo3, modelB.cmo3, ...), which only the sign-extended mask
- * produces.  A zero-extended mask round-trips through Umamo's own symmetric reader while the
- * official reader decodes garbage offsets and reports the file as "Premature end of file" - the
- * failure is invisible to every decompressed-content gate, so this byte-level pin is the guard.
+ * Negative-key official files (miku.cmo3, modelB.cmo3) store `0xFFFFFFFF` in the high dword of
+ * sub-4GB entry offsets; a zero-extended mask still passes Umamo's symmetric reader, but the
+ * official reader rejects it with "Premature end of file".
  */
 class BinaryInt64KeyingTest {
 	/**
@@ -35,7 +33,7 @@ class BinaryInt64KeyingTest {
 		val raw = rawBytes(0x12345678L, key)
 		val highDword =
 			(0 until 4).fold(0L) { accumulated, byteIndex -> (accumulated shl 8) or (raw[byteIndex].toLong() and 0xFF) }
-		// value high dword is 0, so the raw high dword IS the mask's high dword: all ones.
+		// value high dword is 0, so the raw high dword equals the mask's high dword.
 		assertEquals(0xFFFFFFFFL, highDword, "negative key must sign-extend into the high dword")
 	}
 

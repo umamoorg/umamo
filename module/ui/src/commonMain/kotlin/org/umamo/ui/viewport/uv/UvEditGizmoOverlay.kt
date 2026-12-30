@@ -59,32 +59,20 @@ import org.umamo.ui.viewport.gizmo.selectToolKind
  */
 
 /**
- * The UV editor's Edit-mode gizmo overlay over the texture underlay the area shows (an atlas page or a
- * source layer's artwork): the idle element selection, and the modal G / S / R over raw texture
- * coordinates through the shared [org.umamo.ui.viewport.gizmo.ModalTransformController].  It self-gates to
- * Edit mode with a camera, the mode-exclusive sibling of [UvObjectGizmoOverlay], so the host mounts both
- * unconditionally.
- *
- * Live preview streams through [LocalPuppetRenderSync], so the 2D viewport shows the art resampling as the
- * mapping moves; confirm commits one undo step.  Only the area the UV latch names captures and drives, and
- * teardown resyncs the raster only when this overlay owned a gesture.
+ * The UV editor's Edit-mode gizmo overlay over the texture underlay (an atlas page or source layer):
+ * handles idle element selection and modal G / S / R over texture coordinates.
+ * Self-gates to Edit mode with a camera, complementing [UvObjectGizmoOverlay].
  *
  * @param String                       areaId                         The UV editor area this overlay covers.
- * @param EditorSession                session                        The session owning the selection and the UV operator latch.
+ * @param EditorSession                session                        The session owning the selection and UV operator latch.
  * @param List<GizmoMeshGeometry>      geometries                     The shown meshes' display-space gizmo geometry.
- * @param UvEditFrame                  frame                          The shown surface's texel size plus how a coordinate over it reaches the
- *   stored texture coordinates (an atlas page is the stored frame itself; a source layer is not).
- * @param ViewportCamera?              camera                         The area camera; null hides the overlay (no fit has landed yet).
+ * @param UvEditFrame                  frame                          The shown surface's texel size and mapping to stored texture coordinates.
+ * @param ViewportCamera?              camera                         The area camera; null hides the overlay.
  * @param Int                          widthPx                        The area width in pixels.
  * @param Int                          heightPx                       The area height in pixels.
- * @param State                        areaPointer                    Where the pointer last was in this area, tracked by the HOST so the
- *   pointer-addressed requests still resolve while the overlay's own pointer loop is not mounted.
- * @param MutableState<Float?>         proportionalRadiusDisplayState The host-owned proportional radius of the shown
- *   surface, in display (texel) units: a gesture begun here takes it, seeds it, and resizes it, and the
- *   host's UvHudOverlay badge reads it - sibling overlays share state only through the session or the host.
- * @param MutableState<MeshSelection?> circleStrokeState              The host-owned live circle stroke of this area: the
- *   marquee writes each stamp and null as the stroke ends, and the host's scene publish reads it.  Never
- *   read here, so a stamp recomposes nothing.
+ * @param State                        areaPointer                    Host-tracked pointer position so requests resolve even when the pointer loop is unmounted.
+ * @param MutableState<Float?>         proportionalRadiusDisplayState Host-owned proportional radius in display (texel) units.
+ * @param MutableState<MeshSelection?> circleStrokeState              Host-owned live circle stroke written per stamp and cleared on end.
  * @param Modifier                     modifier                       The layout modifier.
  */
 @Composable
@@ -116,9 +104,7 @@ internal fun UvEditGizmoOverlay(
 
 	val overlayStyle = selectionOverlayStyle(overlayColors)
 
-	// Live values the long-running pointer loop, the per-area holders, and the effects read (they are keyed
-	// only on areaId / session, so they must not close over a stale camera / size / geometry / frame / radius
-	// when those change mid-edit - the host hands over a different radius state for each surface it shows).
+	// Keyed on areaId / session, so effects and callbacks read current values through these holders.
 	val liveCamera = rememberUpdatedState(camera)
 	val liveSize = rememberUpdatedState(IntSize(widthPx, heightPx))
 	val liveGeometries = rememberUpdatedState(geometries)
@@ -127,11 +113,8 @@ internal fun UvEditGizmoOverlay(
 	val liveRadiusState = rememberUpdatedState(proportionalRadiusDisplayState)
 	val liveStrokeState = rememberUpdatedState(circleStrokeState)
 
-	// The keymap-command collectors, mounted above the EMPTY-SURFACE guard below but still inside the mode and
-	// camera guard above it: this overlay is Edit-mode-only and so are these commands.  What they must outlive
-	// is the empty-surface return - a shown page or layer holding none of the edit's meshes - so a request
-	// there answers with a notice rather than with nothing at all.  The pointer comes from the HOST area,
-	// since the overlay's own pointer loop is not mounted past that guard.
+	// Mounted above the empty-surface guard so commands still report a notice when nothing is editable.
+	// Uses the host-tracked pointer since the overlay's own pointer loop is unmounted past that guard.
 	val overlays = LocalAreaOverlays.current
 	LaunchedEffect(session, areaId, overlays) {
 		collectUvEditGizmoRequests(areaId, session, liveGeometries, liveFrame, liveCamera, liveSize, areaPointer, overlays)
@@ -172,11 +155,8 @@ internal fun UvEditGizmoOverlay(
 	// result publishes back on the UI thread (see ModalDriveWorker).
 	ModalDriveEffect(modalTransform.drive)
 
-	// The unmount-mid-gesture guard: leaving Edit mode, closing the area, losing the camera, or the shown
-	// surface ceasing to hold any of the edit's meshes disposes this part of the overlay mid-gesture, which
-	// cancels the latch effect below WITHOUT running its teardown - the renderer would be left on the
-	// uncommitted preview, and the latch on an overlay that no longer exists.  A select gesture in flight is
-	// dropped the same way, nothing of it landing, and the gesture flag it raised comes down.
+	// On unmount mid-gesture, dispose cancels the latch effect without running its teardown; abandon here
+	// so the renderer does not stay on an uncommitted preview and no stale latch or gesture flag remains.
 	DisposableEffect(modalTransform) {
 		onDispose {
 			if (modalTransform.abandon()) {
@@ -188,12 +168,8 @@ internal fun UvEditGizmoOverlay(
 		}
 	}
 
-	// A tool change - armed, cleared by Escape / right-click, or switched between box and circle - resolves
-	// any in-flight marquee gesture (the stroke commits, the box abandons).  Keyed on the tool KIND derived
-	// from the AREA-OWNED tool, exactly like the viewport's Edit overlay: a brush resize makes a new
-	// Circle(radius) that must not wipe the stroke, and a re-arm from another area reads as live-to-absent
-	// here.  The race-free cancel path is the request collector below; this is the backstop for tool switches
-	// and unmounts, where no signal is sent.
+	// Keyed on the area-owned tool kind so a brush resize does not drop an active stroke, and another
+	// area's re-arm does not interfere.  Backstop for tool switches and unmounts where no signal fires.
 	val ownedSelectTool = activeSelectTool?.takeIf { tool -> tool.areaId == areaId }
 	LaunchedEffect(selectToolKind(ownedSelectTool)) {
 		marquee.cancel()
@@ -209,17 +185,14 @@ internal fun UvEditGizmoOverlay(
 		}
 	}
 
-	// Enter confirms the modal gesture (mirroring a primary click), gated to the INITIATING area through the
-	// UV latch itself - the mesh and object latches are mutually exclusive with it, so a viewport overlay's
-	// confirm can never double-commit with this one.
+	// Gated to the initiating area via the UV latch (mutually exclusive with mesh and object latches).
 	LaunchedEffect(session) {
 		collectModalConfirmRequests(session, { session.activeUvOperator.value?.areaId == areaId }) {
 			modalTransform.confirm()
 		}
 	}
 
-	// An axis lock toggled MID-GESTURE (X / Z in the key ladder) re-drives at once, so the lock shows - and a confirm
-	// before the next pointer move lands it.
+	// An axis lock toggled mid-gesture re-drives immediately so the lock displays and a confirm lands it.
 	LaunchedEffect(session) {
 		collectAxisLockChanges(session, modalTransform, liveCamera, liveSize)
 	}
@@ -241,9 +214,7 @@ internal fun UvEditGizmoOverlay(
 		if (operator != null) {
 			modalTransform.begin(operator.kind, liveGeometries.value, session.meshSelection.value, liveFrame.value)
 		} else {
-			// Resync the renderer only when THIS overlay owned a gesture: the else branch also runs at mount and
-			// when another area's operator latches, and an unguarded resync from a bystander would stomp the
-			// initiating area's live preview.
+			// Only resync if this overlay owned a gesture; bystander mounts/changes must not stomp another area's preview.
 			if (modalTransform.end()) {
 				liveRenderSync.value?.resync()
 			}
@@ -270,11 +241,8 @@ internal fun UvEditGizmoOverlay(
 					.pointerInput(areaId) {
 						uvEditGizmoPointerLoop(areaId, session, modalTransform, marquee, meshPick, liveCamera, liveSize)
 					}
-					// While THIS AREA'S modal transform runs or its select tool is armed, hide the OS cursor so only
-					// the overlay's drawn cursor (double-arrow, crosshair, or brush circle) shows; a gesture owned by
-					// another area leaves this cursor alone.
-					// The hidden cursor joins AFTER the pointer input, below the loop's node: armed above it, it would re-route
-					// the hit path, and Compose delivers the next event to the loop down both the old and the new path.
+					// Hide the OS cursor while this area owns a modal transform or armed select tool.
+					// Placed after pointerInput so toggling the modifier does not re-route Compose's hit path.
 					.then(
 						if (activeOperator?.areaId == areaId || ownedSelectTool != null) {
 							Modifier.pointerHoverIcon(hiddenPointerIcon(), overrideDescendants = true)

@@ -8,15 +8,8 @@ import org.umamo.runtime.model.PuppetModel
 import kotlin.math.hypot
 
 /**
- * Where the position store's meshes sit at the residents' pose, worked out on the CPU: each mesh's own
- * positions, which are what the store holds, and the positions it is drawn at, welded toward its glue
- * partners' by the rule the store draw applies.
- *
- * The weld happens in the art's draw, so nothing on the GPU keeps the drawn positions.  The mesh overlay
- * reads both kinds: the drawn ones for a wireframe, and a skinned mesh's own for its cage.
- *
- * One instance serves one fill of one pose.  It keeps each mesh's own positions once they are worked out, so
- * a mesh that several others weld to is deformed once.
+ * CPU cache of position-store meshes' unwelded and welded world positions for one pose, used by mesh overlays.
+ * Each mesh's unwelded positions are computed once and reused for all partners welding to it.
  *
  * @param PuppetModel                  model           The model the residents reflect, for each mesh's base and keyforms.
  * @param Map<DrawableId, GpuDrawable> residents       The resident drawables, stamped with the pose.
@@ -39,7 +32,7 @@ internal class StoreMeshPositions(
 	 *
 	 * @param GpuDrawable resident The resident, one that draws from the store.
 	 * @return FloatArray? Its positions, never to be written: the very array [ownPositionsOf] gives when no
-	 *   vertex of it welds at this pose.  Null when the pose gives the mesh no positions.
+	 *                     vertex of it welds at this pose.  Null when the pose gives the mesh no positions.
 	 */
 	fun drawnPositionsOf(resident: GpuDrawable): FloatArray? {
 		val own = ownPositionsOf(resident.id) ?: return null
@@ -100,12 +93,8 @@ internal class StoreMeshPositions(
 }
 
 /**
- * Welds one store mesh's positions toward its glue partners', as its draw does: the CPU's copy of the weld in
- * the store draw's vertex shader (`puppetStoreVertexShader`).
- *
- * Each glued vertex moves toward its partner's unwelded position by its weld weight times its glue's intensity
- * at the pose.  A vertex whose glue has no intensity stays where it is, and so does one the weld would move
- * [WELD_REACH_LIMIT] or further, or to a position that is not a number.
+ * CPU mirror of the weld in `puppetStoreVertexShader`: moves each glued vertex toward its partner's unwelded
+ * position by `weldWeight * intensity`, skipping zero-intensity, NaN, or [WELD_REACH_LIMIT]-exceeding moves.
  *
  * @param DrawableId          id              The mesh.
  * @param FloatArray          own             Its unwelded world positions (interleaved x,y), which are read and never written.

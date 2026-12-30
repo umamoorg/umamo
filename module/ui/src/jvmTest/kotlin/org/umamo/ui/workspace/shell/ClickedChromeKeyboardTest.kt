@@ -44,10 +44,8 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 
 /**
- * A click on a control that leaves the composition with that click leaves the keyboard with the shell root,
- * driven under a miniature shell (a focusable root running the real modal ladder) with real clicks and real
- * key events.  A control that took focus on the click would take it along when it went, leaving focus null,
- * and every shortcut, undo included, would stay dead until something focusable was clicked again.
+ * Tests that clicking a control that leaves the composition keeps keyboard focus on the shell root, so
+ * shortcuts continue reaching the keymap.
  */
 @OptIn(ExperimentalTestApi::class)
 class ClickedChromeKeyboardTest {

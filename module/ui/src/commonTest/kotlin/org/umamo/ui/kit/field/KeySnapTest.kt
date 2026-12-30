@@ -3,10 +3,7 @@ package org.umamo.ui.kit.field
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
-/**
- * Pins the magnetic key snap: it latches only within reach and inside its bounds, onto the nearest target, the
- * first on a tie.
- */
+/** Tests magnetic key snapping within reach and bounds, including periodic loops. */
 class KeySnapTest {
 	/** Bounds wide enough to hold every target here, for the tests that are not about the bounds. */
 	private val everywhere = -100f..100f
@@ -47,10 +44,7 @@ class KeySnapTest {
 		assertEquals(3f, snapToNearestWithin(3f, listOf(3f), 0f, everywhere))
 	}
 
-	/**
-	 * A target past the bounds never latches, though it is the nearest in reach: the value would be clamped
-	 * back onto the wall.  A target inside them still does, and one on the wall itself counts as inside.
-	 */
+	/** Targets outside bounds never latch; targets on a bound count as inside. */
 	@Test
 	fun aTargetOutsideTheBoundsIsIgnored() {
 		assertEquals(9.8f, snapToNearestWithin(9.8f, listOf(10.2f), 0.5f, 0f..10f))
@@ -58,7 +52,7 @@ class KeySnapTest {
 		assertEquals(10f, snapToNearestWithin(9.8f, listOf(10f), 0.5f, 0f..10f))
 	}
 
-	/** Round a loop, a key at max pulls a value just past min, and lands on max itself, not on min. */
+	/** On a periodic range, a target at max pulls a value just past min and lands on max. */
 	@Test
 	fun roundALoopAKeyAtMaxPullsAValueJustPastMin() {
 		assertEquals(10f, snapToNearestWithinPeriodic(0.2f, listOf(5f, 10f), 0.5f, 0f..10f))

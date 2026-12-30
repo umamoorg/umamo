@@ -11,9 +11,7 @@ import kotlin.test.assertSame
 import kotlin.test.assertTrue
 
 /**
- * Verifies the pure modal-operator math: each operator moves only the selected vertices by the expected
- * amount about the median pivot, leaves the unselected coordinates and the input array untouched
- * (purity / copy-on-write), and the pivot is the centroid of the selection.
+ * Verifies pure modal-operator math: selection scoping, median pivot, and input immutability.
  */
 class MeshTransformsTest {
 	// Four vertices of a 2x2 square: (0,0) (2,0) (0,2) (2,2), interleaved.
@@ -98,7 +96,7 @@ class MeshTransformsTest {
 	/** The combined centroid across arrays is the mean of every vertex, weighted by vertex count. */
 	@Test
 	fun combinedCentroidIsVertexWeightedMean() {
-		// One array centerd at (1,1) with four vertices, plus a single-vertex array at (10,10).  The mean of the
+		// One array centered at (1,1) with four vertices, plus a single-vertex array at (10,10).  The mean of the
 		// five vertices is ((0+2+0+2+10)/5, (0+0+2+2+10)/5) = (2.8, 2.8), pulled toward the denser square.
 		val single = floatArrayOf(10f, 10f)
 		val (centroidX, centroidY) = MeshTransforms.combinedCentroid(listOf(square(), single))
@@ -145,14 +143,13 @@ class MeshTransformsTest {
 		assertEquals(2f, result[2], "unweighted vertex 1 untouched")
 	}
 
-	/** Weighted rotate scales the ANGLE (arc), preserving each vertex's distance from the pivot. */
+	/** Weighted rotate scales the angle (arc), preserving each vertex's distance from the pivot. */
 	@Test
 	fun weightedRotateScalesTheAngleNotTheChord() {
 		val input = square()
 		val result = MeshTransforms.rotateVerticesWeighted(input, mapOf(1 to ProportionalInfluence(0.5f, pivotX = 0f, pivotY = 0f)), radians = (PI / 2).toFloat())
 
-		// (2,0) with half the 90 degree turn lands at 45 degrees: (sqrt(2), sqrt(2)) - still 2 from the
-		// pivot, which a positional lerp (the chord midpoint (1,1)) would not be.
+		// (2,0) rotated 45 degrees stays at distance 2 from the pivot (unlike a chord lerp to (1,1)).
 		val expected = (2.0 / sqrt(2.0)).toFloat()
 		assertClose(expected, result[2], "half-weight vertex 1 x at 45 degrees")
 		assertClose(expected, result[3], "half-weight vertex 1 y at 45 degrees")

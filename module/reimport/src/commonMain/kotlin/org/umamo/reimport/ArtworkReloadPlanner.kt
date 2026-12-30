@@ -60,9 +60,9 @@ import org.umamo.runtime.model.storedToArtAffineForTile
  * @property ReconcileReport report        The reconcile classification, including review items.
  * @property List            notices       Import/reload notices in document order.
  * @property Map             leftovers     Lost bindings whose best candidate fell below the match threshold,
- *   keyed by lost layer key (scored before minting).
+ *                                         keyed by lost layer key (scored before minting).
  * @property List            pendingBirths Added drawables awaiting Automatic birth meshing via [withBirths];
- *   empty in Quad mode.
+ *                                         empty in Quad mode.
  */
 class ReloadPlan(
 	val reload: ArtworkReload,

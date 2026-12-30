@@ -45,7 +45,7 @@ sealed interface WeightTool {
 	 * @property Float factor     Blend factor toward the neighbor mean per iteration.
 	 * @property Int   iterations Number of smoothing passes.
 	 * @property Float expand     Positive values reduce the weight of lower neighbors (growing weights); negative values
-	 *   reduce higher neighbors (shrinking weights).
+	 *                            reduce higher neighbors (shrinking weights).
 	 */
 	data class Smooth(val factor: Float = 0.5f, val iterations: Int = 1, val expand: Float = 0f) : WeightTool
 }

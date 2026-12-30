@@ -11,12 +11,8 @@ import androidx.compose.ui.unit.Dp
 import kotlin.math.floor
 
 /**
- * Paints an alternating "zebra" stripe pattern across the whole drawing area, locked to the list's rows as
- * it scrolls, so a short or empty list still reads as a prepared panel rather than a list that runs out
- * partway down.  Rows draw only their selection / hover / match overlays on top of it.
- *
- * The caller must draw the list flush at the area's top edge with no leading vertical inset (row index 0
- * at y = 0) and rows of uniform [rowHeight]; otherwise the bands and rows drift apart.
+ * Paints alternating zebra stripes locked to [listState]'s scroll position so short or empty lists fill
+ * the panel.  Requires row index 0 flush at y = 0 and uniform [rowHeight].
  *
  * @param LazyListState listState   The list whose scroll position anchors the stripe grid.
  * @param Dp            rowHeight   The uniform row height, which is also the stripe band height.

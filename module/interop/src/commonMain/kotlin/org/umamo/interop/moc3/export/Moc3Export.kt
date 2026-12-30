@@ -36,10 +36,10 @@ object Moc3Export {
 	 * @property MocDocument    document   The document to bake.
 	 * @property ExportReport   report     The advisory findings; empty for a fully-lowered export.
 	 * @property Moc3WrittenIds writtenIds What each object's id was written as, for the sidecars that
-	 *                                      have to name the same objects (see [Moc3WrittenIds]).
+	 *                                     have to name the same objects (see [Moc3WrittenIds]).
 	 * @property PuppetModel    puppet     The rig as written: stripped to the target version, each skin as
-	 *                                      its segments, glue, and part.  A sidecar that lists the file's
-	 *                                      objects is built from this one.
+	 *                                     its segments, glue, and part.  A sidecar that lists the file's
+	 *                                     objects is built from this one.
 	 */
 	class Lowered(
 		val document: MocDocument,
@@ -235,7 +235,7 @@ object Moc3Export {
 	 * @param PuppetModel       puppet       The rig to export.
 	 * @param MocVersion        version      The moc version to target; the document's own runtime target by default.
 	 * @param Moc3ExportOptions options      What the rigger chose to include; the default is the
-	 *   options-less behavior.
+	 *                                       options-less behavior.
 	 * @param StoredChains?     storedChains The file [puppet]'s skins were merged from, or null; see [toMocDocument].
 	 * @return Pair The bytes and the advisory report.
 	 */

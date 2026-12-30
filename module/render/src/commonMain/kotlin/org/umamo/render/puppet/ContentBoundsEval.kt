@@ -13,23 +13,15 @@ import org.umamo.runtime.model.PuppetModel
 private const val EMPTY_FRAME_EXTENT = 1000f
 
 /**
- * Computes the world-space extent of a deformed pose's shown drawables - the framing `view.fit` frames to.
+ * Computes the world-space extent of a deformed pose's shown drawables for `view.fit`.
  *
- * Backend-neutral: a bounding box over already-deformed positions, so every renderer backend shares it
- * rather than re-deriving it beside its own GPU calls.
- *
- * Hidden drawables are excluded deliberately: a hidden full-canvas guide image or background must not
- * stretch the framing of a view it is not drawn in.
+ * Hidden drawables are excluded so a hidden guide or background does not stretch the framing.
  *
  * @param DeformedGeometry geometry The CPU-evaluated pose to measure.
  * @param Set<DrawableId>  shownIds The drawables actually drawn (the resolved visibility cascade).
- * @return ContentBounds? The extent, with each span floored at 1 so a degenerate model never divides by
- *   zero downstream; null when no shown drawable has a vertex, so there is nothing to measure.
- * @note Null rather than a sentinel rectangle on purpose.  The sweep starts from the float extremes, and a
- *   rectangle left there frames a camera at the edge of float range, where the grid has no precision
- *   left to draw with - a blank viewport.  That is the FIRST frame of a new, empty document, and what
- *   Fit does once every drawable is hidden, so the caller must choose what to frame instead
- *   ([emptyContentBoundsOf]).
+ * @return ContentBounds? The extent with each span floored at 1, or null when no shown drawable has a vertex.
+ * @note Returns null when nothing is visible so the caller frames [emptyContentBoundsOf] instead of
+ *       the float-extreme sentinel bounds.
  */
 internal fun contentBoundsOf(geometry: DeformedGeometry, shownIds: Set<DrawableId>): ContentBounds? =
 	listedPointsExtent(geometry.worldPositions, shownIds)?.let { extent ->
@@ -37,11 +29,8 @@ internal fun contentBoundsOf(geometry: DeformedGeometry, shownIds: Set<DrawableI
 	}
 
 /**
- * What a view frames when the model shows nothing to measure: the document's canvas, or - for a model that
- * carries no canvas - a square around the world origin.
- *
- * The canvas is where the art will go, so it is the honest frame for a new, empty document and for a rig
- * whose every drawable is hidden.
+ * Returns the framing bounds used when nothing is visible: the document canvas, or a square around
+ * the world origin if the model has no canvas.
  *
  * @param PuppetModel model The model being framed.
  * @return ContentBounds The rectangle to fit.

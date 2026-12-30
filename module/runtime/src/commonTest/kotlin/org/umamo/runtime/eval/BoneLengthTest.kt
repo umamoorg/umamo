@@ -14,18 +14,15 @@ import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
 import kotlin.test.assertSame
 
-/**
- * Pins the length a bone gets when its source stored none, where a length puts the tail, and what a length measured on
- * the canvas is in the bone's own space.
- */
+/** Tests default bone length derivation, tail placement, and canvas-to-local length conversion. */
 class BoneLengthTest {
 	private val swing = ParameterId("Swing")
 	private val root = DeformerId("root")
 	private val child = DeformerId("child")
 
 	/**
-	 * A bone whose pivot sits at ([originX], [originY]) in its parent's space only at the middle key, where the
-	 * default lands, at [scale]; the outer keys sit far off at another scale, so a rule reading the wrong cell is seen.
+	 * Places the pivot at ([originX], [originY]) and [scale] only at the middle (default) key; outer keys use
+	 * distant values so reading the wrong cell fails.
 	 */
 	private fun bone(id: DeformerId, parent: DeformerId?, originX: Float, originY: Float, scale: Float = 1f, length: Float = 0f): Deformer.Rotation =
 		Deformer.Rotation(

@@ -19,40 +19,29 @@ import org.umamo.ui.kit.textentry.TextEntryControl
 import org.umamo.ui.resources.*
 import org.umamo.ui.theme.LocalUmamoIcons
 
-/**
- * The standard width of a header search box - wide enough for a name, narrow enough to leave the rest
- * of the strip room in a tight area.
- */
+/** Standard width of a header search box. */
 val SEARCH_FIELD_WIDTH = 160.dp
 
-/**
- * The narrowest a header search box is worth squeezing to: still wide enough to read a few characters and
- * the clear affordance beside them.  Below this it is better off in the overflow dropdown at full width.
- */
+/** Narrowest width a header search box shrinks to before moving into the overflow dropdown. */
 val SEARCH_FIELD_MIN_WIDTH = 72.dp
 
 /** The edge length of the icon controls inside a search box: the clear affordance and a caller's trailing action. */
 private val SEARCH_FIELD_ICON_SIZE = 16.dp
 
 /**
- * A filter box: a [TextField] with a clear affordance pinned inside its trailing edge, shown only while
- * there is text to clear.  The X rides the field's trailing slot rather than being overlaid on it, so
- * the value and the caret can never run underneath it.  Every panel that filters a list mounts this one
- * component, so the field-plus-X cannot drift between them.
+ * A filter box: a [TextField] with a trailing clear button shown while non-empty, plus an optional
+ * [trailingAction].
  *
- * A [trailingAction] sits after the X.  It is drawn over the field rather than inside it, with its room reserved in
- * the trailing slot so the text still stops short of it: a control inside the field is a descendant of the text
- * editor, so a key press it takes would bubble on into the editor as typed text, and its focus would read as
- * text entry.
+ * [trailingAction] is overlaid outside the text editor (with its width reserved inside the field) so
+ * key presses and focus on it are never treated as text entry.
  *
- * @param String   value                   The current query.
- * @param Function onValueChange           Edit callback; the clear affordance reports an empty string.
- * @param Modifier modifier                The layout modifier.
- * @param Dp       width                   The box's width; [SEARCH_FIELD_WIDTH] unless a caller needs otherwise.
- * @param String   placeholder             The dimmed hint shown while the query is empty.
- * @param String   clearContentDescription The clear affordance's accessible label and hover tooltip.
- * @param Function trailingAction          An icon control of the caller's, no larger than the clear affordance,
- *   shown after it whether or not there is text, or null for none.
+ * @param String    value                   The current query.
+ * @param Function  onValueChange           Edit callback; the clear button reports an empty string.
+ * @param Modifier  modifier                The layout modifier.
+ * @param Dp        width                   The box's width; [SEARCH_FIELD_WIDTH] by default.
+ * @param String    placeholder             The dimmed hint shown while the query is empty.
+ * @param String    clearContentDescription The clear button's accessible label and hover tooltip.
+ * @param Function? trailingAction          Optional icon control drawn after the clear slot, or null for none.
  */
 @Composable
 fun SearchField(
@@ -99,7 +88,7 @@ fun SearchField(
 						clear()
 					}
 
-					// The action's room: it is drawn over this gap by the Box, outside the text editor.
+					// Reserve space for trailingAction, which the outer Box draws outside the text editor.
 					Spacer(modifier = Modifier.size(SEARCH_FIELD_ICON_SIZE))
 				}
 			},

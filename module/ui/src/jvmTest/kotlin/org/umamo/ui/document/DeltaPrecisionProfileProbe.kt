@@ -28,21 +28,19 @@ import kotlin.test.Test
 import kotlin.test.assertIs
 
 /**
- * Measures what the mesh deltas cost on real documents: the heap an open document holds, the delta arrays' share of
- * it, the `.uma` a save writes (its stored `buffers.bin`, and what deflating it would give), and what a select-all
- * Object-mode move costs the undo history.  Written to run unchanged whether a build stores its deltas as float32
- * or float64, so the two builds can be compared side by side.
+ * Measures mesh delta costs on real documents: retained heap, delta array share, `.uma` buffer size
+ * (raw and deflated), and undo-history cost of select-all Object-mode moves.  Compiles with either
+ * float32 or float64 deltas.
  *
- * A probe, not a gate: it asserts nothing about the numbers and self-skips without `-Dprofile.samples` (a
- * comma-separated list of `.cmo3` and `.moc3` files).  `-Dprofile.output` names where the `.uma` files go.
+ * Probe only (asserts no thresholds); self-skips without `-Dprofile.samples` (comma-separated `.cmo3`/`.moc3`).
+ * `-Dprofile.output` sets where `.uma` files are written.
  */
 class DeltaPrecisionProfileProbe {
-	/** How many select-all moves each sample commits, so a step's history cost is an average. */
+	/** Number of select-all moves per sample for averaging history cost. */
 	private val moveCount = 3
 
 	/**
-	 * The heap the live objects hold, after full collections have settled: the heap's used bytes right after them,
-	 * so metaspace and code cache stay out of it.
+	 * Used heap bytes after repeated full GC cycles (excluding metaspace and code cache).
 	 *
 	 * @return Long The bytes.
 	 */
@@ -103,7 +101,7 @@ class DeltaPrecisionProfileProbe {
 	 * The heap a set of delta arrays occupies.
 	 *
 	 * @param List<Any> arrays The arrays.
-	 * @return Pair The component count and the bytes.
+	 * @return Pair<Long, Long> The component count and the bytes.
 	 */
 	private fun inventoryOf(arrays: List<Any>): Pair<Long, Long> {
 		var components = 0L
@@ -124,9 +122,8 @@ class DeltaPrecisionProfileProbe {
 	}
 
 	/**
-	 * The heap of every array [after] holds that [before] does not share by identity - what one history step keeps
-	 * alive beyond the model before it: canvas meshes, bases, uvs, indices, and mesh deltas, an array two fields
-	 * share counted once.  Deterministic, unlike a heap reading.
+	 * Total bytes of arrays reachable from [after] that are not shared by identity with [before].
+	 * Counts each array once across shared fields.
 	 *
 	 * @param PuppetModel before The model before the commit.
 	 * @param PuppetModel after  The model after it.
@@ -184,8 +181,7 @@ class DeltaPrecisionProfileProbe {
 			println("[profile] heap cap ${mib(Runtime.getRuntime().maxMemory())}")
 
 			if (System.getProperty("profile.openOnly") == "true") {
-				// The heap an open document holds, read in a JVM that has opened nothing else: across several samples
-				// in one JVM, what the previous one left behind is still settling when the next baseline is read.
+				// Measure open heap in a clean JVM so leftovers from earlier samples do not skew the baseline.
 				for (sample in samples) {
 					reportOpenOnly(sample)
 				}
@@ -193,7 +189,7 @@ class DeltaPrecisionProfileProbe {
 				return@runBlocking
 			}
 
-			// A first sample run and thrown away, so the timings below are not the JIT warming up.
+			// Discard warmup sample before recording timings.
 			System.getProperty("profile.warmup")?.let(::File)?.takeIf { file -> file.isFile }?.let { warmup -> profileSample(warmup, outputDirectory, report = false) }
 
 			for (sample in samples) {
@@ -222,8 +218,7 @@ class DeltaPrecisionProfileProbe {
 	}
 
 	/**
-	 * Profiles one sample and prints its report line, a JSON object prefixed `[profile-json]`; a sample that does not
-	 * open or save is reported as failed with the reason, so one bad file does not end the run.
+	 * Profiles one sample and prints a `[profile-json]` line; failures are logged without aborting the run.
 	 *
 	 * @param File    sample          The `.cmo3` or `.moc3`.
 	 * @param File    outputDirectory Where the `.uma` goes.
@@ -304,8 +299,7 @@ class DeltaPrecisionProfileProbe {
 			stepArrayBytes += newArrayBytes(model, session.model.value)
 		}
 		val historyAfter = settledHeapBytes()
-		// Nothing reads the session after the moves, so without the fence the collector may take it - history and all -
-		// before the reading above.
+		// Keep session reachable past settledHeapBytes() so GC does not reclaim history before measurement.
 		Reference.reachabilityFence(session)
 		val (_, movedDeltaBytes) = inventoryOf(deltaArraysOf(puppet, movedIds))
 		metrics["movedDrawables"] = movedIds.size
@@ -315,7 +309,7 @@ class DeltaPrecisionProfileProbe {
 		metrics["historyHeapBytes"] = (historyAfter - historyBaseline) / moveCount
 		metrics["movedPositionBytes"] = puppet.drawables.filter { drawable -> drawable.id in movedIds }.sumOf { drawable -> arrayBytes(drawable.mesh!!.positions.size, 4) }
 		metrics["movedDeltaBytes"] = movedDeltaBytes
-		// A base apart from its canvas mesh is a second array a move rewrites; a shared one costs nothing more.
+		// Separate localPositions arrays must be rewritten on move; shared ones add no cost.
 		metrics["movedLocalBytes"] =
 			puppet.drawables
 				.filter { drawable -> drawable.id in movedIds && drawable.mesh!!.localPositions !== drawable.mesh!!.positions }
@@ -325,8 +319,8 @@ class DeltaPrecisionProfileProbe {
 	}
 
 	/**
-	 * Saves [document] the way File > Save does, to a fresh file, records the file's sizes, and deletes it.  Its own
-	 * function so nothing it allocates is still reachable, or dies, while the history is measured afterwards.
+	 * Saves [document] to a temporary `.uma` file, records its sizes, and deletes it.  Isolated so save
+	 * allocations do not overlap the history measurement.
 	 *
 	 * @param PuppetDocument          document        The open document.
 	 * @param PuppetModel             puppet          Its model.

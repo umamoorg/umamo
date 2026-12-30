@@ -21,10 +21,8 @@ import org.umamo.runtime.model.deformerChain
 private const val BONE_POINT_COMPONENTS = 4
 
 /*
- * An Edit-mode edit of bones' rests, lowered onto the model.  Edit mode moves a bone's head and tail without moving
- * the art: the dragged world points become a shift of every pivot's origin, a turn of the base angle, and a length, so
- * each keyed motion stays what it was, and what is under the bone is re-expressed in the bone's new space so it rests
- * where it rested.  Lives in :ui because the landing and the keep-in-place both need :render's evaluator.
+ * Edit-mode bone rest lowering: moves heads and tails by shifting pivot origins, base angle, and length while
+ * re-expressing children in place.  Lives in :ui because landing and rehoming need :render's evaluator.
  */
 
 /**
@@ -33,7 +31,7 @@ private const val BONE_POINT_COMPONENTS = 4
  * @property List<DeformerId> boneIds              The bones whose points moved.
  * @property PuppetModel      model                The model with every bone's rest edited and every child it could keep in place kept.
  * @property List<DrawableId> unconvertedDrawables The drawables left as they were, direct children and those with
- *   vertices weighted to an edited bone; their art moves.
+ *                                                 vertices weighted to an edited bone; their art moves.
  * @property List<DeformerId> unconvertedDeformers The direct child deformers left as they were.
  */
 internal class BoneRestEdit(
@@ -47,16 +45,12 @@ internal class BoneRestEdit(
 }
 
 /**
- * Lowers dragged heads and tails onto [model]: each bone in [targetWorldById] ends resting from the given head to the
- * given tail ([org.umamo.render.eval.BonePose.restLandedAt]), with what is under it resting where it rested.  Bones
- * are taken parents first, one depth of the hierarchy at a time, each landed through its parent as that parent's own
- * edit left it, so nested edited bones each land where they were dragged.  A bone whose space did not change - its
- * tail pulled straight out or in, which is its length alone - leaves its children's numbers untouched.
+ * Lowers dragged head/tail positions onto [model], parent-first by hierarchy depth, keeping children in place
+ * whenever the bone's space changes.
  *
- * @param PuppetModel                 model           The model the points are dragged over.
- * @param Map<DeformerId, FloatArray> targetWorldById Each edited bone's new head, then tail, in world space,
- *   interleaved x, z.
- * @return BoneRestEdit The edited model and the children it could not keep in place.
+ * @param PuppetModel                 model           The model being edited.
+ * @param Map<DeformerId, FloatArray> targetWorldById Each bone's target head then tail in world space (interleaved x, z).
+ * @return BoneRestEdit The edited model and any children that could not be re-expressed.
  */
 internal fun boneRestOf(model: PuppetModel, targetWorldById: Map<DeformerId, FloatArray>): BoneRestEdit {
 	val unconvertedDrawables = ArrayList<DrawableId>()
@@ -96,17 +90,13 @@ internal fun boneRestOf(model: PuppetModel, targetWorldById: Map<DeformerId, Flo
 }
 
 /**
- * Lowers a rest given as the bone's own numbers onto [model]: bone [boneId] becomes what [edited] makes of it, with
- * what is under it resting where it rested.  What a typed rest value lands as, where a drag of the head or the tail
- * lands through [boneRestOf]: the same keep-in-place, with the number exactly as typed.
+ * Lowers a direct rest edit of bone [boneId] onto [model], rehoming children when [movesSpace] is true.
  *
  * @param PuppetModel model      The model.
  * @param DeformerId  boneId     The bone.
- * @param Boolean     movesSpace Whether the edit moves the space the bone gives what is under it: true for its base angle
- *   or its origin, false for its length alone, which rewrites no child.
- * @param Function    edited     The bone with its rest edited.
- * @return BoneRestEdit The edited model and the children it could not keep in place; the model itself when the
- *   model holds no such bone or the edit changes nothing.
+ * @param Boolean     movesSpace True if origin or base angle changed; false for length-only edits.
+ * @param Function    edited     Produces the updated bone.
+ * @return BoneRestEdit The edited model and any children that could not be kept in place.
  */
 internal fun boneRestWith(model: PuppetModel, boneId: DeformerId, movesSpace: Boolean, edited: (Deformer.Rotation) -> Deformer.Rotation): BoneRestEdit {
 	val bone = model.deformerById[boneId] as? Deformer.Rotation ?: return BoneRestEdit(listOf(boneId), model, emptyList(), emptyList())
@@ -147,7 +137,7 @@ private fun restLanded(model: PuppetModel, edited: Deformer.Rotation, movesSpace
  * @param BoneRestEdit    edit The edit.
  * @param ElementEditKind kind What the edit did to the points.
  * @return Boolean True when a step was recorded; an edit that changes nothing records none, and so has no step for
- *   the operation strip to amend.
+ *                 the operation strip to amend.
  */
 internal fun EditorSession.commitBoneRestEdit(edit: BoneRestEdit, kind: ElementEditKind): Boolean {
 	val before = model.value

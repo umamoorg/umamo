@@ -55,17 +55,11 @@ private fun Modifier.consumingPress(onPress: (shiftHeld: Boolean) -> Unit): Modi
 }
 
 /**
- * The disclosure chevron slot - a fixed-width box drawing a right (collapsed) or down (expanded)
- * triangle, the whole slot toggling expansion.  Always occupies its width even when [visible] is false,
- * so leaf and parent rows align, and a leaf row's chevron area selects the row like any blank space.
+ * The disclosure chevron slot, keeping fixed width when hidden so leaf and parent rows align.
  *
- * The accessible name is the action a click performs, because the row's own name never says whether the
- * node is open - the chevron is the only place that state is exposed.  It carries no tooltip for the
- * matching reason [org.umamo.ui.kit.button.DisclosureChevron] carries none: the row label sits right beside it.
- *
- * @param Boolean        visible  Whether to draw the chevron (false for a childless node).
+ * @param Boolean        visible  Whether to draw the chevron.
  * @param Boolean        expanded Whether the node is expanded.
- * @param OutlinerLabels labels   The chrome the accessible name comes from.
+ * @param OutlinerLabels labels   The chrome supplying the accessible name.
  * @param Function       onToggle Toggle callback.
  * @param Color          tint     The chevron color.
  */
@@ -139,17 +133,12 @@ internal fun OutlinerIconSlot(icon: OutlinerIcon, dimmed: Boolean) {
 }
 
 /**
- * The clickable visibility eye: open while the row's entity is shown, struck-through while hidden.  The slot
- * consumes its own press so the whole-row selection handler skips it.
- *
- * Unlike the chevron this one does take a tooltip: the eye is genuinely icon-only, and nothing else in the
- * row says what it does.  It reuses the context menu's own label so the two routes to the same edit read
- * identically.
+ * The clickable visibility eye toggle; consumes its press so the row selection handler skips it.
  *
  * @param Boolean  hidden   Whether the row is dimmed (hidden or sketch).
- * @param String   label    The accessible name and tooltip: the menu's visibility entry.
+ * @param String   label    The accessible name and tooltip.
  * @param Color    tint     The indicator color.
- * @param Function onToggle Flips the visibility; the argument reports whether Shift was held (subtree).
+ * @param Function onToggle Flips visibility; the argument reports whether Shift was held (subtree).
  */
 @Composable
 internal fun VisibilityIndicator(hidden: Boolean, label: String, tint: Color, onToggle: (shiftHeld: Boolean) -> Unit) {
@@ -164,14 +153,12 @@ internal fun VisibilityIndicator(hidden: Boolean, label: String, tint: Color, on
 }
 
 /**
- * The trailing selectable toggle: a small pointer that flips whether the row's entity can be picked in the
- * viewport.  Like [VisibilityIndicator], it consumes its own press and is labeled from the context menu's
- * own string.
+ * The trailing viewport-selectable toggle; consumes its press so the row selection handler skips it.
  *
- * @param Boolean  selectable Whether the entity is viewport-selectable (plain vs struck-through pointer).
- * @param String   label      The accessible name and tooltip: the menu's selectability entry.
+ * @param Boolean  selectable Whether the entity is viewport-selectable.
+ * @param String   label      The accessible name and tooltip.
  * @param Color    tint       The base glyph color.
- * @param Function onToggle   Flips the selectability; the argument reports whether Shift was held (subtree).
+ * @param Function onToggle   Flips selectability; the argument reports whether Shift was held (subtree).
  */
 @Composable
 internal fun SelectableIndicator(selectable: Boolean, label: String, tint: Color, onToggle: (shiftHeld: Boolean) -> Unit) {

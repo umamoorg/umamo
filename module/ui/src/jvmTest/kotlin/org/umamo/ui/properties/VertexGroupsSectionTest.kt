@@ -77,10 +77,8 @@ import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 
 /**
- * The Properties panel's Vertex Groups section, mounted on the Data tab over the skin rig with the vertex group
- * commands registered: the list of a drawable's groups under the parent's share, the active row, each group's lock
- * and remove button, the field that adds a group, the buttons that set weights in Edit mode, the weight tools'
- * settings, and the menu.  The rig's strip is weighted to an upper and a lower bone and sits under a cage warp.
+ * Pins the Properties panel's Vertex Groups section on the Data tab over the skin rig (a strip weighted to upper and
+ * lower bones under a cage warp).
  */
 @OptIn(ExperimentalTestApi::class)
 class VertexGroupsSectionTest {

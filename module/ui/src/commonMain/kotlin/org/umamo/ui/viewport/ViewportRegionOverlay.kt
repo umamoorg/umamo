@@ -34,11 +34,9 @@ import kotlin.math.min
 private const val REGION_DRAG_THRESHOLD_PX = 3f
 
 /**
- * The Zoom Region overlay (Blender's Shift+B): a mode-agnostic top-level layer over the puppet image that,
- * while armed for this area, shows full-viewport crosshair guides and rubber-bands a box; on release it
- * frames that box into the viewport ([PuppetViewportService.zoomToRegion]).  Mounted above the Edit-mode
- * gizmo overlay so it captures the drag in Edit mode too; every area but the armed one composes nothing
- * here and passes pointer input through to the gizmo / navigation layers beneath.
+ * Mode-agnostic Zoom Region overlay mounted above the Edit-mode gizmo overlay.  While armed for [areaId],
+ * shows crosshair guides and rubber-bands a box that frames the viewport on release via
+ * [PuppetViewportService.zoomToRegion].
  *
  * @param String                areaId   The viewport area this overlay covers.
  * @param PuppetViewportService service  The render service (for the zoom-to-region call).

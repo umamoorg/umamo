@@ -5,12 +5,7 @@ import kotlin.test.Test
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
-/**
- * Pins the render loop's pose rule: a positions-only model push alone rebuilds no pose, because the
- * renderer keeps the pose it has and refreshes the two things that read positions itself; a change to
- * any of the pose's own inputs, or a structural push, rebuilds it.  Pure, like the pairing rule, so the
- * matrix is testable without a render thread.
- */
+/** Tests [poseFollowsHandoff] without a render thread. */
 class PoseHandoffTest {
 	@Test
 	fun changedPoseInputsRebuildThePose() {

@@ -1,15 +1,11 @@
 package org.umamo.edit.transform
 
 /*
- * The UV editor's display mapping: the space its camera, hit tests, and wireframe operate in is
- * TEXEL SPACE WITH Y UP - displayX = u * pageWidth, displayY = (1 - v) * pageHeight.  Stored UVs
- * put v = 0 at the TOP row of the atlas image (the decoder emits top row first and the sampler
- * addresses it directly), while ViewportCamera's world space grows y UPWARD - so the v axis must
- * flip or the wireframe renders vertically mirrored against the drawn page.  Texel units (rather
- * than normalized UV) make 1:1 zoom mean one texel per screen pixel and give non-square pages
- * their true aspect.  The mapping is affine and involutive per axis, so the shared transform
- * operators, proportional falloffs, and element queries work over display arrays unchanged; edits
- * convert back per touched vertex on commit.
+ * UV editor display mapping: texel space with y up (displayX = u * pageWidth, displayY = (1 - v) * pageHeight).
+ * Stored UVs put v = 0 at the top row of the atlas image, while ViewportCamera's world space grows y upward, so v
+ * flips to align the wireframe with the drawn page.  Texel units make 1:1 zoom one texel per screen pixel and
+ * preserve non-square page aspect ratios.  Because the mapping is affine and involutive per axis, shared transform
+ * operators operate directly on display arrays and convert back on commit.
  */
 
 /**

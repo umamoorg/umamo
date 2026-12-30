@@ -18,9 +18,8 @@ import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 
 /**
- * Pins the UV overlays' modal drive through the overlays themselves while the drive dispatcher is held: a
- * confirm commits where the pointer is whether or not the drive caught up, and a drive
- * still in flight when the gesture is cancelled or its overlay leaves publishes nothing over the teardown.
+ * Tests the UV overlays' modal drive while the drive dispatcher is held: confirms commit at the current
+ * pointer, and in-flight drives publish nothing after cancel or unmount.
  */
 @OptIn(ExperimentalTestApi::class)
 class UvGizmoHeldDriveTest {

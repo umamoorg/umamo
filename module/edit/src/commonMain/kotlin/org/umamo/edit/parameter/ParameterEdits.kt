@@ -16,11 +16,8 @@ private const val RANGE_SEPARATION_STEP = 1f
 private val NOTE_LINE_BREAK = Regex("\r\n|\r|\n")
 
 /**
- * A copy of this model with parameter [id]'s range set to [min]..[max], normalized so the minimum never
- * exceeds the maximum whatever the entry order, and its default clamped into it.  When an edit makes the
- * minimum equal the maximum, the edited value stays and the other end moves one step away, so an edit never
- * leaves a parameter flat.  The live pose is editor state outside the model, so bringing it back into range
- * is the session's concern.
+ * Returns a copy of this model with parameter [id]'s range set to [min]..[max] (normalized) and default
+ * clamped into it.  If an edit makes min equal max, the other end moves by [RANGE_SEPARATION_STEP].
  *
  * @param ParameterId id      The parameter to retarget.
  * @param Float       min     The requested minimum.
@@ -91,10 +88,8 @@ fun PuppetModel.withParameterNote(id: ParameterId, note: String): PuppetModel {
 }
 
 /**
- * A copy of this model with the parameter link [horizontal]->[vertical] added ([linked] = true) or
- * removed ([linked] = false).  This edit is the invariant keeper - any UI-side validity check is advisory
- * only - so a request that would pair a parameter twice, with itself, or with an unknown id returns this
- * same instance.
+ * Returns a copy of this model with parameter link [horizontal]->[vertical] added or removed, returning
+ * this instance if the link is invalid (self-link, unknown id, or already linked).
  *
  * // CMO3: CParameterSource.combined - the first member flags the pair, the partner is the next
  * // parameter in document order (see Cmo3Import's link derivation).
@@ -236,7 +231,7 @@ fun EditorSession.setParameterLink(horizontal: ParameterId, vertical: ParameterI
 		return
 	}
 
-	// The target change is carried in the SAME step as the link, so undo and redo restore the two together.
+	// Keep the parameter selection aligned with the link change in the same snapshot.
 	val target = parameterSelection.value
 	val pairTarget =
 		when {

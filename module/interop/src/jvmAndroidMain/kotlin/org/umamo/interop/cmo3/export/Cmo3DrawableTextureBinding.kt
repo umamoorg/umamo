@@ -6,16 +6,10 @@ import org.umamo.format.cmo3.model.identity.Guid
 import org.umamo.format.cmo3.model.type.CAffine
 
 /**
- * The texture web a synthesized drawable binds to when it has no existing source to clone - the
- * objects the image-chain builder created (docs/format/CMO3.md §4 How a Drawable References its
- * Texture).  A packed drawable binds its page: every drawable on the page references the SAME
- * GTexture2D and guid objects, so the writer hoists them exactly like the editor's own files (one atlas
- * GTexture2D for all packed drawables), and its region input places the page on the canvas.  A drawable
- * over art that was never packed binds its model image alone, sampling the image's raster through a
- * texture of its own - the shape the official editor writes for an unpacked drawable (every corpus
- * sample: a sole CTextureInput_ModelImage, current in both display modes).  The icons are the drawable's
- * own (one per drawable, like the editor's files), their PNG entries already collected or embedded by
- * whoever built the binding.
+ * The texture web a synthesized drawable binds to when it has no existing source to clone
+ * (docs/format/CMO3.md §4).  Packed drawables share one page [GTexture2D] and guid so the writer
+ * hoists them like the official editor does; unpacked drawables bind only their model image's
+ * raster texture.  Icons are per-drawable with PNG entries owned by the caller.
  */
 public class Cmo3DrawableTextureBinding(
 	/** The texture the drawable samples: its page's shared texture, or an unpacked drawable's raster texture. */

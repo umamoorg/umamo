@@ -6,9 +6,8 @@ import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 
 /**
- * Pins the placement's matrix form against its pointwise reference, and the affine composition the
- * export's transform rewrites lean on: forward-composed-with-inverse must be the identity for every
- * placement shape the corpus contains.
+ * Verifies [placementAffine] against [atlasPixelOf] and checks that forward composed with inverse is
+ * the identity across representative placement shapes.
  */
 class AtlasPlacementAffineTest {
 	private fun placementOf(

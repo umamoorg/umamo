@@ -12,17 +12,15 @@ import kotlin.test.Test
 import kotlin.test.assertTrue
 
 /**
- * Pins the main.xml prologue and CAFF-table invariants the fresh-graph writer builds against,
- * corpus-wide (see docs/format/CMO3.md §2 invariants and §3 Document Shape):
+ * Verifies the main.xml prologue and CAFF-table invariants across the corpus (docs/format/CMO3.md
+ * §2 and §3):
  *
- *  - the main_xml entry is the LAST entry in the file table, and every entry is obfuscated;
- *  - all processing instructions precede the root element, versions before imports, and no
- *    other PI target exists;
- *  - the root element carries exactly one attribute, fileFormatVersion;
- *  - no element tag anywhere is a fully-qualified name (no '.' or '$');
- *  - the import PI set maps 1:1 onto the document's distinct non-primitive element tags (the
- *    FQCN's segment after the last '$' or '.' is the tag), and the import list is sorted;
- *  - SerializeFormatVersion:2 is present in every file's version PIs.
+ * - main_xml is the last CAFF entry, and every entry is obfuscated;
+ * - all PIs precede the root element, versions before imports, with no other PI targets;
+ * - the root element has only the fileFormatVersion attribute;
+ * - no element tag is fully qualified (no '.' or '$');
+ * - import PIs are sorted and map 1:1 onto distinct non-structural element tags;
+ * - SerializeFormatVersion:2 appears in every file's version PIs.
  */
 class Cmo3PrologueProbeTest {
 	/** Tags owned by the serializer itself rather than a model class - excluded from the import mapping. */

@@ -9,10 +9,8 @@ plugins {
 	alias(libs.plugins.composeCompiler)
 }
 
-// Resolve which platform's natives this build bundles (default: the host; override with
-// -Pumamo.target=<os>-<arch>, e.g. windows-x64 to cross-build from WSL2 Linux).  The shared script
-// also drives :render so both modules agree; it exposes its result via extra properties.  See
-// gradle/build-target.gradle.kts for the full rationale and the cross-build recipe.
+// Target platform natives (override with -Pumamo.target=<os>-<arch>, e.g. windows-x64).
+// Shared with :render via extra properties; see gradle/build-target.gradle.kts.
 apply(from = rootProject.file("gradle/build-target.gradle.kts"))
 val buildTarget = extra["umamoBuildTarget"] as String
 val lwjglNatives = extra["umamoLwjglNatives"] as String
@@ -37,12 +35,8 @@ val appCopyright = "Copyright (C) Umamo Project contributors.  Licensed under th
 val appLicenseIdentifier = "GPL-3.0-only"
 val appAboutUrl = "https://umamo.org"
 
-// The name the app image, its launcher, and its cfg take.  A Mac app is
-// capitalized, and this is also the name the macOS menu bar shows.  Windows follows, because the MSI names its
-// Start-menu entry and its Settings > Apps entry after it.  Linux keeps the lowercase name of its package and launcher
-// conventions.  Folders a rigger's files live in stay lowercase on every OS - the Windows install folder among them.
-// The settings and log folders are "umamo" everywhere (desktopAppStorage), and the uber jar's name is set at the
-// bottom of this file; neither follows this.
+// The app image, launcher, and cfg name.  macOS and Windows capitalize it (menu bar, Start menu,
+// Settings > Apps); Linux stays lowercase.  User data folders stay lowercase on every OS.
 val packageBaseName =
 	if (buildTarget.startsWith("macos-") || buildTarget.startsWith("windows-")) {
 		"Umamo"
@@ -50,15 +44,12 @@ val packageBaseName =
 		"umamo"
 	}
 
-// The version the installers record, when a CI run needs an OLDER installer of the same build to upgrade from.
-// Never set for anything published: the release workflow builds its upgrade fixtures with it and keeps them out
-// of the release.  It reaches only the installer tasks, never packageVersion, so the app image is the same one.
+// Optional installer version override for CI upgrade fixtures (never set for published builds).
+// Applies only to installer tasks, leaving packageVersion and the app image unchanged.
 val installerVersion = providers.gradleProperty("umamo.installerVersionOverride").orNull ?: umamoVersionNumeric
 
-// The JDK whose jlink and jpackage build the app image, when it is not the Gradle daemon's: only JDK 27's
-// jpackage accepts a macOS version starting with 0, so the macOS arm64 release leg passes a JDK 27 here while
-// everything else, development included, stays on 21.  application.javaHome also drives `:desktop:run`, which
-// is why it is set only when asked for.  A path that is not a JDK fails now rather than as a jpackage error later.
+// Optional JDK whose jlink and jpackage build the app image.  Only JDK 27's jpackage accepts a
+// macOS version starting with 0, so the macOS arm64 release leg passes it while other builds stay on 21.
 val packagingJavaHome =
 	providers.gradleProperty("umamo.packagingJavaHome").orNull?.let { configuredPath ->
 		val home = rootProject.file(configuredPath)
@@ -76,13 +67,7 @@ kotlin {
 	sourceSets {
 		jvmMain {
 			dependencies {
-				// Compose Desktop's per-target artifact bundles the matching Skiko native (a
-				// .so/.dll/.dylib). buildTarget is exactly the artifact's "<os>-<arch>" suffix, so
-				// `desktop-jvm-$buildTarget` selects the right one — on the host this is what
-				// `compose.desktop.currentOs` resolves to, so the default path is unchanged.  Direct
-				// coordinate (not the `compose.desktop.<target>` accessor) because those accessors are
-				// deprecated in CMP 1.11 — same migration the version catalog already made for the
-				// other compose.* artifacts (see libs.versions.toml).
+				// Direct coordinate for the target Skiko native (`compose.desktop.<target>` is deprecated in CMP 1.11).
 				implementation("org.jetbrains.compose.desktop:desktop-jvm-$buildTarget:${libs.versions.composeMultiplatform.get()}")
 				// Compose resources: the desktop menu bar localizes against :ui's EN/JA catalogs via
 				// stringResource(Res.string.*); :ui exposes it as implementation, so declare it here too.
@@ -113,9 +98,7 @@ kotlin {
 				implementation(project.dependencies.platform(libs.lwjgl.bom))
 				implementation(libs.lwjgl.core)
 				implementation(libs.lwjgl.opengl)
-				// GLFW: a hidden-window GL context for the OFFSCREEN viewport renderer.  The puppet is
-				// rendered to an FBO and shown as a lightweight Compose Image (not a heavyweight AWT
-				// canvas), so Compose menus/overlays/gizmos layer over it correctly on every platform.
+				// GLFW: hidden-window GL context for offscreen viewport rendering to an FBO shown as a Compose Image.
 				implementation(libs.lwjgl.glfw)
 				runtimeOnly("org.lwjgl:lwjgl::$lwjglNatives")
 				runtimeOnly("org.lwjgl:lwjgl-opengl::$lwjglNatives")
@@ -141,25 +124,14 @@ compose.desktop {
 			javaHome = packagingJavaHome
 		}
 
-		// Everything in this jvmArgs list is baked into the PACKAGED launcher too — the plugin
-		// hands application.jvmArgs straight to jpackage as --java-options, which end up in
-		// umamo.cfg.  So only put things here that are true for a shipped build.  The corpus-preview
-		// override, a developer affordance pointing at a gitignored absolute host path, is set on
-		// `:desktop:run` alone at the bottom of this file.
+		// application.jvmArgs is forwarded to jpackage as --java-options and baked into umamo.cfg,
+		// so only shipped-build flags belong here.  Developer overrides go on `:desktop:run` below.
 		//
-		// Half of the machine's memory: a large model's export needs gigabytes,
-		// and the user's paint app runs beside the editor.  A percentage rather than a fixed size, so a small
-		// machine is never promised more than it has.  A jar cannot carry launcher options, so README, RELEASING,
-		// and the release notes print this same option for `java -jar`, as the in-app alerts do (JAR_HEAP_OPTION);
-		// LauncherHeapOptionTest holds all of them to that constant, and the release workflow checks umamo.cfg.
-		// `:desktop:run` inherits it too.
+		// Use half of system memory (large exports need gigabytes).  Kept in sync with JAR_HEAP_OPTION,
+		// README, RELEASING, and the release workflow (checked by LauncherHeapOptionTest).
 		jvmArgs.add("-XX:MaxRAMPercentage=50")
-		// Native libraries and LWJGL's memory access, kept quiet on a JDK 24 or later runtime (the macOS arm64 app
-		// image bundles 27).  Skiko, LWJGL, JNA, and sqlite-jdbc load natives from the class path, which those JDKs
-		// warn about and will one day refuse without the first option.  LWJGL 3.4 picks its JDK 27 memory backend
-		// only with the second, and otherwise falls back to sun.misc.Unsafe, which warns that it will be removed.
-		// JDK 21 accepts both, so every leg shares one launcher configuration; the `=` form keeps each option one
-		// line of umamo.cfg, which the release workflow checks, and LauncherJvmOptionsTest holds the two here.
+		// Silence native-access and LWJGL memory warnings on JDK 24+ (macOS arm64 bundles 27).
+		// JDK 21 accepts both; the `=` form keeps each option on one line of umamo.cfg.
 		jvmArgs.add("--enable-native-access=ALL-UNNAMED")
 		jvmArgs.add("--add-exports=java.base/jdk.internal.misc=ALL-UNNAMED")
 		nativeDistributions {
@@ -186,22 +158,14 @@ compose.desktop {
 			description = appDescription
 			copyright = appCopyright
 
-			// The jlink module set for the bundled runtime.  Compose's default is
-			// [java.base, java.desktop, java.logging, jdk.crypto.ec] and modules(...) APPENDS to
-			// it rather than replacing it, so these are purely additive.  Each is load-bearing,
-			// and each was traced to the jar that needs it with `jdeps --list-deps`:
-			//   java.instrument   — kotlinx-coroutines' AgentPremain debug-probe transformer.
-			//   java.sql          — SQLDelight's JdbcSqliteDriver / sqlite-jdbc (CLIP ingest).
-			//   java.xml          — JDOM's SAX/JAXP path, i.e. all of CMO3 read/write.  Already
-			//                       implied (java.desktop requires it transitively), but CMO3 is
-			//                       the product; it should not ride on someone else's implication.
-			//   jdk.security.auth — dbus-java, under FileKit's XDG-portal open/save dialogs.
-			//   jdk.unsupported   — sun.misc.Unsafe, which LWJGL's MemoryBackendUnsafe* needs.
-			// Deliberately NOT includeAllModules: that adds ~50 MB per platform to paper over a
-			// class of bug the release workflow already catches by asserting on the MODULES= line
-			// of jlink's `release` descriptor.  Re-run `:desktop:suggestRuntimeModules` after any
-			// dependency change and add whatever it names — but note it under-reports, since it
-			// misses reflective and service-loaded edges (it does not name java.xml).
+			// Additional jlink modules appended to Compose's default set (traced via `jdeps --list-deps`):
+			//   java.instrument   — kotlinx-coroutines AgentPremain transformer.
+			//   java.sql          — SQLDelight JdbcSqliteDriver / sqlite-jdbc (CLIP ingest).
+			//   java.xml          — JDOM SAX/JAXP path (CMO3 read/write; explicit, not transitive).
+			//   jdk.security.auth — dbus-java (FileKit XDG-portal dialogs).
+			//   jdk.unsupported   — sun.misc.Unsafe (LWJGL MemoryBackendUnsafe*).
+			// Avoid includeAllModules (~50 MB overhead).  Re-run `:desktop:suggestRuntimeModules` after
+			// dependency changes (note it misses reflective edges like java.xml).
 			modules("java.instrument", "java.sql", "java.xml", "jdk.security.auth", "jdk.unsupported")
 
 			// App icon per OS.  jpackage demands a different container per platform and reads only
@@ -267,14 +231,9 @@ tasks.withType<Sync>().matching { syncTask -> syncTask.name == "prepareAppResour
 		from(projectLicense)
 	}
 
-// The plugin copies each file-association icon into the app bundle AFTER it has signed the bundle
-// (modifyRuntimeOnMacOsIfNeeded, Compose 1.11.1), so a real signature's seal no longer covers the bundle's resources:
-// codesign --verify reports "a sealed resource is missing or invalid", and notarization would refuse the app.  With
-// signing switched on, the outer bundle is signed once more when the plugin is done - not --deep: the runtime and the
-// natives keep the signatures the plugin gave them, and the new seal takes in the icons - with the same entitlements,
-// the hardened runtime, and a secure timestamp, as notarization requires, then verified strictly.  jpackage copies a
-// signed app image into the DMG as it is, so the DMG needs nothing of this.  Matched lazily, like
-// prepareAppResources: the plugin registers the task after this script has run.
+// Re-sign the macOS bundle after createDistributable when signing is enabled.
+// Compose 1.11.1 copies file-association icons after signing (modifyRuntimeOnMacOsIfNeeded), breaking
+// the bundle seal.  Only the outer bundle is re-signed (no --deep), preserving runtime/native signatures.
 val macSigningSwitchedOn = providers.gradleProperty("compose.desktop.mac.sign").orNull == "true"
 val macSigningIdentity = providers.gradleProperty("compose.desktop.mac.signing.identity").orNull
 val macSigningKeychain = providers.gradleProperty("compose.desktop.mac.signing.keychain").orNull
@@ -309,23 +268,14 @@ tasks.matching { task -> task.name == "createDistributable" }
 		}
 	}
 
-// The JDK whose jlink built the app image: the one passed as umamo.packagingJavaHome, else the plugin's default.  The
-// MSI, DEB, and RPM tasks run ITS jpackage, because jpackage refuses an app image another jpackage version built.
+// Run the same JDK's jpackage that built the app image; jpackage rejects images from another version.
 val imageJavaHome = compose.desktop.application.javaHome
 
-// The Windows installer: a per-user MSI, built by jpackage over createDistributable's image - the very image the
-// Windows zip ships - so what the smoke test launches, what the zip carries, and what the installer installs are one set
-// of files, and the exe in the image can be signed before the MSI takes it.  It is built here rather than by the
-// plugin's packageMsi because the project needs a WiX template of its own (packaging/windows/main.wxs), and the plugin
-// fixes jpackage's resource directory and empties it on every run.  The install folder is %LOCALAPPDATA%\Programs\umamo,
-// Windows' place for per-user programs (FOLDERID_UserProgramFiles), and a per-user MSI must remove every folder it
-// creates in the user profile (WiX's ICE64 validation): jpackage does so for the install folder but writes nothing for
-// Programs above it, which the template adds.  The template is JDK 21's copy with that one component, so moving the
-// packaging JDK means re-diffing it (RELEASING.md).  WiX 3.11 is the plugin's own download - the root project's
-// unzipWix, which the plugin registers on every Windows host - or the folder WIX_PATH names, as for the plugin's tasks.
+// Windows per-user MSI built over createDistributable's image (same files as the zip).
+// Uses packaging/windows/main.wxs (JDK 21 template + Programs folder removal for WiX ICE64);
+// re-diff on packaging JDK upgrades (RELEASING.md).
 //
-// Identities, never changed: the upgrade code (minted once on 2026-09-26) is how every later MSI finds and replaces this
-// one, and the install folder is where every install lives.  Moving either strands existing installs beside the new one.
+// Identities (never change): the upgrade code (minted 2026-09-26) and install directory.
 val windowsUpgradeUuid = "bed289f4-0c1c-41c6-a315-70e44eeede4a"
 val windowsInstallDirectory = "Programs\\umamo"
 val windowsFileAssociation =
@@ -399,26 +349,12 @@ run {
 	}
 }
 
-// The Linux installers: a .deb and an .rpm, built by jpackage over createDistributable's image rather than by
-// the plugin's packageDeb / packageRpm.  The plugin fixes jpackage's resource directory and empties it on every run,
-// and the project needs files of its own there (packaging/linux, assembled with the desktop entry by
-// linuxInstallerResources):
-//   * umamo.desktop - jpackage's own menu entry reads "umamo" and starts the launcher without the file it was
-//     asked to open (no %f), so a double-clicked .uma would open an empty editor.  The installers' entry is the
-//     tarball's own (resources/linux/umamo.desktop), rewritten where an installed launcher differs from an unpacked
-//     one, so the two cannot drift apart.
-//   * umamo.spec - JDK 21's spec removes the menu entry and the .uma registration in %preun without checking for an
-//     upgrade (JDK-8301856, fixed in 22), and an RPM upgrade runs the OLD package's %preun after the new %post.
-//     The guarded spec has to be in the first RPM ever published, since that is the one whose %preun runs.
-//   * control - the .deb's Depends, curated so one package installs on Ubuntu 22.04 and 24.04 alike (jpackage
-//     computes the list from the build machine, which names only 24.04's t64 packages).
-//   * postinst and prerm - the menu entry and the .uma registration installed and removed best-effort, as the spec
-//     does too: on a system with no desktop menu directories xdg-desktop-menu fails, which would otherwise leave the
-//     .deb half-configured or impossible to remove.
-// All but the desktop entry are copies of JDK 21's templates: moving the packaging JDK means re-diffing them
-// (RELEASING.md).
-// An RPM built on Debian declares no library dependencies of its own, so the libraries AWT and Skiko load are
-// declared as sonames, which Fedora and openSUSE both resolve.
+// Linux .deb and .rpm built by jpackage over createDistributable's image with custom templates:
+//   * umamo.desktop — derived from resources/linux/umamo.desktop with `%f` so double-clicking .uma opens it.
+//   * umamo.spec    — guards %preun on upgrades (JDK-8301856, fixed in JDK 22).
+//   * control       — curated Depends for Ubuntu 22.04 and 24.04 (avoids t64-only lists).
+//   * postinst/prerm — best-effort xdg-desktop-menu registration.
+// Templates are copied from JDK 21; re-diff on packaging JDK upgrades (RELEASING.md).
 val linuxFileAssociation =
 	tasks.register<WriteProperties>("linuxFileAssociation") {
 		description = "Writes the .uma file association jpackage reads for the Linux installers."
@@ -539,15 +475,7 @@ for (packageType in listOf("deb", "rpm")) {
 	}
 }
 
-// The packaging tests read files straight from disk: OsAssociationFilesTest holds the OS registration files - this
-// script, the Android manifest, and the two freedesktop files - to the codec's Uma.MIME_TYPE, LauncherHeapOptionTest
-// holds this script, README, RELEASING, and the release workflow to the one heap option, LauncherJvmOptionsTest and
-// ShippedLicenseTest read this script (the first against the release workflow too), InstallerIdentityTest pins
-// the installers' identities and scriptlets across this script, the templates under packaging, and the release
-// workflow, and SigningIdentityTest holds the committed release key and the pinned Apple team to the workflow,
-// README, and RELEASING, and gradle.properties to never switching macOS signing on.  None of them is on the test classpath, so Gradle does not know the tests depend on them: left
-// undeclared, an edit to any one leaves jvmTest UP-TO-DATE and the check silently never runs against the change it
-// exists to catch.
+// External files read directly by packaging tests; declared as Test inputs so edits invalidate UP-TO-DATE.
 val filesReadByTests =
 	files(
 		"resources/linux/umamo-uma.xml",
@@ -570,36 +498,18 @@ tasks.withType<Test>().configureEach {
 	inputs.files(filesReadByTests).withPropertyName("filesReadByTests").withPathSensitivity(PathSensitivity.RELATIVE)
 }
 
-// `umamo.testCmo3` opens the corpus CMO3 (gitignored; the puppet preview) on launch.  It is a
-// DEVELOPER affordance carrying an absolute host path, so it must never reach a packaged
-// artifact where that path does not exist — hence the run task rather than
-// application.jvmArgs, which the plugin forwards to jpackage as --java-options.
-//
-// Two deliberate choices:
-//   * withType/matching/configureEach, not tasks.named("run"): the Compose plugin registers its
-//     tasks inside its own afterEvaluate, so `run` does not exist while this script is being
-//     evaluated and named() would throw.  Same lazy idiom as the uber-jar override below.
-//   * systemProperty(), not jvmArgs(): the plugin's own configuration action calls
-//     JavaExec.setJvmArgs() — a REPLACE, not an append.  Gradle happens to run that action before
-//     this one so an appended jvmArg would survive today, but systemProperties is a separate
-//     collection setJvmArgs never touches, so this holds regardless of action ordering.
-// The path is resolved to a val first so the lambda captures a String, not the Project
-// (configuration cache).
+// `umamo.testCmo3` opens the local corpus model on `:desktop:run` only (kept out of application.jvmArgs).
+// Uses lazy matching because the Compose plugin registers `run` in afterEvaluate, and systemProperty()
+// because the plugin's JavaExec.setJvmArgs() replaces jvmArgs.
 val runPreviewCmo3Path = rootProject.file("test/corpus/cmo3/EricaTamamo.cmo3").absolutePath
 tasks.withType<JavaExec>().matching { execTask -> execTask.name == "run" }
 	.configureEach {
 		systemProperty("umamo.testCmo3", runPreviewCmo3Path)
 	}
 
-// The Compose plugin stamps the uber jar with the HOST os token (its own currentTarget
-// detection), which lies when -Pumamo.target cross-resolves the bundled natives — the jar
-// CONTENTS already honor buildTarget (Skiko artifact and LWJGL natives above).  The plugin
-// assigns the name PARTS (appendix/version) directly in its afterEvaluate, after any
-// configureEach action, so part-level overrides lose; an explicit archiveFileName replaces the
-// derived-from-parts convention outright and wins regardless of assignment order.
-//
-// Target before version — umamo-<os>-<arch>-<version>.<ext>. Keep that order: it is what the
-// release assets are named and what downstream tooling matches on.
+// Override the uber jar filename with buildTarget instead of the Compose plugin's host OS token.
+// Sets archiveFileName directly because the plugin assigns part-level names in afterEvaluate.
+// Keep the order `umamo-<os>-<arch>-<version>.jar` (matched by release tooling).
 tasks.withType<Jar>().matching { jarTask -> jarTask.name == "packageUberJarForCurrentOS" }
 	.configureEach {
 		archiveFileName.set("umamo-$buildTarget-$umamoVersion.jar")

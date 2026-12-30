@@ -8,10 +8,7 @@ import org.umamo.runtime.model.DrawableId
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
-/**
- * Pins which drawables the viewport tints in each mode: Object mode tints the selection's drawables, its active
- * one apart, and Edit and Pose mode tint nothing, whatever the selection holds.
- */
+/** Tests per-mode viewport tinting: Object mode tints selected drawables; Edit and Pose modes tint nothing. */
 class SelectionTintTest {
 	private val first = DrawableId("first")
 	private val second = DrawableId("second")
@@ -21,13 +18,13 @@ class SelectionTintTest {
 			SelectionTarget.Drawable(second),
 		)
 
-	/** Object mode tints the selected drawables, the active one apart, and never the selected deformer. */
+	/** Object mode tints selected drawables (distinguishing the active one) and ignores selected deformers. */
 	@Test
 	fun objectModeTintsTheSelectedDrawables() {
 		assertEquals(setOf(first, second) to second, selectionTintOf(selection, EditorMode.Object, previewSelection = null))
 	}
 
-	/** An in-flight circle stroke shows the art it has painted, with no active drawable yet, and no deformer it painted. */
+	/** A circle stroke preview tints painted drawables without marking one active, ignoring deformers. */
 	@Test
 	fun aCircleStrokeTintsWhatItPainted() {
 		val stroke = Selection(setOf(SelectionTarget.Drawable(first), SelectionTarget.Deformer(DeformerId("w"))), SelectionTarget.Drawable(first))
@@ -35,7 +32,7 @@ class SelectionTintTest {
 		assertEquals(setOf(first) to null, selectionTintOf(selection, EditorMode.Object, previewSelection = stroke))
 	}
 
-	/** Edit and Pose mode tint nothing, so a selected drawable never reads as something they act on. */
+	/** Edit and Pose modes never tint drawables. */
 	@Test
 	fun editAndPoseModeTintNothing() {
 		for (mode in listOf(EditorMode.Edit, EditorMode.Pose)) {

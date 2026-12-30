@@ -62,9 +62,7 @@ private val DRAWABLE_D = SelectionTarget.Drawable(DrawableId("d"))
 private val PARAMETER = ParameterId("P")
 
 /**
- * The Data tab's warp rows: the lattice's Rows / Columns edit its resolution, the aspect lock carries the other count,
- * both and the Quad transform are inert outside Edit mode, and the Blend Shapes section lists an item's bindings and
- * hides for an item with none.
+ * Tests the Data tab's warp resolution rows, Quad toggle edit-mode gate, and Blend Shapes section.
  */
 @OptIn(ExperimentalTestApi::class)
 class WarpDataRowsTest {

@@ -15,10 +15,8 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 
 /**
- * The deform capture's feedback session: captures that continue where the last one ended append under one
- * session and land at their offsets exactly as a capture opened at that offset would, a capture past a gap
- * opens a session of its own at its offset, and the gap keeps what the store held.  Device level, no
- * renderer; skips without a GL context.
+ * Verifies transform-feedback capture session batching on GL: contiguous captures append into one
+ * session, a gap starts a new session leaving gap data intact, and outputs match standalone captures.
  */
 class DeformCaptureSessionTest {
 	private val triangleIndices = intArrayOf(0, 1, 2)

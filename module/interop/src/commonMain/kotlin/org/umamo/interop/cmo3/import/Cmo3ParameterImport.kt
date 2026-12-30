@@ -52,11 +52,8 @@ internal fun importParameters(context: Cmo3ImportContext): List<Parameter> =
 internal fun importParameterLinks(context: Cmo3ImportContext): List<ParameterLink> {
 	val parameterSources = context.parameterSources
 
-	// CMO3: CParameterSource.combined is true ONLY on the first (horizontal/X) member of a LINKED
-	// ("combined") pair; the next parameter in document order is its vertical (Y) member.  Walk the
-	// sources in order and, when a combined head has a following source, emit the (X, Y) link and skip
-	// the consumed partner so an adjacent second pair is not mis-read as starting on that partner.  A
-	// trailing combined head with no following member is ignored - there is no Y axis to pair.
+	// CMO3: CParameterSource.combined is true only on the first (horizontal/X) member of a linked pair;
+	// the following parameter in document order is its vertical (Y) partner.
 	return buildList {
 		var sourceIndex = 0
 
@@ -87,11 +84,8 @@ internal fun importParameterLinks(context: Cmo3ImportContext): List<ParameterLin
  * @return List<ParameterNode> The root group's children in panel order, empty for a group-less model.
  */
 internal fun importParameterTree(context: Cmo3ImportContext): List<ParameterNode> {
-	// CMO3: CParameterGroup is the parameter-panel group (the editor's collapsible groups).
-	// CModelSource.rootParameterGroup is the hidden top group; its _childGuids interleaves parameter and
-	// subgroup GUIDs in panel order, and each subgroup nests the same way - mirroring the parts tree's
-	// _childGuids walk.  Each CParameterSource also carries a redundant parentGroupGuid, but the
-	// rootParameterGroup walk is the authoritative panel order.  See docs/format/CMO3.md §3.
+	// CMO3: CModelSource.rootParameterGroup's _childGuids walk is the authoritative panel order,
+	// overriding the redundant CParameterSource.parentGroupGuid.  See docs/format/CMO3.md §3.
 	val parameterGroupByUuid =
 		buildMap {
 			val groups = (context.modelSource.parameterGroupSet as? CParameterGroupSet)?._groups

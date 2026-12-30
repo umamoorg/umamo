@@ -13,24 +13,13 @@ import org.umamo.runtime.model.WarpForm
 import org.umamo.runtime.model.WarpLatticeForm
 
 /*
- * The import fan-out: splitting one bundled keyform grid into a geometry grid plus per-channel tracks.
- *
- * CMO3 and MOC3 both store an entity's keyforms as a single grid of all-or-nothing cells, so both
- * importers keep building exactly that, and the split happens here afterwards.  Every fanned track SHARES
- * the source grid's axes list by reference and holds one cell per source cell, which makes the split a
- * pure re-shape: gridCorners over a fanned track returns the same corners in the same order as over the
- * source, and each channel's weighted sum accumulates in the same order the bundled blend used.  The
- * evaluated result is therefore bit-identical, checkable by a zero-diff oracle run rather than a tolerance.
- *
- * Compaction is deliberately NOT part of this - it runs as a separate model pass so the fan-out stays
- * bit-identical by construction and compaction can be switched on and off independently.
+ * Import fan-out: splits a bundled keyform grid (CMO3/MOC3) into a geometry grid and per-channel
+ * tracks.  Each track shares the source grid's axes list by reference so corner selection and blend
+ * accumulation match the bundled grid bit-for-bit.  Compaction runs separately in ChannelCompaction.
  */
 
 /**
- * This grid re-shaped into a channel track, each cell's form mapped through [valueOf].
- *
- * The axes list is shared by reference, not copied - that identity is what guarantees the track brackets
- * every pose exactly as the source grid does.
+ * This grid reshaped into a channel track with [valueOf], sharing the source axes list by reference.
  *
  * @param Function valueOf Maps one source form to the channel value it carries.
  * @return KeyformGrid The same shape, carrying channel values.
@@ -48,10 +37,7 @@ fun <TForm, TGeometry> KeyformGrid<TForm>.asGeometryGrid(geometryOf: (TForm) -> 
 	KeyformGrid(axes, cells.map { cell -> KeyformCell(cell.coordinate, geometryOf(cell.form)) })
 
 /**
- * A [ChannelGrids] holding the given tracks, dropping any that is null.
- *
- * A null track means the owner does not key that channel and reads its static value instead, so an
- * all-null call yields the shared empty instance and allocates nothing.
+ * A [ChannelGrids] holding the non-null tracks, or [ChannelGrids.Empty] when all are null.
  *
  * @param Pair tracks The channel-to-track pairs; null tracks are omitted.
  * @return ChannelGrids The tracks, or ChannelGrids.Empty when none survive.
@@ -80,9 +66,7 @@ class FannedDeformer<TGeometry>(
 )
 
 /**
- * Splits a bundled warp grid into its lattice geometry and its render channels.
- *
- * Shared by both importers, so the two cannot disagree on which channel a value lands on.
+ * Splits a bundled warp grid into lattice geometry and render channels.
  *
  * @return FannedDeformer The lattice grid plus the opacity / multiply / screen tracks.
  */
@@ -97,10 +81,8 @@ fun KeyformGrid<WarpForm>.fanOutWarp(): FannedDeformer<WarpLatticeForm> =
 	)
 
 /**
- * Splits a bundled rotation grid into its pivot geometry and its channels.
- *
- * The reflection flags become FLAG tracks here: they snap to the floor cell rather than blending, so they
- * cannot ride the pivot form beside values that interpolate.
+ * Splits a bundled rotation grid into pivot geometry and render/reflection channels.
+ * Reflection flags become FLAG tracks because they snap to the floor cell instead of blending.
  *
  * @return FannedDeformer The pivot grid plus the render and reflection tracks.
  */
@@ -117,10 +99,8 @@ fun KeyformGrid<RotationForm>.fanOutRotation(): FannedDeformer<RotationPivotForm
 	)
 
 /**
- * Splits a bundled art-mesh grid into its per-vertex deltas and its render channels.
- *
- * The geometry half is the only channel the GPU consumes, and its cell linear indices are the delta
- * texture's column layout - which is why it stays a separate typed grid rather than another map entry.
+ * Splits a bundled art-mesh grid into per-vertex deltas and render channels.
+ * Geometry stays separate because the GPU delta texture indexes its cell linear indices directly.
  *
  * @return FannedDeformer The delta grid plus the draw-order / opacity / multiply / screen tracks.
  */

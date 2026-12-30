@@ -45,9 +45,7 @@ sealed interface DeformerChange : Change {
 	}
 
 	/**
-	 * Reshapes one or more warps' lattices at rest (a finished Edit-mode G / S / R or Vertex Slide over lattice
-	 * points): every form of each warp shifts by the same parent-space offset, and the warps' children are
-	 * re-expressed so they rest where they rested.  Labelled by the operator, like a mesh transform.
+	 * Reshapes one or more warps' lattices at rest while re-expressing children to preserve rest positions.
 	 *
 	 * @property List<DeformerId> deformerIds The reshaped warps.
 	 * @property ElementEditKind  kind        What reshaped them.
@@ -65,9 +63,7 @@ sealed interface DeformerChange : Change {
 	}
 
 	/**
-	 * Edits one or more bones' rest (a finished Edit-mode G / S / R over their heads and tails): each bone's head,
-	 * base angle, and length change so it rests where its points were put, and what is under it is re-expressed so it
-	 * rests where it rested.  Labelled by the operator, like a lattice reshape.
+	 * Edits one or more bones' rest geometry while re-expressing descendants to preserve rest positions.
 	 *
 	 * @property List<DeformerId> deformerIds The edited bones.
 	 * @property ElementEditKind  kind        What moved their points.
@@ -76,8 +72,7 @@ sealed interface DeformerChange : Change {
 		override val undoability: Undoability = Undoability.Undoable
 		override val labelKey: String =
 			when (kind) {
-				// A bone takes no Vertex Slide and no To Shape, so either could only arrive through a future caller,
-				// where reading as a plain move is the honest label.
+				// Bones do not support Vertex Slide or To Shape; label them as a plain move if passed.
 				ElementEditKind.Grab, ElementEditKind.VertexSlide, ElementEditKind.ToShape -> "change.bone.move"
 
 				ElementEditKind.Scale -> "change.bone.scale"
@@ -87,8 +82,7 @@ sealed interface DeformerChange : Change {
 	}
 
 	/**
-	 * Creates a warp around the selection (Add Warp Deformer): the warp is born with one keyform holding a lattice
-	 * over the selection's bounds plus a margin, and the wrapped items are re-parented under it, kept where they rest.
+	 * Creates a warp deformer around the wrapped items, keeping them where they rest.
 	 *
 	 * @property DeformerId       id               The new warp.
 	 * @property List<DrawableId> wrappedDrawables The drawables re-parented under it.
@@ -100,9 +94,7 @@ sealed interface DeformerChange : Change {
 	}
 
 	/**
-	 * Creates a bone over the selection (Add Bone): the bone is born standing straight up from its head, with one
-	 * keyform or keyed on an angle parameter made with it, and the wrapped items are re-parented under it, kept where
-	 * they rest.
+	 * Creates a bone over the wrapped items, keeping them where they rest.
 	 *
 	 * @property DeformerId       id               The new bone.
 	 * @property List<DrawableId> wrappedDrawables The drawables re-parented under it.
@@ -114,8 +106,7 @@ sealed interface DeformerChange : Change {
 	}
 
 	/**
-	 * Extrudes bones from the selected points of an Edit session's bones: a child from a selected tail, a sibling from
-	 * a head selected alone.  Each is born with no length, for the move that follows to pull its tail out.
+	 * Extrudes zero-length bones from selected bone points (a child from a tail, a sibling from a head).
 	 *
 	 * @property List<DeformerId> ids     The new bones.
 	 * @property List<DeformerId> fromIds The bone each was extruded from, in [ids] order.
@@ -147,9 +138,7 @@ sealed interface DeformerChange : Change {
 	}
 
 	/**
-	 * Gives warps a new lattice resolution typed as rows and columns: every grid cell and blend-shape form of each warp
-	 * is resampled onto the new grid, and the children are re-expressed so they rest where they rested whenever the
-	 * resample cannot keep the old map exactly.
+	 * Resamples warps' lattices to a new row and column count, re-expressing children when needed to preserve rest positions.
 	 *
 	 * @property List<DeformerId> deformerIds The resized warps.
 	 */
@@ -159,8 +148,7 @@ sealed interface DeformerChange : Change {
 	}
 
 	/**
-	 * Splits every cell of warps' lattices by whole factors along rows and columns - [ResizeLattice] by multiples, which
-	 * keeps a quad-mode warp's map exactly.
+	 * Subdivides each cell of the warps' lattices by integer factors along rows and columns.
 	 *
 	 * @property List<DeformerId> deformerIds The subdivided warps.
 	 */
@@ -170,9 +158,7 @@ sealed interface DeformerChange : Change {
 	}
 
 	/**
-	 * Shapes one or more warps' lattices at the pose without keying them (a finished Pose-mode G / S / R, Vertex
-	 * Slide, snap, or To Shape over lattice points): the shaped lattices are held pending until a key consumes them or
-	 * the pose moves, and the model is untouched.  Labelled by what shaped them, like a mesh transform.
+	 * Records unkeyed Pose-mode lattice edits held pending until keyed or discarded.
 	 *
 	 * @property List<DeformerId> deformerIds The shaped warps.
 	 * @property ElementEditKind  kind        What shaped them.
@@ -190,9 +176,7 @@ sealed interface DeformerChange : Change {
 	}
 
 	/**
-	 * Poses one or more whole bones without keying them (a finished Pose-mode G / S / R over bones): each bone's pivot
-	 * is held pending until a key consumes it or the pose moves, and the model is untouched.  Labelled by the operator
-	 * that posed them, like an object transform.
+	 * Records unkeyed Pose-mode pivot edits for whole bones held pending until keyed or discarded.
 	 *
 	 * @property List<DeformerId> deformerIds The posed bones.
 	 * @property MeshOperatorKind kind        The operator that posed them.
@@ -201,8 +185,7 @@ sealed interface DeformerChange : Change {
 		override val undoability: Undoability = Undoability.Undoable
 		override val labelKey: String =
 			when (kind) {
-				// A whole bone has no edge to slide along, and a pose changes no envelope, so either can only arrive through
-				// a future caller, where reading as a plain move is the honest label.
+				// Whole bones have no slide edge or pose-mode envelope edit; label them as a plain move if passed.
 				MeshOperatorKind.Grab, MeshOperatorKind.VertexSlide, MeshOperatorKind.EnvelopeRadius, MeshOperatorKind.EnvelopeFalloff -> "change.pose.bone.move"
 
 				MeshOperatorKind.Scale -> "change.pose.bone.scale"
@@ -212,10 +195,7 @@ sealed interface DeformerChange : Change {
 	}
 
 	/**
-	 * Sets a deformer's static opacity - the value its opacity channel falls back to when unkeyed.
-	 *
-	 * A deformer's render channels CASCADE: this multiplies onto every drawable beneath it, so it is not
-	 * the same lever as setting each of those drawables' own opacity.
+	 * Sets a deformer's static opacity, which cascades onto every drawable beneath it.
 	 *
 	 * @property DeformerId id      The retargeted deformer.
 	 * @property Float      opacity The new opacity, 0..1.
@@ -248,10 +228,8 @@ sealed interface DeformerChange : Change {
 	}
 
 	/**
-	 * Sets a ROTATION deformer's static horizontal reflection.
-	 *
-	 * A flag rather than a scalar, so it snaps to the floor cell instead of blending - which is why it
-	 * lives on the channel side rather than on the pivot form.
+	 * Sets a rotation deformer's static horizontal reflection.
+	 * Stored on the channel side because a flag snaps to the floor cell instead of blending.
 	 *
 	 * @property DeformerId id   The retargeted deformer.
 	 * @property Boolean    flip The new reflection state.
@@ -262,7 +240,7 @@ sealed interface DeformerChange : Change {
 	}
 
 	/**
-	 * Sets a ROTATION deformer's static vertical reflection.
+	 * Sets a rotation deformer's static vertical reflection.
 	 *
 	 * @property DeformerId id   The retargeted deformer.
 	 * @property Boolean    flip The new reflection state.
@@ -273,9 +251,7 @@ sealed interface DeformerChange : Change {
 	}
 
 	/**
-	 * Binds a deformer to the organizational part that owns it (or clears the binding).  A loose reference
-	 * into the org tree - no [org.umamo.runtime.model.Part.children] entry corresponds to it - so this is a
-	 * flat field write, not tree surgery.
+	 * Binds a deformer to the organizational part that owns it, or clears the binding.
 	 *
 	 * @property DeformerId id     The deformer being rebound.
 	 * @property PartId?    partId The part that now owns it, or null to clear.
@@ -296,8 +272,7 @@ sealed interface DeformerChange : Change {
 	}
 
 	/**
-	 * Sets a rotation deformer's static editor reference angle.  A no-op on a warp deformer (it has no
-	 * base angle), so the transform short-circuits.
+	 * Sets a rotation deformer's static editor reference angle; no-op on warp deformers.
 	 *
 	 * @property DeformerId id    The rotation deformer whose base angle changed.
 	 * @property Float      angle The new base angle in degrees.
@@ -308,8 +283,7 @@ sealed interface DeformerChange : Change {
 	}
 
 	/**
-	 * Sets a bone's length: how far its tail sits from its head, in the bone's own space.  It moves no art, since
-	 * nothing is deformed by a bone's length.  A no-op on a warp deformer, so the transform short-circuits.
+	 * Sets a bone's length in its own space without moving any art; no-op on warp deformers.
 	 *
 	 * @property DeformerId id     The rotation deformer whose length changed.
 	 * @property Float      length The new length.
@@ -320,8 +294,7 @@ sealed interface DeformerChange : Change {
 	}
 
 	/**
-	 * Sets the sizes of one or more bones' envelopes, the area a bind by envelope gives weight to.  It moves no art and
-	 * changes no weight that is already bound.
+	 * Sets the envelope sizes for one or more bones without modifying existing weights or art.
 	 *
 	 * @property Map<DeformerId, BoneEnvelope> envelopeByBone The new sizes per bone.
 	 */
@@ -331,9 +304,8 @@ sealed interface DeformerChange : Change {
 	}
 
 	/**
-	 * Sets a warp deformer's FFD interpolation mode (true = bilinear / quad, false = triangle split), with its
-	 * children re-expressed so they rest where they rested under the new mapping.  A no-op on a rotation deformer (it
-	 * has no lattice), so the transform short-circuits.
+	 * Sets a warp deformer's FFD interpolation mode (bilinear quad or triangle split) and re-expresses children
+	 * to preserve rest positions; no-op on rotation deformers.
 	 *
 	 * @property DeformerId id   The warp deformer whose interpolation mode changed.
 	 * @property Boolean    quad The new quad-transform state.

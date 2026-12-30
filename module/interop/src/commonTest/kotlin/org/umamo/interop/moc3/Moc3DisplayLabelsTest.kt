@@ -6,9 +6,8 @@ import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 /**
- * Pins which cdi3 display labels an import takes.  An object with no label shows its id: the importer
- * asks the label table first and falls back to the id, so a blank label has to be absent from the table
- * for the id to be reached.
+ * Pins cdi3 display-label filtering on import.  Blank labels are omitted so the importer falls back to
+ * the object's id.
  */
 class Moc3DisplayLabelsTest {
 	/** A label with text in it is taken as written. */

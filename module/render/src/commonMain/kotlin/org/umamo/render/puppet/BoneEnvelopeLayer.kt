@@ -16,9 +16,7 @@ import kotlin.math.hypot
 import kotlin.math.sin
 
 /*
- * The envelopes of the bones the 2D viewport is asked to show, drawn under the bones themselves: the area a bind by
- * envelope gives full weight, filled, and the line where the falloff takes the weight to none.  Each follows its bone
- * through the pose being drawn.  They are only looked at: no click lands on one.
+ * Non-pickable bone envelope overlays drawn under the bones: filled full-weight capsule and outer falloff outline.
  */
 
 /** How many straight lines each rounded end of an envelope is drawn with. */
@@ -69,7 +67,7 @@ enum class BoneEnvelopeRole {
  * @property BoneEnvelopeRole role     Which frames draw it.
  * @property BoneEnvelope?    envelope The sizes to draw it at while an edit previews them, or null for the model's.
  * @property FloatArray?      ends     The bone's head, then tail, in world space, interleaved x, z, while an edit moves them
- *   and the model does not hold them yet; null for where the pose draws the bone.
+ *                                     and the model does not hold them yet; null for where the pose draws the bone.
  */
 data class BoneEnvelopeView(
 	val role: BoneEnvelopeRole,
@@ -108,12 +106,8 @@ internal fun envelopeRolesDrawnIn(overlays: FrameOverlays): Set<BoneEnvelopeRole
 	}
 
 /**
- * The layer of envelopes the renderer draws: a direct overlay of kind [MeshOverlayKind.BoneEnvelopes] holding each bone
- * [overlay] names that [worlds] draws.  An envelope with no size at all, as a bone of no length has by default, is left
- * out.  Null when nothing is drawn.
- *
- * [previous] is handed back whole when nothing in it changed, and each mesh and position array in it is reused while it
- * holds, so a frame over an unchanged pose uploads nothing.
+ * Builds the [MeshOverlayKind.BoneEnvelopes] overlay layer for the posed bones in [overlay], skipping zero-size
+ * envelopes and reusing unchanged instances from [previous].
  *
  * @param DeformerOverlay                overlay  The deformers to draw, which name the envelopes.
  * @param PuppetModel                    model    The model the pose was read from.
@@ -194,9 +188,7 @@ private fun envelopePointsOf(view: BoneEnvelopeView, bone: Deformer.Rotation, wo
 }
 
 /**
- * Writes the outline of everything within a radius of a bone, the radius running evenly from the head's to the tail's
- * and staying each end's past it, which is how a bind measures it: a half circle around the tail, then one around the
- * head, with the straight sides between them.
+ * Writes a capsule outline around the bone segment, linearly interpolating radius from [headRadius] to [tailRadius].
  *
  * @param FloatArray out        Where to write, interleaved x, z.
  * @param Int        firstPoint The first point to write.

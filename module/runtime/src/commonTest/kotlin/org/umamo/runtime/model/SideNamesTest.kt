@@ -4,11 +4,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
 
-/**
- * Pins the side rule: the four ways a name marks its side and the order they are tried in, the flip written in the
- * mark's own style with a trailing number left at the end, the names that mark no side, and the name a side is given
- * when it has none.
- */
+/** Tests side-mark detection, flipping, trailing-number preservation, unmarked names, and [sidedName]. */
 class SideNamesTest {
 	/** Each name beside its flip.  Every pair flips both ways, and the two names mark opposite sides. */
 	private val pairs =

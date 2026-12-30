@@ -16,7 +16,7 @@ import org.umamo.runtime.model.PuppetModel
  * What each chain's meshes store for a model texture coordinate, as the graph held them before any pass wrote to it.
  *
  * @property Map<DrawableId, Map<Long, Long>> storedByMesh Per mesh of a chain: its chain's stored pair under each
- *   model pair, both packed by [packed].
+ *                                                         model pair, both packed by [packed].
  */
 internal class Cmo3ChainStoredUvs(private val storedByMesh: Map<DrawableId, Map<Long, Long>>) {
 	/**
@@ -25,7 +25,7 @@ internal class Cmo3ChainStoredUvs(private val storedByMesh: Map<DrawableId, Map<
 	 * @param DrawableId drawableId The drawable being written.
 	 * @param FloatArray modelUvs   Its model coordinates, interleaved (u, v).
 	 * @return FloatArray? One stored pair per model pair, NaN where the chain holds none, or null for a mesh of no
-	 *   chain the graph holds anything of.
+	 *                     chain the graph holds anything of.
 	 */
 	fun heldFor(drawableId: DrawableId, modelUvs: FloatArray): FloatArray? {
 		val storedByModel = storedByMesh[drawableId] ?: return null

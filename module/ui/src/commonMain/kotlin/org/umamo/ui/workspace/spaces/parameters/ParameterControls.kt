@@ -65,10 +65,8 @@ import kotlin.math.abs
 private const val RESET_EPSILON = 1e-4f
 
 /**
- * A generous clamp for the range-editor numeric fields.  The three fields (min / default / max) are
- * interdependent, so each is clamped only to this wide sanity bound and the session normalizes the
- * triple (min <= max, default within range); a tight per-field clamp would block typing a default beyond
- * the not-yet-committed max.
+ * Wide sanity clamp for range-editor numeric fields.  Because min, default, and max are
+ * interdependent, the session normalizes the triple rather than clamping each field tightly.
  */
 private val RANGE_FIELD_LIMIT = -1_000_000f..1_000_000f
 
@@ -85,18 +83,12 @@ internal val PARAMETER_FIELD_SCRUB_TRAVEL: Dp = 200.dp
 private const val PARAMETER_FIELD_DECIMALS = 2
 
 /**
- * One name's inline rename as the row showing it sees it: whether the field is open, and what opening,
- * committing, and abandoning it do.
- *
- * Immutable so Compose compares it by value.  The three callbacks are lambdas the compiler keeps across
- * recompositions while what they capture is unchanged, so a slot built again for the same name equals
- * the one before it and the control taking it skips.
+ * Inline rename state and callbacks for a parameter name.
  *
  * @param Boolean  renaming Whether this name is being edited in place.
- * @param Function onStart  Called on a double click of the name to open the field.  The double click's
- *   first press has already run the name's single click by then, so this undoes it.
- * @param Function onCommit Called with the new name when the field commits.
- * @param Function onCancel Called when the field is abandoned.
+ * @param Function onStart  Opens the rename field on double-click (also undoes the first click's toggle).
+ * @param Function onCommit Called with the new name on commit.
+ * @param Function onCancel Called when the rename is abandoned.
  */
 @Immutable
 internal data class ParameterRenameSlot(
@@ -107,13 +99,7 @@ internal data class ParameterRenameSlot(
 )
 
 /**
- * The link edit a row offers on its trailing glyph: link with the slider below, or split a pad in two.
- * A row that offers neither passes no action at all, so a glyph never shows without its click or its
- * name.
- *
- * Immutable, and the annotation is what lets a row skip: an icon holds a list of layers, which the
- * compiler cannot prove stable, and a holder it cannot prove stable is compared by instance - never
- * equal to the one built the recomposition before.
+ * The link or unlink action shown on a row's trailing glyph.
  *
  * @param UmamoIcon icon               The glyph.
  * @param String    contentDescription The glyph's localized accessible label.
@@ -127,10 +113,7 @@ internal data class ParameterLinkAction(
 )
 
 /**
- * The rounded elevation island wrapping one parameter (slider or pad) and, while open, its range
- * editor.  One visual step raised from the panel fill (headerBackground sits exactly one elevation
- * step above panelBackground in both schemes), rounded with the kit's medium shape.  The group-depth
- * indent lives on the caller's row (beside the drag grip), so the island only carries [modifier].
+ * Rounded elevation island wrapping one parameter (slider or pad) and its optional range editor.
  *
  * @param Modifier  modifier The layout modifier (the caller supplies the row weight).
  * @param Boolean   selected Whether this island's parameter(s) are the current keyform-authoring target.
@@ -151,13 +134,9 @@ internal fun ParameterIsland(
 			modifier
 				.clip(shapes.medium)
 				.let { base ->
-					// The slider, pad, and name each consume their own pointer input first, so this only fires on
-					// the island's own surface.  Scrubbing therefore does NOT retarget: a scrub is a pose gesture,
-					// and making it push a selection undo step would bury the history under drag noise.
-					//
-					// NOT FOCUSABLE, and that is load-bearing: a clickable takes focus, and deleting the row that
-					// holds focus leaves Compose's focus null, which silently kills every keyboard shortcut until
-					// the next click.  The range-editor chevron below guards itself the same way.
+					// Only fires on the island's own surface; child controls consume their presses so
+					// scrubbing does not retarget or push selection undo steps.  Keep non-focusable so
+					// deleting a focused row cannot drop keyboard focus from the shell root.
 					if (onSelect != null) {
 						base
 							.focusProperties { canFocus = false }
@@ -178,24 +157,21 @@ internal fun ParameterIsland(
 }
 
 /**
- * One labelled slider for a parameter, held to its range (a repeating one wraps round it), with a numeric entry
- * field and (when the value is off its default) a reset glyph.  It shows a dial in place of the slider when [control] says so.
- * A drag of the slider or a scrub of the field previews live and commits one step on release; a typed
- * value or the reset commits one step.
+ * One labelled slider or dial control for a parameter, with a numeric field and an optional reset glyph.
  *
  * @param Parameter            parameter       The parameter to scrub.
- * @param ParameterControl     control         The control the row shows, the slider or the dial.
- * @param ParameterKeyMarks?   keyMarks        The parameter's grid / blend key marks to draw on the slider, or null.
+ * @param ParameterControl     control         Whether to show a slider or a dial.
+ * @param ParameterKeyMarks?   keyMarks        The parameter's grid / blend key marks, or null.
  * @param Float                value           The current value.
  * @param ParameterLabels      labels          The panel's localized chrome.
- * @param Boolean              rangeOpen       Whether this island's range editor is open (highlights the name).
- * @param Function             onToggleRange   Called when the name / chevron is clicked (toggles the range editor).
- * @param ParameterRenameSlot  rename          The inline rename of this parameter's name.
- * @param Function             onPreview       Called per drag frame with the new value (transient, no undo step).
- * @param Function             onCancelPreview Called when the field's scrub is cancelled, to drop its previews.
- * @param Function             onCommitGesture Called on slider release / tap to commit the gesture as one step.
- * @param Function             onCommitValue   Called by the numeric field / reset with a discrete value to commit.
- * @param ParameterLinkAction? link            The link edit on the trailing glyph, or null when the row offers none.
+ * @param Boolean              rangeOpen       Whether this island's range editor is open.
+ * @param Function             onToggleRange   Called when the name or chevron is clicked.
+ * @param ParameterRenameSlot  rename          The inline rename slot for this parameter's name.
+ * @param Function             onPreview       Called per drag frame with the new value (transient).
+ * @param Function             onCancelPreview Called when a field scrub is cancelled.
+ * @param Function             onCommitGesture Called on release to commit the gesture as one step.
+ * @param Function             onCommitValue   Called by the numeric field or reset with a discrete value.
+ * @param ParameterLinkAction? link            The link edit on the trailing glyph, or null.
  */
 @Composable
 internal fun ParameterSlider(
@@ -302,34 +278,25 @@ private fun thumbShapeOf(parameter: Parameter): SliderKeyShape =
 private fun controlAccentOf(repeats: Boolean, colors: UmamoColors): Color = if (repeats) colors.repeatAccent else colors.accent
 
 /**
- * One 2D pad for a LINKED parameter pair: a labelled numeric/reset row per axis above a [Pad2D] that
- * scrubs both at once.  [horizontal] is the X axis, [vertical] the Y axis.  The pad drag previews both live
- * and commits one step (covering both parameters) on release; an axis field's scrub previews and commits
- * its own axis alone.  The range chevron sits on the horizontal (upper) axis row; clicking either axis
- * name toggles the island's shared range editor.
- *
- * When [control] says so, the pair shows a dial per axis in place of the pad, the upper axis on the left.  Each
- * drives its own axis and commits it alone, and a member that does not repeat stops at its seam.
+ * One 2D pad or pair of dials for a linked parameter pair, with a value row per axis.
  *
  * @param Parameter            horizontal         The X-axis parameter.
  * @param Parameter            vertical           The Y-axis parameter.
- * @param PairControl          control            The control the row shows, the pad or a dial per axis.
- * @param ParameterKeyMarks?   horizontalKeyMarks The X axis's key marks, which the pad or the axis's dial draws, or null with none.
- * @param ParameterKeyMarks?   verticalKeyMarks   The Y axis's key marks, which the pad or the axis's dial draws, or null with none.
+ * @param PairControl          control            Whether to show a pad or a dial per axis.
+ * @param ParameterKeyMarks?   horizontalKeyMarks The X axis's key marks, or null.
+ * @param ParameterKeyMarks?   verticalKeyMarks   The Y axis's key marks, or null.
  * @param Float                xValue             The current X value.
  * @param Float                yValue             The current Y value.
  * @param ParameterLabels      labels             The panel's localized chrome.
  * @param Boolean              rangeOpen          Whether this island's range editor is open.
- * @param Function             onToggleRange      Called when an axis name / the chevron is clicked.
- * @param ParameterRenameSlot  horizontalRename   The inline rename of the X axis's name.
- * @param ParameterRenameSlot  verticalRename     The inline rename of the Y axis's name.
- * @param Function             onPreview          Called per drag frame with (id, value) for each axis (transient).
- * @param Function             onCancelPreview    Called with the axis whose field's scrub was cancelled, to drop its previews.
- * @param Function             onCommitGesture    Called on pad release to commit both axes as one step.
- * @param Function             onCommitValue      Called by an axis field / reset with (id, value) to commit one step.
- * @param ParameterLinkAction? link               The unlink edit, shown on the horizontal (upper) axis row - the
- *                                   link "points at the parameter below" so it sits on the upper member -
- *                                   or null when the pad offers none.
+ * @param Function             onToggleRange      Called when an axis name or chevron is clicked.
+ * @param ParameterRenameSlot  horizontalRename   The inline rename slot for the X axis.
+ * @param ParameterRenameSlot  verticalRename     The inline rename slot for the Y axis.
+ * @param Function             onPreview          Called per drag frame with (id, value) (transient).
+ * @param Function             onCancelPreview    Called with the axis whose field scrub was cancelled.
+ * @param Function             onCommitGesture    Called on release to commit the gesture as one step.
+ * @param Function             onCommitValue      Called by an axis field or reset with (id, value).
+ * @param ParameterLinkAction? link               The unlink edit on the upper axis row, or null.
  */
 @Composable
 internal fun ParameterPad2D(
@@ -352,13 +319,7 @@ internal fun ParameterPad2D(
 	link: ParameterLinkAction?,
 ) {
 	val colors = LocalUmamoColors.current
-	// Both axis names toggle the SAME island range editor, so the disclosure chevron is shared and
-	// vertically centerd across the two axis rows rather than pinned to the first.  It is pulled out of the
-	// per-row leading slot (both rows pass showLeadingSlot = false, supplying the indent from here) and
-	// kept keyboard-focus-safe like the slider's inline toggle.
-	// IntrinsicSize.Min gives the row the height of its tallest child (the two-axis Column), so the shared
-	// chevron can fillMaxHeight to span both names top-to-bottom - a tall, wide hit target rather than a
-	// 12.dp dot pinned to the first row.
+	// Share one vertically centered chevron across both axis rows; IntrinsicSize.Min lets it span both names.
 	Row(modifier = Modifier.fillMaxWidth().height(IntrinsicSize.Min), verticalAlignment = Alignment.CenterVertically) {
 		Box(
 			modifier =
@@ -532,32 +493,22 @@ private fun ParameterPairDial(
 }
 
 /**
- * The shared label row above a slider or pad axis: a leading range chevron (on the island's toggle
- * row), the clickable parameter name (name and chevron both toggle the island's range editor, the name
- * highlighted while it is open), an optional reset glyph (shown only when [value] is off its default),
- * and a numeric entry field held to the parameter's range, which a repeating parameter wraps into and
- * any other clamps to.  A scrub of the field crosses the range over [PARAMETER_FIELD_SCRUB_TRAVEL] whatever its
- * width, previews live, and commits one step on release; its chevrons step a tenth of the range.
+ * Shared label row above a slider or pad axis: chevron, name, optional reset glyph, numeric field, and
+ * trailing link slot.
  *
- * @param Parameter            parameter       The parameter the row shows: its name, default, and range.
+ * @param Parameter            parameter       The parameter shown.
  * @param Float                value           The current value.
  * @param ParameterLabels      labels          The panel's localized chrome.
- * @param Boolean              showRangeToggle Whether this row's leading slot draws the island's chevron (versus a
- *                                  matching spacer); only consulted when [showLeadingSlot] is true.
- * @param Boolean              showLeadingSlot Whether this row renders its own leading chevron / spacer slot.  A
- *                                  linked pad shares one external chevron centerd across both axis rows,
- *                                  so its rows pass false and let that chevron supply the indent.
+ * @param Boolean              showRangeToggle Whether the leading slot draws the range chevron.
+ * @param Boolean              showLeadingSlot Whether this row renders its own leading slot.
  * @param Boolean              rangeOpen       Whether the island's range editor is open.
- * @param Function             onToggleRange   Called when the name / chevron is clicked.
- * @param ParameterRenameSlot  rename          The inline rename of this row's name.
- * @param Function             onPreview       Called per frame of a field scrub with the in-flight value (transient).
- * @param Function             onScrubCancel   Called when a field scrub is cancelled, to drop what it previewed.
- * @param Function             onCommitValue   Called with the new value: a typed value, a reset, a chevron step, or a
- *                                  scrub's release, each committed as one step.
- * @param ParameterLinkAction? link            The link edit on the trailing glyph, or null for an empty slot.
- * @param StackPosition        stackPosition   This field's position in a vertical stack: a linked pair's two axis
- *                                  rows butt into one stacked group (First / Last), while a standalone
- *                                  slider row stays Single (a self-contained, fully-rounded field).
+ * @param Function             onToggleRange   Called when the name or chevron is clicked.
+ * @param ParameterRenameSlot  rename          The inline rename slot for this row's name.
+ * @param Function             onPreview       Called per scrub frame with the transient value.
+ * @param Function             onScrubCancel   Called when a field scrub is cancelled.
+ * @param Function             onCommitValue   Called to commit a discrete value or scrub release.
+ * @param ParameterLinkAction? link            The link edit on the trailing glyph, or null.
+ * @param StackPosition        stackPosition   This field's position in a vertical stack.
  */
 @Composable
 private fun ParameterValueRow(
@@ -581,14 +532,7 @@ private fun ParameterValueRow(
 		verticalAlignment = Alignment.CenterVertically,
 	) {
 		Row(
-			// A single click toggles the range editor; a double click begins inline rename. singleOrDoubleClick
-			// uses raw pointerInput (never requests focus, so keyboard dispatch stays on the shell root) and
-			// fires the single click immediately - no double-tap wait.  While renaming, the field below consumes
-			// its own presses, so this gesture does not fight it.
-			//
-			// The press is claimed.  The name sits inside the island, whose own surface targets the row, and a
-			// press left unconsumed would reach it: opening a range editor would retarget the keyform sheet and
-			// record a step.
+			// Consume presses so opening the range editor does not retarget the keyform sheet on the island.
 			modifier =
 				Modifier
 					.weight(1f)

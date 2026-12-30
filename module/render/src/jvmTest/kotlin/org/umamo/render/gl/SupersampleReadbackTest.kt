@@ -14,16 +14,9 @@ import kotlin.test.assertSame
 import kotlin.test.assertTrue
 
 /**
- * Pins the viewport read-back tail end to end: [SupersampledSurface] (draw at Nx, resolve to display
- * size), [GlRenderDevice.resolve] (the box-downscale blit), and the asynchronous
- * [GlRenderDevice.beginReadback] / [GlRenderDevice.pollReadback] ticket path.
- *
- * This stack had NO coverage at all in its previous life as the app-side SupersampleFramebuffer +
- * PixelReadbackPool - the per-frame path every viewport pixel travels was defended by nothing.  The
- * probe paints the supersampled draw target's top half red and bottom half green (in GL's bottom-up
- * scissor coordinates), resolves, and then requires: the sync read-back sees red FIRST (top-first
- * contract, correct through the downscale), and the async ticket delivers byte-identical pixels in
- * submission order.
+ * End-to-end test for [SupersampledSurface], [GlRenderDevice.resolve], and async
+ * [GlRenderDevice.beginReadback] / [GlRenderDevice.pollReadback].  Verifies top-first orientation
+ * after downscaling, ticket reuse protection, and grow-only target behavior.
  */
 class SupersampleReadbackTest {
 	private val displaySize = 64
@@ -56,17 +49,12 @@ class SupersampleReadbackTest {
 		assertContentEquals(sync.rgba, first.rgba, "the async read-back returns the same pixels as the sync one")
 		assertContentEquals(sync.rgba, second.rgba, "a second in-flight ticket delivers too")
 
-		// A completed poll consumes the ticket EXACTLY ONCE, at the fence-signal: re-polling a finished
-		// ticket must trip the spent check, not silently re-map a recycled PBO.  This pins the ordering
-		// fix - the ticket is marked spent the moment the fence signals, before the map, so there is no
-		// window in which a consumed ticket reads as still-in-flight and gets re-polled.
+		// Completed poll consumes the ticket once when the fence signals; re-polling must fail.
 		assertFailsWith<IllegalStateException>("re-polling a consumed ticket is a spent-check trip") {
 			device.pollReadback(firstTicket)
 		}
 
-		// Grow-only: a smaller ensure keeps the high-water allocation (the SAME target instances)
-		// and just narrows the used region; the render, resolve, and read-back all confine
-		// themselves to it.
+		// Grow-only: shrinking keeps the high-water targets and narrows only the used region.
 		val halfSize = displaySize / 2
 		val shrunk = surface.ensure(halfSize, halfSize) as GlRenderTarget
 		assertSame(drawTarget, shrunk, "a smaller ensure never reallocates the draw target")
@@ -87,7 +75,13 @@ class SupersampleReadbackTest {
 		surface.dispose()
 	}
 
-	/** Polls [ticket] to completion, bounded so a wedged fence fails the test instead of hanging it. */
+	/**
+	 * Polls [ticket] to completion with a 2s bound so a wedged fence fails instead of hanging.
+	 *
+	 * @param GlRenderDevice device Device owning the ticket.
+	 * @param ReadbackTicket ticket Ticket to await.
+	 * @return RasterImage Read-back image.
+	 */
 	private fun awaitReadback(device: GlRenderDevice, ticket: ReadbackTicket): RasterImage {
 		repeat(2000) {
 			device.pollReadback(ticket)?.let { return it }

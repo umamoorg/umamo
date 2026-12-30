@@ -12,11 +12,8 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 
 /**
- * The pre-export overwrite check: which of the family's files already sit at the destination.
- *
- * On a real (temporary) directory rather than a fake filesystem, because the function under test
- * resolves the picked handle's parent through the same path FileKit hands the writer - the platform
- * seam is the thing being exercised.
+ * Tests [existingBundleFiles] against a real temporary directory to exercise FileKit path
+ * resolution.
  */
 class Moc3DocumentWriterTest {
 	@get:Rule
@@ -26,7 +23,7 @@ class Moc3DocumentWriterTest {
 	 * A bundle whose family is a moc, a manifest, and one subfoldered texture page.
 	 *
 	 * @param String basename The family base name.
-	 * @return Bundle The bundle; contents are placeholders, only the names matter here.
+	 * @return Bundle The bundle; only the names matter here.
 	 */
 	private fun bundleOf(basename: String): Moc3Sidecars.Bundle {
 		val mocFileName = "$basename.moc3"
@@ -53,8 +50,7 @@ class Moc3DocumentWriterTest {
 
 	@Test
 	fun everyExistingFamilyFileIsReported() {
-		// A prior export's family, the subfoldered texture included - the case the native save dialog
-		// cannot warn about, because the rigger only picked the moc.
+		// Includes a subfoldered texture, which the native save dialog does not warn about.
 		val directory = temporaryFolder.root.toPath()
 		directory.resolve("Model.moc3").writeBytes(byteArrayOf(9))
 		directory.resolve("Model.model3.json").writeBytes(byteArrayOf(9))

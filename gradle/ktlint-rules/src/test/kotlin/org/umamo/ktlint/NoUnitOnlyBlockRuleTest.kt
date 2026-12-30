@@ -12,10 +12,7 @@ import org.ec4j.core.model.PropertyType
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
-/**
- * Drives NoUnitOnlyBlockRule through the real ktlint engine: alone, so each case shows exactly what the
- * rule changes, and beside the standard when-entry-bracing rule whose output it exists to clean up.
- */
+/** Tests [NoUnitOnlyBlockRule] alone and alongside `standard:when-entry-bracing`. */
 class NoUnitOnlyBlockRuleTest {
 	private val engine = KtLintRuleEngine(ruleProviders = setOf(RuleProvider { NoUnitOnlyBlockRule() }))
 

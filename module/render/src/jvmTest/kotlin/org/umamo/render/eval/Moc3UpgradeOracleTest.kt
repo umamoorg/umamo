@@ -12,7 +12,7 @@ import kotlin.test.Test
 import kotlin.test.assertTrue
 
 /**
- * Every corpus model exports at every version ABOVE its own, and each file passes the runtime's
+ * Every corpus model exports at every version above its own, and each file passes the runtime's
  * consistency check and evaluates like its source.
  *
  * With `Moc3ExportOracleTest` (each model at its own version) and `Moc3DowngradeOracleTest` (every

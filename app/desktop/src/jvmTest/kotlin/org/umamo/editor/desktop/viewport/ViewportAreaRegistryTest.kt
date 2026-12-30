@@ -19,13 +19,7 @@ import kotlin.test.assertSame
 import kotlin.test.assertTrue
 
 /**
- * Pins how an area's scene routing is published, which decides what the render loop draws it as and
- * which content bounds its camera fits.
- *
- * These are pure state assertions - no GL, no render thread - because the routing is pure state.  The
- * engine reads exactly these fields to choose between drawing the posed puppet and drawing a flat UV
- * surface, so a slot that reads as the wrong kind sends an area to the wrong renderer and fits it to
- * the wrong bounds, which shows up as artwork that is simply in the wrong place.
+ * Pins how area scene routing is published for the render loop and camera fitting.
  */
 class ViewportAreaRegistryTest {
 	private fun image(width: Int = 4, height: Int = 4): DecodedImage =
@@ -34,11 +28,8 @@ class ViewportAreaRegistryTest {
 	/**
 	 * A registered UV area reads as a UV scene, not as a puppet.
 	 *
-	 * The regression this exists for: the kind and the content were once published as separate fields,
-	 * and collapsing them into one value dropped the kind write.  Every UV area then still read as
-	 * Puppet2D, so the engine fit each one to the PUPPET's rest bounds instead of the page rectangle and
-	 * the atlas landed far off origin - while every existing test stayed green, because nothing covered
-	 * this routing at all.
+	 * Regression: when kind and content were collapsed into one value, the kind write was dropped,
+	 * leaving UV areas classified as Puppet2D and fitting them to puppet bounds instead of the page.
 	 */
 	@Test
 	fun registeringAUvSceneMarksTheAreaAsUv() {
@@ -105,10 +96,8 @@ class ViewportAreaRegistryTest {
 	}
 
 	/**
-	 * A UV area survives the register-before-unregister overlap a tree collapse produces.
-	 *
-	 * Closing a split sibling rebuilds the surviving area's leaf under a fresh composition node, so the
-	 * new register runs BEFORE the old unregister.  The slot must still be a UV area afterwards.
+	 * Closing a split sibling registers the surviving area before releasing the old leaf; the slot
+	 * must remain a UV area afterwards.
 	 */
 	@Test
 	fun aReRegisteredUvAreaSurvivesTheOverlap() {
@@ -122,12 +111,8 @@ class ViewportAreaRegistryTest {
 	}
 
 	/**
-	 * Switching an area's editor type in place - the UV editor to the 2D viewport - hands the slot to the new space.
-	 *
-	 * The new space registers BEFORE the old one releases (it composes first), so the slot never drops to zero and
-	 * is reused as it stands: still a UV scene, still holding the page, still on the page's camera.  Left that way
-	 * the engine keeps drawing the atlas page under the 2D viewport's gizmos, framed by a pan and zoom that mean
-	 * nothing in the puppet's world.  A registration claims all three.
+	 * Switching an area's editor type in place retargets the slot, clearing the old surface, camera,
+	 * and cached frame so the new space does not draw the old space's content.
 	 */
 	@Test
 	fun switchingAUvEditorToAViewportInPlaceRetargetsTheSlot() {
@@ -157,10 +142,7 @@ class ViewportAreaRegistryTest {
 		assertEquals(pageCamera, registry.establishCamera(slot, "area", 800, 600) { _, _ -> error("the page's view is remembered, not refitted") })
 	}
 
-	/**
-	 * A leaf rebuilt for the SAME space - a tree collapse registers the survivor again before its old leaf releases -
-	 * keeps its camera and its frame: only a change of kind is a claim.
-	 */
+	/** Re-registering the same space keeps its camera and frame. */
 	@Test
 	fun reRegisteringTheSameSpaceKeepsTheView() {
 		val registry = ViewportAreaRegistry()
@@ -176,9 +158,8 @@ class ViewportAreaRegistryTest {
 	}
 
 	/**
-	 * A camera seeded before an area registers is the one the area opens on, in place of a fit - how a saved
-	 * document reopens each area on the view it was left with (docs/format/UMA.md § 7.3).  A seed is for one
-	 * surface: the same area showing the other surface fits instead.
+	 * A camera seeded before an area registers opens that surface directly instead of fitting
+	 * (docs/format/UMA.md § 7.3).  A seed applies only to its own surface kind.
 	 */
 	@Test
 	fun aSeededCameraIsWhatTheAreaOpensOn() {
@@ -220,9 +201,8 @@ class ViewportAreaRegistryTest {
 	}
 
 	/**
-	 * A UV editor keeps a view per page and layer.  Switching to one it has never shown fits that surface rather
-	 * than carrying the page's pan and zoom over it - a layer a fraction of the page's size would land tiny and in a
-	 * corner - and switching back brings back the view the first one was left with.
+	 * Each UV surface keeps its own view per area: unseen surfaces fit instead of inheriting the
+	 * previous surface's pan and zoom.
 	 */
 	@Test
 	fun eachSurfaceKeepsItsOwnView() {
@@ -343,8 +323,7 @@ class ViewportAreaRegistryTest {
 	}
 
 	/**
-	 * A UV editor's fit frames the page, widened to every shown mesh that reaches past it: a placement moved off the
-	 * page carries its islands with it, and a fit of the page alone would frame everything but what was just moved.
+	 * A UV editor's fit widens the page bounds to include any shown mesh extending past the page.
 	 */
 	@Test
 	fun aFitTakesInMeshesPastThePageEdge() {

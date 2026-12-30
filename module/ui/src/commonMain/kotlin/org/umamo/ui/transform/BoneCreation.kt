@@ -27,11 +27,8 @@ import org.umamo.runtime.model.PuppetModel
 import org.umamo.runtime.model.RotationPivotForm
 
 /*
- * Add Bone: a bone made over the selection, born with one keyform and standing straight up from its head, and the
- * selection re-parented under it without moving.  The head is the middle of what the selection carries at rest or the
- * 2D cursor, mapped into the new bone's parent's space, and the bone is landed by the same rest landing an Edit-mode
- * drag of its head and tail takes, so it stands straight up on screen whatever its parent turns or scales it by.  The
- * landing and the keep-in-place are :render's, which is why this sits in :ui beside the other transform lowerings.
+ * Add Bone lowering: creates a single-keyform bone standing straight up over the selection (or at the 2D cursor)
+ * and re-parents the selection under it in place.  Lives in :ui because landing and rehoming need :render.
  */
 
 /** The display name and id base a created bone takes, numbered when taken: the name ".001", the id "_001". */
@@ -60,18 +57,14 @@ internal class BoneCreation(
 )
 
 /**
- * Lowers Add Bone onto [model]: a bone over the outermost wrappable items of [targets] ([wrappableTargets]) with
- * those items re-parented under it, kept where they rest.  The bone sits under the items' common ancestor, or at the
- * root when it wraps nothing, with its head where [birth] puts it and its tail straight above, the length a bone gets
- * when nothing gives it one.  It is born with one keyform and no parameter axes, or keyed on an angle parameter of its
- * own when [birth] asks for one.
+ * Lowers Add Bone onto [model] over the outermost wrappable items of [targets], re-parenting them in place.
  *
  * @param PuppetModel                 model               The model.
  * @param Collection<SelectionTarget> targets             The selection.
  * @param SelectionTarget?            active              The active item, whose part the bone joins.
  * @param FloatArray                  cursorWorld         The 2D cursor in world space, as [x, z].
  * @param BoneBirth                   birth               How the bone is born.
- * @param Set<ParameterId>            claimedParameterIds Parameter ids still spoken for, which a new parameter's id passes over.
+ * @param Set<ParameterId>            claimedParameterIds Parameter ids already reserved.
  * @return BoneCreation? The created bone, or null when its parent's space cannot place it.
  */
 internal fun boneCreationOf(
@@ -137,8 +130,7 @@ internal fun EditorSession.createBoneAdjustable(areaId: String?) {
 	val birth = adjustedRows(AdjustableOperationKind.AddBone).boneBirth(BoneBirth())
 	val chosen = selection.value
 	val cursorWorld = cursor2dOrWorldOrigin().let { cursor -> floatArrayOf(cursor.worldX, cursor.worldZ) }
-	// An id that holds a control pick or a controller slot is spoken for, as it is for a parameter created from the
-	// Parameters area.
+	// Preserve ids reserved by control picks or controller slots.
 	val claimed = claimedParameterIds
 	val before = model.value
 	val creation = boneCreationOf(before, chosen.targets, chosen.active, cursorWorld, birth, claimed) ?: return

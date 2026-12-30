@@ -22,9 +22,9 @@ import org.umamo.ui.model.LiveParamsHandle
 import kotlin.concurrent.Volatile
 
 /**
- * Thread-safe hand-off of parameter values from the Compose UI thread to the render thread.  The
- * value is an immutable map swapped wholesale, so a volatile reference is a safe publish; the render
- * thread compares identity to detect a change.
+ * Thread-safe hand-off of parameter values from the UI thread to the render thread.  The value is an
+ * immutable map swapped wholesale, so a volatile reference publishes safely and identity comparison
+ * detects changes.
  */
 class LiveParams(
 	initialValues: Map<ParameterId, Float>,
@@ -34,9 +34,8 @@ class LiveParams(
 	private var publishedValues: Map<ParameterId, Float> = initialValues
 
 	/**
-	 * A Compose-snapshot mirror of the pose, so UI that DISPLAYS it (the keyform sheet's playhead) sees it
-	 * move.  The volatile stays the render thread's read: the renderer must never take a Compose
-	 * dependency, and a per-frame snapshot read on the GL thread would be one.
+	 * Compose-snapshot mirror of the pose for UI that displays it (such as the keyform sheet playhead).
+	 * The volatile field stays the render thread's read so the renderer keeps no Compose dependency.
 	 */
 	private val observedValues: MutableState<Map<ParameterId, Float>> = mutableStateOf(initialValues)
 
@@ -48,29 +47,22 @@ class LiveParams(
 			observedValues.value = value
 		}
 
-	/** The same pose, read as Compose state - a read inside a composition recomposes when it moves. */
+	/** The same pose as Compose state; reading it inside a composition recomposes when it changes. */
 	val observed: Map<ParameterId, Float> get() = observedValues.value
 
 	/**
-	 * What the running gestures preview over the session's pose, by parameter: part of [values] already, and kept apart
-	 * so that one gesture's commit, or an undo, leaves alone what another is still moving.  A knob and a slider can both
-	 * be moving at once.  The render thread never reads it.
+	 * Per-parameter preview values from active gestures, already merged into [values].  Tracked separately
+	 * so committing one gesture or undoing leaves other active gestures intact.  UI-thread only.
 	 */
 	internal var previews: Map<ParameterId, Float> = emptyMap()
 
-	/**
-	 * Pending unkeyed channel edits, published the same way as [values].
-	 *
-	 * These are session state rather than document state, so they cannot ride the model to the renderer -
-	 * they travel beside the pose, exactly as the pose itself travels beside the model.
-	 */
+	/** Pending unkeyed channel edits, published alongside [values] because they are session state. */
 	@Volatile
 	var channelOverrides: Map<KeyableTarget, ChannelValue> = initialChannelOverrides
 
 	/**
-	 * The session's pending Pose-mode forms, a warp's lattice or a bone's pivot, each standing in for its deformer's
-	 * grid blend at the pose, published the same way as [values].  Session state, so it rides beside the pose as
-	 * [channelOverrides] does - and is suppressed while the pose is pinned for the same reason; empty for none.
+	 * Pending Pose-mode deformer forms (warp lattice or bone pivot), standing in for each deformer's grid
+	 * blend at the current pose.  Session state published beside [values]; empty for none.
 	 */
 	@Volatile
 	var formOverrides: DeformerFormOverrides = DeformerFormOverrides.Empty
@@ -82,10 +74,8 @@ class LiveParams(
 	private val observedFormPreviewState: MutableState<DeformerFormOverrides> = mutableStateOf(DeformerFormOverrides.Empty)
 
 	/**
-	 * A gesture's per-frame forms, published the same way as [values]: what an Object-mode warp drag, a Pose-mode
-	 * lattice drag, or a move of a bone previews, moving the art under the deformer without pushing a model.  Laid
-	 * over [formOverrides]; empty for none.  Every write also publishes to the snapshot mirror behind
-	 * [observedFormPreview].
+	 * Per-frame gesture forms layered over [formOverrides] without pushing a new model; empty for none.
+	 * Every write also updates [observedFormPreview].
 	 */
 	var formPreview: DeformerFormOverrides
 		get() = publishedFormPreview
@@ -94,16 +84,14 @@ class LiveParams(
 			observedFormPreviewState.value = value
 		}
 
-	/** The same forms, read as Compose state - a read inside a composition recomposes with each frame of the gesture. */
+	/** The same forms as Compose state; reading it recomposes on each gesture frame. */
 	val observedFormPreview: DeformerFormOverrides get() = observedFormPreviewState.value
 
 	private val drawablePreviewState: MutableState<Map<DrawableId, FloatArray>> = mutableStateOf(emptyMap())
 
 	/**
-	 * Where a running Object-mode gesture has each drawable it moves whole: the drawable's points in world space,
-	 * interleaved x, z.  Display code alone reads it, since the renderer previews the art from a pushed model, so it is
-	 * Compose state and nothing more: a read inside a composition recomposes with each frame of the gesture.  Empty
-	 * for none.
+	 * World-space positions (interleaved x, z) of drawables moved whole by an active Object-mode gesture.
+	 * Read by display code only; empty for none.
 	 */
 	var drawablePreview: Map<DrawableId, FloatArray>
 		get() = drawablePreviewState.value
@@ -113,17 +101,12 @@ class LiveParams(
 }
 
 /**
- * Mirrors what the session shows into [liveParams], the hand-off the renderer and every display reader take the
- * pose from: its pose, so an undo, a redo, or a committed scrub re-poses them, and its pending unkeyed channel
- * edits, which are session state and so can never reach the renderer inside the model.  A scrub's own frames take
- * the direct path (LiveParamsAdapter.preview), so this fires at gesture boundaries and on undo, not per frame, and
- * leaves alone what a running gesture previews.
+ * Mirrors the session's pose and pending unkeyed channel edits into [liveParams] at gesture boundaries
+ * and on undo/redo.  Per-frame scrubs take the direct [LiveParamsAdapter.preview] path.  While Edit mode
+ * pins the pose, publishes an empty pose and no channel edits so the puppet displays at rest without
+ * mutating the session's saved pose.
  *
- * While Edit mode pins the pose it publishes an empty one, which every reader resolves to each parameter's default,
- * and no channel edits: Edit mode edits the neutral state, so the whole puppet shows at rest for its duration.  The
- * session's own pose is never touched, so leaving Edit mode restores it with no stash.
- *
- * Composed once per open document by the host, with or without a viewport, since the panels read the hand-off too.
+ * Composed once per open document by the host, with or without a viewport.
  *
  * @param LiveParams    liveParams The document's hand-off.
  * @param EditorSession session    The document's session.
@@ -141,8 +124,8 @@ fun MirrorSessionIntoLiveParams(liveParams: LiveParams, session: EditorSession) 
 }
 
 /**
- * Brings the hand-off to the session's pose as it stands, with what running gestures preview still laid over it.  While
- * the pose is pinned it is the empty pose, and the previews are dropped: nothing will commit them.
+ * Syncs the hand-off to the session's pose while preserving active gesture previews.  While pinned,
+ * publishes an empty pose and drops previews.
  *
  * @param EditorSession session The document's session.
  */
@@ -166,19 +149,17 @@ internal fun LiveParams.followSession(session: EditorSession) {
 }
 
 /**
- * The value a parameter has in the session's committed pose: the one the pose names, else the parameter's default, as
- * the renderer reads it.
+ * Returns the parameter's value in the session's committed pose, falling back to its default.
  *
  * @param EditorSession session The document's session.
  * @param ParameterId   id      The parameter.
- * @return Float? The value, or null for a parameter the document does not hold.
+ * @return Float? The value, or null if the document does not hold the parameter.
  */
 private fun committedValueOf(session: EditorSession, id: ParameterId): Float? = session.pose.value[id] ?: session.model.value.parameters.firstOrNull { parameter -> parameter.id == id }?.default
 
 /**
- * Writes the session's pending forms, as [mode][EditorSession.mode] shows them, to [service] now - what a pose
- * gesture's end does before it clears its preview, so the frame after already shows what the gesture committed rather
- * than waiting for the viewport binding to catch up.
+ * Writes the session's visible pending forms to the viewport service immediately, before a pose gesture
+ * clears its preview.
  *
  * @param EditorSession session The session.
  */
@@ -187,9 +168,8 @@ private fun PuppetViewportService.publishPendingForms(session: EditorSession) {
 }
 
 /**
- * Puts the renderer back on what the session committed after an element gesture ends: the model, then the pending
- * forms, then no pose preview - in that order, so no frame shows the art back where the gesture started.  The panels'
- * drawable preview goes with them, so the rows measure the committed model again.
+ * Resyncs the renderer to the committed session state after an element gesture ends, in order so no
+ * frame flashes back to the pre-gesture position.
  *
  * @param EditorSession session The session.
  */
@@ -201,9 +181,8 @@ fun PuppetViewportService.resyncAfterElementGesture(session: EditorSession) {
 }
 
 /**
- * Builds the initial [LiveParams] from each parameter's default, with the pose the document was saved with laid
- * over them (docs/format/UMA.md § 7.4).  Hosts with a headless-dump flow (the desktop `UMAMO_DUMP_PARAMS`
- * override) rewrite the values afterwards — environment reads are a desktop dev affordance, not common code.
+ * Builds the initial [LiveParams] from each parameter's default, overlaid with the saved pose
+ * (docs/format/UMA.md § 7.4).
  *
  * @param PuppetModel puppet    The rig (for parameter defaults and ranges).
  * @param Map         savedPose The pose the document was saved with, by parameter id; empty for a plain open.
@@ -218,17 +197,12 @@ fun initialLiveParams(puppet: PuppetModel, savedPose: Map<ParameterId, Float> = 
 	)
 
 /**
- * Adapts the [LiveParams] volatile hand-off to the platform-neutral [LiveParamsHandle] the common
- * Parameters panel writes through: [preview] is the fast per-frame scrub path that touches no undo, and
- * [commit] records a whole drag as one undo step.  The host mirrors the session's pose back into the same
- * hand-off ([followSession]), so an undo / redo re-poses the viewport.
+ * Adapts [LiveParams] to the platform-neutral [LiveParamsHandle] used by the Parameters panel.
+ * [preview] writes per-frame scrubs without undo; [commit] records a drag as one undo step.  Both are
+ * ignored while the session's pose is pinned in Edit mode.
  *
- * Both are refused while the session's pose is pinned (Edit mode).  This is the one way a pose write
- * reaches the renderer, so refusing here holds for every control that scrubs, with none of them having
- * to remember to.
- *
- * @property LiveParams    liveParams The underlying render-thread hand-off (the live pose mirror).
- * @property EditorSession session    The session that records the committed pose as an undo step.
+ * @property LiveParams    liveParams The underlying render-thread hand-off.
+ * @property EditorSession session    The session that records committed poses as undo steps.
  */
 class LiveParamsAdapter(private val liveParams: LiveParams, private val session: EditorSession) : LiveParamsHandle {
 	override val values: Map<ParameterId, Float> get() = liveParams.values
@@ -242,10 +216,8 @@ class LiveParamsAdapter(private val liveParams: LiveParams, private val session:
 	override val isPreviewing: Boolean get() = liveParams.previews.isNotEmpty()
 
 	/**
-	 * Previews one parameter's value toward the render thread without recording an undo step (the fast
-	 * per-frame scrub path).  Every pending unkeyed edit is retired on the first frame that moves the pose
-	 * ([EditorSession.discardPendingEditsForPose]), not at the gesture's end, since carrying one across a
-	 * scrub would apply it at every pose on the way.
+	 * Previews one parameter value without recording an undo step.  Pending unkeyed edits are discarded
+	 * on the first frame that moves the pose ([EditorSession.discardPendingEditsForPose]).
 	 *
 	 * @param ParameterId id    The parameter to set.
 	 * @param Float       value The new value.

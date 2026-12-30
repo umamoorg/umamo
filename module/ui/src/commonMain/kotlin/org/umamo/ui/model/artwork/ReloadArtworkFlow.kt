@@ -39,15 +39,11 @@ import org.umamo.ui.progress.ProgressLabels
 import org.umamo.ui.progress.track
 
 /*
- * Reloading the document's artwork files, and relinking a tile with the layer's art pulled in: the
- * planner's delta applied to the live model, the changed tiles packed into the gaps around the art
- * that did not change, committed as one undo step and registered on the operation settings strip.
- * Add Artwork's shape throughout - the same pack-around primitive, the same supersede check, the
- * same amend-in-place adjustment - because a reload is an import of the layers that changed.
+ * Reloading artwork files and relinking tiles with layer art pulled in.  Reuses Add Artwork's
+ * pack-around primitive, supersede checks, and amend-in-place adjustments.
  *
- * A reloaded tile is a NEW tile (see AtlasTile.replaces): its pixels join the raster store beside the
- * old tile's, so an undo shows the old art again by pure snapshot, and nothing here ever overwrites
- * a raster the document already holds.
+ * A reloaded tile is a new tile (see AtlasTile.replaces): its pixels are stored alongside the old
+ * tile's so undo restores the previous art by snapshot alone.
  */
 
 /**
@@ -56,12 +52,12 @@ import org.umamo.ui.progress.track
  * @property ArtSourceId sourceId          The file's record in the model.
  * @property SourceArt   art               The file as just read.
  * @property String?     contentHash       The whole-file content hash of the bytes it was read from, recorded
- *   on the refreshed source so the watcher knows this save was taken; null keeps the record's.
+ *                                         on the refreshed source so the watcher knows this save was taken; null keeps the record's.
  * @property Long?       lastModified      The file's modification time when read, recorded beside the hash;
- *   null keeps the record's.
+ *                                         null keeps the record's.
  * @property List?       inventoryOverride The inventory to keep for the file instead of [art]'s own, or null:
- *   art read from the document's own tiles rather than the file carries no hashes or review flags to
- *   rewrite the record's rows with, so the record's rows stand.
+ *                                         art read from the document's own tiles rather than the file carries no hashes or review flags to
+ *                                         rewrite the record's rows with, so the record's rows stand.
  */
 class ReloadEntry(
 	val sourceId: ArtSourceId,
@@ -102,7 +98,7 @@ enum class ReloadArtworkResult {
  * @property List                   entries        The files, each with its art.
  * @property SourceArtImportOptions options        The threshold and margin the first run uses.
  * @property Float                  matchThreshold The confidence, 0..1, at or above which a lost binding
- *   takes the layer that re-created it in the same step.
+ *                                                 takes the layer that re-created it in the same step.
  */
 class ReloadArtworkRequest(
 	val entries: List<ReloadEntry>,
@@ -131,15 +127,15 @@ class ReloadArtworkRequest(
  * @property List<AtlasTileId>      tileIds           The tiles, in any order.
  * @property SourceLayerRef         ref               The binding they take.
  * @property SourceArt?             art               The file [ref] names, or null when it could not be read
- *   (missing, unreadable, or a platform uri) - the bindings then change alone.
+ *                                                    (missing, unreadable, or a platform uri) - the bindings then change alone.
  * @property SourceArtImportOptions options           The threshold and margin a re-born quad uses.
  * @property List<AtlasTileId>      retire            The tiles bound to the target layer that go with the move -
- *   the fresh drawable a reload minted for it, named by the proposal being accepted; each is re-checked
- *   for rig work before it leaves.  Empty for a relink by hand or a drop.
+ *                                                    the fresh drawable a reload minted for it, named by the proposal being accepted; each is re-checked
+ *                                                    for rig work before it leaves.  Empty for a relink by hand or a drop.
  * @property List?                  inventoryOverride The inventory to keep for the file instead of [art]'s
- *   own, or null (see [ReloadEntry.inventoryOverride]).
+ *                                                    own, or null (see [ReloadEntry.inventoryOverride]).
  * @property Boolean                fromDocument      Whether [art] is the art the document holds rather than
- *   the file, which the notice says when a pull lands.
+ *                                                    the file, which the notice says when a pull lands.
  */
 class RelinkArtworkRequest(
 	val tileIds: List<AtlasTileId>,
@@ -194,14 +190,14 @@ private sealed interface ReloadOutcome {
 	 *
 	 * @property PuppetModel                  model         The base with the reload applied and packed.
 	 * @property PuppetTextures?              textures      The pages the pack composed, index-parallel to the model's, or
-	 *   null when the pass minted no tile and so packed nothing - the pages stand as they are.
+	 *                                                      null when the pass minted no tile and so packed nothing - the pages stand as they are.
 	 * @property Map                          decodedByTile The new tiles' pixels, for the raster store.
 	 * @property List                         notices       The planner's notes plus every new tile the pack left unplaced.
 	 * @property List                         outgrown      Drawables whose kept mesh no longer covers the new art.
 	 * @property DocumentChange.ReloadArtwork change        The step's counts.
 	 * @property List                         rebindings    What the matcher rebound and retired, for the log.
 	 * @property SourceSuggestions            suggestions   The proposals the matcher made but did not apply, by file
-	 *   and lost key, scored before the pass minted anything - for the review chips.
+	 *                                                      and lost key, scored before the pass minted anything - for the review chips.
 	 */
 	class Reloaded(
 		val model: PuppetModel,
@@ -422,18 +418,12 @@ private inline fun packReloaded(
 }
 
 /**
- * Reloads the document's artwork files as ONE undo step and registers it on the operation settings
- * strip, whose Match Threshold row is the bar a lost layer's re-creation must reach to be rebound in
- * the step.
- *
- * Runs on the UI thread; the planning and the pack hop to the default dispatcher.  The delta is
- * planned against the model current at the start, so any edit landing meanwhile supersedes it.  A
- * reload that lands publishes the proposals its matcher left under the bar, scored before it minted
- * anything so a lost row can still offer the layer the reload minted a fresh drawable for.
+ * Reloads the document's artwork files as one undo step and registers it on the operation settings
+ * strip.  Publishes under-threshold match proposals for the review chips.
  *
  * @param AtlasRepackHost      host    The session, art, resolver, scope, and shell callbacks.
  * @param ReloadArtworkRequest request The files as read.
- * @param String?              areaId  The area the strip shows in, or null.
+ * @param String?              areaId  The area where the strip shows, or null.
  * @param Function             publish Takes the proposals left under the bar, for the review chips.
  * @return ReloadArtworkResult How the reload ended.
  */
@@ -499,10 +489,8 @@ suspend fun runReloadArtwork(host: AtlasRepackHost, request: ReloadArtworkReques
 }
 
 /**
- * Re-plans the reload for an adjustment of the strip: the record's rows become the options, the SAME
- * read files are planned again over the record's base model, packed, and landed over the operation's
- * own step.  A record cleared while the pass ran makes [org.umamo.edit.EditorSession.amendLastCommit]
- * drop the result.
+ * Re-plans the reload from [record]'s adjusted strip parameters using the same read files, landing
+ * through [org.umamo.edit.EditorSession.amendLastCommit].
  *
  * @param AtlasRepackHost      host    The session, resolver, and shell callbacks the first run had.
  * @param AdjustableOperation  record  The record with the adjusted parameters.
@@ -572,14 +560,12 @@ private fun reportReload(outcome: ReloadOutcome.Reloaded, committed: PuppetModel
 }
 
 /**
- * Rebinds one or more tiles to another source layer, pulling the layer's art in when the file could
- * be read: each tile is replaced with the layer's art and its drawables carried over it, all as ONE
- * undo step, packed beside the rest and registered on the strip like a reload; without the file, or
- * when the layer has no art to give, only the bindings change (still one step) and the notice says so.
+ * Rebinds one or more tiles to another source layer as one undo step, pulling the layer's art when
+ * the file is readable and changing only the bindings otherwise.
  *
  * @param AtlasRepackHost      host    The session, art, resolver, scope, and shell callbacks.
  * @param RelinkArtworkRequest request The tiles, their new binding, and the file when read.
- * @param String?              areaId  The area the strip shows in, or null.
+ * @param String?              areaId  The area where the strip shows, or null.
  * @return Boolean Whether the art was pulled (a binding-only change returns false).
  */
 suspend fun runRelinkArtwork(host: AtlasRepackHost, request: RelinkArtworkRequest, areaId: String?): Boolean {

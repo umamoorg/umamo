@@ -20,13 +20,8 @@ import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 /**
- * What a live parameter preview does to a pending unkeyed channel edit, and what the seam refuses while
- * Edit mode pins the pose.
- *
- * A pending value is chosen FOR one pose, and the session already discards them when a pose COMMIT moves.
- * The preview path does not go through commit, so without its own discard a scrub would carry the pending
- * value across every pose it passes through: a half-typed opacity would show as a flat override over the
- * whole range being scrubbed, snapping back to the track only on release.
+ * Verifies how [LiveParamsAdapter] handles pending unkeyed channel edits during previews
+ * and refuses previews and commits while Edit mode pins the pose.
  */
 class LiveParamsAdapterTest {
 	private val angleX = ParameterId("ParamAngleX")
@@ -50,7 +45,7 @@ class LiveParamsAdapterTest {
 		return liveParams to LiveParamsAdapter(liveParams, editorSession)
 	}
 
-	/** The first frame that actually moves the pose retires the pending edits - not the release. */
+	/** The first preview that moves the pose retires pending edits immediately. */
 	@Test
 	fun aPreviewThatMovesThePoseRetiresPendingEdits() {
 		val editorSession = session()
@@ -63,13 +58,7 @@ class LiveParamsAdapterTest {
 		assertEquals(15f, liveParams.values[angleX], "and the preview still reached the render hand-off")
 	}
 
-	/**
-	 * A preview that does not move the pose leaves them alone.
-	 *
-	 * The parameter panel republishes the current value on every frame of a gesture that has not moved yet,
-	 * and a typed-then-not-yet-keyed value must survive that - it is only invalidated by actually going
-	 * somewhere else.
-	 */
+	/** A preview at the current pose value preserves pending edits. */
 	@Test
 	fun aPreviewAtTheSameValueLeavesPendingEditsAlone() {
 		val editorSession = session()
@@ -236,9 +225,7 @@ class LiveParamsAdapterTest {
 	}
 
 	/**
-	 * A whole scrub through the seam in Edit mode leaves the rig's pose as Object mode left it.  The
-	 * hand-off holds the rest pose there, so a commit of what it holds would replace every value the rig
-	 * had with the one parameter the scrub touched.
+	 * A full scrub in Edit mode leaves the Object-mode pose untouched, since the hand-off holds the rest pose.
 	 */
 	@Test
 	fun aPinnedScrubLeavesEveryParameterWhereItWas() {

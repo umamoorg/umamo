@@ -38,10 +38,8 @@ import org.umamo.runtime.model.partByDrawable
 import kotlin.math.ceil
 
 /*
- * Add Warp Deformer: a warp wrapped around the selection, born with one keyform, and the selection re-parented
- * under it without moving.  The lattice is the selection's world bounds plus a margin, mapped into the new warp's
- * parent's space, and the wrapped items are kept in place by childrenRehomed - both :render's, which is why this sits
- * in :ui beside the other transform lowerings.
+ * Add Warp Deformer: wraps the selection in a new single-keyform warp and re-parents it in place.  Lives in
+ * :ui because mapping into parent space and rehoming require :render's evaluator.
  */
 
 /** The display name and id base a created warp takes, numbered when taken: the name ".001", the id "_001". */
@@ -87,10 +85,8 @@ internal class WarpCreation(
 )
 
 /**
- * Lowers Add Warp Deformer onto [model]: a warp around the outermost wrappable items of [targets] ([wrappableTargets])
- * with those items re-parented under it, kept where they rest.  The warp sits under the items' common ancestor and is
- * born with one keyform holding a margin-grown box around everything they carry at rest, mapped into that parent's
- * space.
+ * Lowers Add Warp Deformer onto [model], wrapping the outermost wrappable items of [targets] under their common
+ * ancestor with a margin-grown bounding lattice.
  *
  * @param PuppetModel                 model   The model.
  * @param Collection<SelectionTarget> targets The selection.
@@ -116,8 +112,7 @@ internal fun warpCreationOf(model: PuppetModel, targets: Collection<SelectionTar
 	val provisionalRows = (birth.rows ?: birth.birthSize.rows).coerceIn(1, LATTICE_DIVISION_MAX)
 	val provisionalColumns = (birth.columns ?: birth.birthSize.columns).coerceIn(1, LATTICE_DIVISION_MAX)
 	val provisional = worldPointsIntoParent(parentSpace, boxLattice(world, provisionalRows, provisionalColumns, birth.marginPercent))
-	// A warp's control points are where its parent's motion reaches what it carries, so under a warp the pose moves it
-	// is born as fine as that warp: fewer points would smooth the motion away.
+	// Match a keyed parent warp's cell density so fewer control points do not smooth its motion away.
 	val density = keyedWarpOf(model, parentId)?.let { parent -> birthDivisionsUnder(provisional, parent.rows, parent.columns, birth.birthSize) }
 	val rows = birth.rows?.coerceIn(1, LATTICE_DIVISION_MAX) ?: density?.rows ?: provisionalRows
 	val columns = birth.columns?.coerceIn(1, LATTICE_DIVISION_MAX) ?: density?.columns ?: provisionalColumns
@@ -145,9 +140,8 @@ internal fun warpCreationOf(model: PuppetModel, targets: Collection<SelectionTar
 }
 
 /**
- * Creates a warp around the session's selection as one undo step ([warpCreationOf]), born as the rigger last set one on
- * the strip, selects it, and registers it on the operation strip in [areaId] so a rerun can rebuild it from the step's
- * base with adjusted birth settings.
+ * Creates a warp around the session's selection as one undo step, selects it, and registers it on the
+ * operation strip.
  *
  * @param String? areaId The area the strip should show in, or null for nowhere.
  */

@@ -5,12 +5,9 @@ import kotlin.math.cos
 import kotlin.math.sin
 
 /**
- * Accumulates a modal rotate gesture's angle from per-move increments, each wrapped into (-pi, pi], so
- * the total walks smoothly through the atan2 branch cut at +-pi and supports multi-turn rotation.  A
- * raw start-to-current atan2 subtraction cannot: a far pivot (the 2D cursor off to the side) places the
- * start angle right AT the cut, where the difference jumps by ~2*pi and the gesture's arc direction
- * latches (it can never reverse past its start).  One tracker lives per gesture capture; feeding the
- * same pointer angle twice adds zero, so re-derives without pointer motion are safe.
+ * Accumulates a modal rotate gesture's angle from wrapped per-move increments in (-pi, pi] so
+ * rotation crosses the atan2 branch cut smoothly and supports multiple turns.  One instance per
+ * gesture capture.
  */
 class RotationAngleTracker {
 	private var previousPointerAngle: Float? = null

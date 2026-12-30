@@ -19,9 +19,8 @@ import org.umamo.ui.viewport.gizmo.screenToWorld
 import org.umamo.ui.viewport.gizmo.selectableDrawableTargets
 
 /**
- * The UV Object overlay's marquee over whole islands (see uvIslandsInBox).  The circle stamp is a no-op on
- * purpose: a select tool cannot arm over a UV area in Object mode (CommandRouting.selectToolArea keeps
- * B / C Edit-only there), so an unforeseen arming degrades to an empty stroke.
+ * The UV Object overlay's marquee over whole islands.  Circle stamp is a no-op because B/C select tools
+ * cannot arm over a UV area in Object mode.
  *
  * @param EditorSession                  session    The session owning the object selection.
  * @param State<List<GizmoMeshGeometry>> geometries The shown islands' display geometry.
@@ -38,8 +37,7 @@ internal fun uvObjectMarquee(session: EditorSession, geometries: State<List<Gizm
 	)
 
 /**
- * The idle click-pick / un-armed box flow bound to the island domain (see ObjectPickController).  It needs
- * no onBoxBegin, since the box tests the live display geometry directly rather than a snapshot.
+ * The idle click-pick and un-armed box flow bound to the island domain.
  *
  * @param EditorSession                      session          The session owning the object selection and the UV cursor.
  * @param MarqueeSelectController<Selection> marquee          The area's marquee.

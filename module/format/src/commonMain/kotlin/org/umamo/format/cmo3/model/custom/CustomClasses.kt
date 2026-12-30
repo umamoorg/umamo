@@ -10,10 +10,8 @@ import org.umamo.format.cmo3.serialize.annotations.SerialName
 import org.umamo.format.cmo3.serialize.annotations.SerialTag
 
 /*
- * Value/leaf classes whose scalar fields are written as attributes, modelled as reflective classes with
- * @SerialAttribute for the fields the editor writes as attributes.  Field order mirrors each class's
- * serialize() method (verified by the byte-identity gate).  Object fields are Any? - they reference
- * already-typed or still-verbatim objects and round-trip by identity regardless.
+ * Model classes whose scalar fields serialize as XML attributes (@SerialAttribute).  Field order
+ * mirrors each class's serialized output; object fields use Any? to round-trip verbatim objects.
  */
 
 /** A float RGBA color: `red`/`green`/`blue`/`alpha` float attributes. */
@@ -41,10 +39,8 @@ public class CLabelColor {
 }
 
 /*
- * Deformer original-shape snapshots.  I believe that that official Cubism Editor's Java subclasses shadow
- * the same field names declared on ACDeformerOriginalShape, re-emitting them at this level too;
- * they are modelled as distinct Kotlin properties carrying the on-disk name via @SerialName so that
- * both levels round-trip independently.
+ * The editor's Java subclasses shadow fields declared on ACDeformerOriginalShape and re-emit them
+ * at this level; distinct properties with @SerialName keep both levels round-tripping separately.
  */
 
 /** A warp-deformer original shape, extending the generated ACDeformerOriginalShape. */
@@ -206,9 +202,8 @@ public class GEditableMesh2 {
 }
 
 /**
- * An image layer.  Extends the generated ACImageLayer (whose
- * ancestor ACLayerEntry carries the IOption `_optionOfIOption`); we override it here so the same value
- * is written both in `<super>` and directly, matching the editor.
+ * An image layer.  Overrides `_optionOfIOption` from ACLayerEntry so it is emitted both in
+ * `<super>` and directly, matching the editor.
  */
 @SerialTag("CLayer")
 public class CLayer : ACImageLayer() {

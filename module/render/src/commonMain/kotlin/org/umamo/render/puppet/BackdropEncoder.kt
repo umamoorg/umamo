@@ -11,9 +11,8 @@ import org.umamo.render.device.RenderPassEncoder
 import org.umamo.render.device.WorldToNdc
 
 /**
- * How many on-demand underlay images stay uploaded at once.  Small on purpose: a UV editor shows one
- * layer at a time, so this covers a few areas plus the layer they were just looking at, and bounds
- * GPU memory against a document carrying hundreds of layers.
+ * Maximum number of on-demand underlay textures cached at once, bounding GPU memory in documents
+ * with many layers.
  */
 private const val UNDERLAY_TEXTURE_CACHE_SIZE = 4
 
@@ -35,10 +34,7 @@ internal class BackdropEncoder(
 	private val device: RenderDevice,
 	private val pipelines: DrawPipelines,
 ) {
-	// Underlay images uploaded on demand (the UV editor's source-layer view), keyed by image identity and
-	// insertion-ordered so eviction drops the oldest.  Unlike the atlas pages, which upload and free as one
-	// whole page set (at init, or wholesale on a page swap), these arrive and are created or destroyed one
-	// at a time across the renderer's life - as the source-artwork textures also are.
+	// On-demand underlay textures for the UV editor, insertion-ordered so eviction drops the oldest.
 	private val underlayTextures = LinkedHashMap<DecodedImage, GpuTexture>()
 
 	// Reused per underlay draw rather than allocated.  Render-thread only.
@@ -134,13 +130,10 @@ internal class BackdropEncoder(
 	}
 
 	/**
-	 * The uploaded texture for an underlay image, uploading it on first sight and evicting the oldest past
-	 * [UNDERLAY_TEXTURE_CACHE_SIZE].
+	 * Returns the uploaded texture for [image], uploading on first sight and evicting the oldest past
+	 * [UNDERLAY_TEXTURE_CACHE_SIZE].  Keyed by image identity since the store reuses decoded instances.
 	 *
-	 * Keyed on image IDENTITY, not content: the store hands out the same decoded instance for a given
-	 * layer, so identity is both correct and free.
-	 *
-	 * Render thread only: it creates GPU resources, so it must run with the context current.
+	 * Render thread only.
 	 *
 	 * @param DecodedImage image The image to upload.
 	 * @return GpuTexture The texture handle.
@@ -162,11 +155,8 @@ internal class BackdropEncoder(
 	}
 
 	/**
-	 * Frees every cached underlay texture.  Must run with the device's context current.
-	 *
-	 * The underlay cache is created and destroyed across the renderer's life rather than uploaded once,
-	 * so letting it die with the context is not enough: an engine that outlives one renderer would leak
-	 * everything the previous one had admitted.
+	 * Frees every cached underlay texture so an engine outliving this renderer does not leak them.
+	 * Must run with the device's context current.
 	 */
 	fun dispose() {
 		for (texture in underlayTextures.values) {

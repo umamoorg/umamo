@@ -7,10 +7,8 @@ import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 /**
- * The atlas-page-to-canvas placement fit behind CTextureInput_TextureAtlasRegion's
- * inputImageLocalToCanvasTransform: a least-squares affine from uv*pageSize onto base positions,
- * recovered exactly for Cubism-authored (exactly affine) mappings and degraded gracefully for
- * degenerate meshes.
+ * Tests [fitAtlasPageToCanvasTransform], which fits a least-squares affine from `uv * pageSize` onto
+ * base positions for `CTextureInput_TextureAtlasRegion.inputImageLocalToCanvasTransform`.
  */
 class Cmo3AtlasPlacementFitTest {
 	/**
@@ -54,11 +52,8 @@ class Cmo3AtlasPlacementFitTest {
 
 	@Test
 	fun recoversAQuarterTurnPackingFarFromThePageOrigin() {
-		// The packer rotated this patch a quarter turn, and it sits ~12000 px out on a 16384-square
-		// page while spanning only ~700.  Both halves matter: an origin-referenced normal system is
-		// swamped by the offset and reads as singular, and what it degrades to - a per-axis
-		// regression - has no off-diagonal term to put the rotation in, so the patch comes back
-		// squashed onto the wrong axis (the misplaced-FACE report, off by ~380 px).
+		// Rotated 90 degrees and placed far from the origin: an uncentered normal system becomes
+		// singular here and falls back to an axis-aligned fit that loses the rotation.
 		val pageWidth = 16384
 		val pageHeight = 16384
 		val patchOriginX = 12.0
@@ -110,8 +105,7 @@ class Cmo3AtlasPlacementFitTest {
 			assertEquals(7.0, canvasY, 1e-3, "y of vertex $vertexIndex")
 		}
 
-		// The unconstrained direction takes its identity value, never zero: the editor inverts this
-		// transform to draw the mesh over its patch, and a singular one has no inverse.
+		// Unconstrained axes use identity instead of zero so the editor can invert the transform.
 		val determinant = transform.m00 * transform.m11 - transform.m01 * transform.m10
 		assertTrue(kotlin.math.abs(determinant) > 1e-6f, "the fitted affine stays invertible, got determinant $determinant")
 	}

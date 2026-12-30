@@ -28,16 +28,8 @@ import org.umamo.ui.action.titleText
 import org.umamo.ui.kit.menu.MenuItem
 
 /*
- * The panel's menus, as lists of entries.  Every place that offers an entry - a row's context menu, the
- * panel background's, the header's Add Parameter dropdown - builds it here, so an entry means the same
- * thing wherever it shows.
- *
- * The builders are composable for the sake of their callbacks: a lambda written in composition is kept
- * across recompositions while what it captures is unchanged.  A row's menu holds a command's row, whose
- * grayed state is a live query, so it is handed back as the builder its menu calls as it opens.
- *
- * What a row's menu reads from the command registry is the same for every row but the parameter it runs
- * with, so the panel resolves it once (ParameterRowMenus) and each row only supplies its parameter.
+ * Menu builders for the Parameters panel (row context menus, panel background menu, and Add Parameter
+ * dropdown).  Shared command-registry lookups are resolved once in ParameterRowMenus.
  */
 
 /** The command a parameter menu's Toggle Repeat entry runs, with the parameter as its argument. */
@@ -96,20 +88,14 @@ private fun toggleRepeatEntry(): ToggleRepeatEntry? {
 }
 
 /**
- * What every parameter row's menu reads from the command registry, resolved once for the panel: the Toggle Repeat
- * entry, the Control submenu of a slider's row and of a pad's, and the Controller Slot rows.  A row supplies only the
- * parameter each runs with.
+ * Shared command-registry entries and submenu builders for parameter row menus.
  *
- * Immutable so Compose compares it by value, and every member is the same object while the registry resolves the
- * same, so a row handed this again skips.
- *
- * @property ToggleRepeatEntry? toggleRepeat  The Toggle Repeat entry, or null while the command is not registered.
- * @property Function           singleControl A slider row's Control submenu, run with the parameter the menu opens on.
- * @property Function           pairControl   A pad row's Control submenu, run with the pair's horizontal member.
- * @property Function           singleSlot    A slider row's Controller Slot submenu, run with the parameter the menu
- *   opens on.
- * @property Function           axisSlot      One pad axis's Controller Slot rows, inline, run with that axis.
- * @property String             slotHeading   The Controller Slot family's heading, for a pad's submenu of axes.
+ * @property ToggleRepeatEntry? toggleRepeat  The Toggle Repeat entry, or null if unregistered.
+ * @property Function           singleControl Slider row Control submenu builder, given the parameter id.
+ * @property Function           pairControl   Pad row Control submenu builder, given the horizontal member id.
+ * @property Function           singleSlot    Slider row Controller Slot submenu builder, given the parameter id.
+ * @property Function           axisSlot      Pad axis Controller Slot rows builder, given the axis parameter id.
+ * @property String             slotHeading   The Controller Slot family heading.
  */
 @Immutable
 internal data class ParameterRowMenus(
@@ -169,17 +155,13 @@ internal fun createParameterGroupForRename(session: EditorSession?, viewState: P
 }
 
 /**
- * The entries that create a parameter: Add Key Form Parameter, and Add Blend Shape Parameter where the
- * runtime target has them.
- *
- * The gate lives here so no creation path can bypass it.  Blend-shape parameters are a 4.2 feature;
- * under an older runtime target the entry disappears, while the blend-shape parameters a document
- * already holds keep working and rendering.
+ * Returns the parameter creation menu items, hiding Blend Shape Parameter when [runtimeTarget] does
+ * not support it.
  *
  * @param ParameterLabels     labels        The panel's localized chrome.
- * @param RuntimeTarget       runtimeTarget The document's runtime target, which decides what may be created.
- * @param EditorSession?      session       The editing session, or null with none, which disables the entries.
- * @param ParametersViewState viewState     The panel's view state, which holds the rename target.
+ * @param RuntimeTarget       runtimeTarget The document's runtime target.
+ * @param EditorSession?      session       The editing session, or null to disable entries.
+ * @param ParametersViewState viewState     The panel's view state, holding the rename target.
  * @return List<MenuItem> The entries, in menu order.
  */
 @Composable

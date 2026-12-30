@@ -5,9 +5,8 @@ import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 
 /**
- * Android actual: packs the RGBA bytes into non-premultiplied ARGB ints and wraps them in a Bitmap.
- * setPixels takes non-premultiplied colors and premultiplies internally — visually equivalent for
- * previews/thumbnails, which is this seam's use.
+ * Packs RGBA bytes into ARGB ints and wraps them in a [Bitmap].  `setPixels` premultiplies internally,
+ * which is acceptable for previews and thumbnails.
  *
  * @param ByteArray     rgba      The pixel bytes, 4 per texel, top row first.
  * @param Int           width     The image width in texels.

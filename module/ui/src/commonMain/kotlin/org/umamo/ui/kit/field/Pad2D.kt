@@ -27,14 +27,9 @@ private val PAD_HANDLE_RADIUS = 5.dp
 private val PAD_LINE_WIDTH = 1.dp
 
 /**
- * A flat 2D pad that sets two values at once: a recessed 3 : 2 rectangle with one handle, the X axis across and the Y
- * axis up, so the top edge is the Y maximum.  A press jumps the handle to the pointer and a drag follows it, each axis
- * held to its ends past an edge unless it wraps.  Supply the width through [modifier]; the height follows from the
- * shape.
- *
- * An axis that wraps carries a drag past either edge round to the other, as a wrapping [Slider] does: past an edge by
- * more than [CONTROL_WRAP_DETENT], its value comes in at the other edge, and the cursor is moved to the handle where
- * the platform allows.  The other axis keeps stopping at its edges.
+ * A flat 2D pad that controls two values at once inside a 3 : 2 rectangle, with X across and Y up.
+ * Axes clamp at the edges unless [xWraps] or [yWraps] wraps drags past [CONTROL_WRAP_DETENT] to the
+ * opposite edge.  Supply width via [modifier]; height follows the aspect ratio.
  *
  * @param Float                    xValue           The current X-axis value.
  * @param Float                    yValue           The current Y-axis value.
@@ -44,7 +39,7 @@ private val PAD_LINE_WIDTH = 1.dp
  * @param ClosedFloatingPointRange xRange           The X-axis min..max range.
  * @param ClosedFloatingPointRange yRange           The Y-axis min..max range.
  * @param List                     xKeyMarks        The X axis's keys, each with its shape: a line on the pad, and the values a held-Ctrl drag
- *   snaps that axis to.  Empty by default.
+ *                                                  snaps that axis to.  Empty by default.
  * @param List                     yKeyMarks        The Y axis's keys, the same way.  Empty by default.
  * @param Boolean                  xWraps           Whether the X axis wraps past its edges; false by default.
  * @param Boolean                  yWraps           Whether the Y axis wraps past its edges; false by default.
@@ -78,9 +73,7 @@ fun Pad2D(
 	val xKeyValues = remember(xKeyMarks) { padKeyLineValues(xKeyMarks) }
 	val yKeyValues = remember(yKeyMarks) { padKeyLineValues(yKeyMarks) }
 	val keyPips = remember(xKeyMarks, yKeyMarks) { padKeyPips(xKeyMarks, yKeyMarks) }
-	// pointerInput is keyed only on the ranges, so it does not restart when a recomposition hands in a new onChange (a
-	// reused list slot binding to a different pair).  Read the latest through these so a drag always drives the current
-	// pair, never the one that first occupied the slot.
+	// Key pointerInput on ranges only, reading fresh callbacks via state so drags never target a stale slot.
 	val currentOnChange by rememberUpdatedState(onChange)
 	val currentOnChangeFinished by rememberUpdatedState(onChangeFinished)
 	val currentXKeyValues by rememberUpdatedState(xKeyValues)

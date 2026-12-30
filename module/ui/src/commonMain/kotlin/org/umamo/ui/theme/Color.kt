@@ -4,39 +4,25 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
 
 /*
- * The flat, explicit color palette for the custom design system - every role is a value we set, not a tone
- * derived from a seed.  A dense, Blender-ish dark scheme (flat greys + the brand purple accent) with a
- * deliberately designed light scheme; re-tinting is local to this file.  Kit widgets and migrated panels
- * read these via [LocalUmamoColors].
+ * Explicit flat color palette for the editor design system (dark and light schemes).
  *
- * The light scheme is a system, not an inversion of the dark values:
- *  - The surface ladder keeps the dark scheme's elevation sign (raised surfaces are lighter in both
- *    themes): window backdrop < tab < row stripe < panel < header < control fill.
- *  - One deliberate flip: transient hover washes go darker in light mode, because a lighter-than-near-white
- *    hover is imperceptible.  Dark keeps its brighten-on-hover values.
- *  - The accent deepens in light mode so white on-accent text and accent-as-text stay legible.
- *  - Selection decouples from the accent in light mode: a soft lavender row tint with deep plum marks, so
- *    selected rows read as selection rather than as primary buttons.
+ * The light scheme keeps the dark scheme's elevation order (raised surfaces are lighter:
+ * window backdrop < tab < row stripe < panel < header < control fill), darkens transient hover
+ * washes so they stay visible against light surfaces, deepens the accent for text legibility,
+ * and separates selection (lavender wash) from the accent fill.
  */
 
-// Alpha-carrying tokens below derive via .copy(alpha = ...) on these bases, never re-baked hex: values
-// like 0.7f have no exact 8-bit representation, and the derivation keeps the rendered floats bit-identical
-// to what the call sites historically computed inline.
+// Derive alpha variants via .copy(alpha = ...) from these bases rather than baked hex literals.
 private val brandPurple = Color(0xFFBF86D7)
 private val brandYellow = Color(0xFFFCDD83)
 
-// Blender's keyframe colors, identical in both schemes on purpose - they are learned signals, and a
-// per-scheme variant would make the light theme's "orange" mean something a user has to relearn.  Shared as
-// one constant, alpha included, so a per-scheme background tint could not drift them apart through the back
-// door.
+// Keyframe state colors are identical in both schemes so learned signals stay consistent.
 private val keyframeOnKey = Color(0xFFD1B727)
 private val keyframeBetween = Color(0xFF5FC729)
 private val keyframeModified = Color(0xFFDF8431)
 private const val KEYED_BACKGROUND_ALPHA = 0.22f
 
-// The traffic-light signals (good / caution / bad), identical in both schemes for the same reason as the
-// keyframe colors.  Deliberately not the keyframe trio: keyedBetween is a keyframe state, not a health
-// report, and one color must not carry two meanings across panels.
+// Status signal colors (good / caution / bad), distinct from the keyframe colors and shared across schemes.
 private val signalGreen = Color(0xFF58B65C)
 private val signalAmber = Color(0xFFD9A62B)
 private val signalRed = Color(0xFFE05252)
@@ -223,59 +209,59 @@ val LocalUmamoColors = staticCompositionLocalOf { umamoDarkColors }
  * @property Color menuBackground              Menu and popup surface fill (menus, command palette, hover popups).
  * @property Color panelBackground             Default panel / surface / dialog fill; space-picker chip hover fill.
  * @property Color panelThirdElevation         A third, raised-most surface above [panelBackground] for nested
- *   cards within a panel (the Properties tab's Data-section blocks).
+ *                                             cards within a panel (the Properties tab's Data-section blocks).
  * @property Color panelThirdElevationBorder   Hairline border paired with [panelThirdElevation].
  * @property Color tabBackground               Unselected tabs and the space-picker chip at rest.
  * @property Color headerBackground            Panel headers, the status bar, the selected workspace tab, and the
- *   tab rename editor.
+ *                                             tab rename editor.
  * @property Color rowHover                    Hover wash for rows, tabs, menu items, and secondary buttons.
  * @property Color rowStripe                   The tint of every other row in dense lists (outliner zebra striping).
  * @property Color divider                     The deepest structural line: splitters, hairline rules, and the Pad2D
- *   center crosshair.
+ *                                             center crosshair.
  * @property Color panelBorder                 Hairline border around panels, dialogs, and popups.
  * @property Color panelBorderHover            Border pop on hover (area chrome, select fields).
  * @property Color controlBorder               Inset border around controls; the Pad2D frame.
  * @property Color guideLine                   Mid-strength drawn line-work: the Pad2D key lines and pips, slider and dial ticks,
- *   in-menu dividers, and the area drag-indicator strip.
+ *                                             in-menu dividers, and the area drag-indicator strip.
  * @property Color treeGuideLine               Outliner ancestry guide lines.
  * @property Color text                        Primary text and text cursors.
  * @property Color textMuted                   Secondary / dimmed text, placeholders, and muted glyphs.
  * @property Color textDisabled                Disabled text and glyphs.
  * @property Color accent                      The brand accent fill: primary buttons, checkboxes, the slider fill,
- *   armed/recording states, and accent borders/marks.  A control whose value wraps draws in [repeatAccent]
- *   instead.
+ *                                             armed/recording states, and accent borders/marks.  A control whose value wraps draws in [repeatAccent]
+ *                                             instead.
  * @property Color accentHover                 Accent hover state.
  * @property Color accentPressed               Accent fill while a control is held down.
  * @property Color accentText                  Text/icon on top of accent fills.
  * @property Color repeatAccent                The accent of a control whose value wraps past its ends, in place of [accent]: a
- *   repeating parameter's slider fill, its dial's arc and hand, and the ring of a pad handle either of whose axes
- *   repeats.  The brand's secondary yellow, so a repeating control reads apart from one that clamps.
+ *                                             repeating parameter's slider fill, its dial's arc and hand, and the ring of a pad handle either of whose axes
+ *                                             repeats.  The brand's secondary yellow, so a repeating control reads apart from one that clamps.
  * @property Color selection                   Selected-item row background.
  * @property Color selectionText               Text and marks on selection rows.
  * @property Color controlBackground           Neutral control fill (text fields, secondary buttons, segments, key
- *   chips).
+ *                                             chips).
  * @property Color controlBackgroundHover      Hover fill for a neutral control's background (the NumberField
- *   hover state).
+ *                                             hover state).
  * @property Color controlGlyph                Icon glyphs on neutral control and chip fills.
  * @property Color keyedOnKey                  Text/glyph tint for a field whose channel is keyed and the pose sits
- *   exactly on one of its keys (Blender-style keyframe tinting; see [org.umamo.ui.kit.field.KeyedFieldState]).
+ *                                             exactly on one of its keys (Blender-style keyframe tinting; see [org.umamo.ui.kit.field.KeyedFieldState]).
  * @property Color keyedBetween                Text/glyph tint for a field whose channel is keyed but the pose is not
- *   sitting on one of its keys - an edit here needs an explicit key to survive.
+ *                                             sitting on one of its keys - an edit here needs an explicit key to survive.
  * @property Color keyedModified               Text/glyph tint for a field with an edit made and not yet keyed; it is
- *   showing in the viewport and dies on the next scrub.
+ *                                             showing in the viewport and dies on the next scrub.
  * @property Color keyedOnKeyBackground        Translucent background wash paired with [keyedOnKey].
  * @property Color keyedBetweenBackground      Translucent background wash paired with [keyedBetween].
  * @property Color keyedModifiedBackground     Translucent background wash paired with [keyedModified].
  * @property Color signalGood                  Glyph tint for a healthy state a panel reports (a layer bound by a
- *   stable key): the green of a traffic light, identical in both schemes.
+ *                                             stable key): the green of a traffic light, identical in both schemes.
  * @property Color signalCaution               Glyph tint for a state that works but will not survive a change (a
- *   binding by name, an unplaced tile): the amber of a traffic light.
+ *                                             binding by name, an unplaced tile): the amber of a traffic light.
  * @property Color signalBad                   Glyph tint for a broken state (an unbound layer, a missing file): the
- *   red of a traffic light.
+ *                                             red of a traffic light.
  * @property Color buttonHover                 Hover fill for unselected ButtonGroup segments (stronger than
- *   rowHover in dark).
+ *                                             rowHover in dark).
  * @property Color buttonPressed               Neutral fill while a button or segment is held down.  Hover brightens
- *   a step from rest and a press darkens one, so the two states can never be mistaken for each other.
+ *                                             a step from rest and a press darkens one, so the two states can never be mistaken for each other.
  * @property Color sliderTrack                 Recessed slider track / pad groove (unfilled).
  * @property Color sliderThumb                 Slider and 2D-pad handle.
  * @property Color dropZoneFill                Faint wash over a candidate area drop zone while dragging.
@@ -287,14 +273,14 @@ val LocalUmamoColors = staticCompositionLocalOf { umamoDarkColors }
  * @property Color scrollbarThumbHover         Scrollbar thumb while hovered.
  * @property Color overlayScrim                Dim behind modal overlays (the command palette, dialogs).
  * @property Color viewportBadgeText           Text on viewport overlay badges (zoom readout, edit-target badge).
- *   Badges overlay artwork rather than chrome, so they stay dark pills in both themes.
+ *                                             Badges overlay artwork rather than chrome, so they stay dark pills in both themes.
  * @property Color viewportBadgeBackground     The viewport overlay badge pill fill.
  * @property Color viewportMarquee             The box-select rubber-band stroke in the viewport.
  * @property Color viewportMarqueeContrast     The opposite-luminance tone paired with the marquee for the
- *   two-tone marching-ants selection affordances (crosshair guides, box, circle), so the dashed outline
- *   stays legible over any viewport background where a single-color dash would wash out.
+ *                                             two-tone marching-ants selection affordances (crosshair guides, box, circle), so the dashed outline
+ *                                             stays legible over any viewport background where a single-color dash would wash out.
  * @property Color transparencyCheckerLight    The lighter of the two alternating cells of the transparency
- *   checker drawn behind thumbnails to reveal alpha (themed so a dark scheme gets a dark checker).
+ *                                             checker drawn behind thumbnails to reveal alpha (themed so a dark scheme gets a dark checker).
  * @property Color transparencyCheckerDark     The darker of the two alternating transparency-checker cells.
  * @property Color viewportGridBackground      The flat canvas fill behind the GL viewport's world-aligned grid.
  * @property Color viewportGridLineMajor       The major (whole-scale) grid line color.

@@ -11,10 +11,9 @@ import org.umamo.ui.workspace.sidebar.AreaSidebarHub
 import org.umamo.ui.workspace.sidebar.SidebarState
 
 /**
- * The work-surface chrome toggles, acting on the area the pointer last touched (Blender's hovered-area routing,
- * as the overlay commands use): a toggle flips the hovered area's toolbar or sidebar, making that the area's own
- * choice.  An area with no choice of its own follows the application's defaults, which [defaults] reads when the
- * command runs.
+ * Work-surface toolbar and sidebar toggles acting on the hovered area.
+ *
+ * Areas without an explicit override fall back to [defaults] read at dispatch time.
  *
  * @param AreaToolbarHub areaToolbars The 2D viewports' per-area toolbar visibility.
  * @param AreaSidebarHub areaSidebars The work surfaces' per-area sidebar state.

@@ -47,21 +47,17 @@ import org.umamo.ui.theme.LocalUmamoShapes
 import org.umamo.ui.theme.LocalUmamoTypography
 import org.umamo.ui.theme.drawIcon
 
-/** A row's glyph size: the size a menu draws the same command's glyph at. */
+/** Row glyph size, matching menus. */
 private val PALETTE_ICON_SIZE = 16.dp
 
-/** The gap between a row's glyph slot and its label, the menus' own. */
+/** Gap between a row's glyph slot and its label, matching menus. */
 private val PALETTE_ICON_LABEL_GAP = 8.dp
 
 /**
- * The searchable command overlay: a scrim over the shell with a search field and a filtered list of the
- * registered [Command]s, each shown with its glyph and its bound accelerator and invokable by click or by
- * keyboard.
+ * Searchable command overlay showing registered [Command]s with their glyph and bound shortcut.
+ * Up/Down navigate, Enter invokes, and Escape or an outside click dismisses.
  *
- * It is keyboard-first: Up/Down move the highlight, Enter invokes it, and Escape or a scrim click dismisses.
- * The shell yields every non-Escape key to this overlay while it is open.
- *
- * @param List     commands  The commands to list (already filtered to titled, user-facing ones; registry order).
+ * @param List     commands  Titled commands to list, in registry order.
  * @param Function onDismiss Called to close the palette without invoking.
  * @param Function onInvoke  Called with the chosen command.
  */
@@ -72,14 +68,12 @@ fun CommandPalette(commands: List<Command>, onDismiss: () -> Unit, onInvoke: (Co
 	val keymap = LocalKeymap.current
 
 	var query by remember { mutableStateOf("") }
-	// The highlighted row, driven by Up/Down and Enter.  Clamped at read (filtering can shrink the list
-	// out from under it), and reset to the top whenever the query changes the result set (the effect below).
+	// Clamped at read because filtering can shrink the list; reset on query change below.
 	var selectedIndex by remember { mutableStateOf(0) }
 	val searchFocus = remember { FocusRequester() }
 	val listState = rememberLazyListState()
 
-	// Labels need stringResource (a composable), so resolve them here; filtering is then plain Kotlin.  The
-	// list is a few hundred short labels at most, so resolving every one each recomposition is cheap.
+	// Resolve string resources here so filtering stays plain Kotlin.
 	val labeled =
 		commands.map { command ->
 			command to (command.titleText() ?: command.id)
@@ -88,8 +82,7 @@ fun CommandPalette(commands: List<Command>, onDismiss: () -> Unit, onInvoke: (Co
 		if (query.isBlank()) {
 			labeled
 		} else {
-			// Ranked match over the visible label or the dotted id ("view.zoom" works directly): a label
-			// prefix beats a word start beats a substring beats an id-only hit - see CommandSearch.
+			// Ranked match over visible label or dotted id; see CommandSearch.
 			rankCommandMatches(labeled, query, labelOf = { entry -> entry.second }, idOf = { entry -> entry.first.id })
 		}
 	val safeIndex = selectedIndex.coerceIn(0, maxOf(0, filtered.size - 1))
@@ -111,10 +104,7 @@ fun CommandPalette(commands: List<Command>, onDismiss: () -> Unit, onInvoke: (Co
 	}
 
 	Box(
-		// Dismiss on an outside pointer tap only - a tap gesture, not a clickable.  A keyboard-activatable
-		// clickable scrim would let Space (or Enter) typed in the search field bubble up to it and fire
-		// onDismiss, closing the palette mid-search; keyboard dismissal stays Escape (handled by the card's
-		// onPreviewKeyEvent and the shell).
+		// Use pointer tap rather than clickable so Space/Enter typed in the search field cannot trigger dismiss.
 		modifier =
 			Modifier
 				.fillMaxSize()
@@ -124,8 +114,7 @@ fun CommandPalette(commands: List<Command>, onDismiss: () -> Unit, onInvoke: (Co
 		Surface(
 			modifier =
 				Modifier.padding(top = 80.dp).width(480.dp).clickable(enabled = false, onClick = {})
-					// onPreviewKeyEvent on this ancestor sees keys before the focused search field, so the
-					// navigation keys drive the list while ordinary typing falls through to the field.
+					// Intercept navigation keys before the focused search field receives them.
 					.onPreviewKeyEvent { event ->
 						if (event.type != KeyEventType.KeyDown) {
 							false
@@ -152,8 +141,7 @@ fun CommandPalette(commands: List<Command>, onDismiss: () -> Unit, onInvoke: (Co
 									true
 								}
 
-								// Belt-and-suspenders: the shell already consumes Escape to close the palette, but
-								// handle it here too so the overlay stands alone if reused.
+								// Also handled here so the palette works standalone if reused outside the shell.
 								Key.Escape -> {
 									onDismiss()
 									true
@@ -198,8 +186,7 @@ fun CommandPalette(commands: List<Command>, onDismiss: () -> Unit, onInvoke: (Co
 							verticalAlignment = Alignment.CenterVertically,
 						) {
 							val rowColor = if (isSelected) colors.selectionText else colors.text
-							// The command's glyph, in a slot every row keeps: most commands have none drawn, and the
-							// labels of those that do must not step out of the column the rest share.
+							// Reserve the glyph slot on every row so labels stay aligned.
 							val rowIcon = command.icon
 							Canvas(modifier = Modifier.size(PALETTE_ICON_SIZE)) {
 								if (rowIcon != null) {

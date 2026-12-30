@@ -12,18 +12,11 @@ import kotlin.test.Test
 import kotlin.test.assertTrue
 
 /**
- * Guards the generated fields that must ALWAYS serialize.
+ * Guards generated fields that must always serialize.
  *
- * `@DontSerializeIfDefault` means "the corpus does not always carry this field", which is a fact
- * about the SAMPLES.  For these the official editor's custom deserializers dereference the
- * field unconditionally (CPartForm.opacity once the form carries its colors) and NPE at load when
- * it is absent - the corpus merely includes older-era samples that predate them.  Marking any of
- * these would emit a file Cubism cannot open, and the
- * failure is a load-time NPE in the editor rather than anything a round-trip gate here would see.
- *
- * The rule that produces them lives in ModelGenerator.alwaysSerializedFields so a regeneration
- * reproduces it; this test is the backstop that catches the annotation coming back by ANY route -
- * a regeneration against a changed generator, a merge, or a hand-edit of the generated file.
+ * `@DontSerializeIfDefault` indicates a field is omitted in some older corpus samples, but Cubism's
+ * custom deserializers dereference these fields unconditionally (e.g. CPartForm.opacity) and throw
+ * NPEs at load time if they are absent.
  */
 class AlwaysSerializedFieldsTest {
 	/** The generated properties the editor reads unconditionally, as (owner, property name). */
@@ -58,7 +51,7 @@ class AlwaysSerializedFieldsTest {
 			}
 		}
 
-		// The class-level annotation would suppress every property just as effectively.
+		// A class-level annotation suppresses every property on the class.
 		for (owner in alwaysSerialized.map { (ownerClass, _) -> ownerClass }.distinct()) {
 			if (owner.findAnnotation<DontSerializeIfDefault>() != null) {
 				violations.add("${owner.simpleName} carries a CLASS-level @DontSerializeIfDefault")

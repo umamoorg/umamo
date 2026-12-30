@@ -23,11 +23,7 @@ import org.umamo.ui.theme.umamoPointerIcon
 private val SEPARATOR_GRAB_WIDTH: Dp = 5.dp
 
 /**
- * The always-visible backdrop for a sheet region: the label column's fill beside the track region's.
- *
- * Drawn behind the scrolled content rather than per row, so the two columns read as columns even where
- * there are no rows - below the last track, and in a section that is empty.  Callers stack this under
- * their scroll container.
+ * Full-height background splitting the label column and track region behind scrolled rows.
  *
  * @param Dp       labelColumnWidth The label column's current width, so the split lines up with the rows.
  * @param Modifier modifier         The layout modifier.
@@ -43,15 +39,7 @@ fun TrackSheetBackdrop(labelColumnWidth: Dp, modifier: Modifier = Modifier) {
 }
 
 /**
- * The draggable column separator, as a full-height overlay over a whole scrolling sheet.
- *
- * An overlay rather than a per-row divider because the grab band has to run the WHOLE panel: a separator
- * you can only catch in the 20dp ruler is a target the user has to hunt for, and with several sections
- * stacked there is no single row that spans them anyway.  Callers stack this in FRONT of their scroll
- * container, at the same [labelColumnWidth] the sheets are drawn with.
- *
- * The rows still draw their own hairline at the same x, so the line is continuous where the overlay is
- * merely transparent.
+ * Full-height draggable column separator overlaid in front of a scrolling sheet.
  *
  * @param Dp       labelColumnWidth         The current width, which the drag is applied to.
  * @param Function onLabelColumnWidthChange Receives the new width, clamped to the sheet's bounds.

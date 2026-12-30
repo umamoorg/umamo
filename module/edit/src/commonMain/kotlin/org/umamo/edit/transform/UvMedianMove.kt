@@ -9,9 +9,8 @@ import org.umamo.runtime.model.DrawableId
 import org.umamo.runtime.model.PuppetModel
 
 /*
- * A typed or scrubbed UV Vertex / Median value as an Edit-mode move: a Grab of every covered texture coordinate on
- * the shown surface, captured, landed, committed, and registered on the operation settings strip exactly as the UV
- * editor's own Grab is, so the step, its label, and every later strip adjustment are that Grab's.
+ * A typed or scrubbed UV Vertex / Median value implemented as a Grab of covered texture coordinates on the
+ * shown surface, registered on the operation settings strip like the UV editor's own Grab.
  */
 
 /**
@@ -36,7 +35,7 @@ class UvDisplayMedian(val displayX: Float, val displayY: Float, val vertexCount:
  * @property UvEditFrame           frame            The surface's authoring frame.
  * @property UvDisplayMedian       median           The covered median as captured.
  * @property Function              radiusDisplay    Reads the surface's proportional radius in display texels, seeding it on first
- *   use: what the strip's rows start from.
+ *                                                  use: what the strip's rows start from.
  * @property Function              onRadiusAdjusted Hands the surface the radius an adjusted proportional row set.
  */
 class UvMedianMove(
@@ -89,7 +88,7 @@ class UvMedianMove(
  * @param TexelAxis    axis       The axis scrubbed.
  * @param Float        texelValue The y-down texel coordinate the median would land on.
  * @return PuppetModel? The previewed model, or null when it would change nothing or a UV transform owns the
- *   coordinates.
+ *                      coordinates.
  */
 fun EditorSession.previewUvMedianMove(move: UvMedianMove, axis: TexelAxis, texelValue: Float): PuppetModel? {
 	if (activeUvOperator.value != null) {

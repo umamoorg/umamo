@@ -26,12 +26,10 @@ class SkinParity(
 )
 
 /**
- * Compares the evaluator's result over [skinned], a puppet whose chains are lifted ([liftSkinningChains]), with its
- * result over [original]'s segments and glue, at each pose.
+ * Compares CPU evaluation of [skinned] ([liftSkinningChains]) against [original]'s segments and glue at each pose.
  *
- * A distance is measured in units in the last place of the vertex's larger coordinate across its copies before the
- * weld: the scale the weld and the blend both round at.  A blend of copies far apart can land near zero, where the
- * result's own unit is far finer than the rounding that produced it.
+ * Distance is measured in ULPs of the vertex's larger pre-weld coordinate across its copies, matching the scale at
+ * which both the weld and blend round.
  *
  * @param PuppetModel                   original  The puppet as imported, with its segments and glue.
  * @param PuppetModel                   skinned   The puppet with each chain merged into one skinned drawable.

@@ -1,14 +1,11 @@
-// :interop — format↔runtime conversion.  CMO3/MOC3 ingest into the PuppetModel, the CMO3 export
-// reconcile, the MOC3 export lowering, the model diff, and the RuntimeTarget↔format-version
-// mapping.  Depends on BOTH
-// :format and :runtime so that neither has to know the other: :format stays a standalone codec
-// library and :runtime stays a pure puppet runtime.
+// :interop — format↔runtime conversion (CMO3/MOC3 ingest, CMO3 reconcile export, MOC3 lowering,
+// model diff, and RuntimeTarget↔version mapping).  Depends on :format and :runtime so neither
+// references the other.
 
 plugins {
 	alias(libs.plugins.kotlinMultiplatform)
 	alias(libs.plugins.androidKmpLibrary)
-	// Umamo's own conventions (gradle/build-logic): the shared jvmAndroidMain source-set group, the
-	// iosArm64 → `check` wiring, and the corpus/-D forwarding configured by `umamoTestCorpus` below.
+	// Shared jvmAndroidMain group, iosArm64 check wiring, and corpus/-D property forwarding.
 	id("umamo.kmp-jvmandroid")
 	id("umamo.kmp-ios-gate")
 	id("umamo.test-corpus")
@@ -17,17 +14,11 @@ plugins {
 kotlin {
 	jvmToolchain(21)
 
-	// The `jvmAndroidMain` group comes from the `umamo.kmp-jvmandroid` convention plugin.  This module
-	// needs it because the CMO3 export lowering (Cmo3Export) mutates a Cmo3Model graph, which lives in
-	// :format's own jvmAndroidMain (the JDOM-backed codec) — so it can't sit in commonMain.
+	// Cmo3Export mutates :format's JDOM-backed Cmo3Model graph, which lives in jvmAndroidMain.
 
 	jvm()
 
-	// The iPadOS ship target, mirroring :format and :runtime (see :format's docblock for the full
-	// rationale).  It keeps the commonMain conversions (MOC3 ingest for a future iOS viewer, the CMO3
-	// ingest and model diff) a compiler-checked iOS citizen rather than the root regex gate's
-	// convention.  Compiles on Linux/CI (klib only, no Xcode linker); a device target has no runnable
-	// test task, so `umamo.kmp-ios-gate` wires `check` to the compiles.
+	// Compile-check commonMain conversions against iOS (klib only; umamo.kmp-ios-gate wires check).
 	iosArm64()
 
 	android {
@@ -39,9 +30,7 @@ kotlin {
 	sourceSets {
 		commonMain {
 			dependencies {
-				// Both `api` (not `implementation`): the conversion surface exposes both sides —
-				// CModelSource/Cmo3Model/MocDocument parameters from :format, PuppetModel and the
-				// diff types from :runtime — so consumers (:ui, tests) see them transitively.
+				// Exposed transitively because conversion signatures reference :format and :runtime types.
 				api(project(":format"))
 				api(project(":runtime"))
 				// `api` as well: the art mesher (art/mesh) returns :geometry's PlanarTriangleMesh.
@@ -60,9 +49,7 @@ kotlin {
 				// The skeleton gate compares emitted XML structure against the corpus blank; JDOM is
 				// :format's own (implementation-scoped) backend, so the test declares it directly.
 				implementation(libs.jdom)
-				// TEST-ONLY: the MOC3 conversion round trip mirrors the app's document loader, which
-				// normalizes rest meshes to canvas space through :render's evaluator before export
-				// (production :interop code never depends on :render - siblings over :runtime).
+				// Test-only: mirrors the app loader normalizing rest meshes through :render's evaluator.
 				implementation(project(":render"))
 			}
 		}
@@ -78,11 +65,8 @@ kotlin {
 // round-trip gates walk in full. moc3.sample (singular, read by Moc3ImportTest's golden-count test) has
 // no default and only takes effect when passed as -D.
 umamoTestCorpus {
-	// The probe loop inflates every corpus CMO3 (Model C's main.xml alone is ~10 MB of JDOM).  Raised
-	// from 4g when modelF joined the corpus: at 57.8 MB and ~6.5 M keyform vertex positions its
-	// MOC3→CMO3 conversion in Cmo3ConversionRoundTripTest OOMs at 4g and passes at 8g, because the
-	// conversion holds the PuppetModel and the whole synthesized JDOM graph at once.  Do not trim this
-	// back without re-running that test against modelF.
+	// modelF (57.8 MB, ~6.5M keyform vertex positions) OOMs at 4g in Cmo3ConversionRoundTripTest
+	// while holding both PuppetModel and the synthesized JDOM graph; 8g is required.
 	maxHeap("8g")
 	sample("cmo3.sample", "cmo3.probe", "moc3.sample", "moc3.samples")
 }

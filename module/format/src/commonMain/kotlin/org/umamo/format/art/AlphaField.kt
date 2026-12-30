@@ -15,7 +15,7 @@ public const val DEFAULT_MAXIMUM_GRID_SIDE: Int = 2048
  *
  * The field is sampled at the centers of a working grid of square cells, [cellSize] pixels on a side
  * (a cell is opaque when any pixel in it is), and its zero lies on the shared edge between an opaque
- * and a transparent cell.  Alongside the grid it keeps the FULL-RESOLUTION mask of the same area, so
+ * and a transparent cell.  Alongside the grid it keeps the full-resolution mask of the same area, so
  * the exact checks ([segmentClears], [containsOpaquePixelCenter], [isOpaquePixel]) never see the
  * grid's coarseness.
  *

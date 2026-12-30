@@ -1,23 +1,15 @@
 package org.umamo.render.glsl
 
 /*
- * The mesh overlay's shaders: every line, dot, face fill, and weight fill drawn over the art or in the UV editor.
+ * Instanced mesh-overlay shaders drawn over the art or in the UV editor.
  *
- * Every overlay draw is INSTANCED over a deformed-position store: one instance per primitive, with the
- * primitive's vertex indices (and its flag) as per-instance attributes, and the quad or triangle corner
- * taken from gl_VertexID.  No vertex buffer carries positions; the vertex stage fetches each endpoint from
- * the store by `baseOffset + localIndex`, exactly as an art mesh's draw reads the puppet's store, so in the 2D
- * viewport the overlay sits on the very positions the art was deformed to (a UV scene fills its store with
- * the shown positions directly).  Lines and dots are expanded in framebuffer pixels, so
- * their on-screen size is constant at any zoom (the grid line does the same), and their edges fade over
- * one framebuffer pixel so they stay anti-aliased when the frame renders at scale 1.
+ * Each draw issues one instance per primitive (indices and flag as per-instance attributes) and
+ * fetches positions from `positionBuffer` at `baseOffset + localIndex`.  Lines and dots expand in
+ * framebuffer pixels with a 1 px anti-aliasing fade.
  *
- * A primitive's flag is its role (0 idle, 1 selected, 2 active) in the low two bits, with the third bit (4) set when it
- * faces away from the viewer, whose alpha the fragment stage scales by `backAlpha`.  The fourth bit (8) marks a vertex or
- * a face with a warning, which only a draw with `warningDraw` set reads: it draws the marked ones alone, all in the idle
- * color.
- *
- * The frame is premultiplied, so the fragment writes `vec4(rgb * alpha, alpha)` for PipelineBlend.Normal.
+ * Flag bits: low two bits = role (0 idle, 1 selected, 2 active), bit 2 (4) = back-facing (scaled by
+ * `backAlpha`), bit 3 (8) = warning (drawn only when `warningDraw` is 1, forced to idle color).
+ * Outputs are premultiplied for PipelineBlend.Normal.
  */
 
 /** The six vertices of one quad as (along, across) corners: two counter-clockwise triangles. */
@@ -78,15 +70,13 @@ private fun overlayVertexPrologue(): String =
 		QUAD_CORNER_GLSL
 
 /**
- * The face-fill vertex shader: one instance per triangle, its three corners as a per-instance ivec3,
- * each corner's position fetched from the store.  Outside Face mode only the selected faces fill, so
- * an idle instance is clipped when `fillIdle` is 0; the active face fills as selected, since the active
- * face color belongs to its dot alone.  A warning draw fills the marked faces and clips the rest.
+ * Face-fill vertex shader: one instance per triangle.  Draws only selected faces when `fillIdle` is
+ * 0, and only marked faces when `warningDraw` is 1.
  *
  * @param GlslDialect dialect The target flavor.
  * @return String The ready-to-compile source.
  * @warning The [GlslDialect.Es300] output is NOT compilable as-is: `samplerBuffer` is GLES 3.2, so it
- *   needs the same 2D-texture store read as the art's draw from the store - see [puppetStoreVertexShader]'s warning.
+ *          needs the same 2D-texture store read as [puppetStoreVertexShader].
  */
 internal fun overlayFaceFillVertexShader(dialect: GlslDialect): String =
 	glslHeader(dialect) +
@@ -107,10 +97,8 @@ internal fun overlayFaceFillVertexShader(dialect: GlslDialect): String =
 		"}\n"
 
 /**
- * The weight-fill vertex shader: one instance per triangle, as [overlayFaceFillVertexShader] draws its fills, with the
- * weight of each corner as a per-instance vec3.  It passes on the weight and, apart from it, whether the corner is
- * marked as a zero: interpolated together, a corner marked by a weight under 0 would pull the ramp down across the
- * whole triangle.
+ * Weight-fill vertex shader: one instance per triangle with per-corner weights.  Passes the zero
+ * mark separately from the clamped weight so interpolation keeps the ramp accurate.
  *
  * @param GlslDialect dialect The target flavor.
  * @return String The ready-to-compile source.
@@ -133,12 +121,8 @@ internal fun overlayWeightFillVertexShader(dialect: GlslDialect): String =
 		"}\n"
 
 /**
- * The weight-fill fragment shader: the weight ramp, blended toward the zero color where a marked corner reaches.
- *
- * The ramp is Blender's: the hue runs from blue at 0 through green at a half to red at 1, at full saturation, and
- * the brightness from a half to full.  Each channel is raised to 1 / 1.5, which widens the yellow and cyan bands
- * against the three primaries.  The zero color comes in by the square of the mark, so it stays near the vertices it
- * marks rather than darkening the triangles around them.
+ * Weight-fill fragment shader: maps weights along a blue-green-red hue ramp (brightness 0.5..1.0,
+ * gamma 1/1.5) blended toward `zeroWeightColor` by the squared zero mark.
  *
  * @param GlslDialect dialect The target flavor.
  * @return String The ready-to-compile source.
@@ -231,13 +215,8 @@ internal fun overlayDotVertexShader(dialect: GlslDialect, fromFaceCentroid: Bool
 		"}\n"
 
 /**
- * The one overlay fragment shader: the flag's role picks the idle, selected, or active color, its back-facing bit
- * scales the alpha by `backAlpha`, the shape decides the coverage (a fill has no soft edge, since one on tiled
- * triangles would seam), and the output is premultiplied for the Normal blend.
- *
- * The band alone reads the draw-order texture, discarding where a drawable in front of the edge's own was
- * drawn at its pixel.  A texel fetch, not a filtered sample, since the target is created filtering and an
- * order is not a color to blend.
+ * Shared overlay fragment shader: selects role color, applies `backAlpha` and shape coverage, and
+ * outputs premultiplied alpha.  Band draws also cull edges behind closer drawables using `orderTexture`.
  *
  * @param GlslDialect  dialect The target flavor.
  * @param OverlayShape shape   The coverage rule.

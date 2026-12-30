@@ -5,14 +5,10 @@ import kotlin.math.cos
 import kotlin.math.sin
 
 /**
- * Pure transforms over an interleaved mesh-position array (x0, y0, x1, y1, ..., matching
- * [org.umamo.runtime.model.DrawableMesh]) for the modal G / S / R operators.  Each returns a NEW array and
- * never touches its input, upholding the copy-on-write discipline.
+ * Pure copy-on-write transforms over interleaved `(x, y)` position arrays for modal G, S, and R operators.
  *
- * The functions are coordinate-space agnostic: the positions are in the caller's space, and every pivot, target, and
- * translation is a point or offset in that same space.  In the 2D viewport that is world space (x right, y world Z,
- * up); in the UV editor it is display texels (x right, y up).  Scale factors and angles are unitless.  The depth
- * rotation alone is world-only, since it reads world Y as depth.
+ * Coordinate-space agnostic (world `(x, z)` in the 2D viewport, display texels in the UV editor), except for
+ * depth rotation which reads world Y as depth.
  */
 object MeshTransforms {
 	/**
@@ -47,7 +43,7 @@ object MeshTransforms {
 	 * shared anchor an Object-mode Scale / Rotate turns all selected drawables about.
 	 *
 	 * @param Collection<FloatArray> positionsList The interleaved (x, y) position arrays, one per selected drawable, all in one
-	 *   space.
+	 *                                             space.
 	 * @return Pair<Float, Float> The (x, y) centroid across all arrays' vertices, in their space.
 	 */
 	fun combinedCentroid(positionsList: Collection<FloatArray>): Pair<Float, Float> {
@@ -76,9 +72,7 @@ object MeshTransforms {
 	}
 
 	/**
-	 * Collapses the selected vertices onto one point ([targetX], [targetY]) - Blender's pile-up snap
-	 * semantics (Selection to Cursor / Selection to Active).  Unlike [translateVertices], the vertices
-	 * do not keep their offsets from each other; every one lands exactly on the target.
+	 * Collapses the selected vertices onto ([targetX], [targetY]).
 	 *
 	 * @param FloatArray positions The interleaved (x, y) positions, in the caller's space.
 	 * @param Set<Int>   indices   The selected vertex indices.
@@ -172,12 +166,8 @@ object MeshTransforms {
 	}
 
 	/**
-	 * Turns the selected vertices about the pivot ([pivotX], [pivotZ]) by [radians] about [axis], in depth (see
-	 * DepthRotation.kt): each point is lifted to its depth under [surface], rotated in 3D about the pivot sitting at
-	 * [pivotDepth], and projected back onto the plane, its turned depth handed back beside it.  A turn about Z (positive
-	 * turns the front toward +x) moves only x, one about X (positive tilts the front toward -z, down) only z, and Flat is
-	 * exact and affine - a squash by the cosine and a slide of the depth times the sine.  [RotationAxis.Y] is the in-plane
-	 * turn, exactly [rotateVertices], and keeps every depth.
+	 * Rotates the selected vertices in 3D about [axis] through ([pivotX], [pivotZ], [pivotDepth]) under
+	 * [surface] and projects them back to the plane.  [RotationAxis.Y] performs an ordinary in-plane turn.
 	 *
 	 * @param PointsInDepth points     The world positions (the second component is world Z, up) and their depths.
 	 * @param Set<Int>      indices    The selected vertex indices.
@@ -454,10 +444,8 @@ object MeshTransforms {
 	}
 
 	/**
-	 * Rotates the influenced vertices by their share of [radians], each about its own influence's pivot - the
-	 * proportional-editing companion of [rotateVertices].  The ANGLE is weighted (a half-weight vertex
-	 * turns half the angle along the arc), not the endpoint position: lerping positions would cut the
-	 * chord and collapse the falloff ring toward the pivot on large rotations.
+	 * Rotates influenced vertices by `radians * weight`, each about its influence's pivot.
+	 * Weights the angle so large rotations preserve the falloff arc instead of cutting the chord.
 	 *
 	 * @param FloatArray                      positions  The interleaved (x, y) positions, in the caller's space.
 	 * @param Map<Int, ProportionalInfluence> influences Vertex index to its influence (weight in [0, 1], pivot).

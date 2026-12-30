@@ -10,16 +10,10 @@ import org.jetbrains.kotlin.com.intellij.lang.ASTNode
 import org.jetbrains.kotlin.com.intellij.psi.tree.IElementType
 
 /**
- * Writes a braced block that holds nothing but `Unit` as the empty block `{}`.
+ * Rewrites a braced block whose only statement is `Unit` to `{}`.
  *
- * A bare `Unit` inside braces is an expression nothing reads, which the Kotlin compiler warns about,
- * and `{}` is the same value wherever the block stands: a function body, a branch of an `if` or `when`,
- * a loop or `try` body.  The usual source is a do-nothing `when` branch written `X -> Unit`: the
- * standard `when-entry-bracing` rule braces every branch once any branch is braced, which turns it into
- * `X -> { Unit }`, so this rule runs after that one and a single format pass leaves `X -> {}`.
- *
- * A lambda body is left alone, since a lambda's last expression is its value rather than an unused one.
- * Comments in the block stay, and only the `Unit` goes.
+ * Runs after `standard:when-entry-bracing` so `X -> Unit` becomes `X -> {}` in one pass.
+ * Lambda bodies are left alone, and comments inside the block are preserved.
  */
 public class NoUnitOnlyBlockRule :
 	Rule(

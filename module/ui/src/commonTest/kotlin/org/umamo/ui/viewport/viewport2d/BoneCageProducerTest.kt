@@ -27,12 +27,8 @@ import kotlin.test.assertSame
 import kotlin.test.assertTrue
 
 /**
- * Pins the bone cage Edit mode draws: every session bone as its kite, with a dot on its head and on its tail alone;
- * the two points lit as a mesh's vertices are, and the kite's lines and fill lit when both are selected; a drag's
- * points in place of the rest; a bone with no length as its two points; the same cage handed back while nothing it
- * reads changed; and no cage outside Edit mode or over a session with no bone.
- *
- * The rig's root bone rests from the world origin to twenty above it.
+ * Tests the Edit-mode bone cage: kite geometry, vertex and edge highlight flags, drag previews, zero-length bones,
+ * caching, and suppression outside bone Edit mode.  The rig's root bone rests from the origin to (0, 20).
  */
 class BoneCageProducerTest {
 	private val sizes = MeshOverlaySizes(3f, 1f, 3f)

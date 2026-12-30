@@ -19,21 +19,15 @@ import org.umamo.runtime.model.Part
 import org.umamo.runtime.model.RotationPivotForm
 
 /*
- * Blend-shape ("MorphTarget") evaluation: the additive pass applied on top of the multilinear
- * keyform-grid blend.
+ * Blend-shape ("MorphTarget") evaluation, applied additively after the multilinear keyform-grid blend:
  *
- *  - A binding's weight is a LINEAR interpolation between the two keys bracketing the driving
- *    parameter's value; the neutral key (at the parameter default) contributes zero.
- *  - Out-of-range driving values SATURATE - the end key's full delta is held (Umamo C++ Runtime
- *    verdict, Model A's ParamEyeSize matrix).
- *  - The bracket has NO epsilon, unlike the grid path's EPS_KEY snapping - mirrored from the
- *    reference runtime for ULP parity.
- *  - The weight is multiplied by the MINIMUM over the binding's limit curves (end-clamped
- *    piecewise-linear over OTHER parameters); Model B-measured: a half-ramp scales deltas by
- *    exactly 0.5000.
- *  - Deltas are relative to the object's grid form INTERPOLATED AT THE DEFAULT POSE, not the rest
- *    shape (refuted 16/16 on Model A).  Forms with a null entry (an inserted neutral) never reach
- *    the contribution list.
+ *  - Weights interpolate linearly between the two keys bracketing the parameter value; the neutral
+ *    key (at the parameter default) contributes zero.
+ *  - Out-of-range values saturate to the end key's delta.
+ *  - The bracket uses no epsilon (for ULP parity with the Cubism runtime).
+ *  - Each weight is scaled by the minimum over the binding's limit curves.
+ *  - Deltas are relative to the grid form interpolated at the default pose.  Null entries (inserted
+ *    neutrals) are skipped.
  */
 
 /** One active key of a binding at the current pose: the key's form index and its net weight. */
@@ -160,10 +154,7 @@ internal fun meshBlendState(
 		}
 	}
 
-	// The reference is the entity's state at the DEFAULT pose: geometry deltas vs the keyform-space base,
-	// plus each scalar channel's own value there.  An untracked or out-of-range channel resolves to the
-	// drawable's static, which for an imported drawable is Cubism's 500 / full opacity - the same
-	// statics scalarAt falls back to everywhere else, so the evaluator's subtraction still cancels exactly.
+	// Reference is the entity's state at the default pose; untracked channels fall back to statics.
 	return MeshBlendState(
 		contributions = contributions,
 		referenceDeltas = meshGridDefaultDeltas(drawable, defaultValue),
@@ -292,13 +283,8 @@ internal class DeformerBlendChannelDeltas(
 /**
  * Sums [bindings]' weighted channel deltas at the current pose, or null when nothing contributes.
  *
- * The forms carry each channel's value as (stored delta + the grid-at-default reference), the same
- * convention the geometry uses, so the reference is subtracted back out here.  Sampling the reference
- * from [channelGrids] rather than from the form list is what makes an UNKEYED channel cancel exactly:
- * both sides then resolve to the deformer's static.
- *
- * Warp and rotation share this because their channel triple is identical - only the geometry payload
- * differs - and two copies would drift the moment one gained a clamp the other lacked.
+ * Forms store (delta + grid-at-default reference), so the reference is sampled from [channelGrids]
+ * and subtracted back out.  Shared by warp and rotation deformers.
  *
  * @param List         bindings       The deformer's blend bindings.
  * @param ChannelGrids channelGrids   The deformer's own keyform tracks (the reference source).

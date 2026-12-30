@@ -7,21 +7,16 @@ import org.umamo.format.art.SourceLayer
 import org.umamo.runtime.model.ArtSource
 
 /*
- * Placing a file's art on the document canvas.  Every SourceArt the model sees - the bridge's, the
- * reload planner's, the matcher's - is in the DOCUMENT canvas frame, and the placement happens ONCE,
- * where the file is read: the add path places a new file by its Align and Offset rows, and every
- * later read of a listed file is placed by the offset its record keeps.  That keeps the inventory
- * rows, the birth meshes, and the reload's frame comparisons in one frame with the drawables'
- * positions, so nothing downstream knows a file's own canvas ever differed from the document's.
+ * Places each imported artwork file into the document canvas frame at read time so downstream
+ * inventory, meshing, and reload comparisons share one coordinate space.
  */
 
 /**
- * A translation from a file's own canvas to the document canvas, in pixels along the viewport's world
- * axes: x to the right and z UP.  A file whose top-left corner sits below the document's carries a
- * negative z, and a layer's canvas top (y down) moves by -z.
+ * Translation from a file's canvas to the document canvas in world pixels: x right, z up.  Canvas
+ * top (y down) shifts by -z.
  *
- * @property Int x How far right of the document canvas's top-left corner the file's top-left corner sits.
- * @property Int z How far up from the document canvas's top-left corner the file's top-left corner sits.
+ * @property Int x Horizontal offset of the file's top-left corner from the document's top-left corner.
+ * @property Int z Vertical offset (up) of the file's top-left corner from the document's top-left corner.
  */
 data class CanvasOffset(val x: Int, val z: Int) {
 	/** Whether this offset moves nothing. */
@@ -34,10 +29,9 @@ data class CanvasOffset(val x: Int, val z: Int) {
 }
 
 /**
- * This art with every layer's bounds shifted by [offset], the file's canvas placed on the document's.
+ * Shifts every layer's bounds by [offset] onto the document canvas.
  *
- * Each layer's raster stays the SAME instance, since the add path's decode memo and the renderer's
- * texture cache both key on that identity.
+ * Layer rasters keep their object identity so the decode memo and renderer texture cache stay valid.
  *
  * @param CanvasOffset offset The translation.
  * @return SourceArt The placed art.
@@ -51,8 +45,7 @@ fun SourceArt.placedBy(offset: CanvasOffset): SourceArt {
 }
 
 /**
- * This art placed by [source]'s recorded offset - what every read of a listed file goes through
- * before the model sees it.
+ * Shifts this art by [source]'s recorded canvas offset.
  *
  * @param ArtSource source The file's record.
  * @return SourceArt The placed art.

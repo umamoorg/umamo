@@ -1,19 +1,17 @@
 package org.umamo.runtime.model
 
 /*
- * A skinned drawable's weights as shares: the parent's and each influence's, one weight per vertex.
- *
- * A weight tool and an export each hold a vertex to so many shares.  Both read the shares, their order, and the limit
- * from here, so an export finds no vertex over its limit in a skin a tool has held to the same one.
+ * Represents a skinned drawable's weights as per-vertex shares (parent plus each influence), shared by weight tools
+ * and exporters so both agree on ordering and influence limits.
  */
 
 /**
  * A skinned drawable's shares and what each holds of every vertex.
  *
  * @property List<SkinInfluence?> shares  The shares, root first ([rootFirst]): the parent's, which is null, and each
- *   influence that holds a vertex.
+ *                                        influence that holds a vertex.
  * @property List<FloatArray>     weights Per share, its weight per mesh vertex, NaN where it does not hold the vertex.
- *   The parent holds a vertex where the vertex leaves it weight.  [limitVertexShares] rewrites them.
+ *                                        The parent holds a vertex where the vertex leaves it weight.  [limitVertexShares] rewrites them.
  */
 class SkinShareWeights(val shares: List<SkinInfluence?>, val weights: List<FloatArray>) {
 	/** The parent's place among the shares. */
@@ -102,21 +100,14 @@ fun memberIndexByVertex(influence: SkinInfluence, vertexCount: Int): IntArray {
 fun nearestBone(puppet: PuppetModel, deformerId: DeformerId): DeformerId? = puppet.deformerChain(deformerId).firstOrNull { deformer -> deformer is Deformer.Rotation }?.id
 
 /**
- * A chain's items listed root first: an item whose bone is above another's stands before it, and the items keep the
- * order they were given in wherever that leaves a choice.  An item's bone is the nearest rotation deformer at or
- * above its deformer.
+ * Orders [items] root-first by their nearest ancestor rotation deformer, preserving input order for ties.
+ * Used for skin shares and chain segments so the root-most share becomes mesh A in CMO3 glue (§3 Skinning Chains).
  *
- * A skin's shares are listed this way, and so are the segments of a chain read from a file, so the share listed
- * first of two is the one nearer the root wherever one is: it is the glue's mesh A (CMO3 §3 Skinning Chains, "The
- * glue"), and it takes a triangle or a place under a limit that the two weigh the same in.
- *
- * @param PuppetModel puppet       The puppet the deformers are in.
- * @param List<TItem> items        The items, in the order to keep where nothing else decides.
+ * @param PuppetModel puppet       The puppet containing the deformers.
+ * @param List<TItem> items        The items to order.
  * @param Function    deformerOf   The deformer an item hangs from, or null for none.
- * @param Function    standsBefore Whether the first item has to stand before the second for a reason other than its
- *   bone; nothing does unless given.
- * @return List<TItem> The items, root first.  Where the reasons given run in a ring, the items of the ring keep the
- *   order they were given in.
+ * @param Function    standsBefore Extra ordering predicate forcing the first item before the second.
+ * @return List<TItem> The items, root first.
  */
 fun <TItem> rootFirst(puppet: PuppetModel, items: List<TItem>, deformerOf: (TItem) -> DeformerId?, standsBefore: (TItem, TItem) -> Boolean = { _, _ -> false }): List<TItem> {
 	val bones = items.map { item -> deformerOf(item)?.let { deformerId -> nearestBone(puppet, deformerId) } }
@@ -137,16 +128,13 @@ fun <TItem> rootFirst(puppet: PuppetModel, items: List<TItem>, deformerOf: (TIte
 }
 
 /**
- * Holds one vertex to [limit] shares.  Held by more, it keeps its largest weights, the earlier share winning a tie,
- * and the other shares let go of it.
+ * Limits [vertexIndex] to at most [limit] shares, keeping the largest weights (earlier share wins ties) and
+ * rescaling to sum to 1 when any positive weight is dropped.
  *
- * A share that holds the vertex at weight 0 lets go with nothing lost, and what is kept stands as it was.  Where a
- * weight above 0 goes, what is kept is scaled to sum to 1 ([rescaleVertexShares]).
- *
- * @param List<FloatArray> weights     Per share, its weight per vertex, NaN where it does not hold the vertex; rewritten.
+ * @param List<FloatArray> weights     Per share, its weight per vertex, NaN where absent; modified in place.
  * @param Int              vertexIndex The vertex.
- * @param Int              limit       The most shares that may hold the vertex.
- * @return Boolean True when the vertex gave up a weight above 0.
+ * @param Int              limit       The maximum number of shares for the vertex.
+ * @return Boolean True when a positive weight was dropped.
  */
 fun limitVertexShares(weights: List<FloatArray>, vertexIndex: Int, limit: Int): Boolean {
 	val holders = weights.indices.filter { shareIndex -> !weights[shareIndex][vertexIndex].isNaN() }

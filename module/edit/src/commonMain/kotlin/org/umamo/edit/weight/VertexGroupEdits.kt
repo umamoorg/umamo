@@ -227,7 +227,7 @@ fun EditorSession.removeAllVertexGroups(drawableIds: List<DrawableId>) {
  * @param IntArray        vertices   The vertices.
  * @param Float           weight     The weight.
  * @param FloatArray?     joinRests  Where each mesh vertex rests in the group's deformer's space, or null to set
- *   members alone.
+ *                                   members alone.
  * @param WeightEditRules rules      How each vertex's other weights are treated.
  * @return PuppetModel The edited model, or [model] when nothing changes.
  */
@@ -252,7 +252,7 @@ internal fun weightAssigned(model: PuppetModel, drawableId: DrawableId, group: V
  * @param IntArray       vertices   The vertices.
  * @param Float          weight     The weight, from 0 to 1.
  * @param FloatArray?    joinRests  Where each mesh vertex rests in the group's deformer's space, x then y, for the
- *   vertices that join the group; null sets the weight on its members alone.
+ *                                  vertices that join the group; null sets the weight on its members alone.
  * @param String?        areaId     The area the strip shows in, or null.
  * @return Boolean True when a step was recorded.
  */
@@ -304,7 +304,7 @@ fun EditorSession.removeVerticesFromAllGroups(targets: List<WeightTarget>) {
  *
  * @param List<WeightTarget> targets    The drawables and their vertices.
  * @param Boolean            lockActive Whether each drawable's active group is held as a locked one is; by default as the
- *   rigger last set the row, and on before that.
+ *                                      rigger last set the row, and on before that.
  * @param String?            areaId     The area the strip shows in, or null.
  * @return Boolean True when a step was recorded.
  */
@@ -346,12 +346,12 @@ fun EditorSession.normalizeAllWeights(
  *
  * @param List<WeightTarget> targets     The drawables and their vertices.
  * @param Int                limit       The most deformers a vertex is left weighted to; by default as the rigger last set
- *   the row, and [WEIGHT_LIMIT_DEFAULT] before that.
+ *                                       the row, and [WEIGHT_LIMIT_DEFAULT] before that.
  * @param String?            areaId      The area the strip shows in, or null.
  * @param SkinShareRule?     rule        What each limited skin is held to as well, or null for the limit alone.
  * @param Function           joinRestsOf Where each mesh vertex of a drawable rests in the space of a deformer whose group
- *   the rule has a vertex join, x then y, NaN for a vertex that cannot, or null when none can; asked again when a changed
- *   row runs the tool again, which may be after the model has moved on.
+ *                                       the rule has a vertex join, x then y, NaN for a vertex that cannot, or null when none can; asked again when a changed
+ *                                       row runs the tool again, which may be after the model has moved on.
  * @return Boolean True when a step was recorded.
  */
 fun EditorSession.limitTotalWeights(
@@ -393,7 +393,7 @@ fun EditorSession.limitTotalWeights(
  * @param List                    parameters The strip's rows as the tool first ran.
  * @param Function                run        The tool as it first ran, over the model.
  * @param Function                adjusted   Called with the rows once a changed row has landed, for a tool that keeps one itself
- *   ([RowMemory.OwnStore]).
+ *                                           ([RowMemory.OwnStore]).
  * @param Function                rerun      The tool under changed rows, over the model it started on.
  * @return Boolean True when a step was recorded.
  */
@@ -473,7 +473,7 @@ fun EditorSession.vertexGroupTarget(): VertexGroupTarget? {
 }
 
 /**
- * Whether Assign has a group to set a weight in: A deformer's group that is not locked, or the parent's share of a
+ * Whether Assign has a group to set a weight in: a deformer's group that is not locked, or the parent's share of a
  * mesh that has a group for its bones to give way in.
  *
  * @return Boolean True when Assign applies.
@@ -488,7 +488,7 @@ fun EditorSession.canAssignToVertexGroup(): Boolean {
 }
 
 /**
- * Whether Remove has a group to take vertices out of: A deformer's group that is not locked.  The parent's share is
+ * Whether Remove has a group to take vertices out of: a deformer's group that is not locked.  The parent's share is
  * what is left, and has no members to take out.
  *
  * @return Boolean True when Remove applies.
@@ -636,7 +636,7 @@ fun EditorSession.selectVertexGroup(drawableId: DrawableId, group: VertexGroupRe
 }
 
 /**
- * Adds every element at [vertices] to the Edit session's selection on [drawableId], as one undo step: The vertices
+ * Adds every element at [vertices] to the Edit session's selection on [drawableId], as one undo step: the vertices
  * themselves, or in edge or face select mode every edge or face that has one of them, so none is left out for standing
  * alone.
  *

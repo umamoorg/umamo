@@ -1,19 +1,9 @@
 package org.umamo.runtime.model
 
 /*
- * The rigger's coordinate frame.  Every X or Z the rigger reads or types is measured from the world axes:
- * (0, 0) is where the viewport's axis lines cross, the world origin, with X+ right and Z+ up.
- *
- * World space itself does not move.  Its zero stays at the canvas's top-left corner (canvas x, negated
- * canvas y), because the evaluator, the renderer, every importer and exporter, UMA, and every undo snapshot
- * share it, and the rigger would see no difference if it were re-based.  Only the numbers that cross the
- * display boundary convert, through these helpers, and nothing shows a raw world coordinate.
- *
- * The Origin fields are the one reading that cannot be measured from the origin, because they place it.
- * They are measured on the canvas instead, from its bottom-left corner with Z up, so they count the same
- * direction as every other number.
- *
- * World z already grows upward, so the panel's Z is world z with only the origin subtracted - no sign flip.
+ * Display-space coordinate conversions relative to the world origin (X+ right, Z+ up).
+ * World space keeps its zero at the canvas top-left corner (canvas x, negated canvas y).
+ * Origin fields measure from the canvas bottom-left corner with Z up.
  */
 
 /**

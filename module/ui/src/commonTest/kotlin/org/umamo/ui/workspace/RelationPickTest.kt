@@ -17,10 +17,8 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 /**
- * Pins the relation-pick slot's resolve contract: only an accepted kind the field admits resolves (and does
- * so exactly once, clearing the request first), a click on anything else leaves the pick armed rather than
- * silently ending it, and cancelling clears without firing.  A drawable stands for its part or its parent
- * deformer in a pick that does not take drawables, read from the model as it is when the pointer reaches it.
+ * Verifies [RelationPickController] resolution, hover tracking, click swallowing, cancellation,
+ * and drawable stand-ins for parent deformers and parts.
  */
 class RelationPickTest {
 	private val drawable = SelectionTarget.Drawable(DrawableId("d1"))
@@ -209,8 +207,8 @@ class RelationPickTest {
 
 		controller.arm(setOf(PickKind.Drawable)) { target -> picked.add(target) }
 
-		// The regression: a part clicked during a drawable-only pick must NOT fall through to selection -
-		// selecting would swap the Properties panel, and the arming field with it, out from under the pick.
+		// Regression: clicking a part during a drawable-only pick must not fall through to selection,
+		// which would swap the Properties panel and tear down the arming field.
 		assertEquals(PickClickOutcome.Swallowed, controller.click(part))
 		assertTrue(picked.isEmpty())
 		assertTrue(controller.request != null, "the pick survives so the user can click a valid target")
@@ -277,9 +275,8 @@ class RelationPickTest {
 	}
 
 	/**
-	 * cancelFor is what the arming field's teardown calls, so it MUST be scoped: an armed pick parks a
-	 * callback and a full-window hidden cursor in shell state, and a blanket cancel from an unrelated field
-	 * disposing would silently kill a pick the user is still in the middle of.
+	 * [RelationPickController.cancelFor] cancels only when the owner matches, preventing an unrelated field's
+	 * teardown from ending an active pick.
 	 */
 	@Test
 	fun cancelForOnlyCancelsThePickItsOwnerArmed() {

@@ -170,7 +170,7 @@ internal fun changedPlacements(movers: List<PlacementMover>, result: PlacementDr
  * @param PlacementDragResult result   The evaluation the commit wrote.
  * @param Function            onLanded Receives each adjustment's evaluation once it has landed.
  * @return AdjustableOperation? The record, or null when the session refused the registration (no
- *   commit was pushed) or the operator has no rows.
+ *                              commit was pushed) or the operator has no rows.
  */
 internal fun registerPlacementAdjustment(
 	session: EditorSession,

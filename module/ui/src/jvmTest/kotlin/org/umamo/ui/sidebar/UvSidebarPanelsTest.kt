@@ -75,13 +75,11 @@ import kotlin.test.assertTrue
 private const val UV_AREA = "uv-area"
 
 /**
- * The UV editor's sidebar panels over the UV rig: the View tab's UV cursor in y-down texels, the Item tab's UV
- * Vertex / Median in Edit mode, and its tile placement in Object mode.  The rig's quad has display corners
- * (100, 100), (120, 100), (120, 120), (100, 120) on a 256-texel page, so its vertex 0 reads (100, 156) in y-down
- * texels, and its tile is placed at (100, 136) on that page.
+ * Tests the UV editor's sidebar panels over the UV rig: the View tab's UV cursor, the Item tab's UV
+ * Vertex/Median in Edit mode, and tile placement in Object mode.  The quad's vertex 0 sits at (100, 156)
+ * in y-down texels on a 256-texel page, with its tile placed at (100, 136).
  *
- * The surface is rebuilt from the render sync's preview each composition, as the UV editor rebuilds it, so a
- * panel's own scrub reaches its readout the way it does in the editor.
+ * Rebuilds the surface from the render sync's preview on each composition so panel scrubs reach the readout.
  */
 @OptIn(ExperimentalTestApi::class)
 class UvSidebarPanelsTest {

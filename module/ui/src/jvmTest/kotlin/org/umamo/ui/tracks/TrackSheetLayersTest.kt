@@ -25,8 +25,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 /**
- * The layers an owner stacks around its scrolling sheet, driven with real pointer input: the column
- * separator's drag and its bounds, and the window scrollbar's pan and its disappearance at full span.
+ * Tests the track sheet's column separator drag and window scrollbar under real pointer input.
  */
 @OptIn(ExperimentalTestApi::class)
 class TrackSheetLayersTest {
@@ -114,8 +113,7 @@ class TrackSheetLayersTest {
 			mountSeparator(this)
 			// The grab band straddles the divider at the column's right edge.
 			dragAcross(LANE_LEFT, listOf(LANE_LEFT + 20f, LANE_LEFT + 40f, LANE_LEFT + 60f), y = 100f)
-			// Compose's drag gesture eats a pointer slop (a fraction of a pixel for a mouse) before the
-			// first delta, so the width lands a hair short of the full sixty.
+			// Pointer slop consumes a fraction of a pixel before the first delta.
 			assertTrue(
 				abs(labelColumnWidth.value - (TRACK_LABEL_COLUMN_DEFAULT_WIDTH.value + 60f)) < 1f,
 				"a 60 px drag widens the column by about 60 dp (got ${labelColumnWidth.value})",

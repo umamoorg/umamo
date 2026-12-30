@@ -10,18 +10,14 @@ import org.umamo.runtime.model.DrawableId
 import org.umamo.runtime.model.PuppetModel
 
 /*
- * The UV editor's texture-coordinate transform on the operation settings strip.  Texture coordinates live in one
- * flat display space with no deformer between them and the model, so the whole rerun fits here: the retained
- * capture through the operator, written back through the gesture's frozen frame.  The 2D viewport's registrations
- * need :render's evaluator and stay in :ui.
+ * UV editor texture-coordinate transform registration for the operation settings strip.  Texture coordinates
+ * live in one flat display space, so reruns stay here; 2D viewport registrations need :render's evaluator and
+ * stay in :ui.
  */
 
 /**
- * Registers the UV editor's texture-coordinate transform that just committed as the session's
- * adjustable operation, its rows in display texels.  A rerun lands through [uvTransformLanding], the same
- * compute a value typed in the sidebar commits through, so an adjustment of either replays exactly what
- * landed.  The proportional radius is in texels too, so [onProportional] receives it apart from the state,
- * for the caller to place where the editor keeps its radius.
+ * Registers the just-committed UV transform as the session's adjustable operation with rows in display
+ * texels.  Reruns land through [uvTransformLanding].
  *
  * @param EditorSession              session        The session the gesture committed into.
  * @param String                     areaId         The UV editor the gesture ran in.
@@ -30,10 +26,10 @@ import org.umamo.runtime.model.PuppetModel
  * @param TransformGestureParameters parameters     The numbers the gesture landed with, in texels.
  * @param ProportionalRows?          proportional   The proportional rows (radius in texels), or null.
  * @param Function                   onProportional Receives the adjusted record, its proportional state
- *   (null for off), and the row's texel radius after each landed adjustment; unused when [proportional]
- *   is null.
+ *                                                  (null for off), and the row's texel radius after each landed adjustment; unused when [proportional]
+ *                                                  is null.
  * @return AdjustableOperation? The record, or null when the session refused the registration or the
- *   operator has no rows.
+ *                              operator has no rows.
  */
 fun registerUvTransformAdjustment(
 	session: EditorSession,
@@ -64,10 +60,8 @@ fun registerUvTransformAdjustment(
 }
 
 /**
- * Where a UV transform lands: each drive job's frozen display coordinates through the operator, written back
- * through [frame] onto [baseModel]'s stored coordinates for the moved vertices alone, so the untouched ones stay
- * bit-identical.  The jobs are the gesture's own ([uvDriveJobs]), so a bystander the halo does not reach is left
- * out here exactly as the drive leaves it out.
+ * Applies [transform] to each drive job's frozen display coordinates and writes only moved vertices back
+ * through [frame] onto [baseModel]'s stored coordinates, keeping untouched vertices bit-identical.
  *
  * @param ModalTransformCapture      transform  The frozen capture (display-space positions).
  * @param UvEditFrame                frame      The space the coordinates were authored in.
@@ -93,10 +87,8 @@ internal fun uvTransformLanding(
 }
 
 /**
- * Sets proportional editing from a state whose radius is not a world radius, keeping the session's own remembered
- * world radius: what a UV transform's adjusted proportional rows hand back, since their radius is in texels.  The
- * remembered radius, not the live one, so turning proportional editing on from the strip never resets the 2D
- * viewport's radius to the default.
+ * Sets proportional editing from a state whose radius is not in world units (such as a UV transform's texel
+ * radius), preserving the session's remembered world radius.
  *
  * @param ProportionalEditState? state The adjusted proportional state, or null for off.
  */

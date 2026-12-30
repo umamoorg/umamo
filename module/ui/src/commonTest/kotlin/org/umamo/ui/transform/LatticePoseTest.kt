@@ -24,9 +24,8 @@ import kotlin.test.assertSame
 import kotlin.test.assertTrue
 
 /**
- * Pins the Pose-mode lowering: a shaped lattice lands each moved point on its world target at the pose - between keys,
- * under a turned and scaled rotation, with a blend shape adding on top - while the unmoved points keep their place in
- * the parent's space, so a nested warp follows a moved parent; and the stage reads Edit mode as rest.
+ * Verifies Pose-mode lattice lowering: moved points hit world targets (with rotations, blend
+ * shapes, and nested warps), unmoved points stay in parent space, and Edit mode uses rest pose.
  */
 class LatticePoseTest {
 	private val angleX = ParameterId("ParamAngleX")

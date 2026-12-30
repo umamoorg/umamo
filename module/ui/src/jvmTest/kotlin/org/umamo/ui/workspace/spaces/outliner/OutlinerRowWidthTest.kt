@@ -14,9 +14,8 @@ import kotlin.test.Test
 import kotlin.test.assertTrue
 
 /**
- * Pins the one width every row is fixed to against the row it is measured for.  The width is a sum of the
- * row's slots, gaps, and padding, kept beside the row's layout rather than in it, so a slot the sum leaves
- * out takes its width from the name: the name is laid out narrower than its text and loses its end.
+ * Pins the shared row width against the row layout it measures.  The width sums each row's slots, gaps,
+ * and padding separately from the layout, so an omitted slot shrinks the name and clips its end.
  */
 @OptIn(ExperimentalTestApi::class)
 class OutlinerRowWidthTest {

@@ -132,7 +132,7 @@ internal fun parameterDropAnchor(
  * @property ParameterGroupId? newParentGroupId The group the row ends up in, or null for the root.
  * @property ParameterNodeRef? before           The sibling the row is put ahead of, or null to put it last.
  * @property ParameterGroupId? expandsGroupId   The group to open so the dropped row can be seen, which is
- *   the target of a drop that nests; null for a drop that reorders.
+ *                                              the target of a drop that nests; null for a drop that reorders.
  */
 internal data class ParameterDrop(
 	val newParentGroupId: ParameterGroupId?,

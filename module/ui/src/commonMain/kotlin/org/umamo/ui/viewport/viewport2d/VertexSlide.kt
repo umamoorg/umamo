@@ -17,7 +17,7 @@ import org.umamo.ui.viewport.gizmo.worldToScreen
  * @property ElementOwner owner           The mesh or lattice the active vertex lives in.
  * @property Int          activeVertex    The sliding vertex's index.
  * @property IntArray     neighborIndices The active vertex's incident neighbors (the edge candidates): on a lattice, the
- *   points along its grid lines.
+ *                                        points along its grid lines.
  */
 internal class SlideContext(
 	val owner: ElementOwner,
@@ -26,9 +26,8 @@ internal class SlideContext(
 )
 
 /**
- * The Vertex Slide's candidates for a selection: the active vertex and its incident neighbors.  A slide
- * needs an active VERTEX with at least one incident neighbor, so an active edge or face, no active
- * element, or an isolated vertex has none.
+ * The Vertex Slide's candidates for a selection: the active vertex and its incident neighbors.  Requires
+ * an active vertex with at least one incident neighbor.
  *
  * @param MeshSelection           selection  The mesh selection the slide latched over.
  * @param List<EditOwnerGeometry> geometries The session owners' live geometry.

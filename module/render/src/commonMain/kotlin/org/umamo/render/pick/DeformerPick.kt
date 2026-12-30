@@ -6,11 +6,8 @@ import org.umamo.render.puppet.DeformerShape
 import org.umamo.runtime.model.DeformerId
 
 /*
- * Picking a deformer by its drawn shape, in screen space through the area's camera, so the hit radii are
- * on-screen pixels at every zoom, centered on the points and lines as they are drawn: a click lands on a
- * deformer exactly where it is drawn, and nowhere else.  A full lattice's every control point and grid line
- * is a target; a slim lattice's are its four corners and its outer edges, so the art inside it stays clickable.
- * A bone is a target on its head and tail, along its kite's lines, and anywhere inside the kite, which is filled.
+ * Screen-space hit testing for drawn deformers: full lattices pick on points and edges, slim lattices on corners
+ * and outer edges, and bones on head/tail points, kite edges, and interior fill.
  */
 
 /** The rank of a hit on a dotted point, ahead of one on a line. */
@@ -26,14 +23,10 @@ private const val FILL_TIER = 2
 private const val TRIANGLE_CORNERS = 3
 
 /**
- * The deformers whose drawn shape lies under the pointer, best first: one with a dotted point within
- * [pointRadiusPx] of the pointer ranks above one with only a drawn line within [lineRadiusPx], and that above one
- * the pointer is only inside the fill of.  Each tier goes nearer first, and a tie goes to the deformer later in
- * [shapes]' order - in the model's order, the child drawn over its parent.  A line takes a narrower band than a
- * point so the art between a dense lattice's lines stays clickable.
+ * Returns deformers under the pointer ordered by tier (point, edge, fill), distance, then reverse model order.
  *
  * @param Map<DeformerId, DeformerShape> shapes         The drawn shapes that can be picked, in the model's deformer
- *   order ([org.umamo.render.puppet.deformerShapesDrawnIn]).
+ *                                                      order ([org.umamo.render.puppet.deformerShapesDrawnIn]).
  * @param Float                          pointerX       The pointer x in screen pixels.
  * @param Float                          pointerY       The pointer y in screen pixels.
  * @param Float                          pointRadiusPx  How near a dotted point must be, in screen pixels.
@@ -97,7 +90,7 @@ fun deformerCenters(points: Map<DeformerId, DeformerPoints>): Map<DeformerId, Fl
  * @property DeformerId deformerId The deformer.
  * @property Int        tier [POINT_TIER], [EDGE_TIER], or [FILL_TIER].
  * @property Float      distancePx The pointer's distance to the nearest hit point or line, in screen pixels; zero inside
- *   a fill.
+ *                                 a fill.
  * @property Int        modelIndex The deformer's place in the model's order, the tie-break.
  */
 private class DeformerHit(

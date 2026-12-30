@@ -13,15 +13,10 @@ import org.umamo.runtime.model.PartId
 import org.umamo.runtime.model.PuppetModel
 
 /**
- * Everything the export producers derive from a rig before any of them writes a record.
+ * Immutable state derived from a stripped rig for all MOC3 export lowerings.
  *
- * Immutable, and deliberately narrower than the encode side's `MocLoweringContext`: what a producer
- * MUTATES - the keyform pool it interns bindings into, the ids it claims, and the notice sink it reports
- * through - is passed alongside this rather than held here, so a producer's signature says what it changes.
- *
- * The rig here is the STRIPPED one.  A producer that reached back to the caller's model would read
- * features the target version cannot carry, and on every export at a model's own version the two are
- * the same object - so nothing would notice.
+ * Mutable outputs (the keyform pool, id allocator, and notice sink) are passed alongside this
+ * context to each producer.  [puppet] must already be stripped to [version].
  *
  * @see <a href="https://docs.umamo.org/format/MOC3.md">MOC3.md §5.6</a>
  */
@@ -32,40 +27,22 @@ internal class Moc3ExportContext(
 	val plan: Moc3IndexPlan,
 	options: Moc3ExportOptions = Moc3ExportOptions.Default,
 ) {
-	/**
-	 * The bake scale written into the canvas record and used to convert every position.
-	 *
-	 * Resolved HERE, before [canvas] is built, because an override that only patched the canvas
-	 * record afterward would leave every converted position at the old scale - the record and the
-	 * geometry must come from the same number.
-	 */
+	/** Bake scale written into CanvasInfo and used for all position conversions. */
 	val pixelsPerUnit: Float =
 		options.pixelsPerUnitOverride?.takeIf { override -> override > 0f }
 			?: Moc3Export.mocPixelsPerUnitFor(puppet)
 
 	/**
-	 * The px↔model mapping every geometry conversion goes through, and the origin the canvas record
-	 * writes.  MOC3 §5.3 CanvasInfo counts its origin in canvas orientation (y down), so the world
-	 * origin's z (up) is negated back.
+	 * Mapping between pixel and model space, plus the origin written to CanvasInfo.
+	 *
+	 * MOC3 §5.3 CanvasInfo uses Y-down canvas orientation, so the world origin's z (up) is negated.
 	 */
 	val canvas: MocCanvasMapping = MocCanvasMapping(pixelsPerUnit, puppet.worldOriginX, -puppet.worldOriginZ)
 
-	/**
-	 * Whether the target version carries the per-object color tables.
-	 *
-	 * Per-object multiply/screen color arrived in Cubism 4.2; below that the tables do not exist and
-	 * every keyform must carry null rather than an identity, or the lowering would synthesize sections
-	 * the version cannot address.
-	 */
+	/** Whether the target version carries per-object multiply/screen color tables (Cubism 4.2+). */
 	val colorsEnabled: Boolean = version.byteValue >= 4
 
-	/**
-	 * Whether the target version carries offscreen records.
-	 *
-	 * Offscreen rendering (an isolated part composited as one layer) arrived in Cubism 5.3, as did the
-	 * extended blend surface; [extendedBlendEnabled] stays a separate field because the two are separate
-	 * features that only happen to share a version.
-	 */
+	/** Whether the target version carries offscreen records (Cubism 5.3+). */
 	val offscreensEnabled: Boolean = version.byteValue >= 6
 
 	/** Whether the target version carries the packed extended blend (MOC3 v6 §5.6 s153). */
@@ -81,14 +58,12 @@ internal class Moc3ExportContext(
 	val partParentById: Map<PartId, PartId> get() = eligibility.partParentById
 
 	/**
-	 * The space a child of [parentId] stores its positions in.
+	 * Returns the coordinate space a child of [parentId] stores its positions in.
 	 *
-	 * The export's mirror of the import's `pointSpaceOf`, resolved through the plan so an unknown parent
-	 * normalizes to root exactly as the import normalizes an unresolvable index.  A context method so the
-	 * deformer, art-mesh, and blend-shape lowerings all resolve identically.
+	 * An unknown parent id normalizes to [PointSpace.ModelRoot], matching import behavior.
 	 *
 	 * @param DeformerId? parentId The owning object's parent deformer.
-	 * @return PointSpace The space to store in.
+	 * @return PointSpace The target point space.
 	 */
 	fun spaceOfParent(parentId: DeformerId?): PointSpace {
 		val index = plan.deformerIndex(parentId)
@@ -101,10 +76,7 @@ internal class Moc3ExportContext(
 	}
 
 	/**
-	 * The px→model factor a rotation deformer's pivot scale divides by.
-	 *
-	 * Routed through the context because the deformer lowering and the blend-shape pass both need it
-	 * and must agree; deriving it twice is how the two would drift.
+	 * Returns the px→model divisor for a rotation deformer's pivot scale.
 	 *
 	 * @param Deformer.Rotation rotation The rotation deformer.
 	 * @return Float The scale factor.

@@ -42,7 +42,7 @@ import org.umamo.ui.workspace.layout.SplitOrientation
  * @param Function onCommand            Sink for structural edits from the areas.
  * @param Modifier modifier             The layout modifier.
  * @param Function onSplitterDragChange Receives true when a splitter drag begins anywhere in this
- *        subtree and false when it ends; the persistence layer paces layout saves on it.
+ *                                      subtree and false when it ends; the persistence layer paces layout saves on it.
  */
 @Composable
 fun AreaTree(

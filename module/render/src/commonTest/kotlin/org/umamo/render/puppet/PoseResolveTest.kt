@@ -30,13 +30,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertIs
 import kotlin.test.assertTrue
 
-/**
- * Pins [resolvePose]: the posed-vs-drawn distinction, the drawn filter, and the glue both-posed gate.
- *
- * The gate had no coverage anywhere before this - not CPU, not GPU.  It is the rule that stops a weld
- * reading a partner's uninitialised region of the shared position store, which on a live GPU shows up as
- * random geometry spikes while a parameter moves, so it is worth pinning precisely.
- */
+/** Tests [resolvePose]: posed vs drawn filtering and the glue both-posed gate. */
 class PoseResolveTest {
 	private val paramA = ParameterId("A")
 
@@ -102,8 +96,7 @@ class PoseResolveTest {
 
 	@Test
 	fun resolvePosePosesAnIndexLessAnchorButDoesNotDrawIt() {
-		// The posed-vs-drawn distinction.  An index-less glue anchor must deform (pass 1 writes its positions
-		// for a partner to weld against) while drawing nothing.  Conflating the two breaks glue silently.
+		// An index-less glue anchor must deform so its partner can weld to it, while drawing nothing.
 		val source = model(listOf(drawable("anchor", indices = IntArray(0)), drawable("b")))
 		val resolved = resolve(source, renderable = mapOf(DrawableId("anchor") to false, DrawableId("b") to true))
 		assertTrue(
@@ -134,8 +127,7 @@ class PoseResolveTest {
 
 	@Test
 	fun resolvePoseZeroesGlueIntensityWhenAPartnerIsUnposed() {
-		// The gate. "b" is not resident, so pass 1 never writes its region of the shared store; welding
-		// toward it would read uninitialised memory.  Zeroing makes the shader skip the partner read entirely.
+		// "b" is not resident, so zeroing intensity skips reading its uninitialized store region.
 		val source =
 			model(
 				listOf(drawable("a"), drawable("b")),
@@ -147,8 +139,7 @@ class PoseResolveTest {
 
 	@Test
 	fun resolvePoseGateAsksWhetherThePartnerPosedNotWhetherItDraws() {
-		// An index-less anchor draws nothing yet is a perfectly good partner: it poses, so the weld holds.
-		// Gating on "draws" instead of "poses" would silently disable every anchor-based glue.
+		// An index-less anchor poses even though it does not draw, so the weld stays active.
 		val source =
 			model(
 				listOf(drawable("anchor", indices = IntArray(0)), drawable("b")),
@@ -193,8 +184,7 @@ class PoseResolveTest {
 
 	@Test
 	fun resolvePoseDropsACompositeNodeWhoseSubtreeFilteredAway() {
-		// The isolated part's only drawable is hidden → its whole composite disappears (an empty
-		// buffer composite would be a wasted pass); the flat order agrees.
+		// An isolated part whose subtree filters away drops its composite node.
 		val source = model(listOf(drawable("a"), drawable("b")))
 		val isolatedRoot =
 			RenderGroup(
@@ -226,9 +216,7 @@ class PoseResolveTest {
 
 	@Test
 	fun resolvePoseGlueIntensitiesBeyondTheShaderArrayAreDropped() {
-		// MAX_GLUES is a shader contract (uniform float glueIntensity[MAX_GLUES]), not a tuning knob: glue
-		// #65+ renders UNWELDED rather than overrunning the array.  Pinned so the ceiling is not "fixed" by
-		// growing the Kotlin side alone, which would silently disagree with the GLSL.
+		// MAX_GLUES matches the shader uniform array size; glues beyond it remain unwelded.
 		val drawables = listOf(drawable("a"), drawable("b"))
 		val glues = List(70) { Glue(DrawableId("a"), DrawableId("b"), listOf(GluePair(0, 0, 0.5f, 0.5f))) }
 		val resolved =

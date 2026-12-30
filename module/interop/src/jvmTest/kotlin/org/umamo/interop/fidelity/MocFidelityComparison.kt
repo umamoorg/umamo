@@ -9,12 +9,10 @@ import org.umamo.format.moc3.model.WarpDeformer
 import kotlin.math.abs
 
 /**
- * The relative deviation a compared value may carry: |a - b| / max(1, |a|, |b|).
+ * The relative deviation allowed for a compared value: |a - b| / max(1, |a|, |b|).
  *
- * The magnitude is floored at 1 because a value near zero, a delta or a lattice offset, is computed
- * beside canvas-scale ones, so its rounding error is absolute rather than relative to its own size.
- * Every same-format round trip on the corpus, and every CMO3 export against the editor's own bake of it,
- * stays under 8.1e-6; the smallest real loss measured on the corpus is about 3e-3.
+ * The denominator is floored at 1 so near-zero deltas use an absolute floor beside canvas-scale
+ * values.
  */
 internal const val FIDELITY_RELATIVE_TOLERANCE = 1e-5f
 
@@ -173,17 +171,9 @@ internal data class MocDivergence(val kind: MocObjectKind, val id: String, val a
 internal fun blendShapeObjectId(target: BlendShapeTarget, targetId: String?, parameterId: String?): String = "$target:$targetId:$parameterId"
 
 /**
- * Everything that differs between [reference] and [candidate], object by object.
- *
- * Objects are matched by kind and id, never by position: two files may order their objects differently
- * and still describe the same rig, so the order of an object list is not compared here.  The one order
- * that is compared is each parent's sub-parts in part-table order, since that is the only place a moc
- * records how sibling parts stack in the parts panel; the editor's bake and Umamo's export lay the table
- * out differently overall but keep it.  A keyform grid is judged by what it evaluates to, not by its
- * shape, so a grid whose keys changed without changing any value passes; both grids are evaluated at
- * every point of the union of their keys, which for multilinear grids decides agreement everywhere
- * between them too.  The canvas is compared exactly, and the render tree on the
- * objects both documents carry, since a missing or extra object is reported once already.
+ * Compares [reference] and [candidate] object by object, matching by kind and id rather than list
+ * order.  Each parent's sub-part order is compared in part-table order, and keyform grids are
+ * compared by evaluating both grids over the union of their keys.
  *
  * @param MocDocument reference         The document the candidate should reproduce.
  * @param MocDocument candidate         The document under test.

@@ -6,12 +6,8 @@ import org.jetbrains.compose.resources.stringResource
 import org.umamo.ui.resources.*
 
 /**
- * The outliner's localized chrome, resolved where the space composes and handed down whole, so a row
- * and its menu name what they show without a lookup of their own.  The document's own names (its parts,
- * drawables, and deformers) are never here: they are the rigger's data, not chrome.
- *
- * Immutable so Compose compares it by value: a holder built again from the same strings leaves every row
- * that takes it skippable.
+ * Localized chrome strings for the outliner.  Document names (parts, drawables, and deformers) are
+ * user data and are not included here.
  *
  * @param String root            The synthetic puppet root row.
  * @param String deformers       The synthetic deformer-hierarchy row.
@@ -23,6 +19,8 @@ import org.umamo.ui.resources.*
  * @param String rename          The menu entry that opens a row's inline rename.
  * @param String delete          The menu entry that deletes a row; a part keeps its contents.
  * @param String deleteHierarchy The menu entry that deletes a part with its whole subtree.
+ * @param String addBone         The menu entry that adds a bone deformer.
+ * @param String addWarp         The menu entry that adds a warp deformer.
  */
 @Immutable
 internal data class OutlinerLabels(
@@ -43,7 +41,7 @@ internal data class OutlinerLabels(
 /**
  * Resolves the outliner's chrome in the current locale.
  *
- * @return OutlinerLabels The labels, which follow a live locale switch like any other string read.
+ * @return OutlinerLabels The resolved labels.
  */
 @Composable
 internal fun outlinerLabels(): OutlinerLabels =

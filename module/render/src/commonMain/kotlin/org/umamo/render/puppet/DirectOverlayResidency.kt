@@ -22,17 +22,8 @@ internal class DirectOverlayResident(
 )
 
 /**
- * The device objects a direct overlay keeps between renders: the store its meshes' own positions are uploaded
- * into and one buffer set per mesh.  A UV area's scene keeps one; the 2D viewport's deformer layer, its bone
- * envelopes, and its direct Edit cage keep one each.  Each overlay keeps its own, so two overlays showing different
- * meshes never re-upload each other's.
- *
- * What costs what, by design: a value whose position arrays are the same instances uploads nothing; a moved
- * mesh (a new positions array) uploads its own positions alone; a selection change updates the flags of the
- * meshes whose flag arrays changed by identity; a new edge or index array re-creates that mesh's buffers; the
- * store only grows, and a larger one re-uploads every mesh into it.
- *
- * Render thread only; [applyOverlay] is a resource operation that runs between frames, never inside one.
+ * GPU residency for one [DirectMeshOverlay]: its growing position store and per-mesh buffer sets,
+ * updated incrementally by array identity.  Render thread only; [applyOverlay] runs between frames.
  *
  * @param RenderDevice device The backend the buffers and the store live on.
  */

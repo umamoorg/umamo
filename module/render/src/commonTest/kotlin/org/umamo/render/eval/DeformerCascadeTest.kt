@@ -79,9 +79,8 @@ class DeformerCascadeTest {
 	}
 
 	// --- Render-channel cascade -------------------------------------------------------------------
-	// A deformer's opacity and multiply/screen colors apply to every drawable underneath it, composed
-	// down the chain.  Riggers key the opacity as a subtree show/hide switch, so these compositions are
-	// load-bearing rather than cosmetic.
+	// A deformer's opacity and multiply/screen colors compose down the hierarchy onto every
+	// descendant drawable.
 
 	/** A 1x1 identity-lattice warp carrying render channels, for channel-only assertions. */
 	private fun channelWarp(
@@ -131,7 +130,7 @@ class DeformerCascadeTest {
 
 	@Test
 	fun nestedScreenColorComposesWithTheScreenOperator() {
-		// Screen is a + b - a*b, NOT a product: two half-screens make 0.75, not 0.25.
+		// Screen is a + b - a*b, not a product: two half-screens make 0.75, not 0.25.
 		val parent = channelWarp("P", null, 1f, screenColor = ColorRgb(0.5f, 0f, 1f))
 		val child = channelWarp("C", "P", 1f, screenColor = ColorRgb(0.5f, 0.25f, 0.5f))
 		val accumulated = buildDeformerWorlds(listOf(parent, child), values(paramA to 0f))[DeformerId("C")]!!
@@ -156,8 +155,7 @@ class DeformerCascadeTest {
 
 	@Test
 	fun channelsBlendAcrossKeysRatherThanSnapping() {
-		// A two-key axis keyed 1 -> 0: at the midpoint the subtree must be half faded, not fully on or
-		// fully off.  Snapping to the nearest key was a real bug in the reference implementation.
+		// A two-key axis keyed 1 -> 0 must blend to 0.5 at the midpoint instead of snapping to a key.
 		val fanned =
 			KeyformGrid(
 				listOf(KeyformAxis(paramA, floatArrayOf(0f, 1f))),

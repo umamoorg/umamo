@@ -17,9 +17,8 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 /**
- * One drawable's share of a tile: [meshReserveOf] and [drawableMeshTrianglesOf] measure a single
- * drawable by the same rule the per-tile [meshReserveByTile] and [meshTrianglesOf] use, so the halves of
- * a tile split between two drawables union back to the tile's own reserve and triangles.
+ * Verifies that [meshReserveOf] and [drawableMeshTrianglesOf] measure a single drawable using the same
+ * rule as the per-tile helpers.
  */
 class DrawableMeshReachTest {
 	private val tileId = AtlasTileId("tile")

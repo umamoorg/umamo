@@ -18,8 +18,8 @@ import java.util.Collections
 import java.util.IdentityHashMap
 
 /**
- * A loaded CMO3: the CAFF container (all entries, incl. layer/atlas/icon PNGs) and the typed model
- * graph (the CModelSource root plus the shared pool).  Mutate the graph or layer images, then write.
+ * A loaded CMO3: the CAFF container (all entries, including layer/atlas/icon PNGs) and the typed
+ * model graph (`CModelSource` root plus shared pool).
  *
  * @see <a href="https://docs.umamo.org/format/CMO3.md">CMO3.md</a>
  */
@@ -182,14 +182,8 @@ public class Cmo3Model internal constructor(
 	}
 
 	/**
-	 * Embeds a NEW PNG at [path], which no existing entry may use (mint one with
-	 * [nextImageFileBufPath] for a layer or page buffer, [nextImagePath] for an icon).
-	 *
-	 * The entry takes the corpus conventions for pixel data - an empty tag, stored raw (a PNG is
-	 * already compressed), and obfuscated like every corpus entry - and is inserted BEFORE the
-	 * `main_xml` entry, which every corpus file keeps last in the table.  The graph node that
-	 * references the path is the caller's to wire; an icon's CWritableImage carries no size field, so
-	 * there is nothing here to keep consistent.
+	 * Embeds a new PNG at [path] (must not already exist), stored raw and obfuscated with an empty
+	 * tag, inserted before `main_xml` per corpus convention.
 	 *
 	 * @param String    path The archive path the entry is stored under.
 	 * @param ByteArray png  The PNG bytes to embed.
@@ -282,9 +276,8 @@ public object Cmo3 : FormatCodec<Cmo3Model> {
 	override val kind: FileKind get() = FileKind.Cmo3
 
 	/**
-	 * True if [candidateBytes] starts with the CAFF magic.  Note that every CAFF container sniffs the
-	 * same way; a `.cmo3` is distinguished from other CAFF files only on full [read] (the `main_xml`
-	 * entry).  Good enough for dispatch among the formats Umamo registers.
+	 * True if [candidateBytes] starts with the CAFF magic.  Distinguishing `.cmo3` from other CAFF
+	 * containers requires a full [read].
 	 *
 	 * @param ByteArray candidateBytes Candidate file contents.
 	 * @return Boolean Whether this looks like a CAFF container.
@@ -361,19 +354,12 @@ public object Cmo3 : FormatCodec<Cmo3Model> {
 	override fun read(bytes: ByteArray): Cmo3Model = read(CaffCodec.read(bytes))
 
 	/**
-	 * Parses a `.cmo3` whose container is already decoded: the archive's `main_xml` entry deserialized
-	 * into the typed model graph.
-	 *
-	 * The model holds [archive] itself, not a copy: a [CaffArchive] is never changed once built (every
-	 * pixel edit swaps in a new archive through [CaffArchive.withEntries], and [write] re-emits the graph
-	 * into a copy), so reading a model's archive again returns a private graph as that model was read,
-	 * which an edit can mutate while the first model stays untouched.
+	 * Parses a `.cmo3` from an already-decoded [CaffArchive].  The returned model retains [archive]
+	 * directly because [CaffArchive] is immutable.
 	 *
 	 * @param CaffArchive archive The decoded container.
 	 * @return Cmo3Model The loaded model.
-	 * @warning A model whose graph was edited after its read rereads as its pre-edit state, since an
-	 *   edit reaches `main_xml` only through a write - every Cmo3Conversion.freshCmo3 result, for
-	 *   instance, which is reconciled onto after its read.
+	 * @warning A model whose graph was edited after read rereads as its pre-edit state until written.
 	 */
 	public fun read(archive: CaffArchive): Cmo3Model {
 		// CMO3.md §1 FILE TABLE: the serialized model document is the entry tagged main_xml.

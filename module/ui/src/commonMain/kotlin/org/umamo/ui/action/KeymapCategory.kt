@@ -4,14 +4,12 @@ import org.jetbrains.compose.resources.StringResource
 import org.umamo.ui.resources.*
 
 /**
- * The headed groups the keybindings page lists commands under, in the order the page shows them.  A command's
- * category is its table's ([CommandTable.keymapCategory]) unless the command names its own
- * ([Command.keymapCategory]), since a table follows the state its handler closes over and a category follows what a
- * rigger looks for.
+ * Categories used to group commands on the keybindings page.  Defaults to [CommandTable.keymapCategory] unless
+ * overridden by [Command.keymapCategory].
  *
- * The [id] is what the page's fold state persists, so it never changes once shipped; a renamed category keeps its id.
+ * [id] keys persisted fold state and must remain stable across renames.
  *
- * @property String         id      The stable id the page's fold state is keyed by.
+ * @property String         id      The stable id keying persisted fold state.
  * @property StringResource heading The category's card heading.
  */
 enum class KeymapCategory(val id: String, val heading: StringResource) {

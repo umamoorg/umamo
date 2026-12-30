@@ -8,11 +8,8 @@ import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 /**
- * Pins what every installed copy of Umamo depends on staying the same.  An MSI finds the install it replaces by its
- * upgrade code, and a package manager by its package name; move either, or the folder the files go to, and the next
- * release installs BESIDE the old one instead of over it - two Umamos, and an uninstall that removes the wrong one.
- * The release workflow's upgrade test cannot catch that, since the older installer it upgrades from is built by the
- * same script.  These values change only on purpose.
+ * Pins installer identity values (upgrade code, package name, install directories) that must remain
+ * stable across releases so upgrades replace the existing installation in place.
  */
 class InstallerIdentityTest {
 	/** Gradle runs a module's tests from the module directory, which is what these paths are relative to. */
@@ -24,7 +21,7 @@ class InstallerIdentityTest {
 	private val msiTemplate = File("packaging/windows/main.wxs")
 	private val releaseWorkflow = File("../../.github/workflows/release.yml")
 
-	/** The MSI's upgrade code, minted once on 2026-09-26. */
+	/** Stable MSI upgrade code.  Changing it breaks in-place upgrades. */
 	private val upgradeUuid = "bed289f4-0c1c-41c6-a315-70e44eeede4a"
 
 	@Test
@@ -43,10 +40,8 @@ class InstallerIdentityTest {
 	}
 
 	/**
-	 * The MSI template removes %LOCALAPPDATA%\Programs, the folder above the install folder, which jpackage leaves out
-	 * and a per-user MSI may not (WiX's ICE64).  It names the folder by the id jpackage gives it, recomputed here as
-	 * jpackage 21 computes it, so moving the install folder without moving the template fails this test rather than
-	 * the Windows build.
+	 * Verifies that main.wxs removes `%LOCALAPPDATA%\Programs` on uninstall (WiX ICE64), using the
+	 * directory id hash that jpackage 21 generates.
 	 */
 	@Test
 	fun theMsiTemplateRemovesTheFolderAboveTheInstallFolder() {

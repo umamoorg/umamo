@@ -29,12 +29,9 @@ import kotlin.test.Test
 import kotlin.test.assertTrue
 
 /**
- * The composite perf optimizations, verified for pixel correctness: the bounds SCISSOR that confines
- * a layer composite to the isolated subtree's screen rectangle (a vertical-flip or over-clip bug
- * would misplace or clip the effect), and the identity-composite FLATTEN fast path (an identity
- * Normal/Over isolated part draws its subtree inline; premultiplied Over is associative, so it must
- * match the same drawable drawn with no part at all).  Flat-color drawables over a black backdrop, so
- * every expectation is analytic.  Skips without a GL context.
+ * Verifies pixel correctness of the composite optimizations: bounds scissoring for isolated
+ * subtrees and flattening identity Normal/Over composites to inline drawing.  Uses flat-color
+ * drawables over a black backdrop.  Skips without a GL context.
  */
 class CompositeOptimizationTest {
 	private val viewportSize = 64
@@ -42,10 +39,7 @@ class CompositeOptimizationTest {
 	private val blackGrid = GridColors(0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f)
 	private val frontIndices = intArrayOf(0, 1, 2, 1, 3, 2)
 
-	// A quad in one band of the viewport (mesh y in [8, 30]).  The vertex shader negates Y, so a
-	// positive mesh Y renders in the LOWER band of the top-first read-back image (high row numbers) -
-	// which is exactly what makes this quad a good scissor-placement probe: the composite must land
-	// where the geometry actually rasterizes, Y-negation and all.
+	// Mesh y in [8, 30].  The vertex shader negates Y, so this lands in the lower band of the top-first image.
 	private val bandQuad = floatArrayOf(-16f, 8f, 16f, 8f, -16f, 30f, 16f, 30f)
 
 	// Rows (top-first) inside and outside the rendered quad band.  Mesh y [8, 30] -> rendered-world Z
@@ -119,10 +113,7 @@ class CompositeOptimizationTest {
 	@Test
 	fun scissoredCompositeLandsInTheQuadBandOnly() {
 		requireHeadlessGl("[composite-opt]")
-		// An isolated part at opacity 0.5 (so the real composite path runs, not the flatten path)
-		// wrapping the band quad.  Over black, the composite writes half the quad's premul color in
-		// the quad's band and nothing elsewhere - and the scissor confines the work to the quad's
-		// bounds.  A vertical scissor-flip bug would move the effect to the opposite band.
+		// Opacity 0.5 runs the composite path (not flatten) and must stay confined to the quad band.
 		val source =
 			model(
 				drawables = listOf(quad("top")),
@@ -139,9 +130,7 @@ class CompositeOptimizationTest {
 	@Test
 	fun identityCompositeFlattensToPlainDrawing() {
 		requireHeadlessGl("[composite-opt]")
-		// The SAME quad, drawn two ways: plainly (no part), and wrapped in an identity Normal/Over
-		// isolated part (opacity 1, identity colors, unmasked).  The identity part flattens to inline
-		// drawing - Over is associative - so every pixel must agree within one 8-bit rounding step.
+		// An identity Normal/Over isolated part flattens to inline drawing; Over is associative.
 		val plain =
 			model(
 				drawables = listOf(quad("q")),
@@ -168,8 +157,7 @@ class CompositeOptimizationTest {
 	@Test
 	fun fadedCompositeIsSkippedLeavingTheBackdrop() {
 		requireHeadlessGl("[composite-opt]")
-		// A pose-blended opacity of 0 makes the layer empty, so the composite is skipped outright;
-		// over the black backdrop the result is pure black everywhere the quad would have been.
+		// Zero opacity makes the layer empty, so the composite is skipped and the backdrop remains.
 		val source =
 			model(
 				drawables = listOf(quad("top")),

@@ -16,15 +16,10 @@ import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 /**
- * Proves a model with nothing in it still paints a work surface: the renderer initializes over zero
- * drawables and zero atlas pages, frames the canvas with no camera handed to it, and rasterizes the grid
- * there.  This is the first frame of every new document, so a blank one is the first thing a rigger sees.
+ * Verifies that a model with no drawables or atlas pages still frames its canvas and renders the grid.
  *
- * What it guards is the framing, not the grid: with nothing to measure, a camera fitted to a rectangle
- * left at the float extremes draws nothing at all, which no unit test of the grid - each of which sets its
- * own camera - could notice.  Drives a high-contrast palette (black background, red major lines) so "the
- * grid is there" is a count of red pixels.  Self-skips in a display-less environment, like
- * [GridBackdropRenderTest].
+ * Uses a black background with red major lines so grid visibility is measured by pixel count.
+ * Self-skips without a GL context.
  */
 class EmptyModelRenderTest {
 	private val viewportSize = 400
@@ -57,7 +52,7 @@ class EmptyModelRenderTest {
 
 		assertEquals(ContentBounds(0f, -canvasSize, canvasSize, canvasSize), renderer.contentBounds(), "with nothing to measure, the view frames the canvas")
 
-		// No camera is set: the renderer fits its own content bounds, the path a viewport's first frame takes.
+		// Leave the camera unset so the renderer fits its own content bounds.
 		val target = device.createRenderTarget(RenderTargetSpec(viewportSize, viewportSize, TextureFormat.Rgba8, sampled = true))
 		GL30.glBindFramebuffer(GL30.GL_FRAMEBUFFER, (target as GlRenderTarget).framebuffer)
 		renderer.render(target, viewportSize, viewportSize)

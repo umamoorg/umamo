@@ -12,9 +12,8 @@ import org.umamo.runtime.model.PuppetModel
  */
 
 /**
- * Commits an edit of one or more bones' rest as ONE undo step, and reports what under them it could not keep in
- * place: the edit stands, Ctrl+Z undoes it, and the notice says how many children's art moved.  An edit that changed
- * nothing records nothing and reports nothing.
+ * Commits an edit of one or more bones' rest as one undo step and notifies if any direct children could not be kept
+ * in place.
  *
  * @param DeformerChange.ReshapeBone change           The edit descriptor.
  * @param PuppetModel                edited           The model with the bones' rests edited and their children kept in place.
@@ -34,9 +33,8 @@ fun EditorSession.commitBoneRest(change: DeformerChange.ReshapeBone, edited: Pup
 }
 
 /**
- * Tells the rigger, near the cursor, how many children an edit of a bone's rest could not keep in place - a child
- * under a bone whose scale at rest is nothing has no place to be kept at, so it keeps its numbers and its art moves.
- * Says nothing for none.
+ * Emits a near-cursor notice when [unconvertedCount] is positive, reporting how many children kept their local
+ * coordinates because their parent bone had zero rest scale.
  *
  * @param Int unconvertedCount How many children could not be kept in place.
  */

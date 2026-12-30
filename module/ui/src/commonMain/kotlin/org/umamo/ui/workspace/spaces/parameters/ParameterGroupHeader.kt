@@ -54,8 +54,7 @@ internal fun ParameterGroupHeaderBody(
 				.background(colors.tabBackground, shape = shapes.small)
 				// A "nest into" drop rings the island the way every row drag rings its target.
 				.rowDropHighlight(nesting, shapes.small, colors)
-				// A single tap toggles the group immediately (no double-tap wait, so it never feels laggy);
-				// a double tap opens inline rename.
+				// Toggle immediately on single tap so there is no double-tap delay.
 				.singleOrDoubleClick(onSingle = { onToggle() }, onDouble = onStartRename)
 				.padding(horizontal = 4.dp),
 		verticalAlignment = Alignment.CenterVertically,

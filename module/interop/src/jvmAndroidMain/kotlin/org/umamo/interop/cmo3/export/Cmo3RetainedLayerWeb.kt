@@ -39,24 +39,10 @@ import org.umamo.runtime.model.storedToArtAffineForTile
 import kotlin.math.roundToInt
 
 /*
- * The real-layer web of a RETAINED graph: what a CMO3-origin export writes for the art that changed
- * since the import.  A reload supersedes a tile with a new one (`<root>~n`) whose pixels reach the
- * pages, while the layered image the editor decomposed at import still holds the layer as imported;
- * a reload's added layer and an Add Artwork file mint tiles the graph has no model image for at all.
- * This brings the layered-image tree, the model images, and their canvas placements to the edited
- * model, with the same builders the fresh web uses, so the official editor's layered view shows the
- * art the rigger sees and a reopened export re-imports against the file by key.
- *
- * Two jobs, both validated before anything is written:
- *   - a rewrite, for a reloaded tile whose lineage root has a model image: the layer that image
- *     composites takes the tile's pixels, rect, name, and visibility, and the image's canvas
- *     placement moves to the row's origin (a relink repoints the image at the row's layer first,
- *     minting the layer when the file never had it);
- *   - a mint, for a tile with no model image: a layer under its file's layered image (found by the
- *     source's guid, minted for a file the graph never held) in the folder its row names, and a
- *     model image over it.
- * The entry and the drawables' region inputs are the atlas-web reconcile's, which runs over the maps
- * this class extends.
+ * Retained-graph layer web writer for CMO3-origin exports.  Brings the decomposed layered-image
+ * tree, model images, and canvas placements up to date for reloaded tiles (rewrites) and newly
+ * added tiles (mints) so the official editor's layered view matches the edited model and re-imports
+ * by key.
  */
 
 /**
@@ -223,8 +209,8 @@ internal class Cmo3RetainedLayerWeb(
 	 * @property CLayeredImage    image The layered image.
 	 * @property CModelImageGroup group Its model-image group.
 	 * @param Function entryListOf The flat entry list every group and layer joins, resolved
-	 *                                        on first use so a rewrite that adds nothing never creates
-	 *                                        a list the file omitted.
+	 *                             on first use so a rewrite that adds nothing never creates
+	 *                             a list the file omitted.
 	 */
 	private class ImageSite(
 		val image: CLayeredImage,
@@ -269,9 +255,7 @@ internal class Cmo3RetainedLayerWeb(
 	}
 
 	/**
-	 * Rewrites a reloaded tile's model image to the tile's art: the row's layer (the composited one
-	 * when the binding did not move, else found by key in the row's file or minted) takes the pixels,
-	 * rect, name, and visibility; the image's placement, name, and cache follow.
+	 * Rewrites a reloaded tile's model image and its target layer to match [job].
 	 *
 	 * @param RewriteJob job            The job.
 	 * @param MutableMap siteBySourceId The file sites found or minted so far.
@@ -335,10 +319,8 @@ internal class Cmo3RetainedLayerWeb(
 	}
 
 	/**
-	 * Brings every drawable shown from a rewritten model image onto its new raster: the reduced cache copy
-	 * the editor made of the old art no longer shows the art, and a texture over the raster must carry the
-	 * new size's cache scale.  Only a drawable whose stored coordinates now mean something else has them
-	 * rewritten here; every other drawable's are left to the property pass.
+	 * Brings every drawable shown from [modelImage] onto its new [raster] and updates its stored
+	 * UVs only when its frame or cache scale changed.
 	 *
 	 * @param CModelImage    modelImage The rewritten model image.
 	 * @param CImageResource raster     Its raster, holding the new art.

@@ -9,9 +9,8 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 
 /**
- * The Generate Quad Mesh rows: the options survive the rows, the Margin row then the shared Alpha
- * Threshold row, every value clamped (the threshold never below the atlas's, so the default shows as
- * that floor), and the session memory keeping each command's own last options.
+ * Verifies Generate Quad Mesh option rows: round-trip fidelity, row ordering, value clamping
+ * (threshold floored at the atlas threshold), and independent session memory per command.
  */
 class QuadMeshOptionsTest {
 	@Test

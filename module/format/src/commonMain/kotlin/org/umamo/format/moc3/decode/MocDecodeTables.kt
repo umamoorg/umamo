@@ -91,12 +91,10 @@ internal class ColorTables(sections: MocSections) {
 }
 
 /**
- * The per-keyform value tables shared by the base keyforms and the blend-shape delta rows.
+ * Per-keyform value tables shared by base keyforms and blend-shape delta rows.
  *
- * MOC3 §5.6 appends a record's delta rows AFTER the base rows of these same tables, so a base
- * keyform and a delta differ only in which row they address.  That is why they are read once here
- * and handed to both paths.  Per-type structural tables (a warp's rows/columns, a drawable's UVs,
- * any id or flag column) are NOT shared and stay with their own decoder.
+ * MOC3 §5.6 appends delta rows after base rows in these same tables; per-type structural tables
+ * stay with their own decoder.
  */
 internal class KeyformValueTables(sections: MocSections) {
 	/** Art-mesh keyform -> packed-position offset (§5.6 section 70, indexing into 71). */

@@ -10,17 +10,16 @@ import org.umamo.runtime.model.PuppetModel
 import org.umamo.format.moc3.model.Glue as MocGlue
 
 /**
- * Lowers every glue whose two meshes both survived into its MOC3 record.
+ * Lowers every glue whose two meshes survived into its MOC3 record.
  *
- * Interns LAST of the four object kinds, and a glue naming a dropped mesh returns before it would have
- * interned - so restructuring the filter to intern first would shift every binding index after it.
+ * Skips glues referencing dropped meshes before interning so binding indices stay aligned.
  *
  * @param PuppetModel       puppet     The stripped rig, for its glue list.
  * @param Moc3ExportContext context    The export's derived state.
- * @param Moc3KeyformPool   pool       Interned into: every surviving glue claims a binding index here.
- * @param Moc3ExportIds     ids        Claimed from: each surviving glue's written id.
- * @param Moc3ExportNotices noticeSink Appended to: demotions and unknown mesh references.
- * @return List<MocGlue> The records, in model order.
+ * @param Moc3KeyformPool   pool       Pool to intern binding indices into.
+ * @param Moc3ExportIds     ids        Id allocator for surviving glues.
+ * @param Moc3ExportNotices noticeSink Sink for demotions and unknown mesh references.
+ * @return List<MocGlue> The lowered records in model order.
  */
 internal fun lowerGlues(
 	puppet: PuppetModel,
@@ -45,10 +44,7 @@ internal fun lowerGlues(
 			return@mapIndexedNotNull null
 		}
 
-		// ONE name, settled once: a notice naming a subject the file does not contain sends the
-		// reader searching the export for an object that was never written under that name.  The
-		// drop notice above is the exception on purpose - a dropped glue has no written id to cite,
-		// so its ordinal is the only handle left.
+		// Use the resolved model name for notices; dropped glues above have no written id and use their ordinal.
 		val glueId = ids.glueModelId(glueIndex)
 		val keyforms =
 			lowerObjectKeyforms(

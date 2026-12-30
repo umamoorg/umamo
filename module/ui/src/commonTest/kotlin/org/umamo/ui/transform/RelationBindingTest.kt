@@ -31,11 +31,7 @@ import kotlin.test.assertNull
 import kotlin.test.assertSame
 import kotlin.test.assertTrue
 
-/**
- * Pins the relation write path: a binding the slot refuses or already holds records nothing, Copy to Selected gives
- * every selected peer the owner's binding in one step (keeping art in place for a parent deformer and offering Keep in
- * Place), passes over a peer that already holds it, and skips one the binding is refused for with a notice.
- */
+/** Tests relation binding writes and Copy to Selected behavior, including refusals and notices. */
 class RelationBindingTest {
 	private val parameterId = ParameterId("P")
 	private val outer = DeformerId("outer")

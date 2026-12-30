@@ -4,18 +4,13 @@ import org.umamo.runtime.model.KeyformTrackRef
 import org.umamo.runtime.model.ParameterId
 
 /**
- * Where a keyform edit is aimed: at a place the user named, or at the pose the rig is standing in.
+ * Where a keyform edit is aimed: at an explicit track position, or at the current shown pose.
  *
- * The distinction is not cosmetic.  Pointing at a spot on a track is a statement about WHICH spot, so a key
- * lands there rather than at the playhead; and pointing at a track but not at a key means "that key, of
- * which there is none", which must remove nothing rather than falling back to the pose and destroying a key
- * the user never pointed at.
+ * Aiming at a track position with no key ([Position.keyIndex] == null) must never fall back to the
+ * current pose when removing.
  */
 sealed interface KeyformAim {
-	/**
-	 * No place was named, so the edit acts at the pose the editor shows ([EditorSession.shownPose]) - a
-	 * property row, or a bare keypress.
-	 */
+	/** Act at the editor's current shown pose ([EditorSession.shownPose]). */
 	data object Pose : KeyformAim
 
 	/**
@@ -39,23 +34,16 @@ enum class KeyformAction {
 }
 
 /**
- * A keyform edit held back because more than one parameter is targeted and the user never named one.
+ * A deferred keyform edit waiting for the user to choose which target parameter to write to
+ * (for example, when a linked 2D pad targets both axes without naming one).
  *
- * The linked-pad case: a 2D pad targets both its axes but reports only the HORIZONTAL one as active, so an
- * unaimed edit would silently always write there and the vertical section would keep reading as unkeyed.
- * Guessing is the one thing that must not happen - the wrong axis is authored work in the wrong place - so
- * the edit parks here and the shell asks.
+ * Carries the full edit so answering the prompt replays the same entry point with the chosen axis.
  *
- * Carries the whole edit rather than just the question, so answering it is a plain replay through the same
- * entry point with the axis filled in; the UI decides nothing but which name was clicked.
- *
- * @property List<KeyformTrackRef> tracks     The tracks the edit was aimed at: one for a hover, every posed warp's
- *   lattice for the viewport's key over a Pose-mode session.
- * @property KeyformAim            aim        Where on those tracks it lands.
+ * @property List<KeyformTrackRef> tracks     Targeted tracks.
+ * @property KeyformAim            aim        Where on those tracks the edit lands.
  * @property KeyformAction         action     Which edit is waiting.
- * @property List                  candidates The targeted parameters to choose between, in model order.
- * @property String?               rowKey     The keyform-sheet row the aim came from, carried so the replay can reconcile the
- *   key selection exactly as an unparked edit does; null when the aim came from somewhere with no sheet row.
+ * @property List                  candidates Targeted parameters to choose between, in model order.
+ * @property String?               rowKey     Keyform-sheet row key for re-selecting after replay, or null.
  */
 data class ParameterChoiceRequest(
 	val tracks: List<KeyformTrackRef>,

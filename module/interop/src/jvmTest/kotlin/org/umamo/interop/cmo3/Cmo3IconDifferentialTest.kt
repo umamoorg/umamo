@@ -22,13 +22,9 @@ import kotlin.test.Test
 import kotlin.test.assertTrue
 
 /**
- * Our icon fit against the official editor's own icons, over every layer and model image of the
- * corpus sample: the same art fitted into the same square lands on the same pixels - the alpha
- * bounding box within a pixel, the covered pixels' channels close on average.  This is what pins
- * the fit rule (longer edge fills, aspect held, centered) to the editor's, rather than to a
- * guess.  The whole-art fit is the rule the corpus supports (517 of 528 Erica icons within a pixel;
- * a fit of the art trimmed to its non-transparent bounds lands 506); the bounds are loose on
- * purpose, since the editor's resampling filter is its own and a per-pixel match is not the claim.
+ * Compares Umamo's icon fit against the official Cubism Editor's icons across every layer and model
+ * image in `cmo3.sample`.  Whole-art fit (longer edge fills, aspect held, centered) matches 517 of 528
+ * Erica icons within 1 px (vs. 506 trimmed); bounds allow for the editor's resampling filter.
  *
  * Skips without the corpus sample.
  */
@@ -183,10 +179,8 @@ class Cmo3IconDifferentialTest {
 			println("  mean outlier ${comparison.name}@${comparison.size} art ${comparison.artWidth}x${comparison.artHeight}: ours ${comparison.ourBox?.toList()} trimmed ${comparison.trimmedBox?.toList()} theirs ${comparison.theirBox?.toList()} mean ${"%.1f".format(comparison.meanDifference)} / trimmed ${"%.1f".format(comparison.trimmedMeanDifference)}")
 		}
 
-		// The rule is pinned by the population, the per-icon bounds catch a gross error: nearly every
-		// icon's box lands within a pixel of the editor's (the rest are soft-alpha layers whose faint
-		// fringe the editor's filter drops), and the thin 16px icons carry the largest per-icon means
-		// because a one-pixel width difference on a five-pixel sliver is a large fraction of it.
+		// Population thresholds verify the fit rule; per-icon bounds catch gross outliers (soft-alpha
+		// fringes and thin 16px slivers account for the largest deltas).
 		val withinAPixel = comparisons.count { comparison -> comparison.boxDelta <= 1 }
 		assertTrue(withinAPixel >= comparisons.size * 95 / 100, "at least 95% of the boxes land within a pixel: $withinAPixel of ${comparisons.size}")
 		val averageMean = comparisons.map { comparison -> comparison.meanDifference }.average()

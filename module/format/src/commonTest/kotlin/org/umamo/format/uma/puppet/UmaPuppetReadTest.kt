@@ -19,8 +19,8 @@ import kotlin.test.assertIs
 import kotlin.test.assertTrue
 
 /**
- * Pins how the puppet entry decodes (docs/format/UMA.md §4.8): what the schema refuses fails the read with
- * a malformed-entry reason, and what it does not know is ignored while the tree keeps it.
+ * Verifies puppet entry decoding (UMA §4.8): schema violations fail as malformed, and unknown keys
+ * are ignored by the decoder while retained in the JSON tree.
  */
 class UmaPuppetReadTest {
 	/**
@@ -86,7 +86,7 @@ class UmaPuppetReadTest {
 	}
 
 	/**
-	 * A non-finite float refuses the save rather than writing something JSON cannot hold.
+	 * Non-finite floats are rejected on save because JSON cannot represent them.
 	 */
 	@Test
 	fun nonFiniteValuesRefuseTheSave() {

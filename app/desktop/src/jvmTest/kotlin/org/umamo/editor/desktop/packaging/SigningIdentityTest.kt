@@ -34,9 +34,8 @@ class SigningIdentityTest {
 	}
 
 	/**
-	 * The plugin copies the file-association icons into the app bundle after signing it, so a signed build re-signs the
-	 * bundle when the plugin is done: with the same entitlements file the plugin signed with, which holds the three
-	 * hardened-runtime exceptions a JVM needs and nothing more.
+	 * Verifies that macOS signing re-seals the bundle after file-association icons are copied in,
+	 * using the same entitlements file as the plugin and runtime.
 	 */
 	@Test
 	fun aSignedBundleIsResealedWithThePluginsEntitlements() {
@@ -67,11 +66,10 @@ class SigningIdentityTest {
 	}
 
 	/**
-	 * The v4 fingerprint of the first key in an ASCII-armored OpenPGP public key block: SHA-1 over the octet 0x99, the
-	 * public-key packet's body length as two octets, and that body (RFC 9580 § 5.5.4).
+	 * Computes the v4 fingerprint of the first key in an ASCII-armored OpenPGP public key block (RFC 9580 § 5.5.4).
 	 *
-	 * @param String armored The armored key block.
-	 * @return String The fingerprint as 40 uppercase hexadecimal digits, as gpg prints it.
+	 * @param String armored Armored key block.
+	 * @return String 40 uppercase hexadecimal digits.
 	 */
 	private fun primaryFingerprint(armored: String): String {
 		val lines = armored.lines().map(String::trim)
@@ -100,11 +98,10 @@ class SigningIdentityTest {
 	private fun packetTag(header: Int): Int = if (header and 0x40 != 0) header and 0x3F else (header shr 2) and 0x0F
 
 	/**
-	 * Where the first packet's body starts and how long it is, read from its header in the new format or the old
-	 * (RFC 9580 § 4.2).  A key packet never uses a partial or indeterminate length.
+	 * Returns the body offset and length of the first OpenPGP packet (RFC 9580 § 4.2).
 	 *
-	 * @param ByteArray packets The packet sequence.
-	 * @return Pair The body's offset, then its length in octets.
+	 * @param ByteArray packets Packet bytes.
+	 * @return Pair Body offset and byte length.
 	 */
 	private fun packetBody(packets: ByteArray): Pair<Int, Int> {
 		val header = packets[0].toInt() and 0xFF

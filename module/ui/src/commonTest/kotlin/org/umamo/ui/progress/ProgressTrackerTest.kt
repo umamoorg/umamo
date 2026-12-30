@@ -6,8 +6,8 @@ import kotlin.test.assertFailsWith
 import kotlin.test.assertTrue
 
 /**
- * The running tasks: a task shows from its start to its end, counts its steps, starts each stage's count
- * afresh, ends once however often it is ended, and a tracked block ends its task however the block ends.
+ * Verifies [ProgressTracker] task lifecycle, step counting, stage resets, idempotent completion,
+ * and cleanup in [ProgressTracker.track].
  */
 class ProgressTrackerTest {
 	@Test

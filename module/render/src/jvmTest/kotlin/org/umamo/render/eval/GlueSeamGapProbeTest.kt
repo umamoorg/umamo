@@ -29,19 +29,13 @@ private const val VIEW_HEIGHT = 900
 private const val VERTEX_DOT_RADIUS_PX = 3.5
 
 /**
- * Print-only probe of how far the art's weld moves a glued vertex at the rest pose Edit mode is pinned to.
- * The Edit overlay draws a glue mesh's vertices at their pre-weld positions (the cage the picks and the
- * transforms read) while the art draws welded, so this displacement is exactly how far a seam dot sits from
- * the seam it belongs to.  For every corpus rig that carries glue it prints the displacement's max and
- * percentiles in world units and in pixels at a 1600x900 fit and at four times that zoom, how many glued
- * vertices miss by more than a pixel and by more than a vertex dot's radius, and the glue that moves its
- * vertices furthest; with the gap a pair keeps after welding, which an intensity below one leaves open.
+ * Diagnostic probe measuring how far rest-pose glue welding displaces vertices on corpus rigs.
+ * Because Edit overlays draw pre-weld cage positions while art draws welded, this measures the seam dot
+ * offset.  Prints percentiles in world units and pixels at 1600x900 fit and 4x zoom, plus leftover pair
+ * gaps.  Skips when no corpus is configured.
  *
- * Pins nothing.  The CPU weld runs the pairs in order, where the shader welds each vertex toward one
- * partner; the two agree for a vertex in a single pair.  The corpus's one exception is modelF, where the
- * 280 vertices of SIDE_HAIR_BLUE_R3 sit in up to four pairs each, and there the two differ by at most
- * 0.26 px at fit.  Skips rigs without glue and the whole run without the corpus.  Standard streams are off in the build, so the rows show
- * with --info or in build/test-results.
+ * Note: the CPU weld processes pairs sequentially while the shader welds each vertex toward one partner;
+ * on modelF (SIDE_HAIR_BLUE_R3, up to four pairs per vertex) they differ by at most 0.26 px at fit.
  */
 class GlueSeamGapProbeTest {
 	@Test

@@ -53,8 +53,7 @@ fun Text(
 		text = text,
 		modifier = modifier,
 		style = resolvedStyle,
-		// Reported so a caller can react to the MEASURED result - the only way to know a label was actually
-		// ellipsized, which is what decides whether a "show the full name" tooltip is noise or necessary.
+		// Reported so callers can check whether the measured label was ellipsized before showing a tooltip.
 		onTextLayout = onTextLayout,
 		maxLines = maxLines,
 		overflow = overflow,

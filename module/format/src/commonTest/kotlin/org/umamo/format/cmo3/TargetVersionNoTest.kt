@@ -18,8 +18,7 @@ class TargetVersionNoTest {
 
 	@Test
 	fun decodesModernSchemeAliasesForTheLegacyVersions() {
-		// The 4.2+ scheme applied to the older versions is accepted on read even though the editor
-		// has not been observed writing it - a tolerant-read fallback only.
+		// Accepted on read as aliases for the legacy literals.
 		assertEquals(Cmo3TargetVersion.V30, Cmo3TargetVersion.fromVersionNo(3_000_000), "modern 3.0 alias")
 		assertEquals(Cmo3TargetVersion.V33, Cmo3TargetVersion.fromVersionNo(3_030_000), "modern 3.3 alias")
 		assertEquals(Cmo3TargetVersion.V40, Cmo3TargetVersion.fromVersionNo(4_000_000), "modern 4.0 alias")
@@ -36,8 +35,7 @@ class TargetVersionNoTest {
 
 	@Test
 	fun latestSentinelIsVersionLess() {
-		// The SDK(N/A)/Latest selection names the absence of a target version, so the confirmed
-		// sentinel decodes to null while remaining a first-class write value via the constant.
+		// The Latest/N/A sentinel represents no pinned target version, so it decodes to null.
 		assertEquals(9_000_000, Cmo3TargetVersion.LATEST_VERSION_NO)
 		assertNull(Cmo3TargetVersion.fromVersionNo(Cmo3TargetVersion.LATEST_VERSION_NO))
 	}

@@ -86,10 +86,8 @@ private val ROTATION_R = SelectionTarget.Deformer(DeformerId("r"))
 private val PARAMETER = ParameterId("P")
 
 /**
- * The sidebar's Item tab and the Properties panel's Object tab show the same item by the same rule and edit
- * it through the same writes: a value typed in one shows in the other, both keep the item after a deselect,
- * and both show the active item among several selected.  A part's box shows read-only in both and follows the
- * pose; a warp's lattice box edits in both; and a bone's rows write what the mode gives them, from either panel.
+ * Tests parity between the sidebar's Item tab and the Properties panel's Object tab across selection,
+ * read-only bounds, warps, and bones in every editor mode.
  */
 class ItemPropertiesParityTest {
 	/**

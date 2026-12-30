@@ -15,10 +15,8 @@ import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 /**
- * Pins the modal drive worker's rules: a detached submit publishes inline, an attached one
- * only as the worker gets to it; the latest request wins and one compute runs at a time; a settle publishes
- * the latest request on the spot and nothing older publishes after it; and nothing publishes after the
- * gesture's epoch moves on or the worker is cancelled.
+ * Verifies [ModalDriveWorker]: inline detached submits, single in-flight off-thread compute with
+ * latest-wins coalescing, immediate settle, and suppression after epoch change or cancellation.
  */
 @OptIn(ExperimentalCoroutinesApi::class)
 class ModalDriveWorkerTest {

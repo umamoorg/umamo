@@ -3,10 +3,7 @@ package org.umamo.ui.tracks
 import kotlin.math.abs
 
 /**
- * Maps a fraction across the lane to a pixel x, inset by [markRadius] at both ends.
- *
- * Without the inset a mark at either end of the domain draws half outside the lane and reads as clipped -
- * which is exactly what a key at either end of an owner's range is, and every axis has two of those.
+ * Maps a fraction across the lane to a pixel x, inset by [markRadius] at both ends so boundary marks stay unclipped.
  *
  * @param Float fraction   The 0..1 position across the domain.
  * @param Float laneWidth  The lane's pixel width.
@@ -35,14 +32,9 @@ internal fun domainAt(x: Float, axis: TrackAxis, laneWidth: Int, markRadius: Flo
 }
 
 /**
- * The pixel x a mark at [domainValue] is drawn at, within a lane [laneWidth] wide.
+ * Returns the pixel x of a mark at [domainValue] within a lane [laneWidth] wide, sharing [laneX] with marquee hit-testing.
  *
- * Exposed because anything resolving a region of the sheet back to keys (a marquee) has to use the SAME
- * mapping the marks were drawn with, including the end inset.  Re-deriving it drifts by exactly the inset,
- * which is the width of a mark - so this is the one definition, and [laneX] behind it is the one the marks
- * themselves go through.
- *
- * @param TrackAxis axis         The VISIBLE domain (a zoomed sheet passes its window's axis, not the full range).
+ * @param TrackAxis axis         The visible domain (a zoomed sheet passes its window's axis).
  * @param Float     domainValue  The mark's position.
  * @param Float     laneWidth    The lane's pixel width.
  * @param Float     markRadiusPx The sheet's mark radius, which is also its end inset.
@@ -52,8 +44,7 @@ fun laneMarkOffsetX(axis: TrackAxis, domainValue: Float, laneWidth: Float, markR
 	laneX(axis.fractionOf(domainValue), laneWidth, markRadiusPx)
 
 /**
- * The pick radius for a mark, in DOMAIN units: one and a half mark radii, however wide the panel is or
- * however large the domain is.
+ * Returns the pick radius for a mark in domain units (1.5 mark radii).
  *
  * @param TrackAxis axis       The domain.
  * @param Int       laneWidth  The lane's pixel width.
@@ -63,9 +54,7 @@ fun laneMarkOffsetX(axis: TrackAxis, domainValue: Float, laneWidth: Float, markR
 internal fun pickTolerance(axis: TrackAxis, laneWidth: Int, markRadius: Float): Float = laneReach(axis, laneWidth, markRadius, markRadius * 1.5f)
 
 /**
- * The domain distance [reach] pixels spans on a lane, so a pointer tolerance stays a constant number of
- * pixels however wide the panel is or however far the window is zoomed.  Zero on a lane too narrow to have
- * a track region, where nothing can be hit.
+ * Converts [reach] pixels to domain units on a lane, or 0 when the usable width is non-positive.
  *
  * @param TrackAxis axis       The domain.
  * @param Int       laneWidth  The lane's pixel width.

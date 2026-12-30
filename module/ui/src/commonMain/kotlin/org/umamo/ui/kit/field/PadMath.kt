@@ -3,12 +3,8 @@ package org.umamo.ui.kit.field
 import kotlin.math.abs
 
 /*
- * Pure, Compose-free pad math: the value a pointer sets along one axis of the pad, the held-Ctrl snap each axis
- * applies by itself, and the pips the pad draws where its two axes' keys cross.  Kept apart so the pad's behavior is
- * unit testable without a Compose harness (see PadMathTest).
- *
- * Each axis maps over the pad's full extent, its minimum at one edge and its maximum at the other.  The vertical axis
- * is inverted, so the top of the pad is its maximum.
+ * Compose-free 2D pad math (tested by PadMathTest): axis mapping (vertical inverted), per-axis snapping, and
+ * key-crossing pips.
  */
 
 /** The shape of a pip where the two axes' keys cross, from the shapes of the key marks that meet there. */
@@ -71,13 +67,11 @@ fun padFractionOf(value: Float, range: ClosedFloatingPointRange<Float>): Float {
 }
 
 /**
- * The value one axis of the pad takes while Ctrl is held: [value], latched onto the nearest of [snapTargets] within
- * [snapRadius] pixels of it along that axis.  Each axis latches by itself, so the handle lands on a key line near one
- * and on a pip near a crossing.
+ * Snaps one pad axis value to the nearest target within [snapRadius] pixels.
  *
  * @param Float                    value       The axis's value under the pointer.
  * @param List                     snapTargets The axis's key values, empty when Ctrl is not held.
- * @param Float                    snapRadius  How near a key the pointer must come to latch, in pixels.
+ * @param Float                    snapRadius  Snap reach in pixels.
  * @param Float                    extent      The axis's length in pixels.
  * @param ClosedFloatingPointRange range       The axis's min..max.
  * @return Float The value, snapped.
@@ -104,14 +98,11 @@ fun padAxisSnapped(value: Float, snapTargets: List<Float>, snapRadius: Float, ex
 fun padKeyLineValues(keyMarks: List<SliderKeyMark>): List<Float> = keyMarks.map { mark -> mark.value }.distinct()
 
 /**
- * The pips where the two axes' keys cross: one for every pairing of a horizontal key value with a vertical one.  A
- * pip's shape shows the shapes of the marks that meet at it, so a value marked both ways makes each of its pips the
- * mixed one.
+ * Crossing pips for every pair of horizontal and vertical key values, styled by the combined mark shapes.
  *
  * @param List xKeyMarks The horizontal axis's key marks.
  * @param List yKeyMarks The vertical axis's key marks.
- * @return List<PadKeyPip> The pips, by horizontal value and then vertical, each in mark order; empty when either axis
- *   has no marks.
+ * @return List<PadKeyPip> The pips in mark order; empty when either axis has no marks.
  */
 fun padKeyPips(xKeyMarks: List<SliderKeyMark>, yKeyMarks: List<SliderKeyMark>): List<PadKeyPip> {
 	val xShapes = markShapesByValue(xKeyMarks)

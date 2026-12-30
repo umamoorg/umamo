@@ -22,8 +22,8 @@ class DeformedGeometry(
  * Evaluates a [PuppetModel] at a set of parameter values into drawable geometry.
  *
  * The core math is parameter-driven morph blending (`p = base + Σ wᵢ·Δᵢ`, multilinear across the
- * N-D keyform grid) composed through the deformer hierarchy.  The weights are cheap and computed
- * CPU-side; the per-vertex delta-sum runs in a vertex shader in `:gpu`.
+ * N-D keyform grid) composed through the deformer hierarchy.  Weights are computed CPU-side; the
+ * per-vertex delta sum runs in a vertex shader in `PuppetShaders.kt`.
  */
 interface DeformationEvaluator {
 	/**

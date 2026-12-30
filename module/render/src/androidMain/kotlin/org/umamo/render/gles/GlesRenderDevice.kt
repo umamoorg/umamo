@@ -21,34 +21,21 @@ import org.umamo.render.device.TextureFormat
 import org.umamo.render.device.TextureWrap
 
 /**
- * The Android GLES 3.0 [RenderDevice] - a STUB marking the port's entry point; nothing is implemented.
+ * Unimplemented Android GLES 3.0 [RenderDevice] stub.
  *
- * The port is a near-transliteration of the desktop `GlRenderDevice` (jvmMain, `org.umamo.render.gl`):
- * the calls are the same, the shared GLSL comes from `org.umamo.render.glsl` with
- * `GlslDialect.Es300`, and `PuppetRenderer` needs no changes at all.  The mechanical difference is
- * binding style - LWJGL statics returning values vs `android.opengl.GLES30`'s out-parameter form
- * (`glGenTextures(1, ids, 0)` instead of `glGenTextures()`).
+ * Mirrors the desktop `GlRenderDevice` (`org.umamo.render.gl`) using `GlslDialect.Es300` shaders and
+ * `android.opengl.GLES30`'s out-parameter bindings.
  *
- * The ONE real divergence is [createDeformedPositionStore].  The desktop device backs the position store
- * with a texture buffer object, and TBOs are GLES 3.2 - the baseline here is 3.0.  The 3.0-clean
- * route:
- *  - Store: a regular RG32F 2D texture, indexed `(index % width, index / width)` via texelFetch.
- *  - Capture: transform feedback IS core in ES 3.0 but can only target a buffer, so pass 1 becomes
- *    TF into a buffer, then buffer → texture via a GL_PIXEL_UNPACK_BUFFER bind + glTexSubImage2D
- *    (both core 3.0).  Do NOT reach for the point-scatter alternative here: rendering INTO an RG32F
- *    target needs EXT_color_buffer_float, which is not core until 3.2 either.
- *  - Shader: `puppetStoreVertexShader(Es300)` still emits `samplerBuffer` and must gain the 2D-texelFetch
- *    variant as part of this port - its `@warning` says so.
+ * Main divergence: [createDeformedPositionStore].  Texture buffer objects are GLES 3.2, so on 3.0:
+ *  - Store: RG32F 2D texture, indexed `(index % width, index / width)` via `texelFetch`.
+ *  - Capture: transform feedback into a buffer, then upload via `GL_PIXEL_UNPACK_BUFFER` and
+ *    `glTexSubImage2D` (rendering into RG32F requires `EXT_color_buffer_float`, which is not core
+ *    until 3.2).
+ *  - Shader: `puppetStoreVertexShader(Es300)` currently emits `samplerBuffer` and needs the 2D
+ *    `texelFetch` variant.
  *
- * Everything else - pipelines keyed by `PipelinePurpose`, the pass encoders, `barrier` as glFinish,
- * `readPixels` flipping GL's bottom-up read to the API's top-first contract - carries over as is.
- * Validate against the same oracles the desktop device passes: `GpuDeformValidationTest` and
- * `GpuGlueValidationTest` are the correctness bar, run on-device or on an emulator.
- *
- * The mesh overlay (the Edit-mode wireframe, dots, and fills) is five more pipelines, instanced over a
- * deformed-position store of its own: on this backend the per-instance index, flag, and weight buffers go through
- * glVertexAttribDivisor and glDrawArraysInstanced (core in ES 3.0), and its `samplerBuffer` read needs the
- * same 2D-texelFetch variant as the art's draw from the store.
+ * The mesh overlay pipelines use instanced attributes (`glVertexAttribDivisor` and
+ * `glDrawArraysInstanced`, core in ES 3.0) and need the same 2D `texelFetch` variant.
  */
 class GlesRenderDevice : RenderDevice {
 	override fun createTexture(

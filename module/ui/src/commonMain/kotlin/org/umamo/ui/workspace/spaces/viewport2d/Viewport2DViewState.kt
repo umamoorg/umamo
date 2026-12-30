@@ -23,12 +23,8 @@ internal const val VIEWPORT_VIEW_STATE_KEY = "viewport"
 private const val TOOLBAR_MEMBER = "toolbar"
 
 /**
- * The 2D viewport's per-area view state, shared between its area-header controls and its body (they render
- * as sibling subtrees, so this lives on the hosting AreaScope via spaceState rather than in a body-local
- * remember).  It holds the area's overlay visibility, whether it shows its toolbar, and its sidebar; the camera
- * is the render service's and is saved beside this block as `cameras.viewport`.  Two viewports each get their
- * own instance, the instance lives as long as the open document does, and a saved document carries it
- * (UMA § 7.3).
+ * Per-area view state shared between a 2D viewport's header and body via AreaScope.spaceState, persisted
+ * in the document's editor state (UMA § 7.3).  The camera is saved separately as `cameras.viewport`.
  */
 internal class Viewport2DViewState : PersistentSpaceState {
 	/** Which overlays this area shows. */

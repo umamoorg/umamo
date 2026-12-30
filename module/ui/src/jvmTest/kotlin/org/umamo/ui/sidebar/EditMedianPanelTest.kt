@@ -60,10 +60,9 @@ import kotlin.test.assertTrue
 private const val SIDEBAR_AREA = "sidebar-area"
 
 /**
- * The Item tab in Edit mode: it names one covered vertex or their median, typing moves the covered vertices,
- * a cancelled scrub hands the renderer back, and while a modal Grab runs in a viewport the numbers follow the
- * frames it publishes, falling back to the committed ones when the gesture is abandoned.  The rig's quad has
- * vertex 0 at world (0, 0) and vertex 1 at (20, 0).
+ * Tests the Item tab in Edit mode: vertex/median labels, typing edits, scrub cancellation, and live
+ * updates during viewport grabs and parameter scrubs.  The rig's quad has vertex 0 at world (0, 0) and
+ * vertex 1 at (20, 0).
  */
 @OptIn(ExperimentalTestApi::class)
 class EditMedianPanelTest {

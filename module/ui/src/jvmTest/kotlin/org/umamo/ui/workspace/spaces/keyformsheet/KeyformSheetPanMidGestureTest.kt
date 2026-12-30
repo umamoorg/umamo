@@ -21,9 +21,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertNotEquals
 
 /**
- * A sheet gesture carries on across a middle-drag pan, as it does across a zoom: the pan takes the pointer
- * only while the middle button is down, and the scrub or the key drag it interrupted then goes on in the
- * panned window and commits at the release as one step.
+ * Verifies that a sheet scrub or key drag continues across a middle-drag pan and commits as one step on release.
  */
 @OptIn(ExperimentalTestApi::class)
 class KeyformSheetPanMidGestureTest {
@@ -100,10 +98,7 @@ class KeyformSheetPanMidGestureTest {
 			assertNear(1f, harness.committed(PanelIds.bodyX), "the scrub committed where it ended")
 		}
 
-	/**
-	 * Letting the primary button go while the middle one still pans ends the key drag there and then, with
-	 * the key where the hand held it; the pan moved the content with the hand, so that is still 4.
-	 */
+	/** Releasing the primary button mid-pan commits the key drag at its current position. */
 	@Test
 	fun releasingThePrimaryMidPanCommitsTheDrag() =
 		runComposeUiTest {

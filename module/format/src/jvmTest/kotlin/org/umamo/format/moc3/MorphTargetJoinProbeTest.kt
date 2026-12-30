@@ -224,10 +224,8 @@ class MorphTargetJoinProbeTest {
 		assertTrue(records.isNotEmpty(), "Model A's moc3 should carry blend-shape records")
 		assertTrue(allGroups.isNotEmpty(), "Model A's cmo3 should carry morph-target groups")
 
-		// E3 rule, asserted independent of deformer identity (the order-index join above shows CMO3
-		// and MOC3 deformer orders differ): as MULTISETS over (target kind, driving parameter, key
-		// positions), the CMO3 groups with the parameter default inserted as the neutral key equal
-		// the MOC3 records exactly.
+		// E3 rule, independent of deformer identity: as multisets over (target kind, driving parameter,
+		// key positions), CMO3 groups with the parameter default inserted match MOC3 records exactly.
 		val kindByLabel = mapOf("mesh" to "ART_MESH", "warp" to "WARP", "rotation" to "ROTATION")
 		val cmo3Multiset =
 			allGroups.map { group ->
@@ -272,11 +270,10 @@ class MorphTargetJoinProbeTest {
 		}
 
 	/**
-	 * Verifies the section-122 identity: across every corpus moc3 with blend shapes, (1) each
-	 * record's delta block at its NEUTRAL key is all zeros in the shared value tables - the
-	 * interpolation includes the neutral key's stored block when bracketing across it, so the
-	 * format must store zeros there - and (2) section 122 is a redundant per-record copy of the
-	 * record's binding key count (confirmed on Model A v6 + Model B/Model C v5).
+	 * Verifies that (1) each blend-shape record's delta block at its neutral key is all zeros in
+	 * the shared value tables (interpolation includes the neutral key's stored block when
+	 * bracketing across it), and (2) section 122 duplicates each record's binding key count
+	 * (confirmed on Model A v6, Model B v5, and Model C v5).
 	 */
 	@Test
 	fun neutralDeltaBlocksAreZeroAndSection122IsKeyCount() {

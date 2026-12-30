@@ -4,9 +4,8 @@ import org.umamo.runtime.model.ParameterGroupId
 import org.umamo.runtime.model.ParameterId
 
 /**
- * What a parameter-tree move relocates: a run of one or two adjacent parameter leaves (a slider is one
- * leaf, a linked 2D pad is two, moved contiguously so they stay adjacent for combined CMO3 export), or a
- * whole group.
+ * What a parameter-tree move relocates: one leaf, two adjacent pad leaves (kept contiguous for
+ * combined CMO3 export), or a group.
  */
 sealed interface ParameterMoveSubject {
 	/** One or two adjacent parameter leaves, in order (a pad is horizontal then vertical). */

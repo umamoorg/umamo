@@ -26,17 +26,8 @@ import kotlin.test.Test
 import kotlin.test.assertTrue
 
 /**
- * Proves [PuppetRenderer.updateModel]'s STRUCTURAL reconcile: a session-created drawable (e.g. an
- * Object-mode duplicate) must reach the GPU, not just have position VBOs patched on drawables it already
- * knew about, or it renders blank; likewise a remesh must re-upload the element buffer, or the
- * newly-referenced geometry never draws.  Renders flat-color art into an offscreen FBO and asserts by
- * covered-pixel mass that:
- *
- * - a drawable ADDED after init (the duplicate) draws, and its removal (the undo) stops drawing it;
- * - a REMESH of an existing drawable (new indices growing one triangle to two) re-uploads the element
- *   buffer, so the newly-referenced geometry actually draws.
- *
- * Self-skips in a display-less environment (no GL context), like [GpuDeformValidationTest].
+ * Verifies [PuppetRenderer.updateModel] handles structural changes: adding and removing a duplicate
+ * drawable, and re-uploading the element buffer after a remesh.  Skips without a GL context.
  */
 class StructuralReconcileTest {
 	private val viewportSize = 400
@@ -60,7 +51,7 @@ class StructuralReconcileTest {
 			blendMode = BlendMode.Normal,
 			maskedBy = emptyList(),
 			mesh = DrawableMesh.withLocalEqualToCanvas(positions, quadUvs, indices),
-			// A single zero-delta keyform so the drawable is "keyed" (an unkeyed drawable is skipped).
+			// Single zero-delta keyform so the drawable is keyed.
 			geometryGrid = KeyformGrid(meshAxis(), listOf(KeyformCell(intArrayOf(0), MeshDeltaForm(FloatArray(positions.size))))),
 			textureSourceId = textureSourceId,
 		)
@@ -141,8 +132,7 @@ class StructuralReconcileTest {
 	@Test
 	fun remeshedDrawableDrawsItsNewTopology() {
 		requireHeadlessGl("[structural-reconcile]")
-		// Start with HALF the quad (one triangle); the remesh grows it to the full quad with a fresh
-		// indices array - the covered mass roughly doubles only if the EBO was rebuilt.
+		// Start with one triangle; growing to two roughly doubles covered mass only if the EBO rebuilds.
 		val halfQuad = model(listOf(drawable(sourceId, quadPositions.copyOf(), intArrayOf(0, 1, 2))))
 		val device = GlRenderDevice()
 		val renderer = PuppetRenderer(halfQuad, PuppetTextures(emptyList(), emptyMap(), premultipliedAlpha = false), device)
@@ -178,7 +168,13 @@ class StructuralReconcileTest {
 		)
 	}
 
-	/** The count of pixels differing from [background] by more than a flat threshold on any channel. */
+	/**
+	 * Counts pixels differing from [background] by more than a flat threshold on any channel.
+	 *
+	 * @param ByteBuffer frame      Rendered RGBA frame.
+	 * @param ByteBuffer background Background-only RGBA frame.
+	 * @return Int Count of covered pixels.
+	 */
 	private fun coveredMass(frame: ByteBuffer, background: ByteBuffer): Int {
 		val threshold = 20
 		var count = 0
@@ -197,7 +193,13 @@ class StructuralReconcileTest {
 		return count
 	}
 
-	/** Reads the bound framebuffer's RGBA pixels into a fresh buffer. */
+	/**
+	 * Reads the bound framebuffer's RGBA pixels into a fresh buffer.
+	 *
+	 * @param Int width  Framebuffer width in pixels.
+	 * @param Int height Framebuffer height in pixels.
+	 * @return ByteBuffer Read pixel buffer.
+	 */
 	private fun readPixels(width: Int, height: Int): ByteBuffer {
 		val buffer = BufferUtils.createByteBuffer(width * height * 4)
 		GL11.glReadPixels(0, 0, width, height, GL11.GL_RGBA, GL11.GL_UNSIGNED_BYTE, buffer)
@@ -205,7 +207,13 @@ class StructuralReconcileTest {
 		return buffer
 	}
 
-	/** Creates and binds an RGBA8 offscreen framebuffer to render the puppet into for read-back. */
+	/**
+	 * Creates and binds an RGBA8 offscreen framebuffer.
+	 *
+	 * @param Int width  Framebuffer width in pixels.
+	 * @param Int height Framebuffer height in pixels.
+	 * @return Int GL framebuffer handle.
+	 */
 	private fun createColorFbo(width: Int, height: Int): Int {
 		val framebuffer = GL30.glGenFramebuffers()
 		GL30.glBindFramebuffer(GL30.GL_FRAMEBUFFER, framebuffer)

@@ -24,15 +24,13 @@ import org.umamo.ui.viewport.gizmo.worldToScreen
 import kotlin.test.assertEquals
 
 /*
- * The rig the viewport gizmo tests share.  Three drawables, none under a deformer:
- *   - quad: a 20 x 20 square of two triangles (0-1-2, 0-2-3), local (0,0) (20,0) (20,20) (0,20).  Vertex 0
- *     neighbors 1, 2, and 3, so a Vertex Slide from it has three edges to choose from.
- *   - other: a triangle beside the quad, local (40,0) (60,0) (40,20).
- *   - hidden: a triangle under a deformer the model does not hold, so it has no world mapping and the Edit
- *     overlay cannot project it - the empty-geometry state.
- * A parentless drawable's world z is its local y negated, so the quad spans world x 0..20 and z -20..0.
- * The camera centers it in a 400 x 300 area at four pixels per world unit: world (x, z) lands on screen
- * (160 + 4x, 110 - 4z), so the quad's corners sit at (160,110) (240,110) (240,190) (160,190).
+ * Shared test rig for viewport gizmo tests (three rootless drawables):
+ *   - quad: 20 x 20 square (tris 0-1-2, 0-2-3), local (0,0) (20,0) (20,20) (0,20).
+ *   - other: triangle beside the quad, local (40,0) (60,0) (40,20).
+ *   - hidden: triangle referencing a missing parent deformer, producing empty projected geometry.
+ * World z is negated local y, so the quad spans world x 0..20 and z -20..0.  The camera centers it in a
+ * 400 x 300 area at 4 px/unit: world (x, z) maps to screen (160 + 4x, 110 - 4z), placing the quad's
+ * corners at (160,110) (240,110) (240,190) (160,190).
  */
 
 /** The square the rig's tests edit. */

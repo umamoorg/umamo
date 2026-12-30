@@ -8,18 +8,10 @@ import com.pinterest.ktlint.rule.engine.core.api.RuleId
 import org.jetbrains.kotlin.com.intellij.lang.ASTNode
 
 /**
- * Reports a top-level property of the command tables that is not private.
+ * Reports non-private top-level properties in command table files.
  *
- * A command table is a function that returns its commands, and the registry is where anything that shows a set
- * of them reads it: a menu, a pie, or a header control names the commands' group and is handed the registered
- * ones, in the table's order.  A property a table leaves visible is a second list of the same commands, read
- * past the registry by whatever imports it, and the two come apart the first time a command joins one and not
- * the other.
- *
- * Only properties are read.  The types a table shares are left alone - the payload a command takes, the
- * routing, the availability tiers - and so are its functions, which is what a table is.  Nothing is
- * autocorrected: a property something outside the file already reads cannot simply be made private, and the
- * fix is to name the commands' group on them and list that group from the registry.
+ * Callers must read command groups from the registry instead of importing exported lists from a table.
+ * Types and functions are unaffected.  Not autocorrected.
  */
 public class NoCommandTableExportRule :
 	Rule(

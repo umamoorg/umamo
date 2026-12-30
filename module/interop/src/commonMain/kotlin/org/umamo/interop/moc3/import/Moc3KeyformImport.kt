@@ -8,22 +8,18 @@ import org.umamo.runtime.model.ParameterId
 import kotlin.math.abs
 
 /*
- * The keyform grid seam, shared by every object kind the import builds: deformers, drawables, glues, and
- * parts all resolve a binding index into a grid the same way, and a second implementation of the stride
- * folding would put two objects on the same axes at different cell coordinates.
+ * Shared keyform-grid conversion helpers used by deformer, drawable, glue, and part imports.
  */
 
 /**
  * Builds a runtime keyform grid over [binding], one cell per grid index.
  *
- * A static object (a zero-axis binding) becomes a zero-axis single-cell grid, which the evaluator
- * resolves to a single full-weight corner - keeping the baked draw order/opacity that a null grid would
- * lose.
+ * A zero-axis binding becomes a single-cell grid so static draw order and opacity are preserved.
  *
  * @param Moc3ImportContext context The import's derived state, for the parameter id table.
  * @param KeyformBinding?   binding The object's keyform binding.
  * @param Function          formAt  The typed form payload at a grid index, or null to skip the cell.
- * @return KeyformGrid<TForm>? The grid, or null when there is no binding.
+ * @return KeyformGrid<TForm>? The grid, or null when [binding] is null.
  */
 internal fun <TForm : Any> gridOf(
 	context: Moc3ImportContext,
@@ -52,21 +48,13 @@ internal fun <TForm : Any> gridOf(
 }
 
 /**
- * The grid index of the default-pose cell of [binding]: per axis, the key nearest the driving
- * parameter's default value, stride-folded.
+ * Returns the stride-folded grid index whose keys are nearest each driving parameter's default.
  *
- * This cell's baked values serve as the editor's rest state (keyform-space base, static draw order); the
- * multilinear blend is base-independent in exact arithmetic, so the choice moves evaluated output by
- * rounding at most.  :runtime's `referenceCellOf` is the same rule over the model's own grid, the one the
- * CMO3 import takes its base from.
+ * Used as the editor's rest-state reference cell (matching `:runtime`'s `referenceCellOf`).
  *
- * Resolves the default by parameter INDEX, because an axis names its parameter positionally;
- * [Moc3ImportContext.defaultValueOf] is the same table keyed by the de-duplicated id, for the
- * blend-shape pass.
- *
- * @param Moc3ImportContext context The import's derived state, for the parameter defaults.
+ * @param Moc3ImportContext context The import's derived state, for parameter defaults.
  * @param KeyformBinding?   binding The object's keyform binding, or null for a static object.
- * @return Int The default-pose grid index (0 when static or axis data is degenerate).
+ * @return Int The default-pose grid index (0 when static or degenerate).
  */
 internal fun defaultCellIndexOf(
 	context: Moc3ImportContext,

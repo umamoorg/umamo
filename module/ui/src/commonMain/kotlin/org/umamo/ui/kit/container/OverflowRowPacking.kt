@@ -7,9 +7,7 @@ package org.umamo.ui.kit.container
 internal const val OVERFLOW_WIDTH_UNBOUNDED = Int.MAX_VALUE
 
 /**
- * What one declared slot is, from the packer's point of view.  The composable content is deliberately
- * absent - this file decides geometry only, so it stays a pure function the layout tests can drive
- * without a composition.
+ * What one declared slot is for the pure-geometry packer.
  */
 internal enum class OverflowSlotKind {
 	/** Collapses into the overflow dropdown when the strip runs out of room. */
@@ -28,8 +26,8 @@ internal enum class OverflowSlotKind {
  * @property OverflowSlotKind kind       How the slot behaves when width runs short.
  * @property Float            weight     The share of leftover width, for [OverflowSlotKind.Flexible] only.
  * @property Int              minWidthPx For a Collapsible slot, the narrowest it may be squeezed to before
- *   it collapses instead; for a Flexible gap, the separation it never closes below.  0 means a control is
- *   placed at its natural width or not at all, and a gap may close completely.
+ *                                       it collapses instead; for a Flexible gap, the separation it never closes below.  0 means a control is
+ *                                       placed at its natural width or not at all, and a gap may close completely.
  */
 internal data class OverflowSlotSpec(
 	val kind: OverflowSlotKind,
@@ -43,7 +41,7 @@ internal data class OverflowSlotSpec(
  * @property Int slotIndex The slot's index in the declared list.
  * @property Int xPx       The slot's left edge, relative to the strip.
  * @property Int widthPx   The slot's resolved width; for a Flexible gap, its floor plus its share of the
- *   leftover.
+ *                         leftover.
  */
 internal data class OverflowPlacement(
 	val slotIndex: Int,
@@ -55,9 +53,8 @@ internal data class OverflowPlacement(
  * The resolved strip: what is placed and where, what collapsed, and where the overflow chip goes.
  *
  * @property List placements           The placed slots in declaration order.
- * @property List collapsedSlotIndices The slots that did not fit, in declaration order - the dropdown's contents.
- * @property Int? overflowButtonXPx    The chip's left edge, or null when nothing collapsed (it is measured
- *   but not placed).
+ * @property List collapsedSlotIndices The slots that did not fit, in declaration order.
+ * @property Int? overflowButtonXPx    The chip's left edge, or null when nothing collapsed.
  * @property Int  contentWidthPx       The extent the strip actually occupies.
  */
 internal data class OverflowRowPacking(
@@ -70,24 +67,16 @@ internal data class OverflowRowPacking(
 /**
  * Decides which slots fit on the strip, at which x, and how wide each flexible gap resolves to.
  *
- * Widths are pulled through [slotWidthPx] rather than passed in so the caller can compose lazily: no
- * Collapsible slot past the collapse point is measured at all.  A slot measuring zero is dropped
- * entirely - no spacing, not collapsed, absent from the dropdown.
+ * Widths are pulled lazily via [slotWidthPx] so collapsible slots past the collapse point are skipped.
+ * Zero-width slots are dropped with no spacing and excluded from the dropdown.
  *
  * @param List     slots                   The declared slots, in declaration order.
  * @param Int      availableWidthPx        The strip's width; ignored for collapsing when [boundedWidth] is false.
- * @param Boolean  boundedWidth            Whether the strip has a real width.  When false nothing collapses and
- *   every flexible gap sits at its floor, since there is no leftover to share out.
+ * @param Boolean  boundedWidth            When false, nothing collapses and flexible gaps stay at their floor.
  * @param Int      spacingPx               The gap between two adjacent placed slots.
  * @param Int      overflowButtonWidthPx   The measured width of the trailing overflow chip.
- * @param Set      preCollapsedSlotIndices Collapsible slots an earlier pass already ruled out, collapsed
- *   again without being measured.  Deciding the FIRST slot that does not fit costs one measurement, so
- *   that slot is composed; feeding the verdict back lets the caller drop it on the next pass instead of
- *   leaving it composed-but-unplaced.  Empty re-evaluates every slot from scratch.
- * @param Function slotWidthPx             Reports one slot's width at a given maximum, on demand.  A slot
- *   declaring [OverflowSlotSpec.minWidthPx] can be asked twice with different bounds (once per walk) and
- *   again when a tail is costed, so the answer must be repeatable and side-effect free - an intrinsic
- *   width, never a measure(), which Compose allows once per slot per pass.
+ * @param Set      preCollapsedSlotIndices Collapsible slots ruled out by a previous pass, skipped without measuring.
+ * @param Function slotWidthPx             Reports one slot's repeatable, side-effect-free width at a given maximum.
  * @return OverflowRowPacking The resolved strip.
  */
 internal fun packOverflowRow(
@@ -99,19 +88,14 @@ internal fun packOverflowRow(
 	preCollapsedSlotIndices: Set<Int> = emptySet(),
 	slotWidthPx: (slotIndex: Int, maxWidthPx: Int) -> Int,
 ): OverflowRowPacking {
-	// Pinned slots are always placed, so a pinned slot LATER in the strip still has to be reserved for
-	// before an earlier collapsible one is admitted.  Measuring them up front is what makes that
-	// reservation possible without measuring the collapsible tail.
+	// Measure pinned slots up front so earlier collapsible slots reserve space for them.
 	val pinnedWidths = HashMap<Int, Int>(slots.size)
 	slots.forEachIndexed { slotIndex, slot ->
 		if (slot.kind == OverflowSlotKind.Pinned) {
 			pinnedWidths[slotIndex] = slotWidthPx(slotIndex, OVERFLOW_WIDTH_UNBOUNDED)
 		}
 	}
-	// What every slot from here on is already owed: a pinned slot's measured width (it is always placed),
-	// and a flexible gap's floor (it never closes below it).  Charged against each admission so an earlier
-	// control cannot take room its successors have a claim on.  One spacing per pinned slot over-reserves
-	// by at most a single gap - an exact figure would need the placed set, which is what this decides.
+	// Suffix width owed to later pinned slots (with one gap each) and flexible gap floors.
 	val reservedWidthAfter = IntArray(slots.size + 1)
 
 	for (slotIndex in slots.indices.reversed()) {
@@ -126,12 +110,7 @@ internal fun packOverflowRow(
 		reservedWidthAfter[slotIndex] = reservedWidthAfter[slotIndex + 1] + ownReserve
 	}
 
-	// Walked twice at most.  The first walk reserves NOTHING for the overflow chip, because a strip whose
-	// controls all fit shows no chip and must not be charged for one - reserving unconditionally would collapse
-	// the last control roughly a chip early, with visible slack still in the flexible gaps.  If that walk
-	// collapses nothing, it is the answer.  If it collapses something, the chip is needed for certain, so
-	// the second walk charges for it; that can only push MORE out, never bring the set back to "everything
-	// fits", so the two walks cannot disagree about whether a chip exists and the strip cannot oscillate.
+	// Walk without reserving chip width first; only re-walk with the chip reserve if something collapsed.
 	val withoutChip = walkStrip(slots, availableWidthPx, boundedWidth, spacingPx, 0, preCollapsedSlotIndices, reservedWidthAfter, pinnedWidths, slotWidthPx)
 	val walk =
 		if (withoutChip.collapsedSlotIndices.isEmpty() || overflowButtonWidthPx == 0) {
@@ -225,7 +204,7 @@ private class StripWalk(
  * @param Int      reservedForChipPx       Width held back for the trailing overflow chip.
  * @param Set      preCollapsedSlotIndices Collapsible slots an earlier pass already ruled out.
  * @param IntArray reservedWidthAfter      Width already owed at or after each index - pinned slots' widths
- *   and flexible gaps' floors - so an earlier control cannot take room its successors have a claim on.
+ *                                         and flexible gaps' floors - so an earlier control cannot take room its successors have a claim on.
  * @param Map      pinnedWidths            The pinned slots' already-measured widths.
  * @param Function slotWidthPx             Measures one slot at a given maximum width.
  * @return StripWalk What was placed, what collapsed, and how much width it took.
@@ -252,9 +231,7 @@ private fun walkStrip(
 
 	slots.forEachIndexed { slotIndex, slot ->
 		if (slot.kind == OverflowSlotKind.Flexible) {
-			// Placed at its floor, not at zero: the floor is the gap's guaranteed separation, so it has to be
-			// spent here where it counts against what the controls beside it may take.  Any leftover is added
-			// on top afterwards.  A zero-floor gap spends nothing here.
+			// Reserve the gap's floor during the walk; leftover width is added afterwards.
 			placedIndices.add(slotIndex)
 			placedWidths.add(slot.minWidthPx)
 			usedPx += slot.minWidthPx
@@ -264,9 +241,7 @@ private fun walkStrip(
 			return@forEachIndexed
 		}
 
-		// Past the collapse point no further COLLAPSIBLE slot is even measured: composing a control only to
-		// hide it is the cost this packer exists to avoid.  A pinned slot still goes through - the latch
-		// governs what may be dropped, and a pinned slot may not.
+		// Skip measuring further collapsible slots past the collapse point; pinned slots still proceed.
 		if (slot.kind == OverflowSlotKind.Collapsible && (collapsing || slotIndex in preCollapsedSlotIndices)) {
 			collapsing = true
 			collapsedSlotIndices.add(slotIndex)
@@ -291,11 +266,7 @@ private fun walkStrip(
 			return@forEachIndexed
 		}
 
-		// A compressible slot is offered the room left AFTER the controls behind it, so it gives up width to
-		// keep them on the strip rather than taking its natural width and pushing them into the dropdown - a
-		// search box narrowing is a far better trade than a filter chip vanishing.  It never yields below its
-		// own floor; past that the tail collapses as usual.  Costing the tail means measuring it early, which
-		// is the one place this packer gives up laziness - bounded by the handful of controls a strip carries.
+		// Let compressible slots shrink to make room for trailing non-compressible controls, down to minWidthPx.
 		val measureMaxPx =
 			if (compressible) {
 				maxOf(slot.minWidthPx, roomPx - collapsibleTailWidthPx(slots, slotIndex, spacingPx, preCollapsedSlotIndices, slotWidthPx))
@@ -401,8 +372,7 @@ private fun distributeFlexibleWidths(
 	flexiblePositions.forEachIndexed { flexibleIndex, position ->
 		val exact = leftoverPx * slots[placedIndices[position]].weight / totalWeight
 		val whole = exact.toInt()
-		// Added to the floor the walk already spent, not written over it - the leftover is what is free
-		// BEYOND the floors, so overwriting would hand the floor's own pixels out a second time.
+		// Add to the floor reserved during the walk; leftover is space beyond the floors.
 		placedWidths[position] = placedWidths[position] + whole
 		fractions[flexibleIndex] = exact - whole
 		assignedPx += whole

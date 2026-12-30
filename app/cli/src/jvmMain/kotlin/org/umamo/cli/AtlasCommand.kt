@@ -15,19 +15,15 @@ import org.umamo.format.raster.RasterImage
 import java.io.File
 
 /*
- * The atlas subcommand: pack a source artwork document's layers into texture atlas pages.
- *
- * The packer's standalone proof and inspection surface, beside the editor's own Repack Atlas command
- * (document.repackAtlas): it writes the pages, reports every placement, and checks each packed tile
- * back out of the page it landed on before claiming success.
+ * The atlas subcommand: packs a source artwork document's layers into texture atlas pages, writes
+ * the placement report, and verifies each packed tile back out of its page.
  */
 
 /**
  * Runs `atlas <file> [<directory>] [options]`.
  *
- * Output lands in a NEW subdirectory named after the input, created under the given directory
- * (default: the input file's own directory), matching how `extract` keeps its output from mixing
- * into a folder that already holds other files.
+ * Output lands in a new subdirectory named after the input under the given directory (default: the
+ * input file's directory).
  *
  * @param List arguments The subcommand's arguments.
  * @return Int The exit code; 1 when a packed tile fails to read back out of its page.
@@ -187,9 +183,6 @@ private fun writeReport(
 /**
  * Prints the skip tally to stderr, grouped by reason.
  *
- * A page that looks right while several layers quietly went missing is this stage's characteristic
- * failure, so the skips are reported every run rather than only living in the written report.
- *
  * @param AtlasPackResult result The packing outcome.
  */
 private fun reportSkips(result: AtlasPackResult) {
@@ -205,10 +198,7 @@ private fun reportSkips(result: AtlasPackResult) {
 /**
  * Reads every packed tile back out of its page and compares it to the source pixels.
  *
- * This is the command's reason to exist: the atlas is a repackable indirection over the source art,
- * so a page that does not reproduce the art it was built from is worthless however good it looks.
- * The page-coordinate mapping ([pagePixelOf]) is written out in this file rather than shared with the
- * packer, so a wrong rotation convention cannot agree with itself.
+ * Uses [pagePixelOf] independently of the packer so a rotation-convention mismatch cannot cancel out.
  *
  * @param List            items  The tiles that were packed.
  * @param AtlasPackResult result The packing outcome.
@@ -254,9 +244,8 @@ private fun verifyTiles(items: List<AtlasPackItem>, result: AtlasPackResult): Li
 }
 
 /**
- * The page pixel a trimmed tile's pixel lands on under its placement, independent of the packer's
- * own composition so the two can disagree; one copy serves both the byte check and the preview so
- * those two cannot.
+ * Maps a trimmed tile pixel to its page pixel under [placement], shared between verification and
+ * preview and kept independent of the packer's own blit.
  *
  * @param AtlasPackPlacement placement Where the tile sits on its page.
  * @param Int                tileX     The pixel's x within the trim.
@@ -271,12 +260,9 @@ private fun pagePixelOf(placement: AtlasPackPlacement, tileX: Int, tileY: Int): 
 	}
 
 /**
- * Composites the packed layers back onto a canvas-sized image, sampling from the PAGES.
+ * Composites the packed layers back onto a canvas-sized image by sampling from the packed pages.
  *
- * The byte check proves the pages carry the right pixels; this is what a human looks at to see that
- * the placements also mean the right thing.  Blend modes and layer opacity are ignored - it is a
- * source-over stack, not a compositor - so a document leaning on them will not match its own
- * application's render, which is expected rather than a packing fault.
+ * Uses plain source-over, ignoring blend modes and layer opacity.
  *
  * @param SourceArt       art             The source document, for canvas size and layer positions.
  * @param List            layers          The layers that were offered to the packer, parallel to [items].

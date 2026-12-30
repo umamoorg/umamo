@@ -11,12 +11,7 @@ import kotlin.test.Test
 import kotlin.test.assertTrue
 
 /**
- * The source-artwork display plan on real documents: how many drawables it maps, and how many it
- * leaves on the atlas.
- *
- * The renderer engages the mode only when EVERY layer the plan maps is resident, so a plan that maps
- * nothing leaves the whole puppet on its atlas - silently, because that is also what a document with
- * no artwork looks like.  This is the measurement that tells those two apart.
+ * Verifies that [buildLayerDrawPlan] maps and decodes source artwork layers on corpus CMO3 models.
  */
 class SourceLayerPlanCorpusTest {
 	private fun corpusFiles(): List<File> =
@@ -48,9 +43,8 @@ class SourceLayerPlanCorpusTest {
 			val plan = buildLayerDrawPlan(puppet)
 			val meshed = puppet.drawables.count { drawable -> drawable.mesh != null }
 			mappedTotal += plan.drawsByDrawableId.size
-			// The delivery half, assembled exactly as the document loader does it: the renderer engages
-			// only when EVERY mapped layer decodes, so a plan that maps everything and decodes nothing
-			// leaves the whole puppet on its atlas - and looks identical to having no artwork at all.
+			// Assemble rasters the same way the document loader does; the renderer engages source-layer
+			// mode only when every mapped layer decodes.
 			val model = Cmo3.read(file)
 			val tileResources = cmo3AtlasIngest(root).imageResourceByTile
 			val rasters = SourceArtRasters.fromPng { tileId -> tileResources[tileId]?.let(model::extractLayerPng) }

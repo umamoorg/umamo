@@ -13,9 +13,8 @@ import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 /**
- * The CMO3 import over every skinning chain of the corpus, asked to lift: each chain merges into one skinned
- * drawable, as its hidden original wherever that original still matches its segments, and what the puppet holds
- * beside the chains is left as it was.  Not asked, the import gives the file as it stores it.
+ * Corpus tests for `liftSkinning` during CMO3 import, verifying chain merging, id choice, and isolation from
+ * unchained puppet data.
  *
  * Corpus-gated: skips when `cmo3.probe` lists no skinned sample.
  */
@@ -171,7 +170,7 @@ class SkinLiftCorpusTest {
 	/**
 	 * The corpus files that hold a skinning chain.
 	 *
-	 * @return List The files; the test is skipped when there are none.
+	 * @return List<File> The files; skips the test when empty.
 	 */
 	private fun skinnedSamples(): List<File> {
 		val skinnedNames = SkinningCorpus.skinnedFiles.mapTo(HashSet()) { file -> file.name }

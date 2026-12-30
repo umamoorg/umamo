@@ -16,10 +16,10 @@ sealed interface CopiedFrom {
 	 * A different document; object ids are unrelated except for parameters, whose ids carry meaning across puppets.
 	 *
 	 * @property PuppetModel        opened              Target document as opened.  Pasted objects avoid its ids (even
-	 *   deleted ones) so export patching does not overwrite existing entries.
+	 *                                                  deleted ones) so export patching does not overwrite existing entries.
 	 * @property Map                art                 Pixel metadata for each copied tile, keyed by its source id.
 	 * @property Set<ParameterId>   claimedParameterIds Parameter ids already reserved by the session and unavailable for
-	 *   newly generated parameters.
+	 *                                                  newly generated parameters.
 	 * @property MatchingParameters matchingParameters  How to handle parameters that exist in both documents.
 	 */
 	class AnotherDocument(
@@ -34,7 +34,7 @@ sealed interface CopiedFrom {
  * Pixel metadata for a tile copied from another document.
  *
  * @property AtlasTileId pastedId    Content-derived tile id assigned on import; matches an existing tile only if
- *   identical art was already pasted.
+ *                                   identical art was already pasted.
  * @property String      contentHash Hash of the tile pixels, matching [ArtSourceLayer.contentHash].
  */
 class CopiedTile(

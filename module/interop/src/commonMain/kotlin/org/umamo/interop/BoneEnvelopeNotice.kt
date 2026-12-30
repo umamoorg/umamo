@@ -3,11 +3,11 @@ package org.umamo.interop
 import org.umamo.runtime.model.Deformer
 
 /**
- * The one notice an export raises for the bones with an envelope of their own, which no format but UMA holds, or null
- * when none of [bones] has one.  Weights already worked out from an envelope are the skin's and are written as they are.
+ * Returns a document-level notice for bones with custom envelopes (UMA-only), or null if none have one.
+ * Baked weights from an envelope belong to the skin and are exported as-is.
  *
  * @param Iterable<Deformer.Rotation> bones The exported bones, in document order.
- * @return ExportNotice? The document-level notice naming the bones, or null.
+ * @return ExportNotice? The notice naming the affected bones, or null.
  */
 internal fun boneEnvelopesDroppedNotice(bones: Iterable<Deformer.Rotation>): ExportNotice? {
 	val boneNames = bones.filter { bone -> bone.envelope != null }.map { bone -> bone.name }

@@ -9,10 +9,8 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 
 /**
- * orient2d and incircle against an exact oracle on arbitrary doubles: `BigDecimal(double)` converts
- * without rounding and BigDecimal adds and multiplies exactly, so the determinant's sign is known.
- * JVM-only because commonMain has no arbitrary-precision type; the commonTest suite covers the
- * native side with oracles that need none.
+ * Tests orient2d and incircle against an exact BigDecimal oracle.  JVM-only because commonMain has no
+ * arbitrary-precision type.
  */
 class PredicateExactOracleTest {
 	@Test

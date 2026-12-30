@@ -3,65 +3,28 @@ package org.umamo.render
 import org.umamo.runtime.model.DeformerId
 
 /**
- * What one frame draws over and around the scene beyond its [FrameBackdrop]: the grid lines, the
- * world-origin axes, and the mesh overlay and the deformers - warp lattices and bones - the renderer holds.
- * A value per frame rather than renderer state, because the editor's areas differ in what they show while
- * sharing one renderer: two viewports of one document can hide different overlays, and a frame must draw
- * what ITS area asks for.
+ * Per-frame overlay visibility and styling options for a viewport sharing a renderer with other areas.
+ * Underlying GPU buffers stay shared and renderer-wide; hiding an overlay skips drawing it without
+ * releasing or deferring buffer updates.
  *
- * The data behind each stays shared and renderer-wide.  Grid lines off keeps the grid pass (the opaque
- * fill that clears the frame) and paints its lines in the background color, so a UV scene's surround and
- * page frame stay; the mesh overlay's device buffers are brought to the held overlay whether or not a
- * frame draws it, so an area that hides it costs the next area that shows it no upload.
- *
- * @property Boolean     gridLines         Whether the grid's major and minor lines draw; false paints the flat
- *   background in their place.
- * @property Boolean     axes              Whether the world-origin axis lines draw after the grid.  Off by default,
- *   so a headless render stays line-free; the editor's areas ask for them.
- * @property Boolean     meshOverlay       Whether the mesh overlay the renderer holds is drawn this frame.
- * @property Boolean     wireframe         Whether the wireframe draws this frame: an Object-mode wireframe overlay
- *   whole, its deform capture pass included, and the meshes outside the edit that an Edit overlay carries
- *   as plain wireframes.  The Edit cage itself draws under [meshOverlay] alone.  True by default, as
- *   [meshOverlay] is: a headless render draws what the renderer holds, and the editor's areas say otherwise.
- * @property Boolean     selectionTint     Whether the selected and active drawables draw tinted this frame.  Off,
- *   the frame draws the art as a capture does, with no selection at all, while the renderer's selection
- *   stays what it is for the next area that tints.
- * @property Float       wireframeOpacity  The alpha scale, 0 to 1, of the mesh overlay drawn outside an edit: an
- *   Object-mode wireframe whole, an Edit overlay's plain wireframe meshes, and a UV scene's islands, each
- *   drawn at its palette alpha times this.  The Edit cage keeps the palette.  At 0 none of it draws.
- * @property Boolean     wireframeCulling  Whether the wireframe's edges are left out under art drawn in front of
- *   their own drawable, so a posed model shows which mesh parts are covered: a frame that draws a
- *   wireframe with this on first writes the draw order into a side target, which the edges read.  The
- *   Edit cage is never culled.  True by default, as [wireframe] is.
- * @property Boolean     allLattices       Whether the idle warp lattices draw this frame: every warp the renderer's
- *   deformer overlay lists beyond the selected and active ones, which draw whenever [meshOverlay] does.  The
- *   2D viewport's warp deformers toggle.  True by default, as [meshOverlay] is: a headless render draws what the
- *   renderer holds, and the editor's areas say otherwise.
- * @property DeformerId? hoveredDeformer   The deformer whose lattice or bone the pointer is over in this frame's area,
- *   which draws in the palette's hover color whatever its role, over the others of its role, so the area shows
- *   what a click there takes.  Null for none, as in every headless render.  Transient view state: the area's
- *   pointer sets it, and nothing saves it.
- * @property Float       deformerOpacity   The alpha scale, 0 to 1, of the lattices and bones drawn over the art, each at its
- *   role's palette alpha times this: the 2D viewport's deformer Opacity.  The hovered deformer keeps its hover color
- *   whole, and the Edit cage keeps the palette.  At 0 no deformer draws, and so none picks
- *   ([org.umamo.render.puppet.latticeRolesDrawnIn], [org.umamo.render.puppet.boneRolesDrawnIn]).
- * @property Boolean     dimBackFacing     Whether the Edit cage's back-facing primitives (a lattice folded round behind itself)
- *   draw at [backFacingOpacity]; off, they draw as the rest do.  The cage is one for every area, so it always marks
- *   them and each frame decides.  True by default, as the editor's areas default it.
- * @property Float       backFacingOpacity The alpha scale, 0 to 1, of the Edit cage's back-facing primitives in a frame that
- *   dims them: the 2D viewport's back-facing Opacity.  At 0 they draw nothing.
- * @property Boolean     allBones          Whether the idle bones draw this frame: every bone the renderer's deformer overlay lists
- *   beyond the selected and active ones, which draw whenever [meshOverlay] does.  The 2D viewport's bones toggle,
- *   and true by default for the reason [allLattices] is.
- * @property Boolean     boneEnvelopes     Whether the envelopes the renderer's deformer overlay lists draw this frame, those of
- *   bones over the art faded by [deformerOpacity].  One whose sizes are being changed draws either way.
- * @property Boolean     weights           Whether the Edit cage fills each mesh's vertex weight ramp under the cage.
- *   A mesh with no weights draws none; true by default for headless renders.
- * @property Float       weightOpacity     The alpha of the weight fill, 0 to 1.
- * @property ZeroWeights zeroWeights       Which weight-0 vertices use the palette's zero color instead of the ramp's lowest.
- * @property Boolean     weightWarnings    Whether the Edit cage's warnings draw, in the palette's warning color: a ring around
- *   each marked vertex, and a fill over each marked triangle.  A mesh with none marked draws none; true by default for
- *   headless renders.
+ * @property Boolean     gridLines         Whether the grid's major and minor lines draw.
+ * @property Boolean     axes              Whether the world-origin axis lines draw after the grid.
+ * @property Boolean     meshOverlay       Whether the mesh overlay draws this frame.
+ * @property Boolean     wireframe         Whether non-Edit wireframes (Object overlay, plain Edit meshes) draw.
+ * @property Boolean     selectionTint     Whether selected and active drawables draw tinted.
+ * @property Float       wireframeOpacity  Alpha scale (0..1) for non-Edit wireframes and UV islands.
+ * @property Boolean     wireframeCulling  Whether wireframe edges are occluded by front drawables (Edit cage is never culled).
+ * @property Boolean     allLattices       Whether idle warp lattices draw alongside selected and active ones.
+ * @property DeformerId? hoveredDeformer   Transient hovered deformer drawn in the hover color.
+ * @property Float       deformerOpacity   Alpha scale (0..1) for deformer lattices and bones.
+ * @property Boolean     dimBackFacing     Whether back-facing Edit cage primitives draw at [backFacingOpacity].
+ * @property Float       backFacingOpacity Alpha scale (0..1) for back-facing Edit cage primitives.
+ * @property Boolean     allBones          Whether idle bones draw alongside selected and active ones.
+ * @property Boolean     boneEnvelopes     Whether bone envelopes draw.
+ * @property Boolean     weights           Whether the Edit cage renders vertex weight ramps.
+ * @property Float       weightOpacity     Alpha of the weight fill (0..1).
+ * @property ZeroWeights zeroWeights       Which weight-0 vertices use the palette's zero color.
+ * @property Boolean     weightWarnings    Whether Edit cage warning rings and face fills draw.
  */
 data class FrameOverlays(
 	val gridLines: Boolean = true,

@@ -41,8 +41,7 @@ import org.umamo.ui.viewport.viewport2d.EditOwnerGeometry
 import org.umamo.ui.viewport.viewport2d.editOwnerGeometries
 
 /**
- * The move the panel's writes drive, captured at the first write and kept for the selection and geometry it was built
- * from: every frame of a scrub drives the same capture, and a commit changes the model, which brings a fresh one.
+ * Lazily captures the median move on first write and reuses it across a scrub's frames until commit.
  *
  * @param MeshSelection           selection The mesh selection whose covered vertices the move captures.
  * @param List<EditOwnerGeometry> edit      Every owner in the edit, as the panel captured it.
@@ -67,10 +66,7 @@ private class MedianWrites(
 }
 
 /**
- * A median scrub's moved lattices and bones, carried to the 2D viewport while the scrub is in flight: at rest their
- * moved points go to the cage alone, since shaping a rest lattice or a bone holds the art still; at the pose a
- * lattice's pending forms go to the cage and the renderer, since the art follows.  The scrub's end puts both back on
- * what is committed.
+ * Previews moved lattices and bones in the viewport during a median scrub, forwarding posed lattice forms to the renderer.
  *
  * @param LiveMeshPreview? livePreview The window's live mesh preview, or null outside a shell.
  * @param Function         renderSync  The render-sync handle, read when used, or null outside a renderer.
@@ -188,7 +184,7 @@ internal fun EditMedianPanel(context: SidebarContext) {
 	}
 
 	val depth = median.depth
-	// Only a lattice's points carry depth, measured from the art plane rather than the world axes.
+	// Only lattice points carry depth, measured from the art plane.
 	val depthRows: List<@Composable (StackPosition) -> Unit> =
 		if (depth == null) {
 			emptyList()

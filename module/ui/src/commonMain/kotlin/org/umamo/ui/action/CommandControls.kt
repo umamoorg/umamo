@@ -20,24 +20,15 @@ import org.umamo.ui.kit.stackPositionOf
 import org.umamo.ui.theme.UmamoIcon
 
 /*
- * The buttons that stand for one command.  A button built here holds nothing of its own: it runs its command through
- * the registry, wears the command's glyph or title, is lit while the command is the one in effect, and is grayed
- * exactly when the command does not apply - so the button, the menu row, the palette, and the key cannot come to
- * disagree about what the operation is or when it can run.
- *
- * Whether a command applies, and whether it is in effect, are live queries the snapshot system cannot see.  Each
- * button reads them every time its caller recomposes, and is never skipped for having the same command as last
- * time, so the caller is what observes whatever those queries read ([ObserveForCommands]).
+ * Compose buttons bound to a single command in the registry.  Availability and active state are live queries not
+ * tracked by Compose snapshots, so buttons are non-skippable and callers subscribe via [ObserveForCommands].
  */
 
 /**
- * Names what the commands behind a control read, so the calling composition recomposes when any of it changes.
+ * Subscribes the calling composition to state read by a command control's availability or active-state query.
+ * The passed [values] are intentionally unused.
  *
- * A control showing whether a command applies, or is in effect, reads the state that depends on here - a session
- * flow's value, the model - and that read, made in the caller's scope as the arguments are evaluated, is what
- * subscribes the caller.  The values themselves are not used.
- *
- * @param Any? values What was read.
+ * @param Any? values The state values read to establish snapshot subscription.
  */
 @Composable
 @Suppress("UNUSED_PARAMETER")
@@ -45,12 +36,8 @@ internal fun ObserveForCommands(vararg values: Any?) {
 }
 
 /**
- * A text button that runs one command: labeled by the command's title and enabled exactly when the command applies,
- * so the chord, the palette, and this button run the same thing over the same selection.  Draws nothing while the
- * command is not registered.
- *
- * When [underHeading] is true, the button uses [rowLabelText] instead of [titleText], matching a menu row under
- * the same family heading.
+ * A text button bound to [commandId], enabled when the command is available.  Draws nothing if unregistered.
+ * When [underHeading] is true, uses [rowLabelText] instead of [titleText].
  *
  * @param String        commandId     The command.
  * @param Modifier      modifier      The layout modifier.
@@ -112,9 +99,9 @@ internal fun CommandButtonRow(commandIds: List<String>, modifier: Modifier = Mod
  * @param DpSize               size        The button's box.
  * @param Dp                   glyphSize   The drawn glyph size.
  * @param UmamoIcon?           icon        The glyph to wear in place of the command's, for a button whose face also says something
- *   the command does not know; null for the command's own.
+ *                                         the command does not know; null for the command's own.
  * @param String?              description The accessible label and hover text in place of the command's title, for a button
- *   whose hover text explains more than a title can; null for the title.
+ *                                         whose hover text explains more than a title can; null for the title.
  * @param Function             around      Runs the dispatch it is handed, for a button that has to do something of its own around it.
  */
 @Composable
@@ -134,19 +121,16 @@ internal fun CommandIconButton(
 }
 
 /**
- * An icon button that runs [command]: the command's glyph, its title as the accessible label and hover text, lit
- * while the command is the one in effect, and grayed when it does not apply.  The title, not the label the command
- * goes by under its family's heading: a button stands with no heading over it.  Draws nothing for a command with no
- * glyph to wear.
+ * An icon button bound to [command].  Draws nothing if the command has no glyph and [icon] is null.
  *
  * @param Command              command     The command.
  * @param Modifier             modifier    The layout modifier.
  * @param IconButtonAppearance appearance  Flat glyph, or a filled chip.
  * @param DpSize               size        The button's box.
  * @param Dp                   glyphSize   The drawn glyph size.
- * @param UmamoIcon?           icon        The glyph to wear in place of the command's; null for the command's own.
- * @param String?              description The accessible label and hover text in place of the command's title; null for the title.
- * @param Function             around      Runs the dispatch it is handed, for a button that has to do something of its own around it.
+ * @param UmamoIcon?           icon        Override glyph; null uses the command's own.
+ * @param String?              description Override accessible label and tooltip; null uses the command's title.
+ * @param Function             around      Wraps dispatch when the caller needs surrounding setup or teardown.
  */
 @Composable
 @NonSkippableComposable

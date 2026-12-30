@@ -4,8 +4,8 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 
 /**
- * Pins the strip diff: a restricted feature is reported only when the document actually uses it,
- * latent state never counts, and a supporting target reports nothing.
+ * Tests [PuppetModel.unsupportedFeaturesInUse]: only actively used features are reported,
+ * latent state is ignored, and supporting targets report nothing.
  */
 class RuntimeFeatureScanTest {
 	private val drawableId = DrawableId("drawable")
@@ -95,7 +95,7 @@ class RuntimeFeatureScanTest {
 
 	@Test
 	fun latentCompositeDoesNotCount() {
-		// A PassThrough part with stored composite settings is invisible to the runtime - not "in use".
+		// PassThrough parts ignore stored composite settings at runtime.
 		val latent =
 			model(
 				parts =
@@ -197,8 +197,8 @@ class RuntimeFeatureScanTest {
 
 	@Test
 	fun partMasksAreNotAFeature() {
-		// Part-typed composite masks decompose to drawable ids at the CMO3/MOC3 boundary, so their use
-		// is never reported under any target - only the offscreen composite itself is a 5.3 feature.
+		// Part-typed composite masks decompose to drawable ids at the CMO3/MOC3 boundary,
+		// so only the offscreen composite itself is a 5.3 feature.
 		val partMasked =
 			model(
 				parts =

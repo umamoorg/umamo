@@ -8,9 +8,8 @@ import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 /**
- * Pins the ZIP writer's byte layout - the parts other code relies on without reading the archive back:
- * the fixed mimetype offset, byte-reproducible output, and when Zip64 records appear.  In commonTest, so
- * the layout compiles for Kotlin/Native.
+ * Pins [ZipWriter]'s byte layout: fixed mimetype offset, deterministic output for a given stamp,
+ * and Zip64 record thresholds.
  */
 class ZipWriterTest {
 	private val mimetype = "application/vnd.umamo.uma+zip".encodeToByteArray()
@@ -139,8 +138,8 @@ class ZipWriterTest {
 	}
 
 	/**
-	 * A raw copy of an encrypted entry whose source used a data descriptor keeps the flag, its source's timestamp, and
-	 * the descriptor, which traditional decryption checks against; an unencrypted one is written like any other entry.
+	 * Raw-copying an encrypted entry with a data descriptor preserves its flags, timestamp, and
+	 * descriptor; unencrypted entries are rewritten normally.
 	 */
 	@Test
 	fun rawCopyKeepsWhatDecryptionChecks() {
@@ -197,10 +196,7 @@ class ZipWriterTest {
 		assertEquals(51, readU16Le(copied, localHeaderOffset(copied, 0) + 4), "and so does the local header")
 	}
 
-	/**
-	 * An entry the writer refuses leaves nothing behind: its name is still free, so the refusal a retry meets is the
-	 * one it earned.
-	 */
+	/** A refused entry does not reserve its name. */
 	@Test
 	fun aRefusedEntryLeavesTheNameFree() {
 		val writer = ZipWriter(TEST_DOS_DATE_TIME)

@@ -5,12 +5,8 @@ import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 /**
- * Pins the way in each file kind declares, because the answer decides what a file DOES to the editor: a
- * document replaces the open one, artwork is added to it, and a sidecar is never handed over on its own.
- * Getting a role wrong would make a dropped PSD discard a rig, or a dropped `.uma` land as source art.
- *
- * Listed exhaustively rather than sampled: the table is the specification, so a kind added without a
- * considered role fails here instead of quietly inheriting one.
+ * Pins every [FileKind]'s role exhaustively so a newly added kind must declare whether it opens as
+ * a document, adds as artwork, or stays a sidecar.
  */
 class FileKindTest {
 	@Test
@@ -29,10 +25,7 @@ class FileKindTest {
 		assertEquals(FileRole.Artwork, FileKind.Tiff.role)
 	}
 
-	/**
-	 * Only the two formats written under a second extension declare one, and an alias is never the same
-	 * string as some kind's primary extension - one name must resolve to one format.
-	 */
+	/** Only JPEG and TIFF declare extension aliases, without colliding with primary extensions. */
 	@Test
 	fun onlyTheFormatsWithASecondNameDeclareAliases() {
 		assertEquals(listOf("jpeg"), FileKind.Jpeg.extensionAliases)

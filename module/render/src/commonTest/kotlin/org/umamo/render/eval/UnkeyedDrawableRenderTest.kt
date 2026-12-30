@@ -19,16 +19,8 @@ import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 
 /**
- * Pins that an UNKEYED drawable renders at its rest mesh instead of vanishing, and that this stays
- * distinguishable from the genuinely hidden case.
- *
- * Keyform authoring makes "unkeyed" a normal state - a drawable that has never been bound to a parameter,
- * or one whose last axis was just removed - so a drawable with no grid has to be visible or the rigger
- * cannot see the thing they are about to key.  Before this, preparePose skipped any drawable with a null
- * grid outright and the renderer never even uploaded it.
- *
- * The two null-ish states are opposites and must not collapse into one: NO GRID means render at rest,
- * while a keyed grid whose pose falls outside its key range means hide.
+ * Verifies that an unkeyed drawable (null geometry grid) renders at its rest mesh, while a keyed
+ * drawable whose pose falls outside its key range remains hidden.
  */
 class UnkeyedDrawableRenderTest {
 	private val paramA = ParameterId("A")
@@ -65,11 +57,7 @@ class UnkeyedDrawableRenderTest {
 		assertEquals(DEFAULT_DRAW_ORDER.toFloat(), geometry.drawOrder[drawableId])
 	}
 
-	/**
-	 * A KEYED drawable whose pose is outside its key range is still hidden.  This is the case that must not
-	 * be confused with the one above - out of range is a deliberate authoring device (the toggle-part
-	 * pattern), and turning it into "render at rest" would make hidden art reappear.
-	 */
+	/** A keyed drawable whose pose is outside its key range remains hidden (the toggle-part pattern). */
 	@Test
 	fun anOutOfRangeKeyedDrawableStaysHidden() {
 		val grid =

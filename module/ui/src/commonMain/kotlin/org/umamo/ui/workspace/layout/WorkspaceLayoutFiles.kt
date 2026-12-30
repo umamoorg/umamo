@@ -20,7 +20,7 @@ import org.umamo.ui.action.CommandRegistry
  * @property CoroutineScope  scope               The scope the dialogs and the file IO run in.
  * @property CommandRegistry commandRegistry     The registry an imported layout or workspace is applied through.
  * @property Function        commitPendingLayout Writes the live layout to settings now if the debounce has yet
- *   to; the owner of that debounce supplies it, and keeps its own rules (nothing is written mid-drag).
+ *                                               to; the owner of that debounce supplies it, and keeps its own rules (nothing is written mid-drag).
  */
 internal class WorkspaceLayoutFiles(
 	private val settings: Settings,

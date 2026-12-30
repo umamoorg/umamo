@@ -39,8 +39,8 @@ fun Deformer.Rotation.scaledEnvelope(operator: MeshOperatorKind, pointIndices: S
 }
 
 /**
- * One size by a factor.  A size of none has nothing to scale, so it grows from none by the default size instead, or a
- * drag that once took it there could never bring it back.
+ * Scales a single envelope size by [factor].  A zero size grows from [defaultSize] so a collapsed envelope remains
+ * recoverable by dragging.
  *
  * @param Float size        The size.
  * @param Float defaultSize The size it has by default.

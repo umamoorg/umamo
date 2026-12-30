@@ -9,12 +9,7 @@ import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 
 /**
- * Pins the UV editor's frame conversions - the two ends of an edit, reading a stored coordinate to
- * show it and writing an authored one back - plus the commit discipline that keeps a vertex the user
- * never moved bit-identical to what the document stores.
- *
- * The page-view frame is the load-bearing case for "changed nothing": it must be exactly the bare
- * texel mapping in UvDisplayMapping.kt, or every page-view edit shifts.
+ * Verifies UV editor frame conversions and that commits leave unmoved vertices bit-identical.
  */
 class UvEditFrameTest {
 	private fun packedBinding(
@@ -35,7 +30,7 @@ class UvEditFrameTest {
 	@Test
 	fun pageFrameIsTheStoredFrame() {
 		val frame = atlasPageEditFrame(pageWidth = 64, pageHeight = 32)
-		assertTrue(frame.isStoredFrame, "the page display IS the stored frame")
+		assertTrue(frame.isStoredFrame, "the page display is the stored frame")
 		val (u, v) = frame.storedUvAt(16f, 16f)
 		assertEquals(displayToUvU(16f, 64), u, 0f, "u matches the bare display mapping exactly")
 		assertEquals(displayToUvV(16f, 32), v, 0f, "v matches the bare display mapping exactly")
@@ -66,7 +61,7 @@ class UvEditFrameTest {
 		val unpacked = DrawableLayerBinding("layer", placement = null, pageWidth = 0, pageHeight = 0)
 		val frame = sourceLayerEditFrame(unpacked, 64, 32)
 		assertNotNull(frame, "an unpacked binding still yields a frame")
-		assertTrue(frame.isStoredFrame, "with no placement the art IS the stored frame")
+		assertTrue(frame.isStoredFrame, "with no placement the art is the stored frame")
 		assertEquals(64, frame.displayWidth, "sized by the layer")
 		assertEquals(null, frame.asUvFrame(), "and carries no normalized conversion")
 	}
@@ -79,9 +74,8 @@ class UvEditFrameTest {
 	}
 
 	/**
-	 * The commit discipline's load-bearing guarantee, over both frames: a commit leaves every vertex the
-	 * operation did not move bit-identical.  Converting whole arrays instead would mark untouched meshes
-	 * as edited, warning the user on CMO3 export about mappings they never authored.
+	 * A commit leaves every vertex the operation did not move bit-identical in both frames, so
+	 * untouched meshes are not falsely marked as edited on CMO3 export.
 	 */
 	@Test
 	fun commitLeavesUnmovedVerticesBitIdentical() {

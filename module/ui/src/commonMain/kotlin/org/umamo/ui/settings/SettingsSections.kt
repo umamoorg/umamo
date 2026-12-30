@@ -137,9 +137,7 @@ internal const val IMPORT_BIRTH_MESH_KEY = "import.birthMesh"
 internal const val MESH_GENERATION_PRESET_KEY = "meshGeneration.preset"
 
 /**
- * The Interface page: the theme and language, the editing defaults, and the update check.  Each is wired
- * end-to-end - writing the key re-themes or re-localizes the running app, re-caps the open document's undo stack,
- * or swaps the Parameters panel's controls - so each auto-saves with immediate visible effect.
+ * The Interface page: theme, language, editing defaults, and update checks.  Changes apply immediately.
  *
  * @param PreferencesFolds folds The window's fold state.
  */
@@ -158,8 +156,7 @@ internal fun InterfaceSection(folds: PreferencesFolds) {
 		LanguageSettingRow()
 	}
 	SettingsCard(folds, PreferencesSection.InterfaceEditing) {
-		// Lowering this trims the open document's stack on commit, but never past the live step - the
-		// current state and anything left to redo always survive (see EditorSession.historyLimit).
+		// Lowering the limit trims history on commit, keeping the live step and any redo states.
 		PropertyFieldRow(
 			label = stringResource(Res.string.settings_interface_history_steps),
 			description = stringResource(Res.string.settings_interface_history_steps_description),
@@ -221,9 +218,7 @@ internal fun UpdateCheckSettingRow() {
 @Composable
 internal fun ThemeSettingRow() {
 	var theme by rememberStringSetting(THEME_KEY, THEME_DEFAULT)
-	// Resolve option labels in composition (stringResource is @Composable) into ordered maps, so the
-	// SelectField label lambda - which is plain (T) -> String - is a lookup, not a composable call.  The
-	// command palette resolves its labels the same way.
+	// Resolve labels in composition because SelectField's label callback is non-composable.
 	val themeLabels =
 		linkedMapOf(
 			"dark" to stringResource(Res.string.settings_theme_dark),
@@ -268,10 +263,8 @@ internal fun LanguageSettingRow() {
 }
 
 /**
- * The Import page: what an artwork import seeds a new model with, the meshes it gives new drawables, how later
- * artwork files are placed and watched, and the Sources area's toggles.  The enumerated choices are stored as their
- * keys, so a later entry is one more option here and one more enum entry, nothing else.  Every choice is read when
- * its consumer runs, so a change applies to the next use.
+ * The Import page: parameter template, birth mesh, mesh preset, artwork alignment, watch mode, and
+ * Sources toggles.  Changes take effect on the next import or reload.
  *
  * @param PreferencesFolds folds The window's fold state.
  */
@@ -460,10 +453,7 @@ private fun ColorRows(group: ViewportColorGroup) {
 }
 
 /**
- * The Viewport page: wheel-zoom tuning, the application's grids, the rendering quality toggles, and the toolbar and
- * sidebar defaults.  The UV grid pair is the UV editor's own, in texels, so a page's cells land on texel boundaries
- * independent of the world grid; an area given its own grid in its overlays popover keeps it.  The viewport binding
- * and each area's render-options publisher read every key live, so a committed edit takes effect immediately.
+ * The Viewport page: wheel-zoom tuning, world and UV grids, supersampling, and toolbar/sidebar defaults.
  *
  * @param PreferencesFolds folds The window's fold state.
  */
@@ -538,9 +528,7 @@ internal fun ViewportSection(folds: PreferencesFolds) {
 			description = stringResource(Res.string.settings_viewport_supersample_quality_description),
 			heading = stringResource(Res.string.settings_viewport_supersample_heading),
 		)
-		// Inert with supersampling off: everything already renders at 1x, so there is no supersample
-		// to keep while resizing (the engine computes the same 1x either way).  The stored value is
-		// kept, so re-enabling supersampling restores the previous choice.
+		// Inert while supersampling is off; keep the stored preference for when it is re-enabled.
 		PropertyCheckboxRow(
 			checked = supersampleWhileResizing,
 			onCheckedChange = { checked -> supersampleWhileResizing = checked },
@@ -633,9 +621,7 @@ internal fun KeybindingsSection(folds: PreferencesFolds) {
 	KeybindingsEditor(folds)
 }
 
-/**
- * The Pen page: a placeholder until the pen backend (JPen / Wacom) and the radial menu land.
- */
+/** The Pen page (controls not yet implemented). */
 @Composable
 internal fun PenSection() {
 	ComingSoon(stringResource(Res.string.settings_pen_coming_soon))

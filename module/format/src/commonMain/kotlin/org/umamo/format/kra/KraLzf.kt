@@ -1,16 +1,8 @@
 package org.umamo.format.kra
 
 /*
- * Krita tile (de)serialisation primitives: the LZF decompressor and the color "delinearisation"
- * that together reverse what Krita writes for each 64x64 tile.
- *
- * Krita compresses tile pixels with a fast LZF variant (a Lempel-Ziv byte coder), and - before
- * compressing - reorders the interleaved pixel bytes into a planar layout (all of channel 0, then
- * all of channel 1, and so on) because runs of one channel compress far better.  Reading is the
- * mirror: LZF-decompress, then de-interleave back to packed pixels.
- *
- * Pure Kotlin with no platform APIs, so it lives below the ZIP/XML orchestration and is unit
- * testable on its own.  Ported verbatim from Krita's GPL source.
+ * Krita tile decompression primitives: LZF decoding and planar-to-interleaved channel reordering.
+ * Ported verbatim from Krita's GPL source.
  */
 
 // KRA: kis_tile_compressor_2.cpp - first payload byte selects raw vs LZF-compressed tile data.
@@ -18,13 +10,7 @@ internal const val KRA_RAW_DATA_FLAG: Int = 0
 internal const val KRA_COMPRESSED_DATA_FLAG: Int = 1
 
 /**
- * Decompresses one LZF stream into output, a direct port of Krita's lzff_decompress.
- *
- * The coder emits a stream of control bytes.  A control byte whose value is below 32 starts a
- * literal run of value-plus-one raw bytes; otherwise its top 3 bits are a back-reference length and
- * its low 5 bits are the high bits of a back-reference distance (the next byte carries the low 8
- * bits, and a length of 7 means "read one more byte and add it").  Back-references copy
- * already-decoded bytes, so output must be written strictly left to right.
+ * Decompresses one LZF stream into output (port of Krita's lzff_decompress).
  *
  * @param ByteArray input       Buffer holding the compressed stream.
  * @param Int       inputOffset Index in input where the stream starts (skip the flag byte).
@@ -111,12 +97,8 @@ internal fun lzfDecompress(
 }
 
 /**
- * Reverses Krita's color "linearisation": turns a planar buffer (channel 0 for every pixel, then
- * channel 1, and so on) back into packed interleaved pixels (b,g,r,a,b,g,r,a and onward).
- *
- * Mirror of KisAbstractCompression::delinearizeColors: with stride equal to dataSize / pixelSize
- * (the pixel count), output byte pixel * pixelSize + channel reads input byte channel * stride + pixel.
- * Only compressed tiles are linearised; raw tiles are already interleaved.
+ * Reorders planar tile bytes back into interleaved pixel order (mirror of
+ * KisAbstractCompression::delinearizeColors).  Only compressed tiles are planar.
  *
  * @param ByteArray planarInput  The de-compressed, planar tile bytes.
  * @param ByteArray packedOutput Destination for interleaved pixels (same length as planarInput).

@@ -10,7 +10,8 @@ import org.jetbrains.kotlin.com.intellij.lang.ASTNode
 import org.jetbrains.kotlin.com.intellij.psi.impl.source.tree.LeafPsiElement
 
 /**
- * Aligns the type, name, and description columns of `@param` and `@property` tags in docblocks.
+ * Aligns the type, name, and description columns of `@param` and `@property` tags in docblocks, and
+ * the wrapped lines of every tag's description.
  *
  * Within each docblock, `@param` tags align with each other and `@property` tags align with each
  * other; `@return` is left separate.  Every gap between the tag keyword and type is a single space,
@@ -21,6 +22,10 @@ import org.jetbrains.kotlin.com.intellij.psi.impl.source.tree.LeafPsiElement
  * tags, and lines inside fenced code blocks are skipped.  Descriptions that open with a Markdown
  * link (`[...]`) keep a single space after the name to avoid conflicting with
  * `standard:no-multi-spaces`.
+ *
+ * A description that wraps continues in the column it starts in.  When it starts on the line below its
+ * tag, that line keeps its indent and the rest follow it.  A blank line, a list item, or a code fence
+ * ends the wrapped text, and whatever comes after it keeps its own indent.
  */
 public class DocblockTagAlignmentRule :
 	Rule(
@@ -29,7 +34,7 @@ public class DocblockTagAlignmentRule :
 	),
 	RuleAutocorrectApproveHandler {
 	/**
-	 * Reports and aligns misaligned `@param` and `@property` tag gaps within a docblock.
+	 * Reports and aligns misaligned tag columns and wrapped descriptions within a docblock.
 	 *
 	 * @param ASTNode   node The node being visited; only `KDOC` nodes are examined.
 	 * @param Function3 emit Reports a violation and answers whether to correct it.
@@ -56,7 +61,7 @@ public class DocblockTagAlignmentRule :
 	}
 
 	/**
-	 * Computes all whitespace edits needed to align `@param` and `@property` tags in [docblock].
+	 * Computes all whitespace edits needed to align the tags and wrapped descriptions in [docblock].
 	 *
 	 * @param ASTNode docblock The `KDOC` node.
 	 * @return List<GapEdit> The edits, ordered by start offset.
@@ -67,6 +72,8 @@ public class DocblockTagAlignmentRule :
 		val typeParameterNames = if (owner != null) typeParameterNamesOf(owner) else emptySet()
 		val propertyNames = if (owner != null) propertyNamesOf(owner) else emptySet()
 		val parsedByTag = LinkedHashMap<String, MutableList<ParsedTagLine>>()
+		val descriptions = ArrayList<TagDescription>()
+		var openDescription: TagDescription? = null
 		var lineStart = 0
 		var insideFence = false
 
@@ -78,11 +85,25 @@ public class DocblockTagAlignmentRule :
 
 				if (prose.startsWith(CODE_FENCE)) {
 					insideFence = !insideFence
+					openDescription = null
 				} else if (!insideFence) {
 					val parsed = parseTagLine(line, lineStart)
+					val isUntyped = parsed != null && isUntypedTag(parsed, parameterNames, typeParameterNames, propertyNames)
 
-					if (parsed != null && !isUntypedTag(parsed, parameterNames, typeParameterNames, propertyNames)) {
+					if (parsed != null && !isUntyped) {
 						parsedByTag.getOrPut(parsed.tagName) { ArrayList() }.add(parsed)
+					}
+
+					if (prose.startsWith('@')) {
+						openDescription = parseDescription(line, lineStart, isUntyped)?.also { description -> descriptions.add(description) }
+					} else if (endsWrappedText(prose)) {
+						openDescription = null
+					} else {
+						val indent = WRAPPED_LINE.find(line)?.groups?.get(1)
+
+						if (indent != null) {
+							openDescription?.wrappedIndents?.add(WrappedIndent(lineStart + indent.range.first, indent.value))
+						}
 					}
 				}
 			}
@@ -138,8 +159,84 @@ public class DocblockTagAlignmentRule :
 			}
 		}
 
-		return edits.sortedBy { edit -> edit.start }
+		return (edits + wrapEditsFor(descriptions, edits)).sortedBy { edit -> edit.start }
 	}
+
+	/**
+	 * Computes the edits that move wrapped lines into the column their description starts in.
+	 *
+	 * @param List<TagDescription> descriptions The docblock's tag descriptions.
+	 * @param List<GapEdit>        columnEdits  The edits that align the tag lines themselves.
+	 * @return List<GapEdit> The edits, one per misplaced line.
+	 */
+	private fun wrapEditsFor(descriptions: List<TagDescription>, columnEdits: List<GapEdit>): List<GapEdit> {
+		val edits = ArrayList<GapEdit>()
+
+		for (description in descriptions) {
+			// Aligning the tag's own line moves the start of its description by as much as its gaps grow.
+			val shift = columnEdits.filter { edit -> edit.start in description.tagLine }.sumOf { edit -> edit.replacement.length - (edit.end - edit.start) }
+			var column = description.column?.plus(shift)
+
+			for (indent in description.wrappedIndents) {
+				val expectedIndent = " ".repeat(column ?: indent.text.length)
+				column = expectedIndent.length
+
+				if (indent.text != expectedIndent) {
+					edits.add(
+						GapEdit(
+							start = indent.start,
+							end = indent.start + indent.text.length,
+							replacement = expectedIndent,
+							message = "Align the wrapped `@${description.tagName}` description with the line above",
+						),
+					)
+				}
+			}
+		}
+
+		return edits
+	}
+
+	/**
+	 * Finds where the description on a tag's line starts.
+	 *
+	 * @param String  line      The raw line text.
+	 * @param Int     lineStart The line's start offset inside the docblock.
+	 * @param Boolean isUntyped Whether a `@param` or `@property` tag omits its type column.
+	 * @return TagDescription? The description, with no wrapped lines yet, or null when the line holds no tag.
+	 */
+	private fun parseDescription(line: String, lineStart: Int, isUntyped: Boolean): TagDescription? {
+		val match = DESCRIBED_TAG.find(line) ?: return null
+		val prefix = match.groupValues[1]
+		val tagName = match.groupValues[2]
+		val bodyGroup = match.groups[3]
+		val tokens = tokenize(bodyGroup?.value.orEmpty())
+		val subjectTokenCount =
+			when (tagName) {
+				PARAM_TAG, PROPERTY_TAG -> if (isUntyped) 1 else typeTokenCount(tokens) + 1
+				RETURN_TAG -> typeTokenCount(tokens)
+				in THROWN_TYPE_TAGS -> 1
+				else -> 0
+			}
+		val descriptionToken = tokens.getOrNull(subjectTokenCount)
+
+		// The opener ends one column further right than the asterisks below it.
+		val openerWidth = if (prefix.endsWith(DOCBLOCK_START)) 1 else 0
+
+		return TagDescription(
+			tagName = tagName,
+			tagLine = lineStart until lineStart + line.length,
+			column = if (bodyGroup != null && descriptionToken != null) bodyGroup.range.first + descriptionToken.start - prefix.length + openerWidth else null,
+		)
+	}
+
+	/**
+	 * Returns true when [prose] is not wrapped text: a blank line, the docblock's closer, or a list item.
+	 *
+	 * @param String prose A docblock line's content.
+	 * @return Boolean True if the description above stops wrapping here.
+	 */
+	private fun endsWrappedText(prose: String): Boolean = prose.trimEnd().removeSuffix(DOCBLOCK_END).isBlank() || LIST_ITEM.containsMatchIn(prose)
 
 	/**
 	 * Parses a single docblock line if it is a typed `@param` or `@property` tag.
@@ -168,22 +265,7 @@ public class DocblockTagAlignmentRule :
 			return null
 		}
 
-		// Walk past a written-out function type: optional modifiers, then `(…) -> Result`.
-		var typeEnd = 0
-
-		while (typeEnd < tokens.size && (tokens[typeEnd].text in TYPE_MODIFIERS || tokens[typeEnd].text.startsWith('@'))) {
-			typeEnd++
-		}
-
-		if (typeEnd >= tokens.size) {
-			return null
-		}
-
-		typeEnd++
-
-		while (typeEnd + 1 < tokens.size && tokens[typeEnd].text == ARROW) {
-			typeEnd += 2
-		}
+		val typeEnd = typeTokenCount(tokens)
 
 		if (typeEnd >= tokens.size) {
 			return null
@@ -218,9 +300,32 @@ public class DocblockTagAlignmentRule :
 	}
 
 	/**
+	 * Counts the tokens the type at the start of a tag body takes up.
+	 *
+	 * @param List<Token> tokens The tag body's tokens.
+	 * @return Int The index of the first token after the type; past the end when nothing follows it.
+	 */
+	private fun typeTokenCount(tokens: List<Token>): Int {
+		// Walk past a written-out function type: optional modifiers, then `(…) -> Result`.
+		var typeEnd = 0
+
+		while (typeEnd < tokens.size && (tokens[typeEnd].text in TYPE_MODIFIERS || tokens[typeEnd].text.startsWith('@'))) {
+			typeEnd++
+		}
+
+		typeEnd++
+
+		while (typeEnd + 1 < tokens.size && tokens[typeEnd].text == ARROW) {
+			typeEnd += 2
+		}
+
+		return typeEnd
+	}
+
+	/**
 	 * Splits [body] into whitespace-separated tokens while keeping bracketed expressions together.
 	 *
-	 * @param String body The tag body text after `@param` or `@property` and its leading space.
+	 * @param String body The tag body text after the tag keyword and its leading space.
 	 * @return List<Token> The tokens with start/end offsets into [body].
 	 */
 	private fun tokenize(body: String): List<Token> {
@@ -479,6 +584,27 @@ public class DocblockTagAlignmentRule :
 	)
 
 	/**
+	 * A tag's description and the lines it wraps onto.
+	 *
+	 * @property String                     tagName        The tag's name, without the `@`.
+	 * @property IntRange                   tagLine        The offsets of the tag's own line inside the docblock.
+	 * @property Int?                       column         Where the description starts, counted from the asterisk, or
+	 *                                                     null when the tag's own line has none.
+	 * @property MutableList<WrappedIndent> wrappedIndents The indent of each wrapped line, in reading order.
+	 */
+	private class TagDescription(val tagName: String, val tagLine: IntRange, val column: Int?) {
+		val wrappedIndents: MutableList<WrappedIndent> = ArrayList()
+	}
+
+	/**
+	 * The whitespace between a wrapped line's asterisk and its text.
+	 *
+	 * @property Int    start Start offset in the docblock text.
+	 * @property String text  Current whitespace.
+	 */
+	private class WrappedIndent(val start: Int, val text: String)
+
+	/**
 	 * One replacement of a whitespace gap in a docblock.
 	 *
 	 * @property Int    start       Start offset in the docblock text.
@@ -499,9 +625,15 @@ public class DocblockTagAlignmentRule :
 
 	private companion object {
 		const val PARAM_TAG = "param"
+		const val PROPERTY_TAG = "property"
+		const val RETURN_TAG = "return"
 		const val ARROW = "->"
 		const val CODE_FENCE = "```"
+		const val DOCBLOCK_START = "/**"
 		const val DOCBLOCK_END = "*/"
+
+		/** Tags whose description follows an exception type. */
+		val THROWN_TYPE_TAGS: Set<String> = setOf("throws", "exception")
 
 		/** Words that may precede a function type written out in a tag. */
 		val TYPE_MODIFIERS: Set<String> = setOf("suspend")
@@ -511,5 +643,14 @@ public class DocblockTagAlignmentRule :
 
 		/** Matches a `@param` or `@property` line: tag name, trailing whitespace, and rest of line. */
 		val TAG_LINE = Regex("""^\s*(?:/\*\*|\*(?!/))?\s*@(param|property)([ \t]+)(.*)$""")
+
+		/** Matches any tag's line: everything through the opener or asterisk, tag name, and rest of line. */
+		val DESCRIBED_TAG = Regex("""^(\s*(?:/\*\*|\*(?!/)))\s*@([a-z][A-Za-z]*)(?:[ \t]+(.*))?$""")
+
+		/** Matches a line of text under an asterisk; group 1 is its indent. */
+		val WRAPPED_LINE = Regex("""^\s*\*([ \t]+)\S""")
+
+		/** A Markdown list item at the start of a line's content. */
+		val LIST_ITEM = Regex("""^(?:[-*+]|\d+[.)])\s""")
 	}
 }

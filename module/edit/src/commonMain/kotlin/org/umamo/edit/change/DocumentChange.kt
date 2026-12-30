@@ -8,7 +8,7 @@ import org.umamo.runtime.model.RuntimeTarget
 /** Changes to document-wide properties that live on the model root rather than on any one entity. */
 sealed interface DocumentChange : Change {
 	/**
-	 * Sets the document canvas size in world units.  Document content, so it marks the document dirty.
+	 * Sets the document canvas size in world units.
 	 *
 	 * @property Float width  The new canvas width.
 	 * @property Float height The new canvas height.
@@ -19,8 +19,7 @@ sealed interface DocumentChange : Change {
 	}
 
 	/**
-	 * Sets the world origin (where the viewport axis lines cross, in world space).  Document content, so
-	 * it marks the document dirty.
+	 * Sets the world origin in world space.
 	 *
 	 * @property Float x The new world-origin x.
 	 * @property Float z The new world-origin z (up).
@@ -31,8 +30,7 @@ sealed interface DocumentChange : Change {
 	}
 
 	/**
-	 * Sets the document's runtime-compatibility target.  Document content, so it marks the document
-	 * dirty.
+	 * Sets the document's runtime-compatibility target.
 	 *
 	 * @property RuntimeTarget target The new runtime target.
 	 */
@@ -43,7 +41,6 @@ sealed interface DocumentChange : Change {
 
 	/**
 	 * Switches the puppet between displaying from its source artwork and from the packed atlas.
-	 * Document content - the source formats author it - so it marks the document dirty.
 	 *
 	 * @property Boolean fromSourceLayers True to display from the source artwork, false from the atlas.
 	 */
@@ -53,13 +50,7 @@ sealed interface DocumentChange : Change {
 	}
 
 	/**
-	 * Moves one or more pieces of source art to new spots on their pages, re-mapping every drawable
-	 * over them - one step for a whole placement gesture, however many tiles it carried.  Document
-	 * content - a pack is authored - so it marks the document dirty.
-	 *
-	 * The label names the operator that ran, so the history panel and the operation settings strip
-	 * read Rotate or Scale when that is what happened; a placement written by no gesture at all (a
-	 * property edit, a test) reads as a move.
+	 * Moves one or more atlas tiles on their pages and re-maps every drawable over them.
 	 *
 	 * @property List<AtlasTileId> tileIds The tiles that moved.
 	 * @property MeshOperatorKind? kind    The placement operator that produced the move, or null.
@@ -81,9 +72,7 @@ sealed interface DocumentChange : Change {
 	}
 
 	/**
-	 * Pins or unpins one or more pieces of packed source art, so a repack keeps (or may move) their
-	 * placements.  Editor state on the model, undoable like any other edit; it marks the document
-	 * dirty because the native format will carry it.
+	 * Pins or unpins one or more atlas tiles so repacking preserves or may move their placements.
 	 *
 	 * @property List<AtlasTileId> tileIds The tiles pinned or unpinned.
 	 * @property Boolean           pinned  True to pin, false to unpin.
@@ -97,8 +86,7 @@ sealed interface DocumentChange : Change {
 	}
 
 	/**
-	 * Repacks the whole atlas: a new page inventory, every tile placed anew, every bound drawable
-	 * re-mapped over it.  Document content - the pack is authored - so it marks the document dirty.
+	 * Repacks the atlas and re-maps every bound drawable onto the new pages.
 	 *
 	 * @property Int tileCount The number of tiles placed onto the new pages.
 	 * @property Int pageCount The number of pages the repack produced.
@@ -109,8 +97,7 @@ sealed interface DocumentChange : Change {
 	}
 
 	/**
-	 * Rebinds one piece of source art to another layer of a listed artwork file, or unbinds it.
-	 * Document content the native format carries, so it marks the document dirty.
+	 * Rebinds an atlas tile to another layer of a listed artwork file, or unbinds it.
 	 *
 	 * @property AtlasTileId tileId The tile rebound.
 	 * @property Boolean     bound  True when a layer was bound, false when the tile was unbound.
@@ -121,11 +108,7 @@ sealed interface DocumentChange : Change {
 	}
 
 	/**
-	 * Removes one piece of source art from the atlas: a tile no drawable samples (its drawables were
-	 * deleted, or it never had any), so it stops taking a page slot and a Sources row.  Its pixels stay
-	 * in the document's raster store, so undo shows it again.  Document content, so it marks the
-	 * document dirty.  With [ignoredLayer] the layer the tile was bound to is marked ignored in the same
-	 * step, so a reload does not mint the art back (Settings > Import decides).
+	 * Removes an unreferenced tile from the atlas, optionally marking its bound layer ignored.
 	 *
 	 * @property AtlasTileId tileId       The tile removed.
 	 * @property Boolean     ignoredLayer Whether the tile's layer was marked ignored with it.
@@ -136,9 +119,7 @@ sealed interface DocumentChange : Change {
 	}
 
 	/**
-	 * Marks or clears the ignore on one layer of a listed artwork file: while marked, a reload leaves the
-	 * layer out of the rig instead of minting a drawable for it.  Document content the native format
-	 * carries, so it marks the document dirty.
+	 * Marks or clears the ignore flag on a layer of a listed artwork file.
 	 *
 	 * @property ArtSourceId sourceId The file.
 	 * @property String      layerKey The layer's key within it.
@@ -150,9 +131,7 @@ sealed interface DocumentChange : Change {
 	}
 
 	/**
-	 * Adds an artwork file to the document: its source record and layer inventory, one tile and one
-	 * drawable per layer with art, one part per folder, packed onto the pages beside the existing art.
-	 * Document content, so it marks the document dirty.
+	 * Adds an artwork file's source record, tiles, drawables, and parts to the document.
 	 *
 	 * @property String sourceName    The file's display name.
 	 * @property Int    drawableCount How many drawables it added.
@@ -163,11 +142,7 @@ sealed interface DocumentChange : Change {
 	}
 
 	/**
-	 * Reloads the document's artwork files: every changed layer's tile replaced with its new art, a lost
-	 * layer's tile rebound to the layer that re-created it, the layers the files gained added, the untouched
-	 * drawables following their layers' eye toggles, the inventories refreshed, and the changed tiles packed
-	 * beside the existing art - one step for however many files were read.  Document content, so it marks
-	 * the document dirty.
+	 * Reloads the document's artwork files, updating changed tiles, bindings, new layers, and visibility in one step.
 	 *
 	 * @property Int fileCount       How many files were re-read.
 	 * @property Int replacedCount   How many tiles took new art (the rebound ones among them).
@@ -189,10 +164,7 @@ sealed interface DocumentChange : Change {
 	}
 
 	/**
-	 * Rebinds a tile to another source layer with that layer's art pulled in: the tile replaced, its
-	 * drawables carried over it, the file's inventory refreshed.  Document content, so it marks the
-	 * document dirty.  A rebinding that could not pull the art (the file missing) is a
-	 * [SetTileSource] instead.
+	 * Rebinds a tile to another source layer and pulls in that layer's art.
 	 *
 	 * @property AtlasTileId tileId The tile that was rebound (its id before the replacement).
 	 */
@@ -202,10 +174,7 @@ sealed interface DocumentChange : Change {
 	}
 
 	/**
-	 * Matches the bindings the files no longer resolve to the layers the matcher is confident about:
-	 * every accepted tile rebound with its layer's art pulled in and packed beside the existing art,
-	 * the inventories refreshed - one step for however many files were scored.  Document content, so it
-	 * marks the document dirty.
+	 * Rebinds unresolved tiles to confident layer matches and packs their new art in one step.
 	 *
 	 * @property Int matchedCount   How many tiles were rebound.
 	 * @property Int remainingCount How many bindings are still left for review.
@@ -216,10 +185,7 @@ sealed interface DocumentChange : Change {
 	}
 
 	/**
-	 * Repoints one artwork record at another file: the record's name, path, and format rewritten, every
-	 * binding the new file resolves by key reloaded, the confident matches rebound, and the rest flagged
-	 * for review with the file's layers left as their candidates.  Document content, so it marks the
-	 * document dirty.
+	 * Repoints an artwork record at another file, reloading matching bindings and flagging the rest for review.
 	 *
 	 * @property String sourceName   The new file's display name.
 	 * @property Int    matchedCount How many bindings the new file resolved by key (changed or not).
