@@ -99,9 +99,6 @@
 ## Deleted References (Unused Data)
 * Add a Blender like unused data to inspect and clean up dead references.
 
-## Object/Edit Mode Switch
-* When there is no drawable selected, a default is found to select.  However, this does not update the selection and leaves the Properties and Outliner panels in a bad state.  The Properties shows nothing and Outliner has nothing selected.
-
 ## Keyform Sheet
 * Option to isolate a single track of the keyform sheet to allow scrubbing only that track.  This would allow debugging an individual keyform to determine if the problem is coming from the entire parameter or just that keyform.
 
@@ -224,9 +221,6 @@ See format planning document: docs/plan/uma-format.md
 	* Font size and icon sizes don't line up resulting in the font being 1px offset.(Lots of manual tweaking is required.)
 * Merge pie menu icons.
 * Zoom increment needs to scale up logarithmically as the zoom increases.  We can make it a setting have it turned on by default.
-* Menu - New Items
-	* Edit
-		* Cut/Copy/Paste
 * Menu - Standardize short/context names for menus.  For example, Rename Workspace has the short Rename in the menu since it is contextually under the Workspace menu.
 
 ## Pie/Context Menu
