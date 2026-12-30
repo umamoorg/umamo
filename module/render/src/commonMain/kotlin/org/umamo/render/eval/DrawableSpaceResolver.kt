@@ -53,7 +53,7 @@ class DrawableSpaceResolver(
 	 *
 	 * @param DrawableId drawableId The drawable to map.
 	 * @return ParentSpaceMapping? The mapping, or null when the drawable is absent or unmappable (a
-	 *   hidden ancestor, a parent the model does not carry, or a parent outside the chains this resolver bakes).
+	 *                             hidden ancestor, a parent the model does not carry, or a parent outside the chains this resolver bakes).
 	 */
 	fun mapping(drawableId: DrawableId): ParentSpaceMapping? {
 		val drawable = drawableById[drawableId] ?: return null
@@ -66,7 +66,7 @@ class DrawableSpaceResolver(
 	 *
 	 * @param DrawableId drawableId The drawable to sample.
 	 * @return FloatArray? The interleaved local posed positions, or null when the drawable or its mesh
-	 *   is missing or the pose hides it (out of range).
+	 *                     is missing or the pose hides it (out of range).
 	 */
 	fun localPosed(drawableId: DrawableId): FloatArray? {
 		val drawable = drawableById[drawableId] ?: return null
@@ -80,7 +80,7 @@ class DrawableSpaceResolver(
 	 *
 	 * @param DrawableId drawableId The drawable to place.
 	 * @return FloatArray? The interleaved world positions, or null when the drawable or its mesh is missing or the
-	 *   pose hides it.
+	 *                     pose hides it.
 	 */
 	fun worldPosed(drawableId: DrawableId): FloatArray? {
 		val drawable = drawableById[drawableId] ?: return null
@@ -122,7 +122,7 @@ class DrawableSpaceResolver(
 	 * @param DrawableId drawableId The skinned drawable.
 	 * @param DeformerId deformerId The influence's deformer.
 	 * @return ParentSpaceMapping? The mapping, or null when the drawable has no such influence or the pose hides
-	 *   the deformer.
+	 *                             the deformer.
 	 */
 	fun influenceMapping(drawableId: DrawableId, deformerId: DeformerId): ParentSpaceMapping? {
 		if (drawableById[drawableId]?.skin?.influenceOf(deformerId) == null) {
@@ -139,7 +139,7 @@ class DrawableSpaceResolver(
 	 * @param DrawableId drawableId The skinned drawable.
 	 * @param DeformerId deformerId The influence's deformer.
 	 * @return FloatArray? The interleaved positions in member order, never to be written, or null when the drawable
-	 *   has no such influence or the pose is outside its offsets' keys.
+	 *                     has no such influence or the pose is outside its offsets' keys.
 	 */
 	fun influenceLocalPosed(drawableId: DrawableId, deformerId: DeformerId): FloatArray? = drawableById[drawableId]?.skin?.influenceOf(deformerId)?.let(::localPosedOf)
 

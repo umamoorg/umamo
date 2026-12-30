@@ -25,8 +25,8 @@ internal sealed interface UmaListRule {
 	 * Elements are matched by an identity read from their JSON, so each keeps its unknown keys.
 	 *
 	 * @property Function identityIn Given the object holding the array, the reader of an element's identity, which
-	 *   yields null for an element that carries none.  The holder is resolved once per array, so an identity that
-	 *   depends on it (a grid cell's key values, read through its grid's axes) costs nothing per element.
+	 *                               yields null for an element that carries none.  The holder is resolved once per array, so an identity that
+	 *                               depends on it (a grid cell's key values, read through its grid's axes) costs nothing per element.
 	 */
 	class ByIdentity(val identityIn: (JsonObject) -> (JsonObject) -> String?) : UmaListRule
 

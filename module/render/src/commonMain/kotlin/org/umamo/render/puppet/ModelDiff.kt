@@ -45,7 +45,7 @@ internal sealed interface DrawableAction {
  * A reconcile plan: what to do with each drawable, and which residents to free.
  *
  * @property List actions Per-drawable actions in [PuppetModel.drawables] order, so applying them in
- *   sequence rebuilds residency in that same order.
+ *                        sequence rebuilds residency in that same order.
  * @property List removed Resident ids the edit dropped entirely; free them after applying [actions].
  */
 internal class ModelDiff(
@@ -61,7 +61,7 @@ internal class ModelDiff(
  * @param PuppetModel model                   The model the residency currently reflects.
  * @param PuppetModel newModel                The edited model.
  * @param Map         residentVertexCountById Uploaded vertex count per resident drawable id; also defines
- *   the resident set, since a drawable whose mesh becomes null stays resident at its uploaded count.
+ *                                            the resident set, since a drawable whose mesh becomes null stays resident at its uploaded count.
  * @return ModelDiff The reconcile plan.
  * @pre Call before reassigning the backend's current model so [model] still matches GPU residency.
  */

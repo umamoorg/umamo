@@ -27,11 +27,11 @@ import org.umamo.runtime.model.PuppetModel
  * @property ParentSpaceMapping mapping    The local<->world mapping for the deformer chain at this pose.
  * @property FloatArray         canvas     The canvas editable mesh (DrawableMesh.positions).
  * @property FloatArray         local      The keyform-space base the deltas are measured from (DrawableMesh.localPositions);
- *   the same instance as [canvas] when the mesh shares one array.
+ *                                         the same instance as [canvas] when the mesh shares one array.
  * @property FloatArray         displayed  The posed LOCAL shape - [local] plus the keyform blend; equals [local] for a
- *   drawable with no keyform grid.
+ *                                         drawable with no keyform grid.
  * @property FloatArray         world      What the viewport shows: [displayed] projected through the deformer chain, and for a
- *   skinned drawable that blended with its influences' shares by weight.
+ *                                         skinned drawable that blended with its influences' shares by weight.
  * @property SkinWorldGeometry? skin       A skinned drawable's shares, or null for a drawable with no skin.
  */
 internal class DrawableWorldGeometry(
@@ -115,11 +115,11 @@ internal class SkinWorldGeometry(
  * that deformer alone would put them.
  *
  * @property ParentSpaceMapping? mapping   The local<->world mapping of the influence's deformer at the pose, or null
- *   when the pose hides it, which only an influence with no members survives.
+ *                                         when the pose hides it, which only an influence with no members survives.
  * @property IntArray            vertices  The member vertices, as indices into the drawable's mesh.
  * @property FloatArray          rest      The members' stored rest positions (SkinInfluence.restPositions).
  * @property FloatArray          displayed The members' posed positions in the deformer's space: [rest] plus the blend of
- *   their keyed offsets.
+ *                                         their keyed offsets.
  * @property FloatArray          world [displayed] through the deformer's chain, interleaved x, z in member order.
  */
 internal class InfluenceWorldGeometry(
@@ -210,7 +210,7 @@ internal fun captureDrawableWorlds(
  * @param DrawableSpaceResolver resolver   The (model, pose) the capture reads.
  * @param DrawableId            drawableId The drawable to capture.
  * @return DrawableWorldGeometry? The capture, or null when the drawable has no mesh, no mapping, or, under a skin,
- *   no world positions at the pose.
+ *                                no world positions at the pose.
  */
 private fun captureThrough(resolver: DrawableSpaceResolver, drawableId: DrawableId): DrawableWorldGeometry? {
 	val drawable = resolver.drawable(drawableId) ?: return null

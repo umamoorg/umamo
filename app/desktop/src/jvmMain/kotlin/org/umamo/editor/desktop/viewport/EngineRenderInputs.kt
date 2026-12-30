@@ -294,7 +294,7 @@ internal class EngineRenderInputs(
 	 *
 	 * @param PuppetModel model The current model.
 	 * @return ModelUpdateKind? How the model relates to the last one published, or null when it is the
-	 *   same instance, so the caller rebuilds nothing.
+	 *                          same instance, so the caller rebuilds nothing.
 	 */
 	fun setModel(model: PuppetModel): ModelUpdateKind? {
 		if (model === modelBacking) {

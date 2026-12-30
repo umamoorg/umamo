@@ -144,7 +144,7 @@ private fun WeightTool.Smooth.smoothed(weights: FloatArray, vertices: List<Int>,
  * @param List<IntArray>  neighbors   Each mesh vertex's neighbors, for a Smooth; another tool may be given none.
  * @param WeightEditRules rules       How the other weights are treated.
  * @param Function        joinRestsOf Where each mesh vertex rests in the space of a deformer a vertex is to join, x then y,
- *   NaN for a vertex that cannot join it, or null when none can.  Asked once for each such deformer, and for no other.
+ *                                    NaN for a vertex that cannot join it, or null when none can.  Asked once for each such deformer, and for no other.
  * @return SkinBinding The edited skin, or this one when nothing changes.
  */
 fun SkinBinding.withWeightTool(

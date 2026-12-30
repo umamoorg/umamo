@@ -36,12 +36,12 @@ enum class DeformerRole {
  * is enabled.
  *
  * @property Map<DeformerId, DeformerRole>     roles      The deformers to draw, each in its role.  One the pose hides is left
- *   out.
+ *                                                        out.
  * @property MeshOverlaySizes                  sizes      The dot radius and the line width, in display pixels.
  * @property Set<DeformerId>                   pendingIds The deformers posed in Pose mode and not yet keyed, a warp's lattice or a
- *   bone's pivot, each drawn in its kind's pending color whatever its role.
+ *                                                        bone's pivot, each drawn in its kind's pending color whatever its role.
  * @property Map<DeformerId, BoneEnvelopeView> envelopes  The bones whose envelope to draw, which need not be in [roles]: the
- *   Edit cage draws a bone being edited.
+ *                                                        Edit cage draws a bone being edited.
  */
 class DeformerOverlay(
 	val roles: Map<DeformerId, DeformerRole>,
@@ -81,9 +81,9 @@ sealed interface DeformerPoints {
  * @property IntArray   edgeEndpoints The edges as index pairs into [positions].
  * @property Int        dotCount      How many points, from the first, draw a dot and pick as a point.
  * @property IntArray   fillTriangles The filled triangles as index triples into [positions]: a bone's body.  Empty
- *   for a shape that never fills, as a lattice is.
+ *                                    for a shape that never fills, as a lattice is.
  * @property Float?     dotSpacing    How far apart the dotted points sit, in world units, for a shape whose dots shrink at
- *   low zoom to stay apart, as a lattice's do ([pointSpacing]); null for dots that keep their size, a bone's.
+ *                                    low zoom to stay apart, as a lattice's do ([pointSpacing]); null for dots that keep their size, a bone's.
  */
 class DeformerShape(
 	val positions: FloatArray,

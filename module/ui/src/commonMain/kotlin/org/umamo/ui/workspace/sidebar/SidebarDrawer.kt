@@ -106,7 +106,7 @@ private val SIDEBAR_GRIP_OUTSET = SIDEBAR_RESIZE_GRIP_WIDTH / 2
  * @param SpaceKind    space              The work surface the area shows, which decides the panels it gets.
  * @param SidebarState state              The area's sidebar state.
  * @param Boolean      passPointerThrough Whether the cards, the tabs, and the pull tab let the pointer through to the
- *   surface, true while a gesture of this area owns the pointer and has to follow it across them.
+ *                                        surface, true while a gesture of this area owns the pointer and has to follow it across them.
  * @param Modifier     modifier           The layout modifier (the caller aligns it to the area's right edge).
  */
 @Composable

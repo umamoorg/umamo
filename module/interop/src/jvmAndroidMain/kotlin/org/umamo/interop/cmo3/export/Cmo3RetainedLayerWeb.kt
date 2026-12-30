@@ -209,8 +209,8 @@ internal class Cmo3RetainedLayerWeb(
 	 * @property CLayeredImage    image The layered image.
 	 * @property CModelImageGroup group Its model-image group.
 	 * @param Function entryListOf The flat entry list every group and layer joins, resolved
-	 *                                        on first use so a rewrite that adds nothing never creates
-	 *                                        a list the file omitted.
+	 *                             on first use so a rewrite that adds nothing never creates
+	 *                             a list the file omitted.
 	 */
 	private class ImageSite(
 		val image: CLayeredImage,

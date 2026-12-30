@@ -162,7 +162,7 @@ class SessionLogFile private constructor(
 		 * @param Long            hardCapBytes The size past which nothing is written.
 		 * @param Random          random       The source of the name's suffix.
 		 * @param SessionLogLocks locks        How a running session marks its log; [SessionLogLocks.None] marks
-		 *   nothing.
+		 *                                     nothing.
 		 * @return SessionLogFile The open session log.
 		 * @throws IOException When the directory or the file cannot be created.
 		 */

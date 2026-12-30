@@ -77,7 +77,7 @@ fun midiControlToSpec(control: MidiControl): String =
  *
  * @param String spec The stored text.
  * @return MidiControl? The control, or null for text that names none: an unknown kind, a channel outside 1 to 16,
- *   or a number outside the kind's range.
+ *                      or a number outside the kind's range.
  */
 fun parseMidiControl(spec: String): MidiControl? {
 	val parts = spec.split('.')

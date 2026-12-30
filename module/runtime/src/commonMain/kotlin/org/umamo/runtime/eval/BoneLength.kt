@@ -133,7 +133,7 @@ private fun PuppetModel.boneRestScaleLookup(): (DeformerId) -> Double {
  * @param List<Deformer> children  The bone's child deformers.
  * @param Function       defaultOf The default value per parameter id.
  * @return Float? The distance, or null when the bone has no child bone, has several, or its one child bone is
- *   unkeyed or sits on the pivot.
+ *                unkeyed or sits on the pivot.
  */
 private fun childBoneReachOf(children: List<Deformer>, defaultOf: (ParameterId) -> Float): Float? {
 	val childBone = children.filterIsInstance<Deformer.Rotation>().singleOrNull() ?: return null

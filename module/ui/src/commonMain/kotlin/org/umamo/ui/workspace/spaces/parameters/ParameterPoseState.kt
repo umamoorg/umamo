@@ -41,7 +41,7 @@ internal class ParameterPoseState(
 	 *
 	 * @param Parameter parameter The parameter to read.
 	 * @return Float The value to show: the default while the rest pose is shown or when the panel holds
-	 *   none, else the value the panel holds.
+	 *               none, else the value the panel holds.
 	 */
 	fun valueOf(parameter: Parameter): Float =
 		if (showsRest) {

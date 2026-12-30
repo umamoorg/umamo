@@ -89,7 +89,7 @@ enum class PickClickOutcome {
  * @property Any?     owner    The arming field's identity, so only that field lights its eyedropper.
  * @property Function admits   Whether an entity of an accepted kind may be bound (e.g. excluding self-parenting).
  * @property Function model    The document the pick binds in, allowing a drawable to stand for its part or parent
- *   deformer ([targetFor]); null when unavailable.
+ *                             deformer ([targetFor]); null when unavailable.
  * @property Function onPicked Receives the picked entity.
  */
 class RelationPickRequest(
@@ -202,7 +202,7 @@ class RelationPickController {
 	 * @param Any?     owner    The arming field's identity, so only it lights its eyedropper.
 	 * @param Function admits   Whether an entity of an accepted kind may be bound; every one by default.
 	 * @param Function model    The document the pick binds in, so a drawable can stand for its part or its parent
-	 *   deformer; none by default.
+	 *                          deformer; none by default.
 	 * @param Function onPicked Receives the picked entity.
 	 */
 	fun arm(

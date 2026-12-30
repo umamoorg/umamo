@@ -198,7 +198,7 @@ data class MeshOverlaySizes(
  * displacement away from the rendered art seam.
  *
  * @property ElementOwner owner               The owning drawable (paired with a resident 2D drawable) or, in a
- *   direct overlay only, a deformer.
+ *                                            direct overlay only, a deformer.
  * @property Int          vertexCount         The vertex count this data was built against.
  * @property IntArray     edgeEndpoints       Pairs of local vertex indices per unique edge, low index first.
  * @property ByteArray    vertexFlags         One flag per vertex, or empty when unflagged.
@@ -209,13 +209,13 @@ data class MeshOverlaySizes(
  * @property Int?         activeFace          The active triangle ordinal, or null.
  * @property MeshStyle    style               How the mesh draws beyond its flags.
  * @property IntArray?    faceDotCorners      Three vertex indices per triangle locating its face dot in a direct
- *   overlay, or null to use each triangle's own centroid.
+ *                                            overlay, or null to use each triangle's own centroid.
  * @property Int          vertexDotCount      Leading vertex count that draws vertex dots; trailing vertices act
- *   only as face-dot anchors.
+ *                                            only as face-dot anchors.
  * @property Int          trianglesPerFaceDot Consecutive triangles sharing one face dot, drawn at the first
- *   triangle's [faceDotCorners] entry and flag.  Values above 1 require [faceDotCorners].
+ *                                            triangle's [faceDotCorners] entry and flag.  Values above 1 require [faceDotCorners].
  * @property FloatArray?  vertexWeights       Per-vertex weight in 0..1 for the shown vertex group,
- *   [OVERLAY_WEIGHT_UNHELD] if unheld by any group, or null when weights are hidden.
+ *                                            [OVERLAY_WEIGHT_UNHELD] if unheld by any group, or null when weights are hidden.
  */
 class MeshOverlayMesh(
 	val owner: ElementOwner,

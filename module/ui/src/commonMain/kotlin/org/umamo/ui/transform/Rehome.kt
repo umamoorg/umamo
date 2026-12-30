@@ -280,7 +280,7 @@ private fun PuppetModel.childrenLeftBy(deformerId: DeformerId): RehomedChildren 
  * to move that is all it does, and no step is recorded.
  *
  * @param ParentingTargets targets What moves, and where to ([EditorSession.setParentTargets],
- *   [EditorSession.clearParentTargets]).
+ *                                 [EditorSession.clearParentTargets]).
  * @param String?          areaId  The area the strip should show in, or null for nowhere.
  */
 internal fun EditorSession.setParentKeepingRest(targets: ParentingTargets, areaId: String?) {

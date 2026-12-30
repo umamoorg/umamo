@@ -124,9 +124,9 @@ internal fun deformedWorldBounds(
  * @param SkinBinding      binding      The skin, as the model holds it now.
  * @param SkinDeformInputs skinInputs   The skin's per-pose inputs.
  * @param PosedAabb?       parentBounds The drawable's bounds through its parent ([deformedWorldBounds] over its own base),
- *   read only where the parent keeps weight.
+ *                                      read only where the parent keeps weight.
  * @return PosedAabb? The world bounds, or null when a part that places vertices has none: an influence the pose
- *   does not place, or one with a non-finite extent.
+ *                    does not place, or one with a non-finite extent.
  */
 internal fun skinnedWorldBounds(binding: SkinBinding, skinInputs: SkinDeformInputs, parentBounds: PosedAabb?): PosedAabb? {
 	var bounds: PosedAabb? = null

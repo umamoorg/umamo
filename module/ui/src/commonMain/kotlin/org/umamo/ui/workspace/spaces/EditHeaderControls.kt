@@ -83,7 +83,7 @@ internal fun showsElementControls(mode: EditorMode, meshSelection: MeshSelection
  * is the selection's current mode, shown only where [shownIn] accepts.
  *
  * @param Function shownIn Whether a mode and element selection show the buttons: wherever elements are what is
- *   selected by default ([showsElementControls]); a surface that edits in fewer modes passes its own.
+ *                         selected by default ([showsElementControls]); a surface that edits in fewer modes passes its own.
  */
 @Composable
 internal fun MeshSelectModeButtons(shownIn: (EditorMode, MeshSelection) -> Boolean = ::showsElementControls) {

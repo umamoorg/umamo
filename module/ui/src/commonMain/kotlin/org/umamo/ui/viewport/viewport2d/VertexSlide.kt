@@ -17,7 +17,7 @@ import org.umamo.ui.viewport.gizmo.worldToScreen
  * @property ElementOwner owner           The mesh or lattice the active vertex lives in.
  * @property Int          activeVertex    The sliding vertex's index.
  * @property IntArray     neighborIndices The active vertex's incident neighbors (the edge candidates): on a lattice, the
- *   points along its grid lines.
+ *                                        points along its grid lines.
  */
 internal class SlideContext(
 	val owner: ElementOwner,

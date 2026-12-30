@@ -60,13 +60,13 @@ class EditorSession private constructor(
 	 *
 	 * @param PuppetModel       initialModel        The document model at open.
 	 * @param Pose              initialPose         The pose at open (the displayed scrub values); defaults to every parameter's
-	 *   default.  The host passes the renderer's starting values so the session, the panel, and the viewport
-	 *   agree from frame one (e.g. a headless dump's overridden pose is not reset to defaults).
+	 *                                              default.  The host passes the renderer's starting values so the session, the panel, and the viewport
+	 *                                              agree from frame one (e.g. a headless dump's overridden pose is not reset to defaults).
 	 * @param Int               initialHistoryLimit The retained-undo-step cap at open; [historyLimit] carries it and the
-	 *   host reassigns it when the preference changes.
+	 *                                              host reassigns it when the preference changes.
 	 * @param SessionViewState? initialViewState    The session state the document was saved with, or null for a plain
-	 *   open.  It is fitted to the model and laid into the FIRST snapshot and the tool latches, so what a rigger
-	 *   reopens to is where the history starts - never a run of undo steps, and never a dirty mark.
+	 *                                              open.  It is fitted to the model and laid into the FIRST snapshot and the tool latches, so what a rigger
+	 *                                              reopens to is where the history starts - never a run of undo steps, and never a dirty mark.
 	 */
 	constructor(
 		initialModel: PuppetModel,
@@ -319,7 +319,7 @@ class EditorSession private constructor(
 	 *
 	 * @param PuppetModel model The model with the move made.
 	 * @return Boolean True when the model landed on that step.  False, with nothing changed, when no operator awaits a
-	 *   move, the move changed nothing, or that step is no longer the live one.
+	 *                 move, the move changed nothing, or that step is no longer the live one.
 	 */
 	internal fun landAwaitedMove(model: PuppetModel): Boolean {
 		val change = latches.awaitedMoveChange ?: return false
@@ -524,15 +524,15 @@ class EditorSession private constructor(
 	 * @param AdjustableOperation              operation            The record the rerun was given.
 	 * @param PuppetModel                      model                The recomputed document model.
 	 * @param MeshSelection                    meshSelection        The Edit-mode element selection to land with it, for a rerun
-	 *   that changes which elements the indices name.
+	 *                                                              that changes which elements the indices name.
 	 * @param Map<KeyableTarget, ChannelValue> pendingChannelEdits  The unkeyed channel edits to land with it, for a rerun that
-	 *   keys other channels.
+	 *                                                              keys other channels.
 	 * @param Set<TrackKeyRef>                 keySelection         The keyform-sheet key selection to land with it, for a rerun
-	 *   that makes other keys.
+	 *                                                              that makes other keys.
 	 * @param DeformerFormOverrides            pendingDeformerForms The unkeyed Pose-mode lattices and pivots to land with it, for
-	 *   a rerun that keys other deformers.
+	 *                                                              a rerun that keys other deformers.
 	 * @return Boolean True when the adjustment landed; false when the record is no longer live or the stack refuses
-	 *   the amend.
+	 *                 the amend.
 	 */
 	fun amendLastCommit(
 		operation: AdjustableOperation,
@@ -632,7 +632,7 @@ class EditorSession private constructor(
 	 * @param Function            amended   Builds the step's new snapshot.
 	 * @param Function            publish   Writes the amended state to its flow.
 	 * @return Boolean True when the step was replaced and published; false when the record is not live, its
-	 *   operation has no step of its own, or the stack refuses the amend.
+	 *                 operation has no step of its own, or the stack refuses the amend.
 	 */
 	private fun amendLiveStep(operation: AdjustableOperation, amended: () -> EditorSnapshot, publish: () -> Unit): Boolean {
 		if (liveRecordOf(operation)?.hasStep != true || !history.amendTop(amended(), operation.change)) {
@@ -852,7 +852,7 @@ class EditorSession private constructor(
 	 *
 	 * @param Change                change The descriptor of this edit (a [DeformerChange.PoseLattice] or a [DeformerChange.PoseBone]).
 	 * @param DeformerFormOverrides forms  Each posed deformer's form in its parent's space, standing in for its grid
-	 *   blend at the pose.
+	 *                                     blend at the pose.
 	 */
 	fun commitPendingDeformerForms(change: Change, forms: DeformerFormOverrides) {
 		val held = mutablePendingDeformerForms.value

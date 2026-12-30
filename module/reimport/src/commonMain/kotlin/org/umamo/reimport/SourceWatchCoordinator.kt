@@ -25,7 +25,7 @@ import org.umamo.runtime.model.ArtSourceId
  * @property String      path               The path the document recorded for it.
  * @property String?     recordedHash       The content hash the document last read, or null when it never read bytes.
  * @property Long?       recordedModifiedAt The file's modification time (epoch milliseconds) the document
- *   recorded, or null; the stale-at-open check's fallback where no hash was recorded (a CMO3-origin file).
+ *                                          recorded, or null; the stale-at-open check's fallback where no hash was recorded (a CMO3-origin file).
  */
 class WatchedSource(
 	val sourceId: ArtSourceId,

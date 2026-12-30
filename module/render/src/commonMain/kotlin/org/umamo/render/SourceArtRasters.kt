@@ -10,7 +10,7 @@ import kotlin.concurrent.Volatile
  * Decoded tiles are cached for the document's lifetime.
  *
  * @property Function decode  Returns decoded pixels for a tile, or null.  Must be thread-safe and return
- *   stable instances where possible so identity-based caches match.
+ *                            stable instances where possible so identity-based caches match.
  * @property Function readPng Returns raw PNG bytes for a tile, or null.  Must be thread-safe.
  */
 class SourceArtRasters private constructor(

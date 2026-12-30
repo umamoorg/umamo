@@ -15,15 +15,15 @@ package org.umamo.render
  * @property Float minorGreen      Green of the minor grid line.
  * @property Float minorBlue       Blue of the minor grid line.
  * @property Float surroundRed     Red of what a UV scene paints outside its shown surface (the panel
- *   behind the page); the canvas fill by default.
+ *                                 behind the page); the canvas fill by default.
  * @property Float surroundGreen   Green of the surround.
  * @property Float surroundBlue    Blue of the surround.
  * @property Float frameRed        Red of the border a UV scene draws around its shown surface; the major
- *   line color by default.
+ *                                 line color by default.
  * @property Float frameGreen      Green of the border.
  * @property Float frameBlue       Blue of the border.
  * @property Float frameWidthPx    The border's width in display pixels; the renderer scales it by the
- *   render scale, as it does the grid lines.
+ *                                 render scale, as it does the grid lines.
  */
 data class GridColors(
 	val backgroundRed: Float,

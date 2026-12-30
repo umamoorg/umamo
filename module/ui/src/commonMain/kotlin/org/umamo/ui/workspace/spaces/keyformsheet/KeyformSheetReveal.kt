@@ -47,7 +47,7 @@ internal class KeysInSection(
  * @param Set<TrackKeyRef> keys        The keys.
  * @param List             projections Each targeted parameter and its tracks.
  * @return List<KeysInSection> The sections that list any of them, in the order they are shown.  A key that no section lists,
- *   because its parameter is not targeted or the filters hide its track, is in none.
+ *                             because its parameter is not targeted or the filters hide its track, is in none.
  */
 internal fun keysBySection(keys: Set<TrackKeyRef>, projections: List<Pair<Parameter, KeyformSheetProjection>>): List<KeysInSection> =
 	projections.mapNotNull { (parameter, projection) ->

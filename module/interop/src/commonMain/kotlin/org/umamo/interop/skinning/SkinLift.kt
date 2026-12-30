@@ -51,7 +51,7 @@ private const val DESCRIBED_REFUSAL_REASONS = 4
  *
  * @property DrawableId     drawableId       The original.
  * @property List<IntArray> vertexInOriginal Per segment, in the chain's order: the original's vertex that each of
- *   the segment's vertices is a copy of.
+ *                                           the segment's vertices is a copy of.
  */
 class ChainOriginal(val drawableId: DrawableId, val vertexInOriginal: List<IntArray>)
 
@@ -78,15 +78,15 @@ class SegmentChain(
  *
  * @property DrawableId       drawableId         The lifted drawable.
  * @property List<DrawableId> segmentIds         The segments it was merged from, root first: the one under the original's
- *   own parent, then the others, any whose bone is above another's before it.
+ *                                               own parent, then the others, any whose bone is above another's before it.
  * @property List<IntArray>   segmentVertices    Per segment: the lifted mesh's vertex that each of the segment's
- *   vertices became.
+ *                                               vertices became.
  * @property DrawableId?      originalId         The hidden original the drawable is, or null when it is its first segment.
  * @property PartId?          removedPartId      The part taken out because the lift left it holding the drawable alone.
  * @property List<DeformerId> refiledDeformerIds The deformers the imported file keeps under the removed part.  The
- *   lifted puppet has them under the part that held it.
+ *                                               lifted puppet has them under the part that held it.
  * @property Set<PartId?>     childLists         The child lists the chain's objects stood in as read: the segments', the
- *   original's, and a removed part's.  Null is the root's list.
+ *                                               original's, and a removed part's.  Null is the root's list.
  */
 class LiftedChain(
 	val drawableId: DrawableId,
@@ -145,7 +145,7 @@ private class JoinedVertices(val segmentVertices: List<IntArray>, val segmentWei
  * @property Drawable       drawable        The original.
  * @property List<IntArray> segmentVertices Per segment: the original's vertex of each of its vertices.
  * @property Int            parentSegment   The segment that hangs from the original's own parent and holds what that parent
- *   keeps of each vertex, or -1 when the chain has none.
+ *                                          keeps of each vertex, or -1 when the chain has none.
  */
 private class MatchedOriginal(val drawable: Drawable, val segmentVertices: List<IntArray>, val parentSegment: Int)
 
@@ -177,8 +177,8 @@ private class MergedChain(val drawable: Drawable, val segmentVertices: List<IntA
  * @param PuppetModel        puppet               The imported puppet.
  * @param List<SegmentChain> chains               The chains its detector found, sharing no segment.
  * @param Boolean            keepsStoredStructure Whether the puppet's parts and render order are stored in its file and named
- *   by others, as a MOC3's are: then the stored render tree loses the segments' nodes where a derived one is
- *   derived again, and a part is taken out only for a drawable named after it.
+ *                                                by others, as a MOC3's are: then the stored render tree loses the segments' nodes where a derived one is
+ *                                                derived again, and a part is taken out only for a drawable named after it.
  * @return SkinLift The puppet with the chains that could be merged, the record of each, and the rest with reasons.
  */
 fun liftSkinningChains(puppet: PuppetModel, chains: List<SegmentChain>, keepsStoredStructure: Boolean = false): SkinLift {
@@ -479,7 +479,7 @@ private fun baseWithNoOriginal(canvasPositions: FloatArray, resting: Drawable?, 
  * @param Drawable   root    The chain's first segment.
  * @param DrawableId partsId The id the drawable takes.
  * @return String The new id where the segment was shown by its own, as a bake's are; the name without a closing
- *   `[0]`; or the name as it is, where a rigger gave the segment another.
+ *                `[0]`; or the name as it is, where a rigger gave the segment another.
  */
 private fun nameWithoutSegmentMark(root: Drawable, partsId: DrawableId): String =
 	if (root.name == root.id.raw) partsId.raw else root.name.removeSuffix(FIRST_SEGMENT_MARK).ifEmpty { root.name }
@@ -786,7 +786,7 @@ private fun renamedMasks(masks: List<DrawableId>, segmentIds: Set<DrawableId>, l
  * @param PuppetModel puppet     The puppet.
  * @param DrawableId  drawableId The drawable.
  * @return Pair<PartId?, List<OrgChild>>? The owning part (null for the root's list) and its children, or null when
- *   no list holds the drawable.
+ *                                        no list holds the drawable.
  */
 private fun childListHolding(puppet: PuppetModel, drawableId: DrawableId): Pair<PartId?, List<OrgChild>>? {
 	val child = OrgChild.Drawable(drawableId)
@@ -885,7 +885,7 @@ private fun joinedVerticesOf(chain: SegmentChain, segments: List<Drawable>, numb
  * @param JoinedVertices            joined       The merged numbering.
  * @param Function                  defaultValue Default value per parameter id.
  * @return MatchedOriginal? The original and each segment's vertices in the original's numbering, or null when the
- *   original does not match.
+ *                          original does not match.
  */
 private fun matchingOriginalOf(
 	puppet: PuppetModel,
@@ -1072,7 +1072,7 @@ private fun triangleSplitViolations(
  * @param SegmentChain chain                The chain.
  * @param MergedChain  merged               The merged chain.
  * @param Boolean      keepsStoredStructure Whether the parts are stored in the puppet's file, so the segments' part is
- *   taken out only when the drawable took the id the part names.
+ *                                          taken out only when the drawable took the id the part names.
  * @return PlacedChain The puppet with the chain replaced, and the chain's record.
  */
 private fun withChainReplaced(puppet: PuppetModel, chain: SegmentChain, merged: MergedChain, keepsStoredStructure: Boolean): PlacedChain {

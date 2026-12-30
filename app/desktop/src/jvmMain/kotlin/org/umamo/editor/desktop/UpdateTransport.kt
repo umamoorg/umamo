@@ -21,7 +21,7 @@ private const val UPDATE_CHECK_TIMEOUT_MILLIS = 10_000
  * Runs on `Dispatchers.IO` and returns HTTP error statuses with their response bodies.
  *
  * @param String? overrideUrl An address that replaces the one asked for, from [UPDATE_CHECK_URL_PROPERTY]; null for
- *   the real one.
+ *                            the real one.
  */
 internal class HttpUpdateTransport(
 	private val overrideUrl: String? = null,

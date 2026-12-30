@@ -59,8 +59,8 @@ internal abstract class UvModalTransform<TCapture>(
 	 * Tears the gesture down as the operator clears.
 	 *
 	 * @return Boolean True when this area owned a gesture, so the caller restores whatever the gesture
-	 *   previewed; a bystander teardown (at mount, or another area's latch) must not, or it would stomp the
-	 *   initiating area's live preview.
+	 *                 previewed; a bystander teardown (at mount, or another area's latch) must not, or it would stomp the
+	 *                 initiating area's live preview.
 	 */
 	open fun end(): Boolean = gesture.end()
 

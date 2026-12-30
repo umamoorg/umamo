@@ -27,9 +27,9 @@ object Moc3Import {
 	 *
 	 * @param MocDocument mocDocument     The decoded semantic model.
 	 * @param Cdi3Json?   displayInfo     The sibling cdi3.json (display names, parameter groups, combined
-	 *                                parameters), or null to fall back to raw format ids everywhere.
+	 *                                    parameters), or null to fall back to raw format ids everywhere.
 	 * @param Boolean     compactChannels Whether to run the post-import channel compaction (on by default);
-	 *   see Cmo3Import.fromModelSource.
+	 *                                    see Cmo3Import.fromModelSource.
 	 * @return PuppetModel The concrete runtime puppet.
 	 */
 	fun fromMocDocument(

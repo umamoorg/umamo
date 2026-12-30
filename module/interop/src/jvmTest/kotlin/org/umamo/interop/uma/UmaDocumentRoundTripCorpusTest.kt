@@ -67,7 +67,7 @@ class UmaDocumentRoundTripCorpusTest {
 	 * @param PuppetModel    model         The imported model.
 	 * @param UmaPixelSource pixels        The pixels the save writes.
 	 * @param AtlasPageSet?  expectedPages The page set the source format's loader builds, or null when the pages
-	 *   derive.
+	 *                                     derive.
 	 */
 	private fun assertRoundTrips(label: String, model: PuppetModel, pixels: UmaPixelSource, expectedPages: AtlasPageSet?) {
 		val writeStart = System.nanoTime()

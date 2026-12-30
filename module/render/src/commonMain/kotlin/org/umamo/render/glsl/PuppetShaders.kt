@@ -36,7 +36,7 @@ internal fun puppetVertexShader(dialect: GlslDialect): String =
  * @param GlslDialect dialect The target flavor.
  * @return String The ready-to-compile source.
  * @warning The [GlslDialect.Es300] output does not compile as-is because `samplerBuffer` requires
- *   GLES 3.2; ES 3.0 needs a 2D texture indexed `(index % width, index / width)`.
+ *          GLES 3.2; ES 3.0 needs a 2D texture indexed `(index % width, index / width)`.
  */
 internal fun puppetStoreVertexShader(dialect: GlslDialect): String =
 	glslHeader(dialect) +

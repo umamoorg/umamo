@@ -37,7 +37,7 @@ internal data class DialogAlternative(
  *
  * @property StringResource     message     The message resource.
  * @property List               arguments   The format arguments, in placeholder order: document data (file
- *   names, entry paths), never translated.
+ *                                          names, entry paths), never translated.
  * @property DialogAlternative? alternative A second button beside OK, or null for OK alone.
  */
 internal data class AlertRequest(
@@ -54,8 +54,8 @@ internal data class AlertRequest(
  *
  * @property StringResource     message      The localized prompt shown in the dialog.
  * @property List               arguments    The prompt's format arguments, in placeholder order; empty for
- *                                            an argument-free prompt.  Plain values (counts, file names) -
- *                                            document data is never translated.
+ *                                           an argument-free prompt.  Plain values (counts, file names) -
+ *                                           document data is never translated.
  * @property StringResource     confirmLabel The confirm button's label, naming the action it takes.
  * @property StringResource     cancelLabel  The cancel button's label.
  * @property DialogAlternative? alternative  A third choice, or null for a two-button dialog.
@@ -239,8 +239,8 @@ internal class ShellOverlayState(
 	 * rendered dialog both come through here, so the two cannot disagree about what confirming means.
 	 *
 	 * @param ConfirmRequest? showing The confirmation the rendered dialog was showing when its button was
-	 *   clicked, so a click that lands after that one has gone never confirms the next; null (the key ladder)
-	 *   acts on whichever shows now.
+	 *                                clicked, so a click that lands after that one has gone never confirms the next; null (the key ladder)
+	 *                                acts on whichever shows now.
 	 */
 	fun confirmPending(showing: ConfirmRequest? = null) {
 		val request = takeShowing(confirmQueue, showing) ?: return
@@ -251,7 +251,7 @@ internal class ShellOverlayState(
 	 * Dismisses the showing confirmation without acting - what its cancel button, the scrim, and Escape do.
 	 *
 	 * @param ConfirmRequest? showing The confirmation the rendered dialog was showing, or null for whichever
-	 *   shows now; see [confirmPending].
+	 *                                shows now; see [confirmPending].
 	 */
 	fun cancelPending(showing: ConfirmRequest? = null) {
 		takeShowing(confirmQueue, showing)
@@ -261,7 +261,7 @@ internal class ShellOverlayState(
 	 * Runs the showing confirmation's third choice, when it has one, dequeuing it first as [confirmPending] does.
 	 *
 	 * @param ConfirmRequest? showing The confirmation the rendered dialog was showing, or null for whichever
-	 *   shows now; see [confirmPending].
+	 *                                shows now; see [confirmPending].
 	 */
 	fun choosePendingAlternative(showing: ConfirmRequest? = null) {
 		val request = showingPayload(confirmQueue, showing) ?: return
@@ -285,7 +285,7 @@ internal class ShellOverlayState(
 	 * Dismisses the showing app-layer alert - what its OK button, the scrim, Escape, and Enter do.
 	 *
 	 * @param AlertRequest? showing The alert the rendered dialog was showing, or null for whichever shows now;
-	 *   see [confirmPending].
+	 *                              see [confirmPending].
 	 */
 	fun dismissAlert(showing: AlertRequest? = null) {
 		takeShowing(alertQueue, showing)
@@ -296,7 +296,7 @@ internal class ShellOverlayState(
 	 * [choosePendingAlternative] does for a confirmation.
 	 *
 	 * @param AlertRequest? showing The alert the rendered dialog was showing, or null for whichever shows now;
-	 *   see [confirmPending].
+	 *                              see [confirmPending].
 	 */
 	fun chooseAlertAlternative(showing: AlertRequest? = null) {
 		val request = showingPayload(alertQueue, showing) ?: return
@@ -320,7 +320,7 @@ internal class ShellOverlayState(
 	 * Dismisses the showing file-open failure alert.
 	 *
 	 * @param DocumentOpenFailure? showing The failure the rendered dialog was showing, or null for whichever
-	 *   shows now; see [confirmPending].
+	 *                                     shows now; see [confirmPending].
 	 */
 	fun dismissOpenFailure(showing: DocumentOpenFailure? = null) {
 		takeShowing(openFailureQueue, showing)
@@ -343,7 +343,7 @@ internal class ShellOverlayState(
 	 * Dismisses the showing export report.
 	 *
 	 * @param ExportReport? showing The report the rendered dialog was showing, or null for whichever shows now;
-	 *   see [confirmPending].
+	 *                              see [confirmPending].
 	 */
 	fun dismissExportReport(showing: ExportReport? = null) {
 		takeShowing(exportReportQueue, showing)
@@ -363,7 +363,7 @@ internal class ShellOverlayState(
 	 * Dismisses the showing repack refusal report.
 	 *
 	 * @param AtlasRepackReport? showing The report the rendered dialog was showing, or null for whichever shows
-	 *   now; see [confirmPending].
+	 *                                   now; see [confirmPending].
 	 */
 	fun dismissRepackReport(showing: AtlasRepackReport? = null) {
 		takeShowing(repackReportQueue, showing)

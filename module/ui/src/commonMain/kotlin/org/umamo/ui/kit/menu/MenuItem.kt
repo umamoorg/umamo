@@ -25,8 +25,8 @@ sealed interface MenuItem {
 	 * @property Boolean    enabled  Whether the row is interactive.
 	 * @property UmamoIcon? icon     The leading glyph, or null for a text-only row.
 	 * @property Boolean?   checked  Whether the row is the choice in effect, ticked when true, or null for a row that
-	 *   is not a choice.  The tick takes the leading slot in place of the [icon], and a panel holding any choice
-	 *   row reserves that slot on every row, so its labels share one edge.
+	 *                               is not a choice.  The tick takes the leading slot in place of the [icon], and a panel holding any choice
+	 *                               row reserves that slot on every row, so its labels share one edge.
 	 */
 	data class Action(
 		val label: String,

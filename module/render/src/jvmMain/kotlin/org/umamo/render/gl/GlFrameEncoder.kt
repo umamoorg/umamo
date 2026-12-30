@@ -131,9 +131,9 @@ internal class GlFrameEncoder(private val emptyVao: Int) : FrameEncoder {
  *
  * @param Int            emptyVao     A bound VAO for the attribute-less draws.
  * @param GlRenderTarget target       The target the pass draws into, whose framebuffer's draw-buffer list the
- *   pipeline binds keep in step with what each program writes.
+ *                                    pipeline binds keep in step with what each program writes.
  * @param Boolean        hasDrawOrder Whether the pass carries a draw-order target as its second draw buffer, which
- *   the art pipelines write and every other pipeline leaves out of its draw-buffer list.
+ *                                    the art pipelines write and every other pipeline leaves out of its draw-buffer list.
  */
 internal class GlRenderPassEncoder(private val emptyVao: Int, private val target: GlRenderTarget, private val hasDrawOrder: Boolean = false) : RenderPassEncoder {
 	private var pipeline: GlRenderPipeline? = null

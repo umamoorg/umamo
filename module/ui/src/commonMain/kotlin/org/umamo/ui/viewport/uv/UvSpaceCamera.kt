@@ -17,7 +17,7 @@ import org.umamo.ui.viewport.gizmo.GizmoMeshGeometry
  * @property EditorSession         session    The session whose mode / mesh selection Frame Selected reads.
  * @property String                areaId     The UV editor area this controller drives.
  * @property Function              geometries The display-space geometries Frame Selected frames, re-read on each
- *   call; the host's supplier narrows Object mode to the selected islands.
+ *                                            call; the host's supplier narrows Object mode to the selected islands.
  */
 internal class UvSpaceCamera(
 	service: PuppetViewportService,

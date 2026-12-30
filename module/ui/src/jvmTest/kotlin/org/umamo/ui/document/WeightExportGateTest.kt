@@ -225,9 +225,9 @@ class WeightExportGateTest {
 	 * @param EditorSession  session      The session.
 	 * @param String         name         The kept file's name, without the ending every kept export takes.
 	 * @param Boolean        weightedAnew Whether the weights are the session's own and not the file's worked over, so that the
-	 *   file puts corners of its triangles in groups at weight 0 as it needs them.
+	 *                                    file puts corners of its triangles in groups at weight 0 as it needs them.
 	 * @param Boolean        asDrawn      Whether the groups are held to what they draw alone ([asItsGroupsDraw]), and not to how
-	 *   they are listed and stored.
+	 *                                    they are listed and stored.
 	 * @return List<String> What is not as the session has it, empty when the file is the session.
 	 */
 	private fun faultsOfCmo3Export(document: PuppetDocument, session: EditorSession, name: String, weightedAnew: Boolean = document !is Cmo3Document, asDrawn: Boolean = false): List<String> {

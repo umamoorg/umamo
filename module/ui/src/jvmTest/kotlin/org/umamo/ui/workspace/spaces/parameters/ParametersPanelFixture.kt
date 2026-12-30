@@ -639,22 +639,22 @@ internal class ArtworkRequests(
  *
  * @property Boolean                    provideLiveParams     Whether the composition gets a live-parameter handle at all.
  * @property Boolean                    provideSession        Whether the composition gets an editing session at all.  A rig with no
- *   document gets none whatever this says: a session is its document's, and the app provides the two together.
+ *                                                            document gets none whatever this says: a session is its document's, and the app provides the two together.
  * @property Boolean                    showHeader            Whether the panel's header strip is mounted above the body.
  * @property Boolean                    provideDocument       Whether the composition gets an open document at all.
  * @property Boolean                    showKeyformSheet      Whether a keyform sheet is mounted beside the panel, over the same
- *   session and the same pose hand-off.  The sheet gets what the shell gives it: the keyable hover, the
- *   open-sheet registry, and the keyform and select commands, routed as though the pointer were over it.
+ *                                                            session and the same pose hand-off.  The sheet gets what the shell gives it: the keyable hover, the
+ *                                                            open-sheet registry, and the keyform and select commands, routed as though the pointer were over it.
  * @property Boolean                    showOutliner          Whether an outliner is mounted beside the panel, over the same session.  It
- *   gets what the shell gives it: a relation pick controller, a thumbnail provider, and the object commands.
+ *                                                            gets what the shell gives it: a relation pick controller, a thumbnail provider, and the object commands.
  * @property DrawableThumbnailProvider? thumbnails            The art the outliner previews beside a rested-on row, or null
- *   for none, which is what a document without rendered art gives it.
+ *                                                            for none, which is what a document without rendered art gives it.
  * @property PuppetModel                model                 The rig the session opens on.
  * @property Boolean                    showSources           Whether a Sources space is mounted beside the panel, over the same session.
- *   It gets what the app gives it: the file-presence probe, the watcher's state, the published proposals,
- *   and the artwork commands, whose requests are recorded.
+ *                                                            It gets what the app gives it: the file-presence probe, the watcher's state, the published proposals,
+ *                                                            and the artwork commands, whose requests are recorded.
  * @property SourceArtRasters?          sourceArt             The document's source-art pixels, which a Sources tile row previews,
- *   or null for a document that holds none.
+ *                                                            or null for a document that holds none.
  * @property Function                   onSourcePresenceAsked Told the path each time the file-presence probe is asked, as it is asked.
  */
 internal class ParametersPanelHarness(

@@ -98,7 +98,7 @@ class DrawableMesh(
  * @param Float      layerLeft  The layer's canvas x at the last read - the art frame's origin.
  * @param Float      layerTop   The layer's canvas y at the last read.
  * @param Float      tolerance  How far, in pixels, a corner may sit from its texel before the quad
- *   counts as edited; the default tenth of a pixel absorbs float round trips.
+ *                              counts as edited; the default tenth of a pixel absorbs float round trips.
  * @return Boolean True for an untouched birth quad.
  */
 fun DrawableMesh.isUntouchedBirthQuad(

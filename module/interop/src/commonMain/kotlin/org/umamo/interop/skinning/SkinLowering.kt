@@ -105,12 +105,12 @@ class StoredChains(val stored: PuppetModel, val lifted: PuppetModel, val chains:
  * @property DrawableId       drawableId      The skinned drawable, as the puppet given to the lowering names it.
  * @property DrawableId?      originalId      The hidden mesh the segments were cut from, or null when the chain has none.
  * @property List<DrawableId> segmentIds      The segments, root first: the parent's and then one per deformer in the
- *   skin's order, any whose bone is above another's before it.
+ *                                            skin's order, any whose bone is above another's before it.
  * @property List<IntArray>   segmentVertices Per segment: the skinned mesh's vertex that each of its vertices is.
  * @property PartId?          partId          The part the segments stand in, or null when they stand at the root.
  * @property Int              vertexCount     The skinned mesh's vertex count.
  * @property Boolean          isInPieces      Whether some of the segments are joined to the others by no glue, as the islands of
- *   a mesh can be.
+ *                                            a mesh can be.
  */
 class LoweredChain(
 	val drawableId: DrawableId,
@@ -134,16 +134,16 @@ class LoweredChain(
  * @property PuppetModel                 puppet                  The puppet with no skins; the puppet as given when it had none.
  * @property List<LoweredChain>          chains                  The record of each lowered skin.
  * @property List<DrawableId>            limitedDrawableIds      The skinned drawables whose weights had no exact form in a Cubism
- *   file and were written as near as they could be, for an export to report.
+ *                                                               file and were written as near as they could be, for an export to report.
  * @property List<DrawableId>            weakenedGlueDrawableIds The skinned drawables a glue welds to another mesh at a vertex
- *   two deformers carry between them.  A file holds that vertex twice and the glue was written onto one copy, so
- *   it pulls the vertex less than the puppet's own does, for an export to report.
+ *                                                               two deformers carry between them.  A file holds that vertex twice and the glue was written onto one copy, so
+ *                                                               it pulls the vertex less than the puppet's own does, for an export to report.
  * @property List<DrawableId>            cutEdgeDrawableIds      Skinned drawables with a loose edge dropped because no segment holds both endpoints and there is no hidden mesh.
  * @property StoredChains?               stored                  The file the skins were written back onto, or null when there was none.  It is the
- *   file as given but for the ids in the two maps: an object of a chain whose id the puppet holds for something
- *   else was given another before anything was written onto it.
+ *                                                               file as given but for the ids in the two maps: an object of a chain whose id the puppet holds for something
+ *                                                               else was given another before anything was written onto it.
  * @property Map<DrawableId, DrawableId> renamedDrawableIds      Each of the file's segments so renamed: its id in the
- *   file, and the one it is written under.
+ *                                                               file, and the one it is written under.
  * @property Map<PartId, PartId>         renamedPartIds          Each of the file's parts so renamed, likewise.
  */
 class LoweredSkins(
@@ -215,7 +215,7 @@ private class StoredChain(
  * @property List<IntArray> segmentVertices Per segment: the skinned mesh's vertex of each of its vertices.
  * @property List<Glue>     glues           One glue per pair of segments that share vertices.
  * @property List<Int>      frontToBack     Each segment's place in [segments], in the order they stand in their part: the one
- *   drawn over the others first.
+ *                                          drawn over the others first.
  */
 private class GeneratedChain(val original: Drawable?, val segments: List<Drawable>, val segmentVertices: List<IntArray>, val glues: List<Glue>, val frontToBack: List<Int>) {
 	/** The segments in the order they draw, each over the ones before it. */
@@ -229,10 +229,10 @@ private class GeneratedChain(val original: Drawable?, val segments: List<Drawabl
  * @property StoredChain?    storedChain   The chain as its file holds it, or null for a skin no file holds.
  * @property GeneratedChain  objects       The lowered objects.
  * @property Part?           part          The part made or put back to hold the segments, its child list still to be set, or null when
- *   the segments stand in a part the puppet already has.
+ *                                         the segments stand in a part the puppet already has.
  * @property Set<DrawableId> sessionMasked The lowered drawables whose mask list still names skinned drawables.
  * @property Boolean         drawsAsStored Whether the segments draw over each other in the order they did as lifted, so
- *   the file's own order of them stands; false for a skin no file holds.
+ *                                         the file's own order of them stands; false for a skin no file holds.
  */
 private class PlannedChain(
 	val drawable: Drawable,
@@ -268,7 +268,7 @@ private data class ListOwner(val partId: PartId?)
  * @param PuppetModel   puppet The puppet.
  * @param StoredChains? stored The file the puppet's skins were lifted from, or null when no file holds them.
  * @param PuppetModel?  target The puppet of the file the lowered one is written over, when that is not [stored]'s:
- *   a new object takes no id that file holds.
+ *                             a new object takes no id that file holds.
  * @return LoweredSkins The puppet with no skins, and the record of each lowered one.
  */
 fun lowerSkins(puppet: PuppetModel, stored: StoredChains? = null, target: PuppetModel? = null): LoweredSkins = lowerSkinsOnto(puppet, stored?.let { given -> withTakenIdsRenamed(puppet, given) }, target)
@@ -541,7 +541,7 @@ private class ChainNames(private val drawable: Drawable, private val storedChain
 	 * @param Int        indexA Mesh A's share's place in its cut.
 	 * @param Int        indexB Mesh B's.
 	 * @return String? The file's glue's id, or `Glue_<A's place>_<B's place>_` with the editor's counter (CMO3 §3
-	 *   Skinning Chains, "The glue").
+	 *                 Skinning Chains, "The glue").
 	 */
 	fun glueIdOf(meshA: DrawableId, meshB: DrawableId, indexA: Int, indexB: Int): String? =
 		glueIdBySegments.getOrPut(meshA to meshB) {
@@ -873,7 +873,7 @@ private fun Glue.taking(fields: Set<GlueField>, from: Glue): Glue =
  * @param StoredChains?          stored       The file its skins were lifted from, if any.
  * @param List<PlannedChain>     planned      The chains.
  * @param MutableSet<DrawableId> weakenedGlue Takes each skinned drawable a glue was written onto less strongly than
- *   the puppet welds it.
+ *                                            the puppet welds it.
  * @return PuppetModel The puppet with no skins.
  */
 private fun puppetWith(puppet: PuppetModel, stored: StoredChains?, planned: List<PlannedChain>, weakenedGlue: MutableSet<DrawableId>): PuppetModel {
@@ -1230,7 +1230,7 @@ private fun keyedGlues(glues: List<Glue>): List<Pair<Triple<DrawableId, Drawable
  *
  * @param StoredChains stored The file.
  * @return Map<Triple<DrawableId, DrawableId, Int>, Pair<Glue, Glue>> Under what tells a lifted glue apart: that glue,
- *   and the file's.  Empty when the two lists do not pair off.
+ *                                                                    and the file's.  Empty when the two lists do not pair off.
  */
 private fun storedGlueByLiftedGlue(stored: StoredChains): Map<Triple<DrawableId, DrawableId, Int>, Pair<Glue, Glue>> {
 	val segmentSets = stored.chains.map { chain -> chain.segmentIds.toSet() }
@@ -1256,7 +1256,7 @@ private fun storedGlueByLiftedGlue(stored: StoredChains): Map<Triple<DrawableId,
  * @param List<PlannedChain>     planned      The chains.
  * @param MutableSet<DrawableId> weakenedGlue Takes each skinned drawable a pair welds at such a vertex.
  * @return List<Glue> The glue as it is when it names no skinned drawable, else one glue per pair of meshes its
- *   pairs go to.
+ *                    pairs go to.
  */
 private fun loweredGlue(glue: Glue, planned: List<PlannedChain>, weakenedGlue: MutableSet<DrawableId>): List<Glue> {
 	val chainA = planned.firstOrNull { chain -> chain.drawable.id == glue.meshA }

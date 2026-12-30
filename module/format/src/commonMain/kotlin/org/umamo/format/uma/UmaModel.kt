@@ -247,7 +247,7 @@ public class UmaModel internal constructor(
 	 * @param UmaPuppet puppet The puppet.
 	 * @return UmaModel The updated document.
 	 * @throws UmaWriteException When the puppet holds a value the format cannot represent, or the document's puppet
-	 *   entry is too new to replace.
+	 *                           entry is too new to replace.
 	 */
 	public fun withPuppet(puppet: UmaPuppet): UmaModel {
 		val kind = UmaEntryKind.Puppet
@@ -278,7 +278,7 @@ public class UmaModel internal constructor(
 	 * @param UmaPixelSource pixels   The pixels the save writes.
 	 * @return UmaModel The updated document.
 	 * @throws UmaWriteException When a new tile has no pixels, kept render pages are missing, the index breaks a rule
-	 *   a reader would refuse, or the document's textures entry is too new to replace.
+	 *                           a reader would refuse, or the document's textures entry is too new to replace.
 	 */
 	public fun withTextures(textures: UmaTextures, pixels: UmaPixelSource): UmaModel {
 		val kind = UmaEntryKind.Textures
@@ -314,7 +314,7 @@ public class UmaModel internal constructor(
 	 * @param UmaSources sources The sources.
 	 * @return UmaModel The updated document.
 	 * @throws UmaWriteException When the sources hold a value a reader would refuse, or the document's sources entry
-	 *   is too new to replace.
+	 *                           is too new to replace.
 	 */
 	public fun withSources(sources: UmaSources): UmaModel {
 		val kind = UmaEntryKind.Sources
@@ -331,7 +331,7 @@ public class UmaModel internal constructor(
 	 * @param JsonObject patch The members to set, and the ones to remove as nulls.
 	 * @return UmaModel The updated document.
 	 * @throws UmaWriteException When the document's editor entry is too new to replace (check [holdsTooNewEntry]
-	 *   first: editor state is never worth refusing a save over), or the merged tree nests deeper than a reader accepts.
+	 *                           first: editor state is never worth refusing a save over), or the merged tree nests deeper than a reader accepts.
 	 */
 	public fun withEditorState(patch: JsonObject): UmaModel {
 		val kind = UmaEntryKind.Editor
@@ -459,7 +459,7 @@ public class UmaModel internal constructor(
 	 * @param JsonObject   tree The entry's new JSON.
 	 * @return UmaModel The updated document.
 	 * @throws UmaWriteException When the kind is occupied by an entry too new to interpret, its default path is taken by
-	 *   another entry, or the tree nests deeper than a reader accepts.
+	 *                           another entry, or the tree nests deeper than a reader accepts.
 	 */
 	internal fun withLiveContent(kind: UmaEntryKind, tree: JsonObject): UmaModel {
 		// UMA §3.5: a reader refuses a tree nested past the limit, so a save that wrote one could never be reopened.

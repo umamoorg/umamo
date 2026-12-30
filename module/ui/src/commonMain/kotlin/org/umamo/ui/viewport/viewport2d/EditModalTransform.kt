@@ -56,7 +56,7 @@ import kotlin.math.pow
  *
  * @property ModalTransformCapture                 transform       The shared gesture capture (entries, groups, anchor, halos, kind).
  * @property Map<ElementOwner, OwnerWorldGeometry> geometryByOwner Each captured owner's world geometry, a bystander's
- *   included.
+ *                                                                 included.
  * @property SlideContext?                         slide           A Vertex Slide's candidates; null for every other operator.
  * @property ElementEditStage                      stage           Where the geometry was captured, and so how a moved lattice lands.
  */
@@ -83,7 +83,7 @@ internal class EditGesture(
  * @param EditorSession    session         The session owning the model, the mesh selection, and the operator latch.
  * @param Function         pushPreview     Pushes a folded preview model to the renderer.
  * @param LiveMeshPreview? livePreview     The window's live mesh preview, which each published drive writes and the
- *   gesture's end clears, or null outside a shell; a transform built without one keeps a private slot nothing reads.
+ *                                         gesture's end clears, or null outside a shell; a transform built without one keeps a private slot nothing reads.
  * @param Function         pushPosePreview Pushes a posed drag's pending forms to the renderer, which the art follows.
  */
 internal class EditModalTransform(
@@ -141,7 +141,7 @@ internal class EditModalTransform(
 	 * @param MeshOperatorKind        kind       The latched operator.
 	 * @param List<EditOwnerGeometry> geometries The session owners' live geometry, as the overlay composed it.
 	 * @param MeshSelection           selection  The mesh selection, as the overlay collected it (the session's flow can
-	 *   lead it when a commit and a latch share one call stack, as the rip auto-grab does).
+	 *                                           lead it when a commit and a latch share one call stack, as the rip auto-grab does).
 	 * @param ElementEditStage        stage      The stage [geometries] were captured at.
 	 */
 	fun begin(
@@ -221,8 +221,8 @@ internal class EditModalTransform(
 	 * Tears the gesture down as the operator clears.
 	 *
 	 * @return Boolean True when this area owned a gesture, so the caller resyncs the renderer to the
-	 *   committed model; a bystander teardown (at mount, or another area's latch) must not, or it would
-	 *   stomp the initiating area's live preview.
+	 *                 committed model; a bystander teardown (at mount, or another area's latch) must not, or it would
+	 *                 stomp the initiating area's live preview.
 	 */
 	fun end(): Boolean = endGesture()
 
@@ -232,7 +232,7 @@ internal class EditModalTransform(
 	 * overlay that cannot drive it.
 	 *
 	 * @return Boolean True when a gesture was in flight, so the caller resyncs the renderer to the
-	 *   committed model rather than leave it on the uncommitted preview.
+	 *                 committed model rather than leave it on the uncommitted preview.
 	 */
 	fun abandon(): Boolean {
 		if (session.activeMeshOperator.value?.areaId == areaId) {

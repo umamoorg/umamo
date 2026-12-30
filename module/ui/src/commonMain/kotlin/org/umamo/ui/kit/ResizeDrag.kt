@@ -29,7 +29,7 @@ import androidx.compose.ui.unit.dp
  * @param PointerIcon hoverIcon        The cursor over the grip.
  * @param Function    onResize         Receives each new size, already held to the limits.
  * @param Boolean     growsBackward    True when dragging toward the start (left, or up) grows the size, as for a grip on
- *   the start edge of something anchored at its end.
+ *                                     the start edge of something anchored at its end.
  * @param Function    onDraggingChange Told when a drag starts and when it ends, to hold a cursor meanwhile.
  * @param Dp?         collapseBelow    The asked-for size under which the drag collapses, or null for a grip that never does.
  * @param Function    onCollapse       Called once when a drag collapses.

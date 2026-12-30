@@ -25,7 +25,7 @@ sealed interface CommandMenuRow {
 	 *
 	 * @property CommandListing group    The family or section.
 	 * @property Any?           argument Optional argument passed to every row, overriding the menu-open argument;
-	 *   suppresses accelerators since chords run with no argument.
+	 *                                   suppresses accelerators since chords run with no argument.
 	 */
 	data class Members(val group: CommandListing, val argument: Any? = null) : CommandMenuRow
 
@@ -34,7 +34,7 @@ sealed interface CommandMenuRow {
 	 *
 	 * @property CommandFamily family   The family.
 	 * @property String?       openerId The command that opens the family as a pie, whose title then labels the submenu and
-	 *   without which the row is left out; null for a family nothing opens, which goes under its own heading.
+	 *                                  without which the row is left out; null for a family nothing opens, which goes under its own heading.
 	 */
 	data class Family(val family: CommandFamily, val openerId: String? = null) : CommandMenuRow
 

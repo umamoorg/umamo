@@ -55,7 +55,7 @@ sealed interface UvSceneContent {
 	 * @property Int?               pageIndex The page to draw, or null for none (grid only).
 	 * @property DirectMeshOverlay? overlay   The mesh overlay drawn over it, or null for none.
 	 * @property PlacementPreview?  placement The placement drag's preview drawn between the page and the
-	 *   overlay, or null for none.
+	 *                                        overlay, or null for none.
 	 */
 	data class AtlasPage(
 		val pageIndex: Int?,
@@ -135,7 +135,7 @@ interface PuppetViewportService {
 	 *
 	 * @param String areaId The hosting area's stable id.
 	 * @return StateFlow The frame flow (null until the first render lands); each frame carries the
-	 *         camera it was rendered at so the overlay can reproject it against the live camera.
+	 *                   camera it was rendered at so the overlay can reproject it against the live camera.
 	 */
 	fun register(areaId: String): StateFlow<RenderedFrame?>
 
@@ -508,7 +508,7 @@ interface PuppetViewportService {
 	 * @param FrameBackdrop backdrop What the puppet is drawn over.
 	 * @param AreaOverlays  overlays The grid geometry, and the grid lines and axes a grid backdrop draws.
 	 * @return RasterImage? The image, straight alpha, top row first; null when the renderer cannot render
-	 *   (its context never came up, it was disposed, or the render failed).
+	 *                      (its context never came up, it was disposed, or the render failed).
 	 */
 	suspend fun renderImage(frame: ImageFrame, backdrop: FrameBackdrop, overlays: AreaOverlays): RasterImage?
 

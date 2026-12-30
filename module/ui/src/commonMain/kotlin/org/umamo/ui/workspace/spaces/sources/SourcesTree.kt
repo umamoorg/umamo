@@ -158,8 +158,8 @@ internal sealed interface SourcesDetail {
  * @property String            candidateName The proposed layer's name, for the chip.
  * @property Float             score         The confidence, 0..1.
  * @property List<AtlasTileId> retires       The tiles bound to the proposed layer that accepting retires
- *   with their drawables - a fresh, untouched drawable a reload minted for the layer - so the chip can
- *   say so; empty when the layer is unbound.
+ *                                           with their drawables - a fresh, untouched drawable a reload minted for the layer - so the chip can
+ *                                           say so; empty when the layer is unbound.
  */
 internal data class LayerSuggestion(
 	val candidateKey: String,
@@ -183,12 +183,12 @@ internal data class LayerSuggestion(
  * @property List              children    The child rows, in display order.
  * @property LayerSuggestion?  suggestion  The proposed relink on a row that needs review, or null.
  * @property List<DrawableId>  drawableIds The drawables the row stands over, in document order: on a tile
- *   row every drawable sampling the tile, on a layer row every drawable over every tile bound to the layer;
- *   empty on every other row.  What a click selects, whatever a search leaves listed under the row.
+ *                                         row every drawable sampling the tile, on a layer row every drawable over every tile bound to the layer;
+ *                                         empty on every other row.  What a click selects, whatever a search leaves listed under the row.
  * @property SourceLayerRef?   binding     On a tile row, the layer the tile is bound to, as the tile carries
- *   it; null for a tile bound to none, and on every other row.
+ *                                         it; null for a tile bound to none, and on every other row.
  * @property List<AtlasTileId> tileIds     On a layer row, every tile bound to the layer, by file and key;
- *   empty on every other row.  What a review moves and a hover previews, whatever a search leaves listed.
+ *                                         empty on every other row.  What a review moves and a hover previews, whatever a search leaves listed.
  */
 @Immutable
 internal data class SourcesNode(
@@ -250,10 +250,10 @@ internal fun sourcesLayerRowId(sourceId: ArtSourceId, layerKey: String): String 
  * @param Function    presenceOf                  Whether each file is still on disk.
  * @param String      unboundGroupLabel           The localized label of the unbound-art group.
  * @param Boolean     layerPositionsFromWorldAxes Whether layer rows read their position from the world axes
- *   ([SourcesDetail.LayerOnAxes]) instead of the file's own top-left corner ([SourcesDetail.Layer]).
+ *                                                ([SourcesDetail.LayerOnAxes]) instead of the file's own top-left corner ([SourcesDetail.Layer]).
  * @param Function    suggestionsFor              The proposals for a lost binding by file and key, best first
- *   (the pixel-scored one an operation published, then the one the inventory alone ranks); the row
- *   takes the first that still holds, so a stale published proposal never hides a live one behind it.
+ *                                                (the pixel-scored one an operation published, then the one the inventory alone ranks); the row
+ *                                                takes the first that still holds, so a stale published proposal never hides a live one behind it.
  * @return List<SourcesNode> The top-level rows.
  */
 internal fun buildSourcesTree(

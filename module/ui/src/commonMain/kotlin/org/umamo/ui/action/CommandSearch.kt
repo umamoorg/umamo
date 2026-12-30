@@ -8,7 +8,7 @@ package org.umamo.ui.action
  * @param String commandId The command's dotted id (e.g. "view.zoomIn").
  * @param String query     The typed query (non-blank).
  * @return Int? The match tier (0 label prefix, 1 label word start, 2 label substring, 3 id
- *   substring), or null when the command matches nowhere.
+ *              substring), or null when the command matches nowhere.
  */
 internal fun commandMatchScore(label: String, commandId: String, query: String): Int? =
 	when {

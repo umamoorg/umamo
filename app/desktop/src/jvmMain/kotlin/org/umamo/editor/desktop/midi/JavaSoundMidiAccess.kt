@@ -161,7 +161,7 @@ internal fun portIdsFor(names: List<String>): List<String> {
  *
  * @param MidiDevice device The device.
  * @return Boolean False for one with no input (an output port, the JDK's software synthesizer) and for the JDK's own
- *   sequencer, which lists itself as an input but plays files rather than any device.
+ *                 sequencer, which lists itself as an input but plays files rather than any device.
  */
 internal fun isInputPort(device: MidiDevice): Boolean = device !is Sequencer && device !is Synthesizer && device.maxTransmitters != 0
 

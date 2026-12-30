@@ -175,6 +175,227 @@ class DocblockTagAlignmentRuleTest {
 	}
 
 	@Test
+	fun alignsWrappedDescriptionsWithTheLineAbove() {
+		assertAligned(
+			"""
+			/**
+			 * Parses a line.
+			 *
+			 * @param String line The raw line text,
+			 *   as written,
+			 *      with its indent.
+			 * @param Int lineStart The line's start offset
+			 *                                        inside the docblock.
+			 * @return Int? The offset, or null
+			 *   if there is none.
+			 */
+			fun parse(line: String, lineStart: Int): Int? = null
+			""".trimIndent(),
+			"""
+			/**
+			 * Parses a line.
+			 *
+			 * @param String line      The raw line text,
+			 *                         as written,
+			 *                         with its indent.
+			 * @param Int    lineStart The line's start offset
+			 *                         inside the docblock.
+			 * @return Int? The offset, or null
+			 *              if there is none.
+			 */
+			fun parse(line: String, lineStart: Int): Int? = null
+			""".trimIndent(),
+		)
+	}
+
+	@Test
+	fun alignsWrappedDescriptionsOfIndentedDocblocks() {
+		assertAligned(
+			"""
+			class Reader {
+				/**
+				 * Reads.
+				 *
+				 * @param suspend (Int) -> Boolean check The predicate,
+				 *   asked once.
+				 * @return Map<String, Int> The counts
+				 *   by key. */
+				fun read(check: suspend (Int) -> Boolean): Map<String, Int> = emptyMap()
+			}
+			""".trimIndent(),
+			"""
+			class Reader {
+				/**
+				 * Reads.
+				 *
+				 * @param suspend (Int) -> Boolean check The predicate,
+				 *                                       asked once.
+				 * @return Map<String, Int> The counts
+				 *                          by key. */
+				fun read(check: suspend (Int) -> Boolean): Map<String, Int> = emptyMap()
+			}
+			""".trimIndent(),
+		)
+	}
+
+	@Test
+	fun alignsWrappedDescriptionsOfOtherTags() {
+		assertAligned(
+			"""
+			/**
+			 * Reads.
+			 *
+			 * @throws IllegalStateException When the file is closed
+			 *   or missing.
+			 * @note Reads once,
+			 *   then caches.
+			 * @see [Reader]
+			 */
+			fun read() {}
+			""".trimIndent(),
+			"""
+			/**
+			 * Reads.
+			 *
+			 * @throws IllegalStateException When the file is closed
+			 *                               or missing.
+			 * @note Reads once,
+			 *       then caches.
+			 * @see [Reader]
+			 */
+			fun read() {}
+			""".trimIndent(),
+		)
+	}
+
+	@Test
+	fun alignsWrappedDescriptionsOfUntypedTags() {
+		assertAligned(
+			"""
+			/**
+			 * Holds items.
+			 *
+			 * @param T The item's type,
+			 *   never null.
+			 * @property items The items,
+			 *   in order.
+			 */
+			class Holder<T>(val items: List<T>)
+			""".trimIndent(),
+			"""
+			/**
+			 * Holds items.
+			 *
+			 * @param T The item's type,
+			 *          never null.
+			 * @property items The items,
+			 *                 in order.
+			 */
+			class Holder<T>(val items: List<T>)
+			""".trimIndent(),
+		)
+	}
+
+	@Test
+	fun alignsWrappedLinesAroundMarkdownLinks() {
+		assertAligned(
+			"""
+			/**
+			 * Describes a mesh.
+			 *
+			 * @property Int vertexCount Total count, as
+			 *   [faceCorners] uses it.
+			 * @property IntArray faceCorners [cornersPerFace] indices
+			 *   per face.
+			 * @property Int cornersPerFace Corners per face.
+			 */
+			class Mesh(val vertexCount: Int, val faceCorners: IntArray, val cornersPerFace: Int)
+			""".trimIndent(),
+			"""
+			/**
+			 * Describes a mesh.
+			 *
+			 * @property Int      vertexCount    Total count, as
+			 *                                   [faceCorners] uses it.
+			 * @property IntArray faceCorners [cornersPerFace] indices
+			 *                                per face.
+			 * @property Int      cornersPerFace Corners per face.
+			 */
+			class Mesh(val vertexCount: Int, val faceCorners: IntArray, val cornersPerFace: Int)
+			""".trimIndent(),
+		)
+	}
+
+	@Test
+	fun alignsWrappedLinesUnderTheOpenerLine() {
+		assertAligned(
+			"""
+			/** @param Int count The count,
+			 *   never negative. */
+			fun check(count: Int) {}
+			""".trimIndent(),
+			"""
+			/** @param Int count The count,
+			 *                   never negative. */
+			fun check(count: Int) {}
+			""".trimIndent(),
+		)
+	}
+
+	@Test
+	fun followsTheFirstWrappedLineWhenTheTagLineHasNoDescription() {
+		assertAligned(
+			"""
+			/**
+			 * Checks.
+			 *
+			 * @param Int count
+			 *   The count,
+			 *     never negative.
+			 */
+			fun check(count: Int) {}
+			""".trimIndent(),
+			"""
+			/**
+			 * Checks.
+			 *
+			 * @param Int count
+			 *   The count,
+			 *   never negative.
+			 */
+			fun check(count: Int) {}
+			""".trimIndent(),
+		)
+	}
+
+	@Test
+	fun leavesTextThatIsNotWrappedAtItsOwnIndent() {
+		assertUnchanged(
+			"""
+			/**
+			 * Summary text
+			 *   with a hanging line.
+			 *
+			 * @param Int mode  The mode:
+			 *   - 0 reads
+			 *     without a lock.
+			 *   1. Not aligned.
+			 * @param Int count The count.
+			 *
+			 *   A second paragraph
+			 *   about it.
+			 * @param Int limit The limit, as in
+			 * ```
+			 *   limit = 2
+			 * ```
+			 *   and so on.
+			 */
+			fun check(mode: Int, count: Int, limit: Int) {}
+			""".trimIndent(),
+		)
+	}
+
+	@Test
 	fun collapsesExtraSpacesInSingleTagAndAfterTagKeyword() {
 		assertAligned(
 			"""

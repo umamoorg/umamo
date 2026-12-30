@@ -83,7 +83,7 @@ data class HistoryView(
  * One row of a [HistoryView].
  *
  * @property String? labelKey The label key of the change that produced this step, or null for the seed
- *   (the initial open) entry; the UI maps it to a localized label.
+ *                            (the initial open) entry; the UI maps it to a localized label.
  * @property Boolean saved    Whether this exact step is the last-saved baseline (the panel marks it).
  */
 data class HistoryStep(

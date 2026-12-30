@@ -97,7 +97,7 @@ internal class Cmo3TextureFrames(private val modelSource: CModelSource) {
 	 * @param CArtMeshSource source      The drawable's graph source.
 	 * @param FloatArray     storedUvs   The stored coordinates, interleaved (u, v).
 	 * @param FloatArray?    storedToArt The drawable's tile's model-to-art affine, or null (or the identity)
-	 *   when the tile is not placed.
+	 *                                   when the tile is not placed.
 	 * @return FloatArray The model coordinates; the same array when no remap applies.
 	 */
 	fun modelUvsOf(source: CArtMeshSource, storedUvs: FloatArray, storedToArt: FloatArray? = null): FloatArray {
@@ -153,7 +153,7 @@ internal class Cmo3TextureFrames(private val modelSource: CModelSource) {
 	 * @param CArtMeshSource source      The drawable's graph source.
 	 * @param FloatArray     modelUvs    The model coordinates to store, interleaved (u, v).
 	 * @param FloatArray?    storedToArt The drawable's tile's model-to-art affine in the model being stored,
-	 *   or null (or the identity) when the tile is not placed.
+	 *                                   or null (or the identity) when the tile is not placed.
 	 * @param FloatArray?    storedUvs   The coordinates the graph stores now, or null.
 	 * @param FloatArray?    baselineUvs The model coordinates [storedUvs] import to, or null.
 	 * @return FloatArray The coordinates to store, a fresh array.

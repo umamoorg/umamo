@@ -33,7 +33,7 @@ internal fun singleControlOf(parameter: Parameter, preference: RepeatControlSett
  * @param Parameter            vertical   The pair's lower (Y) member.
  * @param RepeatControlSetting preference The control the rigger prefers for a repeating parameter.
  * @param ParameterControl?    override   The control the pair was set to, by its horizontal member, or null to follow the
- *   preference.
+ *                                        preference.
  * @return PairControl The control.
  */
 internal fun pairControlOf(horizontal: Parameter, vertical: Parameter, preference: RepeatControlSetting, override: ParameterControl?): PairControl =

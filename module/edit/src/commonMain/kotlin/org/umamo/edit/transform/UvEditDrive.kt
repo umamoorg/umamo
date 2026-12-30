@@ -53,7 +53,7 @@ class UvDriveRequest(
  * One UV drive's result.
  *
  * @property Map<DrawableId, FloatArray> preview   Each moving mesh's transformed display coordinates, in
- *   capture order: what the confirm converts and commits.
+ *                                                 capture order: what the confirm converts and commits.
  * @property Map<DrawableId, FloatArray> storedUvs The same, converted whole to stored coordinates.
  * @property PuppetModel                 folded    The request's base model with [storedUvs] folded in.
  */

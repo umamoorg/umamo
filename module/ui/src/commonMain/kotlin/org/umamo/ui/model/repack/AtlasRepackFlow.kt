@@ -278,7 +278,7 @@ internal fun repackRefusals(
  * @property CoroutineScope     scope              Where an adjustment's re-pack launches (the shell's scope).
  * @property Function           report             Receives the abort report when a pack refuses.
  * @property Function           rememberOptions    Receives the options and the keep-pinned choice every
- *   successful pack ran with.
+ *                                                 successful pack ran with.
  * @property ProgressTracker?   progress           Where the operations it runs show while they work, or null.
  */
 class AtlasRepackHost(

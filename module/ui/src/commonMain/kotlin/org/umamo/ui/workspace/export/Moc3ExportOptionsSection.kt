@@ -36,7 +36,7 @@ import kotlin.math.round
  * until Export invokes `request.onConfirm`.
  *
  * @param ExportOptionsRequest.Moc3 request   The pending request: initial values, availability facts,
- *                                          and the continuation.
+ *                                            and the continuation.
  * @param Function                  onDismiss Clears the pending request; Export runs the continuation first.
  */
 @Composable

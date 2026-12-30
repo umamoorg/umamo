@@ -28,7 +28,7 @@ import org.umamo.runtime.model.withDerivedRenderRoot
  * @property Pose                 pose      Parameter values when the keys were copied.
  * @property Set<SelectionTarget> selection Objects selected at copy time.
  * @property PuppetModel          model     Minimal model holding the key owners, their ancestor deformers, and the
- *   parameters they use, without artwork.
+ *                                          parameters they use, without artwork.
  */
 class KeyCopy(
 	val keys: List<CopiedKeys>,
@@ -62,7 +62,7 @@ class CopiedKeys(
  *
  * @property DeformerId? parent       Parent deformer whose coordinate space stores the positions, or null for canvas space.
  * @property Boolean     parentIsWarp Whether [parent] is a warp deformer (normalized 0–1 space) rather than a rotation
- *   deformer (pixel space).
+ *                                    deformer (pixel space).
  * @property ShapeSize   size         Stored geometry layout.
  */
 data class ShapeFit(val parent: DeformerId?, val parentIsWarp: Boolean, val size: ShapeSize)

@@ -66,9 +66,9 @@ class DrawableWorldTransformTest {
 	 * The one-drawable model every test measures.
 	 *
 	 * @param Float canvasSize  The square canvas's side, with the world origin at its center; 0 leaves both at
-	 * their (0, 0) defaults, where world and origin-relative readings coincide.
+	 *                          their (0, 0) defaults, where world and origin-relative readings coincide.
 	 * @param Float posedShiftX How far right of rest the square sits at the parameter's maximum, so a posed rig
-	 * can show a shape the rest pose does not.
+	 *                          can show a shape the rest pose does not.
 	 * @return PuppetModel The model.
 	 */
 	private fun model(canvasSize: Float = 0f, posedShiftX: Float = 0f): PuppetModel =

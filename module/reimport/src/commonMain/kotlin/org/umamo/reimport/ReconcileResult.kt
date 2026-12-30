@@ -29,7 +29,7 @@ sealed interface ReconcileResult {
 	 *
 	 * @property SourceLayerRef binding  The binding that matched.
 	 * @property String         layerKey The key it matched on - the binding's own, restated so a report
-	 *   reads uniformly with [Added].
+	 *                                   reads uniformly with [Added].
 	 */
 	data class Matched(val binding: SourceLayerRef, val layerKey: String) : ReconcileResult
 

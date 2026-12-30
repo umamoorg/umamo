@@ -8,7 +8,7 @@ import kotlin.math.min
  *
  * @param FloatArray positions     The points, interleaved; any after the first [pointCount] are not read.
  * @param IntArray   edgeEndpoints The edges as index pairs into [positions].  An edge that reaches a point past the
- *   first [pointCount] is not read.
+ *                                 first [pointCount] is not read.
  * @param Int        pointCount    How many points, from the first, are dotted.
  * @return Float The spacing; infinite when no edge joins two of the points.
  */

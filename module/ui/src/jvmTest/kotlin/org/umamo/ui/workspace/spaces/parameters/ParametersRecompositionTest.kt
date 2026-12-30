@@ -32,9 +32,9 @@ import kotlin.test.assertTrue
  * name followed by one "anonymous" marker per level, so the two are told apart by that marker.
  *
  * @property String packagePrefix   The package whose composables are counted, with its trailing dot; the
- *   panel's unless a case says otherwise.
+ *                                  panel's unless a case says otherwise.
  * @property String fixtureFunction The function that mounts the rig from that package, whose own body and
- *   lambdas are not counted; the panel harness's unless a case says otherwise.
+ *                                  lambdas are not counted; the panel harness's unless a case says otherwise.
  */
 @OptIn(InternalComposeTracingApi::class)
 internal class ComposableRunCounter(

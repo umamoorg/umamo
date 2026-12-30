@@ -25,7 +25,7 @@ import org.umamo.runtime.model.SkinInfluence
  * @param List<VertexSource> vertexSources  One source per new vertex.
  * @param Int                oldVertexCount The old mesh's vertex count.
  * @param Function           joinRestsOf    Rest positions in a deformer's space for old vertices (x, y pairs; NaN if
- *   unreachable), or null if unavailable; queried only for deformers with partially-joining vertices.
+ *                                          unreachable), or null if unavailable; queried only for deformers with partially-joining vertices.
  * @return SkinBinding? The carried skin, or null if joining rest positions are required and unavailable.
  */
 internal fun SkinBinding.throughTopologyEdit(vertexSources: List<VertexSource>, oldVertexCount: Int, joinRestsOf: (DeformerId) -> FloatArray?): SkinBinding? {
@@ -45,7 +45,7 @@ internal fun SkinBinding.throughTopologyEdit(vertexSources: List<VertexSource>, 
  * @param List<VertexSource> vertexSources  One source per new vertex.
  * @param Int                oldVertexCount The old mesh's vertex count.
  * @param Function           joinRestsOf    Rest positions in a deformer's space for old vertices (NaN if unreachable),
- *   or null if unavailable.
+ *                                          or null if unavailable.
  * @return SkinInfluence? The carried influence, or null if joining rest positions are required and unavailable.
  */
 private fun SkinInfluence.throughTopologyEdit(vertexSources: List<VertexSource>, oldVertexCount: Int, joinRestsOf: (DeformerId) -> FloatArray?): SkinInfluence? {

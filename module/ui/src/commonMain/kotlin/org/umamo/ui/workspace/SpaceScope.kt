@@ -8,7 +8,7 @@ sealed interface SpaceScope {
 	 * Reports whether something with this scope belongs to a surface of [kind].
 	 *
 	 * @param SpaceKind? kind The space in question, or null when there is none (the pointer has touched no
-	 *   surface yet).
+	 *                        surface yet).
 	 * @return Boolean True when [kind] is in the scope.
 	 */
 	fun appliesIn(kind: SpaceKind?): Boolean
@@ -28,7 +28,7 @@ sealed interface SpaceScope {
 	 * Belongs to the listed spaces alone.
 	 *
 	 * @property Set<SpaceKind> kinds The spaces in the scope; never empty, so a scope that is allowed nowhere
-	 *   cannot be declared.
+	 *                                cannot be declared.
 	 */
 	data class Only(val kinds: Set<SpaceKind>) : SpaceScope {
 		init {

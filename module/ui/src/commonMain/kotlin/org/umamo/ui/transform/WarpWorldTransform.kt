@@ -26,11 +26,11 @@ import org.umamo.runtime.model.translationAffine
  *
  * @param PuppetModel    model The document model.
  * @param ShownPlacement shown Where the rig is shown: its pose, or the rest pose in Edit mode, with the forms shown
- *   in place of deformers' keys.
+ *                             in place of deformers' keys.
  * @param DeformerId     id    The warp to measure.
  * @param EditorMode     mode  The editor mode.
  * @return ItemWorldTransform? The bounds and their editability ([writesWholeObjects]), or null when the pose does not
- *   draw the warp.
+ *                             draw the warp.
  */
 internal fun warpWorldTransform(model: PuppetModel, shown: ShownPlacement, id: DeformerId, mode: EditorMode): ItemWorldTransform? {
 	val lattice = warpLatticeAt(model, shown.pose, id, shown.forms) ?: return null

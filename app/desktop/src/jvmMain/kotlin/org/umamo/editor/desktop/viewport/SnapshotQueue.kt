@@ -89,7 +89,7 @@ internal class SnapshotQueue {
 	 *
 	 * @param Function keepGoing Polled before each capture; false leaves the rest queued.
 	 * @param Function capture   Draws one capture at its camera, width, height, backdrop, and overlays,
-	 *   returning the premultiplied pixels, or null when it was abandoned at shutdown.
+	 *                           returning the premultiplied pixels, or null when it was abandoned at shutdown.
 	 */
 	fun serve(keepGoing: () -> Boolean, capture: (ViewportCamera, Int, Int, FrameBackdrop, AreaOverlays) -> RasterImage?) {
 		while (keepGoing()) {

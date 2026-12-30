@@ -32,7 +32,7 @@ private const val FIRST_REAL_TIME = 0xF8
  * @property MidiControl control  The source control.
  * @property Int         value    Raw value: 0 to 127 for CC or note velocity (0 on release), or 0 to 16383 for pitch bend.
  * @property Float       position Normalized position in 0..1 with center values (CC 64, bend 8192) mapped to exactly 0.5;
- *   notes map to 1 held, 0 released.
+ *                                notes map to 1 held, 0 released.
  * @property Boolean     held     True for a held note or a CC value of 64 or above; always false for pitch bend.
  */
 data class MidiEvent(val control: MidiControl, val value: Int, val position: Float, val held: Boolean)

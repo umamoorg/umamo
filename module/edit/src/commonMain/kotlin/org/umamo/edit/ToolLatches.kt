@@ -110,11 +110,11 @@ internal class ToolLatches : SessionToolLatches {
 	 * one place; a caller about to latch one of the four simply overwrites its own slot right after.
 	 *
 	 * @param Boolean clearZoomRegion      True to also disarm the zoom region (the tool-latch sites; a mode
-	 *   switch or restore leaves it armed - the gesture is mode-agnostic).
+	 *                                     switch or restore leaves it armed - the gesture is mode-agnostic).
 	 * @param Boolean clearAxisConstraint  True to also drop the axis lock (the operator begins and
-	 *   restore; an axis lock is meaningless without a live operator).
+	 *                                     restore; an axis lock is meaningless without a live operator).
 	 * @param Boolean clearViewportGesture True to also end the viewport-gesture flag (mode switches and
-	 *   restore, which tear down any in-flight gesture).
+	 *                                     restore, which tear down any in-flight gesture).
 	 */
 	fun clearTransient(
 		clearZoomRegion: Boolean = false,
@@ -155,7 +155,7 @@ internal class ToolLatches : SessionToolLatches {
 	 * @param Boolean          suppressProportional True to ignore proportional editing for this gesture.
 	 * @param Boolean          rotatesInDepth       True when a Rotate may turn about X or Z (Pose mode); ignored for the others.
 	 * @param AwaitedMove?     awaits               The edit this operator's move finishes, or null when no edit waits on it (see
-	 *   [meshOperatorAwaitsMove]).
+	 *                                              [meshOperatorAwaitsMove]).
 	 */
 	fun latchMeshOperator(
 		kind: MeshOperatorKind,

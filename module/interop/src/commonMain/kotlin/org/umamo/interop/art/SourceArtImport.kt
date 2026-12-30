@@ -75,16 +75,16 @@ class ArtSourceDescriptor(
  *
  * @property List<Parameter> parameters      The parameters to seed, in panel order.
  * @property Int             alphaThreshold  Minimum alpha byte (1..255) for a pixel to count as art
- *   when a layer is trimmed for its birth mesh; the pack at open trims under the same threshold.
+ *                                           when a layer is trimmed for its birth mesh; the pack at open trims under the same threshold.
  * @property Int             birthMeshMargin How far, in source pixels, the birth quad extends past
- *   the layer's opaque bounds on every side.
+ *                                           the layer's opaque bounds on every side.
  * @property ArtworkAnchor   anchor          Where a later file's canvas is anchored on the document
- *   canvas ([SourceArtImport.offsetFor]); moot for a rig's first artwork, which sets the canvas.
+ *                                           canvas ([SourceArtImport.offsetFor]); moot for a rig's first artwork, which sets the canvas.
  * @property Int             nudgeX          Pixels added to the anchor's placement along x.
  * @property Int             nudgeZ          Pixels added to the anchor's placement along z - up, the
- *   viewport's world axis, so a negative nudge moves the art down the canvas.
+ *                                           viewport's world axis, so a negative nudge moves the art down the canvas.
  * @property BirthMeshMode   birthMesh       How each new drawable gets its first mesh: the quad, or
- *   the art mesher's mesh over every pixel at or above [alphaThreshold] (raised to the atlas's own).
+ *                                           the art mesher's mesh over every pixel at or above [alphaThreshold] (raised to the atlas's own).
  */
 class SourceArtImportOptions(
 	val parameters: List<Parameter> = emptyList(),
@@ -106,10 +106,10 @@ class SourceArtImportOptions(
  *
  * @property PuppetModel puppet        The unpacked model.
  * @property Map         rasterByTile  Each tile's pixels, by tile - the document's pixel supplier takes
- *   them from here, since the model itself carries none.
+ *                                     them from here, since the model itself carries none.
  * @property List        notices       Everything the import could not carry as drawn, in document order.
  * @property List        pendingBirths The drawables the Automatic birth mode wants meshed, each still
- *   over its quad until [withBirths] lands the meshes; empty under the Quad mode.
+ *                                     over its quad until [withBirths] lands the meshes; empty under the Quad mode.
  */
 class SourceArtImportResult(
 	val puppet: PuppetModel,
@@ -143,7 +143,7 @@ class SourceArtImportResult(
  * @property Map              rasterByTile  Each added tile's pixels, by tile.
  * @property List             notices       Everything the import could not carry as drawn, in document order.
  * @property List             pendingBirths The added drawables the Automatic birth mode wants meshed,
- *   each still over its quad until [withBirths] lands the meshes; empty under the Quad mode.
+ *                                          each still over its quad until [withBirths] lands the meshes; empty under the Quad mode.
  */
 class SourceArtAdditions(
 	val additions: ArtworkAdditions,
@@ -372,7 +372,7 @@ object SourceArtImport {
 	 * Additions carry no placements; the caller packs them around existing art.
 	 *
 	 * @param SourceArt              art         The parsed source art, already in the document canvas frame
-	 *   ([SourceArt.placedBy] for a new file, [SourceArt.placedFor] for a listed file's read).
+	 *                                           ([SourceArt.placedBy] for a new file, [SourceArt.placedFor] for a listed file's read).
 	 * @param ArtSourceDescriptor    source      What to record about the file it came from.
 	 * @param SourceArtImportOptions options     The threshold and margin (the seed parameters are a fresh import's).
 	 * @param PuppetModel            existing    The model the additions will join.

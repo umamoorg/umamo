@@ -77,7 +77,7 @@ internal fun DrawScope.drawAxisConstraintLine(constraint: TransformAxisConstrain
  * @param IntSize                 size                 The area size in pixels.
  * @param Color                   lineColor            The HUD's line color.
  * @param Function                proportionalRadiusPx The proportional ring's radius in pixels, or null for none; read
- *   only when the HUD draws.
+ *                                                     only when the HUD draws.
  */
 internal fun DrawScope.drawOwnedModalTransformHud(
 	owned: Boolean,
@@ -118,7 +118,7 @@ internal fun DrawScope.drawOwnedModalTransformHud(
  * @param Color                    lineColor            The dashed-line (and default ring) color, from the theme marquee.
  * @param UmamoCursor              pointerCursor        The drawn stand-in for the hidden OS cursor (the double-arrow).
  * @param Float?                   proportionalRadiusPx The proportional influence ring's radius in screen pixels, or
- *   null to draw no ring (Object mode, Vertex Slide, or proportional editing off).
+ *                                                      null to draw no ring (Object mode, Vertex Slide, or proportional editing off).
  */
 internal fun DrawScope.drawModalTransformHud(
 	axisConstraint: TransformAxisConstraint?,
@@ -153,7 +153,7 @@ internal fun DrawScope.drawModalTransformHud(
  * @param ActiveSelectTool?     tool            The armed select tool, or null.
  * @param Offset                pointer         The pointer position in area-local pixels.
  * @param Boolean               boxDragInFlight True while a box rubber-band is being dragged (the crosshair guides
- *   hide during the drag - the rubber-band itself is the affordance).
+ *                                              hide during the drag - the rubber-band itself is the affordance).
  * @param Size                  viewport        The viewport size in pixels.
  * @param SelectionOverlayStyle style           The shared two-tone marching-ants style.
  * @param UmamoCursor           crosshairCursor The drawn stand-in for the hidden OS cursor.

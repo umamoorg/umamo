@@ -375,7 +375,7 @@ internal fun mappingOver(drawable: Drawable, parentWorldOf: (DeformerId) -> Defo
  * @param Map         parameters Parameter id -> value (partial; the rest default).
  * @param DrawableId  drawableId The drawable to sample.
  * @return FloatArray? The interleaved local posed positions, or null when the drawable or its mesh is
- *   missing or the pose hides it (out of range).
+ *                     missing or the pose hides it (out of range).
  */
 fun drawableLocalPosed(model: PuppetModel, parameters: Map<ParameterId, Float>, drawableId: DrawableId): FloatArray? {
 	val drawable = model.drawables.firstOrNull { it.id == drawableId } ?: return null
@@ -392,7 +392,7 @@ fun drawableLocalPosed(model: PuppetModel, parameters: Map<ParameterId, Float>, 
  * @param Drawable drawable   The drawable to sample.
  * @param Function paramValue Parameter id -> value at the pose, with the defaults already folded in.
  * @return FloatArray? The interleaved local posed positions, or null when the drawable has no mesh or
- *   the pose hides it (out of range).
+ *                     the pose hides it (out of range).
  */
 internal fun localPosedOver(drawable: Drawable, paramValue: (ParameterId) -> Float): FloatArray? {
 	val mesh = drawable.mesh ?: return null

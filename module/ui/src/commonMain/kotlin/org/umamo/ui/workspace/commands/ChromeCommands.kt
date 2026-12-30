@@ -19,7 +19,7 @@ import org.umamo.ui.workspace.rowdrag.RowDragCancelController
  * @param ShellOverlayState            overlays           The overlay flags the toggles flip.
  * @param AreaDragController           dragController     The area corner drag state area.dragCancel aborts.
  * @param SplitterDragCancelController splitterDragCancel The divider-drag seam area.dragCancel also aborts,
- *   reaching SplitContainer's local drag session.
+ *                                                        reaching SplitContainer's local drag session.
  * @param RowDragCancelController      rowDragCancel      The row-drag seam row.dragCancel invokes.
  * @param WorkspaceLayoutController    workspaces         The layout state workspace.prev/next shift.
  * @param Function                     openLink           Opens a project URL through the platform's handler.

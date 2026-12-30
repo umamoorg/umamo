@@ -164,7 +164,7 @@ private fun SkinBinding.withOffsetAxisCollapsed(id: ParameterId, keepValue: Floa
  *
  * @property PuppetModel model             The model with the parameter removed.
  * @property List        restChangedOwners The owners whose rest pose changes, in model order: drawables,
- *   deformers, parts, then glues.
+ *                                         deformers, parts, then glues.
  */
 class ParameterDeletion(val model: PuppetModel, val restChangedOwners: List<KeyformOwner>)
 

@@ -28,14 +28,14 @@ public data class UmaSources(
  * @property String                format       The source format's file extension.
  * @property String?               path         The advisory external path, absent when unknown.
  * @property String?               contentHash  The whole-file hash as `sha256:<hex>`, absent when the document
- *   never read the file's bytes.
+ *                                              never read the file's bytes.
  * @property Long?                 lastModified The file's modification time at the last read, in epoch
- *   milliseconds, absent when unknown.
+ *                                              milliseconds, absent when unknown.
  * @property List<UmaSourceLayer>? layers       The layer inventory as of the last read, in the file's draw order.
  * @property Int?                  offsetX      How far right of the document canvas's top-left corner the file's
- *   own top-left corner sits, in pixels; absent means 0 (the file shares the document's frame).
+ *                                              own top-left corner sits, in pixels; absent means 0 (the file shares the document's frame).
  * @property Int?                  offsetZ      How far up from the document canvas's top-left corner the file's
- *   top-left corner sits in pixels (world z up, so lower files are negative); absent means 0.
+ *                                              top-left corner sits in pixels (world z up, so lower files are negative); absent means 0.
  */
 @Serializable
 public data class UmaSource(
@@ -58,9 +58,9 @@ public data class UmaSource(
  * @property String   name        The layer's name at the last read.
  * @property String   groupPath   The slash-joined enclosing folder path, empty at the root.
  * @property Int      left        The layer's x on the document canvas in source pixels (the file's own
- *   position plus the source's offsetX).
+ *                                position plus the source's offsetX).
  * @property Int      top         The layer's y on the document canvas in source pixels, y down (the file's
- *   own position minus the source's offsetZ, which is up).
+ *                                own position minus the source's offsetZ, which is up).
  * @property Int      width       The layer's raster width in source pixels.
  * @property Int      height      The layer's raster height in source pixels.
  * @property Boolean  visible     The layer's own eye toggle at the last read.

@@ -149,8 +149,8 @@ public enum class PipelineBlend {
  * @property PipelinePurpose purpose       Which draw this pipeline performs.
  * @property PipelineBlend   blend         How its fragments combine with the target.
  * @property Boolean         cullBackFaces Whether back faces are culled (the Cubism drawable
- *   Culling toggle); false = double-sided, the default.  Part of the spec (not a draw parameter)
- *   so the state is bound with the pipeline, like blend.
+ *                                         Culling toggle); false = double-sided, the default.  Part of the spec (not a draw parameter)
+ *                                         so the state is bound with the pipeline, like blend.
  */
 public data class RenderPipelineSpec(
 	val purpose: PipelinePurpose,
@@ -165,8 +165,8 @@ public data class RenderPipelineSpec(
  * @property Int           height  Height in pixels.
  * @property TextureFormat format  The pixel format.
  * @property Boolean       sampled Whether a later pass samples this target as a texture.  False lets a
- *   backend pick a write-only surface - the GL device allocates a renderbuffer rather than a texture,
- *   which cannot be read back directly but is otherwise cheaper.
+ *                                 backend pick a write-only surface - the GL device allocates a renderbuffer rather than a texture,
+ *                                 which cannot be read back directly but is otherwise cheaper.
  */
 public data class RenderTargetSpec(
 	val width: Int,
@@ -181,9 +181,9 @@ public data class RenderTargetSpec(
  * @property FloatArray            restPositions  Rest positions, interleaved x,y.
  * @property FloatArray            uvs            Atlas UVs, interleaved u,v.
  * @property IntArray              indices        Triangle indices.  EMPTY IS LEGAL: a zero-triangle glue
- *   anchor draws nothing and exists only so its deformed positions can be a weld partner.
+ *                                                anchor draws nothing and exists only so its deformed positions can be a weld partner.
  * @property GlueVertexAttributes? glueAttributes Per-vertex weld attributes, or null for a mesh that deforms
- *   in its own draw.  A mesh drawn from the position store carries them whether or not a glue names it.
+ *                                                in its own draw.  A mesh drawn from the position store carries them whether or not a glue names it.
  */
 public class MeshSpec(
 	val restPositions: FloatArray,
@@ -210,13 +210,13 @@ public interface OverlayMeshBuffers
  * @property ByteArray edgeFlags           One flag per edge.
  * @property ByteArray faceFlags           One flag per triangle.
  * @property IntArray? faceDotCorners      Three vertex indices per triangle whose centroid is where that triangle's face
- *   dot draws, parallel to [faceCorners] and sharing its flags; null draws each dot at its own triangle's centroid.
- *   A lattice points both triangles of a cell at the cell's center, so a cell shows one dot.
+ *                                         dot draws, parallel to [faceCorners] and sharing its flags; null draws each dot at its own triangle's centroid.
+ *                                         A lattice points both triangles of a cell at the cell's center, so a cell shows one dot.
  * @property Int       vertexDotCount      How many of the vertices, from the first, draw a vertex dot; the rest are anchors a
- *   face dot points at and draw none.  Every vertex by default.
+ *                                         face dot points at and draw none.  Every vertex by default.
  * @property Int       trianglesPerFaceDot How many triangles in a row share one face dot, which reads the first one's
- *   [faceDotCorners] entry and flag: one instance per run, so a dot drawn at less than full alpha blends once.  One by
- *   default; above one only with [faceDotCorners], and the triangle count a multiple of it.
+ *                                         [faceDotCorners] entry and flag: one instance per run, so a dot drawn at less than full alpha blends once.  One by
+ *                                         default; above one only with [faceDotCorners], and the triangle count a multiple of it.
  */
 public class OverlayMeshSpec(
 	val edgeEndpoints: IntArray,

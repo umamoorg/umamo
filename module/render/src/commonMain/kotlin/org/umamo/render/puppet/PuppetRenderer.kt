@@ -324,11 +324,11 @@ class PuppetRenderer(
 	 * device, so a pose can be evaluated for [posedContentBounds] with no context at all.
 	 *
 	 * @param Map<ParameterId, Float>          parameters       The parameter values; one left out takes its
-	 *   default.
+	 *                                                          default.
 	 * @param Map<KeyableTarget, ChannelValue> channelOverrides Channel values that replace what the pose
-	 *   would sample, by target.
+	 *                                                          would sample, by target.
 	 * @param DeformerFormOverrides            formOverrides    Forms that replace a deformer's grid blend at
-	 *   this pose, a warp's lattice or a bone's pivot (its blend shapes still add on top).
+	 *                                                          this pose, a warp's lattice or a bone's pivot (its blend shapes still add on top).
 	 */
 	fun setPose(
 		parameters: Map<ParameterId, Float>,
@@ -503,7 +503,7 @@ class PuppetRenderer(
 	 *
 	 * @param PuppetModel newModel The current model.
 	 * @return ModelUpdateKind Whether the caller may keep the pose ([ModelUpdateKind.PositionsOnly]) or
-	 *   must rebuild it ([ModelUpdateKind.Structural]).
+	 *                         must rebuild it ([ModelUpdateKind.Structural]).
 	 */
 	fun updateModel(newModel: PuppetModel): ModelUpdateKind {
 		val positionsOnly = lastPoseInputs != null && newModel.differsOnlyInMeshPositions(currentModel)
@@ -660,7 +660,7 @@ class PuppetRenderer(
 	 * @param Int           viewportWidth  The target width in pixels.
 	 * @param Int           viewportHeight The target height in pixels.
 	 * @param FrameBackdrop backdrop       What the puppet is drawn over: the grid (the viewport), or a flat
-	 *   fill (an image capture).
+	 *                                     fill (an image capture).
 	 * @param FrameOverlays overlays       What the frame draws beyond the backdrop.
 	 */
 	fun render(
@@ -725,17 +725,17 @@ class PuppetRenderer(
 	 * @param Set<DrawableId> selected       The drawables tinted as selected.
 	 * @param DrawableId?     active         The drawable tinted as active, or null.
 	 * @param MeshOverlay?    overlay        The mesh overlay drawn over the art, or null for none; its
-	 *   device objects must already reflect it (the viewport applies before each frame, a capture passes null).
+	 *                                       device objects must already reflect it (the viewport applies before each frame, a capture passes null).
 	 * @param FrameOverlays   overlays       What the frame draws beyond the backdrop; its grid lines and axes draw with
-	 *   a grid backdrop alone.
+	 *                                       a grid backdrop alone.
 	 * @param Boolean         cullWireframe  Whether the frame writes the draw order first and culls the
-	 *   wireframe by it (a capture never does).
+	 *                                       wireframe by it (a capture never does).
 	 * @param Boolean         drawDeformers  Whether the deformer layer draws over the art and the mesh overlay; its
-	 *   device objects must already reflect it (a capture never draws it).
+	 *                                       device objects must already reflect it (a capture never draws it).
 	 * @param Boolean         drawEditDirect Whether the direct Edit cage draws over the art and the mesh overlay; its
-	 *   device objects must already reflect it (a capture never draws it).
+	 *                                       device objects must already reflect it (a capture never draws it).
 	 * @param Boolean         drawEnvelopes  Whether the bones' envelopes draw over the art, under the other overlays; their
-	 *   device objects must already reflect them (a capture never draws them).
+	 *                                       device objects must already reflect them (a capture never draws them).
 	 */
 	private fun renderFrame(
 		target: RenderTarget,

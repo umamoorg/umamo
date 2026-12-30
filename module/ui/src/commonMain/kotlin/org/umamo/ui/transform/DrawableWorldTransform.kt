@@ -57,7 +57,7 @@ import org.umamo.runtime.model.carryingDeformers
  * may write it.
  *
  * @property MeshBounds bounds   The item's axis-aligned world bounds (x horizontal, y up = the panel's Z), which the
- *   panel shows relative to the world origin.
+ *                               panel shows relative to the world origin.
  * @property Boolean    editable Whether the rows may write it ([writesWholeObjects]).
  */
 internal class ItemWorldTransform(val bounds: MeshBounds, val editable: Boolean)
@@ -96,7 +96,7 @@ internal fun writesWholeObjects(model: PuppetModel, shown: ShownPlacement, mode:
  *
  * @param PuppetModel    model The document model.
  * @param ShownPlacement shown Where the rig is shown: its pose, or the rest pose in Edit mode, with the forms shown
- *   in place of deformers' keys.
+ *                             in place of deformers' keys.
  * @param DrawableId     id    The drawable to measure.
  * @param EditorMode     mode  The editor mode.
  * @return ItemWorldTransform? The bounds and their editability, or null when the drawable has no mesh.
@@ -190,8 +190,8 @@ private fun planWorldTransform(
  * @param MeshChange change         The history descriptor for the edit.
  * @param Function   transformWorld Reshapes the world positions; returning the same instance means no-op.
  * @return DrawableWorldGeometry? The frozen geometry the commit was planned against - what an operation
- *   strip registration reruns through - or null when the plan was refused.  A caller registering on it
- *   still checks that the session's model changed: the fold can land every array where it was.
+ *                                strip registration reruns through - or null when the plan was refused.  A caller registering on it
+ *                                still checks that the session's model changed: the fold can land every array where it was.
  */
 private fun EditorSession.commitWorldTransform(
 	id: DrawableId,

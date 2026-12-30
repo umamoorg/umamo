@@ -77,7 +77,7 @@ internal class ZipArchive private constructor(
 	 * @param ZipEntry entry An entry of this archive.
 	 * @return ByteArray The uncompressed bytes.
 	 * @throws ZipFormatException When the entry is encrypted, uses a method other than stored or DEFLATE,
-	 *   or its bytes do not match its declared size or CRC-32.
+	 *                            or its bytes do not match its declared size or CRC-32.
 	 */
 	fun contents(entry: ZipEntry): ByteArray = decodeZipPayload(entry, bytes, entry.payloadOffset)
 
@@ -101,7 +101,7 @@ internal class ZipArchive private constructor(
 		 * @param ByteArray bytes The whole archive.
 		 * @return ZipArchive The parsed archive; payloads are read on request.
 		 * @throws ZipFormatException When the archive is truncated, malformed, split across disks, or holds
-		 *   two entries with the same name.
+		 *                            two entries with the same name.
 		 */
 		fun read(bytes: ByteArray): ZipArchive {
 			val reader = ByteReader(bytes, littleEndian = true)
@@ -575,7 +575,7 @@ internal fun ByteArray.rangeEquals(offset: Int, other: ByteArray, otherOffset: I
  * @param Int       payloadOffset Where the payload starts in [source].
  * @return ByteArray The uncompressed bytes.
  * @throws ZipFormatException When the entry is encrypted, uses a method other than stored or DEFLATE, its
- *   payload does not fit [source], or its bytes do not match its declared size or CRC-32.
+ *                            payload does not fit [source], or its bytes do not match its declared size or CRC-32.
  */
 internal fun decodeZipPayload(entry: ZipEntry, source: ByteArray, payloadOffset: Int): ByteArray {
 	if (entry.isEncrypted) {

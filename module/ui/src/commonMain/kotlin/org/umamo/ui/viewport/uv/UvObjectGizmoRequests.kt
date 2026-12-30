@@ -20,7 +20,7 @@ import org.umamo.ui.viewport.gizmo.GizmoMeshGeometry
  * @param State<List<GizmoMeshGeometry>> geometries        The shown islands' display geometry.
  * @param State<UvEditFrame>             frame             The shown surface's frame.
  * @param ViewportOverlayState?          overlays          The area's overlay state, whose grid a grid snap rounds to; null (no
- *   area state) rounds to the UV editor's built-in grid.
+ *                                                         area state) rounds to the UV editor's built-in grid.
  * @param CoroutineDispatcher            computeDispatcher Where a snap decodes the tiles' art, off the UI thread.
  */
 internal suspend fun collectUvObjectGizmoRequests(

@@ -188,7 +188,7 @@ internal sealed interface BoneRowPlan {
 	 * @property BoneRestEdit                edit The edited model.
 	 * @property ElementEditKind             kind What the edit did to the bone's points, for the history label.
 	 * @property Map<DeformerId, FloatArray> cage The bone's head, then tail, in world space as the edit rests it,
-	 *   which is all a preview of it shows: the art does not move.
+	 *                                            which is all a preview of it shows: the art does not move.
 	 */
 	class Rest(val edit: BoneRestEdit, val kind: ElementEditKind, val cage: Map<DeformerId, FloatArray>) : BoneRowPlan
 

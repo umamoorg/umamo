@@ -35,8 +35,8 @@ internal enum class SourceReadOrigin {
  * @property Long?            lastModified The file's modification time when read, or null when it did not come from the file.
  * @property SourceReadOrigin origin       Where the art came from.
  * @property List?            inventory    The inventory the operation must keep for the file, or null to take the art's own: a
- *   read of the document's tiles keeps the record's rows as they are, since those tiles carry no hashes or review flags of
- *   their own to rewrite them with.
+ *                                         read of the document's tiles keeps the record's rows as they are, since those tiles carry no hashes or review flags of
+ *                                         their own to rewrite them with.
  */
 internal class SourceRead(
 	val art: SourceArt,

@@ -50,7 +50,7 @@ internal class KeybindingSearchRow(val commandId: String, val title: String, val
  * @param List             rows            The card's rows, in order.
  * @param KeybindingSearch search          The current search.
  * @param String?          firingCommandId The command a recorded press runs (what dispatch resolves it to), or null when it
- *   runs none; read only for a recorded search.
+ *                                         runs none; read only for a recorded search.
  * @return SectionVisibility Whether the card shows and which rows to draw.
  */
 internal fun keybindingCardVisibility(title: String, rows: List<KeybindingSearchRow>, search: KeybindingSearch, firingCommandId: String?): SectionVisibility =

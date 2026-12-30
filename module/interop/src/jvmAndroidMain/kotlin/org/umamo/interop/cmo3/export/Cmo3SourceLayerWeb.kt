@@ -42,18 +42,18 @@ internal object Cmo3SourceLayerWeb {
 	 * @property String          tileId             The tile's id.
 	 * @property String          name               The tile's name, which its model image takes.
 	 * @property String          layerName          The layer's name as the file lists it, which the CLayer takes - a
-	 *   name key re-imports from it, and a CMO3's model image can be named apart from its layer.
+	 *                                              name key re-imports from it, and a CMO3's model image can be named apart from its layer.
 	 * @property String          layerKey           The binding key; a "lyid:<n>" key writes Photoshop's layer id.
 	 * @property String          groupPath          The folder path in the file, "" at the root.
 	 * @property Boolean         visible            The layer's visibility as last read.
 	 * @property Int             canvasLeft         The art frame's canvas x - the inventory row's origin, or the one
-	 *   fitted from its drawables for a tile with no row.
+	 *                                              fitted from its drawables for a tile with no row.
 	 * @property Int             canvasTop          The art frame's canvas y.
 	 * @property RasterImage     raster             The tile's pixels, straight alpha.
 	 * @property AtlasPlacement? placement          Where the tile sits on its page, or null when unpacked.
 	 * @property List<String>    drawableIds        The drawables sampling the tile, in document order.
 	 * @property Map             artUvsByDrawableId Each drawable's texture coordinates in the tile's
-	 *   own frame, for the patch its icon shows; a drawable absent here shows the whole layer.
+	 *                                              own frame, for the patch its icon shows; a drawable absent here shows the whole layer.
 	 */
 	internal class SourceLayerInput(
 		val tileId: String,
@@ -80,8 +80,8 @@ internal object Cmo3SourceLayerWeb {
 	 * @property Int             height            Its height.
 	 * @property List            layers            The tiles to write as layers.
 	 * @property SourceLayerRef? unresolvedBinding The binding a single-layer image stands in for: the tile's own,
-	 *   when it named a file the document does not list or a layer its file never inventoried, so the caller can
-	 *   report that the binding did not cross; null for a file's image and for a tile bound to nothing.
+	 *                                             when it named a file the document does not list or a layer its file never inventoried, so the caller can
+	 *                                             report that the binding did not cross; null for a file's image and for a tile bound to nothing.
 	 */
 	internal class SourceImageInput(
 		val name: String,
@@ -232,7 +232,7 @@ internal object Cmo3SourceLayerWeb {
 	 * @param Cmo3FreshChainNames names      The document's shared definitions and naming counters.
 	 * @param MutableList         pngEntries The PNG entry collector.
 	 * @param Long                nowMillis  The import timestamp the wrapper and env values record, standing in
-	 *   for a time the record lacks.
+	 *                                       for a time the record lacks.
 	 * @return Written The wrapper, the group, the bindings, and the unplaced tiles' raster textures.
 	 */
 	internal fun write(

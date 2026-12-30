@@ -361,7 +361,7 @@ data class TrackKeyDragAnchor(val parameterId: ParameterId, val from: Float, val
  * @param List                keys     The (track, parameter, key ordinal) triples to drag.
  * @param Float               fraction The drag as a signed fraction of each parameter's range.
  * @param TrackKeyDragAnchor? anchor   The hand's key, which lands exactly where it was let go; null for a drag
- *   with no hand, such as a nudge.
+ *                                     with no hand, such as a nudge.
  * @return List<Int> Each key's ordinal AFTER the drag, in the order given, since crossings renumber the axis.
  */
 fun EditorSession.dragTrackKeys(
@@ -389,7 +389,7 @@ fun EditorSession.dragTrackKeys(
  * @param Float               fraction The drag as a signed fraction of each parameter's range.
  * @param TrackKeyDragAnchor? anchor   The hand's key, as [dragTrackKeys] takes it.
  * @return List<Int> Each key's ordinal after the drag, in the order given - the starting ordinals when the
- *   drag would move nothing.
+ *                   drag would move nothing.
  */
 fun PuppetModel.trackKeyDragLandings(
 	keys: List<Triple<KeyformTrackRef, Parameter, Int>>,

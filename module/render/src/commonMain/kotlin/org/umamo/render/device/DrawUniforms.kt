@@ -71,15 +71,15 @@ public class DeformUniforms {
  * @property Float      highlightGreen Highlight tint green.
  * @property Float      highlightBlue  Highlight tint blue.
  * @property Int        drawOrder      The drawable's back-to-front index (1 = the backmost) its covering fragments
- *   write into a pass's draw-order target; 0 writes nothing (a drawable that tints rather than covers).
+ *                                     write into a pass's draw-order target; 0 writes nothing (a drawable that tints rather than covers).
  * @property Float      orderOpacity   The product of the enclosing composites' opacities, which the drawn alpha is
- *   scaled by before the order threshold, since a composite's layer draws its children at full opacity.
+ *                                     scaled by before the order threshold, since a composite's layer draws its children at full opacity.
  * @property FloatArray uvAffine       The 2x3 row-major affine (m00, m01, m02, m10, m11, m12) applied to the
- *   interpolated texture coordinate before sampling.  Identity leaves the stored mapping alone; a
- *   drawable sampling its SOURCE ARTWORK instead of the packed atlas carries the transform between
- *   those two frames here, so the same stored coordinates address either image.  Rides on the fragment
- *   uniforms deliberately: the glue draw path marshals only these, so a vertex-stage home would
- *   silently miss glue meshes.
+ *                                     interpolated texture coordinate before sampling.  Identity leaves the stored mapping alone; a
+ *                                     drawable sampling its SOURCE ARTWORK instead of the packed atlas carries the transform between
+ *                                     those two frames here, so the same stored coordinates address either image.  Rides on the fragment
+ *                                     uniforms deliberately: the glue draw path marshals only these, so a vertex-stage home would
+ *                                     silently miss glue meshes.
  */
 public class FragmentUniforms {
 	var useTexture: Boolean = false
@@ -113,11 +113,11 @@ public class FragmentUniforms {
  * Mutable and reused per draw under the same contract as [DeformUniforms].
  *
  * @property GpuTexture? atlas             The art texture the draw samples - the packed atlas page, or the
- *   drawable's source artwork when the puppet displays from that - or null to draw the flat color.
+ *                                         drawable's source artwork when the puppet displays from that - or null to draw the flat color.
  * @property GpuTexture? maskCoverage      The clip mask's coverage, or null when unmasked.
  * @property GpuTexture? deltaTexture      The mesh's morph delta table (deform draws only).
  * @property GpuTexture? warpControlPoints The parent warp's baked control points, or null when the parent
- *   is not a warp.
+ *                                         is not a warp.
  */
 public class DrawTextures {
 	public var atlas: GpuTexture? = null
@@ -179,10 +179,10 @@ public class CompositeUniforms {
  * @property Int            subdivisions   Minor lines per major cell.
  * @property Float          lineWidthPx    Line half-width in framebuffer pixels (accounts for supersampling).
  * @property GridColors     colors         The background / major / minor colors, and a UV scene's surround and
- *   border colors.
+ *                                         border colors.
  * @property ContentBounds? surface        The shown surface a UV scene draws (world units), or null for the 2D
- *   viewport's unbounded grid: with a surface the grid paints only inside it, the border just outside its
- *   edge, and the surround color beyond.
+ *                                         viewport's unbounded grid: with a surface the grid paints only inside it, the border just outside its
+ *                                         edge, and the surround color beyond.
  * @property Float          frameWidthPx   The border's width in framebuffer pixels (render scale applied).
  */
 public data class GridUniforms(

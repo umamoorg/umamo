@@ -126,7 +126,7 @@ private fun DrawScope.drawLaneMark(mark: TrackKeyMark, position: Float, axis: Tr
  * @param TrackKeyMark?      draggedMark  The mark under the hand, or null when no mark drag is in flight.
  * @param Float              draggedValue Where the dragged mark is drawn, in domain units.
  * @param Float?             groupDelta   The in-flight group-drag offset on every selected mark and on the selected part of
- *   every partly-selected one, or null for none.
+ *                                        every partly-selected one, or null for none.
  * @param Float?             pendingAt    Where the row holds an edit not yet keyed, or null for none.
  */
 internal fun DrawScope.drawTrackLane(

@@ -51,11 +51,11 @@ internal const val WARNING_RING_MIN_WIDTH_PX = 1f
  * @property Int                  screenTexWidth  The screen-texture divisor's width the camera call takes.
  * @property Int                  screenTexHeight The screen-texture divisor's height.
  * @property FrameOverlays        overlays        The frame's overlay options, whole: each kind of overlay reads the ones that
- *   are its own, so a new option needs no field here.
+ *                                                are its own, so a new option needs no field here.
  * @property GpuTexture?          orderTexture    The draw-order target the frame's order pass wrote, which the wireframe
- *   edges cull by, or null when nothing culls (a UV scene, a frame with culling off).
+ *                                                edges cull by, or null when nothing culls (a UV scene, a frame with culling off).
  * @property Map<DrawableId, Int> drawOrderOf     Each drawn drawable's back-to-front index, as the order pass
- *   wrote it; a wireframe entry absent from it draws unculled.
+ *                                                wrote it; a wireframe entry absent from it draws unculled.
  */
 internal class OverlayFrame(
 	val affine: WorldToNdc,
@@ -104,7 +104,7 @@ internal class MeshOverlayEncoder(
 	 *
 	 * @param FrameEncoder frame The frame being recorded.
 	 * @pre The regions the CPU supplies are already filled ([MeshOverlayResidency.fillCpuPositions]): this clears
-	 *   the store's stale flag for the whole store.
+	 *      the store's stale flag for the whole store.
 	 */
 	fun encodeCapture(frame: FrameEncoder) {
 		val store = overlayResidency.store ?: return
@@ -452,7 +452,7 @@ internal class MeshOverlayEncoder(
 	 *
 	 * @param ZeroWeights zeroWeights The zeros the frame marks.
 	 * @return Float 0 for every vertex the shown group gives no weight, [OVERLAY_WEIGHT_UNHELD] for the ones no group holds,
-	 *   or a value under both for none: a finite one, since GLSL promises nothing of how an infinity compares.
+	 *               or a value under both for none: a finite one, since GLSL promises nothing of how an infinity compares.
 	 */
 	private fun zeroWeightCeilingOf(zeroWeights: ZeroWeights): Float =
 		when (zeroWeights) {
@@ -484,7 +484,7 @@ internal class MeshOverlayEncoder(
 	 * @param Float                  radiusPx The overlay's dot radius for the domain, in display pixels.
 	 * @param OverlayFrame           frame    The pass's camera, viewport, and scale.
 	 * @param Boolean                faceDots True for the face dots, which sit as far apart as [OverlayDrawEntry.faceDotSpacing]
-	 *   says; false for the vertex dots.
+	 *                                        says; false for the vertex dots.
 	 * @param Function               draw     What to record for one cage entry.
 	 */
 	private inline fun forEachDottedCageEntry(entries: List<OverlayDrawEntry>, radiusPx: Float, frame: OverlayFrame, faceDots: Boolean = false, draw: (OverlayDrawEntry) -> Unit) {
@@ -601,7 +601,7 @@ internal class MeshOverlayEncoder(
 	 * @param List<OverlayDrawEntry> entries The deformers, in store order.
 	 * @param DeformedPositionStore  store   The store the deformers' positions are in.
 	 * @param OverlayFrame           frame   The pass's camera, viewport, scale, palette, drawn roles of each kind, hovered
-	 *   deformer, and deformer opacity.
+	 *                                       deformer, and deformer opacity.
 	 */
 	private fun drawDeformers(pass: RenderPassEncoder, overlay: MeshOverlay, entries: List<OverlayDrawEntry>, store: DeformedPositionStore, frame: OverlayFrame) {
 		val palette = frame.palette

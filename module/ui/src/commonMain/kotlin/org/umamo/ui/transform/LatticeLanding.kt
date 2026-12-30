@@ -35,7 +35,7 @@ internal sealed interface LatticeLanding {
 	 * Pose mode: each shaped warp's lattice at the pose, held pending.
 	 *
 	 * @property Map<DeformerId, WarpLatticeForm> forms Each shaped warp's lattice in its parent's space, before blend
-	 *   shapes.
+	 *                                                  shapes.
 	 */
 	class Posed(
 		val forms: Map<DeformerId, WarpLatticeForm>,

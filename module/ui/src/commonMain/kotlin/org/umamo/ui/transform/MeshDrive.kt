@@ -58,7 +58,7 @@ import org.umamo.runtime.model.valuesFor
  * @property Map<Int, ProportionalInfluence> influence    The proportional halo; empty when off.
  * @property Set<Int>                        movedIndices Every vertex the drive moves.
  * @property OwnerWorldGeometry              geometry     The frozen geometry: a mesh's, which the world shape inverts through, or a
- *   lattice's.
+ *                                                        lattice's.
  */
 internal class MeshDriveJob(
 	val owner: ElementOwner,
@@ -126,17 +126,17 @@ internal class MeshDriveRequest(
  *
  * @property Map<DrawableId, MeshRestPositions> preview       Each moving mesh's new rest shape, in capture order.
  * @property Map<DeformerId, FloatArray>        latticeWorld  Each moving lattice's new points in world space, interleaved
- *   x, z, in capture order.
+ *                                                            x, z, in capture order.
  * @property PuppetModel                        folded        The request's base model with the meshes and the envelopes folded
- *   in; the lattices and the bones are not - they land through [latticeLanding] and [boneRestEdit].
+ *                                                            in; the lattices and the bones are not - they land through [latticeLanding] and [boneRestEdit].
  * @property Map<DeformerId, Set<Int>>          latticeMoved  Each moving lattice's moved points.
  * @property Map<DeformerId, WarpLatticeForm>   latticeForms  At the pose, each moving lattice lowered to the pending form
- *   the renderer previews; empty at rest.
+ *                                                            the renderer previews; empty at rest.
  * @property Map<DeformerId, LatticeDepth>      latticeDepth  Each moving lattice's new depth, beside [latticeWorld].
  * @property Map<DeformerId, FloatArray>        boneWorld     Each moving bone's new head, then tail, in world space, interleaved
- *   x, z, in capture order; they land through [boneRestEdit].
+ *                                                            x, z, in capture order; they land through [boneRestEdit].
  * @property Map<DrawableId, FloatArray>        meshWorld     Each moving mesh's points in world space as the drive has them,
- *   interleaved x, z: the shapes [preview] holds brought back to rest, for display code that measures them.
+ *                                                            interleaved x, z: the shapes [preview] holds brought back to rest, for display code that measures them.
  * @property Map<DeformerId, BoneEnvelope>      boneEnvelopes The new sizes per bone whose envelope the drive scales, in capture order.
  */
 internal class MeshDriveResult(
@@ -167,11 +167,11 @@ internal class MeshDriveResult(
  * @param MeshDriveResult            result                 The drive.
  * @param ElementEditStage           stage                  Where the moved geometry was captured.
  * @param ElementEditKind            kind                   What the drive did to the points, which names the step; the scale of an
- *   envelope is named for the envelope instead.
+ *                                                          envelope is named for the envelope instead.
  * @param Map<DrawableId, List<Int>> movedIndicesByDrawable Each moving mesh's moved vertices - the moved set, not just
- *   the covered one, since proportional editing moves weighted unselected vertices too.
+ *                                                          the covered one, since proportional editing moves weighted unselected vertices too.
  * @return Boolean True when a step was recorded; a drive that lands where it started records none, and so has no step
- *   for the operation strip to amend.
+ *                 for the operation strip to amend.
  */
 internal fun EditorSession.commitDrive(
 	result: MeshDriveResult,
@@ -316,7 +316,7 @@ internal fun meshJobOutcome(job: MeshDriveJob, request: MeshDriveRequest): MeshJ
  * @param FloatArray    transformedWorld The moved world shape.
  * @param Set<Int>      moved            The vertices that moved.
  * @param LatticeDepth? transformedDepth A lattice's moved depth, or null when the edit leaves the captured depth as it
- *   was; a mesh has none.
+ *                                       was; a mesh has none.
  * @return MeshJobOutcome The outcome.
  */
 internal fun OwnerWorldGeometry.outcomeOf(

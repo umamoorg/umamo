@@ -40,7 +40,7 @@ import org.umamo.ui.viewport.gizmo.GizmoMeshGeometry
  * @property UvSceneContent          content       The shown surface, carrying no overlay.
  * @property ContentBounds?          islandExtent  The shown meshes' display-space bounds, or null for none.
  * @property PuppetModel             model         The model the geometries were projected from: the live preview while a
- *   gesture runs, so every area follows the drag.
+ *                                                 gesture runs, so every area follows the drag.
  * @property List<GizmoMeshGeometry> geometries    The shown meshes in display space.
  * @property Map<DrawableId, Float>  frontRankById The rest-pose front rank the islands stack by (larger is nearer).
  * @property OverlayColor            scrimColor    The placement scrim's color, from the theme.

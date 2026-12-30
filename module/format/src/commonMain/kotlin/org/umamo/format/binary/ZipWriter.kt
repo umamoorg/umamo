@@ -11,8 +11,8 @@ import okio.Buffer
  * added entries and [dosDateTime].
  *
  * @param Int dosDateTime The MS-DOS modification stamp every entry carries: date in the high 16 bits,
- *   time in the low 16 (see ZipRecords.dosDateTimeOf).  A parameter rather than a clock read, so the
- *   caller decides whether archives are byte-reproducible.
+ *                        time in the low 16 (see ZipRecords.dosDateTimeOf).  A parameter rather than a clock read, so the
+ *                        caller decides whether archives are byte-reproducible.
  */
 internal class ZipWriter(private val dosDateTime: Int) {
 	/**
@@ -205,7 +205,7 @@ internal class ZipWriter(private val dosDateTime: Int) {
 	 * @param Int       sourceVersionNeeded The version needed a copied entry's source declared, or 0.
 	 * @param Int       entryDosDateTime    The MS-DOS stamp the entry carries.
 	 * @param Boolean   writesDescriptor    Whether the local header leaves the CRC-32 and sizes zero for a data
-	 *   descriptor after the payload (flag bit 3).
+	 *                                      descriptor after the payload (flag bit 3).
 	 */
 	private fun writeEntry(
 		name: String,

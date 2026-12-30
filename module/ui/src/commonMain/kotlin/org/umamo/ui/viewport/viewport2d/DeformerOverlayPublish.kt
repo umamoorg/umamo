@@ -64,7 +64,7 @@ internal fun deformerOverlaySizes(density: Density): MeshOverlaySizes =
  * @param MeshOverlaySizes     sizes          The dot and line sizes.
  * @param Set<DeformerId>      posedIds       The warps the Pose-mode session shapes, which its cage draws.
  * @param Set<DeformerId>      pendingIds     The deformers holding an unkeyed Pose-mode form, a warp's lattice or a bone's
- *   pivot.
+ *                                            pivot.
  * @param RelationPickRequest? pick           The armed relation pick, or null for none.
  * @return DeformerOverlay? The deformers, or null when there is none to draw.
  */

@@ -21,11 +21,11 @@ import org.umamo.runtime.model.RenderGroup
  *
  * @property DrawableId        drawableId  The drawable.
  * @property List              corners     The active keyform-grid corners and their blend weights.  Empty for a
- *   skinned drawable whose influences carry every vertex, when its own grid gives no corners.
+ *                                         skinned drawable whose influences carry every vertex, when its own grid gives no corners.
  * @property DeformerWorld     parentWorld The baked parent-deformer transform, or null for a direct mesh.
  * @property Float             opacity     The pose-blended opacity.
  * @property SkinDeformInputs? skin        The same inputs for each influence of the drawable's skin, or null for a
- *   drawable with none.
+ *                                         drawable with none.
  */
 internal class PosedDrawable(
 	val drawableId: DrawableId,
@@ -42,11 +42,11 @@ internal class PosedDrawable(
  * A pose resolved against what a backend actually has resident.
  *
  * @property Map        posed           Every drawable that produced geometry this pose, in
- *   [PoseDeformInputs.drawables] order (includes index-less glue anchors and hidden mask sources).
+ *                                      [PoseDeformInputs.drawables] order (includes index-less glue anchors and hidden mask sources).
  * @property List       renderPlan      Drawn drawables in back-to-front order with isolated group
- *   boundaries ([RenderPlanComposite]); empty composite subtrees are dropped.
+ *                                      boundaries ([RenderPlanComposite]); empty composite subtrees are dropped.
  * @property List       drawOrder       Drawn drawables back-to-front (last = front), equal to the
- *   flattened [renderPlan].
+ *                                      flattened [renderPlan].
  * @property FloatArray glueIntensities Per-glue weld intensity by glue index, length [MAX_GLUES].
  */
 internal class ResolvedPose(
@@ -62,7 +62,7 @@ internal class ResolvedPose(
  *
  * @param PoseDeformInputs inputs          The prepared per-pose inputs.
  * @param Map              renderableById  Resident drawable id to whether it carries triangles (keys are
- *   the resident set; an index-less glue anchor is resident and poses without drawing).
+ *                                         the resident set; an index-less glue anchor is resident and poses without drawing).
  * @param Set              shownIds        The resolved Parts-panel visibility cascade.
  * @param List             baseOrder       The model's flat drawable order, for a group-less model.
  * @param RenderGroup      renderRoot      The draw-order group tree.

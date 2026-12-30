@@ -25,7 +25,7 @@ internal enum class RecordedTextureKind {
  * @property Int                 width  Width in texels.
  * @property Int                 height Height in texels.
  * @property ByteArray?          pixels The uploaded RGBA array by reference, so a test can tell which image
- *   a texture came from; null for a float or target texture.
+ *                                      a texture came from; null for a float or target texture.
  * @property TextureWrap?        wrap   The wrap it was created with; null for a float or target texture.
  */
 internal class RecordedTexture(
@@ -233,9 +233,9 @@ internal sealed interface RecordedDraw {
  * @property Int                parentType        0 direct, 1 rotation, 2 warp; 0 for a draw from the store.
  * @property List<Float>        glueIntensities   The per-glue weld intensities; empty for a deforming draw.
  * @property Int                drawOrder         The back-to-front index the draw's covering fragments write into
- *   the pass's draw-order target; 0 for a draw that writes none.
+ *                                                the pass's draw-order target; 0 for a draw that writes none.
  * @property Float              orderOpacity      The composite opacity product the alpha is scaled by before the
- *   order threshold.
+ *                                                order threshold.
  * @property RecordedStore?     store             The store drawn from, or null for a deforming draw.
  * @property Int                storeVertexOffset The mesh's first vertex in the store; 0 for a deforming draw.
  */
@@ -500,7 +500,7 @@ internal class TargetDestroyed(
  * Single-threaded, like every device.
  *
  * @property Int maxTextureEdge The texture edge the device reports it can sample, so a test can stand in for a
- *   GPU smaller than the art it uploads.
+ *                              GPU smaller than the art it uploads.
  */
 internal class RecordingRenderDevice(private val maxTextureEdge: Int = RECORDED_MAX_TARGET_SIZE) : RenderDevice {
 	private val recordedSteps = ArrayList<RecordedStep>()

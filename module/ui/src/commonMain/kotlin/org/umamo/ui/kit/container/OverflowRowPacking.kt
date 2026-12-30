@@ -26,8 +26,8 @@ internal enum class OverflowSlotKind {
  * @property OverflowSlotKind kind       How the slot behaves when width runs short.
  * @property Float            weight     The share of leftover width, for [OverflowSlotKind.Flexible] only.
  * @property Int              minWidthPx For a Collapsible slot, the narrowest it may be squeezed to before
- *   it collapses instead; for a Flexible gap, the separation it never closes below.  0 means a control is
- *   placed at its natural width or not at all, and a gap may close completely.
+ *                                       it collapses instead; for a Flexible gap, the separation it never closes below.  0 means a control is
+ *                                       placed at its natural width or not at all, and a gap may close completely.
  */
 internal data class OverflowSlotSpec(
 	val kind: OverflowSlotKind,
@@ -41,7 +41,7 @@ internal data class OverflowSlotSpec(
  * @property Int slotIndex The slot's index in the declared list.
  * @property Int xPx       The slot's left edge, relative to the strip.
  * @property Int widthPx   The slot's resolved width; for a Flexible gap, its floor plus its share of the
- *   leftover.
+ *                         leftover.
  */
 internal data class OverflowPlacement(
 	val slotIndex: Int,
@@ -204,7 +204,7 @@ private class StripWalk(
  * @param Int      reservedForChipPx       Width held back for the trailing overflow chip.
  * @param Set      preCollapsedSlotIndices Collapsible slots an earlier pass already ruled out.
  * @param IntArray reservedWidthAfter      Width already owed at or after each index - pinned slots' widths
- *   and flexible gaps' floors - so an earlier control cannot take room its successors have a claim on.
+ *                                         and flexible gaps' floors - so an earlier control cannot take room its successors have a claim on.
  * @param Map      pinnedWidths            The pinned slots' already-measured widths.
  * @param Function slotWidthPx             Measures one slot at a given maximum width.
  * @return StripWalk What was placed, what collapsed, and how much width it took.

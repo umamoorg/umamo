@@ -34,7 +34,7 @@ internal const val BYTES_PER_MEBIBYTE = 1024L * 1024
  *
  * @param AppStorage storage The app's directories.
  * @return SessionLogFile? The open session log, or null when it could not be created; the editor runs on
- *   without one.
+ *                         without one.
  */
 internal fun attachSessionLog(storage: AppStorage): SessionLogFile? =
 	try {
@@ -133,7 +133,7 @@ internal fun installUncaughtExceptionLogging(): Thread.UncaughtExceptionHandler?
  * The memory limit this JVM started with, and how it was started.
  *
  * @param JarLaunchFacts? jarLaunch What a jar launch knows about itself ([gatherJarLaunchFacts]), or null for the
- *   installed launcher or a development class path.
+ *                                  installed launcher or a development class path.
  * @return HostHeap The launch's heap.
  */
 internal fun detectHostHeap(jarLaunch: JarLaunchFacts?): HostHeap =

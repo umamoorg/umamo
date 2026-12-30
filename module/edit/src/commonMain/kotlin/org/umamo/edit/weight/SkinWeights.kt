@@ -41,8 +41,8 @@ internal const val WEIGHT_SUM_STEP = 1.1920929e-7f
  * How an edit of one deformer's weight on a vertex treats the vertex's other weights.
  *
  * @property Boolean         autoNormalize Whether the vertex's other bone weights are scaled to fill what the edited
- *   one leaves, so the bones go on carrying the vertex whole.  Without it they are scaled only as far as the sum has
- *   to come down to 1, and the parent takes or gives the difference.
+ *                                         one leaves, so the bones go on carrying the vertex whole.  Without it they are scaled only as far as the sum has
+ *                                         to come down to 1, and the parent takes or gives the difference.
  * @property Set<DeformerId> locked        The deformers whose weights an edit leaves as they are.
  */
 data class WeightEditRules(val autoNormalize: Boolean, val locked: Set<DeformerId> = emptySet())
@@ -199,9 +199,9 @@ internal class WeightTable(private val binding: SkinBinding, private val vertexC
 	 * The skin with the table's weights.
 	 *
 	 * @param Function joinOffsetsOf The keyed offsets a vertex brings to a deformer whose influence it joins, two floats per
-	 *   mesh vertex in each cell, or null for none.
+	 *                               mesh vertex in each cell, or null for none.
 	 * @param Function joinRestsOf   Where each mesh vertex rests in the space of a deformer whose influence gained members,
-	 *   x then y; asked for none when no influence did.
+	 *                               x then y; asked for none when no influence did.
 	 * @return SkinBinding The edited skin, or the one the table was made from when nothing in it differs.
 	 */
 	fun rebuilt(joinOffsetsOf: (DeformerId) -> KeyformGrid<MeshDeltaForm>? = { null }, joinRestsOf: (DeformerId) -> FloatArray? = { null }): SkinBinding {
@@ -261,9 +261,9 @@ private fun KeyformGrid<*>.hasKeysOf(other: KeyformGrid<*>): Boolean =
  *
  * @param FloatArray                  weightByVertex One weight per mesh vertex, NaN where the vertex is not a member.
  * @param FloatArray?                 joinRests      Where each mesh vertex rests in the deformer's space, x then y, or null when no
- *   vertex joined.
+ *                                                   vertex joined.
  * @param KeyformGrid<MeshDeltaForm>? joinOffsets    The keyed offsets a joined vertex brings, two floats per mesh vertex
- *   in each cell, or null for none.
+ *                                                   in each cell, or null for none.
  * @return SkinInfluence The influence over the new members.
  */
 private fun SkinInfluence.withMembersOf(weightByVertex: FloatArray, joinRests: FloatArray?, joinOffsets: KeyformGrid<MeshDeltaForm>?): SkinInfluence {
@@ -347,7 +347,7 @@ fun SkinBinding.weightsAt(vertexIndex: Int): List<VertexWeight> =
  * @param DeformerId deformerId  The deformer.
  * @param Int        vertexCount The mesh's vertex count.
  * @return FloatArray? One weight per vertex, NaN where the vertex is not a member, or null when the skin has no
- *   influence of the deformer.
+ *                     influence of the deformer.
  */
 fun SkinBinding.groupWeights(deformerId: DeformerId, vertexCount: Int): FloatArray? = influenceOf(deformerId)?.let { influence -> memberWeightsByVertex(influence, vertexCount) }
 
@@ -381,11 +381,11 @@ fun SkinBinding.withoutGroup(deformerId: DeformerId): SkinBinding = if (influenc
  * @param Int             vertexCount The mesh's vertex count.
  * @param WeightEditRules rules       How the other weights are treated.
  * @param FloatArray?     joinRests   Where each mesh vertex rests in the deformer's space, x then y, or null to set
- *   the weight on members alone.
+ *                                    the weight on members alone.
  * @param Function        weightOf    The wanted weight of a vertex, given the vertex and its weight now, which is NaN for a
- *   vertex that is not a member; NaN leaves the vertex as it is.
+ *                                    vertex that is not a member; NaN leaves the vertex as it is.
  * @return SkinBinding The edited skin, or this one when nothing changes: no such influence, a locked one, or no
- *   vertex whose weight moves.
+ *                     vertex whose weight moves.
  */
 fun SkinBinding.withGroupWeights(
 	deformerId: DeformerId,
@@ -437,7 +437,7 @@ fun SkinBinding.withGroupWeights(
  * @param Int             vertexCount The mesh's vertex count.
  * @param Set<DeformerId> locked      The deformers whose weights stay as they are.
  * @param Function        weightOf    The parent's wanted weight on a vertex, given the vertex and the parent's weight now; NaN
- *   leaves the vertex as it is.
+ *                                    leaves the vertex as it is.
  * @return SkinBinding The edited skin, or this one when nothing changes.
  */
 fun SkinBinding.withParentWeights(vertices: IntArray, vertexCount: Int, locked: Set<DeformerId>, weightOf: (vertexIndex: Int, current: Float) -> Float): SkinBinding {
@@ -476,7 +476,7 @@ fun SkinBinding.withParentWeights(vertices: IntArray, vertexCount: Int, locked: 
  * @param Int             vertexCount The mesh's vertex count.
  * @param WeightEditRules rules       How the other weights are treated.
  * @return SkinBinding The edited skin, or this one when nothing changes: no such influence, a locked one, or no
- *   member among the vertices.
+ *                     member among the vertices.
  */
 fun SkinBinding.withoutMembers(deformerId: DeformerId, vertices: IntArray, vertexCount: Int, rules: WeightEditRules): SkinBinding {
 	val groupIndex = influences.indexOfFirst { influence -> influence.deformerId == deformerId }
@@ -576,7 +576,7 @@ fun SkinBinding.normalizedAll(vertices: IntArray, vertexCount: Int, locked: Set<
  * @param Int                         vertexCount The mesh's vertex count.
  * @param Set<DeformerId>             locked      The deformers whose weights stay as they are.
  * @param Map<DeformerId, FloatArray> joinRests   Where each mesh vertex rests in a deformer's space, x then y, for each
- *   deformer a vertex may have to join.
+ *                                                deformer a vertex may have to join.
  * @return SkinBinding The edited skin, or this one when nothing changes.
  */
 fun SkinBinding.withWeightsCopied(fromVertex: Int, vertices: IntArray, vertexCount: Int, locked: Set<DeformerId>, joinRests: Map<DeformerId, FloatArray>): SkinBinding {
@@ -631,7 +631,7 @@ fun interface SkinShareRule {
 	 * @param IntArray         vertices      The vertices whose weights the rule may change.
 	 * @param Int              limit         The most shares that may hold a vertex.
 	 * @param Function         carriesWeight Whether a share (first argument) can carry weight on a vertex (second) that joins
-	 *   it.  The rule adds a vertex to no other.
+	 *                                       it.  The rule adds a vertex to no other.
 	 */
 	fun apply(mesh: DrawableMesh, shareWeights: SkinShareWeights, vertices: IntArray, limit: Int, carriesWeight: (shareIndex: Int, vertexIndex: Int) -> Boolean)
 }
@@ -682,9 +682,9 @@ private fun limitVertexAroundLocks(weights: List<FloatArray>, vertexIndex: Int, 
  * @param SkinShareRule? rule        What the limited skin is held to as well, or null for the limit alone.
  * @param Set            locked      The deformers whose groups stay as they are; none unless given.
  * @param Function       joinRestsOf Where each mesh vertex rests in the space of a deformer whose group the rule has a
- *   vertex join, x then y, NaN for a vertex that cannot, or null when none can.
+ *                                   vertex join, x then y, NaN for a vertex that cannot, or null when none can.
  * @return SkinBinding? The limited skin, the drawable's own when nothing in it changes, or null for a drawable with no
- *   skin.
+ *                      skin.
  */
 fun PuppetModel.skinLimitedTo(
 	drawable: Drawable,

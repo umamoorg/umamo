@@ -52,12 +52,12 @@ import org.umamo.ui.progress.track
  * @property ArtSourceId sourceId          The file's record in the model.
  * @property SourceArt   art               The file as just read.
  * @property String?     contentHash       The whole-file content hash of the bytes it was read from, recorded
- *   on the refreshed source so the watcher knows this save was taken; null keeps the record's.
+ *                                         on the refreshed source so the watcher knows this save was taken; null keeps the record's.
  * @property Long?       lastModified      The file's modification time when read, recorded beside the hash;
- *   null keeps the record's.
+ *                                         null keeps the record's.
  * @property List?       inventoryOverride The inventory to keep for the file instead of [art]'s own, or null:
- *   art read from the document's own tiles rather than the file carries no hashes or review flags to
- *   rewrite the record's rows with, so the record's rows stand.
+ *                                         art read from the document's own tiles rather than the file carries no hashes or review flags to
+ *                                         rewrite the record's rows with, so the record's rows stand.
  */
 class ReloadEntry(
 	val sourceId: ArtSourceId,
@@ -98,7 +98,7 @@ enum class ReloadArtworkResult {
  * @property List                   entries        The files, each with its art.
  * @property SourceArtImportOptions options        The threshold and margin the first run uses.
  * @property Float                  matchThreshold The confidence, 0..1, at or above which a lost binding
- *   takes the layer that re-created it in the same step.
+ *                                                 takes the layer that re-created it in the same step.
  */
 class ReloadArtworkRequest(
 	val entries: List<ReloadEntry>,
@@ -127,15 +127,15 @@ class ReloadArtworkRequest(
  * @property List<AtlasTileId>      tileIds           The tiles, in any order.
  * @property SourceLayerRef         ref               The binding they take.
  * @property SourceArt?             art               The file [ref] names, or null when it could not be read
- *   (missing, unreadable, or a platform uri) - the bindings then change alone.
+ *                                                    (missing, unreadable, or a platform uri) - the bindings then change alone.
  * @property SourceArtImportOptions options           The threshold and margin a re-born quad uses.
  * @property List<AtlasTileId>      retire            The tiles bound to the target layer that go with the move -
- *   the fresh drawable a reload minted for it, named by the proposal being accepted; each is re-checked
- *   for rig work before it leaves.  Empty for a relink by hand or a drop.
+ *                                                    the fresh drawable a reload minted for it, named by the proposal being accepted; each is re-checked
+ *                                                    for rig work before it leaves.  Empty for a relink by hand or a drop.
  * @property List?                  inventoryOverride The inventory to keep for the file instead of [art]'s
- *   own, or null (see [ReloadEntry.inventoryOverride]).
+ *                                                    own, or null (see [ReloadEntry.inventoryOverride]).
  * @property Boolean                fromDocument      Whether [art] is the art the document holds rather than
- *   the file, which the notice says when a pull lands.
+ *                                                    the file, which the notice says when a pull lands.
  */
 class RelinkArtworkRequest(
 	val tileIds: List<AtlasTileId>,
@@ -190,14 +190,14 @@ private sealed interface ReloadOutcome {
 	 *
 	 * @property PuppetModel                  model         The base with the reload applied and packed.
 	 * @property PuppetTextures?              textures      The pages the pack composed, index-parallel to the model's, or
-	 *   null when the pass minted no tile and so packed nothing - the pages stand as they are.
+	 *                                                      null when the pass minted no tile and so packed nothing - the pages stand as they are.
 	 * @property Map                          decodedByTile The new tiles' pixels, for the raster store.
 	 * @property List                         notices       The planner's notes plus every new tile the pack left unplaced.
 	 * @property List                         outgrown      Drawables whose kept mesh no longer covers the new art.
 	 * @property DocumentChange.ReloadArtwork change        The step's counts.
 	 * @property List                         rebindings    What the matcher rebound and retired, for the log.
 	 * @property SourceSuggestions            suggestions   The proposals the matcher made but did not apply, by file
-	 *   and lost key, scored before the pass minted anything - for the review chips.
+	 *                                                      and lost key, scored before the pass minted anything - for the review chips.
 	 */
 	class Reloaded(
 		val model: PuppetModel,

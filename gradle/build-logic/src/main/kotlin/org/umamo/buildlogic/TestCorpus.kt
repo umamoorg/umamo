@@ -7,8 +7,8 @@ import java.io.File
  *
  * @param String  name                  The system property name, e.g. "cmo3.sample".
  * @param String? corpusRelativeDefault A module-specific default, relative to test/corpus, or null to
- *                take whatever [sharedCorpusDefault] has for this name (which may itself be nothing,
- *                leaving the property explicit-`-D`-only).
+ *                                      take whatever [sharedCorpusDefault] has for this name (which may itself be nothing,
+ *                                      leaving the property explicit-`-D`-only).
  */
 data class CorpusSampleProperty(
 	val name: String,

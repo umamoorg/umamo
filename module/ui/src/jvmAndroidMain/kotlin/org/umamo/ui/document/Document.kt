@@ -112,9 +112,9 @@ sealed interface DocumentLoad {
  *
  * @param PlatformFile           file          The picked or reconstructed file handle.
  * @param SourceArtImportOptions importOptions What an artwork import seeds and trims with; ignored by
- *   the model formats.
+ *                                             the model formats.
  * @param ProgressHandle?        progress      The open's task on the status bar, told when an artwork's atlas
- *   packs; or null.
+ *                                             packs; or null.
  * @return DocumentLoad The loaded document, or the failure reason.
  */
 suspend fun loadDocument(

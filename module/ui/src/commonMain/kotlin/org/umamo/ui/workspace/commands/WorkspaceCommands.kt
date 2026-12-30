@@ -19,7 +19,7 @@ import org.umamo.ui.workspace.layout.WorkspaceNames
  * @param WorkspaceLayoutController workspaces The layout state the commands rewrite.
  * @param ShellOverlayState         overlays   The overlay state the confirms go through.
  * @param Function                  names      Reads localized chrome strings at dispatch time so language
- *   switches apply without re-registering.
+ *                                             switches apply without re-registering.
  * @return List<Command> The commands to register.
  */
 internal fun workspaceCommands(

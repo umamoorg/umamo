@@ -35,7 +35,7 @@ class UvDisplayMedian(val displayX: Float, val displayY: Float, val vertexCount:
  * @property UvEditFrame           frame            The surface's authoring frame.
  * @property UvDisplayMedian       median           The covered median as captured.
  * @property Function              radiusDisplay    Reads the surface's proportional radius in display texels, seeding it on first
- *   use: what the strip's rows start from.
+ *                                                  use: what the strip's rows start from.
  * @property Function              onRadiusAdjusted Hands the surface the radius an adjusted proportional row set.
  */
 class UvMedianMove(
@@ -88,7 +88,7 @@ class UvMedianMove(
  * @param TexelAxis    axis       The axis scrubbed.
  * @param Float        texelValue The y-down texel coordinate the median would land on.
  * @return PuppetModel? The previewed model, or null when it would change nothing or a UV transform owns the
- *   coordinates.
+ *                      coordinates.
  */
 fun EditorSession.previewUvMedianMove(move: UvMedianMove, axis: TexelAxis, texelValue: Float): PuppetModel? {
 	if (activeUvOperator.value != null) {

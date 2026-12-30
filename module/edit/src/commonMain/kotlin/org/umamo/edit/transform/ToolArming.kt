@@ -27,7 +27,7 @@ import org.umamo.runtime.eval.poseValueLookup
  * @param MeshOperatorKind kind                 The operator to begin.
  * @param String           areaId               The initiating viewport's area id (only its overlay drives the gesture).
  * @param Boolean          suppressProportional True to ignore proportional editing for this gesture (used by
- *   duplicate / rip auto-grabs; treated like Vertex Slide at every proportional gate).
+ *                                              duplicate / rip auto-grabs; treated like Vertex Slide at every proportional gate).
  */
 fun EditorSession.beginMeshOperator(kind: MeshOperatorKind, areaId: String, suppressProportional: Boolean = false) {
 	if (!mode.value.editsElements) {

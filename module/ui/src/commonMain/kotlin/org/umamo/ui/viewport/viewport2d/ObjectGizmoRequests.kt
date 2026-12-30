@@ -24,7 +24,7 @@ import org.umamo.ui.viewport.ViewportOverlayState
  * @param EditorSession         session                The session whose request flows to collect.
  * @param PuppetViewportService service                The render service (the deformer and art picks Alt+Q reads).
  * @param ViewportOverlayState? overlays               The area's overlay state, whose grid a grid snap rounds to; null (no
- *   area state, a standalone shell) rounds to the built-in grid.
+ *                                                     area state, a standalone shell) rounds to the built-in grid.
  * @param State<Offset>         areaPointer            Where the pointer last was in this area, tracked by the host.
  * @param Function              onSwitchOverlapRequest Opens the overlap picker for an Alt+Q over 2+ stacked deformers.
  */

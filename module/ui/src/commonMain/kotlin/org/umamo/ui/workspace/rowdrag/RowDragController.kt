@@ -168,7 +168,7 @@ class RowDragController<Payload : Any> {
 	 *
 	 * @param String   rowKey  The row's stable key.
 	 * @param Function bandFor The space's drop rule for this row: the band a drop of the dragged payload
-	 *   would land in at the given fraction down the row, or null when the row takes no such drop.
+	 *                         would land in at the given fraction down the row, or null when the row takes no such drop.
 	 * @return RowDragRole The row's part.
 	 */
 	fun <Band : Any> roleOf(rowKey: String, bandFor: (dragged: Payload, fraction: Float) -> Band?): RowDragRole<Band> {

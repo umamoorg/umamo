@@ -64,7 +64,7 @@ private const val BUSY_MILLIS = 1L
  *
  * @param PuppetModel    puppet   The rig to render.
  * @param PuppetTextures textures The atlas page(s) the renderer uploads at initGl: the same instance [inputs]
- *   was built over, so the applied binding it seeds tags the pages actually resident.
+ *                                was built over, so the applied binding it seeds tags the pages actually resident.
  * @property LiveParams           liveParams The shared parameter hand-off (drives re-render on change).
  * @property ViewportAreaRegistry registry   The area slots this engine renders and fits.
  * @property EngineRenderInputs   inputs     The render inputs the UI thread pushes, read each frame.
@@ -317,7 +317,7 @@ internal class OffscreenRenderEngine(
 	 * at the scale its size's motion allows.
 	 *
 	 * @return Boolean True when a read-back is in flight or was just issued, so the loop keeps its short
-	 *   poll; false lets it idle.
+	 *                 poll; false lets it idle.
 	 */
 	private fun scheduleAreas(): Boolean {
 		var pendingWork = readbacks.hasPending
@@ -391,7 +391,7 @@ internal class OffscreenRenderEngine(
 	 * @param Int            height      The render height in pixels.
 	 * @param ViewportCamera camera      The view to project through.
 	 * @param Int            renderScale Framebuffer pixels per display pixel for THIS render: the settle scale for
-	 *   a still frame, the interactive scale while the size is in motion.
+	 *                                   a still frame, the interactive scale while the size is in motion.
 	 */
 	private fun issueRender(
 		areaId: String,

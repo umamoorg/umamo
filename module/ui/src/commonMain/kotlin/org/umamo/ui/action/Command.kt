@@ -95,27 +95,27 @@ data class CommandChoice(val label: String, val argument: Any?)
  * @property String                       id             Stable dotted identifier used for lookup and keybindings.
  * @property StringResource?              title          Localized menu/palette label, or null for non-UI commands.
  * @property CommandAvailability          availability   Whether the command currently applies (palette filter and
- *   dispatch guard); defaults to always.
+ *                                                       dispatch guard); defaults to always.
  * @property CommandArgumentAvailability? availableFor   Additional argument-level availability check, or null.
- *   Queried with null for chords, the palette, and the status bar.
+ *                                                       Queried with null for chords, the palette, and the status bar.
  * @property Boolean                      needsArgument  True if the command requires an argument from a row or control;
- *   excluded from chords, the palette, the status bar, and the keybindings list.
+ *                                                       excluded from chords, the palette, the status bar, and the keybindings list.
  * @property SpaceScope                   spaces         Editor spaces for palette filtering and status bar hints
- *   (never a dispatch guard).  Must match what the handler's routing accepts.
+ *                                                       (never a dispatch guard).  Must match what the handler's routing accepts.
  * @property CommandHint?                 hint           Status bar suggestion metadata, or null.  A hinted command's
- *   [availability] must depend only on the document and mode.
+ *                                                       [availability] must depend only on the document and mode.
  * @property CommandTable?                table          Owning table assigned by `commandTable`, or null.
  * @property CommandListing?              group          Family or section where the command is shown, or null.
  * @property StringResource?              groupLabel     Row label under the family heading, or null to use [title].
  * @property List<Any>                    labelArguments Format arguments for [title] and [groupLabel].  Read through
- *   [titleText] and [rowLabelText].
+ *                                                       [titleText] and [rowLabelText].
  * @property KeymapCategory?              keymapCategory Keybindings page category override, or null to use the table's.
  * @property UmamoIcon?                   icon           Glyph shown in pies, menus, and chips, or null.
  * @property CommandState?                state          Whether the command is currently active (UI only), or null.
  * @property CommandArgumentState?        stateFor       Argument-aware active state in place of [state], or null.
  * @property CommandChoices?              choices        Dynamic argument rows for submenu display, or null.
  * @property CommandInput                 input          Trigger kind: press or continuous control value.
- *   [CommandInput.Value] commands require [needsArgument].
+ *                                                       [CommandInput.Value] commands require [needsArgument].
  * @property CommandHandler               handler        Operation executed when invoked.
  */
 data class Command(
@@ -170,7 +170,7 @@ data class Command(
 	 *
 	 * @param Any? argument What it would run with, or null for none.
 	 * @return Boolean True while its [state], or its [stateFor] over that argument, reports on; false for a command
-	 *   that reports no state.
+	 *                 that reports no state.
 	 */
 	fun isOn(argument: Any? = null): Boolean = state?.isOn() ?: stateFor?.isOnFor(argument) ?: false
 }

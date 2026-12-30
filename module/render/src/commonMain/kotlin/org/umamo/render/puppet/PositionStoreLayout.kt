@@ -39,7 +39,7 @@ internal enum class StoreFill {
  * positions from its region and welds toward its partners', so a skinned mesh welds like any other.
  *
  * @property List glues             The glue list the plan was made from, which [positionStoreLayoutFits]
- *   compares a later model against.
+ *                                  compares a later model against.
  * @property Set  glueMeshIds       Every mesh in any glue pair, including zero-triangle anchor meshes.
  * @property Map  fillById          Each store mesh's fill.  Its keys are the store's meshes.
  * @property Map  baseOffsetById    Each store mesh's first vertex index in the shared store.

@@ -39,7 +39,7 @@ class IncludedBuildSourcesLintTest {
 	 *
 	 * @param File buildDirectory     The included build's root directory.
 	 * @param Int  minimumSourceCount How many sources `src` holds at the least.  A wrong working directory
-	 *                               would find nothing, and nothing lints clean.
+	 *                                would find nothing, and nothing lints clean.
 	 * @return List<String> The violations, one per line of a ktlint report.
 	 */
 	private fun violationsUnder(buildDirectory: File, minimumSourceCount: Int): List<String> {

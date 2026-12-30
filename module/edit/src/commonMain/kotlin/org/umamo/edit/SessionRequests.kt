@@ -61,7 +61,7 @@ interface SessionRequests {
 	 * Requests a UV snap (see [uvSnapRequests]).
 	 *
 	 * @param UvSnapRequest request The snap operation plus the executing overlay's area, resolved at
-	 *   command dispatch; a null area no-ops.
+	 *                              command dispatch; a null area no-ops.
 	 */
 	fun requestUvSnap(request: UvSnapRequest)
 
@@ -75,7 +75,7 @@ interface SessionRequests {
 	 * Requests a mirror (see [uvMirrorRequests]).
 	 *
 	 * @param UvMirrorRequest request The mirror axis plus the executing overlay's area, resolved at
-	 *   command dispatch; a null area no-ops.
+	 *                                command dispatch; a null area no-ops.
 	 */
 	fun requestUvMirror(request: UvMirrorRequest)
 
@@ -88,7 +88,7 @@ interface SessionRequests {
 	 * Requests a page switch (see [uvPageRequests]).
 	 *
 	 * @param UvPageRequest request The page operation plus the executing area, resolved at command
-	 *   dispatch; a null area no-ops.
+	 *                              dispatch; a null area no-ops.
 	 */
 	fun requestUvPage(request: UvPageRequest)
 

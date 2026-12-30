@@ -108,9 +108,9 @@ internal class PoseDeformInputs(
  * @param PuppetModel           model            The rig.
  * @param Map                   parameters       Parameter id → value (partial; the rest default).
  * @param Map                   channelOverrides Pending unkeyed channel edits, which win over the stored value - how
- *   a value the user typed but has not keyed shows in the viewport without entering the document.
+ *                                               a value the user typed but has not keyed shows in the viewport without entering the document.
  * @param DeformerFormOverrides formOverrides    Pending forms by deformer, each standing in for that deformer's grid
- *   blend - how a lattice or a bone posed but not yet keyed shows in the viewport without entering the document.
+ *                                               blend - how a lattice or a bone posed but not yet keyed shows in the viewport without entering the document.
  * @return PoseDeformInputs The backend-neutral per-pose inputs.
  */
 internal fun preparePose(

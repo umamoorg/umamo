@@ -776,7 +776,7 @@ class TransformRowsScrubTest {
 	 * @param LiveMeshPreview?          livePreview  The window's live mesh preview, which a rest edit's cage frames reach.
 	 * @param KeyableHover?             keyableHover The shell's keyable hover, which a keyable row publishes to.
 	 * @param LiveParamsHandle?         liveParams   The live hand-off the rows read what is shown from, or null for the
-	 *   session alone.
+	 *                                               session alone.
 	 * @param PropertySection           section      The section; Transform by default.
 	 */
 	private fun ComposeUiTest.mountTransformRows(

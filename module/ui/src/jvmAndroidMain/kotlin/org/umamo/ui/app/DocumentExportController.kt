@@ -49,9 +49,9 @@ import kotlin.time.Clock
  * @property EditorAppServices        services          The app's shared collaborators.
  * @property OpenPuppet?              puppet            The open puppet document with its session and pages, or null.
  * @property DocumentFile?            file              Where the document saves, which names the exports; null with
- *   no document.
+ *                                                      no document.
  * @property Moc3ExportSessionOptions moc3ExportOptions The MOC3 export dialog's session memory, sticky for the
- *   application's life and never persisted, so it outlives this controller.
+ *                                                      application's life and never persisted, so it outlives this controller.
  */
 internal class DocumentExportController(
 	private val services: EditorAppServices,

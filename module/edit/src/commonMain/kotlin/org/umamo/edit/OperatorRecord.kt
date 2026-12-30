@@ -50,7 +50,7 @@ sealed interface OperatorParameter {
 	 * @property ParameterUnit unit               The display unit.
 	 * @property String?       ratioPartnerKey    The key of the next setting this one can be ratio-locked with, or null.
 	 * @property Boolean       uniformWithPartner True when this setting and its ratio partner are one number: the two
-	 *   always hold the same value, and their lock cannot be released.
+	 *                                            always hold the same value, and their lock cannot be released.
 	 */
 	data class FloatParameter(
 		override val key: String,
@@ -125,7 +125,7 @@ sealed interface OperatorParameter {
  *
  * @property String  key      The stable value the operation reads back.
  * @property String? labelKey The key the UI resolves to the entry's label, or null to show [key] verbatim
- *   (a page size, a number the rigger recognises).
+ *                            (a page size, a number the rigger recognises).
  */
 data class ParameterChoice(
 	val key: String,
@@ -192,20 +192,20 @@ fun List<OperatorParameter>.choiceValue(key: String, fallback: String): String =
  * @property AdjustableOperationKind kind         Which operation it is.
  * @property Change                  change       The change the operation committed; its label titles the strip.
  * @property String?                 areaId       The area the operation ran in, or null for one that ran nowhere in
- *   particular (the strip then shows nowhere; the record stays adjustable through the F9 command).
+ *                                                particular (the strip then shows nowhere; the record stays adjustable through the F9 command).
  * @property List                    parameters   The current settings, in display order.
  * @property EditorSnapshot          baseSnapshot The state the operation ran from.
  * @property Function                rerun        Runs the operation again from [baseSnapshot] under the record it is
- *   given (whose [parameters] are the new values) and lands through [EditorSession.amendLastCommit].  The
- *   client's closure, which owns whatever expensive inputs it retained and launches its own coroutine if
- *   it needs one.
+ *                                                given (whose [parameters] are the new values) and lands through [EditorSession.amendLastCommit].  The
+ *                                                client's closure, which owns whatever expensive inputs it retained and launches its own coroutine if
+ *                                                it needs one.
  * @property Any                     identity     Shared by every value of one registration, so a stale value can be
- *   told from a cleared record.
+ *                                                told from a cleared record.
  * @property String?                 adjustedKey  The key of the setting the latest adjustment set - even to the value
- *   it already had, which is how a rerun tells "choose this preset again" from no change - or null before
- *   any adjustment or when the adjustment did not say.
+ *                                                it already had, which is how a rerun tells "choose this preset again" from no change - or null before
+ *                                                any adjustment or when the adjustment did not say.
  * @property Boolean                 hasStep      Whether the operation has a history step.  False for a no-op until an
- *   adjustment changes the model.
+ *                                                adjustment changes the model.
  * @property Set<String>             adjustedKeys Keys of settings modified by an adjustment since the operation ran.
  */
 class AdjustableOperation internal constructor(

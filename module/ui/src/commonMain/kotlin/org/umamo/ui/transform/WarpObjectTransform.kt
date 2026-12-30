@@ -66,7 +66,7 @@ internal fun PuppetModel.withWarpsTransformed(worldAffineById: Map<DeformerId, F
  *
  * @param Map<DeformerId, Deformer> landedById The moved warps and bones.
  * @return PuppetModel The model; the same instance when there is nothing to swap, or every form is the deformer the
- *   model already holds.
+ *                     model already holds.
  */
 internal fun PuppetModel.withDeformersReplaced(landedById: Map<DeformerId, Deformer>): PuppetModel {
 	if (landedById.none { (deformerId, landed) -> landed !== deformerById[deformerId] }) {

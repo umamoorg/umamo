@@ -72,8 +72,8 @@ data class OverlapEntry(
  * selection state; it reports the chosen target through [onPick] and closure through [onDismiss].
  *
  * @param IntOffset anchor       The cursor position to anchor the popup at, local to the popup's
- *                                  parent layout node (AtPointPositionProvider offsets from the
- *                                  parent's bounds, clamped into the window).
+ *                               parent layout node (AtPointPositionProvider offsets from the
+ *                               parent's bounds, clamped into the window).
  * @param List      entries      The candidates, in the stack's order.
  * @param Int       defaultIndex The pre-highlighted row (what a plain click there would take).
  * @param Function  onPick       Called with the chosen target.

@@ -39,7 +39,7 @@ private val PAD_LINE_WIDTH = 1.dp
  * @param ClosedFloatingPointRange xRange           The X-axis min..max range.
  * @param ClosedFloatingPointRange yRange           The Y-axis min..max range.
  * @param List                     xKeyMarks        The X axis's keys, each with its shape: a line on the pad, and the values a held-Ctrl drag
- *   snaps that axis to.  Empty by default.
+ *                                                  snaps that axis to.  Empty by default.
  * @param List                     yKeyMarks        The Y axis's keys, the same way.  Empty by default.
  * @param Boolean                  xWraps           Whether the X axis wraps past its edges; false by default.
  * @param Boolean                  yWraps           Whether the Y axis wraps past its edges; false by default.

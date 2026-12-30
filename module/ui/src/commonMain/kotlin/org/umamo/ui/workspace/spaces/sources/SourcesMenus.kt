@@ -59,7 +59,7 @@ internal fun layerMenuItems(ref: SourceLayerRef, ignored: Boolean, labels: Sourc
  *
  * @param SourcesLabels labels         The space's localized chrome.
  * @param String?       acceptLabel    The Accept entry naming the proposed layer and its confidence, or null
- *   when nothing is proposed, which leaves the entry out.
+ *                                     when nothing is proposed, which leaves the entry out.
  * @param Function      onAccept       Accepts the proposal.
  * @param Function      onRelinkByHand Turns the menu to the relink list.
  * @return List<MenuItem> The entries.

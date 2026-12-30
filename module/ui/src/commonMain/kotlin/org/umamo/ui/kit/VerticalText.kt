@@ -60,7 +60,7 @@ private const val UPRIGHT_ELLIPSIS = "︙"
  * @property TextLayoutResult layout  The piece's horizontal layout.
  * @property Boolean          rotated Whether it is drawn turned a quarter turn clockwise.
  * @property Float            left    For a rotated piece, the x the turned layout's top edge lands on; for an upright one,
- *   the layout's left edge.  Whole px.
+ *                                    the layout's left edge.  Whole px.
  * @property Float            top     The y the layout's start lands on.  Whole px.
  */
 internal class DrawnPiece(
@@ -192,7 +192,7 @@ internal fun rememberMeasuredVerticalText(text: String, style: TextStyle, maxLen
  * @param String       text          The label.
  * @param TextStyle    style         The text style, color-free.
  * @param FontFamily   cjkFontFamily The family upright cells are shaped in: the CJK cut alone, the only family
- *   the vertical forms shape correctly in.
+ *                                   the vertical forms shape correctly in.
  * @param Dp           maxLength     The longest the column may run, or Unspecified for no limit.
  * @param TextMeasurer measurer      The measurer.
  * @param Density      density       The density the label is laid out at.

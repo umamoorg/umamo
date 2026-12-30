@@ -82,8 +82,8 @@ internal object CaffZip {
 	 * @param ByteArray contents    The raw payload to compress.
 	 * @param Int       level       DEFLATE level (CompressOption.zipLevel).
 	 * @param Int       dosDateTime The MS-DOS modification stamp: date in the high 16 bits, time in the
-	 *                            low 16.  Defaults to the local wall clock, which is what the editor
-	 *                            writes; injectable so tests can assert on the emitted bytes.
+	 *                              low 16.  Defaults to the local wall clock, which is what the editor
+	 *                              writes; injectable so tests can assert on the emitted bytes.
 	 * @return ByteArray The zip stream bytes (before any obfuscation).
 	 */
 	fun zipSingle(contents: ByteArray, level: Int, dosDateTime: Int = currentDosDateTime()): ByteArray {

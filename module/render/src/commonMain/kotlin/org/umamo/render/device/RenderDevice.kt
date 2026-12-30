@@ -59,7 +59,7 @@ public interface RenderDevice {
 	 * Uploads a mesh's static residency.
 	 *
 	 * @param MeshSpec spec The mesh's rest geometry and, for a mesh drawn from the position store, its weld
-	 *   attributes.
+	 *                      attributes.
 	 * @return GpuMesh The resident mesh.
 	 */
 	fun createMesh(spec: MeshSpec): GpuMesh
@@ -211,7 +211,7 @@ public interface RenderDevice {
 	 * @param RenderTarget source      Surface to read (any size).
 	 * @param RenderTarget destination Surface to fill, at its own size.
 	 * @param ScissorRect? region      Sub-rectangle to copy (requires equal source/destination sizes),
-	 *   or null for the whole surface.
+	 *                                 or null for the whole surface.
 	 */
 	fun resolve(source: RenderTarget, destination: RenderTarget, region: ScissorRect? = null)
 
@@ -229,9 +229,9 @@ public interface RenderDevice {
 	 * @param Int          destinationUsedWidth  The rendered extent of [destination] along x, in pixels.
 	 * @param Int          destinationUsedHeight The rendered extent of [destination] along y, in pixels.
 	 * @param ScissorRect? region                The sub-rectangle to copy (same top-left-origin coordinates in both
-	 *   used regions, flipped against the USED height on a bottom-up backend), or null to scale the
-	 *   whole source used region onto the destination used region (filtered - the supersample
-	 *   resolve).  Only valid when the used sizes are equal, exactly like [resolve]'s same-size rule.
+	 *                                           used regions, flipped against the USED height on a bottom-up backend), or null to scale the
+	 *                                           whole source used region onto the destination used region (filtered - the supersample
+	 *                                           resolve).  Only valid when the used sizes are equal, exactly like [resolve]'s same-size rule.
 	 */
 	fun resolveUsed(
 		source: RenderTarget,
@@ -445,13 +445,13 @@ public data class ScissorRect(
  * @property Int           viewportWidth   The viewport width in pixels.
  * @property Int           viewportHeight  The viewport height in pixels.
  * @property ScissorRect?  scissor         Restricts every write of the pass - the clear included - to the
- *   rectangle, for the whole pass (per-pass fixed state, like the target).  Null writes everywhere.
- *   The composite path uses this to confine a layer's clear + composite to the subtree's bounds.
+ *                                         rectangle, for the whole pass (per-pass fixed state, like the target).  Null writes everywhere.
+ *                                         The composite path uses this to confine a layer's clear + composite to the subtree's bounds.
  * @property RenderTarget? drawOrderTarget The draw-order target the pass's art draws write as a second
- *   draw buffer, each covering fragment its drawable's back-to-front index, or null for a pass that writes
- *   none; only the art pipelines write it, every other draw in the pass writes the color target alone.
+ *                                         draw buffer, each covering fragment its drawable's back-to-front index, or null for a pass that writes
+ *                                         none; only the art pipelines write it, every other draw in the pass writes the color target alone.
  * @property Boolean       clearDrawOrder  Whether the pass clears the draw-order target to nothing first
- *   (the frame's first art pass); a resumed pass keeps what was written.
+ *                                         (the frame's first art pass); a resumed pass keeps what was written.
  */
 public data class RenderPassSpec(
 	val colorTarget: RenderTarget,
@@ -547,7 +547,7 @@ public interface RenderPassEncoder {
 	 *
 	 * @param CompositeUniforms composite The blend modes, channels, and mask flags (marshal, do not retain).
 	 * @param DrawTextures      textures [DrawTextures.compositeLayer] + [DrawTextures.destinationSnapshot],
-	 *   plus [DrawTextures.maskCoverage] when the composite is clipped.
+	 *                                   plus [DrawTextures.maskCoverage] when the composite is clipped.
 	 */
 	fun drawComposite(composite: CompositeUniforms, textures: DrawTextures)
 

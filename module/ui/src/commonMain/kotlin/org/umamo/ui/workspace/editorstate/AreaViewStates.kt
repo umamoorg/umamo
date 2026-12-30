@@ -85,7 +85,7 @@ class AreaViewStates(private val restoredAreas: JsonObject? = null) {
 	 * merge.
 	 *
 	 * @param Map cameras Every camera the platform's render service remembers, by area and surface; empty where
-	 *   there is no render service (Android today).
+	 *                    there is no render service (Android today).
 	 * @return JsonObject The patch's `areas` member.
 	 */
 	fun gather(cameras: Map<AreaCameraKey, ViewportCamera> = emptyMap()): JsonObject {

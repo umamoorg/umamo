@@ -170,7 +170,7 @@ interface SessionToolLatches {
 	 *
 	 * @param String areaId The area leaving composition.
 	 * @return Boolean True when a modal operator initiated by the area was released so the caller can
-	 *   resync the renderer to the committed model.
+	 *                 resync the renderer to the committed model.
 	 */
 	fun releaseArea(areaId: String): Boolean
 

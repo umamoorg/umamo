@@ -75,7 +75,7 @@ internal class LatticeWorldGeometry(
  * @param DeformerId       deformerId The warp.
  * @param ElementEditStage stage      Where to capture it.
  * @return LatticeWorldGeometry? The capture, or null when the model holds no such warp or the stage's pose does not
- *   draw it.
+ *                               draw it.
  */
 internal fun captureLatticeWorld(
 	model: PuppetModel,

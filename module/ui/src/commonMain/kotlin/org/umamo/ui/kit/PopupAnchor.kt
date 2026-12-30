@@ -28,7 +28,7 @@ private class AnchorPress {
  *
  * @param Boolean                   expanded          Whether the anchor's popup is showing.
  * @param MutableInteractionSource? interactionSource The hover and press source the anchor's face reads, or
- *   null for none.
+ *                                                    null for none.
  * @param Indication?               indication        The press and hover indication, or null for none.
  * @param Boolean                   enabled           When false, clicks are inert.
  * @param Function                  onClick           Called on a click whose press landed while the popup was closed.

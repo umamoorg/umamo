@@ -60,10 +60,10 @@ data class SliderKeyMark(
  * @param Function                 onValueChangeFinished Called once when the gesture ends (release or cancel).
  * @param ClosedFloatingPointRange valueRange            The min..max range.
  * @param List                     keyMarks              Parameter keys to mark on the track, each with its shape (circle grid key / square
- *   blend-shape key), so the user can see and scrub onto a key, and the values a held-Ctrl scrub snaps to.
- *   Empty by default.
+ *                                                       blend-shape key), so the user can see and scrub onto a key, and the values a held-Ctrl scrub snaps to.
+ *                                                       Empty by default.
  * @param SliderKeyShape           thumbShape            The thumb's shape (Circle for a key-form parameter, Square for a
- *   blend-shape parameter); defaults to Circle.
+ *                                                       blend-shape parameter); defaults to Circle.
  * @param Boolean                  wraps                 Whether a drag past an end comes in at the other instead of stopping there; false by default.
  * @param Color                    accentColor           The fill's color; the theme's accent when unspecified.
  */

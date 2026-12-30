@@ -27,7 +27,7 @@ import org.umamo.ui.viewport.gizmo.TransformGestureFrame
  * @param String                                    areaId     The UV editor area the overlay covers; only an operator latched here drives.
  * @param EditorSession                             session    The session owning the object selection, the model, and the UV latch.
  * @param State<SessionAtlasPages?>                 atlasPages The session's page resolver, or null without one (no ghost is
- *   ever published then, since no pages would come to retire it).
+ *                                                             ever published then, since no pages would come to retire it).
  * @param State<MutableState<PlacementDragStatus?>> dragStatus The host's drag readout for this area.
  * @param State<UvPlacementSceneState>              sceneState The host's placement scene for this area.
  */
@@ -62,7 +62,7 @@ internal class UvPlacementModalTransform(
 	 * @param Selection               selection       The object selection.
 	 * @param UvEditFrame             frame           The shown surface's frame (the UV cursor's display position).
 	 * @param CoroutineDispatcher     buildDispatcher Where the capture builds: the drive dispatcher in the
-	 *   overlay's scope, so a test that holds the drive holds the build too.
+	 *                                                overlay's scope, so a test that holds the drive holds the build too.
 	 */
 	suspend fun begin(
 		operator: ActiveOperator,

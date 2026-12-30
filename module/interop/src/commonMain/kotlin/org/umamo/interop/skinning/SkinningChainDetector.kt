@@ -103,7 +103,7 @@ class GraphGlue(
  * A skinning chain: the segments one mesh was cut into, and the glue that welds them.
  *
  * @property List<GraphMesh> segments             The segments, each glue's mesh A before its mesh B where the glues allow it:
- *   root first along a chain the Skinning command made.
+ *                                                root first along a chain the Skinning command made.
  * @property List<GraphGlue> glues                The glues, each between two of the segments.
  * @property GraphMesh?      original             The hidden original mesh the command left behind, when one is found.
  * @property Boolean         originalNamedByPart  Whether the segments' part is named after the original (`<id>_Skinning`).
@@ -128,7 +128,7 @@ class SkinningChain(
  * @property Map<DrawableId, GraphMesh> meshes          Every art mesh with an editable mesh, by id.
  * @property List<GraphGlue>            glues           Every glue whose meshes and bind data resolve.
  * @property List<SkinningChain>        chains          The skinning chains: each group of meshes that skinning glue joins,
- *   groups cut from one mesh taken together.
+ *                                                      groups cut from one mesh taken together.
  * @property List<GraphGlue>            handPlacedGlues The glues outside every chain.
  */
 class SkinningSurvey(

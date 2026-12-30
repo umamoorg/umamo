@@ -76,7 +76,7 @@ private fun overlayVertexPrologue(): String =
  * @param GlslDialect dialect The target flavor.
  * @return String The ready-to-compile source.
  * @warning The [GlslDialect.Es300] output is NOT compilable as-is: `samplerBuffer` is GLES 3.2, so it
- *   needs the same 2D-texture store read as [puppetStoreVertexShader].
+ *          needs the same 2D-texture store read as [puppetStoreVertexShader].
  */
 internal fun overlayFaceFillVertexShader(dialect: GlslDialect): String =
 	glslHeader(dialect) +

@@ -52,7 +52,7 @@ data class OverlayColor(
  * @property OverlayColor faceSelected    Selected face fill, and dot with alpha forced to 1.
  * @property OverlayColor faceActive      Active face dot, with alpha forced to 1.
  * @property OverlayColor warning         Colliding island outline and Edit cage warning marks (vertex rings,
- *   triangle fills at warning fill share).
+ *                                        triangle fills at warning fill share).
  * @property OverlayColor pinnedPlacement Pinned island outline.
  * @property OverlayColor latticeIdle     Unselected warp lattice outline and corner dots.
  * @property OverlayColor latticeSelected Selected warp lattice.
@@ -66,7 +66,7 @@ data class OverlayColor(
  * @property OverlayColor boneHover       Hovered bone, ignoring deformer opacity.
  * @property OverlayColor boneEnvelope    Bone envelope outline and full-weight fill at [ENVELOPE_FILL_ALPHA_SHARE].
  * @property OverlayColor weightZero      Weight fill for zero-weight vertices when
- *   [org.umamo.render.FrameOverlays.zeroWeights] is enabled.
+ *                                        [org.umamo.render.FrameOverlays.zeroWeights] is enabled.
  */
 data class MeshOverlayPalette(
 	val vertexIdle: OverlayColor,

@@ -16,9 +16,9 @@ import org.umamo.runtime.model.PuppetModel
  * @property Pose                        pose          The shown pose: the rig's pose as a scrub has it, or the rest pose while the mode pins it.
  * @property DeformerFormOverrides       heldForms     The session's unkeyed lattices and pivots as its mode shows them.
  * @param DeformerFormOverrides previewForms The forms a running gesture previews, laid over the held ones; empty with
- *   no gesture running.
+ *                                           no gesture running.
  * @property Map<DrawableId, FloatArray> drawableWorld World points (interleaved x, z) of drawables moved whole by an
- *   active Object-mode gesture; empty otherwise.
+ *                                                     active Object-mode gesture; empty otherwise.
  */
 internal class ShownPlacement(
 	val pose: Pose,

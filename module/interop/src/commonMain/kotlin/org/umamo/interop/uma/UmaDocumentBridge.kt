@@ -17,7 +17,7 @@ import org.umamo.runtime.model.PuppetModel
  * sample, or null when the pages derive from the tiles, and every tile's PNG for the document's pixel store.
  *
  * @property AtlasPageSet? pageSet The imported page images with each drawable's image, or null when the loader
- *   composes the pages from the tiles (`deriveAtlasTextures`).
+ *                                 composes the pages from the tiles (`deriveAtlasTextures`).
  * @property Function      tilePng Yields a tile's PNG by tile id, or null for a tile the document does not hold.
  */
 class UmaDocumentPages(
@@ -42,10 +42,10 @@ object UmaDocumentBridge {
 	 * @param UmaModel       base   The document to save over: the one the model was opened from, or a new one.
 	 * @param PuppetModel    model  The model.
 	 * @param UmaPixelSource pixels The pixels the save writes: the tiles' PNGs, what the drawables sample, and the
-	 *   thumbnail.
+	 *                              thumbnail.
 	 * @return UmaModel The updated document.
 	 * @throws UmaWriteException When the model holds a value the format cannot represent, a pixel entry is missing,
-	 *   or the model has content for a kind whose entry is too new to replace.
+	 *                           or the model has content for a kind whose entry is too new to replace.
 	 */
 	fun documentOf(base: UmaModel, model: PuppetModel, pixels: UmaPixelSource): UmaModel {
 		var document = base.withPuppet(UmaPuppetExport.puppetOf(model))

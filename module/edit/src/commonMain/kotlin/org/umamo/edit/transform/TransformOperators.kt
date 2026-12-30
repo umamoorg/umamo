@@ -16,7 +16,7 @@ import org.umamo.runtime.model.translationAffine
  * edge) and the operation settings strip's Factor row.
  *
  * @param FloatArray originalPositions The captured interleaved (x, y) positions, in the gesture's space: world in the 2D
- *   viewport (y world Z, up), display texels in the UV editor.
+ *                                     viewport (y world Z, up), display texels in the UV editor.
  * @param Int        vertexIndex       The sliding vertex.
  * @param Int        neighborIndex     The edge's far endpoint.
  * @param Float      factor            How far along the edge the vertex lands, clamped to [0, 1].
@@ -78,12 +78,12 @@ fun slideDepthByFactor(
  *
  * @param MeshOperatorKind                operator               The active operator.
  * @param FloatArray                      originalPositions      The interleaved (x, y) positions captured at gesture start, in the gesture's space:
- *   world posed positions in the 2D viewport (y world Z, up), display texels in the UV editor.
+ *                                                               world posed positions in the 2D viewport (y world Z, up), display texels in the UV editor.
  * @param List<TransformPivotGroup>       groups                 The pivot groups covering the selected vertices.
  * @param TransformGestureParameters      parameters             The delta / factors / angle to apply, in the same space - shared by
- *   every mesh in the capture.
+ *                                                               every mesh in the capture.
  * @param Map<Int, ProportionalInfluence> proportionalInfluences The influenced unselected vertices, each
- *   with the pivot it anchors on, in the same space (empty when proportional editing is off).
+ *                                                               with the pivot it anchors on, in the same space (empty when proportional editing is off).
  * @return FloatArray The transformed positions, in the gesture's space.
  */
 fun applyOperator(
@@ -148,11 +148,11 @@ fun applyOperator(
  *
  * @param MeshOperatorKind                operator               The active operator.
  * @param PointsInDepth                   original               The world positions (the second component is world Z, up) and depths captured at
- *   gesture start.
+ *                                                               gesture start.
  * @param List<TransformPivotGroup>       groups                 The pivot groups covering the selected vertices.
  * @param TransformGestureParameters      parameters             The delta / factors / angle to apply, in world space.
  * @param Map<Int, ProportionalInfluence> proportionalInfluences The influenced unselected vertices, each with the pivot
- *   it anchors on (empty when proportional editing is off).
+ *                                                               it anchors on (empty when proportional editing is off).
  * @return PointsInDepth The transformed points.
  */
 fun applyOperatorInDepth(
@@ -198,7 +198,7 @@ fun applyOperatorInDepth(
  * @param TransformGestureParameters parameters The delta / factors / angle to apply, in world space.
  * @param TransformPivotGroup        group      The pivot group the object turns and scales about, its pivot in world space.
  * @return FloatArray The affine; the identity for a Vertex Slide, which never moves a whole object, and for the scale of
- *   an envelope, which moves nothing.
+ *                    an envelope, which moves nothing.
  */
 fun gestureAffine(operator: MeshOperatorKind, parameters: TransformGestureParameters, group: TransformPivotGroup): FloatArray =
 	when (operator) {

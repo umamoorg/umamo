@@ -153,7 +153,7 @@ internal sealed interface UpdateCheckOutcome {
 	 *
 	 * @property String  reason   Why, in English: a network error, or GitHub's status and message.
 	 * @property Boolean answered Whether GitHub answered at all - a rate limit or a server error did, a network
-	 *   failure did not - which decides whether the check at launch waits a day before asking again.
+	 *                            failure did not - which decides whether the check at launch waits a day before asking again.
 	 */
 	data class Failed(
 		val reason: String,

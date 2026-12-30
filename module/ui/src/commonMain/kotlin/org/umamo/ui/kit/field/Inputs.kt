@@ -115,7 +115,7 @@ fun Checkbox(
  * @param Modifier  modifier      Layout modifier.
  * @param String?   placeholder   Optional dimmed hint shown while the field is empty.
  * @param Function? trailing      Optional control pinned inside the field's trailing edge (a clear
- *   affordance, a unit label).  It takes its width out of the text's, so it never overlaps the value.
+ *                                affordance, a unit label).  It takes its width out of the text's, so it never overlaps the value.
  */
 @Composable
 fun TextField(

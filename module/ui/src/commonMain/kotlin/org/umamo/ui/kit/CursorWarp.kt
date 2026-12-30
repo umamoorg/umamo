@@ -20,6 +20,6 @@ val LocalCursorWarp = staticCompositionLocalOf<(Float, Float) -> Offset?> { { sc
  * @param Float screenX The requested absolute screen x in pixels.
  * @param Float screenY The requested absolute screen y in pixels.
  * @return Offset? The absolute screen position the cursor actually landed at, or null when no warp
- *   happened (platforms or configurations without warp support).
+ *                 happened (platforms or configurations without warp support).
  */
 expect fun warpCursor(screenX: Float, screenY: Float): Offset?

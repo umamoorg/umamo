@@ -18,7 +18,7 @@ import org.umamo.format.uma.identityByStringKey
  *
  * @property UmaTextures textures The index, every record naming its pixel entry.
  * @property Map         payloads The pixel paths this save owns, in write order: bytes to write stored, or
- *   null for a path the index no longer names, which is dropped (UMA §5.7).
+ *                                null for a path the index no longer names, which is dropped (UMA §5.7).
  */
 internal class UmaTexturesLayout(
 	val textures: UmaTextures,
@@ -56,10 +56,10 @@ internal object UmaTexturesEntry {
 	 * @param JsonObject tree          The entry's JSON.
 	 * @param String     path          The entry's path, for the failure.
 	 * @param Function   payloadHeader Resolves an archive path to the first bytes of its payload (a PNG header's
-	 *   worth at least, when the payload is that long), or null when the archive holds no such payload.
+	 *                                 worth at least, when the payload is that long), or null when the archive holds no such payload.
 	 * @return UmaTextures The index.
 	 * @throws UmaFormatException When the tree breaks the schema, repeats a tile id, names a pixel entry the
-	 *   archive does not hold, or names one whose PNG header disagrees with its record.
+	 *                            archive does not hold, or names one whose PNG header disagrees with its record.
 	 */
 	fun decode(tree: JsonObject, path: String, payloadHeader: (String) -> ByteArray?): UmaTextures {
 		val textures = decodeUmaEntry(UmaEntryJson, UmaTextures.serializer(), tree, path)
@@ -96,12 +96,12 @@ internal object UmaTexturesEntry {
 	 * @param UmaPixelSource pixels        The pixels to write.
 	 * @param String         entryPath     The entry's path, for a failure.
 	 * @param Set<String>    pathsInUse    Every path the archive holds or a save already owns, so a minted path
-	 *   never collides with one, whoever named it.
+	 *                                     never collides with one, whoever named it.
 	 * @param Function       payloadHeader Resolves an archive path to its payload's first bytes, or null.
 	 * @param Function       payloadBytes  Resolves an archive path to its payload's bytes, or null.
 	 * @return UmaTexturesLayout The laid-out index and the pixel entries to write or drop.
 	 * @throws UmaWriteException When a new tile has no pixels, kept render pages are missing, a PNG is not one, or
-	 *   the laid-out index breaks a rule a reader would refuse.
+	 *                           the laid-out index breaks a rule a reader would refuse.
 	 */
 	fun layOut(
 		updated: UmaTextures,

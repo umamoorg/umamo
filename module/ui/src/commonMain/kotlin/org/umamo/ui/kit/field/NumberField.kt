@@ -106,13 +106,13 @@ private val NUMBER_FIELD_HEIGHT = FIELD_CONTROL_HEIGHT
  * @param KeyedFieldState          keyState       The keyform state to tint the field's background fill with.
  * @param Function?                onPreview      Called with each in-flight value while the field is being drag-scrubbed.
  * @param Function?                onScrubCancel  Called when a drag-scrub ends with no commit (Escape, the gesture dropped, or let go on
- *   the number it began at), so whatever [onPreview] drove can be put back; the field itself returns to [value].
+ *                                                the number it began at), so whatever [onPreview] drove can be put back; the field itself returns to [value].
  * @param Function?                bringIntoRange How a typed, scrubbed, or stepped value outside [range] comes back into it, or null
- *   to clamp it to the nearer end.  A value whose ends meet wraps instead.
+ *                                                to clamp it to the nearer end.  A value whose ends meet wraps instead.
  * @param Dp?                      scrubTravel    The drag that scrubs the field from one end of [range] to the other, or null to scrub one
- *   [step] per notch.  A range that is not a finite span scrubs by the notch either way.
+ *                                                [step] per notch.  A range that is not a finite span scrubs by the notch either way.
  * @param StackAxis                stackAxis      The axis the stack [stackPosition] is read along: a column of fields, or a row the field
- *   shares with its buttons.
+ *                                                shares with its buttons.
  */
 @Composable
 fun NumberField(
@@ -177,7 +177,7 @@ fun NumberField(
  * @param KeyedFieldState keyState      The keyform state to tint the field's background fill with.
  * @param Function?       onPreview     Called with each in-flight value while the field is being drag-scrubbed.
  * @param Function?       onScrubCancel Called when a drag-scrub ends with no commit (Escape, the gesture dropped, or let go on the
- *   number it began at), so whatever [onPreview] drove can be put back; the field itself returns to [value].
+ *                                      number it began at), so whatever [onPreview] drove can be put back; the field itself returns to [value].
  */
 @Composable
 fun NumberField(
@@ -436,7 +436,7 @@ private class ScrubGesture {
  * @param Function        onScrub       Reports the total horizontal drag delta from the gesture start, in pixels.
  * @param Function        onScrubEnd    Ends the scrub (commit the previewed value).
  * @param Function        onScrubCancel Drops the scrub without committing: the gesture was cancelled under the
- *   field (an unmount delivers a consumed release), not released.
+ *                                      field (an unmount delivers a consumed release), not released.
  * @param Function        onStep        Steps the value by a chevron press (-1 or +1).
  * @param KeyedFieldState keyState      The keyform state to tint the field's background fill with.
  */
@@ -560,7 +560,7 @@ private fun NumberFieldDisplay(
  * @param Function        onClick  Steps the value one increment.
  * @param Modifier        modifier Layout modifier (the caller aligns it to an edge).
  * @param KeyedFieldState keyState The field's keyed state, tinted over this button's own opaque fill so a
- *   keyed field does not lose the signal at both ends exactly when the chevrons appear.
+ *                                 keyed field does not lose the signal at both ends exactly when the chevrons appear.
  */
 @Composable
 private fun StepChevron(icon: UmamoIcon, onClick: () -> Unit, modifier: Modifier, keyState: KeyedFieldState) {
@@ -600,7 +600,7 @@ private fun StepChevron(icon: UmamoIcon, onClick: () -> Unit, modifier: Modifier
  * @param Boolean         autoFocus   When true, requests focus on first composition (rich edit mode).
  * @param Function        onFocusLost Called after focus leaves (rich edit mode swaps back to the display face).
  * @param KeyedFieldState keyState    The field's keyed state, tinted behind the text so clicking a keyed field
- *   to type does not flash the box back to the plain fill for the length of the edit.
+ *                                    to type does not flash the box back to the plain fill for the length of the edit.
  * @param Function        commit      Parses / clamps / fires the caller callback with the raw typed text.
  */
 @Composable

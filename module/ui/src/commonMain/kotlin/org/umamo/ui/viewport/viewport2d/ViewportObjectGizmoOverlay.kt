@@ -77,11 +77,11 @@ import org.umamo.ui.viewport.resyncAfterElementGesture
  * @param Int                   widthPx                The area width in pixels.
  * @param Int                   heightPx               The area height in pixels.
  * @param State                 areaPointer            Where the pointer last was in this area, tracked by the HOST, for the pointer-addressed
- *        Alt+Q this overlay runs while bones are posed.
+ *                                                     Alt+Q this overlay runs while bones are posed.
  * @param Function              onOverlapRequest       Opens the overlap-picker popup for an Alt-click with 2+ candidates (the pick
- *        selects the row's object).
+ *                                                     selects the row's object).
  * @param Function              onSwitchOverlapRequest Opens the overlap-picker popup for an Alt+Q over 2+ stacked deformers
- *        in Pose mode (the pick switches what is posed).
+ *                                                     in Pose mode (the pick switches what is posed).
  * @param Modifier              modifier               The layout modifier.
  */
 @Composable

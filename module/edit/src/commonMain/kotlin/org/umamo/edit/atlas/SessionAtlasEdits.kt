@@ -30,7 +30,7 @@ fun EditorSession.setAtlasPlacement(tileId: AtlasTileId, placement: AtlasPlaceme
  *
  * @param Map               placementByTile Each tile's new placement, keyed by tile, null to mark it unpacked.
  * @param MeshOperatorKind? kind            The placement operator that produced the move (it names the
- *   step), or null for a placement written by no gesture.
+ *                                          step), or null for a placement written by no gesture.
  */
 fun EditorSession.setAtlasPlacements(
 	placementByTile: Map<AtlasTileId, AtlasPlacement?>,

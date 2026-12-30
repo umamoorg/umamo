@@ -20,7 +20,7 @@ private const val FULL_TURN = (2.0 * PI).toFloat()
  * @param Float centerX  The dial center's x.
  * @param Float centerY  The dial center's y.
  * @param Float deadZone How near the center the pointer may come before its angle is too noisy to read, in the same
- *   units as the coordinates.
+ *                       units as the coordinates.
  * @return Float? The fraction of a lap in [0, 1), or null inside the dead zone.
  */
 fun dialFractionAt(x: Float, y: Float, centerX: Float, centerY: Float, deadZone: Float): Float? {

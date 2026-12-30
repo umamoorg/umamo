@@ -61,9 +61,9 @@ import org.umamo.ui.viewport.gizmo.gestureParameters
  * @property ModalTransformCapture                    transform       The shared gesture capture (entries, groups, anchor, kind).
  * @property Map<ElementOwner, DrawableWorldGeometry> geometryByOwner Each captured drawable's world geometry.
  * @property Map<DeformerId, BonePose>                bonePoses       Each moving bone as it was drawn when the gesture began: at the
- *   session's pose for a Pose-mode gesture, at the default pose for an Object-mode one.
+ *                                                                    session's pose for a Pose-mode gesture, at the default pose for an Object-mode one.
  * @property BoneLanding                              boneLanding     What the gesture's bones land as: pending pivots for a Pose-mode gesture, the
- *   whole bones in the model for an Object-mode one.
+ *                                                                    whole bones in the model for an Object-mode one.
  */
 internal class ObjectGesture(
 	val transform: ModalTransformCapture,
@@ -210,8 +210,8 @@ internal class ObjectModalTransform(
 	 * Tears the gesture down as the operator clears.
 	 *
 	 * @return Boolean True when this area owned a gesture, so the caller resyncs the renderer to the
-	 *   committed model, discarding any throwaway preview; a bystander teardown (at mount, or another area's
-	 *   latch) must not, or it would stomp the initiating area's live preview.
+	 *                 committed model, discarding any throwaway preview; a bystander teardown (at mount, or another area's
+	 *                 latch) must not, or it would stomp the initiating area's live preview.
 	 */
 	fun end(): Boolean = gesture.end()
 
@@ -221,7 +221,7 @@ internal class ObjectModalTransform(
 	 * overlay that cannot drive it.
 	 *
 	 * @return Boolean True when a gesture was in flight, so the caller resyncs the renderer to the
-	 *   committed model rather than leave it on the uncommitted preview.
+	 *                 committed model rather than leave it on the uncommitted preview.
 	 */
 	fun abandon(): Boolean {
 		if (session.activeObjectOperator.value?.areaId == areaId) {

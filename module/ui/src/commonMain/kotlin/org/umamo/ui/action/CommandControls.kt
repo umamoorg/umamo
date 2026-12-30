@@ -99,9 +99,9 @@ internal fun CommandButtonRow(commandIds: List<String>, modifier: Modifier = Mod
  * @param DpSize               size        The button's box.
  * @param Dp                   glyphSize   The drawn glyph size.
  * @param UmamoIcon?           icon        The glyph to wear in place of the command's, for a button whose face also says something
- *   the command does not know; null for the command's own.
+ *                                         the command does not know; null for the command's own.
  * @param String?              description The accessible label and hover text in place of the command's title, for a button
- *   whose hover text explains more than a title can; null for the title.
+ *                                         whose hover text explains more than a title can; null for the title.
  * @param Function             around      Runs the dispatch it is handed, for a button that has to do something of its own around it.
  */
 @Composable

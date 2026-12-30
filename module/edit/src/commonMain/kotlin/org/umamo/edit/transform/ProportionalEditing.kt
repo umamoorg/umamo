@@ -19,7 +19,7 @@ private const val RANDOM_FALLOFF_SAMPLE_SPAN = 16_777_216f
  *
  * @param ProportionalFalloff falloff            The falloff curve.
  * @param Float               normalizedDistance The vertex's distance to the nearest selected vertex, divided by the
- *   influence radius (values below 0 clamp to full weight).
+ *                                               influence radius (values below 0 clamp to full weight).
  * @param Int                 vertexIndex        The vertex the weight is for; only Random reads it.
  * @return Float The weight in [0, 1].
  */
@@ -101,7 +101,7 @@ class ProportionalMesh(
  * @param Float                  radius  The influence radius, in the positions' units (world px in the 2D viewport, texels in the UV editor).
  * @param ProportionalFalloff    falloff The falloff curve shaping the weights.
  * @return List<Map<Int, ProportionalInfluence>> Per mesh, vertex index to influence for every influenced
- *   vertex, parallel to [meshes].
+ *                                               vertex, parallel to [meshes].
  */
 fun proportionalInfluences(
 	meshes: List<ProportionalMesh>,
@@ -347,9 +347,9 @@ private class CoveredVertexGrid(
  *
  * @param FloatArray                positions The interleaved (x, y) vertex positions, in the caller's space (edge lengths measured here).
  * @param List<TransformPivotGroup> groups    The pivot groups covering the selected vertices (the geodesic
- *   sources); a covered vertex in two groups belongs to the first.
+ *                                            sources); a covered vertex in two groups belongs to the first.
  * @param Float                     radius    The influence radius, along edges, in the positions' units (world px in the 2D viewport, texels in
- *   the UV editor).
+ *                                            the UV editor).
  * @param ProportionalFalloff       falloff   The falloff curve shaping the weights.
  * @param ElementTopology           topology  The mesh's topology (the edge graph), sized to [positions].
  * @return Map<Int, ProportionalInfluence> Vertex index to influence, for every reachable vertex.

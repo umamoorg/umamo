@@ -40,7 +40,7 @@ internal fun selectToolKind(ownedSelectTool: ActiveSelectTool?): Int =
  * @param EditorSession session       The session owning the mesh selection, the armed tool, and the gesture flag.
  * @param Function      geometries    The shown meshes' gizmo geometry (the stamp and box domain), read per call.
  * @param Function      previewStroke Publishes the live stroke after every stamp and null when it ends (each
- *   surface hands it to the renderer's mesh overlay, which draws it); defaults to nothing.
+ *                                    surface hands it to the renderer's mesh overlay, which draws it); defaults to nothing.
  * @return MarqueeSelectController<MeshSelection> The marquee.
  */
 internal fun meshMarquee(
@@ -79,8 +79,8 @@ internal fun meshMarquee(
  * @param Function                               geometries  The shown meshes' gizmo geometry (the hit-test domain), read per press.
  * @param Function                               placeCursor Places the space's cursor at a Shift+RightClick, given the unprojected point.
  * @param Function                               bodyUnder   The owner whose body a press lands on when it hits none of its elements, with the
- *   elements that press takes, or null where no owner has a body to press: a bone's kite, which takes its head and
- *   its tail.  A surface whose owners are picked by their elements alone passes none.
+ *                                                           elements that press takes, or null where no owner has a body to press: a bone's kite, which takes its head and
+ *                                                           its tail.  A surface whose owners are picked by their elements alone passes none.
  */
 internal class MeshPickController(
 	private val session: EditorSession,
@@ -178,7 +178,7 @@ internal class OwnerBodyHit(val owner: ElementOwner, val elements: List<MeshElem
  * @param EditorSession           session       The session owning the selection.
  * @param List<GizmoMeshGeometry> geometries    The shown meshes' gizmo geometry.
  * @param Boolean                 fromSelection True to flood from every selected element (Ctrl+L); false to flood
- *   from the element under the pointer (L).
+ *                                              from the element under the pointer (L).
  * @param Offset                  pointer       The pointer in area-local pixels.
  * @param ViewportCamera          camera        The area camera.
  * @param IntSize                 size          The area size in pixels.

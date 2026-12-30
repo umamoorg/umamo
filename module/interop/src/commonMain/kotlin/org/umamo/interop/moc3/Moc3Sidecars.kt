@@ -52,11 +52,11 @@ object Moc3Sidecars {
 	 * first candidate that reads and parses wins.
 	 *
 	 * @param String?  manifestReference The manifest's DisplayInfo reference, or null when it names none or
-	 *   there is no manifest.
+	 *                                   there is no manifest.
 	 * @param String   basename          The family's base name ([basenameFor]), for the sibling fallback.
 	 * @param Function readRelative      Reads a family-directory-relative reference, or null when missing.
 	 * @param Function onUnparseable     Told about each candidate that exists but does not parse, before the
-	 *   next one is tried.
+	 *                                   next one is tried.
 	 * @return Cdi3Json? The display info, or null when no candidate reads and parses.
 	 */
 	fun readDisplayInfo(
@@ -133,7 +133,7 @@ object Moc3Sidecars {
 	 * @property List         files       The family, moc first.
 	 * @property String       mocFileName The moc's own file name.
 	 * @property ExportReport report      The notices from the moc lowering, plus one per carried sidecar that names
-	 *   parameters the moc does not contain and one per sidecar that names parts it does not.
+	 *                                    parameters the moc does not contain and one per sidecar that names parts it does not.
 	 */
 	class Bundle(val files: List<BundleFile>, val mocFileName: String, val report: ExportReport)
 
@@ -147,9 +147,9 @@ object Moc3Sidecars {
 	 * @param List              sidecars     The retained sidecars to carry through.
 	 * @param Model3Json?       source       The imported manifest, whose non-file sections carry through.
 	 * @param Moc3ExportOptions options      What the rigger chose to include; the default is the
-	 *   options-less behavior.
+	 *                                       options-less behavior.
 	 * @param StoredChains?     storedChains The file [puppet]'s skins were merged from, so the bake holds each
-	 *   as that file does, or null; see [Moc3Export.toMocDocument].
+	 *                                       as that file does, or null; see [Moc3Export.toMocDocument].
 	 * @return Bundle The files to write, which of them is the moc, and the report.
 	 */
 	fun bundle(

@@ -29,7 +29,7 @@ import org.umamo.ui.theme.drawIcon
  * @param DpSize    slotSize           The hit box; set it equal to [glyphSize] for a bare inline glyph.
  * @param Dp        glyphSize          The drawn glyph size inside the box.
  * @param String    hoverLabel         The tooltip text, defaulting to [contentDescription].  Pass "" when
- *   adjacent visible text already labels the slot.
+ *                                     adjacent visible text already labels the slot.
  */
 @Composable
 fun IconSlot(

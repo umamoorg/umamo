@@ -75,14 +75,14 @@ import org.umamo.ui.viewport.resyncAfterElementGesture
  * @param PuppetViewportService service          The render service (for live preview pushes).
  * @param EditorSession         session          The session owning the model, element selection, and active operator.
  * @param ViewportCamera?       camera           The camera the displayed frame was rendered at (world<->screen affine);
- *        null hides the overlay.
+ *                                               null hides the overlay.
  * @param Int                   widthPx          The area width in pixels.
  * @param Int                   heightPx         The area height in pixels.
  * @param State                 areaPointer      Where the pointer last was in this area, tracked by the HOST so the
- *        pointer-addressed commands still resolve while this overlay is unmounted.
+ *                                               pointer-addressed commands still resolve while this overlay is unmounted.
  * @param Function              onOverlapRequest Opens the overlap-picker popup for an Alt+Q over 2+ stacked
- *        candidates: the drawables under the pointer in Edit mode, the lattices and bones in Pose mode (the
- *        pick switches what is edited or posed).
+ *                                               candidates: the drawables under the pointer in Edit mode, the lattices and bones in Pose mode (the
+ *                                               pick switches what is edited or posed).
  * @param Modifier              modifier         The layout modifier.
  */
 @Composable

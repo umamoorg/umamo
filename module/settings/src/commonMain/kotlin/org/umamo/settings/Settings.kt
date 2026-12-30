@@ -22,7 +22,7 @@ import org.umamo.storage.AppStorage
  * Construct with [Settings.load].  Stored as a dynamic [JsonObject] because the schema is open-ended.
  *
  * @property Boolean foundUserFile True if a user settings file existed on disk at load time, even
- *   if it failed to parse.  Fixed for the lifetime of this instance.
+ *                                 if it failed to parse.  Fixed for the lifetime of this instance.
  */
 class Settings private constructor(
 	private val storage: AppStorage,

@@ -63,7 +63,7 @@ internal object UmaPuppetEntry {
 	 * @param Function   buffers Resolves a buffer path to its bytes, or null when there is no such buffer.
 	 * @return UmaPuppet The puppet.
 	 * @throws UmaFormatException When the tree breaks the schema or a shape rule, names bytes a buffer does not hold,
-	 *   or repeats an identity.
+	 *                            or repeats an identity.
 	 */
 	fun decode(tree: JsonObject, path: String, buffers: (String) -> ByteArray?): UmaPuppet {
 		// UMA §4.9: every accessor is checked, including those under keys this reader does not know, since a
@@ -91,7 +91,7 @@ internal object UmaPuppetEntry {
 	 * @param UmaScratchBuffer scratch The buffer new arrays append to.
 	 * @return JsonObject The entry's JSON, before any merge or buffer layout.
 	 * @throws UmaWriteException When a value cannot be written, such as a non-finite inline float, or the puppet
-	 *   breaks a rule a reader would refuse.
+	 *                           breaks a rule a reader would refuse.
 	 */
 	fun encode(puppet: UmaPuppet, path: String, scratch: UmaScratchBuffer): JsonObject {
 		// UMA §4.8: a reader refuses a puppet that breaks a shape rule or repeats an identity, so a save that wrote one

@@ -114,8 +114,8 @@ private val MENU_ICON_LABEL_GAP = 8.dp
  * @param PopupPositionProvider positionProvider Where the popup is placed relative to its anchor.
  * @param Modifier              modifier         Modifier for the menu's content column.
  * @param Boolean               focusable        Whether this popup owns focus and the dismiss - true for a root menu, false
- *   for a nested submenu flyout (only one popup in the tree may be focusable, or they fight over focus).
- *   Defaults to yielding whenever an enclosing popup already owns it (see [LocalPopupDismissOwned]).
+ *                                               for a nested submenu flyout (only one popup in the tree may be focusable, or they fight over focus).
+ *                                               Defaults to yielding whenever an enclosing popup already owns it (see [LocalPopupDismissOwned]).
  */
 @Composable
 fun Menu(
@@ -143,7 +143,7 @@ fun Menu(
  * @param Function dismissRoot           Closes the entire menu tree.
  * @param Modifier modifier              Modifier for the column.
  * @param List     enclosingFlyoutHovers The hover sources of the flyouts this panel sits inside, empty for a
- *   root menu.  Each flyout this panel opens reports its hover to them too.
+ *                                       root menu.  Each flyout this panel opens reports its hover to them too.
  */
 @Composable
 private fun MenuPanel(
@@ -367,7 +367,7 @@ private fun MenuSeparatorRow() {
  * @param Function         onRequestClose        Asks the panel to close this row's flyout.
  * @param Function         dismissRoot           Closes the entire menu tree (forwarded to the flyout).
  * @param List             enclosingFlyoutHovers The hover sources of the flyouts this row sits inside, which this row's
- *   flyout also reports its hover to.
+ *                                               flyout also reports its hover to.
  */
 @Composable
 private fun MenuSubmenuRow(

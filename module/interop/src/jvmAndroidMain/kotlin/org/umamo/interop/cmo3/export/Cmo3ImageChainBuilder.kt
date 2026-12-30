@@ -39,10 +39,10 @@ internal object Cmo3ImageChainBuilder {
 	 * @property Map  bindingByDrawableId  The texture web per drawable that got one.
 	 * @property List pageFallbackBindings The per-page bindings for a drawable with no web of its own.
 	 * @property Int  cropDrawableCount    How many drawables took the crop path - the stand-in sliced
-	 *   out of a page - which is what the missing-source-art notice reports; zero when every
-	 *   drawable's art came from a real layer.
+	 *                                     out of a page - which is what the missing-source-art notice reports; zero when every
+	 *                                     drawable's art came from a real layer.
 	 * @property List rasterTextures       The textures unpacked drawables sample, one per never-packed
-	 *   tile, each over its model image's raster.
+	 *                                     tile, each over its model image's raster.
 	 */
 	internal class BuiltImageChain(
 		val pngEntries: List<Cmo3FreshFile.PngEntry>,

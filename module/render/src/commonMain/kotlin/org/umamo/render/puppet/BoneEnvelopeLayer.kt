@@ -67,7 +67,7 @@ enum class BoneEnvelopeRole {
  * @property BoneEnvelopeRole role     Which frames draw it.
  * @property BoneEnvelope?    envelope The sizes to draw it at while an edit previews them, or null for the model's.
  * @property FloatArray?      ends     The bone's head, then tail, in world space, interleaved x, z, while an edit moves them
- *   and the model does not hold them yet; null for where the pose draws the bone.
+ *                                     and the model does not hold them yet; null for where the pose draws the bone.
  */
 data class BoneEnvelopeView(
 	val role: BoneEnvelopeRole,

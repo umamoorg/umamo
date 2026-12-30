@@ -19,7 +19,7 @@ const val PIVOT_DEPTH_STEP = 5f
  *
  * @property FloatArray positions Interleaved world x, z (up).
  * @property FloatArray depths    One depth per point along world Y, in world px from the art plane, positive into the
- *   screen.
+ *                                screen.
  */
 class PointsInDepth(
 	val positions: FloatArray,
@@ -112,7 +112,7 @@ private fun onDepthRim(pivotDepth: Float, distanceSquared: Float): Float {
  *
  * @param Float pivotDepth The pivot's depth along world Y, in world px.
  * @param Float steps      The direction; only its sign is read (negative is wheel up), and the caller gathers a scroll into
- *   whole notches.
+ *                         whole notches.
  * @return Float The stepped depth; [pivotDepth] unchanged for a zero scroll.
  */
 fun pivotDepthSteppedFrom(pivotDepth: Float, steps: Float): Float {

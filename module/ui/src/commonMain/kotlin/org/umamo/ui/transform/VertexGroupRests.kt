@@ -66,7 +66,7 @@ internal fun vertexGroupRestsOf(model: PuppetModel, drawableId: DrawableId, defo
  * @param DeformerId  deformerId The deformer.
  * @param FloatArray  world      The places, interleaved x, z.
  * @return FloatArray? The places in the deformer's space, x then y, NaN for a place it cannot reach, or null when the
- *   default pose does not draw it.
+ *                     default pose does not draw it.
  */
 private fun restsUnder(model: PuppetModel, deformerId: DeformerId, world: FloatArray): FloatArray? = parentSpaceAt(model, deformerId)?.let { deformerSpace -> restsIn(deformerSpace, world) }
 
@@ -147,7 +147,7 @@ internal fun EditorSession.activeMeshGroupRests(): (DeformerId) -> FloatArray? {
  * @param DeformerId deformerId The group's deformer.
  * @param IntArray   vertices   The vertices the group is to hold.
  * @return FloatArray? One rest per mesh vertex, x then y, as [vertexGroupRestsOf] has it, or null when every one of
- *   [vertices] is in the group already or none can join it.
+ *                     [vertices] is in the group already or none can join it.
  */
 private fun EditorSession.joinRestsOrNotice(drawableId: DrawableId, deformerId: DeformerId, vertices: IntArray): FloatArray? {
 	val current = model.value

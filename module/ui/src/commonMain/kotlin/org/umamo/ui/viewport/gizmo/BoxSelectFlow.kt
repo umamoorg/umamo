@@ -31,9 +31,9 @@ internal data class AreaProjection(val camera: ViewportCamera, val size: IntSize
  * @param Function                   placeCursor  Places the space's cursor at a Shift+RightClick, given the unprojected point.
  * @param Function                   onClick      The un-armed sub-threshold click, given the release event and its change.
  * @param Function                   pressSelects Selects what is under an un-armed press, if the surface does that, and
- *   says whether it did (then no box starts); by default nothing does.
+ *                                                says whether it did (then no box starts); by default nothing does.
  * @param Function                   onBoxBegin   Runs at the press that starts a box (the viewport's Object mode refreshes its
- *   selection anchors here); defaults to nothing.
+ *                                                selection anchors here); defaults to nothing.
  */
 internal class BoxSelectFlow(
 	private val session: EditorSession,

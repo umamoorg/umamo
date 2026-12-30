@@ -41,7 +41,7 @@ private class CompactedChannels(
  * Compacts every track, separating the ones that collapsed to a constant from the ones that still vary.
  *
  * @param Function axisSpansRange Whether an axis's keys bracket its parameter's whole range - the
- *   out-of-span gate compaction must preserve (see KeyformGridCompaction's file note).
+ *                                out-of-span gate compaction must preserve (see KeyformGridCompaction's file note).
  * @return CompactedChannels The surviving tracks plus the lifted constants.
  */
 private fun ChannelGrids.compactedTracks(axisSpansRange: (KeyformAxis) -> Boolean): CompactedChannels {
@@ -70,7 +70,7 @@ private fun ChannelGrids.compactedTracks(axisSpansRange: (KeyformAxis) -> Boolea
  *
  * @property Int?         staticDrawOrder The exactly-integral lifted draw order, or null.
  * @property ChannelGrids channelGrids    The grids to keep - the compacted set, or the compacted set with
- *   [originalGrids]' DRAW_ORDER track restored when the constant was fractional.
+ *                                        [originalGrids]' DRAW_ORDER track restored when the constant was fractional.
  */
 private class LiftedDrawOrder(
 	val staticDrawOrder: Int?,

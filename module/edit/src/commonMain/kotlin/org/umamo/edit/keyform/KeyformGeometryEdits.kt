@@ -218,7 +218,7 @@ fun PuppetModel.warpGridLatticeAt(warpId: DeformerId, pose: Pose): WarpLatticeFo
  * @param Pose            pose      The pose the capture lands at.
  * @param WarpLatticeForm form      The lattice to store.
  * @return PuppetModel The model with the lattice captured, or this when the model holds no such warp or the grid
- *   algebra refused (a degenerate parameter range, a sparse grid, or a pose too close to a key to tell apart).
+ *                     algebra refused (a degenerate parameter range, a sparse grid, or a pose too close to a key to tell apart).
  */
 fun PuppetModel.withWarpLatticeCaptured(warpId: DeformerId, parameter: Parameter, pose: Pose, form: WarpLatticeForm): PuppetModel {
 	val warp = deformers.firstOrNull { deformer -> deformer.id == warpId } as? Deformer.Warp ?: return this
@@ -260,7 +260,7 @@ fun PuppetModel.rotationGridPivotAt(boneId: DeformerId, pose: Pose): RotationPiv
  * @param Pose              pose      The pose the capture lands at.
  * @param RotationPivotForm form      The pivot to store.
  * @return PuppetModel The model with the pivot captured, or this when the model holds no such bone or the grid
- *   algebra refused (a degenerate parameter range, a sparse grid, or a pose too close to a key to tell apart).
+ *                     algebra refused (a degenerate parameter range, a sparse grid, or a pose too close to a key to tell apart).
  */
 fun PuppetModel.withRotationPivotCaptured(boneId: DeformerId, parameter: Parameter, pose: Pose, form: RotationPivotForm): PuppetModel {
 	val bone = deformers.firstOrNull { deformer -> deformer.id == boneId } as? Deformer.Rotation ?: return this

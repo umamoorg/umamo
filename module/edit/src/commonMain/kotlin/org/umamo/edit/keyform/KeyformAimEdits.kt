@@ -109,7 +109,7 @@ fun EditorSession.captureKeyOnTrack(
  * @param ParameterId?          parameterId The axis to key on, or null to use the session's targeted parameter.
  * @param KeyformAim            aim         Where the key lands.
  * @param String?               rowKey      The sheet row the aim came from (with a single track), or null when it came from somewhere
- *   without one.
+ *                                          without one.
  */
 fun EditorSession.captureKeysOnTracks(
 	tracks: List<KeyformTrackRef>,
@@ -279,7 +279,7 @@ fun EditorSession.removeKeyOnTrack(
  * @param ParameterId?          parameterId The axis to remove from, or null to use the session's targeted parameter.
  * @param KeyformAim            aim         The key pointed at, or [KeyformAim.Pose] to take the key the pose stands on.
  * @param String?               rowKey      The sheet row the aim came from (with a single track), or null when it came from somewhere
- *   without one.
+ *                                          without one.
  */
 fun EditorSession.removeKeysOnTracks(
 	tracks: List<KeyformTrackRef>,

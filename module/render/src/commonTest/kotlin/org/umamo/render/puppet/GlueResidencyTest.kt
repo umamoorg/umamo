@@ -214,7 +214,7 @@ class GlueResidencyTest {
 	 *
 	 * @param PuppetModel source The model.
 	 * @return Triple<RecordingRenderDevice, PuppetRenderer, RecordedTarget> The device, the renderer, and
-	 *   its target.
+	 *                                                                       its target.
 	 */
 	private fun rendered(source: PuppetModel): Triple<RecordingRenderDevice, PuppetRenderer, RecordedTarget> {
 		val device = RecordingRenderDevice()

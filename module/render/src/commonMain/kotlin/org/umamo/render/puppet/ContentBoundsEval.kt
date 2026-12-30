@@ -21,7 +21,7 @@ private const val EMPTY_FRAME_EXTENT = 1000f
  * @param Set<DrawableId>  shownIds The drawables actually drawn (the resolved visibility cascade).
  * @return ContentBounds? The extent with each span floored at 1, or null when no shown drawable has a vertex.
  * @note Returns null when nothing is visible so the caller frames [emptyContentBoundsOf] instead of
- *   the float-extreme sentinel bounds.
+ *       the float-extreme sentinel bounds.
  */
 internal fun contentBoundsOf(geometry: DeformedGeometry, shownIds: Set<DrawableId>): ContentBounds? =
 	listedPointsExtent(geometry.worldPositions, shownIds)?.let { extent ->

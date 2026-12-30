@@ -39,10 +39,10 @@ import kotlin.math.abs
  * @property Function? onTrackScrubEnd Invoked when an empty-track drag is released.
  * @property Function? onMarkDrag      Invoked on every move of a mark drag.
  * @property Function? onMarkDragEnd   Invoked when a mark drag is released; null leaves the marks in place, so a
- *   press on one is a click however far the pointer travels.
+ *                                     press on one is a click however far the pointer travels.
  * @property Function? onLaneHover     Reports the live hit under the pointer, or null on exit.
  * @property Function? snapTargets     The domain values a held-Ctrl drag latches onto, asked at most once per press,
- *   when Ctrl is first held, with the mark under it (null for empty track); null never snaps.
+ *                                     when Ctrl is first held, with the mark under it (null for empty track); null never snaps.
  */
 internal class TrackLaneCallbacks(
 	val onMarkClick: ((TrackKeyMark, Boolean) -> Unit)? = null,

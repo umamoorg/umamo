@@ -43,7 +43,7 @@ object MeshTransforms {
 	 * shared anchor an Object-mode Scale / Rotate turns all selected drawables about.
 	 *
 	 * @param Collection<FloatArray> positionsList The interleaved (x, y) position arrays, one per selected drawable, all in one
-	 *   space.
+	 *                                             space.
 	 * @return Pair<Float, Float> The (x, y) centroid across all arrays' vertices, in their space.
 	 */
 	fun combinedCentroid(positionsList: Collection<FloatArray>): Pair<Float, Float> {

@@ -266,9 +266,9 @@ internal fun runToShape(
  * @param ToShapeCapture     capture             The frozen capture.
  * @param ToShapeSettings    settings            The shape it landed with.
  * @param DepthRotationSetup depthRotationBefore The depth rotation's setup before the To Shape ran, which an adjustment
- *   that bends nothing puts back.
+ *                                               that bends nothing puts back.
  * @param Boolean            landed              Whether the To Shape recorded an undo step; if false, the first non-empty
- *   adjustment creates one.
+ *                                               adjustment creates one.
  * @return AdjustableOperation? The record, or null when the session refused the registration.
  */
 internal fun registerToShapeAdjustment(

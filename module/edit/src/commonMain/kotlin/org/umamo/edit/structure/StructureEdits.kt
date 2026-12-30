@@ -125,7 +125,7 @@ private fun Deformer.withParent(newParent: DeformerId?): Deformer =
  * @param DeformerId? newParentId The destination parent deformer, or null for an armature root.
  * @param DeformerId? beforeId    The sibling to insert before, or null to append.
  * @return PuppetModel The model with the deformer moved, or [this] if the deformer is absent or the move
- *   would form a cycle.
+ *                     would form a cycle.
  */
 fun PuppetModel.withDeformerMoved(id: DeformerId, newParentId: DeformerId?, beforeId: DeformerId?): PuppetModel {
 	val deformer = deformers.firstOrNull { it.id == id } ?: return this

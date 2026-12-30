@@ -51,7 +51,7 @@ private val INDENT_PER_DEPTH = 12.dp
  * @param Map<ParameterId, ParameterKeyMarks>       keyMarksByParameter Each parameter's grid / blend key marks.
  * @param RepeatControlSetting                      repeatControl       The control the rigger prefers for a repeating parameter.
  * @param State<Map<ParameterId, ParameterControl>> parameterControls   The control each parameter, or pair by its
- *   horizontal member, was set to show; a row reads its own entry, so a pick runs that row alone.
+ *                                                                      horizontal member, was set to show; a row reads its own entry, so a pick runs that row alone.
  * @param ParameterSelection                        parameterSelection  The keyform-authoring target, which outlines its rows.
  * @param ParameterLabels                           labels              The panel's localized chrome.
  * @param ParameterPoseState                        pose                The pose the controls show and write.
@@ -267,7 +267,7 @@ private fun ParameterGroupRow(
  * @param ParameterLabels                           labels            The panel's localized chrome.
  * @param ParameterPoseState                        pose              The pose the slider shows and writes.
  * @param ParametersViewState                       viewState         The panel's view state, which holds the open range editors and
- *   the rename target.
+ *                                                                    the rename target.
  * @param EditorSession?                            session           The editing session, or null with none.
  * @param List<MenuItem>                            createMenuItems   The entries that create, which the row's menu ends with.
  * @param ParameterRowMenus                         rowMenus          What the row's menu reads from the command registry, resolved once by the panel.
@@ -359,12 +359,12 @@ private fun ParameterSliderRow(
  * @param ParameterKeyMarks?                        verticalKeyMarks   The lower axis's grid / blend key marks, or null with none.
  * @param RepeatControlSetting                      repeatControl      The control the rigger prefers for a repeating parameter.
  * @param State<Map<ParameterId, ParameterControl>> parameterControls  The control each pair was set to show, by its
- *   horizontal member.
+ *                                                                     horizontal member.
  * @param Boolean                                   selected           Whether either axis is the keyform-authoring target.
  * @param ParameterLabels                           labels             The panel's localized chrome.
  * @param ParameterPoseState                        pose               The pose the pad shows and writes.
  * @param ParametersViewState                       viewState          The panel's view state, which holds the open range editors and
- *   the rename target.
+ *                                                                     the rename target.
  * @param EditorSession?                            session            The editing session, or null with none.
  * @param List<MenuItem>                            createMenuItems    The entries that create, which the row's menu ends with.
  * @param ParameterRowMenus                         rowMenus           What the row's menu reads from the command registry, resolved once by the panel.
@@ -477,7 +477,7 @@ private fun ParameterPadRow(
  *
  * @param ParameterId         parameterId   The parameter whose name the slot edits.
  * @param ParameterId         rangeEditorId The parameter the name's island keys its range editor on, which a
- *   single click on the name toggles.
+ *                                          single click on the name toggles.
  * @param ParametersViewState viewState     The panel's view state, which holds the rename target.
  * @param EditorSession?      session       The editing session the commit writes through, or null with none.
  * @return ParameterRenameSlot The rename as the row's name sees it.

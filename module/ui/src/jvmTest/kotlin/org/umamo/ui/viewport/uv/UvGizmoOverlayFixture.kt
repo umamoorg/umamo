@@ -66,7 +66,7 @@ private const val PLACEMENT_CAPTURE_TIMEOUT_MILLIS = 5000L
  *
  * @property Boolean          layer      True for the rig's source layer, false for its atlas page.
  * @property List<DrawableId> shown      The drawables drawn over the surface; empty for a surface with none of
- *   the edit's meshes.
+ *                                       the edit's meshes.
  * @property Boolean          cameraLost True while the area has no frame camera, as before its first frame.
  */
 internal data class UvRigSurface(
@@ -178,7 +178,7 @@ internal class UvGizmoOverlayFixture(
  *
  * @param EditorSession       session          The session to run the overlays over.
  * @param UvPlacementSurface? placementSurface What an area showing the page hands its Object overlay, as
- *   the host does over a page when the document retains its art; an area showing the layer hands nothing.
+ *                                             the host does over a page when the document retains its art; an area showing the layer hands nothing.
  * @return UvGizmoOverlayFixture What the case inspects.
  */
 @OptIn(ExperimentalTestApi::class)

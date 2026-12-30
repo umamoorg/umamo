@@ -191,13 +191,13 @@ internal class RotationWorld(
  * whose ancestor is hidden, are omitted from the result.
  *
  * @param List                  deformers        The deformers to build: the whole rig, or a set holding every ancestor the model
- *                                  has of each ([ancestorChain]), since a parent outside the list counts as the root.
+ *                                               has of each ([ancestorChain]), since a parent outside the list counts as the root.
  * @param Function              paramValue       Current value for a given parameter id.
  * @param Function              defaultValue     Default value for a given parameter id (the blend-shape delta reference pose).
  * @param Map                   channelOverrides Pending unkeyed channel edits, which win over a deformer's stored channel value.
  * @param DeformerFormOverrides formOverrides    Pending forms by deformer, each standing in for that deformer's grid
- *                                  blend: a warp's lattice ([warpGridLattice]) or a bone's pivot; blend shapes still
- *                                  add on top.
+ *                                               blend: a warp's lattice ([warpGridLattice]) or a bone's pivot; blend shapes still
+ *                                               add on top.
  * @return Map<DeformerId, DeformerWorld> The built world transforms, keyed by deformer id.
  */
 internal fun buildDeformerWorlds(

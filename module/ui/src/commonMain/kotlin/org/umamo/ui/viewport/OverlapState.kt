@@ -14,7 +14,7 @@ import kotlin.math.roundToInt
  *
  * @property SelectionTarget target     What picking this row selects.
  * @property Float           centrality How unambiguously the click hit a drawable's art ([PickCandidate.centrality]);
- *   unused for deformers.
+ *                                      unused for deformers.
  */
 class ObjectPickCandidate(
 	val target: SelectionTarget,

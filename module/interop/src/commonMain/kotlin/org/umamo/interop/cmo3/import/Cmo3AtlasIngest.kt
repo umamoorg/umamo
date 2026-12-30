@@ -47,10 +47,10 @@ import org.umamo.runtime.model.SourceLayerRef
  * @property PuppetAtlas atlas               The document's pages and tiles, with each tile's placement.
  * @property Map         tileIdByDrawableId  Raw drawable id to the tile it samples; absent when it has none.
  * @property Map         imageResourceByTile The graph resource holding each tile's pixels, for the
- *   document's pixel supplier - metadata ingest reads no bytes, so decoding stays the caller's.
+ *                                           document's pixel supplier - metadata ingest reads no bytes, so decoding stays the caller's.
  * @property List        sources             The layered images the editor imported, as the model's
- *   source list: identity, name, the advisory PSD path, and the layer inventory walked from the
- *   editor's decomposed layer tree ([walkLayeredImage]) - the same walk that mints each tile's binding.
+ *                                           source list: identity, name, the advisory PSD path, and the layer inventory walked from the
+ *                                           editor's decomposed layer tree ([walkLayeredImage]) - the same walk that mints each tile's binding.
  */
 public class Cmo3AtlasIngest(
 	public val atlas: PuppetAtlas,
@@ -311,7 +311,7 @@ internal fun walkLayeredImage(image: CLayeredImage): List<WalkedCmo3Layer> {
  * @param CLayeredImage image    The layered image to walk.
  * @param ArtSourceId   sourceId The source id the bindings carry.
  * @return LayeredImageInventory The rows and the per-layer bindings, both empty when the image has no
- *   layer tree.
+ *                               layer tree.
  */
 private fun layeredImageInventory(image: CLayeredImage, sourceId: ArtSourceId): LayeredImageInventory {
 	val rows = ArrayList<ArtSourceLayer>()
@@ -431,8 +431,8 @@ internal fun soleLayerInputOf(modelImage: CModelImage): SoleLayerInput? {
  *
  * @param CModelImage modelImage             The model image to resolve.
  * @param Map         refByLayerGuidBySource Each listed layered image's per-layer bindings, keyed by
- *   the image guid; a map keyed by an unlisted image binds to nothing rather than to a source the
- *   document does not have.
+ *                                           the image guid; a map keyed by an unlisted image binds to nothing rather than to a source the
+ *                                           document does not have.
  * @return SourceLayerRef? The binding, or null.
  */
 private fun soleSourceLayerRefOf(modelImage: CModelImage, refByLayerGuidBySource: Map<String, Map<String, SourceLayerRef>>): SourceLayerRef? {

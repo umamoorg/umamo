@@ -377,7 +377,7 @@ public fun composeAtlasPages(
  * @property Int         pageIndex  The page the tile lands on.
  * @property LayerBounds trim       The opaque sub-rectangle of the tile's raster that is drawn, raster-local.
  * @property FloatArray  tileToPage The affine (m00, m01, m02, m10, m11, m12) mapping tile pixels to
- *   page pixels, both frames y-down with pixel (x, y) spanning [x, x + 1) by [y, y + 1).
+ *                                  page pixels, both frames y-down with pixel (x, y) spanning [x, x + 1) by [y, y + 1).
  */
 public class AtlasTilePlacement(
 	public val key: String,
@@ -565,7 +565,7 @@ private class ExactPlacement(
  * @param FloatArray  affine The tile-to-page affine to classify.
  * @param LayerBounds trim   The tile's drawn sub-rectangle, raster-local.
  * @return ExactPlacement? The blit origin and turn, or null when the affine scales, rotates by
- *   anything but a packer turn, or lands between pixels.
+ *                         anything but a packer turn, or lands between pixels.
  */
 private fun exactPlacement(affine: FloatArray, trim: LayerBounds): ExactPlacement? {
 	val quarterTurns: Int

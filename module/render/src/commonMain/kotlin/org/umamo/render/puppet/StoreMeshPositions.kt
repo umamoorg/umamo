@@ -32,7 +32,7 @@ internal class StoreMeshPositions(
 	 *
 	 * @param GpuDrawable resident The resident, one that draws from the store.
 	 * @return FloatArray? Its positions, never to be written: the very array [ownPositionsOf] gives when no
-	 *   vertex of it welds at this pose.  Null when the pose gives the mesh no positions.
+	 *                     vertex of it welds at this pose.  Null when the pose gives the mesh no positions.
 	 */
 	fun drawnPositionsOf(resident: GpuDrawable): FloatArray? {
 		val own = ownPositionsOf(resident.id) ?: return null

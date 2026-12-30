@@ -34,7 +34,7 @@ internal object UmaSourcesEntry {
 	 * @param String     path The entry's path, for the failure.
 	 * @return UmaSources The sources.
 	 * @throws UmaFormatException When the tree breaks the schema, repeats an identity, or holds a hash this
-	 *   reader does not know.
+	 *                            reader does not know.
 	 */
 	fun decode(tree: JsonObject, path: String): UmaSources {
 		val sources = decodeUmaEntry(UmaEntryJson, UmaSources.serializer(), tree, path)
@@ -54,7 +54,7 @@ internal object UmaSourcesEntry {
 	 * @param String     path    The entry's path, for the failure.
 	 * @return JsonObject The entry's JSON, before the merge.
 	 * @throws UmaWriteException When a hash is not in the form the entry holds, a size is negative, or a source id or
-	 *   a layer key within a source repeats.
+	 *                           a layer key within a source repeats.
 	 */
 	fun encode(sources: UmaSources, path: String): JsonObject {
 		firstProblem(sources)?.let { problem -> throw UmaWriteException(path, problem) }

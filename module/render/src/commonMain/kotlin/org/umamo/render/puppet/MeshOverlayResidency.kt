@@ -31,11 +31,11 @@ internal const val TRIANGLE_CENTROID_GAP_SHARE = 0.577f
  * @property MeshStyle          style            How it draws beyond its flags ([MeshOverlayMesh.style]).
  * @property ElementOwner       owner            The mesh's owner; a drawable owner is how a culling frame finds its draw order.
  * @property Boolean            activeVertexBack Whether the active vertex faces away ([OVERLAY_FLAG_BACK]): its own draw reads no
- *   flag, so the encoder dims its color instead.
+ *                                               flag, so the encoder dims its color instead.
  * @property Boolean            activeEdgeBack   Whether the active edge faces away.
  * @property Boolean            activeFaceBack   Whether the active face faces away.
  * @property Float?             dotSpacing       How far apart its dotted points sit, in world units, when its dots shrink at low zoom to
- *   stay apart ([pointSpacing]); null draws them at the overlay's sizes at every zoom.
+ *                                               stay apart ([pointSpacing]); null draws them at the overlay's sizes at every zoom.
  * @property Float?             faceDotSpacing   How far apart its face dots sit, read the same way.
  * @property Boolean            weighted         Whether its buffers hold the vertex weights the weight fill draws.
  * @property Boolean            warned           Whether its flags mark any vertex or triangle with a warning.
@@ -67,7 +67,7 @@ internal class OverlayDrawEntry(
  * @property GpuDrawable      gpuDrawable The resident drawable whose deformed positions it reads.
  * @property OverlayDrawEntry entry       Its buffers, store offset, and resolved actives.
  * @property Boolean          wireframe   Whether it draws as the wireframe ([drawsAsWireframe]), which shows where the art
- *   is drawn.  A cage shows the mesh's own vertices, where the edit tools find them.
+ *                                        is drawn.  A cage shows the mesh's own vertices, where the edit tools find them.
  * @property Boolean          held        Whether the previous draw is kept until a value matching the new resident arrives ([OverlayPlacement.held]).
  * @property Boolean          drawn       Whether the store region holds the positions last drawn for this mesh.
  */
@@ -542,7 +542,7 @@ internal class MeshOverlayResidency(
 	 * @param MeshOverlayMesh mesh     The mesh's overlay value.
 	 * @param DrawableMesh?   restMesh The drawable's mesh as the model holds it, or null.
 	 * @return Float? The spacing; null for a mesh that draws no dots, or whose rest shape is not the one the value was
-	 *   built against.
+	 *                built against.
 	 */
 	private fun cageDotSpacingOf(overlay: MeshOverlay, mesh: MeshOverlayMesh, restMesh: DrawableMesh?): Float? {
 		if (overlay.kind != MeshOverlayKind.Edit || mesh.style == MeshStyle.Wireframe || restMesh == null || restMesh.positions.size != mesh.vertexCount * 2) {

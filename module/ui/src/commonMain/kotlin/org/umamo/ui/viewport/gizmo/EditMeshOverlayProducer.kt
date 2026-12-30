@@ -69,7 +69,7 @@ internal class EditMeshOverlayProducer {
 	 * @property ElementTopology elements      Its vertices, edges, and faces.
 	 * @property IntArray        edgeEndpoints The unique edges, in the topology's order; empty when not well formed.
 	 * @property Boolean         wellFormed    Whether every index names one of the mesh's vertices, in whole triangles;
-	 *   a mesh that does not is left out of the overlay rather than handed to the renderer.
+	 *                                         a mesh that does not is left out of the overlay rather than handed to the renderer.
 	 */
 	private class Topology(
 		val indices: IntArray,
@@ -116,7 +116,7 @@ internal class EditMeshOverlayProducer {
 	 * @property ExportWeightLossMemo memo  The mesh's weight loss, kept between derives.
 	 * @property ExportWeightLoss?    loss  The loss the entry marks (compared by identity).
 	 * @property MeshOverlayMesh?     cage  The cage entry the marks were added to (compared by identity), or null before the
-	 *   first.
+	 *                                      first.
 	 * @property MeshOverlayMesh?     entry The entry with both, or null before the first.
 	 */
 	private class MarkedEntry(

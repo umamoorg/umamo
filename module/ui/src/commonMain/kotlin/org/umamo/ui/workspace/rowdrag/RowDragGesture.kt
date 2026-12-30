@@ -12,10 +12,10 @@ import androidx.compose.ui.layout.boundsInWindow
  * @param RowDragController    controller The space's drag state.
  * @param String               rowKey     The row's stable key.
  * @param Payload?             payload    What a drag of this row relocates, or null for a row that
- *   cannot be picked up (a heading, a lost binding) - the modifier is then a no-op.
+ *                                        cannot be picked up (a heading, a lost binding) - the modifier is then a no-op.
  * @param RowCoordinatesHolder holder     The row's latest layout coordinates, for the window conversion.
  * @param Function             onDrop     Runs on release; read the controller's target inside it.  Pass
- *   a lambda over updated state, since the gesture re-keys only on the controller, key, and payload.
+ *                                        a lambda over updated state, since the gesture re-keys only on the controller, key, and payload.
  * @return Modifier This modifier with the gesture attached, or unchanged when the row cannot be dragged.
  */
 fun <Payload : Any> Modifier.dragRowOnLongPress(

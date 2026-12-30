@@ -33,9 +33,9 @@ import org.umamo.ui.theme.LocalUmamoTypography
  * @param Modifier      modifier      Layout modifier.
  * @param Boolean       primary       Accent fill when true, neutral when false.
  * @param Boolean       enabled       When false the button rests on the neutral fill with a disabled label, shows no
- *   hover or press, and ignores clicks.
+ *                                    hover or press, and ignores clicks.
  * @param StackPosition stackPosition The button's place in a butted run, which squares the corners it shares with a neighbor
- *   and keeps its label to one line.
+ *                                    and keeps its label to one line.
  * @param StackAxis     stackAxis     The axis that run is laid along.
  */
 @Composable

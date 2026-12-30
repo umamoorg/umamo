@@ -571,7 +571,7 @@ class UvSceneRenderStructureTest {
 	 * zoom 2, and its target.
 	 *
 	 * @return Triple<RecordingRenderDevice, PuppetRenderer, RecordedTarget> The device, the renderer, and
-	 *   the target.
+	 *                                                                       the target.
 	 */
 	private fun uvRenderer(): Triple<RecordingRenderDevice, PuppetRenderer, RecordedTarget> {
 		val device = RecordingRenderDevice()

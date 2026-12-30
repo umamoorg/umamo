@@ -42,7 +42,7 @@ import org.umamo.ui.viewport.gizmo.EditMeshOverlayProducer
  * @param Flow<MeshOverlaySizes> sizes            The overlay sizes, re-emitted when the density changes.
  * @param OverlayDemand          demand           Which overlays any 2D area shows.
  * @param Flow<PuppetModel?>     previewedModel   The model an edit in flight is previewing, whose weights and their marks
- *   show before the edit lands, or null while there is none.
+ *                                                show before the edit lands, or null while there is none.
  * @param CoroutineDispatcher    deriveDispatcher Where the derive runs.
  */
 internal suspend fun publishMeshOverlay(
@@ -102,11 +102,11 @@ private class ShownModel(val model: PuppetModel) {
  * What of the weights some area shows, and what it is read from.
  *
  * @property Map<DrawableId, VertexGroupState>? vertexGroups The session's vertex group states while the weights are shown,
- *   or null.
+ *                                                           or null.
  * @property Boolean                            marksLoss    Whether the marks of what an export would take from the weights
- *   are shown.
+ *                                                           are shown.
  * @property PuppetModel?                       previewed    The model an edit in flight is previewing while either is shown,
- *   or null.
+ *                                                           or null.
  */
 private class ShownWeights(
 	val vertexGroups: Map<DrawableId, VertexGroupState>?,

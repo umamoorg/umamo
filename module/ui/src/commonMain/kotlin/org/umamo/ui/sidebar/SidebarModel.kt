@@ -60,7 +60,7 @@ class SidebarPanel(
  * @property EditorMode       mode          The editor mode.
  * @property Selection        selection     The object selection.
  * @property SelectionTarget? shownTarget   The item a one-item panel shows: the active item, else the one last
- *   made active, else any selected item, or null when there is none (see shownTargetOf).
+ *                                          made active, else any selected item, or null when there is none (see shownTargetOf).
  * @property MeshSelection    meshSelection The Edit-mode element selection.
  * @property EditorSession?   session       The editing session an editable row writes through, or null with no session.
  */

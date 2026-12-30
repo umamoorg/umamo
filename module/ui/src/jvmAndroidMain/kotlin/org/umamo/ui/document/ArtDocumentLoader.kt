@@ -92,7 +92,7 @@ fun artworkImportOptions(
  * @property FileKind  kind         The format it was read from.
  * @property String    contentHash  The whole-file content hash of the bytes it was read from.
  * @property Long?     lastModified The file's modification time (epoch milliseconds) when read, or null
- *   when the bytes came without a file the platform can stat.
+ *                                  when the bytes came without a file the platform can stat.
  */
 class ReadArtwork(
 	val art: SourceArt,

@@ -10,7 +10,7 @@ import org.umamo.edit.MeshTopology
  * @property Float               pivotX             The group pivot's x, in the positions' coordinate space.
  * @property Float               pivotY             The group pivot's y, in the positions' coordinate space.
  * @property Pair<Float, Float>? uniformScaleOrigin The group's origin when scaling uniformly, so an axis lock
- *   constrains travel of this origin while preserving proportions.  Null when both scale axes are free.
+ *                                                  constrains travel of this origin while preserving proportions.  Null when both scale axes are free.
  */
 data class TransformPivotGroup(
 	val vertexIndices: Set<Int>,

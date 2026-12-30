@@ -36,7 +36,7 @@ private const val PLACEMENT_SHEAR_TOLERANCE = 1e-4f
  *
  * @param FloatArray pageAffine The gesture's transform in page pixels, applied after the placement.
  * @return AtlasPlacement? The composed placement, or null when the product is not TRS-expressible or
- *   degenerate.
+ *                         degenerate.
  */
 fun AtlasPlacement.composedWith(pageAffine: FloatArray): AtlasPlacement? {
 	val composed = composeAffine(pageAffine, placementAffine(this))

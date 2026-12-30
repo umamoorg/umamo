@@ -407,7 +407,7 @@ public object PngCodec : RasterCodec {
 		 * @param ByteArray rgba             The destination full-image RGBA buffer.
 		 * @param Int       destinationStart Byte offset in [rgba] of the row's first pixel.
 		 * @param Int       destinationStep  Bytes between the row's consecutive pixels in [rgba]: 4, or a
-		 *                             multiple of it for an Adam7 pass.
+		 *                                   multiple of it for an Adam7 pass.
 		 */
 		fun expand(scanline: ByteArray, pixelCount: Int, rgba: ByteArray, destinationStart: Int, destinationStep: Int) {
 			val table = sampleColors

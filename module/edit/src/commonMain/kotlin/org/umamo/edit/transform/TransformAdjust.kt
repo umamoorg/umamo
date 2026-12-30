@@ -54,17 +54,17 @@ private const val SLIDE_FACTOR_STEP = 0.01f
  * For Rotate, Y is the in-plane view axis; X and Z rotate in depth about [pivotDepth] over [depthSurface].
  *
  * @property Float        deltaX          The Grab translation's x, in the positions' space (identity 0 for other
- *   operators).
+ *                                        operators).
  * @property Float        deltaY          The Grab translation's y, in the positions' space (up: world Z in the 2D viewport).
  * @property Float        factorX         The Scale factor along x, unitless (identity 1 for other operators).
  * @property Float        factorY         The Scale factor along y, unitless.
  * @property Float        rotationRadians The Rotate angle in the positions' sense (identity 0 for others); about X
- *   or Z, positive turns the front toward +x or tilts it toward -z.
+ *                                        or Z, positive turns the front toward +x or tilts it toward -z.
  * @property RotationAxis rotationAxis    The axis the Rotate turns about (Y for other operators).
  * @property Float        pivotDepth      The pivot's depth along world Y, positive into the screen, in world px.
  * @property DepthSurface depthSurface    How deep the points sit before a turn about X or Z.
  * @property Float        deltaDepth      The Grab's move along world Y, positive into the screen, in world px (identity 0;
- *   read only for points that carry depth).
+ *                                        read only for points that carry depth).
  */
 class TransformGestureParameters(
 	val deltaX: Float,
@@ -212,11 +212,11 @@ class ProportionalRows(
  * @param TransformGestureParameters parameters      The numbers it landed with, in the gesture space's units.
  * @param TransformRowSpace          space           The space the rows read in.
  * @param ProportionalRows?          proportional    The proportional rows, or null when the gesture took no
- *   weights (Object mode, a suppressed auto-grab).
+ *                                                   weights (Object mode, a suppressed auto-grab).
  * @param Boolean                    rotatesInDepth  True when a Rotate could turn in depth (Pose mode).
  * @param Boolean                    movesInDepth    True when a Grab moved points that carry depth (a lattice).
  * @param Boolean                    scalesUniformly True when a Scale moved a whole bone (uniform or axis-locked
- *   single-number scale).
+ *                                                   single-number scale).
  * @return List The rows, empty for an operator that has none.
  */
 fun transformParameters(
@@ -391,7 +391,7 @@ fun proportionalRowsOf(parameters: List<OperatorParameter>): ProportionalRows? {
  * @param ModalTransformCapture transform  The frozen capture.
  * @param List                  parameters The rows, possibly edited.
  * @return ProportionalRows? The rows the halos were derived under, or null when the rows carry none
- *   (the capture is left as it was).
+ *                           (the capture is left as it was).
  */
 fun rederiveProportionalHalos(transform: ModalTransformCapture, parameters: List<OperatorParameter>): ProportionalRows? {
 	val rows = proportionalRowsOf(parameters) ?: return null

@@ -80,7 +80,7 @@ fun EditorSession.insertingKey(inserted: TrackKeyRef?, insertKey: () -> Unit) {
  * ordinals in one undo step.
  *
  * @param List                keys     Each dragged key as the sheet names it, paired with the (track, parameter, key ordinal)
- *   it resolves to.
+ *                                     it resolves to.
  * @param Float               fraction The drag as a signed fraction of each parameter's range.
  * @param TrackKeyDragAnchor? anchor   The hand's key, which lands exactly where it was let go; null for a nudge.
  */

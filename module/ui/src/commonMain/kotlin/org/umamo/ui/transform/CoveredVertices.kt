@@ -35,7 +35,7 @@ internal class CoveredVertices(
  * @property Float  worldZ      The median's world z (up).
  * @property Int    vertexCount How many vertices it is the mean of.
  * @property Float? depth       The mean depth along world Y in world px, positive into the screen, or null when a mesh's
- *   vertices are among them: only a lattice's points carry depth.
+ *                              vertices are among them: only a lattice's points carry depth.
  */
 internal class WorldMedian(val worldX: Float, val worldZ: Float, val vertexCount: Int, val depth: Float? = null)
 

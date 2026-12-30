@@ -165,7 +165,7 @@ private fun poseWarpMovingArtUnder(
  * @param EditorSession          session    The session owning the mesh selection and topology commits.
  * @param List<EditMeshGeometry> geometries The session meshes' live geometry.
  * @param String                 areaId     The collecting overlay's area id - the rip runs under this viewport's
- *   pointer, so its auto-grab latches with it as the initiating area.
+ *                                          pointer, so its auto-grab latches with it as the initiating area.
  * @param Offset                 pointer    The pointer in area-local pixels.
  * @param ViewportCamera         camera     The area camera.
  * @param IntSize                size       The area size in pixels.

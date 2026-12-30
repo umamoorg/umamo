@@ -40,13 +40,13 @@ internal sealed interface TransformTarget {
  *
  * @param Function hoveredSurface       Resolves the last-touched editor surface (area id + space kind).
  * @param Function lastTouchedStripHost Resolves the last-touched strip-hosting surface (2D viewport or
- *   UV editor), read only by [operationStripArea].
+ *                                      UV editor), read only by [operationStripArea].
  * @param Function defaultStripHost     Resolves the active workspace's first strip-hosting area in tree
- *   order, or null when it has none; read only by [operationStripArea].
+ *                                      order, or null when it has none; read only by [operationStripArea].
  * @param Function lastTouchedViewport  Resolves the last-touched 2D viewport, read only by
- *   [framedViewportArea].
+ *                                      [framedViewportArea].
  * @warning Every resolver must read live state, since one instance lives across document swaps,
- *   workspace switches, and area-tree edits.
+ *          workspace switches, and area-tree edits.
  */
 internal class CommandRouting(
 	private val hoveredSurface: () -> HoveredSurface?,
@@ -104,7 +104,7 @@ internal class CommandRouting(
 	 *
 	 * @return String? The last-touched area's id, or null before any surface was touched.
 	 * @warning Intentionally kind-agnostic: callers pass this id into session request payloads whose
-	 *   collectors filter by area id (for example, Select Linked runs in both viewports and UV editors).
+	 *          collectors filter by area id (for example, Select Linked runs in both viewports and UV editors).
 	 */
 	fun hoveredAreaIdAnyKind(): String? = hoveredSurface()?.areaId
 
@@ -128,7 +128,7 @@ internal class CommandRouting(
 	 *
 	 * @return TransformTarget? The hovered transform-capable surface, or null.
 	 * @warning Neither branch falls back to the other; a hovered UV editor resolves to
-	 *   [TransformTarget.Uv] even outside Edit mode, where the session itself refuses it.
+	 *          [TransformTarget.Uv] even outside Edit mode, where the session itself refuses it.
 	 */
 	fun transformTarget(): TransformTarget? {
 		val hovered = hoveredSurface() ?: return null
@@ -147,7 +147,7 @@ internal class CommandRouting(
 	 * @param EditorSession? session The active session, or null when no document is open.
 	 * @return String? The arming area's id, or null when no surface can host the tool.
 	 * @note The Edit-mode gate is required here because beginBoxSelect / beginCircleSelect are
-	 *   mode-agnostic, whereas the UV editor overlay only composes in Edit mode.
+	 *       mode-agnostic, whereas the UV editor overlay only composes in Edit mode.
 	 */
 	fun selectToolArea(session: EditorSession?): String? {
 		val hovered = hoveredSurface() ?: return null

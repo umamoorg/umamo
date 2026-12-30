@@ -121,7 +121,7 @@ internal fun fileCommands(
  * @property List<AtlasTileId> tileIds The tiles.
  * @property SourceLayerRef?   ref     The binding they take, or null to unbind.
  * @property List<AtlasTileId> retire  The tiles bound to the target layer that go with the move, as the
- *   accepted proposal named them (a fresh drawable a reload minted for the layer); empty otherwise.
+ *                                     accepted proposal named them (a fresh drawable a reload minted for the layer); empty otherwise.
  */
 class RelinkRequest(
 	val tileIds: List<AtlasTileId>,
@@ -197,18 +197,18 @@ class ReloadScope(
  * Every one takes the area its operation strip shows in, resolved by the shell at dispatch.
  *
  * @property Function importArtwork  Adds the named artwork files to the open document, or picks one when
- *   handed no request.
+ *                                   handed no request.
  * @property Function reloadArtwork  Re-reads the listed files that are present - those the scope names,
- *   or every one when it is null - and reloads the document from them.
+ *                                   or every one when it is null - and reloads the document from them.
  * @property Function relinkArtwork  Rebinds a tile, pulling the layer's art in when its file can be read.
  * @property Function matchArtwork   Reads every file it can and rebinds the unresolved bindings the matcher is confident about.
  * @property Function replaceArtwork Picks a file and repoints the named record at it.
  * @property Function deleteArt      Removes a tile no drawable samples from the atlas (and, under the import
- *   setting, marks its layer ignored with it).
+ *                                   setting, marks its layer ignored with it).
  * @property Function ignoreLayer    Marks or clears the ignore on one layer, so a reload leaves it out or mints it again.
  * @property Function canReload      Whether any listed file could be re-read, queried live.
  * @property Function canAddArtwork  Whether the open document can take added artwork, queried live: one whose
- *   drawables render from baked atlas pages, as a puppet made from a MOC3 does, cannot.
+ *                                   drawables render from baked atlas pages, as a puppet made from a MOC3 does, cannot.
  */
 class ArtworkOperations(
 	val importArtwork: (request: ImportArtworkRequest?, areaId: String?) -> Unit,
@@ -308,7 +308,7 @@ internal fun fileArtworkCommands(routing: CommandRouting, artwork: () -> Artwork
  *
  * @param CommandRouting routing     The hovered-area resolver, read at dispatch.
  * @param Function       exportImage Supplies the export, handed the 2D viewport area to frame (or null), or
- *   null when nothing can be captured.
+ *                                   null when nothing can be captured.
  * @return List<Command> The commands to register.
  */
 internal fun fileImageExportCommands(routing: CommandRouting, exportImage: () -> ((viewportAreaId: String?) -> Unit)?): List<Command> =
@@ -331,7 +331,7 @@ internal fun fileImageExportCommands(routing: CommandRouting, exportImage: () ->
  * @param Function onExportMoc3 Runs the MOC3 export (picker, lower, write the family, report).
  * @return List<Command> The commands to register.
  * @note Keyed on both the document and the session so an export cannot pair one model's rig with
- *   another's atlas pages.
+ *       another's atlas pages.
  */
 internal fun fileExportCommands(
 	canExport: () -> Boolean,

@@ -53,7 +53,7 @@ import org.umamo.ui.viewport.gizmo.reusedOverlay
  * @property Map<DeformerId, FloatArray>?      world     A rest drag's moved world points per lattice, or null.
  * @property Map<DeformerId, WarpLatticeForm>? forms     A posed drag's pending forms per lattice, or null.
  * @property Map<DeformerId, LatticeDepth>?    depth     A drag's depth per moved lattice, or null; a rest drag's cage reads its
- *   back-facing parts at it.
+ *                                                       back-facing parts at it.
  * @property Map<DeformerId, FloatArray>?      bones     A rest drag's moved head, then tail, per bone, or null.
  * @property Map<DeformerId, BoneEnvelope>?    envelopes The sizes per bone whose envelope is being changed, or null.
  */
@@ -78,7 +78,7 @@ internal class LatticeCageProducer {
 	 * @property PuppetModel             model     The model.
 	 * @property Map<ParameterId, Float> pose      The pose.
 	 * @property DeformerFormOverrides   overrides The forms standing in for grid blends: a lattice of the session's, or a
-	 *   lattice or a pivot of a deformer above one.
+	 *                                             lattice or a pivot of a deformer above one.
 	 */
 	private class EvaluationSource(
 		val model: PuppetModel,
@@ -104,7 +104,7 @@ internal class LatticeCageProducer {
 	 * @property FloatArray         cage       The points with the cell centers appended.
 	 * @property LatticeBackFacing? backFacing The lattice's back-facing parts, or null for none.
 	 * @property Float              dotSpacing How far apart the world points sit ([pointSpacing]), which the cage's dots
-	 *   shrink to fit at low zoom.
+	 *                                         shrink to fit at low zoom.
 	 */
 	private class CagePositions(
 		val source: EvaluationSource?,
@@ -205,7 +205,7 @@ internal class LatticeCageProducer {
 	 * @param Map<ElementOwner, FloatArray> positionsById  Each entry's cage positions.
 	 * @param Map<ElementOwner, IntArray>   trianglesById  Each entry's triangles.
 	 * @param Map<ElementOwner, Float>      dotSpacingById How far apart each entry's points sit, measured off the same
-	 *   world points as its positions.
+	 *                                                     world points as its positions.
 	 * @return DirectMeshOverlay? The cage, or null for none.
 	 */
 	private fun cageOf(
@@ -343,7 +343,7 @@ internal class LatticeCageProducer {
  * @param Flow<MeshOverlaySizes>        sizes     The overlay sizes, re-emitted when the density changes.
  * @param Flow<CageDragPreview?>        drag      What an element drag previews on its lattices or bones, or null for none.
  * @param Flow<Map<ParameterId, Float>> shownPose The pose the viewport shows, a scrub's frames included (empty at
- *   rest).
+ *                                                rest).
  */
 internal suspend fun publishLatticeCage(
 	service: PuppetViewportService,

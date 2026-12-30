@@ -34,7 +34,7 @@ private const val BONE_ANGLE_PARAMETER_ID_BASE = "ParamAngle"
  * @param DeformerId       boneId  The target rotation deformer (bone).
  * @param Set<ParameterId> claimed Reserved parameter ids to skip when generating the new id.
  * @return Pair<PuppetModel, ParameterId>? The updated model and new parameter id, or null if the bone is missing,
- *   lacks a pivot grid, or has a sparse grid that rejects a new axis.
+ *                                         lacks a pivot grid, or has a sparse grid that rejects a new axis.
  */
 fun PuppetModel.withBoneAngleParameter(boneId: DeformerId, claimed: Set<ParameterId> = emptySet()): Pair<PuppetModel, ParameterId>? {
 	val bone = deformerById[boneId] as? Deformer.Rotation ?: return null

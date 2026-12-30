@@ -29,7 +29,7 @@ import org.umamo.format.moc3.model.Deformer as MocDeformer
  * @param Moc3KeyformPool   pool       Interned into: every deformer claims a binding index here.
  * @param Moc3ExportIds     ids        Claimed from: each deformer's written id.
  * @param Moc3ExportNotices noticeSink Appended to: keyform losses, deformers with no form to write, and one notice each
- *   for the warps' editing depth and the bones' envelopes, which the file cannot hold.
+ *                                     for the warps' editing depth and the bones' envelopes, which the file cannot hold.
  * @return List<MocDeformer> The records, in plan order.
  */
 internal fun lowerDeformers(

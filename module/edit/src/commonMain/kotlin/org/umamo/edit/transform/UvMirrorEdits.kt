@@ -39,7 +39,7 @@ internal class EditableUvCoverage(val mesh: DrawableMesh, val vertexIndices: Set
  * @param MeshSelection    selection        The live Edit-mode selection.
  * @param PuppetModel      model            The live model.
  * @param Set<DrawableId>? shownDrawableIds The meshes the authoring surface shows, or null for every selected
- *   mesh.
+ *                                          mesh.
  * @return Map<DrawableId, EditableUvCoverage> The covered meshes keyed by drawable, in selection order.
  */
 internal fun editableUvCoverage(selection: MeshSelection, model: PuppetModel, shownDrawableIds: Set<DrawableId>?): Map<DrawableId, EditableUvCoverage> {
@@ -78,7 +78,7 @@ internal fun editableUvCoverage(selection: MeshSelection, model: PuppetModel, sh
  * @param Boolean          mirrorU          True to mirror horizontally (u about the pivot), false vertically (v).
  * @param UvFrame?         frame            The authoring frame, or null when the stored coordinates are the frame.
  * @param Set<DrawableId>? shownDrawableIds The meshes the authoring surface shows, or null for every
- *   selected mesh.
+ *                                          selected mesh.
  */
 fun EditorSession.mirrorSelectedUvs(mirrorU: Boolean, frame: UvFrame? = null, shownDrawableIds: Set<DrawableId>? = null) {
 	if (mode.value != EditorMode.Edit) {

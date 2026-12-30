@@ -24,7 +24,7 @@ private val OPTION_ENVIRONMENT_VARIABLES = setOf("JAVA_TOOL_OPTIONS", "JDK_JAVA_
  * @property String       jarPath        The absolute path of the running jar.
  * @property String?      javaCommand    The Java executable running it, or null when the OS will not say.
  * @property List<String> inputArguments The JVM options it was started with, including those from the
- *   JAVA_TOOL_OPTIONS, JDK_JAVA_OPTIONS, and _JAVA_OPTIONS environment variables.
+ *                                       JAVA_TOOL_OPTIONS, JDK_JAVA_OPTIONS, and _JAVA_OPTIONS environment variables.
  * @property Long         maxHeapBytes   The most its heap may grow to.
  * @property String?      relaunchedFrom The [RELAUNCHED_PROPERTY] value when this is already a relaunched child.
  */
@@ -185,7 +185,7 @@ internal fun gatherJarLaunchFacts(): JarLaunchFacts? {
  * relaunch failed to start.
  *
  * @param JarLaunchFacts? jarLaunch        What the launch knows about itself ([gatherJarLaunchFacts]), or null
- *   when it is not a jar launch, which never relaunches.
+ *                                         when it is not a jar launch, which never relaunches.
  * @param Array<String>   programArguments The arguments `main` received.
  * @return String? A note for the log when a relaunch was due but could not start, else null.
  */

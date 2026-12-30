@@ -9,9 +9,9 @@ package org.umamo.runtime.model
  * A skinned drawable's shares and what each holds of every vertex.
  *
  * @property List<SkinInfluence?> shares  The shares, root first ([rootFirst]): the parent's, which is null, and each
- *   influence that holds a vertex.
+ *                                        influence that holds a vertex.
  * @property List<FloatArray>     weights Per share, its weight per mesh vertex, NaN where it does not hold the vertex.
- *   The parent holds a vertex where the vertex leaves it weight.  [limitVertexShares] rewrites them.
+ *                                        The parent holds a vertex where the vertex leaves it weight.  [limitVertexShares] rewrites them.
  */
 class SkinShareWeights(val shares: List<SkinInfluence?>, val weights: List<FloatArray>) {
 	/** The parent's place among the shares. */

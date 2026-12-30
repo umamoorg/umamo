@@ -261,7 +261,7 @@ fun PuppetModel.hiddenTargets(): List<SelectionTarget> =
  *
  * @param Set<SelectionTarget> selected The selection to keep shown.
  * @return List<SelectionTarget> The parts and drawables to hide in tree order, then the deformers in model order;
- *   empty when no selected target resolves.
+ *                               empty when no selected target resolves.
  */
 fun PuppetModel.unselectedBranches(selected: Set<SelectionTarget>): List<SelectionTarget> {
 	val resolved = selected.filter { target -> hasTarget(target) }

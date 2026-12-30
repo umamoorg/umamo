@@ -26,7 +26,7 @@ private const val TRIANGLE_CORNERS = 3
  * Returns deformers under the pointer ordered by tier (point, edge, fill), distance, then reverse model order.
  *
  * @param Map<DeformerId, DeformerShape> shapes         The drawn shapes that can be picked, in the model's deformer
- *   order ([org.umamo.render.puppet.deformerShapesDrawnIn]).
+ *                                                      order ([org.umamo.render.puppet.deformerShapesDrawnIn]).
  * @param Float                          pointerX       The pointer x in screen pixels.
  * @param Float                          pointerY       The pointer y in screen pixels.
  * @param Float                          pointRadiusPx  How near a dotted point must be, in screen pixels.
@@ -90,7 +90,7 @@ fun deformerCenters(points: Map<DeformerId, DeformerPoints>): Map<DeformerId, Fl
  * @property DeformerId deformerId The deformer.
  * @property Int        tier [POINT_TIER], [EDGE_TIER], or [FILL_TIER].
  * @property Float      distancePx The pointer's distance to the nearest hit point or line, in screen pixels; zero inside
- *   a fill.
+ *                                 a fill.
  * @property Int        modelIndex The deformer's place in the model's order, the tie-break.
  */
 private class DeformerHit(

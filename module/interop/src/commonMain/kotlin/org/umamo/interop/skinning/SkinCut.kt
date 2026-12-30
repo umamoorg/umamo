@@ -38,8 +38,8 @@ internal const val NO_EDGE_OWNER = -1
  * @property FloatArray                        restPositions Each held vertex's rest position in the deformer's space, x then y.
  * @property KeyformGrid<MeshDeltaForm>?       offsetGrid    The keyed offsets, two floats per held vertex in each cell.
  * @property List<BlendShapeBinding<MeshForm>> blendShapes   The drawable's blend shapes over the held vertices.  The
- *   parent's share holds them whole, since they move what the parent places.  A deformer's share holds the ones
- *   that change how the drawable is seen, moving nothing ([seenBlendShapesOf]).
+ *                                                           parent's share holds them whole, since they move what the parent places.  A deformer's share holds the ones
+ *                                                           that change how the drawable is seen, moving nothing ([seenBlendShapesOf]).
  */
 internal class CutShare(
 	val deformerId: DeformerId?,
@@ -55,10 +55,10 @@ internal class CutShare(
  * A skinned drawable cut into shares.
  *
  * @property List<CutShare> shares        The shares, root first ([rootFirst]): the parent's and then the skin's influences
- *   in their order, any whose bone is above another's before it.
+ *                                        in their order, any whose bone is above another's before it.
  * @property IntArray       triangleOwner The share each of the mesh's triangles is drawn by.
  * @property IntArray       edgeOwner     The share each of the mesh's loose edges goes to, the first that holds both its
- *   vertices, or [NO_EDGE_OWNER] when none does.
+ *                                        vertices, or [NO_EDGE_OWNER] when none does.
  * @property Boolean        isLimited     Whether a weight was given up to fit the format ([CubismSkinFit.losesWeight]).
  */
 internal class SkinCut(val shares: List<CutShare>, val triangleOwner: IntArray, val edgeOwner: IntArray, val isLimited: Boolean)

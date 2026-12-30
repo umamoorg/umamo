@@ -71,7 +71,7 @@ internal fun boneHeadSources(poseById: Map<DeformerId, BonePose>): List<ModalCap
  * @param SelectionTarget?          active   The object selection's active item.
  * @param Map<DeformerId, BonePose> captured The bones the gesture captured at [stage], which saves baking one again.
  * @return Pair<Float, Float>? The head, x and z, or null when nothing is active or the active item is no bone the
- *   stage draws.
+ *                             stage draws.
  */
 internal fun activeBoneHead(
 	model: PuppetModel,

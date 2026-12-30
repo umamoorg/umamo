@@ -31,7 +31,7 @@ private const val BONE_POINT_COMPONENTS = 4
  * @property List<DeformerId> boneIds              The bones whose points moved.
  * @property PuppetModel      model                The model with every bone's rest edited and every child it could keep in place kept.
  * @property List<DrawableId> unconvertedDrawables The drawables left as they were, direct children and those with
- *   vertices weighted to an edited bone; their art moves.
+ *                                                 vertices weighted to an edited bone; their art moves.
  * @property List<DeformerId> unconvertedDeformers The direct child deformers left as they were.
  */
 internal class BoneRestEdit(
@@ -137,7 +137,7 @@ private fun restLanded(model: PuppetModel, edited: Deformer.Rotation, movesSpace
  * @param BoneRestEdit    edit The edit.
  * @param ElementEditKind kind What the edit did to the points.
  * @return Boolean True when a step was recorded; an edit that changes nothing records none, and so has no step for
- *   the operation strip to amend.
+ *                 the operation strip to amend.
  */
 internal fun EditorSession.commitBoneRestEdit(edit: BoneRestEdit, kind: ElementEditKind): Boolean {
 	val before = model.value

@@ -65,10 +65,10 @@ typealias SourceSuggestions = Map<Pair<ArtSourceId, String>, LayerMatch>
  * @property Float                  threshold The confidence at or above which a match is applied, 0..1.
  * @property SourceArtImportOptions options   The threshold and margin every re-born quad uses.
  * @property SourceSuggestions      standing  The proposals published for the review chips as they
- *   stand: a lost binding the read files offer no unbound candidate for falls back to its standing
- *   proposal when that names a layer bound only to fresh, untouched drawables (a reload minted them
- *   for the re-created layer), and taking it retires those drawables - so a Match after a reload
- *   merges at the bar the way Accept on the row does.
+ *                                            stand: a lost binding the read files offer no unbound candidate for falls back to its standing
+ *                                            proposal when that names a layer bound only to fresh, untouched drawables (a reload minted them
+ *                                            for the re-created layer), and taking it retires those drawables - so a Match after a reload
+ *                                            merges at the bar the way Accept on the row does.
  */
 class MatchArtworkRequest(
 	val entries: List<ReloadEntry>,
@@ -96,7 +96,7 @@ class MatchArtworkRequest(
  * @property String?                contentHash The whole-file content hash of the bytes [art] came from.
  * @property SourceArtImportOptions options     The threshold and margin a re-born quad uses.
  * @property Float                  threshold   The confidence, 0..1, at or above which a binding the new
- *   file does not resolve by key takes its best candidate among the file's layers in the same step.
+ *                                              file does not resolve by key takes its best candidate among the file's layers in the same step.
  */
 class ReplaceArtworkRequest(
 	val sourceId: ArtSourceId,
@@ -144,7 +144,7 @@ private sealed interface MatchOutcome {
 	 *
 	 * @property PuppetModel       model         The base with the delta applied and packed.
 	 * @property PuppetTextures?   textures      The pages the pack composed, index-parallel to the model's, or
-	 *   null when nothing was packed and the pages stand as they are.
+	 *                                           null when nothing was packed and the pages stand as they are.
 	 * @property Map               decodedByTile The new tiles' pixels, for the raster store.
 	 * @property List              notices       The planner's notes plus every new tile the pack left unplaced.
 	 * @property List              outgrown      Drawables whose kept mesh no longer covers the new art.

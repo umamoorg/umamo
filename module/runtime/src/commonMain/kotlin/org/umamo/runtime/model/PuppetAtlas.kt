@@ -46,18 +46,18 @@ data class AtlasPage(
  * @property Int             width     The art's width in pixels.
  * @property Int             height    The art's height in pixels.
  * @property AtlasPlacement? placement Where it sits on its page, or null when it was never packed (drawables
- *   bound to it then sample it directly, their uvs already addressing it).
+ *                                     bound to it then sample it directly, their uvs already addressing it).
  * @property SourceLayerRef? source    The source layer this tile's art came from - the artwork file
- *   and the layer key within it - or null when the document retains no binding (a MOC3-origin rig;
- *   a CMO3-origin one recovers a name-keyed ref from its image chain).  Editor and native-format
- *   data: no container format encodes it, the model diff reads it as tile metadata, and an export
- *   never sees it.
+ *                                     and the layer key within it - or null when the document retains no binding (a MOC3-origin rig;
+ *                                     a CMO3-origin one recovers a name-keyed ref from its image chain).  Editor and native-format
+ *                                     data: no container format encodes it, the model diff reads it as tile metadata, and an export
+ *                                     never sees it.
  * @property Boolean         pinned    Whether a repack keeps this tile's placement where it is.
  * @property AtlasTileId?    replaces  The tile this one superseded when its source layer was reloaded,
- *   or null for a tile born at import.  A tile's pixels are immutable: reloading a layer mints a new
- *   tile (id `<root>~<n>`, see [reloadTileId]) so the old tile and its pixels stay addressable for undo,
- *   and this is the lineage a consumer keyed on the ORIGINAL tile follows - a CMO3 export resolves the
- *   reloaded tile to the model image its root imported from.  Editor and native-format data, like [source].
+ *                                     or null for a tile born at import.  A tile's pixels are immutable: reloading a layer mints a new
+ *                                     tile (id `<root>~<n>`, see [reloadTileId]) so the old tile and its pixels stay addressable for undo,
+ *                                     and this is the lineage a consumer keyed on the ORIGINAL tile follows - a CMO3 export resolves the
+ *                                     reloaded tile to the model image its root imported from.  Editor and native-format data, like [source].
  */
 data class AtlasTile(
 	val id: AtlasTileId,
@@ -165,7 +165,7 @@ data class AtlasComposition(
  * @property List<AtlasPage>  pages                 The packed pages, in the document's own page order.
  * @property List<AtlasTile>  tiles                 Every piece of source art, in document order.
  * @property Boolean          storedUvsAddressPages Whether the drawables' stored texture coordinates address the
- *   packed PAGES rather than the art itself.
+ *                                                  packed PAGES rather than the art itself.
  *
  *   A fact about the document, set when it was read and by whatever packs its atlas, and deliberately NOT the
  *   display mode: a rigger toggling between the artwork and the atlas changes which texture is sampled, never what
@@ -173,7 +173,7 @@ data class AtlasComposition(
  *   sit beside it untouched - where the coordinates already address the art and inverting a placement
  *   over them would throw every mesh clear of its artwork.
  * @property AtlasComposition composition           The trim and extrusion policy the pages derive under - the one
- *   the last repack packed with, or the default for an atlas nothing has repacked.
+ *                                                  the last repack packed with, or the default for an atlas nothing has repacked.
  */
 data class PuppetAtlas(
 	val pages: List<AtlasPage> = emptyList(),

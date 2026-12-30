@@ -19,7 +19,7 @@ const val WARP_LANDING_HOLD_MILLIS = 100L
  * One axis of a control's travel, in the control's own pixels.
  *
  * @property Float   bandStart The band's low end along the axis: the nearer edge to the axis's origin, whichever end of
- *   the range sits there.
+ *                             the range sits there.
  * @property Float   travel    The band's length, from one end of the range to the other.
  * @property Boolean wraps     Whether the value wraps past the band's ends instead of stopping at them.
  */

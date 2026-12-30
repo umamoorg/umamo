@@ -56,7 +56,7 @@ internal fun idStrOf(value: Any?): String? = (value as? Id)?.idstr?.takeIf { it.
  *
  * @param String? name     The object's own name field (`localName`, or `name` on a parameter, a group, or an image).
  * @param String? fallback What stands in for a missing name: the object's idstr (e.g. `ArtMesh82`), or its
- *   guid where it carries no id.
+ *                         guid where it carries no id.
  * @return String The object's own name, else the fallback, else an empty string.
  */
 internal fun displayNameOf(name: String?, fallback: String?): String = name?.takeIf { ownName -> ownName.isNotBlank() } ?: fallback.orEmpty()

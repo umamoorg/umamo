@@ -138,7 +138,7 @@ internal object Cmo3PageCropWeb {
 	 * @param Int        cropWidth  The patch rect's width.
 	 * @param Int        cropHeight The patch rect's height.
 	 * @return BooleanArray One flag per crop pixel in row-major order, or null when the mesh carries
-	 *         no triangles to mask with (the whole rect is then kept).
+	 *                      no triangles to mask with (the whole rect is then kept).
 	 */
 	private fun coverageMaskOf(
 		uvs: FloatArray,

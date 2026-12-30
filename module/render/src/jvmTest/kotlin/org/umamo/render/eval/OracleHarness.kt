@@ -219,7 +219,7 @@ internal fun runOracleDump(dumpModel: File, runtimeLib: File, moc3: File, pose: 
  * @param OracleDump dump       A dump read with its positions.
  * @param String     drawableId The drawable.
  * @return FloatArray? The vertices, x then y, or null when the dump holds none for it or the runtime never
- *   evaluated it.
+ *                     evaluated it.
  */
 internal fun oracleCanvasPositions(dump: OracleDump, drawableId: String): FloatArray? {
 	val entry = dump.entries[drawableId] ?: return null
@@ -238,7 +238,7 @@ internal fun oracleCanvasPositions(dump: OracleDump, drawableId: String): FloatA
  * `moc3.samples`, outside any `work/` directory.
  *
  * @return List<Triple<String, File, File>> Each (base name, cmo3, moc3) triple, by name; empty when either
- *   property is unset.
+ *                                          property is unset.
  */
 internal fun corpusTwins(): List<Triple<String, File, File>> {
 	val cmo3Files =
@@ -354,7 +354,7 @@ internal fun oracleNeverEvaluated(entry: OracleEntry): Boolean =
  * @property Int         positionMatched    Of [compared], those whose position hash matches the dump's.
  * @property Double      worstPositionError The worst relative position-hash error among the rest of [compared], 0 when none.
  * @property Set<String> agreed             Drawables both sides agree on: hidden on both, or drawn on both with a matching position
- *   hash and opacity.
+ *                                          hash and opacity.
  */
 internal class OraclePoseComparison(
 	val compared: Int,

@@ -38,7 +38,7 @@ internal val CONTROLLER_REST_DELAY = 300.milliseconds
  * @param CommandRegistry commandRegistry The registry the commands run through, whose every press ends the turns first.
  * @param Function        modalState      Reads everything the precedence consults, afresh for each event.
  * @return MidiDispatch? The dispatch, so the shell can end the turns at a pointer press too, or null on a platform with
- *   no MIDI input.
+ *                       no MIDI input.
  */
 @Composable
 internal fun rememberMidiDispatch(commandRegistry: CommandRegistry, modalState: () -> ShellModalState): MidiDispatch? {

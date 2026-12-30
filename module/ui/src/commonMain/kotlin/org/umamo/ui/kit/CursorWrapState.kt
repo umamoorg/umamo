@@ -7,7 +7,7 @@ import androidx.compose.ui.geometry.Offset
  * against stale pre-warp events, and folds the actual landed position.
  *
  * @param Function warp Warps the OS cursor to an absolute screen position and returns where it landed, or null
- *   when unsupported; defaults to [warpCursor].
+ *                      when unsupported; defaults to [warpCursor].
  */
 internal class CursorWrapState(
 	private val warp: (Float, Float) -> Offset? = ::warpCursor,
@@ -64,7 +64,7 @@ internal class CursorWrapState(
 	 * @param Offset  position The current pointer position in gesture-local pixels.
 	 * @param Offset  target   Where the cursor should land, in the same pixels.
 	 * @param Offset? origin   The gesture surface's top-left in absolute screen pixels, or null before first layout (no
-	 *   warp can happen without it).
+	 *                         warp can happen without it).
 	 * @return Offset? The landed gesture-local position (the caller's new pointer), or null when no warp happened.
 	 */
 	fun warpTo(position: Offset, target: Offset, origin: Offset?): Offset? {

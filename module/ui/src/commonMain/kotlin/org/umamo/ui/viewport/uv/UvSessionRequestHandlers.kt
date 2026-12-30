@@ -32,7 +32,7 @@ import kotlin.math.roundToInt
  * @param EditorSession           session    The session owning the selection, the UV cursor, and the commit.
  * @param List<GizmoMeshGeometry> geometries The shown meshes' display-space gizmo geometry.
  * @param UvEditFrame             frame      The shown surface's texel size and coordinate mapping; snap-to-pixel
- *   targets this surface's texel lattice.
+ *                                           targets this surface's texel lattice.
  * @param UvSnapKind              kind       The requested snap.
  * @param GridConfig              grid       The executing area's grid configuration.
  */
@@ -181,7 +181,7 @@ internal fun snapUvCursor(session: EditorSession, frame: UvEditFrame, kind: UvSn
  *
  * @param EditorSession           session           The session owning the selection, the UV cursor, and the commit.
  * @param UvPlacementSurface?     surface           The shown atlas page and the source-art store, or null over a source
- *   layer, where only the cursor-only snaps run.
+ *                                                  layer, where only the cursor-only snaps run.
  * @param List<GizmoMeshGeometry> geometries        The shown islands' display geometry, which names the tiles shown.
  * @param UvEditFrame             frame             The shown surface's frame, mapping the UV cursor to display space and back.
  * @param UvSnapKind              kind              The requested snap.

@@ -27,7 +27,7 @@ internal class UvGizmoGeometryCache {
 	 * @property Int                  layerWidth  The layer's width.
 	 * @property Int                  layerHeight The layer's height.
 	 * @property FloatArray?          recovered   The coordinates in the layer's frame, or null when the mapping cannot
-	 *   be formed.
+	 *                                            be formed.
 	 */
 	private class RecoveredUvs(
 		val storedUvs: FloatArray,

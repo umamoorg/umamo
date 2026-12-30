@@ -15,15 +15,15 @@ import org.umamo.runtime.model.PartId
  * changing a pixel.
  *
  * @property Set<PartId>                flattenable            Isolated parts whose composite is a
- *   pose-identity Normal/Over over an all-Normal/Over subtree.  The renderer draws those inline - no
- *   layer, no snapshot, no composite draw; premultiplied Over is associative, so the pixels are identical
- *   up to one less 8-bit quantization.
+ *                                                             pose-identity Normal/Over over an all-Normal/Over subtree.  The renderer draws those inline - no
+ *                                                             layer, no snapshot, no composite draw; premultiplied Over is associative, so the pixels are identical
+ *                                                             up to one less 8-bit quantization.
  * @property Map<PartId, PosedAabb>     compositeBounds        The conservative world bounds of each
- *   isolated subtree.  The renderer scissors the layer clear, snapshot copy, and composite draw to them -
- *   except Out-alpha composites, whose blend erases the destination wherever the layer is EMPTY, so they
- *   keep the full-viewport path.
+ *                                                             isolated subtree.  The renderer scissors the layer clear, snapshot copy, and composite draw to them -
+ *                                                             except Out-alpha composites, whose blend erases the destination wherever the layer is EMPTY, so they
+ *                                                             keep the full-viewport path.
  * @property Map<DrawableId, PosedAabb> extendedDrawableBounds The conservative world bounds of each
- *   extended-blend drawable, scissored to the same way.
+ *                                                             extended-blend drawable, scissored to the same way.
  */
 internal class CompositeAcceleration(
 	val flattenable: Set<PartId>,
@@ -44,11 +44,11 @@ internal class CompositeAcceleration(
  *
  * @param List<RenderPlanNode>              plan                 The pose's resolved render plan.
  * @param Map<PartId, PartRenderState>      compositeStates      The pose-blended composite channels per
- *   isolated part.
+ *                                                               isolated part.
  * @param Map<DrawableId, GpuDrawable>      residents            The resident drawables, carrying this
- *   pose's stamps.
+ *                                                               pose's stamps.
  * @param Map<DrawableId, List<DrawableId>> gluePartnersById     Glue weld partners by drawable, both
- *   directions.
+ *                                                               directions.
  * @param Boolean                           flattenEnabled       Whether identity composites draw inline.
  * @param Boolean                           boundsScissorEnabled Whether layer work is confined to bounds.
  * @return CompositeAcceleration The pose's acceleration state.

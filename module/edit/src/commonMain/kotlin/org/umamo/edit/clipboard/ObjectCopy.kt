@@ -28,13 +28,13 @@ private val NO_KEYS = FloatArray(0)
  * keep their original ids; references to uncopied objects remain intact for paste-time resolution.
  *
  * @property PuppetModel                model         Copied parts, drawables, deformers (with ancestor parents), glue,
- *   parameters (with groups and links), art tiles, and source entries.
+ *                                                    parameters (with groups and links), art tiles, and source entries.
  * @property List<DeformerId>           deformerIds   Copied deformers in [model], excluding ancestor-only context deformers.
  * @property Set<SelectionTarget>       targets       All copied targets, including descendants pulled in by copied parts.
  * @property SelectionTarget            active        Copied target whose paste becomes active.
  * @property Map<OrgChild, PlaceInTree> places        Original parts-tree positions for top-level items in [model].
  * @property List<DeformerId>           deformerOrder Full source deformer order, or only copied deformers when loaded
- *   via [objectCopyFrom].
+ *                                                    via [objectCopyFrom].
  */
 class ObjectCopy(
 	val model: PuppetModel,

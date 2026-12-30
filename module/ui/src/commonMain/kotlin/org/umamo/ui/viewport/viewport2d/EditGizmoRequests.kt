@@ -37,7 +37,7 @@ import org.umamo.ui.viewport.gizmo.handleSelectLinkedRequest
  * @param State<Offset>                  areaPointer      Where the pointer last was in the area, tracked by the host.
  * @param Function                       onOverlapRequest Opens the overlap-picker popup for an Alt+Q over 2+ stacked candidates.
  * @param ViewportOverlayState?          overlays         The area's overlay state, whose grid a grid snap rounds to and whose back-facing
- *   dimming Select Linked picks under; null (no area state, a standalone shell) rounds to the built-in grid.
+ *                                                        dimming Select Linked picks under; null (no area state, a standalone shell) rounds to the built-in grid.
  */
 internal suspend fun collectEditGizmoRequests(
 	areaId: String,

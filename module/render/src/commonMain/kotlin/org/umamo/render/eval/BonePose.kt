@@ -33,7 +33,7 @@ private const val UNMOVED_TOLERANCE = 1e-3f
  * One bone at one pose, in world space with x right and z up, as the viewport draws it.
  *
  * @property RotationPivotForm  gridPivot     The grid-blended pivot (or the pending pivot standing in for it), in the
- *   parent's space: what a capture at this pose writes into the grid.
+ *                                            parent's space: what a capture at this pose writes into the grid.
  * @property Float              headWorldX    The head's world x.
  * @property Float              headWorldZ    The head's world z.
  * @property Float              tailWorldX    The tail's world x: the head itself for a bone with no length.
@@ -198,7 +198,7 @@ class BoneRestLanding(
  * @param DeformerId            boneId        The bone.
  * @param DeformerFormOverrides formOverrides Pending forms by deformer, standing in for those deformers' grid blends.
  * @return BonePose? The bone, or null when the model holds no bone by that id or the renderer would not draw it:
- *   unkeyed, out of its keyed range, or under an ancestor that is.
+ *                   unkeyed, out of its keyed range, or under an ancestor that is.
  */
 fun bonePoseAt(
 	model: PuppetModel,
@@ -214,7 +214,7 @@ fun bonePoseAt(
  * @param PuppetModel            model         The rig.
  * @param Map                    parameters    Parameter id -> value (partial; the rest default).
  * @param DeformerFormOverrides  formOverrides Pending forms by deformer, standing in for those deformers' grid blends:
- *   the pivots of the bones asked about, and the lattices and pivots of their ancestors.
+ *                                             the pivots of the bones asked about, and the lattices and pivots of their ancestors.
  * @param Collection<DeformerId> boneIds       The bones to bake for.
  */
 class BonePoseResolver(

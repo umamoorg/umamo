@@ -18,7 +18,7 @@ internal const val STATUS_HINT_LIMIT = 6
  * One status bar suggestion: the chords that reach it, and the short label it reads under.
  *
  * @property List<KeyChord> chords The canonical chord of each command suggested under [label], in
- *   registration order - one for a lone command, several for commands sharing a label ("1/2/3").
+ *                                 registration order - one for a lone command, several for commands sharing a label ("1/2/3").
  * @property StringResource label  The short localized label.
  */
 internal data class StatusHint(val chords: List<KeyChord>, val label: StringResource)

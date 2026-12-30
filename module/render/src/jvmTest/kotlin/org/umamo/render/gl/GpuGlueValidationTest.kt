@@ -317,7 +317,7 @@ class GpuGlueValidationTest {
 	 * @param PuppetModel  source The model at load.
 	 * @param PuppetModel? edited The edited model, or null for the load frame alone.
 	 * @return Pair<Pair<Int, Int>, Pair<Int, Int>> The extent before and after the edit (the same when
-	 *   there is no edit).
+	 *                                              there is no edit).
 	 */
 	private fun renderedExtents(source: PuppetModel, edited: PuppetModel?): Pair<Pair<Int, Int>, Pair<Int, Int>> {
 		val device = GlRenderDevice()

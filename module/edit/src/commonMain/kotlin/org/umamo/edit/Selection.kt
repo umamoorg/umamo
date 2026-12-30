@@ -58,7 +58,7 @@ enum class SelectableKind {
  *
  * @param Selection  selection The committed object selection.
  * @param Selection? stroke    What an in-flight circle stroke has painted ([SessionToolLatches.previewSelection]), or
- *   null when no stroke is live.
+ *                             null when no stroke is live.
  * @return Selection The selection to show.
  */
 fun shownSelection(selection: Selection, stroke: Selection?): Selection = stroke?.copy(active = null) ?: selection

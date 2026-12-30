@@ -33,8 +33,8 @@ internal class Cmo3VertexIdTable(val uids: IntArray, val nextUid: Int)
  *
  * @property Map<DrawableId, Cmo3VertexIdTable> tableByDrawable The table of each chain mesh, by its drawable.
  * @property Set<DrawableId>                    renumbered      The meshes whose stored vertex ids differ from the written
- *   ones: every mesh of a renumbered chain, plus any segment whose vertices changed (a weight edit can swap vertices
- *   one for one without changing count or triangles).
+ *                                                              ones: every mesh of a renumbered chain, plus any segment whose vertices changed (a weight edit can swap vertices
+ *                                                              one for one without changing count or triangles).
  */
 internal class Cmo3ChainVertexIds(private val tableByDrawable: Map<DrawableId, Cmo3VertexIdTable>, val renumbered: Set<DrawableId>) {
 	/**

@@ -26,10 +26,10 @@ import org.umamo.runtime.model.PuppetModel
  * @param TransformGestureParameters parameters     The numbers the gesture landed with, in texels.
  * @param ProportionalRows?          proportional   The proportional rows (radius in texels), or null.
  * @param Function                   onProportional Receives the adjusted record, its proportional state
- *   (null for off), and the row's texel radius after each landed adjustment; unused when [proportional]
- *   is null.
+ *                                                  (null for off), and the row's texel radius after each landed adjustment; unused when [proportional]
+ *                                                  is null.
  * @return AdjustableOperation? The record, or null when the session refused the registration or the
- *   operator has no rows.
+ *                              operator has no rows.
  */
 fun registerUvTransformAdjustment(
 	session: EditorSession,

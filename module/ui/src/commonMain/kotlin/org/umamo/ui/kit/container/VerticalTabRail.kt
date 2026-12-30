@@ -86,7 +86,7 @@ enum class RailContentSide {
  * @param Dp              maxLabelLength The longest a label runs before it is cut short and shown whole in a tooltip.
  * @param Color           tabFill        A tab's fill, or Unspecified for the panel background.
  * @param Color           selectedFill   The selected tab's fill, the color of the content it switches, or Unspecified for
- *   the header background.
+ *                                       the header background.
  * @param Color           tabBorder      A tab's hairline border when not selected, or Unspecified for none.
  * @param Color           selectedBorder The selected tab's hairline border, or Unspecified for none.
  */

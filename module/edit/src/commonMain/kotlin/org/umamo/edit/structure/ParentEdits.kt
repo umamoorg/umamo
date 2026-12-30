@@ -31,7 +31,7 @@ class ParentingTargets(val parentId: DeformerId?, val drawableIds: List<Drawable
  * Cyclic deformers are counted in [ParentingTargets.heldBack] rather than moved.
  *
  * @return ParentingTargets? The targets, or null outside Object mode, when the active item is no deformer, or when
- *   nothing else selected could go under it.
+ *                           nothing else selected could go under it.
  */
 fun EditorSession.setParentTargets(): ParentingTargets? {
 	if (mode.value != EditorMode.Object) {

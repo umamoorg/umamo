@@ -26,7 +26,7 @@ internal fun viewCommands(cameras: AreaCameraHub, routing: CommandRouting, viewp
 	 *
 	 * @return CameraController? The hovered area's camera controller, or null.
 	 * @note Kind-agnostic so new camera-bearing spaces only need to register a controller and join
-	 *   SpaceScope.WorkSurfaces.
+	 *       SpaceScope.WorkSurfaces.
 	 */
 	fun hoveredCamera(): CameraController? = routing.hovered()?.areaId?.let { areaId -> cameras.forArea(areaId) }
 
