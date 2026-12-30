@@ -573,7 +573,7 @@ internal fun keptOrNumbered(
 private fun <TForm> KeyformGrid<TForm>.withCellsRewrapped(): KeyformGrid<TForm> = KeyformGrid(axes, cells.map { cell -> KeyformCell(cell.coordinate, cell.form) })
 
 /**
- * Copies [mesh] with cloned position arrays, preserving aliasing when positions and localPositions share an array.
+ * Copies [mesh] with cloned position arrays, preserving aliasing where two of them share an array.
  *
  * @param DrawableMesh mesh The mesh to copy.
  * @return DrawableMesh The copy.
@@ -582,7 +582,7 @@ private fun copiedMesh(mesh: DrawableMesh): DrawableMesh {
 	val positions = mesh.positions.copyOf()
 	val localPositions = if (mesh.localPositions === mesh.positions) positions else mesh.localPositions.copyOf()
 
-	return mesh.withPositions(positions, localPositions)
+	return mesh.withPositions(positions, localPositions, mesh.defaultMovedWith(localPositions) { default -> default.copyOf() })
 }
 
 /**

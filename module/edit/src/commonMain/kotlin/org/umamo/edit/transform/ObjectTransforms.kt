@@ -95,14 +95,14 @@ fun allPointIndices(positions: FloatArray): Set<Int> = (0 until positions.size /
  * @param FloatArray positions  The interleaved (x, y) positions, in the caller's space.
  * @param Float      newCenterX The x the bounds center should land on, in the positions' space.
  * @param Float      newCenterY The y the bounds center should land on, in the positions' space.
+ * @param MeshBounds bounds     The bounds the move is measured from: the positions' own, unless another shape goes along with them.
  * @return FloatArray A new positions array, or the same instance when nothing moves.
  */
-fun movedToBoundsCenter(positions: FloatArray, newCenterX: Float, newCenterY: Float): FloatArray {
+fun movedToBoundsCenter(positions: FloatArray, newCenterX: Float, newCenterY: Float, bounds: MeshBounds = meshBounds(positions)): FloatArray {
 	if (positions.size < 2) {
 		return positions
 	}
 
-	val bounds = meshBounds(positions)
 	val deltaX = newCenterX - bounds.centerX
 	val deltaY = newCenterY - bounds.centerY
 
@@ -122,14 +122,14 @@ fun movedToBoundsCenter(positions: FloatArray, newCenterX: Float, newCenterY: Fl
  * @param FloatArray positions The interleaved (x, y) positions, in the caller's space.
  * @param Float      newWidth  The target x extent, in the positions' units (ignored when the current x extent is 0).
  * @param Float      newHeight The target y extent, in the positions' units (ignored when the current y extent is 0).
+ * @param MeshBounds bounds    The bounds the resize is measured from: the positions' own, unless another shape goes along with them.
  * @return FloatArray A new positions array, or the same instance when nothing changes.
  */
-fun resizedAboutBoundsCenter(positions: FloatArray, newWidth: Float, newHeight: Float): FloatArray {
+fun resizedAboutBoundsCenter(positions: FloatArray, newWidth: Float, newHeight: Float, bounds: MeshBounds = meshBounds(positions)): FloatArray {
 	if (positions.size < 2) {
 		return positions
 	}
 
-	val bounds = meshBounds(positions)
 	val (factorX, factorY) = boundsScaleFactors(bounds, newWidth, newHeight)
 
 	if (factorX == 1f && factorY == 1f) {

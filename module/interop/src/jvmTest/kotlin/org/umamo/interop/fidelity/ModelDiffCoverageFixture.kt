@@ -151,6 +151,7 @@ internal object CoverageFixture {
 						WarpLatticeForm(floatArrayOf(0.1f, 0f, 1f, 0f, 0f, 1f, 1f, 1f)),
 					),
 				blendShapes = listOf(blendShape(WarpForm(floatArrayOf(0f, 0.1f, 0f, 0f, 0f, 0f, 0f, 0f)))),
+				defaultLattice = WarpLatticeForm(floatArrayOf(0f, 0f, 1f, 0f, 0f, 1f, 1f, 1f)),
 			)
 		val rotation =
 			Deformer.Rotation(

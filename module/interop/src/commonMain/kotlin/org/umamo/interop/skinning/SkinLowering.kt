@@ -92,7 +92,7 @@ class StoredChains(val stored: PuppetModel, val lifted: PuppetModel, val chains:
 					return@map drawable
 				}
 
-				drawable.copy(mesh = mesh.withPositions(canvas, mesh.localPositions))
+				drawable.copy(mesh = mesh.withPositions(canvas, mesh.localPositions, mesh.defaultPositions))
 			}
 
 		return StoredChains(stored.copy(drawables = moved), lifted, chains)

@@ -172,31 +172,32 @@ public data class UmaPartComposite(
 
 /**
  * UMA §4.5: one deformer.  [kind] decides which of the kind-specific properties are required and which
- * are not allowed: a warp carries [rows], [columns], and [isQuadTransform]; a rotation carries
- * [baseAngle] and [length] and may carry [envelope], [flipX], and [flipY].
+ * are not allowed: a warp carries [rows], [columns], and [isQuadTransform] and may carry [defaultLattice];
+ * a rotation carries [baseAngle] and [length] and may carry [envelope], [flipX], and [flipY].
  *
- * @property String           id              The deformer id.
- * @property UmaDeformerKind  kind            Warp or rotation.
- * @property String           name            The display name.
- * @property String?          parent          The parent deformer's id, absent at the root.
- * @property String?          part            The owning part's id, absent at the root.
- * @property Boolean?         isVisible       Absent when visible.
- * @property Boolean?         isEnabled       Absent when enabled.
- * @property Boolean?         isSelectable    Absent when selectable.
- * @property Float?           opacity         Absent at 1.
- * @property List<Float>?     multiplyColor   Red, green, blue; absent at white.
- * @property List<Float>?     screenColor     Red, green, blue; absent at black.
- * @property Int?             rows            A warp's lattice rows.
- * @property Int?             columns         A warp's lattice columns.
- * @property Boolean?         isQuadTransform A warp's interpolation mode.
- * @property Float?           baseAngle       A rotation's reference angle.
- * @property Float?           length          A rotation's length as a bone, in its own space.
- * @property UmaBoneEnvelope? envelope        A rotation's own envelope as a bone, absent for the default one of its length.
- * @property Boolean?         flipX           A rotation's static horizontal reflection, absent when false.
- * @property Boolean?         flipY           A rotation's static vertical reflection, absent when false.
- * @property UmaDeformerGrid? geometry        UMA §4.11: the geometry keyform grid, absent when unkeyed.
- * @property Map?             channels        UMA §4.12: the keyed channels, absent when none.
- * @property List?            blendShapes     UMA §4.13: the blend-shape bindings, absent when none.
+ * @property String             id              The deformer id.
+ * @property UmaDeformerKind    kind            Warp or rotation.
+ * @property String             name            The display name.
+ * @property String?            parent          The parent deformer's id, absent at the root.
+ * @property String?            part            The owning part's id, absent at the root.
+ * @property Boolean?           isVisible       Absent when visible.
+ * @property Boolean?           isEnabled       Absent when enabled.
+ * @property Boolean?           isSelectable    Absent when selectable.
+ * @property Float?             opacity         Absent at 1.
+ * @property List<Float>?       multiplyColor   Red, green, blue; absent at white.
+ * @property List<Float>?       screenColor     Red, green, blue; absent at black.
+ * @property Int?               rows            A warp's lattice rows.
+ * @property Int?               columns         A warp's lattice columns.
+ * @property Boolean?           isQuadTransform A warp's interpolation mode.
+ * @property Float?             baseAngle       A rotation's reference angle.
+ * @property Float?             length          A rotation's length as a bone, in its own space.
+ * @property UmaBoneEnvelope?   envelope        A rotation's own envelope as a bone, absent for the default one of its length.
+ * @property Boolean?           flipX           A rotation's static horizontal reflection, absent when false.
+ * @property Boolean?           flipY           A rotation's static vertical reflection, absent when false.
+ * @property UmaDeformerGrid?   geometry        UMA §4.11: the geometry keyform grid, absent when unkeyed.
+ * @property Map?               channels        UMA §4.12: the keyed channels, absent when none.
+ * @property List?              blendShapes     UMA §4.13: the blend-shape bindings, absent when none.
+ * @property UmaDefaultLattice? defaultLattice  The lattice a warp goes back to, absent for the one it has at the default pose.
  */
 @Serializable
 public data class UmaDeformer(
@@ -222,6 +223,7 @@ public data class UmaDeformer(
 	val geometry: UmaDeformerGrid? = null,
 	val channels: Map<UmaFormChannel, UmaChannelGrid>? = null,
 	val blendShapes: List<UmaDeformerBlendShape>? = null,
+	val defaultLattice: UmaDefaultLattice? = null,
 )
 
 /**

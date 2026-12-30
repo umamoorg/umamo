@@ -28,6 +28,7 @@ import org.umamo.runtime.model.Parameter
 import org.umamo.runtime.model.ParameterId
 import org.umamo.runtime.model.PuppetModel
 import kotlin.test.Test
+import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
 import kotlin.test.assertSame
@@ -251,6 +252,27 @@ class MeshTopologyEditsTest {
 
 		val shared = MeshTopologyOps.duplicateElements(stripMesh, setOf(0), intArrayOf(), intArrayOf())!!.edit.newMesh
 		assertSame(shared.positions, shared.localPositions, "a shared mesh stays one array")
+	}
+
+	/** The default form is renumbered as the base is, through the same [VertexSource]s, and shares its array where it did before. */
+	@Test
+	fun theOpsCarryTheDefaultFormThroughTheVertexSources() {
+		val original = floatArrayOf(0.1f, 0.1f, 0.3f, 0.1f, 0.1f, 0.3f, 0.3f, 0.3f)
+		val reshaped = DrawableMesh(stripPositions, stripPositions, stripUvs, stripIndices, defaultPositions = original)
+		val untouched = DrawableMesh(stripPositions, original, stripUvs, stripIndices)
+		val ops =
+			listOf<Pair<String, (DrawableMesh) -> DrawableMesh>>(
+				"merge" to { mesh -> MeshTopologyOps.mergeVertices(mesh, listOf(1, 3), MergeTarget.AtCenter)!!.edit.newMesh },
+				"connect" to { mesh -> MeshTopologyOps.connectVertices(mesh, 0, 3)!!.edit.newMesh },
+				"duplicate" to { mesh -> MeshTopologyOps.duplicateElements(mesh, setOf(0), intArrayOf(), intArrayOf())!!.edit.newMesh },
+			)
+
+		for ((name, op) in ops) {
+			val expected = op(untouched)
+
+			assertContentEquals(expected.localPositions, op(reshaped).defaultPositions, "$name puts it where it puts a base of the same shape")
+			assertSame(expected.localPositions, expected.defaultPositions, "$name leaves an untouched mesh one array")
+		}
 	}
 
 	/** Duplicates drawable [id] and returns the updated model with the copy's id. */

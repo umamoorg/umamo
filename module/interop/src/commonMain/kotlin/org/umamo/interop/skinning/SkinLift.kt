@@ -985,9 +985,10 @@ private fun matchingOriginalOf(
  */
 private fun placedAsOriginal(segment: Drawable, original: Drawable, originalMesh: DrawableMesh, inOriginal: IntArray): Boolean {
 	val mesh = checkNotNull(segment.mesh)
+	val originalBase = pairsAt(originalMesh.localPositions, inOriginal)
 	val asOriginal =
 		segment.copy(
-			mesh = mesh.withPositions(mesh.positions, pairsAt(originalMesh.localPositions, inOriginal)),
+			mesh = mesh.withPositions(mesh.positions, originalBase, originalBase),
 			geometryGrid = original.geometryGrid?.pickedAt(inOriginal),
 			blendShapes = original.blendShapes.pickedAt(inOriginal),
 		)

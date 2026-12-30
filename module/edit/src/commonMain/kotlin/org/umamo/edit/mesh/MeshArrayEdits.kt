@@ -67,11 +67,13 @@ fun PuppetModel.withMeshPositions(restById: Map<DrawableId, MeshRestPositions>):
  * @return Drawable The updated drawable, or [this] if unchanged.
  */
 private fun Drawable.restingAt(mesh: DrawableMesh, rest: MeshRestPositions): Drawable {
-	if (rest.positions.size != mesh.positions.size || rest.localPositions.size != mesh.localPositions.size) {
+	val defaultPositions = rest.defaultPositions ?: mesh.defaultPositions
+
+	if (rest.positions.size != mesh.positions.size || rest.localPositions.size != mesh.localPositions.size || defaultPositions.size != mesh.defaultPositions.size) {
 		return this
 	}
 
-	val meshMoves = rest.positions !== mesh.positions || rest.localPositions !== mesh.localPositions
+	val meshMoves = rest.positions !== mesh.positions || rest.localPositions !== mesh.localPositions || defaultPositions !== mesh.defaultPositions
 	val binding = skin
 	val influenceRests = rest.influenceRests
 	val rested = if (binding != null && influenceRests != null) binding.withRestPositions(influenceRests) else binding
@@ -80,7 +82,7 @@ private fun Drawable.restingAt(mesh: DrawableMesh, rest: MeshRestPositions): Dra
 		return this
 	}
 
-	val movedMesh = if (meshMoves) mesh.withPositions(rest.positions, rest.localPositions) else mesh
+	val movedMesh = if (meshMoves) mesh.withPositions(rest.positions, rest.localPositions, defaultPositions) else mesh
 
 	return copy(mesh = movedMesh, skin = rested)
 }

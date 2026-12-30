@@ -204,5 +204,5 @@ internal fun PuppetModel.withVerticesDrawnAt(drawableId: DrawableId, firstVertex
 			target[vertexIndex * 2] != geometry.world[vertexIndex * 2] || target[vertexIndex * 2 + 1] != geometry.world[vertexIndex * 2 + 1]
 		}
 
-	return if (moved.isEmpty()) this else withMeshPositions(drawableId, geometry.worldToRest(target, moved))
+	return if (moved.isEmpty()) this else withMeshPositions(drawableId, geometry.newVerticesToRest(target, moved))
 }

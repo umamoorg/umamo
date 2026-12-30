@@ -11,6 +11,7 @@ import org.umamo.format.uma.puppet.UmaBlendLimitPoint
 import org.umamo.format.uma.puppet.UmaBoneEnvelope
 import org.umamo.format.uma.puppet.UmaChannelCell
 import org.umamo.format.uma.puppet.UmaChannelGrid
+import org.umamo.format.uma.puppet.UmaDefaultLattice
 import org.umamo.format.uma.puppet.UmaDeformer
 import org.umamo.format.uma.puppet.UmaDeformerBlendShape
 import org.umamo.format.uma.puppet.UmaDeformerCell
@@ -48,6 +49,7 @@ import org.umamo.runtime.model.ColorRgb
 import org.umamo.runtime.model.DEFAULT_DRAW_ORDER
 import org.umamo.runtime.model.Deformer
 import org.umamo.runtime.model.Drawable
+import org.umamo.runtime.model.DrawableMesh
 import org.umamo.runtime.model.FormChannel
 import org.umamo.runtime.model.Glue
 import org.umamo.runtime.model.KeyformAxis
@@ -237,6 +239,7 @@ object UmaPuppetExport {
 					geometry = deformer.geometryGrid?.let { grid -> warpGridOf(grid, "$path.geometry") },
 					channels = channelsOf(deformer.channelGrids, path),
 					blendShapes = deformer.blendShapes.mapIndexed { bindingIndex, binding -> warpBlendShapeOf(binding, "$path.blendShapes[$bindingIndex]") }.ifEmpty { null },
+					defaultLattice = deformer.defaultLattice?.let { lattice -> UmaDefaultLattice(lattice.controlPoints, lattice.writtenDepth()) },
 				)
 			}
 
@@ -307,13 +310,30 @@ object UmaPuppetExport {
 			textureSource = drawable.textureSourceId?.raw,
 			texturePage = drawable.texturePage.takeIf { page -> page != -1 },
 			atlasTile = drawable.atlasTileId?.raw,
-			mesh = drawable.mesh?.let { mesh -> UmaMesh(canvasPositions = mesh.positions, localPositions = mesh.localPositions, uvs = mesh.uvs, indices = mesh.indices, looseEdges = mesh.looseEdges.takeIf { edges -> edges.isNotEmpty() }) },
+			mesh = drawable.mesh?.let(::meshOf),
 			geometry = drawable.geometryGrid?.let { grid -> meshGridOf(grid, "$path.geometry") },
 			channels = channelsOf(drawable.channelGrids, path),
 			blendShapes = drawable.blendShapes.mapIndexed { bindingIndex, binding -> meshBlendShapeOf(binding, "$path.blendShapes[$bindingIndex]") }.ifEmpty { null },
 			skin = drawable.skin?.let { binding -> skinOf(binding, "$path.skin") },
 		)
 	}
+
+	/**
+	 * UMA §4.10: a drawable's mesh.  Loose edges are written only when there are any, and the default form only when it
+	 * is not the base.
+	 *
+	 * @param DrawableMesh mesh The mesh.
+	 * @return UmaMesh The record.
+	 */
+	private fun meshOf(mesh: DrawableMesh): UmaMesh =
+		UmaMesh(
+			canvasPositions = mesh.positions,
+			localPositions = mesh.localPositions,
+			uvs = mesh.uvs,
+			indices = mesh.indices,
+			looseEdges = mesh.looseEdges.takeIf { edges -> edges.isNotEmpty() },
+			defaultPositions = mesh.defaultPositions.takeUnless { mesh.isAtDefaultForm },
+		)
 
 	/**
 	 * UMA §4.15: a drawable's skin.  A binding with no influences is written as one, so it reads back as a binding.
@@ -399,18 +419,20 @@ object UmaPuppetExport {
 	private fun warpGridOf(grid: KeyformGrid<WarpLatticeForm>, path: String): UmaDeformerGrid =
 		UmaDeformerGrid(
 			axesOf(grid.axes, path),
-			grid.cells.map { cell ->
-				val form = cell.form
-				// UMA §4.11: one depth per control point, so the reader's length check holds whatever the model stored, and none
-				// for a lattice that lies flat, every value 0 included.
-				val depth =
-					when (val formDepth = form.depth) {
-						LatticeDepth.Flat -> null
-						is LatticeDepth.PerPoint -> formDepth.valuesFor(form.controlPoints.size / 2).takeUnless { values -> values.all { value -> value == 0f } }
-					}
-				UmaDeformerCell(cell.coordinate.toList(), controlPoints = form.controlPoints, depth = depth)
-			},
+			grid.cells.map { cell -> UmaDeformerCell(cell.coordinate.toList(), controlPoints = cell.form.controlPoints, depth = cell.form.writtenDepth()) },
 		)
+
+	/**
+	 * UMA §4.11: this lattice's depth as the file holds it, one value per control point so the reader's length check
+	 * holds whatever the model stored.
+	 *
+	 * @return FloatArray? The depths, or null for a lattice that lies flat, every value 0 included.
+	 */
+	private fun WarpLatticeForm.writtenDepth(): FloatArray? =
+		when (val formDepth = depth) {
+			LatticeDepth.Flat -> null
+			is LatticeDepth.PerPoint -> formDepth.valuesFor(controlPoints.size / 2).takeUnless { values -> values.all { value -> value == 0f } }
+		}
 
 	/**
 	 * UMA §4.11: a rotation's geometry grid.

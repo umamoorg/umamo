@@ -90,6 +90,7 @@ class SkinRestTest {
 		// The parent holds weight on the other two, so their base already decides where they are drawn.
 		assertContentEquals(before.localPositions.copyOfRange(4, 8), after.localPositions.copyOfRange(4, 8), "a corner the parent holds keeps its base")
 		assertSame(before.positions, after.positions, "the canvas mesh is the file's")
+		assertSame(after.localPositions, after.defaultPositions, "the shape it is read at is the one it goes back to")
 		assertSame(before.uvs, after.uvs)
 		assertSame(before.indices, after.indices)
 		assertSame(rested, withSkinsRestingAtTheDefaultPose(rested, listOf(tailId)), "a base already there is left as it is")

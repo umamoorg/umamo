@@ -572,7 +572,7 @@ object MeshTopologyOps {
 }
 
 /**
- * Builds the replacement mesh for a topology op, remapping localPositions through [sources].
+ * Builds the replacement mesh for a topology op, remapping the base and the default form through [sources].
  * Returns null if [sources] does not match the vertex count of [newPositions].
  *
  * @param DrawableMesh       mesh         The mesh before the op.
@@ -595,5 +595,12 @@ internal fun editedMesh(mesh: DrawableMesh, newPositions: FloatArray, newUvs: Fl
 			remapPerVertex(mesh.localPositions, sources, mesh.vertexCount)
 		}
 
-	return DrawableMesh(positions = newPositions, localPositions = newLocal, uvs = newUvs, indices = newIndices, looseEdges = looseEdgesOf(edges, newIndices, newPositions.size / 2))
+	return DrawableMesh(
+		positions = newPositions,
+		localPositions = newLocal,
+		uvs = newUvs,
+		indices = newIndices,
+		looseEdges = looseEdgesOf(edges, newIndices, newPositions.size / 2),
+		defaultPositions = mesh.defaultMovedWith(newLocal) { default -> remapPerVertex(default, sources, mesh.vertexCount) },
+	)
 }

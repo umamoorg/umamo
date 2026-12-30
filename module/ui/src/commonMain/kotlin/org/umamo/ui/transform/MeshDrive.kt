@@ -59,6 +59,7 @@ import org.umamo.runtime.model.valuesFor
  * @property Set<Int>                        movedIndices Every vertex the drive moves.
  * @property OwnerWorldGeometry              geometry     The frozen geometry: a mesh's, which the world shape inverts through, or a
  *                                                        lattice's.
+ * @property Boolean                         isWhole      True for a drawable moved as an object, whose default form goes with it.
  */
 internal class MeshDriveJob(
 	val owner: ElementOwner,
@@ -67,6 +68,7 @@ internal class MeshDriveJob(
 	val influence: Map<Int, ProportionalInfluence>,
 	val movedIndices: Set<Int>,
 	val geometry: OwnerWorldGeometry,
+	val isWhole: Boolean = false,
 ) {
 	/** The drawable a mesh job moves, or null for a lattice. */
 	val drawableId: DrawableId? get() = owner.drawableId
@@ -273,7 +275,7 @@ internal fun meshDriveJobs(
 		val influence = if (wholeMeshes) emptyMap() else entry.influence
 		val moved = if (wholeMeshes) entry.coveredIndices else entry.movedIndices
 
-		if (moved.isEmpty()) null else MeshDriveJob(entry.owner, entry.positions, entry.groups, influence, moved, geometry)
+		if (moved.isEmpty()) null else MeshDriveJob(entry.owner, entry.positions, entry.groups, influence, moved, geometry, wholeMeshes)
 	}
 
 /**
@@ -293,7 +295,15 @@ internal fun meshJobOutcome(job: MeshDriveJob, request: MeshDriveRequest): MeshJ
 	}
 
 	if (request.operator != MeshOperatorKind.VertexSlide) {
-		val lattice = job.geometry as? LatticeWorldGeometry ?: return job.geometry.outcomeOf(applyOperator(request.operator, job.positions, job.groups, request.parameters, job.influence), job.movedIndices)
+		val transform = { positions: FloatArray -> applyOperator(request.operator, positions, job.groups, request.parameters, job.influence) }
+
+		if (job.isWhole && job.geometry is DrawableWorldGeometry) {
+			val moved = transform(job.positions)
+
+			return MeshJobOutcome.Rest(job.geometry.drawableId, job.geometry.movedObjectToRest(moved, transform), moved)
+		}
+
+		val lattice = job.geometry as? LatticeWorldGeometry ?: return job.geometry.outcomeOf(transform(job.positions), job.movedIndices)
 		val original = PointsInDepth(job.positions, lattice.depth.valuesFor(job.positions.size / 2))
 		val moved = applyOperatorInDepth(request.operator, original, job.groups, request.parameters, job.influence)
 

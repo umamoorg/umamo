@@ -60,7 +60,6 @@
 
 ## Bugs
 * Saving an UMA while in edit mode with multiple selections will resulting in only the active selection being selected when reopening.
-* When doing an action that changes the canvas size a considerable amount, such as importing artwork into a fresh document, it should reframe the viewport afterwards.
 
 ## Performance
 * Investigate wireframe overlay performance and see if it can be improved.
@@ -95,13 +94,6 @@
 * From CrystalorImLisa on Reddit: The ability to mirror deformers and drawables along with their key frames.
 	* Umamo solution: Select a deformer and the drawable -> Duplicate -> Mirror X (On the duplicate) -> Do some minor UV clean up -> Done!
 	* https://www.reddit.com/r/Live2D/comments/1uy0871/is_there_a_way_to_duplicate_a_warp_deformer/
-
-## Deformers
-* Generation
-	* Create a standardize skeleton naming system like Blender uses for L/R flipping and detection.  This could eventually be used to import artwork layers in grouped layers and automatically apply bones.
-
-## Bugs
-* Geometry rotation +/-180 degrees results in a weird zoom instead of rotating after key framing.(My past self should have explained the reproduction steps for this.)
 
 ## Artwork Import
 * Automatic visual matching of imported artwork layers to layers cut from a texture atlas after a MOC3 to CMO3 conversion.
@@ -150,14 +142,6 @@
 ## Warp Deformers and Probably Drawables and Parts Too
 * Store the rotation information.  This can be used for depth features.  Also, when rotating it is changing the size since the size is based on straight up rectangle around the item.  This means that when adjusting the size of a rotated warp deformer it changes it in a dimension that is not along the original axis.
 	* Might have to introduce scale in addition to size.
-
-## Mesh and Lattice
-* Mint a default form on creation/generation.
-	* Command to set the current form as the default.  For meshes, possibily an additional option to reset to the UV shape.
-	* Command to reset to default.
-	* This can be used to improve the To Shape command.  Using a different surface after having already committed another surface usually results in a mangled lattice.  Having the default form can be used to start from a fresh state.
-	* I encountered an issue when working on the 3D barrel demonstration.  After I keyed off the default warp pose I had no way to reset it back to default and with it bent in a circle that would be a pain in the ass to fix manually.
-	* CMO3/MOC3 import - Mint the default form from the default pose.  This won't be accurate since some poses will be off default, but the escape hatch is the command to set the default form.
 
 ## Mesh Generation
 * Possibly rip out a lot of the dumb bullshit that I did or make better presets.  I want nice triangulated quads across simple surfaces.

@@ -296,6 +296,7 @@
 	<string name="export_reason_drawable_has_no_mesh">A drawable with no mesh cannot be written.</string>
 	<string name="export_reason_lattice_depth_flattened">The warp lattices of %1$s have Y depth editing data.  This file format does not handle Y depth so it is not exported.  The deformer(s) will still warp in 2D space.</string>
 	<string name="export_reason_bone_envelopes_dropped">This file format cannot store bone envelopes, so the ones set on %1$s were left out.  Weights that were already bound are not affected.</string>
+	<string name="export_reason_default_forms_dropped">This file format cannot store the default forms that the editor does.</string>
 	<string name="export_reason_loose_edges_dropped">This file format cannot store loose edges, so the ones in %1$s were left out.  Their vertices are still written.</string>
 	<string name="export_reason_skin_edges_dropped">An edge of %1$s belongs to no face and joins vertices that are weighted to different bones.  This file format holds those vertices in separate meshes, so the edge was left out.</string>
 	<string name="export_reason_skin_weights_reduced">This file format cannot store the bone weights of %1$s exactly.  The smallest weights were left out so the mesh could be written, and the drawable(s) may move slightly differently when the file is opened again.</string>

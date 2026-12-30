@@ -1,5 +1,6 @@
 package org.umamo.interop
 
+import org.umamo.runtime.keyform.WarpLatticeInterpolator
 import org.umamo.runtime.model.AtlasTile
 import org.umamo.runtime.model.AtlasTileId
 import org.umamo.runtime.model.BlendShapeBinding
@@ -67,6 +68,7 @@ enum class DeformerField {
 	STATICS,
 	BLEND_SHAPES,
 	DEPTH, // Warp deformer lattice depth.  This is an UMA format only feature.
+	DEFAULT_FORM, // The lattice a warp deformer goes back to.  This is an UMA format only feature.
 }
 
 /** The changed aspects of a [Drawable]. */
@@ -90,6 +92,7 @@ enum class DrawableField {
 	STATICS,
 	BLEND_SHAPES,
 	SKIN, // The bone weights (Drawable.skin).  No Cubism format holds weights.
+	DEFAULT_FORM, // The shape a mesh goes back to.  This is an UMA format only feature.
 }
 
 /** The changed aspects of a [Glue]. */
@@ -454,6 +457,10 @@ private fun deformerFields(baseline: Deformer, edited: Deformer): Set<DeformerFi
 				if (!blendShapesEqual(baseline.blendShapes, editedWarp.blendShapes, ::warpFormEqual)) {
 					add(DeformerField.BLEND_SHAPES)
 				}
+
+				if (!defaultLatticesEqual(baseline.defaultLattice, editedWarp.defaultLattice)) {
+					add(DeformerField.DEFAULT_FORM)
+				}
 			}
 
 			is Deformer.Rotation -> {
@@ -635,7 +642,38 @@ internal fun drawableFields(baseline: Drawable, edited: Drawable): Set<DrawableF
 		if (!skinsEqual(baseline.skin, edited.skin)) {
 			add(DrawableField.SKIN)
 		}
+
+		if (!defaultPositionsEqual(baseline.mesh, edited.mesh)) {
+			add(DrawableField.DEFAULT_FORM)
+		}
 	}
+
+/**
+ * Whether two meshes go back to one shape.  Two meshes that are both at their default form say nothing beyond their
+ * bases, which GEOMETRY compares, and a missing or renumbered mesh is a topology change.
+ *
+ * @param DrawableMesh? baseline The baseline's mesh.
+ * @param DrawableMesh? edited   The edited model's mesh.
+ * @return Boolean True when the default forms agree.
+ */
+private fun defaultPositionsEqual(baseline: DrawableMesh?, edited: DrawableMesh?): Boolean {
+	if (baseline == null || edited == null || baseline.vertexCount != edited.vertexCount) {
+		return true
+	}
+
+	return (baseline.isAtDefaultForm && edited.isAtDefaultForm) || baseline.defaultPositions.contentEquals(edited.defaultPositions)
+}
+
+/**
+ * Whether two warps go back to one lattice, depth included.  A warp that holds none has no lattice at all, which
+ * GEOMETRY compares.
+ *
+ * @param WarpLatticeForm? baseline The baseline's default lattice.
+ * @param WarpLatticeForm? edited   The edited model's.
+ * @return Boolean True when the default lattices agree.
+ */
+private fun defaultLatticesEqual(baseline: WarpLatticeForm?, edited: WarpLatticeForm?): Boolean =
+	baseline == null || edited == null || baseline === edited || WarpLatticeInterpolator.isExactlyEqual(baseline, edited)
 
 /**
  * The mesh aspect of a drawable diff, split the way the lowering dispatches: a topology change forces a full

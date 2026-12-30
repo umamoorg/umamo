@@ -4,6 +4,7 @@ import org.umamo.format.moc3.MocDocument
 import org.umamo.format.moc3.json.Cdi3Json
 import org.umamo.interop.runtimeTargetOfMocVersion
 import org.umamo.runtime.eval.withDefaultBoneLengths
+import org.umamo.runtime.eval.withDefaultLattices
 import org.umamo.runtime.keyform.withChannelsCompacted
 import org.umamo.runtime.model.PuppetModel
 import org.umamo.runtime.model.deriveRenderRoot
@@ -87,7 +88,7 @@ object Moc3Import {
 				model
 			}
 		// MOC3 §5.6 stores no bone lengths, so synthesize defaults from the model geometry.
-		val withBoneLengths = withDeformerParts.withDefaultBoneLengths()
+		val withBoneLengths = withDeformerParts.withDefaultBoneLengths().withDefaultLattices()
 		val withRenderRoot =
 			if (renderRoot != null) {
 				withBoneLengths.copy(renderRoot = renderRoot)

@@ -47,7 +47,7 @@ class LooseEdgesTest {
 
 	@Test
 	fun aMeshMovedOrMappedAnewKeepsItsLooseEdges() {
-		assertSame(withLine.looseEdges, withLine.withPositions(FloatArray(12), FloatArray(12)).looseEdges)
+		assertSame(withLine.looseEdges, withLine.withPositions(FloatArray(12), FloatArray(12), FloatArray(12)).looseEdges)
 		assertSame(withLine.looseEdges, withLine.withUvs(FloatArray(12)).looseEdges)
 	}
 

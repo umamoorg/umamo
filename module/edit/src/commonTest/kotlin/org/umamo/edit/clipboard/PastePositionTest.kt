@@ -11,8 +11,10 @@ import org.umamo.runtime.model.DrawableMesh
 import org.umamo.runtime.model.KeyformAxis
 import org.umamo.runtime.model.KeyformCell
 import org.umamo.runtime.model.KeyformGrid
+import org.umamo.runtime.model.LatticeDepth
 import org.umamo.runtime.model.PuppetModel
 import org.umamo.runtime.model.RotationPivotForm
+import org.umamo.runtime.model.WarpLatticeForm
 import kotlin.test.Test
 import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
@@ -95,6 +97,26 @@ class PastePositionTest {
 		val mesh = assertNotNull(here.pasted(drawable(rig.loose), copied = shared).copyOf(rig.loose).mesh)
 
 		assertSame(mesh.positions, mesh.localPositions)
+		assertSame(mesh.localPositions, mesh.defaultPositions)
+	}
+
+	/** A pasted object moves with its default form, so a reset keeps it where it was pasted. */
+	@Test
+	fun theDefaultFormMovesWithWhatHasNoParent() {
+		val original = floatArrayOf(1f, 1f, 5f, 1f, 1f, 5f)
+		val lattice = WarpLatticeForm(FloatArray(8) { component -> component.toFloat() }, LatticeDepth.PerPoint(floatArrayOf(1f, 2f, 3f, 4f)))
+		val reshaped =
+			there.copy(
+				drawables = there.drawables.map { drawable -> drawable.copy(mesh = drawable.mesh?.let { mesh -> DrawableMesh(mesh.positions, mesh.localPositions, mesh.uvs, mesh.indices, defaultPositions = original) }) },
+				deformers = there.deformers.map { deformer -> if (deformer.id == rig.warp) (deformer as Deformer.Warp).copy(defaultLattice = lattice) else deformer },
+			)
+		val pasted = here.pasted(drawable(rig.loose), drawable(rig.hand), SelectionTarget.Deformer(rig.warp), SelectionTarget.Deformer(rig.upper), copied = reshaped)
+		val copiedLattice = assertNotNull((pasted.model.deformerById.getValue(pasted.deformerCopies.getValue(rig.warp)) as Deformer.Warp).defaultLattice)
+
+		assertContentEquals(moved(original, 30f, -20f), assertNotNull(pasted.copyOf(rig.loose).mesh).defaultPositions)
+		assertContentEquals(original, assertNotNull(pasted.copyOf(rig.hand).mesh).defaultPositions, "a parented one follows its parent")
+		assertContentEquals(moved(lattice.controlPoints, 30f, -20f), copiedLattice.controlPoints)
+		assertSame(lattice.depth, copiedLattice.depth)
 	}
 
 	/** Reload places layers relative to the source file offset, so the file moves with the art. */

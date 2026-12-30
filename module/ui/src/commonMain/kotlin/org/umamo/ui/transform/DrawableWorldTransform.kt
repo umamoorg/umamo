@@ -153,7 +153,7 @@ internal class WorldTransformPlan(val geometry: DrawableWorldGeometry, val rest:
  * @param ShownPlacement shown          Where the rig is shown, which the drawable is measured at.
  * @param EditorMode     mode           The editor mode.
  * @param DrawableId     id             The drawable to transform.
- * @param Function       transformWorld Reshapes the world positions; returning the same instance means no-op.
+ * @param Function       transformWorld Moves world positions as the drawable's world bounds say; returning the same instance means no-op.
  * @return WorldTransformPlan? The plan, or null when the edit is refused or a no-op.
  */
 private fun planWorldTransform(
@@ -161,7 +161,7 @@ private fun planWorldTransform(
 	shown: ShownPlacement,
 	mode: EditorMode,
 	id: DrawableId,
-	transformWorld: (FloatArray) -> FloatArray,
+	transformWorld: (FloatArray, MeshBounds) -> FloatArray,
 ): WorldTransformPlan? {
 	val carriers = model.drawables.firstOrNull { candidate -> candidate.id == id }?.carryingDeformers().orEmpty()
 
@@ -173,13 +173,15 @@ private fun planWorldTransform(
 	}
 
 	val captured = captureDrawableWorld(model, shown.pose, id) ?: return null
-	val targetWorld = transformWorld(captured.world)
+	// Measured once, so the default form takes the drawable's own move and not one worked out from its own bounds.
+	val bounds = meshBounds(captured.world)
+	val targetWorld = transformWorld(captured.world, bounds)
 
 	if (targetWorld === captured.world) {
 		return null
 	}
 
-	return WorldTransformPlan(captured, captured.worldToRest(targetWorld))
+	return WorldTransformPlan(captured, captured.movedObjectToRest(targetWorld) { world -> transformWorld(world, bounds) })
 }
 
 /**
@@ -188,7 +190,7 @@ private fun planWorldTransform(
  *
  * @param DrawableId id             The drawable to transform.
  * @param MeshChange change         The history descriptor for the edit.
- * @param Function   transformWorld Reshapes the world positions; returning the same instance means no-op.
+ * @param Function   transformWorld Moves world positions as the drawable's world bounds say; returning the same instance means no-op.
  * @return DrawableWorldGeometry? The frozen geometry the commit was planned against - what an operation
  *                                strip registration reruns through - or null when the plan was refused.  A caller registering on it
  *                                still checks that the session's model changed: the fold can land every array where it was.
@@ -196,7 +198,7 @@ private fun planWorldTransform(
 private fun EditorSession.commitWorldTransform(
 	id: DrawableId,
 	change: MeshChange,
-	transformWorld: (FloatArray) -> FloatArray,
+	transformWorld: (FloatArray, MeshBounds) -> FloatArray,
 ): DrawableWorldGeometry? {
 	val plan = planWorldTransform(model.value, shownPlacement(), mode.value, id, transformWorld) ?: return null
 	commitObjectPositions(change, mapOf(id to plan.rest))
@@ -210,10 +212,10 @@ private fun EditorSession.commitWorldTransform(
  * commits.
  *
  * @param DrawableId id             The drawable to transform.
- * @param Function   transformWorld Reshapes the world positions; returning the same instance means no-op.
+ * @param Function   transformWorld Moves world positions as the drawable's world bounds say; returning the same instance means no-op.
  * @return PuppetModel? The previewed model, or null when the commit would record nothing.
  */
-private fun EditorSession.previewWorldTransform(id: DrawableId, transformWorld: (FloatArray) -> FloatArray): PuppetModel? {
+private fun EditorSession.previewWorldTransform(id: DrawableId, transformWorld: (FloatArray, MeshBounds) -> FloatArray): PuppetModel? {
 	val currentModel = model.value
 	val plan = planWorldTransform(currentModel, shownPlacement(), mode.value, id, transformWorld) ?: return null
 
@@ -233,8 +235,8 @@ private fun EditorSession.previewWorldTransform(id: DrawableId, transformWorld: 
  * @return DrawableWorldGeometry? The geometry the move was planned against, or null when it was refused.
  */
 internal fun EditorSession.setDrawableWorldCenter(id: DrawableId, centerX: Float, centerZ: Float): DrawableWorldGeometry? =
-	commitWorldTransform(id, MeshChange.TransformObjects(listOf(id), MeshOperatorKind.Grab)) { world ->
-		movedToBoundsCenter(world, centerX, centerZ)
+	commitWorldTransform(id, MeshChange.TransformObjects(listOf(id), MeshOperatorKind.Grab)) { world, bounds ->
+		movedToBoundsCenter(world, centerX, centerZ, bounds)
 	}
 
 /**
@@ -247,7 +249,7 @@ internal fun EditorSession.setDrawableWorldCenter(id: DrawableId, centerX: Float
  * @return PuppetModel? The previewed model, or null when the move would record nothing.
  */
 internal fun EditorSession.previewDrawableWorldCenter(id: DrawableId, centerX: Float, centerZ: Float): PuppetModel? =
-	previewWorldTransform(id) { world -> movedToBoundsCenter(world, centerX, centerZ) }
+	previewWorldTransform(id) { world, bounds -> movedToBoundsCenter(world, centerX, centerZ, bounds) }
 
 /**
  * Scales drawable [id] about its world bounds center so its world extents become ([width], [height]) - the
@@ -261,8 +263,8 @@ internal fun EditorSession.previewDrawableWorldCenter(id: DrawableId, centerX: F
  */
 internal fun EditorSession.setDrawableWorldSize(id: DrawableId, width: Float, height: Float): DrawableWorldGeometry? =
 	// Scale, though no modal operator ran: the kind names what the transform WAS, not how it was driven.
-	commitWorldTransform(id, MeshChange.TransformObjects(listOf(id), MeshOperatorKind.Scale)) { world ->
-		resizedAboutBoundsCenter(world, width, height)
+	commitWorldTransform(id, MeshChange.TransformObjects(listOf(id), MeshOperatorKind.Scale)) { world, bounds ->
+		resizedAboutBoundsCenter(world, width, height, bounds)
 	}
 
 /**
@@ -275,4 +277,4 @@ internal fun EditorSession.setDrawableWorldSize(id: DrawableId, width: Float, he
  * @return PuppetModel? The previewed model, or null when the resize would record nothing.
  */
 internal fun EditorSession.previewDrawableWorldSize(id: DrawableId, width: Float, height: Float): PuppetModel? =
-	previewWorldTransform(id) { world -> resizedAboutBoundsCenter(world, width, height) }
+	previewWorldTransform(id) { world, bounds -> resizedAboutBoundsCenter(world, width, height, bounds) }

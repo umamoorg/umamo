@@ -54,7 +54,7 @@ fun restMeshesToCanvasSpace(model: PuppetModel): PuppetModel {
 				return@map drawable
 			}
 
-			drawable.copy(mesh = mesh.withPositions(canvas, mesh.localPositions))
+			drawable.copy(mesh = mesh.withPositions(canvas, mesh.localPositions, mesh.defaultPositions))
 		}
 
 	return model.copy(drawables = drawables)

@@ -26,6 +26,7 @@ import org.umamo.format.uma.puppet.UmaPartBlendShape
 import org.umamo.format.uma.puppet.UmaPartComposite
 import org.umamo.format.uma.puppet.UmaPuppet
 import org.umamo.format.uma.puppet.UmaSkin
+import org.umamo.runtime.eval.withDefaultLattices
 import org.umamo.runtime.model.AlphaBlendMode
 import org.umamo.runtime.model.AtlasTileId
 import org.umamo.runtime.model.BlendMode
@@ -113,7 +114,8 @@ object UmaPuppetImport {
 			)
 
 		// UMA §4.2: the render root is never written; it is always the organizational tree's derivation.
-		return model.withDerivedRenderRoot()
+		// UMA §4.5: a warp that stores no default lattice takes the one it has at the default pose.
+		return model.withDerivedRenderRoot().withDefaultLattices()
 	}
 
 	/**
@@ -233,6 +235,7 @@ object UmaPuppetImport {
 					geometryGrid = record.geometry?.let(::warpGridOf),
 					channelGrids = channelsOf(record.channels),
 					blendShapes = record.blendShapes.orEmpty().map(::warpBlendShapeOf),
+					defaultLattice = record.defaultLattice?.let { lattice -> WarpLatticeForm(lattice.controlPoints, latticeDepthOfRecord(lattice.depth)) },
 					opacity = record.opacity ?: 1f,
 					multiplyColor = multiplyColor,
 					screenColor = screenColor,
@@ -365,11 +368,17 @@ object UmaPuppetImport {
 			axesOf(record.axes),
 			record.cells.map { cell ->
 				val controlPoints = checkNotNull(cell.controlPoints) { "the codec checked a warp cell has controlPoints" }
-				// UMA §4.11: an absent depth is a flat lattice, and so is one whose every value is 0.
-				val depth = cell.depth?.let { values -> latticeDepthOf(values) } ?: LatticeDepth.Flat
-				KeyformCell(cell.coordinate.toIntArray(), WarpLatticeForm(controlPoints, depth))
+				KeyformCell(cell.coordinate.toIntArray(), WarpLatticeForm(controlPoints, latticeDepthOfRecord(cell.depth)))
 			},
 		)
+
+	/**
+	 * UMA §4.11: a lattice's depth.  An absent one is a flat lattice, and so is one whose every value is 0.
+	 *
+	 * @param FloatArray? depth The depths as the file holds them, or null.
+	 * @return LatticeDepth The depth.
+	 */
+	private fun latticeDepthOfRecord(depth: FloatArray?): LatticeDepth = depth?.let(::latticeDepthOf) ?: LatticeDepth.Flat
 
 	/**
 	 * UMA §4.11: a rotation's geometry grid, whose cells carry a whole pivot.
@@ -576,7 +585,7 @@ object UmaPuppetImport {
 
 /**
  * Converts a UMA mesh to [DrawableMesh] (UMA §4.10), sharing the position array when local equals
- * canvas and normalizing loose edges via [looseEdgesOf].
+ * canvas, or the default form equals local, and normalizing loose edges via [looseEdgesOf].
  *
  * @param UmaMesh mesh Validated mesh record.
  * @return DrawableMesh The runtime mesh.
@@ -584,9 +593,15 @@ object UmaPuppetImport {
 private fun drawableMeshOf(mesh: UmaMesh): DrawableMesh {
 	val looseEdges = mesh.looseEdges?.let { edges -> looseEdgesOf(edges, mesh.indices, mesh.canvasPositions.size / 2) } ?: NO_LOOSE_EDGES
 
-	return if (mesh.localPositions.contentEquals(mesh.canvasPositions)) {
-		DrawableMesh.withLocalEqualToCanvas(mesh.canvasPositions, mesh.uvs, mesh.indices, looseEdges)
-	} else {
-		DrawableMesh(positions = mesh.canvasPositions, localPositions = mesh.localPositions, uvs = mesh.uvs, indices = mesh.indices, looseEdges = looseEdges)
-	}
+	val localPositions = if (mesh.localPositions.contentEquals(mesh.canvasPositions)) mesh.canvasPositions else mesh.localPositions
+	val defaultPositions = mesh.defaultPositions?.takeUnless { stored -> stored.contentEquals(localPositions) } ?: localPositions
+
+	return DrawableMesh(
+		positions = mesh.canvasPositions,
+		localPositions = localPositions,
+		uvs = mesh.uvs,
+		indices = mesh.indices,
+		looseEdges = looseEdges,
+		defaultPositions = defaultPositions,
+	)
 }

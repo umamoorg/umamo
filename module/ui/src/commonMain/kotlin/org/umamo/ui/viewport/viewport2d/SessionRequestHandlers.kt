@@ -559,7 +559,8 @@ private class ObjectLanding(val model: PuppetModel, val drawableIds: List<Drawab
 			val move = moveOf(SelectionTarget.Drawable(geometry.drawableId))
 
 			if (isMove(move)) {
-				restByDrawable[geometry.drawableId] = geometry.worldToRest(MeshTransforms.translateVertices(geometry.world, geometry.allIndices, move.first, move.second), geometry.allIndices)
+				val moved = { world: FloatArray -> MeshTransforms.translateVertices(world, geometry.allIndices, move.first, move.second) }
+				restByDrawable[geometry.drawableId] = geometry.movedObjectToRest(moved(geometry.world), moved)
 			}
 		}
 

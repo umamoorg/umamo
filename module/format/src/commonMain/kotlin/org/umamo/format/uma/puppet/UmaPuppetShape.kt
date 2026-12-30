@@ -196,6 +196,11 @@ internal object UmaPuppetShape {
 					problem("$path is a warp without isQuadTransform")
 				}
 
+				deformer.defaultLattice?.let { lattice ->
+					checkLattice(lattice.controlPoints, pointFloats, "$path.defaultLattice")
+					checkDepth(lattice.depth, pointFloats / 2, "$path.defaultLattice")
+				}
+
 				deformer.geometry?.let { grid ->
 					checkGrid(grid.axes, grid.cells.map { cell -> cell.coordinate }, "$path.geometry")
 					grid.cells.forEachIndexed { cellIndex, cell ->
@@ -230,7 +235,7 @@ internal object UmaPuppetShape {
 			}
 
 			UmaDeformerKind.Rotation -> {
-				if (deformer.rows != null || deformer.columns != null || deformer.isQuadTransform != null) {
+				if (deformer.rows != null || deformer.columns != null || deformer.isQuadTransform != null || deformer.defaultLattice != null) {
 					problem("$path is a rotation but carries warp fields")
 				}
 
@@ -384,6 +389,12 @@ internal object UmaPuppetShape {
 			problem("$path.localPositions holds ${mesh.localPositions.size} floats against ${positions.size} canvasPositions")
 		}
 
+		mesh.defaultPositions?.let { defaultPositions ->
+			if (defaultPositions.size != mesh.localPositions.size) {
+				problem("$path.defaultPositions holds ${defaultPositions.size} floats against ${mesh.localPositions.size} localPositions")
+			}
+		}
+
 		if (mesh.uvs.size != positions.size) {
 			problem("$path.uvs holds ${mesh.uvs.size} floats against ${positions.size} canvasPositions")
 		}
@@ -460,14 +471,14 @@ internal object UmaPuppetShape {
 	}
 
 	/**
-	 * Checks a warp cell's depth, when it has one, holds one value per lattice point.
+	 * Checks a lattice's depth, when it has one, holds one value per lattice point.
 	 *
 	 * @param FloatArray? depth      The depths, or null for a flat lattice.
 	 * @param Int         pointCount The lattice's point count.
-	 * @param String      path       The cell's position.
+	 * @param String      path       The lattice's position.
 	 */
 	private fun checkDepth(depth: FloatArray?, pointCount: Int, path: String) {
-		// UMA §4.11: a warp cell's depth holds one float per control point.
+		// UMA §4.11: a lattice's depth holds one float per control point.
 		if (depth != null && depth.size != pointCount) {
 			problem("$path.depth holds ${depth.size} floats; the lattice has $pointCount points")
 		}

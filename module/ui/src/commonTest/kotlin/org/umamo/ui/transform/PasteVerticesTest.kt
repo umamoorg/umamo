@@ -168,6 +168,38 @@ class PasteVerticesTest {
 		}
 	}
 
+	/** What was there keeps its default form, and a pasted vertex goes back as far as the one it was copied from does. */
+	@Test
+	fun theyGoBackToTheirDefaultFormAsTheOriginalsDo() {
+		for (case in cases()) {
+			val session = editing(case.model, case.drawableId, case.vertices)
+			val copy = assertNotNull(session.copySelectedVertices())
+			session.moveMesh(case.drawableId, right = 6f, up = -4f)
+			val before = assertNotNull(session.model.value.meshOf(case.drawableId))
+
+			session.pasteVertices(copy, fromAnotherDocument = false)
+
+			val after = assertNotNull(session.model.value.meshOf(case.drawableId))
+			assertContentEquals(before.defaultPositions, after.defaultPositions.copyOf(before.defaultPositions.size), case.drawableId.raw)
+			val wayBack = { mesh: DrawableMesh, vertex: Int -> floatArrayOf(mesh.defaultPositions[vertex * 2] - mesh.localPositions[vertex * 2], mesh.defaultPositions[vertex * 2 + 1] - mesh.localPositions[vertex * 2 + 1]) }
+
+			case.vertices.forEachIndexed { place, original ->
+				assertPlaces(wayBack(before, original), wayBack(after, before.vertexCount + place), "${case.drawableId.raw}, vertex $original")
+			}
+		}
+	}
+
+	/** A mesh nobody has reshaped is still at its default form with vertices pasted into it. */
+	@Test
+	fun aMeshAtItsDefaultFormStaysThere() {
+		for (case in cases()) {
+			val session = editing(case.model, case.drawableId, case.vertices)
+			session.pasteVertices(assertNotNull(session.copySelectedVertices()), fromAnotherDocument = false)
+
+			assertNotNull(session.model.value.meshOf(case.drawableId)).let { mesh -> assertSame(mesh.localPositions, mesh.defaultPositions, case.drawableId.raw) }
+		}
+	}
+
 	@Test
 	fun pastingTwicePutsBothInTheSamePlace() {
 		val drawableId = DrawableId("caged")

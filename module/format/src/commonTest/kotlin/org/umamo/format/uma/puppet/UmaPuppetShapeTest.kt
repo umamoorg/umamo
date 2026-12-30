@@ -190,6 +190,36 @@ class UmaPuppetShapeTest {
 	}
 
 	/**
+	 * A default form is sized as the shape it stands in for, and only a warp has a default lattice.
+	 */
+	@Test
+	fun aDefaultFormIsSizedAsItsOwner() {
+		/**
+		 * The sample mesh going back to [defaultPositions].
+		 *
+		 * @param FloatArray defaultPositions The default form.
+		 * @return UmaPuppet The puppet.
+		 */
+		fun meshBackTo(defaultPositions: FloatArray): UmaPuppet = withDrawable(UmaDrawable("D", "D", mesh = UmaMesh(positions, positions, positions.copyOf(), intArrayOf(0, 1, 2), defaultPositions = defaultPositions)))
+
+		/**
+		 * The sample warp going back to [lattice].
+		 *
+		 * @param UmaDefaultLattice lattice The default lattice.
+		 * @return UmaPuppet The puppet.
+		 */
+		fun warpBackTo(lattice: UmaDefaultLattice): UmaPuppet = UmaPuppet(deformers = listOf(warp.copy(defaultLattice = lattice)))
+
+		assertNull(UmaPuppetShape.firstProblem(meshBackTo(FloatArray(6))))
+		assertNull(UmaPuppetShape.firstProblem(warpBackTo(UmaDefaultLattice(FloatArray(8)))))
+		assertNull(UmaPuppetShape.firstProblem(warpBackTo(UmaDefaultLattice(FloatArray(8), FloatArray(4)))))
+		assertRefused(meshBackTo(FloatArray(8)), "drawables[D].mesh.defaultPositions")
+		assertRefused(warpBackTo(UmaDefaultLattice(FloatArray(6))), "deformers[W].defaultLattice.controlPoints")
+		assertRefused(warpBackTo(UmaDefaultLattice(FloatArray(8), FloatArray(3))), "deformers[W].defaultLattice.depth")
+		assertRefused(UmaPuppet(deformers = listOf(rotation.copy(defaultLattice = UmaDefaultLattice(FloatArray(8))))), "deformers[R] is a rotation but carries warp fields")
+	}
+
+	/**
 	 * A skin's influences are sized by their own members, and the members name vertices of the drawable's mesh in
 	 * ascending order.  What a weight's value is, the format leaves alone.
 	 */

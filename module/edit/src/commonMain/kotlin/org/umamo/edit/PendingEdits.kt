@@ -2,10 +2,9 @@ package org.umamo.edit
 
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
+import org.umamo.runtime.eval.gridLatticeAt
 import org.umamo.runtime.eval.poseValueLookup
 import org.umamo.runtime.eval.rotationFormAt
-import org.umamo.runtime.eval.warpControlPointsAt
-import org.umamo.runtime.eval.warpDepthAt
 import org.umamo.runtime.keyform.RotationPivotInterpolator
 import org.umamo.runtime.keyform.WarpLatticeInterpolator
 import org.umamo.runtime.model.ChannelValue
@@ -59,19 +58,6 @@ fun DeformerFormOverrides.posesUnder(model: PuppetModel, deformerId: DeformerId?
 	val held = deformerIds
 
 	return model.deformerChain(deformerId).any { deformer -> deformer.id in held }
-}
-
-/**
- * The lattice this warp's keys blend to at the pose [valueOf] reads: its parent-space points and their depths before
- * any blend shape adds to them, which is what a pending Pose-mode lattice stands in for.
- *
- * @param Function valueOf Each parameter's value at the pose.
- * @return WarpLatticeForm? The lattice, or null when the grid does not bracket the pose.
- */
-internal fun Deformer.Warp.gridLatticeAt(valueOf: (ParameterId) -> Float): WarpLatticeForm? {
-	val controlPoints = warpControlPointsAt(geometryGrid, valueOf) ?: return null
-
-	return WarpLatticeForm(controlPoints, warpDepthAt(geometryGrid, valueOf) ?: LatticeDepth.Flat)
 }
 
 /**

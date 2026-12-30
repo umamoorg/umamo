@@ -54,7 +54,8 @@ fun withSkinsRestingAtTheDefaultPose(model: PuppetModel, drawableIds: Collection
 			}
 
 			moved = true
-			drawable.copy(mesh = mesh.withPositions(mesh.positions, base))
+			// The base is still being read from the file here, so the default form is taken from it.
+			drawable.copy(mesh = mesh.withPositions(mesh.positions, base, base))
 		}
 
 	return if (moved) model.copy(drawables = drawables) else model

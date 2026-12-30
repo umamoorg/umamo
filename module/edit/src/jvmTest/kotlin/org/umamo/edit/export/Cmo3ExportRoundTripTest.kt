@@ -51,6 +51,8 @@ import org.umamo.format.cmo3.model.identity.Guid
 import org.umamo.format.cmo3.model.identity.Id
 import org.umamo.format.cmo3.model.type.CAffine
 import org.umamo.interop.DocumentField
+import org.umamo.interop.DrawableField
+import org.umamo.interop.EntityDiff
 import org.umamo.interop.ExportNotice
 import org.umamo.interop.ExportNoticeReason
 import org.umamo.interop.ExportReport
@@ -472,12 +474,16 @@ class Cmo3ExportRoundTripTest {
 		// so the geometry survives exactly while the weld-divergence notice names the edited mesh.
 		val weld = result.report.notices.filterIsInstance<ExportNotice.WeldDivergence>().singleOrNull()
 		assertTrue(weld != null && weld.drawableNames.isNotEmpty(), "weld notice fires for a base-geometry edit")
-		assertTrue(
-			result.report.notices.none { it is ExportNotice.UnsupportedChange },
-			"a base nudge lowers fully: ${result.report.notices}",
+		// The mesh no longer has its default form, which the CMO3 cannot store, so that alone is reported and lost.
+		val nudged = result.edited.drawables.first { it.mesh != null }
+		assertEquals(
+			listOf<ExportNoticeReason>(ExportNoticeReason.DefaultFormsDropped(listOf(nudged.name))),
+			result.report.notices.filterIsInstance<ExportNotice.UnsupportedChange>().map { notice -> notice.reason },
+			"a base nudge lowers fully",
 		)
 		val residual = diffPuppetModels(result.reimported, result.edited)
-		assertTrue(residual.isEmpty, "vertex nudge lost through export/import: $residual")
+		assertEquals(listOf<EntityDiff<DrawableId, DrawableField>>(EntityDiff.Changed(nudged.id, setOf(DrawableField.DEFAULT_FORM))), residual.drawables, "vertex nudge lost through export/import")
+		assertTrue(residual.copy(drawables = emptyList()).isEmpty, "the nudge changed more than its drawable: $residual")
 	}
 
 	/**

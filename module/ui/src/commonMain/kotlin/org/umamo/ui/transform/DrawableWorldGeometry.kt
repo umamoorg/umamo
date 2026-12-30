@@ -23,22 +23,25 @@ import org.umamo.runtime.model.PuppetModel
  * The arrays are snapshots, not live views: a gesture captures once at the start and transforms the
  * captured [world] every frame, so an in-flight preview never compounds on its own output.
  *
- * @property DrawableId         drawableId The captured drawable.
- * @property ParentSpaceMapping mapping    The local<->world mapping for the deformer chain at this pose.
- * @property FloatArray         canvas     The canvas editable mesh (DrawableMesh.positions).
- * @property FloatArray         local      The keyform-space base the deltas are measured from (DrawableMesh.localPositions);
- *                                         the same instance as [canvas] when the mesh shares one array.
- * @property FloatArray         displayed  The posed LOCAL shape - [local] plus the keyform blend; equals [local] for a
- *                                         drawable with no keyform grid.
- * @property FloatArray         world      What the viewport shows: [displayed] projected through the deformer chain, and for a
- *                                         skinned drawable that blended with its influences' shares by weight.
- * @property SkinWorldGeometry? skin       A skinned drawable's shares, or null for a drawable with no skin.
+ * @property DrawableId         drawableId   The captured drawable.
+ * @property ParentSpaceMapping mapping      The local<->world mapping for the deformer chain at this pose.
+ * @property FloatArray         canvas       The canvas editable mesh (DrawableMesh.positions).
+ * @property FloatArray         local        The keyform-space base the deltas are measured from (DrawableMesh.localPositions);
+ *                                           the same instance as [canvas] when the mesh shares one array.
+ * @property FloatArray         defaultLocal The default form (DrawableMesh.defaultPositions), a base like [local]; the same instance
+ *                                           as [local] when the mesh is at its default form.
+ * @property FloatArray         displayed    The posed LOCAL shape - [local] plus the keyform blend; equals [local] for a
+ *                                           drawable with no keyform grid.
+ * @property FloatArray         world        What the viewport shows: [displayed] projected through the deformer chain, and for a
+ *                                           skinned drawable that blended with its influences' shares by weight.
+ * @property SkinWorldGeometry? skin         A skinned drawable's shares, or null for a drawable with no skin.
  */
 internal class DrawableWorldGeometry(
 	val drawableId: DrawableId,
 	val mapping: ParentSpaceMapping,
 	val canvas: FloatArray,
 	val local: FloatArray,
+	val defaultLocal: FloatArray,
 	val displayed: FloatArray,
 	override val world: FloatArray,
 	val skin: SkinWorldGeometry? = null,
@@ -47,7 +50,8 @@ internal class DrawableWorldGeometry(
 
 	/**
 	 * Inverts a transformed world shape back onto the rest arrays.  Exact only at the neutral pose,
-	 * so callers gate on `isPoseNeutral`.
+	 * so callers gate on `isPoseNeutral`.  This is a reshape, which leaves the default form where it was; a move of
+	 * the whole drawable goes through [movedObjectToRest].
 	 *
 	 * @param FloatArray transformedWorld The reshaped world positions.
 	 * @param Set<Int>   indices          The vertices the transform touched.
@@ -83,18 +87,72 @@ internal class DrawableWorldGeometry(
 	}
 
 	/**
+	 * Inverts a move of the whole drawable back onto the rest arrays ([worldToRest]), and puts its default form
+	 * through the same move.
+	 *
+	 * @param FloatArray transformedWorld The moved world positions, which are [transform] of [world].
+	 * @param Function   transform        The move, over any interleaved world positions with one pair per vertex.
+	 * @return MeshRestPositions The new rest arrays, default form included.
+	 */
+	fun movedObjectToRest(transformedWorld: FloatArray, transform: (FloatArray) -> FloatArray): MeshRestPositions {
+		val rest = worldToRest(transformedWorld)
+		val movedDefault = if (defaultLocal === local) rest.localPositions else defaultThrough(transform)
+
+		return MeshRestPositions(rest.positions, rest.localPositions, rest.influenceRests, movedDefault)
+	}
+
+	/**
+	 * Inverts the placing of new vertices back onto the rest arrays ([worldToRest]).  A vertex just made has no other
+	 * shape to go back to, so its default form goes as far as its base does.
+	 *
+	 * @param FloatArray transformedWorld The world positions with the new vertices in place.
+	 * @param Set<Int>   newVertices      The vertices being placed.
+	 * @return MeshRestPositions The new rest arrays, default form included.
+	 */
+	fun newVerticesToRest(transformedWorld: FloatArray, newVertices: Set<Int>): MeshRestPositions {
+		val rest = worldToRest(transformedWorld, newVertices)
+		val placedDefault = if (defaultLocal === local) rest.localPositions else movedAsFar(defaultLocal, rest.localPositions, local, newVertices)
+
+		return MeshRestPositions(rest.positions, rest.localPositions, rest.influenceRests, placedDefault)
+	}
+
+	/**
+	 * The default form after [transform] moves the shape the viewport would draw of it at the captured pose.
+	 *
+	 * @param Function transform The move, over interleaved world positions.
+	 * @return FloatArray The moved default form (a fresh array).
+	 */
+	private fun defaultThrough(transform: (FloatArray) -> FloatArray): FloatArray {
+		val blended = FloatArray(defaultLocal.size) { coordIndex -> defaultLocal[coordIndex] + (displayed[coordIndex] - local[coordIndex]) }
+		val parentShare = mapping.localToWorld(blended)
+		val everyVertex = allIndices
+		val skinned = skin
+		val target =
+			if (skinned == null) {
+				transform(parentShare)
+			} else {
+				// A skin draws the vertex at a blend, so the move is read off where the blend would put the default form.
+				val drawn = movedAsFar(world, parentShare, skinned.parentWorld, everyVertex)
+				movedAsFar(parentShare, transform(drawn), drawn, everyVertex)
+			}
+
+		return movementOnto(defaultLocal, mapping.worldToLocalLinearized(target, blended, everyVertex), blended)
+	}
+
+	/**
 	 * A copy of this capture whose arrays nothing else holds, for a gesture that must transform a fixed
-	 * snapshot.  A mesh that shares one array for its canvas mesh and base keeps sharing it in the copy,
-	 * which is what lets [worldToRest] write the pair back as one array.
+	 * snapshot.  A mesh that shares one array for its canvas mesh and base, or for its base and default form,
+	 * keeps sharing it in the copy, which is what lets a write-back return them as one array.
 	 *
 	 * @return DrawableWorldGeometry The copy.
 	 */
 	override fun frozen(): DrawableWorldGeometry {
 		val canvasCopy = canvas.copyOf()
 		val localCopy = if (local === canvas) canvasCopy else local.copyOf()
+		val defaultCopy = if (defaultLocal === local) localCopy else defaultLocal.copyOf()
 
 		// A skin's shares are arrays the capture made or the model's stored ones, which nothing writes, so they stay shared.
-		return DrawableWorldGeometry(drawableId, mapping, canvasCopy, localCopy, displayed.copyOf(), world.copyOf(), skin)
+		return DrawableWorldGeometry(drawableId, mapping, canvasCopy, localCopy, defaultCopy, displayed.copyOf(), world.copyOf(), skin)
 	}
 }
 
@@ -217,8 +275,9 @@ private fun captureThrough(resolver: DrawableSpaceResolver, drawableId: Drawable
 	val mesh = drawable.mesh ?: return null
 	val mapping = resolver.mapping(drawableId) ?: return null
 	val displayed = resolver.localPosed(drawableId) ?: mesh.localPositions
+	val defaultLocal = if (mesh.isAtDefaultForm) mesh.localPositions else mesh.defaultPositions
 	val parentWorld = mapping.localToWorld(displayed)
-	val binding = drawable.skin ?: return DrawableWorldGeometry(drawableId, mapping, mesh.positions, mesh.localPositions, displayed, parentWorld)
+	val binding = drawable.skin ?: return DrawableWorldGeometry(drawableId, mapping, mesh.positions, mesh.localPositions, defaultLocal, displayed, parentWorld)
 	// A skinned drawable is drawn where its parent and its influences put it together, and not at all at a pose
 	// that hides one of them.
 	val world = resolver.worldPosed(drawableId) ?: return null
@@ -230,7 +289,7 @@ private fun captureThrough(resolver: DrawableSpaceResolver, drawableId: Drawable
 			InfluenceWorldGeometry(influenceMapping, influence.vertices, influence.restPositions, posed, influenceMapping?.localToWorld(posed) ?: FloatArray(posed.size))
 		}
 
-	return DrawableWorldGeometry(drawableId, mapping, mesh.positions, mesh.localPositions, displayed, world, SkinWorldGeometry(parentWorld, influences))
+	return DrawableWorldGeometry(drawableId, mapping, mesh.positions, mesh.localPositions, defaultLocal, displayed, world, SkinWorldGeometry(parentWorld, influences))
 }
 
 /**

@@ -161,6 +161,9 @@ internal class Cmo3DeformerLowering(
 							DeformerField.ENVELOPE -> {
 								(editedDeformer as? Deformer.Rotation)?.let { bone -> bonesWithEnvelope.add(bone) }
 							}
+
+							// Nothing to write: CMO3 has no default form.  Reported once for the export.
+							DeformerField.DEFAULT_FORM -> {}
 						}
 					}
 

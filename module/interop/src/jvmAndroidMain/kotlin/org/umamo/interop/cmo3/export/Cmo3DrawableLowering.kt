@@ -172,6 +172,9 @@ internal class Cmo3DrawableLowering(
 
 							// Nothing to write: a skin reaches the export already written out as segments and glue.
 							DrawableField.SKIN -> {}
+
+							// Nothing to write: CMO3 has no default form.  Reported once for the export.
+							DrawableField.DEFAULT_FORM -> {}
 						}
 					}
 
