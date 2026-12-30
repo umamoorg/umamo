@@ -514,6 +514,8 @@
 	<string name="status_tris_selected">多边形: %1$d/%2$d</string>
 
 	<!-- Transient notices (EditorSession.emitNotice keys): brief feedback about a blocked action. -->
+	<!-- A space, because most of these notices still fall back to English. -->
+	<string name="notice_two_sentences">%1$s %2$s</string>
 	<string name="notice_transform_only_drawables">仅图形网格支持变换操作。暂不支持部件与变形器。</string>
 	<string name="notice_transform_deformed">网格处于变形状态时无法执行变换操作。请先将所有参数恢复为默认设置值。</string>
 	<string name="notice_unknown">无法执行此操作。</string>
@@ -582,7 +584,7 @@
 	<string name="notice_import_no_art_layers">文件中没有含像素的图层可添加。</string>
 	<string name="notice_reload_done">原画已重新加载：%1$d 个已更新，%2$d 个已添加，%3$d 个已匹配。</string>
 	<string name="notice_reload_notes">原画已重新加载：%1$d 个已更新，%2$d 个已添加，%3$d 个已匹配，%4$d 个需确认。请查看日志。</string>
-	<string name="notice_reload_outgrown">原画已重新加载：%1$d 个已更新，%2$d 个已添加，%3$d 个已匹配，%4$d 个需确认。部分原画已超出其网格范围，请查看日志。</string>
+	<string name="notice_layers_past_mesh_edges">部分原画已超出其网格范围。</string>
 	<plurals name="notice_watch_changed">
 		<item quantity="other">%1$d 个原画文件在磁盘上已更改。按“重新加载”以应用更改。</item>
 	</plurals>
@@ -592,6 +594,7 @@
 	<string name="notice_watch_missing">%1$s 已不在文档读取它的位置。</string>
 	<string name="notice_reload_no_changes">原画文件未更改。</string>
 	<string name="notice_reload_no_files">无法读取任何原画文件；未重新加载。</string>
+	<string name="notice_relink_done">原画已重新关联。</string>
 	<string name="notice_relink_pulled">原画已重新关联并重新加载。</string>
 	<string name="notice_relink_binding_only">原画已重新关联；其文件无法读取，因此原画未更改。</string>
 	<plurals name="notice_match_done">

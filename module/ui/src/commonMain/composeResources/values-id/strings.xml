@@ -657,6 +657,7 @@
 	<string name="status_tris">Segitiga: %1$d</string>
 	<string name="status_tris_selected">Segitiga: %1$d/%2$d</string>
 
+	<string name="notice_two_sentences">%1$s %2$s</string>
 	<string name="notice_transform_only_drawables">Hanya drawable dan deformer warp yang dapat ditransformasi. Bagian dan deformer rotasi belum didukung.</string>
 	<string name="notice_mode_pose_needs_deformer">Mode Pose memerlukan deformer untuk membentuk pose.</string>
 	<string name="notice_transform_deformed">Tidak dapat mentransformasi selagi mesh terdeformasi. Atur ulang semua parameter terlebih dahulu.</string>
@@ -731,12 +732,24 @@
 	<plurals name="notice_mesh_generated">
 		<item quantity="other">%1$d mesh dibuat dari art.</item>
 	</plurals>
-	<string name="notice_mesh_generated_with_skips">%1$d mesh dibuat dari art; %2$d dilewati.</string>
-	<string name="notice_mesh_generated_coarser">%1$d mesh dibuat dari art; %2$d dibuat lebih kasar daripada yang diminta agar tetap dalam batas vertex.</string>
-	<string name="notice_mesh_generated_refit">%1$d mesh dibuat dari art; %2$d harus dibuat ulang dengan batas vertex yang lebih tinggi atau dengan lubang yang diisi.</string>
-	<string name="notice_mesh_pinned_without_room">%1$d mesh dibuat; %2$d dilewati karena art yang disematkan tidak memiliki ruang untuk membesar. Lepas sematan art atau kurangi margin.</string>
-	<string name="notice_mesh_over_budget">%1$d mesh dibuat; %2$d dilewati karena memerlukan lebih dari 4096 vertex meskipun lubang sudah diisi. Naikkan Ambang Alpha atau turunkan Titik Garis Luar Minimum.</string>
-	<string name="notice_mesh_glued_throughout">%1$d mesh dibuat; %2$d dilewati karena sebagian besar vertex mesh tersebut tersambung oleh glue ke mesh lain, dan membuatnya ulang akan mengubah cara mesh tersebut mengikuti mesh lain itu.</string>
+	<plurals name="notice_mesh_generated_with_skips">
+		<item quantity="other">%1$d dilewati.</item>
+	</plurals>
+	<plurals name="notice_mesh_generated_coarser">
+		<item quantity="other">%1$d dibuat lebih kasar daripada yang diminta agar tetap dalam batas vertex.</item>
+	</plurals>
+	<plurals name="notice_mesh_generated_refit">
+		<item quantity="other">%1$d harus dibuat ulang dengan batas vertex yang lebih tinggi atau dengan lubang yang diisi.</item>
+	</plurals>
+	<plurals name="notice_mesh_pinned_without_room">
+		<item quantity="other">%1$d dilewati karena art yang disematkan tidak memiliki ruang untuk membesar. Lepas sematan art atau kurangi margin.</item>
+	</plurals>
+	<plurals name="notice_mesh_over_budget">
+		<item quantity="other">%1$d dilewati karena memerlukan lebih dari 4096 vertex meskipun lubang sudah diisi. Naikkan Ambang Alpha atau turunkan Titik Garis Luar Minimum.</item>
+	</plurals>
+	<plurals name="notice_mesh_glued_throughout">
+		<item quantity="other">%1$d dilewati karena sebagian besar vertex mesh tersebut tersambung oleh glue ke mesh lain, dan membuatnya ulang akan mengubah cara mesh tersebut mengikuti mesh lain itu.</item>
+	</plurals>
 	<string name="notice_mesh_none_generated">Tidak ada mesh yang dibuat.</string>
 	<string name="notice_mesh_pack_refused">Tidak ada yang dibuat: atlas tidak memiliki ruang untuk mesh yang lebih besar.</string>
 	<string name="notice_mesh_superseded">Puppet berubah selagi mesh sedang dibuat, sehingga tidak ada yang diterapkan.</string>
@@ -780,10 +793,7 @@
 	<string name="notice_import_no_art_layers">Artwork ini tidak memiliki layer berpiksel yang dapat ditambahkan.</string>
 	<string name="notice_reload_done">Artwork dimuat ulang: %1$d diperbarui, %2$d ditambahkan, %3$d dicocokkan.</string>
 	<string name="notice_reload_notes">Artwork dimuat ulang: %1$d diperbarui, %2$d ditambahkan, %3$d dicocokkan, %4$d perlu ditinjau.</string>
-	<string name="notice_reload_outgrown">Artwork dimuat ulang: %1$d diperbarui, %2$d ditambahkan, %3$d dicocokkan, %4$d perlu ditinjau; beberapa layer kini melewati tepi mesh masing-masing.</string>
-	<string name="notice_relink_outgrown">Art diikat ulang; beberapa layer kini melewati tepi mesh masing-masing.</string>
-	<string name="notice_match_outgrown">%1$d layer dicocokkan, %2$d dibiarkan untuk ditinjau; beberapa layer kini melewati tepi mesh masing-masing.</string>
-	<string name="notice_replace_outgrown">Artwork diganti: %1$d layer dimuat ulang berdasarkan pengenal layer, %2$d dicocokkan, %3$d dibiarkan untuk ditinjau; beberapa layer kini melewati tepi mesh masing-masing.</string>
+	<string name="notice_layers_past_mesh_edges">Beberapa layer kini melewati tepi mesh masing-masing.</string>
 	<plurals name="notice_watch_changed">
 		<item quantity="other">%1$d berkas artwork berubah di disk. Tekan Muat Ulang untuk menerapkan perubahan.</item>
 	</plurals>
@@ -793,6 +803,7 @@
 	<string name="notice_watch_missing">%1$s tidak lagi berada di lokasi tempat puppet membacanya.</string>
 	<string name="notice_reload_no_changes">Berkas artwork tidak berubah.</string>
 	<string name="notice_reload_no_files">Tidak ada berkas artwork yang dapat dibaca; tidak ada yang dimuat ulang.</string>
+	<string name="notice_relink_done">Art diikat ulang.</string>
 	<string name="notice_relink_pulled">Art diikat ulang dan dimuat ulang.</string>
 	<string name="notice_relink_binding_only">Art diikat ulang; artwork tidak dapat dibaca, sehingga art tidak berubah.</string>
 	<string name="notice_relink_pulled_from_document">Art diikat ulang; artwork tidak dapat dibaca, sehingga yang digunakan adalah salinan layer yang tersimpan di puppet.</string>
@@ -824,8 +835,11 @@
 	<plurals name="notice_edit_lattice_children_moved">
 		<item quantity="other">Lattice yang dibentuk ulang terlipat atau runtuh pada %1$d objek di bawahnya, sehingga art objek tersebut berpindah.</item>
 	</plurals>
-	<string name="notice_lattice_resampled">Lattice dibangun ulang dengan bentuk yang sangat mendekati aslinya, sehingga gerakannya mungkin sedikit berbeda. Periksa dan sesuaikan bila perlu.</string>
-	<string name="notice_lattice_resampled_children_moved">Lattice dibangun ulang dengan bentuk yang sangat mendekati aslinya, sehingga gerakannya mungkin sedikit berbeda. %1$d objek di bawahnya tidak dapat mempertahankan posisinya, sehingga art objek tersebut berpindah.</string>
+	<string name="notice_lattice_resampled">Lattice dibangun ulang dengan bentuk yang sangat mendekati aslinya, sehingga gerakannya mungkin sedikit berbeda.</string>
+	<string name="notice_lattice_resampled_check">Periksa dan sesuaikan bila perlu.</string>
+	<plurals name="notice_lattice_resampled_children_moved">
+		<item quantity="other">%1$d objek di bawahnya tidak dapat mempertahankan posisinya, sehingga art objek tersebut berpindah.</item>
+	</plurals>
 
 	<string name="cmd_mesh_proportional_toggle">Alihkan Pengeditan Proporsional</string>
 	<string name="cmd_mesh_proportional_falloff_smooth">Falloff Proporsional: Halus</string>

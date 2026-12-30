@@ -890,6 +890,8 @@
 	<string name="status_tris_selected">Tris: %1$d/%2$d</string>
 
 	<!-- Transient notices (EditorSession.emitNotice keys): brief feedback about a blocked action. -->
+	<!-- Joins a notice's two sentences.  Two counts never share a sentence, since a plural can agree with only one. -->
+	<string name="notice_two_sentences">%1$s  %2$s</string>
 	<string name="notice_transform_only_drawables">Only drawables, warp deformers, and bones can be transformed.  Parts are not yet supported.</string>
 	<string name="notice_mode_pose_needs_deformer">Pose mode needs a deformer to pose.</string>
 	<string name="notice_pose_no_bone">Select a bone to pose.</string>
@@ -1059,18 +1061,38 @@
 	<string name="history_mesh_connect">Connect Vertices</string>
 	<string name="history_mesh_generate_from_art">Generate Mesh from Art</string>
 	<string name="history_mesh_generate_quad">Generate Quad Mesh</string>
-	<!-- Generate Mesh from Art notices.  %1$d is the number of meshes generated, %2$d the number skipped. -->
+	<!-- Generate Mesh from Art notices.  The counted ones after notice_mesh_generated follow it as a second sentence. -->
 	<plurals name="notice_mesh_generated">
 		<item quantity="one">Generated %1$d mesh from art.</item>
 		<item quantity="other">Generated %1$d meshes from art.</item>
 	</plurals>
-	<string name="notice_mesh_generated_with_skips">Generated %1$d mesh(es) from art; %2$d skipped.</string>
-	<string name="notice_mesh_generated_coarser">Generated %1$d mesh(es) from art; %2$d built coarser than asked to stay within the vertex budget.</string>
-	<string name="notice_mesh_generated_refit">Generated %1$d mesh(es) from art; %2$d had to be redone with a higher vertex budget or with holes filled.</string>
-	<string name="notice_mesh_pinned_without_room">Generated %1$d mesh(es); %2$d skipped because pinned art has no room to grow.  Unpin the art or lower the margin.</string>
-	<string name="notice_mesh_over_budget">Generated %1$d mesh(es); %2$d skipped because they need more than 4096 vertices even with holes filled.  Raise the Alpha Threshold or lower the Minimum Outline Points.</string>
-	<string name="notice_mesh_glued_throughout">Generated %1$d mesh(es); %2$d skipped because most of their vertices are glued to other meshes, and regenerating would change how they follow them.</string>
-	<string name="notice_mesh_skinned">Generated %1$d mesh(es); %2$d skipped because they have bone weights, which a generated mesh would discard.</string>
+	<plurals name="notice_mesh_generated_with_skips">
+		<item quantity="one">%1$d was skipped.</item>
+		<item quantity="other">%1$d were skipped.</item>
+	</plurals>
+	<plurals name="notice_mesh_generated_coarser">
+		<item quantity="one">%1$d was built coarser than asked to stay within the vertex budget.</item>
+		<item quantity="other">%1$d were built coarser than asked to stay within the vertex budget.</item>
+	</plurals>
+	<plurals name="notice_mesh_generated_refit">
+		<item quantity="other">%1$d had to be redone with a higher vertex budget or with holes filled.</item>
+	</plurals>
+	<plurals name="notice_mesh_pinned_without_room">
+		<item quantity="one">%1$d was skipped because pinned art has no room to grow.  Unpin the art or lower the margin.</item>
+		<item quantity="other">%1$d were skipped because pinned art has no room to grow.  Unpin the art or lower the margin.</item>
+	</plurals>
+	<plurals name="notice_mesh_over_budget">
+		<item quantity="one">%1$d was skipped because it needs more than 4096 vertices even with holes filled.  Raise the Alpha Threshold or lower the Minimum Outline Points.</item>
+		<item quantity="other">%1$d were skipped because they need more than 4096 vertices even with holes filled.  Raise the Alpha Threshold or lower the Minimum Outline Points.</item>
+	</plurals>
+	<plurals name="notice_mesh_glued_throughout">
+		<item quantity="one">%1$d was skipped because most of its vertices are glued to other meshes, and regenerating would change how it follows them.</item>
+		<item quantity="other">%1$d were skipped because most of their vertices are glued to other meshes, and regenerating would change how they follow them.</item>
+	</plurals>
+	<plurals name="notice_mesh_skinned">
+		<item quantity="one">%1$d was skipped because it has bone weights, which a generated mesh would discard.</item>
+		<item quantity="other">%1$d were skipped because they have bone weights, which a generated mesh would discard.</item>
+	</plurals>
 	<string name="notice_mesh_none_generated">No mesh was generated.</string>
 	<string name="notice_mesh_pack_refused">Nothing was generated because the atlas has no room for the larger meshes.</string>
 	<string name="notice_mesh_superseded">The puppet changed while the meshes were being generated, so none were applied.</string>
@@ -1133,10 +1155,7 @@
 	<string name="notice_import_no_art_layers">The artwork has no layers with pixels to add.</string>
 	<string name="notice_reload_done">Artwork reloaded: %1$d updated, %2$d added, %3$d matched.</string>
 	<string name="notice_reload_notes">Artwork reloaded: %1$d updated, %2$d added, %3$d matched, %4$d to review.</string>
-	<string name="notice_reload_outgrown">Artwork reloaded: %1$d updated, %2$d added, %3$d matched, %4$d to review; some layers now reach past the edges of their meshes.</string>
-	<string name="notice_relink_outgrown">Art rebound; some layers now reach past the edges of their meshes.</string>
-	<string name="notice_match_outgrown">%1$d layer(s) matched, %2$d left for review; some layers now reach past the edges of their meshes.</string>
-	<string name="notice_replace_outgrown">Artwork replaced: %1$d layer(s) reloaded by key, %2$d matched, %3$d left for review; some layers now reach past the edges of their meshes.</string>
+	<string name="notice_layers_past_mesh_edges">Some layers now reach past the edges of their meshes.</string>
 	<plurals name="notice_watch_changed">
 		<item quantity="one">%1$d artwork file changed on disk.  Press Reload to take the changes.</item>
 		<item quantity="other">%1$d artwork files changed on disk.  Press Reload to take the changes.</item>
@@ -1148,6 +1167,7 @@
 	<string name="notice_watch_missing">%1$s is no longer where the puppet read it.</string>
 	<string name="notice_reload_no_changes">The artwork has not changed.</string>
 	<string name="notice_reload_no_files">No artwork file could be read; nothing was reloaded.</string>
+	<string name="notice_relink_done">Art rebound.</string>
 	<string name="notice_relink_pulled">Art rebound and reloaded.</string>
 	<string name="notice_relink_binding_only">Art rebound; its artwork could not be read, so the art did not change.</string>
 	<string name="notice_relink_pulled_from_document">Art rebound; its artwork could not be read, so the puppet's copy of the layer was used.</string>
@@ -1191,8 +1211,12 @@
 		<item quantity="one">The reshaped lattice folds or collapses at %1$d object under it, so its art has moved.</item>
 		<item quantity="other">The reshaped lattice folds or collapses at %1$d objects under it, so their art has moved.</item>
 	</plurals>
-	<string name="notice_lattice_resampled">The lattice was rebuilt as a close approximation, so its motion may differ slightly.  Check it and adjust if needed.</string>
-	<string name="notice_lattice_resampled_children_moved">The lattice was rebuilt as a close approximation, so its motion may differ slightly.  %1$d object(s) under it could not keep their place, so their art has moved.</string>
+	<string name="notice_lattice_resampled">The lattice was rebuilt as a close approximation, so its motion may differ slightly.</string>
+	<string name="notice_lattice_resampled_check">Check it and adjust if needed.</string>
+	<plurals name="notice_lattice_resampled_children_moved">
+		<item quantity="one">%1$d object under it could not keep its place, so its art has moved.</item>
+		<item quantity="other">%1$d objects under it could not keep their place, so their art has moved.</item>
+	</plurals>
 
 	<!-- Proportional editing (O): the toggle, the falloff curves, and the modal badge segment. -->
 	<string name="cmd_mesh_proportional_toggle">Toggle Proportional Editing</string>
@@ -1311,7 +1335,7 @@
 		<item quantity="one">%1$d selected object was skipped because it cannot take this relation.</item>
 		<item quantity="other">%1$d selected objects were skipped because they cannot take this relation.</item>
 	</plurals>
-	<!-- Copy and Paste.  %1$d is the number of objects, %2$d the number of clipping masks and weights left out. -->
+	<!-- Copy and Paste.  The notices from _without_links to _notes follow notice_clipboard_pasted as a second sentence.  A link is a clipping mask or a weight. -->
 	<plurals name="notice_clipboard_cut">
 		<item quantity="one">Cut %1$d object.</item>
 		<item quantity="other">Cut %1$d objects.</item>
@@ -1324,11 +1348,23 @@
 		<item quantity="one">Pasted %1$d object.</item>
 		<item quantity="other">Pasted %1$d objects.</item>
 	</plurals>
-	<string name="notice_clipboard_pasted_without_links">Pasted %1$d object(s).  %2$d link(s) to deleted objects could not be kept.  See the log.</string>
-	<string name="notice_clipboard_pasted_without_uncopied">Pasted %1$d object(s).  %2$d link(s) to objects that were not copied could not be kept.  See the log.</string>
-	<string name="notice_clipboard_pasted_too_large">Pasted %1$d object(s).  %2$d layer(s) are too large for an atlas page and were left unpacked.  See the log.</string>
-	<string name="notice_clipboard_pasted_notes">Pasted %1$d object(s) with %2$d note(s).  See the log.</string>
-	<!-- Copy and Paste of keys in the keyform sheet.  %1$d is the number of keys, %2$d the number left out.  A key pasted on two objects counts as two. -->
+	<plurals name="notice_clipboard_pasted_without_links">
+		<item quantity="one">%1$d link to a deleted object could not be kept.  See the log.</item>
+		<item quantity="other">%1$d links to deleted objects could not be kept.  See the log.</item>
+	</plurals>
+	<plurals name="notice_clipboard_pasted_without_uncopied">
+		<item quantity="one">%1$d link to an object that was not copied could not be kept.  See the log.</item>
+		<item quantity="other">%1$d links to objects that were not copied could not be kept.  See the log.</item>
+	</plurals>
+	<plurals name="notice_clipboard_pasted_too_large">
+		<item quantity="one">%1$d layer is too large for an atlas page and was left unpacked.  See the log.</item>
+		<item quantity="other">%1$d layers are too large for an atlas page and were left unpacked.  See the log.</item>
+	</plurals>
+	<plurals name="notice_clipboard_pasted_notes">
+		<item quantity="one">There is %1$d note in the log.</item>
+		<item quantity="other">There are %1$d notes in the log.</item>
+	</plurals>
+	<!-- Copy and Paste of keys in the keyform sheet.  A key pasted on two objects counts as two. -->
 	<plurals name="notice_clipboard_cut_keys">
 		<item quantity="one">Cut %1$d key.</item>
 		<item quantity="other">Cut %1$d keys.</item>
@@ -1341,8 +1377,12 @@
 		<item quantity="one">Pasted %1$d key.</item>
 		<item quantity="other">Pasted %1$d keys.</item>
 	</plurals>
-	<string name="notice_clipboard_pasted_keys_in_range">Pasted %1$d key(s).  %2$d would be outside the parameter's range.</string>
-	<string name="notice_clipboard_pasted_keys_that_fit">Pasted %1$d key(s), but %2$d could not be pasted.  See the log.</string>
+	<plurals name="notice_clipboard_pasted_keys_in_range">
+		<item quantity="other">%1$d would be outside the parameter's range.</item>
+	</plurals>
+	<plurals name="notice_clipboard_pasted_keys_that_fit">
+		<item quantity="other">%1$d could not be pasted.  See the log.</item>
+	</plurals>
 	<!-- Copy and Paste of a mesh's vertices in Edit mode. -->
 	<plurals name="notice_clipboard_copied_vertices">
 		<item quantity="one">Copied %1$d vertex.</item>
@@ -1352,8 +1392,14 @@
 		<item quantity="one">Pasted %1$d vertex.</item>
 		<item quantity="other">Pasted %1$d vertices.</item>
 	</plurals>
-	<string name="notice_clipboard_pasted_vertices_outside_art">Pasted %1$d vertices.  %2$d are outside this drawable's art.</string>
-	<string name="notice_clipboard_pasted_vertices_glue_off_faces">Pasted %1$d vertices.  %2$d vertices with a glue are no longer on a face.  See the log.</string>
+	<plurals name="notice_clipboard_pasted_vertices_outside_art">
+		<item quantity="one">%1$d is outside this drawable's art.</item>
+		<item quantity="other">%1$d are outside this drawable's art.</item>
+	</plurals>
+	<plurals name="notice_clipboard_pasted_vertices_glue_off_faces">
+		<item quantity="one">%1$d vertex with a glue is no longer on a face.  See the log.</item>
+		<item quantity="other">%1$d vertices with a glue are no longer on a face.  See the log.</item>
+	</plurals>
 	<string name="notice_clipboard_no_faces_to_paste_onto">Paste canceled because this mesh has no faces large enough to paste onto.</string>
 	<string name="notice_clipboard_vertices_not_drawn">This drawable is not drawn at the default pose, so its vertices cannot be copied or pasted.</string>
 	<!-- Pastes that take a moment: Art to pack, or a copy to read from the other window. -->

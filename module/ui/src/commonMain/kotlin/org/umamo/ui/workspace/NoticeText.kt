@@ -40,13 +40,13 @@ fun noticeText(messageKey: String, arguments: List<String> = emptyList()): Strin
 		"notice.connect.refused" -> stringResource(Res.string.notice_connect_refused)
 		"notice.rip.nothing" -> stringResource(Res.string.notice_rip_nothing)
 		"notice.mesh.generated" -> countedText(Res.plurals.notice_mesh_generated, arguments)
-		"notice.mesh.generatedWithSkips" -> stringResource(Res.string.notice_mesh_generated_with_skips, *countArguments(arguments, 2))
-		"notice.mesh.generatedCoarser" -> stringResource(Res.string.notice_mesh_generated_coarser, *countArguments(arguments, 2))
-		"notice.mesh.generatedRefit" -> stringResource(Res.string.notice_mesh_generated_refit, *countArguments(arguments, 2))
-		"notice.mesh.pinnedWithoutRoom" -> stringResource(Res.string.notice_mesh_pinned_without_room, *countArguments(arguments, 2))
-		"notice.mesh.overBudget" -> stringResource(Res.string.notice_mesh_over_budget, *countArguments(arguments, 2))
-		"notice.mesh.gluedThroughout" -> stringResource(Res.string.notice_mesh_glued_throughout, *countArguments(arguments, 2))
-		"notice.mesh.skinned" -> stringResource(Res.string.notice_mesh_skinned, *countArguments(arguments, 2))
+		"notice.mesh.generatedWithSkips" -> twoCountsText(Res.plurals.notice_mesh_generated, Res.plurals.notice_mesh_generated_with_skips, arguments)
+		"notice.mesh.generatedCoarser" -> twoCountsText(Res.plurals.notice_mesh_generated, Res.plurals.notice_mesh_generated_coarser, arguments)
+		"notice.mesh.generatedRefit" -> twoCountsText(Res.plurals.notice_mesh_generated, Res.plurals.notice_mesh_generated_refit, arguments)
+		"notice.mesh.pinnedWithoutRoom" -> twoCountsText(Res.plurals.notice_mesh_generated, Res.plurals.notice_mesh_pinned_without_room, arguments)
+		"notice.mesh.overBudget" -> twoCountsText(Res.plurals.notice_mesh_generated, Res.plurals.notice_mesh_over_budget, arguments)
+		"notice.mesh.gluedThroughout" -> twoCountsText(Res.plurals.notice_mesh_generated, Res.plurals.notice_mesh_glued_throughout, arguments)
+		"notice.mesh.skinned" -> twoCountsText(Res.plurals.notice_mesh_generated, Res.plurals.notice_mesh_skinned, arguments)
 		"notice.mesh.noneGenerated" -> stringResource(Res.string.notice_mesh_none_generated)
 		"notice.mesh.packRefused" -> stringResource(Res.string.notice_mesh_pack_refused)
 		"notice.mesh.superseded" -> stringResource(Res.string.notice_mesh_superseded)
@@ -80,8 +80,8 @@ fun noticeText(messageKey: String, arguments: List<String> = emptyList()): Strin
 		"notice.edit.warpHasNoLattice" -> stringResource(Res.string.notice_edit_warp_has_no_lattice)
 		"notice.edit.warpHiddenAtRest" -> stringResource(Res.string.notice_edit_warp_hidden_at_rest)
 		"notice.edit.latticeChildrenMoved" -> countedText(Res.plurals.notice_edit_lattice_children_moved, arguments)
-		"notice.lattice.resampled" -> stringResource(Res.string.notice_lattice_resampled)
-		"notice.lattice.resampledChildrenMoved" -> stringResource(Res.string.notice_lattice_resampled_children_moved, *countArguments(arguments, 1))
+		"notice.lattice.resampled" -> twoSentencesText(stringResource(Res.string.notice_lattice_resampled), stringResource(Res.string.notice_lattice_resampled_check))
+		"notice.lattice.resampledChildrenMoved" -> twoSentencesText(stringResource(Res.string.notice_lattice_resampled), countedText(Res.plurals.notice_lattice_resampled_children_moved, arguments))
 		"notice.display.partialSourceArtwork" -> stringResource(Res.string.notice_display_partial_source_artwork)
 		"notice.display.sourceArtworkUnavailable" -> stringResource(Res.string.notice_display_source_artwork_unavailable)
 		"notice.atlas.repacked" -> stringResource(Res.string.notice_atlas_repacked)
@@ -106,7 +106,7 @@ fun noticeText(messageKey: String, arguments: List<String> = emptyList()): Strin
 		"notice.import.noArtLayers" -> stringResource(Res.string.notice_import_no_art_layers)
 		"notice.reload.done" -> stringResource(Res.string.notice_reload_done, *countArguments(arguments, 3))
 		"notice.reload.notes" -> stringResource(Res.string.notice_reload_notes, *countArguments(arguments, 4))
-		"notice.reload.outgrown" -> stringResource(Res.string.notice_reload_outgrown, *countArguments(arguments, 4))
+		"notice.reload.outgrown" -> twoSentencesText(stringResource(Res.string.notice_reload_notes, *countArguments(arguments, 4)), stringResource(Res.string.notice_layers_past_mesh_edges))
 		"notice.watch.changed" -> countedText(Res.plurals.notice_watch_changed, arguments)
 		"notice.watch.staleAtOpen" -> countedText(Res.plurals.notice_watch_stale_at_open, arguments)
 		"notice.watch.missing" -> stringResource(Res.string.notice_watch_missing, arguments.firstOrNull().orEmpty())
@@ -115,14 +115,14 @@ fun noticeText(messageKey: String, arguments: List<String> = emptyList()): Strin
 		"notice.relink.pulled" -> stringResource(Res.string.notice_relink_pulled)
 		"notice.relink.bindingOnly" -> stringResource(Res.string.notice_relink_binding_only)
 		"notice.relink.pulledFromDocument" -> stringResource(Res.string.notice_relink_pulled_from_document)
-		"notice.relink.outgrown" -> stringResource(Res.string.notice_relink_outgrown)
+		"notice.relink.outgrown" -> twoSentencesText(stringResource(Res.string.notice_relink_done), stringResource(Res.string.notice_layers_past_mesh_edges))
 		"notice.match.done" -> countedText(Res.plurals.notice_match_done, arguments, 2)
-		"notice.match.outgrown" -> stringResource(Res.string.notice_match_outgrown, *countArguments(arguments, 2))
+		"notice.match.outgrown" -> twoSentencesText(countedText(Res.plurals.notice_match_done, arguments, 2), stringResource(Res.string.notice_layers_past_mesh_edges))
 		"notice.match.noFiles" -> stringResource(Res.string.notice_match_no_files)
 		"notice.match.nothing" -> stringResource(Res.string.notice_match_nothing)
 		"notice.match.noCandidates" -> stringResource(Res.string.notice_match_no_candidates)
 		"notice.replace.done" -> countedText(Res.plurals.notice_replace_done, arguments, 3)
-		"notice.replace.outgrown" -> stringResource(Res.string.notice_replace_outgrown, *countArguments(arguments, 3))
+		"notice.replace.outgrown" -> twoSentencesText(countedText(Res.plurals.notice_replace_done, arguments, 3), stringResource(Res.string.notice_layers_past_mesh_edges))
 		"notice.atlas.repackSuperseded" -> stringResource(Res.string.notice_atlas_repack_superseded)
 		"notice.atlas.repackUnchanged" -> stringResource(Res.string.notice_atlas_repack_unchanged)
 		"notice.proportional.on" -> stringResource(Res.string.notice_proportional_on)
@@ -139,19 +139,19 @@ fun noticeText(messageKey: String, arguments: List<String> = emptyList()): Strin
 		"notice.clipboard.cut" -> countedText(Res.plurals.notice_clipboard_cut, arguments)
 		"notice.clipboard.copied" -> countedText(Res.plurals.notice_clipboard_copied, arguments)
 		"notice.clipboard.pasted" -> countedText(Res.plurals.notice_clipboard_pasted, arguments)
-		"notice.clipboard.pastedWithoutLinks" -> stringResource(Res.string.notice_clipboard_pasted_without_links, *countArguments(arguments, 2))
-		"notice.clipboard.pastedWithoutUncopied" -> stringResource(Res.string.notice_clipboard_pasted_without_uncopied, *countArguments(arguments, 2))
-		"notice.clipboard.pastedTooLarge" -> stringResource(Res.string.notice_clipboard_pasted_too_large, *countArguments(arguments, 2))
-		"notice.clipboard.pastedNotes" -> stringResource(Res.string.notice_clipboard_pasted_notes, *countArguments(arguments, 2))
+		"notice.clipboard.pastedWithoutLinks" -> twoCountsText(Res.plurals.notice_clipboard_pasted, Res.plurals.notice_clipboard_pasted_without_links, arguments)
+		"notice.clipboard.pastedWithoutUncopied" -> twoCountsText(Res.plurals.notice_clipboard_pasted, Res.plurals.notice_clipboard_pasted_without_uncopied, arguments)
+		"notice.clipboard.pastedTooLarge" -> twoCountsText(Res.plurals.notice_clipboard_pasted, Res.plurals.notice_clipboard_pasted_too_large, arguments)
+		"notice.clipboard.pastedNotes" -> twoCountsText(Res.plurals.notice_clipboard_pasted, Res.plurals.notice_clipboard_pasted_notes, arguments)
 		"notice.clipboard.cutKeys" -> countedText(Res.plurals.notice_clipboard_cut_keys, arguments)
 		"notice.clipboard.copiedKeys" -> countedText(Res.plurals.notice_clipboard_copied_keys, arguments)
 		"notice.clipboard.pastedKeys" -> countedText(Res.plurals.notice_clipboard_pasted_keys, arguments)
-		"notice.clipboard.pastedKeysInRange" -> stringResource(Res.string.notice_clipboard_pasted_keys_in_range, *countArguments(arguments, 2))
-		"notice.clipboard.pastedKeysThatFit" -> stringResource(Res.string.notice_clipboard_pasted_keys_that_fit, *countArguments(arguments, 2))
+		"notice.clipboard.pastedKeysInRange" -> twoCountsText(Res.plurals.notice_clipboard_pasted_keys, Res.plurals.notice_clipboard_pasted_keys_in_range, arguments)
+		"notice.clipboard.pastedKeysThatFit" -> twoCountsText(Res.plurals.notice_clipboard_pasted_keys, Res.plurals.notice_clipboard_pasted_keys_that_fit, arguments)
 		"notice.clipboard.copiedVertices" -> countedText(Res.plurals.notice_clipboard_copied_vertices, arguments)
 		"notice.clipboard.pastedVertices" -> countedText(Res.plurals.notice_clipboard_pasted_vertices, arguments)
-		"notice.clipboard.pastedVerticesOutsideArt" -> stringResource(Res.string.notice_clipboard_pasted_vertices_outside_art, *countArguments(arguments, 2))
-		"notice.clipboard.pastedVerticesGlueOffFaces" -> stringResource(Res.string.notice_clipboard_pasted_vertices_glue_off_faces, *countArguments(arguments, 2))
+		"notice.clipboard.pastedVerticesOutsideArt" -> twoCountsText(Res.plurals.notice_clipboard_pasted_vertices, Res.plurals.notice_clipboard_pasted_vertices_outside_art, arguments)
+		"notice.clipboard.pastedVerticesGlueOffFaces" -> twoCountsText(Res.plurals.notice_clipboard_pasted_vertices, Res.plurals.notice_clipboard_pasted_vertices_glue_off_faces, arguments)
 		"notice.clipboard.noFacesToPasteOnto" -> stringResource(Res.string.notice_clipboard_no_faces_to_paste_onto)
 		"notice.clipboard.verticesNotDrawn" -> stringResource(Res.string.notice_clipboard_vertices_not_drawn)
 		"notice.clipboard.unreadableCopy" -> stringResource(Res.string.notice_clipboard_unreadable_copy)
@@ -178,6 +178,28 @@ private fun countedText(resource: PluralStringResource, arguments: List<String>,
 
 	return pluralStringResource(resource, counts.first(), *counts)
 }
+
+/**
+ * A message about two numbers of things, as two sentences so that each is in the form its own count needs.
+ *
+ * @param PluralStringResource first     The sentence about the notice's first count.
+ * @param PluralStringResource second    The sentence about its second count.
+ * @param List<String>         arguments The notice's arguments.
+ * @return String The localized message.
+ */
+@Composable
+private fun twoCountsText(first: PluralStringResource, second: PluralStringResource, arguments: List<String>): String =
+	twoSentencesText(countedText(first, arguments), countedText(second, arguments.drop(1)))
+
+/**
+ * Joins two localized sentences with the gap the UI language puts between sentences.
+ *
+ * @param String first  The first sentence.
+ * @param String second The sentence that follows it.
+ * @return String The joined message.
+ */
+@Composable
+private fun twoSentencesText(first: String, second: String): String = stringResource(Res.string.notice_two_sentences, first, second)
 
 /**
  * Returns the first [count] arguments as integers, defaulting missing or non-numeric entries to zero.

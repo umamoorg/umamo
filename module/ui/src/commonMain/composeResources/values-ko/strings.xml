@@ -626,6 +626,7 @@
 	<string name="status_verts_selected">정점 수: %1$d/%2$d</string>
 	<string name="status_tris">삼각면: %1$d</string>
 	<string name="status_tris_selected">삼각면: %1$d/%2$d</string>
+	<string name="notice_two_sentences">%1$s %2$s</string>
 	<string name="notice_transform_only_drawables">드로어블과 워프 디포머만 변형할 수 있습니다. 파트와 회전 디포머는 아직 지원되지 않습니다.</string>
 	<string name="notice_mode_pose_needs_deformer">포즈 모드를 사용하려면 포즈를 지정할 디포머가 필요합니다.</string>
 	<string name="notice_transform_deformed">메쉬가 변형된 상태에서는 변형할 수 없습니다. 먼저 모든 파라미터를 초기화해 주세요.</string>
@@ -695,12 +696,24 @@
 	<plurals name="notice_mesh_generated">
 		<item quantity="other">아트에서 메쉬 %1$d개를 생성했습니다.</item>
 	</plurals>
-	<string name="notice_mesh_generated_with_skips">아트에서 메쉬 %1$d개를 생성했으며, %2$d개는 건너뛰었습니다.</string>
-	<string name="notice_mesh_generated_coarser">아트에서 메쉬 %1$d개를 생성했으며, 그중 %2$d개는 정점 예산을 지키기 위해 요청한 것보다 낮은 밀도로 생성되었습니다.</string>
-	<string name="notice_mesh_generated_refit">아트에서 메쉬 %1$d개를 생성했으며, 그중 %2$d개는 정점 예산을 높이거나 구멍을 메워 다시 생성해야 했습니다.</string>
-	<string name="notice_mesh_pinned_without_room">메쉬 %1$d개를 생성했으며, %2$d개는 고정된 아트가 확장할 공간이 없어 건너뛰었습니다. 아트의 고정을 해제하거나 여백을 줄이세요.</string>
-	<string name="notice_mesh_over_budget">메쉬 %1$d개를 생성했으며, %2$d개는 구멍을 메워도 정점이 4096개를 넘게 필요해 건너뛰었습니다. 알파 임계값을 높이거나 최소 외곽선 점 수를 낮추세요.</string>
-	<string name="notice_mesh_glued_throughout">메쉬 %1$d개를 생성했으며, %2$d개는 정점 대부분이 다른 메쉬에 글루로 연결되어 있고 다시 생성하면 그 메쉬를 따라가는 방식이 바뀌므로 건너뛰었습니다.</string>
+	<plurals name="notice_mesh_generated_with_skips">
+		<item quantity="other">%1$d개는 건너뛰었습니다.</item>
+	</plurals>
+	<plurals name="notice_mesh_generated_coarser">
+		<item quantity="other">그중 %1$d개는 정점 예산을 지키기 위해 요청한 것보다 낮은 밀도로 생성되었습니다.</item>
+	</plurals>
+	<plurals name="notice_mesh_generated_refit">
+		<item quantity="other">그중 %1$d개는 정점 예산을 높이거나 구멍을 메워 다시 생성해야 했습니다.</item>
+	</plurals>
+	<plurals name="notice_mesh_pinned_without_room">
+		<item quantity="other">%1$d개는 고정된 아트가 확장할 공간이 없어 건너뛰었습니다. 아트의 고정을 해제하거나 여백을 줄이세요.</item>
+	</plurals>
+	<plurals name="notice_mesh_over_budget">
+		<item quantity="other">%1$d개는 구멍을 메워도 정점이 4096개를 넘게 필요해 건너뛰었습니다. 알파 임계값을 높이거나 최소 외곽선 점 수를 낮추세요.</item>
+	</plurals>
+	<plurals name="notice_mesh_glued_throughout">
+		<item quantity="other">%1$d개는 정점 대부분이 다른 메쉬에 글루로 연결되어 있고 다시 생성하면 그 메쉬를 따라가는 방식이 바뀌므로 건너뛰었습니다.</item>
+	</plurals>
 	<string name="notice_mesh_none_generated">생성된 메쉬가 없습니다.</string>
 	<string name="notice_mesh_pack_refused">생성하지 못했습니다: 아틀라스에 더 큰 메쉬를 담을 공간이 없습니다.</string>
 	<string name="notice_mesh_superseded">메쉬를 생성하는 동안 퍼펫이 변경되어 아무것도 적용하지 않았습니다.</string>
@@ -744,10 +757,7 @@
 	<string name="notice_import_no_art_layers">추가할 픽셀이 있는 레이어가 아트워크에 없습니다.</string>
 	<string name="notice_reload_done">아트워크를 다시 불러왔습니다: 갱신 %1$d개, 추가 %2$d개, 매칭 %3$d개.</string>
 	<string name="notice_reload_notes">아트워크를 다시 불러왔습니다: 갱신 %1$d개, 추가 %2$d개, 매칭 %3$d개, 검토 필요 %4$d개.</string>
-	<string name="notice_reload_outgrown">아트워크를 다시 불러왔습니다: 갱신 %1$d개, 추가 %2$d개, 매칭 %3$d개, 검토 필요 %4$d개. 일부 레이어가 이제 메쉬의 가장자리를 벗어납니다.</string>
-	<string name="notice_relink_outgrown">아트를 다시 바인드했으며, 일부 레이어가 이제 메쉬의 가장자리를 벗어납니다.</string>
-	<string name="notice_match_outgrown">레이어 %1$d개를 매칭했고 %2$d개는 검토 대상으로 남겼습니다. 일부 레이어가 이제 메쉬의 가장자리를 벗어납니다.</string>
-	<string name="notice_replace_outgrown">아트워크를 교체했습니다: 키로 다시 불러온 레이어 %1$d개, 매칭 %2$d개, 검토 대상 %3$d개. 일부 레이어가 이제 메쉬의 가장자리를 벗어납니다.</string>
+	<string name="notice_layers_past_mesh_edges">일부 레이어가 이제 메쉬의 가장자리를 벗어납니다.</string>
 	<plurals name="notice_watch_changed">
 		<item quantity="other">디스크에서 아트워크 파일 %1$d개가 변경되었습니다. 변경 사항을 적용하려면 다시 불러오기를 누르세요.</item>
 	</plurals>
@@ -757,6 +767,7 @@
 	<string name="notice_watch_missing">%1$s은(는) 퍼펫이 읽었던 위치에 더 이상 없습니다.</string>
 	<string name="notice_reload_no_changes">아트워크 파일이 변경되지 않았습니다.</string>
 	<string name="notice_reload_no_files">읽을 수 있는 아트워크 파일이 없어 아무것도 다시 불러오지 않았습니다.</string>
+	<string name="notice_relink_done">아트를 다시 바인드했습니다.</string>
 	<string name="notice_relink_pulled">아트를 다시 바인드하고 다시 불러왔습니다.</string>
 	<string name="notice_relink_binding_only">아트를 다시 바인드했지만 해당 아트워크를 읽을 수 없어 아트는 변경되지 않았습니다.</string>
 	<string name="notice_relink_pulled_from_document">아트를 다시 바인드했지만 해당 아트워크를 읽을 수 없어 퍼펫에 있는 레이어 사본을 사용했습니다.</string>
@@ -788,8 +799,11 @@
 	<plurals name="notice_edit_lattice_children_moved">
 		<item quantity="other">모양을 바꾼 래티스가 그 아래의 오브젝트 %1$d개에서 접히거나 무너져, 해당 아트가 이동했습니다.</item>
 	</plurals>
-	<string name="notice_lattice_resampled">래티스를 근사치로 다시 구성했으므로 움직임이 약간 다를 수 있습니다. 확인한 뒤 필요하면 조정하세요.</string>
-	<string name="notice_lattice_resampled_children_moved">래티스를 근사치로 다시 구성했으므로 움직임이 약간 다를 수 있습니다. 그 아래의 오브젝트 %1$d개는 제 위치를 유지하지 못해 해당 아트가 이동했습니다.</string>
+	<string name="notice_lattice_resampled">래티스를 근사치로 다시 구성했으므로 움직임이 약간 다를 수 있습니다.</string>
+	<string name="notice_lattice_resampled_check">확인한 뒤 필요하면 조정하세요.</string>
+	<plurals name="notice_lattice_resampled_children_moved">
+		<item quantity="other">그 아래의 오브젝트 %1$d개는 제 위치를 유지하지 못해 해당 아트가 이동했습니다.</item>
+	</plurals>
 	<string name="cmd_mesh_proportional_toggle">비례 편집 켜기/끄기 전환</string>
 	<string name="cmd_mesh_proportional_falloff_smooth">비례 편집 감쇠: 부드럽게</string>
 	<string name="cmd_mesh_proportional_falloff_sphere">비례 편집 감쇠: 구체</string>
