@@ -583,7 +583,7 @@
 	<string name="outliner_menu_visibility">표시/숨기기 전환</string>
 	<string name="outliner_menu_selectable">선택 가능/불가능 전환</string>
 	<string name="outliner_menu_rename">이름 변경</string>
-	<string name="outliner_menu_delete">삭제</string>
+	<string name="cmd_object_delete">삭제</string>
 	<string name="outliner_menu_delete_hierarchy">계층 삭제</string>
 	<string name="status_parts">파트: %1$d</string>
 	<string name="status_drawables">드로어블: %1$d</string>

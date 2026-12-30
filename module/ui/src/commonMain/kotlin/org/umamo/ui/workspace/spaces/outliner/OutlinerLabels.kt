@@ -17,7 +17,6 @@ import org.umamo.ui.resources.*
  * @param String visibility      The menu entry that flips a row's visibility, and the eye's accessible name.
  * @param String selectable      The menu entry that flips a row's selectability, and the pointer's accessible name.
  * @param String rename          The menu entry that opens a row's inline rename.
- * @param String delete          The menu entry that deletes a row; a part keeps its contents.
  * @param String deleteHierarchy The menu entry that deletes a part with its whole subtree.
  */
 @Immutable
@@ -30,7 +29,6 @@ internal data class OutlinerLabels(
 	val visibility: String,
 	val selectable: String,
 	val rename: String,
-	val delete: String,
 	val deleteHierarchy: String,
 )
 
@@ -50,6 +48,5 @@ internal fun outlinerLabels(): OutlinerLabels =
 		visibility = stringResource(Res.string.outliner_menu_visibility),
 		selectable = stringResource(Res.string.outliner_menu_selectable),
 		rename = stringResource(Res.string.outliner_menu_rename),
-		delete = stringResource(Res.string.outliner_menu_delete),
 		deleteHierarchy = stringResource(Res.string.outliner_menu_delete_hierarchy),
 	)

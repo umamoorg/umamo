@@ -613,7 +613,7 @@
 	<string name="outliner_menu_visibility">Changer la Visibilité</string>
 	<string name="outliner_menu_selectable">Changer la Sélectionnabilité</string>
 	<string name="outliner_menu_rename">Renommer</string>
-	<string name="outliner_menu_delete">Supprimer</string>
+	<string name="cmd_object_delete">Supprimer</string>
 	<string name="outliner_menu_delete_hierarchy">Supprimer la Hiérarchie</string>
 
 	<string name="status_parts">Parties : %1$d</string>

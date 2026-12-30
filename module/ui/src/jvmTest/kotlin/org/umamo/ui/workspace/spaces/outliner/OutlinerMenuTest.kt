@@ -202,9 +202,9 @@ class OutlinerMenuTest {
 			assertTrue(harness.outlinerViewState.expanded.isEmpty(), "nothing was folded")
 		}
 
-	/** The clipboard and Delete show their shortcuts only on the row a press of them would act on. */
+	/** The clipboard and Delete show their shortcuts on every row, whatever is selected. */
 	@Test
-	fun aShortcutShowsOnlyWhereItDoesTheSame() =
+	fun theShortcutsShowOnEveryRow() =
 		runComposeUiTest {
 			val harness = mountOutliner(chords = mapOf("primary+KeyC" to "edit.copy", "KeyX" to "object.delete"))
 			val copyChord = formatAccelerator(parseKeyChord("primary+KeyC")!!)
@@ -220,24 +220,35 @@ class OutlinerMenuTest {
 				shown
 			}
 
-			assertEquals(emptyList(), shortcutsOn(OutlinerNames.LOOSE), "nothing is selected")
+			for (selection in listOf(Selection(), Selection(setOf(loose), loose), Selection(setOf(head), head), Selection(setOf(loose, head), head))) {
+				harness.session.setSelection(selection)
+				waitForIdle()
 
-			harness.session.setSelection(Selection(setOf(loose), loose))
-			waitForIdle()
-			assertEquals(listOf(copyChord, deleteChord), shortcutsOn(OutlinerNames.LOOSE))
-			assertEquals(emptyList(), shortcutsOn(OutlinerNames.HEAD), "the row is not the selection")
-
-			harness.session.setSelection(Selection(setOf(head), head))
-			waitForIdle()
-			assertEquals(listOf(copyChord), shortcutsOn(OutlinerNames.HEAD), "the shortcut deletes no part")
-
-			// Paste goes beside the active object, so its shortcut is not the entry's on another selected row.
-			harness.session.setSelection(Selection(setOf(loose, SelectionTarget.Deformer(OutlinerIds.rootWarp)), SelectionTarget.Deformer(OutlinerIds.rootWarp)))
-			waitForIdle()
-			assertEquals(listOf(deleteChord), shortcutsOn(OutlinerNames.LOOSE))
+				assertEquals(listOf(copyChord, deleteChord), shortcutsOn(OutlinerNames.LOOSE), "a drawable's row with $selection")
+				assertEquals(listOf(copyChord, deleteChord), shortcutsOn(OutlinerNames.HEAD), "a part's row with $selection")
+			}
 		}
 
-	/** The Delete that stands for the shortcut deletes the selection. */
+	/** Delete works on a row in Edit mode, where the chord deletes no object. */
+	@Test
+	fun deleteDeletesTheRowInEditMode() =
+		runComposeUiTest {
+			val harness = mountOutliner(model = withAMeshOnTheEye(), chords = mapOf("KeyX" to "object.delete"))
+			val eye = SelectionTarget.Drawable(OutlinerIds.eye)
+			harness.session.setSelection(Selection(setOf(eye), eye))
+			harness.session.setMode(EditorMode.Edit)
+			waitForIdle()
+			assertEquals(EditorMode.Edit, harness.session.mode.value)
+			assertFalse(assertNotNull(harness.registry["object.delete"]).isAvailable())
+
+			secondaryClickAt(rowBox(OutlinerNames.LOOSE).center)
+			assertTrue(popupShows(formatAccelerator(parseKeyChord("KeyX")!!)))
+			clickMenuEntry(harness.text.outlinerDelete)
+
+			assertTrue(harness.session.model.value.drawables.none { drawable -> drawable.id == OutlinerIds.loose })
+		}
+
+	/** Delete on a selected row deletes it, as one step. */
 	@Test
 	fun deleteOnTheSelectedRowDeletesIt() =
 		runComposeUiTest {

@@ -23,7 +23,7 @@ private val FOLD_ROWS = listOf(CommandMenuRow.Single("outliner.expandHierarchy")
 /** The rows that add a deformer over what the menu acts on. */
 private val ADD_ROWS = listOf(CommandMenuRow.Single("deformer.addBone"), CommandMenuRow.Single("deformer.addWarp"))
 
-/** The Delete row that deletes the selection, with the chord that does the same. */
+/** The row that deletes what the menu acts on, leaving what was under it. */
 private val DELETE_ROWS = listOf(CommandMenuRow.Single("object.delete"))
 
 /**
@@ -33,7 +33,7 @@ private val DELETE_ROWS = listOf(CommandMenuRow.Single("object.delete"))
  * @property Function clipboard Builds Cut, Copy, and Paste.
  * @property Function folds     Builds Expand Hierarchy and Collapse Hierarchy.
  * @property Function adds      Builds Add Bone and Add Warp Deformer.
- * @property Function delete    Builds the Delete that acts on the selection.
+ * @property Function delete    Builds Delete.
  */
 @Immutable
 internal class OutlinerCommandMenus(
@@ -72,11 +72,7 @@ internal fun outlinerMenuObjects(target: SelectionTarget, selection: Selection):
  * Builds context-menu entries for an outliner row.  Called when the menu opens so mode and
  * command availability reflect live state.
  *
- * An entry shows its command's shortcut only where the shortcut would do what the entry does: a chord acts on the
- * selection, and the menu may be open on a row outside it.
- *
  * @param Selection            objects            Entities targeted by the menu.
- * @param Selection            selection          The session's selection, which a chord would act on.
  * @param String               areaId             The outliner's area, which the fold entries act in.
  * @param OutlinerLabels       labels             Pre-resolved outliner labels.
  * @param CommandRegistry      commands           Registry for Select Hierarchy.
@@ -85,12 +81,11 @@ internal fun outlinerMenuObjects(target: SelectionTarget, selection: Selection):
  * @param Function             onToggleVisibility Toggles visibility.
  * @param Function             onToggleSelectable Toggles selectability.
  * @param Function             onStartRename      Starts inline rename on the row.
- * @param Function             onRequestDelete    Requests deletion (`true` deletes part subtrees).
+ * @param Function             onDeleteHierarchy  Deletes the entities with everything under the parts among them.
  * @return List Menu entries.
  */
 internal fun outlinerRowMenuItems(
 	objects: Selection,
-	selection: Selection,
 	areaId: String,
 	labels: OutlinerLabels,
 	commands: CommandRegistry,
@@ -99,13 +94,10 @@ internal fun outlinerRowMenuItems(
 	onToggleVisibility: () -> Unit,
 	onToggleSelectable: () -> Unit,
 	onStartRename: () -> Unit,
-	onRequestDelete: (cascade: Boolean) -> Unit,
+	onDeleteHierarchy: () -> Unit,
 ): List<MenuItem> =
 	buildList {
-		// Run with no argument, a command acts on the selection and its entry shows its chord.
-		val argument = objects.takeUnless { it == selection }
-		val holdsPart = objects.targets.any { target -> target is SelectionTarget.Part }
-		val clipboardRows = if (inObjectMode) commandMenus.clipboard(argument) else emptyList()
+		val clipboardRows = if (inObjectMode) commandMenus.clipboard(objects) else emptyList()
 
 		if (clipboardRows.isNotEmpty()) {
 			addAll(clipboardRows)
@@ -122,21 +114,15 @@ internal fun outlinerRowMenuItems(
 
 		if (inObjectMode) {
 			add(MenuItem.Separator)
-			addAll(commandMenus.adds(argument))
+			addAll(commandMenus.adds(objects))
 		}
 
 		add(MenuItem.Separator)
 
-		// Delete removes only the selected items (reparenting a part's children); Delete Hierarchy removes part subtrees.
-		// The object.delete command leaves parts alone, so it stands in for the entry only when there are none.  Which
-		// object is active makes no difference to a delete.
-		if (inObjectMode && !holdsPart && objects.targets == selection.targets) {
-			addAll(commandMenus.delete(null))
-		} else {
-			add(MenuItem.Action(labels.delete, onSelect = { onRequestDelete(false) }))
-		}
+		// Delete removes only the objects themselves (reparenting a part's children); Delete Hierarchy removes part subtrees.
+		addAll(commandMenus.delete(objects))
 
-		if (holdsPart) {
-			add(MenuItem.Action(labels.deleteHierarchy, onSelect = { onRequestDelete(true) }))
+		if (objects.targets.any { target -> target is SelectionTarget.Part }) {
+			add(MenuItem.Action(labels.deleteHierarchy, onSelect = onDeleteHierarchy))
 		}
 	}

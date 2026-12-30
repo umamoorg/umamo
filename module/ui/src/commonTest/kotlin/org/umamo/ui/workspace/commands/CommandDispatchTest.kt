@@ -896,6 +896,28 @@ class CommandDispatchTest {
 		assertEquals(bone.id, deformersAlone.model.value.deformers.first { deformer -> deformer.id == warp.id }.parent)
 	}
 
+	/** Given the objects of a list row, Delete takes those in any mode and ungroups a part, whatever is selected. */
+	@Test
+	fun deleteTakesTheObjectsItIsGiven() {
+		val session = session(EditorMode.Object)
+		val delete = structureCommands(session, routing(HoveredSurface(viewportArea, SpaceKind.Viewport2D))).first { command -> command.id == "object.delete" }
+		val art = SelectionTarget.Drawable(DrawableId("a"))
+		val warp = SelectionTarget.Deformer(DeformerId("w"))
+		session.setSelection(Selection(setOf(art), art))
+		session.setMode(EditorMode.Edit)
+		assertEquals(EditorMode.Edit, session.mode.value)
+		val stepsBefore = session.historyView.value.steps.size
+
+		assertFalse(delete.isAvailable(), "the chord deletes no object in Edit mode")
+		assertFalse(delete.isAvailable(Selection()), "there is nothing to delete")
+		assertTrue(delete.isAvailable(Selection(setOf(warp), warp)))
+		delete.handler.run(Selection(setOf(warp), warp))
+
+		assertTrue(session.model.value.deformers.isEmpty())
+		assertEquals(listOf(DrawableId("a")), session.model.value.drawables.map { drawable -> drawable.id }, "the selection is left alone")
+		assertEquals(stepsBefore + 1, session.historyView.value.steps.size, "one step")
+	}
+
 	/** Set Parent, Clear Parent, and Delete track Object-mode selection state. */
 	@Test
 	fun theStructureCommandsFollowTheObjectSelection() {

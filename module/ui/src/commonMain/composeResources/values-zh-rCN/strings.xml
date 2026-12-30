@@ -479,7 +479,7 @@
 	<string name="outliner_menu_visibility">切换显示/隐藏</string>
 	<string name="outliner_menu_selectable">切换锁定/解锁</string>
 	<string name="outliner_menu_rename">重命名</string>
-	<string name="outliner_menu_delete">删除</string>
+	<string name="cmd_object_delete">删除</string>
 	<string name="outliner_menu_delete_hierarchy">删除层级结构</string>
 
 	<!-- Inspector model summary (a basic read-only view until per-entity selection lands). -->

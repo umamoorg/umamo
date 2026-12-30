@@ -28,7 +28,6 @@ class OutlinerMenusTest {
 			visibility = "Toggle Visibility",
 			selectable = "Toggle Selectability",
 			rename = "Rename",
-			delete = "Delete",
 			deleteHierarchy = "Delete Hierarchy",
 		)
 	private val part = SelectionTarget.Part(PartId("head"))
@@ -44,7 +43,7 @@ class OutlinerMenusTest {
 			clipboard = { argument -> listOf(entry("Copy", "copy", argument)) },
 			folds = { argument -> listOf(entry("Expand Hierarchy", "expand", argument), entry("Collapse Hierarchy", "collapse", argument)) },
 			adds = { argument -> listOf(entry("Add Bone", "addBone", argument), entry("Add Warp Deformer", "addWarp", argument)) },
-			delete = { argument -> listOf(entry("Delete", "deleteSelection", argument)) },
+			delete = { argument -> listOf(entry("Delete", "delete", argument)) },
 		)
 
 	private fun entry(label: String, call: String, argument: Any?): MenuItem = MenuItem.Action(label, onSelect = { calls += "$call:$argument" })
@@ -54,11 +53,9 @@ class OutlinerMenusTest {
 		registry: CommandRegistry = CommandRegistry(),
 		inObjectMode: Boolean = true,
 		objects: Selection = Selection(setOf(target), target),
-		selection: Selection = Selection(),
 	): List<MenuItem> =
 		outlinerRowMenuItems(
 			objects,
-			selection,
 			areaId = "outliner-1",
 			labels,
 			registry,
@@ -67,7 +64,7 @@ class OutlinerMenusTest {
 			onToggleVisibility = { calls += "visibility" },
 			onToggleSelectable = { calls += "selectable" },
 			onStartRename = { calls += "rename" },
-			onRequestDelete = { cascade -> calls += "delete:$cascade" },
+			onDeleteHierarchy = { calls += "deleteHierarchy" },
 		)
 
 	/**
@@ -115,20 +112,15 @@ class OutlinerMenusTest {
 		)
 	}
 
-	/** The registry's entries are handed what the menu acts on, or nothing when that is the selection their chords act on. */
+	/** The registry's entries are handed what the menu acts on. */
 	@Test
-	fun theRegistryEntriesAreGivenTheObjectsUnlessTheyAreTheSelection() {
+	fun theRegistryEntriesAreGivenTheObjects() {
 		val objects = Selection(setOf(part, drawable), part)
-		val run = { selection: Selection ->
-			calls.clear()
-			listOf("Copy", "Add Bone", "Add Warp Deformer").forEach { label -> actionOf(itemsFor(part, objects = objects, selection = selection), label).onSelect() }
+		val items = itemsFor(part, objects = objects)
 
-			calls.toList()
-		}
+		listOf("Copy", "Add Bone", "Add Warp Deformer", "Delete").forEach { label -> actionOf(items, label).onSelect() }
 
-		assertEquals(listOf("copy:$objects", "addBone:$objects", "addWarp:$objects"), run(Selection()))
-		assertEquals(listOf("copy:$objects", "addBone:$objects", "addWarp:$objects"), run(objects.copy(active = drawable)), "a chord would act beside the other object")
-		assertEquals(listOf("copy:null", "addBone:null", "addWarp:null"), run(objects))
+		assertEquals(listOf("copy:$objects", "addBone:$objects", "addWarp:$objects", "delete:$objects"), calls)
 	}
 
 	/** The fold entries name the area and the row of every object. */
@@ -137,24 +129,6 @@ class OutlinerMenusTest {
 		actionOf(itemsFor(part, objects = Selection(setOf(part, deformer), part)), "Collapse Hierarchy").onSelect()
 
 		assertEquals(listOf("collapse:${OutlinerFoldRequest("outliner-1", setOf("part:head", "deformer:warp"))}"), calls)
-	}
-
-	/** Delete is the delete command's own entry only for the selection, in Object mode, with no part in it. */
-	@Test
-	fun deleteIsTheCommandsOnlyWhereItsChordDoesTheSame() {
-		val both = Selection(setOf(drawable, deformer), deformer)
-		val withPart = Selection(setOf(drawable, part), drawable)
-		val deleted = { items: List<MenuItem> ->
-			calls.clear()
-			actionOf(items, "Delete").onSelect()
-
-			calls.single()
-		}
-
-		assertEquals("deleteSelection:null", deleted(itemsFor(drawable, objects = both.copy(active = drawable), selection = both)))
-		assertEquals("delete:false", deleted(itemsFor(drawable, selection = both)), "one row of several")
-		assertEquals("delete:false", deleted(itemsFor(drawable, objects = withPart, selection = withPart)), "a part is among them")
-		assertEquals("delete:false", deleted(itemsFor(drawable, objects = both, selection = both, inObjectMode = false)))
 	}
 
 	/** Selected rows act on the full selection with the clicked row active; unselected rows act alone. */
@@ -212,9 +186,8 @@ class OutlinerMenusTest {
 		actionOf(items, "Toggle Visibility").onSelect()
 		actionOf(items, "Toggle Selectability").onSelect()
 		actionOf(items, "Rename").onSelect()
-		actionOf(items, "Delete").onSelect()
 		actionOf(items, "Delete Hierarchy").onSelect()
 
-		assertEquals(listOf("visibility", "selectable", "rename", "delete:false", "delete:true"), calls)
+		assertEquals(listOf("visibility", "selectable", "rename", "deleteHierarchy"), calls)
 	}
 }

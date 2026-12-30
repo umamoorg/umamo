@@ -197,12 +197,10 @@ internal fun OutlinerRowView(
 		// Built on open so mode, availability, and selection reflect live state.
 		ContextMenuArea(
 			itemsOnOpen = {
-				val selection = session?.selection?.value ?: Selection()
-				val objects = outlinerMenuObjects(target, selection)
+				val objects = outlinerMenuObjects(target, session?.selection?.value ?: Selection())
 
 				outlinerRowMenuItems(
 					objects,
-					selection,
 					areaId,
 					labels,
 					commands,
@@ -213,7 +211,7 @@ internal fun OutlinerRowView(
 					onToggleSelectable = { session?.toggleSelectable(target, objects.targets) },
 					onStartRename = startRename,
 					// Undo handles accidental deletes, so delete applies without a confirmation dialog.
-					onRequestDelete = { cascade -> session?.deleteTargetsKeepingRest(objects.targets, cascade) },
+					onDeleteHierarchy = { session?.deleteTargetsKeepingRest(objects.targets, cascade = true) },
 				)
 			},
 			onOpenChange = { open -> menuOpen = open },

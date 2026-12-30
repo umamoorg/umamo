@@ -970,7 +970,7 @@ internal fun ComposeUiTest.mountParametersPanel(harness: ParametersPanelHarness)
 				toggleVisibility = stringResource(Res.string.outliner_menu_visibility),
 				toggleSelectable = stringResource(Res.string.outliner_menu_selectable),
 				outlinerRename = stringResource(Res.string.outliner_menu_rename),
-				outlinerDelete = stringResource(Res.string.outliner_menu_delete),
+				outlinerDelete = stringResource(Res.string.cmd_object_delete),
 				deleteHierarchy = stringResource(Res.string.outliner_menu_delete_hierarchy),
 				outlinerAddBone = stringResource(Res.string.cmd_deformer_add_bone),
 				outlinerAddWarp = stringResource(Res.string.cmd_deformer_add_warp),

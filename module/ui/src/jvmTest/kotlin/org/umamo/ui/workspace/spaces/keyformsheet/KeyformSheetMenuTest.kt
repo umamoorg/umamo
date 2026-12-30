@@ -6,6 +6,8 @@ import org.umamo.edit.Selection
 import org.umamo.edit.SelectionTarget
 import org.umamo.edit.TrackKeyRef
 import org.umamo.edit.change.ParameterChange
+import org.umamo.ui.action.formatAccelerator
+import org.umamo.ui.action.parseKeyChord
 import org.umamo.ui.model.clipboard.ClipboardContent
 import org.umamo.ui.workspace.spaces.parameters.PanelIds
 import org.umamo.ui.workspace.spaces.parameters.ParametersPanelHarness
@@ -157,6 +159,25 @@ class KeyformSheetMenuTest {
 			clickMenuEntry(harness.text.paste)
 			assertEquals(listOf(0f, 5f, 8f), geometryKeysOf(harness, PanelIds.drawable, PanelIds.bodyX))
 			assertEquals(setOf(TrackKeyRef(PanelIds.bodyX, SheetRows.GEOMETRY, 2)), harness.session.keySelection.value)
+		}
+
+	/** The clipboard rows show their shortcuts on every mark, selected or not. */
+	@Test
+	fun theClipboardShortcutsShowOnEveryMark() =
+		runComposeUiTest {
+			val harness = mountSheet(listOf(PanelIds.bodyX), chords = mapOf("primary+KeyC" to "edit.copy"))
+			val copyChord = formatAccelerator(parseKeyChord("primary+KeyC")!!)
+			runOnIdle { harness.session.setKeySelection(setOf(TrackKeyRef(PanelIds.bodyX, SheetRows.GEOMETRY, 1), TrackKeyRef(PanelIds.bodyX, SheetRows.OPACITY, 1))) }
+
+			for (value in listOf(0f, -5f)) {
+				secondaryClickAt(lanePoint(harness, SheetRows.GEOMETRY, PanelIds.bodyX, value))
+				assertTrue(popupShows(copyChord), "the key at $value")
+				clickMenuEntry(harness.text.copy)
+			}
+
+			clickAt(chevronPoint(harness, SheetRows.DRAWABLE))
+			secondaryClickAt(lanePoint(harness, SheetRows.DRAWABLE, PanelIds.bodyX, 5f))
+			assertTrue(popupShows(copyChord), "a summary mark")
 		}
 
 	/** A folded group's summary mark copies every key it stands for. */

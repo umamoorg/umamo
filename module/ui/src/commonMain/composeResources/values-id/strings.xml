@@ -611,7 +611,7 @@
 	<string name="outliner_menu_visibility">Alihkan Visibilitas</string>
 	<string name="outliner_menu_selectable">Alihkan Keterpilihan</string>
 	<string name="outliner_menu_rename">Ganti Nama</string>
-	<string name="outliner_menu_delete">Hapus</string>
+	<string name="cmd_object_delete">Hapus</string>
 	<string name="outliner_menu_delete_hierarchy">Hapus Hierarki</string>
 
 	<string name="status_parts">Bagian: %1$d</string>

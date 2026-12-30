@@ -827,7 +827,6 @@
 	<string name="outliner_menu_visibility">Toggle Visibility</string>
 	<string name="outliner_menu_selectable">Toggle Selectability</string>
 	<string name="outliner_menu_rename">Rename</string>
-	<string name="outliner_menu_delete">Delete</string>
 	<string name="outliner_menu_delete_hierarchy">Delete Hierarchy</string>
 
 	<!-- Inspector puppet summary (a basic read-only view until per-entity selection lands). -->
