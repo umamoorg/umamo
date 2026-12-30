@@ -68,13 +68,8 @@ private class PressRecorder {
 }
 
 /**
- * The operation strip stops the pointer from reaching the work surface under it, the empty indent beside its
- * rows included, and lets it through again while one of its area's gestures owns the pointer.
- *
- * A press is claimed among siblings by the first one with a pointer node under the pointer, so a strip with no
- * pointer node of its own would hand a click on its empty body to the surface beneath, where an Object-mode
- * click deselects and the history step it pushes takes the strip away.  These cases mount the real host over a
- * recording surface after a Size edit registered its Scale.
+ * Tests that the operation strip blocks pointer presses from reaching the work surface beneath it
+ * (including empty row indent) and passes them through while a gesture owned by its area holds the pointer.
  */
 @OptIn(ExperimentalTestApi::class)
 class OperationStripPointerTest {

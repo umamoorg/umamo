@@ -50,10 +50,8 @@ internal fun assertRegionsCurrent(store: HalfEdgeTriangulation) {
 }
 
 /**
- * Asserts what every refinement result must hold: a constrained Delaunay triangulation over its
- * points, the input points first and unchanged, every added point a Float value, no added point closer
- * than the separation to a vertex it joins, no limit hit unless expected, and every triangle left below
- * the target given up on.
+ * Asserts the postconditions of a refinement result: constrained Delaunay validity, unchanged input
+ * points, Float-exact added points, minimum separation, and consistent statistics.
  *
  * @param DoubleArray          input        The input points.
  * @param RefinedTriangulation result       The result.

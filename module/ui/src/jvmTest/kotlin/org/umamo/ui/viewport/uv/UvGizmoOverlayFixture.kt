@@ -46,19 +46,13 @@ import org.umamo.ui.workspace.spaces.uv.UvRadiusSurfaceKey
 import org.umamo.ui.workspace.spaces.uv.rememberUvProportionalRadius
 
 /*
- * The UV editor's gizmo overlays, with the Zoom Region overlay above them, mounted the way UvEditorSpace
- * mounts them, twice: two areas side by side over ONE session and ONE render-sync handle, so a case can
- * check that a gesture belongs to the area it started in.  The render sync is the recording stand-in,
- * which never renders, and each area shows the rig's page or its source layer through the rig's frames
- * and cameras.  Density is one, so a dp is a pixel and the rig's screen coordinates are the pointer
- * coordinates the input helpers take (gizmo/GizmoPointerInputHelpers.kt).
+ * Mounts the UV editor's gizmo overlays and Zoom Region overlay twice side by side over one session and
+ * one recording render-sync handle, so tests can verify per-area gesture isolation.  Density is 1 so dp
+ * matches px.
  *
- * The shown geometry follows the session's COMMITTED model.  The real host follows the render sync's
- * preview too, so a second area moves with a drag in the first; that costs the host a recomposition per
- * drive by design, and leaving it out here is what lets a case pin what the overlays themselves recompose.
- *
- * Pointer moves stay well inside an area and never cross into the other: a modal overlay drives on Exit
- * as well as Move, and a move within WRAP_MARGIN_PX of an edge would warp the real cursor.
+ * Shown geometry follows the session's committed model only (unlike the live host, which also follows
+ * render-sync previews), so tests can isolate overlay recompositions.  Keep pointer moves away from area
+ * edges: modal overlays drive on Exit, and moves within WRAP_MARGIN_PX would warp the real cursor.
  */
 
 /** The rig's source layer as an area shows it: the quad alone, since only the quad is bound to it. */

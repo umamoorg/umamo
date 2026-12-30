@@ -42,12 +42,9 @@ import kotlin.test.assertSame
 import kotlin.test.assertTrue
 
 /**
- * Pins Add Warp Deformer: the warp is born around the selection's world box plus a margin, with one keyform,
- * under the selection's nearest common ancestor, named "Warp" (suffixed when taken); the wrapped items - the outermost
- * selected drawables and deformers, a part standing for its subtree's drawables - rest where they rested with their
- * keyed motion; under a keyed warp it is born as fine as that warp; the commit is one step that selects the new warp,
- * and the strip reruns it with other cells, margin, and mapping; a target without bilinear warps offers no mapping
- * choice; and only Object mode creates.
+ * Verifies Add Warp Deformer: bounds with margin, common ancestor placement, naming, wrapping
+ * drawables, deformers, and parts in place, parent-density sizing under keyed warps, undo and strip
+ * rerun, target-dependent bilinear option, and Object-mode-only gating.
  */
 class WarpCreationTest {
 	private val parameterId = ParameterId("P")

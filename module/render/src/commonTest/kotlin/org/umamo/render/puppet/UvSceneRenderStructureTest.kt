@@ -49,10 +49,8 @@ import kotlin.test.assertSame
 import kotlin.test.assertTrue
 
 /**
- * Pins what a UV area's scene render records: the pass it opens, the draws in it, and the resources it
- * touches.  A UV scene draws the grid and the shown surface (an atlas page or a layer image) in one pass,
- * then any placement preview's scrims and crops, and, when the area's content carries a mesh overlay, the
- * overlay last in that same pass, from positions uploaded into the area's own store rather than captured.
+ * Verifies recorded passes, draw order, and resource lifetimes for UV area scene rendering (grid, page
+ * or layer surface, placement preview, and direct mesh overlays).
  */
 class UvSceneRenderStructureTest {
 	private val viewportSize = 64

@@ -19,11 +19,9 @@ import org.umamo.ui.resources.*
 import org.umamo.ui.transform.WorldAxis
 
 /**
- * The joined X / Z pair over a world position (Position X / Position Z unless the caller names the point, as a
- * bone's Head and Tail do), each shown measured from the world axes as every shown coordinate is.  A typed,
- * stepped, or scrubbed value reaches the caller as world space on the axis edited alone: the other axis's world
- * value passes through untouched, since converting it out and back can land one float step off and move a point on
- * an axis nobody edited.
+ * Joined X / Z fields for a world position, displayed relative to the model's world origin.
+ *
+ * Reports only the edited axis so the other axis stays free of float round-trip drift.
  *
  * @param PuppetModel     puppet        The model whose world origin the fields measure from.
  * @param Float           worldX        The position's world x.
@@ -31,16 +29,13 @@ import org.umamo.ui.transform.WorldAxis
  * @param StringResource  xDescription  What the X field measures, for its tooltip.
  * @param StringResource  zDescription  What the Z field measures, for its tooltip.
  * @param Boolean         enabled       Whether the fields accept input; disabled, they only show the position.
- * @param Function        onCommit      Called with the axis edited and its new world value: a typed value, a chevron step,
- *   or a scrub's release.
- * @param Function?       onPreview     Called with the axis and its world value on each frame of a scrub, or null when a
- *   scrub commits as it goes.
- * @param Function?       onScrubCancel Called when a scrub is cancelled, or null with nothing to put back.
- * @param List            extraRows     Rows joined to the pair's stack below the Z field, each given its position in the run (the
- *   median's Depth); none by default.
+ * @param Function        onCommit      Called with the edited axis and its new world value.
+ * @param Function?       onPreview     Called with the axis and its world value on each scrub frame, or null.
+ * @param Function?       onScrubCancel Called when a scrub is cancelled, or null.
+ * @param List            extraRows     Extra rows appended to the stack below the Z field.
  * @param StringResource  xLabel        The X field's label.
  * @param StringResource  zLabel        The Z field's label.
- * @param KeyedFieldState keyState      The keyed state both fields wear, for a position a key stores; none by default.
+ * @param KeyedFieldState keyState      The keyed state both fields wear.
  */
 @Composable
 internal fun WorldPositionFields(

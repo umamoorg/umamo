@@ -4,8 +4,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 
 /**
- * The presets' stored keys: each key finds its own preset again, the keys are distinct, and an unknown
- * or missing key falls back to the default.
+ * Verifies preset key uniqueness, round-tripping, and fallback to the default preset.
  */
 class ArtMeshPresetTest {
 	@Test

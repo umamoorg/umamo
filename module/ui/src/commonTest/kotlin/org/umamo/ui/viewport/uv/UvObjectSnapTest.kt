@@ -17,9 +17,8 @@ import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 
 /**
- * The UV editor's Shift+S snaps in Object mode ([handleUvObjectSnapRequest]): they move and read placed art
- * tiles by their origin, the footprint center a placement drag turns them about.  Expected origins come from
- * the same footprint lookup the handler uses, so each case pins where an origin lands, not the rig's numbers.
+ * Tests Object-mode UV snaps ([handleUvObjectSnapRequest]) over placed tiles, measuring each tile by its
+ * footprint center.  Expected origins come from the same footprint lookup as the handler.
  */
 class UvObjectSnapTest {
 	/** Cursor to Selected puts the UV cursor on the selected tile's origin. */
@@ -33,7 +32,7 @@ class UvObjectSnapTest {
 			assertPoint(originOf(session, UV_RIG_QUAD_TILE), cursorDisplayOf(session), "the cursor sits on the origin")
 		}
 
-	/** Selection to Cursor lands the tile's origin on the cursor, moving the page position by the flipped delta, as one undo step. */
+	/** Moves the tile origin to the cursor, flipping the vertical delta into page coordinates, in one undo step. */
 	@Test
 	fun selectionToCursorLandsTheOriginOnTheCursor() =
 		runTest {
@@ -56,7 +55,7 @@ class UvObjectSnapTest {
 			assertEquals(before, uvRigPlacementOf(session, UV_RIG_QUAD_TILE), "which one undo takes back")
 		}
 
-	/** Cursor to Selected then Selection to Cursor moves nothing: both read the same origin. */
+	/** Cursor to Selected followed by Selection to Cursor leaves the tile unmoved. */
 	@Test
 	fun cursorToSelectedThenSelectionToCursorMovesNothing() =
 		runTest {
@@ -116,7 +115,7 @@ class UvObjectSnapTest {
 			assertEquals(137f, after.positionY)
 		}
 
-	/** Pinned art does not move: a move answers with the drag's notice, while Cursor to Selected still reads it. */
+	/** Refuses to move pinned art with a notice, while still allowing Cursor to Selected to read its origin. */
 	@Test
 	fun pinnedArtAnswersWithTheNoticeButStillAnchorsTheCursor() =
 		runTest {
@@ -133,7 +132,7 @@ class UvObjectSnapTest {
 			assertPoint(originOf(session, UV_RIG_QUAD_TILE), cursorDisplayOf(session), "the pinned tile still anchors the cursor")
 		}
 
-	/** With nothing selected, a move answers that there is no placed art. */
+	/** Reports no placed art when the selection is empty. */
 	@Test
 	fun anEmptySelectionAnswersNoPlacedArt() =
 		runTest {
@@ -144,7 +143,7 @@ class UvObjectSnapTest {
 			assertEquals("notice.uv.placement.noPlacedArt", session.notice.value?.messageKey)
 		}
 
-	/** Over a source layer the selection snaps answer that they need the page view, while the cursor-only snaps still run. */
+	/** Reports page-view-only for selection snaps over a source layer while allowing cursor-only snaps. */
 	@Test
 	fun overALayerOnlyTheCursorSnapsRun() =
 		runTest {
@@ -176,7 +175,7 @@ class UvObjectSnapTest {
 	/**
 	 * An Object-mode session over the placed rig.
 	 *
-	 * @param List selected The drawables to select.
+	 * @param List<DrawableId> selected The drawables to select.
 	 * @return EditorSession The session.
 	 */
 	private fun placedSession(selected: List<DrawableId> = listOf(UV_RIG_QUAD)): EditorSession = uvObjectSession(selected, uvRigPlacedModel())
@@ -218,9 +217,9 @@ class UvObjectSnapTest {
 	/**
 	 * Asserts two display points agree within the float tolerance.
 	 *
-	 * @param Pair   expected The expected point.
-	 * @param Pair   actual   The actual point.
-	 * @param String message  What the point is.
+	 * @param Pair<Float, Float> expected The expected point.
+	 * @param Pair<Float, Float> actual   The actual point.
+	 * @param String             message  What the point is.
 	 */
 	private fun assertPoint(expected: Pair<Float, Float>, actual: Pair<Float, Float>, message: String) {
 		assertEquals(expected.first, actual.first, TOLERANCE, "$message (x)")

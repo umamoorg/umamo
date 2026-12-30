@@ -7,14 +7,8 @@ import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 
 /**
- * Records where the pointer last was over this node into [pointer], in the node's local pixels: a viewport
- * host's own record of its area's pointer.  The pointer-addressed keymap requests (Select Linked, Alt+Q,
- * Rip) read it rather than an overlay's, because the overlays that would otherwise know do not mount in the
- * very states those requests still have to answer in.
- *
- * Watch-only: it observes the Initial pass without consuming, so the record is current whichever descendant
- * owns the gesture, and the navigation loop and the overlays still see every event.  With several pointers
- * down it follows the event's first change, the one the overlay and navigation loops act on.
+ * Records the pointer's last local pixel position into [pointer] using a non-consuming Initial-pass observer.
+ * Kept on the viewport host so pointer-addressed requests work even when overlays are unmounted.
  *
  * @param String               areaId  The hosting area.
  * @param MutableState<Offset> pointer The record to write.

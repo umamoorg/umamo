@@ -7,9 +7,8 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 
 /**
- * Which notice a generation reports: the skips a rigger can act on lead, then drawables glue holds
- * throughout, then drawables with bone weights, then any other skip, and a run that needed a raised budget
- * or filled holes says so.
+ * Verifies [generateMeshNoticeOf] priority order: actionable skips first, then glued-throughout,
+ * then skinned, then other skips; and notices for raised budget or filled holes.
  */
 class GenerateMeshNoticeTest {
 	@Test

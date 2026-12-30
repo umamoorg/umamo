@@ -17,8 +17,8 @@ import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 /**
- * The MOC3 export's 16-bit triangle indices: a mesh of 65536 vertices still writes its top index,
- * and one more vertex leaves the mesh out with a notice instead of wrapping its indices.
+ * Verifies MOC3's 16-bit triangle index limit: 65536 vertices export cleanly, and 65537 omit the
+ * mesh with an export notice.
  */
 class Moc3IndexWidthTest {
 	@Test

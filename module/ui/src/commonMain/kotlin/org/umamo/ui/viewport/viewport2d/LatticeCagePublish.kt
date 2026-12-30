@@ -42,16 +42,8 @@ import org.umamo.ui.viewport.gizmo.overlaySelectModeOf
 import org.umamo.ui.viewport.gizmo.reusedOverlay
 
 /*
- * The 2D viewport's lattice cage: the cage of each warp an Edit or Pose session shapes, drawn from positions of its
- * own - the lattice as the shown pose draws it with the pending lattices in place (at rest in Edit mode), or the points
- * a rest drag has moved, since shaping a rest lattice moves the cage and never the art.  A posed drag hands over its
- * pending forms instead, and every posed warp is evaluated through them, so a child warp's cage follows a moved parent
- * as its art does.  The flags come from the same derive as a mesh's cage (gizmo/EditMeshOverlayProducer.kt), so a
- * lattice lights up by the rules a click selects by, and a warp holding an unkeyed Pose-mode shape is marked pending.
- * The parts of a deep lattice that face away from the viewer carry the back-facing bit, read off the depth the
- * lattice shows (a drag's, at rest), and each area's frame decides whether they dim.
- * A cell is a quad: it fills as its two triangles, and its one face dot sits on an anchor vertex appended past the
- * lattice's own points, at the cell's center.
+ * Publishes the 2D viewport's Edit/Pose lattice cage overlay from either evaluated warp lattices or an
+ * active drag preview, appending one center anchor per quad cell for its face dot.
  */
 
 /**
@@ -74,10 +66,8 @@ internal class CageDragPreview(
 )
 
 /**
- * Turns a lattice session's state into the renderer's direct cage, keeping everything it can from one call to the
- * next: a lattice's topology, triangles, and dot anchors live as long as its grid size, its flags as long as its
- * selected set (by identity), active element, and select mode, its rest positions as long as their values, and the
- * whole value as long as every entry and position array - the renderer uploads only what changed by identity.
+ * Builds and caches the direct Edit/Pose lattice cage overlay so the renderer uploads only what changed by
+ * identity.
  *
  * Not thread-safe: one sequential derive owns it.
  */
@@ -133,10 +123,7 @@ internal class LatticeCageProducer {
 	private var lastCage: DirectMeshOverlay? = null
 
 	/**
-	 * The cage for one state, the previous instance when nothing it shows changed: in a mode that edits elements,
-	 * every lattice of the session in the session's order, each at the points a rest drag holds for it, or else as
-	 * [pose] draws it with [pending] - and a posed drag's forms - standing in for grid blends; null in Object mode, or
-	 * when the session shapes no lattice the pose draws.
+	 * Produces the lattice cage for the given state, reusing the previous instance when nothing changed.
 	 *
 	 * @param EditorMode              mode      The editor mode.
 	 * @param MeshSelection           selection The selection to show.
@@ -298,9 +285,7 @@ internal class LatticeCageProducer {
 	}
 
 	/**
-	 * A lattice's cage positions as [source]'s pose draws it with its lattices standing in for grid blends (at rest in
-	 * Edit mode), kept while the source is the same and while the values are, so a commit or a pose change that leaves
-	 * the lattice where it was re-uploads nothing.
+	 * Returns a lattice's evaluated cage positions, keeping cached arrays across depth-only changes.
 	 *
 	 * @param DeformerId                deformerId The warp.
 	 * @param EvaluationSource          source     The model, pose, and lattices to read it off.
@@ -351,9 +336,7 @@ internal class LatticeCageProducer {
 }
 
 /**
- * Publishes the cage of the session's lattices, or of its bones, to [service] for as long as it runs, whenever the
- * derived value changes by identity, so a commit that leaves every lattice and bone where it was publishes nothing.
- * A session edits one kind of owner, so at most one of the two cages exists at a time.
+ * Publishes the session's lattice cage (or bone cage) to [service] whenever the derived instance changes.
  *
  * @param PuppetViewportService         service   The render service to publish to.
  * @param EditorSession                 session   The session to derive from.

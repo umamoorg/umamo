@@ -7,9 +7,8 @@ import kotlin.math.floor
 import kotlin.math.sqrt
 
 /*
- * The points inside the art: inner rings a margin in from its edge, and a hexagonal lattice filling
- * the rest.  Neither carries any coverage duty - the outline does - so they only need to sit inside
- * the art and keep their distance from the outline, from each other, and from pins.
+ * Interior point generation: inner rings inset from the art edge and a hexagonal lattice filling the
+ * remaining interior, kept clear of the outline, each other, and pins.
  */
 
 /** sqrt(3) / 2: a hexagonal lattice's row height per unit spacing. */
@@ -22,13 +21,8 @@ private const val MINIMUM_STRETCH_POINTS: Int = 2
 private const val MINIMUM_INNER_RING_POINTS: Int = 3
 
 /**
- * Samples the inner rings at the interior spacing, refined from the traced ring wherever a chord
- * would cut across a notch, and clear of the pins.
- *
- * Only a ring with room for the spacing is kept ([hasRoomForSpacing]): where the art is barely wider
- * than twice the inner margin, the inner contour breaks into tiny loops or a thin sliver of a loop, and
- * forcing points onto those packs them into near-degenerate triangles, so such a stretch is meshed from
- * its outline alone.
+ * Samples inner rings at [spacing], keeping only rings with room for the spacing
+ * ([hasRoomForSpacing]), refined against notches, and cleared of pins.
  *
  * @param List<DoubleArray> denseRings  The field's contours at minus the inner margin.
  * @param AlphaField        field       The field.
@@ -156,10 +150,8 @@ internal class InnerPolyline(val points: DoubleArray, val closed: Boolean) {
 }
 
 /**
- * Takes the inner rings out of the strands: a ring with no point in a strand stays whole; one that
- * reaches into a strand loses the points there and is handed over as the open stretches between,
- * each at least two points long.  A strand's rungs and centerline already span it, so an inner ring's
- * points inside one would only crowd them.
+ * Cuts inner rings around strand regions, keeping untouched rings closed and splitting crossed ones
+ * into open stretches of at least two points.
  *
  * @param List<DoubleArray> rings   The inner rings' points.
  * @param StrandPlacement   strands Where the strands lie.

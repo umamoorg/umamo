@@ -35,8 +35,7 @@ internal sealed interface OwnerWorldGeometry {
 	fun frozen(): OwnerWorldGeometry
 
 	/**
-	 * The owner as a whole-object transform's capture source: every vertex covered, over a topology that connects
-	 * nothing - an object transform pivots whole objects and takes no proportional halo, so connectivity is unused.
+	 * Exposes this owner as a whole-object capture source with all vertices covered and no topology edges.
 	 *
 	 * @return ModalCaptureSource The source.
 	 */
@@ -44,9 +43,8 @@ internal sealed interface OwnerWorldGeometry {
 }
 
 /**
- * One warp's lattice captured at a stage: Where that pose draws its points, in its parent's space and in world space,
- * with the mapping between them.  The arrays are the bake's own copies, so a gesture transforms them without freezing
- * them first.
+ * One warp's lattice captured at a stage.  The arrays are the bake's own copies, so gestures can transform them
+ * without freezing first.
  *
  * @property DeformerId  deformerId The warp.
  * @property WarpLattice lattice    Its lattice at the stage's pose.
@@ -109,8 +107,8 @@ internal fun captureLatticeWorlds(
 }
 
 /**
- * One bone captured at a stage: its head and its tail where that pose draws them, the two points Edit mode moves.
- * The array is the capture's own, so a gesture transforms it without freezing it first.
+ * One bone captured at a stage (head and tail).  The array is its own copy, so gestures can transform it
+ * without freezing first.
  *
  * @property DeformerId boneId The bone.
  * @property BonePose   pose   The bone at the stage's pose.

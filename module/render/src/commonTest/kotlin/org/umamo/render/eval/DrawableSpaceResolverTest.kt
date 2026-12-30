@@ -27,8 +27,8 @@ import kotlin.test.assertNull
 import kotlin.test.assertSame
 
 /**
- * Pins the batch resolver against the per-drawable functions it must agree with, and the one thing
- * that makes it worth having: siblings under one deformer share a single baked world.
+ * Verifies that [DrawableSpaceResolver] matches the per-drawable helpers and shares baked deformer worlds
+ * across siblings.
  */
 class DrawableSpaceResolverTest {
 	private val blendParameter = ParameterId("A")

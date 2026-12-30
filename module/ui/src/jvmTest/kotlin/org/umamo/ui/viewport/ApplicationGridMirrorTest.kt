@@ -9,9 +9,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 
 /**
- * The mirror keeps an area's overlay state told what the application's grid is, from the settings alone - no
- * render service stands behind it - so the readers that resolve the area's grid through the state see the
- * setting on a platform with no renderer too.
+ * Tests that [ApplicationGridMirror] keeps [ViewportOverlayState.applicationGrid] synced with settings.
  */
 @OptIn(ExperimentalTestApi::class)
 class ApplicationGridMirrorTest {

@@ -8,29 +8,17 @@ import kotlin.math.floor
 import kotlin.math.sqrt
 
 /*
- * Delaunay refinement for a minimum angle, Ruppert's algorithm with Üngör's off-centers, Shewchuk's
- * diametral lenses, and Miller, Pav, and Walkington's rule for small input angles.
+ * Delaunay refinement for a minimum angle (Ruppert with off-centers, diametral lenses, and
+ * power-of-two shells at sharp corners).
  *
- * Bad triangles are fixed worst first.  A bad triangle's new vertex goes on the perpendicular bisector
- * of its shortest edge, at the off-center (a little nearer than where that edge would see the target
- * angle) or the circumcenter when that is nearer still.  The vertex is refused, and the triangle waits, when a
- * segment hides it from the triangle or it would sit inside a segment's lens: that segment is split
- * first.  Segments are split only on such demand, never just because a vertex sits near them, so a
- * mesh that is already good gains nothing.
+ * Bad triangles are fixed worst first by inserting a point on the shortest edge's bisector at the
+ * off-center, or the circumcenter when nearer.  If a segment hides the candidate or its lens contains
+ * it, that segment splits instead (midpoint, or power-of-two shell around a single sharp corner under
+ * 60 degrees).  Angles fixed by two constraints and matching-shell triangles are skipped.
  *
- * A segment splits at its midpoint, or - when exactly one end is a sharp corner, where two constraints
- * meet under 60 degrees - on the power-of-two shell around that corner nearest its middle, so every
- * segment around a corner splits at the same radii.  A triangle whose small angle lies between two
- * constraints cannot be helped, and neither can one whose short edge joins two shell points the same
- * distance from a shared corner; both are given up on rather than refined forever.
- *
- * With a guide, refinement runs within the part of the cap the guide does not claim - all of it when
- * nothing strays from the guide to begin with - and then the guide goes in (see GuideInsertion) with
- * nothing after it: what the guide holds stands, and a triangle it leaves below the target counts among
- * those refinement could not help.
- *
- * Work lists hold vertex pairs and triples, never slots: a slot means nothing after a flip.  A queued
- * triangle that no longer exists is skipped when it comes up.
+ * When a guide is present, angle refinement runs first within the cap left after the guide's share
+ * (when the guide initially strays), followed by [GuideInsertion].  Work lists store vertex pairs and
+ * triples, never half-edge slots.
  */
 
 /**
@@ -132,12 +120,8 @@ internal class QualityRefiner(
 			return finish()
 		}
 
-		// Refinement first, within the part of the cap the guide does not claim, then the guide with
-		// everything left: refining after it would grade down around every vertex and crease it keeps -
-		// the old mesh's own narrow triangles - and its flips would undo what it holds.  The guide claims
-		// its share only when the triangulation strays from it to begin with; one with nothing to hold
-		// (an unrigged mesh's guide is affine) leaves refinement the whole cap.  One insertion answers
-		// both: it scores the guide again when it runs.
+		// Refine first (leaving the guide's share when it initially strays), then insert the guide;
+		// refining after would grade around and flip away the guide's creases.
 		val insertion = GuideInsertion(store, steiner, guide, options.guideTolerance, separationSquared, options.boundarySplitCheck, afterEachStep)
 
 		if (insertion.strays()) {

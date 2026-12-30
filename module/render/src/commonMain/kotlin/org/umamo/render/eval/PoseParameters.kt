@@ -6,14 +6,10 @@ import org.umamo.runtime.model.ParameterId
 import org.umamo.runtime.model.PuppetModel
 
 /**
- * The two parameter lookups a pose evaluation reads, built once per evaluation: a parameter's value at the
- * pose, and its default.  The value is the pose's, else the parameter's default, resolved through
- * `wrapOrClamp`, so a value outside the range clamps or wraps as the axis says; else zero for a parameter
- * the rig does not define.  Blend shapes measure their deltas from the defaults, so every bake of the
- * deformer cascade takes both lookups from here; a bake handed the pose as its defaults would measure them
- * from the pose and place the rig somewhere the renderer does not draw it.
+ * Parameter lookups for one pose evaluation: resolved pose values (via `wrapOrClamp`) and raw
+ * defaults (the neutral pose blend shapes measure deltas from).
  *
- * @param List<Parameter> definitions The rig's parameters, whose defaults fill what the pose leaves out.
+ * @param List<Parameter> definitions The rig's parameters.
  * @param Map             pose        Parameter id -> value (partial; the rest default).
  */
 internal class PoseParameters(definitions: List<Parameter>, pose: Map<ParameterId, Float>) {

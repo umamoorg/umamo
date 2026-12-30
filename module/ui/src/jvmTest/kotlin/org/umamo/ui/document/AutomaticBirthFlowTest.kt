@@ -43,10 +43,8 @@ import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 
 /**
- * The Automatic birth mode driven the way the shell drives it, over in-memory art: an add births every
- * layer a mesh that covers its art through the pack, an adjustment that moves the art places the same
- * meshes again from the request's cache and keeps the mode, a raised Alpha Threshold row meshes the art
- * tighter, a reload births the layers a file gained, and the parallel births equal the sequential ones.
+ * Tests Automatic birth mode over in-memory art: initial add, offset adjustments reusing cached births,
+ * alpha-threshold remeshing, reload of added layers, and parallel vs. sequential parity.
  */
 class AutomaticBirthFlowTest {
 	private val automatic = SourceArtImportOptions(alphaThreshold = 1, birthMeshMargin = 2, birthMesh = BirthMeshMode.Automatic(ArtMeshPreset.Standard.settings))

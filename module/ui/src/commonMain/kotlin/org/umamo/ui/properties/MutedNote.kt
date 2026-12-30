@@ -8,8 +8,7 @@ import org.umamo.ui.theme.LocalUmamoColors
 import org.umamo.ui.theme.LocalUmamoTypography
 
 /**
- * A muted one-line note standing in for rows that have nothing to show: a transform the item has none of at
- * the shown pose, a sidebar panel with nothing selected, or a tool with no settings yet.
+ * A muted one-line placeholder note for empty property rows or panels.
  *
  * @param StringResource note The note.
  */

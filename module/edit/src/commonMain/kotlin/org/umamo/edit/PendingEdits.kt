@@ -24,14 +24,12 @@ import org.umamo.runtime.model.channelTrackOf
 import org.umamo.runtime.model.deformerChain
 
 /*
- * The rules a session's pending edits follow - the unkeyed channel values and the Pose-mode lattices and pivots that
- * stand in for what a key would capture.  Each rule is written once here, so the viewport, the keyform sheet, the
- * Properties panel, and the capture read them alike.
+ * Shared rules for a session's pending edits (unkeyed channel values and Pose-mode deformer forms),
+ * used by the viewport, keyform sheet, Properties panel, and capture alike.
  */
 
 /**
- * What this mode shows of a session's pending edits: none while it pins the pose at rest, since each was made for
- * the rig's pose, which the mode does not show; all of them otherwise.
+ * Returns [pending] when the mode allows posed edits, or an empty map when [pinsPose] is true.
  *
  * @param Map<Key, Value> pending The pending edits.
  * @return Map<Key, Value> The edits shown.
@@ -47,13 +45,11 @@ fun <Key, Value> EditorMode.shownPending(pending: Map<Key, Value>): Map<Key, Val
 fun EditorMode.shownPending(pending: DeformerFormOverrides): DeformerFormOverrides = if (pinsPose) DeformerFormOverrides.Empty else pending
 
 /**
- * Whether one of these unkeyed forms sits on [deformerId] or on a deformer above it.  What is under such a deformer
- * is posed though every parameter is at its default: the form exists at this pose alone, so a whole-object write
- * through it would land somewhere no key describes.
+ * Whether any unkeyed form in this bundle sits on [deformerId] or one of its ancestors.
  *
  * @param PuppetModel model      The model.
- * @param DeformerId? deformerId The deformer an item sits under, or null for one under none.
- * @return Boolean True when a form poses what is under [deformerId].
+ * @param DeformerId? deformerId The deformer an item sits under, or null.
+ * @return Boolean True when a pending form poses what is under [deformerId].
  */
 fun DeformerFormOverrides.posesUnder(model: PuppetModel, deformerId: DeformerId?): Boolean {
 	if (deformerId == null || isEmpty) {
@@ -79,16 +75,14 @@ internal fun Deformer.Warp.gridLatticeAt(valueOf: (ParameterId) -> Float): WarpL
 }
 
 /**
- * The entries of [forms] that change what their deformer shows at [pose]: each that differs from the pending form
- * [held] has for the deformer, or with none held from the blend of the deformer's own keys there.  A gesture that ends
- * where it began hands back forms holding what was already shown, and holding one would mark a deformer posed that
- * nothing moved.  Forms are compared number by number: two forms holding one shape are still two forms.
+ * Filters [forms] to entries that differ numerically from [held] (or from the deformer's blended
+ * grid form at [pose] when none is held).
  *
- * @param DeformerFormOverrides forms The forms a finished edit hands over.
- * @param DeformerFormOverrides held  The pending forms before the edit.
+ * @param DeformerFormOverrides forms Forms produced by a finished edit.
+ * @param DeformerFormOverrides held  Pending forms before the edit.
  * @param PuppetModel           model The rig the forms were made on.
  * @param Pose                  pose  The pose they were made at.
- * @return DeformerFormOverrides The forms that pose something; [forms] itself when every one does.
+ * @return DeformerFormOverrides Entries that change the shown deformer form; [forms] when all do.
  */
 internal fun formsThatPose(forms: DeformerFormOverrides, held: DeformerFormOverrides, model: PuppetModel, pose: Pose): DeformerFormOverrides {
 	if (forms.isEmpty) {
@@ -119,10 +113,7 @@ val EditorSession.shownPendingChannelEdits: Flow<Map<KeyableTarget, ChannelValue
 	get() = combine(mode, pendingChannelEdits) { editorMode, pending -> editorMode.shownPending(pending) }
 
 /**
- * The tracks holding an edit a key at the pose would store: each typed value's channel track and the geometry track
- * of each deformer posed in Pose mode, a warp's lattice or a bone's pivot.  The one rule for "this track holds an
- * edit" - a key aimed anywhere on such a track keys the edit at the pose, and the keyform sheet marks it there, so
- * the mark and the key always agree.
+ * Returns the tracks holding a pending edit (channel tracks and posed deformer geometry tracks).
  *
  * @param PuppetModel                      model    The rig the edits were made on.
  * @param Map<KeyableTarget, ChannelValue> channels The pending channel values.
@@ -142,15 +133,13 @@ val EditorSession.shownHeldTracks: Flow<Set<KeyformTrackRef>>
 	get() = combine(model, shownPendingChannelEdits, shownPendingDeformerForms) { puppet, channels, forms -> heldTracks(puppet, channels, forms) }
 
 /**
- * The entries of [pending] a step from [before] to [after] at an unmoved pose keeps: each whose deformer [after] still
- * holds as the same kind, with the same geometry forms and the same parent.  A pending form is a parent-space form
- * taken against the deformer's own forms at the pose, so a write that replaces those forms (an Object move, an Edit
- * reshape, a key) or re-parents the deformer leaves it describing something that is no longer there.
+ * Keeps only pending entries whose deformer retains the same kind, geometry grid instance, and
+ * parent across a model step from [before] to [after].
  *
- * @param DeformerFormOverrides pending The pending forms before the step.
- * @param PuppetModel           before  The model before the step.
- * @param PuppetModel           after   The model after the step.
- * @return DeformerFormOverrides The entries the step keeps; [pending] itself when it keeps them all.
+ * @param DeformerFormOverrides pending Pending forms before the step.
+ * @param PuppetModel           before  Model before the step.
+ * @param PuppetModel           after   Model after the step.
+ * @return DeformerFormOverrides Kept entries; [pending] itself when all are kept.
  */
 internal fun pendingFormsCarried(pending: DeformerFormOverrides, before: PuppetModel, after: PuppetModel): DeformerFormOverrides {
 	if (pending.isEmpty || after === before) {

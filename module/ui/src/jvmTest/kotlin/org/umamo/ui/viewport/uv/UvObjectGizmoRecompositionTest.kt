@@ -15,10 +15,8 @@ import kotlin.test.Test
 import kotlin.test.assertNotNull
 
 /**
- * Pins what recomposes the UV editor's Object-mode overlay.  The pointer, the placement's live evaluation,
- * and the modal HUD's inputs are read where they are drawn, not where the overlay composes, and the islands
- * and their selection styling are the render service's, so hovering, driving a placement, changing the
- * object selection, and changing the axis mid-placement run no composable.
+ * Tests what recomposes the UV editor's Object-mode overlay.  Hovering, driving a placement, changing
+ * object selection, and toggling an axis constraint mid-placement run no composable.
  */
 @OptIn(ExperimentalTestApi::class, InternalComposeTracingApi::class)
 class UvObjectGizmoRecompositionTest {

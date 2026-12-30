@@ -80,13 +80,9 @@ internal fun generateValidated(raster: LayerRaster, settings: ArtMeshSettings, p
 }
 
 /**
- * Checks a generated mesh against everything the mesher promises, with oracles that share no code
- * with it: every triangle positively oriented on its Float coordinates, every directed edge used
- * once, every vertex used and distinct, pins at their exact Float positions, every art pixel's
- * center inside some triangle (scan conversion by orient2d), and every boundary edge at least the
- * minimum margin from every art pixel square (brute force).  With holes filled, the mesh must also be
- * one disc per outline ring: its Euler characteristic (vertices - edges + triangles) equals the ring
- * count, where every hole would take one away.
+ * Validates a generated mesh with independent oracles: triangle orientation, manifold directed edges,
+ * used distinct vertices, exact pin positions, art coverage, boundary clearance, and Euler
+ * characteristic when holes are filled.
  *
  * @param LayerRaster     raster   The meshed raster.
  * @param ArtMeshSettings settings The settings used.
@@ -226,8 +222,7 @@ internal fun meshCovers(mesh: PlanarTriangleMesh, x: Double, y: Double): Boolean
 }
 
 /**
- * Asserts every art pixel's center lies in some triangle, by scan-converting each triangle's
- * bounding box - linear in the mesh's area, so it holds up on full-size corpus layers.
+ * Asserts every art pixel center lies in some triangle via bounding-box scan conversion.
  *
  * @param LayerRaster        raster    The raster.
  * @param PlanarTriangleMesh mesh      The mesh.
@@ -269,8 +264,7 @@ internal fun assertArtCovered(raster: LayerRaster, mesh: PlanarTriangleMesh, thr
 }
 
 /**
- * Asserts every boundary edge of a mesh (a triangle on one side only) keeps at least a margin from
- * every art pixel square, scanning only the pixels in each edge's padded bounding box.
+ * Asserts every boundary edge keeps at least `minimumMargin` from every art pixel square.
  *
  * @param LayerRaster        raster        The raster.
  * @param PlanarTriangleMesh mesh          The mesh.
@@ -363,9 +357,7 @@ private fun orientToPoint(mesh: PlanarTriangleMesh, start: Int, end: Int, x: Dou
 private fun orientOf(mesh: PlanarTriangleMesh, first: Int, second: Int, third: Int): Double = orientToPoint(mesh, first, second, mesh.positions[2 * third].toDouble(), mesh.positions[2 * third + 1].toDouble())
 
 /**
- * The distance from a mesh edge to a unit pixel square, built differently from the mesher's own
- * check: zero when an end lies in the square or the edge meets one of its sides, else the least
- * distance between the edge and the square's four sides.
+ * Returns the distance from a mesh edge to a unit pixel square.
  *
  * @param PlanarTriangleMesh mesh  The mesh.
  * @param Int                start The edge's start vertex.

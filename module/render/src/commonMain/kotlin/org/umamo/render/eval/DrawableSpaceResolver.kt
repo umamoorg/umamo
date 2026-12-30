@@ -10,25 +10,14 @@ import org.umamo.runtime.model.SkinInfluence
 import org.umamo.runtime.model.carryingDeformers
 
 /**
- * Resolves the local<->world mappings and the posed local shapes of MANY drawables at one (model,
- * pose), sharing everything that is a property of the pair rather than of a drawable.  With no pending forms,
- * the answers per drawable are exactly what [drawableSpaceMapping] and [drawableLocalPosed] give: both halves
- * run the same code ([mappingOver], [localPosedOver]) over worlds from the same [buildDeformerWorlds] call, so
- * a batch cannot answer differently from a single call.
- *
- * One resolver per batch is the whole point.  A loop over the single functions rebakes every deformer
- * world per drawable - 1330 x 623 on modelF, seconds per Edit-mode commit or Object-mode latch over
- * everything - where a resolver bakes them once.  A resolver made for named drawables bakes less still:
- * the union of the deformer chains over those drawables ([ancestorChain]), which is all their mappings
- * read, so one drawable costs its own chain and not the rig.  A skinned drawable's chains are its parent's
- * and each of its influences'.
+ * Batch resolver for drawable local/world mappings and posed shapes at one (model, pose).  Bakes
+ * deformer worlds once for the union of the named drawables' ancestor chains (or the whole rig when
+ * [drawableIds] is null).
  *
  * @param PuppetModel             model         The rig.
  * @param Map                     parameters    Parameter id -> value (partial; the rest default).
- * @param DeformerFormOverrides   formOverrides Pending forms by deformer, standing in for those deformers' grid
- *   blends, so a drawable under a posed warp or bone maps where that pose puts it.
- * @param Collection<DrawableId>? drawableIds   The drawables to bake for, or null for every deformer.  A drawable
- *   the resolver was not made for is mapped only when a named drawable's chain holds its parent.
+ * @param DeformerFormOverrides   formOverrides Pending forms standing in for grid blends.
+ * @param Collection<DrawableId>? drawableIds   The drawables to bake for, or null for every deformer.
  */
 class DrawableSpaceResolver(
 	private val model: PuppetModel,

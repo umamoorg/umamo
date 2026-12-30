@@ -26,10 +26,8 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 /**
- * Pins the warp lattice the editor reads: its world positions are the baked world's, its parent-space lattice
- * maps there through its parent mapping, a pending lattice replaces the grid blend alone, and the whole-lattice
- * transforms do what they promise to the evaluated lattice at every pose - shifted by the delta, or the affine
- * of the old one - blend shapes included, under a rotation parent.
+ * Verifies [warpLatticeAt], form overrides, and whole-lattice shift/affine transforms against baked
+ * deformer worlds.
  */
 class WarpLatticeTest {
 	private val tolerance = 1e-3f

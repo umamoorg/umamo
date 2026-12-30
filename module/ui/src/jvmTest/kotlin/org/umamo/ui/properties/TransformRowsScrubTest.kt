@@ -88,16 +88,7 @@ import kotlin.test.assertSame
 import kotlin.test.assertTrue
 
 /**
- * The Object tab's Transform rows under real pointer input: a scrub reaches the renderer frame by frame and
- * the session once, at release; a locked Size scrub carries its partner field along; a warp's Position scrub
- * moves the whole warp; a drawable's and a warp's rows write only in Object mode at rest - posed, and in Edit and
- * Pose mode, they are inert, Edit mode showing the rig at rest; and a bone's rows also write in Edit mode, as a
- * rest, and in Pose mode, as a pose held unkeyed.  The Data tab's Envelope rows scrub through the same helper, and
- * show as an outline alone.
- *
- * Driven through a composition because each half lives somewhere different - the preview in the row's
- * scrub helper over the render-sync seam, the partner in the Size stack's own state, the pose and mode in
- * the session's flows - and only a real drag runs them in the order they meet.
+ * Tests the Object tab's Transform rows and the Data tab's Envelope rows under real pointer input.
  */
 @OptIn(ExperimentalTestApi::class)
 class TransformRowsScrubTest {
@@ -205,7 +196,7 @@ class TransformRowsScrubTest {
 		return session
 	}
 
-	/** A Position scrub moves the render with every frame, and only the release reaches the session - once. */
+	/** A Position scrub previews every frame and commits once on release. */
 	@Test
 	fun aPositionScrubPreviewsEachFrameAndCommitsOnceOnRelease() =
 		runComposeUiTest {
@@ -297,9 +288,7 @@ class TransformRowsScrubTest {
 		}
 
 	/**
-	 * A warp's Position scrub moves the whole warp in the render as it goes, and commits once on release.  Each frame
-	 * is the moved lattice shown in place of the warp's keys, never a model, so an unkeyed lattice the warp holds
-	 * cannot hide it.
+	 * A warp's Position scrub previews the moved lattice frame by frame and commits once on release.
 	 */
 	@Test
 	fun aWarpPositionScrubMovesTheWholeWarpAndCommitsOnce() =
@@ -610,9 +599,7 @@ class TransformRowsScrubTest {
 		}
 
 	/**
-	 * An Object-mode Head scrub moves the whole bone in the render as it goes, commits once, and registers the strip.
-	 * Each frame is the moved bone's pivot shown in place of its keys, never a model, so an unkeyed pose the bone holds
-	 * cannot hide it.
+	 * An Object-mode Head scrub previews the moved pivot frame by frame, commits once, and registers the strip.
 	 */
 	@Test
 	fun anObjectModeHeadScrubMovesTheWholeBoneAndCommitsOnce() =

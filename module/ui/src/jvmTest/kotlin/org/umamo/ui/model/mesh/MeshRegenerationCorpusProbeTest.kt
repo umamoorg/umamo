@@ -41,20 +41,13 @@ import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 /**
- * Generating every drawable's mesh from its art on real CMO3 rigs, through the whole chain: the tile
- * rasters the document embeds, the art mesher, the transfer, and the multi-drawable apply.  A tile that
- * several drawables sample is meshed whole for each of them.
+ * Corpus probe running art-mesh regeneration across real CMO3 rigs.
  *
- * It gates what must hold on real rigs - no input goes stale between asking and building, every glue
- * pair survives with its weights, every glued vertex stays exactly where it was, the glued seams still
- * weld at a posed tail, a deformer-free drawable and a drawable under rotations only keep landing where
- * they did - and it MEASURES what decides the next step: how far a regenerated warp child's keyform-
- * space base lands from its canvas position, inside the old mesh and past it.  Past it the base is
- * extrapolated through the warp's frame, which bends; if that error is large, the command must re-derive
- * the base through the evaluator instead.
+ * Verifies that inputs stay valid, glue pairs and weights survive, glued seams remain welded, and
+ * deformer-free or rotation-only drawables keep their rest landing positions.  Also reports how far
+ * regenerated warp children deviate inside and past their old meshes.
  *
- * Reads `cmo3.sample` (Erica, which carries glue) and the explicit-only comma-separated
- * `meshTransfer.samples`; self-skips when neither exists.
+ * Reads `cmo3.sample` and optional comma-separated `meshTransfer.samples`; skips when neither exists.
  */
 class MeshRegenerationCorpusProbeTest {
 	/** The configurations meshed: Standard, and a wide outer margin that leans on the extrapolation. */
@@ -120,8 +113,7 @@ class MeshRegenerationCorpusProbeTest {
 				continue
 			}
 
-			// A tile several drawables sample is meshed whole for each of them - not the command's policy (it
-			// keeps each sharer to the art its old mesh covers), but the one that reaches Erica's glued tail strips.
+			// Shared tiles are meshed whole here to exercise Erica's glued tail strips.
 			if ((drawablesByTile[tileId]?.size ?: 0) > 1) {
 				sharedTileCount++
 			}
@@ -261,10 +253,8 @@ class MeshRegenerationCorpusProbeTest {
 	}
 
 	/**
-	 * Measures one regenerated drawable: how far its new base lands (through its deformers at the
-	 * default pose) from its new canvas positions, for the vertices inside the old mesh and those past
-	 * it, and how far past.  Null for a drawable with no mapping or whose OLD mesh already lands more
-	 * than 0.1 px off (a stale canvas is not the transfer's error).
+	 * Measures how far a regenerated drawable's new base lands from its canvas positions inside and past
+	 * the old mesh.  Returns null when there is no mapping or the old mesh is already more than 0.1 px off.
 	 *
 	 * @param PuppetModel            model        The rig before.
 	 * @param PuppetModel            edited       The rig after.

@@ -25,10 +25,8 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 
 /**
- * Pins what the UV editor's underlay shows on the pixels: the engine's whole frame across the whole area,
- * nothing clipped, since the engine paints the surround, the border, and the wireframe itself; and before
- * the first frame, the backdrop color.  The frame here is one flat color, so every pixel of the area must
- * read it, the corners far outside a page included.
+ * Verifies that the UV editor underlay displays the entire rendered frame unclipped across the area, and
+ * falls back to the viewport backdrop color before the first frame arrives.
  */
 @OptIn(ExperimentalTestApi::class)
 class UvPageUnderlayTest {

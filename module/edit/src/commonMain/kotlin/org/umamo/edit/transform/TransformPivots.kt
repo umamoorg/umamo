@@ -4,17 +4,13 @@ import org.umamo.edit.ElementTopology
 import org.umamo.edit.MeshTopology
 
 /**
- * One pivot group of a modal transform: a set of vertices turning about one pivot.  Median / Active /
- * Cursor pivot modes produce a single group per mesh (every covered vertex about the one shared
- * anchor); IndividualOrigins produces one group per connectivity island (edit mode) or per drawable
- * (object mode), each about its own centroid.
+ * One pivot group of a modal transform: a set of vertices rotating or scaling about one anchor.
  *
  * @property Set<Int>            vertexIndices      The group's vertex indices (into the mesh's interleaved array).
  * @property Float               pivotX             The group pivot's x, in the positions' coordinate space.
  * @property Float               pivotY             The group pivot's y, in the positions' coordinate space.
- * @property Pair<Float, Float>? uniformScaleOrigin The group's own origin, (x, y) in the positions' space, when the
- *   group scales by one number: a Scale locked to an axis then keeps its proportions, and the lock only keeps this
- *   origin's travel from the pivot to that axis.  Null for a group whose two Scale factors are free.
+ * @property Pair<Float, Float>? uniformScaleOrigin The group's origin when scaling uniformly, so an axis lock
+ *   constrains travel of this origin while preserving proportions.  Null when both scale axes are free.
  */
 data class TransformPivotGroup(
 	val vertexIndices: Set<Int>,

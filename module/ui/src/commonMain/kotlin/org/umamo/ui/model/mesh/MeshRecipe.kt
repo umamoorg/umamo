@@ -5,10 +5,7 @@ import org.umamo.edit.OperatorParameter
 import org.umamo.edit.mesh.MeshGenerationKind
 
 /**
- * What one mesh generation makes and the operation strip rows that show it: Generate Mesh from Art's
- * mesher settings ([MeshGenerationOptions]) or Generate Quad Mesh's margin and threshold
- * ([QuadMeshOptions]).  The rows are the recipe, so one value carries a run from the command through the
- * pipeline to the strip and back; every read is clamped, so no row can make the run refuse.
+ * Shared contract for mesh generation recipes and their operation-strip rows.
  */
 internal sealed interface MeshRecipe {
 	/** What the run generates, which names its undo step and picks its notices. */

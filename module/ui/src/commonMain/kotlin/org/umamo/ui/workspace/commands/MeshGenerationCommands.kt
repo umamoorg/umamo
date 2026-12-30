@@ -5,13 +5,8 @@ import org.umamo.ui.action.CommandTable
 import org.umamo.ui.resources.*
 
 /**
- * The commands that make meshes from the art under them, over the Object-mode selection or the Edit-mode
- * session: Generate Mesh from Art, and Generate Quad Mesh, which puts a plain quad back over the art.
- *
- * Each handler is a nullable collaborator resolved at DISPATCH time, like the repack's: the table declares
- * the command, the shell supplies the run, and a null handler (no document, or no art store) makes the
- * dispatch a no-op behind the availability gate.  A handler receives the area its operation settings
- * strip shows in, so the command can fire from any space.
+ * Commands that generate meshes from art (Generate Mesh from Art, Generate Quad Mesh).  Nullable handlers
+ * are resolved at dispatch time behind the availability gate.
  *
  * @param SessionAvailability availability The shared document-scoped availability tiers.
  * @param CommandRouting      routing      The hovered-area resolver, read at dispatch.

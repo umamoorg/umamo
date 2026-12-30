@@ -36,8 +36,7 @@ private val GRIP_MAX = 150.dp
 private val GRIP_POINT = Offset(5f, 5f)
 
 /**
- * The resize grip: a drag changes the size within its limits, and a grip given a collapse size collapses once
- * when the size the pointer asks for falls below it.
+ * Tests [dragResizes] clamping and single-fire collapse behavior.
  */
 class ResizeDragTest {
 	/**
@@ -77,7 +76,7 @@ class ResizeDragTest {
 	/**
 	 * Drags the grip horizontally through [through], each an offset from where the press lands.
 	 *
-	 * @param List through The x offsets moved through, in order.
+	 * @param List<Float> through The x offsets moved through, in order.
 	 */
 	@OptIn(ExperimentalTestApi::class)
 	private fun ComposeUiTest.dragThrough(through: List<Float>) {

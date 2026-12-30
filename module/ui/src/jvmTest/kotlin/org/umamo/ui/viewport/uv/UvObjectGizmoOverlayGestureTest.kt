@@ -32,12 +32,8 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 /**
- * Pins what the UV editor's Object-mode gizmo overlay does with the pointer and the session's requests,
- * through the overlay itself: a placement gesture over the shown page moves the selected tiles as one step
- * with its readout on the host, pushes no model preview (its drag shows through the area's own scene),
- * drops with a notice where it cannot run, belongs to the area it started in, and is cancelled rather than
- * left latched when the overlay goes away; the idle pointer picks and boxes whole islands and places the
- * UV cursor.
+ * Tests the UV editor's Object-mode gizmo overlay with pointer and session requests, covering placement
+ * gestures, per-area isolation, notices, cancellation on teardown, idle selection, and cursor placement.
  */
 @OptIn(ExperimentalTestApi::class)
 class UvObjectGizmoOverlayGestureTest {
@@ -82,7 +78,7 @@ class UvObjectGizmoOverlayGestureTest {
 	private fun selectedDrawables(session: EditorSession): Set<DrawableId> =
 		session.selection.value.targets.mapNotNullTo(HashSet()) { target -> (target as? SelectionTarget.Drawable)?.id }
 
-	/** A Grab moved and clicked moves the quad's tile ten page pixels as ONE step, its readout cleared after. */
+	/** A Grab moved and clicked moves the quad's tile ten page pixels as one step, clearing its readout after. */
 	@Test
 	fun aGrabCommitsOneStepAndMovesTheTile() =
 		runComposeUiTest {
@@ -227,10 +223,7 @@ class UvObjectGizmoOverlayGestureTest {
 			assertEquals(uvRigTilePlacement(100f), uvRigPlacementOf(session, UV_RIG_QUAD_TILE))
 		}
 
-	/**
-	 * A select tool armed in any area - this one included, unlike the Edit overlay, which runs the tool armed
-	 * in its own area - leaves the Object overlays inert: a click picks nothing.
-	 */
+	/** A select tool armed in any area leaves the Object overlays inert: a click picks nothing. */
 	@Test
 	fun aToolArmedAnywhereMakesObjectInert() =
 		runComposeUiTest {
@@ -344,10 +337,7 @@ class UvObjectGizmoOverlayGestureTest {
 			assertNull(session.activeUvOperator.value, "Pose mode latches no UV operator")
 		}
 
-	/**
-	 * A landing's ghost stands in the area's scene while its atlas is the committed one, goes once another
-	 * atlas is committed, and goes with the overlay when the mode leaves Object.
-	 */
+	/** Leaving Object mode takes a landing's ghost down with the overlay. */
 	@Test
 	fun leavingObjectModeDropsTheGhost() =
 		runComposeUiTest {

@@ -10,25 +10,19 @@ import org.umamo.runtime.model.WarpLatticeForm
 import org.umamo.runtime.model.isFinite
 
 /*
- * A Pose-mode shape of warp lattices, lowered to the forms a key would capture.  Posing a lattice moves its points
- * where the cage shows them at the current pose, and the art follows: each moved point lands on its world target,
- * each unmoved one keeps its place in its parent's space (so it follows a moved parent), and what is held is the
- * grid's own share of the lattice - the blend shapes still add on top, as they do at every pose.  Lives in :ui
- * because the inverse needs :render's evaluator.
+ * Lowers Pose-mode warp lattice edits into pending keyable forms.  Lives in :ui because inverting world targets
+ * requires :render's evaluator.
  */
 
 /**
- * The pending lattices a Pose-mode shape lowers to: each warp in [targetWorldById] with its moved points on their
- * world targets at [stage]'s pose.  Warps are taken parents first, each evaluated with the lattices its ancestors
- * just landed standing in for theirs, so a nested warp's moved points invert through the parent as it now is.
+ * Lowers each warp in [targetWorldById] to a pending lattice form at [stage]'s pose, visiting parents first so
+ * nested warps invert through updated ancestors.
  *
  * @param PuppetModel                   model           The model the lattices are shaped over.
  * @param ElementEditStage              stage           The pose and the pending forms in place there.
- * @param Map<DeformerId, FloatArray>   targetWorldById Each shaped warp's points in world space, interleaved x, z: the
- *   moved ones at their targets, the rest where they were.
- * @param Map<DeformerId, Set<Int>>     movedById       Each shaped warp's moved points.
- * @param Map<DeformerId, LatticeDepth> depthById       Each shaped warp's new depth; a warp it does not name keeps the depth
- *   it has at the pose.
+ * @param Map<DeformerId, FloatArray>   targetWorldById Each shaped warp's target points in world space (interleaved x, z).
+ * @param Map<DeformerId, Set<Int>>     movedById       Each shaped warp's moved point indices.
+ * @param Map<DeformerId, LatticeDepth> depthById       Optional new depth per warp.
  * @return Map<DeformerId, WarpLatticeForm> Each shaped warp's lattice in its parent's space, before blend shapes.
  */
 internal fun posedLatticeForms(
@@ -51,8 +45,7 @@ internal fun posedLatticeForms(
 		val moved = movedById[deformerId] ?: allPointIndices(target)
 		val newLocal = lattice.parentMapping.worldToLocalLinearized(target, lattice.local, moved)
 		val gridLocal = lattice.gridLocal
-		// The offset lands on the grid's own share of the lattice, not the lattice as shown, so the blend shapes still
-		// add on top.  Blend shapes carry no depth, so the depth lands as it is.
+		// Apply the delta to the grid's share so blend shapes continue adding on top.  Blend shapes carry no depth.
 		val depth = depthById[deformerId] ?: lattice.gridDepth
 		val form = WarpLatticeForm(FloatArray(newLocal.size) { componentIndex -> gridLocal[componentIndex] + (newLocal[componentIndex] - lattice.local[componentIndex]) }, depth)
 

@@ -13,8 +13,7 @@ import org.umamo.runtime.model.SourceLayerRef
  */
 
 /**
- * Rebinds one tile to a layer of a listed artwork file, or unbinds it, as one undo step -
- * withTileSource under the one history push a relink should be.
+ * Rebinds one tile to a layer of a listed artwork file, or unbinds it, as one undo step.
  *
  * @param AtlasTileId     tileId The tile to rebind.
  * @param SourceLayerRef? source The new binding, or null to unbind.
@@ -24,10 +23,8 @@ fun EditorSession.setTileSource(tileId: AtlasTileId, source: SourceLayerRef?) {
 }
 
 /**
- * Rebinds every tile in [tileIds] to one layer of a listed artwork file, or unbinds them all, as ONE
- * undo step - what a review row's accepted proposal lands through when the layer's art cannot be
- * pulled, so the tiles bound to a lost key move together.  A tile the model refuses (unknown, or a
- * binding to an unlisted file) is left as it is; a call that changes no tile pushes nothing.
+ * Rebinds every tile in [tileIds] to one layer of a listed artwork file, or unbinds them all, as one
+ * undo step.  Refused tiles are left unchanged; no-ops push nothing.
  *
  * @param Collection<AtlasTileId> tileIds The tiles to rebind, in any order; empty pushes nothing.
  * @param SourceLayerRef?         source  The new binding, or null to unbind.
@@ -67,9 +64,7 @@ fun EditorSession.deleteTile(tileId: AtlasTileId, ignoreLayer: Boolean = false) 
 }
 
 /**
- * Marks or clears the ignore on one inventory row as one undo step - withLayerIgnored under the one
- * history push the Sources row's toggle should be; a row the model refuses (unknown, or a key some tile
- * binds) pushes nothing.
+ * Marks or clears the ignore flag on one inventory row as one undo step.  Refused rows push nothing.
  *
  * @param SourceLayerRef ref     The file and layer key.
  * @param Boolean        ignored True to keep the layer out of the rig, false to let a reload mint it again.
@@ -79,11 +74,8 @@ fun EditorSession.setLayerIgnored(ref: SourceLayerRef, ignored: Boolean) {
 }
 
 /**
- * Commits a model that already carries an artwork file's additions and their pack as ONE undo step.
- *
- * The caller builds [added] off the UI thread from the model current when it started and checks
- * nothing moved underneath it before landing it here; the page pixels are session state it swaps in
- * beside this commit, which is why the committed model comes back for the resolver's pre-warm.
+ * Commits a model that already carries an artwork file's additions and their pack as one undo step.
+ * Returns the committed model so the caller can pre-warm the page resolver.
  *
  * @param String      sourceName    The added file's display name, for the history label.
  * @param Int         drawableCount How many drawables it added.
@@ -97,7 +89,7 @@ fun EditorSession.commitArtworkAdded(sourceName: String, drawableCount: Int, add
 }
 
 /**
- * Commits a model that already carries a reload of the document's artwork files and its pack as ONE
+ * Commits a model that already carries a reload of the document's artwork files and its pack as one
  * undo step; see [commitArtworkAdded] for the contract.
  *
  * @param DocumentChange.ReloadArtwork change   The step's counts, for the history label.
@@ -111,8 +103,8 @@ fun EditorSession.commitArtworkReloaded(change: DocumentChange.ReloadArtwork, re
 }
 
 /**
- * Commits a model that already carries one tile's rebinding with the layer's art pulled in, and its
- * pack, as ONE undo step; see [commitArtworkAdded] for the contract.
+ * Commits a model that already carries one tile's rebinding with pulled art and its pack as one
+ * undo step; see [commitArtworkAdded] for the contract.
  *
  * @param AtlasTileId tileId   The rebound tile's id before the replacement.
  * @param PuppetModel relinked The model with the relink and its pack applied.
@@ -125,7 +117,7 @@ fun EditorSession.commitArtworkRelinked(tileId: AtlasTileId, relinked: PuppetMod
 }
 
 /**
- * Commits a model that already carries the matcher's accepted rebindings and their pack as ONE undo
+ * Commits a model that already carries the matcher's accepted rebindings and their pack as one undo
  * step; see [commitArtworkAdded] for the contract.
  *
  * @param DocumentChange.MatchArtwork change  The step's counts, for the history label.
@@ -139,8 +131,8 @@ fun EditorSession.commitArtworkMatched(change: DocumentChange.MatchArtwork, matc
 }
 
 /**
- * Commits a model that already carries one record's replacement, the reload it resolved by key, and
- * its pack as ONE undo step; see [commitArtworkAdded] for the contract.
+ * Commits a model that already carries one record's replacement, its key reload, and its pack as one
+ * undo step; see [commitArtworkAdded] for the contract.
  *
  * @param DocumentChange.ReplaceArtwork change   The step's counts, for the history label.
  * @param PuppetModel                   replaced The model with the replacement and its pack applied.

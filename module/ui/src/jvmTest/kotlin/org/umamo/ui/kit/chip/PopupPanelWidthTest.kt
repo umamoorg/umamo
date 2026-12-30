@@ -19,9 +19,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 
 /**
- * A panel with a width floor opens at the floor while its rows fit inside it, and widens past it to fit a
- * row that needs more: a two-column row whose half is wider than half the floor widens the panel to twice
- * that half, as a longer locale's label must, rather than being cut.
+ * Tests that [PopupPanel] honors its minimum content width and widens for wider rows.
  */
 @OptIn(ExperimentalTestApi::class)
 class PopupPanelWidthTest {

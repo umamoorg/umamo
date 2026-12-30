@@ -19,10 +19,8 @@ import kotlin.test.assertSame
 import kotlin.test.assertTrue
 
 /**
- * Pins the 2D overlays' modal drive through the overlays themselves while the drive dispatcher is held: a
- * pointer move leaves the handler before its drive computes, a confirm commits where the
- * pointer is whether or not the drive caught up, and a drive still in flight when the gesture is cancelled
- * or its overlay leaves publishes nothing over the renderer's resync.
+ * Tests the 2D overlays' modal drive while the drive dispatcher is held: pointer moves return before
+ * compute runs, confirms commit at the current pointer, and in-flight drives publish nothing after resync.
  */
 @OptIn(ExperimentalTestApi::class)
 class GizmoHeldDriveTest {

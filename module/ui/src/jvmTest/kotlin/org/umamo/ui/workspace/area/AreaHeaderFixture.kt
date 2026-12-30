@@ -26,32 +26,24 @@ import org.umamo.ui.workspace.layout.LeafArea
 import org.umamo.ui.workspace.shell.defaultSpaceRegistry
 
 /*
- * The header test mount shared by the overflow tests and the header-control tests: one space's REAL header
- * strip through the real registry, with the locals its controls read, inside a fixed-width box.
+ * Shared header test mount: renders one space's real header strip through the real registry inside a
+ * fixed-width box with the locals its controls read.
  */
 
 /** The area id the shared mount gives its leaf. */
 internal const val HEADER_TEST_AREA_ID = "area-1"
 
 /**
- * Mounts one space's real header, with the command registry and keymap its controls read.
- *
- * By default no puppet and no session are provided, which is the no-document state every header already
- * handles - the viewport chips render disabled and the panel headers render nothing.  A puppet comes with a
- * session over it, as the app provides the two together, unless the case brings its own session (one already
- * in Edit mode, say).  The registry holds the shell's command tables over that same session unless the case
- * brings its own: the header's controls list what they offer from the registry and ask those commands which
- * of them is current, so a registry over another session would show another session's state.
- * The scope is the test's to hold when it reads the per-area state a control writes.
+ * Mounts one space's real header with the command registry and keymap its controls read.  Defaults to the
+ * no-document state (null puppet and session); when [puppet] is non-null without an explicit [session],
+ * creates a session over it and registers the shell command tables against that session.
  *
  * @param SpaceKind        kind        The space whose header strip to mount.
  * @param Dp               headerWidth The width the header is given.
- * @param State            puppet      The open document, or null for the no-document state; a case that writes it
- *   publishes a model, as an edit does.
- * @param AreaScope        scope       The hosting area's scope, the one channel the header shares state through.
+ * @param State            puppet      The open document, or null for the no-document state.
+ * @param AreaScope        scope       The hosting area's scope.
  * @param EditorSession?   session     The session to provide, or null for one over [puppet].
- * @param CommandRegistry? commands    The command registry the controls list from and dispatch through, or null
- *   for the shell's tables over the provided session.
+ * @param CommandRegistry? commands    The command registry to provide, or null for the shell's tables.
  */
 @OptIn(ExperimentalTestApi::class)
 internal fun ComposeUiTest.setAreaHeader(

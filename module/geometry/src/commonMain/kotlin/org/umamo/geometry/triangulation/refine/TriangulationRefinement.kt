@@ -109,22 +109,13 @@ public class RefinedTriangulation(
 )
 
 /**
- * The constrained Delaunay triangulation of a point set, then refined in place until every inside
- * triangle's smallest angle reaches a target - by Delaunay refinement with off-centers (Üngör), which
- * adds fewer vertices than circumcenters for the same bound, and with diametral lenses (Shewchuk) for
- * the segments, so a vertex a little behind a segment does not force it to split.
+ * Builds the constrained Delaunay triangulation of a point set and refines it in place toward a
+ * minimum angle target using off-centers and diametral lenses.
  *
- * The triangulation is exactly [org.umamo.geometry.triangulation.triangulate]'s, given the same
- * input; refinement then adds vertices after the input ones - angle refinement's first, short of the
- * share of the cap a guide with something to hold claims, then the guide's.  Without boundaries the
- * convex hull's edges bound the domain: they are made boundary constraints first, so they split like
- * any other.  When a boundary edge is rejected or a ring is left open, inside and outside are not well
- * defined and nothing is added.
- *
- * Refinement always terminates: triangles whose small angle the input fixes are left and counted, and
- * the separation and segment-length floors, the added-point cap, and an operation backstop bound the
- * rest.  Every decision is exact or a deterministic floating-point inequality, so the result is a
- * function of the input alone, on every platform.
+ * Angle refinement runs first (leaving [RefinementOptions.guidePointShare] when a guide initially
+ * strays), followed by guide insertion.  Without boundary rings, the convex hull acts as the
+ * boundary.  If a boundary edge is rejected or a ring stays open, nothing is added.  All decisions
+ * are deterministic across platforms.
  *
  * @param DoubleArray       points     The points, x0, y0, x1, y1, ...; every component must be finite.
  * @param List<IntArray>    boundaries Closed rings of point indices, as for triangulate.

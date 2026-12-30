@@ -17,11 +17,8 @@ import org.umamo.runtime.model.scaleAboutAffine
 import org.umamo.runtime.model.translationAffine
 
 /*
- * The Properties Transform panel's rows for a warp, in the same world space the drawable rows use
- * (DrawableWorldTransform.kt has the why): the lattice's world box where the viewport shows it, and edits that move
- * the warp as a whole - every form it carries, its art following - exactly as an Object-mode G / S does.  Every
- * write is gated by writesWholeObjects: Object mode at the neutral pose, as the viewport's transform is, and no
- * unkeyed pose held above the warp.
+ * Properties Transform panel backing for warps, sharing the world-space model of DrawableWorldTransform.kt.
+ * Writes are gated by writesWholeObjects (Object mode at neutral pose, no unkeyed pose held above the warp).
  */
 
 /**
@@ -124,14 +121,13 @@ private fun resizingAffine(bounds: MeshBounds, width: Float, height: Float): Flo
 }
 
 /**
- * Moves warp [id] as a whole so its lattice's world bounds center lands on ([centerX], [centerZ]) - the Transform
- * panel's Position row - as one undo step.  Both are WORLD coordinates: the row converts its origin-relative value
- * to world before calling this.
+ * Moves warp [id] as a whole so its world bounds center lands on ([centerX], [centerZ]) as one undo step.
+ * Coordinates are world space.
  *
  * @param DeformerId id      The warp to move.
- * @param Float      centerX The world x its bounds center should land on.
- * @param Float      centerZ The world z (up) its bounds center should land on.
- * @return LatticeWorldGeometry? The lattice the move was planned against, or null when it was refused.
+ * @param Float      centerX The target world x for the bounds center.
+ * @param Float      centerZ The target world z (up) for the bounds center.
+ * @return LatticeWorldGeometry? The lattice the move was planned against, or null when refused.
  */
 internal fun EditorSession.setWarpWorldCenter(id: DeformerId, centerX: Float, centerZ: Float): LatticeWorldGeometry? {
 	val plan = planWarpTransform(model.value, shownPlacement(), mode.value, id) { bounds -> centeringAffine(bounds, centerX, centerZ) } ?: return null
@@ -156,18 +152,16 @@ internal fun EditorSession.previewWarpWorldCenter(id: DeformerId, centerX: Float
 }
 
 /**
- * Scales warp [id] as a whole about its lattice's world bounds center so the extents become ([width], [height]) -
- * the Transform panel's Size row - as one undo step.  The bounds center is the pivot, so resizing leaves the
- * Position row's numbers unchanged.
+ * Scales warp [id] as a whole about its world bounds center to ([width], [height]) as one undo step.
  *
  * @param DeformerId id     The warp to resize.
  * @param Float      width  The target world x extent.
  * @param Float      height The target world z extent.
- * @return LatticeWorldGeometry? The lattice the resize was planned against, or null when it was refused.
+ * @return LatticeWorldGeometry? The lattice the resize was planned against, or null when refused.
  */
 internal fun EditorSession.setWarpWorldSize(id: DeformerId, width: Float, height: Float): LatticeWorldGeometry? {
 	val plan = planWarpTransform(model.value, shownPlacement(), mode.value, id) { bounds -> resizingAffine(bounds, width, height) } ?: return null
-	// Scale, though no modal operator ran: the kind names what the transform WAS, not how it was driven.
+	// Record the semantic transform kind even though no modal operator ran.
 	commitObjectTransform(MeshChange.TransformObjects(emptyList(), MeshOperatorKind.Scale, listOf(id)), plan.moved)
 
 	return plan.lattice

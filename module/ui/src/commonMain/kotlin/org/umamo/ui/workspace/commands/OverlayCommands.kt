@@ -11,12 +11,8 @@ import org.umamo.ui.workspace.AreaOverlayHub
 import org.umamo.ui.workspace.SpaceScope
 
 /**
- * The overlay visibility commands: the Show Overlays master, then one per toggle of the overlay catalog
- * ([OverlayToggle]).  Each flips the overlay on the work surface the pointer last touched, and does nothing with no work
- * surface there or on one that does not offer the overlay.  Without a viewport (no document open, or a platform with no
- * renderer) they hide from the palette instead of registering as no-ops.
- *
- * The popover rows write the same state directly; these are the palette's and the keymap's path onto it.
+ * Registers the Show Overlays master command and one toggle command per [OverlayToggle] entry, acting on
+ * the hovered work surface's overlay state.
  *
  * @param AreaOverlayHub areaOverlays    The work surfaces' per-area overlay state registry.
  * @param CommandRouting routing         Resolves which area the pointer means at dispatch time.
@@ -48,8 +44,7 @@ internal fun overlayCommands(areaOverlays: AreaOverlayHub, routing: CommandRouti
 
 	return commandTable(
 		CommandTable.Overlay,
-		// The Show Overlays master: every overlay of the area at once, each toggle kept as set
-		// for when it comes back.
+		// Master toggle preserves individual toggle states for when overlays are turned back on.
 		Command(
 			"view.overlay.all",
 			title = Res.string.cmd_view_overlay_all,

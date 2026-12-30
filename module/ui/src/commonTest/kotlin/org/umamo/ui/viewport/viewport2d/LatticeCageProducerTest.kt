@@ -30,9 +30,8 @@ import kotlin.test.assertSame
 import kotlin.test.assertTrue
 
 /**
- * Pins the 2D viewport's lattice cage: a lattice draws as its grid lines alone, never its cells' diagonals, its cells
- * fill whole and show one face dot at their center, its points sit where the rest lattice is (or where a drag has
- * them), and the value comes back by identity while nothing it shows changed.
+ * Tests [LatticeCageProducer]: grid lines without cell diagonals, one centered dot per cell, rest or
+ * drag positions, and value reuse while inputs are unchanged.
  */
 class LatticeCageProducerTest {
 	private val sizes = MeshOverlaySizes(vertexDotRadiusPx = 3f, edgeWidthPx = 1f, faceDotRadiusPx = 2f)
@@ -101,7 +100,7 @@ class LatticeCageProducerTest {
 		val moving = assertNotNull(producer.produce(session.mode.value, session.meshSelection.value, session.model.value, sizes, CageDragPreview(mapOf(LATTICE_RIG_BODY to dragged), null)))
 		assertSame(first.overlay, moving.overlay, "a drag keeps the overlay")
 		assertArrayNear(floatArrayOf(10f, 0f, 40f, 0f, 0f, -40f, 40f, -40f, 22.5f, -20f), moving.positionsByOwner.getValue(owner), 1e-4f, "the cage follows the drag, its center with it")
-		// The top row is now 30 across, the nearest neighbor of both its points; the other two are 40 from theirs.
+		// Top row width is 30 (nearest neighbor for its points); the other two points remain 40 apart.
 		assertEquals(30f, moving.dotSpacingByOwner.getValue(owner), 1e-4f, "and the spacing is measured off the dragged points")
 
 		val settled = assertNotNull(producer.produce(session.mode.value, session.meshSelection.value, session.model.value, sizes, null))
@@ -109,11 +108,7 @@ class LatticeCageProducerTest {
 		assertEquals(40f, settled.dotSpacingByOwner.getValue(owner), 1e-4f, "and the rest spacing with them")
 	}
 
-	/**
-	 * At the pose, a deep lattice drawn mirrored faces away whole, so every point, the cell's center, every grid line,
-	 * and both of the cell's triangles carry the back-facing bit; the same mirror with no depth is a mirror on purpose
-	 * and marks nothing.  Only the depth differs between the two, so the cage's positions stay the same arrays.
-	 */
+	/** Marks a mirrored deep lattice back-facing everywhere while leaving a flat mirror unmarked. */
 	@Test
 	fun aDeepLatticeDrawnMirroredMarksEveryPartBackFacing() {
 		val session = latticeRigSession(listOf(SelectionTarget.Deformer(LATTICE_RIG_BODY)))

@@ -26,10 +26,7 @@ import org.umamo.runtime.model.PuppetModel
 import org.umamo.ui.viewport.UvSceneContent
 
 /*
- * A UV area's Object-mode scene as the renderer draws it: every shown island in the Blender object-overlay
- * style (an islands overlay over the islands' display positions, back to front), and over a page the
- * placement drag's preview under them.  Derived off the UI thread with the rest of the area's scene
- * (UvSceneOverlay.kt); nothing here draws.
+ * Derives a UV area's Object-mode islands overlay and placement preview off the UI thread.
  */
 
 /** The flags of an island: an island is selected whole, so none of its elements is ever flagged. */
@@ -67,9 +64,7 @@ internal class UvObjectScene(
 )
 
 /**
- * The island's colors.  The active island fills as selected, since the active fill color belongs to a face
- * dot, never a fill; its outline shows it instead.  A collision's warning outline wins over a pin's, since a
- * warning is transient and a pin is state.
+ * Resolves an island's fill and outline roles.  A collision warning overrides a pin outline.
  *
  * @param DrawableId       drawableId       The island.
  * @param Set<DrawableId>  selectedIds      The selected drawables.
@@ -102,9 +97,8 @@ internal fun islandStyleOf(
 }
 
 /**
- * Turns the object selection, a UV area's shown scene, and its placement gesture into the renderer's
- * islands overlay and placement preview, keeping from one derive to the next everything that did not change,
- * so the renderer uploads only what moved: a selection change re-styles islands and uploads nothing.
+ * Builds and caches the Object-mode islands overlay and placement preview so the renderer uploads only
+ * what changed.
  *
  * Not thread-safe: one sequential derive owns it.
  */
@@ -132,8 +126,7 @@ internal class UvObjectOverlayProducer {
 	private var lastPreviewScene: UvShownScene? = null
 
 	/**
-	 * The scene for one state.  The placement preview is drawn over a page only, and its ghost only while
-	 * the ghost's atlas is still the committed one.
+	 * Produces the islands overlay and, over an atlas page, the placement preview.
 	 *
 	 * @param Selection        selection      The object selection.
 	 * @param UvShownScene     scene          What the area shows.
@@ -156,8 +149,7 @@ internal class UvObjectOverlayProducer {
 	}
 
 	/**
-	 * The islands overlay: every shown island back to front by the rest front rank (ties keep the shown
-	 * order), each in its style, a moving island at its preview positions.
+	 * Builds the islands overlay sorted back to front by rest front rank.
 	 *
 	 * @param Selection          selection The object selection.
 	 * @param UvShownScene       scene     What the area shows.
@@ -214,9 +206,7 @@ internal class UvObjectOverlayProducer {
 	}
 
 	/**
-	 * The placement preview: each mover's old trim under the scrim and its crop at the drive's placement,
-	 * then the ghost's crops at their committed placements; the previous instance while the drag, the ghost,
-	 * and the scene are the ones it was built from.
+	 * Builds the placement preview for the active drag and any standing ghost.
 	 *
 	 * @param UvShownScene       scene What the area shows.
 	 * @param PlacementDragView? drag  The drag in flight, or null.

@@ -21,9 +21,8 @@ import kotlin.test.assertNotNull
 import kotlin.test.assertSame
 
 /**
- * Pins the batched capture against the per-drawable capture it replaces in every loop: the same
- * answer in every space per drawable, the same drops for what cannot be captured, and the same aliasing
- * of base when the pose leaves a keyed drawable's grid.
+ * Verifies [captureDrawableWorlds] matches [captureDrawableWorld] per drawable, drops hidden and
+ * meshless drawables, and aliases base positions when a pose falls outside a keyed drawable's grid.
  */
 class CaptureDrawableWorldsTest {
 	private val parameterId = ParameterId("P")

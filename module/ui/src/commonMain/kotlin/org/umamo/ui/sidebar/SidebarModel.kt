@@ -12,14 +12,11 @@ import org.umamo.ui.workspace.SpaceKind
 import org.umamo.ui.workspace.SpaceScope
 
 /*
- * What a work surface's sidebar is made of: tabs down its outer edge, each switching a stack of collapsible
- * panels.  Umamo's own tabs and panels and, later, a plugin's are registered the same way, so every id is
- * namespaced: Umamo's start with "umamo.", and a plugin's start with the plugin's own id.
+ * Sidebar tab and panel model.  IDs are namespaced ("umamo." for built-ins, plugin id for extensions).
  */
 
 /**
- * One tab on a sidebar's rail.  A tab shows only while at least one of its panels is visible, so a tab whose
- * panels all bow out (or whose contributor is gone) never leaves an empty tab behind.
+ * One tab on a sidebar's rail, shown only when at least one of its panels is visible.
  *
  * @property String id    The tab's namespaced identity ("umamo.item").
  * @property UiText label The tab's label.
@@ -32,8 +29,7 @@ class SidebarTab(
 )
 
 /**
- * One collapsible panel in a tab's stack.  It names its tab by id, so a contributor can add a panel to any
- * registered tab, Umamo's own included.
+ * One collapsible panel in a tab's stack.
  *
  * @property String     id                 The panel's namespaced identity ("umamo.item.transform"), which also keys its fold state.
  * @property String     tabId              The tab the panel shows under.
@@ -56,8 +52,7 @@ class SidebarPanel(
 )
 
 /**
- * The snapshot a sidebar's panels read from, rebuilt each recomposition from the open document and session
- * so a panel reads the model, mode, and selections from it rather than resolving them itself.
+ * Document and selection snapshot passed to sidebar panels on each recomposition.
  *
  * @property String           areaId        The area the sidebar belongs to.
  * @property SpaceKind        space         The work surface the area shows.

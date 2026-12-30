@@ -9,14 +9,14 @@ package org.umamo.geometry.predicate
 import kotlin.math.abs
 
 /*
- * Both predicates return a double whose SIGN is exact for any finite input (barring underflow below
+ * Both predicates return a double whose sign is exact for any finite input (barring underflow below
  * ~1e-150, which Shewchuk's error analysis excludes); its magnitude is only an approximation.  Each
  * first evaluates the determinant in plain double arithmetic and returns it when an a-priori error
  * bound proves the sign; only near-degenerate input (collinear or cocircular to within rounding) falls
  * through to the adaptive stages, which use the expansion arithmetic in ExpansionArithmetic.kt.
  *
  * Sign conventions (Shewchuk's): orient2d is positive when (b - a) x (c - a) > 0 - a, b, c turn
- * counterclockwise with y up, so clockwise ON SCREEN in a y-down frame such as an art raster or the
+ * counterclockwise with y up, so clockwise on screen in a y-down frame such as an art raster or the
  * canvas.  incircle is positive when d lies strictly inside the circle through a, b, c, provided
  * orient2d(a, b, c) > 0 (the sign reverses otherwise).
  */

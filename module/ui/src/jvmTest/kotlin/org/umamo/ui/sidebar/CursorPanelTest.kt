@@ -35,8 +35,7 @@ import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 
 /**
- * The View tab's 2D Cursor panel: it reads the cursor from the world axes, an unplaced cursor reading the
- * origin; a typed value places it without an undo step; and a cancelled scrub leaves it unplaced again.
+ * Tests the View tab's 2D Cursor panel: origin offset display, undo-free entry, and scrub cancellation.
  */
 @OptIn(ExperimentalTestApi::class)
 class CursorPanelTest {

@@ -14,10 +14,7 @@ internal object QuadMeshParameterKeys {
 }
 
 /**
- * What one Generate Quad Mesh run uses: how far the quad reaches past the art and the alpha that counts
- * as art.  The threshold row is Generate Mesh from Art's own key, with the same floor - the atlas's
- * threshold, since art the atlas would not draw is never quadded as art - so the default of 1 shows as
- * that floor.
+ * Options for Generate Quad Mesh.  Shares the Alpha Threshold row key with Generate Mesh from Art.
  *
  * @property Int margin         How far the quad reaches past the art and any glued vertex, in art pixels.
  * @property Int alphaThreshold The least alpha byte counted as art.

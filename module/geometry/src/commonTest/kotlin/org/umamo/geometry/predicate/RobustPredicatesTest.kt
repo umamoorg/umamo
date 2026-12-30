@@ -23,7 +23,7 @@ class RobustPredicatesTest {
 	fun orientationOfTheUlpGridIsExact() {
 		// Kettner et al., "Classroom examples of robustness problems in geometric computations": p is
 		// on a 256 x 256 grid of ulp steps at (0.5, 0.5), q and r lie on y = x, and orient2d(p, q, r)
-		// is exactly 12 * (py - px), so its sign is sign(j - i).  Naive evaluation gets it wrong.
+		// is exactly 12 * (py - px), so its sign is sign(stepY - stepX).  Naive evaluation gets it wrong.
 		var naiveMistakes = 0
 
 		for (stepX in 0 until 256) {
@@ -94,7 +94,7 @@ class RobustPredicatesTest {
 		// (5, 0), (0, 5), (-5, 0) turn counterclockwise; every point at distance exactly 5 is on the
 		// circle, and one ulp toward or away from the center along a nonzero axis lands inside or
 		// outside.  The same holds with the whole picture moved a million units, where the
-		// cancellation is far harder - the nudge is taken AFTER the shift, at the shifted magnitude.
+		// cancellation is far harder - the nudge is taken after the shift, at the shifted magnitude.
 		for (offset in doubleArrayOf(0.0, 1_000_000.0)) {
 			for ((pointX, pointY) in listOf(0.0 to -5.0, 3.0 to 4.0, -4.0 to -3.0)) {
 				val shiftedX = pointX + offset

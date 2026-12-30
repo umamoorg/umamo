@@ -6,7 +6,7 @@ import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
-/** Pins what each [SpaceScope] shape answers, including for a pointer that has touched nothing yet. */
+/** Tests [SpaceScope] matching, including when the pointer has not touched any surface yet. */
 class SpaceScopeTest {
 	/** Everywhere applies to every space, and also before the pointer has touched any. */
 	@Test
@@ -29,10 +29,7 @@ class SpaceScopeTest {
 		}
 	}
 
-	/**
-	 * Before the pointer touches any surface a scoped command applies nowhere - its handler would resolve
-	 * no area to act in, so listing it would offer a guaranteed no-op.
-	 */
+	/** Scoped commands do not apply before the pointer touches a surface, since routing would find no area. */
 	@Test
 	fun aScopedCommandAppliesNowhereBeforeAnySurfaceIsTouched() {
 		assertFalse(SpaceScope.UvEditor.appliesIn(null))
@@ -59,7 +56,7 @@ class SpaceScopeTest {
 		}
 	}
 
-	/** A scope over no space is unrepresentable: it could never be shown, which is never what was meant. */
+	/** Rejects an empty space scope. */
 	@Test
 	fun aScopeOverNoSpaceIsRejected() {
 		assertFailsWith<IllegalArgumentException> { SpaceScope.Only(emptySet()) }

@@ -23,11 +23,8 @@ import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 /**
- * A glue between two drawables whose topology both change in one export re-binds against both new
- * vertex-id tables: the first drawable's pass leaves the glue to its partner's, whose table is still
- * the old one until that pass runs, so a pair past the old table raises no notice and the written glue
- * binds the new vertices.  Pinned on a synthetic pair of glued quads, both re-meshed with a center
- * vertex in front, so each glued corner moves past the four-entry table its quad was written with.
+ * Verifies that a glue between two drawables whose topologies both change in one export re-binds to
+ * the new vertex indices without raising a notice.
  */
 class Cmo3GlueTopologyExportTest {
 	@Test

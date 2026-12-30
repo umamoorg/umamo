@@ -8,10 +8,7 @@ import org.umamo.render.ViewportCamera
 import org.umamo.ui.viewport.gizmo.ObjectPickController
 
 /**
- * The UV Object overlay's pointer loop, routing each event to the placement gesture while a UV operator is
- * latched here and otherwise to the click pick and the un-armed box.  It runs for the life of its
- * pointerInput, keyed on the area, and keeps the arguments it started with: each is fixed for the area's
- * life or a State holder read per event.
+ * Routes UV Object overlay pointer events to the latched placement gesture, or to click pick and box select.
  *
  * @param String                    areaId         The overlay's area.
  * @param EditorSession             session        The session owning the latches and the selection.
@@ -36,8 +33,7 @@ internal suspend fun PointerInputScope.uvObjectGizmoPointerLoop(
 			gesture.lastPointer = change.position
 			val latchedUvOperator = session.activeUvOperator.value
 
-			// A gesture belongs to its initiating area: another area's UV operator, or any viewport-owned
-			// operator or armed tool, leaves this overlay fully inert - dropping an in-flight box.
+			// A gesture belongs to its initiating area; any other operator or armed tool leaves this overlay inert.
 			if (session.activeMeshOperator.value != null ||
 				session.activeObjectOperator.value != null ||
 				(latchedUvOperator != null && latchedUvOperator.areaId != areaId) ||
@@ -51,9 +47,7 @@ internal suspend fun PointerInputScope.uvObjectGizmoPointerLoop(
 			val activeCamera = liveCamera.value
 			val size = liveSize.value
 
-			// Zoom Region armed for this area: the region overlay above owns the next drag.  One armed mid-drag
-			// leaves this drag's events here (the hit path is fixed at the press), so the box in flight is
-			// abandoned rather than left to follow the pointer after Zoom Region disarms.
+			// Zoom Region armed mid-drag leaves this drag's events here, so cancel the in-flight box.
 			if (session.zoomRegionArmedArea.value == areaId) {
 				objectPick.cancel()
 
@@ -61,8 +55,7 @@ internal suspend fun PointerInputScope.uvObjectGizmoPointerLoop(
 			}
 
 			if (latchedUvOperator != null) {
-				// MODAL: the placement gesture owns the pointer through the shared controller (stale discard,
-				// virtual pointer, cursor wrap, LMB-confirm / RMB-cancel).
+				// Modal placement gesture owns the pointer through the shared controller.
 				objectPick.cancel()
 				gesture.lastPointer = gesture.modalController.handleEvent(event, change, modalTransform, activeCamera, size, gesture.areaScreenOrigin)
 			} else {

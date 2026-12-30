@@ -11,8 +11,7 @@ import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 
 /**
- * What a lane reports to its owner beyond clicks and scrubs: its bounds, and the live values of a mark
- * drag before the drag ends.
+ * Tests lane bounds reporting and live mark-drag value callbacks.
  */
 @OptIn(ExperimentalTestApi::class)
 class TrackLaneReportingTest {

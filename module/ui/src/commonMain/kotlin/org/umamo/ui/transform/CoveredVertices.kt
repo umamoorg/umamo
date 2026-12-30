@@ -11,9 +11,7 @@ import org.umamo.runtime.model.LatticeDepth
 import org.umamo.runtime.model.depthAt
 
 /*
- * The vertices an Edit-mode selection covers and where their median sits in world space: what Shift+S snaps
- * from, what Frame Selected frames, and what the sidebar's Vertex / Median panel shows and moves - a mesh's
- * vertices or a lattice's points alike.
+ * Resolves the vertices covered by an Edit-mode selection and their world-space median.
  */
 
 /**
@@ -149,9 +147,7 @@ internal fun coveredMedian(
 }
 
 /**
- * The world positions of [indices] with the base moved to [previewBase], packed in [indices] order.  A grid-less
- * mesh displays its base as it is; a keyformed one displays the base plus the neutral blend, which a positions-only
- * edit leaves unchanged, so the displayed shape moves by exactly what the base moved.
+ * Returns the world positions of [indices] with the base moved to [previewBase], packed in [indices] order.
  *
  * @param DrawableWorldGeometry geometry    The mesh's captured geometry.
  * @param FloatArray            previewBase The previewed base, the same size as the captured one.

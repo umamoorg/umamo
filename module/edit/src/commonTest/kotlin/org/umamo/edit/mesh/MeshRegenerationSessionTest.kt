@@ -20,9 +20,7 @@ import kotlin.test.assertSame
 import kotlin.test.assertTrue
 
 /**
- * Committing a regeneration: one undo step for every replaced mesh, the replaced meshes' elements
- * cleared and forgotten while everything else in the selection stays, nothing recorded for no edits or
- * an edit that does not apply, and the step's history label.
+ * Session tests for committing mesh regeneration: single undo step, selection clearing, and refusal handling.
  */
 class MeshRegenerationSessionTest {
 	@Test

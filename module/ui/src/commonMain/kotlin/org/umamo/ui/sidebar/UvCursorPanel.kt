@@ -12,10 +12,9 @@ import org.umamo.ui.resources.*
 import org.umamo.ui.viewport.uv.LocalUvSidebarSurface
 
 /**
- * The View tab's 2D Cursor panel in the UV editor: the UV cursor's X and Y on the shown page or source artwork, in
- * texels from its top-left with y down.  An unplaced cursor reads the stored origin, where the snaps take it to
- * rest (the page's top-left; over a source layer, wherever that layer's mapping puts it).  A cursor move is not an
- * undo step.
+ * View tab's UV Cursor panel displaying X and Y in y-down texels from the surface top-left.
+ *
+ * An unplaced cursor reads the stored origin; editing moves it without creating an undo step.
  *
  * @param SidebarContext context The sidebar's context.
  */

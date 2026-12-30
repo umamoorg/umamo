@@ -6,7 +6,7 @@ import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
-/** An area's own shown or hidden choice for a piece of chrome, over the application's default. */
+/** Tests per-area [ChromeVisibility] overrides over application defaults. */
 class ChromeVisibilityTest {
 	/** With no choice of its own the area follows whatever the default is. */
 	@Test

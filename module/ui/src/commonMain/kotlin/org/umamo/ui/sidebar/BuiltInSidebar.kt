@@ -24,8 +24,7 @@ const val TOOL_SIDEBAR_TAB_ID = "umamo.tool"
 const val VIEW_SIDEBAR_TAB_ID = "umamo.view"
 
 /**
- * Registers Umamo's own sidebar tabs and panels: Item, Tool, and View, in that order on the rail.  Item and View
- * have one panel per work surface, each scoped to its space, and Tool's panel serves both.
+ * Registers the built-in Item, Tool, and View sidebar tabs and panels in rail order.
  *
  * @param SidebarRegistry registry The registry to register into.
  * @return Function Withdraws everything this call registered.
@@ -103,8 +102,7 @@ fun registerBuiltInSidebar(registry: SidebarRegistry): () -> Unit {
 }
 
 /**
- * The Active Tool panel: the name of the tool armed or the transform running in this sidebar's area, or a
- * note that tool settings will live here.  A tool armed in another area is that area's, so it is not named.
+ * Displays the tool armed or transform active in this sidebar's area, or a placeholder note.
  *
  * @param SidebarContext context The sidebar's context.
  */

@@ -9,10 +9,7 @@ import org.umamo.ui.viewport.gizmo.GizmoMeshGeometry
 internal val LocalUvSidebarSurface = compositionLocalOf<UvSidebarSurface?> { null }
 
 /**
- * What a UV editor area hands the panels of the sidebar drawn over it: the shown surface and the editing state a
- * UV panel needs and the sidebar's context, which is the same for every surface, cannot carry.  The area provides
- * it around its drawer, remembered on these values, so a panel never keys a remember on the instance itself: the
- * geometry changes with every frame a drag previews.
+ * Per-area surface and live editing state provided to panels in a UV editor area's sidebar.
  *
  * @property UvEditFrame             frame            The shown page or source layer's authoring frame.
  * @property List<GizmoMeshGeometry> geometries       The shown meshes in display space, built from the model as it looks

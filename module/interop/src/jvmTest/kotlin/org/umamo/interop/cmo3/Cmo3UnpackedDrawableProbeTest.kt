@@ -25,18 +25,8 @@ import kotlin.test.Test
 import kotlin.test.assertTrue
 
 /**
- * Surveys how the official editor writes a drawable that was never packed into a texture atlas - one with
- * no `CTextureInput_TextureAtlasRegion` - so the fresh-graph synthesis can write a drawable over an
- * unplaced tile in the same shape (docs/format/CMO3.md §4 and §6).
- *
- * What it tallies, per drawable: the texture state, the texture inputs and which one is current, the
- * texture's sampling fields, which image the texture samples (its model image's raster, a reduced copy,
- * or something else), whether the texture's raster-to-cache affine is the raster's padding scale, whether
- * the stored coordinates stay inside the cache frame's art, and whether the drawables over one model image
- * share one texture.  The distinct shapes print with their counts.
- *
- * Corpus-gated: self-skips when `cmo3.probe` names no sample, and fails when the samples it read hold no
- * unpacked drawable at all, since the survey would then prove nothing.
+ * Surveys how the official editor writes unpacked drawables (no `CTextureInput_TextureAtlasRegion`) so
+ * fresh-graph synthesis matches the same shape (docs/format/CMO3.md §4 and §6).  Corpus-gated on `cmo3.probe`.
  */
 class Cmo3UnpackedDrawableProbeTest {
 	/**
@@ -72,15 +62,12 @@ class Cmo3UnpackedDrawableProbeTest {
 	}
 
 	/**
-	 * Whether an affine is the diagonal padding scale of an image of the given size, to within a few float
-	 * ulps: the corpus writes the same quotient with different last bits in different files (1200/1216 is
-	 * 0.98684216 in MultiplyScreenColors and 0.9868421 in miku), so the editor computes it along more than
-	 * one path and only the value, not its rounding, is the rule.
+	 * Whether an affine matches `Cmo3PageWeb.paddedFrameAffine(width, height)` within a few float ulps.
 	 *
 	 * @param CAffine affine The affine.
 	 * @param Int     width  The image width in pixels.
 	 * @param Int     height The image height in pixels.
-	 * @return Boolean True when it matches `Cmo3PageWeb.paddedFrameAffine(width, height)`.
+	 * @return Boolean True when it matches.
 	 */
 	private fun isPaddingScale(affine: CAffine, width: Int, height: Int): Boolean {
 		val expected = Cmo3PageWeb.paddedFrameAffine(width, height)

@@ -24,18 +24,13 @@ import org.umamo.runtime.model.applyAffine
 import org.umamo.runtime.model.isIdentityAffine
 
 /*
- * Whole warps moved as objects, lowered onto the model.  Object mode moves a warp the way it moves a drawable: as
- * one thing.  Every grid cell and every blend-shape form maps through the same world transform, so the keyed motion
- * goes with the warp, and the art inside it follows because its points live in the warp's lattice.  Lives in :ui
- * because each form maps through the warp's parent, which needs :render's evaluator.
+ * Lowers Object-mode whole-warp transforms onto the model by mapping every grid cell and blend-shape form
+ * through the same world affine.  Lives in :ui because mapping through the parent requires :render's evaluator.
  */
 
 /**
- * Warp [warpId] moved as a whole by [worldAffine]: every point of every form it carries is taken through its parent
- * at rest into world space, moved, and brought back.  Under a root or rotation parent that is the affine itself in
- * the parent's space, so the keyed motion goes with it at every pose; under a warp parent it is a per-point inverse
- * through the parent's rest lattice.  An affine that changes nothing hands back the warp itself, so a gesture that
- * ends where it began rewrites no form.
+ * Moves warp [warpId] by [worldAffine] through its parent at rest.  An identity affine returns the original warp
+ * unchanged.
  *
  * @param PuppetModel model       The model.
  * @param DeformerId  warpId      The warp.
@@ -54,8 +49,8 @@ internal fun landedWarp(model: PuppetModel, warpId: DeformerId, worldAffine: Flo
 }
 
 /**
- * This model with every warp in [worldAffineById] moved as a whole ([landedWarp]).  The warps must not nest - an
- * Object-mode transform moves only the outermost selected items - so each one maps through a parent that stays put.
+ * Moves every warp in [worldAffineById] as a whole.  Callers must pass non-nested warps (outermost selection) so
+ * each maps through a stationary parent.
  *
  * @param Map<DeformerId, FloatArray> worldAffineById Each moved warp's world affine.
  * @return PuppetModel The model with the warps moved; the same instance when none could be.
@@ -82,9 +77,7 @@ internal fun PuppetModel.withDeformersReplaced(landedById: Map<DeformerId, Defor
 }
 
 /**
- * What a drag shows of a moved warp before it lands: its grid lattice at the default pose, in its parent's space and
- * with its depth - what the renderer's lattice override stands in for.  Read off the moved warp itself, so the preview
- * is exactly what the confirm commits, a default lying between two keys included.
+ * Returns the moved warp's grid lattice at the default pose for drag preview, matching what confirm commits.
  *
  * @param PuppetModel   model  The model the warp moves in.
  * @param Deformer.Warp landed The moved warp.
@@ -109,18 +102,15 @@ internal fun movedThroughParent(points: FloatArray, mapping: ParentSpaceMapping,
 }
 
 /**
- * The centroid of [active]'s own geometry: what an Object-mode transform's Active Element pivot and a Snap to Active
- * read.  It is the active item's centroid whether or not that item moves on its own: one inside a selected warp
- * follows the warp and is still the pivot.
+ * Returns the centroid of [active]'s own geometry for Active Element pivot and Snap to Active, even when it moves
+ * inside a selected warp.
  *
  * @param PuppetModel              model    The model.
  * @param Pose                     pose     The pose a drawable is captured at.
  * @param ElementEditStage         stage    Where a lattice is captured, and whose forms a drawable is captured under.
  * @param SelectionTarget?         active   The object selection's active item.
- * @param List<OwnerWorldGeometry> captured The drawables and lattices the caller captured, which saves capturing one
- *   again.
- * @return Pair<Float, Float>? The centroid, x and z, or null when nothing is active or the active item has no mesh or
- *   lattice to read: a part, a bone, or an item the pose hides.
+ * @param List<OwnerWorldGeometry> captured Already-captured drawables and lattices to reuse.
+ * @return Pair<Float, Float>? The centroid (x, z), or null when unavailable.
  */
 internal fun activeObjectCentroid(
 	model: PuppetModel,
@@ -143,14 +133,12 @@ internal fun activeObjectCentroid(
 }
 
 /**
- * Commits an Object-mode move as one undo step: each drawable's new rest shape, each warp moved whole by its world
- * affine ([withWarpsTransformed]), and each bone moved whole by its move ([withBonesTransformed]), their art following.
- * What a confirmed G / R / S and a selection snap land through.
+ * Commits an Object-mode move of drawables, warps, and bones as one undo step.
  *
  * @param List<DrawableId>                   drawableIds    The drawables the move named.
  * @param Map<DrawableId, MeshRestPositions> restByDrawable Their new rest shapes.
  * @param Map<DeformerId, FloatArray>        warpAffines    Each moved warp's world affine.
- * @param Map<DeformerId, BoneMove>          boneMoves      Each moved bone's move, with the bone captured at the default pose.
+ * @param Map<DeformerId, BoneMove>          boneMoves      Each moved bone's move, captured at the default pose.
  * @param MeshOperatorKind                   kind           The operator the move ran as.
  */
 internal fun EditorSession.commitObjectMove(

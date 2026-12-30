@@ -68,10 +68,9 @@ private const val PULL_TAB_LABEL = "Toggle Sidebar"
 private class SurfaceLandings(var presses: Int = 0, var scrolls: Int = 0)
 
 /**
- * The sidebar drawer: Umamo's own tabs and their panels, tabs a contributor registers while the drawer shows,
- * per-language labels following the UI language, folding, stepping tabs with Ctrl+wheel, dragging the stack's
- * width and dragging it closed, an area too narrow for the stack, the area's own open choice, the pull tab
- * showing only while closed, and the surface keeping the pointer everywhere around the floating cards and tabs.
+ * Tests the sidebar drawer: built-in and contributed tabs, live UI-language labels, panel folding,
+ * Ctrl+wheel tab stepping, resize and collapse dragging, narrow-area fallback, pull tab, and pointer
+ * pass-through around cards and tabs.
  */
 class SidebarDrawerTest {
 	/**

@@ -10,27 +10,13 @@ import kotlin.math.hypot
 import kotlin.math.roundToInt
 
 /*
- * Thin strands meshed as rung strips: a hair strand, an eyebrow, a line of ink.  Where the art is too
- * narrow for an inner ring, the outline alone would be triangulated by whatever diagonals the Delaunay
- * criterion picks, fanning across the strand at odd angles.  Instead the outline is sampled in pairs
- * straight across the strand - RUNGS - so the triangles between them run across it like a ladder's, and
- * a strand wide enough for a vertex between its sides gets one on its centerline at every rung.
+ * Meshes thin strands (hair, eyebrows, ink lines) as paired outline samples ("rungs") connected like a
+ * ladder, with a centerline vertex on rungs wide enough to hold one.
  *
- * The strands come from the outline's chordal axis: the chords across each limb, their art width (twice
- * the field's depth along the chord), and the runs of chords narrower than the settings' strand width -
- * at the presets the band where no inner ring fits, twice the inner margin plus half the interior spacing;
- * raised past it, a strand's rungs take the place of the inner ring through it.  A wider stretch too
- * short to hold an inner ring of its own (under one and a half interior spacings, under twice the strand
- * width) between two such runs, or between one and the strand's tip, joins them: a strap that widens a
- * little near its end, or a knot in a lock of hair, stays one strip.  Rungs go at the outline spacing along a
- * run's axis, its ends kept back by half a spacing from a junction - so the strand meets the body
- * through the body's own sampling - and from a tip, where the outline turns too tightly to pair across,
- * and each rung's two ends are placed by interpolating the chords'
- * positions on the outline, so they face each other across the strand.  A rung on art at least twice
- * the inner margin wide gets a centerline vertex at the field's deepest point, unless a pin is near.
- *
- * The rungs are samples like any other: the outline's chord checks still split any chord between them
- * that comes too close to the art, so the coverage guarantee is unchanged.
+ * Strands are extracted from the chordal axis as runs of chords narrower than `settings.strandWidth`,
+ * joining short wider stretches that cannot hold an inner ring of their own.  Rungs are spaced along
+ * each run, held back half a spacing from junctions and tips, and still go through the outline's chord
+ * coverage checks.
  */
 
 /** Below this many chords a run cannot hold two rungs' worth of interpolation. */
@@ -132,15 +118,13 @@ internal class StrandPlacement(
 }
 
 /**
- * Finds the outline's strands: samples each ring about a working cell apart, takes the chordal axis,
- * measures the art's width across every chord short enough to cross a strand, and keeps the runs of
- * chords narrower than the strand width.
+ * Finds the outline's strands from its chordal axis and returns runs of narrow chords.
  *
- * @param AlphaField        field        The field the widths are measured in (the silhouette's when filling holes).
+ * @param AlphaField        field        The field used to measure chord widths (the silhouette's when filling holes).
  * @param List<SampledRing> outline      The outline rings.
  * @param ArtMeshSettings   settings     The settings.
  * @param Int               cellSize     The working cell size.
- * @param Double            outlineLevel The outline's level, how far outside the art it runs.
+ * @param Double            outlineLevel The outline's level outside the art.
  * @return StrandPlan The runs.
  */
 internal fun planStrands(field: AlphaField, outline: List<SampledRing>, settings: ArtMeshSettings, cellSize: Int, outlineLevel: Double): StrandPlan {
@@ -266,13 +250,12 @@ private fun narrowRuns(branch: AxisBranch, chords: List<StrandChord>, cutoff: Do
 }
 
 /**
- * Marks narrow every stretch of wider chords short enough to join the runs around it, between narrow
- * chords or a narrow chord and the branch's tip.  Under one and a half interior spacings along the axis,
- * an inner ring around the stretch would be under three spacings, which no inner ring keeps.
+ * Marks short wider stretches as narrow when they lie between narrow runs (or a run and a tip) and
+ * are too short to hold an inner ring of their own.
  *
  * @param AxisBranch        branch          The branch.
  * @param List<StrandChord> chords          Its chords.
- * @param BooleanArray      narrow          Per chord, whether it is narrow; stretches that join are marked in place.
+ * @param BooleanArray      narrow          Per chord, whether it is narrow; joined stretches are marked in place.
  * @param Double            cutoff          The narrowest art that is not a strand.
  * @param Double            interiorSpacing The interior spacing.
  */
@@ -457,8 +440,7 @@ private fun addQuads(rungs: List<Rung>, closed: Boolean, quads: MutableList<Doub
 }
 
 /**
- * The axis positions of a run's rungs: evenly at about the spacing, an end at a junction or a tip kept
- * back by half a spacing, around a loop evenly all the way round.
+ * Places rungs evenly along a run, holding back half a spacing from a junction or tip.
  *
  * @param StrandRun run     The run.
  * @param Double    spacing The spacing.

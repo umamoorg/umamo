@@ -21,13 +21,8 @@ import org.umamo.ui.viewport.gizmo.ModalDriveWorker
 import org.umamo.ui.viewport.gizmo.TransformGestureFrame
 
 /**
- * The commit side of the UV Object overlay's placement gesture: a UV operator latched in its area in Object
- * mode (G / S / R) moves the selected drawables' ART on the shown atlas page - each tile's pixels and every
- * drawable over it together, so the vertex-to-art mapping never changes.  Nothing is pushed to the puppet
- * renderer, since a placement move is invisible in the 2D viewport by construction; after a confirm the crops
- * stay drawn at their new spots (the ghost) until the pages for the commit are applied.
- *
- * The capture builds off the UI thread (it decodes rasters and cuts crops), so [begin] suspends.
+ * Commit side of the UV Object overlay's placement gesture (G / S / R).  Moves the selected drawables'
+ * atlas tiles and publishes a ghost of the crops until the recomposed atlas pages arrive.
  *
  * @param String                                    areaId     The UV editor area the overlay covers; only an operator latched here drives.
  * @param EditorSession                             session    The session owning the object selection, the model, and the UV latch.
@@ -44,8 +39,7 @@ internal class UvPlacementModalTransform(
 	private val sceneState: State<UvPlacementSceneState>,
 ) : UvModalTransform<PlacementGesture>(areaId, session) {
 	/**
-	 * The drive: requests resolved per pointer event, evaluated off the UI thread, the result published back
-	 * on it.  The overlay runs it (ModalDriveEffect); with no worker running, a request computes inline.
+	 * Drive worker evaluating placement requests off the UI thread and publishing results back on it.
 	 */
 	val drive =
 		ModalDriveWorker<PlacementDriveRequest, PlacementDriveResult>(
@@ -60,9 +54,7 @@ internal class UvPlacementModalTransform(
 	}
 
 	/**
-	 * Starts the placement gesture as a UV operator latches in this area, building the capture off-thread.  A
-	 * latch that cleared or changed while it built begins nothing, and a surface or build with nothing movable
-	 * drops the latch with a notice.
+	 * Begins a placement gesture by building the capture off the UI thread.
 	 *
 	 * @param ActiveOperator          operator        The latched operator.
 	 * @param UvPlacementSurface?     surface         The shown page and the source-art store, or null over a source layer.
@@ -96,9 +88,7 @@ internal class UvPlacementModalTransform(
 				buildPlacementGesture(model, surface, selection, shownGeometries, pivotMode, activeDrawableId, cursorDisplay, operator.kind)
 			}
 
-		// By value, not identity: a latch cleared and made again with the same operator in the same area before
-		// the overlay recomposes does not restart the latch effect, which keys on the operator by value, so this
-		// build is the only one that can begin it.
+		// Compare by value: clearing and re-latching the same operator before recomposition does not restart the effect.
 		if (session.activeUvOperator.value != operator) {
 			return
 		}
@@ -122,10 +112,7 @@ internal class UvPlacementModalTransform(
 	}
 
 	/**
-	 * Tears the gesture down and clears the host's readout and the drag's share of the scene; a landing's
-	 * ghost stays, since it stands in for pages still being composed.  Clearing them whether or not a gesture
-	 * was live is safe: only this area's overlay writes this area's readout and scene, and only while it
-	 * holds a capture.
+	 * Ends the gesture and clears the drag readout and scene, leaving any landing ghost in place.
 	 *
 	 * @return Boolean True when this area owned a gesture.
 	 */
@@ -138,9 +125,7 @@ internal class UvPlacementModalTransform(
 	}
 
 	/**
-	 * Confirms the in-flight placement gesture at the latest pointer as one undo step, registered on the
-	 * operation settings strip, then clears the operator.  No preview was ever pushed to the renderer, so there
-	 * is nothing to resync.
+	 * Commits the placement gesture as one undo step and clears the UV operator.
 	 */
 	override fun confirm() {
 		drive.settle()
@@ -161,8 +146,7 @@ internal class UvPlacementModalTransform(
 	}
 
 	/**
-	 * Resolves and submits a drive for one pointer frame, on the UI thread.  It resolves once per event because
-	 * the Rotate branch advances the accumulator, which must see every step.
+	 * Resolves and submits a drive request for one pointer frame on the UI thread.
 	 *
 	 * @param MeshOperatorKind operator       The latched operator.
 	 * @param Offset           virtualPointer The wrap-continuous pointer.
@@ -182,9 +166,7 @@ internal class UvPlacementModalTransform(
 	}
 
 	/**
-	 * Lands one drive on the UI thread: the evaluation the confirm commits, the islands' preview, the host's
-	 * readout, and the drag's share of the area's scene.  The worker publishes only within the gesture the
-	 * request was made in, so the request's capture is the live one.
+	 * Publishes a drive result to the gesture, drag readout, and area scene on the UI thread.
 	 *
 	 * @param PlacementDriveRequest request The request.
 	 * @param PlacementDriveResult  result  Its result.
@@ -198,9 +180,7 @@ internal class UvPlacementModalTransform(
 	}
 
 	/**
-	 * What a landed evaluation shows: the crops as ghosts at their committed spots until the pages for the
-	 * commit are applied, and a notice when the result collides or spills.  Shared by the confirm and by every
-	 * adjustment from the operation settings strip.
+	 * Publishes ghost crops and any collision or off-page notice for a landed placement evaluation.
 	 *
 	 * @param PlacementGesture    gestureData The frozen gesture.
 	 * @param PlacementDragResult result      The evaluation that landed.

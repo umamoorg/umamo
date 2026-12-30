@@ -5,15 +5,12 @@ import org.umamo.runtime.model.DrawableId
 import org.umamo.runtime.model.applyAffine
 
 /*
- * The placement drive's compute: the frozen gesture evaluated into a placement per mover and a display
- * affine per moving island, and each island's frozen display positions through its tile's affine.  Pure over
- * its request (the gesture's frozen fields are never written after the capture builds), so the drive worker
- * runs it off the UI thread.
+ * Pure placement drive computation run off the UI thread: evaluates the frozen gesture into a placement
+ * and display affine per tile, then transforms each moving island's frozen positions.
  */
 
 /**
- * One placement drive's request, resolved on the UI thread: resolving the parameters
- * advances the rotation tracker, which must see every pointer event.
+ * One placement drive's request, resolved on the UI thread so the rotation tracker sees every event.
  *
  * @property MeshOperatorKind           operator   The operator.
  * @property PlacementGestureParameters parameters The display-space parameters the pointer frame yielded.
@@ -37,8 +34,7 @@ internal class PlacementDriveResult(
 )
 
 /**
- * The drive: the gesture evaluated under the request's parameters, and each moving island carried by its
- * tile's display affine.
+ * Evaluates [request] and transforms each moving island's frozen positions by its tile's display affine.
  *
  * @param PlacementDriveRequest request The request.
  * @return PlacementDriveResult The result.

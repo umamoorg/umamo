@@ -31,9 +31,8 @@ import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 
 /**
- * Pins keeping a reshaped warp's children in place: every kind of direct child rests where it rested, a keyed
- * child's motion keeps its on-screen size and direction, a child rotation keeps its world pivot and angle, and a
- * child that cannot be re-expressed is reported rather than silently left to move.
+ * Verifies that reshaping a warp keeps direct children in place and reports any child that cannot be
+ * re-expressed.
  */
 class WarpChildrenKeptInPlaceTest {
 	private val warpId = DeformerId("cage")

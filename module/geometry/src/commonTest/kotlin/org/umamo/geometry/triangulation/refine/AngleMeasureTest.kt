@@ -12,8 +12,8 @@ import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 /**
- * The angle tests refinement decides with: the series sine against the library's, a triangle's
- * smallest angle against acos, the lens against the angle it stands for, and Float stepping.
+ * Tests for refinement angle helpers: series sine, half-angle cotangent, triangle minimum angle,
+ * lens membership, and Float stepping.
  */
 class AngleMeasureTest {
 	@Test

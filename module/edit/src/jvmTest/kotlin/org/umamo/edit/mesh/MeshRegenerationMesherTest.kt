@@ -17,10 +17,8 @@ import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 
 /**
- * The transfer over a mesh the real art mesher made: a disc's birth quad, glued at two corners,
- * regenerated at Standard.  The mesher keeps the glued corners as pins and the transfer keeps their
- * glue, and since a birth quad's canvas is its art moved by the layer's origin, every new vertex -
- * the outline vertices outside the quad included - lands exactly there.
+ * Verifies mesh regeneration over a real art-mesher output: glued corners stay pinned and new
+ * vertices land at their art coordinates offset by the layer origin.
  */
 class MeshRegenerationMesherTest {
 	private val rasterSize = 100

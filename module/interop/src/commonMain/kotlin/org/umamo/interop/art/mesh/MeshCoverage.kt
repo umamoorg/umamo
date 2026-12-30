@@ -7,22 +7,16 @@ import kotlin.math.ceil
 import kotlin.math.floor
 
 /**
- * Whether a mesh covers every pixel of its art at or above a threshold: each such pixel's center lies
- * inside, or on the edge of, one of the mesh's triangles, the mesh read in the art's own pixels.  An
- * art pixel no triangle covers is art the mesh cuts off - what a reload flags as outgrown, however the
- * art grew, into a concave mesh's notch included.  Both windings count as inside, and a triangle with
- * no area covers nothing.
- *
- * A pixel [alreadyCutOff] names does not count: art the mesh left out before the art changed (a faint
- * fringe a hand-made mesh never reached) is the modeler's choice, not art that grew past the mesh.
+ * Returns true if every pixel center at or above [alphaThreshold] lies inside or on a triangle of the
+ * mesh (ignoring pixels accepted by [alreadyCutOff]).  Both windings count; zero-area triangles cover
+ * nothing.
  *
  * @param AlphaChannel alpha          The art.
  * @param Int          alphaThreshold The least alpha byte (1..255) counted as art.
  * @param FloatArray   artPoints      The mesh's vertices in the art's pixels, x right and y down: x0, y0, ...
  * @param IntArray     indices        The mesh's triangles, three vertex indices each.
- * @param Function     alreadyCutOff  Whether a pixel (column, row) of the art was already art the mesh
- *   left out; by default none was.
- * @return Boolean True when no pixel at or above the threshold lies outside the mesh, the excused ones aside.
+ * @param Function     alreadyCutOff  Whether a pixel (column, row) of the art was already outside the mesh.
+ * @return Boolean True when all non-excused opaque pixels are covered.
  */
 public fun meshCoversOpaquePixels(
 	alpha: AlphaChannel,

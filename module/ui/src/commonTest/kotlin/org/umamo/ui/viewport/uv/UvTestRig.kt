@@ -42,25 +42,17 @@ import org.umamo.ui.viewport.gizmo.worldToScreen
 import kotlin.test.assertEquals
 
 /*
- * The rig the UV gizmo tests share.  Two drawables with stored UVs over one 256 x 256 atlas page:
- *   - quad: a square of two triangles (0-1-2, 0-2-3) whose mapping covers page display texels x 100..120,
- *     y 100..120 (display y is up): vertex 0 at (100, 100), 1 at (120, 100), 2 at (120, 120), 3 at (100, 120).
- *   - other: a triangle beside it at (140, 100), (160, 100), (140, 120).
- * Every stored coordinate is a multiple of 1/256, so a display round trip is exact and an untouched vertex
- * can be compared bit for bit.
+ * Shared UV gizmo test rig over a 256 x 256 atlas page:
+ *   - quad: two triangles (0-1-2, 0-2-3) covering display texels x 100..120, y 100..120 (y up).
+ *   - other: a triangle at (140, 100), (160, 100), (140, 120).
+ * All stored UVs are multiples of 1/256, so display round trips are exact.
  *
- * The page camera centers the quad in a 400 x 300 area at four pixels per texel: display (x, y) lands on
- * screen (200 + 4 (x - 110), 150 - 4 (y - 110)), so the quad's corners sit at (160,190) (240,190) (240,110)
- * (160,110) and the triangle's at (320,190) (400,190) (320,110).
+ * The page camera centers the quad in a 400 x 300 area at 4 px/texel: display (x, y) maps to
+ * screen (200 + 4(x - 110), 150 - 4(y - 110)).  The 64 x 64 source layer at page pixel (96, 96) binds
+ * only to quad and uses the same screen framing.
  *
- * The source layer is a 64 x 64 artwork placed at page pixel (96, 96), unscaled, which only the quad is
- * bound to.  Its frame is a real conversion (not the stored frame), and its camera centers the quad the
- * same way, so a screen point means the same vertex on either surface.
- *
- * The placed model (uvRigPlacedModel) adds the atlas an Object-mode placement gesture moves: each
- * drawable over its own fully opaque 20 x 20 tile, placed unscaled where its mapping already samples - the
- * quad's at page pixel (100, 136), the triangle's at (140, 136) (page pixels are y down, so display y 100..120
- * is page rows 136..156).
+ * uvRigPlacedModel adds an opaque 20 x 20 tile per drawable, placed unscaled at its sample region:
+ * quad at page pixel (100, 136), other at (140, 136) (page y is down).
  */
 
 /** The square the rig's tests edit. */
@@ -108,10 +100,10 @@ internal val UV_RIG_PAGE_CAMERA = ViewportCamera(centerX = 110f, centerY = 110f,
 /** The quad's stored texture coordinates, as the rig's model holds them before any edit. */
 internal val UV_RIG_QUAD_UVS: List<Float> = displayToUv(QUAD_PAGE_DISPLAY, UV_RIG_PAGE_SIDE, UV_RIG_PAGE_SIDE).toList()
 
-/** Where the pointer rests as a case's gesture latches, the quad's center on screen: the gesture measures from here. */
+/** Default gesture start offset (quad center on screen). */
 internal val UV_RIG_GESTURE_START = Offset(200f, 150f)
 
-/** Forty pixels right of UV_RIG_GESTURE_START: ten display texels at either rig camera's zoom. */
+/** Forty pixels right of UV_RIG_GESTURE_START (10 display texels at rig zoom). */
 internal val UV_RIG_TEN_TEXELS_RIGHT = Offset(240f, 150f)
 
 /**
@@ -153,8 +145,7 @@ internal fun uvRigModel(): PuppetModel =
 	)
 
 /**
- * The rig's model over a placed atlas: one page, and each drawable over its own tile where its mapping
- * already samples.
+ * Returns the rig's model with an atlas: one page, and one tile placed under each drawable.
  *
  * @return PuppetModel The quad and the triangle, each bound to its placed tile.
  */
@@ -186,8 +177,7 @@ internal fun uvRigTilePlacement(positionX: Float): AtlasPlacement =
 	AtlasPlacement(pageIndex = 0, positionX = positionX, positionY = 136f, scaleX = 1f, scaleY = 1f, rotationDegrees = 0f)
 
 /**
- * The source-art store of the placed model: every tile fully opaque, the same instance per tile on every
- * call, as the store's contract asks.
+ * Returns an opaque [SourceArtRasters] store that caches one instance per tile.
  *
  * @return SourceArtRasters The store.
  */
@@ -199,8 +189,7 @@ internal fun uvRigArtRasters(): SourceArtRasters {
 }
 
 /**
- * What a UV editor showing the placed model's page hands its Object overlay.  No page pixels, so the movers
- * test only each other.
+ * Returns the [UvPlacementSurface] for the rig's page with no page image, so movers test only each other.
  *
  * @return UvPlacementSurface The surface.
  */
@@ -264,8 +253,7 @@ internal fun uvRigGeometries(model: PuppetModel, frame: UvEditFrame, shown: List
 	}
 
 /**
- * A camera that centers the quad's display bounds at four pixels per texel, so its corners land where
- * the page camera puts them.
+ * Creates a camera centered on the quad's display bounds at 4 px/texel.
  *
  * @param List<GizmoMeshGeometry> geometries The shown geometry, the quad among it.
  * @return ViewportCamera The camera.
@@ -290,8 +278,7 @@ internal fun uvRigScreenOf(displayX: Float, displayY: Float, camera: ViewportCam
 	worldToScreen(displayX, displayY, camera, UV_RIG_AREA_SIZE)
 
 /**
- * An Edit-mode session over the rig with the given drawables in the edit and the given elements of the
- * first one selected; the last element given is the active one.
+ * Creates an Edit-mode session with [editing] in scope and [elements] selected on the first drawable.
  *
  * @param List<DrawableId>  editing  The drawables the Edit session spans, the first active.
  * @param List<MeshElement> elements The elements to select on the first drawable, in order.
@@ -348,11 +335,10 @@ internal fun uvRigUvsOf(session: EditorSession, drawableId: DrawableId): List<Fl
 	session.model.value.drawables.first { drawable -> drawable.id == drawableId }.mesh!!.uvs.toList()
 
 /**
- * A render-sync stand-in that records the preview models and pose previews pushed to it and never renders.  It
- * keeps the real handle's order: a resync clears the published preview before anything else.
+ * Records preview models and pose previews without rendering.  A resync clears the published preview.
  */
 internal class RecordingPuppetRenderSync(
-	/** Told each set of forms previewed at the pose, and null when a resync clears them, as a render service is. */
+	/** Callback invoked with previewed pose forms, or null on resync. */
 	private val onPose: (DeformerFormOverrides?) -> Unit = {},
 ) : PuppetRenderSync {
 	private val previewState = mutableStateOf<PuppetModel?>(null)
@@ -398,8 +384,7 @@ internal class RecordingPuppetRenderSync(
 }
 
 /**
- * A placement Grab over the placed rig, built and driven by the gesture's own code: the selected tiles moved
- * [deltaTexels] page pixels right, as one drive publishes it.
+ * Builds a placement Grab drag shifting [selected] right by [deltaTexels] page pixels.
  *
  * @param PuppetModel model       The placed model.
  * @param DrawableId  selected    The selected drawable, active.

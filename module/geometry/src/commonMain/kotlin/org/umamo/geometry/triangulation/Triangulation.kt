@@ -26,27 +26,22 @@ public class Triangulation(
 /**
  * The constrained Delaunay triangulation of a point set, optionally clipped to boundary rings.
  *
- * Every distinct point becomes a vertex; no vertex is ever added (refinement, which does add them, is
- * the separate [org.umamo.geometry.triangulation.refine.triangulateAndRefine]).  Exact duplicates (zero and
- * negative zero alike) collapse onto their lowest index, reported through
- * [Triangulation.canonicalIndex], and constraints are read through that aliasing.  Cocircular points
- * are tie-broken deterministically: the result is a function of the input alone, and a hull vertex
- * collinear with its neighbors stays a vertex, so no triangle has zero area.
+ * Every distinct point becomes a vertex; no vertex is added (refinement lives in
+ * [org.umamo.geometry.triangulation.refine.triangulateAndRefine]).  Exact duplicates (including
+ * negative zero) alias onto their lowest index via [Triangulation.canonicalIndex].  Cocircular points
+ * are tie-broken deterministically, and collinear hull vertices stay on the hull, so no triangle has
+ * zero area.
  *
- * Constraints are polylines of point indices.  BOUNDARY rings are closed (the last entry joins the
- * first) and decide what is inside, by the even-odd rule: a hole is a ring inside a ring, an island a
- * ring inside a hole, and rings may touch at vertices or share edges.  SEGMENT polylines are open and
- * constrain without changing inside or outside.  Boundaries are inserted before segments; an edge
- * crossing one already present is rejected and reported, never forced, so no vertex is invented.  A
- * constraint passing exactly through a vertex is split there.  Zero-length edges are dropped silently.
- * Every edge that is not a constraint is locally Delaunay.
+ * Boundary rings are closed and define the interior by the even-odd rule (holes, islands, shared
+ * edges, and touching corners are supported).  Segment polylines are open constraints that do not
+ * affect inside/outside.  Boundaries are inserted before segments; crossing edges are rejected and
+ * reported, collinear vertices split a constraint, and zero-length edges are dropped.  Unconstrained
+ * edges are locally Delaunay.
  *
- * Without boundaries the result covers the convex hull; with them, only the inside.  Fewer than three
- * distinct points, or all of them collinear, yield no triangles, and every constraint edge is then
- * reported as [ConstraintRejectionReason.NoTriangulation].
- *
- * Every orientation and circle test is exact (Shewchuk's adaptive predicates), so near-degenerate
- * input cannot corrupt the result.
+ * Without boundaries the result covers the convex hull.  Fewer than three distinct non-collinear
+ * points yield no triangles and report every constraint edge as
+ * [ConstraintRejectionReason.NoTriangulation].  Orientation and circle tests use Shewchuk's adaptive
+ * exact predicates.
  *
  * @param DoubleArray    points     The points, x0, y0, x1, y1, ...; every component must be finite.
  * @param List<IntArray> boundaries Closed rings of point indices.

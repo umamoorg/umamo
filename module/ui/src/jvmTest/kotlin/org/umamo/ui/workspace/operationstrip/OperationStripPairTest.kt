@@ -60,10 +60,8 @@ import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
 
 /**
- * The strip's Scale rows as one aspect-lockable pair, under real input: after a Size edit registers its Scale, a
- * typed Scale X carries Scale Z along while the lock is on and leaves it alone while it is off, and either way
- * the adjustment re-lands the drawable over the same step.  A Scale that moved a bone is one number: its lock is held
- * on, and either row sets both.
+ * Tests the strip's Scale rows as an aspect-lockable pair under real input: locked Scale X carries Scale Z
+ * along, unlocked leaves it alone, and bone scales keep the lock on so either row sets both.
  */
 @OptIn(ExperimentalTestApi::class)
 class OperationStripPairTest {

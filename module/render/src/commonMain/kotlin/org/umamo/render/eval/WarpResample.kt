@@ -7,15 +7,9 @@ import org.umamo.runtime.model.WarpLatticeLayout
 import org.umamo.runtime.model.valuesFor
 
 /**
- * This warp on a lattice of [rows] x [columns] cells: every grid cell's and every blend-shape form's lattice
- * resampled by evaluating its old map at the new grid's points, so the deformation keeps its shape.  The new
- * point at (row, column) is the old map at u = column / [columns], v = row / [rows], the far edges included, and a
- * grid cell's depth is resampled at the same places the same way.
- *
- * In quad mode a refinement by whole multiples reproduces the old map exactly inside the lattice
- * ([isExactRefinementTo]): a bilinear patch restricted to a sub-cell is still bilinear.  Any other resample - a
- * coarser grid, a non-multiple, every triangle-split one - approximates it, so what lives in the lattice moves a
- * little unless it is re-expressed (warpChildrenKeptInPlace).
+ * Resamples every grid cell, blend-shape form, and depth map of this warp onto a [rows] x [columns]
+ * lattice by evaluating the old map at the new grid points.  Quad-mode integer refinements preserve
+ * the map exactly ([isExactRefinementTo]); all other resamples approximate it.
  *
  * @param Int rows    The new cell count along v, at least 1.
  * @param Int columns The new cell count along u, at least 1.

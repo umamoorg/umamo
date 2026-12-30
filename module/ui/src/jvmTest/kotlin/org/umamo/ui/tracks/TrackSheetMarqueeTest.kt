@@ -32,8 +32,7 @@ private const val LANE_START_X = 190f
 private const val CHILD_ROW_CENTER_Y = 20f + 32f + 16f
 
 /**
- * The box-select marquee over a track sheet, driven with real pointer input: what a band reports and in
- * which coordinates, and what abandons it - the rules every box select in the editor answers to.
+ * Tests [TrackSheetMarqueeOverlay] region reporting, normalization, and cancellation under pointer input.
  */
 @OptIn(ExperimentalTestApi::class)
 class TrackSheetMarqueeTest {
@@ -186,7 +185,7 @@ class TrackSheetMarqueeTest {
 			assertEquals(1, dismissals)
 		}
 
-	/** Shift is read at the RELEASE, as the viewport's box reads it, not at the press. */
+	/** Shift is read at release. */
 	@Test
 	fun shiftIsReadAtTheRelease() =
 		runComposeUiTest {
@@ -205,9 +204,7 @@ class TrackSheetMarqueeTest {
 		}
 
 	/**
-	 * Disarming mid-drag (what Escape does through the shell) lands nothing.  The overlay leaves composition
-	 * under the pressed pointer, and the synthetic release Compose sends the loop on its way out arrives
-	 * already consumed: it is not the user's release, so the band is abandoned on it.
+	 * Disarming mid-drag abandons the band; the synthetic release on unmount arrives already consumed.
 	 */
 	@Test
 	fun disarmingMidDragLandsNothing() =

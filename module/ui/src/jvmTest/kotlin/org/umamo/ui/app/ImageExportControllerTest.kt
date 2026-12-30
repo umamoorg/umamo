@@ -23,15 +23,13 @@ import kotlin.test.assertIs
 import kotlin.test.assertNotNull
 
 /**
- * Pins what an Export Image capture draws around the puppet: a Viewport Grid capture takes the grid and the
- * axes as the exporting viewport shows them, and an export with no viewport behind it takes the editor's
- * defaults.  The render service is a stub, so the capture itself never happens; what matters is what it is
- * asked for.
+ * Tests Export Image grid capture options sent to the render service: uses the invoking viewport's
+ * overlays, or defaults when invoked without a viewport.
  */
 class ImageExportControllerTest {
 	private val gridCapture = ImageExportOptions(ImageRegion.Canvas, 100f, ImageBackground.Grid, "#FFFFFFFF")
 
-	/** A picker that answers every save with [destination]; the stub renders nothing, so it is never written. */
+	/** Picker that returns [destination] for every save; never written because the stub does not render. */
 	private class SavingPicker(private val destination: PlatformFile) : FilePicker {
 		override suspend fun openFile(extensions: List<String>): PlatformFile? = null
 

@@ -56,30 +56,12 @@ import org.umamo.ui.progress.ProgressLabels
 import org.umamo.ui.viewport.gizmo.mapInBalancedChunks
 
 /*
- * Generate Mesh from Art and Generate Quad Mesh, the headless part: which drawables a run covers, what
- * art each one meshes, the meshing and the rig transfer, and the atlas room the new meshes need.  The two
- * differ only in what meshes the art (the run's MeshRecipe); everything around it is shared.  Pure over
- * its inputs and safe off the UI thread; GenerateMeshFlow.kt commits and registers what it produces.
+ * Headless pipeline for Generate Mesh from Art and Generate Quad Mesh: target expansion, meshing,
+ * rig transfer, and atlas repacking.  Safe off the UI thread; GenerateMeshFlow.kt handles commits.
  *
- * The plan a run keeps for the strip's reruns holds no pixels: each run or adjustment decodes the art
- * it needs through a [RunTileDecoder] of its own (every tile once) and lets it go when it is done, so
- * a strip that stays adjustable pins no rasters.
- *
- * A run covers the drawables asked for plus every drawable sharing a tile with one of them - twins that
- * share art to save atlas space stay alike.  A tile only one drawable samples is meshed whole; on a
- * shared tile each drawable meshes only the art its current mesh covers, so a layer split into pieces
- * keeps its pieces while twins over the same art come out identical.
- *
- * Each drawable's old mesh, with the rig built on it, guides its new one (see deformationGuideFor): the
- * old vertices where the rig bends are kept until the new mesh follows it to the deformation tolerance.
- * The rest pose is evaluated once per plan for the world field.  Twins - one tile, the same old mesh,
- * the same pins - share one guide holding both rigs, so they still come out identical.
- *
- * A generated mesh usually reaches further past its art than the old one, and on a page that could mean
- * sampling a neighbour's pixels.  A tile whose new reach stays inside the room the atlas already gave it
- * (its trim and its old reach), or that lands on no other tile's paint, stays where it is; a pinned tile
- * that needs more room keeps its old meshes; any other tile that needs more room is packed again around
- * the art that holds still, and the whole run is refused when it does not fit.
+ * Plans hold no pixels; each run decodes tiles once through its own [RunTileDecoder].  Drawables
+ * sharing a tile are expanded together so twins stay identical, and each drawable's old mesh and rig
+ * guide its new mesh (see deformationGuideFor).
  */
 
 /** Why a drawable a run covered was not regenerated. */
@@ -131,9 +113,7 @@ internal enum class GenerateMeshSkipReason {
 }
 
 /**
- * What a run will mesh, decided once from the model it starts on and kept for the strip's reruns: the
- * drawables it covers, the inputs of those that can be regenerated, why the rest cannot, and each
- * shared drawable's own region.  No pixels - see the file comment.
+ * Pixel-free plan for a mesh generation run, retained for strip reruns.
  *
  * @property List<DrawableId>                        drawableIds        Every drawable the run covers, in document order.
  * @property List<RegenerationInput.Ready>           inputs             The inputs of the drawables that can be meshed, in document order.
@@ -154,10 +134,7 @@ internal class GenerateMeshPlan(
 }
 
 /**
- * Decodes each tile at most once for one run or adjustment: the plan's own tiles, the neighbours the
- * collision test reads, and everything a pack composes, each inflated a single time and held only as
- * long as the decoder is.  Used from one thread at a time - the meshing runs in parallel over art this
- * has already decoded, never through it.
+ * Caches decoded tile images for one run or adjustment; single-threaded.
  *
  * @property Function decode Decodes a tile's art; safe off the UI thread.
  */
@@ -248,14 +225,12 @@ internal fun expandedMeshTargets(model: PuppetModel, targets: Collection<Drawabl
 }
 
 /**
- * Plans a run over [targets] on [base]: expands the targets to their tiles' sharers, asks each for its
- * regeneration input, reads each meshed tile's art once to check it is there and the size the tile
- * records, records the region of every drawable on a shared tile, and builds each drawable's guide.
+ * Builds the pixel-free [GenerateMeshPlan] for [targets] on [base].
  *
  * @param PuppetModel            base    The model the run starts on.
  * @param Collection<DrawableId> targets The drawables asked for.
- * @param Function               decode  Decodes a tile's art; safe off the UI thread.  The run's [RunTileDecoder], so the meshing does not decode again.
- * @param Boolean                guided  Whether the meshing follows each rig's guide; a quad follows none, so its plan skips the rest-pose evaluation.
+ * @param Function               decode  Decodes a tile's art; safe off the UI thread.
+ * @param Boolean                guided  Whether the meshing follows each rig's guide; a quad skips the rest-pose evaluation.
  * @return GenerateMeshPlan The plan.
  */
 internal fun planMeshGeneration(base: PuppetModel, targets: Collection<DrawableId>, decode: (AtlasTileId) -> DecodedImage?, guided: Boolean = true): GenerateMeshPlan {
@@ -350,10 +325,7 @@ private fun guidesOf(base: PuppetModel, inputs: List<RegenerationInput.Ready>): 
 }
 
 /**
- * What makes two drawables twins for a guide: the same tile, the same old mesh (stored UVs and
- * triangles, so the same art-pixel points), and the same pinned old vertices - so the same pins and
- * the same guide candidates, which is what merging their guides requires.  Two meshes pinned at the
- * same point through different vertices (a duplicated seam vertex) are not twins.
+ * Key matching two drawables whose guides can be merged safely.
  *
  * @property RegenerationInput.Ready input   The drawable's input.
  * @property FloatArray?             uvs     Its old mesh's stored UVs.
@@ -388,14 +360,12 @@ private fun skipReasonOf(refusal: RegenerationRefusal): GenerateMeshSkipReason =
 	}
 
 /**
- * Generates the plan's meshes by [recipe] over [base]: decodes the plan's tiles, meshes every input
- * (tiles in parallel), carries each rig onto its new mesh, applies them, and finds the atlas room they
- * need.
+ * Generates the plan's meshes by [recipe], transfers rigs, and ensures atlas room.
  *
  * @param PuppetModel      base               The model the run starts on (the plan's).
  * @param GenerateMeshPlan plan               The plan.
  * @param MeshRecipe       recipe             What meshes the art, already clamped.
- * @param Function         decode             Decodes any tile's art - the plan's, a neighbour's for the collision test, and every tile a pack composes.  A [RunTileDecoder] decodes each once.
+ * @param Function         decode             Decodes any tile's art; a [RunTileDecoder] decodes each once.
  * @param Boolean          premultipliedAlpha The document's texture-convention flag.
  * @param ProgressHandle?  progress           Counts each drawable meshed, then says when the atlas packs; or null.
  * @return GenerateMeshOutcome The outcome.
@@ -474,12 +444,12 @@ private fun meshingWeightOf(group: List<RegenerationInput.Ready>): Int {
  * @property MeshTopologyEdit?       edit       The edit, or null.
  * @property GenerateMeshSkipReason? skip       Why there is no edit, or null.
  * @property List<ArtMeshNotice>     notices    What the mesher adjusted on the way to the edit; empty without one.
+ * @property MeshFit?                fit        How the mesh was fit if the requested rows could not fit it, or null.
  */
 private class MeshingResult(val drawableId: DrawableId, val edit: MeshTopologyEdit?, val skip: GenerateMeshSkipReason?, val notices: List<ArtMeshNotice>, val fit: MeshFit? = null)
 
 /**
- * Meshes one drawable's art by the recipe and carries its rig onto the result.  A guard tripping inside
- * the mesher or the transfer skips this drawable alone; the others in the run still land.
+ * Meshes one drawable's art by [recipe] and transfers its rig onto the result.
  *
  * @param PuppetModel                     base         The model the run starts on.
  * @param GenerateMeshPlan                plan         The plan.
@@ -558,9 +528,7 @@ private fun skipReasonOf(notices: List<ArtMeshNotice>): GenerateMeshSkipReason =
 	}
 
 /**
- * The alpha the mesher reads for one drawable: the whole tile's, or, on a shared tile, the tile's
- * inside the drawable's region and zero outside it.  Both read the decoded image in place - it is
- * shared with the renderer and is never written or copied.
+ * Returns the alpha channel view for one drawable without copying the shared decoded image.
  *
  * @param DecodedImage  decoded  The tile's art.
  * @param TileMeshMask? coverage The drawable's region, or null for the whole tile.
@@ -589,9 +557,7 @@ private class CoveredAlphaChannel(private val tile: AlphaChannel, private val co
 }
 
 /**
- * Finds the atlas room the new meshes need and makes it: every tile that stays put is left alone, a
- * pinned tile that cannot keeps its old meshes, and the rest are packed again around the art that holds
- * still.
+ * Ensures atlas room for the new meshes, repacking only non-pinned tiles that outgrew their space.
  *
  * @param PuppetModel                                    base               The model the run started on.
  * @param PuppetModel                                    edited             The base with every new mesh applied.
@@ -745,9 +711,7 @@ private fun allowedReach(trim: LayerBounds?, oldReserve: AtlasPackReserve?): Atl
 private fun AtlasPackReserve.encloses(inner: AtlasPackReserve): Boolean = inner.left >= left && inner.top >= top && inner.right <= right && inner.bottom <= bottom
 
 /**
- * Whether a placed tile's new meshes stay on its page and sample no other tile's paint - the exact test
- * the placement gizmo uses, so a tile that needs more room than the pack gave it may still stay put
- * when the room around it is empty.
+ * Returns whether a placed tile's new meshes stay on-page without sampling another tile's paint.
  *
  * @param PuppetModel model  The model with the new meshes.
  * @param AtlasTile   tile   The tile, placed.
@@ -815,10 +779,7 @@ internal sealed interface GrownPackOutcome {
 }
 
 /**
- * Packs the tiles whose meshes grew past their room into new spots around every other placed tile, which
- * holds still, and re-derives the model through [withAtlasRepack] under the document's composition.  A
- * tile with no placement that is not growing stays out of the pack as it is.  Any refusal refuses the whole
- * pack, since a used tile left without a placement would leave its drawables without a page.
+ * Repacks tiles that outgrew their atlas room around all other placed tiles, or refuses if any cannot fit.
  *
  * @param PuppetModel      model              The model with the new meshes.
  * @param Set<AtlasTileId> grownTileIds       The tiles that need a new spot.

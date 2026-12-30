@@ -8,18 +8,12 @@ import org.umamo.runtime.model.ElementOwner
 import org.umamo.runtime.model.meshOf
 
 /*
- * Selection operations over the session: the select-mode switch of the modes that edit elements (Edit and Pose),
- * Select All and Invert over elements or objects, their by-kind object variants, and the Alt+Q switch of the edited
- * owner or onto a bone.  Each records one undo step through the session's selection setters or commitStep; none is a
- * document edit, so none marks the document dirty.
+ * Selection operations on [EditorSession].  None modifies the document or marks it dirty.
  */
 
 /**
- * Switches the select mode (vertex / edge / face, or a lattice's points / grid lines / cells) as its own undo step,
- * converting the stored selection into the new domain ([MeshSelectionOps.changeSelectMode]); the conversion is lossy
- * by design, so the snapshot is what makes it recoverable.  A no-op in a mode that edits no elements
- * ([editsElements]), so the bound 1 / 2 / 3 commands need no context guard of their own, and over bones, which
- * select by their points alone.
+ * Switches element select mode as one undo step, converting the selection via
+ * [MeshSelectionOps.changeSelectMode].  No-op outside element-editing modes or when editing bones.
  *
  * @param MeshSelectMode selectMode The new select mode.
  */
@@ -43,10 +37,8 @@ fun EditorSession.setMeshSelectMode(selectMode: MeshSelectMode) {
 }
 
 /**
- * Selects every element of every session owner in the current select mode (Blender's Select All) as
- * one undo step.  A no-op in a mode that edits no elements, or when the session holds no owners - so the bound
- * command stays mode-agnostic (it dispatches to [selectAllObjects] where whole objects are selected).  Not a document
- * edit.
+ * Selects every element of every session owner in the current select mode as one undo step.
+ * No-op outside element-editing modes or with no owners.
  */
 fun EditorSession.selectAllMeshElements() {
 	if (!mode.value.editsElements) {
@@ -59,9 +51,8 @@ fun EditorSession.selectAllMeshElements() {
 }
 
 /**
- * Inverts every session owner's element selection within the current select mode (Blender's Ctrl+I) as
- * one undo step.  A no-op in a mode that edits no elements, or when the session holds no owners.  Not a document
- * edit.
+ * Inverts every session owner's element selection in the current select mode as one undo step.
+ * No-op outside element-editing modes or with no owners.
  */
 fun EditorSession.invertMeshSelection() {
 	if (!mode.value.editsElements) {
@@ -73,16 +64,12 @@ fun EditorSession.invertMeshSelection() {
 	setMeshSelection(MeshSelectionOps.invert(current) { owner -> model.editTopologyOf(owner) })
 }
 
-/**
- * Whether the session selects whole objects where it stands ([EditorMode.selectsObjects]): what the bound Select All
- * and Invert dispatch on, to the object commands here and to the element ones otherwise.
- */
+/** Whether the session currently selects whole objects ([EditorMode.selectsObjects]). */
 val EditorSession.selectsObjects: Boolean get() = mode.value.selectsObjects(meshSelection.value)
 
 /**
- * The deformers Pose mode poses now, which is what "the selected deformers" means there: the warps whose lattices the
- * session holds, or, while whole bones are selected in their place ([selectsObjects]), the selected bones the pose
- * draws.  None outside Pose mode.
+ * Returns the deformers currently posed in Pose mode (session warp lattices, or selected drawn bones
+ * when [selectsObjects] is true).  Empty outside Pose mode.
  *
  * @return List<DeformerId> The posed deformers, in session or selection order.
  */
@@ -112,9 +99,8 @@ fun EditorSession.selectsWhole(target: SelectionTarget): Boolean =
 	model.value.selectableKindOf(target)?.let { kind -> mode.value.selectsObjectsOf(kind, meshSelection.value) } ?: false
 
 /**
- * Selects every selectable entity the mode selects whole (Select All over objects) as one undo step: every entity in
- * Object mode, every bone in Pose mode.  A no-op where whole objects are not what is selected ([selectsObjects]) -
- * so the bound command stays mode-agnostic (it dispatches to [selectAllMeshElements] there).  Not a document edit.
+ * Selects every entity the current mode selects whole as one undo step.
+ * No-op when [selectsObjects] is false.
  */
 fun EditorSession.selectAllObjects() {
 	if (!selectsObjects) {
@@ -126,9 +112,8 @@ fun EditorSession.selectAllObjects() {
 }
 
 /**
- * Inverts the object selection over every selectable entity the mode selects whole (Ctrl+I over objects) as one undo
- * step: every entity in Object mode, and in Pose mode the bones alone, with whatever else is selected left as it is.
- * A no-op where whole objects are not what is selected.  Not a document edit.
+ * Inverts object selection over entities the current mode selects whole as one undo step.
+ * No-op when [selectsObjects] is false.
  */
 fun EditorSession.invertObjectSelection() {
 	if (!selectsObjects) {
@@ -168,13 +153,8 @@ fun EditorSession.invertObjectSelectionOfKind(kind: SelectableKind) {
 }
 
 /**
- * Re-seeds the session onto one owner (Alt+Q's switch) as ONE undo step covering both selections: the session's
- * owners become just [owner], and the OBJECT selection moves onto the same item, so leaving the mode keeps the
- * switched item instead of reviving the selection the mode was entered with.  A no-op unless [owner] can join a
- * session in the current mode ([isSessionOwner]).
- *
- * Built as one combined push, never chained setSelection + setMeshSelection: each of those snapshots the OTHER
- * selection's pre-change value, which would tear the pair across two undo steps.
+ * Switches the session to [owner] and updates object selection in one combined undo step (Alt+Q).
+ * No-op if [owner] cannot join a session in the current mode.
  *
  * @param ElementOwner owner The mesh, lattice, or bone to edit next.
  */
@@ -200,11 +180,8 @@ fun EditorSession.switchEditOwner(owner: ElementOwner) {
 }
 
 /**
- * Leaves the lattice being posed for the bone [boneId] (Alt+Q's switch onto a bone in Pose mode) as ONE undo step
- * covering both selections, as [switchEditOwner] moves between owners: the object selection becomes the bone alone
- * and the session gives up its owners, so whole bones are what is selected from there ([selectsObjects]).  Each
- * owner's element selection is kept for the next time it is posed.  A no-op outside Pose mode, and for a bone the
- * pose does not draw.
+ * Switches Pose mode from a lattice onto [boneId] in one combined undo step (Alt+Q), preserving
+ * each owner's element selection for later return.  No-op outside Pose mode or for undrawn bones.
  *
  * @param DeformerId boneId The bone to pose.
  */
@@ -228,9 +205,8 @@ fun EditorSession.switchPoseToBone(boneId: DeformerId) {
 }
 
 /**
- * Alt+Q's switch onto [target], whichever it names: a bone in Pose mode is posed whole ([switchPoseToBone]), and a
- * mesh, a lattice, or in Edit mode a bone becomes the session's one owner ([switchEditOwner]).  The one entry the
- * pick under the pointer and a row of the overlap picker both take, so the two cannot switch differently.
+ * Dispatches Alt+Q onto [target]: whole bones in Pose mode go to [switchPoseToBone], and all other
+ * valid targets go to [switchEditOwner].
  *
  * @param SelectionTarget target What to edit or pose next.
  */

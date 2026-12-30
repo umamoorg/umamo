@@ -48,13 +48,8 @@ import kotlin.test.assertSame
 import kotlin.test.assertTrue
 
 /**
- * Pins what the binding publishes to the render service as the session changes: the cage follows the mode
- * in and out, a Grab's confirm publishes nothing (it commits positions, which the overlay does not carry),
- * a selection change publishes once, the brush stroke's preview shows before its commit and the commit
- * settles without another publish, a size change republishes the same meshes, the wireframe follows
- * the areas' demand - over every shown drawable in Object mode, over those outside the edit under the cage
- * in Edit mode, and not at all while no area shows it - the weights follow theirs, the active group, and each
- * weight edit, and the marks of what an export would take from the weights follow theirs and each preview.
+ * Tests [publishMeshOverlay]: Edit-mode cage lifecycle, selection/brush previews, density updates,
+ * demand-gated wireframes, active vertex-group weights, and weight-loss warnings.
  */
 @OptIn(ExperimentalCoroutinesApi::class)
 class MeshOverlayPublishTest {
@@ -126,8 +121,7 @@ class MeshOverlayPublishTest {
 			assertEquals(2, assertNotNull(service.pushedOverlays.last()).meshes.single().vertexFlags[2].toInt(), "showing what it painted")
 			assertEquals(0, session.meshSelection.value.size, "while nothing is committed yet")
 
-			// The brush commits, then clears its preview: the committed selection is the stroke itself, so the
-			// overlay it shows does not change.
+			// Committing the brush clears the preview; the resulting overlay is unchanged.
 			session.setMeshSelection(stroke)
 			session.setMeshPreviewSelection(null)
 			runCurrent()
@@ -152,7 +146,7 @@ class MeshOverlayPublishTest {
 			assertSame(before.meshes.single(), after.meshes.single(), "over the same mesh entries")
 		}
 
-	/** The wireframe is published while some area asks and taken down when none does, over every shown drawable. */
+	/** Publishes the wireframe while any area requests it and clears it when none does. */
 	@Test
 	fun theWireframeFollowsTheAreasDemand() =
 		runTest {
@@ -174,7 +168,7 @@ class MeshOverlayPublishTest {
 			assertNull(service.pushedOverlays.last(), "and takes the wireframe down")
 		}
 
-	/** In Edit mode the wireframe covers the shown drawables outside the edit, ahead of the cage, and leaves with the demand. */
+	/** In Edit mode, draws the wireframe for drawables outside the edit behind the cage. */
 	@Test
 	fun inEditModeTheWireframeCoversWhatIsOutsideTheEditUnderTheCage() =
 		runTest {
@@ -200,7 +194,7 @@ class MeshOverlayPublishTest {
 			assertEquals(MeshOverlayKind.ObjectWireframe, assertNotNull(service.pushedOverlays.last()).kind, "leaving Edit brings the wireframe back")
 		}
 
-	/** An object selection is no part of the wireframe, so changing it publishes nothing. */
+	/** Skips publishing when only the object selection changes. */
 	@Test
 	fun anObjectSelectionChangePublishesNoNewWireframe() =
 		runTest {
@@ -216,7 +210,7 @@ class MeshOverlayPublishTest {
 			assertSame(wireframe, service.pushedOverlays.last())
 		}
 
-	/** A drawable under a hidden part is not shown, so the wireframe leaves it out, as the renderer does the art. */
+	/** Omits drawables under hidden parts from the wireframe. */
 	@Test
 	fun aDrawableUnderAHiddenPartIsLeftOutOfTheWireframe() =
 		runTest {
@@ -232,7 +226,7 @@ class MeshOverlayPublishTest {
 			assertEquals(listOf(RIG_QUAD, RIG_HIDDEN), assertNotNull(service.pushedOverlays.last()).meshes.map { mesh -> mesh.drawableOwnerId })
 		}
 
-	/** The cage carries the active group's weights while some area shows them, and choosing a group publishes nothing while none does. */
+	/** Publishes active-group weights only while an area requests them. */
 	@Test
 	fun theWeightsFollowTheAreasDemandAndTheActiveGroup() =
 		runTest {
@@ -263,7 +257,7 @@ class MeshOverlayPublishTest {
 			assertNull(assertNotNull(service.pushedOverlays.last()).meshes.single().vertexWeights, "and they leave with the last area showing them")
 		}
 
-	/** An Assign, its undo, and its redo each publish the weights as they then stand, over the flags the cage had. */
+	/** Publishes updated weights across Assign, undo, and redo while reusing flags. */
 	@Test
 	fun aWeightEditPublishesTheNewWeights() =
 		runTest {
@@ -286,7 +280,7 @@ class MeshOverlayPublishTest {
 			assertEquals(listOf(1f, 0.8f, 0f, OVERLAY_WEIGHT_UNHELD), shownWeights(service))
 		}
 
-	/** While an edit is previewed its weights show in place of the committed ones, and go when the preview does. */
+	/** Shows previewed weights in place of committed ones until the preview clears. */
 	@Test
 	fun thePreviewedWeightsShowBeforeTheyLand() =
 		runTest {
@@ -316,7 +310,7 @@ class MeshOverlayPublishTest {
 			assertEquals(published, service.pushedOverlays.size, "so the weights it lands on are already on screen")
 		}
 
-	/** The marks come and go with the demand and with the weights, a preview's included, and choosing a group changes none. */
+	/** Updates weight-loss warnings with demand, edits, and previews, ignoring active-group changes. */
 	@Test
 	fun theMarksOfAWeightLossFollowTheAreasDemandAndThePreview() =
 		runTest {
@@ -357,7 +351,7 @@ class MeshOverlayPublishTest {
 			assertEquals(emptyList(), markedVertices(service), "and they leave with the last area showing them")
 		}
 
-	/** While no area shows the weights, a preview reaches the overlay not at all. */
+	/** Ignores weight previews when no area requests weights. */
 	@Test
 	fun aPreviewPublishesNothingWhileNoAreaShowsTheWeights() =
 		runTest {
@@ -372,7 +366,7 @@ class MeshOverlayPublishTest {
 			assertEquals(published, service.pushedOverlays.size)
 		}
 
-	/** A move of a skinned mesh commits a new skin with the weights it had, so the shown weights publish nothing. */
+	/** Skips publishing when a move commits unchanged skin weights. */
 	@Test
 	fun aGrabConfirmPublishesNothingWithTheWeightsShown() =
 		runTest {

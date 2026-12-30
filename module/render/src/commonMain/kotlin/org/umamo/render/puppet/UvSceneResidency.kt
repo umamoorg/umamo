@@ -35,15 +35,10 @@ internal class ResolvedPlacement(
 )
 
 /**
- * The device objects one UV area's scene keeps between renders: its overlay's ([DirectOverlayResidency]) and
- * the textures of the placement crops it uploaded.  Kept per area, so two UV areas showing different surfaces
- * never re-upload each other's meshes.  A placement crop uploads once per crop image (by identity) and is freed
- * on the first render that no longer shows it; a crop whose tile has a resident layer texture uploads nothing.
+ * Per-UV-area GPU resources kept between renders: its [DirectOverlayResidency] and uploaded placement crop
+ * textures.  Render thread only; [applyOverlay] and [applyPlacement] run between frames.
  *
- * Render thread only; [applyOverlay] and [applyPlacement] are resource operations that run between frames,
- * never inside one.
- *
- * @param RenderDevice device The backend the buffers, the store, and the crops live on.
+ * @param RenderDevice device The backend owning the buffers, store, and crop textures.
  */
 internal class UvSceneResidency(
 	private val device: RenderDevice,

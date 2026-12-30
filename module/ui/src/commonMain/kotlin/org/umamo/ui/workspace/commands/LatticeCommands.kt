@@ -9,8 +9,7 @@ import org.umamo.ui.transform.subdivideLatticesAdjustable
 import org.umamo.ui.transform.subdivisionTargets
 
 /**
- * The warp lattice commands: Subdivide Lattice, which splits every cell in two along both axes, keeping a quad-mode
- * warp's map exactly.
+ * Warp lattice commands (Subdivide Lattice).
  *
  * @param EditorSession?      editorSession The open document's session, or null (the command then no-ops).
  * @param CommandRouting      routing       The hovered-area resolver, read at dispatch.

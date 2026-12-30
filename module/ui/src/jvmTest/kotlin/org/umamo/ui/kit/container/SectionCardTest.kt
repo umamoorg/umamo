@@ -43,8 +43,7 @@ private const val FIRST_ROW_TAG = "firstRow"
 private const val SECOND_ROW_TAG = "secondRow"
 
 /**
- * The kit section card: its header folds the rows away, open rows sit at the section indent the
- * Properties panel, the sidebar, and the operation strip draw them at, and a caller can size it itself.
+ * Tests [SectionCard] folding, row indentation, caller-driven sizing, and [NestedSection] alignment.
  */
 class SectionCardTest {
 	/**
@@ -117,10 +116,7 @@ class SectionCardTest {
 			assertEquals(56.dp, card.bottom - card.top, "header 22, 2 above the rows, two 10 dp rows 4 apart, 8 below")
 		}
 
-	/**
-	 * A card its caller sizes keeps that size instead of filling what it is offered: sized to its widest row,
-	 * as the operation strip sizes it, it is that row plus the section indent on either side.
-	 */
+	/** A card sized by its caller keeps that size plus the section indent on each side. */
 	@OptIn(ExperimentalTestApi::class)
 	@Test
 	fun aCardSizedByItsCallerKeepsThatSize() =

@@ -15,10 +15,8 @@ import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 /**
- * Pins what the renderer records for the 2D viewport's direct Edit cage, on a [RecordingRenderDevice]: a lattice's
- * cell fills as its two triangles and shows ONE face dot at its center - both triangles point their dot at the
- * appended center vertex - the center draws no vertex dot, the cage draws under the Show Overlays master, and it
- * draws under the deformer layer.
+ * Verifies recorded draws for the 2D viewport's direct Edit cage: single center face dot per lattice cell,
+ * overlay master toggle, back-facing dimming, dot spacing, and ordering below the deformer layer.
  */
 class EditDirectCagePassTest {
 	private val viewportSize = 64

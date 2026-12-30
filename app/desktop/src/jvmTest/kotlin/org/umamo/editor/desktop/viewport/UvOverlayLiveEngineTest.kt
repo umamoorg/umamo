@@ -28,16 +28,8 @@ import kotlin.test.Test
 import kotlin.test.assertTrue
 
 /**
- * A UV area's mesh overlay, one level above the renderer: a real OffscreenPuppetService with its render
- * thread publishes the overlay on the area's content the way the UV editor does, and the frames the area
- * receives must show it, follow a palette change (which the area watches through the atlas render
- * version), and drop it again when the content carries none.
- *
- * A solid blue 16x16 page in a 100x100 UV area, fit with a margin, under an Edge-mode overlay of one quad
- * over the whole page with both faces selected, so both fill in the selected face color.  The sample sits
- * 20 pixels up and right of center: inside the upper-right triangle, clear of the diagonal from the
- * bottom-right corner to the top-left one and of every edge.  Self-skips when no GL context can be
- * created (no frame ever arrives).
+ * Verifies that a UV area displays its content mesh overlay, tracks palette changes, and clears the
+ * overlay when removed.  Skips when no GL context is available.
  */
 class UvOverlayLiveEngineTest {
 	private val pageId = DrawableId("PageQuad")

@@ -14,21 +14,12 @@ import org.umamo.geometry.triangulation.refine.RefinementStatistics
 import org.umamo.geometry.triangulation.refine.triangulateAndRefine
 
 /*
- * Assembles the mesher's points into one triangulation: the outline rings as BOUNDARY rings (they
- * decide inside from outside), the inner rings - whole, or the stretches a strand left of them - as
- * neutral SEGMENTS, the lattice, the strands' centerline vertices, and the pins as free points.  Simplified outline rings can cross one another where two islands or a narrow neck come
- * close; the triangulator then rejects a boundary edge and leaves a ring open, so both chords
- * involved are replaced by the traced points they skipped and the triangulation runs again - traced
- * rings are disjoint, so this ends.  The finished mesh keeps only the vertices its triangles use.
- *
- * With a minimum angle the triangulation is refined in the same step, within what the vertex budget
- * leaves after the placed points.  An outline chord may be split only where both new chords still
- * clear the art by the minimum margin and, when the split point lies inside the chord, the sliver it
- * cuts off holds no art pixel - so refinement keeps every guarantee below.
- *
- * The final checks are structural, not per pixel: no boundary edge rejected, inside and outside
- * consistent, every pin a vertex, and every boundary edge of the mesh clear of the art by the minimum
- * margin.  Together with the outline's chord checks they prove every opaque pixel is covered.
+ * Assembles outline rings (boundaries), inner polylines (neutral segments), and free points into a
+ * constrained triangulation.  If simplified outline rings cross, the involved chords are densified
+ * back to traced vertices until the rings are disjoint.  When a minimum angle is set, refinement runs
+ * within the remaining vertex budget, accepting boundary splits only when they keep the required
+ * clearance and enclose all opaque pixels.  Final checks verify boundary acceptance, region
+ * consistency, pin presence, and boundary clearance.
  */
 
 /** Repair rounds that densify single chords before every outline ring is densified whole. */
@@ -133,10 +124,8 @@ private fun refinementOptionsOf(settings: ArtMeshSettings, layout: MeshLayout, c
 	)
 
 /**
- * The field's check on an outline chord: it keeps the minimum margin from every art pixel AND cuts no
- * art pixel off - the cap between it and the traced stretch it replaces must hold none, or even-odd
- * would erase a speck swallowed there along with its own ring.  With [boundarySplitCheckOf], what
- * guarantees every art pixel stays enclosed.
+ * Returns the chord check requiring minimum clearance from opaque pixels and ensuring the skipped
+ * cap polygon contains no opaque pixel center.
  *
  * @param AlphaField field         The art's field.
  * @param Double     minimumMargin The clearance every outline chord keeps.

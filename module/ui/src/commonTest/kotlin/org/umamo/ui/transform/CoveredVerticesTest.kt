@@ -27,9 +27,8 @@ import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 
 /**
- * The covered vertices and their median: weighted by vertex count across meshes, measured live from a preview
- * through each mesh's captured mapping exactly where a recapture of the previewed model puts them, and never
- * reading past a mesh's vertices.
+ * Verifies [coveredVerticesOf] and [coveredMedian]: vertex-count weighting across meshes,
+ * live preview projection matching recapture, and dropping out-of-range vertex indices.
  */
 class CoveredVerticesTest {
 	private val tolerance = 1e-3f

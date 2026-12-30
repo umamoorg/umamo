@@ -9,8 +9,7 @@ import kotlin.test.Test
 import kotlin.test.assertTrue
 
 /**
- * The ruler strip over a mounted sheet: which tick labels it shows, through which formatter, and where it
- * puts them - centered on the inset tick line, and clamped inside the strip at both ends.
+ * Tests the track ruler strip's tick labels, formatter, centering, and edge clamping.
  */
 @OptIn(ExperimentalTestApi::class)
 class TrackRulerTest {

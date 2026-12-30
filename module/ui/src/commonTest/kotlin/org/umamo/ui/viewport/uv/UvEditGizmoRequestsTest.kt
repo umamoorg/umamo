@@ -32,10 +32,8 @@ import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 
 /**
- * Pins the UV Edit overlay's request routing ([collectUvEditGizmoRequests]): with two areas collecting, each
- * request runs in the area it names and nowhere else, only in Edit mode, against the asking area's own
- * surface, meshes, and pointer, and a surface holding none of the edit's meshes answers with the notice once
- * (save for the cursor snaps that read no mesh) and drops a latch or tool made over it.
+ * Verifies [collectUvEditGizmoRequests]: area-scoped dispatch, Edit-mode gating, per-area surface
+ * and pointer resolution, empty-surface notices (excluding cursor-only snaps), and latch cleanup.
  */
 @OptIn(ExperimentalCoroutinesApi::class)
 class UvEditGizmoRequestsTest {
@@ -52,7 +50,7 @@ class UvEditGizmoRequestsTest {
 		val pointerByArea: Map<String, MutableState<Offset>>,
 	)
 
-	/** The left area's overlay state, given a grid of its own (a 50-texel step) so a snap there proves it took the area's, not the built-in. */
+	/** Left area overlay state with a 50-texel grid step, distinct from the built-in default. */
 	private val leftOverlays = ViewportOverlayState(OverlaySurface.UvEditor).apply { gridGeometry = GridConfig(200f, 4) }
 
 	/**

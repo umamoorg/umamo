@@ -47,8 +47,7 @@ private fun DrawScope.drawMark(shape: TrackKeyShape, center: Offset, radius: Flo
 	drawMarkShape(shape, center, radius, fill, Fill)
 
 	if (splitFill != null) {
-		// Over the whole fill rather than beside a half of it, so the diagonal has no seam of background
-		// where two antialiased edges would meet.
+		// Paint over the whole fill to avoid an antialiased seam along the diagonal.
 		val topLeftHalf =
 			Path().apply {
 				moveTo(center.x - radius, center.y - radius)
@@ -117,12 +116,7 @@ private fun DrawScope.drawLaneMark(mark: TrackKeyMark, position: Float, axis: Tr
 }
 
 /**
- * One lane's draw pass: the hairline baseline, the playhead, the marks at their drawn positions, and the pending
- * edit's hollow mark over them.
- *
- * Called inside the lane's Canvas lambda, which is where [draggedMark], [draggedValue], and [groupDelta]
- * were read: all three change every pointer frame of a drag, and a draw-phase read redraws the lane
- * without recomposing the sheet above it.
+ * Draws one lane's baseline, playhead, marks at their live positions, and any pending unkeyed edit ring.
  *
  * @param List<TrackKeyMark> marks        The marks to draw.
  * @param TrackAxis          axis         The domain.
@@ -165,12 +159,8 @@ internal fun DrawScope.drawTrackLane(
 			continue
 		}
 
-		// A mark being dragged draws at the pointer, not at its stored position, so the gesture reads as
-		// direct manipulation rather than as a jump on release.  A GROUP drag shifts every selected mark
-		// by the owner's offset instead - including the one under the hand, which is why that case is
-		// tested first: the group has already been clamped to its most constrained member, and letting the
-		// dragged mark run on past the rest would put back the snap the offset exists to remove - which is
-		// also why a group drag clamped to a standstill is a 0f offset and not a null one.
+		// A group drag shifts every selected mark by the clamped group offset, checked before draggedMark
+		// so the mark under the pointer cannot pull past the clamped group; 0f represents a clamped standstill.
 		val drawnPosition =
 			when {
 				groupDelta != null && mark.selection == TrackMarkSelection.Selected -> mark.position + groupDelta

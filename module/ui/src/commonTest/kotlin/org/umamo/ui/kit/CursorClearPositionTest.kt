@@ -9,10 +9,8 @@ import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 /**
- * Pins the tooltip's cursor placement: the card sits a gap after the cursor where it fits, and moves
- * wholly to the cursor's other side, a smaller gap before it, on an axis where it would cross the window
- * margin, so the card never covers the pointer's hotspot and never takes the click meant for the control
- * beneath it.
+ * Pins tooltip cursor placement: the card sits after the cursor when it fits and flips to the opposite
+ * side on any axis that would cross the window margin, keeping clear of the pointer hotspot.
  */
 class CursorClearPositionTest {
 	private val window = IntSize(1000, 800)

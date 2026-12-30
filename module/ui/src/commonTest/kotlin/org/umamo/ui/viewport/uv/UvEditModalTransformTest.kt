@@ -37,11 +37,8 @@ import kotlin.test.assertSame
 import kotlin.test.assertTrue
 
 /**
- * Pins the UV Edit overlay's modal transform ([UvEditModalTransform]) over a real session, without Compose:
- * what a latch captures and when it drops, what a drive previews, what a confirm commits and registers,
- * that the proportional radius is the one of the surface a gesture began on - the shown surface's at the
- * latch, kept through a switch mid-gesture and by a confirmed step's strip adjustment - and that an abandon
- * clears only this area's latch.
+ * Verifies [UvEditModalTransform] without Compose: latch capture/drop, preview driving, commit and
+ * strip registration, per-surface proportional radius retention across switches, and area-scoped abandon.
  */
 @OptIn(ExperimentalCoroutinesApi::class)
 class UvEditModalTransformTest {
@@ -149,9 +146,8 @@ class UvEditModalTransformTest {
 	}
 
 	/**
-	 * Over a layer placed rotated and scaled - this placement's display round trip drifts every one of the
-	 * quad's u coordinates by an ulp or two in floats - the confirm writes only the moved vertex: every other
-	 * stored coordinate stays bit-identical.
+	 * Over a rotated and scaled layer whose display round trip introduces float drift, confirm writes
+	 * only the moved vertex and leaves all other stored coordinates bit-identical.
 	 */
 	@Test
 	fun aConfirmLeavesUnmovedCoordinatesBitIdentical() {

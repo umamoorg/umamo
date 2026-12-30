@@ -13,12 +13,8 @@ import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
 
 /*
- * The modal drive off the UI thread: a gesture's pointer events submit requests, a worker computes the
- * latest one on a background dispatcher, and the result publishes back on the UI thread.  Every modal
- * transform target splits its drive the same way - a request resolved on the UI thread (the parameters,
- * which advance the rotation tracker per event, and snapshots of everything the UI thread can still
- * change), a pure compute, and a UI-thread publish - so the pointer handler spends microseconds per event
- * however heavy the drive.
+ * Off-UI-thread modal drive worker: pointer events submit requests on the UI thread, the worker computes the
+ * latest request on a background dispatcher, and results publish back on the UI thread.
  */
 
 /** The weight a parallel chunk carries at least: below it the chunking costs more than it saves. */
@@ -49,23 +45,13 @@ internal fun ModalDriveEffect(worker: ModalDriveWorker<*, *>) {
 }
 
 /**
- * One modal transform's drive: requests submitted on the UI thread, computed off it, published back on it.
+ * Runs one modal transform's drive: latest-request-wins off-thread compute with epoch-gated UI-thread publish.
+ * Call [settle] before committing to flush the latest request synchronously.  When no worker is attached,
+ * [submit] computes and publishes inline.
  *
- * The rules, all kept on the UI thread so no field needs a lock:
- *  - The latest request wins: at most one compute is in flight, and a burst of pointer events costs one
- *    compute, not one each.
- *  - A result publishes only while its gesture is the current one ([ModalGestureState.epoch], bumped as a
- *    gesture begins and ends) and nothing newer has published, so a result landing after a cancel, a
- *    teardown's resync, or a confirm is dropped.
- *  - [settle] brings the latest request up to date synchronously, which is what a confirm commits from: the
- *    result for where the pointer is now, whether or not the worker has caught up.
- *  - With no worker attached (a unit test, the perf probe, or the moment before the effect starts) a submit
- *    computes and publishes inline.
- *
- * @param ModalGestureState gesture           The gesture whose epoch gates the publishes.
- * @param Function          computeSequential The pure compute, run inline (detached, settling) on the caller's thread.
- * @param Function          computeOffThread  The compute the worker runs on the drive dispatcher; the sequential one
- *   by default, a parallel one where the drive is heavy.
+ * @param ModalGestureState gesture           The gesture whose epoch gates publishes.
+ * @param Function          computeSequential Pure compute run inline when detached or settling.
+ * @param Function          computeOffThread  Compute run on the drive dispatcher.
  * @param Function          publish           Lands a result on the UI thread.
  */
 internal class ModalDriveWorker<TRequest : Any, TResult : Any>(
@@ -145,9 +131,7 @@ internal class ModalDriveWorker<TRequest : Any, TResult : Any>(
 
 		try {
 			for (ticket in tickets) {
-				// A waiting worker is handed a ticket the moment it is sent, so by the time it runs, newer
-				// ones may have been submitted behind it; the newest is next in the channel, and it is the
-				// one worth computing.
+				// Skip tickets superseded while waiting to be dequeued.
 				if (!isCurrent(ticket) || ticket.sequence != submittedSequence) {
 					continue
 				}

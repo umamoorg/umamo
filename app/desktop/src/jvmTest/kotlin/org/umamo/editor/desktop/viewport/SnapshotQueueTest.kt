@@ -17,11 +17,7 @@ import kotlin.test.assertSame
 import kotlin.test.assertTrue
 import kotlin.test.fail
 
-/**
- * Pins the capture queue's promises: every request is answered - with the capture's pixels in request
- * order, with null when the capture fails or is abandoned, and with null at once after the queue has
- * closed - and a stopped loop leaves the queue for the close to sweep.  Pure: no render thread.
- */
+/** Tests [SnapshotQueue] ordering, failure handling, and close behavior without a render thread. */
 class SnapshotQueueTest {
 	private val camera = ViewportCamera.fit(ContentBounds(0f, 0f, 10f, 10f), 10, 10)
 	private val image = RasterImage(1, 1, ByteArray(4))

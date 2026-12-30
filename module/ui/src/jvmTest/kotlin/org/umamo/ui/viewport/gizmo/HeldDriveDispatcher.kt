@@ -5,10 +5,9 @@ import java.util.concurrent.ConcurrentLinkedQueue
 import kotlin.coroutines.CoroutineContext
 
 /**
- * The drive dispatcher the gizmo fixtures provide (LocalModalDriveDispatcher): open, it runs a drive's
- * compute in place, so the worker publishes on the effect's next turn and a case reads the result after
- * waitForIdle as it always could; held, it queues every compute until [release], so a case can act while
- * a drive is in flight and pin what lands, and what does not, once it finishes.
+ * Drive dispatcher provided by the gizmo fixtures via LocalModalDriveDispatcher.  When open, it runs
+ * computes in place so results are visible after waitForIdle; when held, it queues computes until
+ * [release] so tests can act while a drive is in flight.
  */
 internal class HeldDriveDispatcher : CoroutineDispatcher() {
 	@Volatile

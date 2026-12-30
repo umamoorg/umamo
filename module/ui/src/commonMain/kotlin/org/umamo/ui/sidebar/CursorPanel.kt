@@ -11,8 +11,7 @@ import org.umamo.ui.resources.*
 import org.umamo.ui.transform.moved
 
 /**
- * Where a cursor stood when a scrub of one of its fields began, held so a cancelled scrub can put it back,
- * unplaced included.  The 2D cursor's panel and the UV cursor's share it.
+ * Stores a cursor's position at scrub start so cancellation can restore it, including an unplaced state.
  *
  * @property TCursor? cursor The cursor before the scrub, or null when it was unplaced.
  */
@@ -27,10 +26,9 @@ internal class CursorScrubMemory<TCursor> {
 }
 
 /**
- * The View tab's 2D Cursor panel: the cursor's X and Z, measured from the world axes as every shown
- * coordinate is.  An unplaced cursor reads the world origin, where every operation takes it to rest; typing
- * or scrubbing a value places it.  A cursor move is not an undo step, and Escape mid-scrub puts the cursor
- * back where it was, unplaced if it was.
+ * View tab's 2D Cursor panel displaying X and Z relative to the world origin.
+ *
+ * An unplaced cursor reads the world origin; editing places it without creating an undo step.
  *
  * @param SidebarContext context The sidebar's context.
  */

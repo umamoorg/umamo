@@ -27,14 +27,8 @@ import kotlin.test.Test
 import kotlin.test.assertTrue
 
 /**
- * The lattice preview's delivery, one level above the renderer: a real OffscreenPuppetService with its render thread
- * takes a warp's previewed lattice through the shared pose hand-off, re-poses on it with no model push, and the
- * warp's drawn lattice moves; clearing the preview puts it back.  Read through the lattice extent the picks use,
- * which comes off the same deformer worlds the art is drawn with.
- *
- * A quad of art inside a 1 x 1 warp over canvas -60..60, and beside it a bone of length 40 with its head at
- * (100, 0), which takes a previewed and a pending pivot the same way.  Self-skips when no GL context can be created
- * (no pose is ever applied, so the lattice is never measured).
+ * Verifies preview and pending deformer overrides (warp lattices and rotation pivots) flow through
+ * [OffscreenPuppetService] without a model push.  Skips when no GL context is available.
  */
 class LatticePreviewLiveEngineTest {
 	private val parameter = ParameterId("A")

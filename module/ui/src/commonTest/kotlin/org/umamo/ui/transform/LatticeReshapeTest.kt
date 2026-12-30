@@ -19,14 +19,14 @@ import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 /**
- * Pins the Edit-mode lattice reshape as it lowers onto the model: the dragged warp's rest lattice lands on the
- * dragged points, its every pose moves by the same parent-space offset, its children rest exactly where they rested,
- * nested edited warps each land where they were dragged, and a drag that folds the cage over a child reports it.
+ * Verifies Edit-mode lattice reshaping: rest and posed lattices shift by the same parent-space
+ * offset, children stay in rest position, nested warps land independently, and folded cages report
+ * unconverted children.
  */
 class LatticeReshapeTest {
 	private val inner = DrawableId("inner")
 
-	// How close a landed world point must be, in world units: well inside the keep-in-place landing tolerance.
+	// World-unit tolerance for kept and landed points.
 	private val tolerance = 1e-3f
 
 	/**

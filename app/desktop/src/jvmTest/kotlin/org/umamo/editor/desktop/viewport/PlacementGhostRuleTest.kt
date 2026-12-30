@@ -12,11 +12,7 @@ import kotlin.test.assertNull
 import kotlin.test.assertSame
 import kotlin.test.assertTrue
 
-/**
- * Pins the ghost rule: a placement preview draws its ghost crops until the pages the engine applies belong
- * to the ghost's atlas - by identity, or by equality, since equal atlases compose the same pixels - and then
- * draws the rest of the preview without them.
- */
+/** Tests [placementToDraw] ghost-crop retirement against the applied atlas. */
 class PlacementGhostRuleTest {
 	private val committed = PuppetAtlas(pages = listOf(AtlasPage(16, 16)))
 	private val older = PuppetAtlas(pages = listOf(AtlasPage(32, 32)))

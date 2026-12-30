@@ -62,8 +62,7 @@ private val THREE_TABS =
 private const val TOOLTIP_WAIT_MILLIS = 1_000L
 
 /**
- * The vertical tab rail: clicking a tab selects it without taking the keyboard, a long rail scrolls, a cut
- * label shows whole in a tooltip, and the selected tab is rounded on both sides whichever side the content is on.
+ * Tests [VerticalTabRail] selection, focus preservation, scrolling, truncation tooltips, and corner rounding.
  */
 class VerticalTabRailTest {
 	/**
@@ -204,10 +203,7 @@ class VerticalTabRailTest {
 		waitForIdle()
 	}
 
-	/**
-	 * The selected tab is rounded on both sides, whichever side the content is on, so it floats a gap away from
-	 * the content as a card does: every corner shows what is behind the rail, and both edges carry the fill.
-	 */
+	/** The selected tab is rounded on both sides regardless of content side. */
 	@OptIn(ExperimentalTestApi::class)
 	@Test
 	fun theSelectedTabIsRoundedOnBothSides() {

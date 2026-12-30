@@ -7,9 +7,9 @@ import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
 
 /**
- * The covered texture coordinates and their median on a UV surface: the mean over every covered vertex across the
- * shown meshes, so a mesh with more covered vertices weighs more, and never an index past a mesh's vertices.  The
- * rig's quad has display corners (100, 100), (120, 100), (120, 120), (100, 120) and its triangle starts at (140, 100).
+ * Verifies [uvCoveredVertices] and [uvCoveredMedian]: vertex-count weighting across shown meshes
+ * and dropping out-of-range indices.  The rig's quad corners are (100, 100), (120, 100), (120, 120),
+ * (100, 120) and its triangle starts at (140, 100).
  */
 class UvCoveredVerticesTest {
 	/** The median is the mean over every covered vertex of every shown mesh. */

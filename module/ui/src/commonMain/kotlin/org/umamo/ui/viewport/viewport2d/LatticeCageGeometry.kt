@@ -16,9 +16,7 @@ import org.umamo.ui.viewport.gizmo.NO_OVERLAY_FLAGS
 import org.umamo.ui.viewport.gizmo.editCageFlagsOf
 
 /*
- * A lattice's Edit cage as geometry: its points, grid lines, and cells, the two triangles each cell fills as, and the
- * face-dot anchors - one vertex appended per cell past the lattice's own points, at the cell's center - that put a
- * quad cell's one dot where its center is.
+ * Builds a lattice's Edit cage geometry, including one appended center vertex per cell for its face dot.
  */
 
 /** The triangles a cell fills as ([WarpLatticeLayout.cellTriangles]), which share the cell's one face dot. */
@@ -84,10 +82,7 @@ internal fun cagePositionsOf(world: FloatArray, topology: CageTopology): FloatAr
 }
 
 /**
- * One lattice's cage entry: its points' and grid lines' flags as the mesh derive lights them, the appended centers
- * left idle and drawing no vertex dot, and each cell's flag on both of its triangles, which share one face dot read
- * through the first, the active cell's too.  Each back-facing point, grid line, and cell, and each back-facing cell's center, carries the
- * back-facing bit beside its role.
+ * Builds a lattice's Edit cage overlay entry with selection and optional back-facing flags.
  *
  * @param ElementOwner       owner      The lattice's owner.
  * @param CageTopology       topology   Its topology.
@@ -198,8 +193,7 @@ private fun withBackFacing(flags: EditCageFlags, topology: CageTopology, backFac
 }
 
 /**
- * Which of [elements]' edges face away, in its edge order: the topology orders a lattice's grid lines its own way, so
- * each is found in [layout] by its endpoints.
+ * Returns which of [elements]' edges face away, remapped from [layout]'s edge order.
  *
  * @param WarpLatticeLayout layout   The lattice's layout, which these back-facing parts are in.
  * @param ElementTopology   elements The lattice's element topology.

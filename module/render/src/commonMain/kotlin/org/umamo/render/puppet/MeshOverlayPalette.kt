@@ -7,9 +7,8 @@ const val BONE_FILL_ALPHA_SHARE: Float = 0.25f
 const val ENVELOPE_FILL_ALPHA_SHARE: Float = 0.2f
 
 /**
- * One overlay color as STRAIGHT (non-premultiplied) sRGB components in 0..1.  Plain floats so this
- * module stays UI-free, the GridColors reason; the overlay fragment shader premultiplies, since the
- * frame is premultiplied.
+ * Overlay color as straight (non-premultiplied) sRGB floats in 0..1.  The overlay fragment shader
+ * premultiplies on output to match the premultiplied frame.
  *
  * @property Float red   The red component.
  * @property Float green The green component.
@@ -40,40 +39,34 @@ data class OverlayColor(
 }
 
 /**
- * The colors the mesh overlay draws with.  The active face color colors the active face's DOT only; a fill
- * never uses it, the active face fills as selected.
+ * Palette used by mesh overlays.  [faceActive] colors only the active face dot; active face fills use
+ * [faceSelected].
  *
- * @property OverlayColor vertexIdle      An unselected vertex dot.
- * @property OverlayColor vertexSelected  A selected vertex dot.
- * @property OverlayColor vertexActive    The active vertex dot.
- * @property OverlayColor edgeIdle        An unselected edge.
- * @property OverlayColor edgeSelected    A selected edge.
- * @property OverlayColor edgeActive      The active edge.
- * @property OverlayColor faceIdle        An unselected face fill, and an unselected face dot with alpha forced to 1.
- * @property OverlayColor faceSelected    A selected face fill, and a selected face dot with alpha forced to 1.
- * @property OverlayColor faceActive      The active face dot, with alpha forced to 1.
- * @property OverlayColor warning         The outline of an island whose tile is in a placement collision, and what an Edit cage
- *   marks with a warning: a ring around each vertex, and a triangle's fill at [WARNING_FILL_ALPHA_SHARE] of this alpha.
- * @property OverlayColor pinnedPlacement The outline of an island whose tile is pinned.
- * @property OverlayColor latticeIdle     A warp lattice shown only because its area shows every deformer: its outer edges
- *   and its corner dots, translucent by default so a rig full of them stays readable.
- * @property OverlayColor latticeSelected A selected warp's lattice.
- * @property OverlayColor latticeActive   The active warp's lattice.
- * @property OverlayColor latticePending  A warp lattice shaped in Pose mode and not yet keyed, whatever its role: its
- *   grid lines and dots in the deformer layer, and its unselected grid lines in the Edit cage.
- * @property OverlayColor latticeHover    The lattice the pointer is over, whatever its role or mark, drawn at this
- *   color's own alpha whatever the area's deformer opacity: what a click there takes.
- * @property OverlayColor boneIdle        A bone shown only because its area shows every bone: its kite's lines and dots,
- *   and its fill at [BONE_FILL_ALPHA_SHARE] of this alpha.
- * @property OverlayColor boneSelected    A selected bone.
- * @property OverlayColor boneActive      The active bone.
- * @property OverlayColor bonePending     A bone posed in Pose mode and not yet keyed, whatever its role.
- * @property OverlayColor boneHover       The bone the pointer is over, whatever its role or mark, drawn at this color's own
- *   alpha whatever the area's deformer opacity.
- * @property OverlayColor boneEnvelope    A bone's envelope: the outline of its falloff, and the area of full weight at
- *   [ENVELOPE_FILL_ALPHA_SHARE] of this alpha.
- * @property OverlayColor weightZero      The weight fill of a vertex of weight 0 the frame marks
- *   ([org.umamo.render.FrameOverlays.zeroWeights]), outside the ramp's own colors.
+ * @property OverlayColor vertexIdle      Unselected vertex dot.
+ * @property OverlayColor vertexSelected  Selected vertex dot.
+ * @property OverlayColor vertexActive    Active vertex dot.
+ * @property OverlayColor edgeIdle        Unselected edge.
+ * @property OverlayColor edgeSelected    Selected edge.
+ * @property OverlayColor edgeActive      Active edge.
+ * @property OverlayColor faceIdle        Unselected face fill, and dot with alpha forced to 1.
+ * @property OverlayColor faceSelected    Selected face fill, and dot with alpha forced to 1.
+ * @property OverlayColor faceActive      Active face dot, with alpha forced to 1.
+ * @property OverlayColor warning         Colliding island outline and Edit cage warning marks (vertex rings,
+ *   triangle fills at warning fill share).
+ * @property OverlayColor pinnedPlacement Pinned island outline.
+ * @property OverlayColor latticeIdle     Unselected warp lattice outline and corner dots.
+ * @property OverlayColor latticeSelected Selected warp lattice.
+ * @property OverlayColor latticeActive   Active warp lattice.
+ * @property OverlayColor latticePending  Unkeyed Pose-mode warp lattice lines and dots.
+ * @property OverlayColor latticeHover    Hovered warp lattice, ignoring deformer opacity.
+ * @property OverlayColor boneIdle        Unselected bone kite lines, dots, and fill at [BONE_FILL_ALPHA_SHARE].
+ * @property OverlayColor boneSelected    Selected bone.
+ * @property OverlayColor boneActive      Active bone.
+ * @property OverlayColor bonePending     Unkeyed Pose-mode bone.
+ * @property OverlayColor boneHover       Hovered bone, ignoring deformer opacity.
+ * @property OverlayColor boneEnvelope    Bone envelope outline and full-weight fill at [ENVELOPE_FILL_ALPHA_SHARE].
+ * @property OverlayColor weightZero      Weight fill for zero-weight vertices when
+ *   [org.umamo.render.FrameOverlays.zeroWeights] is enabled.
  */
 data class MeshOverlayPalette(
 	val vertexIdle: OverlayColor,

@@ -28,13 +28,11 @@ import kotlin.test.assertNotSame
 import kotlin.test.assertTrue
 
 /**
- * Lattice resolution changes over a real rig, through to the CMO3 the official editor opens and the UMA the editor
- * saves: the corpus warp with the most children is subdivided, a second warp with art under it is resized to a size
- * that is not a multiple, and the export reopens with both lattices where the session has them at rest and at every
- * parameter's extremes, and with their children's art resting where it rested before.  The UMA round trip carries the
- * same.  The export is written to build/lattice-resize for Cmo3ShapeGateTest and the official editor.
+ * Export gate for lattice resizing: subdivides the corpus warp with the most children, resizes a second
+ * unrelated warp by +1, checks rest positions, and verifies CMO3 and UMA round trips at rest and parameter
+ * extremes.  Writes CMO3 to build/lattice-resize for Cmo3ShapeGateTest and the official Cubism Editor.
  *
- * Skips without the corpus sample.
+ * Skips without `cmo3.sample`.
  */
 class LatticeResizeExportGateTest {
 	@get:Rule
@@ -60,7 +58,7 @@ class LatticeResizeExportGateTest {
 					.filter { candidate -> candidate.rows * 2 <= 100 && candidate.columns * 2 <= 100 && warpLatticeAt(base, emptyMap(), candidate.id) != null && childDrawableIds(base, candidate.id).isNotEmpty() }
 					.sortedByDescending { candidate -> childDrawableIds(base, candidate.id).size + base.deformers.count { deformer -> deformer.parent == candidate.id } }
 			val subdivided = candidates.first()
-			// A second warp outside the first one's subtree, so each change is measured on its own.
+			// Pick a second warp outside the first warp's subtree to measure each change independently.
 			val resized = candidates.drop(1).first { candidate -> subdivided.id !in ancestorIds(base, candidate.id) && candidate.id !in ancestorIds(base, subdivided.id) }
 			val children = childDrawableIds(base, subdivided.id) + childDrawableIds(base, resized.id)
 

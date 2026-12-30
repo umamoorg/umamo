@@ -5,8 +5,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 /**
- * Asserts two interleaved point arrays agree component by component within [tolerance]: the one array comparison the
- * geometry tests share, so each states only how near is near enough.
+ * Asserts that two interleaved point arrays agree component by component within [tolerance].
  *
  * @param FloatArray expected  The expected points.
  * @param FloatArray actual    The actual points.

@@ -7,24 +7,18 @@ import org.umamo.geometry.triangulation.Triangulation
 import org.umamo.geometry.triangulation.triangulate
 
 /*
- * The chordal axis of a shape bounded by rings (Prasad 1997; the skeleton Teddy inflates, Igarashi et
- * al. 1999): the constrained Delaunay triangulation of the rings' points, read through its CHORDS -
- * the edges two inside triangles share, each running across the shape from one side to the other.
+ * The chordal axis of a shape bounded by rings (Prasad 1997; Igarashi et al. 1999): the constrained
+ * Delaunay triangulation of the rings' points, read through its chords (edges shared by two inside
+ * triangles, running across the shape).
  *
- * An inside triangle with one chord is a TIP (two of its edges are the boundary: the shape ends
- * there), with two a SLEEVE (one boundary edge: the shape runs on), and with three a JUNCTION (where
- * branches meet).  Walking from chord to chord through sleeves gives a BRANCH: the chords across one
- * limb of the shape in order, from a tip or junction to the next, or all the way around a closed band
- * (a LOOP, the shape of a ring with a hole).  A sleeve's two chords share the vertex opposite its
- * boundary edge, so every chord in a branch keeps that vertex on the same side as the last: side A and
- * side B each run along one stretch of the boundary.
+ * An inside triangle with one chord is a tip (two boundary edges), with two a sleeve (one boundary
+ * edge), and with three a junction (where branches meet).  Walking chord to chord through sleeves
+ * gives a branch from a tip or junction to the next, or around a closed loop.  A sleeve's two chords
+ * share the vertex opposite its boundary edge, keeping side A and side B on fixed sides of the walk.
  *
- * A finely sampled boundary makes a tip at every bump and every convex corner, each joined to the rest
- * by a junction, which would cut every limb into short branches.  Such tips are pruned the way Teddy
- * prunes them: walking in from a tip chord by chord, while every vertex walked past lies inside the
- * circle the current chord is a diameter of, the tip is no wider than it is long - noise, not a limb -
- * and when the walk reaches a junction that way, the tip and the sleeves behind it leave the axis and
- * the junction becomes a sleeve.  A real limb soon leaves the circle and stays.
+ * Boundary bumps produce short noise tips at junctions.  Tips are pruned as in Teddy: walking inward
+ * from a tip, while every vertex passed lies inside the diameter circle of the current chord, reaching
+ * a junction prunes the tip and its sleeves and turns the junction into a sleeve.
  */
 
 /** How far past a chord's circle a vertex may lie and still count as inside, relative to the radius squared. */

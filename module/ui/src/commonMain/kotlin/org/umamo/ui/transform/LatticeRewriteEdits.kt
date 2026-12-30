@@ -17,16 +17,13 @@ import org.umamo.runtime.model.DeformerId
 import org.umamo.runtime.model.PuppetModel
 
 /*
- * The session side of rewriting a warp's lattice at rest: a typed resolution, a subdivision, and the Quad toggle.
- * Each lowers through LatticeResize.kt and commits as one step; the two resizes register on the operation strip,
- * where a rerun resizes the step's base again.  None applies in Pose mode, which shapes the lattice at a pose and
- * would lose the shape it holds to a rewrite of every form.
+ * EditorSession helpers for rewriting a warp's lattice at rest (resize, subdivide, Quad toggle).  Disabled in
+ * Pose mode because rewriting every form would discard pending pose shapes.
  */
 
 /**
- * Gives warp [warpId] a lattice of [rows] x [columns] cells as one undo step ([latticeResizeOf]), and registers the
- * resize on the operation strip in [areaId] with its Rows and Columns.  Refused in Pose mode; a size the warp already
- * has records nothing.
+ * Resizes warp [warpId] to [rows] x [columns] cells as one undo step and registers it on the operation strip.
+ * Refused in Pose mode.
  *
  * @param DeformerId warpId  The warp to resize.
  * @param Int        rows    The new cell count along v.
@@ -57,10 +54,8 @@ internal fun EditorSession.setLatticeSizeAdjustable(warpId: DeformerId, rows: In
 }
 
 /**
- * Splits every cell of [warpIds]' lattices by [rowSplits] x [columnSplits] as one undo step - a quad-mode warp keeps
- * its map exactly - and registers the subdivision on the operation strip in [areaId] with its Row and Column Splits.
- * A warp the split would take past the largest lattice is left alone.  Refused in Pose mode.  Factors default to
- * the last values set on the strip (2 initially); no-op factors still open the strip without recording an undo step.
+ * Splits every cell of [warpIds] by [rowSplits] x [columnSplits] as one undo step and registers it on the
+ * operation strip.  Refused in Pose mode.
  *
  * @param List<DeformerId> warpIds      The warps to subdivide.
  * @param String?          areaId       The area the strip should show in, or null for nowhere.

@@ -80,11 +80,8 @@ import kotlin.test.assertSame
 import kotlin.test.assertTrue
 
 /**
- * Generate Mesh from Art end to end over synthetic art: one undo step over every drawable, twins
- * regenerated together (apart when pinned at one point through different vertices), split pieces kept
- * to their own regions, a run superseded by an edit, skips
- * counted, the atlas room rules (in place, clear of the neighbours, packed around, pinned), and the
- * strip's adjustments (a re-mesh from the base, a preset re-seed, the newest of two quick edits).
+ * End-to-end tests for Generate Mesh from Art over synthetic art, covering undo grouping, twins, split
+ * regions, superseded runs, skip counting, atlas placement rules, and operator-strip adjustments.
  */
 class GenerateMeshFlowTest {
 	private val standard = MeshGenerationOptions.of(ArtMeshPreset.Standard)
@@ -143,9 +140,8 @@ class GenerateMeshFlowTest {
 	@Test
 	fun twinsPinnedAtOnePointThroughDifferentVerticesRegenerateApart() =
 		runBlocking {
-			// Each mesh carries the quad's first corner twice, a duplicated seam vertex, and the glue names
-			// one copy on either side: the two share their pin point but not their pinned vertex, so their
-			// guides differ in their candidates and cannot be merged - they are meshed on their own guides.
+			// Each mesh duplicates the first corner and glue references a different copy on each side,
+			// so their pin candidates differ and each mesh regenerates on its own guide.
 			val glue = Glue(drawableA, drawableB, listOf(GluePair(0, 4, 0.5f, 0.5f)))
 			val model = model(listOf(seamQuad(drawableA, tileA), seamQuad(drawableB, tileA, originX = 300f)), unplacedAtlas(listOf(tileA))).copy(glues = listOf(glue))
 			val session = EditorSession(model)
@@ -320,8 +316,8 @@ class GenerateMeshFlowTest {
 			val after = session.model.value
 			assertNotEquals(model.atlas.tileById.getValue(tileA).placement, after.atlas.tileById.getValue(tileA).placement, "tile A moved")
 			assertEquals(model.atlas.tileById.getValue(tileB).placement, after.atlas.tileById.getValue(tileB).placement, "tile B held still")
-			// The birth quad's canvas is its art moved by the origin, so every vertex must still map back to
-			// its own art point through the NEW placement.
+			// The birth quad's canvas is its art offset by the origin, so every vertex must map back to
+			// its own art point through the new placement.
 			val mesh = meshOf(after, drawableA)
 			val artUvs = applyAffine(mesh.uvs, after.atlas.storedToArtAffineForTile(tileA)!!)
 
@@ -334,9 +330,8 @@ class GenerateMeshFlowTest {
 	@Test
 	fun aGrownTilePacksAroundTilesItIsNotMoving() =
 		runBlocking {
-			// Beside A and B: a used tile with nothing opaque, placed (a collision image), and a used tile
-			// wider than any page that the import left unplaced (a canvas-sized background).  Neither moves,
-			// so neither may refuse the pack that moves A.
+			// Include a placed transparent tile and an unplaced oversized tile; neither moves and neither
+			// should block repacking A.
 			val clearTile = AtlasTileId("clear")
 			val wideTile = AtlasTileId("wide")
 			val base = placedModel(listOf(drawableA to 2f), aPlacement = placement(40f, 40f), bPlacement = placement(83f, 40f))

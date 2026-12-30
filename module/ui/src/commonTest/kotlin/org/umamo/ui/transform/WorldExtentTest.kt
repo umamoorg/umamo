@@ -86,7 +86,7 @@ class WorldExtentTest {
 		assertEquals(0f, extent.maxZ, tolerance)
 	}
 
-	/** Nothing to measure gives no box rather than an inverted one. */
+	/** Nothing to measure gives no box. */
 	@Test
 	fun nothingToMeasureGivesNoBox() {
 		assertNull(worldExtentOf(emptyList()))

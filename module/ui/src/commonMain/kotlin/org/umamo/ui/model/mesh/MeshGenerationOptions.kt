@@ -17,15 +17,8 @@ import org.umamo.interop.art.mesh.MINIMUM_ART_MESH_DEFORMATION_TOLERANCE
 import org.umamo.interop.art.mesh.MINIMUM_ART_MESH_INTERIOR_THINNING_LIMIT
 
 /*
- * The settings of Generate Mesh from Art as the operation strip shows them: a Preset row, one row per
- * mesher setting, Fill Holes, and Strand Rungs.  Every row is clamped into what the mesher accepts, so
- * no value typed into the strip can make the settings refuse.  A preset fills in the density rows
- * (spacings, margins, minimum outline points, minimum angle, strand width) and leaves the threshold, the
- * budget and its interior thinning limit, Fill Holes, Strand Rungs, and the deformation tolerance -
- * which is about the rig, not density - as they were.
- *
- * The values a run used are remembered for the rest of the app session (never saved), and a first run
- * starts from the preset the settings name.  Generate Quad Mesh's values are remembered beside them.
+ * Operation-strip settings for Generate Mesh from Art.  Values are clamped into the mesher's accepted
+ * range and remembered for the app session; presets overwrite only the density rows.
  */
 
 /** The widest spacing the strip offers, in art pixels. */
@@ -243,9 +236,7 @@ internal fun clampedMeshSettings(settings: ArtMeshSettings, minimumAlphaThreshol
 	)
 
 /**
- * Mesher settings from raw row values, each clamped into what the strip offers before the settings
- * are built (they refuse some of the values a row can carry); a value that is not finite falls back to
- * its range's floor.
+ * Builds mesher settings from raw row values, clamping non-finite values to their range floors.
  *
  * @param Int     alphaThreshold        The threshold.
  * @param Double  outlineSpacing        The outline spacing, art pixels.
@@ -377,9 +368,7 @@ internal fun meshGenerationOptionsOf(parameters: List<OperatorParameter>, fallba
 }
 
 /**
- * The rows re-seeded from a preset: the Preset row shows it and the density rows (the strand width
- * among them) take its numbers, while the threshold, the budget, the interior thinning limit, Fill Holes, Strand Rungs, and the
- * deformation tolerance keep what the rows held.
+ * Returns rows re-seeded from [preset]'s density settings while keeping non-density rows as they are.
  *
  * @param List<OperatorParameter> parameters            The rows as they stand.
  * @param ArtMeshPreset           preset                The preset to seed from.
@@ -402,10 +391,7 @@ internal fun reseededMeshGenerationParameters(parameters: List<OperatorParameter
 }
 
 /**
- * The options Generate Mesh from Art and Generate Quad Mesh each remember between runs for the rest of
- * the app session - never saved, the same for every document (every value is in art pixels).  Before any
- * run Generate Mesh from Art starts from the preset the settings name, and Generate Quad Mesh from the
- * import's margin.
+ * Session-scoped memory of the last Generate Mesh from Art and Generate Quad Mesh options.
  */
 internal class MeshGenerationSessionOptions {
 	private var remembered: MeshGenerationOptions? = null

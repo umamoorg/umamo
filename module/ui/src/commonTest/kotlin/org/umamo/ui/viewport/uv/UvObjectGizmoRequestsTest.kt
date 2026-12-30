@@ -19,13 +19,12 @@ import kotlin.test.assertNotEquals
 import kotlin.test.assertNull
 
 /**
- * Pins the UV Object overlay's request routing ([collectUvObjectGizmoRequests]): with two areas collecting, a
- * snap runs in the area it names and nowhere else, and only in Object mode - a request made in Edit mode is
- * the Edit overlay's.
+ * Tests request routing for [collectUvObjectGizmoRequests]: with two areas collecting, snaps run only
+ * in the addressed area and only in Object mode.
  */
 @OptIn(ExperimentalCoroutinesApi::class)
 class UvObjectGizmoRequestsTest {
-	/** A placement snap runs once, in the area it names: a second run would find nothing left to move and record nothing, so one step proves one area. */
+	/** Runs the snap once, proving only the named area handled it (a second run would record nothing). */
 	@Test
 	fun aSnapRunsInItsOwnAreaOnly() =
 		runTest {
@@ -42,7 +41,7 @@ class UvObjectGizmoRequestsTest {
 			assertEquals(stepsBefore + 1, session.historyView.value.steps.size, "once")
 		}
 
-	/** A request made in Edit mode runs nowhere here. */
+	/** Ignores requests issued in Edit mode. */
 	@Test
 	fun aRequestInEditModeIsNotThisCollectors() =
 		runTest {

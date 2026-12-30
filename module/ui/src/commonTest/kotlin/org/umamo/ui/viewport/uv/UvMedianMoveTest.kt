@@ -27,10 +27,9 @@ import kotlin.test.assertTrue
 private const val STRIP_AREA = "uv-area"
 
 /**
- * A typed UV Vertex / Median value as an Edit-mode move: the covered texture coordinates move rigidly so their
- * median lands on it, read in y-down texels, as one UV move step the operation strip adjusts the way it adjusts the
- * UV editor's own Grab, without switching proportional editing off.  With the quad's vertices 0 and 1 covered, at
- * display (100, 100) and (120, 100) on the 256-texel page, the median reads (110, 156) in y-down texels.
+ * Tests typed UV Vertex / Median values as rigid Edit-mode moves in y-down texels, registered for the
+ * operation strip without turning proportional editing off.  Quad vertices 0 and 1 sit at display (100, 100)
+ * and (120, 100) on the 256-texel page, so their median is (110, 156) in y-down texels.
  */
 class UvMedianMoveTest {
 	/** The surface's proportional radius, unseeded until the first registration needs it. */
@@ -76,7 +75,7 @@ class UvMedianMoveTest {
 		session.adjustLastOperation(record.parameters.withParameter(key, row.copy(value = value)), adjustedKey = key)
 	}
 
-	/** A typed X moves the covered coordinates together by the median's change, and nothing else. */
+	/** Moves the covered coordinates rigidly by the median delta. */
 	@Test
 	fun aTypedXMovesTheCoveredCoordinatesRigidly() {
 		val session = session()
@@ -86,7 +85,7 @@ class UvMedianMoveTest {
 		assertEquals(uvsAt(120f, 100f, 140f, 100f, 120f, 120f, 100f, 120f), uvRigUvsOf(session, UV_RIG_QUAD))
 	}
 
-	/** A typed Y reads down from the top row: a smaller value moves the coordinates up the page. */
+	/** Interprets Y downward from the top edge: smaller values move coordinates up the page. */
 	@Test
 	fun aTypedYReadsDownFromTheTop() {
 		val session = session()
@@ -96,7 +95,7 @@ class UvMedianMoveTest {
 		assertEquals(uvsAt(100f, 120f, 120f, 120f, 120f, 120f, 100f, 120f), uvRigUvsOf(session, UV_RIG_QUAD))
 	}
 
-	/** The move is one undo step filed as a UV move, and typing the value already there records nothing. */
+	/** Records one undo step labeled as a UV move, or nothing when the median is unchanged. */
 	@Test
 	fun theMoveIsOneStepAndAnEmptyMoveIsNone() {
 		val session = session()
@@ -113,7 +112,7 @@ class UvMedianMoveTest {
 		assertEquals("change.uv.move", steps.last().labelKey)
 	}
 
-	/** A preview leaves the session alone, and the release that follows lands the whole move on the strip. */
+	/** Leaves the session unchanged during preview, then commits the full move on release. */
 	@Test
 	fun aPreviewCommitsNothingAndTheReleaseLandsTheWholeMove() {
 		val session = session()
@@ -142,7 +141,7 @@ class UvMedianMoveTest {
 		assertEquals(stepsBefore, session.historyView.value.steps.size, "the adjustment amends the step")
 	}
 
-	/** Adjusting a Move row leaves the rigger's proportional editing on: the move registered its rows off. */
+	/** Keeps proportional editing enabled when adjusting a Move row. */
 	@Test
 	fun adjustingAMoveRowLeavesProportionalEditingOn() {
 		val session = session()
@@ -155,7 +154,7 @@ class UvMedianMoveTest {
 		assertEquals(proportional, session.proportionalEdit.value)
 	}
 
-	/** Turning proportional editing on from the strip keeps the remembered curve, Connected Only, and world radius. */
+	/** Enabling proportional editing from the strip preserves falloff, Connected Only, and 2D world radius. */
 	@Test
 	fun turningProportionalOnFromTheStripKeepsTheRememberedSettings() {
 		val session = session()
@@ -176,14 +175,11 @@ class UvMedianMoveTest {
 		assertEquals(345f, state.radiusWorld, "the 2D radius is not reset to the default")
 	}
 
-	/**
-	 * Turning proportional editing on from the strip after a typed move pulls the nearby mesh in the edit that has
-	 * nothing selected, as the UV editor's own Grab does, and leaves the corner outside the radius where it was.
-	 */
+	/** Enabling proportional editing from the strip pulls nearby unselected vertices in another edited mesh. */
 	@Test
 	fun turningProportionalOnFromTheStripReachesAnotherMeshInTheEdit() {
-		// Quad vertex 1 at (120, 100) alone is covered.  The triangle's (140, 100) corner lies twenty texels away,
-		// inside the page's thirty-two, and its (160, 100) corner forty, outside.
+		// Only quad vertex 1 at (120, 100) is covered.  The triangle's (140, 100) corner is 20 texels away
+		// (inside the 32-texel radius), and its (160, 100) corner is 40 texels away (outside).
 		val session = uvEditSession(editing = listOf(UV_RIG_QUAD, UV_RIG_OTHER), elements = listOf(MeshElement.Vertex(1)))
 		session.setProportionalFalloff(ProportionalFalloff.Linear)
 		val geometries = uvRigGeometries(session.model.value, uvRigPageFrame(), shown = listOf(UV_RIG_QUAD, UV_RIG_OTHER))
@@ -201,7 +197,7 @@ class UvMedianMoveTest {
 		assertEquals(otherBefore.subList(2, 4), otherAfter.subList(2, 4), "the corner outside the radius stays")
 	}
 
-	/** An adjusted Proportional Size row lands its texel radius on the surface and leaves the session's world radius alone. */
+	/** Adjusting Proportional Size updates the surface's texel radius without modifying the session's world radius. */
 	@Test
 	fun anAdjustedProportionalSizeLandsOnTheSurface() {
 		val session = session()
@@ -214,7 +210,7 @@ class UvMedianMoveTest {
 		assertEquals(345f, session.proportionalSettings.value.radiusWorld, "the world radius stays")
 	}
 
-	/** While a UV transform owns the coordinates, the panel neither previews nor commits. */
+	/** Ignores panel previews and commits while a UV transform operator is active. */
 	@Test
 	fun nothingLandsWhileAUvTransformRuns() {
 		val session = session()

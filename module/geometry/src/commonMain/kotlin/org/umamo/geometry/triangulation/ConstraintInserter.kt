@@ -7,16 +7,16 @@ import org.umamo.geometry.pairSecond
 /*
  * Constraint insertion into a finished Delaunay triangulation, by edge flips (Sloan 1993).
  *
- * Each constraint edge is first TRACED without touching anything: from its start, through the
+ * Each constraint edge is first traced without touching anything: from its start, through the
  * triangles it crosses, to its end, splitting it at every vertex lying exactly on it.  If the trace
  * crosses an edge an earlier constraint already holds, the edge is rejected and the triangulation is
- * left exactly as it was.  Otherwise each piece is inserted: the edges it crosses are flipped away one
- * at a time, preferring an edge whose flip removes its crossing outright, and falling back to a step
- * of plain Sloan when none qualifies (a FIFO queue where a non-convex edge, or a new diagonal that
- * still crosses, goes to the back).  Lawson flips then restore the constrained Delaunay property over
- * the new edges.
+ * left unchanged.  Otherwise each piece is inserted: the edges it crosses are flipped away one at a
+ * time, preferring an edge whose flip removes its crossing outright, and falling back to a step of
+ * plain Sloan when none qualifies (a FIFO queue where a non-convex edge, or a new diagonal that still
+ * crosses, goes to the back).  Lawson flips then restore the constrained Delaunay property over the
+ * new edges.
  *
- * Flips move half-edges between slots, so every work list here holds VERTEX PAIRS and re-finds the
+ * Flips move half-edges between slots, so every work list here holds vertex pairs and re-finds the
  * edge on each use; a slot number is never kept across a flip.
  */
 

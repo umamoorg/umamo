@@ -9,10 +9,8 @@ import kotlin.test.assertTrue
 import kotlin.test.fail
 
 /**
- * Iso rings of the alpha field: exact positions on a single pixel, orientation of outer rings and
- * holes, enclosure of every opaque pixel, disjointness, the distance band, tie levels, saddles, and
- * the property the mesher's coverage rests on - at level m + 1.5 * cellSize every dense chord clears
- * m from every opaque pixel square.
+ * Tests for marching-squares iso rings of the alpha field: orientation, enclosure, disjointness,
+ * tie levels, saddles, and margin clearance at level m + 1.5 * cellSize.
  */
 class IsoContourTest {
 	@Test

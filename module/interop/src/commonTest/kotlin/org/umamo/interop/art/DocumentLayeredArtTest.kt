@@ -18,11 +18,8 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 /**
- * Pins the art a document holds for a listed file: one layer per present row in the file's order, a bound
- * row reading as its bound tile's pixels at the row's position (the tile sized like the row when several
- * bind it, else the first in atlas order), an unbound or erased row reading as a layer with no pixels, a
- * lost row left out, the key strength its binding carries or its shape suggests, and no decode until a
- * layer's pixels are asked for.
+ * Verifies how a document reconstructs layered art from its inventory rows and atlas tiles, including
+ * size-matched tie-breaking, lazy pixel decoding, and key-strength propagation.
  */
 class DocumentLayeredArtTest {
 	private val sourceId = ArtSourceId("art-0")
@@ -95,8 +92,7 @@ class DocumentLayeredArtTest {
 	}
 
 	/**
-	 * A reload mints a tile from the row's own read, so that tile is sized like the row; a tile a person later
-	 * relinked to the key by binding alone keeps the art it had.  The row reads as the former, whatever the order.
+	 * A tile minted from a reload matches the row's size, so it wins over a relinked tile regardless of order.
 	 */
 	@Test
 	fun aDoublyBoundRowReadsAsTheTileSizedLikeIt() {

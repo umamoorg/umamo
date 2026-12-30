@@ -37,21 +37,15 @@ import org.umamo.ui.kit.SCROLLBAR_MIN_THUMB
 import org.umamo.ui.kit.SCROLLBAR_THICKNESS
 import org.umamo.ui.theme.LocalUmamoColors
 
-/** How much one wheel notch zooms; a fixed ratio, so a notch feels the same however far in you are. */
+/** Zoom ratio applied per wheel notch. */
 private const val ZOOM_STEP: Float = 0.85f
 
-/** How far one wheel notch pans, as a fraction of the VISIBLE width. */
+/** Pan step per wheel notch as a fraction of the visible width. */
 private const val PAN_STEP: Float = 0.15f
 
 /**
- * The zoom / pan gestures for a whole track sheet: Ctrl+wheel zooms about the pointer, Shift+wheel or a
- * horizontal wheel pans, and a tertiary (middle) drag pans.
- *
- * Attached by the sheet's owner across its whole scrolling region, not per lane, because the window is
- * shared by every track and section - the zoom belongs to the view, not to a row.
- *
- * PLAIN wheel is deliberately left alone: the sheet scrolls vertically through hundreds of tracks, and
- * taking the unmodified wheel for zoom would cost the more common gesture to serve the rarer one.
+ * Sheet-level zoom and pan gestures: Ctrl+wheel zooms about the pointer, Shift+wheel or horizontal wheel
+ * pans, and middle-drag pans.  Plain wheel is left to vertical scrolling.
  *
  * @param TrackWindow window           The current window.
  * @param Function    onWindowChange   Receives the new window.
@@ -76,9 +70,7 @@ fun Modifier.trackWindowGestures(
 		.pointerInput(labelWidthPx) {
 			awaitPointerEventScope {
 				while (true) {
-					// The INITIAL pass, deliberately: the Main pass runs child-first, so a Main-pass handler here
-					// would see the wheel only after the vertical scroll container had already claimed it, and
-					// Ctrl+wheel would zoom and scroll at once.
+					// Initial pass intercepts wheel events before the vertical scroll container claims them.
 					val event = awaitPointerEvent(PointerEventPass.Initial)
 
 					if (event.type != PointerEventType.Scroll) {
@@ -129,11 +121,7 @@ fun Modifier.trackWindowGestures(
 		.pointerInput(labelWidthPx) {
 			awaitPointerEventScope {
 				while (true) {
-					// The raw stream on the INITIAL pass, not awaitFirstDown.  Two reasons, both load-bearing:
-					// Initial is the only pass that beats the lanes and the scroll container, which are
-					// children and would otherwise claim a middle press first; and awaitFirstDown does not
-					// resolve a down on that pass at all - it waits forever, so calling it here would silently
-					// hang.  contextMenuGesture watches the raw stream for the same reason.
+					// Read the raw stream on Initial pass: Initial beats child lanes, and awaitFirstDown hangs on Initial.
 					val press = awaitPointerEvent(PointerEventPass.Initial)
 
 					if (press.type != PointerEventType.Press || !press.buttons.isTertiaryPressed) {
@@ -165,8 +153,7 @@ fun Modifier.trackWindowGestures(
 						}
 
 						if (laneWidth > 0f && change.position.x != lastX) {
-							// Dragging right moves the CONTENT right, so the window moves left - the direct
-							// manipulation a hand tool has, not a scrollbar's inverted sense.
+							// Dragging right pulls content right, panning the window left.
 							val moved = (change.position.x - lastX) / laneWidth
 							latestCallback(latestWindow.pannedBy(-moved * latestWindow.span))
 							lastX = change.position.x
@@ -182,12 +169,7 @@ fun Modifier.trackWindowGestures(
 }
 
 /**
- * The horizontal window indicator under a track sheet: a thumb showing which slice of the domain is on
- * screen, draggable to pan.
- *
- * Not a scrollbar over a scroll container - there is no scrolling content to attach to - so it reads the
- * window directly and reports a new one.  Hidden when the whole domain is framed, since a full-width thumb
- * says nothing.
+ * Horizontal scrollbar representing and panning the visible domain slice; hidden when the full domain fits.
  *
  * @param TrackWindow window           The current window.
  * @param Function    onWindowChange   Receives the new window as the thumb is dragged.

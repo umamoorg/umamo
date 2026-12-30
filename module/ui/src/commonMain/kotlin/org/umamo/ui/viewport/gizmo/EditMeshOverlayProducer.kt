@@ -30,23 +30,16 @@ import org.umamo.ui.transform.ExportWeightLoss
 import org.umamo.ui.transform.ExportWeightLossMemo
 
 /*
- * The mesh overlay's derive, shared by both work surfaces: the Edit cage - the session meshes' edges and the
- * flags of their vertices, edges, and faces, as the renderer draws them - with the weights of each one's active
- * vertex group and marks where an export would take weight from the mesh, and the wireframe of the shown meshes
- * outside the cage (every shown mesh in Object mode); only the 2D viewport asks for the weights, the marks, and the
- * wireframe.  The 2D viewport publishes the overlay alone and the renderer draws it from the art's deformed positions
- * (viewport2d/MeshOverlayPublish.kt); a UV area pairs the cage with its meshes' display positions
- * (uv/UvSceneOverlay.kt).  Nothing here draws; the flags come from buildHighlightSets, the same derive-up and
- * flush-down rules the selection gestures use, so what lights up cannot drift from what a click selects.
+ * Derives the renderer's MeshOverlay (Edit cage, optional vertex-group weights and export-loss marks, and
+ * wireframe for meshes outside the cage).  Highlight flags come from buildHighlightSets so display matches
+ * selection hit-testing.
  */
 
 /** The flags of a mesh with nothing selected and no active element: the renderer reads empty as all idle. */
 internal val NO_OVERLAY_FLAGS = ByteArray(0)
 
 /**
- * The overlay's sizes for a screen density: a 3.5 dp vertex dot radius, a 1 dp edge (full width; the
- * renderer halves it into the band's half-width), and a 2.5 dp face-centroid dot radius, the same in the
- * 2D viewport and the UV editor, in the display pixels the renderer multiplies by its render scale.
+ * Returns overlay sizes in display pixels for [density] (3.5 dp vertex dot, 1 dp edge, 2.5 dp face dot).
  *
  * @param Density density The screen density.
  * @return MeshOverlaySizes The sizes in display pixels.
@@ -144,10 +137,8 @@ internal class EditMeshOverlayProducer {
 	private var trimmedToModel: PuppetModel? = null
 
 	/**
-	 * The overlay for one state, or the previous instance when nothing it shows changed: in Edit mode the
-	 * plain wireframe of the drawables outside the session followed by the session meshes' cage, outside it
-	 * the object wireframe alone.  A session's lattices are not listed, since their cage carries positions of
-	 * its own (viewport2d/LatticeCagePublish.kt).
+	 * Produces the [MeshOverlay] for one state, reusing the previous instance when unchanged.
+	 * Lattices are excluded because their cage carries its own positions.
 	 *
 	 * @param EditorMode                         mode          The editor mode.
 	 * @param MeshSelection                      selection     The selection to show.
@@ -155,12 +146,9 @@ internal class EditMeshOverlayProducer {
 	 * @param MeshOverlaySizes                   sizes         The overlay sizes.
 	 * @param Set<DrawableId>?                   shownIds      The session meshes the surface shows, or null for all of them.
 	 * @param Set<DrawableId>?                   wireframeOver The shown drawables to wireframe, or null for no wireframe.
-	 * @param Map<DrawableId, VertexGroupState>? vertexGroups  The session's vertex group states, whose active groups' weights the
-	 *   session meshes carry, or null for no weights.
-	 * @param PuppetModel?                       previewed     The model an edit in flight is previewing, which the weights and
-	 *   what an export would take from them are read from in place of [model], or null for none.
-	 * @param Boolean                            marksLoss     Whether the session meshes carry the marks of what an export would
-	 *   take from their weights.
+	 * @param Map<DrawableId, VertexGroupState>? vertexGroups  Active vertex group states per drawable, or null for no weights.
+	 * @param PuppetModel?                       previewed     Preview model supplying weights and export-loss marks, or null.
+	 * @param Boolean                            marksLoss     Whether to mark vertices and triangles losing weight on export.
 	 * @return MeshOverlay? The overlay, or null for none.
 	 */
 	fun produce(
@@ -178,9 +166,7 @@ internal class EditMeshOverlayProducer {
 		val sessionIds = if (editing) selection.drawableIds.toSet() else emptySet()
 		val wireframeIds = wireframeOver.orEmpty()
 
-		// A drawable's edges are the same in the cage and in the wireframe, so its topology outlives a mode
-		// switch and is dropped only once the drawable leaves the model.  A model never changes under its
-		// identity, so the trim runs once per model rather than collecting every drawable's id per derive.
+		// Topology is shared between cage and wireframe; trim only when the model instance changes.
 		if (model !== trimmedToModel) {
 			val modelIds = model.drawables.mapTo(HashSet(model.drawables.size)) { drawable -> drawable.id }
 			topologyById.keys.retainAll(modelIds)
@@ -417,17 +403,14 @@ internal class EditCageFlags(
 )
 
 /**
- * The flags an owner's selection lights in its Edit cage: the highlight sets of its selection as flag bytes,
- * elements outside the topology dropped, and flag 2 at exactly the active element's ordinal (an active element
- * outside the topology is no active element), since the renderer draws a flag-2 primitive only through the active
- * ordinal.  A face is the topology's own: a triangle of a mesh, a cell of a lattice.
+ * Builds Edit-cage flag bytes from a selection over [topology], dropping elements outside the topology so
+ * highlight derivation never indexes out of bounds.
  *
  * @param ElementTopology  topology   The owner's topology.
  * @param Set<MeshElement> elements   Its selected elements.
  * @param MeshElement?     active     Its active element, or null.
  * @param MeshSelectMode   selectMode The select mode.
- * @return EditCageFlags? The flags, or null when nothing is selected or active (the renderer reads no flags as
- *   all idle).
+ * @return EditCageFlags? The flags, or null when nothing is selected or active.
  */
 internal fun editCageFlagsOf(topology: ElementTopology, elements: Set<MeshElement>, active: MeshElement?, selectMode: MeshSelectMode): EditCageFlags? {
 	if (elements.isEmpty() && active == null) {
@@ -437,9 +420,7 @@ internal fun editCageFlagsOf(topology: ElementTopology, elements: Set<MeshElemen
 	val vertexCount = topology.vertexCount
 	val faceCount = topology.faceCount
 	val edgeEndpoints = topology.edgeEndpoints
-	// A selection can name elements of an older shape of this owner (the selection and the model reach the
-	// derive from different commits for a moment), and the highlight derive indexes the face list directly, so
-	// only the elements this owner has go in.
+	// Selection and model can come from different commits briefly; drop elements missing from this topology.
 	val inTopology = { element: MeshElement -> elementInTopology(element, vertexCount, faceCount) }
 	val ownElements = if (elements.all(inTopology)) elements else elements.filterTo(HashSet(), inTopology)
 	val ownActive = active?.takeIf(inTopology)
@@ -531,9 +512,8 @@ internal fun overlaySelectModeOf(selectMode: MeshSelectMode): MeshOverlaySelectM
 	}
 
 /**
- * Each Edit-cage owner's overlay entry, kept between derives and rebuilt only when its selected set (by identity),
- * active element, select mode, topology (by identity), style, or back-facing parts (by value) change: the one reuse
- * rule a mesh's cage and a lattice's share, so a selection change re-flags only the owners whose selection changed.
+ * Caches each Edit-cage owner's overlay entry, rebuilding only when its selection (by identity), active element,
+ * select mode, topology (by identity), style, or back-facing marks change.
  *
  * Not thread-safe: one sequential derive owns it.
  */

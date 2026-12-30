@@ -89,9 +89,9 @@ internal interface BoxGestureSurface<Frame> {
 }
 
 /**
- * The one box-select gesture every selecting surface runs, armed (Blender's B) and not.  Armed differs
- * only in how the box starts (every primary press starts one) and in disarming afterward; everything
- * else is one set of rules:
+ * The one box-select gesture every selecting surface runs, armed and not.  Armed differs only in how
+ * the box starts (every primary press starts one) and in disarming afterward; everything else is one
+ * set of rules:
  *   - A primary press starts the box - un-armed, unless the surface's press selects something first
  *     ([BoxGestureSurface.pressSelects]).
  *   - A drag rubber-bands and the release lands the box, with Shift read at the release adding to the
@@ -113,9 +113,8 @@ internal interface BoxGestureSurface<Frame> {
  * @param BoxGestureSurface<Frame> surface What the gesture means here.
  */
 internal class BoxGestureFlow<Frame>(private val surface: BoxGestureSurface<Frame>) {
-	// Whether a box this flow started is in flight, where it started, and whether it started armed.  Plain
-	// vars, not snapshot state: only the pointer loop and the cancel paths read them, never composition -
-	// the rubber-band the draw pass observes lives in the surface.
+	// Plain vars, not snapshot state: only the pointer loop and cancel paths read them; the rubber-band
+	// lives in the surface.
 	private var boxing = false
 	private var startedArmed = false
 	private var pressPosition = Offset.Zero
@@ -180,7 +179,7 @@ internal class BoxGestureFlow<Frame>(private val surface: BoxGestureSurface<Fram
 						return
 					}
 
-					// The box lands BEFORE the flag drops and a click runs after it, so a landing that
+					// The box lands before the flag drops and a click runs after it, so a landing that
 					// commits a selection still sees the gesture as in flight.
 					val landed = (change.position - pressPosition).getDistance() > SELECT_DRAG_THRESHOLD_PX
 

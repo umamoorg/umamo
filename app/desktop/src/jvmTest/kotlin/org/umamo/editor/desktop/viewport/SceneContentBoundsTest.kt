@@ -7,11 +7,7 @@ import org.umamo.ui.viewport.UvSceneContent
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
-/**
- * Pins what an area's fit frames: the renderer's bounds for a puppet area (read only then), a page's or a
- * layer's own rectangle for a UV-editor area, and the unit square whenever the surface is missing, so an
- * untextured drawable still fits sanely and the grid still frames.
- */
+/** Tests [sceneContentBounds] for puppet areas, UV scenes, and missing surfaces. */
 class SceneContentBoundsTest {
 	private fun pagesOf(vararg sizes: Pair<Int, Int>): PuppetTextures =
 		PuppetTextures(

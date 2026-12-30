@@ -73,8 +73,7 @@ internal fun TrackLane(
 ) {
 	val colors = LocalUmamoColors.current
 	val density = LocalDensity.current
-	// The marks and the callbacks reach the pointer loops through latest-state holders, never as keys, and the
-	// axis reaches the gesture loop the same way; see TrackLaneCallbacks for why that is load-bearing.
+	// Pass marks, axis, and callbacks via latest-state holders so pointer loops do not restart (see TrackLaneCallbacks).
 	val editableMarks = remember(marks) { marks.filter { candidate -> candidate.editable } }
 	val latestEditableMarks = rememberUpdatedState(editableMarks)
 	val latestAxis = rememberUpdatedState(axis)
@@ -90,20 +89,16 @@ internal fun TrackLane(
 				snapTargets = snapTargets?.let { targetsFor -> { mark -> targetsFor(row, mark) } },
 			),
 		)
-	// The row rides along on the exit report, so a receiver can ignore an exit for a row it is no longer
-	// holding - adjacent rows interleave, with the new row's enter arriving before the old row's exit.
+	// Pass the row so receivers ignore stale exits when adjacent rows interleave enter before exit.
 	DisposableEffect(row.key) {
 		onDispose { latestCallbacks.value.onLaneHover?.invoke(row, null) }
 	}
 	val drag = remember(row.key) { TrackLaneDragFeedback() }
-	// The context menu's items depend on WHERE it was opened (over a key, or over empty track), so the
-	// gesture records only the anchor and the hit is resolved below, at composition time.  Resolving it
-	// inside the gesture lambda would read whatever `marks` and `axis` were when that lambda was created -
-	// contextMenuGesture keys its pointerInput on Unit, so the first lambda is the one that runs forever.
+	// Record only the anchor here and resolve the hit at composition time, because contextMenuGesture keys
+	// its pointerInput on Unit and would otherwise capture stale marks and axis.
 	var menuOpen by remember(row.key) { mutableStateOf(false) }
 	var menuAnchor by remember(row.key) { mutableStateOf(IntOffset.Zero) }
-	// The lane's measured width, so the pixel->domain mapping is available OUTSIDE a draw or pointer scope
-	// (the context-menu gesture reports a raw offset and has neither).
+	// Track measured width so the context-menu handler can map pixels to domain outside draw/pointer scopes.
 	var laneWidth by remember(row.key) { mutableStateOf(0) }
 	val touchSlop = LocalViewConfiguration.current.touchSlop
 	val markRadiusPx = with(density) { markRadius.toPx() }
@@ -137,17 +132,12 @@ internal fun TrackLane(
 							}
 						},
 					)
-					// ONE gesture handler for tap AND drag.  Two separate pointerInput blocks would race: a drag
-					// detector would consume the down before a tap detector saw it, so clicking a mark would do
-					// nothing and neither selection nor dragging would work.  Deciding between them from a single
-					// stream is the only way they cannot fight.
+					// Single handler for tap and drag so separate detectors cannot race on down events.
 					.pointerInput(row.key, markRadiusPx) {
 						trackLaneGestureLoop(latestAxis, markRadiusPx, touchSlop, latestEditableMarks, latestCallbacks, drag)
 					},
 		) {
-			// Read HERE rather than in composition: a group drag changes its offset, and a mark drag its
-			// feedback, every pointer frame; a draw scope read redraws the lane without recomposing the
-			// sheet above it.
+			// Read drag feedback in the draw scope so drag updates redraw without recomposing the sheet.
 			drawTrackLane(marks, axis, playhead, markRadiusPx, colors, drag.mark, drag.value, selectedMarkDragDelta(), row.pendingAt)
 		}
 

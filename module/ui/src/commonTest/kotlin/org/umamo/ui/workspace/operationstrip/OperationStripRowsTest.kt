@@ -5,8 +5,8 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 
 /**
- * Pins how the strip groups a record's parameters into rows: a real-valued parameter naming the real-valued one
- * right after it as its ratio partner pairs with it, and any other partner key leaves both rows standing alone.
+ * Tests [operationStripRows] grouping: adjacent matching parameters pair when the first names the second
+ * as its ratio partner; all other parameters stand alone.
  */
 class OperationStripRowsTest {
 	private val scaleX = OperatorParameter.FloatParameter("scaleX", "scaleX", 1f, 0.01f, 100f, ratioPartnerKey = "scaleY")

@@ -22,9 +22,8 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 /**
- * quadMeshOver: the import's quad made from an alpha channel - the art's bounds grown by the margin, in
- * the import's corner order and diagonal, unclamped - and, with glued points, the quad and the points
- * triangulated together, each point a vertex at its exact Float position.
+ * Tests `quadMeshOver`: margin-expanded bounds in import corner order and triangulation with exact
+ * Float pin vertices.
  */
 class QuadMeshTest {
 	/** A 20 x 10 raster whose art fills columns 5 to 9 and rows 3 to 6. */

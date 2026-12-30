@@ -13,45 +13,17 @@ import kotlin.math.floor
 import kotlin.math.sqrt
 
 /*
- * The art mesher: a deformation-ready triangle mesh over a layer's art, built from its signed distance
- * field - the outline and the inner ring are contours of the field, and a lattice fills between them.
+ * Art mesher: builds a deformation-ready triangle mesh from a layer's signed distance field.
  *
- * The OUTLINE is the field's contour a little outside the art - at least the minimum margin plus two
- * working cells.  A traced chord provably clears the art by the minimum margin plus a little over half
- * a cell at that level (the field's sampling and interpolation cost up to 1.42 cells), and thinning the
- * traced ring's near-duplicate vertices costs at most a quarter cell more, so every chord kept from
- * the thinned ring still clears the margin and every art pixel stays enclosed.  It is simplified to
- * the outline spacing with keypoints at sharp turns, and any simplified chord that comes too close to
- * the art, or cuts off a piece of it, is split again from the traced contour.  A HOLE in the art too
- * small for the outline spacing - its ring at the outline's level shorter than one spacing around, as
- * where a gap barely twice that level wide pinches off a pocket - is meshed over instead of cut out,
- * along with any ring inside it: cutting it would crowd the minimum outline points into a speck of
- * transparency, and refinement would grade the mesh around it down to that size.  An INNER RING follows
- * the art's edge a margin inside it, a hexagonal LATTICE fills the interior, PINS become vertices at
- * their exact positions, and the constrained triangulation of all of it, clipped to the outline, is
- * the mesh.  A pin's SURROUNDINGS (the old triangles around a glued vertex) count as art, so a pin off
- * the art is joined to it by the surface it had rather than meshed around on its own.  With a MINIMUM
- * ANGLE the triangulation is refined toward it in what the vertex budget leaves (see assembleMesh), and
- * with a GUIDE - the mesh being replaced, carrying the rig built on it - the old vertices where that rig
- * bends go in first, at their exact points, until the new mesh follows it to the deformation tolerance.
+ * The outline is traced at least minimumMargin + 2 working cells outside the art so every simplified
+ * chord still clears the margin and encloses all opaque pixels; holes shorter than one outline spacing
+ * are meshed over.  An inner ring and hexagonal lattice fill the interior, pins are inserted at exact
+ * coordinates (with pinSurroundings seeded as art), and thin strands can use rung strips.  When over
+ * the vertex budget, the interior thins up to interiorThinningLimit times outlineSpacing before both
+ * widen together, keeping a reserve for refinement unless only the full budget fits.  When fillHoles
+ * is enabled, only outermost outline rings are kept and the interior uses the hole-filled field.
  *
- * Over the VERTEX BUDGET the interior gives way first: its spacing widens while the outline keeps the
- * silhouette as asked, up to the interior thinning limit times the outline spacing; past that the two
- * widen together at the limit, so a dense outline never stands around a nearly empty interior.  Only
- * when the outline can give no more (every ring at its minimum) is the interior left to refinement.  A
- * mesh that fits is never coarsened; one that must be keeps a share of the budget back, so refinement
- * has room to fix what coarsening makes - unless the last round only fits the whole budget, which then
- * stands rather than fail.
- *
- * Filling holes meshes the art's silhouette instead.  The outline keeps only the rings nothing else
- * encloses, so no hole ring (and no ring of art inside a hole) ever reaches the triangulation and the
- * mesh is one solid sheet per piece; the outline itself is traced from the art's own field, so every
- * guarantee above still holds.  The inner ring and lattice come from the field with its holes
- * filled, so they run evenly across the holes instead of only through the art.
- *
- * Everything is in the layer raster's own pixels, y down, rounded to Float before it is triangulated,
- * so the triangles' orientation (orient2d > 0, the birth quad's winding) holds as stored.  The output
- * is a function of the alpha channel, the settings, the pins, and their surroundings alone.
+ * All coordinates are layer raster pixels (y down), rounded to Float before triangulation.
  */
 
 /** Rounds of thinning the interior and widening the outline to meet the vertex budget before giving up. */
@@ -202,8 +174,7 @@ private fun traceLayer(alpha: AlphaChannel, settings: ArtMeshSettings, pins: Dou
 	// The working cell follows the margins (contours move by up to about a cell), never the spacing.
 	val nearestMargin = if (settings.innerMargin > 0.0) minOf(settings.outerMargin, settings.innerMargin) else settings.outerMargin
 	val requestedCellSize = maxOf(1, floor(nearestMargin / 2.0).toInt())
-	// Enough padding for the outline level at ANY cell size the grid cap may force: the level is at most
-	// outerMargin + minimumMargin + 2 cells, and the contour must stay clear of the border.
+	// Enough padding for the outline level at any cell size the grid cap may force.
 	val paddingCells = ceil(settings.outerMargin / requestedCellSize).toInt() + ceil(settings.minimumMargin / requestedCellSize).toInt() + 4
 	val field = alpha.alphaField(settings.alphaThreshold, requestedCellSize, paddingCells, pins, seedTriangles = pinSurroundings) ?: return null
 
@@ -226,11 +197,8 @@ private fun traceLayer(alpha: AlphaChannel, settings: ArtMeshSettings, pins: Dou
 }
 
 /**
- * The outline's traced rings without the holes too small for the outline spacing: a hole ring shorter
- * than one spacing around is left out, and with it every ring inside it, so even-odd still reads
- * every other ring the same.  Leaving a hole out only adds transparent pixels to the mesh, so every
- * art pixel stays enclosed; art inside a hole left out (a speck in a pocket) lies inside the ring
- * around the hole, so the mesh covers it too.
+ * Drops hole rings shorter than [spacing] and any rings enclosed by them.  Because rings at one level
+ * never cross, checking one vertex determines containment.
  *
  * @param List<DoubleArray> rings   The traced rings at the outline's level, pairwise disjoint.
  * @param Double            spacing The outline spacing.
@@ -258,12 +226,7 @@ internal fun withoutSmallHoles(rings: List<DoubleArray>, spacing: Double): List<
 }
 
 /**
- * The spacings each attempt tries, coarsened round by round until the placed points fit the budget.
- *
- * Over the budget the interior thins alone, up to the thinning limit times the outline spacing; past
- * that the two widen together at the limit; once the outline can give no more, the interior is left to
- * refinement and only the outline widens.  A mesh that must coarsen keeps a share of the budget back for
- * refinement, but the last round only has to fit the whole budget.
+ * Tracks outline and interior spacings across coarsening rounds until placed points fit the budget.
  *
  * @param ArtMeshSettings   settings    The settings.
  * @param List<SampledRing> outline     The outline rings.

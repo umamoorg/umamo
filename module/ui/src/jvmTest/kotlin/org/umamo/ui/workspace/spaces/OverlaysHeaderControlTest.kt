@@ -52,10 +52,8 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 /**
- * The overlays control on the two work-surface headers, driven through the REAL header strips: the Show
- * Overlays button flips the area's master, a popover row flips the flag it stands for, each header writes its
- * own area's state, the control follows its host header's no-document convention, and every heading, row,
- * and field explains itself on hover.
+ * Tests the overlays control on the 2D viewport and UV editor headers: master toggle, popover rows,
+ * per-area state isolation, no-document behavior, overflow access, and hover descriptions.
  */
 @OptIn(ExperimentalTestApi::class)
 class OverlaysHeaderControlTest {

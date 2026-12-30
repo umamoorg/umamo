@@ -20,14 +20,8 @@ import org.umamo.ui.viewport.gizmo.editableGeometryOrNotice
 import org.umamo.ui.viewport.gizmo.handleSelectLinkedRequest
 
 /**
- * Collects the keymap commands the UV Edit overlay executes for its area: Mirror U / V, Select Linked, and
- * the Shift+S snaps (in Object mode the Object overlay runs the snaps - see collectUvObjectGizmoRequests).
- * Only the area a request resolved at dispatch runs it, since every open UV editor collects the same flows;
- * that check comes before the empty-surface notice, so a request over a surface holding none of the edit's
- * meshes answers once, from the asking area.
- *
- * Runs until its caller's effect is cancelled.  Everything that changes while it runs is read through a
- * State holder at request time, never captured by value.
+ * Collects UV Edit keymap requests (Mirror U/V, Select Linked, and Shift+S snaps) for [areaId].
+ * Only the dispatched area executes each request, reading changing inputs through State holders.
  *
  * @param String                         areaId      The overlay's area.
  * @param EditorSession                  session     The session whose request flows to collect.
@@ -36,8 +30,7 @@ import org.umamo.ui.viewport.gizmo.handleSelectLinkedRequest
  * @param State<ViewportCamera>          camera      The area camera.
  * @param State<IntSize>                 size        The area size in pixels.
  * @param State<Offset>                  areaPointer Where the pointer last was in the area, tracked by the host.
- * @param ViewportOverlayState?          overlays    The area's overlay state, whose grid a grid snap rounds to (its scale
- *   in texels over its subdivisions); null (no area state) rounds to the UV editor's built-in grid.
+ * @param ViewportOverlayState?          overlays    The area's overlay state for grid snaps, or null for the default grid.
  */
 internal suspend fun collectUvEditGizmoRequests(
 	areaId: String,
@@ -50,10 +43,7 @@ internal suspend fun collectUvEditGizmoRequests(
 	overlays: ViewportOverlayState?,
 ) {
 	coroutineScope {
-		// Mirror U / V.  It routes through the overlay rather than straight to the session because the axis a
-		// mirror reflects about is a property of the SHOWN surface - reflecting a source layer's art about the
-		// atlas page's axis would be a different operation - and only this overlay knows which surface it is
-		// showing, and which of the selected meshes are on it.
+		// Mirror routes through the overlay because the reflection axis depends on the shown surface.
 		launch {
 			session.uvMirrorRequests.collect { request ->
 				if (session.mode.value != EditorMode.Edit || request.areaId != areaId) {
@@ -64,8 +54,7 @@ internal suspend fun collectUvEditGizmoRequests(
 				session.mirrorSelectedUvs(request.mirrorU, frame.value.asUvFrame(), editable.mapNotNullTo(HashSet()) { geometry -> geometry.drawableId })
 			}
 		}
-		// Select Linked (Blender's L / Ctrl+L).  UV islands are topology islands (UVs share the vertex index
-		// space), so the shared flood runs verbatim over the display geometry.
+		// UV islands match topology islands because UVs share vertex indices.
 		launch {
 			session.selectLinkedRequests.collect { request ->
 				if (session.mode.value != EditorMode.Edit || request.areaId != areaId) {
@@ -76,8 +65,6 @@ internal suspend fun collectUvEditGizmoRequests(
 				handleSelectLinkedRequest(session, editable, request.fromSelection, areaPointer.value, camera.value, size.value)
 			}
 		}
-		// The UV snap pie (Shift+S over the UV editor).  The executor owns the shown surface's frame and the
-		// covered display geometry, so it performs the snap over the texture coordinates here.
 		launch {
 			session.uvSnapRequests.collect { request ->
 				if (session.mode.value != EditorMode.Edit || request.areaId != areaId) {

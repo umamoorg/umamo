@@ -8,9 +8,8 @@ import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 /**
- * The Delaunay triangulation on the input real meshes are made of: lattices (every quad cocircular,
- * every row collinear), cocircular rings, collinear runs before the first triangle can form, exact
- * duplicates, coordinates at the edge of double precision, and points within an ulp of a line.
+ * Delaunay triangulation tests for degenerate inputs: grids, cocircular rings, collinear runs,
+ * exact duplicates, extreme double scales, and points within an ulp of a line.
  */
 class DelaunayDegeneracyTest {
 	@Test

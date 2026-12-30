@@ -96,7 +96,7 @@ private class SharesPointerWithSiblingsNode :
 /**
  * Chrome that floats over a work surface and normally keeps the pointer from reaching it, but steps aside
  * while a gesture of the surface owns the pointer: a modal transform keeps following the pointer across the
- * chrome and is confirmed or cancelled over it, as a Blender modal operator is.
+ * chrome and is confirmed or cancelled over it.
  *
  * The hit test asks only the surface's direct sibling whether it hands the pointer on.  A shield nested in a
  * container laid over the surface needs that container to hand it on too while passing through, with

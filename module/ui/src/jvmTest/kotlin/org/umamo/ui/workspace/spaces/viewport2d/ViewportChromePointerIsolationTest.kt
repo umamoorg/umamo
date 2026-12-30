@@ -109,10 +109,7 @@ private val TOOLBAR_MARGIN = Offset(3f, 200f)
  */
 private fun DpRect.center(): Offset = Offset((left.value + right.value) / 2f, (top.value + bottom.value) / 2f)
 
-/**
- * A stand-in for the render host: its surface counts the presses and wheel turns that reach it, which is
- * what the real surface's navigation loop and gizmo overlays would act on.
- */
+/** Render-host stand-in that counts presses and wheel events reaching the viewport surface. */
 private class RecordingViewportHost : ViewportHost {
 	/** The presses that reached the surface. */
 	var presses = 0
@@ -121,11 +118,10 @@ private class RecordingViewportHost : ViewportHost {
 	var scrolls = 0
 
 	/**
-	 * A surface that records the presses and wheel turns it receives on the main pass, as the real surface's
-	 * navigation loop does.
+	 * Records presses and wheel events on the main pass.
 	 *
-	 * @param String   areaId   The hosting area's id (unused; one surface).
-	 * @param Modifier modifier The layout modifier the body passes.
+	 * @param String   areaId   The hosting area's id (unused).
+	 * @param Modifier modifier The layout modifier from the body.
 	 */
 	@Composable
 	override fun Viewport2D(areaId: String, modifier: Modifier) {
@@ -155,23 +151,16 @@ private class RecordingViewportHost : ViewportHost {
 }
 
 /**
- * The 2D viewport's floating chrome stops the pointer from reaching the surface under it, and lets it
- * through again while one of this area's gestures owns the pointer.
- *
- * A press is claimed among siblings by the first one with a pointer node under the pointer, so a panel
- * drawn over the surface with no pointer node of its own hands every click on its empty body to the
- * surface beneath.  These cases mount the real body over a recording surface to pin which points belong
- * to the chrome and which stay the surface's.
+ * Verifies that floating viewport chrome blocks pointer events from reaching the surface underneath, and
+ * passes them through while a gesture owned by this area is active.
  */
 class ViewportChromePointerIsolationTest {
 	/**
-	 * Mounts the 2D viewport body with the toolbar and the drawer open over a recording surface, over a
-	 * document and with Umamo's own sidebar tabs, so the drawer has the geometry it has in the app.
+	 * Mounts the 2D viewport body with the toolbar and sidebar open over [host].
 	 *
 	 * @param RecordingViewportHost host     The surface stand-in.
 	 * @param EditorSession         session  The session to provide.
-	 * @param CommandRegistry       commands The registry the toolbar lists its tools from and dispatches through: the shell's
-	 *   tables over [session] unless a case hands in its own.
+	 * @param CommandRegistry       commands The command registry backing the toolbar.
 	 */
 	@OptIn(ExperimentalTestApi::class)
 	private fun ComposeUiTest.mountBody(
@@ -204,7 +193,7 @@ class ViewportChromePointerIsolationTest {
 	}
 
 	/**
-	 * A point on the sidebar's card, on its muted line rather than on a control.
+	 * A point on the sidebar card's empty text line.
 	 *
 	 * @return Offset The point, in the body's px.
 	 */
@@ -246,10 +235,7 @@ class ViewportChromePointerIsolationTest {
 		waitForIdle()
 	}
 
-	/**
-	 * The control every other case leans on: the surface itself receives a press and a wheel turn, so a
-	 * count of zero elsewhere means the chrome stopped them rather than that the recorder saw nothing.
-	 */
+	/** Baseline: presses and wheel turns on the open surface reach the recorder. */
 	@OptIn(ExperimentalTestApi::class)
 	@Test
 	fun theOpenSurfaceReceivesPressAndWheel() =
@@ -276,10 +262,7 @@ class ViewportChromePointerIsolationTest {
 			assertEquals(0, host.scrolls, "a wheel turn over the card must not zoom the view under it")
 		}
 
-	/**
-	 * The sidebar has no background: above and below its card, in the gap before the tabs, and below the tabs,
-	 * a click or a wheel turn reaches the surface.
-	 */
+	/** Clicks and wheel turns in the transparent areas around the card and tabs reach the surface. */
 	@OptIn(ExperimentalTestApi::class)
 	@Test
 	fun theSpaceAroundTheCardAndTabsStaysTheSurfaces() =
@@ -333,7 +316,7 @@ class ViewportChromePointerIsolationTest {
 			assertEquals(0, host.scrolls, "no wheel turn inside the toolbar's outline reaches the surface")
 		}
 
-	/** What the chrome does not own stays the surface's: the margin the caller puts around the toolbar. */
+	/** Clicks in the caller's margin outside the toolbar reach the surface. */
 	@OptIn(ExperimentalTestApi::class)
 	@Test
 	fun theToolbarMarginStaysTransparent() =
@@ -344,10 +327,7 @@ class ViewportChromePointerIsolationTest {
 			assertEquals(1, host.presses, "the margin shows the surface, so the click reaches it")
 		}
 
-	/**
-	 * While a gesture of this area owns the pointer, the chrome lets it through: a modal transform or an
-	 * armed tool keeps following the pointer across the card and is confirmed or cancelled there.
-	 */
+	/** An active gesture owned by this area receives clicks over the card. */
 	@OptIn(ExperimentalTestApi::class)
 	@Test
 	fun aGestureOwnedByThisAreaPassesThroughTheCard() =
@@ -360,9 +340,7 @@ class ViewportChromePointerIsolationTest {
 			assertEquals(1, host.presses, "the armed Zoom Region of this area receives the click over the card")
 		}
 
-	/**
-	 * The rail's tabs answer the pointer themselves, without it reaching the surface: a click selects the tab.
-	 */
+	/** Clicking a rail tab selects it without forwarding the press to the surface. */
 	@OptIn(ExperimentalTestApi::class)
 	@Test
 	fun theRailSelectsItsTabWithoutReachingTheSurface() =
@@ -374,10 +352,7 @@ class ViewportChromePointerIsolationTest {
 			assertEquals(0, host.presses, "the click on the tab stayed with the rail")
 		}
 
-	/**
-	 * While a gesture of this area owns the pointer, the rail's tabs step aside too: the click reaches the
-	 * surface, which confirms the gesture there, and selects no tab on its way.
-	 */
+	/** An active gesture owned by this area receives clicks over the rail without changing tabs. */
 	@OptIn(ExperimentalTestApi::class)
 	@Test
 	fun aGestureOwnedByThisAreaPassesThroughTheRail() =
@@ -391,10 +366,7 @@ class ViewportChromePointerIsolationTest {
 			onNodeWithText("Tool").assertIsNotSelected()
 		}
 
-	/**
-	 * While a gesture of this area owns the pointer, the toolbar's buttons step aside: the click reaches the
-	 * surface and the button under it dispatches nothing.
-	 */
+	/** An active gesture owned by this area receives clicks over toolbar buttons without dispatching them. */
 	@OptIn(ExperimentalTestApi::class)
 	@Test
 	fun aGestureOwnedByThisAreaPassesThroughTheToolbarButtons() =
@@ -402,7 +374,7 @@ class ViewportChromePointerIsolationTest {
 			val host = RecordingViewportHost()
 			val session = commandFixtureSession(EditorMode.Object)
 			var grabs = 0
-			// The real tool, so the toolbar draws its button, with a handler that counts what reaches it.
+			// Keep the real tool registered so the toolbar draws its button, while counting dispatches.
 			val commands = CommandRegistry().also { registry -> registry.registerAll(shellCommandTables(session)) }
 			commands.register(checkNotNull(commands["mesh.grab"]).copy(handler = { grabs++ }))
 			session.armZoomRegion(AREA_ID)
@@ -426,10 +398,7 @@ class ViewportChromePointerIsolationTest {
 			assertEquals(0, host.presses, "another area's gesture does not open this area's card")
 		}
 
-	/**
-	 * The chrome blocks only its siblings: the area around it still sees the pointer, so hovering the card
-	 * stamps the area as the hovered surface and a right click there still opens the area's context menu.
-	 */
+	/** Hovering the card still stamps its area, and a right click opens the area's context menu. */
 	@OptIn(ExperimentalTestApi::class)
 	@Test
 	fun theCardStillStampsTheAreaAndOpensItsMenu() =

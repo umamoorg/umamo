@@ -21,10 +21,7 @@ import org.umamo.ui.transform.ShownPlacement
 import org.umamo.ui.transform.partWorldBounds
 
 /*
- * The Transform rows of a part: where the viewport shows what it holds, read-only until a part can be moved from the
- * panel.  A part is placed by the drawables it holds, as Position and Size like a drawable.  Like the drawable rows,
- * each row resolves what is shown in the composition (rememberShownPlacement), so a pose scrub, an unkeyed pose, a
- * drag of a warp or a bone, or a mode switch moves the numbers without the model changing.
+ * Read-only Position and Size Transform rows for a part, evaluated from the currently shown placement.
  */
 
 /** A part's descriptions: the bounds of what it holds. */
@@ -148,10 +145,7 @@ private fun ReadOnlyFieldStack(vararg fields: ReadOnlyField) {
 }
 
 /**
- * A single-slot cache of the last part bounds a Transform row measured, held on the [PropertyContext] both of a
- * part's rows are handed, so the Position row and the Size row share one capture of everything the part holds.
- * Each row recomposes on its own when what is shown moves, and keeps the context it was given, so the second row
- * to ask for the same model, placement, and part gets the first one's answer.
+ * Single-slot cache sharing one [partWorldBounds] evaluation between a part's Position and Size rows.
  */
 internal class PartBoundsMemo {
 	private var model: PuppetModel? = null
@@ -162,10 +156,7 @@ internal class PartBoundsMemo {
 	private var bounds: MeshBounds? = null
 
 	/**
-	 * The world bounds of everything [partId] holds where [shown] has it (see partWorldBounds), measured again only
-	 * when the model, the pose, the forms, the moved drawables, or the part differs from the last call's.  The pose and
-	 * the forms compare by value: each row resolves a placement of its own, and the two hold the same one.  The moved
-	 * drawables compare as the one map a gesture's frame published, which both rows are handed.
+	 * Returns the world bounds of [partId] at [shown], recomputing only when an input differs from the cached call.
 	 *
 	 * @param PuppetModel    model  The document model.
 	 * @param ShownPlacement shown  Where the rig is shown.

@@ -15,13 +15,10 @@ import org.umamo.ui.viewport.LiveMeshPreview
 import org.umamo.ui.viewport.LocalLiveMeshPreview
 
 /**
- * A property field's scrub, shown in every 2D area while it is in flight.  Each drag frame is a transient preview the
- * session never sees, and the release commits once, so a whole scrub stays one undo step as a modal transform does.
+ * Transient viewport preview for a property field scrub; release commits once as a single undo step.
  *
- * @param Function renderSync  The composition's current render-sync handle, read at each use (null with no
- *   renderer, which leaves the field committing on release alone).
- * @param Function livePreview The window's live mesh preview, read at each use, which carries a bone's rest points to
- *   the Edit cage and its envelope to the viewport; null outside a shell.
+ * @param Function renderSync  The composition's current render-sync handle, read at each use, or null with no renderer.
+ * @param Function livePreview The window's live mesh preview, read at each use, or null outside a shell.
  */
 internal class FieldScrubPreview(
 	private val renderSync: () -> PuppetRenderSync?,
@@ -32,8 +29,7 @@ internal class FieldScrubPreview(
 	private var showingEnvelope = false
 
 	/**
-	 * Shows [model] in the renderer as the scrub's current frame.  A null model - the value the field is on
-	 * would change nothing - puts the committed model back instead.
+	 * Shows [model] as the scrub's current frame, or ends the preview when null.
 	 *
 	 * @param PuppetModel? model The model the scrub's value would commit, or null when it would commit nothing.
 	 */
@@ -50,9 +46,7 @@ internal class FieldScrubPreview(
 	}
 
 	/**
-	 * Shows [forms] in place of their deformers' keys as the scrub's current frame: a warp's lattice or a bone's
-	 * pivot, the art under it following.  Null forms - the value the field is on would change nothing - put back
-	 * what is committed instead.
+	 * Shows [forms] as the scrub's current frame, or ends the preview when null.
 	 *
 	 * @param DeformerFormOverrides? forms The forms the scrub's value would show, or null when it would change nothing.
 	 */
@@ -94,9 +88,7 @@ internal class FieldScrubPreview(
 	}
 
 	/**
-	 * Commits the field's value through [write], then ends the preview.  The write goes first, so the
-	 * resync hands the renderer the NEW committed model rather than flashing back to the one the scrub
-	 * started from; a refused or no-op write leaves the committed model as it was, which the resync restores.
+	 * Commits the field's value through [write], then ends the preview so the renderer resyncs to the new model.
 	 *
 	 * @param Function write The session write the field's value commits (one undo step).
 	 */
@@ -132,12 +124,7 @@ internal class FieldScrubPreview(
 }
 
 /**
- * Remembers a [FieldScrubPreview] for one property row, ended whenever its scrub can no longer commit.
- *
- * Two ways a scrub stops without a release: the row leaves the composition mid-drag (the selection
- * changed, the area switched space), and the field turns disabled mid-drag (NumberField drops its draft
- * without committing, as when Edit mode is left on a posed rig).  Either way the preview it left must go,
- * or the renderer would keep showing an edit that never happened.
+ * Remembers a [FieldScrubPreview] for one property row, ending it on dispose or when [enabled] turns false.
  *
  * @param Boolean enabled Whether the row's fields accept input.
  * @return FieldScrubPreview The row's scrub preview.

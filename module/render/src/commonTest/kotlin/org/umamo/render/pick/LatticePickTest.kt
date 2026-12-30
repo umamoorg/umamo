@@ -10,9 +10,8 @@ import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 /**
- * Pins the lattice pick: a full grid's every control point is a target and a slim outline's only its corners and
- * outer edges, a point outranks a line, a line takes its own band, nearer outranks farther, a tie goes to the warp
- * later in the model, and the radii are screen pixels at every zoom.
+ * Verifies lattice hit testing rules: target shapes, point-over-line priority, bands, tie-breaking, and
+ * screen-pixel radii.
  */
 class LatticePickTest {
 	private val viewportSize = 200

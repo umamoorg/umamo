@@ -20,7 +20,7 @@ public enum class ConstraintRejectionReason {
 
 /**
  * One constraint edge the triangulation could not honor.  The rest of its polyline is still inserted;
- * a rejected BOUNDARY edge leaves its ring open, which is what
+ * a rejected boundary edge leaves its ring open, which is what
  * [Triangulation.classificationConsistent] reports.
  *
  * @property ConstraintKind            kind              The list the edge came from.

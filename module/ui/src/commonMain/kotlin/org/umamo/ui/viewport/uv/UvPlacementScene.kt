@@ -11,10 +11,7 @@ import org.umamo.runtime.model.DrawableId
 import org.umamo.runtime.model.PuppetAtlas
 
 /*
- * The placement gesture's share of its UV area's scene: what the Object overlay's placement transform
- * publishes for the renderer to draw under the islands (the scrims, the crops, and the moving islands'
- * positions while a drag runs; the ghost crops after a landing), held per area by the host, which owns the
- * scene publish (UvSceneOverlay.kt).  The overlay itself keeps only the collision outlines and the chrome.
+ * Host-held placement drag and ghost state published into a UV area's scene (UvSceneOverlay.kt).
  */
 
 /**
@@ -42,9 +39,7 @@ internal class UvPlacementScene(
 )
 
 /**
- * The host-owned placement scene of one UV area: the Object overlay's placement transform writes it per
- * drive and at a landing, and clears it as the gesture ends or the overlay leaves; the area's scene publish
- * reads it.  Snapshot state, so the publish follows it without the overlay recomposing anything.
+ * Host-owned placement drag and ghost snapshot state for one UV area.
  */
 internal class UvPlacementSceneState {
 	/** The drag in flight, or null. */
@@ -78,10 +73,7 @@ internal class GhostCrop(
 )
 
 /**
- * A committed placement move's crops, drawn at their new spots until the pages for the committed atlas are
- * applied - so the islands never sit over the OLD pixels for the derivation's duration.  The engine retires
- * the crops on the first frame whose applied pages are this atlas's; the UI keeps the value only while its
- * atlas is still the committed one.
+ * Committed placement move crops drawn until the atlas pages for that commit are applied.
  *
  * @property PuppetAtlas atlas      The atlas instance the commit published (the resolver keys by identity).
  * @property Int         pageHeight The page height, for the display flip.
@@ -94,10 +86,7 @@ internal class PlacementGhost(
 )
 
 /**
- * The ghost to keep publishing: a committed move's crops stand while the committed atlas is the very instance
- * they were published for.  By IDENTITY - an undo restores the very instance a snapshot holds, and any other
- * commit makes a new one.  Whether its pages have landed is the engine's call, made against the pages it has
- * applied.
+ * Returns [ghost] if its atlas is still the exact committed instance.
  *
  * @param PlacementGhost? ghost          The last published ghost, or null.
  * @param PuppetAtlas     committedAtlas The session's committed atlas.

@@ -17,8 +17,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 /**
- * A sheet's row views under real input: the chevron's toggle, which rows a fold shows, the label cell's
- * context menu, and the detail line.
+ * Tests track sheet row chevron toggling, fold visibility, label context menus, and detail lines.
  */
 @OptIn(ExperimentalTestApi::class)
 class TrackSheetRowViewsTest {
@@ -76,7 +75,7 @@ class TrackSheetRowViewsTest {
 			onNodeWithText("Angle").assertDoesNotExist()
 		}
 
-	/** A right-click on a label cell opens the menu built for THAT row. */
+	/** A right-click on a label cell opens the menu built for that row. */
 	@Test
 	fun aLabelRightClickOpensThatRowsMenu() =
 		runComposeUiTest {

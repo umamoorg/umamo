@@ -6,9 +6,8 @@ import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 /**
- * Pins the parallel drive's chunk planning ([balancedChunks]) and the map over it
- * ([mapInBalancedChunks]): contiguous runs covering every item once, closed as they reach the chunk
- * weight, a light load as one run, and results back in item order.
+ * Verifies [balancedChunks] and [mapInBalancedChunks]: contiguous full coverage, chunk weight
+ * bounds, single-chunk fast path for light loads, and item-order preservation.
  */
 class BalancedChunksTest {
 	/**

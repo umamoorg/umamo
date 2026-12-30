@@ -11,27 +11,25 @@ import org.umamo.geometry.predicate.orient2d
 
 /**
  * The triangulator's mutable half-edge store: three half-edges per triangle in flat arrays, Delaunator
- * style, closed over the convex hull by a symbolic GHOST vertex.
+ * style, closed over the convex hull by a symbolic ghost vertex.
  *
  * Triangle `t` owns half-edges `3t`, `3t + 1`, and `3t + 2`, running from [origin] of each to the
  * origin of the next.  Real triangles are positively oriented (orient2d > 0), so the interior lies to
  * the left of every half-edge.  Each hull edge u->v of a real triangle has a ghost triangle (v, u,
- * ghost) across it, which makes the whole store a closed sphere: every half-edge has a [twin], every
- * vertex star is a closed cycle, and a point outside the hull is simply "inside" some ghost triangle.
- * The ghost is vertex index [pointCount] and is never handed to a predicate.
+ * ghost) across it, closing the store into a sphere where every half-edge has a [twin] and a point
+ * outside the hull lies inside a ghost triangle.  The ghost is vertex index [pointCount] and is never
+ * handed to a predicate.
  *
- * Per-edge attributes ([constrained], [boundaryCount]) are stored on BOTH halves of an edge.  [flip]
- * and the two splits move them with the edges they describe, because those operations move half-edges
- * between slots; every caller that holds a slot across a mutation must re-find its edge.
+ * Per-edge attributes ([constrained], [boundaryCount]) live on both halves of an edge.  [flip] and
+ * the two splits move them with their edges, so callers holding a slot across a mutation must re-find
+ * it.
  *
- * Each triangle slot also carries a region flag ([regions]), inside or outside the boundary rings.  It
- * stays false until a classification is adopted; from then on the splits hand each new triangle the
- * flag of the triangle it was cut from, and a flip, which only ever crosses an unconstrained edge,
- * never joins two regions.  That keeps the flags current through refinement without reclassifying.
+ * Each triangle slot also carries a region flag ([regions]), false until a classification is adopted.
+ * Splits copy the flag to new triangles, and flips never cross constrained edges, keeping the flags
+ * current through refinement without reclassifying.
  *
- * The store never grows.  It is sized for [vertexCapacity] vertices up front: the first [pointCount]
- * are the caller's points, and [appendVertex] fills the reserved slots after them, so the ghost sits
- * past every slot a vertex can take.
+ * The store has fixed capacity [vertexCapacity]: the first [pointCount] slots hold the caller's
+ * points, [appendVertex] fills the rest, and the ghost sits after all of them.
  *
  * @property DoubleArray coordinates    The points, x0, y0, x1, y1, ...; room for [vertexCapacity] of them when vertices will be appended.
  * @property Int         vertexCapacity The number of vertex slots, and the ghost vertex's index.

@@ -5,8 +5,7 @@ import org.umamo.runtime.model.DrawableMesh
 import org.umamo.runtime.model.PuppetModel
 
 /**
- * One mesh in the Edit-mode session as captured at the neutral pose Edit mode is pinned to: its world
- * geometry and the mesh that geometry was captured from.
+ * One Edit-mode mesh captured at the neutral pose, paired with the mesh it came from.
  *
  * @property DrawableWorldGeometry geometry The mesh's rest arrays, displayed shape, world projection, and mapping.
  * @property DrawableMesh          mesh     The drawable's live mesh (positions, localPositions, uvs, indices).
@@ -14,10 +13,8 @@ import org.umamo.runtime.model.PuppetModel
 internal class EditModeMesh(val geometry: DrawableWorldGeometry, val mesh: DrawableMesh)
 
 /**
- * Captures the meshes of an Edit-mode session at the constant neutral pose Edit mode is pinned to, so every
- * Edit-mode reader (the gizmo overlay, Shift+S, the sidebar's Vertex / Median panel) measures the same
- * shapes.  The capture is one batch, so the deformer chain bakes once rather than once per mesh, and a mesh
- * whose mapping cannot be built (a hidden ancestor) is skipped: it cannot be drawn, so it cannot be edited.
+ * Captures an Edit-mode session's meshes in one batch at the neutral pose, so every reader shares one bake
+ * of the deformer chain.  Meshes under a hidden ancestor are skipped.
  *
  * @param PuppetModel      model       The committed model.
  * @param List<DrawableId> drawableIds The session's meshes.

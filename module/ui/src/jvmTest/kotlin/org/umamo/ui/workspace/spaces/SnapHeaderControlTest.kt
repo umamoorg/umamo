@@ -23,11 +23,9 @@ import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 /**
- * The snap menu on the two work-surface headers, driven through the REAL header strips: the 2D viewport's
- * lists the world snaps and a pick runs its command, the UV editor's lists the texture-space snaps and a
- * pick dispatches the UV command, and the UV editor offers its menu in Object mode too, where its snaps move
- * placed art.  Each menu is its surface's snap family as the registry lists it: the cursor's snaps, then the
- * selection's.
+ * Verifies the snap menu on the 2D viewport and UV editor headers: each lists its surface's snap family
+ * (cursor snaps, then selection snaps), picking an entry dispatches its command, and the UV editor offers
+ * its menu in Object mode as well.
  */
 @OptIn(ExperimentalTestApi::class)
 class SnapHeaderControlTest {
@@ -60,9 +58,8 @@ class SnapHeaderControlTest {
 			val invoked = mutableListOf<String>()
 			val commands = CommandRegistry()
 
-			// Recording stand-ins: the real handlers post a request only a mounted UV overlay collects.  They are
-			// the UV snap family's own members with the handler swapped, since a bare command of the same id would
-			// be in no family, and so on no row.
+			// Copy the UV snap family's commands so they keep their group membership; the real handlers post
+			// a request that only a mounted UV overlay collects.
 			shellCommandTables(session)
 				.filter { command -> command.group?.isWithin(CommandFamily.UvSnap) == true }
 				.forEach { snap -> commands.register(snap.copy(handler = { invoked += snap.id })) }

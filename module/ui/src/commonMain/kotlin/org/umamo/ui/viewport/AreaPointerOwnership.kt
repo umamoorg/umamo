@@ -37,10 +37,8 @@ internal fun rememberGestureOwnsAreaPointer(session: EditorSession?, areaId: Str
 }
 
 /**
- * Whether any gesture is live anywhere in the window: a modal operator, an armed select tool or Zoom Region, or an
- * in-flight box drag in whichever area, an open pie, or a parked which-axis question.  A surface's context menu stays
- * shut while one is, even in an area the gesture does not own: the right press belongs to that gesture, and a menu
- * opening beside it would act on a state about to change.
+ * Whether any gesture is live anywhere in the window.  Context menus stay closed while true so a right press
+ * belongs to the active gesture.
  *
  * @param EditorSession? session The session whose latches are read, or null with no document open.
  * @return Boolean True when a gesture is live; false with no session.

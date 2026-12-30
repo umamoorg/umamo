@@ -7,12 +7,9 @@ import kotlin.test.assertTrue
 import kotlin.test.fail
 
 /**
- * Asserts that a result is the Delaunay triangulation of its points' convex hull, by brute force:
- * every triangle is positively oriented and uses canonical indices only, each edge has at most one
- * triangle per side, no point sits on an edge's open segment, every distinct point is used, the
- * boundary is convex and holds every point on its inner side, Euler's count T = 2n - 2 - h holds (h
- * counting collinear hull vertices), and - unless skipped - no point lies strictly inside any
- * triangle's circumcircle.
+ * Asserts by brute force that a result is a valid Delaunay triangulation of its convex hull,
+ * checking orientation, canonical indices, edge multiplicity, Euler's count, and optionally empty
+ * circumcircles.
  *
  * @param DoubleArray   points            The triangulated points.
  * @param Triangulation result            The result under test.
@@ -207,13 +204,9 @@ private fun allCollinear(points: DoubleArray, vertices: List<Int>): Boolean {
 }
 
 /**
- * Asserts that a result is a constrained Delaunay triangulation, by brute force: every triangle is
- * positively oriented and uses canonical indices only, each edge has at most one triangle per side,
- * no point sits on an output edge's open segment, every edge shared by two output triangles is
- * either a constraint or locally Delaunay, and the reported constraints are distinct (low, high)
- * pairs that never properly cross one another.  When the result covers the convex hull (no
- * boundaries), every distinct point is a vertex, every constraint is an output edge, and Euler's count
- * holds as well.
+ * Asserts by brute force that a result is a valid constrained Delaunay triangulation.  When
+ * [coversHull] is true, also checks that every distinct point and constraint is present and that
+ * Euler's count holds.
  *
  * @param DoubleArray   points     The triangulated points.
  * @param Triangulation result     The result under test.
@@ -380,8 +373,8 @@ internal fun properlyCross(points: DoubleArray, firstStart: Int, firstEnd: Int, 
 }
 
 /**
- * Whether two predicate values have strictly opposite signs (compared by sign, so tiny magnitudes
- * cannot underflow a product to zero).
+ * Whether two predicate values have strictly opposite signs (compared directly to avoid underflow
+ * when multiplying tiny magnitudes).
  *
  * @param Double first  One value.
  * @param Double second The other.

@@ -76,10 +76,8 @@ import kotlin.test.assertSame
 import kotlin.test.assertTrue
 
 /**
- * Generate Quad Mesh end to end over synthetic art: a generated mesh goes back to the import's own quad
- * (which a reload then treats as untouched), twins stay alike, glued points stay in the quad, split
- * pieces keep to their own regions, the Margin and Alpha Threshold rows, a run a row could rescue, the
- * atlas room rules, one run at a time across both commands, and a mirrored mesh's winding.
+ * End-to-end tests for Generate Quad Mesh over synthetic art, covering birth-quad parity, twins, glued
+ * points, split regions, strip parameters, atlas room rules, cross-command concurrency, and winding.
  */
 class GenerateQuadMeshFlowTest {
 	private val standard = MeshGenerationOptions.of(ArtMeshPreset.Standard)
@@ -156,8 +154,7 @@ class GenerateQuadMeshFlowTest {
 	@Test
 	fun splitPiecesKeepToTheirOwnRegions() =
 		runBlocking {
-			// The bar runs x 4..59 over a tile split at x = 32.  Each piece's quad covers the art its old mesh
-			// covered - its region dilated by a pixel - and the margin past that.
+			// The bar spans x 4..59 over a tile split at x = 32; each piece keeps to its own half plus margin.
 			val split = model(listOf(quad(drawableA, tileA, 0f, 0f, 32f, 32f, tileHeight = 32f), quad(drawableB, tileA, 32f, 0f, 64f, 32f, tileHeight = 32f)), unplacedAtlas(listOf(tileA), height = 32))
 			val session = EditorSession(split)
 

@@ -105,8 +105,7 @@ fun AspectLockFieldPair(
 	}
 	val shownPair = scrubbedPair ?: FieldPairValues(firstValue, secondValue)
 	// The lock overlays the gutter the rows reserve, so the fields shrink by exactly the lock's width while the
-	// label column keeps its half of the FULL row width - that is what keeps the pair lined up with the plain
-	// rows above and below it.
+	// label column keeps its half of the full row width - that keeps the pair lined up with adjacent rows.
 	Box(modifier = Modifier.fillMaxWidth()) {
 		FieldStack(
 			listOf(
@@ -214,7 +213,7 @@ fun AspectLockFieldPair(
 internal fun wholeValueOf(value: Float, range: IntRange): Int = value.roundToInt().coerceIn(range)
 
 /**
- * The value an [AspectLockFieldPair] gives the field NOT edited when the other becomes [editedValue].
+ * The value an [AspectLockFieldPair] gives the field not edited when the other becomes [editedValue].
  *
  * Locked, the partner scales by the magnitude of the edited field's factor and keeps its own sign, so each
  * axis keeps its own mirror: a scale pair of (-1, 1) edited to (2, ?) becomes (2, 2), not (2, -2).

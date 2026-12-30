@@ -7,9 +7,8 @@ import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 /**
- * Pins the closed-form lattice Jacobian against the map it differentiates: inside every cell of a curved lattice, in
- * both blend modes, it agrees with a wide central difference of [latticePointAt], and outside the lattice it
- * declines rather than guessing.
+ * Verifies [latticeJacobianAt] against central differences of [latticePointAt] in both blend modes and
+ * confirms it returns false outside the lattice.
  */
 class LatticeJacobianTest {
 	/** A curved 3x2 lattice about 100 units across. */

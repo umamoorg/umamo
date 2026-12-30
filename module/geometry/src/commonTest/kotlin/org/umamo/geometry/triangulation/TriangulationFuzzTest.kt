@@ -7,10 +7,8 @@ import kotlin.random.Random
 import kotlin.test.Test
 
 /**
- * Seeded fuzzing over the point-set shapes that stress an incremental triangulator: snapped to a
- * coarse grid (duplicates, collinear rows, cocircular quads), clustered with outliers (long walks,
- * a wide Hilbert span), on circles and lines, and a mix.  Every insertion is followed by a full
- * structural validation, and every result by the brute-force Delaunay check.
+ * Seeded fuzz tests for grid-snapped, clustered, and circular/collinear point sets.  Each insertion
+ * is validated structurally, and each final result is checked by brute force.
  */
 class TriangulationFuzzTest {
 	@Test

@@ -45,10 +45,8 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 /**
- * The proportional control on the two work-surface headers, driven through the REAL header strips with the
- * real proportional commands: the glyph half toggles the tool, the chevron half opens the settings panel
- * (Connected Only, the eight curves, Proportional Size), a setting changed while the tool is off waits for
- * the next toggle, each surface's size row writes its own radius, and the control is Edit mode's alone.
+ * Tests the proportional editing control on the 2D viewport and UV editor headers: glyph toggle, settings
+ * panel, deferred settings changes while off, per-surface radius fields, and Edit-mode gating.
  */
 @OptIn(ExperimentalTestApi::class)
 class ProportionalHeaderControlTest {
@@ -66,7 +64,7 @@ class ProportionalHeaderControlTest {
 			assertNull(session.proportionalEdit.value, "and off again")
 		}
 
-	/** The chevron half opens Blender's settings: Connected Only, the eight curves with the active one lit, and the size. */
+	/** The chevron half opens the proportional settings: Connected Only, the eight curves with the active one lit, and the size. */
 	@Test
 	fun thePanelListsTheSettingsWithTheActiveCurveSelected() =
 		runComposeUiTest {

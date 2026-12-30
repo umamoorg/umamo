@@ -11,10 +11,8 @@ import org.umamo.runtime.model.DeformerId
 import org.umamo.runtime.model.WarpLatticeForm
 
 /*
- * Where a finished lattice edit lands, by the stage it was made at (ElementEditStage): a rest reshape of every form
- * with the children kept in place, or pending lattices at the pose.  The one place a confirm, a strip adjustment, a
- * slide, a snap, a typed median, and a To Shape commit or amend a lattice edit, so none of them asks which mode it ran
- * in.
+ * Where a finished lattice edit lands, keyed on its ElementEditStage: either a rest reshape across every form
+ * with children kept in place, or pending lattices at the pose.
  */
 
 /** A lattice edit lowered for the stage it was made at. */
@@ -47,13 +45,11 @@ internal sealed interface LatticeLanding {
 }
 
 /**
- * Commits [landing] as one undo step labeled by [kind]: a rest reshape (with the children it moved reported), or
- * pending lattices at the pose.
+ * Commits [landing] as one undo step labeled by [kind].
  *
  * @param LatticeLanding  landing The landing.
  * @param ElementEditKind kind    What the edit did to the points.
- * @return Boolean True when a step was recorded; a landing that changes nothing records none, and so has no step for
- *   the operation strip to amend.
+ * @return Boolean True when an undo step was recorded.
  */
 internal fun EditorSession.commitLatticeLanding(
 	landing: LatticeLanding,
@@ -74,8 +70,7 @@ internal fun EditorSession.commitLatticeLanding(
 	}
 
 /**
- * Lands an operation strip adjustment of a lattice edit over its own step: the rest reshape replaces the step's model
- * (with the children it moved reported), the pending lattices replace the ones the step added.
+ * Replaces the previous step's model or pending lattices for an operation strip adjustment.
  *
  * @param AdjustableOperation record  The record the rerun was given.
  * @param LatticeLanding      landing The recomputed landing.

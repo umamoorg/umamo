@@ -30,17 +30,14 @@ import kotlin.test.assertSame
 import kotlin.test.assertTrue
 
 /**
- * The per-area render options one level above the renderer: a real OffscreenPuppetService with its render
- * thread holds two 2D areas of one document, each drawing what ITS options ask for, and a change to one
- * area's options repaints that area alone.  The art is hidden so a frame is nothing but the backdrop.
- * Self-skips when no GL context can be created (no frame ever arrives).
+ * Verifies that each 2D area renders its own [AreaOverlays] independently and updating one area does
+ * not repaint the other.  Skips when no GL context is available.
  */
 class AreaOverlaysLiveEngineTest {
 	private val paramA = ParameterId("A")
 	private val probeId = DrawableId("OverlaysProbe")
 
-	// A 120x120 quad centered at the origin, keyed with one zero-delta form; hidden for the whole test, it only
-	// gives the areas' fit something to frame, which puts the world origin at the frame's center.
+	// Hidden during the test; gives camera fit a world box centered at the origin.
 	private val quadPositions = floatArrayOf(-60f, -60f, 60f, -60f, -60f, 60f, 60f, 60f)
 	private val quadUvs = floatArrayOf(0.3f, 0.7f, 0.7f, 0.7f, 0.3f, 0.3f, 0.7f, 0.3f)
 	private val quadIndices = intArrayOf(0, 1, 2, 1, 3, 2)
@@ -101,13 +98,11 @@ class AreaOverlaysLiveEngineTest {
 	}
 
 	/**
-	 * Whether a red-dominant pixel sits right of center within three rows of the center row: the X axis line,
-	 * which the fit puts through the frame's middle.  Dominance rather than an absolute red, because the
-	 * engine supersamples and box-downscales, so the one-pixel line comes back blended with the backdrop;
-	 * the grid's own lines are grey, with no channel ahead of the others.
+	 * Whether a red-dominant pixel appears near the center row (the X axis line).  Uses channel
+	 * dominance because supersampling blends the 1px line with the grey backdrop.
 	 *
 	 * @param PixelMap pixels The frame.
-	 * @return Boolean True when the axis is there.
+	 * @return Boolean True when the axis is visible.
 	 */
 	private fun hasAxisRedNearTheCenterRow(pixels: PixelMap): Boolean {
 		val centerRow = pixels.height / 2
@@ -125,8 +120,7 @@ class AreaOverlaysLiveEngineTest {
 	}
 
 	/**
-	 * The frame's center column, top to bottom, as rounded RGB triples: what a failed axis check prints so
-	 * the failure says where the line went.
+	 * Formats the frame's sampled center column as rounded RGB triples for failure diagnostics.
 	 *
 	 * @param PixelMap pixels The frame.
 	 * @return String One triple per row.

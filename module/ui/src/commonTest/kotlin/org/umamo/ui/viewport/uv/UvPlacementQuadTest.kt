@@ -7,9 +7,8 @@ import kotlin.test.Test
 import kotlin.test.assertTrue
 
 /**
- * Pins the two affines a placement crop is drawn through: the trim's quad on the page (its unit corners
- * carried through the placement and the display flip) and the sample affine into the whole tile, which must
- * agree, corner for corner, on which tile pixel each point of the quad shows.
+ * Tests the two placement crop affines: the trim quad on the page (through placement and display flip) and
+ * the sample affine into the full tile, verifying they agree on which tile pixel each quad point shows.
  */
 class UvPlacementQuadTest {
 	private val pageHeight = 256
@@ -20,9 +19,9 @@ class UvPlacementQuadTest {
 		val placement = AtlasPlacement(pageIndex = 0, positionX = 100f, positionY = 136f, scaleX = 1f, scaleY = 1f, rotationDegrees = 0f)
 		val quad = trimQuadToDisplay(placement, trim, pageHeight)
 
-		// The quad's top-left unit corner (0, 1) is the trim's top-left pixel: page (102, 139), display y 256 - 139.
+		// Top-left unit corner (0, 1) maps to page (102, 139), display y = 256 - 139.
 		assertPoint(102f, 117f, apply(quad, 0f, 1f), "top-left")
-		// Its bottom-right unit corner (1, 0) is the trim's bottom-right: page (112, 145).
+		// Bottom-right unit corner (1, 0) maps to page (112, 145).
 		assertPoint(112f, 111f, apply(quad, 1f, 0f), "bottom-right")
 	}
 

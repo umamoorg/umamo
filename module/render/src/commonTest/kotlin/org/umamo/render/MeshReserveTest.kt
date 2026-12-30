@@ -16,9 +16,8 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 
 /**
- * The mesh reserve ([meshReserveByTile]) rounds a tile's mesh reach out to whole art pixels, but a bound
- * within float noise of a pixel edge counts as on it: stored coordinates are re-derived whenever a placement
- * moves, and the noise must not widen the reserve, while a mesh that really reaches past an edge still does.
+ * Verifies that [meshReserveByTile] ignores float noise at pixel edges while still rounding out true
+ * overhang.
  */
 class MeshReserveTest {
 	/** A mesh exactly over its tile, its stored corners a hair to the outside, keeps the tile's own reserve. */

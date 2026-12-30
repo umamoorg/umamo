@@ -17,9 +17,8 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 
 /**
- * The 2D viewport's cursor and HUD overlays gate themselves on the area's overlay state through
- * LocalAreaOverlays: hidden by their own row or by the Show Overlays master, shown with no state provided at
- * all (a standalone shell), and each area answering to its own state.
+ * Tests that the 2D viewport's cursor and HUD overlays gate themselves on LocalAreaOverlays, defaulting to
+ * shown when no state is provided.
  */
 @OptIn(ExperimentalTestApi::class)
 class ViewportOverlayGatingTest {

@@ -25,13 +25,8 @@ public const val DEFAULT_ART_MESH_INTERIOR_THINNING_LIMIT: Double = 4.0
 public const val MINIMUM_ART_MESH_INTERIOR_THINNING_LIMIT: Double = 1.0
 
 /**
- * How the art mesher spaces and places its vertices.  Every distance is in art pixels (the layer
- * raster's own pixels), the same for every document.
- *
- * Pixels at or above [alphaThreshold] are guaranteed covered: the outline keeps at least
- * [minimumMargin] from every such pixel, and runs [outerMargin] outside the art where the shape
- * allows.  The presets put [strandWidth] where an inner ring stops fitting, twice the inner margin
- * plus half the interior spacing.
+ * Spacing and placement settings for the art mesher.  All distances are in layer raster pixels.
+ * Pixels at or above [alphaThreshold] stay at least [minimumMargin] inside the outline.
  *
  * @property Int     alphaThreshold        The minimum alpha byte counted as art (1..255).
  * @property Double  outlineSpacing        The target distance between outline vertices.
@@ -45,8 +40,8 @@ public const val MINIMUM_ART_MESH_INTERIOR_THINNING_LIMIT: Double = 1.0
  * @property Double  minimumAngle          The narrowest corner, in degrees, a triangle may have: added vertices break up any thinner one; 0 adds none.
  * @property Double  deformationTolerance  How far, in art pixels, the new mesh may stray from a rig it replaces before old vertices are kept to hold it.
  * @property Double  interiorThinningLimit Over the budget, the most the interior spacing grows to, in outline spacings, before the outline widens with it (never below the two spacings' own ratio; at least 1).
- * @property Boolean strandRungs           Whether thin strands are meshed as rung strips rather than from their outline alone.
- * @property Double  strandWidth           The art width, in art pixels, below which a stretch of art is a strand.  Always given: a value derived from the margins would go stale under copy.
+ * @property Boolean strandRungs           Whether thin strands are meshed as rung strips.
+ * @property Double  strandWidth           The art width, in art pixels, below which a stretch of art is a strand.  Always given so copy does not leave a derived value stale.
  */
 public data class ArtMeshSettings(
 	val alphaThreshold: Int,

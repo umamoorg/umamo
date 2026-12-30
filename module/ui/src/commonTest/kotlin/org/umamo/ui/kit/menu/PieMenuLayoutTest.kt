@@ -9,9 +9,8 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 
 /**
- * The pie's chip anchoring and center clamp: the slots run clockwise from West, each chip touches the ring
- * with its inner edge (Blender's pie layout rule), so a full eight-entry ring of long labels overlaps
- * neither itself nor the title, and the center moves only as far as the measured pie needs.
+ * Pins pie chip anchoring and center clamping: slots run clockwise from West with each chip's inner edge
+ * touching the ring, keeping an eight-entry ring clear of itself and the title.
  */
 class PieMenuLayoutTest {
 	/**

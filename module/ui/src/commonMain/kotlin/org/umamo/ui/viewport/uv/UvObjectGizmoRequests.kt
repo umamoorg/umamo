@@ -11,14 +11,8 @@ import org.umamo.ui.viewport.ViewportOverlayState
 import org.umamo.ui.viewport.gizmo.GizmoMeshGeometry
 
 /**
- * Collects the keymap commands the UV Object overlay executes for its area: the Shift+S snaps, which move
- * placed art tiles in this mode (handleUvObjectSnapRequest).  Only the area a request resolved at dispatch
- * runs it, since every open UV editor collects the same flow; a request made in Edit mode is the Edit
- * overlay's (collectUvEditGizmoRequests).
- *
- * Runs until its caller's effect is cancelled.  Everything that changes while it runs is read through a State
- * holder at request time, never captured by value.  A snap that decodes art suspends the collection until it
- * lands, so the next request reads the document that snap left.
+ * Collects Shift+S snap requests dispatched to this UV area in Object mode.  Mutable inputs are read from
+ * their State holders per request so each snap sees the document left by the previous one.
  *
  * @param String                         areaId            The overlay's area.
  * @param EditorSession                  session           The session whose request flow to collect.

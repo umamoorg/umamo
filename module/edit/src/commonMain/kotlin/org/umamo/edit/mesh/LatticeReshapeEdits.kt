@@ -16,9 +16,8 @@ import org.umamo.runtime.model.PuppetModel
  */
 
 /**
- * Commits a reshape of one or more warps' rest lattices as ONE undo step, and reports the children it could not keep
- * in place: the reshape stands, Ctrl+Z undoes it, and the notice says how many children's art moved.  A reshape that
- * changed nothing records nothing and reports nothing.
+ * Commits a reshape of one or more warps' rest lattices as one undo step and notifies how many
+ * children could not be kept in place.  A no-op records and reports nothing.
  *
  * @param DeformerChange.ReshapeLattice change           The edit descriptor.
  * @param PuppetModel                   reshaped         The model with the lattices reshaped and their children kept in place.
@@ -34,10 +33,8 @@ fun EditorSession.commitLatticeReshape(change: DeformerChange.ReshapeLattice, re
 }
 
 /**
- * Commits a rewrite of one or more warps' lattices that kept their children in place - a resize, a subdivision, a
- * Quad toggle - as ONE undo step, and reports what it could not keep exact.  Warps whose points it renumbered lose
- * their element selection and their remembered elements in the same step, since the old indices now name other
- * points.  A rewrite that changed nothing records nothing.
+ * Commits a lattice rewrite (resize, subdivision, or Quad toggle) as one undo step, clearing
+ * selection and remembered elements for renumbered warps.  Returns false on a no-op.
  *
  * @param DeformerChange         change           The edit descriptor.
  * @param PuppetModel            rewritten        The model with the lattices rewritten and their children kept in place.
@@ -100,9 +97,7 @@ fun EditorSession.amendLatticeRewrite(
 }
 
 /**
- * Tells the rigger, near the cursor, what a lattice rewrite could not keep exact: that a resample only approximated
- * the old map, with how many children it could not keep in place when there are any, or those children alone.  Says
- * nothing when it kept everything.
+ * Emits a near-cursor notice if a lattice rewrite approximated a warp's map or moved children.
  *
  * @param Int     unconvertedCount How many children could not be kept in place.
  * @param Boolean approximate      Whether a resample only approximated a warp's old map.
@@ -124,8 +119,7 @@ fun EditorSession.reportLatticeRewrite(unconvertedCount: Int, approximate: Boole
 }
 
 /**
- * Tells the rigger, near the cursor, how many children a lattice reshape could not keep in place - a child the
- * reshaped lattice folds over or collapses at keeps its numbers, so its art moves.  Says nothing for none.
+ * Emits a near-cursor notice naming how many children a lattice reshape could not keep in place.
  *
  * @param Int unconvertedCount How many children could not be kept in place.
  */

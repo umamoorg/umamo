@@ -19,9 +19,8 @@ import kotlin.test.assertSame
 import kotlin.test.assertTrue
 
 /**
- * Pins lattice resampling: a whole-multiple refinement in quad mode reproduces the old map inside the lattice, the
- * corners and the far edges land where they were, a triangle-split resample stays close, every form a warp carries
- * is resampled, and an unchanged size is left alone.
+ * Verifies warp lattice resampling across exact quad refinements, corners/edges, triangle-split mode,
+ * and no-op sizes.
  */
 class WarpResampleTest {
 	private val angle = ParameterId("ParamAngleX")

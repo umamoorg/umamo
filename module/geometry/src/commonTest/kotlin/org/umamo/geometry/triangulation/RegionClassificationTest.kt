@@ -11,10 +11,8 @@ import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 /**
- * Even-odd classification by boundary rings, checked by area: a ring keeps its inside, a ring inside
- * it cuts a hole either way round, an island inside the hole is kept, rings touching at a corner (the
- * alpha tracer's saddle) or sharing an edge classify correctly, interior segments change nothing, an
- * open ring is reported, and random star polygons with holes conserve area.
+ * Even-odd region classification tests checked by area across nested rings, islands, corner-touching
+ * saddles, shared edges, interior segments, open rings, and random star polygons with holes.
  */
 class RegionClassificationTest {
 	@Test

@@ -6,23 +6,16 @@ import org.umamo.geometry.triangulation.HalfEdgeTriangulation
 import org.umamo.geometry.triangulation.compareAlongLine
 
 /*
- * Adding one vertex to a constrained Delaunay triangulation in place, the mechanics refinement is built
- * from.  Every added vertex is a Float point: refinement serves meshes stored in Float, and a triangle
- * that is positive on stored values stays positive in the mesh.
+ * Single-vertex insertion mechanics for refinement.  Added vertices are stored as Float points so
+ * triangle orientation stays positive on stored mesh values.
  *
- * An interior vertex is found by walking the straight segment from inside the triangle it is meant to
- * fix, so a constraint between the two stops the walk; that is how refinement learns which segment
- * hides its candidate.  Before anything changes, the candidate's cavity - the triangles whose
- * circumcircles hold it, reached without crossing a constraint - names every vertex it would join and
- * every segment it would face, which is what the separation floor and the encroachment test read.
- * Inserting through the Delaunay inserter then rebuilds exactly that cavity.
+ * Interior candidates are located by walking from the target triangle's centroid; a constraint along
+ * the way blocks the walk.  Before inserting, the candidate's cavity (circumcircle triangles bounded
+ * by constraints) supplies the vertices and segments tested against separation and encroachment.
  *
- * A segment cannot simply be split at its midpoint: the midpoint of two Float points is rarely a Float
- * point on the segment.  A Float point exactly on it goes in by an edge split.  Otherwise the vertex
- * goes in strictly beside the segment, inside the triangle on that side, while the segment still holds,
- * and then the constraint is rerouted through it: the old edge is released and the two new edges take
- * its attributes.  The thin triangle left between the old line and the new vertex joins the region on
- * the far side of the old line, which is the region it now lies in, and Delaunay flips clear it away.
+ * Because a segment midpoint rarely lands on a Float point on the segment, off-segment splits insert
+ * a Float neighbor beside the segment, reroute the constraint through it, reassign the sliver
+ * triangle's region to the opposite side, and legalize.
  */
 
 /**

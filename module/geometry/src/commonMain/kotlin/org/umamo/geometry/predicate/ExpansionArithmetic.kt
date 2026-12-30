@@ -6,12 +6,12 @@
 package org.umamo.geometry.predicate
 
 /*
- * An EXPANSION is a sum of doubles whose components are nonoverlapping and ordered by increasing
+ * An expansion is a sum of doubles whose components are nonoverlapping and ordered by increasing
  * magnitude, so it represents a real number exactly.  Every routine here relies on each `+`, `-`, and
  * `*` rounding on its own under round-to-nearest-even: the JVM guarantees that, and the linuxX64 test
  * target checks Kotlin/Native keeps it (a fused multiply-add would break every tail below).
  *
- * Shewchuk's macros return two values; here each is a TAIL function that takes the already-rounded
+ * Shewchuk's macros return two values; here each is a tail function that takes the already-rounded
  * result and returns the roundoff error, so nothing allocates a pair on the hot path.
  */
 
@@ -440,8 +440,7 @@ internal fun estimate(length: Int, expansion: DoubleArray): Double {
 }
 
 /**
- * One component of an expansion, or zero past its length - the value the original's out-of-bounds
- * read would have produced no use of, since the loop that reads it ends at the same check.
+ * One component of an expansion, or zero past its length.
  *
  * @param DoubleArray expansion The expansion.
  * @param Int         index     The component index.

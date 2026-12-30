@@ -11,14 +11,9 @@ import kotlin.math.floor
 private val QUAD_TRIANGLES: IntArray = intArrayOf(0, 1, 2, 0, 2, 3)
 
 /**
- * A quad over a layer's art: the rectangle around every pixel at or above [alphaThreshold] and every
- * pin, grown by [margin] on every side, in the raster's own pixels with y down - the import's quad, made
- * from an alpha channel so a drawable that samples only part of its tile gets a quad over its own region.
- *
- * Its corners and triangles are the import's quad exactly, so a reload treats an untouched one as the
- * import's own, and like it the quad may reach past the raster.  Each pin comes back as a vertex at its
- * Float-rounded point, listed in [PlanarTriangleMesh.pinVertices] in pin order, the way the art mesher
- * returns its pins.
+ * Builds the import quad mesh enclosing all pixels at or above [alphaThreshold] and all [pins],
+ * padded by [margin] on each side in raster coordinates (y down).  Pins are preserved at Float
+ * precision in [PlanarTriangleMesh.pinVertices].
  *
  * @param AlphaChannel alpha          The art.
  * @param Int          alphaThreshold The least alpha byte (1..255) counted as art.

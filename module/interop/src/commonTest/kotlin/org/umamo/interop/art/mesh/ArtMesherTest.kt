@@ -19,11 +19,8 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 /**
- * The art mesher on synthetic shapes, every mesh checked by the independent oracle in
- * ArtMeshTestSupport (orientation, manifold edges, used and distinct vertices, exact pins, every art
- * pixel covered, every boundary edge clear of the art by the minimum margin, and with holes filled
- * one disc per outline ring).  The presets refine toward their minimum angle, so every test below
- * that meshes at a preset checks refinement's meshes too.
+ * Synthetic-shape tests for the art mesher, validated by the independent oracle in
+ * ArtMeshTestSupport.  Preset runs also exercise minimum-angle refinement.
  */
 class ArtMesherTest {
 	private val standard = ArtMeshPreset.Standard.settings
@@ -355,8 +352,7 @@ class ArtMesherTest {
 
 	@Test
 	fun aSpeckInTheMouthOfACIsCovered() {
-		// The C's opening faces right; a lone pixel sits in its mouth, where a chord bridging the
-		// opening would cut it off if the cap check did not catch it.
+		// A lone pixel sits in the C's opening where a naive bridging chord would clip it.
 		val raster =
 			rasterOf(120, 120) { column, row ->
 				val ring = inDisc(column, row, 60.0, 60.0, 45.0) && !inDisc(column, row, 60.0, 60.0, 30.0)
@@ -686,9 +682,8 @@ class ArtMesherTest {
 	private fun largeDisc(): LayerRaster = rasterOf(320, 320) { column, row -> inDisc(column, row, 160.0, 160.0, 150.0) }
 
 	/**
-	 * Six stars of twelve sharp spikes between radii 40 and 70, in a three-by-two grid.  The tips are
-	 * 30 degrees apart, too far for an outline chord to skip one without cutting into it, so every star's
-	 * outline keeps a vertex at each tip: twice the rings' floor at Standard, however wide the spacing.
+	 * Six twelve-point stars whose tips are too far apart to skip without clipping art, so every
+	 * outline keeps twice the rings' floor regardless of spacing.
 	 *
 	 * @return LayerRaster The raster.
 	 */
@@ -703,11 +698,10 @@ class ArtMesherTest {
 		}
 
 	/**
-	 * How many points a mesh of a raster places before refinement with no minimum angle and the largest
-	 * budget, so nothing is coarsened: the outline's and the pins' first, then all of them.
+	 * Placed vertex counts before refinement at no minimum angle and max budget: outline+pins, then total.
 	 *
 	 * @param LayerRaster     raster   The raster.
-	 * @param ArtMeshSettings settings The settings the angle and budget are lifted from.
+	 * @param ArtMeshSettings settings The settings whose angle and budget are lifted.
 	 * @return Pair<Int, Int> The outline-and-pins count and the total.
 	 */
 	private fun unconstrainedPlacedCountOf(raster: LayerRaster, settings: ArtMeshSettings): Pair<Int, Int> = placedCountOf(generateArtMesh(raster, settings.copy(minimumAngle = 0.0, vertexBudget = 4096)))
@@ -800,9 +794,7 @@ class ArtMesherTest {
 		(0 until mesh.vertexCount).map { vertex -> mesh.positions[2 * vertex].toDouble() to mesh.positions[2 * vertex + 1].toDouble() }.filter { (x, y) -> picks(x, y) }
 
 	/**
-	 * Asserts a horizontal strand's outline vertices pair across it: over a stretch of x, every vertex
-	 * above the centerline has one below it within 3 px, and every one below one above - a rung's ends
-	 * are interpolated between chords about a working cell apart, so they can lean by a cell.
+	 * Asserts horizontal strand outline vertices pair across the centerline within 3 px.
 	 *
 	 * @param PlanarTriangleMesh               mesh    The mesh.
 	 * @param Double                           centerY The strand's centerline.

@@ -34,12 +34,8 @@ import kotlin.test.assertSame
 import kotlin.test.assertTrue
 
 /**
- * Pins the UV Object overlay's placement gesture ([UvPlacementModalTransform]) over a real session, without
- * Compose.  The capture builds off the UI thread, and the overlay's effect cancellation hides what happens
- * when the latch moves while it builds, so these cases hold the build at its first raster decode: a build
- * that lands after its latch cleared or changed begins nothing, and one that lands begins at the pointer as
- * it is then.  They also pin the landing's ghost (published only where a page resolver will retire it), the
- * readout's teardown, and the abandon.
+ * Tests [UvPlacementModalTransform] over a real session without Compose.  By gating raster decode, tests
+ * verify latch races during off-thread capture builds, ghost publishing, readout teardown, and abandon.
  */
 @OptIn(ExperimentalCoroutinesApi::class)
 class UvPlacementModalTransformTest {

@@ -33,21 +33,10 @@ import kotlin.test.Test
 import kotlin.test.assertTrue
 
 /**
- * The CMO3 hop a reopened `.uma` takes, since a `.uma` carries no retained CMO3 graph: every corpus CMO3
- * imported, saved as UMA with its pixels, reopened, and exported back to CMO3 through the fresh-graph
- * synthesis, as the app exports a CMO3-origin document it opened from a `.uma` - its stored render pages put
- * into the model's page order, its tiles' own PNGs as the layer art.  The export, read back, must hold every
- * drawable the document held, bound to the same layer of the same file, at the same placement, with the same
- * coordinates to within 1e-4 and the same layer pixels, on as many atlases as the model has pages - so a
- * drawable over never-packed art (miku, modelB, modelD, every drawable of MultiplyScreenColors) survives the
- * hop rather than being reported and left out.  Every keyform survives too: the `.uma` keeps each mesh array
- * and delta bit for bit, and each keyform the export writes back at one of the original keys rebuilds within
- * one ulp of the larger of its value and its base - bit for bit almost everywhere - with no triangle turned
- * over, modelA's ArtMesh193 ("Display 1 Line Out", a line squashed to 0.002 units) included.  Every parameter
- * keeps its note.  Each export is kept under `build/uma-hop/` for the shape gate and the official-editor check.
- *
- * Corpus-gated on `cmo3.probe`; self-skips when it names nothing, and fails when the whole run met no unplaced
- * drawable or no parameter note, since a case it exists for would then go untested.
+ * Corpus test for the CMO3 -> UMA -> CMO3 fresh-graph hop: verifies every drawable (including
+ * unpacked art), layer binding, placement, UV, pixel, keyform (within 1 ulp, zero flipped triangles),
+ * and parameter note survives the round trip.  Writes exports to `build/uma-hop/` for inspection.
+ * Corpus-gated on `cmo3.probe`.
  */
 class UmaCmo3HopCorpusTest {
 	private val writer = UmaWriterInfo("Umamo", "corpus-test")
@@ -91,15 +80,11 @@ class UmaCmo3HopCorpusTest {
 	)
 
 	/**
-	 * Compares [back]'s keyforms with [original]'s at every key the original grid has: each grid cell's shape and
-	 * each blend-shape form's, rebuilt from the base and the deltas.  A cell of the export at a key the original
-	 * lacks (the union refinement inserts some) has no original to match, and an axis the export added carries the
-	 * same geometry along it, so each export cell is projected onto the original's axes.  Each component may move
-	 * by one ulp of the larger of its value and either base, the precision the keyforms' space has: a component far
-	 * smaller than its base has no float delta that reaches it exactly.
+	 * Compares [back]'s keyforms and blend-shape forms against [original]'s at every original key,
+	 * allowing one ulp of the larger of the expected value and either base per component.
 	 *
 	 * @param String   label    The drawable, for the report.
-	 * @param Drawable original The drawable as first imported, whose keyforms are the file's floats.
+	 * @param Drawable original The drawable as first imported.
 	 * @param Drawable back     The drawable read back from the export.
 	 * @return KeyformComparison The comparison.
 	 */
@@ -323,9 +308,7 @@ class UmaCmo3HopCorpusTest {
 		val sourceNameById = expected.sources.associate { source -> source.id to source.name }
 		val backSourceNameById = back.puppet.sources.associate { source -> source.id to source.name }
 		val backDrawableById = back.puppet.drawables.associateBy { drawable -> drawable.id }
-		// A layer several tiles bind (miku's one "texture" layer under 82 model images) crosses as one layer per
-		// tile: the document holds each tile's pixels, not the whole layer's, so the copies re-import under the
-		// same name with the reader's order suffix.  Such a binding keeps its base key; every other keeps its key.
+		// Layers bound by multiple tiles re-export as one layer per tile with order suffixes, so compare base keys.
 		val tilesPerBinding = expected.atlas.tiles.mapNotNull { tile -> tile.source?.let { ref -> ref.sourceId to ref.layerKey } }.groupingBy { binding -> binding }.eachCount()
 		var unplaced = 0
 		var comparedKeyforms = 0

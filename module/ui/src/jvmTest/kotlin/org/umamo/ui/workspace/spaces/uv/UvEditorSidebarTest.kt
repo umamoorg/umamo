@@ -40,15 +40,13 @@ private const val UV_AREA = "uv-area"
 private const val AREA_TAG = "uvArea"
 
 /**
- * The UV editor hosts the sidebar as the 2D viewport does: its area registers its sidebar state where N finds it,
- * the drawer opens on the shared tabs, and a wheel turn over the open drawer never reaches the editor's navigation,
- * though one over the surface still zooms it.
+ * Verifies that the UV editor registers its sidebar state, opens on the shared tabs, and consumes wheel
+ * events over the open drawer without blocking zoom over the surface.
  */
 @OptIn(ExperimentalTestApi::class)
 class UvEditorSidebarTest {
 	/**
-	 * Mounts a UV editor area over [session] in a 600 by 400 box at density 1, the application's default opening
-	 * the sidebar, with the stub render service.
+	 * Mounts a UV editor area over [session] in a 600 by 400 dp box at density 1 with [service].
 	 *
 	 * @param EditorSession             session The Edit-mode session.
 	 * @param AreaSidebarHub            hub     The hub the area registers its sidebar into.

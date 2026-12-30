@@ -19,12 +19,7 @@ val LocalSidebarRegistry = staticCompositionLocalOf<SidebarRegistry?> { null }
 private class Registered<ItemT>(val item: ItemT, val sequence: Long)
 
 /**
- * The tabs and panels every sidebar in a window draws from.  Umamo's built-ins and, later, plugins register
- * here at runtime and withdraw through the handle a registration returns; the sidebars read it in
- * composition and follow every change.
- *
- * Registration happens on the main thread, as the command registry's does; a contributor running elsewhere
- * hands its calls to the main thread first.
+ * Window-scoped registry of sidebar tabs and panels; call on the main thread.
  */
 class SidebarRegistry {
 	/** The registered tabs by id. */
@@ -71,9 +66,7 @@ class SidebarRegistry {
 	}
 
 	/**
-	 * The tabs a sidebar shows for [context], in rail order, each with its visible panels in stack order.  A
-	 * panel shows when its tab is registered, its surfaces include the context's, and it is visible for the
-	 * context; a tab shows when at least one of its panels does.
+	 * Returns visible tabs for [context] in rail order, each with its visible panels in stack order.
 	 *
 	 * @param SidebarContext context The sidebar's context.
 	 * @return List The tabs to show, top to bottom.
@@ -96,8 +89,7 @@ class SidebarRegistry {
 }
 
 /**
- * A sidebar registry with Umamo's own tabs and panels registered once, held for the caller's lifetime.  The
- * app holds one per window, so swapping documents never registers the built-ins again.
+ * Remembers a [SidebarRegistry] populated with the built-in tabs and panels for the caller's lifetime.
  *
  * @return SidebarRegistry The registry.
  */

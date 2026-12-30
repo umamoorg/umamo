@@ -22,17 +22,9 @@ internal data class UvRadiusSurfaceKey(
 )
 
 /**
- * A UV editor area's proportional influence radii, one per surface, in display (texel) units, and which
- * surface the area shows.  Held on the area's [UvEditorViewState] because the header and the body are
- * sibling subtrees: the body's gesture machinery seeds and resizes the shown surface's radius, and the
- * header's Proportional Size row reads and edits the same one.  Lives for the area's life and is never
- * saved.
- *
- * The session's radiusWorld is scaled for the puppet canvas and means nothing on a texture surface, so only
- * the falloff curve and Connected Only are shared with it.  Each surface keeps its own radius: a radius
- * seeded on an 8192-texel page means something else entirely on a 576-texel layer, so carrying one into the
- * other would arrive absurdly large or vanishingly small, and going back to a surface brings back the radius
- * it was left with.
+ * Holds a UV editor area's per-surface proportional influence radii in display texels, shared between its
+ * header and body.  Each surface size keeps its own radius because the session's world-space radius is
+ * unrelated to texel scale.  Not persisted.
  */
 internal class UvProportionalRadii {
 	private val radiusBySurface = HashMap<UvRadiusSurfaceKey, MutableState<Float?>>()

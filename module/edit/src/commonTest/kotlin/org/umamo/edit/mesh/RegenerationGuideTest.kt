@@ -18,10 +18,7 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 /**
- * The guide that keeps a rig through a regeneration: the old mesh at the art points the pins and the
- * transfer read, a field for the rest world, the keyform-space base, and the base moved by every
- * keyform cell and blend form - the forms at the base's scale, not their own - with every referenced
- * vertex but the pins as a candidate; and a generated vertex on an old vertex's point copies it exactly.
+ * Tests for the deformation guide built during mesh regeneration.
  */
 class RegenerationGuideTest {
 	@Test
