@@ -278,10 +278,10 @@
 	<string name="repack_report_undecodable">Source artwork layer could not be decoded.</string>
 	<string name="repack_report_degenerate_placement">Drawable's current placement could not be inverted.</string>
 	<string name="repack_report_pinned_off_page">Pinned placement does not fit inside the maximum page size.</string>
-	<string name="export_weld_divergence">Base geometry or UVs were edited on: %1$s.  The export keeps them as authored, but editing those meshes or their atlas in the Cubism Editor may re-derive and corrupt the UV mapping.</string>
-	<string name="export_missing_source_art">This puppet has no source artwork(it came from a MOC3, which stores only packed texture atlases).  A stand-in source artwork was rebuilt from the %1$d atlas page(s), so the CMO3 carries the full rig and opens in both Umamo and the Cubism Editor, but every layer in it is a slice of a baked atlas page rather than the artwork this rig was drawn from.  Reconcile the original layered artwork(PSD/CLIP/KRA) into this puppet to export real, editable layers.</string>
+	<string name="export_weld_divergence">Base geometry or UVs were edited on %1$s.  The export keeps them as authored, but editing those meshes or their atlas in the Cubism Editor may re-derive and corrupt the UV mapping.</string>
+	<string name="export_missing_source_art">This puppet has no source artwork (it came from a MOC3, which stores only packed texture atlases).  A stand-in source artwork was rebuilt from the %1$d atlas page(s), so the CMO3 carries the full rig and opens in both Umamo and the Cubism Editor, but every layer is a slice of a baked atlas page instead of the original artwork.  Reconcile the original layered artwork (PSD/CLIP/KRA) into this puppet to export real, editable layers.</string>
 	<!-- MOC3 export: A feature the chosen MOC3 version cannot carry, removed from the written file.  %1$s is a runtime_feature_* name, %2$s the affected entities. -->
-	<string name="export_feature_stripped">%1$s is not available for the target runtime version, so it was removed from: %2$s.</string>
+	<string name="export_feature_stripped">%1$s is not available for the target runtime version, so it was removed from %2$s.</string>
 	<string name="export_more_subjects">(+%1$d more)</string>
 	<!-- Export report: the entity category, shown as the bracketed prefix on each notice line. -->
 	<string name="export_category_parameter">Parameter</string>
@@ -435,10 +435,10 @@
 	<string name="export_image_failed_memory">There was not enough memory for a %1$d × %2$d px image.  Try a smaller scale.</string>
 	<string name="export_failed_unexpected">Something unexpected stopped it; the details are in the log.  The open puppet is unaffected.</string>
 	<!-- A CMO3 or MOC3 export that ran out of memory.  %1$s is the file name, %2$s the memory limit ("2.0 GB"), %3$s the command that raises it; none is translated. -->
-	<string name="alert_export_out_of_memory">Could not export %1$s: Umamo ran out of memory.  The open puppet is unaffected.</string>
-	<string name="alert_export_out_of_memory_jar">Could not export %1$s: Umamo ran out of the %2$s of memory it can use.  The open puppet is unaffected.  To allocate up to 50% of the system memory for Umamo: Save, quit, and run this command from a terminal: %3$s</string>
+	<string name="alert_export_out_of_memory">Could not export %1$s because Umamo ran out of memory.  The open puppet is unaffected.</string>
+	<string name="alert_export_out_of_memory_jar">Could not export %1$s because Umamo ran out of the %2$s of memory it can use.  The open puppet is unaffected.  To allocate up to 50% of system memory, save, quit, and run this command from a terminal: %3$s</string>
 	<!-- Shown at launch when Umamo was started from the jar with a small memory limit.  %1$s is the limit, %2$s the command that raises it. -->
-	<string name="alert_low_memory_jar">Umamo has been allocated to use at most %1$s of memory.  Large files, especially exports, can cause Umamo to run out of memory and crash.  To allocate up to 50% of the system memory for Umamo: Quit and run this command from a terminal: %2$s</string>
+	<string name="alert_low_memory_jar">Umamo is limited to %1$s of memory.  Large files, especially exports, can cause it to run out of memory and crash.  To allocate up to 50% of system memory, quit and run this command from a terminal: %2$s</string>
 
 	<!-- Help menu. -->
 	<string name="menu_help">Help</string>
@@ -745,7 +745,7 @@
 	<string name="outliner_filter_deformers">Deformers</string>
 	<string name="sources_reload">Reload Artwork Files</string>
 	<string name="sources_reload_pending">Artwork files changed on disk.  Reload to take the changes.</string>
-	<string name="sources_match_automatically">Match Automatically: Rebind the art whose layers the artwork no longer has to their best matches.</string>
+	<string name="sources_match_automatically">Match Automatically.  Rebind the art whose layers the artwork no longer has to their best matches.</string>
 	<string name="sources_file_menu">File Actions</string>
 	<string name="sources_file_menu_replace">Replace Artwork…</string>
 	<string name="sources_file_menu_reload">Reload This File</string>
@@ -842,17 +842,17 @@
 	<string name="notice_pose_no_bone">Select a bone to pose.</string>
 	<string name="notice_bone_angle_parameter_skipped">Could not create an angle parameter for %1$d of the selected bones.</string>
 	<string name="notice_bone_no_side_to_flip">No selected bone has a left or right in its name to flip.</string>
-	<string name="notice_bone_sides_already_named">No bone was renamed: Each is already named for its side or rests on the center line.</string>
-	<string name="notice_weights_group_not_drawn">No vertex joined %1$s: It is not drawn at the default pose.</string>
-	<string name="notice_weights_group_out_of_reach">Some vertices can't join %1$s: At the default pose it does not reach where they are drawn.</string>
-	<string name="notice_bind_no_mesh">%1$d drawable(s) were not bound: They have no mesh.</string>
-	<string name="notice_bind_not_drawn">%1$d drawable(s) were skipped: They are not drawn at the default pose.</string>
-	<string name="notice_bind_bones_left_out">%1$d bone(s) were skipped: They are not drawn at the default pose, or no weights could be worked out from them.</string>
-	<string name="notice_bind_warps_with_no_bone">%1$d warp deformer(s) received no new weights: They have no bone above them to take weights from or another warp deformer took them.</string>
-	<string name="notice_bind_blend_shapes">%1$d bound drawable(s) have blend shapes: These no longer move the vertices weighted to a bone.</string>
+	<string name="notice_bone_sides_already_named">No bone was renamed.  Each is already named for its side or rests on the center line.</string>
+	<string name="notice_weights_group_not_drawn">No vertex joined %1$s because it is not drawn at the default pose.</string>
+	<string name="notice_weights_group_out_of_reach">Some vertices cannot join %1$s because it does not reach them at the default pose.</string>
+	<string name="notice_bind_no_mesh">%1$d drawable(s) were not bound because they have no mesh.</string>
+	<string name="notice_bind_not_drawn">%1$d drawable(s) were skipped because they are not drawn at the default pose.</string>
+	<string name="notice_bind_bones_left_out">%1$d bone(s) were skipped because they are not drawn at the default pose, or no weights could be calculated from them.</string>
+	<string name="notice_bind_warps_with_no_bone">%1$d warp deformer(s) received no new weights because they have no bone above them or another warp deformer took them.</string>
+	<string name="notice_bind_blend_shapes">%1$d bound drawable(s) have blend shapes, which no longer move vertices weighted to a bone.</string>
 	<string name="notice_bind_notes">Not everything could be weighted as asked.  See the log.</string>
-	<string name="notice_transform_deformed">Can't transform while parameters are away from their defaults.  Reset all parameters first.</string>
-	<string name="notice_transform_under_unkeyed_pose">Can't transform under a deformer that holds an unkeyed pose.  Insert a key or clear the pose edits first.</string>
+	<string name="notice_transform_deformed">Cannot transform while parameters are away from their defaults.  Reset all parameters first.</string>
+	<string name="notice_transform_under_unkeyed_pose">Cannot transform under a deformer that holds an unkeyed pose.  Insert a key or clear the pose edits first.</string>
 	<string name="notice_unknown">Action unavailable.</string>
 
 	<!-- Viewport HUD: the modal-operator status badge. -->
@@ -999,24 +999,24 @@
 	<string name="notice_mesh_glued_throughout">Generated %1$d mesh(es); %2$d skipped because most of their vertices are glued to other meshes, and regenerating would change how they follow them.</string>
 	<string name="notice_mesh_skinned">Generated %1$d mesh(es); %2$d skipped because they have bone weights, which a generated mesh would discard.</string>
 	<string name="notice_mesh_none_generated">No mesh was generated.</string>
-	<string name="notice_mesh_pack_refused">Nothing was generated: The atlas has no room for the larger meshes.</string>
+	<string name="notice_mesh_pack_refused">Nothing was generated because the atlas has no room for the larger meshes.</string>
 	<string name="notice_mesh_superseded">The puppet changed while the meshes were being generated, so none were applied.</string>
 	<string name="notice_mesh_no_targets">Select a drawable with a mesh to generate one from its art.</string>
 	<string name="history_drawable_duplicate">Duplicate Drawable</string>
 	<string name="notice_merge_needs_vertices">Merge needs two or more selected vertices (vertex mode).</string>
-	<string name="notice_to_shape_nothing">Nothing to shape: Select lattice points that spread out from the pivot.</string>
+	<string name="notice_to_shape_nothing">Nothing to shape.  Select lattice points that spread out from the pivot.</string>
 	<string name="notice_default_form_set">Set the default form of %1$d object(s).</string>
 	<string name="notice_default_form_already_set">Already set to the default form.</string>
 	<string name="notice_default_form_nothing_to_set">Select a warp deformer or lattice to set a default pose on.</string>
 	<string name="notice_default_form_nothing_selected">Select part of the mesh or lattice to reset first.</string>
 	<string name="notice_default_form_already_reset">The selected points are at their default form already.</string>
 	<string name="notice_default_form_already_uv_shape">The selected vertices are in the shape of their UVs already.</string>
-	<string name="notice_default_form_no_uv_shape">%1$d mesh(es) were skipped: Their UVs lie on one line, so they have no shape to reset to.</string>
+	<string name="notice_default_form_no_uv_shape">%1$d mesh(es) were skipped because their UVs lie on one line and have no shape to reset to.</string>
 	<string name="notice_connect_needs_two_vertices">Connect needs exactly two selected vertices (vertex mode).</string>
-	<string name="notice_connect_refused">Can't connect: The cut crosses nothing, or the geometry is degenerate.</string>
-	<string name="notice_rip_nothing">Nothing to rip here: The selection has no fan to split.</string>
+	<string name="notice_connect_refused">Cannot connect.  The cut crosses nothing, or the geometry is degenerate.</string>
+	<string name="notice_rip_nothing">Nothing to rip.  The selection has no fan to split.</string>
 	<string name="notice_display_partial_source_artwork">Some drawables have no source artwork and are still displaying from the atlas.</string>
-	<string name="notice_display_source_artwork_unavailable">All drawables do not have source artwork layers and are displaying from the atlas.</string>
+	<string name="notice_display_source_artwork_unavailable">None of the drawables have source artwork layers, so all are displaying from the atlas.</string>
 	<string name="notice_atlas_repacked">Atlas repacked.</string>
 	<string name="notice_import_artwork_notes">Artwork imported with notes.</string>
 	<string name="notice_import_skinning_kept">%1$d set(s) of glued meshes could not be read as bone weights.  See the log.</string>
@@ -1045,7 +1045,7 @@
 	<string name="notice_document_cmo3_loss">Saved as UMA.  The CMO3's physics, guides, keyform notes, random pose, model state sets, user data, and other editor settings are not stored in this UMA.  CMO3 exports from this session still keep them, but a CMO3 exported after reopening the UMA will not.</string>
 	<string name="notice_document_moc3_loss">Saved as UMA.  The MOC3's physics, motions, expressions, user data, and pose files are not supported in this UMA yet.</string>
 	<string name="notice_import_artwork_superseded">The puppet changed while the artwork was being added; nothing was applied.</string>
-	<string name="notice_import_baked_atlas">Artwork can't be added to a puppet created from a MOC3.  Export the puppet as CMO3, import that CMO3, and then add the artwork.</string>
+	<string name="notice_import_baked_atlas">Artwork cannot be added to a puppet created from a MOC3.  Export the puppet as CMO3, import that CMO3, and then add the artwork.</string>
 	<string name="notice_import_no_art_layers">The artwork has no layers with pixels to add.</string>
 	<string name="notice_reload_done">Artwork reloaded: %1$d updated, %2$d added, %3$d matched.</string>
 	<string name="notice_reload_notes">Artwork reloaded: %1$d updated, %2$d added, %3$d matched, %4$d need review.</string>
@@ -1064,9 +1064,9 @@
 	<string name="notice_match_done">%1$d layer(s) matched, %2$d left for review.</string>
 	<string name="notice_match_no_files">No artwork could be read, from its file or from this puppet; nothing was matched.</string>
 	<string name="notice_match_nothing">No binding matched confidently enough; the suggestions are on the rows that need review.</string>
-	<string name="notice_match_no_candidates">Nothing left to match against: every candidate layer is already bound.  Adjust Match Threshold on the reload's strip, or rebind manually.</string>
+	<string name="notice_match_no_candidates">Nothing left to match against because every candidate layer is already bound.  Adjust Match Threshold on the reload's strip, or rebind manually.</string>
 	<string name="notice_replace_done">Artwork replaced: %1$d layer(s) reloaded by key, %2$d matched, %3$d left for review.</string>
-	<string name="notice_atlas_repack_superseded">Repack canceled: the atlas changed while packing.</string>
+	<string name="notice_atlas_repack_superseded">Repack canceled because the atlas changed while packing.</string>
 	<string name="notice_atlas_repack_unchanged">Atlas already packed; nothing changed.</string>
 	<string name="notice_uv_no_uvs">The selection has no editable UVs.</string>
 	<string name="notice_uv_no_selection">Nothing is selected to mirror.</string>
@@ -1084,7 +1084,7 @@
 	<string name="notice_edit_bone_hidden_at_rest">This bone is not drawn at the default pose, so it cannot be edited.</string>
 	<string name="notice_edit_bone_duplicate_needs_whole">Select a bone's head and tail to duplicate it.</string>
 	<string name="notice_edit_bone_copy_needs_whole">Select a bone's head and tail to copy it.</string>
-	<string name="notice_edit_skin_weights_differ">Can't do that here: The vertices are weighted to different bones, and at the default pose the mesh is not drawn or a bone does not reach it.  Merging at the first or last vertex still works.</string>
+	<string name="notice_edit_skin_weights_differ">The vertices are weighted to different bones, and at the default pose the mesh is not drawn or a bone does not reach it.  Merging at the first or last vertex still works.</string>
 	<string name="notice_edit_bone_children_moved">%1$d object(s) under the edited bone could not be kept in place, so their art has moved.</string>
 	<string name="notice_edit_warp_has_no_lattice">This warp deformer has no lattice to edit.</string>
 	<string name="notice_edit_warp_hidden_at_rest">This warp deformer is not drawn at the default pose, so its lattice cannot be edited.</string>
@@ -1196,16 +1196,16 @@
 	<string name="notice_depth_surface_cylinder">Surface: Cylinder</string>
 	<string name="notice_depth_surface_sphere">Surface: Sphere</string>
 	<!-- %1$s is the drawable's name. -->
-	<string name="notice_reparent_place_not_kept">%1$s was moved to its new parent but could not keep its place: The new deformers could not map its position.</string>
-	<string name="notice_reparent_places_not_kept">%1$d object(s) were moved to their new parent but could not keep their place: The new deformers could not map their positions.</string>
-	<string name="notice_parent_held_back">%1$d selected deformer(s) were skipped: The new parent is inside them, so they can not go under it.</string>
-	<string name="notice_relation_copy_skipped">%1$d selected object(s) were skipped: They can not take this relation.</string>
+	<string name="notice_reparent_place_not_kept">%1$s was moved to its new parent, but could not keep its place because the new deformers could not map its position.</string>
+	<string name="notice_reparent_places_not_kept">%1$d object(s) were moved to their new parent, but could not keep their place because the new deformers could not map their positions.</string>
+	<string name="notice_parent_held_back">%1$d selected deformer(s) were skipped because the new parent is inside them.</string>
+	<string name="notice_relation_copy_skipped">%1$d selected object(s) were skipped because they cannot take this relation.</string>
 	<!-- Copy and Paste.  %1$d is the number of objects, %2$d the number of clipping masks and weights left out. -->
 	<string name="notice_clipboard_cut">Cut %1$d object(s).</string>
 	<string name="notice_clipboard_copied">Copied %1$d object(s).</string>
 	<string name="notice_clipboard_pasted">Pasted %1$d object(s).</string>
 	<string name="notice_clipboard_pasted_without_links">Pasted %1$d object(s).  %2$d link(s) to deleted objects could not be kept.  See the log.</string>
-	<string name="notice_clipboard_pasted_without_uncopied">Pasted %1$d object(s).  %2$d link(s) to objects that weren't copied could not be kept.  See the log.</string>
+	<string name="notice_clipboard_pasted_without_uncopied">Pasted %1$d object(s).  %2$d link(s) to objects that were not copied could not be kept.  See the log.</string>
 	<string name="notice_clipboard_pasted_too_large">Pasted %1$d object(s).  %2$d layer(s) are too large for an atlas page and were left unpacked.  See the log.</string>
 	<string name="notice_clipboard_pasted_notes">Pasted %1$d object(s) with %2$d note(s).  See the log.</string>
 	<!-- Copy and Paste of keys in the keyform sheet.  %1$d is the number of keys, %2$d the number left out.  A key pasted on two objects counts as two. -->
@@ -1219,16 +1219,16 @@
 	<string name="notice_clipboard_pasted_vertices">Pasted %1$d vertices.</string>
 	<string name="notice_clipboard_pasted_vertices_outside_art">Pasted %1$d vertices.  %2$d are outside this drawable's art.</string>
 	<string name="notice_clipboard_pasted_vertices_glue_off_faces">Pasted %1$d vertices.  %2$d vertices with a glue are no longer on a face.  See the log.</string>
-	<string name="notice_clipboard_no_faces_to_paste_onto">Paste canceled: This mesh has no faces large enough to paste onto.</string>
-	<string name="notice_clipboard_vertices_not_drawn">This drawable is not drawn at the default pose, so its vertices can't be copied or pasted.</string>
+	<string name="notice_clipboard_no_faces_to_paste_onto">Paste canceled because this mesh has no faces large enough to paste onto.</string>
+	<string name="notice_clipboard_vertices_not_drawn">This drawable is not drawn at the default pose, so its vertices cannot be copied or pasted.</string>
 	<!-- Pastes that take a moment: Art to pack, or a copy to read from the other window. -->
-	<string name="notice_clipboard_failed">Paste canceled: The copied art couldn't be packed.  See the log.</string>
-	<string name="notice_clipboard_superseded">Paste canceled: The puppet was being edited while the paste was prepared.</string>
-	<string name="notice_clipboard_baked_atlas">Paste canceled: The copied art is no longer in the atlas and packing it again would lose art that is only on this puppet's atlas pages.</string>
+	<string name="notice_clipboard_failed">Paste canceled because the copied art could not be packed.  See the log.</string>
+	<string name="notice_clipboard_superseded">Paste canceled because the puppet was being edited while the paste was prepared.</string>
+	<string name="notice_clipboard_baked_atlas">Paste canceled because the copied art is no longer in the atlas, and packing it again would lose art that is only on this puppet's atlas pages.</string>
 	<!-- Pasting into another puppet, which takes the art along. -->
-	<string name="notice_clipboard_page_art">Paste canceled: Art can't be copied from a puppet created from a MOC3.  Export that puppet as CMO3, import that CMO3, and copy from there.</string>
-	<string name="notice_clipboard_unreadable_art">Paste canceled: The art of %1$d copied object(s) can't be read.  See the log.</string>
-	<string name="notice_clipboard_unreadable_copy">Paste canceled: The copy from the other window isn't ready or can't be read.  See the log.</string>
+	<string name="notice_clipboard_page_art">Paste canceled because art cannot be copied from a puppet created from a MOC3.  Export that puppet as CMO3, import that CMO3, and copy from there.</string>
+	<string name="notice_clipboard_unreadable_art">Paste canceled because the art of %1$d copied object(s) cannot be read.  See the log.</string>
+	<string name="notice_clipboard_unreadable_copy">Paste canceled because the copy from the other window is not ready or cannot be read.  See the log.</string>
 
 	<!-- Pie menu center titles (the pie's name, Blender-style). -->
 	<string name="pie_title_pivot">Pivot Point</string>
@@ -1274,16 +1274,16 @@
 	<string name="sidebar_cursor_z_description">The 2D cursor's vertical position, measured up from the world axes.</string>
 	<string name="sidebar_edit_vertex">Vertex:</string>
 	<string name="sidebar_edit_median">Median:</string>
-	<string name="sidebar_median_x_description">The horizontal position of the selected vertices(their median if several), measured from the world axes.</string>
-	<string name="sidebar_median_z_description">The vertical position of the selected vertices(their median if several), measured up from the world axes.</string>
-	<string name="sidebar_median_depth_description">The depth of the selected lattice points(their mean if several), in pixels from the art plane.</string>
+	<string name="sidebar_median_x_description">The horizontal position of the selected vertices (their median if several), measured from the world axes.</string>
+	<string name="sidebar_median_z_description">The vertical position of the selected vertices (their median if several), measured up from the world axes.</string>
+	<string name="sidebar_median_depth_description">The depth of the selected lattice points (their mean if several), in pixels from the art plane.</string>
 	<string name="sidebar_vertex_weight_copy">Copy Weight to Selected</string>
 	<string name="sidebar_vertex_weight_remove">Remove Vertex from Group</string>
 	<string name="sidebar_vertex_weight_locked">Vertex Group Is Locked</string>
 	<string name="sidebar_uv_cursor_x_description">The UV cursor's horizontal position on the shown page or artwork, in pixels from its left edge.</string>
 	<string name="sidebar_uv_cursor_y_description">The UV cursor's vertical position on the shown page or artwork, in pixels down from its top edge.</string>
-	<string name="sidebar_uv_median_x_description">The horizontal position of the selected texture coordinates(their median if several), in pixels from the left edge of the shown page or artwork.</string>
-	<string name="sidebar_uv_median_y_description">The vertical position of the selected texture coordinates(their median if several), in pixels down from the top edge of the shown page or artwork.</string>
+	<string name="sidebar_uv_median_x_description">The horizontal position of the selected texture coordinates (their median if several), in pixels from the left edge of the shown page or artwork.</string>
+	<string name="sidebar_uv_median_y_description">The vertical position of the selected texture coordinates (their median if several), in pixels down from the top edge of the shown page or artwork.</string>
 	<string name="sidebar_placement_x_description">Where the art's origin sits on its page, in pixels from the page's left edge.</string>
 	<string name="sidebar_placement_y_description">Where the art's origin sits on its page, in pixels down from the page's top edge.</string>
 	<string name="sidebar_placement_angle_description">How far the art is turned on its page about its origin, in degrees.</string>
@@ -1345,7 +1345,7 @@
 	<string name="runtime_target_ayagami">Ayagami (Cubism %1$s Equivalent)</string>
 	<string name="properties_runtime_restricted">Restricted features:</string>
 	<string name="properties_runtime_no_restrictions">All features are available.</string>
-	<string name="properties_runtime_feature_in_use">%1$s - CURRENTLY IN USE</string>
+	<string name="properties_runtime_feature_in_use">%1$s (in use)</string>
 	<string name="runtime_feature_warp_quad_transform">New Warp Deformer Method</string>
 	<string name="runtime_feature_reversed_mask">Reversed Mask</string>
 	<string name="runtime_feature_mesh_warp_blend_shapes">Blend Shapes (Drawable and Warp Deformer)</string>
@@ -1563,12 +1563,12 @@
 	<string name="properties_bone_head_radius_description">How far around the bone's head its envelope gives full weight, before the bone's scale.</string>
 	<string name="properties_bone_tail_radius_description">How far around the bone's tail its envelope gives full weight, before the bone's scale.</string>
 	<string name="properties_bone_falloff_description">How far past the radius the envelope's weight fades to none, before the bone's scale.</string>
-	<string name="properties_field_angle_description">The bone's angle at the current pose, in degrees: its Base Angle plus whatever its keyforms and blend shapes add.</string>
+	<string name="properties_field_angle_description">The bone's angle at the current pose, in degrees.  It is the Base Angle plus any keyform and blend shape offsets.</string>
 	<string name="properties_field_scale_description">The bone's scale at the current pose, from its keyforms and blend shapes.</string>
 	<string name="properties_part_ref_description">The part this item belongs to.  Clearing it moves the item out of every part.</string>
 	<string name="properties_parent_deformer_description">The deformer this item is attached to.  The item follows it as it moves, bends, or turns.</string>
 	<string name="properties_field_pinned_description">Holds this art in place on its atlas page.  Moving it by hand in the UV Editor area is refused, and a repack leaves it where it is unless Keep Pinned Tiles is off.</string>
-	<string name="properties_field_draw_order_description">Where this drawable stacks, from 0 to 1000: higher draws in front, and a tie goes to the one higher in the Outliner area.  Inside a Grouped or Isolated part, it stacks only among that part's contents.</string>
+	<string name="properties_field_draw_order_description">Where this drawable stacks, from 0 to 1000.  Higher values draw in front, and ties go to the one higher in the Outliner area.  Inside a Grouped or Isolated part, it stacks only among that part's contents.</string>
 	<string name="properties_field_opacity_description">How opaque the drawable is, from 0 (invisible) to 1 (fully opaque).</string>
 	<string name="properties_field_blend_mode_description">How the drawable's colors mix with what is drawn behind it, like a paint app's layer blend modes.  The Legacy modes ignore the Alpha setting.</string>
 	<string name="properties_field_alpha_mode_description">How the drawable's transparency combines with what is behind it.  Over stacks normally, Atop draws only over art already there, and Out erases what is behind it instead of drawing.  Conjoint and Disjoint change how soft edges overlap.</string>
@@ -1585,7 +1585,7 @@
 	<string name="properties_field_flip_x_description">Mirrors everything this bone moves left to right, about its head.</string>
 	<string name="properties_field_flip_y_description">Mirrors everything this bone moves top to bottom, about its head.</string>
 	<string name="properties_field_sketch_description">Marks this part as a guide part, a reference such as a sketch.  It shows in the editor, but a MOC3 export leaves it and everything in it out unless you choose to export guide parts.</string>
-	<string name="properties_field_draw_order_part_description">Where the whole part stacks, from 0 to 1000: higher draws in front.  Used only when Group Mode is Grouped or Isolated.</string>
+	<string name="properties_field_draw_order_part_description">Where the whole part stacks, from 0 to 1000.  Higher values draw in front.  Used only when Group Mode is Grouped or Isolated.</string>
 	<string name="properties_field_group_mode_description">How the part's contents stack with the rest of the puppet.  Pass Through stacks each drawable by its own draw order, Grouped stacks the whole part at the part's draw order, and Isolated also draws it as one layer with its own opacity, blend, colors, and masks.</string>
 	<string name="properties_field_opacity_part_description">How opaque the part's combined layer is, from 0 (invisible) to 1 (fully opaque).  It applies once to the whole layer, so drawables overlapping inside the part do not show through each other.</string>
 	<string name="properties_field_blend_mode_part_description">How the part's combined layer mixes with what is drawn behind it, like a paint app's layer blend modes.  The Legacy modes ignore the Alpha setting.</string>
@@ -1633,10 +1633,10 @@
 	<string name="transform_options_depth_surface_description">The shape of the 3D surface applied to the lattice.</string>
 	<string name="merge_options_target_description">The position where the merged vertices will end up at.</string>
 	<string name="weights_options_weight_description">The weight the selected vertices are given in the active vertex group, from 0 to 1.</string>
-	<string name="weights_options_bind_method_description">How weights are worked out: Automatic spreads them over the mesh from the nearest bones, Envelope gives them by distance from each bone, and Empty Groups only adds the vertex groups.</string>
+	<string name="weights_options_bind_method_description">How weights are calculated: Automatic spreads them over the mesh from the nearest bones, Envelope gives them by distance from each bone, and Empty Groups only adds the vertex groups.</string>
 	<string name="weights_options_limit_description">The most deformers one vertex stays weighted to including its parent.  For Cubism, keep this no more than 2.</string>
 	<string name="weights_options_lock_active_description">Keeps the active vertex group's weights and scales the others to fill what they leave.</string>
-	<string name="weights_options_subset_description">Which vertex groups to modify: The active group only or all unlocked groups.</string>
+	<string name="weights_options_subset_description">Whether to modify only the active vertex group or all unlocked groups.</string>
 	<string name="weights_options_add_weights_description">Adds unassigned vertices to the vertex group with a weight of 1.</string>
 	<string name="weights_options_remove_weights_description">Removes vertices whose weight becomes 0 from the vertex group.</string>
 	<string name="weights_options_clean_limit_description">Removes vertices with a weight at or below this threshold from the vertex group.</string>
@@ -1670,13 +1670,13 @@
 	<string name="mesh_options_preset_description">Fills in the spacings, margins, outline points, minimum angle, and strand width from preset values.</string>
 	<string name="mesh_options_alpha_threshold_description">How opaque a pixel must be, from 1 to 255, to be counted as part of the art.</string>
 	<string name="mesh_options_outline_spacing_description">The target distance between vertices along the outline, in pixels.</string>
-	<string name="mesh_options_interior_spacing_description">The target distance between vertices inside the art(the inner ring and the even grid), in pixels.</string>
+	<string name="mesh_options_interior_spacing_description">The target distance between vertices inside the art (the inner ring and the even grid), in pixels.</string>
 	<string name="mesh_options_outer_margin_description">How far outside the art the outline runs where the shape allows, in pixels.</string>
 	<string name="mesh_options_inner_margin_description">How far inside the art's edge the inner ring runs, in pixels.  0 for no inner ring.</string>
 	<string name="mesh_options_minimum_margin_description">The closest the outline may come to the art, in pixels.</string>
 	<string name="mesh_options_minimum_outline_points_description">The fewest vertices one outline ring may have, however small its piece of art.</string>
-	<string name="mesh_options_minimum_angle_description">Adds vertices to break up thin, sliver-shaped triangles until each triangle's narrowest corner is at least this many degrees.  Higher values use more vertices, up to the vertex budget.  Corners the outline itself makes, such as a hair tip's, can't be widened and stay as they are.  0 adds none.</string>
-	<string name="mesh_options_vertex_budget_description">The most vertices one mesh should have.  Art that can't fit is meshed again under a higher budget, up to 4096, and then with its holes filled.</string>
+	<string name="mesh_options_minimum_angle_description">Adds vertices to break up thin, sliver-shaped triangles until each triangle's narrowest corner is at least this many degrees.  Higher values use more vertices, up to the vertex budget.  Corners the outline itself makes, such as a hair tip's, cannot be widened and stay as they are.  0 adds none.</string>
+	<string name="mesh_options_vertex_budget_description">The most vertices one mesh should have.  Art that cannot fit is meshed again under a higher budget, up to 4096, and then with its holes filled.</string>
 	<string name="mesh_options_interior_thinning_limit_description">When a mesh would exceed the vertex budget, the interior thins out first, up to this many times the outline spacing.  Past that, the outline thins too.  Higher keeps more outline detail; lower keeps the interior even.</string>
 	<string name="mesh_options_fill_holes_description">Meshes over holes in the art as one sheet instead of cutting them out.  A hole smaller than the Outline Spacing is always meshed over.</string>
 	<string name="mesh_options_strand_rungs_description">Meshes thin art as even strips with a single run down the center instead of outlining the art.</string>
@@ -1760,7 +1760,7 @@
 	<string name="settings_section_navigation">Navigation</string>
 	<string name="settings_section_grids">Grids</string>
 	<string name="settings_section_quality">Quality</string>
-	<string name="settings_section_new_models">New Models</string>
+	<string name="settings_section_new_models">New Puppets</string>
 	<string name="settings_section_meshes">Meshes</string>
 	<string name="settings_section_artwork_files">Artwork Files</string>
 	<string name="settings_section_sources">Sources</string>
@@ -1951,7 +1951,7 @@
 	<string name="settings_colors_role_selected">Selected</string>
 	<string name="settings_colors_role_selected_description">Color shown while selected.</string>
 	<string name="settings_colors_role_active">Active</string>
-	<string name="settings_colors_role_active_description">Color shown for the active selection.  (Last Selected)</string>
+	<string name="settings_colors_role_active_description">Color shown for the active selection (last selected).</string>
 	<string name="settings_colors_role_unkeyed">Unkeyed</string>
 	<string name="settings_colors_role_unkeyed_description">Color shown on a lattice or a bone that has been posed, but is unkeyed.</string>
 	<string name="settings_colors_role_hovered">Hovered</string>
