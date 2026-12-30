@@ -27,9 +27,10 @@ import org.umamo.runtime.model.meshOf
 import org.umamo.runtime.model.valuesFor
 
 /*
- * Set as Default and Reset to Default.  Setting reads the shape each mesh or lattice shows at the pose, and resetting
- * puts the selected points back, landing as any other edit of the mode does: on the rest shape in Edit mode, and as a
- * pending lattice in Pose mode.  Lives in :ui because both read shapes through :render's evaluator.
+ * Set as Default, Reset to Default, and Reset to UV Shape.  Setting reads the shape each mesh or lattice shows at the
+ * pose, and resetting puts the selected points back, landing as any other edit of the mode does: on the rest shape in
+ * Edit mode, and as a pending lattice in Pose mode.  Lives in :ui because all three read shapes through :render's
+ * evaluator.
  */
 
 /** How far two depths may be apart, in world px, and still be one: what blending a lattice's keys rounds by. */
@@ -128,44 +129,95 @@ internal fun EditorSession.resetSelectedToDefaultForm() {
 		return
 	}
 
-	val current = model.value
 	val stage = elementEditStage()
-	val selection = meshSelection.value
-	val geometries = captureDrawableWorlds(current, stage.pose, selection.drawableIds) + captureLatticeWorlds(current, selection.deformerIds, stage)
-	val topologyByOwner = selection.owners.mapNotNull { owner -> current.editTopologyOf(owner)?.let { topology -> owner to topology } }.toMap()
-	val covered = coveredVerticesOf(selection, geometries, topologyByOwner)
-
-	if (geometries.isEmpty()) {
-		emitNotice("notice.edit.noEditableGeometry", NoticePlacement.NearCursor)
-
-		return
-	}
-
-	if (covered.isEmpty()) {
-		emitNotice("notice.defaultForm.nothingSelected", NoticePlacement.NearCursor)
-
-		return
-	}
+	val covered = coveredToReset(stage) ?: return
+	val meshesLanded = resetMeshes(covered, ElementEditKind.ResetToDefault) { geometry, indices -> geometry.backAtDefault(indices) }
 
 	// A session edits one kind of owner, so at most one of these lands.
-	if (!resetMeshes(covered) && !resetLattices(covered, stage)) {
+	if (!meshesLanded && !resetLattices(covered, stage)) {
 		emitNotice("notice.defaultForm.alreadyReset", NoticePlacement.NearCursor)
 	}
 }
 
 /**
- * Commits the covered vertices of every mesh back at their default form ([DrawableWorldGeometry.backAtDefault]).
+ * Puts the selected vertices back in the shape of their UVs as one undo step, each mesh's layout placed where it fits
+ * its default form best ([DrawableWorldGeometry.uvShapeWorld]).  A near-cursor notice answers when nothing is selected or
+ * every selected vertex is there already, and counts the meshes whose UVs have no shape.  It does nothing outside Edit
+ * mode, over anything but meshes, or while a modal operator is running.
+ */
+internal fun EditorSession.resetSelectedToUvShape() {
+	if (mode.value != EditorMode.Edit || !meshSelection.value.editsMeshes || activeOperator != null) {
+		return
+	}
+
+	val current = model.value
+	val covered = coveredToReset(elementEditStage()) ?: return
+	var shapelessCount = 0
+	val landed =
+		resetMeshes(covered, ElementEditKind.ResetToUvShape) { geometry, indices ->
+			val uvShape = current.meshOf(geometry.drawableId)?.let { mesh -> geometry.uvShapeWorld(mesh.uvs) }
+
+			if (uvShape == null) {
+				shapelessCount++
+			}
+
+			uvShape?.let { shape -> geometry.backAtUvShape(shape, indices) }
+		}
+
+	when {
+		shapelessCount > 0 -> emitNotice("notice.defaultForm.noUvShape", NoticePlacement.NearCursor, listOf(shapelessCount.toString()))
+		!landed -> emitNotice("notice.defaultForm.alreadyUvShape", NoticePlacement.NearCursor)
+	}
+}
+
+/**
+ * The selected points a reset puts back, or a near-cursor notice that there are none.
+ *
+ * @param ElementEditStage stage Where to capture them.
+ * @return List<CoveredVertices>? The covered points of each owner that has some, or null when there is nothing to reset.
+ */
+private fun EditorSession.coveredToReset(stage: ElementEditStage): List<CoveredVertices>? {
+	val current = model.value
+	val selection = meshSelection.value
+	val geometries = captureDrawableWorlds(current, stage.pose, selection.drawableIds) + captureLatticeWorlds(current, selection.deformerIds, stage)
+	val topologyByOwner = selection.owners.mapNotNull { owner -> current.editTopologyOf(owner)?.let { topology -> owner to topology } }.toMap()
+
+	if (geometries.isEmpty()) {
+		emitNotice("notice.edit.noEditableGeometry", NoticePlacement.NearCursor)
+
+		return null
+	}
+
+	val covered = coveredVerticesOf(selection, geometries, topologyByOwner)
+
+	if (covered.isEmpty()) {
+		emitNotice("notice.defaultForm.nothingSelected", NoticePlacement.NearCursor)
+
+		return null
+	}
+
+	return covered
+}
+
+/**
+ * Commits the covered vertices of every mesh where [restOf] puts them back.
  *
  * @param List<CoveredVertices> covered The covered vertices.
+ * @param ElementEditKind       kind    Which reset this is, for the history.
+ * @param Function              restOf  A mesh's new rest arrays for its covered vertices, or null to leave the mesh alone.
  * @return Boolean True when a step was recorded.
  */
-private fun EditorSession.resetMeshes(covered: List<CoveredVertices>): Boolean {
+private fun EditorSession.resetMeshes(
+	covered: List<CoveredVertices>,
+	kind: ElementEditKind,
+	restOf: (DrawableWorldGeometry, Set<Int>) -> MeshRestPositions?,
+): Boolean {
 	val restByDrawable = LinkedHashMap<DrawableId, MeshRestPositions>()
 	val movedByDrawable = LinkedHashMap<DrawableId, List<Int>>()
 
 	for (owner in covered) {
 		val geometry = owner.geometry as? DrawableWorldGeometry ?: continue
-		val rest = geometry.backAtDefault(owner.indices) ?: continue
+		val rest = restOf(geometry, owner.indices) ?: continue
 		restByDrawable[geometry.drawableId] = rest
 		movedByDrawable[geometry.drawableId] = owner.indices.toList()
 	}
@@ -174,7 +226,7 @@ private fun EditorSession.resetMeshes(covered: List<CoveredVertices>): Boolean {
 		return false
 	}
 
-	commitMeshPositions(MeshChange.TransformVertices(movedByDrawable, ElementEditKind.ResetToDefault), restByDrawable)
+	commitMeshPositions(MeshChange.TransformVertices(movedByDrawable, kind), restByDrawable)
 
 	return true
 }

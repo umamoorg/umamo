@@ -9,6 +9,8 @@ import org.umamo.runtime.model.DeformerFormOverrides
 import org.umamo.runtime.model.DrawableId
 import org.umamo.runtime.model.ElementOwner
 import org.umamo.runtime.model.PuppetModel
+import org.umamo.runtime.model.applyAffine
+import org.umamo.runtime.model.fitAffine
 
 /*
  * Coordinate-space captures and write-backs for transforming whole drawables (object gizmos, snaps,
@@ -120,14 +122,69 @@ internal class DrawableWorldGeometry(
 			return null
 		}
 
-		val blended = FloatArray(base.size) { coordIndex -> base[coordIndex] + (displayed[coordIndex] - local[coordIndex]) }
-		val parentShare = mapping.localToWorld(blended)
-		val rest = worldToRest(skin?.let { skinned -> movedAsFar(world, parentShare, skinned.parentWorld, indices) } ?: parentShare, indices)
+		val rest = worldToRest(drawnFrom(mapping.localToWorld(posed(base)), indices), indices)
 		// A mesh all of whose vertices are back shares one array with its default form, as a mesh nobody reshaped does.
 		val newLocal = if (base.contentEquals(defaultLocal)) defaultLocal else base
 
 		return if (local === canvas) MeshRestPositions.shared(newLocal, rest.influenceRests) else MeshRestPositions(rest.positions, newLocal, rest.influenceRests)
 	}
+
+	/**
+	 * The mesh's UV layout in world space, placed where it fits the default form best.  A mesh laid over its art and
+	 * since only moved, turned, or scaled gets the shape it was laid out in.
+	 *
+	 * @param FloatArray uvs The mesh's texture coordinates.
+	 * @return FloatArray? Where the layout puts every vertex, or null for UVs on one line, which have no shape.
+	 */
+	fun uvShapeWorld(uvs: FloatArray): FloatArray? = fitAffine(uvs, defaultWorld())?.let { placement -> applyAffine(uvs, placement) }
+
+	/**
+	 * The rest arrays with [indices] at the places [uvShape] gives them.  Where the layout is the default form, they go
+	 * back to that instead, whose stored values are the exact ones.
+	 *
+	 * @param FloatArray uvShape The UV layout in world space ([uvShapeWorld]).
+	 * @param Set<Int>   indices The vertices to put there.
+	 * @return MeshRestPositions? The new rest arrays, or null when every one of [indices] is there already.
+	 */
+	fun backAtUvShape(uvShape: FloatArray, indices: Set<Int>): MeshRestPositions? {
+		if (isSameShape(uvShape, defaultWorld())) {
+			return backAtDefault(indices)
+		}
+
+		val target = world.copyOf()
+
+		for (vertexIndex in indices) {
+			uvShape.copyInto(target, vertexIndex * 2, vertexIndex * 2, vertexIndex * 2 + 2)
+		}
+
+		return if (isSameShape(target, world)) null else worldToRest(target, indices)
+	}
+
+	/**
+	 * Where the viewport would draw the default form at the captured pose.
+	 *
+	 * @return FloatArray The world positions, interleaved; [world] itself for a mesh at its default form.
+	 */
+	private fun defaultWorld(): FloatArray = if (defaultLocal === local) world else drawnFrom(mapping.localToWorld(posed(defaultLocal)), allIndices)
+
+	/**
+	 * A base as the captured pose shows it: with what the keyforms add to [local] added to it.
+	 *
+	 * @param FloatArray base The base, in the keyforms' space.
+	 * @return FloatArray The posed shape (a fresh array).
+	 */
+	private fun posed(base: FloatArray): FloatArray = FloatArray(base.size) { coordIndex -> base[coordIndex] + (displayed[coordIndex] - local[coordIndex]) }
+
+	/**
+	 * Where [indices] are drawn when the parent alone would put them at [parentShare].  A skin draws a vertex at a blend,
+	 * so there it goes as far as the parent's share of it does.
+	 *
+	 * @param FloatArray parentShare The parent's share of every vertex, in world space.
+	 * @param Set<Int>   indices     The vertices to place.
+	 * @return FloatArray The world positions; [parentShare] itself for a drawable with no skin.
+	 */
+	private fun drawnFrom(parentShare: FloatArray, indices: Set<Int>): FloatArray =
+		skin?.let { skinned -> movedAsFar(world, parentShare, skinned.parentWorld, indices) } ?: parentShare
 
 	/**
 	 * Inverts the placing of new vertices back onto the rest arrays ([worldToRest]).  A vertex just made has no other
@@ -151,18 +208,12 @@ internal class DrawableWorldGeometry(
 	 * @return FloatArray The moved default form (a fresh array).
 	 */
 	private fun defaultThrough(transform: (FloatArray) -> FloatArray): FloatArray {
-		val blended = FloatArray(defaultLocal.size) { coordIndex -> defaultLocal[coordIndex] + (displayed[coordIndex] - local[coordIndex]) }
+		val blended = posed(defaultLocal)
 		val parentShare = mapping.localToWorld(blended)
 		val everyVertex = allIndices
-		val skinned = skin
-		val target =
-			if (skinned == null) {
-				transform(parentShare)
-			} else {
-				// A skin draws the vertex at a blend, so the move is read off where the blend would put the default form.
-				val drawn = movedAsFar(world, parentShare, skinned.parentWorld, everyVertex)
-				movedAsFar(parentShare, transform(drawn), drawn, everyVertex)
-			}
+		// Under a skin the move is read off where the blend would draw the default form, and the parent's share goes as far.
+		val drawn = drawnFrom(parentShare, everyVertex)
+		val target = if (skin == null) transform(drawn) else movedAsFar(parentShare, transform(drawn), drawn, everyVertex)
 
 		return movementOnto(defaultLocal, mapping.worldToLocalLinearized(target, blended, everyVertex), blended)
 	}

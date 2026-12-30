@@ -6,12 +6,14 @@ import org.umamo.ui.action.CommandFamily
 import org.umamo.ui.action.CommandTable
 import org.umamo.ui.resources.*
 import org.umamo.ui.transform.resetSelectedToDefaultForm
+import org.umamo.ui.transform.resetSelectedToUvShape
 import org.umamo.ui.transform.setShownFormsAsDefault
 
 /**
- * Default form commands: making the shape shown the one a mesh or a lattice goes back to, and going back to it.
+ * Default form commands: making the shape shown the one a mesh or a lattice goes back to, going back to it, and going
+ * back to the shape of a mesh's UVs.
  *
- * Both act on what the session has selected or open, so neither needs an area to run in.
+ * All of them act on what the session has selected or open, so none needs an area to run in.
  *
  * @param EditorSession?      editorSession The open document's session, or null (every command then no-ops).
  * @param SessionAvailability availability  The shared document-scoped availability tiers.
@@ -40,5 +42,13 @@ internal fun defaultFormCommands(
 			groupLabel = Res.string.cmd_form_reset_to_default_row,
 		) {
 			editorSession?.resetSelectedToDefaultForm()
+		},
+		Command(
+			"mesh.resetToUvShape",
+			title = Res.string.cmd_mesh_reset_to_uv_shape,
+			availability = availability.editingMeshes,
+			group = CommandFamily.DefaultForm,
+		) {
+			editorSession?.resetSelectedToUvShape()
 		},
 	)

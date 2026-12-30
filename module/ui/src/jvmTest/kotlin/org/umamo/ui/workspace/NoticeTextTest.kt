@@ -28,6 +28,7 @@ import org.umamo.ui.resources.history_default_form_set
 import org.umamo.ui.resources.history_lattice_reset_to_default
 import org.umamo.ui.resources.history_mesh_paste
 import org.umamo.ui.resources.history_mesh_reset_to_default
+import org.umamo.ui.resources.history_mesh_reset_to_uv_shape
 import org.umamo.ui.resources.history_object_cut
 import org.umamo.ui.resources.history_object_paste
 import org.umamo.ui.resources.history_pose_reset_to_default
@@ -51,6 +52,8 @@ import org.umamo.ui.resources.notice_clipboard_unreadable_art
 import org.umamo.ui.resources.notice_clipboard_vertices_not_drawn
 import org.umamo.ui.resources.notice_default_form_already_reset
 import org.umamo.ui.resources.notice_default_form_already_set
+import org.umamo.ui.resources.notice_default_form_already_uv_shape
+import org.umamo.ui.resources.notice_default_form_no_uv_shape
 import org.umamo.ui.resources.notice_default_form_nothing_selected
 import org.umamo.ui.resources.notice_default_form_nothing_to_set
 import org.umamo.ui.resources.notice_default_form_set
@@ -305,8 +308,11 @@ class NoticeTextTest {
 						noticeText("notice.defaultForm.nothingToSet"),
 						noticeText("notice.defaultForm.nothingSelected"),
 						noticeText("notice.defaultForm.alreadyReset"),
+						noticeText("notice.defaultForm.alreadyUvShape"),
+						noticeText("notice.defaultForm.noUvShape", listOf("4")),
 						changeLabel(MeshChange.SetDefaultForm(emptyList(), warps).labelKey),
 						changeLabel(MeshChange.TransformVertices(emptyMap(), ElementEditKind.ResetToDefault).labelKey),
+						changeLabel(MeshChange.TransformVertices(emptyMap(), ElementEditKind.ResetToUvShape).labelKey),
 						changeLabel(DeformerChange.ReshapeLattice(warps, ElementEditKind.ResetToDefault).labelKey),
 						changeLabel(DeformerChange.PoseLattice(warps, ElementEditKind.ResetToDefault).labelKey),
 					)
@@ -317,8 +323,11 @@ class NoticeTextTest {
 						stringResource(Res.string.notice_default_form_nothing_to_set),
 						stringResource(Res.string.notice_default_form_nothing_selected),
 						stringResource(Res.string.notice_default_form_already_reset),
+						stringResource(Res.string.notice_default_form_already_uv_shape),
+						stringResource(Res.string.notice_default_form_no_uv_shape, 4),
 						stringResource(Res.string.history_default_form_set),
 						stringResource(Res.string.history_mesh_reset_to_default),
+						stringResource(Res.string.history_mesh_reset_to_uv_shape),
 						stringResource(Res.string.history_lattice_reset_to_default),
 						stringResource(Res.string.history_pose_reset_to_default),
 					)

@@ -507,6 +507,7 @@
 	<string name="history_mesh_slide">頂点をスライド</string>
 	<string name="history_mesh_to_shape">頂点を形状に変形</string>
 	<string name="history_mesh_reset_to_default">頂点をデフォルト形状に戻す</string>
+	<string name="history_mesh_reset_to_uv_shape">頂点を UV の形状に戻す</string>
 	<string name="history_lattice_move">格子の点を移動</string>
 	<string name="history_lattice_scale">格子の点を拡縮</string>
 	<string name="history_lattice_rotate">格子の点を回転</string>
@@ -787,6 +788,7 @@
 	<string name="cmd_form_set_default_row">デフォルト形状に設定</string>
 	<string name="cmd_form_reset_to_default">デフォルト形状に戻す</string>
 	<string name="cmd_form_reset_to_default_row">デフォルト形状に戻す</string>
+	<string name="cmd_mesh_reset_to_uv_shape">UV の形状に戻す</string>
 	<string name="cmd_deformer_add_warp">ワープデフォーマを追加</string>
 	<string name="cmd_deformer_add_bone">ボーンを追加</string>
 	<string name="cmd_object_add">追加</string>
@@ -873,6 +875,8 @@
 	<string name="notice_default_form_nothing_to_set">設定するものがありません：このポーズで表示されているドローアブルかワープデフォーマを選択してください。</string>
 	<string name="notice_default_form_nothing_selected">戻すものがありません：頂点または格子の点を選択してください。</string>
 	<string name="notice_default_form_already_reset">選択した点はすでにデフォルト形状です。</string>
+	<string name="notice_default_form_already_uv_shape">選択した頂点はすでに UV の形状です。</string>
+	<string name="notice_default_form_no_uv_shape">%1$d 個のメッシュをスキップしました：UV が一直線上にあるため、戻す形状がありません。</string>
 	<string name="notice_connect_needs_two_vertices">連結にはちょうど2つの選択頂点が必要です（頂点モード）。</string>
 	<string name="notice_connect_refused">連結できません。カットが何も横断しないか、形状が退化しています。</string>
 	<string name="notice_rip_nothing">ここではリップできません。分割できる面の扇がありません。</string>
