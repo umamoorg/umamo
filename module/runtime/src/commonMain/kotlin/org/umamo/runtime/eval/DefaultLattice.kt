@@ -13,7 +13,7 @@ import org.umamo.runtime.model.latticeLayout
  * @param Function defaultOf The default value per parameter id.
  * @return WarpLatticeForm? The lattice, or null for a warp with no lattice of its own size.
  */
-fun Deformer.Warp.latticeAtDefaultPose(defaultOf: (ParameterId) -> Float): WarpLatticeForm? {
+private fun Deformer.Warp.latticeAtDefaultPose(defaultOf: (ParameterId) -> Float): WarpLatticeForm? {
 	val lattice = gridLatticeAt(defaultOf) ?: geometryGrid?.let { grid -> referenceCellOf(grid, defaultOf) }?.form ?: return null
 
 	return if (lattice.controlPoints.size == latticeLayout.pointCount * 2) lattice else null

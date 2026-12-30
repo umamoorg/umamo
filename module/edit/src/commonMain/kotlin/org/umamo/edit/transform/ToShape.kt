@@ -37,6 +37,19 @@ enum class CylinderAxis {
 	Z,
 }
 
+/** Which shape To Shape bends the selected points from.  The Start From row keys one by its [choiceKey]. */
+enum class ShapeStart {
+	/** The shape the points have now, whatever bent them before. */
+	CurrentShape,
+
+	/** The points' default form, so a second To Shape does not bend what the first one bent. */
+	DefaultForm,
+}
+
+/** The stable key of a starting shape: its name in lower camel case (currentShape, defaultForm), the one spelling the Start From row stores. */
+val ShapeStart.choiceKey: String
+	get() = name.replaceFirstChar { first -> first.lowercaseChar() }
+
 /** The stable key of a cylinder axis: its name in lower case (x, z), the one spelling the Axis row stores. */
 val CylinderAxis.choiceKey: String
 	get() = name.lowercase()
@@ -44,6 +57,14 @@ val CylinderAxis.choiceKey: String
 /** The stable key of a target shape: its name in lower camel case (cylinder, sphere), the one spelling the Shape row stores. */
 val TargetShape.choiceKey: String
 	get() = name.replaceFirstChar { first -> first.lowercaseChar() }
+
+/**
+ * The starting shape a stored key names, falling back to the current shape for a key none has.
+ *
+ * @param String key The starting shape's [ShapeStart.choiceKey].
+ * @return ShapeStart The starting shape.
+ */
+fun shapeStartOf(key: String): ShapeStart = ShapeStart.entries.firstOrNull { start -> start.choiceKey == key } ?: ShapeStart.CurrentShape
 
 /**
  * The cylinder axis a stored key names, falling back to Z (the head turn left and right) for a key no axis has.
@@ -63,18 +84,21 @@ fun targetShapeOf(key: String): TargetShape = TargetShape.entries.firstOrNull { 
 
 /**
  * What one To Shape lays down: the surface, the axis a cylinder runs along (a sphere reads none), how far the points go
- * toward the shape, from 0 (where they were) to 1 (fully on it), and how many degrees round the shape the sheet wraps.
+ * toward the shape, from 0 (where they start) to 1 (fully on it), how many degrees round the shape the sheet wraps, and
+ * the shape they start from.
  *
- * @property TargetShape  shape   The surface.
- * @property CylinderAxis axis    The axis a cylinder runs along.
- * @property Float        factor  How far toward the shape, 0 to 1.
- * @property Float        degrees How far round the shape the sheet wraps, 0 (flat) to 360 (all the way round).
+ * @property TargetShape  shape     The surface.
+ * @property CylinderAxis axis      The axis a cylinder runs along.
+ * @property Float        factor    How far toward the shape, 0 to 1.
+ * @property Float        degrees   How far round the shape the sheet wraps, 0 (flat) to 360 (all the way round).
+ * @property ShapeStart   startFrom The shape the points are bent from.
  */
 data class ToShapeSettings(
 	val shape: TargetShape,
 	val axis: CylinderAxis = CylinderAxis.Z,
 	val factor: Float = 1f,
 	val degrees: Float = TO_SHAPE_FULL_TURN_DEGREES,
+	val startFrom: ShapeStart = ShapeStart.CurrentShape,
 )
 
 /**

@@ -23,12 +23,14 @@ import org.umamo.edit.structure.RehomeParameterKeys
 import org.umamo.edit.structure.WarpCreationParameterKeys
 import org.umamo.edit.transform.CylinderAxis
 import org.umamo.edit.transform.RotationAxis
+import org.umamo.edit.transform.ShapeStart
 import org.umamo.edit.transform.ToShapeParameterKeys
 import org.umamo.edit.transform.TransformParameterKeys
 import org.umamo.edit.transform.choiceKey
 import org.umamo.edit.transform.cylinderAxisOf
 import org.umamo.edit.transform.depthSurfaceOf
 import org.umamo.edit.transform.rotationAxisOf
+import org.umamo.edit.transform.shapeStartOf
 import org.umamo.edit.transform.targetShapeOf
 import org.umamo.edit.weight.BindMethod
 import org.umamo.edit.weight.WeightParameterKeys
@@ -164,6 +166,8 @@ internal fun operatorParameterLabel(labelKey: String): String =
 		WeightParameterKeys.EXPAND -> stringResource(Res.string.weights_options_expand)
 
 		// To Shape's Axis and Factor reuse the existing Axis and Factor labels.
+		ToShapeParameterKeys.START_FROM -> stringResource(Res.string.to_shape_options_start_from)
+
 		ToShapeParameterKeys.SHAPE -> stringResource(Res.string.to_shape_options_shape)
 
 		ToShapeParameterKeys.AXIS -> stringResource(Res.string.transform_options_axis)
@@ -299,6 +303,7 @@ internal fun operatorParameterDescriptionRes(labelKey: String): StringResource? 
 		WeightParameterKeys.FACTOR -> Res.string.weights_options_factor_description
 		WeightParameterKeys.ITERATIONS -> Res.string.weights_options_iterations_description
 		WeightParameterKeys.EXPAND -> Res.string.weights_options_expand_description
+		ToShapeParameterKeys.START_FROM -> Res.string.to_shape_options_start_from_description
 		ToShapeParameterKeys.SHAPE -> Res.string.to_shape_options_shape_description
 		ToShapeParameterKeys.AXIS -> Res.string.to_shape_options_axis_description
 		ToShapeParameterKeys.DEGREES -> Res.string.to_shape_options_degrees_description
@@ -424,6 +429,16 @@ private fun choiceLabel(labelKey: String): String? {
 		return when (ExistingMesh.entries.firstOrNull { choice -> choice.choiceKey == key }) {
 			ExistingMesh.Keep -> stringResource(Res.string.paste_vertices_existing_keep)
 			ExistingMesh.Replace -> stringResource(Res.string.paste_vertices_existing_replace)
+			null -> null
+		}
+	}
+
+	if (labelKey.startsWith(ToShapeParameterKeys.START_FROM_CHOICE_PREFIX)) {
+		val key = labelKey.removePrefix(ToShapeParameterKeys.START_FROM_CHOICE_PREFIX)
+
+		return when (shapeStartOf(key).takeIf { start -> start.choiceKey == key }) {
+			ShapeStart.CurrentShape -> stringResource(Res.string.to_shape_start_from_current)
+			ShapeStart.DefaultForm -> stringResource(Res.string.menu_default_form)
 			null -> null
 		}
 	}

@@ -91,10 +91,6 @@ fun exportNoticeReasonPhrase(reason: ExportNoticeReason): ExportNoticePhrase =
 			ExportNoticePhrase(Res.string.export_reason_bone_envelopes_dropped, listOf(ExportNoticeArgument.Literal(reason.boneNames.joinToString())))
 		}
 
-		is ExportNoticeReason.DefaultFormsDropped -> {
-			ExportNoticePhrase(Res.string.export_reason_default_forms_dropped)
-		}
-
 		is ExportNoticeReason.LooseEdgesDropped -> {
 			ExportNoticePhrase(Res.string.export_reason_loose_edges_dropped, listOf(ExportNoticeArgument.Literal(reason.drawableNames.joinToString())))
 		}

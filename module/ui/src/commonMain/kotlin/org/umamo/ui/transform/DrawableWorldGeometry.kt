@@ -2,9 +2,9 @@ package org.umamo.ui.transform
 
 import org.umamo.edit.Pose
 import org.umamo.edit.mesh.MeshRestPositions
+import org.umamo.edit.mesh.isSameShape
 import org.umamo.render.eval.DrawableSpaceResolver
 import org.umamo.render.eval.ParentSpaceMapping
-import org.umamo.runtime.eval.isSameShape
 import org.umamo.runtime.model.DeformerFormOverrides
 import org.umamo.runtime.model.DrawableId
 import org.umamo.runtime.model.ElementOwner

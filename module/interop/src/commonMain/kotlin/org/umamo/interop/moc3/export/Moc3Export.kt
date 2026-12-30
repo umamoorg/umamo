@@ -8,14 +8,12 @@ import org.umamo.interop.ExportEntityCategory
 import org.umamo.interop.ExportNotice
 import org.umamo.interop.ExportNoticeReason
 import org.umamo.interop.ExportReport
-import org.umamo.interop.defaultFormsDroppedNotice
 import org.umamo.interop.looseEdgesDroppedNotice
 import org.umamo.interop.moc3.Moc3ExportOptions
 import org.umamo.interop.mocVersion
 import org.umamo.interop.skinning.LoweredSkins
 import org.umamo.interop.skinning.StoredChains
 import org.umamo.interop.skinning.lowerSkins
-import org.umamo.runtime.eval.defaultValueLookup
 import org.umamo.runtime.model.Drawable
 import org.umamo.runtime.model.DrawableId
 import org.umamo.runtime.model.PuppetModel
@@ -74,9 +72,7 @@ object Moc3Export {
 		lowered.notices(downgraded.puppet, partJoinsPieces = false, holdsLooseEdges = false).forEach(noticeSink::add)
 		val eligibility = resolveExportEligibility(lowered.puppet, options)
 		// MOC3 §5.7: a mesh is its triangles alone.
-		val writtenDrawables = writtenDrawablesOf(downgraded.puppet, lowered, eligibility)
-		looseEdgesDroppedNotice(writtenDrawables)?.let(noticeSink::add)
-		defaultFormsDroppedNotice(downgraded.puppet.deformers, writtenDrawables, puppet.defaultValueLookup())?.let(noticeSink::add)
+		looseEdgesDroppedNotice(writtenDrawablesOf(downgraded.puppet, lowered, eligibility))?.let(noticeSink::add)
 		// All producers read the stripped, lowered rig (identical to puppet when no strip/skin applies).
 		val writtenPuppet = withoutGlueOfUnwrittenSegments(lowered, eligibility)
 		val plan = Moc3IndexPlan.of(writtenPuppet, eligibility.drawables, eligibility.parts)

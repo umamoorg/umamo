@@ -297,7 +297,6 @@
 	<string name="export_reason_drawable_has_no_mesh">A drawable with no mesh cannot be written.</string>
 	<string name="export_reason_lattice_depth_flattened">The warp lattices of %1$s have Y depth editing data.  This file format does not handle Y depth so it is not exported.  The deformer(s) will still warp in 2D space.</string>
 	<string name="export_reason_bone_envelopes_dropped">This file format cannot store bone envelopes, so the ones set on %1$s were left out.  Weights that were already bound are not affected.</string>
-	<string name="export_reason_default_forms_dropped">This file format cannot store the default forms that the editor does.</string>
 	<string name="export_reason_loose_edges_dropped">This file format cannot store loose edges, so the ones in %1$s were left out.  Their vertices are still written.</string>
 	<string name="export_reason_skin_edges_dropped">An edge of %1$s belongs to no face and joins vertices that are weighted to different bones.  This file format holds those vertices in separate meshes, so the edge was left out.</string>
 	<string name="export_reason_skin_weights_reduced">This file format cannot store the bone weights of %1$s exactly.  The smallest weights were left out so the mesh could be written, and the drawable(s) may move slightly differently when the file is opened again.</string>
@@ -1464,6 +1463,8 @@
 	<string name="weights_options_gain">Gain</string>
 	<string name="weights_options_iterations">Iterations</string>
 	<string name="weights_options_expand">Expand</string>
+	<string name="to_shape_options_start_from">Start From</string>
+	<string name="to_shape_start_from_current">Current Shape</string>
 	<string name="to_shape_options_shape">Shape</string>
 	<string name="to_shape_options_degrees">Degrees</string>
 	<string name="lattice_options_rows">Rows</string>
@@ -1642,10 +1643,11 @@
 	<string name="weights_options_factor_description">How strongly each weight blends toward the average weight of neighboring vertices.</string>
 	<string name="weights_options_iterations_description">The number of smoothing passes to run.</string>
 	<string name="weights_options_expand_description">Biases smoothing to expand the weighted area when positive or shrink it when negative.</string>
+	<string name="to_shape_options_start_from_description">Select the starting shape basis, either the default form or the current shape.</string>
 	<string name="to_shape_options_shape_description">The surface the selected points wrap onto, seen from the front.</string>
 	<string name="to_shape_options_axis_description">The axis the cylinder runs along.  The sphere does not use it.</string>
 	<string name="to_shape_options_degrees_description">How far round the shape the selection wraps: 180 covers the front half, 360 goes all the way round, and 0 leaves it flat.</string>
-	<string name="to_shape_options_factor_description">How far the points move toward the shape, from where they were (0) to fully on it (1).</string>
+	<string name="to_shape_options_factor_description">How far the points move toward the shape, from where they start (0) to fully on it (1).</string>
 	<string name="lattice_options_rows_description">The lattice's new cell count from top to bottom.</string>
 	<string name="create_warp_options_rows_description">How many cells the new warp has from top to bottom.</string>
 	<string name="create_warp_options_columns_description">How many cells the new warp has from left to right.</string>

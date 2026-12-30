@@ -9,11 +9,31 @@ import org.umamo.runtime.model.DrawableId
 import org.umamo.runtime.model.PuppetModel
 import org.umamo.runtime.model.WarpLatticeForm
 import org.umamo.runtime.model.latticeLayout
+import kotlin.math.abs
 
 /*
  * Giving meshes and warps a new default form.  Reading the shape a pose shows needs the evaluator, which :edit cannot
  * see, so the caller reads it and this records it.
  */
+
+/** The share of a shape's largest coordinate under which two shapes are one, since a blend of keys rounds. */
+private const val SAME_SHAPE_TOLERANCE = 1e-5f
+
+/**
+ * Whether two shapes agree to within what evaluating one of them rounds by: how a default form is told from the
+ * shape an object already has.
+ *
+ * @param FloatArray stored    One shape's components.
+ * @param FloatArray shown     The other's.
+ * @param Float      tolerance How far a component may be off; by default a share of [stored]'s largest one.
+ * @return Boolean True when both hold as many components and every one agrees.
+ */
+fun isSameShape(
+	stored: FloatArray,
+	shown: FloatArray,
+	tolerance: Float = (stored.maxOfOrNull { value -> abs(value) } ?: 0f) * SAME_SHAPE_TOLERANCE,
+): Boolean =
+	stored.size == shown.size && stored.indices.all { componentIndex -> abs(stored[componentIndex] - shown[componentIndex]) <= tolerance }
 
 /**
  * Replaces the default forms of the named meshes and warps, moving nothing that is drawn.  A form of the wrong size, or

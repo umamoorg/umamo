@@ -10,11 +10,11 @@ import org.umamo.edit.editTopologyOf
 import org.umamo.edit.mesh.MeshRestPositions
 import org.umamo.edit.mesh.commitDefaultForms
 import org.umamo.edit.mesh.commitMeshPositions
+import org.umamo.edit.mesh.isSameShape
 import org.umamo.edit.selectsObjects
 import org.umamo.render.eval.WarpLattice
 import org.umamo.render.eval.drawableLocalPosed
 import org.umamo.runtime.eval.gridLatticeAt
-import org.umamo.runtime.eval.isSameShape
 import org.umamo.runtime.eval.poseValueLookup
 import org.umamo.runtime.model.Deformer
 import org.umamo.runtime.model.DeformerId
@@ -188,26 +188,36 @@ private fun EditorSession.resetMeshes(covered: List<CoveredVertices>): Boolean {
  */
 private fun EditorSession.resetLattices(covered: List<CoveredVertices>, stage: ElementEditStage): Boolean {
 	val current = model.value
-	val pointsByLattice = covered.mapNotNull { owner -> (owner.geometry as? LatticeWorldGeometry)?.let { geometry -> geometry to owner.indices } }
 	val landing =
 		when (stage) {
 			ElementEditStage.Rest -> {
-				val pointsByWarp = pointsByLattice.associate { (geometry, points) -> geometry.deformerId to points }
+				val pointsByWarp = covered.mapNotNull { owner -> (owner.geometry as? LatticeWorldGeometry)?.let { geometry -> geometry.deformerId to owner.indices } }.toMap()
 				LatticeLanding.Reshape(pointsByWarp.keys.toList(), latticeResetOf(current, pointsByWarp))
 			}
 
-			// The default form is stored in the space the pending one is held in, so nothing is inverted and no float changes.
 			is ElementEditStage.Posed -> {
-				LatticeLanding.Posed(
-					pointsByLattice.mapNotNull { (geometry, points) ->
-						(current.deformerById[geometry.deformerId] as? Deformer.Warp)?.latticeBackAtDefault(geometry.lattice, points)?.let { form -> geometry.deformerId to form }
-					}.toMap(),
-				)
+				LatticeLanding.Posed(latticesBackAtDefault(current, covered))
 			}
 		}
 
 	return commitLatticeLanding(landing, ElementEditKind.ResetToDefault)
 }
+
+/**
+ * The lattices shown with their covered points at their default form, as Pose mode holds them pending.  The default
+ * form is stored in the space the pending one is held in, so nothing is inverted and no float changes.
+ *
+ * @param PuppetModel           model   The model.
+ * @param List<CoveredVertices> covered The covered points, as captured at the pose.
+ * @return Map<DeformerId, WarpLatticeForm> The lattice of each warp that has a covered point away from its default form.
+ */
+internal fun latticesBackAtDefault(model: PuppetModel, covered: List<CoveredVertices>): Map<DeformerId, WarpLatticeForm> =
+	covered.mapNotNull { owner ->
+		val geometry = owner.geometry as? LatticeWorldGeometry ?: return@mapNotNull null
+		val warp = model.deformerById[geometry.deformerId] as? Deformer.Warp
+
+		warp?.latticeBackAtDefault(geometry.lattice, owner.indices)?.let { form -> geometry.deformerId to form }
+	}.toMap()
 
 /**
  * Reshapes the lattices of [pointsByWarp] at rest so those points lie at their default form, every keyed motion and
