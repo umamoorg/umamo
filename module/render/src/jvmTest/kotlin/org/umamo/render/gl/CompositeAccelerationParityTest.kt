@@ -15,13 +15,8 @@ import kotlin.test.Test
 import kotlin.test.assertTrue
 
 /**
- * The whole-model correctness gate for the composite acceleration: renders a real corpus model
- * (Model A, 24 isolated groups + extended-blend drawables) through the OPTIMIZED path and again
- * with the acceleration disabled (plain full-viewport composites), and asserts the two images are
- * pixel-identical within one composite's rounding.  The optimizations are only ever meant to save
- * work, never change a pixel - so an undersized bounds scissor (which once clipped the head-top and
- * arm tips) shows up here as a large channel diff instead of a silent visual regression.  Corpus- +
- * GL-gated: skips without Model A or a context.
+ * Verifies that composite flatten and bounds-scissor optimizations match the plain full-viewport
+ * composite path on Model A within 8-bit rounding tolerance.  Skips without Model A or a GL context.
  */
 class CompositeAccelerationParityTest {
 	private val viewportWidth = 768
@@ -46,9 +41,7 @@ class CompositeAccelerationParityTest {
 
 		requireHeadlessGl("[composite-accel-parity]")
 		val puppet = restMeshesToCanvasSpace(Moc3Import.fromMocDocument(Moc3.read(mocFile.readBytes()), null))
-		// The plain full-viewport composite path is the reference (the pre-optimization behavior the
-		// oracle + composite suites already pin).  Each optimization is asserted against it alone and
-		// combined, so a failure names which one diverged.
+		// Compare each optimization alone and combined against the plain full-viewport reference.
 		val reference = renderImage(puppet, flatten = false, scissor = false)
 		assertMatches(reference, renderImage(puppet, flatten = true, scissor = false), "identity flatten")
 		assertMatches(reference, renderImage(puppet, flatten = false, scissor = true), "bounds scissor")
@@ -71,9 +64,7 @@ class CompositeAccelerationParityTest {
 				maxDiff = diff
 			}
 
-			// Report every over-tolerance channel INCLUDING alpha (channel 3): the pass/fail check below
-			// is over all four channels, so excluding alpha here would let an alpha-only divergence fail
-			// the test while printing an empty, misleading diagnostic.
+			// Include alpha (channel 3) in diagnostics to match the four-channel check below.
 			if (diff > channelTolerance) {
 				differingSamples++
 				val pixel = index / 4

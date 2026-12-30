@@ -5,37 +5,30 @@ import org.umamo.render.GridColors
 import org.umamo.render.glsl.MAX_BLEND_CORNERS
 import org.umamo.render.glsl.MAX_CORNERS
 
-// The per-draw and per-pass shader inputs, as structs rather than named scalars.
-//
-// The renderer names no uniform.  Each backend hand-writes one marshaller per struct: the GL family caches
-// the locations once at pipeline creation and issues glUniform*; a Metal backend would write a mirroring
-// MSL struct and setVertexBytes it.  Deliberately NOT reflection-driven - kotlin-reflect does not exist on
-// Kotlin/Native - and deliberately not a writeTo(sink), which would force this shared code to commit to a
-// memory layout when std140 and MSL alignment disagree. commonMain supplies VALUES; layout is the
-// backend's.  That split is the cleanest line in the design.
+// Per-draw and per-pass shader inputs as plain structs.  Each backend marshals these into its own
+// layout (GL uniforms, MSL structs), avoiding reflection (unavailable on Kotlin/Native) and keeping
+// commonMain independent of std140/MSL alignment rules.
 
 /** The camera's world→NDC affine: `ndc = world * (scaleX, scaleY) + (offsetX, offsetY)`. */
 public data class WorldToNdc(val scaleX: Float, val scaleY: Float, val offsetX: Float, val offsetY: Float)
 
 /**
- * One drawable's per-pose deform inputs: the active morph corners and the baked parent transform.
+ * One drawable's per-pose deform inputs: active morph corners and baked parent transform.
  *
- * MUTABLE AND REUSED.  The renderer refills one instance per draw rather than allocating ~60 of these a
- * frame.  A device implementation MUST therefore marshal every field before returning and MUST NOT retain
- * the instance.  Both `glUniform*` and Metal's `setVertexBytes` copy, so both can honor that; a backend
- * that wanted to record and replay a command buffer could not, and would need its own copy.
- *
- * Getting this wrong renders garbage that looks exactly like a driver bug, which is why it is stated here
- * rather than left to be discovered.
+ * Mutable and reused across draws: backends must marshal every field synchronously and never retain
+ * the instance.
  *
  * @property Int        cornerCount  Active corners, 0..MAX_CORNERS.
  * @property IntArray   cornerCell   Each active corner's keyform cell linear index; length MAX_CORNERS.
  * @property FloatArray cornerWeight Each active corner's blend weight; length MAX_CORNERS.
+ * @property Int        blendCount   Active blend-shape corners, 0..MAX_BLEND_CORNERS.
+ * @property IntArray   blendCell    Each active blend-shape corner's delta column index; length MAX_BLEND_CORNERS.
+ * @property FloatArray blendWeight  Each active blend-shape corner's weight; length MAX_BLEND_CORNERS.
  * @property Int        parentType   0 = direct, 1 = rotation, 2 = warp.
- * @property FloatArray rotation     The rotation affine (c12,c13,c14,c15,ox,oy); read when parentType==1.
- * @property Int        warpColumns  Warp lattice columns;  read when parentType==2.
- * @property Int        warpRows     Warp lattice rows;     read when parentType==2.
- * @property Boolean    warpBilinear Bilinear vs triangle blend; read when parentType==2.
+ * @property FloatArray rotation     Rotation affine (c12, c13, c14, c15, ox, oy); read when parentType == 1.
+ * @property Int        warpColumns  Warp lattice columns; read when parentType == 2.
+ * @property Int        warpRows     Warp lattice rows; read when parentType == 2.
+ * @property Boolean    warpBilinear Bilinear vs triangle blend; read when parentType == 2.
  */
 public class DeformUniforms {
 	var cornerCount: Int = 0
@@ -110,17 +103,14 @@ public class FragmentUniforms {
 	var drawOrder: Int = 0
 	var orderOpacity: Float = 1f
 
-	// Six floats reused in place, like every other value here - see the class contract.  Identity, NOT
-	// zeroes: a zeroed affine collapses every coordinate onto one texel.
+	// Reused in place like other fields.  Identity, not zeroes, which would collapse UVs to one texel.
 	val uvAffine: FloatArray = floatArrayOf(1f, 0f, 0f, 0f, 1f, 0f)
 }
 
 /**
- * The textures one draw samples.  Null means the draw does not use that slot.
+ * Textures sampled by a single draw.  Null means the slot is unused.
  *
- * Mutable and reused per draw on the same contract as [DeformUniforms] - the renderer refills one instance
- * rather than allocating a bundle per drawable per frame; the device must read the fields before returning
- * and must not retain the instance (binding a texture reads its handle synchronously, so both backends can).
+ * Mutable and reused per draw under the same contract as [DeformUniforms].
  *
  * @property GpuTexture? atlas             The art texture the draw samples - the packed atlas page, or the
  *   drawable's source artwork when the puppet displays from that - or null to draw the flat color.
@@ -228,25 +218,18 @@ public data class AxisLineUniforms(
 )
 
 /**
- * One mesh-overlay draw's inputs.  MUTABLE AND REUSED on the [DeformUniforms] contract: the backend
- * marshals every field at the draw and retains nothing.
+ * Inputs for one mesh-overlay draw.  Mutable and reused under the [DeformUniforms] contract.
  *
- * The camera comes from [RenderPassEncoder.setCamera]; the viewport here is the PASS viewport in
- * framebuffer pixels (not the side-target capacity the screen-texture size names), since the lines and
- * dots are expanded in pixels.  The size is the line half-width or the dot radius, with the render scale
- * already applied.  The colors are STRAIGHT RGBA; the shader premultiplies.  An active draw paints ONE
- * primitive, the one at the active indices (a vertex dot uses A, an edge A and B, a face dot all three),
- * in the active color, ignoring the instance buffers.  The face fill has no active draw.  An edge draw
- * with a cull order at or above zero reads the frame's draw-order texture and leaves out every fragment
- * under a drawable drawn in front of its own; -1 culls nothing, the other domains never read it.  A batched primitive
- * whose flag carries the back-facing bit draws at its color's alpha times the back alpha; 1 draws it as the others.
+ * The camera comes from [RenderPassEncoder.setCamera]; `viewportWidth` and `viewportHeight` are the
+ * pass viewport in framebuffer pixels.  `sizePx` is the line half-width or dot radius (render scale
+ * applied).  Colors are straight RGBA; the shader premultiplies.  An active draw paints one
+ * primitive at `activeIndexA` (vertex dot), `activeIndexA`/`B` (edge), or `activeIndexA`/`B`/`C`
+ * (face dot), ignoring instance buffers.  `cullOrder >= 0` culls edge fragments behind closer
+ * drawables via the draw-order texture (`-1` disables culling).  `backAlpha` scales alpha for
+ * back-facing primitives; `warningDraw` draws only flagged warning primitives in `idleColor`;
+ * `holeRadiusPx > 0` draws dot rings.
  *
- * Three belong to the weight fill: its alpha, the color a marked vertex of weight 0 draws in, and the weight at or
- * under which a vertex is marked, so a value under every weight marks none.
- *
- * A warning draw paints the batched faces or dots whose flag carries the warning bit, each in the idle color whatever
- * its role, and leaves out the rest.  A dot draw with a hole radius above 0 paints rings: nothing nearer the center than
- * the hole's radius, up to the size.
+ * `weightOpacity`, `zeroWeightColor`, and `zeroWeightCeiling` configure the weight fill.
  */
 public class OverlayDrawUniforms {
 	var baseOffset: Int = 0

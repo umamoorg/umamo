@@ -4,39 +4,25 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
 
 /*
- * The flat, explicit color palette for the custom design system - every role is a value we set, not a tone
- * derived from a seed.  A dense, Blender-ish dark scheme (flat greys + the brand purple accent) with a
- * deliberately designed light scheme; re-tinting is local to this file.  Kit widgets and migrated panels
- * read these via [LocalUmamoColors].
+ * Explicit flat color palette for the editor design system (dark and light schemes).
  *
- * The light scheme is a system, not an inversion of the dark values:
- *  - The surface ladder keeps the dark scheme's elevation sign (raised surfaces are lighter in both
- *    themes): window backdrop < tab < row stripe < panel < header < control fill.
- *  - One deliberate flip: transient hover washes go darker in light mode, because a lighter-than-near-white
- *    hover is imperceptible.  Dark keeps its brighten-on-hover values.
- *  - The accent deepens in light mode so white on-accent text and accent-as-text stay legible.
- *  - Selection decouples from the accent in light mode: a soft lavender row tint with deep plum marks, so
- *    selected rows read as selection rather than as primary buttons.
+ * The light scheme keeps the dark scheme's elevation order (raised surfaces are lighter:
+ * window backdrop < tab < row stripe < panel < header < control fill), darkens transient hover
+ * washes so they stay visible against light surfaces, deepens the accent for text legibility,
+ * and separates selection (lavender wash) from the accent fill.
  */
 
-// Alpha-carrying tokens below derive via .copy(alpha = ...) on these bases, never re-baked hex: values
-// like 0.7f have no exact 8-bit representation, and the derivation keeps the rendered floats bit-identical
-// to what the call sites historically computed inline.
+// Derive alpha variants via .copy(alpha = ...) from these bases rather than baked hex literals.
 private val brandPurple = Color(0xFFBF86D7)
 private val brandYellow = Color(0xFFFCDD83)
 
-// Blender's keyframe colors, identical in both schemes on purpose - they are learned signals, and a
-// per-scheme variant would make the light theme's "orange" mean something a user has to relearn.  Shared as
-// one constant, alpha included, so a per-scheme background tint could not drift them apart through the back
-// door.
+// Keyframe state colors are identical in both schemes so learned signals stay consistent.
 private val keyframeOnKey = Color(0xFFD1B727)
 private val keyframeBetween = Color(0xFF5FC729)
 private val keyframeModified = Color(0xFFDF8431)
 private const val KEYED_BACKGROUND_ALPHA = 0.22f
 
-// The traffic-light signals (good / caution / bad), identical in both schemes for the same reason as the
-// keyframe colors.  Deliberately not the keyframe trio: keyedBetween is a keyframe state, not a health
-// report, and one color must not carry two meanings across panels.
+// Status signal colors (good / caution / bad), distinct from the keyframe colors and shared across schemes.
 private val signalGreen = Color(0xFF58B65C)
 private val signalAmber = Color(0xFFD9A62B)
 private val signalRed = Color(0xFFE05252)

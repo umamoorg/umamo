@@ -120,8 +120,7 @@ class SelectionOpsTest {
 		assertFalse(drawableC in selection)
 	}
 
-	// A small model for the object Select All / Invert domain: one selectable part, one selectable deformer,
-	// one selectable drawable, and one LOCKED drawable that must be excluded.
+	// One selectable part, deformer, and drawable, plus one locked drawable that must be excluded.
 	private fun model(): PuppetModel =
 		PuppetModel(
 			parameters = emptyList(),

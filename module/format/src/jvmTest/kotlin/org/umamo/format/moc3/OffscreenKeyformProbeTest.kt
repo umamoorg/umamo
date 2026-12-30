@@ -11,25 +11,21 @@ import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 /**
- * Verifies the v6 offscreen keyform layout on the Model A corpus sample (the only offscreen-carrying
- * model).  Confirmed structure (see MOC3.md §5.6):
+ * Verifies the v6 offscreen keyform layout on the Model A corpus sample (see MOC3.md §5.6):
  *
- *  - An offscreen's keyforms ride its OWNER PART's keyform grid - there is no offscreen
- *    keyform-binding section; Σ owner-part grid sizes == CountInfo 36.
- *  - Section 161 (OFFSCREEN_OPACITY) holds one row per offscreen keyform, offscreen order.
- *  - The shared color tables (108-113) are PREFIXED by those same keyform rows; sections 162/163
+ *  - An offscreen's keyforms ride its owner part's keyform grid; there is no offscreen
+ *    keyform-binding section, and Σ owner-part grid sizes == CountInfo 36.
+ *  - Section 161 (OFFSCREEN_OPACITY) holds one row per offscreen keyform, in offscreen order.
+ *  - The shared color tables (108-113) are prefixed by those same keyform rows; sections 162/163
  *    map keyform → color row and read as identity.
  *  - Section 158 (OFFSCREEN_MASK_BASE) is the cumulative scan of 159 (OFFSCREEN_MASK_COUNT),
- *    offset from the START of MASK_INDEX_DATA (80): the offscreen mask indices are the block's
- *    PREFIX and the drawables' masks follow.  (Originally misread as a suffix after the drawables'
- *    masks - refuted against the CMO3 clip lists and the runtime's s158 addressing: Model A's
- *    pupil offscreens clip the Whites masks, which live at block offsets 0-3.)
+ *    offset from the start of MASK_INDEX_DATA (80): offscreen mask indices form the block's
+ *    prefix, and drawables' masks follow.
  *  - Section 152 (OFFSCREEN_BY_PART) is the inverse of 155 (OFFSCREEN_OWNER_PART).
  *
- * Refuted along the way: 158 is NOT a shared-binding index (Σ gridSize over its values far
- * exceeds CountInfo 36).  Section 154 is the per-offscreen runtime slot, all-zero on disk and only
- * sized on write (UnmodeledSectionIdentityProbeTest).  Section 160 maps each part keyform to the
- * offscreen keyform row it drives; `MocLoweringTest` holds it byte-exact.
+ * Section 154 is the per-offscreen runtime slot (all-zero on disk, sized on write).  Section 160
+ * maps each part keyform to the offscreen keyform row it drives; `MocLoweringTest` holds it
+ * byte-exact.
  */
 class OffscreenKeyformProbeTest {
 	private val samplesDir: File? = System.getProperty("moc3.samples")?.let(::File)?.takeIf { it.isDirectory }
@@ -88,8 +84,8 @@ class OffscreenKeyformProbeTest {
 			)
 		}
 
-		// Section 158 is the cumulative scan of 159, offset from the block start (the offscreen
-		// masks are the PREFIX of MASK_INDEX_DATA; the drawables' masks follow).
+		// Section 158 is the cumulative scan of 159, offset from the block start (offscreen
+		// masks prefix MASK_INDEX_DATA; drawables' masks follow).
 		val maskBase = sections.intArray(Section.OFFSCREEN_MASK_BASE)
 		val maskCounts = sections.intArray(Section.OFFSCREEN_MASK_COUNT)
 		var runningMaskBase = 0

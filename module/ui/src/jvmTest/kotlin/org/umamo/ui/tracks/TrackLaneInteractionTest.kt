@@ -29,11 +29,7 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 /**
- * The lane's tap-versus-drag resolution, driven with real pointer input against a real composition.
- *
- * These paths are not reachable from a pure-function test: the lane decides between a click and a drag by
- * reading one raw pointer stream, and every interaction bug reported against the keyform sheet so far has
- * been in that decision or in the state it writes to - never in the pure projection the unit tests cover.
+ * Verifies lane tap-versus-drag resolution using pointer input against a real composition.
  */
 class TrackLaneInteractionTest {
 	/** A sheet 400px wide over a -30..30 domain with marks at both ends and the middle. */
@@ -57,13 +53,9 @@ class TrackLaneInteractionTest {
 		)
 
 	/**
-	 * A scrub survives its own side effects changing the marks underneath it.
-	 *
-	 * Pressing empty track drops the key selection, and a selection change rebuilds every mark (the flag
-	 * lives on the mark).  While the lane's gesture was KEYED on the marks, that press tore its own handler
-	 * down mid-stroke: the drag froze at the press point and the release never arrived, so the scrub was
-	 * never committed.  This drives exactly that shape - the scrub callback mutates state the marks are
-	 * built from - and asserts the stroke still finishes.
+	 * Regression: a scrub survives its callback mutating state that rebuilds the marks.
+	 * Previously, keying the gesture on the marks tore down the handler mid-stroke when pressing empty
+	 * track cleared the key selection, freezing the drag and dropping the release.
 	 */
 	@OptIn(ExperimentalTestApi::class)
 	@Test
@@ -124,7 +116,7 @@ class TrackLaneInteractionTest {
 			assertNotNull(scrubEndedAt, "and the release must still commit the scrub")
 		}
 
-	/** A press-and-release on a mark reports it as a CLICK, not as a zero-length drag. */
+	/** A press-and-release on a mark reports a click, not a zero-length drag. */
 	@OptIn(ExperimentalTestApi::class)
 	@Test
 	fun pressingAMarkReportsAClick() =
@@ -161,11 +153,7 @@ class TrackLaneInteractionTest {
 		}
 
 	/**
-	 * A click reports whether SHIFT was held, on a mark and on empty track alike.
-	 *
-	 * The lane decides nothing about what additive means - only the owner holds a selection - so all that
-	 * has to hold here is that the modifier survives the trip.  It is sampled at the PRESS, so a Shift
-	 * released before the button comes up still reads as an extend.
+	 * Clicks on marks and empty track report whether Shift was held at press time.
 	 */
 	@OptIn(ExperimentalTestApi::class)
 	@Test
@@ -205,8 +193,7 @@ class TrackLaneInteractionTest {
 			waitForIdle()
 			assertEquals(listOf(false, true), markAdditive, "a Shift+click is")
 
-			// And the same on empty track, which is what lets a Shift+click that MISSES a mark decline to
-			// wipe the selection the user was building.
+			// Shift+click on empty track also carries additive=true so a miss does not clear selection.
 			onNodeWithTag("sheet").performKeyInput { keyDown(Key.ShiftLeft) }
 			onNodeWithTag("sheet").performMouseInput {
 				moveTo(Offset(labelColumnEdge() + 20f, childRowCenterY()))
@@ -323,7 +310,7 @@ class TrackLaneInteractionTest {
 			assertEquals(0f, assertNotNull(clicked).position, "the press clicks the mark under it")
 		}
 
-	/** A secondary click over a mark resolves to THAT mark, so the menu can offer to remove it. */
+	/** A secondary click over a mark resolves to that mark. */
 	@OptIn(ExperimentalTestApi::class)
 	@Test
 	fun rightClickingAMarkResolvesToIt() =
@@ -463,7 +450,7 @@ class TrackLaneInteractionTest {
 				}
 			}
 			onNodeWithTag("sheet").performMouseInput {
-				// Grab the LAST mark (at 30, hard against the right edge) and haul it further right.
+				// Grab the last mark (at 30, on the right edge) and drag further right.
 				val rowY = childRowCenterY()
 				moveTo(Offset(width - 6f, rowY))
 				press()
@@ -511,12 +498,7 @@ class TrackLaneInteractionTest {
 			assertEquals(scrubbed.last(), assertNotNull(committedAt), "the commit lands where the drag ended")
 		}
 
-	/**
-	 * A COLLAPSED group's summary mark is draggable, and reports its SUMMARY ordinal.
-	 *
-	 * That ordinal is the name its owner maps back to every child key stacked at that value, so one drag
-	 * moves the whole stack instead of guessing at which channel was meant.
-	 */
+	/** A collapsed group's summary mark is draggable and reports its summary ordinal. */
 	@OptIn(ExperimentalTestApi::class)
 	@Test
 	fun summaryMarksAreDraggable() =
@@ -530,7 +512,7 @@ class TrackLaneInteractionTest {
 						axis = axis,
 						playhead = null,
 						modifier = Modifier.fillMaxSize(),
-						// COLLAPSED, so the group row draws its subtree's summary marks.
+						// Collapsed so the group row renders its subtree summary marks.
 						expandedKeys = emptySet(),
 						onMarkDragEnd = { _, mark, released ->
 							draggedMark = mark
@@ -589,12 +571,7 @@ class TrackLaneInteractionTest {
 			assertTrue(assertNotNull(committedAt) in -30f..30f, "the commit is in range too")
 		}
 
-	/**
-	 * Hover reports WHERE on the lane the pointer is, and which mark it is on, live as it moves.
-	 *
-	 * This is what `I` / `Alt+I` aim with over a track: pointing at a spot is a statement about which
-	 * spot, so a row-level "the pointer is somewhere on this row" would not be enough to act on.
-	 */
+	/** Hover reports the lane position and hovered mark as the pointer moves. */
 	@OptIn(ExperimentalTestApi::class)
 	@Test
 	fun hoverReportsThePositionAndMarkUnderThePointer() =

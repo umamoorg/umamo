@@ -8,30 +8,28 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 
 /**
- * Android actual: a no-op.  Touch scrolling has its own overscroll affordance and Foundation's draggable
- * VerticalScrollbar is desktop-only, so there is no scrollbar to draw here - the overlay stays callable
- * from shared UI without pulling a desktop API onto Android.
+ * No-op on Android; touch scrolling uses overscroll indicators and Foundation's draggable
+ * scrollbar is desktop-only.
  *
- * @param ScrollState scrollState Unused on Android; present to match the shared signature.
+ * @param ScrollState scrollState Unused on Android.
  */
 @Composable
 actual fun BoxScope.VerticalScrollbarOverlay(scrollState: ScrollState) {
 }
 
 /**
- * Android actual: no room, since no scrollbar is drawn.
+ * Returns `0.dp` on Android since no scrollbar is drawn.
  *
- * @param ScrollState scrollState Unused on Android; present to match the shared signature.
+ * @param ScrollState scrollState Unused on Android.
  * @return Dp Always 0.
  */
 @Composable
 actual fun scrollbarGutter(scrollState: ScrollState): Dp = 0.dp
 
 /**
- * Android actual: a no-op, for the same reason as the [ScrollState] overload (touch scrolling needs no
- * desktop-style draggable bar).
+ * No-op on Android; see the [ScrollState] overload.
  *
- * @param LazyListState listState Unused on Android; present to match the shared signature.
+ * @param LazyListState listState Unused on Android.
  */
 @Composable
 actual fun BoxScope.VerticalScrollbarOverlay(listState: LazyListState) {

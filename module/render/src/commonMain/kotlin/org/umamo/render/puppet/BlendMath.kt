@@ -7,32 +7,24 @@ import kotlin.math.min
 import kotlin.math.sqrt
 
 /*
- * The layer-composite reference math - the single spec the composite fragment shader
- * (glsl/CompositeShaders.kt) and the analytic GL tests both follow.  Sources are the PUBLIC
- * standard formulas only: W3C Compositing and Blending Level 1 for the separable and
- * non-separable (Hue/Color) blend functions, Porter-Duff for Over/Atop and a DST-flavored Out
- * (the source erases the destination and contributes no color), the X Render extension's
- * conjoint/disjoint over variants, and KHR_blend_equation_advanced's p0 overlap weights for how
- * much of the source takes the blended color.  Cubism's own `_TSL`/`_R2` math is NOT derived
- * from the official SDK - the standard-formula reading has been checked against the official
- * editor's rendering of Model A's authored combinations (NORMAL / MULTIPLY_R2 composites; HSL_COLOR /
- * ADD_R2 (Glow) / HARDLIGHT / MULTIPLY_R2 drawable blends; OVER / ATOP / OUT / DISJOINT alphas).
- * OUT in particular was confirmed DST-flavored: the SRC-out reading rendered Model A's hologram
- * cutouts as destination-erasing silhouettes instead of cutting the effect to the body shape.
- * Combinations the corpus does not yet exercise with real art (the remaining `_TSL` variants,
- * Conjoint) are unconfirmed against the editor.
+ * Reference layer-composite math shared by the composite fragment shader (glsl/CompositeShaders.kt)
+ * and the analytic GL tests.  Derived from public standards: W3C Compositing and Blending Level 1
+ * for separable and non-separable (Hue/Color) blends, Porter-Duff for Over/Atop and DST-out (the
+ * source erases the destination and contributes no color), X Render for conjoint/disjoint over, and
+ * KHR_blend_equation_advanced overlap weights (p0).  Checked against the official Cubism Editor on
+ * Model A's authored modes (Normal/Multiply composites; Color/AdditiveGlow/HardLight/Multiply
+ * drawables; Over/Atop/Out/Disjoint alphas, confirming Out is DST-out).  Combinations not yet
+ * exercised by real corpus art (remaining _TSL variants and Conjoint) are unconfirmed.
  *
- * Everything operates on PREMULTIPLIED RGBA (the renderer's framebuffer convention).  The fixed-function
- * premultiplied path replicates the equations of GlFrameEncoder.applyBlend EXACTLY (pinned by a
- * shader==fixed-function GL test) and is taken by legacy Normal under Over alpha, plus
- * AdditivePremultiplied / MultiplyPremultiplied under ANY alpha mode - the "(Before 5.3)" Add and
- * Multiply ignore the Alpha blend setting per the Cubism editor.  Every other combination takes the
- * generic unpremultiply -> blend -> Porter-Duff path.
+ * Operates on premultiplied RGBA.  Legacy Normal under Over, and the pre-5.3 AdditivePremultiplied
+ * / MultiplyPremultiplied modes under any alpha mode, take the fixed-function path matching
+ * GlFrameEncoder.applyBlend; all other combinations use the unpremultiply -> blend -> Porter-Duff
+ * path.
  */
 
 /**
- * The composite shader's colorMode int for a blend mode - the MOC3 packed encoding's color half
- * (editor-dropdown order, legacy first; MUST agree with BlendModeMapping.colorBlendOfPacked).
+ * Returns the composite shader's colorMode uniform for a blend mode, matching the MOC3 packed
+ * encoding's color half (must agree with BlendModeMapping.colorBlendOfPacked).
  *
  * @param BlendMode blendMode The color blend mode.
  * @return Int The shader's colorMode uniform value (0-17).
@@ -60,8 +52,8 @@ public fun packedColorModeOf(blendMode: BlendMode): Int =
 	}
 
 /**
- * The composite shader's alphaMode int for an alpha blend mode - the MOC3 packed encoding's alpha
- * half (dropdown order; MUST agree with BlendModeMapping.alphaBlendOfPacked).
+ * Returns the composite shader's alphaMode uniform for an alpha blend mode, matching the MOC3 packed
+ * encoding's alpha half (must agree with BlendModeMapping.alphaBlendOfPacked).
  *
  * @param AlphaBlendMode alphaBlendMode The alpha blend mode.
  * @return Int The shader's alphaMode uniform value (0-4).
@@ -94,8 +86,8 @@ public fun compositeReference(
 	val sourceAlpha = srcPremul[3]
 	val destinationAlpha = dstPremul[3]
 
-	// Fixed-function premultiplied path: legacy Normal under Over, and the "(Before 5.3)" Add/Multiply
-	// under ANY alpha (they ignore the Alpha blend setting).  Everything else goes through the generic path.
+	// Fixed-function premultiplied path for legacy Normal under Over, and pre-5.3 Add/Multiply under
+	// any alpha mode (they ignore the alpha blend setting).
 	if ((alphaBlendMode == AlphaBlendMode.Over && blendMode.isLegacy) || blendMode.ignoresAlphaBlend) {
 		val out =
 			when (blendMode) {
@@ -133,12 +125,8 @@ public fun compositeReference(
 		return FloatArray(4) { channelIndex -> out[channelIndex].coerceIn(0f, 1f) }
 	}
 
-	// Generic path: unpremultiply, blend, then weight the blended color by the overlap fraction
-	// w = p0/as, where p0 is the KHR advanced-blend overlap weight for the alpha mode's coverage
-	// model: as*ab uncorrelated (Over/Atop/Out), min(as, ab) conjoint (maximal overlap), and
-	// max(as + ab - 1, 0) disjoint (minimal overlap).  The uncorrelated case reduces to the W3C
-	// backdrop-alpha weighting (w = ab).  Then the alpha mode's Porter-Duff factors on
-	// premultiplied terms: co = as*Fa*Cm + ab*Fb*Cb, ao = as*Fa + ab*Fb.
+	// Generic path: unpremultiply, blend, weight by the KHR overlap fraction w = p0/as (uncorrelated
+	// reduces to backdrop alpha), then apply the Porter-Duff factors.
 	val sourceColor = unpremultiply(srcPremul)
 	val destinationColor = unpremultiply(dstPremul)
 	val blended = blendColor(blendMode, destinationColor, sourceColor)
@@ -233,10 +221,8 @@ public fun blendColor(blendMode: BlendMode, backdrop: FloatArray, source: FloatA
 			source.copyOf()
 		}
 
-		// The additive family reads as linear dodge (add) in the generic path; the legacy mode's
-		// fixed-function semantics apply only under Over (see compositeReference).  Add (Glow) has
-		// been checked against the official editor via Model A and matches this shared formula;
-		// Add's modern (_TSL) variant shares it too but is unconfirmed against the editor.
+		// Linear dodge (add) in the generic path.  Add (Glow) matches the editor on Model A; the
+		// modern (_TSL) Add variant shares this formula but is unconfirmed.
 		BlendMode.AdditivePremultiplied, BlendMode.Additive, BlendMode.AdditiveGlow -> {
 			perChannel(backdrop, source) { backdropChannel, sourceChannel -> min(1f, backdropChannel + sourceChannel) }
 		}

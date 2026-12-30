@@ -10,24 +10,18 @@ import org.umamo.runtime.model.latticeDepthsEqual
 import org.umamo.runtime.model.valuesFor
 
 /*
- * The one interpolation primitive the grid algebra is allowed to use: a 1-D blend between two ADJACENT
- * slices of a single axis.  The algebra deliberately never performs an N-D blend - that is the evaluator's
- * job in runtime.eval, and duplicating it here would put a second, drifting copy of the deformation math
- * next to the one the differential oracle checks.
- *
- * Key insertion, export refinement, and compaction all reduce to this one operation, which is what makes
- * the losslessness argument one-dimensional and therefore checkable.
+ * The single interpolation primitive for the grid algebra: a 1-D blend between two adjacent slices
+ * of one axis.  N-D blending lives in runtime.eval so the deformation math has a single definition.
+ * Key insertion, export refinement, and compaction all reduce to this operation.
  */
 
 /**
  * Blends a form between two adjacent slices of one axis, and tests two stored forms for exact equality.
  *
- * The [interpolate] contract is strict: it MUST compute `(1 - fraction) * lower + fraction * upper`, the
- * same expression `gridCorners` builds its corner weights from - NOT the numerically tidier
- * `lower + (upper - lower) * fraction`.  Compaction drops a key only when the stored form is bit-equal to
- * this function's output, and refinement re-inserts that key by evaluating this same function on the same
- * inputs; IEEE-754 is deterministic, so sharing one expression is exactly what makes the two mutual
- * inverses.  Switching to an algebraically equal formula silently breaks that.
+ * [interpolate] must compute `(1 - fraction) * lower + fraction * upper`, matching `gridCorners`
+ * in the evaluator.  Compaction and refinement rely on sharing that exact IEEE-754 expression so
+ * dropped keys restore bit-identically; an algebraically equivalent form such as
+ * `lower + (upper - lower) * fraction` breaks that inverse property.
  *
  * @param TForm The cell payload type this interpolator handles.
  */
@@ -43,10 +37,9 @@ interface FormInterpolator<TForm> {
 	fun interpolate(lower: TForm, upper: TForm, fraction: Float): TForm
 
 	/**
-	 * Whether two stored forms are EXACTLY equal - bit-equal floats, never an epsilon compare.
+	 * Whether two stored forms are bit-equal (never an epsilon compare).
 	 *
-	 * Compaction gates on this.  An epsilon here would silently alter a rigger's authored values, which
-	 * the fidelity contract forbids; a value that is merely close is a value someone chose.
+	 * Compaction gates on this so a value close to its neighbors is never silently altered.
 	 *
 	 * @param TForm left  The first form.
 	 * @param TForm right The second form.
@@ -68,9 +61,8 @@ internal fun blendScalar(lower: Float, upper: Float, fraction: Float): Float = (
 /**
  * Blends two interleaved float arrays component-wise.
  *
- * A length mismatch is a malformed grid rather than something to paper over, so the result takes the
- * shorter length and the caller's own vertex-count guards catch it - matching how the evaluator's blend
- * sites already tolerate a short delta array.
+ * On a length mismatch (a malformed grid), uses the shorter length to match the evaluator's blend
+ * sites and let callers' vertex-count guards report it.
  *
  * @param FloatArray lower    The lower key's components.
  * @param FloatArray upper    The upper key's components.
@@ -150,10 +142,8 @@ object RotationPivotInterpolator : FormInterpolator<RotationPivotForm> {
 /**
  * Interpolates a channel track's value.
  *
- * Scalars and colors blend; a FLAG snaps to [lower], which is the floor cell.  That matches the evaluator
- * exactly: `gridCorners` seeds a single corner and appends the lower-key split before the upper-key one,
- * so `corners[0]` is always the all-lower-key corner - the one `flagAt` reads.  A mismatched pair (two different kinds in one track) is a malformed track; [lower] wins,
- * so the track keeps its own kind rather than silently changing type mid-axis.
+ * Scalars and colors blend linearly; a flag snaps to [lower], matching `flagAt` reading the
+ * all-lower corner (`corners[0]`).  On a kind mismatch, [lower] wins so the track keeps its kind.
  */
 object ChannelValueInterpolator : FormInterpolator<ChannelValue> {
 	override fun interpolate(lower: ChannelValue, upper: ChannelValue, fraction: Float): ChannelValue =

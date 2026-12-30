@@ -25,10 +25,8 @@ val DefaultThumbnailSize = 44.dp
 private val ThumbnailCheckerCell = 6.dp
 
 /**
- * A square art-mesh preview slot, shared by the overlap picker and the Outliner hover preview.  When
- * [thumbnail] is present it is drawn over a small transparency checker (the themed viewport checker colors)
- * so the layer's silhouette reads against the surface; when it is null the slot is an empty box of the same
- * size, keeping label-only rows aligned with thumbnailed ones.
+ * A square art-mesh preview slot over a transparency checker.  When [thumbnail] is null, renders an empty
+ * box of the same size to keep rows aligned.
  *
  * @param ImageBitmap? thumbnail The layer-art preview, or null for an untextured drawable.
  * @param Dp           size      The square edge of the slot.

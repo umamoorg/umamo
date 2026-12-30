@@ -13,10 +13,9 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 /**
- * Verifies the action-registry dispatch contract: registered commands run with the forwarded
- * argument, unknown ids fail quietly (no throw), listing is in registration order - of the whole table
- * and of one group in it, a family going section by section - and an unavailable command neither runs nor
- * consumes its trigger.
+ * Verifies the command registry dispatch contract: registered commands forward arguments, unknown ids
+ * return false, group listings preserve registration or declared section order, and unavailable commands
+ * do not run.
  */
 class CommandRegistryTest {
 	/**
@@ -117,8 +116,7 @@ class CommandRegistryTest {
 	}
 
 	/**
-	 * The revision moves on every change to the table and on nothing else - it is what a composable
-	 * listing all() subscribes to, since the table itself is a plain map.
+	 * The revision increments only when commands are registered or unregistered, never on dispatch.
 	 */
 	@Test
 	fun theRevisionMovesWithTheTable() {
@@ -182,9 +180,8 @@ class CommandRegistryTest {
 	}
 
 	/**
-	 * A family lists its sections in the order they are declared, whichever was registered first, and each section in
-	 * registration order.  Its tables register at different times - and again, at the tail, on a document swap - so
-	 * a family in plain registration order would rearrange itself.
+	 * A family lists its sections in declared order regardless of registration order, and each section in
+	 * registration order.
 	 */
 	@Test
 	fun aFamilyListsItsSectionsInDeclaredOrder() {

@@ -23,11 +23,8 @@ import kotlin.test.assertSame
 import kotlin.test.assertTrue
 
 /**
- * Confirms the format dispatcher routes a file to the right codec by leading magic, falls back to the
- * file extension when the magic is unknown, and resolves a codec by [FileKind].  The fixtures are just
- * correctly-magicked headers - no full container is needed to exercise `matches`.  Every reader,
- * PSD included, is registered on every target: PsdReader is pure Kotlin with no desktop-only
- * dependency, so these JVM-target assertions hold on Android too.
+ * Tests [FormatRegistry] routing by leading magic, extension fallback, and [FileKind] lookup.
+ * Header-only fixtures suffice for `matches()`.
  */
 class FormatRegistryTest {
 	/** A 64-byte buffer whose first four bytes are the MOC3 magic (what `isMoc3` requires). */
@@ -40,15 +37,9 @@ class FormatRegistryTest {
 	private fun psdHeaderBytes(): ByteArray = "8BPS".encodeToByteArray() + ByteArray(60)
 
 	/**
-	 * A ZIP header shaped like a real `.kra`: the local-file-header magic, then the stored `mimetype`
-	 * entry whose content is `application/x-krita`.
+	 * Minimal ZIP header with a stored `mimetype` entry containing `application/x-krita`.
 	 *
-	 * The exact string matters and is the reason this helper is spelled out rather than approximated.
-	 * A `.kra` carries two similar Krita mime strings — `application/x-krita` in the mimetype entry and
-	 * `application/x-kra` in maindoc.xml's `<IMAGE mime>` — and they are not interchangeable (they
-	 * diverge at `kr|a` vs `kr|ita`, so neither contains the other).  The wrong one here would let the
-	 * test pass against a header no Krita ever writes while [org.umamo.format.kra.KraReader] rejected
-	 * every real file; see docs/format/KRA.md §1.
+	 * Distinct from maindoc.xml's `<IMAGE mime>` value `application/x-kra` (docs/format/KRA.md §1).
 	 */
 	private fun kraHeaderBytes(): ByteArray =
 		byteArrayOf(0x50, 0x4B, 0x03, 0x04) + ByteArray(26) + "mimetype".encodeToByteArray() +

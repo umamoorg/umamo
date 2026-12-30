@@ -14,18 +14,15 @@ import okio.Path
 import org.umamo.storage.AppStorage
 
 /**
- * The app's settings: a merged JSON tree of bundled defaults ← user overrides (← vendor extension
- * defaults, later), addressed by dotted keys (`getString("interface.theme")`).  No caller ever passes a
- * default - `defaultSettings.json` is the single source of baseline values, so reads are
- * default-by-construction.  Writes go to the user layer only, re-merge, persist via [AppStorage], and emit
- * the changed key on [changes] (the reactive spine the UI/keymap/History collect).
+ * Merged JSON settings tree (bundled defaults overlaid with user overrides), addressed by dotted
+ * keys such as `"interface.theme"`.  Baseline values come from `defaultSettings.json`.  Writes
+ * update the user layer only, re-merge, persist via [AppStorage], and emit the changed key on
+ * [changes].
  *
- * Build it with [Settings.load].  The tree is held as a dynamic [JsonObject] (not typed `@Serializable`
- * classes) because settings are open-ended and merged; typed per-domain views can layer on top later.
+ * Construct with [Settings.load].  Stored as a dynamic [JsonObject] because the schema is open-ended.
  *
- * @property Boolean foundUserFile Whether a user settings file was on disk when these settings loaded - false
- *   on a first launch.  A fact about the load, so it stays false for this instance's whole life, even after
- *   the first write creates the file.  A file that exists but does not parse still counts as found.
+ * @property Boolean foundUserFile True if a user settings file existed on disk at load time, even
+ *   if it failed to parse.  Fixed for the lifetime of this instance.
  */
 class Settings private constructor(
 	private val storage: AppStorage,
@@ -38,7 +35,7 @@ class Settings private constructor(
 
 	private val mutableChanges = MutableSharedFlow<String>(extraBufferCapacity = 64)
 
-	/** Emits a setting's dotted key whenever it is written, so consumers re-read just what changed. */
+	/** Emits a setting's dotted key whenever it is written. */
 	val changes: SharedFlow<String> = mutableChanges.asSharedFlow()
 
 	/**
@@ -122,10 +119,10 @@ class Settings private constructor(
 	fun setDouble(key: String, value: Double) = set(key, JsonPrimitive(value))
 
 	/**
-	 * Writes [value] into the user layer at dotted [key] (creating intermediate objects), re-merges over
-	 * the defaults, persists the user layer, and emits [key] on [changes].
+	 * Writes [value] into the user layer at dotted [key] (creating intermediate objects), re-merges,
+	 * persists, and emits [key] on [changes].
 	 *
-	 * @param Path        key   Dotted key.
+	 * @param String      key   The dotted key.
 	 * @param JsonElement value The value to store.
 	 */
 	fun set(key: String, value: JsonElement) {
@@ -143,11 +140,10 @@ class Settings private constructor(
 			}
 
 		/**
-		 * Loads settings: parses bundled [defaultSettingsJson] as the baseline and overlays the user file
-		 * ([fileName] under [storage]'s config directory) if present and valid.  A missing or corrupt user
-		 * file falls back to defaults-only (never throws).
+		 * Loads settings from bundled [defaultSettingsJson] overlaid with the user file under [storage]'s
+		 * config directory.  A missing or invalid user file falls back to defaults without throwing.
 		 *
-		 * @param AppStorage storage             Where the user file lives + IO.
+		 * @param AppStorage storage             Storage used to locate and read/write the user file.
 		 * @param String     defaultSettingsJson The bundled `defaultSettings.json` contents.
 		 * @param String     fileName            The user settings file name under the config directory.
 		 * @return Settings The loaded settings.
@@ -162,7 +158,7 @@ class Settings private constructor(
 		}
 
 		/**
-		 * Parses [text] to a [JsonObject], or an empty object when it is absent/blank/not an object/invalid.
+		 * Parses [text] to a [JsonObject], returning an empty object on missing, non-object, or invalid JSON.
 		 *
 		 * @param String text The JSON text.
 		 * @return JsonObject The parsed object, or an empty one.

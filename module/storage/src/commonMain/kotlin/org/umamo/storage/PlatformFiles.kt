@@ -3,10 +3,9 @@ package org.umamo.storage
 import io.github.vinceglb.filekit.PlatformFile
 
 /**
- * Rebuilds a [PlatformFile] from a path string previously stored from `PlatformFile.absolutePath()`
- * (e.g. the recent-files list).  FileKit's `PlatformFile(path)` constructors are per-platform API —
- * not visible from shared code — and Android must additionally route SAF `content://` strings back
- * through a Uri, hence the seam.
+ * Rebuilds a [PlatformFile] from a stored path string (e.g. from the recent-files list).
+ * Expect/actual because FileKit's path constructors are platform-specific and Android must route
+ * SAF `content://` URIs through `Uri.parse`.
  *
  * @param String path The stored path or URI string.
  * @return PlatformFile The reconstructed file handle.
@@ -14,15 +13,10 @@ import io.github.vinceglb.filekit.PlatformFile
 expect fun platformFileFromSavedPath(path: String): PlatformFile
 
 /**
- * Writes [bytes] as this file's complete contents, never leaving a half-written file where it can be
- * avoided.
- *
- * A real path takes the temporary-then-atomic-move route ([writeReplacing]), so the file on disk is either
- * the old one or the new one.  An Android `content://` uri cannot be renamed over, so it is written in
- * place, and only once the bytes are complete in memory - the one case where a failure mid-write can
- * leave a partial file.
+ * Writes [bytes] as this file's complete contents.  Uses a temporary sibling and atomic rename on
+ * real filesystem paths; writes in place on Android `content://` URIs.
  *
  * @param ByteArray bytes The complete contents.
- * @throws IOException When the write fails; the caller reports it and marks nothing saved.
+ * @throws IOException When the write fails.
  */
 expect suspend fun PlatformFile.writeReplacing(bytes: ByteArray)

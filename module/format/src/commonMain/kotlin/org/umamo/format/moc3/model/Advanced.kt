@@ -2,8 +2,8 @@ package org.umamo.format.moc3.model
 
 /**
  * One keyform of an [Offscreen]: its opacity plus multiply/screen color.  Offscreen keyforms ride
- * the owner part's keyform grid (there is no offscreen keyform-binding section; Σ owner-part grid
- * sizes == CountInfo 36), and their rows form the PREFIX of the shared color tables on moc 6.
+ * the owner part's keyform grid (Σ owner-part grid sizes == CountInfo 36), and their rows form the
+ * prefix of the shared color tables on moc 6.
  *
  * @property opacity       The offscreen's opacity at this keyform (MOC3 §5.6 section 161).
  * @property multiplyColor The multiply color row, or null when color tables are absent.
@@ -25,7 +25,7 @@ public data class Offscreen(
 	val maskCount: Int,
 	/** Per-keyform opacity/color, parallel to the owner part's keyform grid (empty pre-extraction). */
 	val keyforms: List<OffscreenKeyform> = emptyList(),
-	/** Masking drawable indices from the offscreen suffix of MASK_INDEX_DATA (§5.6 section 80). */
+	/** Masking drawable indices from the offscreen prefix of MASK_INDEX_DATA (§5.6 section 80). */
 	val maskIndices: IntArray = IntArray(0),
 ) {
 	override fun equals(other: Any?): Boolean =
@@ -80,13 +80,11 @@ public sealed class BlendShapeKeyform {
 }
 
 /**
- * A blend-weight limit ("blend shape limit") on a [BlendShape] record: an end-clamped
- * piecewise-linear (key, weight) curve over ANOTHER parameter's value that caps the record's
- * weight.  A record's effective multiplier is the MINIMUM over its limits (1 when it has none).
+ * Blend-weight limit on a [BlendShape] record: an end-clamped piecewise-linear (key, weight) curve
+ * over another parameter's value that caps the record's weight (min-combined; 1 when empty).
  *
- * On disk (MOC3 v4+ §5.6, sections 123/124 + 131-136) records reference a DEDUPLICATED pool of
- * sub-bindings; the decoder expands the pool per record, so identical curves shared by many
- * records appear on each.  A future lowering re-dedups by value when synthesizing the tables.
+ * On disk (MOC3 v4+ §5.6, sections 123/124 and 131-136) records reference a deduplicated pool of
+ * sub-bindings; the decoder expands the pool per record, and lowering re-deduplicates by value.
  *
  * @property parameterIndex The gating parameter (index into [org.umamo.format.moc3.MocDocument.parameters]).
  * @property keyPositions   The curve's parameter values, ascending.
@@ -121,18 +119,14 @@ public data class BlendShapeLimit(
  * [recordBase] (per key) and are lifted into [keyforms]; each is relative to the object's grid
  * form at the default pose, with the [neutralKeyIndex] row all-zero.
  *
- * @property target        Kind of deformed object.
- * @property targetIndex   For [BlendShapeTarget.WARP]/[BlendShapeTarget.ROTATION], the deformer index
- *                         in [org.umamo.format.moc3.MocDocument.deformers]; for
- *                         [BlendShapeTarget.ART_MESH], the drawable index; for
- *                         [BlendShapeTarget.PART], the part index.
- * @property parameterIndex The driving parameter (index into [org.umamo.format.moc3.MocDocument.parameters]).
- * @property keyPositions   Parameter values at which deltas are keyed.
+ * @property target          Kind of deformed object.
+ * @property targetIndex     Index into deformers (for warp/rotation), drawables (for mesh), or parts (for part).
+ * @property parameterIndex  The driving parameter (index into [org.umamo.format.moc3.MocDocument.parameters]).
+ * @property keyPositions    Parameter values at which deltas are keyed.
  * @property neutralKeyIndex The key whose delta is zero (the rest shape).
  * @property recordBase      Base index into the keyform value tables for this record's per-key deltas.
  * @property limits          Blend-weight limits capping this record's weight (min-combined; empty = uncapped).
- * @property keyforms        Per-key delta payloads, parallel to [keyPositions] (one per key, kind
- *                           matching [target]); see [BlendShapeKeyform] for the value conventions.
+ * @property keyforms        Per-key delta payloads, parallel to [keyPositions] (kind matching [target]).
  */
 public data class BlendShape(
 	val target: BlendShapeTarget,

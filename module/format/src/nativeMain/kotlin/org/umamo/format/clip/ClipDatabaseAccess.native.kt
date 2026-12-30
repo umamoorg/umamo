@@ -10,13 +10,12 @@ import org.umamo.format.clip.db.ClipDatabase
 import kotlin.random.Random
 
 /**
- * Kotlin/Native actual: write the database bytes to a temp file and open SQLDelight's
+ * Kotlin/Native actual: writes database bytes to a temp file and opens SQLDelight's
  * [NativeSqliteDriver] (SQLiter) over it.
  *
- * This is the iPadOS path: Clip Studio Paint runs on iPad, so ingesting a `.clip` is exactly what a
- * tablet build is for.  The DatabaseConfiguration overload is load-bearing: the convenience
- * `NativeSqliteDriver(schema, name)` constructor runs Schema.create when user_version is 0, and an
- * embedded .clip database carries user_version 0 while already having every table.
+ * Uses the `DatabaseConfiguration` overload because the convenience constructor runs
+ * `Schema.create` when `user_version` is 0, and an embedded `.clip` database carries
+ * `user_version` 0 while already containing every table.
  *
  * @param ByteArray databaseBytes The raw "SQLite format 3" bytes.
  * @param Function1 block         Runs against the open database.
@@ -34,8 +33,7 @@ internal actual fun <T> useClipDatabase(databaseBytes: ByteArray, block: (ClipDa
 				// SQLiter addresses the file as (basePath, name), so the two are split rather than joined.
 				name = databasePath.name,
 				version = ClipDatabase.Schema.version.toInt(),
-				// Both no-ops, deliberately: the file already IS a complete CLIP database, so creating
-				// or migrating it would collide with the tables it arrived with.
+				// Both no-ops: the file is already a complete CLIP database with existing tables.
 				create = {},
 				upgrade = { _, _, _ -> },
 				extendedConfig = DatabaseConfiguration.Extended(basePath = directory.toString()),
@@ -58,12 +56,8 @@ internal actual fun <T> useClipDatabase(databaseBytes: ByteArray, block: (ClipDa
 }
 
 /**
- * Writes [databaseBytes] to a freshly created file in [directory] and returns its path.
- *
- * The name is random per call, as in the sibling actuals: a content-derived name would give two
- * concurrent reads of the same `.clip` one path, each truncating and then deleting the database the
- * other has open.  `mustCreate` claims the name atomically (O_EXCL), so the retry closes that race
- * rather than merely narrowing it.
+ * Writes [databaseBytes] to a randomly named temporary file in [directory] using `mustCreate`
+ * (O_EXCL) so concurrent reads of the same `.clip` cannot share or clobber a path.
  *
  * @param FileSystem fileSystem    The filesystem to create on.
  * @param Path       directory     The directory to create in.
@@ -73,8 +67,7 @@ internal actual fun <T> useClipDatabase(databaseBytes: ByteArray, block: (ClipDa
 private fun createTemporaryDatabase(fileSystem: FileSystem, directory: Path, databaseBytes: ByteArray): Path {
 	while (true) {
 		val candidate = directory / "umamo-clip-${Random.nextLong().toULong().toString(16)}.sqlite3"
-		// Only the claim retries.  A failure to WRITE is a real error (a full or read-only temp dir)
-		// and propagates — looping on it would spin forever laying down files.
+		// Only retry claiming the name; write failures propagate.
 		val handle =
 			try {
 				fileSystem.openReadWrite(candidate, mustCreate = true)

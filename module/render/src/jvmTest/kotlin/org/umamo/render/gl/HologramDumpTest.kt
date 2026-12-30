@@ -24,9 +24,7 @@ class HologramDumpTest {
 
 	@Test
 	fun dump() {
-		// Assume, not return: a missing precondition must report SKIPPED, never a hollow PASSED.
-		// HOLO_DUMP_DIR stays a skip even under -Dumamo.requireGl=true - this is an opt-in dump
-		// tool, and requireGl's hard-fail contract only applies once the operator has opted in.
+		// HOLO_DUMP_DIR stays a skip even under -Dumamo.requireGl=true because this is an opt-in dump tool.
 		val out = System.getenv("HOLO_DUMP_DIR").orEmpty()
 		Assume.assumeTrue("[holo-dump] HOLO_DUMP_DIR not set (opt-in dump tool)", out.isNotEmpty())
 		val mocFile =

@@ -9,10 +9,8 @@ import kotlin.test.Test
 import kotlin.test.assertTrue
 
 /**
- * Default-pose eval sanity over EVERY corpus moc: imports each `.moc3` found beside the
- * `-Dmoc3.sample` model and asserts the evaluated world geometry is finite and lands within a
- * generous multiple of the canvas.  Models with no canvas, and models with no art meshes at all, are
- * reported and skipped rather than failed - both are shapes a real `.moc3` takes.
+ * Default-pose evaluation sanity check across corpus `.moc3` files beside `-Dmoc3.sample`.
+ * Asserts evaluated world coordinates are finite and within a multiple of the canvas bounds.
  */
 class Moc3EvalSanityTest {
 	private val sample: File? = System.getProperty("moc3.sample")?.let(::File)?.takeIf { it.isFile }
@@ -47,11 +45,7 @@ class Moc3EvalSanityTest {
 				continue
 			}
 
-			// A moc may legitimately carry no art at all: the offscreen enum-extraction fixtures are parts
-			// and parameters only, with offscreen flagged on a couple of parts, and the official Cubism
-			// Core reads drawables=0 for them too.  The guard is on the MODEL rather than on the eval
-			// result so the assertion below stays live - a model that HAS drawables and still evaluates
-			// to nothing is a regression, not a fixture.
+			// Some fixture mocs have parts and parameters only (no art meshes); guard on the model, not the eval output.
 			if (model.drawables.isEmpty()) {
 				println("${mocFile.name}: no drawables, skipping bounds check")
 

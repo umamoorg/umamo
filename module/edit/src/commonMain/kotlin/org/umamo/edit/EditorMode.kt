@@ -3,13 +3,8 @@ package org.umamo.edit
 import org.umamo.runtime.model.PuppetModel
 
 /**
- * The editor's interaction mode, Blender-style.  Object mode selects whole entities (parts, drawables,
- * deformers) and places them at rest; Edit mode dives into the active entity's interior (mesh, warp
- * lattice, or bone) at rest; Pose mode poses deformers at the current parameter values, for keying.  The mode
- * scopes hit-testing and tool behavior.
- *
- * Posing has a mode of its own rather than living in Object mode, so a drag in Object mode always means
- * "move the rest placement" and never silently means "pose this" depending on what is selected.
+ * Interaction mode scoping hit-testing and tool behavior.  Posing is separate from Object mode so
+ * Object drags always move rest placement.
  */
 enum class EditorMode {
 	/** Whole-entity selection and rest placement — the default. */
@@ -23,39 +18,26 @@ enum class EditorMode {
 }
 
 /**
- * Whether this mode pins the pose.
- *
- * Edit mode edits the neutral state of the base mesh, so for its duration the rig is shown at rest and
- * the pose Object mode left is held as it is: nothing may move it, and it returns to the viewport when
- * Edit mode is left.  The one rule every part of the editor that shows or writes the pose reads.  Pose
- * mode is where the pose is authored, so it never pins it.
+ * True when this mode pins the displayed rig to rest (Edit mode).  The Object-mode pose is held
+ * unchanged and returns when Edit mode exits.
  */
 val EditorMode.pinsPose: Boolean get() = this == EditorMode.Edit
 
 /**
- * Whether this mode works on the session's elements - mesh vertices, edges, and faces, or lattice points, grid
- * lines, and cells - rather than on whole objects.
- *
- * Edit and Pose mode pick and move elements the same way and differ only in where the edit lands, which [pinsPose]
- * decides.  A check that means "points rather than objects" reads this rule; a check that means "at rest" (topology,
- * UVs, mesh generation) stays on Edit mode itself.
+ * True when this mode edits interior elements (mesh vertices/edges/faces or lattice points/lines/cells)
+ * in Edit or Pose mode.  Use [pinsPose] or Edit mode directly for rest-only checks.
  */
 val EditorMode.editsElements: Boolean get() = this != EditorMode.Object
 
 /**
- * The one kind of whole object this mode selects, or null for a mode that is not held to one.  Pose mode poses
- * deformers, and a warp is posed by its lattice's points, in an element session, so the only object it selects whole
- * is a bone.
+ * The sole object kind selectable whole in this mode, or null if unrestricted.  In Pose mode warps are
+ * posed via their lattice points, so only bones are selected whole.
  */
 val EditorMode.onlyObjectKind: SelectableKind? get() = if (this == EditorMode.Pose) SelectableKind.RotationDeformer else null
 
 /**
- * Whether this mode selects whole objects, given the session's element selection.  In Pose mode that holds while no
- * lattice is being posed: with no owner in the session there are no points to pick, so a click, a box, or a Select
- * All selects bones.
- *
- * A pure rule over the two values rather than a session read, so a view that collects the mode and the element
- * selection resolves exactly what the session's own commands do.
+ * True when this mode selects whole objects given [meshSelection] (in Pose mode, only while no
+ * lattice is being posed).
  *
  * @param MeshSelection meshSelection The session's element selection.
  * @return Boolean True when whole objects are what is selected here.
@@ -78,21 +60,13 @@ fun EditorMode.selectsObjects(meshSelection: MeshSelection): Boolean =
 fun EditorMode.selectsObjectsOf(kind: SelectableKind, meshSelection: MeshSelection): Boolean = selectsObjects(meshSelection) && (onlyObjectKind == null || onlyObjectKind == kind)
 
 /**
- * Whether keys may be inserted, removed, or moved in this mode.
- *
- * Edit mode edits the rest state alone, so it changes no key: the keyform sheet still shows the keys and selects
- * them, and inserting, removing, or moving one waits for Object or Pose mode.  The one rule every key-changing
- * command, menu row, and sheet gesture reads.
+ * True when keyform keys may be inserted, removed, or moved (disabled in Edit mode, which edits rest state only).
  */
 val EditorMode.editsKeys: Boolean get() = this != EditorMode.Edit
 
 /**
- * The pose this mode shows, and so the pose every view and every edit aimed at "the pose" evaluates at:
- * the rig's pose, and while the mode pins it, every parameter at its default.
- *
- * A pure rule rather than a session read, so a view that collects the session's pose and mode resolves
- * exactly what EditorSession.shownPose does.  The pinned form is an explicit map of the defaults, never an
- * empty one, so a caller that writes it somewhere writes the whole rest pose.
+ * Returns the pose displayed in this mode: [pose], or an explicit map of every parameter's default
+ * while [pinsPose] is true.
  *
  * @param PuppetModel model The document model, whose parameters supply the defaults.
  * @param Pose        pose  The rig's pose (the session's pose, held as it is while pinned).

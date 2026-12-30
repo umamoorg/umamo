@@ -36,20 +36,12 @@ import kotlin.test.Test
 import kotlin.test.assertTrue
 
 /**
- * Differential validation that the GPU deform shader matches the CPU evaluator per vertex.  Runs the
- * shipped [DEFORM_GLSL] (the exact body [PuppetRenderer] uses) in a headless GL context with transform
- * feedback capturing each vertex's world position, then diffs against [deformMeshWorldFromCorners] (the CPU
- * deform, pre-glue) for the same pose.  Bounded-ULP is the bar - float32 GPU vs float32 CPU diverge slightly
- * by construction.  Glue is excluded (the GPU path skips it), so this compares the morph + cascade math only.
- *
- * Gated on `-Dcmo3.sample` and on a usable GL context, both via JUnit assumptions - so an ungated run
- * reports SKIPPED rather than passing green having asserted nothing.  That distinction matters here more
- * than anywhere: this is the only pin on the deform math, and a Metal port will check itself against it.
+ * Differential check comparing the GPU deform shader (captured via transform feedback) against
+ * [deformMeshWorldFromCorners] per vertex.  Glue is excluded.  Gated on `-Dcmo3.sample` and a GL context.
  * Run: `./gradlew :render:jvmTest -Dcmo3.sample=… --tests *GpuDeformValidationTest`.
  */
 class GpuDeformValidationTest {
-	// Per-coordinate bound in Umamo canvas units (~4500 across the canvas, so this is well sub-pixel).  It
-	// tolerates float32 GPU-vs-CPU rounding and the shader's approximate out-of-grid warp extrapolation.
+	// Canvas-unit tolerance covering float32 rounding and approximate out-of-grid warp extrapolation.
 	private val toleranceUnits = 0.5
 
 	@Test
@@ -129,10 +121,8 @@ class GpuDeformValidationTest {
 	}
 
 	/**
-	 * The blend-shape leg of the same lockstep pin: on the Model A blend-shape corpus model, drawables
-	 * with active blend contributions must deform identically on CPU (deformMeshWorldFromCorners
-	 * with MeshBlendState) and GPU (appended delta columns + blendCell/blendWeight uniforms).
-	 * Gated on Model A in `-Dcmo3.probe` and on a usable GL context.
+	 * Verifies drawables with active blend shapes match between CPU and GPU on Model A.
+	 * Gated on Model A in `-Dcmo3.probe` and a GL context.
 	 */
 	@Test
 	fun gpuBlendDeformMatchesCpuOnModelA() {
@@ -202,9 +192,17 @@ class GpuDeformValidationTest {
 	}
 
 	/**
-	 * Deforms one mesh on the GPU and reads back its world positions via transform feedback: builds the
-	 * delta texture (+ warp control-point texture), sets the per-pose corner/transform uniforms, draws the
-	 * vertices as points with the rasterizer discarded, and returns the captured interleaved x,y.
+	 * Deforms one mesh on the GPU via transform feedback and returns interleaved world x,y positions.
+	 *
+	 * @param Int                        program       Linked transform-feedback program.
+	 * @param FloatArray                 base          Base vertex positions (interleaved x,y).
+	 * @param KeyformGrid<MeshDeltaForm> grid          Mesh keyform delta grid.
+	 * @param List<WeightedCell>         corners       Active keyform corner weights.
+	 * @param DeformerWorld?             parent        Parent deformer world transform, or null.
+	 * @param Drawable?                  blendDrawable Drawable carrying blend shapes, or null.
+	 * @param MeshBlendState?            blend         Active blend-shape contributions, or null.
+	 * @param Function?                  defaultValue  Parameter default lookup for blend-shape base deltas.
+	 * @return FloatArray Captured world positions (interleaved x,y).
 	 */
 	private fun gpuDeform(
 		program: Int,
@@ -260,8 +258,7 @@ class GpuDeformValidationTest {
 			}
 
 		setCornerUniforms(program, corners)
-		// Blend uniforms are set EVERY call (the program persists across meshes; a stale nonzero
-		// blendCount from a previous mesh would corrupt a binding-free one).
+		// Reset blend uniforms every call because the program is reused across meshes.
 		var blendCount = 0
 
 		if (blend != null && blendLayout != null) {
@@ -333,8 +330,14 @@ class GpuDeformValidationTest {
 		return out
 	}
 
-	/** Uploads the per-keyform-cell vertex deltas as an RG32F texture (col = cell, row = vertex), matching
-	 *  [PuppetRenderer]'s layout so the test exercises the renderer's real delta indexing. */
+	/**
+	 * Uploads keyform vertex deltas as an RG32F texture (column = cell, row = vertex).
+	 *
+	 * @param KeyformGrid<MeshDeltaForm> grid        Mesh keyform delta grid.
+	 * @param Int                        vertexCount Vertex count.
+	 * @param Int                        cellCount   Keyform cell count.
+	 * @return Int GL texture handle.
+	 */
 	private fun uploadDeltaTexture(grid: KeyformGrid<MeshDeltaForm>, vertexCount: Int, cellCount: Int): Int {
 		val cells = cellsByLinearIndex(grid)
 		val data = BufferUtils.createFloatBuffer(vertexCount * cellCount * 2)
@@ -395,8 +398,11 @@ class GpuDeformValidationTest {
 		GL20.glUniform1fv(GL20.glGetUniformLocation(program, "cornerWeight"), weightBuffer)
 	}
 
-	/** Compiles the deform vertex shader (shared [DEFORM_GLSL]) capturing `outWorld` via transform feedback,
-	 *  plus a no-op fragment shader (the rasterizer is discarded). */
+	/**
+	 * Compiles the deform vertex shader capturing `outWorld` via transform feedback, with a discard fragment shader.
+	 *
+	 * @return Int Linked GL program handle.
+	 */
 	private fun linkTransformFeedbackProgram(): Int {
 		val vertexShader = compileShader(GL20.GL_VERTEX_SHADER, tfDeformVertexShader(GlslDialect.Core330))
 		val fragmentShader = compileShader(GL20.GL_FRAGMENT_SHADER, tfDiscardFragmentShader(GlslDialect.Core330))

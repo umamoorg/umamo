@@ -1,8 +1,6 @@
-// Inverse DCT for baseline JPEG: the accurate integer ("islow") variant from the Independent JPEG
-// Group's jidctint.c, a slow-but-exact 13-bit fixed-point implementation of the AAN-style separable
-// IDCT described in T.81 Annex A.3.3.  Implemented faithfully because the fixed-point rounding IS the
-// output: libjpeg (and libjpeg-turbo, whose SIMD path is bit-exact with this C code) produce these
-// exact samples, so a faithful port decodes byte-identically to every mainstream JPEG reader.
+// Inverse DCT for baseline JPEG: the integer ("islow") 13-bit fixed-point variant from libjpeg's
+// jidctint.c (T.81 Annex A.3.3).  Faithful rounding produces byte-identical output to libjpeg and
+// libjpeg-turbo.
 
 package org.umamo.format.jpeg
 
@@ -32,7 +30,7 @@ internal object JpegIdct {
 	private const val FIX_3_072711026 = 25172
 
 	/**
-	 * Rounds a fixed-point value down by [shift] bits, rounding half away from zero-ward as libjpeg does.
+	 * Rounds a fixed-point value down by [shift] bits, rounding half up as libjpeg does.
 	 *
 	 * @param Int value The scaled value.
 	 * @param Int shift The number of fractional bits to drop.

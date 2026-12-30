@@ -11,8 +11,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 /**
- * Platform-independent moc3 tests using synthetic data (no sample/jar needed); mirrors the cmo3
- * module's CaffRoundTripTest so the public suite has coverage without the git-ignored samples.
+ * Platform-independent MOC3 codec tests using synthetic data (no corpus required).
  */
 class MocSanityTest {
 	@Test

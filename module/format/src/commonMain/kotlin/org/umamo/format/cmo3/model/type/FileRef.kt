@@ -1,10 +1,9 @@
 package org.umamo.format.cmo3.model.type
 
 /**
- * A `<file>` element, which the editor writes in two distinct shapes under the same tag:
- *  - `<file path="entry.png"/>` - an embedded CAFF entry; [archivePath] set.
- *  - `<file>C:\path\to.psd</file>` - a java.io.File path as text content (the File serializer);
- *    [textPath] set.
+ * A `<file>` element, written in two shapes under the same tag:
+ * - `<file path="entry.png"/>` for an embedded CAFF entry ([archivePath]).
+ * - `<file>C:\path\to.psd</file>` for a filesystem path ([textPath]).
  *
  * @see <a href="https://docs.umamo.org/format/CMO3.md">CMO3.md §1 Container / §3 Payload</a>
  */

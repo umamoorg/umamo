@@ -25,13 +25,8 @@ import kotlin.test.Test
 import kotlin.test.assertTrue
 
 /**
- * Pins that the mask-coverage pass forces Normal blend regardless of the mask source's own blend mode.
- *
- * The coverage target is cleared to alpha 0, then the mask sources are drawn into it and the masked
- * drawable multiplies its alpha by that coverage.  A mask source whose blend mode is Multiply or Additive
- * uses alpha factors (GL_ZERO, GL_ONE), so if the coverage draw honoured that mode the target's alpha
- * would stay 0 and the masked drawable would vanish entirely.  The renderer must therefore draw coverage
- * at Normal, not the source's mode - this test fails if that regresses (the masked quad goes black).
+ * Verifies the mask-coverage pass forces Normal blend regardless of the mask source's blend mode.
+ * Multiply and Additive modes would leave coverage alpha at 0 and hide the masked drawable.
  */
 class MaskCoverageBlendTest {
 	private val viewportSize = 64
@@ -62,7 +57,12 @@ class MaskCoverageBlendTest {
 			geometryGrid = restGrid(fullQuad),
 		)
 
-	/** A model whose mask SOURCE has the given blend mode, clipping a full-viewport masked quad. */
+	/**
+	 * A model whose mask source has [maskBlend], clipping a full-viewport masked quad.
+	 *
+	 * @param BlendMode maskBlend Blend mode applied to the mask source.
+	 * @return PuppetModel The test model.
+	 */
 	private fun model(maskBlend: BlendMode): PuppetModel {
 		val maskSource = drawable(maskId, maskBlend, emptyList())
 		val masked = drawable(maskedId, BlendMode.Normal, listOf(maskId))
@@ -93,7 +93,12 @@ class MaskCoverageBlendTest {
 		)
 	}
 
-	/** Renders [source] and returns how many columns of the center row carry drawn (non-black) art. */
+	/**
+	 * Renders [source] and counts non-black columns in the center row.
+	 *
+	 * @param PuppetModel source The model to render.
+	 * @return Int Count of lit columns.
+	 */
 	private fun renderAndCountArtColumns(source: PuppetModel): Int {
 		val device = GlRenderDevice()
 		val renderer = PuppetRenderer(source, PuppetTextures(emptyList(), emptyMap(), premultipliedAlpha = false), device)

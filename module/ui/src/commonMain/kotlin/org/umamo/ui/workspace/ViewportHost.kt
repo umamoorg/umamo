@@ -11,12 +11,8 @@ import androidx.compose.ui.Modifier
 val LocalViewportHost = staticCompositionLocalOf<ViewportHost?> { null }
 
 /**
- * The seam between a 2D viewport area and what draws it.  A Viewport2D area asks the host to render
- * itself and knows nothing of how.  The host is common code: rememberPuppetViewportHost
- * (org.umamo.ui.viewport.viewport2d) builds one per open document over the platform's render service,
- * and the service is the part an app supplies (desktop renders offscreen through GLFW into a Compose
- * Image; Android has none yet).  The host registers each area with that service under its [areaId],
- * so every area has a surface of its own.
+ * Seam between a 2D viewport area and its renderer.  `rememberPuppetViewportHost` builds one per open
+ * document over the platform's render service, registering each area under its [areaId].
  */
 fun interface ViewportHost {
 	/**

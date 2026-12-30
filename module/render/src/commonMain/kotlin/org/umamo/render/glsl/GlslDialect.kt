@@ -1,12 +1,7 @@
 package org.umamo.render.glsl
 
 /**
- * A GLSL flavor one of the GL-family backends compiles.
- *
- * The sources in this package are shared by the desktop GL 3.3 core backend and the Android GLES 3.0
- * one, which want the same bodies behind different preambles.  A Metal backend shares NOTHING here - MSL
- * is a different language, supplied by that backend - so this enum is deliberately GL-family only rather
- * than pretending to be a backend-neutral shader abstraction.
+ * GLSL version flavor for GL-family backends (desktop GL 3.3 core and Android GLES 3.0).
  */
 internal enum class GlslDialect {
 	/** Desktop OpenGL 3.3 core profile. */
@@ -17,11 +12,8 @@ internal enum class GlslDialect {
 }
 
 /**
- * The `#version` preamble for [dialect], including the precision qualifiers ES requires.
- *
- * ES has no default precision for floats or ints in a fragment shader, so omitting these is a compile
- * error there and a silent no-op on desktop - which is exactly the sort of divergence that made keeping
- * two hand-copied shader sets untenable.
+ * Returns the `#version` preamble for [dialect], including the precision qualifiers ES requires
+ * (omitting them fails to compile on ES where fragment shaders have no default precision).
  *
  * @param GlslDialect dialect The target flavor.
  * @return String The preamble, newline-terminated.

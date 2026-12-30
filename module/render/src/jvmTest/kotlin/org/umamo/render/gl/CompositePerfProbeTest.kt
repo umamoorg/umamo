@@ -17,12 +17,8 @@ import java.io.File
 import kotlin.test.Test
 
 /**
- * Print-only compositing perf probe on Model A: frame times with the composites live vs the same
- * model with every isolated group demoted to Grouped, at a supersampled-ish viewport.  The composite
- * path runs BELOW the all-grouped baseline, so the printed delta is negative: faded and off-viewport
- * groups are skipped, identity composites are flattened, empty layers are skipped, and the surviving
- * composites are scissored to their subtree bounds.  Pins nothing.  Skips without a GL context or the
- * corpus.
+ * Print-only compositing perf probe on Model A comparing frame times with isolated groups live
+ * versus demoted to Grouped.  Skips without a GL context or the corpus.
  */
 class CompositePerfProbeTest {
 	private val viewportWidth = 1200
@@ -45,8 +41,7 @@ class CompositePerfProbeTest {
 
 		requireHeadlessGl("[composite-perf]")
 		val puppet = restMeshesToCanvasSpace(Moc3Import.fromMocDocument(Moc3.read(mocFile.readBytes()), null))
-		// Demote Isolated to Grouped (not PassThrough) so the stripped model keeps the same
-		// draw-order grouping and the comparison isolates the composite cost alone.
+		// Demote Isolated to Grouped so draw-order grouping stays unchanged and only composite cost differs.
 		val stripped =
 			puppet.copy(
 				parts =
@@ -68,7 +63,12 @@ class CompositePerfProbeTest {
 		)
 	}
 
-	/** Average render() wall time in milliseconds over [timedFrames] static-pose frames. */
+	/**
+	 * Average render() wall time in milliseconds over [timedFrames] static-pose frames.
+	 *
+	 * @param PuppetModel source The model to render.
+	 * @return Double Mean frame time in milliseconds.
+	 */
 	private fun timeFrames(source: PuppetModel): Double {
 		val device = GlRenderDevice()
 		val renderer = PuppetRenderer(source, PuppetTextures(emptyList(), emptyMap(), premultipliedAlpha = false), device)

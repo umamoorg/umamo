@@ -26,25 +26,17 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
-// CMO3 stores keyform coordinates lightly quantized (dyadic fractions, ~1e-4) where the moc keeps
-// full precision, so parity is bounded, not exact.  Canvas-pixel values agree within a pixel: the
-// quantization amplifies through a warp lattice spanning thousands of pixels (corpus max observed
-// 0.68px over 30k vertices; a wrong space conversion is off by hundreds).  Warp-lattice (u, v)
-// values compare pre-amplification, within ~1e-4 of the unit lattice.
+// CMO3 quantizes keyform coordinates (~1e-4) while MOC3 keeps full precision, so parity is bounded.
+// Canvas-pixel tolerance absorbs quantization amplified through warp lattices; lattice tolerance applies pre-amplification.
 private const val CANVAS_TOLERANCE_PX = 1.0f
 private const val LATTICE_TOLERANCE = 0.001f
 private const val ANGLE_TOLERANCE_DEGREES = 0.05f
 
 /**
- * Imports the same model from its `.cmo3` source and its baked `.moc3` (with the rest-mesh post-pass
- * the document loader applies) and asserts the two `PuppetModel`s agree - the gate that pins the MOC3
- * coordinate conversion (CanvasInfo root transform, rotation-local scaling, the rotation angle sign,
- * and the canvas-space rest-mesh rewrite) against the CMO3 numbers, which the differential-oracle
- * test already validates end-to-end.
+ * Verifies that importing the same model from `.cmo3` and `.moc3` produces matching `PuppetModel`s
+ * across the shared drawable-id intersection (the bake drops Guide Image parts).
  *
- * Gated on BOTH `-Dcmo3.sample` and `-Dmoc3.sample` naming the same model (the build supplies the
- * local corpus Erica for both by default).  Comparison runs over the drawable-id intersection: the
- * bake drops sketch ("Guide Image") parts and their drawables, so the sets are not equal.
+ * Gated on `-Dcmo3.sample` and `-Dmoc3.sample`; skips when absent.
  */
 class Moc3Cmo3ParityTest {
 	private val cmo3Sample: File? = System.getProperty("cmo3.sample")?.let(::File)?.takeIf { it.isFile }
@@ -60,10 +52,7 @@ class Moc3Cmo3ParityTest {
 		}
 
 		val cmo3Root = Cmo3.read(cmo3File).root as? CModelSource ?: error("root is not a CModelSource")
-		// The canvas-mesh comparison normalizes BOTH sides through the same default-pose pass: CMO3's
-		// stored editable mesh is authored editing geometry that may drift a few pixels from the evaluated
-		// default pose (a moc has no way to recover the authored value), so comparing raw cmo3 editable
-		// meshes against the moc's evaluated ones would measure that drift, not the conversion under test.
+		// Normalize both sides through default-pose evaluation so authored editable-mesh drift is excluded.
 		val fromCmo3 = restMeshesToCanvasSpace(Cmo3Import.fromModelSource(cmo3Root))
 		val fromMoc3 =
 			restMeshesToCanvasSpace(
@@ -122,9 +111,7 @@ class Moc3Cmo3ParityTest {
 				floatsClose(cmo3Mesh.uvs, moc3Mesh.uvs, 0.0005f),
 				"uvs of ${drawableId.raw}" + flipDiagnostic(cmo3Mesh.uvs, moc3Mesh.uvs),
 			)
-			// Canvas meshes: canvas space on both sides (the moc side through the default-pose pass),
-			// so this pins the whole conversion + cascade path.  Collected first (worst offender per
-			// drawable) so a failure reports the model-wide picture, not the first vertex hit.
+			// Collect the worst delta per drawable so a failure reports the model-wide picture.
 			assertEquals(cmo3Mesh.positions.size, moc3Mesh.positions.size, "position array of ${drawableId.raw}")
 			var drawableWorstDelta = 0f
 			var drawableWorstIndex = -1
@@ -333,8 +320,7 @@ class Moc3Cmo3ParityTest {
 			return
 		}
 
-		// Hard-gate the grid shapes like compareMeshKeyforms does: silently skipping unmatched cells
-		// would let a systematic axis-order or coordinate regression pass this comparison vacuously.
+		// Gate grid shapes so unmatched cells cannot pass silently.
 		assertEquals(
 			cmo3Grid.axes.map { axis -> axis.parameterId to axis.keys.toList() },
 			moc3Grid.axes.map { axis -> axis.parameterId to axis.keys.toList() },
@@ -378,8 +364,7 @@ class Moc3Cmo3ParityTest {
 	): Float {
 		val cmo3Grid = cmo3Rotation.geometryGrid ?: return 0f
 		val moc3Grid = moc3Rotation.geometryGrid ?: return 0f
-		// Hard-gate the grid shapes like compareMeshKeyforms does: silently skipping unmatched cells
-		// would report "max angle delta 0.0" for a systematically-wrong conversion.
+		// Gate grid shapes so unmatched cells cannot report a false zero delta.
 		assertEquals(
 			cmo3Grid.axes.map { axis -> axis.parameterId to axis.keys.toList() },
 			moc3Grid.axes.map { axis -> axis.parameterId to axis.keys.toList() },

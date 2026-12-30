@@ -25,15 +25,10 @@ import org.umamo.runtime.model.latticeLayout
 import kotlin.math.atan2
 
 /**
- * A deformer's baked world transform - a warp lattice or a rotation affine - through which child
- * deformers and bound meshes transform their points.  [accY] is the Y-scale accumulator passed to
- * child rotation deformers (warps pass the parent's through; rotations contribute their world scale).
- *
- * The three `accumulated*` channels are the deformer's own render channels composed with every
- * ancestor's, and they apply to every DRAWABLE under this deformer (see [DeformerChannels] for the
- * composition rules and [preparePose] for where they land).  Riggers key a deformer's opacity to
- * show and hide a whole subtree, so these are not a decorative extra - ignoring them renders effect
- * subtrees permanently visible.
+ * A deformer's baked world transform (warp lattice or rotation affine).  [accY] is the Y-scale
+ * accumulator passed to child rotations (warps pass it through; rotations multiply in their scale).
+ * The `accumulated*` channels compose this deformer's render channels with every ancestor's and
+ * apply to every descendant drawable.
  */
 internal sealed interface DeformerWorld {
 	val accY: Float
@@ -397,11 +392,8 @@ private fun buildWarpWorld(
 	val controlPoints = warpGridLattice(warp, paramValue, latticeOverride) ?: return null
 	addWarpBlendDeltas(warp, paramValue, defaultValue, controlPoints)
 	val pointCount = controlPoints.size / 2
-	// The render channels are blended, never snapped to the nearest key, or they step instead of fading
-	// at mid-parameter values.  Each track resolves its own corners; pre-compaction those are the same
-	// corners in the same order as the control points', so the sums are unchanged.
-	// A constant null in the steady state (no pending edit), so the per-channel lookups below allocate
-	// no KeyableTarget keys on the per-frame path.
+	// Blend render channels rather than snapping, so opacity and tints fade smoothly.
+	// Constant-null lambda when there are no pending edits avoids allocating KeyableTarget keys per frame.
 	val warpOverride: (FormChannel) -> ChannelValue? =
 		if (channelOverrides.isEmpty()) {
 			{ null }
@@ -510,9 +502,7 @@ private fun buildRotationWorld(
 		}
 	}
 
-	// The render channels blend, never snap to the nearest key (unlike the flip flags below, which are
-	// not interpolable and take the floor cell).
-	// A constant null in the steady state, so the lookups allocate nothing (see buildWarpWorld's note).
+	// Blend render channels; constant-null lambda avoids allocating KeyableTarget keys (see buildWarpWorld).
 	val rotationOverride: (FormChannel) -> ChannelValue? =
 		if (channelOverrides.isEmpty()) {
 			{ null }
@@ -728,11 +718,9 @@ internal fun deformMeshWorldFromCorners(
 }
 
 /**
- * Applies a deformer's blend-shape channel offsets onto its grid-blended channels.
- *
- * Additive like every other blend contribution, clamped to 0..1 only AFTER the sum so a record whose
- * neighbors pull the other way is not biased.  Returns [local] untouched when nothing contributes, so
- * the blend-free path allocates nothing.
+ * Applies a deformer's blend-shape channel offsets onto its grid-blended channels.  Clamps to 0..1
+ * after summing to avoid biasing opposing contributions; returns [local] unchanged when [deltas] is
+ * null.
  *
  * @param DeformerChannels            local  The deformer's own grid-blended channels.
  * @param DeformerBlendChannelDeltas? deltas The summed blend offsets, or null when none apply.

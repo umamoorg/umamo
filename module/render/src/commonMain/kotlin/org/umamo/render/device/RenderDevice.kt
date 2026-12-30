@@ -3,27 +3,10 @@ package org.umamo.render.device
 import org.umamo.format.raster.RasterImage
 
 /**
- * The GPU backend seam: one implementation per graphics API.
+ * The GPU backend seam: one implementation per graphics API, used from the render thread only.
  *
- * Everything above it - the puppet renderer, the deform eval, the pose resolution, the model diff - is
- * backend-neutral.  Desktop OpenGL 3.3 core is implemented; Android GLES 3.0 is a near-transliteration of
- * it (the two differ in binding style, not semantics); iPadOS Metal is a later port.
- *
- * Shaped for the GL family first, deliberately.  Where avoiding a GL-ism costs nothing it is avoided -
- * passes name their target, pipelines are immutable, uniforms are structs - because those read better
- * regardless.  Where pre-solving Metal would cost real complexity for a backend that does not exist yet,
- * it is not done; that bill is paid if and when Metal asks for it.
- *
- * A device is created by the host, which owns whatever context or queue the backend needs, and is used
- * from ONE thread only - the render thread.
- *
- * Two kinds of work sit on this interface.  Drawing is RECORDED into a frame: [beginFrame] hands out a
- * [FrameEncoder] whose passes must all be begun and ended within one begin/end.  The remaining
- * operations - [resolve], [beginReadback] / [pollReadback], [readPixels], and every resource create /
- * destroy - are SELF-CONTAINED: each is a complete unit of work on its own, called outside any frame, and
- * a backend that records into command buffers (Metal) is free to open and commit its own buffer internally
- * to service one.  They are not part of a FrameEncoder because they do not compose with a pass - a resolve
- * runs between a render frame and its read-back, and a read-back is polled across many later frames.
+ * Frame drawing is recorded via [beginFrame] / [FrameEncoder].  Resource management, [resolve],
+ * read-back, and queries are self-contained operations called outside any frame.
  */
 public interface RenderDevice {
 	// --- Resources.  Everything the device hands out, the device frees. ---
@@ -60,13 +43,10 @@ public interface RenderDevice {
 	fun createFloatTexture(width: Int, height: Int, filter: TextureFilter, texels: FloatArray): GpuTexture
 
 	/**
-	 * Re-specifies an existing float texture's contents in place, keeping the same handle.
+	 * Updates an existing float texture's contents in place, preserving its handle.
 	 *
-	 * The renderer calls this once per POSE CHANGE, never in the draw loop, and a backend must not
-	 * re-create the resource here.  Warp control points are pose-dependent but frame-invariant, and
-	 * re-specifying that texture every frame drives the d3d12/Mesa driver into progressively corrupting
-	 * the points it samples, worst on masked warp meshes, which draw twice; the once-per-pose frequency
-	 * is what prevents it.
+	 * Called once per pose change.  Backends must not recreate the resource: re-specifying warp
+	 * control-point textures every frame triggers progressive corruption on d3d12/Mesa drivers.
 	 *
 	 * @param GpuTexture texture The texture to overwrite.
 	 * @param Int        width   Width in texels.
@@ -222,25 +202,16 @@ public interface RenderDevice {
 	fun beginFrame(): FrameEncoder
 
 	/**
-	 * Copies [source] into [destination], filtered - the supersample resolve (a box downscale when the
-	 * source is larger).
+	 * Copies [source] into [destination] with filtering (supersample resolve or same-size snapshot).
 	 *
-	 * A device primitive rather than a caller-side blit, because "blit" is the GL spelling only:
-	 * `glBlitFramebuffer` with GL_LINEAR does this in one call, but Metal's `MTLBlitCommandEncoder`
-	 * can neither filter nor scale - a Metal backend implements this as a full-screen textured draw
-	 * (or MPSImageBilinearScale).  Exposing the honest verb keeps that difference inside the device.
+	 * Backends implement this with their native copy or a textured quad draw.  The composite path
+	 * calls it between passes to snapshot the destination before blending; command-buffer backends
+	 * must order it against surrounding passes.
 	 *
-	 * The layer-composite path also calls this BETWEEN two passes of one frame (snapshotting the
-	 * destination before a composite draw samples it).  On GL that is naturally ordered; a
-	 * command-buffer backend must order the copy against the passes recorded before and after it.
-	 *
-	 * @param RenderTarget source      The surface to read (any size).
-	 * @param RenderTarget destination The surface to fill, at its own size.
-	 * @param ScissorRect? region      The sub-rectangle to copy (same coordinates in both surfaces),
-	 *   or null for the whole surface.  Only valid when [source] and [destination] are the same size -
-	 *   the scaled supersample resolve always passes null.  The composite path passes its layer bounds
-	 *   here so the destination snapshot copies only the pixels the scissored composite will sample.
-	 *   Equivalent to [resolveUsed] at the targets' full allocated sizes.
+	 * @param RenderTarget source      Surface to read (any size).
+	 * @param RenderTarget destination Surface to fill, at its own size.
+	 * @param ScissorRect? region      Sub-rectangle to copy (requires equal source/destination sizes),
+	 *   or null for the whole surface.
 	 */
 	fun resolve(source: RenderTarget, destination: RenderTarget, region: ScissorRect? = null)
 
@@ -275,16 +246,10 @@ public interface RenderDevice {
 	// --- Read-back ---
 
 	/**
-	 * Begins an ASYNCHRONOUS read-back of [target], returning immediately.
+	 * Begins an asynchronous read-back of [target], returning immediately.
 	 *
-	 * The synchronous [readPixels] stalls the pipeline until the GPU finishes; this schedules the copy
-	 * on the GPU timeline instead, so a per-frame caller (the viewport read-back) never blocks while a
-	 * slider is dragged.  Poll the ticket with [pollReadback] on later ticks.
-	 *
-	 * The GL device implements this as glReadPixels into a pooled pixel-buffer object gated by a fence;
-	 * a Metal backend would stash the bytes from a command-buffer completion handler and hand them over
-	 * on the poll - polling (rather than a callback) is deliberate, so results always arrive on the
-	 * render thread on every backend, whatever thread the backend completes on.
+	 * Results are polled via [pollReadback] on subsequent ticks so delivery always occurs on the
+	 * render thread.
 	 *
 	 * @param RenderTarget target The target to read.
 	 * @return ReadbackTicket The claim ticket to poll.
@@ -303,15 +268,10 @@ public interface RenderDevice {
 	fun beginReadback(target: RenderTarget, usedWidth: Int, usedHeight: Int): ReadbackTicket
 
 	/**
-	 * The pixels of an in-flight read-back once ready, or null while the GPU is still copying.
+	 * Returns the pixels of an in-flight read-back once ready, or null while still copying.
 	 *
-	 * Non-blocking, and null means STILL IN FLIGHT and nothing else: once the copy is done the ticket is
-	 * spent and this returns a non-null image, EVEN if the backend then hit an error retrieving the bytes
-	 * (in which case the image is a same-size zero fill - one lost frame, never a null the caller would
-	 * mistake for still-in-flight and re-poll into the spent-ticket check).  One-shot: the first non-null
-	 * return spends the ticket and recycles its staging; polling a spent ticket is a caller bug.  Same
-	 * orientation contract as [readPixels]: RGBA8888, TOP row first, whatever the backend's framebuffer
-	 * origin.
+	 * Non-blocking and one-shot: the first non-null return spends the ticket and returns top-row-first
+	 * RGBA8888 (a zero-filled image on backend read error).  Polling a spent ticket is a caller error.
 	 *
 	 * @param ReadbackTicket ticket The claim ticket from [beginReadback].
 	 * @return RasterImage? The pixels once ready, or null while still in flight.
@@ -327,14 +287,8 @@ public interface RenderDevice {
 	fun cancelReadback(ticket: ReadbackTicket)
 
 	/**
-	 * Reads [target] back to the host, synchronously.
-	 *
-	 * Always RGBA8888 with the TOP row first, whatever the backend's framebuffer origin: the GL device
-	 * flips its bottom-up read, and a top-left-origin backend would not.  Fixing the convention here is
-	 * what stops every caller having to ask which way up a backend is.
-	 *
-	 * Synchronous, so it stalls the pipeline.  Fine for verification and thumbnails; the per-frame path
-	 * uses an asynchronous read-back instead.
+	 * Synchronously reads [target] back as top-row-first RGBA8888, flipping bottom-up backends.
+	 * Stalls the pipeline; prefer [beginReadback] for per-frame reads.
 	 *
 	 * @param RenderTarget target The target to read.
 	 * @return RasterImage The pixels, top row first.
@@ -412,18 +366,12 @@ public interface FrameEncoder {
 	fun beginDeformCapturePass(pipeline: DeformCapturePipeline, store: DeformedPositionStore): DeformCapturePassEncoder
 
 	/**
-	 * Declares that work after this point reads [store] as written by work before it, so the backend
-	 * orders the write against the read.
+	 * Orders prior writes to [store] before subsequent reads.
 	 *
-	 * A declared DEPENDENCY, not an instruction to stall - which is what lets each backend meet it its own
-	 * way.  The GL device issues `glFinish`: the WSL d3d12/Mesa stack does not reliably order transform
-	 * feedback's writes before a later texture read, so without it pass 2 could sample a half-written store
-	 * and weld garbage while a parameter moves.  `glMemoryBarrier` cannot help - feedback writes are
-	 * coherent-pipeline writes, outside its scope - so the full sync is the honest fix.  A Metal backend
-	 * would implement this as a genuine no-op, since it tracks the dependency itself within a command
-	 * buffer; that is correct, not a stub.
-	 *
-	 * The renderer calls it only on pose-change frames, so a static pose pays nothing.
+	 * Called only on pose-change frames.  GL issues `glFinish` because WSL d3d12/Mesa does not
+	 * reliably order transform-feedback writes before texture reads (and `glMemoryBarrier` does not
+	 * cover transform feedback).  Command-buffer backends that track dependencies can treat this as a
+	 * no-op.
 	 *
 	 * @param DeformedPositionStore store The store written before and read after.
 	 */
@@ -678,12 +626,10 @@ public interface RenderPassEncoder {
 public interface DeformCapturePassEncoder {
 	/**
 	 * Evaluates the deform for every vertex of [mesh] and writes each result into the store at
-	 * [destinationVertexOffset] plus the vertex's own index.  Draws nothing.
+	 * [destinationVertexOffset] plus the vertex's index, without drawing.
 	 *
-	 * The name describes the EFFECT, not the mechanism, which is what lets the mechanism change without
-	 * touching the renderer: the GL family runs it as transform feedback (on GLES 3.0 into a buffer then
-	 * copied into a 2D-texture store, since a texture cannot be a feedback target); Metal has no transform
-	 * feedback at all and would use a compute kernel.  None of that reaches here.
+	 * GL uses transform feedback (GLES 3.0 copies from buffer into a 2D texture); Metal uses a compute
+	 * kernel.
 	 *
 	 * @param GpuMesh        mesh                    The mesh to deform.
 	 * @param DeformUniforms deform                  Its per-pose deform inputs (marshal, do not retain).

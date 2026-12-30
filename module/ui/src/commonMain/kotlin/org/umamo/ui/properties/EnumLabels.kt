@@ -59,17 +59,11 @@ import org.umamo.ui.resources.runtime_target_ayagami
 import org.umamo.ui.resources.runtime_target_no_target
 
 /*
- * Localized display names for the format-level enums the Properties dropdowns edit (blend mode, alpha
- * blend mode, part group mode).  The label is UI chrome - the enum entry itself is the data model and
- * stays verbatim.  Each mapping is an exhaustive `when`, so adding an enum entry is a compile error until
- * it gets a label (compile-time completeness, in place of a runtime coverage test).
+ * Localized display names for the format-level enums edited in Properties dropdowns.
+ * Exhaustive `when` mappings ensure new enum entries fail to compile until labeled.
  */
 
-/**
- * The flat, closed set of part group-mode choices for a dropdown.  [PartGroupMode] is a sealed type whose
- * Isolated case carries a composite; this projects it to a plain three-way selector so the dropdown edits
- * the mode while the composite rides along (default when first switched to Isolated).
- */
+/** The three part group-mode choices for a dropdown, mirroring [PartGroupMode]. */
 enum class PartGroupModeKind {
 	PassThrough,
 	Grouped,
@@ -77,7 +71,7 @@ enum class PartGroupModeKind {
 }
 
 /**
- * The [PartGroupModeKind] of this mode (drops the Isolated composite payload).
+ * The [PartGroupModeKind] matching this mode.
  *
  * @return PartGroupModeKind The mode's kind.
  */
@@ -89,9 +83,7 @@ fun PartGroupMode.kind(): PartGroupModeKind =
 	}
 
 /**
- * Builds a [PartGroupMode] from a chosen [kind].  The modes are payload-free now that a part's composite
- * lives latently on the part itself (independent of the mode), so this is a plain projection - switching a
- * part's mode never touches its composite settings.
+ * Converts a [kind] back to its [PartGroupMode].
  *
  * @param PartGroupModeKind kind The chosen kind.
  * @return PartGroupMode The mode for that kind.
@@ -160,8 +152,7 @@ fun partGroupModeLabelRes(kind: PartGroupModeKind): StringResource =
 	}
 
 /**
- * Resolves every blend-mode label once, as an option-to-string map for a dropdown.  The call count is
- * fixed ([BlendMode] is a closed enum), so it stays within Compose's positional-memoization rules.
+ * Resolves every blend-mode label once for a dropdown.
  *
  * @return Map Each blend mode to its localized label.
  */
@@ -169,12 +160,10 @@ fun partGroupModeLabelRes(kind: PartGroupModeKind): StringResource =
 fun blendModeLabels(): Map<BlendMode, String> = BlendMode.entries.associateWith { mode -> stringResource(blendModeLabelRes(mode)) }
 
 /**
- * The blend modes in dropdown display order: the 5.3 modes first, in their canonical MOC3 colorMode
- * order, then the "(Legacy)" pre-5.3 premultiplied modes sunk to the bottom so they stay out of the way
- * for new work.  Only the picker's presentation changes; [BlendMode.entries] keeps the format order the
- * packed-int mapping relies on.
+ * Blend modes in dropdown display order: 5.3 modes in canonical MOC3 colorMode order first, then
+ * legacy pre-5.3 premultiplied modes.  [BlendMode.entries] retains the format order for packed ints.
  *
- * @return List The blend modes in the order the picker should present them.
+ * @return List The blend modes in picker order.
  */
 fun blendModeDisplayOrder(): List<BlendMode> =
 	BlendMode.entries.filterNot { it.ignoresAlphaBlend } + BlendMode.entries.filter { it.ignoresAlphaBlend }
@@ -198,8 +187,8 @@ fun partGroupModeLabels(): Map<PartGroupModeKind, String> =
 	PartGroupModeKind.entries.associateWith { kind -> stringResource(partGroupModeLabelRes(kind)) }
 
 /**
- * The [StringResource] naming a restricted runtime feature in the UI, phrased to match the official
- * Cubism editor's "Model target version selection" dialog so migrants recognize each entry.
+ * The [StringResource] naming a restricted runtime feature, matching the official Cubism editor's
+ * "Model target version selection" dialog.
  *
  * @param RuntimeFeature feature The restricted feature.
  * @return StringResource The localized label resource.
@@ -221,10 +210,7 @@ fun runtimeFeatureLabelRes(feature: RuntimeFeature): StringResource =
 	}
 
 /**
- * The [StringResource] naming a keyform channel in the UI.
- *
- * Shared by the keyform sheet's track headers and the export report, so a demoted channel is named
- * with the same word the sheet showed it under.
+ * The [StringResource] naming a keyform channel, shared by the keyform sheet and export report.
  *
  * @param FormChannel channel The channel to label.
  * @return StringResource The localized label resource.
@@ -241,9 +227,8 @@ fun formChannelLabelRes(channel: FormChannel): StringResource =
 	}
 
 /**
- * The display label for a runtime target: NoTarget and the Ayagami builds resolve through the
- * string catalog (their parentheticals are chrome), while the Cubism entries are product identity
- * shown verbatim from [RuntimeTarget.displayName], never localized.
+ * The display label for a runtime target.  Cubism entries keep [RuntimeTarget.displayName] verbatim;
+ * NoTarget and Ayagami builds resolve through the string catalog.
  *
  * @param RuntimeTarget target The target to label.
  * @return String The dropdown label.

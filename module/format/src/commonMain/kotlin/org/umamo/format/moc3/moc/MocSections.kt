@@ -167,8 +167,7 @@ public class MocSections internal constructor(private val model: MocModel) {
 		val slice = rawSlice(section) ?: return emptyList()
 		val reader = LittleEndianReader(slice)
 
-		// One source of truth for the record width: ElementType.ID.size IS the id stride, and sizing the
-		// walk from anything else lets the two drift and silently misread every id after the first.
+		// ElementType.ID.size is the single source of truth for the ID record stride.
 		return List(elementCount(section)) { reader.readFixedString(section.element.size) }
 	}
 
@@ -200,18 +199,14 @@ public class MocSections internal constructor(private val model: MocModel) {
 				writer.writeBytes(byteArray(section))
 			}
 
-			// Re-encoded from the decoded strings, so this genuinely exercises the id-record walk and the
-			// NUL-terminate-then-zero-pad convention rather than comparing raw bytes to themselves.  Every
-			// id record in the corpus pads cleanly with zeros after its terminator, which is what makes the
-			// round trip byte-exact; a file that padded with garbage would fail here, and should.
+			// Re-encode from decoded strings so the ID walk and zero-padding are exercised.
 			ElementType.ID -> {
 				idArray(section).forEach { identifier ->
 					writer.writeFixedString(identifier, section.element.size)
 				}
 			}
 
-			// A runtime slot is opaque (zero on disk, filled after the memory-cast), so there is no typed
-			// decode to re-serialize from and its element region round-trips as raw bytes.
+			// Runtime slots are opaque (zero on disk, filled by the runtime); copy raw bytes.
 			ElementType.U64 -> {
 				writer.writeBytes(rawElementRegion(section))
 			}

@@ -30,9 +30,7 @@ class MocBakeTest {
 			skipTest("moc3.samples not present; skipping bake test")
 		}
 
-		// Build output, never beside the corpus.  A `work/` that lands inside the samples tree is picked
-		// up by this test's OWN walkTopDown on the next run - which is how `baked-baked-*.moc3` came to
-		// exist - and by every other gate that walks the corpus for models.
+		// Write build output outside the corpus so walkTopDown never picks up its own artifacts.
 		val workDir = File("build/moc3-bake").apply { mkdirs() }
 
 		for (file in files) {
@@ -67,9 +65,7 @@ class MocBakeTest {
 			assertEquals(before.blendShapes, rebaked.blendShapes, "${file.name}: bake blend shapes")
 			assertEquals(before.offscreens, rebaked.offscreens, "${file.name}: bake offscreens")
 
-			// The registered codec's own tier: read - write - read is a semantic fixed point.  That is the
-			// cycle a FormatRegistry caller gets, and unlike the bake above it holds no reference
-			// container - Moc3.write synthesizes every section from the document alone.
+			// Codec cycle: read -> write -> read is a semantic fixed point without a reference container.
 			val viaCodec = Moc3.read(Moc3.write(before))
 			assertEquals(before.version, viaCodec.version, "${file.name}: codec version")
 			assertEquals(before.parameters, viaCodec.parameters, "${file.name}: codec parameters")

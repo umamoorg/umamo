@@ -6,11 +6,9 @@ import org.umamo.format.moc3.io.LittleEndianWriter
 /**
  * Reads and writes the `.moc3` binary container.
  *
- * A `.moc3` is a 64-byte header, a section-offset table at `0x40`, then the sections the table
- * points at (each 16-byte-or-coarser aligned, the data region beginning at
- * [Sections.DATA_SECTION_BEGIN]).  The exporter appends sections sequentially and pads the file
- * to a multiple of 64, so the sections partition `[firstOffset, EOF)` in table order.  We keep
- * every section verbatim, so [write] reproduces an unedited file byte-for-byte.
+ * Layout: 64-byte header, section-offset table at `0x40`, then aligned sections partitioning
+ * `[firstOffset, EOF)` in table order.  Every section is kept verbatim, so [write] reproduces an
+ * unedited file byte-for-byte.
  *
  * @see <a href="https://docs.umamo.org/format/MOC3.md">MOC3.md</a>
  */
@@ -41,8 +39,6 @@ public object MocCodec {
 		require(versionByte in 1..MocVersion.LATEST) { "Unsupported moc3 version byte: $versionByte" }
 
 		// MOC3 offset table @ +0x40: dense run of u32 file offsets, terminated by zero padding.
-		// (Editor output never has interior zero offsets; a 0 marks the start of the pad to the data
-		// region.)
 		val reader = LittleEndianReader(bytes)
 		reader.seek(0x40)
 		val offsets = ArrayList<Int>()

@@ -22,14 +22,8 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 
 /**
- * Pins that a pending unkeyed channel edit reaches the renderer.
- *
- * A pending edit is session state, never document state - so it cannot ride the model to the renderer and
- * instead travels beside the pose, exactly as the pose itself travels beside the model.  Without this the
- * field would show a value the puppet does not reflect, which defeats the point of adjusting before keying.
- *
- * The override wins over BOTH a stored track and the static fallback, because it represents the value the
- * user is looking at right now.
+ * Verifies that pending unkeyed channel edits reach the renderer beside the pose and override both
+ * stored tracks and static fallback values.
  */
 class ChannelOverrideEvalTest {
 	private val paramA = ParameterId("A")
@@ -81,13 +75,7 @@ class ChannelOverrideEvalTest {
 		assertEquals(0.9f, inputs.drawables.single().opacity, "the typed value is what the viewport shows")
 	}
 
-	/**
-	 * An override beats a STORED TRACK too.
-	 *
-	 * This is the case that matters: editing a property that is already keyed is precisely when the value
-	 * on screen must follow what was typed rather than what the grid evaluates, or the field and the puppet
-	 * disagree while the user decides whether to key it.
-	 */
+	/** An override beats a stored track so the viewport reflects the typed value before keying. */
 	@Test
 	fun anOverrideBeatsAStoredTrack() {
 		val track =

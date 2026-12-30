@@ -27,11 +27,9 @@ internal const val PROPERTIES_VIEW_STATE_KEY = "properties"
 internal val LocalPropertiesViewState = compositionLocalOf<PropertiesViewState?> { null }
 
 /**
- * The Properties panel's per-area view state, shared between its header search box and its body (they
- * render as sibling subtrees, so this lives on the hosting AreaScope via spaceState rather than a
- * body-local remember).  Two Properties areas each get their own instance, and the instance lives as long as
- * the open document does.  A saved document carries the tab, the folded sections, and the relation lists'
- * heights (UMA §7.3), and not the search query.
+ * Per-area view state shared between the Properties header search and body via `AreaScope.spaceState`.
+ * Saved documents persist the active tab, folded sections, and relation list heights (UMA §7.3),
+ * excluding the search query.
  */
 internal class PropertiesViewState : PersistentSpaceState {
 	/** The header search query; blank shows every section. */
@@ -40,16 +38,12 @@ internal class PropertiesViewState : PersistentSpaceState {
 	/** The tab the user last selected; clamped to a visible tab at render time. */
 	var activeTab by mutableStateOf(PropertyTabId.Document)
 
-	/**
-	 * Per-section expanded state, keyed by section id.  An absent entry defaults to expanded, so a fresh
-	 * panel opens with everything unfolded; the map only records deviations the user toggled.
-	 */
+	/** Per-section expanded state keyed by section id; absent entries default to expanded. */
 	val expandedSections = mutableStateMapOf<String, Boolean>()
 
 	/**
-	 * Each relation list's dragged height, keyed by the list's name ("maskedBy").  Held here rather than in the
-	 * list because the list leaves the composition on every tab change, section fold, and selection change, and
-	 * a height that reset each time would not be worth dragging.  An absent entry is the list's default.
+	 * Dragged heights of relation lists keyed by list name ("maskedBy").  Stored here so heights survive
+	 * tab changes, section folds, and selection changes; absent entries use the default height.
 	 */
 	val listHeights = mutableStateMapOf<String, Dp>()
 

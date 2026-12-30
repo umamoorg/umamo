@@ -8,16 +8,8 @@ import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 
 /**
- * Alpha-analysis invariants over every raster layer of every layered corpus sample (PSD, CLIP,
- * KRA).  Corpus-gated: auto-discovers test/corpus by walking up from the working directory and
- * self-skips when absent so CI stays green without a committed corpus.
- *
- * The exact-ring run (epsilon 0) asserts the full contract against independent rescans of the
- * pixels: null exactly when nothing is opaque (the CLIP/KRA 1x1 transparent placeholders
- * exercise this on real files), a matching recount, no opaque pixel outside the trimmed
- * bounds, and the structural contour invariants including the signed-area sum.  A second run
- * at the default epsilon asserts the simplified structure and that simplification only ever
- * drops vertices.
+ * Corpus-gated alpha-analysis invariants over every raster layer in layered samples (PSD, CLIP,
+ * KRA).  Skips when `test/corpus` is absent.
  */
 class AlphaAnalysisCorpusTest {
 	@Test

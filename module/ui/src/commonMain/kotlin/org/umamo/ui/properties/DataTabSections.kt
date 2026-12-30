@@ -86,9 +86,8 @@ import org.umamo.ui.workspace.operationstrip.LocalOperationStripArea
 import kotlin.math.roundToInt
 
 /*
- * The Data tab's sections and its per-type dispatch.  Unlike the other two tabs, both the icon and the
- * section list resolve from the ACTIVE ITEM'S TYPE (dataTabIcon / dataTabSections), so a drawable, a
- * deformer, and a part each get their own face of this tab.
+ * The Data tab's sections and per-type dispatch.  Its icon and sections resolve from the active item's
+ * type (dataTabIcon / dataTabSections).
  */
 
 /** Data (drawable): mesh vertex / triangle counts, and Generate Mesh from Art and Generate Quad Mesh for a drawable with a mesh. */
@@ -118,8 +117,7 @@ internal val MeshSection =
 	)
 
 /**
- * Data (drawable): the atlas texture binding, and the pin on the tile's placement when the drawable's
- * art is packed on a page (the same flag the UV editor's P / Alt+P set).
+ * Data (drawable): the atlas texture binding, and the tile placement pin when packed on a page.
  */
 internal val TextureSection =
 	PropertySection(
@@ -169,9 +167,7 @@ internal val BlendSection =
 				val session = context.session
 				val target = context.puppet.runtimeTarget
 				listOfNotNull(
-					// Opacity and draw order are keyable channels like the colors below, each with its own
-					// static and its own optional track.  Draw order is a FLOAT here, unlike a part's int:
-					// it blends per pose, so a fractional value between two keys is meaningful.
+					// Draw order is a float here (unlike a part's int) because it blends across poses.
 					PropertyRow(terms = listOf(Res.string.properties_field_draw_order)) { _ ->
 						KeyableScalarChannelRow(
 							label = stringResource(Res.string.properties_field_draw_order),
@@ -234,8 +230,7 @@ internal val BlendSection =
 							}
 						}
 					},
-					// The 4.2 per-art-mesh multiply/screen color: a channel with its own static and its own
-					// optional keyform track, so the picker writes the static and `I` over the row keys it.
+					// Cubism 4.2+ per-art-mesh multiply/screen color channels.
 					if (!target.supports(RuntimeFeature.MultiplyColor)) {
 						null
 					} else {
@@ -276,13 +271,11 @@ internal val BlendSection =
 							description = stringResource(Res.string.properties_field_culling_description),
 						)
 					},
-					// Clipping lives with the blend data, not under Relations: it is how the drawable is
-					// composited, and it pairs with the invert toggle right below it.
+					// Clipping sits under blend data beside its invert toggle since it controls compositing.
 					PropertyRow(terms = listOf(Res.string.properties_field_masked_by, Res.string.properties_mask_count)) { _ ->
 						DrawableMaskEditor(drawable, context)
 					},
-					// Reversed masking is a 4.0 feature (official target dialog), gated separately from the
-					// always-available masks above it.
+					// Reversed masking is a Cubism 4.0+ feature.
 					if (!target.supports(RuntimeFeature.ReversedMask)) {
 						null
 					} else {
@@ -303,9 +296,8 @@ internal val BlendSection =
 	)
 
 /**
- * The active drawable's or deformer's blend shapes, read-only: one line per binding naming the parameter that drives
- * it and how many keys it has.  Editing blend shapes belongs to their own workflow; this lists what the rig carries.
- * Hidden for an item with none.
+ * Read-only list of the active drawable's or deformer's blend-shape bindings (parameter and key count).
+ * Hidden when the item has none.
  */
 internal val BlendShapesSection =
 	PropertySection(
@@ -322,7 +314,7 @@ internal val BlendShapesSection =
 
 			bindings.map { (parameterId, keyCount) ->
 				PropertyRow(terms = listOf(Res.string.properties_section_blend_shapes)) { rowContext ->
-					// The parameter's name is the rig's own data, shown as authored.
+					// Parameter names are authored rig data and stay verbatim.
 					val parameterName = rowContext.puppet.parameters.firstOrNull { parameter -> parameter.id == parameterId }?.name ?: parameterId.raw
 					PropertyLine(stringResource(Res.string.properties_blend_shape_binding, parameterName, keyCount))
 				}
@@ -352,7 +344,7 @@ internal val DeformerSection =
 							PropertyRow(terms = listOf(Res.string.properties_field_lattice_rows, Res.string.properties_field_lattice_columns)) { rowContext ->
 								WarpLatticeSizeRows(deformer, rowContext)
 							},
-							// The bilinear mode is the official dialog's "new warp deformer method" (3.3+).
+							// Bilinear mode is Cubism's "new warp deformer method" (3.3+).
 							if (!target.supports(RuntimeFeature.WarpQuadTransform)) {
 								null
 							} else {
@@ -467,7 +459,7 @@ internal val PartSection =
 									val drawOrderRange = FormChannel.DRAW_ORDER.valueRange
 									NumberField(
 										keyState = keyedFieldStateOf(KeyformOwner.Part(part.id), FormChannel.DRAW_ORDER),
-										// What is APPLIED: a keyed channel's track shadows the Int static.
+										// Track value shadows the Int static when keyed.
 										value =
 											displayedChannelScalar(
 												KeyformOwner.Part(part.id),
@@ -511,13 +503,8 @@ internal val PartSection =
 							}
 						},
 					)
-					// An isolated part composites its subtree as one layer; expose the composite's scalar channels,
-					// tint colors, and clip masks.  The composite is stored latently on the part, so each sub-field
-					// edits it via setPartComposite - it survives a mode round-trip and is shown only while the part
-					// is Isolated (activeComposite is non-null exactly then).  The whole block additionally gates on
-					// the 5.3 offscreen feature: an out-of-target isolated part keeps rendering, but its composite
-					// stops being editable.  No inner gates - 5.3 support implies every lower tier (colors, alpha,
-					// reversed mask).
+					// The composite lives latently on the part so it survives mode round-trips, and is shown only while
+					// Isolated.  Gating the whole block on Cubism 5.3 offscreen support implies every lower tier.
 					val composite = part.activeComposite
 
 					if (composite != null && target.supports(RuntimeFeature.PartComposite)) {
@@ -633,9 +620,7 @@ internal val PartSection =
 	)
 
 /**
- * The Data tab's sections for the active item's type: mesh / texture / blend, the read-only blend shapes, and
- * the vertex groups for a drawable, the lattice or bone fields for a deformer, the part fields for a part, and
- * none when nothing is active.
+ * The Data tab's sections for the active item's type, or empty when nothing is active.
  *
  * @param PropertyContext context The current context.
  * @return List The Data tab's sections, top to bottom.
@@ -649,8 +634,7 @@ internal fun dataTabSections(context: PropertyContext): List<PropertySection> =
 	}
 
 /**
- * The Data tab's glyph for the active item's type - the mesh, warp deformer / bone, or part icon (the
- * warp-versus-bone split needs the model, hence the context rather than just the target).
+ * The Data tab's icon for the active item's type.
  *
  * @param PropertyContext context The current context.
  * @return UmamoIcon The Data tab's adaptive icon.
@@ -661,7 +645,7 @@ internal fun dataTabIcon(context: PropertyContext): UmamoIcon =
 			LocalUmamoIcons.mesh
 		}
 
-		// Through the shared glyph so the tab icon and the Relations row can never disagree about a deformer.
+		// Shared helper keeps the tab icon and Relations row aligned on deformer glyphs.
 		is SelectionTarget.Deformer -> {
 			context.puppet.deformers.firstOrNull { it.id == target.id }
 				?.let { deformer -> deformerIcon(deformer) }
@@ -678,9 +662,7 @@ internal fun dataTabIcon(context: PropertyContext): UmamoIcon =
 	}
 
 /**
- * One keyable color channel's field row, shared by every color channel row so the keyed-goes-pending edit
- * routing is never hand-copied: a row missing it would write a static the track shadows, and the edit would
- * appear to be silently rejected.
+ * One keyable color channel's row, routing edits through the pending buffer when keyed.
  *
  * @param String         label       The row's field label.
  * @param String         description What the channel does, as the label's tooltip.
@@ -688,8 +670,8 @@ internal fun dataTabIcon(context: PropertyContext): UmamoIcon =
  * @param FormChannel    channel     The color channel the row edits.
  * @param ColorRgb       stored      The owner's static color.
  * @param EditorSession? session     The open document's session, or null.
- * @param Function       changeFor   The history descriptor for a committed color, whichever branch stores it.
- * @param Function       writeStatic Writes the owner's static color (the unkeyed path).
+ * @param Function       changeFor   The history descriptor for a committed color.
+ * @param Function       writeStatic Writes the owner's static color (unkeyed path).
  */
 @Composable
 private fun KeyableColorChannelRow(
@@ -707,8 +689,7 @@ private fun KeyableColorChannelRow(
 		PropertyFieldRow(label, description = description) {
 			HexColorField(
 				keyState = keyedFieldStateOf(owner, channel),
-				// What is APPLIED, not what is stored: on a keyed channel the static is shadowed by the
-				// track, and a pending unkeyed edit lives outside the model altogether.
+				// Show the effective value (pending edit or track override) over the static.
 				value = formatHexColor(displayedChannelColor(owner, channel, stored).toComposeColor()),
 				onValueChange = { hex ->
 					parseHexColor(hex)?.let { picked ->
@@ -725,10 +706,8 @@ private fun KeyableColorChannelRow(
 }
 
 /**
- * One keyable FLAG channel's row: the scalar and color rows' counterpart for a checkbox.
- *
- * A flag snaps to the floor cell rather than blending, which is why it is a channel at all rather than a
- * field on the pivot form - but from the row's point of view it keys exactly like the others.
+ * One keyable flag channel's checkbox row.  Flags snap to the floor cell rather than blending,
+ * so they live as channels instead of pivot form fields.
  *
  * @param String         label       The checkbox's label.
  * @param String         description What the channel does, as the label's tooltip.
@@ -736,8 +715,8 @@ private fun KeyableColorChannelRow(
  * @param FormChannel    channel     The flag channel the row edits.
  * @param Boolean        stored      The owner's static value.
  * @param EditorSession? session     The open document's session, or null.
- * @param Function       changeFor   The history descriptor for a committed value, whichever branch stores it.
- * @param Function       writeStatic Writes the owner's static value (the unkeyed path).
+ * @param Function       changeFor   The history descriptor for a committed value.
+ * @param Function       writeStatic Writes the owner's static value (unkeyed path).
  */
 @Composable
 private fun KeyableFlagChannelRow(
@@ -766,10 +745,7 @@ private fun KeyableFlagChannelRow(
 }
 
 /**
- * A warp's lattice resolution as an aspect-lockable Rows / Columns pair.  A commit resizes the lattice with its art
- * kept in place and registers the resize on the operation strip.  The pair is live only in Edit mode, which edits the
- * lattice at rest; it is inert in Object mode, and in Pose mode, which shapes the lattice at a pose rather than
- * rewriting every form.
+ * A warp's lattice resolution as an aspect-lockable Rows / Columns pair, editable only in Edit mode.
  *
  * @param Deformer.Warp   warp    The warp the rows describe.
  * @param PropertyContext context The current context.
@@ -777,7 +753,7 @@ private fun KeyableFlagChannelRow(
 @Composable
 private fun WarpLatticeSizeRows(warp: Deformer.Warp, context: PropertyContext) {
 	val session = context.session
-	// Read here, called in the commit: the answer is the pointer's state as the release lands.
+	// Evaluated at commit time so the strip reflects the pointer's area on release.
 	val stripArea = LocalOperationStripArea.current
 	AspectLockFieldPair(
 		firstLabel = stringResource(Res.string.properties_field_lattice_rows),
@@ -793,10 +769,8 @@ private fun WarpLatticeSizeRows(warp: Deformer.Warp, context: PropertyContext) {
 }
 
 /**
- * A warp's lattice as a keyable row: the parameters its geometry grid is keyed on, tinted by its keyed state at the
- * displayed pose (on a key, between keys, or holding an unkeyed Pose-mode shape).  The row publishes the warp's
- * geometry track on hover and carries the keyframe menu, so insert and delete over it key the lattice at the pose -
- * the pending shape when there is one - as they do over the keyform sheet's geometry row.
+ * A warp's lattice as a keyable row showing which parameters key its geometry grid and its keyed state at
+ * the displayed pose.
  *
  * @param Deformer.Warp warp   The warp the row describes.
  * @param PuppetModel   puppet The rig, whose parameters name the axes.
@@ -831,16 +805,13 @@ private fun WarpLatticeKeyRow(
 }
 
 /**
- * A deformer's keyable render channels: opacity, multiply color, screen color.
- *
- * Shared by both subtypes because both carry them and both cascade them.  Listed FIRST in the section, so
- * the channels a rigger keys sit above the structural fields (lattice dimensions, base angle) that are set
- * once and left alone.
+ * A deformer's keyable render channels (opacity, multiply color, screen color), placed ahead of
+ * structural fields because riggers key them frequently.
  *
  * @param Deformer       deformer The deformer the rows edit.
  * @param EditorSession? session  The open document's session, or null.
  * @param RuntimeTarget  target   The document's runtime-compatibility target, gating the color rows.
- * @return List<PropertyRow> The opacity row, plus each color row the target still supports.
+ * @return List<PropertyRow> The opacity row, plus each supported color row.
  */
 private fun deformerRenderChannelRows(
 	deformer: Deformer,
@@ -864,7 +835,7 @@ private fun deformerRenderChannelRows(
 				writeStatic = { opacity -> session?.setDeformerOpacity(deformer.id, opacity) },
 			)
 		},
-		// The deformer color cascade is a 4.2 feature (official target dialog), like the drawable tints.
+		// Deformer color cascade is a Cubism 4.2+ feature.
 		if (!target.supports(RuntimeFeature.MultiplyColor)) {
 			null
 		} else {
@@ -901,7 +872,7 @@ private fun deformerRenderChannelRows(
 }
 
 /**
- * One keyable SCALAR channel's field row: [KeyableColorChannelRow]'s counterpart for a number field.
+ * One keyable scalar channel's numeric field row.
  *
  * @param String         label       The row's field label.
  * @param String         description What the channel does, as the label's tooltip.
@@ -911,8 +882,8 @@ private fun deformerRenderChannelRows(
  * @param EditorSession? session     The open document's session, or null.
  * @param Int            decimals    The field's display precision.
  * @param Float          step        The field's chevron step.
- * @param Function       changeFor   The history descriptor for a committed value, whichever branch stores it.
- * @param Function       writeStatic Writes the owner's static value (the unkeyed path).
+ * @param Function       changeFor   The history descriptor for a committed value.
+ * @param Function       writeStatic Writes the owner's static value (unkeyed path).
  */
 @Composable
 private fun KeyableScalarChannelRow(
@@ -932,7 +903,7 @@ private fun KeyableScalarChannelRow(
 		PropertyFieldRow(label, description = description) {
 			NumberField(
 				keyState = keyedFieldStateOf(owner, channel),
-				// What is APPLIED: a keyed channel's track shadows the static.
+				// Track value shadows the static when keyed.
 				value = displayedChannelScalar(owner, channel, stored),
 				onValueChange = { value: Float ->
 					session?.editKeyedChannel(target, ChannelValue.Scalar(value), changeFor(value)) {
@@ -943,13 +914,11 @@ private fun KeyableScalarChannelRow(
 				range = channel.valueRange,
 				decimals = decimals,
 				step = step,
-				// A drag-scrub previews through the pending buffer so the viewport follows the pointer, and
-				// commits once on release - the same two-phase contract the parameter sliders have.
+				// Drag-scrubs preview in the pending buffer and commit once on release.
 				onPreview = { previewed: Float ->
 					session?.previewChannelEdit(target, ChannelValue.Scalar(previewed))
 				},
-				// A cancelled scrub retires its preview the way a commit would, or the last frame would stay
-				// pending - the viewport stuck on it and the field tinted as an edit nobody made.
+				// Clear the preview on cancel so the viewport and field tint do not stay stuck.
 				onScrubCancel = { session?.cancelChannelPreview(target) },
 			)
 		}

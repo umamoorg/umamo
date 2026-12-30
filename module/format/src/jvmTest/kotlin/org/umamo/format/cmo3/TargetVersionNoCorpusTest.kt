@@ -49,10 +49,8 @@ class TargetVersionNoCorpusTest {
 		for (file in probeFiles) {
 			val modelRoot = Cmo3.read(file).root as? CModelSource
 			assertNotNull(modelRoot, "${file.name} root is a CModelSource")
-			// EVERY probe file's value must deserialize as an Int (or be absent) - a VerbatimNode or
-			// other fallback type would silently coerce to null and land every import on NoTarget, so
-			// the type is asserted before the tolerant cast.  The pinned subset must additionally
-			// decode to its known authored target.
+			// Assert the raw type before casting so a fallback node (e.g. VerbatimNode) fails loudly
+			// instead of coercing to null (NoTarget).
 			val rawField = modelRoot.targetVersionNo
 			assertTrue(
 				rawField == null || rawField is Int,

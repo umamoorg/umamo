@@ -6,8 +6,7 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.unit.dp
 
 /*
- * Compact corner rounding for a dense editor surface - tighter than the conventional defaults so panels,
- * chips, and menus read as crisp tool chrome.  The small radius matches the 4 dp viewport zoom chip.
+ * Compact corner radii for dense editor panels, chips, and menus.
  */
 
 /** The compact shape set. */
@@ -24,9 +23,7 @@ val umamoShapes =
 val LocalUmamoShapes = staticCompositionLocalOf { umamoShapes }
 
 /**
- * The five corner-radius roles (same names as the conventional scale).  Typed as CornerBasedShape
- * rather than plain Shape so callers can derive positional variants via copy() - e.g. a ButtonGroup
- * segment squaring the corners it shares with a neighbour.
+ * Corner-radius roles typed as [CornerBasedShape] so callers can override individual corners via `copy()`.
  */
 data class UmamoShapes(
 	val extraSmall: CornerBasedShape,

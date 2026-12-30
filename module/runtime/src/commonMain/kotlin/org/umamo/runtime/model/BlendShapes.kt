@@ -14,8 +14,8 @@ data class BlendWeightLimitPoint(
 
 /**
  * A blend-weight limit ("blend shape limit" in the Cubism editor): a piecewise-linear, end-clamped
- * curve over ANOTHER parameter's value that caps a blend shape's weight.  A binding's effective
- * multiplier is the MINIMUM over all of its limits (1 when it has none).
+ * curve over another parameter's value that caps a blend shape's weight.  A binding's effective
+ * multiplier is the minimum over all of its limits (1 when it has none).
  *
  * CMO3: MorphTargetBlendWeightConstraint - the flat (constraintParameterGuid,
  * constraintParameterValue, blendWeight) records grouped per constraint parameter into one curve.
@@ -29,20 +29,15 @@ data class BlendWeightLimit(
 )
 
 /**
- * A blend shape ("MorphTarget" in CMO3): an ADDITIVE deformation on one object, driven by one
- * parameter.  Where a keyform grid interpolates BETWEEN absolute forms (parameters select shapes),
- * a blend shape ADDS a weighted delta on top of the grid result (parameters add shapes), and
- * multiple bindings on the same object stack by summation.
+ * A blend shape ("MorphTarget" in CMO3): an additive deformation on one object driven by one
+ * parameter.  Unlike a keyform grid, which interpolates between absolute forms, a blend shape adds
+ * a weighted delta on top of the grid result; multiple bindings stack by summation.
  *
- * [keys] always contains the neutral key at parameter VALUE 0, not at the parameter's default.
- * Ingest inserts the neutral when the document does not key value 0, so [forms] at [neutralIndex]
- * is null in practice (a morph authored exactly at 0 would occupy the slot but is never read - the
- * neutral key contributes zero by definition, and baked files store an all-zero delta row there).
- * A morph authored AT the parameter's default (non-zero) is an ordinary non-neutral key: the
- * Umamo C++ runtime applies it at the default pose.  Non-neutral forms are stored exactly as the
- * object's grid stores its forms ([MeshForm] position deltas are relative to the rest mesh,
- * [WarpForm]/[RotationForm] are absolute); deriving the neutral-relative delta each key contributes
- * is the evaluator's job, not this type's.
+ * [keys] always contains the neutral key at parameter value 0 (not at the parameter's default).
+ * Ingest inserts the neutral when absent, leaving [forms] at [neutralIndex] null; the neutral key
+ * always contributes zero.  A morph authored at a non-zero default is an ordinary non-neutral key.
+ * Non-neutral forms use the same representation as the object's grid ([MeshForm] deltas are
+ * relative to the rest mesh; [WarpForm] and [RotationForm] are absolute).
  *
  * CMO3: ACParameterControllableSource.keyformMorphTargetSet -> KeyFormMorphTargetSet - one
  * KeyFormMorphTarget per (parameterGuid, keyValue, keyformGuid); one binding groups a source's
@@ -64,8 +59,7 @@ data class BlendShapeBinding<TForm : Any>(
 	val forms: List<TForm?>,
 	val limits: List<BlendWeightLimit> = emptyList(),
 ) {
-	// data class with an array field: generated equals/hashCode use referential array equality,
-	// which is wrong for value semantics (same rationale as Keyform).
+	// Content equality for the FloatArray field; data-class defaults compare arrays by reference.
 	override fun equals(other: Any?): Boolean {
 		if (this === other) {
 			return true

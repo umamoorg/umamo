@@ -1,19 +1,14 @@
 package org.umamo.runtime.model
 
 /**
- * The document's runtime-compatibility target: which runtime the rigger intends this puppet to run
- * on, selected in Properties > Document > Runtime.
+ * The document's runtime-compatibility target, selected in Properties > Document > Runtime.
  *
- * A target gates EDITING CONTROLS ONLY, including the warnings about what it cannot hold.  It never
- * gates rendering (a document whose content already exceeds the target keeps rendering everything),
- * never gates saving to the native format or to CMO3 (both always carry every feature), and only
- * informs MOC3 export, where it selects the moc version and drives the feature-strip confirmation.
- * This mirrors the official editor's own "Model target version selection" behavior, which likewise
- * keeps out-of-target data in the file.
+ * Gates editing controls and compatibility warnings only; it never restricts rendering or UMA/CMO3
+ * saves, and only informs MOC3 export (moc version and feature-strip confirmation), matching the
+ * official Cubism Editor's "Model target version selection" behavior.
  *
- * Ayagami is a third-party runtime (not an Umamo project) that ships two builds, one Cubism 5.0
- * (moc v5) compatible and one Cubism 5.3 (moc v6) compatible; each build has its own entry, rather
- * than aliasing a Cubism one, so its capabilities can advance independently of the Cubism ladder.
+ * Ayagami is a third-party runtime with Cubism 5.0 (moc v5) and 5.3 (moc v6) builds, kept as
+ * separate entries so its capabilities can evolve independently.
  */
 enum class RuntimeTarget(
 	/**
@@ -50,11 +45,8 @@ enum class RuntimeTarget(
 	/**
 	 * Whether this target's runtime supports authoring [feature].
 	 *
-	 * The thresholds follow the official Cubism Editor's "Model target version selection" dialog,
-	 * which is the authority for edit gating even where the MOC3 section table disagrees (the new
-	 * warp method is gated at 3.3 though the WARP_MODE section only exists from moc v3, and the
-	 * reversed mask at 4.0 though its constant-flag bit exists from moc v1) - editor parity is the
-	 * product requirement; the section-level nuances belong to export lowering.
+	 * Thresholds follow the official Cubism Editor's "Model target version selection" dialog even
+	 * where the MOC3 section table differs (e.g. quad warp is gated at 3.3, reversed mask at 4.0).
 	 *
 	 * @param RuntimeFeature feature The feature to check.
 	 * @return Boolean True when the feature may be authored under this target.
@@ -110,21 +102,13 @@ enum class RuntimeTarget(
 }
 
 /**
- * A version-gated authoring feature - the unit the runtime repository restricts.
+ * A version-gated authoring feature, ordered by ascending Cubism version tier so
+ * [RuntimeTarget.restrictedFeatures] lists oldest tiers first.
  *
- * Tier source of truth: the official Cubism Editor's "Model target version selection" dialog (its
- * restriction list is transcribed per entry below), cross-cited to docs/format/MOC3.md where a moc
- * section backs the feature.  Entries are declared in ascending version-tier order so
- * [RuntimeTarget.restrictedFeatures] lists them oldest-tier first.
- *
- * Some entries are informational only: Umamo has no authoring surface (or no model representation)
- * for them yet, so they appear in the restricted list and, where representable, in
- * [unsupportedFeaturesInUse], but gate no control.
- *
- * Part-typed composite masks ([PartComposite.maskedByParts], an Umamo extension) are deliberately
- * NOT a feature here: the part reference decomposes into its descendant drawable ids at the
- * CMO3/MOC3 boundary, so the exported result works on every target and there is nothing to
- * restrict or strip.
+ * Tiers come from the official Cubism Editor's "Model target version selection" dialog and are
+ * cross-cited to docs/format/MOC3.md.  Informational entries have no model representation or
+ * authoring surface and gate no controls.  Part-typed composite masks
+ * ([PartComposite.maskedByParts]) are omitted because they decompose to drawable ids at export.
  */
 enum class RuntimeFeature {
 	/**
@@ -161,7 +145,7 @@ enum class RuntimeFeature {
 
 	/**
 	 * The Cubism 5.3 blend-mode family: the 15 non-legacy color modes ([BlendMode.isLegacy] false)
-	 * AND the [AlphaBlendMode] list.  Official dialog: "Blend mode - SDK5.3+".  (MOC3 §5.6 s153/s157
+	 * and the [AlphaBlendMode] list.  Official dialog: "Blend mode - SDK5.3+".  (MOC3 §5.6 s153/s157
 	 * packed blend.)
 	 */
 	ExtendedBlendModes,

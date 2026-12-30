@@ -14,18 +14,11 @@ import kotlin.test.Test
 import kotlin.test.assertTrue
 
 /**
- * Posed differential validation of the blend-shape eval against the Umamo C++ runtime: for
- * each blend-shape corpus pair (Model A/Model B/Model C), evaluate a matrix of poses that exercise the
- * additive pass - at-key, midpoint, beyond-range saturation, combined normal+blend, and the
- * min-combined limit curves - and compare per-drawable position hashes against `dump_model`.
+ * Posed differential validation of blend-shape evaluation against the Umamo C++ runtime across
+ * Model A, Model B, and Model C, exercising at-key, midpoint, beyond-range saturation, combined
+ * normal+blend, and limit-curve poses.
  *
- * Match floors are pinned from the first measured run (the DeformationOracleTest pattern): the
- * same nested-warp bounded-ULP residual class shaves a few drawables, plus the mesh-under-
- * morphed-warp coupling documented in BlendDeltaFrameProbeTest.  Gate against the Umamo C++ Runtime
- * only; divergences against the reference implementations are recorded in MOC3.md, never gated
- * (reference trust order).
- *
- * Gated on `relive.dumpModel` + `relive.coreLib` + the corpus pair properties; skips when any is absent.
+ * Gated on `relive.dumpModel`, `relive.coreLib`, and corpus pair properties; skips when absent.
  */
 class BlendShapeOracleTest {
 	private data class OraclePair(
@@ -52,10 +45,7 @@ class BlendShapeOracleTest {
 		for (pair in pairs) {
 			val root = Cmo3.read(pair.cmo3).root as? CModelSource ?: error("${pair.name}: root is not a CModelSource")
 			val puppet = Cmo3Import.fromModelSource(root)
-			// The MOC3-import leg: the SAME model imported from the baked moc3 itself (the editor's
-			// document-loader path), so the blend mapping's reference re-addition and space
-			// conversion are gated end-to-end.  Same-file comparison, so any cmo3-vs-moc3
-			// authoring-state skew is out of the picture by construction.
+			// Second leg imports directly from the baked moc3 to validate reference re-addition and space conversion.
 			val moc3Puppet = restMeshesToCanvasSpace(Moc3Import.fromMocDocument(Moc3.read(pair.moc3.readBytes()), null))
 
 			for (pose in pair.poses) {
@@ -63,13 +53,7 @@ class BlendShapeOracleTest {
 				totalCompared += compared
 				totalMatched += matched
 				println("[oracle] ${pair.name} src=cmo3 pose=$pose matched=$matched/$compared worstRelErr=$worst")
-				// Every blend pose matches at or above its model's DEFAULT-POSE (blend-free) baseline
-				// Model A 171/198 default vs >= 170 posed (residuals <= 7.7e-5,
-				// the nested-warp ULP class), Model B 48/59 vs >= 48, Model C 213/260 default vs 215
-				// posed.  Model C's remaining residuals (<= 6.0e-4) are authored-at-default morphs
-				// applying correctly under the neutral-at-value-0 reading, not the cmo3/moc3
-				// "authoring-state skew" that a neutral-at-default reading would misattribute them to.
-				// Regression = any pose below the pinned floor.
+				// Pinned against the blend-free default-pose baselines (Model A 171/198, Model B 48/59, Model C 213/260).
 				assertTrue(
 					matched >= pair.matchFloor,
 					"${pair.name} pose=$pose regressed: matched=$matched/$compared (< ${pair.matchFloor})",
@@ -92,7 +76,12 @@ class BlendShapeOracleTest {
 	/**
 	 * Evaluates [puppet] at [pose] and compares against the runtime's dump of [moc3] at the same pose.
 	 *
-	 * @return Triple(compared, matched, worst relative error) for the pose.
+	 * @param PuppetModel        puppet    The puppet to evaluate.
+	 * @param File               dumpModel The dump_model binary.
+	 * @param File               coreLib   The runtime shared library.
+	 * @param File               moc3      The reference moc3 file.
+	 * @param Map<String, Float> pose      Parameter values for the pose.
+	 * @return Triple<Int, Int, Double> Compared count, matched count, and worst relative error.
 	 */
 	private fun comparePose(
 		puppet: PuppetModel,

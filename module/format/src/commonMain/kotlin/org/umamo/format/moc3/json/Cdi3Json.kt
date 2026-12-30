@@ -4,13 +4,11 @@ import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
 /**
- * `*.cdi3.json` - display info: human-readable names and grouping for parameters, parts, and art
- * meshes, plus 2-axis "combined parameter" hints.  Purely cosmetic (no runtime effect).
+ * `*.cdi3.json` display info: human-readable names and grouping for parameters, parts, and art
+ * meshes, plus 2-axis combined-parameter hints.  Purely cosmetic (no runtime effect).
  *
- * Keys and their order follow the cdi3 specification, which is also what the editor exports.
- * `ArtMeshes` is the specification's optional array of art-mesh display names, the one place those
- * names live, since the `.moc3` itself has no field for them.  `CombinedParameters` is an
- * array-of-pairs (`[horizontal, vertical]`).
+ * `ArtMeshes` is optional and is the only place art-mesh display names live (`.moc3` has no field
+ * for them).  `CombinedParameters` is an array of `[horizontal, vertical]` pairs.
  *
  * @see <a href="https://docs.umamo.org/format/MOC3.md">MOC3.md §cdi3.json</a>
  */

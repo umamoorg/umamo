@@ -29,8 +29,6 @@ public enum class ImageType(public val typeNo: Int) {
 /**
  * Preview pixel layout, as stored in the CAFF header preview block.
  *
- * Preview pixel layout.
- *
  * @see <a href="https://docs.umamo.org/format/CMO3.md">CMO3.md §1 PREVIEW</a>
  */
 public enum class ColorType(public val typeNo: Int) {

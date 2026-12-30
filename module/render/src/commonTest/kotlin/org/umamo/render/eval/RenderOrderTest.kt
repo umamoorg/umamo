@@ -11,9 +11,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertIs
 
 /**
- * Verifies [paintOrder]: drawOrder is the primary key, the parts-tree base order breaks ties.  This is
- * the unit-test stand-in for the official editor (which we can't re-save under its EULA) - the
- * Layer68→600 case is `higherDrawOrderPaintsInFront`.
+ * Verifies [paintOrder]: drawOrder is the primary key and the parts-tree base order breaks ties.
  */
 class RenderOrderTest {
 	private fun id(name: String) = DrawableId(name)
@@ -72,9 +70,9 @@ class RenderOrderTest {
 	@Test
 	fun drawOrderGroupConfinesChildrenToTheGroupSlot() {
 		// An "eye" group (part draw order 600) holds two eye drawables; the root also holds
-		// back/mid/front drawables.  A flat global sort would slot mid (550) BETWEEN eyeLow (510) and
-		// eyeHigh (590); the group must keep the eyes contiguous at the group's 600 slot, so mid stays
-		// before the whole group.  Within the group the eyes still sort by their own order (510 < 590).
+		// back/mid/front drawables.  A flat global sort would slot mid (550) between eyeLow (510) and
+		// eyeHigh (590); the group keeps the eyes contiguous at the group's 600 slot.  Within the group
+		// the eyes still sort by their own order (510 < 590).
 		val root =
 			RenderGroup(
 				partId = null,
@@ -210,7 +208,7 @@ class RenderOrderTest {
 
 	@Test
 	fun animatedPartDrawOrderMovesTheWholeGroup() {
-		// A sub-group's sort key is its (parameter-driven) PART draw order, so the whole arm set swaps
+		// A sub-group's sort key is its parameter-driven part draw order, so the whole arm set swaps
 		// front/back as the arm parameter moves it 400↔700, without re-sorting its members.
 		val root =
 			RenderGroup(

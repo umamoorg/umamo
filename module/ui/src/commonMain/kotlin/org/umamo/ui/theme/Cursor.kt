@@ -16,10 +16,8 @@ import kotlin.math.max
 import kotlin.math.min
 
 /**
- * The bundled cursor set, adapted from the Blender project's cursor art (GPL; see CREDITS.md).  Like the
- * icon set it is a plain top-level value referenced directly (for example LocalUmamoCursors.crosshair),
- * kept so a per-theme override can layer on later without touching call sites.  The viewport overlays draw
- * them with drawCursor, and everywhere else they become OS pointers through umamoPointerIcon.
+ * The bundled cursor set, adapted from Blender's cursor art (GPL; see CREDITS.md).
+ * Viewport overlays draw them via `drawCursor`; other surfaces convert them via `umamoPointerIcon`.
  */
 val LocalUmamoCursors =
 	UmamoCursors(

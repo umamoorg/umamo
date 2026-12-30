@@ -1,19 +1,13 @@
 package org.umamo.runtime.model
 
 /*
- * How a keyform channel is ADDRESSED: an entity plus one of its channels.
- *
- * In :runtime rather than :edit because it is vocabulary about the model, not about editing - the renderer
- * needs it too, to accept per-channel overrides for a value the user has typed but not yet keyed, and
- * :render depends on :runtime but not on :edit.
+ * Addressing types for keyform channels and tracks.  Lives in :runtime because both :edit and
+ * :render need them (for per-channel preview overrides).
  */
 
 /**
- * The entity a keyform channel belongs to.
- *
- * Its own taxonomy rather than [SelectionTarget] because a glue is keyable but not selectable, and a glue
- * carries no id - it is addressed by the mesh pair it welds, which is stable across edits in a way a list
- * index is not.
+ * The entity a keyform channel belongs to.  Separate from [SelectionTarget] because glues are
+ * keyable without being selectable and are addressed by mesh pair instead of an id.
  */
 sealed interface KeyformOwner {
 	/** A textured drawable mesh. */
@@ -44,12 +38,10 @@ data class KeyableTarget(
 )
 
 /**
- * One keyform TRACK: an entity's geometry, or one of its channels.
+ * One keyform track: an entity's geometry or one of its channels.
  *
- * The sheet edits both with the same three gestures (drag a key, insert one, remove one), so it addresses
- * them through one type rather than branching per gesture.  They stay distinct cases rather than folding
- * geometry into [FormChannel] because geometry is a separate typed field on every owner precisely so a
- * scalar track can never reach the delta-texture builder - a GEOMETRY channel constant would undo that.
+ * Keeps geometry separate from [FormChannel] so a scalar track cannot be passed to the
+ * delta-texture builder.
  */
 sealed interface KeyformTrackRef {
 	/** The entity the track belongs to. */
@@ -74,10 +66,7 @@ sealed interface KeyformTrackRef {
 fun PuppetModel.channelTrackOf(target: KeyableTarget): KeyformGrid<ChannelValue>? = channelGridsOf(target.owner)?.get(target.channel)
 
 /**
- * This model's channel tracks for [owner], or null when it has no such entity.
- *
- * Public and here rather than private in an editing file because both the edit ops and the UI's keyed-field
- * tinting need it, and two copies of an owner dispatch is exactly how the two drift.
+ * This model's channel tracks for [owner], or null when absent.
  *
  * @param KeyformOwner owner The entity to look up.
  * @return ChannelGrids? Its tracks, or null when the entity is absent.

@@ -50,7 +50,7 @@ class BlendShapeEvalTest {
 			forms = listOf(WarpForm(floatArrayOf(10f, 20f)), null),
 		)
 
-	/** At the neutral value the active list is EMPTY - the default pose is arithmetic-free. */
+	/** At the neutral value the active list is empty. */
 	@Test
 	fun neutralValueContributesNothing() {
 		assertTrue(activeBlendKeys(twoKey, 0f, 1f).isEmpty(), "at neutral")
@@ -70,7 +70,7 @@ class BlendShapeEvalTest {
 		assertEquals(0.5f, half[0].weight, "midpoint weights the key half")
 	}
 
-	/** Out-of-range driving values SATURATE (Umamo C++ Runtime verdict): the end delta is held. */
+	/** Out-of-range driving values saturate at the end key's delta. */
 	@Test
 	fun outOfRangeSaturates() {
 		val beyond = activeBlendKeys(twoKey, -1.5f, 1f)
@@ -107,7 +107,7 @@ class BlendShapeEvalTest {
 		assertEquals(1f, limitMultiplier(ramp, values(gate to 2f)), "end-clamped above")
 	}
 
-	/** Multiple limits combine by MINIMUM, not product (Model C-shaped inverse ramps). */
+	/** Multiple limits combine by minimum, not product (Model C-shaped inverse ramps). */
 	@Test
 	fun limitsCombineByMinimum() {
 		val inverseRamp = { parameter: ParameterId ->
@@ -115,7 +115,7 @@ class BlendShapeEvalTest {
 		}
 		val other = ParameterId("ParamOther")
 		val limits = listOf(inverseRamp(gate), inverseRamp(other))
-		// gate=0.6 -> 0.4; other=0.8 -> 0.2; MIN = 0.2 (a product would give 0.08).
+		// gate=0.6 -> 0.4; other=0.8 -> 0.2; min = 0.2 (a product would give 0.08).
 		assertEquals(0.2f, limitMultiplier(limits, values(gate to 0.6f, other to 0.8f)), 1e-6f)
 	}
 
@@ -198,7 +198,7 @@ class BlendShapeEvalTest {
 		assertEquals(1.5f, deltas[1], 1e-6f)
 	}
 
-	/** A binding-free drawable resolves to null state - the caller keeps today's exact path. */
+	/** A binding-free drawable resolves to null state so the caller keeps the unblended path. */
 	@Test
 	fun bindingFreeDrawableHasNoState() {
 		val bare =

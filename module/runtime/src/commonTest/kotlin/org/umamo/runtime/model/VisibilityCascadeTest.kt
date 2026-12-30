@@ -4,10 +4,8 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 
 /**
- * Unit-tests [visibleDrawableIds] and [visibleDeformerIds]: the Parts-panel eyeball cascades down the org tree,
- * so a drawable is shown only when its own flag and every ancestor part are visible, and a deformer only when its
- * own flag and its part chain are, whatever the deformers above it say.  Corpus-free - a hand-built tree exercises
- * own-hidden, direct-parent-hidden, ancestor-hidden, and root-level (no part) cases.
+ * Tests [visibleDrawableIds] and [visibleDeformerIds]: drawables inherit visibility from ancestor
+ * parts, and deformers from their part chain regardless of parent deformers.
  */
 class VisibilityCascadeTest {
 	private fun drawable(id: String, isVisible: Boolean): Drawable =

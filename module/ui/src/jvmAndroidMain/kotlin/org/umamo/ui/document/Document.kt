@@ -25,37 +25,25 @@ import kotlin.coroutines.cancellation.CancellationException
 const val UNTITLED_DOCUMENT_NAME = "Untitled"
 
 /**
- * An open editor document - a parsed source file the viewport renders.  Lives in jvmAndroidMain (not
- * commonMain) because loading goes through :format's FormatRegistry / CMO3 codec, which is JVM-only
- * API shared by the desktop-JVM and Android targets.
+ * An open editor document backed by a parsed source file.  Lives in jvmAndroidMain because loading
+ * goes through `:format`'s JVM-only codecs.
  */
 sealed interface Document {
 	/**
-	 * The stored path or URI string this document was read from (the recent-files key + window title
-	 * source), or null for a document that was never on disk - a new, unsaved one.
-	 *
-	 * Nullable rather than a placeholder string: a stand-in path would be recorded in recent files and
-	 * offered as a save target, both of which name a file that does not exist.
+	 * The stored path or URI string (recent-files key and window title source), or null for an unsaved document.
 	 */
 	val path: String?
 
 	/**
-	 * File name for titles/menus, falling back to [UNTITLED_DOCUMENT_NAME] for a document with no file.
-	 *
-	 * Deliberately not localized - this also reaches the log and an export's suggested file name, which
-	 * are stable-text surfaces.  The window title localizes the unsaved case itself.
+	 * Unlocalized file name for titles, logs, and suggested export names, defaulting to [UNTITLED_DOCUMENT_NAME].
+	 * The window title localizes the unsaved case separately.
 	 */
 	val displayName: String get() = path?.let(::fileDisplayName) ?: UNTITLED_DOCUMENT_NAME
 }
 
 /**
- * A document the editor shell runs a full puppet session over - the shared face of every format that
- * imports to a [PuppetModel].  The session, viewport, and panels consume only this surface, so a new
- * puppet-producing format plugs in by adding a subtype; format-specific state (the CMO3 model kept for
- * export reconcile, the MOC3 manifest and sidecars a MOC3 export re-emits) stays on the concrete type.
- *
- * Each subtype lives with its loader rather than here (`Cmo3Document` in Cmo3DocumentLoader.kt,
- * `Moc3Document` in Moc3DocumentLoader.kt, and so on), so this file holds only what every format shares.
+ * Shared interface for every document format that imports to a [PuppetModel].
+ * Format-specific state stays on concrete subtypes alongside their loaders.
  */
 sealed interface PuppetDocument : Document {
 	/** The imported runtime puppet the session edits and the viewport renders. */
@@ -65,14 +53,8 @@ sealed interface PuppetDocument : Document {
 	val textures: PuppetTextures
 
 	/**
-	 * The source artwork's pixels the puppet was authored against, keyed by atlas tile.  Each
-	 * drawable's link to its source tile lives in the model (`PuppetModel.atlas`), not here - this
-	 * is only the lazy byte supplier.
-	 *
-	 * A document that retains no source art (a MOC3) still supplies a store of its own, empty to begin
-	 * with, because artwork brought in afterwards decodes into it: a shared empty instance would let one
-	 * document's added art read back out of the next document's store.  A surface that shows source art
-	 * therefore checks for emptiness rather than assuming.
+	 * Lazy source-artwork pixel store keyed by atlas tile.  Formats with no retained art (such as MOC3)
+	 * still provide a per-document empty store because newly added artwork decodes into it.
 	 */
 	val artRasters: SourceArtRasters
 
@@ -94,11 +76,8 @@ sealed interface PuppetDocument : Document {
 }
 
 /**
- * The model an export should write for [document]: the session's edited model when [session] belongs
- * to this document, else the document's own unedited puppet.
- *
- * A session left over from a previously opened document would export the WRONG puppet if trusted
- * blindly, so a mismatch is also logged as an error.
+ * Returns the model to export for [document]: the session's model if [session] belongs to this
+ * document, else the document's unedited puppet.  A mismatched session is logged as an error.
  *
  * @param PuppetDocument document The document being exported.
  * @param EditorSession? session  The shell's current session, if any.
@@ -128,17 +107,15 @@ sealed interface DocumentLoad {
 }
 
 /**
- * Loads a picked or stored file into a [Document], reading through FileKit's common API so desktop
- * paths and Android SAF URIs take the same route.  A `.moc3` routes to the sidecar-discovering loader
- * instead, since its manifest, display info, and atlas pages live in sibling files - which is also why
- * the byte-level overload reports it NotOpenable.
+ * Loads a picked or stored file into a [Document] via FileKit.  Routes `.moc3` files to
+ * [loadMoc3Document] so sibling sidecars and atlas pages can be discovered.
  *
  * @param PlatformFile           file          The picked or reconstructed file handle.
  * @param SourceArtImportOptions importOptions What an artwork import seeds and trims with; ignored by
  *   the model formats.
  * @param ProgressHandle?        progress      The open's task on the status bar, told when an artwork's atlas
  *   packs; or null.
- * @return DocumentLoad The loaded document, or the failure reason (missing, unrecognized, or failed to parse).
+ * @return DocumentLoad The loaded document, or the failure reason.
  */
 suspend fun loadDocument(
 	file: PlatformFile,

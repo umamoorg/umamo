@@ -7,10 +7,8 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 /**
- * Verifies the pure screen-space geometry the 2D viewport's and UV editor's gizmo overlays pick with:
- * the world-to-screen projection and its inverse, nearest-within-radius vertex and edge hit tests,
- * the centroid tie-break for overlapping faces, and the box / circle enclosure rules (vertex inside,
- * edge both-endpoints / segment-overlap, face by centroid).
+ * Verifies screen-space projection, nearest-within-radius vertex and edge hit tests, centroid
+ * tie-breaking for overlapping faces, and box/circle enclosure rules.
  */
 class ScreenSpacePickTest {
 	private val viewportWidth = 400
@@ -104,7 +102,7 @@ class ScreenSpacePickTest {
 		assertEquals(emptySet(), verticesInBox(positions, 0f, 0f, 50f, 50f, camera, viewportWidth, viewportHeight))
 	}
 
-	/** edgesInBox requires both endpoints inside (Blender's rule); facesInBox uses the centroid. */
+	/** edgesInBox requires both endpoints inside; facesInBox uses the centroid. */
 	@Test
 	fun boxRulesForEdgesAndFaces() {
 		// The v0-v2 column box encloses edge ordinal 2 (0-2) only - every other edge has an endpoint outside.

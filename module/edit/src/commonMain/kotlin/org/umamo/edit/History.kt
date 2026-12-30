@@ -13,17 +13,14 @@ import org.umamo.runtime.model.WarpLatticeForm
 const val DEFAULT_HISTORY_LIMIT: Int = 200
 
 /**
- * A pose: the live value of every parameter (the current scrub position the renderer deforms to).  Held
- * as ephemeral editor state outside [PuppetModel] - it is not document content (keyforms are), but it is
- * snapshotted so a scrub is undoable.  A small immutable map, so capturing one in a snapshot is cheap.
+ * Live parameter values (the current scrub position).  Ephemeral editor state held outside
+ * [PuppetModel] and snapshotted so scrubs are undoable.
  */
 typealias Pose = Map<ParameterId, Float>
 
 /**
- * One undoable state: the document model plus the ephemeral editor state that rides with it - the mode,
- * the selections, the pose, and the pending edits - held outside [PuppetModel] so undo restores the editor
- * as it was at each step, not just the document.  Every field is an immutable value, so a snapshot is just
- * a few references - cheap to keep and to restore.
+ * One undoable snapshot: the document model plus the ephemeral editor state (mode, selections,
+ * pose, and pending edits) that undo restores together.
  *
  * @property PuppetModel   model         The document model at this step.
  * @property Selection     selection     The object-mode selection at this step.
@@ -37,35 +34,21 @@ data class EditorSnapshot(
 	val pose: Pose,
 	val meshSelection: MeshSelection = MeshSelection(),
 	val mode: EditorMode = EditorMode.Object,
-	/**
-	 * The parameters targeted for keyform authoring.  Restored like the other selections, so undoing back
-	 * across a parameter click returns the target the edit was made against.
-	 */
+	/** Parameters targeted for keyform authoring. */
 	val parameterSelection: ParameterSelection = ParameterSelection(),
 	/**
-	 * The channel values edited but not yet keyed at this step.
-	 *
-	 * Snapshotted even though a pending edit never reaches the document: it is a deliberate user action
-	 * that shows in the viewport, so Blender records one and so do we.  The pose rides in the same
-	 * snapshot, which is what makes restoring these coherent - a pending value was chosen FOR a pose, and
-	 * undo returns to both together.
+	 * Channel values edited for [pose] but not yet keyed.  Snapshotted alongside [pose] so undo
+	 * restores both together.
 	 */
 	val pendingChannelEdits: Map<KeyableTarget, ChannelValue> = emptyMap(),
 	/**
-	 * The keyform-sheet keys selected at this step.
-	 *
-	 * The fourth selection to be snapshotted, and for the same reason as the other three: a misclick that
-	 * loses a carefully built selection is otherwise unrecoverable, and the sheet's selection takes the most
-	 * work to build of any of them.  Ordinals renumber when keys cross, so a restored ref can name a key
-	 * that no longer exists there - the sheet prunes at use, which is what makes that harmless.
+	 * Keyform-sheet keys selected at this step.  Ordinals renumber when keys cross, so the sheet
+	 * prunes stale refs on use.
 	 */
 	val keySelection: Set<TrackKeyRef> = emptySet(),
 	/**
-	 * The deformers posed in Pose mode but not yet keyed at this step, a warp's lattice or a bone's pivot, each
-	 * standing in for its deformer's grid blend at [pose].
-	 *
-	 * Snapshotted for the reason [pendingChannelEdits] is: a pending form is a deliberate edit the viewport shows,
-	 * and it was made FOR the pose this snapshot carries, so undo returns to the two together.
+	 * Warp lattices and bone pivots posed in Pose mode for [pose] but not yet keyed.  Snapshotted
+	 * alongside [pose] so undo restores both together.
 	 */
 	val pendingDeformerForms: DeformerFormOverrides = DeformerFormOverrides.Empty,
 )
@@ -109,19 +92,12 @@ data class HistoryStep(
 )
 
 /**
- * A linear undo/redo stack of immutable snapshots.  The entry at [cursor] is the live state; [push]
- * records a new step (discarding any redo branch, the chosen v1 behavior), and [undo] / [redo] move the
- * cursor and return the state to restore.  Snapshots structurally share their unchanged sub-trees, so the
- * stack's cost is bounded by what each step actually changed plus the [limit] cap on retained steps.
+ * Linear undo/redo stack of immutable snapshots with structural sharing.  [push] discards any redo
+ * branch; [undo] and [redo] move the cursor.
  *
- * Undo is a cursor move, never an inverse op — correctness is structural, since each entry holds the
- * whole prior value.  A future branching "undo tree" can replace the linear backing without touching the
- * session API; v1 is deliberately linear.
- *
- * @param EditorSnapshot initial      The seed entry — the state the document opened on.
- * @param Int            initialLimit The starting cap; [limit] carries it and may be reassigned later.
- * @property Int limit The maximum retained entries; the oldest is dropped past this.  Settable at
- *   runtime, since the cap is a user preference.
+ * @param EditorSnapshot initial      The seed entry (initial open state).
+ * @param Int            initialLimit Starting cap; [limit] may be reassigned later.
+ * @property Int limit Maximum retained entries; oldest entries are dropped past this.
  */
 class History(
 	initial: EditorSnapshot,
@@ -179,16 +155,12 @@ class History(
 	}
 
 	/**
-	 * Replaces the live entry with [snapshot] and [change], keeping the cursor where it is - the
-	 * mechanism behind adjusting the last operation, whose recomputed result lands over its own step.
-	 *
-	 * Refuses when a redo branch exists, since an adjustment applies only to the newest step.  Works at
-	 * cursor 0 too, since a cap of one drops the base entry on push and the adjusting record holds that
-	 * base itself.
+	 * Replaces the live entry with [snapshot] and [change] in place (for adjust-last-operation).
+	 * Refuses when a redo branch exists.
 	 *
 	 * @param EditorSnapshot snapshot The recomputed live state.
-	 * @param Change         change   The change that produced it (normally the entry's own).
-	 * @return Boolean True when the entry was replaced, false when a redo branch made it refuse.
+	 * @param Change         change   The change that produced it.
+	 * @return Boolean True when replaced, false when a redo branch made it refuse.
 	 */
 	fun amendTop(snapshot: EditorSnapshot, change: Change): Boolean {
 		if (canRedo) {
@@ -201,13 +173,11 @@ class History(
 	}
 
 	/**
-	 * Removes the live entry outright and moves back to the one before it, when the live entry is the step [change]
-	 * produced, nothing sits above it, and an entry sits below.  Unlike [undo] it keeps nothing to redo: the step is
-	 * taken back as though it had never been recorded, which is what a step that came to nothing is owed.
+	 * Removes the live entry if it matches [change] by identity, with no redo branch and at least
+	 * one entry below, leaving nothing to redo.
 	 *
-	 * @param Change change The change the live entry must be of, by identity.
-	 * @return EditorSnapshot? The state to restore, or null when the live entry is another step's, a redo branch
-	 *   exists, or it is the stack's only entry.
+	 * @param Change change The change the live entry must match by identity.
+	 * @return EditorSnapshot? The state to restore, or null if the guard refused.
 	 */
 	fun dropTop(change: Change): EditorSnapshot? {
 		if (canRedo || cursor == 0 || entries[cursor].change !== change) {
@@ -221,9 +191,8 @@ class History(
 	}
 
 	/**
-	 * Drops the oldest entries until the stack fits [limit], stopping at the live step so the current state
-	 * and its redo branch are never discarded - which makes a lowered cap safe on a stack whose cursor sits
-	 * mid-history: it frees what it can at once and sheds the rest on later pushes.
+	 * Drops the oldest entries until within [limit], stopping at the live cursor so the current state
+	 * and its redo branch stay intact.
 	 */
 	private fun trimToLimit() {
 		while (entries.size > limit && cursor > 0) {

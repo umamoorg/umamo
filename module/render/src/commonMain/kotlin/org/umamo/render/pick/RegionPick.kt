@@ -1,27 +1,19 @@
 package org.umamo.render.pick
 
 /*
- * Region enclosure for object-mode box / circle select.  Object selection is whole-object, so a region
- * selects a drawable by its geometry CENTROID (the mean of its posed world vertices), a warp by its
- * lattice's center, and a bone by the middle of its length, Blender's object-mode rule: an object is
- * selected when its anchor falls inside the box or circle.  Centroid-inside is stable and predictable - a
- * full-canvas layer whose centroid sits at the canvas center is not grabbed by a region that only grazes
- * its edge, unlike an any-vertex-touching rule.
+ * Region enclosure for object-mode box and circle select.  Each object is tested by a single
+ * world-space anchor (for a drawable, the mean of its posed vertices; for a deformer, its drawn
+ * center), so a grazing region does not grab a large layer whose anchor lies outside it.
  *
- * These functions are pure and work in the same interleaved (x, y) world space as
- * org.umamo.render.eval.DeformedGeometry.worldPositions, which is exactly what an overlay caches at
- * gesture start and tests against each frame - so the selection math is unit-testable with no render or
- * Compose context.  Only what the viewport draws has an anchor: a drawable through worldPositions, where hidden /
- * mesh-less drawables are already absent, and a deformer through its drawn shape ([deformerCenters]); parts have no
- * viewport geometry, so the enclosure naturally covers only real objects.
+ * Functions operate on the same interleaved (x, y) world space as
+ * DeformedGeometry.worldPositions.
  */
 
 /**
- * The world-space centroid of each object: the mean of its interleaved (x, y) world points, as a drawable's posed
- * vertices are.  An object with an empty array is skipped (it has no centroid to test).
+ * Returns the world-space centroid of each object's interleaved (x, y) points, skipping empty arrays.
  *
  * @param Map<Key, FloatArray> worldPositions Interleaved world points per object.
- * @return Map<Key, FloatArray> A two-element [x, y] centroid per object, in the same order.
+ * @return Map<Key, FloatArray> A two-element [x, y] centroid per object, in input order.
  */
 fun <Key> centroidsOf(worldPositions: Map<Key, FloatArray>): Map<Key, FloatArray> {
 	val centroids = LinkedHashMap<Key, FloatArray>(worldPositions.size)
@@ -48,16 +40,14 @@ fun <Key> centroidsOf(worldPositions: Map<Key, FloatArray>): Map<Key, FloatArray
 }
 
 /**
- * The objects whose anchor lies inside the axis-aligned world rectangle (a box select), in the anchors'
- * order.  Boundaries are inclusive.  The caller normalises the corners, so [minX] <= [maxX] and [minY] <= [maxY]
- * is assumed.
+ * Returns the objects whose anchor falls inside the inclusive world rectangle `[minX, maxX] × [minY, maxY]`.
  *
- * @param Map<Key, FloatArray> anchors The per-object [x, y] anchors (see [centroidsOf]).
+ * @param Map<Key, FloatArray> anchors The per-object [x, y] anchors.
  * @param Float                minX    The rectangle's low x edge.
  * @param Float                minY    The rectangle's low y edge.
  * @param Float                maxX    The rectangle's high x edge.
  * @param Float                maxY    The rectangle's high y edge.
- * @return Set<Key> The enclosed objects.
+ * @return Set<Key> The enclosed objects, in input order.
  */
 fun <Key> anchorsInBox(
 	anchors: Map<Key, FloatArray>,
@@ -78,14 +68,13 @@ fun <Key> anchorsInBox(
 }
 
 /**
- * The objects whose anchor lies within [radius] of ([centerX], [centerY]) in world space (a circle select
- * brush stamp), in the anchors' order.  A point exactly on the circle counts as inside.
+ * Returns the objects whose anchor lies within [radius] (inclusive) of ([centerX], [centerY]) in world space.
  *
- * @param Map<Key, FloatArray> anchors The per-object [x, y] anchors (see [centroidsOf]).
+ * @param Map<Key, FloatArray> anchors The per-object [x, y] anchors.
  * @param Float                centerX The brush center x in world space.
  * @param Float                centerY The brush center y in world space.
  * @param Float                radius  The brush radius in world units.
- * @return Set<Key> The enclosed objects.
+ * @return Set<Key> The enclosed objects, in input order.
  */
 fun <Key> anchorsInCircle(
 	anchors: Map<Key, FloatArray>,

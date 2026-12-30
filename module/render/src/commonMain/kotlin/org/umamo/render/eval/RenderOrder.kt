@@ -9,11 +9,8 @@ import org.umamo.runtime.model.RenderGroup
 import org.umamo.runtime.model.RenderNode
 
 /**
- * A node of the resolved per-pose render plan: the back-to-front order WITH the isolated group
- * boundaries preserved.  A plain Grouped part needs no boundary (its children flatten into the
- * surrounding order, exactly one slot's worth) - only an ISOLATED group becomes a node, because
- * the renderer must know which span of drawables renders into a layer and composites back as one
- * unit.  Nesting is direct: a composite node's children may contain further composite nodes.
+ * Node of the resolved per-pose render plan, preserving isolated group boundaries.  Plain grouped
+ * parts flatten into the surrounding order; only isolated groups become [RenderPlanComposite] nodes.
  */
 sealed interface RenderPlanNode
 
@@ -140,22 +137,10 @@ fun renderOrder(
 ): List<DrawableId> = flattenRenderPlan(renderPlan(root, drawOrder, partDrawOrders))
 
 /**
- * The back-to-front paint order for one pose.  [baseOrder] is the model's parts-tree (panel) drawable
- * order - already back-to-front when draw orders are equal - and this stably re-sorts it by the
- * per-drawable blended [drawOrder], the primary key.  A higher draw order paints later (in front) across
- * the whole model regardless of part; equal draw orders keep [baseOrder].  This mirrors how the Cubism
- * editor stacks drawables (drawOrder first, the parts tree breaking ties).
- *
- * Quantize to int before sorting: (`drawDrawOrders[i] = (int)(0.001f + drawOrder)`).
- * Draw order is authored as an integer (0-1000, default 500); the multilinear keyform blend
- * `Σ wᵢ·orderᵢ` only lands near an integer (float-summation gives e.g. 499.99997 vs 500.00003), so
- * sorting the raw float reshuffles drawables that should be tied - a sub-ULP-noise reorder that makes a
- * coincident-order drawable (e.g. a masked head shadow at 500) flicker in front of the face at the
- * parameter values where the noise crosses.  Flooring `+0.001` collapses the noise to a true tie so the
- * stable sort preserves [baseOrder]; the `+0.001` rescues a value sitting just below its intended integer.
- *
- * Because draw order rides on the keyform, it is param-dependent - pass the [DeformedGeometry.drawOrder]
- * for the current pose, so a parameter that animates stacking reorders correctly per frame.
+ * Back-to-front paint order for one pose.  Stably sorts [baseOrder] by quantized blended draw order
+ * (`(int)(0.001f + drawOrder)`), breaking ties by parts-tree order to match Cubism stacking.
+ * Quantizing prevents sub-ULP blend noise (e.g. 499.99997 vs 500.00003) from shuffling tied
+ * drawables.
  *
  * @param List<DrawableId>      baseOrder The model's drawables, in parts-tree back-to-front order.
  * @param Map<DrawableId,Float> drawOrder Blended draw order per drawable (missing → the Cubism default).

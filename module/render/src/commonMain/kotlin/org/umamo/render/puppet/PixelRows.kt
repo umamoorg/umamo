@@ -1,11 +1,8 @@
 package org.umamo.render.puppet
 
 /**
- * Reverses an RGBA8888 image's row order into a fresh buffer.
- *
- * The bridge between a bottom-up framebuffer read-back (OpenGL's `glReadPixels`) and the top-first
- * convention every consumer here uses (`org.umamo.format.raster.RasterImage`), so which way up a backend
- * reads stays confined to that backend and no caller of `readPixels` ever asks.
+ * Reverses an RGBA8888 image's row order into a fresh buffer, converting bottom-up framebuffer
+ * readbacks (OpenGL `glReadPixels`) to top-first row order.
  *
  * @param ByteArray rgba   The source pixels, RGBA8888, tightly packed, `width * height * 4` bytes.
  * @param Int       width  The image width in pixels.

@@ -6,9 +6,9 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 /**
- * Pins the runtime repository's capability matrix to the official Cubism Editor's "Model target
- * version selection" dialog, both sides of every version boundary.  (The format-version mapping
- * each target persists as is pinned in :interop's RuntimeTargetMappingTest.)
+ * Tests the capability matrix against the official Cubism Editor's "Model target version selection"
+ * dialog on both sides of each version boundary.  Format-version mapping is tested in :interop's
+ * RuntimeTargetMappingTest.
  */
 class RuntimeTargetTest {
 	@Test

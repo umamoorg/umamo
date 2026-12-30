@@ -13,16 +13,12 @@ import org.umamo.format.moc3.model.Part
 import org.umamo.format.moc3.model.RenderOrderGroup
 
 /**
- * The fully decoded semantic model of a `.moc3` - the agnostic intermediate for editor
- * reconstruction and the bake.
+ * Decoded semantic model of a `.moc3`, used for editor reconstruction and baking.
  *
- * Objects reference each other and parameters by index (their position in these lists).  Each
- * deformable object names a `keyformBindingIndex`; look the binding up with [keyformBinding] to
- * learn the controlling parameters and key positions for its keyforms.  The per-frame
- * interpolation/deformation math is intentionally not modelled - this is the stored data.
- * Blend shapes (moc 4+) and offscreens (moc 6) are assembled into [blendShapes]/[offscreens];
- * every section index is modeled in `Section`, though 149-151 (glue blend shapes)
- * decode to nothing because no corpus sample carries one.
+ * Objects reference each other and parameters by list index; look up each object's
+ * `keyformBindingIndex` with [keyformBinding].  Per-frame deformation math is outside this model.
+ * Sections 149-151 (glue blend shapes) are modeled in `Section` but decode to nothing because no
+ * corpus sample carries one.
  *
  * @see <a href="https://docs.umamo.org/format/MOC3.md">MOC3.md §5</a>
  */
@@ -41,14 +37,9 @@ public class MocDocument(
 	/** Offscreen render targets (moc 6); empty on older versions. */
 	public val offscreens: List<Offscreen> = emptyList(),
 	/**
-	 * Whether a blend-free file's KEY_POSITIONS (section 77) carries the trailing per-parameter
-	 * sorted-union key region.  This is an editor-version artifact: some Cubism editor builds append
-	 * the union of each parameter's main-grid axis keys after the parameter-binding dedup region,
-	 * others omit it, and no other section or header field distinguishes the two (probed across the
-	 * v1/v3 corpus - the section tables and headers are byte-identical).  Carried so the lowering can
-	 * reproduce section 77 byte-exact; the runtime recomputes the same unions when the region is
-	 * absent (a model with multi-keyset parameters loads correctly either way).  A blend model always
-	 * carries the region unconditionally, so this flag only disambiguates the blend-free path.
+	 * Whether a blend-free file's KEY_POSITIONS (section 77) includes the trailing per-parameter
+	 * sorted-union key region.  Editor builds differ on this with no header flag distinguishing them;
+	 * carried so lowering reproduces section 77 byte-exact.  Blend models always include it.
 	 */
 	public val keyPositionsHasParameterUnion: Boolean = false,
 ) {

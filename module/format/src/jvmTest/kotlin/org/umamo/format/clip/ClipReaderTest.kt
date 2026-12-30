@@ -6,18 +6,9 @@ import kotlin.test.Test
 import kotlin.test.assertTrue
 
 /**
- * End-to-end reader test against a real .clip.  Corpus-gated: it uses -Dclip.sample=<file> when given,
- * else auto-discovers a sample under test/corpus/clip/ by walking up from the working directory; if
- * neither is present it self-skips so CI stays green without a committed corpus.
+ * Corpus-gated structural test for [ClipReader] against real `.clip` files.
  *
- * Asserts the structural invariants that matter to the render and re-import paths: a positive canvas
- * size, at least one layer, stable non-blank ids, positive bounds, an RGBA buffer sized to each
- * layer's dimensions, a top-most-first order permutation, and - when the document has decodable
- * raster layers - at least one with real (non-transparent) pixels.
- *
- * The clipformat prototype repo holds the exhaustive feature-specific tests (blend modes, clipping,
- * masks, grayscale/monochrome, layer kinds, visibility); here a single structural test guards the
- * ported reader against any real .clip the developer points it at.
+ * Uses `-Dclip.sample` when set, else scans `test/corpus/clip/`.  Skips when absent.
  */
 class ClipReaderTest {
 	/**
@@ -65,8 +56,7 @@ class ClipReaderTest {
 	 */
 	private fun checkSample(sample: File) {
 		val bytes = sample.readBytes()
-		// Detection is asserted alongside the decode: reading directly would leave matches() untested,
-		// which is exactly how a broken magic check once reached the corpus unnoticed (see KraReader).
+		// Verify detection alongside decoding so matches() stays covered.
 		assertTrue(ClipReader.matches(bytes), "${sample.name}: detected as CLIP by magic")
 		val art = ClipReader.read(bytes)
 

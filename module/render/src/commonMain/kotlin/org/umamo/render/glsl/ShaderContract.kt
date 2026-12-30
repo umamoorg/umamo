@@ -1,38 +1,22 @@
 package org.umamo.render.glsl
 
-// The limits and binding points the shader sources and the backends must agree on.
-//
-// These are a CONTRACT, not tuning knobs: each is interpolated into the GLSL below and read by the
-// backend that fills the matching uniform, so the two cannot be changed independently.  They live here,
-// beside the sources that interpolate them, so the shaders never hardcode a bare number that a changed
-// constant would silently disagree with.
+// Limits and texture binding points shared between the shader sources and backends.
 
 /**
- * The most keyform-grid corners a single mesh's morph can blend at once.
- *
- * A hard ceiling, not a guess: it sizes the `cornerCell` / `cornerWeight` uniform arrays, so a mesh with
- * more active corners has the surplus dropped rather than blended.  16 corners is a 4-dimensional
- * keyform grid (2^4).
+ * Maximum keyform-grid corners blended per mesh (16 = 4D grid, `2^4`).
+ * Sizes `cornerCell` and `cornerWeight`; surplus corners are dropped.
  */
 internal const val MAX_CORNERS = 16
 
 /**
- * The most blend-shape delta columns a single mesh can have active at once.
- *
- * Sizes the `blendCell` / `blendWeight` uniform arrays - the additive blend-shape pass's analogue
- * of [MAX_CORNERS], kept SEPARATE so blend shapes add no uniform traffic to a model that has none.
- * Corpus maximum is 18 active forms (Model C: 9 bindings x 2 bracketing keys); 32 gives headroom at a
- * worst-case cost of 64 uniform components against GL 3.3 / GLES 3.0's guaranteed 1024.  Surplus
- * contributions are dropped deterministically, with the same cap applied CPU-side.
+ * Maximum active blend-shape delta columns per mesh.
+ * Sizes `blendCell` and `blendWeight` separately from [MAX_CORNERS] so models without blend shapes
+ * pay no extra uniform traffic.  Surplus contributions are dropped deterministically (CPU and GPU).
  */
 internal const val MAX_BLEND_CORNERS = 32
 
 /**
- * The most glue affecters one model can weld on the GPU.
- *
- * Sizes the `glueIntensity` uniform array.  A model's glue #65 and beyond render UNWELDED rather than
- * failing - the renderer drops them when resolving the pose.  A shader contract, so raising it means
- * raising the array here and re-checking the uniform budget, not just editing a number.
+ * Maximum glue affecters welded on the GPU.  Sizes `glueIntensity`; glues beyond this render unwelded.
  */
 internal const val MAX_GLUES = 64
 

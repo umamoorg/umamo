@@ -74,8 +74,8 @@ class KeymapPersistenceTest {
 	}
 
 	/**
-	 * Selecting a preset changes the base bindings (Blender frames all on Home - the context-aware
-	 * frame.all, which resolves per hovered editor - and searches on F3).
+	 * Selecting a preset switches the base bindings (e.g., Blender maps frame.all to Home and palette.toggle
+	 * to F3).
 	 */
 	@Test
 	fun presetSelectionSwitchesBase() {

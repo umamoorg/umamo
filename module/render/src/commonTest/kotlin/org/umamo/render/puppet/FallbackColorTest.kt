@@ -8,8 +8,7 @@ import kotlin.test.assertTrue
 class FallbackColorTest {
 	@Test
 	fun fallbackColorForIsStableForTheSameId() {
-		// The point of hashing the id rather than cycling a palette: a drawable keeps its color across
-		// reorders and reloads.
+		// Hashing the id keeps a drawable's color stable across reorders and reloads.
 		assertTrue(fallbackColorFor("mesh_a").contentEquals(fallbackColorFor("mesh_a")))
 	}
 
@@ -20,8 +19,7 @@ class FallbackColorTest {
 
 	@Test
 	fun fallbackColorForStaysInTheReadableMidBand() {
-		// 0.35 floor + 0.6 span keeps every channel mid-bright, so the mesh reads against both the light
-		// and dark grid backdrops.
+		// Keeping channels in [0.35, 0.95] keeps meshes readable on light and dark grids.
 		for (id in listOf("", "a", "some_long_drawable_id", "ParamAngleX", "0")) {
 			val color = fallbackColorFor(id)
 			assertEquals(4, color.size, "RGBA")

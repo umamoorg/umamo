@@ -3,11 +3,10 @@ package org.umamo.format.cmo3.serialize
 import org.jdom.Element
 
 /**
- * A not-yet-typed subtree, held verbatim as its detached JDOM element so it round-trips unchanged.
+ * Untyped XML subtree held verbatim as a detached JDOM element so it round-trips unchanged.
  *
- * When the engine meets a tag with no registered typed serializer it falls back to this, instead
- * of failing - so newer Live2D format additions still load and save losslessly.  As subsystems
- * get typed, these are replaced by concrete classes.
+ * Used as the fallback for tags without a registered typed serializer, letting unrecognized
+ * Live2D additions load and save losslessly.
  *
  * @see <a href="https://docs.umamo.org/format/CMO3.md">CMO3.md §3 Payload: main.xml</a>
  */
@@ -20,10 +19,9 @@ public class VerbatimNode internal constructor(
 }
 
 /**
- * Receives notifications when the engine falls back to [VerbatimNode] for an unmodeled tag - so
- * gaps in model coverage (or new Live2D additions) are visible rather than silent.
+ * Receives notifications when the engine falls back to [VerbatimNode] for an unmodeled tag.
  *
- * Functional interface; default is [None] (no-op).
+ * Default is [None] (no-op).
  *
  * @see <a href="https://docs.umamo.org/format/CMO3.md">CMO3.md §3 Payload: main.xml</a>
  */

@@ -65,9 +65,7 @@ private val CARD_SPACING = 6.dp
 private val PINNED_ROW_SPACING = 4.dp
 
 /**
- * The preferences categories shown in the left rail, in display order.  Each carries its localized rail
- * label; the right pane switches on the selection in [SettingsWindow] (an exhaustive `when`, so adding a
- * category is a compile-time prompt to give it content).
+ * Categories shown in the Preferences left rail, in display order.
  *
  * @property StringResource label The rail label resource.
  */
@@ -82,13 +80,10 @@ internal enum class SettingsCategory(val label: StringResource) {
 }
 
 /**
- * The preferences window: a focus-stealing in-window overlay styled like the kit's other modals (the
- * command palette, the confirm dialog), so it reads as the same surface family rather than a host-OS window.
- * Sections auto-save every change, so the only chrome is dismissal; the header close button serves a
- * keyboardless tablet, where there is no Escape key and the scrim may not read as interactive.  The shell owns
- * the visible state and routes Escape here.
+ * In-window Preferences modal.  Sections auto-save every change; the header close button serves
+ * keyboardless devices.
  *
- * @param Function onDismiss Closes the window (Escape is routed here by the shell; also the scrim / close button).
+ * @param Function onDismiss Closes the window.
  */
 @Composable
 fun SettingsWindow(onDismiss: () -> Unit) {
@@ -97,9 +92,7 @@ fun SettingsWindow(onDismiss: () -> Unit) {
 	var category by remember { mutableStateOf(SettingsCategory.Interface) }
 	val folds = rememberPreferencesFolds()
 	Box(
-		// indication = null: the kit's convention everywhere interactive.  Without it the full-size scrim
-		// renders the default hover/press indication - a second dimming layer that toggles as the pointer
-		// enters/leaves the window or presses a dropdown, stacking on the intended scrim.
+		// Suppress default hover/press indication so the scrim does not double-dim on pointer interaction.
 		modifier =
 			Modifier
 				.fillMaxSize()
@@ -108,8 +101,7 @@ fun SettingsWindow(onDismiss: () -> Unit) {
 		contentAlignment = Alignment.Center,
 	) {
 		Surface(
-			// The card swallows clicks (enabled = false) so a press inside it is not read as a scrim dismissal,
-			// exactly as the confirm dialog and command palette cards do.
+			// Swallow clicks so presses inside the card do not dismiss via the scrim.
 			modifier =
 				Modifier
 					.fillMaxWidth(0.82f)
@@ -135,7 +127,7 @@ fun SettingsWindow(onDismiss: () -> Unit) {
 				Row(modifier = Modifier.fillMaxWidth().weight(1f)) {
 					CategoryRail(selected = category, onSelect = { category = it }, modifier = Modifier.width(CATEGORY_RAIL_WIDTH).fillMaxHeight())
 					Box(modifier = Modifier.width(1.dp).fillMaxHeight().background(colors.divider))
-					// The Properties body's ground, so the cards sit one step above it as they do there.
+					// Use the Properties body ground so cards stand out one elevation step.
 					Box(modifier = Modifier.weight(1f).fillMaxHeight().background(colors.headerBackground)) {
 						when (category) {
 							SettingsCategory.Interface -> SettingsCardPage { InterfaceSection(folds) }
@@ -154,9 +146,7 @@ fun SettingsWindow(onDismiss: () -> Unit) {
 }
 
 /**
- * The left rail of category rows.  The selected row is filled with the accent and its label uses the
- * on-accent text color; the rest hover-highlight, matching the kit's row idiom (the command palette
- * list, menu rows).
+ * Left rail of Preferences category rows.
  *
  * @param SettingsCategory selected The currently selected category.
  * @param Function         onSelect Called with a category when its row is clicked.

@@ -27,12 +27,8 @@ import kotlin.test.Test
 import kotlin.test.assertTrue
 
 /**
- * Proves [PuppetRenderer.renderAtlasPage] draws the atlas page UPRIGHT with the correct UV orientation
- * (the V-flip is easy to get backwards): a page whose four quadrants are distinctly colored must land
- * atlas-top-left at the DISPLAYED top-left, atlas-top-right at the displayed top-right,
- * and atlas-bottom-left at the displayed bottom-left.  A second case proves a null page paints the grid
- * only (no crash, no colored art).  Renders into an offscreen FBO at a page-fit 1:1 camera so the page
- * fills the frame.  Self-skips in a display-less environment, like [WorldAxisLinesTest].
+ * Tests [PuppetRenderer.renderAtlasPage] for upright UV orientation using a four-quadrant color page,
+ * and verifies that a null page renders only the neutral grid.  Self-skips without a GL context.
  */
 class AtlasPageRenderTest {
 	private val viewportSize = 64
@@ -68,8 +64,11 @@ class AtlasPageRenderTest {
 	}
 
 	/**
-	 * A page (RGBA, top row first) with four distinctly-colored quadrants, so the rendered frame pins both
-	 * orientation axes: atlas top-left RED, top-right GREEN, bottom-left BLUE, bottom-right WHITE.
+	 * Builds a top-row-first RGBA page with four colored quadrants: top-left red, top-right green,
+	 * bottom-left blue, and bottom-right white.
+	 *
+	 * @param Int size The width and height in pixels.
+	 * @return DecodedImage The generated page.
 	 */
 	private fun quadrantPage(size: Int): DecodedImage {
 		val rgba = ByteArray(size * size * 4)
@@ -159,9 +158,7 @@ class AtlasPageRenderTest {
 		renderer.renderAtlasPage(target, null, viewportSize, viewportSize)
 		val frame = readPixels(viewportSize, viewportSize)
 
-		// No page: the neutral grey grid (grey background + grey lines) fills the frame, so a sampled pixel
-		// reads near-neutral - not a saturated red / green / blue art channel.  Assert grayish (all
-		// channels within a tight band).
+		// Neutral grid pixels should have low RGB spread (no saturated art color).
 		val pixel = (viewportSize / 2 * viewportSize + viewportSize / 2) * 4
 		val red = frame.get(pixel).toInt() and 0xFF
 		val green = frame.get(pixel + 1).toInt() and 0xFF

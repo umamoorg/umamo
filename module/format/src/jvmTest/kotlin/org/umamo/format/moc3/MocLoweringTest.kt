@@ -37,15 +37,13 @@ class MocLoweringTest {
 		for (file in files) {
 			val model = MocCodec.read(file.readBytes())
 			val doc = Moc3.decode(model)
-			// `MocLowering.lower` merges the producers strictly - a section claimed by two of them throws
-			// there rather than resolving by merge order - so this test consumes the merged map directly
-			// and leaves producer disjointness to that production check.
+			// `MocLowering.lower` throws if two producers claim the same section.
 			val merged = MocLowering.lower(doc)
 			assertTrue(merged.isNotEmpty(), "${file.name}: lowered some sections")
 
 			for ((index, bytes) in merged) {
 				if (index == Section.COUNT_INFO.indexIn(doc.version)) {
-					// Compared separately below, at the ORIGINAL's width rather than the synthesized one.
+					// Compared separately below at the original section's width.
 					continue
 				}
 
@@ -75,10 +73,8 @@ class MocLoweringTest {
 				}
 			}
 
-			// Full CountInfo synthesis, including the blend-shape/offscreen totals (fields 23-36).
-			// Compared at the ORIGINAL's width, not the synthesized one: comparing only the synthesized
-			// prefix would let a too-narrow block pass while dropping the fields past its end (v5 carries
-			// 64 words and a rotation-blend model writes field 33, which a 32-word cap would lose).
+			// Compare full CountInfo at the original's width so a too-narrow block cannot pass
+			// while dropping trailing fields (v5 carries 64 words and writes field 33).
 			val ci = merged.getValue(Section.COUNT_INFO.indexIn(doc.version))
 			val originalCi = model.section(0)!!
 

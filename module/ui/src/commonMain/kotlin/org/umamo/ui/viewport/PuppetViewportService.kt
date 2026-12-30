@@ -26,38 +26,24 @@ import org.umamo.runtime.model.WarpLatticeForm
 import org.umamo.ui.model.DrawableThumbnailProvider
 
 /**
- * Creates (and starts) the platform render service for one open document.  Desktop supplies the
- * offscreen GLFW/LWJGL engine; Android has no GLES sibling yet and passes no factory, so its viewport
- * areas render placeholders.  Injected into rememberPuppetViewportHost so the whole viewport composable
- * stack stays common.
+ * Creates and starts the platform render service for one open document.  Desktop supplies the offscreen
+ * GLFW/LWJGL engine; Android passes no factory and renders placeholders.
  */
 typealias PuppetViewportServiceFactory = (PuppetModel, PuppetTextures, LiveParams) -> PuppetViewportService
 
 /**
- * A rendered puppet frame together with the camera it was rendered with.  The engine renders
- * asynchronously, so a frame lands a few ticks behind the live state; the gizmo overlays project their
- * chrome through [camera] so it stays glued to the raster during pan and zoom instead of racing ahead of
- * it, and the mesh overlay is drawn into the pixels themselves.  Bundling both in one immutable value keeps
- * the publish atomic, so the bitmap and its camera can never tear apart across the frame flow.
+ * A rendered puppet frame paired atomically with the camera used to render it, so overlays project
+ * through [camera] and stay aligned during pan and zoom.
  *
- * @property ImageBitmap    bitmap The area's rendered pixels (already downscaled to the area size).
+ * @property ImageBitmap    bitmap The area's rendered pixels (downscaled to area size).
  * @property ViewportCamera camera The camera the pixels were rendered with.
  */
 data class RenderedFrame(val bitmap: ImageBitmap, val camera: ViewportCamera)
 
 /**
- * What a UV-editor area draws: its surface, and the mesh overlay over it when the area shows one.
- *
- * Two shapes rather than one nullable image because the atlas page is addressed by INDEX into the
- * document's pages (the engine resolves the pixels itself, and re-uses the textures it already
- * uploaded for the puppet) while a source layer arrives as pixels the engine has never seen.  Keeping
- * them distinct is also what lets an area switch between them without re-registering.
- *
- * The overlay (and over a page, the placement drag's preview) rides the content rather than a channel of
- * its own, so a surface and what is drawn over it reach the render thread as one value and can never
- * mismatch, and the area's freshness (the rendered content against the current one, by equality) sees a
- * new overlay without a version of its own.  A [DirectMeshOverlay] and a [PlacementPreview] compare by
- * identity, so only a newly published one re-renders the area.  The camera keys only the surface.
+ * What a UV-editor area draws: its surface plus optional overlays.  Atlas pages are indexed into the
+ * document's textures while source layers supply their own decoded pixels.  [DirectMeshOverlay] and
+ * [PlacementPreview] compare by identity so only newly published values trigger a re-render.
  */
 sealed interface UvSceneContent {
 	/** The area's mesh overlay, in the surface's display positions, or null for none. */
@@ -91,15 +77,8 @@ sealed interface UvSceneContent {
 }
 
 /**
- * A page set paired with the atlas value whose placements it renders.
- *
- * The pairing is what lets the engine apply a model and its pages ATOMICALLY: pages and model reach
- * the render thread on independent channels, and on undo the baseline model would land frames before
- * the baseline pages - repacked pixels under baseline coordinates - unless the loop can see which
- * atlas a page set belongs to and hold an atlas-changing model until its pages arrive.
- *
- * A plain class, not a data class: it carries pixel buffers, and the engine compares bindings by
- * identity and their atlases by the model's own identity-then-equality rule.
+ * A page texture set paired with the atlas value it was composed for, allowing the render loop to apply
+ * an atlas-changing model and its pages atomically.  Compared by identity (not a data class).
  *
  * @property PuppetAtlas    atlas    The atlas value the pages were composed for.
  * @property PuppetTextures textures The page pixels and the drawable-to-page map.
@@ -110,15 +89,14 @@ class AtlasPageBinding(
 )
 
 /**
- * Which surface a camera frames.  The puppet's world space and a texture's pixel space share nothing, so a view of
- * one means nothing over the other: an area switched from the UV editor to the 2D viewport must not inherit the
- * page's pan and zoom, and each keeps its own for the day the area switches back.
+ * Which coordinate surface a camera frames.  Each area keeps separate cameras per surface so switching
+ * between the 2D viewport and the UV editor preserves both views.
  */
 enum class CameraSurface {
 	/** The posed puppet, in world units (the 2D viewport). */
 	Viewport,
 
-	/** A flat texture surface - an atlas page or a source layer - in its own pixels (the UV editor). */
+	/** A flat texture surface (an atlas page or source layer) in pixel space. */
 	Uv,
 }
 
@@ -131,14 +109,9 @@ enum class CameraSurface {
 data class AreaCameraKey(val areaId: String, val surface: CameraSurface)
 
 /**
- * The platform seam between the common viewport UI and a puppet render engine.  The engine owns a GPU
- * context on its own thread, renders the posed puppet per registered area, and publishes each frame as
- * a Compose ImageBitmap; the common `Viewport2D` composable, the navigation/pick pointer loop, and the
- * Edit-mode gizmo overlay drive it exclusively through this interface.  Desktop implements it with an
- * offscreen GLFW/LWJGL service; Android's GLES sibling implements the same surface when it lands.
- *
- * Threading contract: everything here is called from the UI thread; implementations publish to their
- * render thread internally (volatile swaps of immutable values).  Picking is CPU-side and synchronous.
+ * Platform seam between the common viewport UI and a puppet render engine.  Calls happen on the UI
+ * thread; implementations publish immutable snapshots to their render thread internally.  Picking is
+ * synchronous on the CPU.
  */
 interface PuppetViewportService {
 	/** The fine zoom increment in percentage points (one wheel notch / key press), fed from settings. */
@@ -167,20 +140,11 @@ interface PuppetViewportService {
 	fun register(areaId: String): StateFlow<RenderedFrame?>
 
 	/**
-	 * Registers a UV-EDITOR area - the flat image-under-wireframe surface - rather than the posed puppet.
-	 * Same reference-counted lifecycle and [RenderedFrame] flow as [register] (the frame's bitmap is the
-	 * rendered image, its camera the one it was rendered at), driven by the same per-area camera surface
-	 * ([cameraFlow] / [resize] / [pan] / [zoomAtCursor] / [zoomCentered] / [fit] / [fitWorldRect] /
-	 * [actualSize] / [unregister]) - only the rendered content differs.  The engine fits that content's
-	 * rectangle, widened to [islandExtent], rather than the puppet content bounds.
+	 * Registers a UV-editor area using the same reference-counted lifecycle and camera API as [register].
+	 * The engine fits the content rectangle widened to [islandExtent].  Per-surface views are kept for the
+	 * session, while [cameras] reports only the currently shown surface (docs/format/UMA.md § 7.3).
 	 *
-	 * The camera is kept per SURFACE as well as per area: each page and each layer the area shows keeps the
-	 * view it was left with for the rest of the session, and one the area has never shown is fitted.  Those
-	 * per-surface views are session state only - [cameras] reports just the view of the surface on screen,
-	 * which is the one a save writes (docs/format/UMA.md § 7.3).
-	 *
-	 * Retarget it with [setUvSceneContent] as the editor's shown content changes; do NOT re-register,
-	 * which takes a second reference-counted hold the area never releases.
+	 * Call [setUvSceneContent] to retarget the area; do not re-register.
 	 *
 	 * @param String         areaId       The hosting UV-editor area's stable id.
 	 * @param UvSceneContent content      What to draw (an atlas page or a source layer image).
@@ -236,9 +200,8 @@ interface PuppetViewportService {
 	fun cameraFlow(areaId: String): StateFlow<ViewportCamera?>
 
 	/**
-	 * Every camera the engine remembers, by area and surface: the areas shown now and the ones a workspace tab
-	 * switch has put away.  What a save writes as each area's views (docs/format/UMA.md § 7.3).  A UV editor's
-	 * entry is the view of the page or layer it shows now; the views it keeps for the others are not here.
+	 * Returns all remembered cameras by area and surface for saving (docs/format/UMA.md § 7.3).  For a UV
+	 * editor, reports only the currently displayed page or layer's view.
 	 *
 	 * @return Map The cameras.
 	 */
@@ -291,8 +254,7 @@ interface PuppetViewportService {
 	fun zoomCentered(areaId: String, zoomIn: Boolean, coarse: Boolean)
 
 	/**
-	 * Frames a screen-pixel rectangle in [areaId], filling the viewport with the dragged box (the Zoom
-	 * Region / Shift+B gesture).  Mode-agnostic - the camera does not distinguish Object from Edit mode.
+	 * Frames a screen-pixel rectangle in [areaId], filling the viewport with the dragged box.
 	 *
 	 * @param String areaId   The zoomed area.
 	 * @param Float  leftPx   One horizontal box edge in viewport pixels.
@@ -303,14 +265,14 @@ interface PuppetViewportService {
 	fun zoomToRegion(areaId: String, leftPx: Float, topPx: Float, rightPx: Float, bottomPx: Float)
 
 	/**
-	 * Sets [areaId]'s camera to 1:1 (one content unit per pixel), centerd.
+	 * Sets [areaId]'s camera to 1:1 (one content unit per pixel), centered.
 	 *
 	 * @param String areaId The area to reset.
 	 */
 	fun actualSize(areaId: String)
 
 	/**
-	 * Fits the area's content inside [areaId], centerd: the puppet's content bounds, or a UV editor's shown
+	 * Fits the area's content inside [areaId], centered: the puppet's content bounds, or a UV editor's shown
 	 * surface widened to every shown mesh that reaches past it.
 	 *
 	 * @param String areaId The area to fit.
@@ -318,8 +280,7 @@ interface PuppetViewportService {
 	fun fit(areaId: String)
 
 	/**
-	 * Fits a world-space rectangle inside [areaId], centerd - the Frame Selected camera move (the
-	 * caller computes the selection's world bounds; this only frames them).
+	 * Fits a world-space rectangle inside [areaId], centered.
 	 *
 	 * @param String areaId The area to frame in.
 	 * @param Float  minX   The rectangle's minimum world x.
@@ -337,34 +298,24 @@ interface PuppetViewportService {
 	fun setSelection(ids: Set<DrawableId>)
 
 	/**
-	 * Pushes the active (last-selected) drawable, so the engine tints it toward the active-selection color
-	 * rather than the shared selection color and it reads apart from the rest of a multi-selection.  Null
-	 * when nothing is active (Object mode with no drawable active, an in-flight preview stroke, or Edit
-	 * mode, whose tint is suppressed anyway).  The engine re-renders on a change.
+	 * Pushes the active (last-selected) drawable for distinct highlighting, or null when none is active.
 	 *
 	 * @param DrawableId? id The active drawable id, or null when none is active.
 	 */
 	fun setActiveSelection(id: DrawableId?)
 
 	/**
-	 * Pushes which artwork every drawable would display from, or [LayerDrawPlan.EMPTY] to display from
-	 * the packed atlas.
-	 *
-	 * The mapping is published whole and takes effect at once; the PIXELS follow separately and
-	 * progressively, through [deliverSourceLayerRasters].  That split is
-	 * deliberate: a document can reference hundreds of layers, and decoding them all to switch display
-	 * mode is what would stall the switch - or exhaust memory before it finished.
+	 * Pushes the artwork mapping for every drawable, or [LayerDrawPlan.EMPTY] to use the packed atlas.
+	 * Pixels follow progressively via [deliverSourceLayerRasters] so switching modes does not stall waiting
+	 * for every layer to decode.
 	 *
 	 * @param LayerDrawPlan plan Each drawable's mapping into the document's artwork.
 	 */
 	fun setSourceLayerPlan(plan: LayerDrawPlan)
 
 	/**
-	 * Hands decoded artwork to the engine, filling in the plan pushed by [setSourceLayerPlan].
-	 *
-	 * Decoding must happen off both the UI and render threads, and the batch is consumed rather than
-	 * retained, so the caller may - and should - drop its own reference as soon as this returns.  That
-	 * is what lets a document's artwork be streamed in chunks instead of held decoded all at once.
+	 * Streams decoded artwork into the engine for the plan set by [setSourceLayerPlan].  Decoding must run
+	 * off both the UI and render threads; the batch is consumed and not retained.
 	 *
 	 * @param LayerRasterBatch batch The decoded artwork.
 	 */
@@ -385,12 +336,8 @@ interface PuppetViewportService {
 	fun setModel(model: PuppetModel)
 
 	/**
-	 * Pushes the atlas page set the current model's placements render from.
-	 *
-	 * The session owns the effective pages - a repack composes new ones and undo brings the old ones
-	 * back - so the pages arrive through a seam like the model does.  The engine swaps GPU pages and
-	 * re-stamps every resident's binding as one operation, and applies an atlas-CHANGING model only
-	 * together with the binding composed for it (see [AtlasPageBinding]).
+	 * Pushes the atlas page set paired with the atlas value it belongs to.  The engine applies an
+	 * atlas-changing model only together with its matching binding (see [AtlasPageBinding]).
 	 *
 	 * @param AtlasPageBinding binding The pages plus the atlas value they belong to.
 	 */
@@ -444,11 +391,8 @@ interface PuppetViewportService {
 	fun setDeformerOverlay(overlay: DeformerOverlay?)
 
 	/**
-	 * Sets the deformer [areaId] draws in the hover color because the pointer is over its lattice or bone there, or
-	 * null for none.  The area's frames carry it ([org.umamo.render.FrameOverlays.hoveredDeformer]), so only that
-	 * area re-renders, and the other areas showing the same deformer keep its role's color.  Transient view state:
-	 * never saved, and carried over every later [setAreaOverlays] of the area until it is set again.  A no-op for an
-	 * unregistered area.
+	 * Sets the deformer drawn in the hover color in [areaId], or null for none.  Transient view state that
+	 * persists across [setAreaOverlays] calls until set again.  No-op for an unregistered area.
 	 *
 	 * @param String      areaId     The area the pointer is in.
 	 * @param DeformerId? deformerId The hovered deformer, or null for none.
@@ -466,21 +410,17 @@ interface PuppetViewportService {
 	fun setEditDirectOverlay(overlay: DirectMeshOverlay?)
 
 	/**
-	 * Previews deformers at new forms in every 2D area without a model push: each entry, a warp's lattice or a bone's
-	 * pivot, stands in for that deformer's grid blend at the pose (its blend shapes still add on top), so its art and
-	 * everything nested under it follow, and the deformer layer and the picks read the moved deformer.  An Object-mode
-	 * warp drag, a Pose-mode lattice drag, or a move of a bone publishes one per frame; a model push that
-	 * changes a deformer's forms re-poses the whole rig and rebuilds the picker, which a drag cannot afford.
-	 * [DeformerFormOverrides.Empty] clears the preview; the same instance again is a no-op.
+	 * Previews deformers at new forms in every 2D area without a model push.  Each entry stands in for that
+	 * deformer's grid blend at the current pose (blend shapes still add on top).  [DeformerFormOverrides.Empty]
+	 * clears the preview; passing the same instance is a no-op.
 	 *
 	 * @param DeformerFormOverrides forms Each previewed deformer's form in its parent's space, before blend shapes.
 	 */
 	fun setPosePreview(forms: DeformerFormOverrides)
 
 	/**
-	 * Tells the panels where a running Object-mode gesture has each drawable it moves whole.  The art itself is
-	 * previewed by a model push ([setModel]), which goes to the renderer alone, so without this a moved drawable's
-	 * Transform rows would hold still until the gesture landed.  An empty map clears it.
+	 * Publishes world-space points of drawables moved whole by an active Object-mode gesture so panels update
+	 * live alongside the model push.  An empty map clears it.
 	 *
 	 * @param Map<DrawableId, FloatArray> world Each moving drawable's points in world space, interleaved x, z.
 	 */
@@ -552,11 +492,8 @@ interface PuppetViewportService {
 	fun pickAllAt(areaId: String, cursorXpx: Float, cursorYpx: Float): List<PickCandidate>
 
 	/**
-	 * Every visible drawable's world-space geometry centroid at the current pose - the mean of its posed
-	 * world vertices, interleaved as [x, y].  Object-mode box / circle select caches this at gesture start
-	 * (the pose is fixed for the whole drag) and tests each drawable's centroid against the region.  World
-	 * space, so it is area-independent: the caller projects with the area's own camera.  Empty until the
-	 * first frame's geometry lands.
+	 * Returns visible drawables' world-space centroids ([x, y]) at the current pose for region selection.
+	 * Empty until the first frame's geometry lands.
 	 *
 	 * @return Map<DrawableId, FloatArray> Per-drawable [x, y] world centroid.
 	 */
@@ -584,8 +521,8 @@ interface PuppetViewportService {
 	fun areaView(areaId: String): ImageFrame?
 
 	/**
-	 * The shown drawables' world-space extent at the current pose - what the viewport draws, measured, where
-	 * [fit] frames the rest pose.  CPU-side, on the calling thread.
+	 * Returns the world-space extent of shown drawables at the current pose, computed synchronously on the
+	 * calling thread.
 	 *
 	 * @return ContentBounds? The extent, or null before the first pose or when nothing shown has geometry.
 	 */

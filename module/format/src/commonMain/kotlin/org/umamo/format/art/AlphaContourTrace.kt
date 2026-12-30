@@ -1,16 +1,11 @@
 package org.umamo.format.art
 
 /**
- * A bit-packed boolean mask over a raster's pixels, one bit per pixel, row-major from the top.
- *
- * Out-of-range coordinates read as transparent so the boundary tracer needs no padding ring
- * around the raster.  Packed into a LongArray rather than a BooleanArray because the tracer's
- * inputs can be large (an 8192^2 layer is 67M pixels) and two same-geometry bitsets are alive
- * at once during tracing.
+ * Bit-packed row-major opacity mask; out-of-range coordinates read as transparent.
  *
  * @param Int       width  Mask width in pixels.
  * @param Int       height Mask height in pixels.
- * @param LongArray words  The packed bits, bit (rowIndex * width + columnIndex).
+ * @param LongArray words  Packed bits at bit index (rowIndex * width + columnIndex).
  */
 internal class AlphaMask(
 	val width: Int,
@@ -35,12 +30,7 @@ internal class AlphaMask(
 	}
 }
 
-/**
- * A growable flat (x, y) point accumulator for contour tracing, doubling on demand.
- *
- * Exists because commonMain has no java.util growable primitives and boxing every lattice
- * corner into a List would swamp the trace loop on large contours.
- */
+/** Growable flat (x, y) IntArray accumulator for contour tracing. */
 private class ContourPointBuffer {
 	private var storage = IntArray(INITIAL_CAPACITY)
 	private var size = 0
@@ -74,12 +64,10 @@ private class ContourPointBuffer {
 }
 
 /**
- * Twice the signed shoelace area of a closed flat-point ring (implicit closure, y-down).
+ * Twice the signed shoelace area of a closed flat-point ring (y-down).
  *
- * Under the tracer's opaque-on-the-right winding, outer contours are positive and holes are
- * negative, and the signed areas of all contours of one mask sum to exactly twice the opaque
- * pixel count — the tracer's core invariant, which tests assert.  Long because a full-canvas
- * ring at PSB scale overflows Int.
+ * Outer contours are positive, holes are negative, and all contours of a mask sum to twice the
+ * opaque pixel count.  Uses Long to avoid overflow on full-canvas rings.
  *
  * @param IntArray points Flattened x0, y0, x1, y1, ... ring; last point connects to the first.
  * @return Long Twice the signed area.
@@ -101,18 +89,11 @@ internal fun signedAreaTwice(points: IntArray): Long {
 }
 
 /**
- * Traces every closed boundary contour of the mask — outer island boundaries and enclosed
- * holes — as exact pixel-corner lattice rings.
+ * Traces all closed boundary contours (outer boundaries and holes) as exact pixel-corner lattice
+ * rings in deterministic row-major discovery order.
  *
- * This traces the outline of the union of pixel squares, not a midpoint-interpolating
- * marching-squares isoline, which would offset every polygon by half a pixel and cut corners.
- * Every loop, outer or hole, contains at least one north edge (opaque pixel below, none above),
- * which the walk always takes eastward, so marking walked north edges makes each loop
- * discoverable exactly once, and the row-major scan fixes the contour order that downstream
- * repacking relies on.
- *
- * A 50 percent checkerboard-noise mask yields one unit-square contour per opaque pixel; that
- * pathological input is not mitigated here.
+ * Every loop contains at least one eastward north edge (opaque below, transparent above), so
+ * marking walked north edges discovers each loop once.
  *
  * @param AlphaMask   mask         The thresholded pixel mask; must contain at least one opaque pixel.
  * @param LayerBounds opaqueBounds The pixel-tight trimmed bounds of the mask's opaque pixels.
@@ -120,8 +101,7 @@ internal fun signedAreaTwice(points: IntArray): Long {
  */
 internal fun traceAlphaContours(mask: AlphaMask, opaqueBounds: LayerBounds): List<AlphaContour> {
 	val contours = mutableListOf<AlphaContour>()
-	// Bit per pixel: set when the north edge of that pixel (the edge to the pixel above) has
-	// been walked.  Same geometry as the mask itself.
+	// Bit per pixel marking whether its north edge has been walked.
 	val northEdgeVisited = LongArray(((mask.width * mask.height) + 63) ushr 6)
 
 	for (rowIndex in opaqueBounds.top until opaqueBounds.top + opaqueBounds.height) {
@@ -148,13 +128,11 @@ internal fun traceAlphaContours(mask: AlphaMask, opaqueBounds: LayerBounds): Lis
 }
 
 /**
- * Walks one closed boundary loop starting from the north edge of the given opaque pixel,
- * heading east, and returns its ring with the hole flag derived from the shoelace sign.
+ * Walks one closed boundary loop eastward from the north edge of the given opaque pixel, keeping
+ * opaque pixels on the right (y-down).
  *
- * Every traversed lattice edge keeps an opaque pixel on its right and a transparent one on its
- * left (y-down).  The loop ends when it is about to re-traverse the starting directed edge: the
- * start corner alone is not enough, because a weakly simple loop may pass through it again with
- * a different heading.
+ * Stops when returning to the starting directed edge, since a weakly simple loop can revisit the
+ * start corner with a different heading.
  *
  * @param AlphaMask mask             The thresholded pixel mask.
  * @param LongArray northEdgeVisited Bit per pixel, set here for every eastward edge walked.
@@ -173,23 +151,20 @@ private fun traceLoop(
 	var cornerY = startRow
 	var headingX = 1
 	var headingY = 0
-	// The start corner is always a genuine vertex: the walk can only enter it turning (the
-	// pixel to its west having a north edge on the same loop would have been discovered
-	// first), so emitting it up front never duplicates a straight-run point.
+	// The start corner is always a turn vertex; earlier pixels on the same north edge would have
+	// been discovered first in row-major order.
 	points.add(cornerX, cornerY)
 
 	while (true) {
 		if (headingX == 1) {
-			// An eastward edge always has its opaque pixel below (opaque-on-right), so the
-			// below pixel (cornerX, cornerY) is in range and this is its north edge.
+			// Eastward edges have the opaque pixel below (cornerX, cornerY).
 			val edgeIndex = cornerY * mask.width + cornerX
 			northEdgeVisited[edgeIndex ushr 6] = northEdgeVisited[edgeIndex ushr 6] or (1L shl (edgeIndex and 63))
 		}
 
 		cornerX += headingX
 		cornerY += headingY
-		// The two pixels flanking the edge straight ahead.  The quadrant offsets reduce to
-		// these closed forms; each division operand is always -2 or 0, so truncation is exact.
+		// Flanking pixels ahead; division operands are always -2 or 0, so truncation is exact.
 		val leftOpaque =
 			mask.isOpaque(
 				cornerX + (headingX + headingY - 1) / 2,
@@ -212,9 +187,7 @@ private fun traceLoop(
 			newHeadingX = headingX
 			newHeadingY = headingY
 		} else {
-			// Both clear, or the diagonal saddle (left opaque, right clear): turn right.  The
-			// saddle right turn is the 4-connected-foreground policy — diagonal-only contact
-			// separates rather than merges.
+			// Both clear, or diagonal saddle: turn right so diagonal-only contact separates.
 			newHeadingX = -headingY
 			newHeadingY = headingX
 		}

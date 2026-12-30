@@ -20,19 +20,12 @@ import org.umamo.format.moc3.moc.MocModel
 import org.umamo.format.moc3.moc.MocVersion
 
 /**
- * Reads and writes Live2D Cubism runtime assets: the `.moc3` binary model and its JSON sidecars.
+ * Reads and writes Live2D Cubism `.moc3` runtime binaries and their JSON sidecars.
  *
- * Implements [FormatCodec] at the SEMANTIC tier: [read] decodes a file all the way to [MocDocument],
- * and [write] synthesizes every section back from one, so read - edit - write is a real cycle here
- * rather than a byte copy.  Byte-exact container fidelity lives one layer down in [MocCodec], whose
- * own read/write reproduce an unedited file byte-for-byte; reach that tier through [decode] and
- * [bake] when the raw sections are what a caller needs.  This is the same split CMO3 has, where the
- * codec re-emits the model graph and CaffCodec holds the container bytes.
- *
- * The JSON sidecar helpers handle `model3.json` and friends.  Those sidecars are `String`-shaped
- * (not `ByteArray`), so they sit alongside the [FormatCodec] members rather than within them.  The
- * `.moc3` and its sidecars are sibling files (the manifest references the rest by path), so they are
- * decoupled here - pair them yourself.  Pure commonMain Kotlin; no JDOM/reflection.
+ * Implements [FormatCodec] at the semantic tier: [read] decodes to [MocDocument] and [write]
+ * synthesizes every section back from it.  Byte-exact container round-tripping lives in [MocCodec];
+ * reach it through [decode] and [bake] when raw sections are needed.  Text sidecars (`model3.json`,
+ * `physics3.json`, etc.) sit outside [FormatCodec] as `String` helpers.
  *
  * @see <a href="https://docs.umamo.org/format/MOC3.md">MOC3.md §8</a>
  */
@@ -74,12 +67,8 @@ public object Moc3 : FormatCodec<MocDocument> {
 	override fun read(bytes: ByteArray): MocDocument = MocDecoder.decode(MocCodec.read(bytes))
 
 	/**
-	 * Bakes [model] to runtime-valid `.moc3` bytes, synthesizing every section from the object model
-	 * with no reference container involved.
-	 *
-	 * The output is runtime-valid, not byte-identical to whatever file the document was read from: the
-	 * section layout is ours rather than the editor's.  Go through [MocCodec] when a byte-exact re-emit
-	 * of an unedited container is the point.
+	 * Bakes [model] to runtime-valid `.moc3` bytes without a reference container.  Use [MocCodec]
+	 * for byte-exact re-emission of an unedited container.
 	 *
 	 * @param MocDocument model The document to bake.
 	 * @return ByteArray The complete `.moc3` file bytes.
@@ -87,8 +76,7 @@ public object Moc3 : FormatCodec<MocDocument> {
 	override fun write(model: MocDocument): ByteArray = MocEncoder.bakeFresh(model.version, model)
 
 	/**
-	 * Decodes an already-parsed [MocModel] into the full semantic [MocDocument] - the container-tier
-	 * entry, paired with [MocCodec.read] by a caller that wants the raw sections too.
+	 * Decodes an already-parsed [MocModel] into [MocDocument], paired with [MocCodec.read].
 	 *
 	 * @param MocModel model The parsed model.
 	 * @return MocDocument The decoded document.
@@ -96,9 +84,8 @@ public object Moc3 : FormatCodec<MocDocument> {
 	public fun decode(model: MocModel): MocDocument = MocDecoder.decode(model)
 
 	/**
-	 * Bakes a (possibly-edited) [doc] onto [reference], synthesizing every section the lowering covers
-	 * and carrying anything it does not from the reference container.  [write] is the reference-free
-	 * form, and what an export uses.
+	 * Bakes [doc] onto [reference], synthesizing lowered sections and carrying the rest from
+	 * [reference].
 	 *
 	 * @param MocModel    reference The decoded source providing the carried sections and the version.
 	 * @param MocDocument doc       The document to bake.

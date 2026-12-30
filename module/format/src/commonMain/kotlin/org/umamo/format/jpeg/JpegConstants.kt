@@ -1,7 +1,5 @@
-// JPEG decoder, written from ITU-T T.81 (the JPEG specification).  Section references in this package
-// cite T.81; the fixed-point IDCT, upsampling filters, color-conversion constants, and progressive
-// scan decoders follow the Independent JPEG Group's reference implementation (jidctint.c / jdsample.c
-// / jdcolor.c / jdphuff.c) so output matches libjpeg exactly.
+// JPEG decoder based on ITU-T T.81.  Fixed-point IDCT, upsampling, color conversion, and
+// progressive scan decoding follow IJG libjpeg (jidctint.c, jdsample.c, jdcolor.c, jdphuff.c).
 
 package org.umamo.format.jpeg
 
@@ -9,8 +7,7 @@ package org.umamo.format.jpeg
  * JPEG marker codes (T.81 Table B.1) and the zig-zag coefficient order (T.81 Figure A.6).
  */
 internal object JpegConstants {
-	// Start Of Frame markers.  SOF0/SOF1/SOF2 (sequential and progressive Huffman) are decodable; the
-	// rest are arithmetic-coded, differential, or lossless and are rejected.
+	// Start Of Frame markers; only SOF0/SOF1/SOF2 (Huffman sequential/progressive) are supported.
 	const val MARKER_SOF0 = 0xC0 // Baseline DCT.
 	const val MARKER_SOF1 = 0xC1 // Extended sequential DCT, Huffman.
 	const val MARKER_SOF2 = 0xC2 // Progressive DCT, Huffman.
@@ -49,9 +46,6 @@ internal object JpegConstants {
 
 	/**
 	 * Maps a zig-zag coefficient index to its natural (row-major) index within an 8x8 block.
-	 *
-	 * DQT tables and entropy-coded coefficients both arrive in zig-zag order; storing them through
-	 * this table puts both in natural order, which is what the IDCT indexes.
 	 */
 	val NATURAL_ORDER =
 		intArrayOf(
@@ -143,10 +137,7 @@ internal object JpegConstants {
 			marker == MARKER_SOF15
 
 	/**
-	 * Names an undecodable Start Of Frame, for the rejection message.
-	 *
-	 * Only reachable for frame types outside SOF0/SOF1/SOF2, so every case here is arithmetic-coded,
-	 * differential, or lossless.
+	 * Names an unsupported Start Of Frame marker for error messages.
 	 *
 	 * @param Int marker The SOFn marker code.
 	 * @return String The frame type's name.

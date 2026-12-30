@@ -5,9 +5,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 /**
- * Verifies the bundled icon set parses (accessing [LocalUmamoIcons] forces every path through the SVG
- * path parser) and that the Blender-derived icons keep their two-tone structure: two non-empty layers,
- * exactly one of them the full-strength highlight.
+ * Verifies that bundled icons parse and that two-tone icons keep one muted layer and one highlight layer.
  */
 class IconTest {
 	/** Every bundled icon parses to at least one non-empty layer. */
@@ -15,15 +13,14 @@ class IconTest {
 	fun bundledIconSetParses() {
 		val icons = LocalUmamoIcons
 
-		// A representative sample across both icon families; parsing already happened for the whole set
-		// the moment LocalUmamoIcons initialized.
+		// Accessing LocalUmamoIcons above already parses the full icon set.
 		for (icon in listOf(icons.reset, icons.search, icons.editorModeObject, icons.uvSelectFace, icons.overlays)) {
 			assertTrue(icon.layers.isNotEmpty())
 			assertTrue(icon.layers.all { layer -> !layer.path.isEmpty })
 		}
 	}
 
-	/** The Blender two-tone icons carry a muted context layer plus exactly one full-strength highlight. */
+	/** Two-tone icons carry one muted layer and one full-strength highlight layer. */
 	@Test
 	fun compositeIconsAreTwoTone() {
 		val icons = LocalUmamoIcons

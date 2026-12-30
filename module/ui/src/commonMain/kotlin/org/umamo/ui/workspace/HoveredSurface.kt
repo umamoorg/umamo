@@ -16,10 +16,7 @@ import androidx.compose.ui.input.pointer.pointerInput
 internal val LocalHoveredSurfaceTracker = staticCompositionLocalOf<HoveredSurfaceTracker?> { null }
 
 /**
- * The editor surface the pointer last touched: an opaque workspace-leaf area id plus the space kind
- * hosting it.  The single answer to "which area does the pointer mean", for every space alike - the UV
- * editor does not participate in the GPU service and a panel participates in nothing, yet all of them
- * need that question resolved at dispatch time.
+ * The last-touched editor surface: a workspace-leaf area id paired with its current [SpaceKind].
  *
  * @property String    areaId The last-touched leaf's area id.
  * @property SpaceKind kind   The space kind that leaf hosts.
@@ -27,31 +24,15 @@ internal val LocalHoveredSurfaceTracker = staticCompositionLocalOf<HoveredSurfac
 internal data class HoveredSurface(val areaId: String, val kind: SpaceKind)
 
 /**
- * The shell-wide holder of the last-touched editor surface.
+ * Tracks the last-touched editor surface across the shell.
  *
- * DISPATCH-TIME ONLY: command handlers read [lastTouched] inside their handler bodies at invocation
- * time, never during composition - it is a non-reactive var, so a composition-time gate would go stale
- * without recomposing.  Composition gates key off a latch's own area id instead (ActiveOperator.areaId,
- * ActiveSelectTool.areaId), and a request that must execute in one area carries the id resolved at
- * dispatch in its payload rather than re-reading this at collect time.
+ * Read [lastTouched] at dispatch time only; it is a non-reactive var.  Leaving an area does not clear
+ * it, so shortcuts keep working over menus and bars, while closing an area calls [releaseArea] and
+ * switching its space calls [restampKind].
  *
- * It means "the last area touched that still exists": moving off an area deliberately does NOT clear it
- * (otherwise every shortcut would die whenever the pointer rested on the menu bar, the tab strip, or the
- * status bar), but an area that is closed or joined away releases it via [releaseArea], and an area
- * switched to another space is re-stamped under its new kind ([restampKind]).
- *
- * Stamped by [stampsHoveredSurface], installed once on every workspace leaf, so coverage is a property
- * of the area tree rather than something each space has to remember to opt into.
- *
- * [lastTouchedStripHost] and [lastTouchedViewport] are the two deliberate reach-backs, and neither routes
- * an action.  A document-wide operation fired over a panel places its operation strip in the strip host
- * the pointer touched LAST, however long ago, and Export Image, reached through the File menu over another
- * area, frames what the last-touched viewport shows.
- *
- * [observedKind] is the one read composition MAY make, and it exposes the kind alone on purpose.  The
- * status bar suggests shortcuts for the space under the pointer, which needs a reactive read; an area
- * id read reactively would let an overlay gate itself onto "the active area" and paint in two viewports
- * at once.  A kind cannot do that: two viewports share one, so it names no area to gate on.
+ * [lastTouchedStripHost] and [lastTouchedViewport] keep the last strip host and 2D viewport for
+ * document-wide operations and Export Image.  [observedKind] is the sole reactive read, exposing only
+ * the kind so composition code (such as the status bar) cannot gate overlays on an active area id.
  */
 internal class HoveredSurfaceTracker {
 	/** The surface the pointer last touched, or null before any was touched (or after that area died). */
@@ -62,8 +43,7 @@ internal class HoveredSurfaceTracker {
 		}
 
 	/**
-	 * The kind of [lastTouched], as snapshot state - display chrome's reactive view of where the pointer
-	 * is.  Written only through [lastTouched], so the two cannot disagree.
+	 * The kind of [lastTouched] as snapshot state for display chrome.  Updated only through [lastTouched].
 	 */
 	var observedKind: SpaceKind? by mutableStateOf(null)
 		private set
@@ -81,9 +61,7 @@ internal class HoveredSurfaceTracker {
 	var lastTouchedViewport: HoveredSurface? = null
 
 	/**
-	 * Releases [areaId]'s kind-specific claims, if it holds any - the strip host and the last viewport.  The
-	 * leaf calls this when its space changes, because each claim asserts the kind the area had when touched
-	 * and that kind is now gone.  The general stamp is untouched; the area still exists.
+	 * Releases [areaId]'s kind-specific claims (strip host and last viewport) when its space changes.
 	 *
 	 * @param String areaId The leaf whose space changed.
 	 */
@@ -113,13 +91,8 @@ internal class HoveredSurfaceTracker {
 	}
 
 	/**
-	 * Re-stamps [areaId] under [kind] when it is the last-touched surface - the leaf calls this when its
-	 * space changes, so dispatch, the status bar, and the palette all read the space the area hosts NOW
-	 * rather than the one it hosted when the pointer last moved over it.
-	 *
-	 * Does what a pointer event over the switched area would: the stamp takes the new kind, and the
-	 * kind-specific claims follow when that kind makes them ([claimKind]).  A stamp naming another area is
-	 * left alone - a space switch says nothing about where the pointer is.
+	 * Re-stamps [areaId] under [kind] if it is currently the last-touched surface, and updates
+	 * kind-specific claims.
 	 *
 	 * @param String    areaId The leaf whose space changed.
 	 * @param SpaceKind kind   The space that leaf hosts now.
@@ -137,11 +110,7 @@ internal class HoveredSurfaceTracker {
 	}
 
 	/**
-	 * Releases [areaId]'s claim on the pointer, if it holds one.
-	 *
-	 * Guarded on the id rather than clearing unconditionally: leaves come and go while the pointer sits
-	 * elsewhere (a workspace switch disposes a whole tree), and a dying area must not wipe a stamp that
-	 * belongs to a surviving one.
+	 * Releases [areaId]'s pointer claims if it holds any, leaving other areas' stamps intact.
 	 *
 	 * @param String areaId The disposing leaf's area id.
 	 */
@@ -161,20 +130,14 @@ internal class HoveredSurfaceTracker {
 }
 
 /**
- * Stamps [tracker] with this node's area whenever the pointer is over it.
- *
- * Observes the Initial pass without consuming, so it reports the pointer no matter which descendant owns
- * the gesture - the same mechanism the shell's cursor overlays rely on (see observeWindowPointer).  Exit
- * events are ignored, keeping the tracker's "last touched" meaning.
+ * Stamps [tracker] with this node's area on pointer events in the Initial pass without consuming them.
+ * Exit events are ignored to preserve the last-touched area.
  *
  * @param HoveredSurfaceTracker? tracker The shell's tracker, or null outside a shell (previews, tests).
  * @param String                 areaId  The hosting leaf's area id.
  * @param SpaceKind              kind    The space that leaf currently hosts.
  * @return Modifier This modifier with the observer attached, or unchanged when there is no tracker.
- * @warning [kind] MUST stay in the pointerInput key set.  Change Editor Type rewrites a leaf's kind while
- *   leaving its id alone, and the tree keys leaf composition on that id, so the leaf survives the change -
- *   an observer keyed on the id alone would keep reporting the kind the area had when it was first
- *   composed, forever.  Keys live in here rather than at the call site so they cannot be forgotten.
+ * @warning [kind] must stay in the pointerInput key set so changing an area's space type updates the stamp.
  */
 internal fun Modifier.stampsHoveredSurface(tracker: HoveredSurfaceTracker?, areaId: String, kind: SpaceKind): Modifier {
 	if (tracker == null) {

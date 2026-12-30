@@ -5,11 +5,8 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 
 /**
- * Validates [TiffReader]'s CCITT fax decode against golden fixtures.  Each fixture is a tiny bi-level
- * TIFF encoded by libtiff (via Pillow) in one of the three CCITT variants the reader supports, and the
- * expected pixels are the ones libtiff itself decodes them to.  CCITT is lossless, so the decode must
- * reproduce them exactly.  The images are embedded base64 and the expected pixels are written as ASCII
- * art ('#' black, '.' white) so a failure reads as a picture rather than a byte diff.
+ * Validates [TiffReader]'s lossless CCITT fax decode against embedded libtiff-golden bi-level
+ * fixtures.  Expected pixels are written as ASCII art ('#' black, '.' white).
  */
 class TiffCcittDecodeTest {
 	/**

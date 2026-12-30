@@ -1,71 +1,56 @@
 package org.umamo.format
 
 /**
- * The shared read/write contract for one binary container format in the Cubism/Umamo file family.
- *
- * Every format Umamo can both parse and emit as a self-contained byte stream (`.uma`, `.cmo3`,
- * and `.moc3`) exposes the same members, so callers and the [FormatRegistry]
- * dispatcher treat formats uniformly instead of hardcoding one facade's method names.  The
- * in-memory model type differs per format ([org.umamo.format.cmo3.Cmo3Model] vs
- * [org.umamo.format.moc3.MocDocument]) and the models share no supertype - hence the generic
- * [TModel]; a heterogeneous registry holds `FormatCodec<*>` and callers branch on [kind].  The
- * dependency runs codec → [FileKind] (a codec names its kind), never the reverse, so [FileKind]
- * stays pure metadata.  Text sidecars (`model3.json` and friends) are `String`-shaped, not
- * `ByteArray`, so they deliberately fall outside this contract.
+ * Read/write contract for a binary container format (`.uma`, `.cmo3`, `.moc3`).  Callers and
+ * [FormatRegistry] hold heterogeneous codecs as `FormatCodec<*>` and branch on [kind].  Text
+ * sidecars sit outside this contract.
  */
 public interface FormatCodec<TModel> {
-	/** Which [FileKind] this codec reads and writes - the link to capability/tier metadata. */
+	/** Format kind metadata for this codec. */
 	public val kind: FileKind
 
 	/**
-	 * Cheap magic-byte sniff: whether [candidateBytes] plausibly belongs to this format.
+	 * Checks leading magic bytes to test whether [candidateBytes] belongs to this format without
+	 * parsing the file.
 	 *
-	 * Intended to be allocation-light (inspect only the leading magic), so [FormatRegistry] can try
-	 * every codec against a file without fully parsing it.
-	 *
-	 * @param ByteArray candidateBytes The file contents to test.
+	 * @param ByteArray candidateBytes File contents to inspect.
 	 * @return Boolean True if the leading bytes match this format's signature.
 	 */
 	public fun matches(candidateBytes: ByteArray): Boolean
 
 	/**
-	 * Cheap version probe: the format version carried by [bytes], without a full [read].
+	 * Probes the format version from [bytes] without a full [read].  Returns null if the codec
+	 * exposes no version or the input cannot be identified.
 	 *
-	 * Implementations must stay lightweight next to [read] (decode only what the version requires)
-	 * and must not throw on malformed or unknown input - null covers both "this codec exposes no
-	 * version" (the default, kept by the layered-art readers) and "no version could be determined".
-	 *
-	 * @param ByteArray bytes The complete file contents.
-	 * @return FormatVersion? The probed version, or null when unavailable.
+	 * @param ByteArray bytes Complete file contents.
+	 * @return FormatVersion? Probed version, or null when unavailable.
 	 */
 	public fun getVersion(bytes: ByteArray): FormatVersion? = null
 
 	/**
 	 * Parses a complete file into this format's in-memory model.
 	 *
-	 * @param ByteArray bytes The complete file contents.
-	 * @return TModel The parsed model.
+	 * @param ByteArray bytes Complete file contents.
+	 * @return TModel Parsed model.
 	 */
 	public fun read(bytes: ByteArray): TModel
 
 	/**
-	 * Serializes a model back to a complete file.
+	 * Serializes a model to complete file bytes.
 	 *
-	 * @param TModel model The model to write.
-	 * @return ByteArray The complete file bytes.
+	 * @param TModel model Model to write.
+	 * @return ByteArray Complete file bytes.
 	 */
 	public fun write(model: TModel): ByteArray
 }
 
 /**
- * A [FormatCodec] for a format Umamo reads but never emits - the layered-art ingestion sources
- * (PSD, CLIP, KRA), whose [FileKind] already declares `writable = false`.  Inherits a [write] that
- * refuses, so the read-only nature is stated once in the type instead of copy-pasted throws in each
- * reader; the [FormatRegistry] still holds these uniformly as `FormatCodec<*>`.
+ * [FormatCodec] for read-only ingestion formats (PSD, CLIP, KRA).  Provides a throwing [write] so
+ * readers register uniformly in [FormatRegistry] as `FormatCodec<*>`.
  */
 public interface ReadOnlyCodec<TModel> : FormatCodec<TModel> {
 	/**
-	 * Always refuses: this format is ingestion-only.
+	 * Always throws because this format is read-only.
 	 *
 	 * @param TModel model Ignored.
 	 * @return ByteArray Never returns.

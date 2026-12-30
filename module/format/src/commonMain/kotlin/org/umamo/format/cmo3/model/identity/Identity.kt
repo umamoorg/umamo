@@ -1,11 +1,8 @@
 package org.umamo.format.cmo3.model.identity
 
 /**
- * A globally-unique entity reference (uuid) with a human-readable note:
- * every entity (drawable, deformer, part, parameter, …) has a typed `*Guid`; on disk each is its own
- * element tag carrying `uuid` + `note` attributes.  [kind] holds that concrete tag.
- *
- * One type covers all `*Guid` tags - they are opaque identity tokens with identical structure.
+ * Entity reference UUID with a debug note.  Each typed `*Guid` tag carries `uuid` and `note`
+ * attributes; [kind] stores the concrete tag name.
  *
  * @see <a href="https://docs.umamo.org/format/CMO3.md">CMO3.md §3 Serializer mechanics</a>
  */
@@ -18,8 +15,8 @@ public class Guid(public val kind: String) {
 }
 
 /**
- * A string-keyed entity id: each `*Id` is its own element tag with an
- * `idstr` attribute.  [kind] holds that concrete tag.
+ * String-keyed entity id.  Each `*Id` tag carries an `idstr` attribute; [kind] stores the
+ * concrete tag name.
  *
  * @see <a href="https://docs.umamo.org/format/CMO3.md">CMO3.md §3 Serializer mechanics</a>
  */

@@ -10,15 +10,9 @@ import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 /**
- * Pins the history label every object, mesh, and UV whole-gesture transform reports, across those three
- * domains and every [MeshOperatorKind], plus the lattice steps and every [ElementEditKind].
- *
- * Two things are being protected.  First, the domain has to be readable at a glance in the history panel -
- * an object transform, an Edit-mode mesh transform, and a UV transform must never share a label, which is
- * why the keys sit in three separate namespaces rather than being distinguished only by the operator.
- * Second, each key must have a matching arm in the history panel's resource lookup: an unmapped key does
- * not fail anywhere, it silently renders as the generic "Edit" label, so the exhaustive table below is what
- * makes a forgotten string visible.
+ * Verifies history label keys for object, mesh, and UV transforms across every [MeshOperatorKind],
+ * plus lattice steps across every [ElementEditKind].  Separate namespaces keep domains distinct in
+ * the history panel, and unmapped keys silently degrade to "Edit".
  */
 class TransformChangeLabelTest {
 	private val drawableIds = listOf(DrawableId("a"))
@@ -76,11 +70,7 @@ class TransformChangeLabelTest {
 		assertEquals("change.uv.move", MeshChange.TransformUvs(vertexIndices, MeshOperatorKind.VertexSlide).labelKey)
 	}
 
-	/**
-	 * No two domains share a key for the same operator.  This is the requirement the labels exist for: a
-	 * glance at the history panel has to say whether a step was an object, mesh, or UV operation, and three
-	 * domains reusing one key would read identically no matter how the strings were worded.
-	 */
+	/** No two domains share a key for the same operator. */
 	@Test
 	fun theThreeDomainsNeverShareALabelKey() {
 		for (kind in MeshOperatorKind.entries) {

@@ -30,14 +30,9 @@ import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 /**
- * Proves the world-aligned grid backdrop rasterizes its major lines at world coordinates that are
- * multiples of the grid scale (anchored at world origin 0, where the grid snap also rounds) and that the
- * lines scale with the camera zoom.  Drives the grid with a high-contrast palette (black background, red
- * major lines, black minor lines with a single subdivision) so a red column pinpoints a major line.  At
- * a 1:1 camera centered on the origin the line at world x = 0 lands at the viewport center and the lines
- * at x = +-scale land scale pixels either side, while a non-multiple column stays background.  Doubling
- * the zoom halves the on-screen gap between lines.  Self-skips in a display-less environment, like
- * [WorldAxisLinesTest].
+ * Verifies the world-aligned grid backdrop places major lines at multiples of the grid scale
+ * anchored at the world origin, scales them with zoom, and renders UV surround/border correctly.
+ * Skips without a GL context.
  */
 class GridBackdropRenderTest {
 	private val viewportSize = 400
@@ -116,8 +111,7 @@ class GridBackdropRenderTest {
 	@Test
 	fun majorLineFollowsWorldOrigin() {
 		requireHeadlessGl("[grid-backdrop]")
-		// Offset the world origin by half a major cell (a mid-division case): the grid must anchor on the
-		// origin, so the major line lands there, NOT at world 0.
+		// Offset the world origin by half a major cell: the major line should follow the origin.
 		val halfCell = gridScale / 2f
 		val device = GlRenderDevice()
 		val renderer = PuppetRenderer(model(originX = halfCell, originZ = 0f), PuppetTextures(emptyList(), emptyMap(), premultipliedAlpha = false), device)
@@ -138,10 +132,8 @@ class GridBackdropRenderTest {
 	}
 
 	/**
-	 * A UV scene's grid paints the surround color outside its surface and the border in a band just outside
-	 * the surface's edge, while the 2D grid of the same renderer paints neither.  A transparent 100-texel
-	 * layer is the surface, centered by the camera, so it covers columns and top-first rows 150 to 250 and
-	 * world x lands at column 150 + x.
+	 * Verifies a UV scene's grid paints the surround color and border outside its surface while the
+	 * 2D grid paints neither.
 	 */
 	@Test
 	fun aSurfaceBoundedGridPaintsTheSurround() {
@@ -179,10 +171,7 @@ class GridBackdropRenderTest {
 	}
 
 	/**
-	 * A UV scene's grid draws its major lines at the area's scale, in texels, anchored at the image's corner:
-	 * two scales over one 100-texel layer put the lines at different columns, and an edge that falls mid-cell
-	 * gets no line of its own.  The layer sits at columns 150 to 250 (world x at column 150 + x) as in the
-	 * surround test; one subdivision, so only the major lines show, red on black.
+	 * Verifies a UV scene's grid places major lines at the area's scale in texels from the image corner.
 	 */
 	@Test
 	fun aUvGridDrawsItsMajorLinesAtTheAreasScale() {
@@ -238,7 +227,15 @@ class GridBackdropRenderTest {
 		return (0 until 4).map { channelIndex -> rgba[offset + channelIndex].toInt() and 0xFF }
 	}
 
-	/** True when any pixel within [radius] columns of [col] on [row] reads clearly red (a major grid line). */
+	/**
+	 * True when any pixel within [radius] columns of [col] on [row] reads clearly red.
+	 *
+	 * @param ByteBuffer frame  RGBA pixel buffer (bottom-up rows).
+	 * @param Int        col    Column to probe.
+	 * @param Int        row    Row to probe.
+	 * @param Int        radius Columns on either side to include.
+	 * @return Boolean True when a red line is present.
+	 */
 	private fun hasRedNear(frame: ByteBuffer, col: Int, row: Int, radius: Int = 2): Boolean {
 		for (probe in col - radius..col + radius) {
 			if (probe < 0 || probe >= viewportSize) {
@@ -258,7 +255,13 @@ class GridBackdropRenderTest {
 		return false
 	}
 
-	/** Reads the bound framebuffer's RGBA pixels into a fresh buffer (bottom-up rows). */
+	/**
+	 * Reads the bound framebuffer's RGBA pixels (bottom-up rows).
+	 *
+	 * @param Int width  Framebuffer width in pixels.
+	 * @param Int height Framebuffer height in pixels.
+	 * @return ByteBuffer Read pixel buffer.
+	 */
 	private fun readPixels(width: Int, height: Int): ByteBuffer {
 		val buffer = BufferUtils.createByteBuffer(width * height * 4)
 		GL11.glReadPixels(0, 0, width, height, GL11.GL_RGBA, GL11.GL_UNSIGNED_BYTE, buffer)

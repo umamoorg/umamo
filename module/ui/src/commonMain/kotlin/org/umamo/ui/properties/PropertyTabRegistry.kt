@@ -8,10 +8,8 @@ import org.umamo.ui.resources.properties_tab_object
 import org.umamo.ui.theme.LocalUmamoIcons
 
 /**
- * The active [PropertyTabRegistry] for the composition.  `static` - the registry is stable for the shell's
- * lifetime; the Properties space reads `LocalPropertyTabRegistry.current` to build its tab strip and search
- * index.  The shell provides `defaultPropertyTabRegistry().withOverrides(...)`, so a vendor extension adds
- * or replaces tabs without touching core (mirrors [org.umamo.ui.workspace.LocalSpaceRegistry]).
+ * Active [PropertyTabRegistry] for the composition, used by the Properties space for its tab strip
+ * and search index.  Extensions layer tabs via `withOverrides`.
  */
 val LocalPropertyTabRegistry =
 	staticCompositionLocalOf<PropertyTabRegistry> {
@@ -19,10 +17,7 @@ val LocalPropertyTabRegistry =
 	}
 
 /**
- * The resolver from a [PropertyContext] to the tabs the Properties panel shows - the small registry that
- * mirrors [org.umamo.ui.workspace.SpaceRegistry] one level down.  Iterating a list (rather than a hardcoded
- * switch) is what makes the tab set the extension point: the icon strip and the header search index both
- * fall out of [visibleTabs].
+ * Resolves a [PropertyContext] to the ordered list of tabs shown in the Properties panel.
  *
  * @property List tabs The registered tabs, in strip order.
  */
@@ -44,9 +39,7 @@ class PropertyTabRegistry(private val tabs: List<PropertyTab>) {
 	fun tab(id: PropertyTabId): PropertyTab? = tabs.firstOrNull { tab -> tab.id == id }
 
 	/**
-	 * A new registry with [extra] tabs layered over this one: an entry with an existing id replaces it in
-	 * place (keeping strip position), a new id appends.  The seam a vendor extension layers onto through
-	 * [LocalPropertyTabRegistry] (the same shape [org.umamo.ui.workspace.SpaceRegistry.withOverrides] uses).
+	 * Returns a new registry with [extra] layered on top: matching ids replace in place and new ids append.
 	 *
 	 * @param List extra The overriding / additional tabs.
 	 * @return PropertyTabRegistry The merged registry.
@@ -61,11 +54,9 @@ class PropertyTabRegistry(private val tabs: List<PropertyTab>) {
 }
 
 /**
- * The base Properties tab set: the always-on Document tab plus the per-item Object and Data tabs.  Object
- * and Data occupy fixed slots; only the Data tab's icon and sections adapt to the active item's type (see
- * [dataTabIcon] / [dataTabSections]).
+ * The default Properties tab set: Document, Object, and type-adaptive Data.
  *
- * @return PropertyTabRegistry The base registry every Properties space starts from.
+ * @return PropertyTabRegistry The base registry.
  */
 fun defaultPropertyTabRegistry(): PropertyTabRegistry =
 	PropertyTabRegistry(

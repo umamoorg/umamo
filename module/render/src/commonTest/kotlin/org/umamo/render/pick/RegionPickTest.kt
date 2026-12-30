@@ -6,13 +6,11 @@ import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 /**
- * Verifies the pure Object-mode region enclosure: centroids reduce a drawable to a single test point, and box
- * / circle enclosure select exactly the drawables whose centroid falls inside - including the decisive case
- * that a large layer whose centroid sits outside a grazing region is NOT grabbed (centroid-inside, not
- * any-vertex-touching).
+ * Verifies Object-mode region enclosure: drawables are tested by centroid, so a grazing region does
+ * not grab a large layer whose centroid lies outside it.
  */
 class RegionPickTest {
-	// A small square drawable centerd at (1, 1).
+	// A small square drawable centered at (1, 1).
 	private fun square(): FloatArray = floatArrayOf(0f, 0f, 2f, 0f, 0f, 2f, 2f, 2f)
 
 	// A full-canvas layer spanning (-100, -100)..(100, 100); its centroid is the origin.
@@ -48,7 +46,7 @@ class RegionPickTest {
 	/** Circle select selects by centroid-within-radius; a centroid outside the disc is excluded. */
 	@Test
 	fun circleSelectsByCentroidWithinRadius() {
-		// "near" centroid (1,1) sits at distance sqrt(2) ~= 1.41 from (1,1)'s... the canvas centroid is the origin.
+		// "near" centroid is (1, 1); the canvas centroid is the origin (distance sqrt(2) ~= 1.41 from (1, 1)).
 		val centroids = centroidsOf(mapOf(DrawableId("near") to square(), DrawableId("far") to canvasLayer()))
 
 		// Center at (1,1), radius 0.5: the square's centroid (1,1) is inside, the origin (distance ~1.41) is not.

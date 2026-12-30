@@ -1,16 +1,11 @@
 package org.umamo.format.binary
 
 /**
- * A little-or-big-endian random-access reader over a [ByteArray], shared by the codecs that parse
- * structured binary headers (TIFF's II/MM directories, WebP's little-endian RIFF chunks, PSD's
- * big-endian records).
+ * Random-access reader over a [ByteArray] with selectable endianness (defaults to big-endian).
  *
- * Also the common-code replacement for `java.nio.ByteBuffer`, which is why it carries both a cursor
- * and absolute reads: it defaults to big-endian and its [position] behaves like ByteBuffer's, so a
- * big-endian ByteBuffer parser ports across without restructuring.  Offsets are Int (files under
- * 2 GiB); 32-bit fields are read as Long to stay unsigned-safe, with [u32AsInt] for the common
- * in-range case.  [position] advances on the sequential read* methods; the at-offset methods do not
- * move it.
+ * Offsets are Int (files under 2 GiB); 32-bit reads return Long to stay unsigned-safe, with
+ * [u32AsInt] for in-range counts and offsets.  The `read*` methods advance [position]; absolute
+ * accessors leave it unchanged.
  */
 internal class ByteReader(
 	val bytes: ByteArray,
@@ -104,12 +99,9 @@ internal class ByteReader(
 	fun readBytes(count: Int): ByteArray = bytes.copyOfRange(position, position + count).also { position += count }
 
 	/**
-	 * Reads [count] bytes at [at] and decodes them as US-ASCII, without moving [position].
+	 * Reads [count] bytes at [at] as US-ASCII without moving [position].
 	 *
-	 * For the fixed 4-character tags binary formats use as signatures and keys (PSD's `8BIM`/`lyid`,
-	 * RIFF's `WEBP`), strictly ASCII via [decodeAscii].  NOT for arbitrary text - a format's
-	 * human-readable strings (a PSD layer name, say) carry a real encoding and must be decoded with it;
-	 * see [readBytes] plus `decodeToString()` for UTF-8.
+	 * Intended for fixed ASCII tags and signatures (e.g. `8BIM`, `WEBP`), not encoded text.
 	 *
 	 * @param Int at    Absolute offset of the first byte.
 	 * @param Int count Number of bytes to decode.

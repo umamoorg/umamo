@@ -1,9 +1,8 @@
 package org.umamo.ui.action
 
 /**
- * Renders [chord] as a human accelerator hint for a menu row (e.g. "Ctrl+Shift+P", "⌘O").  The primary
- * modifier resolves per platform via [primaryModifierLabel] (⌘ on macOS, Ctrl elsewhere); the rest is
- * pure and position-based.
+ * Formats [chord] as an accelerator hint (e.g. `"Ctrl+Shift+P"`, `"⌘O"`) using the platform's
+ * [primaryModifierLabel].
  *
  * @param KeyChord chord The chord to format.
  * @return String The display hint.
@@ -11,9 +10,7 @@ package org.umamo.ui.action
 fun formatAccelerator(chord: KeyChord): String = formatAccelerator(chord, primaryModifierLabel())
 
 /**
- * The pure core of [formatAccelerator], taking the platform's [primaryLabel] as a parameter so it can be
- * unit-tested deterministically.  Modifiers are ordered Control, primary, Alt, Shift to match the common
- * platform convention.
+ * Formats [chord] using an explicit [primaryLabel], ordering modifiers as Control, primary, Alt, Shift.
  *
  * @param KeyChord chord        The chord to format.
  * @param String   primaryLabel The platform label for the primary modifier ("Ctrl" or "⌘").
@@ -46,11 +43,10 @@ internal fun formatAccelerator(chord: KeyChord, primaryLabel: String): String {
 }
 
 /**
- * Maps a position-based key token to its display glyph: "KeyO" to "O", "Digit0" to "0", and the few
- * named keys to short symbols.  An unrecognized token falls back to itself so a newly bound key still
- * shows something readable rather than vanishing.
+ * Maps a position-based key token (e.g. `"KeyO"`, `"Digit0"`) to its display glyph.
+ * Unrecognized tokens are returned verbatim.
  *
- * @param String keyName The position-based key token (e.g. "KeyO").
+ * @param String keyName The position-based key token.
  * @return String The display glyph.
  */
 internal fun keyGlyph(keyName: String): String =
@@ -154,18 +150,16 @@ internal fun keyGlyph(keyName: String): String =
 	}
 
 /**
- * The platform's label for the primary accelerator modifier: "⌘" on macOS, "Ctrl" elsewhere.  This is
- * the one platform-dependent piece of accelerator formatting (the key glyph and modifier order are
- * shared).  The modifier labels are not localized.
+ * Returns the platform label for the primary accelerator modifier (`"⌘"` on macOS, `"Ctrl"` elsewhere).
+ * Not localized.
  *
  * @return String The primary modifier label.
  */
 expect fun primaryModifierLabel(): String
 
 /**
- * Whether the Control key is a modifier of its own on this host rather than the primary one: true on macOS,
- * where Command is primary, and false everywhere else, where Control IS primary.  Decides how a held Control
- * key and a "ctrl" chord spec are read (see [KeyChord.controlKey]).
+ * Whether Control is distinct from the primary modifier: true on macOS (Command is primary),
+ * false elsewhere (Control is primary).  See [KeyChord.controlKey].
  *
  * @return Boolean True when Control is distinct from the primary modifier.
  */

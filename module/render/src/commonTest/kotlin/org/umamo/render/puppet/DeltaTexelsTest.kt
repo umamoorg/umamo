@@ -8,16 +8,20 @@ import org.umamo.runtime.model.ParameterId
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
-/**
- * Pins [keyformCellCount] and [buildDeltaTexels] - the morph's Δ table layout.  This is the data the
- * vertex shader texel-fetches per active corner, so a layout slip mis-deforms every mesh; until now it
- * was reachable only through the corpus-gated GPU test, which does not run in CI.
- */
+/** Tests [keyformCellCount] and [buildDeltaTexels] for the RG delta texture layout. */
 class DeltaTexelsTest {
 	private val paramA = ParameterId("A")
 	private val paramB = ParameterId("B")
 
-	/** Reads texel (vertex, cell) out of the row-major RG buffer. */
+	/**
+	 * Reads texel (vertex, cell) out of the row-major RG buffer.
+	 *
+	 * @param FloatArray texels      The flattened RG texel buffer.
+	 * @param Int        cellCount   The number of columns (cells) per vertex.
+	 * @param Int        vertexIndex The vertex row index.
+	 * @param Int        cellIndex   The cell column index.
+	 * @return Pair<Float, Float> The (dx, dy) delta at that texel.
+	 */
 	private fun texelAt(texels: FloatArray, cellCount: Int, vertexIndex: Int, cellIndex: Int): Pair<Float, Float> {
 		val at = (vertexIndex * cellCount + cellIndex) * 2
 
@@ -42,8 +46,7 @@ class DeltaTexelsTest {
 
 	@Test
 	fun buildDeltaTexelsPlacesEachCellInItsLinearColumn() {
-		// Two vertices, two cells along one axis.  Cell 0 shifts vertex 1 only; cell 1 shifts vertex 0 only,
-		// so a row/column transpose or an off-by-one column would be caught.
+		// Cell 0 shifts vertex 1 only; cell 1 shifts vertex 0 only, catching transposes or column offsets.
 		val grid =
 			KeyformGrid(
 				axes = listOf(KeyformAxis(paramA, floatArrayOf(0f, 1f))),
@@ -63,8 +66,7 @@ class DeltaTexelsTest {
 
 	@Test
 	fun buildDeltaTexelsUsesTheAxisMajorLinearIndex() {
-		// Strides run axis 0 fastest (stride 1), so coordinate (0,1) on a 2x2 grid is linear index 2 -
-		// the same indexing WeightedCell.linearIndex carries into the shader.  A stride flip lands it at 1.
+		// Axis 0 runs fastest (stride 1), matching WeightedCell.linearIndex.
 		val grid =
 			KeyformGrid(
 				axes = listOf(KeyformAxis(paramA, floatArrayOf(0f, 1f)), KeyformAxis(paramB, floatArrayOf(0f, 1f))),
@@ -90,8 +92,7 @@ class DeltaTexelsTest {
 
 	@Test
 	fun buildDeltaTexelsZeroFillsWhenTheDeltaArrayIsShorterThanTheMesh() {
-		// Reachable in real models: the form carries fewer vertices than the mesh.  The short tail reads as
-		// rest rather than running off the end.
+		// A form can carry fewer vertices than the mesh; the missing tail reads as rest.
 		val grid =
 			KeyformGrid(
 				axes = listOf(KeyformAxis(paramA, floatArrayOf(0f))),

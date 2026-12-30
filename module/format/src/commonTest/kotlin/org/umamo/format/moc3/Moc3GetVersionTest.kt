@@ -6,8 +6,8 @@ import kotlin.test.assertEquals
 import kotlin.test.assertNull
 
 /**
- * The `.moc3` version probe: a synthetic 64-byte header (the same fixture style as
- * FormatRegistryTest) carrying the magic plus a version byte at +0x04 is all `getVersion` reads.
+ * Tests for [Moc3.getVersion] using synthetic 64-byte MOC3 headers (magic plus version byte at
+ * +0x04).
  */
 class Moc3GetVersionTest {
 	/** A 64-byte buffer with the MOC3 magic and [versionByte] at file offset 0x04. */

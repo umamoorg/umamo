@@ -79,7 +79,7 @@ class PsdReaderTest {
 
 		for (layer in art.layers) {
 			assertTrue(layer.id.raw.isNotBlank(), "${sample.name}: layer '${layer.name}' has a stable id")
-			// The key's strength must say what the key IS: a lyid is stable, the name-and-order fallback is not.
+			// A lyid key is stable; the name-and-order fallback is not.
 			assertEquals(
 				layer.id.raw.startsWith("lyid:"),
 				layer.idIsStable,
@@ -114,11 +114,8 @@ class PsdReaderTest {
 			art.isEffectivelyVisible(layer)
 		}
 
-		// Raster layer masks are baked into the alpha, and both halves of that are checked against the
-		// unmasked decode of the same record: a masked layer keeps SOME of its art wherever its mask
-		// holds a non-zero value over the layer (an all-transparent result is the mask landing off its
-		// layer, which is what a mis-read rectangle looks like), and for a black-default mask every
-		// layer pixel outside the rectangle decodes transparent.
+		// Raster layer masks are baked into alpha: a masked layer keeps visible pixels wherever its
+		// mask is non-zero over the layer, and pixels outside a black-default mask decode transparent.
 		var maskedLayers = 0
 		var checkedPixels = 0
 		val parse = PsdLayerRecords.parse(bytes)

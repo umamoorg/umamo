@@ -1,10 +1,7 @@
 package org.umamo.format.moc3.io
 
 /**
- * Little-endian, non-obfuscated reader over a byte array.
- *
- * MOC3 is a flat little-endian blob - no obfuscation, no compression (unlike CMO3's big-endian,
- * XOR'd CAFF container).  All multi-byte integers and floats are little-endian.
+ * Little-endian reader over a flat, uncompressed, unobfuscated byte array.
  *
  * @see <a href="https://docs.umamo.org/format/MOC3.md">MOC3.md</a>
  */

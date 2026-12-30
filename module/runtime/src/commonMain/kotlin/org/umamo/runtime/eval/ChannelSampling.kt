@@ -8,30 +8,17 @@ import org.umamo.runtime.model.KeyformAxis
 import org.umamo.runtime.model.ParameterId
 
 /*
- * Pose sampling for the per-channel keyform tracks, over the same multilinear corner selection the
- * geometry blend uses.
+ * Pose sampling for per-channel keyform tracks over multilinear corner selection.
  *
- * Each channel resolves its OWN corners from its OWN grid rather than borrowing geometry's.  That is not
- * an optimization left on the table - after import compaction a channel track keeps only the axes it
- * actually varies along, so its cell linear indices no longer line up with geometry's and a borrowed
- * corner set would read the wrong cells.  Before compaction the two share axes, so the corners come out
- * identical in identical order and the sums are bit-for-bit what the bundled blend produced.
- *
- * The static fallback applies when the owner has NO track for a channel, or when the track's pose is out
- * of range.  Out of range NEVER hides: hiding is the geometry grid's decision alone, so keying opacity on
- * a narrow parameter cannot make the art vanish at the ends of an unrelated slider.
- *
- * Every read takes an optional OVERRIDE, which wins over both the track and the static.  That is how a
- * value the user has typed but not yet keyed reaches the viewport: the pending edit is not in the document
- * (it is transient session state), so it arrives beside the pose rather than inside the model.
+ * Each channel resolves corners from its own grid because post-import compaction drops unused axes,
+ * so cell linear indices no longer align with geometry's.  Untracked channels and out-of-range poses
+ * fall back to the owner's static value; hiding is decided solely by the geometry grid.  An optional
+ * override wins over both track and static so pending unkeyed edits appear in the viewport.
  */
 
 /**
- * The blended value of a SCALAR channel at the given pose, or [staticValue] when it is untracked or the
- * pose falls outside the track's key range.
- *
- * A cell missing from a sparse track contributes nothing rather than falling back, matching how the
- * bundled blend has always treated an unresolvable cell.
+ * Blended value of a scalar channel at the given pose, or [staticValue] when untracked or out of range.
+ * Missing cells in a sparse track contribute 0.
  *
  * @param FormChannel   channel     The scalar channel to sample.
  * @param Float         staticValue The owner's static value for this channel.
@@ -45,13 +32,11 @@ fun ChannelGrids.scalarAt(
 	paramValue: (ParameterId) -> Float,
 	override: ChannelValue? = null,
 ): Float =
-	// One body with scalarOrNull, so the renderer's opacity read and the sparse draw-order read can never
-	// disagree about the blend arithmetic - two separately maintained copies would drift as one gets
-	// tuned and the other forgotten.
+	// Delegates to scalarOrNull so renderer opacity and sparse draw-order reads share one blend path.
 	scalarOrNull(channel, paramValue, override) ?: staticValue
 
 /**
- * The blended value of a COLOR channel at the given pose, or [staticValue] when untracked or out of range.
+ * Blended value of a color channel at the given pose, or [staticValue] when untracked or out of range.
  *
  * @param FormChannel   channel     The color channel to sample.
  * @param ColorRgb      staticValue The owner's static color for this channel.
@@ -84,11 +69,8 @@ fun ChannelGrids.colorAt(
 }
 
 /**
- * The value of a FLAG channel at the given pose, or [staticValue] when untracked or out of range.
- *
- * A flag snaps to the FLOOR cell instead of blending - [gridCorners] builds its first corner by taking the
- * lower key on every axis, so corner 0 is the floor cell, which is the same cell the bundled rotation
- * blend has always read its reflection flags from.
+ * Value of a flag channel at the given pose, or [staticValue] when untracked or out of range.
+ * Flags snap to the floor cell (corner 0 from [gridCorners]).
  *
  * @param FormChannel   channel     The flag channel to sample.
  * @param Boolean       staticValue The owner's static flag for this channel.
@@ -112,12 +94,8 @@ fun ChannelGrids.flagAt(
 }
 
 /**
- * The blended value of a SCALAR channel, or null when the owner does not track it or the pose is out of
- * the track's range.
- *
- * The distinction from [scalarAt] matters where absence is itself information - the per-pose part
- * draw-order map is sparse on purpose, so a part with no animated order stays out of it and the renderer
- * keeps its static slot rather than being handed a value that merely equals the static.
+ * Blended value of a scalar channel, or null when untracked or out of range.
+ * Callers that distinguish absent tracks from static values (e.g., sparse part draw-order maps) use this.
  *
  * @param FormChannel   channel    The scalar channel to sample.
  * @param Function      paramValue Current value for a given parameter id.
@@ -145,9 +123,6 @@ fun ChannelGrids.scalarOrNull(
 
 /**
  * Every axis of every channel track, in channel order.
- *
- * The panel's effective-parameter walk and key-mark scan union these with geometry's axes, so an
- * opacity-only track stays visible to the parameter list.
  *
  * @return List<KeyformAxis> The axes of every track.
  */

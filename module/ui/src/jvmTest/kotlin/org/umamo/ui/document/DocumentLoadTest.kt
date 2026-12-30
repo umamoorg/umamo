@@ -8,10 +8,8 @@ import kotlin.test.assertIs
 import kotlin.test.assertNotNull
 
 /**
- * Failure classification of the byte-core document loader: each rejection path must report the
- * matching [DocumentOpenError] (the shell's alert message key) instead of a bare null, so a failed
- * open is always explainable to the user - plus the one success path synthetic bytes CAN prove, a
- * flat raster opening as a rig.  No corpus dependency.
+ * Verifies failure classification for the byte-level document loader and opening a synthetic flat raster.
+ * No corpus dependency.
  */
 class DocumentLoadTest {
 	private fun pngOf(width: Int, height: Int, alpha: Int): ByteArray {
@@ -52,9 +50,8 @@ class DocumentLoadTest {
 
 	@Test
 	fun recognizedNonEditorFormatFailsAsNotOpenable() {
-		// MOC3 header: magic "MOC3" @ +0x00.  The BYTE-level loader keeps reporting MOC3 NotOpenable by
-		// design: sidecar discovery needs a directory, so only the file-level loadDocument(PlatformFile)
-		// routes a .moc3 to the sidecar loader (see Moc3DocumentLoadTest for that path).
+		// MOC3 header: magic "MOC3" @ +0x00.  The byte-level loader reports NotOpenable because
+		// sidecar discovery needs a directory; loadDocument(PlatformFile) handles .moc3 files.
 		val bytes = ByteArray(64)
 		"MOC3".encodeToByteArray().copyInto(bytes)
 		val load = loadDocument(bytes, "puppet.moc3", "puppet.moc3")

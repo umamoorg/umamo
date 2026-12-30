@@ -8,26 +8,18 @@ import org.umamo.runtime.model.KeyformGrid
 import org.umamo.runtime.model.ParameterId
 
 /*
- * Exact-only keyform-grid compaction: drop every axis a track does not actually vary along, and every
- * interior key that is bit-equal to the blend of its neighbors.
+ * Exact-only keyform-grid compaction: drops every axis a track does not vary along, and every
+ * interior key bit-equal to the blend of its neighbors.
  *
- * This is what turns an imported Cubism rig into a sparse Umamo one.  Cubism keys every channel on every
- * cell of one bundled grid, so after the per-channel fan-out a typical drawable's opacity track is the
- * same value repeated across the whole grid; compacting it to a constant retires the track entirely and
- * the owner's static field takes over.
+ * Because Cubism keys every channel on every cell of a single bundled grid, fan-out produces many
+ * constant tracks; compacting them lets the owner's static field take over.
  *
- * EXACT, never an epsilon.  A key that is merely close to its interpolated neighbors is a value the
- * rigger chose, and silently replacing it would alter their rig - which the fidelity contract forbids.
- * The greedy drop test compares against the same FormInterpolator expression refinedToUnion re-inserts
- * with, and the drop set is then VERIFIED by running refinedToUnion itself and re-keeping any key whose
- * restored slice is not bit-identical (two adjacent drops restore through a different rounding sequence
- * than the one that justified them): compaction and refinement are mutual inverses by construction.
+ * Comparison is always bit-exact, never epsilon-based.  The greedy drop set is verified by running
+ * refinedToUnion and keeping any key whose restored slice is not bit-identical (adjacent drops can
+ * restore through a different rounding sequence).
  *
- * OUT-OF-SPAN SAFETY.  A pose outside any axis's key span makes the whole track fall back to its owner's
- * static, so an axis whose keys do not bracket the parameter's range acts as a GATE - dropping it (or
- * lifting the track to a constant that overwrites the static) would change what those poses render.  The
- * caller supplies the axis-spans-range predicate; a non-spanning axis is never dropped and a track whose
- * last axis is non-spanning is never lifted.
+ * Out-of-span safety: a pose outside any axis's key span falls back to the owner's static value,
+ * so a non-spanning axis gates that fallback and is never dropped or lifted to a constant.
  */
 
 /**
@@ -37,8 +29,7 @@ import org.umamo.runtime.model.ParameterId
  */
 sealed interface CompactionResult<TForm> {
 	/**
-	 * The track never varies - it holds [form] at every pose, so it needs no grid at all and the value
-	 * belongs in its owner's static field.
+	 * The track holds [form] at every pose, so the value belongs in its owner's static field.
 	 */
 	class Constant<TForm>(val form: TForm) : CompactionResult<TForm>
 
@@ -47,21 +38,17 @@ sealed interface CompactionResult<TForm> {
 }
 
 /**
- * This grid with every redundant axis and interior key removed, or the constant it collapses to.
+ * This grid with redundant axes and interior keys removed, or the constant it collapses to.
  *
- * An axis is redundant when the track does not vary along it, an interior key when its slice is bit-equal
- * to the blend of its neighbors.  Endpoint keys always stay, since dropping one would narrow the axis's
- * span and change when the track falls out of range.  A sparse grid comes back unchanged, its missing
- * cells untestable.
+ * Endpoint keys always stay so the axis span is preserved.  A sparse grid is returned unchanged
+ * because its missing cells cannot be tested.
  *
- * @param FormInterpolator  interpolator   The blend and exact-equality tests; must be the same one
- *   [refinedToUnion] will later re-insert with.
- * @param ChannelValueKind? valueKind      The track's value kind when it is a channel track, or null for a
- *   geometry grid (which blends like a scalar).
- * @param Function          axisSpansRange Whether an axis's keys bracket its parameter's whole range; a
- *   non-spanning axis gates the out-of-span fallback, so it is never dropped or lifted.  Channel
- *   compaction must pass the model-derived predicate (the permissive default suits single-grid callers
- *   with no parameter table in reach).
+ * @param FormInterpolator  interpolator   The blend and exact-equality tests; must match what
+ *                                         [refinedToUnion] uses.
+ * @param ChannelValueKind? valueKind      The track's value kind, or null for a geometry grid.
+ * @param Function          axisSpansRange Whether an axis's keys bracket its parameter's range.
+ *                                         Non-spanning axes gate the out-of-span fallback and are
+ *                                         never dropped or lifted.
  * @return CompactionResult The constant the track collapses to, or the reduced grid.
  */
 fun <TForm> KeyformGrid<TForm>.compacted(
@@ -122,10 +109,9 @@ fun <TForm> KeyformGrid<TForm>.compacted(
 private fun <TForm> KeyformGrid<TForm>.withVerifiedInteriorKeyDrops(interpolator: FormInterpolator<TForm>): KeyformGrid<TForm> {
 	val mustKeep = HashMap<ParameterId, MutableSet<Float>>()
 
-	// Terminates: a round that leads to another adds a key to mustKeep, and the grid has finitely many.
-	// The rounds converge on a reduction that restores exactly because the greedy pass drops only keys the
-	// restore can re-insert: a mismatched cell then involves a dropped key (a cell whose keys all survived
-	// is carried verbatim), and holding that key back is what cures it.
+	// Terminates because each retry adds at least one key to mustKeep and the grid is finite.
+	// Any mismatch involves a dropped key, so holding offending keys back converges to a
+	// bit-exact inverse.
 	while (true) {
 		val reduced = withGreedyInteriorKeyDrops(interpolator, mustKeep)
 
@@ -149,9 +135,7 @@ private fun <TForm> KeyformGrid<TForm>.withVerifiedInteriorKeyDrops(interpolator
 			}
 		}
 
-		// Nothing new to hold back, so the next round would repeat this one: the mismatch is not a dropped
-		// key's doing (a form that does not compare equal to itself).  No reduction can be verified, and
-		// every key stays.
+		// No new key to hold back (e.g. a form that does not equal itself), so retrying would loop.
 		if (!heldBackNewKey) {
 			return this
 		}
@@ -190,12 +174,10 @@ private fun <TForm> KeyformGrid<TForm>.withGreedyInteriorKeyDrops(
 }
 
 /**
- * The key values (per parameter) touched by any cell of this grid whose counterpart in [restored] is not
- * bit-identical.
+ * Key values (per parameter) touched by any cell whose counterpart in [restored] is not bit-equal.
  *
- * Conservative on purpose: every coordinate of a mismatched cell is reported, including keys that were
- * never dropped - re-keeping a kept key is a no-op, and the dropped key among them is the one that makes
- * the next verification round converge.
+ * Reports every coordinate of a mismatched cell; re-keeping an already-kept key is a no-op, and
+ * holding back the dropped key among them guarantees the next round converges.
  *
  * @param KeyformGrid      restored     This grid's shape rebuilt from the reduced grid by [refinedToUnion].
  * @param FormInterpolator interpolator Supplies the exact-equality test.
@@ -257,9 +239,8 @@ private fun <TForm> KeyformGrid<TForm>.isConstantAlong(axisIndex: Int, interpola
 }
 
 /**
- * Whether the whole slice at [keyIndex] on [axisIndex] is bit-equal to the blend of its neighbors - so
- * the evaluator would reproduce it exactly without the key being stored - and [refinedToUnion] could put
- * the key back.
+ * Whether the slice at [keyIndex] on [axisIndex] is bit-equal to the blend of its neighbors and
+ * can be restored by [refinedToUnion].
  *
  * @param Int              axisIndex    The axis the key sits on.
  * @param Int              keyIndex     The interior key's index.

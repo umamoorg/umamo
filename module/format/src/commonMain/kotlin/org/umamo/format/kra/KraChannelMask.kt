@@ -3,32 +3,20 @@ package org.umamo.format.kra
 import org.umamo.format.art.ChannelMask
 
 /*
- * The channelflags -> ChannelMask mapping, split out of KraReader so it can live in commonMain.
- *
- * KraReader itself cannot: its JDOM/SAX XML parse is JVM-only, so it stays in jvmAndroidMain
- * alongside the FormatRegistry that is its only non-test caller.  This mapping is pure arithmetic
- * over a string and belongs with the rest of KRA's platform-free logic (KraColorModel, KraLzf,
- * KraTileData), where KraChannelMaskTest can reach it from commonTest and exercise it on every
- * target.
+ * channelflags -> ChannelMask mapping, kept in commonMain because KraReader stays in jvmAndroidMain
+ * for its JDOM/SAX XML parser.
  */
 
 /**
  * Builds the neutral per-channel mask from Krita's channelflags attribute.
  *
- * channelflags is a per-channel enable mask in channel-index order ('0' disables a channel,
- * anything else enables it; indices beyond the string default to enabled), or empty meaning all
- * channels enabled.  The channel-index order is the color space's own: for RGB it is Blue, Green,
- * Red, Alpha (the addChannel sequence in RgbU8ColorSpace.cpp), and for GRAYA it is Gray, Alpha.
- * Grayscale's single gray channel maps onto R, G, and B together, because the raster expands gray
- * to RGB.
- *
- * A disabled alpha is Krita's "Inherit Alpha", which the caller maps onto the neutral clipped flag.
- * That clipping is an approximation: PSD clips to the single base layer directly below, whereas
- * Krita clips to the composite of everything below in the group.
+ * '0' disables a channel and any other character (or an omitted index) enables it.  RGB order is
+ * B, G, R, A; GRAYA order is Gray, A (expanding Gray onto R, G, and B).  A disabled alpha means
+ * Krita's "Inherit Alpha", which approximates PSD clipping to the composite below in the group.
  *
  * @param String?        channelFlags The layer's channelflags attribute (null/empty means all enabled).
  * @param KraPixelFormat format       The resolved pixel format (gives channel family and order).
- * @return ChannelMask the enabled state of the output red/green/blue/alpha channels.
+ * @return ChannelMask The enabled state of the output red, green, blue, and alpha channels.
  */
 internal fun channelMaskFrom(channelFlags: String?, format: KraPixelFormat): ChannelMask {
 	// KRA: kis_kra_utils.cpp stringToFlags ('0' disables, default enabled); channel order from the
@@ -38,7 +26,7 @@ internal fun channelMaskFrom(channelFlags: String?, format: KraPixelFormat): Cha
 	}
 
 	/**
-	 * Tells whether the layer's channel flags leave a channel enabled; one the flags do not cover is.
+	 * Returns whether the channel at [channelIndex] is enabled; out-of-range indices default to true.
 	 *
 	 * @param Int channelIndex The channel's position in the flags.
 	 * @return Boolean True unless the channel's flag is `0`.

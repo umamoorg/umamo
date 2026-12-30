@@ -7,31 +7,16 @@ import org.umamo.render.device.TextureFormat
 import kotlin.math.max
 
 /**
- * The viewport's offscreen surface pair: a supersampled draw target the renderer draws into, and a
- * display-size resolve target the draw is box-downscaled into for read-back.
+ * Offscreen target pair for the viewport: a write-only supersampled draw target and a sampled
+ * display-size resolve target.
  *
- * Backend-neutral - both targets and the resolve come from the [device], so every backend's viewport
- * host shares this class instead of re-owning two framebuffers apiece.  The draw target is write-only
- * (`sampled = false`, a renderbuffer on GL); the resolve target is sampled so it can be read back.
+ * Allocation is grow-only to avoid recreating framebuffers every frame during resizes or when
+ * differently sized areas share one surface.  Each render uses the bottom-left region of both
+ * targets at the requested size.  All calls must run on the render thread with the device's context
+ * current.
  *
- * Allocation is GROW-ONLY: the targets are kept at a per-axis high-water capacity and each render
- * uses only its bottom-left (render-origin) used region, resolved and read back at the used size.
- * A gutter drag resizes the viewport every frame, and one surface is shared by every area, so
- * differently-sized areas alternate sizes render-to-render - a recreate-on-any-change policy would pay a
- * framebuffer destroy + create per frame in both cases.  The cost is that the session retains the
- * high-water allocation (a 2x draw target at 4K is about 130 MB).
- *
- * All calls run on the render thread with the device's context current; this class never crosses
- * threads.
- *
- * @property RenderDevice device The backend the targets live on.
- * @property Int          scale  The maximum framebuffer pixels per display pixel (the full
- *   supersample factor).  It bounds ensure's activeScale; capacity itself follows the high-water of
- *   the pixel sizes actually requested, so a session that never renders above 1x never pays a 2x
- *   allocation, and the first higher-scale render grows the targets once.
- *
- * @note Shrink-on-idle (trimming the high-water allocation after a quiet period) is the named
- *   future refinement if the retained memory ever matters in practice.
+ * @property RenderDevice device The backend owning the targets.
+ * @property Int          scale  Maximum framebuffer pixels per display pixel (bounds `activeScale` in [ensure]).
  */
 class SupersampledSurface(
 	private val device: RenderDevice,
@@ -65,13 +50,12 @@ class SupersampledSurface(
 		get() = resolve ?: error("ensure(width, height) before resolveTarget")
 
 	/**
-	 * Ensures both targets can hold a [width] x [height] render (the draw target at [activeScale] x),
-	 * growing a target only when a requested axis exceeds its capacity, and returns the draw target.
-	 * Always records the used size and scale; a smaller or equal request never reallocates.
+	 * Ensures both targets fit a [width] x [height] render (draw target at [activeScale]x), growing
+	 * only when a requested axis exceeds capacity.
 	 *
-	 * @param Int width       The display width in pixels.
-	 * @param Int height      The display height in pixels.
-	 * @param Int activeScale The supersample factor for this render (defaults to the full [scale]).
+	 * @param Int width       Display width in pixels.
+	 * @param Int height      Display height in pixels.
+	 * @param Int activeScale Supersample factor for this render (defaults to [scale]).
 	 * @return RenderTarget The supersampled draw target.
 	 */
 	fun ensure(width: Int, height: Int, activeScale: Int = scale): RenderTarget {

@@ -64,10 +64,8 @@ enum class SelectableKind {
 fun shownSelection(selection: Selection, stroke: Selection?): Selection = stroke?.copy(active = null) ?: selection
 
 /**
- * An immutable object-mode selection: the set of selected targets plus the active (primary) one — the
- * last target the user added, which the Properties panel features when several are selected and which
- * anchors the outliner's range select.  The active target is always a member of [targets], or null when
- * the selection is empty.
+ * Immutable object-mode selection: the selected [targets] and the primary [active] target
+ * (always a member of [targets], or null when empty).
  */
 data class Selection(
 	/** The selected targets, empty when nothing is selected. */
@@ -114,12 +112,9 @@ data class Selection(
 }
 
 /**
- * The parameters currently targeted for keyform authoring: the selected set plus the active (primary) one.
- *
- * Separate from [Selection] because it addresses a different axis of the document - you pick WHICH OBJECT
- * to key from the object selection, and WHICH PARAMETER to key it on from here, and the two move
- * independently.  Held on the session rather than a panel's view state because it is shared: a keyform
- * sheet in one area follows the parameter chosen in a parameters panel in another.
+ * Parameters targeted for keyform authoring (selected set plus active primary).  Separate from
+ * [Selection] because object and parameter targets move independently; held on the session so
+ * linked panels share it.
  */
 data class ParameterSelection(
 	/** The selected parameters, empty when none is targeted. */
@@ -177,10 +172,8 @@ data class ParameterSelection(
 }
 
 /**
- * Pure transformations over a [Selection], one per selection gesture.  Each returns a new immutable
- * [Selection] and never mutates its input, so they are trivially unit-testable without Compose or a
- * render context.  The active target is maintained per the [Selection] invariant: it is always a member
- * of the result's targets, or null when the result is empty.
+ * Pure transformations over [Selection], maintaining the invariant that [Selection.active] is a
+ * member of [Selection.targets] or null when empty.
  */
 object SelectionOps {
 	/**
@@ -226,9 +219,7 @@ object SelectionOps {
 	fun clear(): Selection = Selection()
 
 	/**
-	 * Every selectable entity in the model as a target set, in parts-then-deformers-then-drawables order.
-	 * A locked entity (isSelectable == false) is excluded, matching the pointer picker.  The full set
-	 * [selectAll] fills and [invert] complements against, or with a [kind], the set the by-kind pair works over.
+	 * Enumerates every selectable (unlocked) entity in parts, deformers, then drawables order.
 	 *
 	 * @param PuppetModel     model The rig to enumerate.
 	 * @param SelectableKind? kind  The one kind to enumerate, or null for every kind.
@@ -398,10 +389,8 @@ fun PuppetModel.selectableKindOf(target: SelectionTarget): SelectableKind? =
 	}
 
 /**
- * Enumerates the outliner subtree rooted at [target], the target itself first, in tree order - exactly
- * what the outliner shows as its children, so a deformer's subtree holds its descendant deformers only,
- * never the drawables bound to them (those rows live under their parts).  An id that no longer resolves is
- * still yielded but never descended into, and a malformed cycle is visited once.
+ * Enumerates the outliner subtree rooted at [target] (itself first) in tree order.  A deformer's
+ * subtree includes descendant deformers only (bound drawables live under their parts).
  *
  * @param SelectionTarget target The subtree root.
  * @return List<SelectionTarget> The subtree's targets, [target] first.
@@ -468,10 +457,8 @@ fun PuppetModel.subtreeTargets(target: SelectionTarget): List<SelectionTarget> =
 	}
 
 /**
- * The selected drawables that carry a mesh, or null when there are none: what an Object-mode operation over
- * drawables alone works on (Generate Mesh, Frame Selected's art).  Everything else is skipped rather than blocking,
- * so the operation still reaches the meshes a Select All / Invert swept in.  An Object-mode transform moves warps
- * and bones too, and resolves its items through [eligibleTransformTargets] instead.
+ * Selected drawables that carry a mesh, or null if none.  Non-drawable and meshless targets are
+ * skipped.  For Object-mode transforms over drawables, warps, and bones, use [eligibleTransformTargets].
  *
  * @param Selection   selection The object-mode selection to evaluate.
  * @param PuppetModel model     The rig the targets index into.
@@ -547,15 +534,9 @@ class TransformTargets(
 }
 
 /**
- * The items an Object-mode Grab / Scale / Rotate moves, or null when the gesture must be blocked.  A drawable
- * needs a mesh, a warp a lattice the default pose draws, and a bone to be drawn there; everything else is skipped
- * rather than blocking, so after a Select All, G still moves what it can.
- *
- * Each item moves once: an item under a warp or a bone that moves follows it, so it is left out rather than moved a
- * second time on its own (Blender's rule for a selected parent and child).  A skinned drawable follows every bone its
- * vertices are weighted to as it follows its parent, so one of those moving leaves it out too.  A Rotate about
- * Individual Origins is the exception for bones, as it is while they are posed ([posedBoneTargets]): every selected
- * bone turns about its own head, which is how a selected chain curls.
+ * Items moved by an Object-mode Grab, Scale, or Rotate, or null if none are transformable.
+ * Children whose moving ancestor is also selected are excluded so each item moves once, except
+ * Rotate about Individual Origins, which turns every selected bone about its own head.
  *
  * @param Selection          selection The object-mode selection to evaluate.
  * @param PuppetModel        model     The rig the targets index into.

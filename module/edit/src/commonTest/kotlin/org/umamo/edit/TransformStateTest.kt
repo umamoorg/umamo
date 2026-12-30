@@ -278,8 +278,8 @@ class TransformStateTest {
 	fun rotationAngleTrackerUnwrapsAndAccumulates() {
 		val pi = PI.toFloat()
 
-		// Start right AT the branch cut (a far pivot's typical start) and sweep across it: the raw
-		// difference would jump ~2*pi, the tracker advances by the small increments actually travelled.
+		// Start right at the branch cut and sweep across it: the tracker advances by the short arc
+		// rather than jumping by ~2*pi.
 		val tracker = RotationAngleTracker()
 		assertEquals(0f, tracker.advance(pi - 0.1f), 1e-5f, "the first sample anchors at zero")
 		assertEquals(0.15f, tracker.advance(-pi + 0.05f), 1e-5f, "crossing the cut adds the short arc, not ~2*pi")

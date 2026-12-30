@@ -22,7 +22,7 @@ private val DEFAULT_KEYMAP_SPECS: Map<String, String> =
 		"primary+PageUp" to "workspace.prev",
 		"primary+PageDown" to "workspace.next",
 		// The document's own chords: Open, Save, Save As, and Quit on the keys every application uses for them.
-		// Import CMO3 has no chord - an import is not an open - and the File menu and the palette reach it.
+		// Import CMO3 has no chord because an import is distinct from opening a document.
 		"primary+KeyN" to "file.new",
 		"primary+KeyO" to "file.open",
 		"primary+KeyS" to "file.save",
@@ -96,9 +96,8 @@ private val DEFAULT_KEYMAP_SPECS: Map<String, String> =
 	)
 
 /**
- * The "Cubism-like" preset for migrants from the official Cubism Editor.  A starting point keyed to Cubism
- * muscle memory (the command palette on the primary modifier, no bare Space - Cubism reserves Space for
- * canvas panning); fully rebindable in the keybindings editor.
+ * The "Cubism-like" preset for users coming from the official Cubism Editor.  Avoids bare Space because
+ * Cubism reserves Space for canvas panning.
  */
 private val CUBISM_KEYMAP_SPECS: Map<String, String> =
 	presetSpecs(
@@ -108,7 +107,7 @@ private val CUBISM_KEYMAP_SPECS: Map<String, String> =
 		"primary+PageUp" to "workspace.prev",
 		"primary+PageDown" to "workspace.next",
 		// The document's own chords: Open, Save, Save As, and Quit on the keys every application uses for them.
-		// Import CMO3 has no chord - an import is not an open - and the File menu and the palette reach it.
+		// Import CMO3 has no chord because an import is distinct from opening a document.
 		"primary+KeyN" to "file.new",
 		"primary+KeyO" to "file.open",
 		"primary+KeyS" to "file.save",
@@ -148,9 +147,7 @@ private val CUBISM_KEYMAP_SPECS: Map<String, String> =
 	)
 
 /**
- * The "Blender-like" preset for migrants from Blender (whose editing model Umamo borrows).  A starting
- * point keyed to Blender muscle memory (operator search on F3, Frame All on Home - context-aware per
- * hovered editor, exactly as in Blender); fully rebindable in the keybindings editor.
+ * The "Blender-like" preset keyed to Blender muscle memory (operator search on F3, context-aware Home).
  */
 private val BLENDER_KEYMAP_SPECS: Map<String, String> =
 	presetSpecs(
@@ -161,7 +158,7 @@ private val BLENDER_KEYMAP_SPECS: Map<String, String> =
 		"primary+PageUp" to "workspace.prev",
 		"primary+PageDown" to "workspace.next",
 		// The document's own chords: Open, Save, Save As, and Quit on the keys every application uses for them.
-		// Import CMO3 has no chord - an import is not an open - and the File menu and the palette reach it.
+		// Import CMO3 has no chord because an import is distinct from opening a document.
 		"primary+KeyN" to "file.new",
 		"primary+KeyO" to "file.open",
 		"primary+KeyS" to "file.save",
@@ -223,8 +220,7 @@ private val BLENDER_KEYMAP_SPECS: Map<String, String> =
 		"KeyN" to "view.toggleSidebar",
 		"shift+alt+KeyZ" to "view.overlay.all",
 		"primary+Comma" to "edit.preferences",
-		// Blender's Home is Frame All in WHICHEVER editor the pointer is over, so a single context-aware
-		// binding covers both cases; two separate Home entries would be a duplicate chord presetSpecs refuses.
+		// One context-aware binding covers both editors; duplicate Home entries are rejected by presetSpecs.
 		"Home" to "frame.all",
 		"primary+Digit1" to "view.zoomActualSize",
 		"Equals" to "view.zoomIn",
@@ -234,11 +230,9 @@ private val BLENDER_KEYMAP_SPECS: Map<String, String> =
 	)
 
 /**
- * The active [Keymap] for the composition.  `static` because the keymap instance only changes when the
- * settings-resolved preset/overrides change (see [org.umamo.ui.action.loadKeymap]), so a menu rendered
- * deep in the tree can resolve a command's accelerator (via [Keymap.chordFor]) without prop-drilling
- * the keymap through every intervening composable.  The default errors loudly so a missing provider is
- * caught at first use rather than silently showing no accelerators.
+ * The active [Keymap] for the composition.  `static` because it changes only when the settings-resolved
+ * preset or overrides change (see [loadKeymap]).  The default errors so a missing provider is caught
+ * immediately.
  */
 val LocalKeymap =
 	staticCompositionLocalOf<Keymap> {
@@ -246,19 +240,15 @@ val LocalKeymap =
 	}
 
 /**
- * One key combination, stored logically rather than as a literal character.  [primaryModifier] is the
- * platform's main accelerator (Cmd on macOS, Ctrl elsewhere) - the intent is stored, not "Ctrl", so a
- * binding resolves correctly per OS.  [controlKey] is the literal Control key, a modifier of its own only
- * where Control is not the primary one (macOS, see [controlIsDistinctFromPrimary]); everywhere else a
- * Control chord IS a primary chord and never carries this flag.  [keyName] names the physical key by
- * position ("KeyP", "KeyK"), not the produced character, so a chord survives non-QWERTY layouts.
+ * One key combination stored by physical key position and logical modifiers.  [primaryModifier] maps to
+ * Cmd on macOS and Ctrl elsewhere.  [controlKey] represents the literal Control key only where Control is
+ * distinct from primary (macOS, see [controlIsDistinctFromPrimary]).
  *
  * @property String  keyName         The position-based key token (e.g. "KeyP"), layout-independent.
  * @property Boolean primaryModifier Whether the platform primary accelerator (Cmd/Ctrl) is held.
  * @property Boolean shift           Whether Shift is held.
  * @property Boolean alt             Whether Alt/Option is held.
- * @property Boolean controlKey      Whether the literal Control key is held, on a host where it is not the
- *   primary modifier.
+ * @property Boolean controlKey      Whether the literal Control key is held, when distinct from primary.
  */
 data class KeyChord(
 	val keyName: String,
@@ -269,12 +259,8 @@ data class KeyChord(
 )
 
 /**
- * Whether a press holds the primary modifier: Command on a host where Control is its own modifier, else
- * Control or Meta, both of which press primary there.
- *
- * One half of the single rule that turns held keys into a chord's modifiers; [pressHoldsLiteralControl] is
- * the other.  The shell's dispatch and the keybindings editor's capture both read it, so a chord the editor
- * captures is exactly the chord dispatch looks up.
+ * Reports whether a key press holds the primary modifier: Meta when Control is distinct, or either Control
+ * or Meta otherwise.  Shared by dispatch and chord capture so both agree on held modifiers.
  *
  * @param Boolean controlPressed    Whether the Control key is held.
  * @param Boolean metaPressed       Whether the Meta (Command / Windows) key is held.
@@ -327,13 +313,10 @@ fun keyChordOf(
 	)
 
 /**
- * The chords a press may dispatch as, in lookup order: the chord itself, then - when it holds a literal
- * Control - the same press with Control folded into primary.
+ * The chords a press may dispatch as, in lookup order: the exact chord first, then with literal Control
+ * folded into primary so primary bindings stay reachable from Control on macOS.
  *
- * The fallback keeps every primary binding reachable from Control on macOS, while a binding that names Control
- * itself wins over it.
- *
- * @return List<KeyChord> The chords to try, the exact one first.
+ * @return List<KeyChord> The chords to try, exact match first.
  */
 fun KeyChord.dispatchCandidates(): List<KeyChord> =
 	if (controlKey) {
@@ -343,12 +326,8 @@ fun KeyChord.dispatchCandidates(): List<KeyChord> =
 	}
 
 /**
- * Parses a human-authored chord spec like "primary+shift+KeyP" into a [KeyChord].  This is the on-disk
- * keymap form (settings input.keybinding) and the form presets use, so it tolerates case and whitespace but
- * rejects a malformed spec (empty key, unknown modifier) rather than silently mis-binding.
- *
- * "ctrl" parses as primary where Control is not a modifier of its own, so "ctrl+Tab" and "primary+Tab" are
- * one chord there and can never conflict or double-bind.
+ * Parses a chord spec like "primary+shift+KeyP" into a [KeyChord], rejecting empty keys or unknown
+ * modifiers.  Where Control is not distinct from primary, "ctrl" parses as primary.
  *
  * @param String  spec              The chord spec, modifiers and key joined by '+'.
  * @param Boolean controlIsDistinct Whether Control is a modifier of its own on this host.
@@ -404,9 +383,8 @@ fun parseKeyChord(spec: String, controlIsDistinct: Boolean = controlIsDistinctFr
 }
 
 /**
- * Serializes a [KeyChord] back to the spec string [parseKeyChord] reads ("primary+shift+KeyP") - the form
- * stored in settings input.keybinding.overrides.  Modifiers go in a fixed order so a chord always
- * serializes to the same string and its stored override key stays stable.
+ * Serializes a [KeyChord] back to the canonical spec string accepted by [parseKeyChord] with modifiers in
+ * a fixed order so stored override keys stay stable.
  *
  * @param KeyChord chord The chord to serialize.
  * @return String The spec string.
@@ -433,11 +411,9 @@ fun chordToSpec(chord: KeyChord): String =
 	}.joinToString(separator = "+")
 
 /**
- * A resolved set of key-chord → command-id bindings and MIDI-control → command-id bindings, plus the lookups the
- * input layer and the keybindings editor use.  A chord or a control runs one command at most, while one command may
- * keep several of each in order.  The first chord is the one menus, the palette, and the status bar show; a MIDI
- * control is never shown there.  The keymap holds only ids - it never references [Command] objects - so it stays
- * decoupled from registration order and from whether a command currently exists.
+ * Resolved key-chord and MIDI-control bindings to command ids.  Each chord or control runs at most one
+ * command, while a command may have several in order; only the first chord is shown in chrome.  Holds ids
+ * only to stay decoupled from command registration order.
  *
  * @property Map commandIdByChord Each bound chord's command.
  * @property Map commandIdByMidi  Each bound MIDI control's command.
@@ -523,20 +499,18 @@ class Keymap(
 		}
 
 	/**
-	 * The number of bindings - handy for tests.
+	 * The number of key-chord bindings.
 	 *
-	 * @return Int the binding count.
+	 * @return Int The binding count.
 	 */
 	fun size(): Int = commandIdByChord.size
 
 	companion object {
 		/**
-		 * Builds a [Keymap] from a preset's chord-spec → command-id map, parsing each spec via
-		 * [parseKeyChord].  A spec that fails to parse is dropped (a malformed preset entry must not
-		 * shadow a valid one); callers that need strict validation can compare [size] to the input.
+		 * Builds a [Keymap] from chord-spec → command-id pairs, dropping specs that fail to parse.
 		 *
 		 * @param Map specs The preset bindings (chord spec → command id).
-		 * @return Keymap the resolved keymap.
+		 * @return Keymap The resolved keymap.
 		 */
 		fun fromSpecs(specs: Map<String, String>): Keymap {
 			val resolved = LinkedHashMap<KeyChord, String>()
@@ -552,11 +526,7 @@ class Keymap(
 }
 
 /**
- * Builds a preset's chord-spec table, refusing duplicate chords.
- *
- * mapOf would keep only the LAST of two same-chord pairs, silently dropping the other - invisible even to
- * the keybindings editor's conflict detection, which only ever sees the already-collapsed map.  Failing at
- * build time turns a duplicate chord into a test failure instead of a silent loss.
+ * Builds a preset's chord-spec table, rejecting duplicate chords that `mapOf` would silently overwrite.
  *
  * @param Pair bindings The chord-spec to command-id pairs, in presentation order.
  * @return Map The bindings as a map.
@@ -573,9 +543,7 @@ private fun presetSpecs(vararg bindings: Pair<String, String>): Map<String, Stri
 }
 
 /**
- * The chord-spec → command-id bindings for the built-in preset [presetId], falling back to the default
- * preset's bindings for an unknown id so a stale or hand-edited settings value can never leave the editor
- * with no keymap at all.
+ * Returns the built-in preset bindings for [presetId], falling back to the default preset for unknown ids.
  *
  * @param String presetId The preset id (see [KEYMAP_PRESET_IDS]).
  * @return Map The preset's chord-spec → command-id bindings.
@@ -627,10 +595,8 @@ private fun <Input> groupedByCommand(commandIdByInput: Map<Input, String>): Map<
 }
 
 /**
- * The built-in "default" keymap preset as a resolved [Keymap].  Used directly by tests, and as
- * [org.umamo.ui.workspace.shell.EditorShell]'s default parameter when no settings-backed keymap
- * ([org.umamo.ui.action.loadKeymap]) is supplied by the caller.
+ * Returns the built-in "default" keymap preset.
  *
- * @return Keymap the default preset.
+ * @return Keymap The default preset.
  */
 fun defaultKeymap(): Keymap = Keymap.fromSpecs(DEFAULT_KEYMAP_SPECS)

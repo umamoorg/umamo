@@ -28,12 +28,9 @@ import org.umamo.ui.viewport.LiveParams
 import org.umamo.ui.viewport.initialLiveParams
 
 /**
- * A `.moc3` imported together with its JSON sidecars and external atlas pages.  None of the file's
- * undigested form is retained, because the MOC3 export bakes every section fresh from the model with
- * no reference container involved (docs/format/MOC3.md § 8) - which is why this class has no
- * counterpart to [Cmo3Document]'s retained graph.  The original atlas page PNGs are the one thing kept
- * ([atlasPages], in model3 texture order): both exports prefer those exact bytes over re-encoding the
- * decoded RGBA ([pagePngs]).
+ * A `.moc3` imported with its JSON sidecars and external atlas pages.  Export bakes every section fresh
+ * from the model (docs/format/MOC3.md § 8), so only the original atlas page PNGs ([atlasPages], in
+ * model3 texture order) are kept verbatim for re-export.
  */
 class Moc3Document(
 	override val path: String,
@@ -44,34 +41,19 @@ class Moc3Document(
 	/** The parsed manifest, whose texture names and non-file sections a MOC3 export re-emits. */
 	val manifest: Model3Json,
 	/**
-	 * Every sidecar the manifest referenced and the loader could read, each carrying the manifest
-	 * section it came from and its manifest-relative name (`Erica.physics3.json`,
-	 * `motion/idle.motion3.json`).
-	 *
-	 * Retained as TEXT, unparsed: Umamo models none of these, so a MOC3 export re-emits them verbatim
-	 * rather than rebuilding them from a model that never held them.  Reading them at import is what
-	 * makes that possible at all - a picker-driven export has no access to the source directory.  The
-	 * KIND travels with the text because only the manifest states it.
+	 * Sidecars referenced by the manifest, kept as raw text with their manifest section kind so a MOC3
+	 * export can re-emit them verbatim.
 	 */
 	val sidecars: List<Moc3Sidecars.PassThroughSidecar>,
 	override val refusedChains: List<RefusedChain> = emptyList(),
 	override val storedChains: StoredChains? = null,
 ) : PuppetDocument {
-	/**
-	 * Its own store, empty at open: a baked model retains no source art, but artwork added afterwards
-	 * decodes into whatever store the document hands the add - so this document needs one of its own
-	 * rather than a shared empty instance, whose contents would follow the next document.
-	 */
+	/** Per-document store, empty on open; newly added artwork decodes into it. */
 	override val artRasters: SourceArtRasters = SourceArtRasters { null }
 
 	/**
-	 * The page PNGs in DECODED page order: the retained bytes where the family had them, a re-encode of the
-	 * decoded page where it did not.
-	 *
-	 * The decoded set is the list, because that is what the drawables' page indices were resolved against;
-	 * the retained bytes are only the preferred payload for each of those pages.  Re-encoding rather than
-	 * skipping a page the family lacks keeps every later page's number under the drawables that reference it.
-	 * Both the CMO3 export's image chain and a UMA save's stored render pages read this.
+	 * Returns one PNG per decoded page in decoded page order, preferring the original retained bytes
+	 * and falling back to re-encoding the decoded page so later page indices stay valid.
 	 *
 	 * @return List<ByteArray> One PNG per decoded page.
 	 */
@@ -79,16 +61,8 @@ class Moc3Document(
 }
 
 /**
- * Loads a picked `.moc3` plus its sidecars into a [Moc3Document].  A baked model is a file family,
- * not a single file: the `<basename>.model3.json` manifest next to the moc names the atlas PNGs (and
- * the optional cdi3/physics3/... sidecars), all resolved relative to the moc's directory.
- *
- * The whole pipeline runs on Dispatchers.IO: the sibling reads are blocking, and the decode plus
- * import are seconds of CPU on a real model, none of which may run on the caller's dispatcher - the
- * Compose Main thread for every interactive open.
- *
- * Desktop-first: sibling discovery needs a real directory, so an Android SAF `content://` handle
- * (which has no resolvable parent) fails cleanly as MissingManifest until a folder-picker flow exists.
+ * Loads a `.moc3` and its sibling manifest, textures, and sidecars into a [Moc3Document] on [Dispatchers.IO].
+ * Android SAF `content://` handles have no resolvable parent directory and fail as MissingManifest.
  *
  * @param PlatformFile file     The picked or reconstructed `.moc3` handle.
  * @param ByteArray    mocBytes The moc's already-read contents.
@@ -111,14 +85,10 @@ suspend fun loadMoc3Document(file: PlatformFile, mocBytes: ByteArray): DocumentL
 	}
 
 /**
- * Assembles a [Moc3Document] from a moc's bytes and its sidecars, every sibling read injected via
- * [readRelative] so the discovery and failure rules unit-test without a filesystem.  The manifest and
- * every texture it lists are required, since a puppet without its atlas wiring is broken, not degraded;
- * the display info and the pass-through sidecars only degrade when missing.  No failure escapes as an
- * exception.
- *
- * Each skinning chain the bake holds is merged into one drawable with bone weights (docs/format/MOC3.md §5.6);
- * a chain that cannot be is left as its segments and glue, and kept on the document with its reasons.
+ * Builds a [Moc3Document] from moc bytes and sibling files supplied through [readRelative].
+ * The manifest and listed textures are required; display info and pass-through sidecars are optional.
+ * Skinning chains are merged into bone-weighted drawables (docs/format/MOC3.md §5.6); refused chains
+ * are kept with their reasons.
  *
  * @param String    path         The stored path recorded on the document (the recent-files key).
  * @param String    name         The moc file name (`Erica.moc3`; sidecars derive from its basename).
@@ -176,10 +146,7 @@ internal fun buildMoc3Document(
 		return DocumentLoad.Failed(DocumentOpenFailure(DocumentOpenError.MissingTexture, name))
 	}
 
-	// Validate the moc's page indices against the manifest BEFORE decoding megabytes of PNG.  The
-	// texture build rejects an out-of-range index too, so this is not the correctness guard - it is
-	// what keeps a stale or foreign manifest from costing a full atlas decode first, and what names
-	// the offending mesh and page count instead of the build's generic decode failure.
+	// Check page indices before decoding PNGs so a mismatched manifest fails fast with a specific warning.
 	for ((id, textureIndex) in mocDocument.artMeshes) {
 		if (textureIndex !in textureReferences.indices) {
 			UmamoLog.warn(
@@ -199,9 +166,7 @@ internal fun buildMoc3Document(
 				return DocumentLoad.Failed(DocumentOpenFailure(DocumentOpenError.MissingTexture, name))
 			}
 		}
-	// A MOC3's pages are sibling files named by the manifest, so one that will not decode means the
-	// family on disk is incomplete or mismatched - an import error to surface, not a puppet to render
-	// half of.  Hence Fail here where the CMO3 loader passes Skip.
+	// Undecodable sibling pages fail the load, unlike CMO3 where missing pages are skipped.
 	val pageSet = moc3AtlasPages(mocDocument, pageBytes)
 	val textures =
 		buildPuppetTextures(
@@ -263,16 +228,8 @@ internal fun buildMoc3Document(
 }
 
 /**
- * Reads every sidecar the manifest references, as text, tagged with the section it came from.
- *
- * The kind is taken from WHICH manifest field named the file, which is the only place it is stated:
- * the names themselves are the rigger's to choose, so a physics file called `custom.json` is
- * indistinguishable from a motion by its name alone.  Classifying here rather than at export time is
- * what keeps such a file wired into the manifest the export writes.
- *
- * The cdi3 is deliberately NOT among them: it is the one sidecar the export synthesizes from the
- * model (display names are model data), so carrying the imported one through would overwrite the
- * names the rigger has since changed.
+ * Reads every manifest-referenced sidecar as raw text, tagged with its manifest field's [Moc3Sidecars.SidecarKind].
+ * Excludes cdi3, which export regenerates from the model's current display names.
  *
  * @param Model3Json manifest     The parsed manifest.
  * @param Function   readRelative Reads a manifest-directory-relative reference, or null when missing.

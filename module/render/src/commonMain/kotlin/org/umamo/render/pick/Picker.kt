@@ -118,10 +118,8 @@ fun barycentricWeights(
 }
 
 /**
- * Finds the FRONT-MOST drawable whose deformed mesh contains the point AND whose texel there is opaque,
- * or null on a miss.  Front-most means the highest [frontRank] - the renderer's resolved paint order,
- * which is correct where the raw draw-order scalar (ignoring the group hierarchy) is not - and a drawable
- * without a rank is not drawn this frame, so it is skipped.
+ * Finds the front-most drawable whose deformed mesh contains the point and whose texel there is
+ * opaque, or null on a miss.  Uses [frontRank] (resolved paint order); unranked drawables are skipped.
  *
  * @param Float                       worldX         The point X in post-deform world space.
  * @param Float                       worldZ         The point Z (up) in post-deform world space.
@@ -166,10 +164,8 @@ fun pickDrawable(
 }
 
 /**
- * All opaque candidates under the point, FRONT-TO-BACK (front first), each with its centrality.  Uses the
- * same hit + alpha gate as [pickDrawable]; built for the overlap-picker popup.  Centrality (how deep the
- * hit is inside the opaque art) is computed per survivor from its atlas size via [atlasSizeOf]; an
- * untextured drawable (null size) scores full centrality.
+ * Returns all opaque candidates under the point, front-to-back, with centrality scores computed from
+ * [atlasSizeOf] (untextured drawables score 1).
  *
  * @param Float                       worldX         The point X in post-deform world space.
  * @param Float                       worldZ         The point Z (up) in post-deform world space.

@@ -48,7 +48,7 @@ internal object FileSerializer : XmlSerializer {
 
 /**
  * Registers the hand-written custom subsystem: the `<file>` element plus the attribute-serialized
- * leaf/value classes (modelled reflectively with @SerialAttribute), including the CModelSource root.
+ * leaf/value classes (modeled reflectively with @SerialAttribute), including the CModelSource root.
  *
  * @param SerializerRegistry registry The registry to populate.
  */

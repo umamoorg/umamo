@@ -10,21 +10,20 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 
 /**
- * Pins [GlRenderDevice.readPixels]'s orientation contract, and with it the `UMAMO_DUMP_PNG` path end to end.
- *
- * The read-back and the PNG dump had no coverage at all before this, while carrying the single most
- * invertible convention in the renderer: GL hands back the BOTTOM row first, and every consumer here
- * wants the TOP row first.  Get it backwards and nothing crashes - every dump is just silently mirrored,
- * which is exactly the sort of bug that survives review.
- *
- * The probe paints the framebuffer's top half red and bottom half green through the scissor box (in GL's
- * own bottom-left coordinates), so "which row is first" has a single unambiguous answer.  Then it round
- * trips through the real [PngCodec] the dump uses, so an encode-side flip would be caught too.
+ * Verifies [GlRenderDevice.readPixels] returns rows top-first and preserves that orientation
+ * through a [PngCodec] round trip.
  */
 class FramebufferReadbackTest {
 	private val size = 16
 
-	/** Reads a pixel out of a top-first [RasterImage].  Row 0 is the TOP row. */
+	/**
+	 * Reads an RGB pixel from a top-first [RasterImage] (row 0 is the top row).
+	 *
+	 * @param RasterImage image  The image to sample.
+	 * @param Int         column Column in pixels.
+	 * @param Int         row    Row from the top in pixels.
+	 * @return Triple<Int, Int, Int> Red, green, and blue in 0..255.
+	 */
 	private fun pixelAt(image: RasterImage, column: Int, row: Int): Triple<Int, Int, Int> {
 		val at = (row * image.width + column) * 4
 
@@ -43,7 +42,7 @@ class FramebufferReadbackTest {
 		GL30.glBindFramebuffer(GL30.GL_FRAMEBUFFER, (target as GlRenderTarget).framebuffer)
 		GL11.glViewport(0, 0, size, size)
 
-		// Paint through the scissor box in GL's bottom-left space: y=0 is the BOTTOM half.
+		// Scissor uses GL's bottom-left coordinates, so y = 0 is the bottom half.
 		GL11.glEnable(GL11.GL_SCISSOR_TEST)
 		GL11.glScissor(0, 0, size, size / 2)
 		GL11.glClearColor(0f, 1f, 0f, 1f)
@@ -56,12 +55,11 @@ class FramebufferReadbackTest {
 		val image = device.readPixels(target)
 		assertEquals(size, image.width)
 		assertEquals(size, image.height)
-		// GL's top half is red; a top-first image must therefore lead with red.  Without the flip this
-		// is green and the assertion fires - which is the whole point of the test.
+		// GL's top half is red; a top-first read-back starts with red.
 		assertEquals(Triple(255, 0, 0), pixelAt(image, 0, 0), "row 0 is the framebuffer's TOP row (red)")
 		assertEquals(Triple(0, 255, 0), pixelAt(image, 0, size - 1), "the last row is the BOTTOM row (green)")
 
-		// The dump writes through PngCodec; re-decode it to prove the whole path keeps the orientation.
+		// Re-decode through PngCodec to verify encoding keeps the same orientation.
 		val decoded = PngCodec.read(PngCodec.write(image))
 		assertEquals(size, decoded.width)
 		assertEquals(size, decoded.height)

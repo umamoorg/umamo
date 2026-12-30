@@ -29,10 +29,7 @@ import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 /**
- * Pins the runtime-target gating: the pure option filters (supported values plus the current one),
- * and the section shapes - which rows each Data-tab section builds under a restrictive target.
- * Compose-free like PropertyTabRegistryTest: `rows(context)` is a pure call and row terms identify
- * the rows without composing them.
+ * Verifies runtime-target gating for option filters and Data-tab section rows.
  */
 class RuntimeGatingTest {
 	private val drawableId = DrawableId("drawable")

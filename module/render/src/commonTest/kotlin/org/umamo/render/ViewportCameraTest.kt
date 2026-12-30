@@ -5,9 +5,8 @@ import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 /**
- * Exercises the pure viewport-camera maths (no GL): fit framing, the world-to-NDC affine, cursor-pinned
- * zoom, grab pan, actual-size, and the zoom clamps.  These are the invariants the interactive navigation
- * relies on, isolated so they verify without a render context.
+ * Unit tests for [ViewportCamera]: fit framing, world-to-NDC projection, cursor-pinned zoom,
+ * grab pan, actual-size reset, and zoom clamps.
  */
 class ViewportCameraTest {
 	private val tolerance = 1e-3f
@@ -109,8 +108,8 @@ class ViewportCameraTest {
 		val framed = camera.framingScreenRect(right, bottom, left, top, viewportWidth = width, viewportHeight = height)
 		// min(400/100, 300/60) = min(4, 5) = 4, so the looser (vertical) axis letterboxes.
 		assertEquals(camera.zoom * 4f, framed.zoom, tolerance, "the box fills the tighter axis")
-		// The world point under the box center (via the OLD camera inverse) maps to the viewport center
-		// under the NEW camera.
+		// The world point under the box center (via the old camera inverse) maps to the viewport center
+		// under the new camera.
 		val worldX = camera.centerX + ((left + right) / 2f - width / 2f) / camera.zoom
 		val worldZ = camera.centerY + (height / 2f - (top + bottom) / 2f) / camera.zoom
 		val (screenX, screenY) = worldToScreen(framed, worldX, worldZ, width, height)

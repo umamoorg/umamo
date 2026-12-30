@@ -23,20 +23,19 @@ enum class DocumentOpenError {
 	/** A `.moc3` whose model3.json references a texture that is missing or unreadable. */
 	MissingTexture,
 
-	/** An artwork file with no raster layer that has any pixel over the alpha threshold - nothing to rig. */
+	/** An artwork file with no raster layer containing pixels above the alpha threshold. */
 	NoArtLayers,
 
-	/** A `.uma` whose container is newer than this version reads - made by a newer Umamo. */
+	/** A `.uma` whose container version is newer than this build supports. */
 	NewerFormat,
 }
 
 /**
- * The payload of the document.openFailed command: what went wrong and which file, so the shell can
- * alert the user instead of failing silently to the log.  Lives in commonMain (unlike the JVM-bound
- * document loader) so the shell's command handler can receive it on every platform.
+ * Payload of the `document.openFailed` command so the shell can alert the user.  Lives in commonMain so the
+ * command handler works on every platform.
  *
  * @property DocumentOpenError error       The failure reason.
- * @property String            displayName The file's display name, the alert message's one format argument.
+ * @property String            displayName The file's display name, the alert message's format argument.
  */
 class DocumentOpenFailure(
 	val error: DocumentOpenError,

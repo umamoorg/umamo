@@ -1,5 +1,4 @@
-// Settings script — the FIRST thing Gradle evaluates.  Declares where plugins and
-// dependencies are fetched from, and which subprojects make up the build.
+// Settings script: declares plugin repositories, dependency repositories, and subprojects.
 
 rootProject.name = "umamo"
 
@@ -18,13 +17,11 @@ pluginManagement {
 	}
 }
 
-// Umamo's own ktlint rule set, included as a REGULAR build (not under pluginManagement) because it is a
-// jar the ktlint engine loads, not a plugin: only a regular inclusion substitutes the
-// `org.umamo:ktlint-rules` coordinate every module's ktlintRuleset names (see the root build.gradle.kts).
+// Umamo's ktlint rule set is included as a regular build (outside pluginManagement) so it
+// substitutes the `org.umamo:ktlint-rules` coordinate named by each module's ktlintRuleset.
 includeBuild("gradle/ktlint-rules")
 
-// `dependencyResolutionManagement` centralises repositories for ALL modules, so no
-// module declares its own — keeps the dependency supply chain auditable in one place.
+// Centralizes dependency repositories for all modules so none declare their own.
 dependencyResolutionManagement {
 	repositories {
 		google()
@@ -32,11 +29,8 @@ dependencyResolutionManagement {
 	}
 }
 
-// Library modules live under module/, applications under app/. A module's Gradle PATH (e.g.
-// ":format") is kept flat and deliberately independent of its DIRECTORY, so dependency
-// declarations stay terse — project(":format"), not project(":module:format") — while the
-// folder tree stays tidy.  Path ≠ directory ≠ package: three separate things.
-// (settings.gradle.kts is just Kotlin, so a local helper removes the repetition.)
+// Library modules live under module/, applications under app/.  Gradle paths stay flat
+// (for example, ":format") independently of their project directories.
 
 /**
  * Includes a module under a flat Gradle path, with its project directory set apart from that path.

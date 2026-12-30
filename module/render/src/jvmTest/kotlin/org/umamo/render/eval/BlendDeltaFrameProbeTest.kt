@@ -15,27 +15,10 @@ import kotlin.test.Test
 import kotlin.test.assertTrue
 
 /**
- * Determines what the baked MOC3 blend-shape deltas are relative to, by joining Model A's ingested
- * mesh bindings against Model A's stored delta rows and testing two hypotheses per non-neutral key:
+ * Probes Model A's baked MOC3 blend-shape deltas to confirm they are relative to the grid form
+ * interpolated at the default pose rather than the CMO3 canvas editable mesh.
  *
- *   H_SETUP: stored delta = authoredForm - canvasEditableMesh  (CMO3's setup mesh, DrawableMesh.positions)
- *   H_GRID:  stored delta = authoredForm - gridFormInterpolatedAtDefaultPose  (the same multilinear
- *            interpolation the runtime performs, sampled with every parameter at its default)
- *
- * The authored form is rebuilt as the keyform-space base plus the ingested delta.  The hypotheses
- * coincide on drawables whose default-pose grid form equals the canvas editable mesh; only records
- * where they differ discriminate.  Units: MOC3 deltas are model space; the origin cancels in a delta,
- * so the conversion is x/ppu with Y components sign-flipped.
- *
- * MEASURED VERDICT (Model A, 16 discriminating records): H_SETUP is refuted outright (errors 20-50x
- * larger than H_GRID).  H_GRID holds to first order, but a residual remains on warp-parented
- * meshes whose parent warp carries a morph on the same driving parameter - antisymmetric in the
- * key (e.g. ArtMesh80 comp 128: implied reference deviates +-147 px at keys -+10 while the
- * authored forms there are equal), consistent with the baker pre-compensating the mesh delta
- * through the morphed parent warp.  The assert below is therefore DIRECTIONAL (grid beats setup
- * on every discriminating record); the posed oracle quantifies the coupling end to end.
- *
- * Skips gracefully when the Model A corpus pair is absent.
+ * Skips when the Model A corpus pair is absent.
  */
 class BlendDeltaFrameProbeTest {
 	private val modelACmo3: File? =
@@ -84,7 +67,7 @@ class BlendDeltaFrameProbeTest {
 			val base = mesh.localPositions
 			val canvasMesh = mesh.positions
 
-			// The grid form at the DEFAULT pose, multilinearly interpolated (null when ungridded).
+			// Grid form at the default pose, multilinearly interpolated (null when ungridded).
 			val gridAtDefault =
 				drawable.geometryGrid?.let { grid ->
 					gridCorners(grid) { queried -> defaultByParameter[queried] ?: 0f }

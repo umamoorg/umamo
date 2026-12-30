@@ -20,26 +20,21 @@ import kotlin.math.max
 import kotlin.math.min
 
 /**
- * The mimetype-entry contents that identify a Krita archive.
+ * Mimetype-entry contents that identify a Krita archive.
  *
- * "application/x-krita" is what Krita actually writes; "application/x-kra" (the maindoc.xml
- * `<IMAGE mime>` value) is accepted defensively, since neither string can occur this early in a
- * non-Krita ZIP and allowing both only buys tolerance of writer variation.
+ * Krita writes "application/x-krita"; "application/x-kra" (the maindoc.xml `<IMAGE mime>` value)
+ * is also accepted for tolerance of writer variation.
  */
 private val KRA_MIMETYPE_MARKERS = listOf("application/x-krita", "application/x-kra")
 
 /**
- * Krita .kra reader (desktop JVM and Android).
+ * Read-only Krita `.kra` reader (JVM and Android).
  *
- * A .kra is a ZIP holding maindoc.xml (the DOC/IMAGE layer tree) plus one tiled pixel-data file per
- * raster layer under imageName/layers/. This reader unzips it, walks the layer tree, and decodes
- * each paint layer into the neutral SourceArt model - the same shape the PSD reader produces, so it
- * drops straight into the render and re-import paths.
+ * Unzips the archive, walks maindoc.xml's layer tree, and decodes paint layers into the neutral
+ * [SourceArt] model.  Groups are traversed for hierarchy; other node types are skipped.  Supports
+ * RGBA and GRAYA color in 8/16/32-bit (see [resolveKraPixelFormat]).
  *
- * Scope: read-only; paint layers only (groups are traversed for hierarchy, all other node types
- * skipped); RGBA and GRAYA color in 8/16/32-bit (see resolveKraPixelFormat).
- *
- * JDOM alone keeps this reader in jvmAndroidMain: the archive goes through the commonMain ZipArchive.
+ * Lives in jvmAndroidMain solely for JDOM; archive decoding uses commonMain [ZipArchive].
  */
 object KraReader : ArtReader {
 	override val kind: FileKind = FileKind.Kra
@@ -53,11 +48,10 @@ object KraReader : ArtReader {
 	override fun matches(candidateBytes: ByteArray): Boolean = isKra(candidateBytes)
 
 	/**
-	 * Decodes a .kra into the neutral SourceArt model: every paint layer with its placement, flags,
-	 * stable uuid, and decoded RGBA pixels, ordered bottom-to-top (matching the PSD reader).
+	 * Decodes a `.kra` into [SourceArt], with layers ordered bottom-to-top.
 	 *
-	 * @param ByteArray bytes The complete .kra file.
-	 * @return SourceArt the canvas size and the parsed layers.
+	 * @param ByteArray bytes The complete `.kra` file.
+	 * @return SourceArt The canvas size and parsed layers.
 	 */
 	override fun read(bytes: ByteArray): SourceArt {
 		val entries = unzipEntries(bytes)
@@ -65,9 +59,8 @@ object KraReader : ArtReader {
 			entries["maindoc.xml"] ?: entries["root"]
 				?: error("not a .kra: no maindoc.xml in the archive")
 
-		// JDOM finds elements by namespace-qualified name; KRA files carry a default namespace that
-		// also differs between schema versions (calligra.org vs koffice.org).  So we match by local
-		// name throughout (see childrenNamed) and read attributes, which carry no namespace, directly.
+		// KRA files use a default namespace that varies by schema version (calligra.org vs koffice.org);
+		// match elements by local name and read unqualified attributes directly.
 		val documentRoot = parseMainDocument(mainXml)
 		val imageElement =
 			documentRoot.childrenNamed("IMAGE").firstOrNull()
@@ -115,21 +108,18 @@ object KraReader : ArtReader {
 }
 
 /**
- * True if bytes is a Krita archive: a ZIP whose first, stored entry is the mimetype file holding
- * application/x-krita.  Krita writes that entry first and uncompressed (like ODF/EPUB), so the marker
- * sits in the first few dozen bytes and a short prefix scan identifies the format without unzipping.
- * A .kra re-saved by a tool that drops the mimetype entry will not match here, in which case the
- * format registry's extension fallback covers it.
+ * Returns true if [bytes] begins with a ZIP header and a stored `mimetype` entry identifying Krita.
+ *
+ * Krita writes `mimetype` first and uncompressed, so a short prefix scan detects the format without
+ * unzipping.  Files stripped of that entry fall back to extension matching in FormatRegistry.
  *
  * @param ByteArray bytes Candidate file contents.
  * @return Boolean Whether the archive announces itself as a Krita document.
  */
 private fun isKra(bytes: ByteArray): Boolean {
-	// KRA: ZIP local-file-header magic @ +0x00, then the mimetype entry content (KoQuaZipStore.cpp:165
-	// writes it first/uncompressed).  A .kra carries TWO similar-looking Krita mime strings and they
-	// are not interchangeable: the mimetype entry holds "application/x-krita", while "application/x-kra"
-	// is the <IMAGE mime> attribute inside maindoc.xml (see docs/format/KRA.md §1); neither is a prefix
-	// of the other, as they diverge at "kr|a" vs "kr|ita".
+	// KRA: ZIP local-file-header magic @ +0x00, then the uncompressed mimetype entry (KoQuaZipStore.cpp:165).
+	// The mimetype entry holds "application/x-krita", whereas maindoc.xml's <IMAGE mime> holds
+	// "application/x-kra" (docs/format/KRA.md §1); neither string is a prefix of the other.
 	val zipMagic = byteArrayOf(0x50, 0x4B, 0x03, 0x04) // "PK\x03\x04"
 
 	if (bytes.size < zipMagic.size) {
@@ -181,15 +171,14 @@ private fun indexOfBytes(haystack: ByteArray, needle: ByteArray, scanLimit: Int)
 }
 
 /**
- * Recursively gathers paint-layer elements in document order, building each one's slash-joined
- * group path from its ancestor group names, and emits a neutral SourceGroup for every group layer
- * encountered (so folder-level visibility and blend survive the flattening to a leaf list).
+ * Recursively collects paint layers in document order along with their group paths and [SourceGroup]
+ * descriptors.
  *
  * @param Element     container   A layers/LAYERS element to walk.
- * @param String      parentPath  Slash-joined names of the enclosing groups (empty at root).
+ * @param String      parentPath  Slash-joined names of enclosing groups (empty at root).
  * @param MutableList paintLayers Accumulates paint-layer elements in order.
  * @param MutableList groupPaths  Accumulates each paint layer's group path (parallel list).
- * @param MutableList groups      Accumulates a SourceGroup per group layer, by path.
+ * @param MutableList groups      Accumulates a [SourceGroup] per group layer, by path.
  */
 private fun collectPaintLayers(
 	container: Element,
@@ -232,15 +221,12 @@ private fun collectPaintLayers(
 }
 
 /**
- * Builds a neutral SourceGroup from a Krita group-layer element.
- *
- * KRA group layers carry the same visibility/opacity/composite attributes as paint layers, plus a
- * passthrough flag (a non-isolating folder).
+ * Builds a [SourceGroup] from a Krita group-layer element.
  *
  * @param Element groupElement The grouplayer element.
  * @param String  path         The slash-joined folder path including this folder's name.
  * @param String  name         The folder name.
- * @return SourceGroup the neutral folder descriptor.
+ * @return SourceGroup The neutral folder descriptor.
  */
 private fun buildGroup(groupElement: Element, path: String, name: String): SourceGroup =
 	KraSourceGroup(
@@ -258,16 +244,15 @@ private fun buildGroup(groupElement: Element, path: String, name: String): Sourc
 	)
 
 /**
- * Decodes one paint layer into a SourceLayer: reads its tile file, resolves the color format,
- * applies the default pixel, and assembles a cropped RGBA8888 raster placed on the canvas.
+ * Decodes a paint layer into a cropped RGBA8888 [SourceLayer] placed on the canvas.
  *
  * @param Element layerElement    The paintlayer element.
  * @param String  groupPath       Slash-joined ancestor group names.
  * @param Int     order           Draw order, top-most = 0.
- * @param String  imageName       The IMAGE name (the layer-data directory prefix).
- * @param String  imageColorSpace Fallback color space if the layer omits its own.
+ * @param String  imageName       The IMAGE name (layer-data directory prefix).
+ * @param String  imageColorSpace Fallback color space when the layer omits its own.
  * @param Map     entries         All decompressed ZIP entries by name.
- * @return SourceLayer the decoded layer.
+ * @return SourceLayer The decoded layer.
  */
 private fun buildLayer(
 	layerElement: Element,
@@ -321,15 +306,14 @@ private fun buildLayer(
 private class AssembledRaster(val bounds: LayerBounds, val raster: LayerRaster)
 
 /**
- * Composes a layer's tiles into one cropped RGBA8888 buffer sized to the union of its tile rects,
- * pre-filled with the converted default pixel, and positioned on the canvas via the layer offset.
+ * Composes a layer's tiles into a cropped RGBA8888 buffer positioned on the canvas.
  *
  * @param KraLayerTiles  tiles             The decoded tiles and geometry.
  * @param KraPixelFormat format            The source pixel format and converter.
  * @param ByteArray?     defaultPixelBytes The defaultpixel bytes (native order), or null.
  * @param Int            layerX            Layer canvas X offset (KRA: node->setX).
  * @param Int            layerY            Layer canvas Y offset (KRA: node->setY).
- * @return AssembledRaster the bounds (top-left origin) and packed pixels.
+ * @return AssembledRaster The bounds (top-left origin) and packed pixels.
  */
 private fun assembleRaster(
 	tiles: KraLayerTiles,
@@ -411,25 +395,21 @@ private fun parseCompositeOp(compositeOp: String?): LayerBlend =
 	}
 
 /**
- * Returns this element's direct child elements whose local name equals localName (case-insensitive),
- * ignoring XML namespaces - KRA's default namespace varies by schema version.
+ * Returns direct child elements matching [localName] (case-insensitive), ignoring XML namespaces.
  *
  * @param String localName The unqualified element name to match.
- * @return List the matching child elements (empty if none).
+ * @return List The matching child elements (empty if none).
  */
 @Suppress("UNCHECKED_CAST")
 private fun Element.childrenNamed(localName: String): List<Element> =
 	(this.children as List<Element>).filter { it.name.equals(localName, ignoreCase = true) }
 
 /**
- * Parses maindoc.xml into its root element with external-DTD loading disabled.
- *
- * KRA's maindoc.xml declares a DOCTYPE pointing at an external DTD (calligra.org or koffice.org)
- * the reader never needs; left enabled, the parser would try to fetch it and fail offline or once the
- * URL stops serving it.  The no-op entity resolver is a portable backstop.
+ * Parses maindoc.xml with external-DTD loading disabled so the parser never tries to fetch
+ * calligra.org/koffice.org DOCTYPE URLs.
  *
  * @param ByteArray xmlBytes The raw maindoc.xml bytes.
- * @return Element the document root (DOC).
+ * @return Element The document root (DOC).
  */
 private fun parseMainDocument(xmlBytes: ByteArray): Element {
 	val builder = SAXBuilder()
@@ -442,14 +422,10 @@ private fun parseMainDocument(xmlBytes: ByteArray): Element {
 }
 
 /**
- * Decompresses every non-directory ZIP entry into memory, keyed by entry name.
- *
- * Every entry is read up front; a .kra's working set fits comfortably in memory (the PSD reader likewise
- * takes the whole file as bytes).  The shared ZIP reader verifies each entry's size and CRC-32, so a
- * damaged archive fails here rather than decoding garbage layers.
+ * Decompresses every non-directory ZIP entry into memory, verifying size and CRC-32 via [ZipArchive].
  *
  * @param ByteArray bytes The complete ZIP archive.
- * @return Map every entry's bytes by name.
+ * @return Map Every entry's bytes by name.
  */
 private fun unzipEntries(bytes: ByteArray): Map<String, ByteArray> {
 	val archive = ZipArchive.read(bytes)

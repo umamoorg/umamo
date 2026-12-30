@@ -43,13 +43,10 @@ public data class MocDrawable(
 )
 
 /**
- * A parsed `.moc3`: the 64-byte header, the section-offset table, and each section's raw bytes.
+ * Parsed `.moc3`: the 64-byte header, section-offset table, and raw section bytes.
  *
- * The model retains every section verbatim (the slice `[offset[k], offset[k+1])`, last → EOF,
- * including padding) so [org.umamo.format.moc3.moc.MocCodec.write] reproduces an unedited file
- * byte identical.  A handful of structural sections (counts, canvas, IDs, parameters, parts,
- * drawables) are exposed here as typed accessors for callers that need only the shape of a model;
- * every section, deformation payload included, is reachable typed through [sections].
+ * Sections are kept verbatim so [MocCodec.write] reproduces an unedited file byte-for-byte.
+ * Structural sections have typed accessors below; all sections are reachable through [sections].
  *
  * @see <a href="https://docs.umamo.org/format/MOC3.md">MOC3.md</a>
  */
@@ -87,8 +84,7 @@ public class MocModel internal constructor(
 	/**
 	 * The CountInfo block (section 0) decoded as a `u32[]` (indexable with `Sections.CI_*`).
 	 *
-	 * Read by raw index rather than through [sections], because every `PER_*` sizing rule in
-	 * [MocSections] reads THIS - routing it back through the typed accessor would be circular.
+	 * Read by raw index because every `PER_*` sizing rule in [MocSections] depends on it.
 	 */
 	public val countInfo: IntArray by lazy {
 		val raw = section(Section.COUNT_INFO.indexIn(version)) ?: return@lazy IntArray(0)
@@ -137,10 +133,8 @@ public class MocModel internal constructor(
 		)
 	}
 
-	// The three accessors below pad a short or absent section out to [elementCount] rather than
-	// returning what the file happens to hold.  The callers index positionally by object, so a
-	// stripped or truncated section must read as zeros/blanks instead of throwing - the same
-	// defensive contract MocDecoder relies on for the object blocks' common heads.
+	// The three accessors below pad short or absent sections to [elementCount] so positional
+	// indexing reads zeros/blanks instead of throwing.
 
 	/**
 	 * Reads [section] as a packed `i32[elementCount]`, zero-filling anything the file omits.

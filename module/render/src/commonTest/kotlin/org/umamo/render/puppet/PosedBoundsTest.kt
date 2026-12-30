@@ -19,17 +19,16 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
-/**
- * Pins [deformedWorldBounds] - the exact deformed-world AABB the composite scissor is built from.
- * The contract is that the bound equals the true deformed geometry (min/max of the exact deform), so
- * the scissor never clips: every case here rebuilds the deform independently and asserts equality,
- * including a warp vertex OUTSIDE the lattice (the extrapolation case a cheap analytic bound
- * undersized, clipping heads and arm tips).  Pure math, no GPU.
- */
+/** Tests [deformedWorldBounds] against exact deformed-world AABBs, including extrapolated warp vertices. */
 class PosedBoundsTest {
 	private val paramA = ParameterId("A")
 
-	/** A one-cell grid over [base]'s vertex count, whose single cell holds [deltas]. */
+	/**
+	 * Builds a one-cell grid holding [deltas].
+	 *
+	 * @param FloatArray deltas The cell's position deltas.
+	 * @return Map<Int, KeyformCell<MeshDeltaForm>> The grid's cells keyed by linear index.
+	 */
 	private fun oneCellCells(deltas: FloatArray): Map<Int, KeyformCell<MeshDeltaForm>> {
 		val grid =
 			KeyformGrid(
@@ -104,8 +103,7 @@ class PosedBoundsTest {
 
 	@Test
 	fun warpParentExtrapolatedVertexMatchesWarpApply() {
-		// The case a cheap analytic bound got wrong: a vertex OUTSIDE the lattice (u = 1.5).  The exact
-		// bound must equal warpApply itself - not an undersized approximation that would clip the vertex.
+		// A vertex outside the lattice (u = 1.5) must match warpApply directly so the scissor never clips it.
 		val cp = floatArrayOf(10f, 30f, 20f, 30f, 10f, 50f, 20f, 50f)
 		val warp = WarpWorld(cp, cols = 1, rows = 1, bilinear = true, accY = 1f)
 		val expected = FloatArray(2)

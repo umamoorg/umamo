@@ -12,33 +12,18 @@ import org.umamo.runtime.model.PuppetModel
 import org.umamo.runtime.model.RenderGroup
 
 /*
- * The post-import compaction pass: reduce every channel track to the axes and keys it actually needs, and
- * lift a track that never varies into its owner's static field.
+ * Post-import compaction pass: reduces each channel track to the axes and keys it needs and lifts
+ * constant tracks into their owner's static fields.
  *
- * Cubism keys every channel on every cell of one bundled grid, so straight after the fan-out a typical
- * drawable's opacity track is the same value repeated across the whole grid.  Compacting retires those
- * tracks entirely, which is what turns an imported Cubism rig into a sparse Umamo one - and it is where
- * the split pays for itself: the per-frame scalar blends collapse into field reads.
+ * Two invariants:
+ *   - Geometry is never compacted: a toggle-part drawable may have identical geometry across an axis
+ *     whose keys intentionally exclude the parameter default, and dropping it would change visibility.
+ *   - Exact equality only: a key is dropped only when bit-equal to the blend of its neighbors
+ *     (see KeyformGridCompaction).
  *
- * Two rules keep this safe:
- *
- *   - GEOMETRY IS NEVER COMPACTED.  A toggle-part drawable can carry bit-identical geometry across an axis
- *     whose keys deliberately do not bracket the parameter's default; dropping that axis would make the
- *     drawable permanently visible, which is a change to someone's rig, not a change in precision.  It
- *     would also move the delta texture's column layout for no benefit.
- *   - EXACT ONLY.  A key is dropped only when the stored value is bit-equal to the blend of its
- *     neighbors; see KeyformGridCompaction.  A near-miss is a value the rigger chose.
- *
- * Run as a separate model pass rather than inside the importers so it is independently testable and can be
- * switched off wholesale when a result needs bisecting against the un-compacted import.
- *
- * DEFERRED: three importer special cases are now redundant in principle - Cmo3Import's
- * `takeIf { it.axes.isNotEmpty() }` on part tracks, its PartComposite seed from the first form, and
- * Moc3Import's deliberate zero-axis single-cell grid.  They are left in place because removing them is a
- * BEHAVIOR change, not a cleanup: each decides whether a static part's authored composite or its baked
- * keyform wins, and the compaction-on/off equivalence test cannot see the difference (both sides carry the
- * special case).  Only the corpus parity and C-core oracles would catch a mistake, so they should come out
- * one at a time under those gates rather than as a batch.
+ * Deferred: three importer special cases (Cmo3Import's `takeIf { it.axes.isNotEmpty() }` on part tracks,
+ * its PartComposite seed from the first form, and Moc3Import's zero-axis single-cell grid) remain in
+ * place until verified individually against the corpus parity and C-core oracles.
  */
 
 /**
@@ -93,11 +78,8 @@ private class LiftedDrawOrder(
 )
 
 /**
- * Resolves a lifted DRAW_ORDER constant against an Int draw-order slot.
- *
- * A part-like owner's static slot is an Int, so a fractional constant would have to round, and rounding
- * could reorder two siblings the track kept distinct.  Such a track goes back into the kept grids from
- * [originalGrids] instead - correct, just not free.
+ * Resolves a lifted DRAW_ORDER constant against an Int slot.  Fractional constants stay in
+ * [channelGrids] (restored from [originalGrids]) so rounding cannot reorder siblings.
  *
  * @param Map          constants      The lifted constants.
  * @param ChannelGrids compactedGrids The surviving tracks after compaction.
@@ -129,8 +111,7 @@ fun PuppetModel.withChannelsCompacted(): PuppetModel {
 		parameters.associate { parameter ->
 			parameter.id to (minOf(parameter.min, parameter.max) to maxOf(parameter.min, parameter.max))
 		}
-	// EPS_KEY on both ends: a key the evaluator cannot tell apart from the range end brackets it.  An axis
-	// on a parameter the model does not list is never spanning - a dangling id must stay conservative.
+	// EPS_KEY matches the evaluator's snap tolerance; dangling parameter ids stay conservative.
 	val axisSpansRange: (KeyformAxis) -> Boolean = { axis ->
 		val range = rangeByParameterId[axis.parameterId]
 		range != null &&
@@ -240,11 +221,8 @@ private fun Part.withChannelsCompacted(axisSpansRange: (KeyformAxis) -> Boolean)
 }
 
 /**
- * This render group (and its subtree) with its channel tracks compacted.
- *
- * The render tree carries its own copy of each part's tracks, and for a MOC3 import it is the baked
- * authority rather than something derived from the parts - so it is compacted in place instead of being
- * re-derived, which would discard the baked order.
+ * This render group and its subtree with channel tracks compacted in place.  The render tree holds
+ * baked order for MOC3 imports, so it is compacted in place rather than re-derived from parts.
  *
  * @param Function axisSpansRange Whether an axis's keys bracket its parameter's whole range.
  * @return RenderGroup The compacted group.

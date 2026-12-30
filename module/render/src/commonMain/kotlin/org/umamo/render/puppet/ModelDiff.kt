@@ -6,39 +6,31 @@ import org.umamo.runtime.model.DrawableId
 import org.umamo.runtime.model.PuppetModel
 
 /**
- * What a backend must do to one drawable to reconcile its residency with an edited model.
- *
- * The decision, not the doing: which tier a drawable falls into is backend-neutral, while freeing GPU
- * objects and re-uploading buffers is the backend's.
+ * Backend-neutral action describing how to reconcile one drawable's residency with an edited model.
  */
 internal sealed interface DrawableAction {
 	/** The drawable this action concerns. */
 	val drawableId: DrawableId
 
 	/**
-	 * The backend has never seen this drawable - an Object-mode duplicate, a deleted drawable an undo
-	 * restored, or one skipped earlier for having no geometry.  Upload it whole, with its entry in the
-	 * current glue layout.
+	 * Drawable is not yet resident (new, restored by undo, or previously skipped for lacking geometry);
+	 * upload it whole with its entry in the current glue layout.
 	 */
 	class Upload(val drawable: Drawable) : DrawableAction {
 		override val drawableId: DrawableId get() = drawable.id
 	}
 
 	/**
-	 * The topology changed (vertex count, indices, the keyform grid, or the blend-shape bindings), or
-	 * the drawable was reparented across the warp boundary (gaining or losing a control-point texture),
-	 * so every buffer and the delta texture are stale.  Free the resident and upload it whole against
-	 * the new mesh.
+	 * Topology, keyform grid, blend-shape bindings, or warp-boundary parenting changed, invalidating
+	 * existing buffers and textures.  Free the resident and upload it whole.
 	 */
 	class Reupload(val drawable: Drawable) : DrawableAction {
 		override val drawableId: DrawableId get() = drawable.id
 	}
 
 	/**
-	 * The residency is reusable.  Non-null [positions] / [uvs] are in-place re-uploads for the tiers that
-	 * changed; both null means no BUFFER work - but the resident's static composite state (blend/alpha
-	 * mode, culling, mask ids, invert) is still re-stamped from [drawable], since a composite-only edit
-	 * changes no mesh array and so lands here, not in Reupload.
+	 * Existing residency is reusable.  Non-null [positions] or [uvs] trigger in-place buffer updates;
+	 * static composite state is always re-stamped from [drawable].
 	 */
 	class Keep(
 		val drawable: Drawable,
@@ -62,23 +54,16 @@ internal class ModelDiff(
 )
 
 /**
- * Decides how to reconcile a backend's resident drawables with an edited model, each drawable taking the
- * cheapest [DrawableAction] tier that still matches the new model.
+ * Computes the cheapest [DrawableAction] plan to reconcile resident drawables with [newModel].
  *
- * The diff is keyed by drawable id (so it is robust to a simultaneous reorder) and by ARRAY REFERENCE
- * identity: the edit path is copy-on-write, so an untouched drawable keeps its exact array instances and
- * is skipped by an `!==` test without comparing any element.
+ * Keyed by drawable id (tolerant of reorders) and array reference identity (matching copy-on-write edits).
  *
  * @param PuppetModel model                   The model the residency currently reflects.
  * @param PuppetModel newModel                The edited model.
- * @param Map         residentVertexCountById Each resident drawable's uploaded vertex count.  An INPUT
- *   rather than something derived from [model], and deliberately so: a drawable whose mesh went null is
- *   kept resident, after which [model] no longer carries the count its buffers were built at - only the
- *   backend still knows it.  Its keys are also the authoritative "what is resident" set, which is not the
- *   same as [model]'s drawables (one with no geometry is skipped at upload).
+ * @param Map         residentVertexCountById Uploaded vertex count per resident drawable id; also defines
+ *   the resident set, since a drawable whose mesh becomes null stays resident at its uploaded count.
  * @return ModelDiff The reconcile plan.
- * @pre Call BEFORE reassigning the backend's current model - the diff reads [model] as the state the
- *   GPU buffers still match.
+ * @pre Call before reassigning the backend's current model so [model] still matches GPU residency.
  */
 internal fun diffModel(
 	model: PuppetModel,
@@ -86,10 +71,8 @@ internal fun diffModel(
 	residentVertexCountById: Map<DrawableId, Int>,
 ): ModelDiff {
 	val oldDrawableById = model.drawables.associateBy { it.id }
-	// Warp parenting decides whether a drawable owns a control-point texture, and that is fixed at upload:
-	// a reparent that flips it (deleting a rotation deformer between a drawable and a warp, say) leaves a
-	// resident whose cp texture is stale or absent, so it must re-upload, not Keep.  Derived purely from the
-	// two models - residency === `model`, so the old warp set matches what the backend actually uploaded.
+	// Reparenting across the warp boundary changes whether a drawable owns a control-point texture,
+	// which is fixed at upload time and therefore requires a full re-upload.
 	val oldWarpIds = model.deformers.filterIsInstance<Deformer.Warp>().mapTo(HashSet()) { it.id }
 	val newWarpIds = newModel.deformers.filterIsInstance<Deformer.Warp>().mapTo(HashSet()) { it.id }
 	val actions = ArrayList<DrawableAction>(newModel.drawables.size)
@@ -142,9 +125,8 @@ internal fun diffModel(
 		actions.add(DrawableAction.Keep(drawable, positions, uvs))
 	}
 
-	// Anything resident with no action is gone from the model.  A Reupload is an ACTION, so a drawable that
-	// is freed and then fails to re-upload cannot also appear here - which is what stops the free happening
-	// twice, and with it the chance of the second free hitting a GL name the driver has since recycled.
+	// Any resident without an action was removed.  Because Reupload is an action, a drawable that
+	// fails to re-upload after being freed is never double-freed here.
 	val actioned = actions.mapTo(HashSet(actions.size)) { it.drawableId }
 	val removed = residentVertexCountById.keys.filter { it !in actioned }
 

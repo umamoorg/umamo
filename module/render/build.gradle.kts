@@ -1,40 +1,26 @@
-// :render — deformation eval (CPU) + the backend-neutral PuppetRenderer + morph-blend shaders, over a
-// RenderDevice backend seam.  Everything except the device impls is commonMain (jvm/android/iosArm64);
-// GlRenderDevice (LWJGL, desktop GL 3.3) lives in jvmMain, the GLES/Metal devices are stubs in
-// androidMain/iosMain.  Zero expect/actual.  Depends on :runtime for the puppet model.
+// :render — CPU deformation eval, backend-neutral PuppetRenderer, and morph-blend shaders over
+// RenderDevice.  Only device implementations live outside commonMain (GlRenderDevice in jvmMain;
+// GLES/Metal stubs in androidMain/iosMain).  Zero expect/actual.
 
 plugins {
 	alias(libs.plugins.kotlinMultiplatform)
 	alias(libs.plugins.androidKmpLibrary)
-	// Umamo's own conventions (gradle/build-logic): the iosArm64 → `check` wiring, and the corpus/-D
-	// forwarding configured by `umamoTestCorpus` below.  Deliberately NOT umamo.kmp-jvmandroid — this
-	// module has no JVM-bound shared code; see the commonMain :format comment below.
+	// Convention plugins: iosArm64 compile gate and corpus/-D forwarding (no jvmAndroidMain here).
 	id("umamo.kmp-ios-gate")
 	id("umamo.test-corpus")
 }
 
-// LWJGL ships its native libraries as classifier'd artifacts; pick the one for the build target.
-// Default is the host; -Pumamo.target=<os>-<arch> cross-resolves (e.g. windows-x64 from WSL2).  The
-// selection is shared with :desktop so a cross-build can't bundle this module's host natives by
-// mistake — see gradle/build-target.gradle.kts.  (Desktop only — Android uses GLES via android.opengl.)
+// LWJGL natives for the build target (default: host; -Pumamo.target=<os>-<arch> cross-resolves).
+// Shared with :desktop via gradle/build-target.gradle.kts.  Desktop only; Android uses GLES.
 apply(from = rootProject.file("gradle/build-target.gradle.kts"))
 val lwjglNatives = extra["umamoLwjglNatives"] as String
 
 kotlin {
 	jvmToolchain(21)
 
-	// (The -Xexpect-actual-classes opt-in that used to sit here left with its only user, the
-	// `expect class GpuRenderer` — this module is zero expect/actual now; the backend seam is the
-	// RenderDevice interface instead.)
-
 	jvm()
 
-	// The iPadOS ship target, mirroring :format/:runtime (see :format's docblock for the rationale).
-	// This is what the Metal engineer builds against: iosMain sees the whole backend-neutral stack —
-	// PuppetRenderer, the RenderDevice API, eval, pose/diff/glue planning — and supplies one
-	// MetalRenderDevice.  It also turns commonMain purity for all of that from the root regex gate's
-	// convention into a compiler guarantee.  Compiles on Linux/CI (klib only, no Xcode linker); a device
-	// target has no runnable test task, so `umamo.kmp-ios-gate` wires `check` to the compiles.
+	// iPadOS target (klib only, no Xcode linker).  Enforces commonMain purity via umamo.kmp-ios-gate.
 	iosArm64()
 
 	android {
@@ -46,16 +32,10 @@ kotlin {
 	sourceSets {
 		commonMain {
 			dependencies {
-				// `api` (not `implementation`): the deformation eval's public surface returns/accepts
-				// :runtime model types (PuppetModel, DrawableId, …), so consumers see them transitively.
+				// Exposed via `api` because :runtime types appear in the public eval/render surface.
 				api(project(":runtime"))
-				// `api`: :format types sit in the renderer's own public surface too — RasterImage in
-				// RenderDevice's upload API, PngCodec behind the atlas decode, and the CMO3/MOC3 node
-				// types the two texture adapters walk — and :runtime is format-free, so nothing supplies
-				// :format transitively.  Those adapters are commonMain: the CMO3 graph node types live in
-				// :format's commonMain, and only the JDOM-built Cmo3Model wrapper does not, so the
-				// adapter takes a CModelSource plus an injected pixel lookup and this module needs no
-				// jvmAndroidMain at all.
+				// Exposed via `api` because :format types (RasterImage, PngCodec, CMO3/MOC3 graph nodes)
+				// appear in the public RenderDevice and adapter signatures.
 				api(project(":format"))
 			}
 		}
@@ -96,25 +76,10 @@ kotlin {
 	}
 }
 
-// Corpus + differential-oracle paths for the eval's gated tests (the `umamo.test-corpus` convention
-// plugin): `./gradlew :render:jvmTest -Dcmo3.sample=… -Dmoc3.sample=… -Drelive.dumpModel=…
-// -Drelive.coreLib=…`.
-//
-// `cmo3.sample`, `cmo3.probe`, and `moc3.samples` carry corpus DEFAULTS (see
-// org.umamo.buildlogic.sharedCorpusDefault).  Without them this module's corpus gates — the GPU-vs-CPU
-// deform oracle above all — only ran when someone remembered the flag, so in practice they never ran:
-// GpuDeformValidationTest, GlueCorpusTest, and RenderOrderCorpusTest all sat skipping on a machine that
-// had the corpus the whole time.  The deform oracle is the only pin on DEFORM_GLSL's math and the thing
-// a Metal port will check itself against, so "runs only if asked" was the wrong default for it.  The
-// relive.* oracle paths and moc3.sample stay explicit-only.
-//
-// Absent entirely (a fresh clone, CI) → the tests skip and the build stays green, since test/corpus is
-// gitignored on purpose (see README).  That is deliberate; CI passes no sample flags.
-//
-// `umamo.requireGl` is forwarded for the opposite reason: it turns the GL tests' missing-context skip
-// into a hard failure (see HeadlessGlGate).  CI sets it so the GL suite can never silently stop covering
-// anything; a developer machine leaves it unset and gets the skip.  It is a flag, not a path, so it goes
-// through `flag` and skips the file-existence check.
+// Corpus and oracle paths forwarded via `umamo.test-corpus`.
+// `cmo3.sample`, `cmo3.probe`, and `moc3.samples` have corpus defaults in build-logic so the deform
+// and corpus tests run automatically when test/corpus is present, and skip when it is absent (CI).
+// `umamo.requireGl` turns a missing-GL skip into a failure on CI.
 umamoTestCorpus {
 	maxHeap("4g")
 	sample("cmo3.sample", "cmo3.probe", "moc3.sample", "moc3.samples", "moc3.perfSample", "relive.dumpModel", "relive.coreLib")

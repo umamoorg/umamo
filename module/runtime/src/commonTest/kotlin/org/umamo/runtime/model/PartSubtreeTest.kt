@@ -6,11 +6,8 @@ import kotlin.test.assertTrue
 
 /**
  * Pins the part subtree query behind both the org-move cycle guard and the Properties picker's owner
- * filter: a part plus every part beneath it, which is exactly the set it may NOT be re-homed under.
- *
- * This replaced two private implementations that walked the tree in OPPOSITE directions - one down from
- * the part, one up the parent chain - so the point of the test is that ONE definition serves both, and
- * that a malformed (already cyclic) tree terminates rather than hanging the editor.
+ * filter: a part plus every part beneath it, which it may not be re-homed under.  Also checks that
+ * a malformed cyclic tree terminates.
  */
 class PartSubtreeTest {
 	private val rootId = PartId("root")

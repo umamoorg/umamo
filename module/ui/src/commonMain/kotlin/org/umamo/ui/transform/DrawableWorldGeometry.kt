@@ -10,22 +10,11 @@ import org.umamo.runtime.model.ElementOwner
 import org.umamo.runtime.model.PuppetModel
 
 /*
- * The spaces a drawable's geometry lives in, and the round trip between them.
+ * Coordinate-space captures and write-backs for transforming whole drawables (object gizmos, snaps,
+ * and Properties Transform rows).  Captures include rest arrays, posed local shape, and world positions
+ * through the deformer chain (plus per-influence shares for skinned drawables).
  *
- * Every caller that transforms a whole drawable - the object gizmo's G / S / R, the Shift+S snaps, the
- * Properties Transform rows - needs the same capture (the rest arrays, the posed local shape, and that shape
- * through the deformer chain into world) and ends with the same write-back (invert the transformed world
- * shape to local and difference it onto the base, then move the canvas mesh by the same world movement).
- * The capture is easy to get subtly wrong, because neither rest array is the displayed shape for a
- * keyformed drawable and the difference is what carries the edit across that gap.
- *
- * A skinned drawable rests in more spaces than its parent's.  Each vertex is drawn at a blend of where its
- * parent puts it and where each deformer it is weighted to puts it, so its capture holds every one of those
- * shares, and its write-back moves each share as far in world space as the vertex moved.  The blend then
- * moves by exactly that, whatever the weights, and shares that rested apart keep the gap between them.
- *
- * Lives in :ui rather than :edit because the mapping comes from :render's evaluator, and :edit and :render
- * are siblings over :runtime - :edit cannot see it.
+ * Lives in :ui because it depends on :render's evaluator, which :edit cannot see.
  */
 
 /**
@@ -57,14 +46,12 @@ internal class DrawableWorldGeometry(
 	override val owner: ElementOwner = ElementOwner.Drawable(drawableId)
 
 	/**
-	 * Inverts a transformed WORLD shape back onto the rest arrays - the write-back every whole-drawable
-	 * transform ends with.  The inverse through the deformer chain is exact only at the neutral pose, which
-	 * is why callers gate on isPoseNeutral.
+	 * Inverts a transformed world shape back onto the rest arrays.  Exact only at the neutral pose,
+	 * so callers gate on `isPoseNeutral`.
 	 *
 	 * @param FloatArray transformedWorld The reshaped world positions.
-	 * @param Set<Int>   indices          The vertices the transform touched (the whole mesh for an object transform).
-	 * @return MeshRestPositions The new canvas mesh and base (fresh arrays) and, under a skin, where each
-	 *   influence's members now rest.
+	 * @param Set<Int>   indices          The vertices the transform touched.
+	 * @return MeshRestPositions The new canvas mesh, base, and (under a skin) updated influence rests.
 	 */
 	fun worldToRest(transformedWorld: FloatArray, indices: Set<Int> = allIndices): MeshRestPositions {
 		val skinned = skin
@@ -178,20 +165,14 @@ internal class InfluenceWorldGeometry(
 }
 
 /**
- * Captures [drawableId] in every space at [pose].
- *
- * Null when the drawable carries no mesh, or when it has no world mapping at all - which happens when an
- * ancestor is hidden, or, for a skinned drawable, when the pose hides a deformer that holds its members.  A
- * caller sweeping a selection should SKIP a null rather than abort, so one hidden drawable does not block a
- * gesture over the others - and should sweep through [captureDrawableWorlds], since this builds a resolver, and
- * so bakes the drawable's deformer chain, per call.
+ * Captures [drawableId] in every space at [pose], or null if it has no mesh, mapping, or posed world
+ * positions.  For batches, prefer [captureDrawableWorlds] so deformer worlds are baked once.
  *
  * @param PuppetModel           model      The document model.
  * @param Pose                  pose       The parameter values to capture at.
  * @param DrawableId            drawableId The drawable to capture.
  * @param DeformerFormOverrides forms      Forms standing in for deformers' grid blends at the pose; empty for none.
- * @return DrawableWorldGeometry? The capture, or null when the drawable has no mesh, no mapping, or, under a skin,
- *   no world positions at the pose.
+ * @return DrawableWorldGeometry? The capture, or null when unavailable at the pose.
  */
 internal fun captureDrawableWorld(
 	model: PuppetModel,
@@ -201,16 +182,13 @@ internal fun captureDrawableWorld(
 ): DrawableWorldGeometry? = captureThrough(DrawableSpaceResolver(model, pose, forms, listOf(drawableId)), drawableId)
 
 /**
- * Captures every drawable of [drawableIds] in every space at [pose] through ONE resolver, so the
- * deformer worlds over them bake once for the batch rather than once per drawable as a loop over
- * [captureDrawableWorld] would.  Each capture is [captureDrawableWorld]'s answer for that drawable.
+ * Captures all drawables in [drawableIds] at [pose] through one resolver so deformer worlds bake once.
  *
  * @param PuppetModel           model       The document model.
  * @param Pose                  pose        The parameter values to capture at.
  * @param Iterable<DrawableId>  drawableIds The drawables to capture.
  * @param DeformerFormOverrides forms       Forms standing in for deformers' grid blends at the pose; empty for none.
- * @return List<DrawableWorldGeometry> The captures in request order, without the drawables that have
- *   no mesh, no mapping, or, under a skin, no world positions at the pose.
+ * @return List<DrawableWorldGeometry> The captures in request order, omitting unavailable drawables.
  */
 internal fun captureDrawableWorlds(
 	model: PuppetModel,
@@ -283,11 +261,8 @@ private fun movedAsFar(points: FloatArray, after: FloatArray, before: FloatArray
 }
 
 /**
- * Transfers a displayed-shape movement onto the base: `newBase = base + (after - before)`.  The rest shape a
- * rigger sees is base + the neutral keyform blend; because the blend cancels out of the subtraction, the
- * moved rest shape re-renders exactly at `after` while only the base is written - no keyform cell is
- * touched, and blend-shape deltas (relative to the base) follow the edit.  For a grid-less drawable
- * `before` equals the base, so this degenerates to `newBase = after`.
+ * Transfers a displayed-shape delta onto the base (`newBase = base + (after - before)`), so the
+ * neutral keyform blend cancels out and no keyform cell is modified.
  *
  * @param FloatArray base   The base captured at gesture start.
  * @param FloatArray after  The transformed displayed shape.

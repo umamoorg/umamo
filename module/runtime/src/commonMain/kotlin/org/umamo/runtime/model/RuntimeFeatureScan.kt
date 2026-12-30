@@ -4,9 +4,8 @@ package org.umamo.runtime.model
 private const val LIMITED_VERTEX_WEIGHTS = 2
 
 /**
- * The restricted features this document ACTUALLY USES under [target] - the decision aid the
- * Properties Document tab marks its per-target restricted list with.  A MOC3 export's own "was removed"
- * notices come from the version-downgrade pass, not from here.
+ * The restricted features this document uses under [target], backing the Properties Document tab's
+ * per-target warning markers.
  *
  * @param RuntimeTarget target The target to diff against.
  * @return Set The restricted features in use; empty when the document fits the target.

@@ -1,11 +1,6 @@
 package org.umamo.render.glsl
 
-// The canvas backdrop's GLSL - the world-aligned grid and the world-origin axis lines.
-//
-// One source serves the desktop and Android backends, differing only in the preamble, so the two cannot
-// drift apart in the math.
-//
-// Metal shares none of this; see GlslDialect.
+// Canvas backdrop GLSL (world-aligned grid and origin axis lines), shared by desktop GL and Android GLES.
 
 /**
  * The full-screen pass's vertex shader: one oversized triangle covering the viewport.

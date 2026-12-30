@@ -12,11 +12,9 @@ import androidx.compose.ui.input.key.Key
 internal expect fun normalizeKeyPosition(key: Key): Key
 
 /**
- * Maps a Compose [Key] to the position-based token a [KeyChord] stores ("KeyP", "Digit0", "F5", "ArrowUp",
- * …), or null for a key the keymap does not bind (modifiers, media keys, anything unlisted).  This is the
- * single source of truth shared by the live keyboard dispatch (handleShellKey) and the rebinding editor's
- * chord capture, so a captured chord and a dispatched chord always agree on a key's name - the tokens here
- * are exactly the ones a preset spec or a stored override uses.
+ * Maps a Compose [Key] to the position-based token stored in a [KeyChord] ("KeyP", "Digit0", "F5",
+ * "ArrowUp", …), or null for non-bindable keys.  Shared by live dispatch and chord capture so preset specs
+ * and stored overrides always agree.
  *
  * @param Key key The Compose key from a key event.
  * @return String? The position-based token, or null if the key is not bindable.

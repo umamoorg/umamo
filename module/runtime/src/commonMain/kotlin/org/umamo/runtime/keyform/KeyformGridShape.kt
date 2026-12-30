@@ -10,19 +10,16 @@ import org.umamo.runtime.model.ParameterId
 import kotlin.math.abs
 
 /*
- * Pure shape queries and shape edits over a KeyformGrid: strides, the linear cell index, density
- * checks, and axis removal.  Nothing here interpolates a form and nothing here evaluates a pose - the
- * multilinear blend stays in runtime.eval, which this package must never duplicate.
- *
- * This lives in :runtime rather than :edit because the CMO3 / MOC3 importers need it and :runtime
- * cannot depend on :edit.
+ * Pure shape queries and edits over a KeyformGrid: strides, linear cell index, density checks,
+ * and axis removal.  Lives in :runtime because the CMO3 and MOC3 importers need it and cannot
+ * depend on :edit.
  */
 
 /**
  * The grid's linear cell extent: the product of every axis's key count.
  *
- * Zero for a grid carrying an empty axis, which is a malformed grid rather than a rest cell; the
- * delta-texture sizing in :render floors its own copy at 1 because a texture cannot be zero-wide.
+ * Zero for a grid with an empty axis; the delta-texture sizing in :render clamps its copy to at
+ * least 1.
  *
  * @return Int The number of cells a dense grid of this shape holds.
  */
@@ -32,9 +29,8 @@ val KeyformGrid<*>.cellCount: Int
 /**
  * Whether this grid holds exactly one cell per coordinate in its shape.
  *
- * A CMO3 grid can arrive SPARSE - Cmo3Import drops cells whose form guid does not resolve - and a
- * sparse grid blends toward zero rather than erroring.  Compaction and refine both refuse a sparse
- * grid rather than inventing the missing cells, so they ask this first.
+ * CMO3 grids can arrive sparse when Cmo3Import drops cells with unresolved form GUIDs.  Compaction
+ * and refinement check this first so they never invent missing cells.
  *
  * @return Boolean True when the grid is dense and every cell index is in range and distinct.
  */
@@ -72,16 +68,16 @@ val KeyformGrid<*>.isDense: Boolean
 fun KeyformGrid<*>.axisIndexOf(parameterId: ParameterId): Int = axes.indexOfFirst { axis -> axis.parameterId == parameterId }
 
 /**
- * This grid with the axis for [parameterId] removed, collapsing that dimension to the key nearest
+ * This grid with the axis for [parameterId] removed, keeping the slice at the key nearest
  * [keepKeyValue].
  *
- * The kept slice is the NEAREST key, not an interpolated one, so collapsing an axis whose kept value
- * falls between keys discards the interpolated pose rather than baking it.
+ * Keeps the nearest key without interpolating, so a [keepKeyValue] between keys discards the
+ * blended pose.
  *
  * @param ParameterId parameterId  The axis parameter to remove.
- * @param Float       keepKeyValue The parameter value whose nearest key slice survives (the deleted default).
- * @return KeyformGrid The collapsed grid, this same instance if the axis was absent (so a caller can skip
- *   untouched entities by identity), or null if no axes remain.
+ * @param Float       keepKeyValue The parameter value whose nearest key slice survives.
+ * @return KeyformGrid? The collapsed grid, this same instance if the axis was absent, or null if
+ *                      no axes remain.
  */
 fun <TForm> KeyformGrid<TForm>.withAxisCollapsed(parameterId: ParameterId, keepKeyValue: Float): KeyformGrid<TForm>? {
 	val axisIndex = axisIndexOf(parameterId)
@@ -106,17 +102,16 @@ fun <TForm> KeyformGrid<TForm>.withAxisCollapsed(parameterId: ParameterId, keepK
 }
 
 /**
- * This grid with the axis for [parameterId] collapsed as [withAxisCollapsed] collapses it, except that
- * removing the LAST axis keeps the kept slice as a one-cell grid with no axes instead of dropping the grid.
+ * Collapses the axis for [parameterId] like [withAxisCollapsed], except removing the last axis
+ * retains the kept slice as an axis-less one-cell grid.
  *
- * For a geometry grid, whose cells are the owner's shape (a warp's lattice, a rotation's pivot, a
- * drawable's look at the kept value), so dropping the grid would lose it.  A one-cell grid with no axes is
- * the shape every static object already has, so every consumer reads it.
+ * Used for geometry grids, whose cells hold the owner's shape (lattice, pivot, or drawable form)
+ * so dropping the grid would lose it.
  *
  * @param ParameterId parameterId  The axis parameter to remove.
  * @param Float       keepKeyValue The parameter value whose nearest key slice survives.
- * @return KeyformGrid? The collapsed grid, this if the axis was absent, or null only when the last axis's kept
- *   slice has no cell (a sparse grid), so there is no form to keep.
+ * @return KeyformGrid? The collapsed grid, this if the axis was absent, or null only when the last
+ *                      axis's kept slice has no cell (a sparse grid).
  */
 fun <TForm> KeyformGrid<TForm>.withAxisCollapsedKeepingCell(parameterId: ParameterId, keepKeyValue: Float): KeyformGrid<TForm>? {
 	val axisIndex = axisIndexOf(parameterId)
@@ -136,11 +131,9 @@ fun <TForm> KeyformGrid<TForm>.withAxisCollapsedKeepingCell(parameterId: Paramet
 }
 
 /**
- * The index of the key on [parameterId]'s axis that [value] sits exactly on, or -1.
+ * The index of the key on [parameterId]'s axis within [EPS_KEY] of [value], or -1.
  *
- * "Exactly" means within the evaluator's own EPS_KEY snap tolerance, so this agrees with what is actually
- * being rendered: if the pose resolves to a key, this finds it.  Authoring ops use it to decide whether an
- * insert lands on an existing key (overwrite) or between two (reshape).
+ * Shares the evaluator's [EPS_KEY] snap tolerance so authoring ops agree with what renders.
  *
  * @param ParameterId parameterId The axis to look on.
  * @param Float       value       The pose value.
@@ -157,12 +150,11 @@ fun KeyformGrid<*>.keyIndexAt(parameterId: ParameterId, value: Float): Int {
 }
 
 /**
- * The result of collapsing an axis out of a whole owner's channel tracks: the surviving tracks, plus the
- * value each fully-collapsed track held on its kept slice.
+ * Result of collapsing an axis across an owner's channel tracks: the surviving tracks and the value
+ * each fully-collapsed track held on its kept slice.
  *
- * The lifted value is what the owner's static field must take over so the collapse preserves the neutral
- * look - dropping a track without lifting it would snap the channel back to whatever the static happened
- * to hold (typically the import-time value), visibly changing the rig.
+ * Callers write [lifted] into the owner's static fields so collapsing a track preserves the neutral
+ * appearance.
  *
  * @property ChannelGrids channelGrids The scrubbed tracks.
  * @property Map          lifted       Per fully-collapsed channel, the value its kept slice held.
@@ -173,16 +165,14 @@ class CollapsedChannels(
 )
 
 /**
- * Every one of this owner's channel tracks with the axis for [parameterId] collapsed out, lifting the
- * kept slice's value of any track that drops entirely.
- *
- * The whole-owner counterpart of [withAxisCollapsed], so deleting a parameter scrubs every track in one
- * walk rather than a hand-written case per channel.  A sparse grid missing its kept cell lifts nothing.
+ * Collapses the axis for [parameterId] across all channel tracks on this owner, lifting the kept
+ * slice's value for any track that drops entirely.  A sparse grid missing its kept cell lifts
+ * nothing.
  *
  * @param ParameterId parameterId  The axis parameter to remove from every track.
  * @param Float       keepKeyValue The parameter value whose nearest key slice survives.
- * @return CollapsedChannels The scrubbed tracks plus the lifted slice values, or this same grids instance
- *   with nothing lifted when no track referenced the parameter.
+ * @return CollapsedChannels The scrubbed tracks plus lifted slice values, or this instance with
+ *                           nothing lifted when no track referenced the parameter.
  */
 fun ChannelGrids.withAxisCollapsedLifting(parameterId: ParameterId, keepKeyValue: Float): CollapsedChannels {
 	var changed = false

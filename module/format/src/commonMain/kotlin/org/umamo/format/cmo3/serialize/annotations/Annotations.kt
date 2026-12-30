@@ -1,10 +1,7 @@
 package org.umamo.format.cmo3.serialize.annotations
 
 /**
- * Marks a property as serialized.
- *
- * The editor serializes a property unless told otherwise; this annotation makes intent explicit
- * and carries [readOnly] (deserialized but treated as read-only by the editor UI).
+ * Marks a property as serialized; [readOnly] flags values the editor UI treats as read-only.
  *
  * @see <a href="https://docs.umamo.org/format/CMO3.md">CMO3.md §3 Serializer mechanics</a>
  */
@@ -32,11 +29,7 @@ public annotation class DontSerializeIfDefault
 public annotation class SuppressSerializeSuperClass
 
 /**
- * Pins the serialized element tag for a class (overrides the default simple-name mapping) and,
- * optionally, the schema version emitted as a `<?version tag:version?>` PI.
- *
- * The editor derives the tag from the class (simple name, or an `<?import?>`-qualified name).
- * We make it explicit per class so the registry and version PIs are driven from the model.
+ * Pins the serialized element tag for a class and optionally the `<?version tag:version?>` PI.
  *
  * @see <a href="https://docs.umamo.org/format/CMO3.md">CMO3.md §3 Serializer mechanics</a>
  */
@@ -45,9 +38,7 @@ public annotation class SuppressSerializeSuperClass
 public annotation class SerialTag(val tag: String, val version: Int = -1)
 
 /**
- * Serializes a property as an XML attribute on the owning element rather than a child element.
- * For value classes whose scalar fields are written as attributes rather than child elements
- * (e.g. CImageResource width/height, CModelSource isDefaultKeyformLocked).
+ * Serializes a property as an XML attribute on its owning element instead of a child element.
  *
  * @see <a href="https://docs.umamo.org/format/CMO3.md">CMO3.md §3 Serializer mechanics</a>
  */

@@ -1,14 +1,12 @@
 package org.umamo.runtime.model
 
 /*
- * The geometry half of a split keyform: the only channel whose payload is per-vertex / per-control-point,
- * the only one the GPU consumes, and the only one whose out-of-range pose HIDES its entity.  That is why
- * geometry stays a separate typed field on each owner rather than another FormChannel entry - a scalar
- * track can never be handed to the delta-texture bake by mistake, because it would not type-check.
+ * Geometry halves of split keyforms.  Kept as separate typed fields on each owner rather than
+ * FormChannel entries because geometry carries per-vertex/per-control-point payloads consumed by
+ * the GPU, and an out-of-range pose hides the entity.
  *
- * These mirror the bundled MeshForm / WarpForm / RotationForm minus their scalar and color channels, which
- * moved to ChannelGrids, and WarpLatticeForm adds the lattice's editing depth.  The bundled classes stay as the
- * import intermediate and the blend-shape payload.
+ * Mirrors MeshForm, WarpForm, and RotationForm without the scalar/color channels in ChannelGrids.
+ * Those bundled classes remain as import intermediates and blend-shape payloads.
  */
 
 /**
@@ -22,16 +20,12 @@ package org.umamo.runtime.model
 class MeshDeltaForm(val positionDeltas: FloatArray)
 
 /**
- * A warp deformer keyform's geometry: the ABSOLUTE FFD lattice control-point positions (interleaved x,y), and how
- * deep each point sits.
+ * A warp deformer keyform's geometry: absolute FFD lattice control-point positions (interleaved
+ * x, y) and per-point editing depth.
  *
- * Absolute, not deltas: a warp source carries no separate rest lattice to be relative to, so these forms
- * are the only place the lattice geometry exists, and a warp with no keyforms has no lattice at all - the
- * evaluator gives it no world, so nothing under it is placed.
- *
- * The depth is editing data: the deformation is 2D and never reads it.  It lets the editing tools that bend and turn
- * the lattice in 3D carry the third axis from one operation to the next.  UMA stores it; CMO3 and MOC3 cannot, so
- * their exports report a lattice that carries depth as flattened.
+ * Stored absolute because a warp has no separate rest lattice; a warp with no keyforms has no
+ * lattice and nothing under it is placed.  [depth] is 3D editing data unused by 2D deformation;
+ * UMA preserves it, while CMO3 and MOC3 exports report it as flattened.
  *
  * @property FloatArray   controlPoints The control points, interleaved x, y, in the warp's parent space.
  * @property LatticeDepth depth         How deep each control point sits; flat unless a 3D edit gave it depth.
@@ -120,11 +114,10 @@ fun latticeDepthsEqual(left: LatticeDepth, right: LatticeDepth, pointCount: Int)
 }
 
 /**
- * A rotation deformer keyform's geometry: the ABSOLUTE pivot transform captured at one grid cell.
+ * A rotation deformer keyform's geometry: the absolute pivot transform captured at one grid cell.
  *
- * The reflection flags are [FormChannel.FLIP_X] / [FormChannel.FLIP_Y] channels rather than fields here,
- * because they snap to the floor cell rather than blending and so do not belong beside values that
- * interpolate.
+ * Reflection flags live on [FormChannel.FLIP_X] and [FormChannel.FLIP_Y] because they snap to the
+ * floor cell instead of blending.
  */
 class RotationPivotForm(
 	val originX: Float,

@@ -12,18 +12,12 @@ import org.umamo.runtime.model.PuppetModel
 import org.umamo.ui.theme.UmamoIcon
 
 /**
- * The immutable snapshot a property tab and its sections read from.  Rebuilt each recomposition from the
- * composition locals ([org.umamo.ui.model.LocalPuppet] / [org.umamo.ui.model.LocalSelection]) so sections
- * stay declarative - they render a function of this context rather than collecting their own flows.
+ * Immutable snapshot passed to property tabs and sections, rebuilt each recomposition from composition locals.
  *
- * @property PuppetModel      puppet       The open document's model (never null - the space guards on it first).
+ * @property PuppetModel      puppet       The open document's model.
  * @property Selection        selection    The current object-mode selection.
- * @property SelectionTarget? activeTarget The item that drives the per-item tabs: the active item, even among
- *   several selected, else the item last made active, else any selected item, or null when there is none
- *   (see org.umamo.ui.model.shownTargetOf).
- * @property EditorSession?   session      The editing session an editable control writes through, or null when
- *   no document is open (the controls then render disabled / inert).  Rebuilt from the composition local
- *   each recomposition alongside the read-only fields.
+ * @property SelectionTarget? activeTarget The item driving per-item tabs (see `shownTargetOf`), or null.
+ * @property EditorSession?   session      The session for editable controls, or null when no document is open.
  */
 class PropertyContext(
 	val puppet: PuppetModel,
@@ -32,9 +26,8 @@ class PropertyContext(
 	val session: EditorSession?,
 ) {
 	/**
-	 * The context's one mutable member: the cache a part's two Transform rows share, so the whole-subtree
-	 * capture behind them runs once per pose rather than once per row (see [PartBoundsMemo]).  It holds only
-	 * what the fields above already determine, so the context still reads as a snapshot.
+	 * Memoized bounds cache shared by a part's two Transform rows so the subtree capture runs once per pose
+	 * (see [PartBoundsMemo]).
 	 */
 	internal val partBoundsMemo = PartBoundsMemo()
 }
@@ -75,10 +68,7 @@ fun PropertyContext.activePart(): Part? {
 	return puppet.parts.firstOrNull { part -> part.id == target.id }
 }
 
-/**
- * The stable identity of a property tab.  Fixed slots for the first cut; the registry keying off this
- * (rather than a hardcoded switch) is what lets the set grow without touching the render loop.
- */
+/** Stable identity of a property tab, keyed in [PropertyTabRegistry]. */
 enum class PropertyTabId {
 	/** Document-wide properties (canvas, runtime compatibility) - always shown. */
 	Document,
@@ -91,14 +81,11 @@ enum class PropertyTabId {
 }
 
 /**
- * One row within a section: the localized [terms] it exposes to the header search (its own label, plus
- * any extra labels a stacked group folds in) and the [content] that draws it from a [PropertyContext].
- * A section is a list of these, so the header search can hide the individual non-matching rows rather
- * than the whole section.  A visually fused stack (a FieldStack) is one row whose terms cover every field
- * in it, so the group stays intact under filtering.
+ * One searchable row within a section.  Stacked field groups share one row with all their labels in
+ * [terms] so filtering keeps the group intact.
  *
- * @property List     terms   The localized labels this row exposes to the header search (arg-free).
- * @property Function content The composable that draws this one row.
+ * @property List     terms   The localized labels exposed to header search (arg-free).
+ * @property Function content The composable drawing this row.
  */
 class PropertyRow(
 	val terms: List<StringResource>,
@@ -106,10 +93,8 @@ class PropertyRow(
 )
 
 /**
- * One collapsible section within a tab: a localized [title] and the [rows] it draws from a
- * [PropertyContext].  A section's [id] keys both its expanded/collapsed state and its search haystack, so
- * it must be stable and unique across the whole catalog.  The search index is the union of the rows'
- * terms, so there is no separate term list to keep in sync with what the rows render.
+ * One collapsible section within a tab.  [id] must be stable and unique across the catalog; search
+ * terms derive from the union of [rows]'s terms.
  *
  * @property String         id    The stable, catalog-unique section key.
  * @property StringResource title The localized section heading.
@@ -122,15 +107,14 @@ class PropertySection(
 )
 
 /**
- * One tab in the left icon strip.  [isVisible] gates whether it appears for the current context (Document
- * is always visible; the per-item tabs require an active target), while [icon] and [sections] are
- * functions of the context so the Data tab can adapt its glyph and rows to the selected item's type.
+ * One tab in the Properties icon strip.  [icon] and [sections] take [PropertyContext] so tabs like Data
+ * can adapt to the active item's type.
  *
  * @property PropertyTabId  id        The tab's stable identity.
  * @property StringResource title     The localized tab label (tooltip / accessibility name).
- * @property Function       icon      The tab's glyph, resolved from the context (adaptive for the Data tab).
- * @property Function       isVisible Whether the tab appears for the given context.
- * @property Function       sections  The tab's sections for the given context, top to bottom.
+ * @property Function       icon      The tab's glyph for the context.
+ * @property Function       isVisible Whether the tab appears for the context.
+ * @property Function       sections  The tab's sections for the context, top to bottom.
  */
 class PropertyTab(
 	val id: PropertyTabId,

@@ -7,25 +7,18 @@ import org.umamo.format.clip.db.ClipDatabase
 import java.io.File
 
 /**
- * Android app hook for the CLIP reader.  Set [applicationContext] once at startup (from your
- * Application or Activity, the same way the app calls FileKit.init): the Android SQLite driver needs
- * a Context to locate a database file, but the format-neutral ArtReader.read(bytes) has none, so it
- * is supplied here.  Prefer the application context to avoid leaking an Activity.
+ * Android hook supplying the `Context` the CLIP SQLite driver needs.  Assign [applicationContext]
+ * once at startup (preferring the application context to avoid leaking an Activity).
  */
 object ClipAndroid {
-	// TODO(android-clip): currently assigned nowhere - the Android app has no file-open flow yet, so
-	// CLIP is unreachable there and this hook is inert.  When Android gains an open path, set
-	// `ClipAndroid.applicationContext = applicationContext` in MainActivity.onCreate (where a future
-	// FileKit.init(this) will also go), or reading a .clip will fail the error() in useClipDatabase.
+	// TODO(android-clip): not yet assigned on Android; assign `applicationContext` in MainActivity.onCreate
+	// once the Android file-open path can open .clip files, or useClipDatabase will throw.
 	@Volatile
 	var applicationContext: Context? = null
 }
 
 /**
- * Android actual: write the database bytes into the app's databases dir and open the SQLDelight
- * AndroidSqliteDriver over it.  A no-op callback skips schema creation/migration - the embedded .clip
- * database already has its tables (and carries user_version 0, which would otherwise trigger
- * onCreate -> Schema.create and collide with the existing tables).
+ * Writes the embedded CLIP database bytes to a temporary file and opens it with [AndroidSqliteDriver].
  *
  * @param ByteArray databaseBytes The raw "SQLite format 3" bytes.
  * @param Function1 block         Runs against the open database.

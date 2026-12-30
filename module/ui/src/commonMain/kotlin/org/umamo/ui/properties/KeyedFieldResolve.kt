@@ -25,11 +25,8 @@ import org.umamo.ui.model.LocalPuppet
 import org.umamo.ui.model.rememberShownPose
 
 /*
- * Resolving a properties-panel row's keyed state from the session.
- *
- * Kept beside the panel rather than inside the field primitives: the kit knows how to PAINT a keyed state
- * and nothing about parameters, poses, or sessions, which is what lets the same fields serve rows that are
- * not keyable at all.
+ * Resolves a properties-panel row's keyed state from the session, keeping pose/parameter knowledge
+ * out of the UI kit field primitives.
  */
 
 /**
@@ -97,11 +94,8 @@ internal fun keyedPivotStateOf(bone: Deformer.Rotation): KeyedFieldState {
 }
 
 /**
- * The value a keyable row should DISPLAY: the pending unkeyed edit, else the track's value at the current
- * pose, else the owner's static.
- *
- * The same resolution order the renderer uses, so the field agrees with the viewport at every pose and a
- * value typed on a keyed channel does not snap back to the static the track shadows.
+ * The value a keyable row displays: pending unkeyed edit, else the track's value at the current pose,
+ * else the owner's static value (matching the renderer's resolution order).
  *
  * @param KeyformOwner owner   The entity the row edits.
  * @param FormChannel  channel The channel the row edits.
@@ -186,26 +180,22 @@ internal fun keyedGridStateOf(
 	pose: Pose,
 	pending: Boolean,
 ): KeyedFieldState {
-	// The track gates the pending check: an untracked channel's edit is a plain undoable write to its static, but a
-	// scrub of any channel, tracked or not, writes the pending map, so testing that map first would tint every drag.
+	// Check for a track before pending edits: any scrub populates the pending map, even on untracked channels.
 	val track = grid ?: return KeyedFieldState.None
 
 	if (pending) {
 		return KeyedFieldState.ModifiedUnkeyed
 	}
 
-	// A zero-axis track holds one value everywhere and keys nothing, so there is no key to be sitting on -
-	// but it still shadows the static, so an edit still needs keying.  That is BetweenKeys, not OnKey.
+	// A zero-axis track shadows the static value everywhere with no key to sit on, so edits still need keying.
 	if (track.axes.isEmpty()) {
 		return KeyedFieldState.BetweenKeys
 	}
 
-	// On-key is read on the track's own axes, never the targeted parameter, so the tint says whether the value under
-	// the field is stored; a multi-axis track is on-key only where a capture overwrites a cell rather than inserting one.
+	// Evaluate on-key against the track's own axes; multi-axis tracks are on-key only at an existing cell.
 	val onEveryAxis =
 		track.axes.all { axis ->
-			// A direct lookup, not a defaults map over every parameter: this runs per keyable row per
-			// recomposition, and only this track's own parameters can ever be read.
+			// Look up only this track's parameters instead of building a defaults map for the whole rig.
 			val poseValue =
 				pose[axis.parameterId]
 					?: puppet.parameters.firstOrNull { parameter -> parameter.id == axis.parameterId }?.default

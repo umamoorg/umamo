@@ -22,9 +22,8 @@ data class ColorRgb(
 	/**
 	 * This color with every channel clamped into 0..1.
 	 *
-	 * Additive accumulation (blend-shape color deltas, the deformer screen composition) can leave the
-	 * range at the ends of a keyed span, and the clamp belongs AFTER the whole sum rather than per
-	 * term - clamping each contribution would bias a record whose neighbors pull the other way.
+	 * Additive accumulation can leave the unit range, so clamp after summing rather than per term
+	 * to avoid biasing opposing contributions.
 	 *
 	 * @return ColorRgb The clamped color.
 	 */

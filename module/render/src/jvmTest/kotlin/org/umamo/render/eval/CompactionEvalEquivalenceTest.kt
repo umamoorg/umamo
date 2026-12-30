@@ -13,24 +13,8 @@ import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 /**
- * The compaction gate that needs NO external oracle: import every corpus model twice - once with the
- * post-import channel compaction on, once off - and assert the two evaluate identically over a pose sweep.
- *
- * This is the cheap check that runs wherever the corpus is present, and it is the one that would actually
- * catch a compaction fault: the C-core oracles need `relive.dumpModel`/`relive.coreLib` and shell out to an
- * external process per pose, so their sweeps stay capped, while this needs nothing but the corpus and
- * compares Umamo against ITSELF across many poses, with the un-compacted import as the reference.  A
- * dropped key that mattered, or a constant lifted onto the wrong static, shows up here.
- *
- * The comparison is to a tolerance, and the reason is worth stating: where a track collapses, compaction
- * is the MORE accurate side.  The reference path evaluates a constant channel as `Σ wᵢ·x` over up to 16
- * corners, which lands an ULP off (a corpus draw order of 900 sums to 899.99994); the compacted path reads
- * the authored 900 from a field.  Asserting equality would therefore be asserting that compaction
- * reproduces the old arithmetic's noise, which is backwards.
- *
- * The tolerance is set far below any granularity that could change behaviour - draw order only orders
- * drawables a whole unit apart, and opacity is displayed to two decimals - so it admits the ULP while
- * still failing on a dropped key that mattered or a constant lifted onto the wrong static.
+ * Verifies post-import channel compaction does not change evaluation over a per-parameter pose sweep.
+ * Uses a small scalar tolerance because folding a constant channel avoids multilinear interpolation ULP drift.
  */
 class CompactionEvalEquivalenceTest {
 	private companion object {
@@ -40,7 +24,7 @@ class CompactionEvalEquivalenceTest {
 		/** Geometry is never compacted, so it should be bit-identical; this absorbs nothing in practice. */
 		const val GEOMETRY_TOLERANCE = 1e-6f
 
-		/** Admits the constant-fold ULP (see the class note) while failing on any real channel change. */
+		/** Admits constant-fold ULP drift while failing on real channel changes. */
 		const val SCALAR_TOLERANCE = 1e-3f
 	}
 
@@ -58,14 +42,10 @@ class CompactionEvalEquivalenceTest {
 	}
 
 	/**
-	 * Poses that sweep each parameter across its range one at a time, plus the all-default pose.
-	 *
-	 * One parameter at a time rather than a combinatorial sweep: the grids are multilinear, so a fault on
-	 * one axis shows up while the others sit at their defaults, and the corpus models carry enough
-	 * parameters that a product sweep would not finish.
+	 * Sweeps each parameter across its range one at a time, starting with the all-default pose.
 	 *
 	 * @param PuppetModel model The rig whose parameters are swept.
-	 * @return List<Map<ParameterId, Float>> The all-default pose, then each parameter at each sweep fraction.
+	 * @return List<Map<ParameterId, Float>> The poses to evaluate.
 	 */
 	private fun sweepPoses(model: PuppetModel): List<Map<ParameterId, Float>> {
 		val defaults = model.parameters.associate { parameter -> parameter.id to parameter.default }

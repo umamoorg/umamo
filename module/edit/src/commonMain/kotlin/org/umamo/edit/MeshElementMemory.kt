@@ -4,17 +4,10 @@ import org.umamo.runtime.model.ElementOwner
 import org.umamo.runtime.model.PuppetModel
 
 /**
- * The session's remembered-selection memory: which owner was last active (so entering Edit or Pose mode
- * with an empty selection lands somewhere sensible - Blender's remembered selection), and each
- * owner's stashed element selection (stashed when Edit or Pose mode is left or the session switches owners,
- * restored per owner on re-entry when the elements still fit - Blender remembers the mesh
- * selection across mode switches per mesh).  An owner is a drawable's mesh, a warp's lattice, or a bone.
- * The session carries the select mode through every switch, and each owner's elements keep the domain they
- * were stashed in so a restore converts them into whatever mode is current.  The one select mode kept here is
- * the one a session over bones gave up: bones select by their points, so the mode chosen before them waits
- * here until the session holds something else ([selectModeCarriedFrom]).
- * Transient UI convenience, deliberately NOT part of [EditorSnapshot]: undo restores whatever the
- * snapshot holds, this only seeds fresh entries.
+ * Per-owner remembered element selection and last active owner, carried across Edit/Pose mode
+ * switches and owner switches.  Transient state outside [EditorSnapshot]: undo restores snapshot
+ * contents; this only seeds fresh entries.  Also tracks the select mode saved before visiting bones,
+ * which always select by point ([selectModeCarriedFrom]).
  */
 internal class MeshElementMemory {
 	/** The last owner that was active - a drawable, a warp, or a bone - or null before any; Edit- and Pose-mode entry fall back to it. */
@@ -101,10 +94,8 @@ internal class MeshElementMemory {
 	}
 
 	/**
-	 * Restores the per-owner remembered elements into [seeded], in [seeded]'s select mode: each seeded owner whose
-	 * stored elements still fit its current topology gets them back (validated per owner, so one stale owner never
-	 * discards the others' memory), converted from the domain they were stashed in with Blender's select-mode rules
-	 * ([MeshSelectionOps.changeSelectMode]).  The select mode itself is never changed.
+	 * Restores remembered elements for each seeded owner whose stored elements still fit its
+	 * current topology, converted to [seeded]'s select mode.
 	 *
 	 * @param MeshSelection seeded The freshly seeded session selection, in the session's select mode.
 	 * @param PuppetModel   model  The current model (element fit is validated against its meshes and lattices).

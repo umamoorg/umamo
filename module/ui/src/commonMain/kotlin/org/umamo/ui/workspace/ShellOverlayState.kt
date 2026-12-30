@@ -128,13 +128,9 @@ internal class ModalQueue<T : Any> {
 }
 
 /**
- * The modal alerts that outlive a document swap: the app-layer alert, the file-open failure, and the export
- * report.  The app raises these about work that can finish across a swap - a document that opened read-only
- * says so right after it is swapped in, and an export's report or failure lands just as a replace that waited
- * for the export goes ahead - while the shell, and its overlay state with it, is rebuilt for every document.
- * Raised through the outgoing shell's commands, they would be discarded with that shell unread.  So the app
- * holds these queues for its whole life, like [QuickSetupState], and provides them through [LocalAppAlerts].
- * Confirmations and the repack report stay with the shell: what they act on or describe is the document's.
+ * Modal alert queues that outlive a document swap (app alerts, file-open failures, and export reports).
+ * Held at app scope and provided through [LocalAppAlerts] so background completions are not lost when the
+ * shell rebuilds for a new document.
  */
 internal class AppAlertQueues {
 	/** The app-layer alerts (document.alert). */
@@ -148,20 +144,12 @@ internal class AppAlertQueues {
 }
 
 /**
- * The shell's transient overlay state in one place: which modal chrome is currently up.  The command
- * handlers raise these, the modal key ladder routes Escape/Enter by them, the focus-reclaim effect watches
- * which is topmost, and the shell renders the matching overlay for each - one holder instead of a loose var
- * per overlay, so the pieces that must agree read the same state.
+ * Transient modal overlay state for the shell, shared by command handlers, the modal key ladder, focus
+ * reclaim, and overlay rendering.  Modal alerts are queued in arrival order so concurrent completions do
+ * not overwrite unread prompts.
  *
- * The modal alerts are queues, not slots: one of each kind shows at a time, and a later arrival of that kind
- * waits behind it in arrival order.  Exports and saves finish in the background, so a request can land while
- * one of its kind is still unread; replacing it would lose a prompt the rigger never saw, and a reflexive
- * Enter would answer the wrong one.
- *
- * @param QuickSetupState quickSetup The Quick Setup modal's visibility, which the app holds for its whole
- *   life because this state is rebuilt with the shell on every document swap; a standalone shell has its own.
- * @param AppAlertQueues  appAlerts  The alert, file-open failure, and export report queues, which the app holds
- *   for its whole life for the same reason; a standalone shell has its own.
+ * @param QuickSetupState quickSetup The Quick Setup modal's visibility, held at app scope.
+ * @param AppAlertQueues  appAlerts  The alert, file-open failure, and export report queues, held at app scope.
  */
 internal class ShellOverlayState(
 	private val quickSetup: QuickSetupState = QuickSetupState(visible = false),
@@ -223,14 +211,8 @@ internal class ShellOverlayState(
 	private var enterHeld: Boolean = false
 
 	/**
-	 * Whether Enter may act on the topmost modal alert - confirm the confirmation, acknowledge the others.
-	 *
-	 * False while an Enter that was already down when the topmost modal took over is still held, since its OS
-	 * auto-repeat would otherwise answer a dialog nobody has seen.  Two things hand a modal the top under a
-	 * held Enter: the palette runs its command on Enter's key-down, so a request it raises lands under that
-	 * key; and the Enter that answers one modal is still down when the next queued one takes its place.  The
-	 * release arms it.  A modal that takes the top with Enter up - raised by a menu row, a button, or a
-	 * finished export - is armed at once, and the first Enter acts on it.
+	 * Whether Enter may act on the topmost modal alert.  False while an Enter held down from before the
+	 * modal took the top has not yet been released, preventing auto-repeat from dismissing it.
 	 */
 	var enterArmed: Boolean = true
 		private set
@@ -368,10 +350,8 @@ internal class ShellOverlayState(
 	}
 
 	/**
-	 * The repack refusal report showing now, or null while none is queued - raised by the document.repackReport
-	 * command when a repack aborted over tiles it could not carry, acknowledged like the open-failure alert.
-	 * Unlike the export report this one is about work that did NOT happen: nothing was applied when it shows.
-	 * Setting a report queues it behind any already waiting; setting null dismisses the showing one.
+	 * The repack refusal report showing now, or null while none is queued.  Raised when a repack aborts
+	 * over tiles it could not carry; nothing was applied.
 	 */
 	var repackReport: AtlasRepackReport?
 		get() = repackReportQueue.head?.payload
@@ -407,9 +387,8 @@ internal class ShellOverlayState(
 	var pendingExportOptions: ExportOptionsRequest? by mutableStateOf(null)
 
 	/**
-	 * True while an overlay that holds its own focus is open (the palette's search field, the
-	 * preferences window's and Quick Setup's popups, the Help dialogs, the export-options dialog's
-	 * fields).  While one is up the shell must NOT steal focus; it reclaims when this flips false.
+	 * True while an overlay that manages its own focus is open (palette, preferences, Quick Setup, Help
+	 * dialogs, export options).  The shell skips reclaiming focus while true.
 	 */
 	val selfFocusedOverlayOpen: Boolean
 		get() = paletteVisible || settingsVisible || quickSetupVisible || aboutVisible || creditsVisible || pendingExportOptions != null
@@ -433,9 +412,8 @@ internal class ShellOverlayState(
 	}
 
 	/**
-	 * True while a modal alert (confirm dialog, file-open failure, an app-layer alert, export report, repack
-	 * refusal report) is up or queued.  These do NOT hold their own focus - the shell keeps root focus so their
-	 * Escape/Enter route through the modal key ladder.
+	 * True while a modal alert is showing or queued.  The shell keeps root focus so Escape and Enter route
+	 * through the modal key ladder.
 	 */
 	val modalAlertOpen: Boolean
 		get() = topmostArrival() != null

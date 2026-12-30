@@ -145,7 +145,7 @@ class KeyformGridShapeTest {
 		assertEquals(listOf(0f, 1f), collapsed.cells.map { cell -> cell.form.intensity })
 	}
 
-	/** The kept slice is the NEAREST key, so a value between keys snaps rather than interpolating. */
+	/** The kept slice is the nearest key, so a value between keys snaps rather than interpolating. */
 	@Test
 	fun withAxisCollapsedSnapsToTheNearestKey() {
 		val grid = denseGrid(3, 2)

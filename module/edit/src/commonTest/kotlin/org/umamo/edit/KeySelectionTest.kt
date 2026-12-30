@@ -10,11 +10,8 @@ import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 /**
- * The keyform sheet's key selection as session state, and the two ways of publishing one.
- *
- * The distinction under test is the whole reason [EditorSession.stageKeySelection] exists: a click on a mark
- * both selects the key and scrubs the pose onto it, and recording those separately makes one click take two
- * presses of Ctrl+Z to reverse.  Staging folds the selection into the step the scrub is about to record.
+ * Verifies keyform-sheet key selection as session state, including [EditorSession.stageKeySelection],
+ * which folds a selection into the following scrub's undo step so one click reverses with one undo.
  */
 class KeySelectionTest {
 	private val angleX = ParameterId("ParamAngleX")
@@ -74,8 +71,8 @@ class KeySelectionTest {
 	}
 
 	/**
-	 * A staged selection publishes immediately but records nothing on its own - the commit that follows
-	 * carries it, so the pair is ONE undo step.
+	 * A staged selection publishes immediately without recording its own step; the following commit
+	 * carries it so the pair is one undo step.
 	 */
 	@Test
 	fun aStagedSelectionRidesTheFollowingCommit() {
@@ -93,10 +90,7 @@ class KeySelectionTest {
 	}
 
 	/**
-	 * Clicking a mark selects it AND lands the pose on it, as one step named for the selection.
-	 *
-	 * The label matters: "Adjust Parameters" would describe the consequence rather than the act - the rigger
-	 * clicked a keyframe.
+	 * Clicking a mark selects it and lands the pose on it as one step named for the selection.
 	 */
 	@Test
 	fun selectingAtAPoseIsOneStepNamedForTheSelection() {
@@ -114,11 +108,8 @@ class KeySelectionTest {
 	}
 
 	/**
-	 * Clicking the key the pose ALREADY sits on still records the selection.
-	 *
-	 * The case that rules out staging the selection behind an ordinary pose commit: that commit
-	 * short-circuits on an unchanged pose, so the selection would never reach history at all and the click
-	 * would be silently unrecoverable.
+	 * Clicking the key the pose already sits on still records the selection (an ordinary pose commit
+	 * would short-circuit on an unchanged pose).
 	 */
 	@Test
 	fun selectingWithoutMovingThePoseStillRecords() {
@@ -142,12 +133,8 @@ class KeySelectionTest {
 	}
 
 	/**
-	 * A staged selection the following commit DECLINED to record is recorded by the confirming
-	 * [EditorSession.setKeySelection] instead.
-	 *
-	 * The gesture is an empty-track press at the value the playhead already holds: it drops the selection and
-	 * then scrubs nowhere, so the pose commit short-circuits.  Staging alone would leave the selection changed
-	 * with nothing in history to undo it - the one failure mode the stage / edit / confirm rule exists to close.
+	 * A staged selection whose following commit short-circuited is recorded by the confirming
+	 * [EditorSession.setKeySelection] call.
 	 */
 	@Test
 	fun aStagedSelectionTheCommitDroppedIsRecordedByTheConfirm() {

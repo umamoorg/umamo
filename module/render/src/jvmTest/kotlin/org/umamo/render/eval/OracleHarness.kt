@@ -6,10 +6,8 @@ import java.io.File
 import kotlin.math.abs
 
 /*
- * Shared helpers for differential-oracle tests that shell out to the rebuilt dump_model tool
- * (the Umamo C++ Runtime harness's dump_model.c).  Mirrors DeformationOracleTest's hashing/comparison exactly -
- * that test's default-pose gate is deliberately left textually untouched (see its 156 re-pin
- * note), so the shared pieces live here for the posed tests instead of being extracted from it.
+ * Shared helpers for differential-oracle tests that invoke the rebuilt dump_model tool
+ * (the Umamo C++ Runtime harness's dump_model.c).
  */
 
 /**
@@ -48,11 +46,8 @@ internal data class OracleOffscreen(
 )
 
 /**
- * A parsed dump: the model-space canvas header plus the per-drawable entries by id.
- *
- * The two index->id lists exist because a moc addresses parts and drawables positionally while the
- * export re-derives its own ordering, so ANY cross-file comparison of an index (an offscreen's owner,
- * a mask list) has to travel through the id or it compares two different numbering schemes.
+ * A parsed dump: canvas header, per-drawable entries by id, offscreens, and file-index id lists
+ * needed to compare positional references across exports.
  */
 internal data class OracleDump(
 	val pixelsPerUnit: Float,
@@ -87,18 +82,14 @@ private fun consistencyVerdict(output: String, moc3: File): Boolean =
 	}
 
 /**
- * Runs dump_model against [runtimeLib] and [moc3] at [pose] (empty = default pose) and parses the
- * canvas header plus the `T` (part), `O` (offscreen), and `D` (drawable) lines.
- *
- * Fails unless the runtime's consistency check accepts the file, so every oracle gate that dumps an
- * export also gates its consistency: a runtime that checks before loading refuses every file the
- * check rejects, and some of them still load without it.
+ * Runs dump_model against [runtimeLib] and [moc3] at [pose] and parses the canvas header plus the
+ * `T`, `O`, and `D` lines.  Fails if the runtime's consistency check rejects the file.
  *
  * @param File    dumpModel     The dump_model binary.
- * @param File    runtimeLib    .so to dlopen - Must be compatible with the official Cubism API.
+ * @param File    runtimeLib    The shared library to dlopen (must match the official Cubism API).
  * @param File    moc3          The model to dump.
  * @param Map     pose          Parameter id -> value written before csmUpdateModel.
- * @param Boolean withPositions Whether to read every drawable's deformed vertices too, for a per-vertex comparison.
+ * @param Boolean withPositions Whether to include deformed vertices (`VP` lines).
  * @return OracleDump The parsed dump.
  */
 internal fun runOracleDump(dumpModel: File, runtimeLib: File, moc3: File, pose: Map<String, Float>, withPositions: Boolean = false): OracleDump {
@@ -107,8 +98,7 @@ internal fun runOracleDump(dumpModel: File, runtimeLib: File, moc3: File, pose: 
 	command.add(runtimeLib.absolutePath)
 	command.add(moc3.absolutePath)
 	command.add("--update")
-	// Adds mul=/scr= to each D line.  Always on: the extra columns cost nothing to parse and the
-	// alternative is two dump invocations for tests that want geometry AND color.
+	// Include mul=/scr= in every run to avoid invoking dump_model twice when checking color and geometry.
 	command.add("--channels")
 	command.add("--check-consistency")
 
@@ -192,18 +182,14 @@ internal fun runOracleDump(dumpModel: File, runtimeLib: File, moc3: File, pose: 
 		}
 
 		val id = idRegex.find(line)?.groupValues?.get(1) ?: continue
-		// Recorded before the geometry parse: the id list is the file's INDEX ordering, so a line this
-		// parser gives up on would silently shift every later index.
+		// Record before geometry parsing so failed parses do not shift file-index ordering.
 		drawableIds.add(id)
 		val vtx = vtxRegex.find(line)?.groupValues?.get(1)?.toIntOrNull() ?: continue
-		// Non-finite hashes are kept rather than skipped, for the same reason: a dropped entry reads as
-		// "the exported file has no such drawable", which points at the wrong thing entirely.
+		// Preserve non-finite hashes and channels as data so they surface as mismatches, not parse errors.
 		val vposH = vposRegex.find(line)?.let { it.groupValues[1].toDoubleOrNull() ?: Double.NaN } ?: continue
 		val vuvH = vuvRegex.find(line)?.let { it.groupValues[1].toDoubleOrNull() ?: Double.NaN } ?: continue
 		val opacity = opacityRegex.find(line)?.groupValues?.get(1)?.toFloatOrNull() ?: Float.NaN
-		// A non-finite channel is DATA, not a parse error: the runtime prints "-nan" for a drawable whose
-		// inputs went bad, and that is exactly the kind of thing a differential gate exists to catch.
-		// Throwing here would turn a reportable mismatch into an unattributable test crash.
+		// Non-finite channels are kept as NaN so they are reported as mismatches rather than crashing.
 		val multiplyRgba =
 			multiplyRegex.find(line)?.groupValues?.get(1)?.split(',')?.map { it.toFloatOrNull() ?: Float.NaN }
 				?: emptyList()
@@ -347,12 +333,8 @@ internal fun compareOracleChannel(
 }
 
 /**
- * Whether the oracle never evaluated [entry] - an all-zero row rather than a real result.
- *
- * The runtime leaves a drawable untouched when nothing drives it at this pose, and the zeroed row is
- * indistinguishable from a legitimately transparent one by value alone; the combination of a zero
- * position hash AND zero opacity AND a zero (not white) multiply is what separates them, since an
- * evaluated drawable still reports real geometry and a white multiply.
+ * Whether the oracle never evaluated [entry].  An untouched drawable stays zeroed across position
+ * hash, opacity, and multiply RGB, distinguishing it from a legitimately transparent drawable.
  *
  * @param OracleEntry entry The dumped drawable.
  * @return Boolean True when the oracle never evaluated it.

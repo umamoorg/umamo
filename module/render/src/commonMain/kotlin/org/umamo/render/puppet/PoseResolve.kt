@@ -42,13 +42,11 @@ internal class PosedDrawable(
  * A pose resolved against what a backend actually has resident.
  *
  * @property Map        posed           Every drawable that produced geometry this pose, in
- *   [PoseDeformInputs.drawables] order.  This is a SUPERSET of what is drawn: it includes index-less glue
- *   anchors and hidden mask sources, both of which must still deform.
- * @property List       renderPlan      The drawn drawables in resolved back-to-front order WITH the
- *   isolated group boundaries preserved ([RenderPlanComposite] nodes) - what a compositing renderer
- *   walks.  Filtered like [drawOrder]; a composite node whose subtree filtered to empty is dropped.
- * @property List       drawOrder       The drawn drawables, back-to-front (last = front): posed AND
- *   renderable AND shown, in resolved render order.  Always equals the flattened [renderPlan].
+ *   [PoseDeformInputs.drawables] order (includes index-less glue anchors and hidden mask sources).
+ * @property List       renderPlan      Drawn drawables in back-to-front order with isolated group
+ *   boundaries ([RenderPlanComposite]); empty composite subtrees are dropped.
+ * @property List       drawOrder       Drawn drawables back-to-front (last = front), equal to the
+ *   flattened [renderPlan].
  * @property FloatArray glueIntensities Per-glue weld intensity by glue index, length [MAX_GLUES].
  */
 internal class ResolvedPose(
@@ -59,24 +57,17 @@ internal class ResolvedPose(
 )
 
 /**
- * Resolves a prepared pose against a backend's residency: which drawables deform, which are actually
- * drawn and in what order, and each glue's weld intensity.
- *
- * Backend-neutral - it decides WHAT to draw, never how.  The one thing it needs from the backend is
- * [renderableById], because "posed" and "drawn" are genuinely different questions and only the backend
- * knows the answer to the second.
+ * Resolves a prepared pose against backend residency: which drawables deform, which are drawn and
+ * in what order, and each glue's weld intensity.
  *
  * @param PoseDeformInputs inputs          The prepared per-pose inputs.
- * @param Map              renderableById  Resident drawable id → whether it carries triangles.  The KEYS
- *   are the residency set (a drawable the backend never uploaded cannot pose); the VALUE says whether it
- *   draws anything.  The two differ: an index-less glue anchor is resident and poses - its deformed
- *   positions are a weld partner - but renders nothing.
+ * @param Map              renderableById  Resident drawable id to whether it carries triangles (keys are
+ *   the resident set; an index-less glue anchor is resident and poses without drawing).
  * @param Set              shownIds        The resolved Parts-panel visibility cascade.
  * @param List             baseOrder       The model's flat drawable order, for a group-less model.
  * @param RenderGroup      renderRoot      The draw-order group tree.
- * @param FloatArray       glueIntensities A caller-owned array of length [MAX_GLUES] this fills in place
- *   (and returns in [ResolvedPose.glueIntensities]), so a per-pose render allocates no intensity buffer.
- * @return ResolvedPose The pose, resolved.
+ * @param FloatArray       glueIntensities Caller-owned array of length [MAX_GLUES], filled in place.
+ * @return ResolvedPose The resolved pose.
  */
 internal fun resolvePose(
 	inputs: PoseDeformInputs,
@@ -115,12 +106,8 @@ internal fun resolvePose(
 		drawOrderById[drawableInputs.drawableId] = drawableInputs.drawOrder
 	}
 
-	// Weld intensity per pose, gated on BOTH meshes being posed.  Only a posed mesh's region of the shared
-	// position store is written (by pass 1, or by a skin's fill); if a partner is unposed its region is
-	// uninitialised, so welding toward it would read garbage (random spikes on a live, dirty GPU).  A zero
-	// intensity makes the weld skip the partner read entirely - matching the CPU applyGluesResolved, which
-	// skips a glue whose partner produced no geometry.  Note this asks whether the partner POSED, not whether
-	// it draws: an index-less anchor is a legitimate partner.
+	// Gate weld intensity on both meshes being posed so the shader never reads an uninitialized
+	// partner slot in the shared position store.  Index-less anchors count as posed.
 	glueIntensities.fill(1f) // slots beyond glues.size stay 1f and are never read by the shader
 
 	for ((glueIndex, glue) in inputs.glues.withIndex()) {
@@ -132,10 +119,8 @@ internal fun resolvePose(
 		glueIntensities[glueIndex] = if (bothPosed) glue.intensity else 0f
 	}
 
-	// Hierarchical render plan over the draw-order group tree (with per-pose animated part order); the
-	// flat base order when the model carries no groups.  The drawn-filter applies to the PLAN (an
-	// isolated subtree that filters to empty disappears with its composite), and the flat draw order
-	// is its flattening - the two views can never disagree.
+	// Filter the render plan so empty isolated subtrees drop with their composite node, then flatten
+	// so drawOrder always agrees with renderPlan.
 	val plan =
 		if (renderRoot.children.isEmpty()) {
 			paintOrder(baseOrder, drawOrderById).map(::RenderPlanDrawable)
@@ -148,9 +133,7 @@ internal fun resolvePose(
 }
 
 /**
- * Filters a render plan's drawable leaves by [isDrawn], dropping a composite node whose whole
- * subtree filtered away (compositing an empty layer would be a wasted pass, and the visibility
- * cascade lands here - a hidden part's drawables all fail the shown filter).
+ * Filters a render plan's drawable leaves by [isDrawn], dropping composite nodes whose subtrees are empty.
  *
  * @param List<RenderPlanNode> nodes   The plan nodes.
  * @param Function             isDrawn Whether a drawable is actually drawn this pose.

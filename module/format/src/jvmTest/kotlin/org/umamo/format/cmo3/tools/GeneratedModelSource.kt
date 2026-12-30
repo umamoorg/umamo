@@ -3,19 +3,13 @@ package org.umamo.format.cmo3.tools
 import java.io.File
 
 /*
- * A reader for the previously generated model, so ModelGenerator can ADD to it instead of replacing
- * it.
+ * Reader for the previously generated model, so ModelGenerator merges additively over it.
  *
- * Why this exists: the generator only ever sees what the corpus exercises, so a regenerate from
- * samples alone is destructive.  Measured against the 4-sample corpus it dropped 31 enum constants,
- * 7 whole enums, 29 classes, and 128 fields -- every one of them a real part of the format that
- * simply had no sample.  Worse, nothing would catch it: a constant no sample uses fails no test, and
- * a dropped class falls back to verbatim and still round-trips byte-identical.  So the previous
- * output is an input, and generation is a union.
+ * The generator only sees what the corpus exercises; regenerating from samples alone deletes enums,
+ * classes, and fields that no sample reaches.  Unused enum constants fail no test, and dropped
+ * classes fall back to verbatim nodes while still round-tripping byte-identical.
  *
- * The file is machine-written to a rigid shape, which is what makes parsing it reasonable rather
- * than reckless.  Both shapes it emits are handled: a class with a body, and the brace-less
- * `class X : Y()` form used for an empty one.
+ * Handles both emitted class shapes: a class with a body and the brace-less `class X : Y()` form.
  */
 
 private val SERIAL_TAG = Regex("""^@SerialTag\("([^"]+)"\)$""")
@@ -54,9 +48,8 @@ internal class GeneratedModelSource(
 /**
  * Parses a previously generated model file, or returns an empty model when it does not exist.
  *
- * Splitting strictly on `@SerialTag` boundaries is deliberate: an earlier brace-matching attempt
- * silently swallowed every declaration following a brace-less `class X : Y()`, and reported eleven
- * classes as missing that were present all along.  Anchoring on the tag line cannot drift that way.
+ * Splits strictly on `@SerialTag` boundaries so brace-less `class X : Y()` declarations cannot
+ * swallow subsequent classes.
  *
  * @param File file The generated model file.
  * @return GeneratedModelSource The parsed model; empty when the file is absent.
@@ -135,12 +128,11 @@ internal fun parseGeneratedModel(file: File): GeneratedModelSource {
 }
 
 /**
- * Merges two field orders, preserving both, so a new field lands where the format actually puts it.
+ * Merges two field orders while preserving both inputs' relative ordering.
  *
- * Order is load-bearing: the serializer emits fields in `declaredFields` order (see
- * Serializers.buildProperties), so appending a newly discovered field would move it in the XML and
- * break byte-identity.  A longest-common-subsequence merge keeps every field of both inputs in their
- * relative positions, anchored on the fields the two agree about.
+ * The serializer emits fields in `declaredFields` order (see Serializers.buildProperties), so a
+ * longest-common-subsequence merge keeps newly discovered fields in position instead of appending
+ * them and breaking XML byte-identity.
  *
  * @param List<String> existing The order already generated.
  * @param List<String> inferred The order observed in the samples.

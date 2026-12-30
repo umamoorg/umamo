@@ -1,16 +1,9 @@
 package org.umamo.runtime.model
 
 /*
- * The per-channel keyform tracks: an entity's animatable non-geometry properties, each keyed on its own
- * axes at its own key positions rather than riding one bundled keyform cell.
- *
- * Cubism's keyform cell is all-or-nothing - CArtMeshForm carries positions, draw order, opacity, and the
- * multiply/screen tints together, so keying any one of them keys all of them.  Splitting them lets a
- * rigger key opacity on one parameter without touching geometry, which is the whole point: the bundled
- * shape cannot express it at all.  ONE enum plus ONE map rather than a map per value type, because every
- * generic walk over an entity's channels - the parameter-delete scrub, compaction, the export refine,
- * the dope-sheet track list - needs to iterate them uniformly, and a flag channel fits no scalar/color
- * split.
+ * Per-channel keyform tracks for an entity's animatable non-geometry properties, allowing each
+ * channel to key on its own axes and key positions.  A single enum and map let generic walks
+ * (parameter-delete scrub, compaction, export refinement, track lists) iterate uniformly.
  */
 
 /** The kind of value a [FormChannel] stores, and therefore how it interpolates between keys. */
@@ -56,10 +49,7 @@ enum class FormChannel(val valueKind: ChannelValueKind) {
 }
 
 /**
- * The value stored in one cell of a channel track.
- *
- * Sealed so interpolation is an exhaustive `when` rather than a strategy object: adding a fourth value
- * kind becomes a compile error at every site that has to handle it.
+ * The value stored in one cell of a channel track, sealed for exhaustive interpolation dispatch.
  */
 sealed interface ChannelValue {
 	/** The channel's [ChannelValueKind], so a generic walk can check a value against its channel. */
@@ -84,11 +74,8 @@ sealed interface ChannelValue {
 /**
  * One owner's non-geometry channel tracks, keyed by channel.
  *
- * A plain class with referential equality, matching [KeyformGrid], so the renderer's identity-based
- * model diff stays an identity check - a data class here would make an unrelated deep compare run on
- * every frame's reconcile.  A channel with no entry falls back to the owner's
- * static field for that property, which after import compaction is the overwhelmingly common case;
- * [Empty] is shared so it allocates nothing.
+ * Uses referential equality (matching [KeyformGrid]) so the renderer's identity-based model diff
+ * stays O(1).  Missing channels fall back to the owner's static field.
  */
 class ChannelGrids(val gridsByChannel: Map<FormChannel, KeyformGrid<ChannelValue>>) {
 	/** True when this owner has no channel tracks at all (every property reads its static value). */
@@ -105,9 +92,8 @@ class ChannelGrids(val gridsByChannel: Map<FormChannel, KeyformGrid<ChannelValue
 	/**
 	 * Whether this owner's [channel] track holds any value other than [identity].
 	 *
-	 * A track's mere PRESENCE is not use: a MOC3 import gives a never-tinted drawable a color track of pure
-	 * identity cells, which compaction keeps when its axis does not span the parameter's range, and
-	 * counting that as use would make an export warn about losing a tint that does not exist.
+	 * Checks cell values rather than track presence, because a MOC3 import can leave a color track
+	 * filled with identity cells when its axis does not span the parameter's range.
 	 *
 	 * @param FormChannel  channel  The channel to inspect.
 	 * @param ChannelValue identity The channel's neutral value.

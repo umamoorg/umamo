@@ -1,8 +1,7 @@
 package org.umamo.ui.action
 
 /**
- * Whether the desktop host is macOS, read from the "os.name" system property, the standard JVM way to branch
- * on the host platform.
+ * Whether the desktop host is macOS, read from the `os.name` system property.
  *
  * @return Boolean True on macOS.
  */
@@ -21,8 +20,8 @@ actual fun primaryModifierLabel(): String =
 	}
 
 /**
- * Desktop: Control is a modifier of its own on macOS, where Command is primary, and IS the primary modifier
- * on Windows and Linux.
+ * Desktop: Control is distinct from the primary modifier on macOS, where Command is primary;
+ * on Windows and Linux, Control is the primary modifier.
  *
  * @return Boolean True on macOS.
  */

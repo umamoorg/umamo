@@ -15,7 +15,7 @@ class ColorRgbBridgeTest {
 	fun identitiesMapToOpaqueWhiteAndBlack() {
 		assertEquals(Color(1f, 1f, 1f, 1f), ColorRgb.MultiplyIdentity.toComposeColor())
 		assertEquals(Color(0f, 0f, 0f, 1f), ColorRgb.ScreenIdentity.toComposeColor())
-		// Via the existing hex helpers - the canonical #AARRGGBB the field displays.
+		// Canonical #AARRGGBB representation displayed by the hex field.
 		assertEquals("#FFFFFFFF", formatHexColor(ColorRgb.MultiplyIdentity.toComposeColor()))
 		assertEquals("#FF000000", formatHexColor(ColorRgb.ScreenIdentity.toComposeColor()))
 	}

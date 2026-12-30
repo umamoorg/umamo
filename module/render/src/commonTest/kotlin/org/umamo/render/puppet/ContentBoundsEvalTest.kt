@@ -10,11 +10,7 @@ import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
-/**
- * Pins [contentBoundsOf] and the fallback beside it: the extent spans only the shown drawables, each span
- * is floored at 1, nothing shown measures as null, and an empty view frames the canvas.  Reachable without
- * a GPU, unlike the framing path in the renderer.
- */
+/** Tests [contentBoundsOf] and [emptyContentBoundsOf] without a GPU. */
 class ContentBoundsEvalTest {
 	private fun geometryOf(vararg drawables: Pair<String, FloatArray>): DeformedGeometry =
 		DeformedGeometry(
@@ -52,10 +48,7 @@ class ContentBoundsEvalTest {
 		assertEquals(1f, bounds.height, "a zero-height extent floors at 1")
 	}
 
-	/**
-	 * Nothing shown is nothing to measure: null, never a rectangle left at the float extremes - a camera
-	 * fitted to that sits where the grid has no precision to draw with, and the viewport goes blank.
-	 */
+	/** Nothing shown returns null, avoiding a fit against float extremes. */
 	@Test
 	fun contentBoundsOfIsNullWhenNothingIsShown() {
 		assertNull(contentBoundsOf(geometryOf("a" to floatArrayOf(0f, 0f)), emptySet()), "every drawable hidden")

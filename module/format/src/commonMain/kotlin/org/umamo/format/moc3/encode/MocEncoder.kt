@@ -183,7 +183,6 @@ public object MocEncoder {
 	 *
 	 * Confirmed on corpus samples for v1 (101), v3 (102), v4 (137), v5 (152), and v6 (167); v2
 	 * (102) is unsampled and follows the version gates (+1 at 3.3, +35 at 4.2, +15 at 5.0).
-	 * Exhaustive over [MocVersion] so adding a version forces a deliberate entry.
 	 *
 	 * @param MocVersion version The moc version.
 	 * @return Int The section count.

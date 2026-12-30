@@ -2,8 +2,7 @@
 // A plain Android application module (not KMP): it consumes the shared KMP libraries.
 
 plugins {
-	// AGP 9+ has built-in Kotlin support, so the org.jetbrains.kotlin.android plugin is gone —
-	// applying it now errors.  AGP compiles Kotlin itself; the Compose compiler plugin hooks in.
+	// AGP 9+ has built-in Kotlin support; applying org.jetbrains.kotlin.android now errors.
 	alias(libs.plugins.androidApplication)
 	alias(libs.plugins.composeMultiplatform)
 	alias(libs.plugins.composeCompiler)
@@ -36,8 +35,7 @@ android {
 		}
 	}
 
-	// Keep AGP's Java compilation in lockstep with Kotlin's JDK 21 target (otherwise the
-	// "inconsistent JVM target" error bites the moment any Java source appears).
+	// Match Kotlin's JDK 21 target so AGP does not report an inconsistent JVM target for Java sources.
 	compileOptions {
 		sourceCompatibility = JavaVersion.VERSION_21
 		targetCompatibility = JavaVersion.VERSION_21
@@ -51,23 +49,17 @@ kotlin {
 dependencies {
 	implementation(project(":ui"))
 	implementation(project(":runtime"))
-	// Editing core (EditorSession / Selection model): the Android host creates a per-document session
-	// the same way the desktop does; declared directly for parity with :runtime / :render.
+	// Editing core (EditorSession / Selection); declared directly for parity with :runtime and :render.
 	implementation(project(":edit"))
 	implementation(project(":render"))
-	// androidAppStorage + the per-OS config/data dirs the settings live in; also pulls FileKit
-	// (api-exposed by :storage), whose Android pickers MainActivity initialises with FileKit.init.
+	// Storage dirs and FileKit (api-exposed by :storage), initialized in MainActivity.
 	implementation(project(":storage"))
-	// The Settings type returned by LocalSettings: :ui depends on :settings only via implementation, so
-	// MainActivity needs it on its own classpath to read settings.getString / observe settings.changes.
+	// :ui depends on :settings via implementation, so MainActivity needs it directly for Settings access.
 	implementation(project(":settings"))
 
 	// setContent { } lives in androidx.activity.compose.
 	implementation(libs.androidx.activity.compose)
-	// Direct Compose Multiplatform coordinates via the version catalog — the old `compose.runtime`
-	// plugin aliases were deprecated in CMP 1.10/1.11.  The artifacts still redirect to
-	// androidx.compose on this Android target (Gradle metadata), so resolution is unchanged; see the
-	// catalog note on the `compose-*` entries and the matching :ui commonMain block.
+	// Direct Compose Multiplatform coordinates (the old `compose.*` aliases were deprecated in CMP 1.10/1.11).
 	implementation(libs.compose.runtime)
 	implementation(libs.compose.foundation)
 	implementation(libs.compose.ui)

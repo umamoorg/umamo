@@ -4,11 +4,8 @@ package org.umamo.edit
 const val PIVOT_DEPTH_LIMIT = 100_000f
 
 /**
- * The 2D cursor: a placeable world-space anchor, the 2D analog of Blender's 3D cursor.  Placed with
- * Shift+RightClick in the viewport, drawn by the HUD overlay, usable as a transform pivot
- * ([TransformPivotMode.Cursor]) and as the source / target of the Shift+S snap operations.  Session
- * state, transient by design: cursor moves are deliberately NOT undo steps (they ride outside
- * [EditorSnapshot]), and the snap menu makes recovering a lost placement cheap.
+ * Placeable world-space 2D cursor used as a transform pivot and snap target.  Transient session
+ * state outside [EditorSnapshot] (cursor moves are not undo steps).
  *
  * @property Float worldX The cursor's world-space x.
  * @property Float worldZ The cursor's world-space z (up).
@@ -16,11 +13,8 @@ const val PIVOT_DEPTH_LIMIT = 100_000f
 data class Cursor2d(val worldX: Float, val worldZ: Float)
 
 /**
- * The UV editor's own 2D cursor: a placeable anchor in normalized atlas coordinates, the texture-space
- * sibling of [Cursor2d] (Blender's UV editor likewise carries its own cursor, separate from the 3D
- * one).  Placed with Shift+RightClick in the UV editor, drawn by its overlay, and read as the UV
- * transform pivot in [TransformPivotMode.Cursor].  Session state, transient by design like [Cursor2d]:
- * cursor moves are deliberately NOT undo steps.
+ * Placeable UV-editor cursor in normalized atlas coordinates.  Transient session state outside
+ * [EditorSnapshot] (cursor moves are not undo steps).
  *
  * @property Float u The cursor's normalized atlas u coordinate.
  * @property Float v The cursor's normalized atlas v coordinate.
@@ -42,9 +36,8 @@ enum class TransformPivotMode {
 }
 
 /**
- * The axis a modal Grab / Scale is locked to, toggled by pressing X or Z during the gesture (Blender's
- * axis constraint).  Named by the DISPLAYED axes: the project presents the 2D plane as X+ right and
- * Z+ up (right-handed, like Blender), so AxisZ constrains the position arrays' y coordinates.
+ * Axis a modal Grab or Scale is locked to (X or Z during the gesture).  Named for the displayed
+ * right-handed axes (X+ right, Z+ up), so AxisZ constrains position-array y coordinates.
  */
 enum class TransformAxisConstraint {
 	AxisX,
@@ -52,14 +45,9 @@ enum class TransformAxisConstraint {
 }
 
 /**
- * How deep each point sits before a depth rotation, each curved surface's radius the pivot's depth.  Unchanged turns a
- * lattice's points at the depth they already have, so a shape To Shape laid down, or an earlier turn left, turns as
- * that shape; a mesh carries no depth, so for it Unchanged is Flat.  Flat lays the art on the plane first, so the turn
- * squashes it and slides it by the pivot's depth; Cylinder bends it around a cylinder through the pivot along the
- * rotation axis, so every row of a turn about Z (every column of a tilt about X) curves alike; Sphere lays it over a
- * sphere around the pivot, so its middle moves furthest - the look of a head turning.  Every surface hands the turned
- * depth back, and on flat art at depth 0 all four agree.  The declaration order is the order T cycles them in during a
- * rotation ([next]).
+ * Surface a depth rotation maps points onto, with radius equal to the pivot depth.  [Unchanged]
+ * keeps a lattice's existing depth (or acts as [Flat] for meshes).  Declaration order is the cycle
+ * order for [next].
  */
 enum class DepthSurface {
 	Unchanged,
@@ -112,11 +100,8 @@ enum class PieMenuKind {
 }
 
 /**
- * A latched modal transform operator together with the viewport area that initiated it.  The area id
- * is an opaque workspace-leaf id (the same currency as [SessionToolLatches.zoomRegionArmedArea]): the
- * session never interprets it, but the UI gates gesture capture, HUD drawing, and confirm delivery to
- * the initiating area, so a gesture latched in one split viewport can never be driven or committed
- * from another.  Both fields publish atomically in one flow emission - a paired flow could tear.
+ * Latched modal transform operator paired with the initiating viewport [areaId] (published
+ * atomically so gesture capture, HUD, and confirm stay scoped to that split view).
  *
  * @property MeshOperatorKind kind   The latched operator.
  * @property String           areaId The initiating viewport's area id.

@@ -51,29 +51,20 @@ import org.umamo.ui.theme.LocalUmamoColors
 import org.umamo.ui.theme.LocalUmamoIcons
 import org.umamo.ui.workspace.commands.ProportionalConnectedRequest
 
-/*
- * The Edit- and Pose-mode header controls shared by the editor surfaces that host element editing - the 2D
- * viewport and the UV editor mount the same select-mode buttons, pivot panel, snap menu, and
- * proportional control, so the two headers stay one behavior (and one look) by construction.  Every control
- * mutates by dispatching registry commands, per the everything-through-the-action-registry rule; the
- * one exception is the proportional panel's size row, a value no command carries, which each header
- * routes to its own surface's radius.
- *
- * A control that offers a set of commands lists their family from the registry, so the command tables are what
- * decide its members, their order, their labels and glyphs, and which of them is current: nothing here names a
- * command of a family, and the pies and menus listing the same family cannot come to disagree with these.
- */
+/* Shared Edit- and Pose-mode header controls for the 2D viewport and UV editor.  Controls dispatch
+ * through the command registry except the proportional size field, which each header routes to its
+ * surface's radius.  Command groups are read from the registry so headers, pies, and menus stay aligned. */
 
-/** The opacity of the proportional panel while the tool is off: Blender's inactive look, still live. */
+/** Opacity of the proportional panel while the tool is off. */
 private const val PROPORTIONAL_PANEL_INACTIVE_ALPHA = 0.5f
 
-/** The inset of the header panels' rows (the pivots; Connected Only, the curves, and the size) from their edges, the headings' own. */
+/** Horizontal inset of rows inside header dropdown panels. */
 private val HEADER_PANEL_ROW_INSET = 8.dp
 
-/** The space between the proportional panel's groups (Connected Only, the curves, the size), Blender's separator gap. */
+/** Vertical gap between groups inside the proportional panel. */
 private val PROPORTIONAL_PANEL_GROUP_GAP = 6.dp
 
-/** The fractional places the Proportional Size field shows and commits, the operation strip's own. */
+/** Decimal places shown and committed by the Proportional Size field. */
 private const val PROPORTIONAL_SIZE_DECIMALS = 2
 
 /**
@@ -110,9 +101,7 @@ internal fun MeshSelectModeButtons(shownIn: (EditorMode, MeshSelection) -> Boole
 }
 
 /**
- * The transform pivot selector (Blender's Transform Pivot Point, the header face of the Period pie): a chip
- * wearing the current pivot's glyph over a panel of the pivot family, each option dispatching its command, so
- * the pie, the palette, and this panel stay one behavior.
+ * Transform pivot selector chip backed by [CommandFamily.PivotMode].
  */
 @Composable
 internal fun PivotModeDropdown() {
@@ -145,10 +134,7 @@ internal enum class SnapMenuKind {
 }
 
 /**
- * The snap menu (Blender's Shift+S, as a header dropdown): a magnet chip over the surface's snap family - the
- * cursor's snaps, a rule, then the selection's - each row dispatching its command and wearing its glyph, so the
- * pie, the palette, and this menu stay one behavior.  A pick acts on the header's own area: the click that opened
- * the chip stamped that area as the hovered one, and the open menu keeps the pointer from stamping another.
+ * Snap menu dropdown backed by the surface's cursor and selection snap command sections.
  *
  * @param SnapMenuKind kind Which surface's snaps the menu offers.
  */
@@ -227,14 +213,11 @@ internal fun sessionProportionalSizeField(): ProportionalSizeField? {
 }
 
 /**
- * The proportional-editing header control (wherever elements are edited), Blender's two-part proportional control
- * as ONE [PopupChip]: the glyph half toggles proportional editing and the chevron half opens the settings panel.
- * The panel reads the session's proportional settings and stays live while the tool is off, so a change made
- * then waits for the next toggle (Blender's rule - a setting never switches the tool on).
+ * Proportional-editing toggle and settings panel as one [PopupChip].  The panel stays editable while the
+ * tool is off so settings take effect on the next toggle.
  *
  * @param ProportionalSizeField? size    The surface's Proportional Size row, or null to leave the row out.
- * @param Function               shownIn Whether a mode and element selection show the control: wherever elements are what is
- *   selected by default ([showsElementControls]); a surface that edits in fewer modes passes its own.
+ * @param Function               shownIn Whether a mode and element selection show the control.
  */
 @Composable
 internal fun ProportionalEditControls(
@@ -279,7 +262,7 @@ internal fun ProportionalEditControls(
 		valueIcon = curves.firstOrNull { curve -> curve.selected }?.icon,
 		valueIconTint = if (enabled) null else colors.textMuted,
 	) {
-		// Blender's inactive look: the whole panel dims while the tool is off, and stays live.
+		// Dim the panel while off, keeping controls editable.
 		Column(modifier = Modifier.alpha(if (enabled) 1f else PROPORTIONAL_PANEL_INACTIVE_ALPHA)) {
 			Tooltip(
 				text = stringResource(Res.string.transform_options_connected_description),
@@ -292,7 +275,7 @@ internal fun ProportionalEditControls(
 				)
 			}
 			Spacer(modifier = Modifier.height(PROPORTIONAL_PANEL_GROUP_GAP))
-			// The curves as Blender's expanded enum: one butted column of options, the active curve lit.
+			// Expanded falloff curve selector with the active curve highlighted.
 			ButtonGroup(
 				items = curves,
 				modifier = Modifier.fillMaxWidth().padding(horizontal = HEADER_PANEL_ROW_INSET),

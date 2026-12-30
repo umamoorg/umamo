@@ -7,16 +7,10 @@ import org.umamo.edit.change.Change
 import org.umamo.runtime.model.DrawableId
 
 /**
- * The session's transient tool state: the modal operator latches, the armed select tool, the zoom
- * region, the axis constraint, the viewport-gesture flag, the Object- and Edit-mode stroke previews, the pie
- * menu, and the parked parameter choice - everything that coordinates the viewport overlays without ever
- * being snapshotted, saved, or entering the change bus.  The mutual-exclusion story (a transform operator
- * owns the pointer, so arming anything drops the others) lives in [clearTransient].  The settings a saved
- * document carries - cursors, pivot, grid, proportional editing - are [ToolSettings], not here.
- *
- * The public face is [SessionToolLatches]; [EditorSession] delegates it to this one instance and keeps the
- * mode / selection / pose guards for itself: the latch and arm entry points below are the session's to
- * call, never a caller's.
+ * Transient session tool state (modal operators, armed select tool, zoom region, axis lock,
+ * gesture flag, stroke previews, pie menu, and parked parameter choice).  Never snapshotted or
+ * saved; [clearTransient] enforces mutual exclusion.  [EditorSession] delegates [SessionToolLatches]
+ * to this instance.
  */
 internal class ToolLatches : SessionToolLatches {
 	private val mutableActiveMeshOperator = MutableStateFlow<ActiveOperator?>(null)
@@ -74,8 +68,7 @@ internal class ToolLatches : SessionToolLatches {
 	/** The keyform edit waiting on an axis, or null (see [SessionToolLatches.pendingParameterChoice]). */
 	override val pendingParameterChoice: StateFlow<ParameterChoiceRequest?> = mutablePendingParameterChoice.asStateFlow()
 
-	// The Circle-select brush radius carried across re-entry (Blender remembers it).  Deliberately NOT
-	// part of EditorSnapshot - re-arming the tool restores the last size.
+	// Remembered Circle-select brush radius across re-entry (transient, outside EditorSnapshot).
 	private var lastCircleRadiusPx: Float = DEFAULT_CIRCLE_RADIUS_PX
 
 	/**
@@ -154,10 +147,8 @@ internal class ToolLatches : SessionToolLatches {
 	}
 
 	/**
-	 * Latches a modal mesh operator (the caller has already checked the Edit-mode preconditions).
-	 * Drops any armed select tool / zoom region first (mutual exclusion), and publishes the
-	 * suppression and the depth flag BEFORE the operator itself: the overlay's latch effect keys on the
-	 * operator flow and must read consistent flags when it fires.
+	 * Latches a modal mesh operator, clearing conflicting latches first.  Flags are published
+	 * before the operator flow so overlay collectors see consistent state.
 	 *
 	 * @param MeshOperatorKind kind                 The operator to begin (Grab / Scale / Rotate).
 	 * @param String           areaId               The initiating viewport's area id (only its overlay drives the gesture).
@@ -235,12 +226,8 @@ internal class ToolLatches : SessionToolLatches {
 	}
 
 	/**
-	 * The one modal transform operator currently running, whichever family latched it, or null.
-	 *
-	 * Safe to collapse the three into one answer because [clearTransient] runs at every latch site, so at
-	 * most one is ever non-null.  A plain getter rather than a combined StateFlow: the callers that want
-	 * "is any transform running" read it at an instant (the shell's key ladder) and never observe it, so a
-	 * combine would advertise a reactivity nobody consumes.
+	 * The active modal transform operator across all three families, or null.  Plain getter because
+	 * callers read it synchronously and [clearTransient] ensures at most one family is live.
 	 */
 	override val activeOperator: ActiveOperator?
 		get() = activeMeshOperator.value ?: activeObjectOperator.value ?: activeUvOperator.value
@@ -274,11 +261,8 @@ internal class ToolLatches : SessionToolLatches {
 	override fun meshOperatorRotatesInDepth(kind: MeshOperatorKind): Boolean = kind == MeshOperatorKind.Rotate && activeMeshOperatorRotatesInDepth
 
 	/**
-	 * Clears whichever operator family is running, if any.
-	 *
-	 * Dispatches to that family's own clear rather than blanking all three: only [clearMeshOperator]
-	 * resets the proportional-suppression flag, so a three-way blank would quietly change the duplicate
-	 * and rip auto-grab behavior.
+	 * Clears whichever operator family is active via its own clear method so family-specific flags
+	 * (such as proportional suppression) reset cleanly.
 	 */
 	override fun clearActiveOperator() {
 		when {

@@ -21,17 +21,12 @@ import kotlin.math.roundToInt
 import kotlin.test.Test
 import kotlin.test.assertTrue
 
-// 8-bit target quantization + the shader's float math vs the reference's - a couple of ulps at
-// 1/255 granularity.  The Rgba8 inputs are pre-quantized below, so this only absorbs arithmetic
-// divergence, not input rounding.
+// Absorbs float math divergence between the shader and reference after 8-bit Rgba8 quantization.
 private const val CHANNEL_TOLERANCE = 3f / 255f
 
 /**
- * The composite shader vs the pure reference, across every color x alpha mode combination: fills a
- * layer and a destination target with known premultiplied colors, runs the Composite
- * pipeline, and compares the read-back pixel against `compositeReference` channel by channel.
- * This is what makes BlendMath.kt the spec rather than documentation - the GLSL cannot drift from
- * it without this failing.  Skips without a GL context.
+ * Compares the composite shader against [compositeReference] across every color and alpha mode
+ * combination.  Skips without a GL context.
  */
 class CompositeSweepTest {
 	private val size = 8
@@ -154,8 +149,7 @@ class CompositeSweepTest {
 		uniforms.screenGreen = 0f
 		uniforms.screenBlue = 0f
 		val pixel = composite(device, out, layer, dest, uniforms)
-		// The reference application order: opacity scales the premultiplied layer, then multiply
-		// then screen apply to the straight color - mirroring the shader line for line.
+		// Opacity scales premultiplied color; multiply and screen apply to straight color, matching the shader.
 		val scaled = FloatArray(4) { channelIndex -> sourcePremul[channelIndex] * 0.5f }
 		val alpha = scaled[3]
 		val straight = floatArrayOf(scaled[0] / alpha, scaled[1] / alpha, scaled[2] / alpha)

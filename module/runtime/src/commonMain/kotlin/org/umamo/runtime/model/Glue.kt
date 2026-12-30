@@ -22,14 +22,11 @@ class GluePair(
 class GlueForm(val intensity: Float)
 
 /**
- * A glue affecter - seam-welds two art meshes' shared-edge vertices so they move together (a tail's
- * two skinned strips, a sleeve seam, …).  It runs after both meshes are deformed: for each [GluePair]
- * each side slides toward the other by `weight · intensity` from the pre-blend positions -
- * `A' = A + (B−A)·wA·i`, `B' = B + (A−B)·wB·i`.  Without it the welded strips drift apart into "two
- * copies".
+ * A glue affecter: seam-welds two art meshes' shared-edge vertices so they move together.
  *
- * Weld strength is the [FormChannel.GLUE_INTENSITY] track when one is keyed, else the static
- * [intensity] - which is 1 (full weld) for a glue that was never animated.
+ * Runs after both meshes are deformed: for each [GluePair], each side moves toward the other by
+ * `weight * intensity` from the pre-blend positions (`A' = A + (B-A)*wA*i`, `B' = B + (A-B)*wB*i`).
+ * Weld strength reads [FormChannel.GLUE_INTENSITY] when keyed, else static [intensity] (default 1).
  */
 class Glue(
 	val meshA: DrawableId,
@@ -41,18 +38,16 @@ class Glue(
 	 * The source's authored identifier (MOC3 §5.6 s90 and CMO3's CAffecterId, e.g.
 	 * "Glue__ArtMesh48__ArtMesh49"), or null when the source carried none.
 	 *
-	 * A plain string rather than a typed id because nothing REFERENCES a glue - it is addressed only by
-	 * list position, so there is no lookup for an id type to make safe.  It is carried purely so a
-	 * round trip writes back the name the model was authored with instead of a synthesized one.
+	 * Stored as a plain string because nothing references a glue by id; it exists so round-tripping
+	 * preserves the authored name.
 	 */
 	val id: String? = null,
 ) {
 	/**
-	 * This glue with the given fields replaced, every other one carried over.
+	 * This glue with the given fields replaced, carrying over every other field.
 	 *
-	 * Every rewrite goes through here rather than the constructor, so a positional rebuild cannot reset
-	 * [id] to a default indistinguishable from a source that carried none.  Hand-written because a
-	 * `data class` would add an equality contract that compares [pairs] and the channel grids by reference.
+	 * Hand-written rather than a `data class` so [pairs] and [channelGrids] keep referential equality
+	 * and callers do not silently drop [id] via positional reconstruction.
 	 *
 	 * @param DrawableId     meshA        The first welded mesh.
 	 * @param DrawableId     meshB        The second welded mesh.

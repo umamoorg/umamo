@@ -11,27 +11,15 @@ import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 /**
- * Visibility regression tests against purpose-built fixtures whose hidden layers and folders are
- * known up front.  These are the only tests that prove the readers actually parse visibility with the
- * right bit and the right sense from real files: the pure-model cascade test (SourceArtVisibilityTest)
- * exercises the algorithm over fakes but never touches a reader, and the structural reader tests only
- * assert that wiring is self-consistent - neither can catch a reader that reads the wrong flag, inverts
- * hidden/shown, or drops folder visibility.  A fixture with a layer the artist deliberately hid does.
- *
- * Corpus-gated: each fixture self-skips when absent, so CI stays green without the binaries committed.
+ * Corpus-gated visibility regression tests against fixtures with known hidden layers and folders.
+ * Verifies per-layer flags, folder flags, and ancestor visibility cascade in real files.
  */
 class ArtVisibilityFixtureTest {
 	/**
-	 * Finds a fixture by file name anywhere under `test/corpus`.
-	 *
-	 * Deliberately searches by name rather than a fixed relative path: these tests are corpus-gated, so
-	 * a path that stops resolving does not fail — it silently skips, and the fixture stops guarding
-	 * anything.  That is exactly what happened when the corpus was reorganized into per-format
-	 * subdirectories and these three lookups still pointed at `test/corpus/<name>`.  Searching by name
-	 * survives any further reshuffling.
+	 * Finds a fixture by file name anywhere under `test/corpus`, surviving subdirectory reorganization.
 	 *
 	 * @param String fileName The fixture's file name, e.g. `EricaVisibilityTest.psd`.
-	 * @return File? The fixture, or null when the corpus does not hold it.
+	 * @return File? The fixture, or null when absent.
 	 */
 	private fun corpusFile(fileName: String): File? {
 		var directory: File? = File(System.getProperty("user.dir"))

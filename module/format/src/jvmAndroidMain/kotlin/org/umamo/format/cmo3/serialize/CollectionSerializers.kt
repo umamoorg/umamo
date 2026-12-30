@@ -27,9 +27,7 @@ internal class EnumSerializer(private val tag: String, private val enumClass: Cl
 	override fun createInstance(element: Element, ctx: ReadContext): Any {
 		val constantName = element.getAttributeValue(ATTR_ENUM_VALUE)
 
-		// Class.getEnumConstants() is @Nullable in Java (null for non-enum classes), so Kotlin types it
-		// Array<...>?. This serializer is only ever constructed for an enum class, so the array is
-		// non-null by construction - assert it with !! rather than threading a spurious null path.
+		// Non-null because this serializer is only constructed for enum classes.
 		return enumClass.enumConstants!!.first { (it as Enum<*>).name == constantName }
 	}
 }
@@ -103,7 +101,7 @@ internal class SetSerializer(private val tag: String, private val factory: () ->
  * Serializer for maps: `<tag count="n" [keyType="string"]>` with `<entry>` children, each holding a
  * `key` and `value` child.  Covers HashMap ("hash_map") and LinkedHashMap ("linked_map").
  *
- * Reads into a LinkedHashMap so entry order is preserved for faithful re-emit.
+ * Reads into the [factory] map type to preserve entry order on re-emit.
  *
  * @see <a href="https://docs.umamo.org/format/CMO3.md">CMO3.md §3 Primitive & collection tags</a>
  */

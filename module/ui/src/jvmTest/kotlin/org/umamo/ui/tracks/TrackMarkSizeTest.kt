@@ -16,11 +16,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 /**
- * That the drawn marks actually track the sheet's mark radius.
- *
- * A pixel test rather than a logic one, because the question it answers is exactly "does changing the
- * radius change what is on screen" - a rendering fact no assertion over the geometry helpers alone can
- * settle.
+ * Verifies that rendered track marks scale with the sheet's mark radius.
  */
 class TrackMarkSizeTest {
 	/** A single track with one mark in the middle of its domain. */
@@ -41,12 +37,7 @@ class TrackMarkSizeTest {
 	}
 
 	/**
-	 * The default render is exactly the [TRACK_MARK_RADIUS] render, and changing that constant changes it.
-	 *
-	 * Pins the whole chain the sheet actually uses - the constant, through TrackSheet's default argument
-	 * and the lane's markRadiusPx, into drawMark - rather than only the explicit-argument path: a break
-	 * anywhere in that chain would show only when the constant itself changes, not when a radius is passed
-	 * explicitly, so the default path needs its own assertion rather than riding on the explicit one.
+	 * Omitting `markRadius` matches passing [TRACK_MARK_RADIUS] explicitly, and changing the constant scales the mark.
 	 */
 	@Test
 	fun theDefaultIsTheConstant() {
@@ -62,10 +53,7 @@ class TrackMarkSizeTest {
 	}
 
 	/**
-	 * Renders one sheet at [markRadius] and counts the pixels the mark differs from the bare lane in.
-	 *
-	 * Differenced against a mark-less render rather than thresholded absolutely, so the count isolates the
-	 * mark from the lane's tone band and baseline whatever the theme resolves those to.
+	 * Renders a sheet at [markRadius] and counts pixels that differ from a mark-less baseline.
 	 *
 	 * @param Dp? markRadius The radius to render at, or null to exercise the sheet's own default.
 	 * @return Int The number of pixels the mark covers.

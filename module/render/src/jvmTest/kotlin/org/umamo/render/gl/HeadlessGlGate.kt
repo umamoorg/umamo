@@ -17,12 +17,10 @@ import org.lwjgl.system.MemoryUtil
 // Set by CI (-Dumamo.requireGl=true) to make a missing GL context a hard failure instead of a skip.
 private const val REQUIRE_GL_PROPERTY = "umamo.requireGl"
 
-// Tries per acquisition.  Context creation under CI's Xvfb + Mesa software GL fails intermittently, and
-// one shared context means a single unlucky attempt would strand every GL test in the module.
+// Retries per acquisition because Xvfb + Mesa software GL context creation can fail intermittently.
 private const val ACQUIRE_ATTEMPT_LIMIT = 3
 
-// The hidden window is 1x1, so its default framebuffer - and a freshly created context's viewport - is
-// 1x1.  Restoring that is what makes a reused context indistinguishable from a new one.
+// Matches the hidden 1x1 window's default framebuffer and initial viewport size.
 private const val HIDDEN_WINDOW_SIZE = 1
 
 // The process-wide context: created on first use, then kept current for the JVM's lifetime.
@@ -32,12 +30,9 @@ private var acquireFailureReason: String? = null
 private var lastGlfwErrorText: String? = null
 
 /**
- * Prepares the shared headless GL context for a test, skipping the test when there is none.
+ * Prepares the shared headless GL context for a test, skipping when none is available.
  *
- * One context serves the whole module, created once and never terminated: context creation under CI's
- * Xvfb + Mesa software GL fails often enough per attempt that a context per test would lose most runs.
- * A missing context skips the test through a JUnit assumption, so the run reports it as skipped rather
- * than passing green, except under `-Dumamo.requireGl=true` (CI passes it), where it is a hard failure.
+ * Fails instead of skipping when `-Dumamo.requireGl=true` is set.
  *
  * @param String tag The test's log tag, e.g. "[world-axis-lines]".
  */
@@ -61,10 +56,7 @@ internal fun requireHeadlessGl(tag: String) {
 }
 
 /**
- * Returns the process-wide GL context, creating it on the first call.
- *
- * The outcome is cached either way: once an acquisition has failed, later callers reuse the recorded
- * reason instead of paying for another round of doomed attempts.
+ * Returns the process-wide GL context, creating it on first call and caching the outcome.
  *
  * @return Long The GLFW window handle carrying the context, or MemoryUtil.NULL if none could be had.
  */
@@ -95,11 +87,7 @@ private fun acquireSharedGlWindow(): Long {
 }
 
 /**
- * Creates a hidden 1x1 GL 3.3 core window, recording which step failed and what GLFW said about it.
- *
- * The two failure modes are reported separately on purpose: glfwInit failing means the platform layer
- * never came up, while glfwCreateWindow failing means it did and the context itself was refused.  Those
- * point at different things, and a bare null handle names neither.
+ * Creates a hidden 1x1 GL 3.3 core window, recording which GLFW step failed.
  *
  * @return Long The GLFW window handle, or MemoryUtil.NULL on failure.
  */
@@ -129,10 +117,7 @@ private fun createHeadlessGlWindow(): Long {
 }
 
 /**
- * Routes GLFW's diagnostics to stderr and keeps the latest one for the acquisition-failure message.
- *
- * Without a callback GLFW discards its error code and description entirely, which leaves a failed
- * acquisition looking like an unexplained null handle.
+ * Routes GLFW error diagnostics to stderr and keeps the latest text for acquisition-failure messages.
  */
 private fun installGlfwErrorReporting() {
 	GLFWErrorCallback
@@ -152,11 +137,9 @@ private fun installGlfwErrorReporting() {
 private fun describeAcquireFailure(step: String): String = "$step; ${lastGlfwErrorText ?: "no GLFW error reported"}"
 
 /**
- * Restores the GL state vector to its post-creation defaults, so one test cannot leak state into the next.
+ * Restores the GL state touched by the renderer to post-creation defaults between tests.
  *
- * Only the state this renderer actually touches is covered - bindings, the capabilities it toggles, the
- * blend and cull configuration, the pixel-transfer alignments, and the viewport.  GL objects themselves
- * are deliberately left alive: each test builds its own [GlRenderDevice] and the handles die with the JVM.
+ * GL objects stay alive because each test builds its own [GlRenderDevice] and handles die with the JVM.
  */
 private fun resetSharedGlState() {
 	GL30.glBindFramebuffer(GL30.GL_FRAMEBUFFER, 0)

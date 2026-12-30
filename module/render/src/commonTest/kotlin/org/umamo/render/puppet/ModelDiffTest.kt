@@ -21,13 +21,7 @@ import kotlin.test.assertNull
 import kotlin.test.assertSame
 import kotlin.test.assertTrue
 
-/**
- * Pins [diffModel]'s four tiers by DECISION.
- *
- * The three GL reconcile tests cover this ground too, but they test the diff AND the GL apply together
- * and assert on pixels - so they need a display, and they cover maybe half the cases.  These enumerate the
- * decisions themselves and run anywhere.
- */
+/** Tests [diffModel]'s upload, keep, reupload, and removal decisions without a GPU. */
 class ModelDiffTest {
 	private val paramA = ParameterId("A")
 
@@ -72,8 +66,7 @@ class ModelDiffTest {
 
 	@Test
 	fun diffModelKeepsAnUntouchedDrawableWithNoWork() {
-		// Copy-on-write means an untouched drawable keeps its array instances, so both tiers are null and
-		// the backend does nothing at all - the case that must stay cheap, since it is every frame's.
+		// Copy-on-write preserves array instances on untouched drawables, avoiding uploads.
 		val source = drawable("a", floatArrayOf(0f, 0f, 1f, 0f, 1f, 1f))
 		val diff = diffModel(model(source), model(source), resident("a" to 3))
 		val keep = assertIs<DrawableAction.Keep>(diff.actions.single())
@@ -86,7 +79,7 @@ class ModelDiffTest {
 	fun diffModelUploadsADrawableTheBackendHasNeverSeen() {
 		val existing = drawable("a", floatArrayOf(0f, 0f, 1f, 0f, 1f, 1f))
 		val added = drawable("copy", floatArrayOf(0f, 0f, 1f, 0f, 1f, 1f))
-		// "copy" is absent from the resident map - an Object-mode duplicate, or one skipped at load.
+		// "copy" is not in the resident map (e.g. a duplicate or a drawable skipped at load).
 		val diff = diffModel(model(existing), model(existing, added), resident("a" to 3))
 		val upload = assertIs<DrawableAction.Upload>(diff.actions[1])
 		assertEquals(DrawableId("copy"), upload.drawableId)
@@ -143,8 +136,7 @@ class ModelDiffTest {
 
 	@Test
 	fun diffModelSkipsUvsWhoseLengthDisagreesWithTheResident() {
-		// Defensive: the copy-on-write UV edit never changes the length, so a mismatch means the backend
-		// padded this mesh's UVs at upload.  Re-uploading a short array would leave the tail stale.
+		// Re-uploading a shorter UV array would leave the resident tail stale.
 		val before = drawable("a", floatArrayOf(0f, 0f, 1f, 0f, 1f, 1f), uvs = FloatArray(6))
 		val after = drawable("a", before.mesh!!.positions, uvs = FloatArray(2), indices = before.mesh!!.indices, keyforms = before.geometryGrid)
 		val keep = assertIs<DrawableAction.Keep>(diffModel(model(before), model(after), resident("a" to 3)).actions.single())
@@ -153,10 +145,7 @@ class ModelDiffTest {
 
 	@Test
 	fun diffModelNeverBothActionsAndRemovesTheSameDrawable() {
-		// The double-free guard.  A remesh frees the resident and re-uploads; if that upload yields nothing
-		// (a remesh to zero triangles), the drawable must NOT also appear in `removed` - freeing the same GL
-		// names twice can hit a name the driver recycled for a later upload in the same pass, which would
-		// free a live buffer belonging to a different drawable.
+		// A re-uploaded drawable must not also be listed in removed, or the driver can free a recycled name.
 		val before = drawable("a", floatArrayOf(0f, 0f, 1f, 0f, 1f, 1f))
 		val emptied = drawable("a", floatArrayOf(0f, 0f), indices = IntArray(0))
 		val diff = diffModel(model(before), model(emptied), resident("a" to 3))
@@ -166,8 +155,7 @@ class ModelDiffTest {
 
 	@Test
 	fun diffModelKeepsResidentWhoseMeshWentNull() {
-		// Reachable: a kept resident whose new mesh is null.  The resident vertex count must come from the
-		// backend, not the model, because the model no longer carries what the buffers were built at.
+		// Resident vertex count comes from the backend when the new mesh is null.
 		val before = drawable("a", floatArrayOf(0f, 0f, 1f, 0f, 1f, 1f))
 		val meshless =
 			Drawable(DrawableId("a"), "a", null, BlendMode.Normal, emptyList(), mesh = null, geometryGrid = before.geometryGrid)
@@ -180,8 +168,7 @@ class ModelDiffTest {
 
 	@Test
 	fun diffModelActionsFollowNewModelOrderThroughAReorder() {
-		// Keyed by id, so a simultaneous reorder is handled; the actions follow the NEW order, which is what
-		// rebuilds residency in that order.
+		// Actions follow the new model order so residency matches it after a reorder.
 		val first = drawable("a", floatArrayOf(0f, 0f, 1f, 0f, 1f, 1f))
 		val second = drawable("b", floatArrayOf(0f, 0f, 1f, 0f, 1f, 1f))
 		val diff = diffModel(model(first, second), model(second, first), resident("a" to 3, "b" to 3))
@@ -192,10 +179,7 @@ class ModelDiffTest {
 
 	@Test
 	fun diffModelReuploadsWhenWarpParentingFlips() {
-		// A drawable owns a control-point texture iff its parent is a warp, and that is fixed at upload.  A
-		// reparent that flips it (deleting a rotation deformer between a drawable and a warp, so the drawable
-		// now parents the warp directly) must Reupload, or the resident keeps a stale / absent cp texture and
-		// the shader samples whatever texture unit 3 last held.  Keying purely on the two models' warp sets.
+		// Control-point texture ownership is fixed at upload, so flipping warp parenting requires Reupload.
 		val positions = floatArrayOf(0f, 0f, 1f, 0f, 1f, 1f)
 		val warp = Deformer.Warp(DeformerId("warp"), "warp", parent = null, partId = null, rows = 2, columns = 2, isQuadTransform = true, geometryGrid = null)
 		val rotation = Deformer.Rotation(DeformerId("rot"), "rot", parent = null, partId = null, baseAngle = 0f, geometryGrid = null)
@@ -208,12 +192,18 @@ class ModelDiffTest {
 		// Warp parent → non-warp parent: loses the cp texture, so Reupload.
 		val lost = diffModel(modelOf(listOf(rotation, warp), warpParented), modelOf(listOf(rotation, warp), rotationParented), resident("a" to 3))
 		assertIs<DrawableAction.Reupload>(lost.actions.single(), "warp parenting lost")
-		// Warp parent → SAME warp parent (a mere reorder around it): control-point ownership unchanged, so Keep.
+		// Warp parent to the same warp parent: control-point ownership unchanged, so Keep.
 		val unchanged = diffModel(modelOf(listOf(rotation, warp), warpParented), modelOf(listOf(rotation, warp), warpParented), resident("a" to 3))
 		assertIs<DrawableAction.Keep>(unchanged.actions.single(), "unchanged warp parent needs no re-upload")
 	}
 
-	/** A model with explicit deformers - the plain [model] helper carries none, which the warp cases need. */
+	/**
+	 * Builds a model with explicit deformers.
+	 *
+	 * @param List<Deformer> deformers The deformer list.
+	 * @param Drawable       drawables The drawables to include.
+	 * @return PuppetModel The constructed model.
+	 */
 	private fun modelOf(deformers: List<Deformer>, vararg drawables: Drawable): PuppetModel =
 		model(*drawables).copy(deformers = deformers)
 }

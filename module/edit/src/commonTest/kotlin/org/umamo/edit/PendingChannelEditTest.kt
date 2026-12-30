@@ -21,12 +21,8 @@ import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 /**
- * Pins the unkeyed-edit buffer: a value typed into a keyed property but not yet keyed.
- *
- * The behaviour it encodes is Blender's, and the discarding is the point rather than a shortcoming - a
- * pending value was chosen FOR a pose, so carrying it to a different one would apply an edit somewhere it
- * was never meant.  What must never happen is a pending edit surviving into the undo history, which would
- * bury the real edits under a step per keystroke.
+ * Verifies the transient buffer for values typed into keyed properties before keying.  Pending
+ * values are discarded when the pose changes and never create undo steps of their own.
  */
 class PendingChannelEditTest {
 	private val angleX = ParameterId("ParamAngleX")
@@ -124,8 +120,7 @@ class PendingChannelEditTest {
 	}
 
 	/**
-	 * Capturing one target consumes only ITS pending edit: the pose did not move, so every other target's
-	 * typed value is still the value its user chose and must survive for its own insert.
+	 * Capturing one target consumes only its pending edit, leaving other pending targets untouched.
 	 */
 	@Test
 	fun capturingOneTargetKeepsOthersPending() {
