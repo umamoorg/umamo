@@ -185,9 +185,6 @@
 * Improvements
 	* Hold CTRL to enable snapping for rotation and grid placement.
 
-## Keyform Sheet
-* Copy and paste keys.(Needs the entire copy and paste system to back it first.)
-
 ## Pie Menu
 * Restore the cardinal(number pad) layout of the pie menu number and make it a user interface setting.  Sequential and Cardinal.
 
