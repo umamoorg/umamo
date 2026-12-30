@@ -362,6 +362,7 @@ class CommandDispatchTest {
 
 		assertTrue(session.model.value !== before, "the copies were made")
 		assertEquals(ActiveOperator(MeshOperatorKind.Grab, viewportArea), session.activeMeshOperator.value)
+		assertTrue(session.activeMeshOperatorPlacesNewVertices, "and the grab puts them in place")
 	}
 
 	/** Duplicate grabs nothing when no elements are copied; partial bone selection emits a notice. */

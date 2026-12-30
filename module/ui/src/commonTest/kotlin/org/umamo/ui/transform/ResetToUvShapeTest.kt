@@ -8,6 +8,7 @@ import org.umamo.edit.Selection
 import org.umamo.edit.SelectionTarget
 import org.umamo.edit.change.MeshChange
 import org.umamo.edit.mesh.commitMeshPositions
+import org.umamo.edit.mesh.duplicateSelectedElements
 import org.umamo.runtime.eval.withDefaultLattices
 import org.umamo.runtime.model.Deformer
 import org.umamo.runtime.model.DrawableId
@@ -97,7 +98,7 @@ class ResetToUvShapeTest {
 	/** Reshapes [id] in Edit mode's way, so that it is drawn at [world]. */
 	private fun EditorSession.reshape(id: DrawableId, world: FloatArray) {
 		val rest = assertNotNull(captureDrawableWorld(model.value, emptyMap(), id)).worldToRest(world)
-		commitMeshPositions(MeshChange.TransformVertices(mapOf(id to listOf(0, 1, 2, 3)), ElementEditKind.Grab), mapOf(id to rest))
+		commitMeshPositions(MeshChange.TransformVertices(mapOf(id to (0 until world.size / 2).toList()), ElementEditKind.Grab), mapOf(id to rest))
 		assertArrayNear(world, model.value.worldOf(id), tolerance, "probe sanity: the mesh was reshaped")
 	}
 
@@ -173,6 +174,62 @@ class ResetToUvShapeTest {
 
 			session.resetSelectedToDefaultForm()
 			assertArrayNear(sculpted, session.model.value.worldOf(id), tolerance, "$name: which a reset still goes back to")
+		}
+	}
+
+	/**
+	 * A copy placed elsewhere has the UVs of what it was copied from, and still neither moves nor pulls on the rest: a
+	 * whole face moved and turned, and a lone vertex, which has no shape of its own.
+	 */
+	@Test
+	fun aCopyPlacedElsewhereDoesNotStretchTheMesh() {
+		for ((name, model, id) in cases()) {
+			val laidOut = model.worldOf(id)
+
+			for (isFace in listOf(true, false)) {
+				val session = session(model, EditorMode.Edit, SelectionTarget.Drawable(id))
+				session.selectVertices(if (isFace) session.meshOf(id).indices.take(3).toSet() else setOf(3), listOf(id))
+				assertTrue(session.duplicateSelectedElements(), "probe sanity: $name was copied")
+				val copied = session.model.value.worldOf(id)
+				val turned = applyAffine(copied, rotationAboutAffine(copied[0], copied[1], 0.5f))
+				val placed = FloatArray(copied.size) { component -> if (component < laidOut.size) laidOut[component] else turned[component] + if (component % 2 == 0) 60f else -25f }
+				val copies = (laidOut.size / 2 until placed.size / 2).toSet()
+				val rest = assertNotNull(captureDrawableWorld(session.model.value, emptyMap(), id)).newVerticesToRest(placed, copies)
+				session.commitMeshPositions(MeshChange.TransformVertices(mapOf(id to copies.toList()), ElementEditKind.Grab), mapOf(id to rest))
+				val everyVertex = (0 until placed.size / 2).toSet()
+				session.selectVertices(everyVertex, listOf(id))
+				val steps = session.stepCount()
+
+				session.resetSelectedToUvShape()
+
+				assertEquals(steps, session.stepCount(), "$name, face $isFace: nothing was reshaped, so nothing moves")
+
+				session.reshape(id, FloatArray(placed.size) { component -> placed[component] + scramble[component % scramble.size] })
+				session.selectVertices(everyVertex, listOf(id))
+				session.resetSelectedToUvShape()
+
+				assertArrayNear(placed, session.model.value.worldOf(id), tolerance, "$name, face $isFace")
+				assertSame(session.meshOf(id).localPositions, session.meshOf(id).defaultPositions, "$name, face $isFace: one array again")
+			}
+		}
+	}
+
+	/** Each piece of a sculpted default form places its own layout. */
+	@Test
+	fun aCopyOfASculptedMeshIsPlacedByItsOwnDefaultForm() {
+		for ((name, model, id) in cases()) {
+			val laidOut = model.worldOf(id)
+			val session = session(model, EditorMode.Edit, SelectionTarget.Drawable(id))
+			session.selectVertices(setOf(0, 1, 2, 3), listOf(id))
+			assertTrue(session.duplicateSelectedElements(), "probe sanity: $name was copied")
+			val clean = laidOut + FloatArray(8) { component -> laidOut[component] + if (component % 2 == 0) 60f else -25f }
+			session.reshape(id, bend(laidOut) + bend(clean.copyOfRange(8, 16)))
+			session.setShownFormsAsDefault()
+			session.selectVertices((0 until 8).toSet(), listOf(id))
+
+			session.resetSelectedToUvShape()
+
+			assertArrayNear(clean, session.model.value.worldOf(id), tolerance, name)
 		}
 	}
 

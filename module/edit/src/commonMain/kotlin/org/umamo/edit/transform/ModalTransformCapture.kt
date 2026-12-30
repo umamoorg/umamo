@@ -92,17 +92,20 @@ class ModalCaptureEntry internal constructor(
 /**
  * Captured state for an in-flight modal transform, shared by Edit, Object, and UV gizmo overlays.
  *
- * @property List<ModalCaptureEntry> entries      The meshes the gesture can move: one per source with covered
- *                                                vertices, then one per bystander, each in source order, all with positions in one shared space.
- * @property Pair<Float, Float>      anchor       The point in the gesture's space that factors and angles measure
- *                                                against (and the shared-pivot modes turn about); the HUD's pivot marker draws here.
- * @property MeshOperatorKind        operatorKind The operator that latched, frozen so the commit names the
- *                                                operation that actually ran rather than re-reading a latch that may already have cleared.
+ * @property List<ModalCaptureEntry> entries           The meshes the gesture can move: one per source with covered
+ *                                                     vertices, then one per bystander, each in source order, all with positions in one shared space.
+ * @property Pair<Float, Float>      anchor            The point in the gesture's space that factors and angles measure
+ *                                                     against (and the shared-pivot modes turn about); the HUD's pivot marker draws here.
+ * @property MeshOperatorKind        operatorKind      The operator that latched, frozen so the commit names the
+ *                                                     operation that actually ran rather than re-reading a latch that may already have cleared.
+ * @property Boolean                 placesNewVertices True when the covered vertices were just made and the gesture puts
+ *                                                     them in place, so their default form goes with them.
  */
 class ModalTransformCapture internal constructor(
 	val entries: List<ModalCaptureEntry>,
 	val anchor: Pair<Float, Float>,
 	val operatorKind: MeshOperatorKind,
+	val placesNewVertices: Boolean = false,
 ) {
 	/** The Rotate gesture's angle accumulator (unwrapped per-move increments; see RotationAngleTracker). */
 	val rotationTracker = RotationAngleTracker()
@@ -270,6 +273,7 @@ private fun ownOriginOf(source: ModalCaptureSource): Pair<Float, Float> =
  *                                                       null to fall back to the median.
  * @param Pair<Float, Float>?      cursorAnchor          The Cursor anchor the caller resolved, (x, y) in the sources' space, or null to
  *                                                       fall back to the median.
+ * @param Boolean                  placesNewVertices     True when the covered vertices were just made (frozen onto the capture).
  * @return ModalTransformCapture? The capture, or null when no source had covered vertices (no gesture runs).
  */
 fun buildModalTransformCapture(
@@ -279,6 +283,7 @@ fun buildModalTransformCapture(
 	operatorKind: MeshOperatorKind,
 	activeAnchor: Pair<Float, Float>?,
 	cursorAnchor: Pair<Float, Float>?,
+	placesNewVertices: Boolean = false,
 ): ModalTransformCapture? {
 	val pivots = resolvePivotGroups(sources, pivotMode, individualOriginScope, activeAnchor, cursorAnchor) ?: return null
 	val (moving, bystanders) = sources.partition { source -> source.coveredIndices.isNotEmpty() }
@@ -288,5 +293,5 @@ fun buildModalTransformCapture(
 		}
 	val bystanderEntries = bystanders.map { bystander -> ModalCaptureEntry(bystander.owner, bystander.positions, emptySet(), bystander.topology, emptyList()) }
 
-	return ModalTransformCapture(selectedEntries + bystanderEntries, pivots.anchor, operatorKind)
+	return ModalTransformCapture(selectedEntries + bystanderEntries, pivots.anchor, operatorKind, placesNewVertices)
 }

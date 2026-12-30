@@ -174,6 +174,7 @@ internal class EditModalTransform(
 				operatorKind = kind,
 				activeAnchor = activeAnchor,
 				cursorAnchor = cursorAnchor,
+				placesNewVertices = session.activeMeshOperatorPlacesNewVertices,
 			)
 
 		if (transform == null) {

@@ -52,14 +52,16 @@ import org.umamo.runtime.model.valuesFor
  * made (the UI thread reassigns the capture's own on a radius or falloff change), and the frozen geometry
  * a mesh's inverse runs through.
  *
- * @property ElementOwner                    owner        The drawable or the warp.
- * @property FloatArray                      positions    The frozen world positions the operator transforms (never mutated).
- * @property List<TransformPivotGroup>       groups       The pivot groups its covered vertices turn about.
- * @property Map<Int, ProportionalInfluence> influence    The proportional halo; empty when off.
- * @property Set<Int>                        movedIndices Every vertex the drive moves.
- * @property OwnerWorldGeometry              geometry     The frozen geometry: a mesh's, which the world shape inverts through, or a
- *                                                        lattice's.
- * @property Boolean                         isWhole      True for a drawable moved as an object, whose default form goes with it.
+ * @property ElementOwner                    owner            The drawable or the warp.
+ * @property FloatArray                      positions        The frozen world positions the operator transforms (never mutated).
+ * @property List<TransformPivotGroup>       groups           The pivot groups its covered vertices turn about.
+ * @property Map<Int, ProportionalInfluence> influence        The proportional halo; empty when off.
+ * @property Set<Int>                        movedIndices     Every vertex the drive moves.
+ * @property OwnerWorldGeometry              geometry         The frozen geometry: a mesh's, which the world shape inverts through, or a
+ *                                                            lattice's.
+ * @property Boolean                         isWhole          True for a drawable moved as an object, whose default form goes with it.
+ * @property Boolean                         movesNewVertices True when the moved vertices were just made and the drive puts them in
+ *                                                            place, so their default form goes with them.
  */
 internal class MeshDriveJob(
 	val owner: ElementOwner,
@@ -69,6 +71,7 @@ internal class MeshDriveJob(
 	val movedIndices: Set<Int>,
 	val geometry: OwnerWorldGeometry,
 	val isWhole: Boolean = false,
+	val movesNewVertices: Boolean = false,
 ) {
 	/** The drawable a mesh job moves, or null for a lattice. */
 	val drawableId: DrawableId? get() = owner.drawableId
@@ -275,7 +278,7 @@ internal fun meshDriveJobs(
 		val influence = if (wholeMeshes) emptyMap() else entry.influence
 		val moved = if (wholeMeshes) entry.coveredIndices else entry.movedIndices
 
-		if (moved.isEmpty()) null else MeshDriveJob(entry.owner, entry.positions, entry.groups, influence, moved, geometry, wholeMeshes)
+		if (moved.isEmpty()) null else MeshDriveJob(entry.owner, entry.positions, entry.groups, influence, moved, geometry, wholeMeshes, transform.placesNewVertices)
 	}
 
 /**
@@ -303,7 +306,7 @@ internal fun meshJobOutcome(job: MeshDriveJob, request: MeshDriveRequest): MeshJ
 			return MeshJobOutcome.Rest(job.geometry.drawableId, job.geometry.movedObjectToRest(moved, transform), moved)
 		}
 
-		val lattice = job.geometry as? LatticeWorldGeometry ?: return job.geometry.outcomeOf(transform(job.positions), job.movedIndices)
+		val lattice = job.geometry as? LatticeWorldGeometry ?: return job.geometry.outcomeOf(transform(job.positions), job.movedIndices, movedAreNew = job.movesNewVertices)
 		val original = PointsInDepth(job.positions, lattice.depth.valuesFor(job.positions.size / 2))
 		val moved = applyOperatorInDepth(request.operator, original, job.groups, request.parameters, job.influence)
 
@@ -315,7 +318,7 @@ internal fun meshJobOutcome(job: MeshDriveJob, request: MeshDriveRequest): MeshJ
 	val slidWorld = slideVertexByFactor(job.positions, slide.activeVertex, slide.landing.neighborIndex, slide.landing.factor)
 	val slidDepth = (job.geometry as? LatticeWorldGeometry)?.let { lattice -> slideDepthByFactor(lattice.depth, slide.activeVertex, slide.landing.neighborIndex, slide.landing.factor) }
 
-	return job.geometry.outcomeOf(slidWorld, job.movedIndices, slidDepth)
+	return job.geometry.outcomeOf(slidWorld, job.movedIndices, slidDepth, job.movesNewVertices)
 }
 
 /**
@@ -327,17 +330,30 @@ internal fun meshJobOutcome(job: MeshDriveJob, request: MeshDriveRequest): MeshJ
  * @param Set<Int>      moved            The vertices that moved.
  * @param LatticeDepth? transformedDepth A lattice's moved depth, or null when the edit leaves the captured depth as it
  *                                       was; a mesh has none.
+ * @param Boolean       movedAreNew      True when the moved vertices of a mesh were just made, so their default form goes
+ *                                       with them.
  * @return MeshJobOutcome The outcome.
  */
 internal fun OwnerWorldGeometry.outcomeOf(
 	transformedWorld: FloatArray,
 	moved: Set<Int>,
 	transformedDepth: LatticeDepth? = null,
+	movedAreNew: Boolean = false,
 ): MeshJobOutcome =
 	when (this) {
-		is DrawableWorldGeometry -> MeshJobOutcome.Rest(drawableId, worldToRest(transformedWorld, moved), transformedWorld)
-		is LatticeWorldGeometry -> MeshJobOutcome.Lattice(deformerId, transformedWorld, transformedDepth ?: depth)
-		is BoneWorldGeometry -> MeshJobOutcome.Bone(boneId, transformedWorld)
+		is DrawableWorldGeometry -> {
+			val rest = if (movedAreNew) newVerticesToRest(transformedWorld, moved) else worldToRest(transformedWorld, moved)
+
+			MeshJobOutcome.Rest(drawableId, rest, transformedWorld)
+		}
+
+		is LatticeWorldGeometry -> {
+			MeshJobOutcome.Lattice(deformerId, transformedWorld, transformedDepth ?: depth)
+		}
+
+		is BoneWorldGeometry -> {
+			MeshJobOutcome.Bone(boneId, transformedWorld)
+		}
 	}
 
 /**

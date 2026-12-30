@@ -54,10 +54,11 @@ internal fun topologyCommands(
 				// worse than leaving the copies where they landed for an explicit one.  Both modes read the
 				// same rule from viewportArea(), which is null off a viewport.
 				if (editorSession.mode.value == EditorMode.Edit) {
-					// Only auto-grab when duplicates were created; suppress proportional editing so originals stay put.
+					// Only auto-grab when duplicates were created.  The grab places the copies, so the originals stay put
+					// under proportional editing and Reset to Default keeps the copies where they land.
 					if (editorSession.duplicateSelectedElements()) {
 						routing.viewportArea()?.let { areaId ->
-							editorSession.beginMeshOperator(MeshOperatorKind.Grab, areaId, suppressProportional = true)
+							editorSession.beginMeshOperator(MeshOperatorKind.Grab, areaId, placesNewVertices = true)
 						}
 					}
 				} else if (editorSession.duplicateSelectedObjects().isNotEmpty() && transformableTargets(editorSession.selection.value, editorSession.model.value) != null) {

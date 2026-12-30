@@ -140,8 +140,8 @@ internal fun EditorSession.resetSelectedToDefaultForm() {
 }
 
 /**
- * Puts the selected vertices back in the shape of their UVs as one undo step, each mesh's layout placed where it fits
- * its default form best ([DrawableWorldGeometry.uvShapeWorld]).  A near-cursor notice answers when nothing is selected or
+ * Puts the selected vertices back in the shape of their UVs as one undo step, the layout of each connected piece placed
+ * where it fits its default form best ([DrawableWorldGeometry.uvShapeWorld]).  A near-cursor notice answers when nothing is selected or
  * every selected vertex is there already, and counts the meshes whose UVs have no shape.  It does nothing outside Edit
  * mode, over anything but meshes, or while a modal operator is running.
  */
@@ -155,7 +155,7 @@ internal fun EditorSession.resetSelectedToUvShape() {
 	var shapelessCount = 0
 	val landed =
 		resetMeshes(covered, ElementEditKind.ResetToUvShape) { geometry, indices ->
-			val uvShape = current.meshOf(geometry.drawableId)?.let { mesh -> geometry.uvShapeWorld(mesh.uvs) }
+			val uvShape = current.meshOf(geometry.drawableId)?.let { mesh -> geometry.uvShapeWorld(mesh) }
 
 			if (uvShape == null) {
 				shapelessCount++

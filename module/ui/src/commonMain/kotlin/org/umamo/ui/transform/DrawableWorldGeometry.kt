@@ -1,5 +1,7 @@
 package org.umamo.ui.transform
 
+import org.umamo.edit.ElementTopology
+import org.umamo.edit.MeshTopology
 import org.umamo.edit.Pose
 import org.umamo.edit.mesh.MeshRestPositions
 import org.umamo.edit.mesh.isSameShape
@@ -7,6 +9,7 @@ import org.umamo.render.eval.DrawableSpaceResolver
 import org.umamo.render.eval.ParentSpaceMapping
 import org.umamo.runtime.model.DeformerFormOverrides
 import org.umamo.runtime.model.DrawableId
+import org.umamo.runtime.model.DrawableMesh
 import org.umamo.runtime.model.ElementOwner
 import org.umamo.runtime.model.PuppetModel
 import org.umamo.runtime.model.applyAffine
@@ -130,13 +133,40 @@ internal class DrawableWorldGeometry(
 	}
 
 	/**
-	 * The mesh's UV layout in world space, placed where it fits the default form best.  A mesh laid over its art and
-	 * since only moved, turned, or scaled gets the shape it was laid out in.
+	 * The mesh's UV layout in world space, each connected piece placed where it fits its default form best.  A mesh laid
+	 * over its art and since only moved, turned, or scaled gets the shape it was laid out in.
 	 *
-	 * @param FloatArray uvs The mesh's texture coordinates.
-	 * @return FloatArray? Where the layout puts every vertex, or null for UVs on one line, which have no shape.
+	 * @param DrawableMesh mesh The captured drawable's mesh.
+	 * @return FloatArray? Where the layout puts every vertex, or null when no piece's UVs have a shape, as on one line.
 	 */
-	fun uvShapeWorld(uvs: FloatArray): FloatArray? = fitAffine(uvs, defaultWorld())?.let { placement -> applyAffine(uvs, placement) }
+	fun uvShapeWorld(mesh: DrawableMesh): FloatArray? {
+		val default = defaultWorld()
+
+		if (mesh.uvs.size != default.size) {
+			return null
+		}
+
+		// A piece with no shape of its own, such as a lone vertex, stays at its default form.
+		val shape = default.copyOf()
+		var hasShape = false
+
+		// A duplicated piece has the UVs of the piece it was copied from, so one fit over both would stretch each
+		// towards the other.
+		for (piece in MeshTopology.selectionIslands(ElementTopology.ofMesh(mesh).adjacency, allIndices)) {
+			val vertices = piece.toIntArray()
+			val uvs = FloatArray(vertices.size * 2) { component -> mesh.uvs[vertices[component / 2] * 2 + component % 2] }
+			val target = FloatArray(vertices.size * 2) { component -> default[vertices[component / 2] * 2 + component % 2] }
+			val placement = fitAffine(uvs, target) ?: continue
+			val placed = applyAffine(uvs, placement)
+			hasShape = true
+
+			for ((pieceIndex, vertexIndex) in vertices.withIndex()) {
+				placed.copyInto(shape, vertexIndex * 2, pieceIndex * 2, pieceIndex * 2 + 2)
+			}
+		}
+
+		return if (hasShape) shape else null
+	}
 
 	/**
 	 * The rest arrays with [indices] at the places [uvShape] gives them.  Where the layout is the default form, they go

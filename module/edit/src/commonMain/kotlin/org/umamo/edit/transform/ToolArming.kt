@@ -26,10 +26,12 @@ import org.umamo.runtime.eval.poseValueLookup
  *
  * @param MeshOperatorKind kind                 The operator to begin.
  * @param String           areaId               The initiating viewport's area id (only its overlay drives the gesture).
- * @param Boolean          suppressProportional True to ignore proportional editing for this gesture (used by
- *                                              duplicate / rip auto-grabs; treated like Vertex Slide at every proportional gate).
+ * @param Boolean          suppressProportional True to ignore proportional editing for this gesture (used by the
+ *                                              rip auto-grab; treated like Vertex Slide at every proportional gate).
+ * @param Boolean          placesNewVertices    True when the selected vertices were just made and this gesture puts them
+ *                                              in place (the duplicate auto-grab): their default form goes with them, and proportional editing is ignored.
  */
-fun EditorSession.beginMeshOperator(kind: MeshOperatorKind, areaId: String, suppressProportional: Boolean = false) {
+fun EditorSession.beginMeshOperator(kind: MeshOperatorKind, areaId: String, suppressProportional: Boolean = false, placesNewVertices: Boolean = false) {
 	if (!mode.value.editsElements) {
 		return
 	}
@@ -54,7 +56,13 @@ fun EditorSession.beginMeshOperator(kind: MeshOperatorKind, areaId: String, supp
 		return
 	}
 
-	latches.latchMeshOperator(kind, areaId, suppressProportional || selection.editsBones, rotatesInDepth = mode.value == EditorMode.Pose)
+	latches.latchMeshOperator(
+		kind,
+		areaId,
+		suppressProportional || selection.editsBones,
+		rotatesInDepth = mode.value == EditorMode.Pose,
+		placesNewVertices = placesNewVertices,
+	)
 }
 
 /**

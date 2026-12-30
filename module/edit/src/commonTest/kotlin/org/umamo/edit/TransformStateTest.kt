@@ -352,6 +352,35 @@ class TransformStateTest {
 		assertTrue(!session.activeMeshOperatorSuppressesProportional, "a plain latch is never suppressed")
 	}
 
+	/**
+	 * A latch that places new vertices takes no proportional weights, hands the placing to an operator that takes over,
+	 * and is over once a step is recorded or the operator ends.
+	 */
+	@Test
+	fun aLatchPlacingNewVerticesLastsUntilTheyArePlaced() {
+		val session = meshedSession()
+		session.setMode(EditorMode.Edit)
+		session.setMeshSelection(MeshSelectionOps.add(session.meshSelection.value, DrawableId("d"), MeshElement.Vertex(0)))
+
+		session.beginMeshOperator(MeshOperatorKind.Grab, "area-test", placesNewVertices = true)
+		assertTrue(session.activeMeshOperatorPlacesNewVertices)
+		assertFalse(session.meshOperatorTakesProportional(MeshOperatorKind.Grab), "nothing but the new vertices moves")
+
+		session.beginMeshOperator(MeshOperatorKind.Rotate, "area-test")
+		assertTrue(session.activeMeshOperatorPlacesNewVertices, "the Rotate goes on placing them")
+		assertFalse(session.meshOperatorTakesProportional(MeshOperatorKind.Rotate))
+
+		session.setMeshSelection(MeshSelectionOps.add(session.meshSelection.value, DrawableId("d"), MeshElement.Vertex(1)))
+		assertFalse(session.activeMeshOperatorPlacesNewVertices, "a recorded step ends it, even one that only selects more")
+
+		session.beginMeshOperator(MeshOperatorKind.Grab, "area-test", placesNewVertices = true)
+		session.clearMeshOperator()
+		assertFalse(session.activeMeshOperatorPlacesNewVertices, "and so does the operator's end")
+		session.beginMeshOperator(MeshOperatorKind.Grab, "area-test")
+		assertFalse(session.activeMeshOperatorPlacesNewVertices, "a plain latch places nothing")
+		assertTrue(session.meshOperatorTakesProportional(MeshOperatorKind.Grab))
+	}
+
 	/** Every mesh operator takes proportional weights but Vertex Slide and a suppressed latch. */
 	@Test
 	fun meshOperatorsTakeProportionalWeightsButASlideOrASuppressedLatch() {

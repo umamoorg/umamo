@@ -13,6 +13,7 @@ import org.umamo.edit.MeshElement
 import org.umamo.edit.MeshOperatorKind
 import org.umamo.edit.MeshSelectMode
 import org.umamo.edit.MeshSelectionOps
+import org.umamo.edit.OperatorParameter
 import org.umamo.edit.PROPORTIONAL_RADIUS_STEP_FACTOR
 import org.umamo.edit.ProportionalEditState
 import org.umamo.edit.ProportionalFalloff
@@ -20,13 +21,17 @@ import org.umamo.edit.change.MeshChange
 import org.umamo.edit.floatValue
 import org.umamo.edit.mesh.MeshRestPositions
 import org.umamo.edit.mesh.commitMeshPositions
+import org.umamo.edit.mesh.duplicateSelectedElements
+import org.umamo.edit.selectAllMeshElements
 import org.umamo.edit.setMeshSelectMode
 import org.umamo.edit.transform.TransformParameterKeys
 import org.umamo.edit.transform.beginMeshOperator
+import org.umamo.edit.withParameter
 import org.umamo.runtime.model.DrawableId
 import org.umamo.runtime.model.PuppetModel
 import org.umamo.runtime.model.meshOf
 import org.umamo.ui.transform.ElementEditStage
+import org.umamo.ui.transform.resetSelectedToDefaultForm
 import kotlin.math.abs
 import kotlin.math.sqrt
 import kotlin.test.Test
@@ -35,6 +40,7 @@ import kotlin.test.assertFalse
 import kotlin.test.assertNotEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
+import kotlin.test.assertSame
 import kotlin.test.assertTrue
 
 /** Pins [EditModalTransform] latching, preview driving, commit registration, wheel radius adjustment, and proportional-edit updates. */
@@ -64,9 +70,10 @@ class EditModalTransformTest {
 	 * @param MeshOperatorKind kind                 The operator.
 	 * @param Offset           pointer              Where the pointer rests at the latch.
 	 * @param Boolean          suppressProportional True for a latch that takes no weights.
+	 * @param Boolean          placesNewVertices    True for a latch that places vertices just made.
 	 */
-	private fun Rig.latch(kind: MeshOperatorKind, pointer: Offset = gestureStart, suppressProportional: Boolean = false) {
-		session.beginMeshOperator(kind, LEFT_AREA_ID, suppressProportional)
+	private fun Rig.latch(kind: MeshOperatorKind, pointer: Offset = gestureStart, suppressProportional: Boolean = false, placesNewVertices: Boolean = false) {
+		session.beginMeshOperator(kind, LEFT_AREA_ID, suppressProportional, placesNewVertices)
 		assertEquals(kind, session.activeMeshOperator.value?.kind, "the session latched the operator")
 		transform.gesture.lastPointer = pointer
 		transform.begin(kind, geometriesOf(session), session.meshSelection.value, ElementEditStage.Rest)
@@ -165,6 +172,102 @@ class EditModalTransformTest {
 		val record = assertNotNull(rig.session.adjustableOperation.value)
 		assertEquals(0.5f, record.parameters.floatValue(TransformParameterKeys.SLIDE_FACTOR, -1f), 1e-4f)
 		assertEquals(0f, assertNotNull(rig.session.model.value.meshOf(RIG_QUAD)).defaultPositions[0], "the shape the mesh goes back to is left alone")
+	}
+
+	/**
+	 * An Edit-mode rig over the quad with the vertices of its first face just duplicated.
+	 *
+	 * @param FloatArray? default The quad's default form, or null for a quad nobody reshaped.
+	 * @return Rig The rig, the copies 4, 5, and 6 selected.
+	 */
+	private fun duplicatedRig(default: FloatArray?): Rig {
+		val model = gizmoRigModel()
+		val reshaped =
+			model.copy(
+				drawables =
+					model.drawables.map { drawable ->
+						if (drawable.id == RIG_QUAD && default != null) {
+							drawable.copy(mesh = drawable.mesh!!.let { mesh -> mesh.withPositions(mesh.positions, mesh.localPositions, default) })
+						} else {
+							drawable
+						}
+					},
+			)
+		val rig = rigOver(gizmoEditSession(elements = listOf(MeshElement.Vertex(0), MeshElement.Vertex(1), MeshElement.Vertex(2)), model = reshaped))
+		assertTrue(rig.session.duplicateSelectedElements(), "the face was copied")
+
+		return rig
+	}
+
+	private fun Rig.defaultFormOf(drawableId: DrawableId): List<Float> = assertNotNull(session.model.value.meshOf(drawableId)).defaultPositions.toList()
+
+	/**
+	 * The Grab a Duplicate starts puts the copies in place, so Reset to Default leaves them there, or on a reshaped mesh
+	 * gives them their source's default form there.  The originals keep theirs, and the strip's rerun places both alike.
+	 */
+	@Test
+	fun theGrabAfterADuplicateTakesTheCopiesDefaultFormAlong() {
+		val quad = listOf(0f, 0f, 20f, 0f, 20f, 20f, 0f, 20f)
+		val sculpted = listOf(1f, 2f, 23f, 1f, 22f, 24f, -3f, 21f)
+
+		for (default in listOf(null, sculpted)) {
+			val original = default ?: quad
+			val rig = duplicatedRig(default?.toFloatArray())
+			rig.latch(MeshOperatorKind.Grab, placesNewVertices = true)
+			assertTrue(rig.driveTo(Offset(240f, 150f)))
+			rig.transform.confirm()
+
+			assertEquals(original + original.take(6).mapIndexed { component, value -> if (component % 2 == 0) value + 10f else value }, rig.defaultFormOf(RIG_QUAD))
+
+			val record = assertNotNull(rig.session.adjustableOperation.value)
+			rig.session.adjustLastOperation(record.parameters.withParameter(TransformParameterKeys.MOVE_X, OperatorParameter.FloatParameter(TransformParameterKeys.MOVE_X, TransformParameterKeys.MOVE_X, 25f, -100f, 100f)))
+
+			val placed = original + original.take(6).mapIndexed { component, value -> if (component % 2 == 0) value + 25f else value }
+			assertEquals(placed, rig.defaultFormOf(RIG_QUAD), "the strip's rerun")
+
+			rig.session.selectAllMeshElements()
+			rig.session.resetSelectedToDefaultForm()
+			assertEquals(placed, rigPositionsOf(rig.session, RIG_QUAD), "where a reset puts every vertex")
+
+			val mesh = assertNotNull(rig.session.model.value.meshOf(RIG_QUAD))
+			assertSame(mesh.localPositions, mesh.defaultPositions, "a mesh at its default form is one array")
+		}
+	}
+
+	/** Rotate pressed during a Duplicate's Grab places the copies in its stead, still without proportional weights. */
+	@Test
+	fun aRotateTakingOverADuplicatesGrabPlacesTheCopiesToo() {
+		val rig = duplicatedRig(default = null)
+		rig.session.setProportionalEdit(ProportionalEditState(ProportionalFalloff.Linear, 100f))
+		rig.latch(MeshOperatorKind.Grab, placesNewVertices = true)
+		rig.driveTo(Offset(240f, 150f))
+
+		rig.latch(MeshOperatorKind.Rotate)
+		rig.driveTo(Offset(200f, 190f))
+		rig.driveTo(Offset(160f, 150f))
+		rig.transform.confirm()
+
+		val positions = rigPositionsOf(rig.session, RIG_QUAD)
+		assertEquals(listOf(0f, 0f, 20f, 0f, 20f, 20f, 0f, 20f), positions.take(8), "the originals stay")
+		assertNotEquals(positions.take(6), positions.drop(8), "the copies turned")
+		assertEquals(positions, rig.defaultFormOf(RIG_QUAD))
+	}
+
+	/** Once placed, the copies are vertices like any other: a later Grab reshapes them and leaves their default form. */
+	@Test
+	fun aLaterGrabOfTheCopiesLeavesTheirDefaultForm() {
+		val rig = duplicatedRig(default = null)
+		rig.latch(MeshOperatorKind.Grab, placesNewVertices = true)
+		rig.driveTo(Offset(240f, 150f))
+		rig.transform.confirm()
+		val placed = rig.defaultFormOf(RIG_QUAD)
+
+		rig.latch(MeshOperatorKind.Grab)
+		rig.driveTo(Offset(240f, 150f))
+		rig.transform.confirm()
+
+		assertEquals(20f, rigPositionsOf(rig.session, RIG_QUAD)[8], "the copy moved again")
+		assertEquals(placed, rig.defaultFormOf(RIG_QUAD))
 	}
 
 	/** The wheel grows the radius one step and re-drives the preview at once. */
