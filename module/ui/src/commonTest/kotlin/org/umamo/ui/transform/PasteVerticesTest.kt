@@ -273,6 +273,30 @@ class PasteVerticesTest {
 		assertPlaces(copy.world, session.model.value.worldOf(SkinTestRig.strip).copyOfRange(6, 12), "the pasted vertices", within = 0.05f)
 	}
 
+	/** Replace, chosen for another mesh, does not carry over to the mesh a copy was taken from, renumbered or not. */
+	@Test
+	fun theirOwnMeshIsKeptAfterAMergeWithReplaceChosenLast() {
+		val session = editing(SkinTestRig.model().let { model -> model.copy(rootChildren = model.drawables.map { drawable -> OrgChild.Drawable(drawable.id) }) }, SkinTestRig.strip, listOf(1, 2, 3))
+		val copy = assertNotNull(session.copySelectedVertices())
+		session.pasteVertices(copy, fromAnotherDocument = true, areaId = area)
+		session.setExistingMesh(ExistingMesh.Replace)
+		assertEquals(3, assertNotNull(session.model.value.meshOf(SkinTestRig.strip)).vertexCount, "probe: the copy has a face, and took the mesh's place")
+		session.undo()
+
+		val owner = ElementOwner.Drawable(SkinTestRig.strip)
+		session.setMeshSelection(session.meshSelection.value.copy(elementsByOwner = mapOf(owner to setOf<MeshElement>(MeshElement.Vertex(0), MeshElement.Vertex(1)))))
+		session.mergeSelectedVertices(MergeTarget.AtLast, joinRestsOf = session.activeMeshGroupRests())
+		val merged = assertNotNull(session.model.value.meshOf(SkinTestRig.strip))
+		assertEquals(3, merged.vertexCount, "probe: two are one")
+
+		session.pasteVertices(copy, fromAnotherDocument = false, areaId = area)
+
+		val mesh = assertNotNull(session.model.value.meshOf(SkinTestRig.strip))
+		assertEquals(6, mesh.vertexCount)
+		assertEquals(merged.indices.toList(), mesh.indices.take(merged.indices.size), "its faces are still there")
+		assertNull(session.adjustableOperation.value, "and nothing offers to replace them")
+	}
+
 	private val area = "area"
 
 	/** Updates the last paste's [ExistingMesh] option. */

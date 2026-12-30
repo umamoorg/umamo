@@ -146,6 +146,7 @@ fun noticeText(messageKey: String, arguments: List<String> = emptyList()): Strin
 		"notice.clipboard.noFacesToPasteOnto" -> stringResource(Res.string.notice_clipboard_no_faces_to_paste_onto)
 		"notice.clipboard.verticesNotDrawn" -> stringResource(Res.string.notice_clipboard_vertices_not_drawn)
 		"notice.clipboard.unreadableCopy" -> stringResource(Res.string.notice_clipboard_unreadable_copy)
+		"notice.clipboard.failed" -> stringResource(Res.string.notice_clipboard_failed)
 		"notice.clipboard.superseded" -> stringResource(Res.string.notice_clipboard_superseded)
 		"notice.clipboard.bakedAtlas" -> stringResource(Res.string.notice_clipboard_baked_atlas)
 		"notice.clipboard.pageArt" -> stringResource(Res.string.notice_clipboard_page_art)

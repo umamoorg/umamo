@@ -44,6 +44,7 @@ import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertIs
+import kotlin.test.assertNotEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertNotSame
 import kotlin.test.assertNull
@@ -456,6 +457,35 @@ class ClipboardSharingTest {
 			assertEquals(listOf("clipboard-${newest.index.id}.uma"), documentsInCache().map { path -> path.name })
 			here.lookForNewerCopy()
 			assertEquals(listOf("leg"), namesIn(here.pasted()))
+		}
+
+	/** A copy that waited for the one before it leaves alone what another editor has copied meanwhile. */
+	@Test
+	fun aCopyThatWaitedDoesNotDeleteTheNewerOneOfAnotherEditor() =
+		runTest {
+			val here = editor()
+			val slow = SlowArt()
+			here.hold(copyOf("arm", pixels = slow.rasters))
+
+			while (!slow.started) {
+				yield()
+			}
+
+			val first = assertIs<FoundCopy.Readable>(filesOver().newest())
+			here.hold(copyOf("leg"))
+			repeat(20) { yield() }
+			assertNotEquals(first.key, assertNotNull(filesOver().newest()).key, "probe: the second is announced before the other editor copies")
+
+			editor().copy(copyOf("arm", "leg"))
+			val newest = assertIs<FoundCopy.Readable>(filesOver().newest())
+			val document = listOf("clipboard-${newest.index.id}.uma")
+			assertTrue(documentsInCache().map { path -> path.name }.containsAll(document), "probe: and is written before the second goes on")
+			slow.ends = true
+			here.awaitWrite()
+
+			assertEquals(document, documentsInCache().map { path -> path.name })
+			here.lookForNewerCopy()
+			assertEquals(listOf("arm", "leg"), namesIn(here.pasted()))
 		}
 
 	@Test

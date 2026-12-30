@@ -17,11 +17,13 @@ import org.umamo.edit.clipboard.vertexPasteParameters
 import org.umamo.format.cmo3.Cmo3
 import org.umamo.format.cmo3.caff.CaffArchive
 import org.umamo.format.cmo3.caff.CaffCodec
+import org.umamo.format.cmo3.model.custom.CModelSource
 import org.umamo.interop.DrawableField
 import org.umamo.interop.EntityDiff
 import org.umamo.interop.ExportEntityCategory
 import org.umamo.interop.ExportNotice
 import org.umamo.interop.ExportNoticeReason
+import org.umamo.interop.cmo3.import.cmo3AtlasIngest
 import org.umamo.interop.diffPuppetModels
 import org.umamo.runtime.model.ChannelGrids
 import org.umamo.runtime.model.Deformer
@@ -57,12 +59,13 @@ import kotlin.test.assertTrue
 /**
  * End-to-end gate pasting objects, art, and vertices across documents and exporting to CMO3.
  *
- * Writes exported files to `build/pasted-art` for shape-gate and official-editor inspection.  Skips without `cmo3.sample`.
+ * Writes exported files to `build/pasted-art` for shape-gate and official-editor inspection.  Skips without `cmo3.sample` or `cmo3.probe`.
  */
 class PastedArtCmo3ExportGateTest {
 	@get:Rule
 	val temporaryFolder = TemporaryFolder()
 
+	private val probes: List<File> = System.getProperty("cmo3.probe")?.split(',').orEmpty().map(::File).filter { file -> file.isFile }
 	private val sample: File? = System.getProperty("cmo3.sample")?.let(::File)?.takeIf { it.isFile }
 
 	/** Warp deformer copy paired with its descendant drawables. */
@@ -149,6 +152,40 @@ class PastedArtCmo3ExportGateTest {
 				val reopened = exportedAndReopened(file, "PastedWhole")
 				meshes.forEach { drawableId -> assertSameArt(puppet, drawableId, document, reopened.puppet, drawableId, reopened) }
 				assertDrawnAlike(after, reopened.puppet, meshes)
+			}
+		}
+
+	/** Pastes copies of its own drawables into each corpus file whose art was never packed, which packs all of it. */
+	@Test
+	fun artPastedIntoANeverPackedFileExportsAndReopens() =
+		runBlocking {
+			val neverPacked = probes.filter { file -> (Cmo3.read(file).root as? CModelSource)?.let { root -> cmo3AtlasIngest(root).atlas }?.let { atlas -> atlas.tiles.isNotEmpty() && !atlas.storedUvsAddressPages } == true }
+
+			if (neverPacked.isEmpty()) {
+				skipTest("no cmo3.probe file has art that was never packed")
+			}
+
+			for (file in neverPacked) {
+				val document = opened(file.readBytes(), file.name, file.path)
+				val puppet = elsewhere(document.puppet)
+				val tiled = puppet.drawables.filter { drawable -> drawable.mesh != null && drawable.atlasTileId != null }
+				val originals = tiled.map { drawable -> drawable.id }
+				println("[pasted-art] ${file.name}: ${originals.size} drawable(s) that sample their own layers")
+
+				OpenDocumentWindow(document, this, temporaryFolder.root).whileOpen {
+					val copies = pasted(assertNotNull(puppet.objectCopyOf(originals.map { drawableId -> SelectionTarget.Drawable(drawableId) })), document)
+					val after = session.model.value
+					assertTrue(after.atlas.storedUvsAddressPages && after.atlas.tiles.all { tile -> tile.placement != null }, "probe: all of it is packed")
+
+					// The export says which drawables of the file have new texture coordinates, as it does after any repack.
+					val reopened = exportedAndReopened(file, "NeverPacked") { notice -> notice is ExportNotice.WeldDivergence && notice.drawableNames.toSet() == tiled.map { drawable -> drawable.name }.toSet() }
+
+					for ((original, copy) in originals.map { drawableId -> drawableId to copies.drawable(drawableId) }) {
+						assertSameArt(document.puppet, original, document, reopened.puppet, original, reopened)
+						assertSameArt(document.puppet, original, document, reopened.puppet, copy, reopened)
+						assertTrue(worstDrift(worldsAt(after, emptyMap(), listOf(original, copy)), worldsAt(reopened.puppet, emptyMap(), listOf(original, copy))) <= 1e-2f)
+					}
+				}
 			}
 		}
 

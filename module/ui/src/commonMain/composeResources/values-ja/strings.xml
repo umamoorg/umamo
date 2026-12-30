@@ -1056,6 +1056,7 @@
 	<string name="notice_clipboard_pasted_vertices_glue_off_faces">%1$d 個の頂点を貼り付けました。グルーのある頂点 %2$d 個が、どの面にも含まれなくなりました。詳細はログに記録されています。</string>
 	<string name="notice_clipboard_no_faces_to_paste_onto">貼り付けを中止しました。このメッシュには、貼り付け先にできる大きさの面がありません。</string>
 	<string name="notice_clipboard_vertices_not_drawn">このドローアブルはデフォルトのポーズで描画されないため、頂点のコピーと貼り付けはできません。</string>
+	<string name="notice_clipboard_failed">貼り付けを中止しました。コピーしたアートをパックできませんでした。詳細はログに記録されています。</string>
 	<string name="notice_clipboard_superseded">貼り付けを中止しました。貼り付けの準備中に、人形が編集されていました。</string>
 	<string name="notice_clipboard_baked_atlas">貼り付けを中止しました。コピーしたアートはすでにアトラスになく、パックし直すと、この人形のアトラスページ上にしかないアートが失われます。</string>
 	<string name="notice_clipboard_page_art">貼り付けを中止しました。MOC3 から作成された人形のアートはコピーできません。その人形を CMO3 としてエクスポートし、その CMO3 をインポートしてから、コピーし直してください。</string>

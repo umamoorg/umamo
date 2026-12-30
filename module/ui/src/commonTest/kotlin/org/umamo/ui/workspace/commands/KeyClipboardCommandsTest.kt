@@ -25,11 +25,14 @@ import org.umamo.storage.LogLevel
 import org.umamo.storage.UmamoLog
 import org.umamo.ui.action.CommandRegistry
 import org.umamo.ui.kit.field.ScrubCancelController
+import org.umamo.ui.model.LiveParamsHandle
 import org.umamo.ui.model.clipboard.ClipboardContent
 import org.umamo.ui.model.clipboard.EditorClipboard
 import org.umamo.ui.model.clipboard.pasteHost
 import org.umamo.ui.model.clipboard.pasteObjectsLauncher
 import org.umamo.ui.transform.StructureTestRig
+import org.umamo.ui.viewport.LiveParams
+import org.umamo.ui.viewport.LiveParamsAdapter
 import org.umamo.ui.workspace.HoveredSurface
 import org.umamo.ui.workspace.SpaceKind
 import org.umamo.ui.workspace.spaces.keyformsheet.KeyformSheetSurface
@@ -86,9 +89,9 @@ class KeyClipboardCommandsTest {
 			)
 		}
 
-		fun registryOver(session: EditorSession): CommandRegistry {
+		fun registryOver(session: EditorSession, liveParams: LiveParamsHandle? = null): CommandRegistry {
 			val registry = CommandRegistry()
-			registry.registerAll(clipboardCommands(session, SessionAvailability(session), clipboard, scrubCancel, CommandRouting({ hovered }, { HoveredSurface("lastViewport", SpaceKind.Viewport2D) }), sheets, null, pasteObjectsLauncher(pasteHost(session), clipboard)))
+			registry.registerAll(clipboardCommands(session, SessionAvailability(session), clipboard, scrubCancel, CommandRouting({ hovered }, { HoveredSurface("lastViewport", SpaceKind.Viewport2D) }), sheets, null, pasteObjectsLauncher(pasteHost(session), clipboard), liveParams = liveParams))
 
 			return registry
 		}
@@ -412,6 +415,28 @@ class KeyClipboardCommandsTest {
 		assertEquals(emptyList(), commands.applying(), "wherever the drag has taken the pointer")
 		window.pointerHeld = false
 		assertEquals(clipboardIds, commands.applying())
+	}
+
+	/** Until a slider is let go its value is only shown, and keys pasted then would land where the drag began. */
+	@Test
+	fun nothingAppliesWhileAParametersValueIsDragged() {
+		val (session, window, _) = opened(left)
+		val liveParams = LiveParamsAdapter(LiveParams(session.pose.value), session)
+		val commands = window.registryOver(session, liveParams)
+		window.selected = session.keysAt(rightShape, 0f)
+		commands.invoke("edit.copy")
+		assertEquals(clipboardIds, commands.applying())
+
+		liveParams.preview(parameter.id, 0.5f)
+		assertEquals(emptyList(), commands.applying(), "part way through the drag")
+		liveParams.preview(parameter.id, parameter.default)
+		assertEquals(clipboardIds, commands.applying(), "the pose shown is the one the session holds")
+		liveParams.preview(parameter.id, 0.5f)
+		liveParams.commit(setOf(parameter.id))
+		assertEquals(clipboardIds, commands.applying(), "the slider was let go")
+
+		commands.invoke("edit.paste")
+		assertTrue(session.model.value.trackKeyIndexAt(rightShape, parameter, 0.5f) >= 0, "the key landed where the slider was let go")
 	}
 
 	@Test

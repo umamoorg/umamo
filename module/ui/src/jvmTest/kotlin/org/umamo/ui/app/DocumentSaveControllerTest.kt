@@ -208,6 +208,91 @@ class DocumentSaveControllerTest {
 			assertFalse(fixture.services.writesForExit)
 		}
 
+	/** Changes the canvas of the open document in [fixture]. */
+	private fun edit(fixture: AppControllerFixture) {
+		val session = assertNotNull(fixture.context.session)
+		session.setCanvasSize(session.model.value.canvasWidth + 64f, session.model.value.canvasHeight)
+	}
+
+	private suspend fun TestScope.letTheCopyLand(release: CompletableDeferred<Unit>, clipboard: EditorClipboard) {
+		release.complete(Unit)
+		assertNotNull(clipboard.sharing?.writing).join()
+		runCurrent()
+	}
+
+	/** The document stays editable during the wait. */
+	@Test
+	fun anEditMadeWhileQuittingWaitsForACopyIsAskedAbout() =
+		runTest {
+			val release = CompletableDeferred<Unit>()
+			val clipboard = clipboardWriting(release)
+			val fixture = AppControllerFixture(this, clipboard = clipboard)
+			val save = DocumentSaveController(fixture.services)
+			fixture.context = AppControllerFixture.contextFor(newBlankDocument())
+			var exited = 0
+
+			save.confirmExit { exited++ }
+			runCurrent()
+			assertTrue(fixture.argumentsOf("document.confirmExit").isEmpty(), "probe: there was nothing to ask about yet")
+			edit(fixture)
+			letTheCopyLand(release, clipboard)
+
+			assertEquals(0, exited)
+			assertIs<DirtyDocumentPrompt>(fixture.argumentsOf("document.confirmExit").single()).discard()
+			assertEquals(1, exited)
+		}
+
+	/** Don't Save answers for the edits there were then: asked once for them, and again for any made since. */
+	@Test
+	fun dontSaveIsAskedAgainOnlyForLaterEdits() =
+		runTest {
+			for (editsLater in listOf(false, true)) {
+				val release = CompletableDeferred<Unit>()
+				val clipboard = clipboardWriting(release)
+				val fixture = AppControllerFixture(this, clipboard = clipboard)
+				val save = DocumentSaveController(fixture.services)
+				openADirtyDocument(fixture)
+				var exited = 0
+
+				save.confirmExit { exited++ }
+				assertIs<DirtyDocumentPrompt>(fixture.argumentsOf("document.confirmExit").single(), "the question comes before the wait").discard()
+				runCurrent()
+				assertEquals(0, exited, "probe: the copy is still being written")
+
+				if (editsLater) {
+					edit(fixture)
+				}
+
+				letTheCopyLand(release, clipboard)
+				assertEquals(if (editsLater) 0 to 2 else 1 to 1, exited to fixture.argumentsOf("document.confirmExit").size, "edited later: $editsLater")
+			}
+		}
+
+	@Test
+	fun aSaveBegunWhileQuittingWaitsForACopyIsWaitedForToo() =
+		runTest {
+			val release = CompletableDeferred<Unit>()
+			val clipboard = clipboardWriting(release)
+			val fixture = AppControllerFixture(this, clipboard = clipboard)
+			val save = DocumentSaveController(fixture.services)
+			fixture.context = AppControllerFixture.contextFor(newBlankDocument())
+			val file = assertNotNull(fixture.context.file)
+			var exited = 0
+
+			save.confirmExit { exited++ }
+			runCurrent()
+			val writing = CompletableDeferred<Boolean>()
+			file.saveJob = writing
+			file.saving = true
+			letTheCopyLand(release, clipboard)
+			assertEquals(0, exited)
+
+			file.saving = false
+			writing.complete(true)
+			runCurrent()
+			assertEquals(1, exited)
+		}
+
 	@Test
 	fun aCleanQuitWaitsForARunningExport() =
 		runTest {

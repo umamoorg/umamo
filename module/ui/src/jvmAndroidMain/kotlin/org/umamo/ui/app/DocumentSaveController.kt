@@ -10,6 +10,7 @@ import org.umamo.format.FileKind
 import org.umamo.format.raster.RasterImage
 import org.umamo.format.uma.UmaModel
 import org.umamo.render.FrameBackdrop
+import org.umamo.runtime.model.PuppetModel
 import org.umamo.storage.UmamoLog
 import org.umamo.storage.platformFileFromSavedPath
 import org.umamo.ui.document.Cmo3Document
@@ -203,13 +204,14 @@ internal class DocumentSaveController(
 	/**
 	 * Builds the choices for a dirty-document confirmation prompt.
 	 *
-	 * @param Function proceed Action to run after discarding or completing a save.
+	 * @param Function onDiscard Action to run after discarding the unsaved edits.
+	 * @param Function onSaved   Action to run after completing a save.
 	 * @return DirtyDocumentPrompt Prompt actions with save omitted when saving is unavailable.
 	 */
-	private fun dirtyDocumentPrompt(proceed: () -> Unit): DirtyDocumentPrompt =
+	private fun dirtyDocumentPrompt(onDiscard: () -> Unit, onSaved: () -> Unit): DirtyDocumentPrompt =
 		DirtyDocumentPrompt(
-			discard = proceed,
-			save = if (canSaveNow()) ({ save(saveAs = false, onSaved = proceed) }) else null,
+			discard = onDiscard,
+			save = if (canSaveNow()) ({ save(saveAs = false, onSaved = onSaved) }) else null,
 		)
 
 	/**
@@ -220,7 +222,7 @@ internal class DocumentSaveController(
 	fun confirmIfDirty(proceed: () -> Unit) {
 		afterPendingWrites {
 			if (services.current().session?.dirty?.value == true) {
-				services.commandRegistry.invoke("document.confirmReplace", dirtyDocumentPrompt(proceed))
+				services.commandRegistry.invoke("document.confirmReplace", dirtyDocumentPrompt(onDiscard = proceed, onSaved = proceed))
 			} else {
 				proceed()
 			}
@@ -233,14 +235,40 @@ internal class DocumentSaveController(
 	 * @param Function exit Closes the application.
 	 */
 	fun confirmExit(exit: () -> Unit) {
-		val exitWhenIdle = { services.exitAfterWrites(exit) }
 		afterPendingWrites {
 			if (services.current().session?.dirty?.value == true) {
 				UmamoLog.info("quit: unsaved edits, asking")
-				services.commandRegistry.invoke("document.confirmExit", dirtyDocumentPrompt(exitWhenIdle))
+				services.commandRegistry.invoke(
+					"document.confirmExit",
+					dirtyDocumentPrompt(
+						onDiscard = { exitWhenIdle(exit, discarded = services.current().session?.model?.value) },
+						onSaved = { exitWhenIdle(exit) },
+					),
+				)
 			} else {
 				UmamoLog.info("quit: nothing unsaved")
-				exitWhenIdle()
+				exitWhenIdle(exit)
+			}
+		}
+	}
+
+	/**
+	 * Runs [exit] once nothing is being written for other editors or as an export.  The document stays editable during
+	 * that wait, so what was edited or is being saved by the end of it goes through [confirmExit] again.
+	 *
+	 * @param Function     exit      Closes the application.
+	 * @param PuppetModel? discarded The unsaved model the user chose not to save, or null for none.
+	 */
+	private fun exitWhenIdle(exit: () -> Unit, discarded: PuppetModel? = null) {
+		services.exitAfterWrites {
+			val context = services.current()
+			val session = context.session
+			val losesEdits = session != null && session.dirty.value && session.model.value !== discarded
+
+			if (losesEdits || context.file?.saving == true) {
+				confirmExit(exit)
+			} else {
+				exit()
 			}
 		}
 	}

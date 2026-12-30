@@ -1204,6 +1204,7 @@
 	<string name="notice_clipboard_no_faces_to_paste_onto">Paste canceled: This mesh has no faces large enough to paste onto.</string>
 	<string name="notice_clipboard_vertices_not_drawn">This drawable is not drawn at the default pose, so its vertices can't be copied or pasted.</string>
 	<!-- Pastes that take a moment: Art to pack, or a copy to read from the other window. -->
+	<string name="notice_clipboard_failed">Paste canceled: The copied art couldn't be packed.  See the log.</string>
 	<string name="notice_clipboard_superseded">Paste canceled: The puppet was being edited while the paste was prepared.</string>
 	<string name="notice_clipboard_baked_atlas">Paste canceled: The copied art is no longer in the atlas and packing it again would lose art that is only on this puppet's atlas pages.</string>
 	<!-- Pasting into another puppet, which takes the art along. -->

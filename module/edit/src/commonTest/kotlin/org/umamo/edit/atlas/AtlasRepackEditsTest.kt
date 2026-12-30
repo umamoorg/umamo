@@ -223,6 +223,34 @@ class AtlasRepackEditsTest {
 		)
 	}
 
+	/** Before the first pack the coordinates address the art, even of a tile that sits on a page. */
+	@Test
+	fun aDocumentWhoseCoordinatesAddressItsArtAddressesItsPagesOncePacked() {
+		val page = AtlasPage(64, 64)
+		val artUvs = floatArrayOf(0.25f, 0.5f)
+		val atlas = PuppetAtlas(pages = listOf(page), tiles = listOf(AtlasTile(tileAId, "A", 16, 16, placement = null), AtlasTile(tileBId, "B", 16, 16, placement(0, 0f, 0f))), storedUvsAddressPages = false)
+		val base = packedModel(atlas, listOf(meshedDrawable("dA", tileAId, artUvs.copyOf()), meshedDrawable("dB", tileBId, artUvs.copyOf())))
+		val placedA = placement(0, 32f, 16f)
+
+		val repacked = base.withAtlasRepack(listOf(page), mapOf(tileAId to placedA, tileBId to placement(0, 0f, 0f)))
+
+		assertTrue(repacked.atlas.storedUvsAddressPages)
+		assertUvsClose(storedUvsAt(artUvs, tileAId, placedA, page, 16), assertNotNull(repacked.drawables[0].mesh).uvs, "art that had no place")
+		assertUvsClose(storedUvsAt(artUvs, tileBId, placement(0, 0f, 0f), page, 16), assertNotNull(repacked.drawables[1].mesh).uvs, "art that stayed where it was")
+	}
+
+	/** Nothing was packed, so the coordinates still address the art and stay as they are. */
+	@Test
+	fun theSameAtlasInstalledAgainLeavesArtAddressedCoordinatesAlone() {
+		val atlas = PuppetAtlas(pages = listOf(AtlasPage(64, 64)), tiles = listOf(AtlasTile(tileAId, "A", 16, 16, placement(0, 32f, 16f))), storedUvsAddressPages = false)
+		val base = packedModel(atlas, listOf(meshedDrawable("dA", tileAId, floatArrayOf(0.25f, 0.5f))))
+
+		val placed = base.withPlacementsOf(atlas)
+
+		assertFalse(placed.atlas.storedUvsAddressPages)
+		assertSame(base.drawables.single(), placed.drawables.single())
+	}
+
 	/** A model sharing the same tiles can adopt an atlas pack produced for another model. */
 	@Test
 	fun anotherModelOverTheSameTilesTakesAPackAsItIs() {
