@@ -9,7 +9,7 @@ import org.umamo.ui.properties.PropertiesViewState
 import org.umamo.ui.workspace.AreaScope
 
 /**
- * Properties area-header controls: a centered search field bound to the area's [PropertiesViewState].
+ * A centered search field bound to the area's [PropertiesViewState] in the Properties area header.
  * Hidden when no document is open.
  *
  * @param AreaScope scope The hosting area's scope carrying the shared view state.

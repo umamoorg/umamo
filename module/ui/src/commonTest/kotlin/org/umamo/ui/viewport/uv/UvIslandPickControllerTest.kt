@@ -29,7 +29,7 @@ class UvIslandPickControllerTest {
 	private val frontId = DrawableId("front")
 	private val backId = DrawableId("back")
 
-	/** The shared display triangle: one island's on-page footprint. */
+	/** The shared display triangle representing one island's on-page footprint. */
 	private val displayTriangle = floatArrayOf(0f, 4f, 4f, 4f, 0f, 0f)
 
 	/** Uvs whose barycentric blend at display (1, 3) lands on texel (1, 1) - the transparent one. */

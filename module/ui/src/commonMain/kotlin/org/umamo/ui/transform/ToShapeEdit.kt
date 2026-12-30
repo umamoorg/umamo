@@ -32,7 +32,7 @@ import org.umamo.runtime.model.latticeDepthOf
 import org.umamo.runtime.model.valuesFor
 
 /*
- * Pose-mode To Shape lattice edit: bends selected world points around a cylinder or sphere (using :edit's
+ * Pose-mode To Shape lattice edit bends selected world points around a cylinder or sphere (using :edit's
  * shaping math), lands them through the drive fold as pending pose forms, and registers an adjustable
  * operation on the strip.
  */
@@ -239,7 +239,7 @@ internal fun toShapeCaptureOf(
 }
 
 /**
- * One starting shape of a To Shape: the points the session's selection covers across [geometries], wrapped in pieces by
+ * Builds one starting shape of a To Shape from the points the session's selection covers across [geometries], wrapped in pieces by
  * the session's pivot mode as a Rotate would turn them.
  *
  * @param EditorSession                      session         The session: its selection, pivot mode, and 2D cursor.

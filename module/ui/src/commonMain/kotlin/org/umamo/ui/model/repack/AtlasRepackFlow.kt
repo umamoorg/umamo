@@ -40,10 +40,10 @@ import org.umamo.ui.progress.ProgressTracker
 import org.umamo.ui.progress.track
 
 /*
- * Repacking the atlas: the repack command and the pack steps every artwork operation shares - the pack
- * input, the refusal rules, the lowering onto the model, the log (this file) - and the rows the repack
- * shows on the operation strip (AtlasRepackOptions.kt).  org.umamo.ui.model.artwork imports this
- * package; nothing here imports it back.
+ * The repack command and the pack steps every artwork operation shares - the pack input, the refusal
+ * rules, the lowering onto the model, and the log (this file) - along with the rows the repack shows
+ * on the operation strip (AtlasRepackOptions.kt).  org.umamo.ui.model.artwork imports this package;
+ * nothing here imports it back.
  */
 
 /** The maximum page size a repack packs against when the document has no pages to take one from. */
@@ -89,7 +89,7 @@ class AtlasRepackRefusal(
 )
 
 /**
- * The repack abort report: every BOUND tile the pack could not carry.  A repack is all or nothing -
+ * Every BOUND tile the pack could not carry.  A repack is all or nothing -
  * a tile with drawables that came out of the pack unplaced would leave those drawables without a
  * page, so one refusal aborts the whole operation and this names each one.
  *
@@ -118,10 +118,10 @@ internal class RepackPackInput(
 	val reserveByTile: Map<AtlasTileId, AtlasPackReserve>,
 ) {
 	/**
-	 * The items to pack: every placed tile fixed where it is when [fixPlaced], else the pinned tiles
-	 * fixed when [keepPinned], else every tile free - except the tiles in [freeKeys], which are always
-	 * free (tiles that must find a new spot while the rest hold still).  Items hold their pixels by
-	 * reference, so the fixed copies cost nothing.
+	 * Returns the items to pack, with every placed tile fixed where it is when [fixPlaced], else the
+	 * pinned tiles fixed when [keepPinned], else every tile free - except the tiles in [freeKeys], which
+	 * are always free (tiles that must find a new spot while the rest hold still).  Items hold their
+	 * pixels by reference, so the fixed copies cost nothing.
 	 *
 	 * @param Boolean     keepPinned Whether the pinned tiles stay put.
 	 * @param Boolean     fixPlaced  Whether every placed tile stays put, pinned or not.
@@ -292,7 +292,7 @@ class AtlasRepackHost(
 fun repackPageSizeOf(model: PuppetModel): Int = model.atlas.pages.maxOfOrNull { page -> maxOf(page.width, page.height) } ?: DEFAULT_REPACK_PAGE_SIZE
 
 /**
- * One pack before anything is committed: the decoded input and what the packer made of it.  Shared
+ * The decoded input and packer output for one pack before anything is committed.  Shared
  * by the repack command, the pack an artwork import runs at open, and the pack-around that lands new
  * tiles in an open document, so all of them pack the same way.
  *
@@ -332,7 +332,7 @@ internal fun packAtlasOf(
 }
 
 /**
- * What one pack produced for the model: the new pages and every tile's lowered placement.
+ * The new pages and every tile's lowered placement produced by one pack for the model.
  *
  * @property List pages            The new page inventory.
  * @property Map  placementsByTile Every tile's new placement, null for one packed out.

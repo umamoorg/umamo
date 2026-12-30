@@ -82,7 +82,7 @@ class Cmo3ImportTest {
 				"deformerInterpolations=$deformerInterpolations",
 		)
 
-		// Golden gate: for the EricaTamamo corpus, assert the exact figures from
+		// For the EricaTamamo corpus, assert the exact figures from
 		// test/corpus/EricaTamamo.stats.  Other samples get only the sample-agnostic integrity checks
 		// below.  (Parameter count is observed - the stats file does not list it.)
 		if (file.name.startsWith("EricaTamamo")) {
@@ -151,7 +151,7 @@ class Cmo3ImportTest {
 		assertTrue(puppet.parameters.isNotEmpty(), "expected parameters")
 		assertTrue(puppet.drawables.isNotEmpty(), "expected drawables")
 
-		// Referential integrity: every org-tree child resolves to a real entity, and every drawable is
+		// Every org-tree child must resolve to a real entity, and every drawable must be
 		// placed somewhere in the tree (membership lives only in the tree now - the import's safety net
 		// guarantees no mesh is orphaned).
 		fun checkOrgChildren(children: List<OrgChild>, owner: String) {
@@ -401,7 +401,7 @@ class Cmo3ImportTest {
 				}
 			}
 
-			// Golden anchors: the corpus blend-shape models of record.
+			// Anchors for the corpus blend-shape models of record.
 			if (file.name.startsWith("modelA")) {
 				assertEquals(12, blendShapeParams.size, "Model A: blend-shape parameter count")
 				assertEquals(60, bindings.size, "Model A: binding count (one per source × driving parameter)")

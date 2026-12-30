@@ -38,7 +38,7 @@ import org.umamo.ui.viewport.gizmo.collectModalConfirmRequests
 import org.umamo.ui.viewport.rememberViewportColor
 
 /*
- * UV editor Object-mode gizmo overlay wiring: state collection, guards, effect ordering, and chrome layer.
+ * State collection, guards, effect ordering, and chrome layer for the UV editor's Object-mode gizmo overlay.
  * Islands and placement previews are rendered by the render service from UvSceneOverlay.kt.
  * Parts: UvModalTransform.kt, UvPlacementModalTransform.kt, UvObjectGizmoSelection.kt,
  * UvObjectGizmoPointerInput.kt, UvObjectGizmoDraw.kt, UvPlacementDraw.kt, UvPlacementScene.kt.

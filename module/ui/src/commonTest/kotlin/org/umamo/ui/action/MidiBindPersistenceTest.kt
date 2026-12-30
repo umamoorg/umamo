@@ -14,7 +14,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertNull
 
 /**
- * The MIDI controls bound to commands: kept apart from the presets and the chord overrides, edited one control at a
+ * Tests that MIDI controls bound to commands are kept apart from the presets and chord overrides, edited one control at a
  * time, a control taken from its holder, and each read back through a fresh Settings load.
  */
 class MidiBindPersistenceTest {

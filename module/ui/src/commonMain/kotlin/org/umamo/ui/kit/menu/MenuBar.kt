@@ -129,7 +129,7 @@ private fun MenuBarLabel(
 	val colors = LocalUmamoColors.current
 	val interaction = remember { MutableInteractionSource() }
 	val hovered by interaction.collectIsHoveredAsState()
-	// Sweeping the bar: once one menu is open, moving the pointer over another label opens that one.
+	// Once one menu is open, moving the pointer over another label opens that one.
 	LaunchedEffect(hovered) {
 		if (hovered && anyMenuOpen && !menuOpen) {
 			onHoverSwitch()

@@ -100,7 +100,7 @@ fun ImageExportOptions.frameBackdrop(): FrameBackdrop =
 	}
 
 /**
- * A resolved capture: the camera the renderer draws through and the image's size.
+ * The camera the renderer draws through and the image's size for a resolved capture.
  *
  * @property ViewportCamera camera The world point at the image's center, and output pixels per world unit.
  * @property Int            width  The image width in pixels.

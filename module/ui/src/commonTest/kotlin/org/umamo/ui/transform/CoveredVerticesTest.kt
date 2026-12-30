@@ -40,7 +40,7 @@ class CoveredVerticesTest {
 	private val allMeshes = listOf(flat, keyed, warped, turned)
 
 	/**
-	 * The rig: a direct triangle, a direct triangle whose neutral keyform displaces it, a triangle under a warp
+	 * Builds a rig containing a direct triangle, a direct triangle whose neutral keyform displaces it, a triangle under a warp
 	 * stretching the unit square over x 100..140 and y 200..280, and a triangle under a rotation turned a quarter
 	 * turn about (300, 300).
 	 *

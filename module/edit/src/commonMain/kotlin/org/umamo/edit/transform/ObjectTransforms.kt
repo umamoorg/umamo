@@ -25,7 +25,7 @@ fun isPoseNeutral(model: PuppetModel, pose: Pose): Boolean {
 
 /**
  * The axis-aligned bounds of an interleaved position array.
- * Space-agnostic: the caller decides which coordinate space to measure.
+ * Space-agnostic; the caller decides which coordinate space to measure.
  *
  * @property Float centerX The bounds' center x, in the measured array's space.
  * @property Float centerY The bounds' center y, in the measured array's space.

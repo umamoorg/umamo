@@ -6,7 +6,7 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.unit.IntOffset
 
 /**
- * Touch context-menu trigger: a long press (there is no secondary button on a touch screen).  Uses the
+ * Touch context-menu trigger using a long press (there is no secondary button on a touch screen).  Uses the
  * standard tap-gesture detector, which fires onLongPress with the press point once the finger has been
  * held past the long-press timeout without moving.
  *
@@ -19,7 +19,7 @@ internal actual fun Modifier.contextMenuGesture(onContextMenu: (IntOffset) -> Un
 	}
 
 /**
- * Touch text-field context-menu trigger: delegates to [contextMenuGesture] so platform word
+ * Delegates the touch text-field context-menu trigger to [contextMenuGesture] so platform word
  * selection on long press keeps priority on Android.
  *
  * @param Function onContextMenu Called with the press point in local coordinates.

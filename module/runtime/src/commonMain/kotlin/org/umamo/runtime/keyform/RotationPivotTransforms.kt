@@ -7,7 +7,7 @@ import org.umamo.runtime.model.RotationForm
 import org.umamo.runtime.model.RotationPivotForm
 
 /*
- * Transforms of a bone's whole pivot: every form it carries, at once.
+ * Transforms every form carried by a bone's pivot at once.
  *
  * A bone keeps no rest pivot; its geometry is the absolute pivot of each grid cell, and its blend shapes are absolute
  * pivots measured against the grid at the default pose.  So moving "the bone" means moving every one of those forms

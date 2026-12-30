@@ -60,7 +60,7 @@ class DerivedAtlasPageFidelityTest {
 		val failures = ArrayList<String>()
 
 		for (pageIndex in puppet.atlas.pages.indices) {
-			// The file's page for this model page: the one a drawable over a tile placed here samples.
+			// The file's page for this model page, which a drawable over a tile placed here samples.
 			val drawable =
 				puppet.drawables.firstOrNull { candidate ->
 					candidate.atlasTileId?.let { tileId -> puppet.atlas.tileById[tileId]?.placement?.pageIndex } == pageIndex &&

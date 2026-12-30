@@ -20,7 +20,7 @@ import org.umamo.format.uma.jsonStringOrNull
 import org.umamo.format.uma.umaEntryJsonWithBuffers
 
 /**
- * The puppet entry's codec over its JSON tree: decoding with every rule UMA §4 sets, encoding for a save,
+ * Codec for the puppet entry over its JSON tree, covering decoding with every rule UMA §4 sets, encoding for a save,
  * and the element identities its arrays merge by.
  */
 internal object UmaPuppetEntry {

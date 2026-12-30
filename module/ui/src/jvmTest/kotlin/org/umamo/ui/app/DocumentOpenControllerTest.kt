@@ -243,7 +243,7 @@ class DocumentOpenControllerTest {
 		var thread: Thread? = null
 
 		/**
-		 * One load: recorded, held, then answered.
+		 * Records, holds, and then answers one load.
 		 *
 		 * @param PlatformFile           file     The file.
 		 * @param SourceArtImportOptions options  The import options.

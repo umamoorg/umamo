@@ -1,6 +1,6 @@
 package org.umamo.interop.art.mesh
 
-/** The art mesher's default alpha threshold: fainter pixels (stray eraser residue) are not meshed. */
+/** The art mesher's default alpha threshold; fainter pixels (stray eraser residue) are not meshed. */
 public const val DEFAULT_ART_MESH_ALPHA_THRESHOLD: Int = 16
 
 /** The art mesher's default vertex cap per mesh: what every renderer target can hold. */
@@ -21,7 +21,7 @@ public const val MAXIMUM_ART_MESH_MINIMUM_ANGLE: Double = 33.0
 /** The art mesher's default interior thinning limit: an interior thinned for the budget stays within four outline spacings. */
 public const val DEFAULT_ART_MESH_INTERIOR_THINNING_LIMIT: Double = 4.0
 
-/** The smallest interior thinning limit: the interior never runs sparser than the outline's spacing allows below it. */
+/** The smallest interior thinning limit; below it, the interior never runs sparser than the outline's spacing allows. */
 public const val MINIMUM_ART_MESH_INTERIOR_THINNING_LIMIT: Double = 1.0
 
 /**

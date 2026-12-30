@@ -14,7 +14,7 @@ enum class RgbaAlphaType {
 /**
  * Wraps raw top-first RGBA bytes as a Compose [ImageBitmap].
  *
- * Platform seam: desktop wraps via Skiko's Image.makeRaster, Android via android.graphics.Bitmap —
+ * On desktop this wraps via Skiko's Image.makeRaster, and on Android via android.graphics.Bitmap —
  * both preserve straight alpha so a transparent texel's leftover matte RGB does not ghost through.
  *
  * @param ByteArray     rgba      The pixel bytes, 4 per texel, top row first.

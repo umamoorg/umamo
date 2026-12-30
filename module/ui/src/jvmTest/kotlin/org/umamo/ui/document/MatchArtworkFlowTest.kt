@@ -102,7 +102,7 @@ class MatchArtworkFlowTest {
 			assertNotNull(eyeSuggestion.signals.pixels, "the pixels were compared")
 			assertEquals("change.document.matchArtwork", currentStepLabel(session), "one step, labeled as a match")
 
-			// The strip's threshold row: lowering the bar re-lands the same step with both.
+			// Lowering the strip's threshold row re-lands the same step with both.
 			val record = assertNotNull(session.adjustableOperation.value, "the match registered on the strip")
 			val lowered = record.parameters.map { parameter -> if (parameter.key == MatchParameterKeys.THRESHOLD && parameter is OperatorParameter.FloatParameter) parameter.copy(value = 50f) else parameter }
 			session.adjustLastOperation(lowered)

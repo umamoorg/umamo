@@ -322,7 +322,7 @@ class ItemPropertiesParityTest {
 		}
 
 	/**
-	 * The shown bone's first key: the pivot the default pose draws it at.
+	 * Returns the shown bone's first key, the pivot the default pose draws it at.
 	 *
 	 * @param EditorSession session The session.
 	 * @return RotationPivotForm The pivot.

@@ -448,7 +448,7 @@ class MeshSelectionOpsTest {
 			MeshSelectionOps.selectLinked(stripSelection.copy(selectMode = MeshSelectMode.Face), drawableE, island, stripTopology)
 		assertEquals(setOf<MeshElement>(MeshElement.Face(0), MeshElement.Face(1)), faceResult.elementsOf(drawableE))
 
-		// Additive: an existing selection on another vertex survives the union.
+		// Union is additive, so an existing selection on another vertex survives it.
 		val seeded = MeshSelectionOps.add(stripSelection, drawableE, MeshElement.Vertex(3))
 		val grown = MeshSelectionOps.selectLinked(seeded, drawableE, setOf(0, 1, 2), stripTopology)
 		assertEquals(vertices(0, 1, 2, 3), grown.elementsOf(drawableE), "the union keeps prior members")

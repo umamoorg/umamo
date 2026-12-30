@@ -943,7 +943,7 @@ class TransformRowsScrubTest {
 
 		const val BASE_ANGLE = "15.0"
 
-		/** The warp's Position X: its lattice's center, at rest and posed alike. */
+		/** The warp's Position X, measured at its lattice's center at rest and posed alike. */
 		const val WARP_POSITION_X = "150.0"
 
 		/** The note a Transform row shows for an item with no box at the pose. */

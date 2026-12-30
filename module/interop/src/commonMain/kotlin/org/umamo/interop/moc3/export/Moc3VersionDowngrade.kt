@@ -415,9 +415,9 @@ object Moc3VersionDowngrade {
 	}
 
 	/**
-	 * Isolated parts demoted to grouped: the subtree keeps its single stacking slot but stops being
-	 * composited as its own layer.  The composite settings stay on the part - they are latent by
-	 * design, and this strip runs on an export copy the rigger never sees.
+	 * Demotes isolated parts to grouped so each subtree keeps its single stacking slot but stops
+	 * being composited as its own layer.  The composite settings stay on the part - they are latent
+	 * by design, and this strip runs on an export copy the rigger never sees.
 	 *
 	 * @param PuppetModel puppet The rig being stripped.
 	 * @param Reporter    report Receives the parts that were demoted.
@@ -440,7 +440,7 @@ object Moc3VersionDowngrade {
 	}
 }
 
-/** How each strip hands its result back: the feature removed and who it was removed from. */
+/** Callback reporting the feature a strip removed and who it was removed from. */
 private typealias Reporter = (RuntimeFeature, List<String>) -> Unit
 
 /**

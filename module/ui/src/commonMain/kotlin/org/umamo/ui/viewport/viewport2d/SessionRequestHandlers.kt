@@ -325,7 +325,7 @@ private fun snappedElementsWorld(
 			MeshTransforms.collapseVertices(world, covered, cursor.first, cursor.second)
 		}
 
-		// A rigid translate: the covered median lands on the cursor, offsets kept.
+		// Rigidly translates so the covered median lands on the cursor, keeping offsets.
 		SnapKind.SelectionToCursorOffset -> {
 			MeshTransforms.translateVertices(world, covered, cursor.first - median.first, cursor.second - median.second)
 		}
@@ -398,7 +398,7 @@ internal fun handleObjectSnapRequest(session: EditorSession, kind: SnapKind, gri
 		return
 	}
 
-	// The transform's pose-neutral guard: writing a deformed capture back through the warp inverse would
+	// Guard against non-neutral poses, because writing a deformed capture back through the warp inverse would
 	// corrupt rest meshes.
 	if (!isPoseNeutral(model, pose)) {
 		session.emitNotice("notice.transform.deformed", NoticePlacement.NearCursor)
@@ -408,7 +408,7 @@ internal fun handleObjectSnapRequest(session: EditorSession, kind: SnapKind, gri
 
 	val sent = snap.sent(every, unfollowing)
 
-	// The transform's other guard: an unkeyed pose above an item deforms it as a parameter would.
+	// Guard against unkeyed poses above an item, which deform it as a parameter would.
 	if (sent.sitUnderHeldPose(model, stage.formOverrides)) {
 		session.emitNotice("notice.transform.underUnkeyedPose", NoticePlacement.NearCursor)
 
@@ -502,7 +502,7 @@ private fun pivotsLandingHeads(
  */
 private class RestingObjects(val drawables: List<DrawableWorldGeometry>, val lattices: List<LatticeWorldGeometry>, val bones: Map<DeformerId, BonePose>) {
 	/**
-	 * Each object's center: a drawable's and a lattice's median point, and a bone's head.
+	 * Returns each object's center (a drawable's or lattice's median point, or a bone's head).
 	 *
 	 * @return Map<SelectionTarget, Pair<Float, Float>> The centers, x and z, in world space.
 	 */
@@ -530,7 +530,7 @@ private fun restingObjects(model: PuppetModel, items: Collection<SelectionTarget
 }
 
 /**
- * An Object-mode selection snap as it lands: the model with the levels landed so far, and what they moved.
+ * Tracks an Object-mode selection snap as it lands, holding the updated model and the items moved so far.
  *
  * @property PuppetModel      model       The model so far.
  * @property List<DrawableId> drawableIds The drawables moved so far.
@@ -701,7 +701,7 @@ private class WholeObjectSnap(
 	}
 
 	/**
-	 * How deep an item sits: how many deformers it is under, itself counted.
+	 * Returns how many deformers an item sits under, counting itself.
 	 *
 	 * @param SelectionTarget item The item.
 	 * @return Int The depth; an item under a deformer is deeper than that deformer.

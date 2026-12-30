@@ -19,7 +19,7 @@ import org.umamo.ui.theme.LocalUmamoIcons
 import org.umamo.ui.workspace.AreaScope
 
 /**
- * Outliner area-header controls: a centered name search field and a trailing filter dropdown chip
+ * Outliner area-header controls with a centered name search field and a trailing filter dropdown chip
  * backed by the area's [OutlinerViewState].  Hidden when no document is open.
  *
  * @param AreaScope scope The hosting area's scope carrying the shared view state.

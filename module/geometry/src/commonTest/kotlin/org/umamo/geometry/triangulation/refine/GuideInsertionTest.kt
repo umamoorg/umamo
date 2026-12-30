@@ -18,7 +18,7 @@ import kotlin.test.assertTrue
  * scaling, cap sharing, boundary/crease splits, and crossing creases.
  */
 class GuideInsertionTest {
-	/** The domain: a rectangle around the guide, so every guide vertex lies inside it. */
+	/** A rectangle around the guide, so every guide vertex lies inside it. */
 	private val domain = doubleArrayOf(-10.0, -10.0, 110.0, -10.0, 110.0, 30.0, -10.0, 30.0)
 
 	@Test

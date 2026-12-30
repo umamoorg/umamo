@@ -57,7 +57,7 @@ internal object ClipRaster {
 	private val PARAMETER_TAG = encodeUtf16Be("Parameter")
 	private val INIT_COLOR_TAG = encodeUtf16Be("InitColor")
 
-	// The fully revealing mask value: what an empty mask tile takes when the Attribute carries no
+	// The fully revealing mask value used by an empty mask tile when the Attribute carries no
 	// readable InitColor (so an unrecognized layout never hides art), and the no-mask default.
 	private const val MASK_REVEAL = 0xFF
 

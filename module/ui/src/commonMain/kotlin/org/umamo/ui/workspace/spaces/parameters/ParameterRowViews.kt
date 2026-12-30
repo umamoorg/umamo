@@ -44,7 +44,7 @@ import org.umamo.ui.workspace.rowdrag.rememberRowDragRole
 private val INDENT_PER_DEPTH = 12.dp
 
 /**
- * One row of the list: the frame every kind shares - the bounds the drop hit-test reads, the drop line,
+ * One row of the list, using the frame every kind shares - the bounds the drop hit-test reads, the drop line,
  * the dimming of the row being dragged, the group indent, and the grip - around the kind's own content.
  *
  * @param ParameterRow                              row                 The row to show.
@@ -189,7 +189,7 @@ internal fun ParameterRowView(
 }
 
 /**
- * A group header's row: the rail, or the rename field in its place, under the group's context menu.
+ * A group header's row showing the rail, or the rename field in its place, under the group's context menu.
  *
  * @param ParameterRow.GroupHeader row       The group to show.
  * @param Boolean                  nesting   Whether a drag is hovering to nest into this group.
@@ -252,7 +252,7 @@ private fun ParameterGroupRow(
 }
 
 /**
- * A slider's row: the island holding the slider and, while open, its range editor, under the
+ * A slider's row containing the island holding the slider and, while open, its range editor, under the
  * parameter's context menu.
  *
  * The rename slot and the link action are built here, above the menu area, and the value is read inside
@@ -351,7 +351,7 @@ private fun ParameterSliderRow(
 }
 
 /**
- * A linked pair's row: the island holding the pad or its two dials and, while open, a range editor per axis, under the
+ * A linked pair's row containing the island holding the pad or its two dials and, while open, a range editor per axis, under the
  * pad's context menu.  The island keys its open state on the horizontal (upper) member.
  *
  * @param ParameterRow.Pair2D                       row                The pad to show.

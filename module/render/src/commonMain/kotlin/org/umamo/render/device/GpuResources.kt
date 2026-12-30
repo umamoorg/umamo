@@ -23,7 +23,7 @@ public interface DeformCapturePipeline
 /**
  * A surface a pass renders into.
  *
- * Never implicitly current: every pass names the target it writes, so no draw depends on whichever
+ * Every pass names the target it writes rather than using an implicit current target, so no draw depends on whichever
  * framebuffer a caller happened to bind first.
  */
 public interface RenderTarget {
@@ -97,31 +97,31 @@ public enum class PipelinePurpose {
 	WorldAxisLine,
 
 	/**
-	 * The layer composite: an attribute-less full-screen triangle whose fragment blends a
+	 * An attribute-less full-screen triangle whose fragment blends a
 	 * rendered layer against a destination snapshot in-shader (the 18 color x 5 alpha modes are not
 	 * fixed-function-expressible), writing with blending DISABLED.  Pair with [PipelineBlend.Opaque].
 	 */
 	Composite,
 
 	/**
-	 * The mesh overlay's face fills: one instance per triangle over a deformed-position store, the three
+	 * Draws mesh overlay face fills with one instance per triangle over a deformed-position store, the three
 	 * corners fetched by the vertex index; blends Normal, premultiplied in-shader.
 	 */
 	OverlayFaceFill,
 
 	/**
-	 * The mesh overlay's weight fill: one instance per triangle, as [OverlayFaceFill], with the weight of each of its
+	 * Draws mesh overlay weight fills with one instance per triangle, as [OverlayFaceFill], with the weight of each of its
 	 * corners, which the fragment stage turns into a color of the weight ramp.
 	 */
 	OverlayWeightFill,
 
-	/** The mesh overlay's edges: one instance per edge, expanded to a screen-space six-vertex band. */
+	/** Draws mesh overlay edges with one instance per edge, expanded to a screen-space six-vertex band. */
 	OverlayEdge,
 
-	/** The mesh overlay's vertex dots: one instance per vertex, a round-masked six-vertex quad. */
+	/** Draws mesh overlay vertex dots with one instance per vertex as a round-masked six-vertex quad. */
 	OverlayVertexDot,
 
-	/** The mesh overlay's face-centroid dots: one instance per triangle, the quad at the mean of its corners. */
+	/** Draws mesh overlay face-centroid dots with one instance per triangle as a quad at the mean of its corners. */
 	OverlayFaceDot,
 }
 
@@ -130,7 +130,7 @@ public enum class PipelinePurpose {
  * and composite pass) and has no counterpart in `org.umamo.runtime.model.BlendMode`.
  */
 public enum class PipelineBlend {
-	/** Blending off: the fragment replaces the target.  The grid and axis backdrop. */
+	/** Disables blending so the fragment replaces the target.  Used for the grid and axis backdrop. */
 	Opaque,
 
 	/** Premultiplied source-over.  The default for art. */
@@ -193,7 +193,7 @@ public class MeshSpec(
 )
 
 /**
- * One mesh's resident overlay instance data: the per-primitive buffers the overlay draws read, in the
+ * One mesh's resident overlay instance data, holding the per-primitive buffers the overlay draws read, in the
  * mesh's OWN vertex indices.  Opaque, like every handle; the device frees it through
  * [RenderDevice.destroyOverlayMeshBuffers].
  */

@@ -29,7 +29,7 @@ val SEARCH_FIELD_MIN_WIDTH = 72.dp
 private val SEARCH_FIELD_ICON_SIZE = 16.dp
 
 /**
- * A filter box: a [TextField] with a trailing clear button shown while non-empty, plus an optional
+ * A filter box built from a [TextField] with a trailing clear button shown while non-empty, plus an optional
  * [trailingAction].
  *
  * [trailingAction] is overlaid outside the text editor (with its width reserved inside the field) so

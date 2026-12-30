@@ -213,7 +213,7 @@ private fun VertexGroupButtons(drawable: Drawable, context: PropertyContext, com
 }
 
 /**
- * The Weight field: the weight Assign gives the selected vertices in the active group.
+ * The Weight field, holding the weight Assign gives the selected vertices in the active group.
  *
  * @param PropertyContext context The context supplying the session.
  */
@@ -235,7 +235,7 @@ private fun WeightRow(context: PropertyContext) {
 }
 
 /**
- * The Auto Normalize toggle: whether a weight edit keeps a vertex's bone weights summing to 1.
+ * The Auto Normalize toggle, controlling whether a weight edit keeps a vertex's bone weights summing to 1.
  *
  * @param PropertyContext context The context supplying the session.
  */

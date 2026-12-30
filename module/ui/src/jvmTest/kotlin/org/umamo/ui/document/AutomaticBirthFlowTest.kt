@@ -51,7 +51,7 @@ class AutomaticBirthFlowTest {
 	private val quad = SourceArtImportOptions(alphaThreshold = 1, birthMeshMargin = 2)
 
 	/**
-	 * A 40 x 40 raster: an opaque disc of radius 10 at its center inside a faint ring, alpha 40, out to radius 16.
+	 * Creates a 40 x 40 raster with an opaque disc of radius 10 at its center inside a faint ring (alpha 40) out to radius 16.
 	 *
 	 * @return LayerRaster The raster.
 	 */

@@ -13,8 +13,7 @@ import org.umamo.runtime.model.AtlasTileId
 import org.umamo.runtime.model.lineageRoot
 
 /**
- * The field pass for atlas tiles: a moved tile's packed entry, and the notices a tile's
- * changed metadata or pixels are owed.
+ * Lowers atlas tile changes into a moved tile's packed entry and the notices owed for changed metadata or pixels.
  */
 internal class Cmo3AtlasTileLowering(
 	context: Cmo3ExportContext,

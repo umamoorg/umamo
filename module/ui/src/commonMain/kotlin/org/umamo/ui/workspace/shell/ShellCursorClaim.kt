@@ -23,13 +23,13 @@ internal enum class ShellCursorClaim {
 	// No mode is running; each panel, splitter, and gizmo keeps its own cursor.
 	None,
 
-	// A relation pick is armed: the OS pointer is hidden and the shell draws the eyedropper itself.
+	// When a relation pick is armed, the OS pointer is hidden and the shell draws the eyedropper itself.
 	Hidden,
 
-	// Text entry is live: the platform's own text pointer, everywhere, until the field lets go.
+	// While text entry is live, show the platform's own text pointer everywhere until the field lets go.
 	TextEdit,
 
-	// A tracked operation has run past the grace: the wait pointer, wherever no control asks for its own.
+	// Once a tracked operation runs past the grace period, show the wait pointer wherever no control asks for its own.
 	Busy,
 }
 
@@ -90,7 +90,7 @@ internal fun ShellCursorClaim.pointerIcon(): PointerIcon =
 internal fun ShellCursorClaim.restingPointerIcon(): PointerIcon = if (overridesDescendants) PointerIcon.Default else pointerIcon()
 
 /**
- * Whether the pointer says the window is busy: true once some task of [tracker] has run for
+ * Whether the pointer says the window is busy, becoming true once some task of [tracker] has run for
  * [BUSY_POINTER_GRACE_MS], false the moment none runs.  The state changes only when that answer flips, so
  * the steps a task reports do not recompose its reader.
  *

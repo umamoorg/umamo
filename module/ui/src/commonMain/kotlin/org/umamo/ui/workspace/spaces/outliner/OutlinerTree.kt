@@ -34,7 +34,7 @@ internal enum class OutlinerIcon {
 	/** A warp (FFD lattice) deformer. */
 	WarpDeformer,
 
-	/** A bone: a rotation (pivot) deformer. */
+	/** A bone (rotation/pivot deformer). */
 	Bone,
 }
 

@@ -27,8 +27,8 @@ class WarpLatticeLayout(val rows: Int, val columns: Int) {
 	val cellCount: Int get() = rows * columns
 
 	/**
-	 * The grid lines as point-index pairs: every horizontal segment row by row, then every vertical segment
-	 * column by column, each pair lower index first.
+	 * The grid lines as point-index pairs, listing every horizontal segment row by row and then every
+	 * vertical segment column by column, each pair lower index first.
 	 */
 	val edgeEndpoints: IntArray by lazy(LazyThreadSafetyMode.PUBLICATION) {
 		val endpoints = IntArray((rows + 1) * columns * 2 + rows * (columns + 1) * 2)
@@ -85,8 +85,8 @@ class WarpLatticeLayout(val rows: Int, val columns: Int) {
 	}
 
 	/**
-	 * The border points in ring order: along row 0, down the last column, back along the last row, and up column 0,
-	 * each corner once.
+	 * The border points in ring order, running along row 0, down the last column, back along the last row,
+	 * and up column 0, each corner once.
 	 */
 	private val outlineRing: IntArray by lazy(LazyThreadSafetyMode.PUBLICATION) {
 		val ring = IntArray(2 * (rows + columns))

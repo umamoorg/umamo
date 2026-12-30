@@ -1,4 +1,4 @@
-// Baseline JPEG entropy decoding: the MSB-first bit reader with 0xFF00 byte de-stuffing (T.81 F.1.2.1)
+// Baseline JPEG entropy decoding using an MSB-first bit reader with 0xFF00 byte de-stuffing (T.81 F.1.2.1)
 // and the canonical Huffman DECODE procedure (T.81 Annex F, Figures F.12 / F.16).
 
 package org.umamo.format.jpeg

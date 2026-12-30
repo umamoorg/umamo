@@ -44,7 +44,7 @@ fun partGroupModeOptionsFor(target: RuntimeTarget, current: PartGroupModeKind): 
 }
 
 /**
- * Whether to show the alpha-composition row: hidden when [blendMode] ignores alpha, otherwise shown
+ * Returns whether to show the alpha-composition row, hidden when [blendMode] ignores alpha and otherwise shown
  * when [target] supports 5.3 blend modes or [currentAlpha] is non-default.
  *
  * @param RuntimeTarget  target       The document's runtime target.

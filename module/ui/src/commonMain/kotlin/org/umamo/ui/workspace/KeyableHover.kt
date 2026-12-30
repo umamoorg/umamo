@@ -50,8 +50,8 @@ data class KeyformHover(
 	val rowKey: String? = null,
 ) {
 	/**
-	 * This hover as the aim an authoring op takes: a named place when the pointer is on a positioned row,
-	 * else the pose.
+	 * This hover as the aim an authoring op takes, returning a named place when the pointer is on a
+	 * positioned row and the pose otherwise.
 	 *
 	 * The mapping lives with the fields it reads rather than at the command that passes it on, so the rule
 	 * that [keyIndex] only means anything alongside a [position] is stated once (see [KeyformAim]).

@@ -14,7 +14,7 @@ import org.umamo.ui.viewport.withHoveredDeformer
 import java.util.concurrent.ConcurrentHashMap
 
 /**
- * Which content an area renders: the posed puppet (2D viewport), or the UV editor's flat surface.
+ * Selects whether an area renders the posed puppet (2D viewport) or the UV editor's flat surface.
  * The specific flat surface lives in [AreaSlot.uvContent] so kind and payload switch atomically.
  */
 internal enum class RenderScene {
@@ -50,7 +50,7 @@ internal sealed interface UvSurfaceId {
 	data class Layer(val layerKey: String) : UvSurfaceId
 }
 
-/** The surface this content shows: its identity, never its pixels, so a re-decoded layer is the same surface. */
+/** The identity of the surface this content shows, never its pixels, so a re-decoded layer is the same surface. */
 internal val UvSceneContent.surfaceId: UvSurfaceId
 	get() =
 		when (this) {
@@ -76,8 +76,8 @@ internal data class FramedCamera(val camera: ViewportCamera, val surface: UvSurf
 internal data class AreaUvSurfaceKey(val areaId: String, val surface: UvSurfaceId)
 
 /**
- * The rectangle a UV-editor fit frames: the shown surface widened to include any shown mesh
- * extending past it.
+ * Computes the rectangle a UV-editor fit frames by widening the shown surface to include any shown
+ * mesh extending past it.
  *
  * @param ContentBounds  surfaceBounds The shown surface's rectangle.
  * @param ContentBounds? islandExtent  The shown meshes' bounds, or null for none.

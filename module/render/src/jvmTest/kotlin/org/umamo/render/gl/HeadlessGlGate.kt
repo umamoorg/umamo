@@ -23,7 +23,7 @@ private const val ACQUIRE_ATTEMPT_LIMIT = 3
 // Matches the hidden 1x1 window's default framebuffer and initial viewport size.
 private const val HIDDEN_WINDOW_SIZE = 1
 
-// The process-wide context: created on first use, then kept current for the JVM's lifetime.
+// The process-wide context, created on first use and kept current for the JVM's lifetime.
 private var sharedGlWindow: Long = MemoryUtil.NULL
 private var sharedGlAttempted = false
 private var acquireFailureReason: String? = null

@@ -8,7 +8,7 @@ import kotlin.test.assertFailsWith
 import kotlin.test.assertTrue
 
 /**
- * Douglas-Peucker keypoints: ends kept on an open polyline, collinear vertices dropped at zero
+ * Verifies Douglas-Peucker keypoints with ends kept on an open polyline, collinear vertices dropped at zero
  * tolerance, corners kept, the deviation bound on random polylines and rings, ascending output, the
  * closed ring's anchor (its default and a chosen one), and the integer overload's exact tie and its
  * agreement with the Double one.

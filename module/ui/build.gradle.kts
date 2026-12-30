@@ -74,11 +74,11 @@ kotlin {
 				// (PuppetViewportService returns ViewportCamera / PickCandidate / CheckerboardColors), so
 				// consumers see them transitively.
 				api(project(":render"))
-				// Editing core: the Selection / EditorMode model and the EditorSession the panels read and
-				// drive (LocalEditorSession, the session-backed handles); declared directly, the project's
+				// The Selection / EditorMode model and EditorSession the panels read and drive
+				// (LocalEditorSession, the session-backed handles); declared directly, the project's
 				// convention even though :edit also surfaces transitively.
 				implementation(project(":edit"))
-				// The re-import engine: the reload planner the Sources space's Reload and relink run.
+				// The reload planner the Sources space's Reload and relink run.
 				implementation(project(":reimport"))
 				implementation(project(":settings"))
 				implementation(project(":storage"))
@@ -157,7 +157,7 @@ umamoTestCorpus {
 	// The corpus loader test decodes the 8192² atlas (256MB of RGBA) more than once; the JVM default
 	// heap cannot hold that.  Same figure :format's tests use.
 	maxHeap("4g")
-	// Model A: the corpus family that is COMPLETE on disk (manifest + textures + cdi3 + physics all
+	// Model A is the corpus family that is COMPLETE on disk (manifest + textures + cdi3 + physics all
 	// resolve).  The EricaTamamo corpus copy carries no texture folder, so the family loader test would
 	// fail on it rather than exercise the load path.  Hence a module-specific default rather than the
 	// shared table, which deliberately leaves moc3.sample explicit-only for :interop and :render.
@@ -167,9 +167,9 @@ umamoTestCorpus {
 	sample("cmo3.sample")
 	// All corpus .cmo3 models, used for shared-clipboard round-trip tests.
 	sample("cmo3.probe")
-	// The skinning merge's MOC3 fixture: a bake that holds skinning chains, in a family complete on disk.
+	// A MOC3 bake that holds skinning chains, in a family complete on disk, for the skinning merge.
 	sampleWithCorpusDefault("moc3.skinnedSample", "moc3/modelD/modelD.moc3")
-	// The converted-repack export gate's fixture: a MOC3-origin conversion of the modelG family
+	// The converted-repack export gate's fixture, a MOC3-origin conversion of the modelG family
 	// (test/corpus/moc3/modelG) saved as a .cmo3.  It lives OUTSIDE the golden glob because a
 	// converted file fails the corpus invariants by nature, and it self-skips until the file exists.
 	sampleWithCorpusDefault("cmo3.repackSample", "cmo3/invalid/modelG.cmo3")
@@ -178,7 +178,7 @@ umamoTestCorpus {
 	// an output directory that need not exist yet, so they go through as flags.
 	sample("proof.sample", "profile.samples", "profile.warmup")
 	flag("proof.mesh", "proof.keyform", "proof.component", "profile.output", "profile.openOnly")
-	// The artwork-import gate's fixture: a real layered PSD, imported, packed at open, and exported.
+	// A real layered PSD for the artwork-import gate, imported, packed at open, and exported.
 	sampleWithCorpusDefault("psd.sample", "psd/EricaTamamo.psd")
 	// The Edit-mode perf probe's rig (EditGrabPerfProbeTest): print-only, and it self-skips without it.
 	sample("moc3.perfSample")

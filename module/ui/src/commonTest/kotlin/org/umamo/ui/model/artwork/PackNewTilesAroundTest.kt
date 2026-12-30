@@ -56,7 +56,7 @@ class PackNewTilesAroundTest {
 	}
 
 	/**
-	 * The document: a placed tile, a new one, one an earlier pack left unplaced, and a background wider
+	 * Builds a document with a placed tile, a new one, one an earlier pack left unplaced, and a background wider
 	 * than any page, each under a drawable.
 	 *
 	 * @return PuppetModel The model.

@@ -16,7 +16,7 @@ import org.umamo.ui.theme.LocalUmamoTypography
  * Shared numeric ranges and labelled list wrapper for Properties sections.
  */
 
-/** An unbounded float range: a numeric field that clamps nothing and draws no magnitude fill. */
+/** An unbounded float range for a numeric field that clamps nothing and draws no magnitude fill. */
 internal val UNBOUNDED_RANGE = Float.NEGATIVE_INFINITY..Float.POSITIVE_INFINITY
 
 /** A half-open float range (min set, no max): clamps below and draws no fill (needs both bounds). */

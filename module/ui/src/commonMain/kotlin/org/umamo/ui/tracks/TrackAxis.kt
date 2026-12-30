@@ -308,7 +308,7 @@ data class TrackRow(
 )
 
 /**
- * One row as it is actually displayed: the row itself plus what the tree position implies about it.
+ * One row as it is actually displayed, combining the row itself with what the tree position implies about it.
  *
  * @property TrackRow row        The row.
  * @property Int      depth      Its nesting level, for indentation.

@@ -114,7 +114,7 @@ class SideTargetGrowthTest {
 		val exactSmall = renderAt(device, newRenderer(device), smallSize)
 		assertContentEquals(exactSmall.rgba, shrunk.rgba, "a 64 render off 96-capacity side targets matches an exact-size renderer")
 
-		// Regrow: back at capacity, still identical to a fresh exact-size renderer.
+		// Regrow back to capacity and verify it remains identical to a fresh exact-size renderer.
 		val regrown = renderAt(device, longLived, largeSize)
 		val exactLarge = renderAt(device, newRenderer(device), largeSize)
 		assertContentEquals(exactLarge.rgba, regrown.rgba, "the regrown 96 render matches an exact-size renderer")

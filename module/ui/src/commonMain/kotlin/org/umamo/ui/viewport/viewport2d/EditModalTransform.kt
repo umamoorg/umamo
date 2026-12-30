@@ -93,7 +93,7 @@ internal class EditModalTransform(
 	livePreview: LiveMeshPreview? = null,
 	private val pushPosePreview: (DeformerFormOverrides) -> Unit = {},
 ) : ModalTransformTarget {
-	/** The preview this transform writes: the window's, else a private slot nothing reads. */
+	/** The preview this transform writes, using the window's or else a private slot nothing reads. */
 	private val livePreview: LiveMeshPreview = livePreview ?: LiveMeshPreview()
 
 	/**
@@ -110,7 +110,7 @@ internal class EditModalTransform(
 	// Accumulates fractional wheel steps from trackpads or split events until a whole notch is reached.
 	private var pendingDepthSteps = 0f
 
-	// The request the published preview answers: the confirm names the vertices it moved, which a radius
+	// The request the published preview answers.  The confirm names the vertices it moved, which a radius
 	// or falloff change since may have changed on the capture itself.
 	private var publishedRequest: MeshDriveRequest? = null
 
@@ -118,8 +118,8 @@ internal class EditModalTransform(
 	private var publishedResult: MeshDriveResult? = null
 
 	/**
-	 * The drive: requests resolved per pointer event, the meshes computed off the UI thread in parallel, the
-	 * result published back on it.  The overlay runs it (ModalDriveEffect); with no worker running, a
+	 * Drive worker that resolves requests per pointer event, computes meshes off the UI thread in parallel, and
+	 * publishes results back on it.  The overlay runs it (ModalDriveEffect); with no worker running, a
 	 * request computes inline.
 	 */
 	val drive =

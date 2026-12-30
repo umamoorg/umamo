@@ -41,7 +41,7 @@ import org.umamo.ui.theme.LocalUmamoTypography
 private val SECTION_ROW_SPACING = 4.dp
 
 /**
- * A disclosure row: a small chevron (right when collapsed, down when expanded) plus a label, the whole row
+ * A disclosure row with a small chevron (right when collapsed, down when expanded) and a label, the whole row
  * clickable to [onToggle], with a hover highlight.
  *
  * @param String   label    The section label.

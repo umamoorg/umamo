@@ -25,8 +25,8 @@ private val PART_P = SelectionTarget.Part(PartId("p"))
 private val DELETED = SelectionTarget.Drawable(DrawableId("deleted"))
 
 /**
- * The item the one-item panels show: the active one, else the one last made active, else any selected one,
- * and never one the model no longer holds.
+ * Tests which item the one-item panels show — the active one, else the one last made active, else any
+ * selected one, and never one the model no longer holds.
  */
 class ShownTargetTest {
 	/**

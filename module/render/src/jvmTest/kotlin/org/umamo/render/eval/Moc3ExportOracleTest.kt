@@ -11,7 +11,7 @@ import kotlin.test.Test
 import kotlin.test.assertTrue
 
 /**
- * Reference-free MOC3 export oracle test: imports each corpus model, exports it without a reference
+ * Imports each corpus model, exports it without a reference
  * container, and runs both files through the official core to compare evaluated drawables and
  * offscreens.
  *

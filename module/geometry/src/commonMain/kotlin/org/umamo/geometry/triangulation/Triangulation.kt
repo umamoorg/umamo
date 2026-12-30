@@ -3,7 +3,7 @@ package org.umamo.geometry.triangulation
 /**
  * A triangulation's result.
  *
- * A plain class: it holds arrays.
+ * A plain class because it holds arrays.
  *
  * @property IntArray                 triangles                Three input-point indices per triangle, each triple positively oriented (orient2d > 0: counterclockwise with y up, clockwise on screen in a y-down frame).  Only canonical indices appear.  With boundary rings, only the triangles inside them.
  * @property IntArray                 canonicalIndex           For each input point, the lowest index with exactly the same coordinates - itself unless the point is a duplicate.
@@ -123,7 +123,7 @@ private fun requireIndicesInRange(polylines: List<IntArray>, pointCount: Int, ki
 }
 
 /**
- * The number of edges a polyline has: a ring closes back to its first entry, a segment does not.
+ * Returns the number of edges a polyline has; a ring closes back to its first entry, while a segment does not.
  *
  * @param IntArray       polyline The polyline.
  * @param ConstraintKind kind     Its kind.

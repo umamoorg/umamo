@@ -59,7 +59,7 @@ import org.umamo.ui.viewport.resyncAfterElementGesture
  */
 
 /**
- * The whole-object gizmo overlay: the counterpart to [ViewportEditGizmoOverlay], driving whole-object selection
+ * The whole-object gizmo overlay, the counterpart to [ViewportEditGizmoOverlay], driving whole-object selection
  * (click pick, box, and circle) and the modal G / S / R over the puppet image, mirroring Blender's Object mode.  It
  * composes wherever the session selects whole objects ([selectsObjects]): Object mode, and Pose mode while bones are
  * posed and no lattice is, where it selects and transforms bones alone.  The element overlay composes
@@ -144,7 +144,7 @@ fun ViewportObjectGizmoOverlay(
 	// DeformerHover): the one a click there takes.
 	val deformerHover = remember(areaId) { DeformerHover(areaId, service) { position -> clickableDeformerUnder(service, areaId, position, session) } }
 
-	// Unmount-mid-gesture guard: abandons any in-flight modal operator or select gesture and clears deformer hover.
+	// On unmount mid-gesture, abandon any in-flight modal operator or select gesture and clear deformer hover.
 	DisposableEffect(modalTransform) {
 		onDispose {
 			if (modalTransform.abandon()) {

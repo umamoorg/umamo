@@ -377,7 +377,7 @@ class Cmo3AtlasIngestCorpusTest {
 				"tolerance $tolerance",
 		)
 		assertTrue(checkedEntries > 0, "no atlas placements were checked; the corpus walk is broken")
-		// Non-vacuity: an axis-aligned-only run would pass under EITHER rotation sign, so the rotated
+		// An axis-aligned-only run would pass under EITHER rotation sign, so the rotated
 		// packings must actually be present for this test to mean anything.
 		assertTrue(checkedRotated > 0, "no rotated placement was checked; the rotation convention is unverified")
 		assertTrue(

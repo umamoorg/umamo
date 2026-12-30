@@ -20,7 +20,7 @@ import org.umamo.ui.workspace.SpaceKind
 import org.umamo.ui.workspace.SpaceScope
 
 /**
- * UV-editor commands: axis mirrors, UV snap pie entries, texture page switches, and placement pins.
+ * Builds the UV-editor commands for axis mirrors, UV snap pie entries, texture page switches, and placement pins.
  *
  * All commands resolve the target area at dispatch time and are collected only by UV-editor overlays.
  *

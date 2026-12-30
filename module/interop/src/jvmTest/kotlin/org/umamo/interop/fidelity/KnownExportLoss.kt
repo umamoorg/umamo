@@ -126,7 +126,7 @@ internal class FidelityLedger(private val gate: FidelityGate) {
 	}
 
 	/**
-	 * What this gate's run got wrong: every stale entry, then every divergence no known loss excuses.
+	 * Returns every stale entry and every divergence no known loss excuses from this gate's run.
 	 *
 	 * A stale entry is one this gate is listed for that no rig showed.  It is only judged once a rig was
 	 * recorded, since a run that compared nothing has already said so elsewhere.

@@ -113,7 +113,7 @@ class LayerDrawPlanTest {
 	/**
 	 * Building the mapping decodes nothing at all.
 	 *
-	 * The whole point of the split: a document referencing hundreds of layers must be able to work out
+	 * A document referencing hundreds of layers must be able to work out
 	 * what maps where without paying for the pixels, or switching display mode would cost gigabytes
 	 * before anything appeared.
 	 */

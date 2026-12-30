@@ -55,7 +55,7 @@ internal fun CursorPanel(context: SidebarContext) {
 	}
 
 	/**
-	 * Moves the cursor for good: a typed value, a chevron step, or a scrub's release.
+	 * Commits a cursor move from a typed value, a chevron step, or a scrub's release.
 	 *
 	 * @param Float worldX The cursor's new world x.
 	 * @param Float worldZ The cursor's new world z.

@@ -11,7 +11,7 @@ import org.umamo.ui.resources.*
 import org.umamo.ui.theme.LocalUmamoIcons
 
 /**
- * Shared expand/collapse chevron: down glyph when open, right glyph when closed.  Defaults its
+ * Shared expand/collapse chevron showing a down glyph when open and a right glyph when closed.  Defaults its
  * accessible name to the click action (Expand/Collapse) and leaves the hover tooltip blank since
  * disclosure rows usually carry an adjacent label; pass [hoverLabel] for icon-only chevrons.
  *

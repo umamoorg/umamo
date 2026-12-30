@@ -87,7 +87,7 @@ fun diffModuleGraph(expected: Map<String, Collection<String>>, actual: Map<Strin
  */
 @CacheableTask
 abstract class CheckModuleBoundariesTask : DefaultTask() {
-	/** The build's graph: each module's path with the modules its shipping source sets depend on. */
+	/** The build's dependency graph, mapping each module's path to the modules its shipping source sets depend on. */
 	@get:Input
 	abstract val actualEdges: MapProperty<String, List<String>>
 

@@ -31,7 +31,7 @@ import org.umamo.ui.workspace.layout.LeafArea
 private val HEADER_HEIGHT = 28.dp
 
 /**
- * Top strip of a leaf area: the area-type dropdown on the left and the space's optional
+ * Top strip of a leaf area, with the area-type dropdown on the left and the space's optional
  * `headerContent` in the remaining width.
  *
  * @param LeafArea  area      The area this header belongs to.
@@ -64,7 +64,7 @@ fun AreaHeader(area: LeafArea, scope: AreaScope, onCommand: (AreaCommand) -> Uni
 }
 
 /**
- * Area-type selector: a [DropdownChip] listing every registered space, emitting `SwitchSpace`.
+ * A [DropdownChip] listing every registered space, emitting `SwitchSpace`.
  *
  * @param LeafArea area      The area whose space is being chosen.
  * @param Function onCommand Sink for the SwitchSpace command.

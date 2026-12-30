@@ -156,7 +156,7 @@ public class CommentSentenceSpacingRule :
 		/** Letters separated by periods, such as `e.g.` or `U.S.`. */
 		val DOTTED_LETTERS = Regex("""(?:\p{L}\.){2,}""")
 
-		/** One letter and a period: an initial, or the letter of a lettered list. */
+		/** One letter followed by a period, matching an initial or the letter of a lettered list. */
 		val SINGLE_LETTER = Regex("""\p{L}\.""")
 
 		/** A number and a period. */

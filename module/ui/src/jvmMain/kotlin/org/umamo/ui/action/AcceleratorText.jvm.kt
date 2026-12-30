@@ -8,7 +8,7 @@ package org.umamo.ui.action
 private fun hostIsMac(): Boolean = System.getProperty("os.name").orEmpty().startsWith("Mac")
 
 /**
- * Desktop primary-modifier label: the Apple Command glyph on macOS, "Ctrl" on Windows and Linux.
+ * Returns the desktop primary-modifier label, using the Apple Command glyph on macOS and "Ctrl" on Windows and Linux.
  *
  * @return String The primary modifier label.
  */

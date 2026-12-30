@@ -231,7 +231,7 @@ class DefaultFormEditsTest {
 	// Reset to Default
 
 	/**
-	 * The oracle is the mapping: a reset vertex lands where the parent, or the skin's blend, carries the default form's
+	 * Verifies against the mapping oracle that a reset vertex lands where the parent, or the skin's blend, carries the default form's
 	 * offset from the base.
 	 */
 	@Test

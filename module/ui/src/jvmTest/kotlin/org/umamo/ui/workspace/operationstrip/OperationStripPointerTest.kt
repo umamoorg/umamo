@@ -195,7 +195,7 @@ class OperationStripPointerTest {
 		waitForIdle()
 	}
 
-	/** The control the other cases lean on: the surface beside the strip receives a press. */
+	/** Verifies that the surface beside the strip receives a press, which the other cases rely on. */
 	@Test
 	fun theSurfaceBesideTheStripReceivesAPress() =
 		runComposeUiTest {

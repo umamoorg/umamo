@@ -128,7 +128,7 @@ class CompositeImportParityTest {
 			assertColorClose(cmo3Composite.multiplyColor, moc3Composite.multiplyColor, "$partLabel static multiply")
 			assertColorClose(cmo3Composite.screenColor, moc3Composite.screenColor, "$partLabel static screen")
 
-			// Keyformed channels: comparable only when both sides carry parameter-driven tracks (a static
+			// Keyformed channels are comparable only when both sides carry parameter-driven tracks (a static
 			// moc part stores none, while the cmo3 may keep a degenerate zero-axis one).
 			if (!cmo3Part.channelGrids.isEmpty && !moc3Part.channelGrids.isEmpty) {
 				assertChannelTracksMatch(cmo3Part.channelGrids, moc3Part.channelGrids, partLabel)
@@ -163,7 +163,7 @@ class CompositeImportParityTest {
 				return null
 			}
 
-			// Rounded: the two paths reach the same values through different float arithmetic (CMO3
+			// Compare rounded values because the two paths reach the same values through different float arithmetic (CMO3
 			// parses decimal text, MOC3 reads stored f32), so exact equality is the wrong bar.
 			fun round(value: Float): String = ((value * 10000f).toInt() / 10000f).toString()
 
@@ -217,7 +217,7 @@ class CompositeImportParityTest {
 			val moc3Channels = deformerChannelMultiset(Moc3Import.fromMocDocument(Moc3.read(moc3File.readBytes()), null))
 			assertEquals(cmo3Channels, moc3Channels, "$pairName: deformer render channels")
 			assertTrue(cmo3Channels.isNotEmpty(), "$pairName: authors at least one non-identity deformer channel")
-			// The anchor that matters: a deformer opacity of exactly 0 is the subtree show/hide switch
+			// A deformer opacity of exactly 0 is the subtree show/hide switch
 			// riggers use, and dropping it renders whole effect subtrees permanently visible.
 			assertTrue(
 				cmo3Channels.any { it.startsWith("op=0.0 ") },

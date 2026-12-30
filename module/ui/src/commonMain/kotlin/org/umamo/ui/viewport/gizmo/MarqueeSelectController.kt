@@ -40,7 +40,7 @@ internal class MarqueeSelectController<StrokeSelection>(
 	private val setGestureActive: (Boolean) -> Unit = {},
 ) {
 	/**
-	 * The live Circle-select stroke: a working selection seeded at press, painted on move, committed
+	 * The live Circle-select stroke, seeded at press, painted on move, and committed
 	 * once on release (one undo step); null when no stroke is in flight.
 	 */
 	var circleStroke: StrokeSelection? by mutableStateOf(null)

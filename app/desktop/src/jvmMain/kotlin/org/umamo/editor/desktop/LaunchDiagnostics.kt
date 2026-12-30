@@ -14,7 +14,7 @@ import java.util.concurrent.TimeUnit
 import kotlin.time.Clock
 
 /*
- * Early launch diagnostics: session log setup, uncaught-exception logging, and host heap detection.
+ * Sets up session logging, uncaught-exception logging, and host heap detection during early launch.
  */
 
 /** The logs directory's name under the app's data directory. */

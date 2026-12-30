@@ -7,7 +7,7 @@ import org.umamo.edit.change.Change
 import org.umamo.runtime.model.PuppetModel
 
 /**
- * Session undo machinery: snapshot [History] stack, saved baseline (snapshot reference for the
+ * Manages session undo state, including the snapshot [History] stack, saved baseline (snapshot reference for the
  * history panel marker and model reference for dirty tracking), and derived flows.
  */
 internal class HistoryCore(initialSnapshot: EditorSnapshot, initialHistoryLimit: Int) {

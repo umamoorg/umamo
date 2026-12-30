@@ -299,7 +299,7 @@ class WireframeLiveEngineTest {
 	}
 
 	/**
-	 * The two-quad model: the probe with the front quad drawn over it, on a single 16x16 page.
+	 * Builds a two-quad model with the front quad drawn over the probe on a single 16x16 page.
 	 *
 	 * @return PuppetModel The model.
 	 */

@@ -201,7 +201,7 @@ internal sealed interface GenerateMeshOutcome {
 }
 
 /**
- * The drawables a run covers: the targets plus every drawable sharing a tile with one of them, in
+ * Returns the target drawables plus every drawable sharing a tile with one of them, in
  * document order.
  *
  * @param PuppetModel            model   The model.
@@ -426,7 +426,7 @@ internal suspend fun generateMeshOutcome(
 }
 
 /**
- * The work one tile group stands for: its tile's size, once per drawable meshed over it.
+ * Returns the work weight for a tile group as its tile's size, once per drawable meshed over it.
  *
  * @param List<RegenerationInput.Ready> group The group, all over one tile.
  * @return Int The weight.
@@ -438,7 +438,7 @@ private fun meshingWeightOf(group: List<RegenerationInput.Ready>): Int {
 }
 
 /**
- * One drawable's meshing result: its edit, or why it has none.
+ * One drawable's meshing result, holding either its edit or why it has none.
  *
  * @property DrawableId              drawableId The drawable.
  * @property MeshTopologyEdit?       edit       The edit, or null.
@@ -658,7 +658,7 @@ private fun withAtlasRoom(
 }
 
 /**
- * A tile's trim: the bounds of its art at the atlas's own threshold, what the pack reserves around.
+ * Returns the bounds of a tile's art at the atlas's own threshold, which the pack reserves around.
  *
  * @param PuppetModel model  The model.
  * @param AtlasTile   tile   The tile.
@@ -672,7 +672,7 @@ private fun trimOf(model: PuppetModel, tile: AtlasTile, decode: (AtlasTileId) ->
 }
 
 /**
- * The room a placed tile already has: the box around its trim and its old mesh reach - what the pack
+ * Returns the room a placed tile already has as the box around its trim and its old mesh reach - what the pack
  * reserved for it.
  *
  * @param LayerBounds?      trim       The tile's trim.

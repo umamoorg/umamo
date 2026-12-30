@@ -276,7 +276,7 @@ private fun NumberFieldCore(
 	}
 
 	if (plain) {
-		// The simple field: a bare type-in box (no scrub / chevrons / fill).
+		// The simple field is a bare type-in box (no scrub / chevrons / fill).
 		// Disabled, it degrades to the same inert display face the rich field uses, so both faces read alike.
 		if (enabled) {
 			NumberEntryField(
@@ -306,14 +306,14 @@ private fun NumberFieldCore(
 	var dragValue by remember { mutableStateOf<Float?>(null) }
 	// Anchor the drag to its starting value so onPreview feedback cannot compound total deltas.
 	var scrubStartValue by remember { mutableStateOf(0f) }
-	// Single cancel instance per field: the seam releases by identity, so a per-frame lambda would not match.
+	// Keep a single cancel instance per field, since the seam releases by identity and a per-frame lambda would not match.
 	val currentOnScrubCancel by rememberUpdatedState(onScrubCancel)
 	val currentSeam by rememberUpdatedState(LocalScrubCancel.current)
 	val scrubGesture =
 		remember {
 			ScrubGesture().also { gesture ->
 				gesture.cancel = {
-					// Latched whether or not a draft is live: a drag that outlives its cancel keeps delivering
+					// Latch whether or not a draft is live, because a drag that outlives its cancel keeps delivering
 					// moves, and each must be ignored until the release resets it.
 					gesture.cancelled = true
 
@@ -371,7 +371,7 @@ private fun NumberFieldCore(
 				currentSeam.cancel = scrubGesture.cancel
 			},
 			onScrub = { totalDeltaPx ->
-				// A cancelled drag's remaining moves are dead: the field stays on its value and previews nothing.
+				// Ignore a cancelled drag's remaining moves so the field stays on its value and previews nothing.
 				if (!scrubGesture.cancelled) {
 					// The drag arrives in pixels and the notch and travel are in dp, so a scrub covers the same
 					// distance on any screen.
@@ -487,7 +487,7 @@ private fun NumberFieldDisplay(
 							.pointerInput(Unit) {
 								detectTapGestures { currentTap() }
 							}
-							// Horizontal-only: the scrub claims left/right drags but leaves vertical drags to the
+							// Claim only left/right drags for scrubbing and leave vertical drags to the
 							// enclosing scroll (a scroll gesture begun on a field must still scroll the panel).
 							.pointerInput(Unit) {
 								var total = 0f
@@ -497,7 +497,7 @@ private fun NumberFieldDisplay(
 										currentScrubStart()
 									},
 									onDragEnd = { currentScrubEnd() },
-									// A cancel is a cancel: the gesture was taken from under the field (a
+									// A cancel means the gesture was taken from under the field (a
 									// consumed release, which is how an unmount mid-drag arrives), so nothing lands.
 									onDragCancel = { currentScrubCancel() },
 								) { change, dragAmount ->
@@ -520,7 +520,7 @@ private fun NumberFieldDisplay(
 		}
 
 		Row(
-			// No vertical padding: the fixed-height box centers the single text line, so it is never clipped
+			// Omit vertical padding so the fixed-height box centers the single text line and it is never clipped
 			// by an inner content height that would exceed the box (the cause of a padded row overflowing).
 			modifier = Modifier.padding(horizontal = 4.dp),
 			verticalAlignment = Alignment.CenterVertically,
@@ -680,7 +680,7 @@ private fun NumberEntryField(
 				singleLine = true,
 				cursorBrush = SolidColor(colors.text),
 				keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Done),
-				// Soft-keyboard Done: clear focus so the single commit happens on the focus-loss path below.
+				// Clear focus on soft-keyboard Done so the single commit happens on the focus-loss path below.
 				keyboardActions = KeyboardActions(onDone = { focusManager.clearFocus() }),
 				modifier =
 					Modifier

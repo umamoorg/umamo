@@ -22,7 +22,7 @@ import org.umamo.ui.theme.LocalUmamoColors
 private const val INDETERMINATE_SEGMENT = 0.3f
 
 /**
- * A thin progress bar: the track with the done fraction filled from the leading edge, or, when the work
+ * A thin progress bar showing the track with the done fraction filled from the leading edge, or, when the work
  * cannot say how far along it is, a segment sweeping across the track.  Size it with [modifier].
  *
  * @param Float?   fraction How much is done, 0..1, or null for work that cannot say.

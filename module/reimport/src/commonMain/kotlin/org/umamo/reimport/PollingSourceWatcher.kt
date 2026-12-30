@@ -30,7 +30,7 @@ class PollingSourceWatcher(
 	private val pollMillis: Long = DEFAULT_POLL_MILLIS,
 	private val statContext: CoroutineContext = EmptyCoroutineContext,
 ) : SourceWatcher, AutoCloseable {
-	/** What a stat sees of a file: absent, or its size and modification time. */
+	/** A file stat snapshot, either absent or recording its size and modification time. */
 	private data class Stamp(val size: Long?, val modifiedAtMillis: Long?)
 
 	/**

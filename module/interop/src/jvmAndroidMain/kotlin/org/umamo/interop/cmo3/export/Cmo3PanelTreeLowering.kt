@@ -14,7 +14,7 @@ import org.umamo.runtime.model.ParameterNode
 import org.umamo.runtime.model.Part
 
 /**
- * The two panel trees the field pass rebuilds: a part's children in the parts panel, and a parameter
+ * Rebuilds a part's children in the parts panel and a parameter
  * group's children in the parameters panel, each from the edited model's ordered children.  The part,
  * parameter, and document lowerings all write those lists through this one class.
  */

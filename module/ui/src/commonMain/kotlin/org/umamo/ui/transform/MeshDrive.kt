@@ -68,7 +68,7 @@ internal class MeshDriveJob(
 }
 
 /**
- * The Vertex Slide's share of a drive: which vertex slides, and toward which edge, as the request's pointer
+ * The Vertex Slide's share of a drive, recording which vertex slides and toward which edge as the request's pointer
  * landed it.
  *
  * @property ElementOwner owner        The mesh or lattice the vertex lives in.

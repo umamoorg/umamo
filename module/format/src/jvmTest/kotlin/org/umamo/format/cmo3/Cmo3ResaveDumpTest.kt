@@ -5,7 +5,7 @@ import java.io.File
 import kotlin.test.Test
 
 /**
- * Debugging aid: re-saves -Dcmo3.resave files through Cmo3.read and Cmo3.write into build/ for
+ * Re-saves -Dcmo3.resave files through Cmo3.read and Cmo3.write into build/ for
  * byte comparison and manual checks in Cubism Editor.  Explicit-only so plain test runs skip it.
  */
 class Cmo3ResaveDumpTest {

@@ -57,7 +57,7 @@ class SkinExportShapesOracleTest {
 	private val fade = ParameterId("ParamFade")
 	private val wave = ParameterId("ParamWave")
 
-	/** The mesh on the 64 px canvas: a triangle about each bone's pivot. */
+	/** Builds the mesh on the 64 px canvas with a triangle about each bone's pivot. */
 	private val canvas = floatArrayOf(8f, 24f, 24f, 24f, 16f, 40f, 40f, 24f, 56f, 24f, 48f, 40f)
 
 	/**
@@ -253,7 +253,7 @@ class SkinExportShapesOracleTest {
 		val keys = floatArrayOf(-1f, 0f, 1f)
 
 		/**
-		 * The wave over some of the fan's vertices: the higher up a vertex is, the further it goes sideways.
+		 * Applies a wave over some of the fan's vertices, shifting higher vertices further sideways.
 		 *
 		 * @param IntArray vertices The vertices.
 		 * @return KeyformGrid<MeshDeltaForm> The keyed offsets.

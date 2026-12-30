@@ -46,7 +46,7 @@ class BoneObjectTransformTest {
 	// A tolerance well inside a pixel: every check compares world points tens of units across.
 	private val tolerance = 2e-3f
 
-	/** Every pose the exactness checks sweep: the angle across and off its keys, with and without the blend shape. */
+	/** Poses swept by the exactness checks, covering the angle across and off its keys, with and without the blend shape. */
 	private val poses: List<Map<ParameterId, Float>> =
 		listOf(-1f, -0.4f, 0f, 0.7f, 1f).flatMap { angleValue -> listOf(0f, 0.5f, 1f).map { blendValue -> mapOf(angle to angleValue, blend to blendValue) } }
 

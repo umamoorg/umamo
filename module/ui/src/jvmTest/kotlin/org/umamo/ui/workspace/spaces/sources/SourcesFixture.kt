@@ -178,7 +178,7 @@ internal object SourcesRowKeys {
 }
 
 /**
- * The Sources rig: the panel rig with the files, tiles, and drawables above in place of its one drawable.
+ * Builds the Sources rig using the panel rig with the files, tiles, and drawables above in place of its one drawable.
  *
  * @return PuppetModel The rig.
  */

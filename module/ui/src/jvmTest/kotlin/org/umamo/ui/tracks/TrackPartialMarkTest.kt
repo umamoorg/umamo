@@ -19,7 +19,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 /**
- * How a partly-selected summary mark is drawn: split on the diagonal from its top-right corner to its
+ * Verifies that a partly-selected summary mark is split on the diagonal from its top-right corner to its
  * bottom-left, the accent on the top-left half.  In a group drag it comes apart, the selected part
  * traveling with the drag and the rest staying put.
  *
@@ -85,7 +85,7 @@ class TrackPartialMarkTest {
 		val centerX: Int get() = (left + right) / 2
 		val centerY: Int get() = (top + bottom) / 2
 
-		/** Half the mark's width: how far from the center a sample can sit and still be inside it. */
+		/** Half the mark's width, bounding how far from the center a sample can sit and still be inside it. */
 		val radius: Int get() = (right - left) / 2
 	}
 

@@ -25,7 +25,7 @@ import org.umamo.ui.theme.LocalUmamoShapes
 import org.umamo.ui.theme.LocalUmamoTypography
 
 /**
- * A small flat button: tight padding, small corners, hover-highlight and a darker fill while held (no
+ * A small flat button with tight padding, small corners, hover-highlight, and a darker fill while held (no
  * ripple).  [primary] fills with the accent; otherwise a neutral control fill.
  *
  * @param String        label         The button text.

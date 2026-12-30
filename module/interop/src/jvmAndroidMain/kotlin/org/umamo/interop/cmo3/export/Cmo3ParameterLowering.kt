@@ -12,8 +12,8 @@ import org.umamo.runtime.model.ParameterId
 import org.umamo.runtime.model.findParameterGroup
 
 /**
- * The field pass for parameters: each changed parameter's name, range, kind, repeat flag, and note, and each
- * changed parameter group's name, folder state, and children.
+ * Lowers each changed parameter's name, range, kind, repeat flag, and note, and each changed
+ * parameter group's name, folder state, and children.
  */
 internal class Cmo3ParameterLowering(
 	context: Cmo3ExportContext,

@@ -98,7 +98,7 @@ class HexColorFieldMirrorTest {
 			}
 			field().performClick()
 			waitForIdle()
-			// Counted from here: the click itself places a caret, which is the very thing under test.
+			// Count from here because the click itself places a caret, which is the very thing under test.
 			val commitsBeforeSelecting = commits
 
 			field().performTextInputSelection(TextRange(0, value.length))

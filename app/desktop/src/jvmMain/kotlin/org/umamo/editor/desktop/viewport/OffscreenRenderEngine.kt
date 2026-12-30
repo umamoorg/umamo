@@ -107,7 +107,7 @@ internal class OffscreenRenderEngine(
 	// shutdown stops either at its next step.
 	private val stillRunning: () -> Boolean = { running }
 
-	// Which UV scenes the renderer keeps per tick: an area still registered and still showing a UV surface.
+	// Keeps a UV scene per tick only while its area is still registered and showing a UV surface.
 	private val isLiveUvArea: (String) -> Boolean = { areaId -> registry.areas[areaId]?.scene == RenderScene.UvScene }
 
 	// Daemon so it can never block JVM exit; clean teardown still happens via dispose() -> join.
@@ -130,7 +130,7 @@ internal class OffscreenRenderEngine(
 	private var lastModel: PuppetModel? = null
 	private var lastLayerPlan: LayerDrawPlan? = null
 
-	// The pose version: bumped whenever the renderer re-poses, takes up a new model, or takes up new pages,
+	// Bumped whenever the renderer re-poses, takes up a new model, or takes up new pages,
 	// so every puppet area re-renders once.
 	private var paramsVersion = 0L
 

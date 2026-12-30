@@ -279,7 +279,7 @@ fun PuppetModel.trackKeyIndexAfterMove(
  * @param Float                 position  The new key's parameter value.
  */
 fun EditorSession.insertTrackKeysAt(tracks: List<KeyformTrackRef>, parameter: Parameter, position: Float) {
-	// Clamped like a move: the lane's edge inset extrapolates a hit past the domain ends, and an unclamped
+	// Clamped like a move because the lane's edge inset extrapolates a hit past the domain ends, and an unclamped
 	// insert would author a key outside the range that no scrub can ever reach.
 	val clamped = clampToParameterRange(position, parameter)
 	mutate(KeyformChange.InsertKey(tracks.singleOrNull()?.let(::channelOf))) { model ->
@@ -325,7 +325,7 @@ fun PuppetModel.limitedDragFraction(keys: List<Triple<KeyformTrackRef, Parameter
 /**
  * One [KeyDrag] per entry of [keys], null where the ref no longer resolves.
  *
- * Aligned WITH keys rather than compacted: a caller gets one answer back per key it passed, so a stale ref
+ * Entries are aligned WITH keys rather than compacted, so a caller gets one answer back per key it passed and a stale ref
  * must not shift every later answer by one.
  *
  * @param List keys The (track, parameter, key ordinal) triples.
@@ -398,7 +398,7 @@ fun PuppetModel.trackKeyDragLandings(
 ): List<Int> = planTrackKeyDrag(keys, fraction, anchor)?.landedOrdinals ?: keys.map { (_, _, keyIndex) -> keyIndex }
 
 /**
- * A planned group drag: the model it would produce, and the ordinal each key would hold in it.
+ * A planned group drag holding the model it would produce and the ordinal each key would hold in it.
  *
  * @property PuppetModel model          The model with every drag applied.
  * @property List<Int>   landedOrdinals Each key's post-drag ordinal, aligned with the keys as given.
@@ -459,7 +459,7 @@ private fun PuppetModel.planTrackKeyDrag(
 }
 
 /**
- * The result of applying a batch of key drags: the new model, and where each key actually ended up.
+ * The result of applying a batch of key drags, holding the new model and where each key actually ended up.
  *
  * The landing values are not the requested destinations.  A key dropped within EPS_SPAN of a neighbour is
  * nudged aside, and one that cannot be nudged anywhere resolvable does not move at all - so the only
@@ -519,7 +519,7 @@ private fun PuppetModel.trackKeyDestination(
 ): Float? = trackGridOf(this, track)?.keyDestinationFor(parameter.id, keyIndex, requested)
 
 /**
- * One key's in-flight drag: where it is now, and what bounds how far it may go.
+ * One key's in-flight drag, recording where it is now and what bounds how far it may go.
  *
  * @property KeyformTrackRef track     The track it sits on.
  * @property Parameter       parameter The parameter whose axis it sits on.

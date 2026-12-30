@@ -80,7 +80,7 @@ internal fun glyphOrientationOf(codePoint: Int): GlyphOrientation {
 }
 
 /**
- * One user-perceived character of a label: a base code point with the marks and joiners that stay with it,
+ * One user-perceived character of a label, consisting of a base code point with the marks and joiners that stay with it,
  * so a cell or a cut never separates them.
  *
  * @property Int              start        The cluster's first UTF-16 index in the label.
@@ -331,7 +331,7 @@ internal fun verticalSegmentsOf(text: String): List<VerticalSegment> {
 }
 
 /**
- * A segment once measured: how far down the column each of its clusters ends, and how wide it is across.
+ * A segment once measured, recording how far down the column each of its clusters ends and how wide it is across.
  *
  * @property VerticalSegment segment           The segment measured.
  * @property FloatArray      clusterEndLengths The distance from the segment's start to the end of each of its
@@ -411,7 +411,7 @@ internal class VerticalTextPlacement(
 )
 
 /**
- * One place a cut could fall: after a given cluster of a given segment.
+ * One place a cut could fall, after a given cluster of a given segment.
  *
  * @property Int         segmentIndex     The segment the cluster is in.
  * @property Int         keptClusterCount How many of that segment's clusters the cut keeps.
@@ -489,7 +489,7 @@ internal fun placeVerticalSegments(
 		}
 	}
 
-	// No cluster fits beside the ellipsis: the ellipsis alone, matching the label's first cluster, if it fits.
+	// No cluster fits beside the ellipsis, so show the ellipsis alone (matching the label's first cluster) if it fits.
 	val firstOrientation = measured.firstOrNull()?.segment?.orientation ?: GlyphOrientation.Rotated
 	val loneEllipsis = if (firstOrientation == GlyphOrientation.Upright) uprightEllipsis else rotatedEllipsis
 	val keptNothing = measured.map { 0 }

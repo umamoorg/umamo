@@ -46,7 +46,7 @@ internal fun SourcesActionsChip(contentDescription: String, items: () -> List<Me
 }
 
 /**
- * A review row's chip: accept the matcher's proposal, switch to manual relinking, or leave unchanged.
+ * A review row's chip for accepting the matcher's proposal, switching to manual relinking, or leaving unchanged.
  *
  * @param SourcesNode    node     The review row, carrying its optional suggestion.
  * @param SourceLayerRef ref      The lost binding the row represents.

@@ -382,7 +382,7 @@ private fun EditorSession.keyformParameterFor(parameterId: ParameterId?): Parame
 }
 
 /**
- * The parameter a keyform edit falls back to: the one selected parameter that can take a key, else the active
+ * Returns the one selected parameter that can take a key, else the active
  * member of the session's parameter selection.  A pad with one flat axis is keyed on its other axis.
  *
  * Emits a notice and returns null when nothing is targeted, since an edit with no axis to write on has no

@@ -8,7 +8,7 @@ class PadMathTest {
 	/** How close two values must be, past float rounding. */
 	private val tolerance = 1e-5f
 
-	/** The axis range the tests use: a span of 60, centered on 0. */
+	/** The axis range used by the tests (a span of 60 centered on 0). */
 	private val angle = -30f..30f
 
 	/** The ends of the extent are the ends of the range, and the middle is the middle. */

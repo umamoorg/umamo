@@ -62,7 +62,7 @@ internal suspend fun PointerInputScope.editGizmoPointerLoop(
 			val activeCamera = liveCamera.value
 			val size = liveSize.value
 
-			// Zoom Region armed for this area: the region overlay above owns the next drag.  One armed
+			// While Zoom Region is armed for this area, the region overlay above owns the next drag.  One armed
 			// mid-drag leaves this drag's events here (the hit path is fixed at the press), so the box
 			// in flight is abandoned rather than left to follow the pointer after Zoom Region disarms.
 			if (session.zoomRegionArmedArea.value == areaId) {
@@ -79,10 +79,10 @@ internal suspend fun PointerInputScope.editGizmoPointerLoop(
 			}
 
 			if (latchedOperator != null) {
-				// Modal transform: consumes all events for the captured gesture.
+				// Modal transforms consume all events for the captured gesture.
 				gesture.lastPointer = gesture.modalController.handleEvent(event, change, modalTransform, activeCamera, size, gesture.areaScreenOrigin)
 			} else if (latchedTool is ActiveSelectTool.Circle) {
-				// Circle select: consumes all events while painting or erasing.
+				// Circle select consumes all events while painting or erasing.
 				marquee.handleCircleEvent(event, change, latchedTool.radiusPx, activeCamera, size)
 			} else {
 				// Element pick and box select; middle-drag pan and wheel zoom fall through.

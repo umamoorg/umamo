@@ -52,10 +52,10 @@ private val BONE_LENGTH_RANGE = 0f..Float.MAX_VALUE
 
 /** Which of a bone's Transform rows a [BoneTransformRows] call draws. */
 internal enum class BoneTransformRow {
-	/** The Head pair: where the viewport shows the bone's pivot. */
+	/** The Head pair, where the viewport shows the bone's pivot. */
 	Head,
 
-	/** The Tail pair: where the viewport shows the bone's other end. */
+	/** The Tail pair, where the viewport shows the bone's other end. */
 	Tail,
 
 	/** The bone's stored length, which no pose changes. */

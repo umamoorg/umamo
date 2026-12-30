@@ -159,7 +159,7 @@ internal fun UvEditorSpace(scope: AreaScope) {
 				uvPageSelectionAfter(request.kind, viewState.textureSelection, liveEffectivePageIndex.value, livePageCount.value)
 		}
 	}
-	// The display space both views share: texels of whatever is shown, with the v-flip (UvDisplayMapping).
+	// Both views share this display space of texels of whatever is shown, with the v-flip (UvDisplayMapping).
 	// One of the two resolutions must have produced a surface or there is nothing to show at all.
 	val pageIndex = resolvedPage?.pageIndex
 	val displayWidth = layerView?.width ?: resolvedPage?.pageWidth
@@ -208,7 +208,7 @@ internal fun UvEditorSpace(scope: AreaScope) {
 			layerFrame ?: atlasPageEditFrame(displayWidth, displayHeight)
 		}
 
-	// The Object-mode island pick surface: the model's rest-pose front rank plus the CPU pick adapters
+	// Object-mode island pick surface combining the model's rest-pose front rank with the CPU pick adapters
 	// over the shown islands and the shown image's decoded pixels (UvIslandPickController.kt).  The
 	// image is the atlas page or the source layer's artwork, and the alpha gate follows it - over
 	// overlapping islands, the one with opaque art under the click on the surface actually being
@@ -241,7 +241,7 @@ internal fun UvEditorSpace(scope: AreaScope) {
 	val cameraFlow = remember(scope.areaId, service) { service.cameraFlow(scope.areaId) }
 	val circleStrokeState = remember(scope.areaId) { mutableStateOf<MeshSelection?>(null) }
 	val placementSceneState = remember(scope.areaId) { UvPlacementSceneState() }
-	// The scene the engine draws: the surface and its extent, with the Edit-mode wireframe of the shown
+	// The scene the engine draws, with the surface and its extent plus the Edit-mode wireframe of the shown
 	// session meshes, or in Object mode the shown islands and the placement preview, laid on it - derived off
 	// the UI thread and published as the area's content whenever it changes (UvSceneOverlay.kt).  The
 	// geometry follows the preview model, so every UV area showing a dragged mesh follows the drag.
@@ -353,7 +353,7 @@ internal fun UvEditorSpace(scope: AreaScope) {
 	// The chrome steps aside while a gesture of this area owns the pointer, as the 2D viewport's does.
 	val gestureOwnsPointer = rememberGestureOwnsAreaPointer(session, scope.areaId)
 
-	// The UV viewport's own contextual menu: right-click anywhere in the viewport for UV operations.  A
+	// Right-click anywhere in the UV viewport for its own contextual menu of UV operations.  A
 	// context menu is contextual - this holds ONLY UV ops, not area actions.  Nested in the content below,
 	// it overrides the AreaLeaf area menu within the viewport (the same precedence the outliner's row menu
 	// has over the area menu); the area context stays on the header.  Each row is read from its command as
@@ -373,7 +373,7 @@ internal fun UvEditorSpace(scope: AreaScope) {
 					Modifier
 						.fillMaxSize()
 						.background(uiColors.panelBackground)
-						// Cache boundary: promote the UV editor's overlay drawing to its own layer so a sibling
+						// Promote the UV editor's overlay drawing to its own cached layer so a sibling
 						// repaint - the 2D viewport's own pan / zoom, a parameter scrub - composites this cached
 						// content instead of re-rasterizing the overlays it holds.  Only a real UV change
 						// re-records it.
@@ -390,7 +390,7 @@ internal fun UvEditorSpace(scope: AreaScope) {
 				// The stack's overlays read the area's overlay visibility through LocalAreaOverlays, as the 2D
 				// viewport's do: the cursor marker and the HUD chips gate themselves on it.
 				CompositionLocalProvider(LocalAreaOverlays provides viewState.overlays) {
-					// The underlay: the GL-rendered frame - the surface with its surround, border, and wireframe -
+					// The GL-rendered underlay frame - the surface with its surround, border, and wireframe -
 					// or the backdrop color before the first frame (UvPageUnderlay.kt).
 					UvPageUnderlay(rendered = image)
 					// The overlap picker for an ambiguous Alt click over stacked islands (the popup is its
@@ -465,7 +465,7 @@ internal fun UvEditorSpace(scope: AreaScope) {
 						widthPx = widthPx,
 						heightPx = heightPx,
 					)
-					// The UV cursor marker: a control's texture-space marker (not HUD chrome), present in
+					// The UV cursor marker is a texture-space control marker (not HUD chrome), present in
 					// both modes like the viewport's 2D cursor, drawn above the gizmo chrome and below the
 					// HUD text.  Locked to the frame camera for the same pan / zoom glue as the wireframes.
 					// Present in the layer view too: the cursor is stored in ATLAS coordinates, so it converts
@@ -514,7 +514,7 @@ internal fun UvEditorSpace(scope: AreaScope) {
 }
 
 /**
- * UV editor navigation loop: middle-mouse drag pans and scroll wheel zooms toward the cursor
+ * UV editor navigation loop, where middle-mouse drag pans and scroll wheel zooms toward the cursor
  * (Shift for coarse steps).  Stands aside while a gesture in [areaId] owns the pointer.
  *
  * @param EditorSession         session The session whose latches gate this layer.

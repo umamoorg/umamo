@@ -186,7 +186,7 @@ class PersistentViewStatesTest {
 		}
 	}
 
-	/** The 2D viewport's block: its overlays round-trip, every key of the surface named inside the object. */
+	/** Checks that the 2D viewport's overlays round-trip with every key of the surface named inside the object. */
 	@Test
 	fun theViewportRoundTripsItsOverlays() {
 		val saved = Viewport2DViewState()
@@ -663,7 +663,7 @@ class PersistentViewStatesTest {
 		assertTrue(writesOnlyNulls(reopened), "and nothing is written back")
 	}
 
-	/** Every member the wrong shape: nothing throws, and every state keeps its defaults (UMA §7.1). */
+	/** Checks that members of the wrong shape do not throw and leave every state at its defaults (UMA §7.1). */
 	@Test
 	fun membersOfTheWrongShapeAreSkipped() {
 		val junk =

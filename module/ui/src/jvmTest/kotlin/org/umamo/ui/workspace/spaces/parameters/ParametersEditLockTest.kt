@@ -65,7 +65,7 @@ class ParametersEditLockTest {
 		OBJECT_MODE_VALUES.any { valueText -> test.showsText(valueText) }
 
 	/**
-	 * Asserts the rows show the rest pose: no value of the pose Object mode left, and no reset glyph, since
+	 * Asserts the rows show the rest pose, with no value of the pose Object mode left and no reset glyph, since
 	 * every row is on its default.
 	 *
 	 * @param ComposeUiTest          test    The running UI test.

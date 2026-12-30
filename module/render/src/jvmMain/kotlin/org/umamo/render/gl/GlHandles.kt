@@ -24,7 +24,7 @@ import org.umamo.render.device.TextureWrap
 internal class GlTexture(val handle: Int, val filter: TextureFilter, val wrap: TextureWrap) : GpuTexture
 
 /**
- * A mesh's GL residency: the VAO plus every buffer it references.
+ * A mesh's GL residency, holding the VAO plus every buffer it references.
  *
  * The buffers are kept individually, not just the VAO, because they outlive their bindings: an edit
  * re-uploads [positionVbo] / [uvVbo] in place, and freeing the mesh must free all of them.  0 where the
@@ -181,7 +181,7 @@ internal class GlUniformLocations(program: Int) {
 }
 
 /**
- * One mesh's resident overlay instance data: a VAO per primitive domain over its per-instance index
+ * One mesh's resident overlay instance data, with a VAO per primitive domain over its per-instance index
  * buffer (none for the vertex domain, whose instance index is the vertex) and its per-instance flag
  * buffer.  A domain the mesh lacks (no edges, no triangles) has 0 for its names and draws nothing.  A mesh whose
  * face dots point elsewhere than their triangles' corners (a lattice cell's center) has its own face-dot VAO over

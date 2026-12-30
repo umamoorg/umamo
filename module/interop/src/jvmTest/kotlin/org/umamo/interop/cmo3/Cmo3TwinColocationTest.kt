@@ -28,7 +28,7 @@ import kotlin.test.assertSame
 import kotlin.test.assertTrue
 
 /**
- * Verifies twin co-location: baked twins over one atlas slot share a single canvas mesh so MOC3-origin
+ * Verifies that baked twins over one atlas slot share a single canvas mesh so MOC3-origin
  * conversions keep their pages and share one material per slot.
  */
 class Cmo3TwinColocationTest {

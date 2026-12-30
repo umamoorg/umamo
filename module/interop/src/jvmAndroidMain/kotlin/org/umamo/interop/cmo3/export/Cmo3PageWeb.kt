@@ -24,9 +24,10 @@ import org.umamo.runtime.model.composeAffine
 import org.umamo.runtime.model.inversePlacementAffine
 
 /**
- * The page half of an image chain: an atlas page's image resource, its CTextureAtlas, the one texture
- * every packed drawable on the page shares, the raster texture an unpacked drawable samples, the
- * padded cache every image carries, and the entry that packs a model image onto a page.
+ * Builds the page half of an image chain: an atlas page's image resource, its CTextureAtlas, the one
+ * texture every packed drawable on the page shares, the raster texture an unpacked drawable
+ * samples, the padded cache every image carries, and the entry that packs a model image onto a
+ * page.
  */
 internal object Cmo3PageWeb {
 	/**

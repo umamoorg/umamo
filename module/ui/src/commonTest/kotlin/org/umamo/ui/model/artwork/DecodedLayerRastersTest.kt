@@ -5,7 +5,7 @@ import kotlin.test.Test
 import kotlin.test.assertNotSame
 import kotlin.test.assertSame
 
-/** Pins the memo's contract: one wrapper per raster for the request's life, over the raster's own pixels. */
+/** Pins the memo's contract to one wrapper per raster for the request's life, over the raster's own pixels. */
 class DecodedLayerRastersTest {
 	@Test
 	fun oneRasterGetsOneWrapperAndAnotherRasterItsOwn() {

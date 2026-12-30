@@ -131,7 +131,7 @@ fun Slider(
 			size = Size(thumbCenterX, trackHeight),
 			cornerRadius = corner,
 		)
-		// Key markers: a small dot at each key value so the user can see and scrub onto a key.  Shape
+		// A small dot at each key value so the user can see and scrub onto a key.  Shape
 		// encodes the key's kind - a circle for a key-form (grid) key, a square for a blend-shape key.
 		val markRadius = SLIDER_KEY_MARK_RADIUS.toPx()
 
@@ -223,7 +223,7 @@ private fun valueAt(x: Float, width: Float, inset: Float, range: ClosedFloatingP
 }
 
 /**
- * The width of the thumb's travel band: the control less [inset] at each end, floored at one pixel so a
+ * The width of the thumb's travel band, computed as the control less [inset] at each end and floored at one pixel so a
  * control narrower than its thumb cannot divide by zero.
  *
  * @param Float width The control's full width.

@@ -39,7 +39,7 @@ import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 
 /**
- * Export gate for Pose-mode lattice keying: shapes and keys a root warp on an existing axis between keys
+ * Export gate for Pose-mode lattice keying that shapes and keys a root warp on an existing axis between keys
  * and a nested warp on a newly seeded axis, then verifies CMO3 and UMA round trips at the pose, rest, and
  * parameter extremes.  Writes CMO3 to build/pose-keyed for Cmo3ShapeGateTest and the official Cubism Editor.
  *
@@ -80,7 +80,7 @@ class PoseKeyedLatticeExportGateTest {
 			session.setMode(EditorMode.Pose)
 			val shownPose = session.pose.value
 
-			// Shape: half the outer warp's points eight units right and five down, then one of the inner warp's points.
+			// Shape half the outer warp's points eight units right and five down, then one of the inner warp's points.
 			val outerWorld = assertNotNull(warpLatticeAt(session.model.value, shownPose, outer.id)).world
 			val outerMoved = (0 until outerWorld.size / 2).filter { pointIndex -> pointIndex % 2 == 0 }.toSet()
 			val outerTarget = shifted(outerWorld, outerMoved, 8f, -5f)
@@ -90,7 +90,7 @@ class PoseKeyedLatticeExportGateTest {
 			shape(session, inner.id, innerTarget, setOf(0))
 			assertEquals(setOf(outer.id, inner.id), session.pendingDeformerForms.value.lattices.keys)
 
-			// Key: the outer lattice on its own parameter, the inner one on the parameter it gains.
+			// Key the outer lattice on its own parameter and the inner one on the parameter it gains.
 			session.captureKeysOnTracks(listOf(KeyformTrackRef.Geometry(KeyformOwner.Deformer(outer.id))), outerAxis.parameterId, KeyformAim.Pose)
 			session.captureKeysOnTracks(listOf(KeyformTrackRef.Geometry(KeyformOwner.Deformer(inner.id))), seeded.id, KeyformAim.Pose)
 			assertTrue(session.pendingDeformerForms.value.lattices.isEmpty(), "the keys consumed both shapes")
@@ -109,7 +109,7 @@ class PoseKeyedLatticeExportGateTest {
 			val checkedArt = artUnderWarps(after, outer.id)
 			val poses = listOf(shownPose, emptyMap<ParameterId, Float>()) + after.parameters.flatMap { parameter -> listOf(mapOf(parameter.id to parameter.min), mapOf(parameter.id to parameter.max)) }
 
-			// The CMO3: written for the shape gate and the official editor, then reopened.
+			// Write the CMO3 for the shape gate and the official editor, then reopen it.
 			val prepared = prepareCmo3Export(document, exportedModelFor(document, session), document.textures, "gate", 0L, 0)
 			println("[pose-keyed]   export report: ${prepared.report.notices.map { notice -> notice::class.simpleName }}")
 			assertTrue(prepared.report.isEmpty, "the export carries both keys whole: ${prepared.report.notices}")
@@ -121,7 +121,7 @@ class PoseKeyedLatticeExportGateTest {
 			val reopened = assertIs<Cmo3Document>(assertIs<DocumentLoad.Loaded>(loadDocument(exportedBytes, "gate.cmo3", "/art/gate.cmo3")).document).puppet
 			assertSameRig(after, reopened, checked, checkedArt, poses, "the CMO3")
 
-			// The UMA: saved and reopened.
+			// Save and reopen the UMA.
 			val umaFile = File(temporaryFolder.root, "keyed.uma")
 			val written = writeUmaDocument(document, UmaModel.create(umamoWriterInfo()), after, AtlasPageBinding(after.atlas, document.textures), JsonObject(emptyMap()), PlatformFile(umaFile))
 			assertIs<UmaWriteOutcome.Written>(written, "the save succeeds: ${(written as? UmaWriteOutcome.Failed)?.reason}")

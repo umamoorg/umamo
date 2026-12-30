@@ -39,7 +39,7 @@ internal sealed interface ExportOptionsRequest {
 	) : ExportOptionsRequest
 
 	/**
-	 * Export Image's options: the region, scale, and background of a capture of the posed puppet.
+	 * Options for Export Image, specifying the region, scale, and background of a capture of the posed puppet.
 	 *
 	 * The three rectangles are what the dialog frames its live size readout with, and what decides which
 	 * regions it offers: View only when a 2D viewport has been touched, Canvas only when the document has

@@ -6,7 +6,7 @@ import kotlin.math.floor
 import kotlin.math.sqrt
 
 /*
- * Pure math for proportional editing: falloff weight curves and straight-line / geodesic influence maps.
+ * Pure math for proportional editing falloff weight curves and straight-line / geodesic influence maps.
  * Coordinates are in the caller's space (world x/z in the 2D viewport, display texels in the UV editor).
  */
 
@@ -333,7 +333,7 @@ private class CoveredVertexGrid(
 	private fun rowOf(y: Float): Int = floor((y - originY) / cellHeight).toInt().coerceIn(0, rows - 1)
 
 	private companion object {
-		/** How far past the radius a query scans: a squared-distance test rounds by far less than one percent. */
+		/** How far past the radius a query scans, since a squared-distance test rounds by far less than one percent. */
 		const val REACH_MARGIN = 1.01f
 
 		/** The most cells the grid takes along either axis. */

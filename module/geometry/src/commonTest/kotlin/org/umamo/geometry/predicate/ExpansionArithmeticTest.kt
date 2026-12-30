@@ -92,7 +92,7 @@ class ExpansionArithmeticTest {
 	}
 
 	/**
-	 * A two-component expansion of an integer: the nearest double plus the exact remainder.
+	 * Builds a two-component expansion of an integer from its nearest double and exact remainder.
 	 *
 	 * @param Long value The integer, below 2^62 in magnitude.
 	 * @return DoubleArray The expansion, smallest component first.

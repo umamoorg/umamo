@@ -23,7 +23,7 @@ import org.umamo.ui.viewport.CameraSurface
 /** The root member holding each area's block, keyed by area id (UMA §7.2). */
 const val EDITOR_STATE_AREAS: String = "areas"
 
-/** An area block's cameras member: a `[centerX, centerY, zoom]` per surface the area has shown (UMA §7.3). */
+/** An area block's cameras member, holding a `[centerX, centerY, zoom]` per surface the area has shown (UMA §7.3). */
 internal const val AREA_CAMERAS_MEMBER: String = "cameras"
 
 /**
@@ -142,7 +142,7 @@ internal fun <NodeT> recordedFoldsOf(states: Map<NodeT, Boolean>, idOf: (NodeT) 
 	stringArrayOrNull(states.filterValues { open -> open }.keys.map(idOf)) to stringArrayOrNull(states.filterValues { open -> !open }.keys.map(idOf))
 
 /**
- * A width as the entry holds it: a JSON null at [default], else its value in density-independent pixels.
+ * Encodes a width as a JSON null when equal to [default], or its value in density-independent pixels.
  *
  * @param Dp value   The width.
  * @param Dp default The width an untouched state has.

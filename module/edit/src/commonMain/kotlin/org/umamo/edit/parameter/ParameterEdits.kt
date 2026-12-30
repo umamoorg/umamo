@@ -207,7 +207,7 @@ fun EditorSession.setParameterNote(id: ParameterId, note: String) {
 }
 
 /**
- * The note a typed text becomes: one paragraph with its ends trimmed.  A note holds no line breaks, and an
+ * Converts typed text into a single trimmed paragraph.  A note holds no line breaks, and an
  * imported note never passes through here, so it keeps whatever edge whitespace it was written with.
  *
  * @param String text The text as typed.

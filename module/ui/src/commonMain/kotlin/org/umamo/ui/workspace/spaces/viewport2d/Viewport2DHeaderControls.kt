@@ -64,7 +64,7 @@ private fun EditorModeDropdown() {
 	// is named by the family.
 	val currentLabel = current?.rowLabelText() ?: stringResource(CommandFamily.EditorMode.heading)
 	var expanded by remember { mutableStateOf(false) }
-	// The family's own menu: one row per mode, each its command's, in whatever style the family declares.
+	// The family's own menu has one row per mode, each its command's, in whatever style the family declares.
 	val modeMenu = rememberFamilyMenu(CommandFamily.EditorMode)
 	DropdownChip(
 		expanded = expanded,

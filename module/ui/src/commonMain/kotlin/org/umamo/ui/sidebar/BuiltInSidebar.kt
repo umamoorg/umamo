@@ -14,13 +14,13 @@ import org.umamo.ui.theme.LocalUmamoTypography
 import org.umamo.ui.viewport.labelResource
 import org.umamo.ui.workspace.SpaceScope
 
-/** The Item tab's id: the selection's own properties.  A contributor adds a panel to it by this id. */
+/** The Item tab's id, holding the selection's own properties.  A contributor adds a panel to it by this id. */
 const val ITEM_SIDEBAR_TAB_ID = "umamo.item"
 
-/** The Tool tab's id: the active tool's settings.  A contributor adds a panel to it by this id. */
+/** The Tool tab's id, holding the active tool's settings.  A contributor adds a panel to it by this id. */
 const val TOOL_SIDEBAR_TAB_ID = "umamo.tool"
 
-/** The View tab's id: the view's own settings and the 2D cursor.  A contributor adds a panel to it by this id. */
+/** The View tab's id, holding the view's own settings and the 2D cursor.  A contributor adds a panel to it by this id. */
 const val VIEW_SIDEBAR_TAB_ID = "umamo.view"
 
 /**

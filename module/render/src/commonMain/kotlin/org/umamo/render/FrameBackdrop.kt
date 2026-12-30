@@ -34,7 +34,7 @@ sealed interface FrameBackdrop {
 	) : FrameBackdrop
 
 	companion object {
-		/** Nothing at all: every pixel the puppet does not cover stays fully transparent. */
+		/** Leaves every pixel the puppet does not cover fully transparent. */
 		val Transparent: FrameBackdrop = Clear(0f, 0f, 0f, 0f)
 	}
 }

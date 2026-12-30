@@ -88,7 +88,7 @@ internal class ComposableRunCounter(
 	 * @param String info   The composable's qualified name, followed by its file and line in parentheses.
 	 */
 	override fun traceEventStart(key: Int, dirty1: Int, dirty2: Int, info: String) {
-		// The name only: the file and the line move with every edit, and the name is what is being pinned.
+		// Match the name only, since the file and the line move with every edit.
 		val qualifiedName = info.substringBefore(" (")
 
 		if (!qualifiedName.startsWith(packagePrefix)) {

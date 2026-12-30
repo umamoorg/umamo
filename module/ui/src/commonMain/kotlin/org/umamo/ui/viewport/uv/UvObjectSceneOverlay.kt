@@ -29,7 +29,7 @@ import org.umamo.ui.viewport.UvSceneContent
  * Derives a UV area's Object-mode islands overlay and placement preview off the UI thread.
  */
 
-/** The flags of an island: an island is selected whole, so none of its elements is ever flagged. */
+/** Empty flags, because an island is selected whole and none of its elements is ever flagged. */
 private val NO_FLAGS = ByteArray(0)
 
 /** The sample affine of a crop whose tile the model no longer has: no layer texture can stand in for it. */

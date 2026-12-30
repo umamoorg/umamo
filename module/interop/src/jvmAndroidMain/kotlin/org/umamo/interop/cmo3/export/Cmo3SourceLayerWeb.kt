@@ -179,7 +179,7 @@ internal object Cmo3SourceLayerWeb {
 				continue
 			}
 
-			// A stable sort: two tiles bound to one row (a double binding) keep their atlas order.
+			// Uses a stable sort so two tiles bound to one row (a double binding) keep their atlas order.
 			images.add(
 				SourceImageInput(
 					name,
@@ -456,7 +456,7 @@ internal object Cmo3SourceLayerWeb {
 		}
 
 	/**
-	 * A layer's own image resource: the raster's dimensions, type, and archive link.
+	 * Builds a layer's own image resource with the raster's dimensions, type, and archive link.
 	 *
 	 * @param String      path    The archive path the layer PNG is stored under.
 	 * @param RasterImage raster  The layer's pixels.
@@ -559,7 +559,7 @@ internal object Cmo3SourceLayerWeb {
 		}
 
 	/**
-	 * A folder of the layered image: a group element over [children].
+	 * Builds a folder of the layered image as a group element over [children].
 	 *
 	 * @param String              name         The folder's name (one path segment, "root" for the root).
 	 * @param CLayeredImage       layeredImage The owning layered image.
@@ -582,7 +582,8 @@ internal object Cmo3SourceLayerWeb {
 		}
 
 	/**
-	 * The layer's identifier: its name, and Photoshop's layer id when the binding key carries one.
+	 * Builds the layer's identifier from its name, plus Photoshop's layer id when the binding key
+	 * carries one.
 	 *
 	 * @param String name     The layer's name.
 	 * @param String layerKey The binding key.

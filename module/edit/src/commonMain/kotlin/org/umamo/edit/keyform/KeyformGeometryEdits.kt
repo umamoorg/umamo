@@ -151,7 +151,7 @@ fun PuppetModel.withGeometryKeyMoved(
 /**
  * This model with a key inserted at [position] on [owner]'s geometry track, holding the interpolated form.
  *
- * Shape-preserving: the new slice is the blend of its neighbours, the same operation the export refinement
+ * This operation is shape-preserving because the new slice is the blend of its neighbours, the same operation the export refinement
  * performs, so the deformation through the new key is the deformation that was already there.
  *
  * @param KeyformOwner owner     The entity whose geometry track to edit.
@@ -301,7 +301,7 @@ private fun PuppetModel.rewriteGeometry(
 	}
 
 /**
- * The shared owner dispatch: reads [owner]'s geometry grid, asks [rewrite] for the new one, writes it back.
+ * Reads [owner]'s geometry grid, asks [rewrite] for the new one, and writes it back.
  *
  * One place that knows which entity kinds carry geometry, so adding one is a compile error here rather
  * than a silently-ignored owner at three call sites.  A null result drops the grid entirely (the entity

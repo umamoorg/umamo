@@ -61,7 +61,7 @@ class DrawableThumbnailerTest {
 			geometryGrid = null,
 		)
 
-	/** A flat model: every [drawables] entry sits at the organizational root (no owning part). */
+	/** Builds a flat model where every [drawables] entry sits at the organizational root (no owning part). */
 	private fun flatModel(drawables: List<Drawable>): PuppetModel =
 		PuppetModel(
 			parameters = emptyList(),
@@ -86,7 +86,7 @@ class DrawableThumbnailerTest {
 		)
 	}
 
-	/** A 4x4 atlas: the left two columns red, the right two green, so a left-UV crop reads red and a right-UV crop green. */
+	/** Builds a 4x4 atlas with the left two columns red and the right two green, so a left-UV crop reads red and a right-UV crop green. */
 	private fun atlasLeftRedRightGreen(): DecodedImage {
 		val width = 4
 		val height = 4

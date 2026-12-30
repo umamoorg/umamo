@@ -3,8 +3,8 @@ package org.umamo.cli
 import kotlin.system.exitProcess
 
 /*
- * The Umamo diagnostic CLI: dump / extract / atlas / mesh / convert / diff over cmo3, moc3, and
- * source artwork files.
+ * The Umamo diagnostic CLI providing dump, extract, atlas, mesh, convert, and diff over cmo3, moc3,
+ * and source artwork files.
  *
  * Data goes to stdout, diagnostics to stderr; exit 0 on success, 1 on a command failure, 2 on a
  * usage error.
@@ -93,7 +93,7 @@ Commands:
   help             This text."""
 
 /**
- * The CLI entry point: dispatches to a subcommand and converts its outcome to an exit code.
+ * Dispatches to a subcommand and converts its outcome to an exit code.
  *
  * @param Array args The raw command-line arguments (Gradle's --args, split).
  */

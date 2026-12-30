@@ -29,7 +29,7 @@ internal fun importDirectivesOf(file: ASTNode): List<ASTNode> =
 internal fun importedPathOf(directive: ASTNode): String = directive.text.removePrefix("import").substringBefore(" as ").trim()
 
 /**
- * Finds the name a file knows a class by: its own name, or the alias the file imports it under.
+ * Finds the name a file knows a class by, either its own name or the alias the file imports it under.
  *
  * @param ASTNode file          The FILE node.
  * @param String  qualifiedName The class's package and name.

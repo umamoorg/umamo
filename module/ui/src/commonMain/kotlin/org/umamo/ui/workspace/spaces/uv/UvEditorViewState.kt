@@ -42,7 +42,7 @@ internal const val UV_EDITOR_VIEW_STATE_KEY = "uv"
  * case rather than by widening the existing ones.
  */
 internal sealed class UvTextureSelection {
-	/** The auto-follow default: the shown page tracks the session's active drawable. */
+	/** Auto-follow default where the shown page tracks the session's active drawable. */
 	data object FollowSelection : UvTextureSelection()
 
 	/** The space keeps showing atlas page [pageIndex] regardless of the selection. */
@@ -116,7 +116,7 @@ internal class UvEditorViewState : PersistentSpaceState {
 }
 
 /**
- * The UV editor's resolved page context: the shown page and its texel dimensions.
+ * The UV editor's resolved page context, holding the shown page and its texel dimensions.
  *
  * @property Int? pageIndex  The shown atlas page's index, or null for an untextured drawable or absent textures.
  * @property Int  pageWidth  The page width in texels (1 for the untextured fallback).
@@ -214,7 +214,7 @@ internal fun resolveUvEditorLayer(
 	}
 
 	val activeDrawable = activeUvDrawable(model, meshSelection, objectSelection) ?: return null
-	// The tile the drawable itself names: a session-created duplicate copies the field along with the
+	// Use the tile the drawable itself names; a session-created duplicate copies the field along with the
 	// rest of the drawable, so it finds its art natively rather than through its source.
 	val entry = activeDrawable.atlasTileId?.let { tileId -> model.atlas.tileById[tileId] } ?: return null
 
@@ -226,7 +226,7 @@ internal fun resolveUvEditorLayer(
 }
 
 /**
- * The drawable the UV editor's view follows: the Edit-mode active mesh, else the object selection's
+ * Returns the drawable the UV editor's view follows, preferring the Edit-mode active mesh, else the object selection's
  * active drawable, else the first meshed drawable so the space is never blank.
  *
  * @param PuppetModel   model           The session's committed model.

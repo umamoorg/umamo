@@ -71,7 +71,7 @@ class KeyformSheetPlayheadTest {
 			val harness = mountSheet(listOf(PanelIds.bodyX))
 			takeBodyXOutOfThePose(harness)
 			setBodyXDefault(harness, NEW_DEFAULT)
-			// Two pixels off the line: well inside the snap radius, and off the value itself.
+			// Two pixels off the line, well inside the snap radius and off the value itself.
 			val besidePlayhead = lanePoint(harness, SheetRows.GEOMETRY, PanelIds.bodyX, NEW_DEFAULT).let { point -> point.copy(x = point.x + 2f) }
 
 			setCtrlHeld(true)

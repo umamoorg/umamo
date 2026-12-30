@@ -302,7 +302,7 @@ internal fun fileArtworkCommands(routing: CommandRouting, artwork: () -> Artwork
 	)
 
 /**
- * Export Image command: captures the posed puppet from the viewport renderer as a PNG.
+ * Builds the Export Image command, which captures the posed puppet from the viewport renderer as a PNG.
  *
  * Registered by the shell so framing can read the target 2D viewport via [routing].
  *

@@ -119,7 +119,7 @@ internal suspend fun runGenerateMesh(host: GenerateMeshHost, targets: List<Drawa
 		try {
 			host.progress.track(ProgressLabels.MESH_GENERATING) { progress ->
 				withContext(Dispatchers.Default) {
-					// The run's own decoder: every tile once, and nothing of it outlives the run.
+					// The run's own decoder, decoding every tile once so nothing outlives the run.
 					val decode = RunTileDecoder { tileId -> host.artRasters.decodeRaster(tileId) }
 					val plan = planMeshGeneration(modelAtStart, targets, decode, guided = kind == MeshGenerationKind.FromArt)
 					plan to generateMeshOutcome(modelAtStart, plan, landedOptions, decode, host.premultipliedAlpha, progress)
@@ -475,7 +475,7 @@ internal fun generateQuadMeshLauncher(
 	}
 
 /**
- * One mesh generation command's action: the targets, the one-run-at-a-time gate, and the run.
+ * Builds a mesh generation command's action, covering the targets, the one-run-at-a-time gate, and the run.
  *
  * @param EditorSession                session            The document's session.
  * @param SourceArtRasters             artRasters         The document's raster store.

@@ -60,7 +60,7 @@ private val SHAPE_PARAMETER = ParameterId("ParamAngleX")
 /** The face warp: 4 x 4 cells over canvas x 0..80 and y 0..80, so world x 0..80 and z -80..0. */
 private val SHAPE_FACE = DeformerId("face")
 
-/** The hair warp: the same lattice 200 px to the right. */
+/** The hair warp, holding the same lattice 200 px to the right. */
 private val SHAPE_HAIR = DeformerId("hair")
 
 /** The part both warps belong to. */
@@ -123,7 +123,7 @@ class ToShapeEditTest {
 	}
 
 	/**
-	 * The rig's model: the face and hair warps side by side.
+	 * The rig's model, placing the face and hair warps side by side.
 	 *
 	 * @return PuppetModel The model.
 	 */

@@ -10,10 +10,10 @@ import org.umamo.edit.choiceValue
 
 /** Parameter keys for key-paste settings rows. */
 object KeyPasteParameterKeys {
-	/** Position row: where pasted keys land along the target parameter. */
+	/** Key for the Position row, where pasted keys land along the target parameter. */
 	const val POSITION = "pasteKeys.position"
 
-	/** Merge row: how pasted keys combine with existing keys. */
+	/** Key for the Merge row, how pasted keys combine with existing keys. */
 	const val MERGE = "pasteKeys.merge"
 
 	/** Label-key prefix for Position choices; followed by [KeyPastePosition.choiceKey]. */

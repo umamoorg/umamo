@@ -51,7 +51,7 @@ internal fun uvProportionalRadiusSeed(displayWidth: Int, displayHeight: Int): Fl
 	(minOf(displayWidth, displayHeight) / 8f).coerceAtLeast(MIN_UV_PROPORTIONAL_RADIUS_DISPLAY)
 
 /**
- * The proportional radii a UV surface accepts: from the smallest useful radius to four times its longer side,
+ * The proportional radii a UV surface accepts, from the smallest useful radius to four times its longer side,
  * past which every texel is already inside.  One clamp for the mid-gesture wheel and the header row.
  *
  * @param Int displayWidth  The surface's width in texels.
@@ -110,12 +110,12 @@ internal class UvEditModalTransform(
 	private val proportionalRadius: State<MutableState<Float?>>,
 	private val pushPreview: (PuppetModel) -> Unit,
 ) : UvModalTransform<UvEditGesture>(areaId, session) {
-	// The request the published preview answers: the confirm names the vertices it moved, which a radius
+	// Tracks the request answered by the published preview, since confirm names the vertices it moved and a radius
 	// or falloff change since may have changed on the capture itself.
 	private var publishedRequest: UvDriveRequest? = null
 
 	/**
-	 * The drive: requests resolved per pointer event, computed off the UI thread, the result published back
+	 * The drive that resolves requests per pointer event, computes them off the UI thread, and publishes results back
 	 * on it.  The overlay runs it (ModalDriveEffect); with no worker running, a request computes inline.
 	 */
 	val drive =

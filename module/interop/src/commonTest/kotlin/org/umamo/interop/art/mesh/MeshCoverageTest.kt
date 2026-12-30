@@ -10,7 +10,7 @@ import kotlin.test.assertTrue
  * triangles, alpha thresholds, and caller-excused pixels.
  */
 class MeshCoverageTest {
-	/** An L over a 20 x 20 frame: the square (0, 0)-(20, 20) with its top-right quarter (10..20, 0..10) cut away. */
+	/** An L over a 20 x 20 frame, formed by cutting the top-right quarter (10..20, 0..10) from the square (0, 0)-(20, 20). */
 	private val lPoints = floatArrayOf(0f, 0f, 10f, 0f, 10f, 10f, 20f, 10f, 20f, 20f, 0f, 20f)
 	private val lIndices = intArrayOf(0, 1, 2, 0, 2, 5, 2, 3, 4, 2, 4, 5)
 

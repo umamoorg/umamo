@@ -141,7 +141,7 @@ val LocalUmamoIcons =
 			),
 		// The icons below are adapted from the Blender project's icon set (GPL-2.0-or-later, compatible
 		// with this project's GPL-3.0; source SVGs archived under docs/design/icons/).  Each keeps
-		// Blender's two-tone contrast: a full-strength highlight layer over a muted context layer.
+		// Blender's two-tone contrast, pairing a full-strength highlight layer over a muted context layer.
 		// Blender "blender_icon_object_datamode" (viewBox 0 0 24 24, baked).
 		editorModeObject =
 			compositeIcon(

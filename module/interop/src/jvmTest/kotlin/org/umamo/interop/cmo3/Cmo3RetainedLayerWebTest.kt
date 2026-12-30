@@ -150,7 +150,7 @@ class Cmo3RetainedLayerWebTest {
 		val hairTile = baseline.atlas.tiles.first { tile -> tile.source?.layerKey == "lyid:5" }
 		val eyeDrawable = baseline.drawables.first { drawable -> drawable.id.raw == "EyeL" }
 
-		// A reload of the eye: repainted at 6x6, moved on the canvas, repacked lower on the page.
+		// Reloads the eye repainted at 6x6, moved on the canvas, and repacked lower on the page.
 		val eyeReloaded = AtlasTile(reloadTileId(eyeTile.id) { candidate -> candidate in baseline.atlas.tileById }, "Eye", 6, 6, placement = AtlasPlacement(0, 2f, 8f, 1f, 1f, 0f), source = eyeTile.source, replaces = eyeTile.id)
 		// The same reload's added layer, in a folder the file never had, with a created drawable over it.
 		val browTile = AtlasTile(AtlasTileId("${retainedSource.id.raw}/lyid:77"), "Brow", 4, 4, placement = AtlasPlacement(0, 8f, 8f, 1f, 1f, 0f), source = SourceLayerRef(retainedSource.id, "lyid:77", true))

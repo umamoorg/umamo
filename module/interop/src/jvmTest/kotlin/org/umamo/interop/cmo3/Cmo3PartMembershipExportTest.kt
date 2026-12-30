@@ -127,7 +127,7 @@ class Cmo3PartMembershipExportTest {
 			.lines()
 
 	/**
-	 * What a file files wrongly: each drawable, part, deformer, and glue that is not listed by exactly one part, or
+	 * Returns every drawable, part, deformer, and glue that is not listed by exactly one part, or
 	 * that names another one than the part listing it.
 	 *
 	 * @param ByteArray cmo3Bytes The file.

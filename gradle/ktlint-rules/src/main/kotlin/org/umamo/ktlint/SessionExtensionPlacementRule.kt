@@ -55,7 +55,7 @@ public class SessionExtensionPlacementRule :
 		/** The session class. */
 		const val SESSION_CLASS = "org.umamo.edit.EditorSession"
 
-		/** The packages that hold editing logic: all of `:edit`, and the one `:ui` package that needs the eval. */
+		/** The packages allowed to hold editing logic, covering all of `:edit` and the one `:ui` package that needs the eval. */
 		val ALLOWED_PACKAGES: List<String> = listOf("org.umamo.edit", "org.umamo.ui.transform")
 	}
 }

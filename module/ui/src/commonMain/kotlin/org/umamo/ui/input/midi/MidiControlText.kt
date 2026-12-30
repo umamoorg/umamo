@@ -18,7 +18,7 @@ import org.umamo.ui.resources.midi_encoding_twos_complement
 import org.umamo.ui.resources.midi_encoding_twos_complement_description
 
 /**
- * A control as the interface names it: its kind and number, then its channel counted from 1 ("CC 21 · Ch 1").
+ * Formats a control's display name with its kind, number, and 1-based channel ("CC 21 · Ch 1").
  *
  * @param MidiControl control The control.
  * @return String The localized name.

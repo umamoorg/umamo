@@ -63,7 +63,7 @@ internal class Cmo3AtlasWebLowering(private val context: Cmo3ExportContext) {
 		val reconciledTileIds: Set<String> = emptySet(),
 	) {
 		companion object {
-			/** The no-op outcome: nothing touched, notices stay. */
+			/** The no-op outcome, with nothing touched and notices kept. */
 			val Declined: Result = Result(pagesRecomposed = false, pruneNeeded = false)
 		}
 	}
@@ -172,7 +172,7 @@ internal class Cmo3AtlasWebLowering(private val context: Cmo3ExportContext) {
 					return null
 				}
 			} else if (tile.replaces != null) {
-				// A reloaded tile: the root's layer takes the new art, and the canvas placement every
+				// For a reloaded tile, the root's layer takes the new art, and the canvas placement every
 				// composition below reads is the refreshed row's origin.
 				val job = retainedWeb.rewriteJobFor(tile, modelImage) ?: return null
 				rewriteJobs.add(job)
@@ -431,7 +431,7 @@ internal class Cmo3AtlasWebLowering(private val context: Cmo3ExportContext) {
 		}
 
 		/**
-		 * The layer web: rewrites and mints, so every model image the later steps hang an entry on
+		 * Rewrites and mints the layer web so every model image the later steps hang an entry on
 		 * or compose against exists and holds the edited art.  A file-side drawable over reconciled
 		 * art has its icons re-rendered, since they show the pixels that just changed.
 		 *
@@ -527,7 +527,7 @@ internal class Cmo3AtlasWebLowering(private val context: Cmo3ExportContext) {
 		}
 
 		/**
-		 * Pack-outs: the entry leaves its page (import reads placement=null from entry absence);
+		 * Removes packed-out entries from their pages (import reads placement=null from entry absence);
 		 * the tile's CModelImage web stays - the art inventory is untouched.
 		 */
 		private fun removePackOuts() {
@@ -667,7 +667,7 @@ internal class Cmo3AtlasWebLowering(private val context: Cmo3ExportContext) {
 		}
 
 		/**
-		 * Bindings for the created drawables: every drawable the file does not hold yet whose tile
+		 * Builds bindings for every drawable the file does not hold yet whose tile
 		 * has a model image and a placement gets the page's shared texture, the page's atlas, the
 		 * model image, the entry's transform as its region input, and its own icons over its patch -
 		 * the official relation, and the shape the fresh web hands the structural pass for the same

@@ -152,7 +152,7 @@ class ObjectOperatorSessionTest {
 		assertTrue(session.dirty.value, "a rest-geometry edit dirties the document")
 		assertEquals(moved.toList(), session.model.value.drawables.first { it.id == DrawableId("a") }.mesh!!.positions.toList())
 
-		// Exactly one step: a single undo returns to the original geometry with nothing left to undo.
+		// A single undo returns to the original geometry with nothing left to undo.
 		session.undo()
 		assertFalse(session.canUndo.value, "exactly one step was recorded")
 		assertEquals(listOf(0f, 0f, 1f, 0f, 0f, 1f), session.model.value.drawables.first { it.id == DrawableId("a") }.mesh!!.positions.toList())

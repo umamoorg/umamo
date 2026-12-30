@@ -41,7 +41,7 @@ typealias PuppetViewportServiceFactory = (PuppetModel, PuppetTextures, LiveParam
 data class RenderedFrame(val bitmap: ImageBitmap, val camera: ViewportCamera)
 
 /**
- * What a UV-editor area draws: its surface plus optional overlays.  Atlas pages are indexed into the
+ * Describes the surface and optional overlays that a UV-editor area draws.  Atlas pages are indexed into the
  * document's textures while source layers supply their own decoded pixels.  [DirectMeshOverlay] and
  * [PlacementPreview] compare by identity so only newly published values trigger a re-render.
  */
@@ -101,7 +101,7 @@ enum class CameraSurface {
 }
 
 /**
- * What a remembered camera belongs to: one area, showing one kind of surface.
+ * Identifies the area and surface kind that a remembered camera belongs to.
  *
  * @property String        areaId  The hosting leaf's area id.
  * @property CameraSurface surface The surface the camera frames.

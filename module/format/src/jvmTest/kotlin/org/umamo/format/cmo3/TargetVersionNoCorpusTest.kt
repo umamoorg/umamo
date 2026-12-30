@@ -9,7 +9,7 @@ import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 
 /**
- * Corpus-gated targetVersionNo decode: known corpus documents must decode to their authored SDK
+ * Verifies that known corpus documents decode their targetVersionNo to their authored SDK
  * target.  Skips (with a note) when the probe property is absent, like the other corpus tests.
  */
 class TargetVersionNoCorpusTest {

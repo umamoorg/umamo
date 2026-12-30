@@ -74,7 +74,7 @@ class AlertTextCopyTest {
 		fun text(): String? = entry?.asAwtTransferable?.getTransferData(DataFlavor.stringFlavor) as? String
 	}
 
-	/** The clipboard the kit's text menu writes: the older API, recorded. */
+	/** Recording stub for the older clipboard API that the kit's text menu writes. */
 	@Suppress("DEPRECATION")
 	private class RecordingClipboardManager : ClipboardManager {
 		var copied: String? = null

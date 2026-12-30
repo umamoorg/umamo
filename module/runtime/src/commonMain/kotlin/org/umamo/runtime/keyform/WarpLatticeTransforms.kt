@@ -12,7 +12,7 @@ import org.umamo.runtime.model.latticeDepthOf
 import org.umamo.runtime.model.latticeLayout
 
 /*
- * Transforms of a warp's whole lattice: every form it carries, at once.
+ * Transforms that move every form of a warp's lattice at once.
  *
  * A warp evaluates no rest lattice; its geometry is the absolute control points of its grid cells, and its
  * blend shapes are absolute lattices measured against the grid at the default pose.  So moving "the

@@ -411,7 +411,7 @@ internal fun evaluatePlacementDrag(
 
 		val sampled = mover.meshMask?.let { coverage -> SampledRegion(next, coverage) }
 
-		// The mover's mesh over the page's paint: the pixel found is attributed to whichever bystanders
+		// Test the mover's mesh against the page's paint and attribute any hit pixel to whichever bystanders
 		// can have painted it.
 		if (sampled != null && occupancy != null) {
 			val hit = occupancy.firstPaintedPixelIn(sampled)

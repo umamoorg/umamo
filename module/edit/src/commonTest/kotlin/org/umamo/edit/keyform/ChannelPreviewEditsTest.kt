@@ -227,7 +227,7 @@ class ChannelPreviewEditsTest {
 		session.editKeyedChannel(target, ChannelValue.Scalar(0.25f), opacityChange(0.25f)) {
 			session.setDrawableOpacity(drawableId, 0.25f)
 		}
-		// What a scrub away and back does: the preview path retires the pending edit without recording that
+		// During a scrub away and back, the preview path retires the pending edit without recording that
 		// it did, and the commit then declines because the pose came home.
 		session.clearPendingChannelEdits()
 		session.commitPose(ParameterChange.SetValue(listOf(angleX)), session.pose.value)

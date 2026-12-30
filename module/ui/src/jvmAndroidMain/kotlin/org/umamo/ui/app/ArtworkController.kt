@@ -150,7 +150,7 @@ internal class ArtworkController(
 
 				return null
 			}
-		// A layered file can take seconds to parse: off the UI thread, under the add's task on the status bar.
+		// Parse off the UI thread under the add's status-bar task, since a layered file can take seconds.
 		val read =
 			services.progress.track(ProgressLabels.ARTWORK_ADDING, listOf(picked.name)) {
 				withContext(Dispatchers.Default) { readArtwork(bytes, picked.name) }

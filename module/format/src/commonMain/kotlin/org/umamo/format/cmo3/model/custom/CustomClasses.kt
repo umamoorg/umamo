@@ -249,7 +249,7 @@ public class CModelSource {
 	public var latestVersionOfLastModelerNo: Any? = null
 	public var artPathBrushesSetting: Any? = null
 
-	// Newer fields absent in older files: omit when null so pre-existing models round-trip.
+	// Omit newer fields absent in older files when null so pre-existing models round-trip.
 	@DontSerializeIfDefault
 	public var randomPoseSetting: Any? = null
 

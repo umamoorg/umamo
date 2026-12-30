@@ -85,7 +85,7 @@ class UvEditorViewStateTest {
 			atlas = atlas,
 		)
 
-	/** An atlas fixture: one tile, sized, unpacked unless a placement is given. */
+	/** An atlas fixture with one sized tile, unpacked unless a placement is given. */
 	private fun atlasOf(
 		tileId: String = "layer0",
 		width: Int = 64,
@@ -501,7 +501,7 @@ class UvEditorViewStateTest {
 		)
 	}
 
-	/** Object mode excludes hidden islands: the drawable's own eyeball and a hidden ancestor part alike. */
+	/** Object mode excludes hidden islands, both from the drawable's own eyeball and from a hidden ancestor part. */
 	@Test
 	fun objectModeExcludesHiddenIslands() {
 		val visible = meshedDrawable("a")

@@ -241,8 +241,8 @@ fun diffPuppetModels(baseline: PuppetModel, edited: PuppetModel): PuppetDiff =
 	)
 
 /**
- * Generic per-category entity diff: keys both lists by id, emits Created/Deleted for one-sided ids
- * and Changed for shared ids whose [changedFields] set is non-empty.  Baseline-order for stability.
+ * Generic per-category entity diff that keys both lists by id, emits Created/Deleted for one-sided ids,
+ * and emits Changed for shared ids whose [changedFields] set is non-empty.  Baseline-order for stability.
  *
  * @param List     baselineEntities The baseline's entities.
  * @param List     editedEntities   The edited model's entities.
@@ -987,7 +987,7 @@ private fun keyedPositionsEqual(
 }
 
 /**
- * Whether two skins are the same: the same influences in the same order, since the evaluation sums them in list
+ * Whether two skins have the same influences in the same order, since the evaluation sums them in list
  * order, each with the same deformer, members, weights, and keyed rest positions.
  *
  * @param SkinBinding? baseline The baseline's skin, or null.
@@ -1074,7 +1074,7 @@ private fun rebuiltComponent(local: FloatArray, deltas: FloatArray, componentInd
 	if (componentIndex < deltas.size) local[componentIndex] + deltas[componentIndex] else local[componentIndex]
 
 /**
- * Tells whether two keyform grids are equal: the same axes and keys, and equal forms cell by cell.
+ * Tells whether two keyform grids have the same axes and keys, and equal forms cell by cell.
  *
  * @param KeyformGrid<TForm>? baseline            The grid before the edit, or null.
  * @param KeyformGrid<TForm>? edited              The grid after it, or null.
@@ -1265,7 +1265,7 @@ private fun rotationPivotFormEqual(baseline: RotationPivotForm, edited: Rotation
 		)
 
 /**
- * Whether two mesh blend forms are the same: the same rebuilt absolutes ([rebuildsEqual]) and the same channels.
+ * Whether two mesh blend forms have the same rebuilt absolutes ([rebuildsEqual]) and the same channels.
  *
  * @param FloatArray? baselineLocal The baseline drawable's base.
  * @param MeshForm    baseline      The baseline's form.

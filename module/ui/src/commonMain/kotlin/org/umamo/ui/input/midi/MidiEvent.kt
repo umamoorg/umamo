@@ -213,7 +213,7 @@ private fun channelEventOf(status: Int, first: Int, second: Int): MidiEvent? {
 }
 
 /**
- * The event a note sends: held while its velocity is above 0.
+ * The event a note sends, held while its velocity is above 0.
  *
  * @param Int channel  The channel, 0 to 15.
  * @param Int note     The note number.

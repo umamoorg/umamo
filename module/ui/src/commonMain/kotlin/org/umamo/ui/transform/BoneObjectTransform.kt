@@ -16,7 +16,7 @@ import org.umamo.runtime.model.PuppetModel
 import org.umamo.runtime.model.RotationPivotForm
 import org.umamo.runtime.model.applyAffine
 
-/** The one point a whole bone is captured as: its head. */
+/** The head index, the single point a whole bone is captured as. */
 private val HEAD_ALONE = setOf(0)
 
 /*

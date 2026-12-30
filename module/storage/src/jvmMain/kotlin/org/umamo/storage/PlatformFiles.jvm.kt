@@ -9,7 +9,7 @@ import okio.Path.Companion.toPath
 import java.io.File
 
 /**
- * Desktop actual: a stored path is an ordinary filesystem path.
+ * Treats a stored path as an ordinary filesystem path on desktop.
  *
  * @param String path The stored path.
  * @return PlatformFile The reconstructed file handle.
@@ -17,7 +17,7 @@ import java.io.File
 actual fun platformFileFromSavedPath(path: String): PlatformFile = PlatformFile(File(path))
 
 /**
- * Desktop actual: a temporary sibling moved atomically over the target, off the caller's thread.
+ * Writes to a temporary sibling and moves it atomically over the target off the caller's thread.
  *
  * @param ByteArray bytes The complete contents.
  */

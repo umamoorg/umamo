@@ -115,7 +115,7 @@ class CompositeOracleTest {
 					// The RGB-only runtime model rests on alpha staying 1.0 - pin the assumption.
 					assertEquals(1f, oracleOffscreen.multiplyRgba[3], "$label multiply alpha")
 					assertEquals(1f, oracleOffscreen.screenRgba[3], "$label screen alpha")
-					// Static joins: the offscreen mask list resolves to the same drawables.
+					// Verify the offscreen mask list resolves to the same drawables.
 					val oracleMaskIds = oracleOffscreen.maskIndices.mapNotNull { drawableIdByFileIndex.getOrNull(it) }.toSet()
 					assertEquals(oracleMaskIds, composite.maskedBy.toSet(), "$label mask list")
 				}

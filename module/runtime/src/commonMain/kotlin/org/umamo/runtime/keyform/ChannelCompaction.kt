@@ -12,8 +12,8 @@ import org.umamo.runtime.model.PuppetModel
 import org.umamo.runtime.model.RenderGroup
 
 /*
- * Post-import compaction pass: reduces each channel track to the axes and keys it needs and lifts
- * constant tracks into their owner's static fields.
+ * Reduces each channel track after import to the axes and keys it needs and lifts constant tracks
+ * into their owner's static fields.
  *
  * Two invariants:
  *   - Geometry is never compacted: a toggle-part drawable may have identical geometry across an axis
@@ -27,7 +27,7 @@ import org.umamo.runtime.model.RenderGroup
  */
 
 /**
- * One owner's channel tracks after compaction: the tracks that still vary, and the constants lifted out.
+ * One owner's channel tracks after compaction, split into the tracks that still vary and the constants lifted out.
  *
  * @property ChannelGrids channelGrids The surviving tracks.
  * @property Map          constants    The channels that collapsed, and the value each holds everywhere.

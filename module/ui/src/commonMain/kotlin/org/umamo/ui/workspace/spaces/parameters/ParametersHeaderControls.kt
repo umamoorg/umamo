@@ -92,7 +92,7 @@ private fun AddParameterChip(viewState: ParametersViewState) {
 }
 
 /**
- * The New Group button: creates an empty parameter group and opens it for inline rename.
+ * Creates an empty parameter group and opens it for inline rename.
  *
  * @param ParametersViewState viewState The panel's shared view state, which parks the id to rename.
  */

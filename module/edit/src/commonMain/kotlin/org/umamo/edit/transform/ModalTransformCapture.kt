@@ -58,11 +58,11 @@ class ModalCaptureEntry internal constructor(
 	/** The drawable these points belong to, or null for a lattice or a bone. */
 	val drawableId: DrawableId? get() = owner.drawableId
 
-	/** The proportional-editing halo: influenced unselected vertices to weight and pivot, empty when proportional is off. */
+	/** Map of influenced unselected vertices to weight and pivot for proportional editing, empty when proportional is off. */
 	var influence: Map<Int, ProportionalInfluence> = emptyMap()
 		private set
 
-	/** Every vertex the gesture moves: the covered set, plus the influenced halo when proportional is on. */
+	/** Every vertex the gesture moves, combining the covered set and the influenced halo when proportional is on. */
 	var movedIndices: Set<Int> = coveredIndices
 		private set
 
@@ -136,7 +136,7 @@ class ModalTransformCapture internal constructor(
 }
 
 /**
- * Where a selection turns: the shared anchor its factors and angles measure against, and each moving source's pivot
+ * Holds the shared anchor a selection's factors and angles measure against, and each moving source's pivot
  * groups.  What [resolvePivotGroups] gives every point edit that follows the pivot mode, a modal gesture's capture and
  * To Shape alike.
  *
@@ -234,7 +234,7 @@ fun resolvePivotGroups(
 }
 
 /**
- * A moving source's own origin: a bone's head, and for anything else the mean of its covered vertices.  What
+ * Returns a bone's head, or for anything else the mean of a moving source's covered vertices.  What
  * Individual Origins turns a whole object about.
  *
  * @param ModalCaptureSource source The source.

@@ -22,7 +22,7 @@ import org.umamo.ui.kit.CursorWrapState
  * implementations supply preview dispatch and commit behavior.
  */
 internal interface ModalTransformTarget {
-	/** The area's modal-gesture bookkeeping: the last pointer and the cursor wrap a re-drive starts from. */
+	/** The area's modal-gesture bookkeeping, holding the last pointer and the cursor wrap a re-drive starts from. */
 	val gesture: ModalGestureState<*, *>
 
 	/**

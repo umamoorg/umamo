@@ -90,7 +90,7 @@ class BonePickTest {
 		// A quarter of the way along the child's right line, from its shoulder (8, 108) to its tail (0, 180).
 		assertEquals(listOf(child, parent), hitsAt(shapes, 6f, 126f), "the child's line over the parent's fill")
 
-		// Inside both bodies and off every line: a tie in the fill, which the later in the model takes.
+		// Inside both bodies and off every line, creating a tie in the fill that the later bone in the model takes.
 		assertEquals(listOf(child, parent), hitsAt(shapes, 0f, 120f), "the child, drawn over its parent")
 		assertEquals(listOf(parent), hitsAt(shapes, 20f, 120f), "and beside the child, the parent alone")
 	}

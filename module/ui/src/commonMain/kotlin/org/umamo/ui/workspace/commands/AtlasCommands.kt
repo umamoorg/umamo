@@ -5,7 +5,7 @@ import org.umamo.ui.action.CommandTable
 import org.umamo.ui.resources.*
 
 /**
- * The document's atlas commands: operations on the packed texture pages themselves.
+ * Builds commands for operating on the document's packed texture pages.
  *
  * The repack handler is resolved at dispatch time; a null handler makes dispatch a no-op behind
  * the availability gate.  The handler receives the area hosting the operation settings strip

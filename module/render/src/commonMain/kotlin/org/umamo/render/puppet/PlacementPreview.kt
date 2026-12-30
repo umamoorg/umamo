@@ -37,7 +37,7 @@ class PlacementPreview(
 	val ghostCrops: List<PlacementCropQuad>,
 ) {
 	/**
-	 * The preview without its ghost: what a frame draws once the pages it applies are the ghost's.
+	 * Returns the preview without its ghost, representing what a frame draws once the pages it applies are the ghost's.
 	 *
 	 * @return PlacementPreview The preview with no ghost crops.
 	 */

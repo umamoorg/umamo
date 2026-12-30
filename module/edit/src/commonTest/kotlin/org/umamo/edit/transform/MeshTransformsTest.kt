@@ -43,7 +43,7 @@ class MeshTransformsTest {
 		assertEquals(-1f, result[3], "vertex 1 y moved by -1")
 		assertEquals(0f, result[0], "vertex 0 untouched")
 		assertEquals(2f, result[6], "vertex 3 untouched")
-		// Purity: the input array is unchanged.
+		// The input array must remain unchanged.
 		assertEquals(2f, input[2], "input vertex 1 x unchanged")
 		assertEquals(0f, input[3], "input vertex 1 y unchanged")
 	}
@@ -62,7 +62,7 @@ class MeshTransformsTest {
 
 		assertEquals(0f, result[4], "vertex 2 x untouched")
 		assertEquals(2f, result[5], "vertex 2 y untouched")
-		// Purity: the input array is unchanged.
+		// The input array must remain unchanged.
 		assertEquals(0f, input[0], "input vertex 0 x unchanged")
 	}
 

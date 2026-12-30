@@ -169,7 +169,7 @@ internal class MidiInputService(
 	}
 
 	/**
-	 * Refreshes ports: closes removed, unwanted, or stale open ports, opens wanted ones, and updates [ports].
+	 * Closes removed, unwanted, or stale open ports, opens wanted ones, and updates [ports].
 	 *
 	 * @param MidiInputConfig current The active service configuration.
 	 */

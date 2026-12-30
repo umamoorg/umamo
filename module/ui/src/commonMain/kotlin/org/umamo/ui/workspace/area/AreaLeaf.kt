@@ -49,7 +49,7 @@ private val CORNER_HANDLE_SIZE_HEIGHT = 20.dp
 private val CORNER_HANDLE_SIZE_WIDTH = 15.dp
 
 /**
- * One leaf area: its header above the current space's content, with four corner drag handles for
+ * One leaf area displaying its header above the current space's content, with four corner drag handles for
  * joining, docking, and splitting.  Reports its content-local bounds to [LocalAreaDragController] and
  * removes them on dispose.
  *

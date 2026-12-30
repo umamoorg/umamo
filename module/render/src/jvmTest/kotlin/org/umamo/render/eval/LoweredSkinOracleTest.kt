@@ -64,7 +64,7 @@ class LoweredSkinOracleTest {
 	}
 
 	/**
-	 * One puppet to export and pose: a source's merged puppet, as it is or with a skin changed.
+	 * One puppet to export and pose, either a source's merged puppet as it is or with a skin changed.
 	 *
 	 * @property String        label           What was done to it.
 	 * @property PuppetModel   session         The puppet.

@@ -310,14 +310,14 @@ class GlueResidencyTest {
 	private fun destroyedMeshes(device: RecordingRenderDevice): List<RecordedMesh> = device.resourceEvents.filterIsInstance<MeshDestroyed>().map { event -> event.mesh }
 
 	/**
-	 * The anchor's positions: x from -30 to -10; vertices 1 and 3 are its right edge.
+	 * The anchor's positions, with x from -30 to -10 and vertices 1 and 3 as its right edge.
 	 *
 	 * @return FloatArray A fresh array.
 	 */
 	private fun anchorPositions(): FloatArray = floatArrayOf(-30f, -10f, -10f, -10f, -30f, 10f, -10f, 10f)
 
 	/**
-	 * The welded quad's positions: x from 10 to 30; vertices 0 and 2 are its left edge.
+	 * The welded quad's positions, with x from 10 to 30 and vertices 0 and 2 as its left edge.
 	 *
 	 * @return FloatArray A fresh array.
 	 */

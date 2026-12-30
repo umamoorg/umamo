@@ -4,7 +4,7 @@ import org.umamo.ui.action.CommandBind
 import org.umamo.ui.kit.container.SectionVisibility
 import org.umamo.ui.kit.container.sectionVisibility
 
-/** What the keybindings page is searching for: typed text, or a chord or MIDI button the rigger pressed to look up. */
+/** What the keybindings page is searching for, either typed text or a chord or MIDI button the rigger pressed to look up. */
 internal sealed interface KeybindingSearch {
 	/**
 	 * A typed query, matched against each command's name and what its chord and MIDI chips show; blank when not
@@ -15,7 +15,7 @@ internal sealed interface KeybindingSearch {
 	data class Text(val query: String) : KeybindingSearch
 
 	/**
-	 * A recorded press: the page narrows to the command that press runs.
+	 * A recorded press that narrows the page to the command it runs.
 	 *
 	 * @property CommandBind bind The chord or MIDI control the rigger pressed.
 	 */

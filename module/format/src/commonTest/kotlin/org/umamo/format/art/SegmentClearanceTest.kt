@@ -115,7 +115,7 @@ class SegmentClearanceTest {
 	}
 
 	/**
-	 * The distance between two segments: zero when they cross, else the least endpoint-to-segment
+	 * Returns the distance between two segments: zero when they cross, else the least endpoint-to-segment
 	 * distance.
 	 *
 	 * @param Double firstStartX  The first segment's start x.

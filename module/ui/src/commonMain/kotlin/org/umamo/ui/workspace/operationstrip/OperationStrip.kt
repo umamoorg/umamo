@@ -45,7 +45,7 @@ import org.umamo.ui.workspace.changeLabel
 import org.umamo.ui.workspace.hostsOperationStrip
 
 /*
- * The operation settings strip: a collapsed header in the bottom-left of the area where the last operation ran.
+ * A collapsed operation settings header in the bottom-left of the area where the last operation ran.
  * Expanded, it renders one row per parameter from the parameter kinds, re-running the operation on each edit.
  * Adjacent real-valued or integer parameters linked via ratioPartnerKey render as an AspectLockFieldPair.
  *
@@ -67,7 +67,7 @@ val LocalOperationStripArea = staticCompositionLocalOf<() -> String?> { { null }
 private val STRIP_MARGIN = 8.dp
 
 /**
- * The strip's minimum width: a narrow Properties section, so its half-and-half rows read exactly like
+ * The strip's minimum width, matching a narrow Properties section so its half-and-half rows read exactly like
  * the panel's while the strip stays a strip.  The strip grows past it to its widest row - a Row's
  * intrinsic width under equal weights is twice its most demanding half - so a long checkbox label
  * widens the strip rather than wrapping inside the field column.
@@ -126,7 +126,7 @@ internal fun OperationStripHost(areaId: String, kind: SpaceKind, content: @Compo
 }
 
 /**
- * The strip itself: a [SectionCard] in the strip's own colors, the operation's label as its heading and
+ * A [SectionCard] in the strip's own colors, with the operation's label as its heading and
  * the parameter rows as its body, so a strip row sits exactly where a Properties or sidebar row does.
  * Editing a row publishes the whole parameter list back through [EditorSession.adjustLastOperation],
  * which re-runs the operation.
@@ -189,7 +189,7 @@ internal fun OperationStrip(
  * One row of the strip: a lone parameter, or two parameters of one kind drawn as one ratio-lockable pair.
  */
 internal sealed interface OperationStripRow {
-	/** The key the row composes under: its first parameter's. */
+	/** The key the row composes under, taken from its first parameter. */
 	val key: String
 
 	/**

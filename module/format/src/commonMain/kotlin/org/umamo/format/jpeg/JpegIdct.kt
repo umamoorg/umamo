@@ -1,4 +1,4 @@
-// Inverse DCT for baseline JPEG: the integer ("islow") 13-bit fixed-point variant from libjpeg's
+// Inverse DCT for baseline JPEG using the integer ("islow") 13-bit fixed-point variant from libjpeg's
 // jidctint.c (T.81 Annex A.3.3).  Faithful rounding produces byte-identical output to libjpeg and
 // libjpeg-turbo.
 

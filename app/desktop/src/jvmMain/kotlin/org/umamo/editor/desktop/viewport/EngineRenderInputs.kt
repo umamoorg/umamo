@@ -81,7 +81,7 @@ internal class EngineRenderInputs(
 	private var modelBacking: PuppetModel = puppet
 
 	/**
-	 * The construction-time page pair: the pages initGl uploads, tagged with the atlas they render.
+	 * The construction-time pages that initGl uploads, tagged with the atlas they render.
 	 * Seeds both the published slot and the engine's applied state, so the loop's first tick applies
 	 * nothing unless a binding was pushed before the thread started.
 	 */
@@ -93,14 +93,14 @@ internal class EngineRenderInputs(
 	@Volatile
 	private var atlasBindingBacking: AtlasPageBinding = initialAtlasBinding
 
-	/** The puppet render version: bumped by every input change a puppet area must repaint for. */
+	/** The puppet render version, bumped by every input change a puppet area must repaint for. */
 	@Volatile
 	var puppetRenderBump: Long = 0
 		private set
 
 	/**
-	 * The atlas render version: the UV editor's flat scenes (atlas page, source layer) bump separately
-	 * from the puppet, so a puppet update does not needlessly re-render them.
+	 * The atlas render version, bumped separately from the puppet for the UV editor's flat scenes
+	 * (atlas page, source layer) so a puppet update does not needlessly re-render them.
 	 */
 	@Volatile
 	var atlasRenderBump: Long = 0

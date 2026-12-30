@@ -54,8 +54,8 @@ internal fun layerMenuItems(ref: SourceLayerRef, ignored: Boolean, labels: Sourc
 	)
 
 /**
- * A review row's proposal page: the matcher's proposal to accept when there is one, a relink by hand, or
- * leaving the binding as it is.  Leaving does nothing but close the menu.
+ * Builds a review row's proposal menu with the matcher's proposal to accept when there is one, a relink
+ * by hand, and an option to leave the binding as it is.  Leaving does nothing but close the menu.
  *
  * @param SourcesLabels labels         The space's localized chrome.
  * @param String?       acceptLabel    The Accept entry naming the proposed layer and its confidence, or null

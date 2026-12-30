@@ -127,7 +127,7 @@ internal fun PivotModeDropdown() {
 	}
 }
 
-/** Which snap menu a header mounts: the 2D viewport's world snaps or the UV editor's texture-space ones. */
+/** Selects whether a header mounts the 2D viewport's world snaps or the UV editor's texture-space snaps. */
 internal enum class SnapMenuKind {
 	Viewport2D,
 	UvEditor,
@@ -166,7 +166,7 @@ internal fun SnapDropdown(kind: SnapMenuKind) {
 }
 
 /**
- * A snap command's menu entry: its label and glyph, running [onSelect] when picked.
+ * Builds a menu entry for a snap command with its label and glyph, running [onSelect] when picked.
  *
  * @param Command  snap     The snap command.
  * @param Function onSelect Dispatches the command.
@@ -194,7 +194,7 @@ internal class ProportionalSizeField(
 )
 
 /**
- * The 2D viewport's Proportional Size row: the session's world radius, live while proportional editing is
+ * Builds the 2D viewport's Proportional Size row over the session's world radius, live while proportional editing is
  * on and remembered while it is off, edited straight through the session (a value with no command to carry
  * it, like the operation strip's write-back).
  *
@@ -291,7 +291,7 @@ internal fun ProportionalEditControls(
 }
 
 /**
- * The Proportional Size row: a property field row over the radius, in pixels.  A commit of the radius the
+ * A property field row over the proportional radius, in pixels.  A commit of the radius the
  * field already shows is no edit: the field commits on focus loss as well as on Enter, so closing the panel
  * hands back what it showed, rounded to its places, and that must not nudge a radius the wheel left between
  * them.

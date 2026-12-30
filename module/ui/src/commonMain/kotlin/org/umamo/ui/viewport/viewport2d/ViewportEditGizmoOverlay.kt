@@ -122,7 +122,7 @@ fun ViewportEditGizmoOverlay(
 	// The shared two-tone marching-ants style for the box / circle / crosshair affordances.
 	val overlayStyle = selectionOverlayStyle(overlayColors)
 
-	// Per-session-owner geometry at the stage: each mesh at rest, or each lattice at rest or at the pose.  Keyed on
+	// Per-session-owner geometry at the stage (each mesh at rest, or each lattice at rest or at the pose).  Keyed on
 	// the model (a commit swaps it), the session's owners, and the stage; NOT per rendered frame.
 	val liveGeometry = remember(model, sessionOwners, stage) { editOwnerGeometries(model, sessionOwners, stage) }
 
@@ -166,7 +166,7 @@ fun ViewportEditGizmoOverlay(
 	// result publishes back on the UI thread (see ModalDriveWorker).
 	ModalDriveEffect(modalTransform.drive)
 
-	// Unmount-mid-gesture guard: abandons any in-flight modal operator or select gesture and clears deformer hover.
+	// Abandon any in-flight modal operator or select gesture and clear deformer hover if unmounted mid-gesture.
 	DisposableEffect(modalTransform) {
 		onDispose {
 			if (modalTransform.abandon()) {
@@ -179,7 +179,7 @@ fun ViewportEditGizmoOverlay(
 		}
 	}
 
-	// Backstop for tool switches and leaving Edit: cancels in-flight gestures when the area-owned tool kind changes.
+	// Cancel in-flight gestures on tool switches or leaving Edit when the area-owned tool kind changes.
 	// Keyed on kind so resizing a circle brush does not wipe the stroke mid-paint.
 	val ownedSelectTool = activeSelectTool?.takeIf { it.areaId == areaId }
 	LaunchedEffect(selectToolKind(ownedSelectTool)) {
@@ -187,7 +187,7 @@ fun ViewportEditGizmoOverlay(
 		meshPick.cancel()
 	}
 
-	// The race-free cancel path: an already-suspended collector that resumes before the mouse release, so the
+	// An already-suspended collector that resumes before the mouse release, so the
 	// box rubber-band is discarded (and any held circle stroke committed) before the Release could commit it.
 	// The shell fires this for every Edit-mode select-gesture cancel - the non-armed box drag (which owns no
 	// tool state to change) and, alongside clearSelectTool, the armed box / circle tools.

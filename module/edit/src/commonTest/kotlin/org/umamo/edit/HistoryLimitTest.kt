@@ -165,7 +165,7 @@ class HistoryLimitTest {
 		assertEquals("A8", session.model.value.parts.first().name, "trimming must not change the live model")
 		assertTrue(session.canUndo.value, "two older steps are still retained")
 
-		// Down to a single step: nothing is left to undo, and the panel shows exactly the live row.
+		// At a single step, nothing is left to undo, and the panel shows exactly the live row.
 		session.historyLimit = 1
 		assertEquals(1, session.historyView.value.steps.size)
 		assertEquals(0, session.historyView.value.cursor)

@@ -312,7 +312,7 @@ class UvEditsTest {
 		val session = editSession()
 		session.setPivotMode(TransformPivotMode.Cursor)
 
-		// No cursor placed yet: the median fallback keeps the command effective.
+		// Without a cursor placed yet, the median fallback keeps the command effective.
 		session.mirrorSelectedUvs(mirrorU = true)
 		assertEquals(0.6f, session.model.value.drawables[0].mesh!!.uvs[0], 1e-5f, "an unplaced cursor falls back to the median")
 		session.undo()

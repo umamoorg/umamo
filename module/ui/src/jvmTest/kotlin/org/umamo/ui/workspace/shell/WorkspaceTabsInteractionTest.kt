@@ -36,7 +36,7 @@ class WorkspaceTabsInteractionTest {
 		}
 
 	/**
-	 * Where a tab's face is drawn: its left edge in root pixels, the drag and slide offsets included.
+	 * Returns the drawn left edge of a tab's face in root pixels, including drag and slide offsets.
 	 *
 	 * @param ComposeUiTest test The running UI test.
 	 * @param String        name The tab's name.

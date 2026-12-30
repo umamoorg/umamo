@@ -92,7 +92,7 @@ private fun EditorSession.adjustWorldBounds(
 }
 
 /**
- * A Grab's parameters: the delta from [bounds]' center to ([centerX], [centerZ]).
+ * The Grab delta from [bounds]' center to ([centerX], [centerZ]).
  *
  * @param MeshBounds bounds  The bounds before the move.
  * @param Float      centerX The world x the center moved to.
@@ -103,7 +103,7 @@ private fun centeringParameters(bounds: MeshBounds, centerX: Float, centerZ: Flo
 	TransformGestureParameters(centerX - bounds.centerX, centerZ - bounds.centerY, 1f, 1f, 0f)
 
 /**
- * A Scale's parameters: the factors that take [bounds] to ([width], [height]) ([boundsScaleFactors]).
+ * The Scale factors that take [bounds] to ([width], [height]) ([boundsScaleFactors]).
  *
  * @param MeshBounds bounds The bounds before the resize.
  * @param Float      width  The world x extent it resized to.

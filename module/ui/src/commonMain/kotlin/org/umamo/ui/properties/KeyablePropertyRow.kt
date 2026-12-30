@@ -11,7 +11,7 @@ import org.umamo.ui.kit.menu.ContextMenuArea
 import org.umamo.ui.workspace.keyableTrack
 
 /*
- * Keyable property row wrapper: applies hover targeting and the Insert / Remove Keyframe context menu together.
+ * Keyable property row wrapper that applies hover targeting and the Insert / Remove Keyframe context menu together.
  */
 
 /** A keyable row's context menu: the key pair, Insert Key and Delete Key. */

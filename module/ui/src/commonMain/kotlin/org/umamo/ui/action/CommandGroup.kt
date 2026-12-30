@@ -52,7 +52,7 @@ internal fun CommandListing.sectionIn(family: CommandFamily): CommandSection? {
 }
 
 /**
- * Everything one command table registers: one entry per table file in the command tables package, named after it.
+ * Every command table's registry entry, one per table file in the command tables package, named after it.
  * A table function builds its list through commandTable, which is what places its commands here.
  *
  * @property KeymapCategory keymapCategory The category the keybindings page lists the table's commands under, unless
@@ -129,7 +129,7 @@ enum class CommandFamily(
 	private val parentOf: () -> CommandListing? = { null },
 	val checkList: Boolean = false,
 ) : CommandListing {
-	/** The File menu: the puppet's own file, with the Import and Export submenus, then leaving the application. */
+	/** The File menu, containing the puppet's own file, the Import and Export submenus, and quitting the application. */
 	File(Res.string.menu_file),
 
 	/** File > Import: what comes in from another format, artwork first. */
@@ -138,31 +138,31 @@ enum class CommandFamily(
 	/** File > Export: what leaves for another format. */
 	FileExport(Res.string.menu_export, { CommandSection.FileDocument }),
 
-	/** The Edit menu: the undo history, the clipboard, then the settings. */
+	/** The Edit menu, containing the undo history, the clipboard, and the settings. */
 	Edit(Res.string.menu_edit),
 
-	/** The Select menu: the selection as a whole, then the by-kind submenus. */
+	/** The Select menu, covering the selection as a whole and the by-kind submenus. */
 	Select(Res.string.menu_select),
 
-	/** Select All of Type: one member per selectable object kind. */
+	/** Select All of Type, with one member per selectable object kind. */
 	SelectAllOfKind(Res.string.menu_select_all_of_type, { CommandSection.SelectByKind }),
 
-	/** Invert Selection of Type: one member per selectable object kind. */
+	/** Invert Selection of Type, with one member per selectable object kind. */
 	InvertSelectionOfKind(Res.string.menu_invert_selection_of_type, { CommandSection.SelectByKind }),
 
-	/** The Workspace menu: moving between workspaces, making and resetting them, and their trips to and from a file. */
+	/** The Workspace menu, for moving between, creating, resetting, importing, and exporting workspaces. */
 	Workspace(Res.string.menu_workspace),
 
-	/** The Help menu: the project's links, setup and upkeep, and what Umamo is. */
+	/** The Help menu, containing the project's links, setup and upkeep, and About Umamo. */
 	Help(Res.string.menu_help),
 
 	/** The transform pivots, one member per pivot. */
 	PivotMode(Res.string.pie_title_pivot),
 
-	/** The 2D viewport's world-space snaps: the cursor's, then the selection's. */
+	/** The 2D viewport's world-space snaps, first the cursor's and then the selection's. */
 	Snap(Res.string.pie_title_snap),
 
-	/** The UV editor's texture-space snaps: the selection's, then the cursor's. */
+	/** The UV editor's texture-space snaps, first the selection's and then the cursor's. */
 	UvSnap(Res.string.pie_title_uv_snap),
 
 	/** The UV editor's mirrors, one member per axis. */
@@ -174,16 +174,16 @@ enum class CommandFamily(
 	/** Which of the posed deformers' tracks an insert keys: a lattice's or a bone's own first, then what either holds. */
 	InsertKey(Res.string.pie_title_insert_key),
 
-	/** What Object mode adds over the selection: a bone, then a warp deformer. */
+	/** Items Object mode adds over the selection (a bone, then a warp deformer). */
 	Add(Res.string.pie_title_add),
 
 	/** What Object mode does to the selection's parent deformer: setting it or binding art to bones, then clearing it. */
 	Parent(Res.string.menu_parent),
 
-	/** Renaming the selected bones by side: flipping each name's left or right, or naming each for the side it rests on. */
+	/** Renames the selected bones by side, flipping each name's left or right or naming each for the side it rests on. */
 	BoneNames(Res.string.menu_bone_names),
 
-	/** The shape a mesh or a lattice goes back to: making the one shown it, then putting the selected points back. */
+	/** Default form commands for setting a mesh or lattice's shown shape as its default and resetting selected points back to it. */
 	DefaultForm(Res.string.menu_default_form),
 
 	/** What a mesh's active vertex group does with the selected vertices: their weight in it, then picking its own. */
@@ -201,7 +201,7 @@ enum class CommandFamily(
 	/** The element select modes, one member per mesh domain. */
 	SelectMode(Res.string.status_select_mode),
 
-	/** The viewport toolbar's tools: the select tools, then the modal transforms. */
+	/** The viewport toolbar's tools, containing the select tools and the modal transforms. */
 	ViewportTool(Res.string.group_viewport_tools),
 
 	/** The proportional-editing falloff curves, one member per curve. */
@@ -213,13 +213,13 @@ enum class CommandFamily(
 	/** What is done to a relation field or one row of a relation list: a Properties field's own menu. */
 	Relation(Res.string.group_relation),
 
-	/** The control a parameter's row shows: following the preference, then one member per control.  A check list. */
+	/** The control a parameter's row shows (following the preference, then one member per control).  A check list. */
 	ParameterControl(Res.string.group_parameter_control, checkList = true),
 
-	/** The control a linked pair's row shows: following the preference, then one member per control.  A check list. */
+	/** The control a linked pair's row shows (following the preference, then one member per control).  A check list. */
 	PairControl(Res.string.group_parameter_control, checkList = true),
 
-	/** The controller slot a parameter follows: none, then one member per slot.  A check list. */
+	/** The controller slot a parameter follows (none, then one member per slot).  A check list. */
 	ControllerSlot(Res.string.group_controller_slot, checkList = true),
 	;
 
@@ -274,7 +274,7 @@ enum class CommandSection(override val parent: CommandFamily, val ruled: Boolean
 	/** Making a workspace and resetting the active one. */
 	WorkspaceManage(CommandFamily.Workspace),
 
-	/** What is done to one workspace: the rows of a tab's own menu, which act on the active workspace from the bar. */
+	/** Rows of a workspace tab's own menu, acting on the active workspace from the bar. */
 	WorkspaceTab(CommandFamily.Workspace),
 
 	/** The layout's trips to and from a file. */

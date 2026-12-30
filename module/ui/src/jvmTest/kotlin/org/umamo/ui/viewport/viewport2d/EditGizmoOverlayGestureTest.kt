@@ -357,7 +357,7 @@ class EditGizmoOverlayGestureTest {
 		}
 
 	/**
-	 * Pins the restart the cancel prevents: a gesture that lived through a stretch with nothing to project
+	 * Pins the restart the cancel prevents, where a gesture that lived through a stretch with nothing to project
 	 * would be captured again from a fresh gesture state whose pointer is (0, 0), so its next move would
 	 * land dozens of units away.  Confirming right after the mesh projects again must not move it.
 	 */

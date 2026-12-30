@@ -88,7 +88,7 @@ internal fun UvLayerPickerChip() {
 }
 
 /**
- * One layer row's text: its name, its pixel size, and how many drawables sample it.
+ * Formats a layer row's text with its name, pixel size, and how many drawables sample it.
  *
  * @param AtlasTile entry     The tile to describe.
  * @param Int       userCount How many drawables sample it.

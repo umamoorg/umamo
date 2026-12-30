@@ -77,7 +77,7 @@ internal object RegenerationFixtures {
 	fun bentCanvasOf(x: Float, y: Float): FloatArray = floatArrayOf(x + 100f + x * y / 256f, y + 50f - x * x / 512f)
 
 	/**
-	 * A keyform-space base: an affine map of the art point, as a deformer's frame would hold it.
+	 * A keyform-space base given by an affine map of the art point, as a deformer's frame would hold it.
 	 *
 	 * @param Float x The art x.
 	 * @param Float y The art y.
@@ -184,7 +184,7 @@ internal object RegenerationFixtures {
 		)
 
 	/**
-	 * The default glue: the rigged drawable's vertices 2 and 4 to the partner's 0 and 1.
+	 * The default glue joining the rigged drawable's vertices 2 and 4 to the partner's 0 and 1.
 	 *
 	 * @return Glue The glue.
 	 */
@@ -211,7 +211,7 @@ internal object RegenerationFixtures {
 		)
 
 	/**
-	 * The standard fixture: the rigged grid drawable glued to its partner.
+	 * The standard fixture with the rigged grid drawable glued to its partner.
 	 *
 	 * @param PuppetAtlas atlas      The atlas.
 	 * @param Boolean     sharedBase Whether the rigged mesh's base is its canvas array.

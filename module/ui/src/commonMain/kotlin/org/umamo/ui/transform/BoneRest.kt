@@ -21,7 +21,7 @@ import org.umamo.runtime.model.deformerChain
 private const val BONE_POINT_COMPONENTS = 4
 
 /*
- * Edit-mode bone rest lowering: moves heads and tails by shifting pivot origins, base angle, and length while
+ * Edit-mode bone rest lowering moves heads and tails by shifting pivot origins, base angle, and length while
  * re-expressing children in place.  Lives in :ui because landing and rehoming need :render's evaluator.
  */
 

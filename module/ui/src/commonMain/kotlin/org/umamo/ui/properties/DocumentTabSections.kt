@@ -29,7 +29,7 @@ import org.umamo.ui.kit.field.SelectField
 import org.umamo.ui.resources.*
 
 /*
- * Document tab sections: properties of the document itself, shown even when nothing is selected.
+ * Document tab sections holding properties of the document itself, shown even when nothing is selected.
  */
 
 /** Document > Canvas: the document canvas size and world origin. */

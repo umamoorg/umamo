@@ -7,8 +7,8 @@ import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 /**
- * Corpus-gated end-to-end WebP decode: every `.webp` under `test/corpus/` (or the single file named by
- * `-Dwebp.sample=/path/to.webp`) must decode to a correctly sized RGBA buffer.  The corpus is not
+ * Corpus-gated end-to-end test verifying that every `.webp` under `test/corpus/` (or the single file named by
+ * `-Dwebp.sample=/path/to.webp`) decodes to a correctly sized RGBA buffer.  The corpus is not
  * committed, so this self-skips when absent; the committed [WebpVp8lDecodeTest] fixtures carry the
  * per-feature regression coverage.  Lossy VP8 files are out of scope and rejected, so pick lossless
  * (VP8L) samples.

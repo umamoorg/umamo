@@ -15,7 +15,7 @@ import java.util.ArrayDeque
  * @property RenderDevice device The device the tickets were issued by, polled and cancelled through.
  */
 internal class FrameReadbackQueue(private val device: RenderDevice) {
-	/** An asynchronous read-back in flight: the device ticket plus what the pixels will mean on arrival. */
+	/** An asynchronous read-back in flight pairing a device ticket with what the pixels mean on arrival. */
 	private class PendingFrame(
 		val ticket: ReadbackTicket,
 		val areaId: String,
@@ -63,7 +63,7 @@ internal class FrameReadbackQueue(private val device: RenderDevice) {
 	}
 
 	/**
-	 * Abandons every read-back still in flight: the fences and staging are freed through the device.
+	 * Abandons every read-back still in flight and frees its fences and staging through the device.
 	 * For teardown, once the device has finished its pending GPU work.
 	 */
 	fun cancelAll() {

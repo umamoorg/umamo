@@ -40,9 +40,9 @@ private const val ICC_ERROR_BOUND_B: Double = (4.0 + 48.0 * MACHINE_EPSILON) * M
 private const val ICC_ERROR_BOUND_C: Double = (44.0 + 576.0 * MACHINE_EPSILON) * MACHINE_EPSILON * MACHINE_EPSILON
 
 /**
- * The orientation of three points: positive when a, b, c turn counterclockwise with y up (clockwise
- * on screen when y points down), negative when they turn the other way, zero exactly when they are
- * collinear.  The sign is exact.
+ * Computes the orientation of three points, positive when a, b, c turn counterclockwise with y up
+ * (clockwise on screen when y points down), negative when they turn the other way, and zero exactly
+ * when they are collinear.  The sign is exact.
  *
  * @param Double ax The first point's x.
  * @param Double ay The first point's y.

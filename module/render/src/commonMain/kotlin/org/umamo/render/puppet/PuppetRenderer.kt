@@ -194,7 +194,7 @@ class PuppetRenderer(
 	private var envelopeLayer: DirectMeshOverlay? = null
 	private val envelopeResidency = DirectOverlayResidency(device)
 
-	// The 2D viewport's direct Edit cage: the Edit-mode cage of whatever carries its own positions - a warp's lattice,
+	// The 2D viewport's direct Edit cage for whatever carries its own positions - a warp's lattice,
 	// whose drag moves the cage and not the art - swapped whole by the host and read once per frame like the mesh
 	// overlay, its device objects brought to it between frames.  The residency is render-thread only.
 	@Volatile
@@ -1121,7 +1121,7 @@ class PuppetRenderer(
 	}
 
 	/**
-	 * The camera to project through this frame: the one set by [setCamera], or a fit of the rest-pose
+	 * The camera to project through this frame, either the one set by [setCamera] or a fit of the rest-pose
 	 * content into the viewport before any is set.
 	 *
 	 * @param Int viewportWidth  The viewport width in pixels.

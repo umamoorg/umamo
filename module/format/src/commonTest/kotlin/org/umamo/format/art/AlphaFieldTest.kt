@@ -11,7 +11,7 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 /**
- * The signed distance field: its zero on the shared edge, signs, values against brute force,
+ * Tests the signed distance field: its zero on the shared edge, signs, values against brute force,
  * max-pooling, the aligned padded crop reaching past the raster, seed points and seed triangles, the
  * grid cap, and sampling.
  */

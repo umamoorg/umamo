@@ -80,7 +80,7 @@ internal object Cmo3Icons {
 	fun archivePathOf(icon: Any?): String? = ((icon as? CImageIcon)?.image as? CWritableImage)?.image?.archivePath
 
 	/**
-	 * The patch a drawable's icon shows: the mesh's uv bounding box on its art, or the whole art when
+	 * Returns the mesh's uv bounding box on its art for a drawable's icon, or the whole art when
 	 * the mesh is unknown.
 	 *
 	 * @param RasterImage raster The art the drawable samples, in its own frame.

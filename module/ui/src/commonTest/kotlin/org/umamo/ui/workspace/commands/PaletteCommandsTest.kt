@@ -70,7 +70,7 @@ class PaletteCommandsTest {
 		assertTrue("uv.pinPlacement" in listed, "while the Object-mode pin is listed")
 	}
 
-	/** Over a panel neither group is listed: nothing in them acts there. */
+	/** Over a panel neither group is listed because nothing in them acts there. */
 	@Test
 	fun overAPanelNoWorkSurfaceCommandIsListed() {
 		assertEquals(emptyList(), paletteCommands(tables(commandFixtureSession(EditorMode.Edit)), SpaceKind.Outliner).ids())

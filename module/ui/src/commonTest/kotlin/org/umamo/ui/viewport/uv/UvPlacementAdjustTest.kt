@@ -45,7 +45,7 @@ class UvPlacementAdjustTest {
 	private val original = AtlasPlacement(pageIndex = 0, positionX = 4f, positionY = 4f, scaleX = 1f, scaleY = 1f, rotationDegrees = 0f)
 	private val trim = LayerBounds(0, 0, 10, 10)
 
-	/** The island's display positions: the tile's 10x10 art at page (4, 4), display y up. */
+	/** The island's display positions for the tile's 10x10 art at page (4, 4), display y up. */
 	private val positions = floatArrayOf(4f, 60f, 14f, 60f, 4f, 50f, 14f, 50f)
 	private val indices = intArrayOf(0, 1, 2, 1, 3, 2)
 
@@ -119,7 +119,7 @@ class UvPlacementAdjustTest {
 		evaluatePlacementDrag(gesture.transform.operatorKind, parameters, gesture.movers, gesture.bystanders, gesture.occupancy, gesture.pageWidth, gesture.pageHeight, gesture.extrude)
 
 	/**
-	 * Runs a gesture to its confirm: evaluates, commits the placements under the operator's label, and
+	 * Runs a gesture to confirm, evaluating and committing the placements under the operator's label and
 	 * registers the record.
 	 *
 	 * @param EditorSession              session    The session.

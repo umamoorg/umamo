@@ -51,7 +51,7 @@ private val hoverEmphasis = Color(0xFF414141)
 // Primary Purple: BF86D7
 // Secondary Yellow: FCDD83
 
-/** The dark scheme: flat greys with the brand purple accent (the default; Blender is dark-first). */
+/** The dark scheme of flat greys with the brand purple accent (the default; Blender is dark-first). */
 val umamoDarkColors =
 	UmamoColors(
 		windowBackground = chromeDeep,
@@ -124,7 +124,7 @@ val umamoDarkColors =
 		outlinerDeformTintDimmed = outlinerTealDark.copy(alpha = 0.2f),
 	)
 
-/** The light scheme: a designed grey ladder with the deepened purple accent (see the file comment). */
+/** The light scheme, a designed grey ladder with the deepened purple accent (see the file comment). */
 val umamoLightColors =
 	UmamoColors(
 		windowBackground = Color(0xFFD4D4D4),

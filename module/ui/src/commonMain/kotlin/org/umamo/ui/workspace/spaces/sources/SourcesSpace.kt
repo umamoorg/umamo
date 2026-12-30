@@ -120,7 +120,7 @@ fun SourcesSpace(scope: AreaScope, modifier: Modifier = Modifier) {
 		}
 	}
 
-	// Hover art preview: a layer or tile row shows its source art from the document's raster store, a
+	// For hover art preview, a layer or tile row shows its source art from the document's raster store, a
 	// drawable row the atlas crop the outliner shows.  Either provider may be absent, which previews nothing.
 	val artRasters = LocalSourceArtRasters.current
 	val tileThumbnails = remember(artRasters) { artRasters?.let { store -> SourceTileThumbnails(store) } }
@@ -200,7 +200,7 @@ fun SourcesSpace(scope: AreaScope, modifier: Modifier = Modifier) {
 @Composable
 private fun rememberSourcesTree(puppet: PuppetModel, viewState: SourcesViewState, unboundGroupLabel: String): List<SourcesNode> {
 	val presenceProbe = LocalSourceFilePresence.current
-	// The watcher's presence serial: a file deleted or returned re-probes without a click.
+	// The watcher's presence serial ensures a file deleted or returned re-probes without a click.
 	val watchSerial = LocalSourceWatch.current?.serial?.collectAsState()?.value ?: 0
 
 	// Replace answers wholesale after each round finishes so stale rounds cannot overwrite newer results.

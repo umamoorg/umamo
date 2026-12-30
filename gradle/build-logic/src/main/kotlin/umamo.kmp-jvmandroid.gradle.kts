@@ -1,4 +1,4 @@
-// Convention plugin: defines the `jvmAndroidMain` source-set group shared by desktop JVM and Android.
+// Defines the `jvmAndroidMain` source-set group shared by desktop JVM and Android.
 // Applied as `id("umamo.kmp-jvmandroid")` after the Kotlin Multiplatform plugin.
 
 // `applyDefaultHierarchyTemplate` with a describe block is still experimental in KGP.

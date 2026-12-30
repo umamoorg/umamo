@@ -9,7 +9,7 @@ import kotlin.math.sqrt
 public const val DEFAULT_MAXIMUM_GRID_SIDE: Int = 2048
 
 /**
- * A layer's signed distance field: how far each point lies from the layer's opaque pixels, positive
+ * A layer's signed distance field, measuring how far each point lies from the layer's opaque pixels, positive
  * outside them and negative inside, in raster pixels - the field the auto-mesh's outline and inner
  * rings are contours of.  Built by [alphaField].
  *
@@ -23,7 +23,7 @@ public const val DEFAULT_MAXIMUM_GRID_SIDE: Int = 2048
  * triangles) with a padding of whole cells on every side, aligned to multiples of [cellSize] - so
  * it may reach past the raster into negative coordinates, where everything is transparent.
  *
- * A plain class: it holds arrays.
+ * A plain class because it holds arrays.
  *
  * @property Int cellSize         The working cell's side in pixels.
  * @property Int gridLeft         The grid's left edge, raster px.
@@ -282,7 +282,7 @@ public fun AlphaChannel.alphaField(
 }
 
 /**
- * The pixels seed triangles mark: each pixel whose center a triangle holds (edges included, either
+ * Returns the pixels seed triangles mark: each pixel whose center a triangle holds (edges included, either
  * winding), and each pixel its three edges cross, walked in steps of at most a quarter pixel so no
  * crossed pixel is stepped over.  Pixels may repeat.
  *
@@ -394,7 +394,7 @@ private fun opaquePixelExtent(alpha: AlphaChannel, alphaThreshold: Int): IntArra
 }
 
 /**
- * The signed field at every cell center: the distance to the nearest opaque cell minus half a cell
+ * Computes the signed field at every cell center: the distance to the nearest opaque cell minus half a cell
  * outside, the negated distance to the nearest transparent cell plus half a cell inside, in pixels -
  * so the field crosses zero on the shared edge between an opaque and a transparent cell.
  *

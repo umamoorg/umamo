@@ -6,8 +6,8 @@ import org.umamo.render.PuppetTextures
 import org.umamo.ui.viewport.UvSceneContent
 
 /**
- * Content rectangle an area's camera fits: lazy rest-pose bounds for a 2D area, or the atlas page /
- * source-layer bounds for a UV area.
+ * Computes the content rectangle an area's camera fits, using lazy rest-pose bounds for a 2D area
+ * or the atlas page / source-layer bounds for a UV area.
  *
  * @param RenderScene     scene        The area's kind.
  * @param UvSceneContent? uvContent    What a UV-editor area shows; null for a puppet area.

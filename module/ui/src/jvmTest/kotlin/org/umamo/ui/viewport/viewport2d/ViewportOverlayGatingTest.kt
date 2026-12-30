@@ -80,7 +80,7 @@ class ViewportOverlayGatingTest {
 		}
 
 	/**
-	 * A session over an empty document: the overlays here read only the cursor and the camera.
+	 * Creates a session over an empty document, since the overlays here read only the cursor and the camera.
 	 *
 	 * @return EditorSession The session.
 	 */

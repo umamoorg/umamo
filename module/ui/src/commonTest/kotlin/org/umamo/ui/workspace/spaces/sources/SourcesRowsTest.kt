@@ -35,8 +35,8 @@ class SourcesRowsTest {
 	private fun drawableIds(vararg ids: String): List<DrawableId> = ids.map { id -> DrawableId(id) }
 
 	/**
-	 * A tree of two files and the unbound group: the first file holds two layers, the first of them a
-	 * tile with two drawables.
+	 * Builds a tree of two files and the unbound group, where the first file holds two layers and the
+	 * first of them is a tile with two drawables.
 	 *
 	 * @return List<SourcesNode> The top-level rows.
 	 */

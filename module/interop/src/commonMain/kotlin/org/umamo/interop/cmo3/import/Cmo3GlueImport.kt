@@ -18,7 +18,7 @@ import org.umamo.runtime.model.GluePair
 import org.umamo.runtime.model.ParameterId
 
 /*
- * The glue producer of the CMO3 import: seam welds between two art meshes.
+ * Produces the CMO3 import's glues as seam welds between two art meshes.
  */
 
 /**
@@ -93,7 +93,7 @@ private fun glueOf(
 }
 
 /**
- * Glue cell payload: the weld intensity captured at one grid cell.
+ * A glue cell's weld intensity captured at one grid cell.
  *
  * @param Any form The form object (expected CGlueForm).
  * @return GlueForm? The intensity form, or null if absent.

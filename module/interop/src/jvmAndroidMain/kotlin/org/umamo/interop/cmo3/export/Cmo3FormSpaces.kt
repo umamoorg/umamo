@@ -57,9 +57,10 @@ internal class Cmo3FormSpaces(
 		}
 
 	/**
-	 * The CoordType a fresh form takes: the [template]'s own instance when the sibling is tagged for
-	 * the same binding (the shared def the editor writes), else the shared instance for the owner's
-	 * binding, since a sibling from another owner may sit on the other side of the deformer tree.
+	 * Returns the CoordType a fresh form takes, reusing the [template]'s own instance when the
+	 * sibling is tagged for the same binding (the shared def the editor writes), else the shared
+	 * instance for the owner's binding, since a sibling from another owner may sit on the other
+	 * side of the deformer tree.
 	 *
 	 * @param Any?    template          The sibling form conventions are cloned from, or null.
 	 * @param Boolean hasParentDeformer Whether the owning item deforms under a parent deformer.

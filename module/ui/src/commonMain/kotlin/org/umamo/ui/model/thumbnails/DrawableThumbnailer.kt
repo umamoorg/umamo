@@ -282,7 +282,7 @@ class DrawableThumbnailer(
 		var destRow = 0
 
 		while (destRow < thumbHeight) {
-			// Nearest-neighbor: map the destination texel back to a source texel within the crop rectangle.
+			// Map the destination texel back to a nearest-neighbor source texel within the crop rectangle.
 			val sourceRow = cropTop + (destRow * cropHeight) / thumbHeight
 			var destColumn = 0
 

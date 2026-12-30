@@ -69,7 +69,7 @@ class FirstRunSettingsTest {
 
 	@Test
 	fun existingSettingsWithoutALanguageAreNotSeededEither() {
-		// Only a first run detects: a settings file that never chose a language keeps the default.
+		// Only a first run detects, so a settings file that never chose a language keeps the default.
 		val (fileSystem, storage) = storageWith(userJson = """{"interface":{"theme":"light"}}""")
 		val settings = Settings.load(storage, defaultJson)
 

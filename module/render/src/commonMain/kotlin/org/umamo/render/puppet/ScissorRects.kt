@@ -13,7 +13,7 @@ private const val SCISSOR_PAD_PX = 2
  * Maps world bounds to a padded, viewport-clamped scissor rectangle (top-left-origin pixels),
  * or null when the bounds land entirely off the viewport.
  *
- * Backend-neutral: decides where a layer's work is confined without referencing a backend.
+ * Backend-neutral helper that decides where a layer's work is confined without referencing a backend.
  *
  * @param PosedAabb  bounds         The world-space bounds.
  * @param WorldToNdc affine         The camera affine.

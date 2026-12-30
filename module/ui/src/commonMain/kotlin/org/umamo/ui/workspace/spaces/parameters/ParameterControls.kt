@@ -493,8 +493,8 @@ private fun ParameterPairDial(
 }
 
 /**
- * Shared label row above a slider or pad axis: chevron, name, optional reset glyph, numeric field, and
- * trailing link slot.
+ * Shared label row above a slider or pad axis containing a chevron, name, optional reset glyph, numeric
+ * field, and trailing link slot.
  *
  * @param Parameter            parameter       The parameter shown.
  * @param Float                value           The current value.

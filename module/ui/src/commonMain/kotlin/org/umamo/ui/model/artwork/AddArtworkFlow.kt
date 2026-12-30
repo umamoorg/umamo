@@ -51,7 +51,7 @@ import org.umamo.ui.progress.ProgressLabels
 import org.umamo.ui.progress.track
 
 /*
- * Adding an artwork file to an open document: appends the bridge's additions, packs new tiles into
+ * Adds an artwork file to an open document by appending the bridge's additions, packing new tiles into
  * existing page gaps, commits as one undo step, and registers on the operation settings strip.
  * Reuses the repack's pack primitive, supersede checks, and amend-in-place adjustments.
  *

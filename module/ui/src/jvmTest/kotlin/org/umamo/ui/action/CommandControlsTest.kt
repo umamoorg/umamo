@@ -61,7 +61,7 @@ class CommandControlsTest {
 	}
 
 	/**
-	 * How many nodes are lit: selected, and holding the button described as [description].
+	 * Returns how many nodes are selected and hold the button described as [description].
 	 *
 	 * @param String description The button's accessible label.
 	 * @return Int The count.

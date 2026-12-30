@@ -166,7 +166,7 @@ internal fun viewportPickStack(service: PuppetViewportService, areaId: String, p
 internal fun Selection.selectedDrawableIds(): Set<DrawableId> = targets.mapNotNull { target -> (target as? SelectionTarget.Drawable)?.id }.toSet()
 
 /**
- * One Circle-select brush stamp: adds the selectable objects whose world anchor is within the brush to (or
+ * Adds the selectable objects whose world anchor is within one Circle-select brush stamp to (or
  * removes them from) the working selection.  A stamp that encloses nothing returns [working] itself.
  *
  * @param Selection                        working      The stroke's working selection.
@@ -206,7 +206,7 @@ internal fun circleStampSelection(
 }
 
 /**
- * A finished box drag's selection: every selectable object whose world anchor the box encloses
+ * Selects every selectable object whose world anchor a finished box drag encloses
  * (Shift adds to the current selection).  Shared by armed and un-armed paths.
  *
  * @param Selection                        current      The selection the box applies to.

@@ -9,7 +9,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 /**
- * Weights by heat: what every result holds to, how far a weight reaches, and that neither a gap nor a hole in the mesh
+ * Verifies heat-weight invariants, weight reach, and that neither a gap nor a hole in the mesh
  * lets a segment heat what lies across it.
  */
 class HeatWeightsTest {

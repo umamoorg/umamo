@@ -25,7 +25,7 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 /**
- * Unit-tests the Sources tree: files with their presence, inventory layers with their binding status,
+ * Unit-tests the Sources tree across files with their presence, inventory layers with their binding status,
  * tiles under the layers they are bound to (and strays under keys the inventory lacks), drawables
  * under tiles, the unbound-art group, and the four filters.  Hand-built rig, no Compose.
  */

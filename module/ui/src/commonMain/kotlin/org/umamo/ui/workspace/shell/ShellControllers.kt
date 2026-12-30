@@ -83,7 +83,7 @@ internal class ShellControllers(
 	/** Which modal chrome is up, and the queues of the modal alerts. */
 	val overlays = ShellOverlayState(quickSetup, appAlerts)
 
-	/** The shell root's focus: the one node the keyboard dispatches from. */
+	/** The shell root's focus, the one node the keyboard dispatches from. */
 	val focusRequester = FocusRequester()
 
 	/**

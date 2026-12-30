@@ -196,7 +196,7 @@ class LiftedExportCorpusTest {
 
 			assertEquals(emptyList(), report.notices, "${sample.name}: an untouched session has nothing to say")
 			assertContentEquals(mainXmlOf(sample.bytes), mainXmlOf(Cmo3.write(target)), "${sample.name}: main.xml as read")
-			// Probe sanity: against the file as stored, the merged session is a session full of changes.
+			// Against the file as stored, the merged session is a session full of changes.
 			assertTrue(!diffPuppetModels(sample.stored, sample.lifted).isEmpty, "${sample.name}: the merged import differs from the stored one")
 		}
 	}

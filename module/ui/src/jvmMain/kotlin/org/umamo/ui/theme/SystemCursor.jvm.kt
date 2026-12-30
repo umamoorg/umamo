@@ -91,7 +91,7 @@ private fun bakeCursor(cursor: UmamoCursor): PointerIcon =
 	}
 
 /**
- * Desktop actual: bakes the vector cursor into an AWT custom cursor once and reuses it thereafter.
+ * Bakes the vector cursor into an AWT custom cursor once and reuses it thereafter.
  *
  * @param UmamoCursor cursor The cursor definition to rasterize.
  * @return PointerIcon The AWT-backed cursor showing that art.
@@ -99,7 +99,7 @@ private fun bakeCursor(cursor: UmamoCursor): PointerIcon =
 actual fun umamoPointerIcon(cursor: UmamoCursor): PointerIcon = bakedCursors.getOrPut(cursor) { bakeCursor(cursor) }
 
 /**
- * Desktop actual: an invisible cursor built from a fully transparent 16x16 image.
+ * Invisible cursor built from a fully transparent 16x16 image.
  *
  * @return PointerIcon The transparent cursor, or the default where none can be built.
  */

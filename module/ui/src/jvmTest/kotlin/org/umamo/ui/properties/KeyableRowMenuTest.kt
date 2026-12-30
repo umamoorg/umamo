@@ -17,7 +17,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 
 /**
- * A keyable property row's context menu: the key pair, Insert Key and Delete Key, as the registry lists
+ * Tests a keyable property row's context menu, containing Insert Key and Delete Key as the registry lists
  * it.  The rows gray in Edit mode, which edits the rest state and keys nothing, by the key commands' own gate.
  */
 class KeyableRowMenuTest {

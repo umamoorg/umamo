@@ -49,7 +49,7 @@ class UmaArtDocumentGateTest {
 	private val writer = UmaWriterInfo("Umamo", "gate-test")
 
 	/**
-	 * A layer the artist repainted: the same layer with every color channel inverted.
+	 * Simulates a repainted layer by inverting every color channel of [original].
 	 *
 	 * @property SourceLayer original The layer as it was.
 	 */
@@ -249,7 +249,7 @@ class UmaArtDocumentGateTest {
 
 		assertEquals(document.textures.atlasIndexByDrawableId, derived.atlasIndexByDrawableId, "${sample.name}: each drawable's page")
 
-		// The reload leg: the art as the artist might save it next - the first layer repainted, the second deleted,
+		// Simulate the art as the artist might save it next for the reload leg: first layer repainted, second deleted,
 		// and a copy of the third added under a new key.
 		val art = read.art
 		val rasterLayers = art.layers.filter { layer -> layer.kind == SourceLayerKind.Raster && puppet.atlas.tiles.any { tile -> tile.source?.layerKey == layer.id.raw } }

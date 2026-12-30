@@ -32,7 +32,7 @@ import kotlin.math.abs
  */
 
 /**
- * One float step at 1: as far as rounding alone puts a vertex's summed weights from where they stand on paper.  Sums
+ * One float step at 1, representing how far rounding alone can push a vertex's summed weights from their exact value.  Sums
  * that near are taken as equal, so an edit that asks for what a vertex already has changes nothing.
  */
 internal const val WEIGHT_SUM_STEP = 1.1920929e-7f

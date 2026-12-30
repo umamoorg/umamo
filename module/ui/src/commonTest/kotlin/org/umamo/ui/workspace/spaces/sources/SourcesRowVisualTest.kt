@@ -106,7 +106,7 @@ class SourcesRowVisualTest {
 		assertEquals(colors.signalBad, group.tint, "the heading carries the group's status")
 	}
 
-	/** The signals are learned colors: identical in both schemes, and none of them is a keyframe color. */
+	/** The signals are learned colors, identical in both schemes, and none of them is a keyframe color. */
 	@Test
 	fun signalColorsAreSharedAcrossSchemesAndDistinctFromKeyframes() {
 		assertEquals(umamoDarkColors.signalGood, umamoLightColors.signalGood)

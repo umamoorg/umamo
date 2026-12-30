@@ -8,7 +8,7 @@ import org.umamo.edit.choiceValue
 
 /** The parameter key and the choice label-key prefix the merge's row carries. */
 object MergeParameterKeys {
-	/** The Merge At row: which vertex the survivor lands on. */
+	/** Parameter key for the Merge At row, which chooses the vertex the survivor lands on. */
 	const val TARGET = "merge.target"
 
 	/** The label-key prefix of the row's choices; a target's [MergeTarget.parameterKey] follows it. */

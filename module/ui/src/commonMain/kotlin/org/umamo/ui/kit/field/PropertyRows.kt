@@ -45,7 +45,7 @@ fun PropertyLine(text: String) {
 }
 
 /**
- * A labelled two-column property row: right-aligned label on the left half and [control] filling the
+ * A labelled two-column property row with a right-aligned label on the left half and [control] filling the
  * right half.  [trailingGutter] reserves space after the control for an external adornment such as an
  * [AspectLockFieldPair] lock.
  *

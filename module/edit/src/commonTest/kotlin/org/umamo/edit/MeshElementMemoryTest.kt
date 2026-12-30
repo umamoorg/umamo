@@ -8,7 +8,7 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 /**
- * The remembered element selection: forgetting a mesh drops only that mesh's memory, a restore lands in the seeded
+ * Verifies remembered element selection, where forgetting a mesh drops only that mesh's memory, a restore lands in the seeded
  * select mode with each mesh's elements converted from the mode they were stashed in, and elements that no longer
  * fit are dropped whole.
  */

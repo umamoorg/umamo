@@ -52,7 +52,7 @@ class ViewportOverlayState(val surface: OverlaySurface) {
 	 */
 	var applicationGrid by mutableStateOf(GridConfig.applicationDefault(surface))
 
-	/** The grid this area draws and snaps to: its own over the application's (see [gridOver]). */
+	/** The grid this area draws and snaps to, preferring its own over the application's (see [gridOver]). */
 	val grid: GridConfig
 		get() = gridOver(applicationGrid)
 
@@ -88,7 +88,7 @@ class ViewportOverlayState(val surface: OverlaySurface) {
 	}
 
 	/**
-	 * Whether the area draws an overlay: its toggle under the master, and false where the surface does not offer it.
+	 * Returns whether the area draws an overlay, checking its toggle under the master and false where the surface does not offer it.
 	 *
 	 * @param OverlayToggle toggle The overlay's toggle.
 	 * @return Boolean Whether it draws.

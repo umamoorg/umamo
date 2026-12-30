@@ -123,7 +123,7 @@ class WarpCreationExportGateTest {
 			val warpIds = listOf(createdId, wrappedWarp.id, reNested.id) + reHomedWarps
 			val art = (createdArt + reNestedArt + deletedArt).distinct()
 
-			// The CMO3: written for the shape gate and the official editor, then reopened.
+			// Write the CMO3 for the shape gate and the official editor, then reopen it.
 			val prepared = prepareCmo3Export(document, exportedModelFor(document, session), document.textures, "gate", 0L, 0)
 			println("[warp-create]   export report: ${prepared.report.notices.map { notice -> notice::class.simpleName }}")
 			assertTrue(prepared.report.isEmpty, "the export carries the edits whole: ${prepared.report.notices}")
@@ -136,14 +136,14 @@ class WarpCreationExportGateTest {
 			assertTrue(assertNotNull(assertIs<Deformer.Warp>(reopened.deformerById[createdId]).geometryGrid).axes.isEmpty(), "the CMO3 reopens the created warp with its one keyform")
 			assertSameRig(after, reopened, warpIds, art, "the CMO3")
 
-			// The UMA: saved and reopened.
+			// Save and reopen the UMA.
 			val umaFile = File(temporaryFolder.root, "created.uma")
 			val written = writeUmaDocument(document, UmaModel.create(umamoWriterInfo()), after, AtlasPageBinding(after.atlas, document.textures), JsonObject(emptyMap()), PlatformFile(umaFile))
 			assertIs<UmaWriteOutcome.Written>(written, "the save succeeds: ${(written as? UmaWriteOutcome.Failed)?.reason}")
 			val umaReopened = assertIs<DocumentLoad.Loaded>(loadDocument(umaFile.readBytes(), umaFile.name, umaFile.path)).document as PuppetDocument
 			assertSameRig(after, umaReopened.puppet, warpIds, art, "the UMA")
 
-			// The MOC3: the created warp is written with its single keyform and its art rests where the session has it.
+			// Verify the MOC3 writes the created warp with its single keyform and keeps its art at rest.
 			val lowered = Moc3Export.toMocDocument(after)
 			assertTrue(lowered.document.deformers.any { deformer -> deformer.id == createdId.raw }, "the MOC3 carries the created warp")
 			assertTrue(lowered.report.notices.none { notice -> notice is ExportNotice.UnsupportedChange && notice.subject == createdId.raw }, "nothing about the created warp is unsupported")

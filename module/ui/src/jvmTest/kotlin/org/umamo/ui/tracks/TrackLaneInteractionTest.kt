@@ -635,5 +635,5 @@ class TrackLaneInteractionTest {
 /** The x just right of the label column and its separator, in pixels. */
 private fun MouseInjectionScope.labelColumnEdge(): Float = 190f
 
-/** The y at the middle of the single child row: ruler, then the group row, then half a row. */
+/** The y at the middle of the single child row — ruler, then the group row, then half a row. */
 private fun MouseInjectionScope.childRowCenterY(): Float = 20f + 32f + 16f

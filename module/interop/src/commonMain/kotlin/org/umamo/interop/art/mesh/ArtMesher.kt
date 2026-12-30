@@ -13,7 +13,7 @@ import kotlin.math.floor
 import kotlin.math.sqrt
 
 /*
- * Art mesher: builds a deformation-ready triangle mesh from a layer's signed distance field.
+ * Builds a deformation-ready triangle mesh from a layer's signed distance field.
  *
  * The outline is traced at least minimumMargin + 2 working cells outside the art so every simplified
  * chord still clears the margin and encloses all opaque pixels; holes shorter than one outline spacing

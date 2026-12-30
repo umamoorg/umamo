@@ -48,7 +48,7 @@ internal fun Cursor2dOverlay(
 		return
 	}
 
-	// Named for accessibility and for tests: a draw-only canvas is otherwise invisible to the semantics tree.
+	// Named for accessibility and tests, as a draw-only canvas is otherwise invisible to the semantics tree.
 	Canvas(modifier = modifier.fillMaxSize().semantics { contentDescription = cursorLabel }) {
 		drawCursorMarker(
 			center = worldToScreen(cursorToDraw.worldX, cursorToDraw.worldZ, camera, IntSize(widthPx, heightPx)),

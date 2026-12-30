@@ -219,7 +219,7 @@ fun PuppetModel.withPartDeleted(id: PartId, cascade: Boolean): PuppetModel {
 			.withDerivedRenderRoot()
 	} else {
 		/**
-		 * Ungroups: replaces the part's reference with the part's own children, in place, wherever it sits.
+		 * Replaces the part's reference with the part's own children, in place, wherever it sits.
 		 *
 		 * @param List<OrgChild> children The child list to rewrite.
 		 * @return List<OrgChild> The rewritten list.

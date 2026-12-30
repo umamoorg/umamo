@@ -10,7 +10,7 @@ import org.umamo.format.clip.db.ClipDatabase
 import kotlin.random.Random
 
 /**
- * Kotlin/Native actual: writes database bytes to a temp file and opens SQLDelight's
+ * Kotlin/Native implementation that writes database bytes to a temp file and opens SQLDelight's
  * [NativeSqliteDriver] (SQLiter) over it.
  *
  * Uses the `DatabaseConfiguration` overload because the convenience constructor runs

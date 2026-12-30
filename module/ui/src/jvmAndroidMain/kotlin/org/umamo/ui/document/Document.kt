@@ -190,7 +190,7 @@ private inline fun loadDocumentWith(bytes: ByteArray, name: String, path: String
 			return@runCatching DocumentLoad.Failed(DocumentOpenFailure(DocumentOpenError.Unrecognized, name))
 		}
 
-		// The native document: read whole, never imported.
+		// The native document is read whole and never imported.
 		if (codec.kind == FileKind.Uma) {
 			return@runCatching buildUmaDocument(bytes, name, path)
 		}

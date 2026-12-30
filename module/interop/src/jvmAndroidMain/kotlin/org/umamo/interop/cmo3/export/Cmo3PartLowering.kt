@@ -20,7 +20,7 @@ import org.umamo.runtime.model.PartGroupMode
 import org.umamo.runtime.model.PartId
 
 /**
- * The field pass for parts: each changed part's name, flags, group mode, draw order,
+ * Lowers each changed part's name, flags, group mode, draw order,
  * composite, and children, with its keyed channels handed to the keyform lowering.
  */
 internal class Cmo3PartLowering(

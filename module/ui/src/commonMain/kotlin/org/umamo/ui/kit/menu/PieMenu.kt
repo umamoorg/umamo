@@ -56,7 +56,7 @@ private val PIE_SLOT_ANGLES =
 		(3 * PI / 4).toFloat(), // SW
 	)
 
-/** The ring radius the entry chips anchor to: each chip's inner edge touches it (see [pieChipOffset]). */
+/** The ring radius that each entry chip's inner edge anchors to (see [pieChipOffset]). */
 private val PIE_RADIUS = 96.dp
 
 /** How far past the chip ring the wedge background disc extends. */

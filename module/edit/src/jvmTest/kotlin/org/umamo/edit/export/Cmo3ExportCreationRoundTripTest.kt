@@ -30,7 +30,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 /**
- * The Created-path gate: session-created parts, deformers, and glues synthesize identity shells
+ * Verifies the Created path, where session-created parts, deformers, and glues synthesize identity shells
  * and lower through the ordinary Changed path, surviving an export/re-import with no notices and
  * no residual diff.  (Created parameters, groups, and duplicated drawables are covered by
  * Cmo3ExportStructureRoundTripTest; the fresh-graph drawable binding path is covered by the
@@ -190,7 +190,7 @@ class Cmo3ExportCreationRoundTripTest {
 	}
 
 	/**
-	 * A bone as Add Bone bears it: one keyform and no parameter axes.
+	 * Builds a bone as Add Bone creates it, with one keyform and no parameter axes.
 	 *
 	 * @param String      id      The bone's id and name.
 	 * @param DeformerId? parent  The deformer it is created under, or null for the root.

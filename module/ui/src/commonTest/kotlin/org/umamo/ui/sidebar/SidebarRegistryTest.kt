@@ -12,7 +12,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 /**
- * The sidebar registry: which tabs and panels a sidebar shows, in which order, and what a registration's
+ * Tests which tabs and panels a sidebar shows, in which order, and what a registration's
  * handle withdraws.
  */
 class SidebarRegistryTest {

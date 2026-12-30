@@ -149,7 +149,7 @@ internal fun SidebarDrawer(
 }
 
 /**
- * The open sidebar: the active tab's panels as section cards in a scrolling stack, and a gap away the tab rail,
+ * The open sidebar, showing the active tab's panels as section cards in a scrolling stack and, a gap away, the tab rail,
  * the selected tab in the cards' color.  Each is shielded on its own and only as tall as its content, so the
  * margins, the gap, and everything below them belong to the surface.
  *
@@ -352,7 +352,7 @@ private fun Modifier.stepsTabsOnPrimaryWheel(state: SidebarState): Modifier =
 	}
 
 /**
- * The closed sidebar's pull tab: a slim chip rounded on the viewport side, flush with the area's right edge,
+ * The closed sidebar's pull tab, a slim chip rounded on the viewport side and flush with the area's right edge,
  * whose chevron points the way the sidebar opens.  Dispatches view.toggleSidebar through the registry.
  */
 @Composable

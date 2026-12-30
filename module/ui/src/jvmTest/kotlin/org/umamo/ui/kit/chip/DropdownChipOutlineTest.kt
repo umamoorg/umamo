@@ -25,7 +25,7 @@ private const val CARD_TAG = "card"
 /**
  * That a chip with no outline fills its whole height at rest.
  *
- * A pixel test on purpose: the dark theme's chip border is the color of the card behind it, so an outlined chip measures
+ * A pixel test on purpose, because the dark theme's chip border is the color of the card behind it, so an outlined chip measures
  * the same as the field beside it and still looks 2 px shorter, which no assertion over bounds can see.
  */
 class DropdownChipOutlineTest {

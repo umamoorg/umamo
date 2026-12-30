@@ -63,7 +63,7 @@ private class PlacedSourceArt(
 	override val heightPx: Int get() = original.heightPx
 }
 
-/** One layer shifted onto the document canvas: the original in every respect but where it sits. */
+/** One layer shifted onto the document canvas, identical to the original except for where it sits. */
 private class PlacedSourceLayer(
 	private val original: SourceLayer,
 	offset: CanvasOffset,

@@ -107,7 +107,7 @@ private const val THEME_KEY = "interface.theme"
 private const val THEME_DEFAULT = "dark"
 
 /**
- * Whether the host can check for updates: the app provides true where it passed an update transport, so the
+ * Whether the host can check for updates.  The app provides true where it passed an update transport, so the
  * setting's row shows only where the setting does something.
  */
 internal val LocalUpdateChecks = staticCompositionLocalOf { false }
@@ -137,7 +137,7 @@ internal const val IMPORT_BIRTH_MESH_KEY = "import.birthMesh"
 internal const val MESH_GENERATION_PRESET_KEY = "meshGeneration.preset"
 
 /**
- * The Interface page: theme, language, editing defaults, and update checks.  Changes apply immediately.
+ * The Interface page, covering theme, language, editing defaults, and update checks.  Changes apply immediately.
  *
  * @param PreferencesFolds folds The window's fold state.
  */
@@ -263,7 +263,7 @@ internal fun LanguageSettingRow() {
 }
 
 /**
- * The Import page: parameter template, birth mesh, mesh preset, artwork alignment, watch mode, and
+ * The Import page, covering parameter template, birth mesh, mesh preset, artwork alignment, watch mode, and
  * Sources toggles.  Changes take effect on the next import or reload.
  *
  * @param PreferencesFolds folds The window's fold state.
@@ -333,7 +333,7 @@ internal fun ImportSection(folds: PreferencesFolds) {
 		)
 	}
 	SettingsCard(folds, PreferencesSection.ImportArtworkFiles) {
-		// The default of the import's Align row: the art programs' own canvas-resize anchors, Center
+		// The default of the import's Align row uses the art programs' own canvas-resize anchors, Center
 		// being what both of them resize around unless told otherwise.
 		KeyedSelectRow(
 			label = Res.string.settings_import_alignment,
@@ -402,7 +402,7 @@ private fun KeyedSelectRow(
 }
 
 /**
- * The Colors page: the viewport's highlight and overlay colors, the Edit-mode gizmo palette (viewport.meshEdit.*), and
+ * The Colors page, covering the viewport's highlight and overlay colors, the Edit-mode gizmo palette (viewport.meshEdit.*), and
  * the deformers' colors (viewport.deformer.*).  An edit re-colors the viewport live as it is typed.
  *
  * @param PreferencesFolds folds The window's fold state.
@@ -453,7 +453,7 @@ private fun ColorRows(group: ViewportColorGroup) {
 }
 
 /**
- * The Viewport page: wheel-zoom tuning, world and UV grids, supersampling, and toolbar/sidebar defaults.
+ * The Viewport page, covering wheel-zoom tuning, world and UV grids, supersampling, and toolbar/sidebar defaults.
  *
  * @param PreferencesFolds folds The window's fold state.
  */
@@ -611,7 +611,7 @@ private fun GridSettingStack(
 }
 
 /**
- * The Keybindings page: preset selection plus the per-command rebinding editor (see [KeybindingsEditor]),
+ * The Keybindings page, combining preset selection with the per-command rebinding editor (see [KeybindingsEditor]),
  * all auto-saving to settings input.keybinding and re-resolving the live keymap.
  *
  * @param PreferencesFolds folds The window's fold state, which the category cards persist into.

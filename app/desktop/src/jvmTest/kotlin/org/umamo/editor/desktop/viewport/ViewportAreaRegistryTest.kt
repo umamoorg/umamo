@@ -113,7 +113,7 @@ class ViewportAreaRegistryTest {
 		val slot = registry.areas.getValue("area")
 		val pageCamera = registry.establishCamera(slot, "area", 800, 600) { _, _ -> pageBounds }
 
-		// The space switch: the viewport registers while the UV editor still holds the area, then the editor lets go.
+		// During a space switch, the viewport registers while the UV editor still holds the area, then the editor lets go.
 		registry.register("area")
 		registry.unregister("area")
 
@@ -125,7 +125,7 @@ class ViewportAreaRegistryTest {
 		val puppetCamera = registry.establishCamera(slot, "area", 800, 600) { _, _ -> puppetBounds }
 		assertEquals(ViewportCamera.fit(puppetBounds, 800, 600), puppetCamera, "the puppet is fitted, not framed by the page's camera")
 
-		// And back: each surface kept its own view for the area.
+		// Switching back restores each surface's own view for the area.
 		registry.registerUvScene("area", UvSceneContent.AtlasPage(0), null)
 		registry.unregister("area")
 		assertEquals(RenderScene.UvScene, slot.scene)

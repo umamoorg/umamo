@@ -352,7 +352,7 @@ class VertexPasteTest {
 		assertTrue(paste.result.edit.vertexSources.drop(1).all { source -> source is VertexSource.Weighted }, "and none of the pasted ones is it")
 	}
 
-	/** Primary use case for Replace: dropping an external mesh layout over an imported quad. */
+	/** Drops an external mesh layout over an imported quad, the primary use case for Replace. */
 	@Test
 	fun aLayoutInPlaceOfAQuadShowsTheSameArt() {
 		val corners = floatArrayOf(0f, 0f, 64f, 0f, 64f, 64f, 0f, 64f)

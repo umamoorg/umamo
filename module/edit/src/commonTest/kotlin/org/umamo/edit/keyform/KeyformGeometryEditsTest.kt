@@ -446,7 +446,7 @@ class KeyformGeometryEditsTest {
 	fun theLandingQueriesAgreeWithTheEditsTheyDescribe() {
 		val track = KeyformTrackRef.Geometry(KeyformOwner.Drawable(drawableId))
 
-		// A single key dragged past its neighbour: keys [-30, 0, 30], the first sent to +10.
+		// Drags a single key past its neighbour, with keys [-30, 0, 30] and the first sent to +10.
 		val moveSession = EditorSession(model())
 		val predictedMove = moveSession.model.value.trackKeyIndexAfterMove(track, parameter, keyIndex = 0, toValue = 10f)
 		assertEquals(1, predictedMove, "it crosses the key at 0")

@@ -312,7 +312,7 @@ object Cmo3Export {
 	private data class GlueKey(val meshA: DrawableId, val meshB: DrawableId, val ordinal: Int)
 
 	/**
-	 * Structural pass: creates identity shells for additions and removes deleted sources in dependency order.
+	 * Creates identity shells for additions and removes deleted sources in dependency order.
 	 *
 	 * @param Cmo3ExportContext context  Export context.
 	 * @param PuppetDiff        diff     Diff against baseline.
@@ -578,7 +578,7 @@ object Cmo3Export {
 		}
 
 	/**
-	 * Field pass: writes every diffed field over a fresh index reflecting structural changes.
+	 * Writes every diffed field over a fresh index reflecting structural changes.
 	 *
 	 * Assignments targeting elements or attributes absent from the source document must pair with
 	 * editor ensure calls in generated-model order so the writer emits them.

@@ -108,8 +108,8 @@ internal class CursorClearPositionProvider(
 	}
 
 	/**
-	 * Picks the card's start on one axis: the preferred side of the cursor when the card fits there inside
-	 * the margin, else the other side, else the preferred side clamped into the window.
+	 * Picks the card's start on one axis, using the preferred side of the cursor when the card fits there
+	 * inside the margin, else the other side, else the preferred side clamped into the window.
 	 *
 	 * @param Int     cursor       The cursor's window coordinate on this axis.
 	 * @param Int     extent       The card's size on this axis.

@@ -30,7 +30,7 @@ internal sealed interface UmaListRule {
 	 */
 	class ByIdentity(val identityIn: (JsonObject) -> (JsonObject) -> String?) : UmaListRule
 
-	/** The array is a value: the new array replaces the old one whole, unknown keys inside it included. */
+	/** Treats the array as a value, so the new array replaces the old one whole, unknown keys inside it included. */
 	data object Whole : UmaListRule
 }
 

@@ -54,7 +54,7 @@ import org.umamo.ui.theme.LocalUmamoTypography
 import kotlin.math.roundToInt
 
 /**
- * A compact hex color entry: a live swatch beside a text field accepting "#AARRGGBB" or "#RRGGBB",
+ * A compact hex color entry with a live swatch beside a text field accepting "#AARRGGBB" or "#RRGGBB",
  * with the swatch opening an RGB-slider popover.  Parseable edits commit immediately through
  * [onValueChange] in canonical form; unparseable text stays local until focus is lost.
  *
@@ -102,7 +102,7 @@ fun HexColorField(
 	}
 
 	Row(verticalAlignment = Alignment.CenterVertically, modifier = modifier) {
-		// The live swatch: the color being typed when parseable, else the last persisted one.  Clicking it
+		// Shows the color being typed when parseable, else the last persisted one.  Clicking it
 		// opens the slider popover, anchored to this swatch (the Box wrapper is the popup's anchor bounds).
 		val swatchColor = parseHexColor(text.text) ?: parseHexColor(value) ?: Color.Transparent
 		Box {
@@ -159,7 +159,7 @@ fun HexColorField(
 							if (focusState.hasFocus) {
 								if (!focused) {
 									focused = true
-									// Escape routes here via the shell: end the edit by clearing focus (the mirror
+									// Escape routes here via the shell, so end the edit by clearing focus (the mirror
 									// effect above then re-seeds the text from the persisted value).
 									controller.cancel = { focusManager.clearFocus() }
 								}

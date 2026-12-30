@@ -19,7 +19,7 @@ internal class HeldDriveDispatcher : CoroutineDispatcher() {
 		get() = queued.size
 
 	/**
-	 * Whether a compute must leave the caller: only while held.
+	 * Whether a compute must leave the caller (true only while held).
 	 *
 	 * @param CoroutineContext context The compute's context.
 	 * @return Boolean True while held.

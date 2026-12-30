@@ -18,7 +18,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 /**
- * Pins the repack abort rule: a bound tile the pack cannot carry (skipped, undecodable, degenerate
+ * Pins the repack abort rule that a bound tile the pack cannot carry (skipped, undecodable, degenerate
  * placement, or missing page) refuses the repack, while an unbound tile does not.
  */
 class AtlasRepackFlowTest {

@@ -15,7 +15,7 @@ import org.umamo.edit.shownPending
 import org.umamo.runtime.eval.poseValueLookup
 
 /*
- * Guards between a command and a tool latch: entry points for modal mesh, object, and UV operators and the
+ * Guards between a command and a tool latch, providing entry points for modal mesh, object, and UV operators and the
  * Box / Circle select tools.  Each checks mode, selection, and (for Object-mode transforms) pose state before
  * latching, emitting a near-cursor notice on user-facing refusals.
  */
@@ -78,7 +78,7 @@ fun EditorSession.beginObjectOperator(kind: MeshOperatorKind, areaId: String) {
 		val puppet = model.value
 
 		if (posedBoneTargets(selection.value, puppet, puppet.poseValueLookup(shownPose), kind, pivotMode.value).isEmpty()) {
-			// No selected bone the pose draws: nothing selected, only other kinds, or bones keyed off this pose.
+			// No selected bone is drawn by this pose (nothing selected, only other kinds, or bones keyed off).
 			emitNotice("notice.pose.noBone", NoticePlacement.NearCursor)
 
 			return
@@ -173,7 +173,7 @@ fun EditorSession.beginUvOperator(kind: MeshOperatorKind, areaId: String) {
 			}
 		}
 
-		// The UV editor is view-only in Pose mode: posing has nothing to do with the texture, so nothing moves.
+		// The UV editor is view-only in Pose mode because posing does not change the texture.
 		EditorMode.Pose -> {
 			return
 		}

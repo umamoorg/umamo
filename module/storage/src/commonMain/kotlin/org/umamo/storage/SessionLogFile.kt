@@ -216,9 +216,9 @@ class SessionLogFile private constructor(
 }
 
 /**
- * The file name of a session log: the start instant to the second in UTC, colons made file-name safe, then a
- * suffix that keeps two sessions started in the same second apart.  Names sort in the order the sessions
- * started, which is what pruning relies on.
+ * Builds a session log file name from the start instant to the second in UTC (colons made file-name
+ * safe) and a suffix that keeps two sessions started in the same second apart.  Names sort in the
+ * order the sessions started, which is what pruning relies on.
  *
  * @param Instant startedAt When the session started.
  * @param String  suffix    The disambiguating suffix.
@@ -231,8 +231,8 @@ internal fun sessionLogFileName(startedAt: Instant, suffix: String): String {
 }
 
 /**
- * One record as the session log writes it: a timestamped, level-tagged line, followed for an error with a
- * cause by the cause's full stack trace.
+ * Formats one record as a timestamped, level-tagged line, followed for an error with a cause by the
+ * cause's full stack trace.
  *
  * @param LogRecord record The record to format.
  * @return String The text to append, ending in a line break.

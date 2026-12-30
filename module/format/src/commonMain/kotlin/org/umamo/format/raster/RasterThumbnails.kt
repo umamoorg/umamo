@@ -6,7 +6,7 @@ import kotlin.math.floor
 import kotlin.math.roundToInt
 
 /*
- * Thumbnail rasterization over RasterImage: fitting art into a centered transparent square (the
+ * Thumbnail rasterization over RasterImage, fitting art into a centered transparent square (the
  * icon shape the official Cubism Editor writes in CMO3), area-average resampling, and rectangle
  * cropping.
  */

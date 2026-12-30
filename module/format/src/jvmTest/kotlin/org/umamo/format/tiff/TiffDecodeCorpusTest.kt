@@ -7,8 +7,8 @@ import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 /**
- * Corpus-gated end-to-end TIFF decode: every `.tif`/`.tiff` under `test/corpus/` (or the single file
- * named by `-Dtiff.sample=/path/to.tiff`) must decode to a correctly sized RGBA buffer.  The corpus is
+ * Corpus-gated end-to-end test verifying that every `.tif`/`.tiff` under `test/corpus/` (or the single file
+ * named by `-Dtiff.sample=/path/to.tiff`) decodes to a correctly sized RGBA buffer.  The corpus is
  * not committed (it holds multi-hundred-megabyte artwork exports), so this self-skips when absent and
  * CI stays green; the committed [TiffDecodeTest] and [TiffCcittDecodeTest] fixtures carry the
  * per-feature regression coverage.

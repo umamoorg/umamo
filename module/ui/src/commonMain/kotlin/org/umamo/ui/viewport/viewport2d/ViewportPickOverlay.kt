@@ -26,7 +26,7 @@ import org.umamo.ui.workspace.LocalRelationPick
 import org.umamo.ui.workspace.PickKind
 
 /**
- * The relation-pick overlay: while a Properties field's eyedropper is armed, this layer captures the next click
+ * While a Properties field's eyedropper is armed, this layer captures the next click
  * as the picked entity and publishes hover state.  Mounted above the Object gizmo so picks never change selection.
  *
  * @param String                areaId           The viewport area this overlay covers.

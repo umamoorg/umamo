@@ -41,7 +41,7 @@ internal class SampledRing(private val dense: DoubleArray) {
 		get() = samples.size
 
 	/**
-	 * Chooses samples: keypoints at the ring's sharp turns, then even spacing between them, each span
+	 * Chooses keypoints at the ring's sharp turns and evenly spaced samples between them, each span
 	 * rounding the spacing to divide it evenly.  A ring too short for [minimumPoints] at that spacing
 	 * is divided into exactly [minimumPoints] even pieces instead, with no keypoints.
 	 *
@@ -415,7 +415,8 @@ internal class SampledRing(private val dense: DoubleArray) {
 	}
 
 	/**
-	 * Where the chord from a sample ends: at the next sample, or past the ring's start for the last.
+	 * Returns the end arc of the chord from a sample, either the next sample or past the ring's
+	 * start for the last.
 	 *
 	 * @param Int sample The sample the chord starts at.
 	 * @return Double The end's arc, up to one perimeter past the start.
@@ -423,8 +424,8 @@ internal class SampledRing(private val dense: DoubleArray) {
 	private fun endArcOf(sample: Int): Double = if (sample + 1 < samples.size) samples[sample + 1] else samples[0] + perimeter
 
 	/**
-	 * Samples a stretch at about a spacing: its start and every interior division of the nearest whole
-	 * number of even pieces, at least one.
+	 * Samples a stretch at about a given spacing, adding its start and every interior division of
+	 * the nearest whole number of even pieces, at least one.
 	 *
 	 * @param Double start   The stretch's starting arc (may run past the perimeter).
 	 * @param Double length  The stretch's arc length.
@@ -435,7 +436,7 @@ internal class SampledRing(private val dense: DoubleArray) {
 	}
 
 	/**
-	 * Adds evenly spaced samples along a stretch: its start and every interior division.
+	 * Adds evenly spaced samples along a stretch, including its start and every interior division.
 	 *
 	 * @param Double start      The stretch's starting arc (may run past the perimeter).
 	 * @param Double length     The stretch's arc length.

@@ -16,7 +16,7 @@ import kotlin.math.abs
  */
 
 /**
- * The grid's linear cell extent: the product of every axis's key count.
+ * The grid's linear cell extent, equal to the product of every axis's key count.
  *
  * Zero for a grid with an empty axis; the delta-texture sizing in :render clamps its copy to at
  * least 1.

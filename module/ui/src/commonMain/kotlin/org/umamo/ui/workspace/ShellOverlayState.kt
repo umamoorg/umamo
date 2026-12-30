@@ -71,7 +71,7 @@ internal data class ConfirmRequest(
 )
 
 /**
- * One arrival of a modal: the payload it shows, wrapped so the same payload raised twice still counts as two
+ * One arrival of a modal, wrapping the payload it shows so the same payload raised twice still counts as two
  * arrivals.  Its identity is what tells one arrival from the next when the topmost modal changes hands.
  *
  * @property Any payload The request, report, or failure the modal shows.
@@ -456,7 +456,7 @@ internal class ShellOverlayState(
 	}
 
 	/**
-	 * The arrival the key ladder routes to first: the head of the first non-empty queue, in the ladder's arm
+	 * Returns the arrival the key ladder routes to first, which is the head of the first non-empty queue in the ladder's arm
 	 * order.  The order here and the arms in handleModalKeyLadder must agree, and ShellModalOverlays paints
 	 * in the reverse, so the dialog taking the keys is the one drawn on top.
 	 *

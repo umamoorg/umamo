@@ -71,7 +71,7 @@ class KeyformSheetSurfaceTest {
 			assertEquals(cursorBefore + 1, harness.historyCursor)
 		}
 
-	/** Copy and Paste over the sheet: the selected keys of two tracks land on the playhead of both, selected, as one step. */
+	/** Copying and pasting over the sheet places the selected keys of two tracks on both playheads, selected, as one step. */
 	@Test
 	fun theSelectedKeysAreCopiedAndPastedAtThePlayhead() =
 		runComposeUiTest {

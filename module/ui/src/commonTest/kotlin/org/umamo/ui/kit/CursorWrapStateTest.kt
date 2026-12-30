@@ -36,7 +36,7 @@ class CursorWrapStateTest {
 
 	@Test
 	fun foldUsesTheActualLandingNotTheRequestedTarget() {
-		// A platform that rounds/rescales: it lands 3px right of every requested target.
+		// Simulate a platform that rounds/rescales by landing 3px right of every requested target.
 		val state = CursorWrapState({ screenX, screenY -> Offset(screenX + 3f, screenY) })
 		val position = Offset(399f, 150f)
 		val landed = state.warpTo(position, Offset(4f, 150f), origin)
@@ -92,7 +92,7 @@ class CursorWrapStateTest {
 		assertNotNull(firstLanding)
 		assertNull(state.resolveArrival(firstLanding, reach))
 		val offsetAfterFirst = state.wrapOffset
-		// A second that never holds: the events keep coming from where the cursor was.
+		// Start a second warp that never holds, so events keep coming from where the cursor was.
 		state.warpTo(Offset(390f, 150f), Offset(10f, 150f), origin)
 		state.abandonPendingWarp()
 		assertEquals(offsetAfterFirst, state.wrapOffset, "only the pending jump comes out")
@@ -109,7 +109,7 @@ class CursorWrapStateTest {
 		state.warpTo(Offset(399f, 150f), Offset(4f, 150f), origin)
 		state.reset()
 		assertEquals(Offset.Zero, state.wrapOffset)
-		// No pending landing survives the reset: nothing resolves as stale.
+		// No pending landing survives the reset, so nothing resolves as stale.
 		assertNull(state.resolveArrival(Offset(398f, 150f), reach))
 	}
 }

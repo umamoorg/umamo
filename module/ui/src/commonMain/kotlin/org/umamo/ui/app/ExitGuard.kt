@@ -21,8 +21,8 @@ class ExitGuard {
 		get() = installedWorkRunning?.invoke() == true
 
 	/**
-	 * Asks to exit: the installed guard receives the exit and runs it when the rigger agrees, or the exit
-	 * runs at once when no guard is installed.
+	 * Passes the exit request to the installed guard when one is present, or runs the exit at once when no
+	 * guard is installed.
 	 *
 	 * @param Function exit Closes the application.
 	 */

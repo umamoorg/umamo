@@ -41,7 +41,7 @@ import org.umamo.ui.model.repack.AtlasRepackRefusal
 import org.umamo.ui.model.repack.AtlasRepackReport
 
 /*
- * Match Automatically and Replace Artwork: resolve bindings whose keys are missing from the source
+ * Match Automatically and Replace Artwork resolve bindings whose keys are missing from the source
  * file.  Match scores unresolved bindings against unbound layers (and untouched fresh drawables) and
  * rebinds confident matches; Replace repoints a source record at a new file, reloading by key and
  * matching the rest.  Both publish remaining suggestions for the Sources space's review chips.
@@ -162,7 +162,7 @@ private sealed interface MatchOutcome {
 }
 
 /**
- * The strip rows a match registers: the threshold as a percentage beside the import rows.
+ * Builds the strip rows a match registers, with the threshold as a percentage beside the import rows.
  *
  * @param Float                  threshold The confidence bar, 0..1.
  * @param SourceArtImportOptions options   The import options the rows carry.

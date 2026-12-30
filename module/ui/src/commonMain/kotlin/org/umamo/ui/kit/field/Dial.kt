@@ -179,7 +179,7 @@ fun Dial(
 }
 
 /**
- * The radius the ring is drawn at: inside the control's smaller side by the thumb radius, so the whole thumb stays
+ * The radius the ring is drawn at, inset from the control's smaller side by the thumb radius so the whole thumb stays
  * inside the control's hit area wherever it sits.  Floored at one pixel, so a control smaller than its thumb cannot
  * divide by zero.
  *

@@ -6,7 +6,7 @@ import org.umamo.runtime.model.AtlasTileId
 import org.umamo.runtime.model.DrawableId
 
 /**
- * One visible row after flattening: the node and its nesting depth.
+ * One visible row after flattening, holding the node and its nesting depth.
  *
  * Immutable so unchanged rows keep structural equality and skip recomposition when rebuilt.
  *
@@ -17,7 +17,7 @@ import org.umamo.runtime.model.DrawableId
 internal data class SourcesRow(val node: SourcesNode, val depth: Int)
 
 /**
- * Flattens the tree into the visible rows: a node's children follow it when [isOpen] says its row
+ * Flattens the tree into visible rows, placing a node's children after it when [isOpen] says its row
  * is expanded.
  *
  * @param List<SourcesNode> nodes  The top-level rows.
@@ -50,7 +50,7 @@ internal fun flattenSources(nodes: List<SourcesNode>, isOpen: (String) -> Boolea
 	return rows
 }
 
-/** The art a row previews on hover: a tile's source art, or a drawable's crop of the atlas. */
+/** The art a row previews on hover (a tile's source art or a drawable's crop of the atlas). */
 internal sealed interface SourcesPreviewSubject {
 	data class Tile(val tileId: AtlasTileId) : SourcesPreviewSubject
 

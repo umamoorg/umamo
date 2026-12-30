@@ -5,8 +5,8 @@ import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
 
 /**
- * The by-weight triangle rule: a triangle goes to an influence that holds all three of its corners, the largest
- * weight sum winning and a tie going to the influence nearest the root.
+ * Tests the by-weight triangle rule, where a triangle goes to an influence that holds all three of
+ * its corners, the largest weight sum winning and a tie going to the influence nearest the root.
  */
 class TrianglesByWeightTest {
 	/** Four vertices' weights to three influences; NaN where a vertex is not weighted to one. */

@@ -128,7 +128,7 @@ object Moc3Sidecars {
 	class AtlasPage(val fileName: String, val bytes: ByteArray)
 
 	/**
-	 * The complete export: every file to write, plus the lowering's advisory report.
+	 * The complete export containing every file to write and the lowering's advisory report.
 	 *
 	 * @property List         files       The family, moc first.
 	 * @property String       mocFileName The moc's own file name.

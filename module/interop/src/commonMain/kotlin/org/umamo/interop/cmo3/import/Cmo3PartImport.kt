@@ -25,8 +25,8 @@ import org.umamo.runtime.model.PartGroupMode
 import org.umamo.runtime.model.PartId
 
 /*
- * The part producers of the CMO3 import: the user-facing parts with their channels and composites, and
- * the org tree's top level.
+ * Produces the user-facing parts with their channels and composites, and the org tree's top level,
+ * during CMO3 import.
  */
 
 /**
@@ -88,7 +88,7 @@ internal fun importRootPartId(context: Cmo3ImportContext): PartId? =
  * @return List<OrgChild> The root's children in panel order, then every drawable no part places.
  */
 internal fun importRootChildren(context: Cmo3ImportContext, parts: List<Part>, drawables: List<Drawable>): List<OrgChild> {
-	// The org tree's top level: the synthetic root part's _childGuids (parts + drawables interleaved).
+	// Top level of the org tree from the synthetic root part's _childGuids (parts and drawables interleaved).
 	val rootChildrenFromTree = context.orgChildrenOf((context.rootPart as? CPartSource)?._childGuids)
 	// Safety net: any drawable the panel walk never placed (e.g. one reachable only under a deformer) is
 	// appended at the root, so no mesh is dropped from the outliner or the derived render order.

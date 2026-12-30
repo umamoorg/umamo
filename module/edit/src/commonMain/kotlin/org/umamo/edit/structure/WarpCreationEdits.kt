@@ -17,16 +17,16 @@ const val WARP_BIRTH_MARGIN_PERCENT = 10f
 
 /** The parameter keys Add Warp Deformer's rows carry. */
 object WarpCreationParameterKeys {
-	/** The Rows row: the new warp's cells along v. */
+	/** Key for the Rows row (the new warp's cells along v). */
 	const val ROWS = "addWarp.rows"
 
-	/** The Columns row: its cells along u. */
+	/** Key for the Columns row (its cells along u). */
 	const val COLUMNS = "addWarp.columns"
 
-	/** The Margin row: the space around the selection, in percent of its larger side. */
+	/** Key for the Margin row (the space around the selection, in percent of its larger side). */
 	const val MARGIN = "addWarp.margin"
 
-	/** The Bilinear row: whether the new warp maps bilinearly (quad) rather than by triangle split. */
+	/** Key for the Bilinear row (whether the new warp maps bilinearly rather than by triangle split). */
 	const val QUAD = "addWarp.quad"
 }
 

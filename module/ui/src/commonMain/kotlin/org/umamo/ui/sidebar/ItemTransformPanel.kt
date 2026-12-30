@@ -10,7 +10,7 @@ import org.umamo.ui.properties.TransformSection
 import org.umamo.ui.resources.*
 
 /**
- * Item tab's Transform panel: shows [TransformSection] for object/bone selections, or [EditMedianPanel] otherwise.
+ * Item tab's Transform panel, showing [TransformSection] for object/bone selections or [EditMedianPanel] otherwise.
  *
  * @param SidebarContext context The sidebar's context.
  */
@@ -47,8 +47,8 @@ internal fun ItemTransformPanel(context: SidebarContext) {
 }
 
 /**
- * The UV editor's Item tab Transform panel: in Edit mode the selected texture coordinates (see [UvMedianPanel]),
- * in Object mode the shown drawable's placement on its page (see [UvPlacementPanel]).
+ * The UV editor's Item tab Transform panel, showing the selected texture coordinates in Edit mode (see [UvMedianPanel])
+ * or the shown drawable's placement on its page in Object mode (see [UvPlacementPanel]).
  *
  * @param SidebarContext context The sidebar's context.
  */

@@ -23,7 +23,7 @@ internal enum class SourceReadOrigin {
 	/** The layer images the official editor decomposed into a CMO3 the document is open from. */
 	Cmo3Layers,
 
-	/** The art the document holds: each bound layer's tile. */
+	/** The art tiles held by the document for each bound layer. */
 	DocumentTiles,
 }
 

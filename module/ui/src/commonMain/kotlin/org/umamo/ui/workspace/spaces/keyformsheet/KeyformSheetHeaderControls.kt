@@ -10,7 +10,7 @@ import org.umamo.ui.theme.LocalUmamoIcons
 import org.umamo.ui.workspace.AreaScope
 
 /**
- * Keyform sheet area-header controls: the track-kind filter chip.
+ * Area-header controls for the keyform sheet, currently just the track-kind filter chip.
  *
  * @param AreaScope scope The hosting area's scope.
  */

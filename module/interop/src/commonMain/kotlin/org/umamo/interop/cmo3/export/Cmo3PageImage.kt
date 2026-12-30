@@ -27,7 +27,7 @@ public class Cmo3PageImage(
 	}
 
 	/**
-	 * The page's pixels: the caller's decoded ones when it handed them over, else a fresh decode the
+	 * Returns the page's pixels, using the caller's decoded ones when provided or a fresh decode the
 	 * caller owns and drops when done with the page.
 	 *
 	 * @return RasterImage The page's straight-alpha pixels.

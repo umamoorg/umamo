@@ -6,7 +6,7 @@ package org.umamo.format.webp
 private const val HASH_MULTIPLIER = 0x1e35a7bdL
 
 /**
- * The VP8L color cache: a small hash table of recently emitted ARGB pixels, indexed by a fixed
+ * A small VP8L hash table of recently emitted ARGB pixels, indexed by a fixed
  * multiplicative hash of the packed ARGB value.
  */
 internal class WebpColorCache(hashBits: Int) {

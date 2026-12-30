@@ -18,7 +18,7 @@ import org.umamo.runtime.model.PuppetModel
  * head and tail ([BoneWorldGeometry]) at rest.
  */
 internal sealed interface OwnerWorldGeometry {
-	/** The owner: the drawable, the warp, or the bone. */
+	/** The owner, which is the drawable, the warp, or the bone. */
 	val owner: ElementOwner
 
 	/** Its vertices in world space, interleaved x, z (up). */
@@ -61,7 +61,7 @@ internal class LatticeWorldGeometry(
 	val depth: LatticeDepth get() = lattice.gridDepth
 
 	/**
-	 * This capture itself: its arrays are already the bake's own copies.
+	 * This capture itself, since its arrays are already the bake's own copies.
 	 *
 	 * @return OwnerWorldGeometry This capture.
 	 */
@@ -123,7 +123,7 @@ internal class BoneWorldGeometry(
 	override val world: FloatArray = floatArrayOf(pose.headWorldX, pose.headWorldZ, pose.tailWorldX, pose.tailWorldZ)
 
 	/**
-	 * This capture itself: its array is already its own.
+	 * This capture itself, since its array is already its own.
 	 *
 	 * @return OwnerWorldGeometry This capture.
 	 */

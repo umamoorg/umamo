@@ -65,7 +65,7 @@ import org.umamo.ui.workspace.rowdrag.parkCancelOnSeam
  */
 
 /**
- * Parameters panel body: renders collapsible parameter groups as sliders and linked 2D pads, with
+ * Renders collapsible parameter groups as sliders and linked 2D pads, with
  * undoable scrubbing through [LocalLiveParams] and drag-and-drop reordering.
  *
  * @param AreaScope scope    The hosting area's scope carrying the panel's view state.

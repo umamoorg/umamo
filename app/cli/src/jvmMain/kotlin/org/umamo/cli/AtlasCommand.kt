@@ -15,8 +15,8 @@ import org.umamo.format.raster.RasterImage
 import java.io.File
 
 /*
- * The atlas subcommand: packs a source artwork document's layers into texture atlas pages, writes
- * the placement report, and verifies each packed tile back out of its page.
+ * Packs a source artwork document's layers into texture atlas pages, writes the placement report,
+ * and verifies each packed tile back out of its page.
  */
 
 /**
@@ -121,7 +121,7 @@ private fun writePages(result: AtlasPackResult, outputDirectory: File) {
 }
 
 /**
- * Writes the placement report: the options the pack ran with, one line per placement, then the skips.
+ * Writes the placement report containing the pack options, one line per placement, and the skips.
  *
  * @param AtlasPackResult  result          The packing outcome.
  * @param List             layers          The layers that were offered to the packer, in the same order as [items].

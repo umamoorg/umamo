@@ -19,7 +19,7 @@ class AreaOverlaysTest {
 	private val applicationGrid = GridConfig(100f, 10)
 
 	/**
-	 * What a default 2D area asks for: everything but the wireframe, the weights, the bone envelopes, and every deformer,
+	 * The default 2D area overlays, enabling everything except the wireframe, the weights, the bone envelopes, and every deformer,
 	 * whose rows are off by default.
 	 */
 	private val viewportDefaults =

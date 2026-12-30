@@ -6,7 +6,7 @@ import org.umamo.runtime.model.DrawableId
 import org.umamo.runtime.model.PuppetModel
 
 /*
- * The UV Edit modal drive's compute: each moving mesh's frozen display coordinates through the operator,
+ * Computes the UV Edit modal drive by running each moving mesh's frozen display coordinates through the operator,
  * converted back through the gesture's frame to stored coordinates, then one batch fold into the model.
  * Pure over its request, so the drive worker runs it off the UI thread; there is no deformer
  * inverse here, so it runs one mesh after another.

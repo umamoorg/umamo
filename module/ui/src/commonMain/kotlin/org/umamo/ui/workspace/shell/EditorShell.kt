@@ -95,7 +95,7 @@ import org.umamo.ui.workspace.statusbar.StatusBar
  */
 
 /**
- * The editor shell: workspace tabs over a recursive area tree, with the command palette overlaid.
+ * The editor shell displaying workspace tabs over a recursive area tree, with the command palette overlaid.
  *
  * Self-contained with built-in defaults, while collaborators are injectable for the GL viewport,
  * overrides, command registry, localization, keymap, persistence, artwork, and image export.
@@ -169,7 +169,7 @@ fun EditorShell(
 	// Busy yields to descendants, so regions replacing a descendant cursor read this to preserve the wait pointer.
 	val restingPointerIcon = remember(cursorClaim) { cursorClaim.restingPointerIcon() }
 
-	// The keyboard root: the one focusable node the keyboard dispatches from, with the window's pointer
+	// The single focusable node the keyboard dispatches from, with the window's pointer
 	// observers.  Outside the locale key for the same reason as the effects above - a language switch that
 	// disposed the focused node would leave focus null, and every key dead, with nothing to take it back.
 	Box(
@@ -294,7 +294,7 @@ private fun ShellAreaHost(
 	Box(
 		modifier =
 			modifier
-				// The one shared space: leaf rects and the drag overlay are both resolved against this Box.
+				// Both leaf rects and the drag overlay resolve against this shared Box.
 				.onGloballyPositioned { coordinates -> dragController.contentCoords = coordinates },
 	) {
 		val active = workspaces.layout.activeWorkspace()

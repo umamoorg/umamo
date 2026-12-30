@@ -1,7 +1,7 @@
 package org.umamo.edit.transform
 
 /*
- * UV editor display mapping: texel space with y up (displayX = u * pageWidth, displayY = (1 - v) * pageHeight).
+ * Maps UV editor coordinates to texel space with y up (displayX = u * pageWidth, displayY = (1 - v) * pageHeight).
  * Stored UVs put v = 0 at the top row of the atlas image, while ViewportCamera's world space grows y upward, so v
  * flips to align the wireframe with the drawn page.  Texel units make 1:1 zoom one texel per screen pixel and
  * preserve non-square page aspect ratios.  Because the mapping is affine and involutive per axis, shared transform

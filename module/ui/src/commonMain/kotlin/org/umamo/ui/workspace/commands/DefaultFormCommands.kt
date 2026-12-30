@@ -10,7 +10,7 @@ import org.umamo.ui.transform.resetSelectedToUvShape
 import org.umamo.ui.transform.setShownFormsAsDefault
 
 /**
- * Default form commands: set or reset a mesh or lattice's default form, and reset a mesh to its UV shape.
+ * Commands that set or reset a mesh or lattice's default form, or reset a mesh to its UV shape.
  *
  * All act on the session's selection or open target without requiring an area.
  *

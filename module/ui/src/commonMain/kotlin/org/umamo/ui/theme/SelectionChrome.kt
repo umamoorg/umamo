@@ -17,7 +17,7 @@ private val ANTS_DASH = 5.dp
 // The affordance line width, shared so the crosshair, box, and circle read identically.
 private val ANTS_STROKE = 1.dp
 
-// The selection region's fill alpha: mostly transparent, just enough to read the enclosed area over busy art.
+// Mostly transparent fill alpha, just enough to read the enclosed selection region over busy art.
 private const val SELECTION_FILL_ALPHA = 0.12f
 
 /**
@@ -76,7 +76,7 @@ fun DrawScope.drawCrosshairGuides(cursor: Offset, size: Size, style: SelectionOv
 }
 
 /**
- * Draws a rubber-band selection / zoom box: a mostly-transparent fill plus a two-tone marching-ants border.
+ * Draws a rubber-band selection / zoom box with a mostly-transparent fill and a two-tone marching-ants border.
  * The single shared style for the non-armed and armed Box-select and for the Zoom Region gesture.
  *
  * @param Offset                topLeft The box top-left in area-local pixels.
@@ -92,7 +92,7 @@ fun DrawScope.drawSelectionBox(topLeft: Offset, size: Size, style: SelectionOver
 }
 
 /**
- * Draws the Circle-select brush: a mostly-transparent fill disc plus a two-tone marching-ants outline,
+ * Draws the Circle-select brush with a mostly-transparent fill disc and a two-tone marching-ants outline,
  * matching the box and crosshair style.
  *
  * @param Offset                center The brush center in area-local pixels.

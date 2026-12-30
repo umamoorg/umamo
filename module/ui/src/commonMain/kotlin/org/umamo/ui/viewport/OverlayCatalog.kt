@@ -57,7 +57,7 @@ internal sealed interface OverlaySetting<Value : Any> {
 }
 
 /**
- * An overlay that is shown or hidden: a checkbox row of the popover, and the command `view.overlay.<key>`.
+ * An overlay that is shown or hidden via a checkbox row of the popover and the command `view.overlay.<key>`.
  *
  * @property StringResource commandTitle The title of the command that flips it.
  */
@@ -79,7 +79,7 @@ internal enum class OverlayToggle(
 	/** The 2D cursor marker, the UV cursor in a UV editor. */
 	Cursor("cursor", true, OverlaySection.Guides, BOTH_SURFACES, Res.string.overlay_row_cursor, Res.string.overlay_row_cursor_description, Res.string.cmd_view_overlay_cursor),
 
-	/** The informational text: the active-mesh label and the zoom readout. */
+	/** The informational text (the active-mesh label and the zoom readout). */
 	Info("info", true, OverlaySection.Text, BOTH_SURFACES, Res.string.overlay_row_info, Res.string.overlay_row_info_description, Res.string.cmd_view_overlay_info),
 
 	/** The tint over the selected and active drawables; off, the area draws the art as a capture does. */
@@ -194,7 +194,7 @@ internal enum class OverlayOpacity(
 	 */
 	Deformers("deformerOpacity", 1f, OverlaySection.Objects, VIEWPORT_ONLY, Res.string.overlay_deformer_opacity, Res.string.overlay_deformer_opacity_description),
 
-	/** The mesh overlay outside an edit: the wireframe on a 2D viewport, the islands on a UV editor. */
+	/** The mesh overlay outside an edit, showing the wireframe on a 2D viewport or the islands on a UV editor. */
 	Wireframe("wireframeOpacity", 1f, OverlaySection.Geometry, BOTH_SURFACES, Res.string.overlay_wireframe_opacity, Res.string.overlay_wireframe_opacity_description),
 
 	/** The vertex group weights. */

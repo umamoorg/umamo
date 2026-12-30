@@ -168,7 +168,7 @@ private class ElementParts(
 )
 
 /**
- * Whether two deformer overlays draw the same: the same deformers, in the same roles, with the same pending marks and
+ * Returns whether two deformer overlays draw the same deformers, in the same roles, with the same pending marks and
  * envelopes, at the same sizes.
  *
  * @param DeformerOverlay? previous The published value.

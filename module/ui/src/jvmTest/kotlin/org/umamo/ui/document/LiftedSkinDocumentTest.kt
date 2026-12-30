@@ -446,7 +446,7 @@ class LiftedSkinDocumentTest {
 		val session = EditorSession(document.puppet, document.liveParams.values)
 		val options = moc3ExportDialogDefaults()
 		val bundle = prepareMoc3Export(document, exportedModelFor(document, session), document.textures, "gate", options)
-		// The bake with its chains left alone: the puppet as the file stores it, through the same export.
+		// Bake with chains left alone, exporting the puppet as the file stores it through the same path.
 		val storedBundle = prepareMoc3Export(document, storedOf(document), document.textures, "gate", options)
 		val reloaded = loadMoc3Family(bundle)
 		val skinned = skinnedOf(document.puppet)
@@ -690,7 +690,7 @@ class LiftedSkinDocumentTest {
 	 */
 	private fun scaledCanvasChainCmo3(firstPair: GluePair = GluePair(1, 0, 0.5f, 0.5f)): ByteArray {
 		/**
-		 * One segment: a quad that rests in its bone's space and is twice as large on the canvas.
+		 * Builds one segment as a quad resting in its bone's space at twice the canvas scale.
 		 *
 		 * @param DrawableId id     The segment.
 		 * @param DeformerId boneId Its bone.

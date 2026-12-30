@@ -249,7 +249,7 @@ class UvPlacementGestureTest {
 		assertEquals(setOf(AtlasTileId("c")), reached.samplingTileIds, "only C's mesh reaches A's paint")
 		assertTrue(reached.overlappingTileIds.containsAll(setOf(AtlasTileId("a"), AtlasTileId("c"))))
 
-		// Paint nobody samples: a mover with no mesh over C's paint, when C's mesh is elsewhere.
+		// A mover with no mesh over C's paint (when C's mesh is elsewhere) samples nothing.
 		val meshless = mover("m", placement(20f, 30f), 25f, 45f, meshMask = null)
 		val ignored = evaluate(MeshOperatorKind.Grab, parameters(deltaX = 5f), listOf(meshless), listOf(bystanderC), occupancy = occupancy)
 		assertTrue(ignored.overlappingTileIds.isEmpty(), "overlapping paint with no mesh reading it is allowed, was ${ignored.overlappingTileIds}")

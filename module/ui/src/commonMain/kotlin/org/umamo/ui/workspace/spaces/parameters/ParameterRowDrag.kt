@@ -162,7 +162,7 @@ internal fun Modifier.parameterDropLine(band: RowDropBand?, accentColor: Color):
 	}
 
 /**
- * Applies a parameter-row drag drop: resolves the target row and band, then dispatches the tree move.
+ * Applies a parameter-row drag drop by resolving the target row and band, then dispatching the tree move.
  * Ends the controller first (after capturing its state), so a no-op / illegal drop simply clears the
  * drag.  An Into drop expands the destination group.
  *

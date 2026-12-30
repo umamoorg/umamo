@@ -160,7 +160,7 @@ internal fun UvEditGizmoOverlay(
 		meshPick.cancel()
 	}
 
-	// The race-free box cancel: the shell fires this for every Edit-mode select-gesture cancel, and an
+	// The shell fires this for every Edit-mode select-gesture cancel so an
 	// already-suspended collector resumes before the mouse release could commit a cancelled box.
 	LaunchedEffect(session) {
 		session.meshGestureCancelRequests.collect {

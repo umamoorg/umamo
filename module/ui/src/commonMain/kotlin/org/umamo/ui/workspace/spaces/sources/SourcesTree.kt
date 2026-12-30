@@ -45,7 +45,7 @@ internal enum class SourcesFilter {
 	/** Artwork files that are no longer where the document read them, with everything under them. */
 	Missing,
 
-	/** Bindings a reload could not resolve: tiles bound to a layer their file no longer lists, has erased to nothing, or a replacement file lacks. */
+	/** Bindings a reload could not resolve, covering tiles bound to a layer their file no longer lists, has erased to nothing, or a replacement file lacks. */
 	NeedsReview,
 }
 
@@ -230,7 +230,7 @@ internal suspend fun probeSourcePresence(sources: List<ArtSource>, probe: Source
 internal fun sourcesLayerRowId(sourceId: ArtSourceId, layerKey: String): String = "layer:${sourceId.raw}/$layerKey"
 
 /**
- * Builds the Sources tree: one node per artwork file holding its layers, bound tiles, and drawables,
+ * Builds the Sources tree with one node per artwork file holding its layers, bound tiles, and drawables,
  * plus an unbound group for tiles not listed under any file.
  *
  * @param PuppetModel puppet                      The rig to walk.

@@ -373,7 +373,7 @@ internal fun parameterPadMenuItems(
 }
 
 /**
- * A pad's Controller Slot submenu: one submenu per axis, under the axis's name, holding that axis's slot check list.
+ * Builds a pad's Controller Slot submenu with one submenu per axis, under the axis's name, holding that axis's slot check list.
  *
  * @param Parameter         horizontal The pad's X-axis parameter.
  * @param Parameter         vertical   The pad's Y-axis parameter.

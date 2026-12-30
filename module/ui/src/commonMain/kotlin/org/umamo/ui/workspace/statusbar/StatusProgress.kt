@@ -21,7 +21,7 @@ import org.umamo.ui.theme.LocalUmamoTypography
 /** The bar's width beside the label. */
 private val PROGRESS_BAR_WIDTH = 96.dp
 
-/** The bar's height: a thin line under the strip's text height. */
+/** The bar's height, a thin line under the strip's text height. */
 private val PROGRESS_BAR_HEIGHT = 4.dp
 
 /**

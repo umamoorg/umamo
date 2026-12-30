@@ -73,7 +73,7 @@ class CaptureDrawableWorldsTest {
 	}
 
 	/**
-	 * The rig: a keyed direct drawable whose neutral cell displaces it, two unkeyed siblings under one
+	 * Builds a rig with a keyed direct drawable whose neutral cell displaces it, two unkeyed siblings under one
 	 * warp, a direct drawable keyed only outside the default pose, a child of a deformer the model does
 	 * not carry, and a drawable with no mesh.
 	 *

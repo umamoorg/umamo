@@ -83,7 +83,7 @@ internal class BackFacingElements(
 private fun GizmoMeshGeometry.hiddenIn(selectMode: MeshSelectMode): BooleanArray? = backFacing?.takeIf { back -> back.hidden }?.of(selectMode)
 
 /**
- * The active element's own covered median: the median of the vertices the active element covers, in the
+ * The median of the vertices covered by the active element, in the
  * geometry's space - what the Active Element pivot anchors on and the "to Active" snaps aim at.
  *
  * @param MeshSelection           selection  The mesh selection.
@@ -194,7 +194,7 @@ private fun elementHitIn(
 	}
 
 /**
- * One face's centroid on screen: its world center ([ElementTopology.faceCenterInto]) projected - the projection is
+ * One face's centroid on screen, obtained by projecting its world center ([ElementTopology.faceCenterInto]) - the projection is
  * affine, so this is the mean of its corners' projections.
  *
  * @param GizmoMeshGeometry geometry  The mesh's gizmo geometry.

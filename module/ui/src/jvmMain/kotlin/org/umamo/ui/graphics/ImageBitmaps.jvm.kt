@@ -8,7 +8,7 @@ import org.jetbrains.skia.Image
 import org.jetbrains.skia.ImageInfo
 
 /**
- * Desktop actual: wraps the RGBA bytes as a Skia raster image and bridges it to Compose.
+ * Wraps the RGBA bytes as a Skia raster image and bridges it to Compose.
  *
  * @param ByteArray     rgba      The pixel bytes, 4 per texel, top row first.
  * @param Int           width     The image width in texels.

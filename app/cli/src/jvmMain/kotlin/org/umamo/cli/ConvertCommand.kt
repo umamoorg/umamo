@@ -20,7 +20,7 @@ import java.util.Locale
 import kotlin.random.Random
 
 /*
- * The convert subcommand: cmo3/moc3 resaves and cross-format conversions.
+ * Convert subcommand for cmo3/moc3 resaves and cross-format conversions.
  */
 
 /**

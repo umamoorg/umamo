@@ -12,7 +12,7 @@ import org.umamo.ui.workspace.SpaceScope
 internal const val STATUS_HINT_LIMIT = 6
 
 /**
- * One status bar suggestion: the chords that reach it, and the short label it reads under.
+ * One status bar suggestion, pairing the chords that reach it with its short label.
  *
  * @property List<KeyChord> chords The canonical chord of each command suggested under [label], in
  *                                 registration order - one for a lone command, several for commands sharing a label ("1/2/3").

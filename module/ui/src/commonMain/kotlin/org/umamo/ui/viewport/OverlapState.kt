@@ -104,7 +104,7 @@ private fun overlapEntryOf(service: PuppetViewportService, model: PuppetModel, t
 	}
 
 /**
- * A row label: the name, with the owning part in parentheses when there is one.
+ * Formats a row label as the name, with the owning part in parentheses when there is one.
  *
  * @param String  name     The entity's name.
  * @param String? partName Its part's name, or null.

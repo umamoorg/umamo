@@ -56,7 +56,7 @@ fun InlineRenameField(
 	var resolved by remember { mutableStateOf(false) }
 	var hasFocused by remember { mutableStateOf(false) }
 
-	/** Resolves the edit once: commits the trimmed text, or cancels when it is empty. */
+	/** Resolves the edit once, committing the trimmed text or canceling when it is empty. */
 	fun commit() {
 		if (resolved) {
 			return

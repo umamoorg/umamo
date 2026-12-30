@@ -98,7 +98,7 @@ internal fun ChevronSlot(visible: Boolean, expanded: Boolean, labels: OutlinerLa
 }
 
 /**
- * The type-icon slot: a fixed-width box drawing the themed icon for [OutlinerIcon], tinted by node family
+ * A fixed-width box drawing the themed icon for [OutlinerIcon], tinted by node family
  * ([UmamoColors.outlinerObjectTint] / [UmamoColors.outlinerDeformTint]).  Only this function maps an
  * [OutlinerIcon] to its art, so the row layout never changes when an icon does.
  *

@@ -15,7 +15,7 @@ import kotlin.test.Test
 import kotlin.test.assertTrue
 
 /**
- * Pins where a row's chip sits: at one edge on every row, however long the row's label is, and clear of
+ * Pins row chip placement at one edge on every row, however long the row's label is, and clear of
  * the scrollbar that overlays the list's right edge.  The label and its secondary text share one flexible
  * slot, and the chip follows it.
  */

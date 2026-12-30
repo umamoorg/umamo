@@ -30,7 +30,7 @@ import kotlin.math.abs
 import kotlin.math.max
 
 /*
- * Extrude in a bone Edit session: a selected tail grows a child bone at that joint; a head selected alone grows a
+ * Handles Extrude in a bone Edit session.  A selected tail grows a child bone at that joint, while a head selected alone grows a
  * sibling under the same parent.  New bones start zero-length with the tail selected and a latched Grab pulls them
  * out; a zero-move Grab revokes the step whole.
  */

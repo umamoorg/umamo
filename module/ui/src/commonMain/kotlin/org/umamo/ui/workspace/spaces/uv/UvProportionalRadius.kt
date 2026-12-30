@@ -33,7 +33,7 @@ internal class UvProportionalRadii {
 	var shownSurface by mutableStateOf<UvRadiusSurfaceKey?>(null)
 
 	/**
-	 * A surface's radius state: null until the gesture machinery or the header row seeds it from the
+	 * A surface's radius state, null until the gesture machinery or the header row seeds it from the
 	 * surface's size, and the same state each time the surface is asked for.
 	 *
 	 * @param UvRadiusSurfaceKey surface The surface.

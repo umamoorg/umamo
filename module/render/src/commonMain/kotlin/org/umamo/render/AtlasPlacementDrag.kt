@@ -680,9 +680,9 @@ private fun addArtTriangles(mesh: DrawableMesh, storedToArt: FloatArray, tileWid
 fun meshMaskOf(model: PuppetModel, tileId: AtlasTileId): TileMeshMask? = TileMeshMask.of(meshTrianglesOf(model, tileId))
 
 /**
- * A tile's sampled region on the page: the coverage of its meshes carried through its placement and
- * tested exactly - a page point maps back into the tile through the placement inverse and reads the
- * coverage bit, so a rotated tile's region stays its true shape.
+ * A tile's sampled region on the page, with the coverage of its meshes carried through its placement
+ * and tested exactly - a page point maps back into the tile through the placement inverse and reads
+ * the coverage bit, so a rotated tile's region stays its true shape.
  *
  * @property AtlasPlacement placement The tile's placement.
  * @property TileMeshMask   mask      The meshes' coverage, raster-local.

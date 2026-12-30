@@ -30,7 +30,7 @@ data class Moc3ExportOptions(
 	val pixelsPerUnitOverride: Float? = null,
 ) {
 	companion object {
-		/** The options-less behavior: the API's compatibility defaults. */
+		/** The API's compatibility defaults when no options are supplied. */
 		val Default: Moc3ExportOptions = Moc3ExportOptions()
 	}
 }

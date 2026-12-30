@@ -7,7 +7,7 @@ package org.umamo.runtime.model
  */
 
 /**
- * The origin-relative X of a world x: how far right of the world axes it sits.
+ * Returns the origin-relative X of a world x (how far right of the world axes it sits).
  *
  * @param Float worldX A world-space x.
  * @return Float The X the rigger reads.
@@ -15,7 +15,7 @@ package org.umamo.runtime.model
 fun PuppetModel.originRelativeX(worldX: Float): Float = worldX - worldOriginX
 
 /**
- * The origin-relative Z of a world z: how far above the world axes it sits.
+ * Returns the origin-relative Z of a world z (how far above the world axes it sits).
  *
  * @param Float worldZ A world-space z (grows upward).
  * @return Float The Z the rigger reads.

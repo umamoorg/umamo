@@ -24,7 +24,7 @@ import kotlin.test.assertSame
 import kotlin.test.assertTrue
 
 /**
- * Verifies Pose-mode lattice lowering: moved points hit world targets (with rotations, blend
+ * Verifies Pose-mode lattice lowering, ensuring moved points hit world targets (with rotations, blend
  * shapes, and nested warps), unmoved points stay in parent space, and Edit mode uses rest pose.
  */
 class LatticePoseTest {

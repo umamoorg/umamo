@@ -34,16 +34,16 @@ import org.umamo.runtime.model.PuppetModel
 
 /** One number of a bone's Transform rows. */
 internal enum class BoneRowField {
-	/** The head: where the bone's pivot is shown. */
+	/** The head, where the bone's pivot is shown. */
 	Head,
 
-	/** The tail: where the bone's other end is shown. */
+	/** The tail, where the bone's other end is shown. */
 	Tail,
 
 	/** The bone's length, in its own space. */
 	Length,
 
-	/** The bone's own angle: its base angle with what its keys and blend shapes add. */
+	/** The bone's own angle, combining its base angle with what its keys and blend shapes add. */
 	Angle,
 
 	/** The bone's own scale. */
@@ -304,7 +304,7 @@ internal fun EditorSession.commitBoneRow(boneId: DeformerId, value: BoneRowValue
 }
 
 /**
- * A Pose-mode write: the pivot that draws [bone] with [value], through the landing a Pose-mode G, R, or S uses
+ * Plans a Pose-mode write setting the pivot that draws [bone] with [value], through the landing a Pose-mode G, R, or S uses
  * ([BonePose.posedAt]).  The Angle and the Scale are the bone's own, which its base angle and its blend shapes add
  * to, so each is landed as the turn or the factor that takes the shown number to the typed one.
  *

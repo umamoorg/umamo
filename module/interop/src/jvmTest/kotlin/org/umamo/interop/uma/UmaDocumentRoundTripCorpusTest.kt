@@ -199,7 +199,8 @@ class UmaDocumentRoundTripCorpusTest {
 	}
 
 	/**
-	 * Every corpus CMO3: tiles from its model images, and the images its drawables sample stored as its render pages.
+	 * Round-trips every corpus CMO3, storing tiles from its model images and the images its
+	 * drawables sample as render pages.
 	 */
 	@Test
 	fun cmo3Corpus() {
@@ -229,8 +230,8 @@ class UmaDocumentRoundTripCorpusTest {
 	}
 
 	/**
-	 * Every corpus MOC3: no tiles, its pages stored as render pages from the files its model3.json names when they are
-	 * there.
+	 * Round-trips every corpus MOC3 with no tiles, storing its pages as render pages from the files
+	 * its model3.json names when they are there.
 	 */
 	@Test
 	fun moc3Corpus() {

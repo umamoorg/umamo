@@ -11,7 +11,7 @@ import org.umamo.runtime.model.DrawableId
 import org.umamo.runtime.model.PartId
 
 /**
- * One pose's composite acceleration state: what lets the renderer skip or shrink layer work without
+ * One pose's composite acceleration state, letting the renderer skip or shrink layer work without
  * changing a pixel.
  *
  * @property Set<PartId>                flattenable            Isolated parts whose composite is a
@@ -40,7 +40,7 @@ internal class CompositeAcceleration(
  * Derives per-pose composite acceleration state from [plan].  A subtree containing any drawable with
  * uncomputable bounds publishes no bounds, keeping the full-viewport path so pixels are never clipped.
  *
- * Backend-neutral: decides which layer work can be skipped or confined, never how a layer is drawn.
+ * Backend-neutral helper that decides which layer work can be skipped or confined, never how a layer is drawn.
  *
  * @param List<RenderPlanNode>              plan                 The pose's resolved render plan.
  * @param Map<PartId, PartRenderState>      compositeStates      The pose-blended composite channels per

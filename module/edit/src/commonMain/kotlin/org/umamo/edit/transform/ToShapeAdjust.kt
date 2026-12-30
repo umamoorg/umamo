@@ -19,19 +19,19 @@ private const val TO_SHAPE_DEGREES_STEP = 1f
 
 /** The parameter keys and choice label-key prefixes To Shape's rows carry. */
 object ToShapeParameterKeys {
-	/** The Start From row: the shape the points are bent from. */
+	/** Parameter key for the Start From row, choosing the shape the points are bent from. */
 	const val START_FROM = "toShape.startFrom"
 
-	/** The Shape row: the surface the points wrap onto. */
+	/** Parameter key for the Shape row, choosing the surface the points wrap onto. */
 	const val SHAPE = "toShape.shape"
 
-	/** The Axis row: the axis a cylinder runs along. */
+	/** Parameter key for the Axis row, choosing the axis a cylinder runs along. */
 	const val AXIS = "toShape.axis"
 
-	/** The Degrees row: how far round the shape the sheet wraps. */
+	/** Parameter key for the Degrees row, controlling how far round the shape the sheet wraps. */
 	const val DEGREES = "toShape.degrees"
 
-	/** The Factor row: how far the points go toward the shape. */
+	/** Parameter key for the Factor row, controlling how far the points go toward the shape. */
 	const val FACTOR = "toShape.factor"
 
 	/** The label-key prefix of the Start From row's choices; the starting shape's [ShapeStart.choiceKey] follows it. */
@@ -83,7 +83,7 @@ fun toShapeParameters(settings: ToShapeSettings): List<OperatorParameter> =
 	)
 
 /**
- * The settings the strip's rows name: a row that is absent or names nothing known falls back to the current shape,
+ * Reads the settings named by the strip's rows.  A row that is absent or names nothing known falls back to the current shape,
  * Cylinder, Z, a factor of 1, and a whole turn, and the factor and degrees are held to their ranges.
  *
  * @param List parameters The strip's rows.

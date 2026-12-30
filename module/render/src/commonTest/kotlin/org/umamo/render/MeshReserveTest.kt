@@ -95,7 +95,7 @@ class MeshReserveTest {
 		/** The tile's top edge on the page. */
 		const val PLACEMENT_Y = 196f
 
-		/** Float noise in stored units: about a quarter of the tolerance, in art pixels, on this page. */
+		/** Float noise in stored units, about a quarter of the tolerance in art pixels on this page. */
 		const val STORED_NOISE = 1e-6f
 	}
 }

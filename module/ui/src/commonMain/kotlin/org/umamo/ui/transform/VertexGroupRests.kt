@@ -40,7 +40,7 @@ import org.umamo.runtime.model.PuppetModel
  */
 
 /**
- * Share rule matching export constraints: each triangle's three corners need a deformer in common.
+ * Share rule matching export constraints, where each triangle's three corners need a deformer in common.
  */
 internal val exportedTriangles =
 	SkinShareRule { mesh, shareWeights, vertices, limit, carriesWeight -> shareWeights.fitVerticesToCubism(mesh.indices, vertices, limit, carriesWeight) }

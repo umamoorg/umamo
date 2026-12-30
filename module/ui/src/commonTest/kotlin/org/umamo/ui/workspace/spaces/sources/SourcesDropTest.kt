@@ -13,7 +13,7 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 /**
- * Pins the drag rules: which rows lift and what they carry, what a drop rebinds, and what the release
+ * Pins which rows lift and what they carry, what a drop rebinds, and what the release
  * asks for.  None needs a composition: the drag state is driven by hand.
  */
 class SourcesDropTest {

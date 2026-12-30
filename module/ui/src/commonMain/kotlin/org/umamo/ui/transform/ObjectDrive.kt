@@ -34,7 +34,7 @@ internal enum class BoneLanding {
 }
 
 /**
- * One bone's share of a drive: the bone as the gesture found it, and the frame's move of it.
+ * The bone as the gesture found it and its move for this frame.
  *
  * @property BonePose   pose        The bone at the pose the gesture captured it at: the session's pose for a posed bone, the
  *                                  default pose for one moved as an object.
@@ -89,7 +89,7 @@ internal class ObjectDriveResult(
 	val boneBaseAngles: Map<DeformerId, Float> = emptyMap(),
 	val landedBones: Map<DeformerId, Deformer.Rotation> = emptyMap(),
 ) {
-	/** The model the drive lands as: the drawables folded in, and the warps and bones swapped for their moved forms. */
+	/** The model the drive lands as, with drawables folded in and warps and bones replaced by their moved forms. */
 	val landed: PuppetModel get() = mesh.folded.withDeformersReplaced(landedWarps + landedBones)
 }
 

@@ -1,7 +1,7 @@
 package org.umamo.runtime.model
 
 /**
- * One axis of a keyform grid: the parameter it keys on and the key values along it (the parameter
+ * One axis of a keyform grid, holding the parameter it keys on and the key values along it (the parameter
  * values where keyforms exist, e.g. `[-1, 0, 1]`).
  */
 class KeyformAxis(
@@ -10,7 +10,7 @@ class KeyformAxis(
 )
 
 /**
- * A single keyform cell: its N-D [coordinate] (key index per axis, in [KeyformGrid.axes] order) and
+ * A single keyform cell pairing its N-D [coordinate] (key index per axis, in [KeyformGrid.axes] order) with
  * the deformation [form] captured at that parameter combination.
  */
 class KeyformCell<TForm>(
@@ -84,7 +84,7 @@ class KeyformGrid<TForm>(
 }
 
 /**
- * A drawable keyform: per-vertex position deltas (interleaved x,y) relative to the mesh's keyform-space
+ * A drawable keyform holding per-vertex position deltas (interleaved x,y) relative to the mesh's keyform-space
  * base (DrawableMesh.localPositions; `p = base + Σ wᵢ·Δᵢ`, stored as deltas to match the GPU
  * vertex-shader morph), plus the animatable scalars that ride on the same keyform.  [drawOrder] (Cubism
  * default 500) is the primary render-order sort key; [opacity] (0..1) scales the drawable's alpha;
@@ -102,7 +102,7 @@ class MeshForm(
 )
 
 /**
- * A part keyform: the animatable per-cell channels of a part, riding the part's own keyform grid.
+ * A part keyform holding the animatable per-cell channels of a part on the part's own keyform grid.
  * [drawOrder] positions a grouped part's stacking slot (Cubism `CPartForm.drawOrder`); the
  * remaining channels are the layer composite's keyformed state ([opacity], [multiplyColor],
  * [screenColor] - CMO3 `CPartForm.opacity`/`multiplyColor`/`screenColor`, MOC3 §5.6 section 161 +
@@ -117,7 +117,7 @@ class PartForm(
 )
 
 /**
- * A warp-deformer keyform: absolute FFD control-point positions (interleaved x, y) plus cascading
+ * A warp-deformer keyform holding absolute FFD control-point positions (interleaved x, y) plus cascading
  * render channels.  Warp sources carry no separate rest lattice, so forms are stored absolute.
  *
  * [opacity], [multiplyColor], and [screenColor] cascade down the deformer chain onto every
@@ -132,7 +132,7 @@ class WarpForm(
 )
 
 /**
- * A rotation-deformer keyform: the absolute pivot transform captured at this grid cell, plus the
+ * A rotation-deformer keyform holding the absolute pivot transform captured at this grid cell, plus the
  * same cascading render channels a [WarpForm] carries.
  */
 class RotationForm(

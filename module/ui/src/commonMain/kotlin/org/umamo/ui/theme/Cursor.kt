@@ -1025,7 +1025,7 @@ data class CursorStroke(
 )
 
 /**
- * One drawn element of a cursor: a vector path that may be filled, outlined, or both.  The classic
+ * One drawn element of a cursor, a vector path that may be filled, outlined, or both.  The classic
  * cursor silhouette is a single path filled white and then stroked black, which is why fill and stroke
  * are independent and optional on the same path instead of being split across two layers.
  *

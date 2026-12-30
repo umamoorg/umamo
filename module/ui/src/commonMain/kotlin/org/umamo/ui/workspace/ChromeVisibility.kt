@@ -20,7 +20,7 @@ class ChromeVisibility {
 	var choice: Boolean? by mutableStateOf(null)
 
 	/**
-	 * Whether the chrome shows: the area's choice, else [default].
+	 * Whether the chrome shows, using the area's choice or falling back to [default].
 	 *
 	 * @param Boolean default The application's default for areas with no choice of their own.
 	 * @return Boolean True when the chrome shows.

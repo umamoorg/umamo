@@ -29,7 +29,7 @@ import org.umamo.ui.workspace.spaces.SnapDropdown
 import org.umamo.ui.workspace.spaces.SnapMenuKind
 
 /**
- * UV editor area-header controls: texture selector, layer picker, and shared edit controls.
+ * Adds the texture selector, layer picker, and shared edit controls to the UV editor area header.
  *
  * Edit-mode controls drive the shared session selection, while the texture selector, proportional
  * size, and overlays read and write the area's own [UvEditorViewState].

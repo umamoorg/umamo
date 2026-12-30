@@ -42,7 +42,7 @@ import kotlin.test.assertSame
 import kotlin.test.assertTrue
 
 /**
- * Verifies Add Warp Deformer: bounds with margin, common ancestor placement, naming, wrapping
+ * Verifies Add Warp Deformer across bounds with margin, common ancestor placement, naming, wrapping
  * drawables, deformers, and parts in place, parent-density sizing under keyed warps, undo and strip
  * rerun, target-dependent bilinear option, and Object-mode-only gating.
  */

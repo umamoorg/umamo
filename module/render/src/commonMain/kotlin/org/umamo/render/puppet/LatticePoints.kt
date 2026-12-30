@@ -3,7 +3,7 @@ package org.umamo.render.puppet
 import org.umamo.render.eval.WarpWorld
 import org.umamo.runtime.model.WarpLatticeLayout
 
-/** The dots a slim outline draws: its four corners, which the layout lists first. */
+/** The dot count for a slim outline, covering its four corners (listed first by the layout). */
 private const val OUTLINE_DOT_COUNT = 4
 
 /** The four sides between a slim outline's dotted corners, which its points list first and around the ring. */
@@ -33,13 +33,13 @@ class LatticePoints(
 		floatArrayOf(sumX / layout.pointCount, sumZ / layout.pointCount)
 	}
 
-	/** The whole grid as drawn: every control point dotted, every grid line. */
+	/** The whole grid as drawn, with every control point dotted and every grid line included. */
 	val full: DeformerShape by lazy(LazyThreadSafetyMode.PUBLICATION) {
 		DeformerShape(world, layout.edgeEndpoints, layout.pointCount, dotSpacing = pointSpacing(world, layout.edgeEndpoints, layout.pointCount))
 	}
 
 	/**
-	 * The slim outline as drawn: the border points gathered out of [world] in the layout's outline order
+	 * The slim outline as drawn, made of the border points gathered out of [world] in the layout's outline order
 	 * ([WarpLatticeLayout.outlinePointIndices]), the four corners first and dotted alone, and the border ring's edges.
 	 */
 	val outline: DeformerShape by lazy(LazyThreadSafetyMode.PUBLICATION) {
@@ -67,7 +67,7 @@ class LatticePoints(
 }
 
 /**
- * A warp's lattice from its baked world: the world control points ([WarpWorld.worldControlPoints]) over the layout
+ * Builds a warp's lattice from its baked world using the world control points ([WarpWorld.worldControlPoints]) over the layout
  * its size gives.  [earlier] is handed back when its points did not move, and its layout is kept when the size did
  * not change.
  *

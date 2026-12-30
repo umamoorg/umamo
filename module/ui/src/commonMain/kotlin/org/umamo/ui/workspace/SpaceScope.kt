@@ -48,13 +48,13 @@ sealed interface SpaceScope {
 		/** The kinds behind [WorkSurfaces], held once so every set built on the work surfaces follows it. */
 		private val workSurfaceKinds = setOf(SpaceKind.Viewport2D, SpaceKind.UvEditor)
 
-		/** The 2D viewport alone: world space. */
+		/** The 2D viewport alone (world space). */
 		val Viewport2D: SpaceScope = Only(setOf(SpaceKind.Viewport2D))
 
-		/** The UV editor alone: a page or source layer's texture coordinates. */
+		/** The UV editor alone (a page or source layer's texture coordinates). */
 		val UvEditor: SpaceScope = Only(setOf(SpaceKind.UvEditor))
 
-		/** The 2D viewport and UV editor: the camera-bearing work surfaces. */
+		/** The 2D viewport and UV editor (the camera-bearing work surfaces). */
 		val WorkSurfaces: SpaceScope = Only(workSurfaceKinds)
 
 		/** The work surfaces plus the keyform sheet (for commands like Frame All and Box Select). */

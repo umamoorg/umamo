@@ -12,7 +12,7 @@ import kotlinx.serialization.json.booleanOrNull
 import kotlinx.serialization.json.intOrNull
 
 /*
- * The manifest's JSON: parsing it with every rule docs/format/UMA.md §3 sets, and emitting it back over the
+ * Parses the manifest's JSON with every rule docs/format/UMA.md §3 sets, and emits it back over the
  * tree it was read from, so keys this writer does not own stay where they were.
  */
 

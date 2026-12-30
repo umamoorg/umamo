@@ -4,7 +4,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 
 /**
- * Verifies accelerator-hint formatting: key-token to glyph mapping, modifier ordering, and the
+ * Verifies accelerator-hint formatting, including key-token to glyph mapping, modifier ordering, and the
  * "+"-joined assembly.  The pure overload that takes an explicit primary-modifier label is tested
  * (rather than the platform one) so the assertions are host-independent.
  */

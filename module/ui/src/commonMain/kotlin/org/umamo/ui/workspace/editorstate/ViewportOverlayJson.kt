@@ -59,7 +59,7 @@ internal fun ViewportOverlayState.overlaysJsonOrNull(): JsonElement {
 }
 
 /**
- * One setting as its member value: a flag, an opacity from 0 to 1, or a Zero Weights choice by name, and a JSON null
+ * Encodes one setting as its JSON member value (a flag, an opacity from 0 to 1, or a Zero Weights choice by name), or a JSON null
  * where the setting sits at its default.
  *
  * @param OverlaySetting<*> setting The setting.

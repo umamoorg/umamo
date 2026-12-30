@@ -7,7 +7,7 @@ package org.umamo.geometry.mesh
  * Positions are Float because that is what a drawable mesh stores; a producer that triangulated its
  * Float-rounded coordinates hands over triangles whose orientation holds exactly as stored.
  *
- * A plain class: it holds arrays.
+ * A plain class because it holds arrays.
  *
  * @property FloatArray positions   The vertices, x0, y0, x1, y1, ...
  * @property IntArray   triangles   Three vertex indices per triangle.

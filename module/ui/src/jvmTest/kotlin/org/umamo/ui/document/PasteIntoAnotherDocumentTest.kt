@@ -290,7 +290,7 @@ class PasteIntoAnotherDocumentTest {
 			}
 		}
 
-	/** A CMO3 whose art was never packed: each drawable's texture coordinates address its own layer. */
+	/** Builds a CMO3 whose art was never packed, so each drawable's texture coordinates address its own layer. */
 	private suspend fun neverPacked(): PuppetDocument =
 		coroutineScope {
 			var opened: PuppetDocument? = null

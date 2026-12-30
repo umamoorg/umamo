@@ -116,7 +116,7 @@ class UmaEditorEntryTest {
 		assertEquals(setOf("dopesheet", "outliner"), area.keys, "the foreign block stays beside the one this writer set")
 	}
 
-	/** A null for an area removes it: how a stale layout's ids leave the file (UMA §7.5). */
+	/** A null for an area removes it, which is how a stale layout's ids leave the file (UMA §7.5). */
 	@Test
 	fun aNullAreaLeavesTheFile() {
 		val document = sampleDocument().withEditorState(outlinerPatch("area-stale", listOf("part:1")))

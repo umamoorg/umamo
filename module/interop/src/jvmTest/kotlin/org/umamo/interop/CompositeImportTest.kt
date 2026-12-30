@@ -91,12 +91,12 @@ class CompositeImportTest {
 				?: skipTest("ModelWithOffscreenClippingIDReverseMask.cmo3 not present; skipping")
 		val puppet = importCmo3(file)
 		val drawableIds = puppet.drawables.mapTo(HashSet()) { it.id }
-		// The authored clip: an offscreen part with Reverse mask on and one drawable as Clipping ID.
+		// The authored clip is an offscreen part with Reverse mask on and one drawable as Clipping ID.
 		val clipped = assertNotNull(puppet.parts.mapNotNull { it.activeComposite }.find { it.maskedBy.isNotEmpty() }, "clipped offscreen part")
 		assertTrue(clipped.invertMask, "reverse mask on")
 		assertEquals(1, clipped.maskedBy.size, "one clip source")
 		assertTrue(clipped.maskedBy.all { it in drawableIds }, "clip sources resolve to drawables")
-		// The fields-survive-uncheck evidence: latent composition values on a NON-offscreen part must
+		// Latent composition values on a NON-offscreen part must
 		// not materialize an Isolated group mode.
 		assertTrue(puppet.parts.any { it.activeComposite == null }, "non-offscreen parts stay non-isolated")
 		// Latent composition values are captured even on non-isolated parts, while activeComposite stays null.
@@ -112,11 +112,11 @@ class CompositeImportTest {
 			probeFiles()["ModelWithOffscreenPartClipping.cmo3"]
 				?: skipTest("ModelWithOffscreenPartClipping.cmo3 not present; skipping")
 		val puppet = importCmo3(file)
-		// The authored drawable: color blend Screen, alpha blend Out, Culling on.
+		// The authored drawable has color blend Screen, alpha blend Out, and Culling on.
 		val screenDrawable = assertNotNull(puppet.drawables.find { it.blendMode == BlendMode.Screen }, "Screen drawable")
 		assertEquals(AlphaBlendMode.Out, screenDrawable.alphaBlendMode, "Out alpha blend")
 		assertTrue(puppet.drawables.any { it.culling }, "a drawable has culling on")
-		// The part-as-clip-source expansion: the offscreen part's clip list resolves to the OTHER
+		// The offscreen part's clip list resolves to the OTHER
 		// part's constituent drawables (never a part id).
 		val drawableIds = puppet.drawables.mapTo(HashSet()) { it.id }
 		val clipped = assertNotNull(puppet.parts.mapNotNull { it.activeComposite }.find { it.maskedBy.isNotEmpty() }, "clipped offscreen part")
@@ -165,7 +165,7 @@ class CompositeImportTest {
 		// Model A's 24 offscreen parts (== the moc's CountInfo[35]); the organic cross-check that the
 		// owner-part join holds beyond the authored extraction family.
 		assertEquals(24, puppet.parts.count { it.activeComposite != null }, "isolated part count")
-		// The keyformed-opacity evidence: at least one offscreen part carries a grid whose opacity
+		// At least one offscreen part carries a grid whose opacity
 		// varies across cells (the ParamHologram crossfade).
 		val hasKeyformedOpacity =
 			puppet.parts.any { part ->

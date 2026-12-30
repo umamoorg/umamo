@@ -43,7 +43,7 @@ internal interface WebpTransform {
 	fun applyInverse(raster: WebpRaster)
 }
 
-/** Inverse subtract-green: add the green sample back to red and blue. */
+/** Inverts subtract-green by adding the green sample back to red and blue. */
 internal class SubtractGreenTransform : WebpTransform {
 	override fun applyInverse(raster: WebpRaster) {
 		val rgba = ByteArray(4)
@@ -59,7 +59,7 @@ internal class SubtractGreenTransform : WebpTransform {
 	}
 }
 
-/** Inverse color-indexing: expand each packed palette index back to its RGBA color. */
+/** Inverts color-indexing by expanding each packed palette index back to its RGBA color. */
 internal class ColorIndexingTransform(private val colorTable: ByteArray, private val bits: Int) : WebpTransform {
 	override fun applyInverse(raster: WebpRaster) {
 		val rgba = ByteArray(4)
@@ -81,7 +81,7 @@ internal class ColorIndexingTransform(private val colorTable: ByteArray, private
 	}
 }
 
-/** Inverse cross-color transform: add the per-block color deltas back to red and blue. */
+/** Inverts the cross-color transform by adding the per-block color deltas back to red and blue. */
 internal class ColorTransform(private val data: WebpRaster, private val bits: Int) : WebpTransform {
 	override fun applyInverse(raster: WebpRaster) {
 		val transformPixel = ByteArray(4)
@@ -117,7 +117,7 @@ internal class ColorTransform(private val data: WebpRaster, private val bits: In
  */
 private fun colorTransformDelta(transform: Byte, channel: Byte): Int = (transform.toInt() * channel.toInt()) shr 5
 
-/** Inverse spatial predictor transform: add each pixel's predicted value back. */
+/** Inverts the spatial predictor transform by adding each pixel's predicted value back. */
 internal class PredictorTransform(private val data: WebpRaster, private val bits: Int) : WebpTransform {
 	override fun applyInverse(raster: WebpRaster) {
 		val width = raster.width
@@ -289,7 +289,7 @@ private fun average2(first: ByteArray, second: ByteArray) {
 }
 
 /**
- * The Select predictor: returns whichever of the left/top pixels is closer (Manhattan) to the
+ * Returns whichever of the left/top pixels is closer (Manhattan) to the
  * gradient estimate left + top - topLeft.
  *
  * @param ByteArray left    The left pixel.

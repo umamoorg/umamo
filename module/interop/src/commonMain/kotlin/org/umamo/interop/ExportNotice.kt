@@ -113,7 +113,7 @@ enum class ExportFormat {
 }
 
 /**
- * The advisory outcome of one export: what the written file does not carry.
+ * The advisory outcome of one export, recording what the written file does not carry.
  *
  * CMO3 and MOC3 both report through this one type, so the UI handles notices once; [format] keeps the
  * report attributable, since no notice names the file family it is about.

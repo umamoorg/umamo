@@ -69,7 +69,7 @@ internal class TrackLaneDragFeedback {
 }
 
 /**
- * The lane's hover loop: reports the live hit under the pointer, or null on exit, and consumes nothing.
+ * Reports the live hit under the pointer, or null on exit, and consumes nothing.
  *
  * The hit is reported as the pointer MOVES, not merely on enter, because where along the lane the pointer
  * sits is the whole point: an owner's command aimed at a lane means "here", and a row-level hover could
@@ -112,7 +112,7 @@ internal suspend fun PointerInputScope.trackLaneHoverLoop(
 }
 
 /**
- * The lane's tap / scrub / drag loop: one gesture at a time, resolved from the raw pointer stream into a
+ * Resolves one tap, scrub, or drag gesture at a time from the raw pointer stream into a
  * click on a mark, a drag of a mark, or a scrub of empty track, with the owner told at the press, on every
  * move past the slop, and at the release.  A lane with no mark-drag release handler never drags a mark: the press
  * stays a click, rather than drawing a drag at the pointer that can land nowhere and snaps back.

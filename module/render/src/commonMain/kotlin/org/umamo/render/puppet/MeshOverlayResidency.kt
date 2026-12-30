@@ -158,7 +158,7 @@ internal fun overlayDrawEntry(mesh: MeshOverlayMesh, buffers: OverlayMeshBuffers
 private fun flagIsBackAt(flags: ByteArray, index: Int?): Boolean = index != null && index in flags.indices && overlayFlagIsBack(flags[index])
 
 /**
- * The flag array the device gets: the value's own, or all-idle zeros of the domain's count when the value
+ * Returns the value's flag array, or all-idle zeros of the domain's count when the value
  * carries none (the object wireframe, the islands), so the device always sees exact sizes.
  *
  * @param ByteArray flags The value's flags, possibly empty.
@@ -260,7 +260,7 @@ private fun RenderDevice.uploadWeights(mesh: MeshOverlayMesh, faceCorners: IntAr
 }
 
 /**
- * An overlay's position store that only grows: sized to the largest overlay it has held, replaced when a larger one
+ * An overlay's position store that only grows, sized to the largest overlay it has held, replaced when a larger one
  * arrives and kept for a smaller one, and freed by [dispose].  The one store policy every overlay residency keeps.
  *
  * @param RenderDevice device The backend the store lives on.
@@ -331,7 +331,7 @@ internal class MeshOverlayResidency(
 	val store: DeformedPositionStore? get() = positionStore.store
 
 	/**
-	 * Whether the store is behind the positions: set by a pose, by a model push of either kind, and by an
+	 * Whether the store is behind the positions; set by a pose, by a model push of either kind, and by an
 	 * apply that moved or added a placement; cleared by the capture, which follows the CPU's fill.
 	 */
 	var storeStale: Boolean = true

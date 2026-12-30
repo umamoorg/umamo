@@ -64,7 +64,7 @@ internal fun handleUvSnapRequest(
 		}
 
 		UvSnapKind.CursorToSelected -> {
-			// Nothing selected on the shown surface: no median to move the cursor to (a silent no-op).
+			// Nothing selected on the shown surface, so there is no median to move the cursor to (a silent no-op).
 			if (median == null) {
 				return
 			}
@@ -100,7 +100,7 @@ internal fun handleUvSnapRequest(
 							MeshTransforms.collapseVertices(display, covered, cursorDisplayX, cursorDisplayY)
 						}
 
-						// A rigid translate: the covered median lands on the cursor, offsets kept.
+						// Rigid translate so the covered median lands on the cursor with offsets kept.
 						UvSnapKind.SelectionToCursorOffset -> {
 							MeshTransforms.translateVertices(display, covered, cursorDisplayX - medianX, cursorDisplayY - medianY)
 						}

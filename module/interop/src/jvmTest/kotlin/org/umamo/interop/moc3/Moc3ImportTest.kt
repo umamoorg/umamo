@@ -261,10 +261,10 @@ class Moc3ImportTest {
 	}
 
 	/**
-	 * Corpus gate for the blend mapping: every blend-shape corpus moc3 imports its records into
-	 * per-object BlendShapeBindings whose shape matches the CMO3 twin's ingest (the same
-	 * goldens as Cmo3ImportTest.blendShapeBindingsAcrossCorpus, with Model C's single PART-owned
-	 * record excluded on both sides).  Driven by -Dmoc3.samples (defaulted by the build).
+	 * Verifies that every blend-shape corpus moc3 imports its records into per-object
+	 * BlendShapeBindings whose shape matches the CMO3 twin's ingest (the same goldens as
+	 * Cmo3ImportTest.blendShapeBindingsAcrossCorpus, with Model C's single PART-owned record
+	 * excluded on both sides).  Driven by -Dmoc3.samples (defaulted by the build).
 	 */
 	@Test
 	fun blendShapeBindingsAcrossCorpus() {

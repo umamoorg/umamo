@@ -15,7 +15,7 @@ import kotlin.test.assertNull
 import kotlin.test.assertSame
 
 /**
- * Pins a release resolved whole: from the row the pointer was over and how far down it, to the move the
+ * Pins resolving a release as a whole, from the row the pointer was over and how far down it, to the move the
  * document takes and the group that opens for it.
  */
 class ParameterDropResolutionTest {

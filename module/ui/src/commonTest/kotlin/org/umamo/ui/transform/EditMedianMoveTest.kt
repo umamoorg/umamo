@@ -26,7 +26,7 @@ import kotlin.test.assertTrue
 private const val STRIP_AREA = "area-1"
 
 /**
- * Verifies typed Vertex / Median moves: covered vertices move rigidly as one adjustable Grab step
+ * Verifies that typed Vertex / Median moves shift covered vertices rigidly as one adjustable Grab step
  * without altering proportional editing state.
  */
 class EditMedianMoveTest {

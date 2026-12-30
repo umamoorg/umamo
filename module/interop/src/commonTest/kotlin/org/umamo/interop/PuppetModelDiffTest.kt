@@ -216,7 +216,7 @@ class PuppetModelDiffTest {
 		assertEquals(setOf(DocumentField.PARAMETER_TREE), diff.document)
 	}
 
-	/** Part diffs: a shallow scalar (NAME), a reference list (CHILDREN), plus Created and Deleted. */
+	/** Verifies part diffs for a shallow scalar (NAME), a reference list (CHILDREN), plus Created and Deleted. */
 	@Test
 	fun partChangesAndSetDifference() {
 		val keptPart = part("PartKept")
@@ -242,7 +242,7 @@ class PuppetModelDiffTest {
 		)
 	}
 
-	/** Deformer diffs: warp lattice/geometry/statics fields, a kind swap reports only KIND, and a bone's length is its own field. */
+	/** Verifies deformer diffs for warp lattice/geometry/statics fields, a kind swap reporting only KIND, and a bone's length as its own field. */
 	@Test
 	fun deformerChangesAndKindSwap() {
 		val warp =
@@ -281,7 +281,7 @@ class PuppetModelDiffTest {
 		assertEquals(setOf(DeformerField.ENVELOPE), onlyChangedFields(enveloped.deformers), "and so is its envelope")
 	}
 
-	/** Drawable diffs: geometry grid, channel tracks, and the topology-vs-positions mesh split. */
+	/** Verifies drawable diffs for geometry grid, channel tracks, and the topology-vs-positions mesh split. */
 	@Test
 	fun drawableChangedFieldsAreExact() {
 		val gridded = drawable("d1").copy(geometryGrid = deltaGrid(1f), channelGrids = opacityTrack(0.5f))

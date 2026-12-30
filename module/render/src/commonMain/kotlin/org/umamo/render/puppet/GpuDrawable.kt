@@ -69,7 +69,7 @@ internal class GpuDrawable(
 	var boundsSkin: SkinBinding? = null,
 ) {
 	/**
-	 * The texture this drawable samples: its source artwork when set, else its atlas page.
+	 * The texture this drawable samples, preferring its source artwork when set and falling back to its atlas page.
 	 *
 	 * @return GpuTexture? The texture to bind, or null when the drawable has neither.
 	 */

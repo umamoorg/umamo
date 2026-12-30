@@ -33,7 +33,7 @@ import org.umamo.ui.viewport.gizmo.GizmoMeshGeometry
  * bone's head and tail ([EditBoneGeometry]) at rest.
  */
 internal sealed interface EditOwnerGeometry {
-	/** The owner: the drawable, the warp, or the bone. */
+	/** The owning drawable, warp, or bone. */
 	val owner: ElementOwner
 
 	/** Its world capture, which a transform of it moves and inverts. */
@@ -61,7 +61,7 @@ internal sealed interface EditOwnerGeometry {
 
 /** How an area's picks treat the elements of a lattice that face away from the viewer, as its overlays draw them. */
 internal enum class BackFacingPick {
-	/** As any other element: the area draws them as the rest. */
+	/** Treated as any other element, so the area draws them like the rest. */
 	Plain,
 
 	/** Passed over for any other element within reach: the area dims them. */
@@ -113,7 +113,7 @@ internal class EditMeshGeometry(
 }
 
 /**
- * One session lattice's geometry at its stage: the warp's lattice as that pose draws it, with its points, grid lines,
+ * One session lattice's geometry at its stage, holding the warp's lattice as that pose draws it with its points, grid lines,
  * and cells.
  *
  * @property LatticeWorldGeometry worldGeometry The lattice's capture.
@@ -156,7 +156,7 @@ internal class EditLatticeGeometry(
 }
 
 /**
- * One session bone's geometry at its stage: its head and its tail as that pose draws them, with the edge between
+ * One session bone's geometry at its stage, holding its head and tail as that pose draws them with the edge between
  * them.
  *
  * @property BoneWorldGeometry worldGeometry The bone's capture.

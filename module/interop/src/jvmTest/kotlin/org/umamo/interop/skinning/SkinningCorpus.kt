@@ -34,7 +34,7 @@ class SkinningCorpusFile(val name: String, val survey: SkinningSurvey, val puppe
 class SkinningMocFile(val name: String, val puppet: PuppetModel)
 
 /**
- * The shared corpus: every `cmo3.probe` file surveyed, and every MOC3 under `moc3.samples` that holds glue.
+ * Holds every surveyed `cmo3.probe` file and every MOC3 under `moc3.samples` that holds glue.
  */
 object SkinningCorpus {
 	/** Every readable CMO3 the `cmo3.probe` property lists, sorted by name. */

@@ -51,7 +51,7 @@ class DeformerDrawnAtTest {
 		)
 
 	/**
-	 * A rig keyed on one parameter from -1 to 1: a warp and a bone inside it keyed across the range, a bone keyed
+	 * Rig keyed on one parameter from -1 to 1, containing a warp and a bone inside it keyed across the range, a bone keyed
 	 * only from 0.5 up with a warp inside it, a bone with no keys, and two bones parented to each other.
 	 */
 	private val model =

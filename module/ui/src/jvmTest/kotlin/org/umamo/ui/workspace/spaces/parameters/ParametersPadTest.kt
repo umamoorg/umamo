@@ -158,7 +158,7 @@ class ParametersPadTest {
 		}
 
 	private companion object {
-		/** How far beside a key a pointer ends: inside the 6 dp snap reach on either axis of the pad. */
+		/** Offset beside a key where a pointer ends, inside the 6 dp snap reach on either axis of the pad. */
 		val NUDGE = 3.dp
 
 		/**

@@ -20,7 +20,7 @@ private val SIDE_WORDS = listOf("right" to Side.Right, "left" to Side.Left)
 private const val LEFT_CHARACTER = '左'
 private const val RIGHT_CHARACTER = '右'
 
-/** A side of the character: its own left or its own right. */
+/** A side of the character, either its own left or its own right. */
 enum class Side {
 	Left,
 	Right,

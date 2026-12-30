@@ -58,7 +58,7 @@ private data object SharesPointerWithSiblingsElement : ModifierNodeElement<Share
 	override fun create(): SharesPointerWithSiblingsNode = SharesPointerWithSiblingsNode()
 
 	/**
-	 * Nothing to update: the node has no state.
+	 * Nothing to update because the node has no state.
 	 *
 	 * @param SharesPointerWithSiblingsNode node The node in place.
 	 */
@@ -72,7 +72,7 @@ private class SharesPointerWithSiblingsNode :
 	Modifier.Node(),
 	PointerInputModifierNode {
 	/**
-	 * Ignores the event: this node only steers the hit test.
+	 * Ignores the event because this node only steers the hit test.
 	 *
 	 * @param PointerEvent     pointerEvent The event.
 	 * @param PointerEventPass pass         The dispatch pass.
@@ -81,7 +81,7 @@ private class SharesPointerWithSiblingsNode :
 	override fun onPointerEvent(pointerEvent: PointerEvent, pass: PointerEventPass, bounds: IntSize) {}
 
 	/**
-	 * Nothing to cancel: this node holds no gesture.
+	 * Nothing to cancel because this node holds no gesture.
 	 */
 	override fun onCancelPointerInput() {}
 

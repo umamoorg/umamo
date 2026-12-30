@@ -94,7 +94,7 @@ public data class RefinementStatistics(
 /**
  * A refined triangulation.
  *
- * A plain class: it holds arrays.
+ * A plain class because it holds arrays.
  *
  * @property DoubleArray          points          The input points, then every added point (each a Float value), x0, y0, x1, y1, ...
  * @property Int                  inputPointCount How many of [points] were the input.
@@ -131,7 +131,7 @@ internal enum class SteinerPointKind {
 	/** The off-center on the short edge's bisector, or the circumcenter when it is nearer. */
 	OffCenter,
 
-	/** Always the circumcenter: plain Ruppert refinement, kept as the comparison arm. */
+	/** Always uses the circumcenter (plain Ruppert refinement, kept as the comparison arm). */
 	Circumcenter,
 }
 

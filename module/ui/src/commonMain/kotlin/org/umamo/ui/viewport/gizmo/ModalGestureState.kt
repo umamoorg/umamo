@@ -21,7 +21,7 @@ internal class ModalGestureState<TCapture, TPreview> {
 	var capture by mutableStateOf<TCapture?>(null)
 
 	/**
-	 * The live preview the drive last published: the new rest shape (or UVs) per drawable, or null before the
+	 * The live preview the drive last published, holding the new rest shape (or UVs) per drawable, or null before the
 	 * first publish.  A drive computes off the UI thread (ModalDriveWorker), so this trails [lastPointer] by
 	 * up to one compute; a confirm settles it first.
 	 */
@@ -38,7 +38,7 @@ internal class ModalGestureState<TCapture, TPreview> {
 	var lastParameters: TransformGestureParameters? = null
 
 	/**
-	 * Which gesture this is: bumped as a gesture begins and as it ends, so a drive result computed for an
+	 * The current gesture counter, bumped as a gesture begins and as it ends, so a drive result computed for an
 	 * earlier gesture, or one that landed after this one ended, is never published (ModalDriveWorker).
 	 * Plain state, UI thread only.
 	 */
@@ -55,7 +55,7 @@ internal class ModalGestureState<TCapture, TPreview> {
 	val modalController = ModalTransformController(cursorWrap)
 
 	/**
-	 * Latches a fresh capture: starts a new gesture epoch, records the capture, sets the gesture origin, clears
+	 * Latches a fresh capture by starting a new gesture epoch, recording the capture, setting the gesture origin, clearing
 	 * any stale preview, and resets the cursor wrap.
 	 *
 	 * @param TCapture fresh   The capture frozen at latch.

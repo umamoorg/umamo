@@ -46,7 +46,7 @@ class SkinStructureEditsTest {
 	private val boneP = DeformerId("P")
 	private val mesh = DrawableMesh.withLocalEqualToCanvas(floatArrayOf(0f, 0f, 2f, 0f, 0f, 2f), FloatArray(6), intArrayOf(0, 1, 2))
 
-	/** Bone B's offsets: zero on the first key, non-zero on the second. */
+	/** Bone B's offsets, zero on the first key and non-zero on the second. */
 	private val movedDeltas = floatArrayOf(7f, 0f, 9f, 0f)
 
 	/**

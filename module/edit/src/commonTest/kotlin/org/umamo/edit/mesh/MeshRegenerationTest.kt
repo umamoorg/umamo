@@ -89,7 +89,7 @@ class MeshRegenerationTest {
 
 	@Test
 	fun affineMapsAreExactInsideAndOutside() {
-		// The grid plus a sliver along its top edge: a vertex 0.05 px above the edge's middle.
+		// The grid plus a sliver along its top edge, with a vertex 0.05 px above the edge's middle.
 		val artPoints = gridPoints + floatArrayOf(32f, -0.05f)
 		val indices = intArrayOf(0, 1, 4, 0, 4, 3, 1, 2, 5, 1, 5, 4, 3, 4, 7, 3, 7, 6, 4, 5, 8, 4, 8, 7, 0, 9, 1, 9, 2, 1)
 		val model = affineModel(artPoints, indices)
@@ -237,7 +237,7 @@ class MeshRegenerationTest {
 
 	@Test
 	fun aSliverOldMeshRefusesOnlyWhenItMustExtrapolate() {
-		// One triangle half a pixel tall: there is no direction across it to extrapolate along.
+		// With one triangle half a pixel tall, there is no direction across it to extrapolate along.
 		val atlas = RegenerationFixtures.unplacedAtlas()
 		val model = singleDrawableModel(RegenerationFixtures.meshOver(atlas, floatArrayOf(0f, 0f, 64f, 0f, 32f, 0.5f), intArrayOf(0, 1, 2)))
 		val input = RegenerationFixtures.readyInput(model)

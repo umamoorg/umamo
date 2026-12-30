@@ -9,7 +9,7 @@ import kotlin.test.Test
 import kotlin.test.assertTrue
 
 /**
- * Lowering validation: synthesizing a decoded [MocDocument]'s sections - structural, value tables,
+ * Validates that synthesizing a decoded [MocDocument]'s sections - structural, value tables,
  * auxiliary, keyform grid, blend shapes, runtime slots, and derived indexes - reproduces the original
  * section bytes exactly (decode → lower → byte-compare).  This proves the object→bytes direction for
  * those sections without the runtime.  The offscreen per-part alias is the one exception, skipped

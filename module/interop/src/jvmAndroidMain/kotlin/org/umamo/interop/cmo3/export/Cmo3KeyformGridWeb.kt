@@ -24,7 +24,7 @@ import java.util.Collections
 import java.util.IdentityHashMap
 
 /**
- * The grid web of a keyed owner: the forms its current grid holds, the grid source a rebuilt bundle is
+ * Holds a keyed owner's current grid forms, the grid source a rebuilt bundle is
  * written as (KeyformGridSource / KeyformBindingSource / KeyformOnGrid / KeyOnParameter), and the
  * owner's forms pool.  Surviving bindings and cells are mutated in place, so an untouched grid
  * re-emits as it was read.

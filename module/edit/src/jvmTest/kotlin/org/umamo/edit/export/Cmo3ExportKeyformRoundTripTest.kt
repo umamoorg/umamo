@@ -346,7 +346,7 @@ class Cmo3ExportKeyformRoundTripTest {
 				editedId = drawable.id
 				val grid = drawable.geometryGrid!!
 				val axis = grid.axes.first()
-				// A middle key: removal keeps the span.
+				// Removing a middle key keeps the span.
 				removedCells = grid.cells.count { cell -> cell.coordinate[0] == 1 }
 				val removed = grid.withKeyRemoved(axis.parameterId, keyIndex = 1)
 				puppet.copy(

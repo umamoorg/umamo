@@ -19,7 +19,7 @@ import kotlin.test.Test
 /** The output prefix every row carries, so the rows grep out of a verbose test log. */
 private const val PROBE_TAG = "[glue-seam-gap]"
 
-/** The viewport the pixel rows are measured in: the perf probes' area. */
+/** The viewport width the pixel rows are measured in, matching the perf probes' area. */
 private const val VIEW_WIDTH = 1600
 
 /** The viewport height the pixel rows are measured in. */

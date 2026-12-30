@@ -38,7 +38,7 @@ import kotlin.math.roundToInt
  */
 public object Cmo3Conversion {
 	/**
-	 * The conversion outcome: the fresh model, the reconcile report, and the encoded puppet (after
+	 * The conversion outcome containing the fresh model, the reconcile report, and the encoded puppet (after
 	 * twin co-location and parameter-tree materialization).  Compare re-imports against [puppet].
 	 */
 	public class Result(

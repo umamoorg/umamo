@@ -8,7 +8,7 @@ import kotlin.math.abs
 import kotlin.math.floor
 
 /*
- * The weight tools: each reads the weights a deformer gives a mesh, works out new ones from them, and sets those
+ * Each weight tool reads the weights a deformer gives a mesh, works out new ones from them, and sets those
  * through the one weight rule (WeightTable.settle, SkinWeights.kt).
  *
  * A tool over several deformers reads all of them as the skin stands before it sets any, so their order makes no

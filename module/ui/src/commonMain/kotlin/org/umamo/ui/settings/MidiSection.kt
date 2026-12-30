@@ -207,7 +207,7 @@ private fun MidiLastReceivedRow(midiInput: MidiInputService) {
 }
 
 /**
- * A port's row label: its name, and how it stands where that is worth saying.
+ * Formats a port's row label with its name and, when relevant, its status.
  *
  * @param MidiPortStatus port The port.
  * @return String The localized label.

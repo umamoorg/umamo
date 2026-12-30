@@ -16,7 +16,7 @@ import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 /**
- * Pins reveal-on-select: a selection made elsewhere opens the row's ancestors and scrolls only as far as
+ * Pins reveal-on-select behavior so a selection made elsewhere opens the row's ancestors and scrolls only as far as
  * shows the row whole, a click inside the outliner never scrolls the list, and clearing a search reveals
  * the active row again so a row picked out of the results is not stranded behind a branch that closes.
  *

@@ -16,16 +16,16 @@ const val LATTICE_SPLIT_MAX = 10
 
 /** The parameter keys a lattice resize's rows carry. */
 object LatticeResizeParameterKeys {
-	/** The Rows row: the cell count along v a typed size asked for. */
+	/** Key for the Rows row (the cell count along v a typed size asked for). */
 	const val ROWS = "lattice.rows"
 
-	/** The Columns row: the cell count along u. */
+	/** Key for the Columns row (the cell count along u). */
 	const val COLUMNS = "lattice.columns"
 
-	/** The Row Splits row: the factor a subdivision split every row of cells by. */
+	/** Key for the Row Splits row (the factor a subdivision split every row of cells by). */
 	const val ROW_SPLITS = "lattice.rowSplits"
 
-	/** The Column Splits row: the factor along u. */
+	/** Key for the Column Splits row (the factor along u). */
 	const val COLUMN_SPLITS = "lattice.columnSplits"
 }
 

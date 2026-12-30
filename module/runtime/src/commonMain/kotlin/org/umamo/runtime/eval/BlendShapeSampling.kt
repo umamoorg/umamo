@@ -53,8 +53,8 @@ fun BlendWeightLimit.weightAt(value: Float): Float {
 }
 
 /**
- * A binding's limit multiplier at a pose: the minimum over these limit curves, each read at its own
- * constraint parameter's value, and 1 when none caps it (no limits, or only empty curves).
+ * Computes a binding's limit multiplier at a pose as the minimum over these limit curves, each read
+ * at its own constraint parameter's value, and 1 when none caps it (no limits, or only empty curves).
  *
  * @param Function paramValue The value per parameter id defining the pose.
  * @return Float The multiplier, at most 1.

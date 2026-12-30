@@ -53,7 +53,7 @@ private fun falloffIcon(falloff: ProportionalFalloff): UmamoIcon =
 internal class ProportionalConnectedRequest(val connectedOnly: Boolean)
 
 /**
- * Proportional-editing commands: enable toggle, Connected Only toggle, and falloff curve selectors.
+ * Builds the proportional-editing commands for the enable toggle, Connected Only toggle, and falloff curve selectors.
  *
  * @param EditorSession?      editorSession The open document's session, or null (every command then no-ops).
  * @param SessionAvailability availability  The shared document-scoped availability tiers.

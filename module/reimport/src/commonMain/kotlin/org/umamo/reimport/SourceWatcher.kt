@@ -19,7 +19,7 @@ interface SourceWatcher {
 	}
 
 	/**
-	 * One watch of one file: close it to stop the notifications, and wait on [awaitArmed] before
+	 * Represents one watch of one file; close it to stop notifications, and wait on [awaitArmed] before
 	 * reading the file for a baseline of your own.
 	 */
 	interface Subscription : AutoCloseable {

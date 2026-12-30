@@ -35,7 +35,7 @@ class IncludedBuildSourcesLintTest {
 	}
 
 	/**
-	 * Lints an included build: everything Kotlin under its `src`, and the Gradle scripts at its root.
+	 * Lints everything Kotlin under an included build's `src` and the Gradle scripts at its root.
 	 *
 	 * @param File buildDirectory     The included build's root directory.
 	 * @param Int  minimumSourceCount How many sources `src` holds at the least.  A wrong working directory

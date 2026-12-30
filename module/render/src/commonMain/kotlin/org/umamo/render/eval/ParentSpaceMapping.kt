@@ -429,7 +429,7 @@ private fun invertRotation(rotation: RotationWorld, targetX: Float, targetY: Flo
 }
 
 /**
- * Damped Newton inverse of the warp lattice: solves `warpApply(u, v) = target` starting from the seed
+ * Solves `warpApply(u, v) = target` with a damped Newton inverse of the warp lattice, starting from the seed
  * already in `local[coordIndex]`,`local[coordIndex+1]`, using a finite-difference Jacobian.  Writes the
  * best estimate found (by residual) back into [local]; the tolerance scales with the lattice's control
  * point extent so convergence means sub-art-pixel accuracy at any canvas size.

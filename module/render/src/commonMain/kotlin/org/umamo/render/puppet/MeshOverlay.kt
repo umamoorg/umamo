@@ -53,7 +53,7 @@ enum class MeshOverlayKind {
 	/** The Edit-mode wireframe with its per-element flags. */
 	Edit,
 
-	/** The plain object wireframe: every listed mesh's edges in the idle color, with no fills and no dots. */
+	/** The plain object wireframe, drawing every listed mesh's edges in the idle color with no fills or dots. */
 	ObjectWireframe,
 
 	/**

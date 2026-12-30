@@ -7,7 +7,7 @@ import kotlin.test.Test
 import kotlin.test.assertTrue
 
 /**
- * Tests the two placement crop affines: the trim quad on the page (through placement and display flip) and
+ * Tests the two placement crop affines, covering the trim quad on the page (through placement and display flip) and
  * the sample affine into the full tile, verifying they agree on which tile pixel each quad point shows.
  */
 class UvPlacementQuadTest {

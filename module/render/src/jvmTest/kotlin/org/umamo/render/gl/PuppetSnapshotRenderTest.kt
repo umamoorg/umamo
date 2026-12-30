@@ -105,7 +105,7 @@ class PuppetSnapshotRenderTest {
 		)
 
 	/**
-	 * The one-quad model: world x and z in [20, 80].
+	 * Builds a one-quad model with world x and z in [20, 80].
 	 *
 	 * @return PuppetModel The model.
 	 */
@@ -223,7 +223,7 @@ class PuppetSnapshotRenderTest {
 		assertEquals(listOf(0, 0, 0, 0), pixelAt(image, 100, 150), "the z axis is not drawn")
 		assertEquals(listOf(0, 0, 0, 0), pixelAt(image, 50, 100), "the x axis is not drawn")
 
-		// Premultiplied: the fallback color scaled by its 0.85 alpha, untinted although the quad is selected.
+		// Expect the fallback color premultiplied by its 0.85 alpha, untinted although the quad is selected.
 		val fallback = fallbackColorFor(quadId.raw)
 		val alpha = 0.85f
 		val expected = listOf(fallback[0] * alpha, fallback[1] * alpha, fallback[2] * alpha, alpha).map { channel -> (channel * 255f).roundToInt() }

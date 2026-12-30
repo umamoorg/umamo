@@ -19,7 +19,7 @@ import org.umamo.runtime.model.SkinBinding
 import org.umamo.runtime.model.WarpLatticeForm
 
 /*
- * A limb to bind: a sheet 12 long and 2 wide, with a vertex at every whole number, over three bones that run end to end
+ * A limb fixture built as a sheet 12 long and 2 wide, with a vertex at every whole number, over three bones that run end to end
  * along its middle.  It hangs from a head bone that lies along its own first quarter, so the head has a place to weigh
  * from when a bind chooses it.  Beside the chain are a bone far off the art, and warps for the binds that take them:
  * two under the middle bone, and one at the root with no bone above it.
@@ -130,7 +130,7 @@ fun limbOffsets(vertices: IntArray, base: Float, keys: FloatArray = floatArrayOf
 	)
 
 /**
- * Where a vertex rests under a deformer: a pair no other vertex has under it, built on [limbDeformerNumber].
+ * Returns a unique rest coordinate pair for a vertex under a deformer, built on [limbDeformerNumber].
  *
  * @param DeformerId deformerId  The deformer.
  * @param Int        vertexIndex The vertex.

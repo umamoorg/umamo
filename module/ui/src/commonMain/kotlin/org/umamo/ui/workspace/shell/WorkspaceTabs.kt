@@ -252,7 +252,7 @@ fun WorkspaceTabs(
 										return@awaitEachGesture
 									}
 
-									// Held past the window: arm the reorder, engaging once the pointer actually moves.
+									// Once held past the window, arm the reorder so it engages when the pointer actually moves.
 									var engaged = false
 
 									try {

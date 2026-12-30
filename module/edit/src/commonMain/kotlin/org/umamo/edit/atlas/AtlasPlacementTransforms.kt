@@ -17,7 +17,7 @@ import kotlin.math.hypot
 import kotlin.math.sin
 
 /*
- * Model-space math for the placement gizmo: composing a page-space gesture affine onto a tile's
+ * Model-space math for the placement gizmo that composes a page-space gesture affine onto a tile's
  * placement and resolving which tiles a selection covers.  Every affine uses the runtime's 2x3
  * row-major form (m00, m01, m02, m10, m11, m12) over page pixels, y down.
  */

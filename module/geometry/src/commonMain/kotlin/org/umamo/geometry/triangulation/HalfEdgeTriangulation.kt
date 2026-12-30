@@ -10,8 +10,8 @@ import org.umamo.geometry.predicate.incircle
 import org.umamo.geometry.predicate.orient2d
 
 /**
- * The triangulator's mutable half-edge store: three half-edges per triangle in flat arrays, Delaunator
- * style, closed over the convex hull by a symbolic ghost vertex.
+ * The triangulator's mutable half-edge store, keeping three half-edges per triangle in flat arrays,
+ * Delaunator style, closed over the convex hull by a symbolic ghost vertex.
  *
  * Triangle `t` owns half-edges `3t`, `3t + 1`, and `3t + 2`, running from [origin] of each to the
  * origin of the next.  Real triangles are positively oriented (orient2d > 0), so the interior lies to
@@ -35,7 +35,7 @@ import org.umamo.geometry.predicate.orient2d
  * @property Int         vertexCapacity The number of vertex slots, and the ghost vertex's index.
  */
 internal class HalfEdgeTriangulation(private val coordinates: DoubleArray, pointCount: Int, val vertexCapacity: Int = pointCount) {
-	/** The number of vertex slots in use: the caller's points, then every appended vertex. */
+	/** The number of vertex slots in use, counting the caller's points and every appended vertex. */
 	var pointCount: Int = pointCount
 		private set
 
@@ -487,9 +487,9 @@ internal class HalfEdgeTriangulation(private val coordinates: DoubleArray, point
 	}
 
 	/**
-	 * How a straight segment leaves a vertex: along an edge to a neighbor (the target, or a neighbor
-	 * lying exactly on the segment ahead), or through the interior of one real triangle around the
-	 * vertex.
+	 * Determines whether a straight segment leaves a vertex along an edge to a neighbor (the target,
+	 * or a neighbor lying exactly on the segment ahead), or through the interior of one real triangle
+	 * around the vertex.
 	 *
 	 * @param Int from The vertex.
 	 * @param Int to   The segment's far end; it needs coordinates, not edges.

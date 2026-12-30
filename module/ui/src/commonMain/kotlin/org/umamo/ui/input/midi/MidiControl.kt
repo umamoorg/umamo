@@ -19,7 +19,7 @@ sealed interface MidiControl {
 	val channel: Int
 
 	/**
-	 * A control change: a knob, a slider, or a button that sends its state as a controller value.
+	 * A control change, such as a knob, a slider, or a button that sends its state as a controller value.
 	 *
 	 * @property Int channel The MIDI channel, 0 to 15.
 	 * @property Int number  The controller number, 0 to 119.
@@ -27,7 +27,7 @@ sealed interface MidiControl {
 	data class ControlChange(override val channel: Int, val number: Int) : MidiControl
 
 	/**
-	 * A note: a key or a pad, held from its Note On to its Note Off.
+	 * A note, such as a key or a pad held from its Note On to its Note Off.
 	 *
 	 * @property Int channel The MIDI channel, 0 to 15.
 	 * @property Int number  The note number, 0 to 127.
@@ -35,7 +35,7 @@ sealed interface MidiControl {
 	data class Note(override val channel: Int, val number: Int) : MidiControl
 
 	/**
-	 * The pitch bend of a channel: a bend wheel, or a fader that sends its 14-bit position as a bend.
+	 * The pitch bend of a channel, such as a bend wheel or a fader that sends its 14-bit position as a bend.
 	 *
 	 * @property Int channel The MIDI channel, 0 to 15.
 	 */

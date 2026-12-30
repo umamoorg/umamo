@@ -7,7 +7,7 @@ import kotlin.math.sign
 import kotlin.math.sqrt
 
 /*
- * Depth rotation math: rotates points about world X or Z in 3D around a pivot at depth Y (positive
+ * Rotates points about world X or Z in 3D around a pivot at depth Y (positive
  * into the screen) and projects back to world (x, z), returning updated depths alongside positions.
  */
 
@@ -15,7 +15,7 @@ import kotlin.math.sqrt
 const val PIVOT_DEPTH_STEP = 5f
 
 /**
- * Points with how deep each sits: what a tool that works in 3D reads and hands back.
+ * Points paired with their depths, read and returned by tools that work in 3D.
  *
  * @property FloatArray positions Interleaved world x, z (up).
  * @property FloatArray depths    One depth per point along world Y, in world px from the art plane, positive into the
@@ -37,11 +37,11 @@ enum class RotationAxis {
 	Z,
 }
 
-/** The stable key of a rotation axis: its name in lower case (y, x, z), the one spelling the Axis row stores. */
+/** The stable key of a rotation axis, spelled in lower case (y, x, z) as the Axis row stores it. */
 val RotationAxis.choiceKey: String
 	get() = name.lowercase()
 
-/** The stable key of a depth surface: its name in lower camel case (unchanged, flat, cylinder, sphere), the one spelling the Surface row stores. */
+/** The stable key of a depth surface, spelled in lower camel case (unchanged, flat, cylinder, sphere) as the Surface row stores it. */
 val DepthSurface.choiceKey: String
 	get() = name.replaceFirstChar { first -> first.lowercaseChar() }
 

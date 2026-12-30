@@ -21,7 +21,7 @@ import kotlin.test.assertTrue
 @OptIn(ExperimentalCoroutinesApi::class)
 class ModalDriveWorkerTest {
 	/**
-	 * A worker over a recording compute: the off-thread compute waits at [gate] while one is set, so a case
+	 * A worker over a recording compute whose off-thread compute waits at [gate] while one is set, so a case
 	 * can hold a compute in flight.
 	 */
 	private class Rig {

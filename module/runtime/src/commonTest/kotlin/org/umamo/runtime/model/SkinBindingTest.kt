@@ -74,7 +74,7 @@ class SkinBindingTest {
 				),
 			)
 
-		// The premise: these three sum short of 1 as floats, so it is the tolerance that leaves the parent none.
+		// These three weights sum short of 1 as floats, so the tolerance leaves the parent with none.
 		assertTrue(weights[0] + weights[1] + weights[2] < 1f)
 		assertEquals(0f, skin.parentWeightAt(0))
 		assertTrue(!skin.parentKeepsWeight(2))

@@ -265,7 +265,7 @@ internal class MeshOverlayEncoder(
 		}
 
 		if (editing) {
-			// Face fills: every face in Face mode, only the selected ones otherwise; the active face fills
+			// Draw every face in Face mode, or only selected faces otherwise; the active face fills
 			// as selected, since the active face color belongs to its dot.
 			bind(pass, pipelines.overlayFaceFill, frame)
 			setColors(palette.faceIdle, palette.faceSelected, palette.faceSelected, opaque = false)

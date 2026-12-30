@@ -17,7 +17,7 @@ import org.umamo.ui.theme.LocalUmamoIcons
 import org.umamo.ui.theme.LocalUmamoShapes
 
 /**
- * Logs panel area-header controls: copy all entries to clipboard and export them to a file.
+ * Logs panel area-header controls to copy all entries to the clipboard and export them to a file.
  * Copy stays inline because it reads the composition-local clipboard; export dispatches `logs.export`.
  */
 internal fun OverflowRowScope.logsHeaderControls() {
