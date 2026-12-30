@@ -162,6 +162,21 @@ data class TrackWindow(
 		return TrackWindow(newStart, newStart + span)
 	}
 
+	/**
+	 * Pans this window minimally so `[from, to]` is visible, or leaves it unchanged if already visible.
+	 * When the range exceeds the window span, aligns the window start to [from].
+	 *
+	 * @param Float from Range start as a fraction of the full domain.
+	 * @param Float to   Range end as a fraction of the full domain.
+	 * @return TrackWindow Panned window of the same span.
+	 */
+	fun pannedToShow(from: Float, to: Float): TrackWindow =
+		when {
+			from < start || to - from > span -> pannedBy(from - start)
+			to > end -> pannedBy(to - end)
+			else -> this
+		}
+
 	companion object {
 		/** The whole domain - what "frame all" resets to. */
 		val Full: TrackWindow = TrackWindow()

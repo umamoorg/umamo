@@ -5,6 +5,7 @@ import org.umamo.edit.EditorMode
 import org.umamo.edit.EditorSession
 import org.umamo.edit.MeshSelection
 import org.umamo.edit.SelectableKind
+import org.umamo.edit.Selection
 import org.umamo.edit.TopologyEdit
 import org.umamo.edit.editsElements
 import org.umamo.edit.editsKeys
@@ -14,45 +15,30 @@ import org.umamo.ui.action.Command
 import org.umamo.ui.action.CommandAvailability
 import org.umamo.ui.action.CommandRegistry
 import org.umamo.ui.action.CommandTable
+import org.umamo.ui.kit.field.ScrubCancelController
 
 /*
- * The machinery every command table in this package shares: how a group gets registered, and the
- * availability tiers the document-scoped groups all query.
- *
- * A table is a plain List<Command> built by a function that closes over the state its handlers need,
- * through commandTable, which names the table its commands belong to.  The shell registers each through
- * registerAll inside a DisposableEffect keyed on exactly that state, so a document swap or a renderer
- * change re-registers the groups whose handlers went stale and leaves the rest alone.
+ * Shared registration helpers and availability tiers for command tables in this package.
+ * The shell registers each table through registerAll inside a DisposableEffect keyed on the
+ * state its handlers capture.
  */
 
 /**
- * Builds a command table: [commands] in the order given, each placed in [table].
+ * Assigns [table] to each command in [commands], preserving order.
  *
- * The table is the one thing a command cannot say of itself, since a Command is built before it is handed here.
- * The family or section a command is shown in is its own to name and is left as it is: a family draws its members
- * from whichever tables hold them.
- *
- * @param CommandTable table    The table the calling function builds.
- * @param Command      commands The table's commands, in registration order.
- * @return List<Command> The commands, each within [table].
+ * @param CommandTable table    Target command table.
+ * @param Command      commands Commands in registration order.
+ * @return List<Command> The tagged commands.
  */
 internal fun commandTable(table: CommandTable, vararg commands: Command): List<Command> = commands.map { command -> command.copy(table = table) }
 
 /**
- * Registers every command in [commands] and returns the matching cleanup, so a DisposableEffect's
- * onDispose can never fall out of sync with what was registered.
+ * Registers [commands] and returns a cleanup callback that unregisters the exact same ids.
  *
- * The hand-mirrored unregister list this replaced rotted the moment a command was added to one list and
- * not the other, which fails silently: the command simply outlives its handler's state.
- *
- * @param List<Command> commands The commands to register.
- * @return Function The cleanup unregistering exactly those commands.
- * @warning Registration is insertion-ordered and re-registering MOVES a group to the tail.  Two things
- *   read that order verbatim: the command palette, for a blank query, and the status bar, which lists
- *   each tier's hints in it and cuts the list at STATUS_HINT_LIMIT - so the order also decides WHICH
- *   hint falls off.  Harmless today because no group's effect key flips while a document stays open;
- *   adding an independently-flipping key to one of those effects would make the palette reorder itself,
- *   and the status bar swap its last suggestion, at runtime.
+ * @param List<Command> commands Commands to register.
+ * @return Function Cleanup unregistering those commands.
+ * @warning Registration is insertion-ordered and re-registering moves a group to the tail.
+ *   Both the blank-query command palette and the status bar's truncated hint list follow that order.
  */
 internal fun CommandRegistry.registerAll(commands: List<Command>): () -> Unit {
 	commands.forEach { command -> register(command) }
@@ -61,91 +47,94 @@ internal fun CommandRegistry.registerAll(commands: List<Command>): () -> Unit {
 }
 
 /**
- * The availability tiers the document-scoped command groups share.
+ * Returns true when a modal transform, viewport gesture, or number-field scrub is active.
  *
- * One instance per registration pass, so the session groups hold the same [CommandAvailability] objects
- * rather than copies apiece.  Each lambda reads live session state at query time, so the palette's filter
- * and the keymap's dispatch guard always see the current context - the tiers are computed fresh per query,
- * never sampled at registration.
+ * @param EditorSession?        session     Open document's session, or null.
+ * @param ScrubCancelController scrubCancel Holds the active scrub's cancel callback.
+ * @return Boolean True while a gesture is running.
+ */
+internal fun gestureRuns(session: EditorSession?, scrubCancel: ScrubCancelController): Boolean =
+	scrubCancel.cancel != null || session?.activeOperator != null || session?.viewportGestureActive?.value == true
+
+/**
+ * Returns the [Selection] carried by [argument] (for Outliner context menus), or the session's selection.
  *
- * @property EditorSession? session The open document's session, or null when none is open.
+ * @param Any?          argument Command invocation argument.
+ * @param EditorSession session  Open document's session.
+ * @return Selection Target selection.
+ */
+internal fun selectionFor(argument: Any?, session: EditorSession): Selection = argument as? Selection ?: session.selection.value
+
+/**
+ * Shared availability tiers for document-scoped command groups.
+ *
+ * Each lambda reads live session state when queried.
+ *
+ * @property EditorSession? session Open document's session, or null when no document is open.
  */
 internal class SessionAvailability(private val session: EditorSession?) {
-	/** Applies whenever a document is open - the tier most session commands sit in. */
+	/** Applies whenever a document is open. */
 	val hasDocument = CommandAvailability { session != null }
 
-	/** Applies while the pose can be moved, which is outside Edit mode: That shows the rig at rest and pins the pose. */
+	/** Applies while the pose can move (outside Edit mode). */
 	val poseUnpinned = CommandAvailability { session != null && !session.posePinned }
 
-	/** Applies only in Edit mode, where the rest geometry - topology, UVs - is the domain. */
+	/** Applies only in Edit mode. */
 	val inEditMode = CommandAvailability { session?.mode?.value == EditorMode.Edit }
 
-	/**
-	 * Applies in the modes that edit elements (Edit and Pose), whatever the session holds there: what switches the
-	 * item being edited reads, since it acts while whole bones are posed too.
-	 */
+	/** Applies in Edit and Pose modes, including whole-bone posing. */
 	val inElementMode = CommandAvailability { session?.mode?.value?.editsElements == true }
 
-	/**
-	 * Applies while elements are what is selected: Edit mode, and Pose mode over a lattice, where the session's
-	 * vertices or lattice points are the domain.  Not while whole bones are posed, which holds no elements.
-	 */
+	/** Applies in Edit mode and lattice Pose mode, where elements are selected. */
 	val editingElements = CommandAvailability { session?.let { live -> live.mode.value.editsElements && !live.selectsObjects } == true }
 
-	/**
-	 * Applies while the selected elements are a mesh's or a lattice's: the ones that come as points, lines, and
-	 * faces, and that a proportional halo can reach.  Not over bones, which are two points each.
-	 */
+	/** Applies when editing mesh or lattice elements (excluding bones). */
 	val editingMeshesOrLattices = CommandAvailability { session?.let { live -> live.mode.value.editsElements && !live.selectsObjects && !live.meshSelection.value.editsBones } == true }
 
-	/** One tier for each edit that only some kinds of Edit session allow, so every command of an edit shares its own. */
+	/** Cached availability tier per [TopologyEdit]. */
 	private val editTiers: Map<TopologyEdit, CommandAvailability> =
 		TopologyEdit.entries.associateWith { edit ->
 			CommandAvailability { session?.let { live -> live.mode.value == EditorMode.Edit && live.meshSelection.value.allows(edit) } == true }
 		}
 
 	/**
-	 * Applies in an Edit session whose elements allow [edit] ([MeshSelection.allows]): a mesh's, a lattice's, or a
-	 * bone's.  A command of an edit the session does not allow is grayed there, and its chord does nothing.
+	 * Applies in Edit mode when the current selection supports [edit] ([MeshSelection.allows]).
 	 *
-	 * @param TopologyEdit edit The edit the command makes.
-	 * @return CommandAvailability The tier for that edit.
+	 * @param TopologyEdit edit The topology edit to gate.
+	 * @return CommandAvailability The tier for [edit].
 	 */
 	fun editAllows(edit: TopologyEdit): CommandAvailability = editTiers.getValue(edit)
 
-	/** Applies only in Object mode, where whole objects - and the art placements under drawables - are the domain. */
+	/** Applies only in Object mode. */
 	val inObjectMode = CommandAvailability { session?.mode?.value == EditorMode.Object }
 
 	/**
-	 * Applies wherever the session selects whole objects of [kind] ([EditorMode.selectsObjectsOf]): every kind in Object
-	 * mode, and bones in Pose mode while bones are posed.  The tier of the by-kind selection commands.
+	 * Applies when the session selects whole objects of [kind] ([EditorMode.selectsObjectsOf]).
 	 *
-	 * @param SelectableKind kind The kind of object.
-	 * @return CommandAvailability The tier for that kind.
+	 * @param SelectableKind kind Object kind to gate.
+	 * @return CommandAvailability The tier for [kind].
 	 */
 	fun selectsObjectsOf(kind: SelectableKind): CommandAvailability =
 		CommandAvailability { session != null && session.mode.value.selectsObjectsOf(kind, session.meshSelection.value) }
 
-	/** Applies outside Edit mode, which edits the rest state alone: every command that inserts, removes, or moves a key. */
+	/** Applies outside Edit mode, where keys can be inserted, removed, or moved. */
 	val canEditKeys = CommandAvailability { session?.mode?.value?.editsKeys == true }
 
-	/** Applies only in Pose mode, where the posed deformers are what a key writes on. */
+	/** Applies only in Pose mode. */
 	val inPoseMode = CommandAvailability { session?.mode?.value == EditorMode.Pose }
 
-	/** Applies in Pose mode while a lattice is posed: its points are the domain. */
+	/** Applies in Pose mode while posing a lattice. */
 	val posingLattices = CommandAvailability { session?.let { live -> live.mode.value == EditorMode.Pose && !live.selectsObjects } == true }
 
-	/** Applies in Pose mode while whole bones are posed. */
+	/** Applies in Pose mode while posing whole bones. */
 	val posingBones = CommandAvailability { session?.let { live -> live.mode.value == EditorMode.Pose && live.selectsObjects } == true }
 
-	/** Applies only while a Circle-select brush is live, since the radius steps have nothing to resize otherwise. */
+	/** Applies while a Circle-select brush is active. */
 	val circleToolLive = CommandAvailability { session?.activeSelectTool?.value is ActiveSelectTool.Circle }
 
 	/**
-	 * Applies when the document's atlas is repackable: it has tiles to pack, and its stored
-	 * coordinates address the pages (a fully layer-addressed document has no page mapping to
-	 * re-derive, and flipping one to page addressing is a bigger change than a repack).  A MOC3-origin
-	 * document has no tiles at all, so this also keeps the command off the packed endpoint.
+	 * Applies when the atlas has packable tiles and stored UVs address atlas pages.
+	 * MOC3-origin documents have no tiles and are excluded.
 	 */
 	val canRepackAtlas =
 		CommandAvailability {
@@ -154,22 +143,20 @@ internal class SessionAvailability(private val session: EditorSession?) {
 		}
 
 	/**
-	 * Applies when the document has art tiles to mesh from, outside Pose mode.  A MOC3-origin document has none
-	 * (its drawables sample packed pages, where cutting one drawable's art out would pick up its neighbours'),
-	 * so the command stays off there.  A generated mesh is a rest edit of drawables, which Pose mode - acting
-	 * on deformers at a pose - never makes.
+	 * Applies outside Pose mode when the document has source art tiles to mesh from.
+	 * MOC3-origin documents have no tiles and are excluded.
 	 */
 	val canGenerateMeshFromArt =
 		CommandAvailability {
 			session != null && session.mode.value != EditorMode.Pose && session.model.value.atlas.tiles.isNotEmpty()
 		}
 
-	/** Applies while an operation may still be adjusted - the strip's F9 has something to open. */
+	/** Applies while an operation can still be adjusted via the operation strip. */
 	val hasAdjustableOperation = CommandAvailability { session?.adjustableOperation?.value != null }
 
-	/** Applies while the undo stack has a step to take back, and while a modal transform runs, which Undo cancels. */
+	/** Applies when undo history is non-empty or a modal transform can be cancelled. */
 	val canUndo = CommandAvailability { session?.let { live -> live.canUndo.value || live.activeOperator != null } == true }
 
-	/** Applies while the undo stack has a step to take again. */
+	/** Applies when redo history is non-empty. */
 	val canRedo = CommandAvailability { session?.canRedo?.value == true }
 }

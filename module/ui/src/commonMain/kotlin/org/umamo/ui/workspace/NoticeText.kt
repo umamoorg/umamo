@@ -5,13 +5,10 @@ import org.jetbrains.compose.resources.stringResource
 import org.umamo.ui.resources.*
 
 /**
- * Maps a [org.umamo.edit.Notice.messageKey] to its localized message.  The keys mirror those emitted by
- * :edit (which stays presentation-free, so it cannot hold display strings itself - the same pattern as
- * the history labels); an unmapped key falls back to a generic message so a newly added notice never
- * renders blank.
+ * Maps a [org.umamo.edit.Notice.messageKey] to its localized message.  Unmapped keys fall back to a generic message.
  *
  * @param String       messageKey The notice's stable message key.
- * @param List<String> arguments  The values a formatting message substitutes, in placeholder order.
+ * @param List<String> arguments  The values substituted for placeholders, in order.
  * @return String The localized notice message.
  */
 @Composable
@@ -60,6 +57,7 @@ fun noticeText(messageKey: String, arguments: List<String> = emptyList()): Strin
 		"notice.edit.boneHasNoPivot" -> stringResource(Res.string.notice_edit_bone_has_no_pivot)
 		"notice.edit.boneHiddenAtRest" -> stringResource(Res.string.notice_edit_bone_hidden_at_rest)
 		"notice.edit.boneDuplicateNeedsWhole" -> stringResource(Res.string.notice_edit_bone_duplicate_needs_whole)
+		"notice.edit.boneCopyNeedsWhole" -> stringResource(Res.string.notice_edit_bone_copy_needs_whole)
 		"notice.edit.skinWeightsDiffer" -> stringResource(Res.string.notice_edit_skin_weights_differ)
 		"notice.weights.groupNotDrawn" -> stringResource(Res.string.notice_weights_group_not_drawn, arguments.firstOrNull().orEmpty())
 		"notice.weights.groupOutOfReach" -> stringResource(Res.string.notice_weights_group_out_of_reach, arguments.firstOrNull().orEmpty())
@@ -90,6 +88,7 @@ fun noticeText(messageKey: String, arguments: List<String> = emptyList()): Strin
 		"notice.document.exportedModel" -> stringResource(Res.string.notice_document_exported_model, arguments.firstOrNull().orEmpty())
 		"notice.document.exportBusy" -> stringResource(Res.string.notice_document_export_busy)
 		"notice.document.waitingForExport" -> stringResource(Res.string.notice_document_waiting_for_export)
+		"notice.document.waitingForCopy" -> stringResource(Res.string.notice_document_waiting_for_copy)
 		"notice.document.openBusy" -> stringResource(Res.string.notice_document_open_busy)
 		"notice.document.cmo3Loss" -> stringResource(Res.string.notice_document_cmo3_loss)
 		"notice.document.moc3Loss" -> stringResource(Res.string.notice_document_moc3_loss)
@@ -128,16 +127,39 @@ fun noticeText(messageKey: String, arguments: List<String> = emptyList()): Strin
 		"notice.reparent.placeNotKept" -> stringResource(Res.string.notice_reparent_place_not_kept, arguments.firstOrNull().orEmpty())
 		"notice.reparent.placesNotKept" -> stringResource(Res.string.notice_reparent_places_not_kept, *countArguments(arguments, 1))
 		"notice.parent.heldBack" -> stringResource(Res.string.notice_parent_held_back, *countArguments(arguments, 1))
+		"notice.clipboard.cut" -> stringResource(Res.string.notice_clipboard_cut, *countArguments(arguments, 1))
+		"notice.clipboard.copied" -> stringResource(Res.string.notice_clipboard_copied, *countArguments(arguments, 1))
+		"notice.clipboard.pasted" -> stringResource(Res.string.notice_clipboard_pasted, *countArguments(arguments, 1))
+		"notice.clipboard.pastedWithoutLinks" -> stringResource(Res.string.notice_clipboard_pasted_without_links, *countArguments(arguments, 2))
+		"notice.clipboard.pastedWithoutUncopied" -> stringResource(Res.string.notice_clipboard_pasted_without_uncopied, *countArguments(arguments, 2))
+		"notice.clipboard.pastedTooLarge" -> stringResource(Res.string.notice_clipboard_pasted_too_large, *countArguments(arguments, 2))
+		"notice.clipboard.pastedNotes" -> stringResource(Res.string.notice_clipboard_pasted_notes, *countArguments(arguments, 2))
+		"notice.clipboard.cutKeys" -> stringResource(Res.string.notice_clipboard_cut_keys, *countArguments(arguments, 1))
+		"notice.clipboard.copiedKeys" -> stringResource(Res.string.notice_clipboard_copied_keys, *countArguments(arguments, 1))
+		"notice.clipboard.pastedKeys" -> stringResource(Res.string.notice_clipboard_pasted_keys, *countArguments(arguments, 1))
+		"notice.clipboard.pastedKeysInRange" -> stringResource(Res.string.notice_clipboard_pasted_keys_in_range, *countArguments(arguments, 2))
+		"notice.clipboard.pastedKeysThatFit" -> stringResource(Res.string.notice_clipboard_pasted_keys_that_fit, *countArguments(arguments, 2))
+		"notice.clipboard.copiedVertices" -> stringResource(Res.string.notice_clipboard_copied_vertices, *countArguments(arguments, 1))
+		"notice.clipboard.pastedVertices" -> stringResource(Res.string.notice_clipboard_pasted_vertices, *countArguments(arguments, 1))
+		"notice.clipboard.pastedVerticesOutsideArt" -> stringResource(Res.string.notice_clipboard_pasted_vertices_outside_art, *countArguments(arguments, 2))
+		"notice.clipboard.pastedVerticesGlueOffFaces" -> stringResource(Res.string.notice_clipboard_pasted_vertices_glue_off_faces, *countArguments(arguments, 2))
+		"notice.clipboard.noFacesToPasteOnto" -> stringResource(Res.string.notice_clipboard_no_faces_to_paste_onto)
+		"notice.clipboard.verticesNotDrawn" -> stringResource(Res.string.notice_clipboard_vertices_not_drawn)
+		"notice.clipboard.unreadableCopy" -> stringResource(Res.string.notice_clipboard_unreadable_copy)
+		"notice.clipboard.failed" -> stringResource(Res.string.notice_clipboard_failed)
+		"notice.clipboard.superseded" -> stringResource(Res.string.notice_clipboard_superseded)
+		"notice.clipboard.bakedAtlas" -> stringResource(Res.string.notice_clipboard_baked_atlas)
+		"notice.clipboard.pageArt" -> stringResource(Res.string.notice_clipboard_page_art)
+		"notice.clipboard.unreadableArt" -> stringResource(Res.string.notice_clipboard_unreadable_art, *countArguments(arguments, 1))
 		"notice.relation.copySkipped" -> stringResource(Res.string.notice_relation_copy_skipped, *countArguments(arguments, 1))
 		else -> stringResource(Res.string.notice_unknown)
 	}
 
 /**
- * The first [count] arguments as integers for a message that formats counts, zero for any the notice
- * did not carry - a placeholder must never go unfilled.
+ * Returns the first [count] arguments as integers, defaulting missing or non-numeric entries to zero.
  *
  * @param List<String> arguments The notice's arguments.
- * @param Int          count     How many the message formats.
+ * @param Int          count     The number of count placeholders to fill.
  * @return Array<Any> The values to substitute.
  */
 private fun countArguments(arguments: List<String>, count: Int): Array<Any> =

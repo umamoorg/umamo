@@ -54,6 +54,8 @@ kotlin {
 				// the jvmAndroidMain codec surface transitively.
 				implementation(kotlin("test"))
 				implementation(project(":interop"))
+				// Needed by the paste reference-coverage test to inspect value-class id fields, which Java reflection sees only as strings.
+				implementation(kotlin("reflect"))
 			}
 		}
 	}

@@ -36,22 +36,17 @@ import org.umamo.runtime.model.SourceLayerRef
 import org.umamo.runtime.model.canvasCenterWorldOriginX
 import org.umamo.runtime.model.canvasCenterWorldOriginZ
 import org.umamo.runtime.model.deriveRenderRoot
+import org.umamo.runtime.model.lineageRoot
+import org.umamo.runtime.model.reloadTileId
 import kotlin.math.floor
 import kotlin.math.roundToInt
 
 /*
- * The SourceArt -> PuppetModel bridge: the first point where a layered file (or a flat raster)
- * becomes an editable rig.  One drawable per raster layer over a birth mesh, one part per folder, one
- * atlas tile per layer bound to its source layer by the reader's key.  Every drawable is minted over a
- * quad; under the Automatic birth mode the result also names it a pending birth, which the caller
- * meshes with the art mesher and hands back (BirthMeshes.kt).
+ * SourceArt -> PuppetModel bridge: converts a layered file or flat raster into an unpacked rig with
+ * one drawable per raster layer, one part per folder, and one atlas tile per layer.
  *
- * The model comes out UNPACKED - every tile unplaced, every drawable's coordinates addressing its own
- * art - so this stays a pure conversion that the pack at open then moves onto pages through the same
- * repack primitive the Repack Atlas command uses.  Packing here would only duplicate that path.
- *
- * The art arrives already in the document canvas frame (SourceArtPlacement.kt): the bridge reads
- * bounds as document positions and never shifts them itself.
+ * Tiles are left unplaced so the packer at open handles placement uniformly.  Art arrives already
+ * positioned in the document canvas frame (SourceArtPlacement.kt).
  */
 
 /**
@@ -266,7 +261,7 @@ object SourceArtImport {
 				rootChildren = emptyList(),
 				rootPartId = null,
 			)
-		val added = additionsFor(art, source, options, blank)
+		val added = additionsFor(art, source, options, blank, rasterOf = { null })
 		val additions = added.additions
 
 		val assembled =
@@ -289,11 +284,8 @@ object SourceArtImport {
 	}
 
 	/**
-	 * [model] with the frame its FIRST artwork gives it: the file's canvas, the world origin at that
-	 * canvas's center, and the fresh-import display state.
-	 *
-	 * Source-layer display is the official editor's own state after an import - the rigger sees the
-	 * layers as drawn, and the pack that follows is what makes the document shippable.
+	 * Returns [model] framed by its first artwork: canvas size, centered world origin, and
+	 * source-layer display enabled.
 	 *
 	 * @param PuppetModel model The model to seed.
 	 * @param SourceArt   art   The artwork the frame comes from.
@@ -336,8 +328,7 @@ object SourceArtImport {
 	}
 
 	/**
-	 * Whether an artwork file added to [model] would be its FIRST, and so define the canvas
-	 * ([withFirstArtworkState]) rather than be placed within one.
+	 * Whether an artwork file added to [model] would be its first and define the canvas.
 	 *
 	 * @param PuppetModel model The model the artwork would join.
 	 * @return Boolean True when the model has no art of its own yet.
@@ -377,28 +368,19 @@ object SourceArtImport {
 	private fun anchoredOffset(room: Int, fraction: Float): Int = floor(room * fraction).toInt()
 
 	/**
-	 * The additions [art] makes to [existing]: the delta an open document appends to itself, with every
-	 * id minted past the ones the document already has.  The additions carry no placements: the caller
-	 * packs them around the document's art.
+	 * The additions [art] makes to [existing], with ids minted past those already present.
+	 * Additions carry no placements; the caller packs them around existing art.
 	 *
-	 * @param SourceArt              art         The parsed source art, already in the DOCUMENT canvas frame
+	 * @param SourceArt              art         The parsed source art, already in the document canvas frame
 	 *   ([SourceArt.placedBy] for a new file, [SourceArt.placedFor] for a listed file's read).
 	 * @param ArtSourceDescriptor    source      What to record about the file it came from.
 	 * @param SourceArtImportOptions options     The threshold and margin (the seed parameters are a fresh import's).
 	 * @param PuppetModel            existing    The model the additions will join.
-	 * @param ArtSourceId?           underSource The source the additions belong to when the file is one
-	 *   the model already lists (a reload adding the layers a file gained): the tiles bind to it, the
-	 *   returned record carries its id so the caller merges rather than appends the record, and the new
-	 *   children are placed among the existing ones where the file puts them.  Null mints a new source
-	 *   with every folder of the file, the shape a fresh import and Add Artwork take.
-	 * @param Set<String>?           layerKeys   The keys of the layers to mint, or null for every layer.  A
-	 *   reload names the layers the file gained while handing over the WHOLE file, so the placement can
-	 *   see the layers around them.
-	 * @param List<ArtSourceLayer>?  inventory   The inventory of [art] when the caller already computed it
-	 *   (it hashes every layer's pixels); computed here when null.
-	 * @param CanvasOffset           offset      The translation [art] was placed by, recorded on a NEW
-	 *   source's record so every later read of the file is placed the same way.  Ignored under
-	 *   [underSource], whose record keeps the offset it already carries.
+	 * @param Function               rasterOf    The pixels a tile id stands for in the open document, or null when it has none.
+	 * @param ArtSourceId?           underSource Existing source id when reloading a listed file, or null to mint a new source.
+	 * @param Set<String>?           layerKeys   The keys of the layers to mint, or null for every layer.
+	 * @param List<ArtSourceLayer>?  inventory   Precomputed inventory of [art], or null to compute it here.
+	 * @param CanvasOffset           offset      The translation [art] was placed by, recorded on a new source only.
 	 * @return SourceArtAdditions The delta, its tiles' pixels, and the import notices.
 	 */
 	fun additionsFor(
@@ -406,6 +388,7 @@ object SourceArtImport {
 		source: ArtSourceDescriptor,
 		options: SourceArtImportOptions,
 		existing: PuppetModel,
+		rasterOf: (AtlasTileId) -> LayerRaster?,
 		underSource: ArtSourceId? = null,
 		layerKeys: Set<String>? = null,
 		inventory: List<ArtSourceLayer>? = null,
@@ -438,7 +421,7 @@ object SourceArtImport {
 		val drawables = ArrayList<Drawable>()
 		val tiles = ArrayList<AtlasTile>()
 		val rasterByTile = LinkedHashMap<AtlasTileId, LayerRaster>()
-		val usedTileKeys = existing.atlas.tiles.mapTo(HashSet()) { tile -> tile.id.raw }
+		val usedLineages = existing.atlas.tiles.mapTo(HashSet()) { tile -> tile.id.lineageRoot }
 
 		for (layer in layersTopFirst) {
 			if (layerKeys != null && layer.id.raw !in layerKeys) {
@@ -459,16 +442,7 @@ object SourceArtImport {
 				continue
 			}
 
-			// The reader's key is the tile's identity too, disambiguated by draw order when a weak source
-			// key (the PSD name-and-order fallback) collides - the same rule the packer's adapter applies.
-			var tileKey = "${sourceId.raw}/${layer.id.raw}"
-
-			if (!usedTileKeys.add(tileKey)) {
-				tileKey = "$tileKey#${layer.order}"
-				usedTileKeys.add(tileKey)
-			}
-
-			val tileId = AtlasTileId(tileKey)
+			val tileId = addedTileId(sourceId, layer, usedLineages, rasterOf)
 			tiles.add(
 				AtlasTile(
 					id = tileId,
@@ -497,8 +471,7 @@ object SourceArtImport {
 			drawables.add(
 				Drawable(
 					id = drawableId,
-					// A layer with no name shows its drawable's id, like an art mesh the rigger never named.  The
-					// tile and the inventory row keep the layer's own name: they mirror the file.
+					// Each layer with no name falls back to its drawable id; the tile and inventory keep the file's name.
 					name = layer.name.ifBlank { drawableId.raw },
 					parentDeformerId = null,
 					blendMode = blendMapping.blendMode,
@@ -890,17 +863,17 @@ object SourceArtImport {
 		val countByFolderAndPart = LinkedHashMap<String, LinkedHashMap<PartId, Int>>()
 		val parentByPart = HashMap<PartId, PartId>()
 
-		for (part in existing.parts) {
-			for (child in part.children) {
+		for ((id, _, children) in existing.parts) {
+			for (child in children) {
 				when (child) {
 					is OrgChild.Part -> {
-						parentByPart[child.id] = part.id
+						parentByPart[child.id] = id
 					}
 
 					is OrgChild.Drawable -> {
 						val folder = folderByDrawable[child.id] ?: continue
 						val counts = countByFolderAndPart.getOrPut(folder) { LinkedHashMap() }
-						counts[part.id] = (counts[part.id] ?: 0) + 1
+						counts[id] = (counts[id] ?: 0) + 1
 					}
 				}
 			}
@@ -951,14 +924,11 @@ object SourceArtImport {
 	}
 
 	/**
-	 * The pixel-free layer inventory of [art], top-most first: EVERY layer, skipped ones included, so a
-	 * re-import can tell a layer that was there and unusable from one that is new.  The record a fresh
-	 * import stores and a reload replaces.  Each raster layer carries the content hash of its pixels,
-	 * the one thing about the pixels the inventory keeps, so a later read can recognize a renamed layer
-	 * whose art did not change.
+	 * Builds the pixel-free layer inventory of [art], top-most first, including skipped layers so
+	 * re-imports can distinguish existing unusable layers from new ones.
 	 *
 	 * @param SourceArt art The parsed source art.
-	 * @return List<ArtSourceLayer> The inventory rows, in the file's own draw order.
+	 * @return List<ArtSourceLayer> The inventory rows, in the file's draw order.
 	 */
 	fun inventoryOf(art: SourceArt): List<ArtSourceLayer> =
 		art.layers.sortedBy { layer -> layer.order }.map { layer ->
@@ -975,6 +945,33 @@ object SourceArtImport {
 				empty = layer.kind == SourceLayerKind.Raster && layer.raster.isFullyTransparent(),
 			)
 		}
+
+	/**
+	 * Returns the tile id for an added layer, disambiguating colliding lineages by draw order so
+	 * CMO3 export and paste lookups remain unique.
+	 *
+	 * @param ArtSourceId sourceId     The file the layer belongs to.
+	 * @param SourceLayer layer        The layer.
+	 * @param MutableSet  usedLineages The lineage of every tile in use; the new tile's is added to it.
+	 * @param Function    rasterOf     The pixels a tile id stands for ([standsForOtherPixels]).
+	 * @return AtlasTileId The id.
+	 */
+	private fun addedTileId(sourceId: ArtSourceId, layer: SourceLayer, usedLineages: MutableSet<AtlasTileId>, rasterOf: (AtlasTileId) -> LayerRaster?): AtlasTileId {
+		val tileKey = "${sourceId.raw}/${layer.id.raw}"
+		var tileId = AtlasTileId(tileKey)
+		var number = layer.order
+
+		while (!usedLineages.add(tileId.lineageRoot)) {
+			tileId = AtlasTileId("$tileKey#$number")
+			number++
+		}
+
+		if (!standsForOtherPixels(tileId, layer.raster, rasterOf)) {
+			return tileId
+		}
+
+		return reloadTileId(tileId) { candidate -> standsForOtherPixels(candidate, layer.raster, rasterOf) }
+	}
 
 	/**
 	 * The suffix the next id in a `<prefix><n>` sequence takes: one past the highest suffix among

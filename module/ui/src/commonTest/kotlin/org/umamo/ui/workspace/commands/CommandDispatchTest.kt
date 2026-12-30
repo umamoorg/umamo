@@ -40,8 +40,11 @@ import org.umamo.runtime.model.ElementOwner
 import org.umamo.runtime.model.KeyformAxis
 import org.umamo.runtime.model.KeyformCell
 import org.umamo.runtime.model.KeyformGrid
+import org.umamo.runtime.model.OrgChild
 import org.umamo.runtime.model.Parameter
 import org.umamo.runtime.model.ParameterId
+import org.umamo.runtime.model.Part
+import org.umamo.runtime.model.PartId
 import org.umamo.runtime.model.PuppetModel
 import org.umamo.runtime.model.RotationPivotForm
 import org.umamo.ui.action.Command
@@ -61,14 +64,14 @@ import org.umamo.ui.workspace.AreaOverlayHub
 import org.umamo.ui.workspace.AreaToolbarHub
 import org.umamo.ui.workspace.ChromeVisibility
 import org.umamo.ui.workspace.HoveredSurface
-import org.umamo.ui.workspace.KeyformSheetSurface
-import org.umamo.ui.workspace.KeyformSheetViews
 import org.umamo.ui.workspace.SpaceKind
 import org.umamo.ui.workspace.ViewportChromeState
 import org.umamo.ui.workspace.operationstrip.OperationStripState
 import org.umamo.ui.workspace.shell.endAwaitedMoveOnCommand
 import org.umamo.ui.workspace.sidebar.AreaSidebarHub
 import org.umamo.ui.workspace.sidebar.SidebarState
+import org.umamo.ui.workspace.spaces.keyformsheet.KeyformSheetSurface
+import org.umamo.ui.workspace.spaces.keyformsheet.KeyformSheetViews
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -78,14 +81,7 @@ import kotlin.test.assertSame
 import kotlin.test.assertTrue
 
 /**
- * Runs the command handlers themselves against a real session, one test per routing rule whose failure
- * mode is silent.
- *
- * Every case here is a rule that looks wrong on first reading and is not: a hovered UV editor that
- * refuses a transform outright rather than falling back, a duplicate that still copies over a UV editor
- * but declines to auto-grab there, a Box Select that must not reach for a keyform sheet the pointer is
- * nowhere near.  Each would break invisibly - a key that quietly does nothing, or acts in an area the
- * user is not looking at - so each is pinned rather than left to review.
+ * Exercises command handlers against a real [EditorSession] to verify routing and availability rules.
  */
 class CommandDispatchTest {
 	private val viewportArea = "viewport-1"
@@ -104,10 +100,10 @@ class CommandDispatchTest {
 		)
 
 	/**
-	 * A session in [mode] with one mesh drawable selected.
+	 * Creates a session in [mode] with one mesh drawable selected.
 	 *
-	 * @param EditorMode mode The mode to leave the session in.
-	 * @return EditorSession The session.
+	 * @param EditorMode mode The target editor mode.
+	 * @return EditorSession The fixture session.
 	 */
 	private fun session(mode: EditorMode): EditorSession {
 		val session =
@@ -136,8 +132,7 @@ class CommandDispatchTest {
 	}
 
 	/**
-	 * A sheet surface recording whether its marquee was armed, so a Box Select that reaches the wrong
-	 * surface is visible rather than merely absent from the session.
+	 * Records marquee arming state for Box Select routing assertions.
 	 */
 	private class RecordingSheet {
 		var armed = false
@@ -151,16 +146,14 @@ class CommandDispatchTest {
 				boxSelectArmed = { armed },
 				disarmBoxSelect = { armed = false },
 				nudgeSelection = {},
+				pointerHeld = { false },
+				reveal = {},
 			)
 	}
 
 	/**
-	 * Edit mode changes no key, so every keyform command that inserts, removes, or moves one is off there and on in
-	 * Object and Pose mode: I / Alt+I over any surface and the sheet's Delete and nudges fall through rather than
-	 * reaching a key.  The key-type pie and its choices key the posed deformers, so they are on in Pose mode alone:
-	 * the lattice's choice while a lattice is posed, and the bone's while none is, which is this fixture's Pose mode
-	 * (its one warp has no lattice to open).  Clear Pose Edits is off with nothing held.  Framing the sheet changes
-	 * nothing, so it stays on in every mode.
+	 * Key-modifying commands are disabled in Edit mode; pose-keying commands are enabled only in Pose mode;
+	 * framing stays enabled in every mode.
 	 */
 	@Test
 	fun noKeyformCommandChangesAKeyInEditMode() {
@@ -188,10 +181,7 @@ class CommandDispatchTest {
 		}
 	}
 
-	/**
-	 * Hide Unselected and Unhide All are Object mode's alone, so Shift+H and Alt+H fall through in Edit and Pose
-	 * mode; in Object mode Unhide All reaches the session and turns a hidden drawable's eye back on.
-	 */
+	/** Hide Unselected and Unhide All are available only in Object mode. */
 	@Test
 	fun theHideCommandsRunInObjectModeAlone() {
 		for (mode in EditorMode.entries) {
@@ -214,10 +204,7 @@ class CommandDispatchTest {
 		assertTrue(session.model.value.drawables.first().isVisible)
 	}
 
-	/**
-	 * H with a deformer active flips the whole selection's eyes, the deformer's and a drawable's, as one step that
-	 * the history names for the deformer.
-	 */
+	/** H with an active deformer toggles visibility across the full selection as one undo step. */
 	@Test
 	fun toggleVisibilityWithADeformerActiveFlipsTheWholeSelection() {
 		val session = session(EditorMode.Object)
@@ -238,11 +225,7 @@ class CommandDispatchTest {
 		assertEquals("change.visibility.deformer", session.historyView.value.let { view -> view.steps[view.cursor].labelKey })
 	}
 
-	/**
-	 * G over a UV editor in Object mode latches NOTHING.  The UV operator refuses outside Edit mode and
-	 * the routing deliberately offers no viewport fallback, so the press is a no-op - grabbing the
-	 * pointer's last viewport instead would move geometry the user is not looking at.
-	 */
+	/** G over a UV editor in Object mode is a no-op with no viewport fallback. */
 	@Test
 	fun grabOverAUvEditorInObjectModeLatchesNothing() {
 		val session = session(EditorMode.Object)
@@ -255,7 +238,7 @@ class CommandDispatchTest {
 		assertNull(session.activeObjectOperator.value, "and it must not fall back to the pointer's viewport")
 	}
 
-	/** The same press in Edit mode does reach the UV operator, so the test above is not vacuous. */
+	/** G over a UV editor in Edit mode latches the UV operator. */
 	@Test
 	fun grabOverAUvEditorInEditModeLatchesTheUvOperator() {
 		val session = session(EditorMode.Edit)
@@ -267,13 +250,7 @@ class CommandDispatchTest {
 		assertEquals(uvArea, session.activeUvOperator.value?.areaId)
 	}
 
-	/**
-	 * B over a viewport arms the VIEWPORT's box select even with a keyform sheet open elsewhere.
-	 *
-	 * The sheet registry resolves a lone open sheet when handed no area, which is right for the sheet's
-	 * own commands and catastrophic here: asking it unconditionally would hijack B in every viewport for
-	 * any layout that happens to include a keyform sheet.
-	 */
+	/** Box Select over a viewport ignores open keyform sheets when the pointer is not over them. */
 	@Test
 	fun boxSelectOverAViewportIgnoresALoneOpenSheet() {
 		val session = session(EditorMode.Edit)
@@ -289,7 +266,7 @@ class CommandDispatchTest {
 		assertEquals(viewportArea, (session.activeSelectTool.value as? ActiveSelectTool.BoxArmed)?.areaId)
 	}
 
-	/** B over the sheet itself arms the sheet's marquee and leaves the session's tool alone. */
+	/** Box Select over a keyform sheet arms that sheet's marquee only. */
 	@Test
 	fun boxSelectOverASheetArmsThatSheet() {
 		val session = session(EditorMode.Edit)
@@ -305,11 +282,7 @@ class CommandDispatchTest {
 		assertNull(session.activeSelectTool.value, "the viewport's box select stays unarmed")
 	}
 
-	/**
-	 * C over a keyform sheet arms NOTHING.  A sheet has no circle brush, and there is no longer a
-	 * last-viewport to fall back to - arming one the pointer is not over is the failure the single resolver
-	 * exists to remove.
-	 */
+	/** Circle Select over a keyform sheet is a no-op with no viewport fallback. */
 	@Test
 	fun circleSelectOverASheetArmsNothing() {
 		val session = session(EditorMode.Edit)
@@ -321,7 +294,7 @@ class CommandDispatchTest {
 		assertNull(session.activeSelectTool.value, "a sheet hosts no brush and hands the gesture to no one")
 	}
 
-	/** The same press over a viewport does arm, so the refusal above is the routing talking, not a dead command. */
+	/** Circle Select over a viewport arms the tool for that area. */
 	@Test
 	fun circleSelectOverAViewportArmsThere() {
 		val session = session(EditorMode.Edit)
@@ -333,14 +306,7 @@ class CommandDispatchTest {
 		assertEquals(viewportArea, (session.activeSelectTool.value as? ActiveSelectTool.Circle)?.areaId)
 	}
 
-	/**
-	 * Shift+D in Object mode duplicates wherever the pointer is, but only auto-grabs when the pointer is on
-	 * a viewport.
-	 *
-	 * The duplicate itself needs no area - it is a model edit - so it still runs over a UV editor or a
-	 * panel.  The auto-grab is a viewport gesture, so it is simply skipped rather than started somewhere
-	 * the user is not pointing.
-	 */
+	/** Shift+D in Object mode duplicates off-viewport but skips the auto-grab. */
 	@Test
 	fun objectDuplicateSkipsTheAutoGrabOffAViewport() {
 		val session = session(EditorMode.Object)
@@ -352,7 +318,7 @@ class CommandDispatchTest {
 		assertNull(session.activeObjectOperator.value, "but nothing was grabbed in a viewport the pointer left")
 	}
 
-	/** Over a viewport it does auto-grab, so the skip above is the routing talking. */
+	/** Shift+D over a viewport auto-grabs in that viewport. */
 	@Test
 	fun objectDuplicateAutoGrabsInTheHoveredViewport() {
 		val session = session(EditorMode.Object)
@@ -364,7 +330,23 @@ class CommandDispatchTest {
 		assertEquals(viewportArea, session.activeObjectOperator.value?.areaId)
 	}
 
-	/** Shift+D in Edit mode copies the selected elements and grabs the copies, so they pull away under the pointer. */
+	/** Duplicating a part auto-grabs only when the part contains drawables. */
+	@Test
+	fun aDuplicatedPartIsGrabbedOnlyWhenItHoldsArt() {
+		for ((children, grab) in listOf(listOf(OrgChild.Drawable(DrawableId("a"))) to MeshOperatorKind.Grab, emptyList<OrgChild>() to null)) {
+			val part = SelectionTarget.Part(PartId("p"))
+			val session = EditorSession(session(EditorMode.Object).model.value.copy(parts = listOf(Part(part.id, "p", children)), rootChildren = listOf(OrgChild.Part(part.id))))
+			session.setSelection(Selection(setOf(part), part))
+
+			topologyCommands(session, routing(HoveredSurface(viewportArea, SpaceKind.Viewport2D)), SessionAvailability(session)).run("mesh.duplicate")
+
+			assertEquals(listOf("p", "p_001"), session.model.value.parts.map { copied -> copied.id.raw })
+			assertEquals(grab, session.activeObjectOperator.value?.kind)
+			assertNull(session.notice.value)
+		}
+	}
+
+	/** Shift+D in Edit mode duplicates selected elements and grabs the copies. */
 	@Test
 	fun editDuplicateGrabsItsCopies() {
 		val session = session(EditorMode.Edit)
@@ -378,11 +360,7 @@ class CommandDispatchTest {
 		assertEquals(ActiveOperator(MeshOperatorKind.Grab, viewportArea), session.activeMeshOperator.value)
 	}
 
-	/**
-	 * Shift+D that copies nothing grabs nothing: with no copies to pull away, a Grab there would move the points
-	 * themselves.  Half a bone says why.  A lattice's points are never copied, so the command is unavailable there and,
-	 * run all the same, says nothing.
-	 */
+	/** Duplicate grabs nothing when no elements are copied; partial bone selection emits a notice. */
 	@Test
 	fun aDuplicateThatCopiesNothingGrabsNothing() {
 		val overViewport = routing(HoveredSurface(viewportArea, SpaceKind.Viewport2D))
@@ -409,11 +387,7 @@ class CommandDispatchTest {
 		}
 	}
 
-	/**
-	 * An Edit session offers the topology commands its elements allow and no other, so none has to explain a refusal:
-	 * a mesh's are all but Extrude and Subdivide Lattice, a lattice's are Vertex Slide and Subdivide Lattice, and a
-	 * bone's are Duplicate and Extrude.
-	 */
+	/** Edit mode exposes only the topology commands applicable to the active element kind. */
 	@Test
 	fun anEditSessionOffersOnlyTheTopologyCommandsItsElementsAllow() {
 		val mesh = session(EditorMode.Edit).withFirstPointActive()
@@ -432,10 +406,7 @@ class CommandDispatchTest {
 		assertEquals(setOf("mesh.duplicate", "mesh.extrude"), availableTopologyCommands(bone), "over bones")
 	}
 
-	/**
-	 * Outside Edit mode the session's elements decide nothing: Duplicate copies whole objects in Object mode, and Vertex
-	 * Slide still slides a posed lattice's point.
-	 */
+	/** Outside Edit mode, Duplicate works in Object mode and Vertex Slide works on posed lattices. */
 	@Test
 	fun outsideEditModeDuplicateAndVertexSlideKeepTheirReach() {
 		assertEquals(setOf("mesh.duplicate"), availableTopologyCommands(session(EditorMode.Object)), "in Object mode")
@@ -449,10 +420,10 @@ class CommandDispatchTest {
 	}
 
 	/**
-	 * The ids of the topology and lattice commands that apply to [session] now.
+	 * Ids of topology and lattice commands currently available in [session].
 	 *
 	 * @param EditorSession session The session.
-	 * @return Set<String> The available commands' ids.
+	 * @return Set<String> Available command ids.
 	 */
 	private fun availableTopologyCommands(session: EditorSession): Set<String> {
 		val overViewport = routing(HoveredSurface(viewportArea, SpaceKind.Viewport2D))
@@ -462,7 +433,7 @@ class CommandDispatchTest {
 	}
 
 	/**
-	 * Selects the first point of the session's first owner and makes it the active element, which Vertex Slide needs.
+	 * Selects the first vertex of the first owner and makes it active.
 	 *
 	 * @return EditorSession This session.
 	 */
@@ -474,11 +445,7 @@ class CommandDispatchTest {
 		return this
 	}
 
-	/**
-	 * A command run while an extruded bone still waits on its move ends the pull first, the bone taken back, so no
-	 * step is recorded over a bone with no length.  The commands a gesture lives with leave it be: its own transform,
-	 * and the window's.  Undo ends it its own way, and takes nothing else back.
-	 */
+	/** Non-gesture commands cancel a pending bone-extrude pull before running; Undo cancels only the pull. */
 	@Test
 	fun aCommandRunDuringAnExtrudesPullEndsThePullFirst() {
 		val turn = SelectionTarget.Deformer(LATTICE_RIG_TURN)
@@ -517,7 +484,7 @@ class CommandDispatchTest {
 		assertTrue(session.model.value !== before, "with nothing observing, the step is recorded over the bone")
 	}
 
-	/** Undo applies while a transform runs, even with nothing behind it to undo, since there it cancels the transform. */
+	/** Undo stays available during an active transform so it can cancel the gesture even with an empty stack. */
 	@Test
 	fun undoAppliesWhileATransformRunsAndCancelsIt() {
 		val session = session(EditorMode.Edit).withFirstPointActive()
@@ -533,11 +500,7 @@ class CommandDispatchTest {
 		assertNull(session.activeMeshOperator.value, "and it cancels it")
 	}
 
-	/**
-	 * In a bone Edit session Shift+D copies a bone selected whole and grabs the copy, and E extrudes from the selected
-	 * points and grabs the new tail.  E needs a viewport under the pointer, since only one can drive the move that
-	 * finishes it, and it applies over bones alone.
-	 */
+	/** In bone Edit mode, Duplicate grabs the copied bone; Extrude requires a hovered viewport. */
 	@Test
 	fun inABoneSessionDuplicateAndExtrudeGrabWhatTheyMake() {
 		val overViewport = routing(HoveredSurface(viewportArea, SpaceKind.Viewport2D))
@@ -569,10 +532,7 @@ class CommandDispatchTest {
 		assertFalse(topologyCommands(onAMesh, overViewport, SessionAvailability(onAMesh)).first { command -> command.id == "mesh.extrude" }.isAvailable(), "a mesh session has no extrude")
 	}
 
-	/**
-	 * The envelope commands latch their own operator over a viewport in a bone Edit session, and apply nowhere else: a
-	 * mesh session has no envelope, and off a viewport nothing could drive the drag.
-	 */
+	/** Envelope radius/falloff commands latch only in bone Edit mode over a viewport. */
 	@Test
 	fun theEnvelopeCommandsLatchOverBonesInAViewport() {
 		val overViewport = routing(HoveredSurface(viewportArea, SpaceKind.Viewport2D))
@@ -611,13 +571,7 @@ class CommandDispatchTest {
 		}
 	}
 
-	/**
-	 * G with the pointer on a PANEL latches nothing at all.
-	 *
-	 * The routing has one resolver, the hovered surface, and no "last viewport touched" fallback: with
-	 * one, a transform would start in a viewport the user had walked away from.  The fixture has a live
-	 * mesh selection, so the refusal is the routing talking and not an ineligible session.
-	 */
+	/** G over a panel is a no-op with no fallback to a previously hovered viewport. */
 	@Test
 	fun grabOverAPanelLatchesNothing() {
 		val session = session(EditorMode.Edit)
@@ -632,7 +586,7 @@ class CommandDispatchTest {
 		assertNull(session.activeUvOperator.value)
 	}
 
-	/** The same press over a viewport does latch, so the refusal above is not a dead command. */
+	/** G over a viewport latches the mesh operator in that area. */
 	@Test
 	fun grabOverAViewportLatchesThere() {
 		val session = session(EditorMode.Edit)
@@ -645,7 +599,7 @@ class CommandDispatchTest {
 		assertEquals(viewportArea, session.activeMeshOperator.value?.areaId)
 	}
 
-	/** Box Select over a panel arms nothing either - same rule, different tool. */
+	/** Box Select over a panel arms nothing. */
 	@Test
 	fun boxSelectOverAPanelArmsNothing() {
 		val session = session(EditorMode.Edit)
@@ -662,13 +616,7 @@ class CommandDispatchTest {
 		assertNull(session.activeSelectTool.value)
 	}
 
-	/**
-	 * A world snap fired over a panel reaches no overlay.
-	 *
-	 * The request still goes out - the session has no idea where the pointer is - but it carries a null
-	 * area, and every collector gates on its own id, so nothing executes.  Pinned at the payload because
-	 * the collectors themselves live in composables this test cannot reach.
-	 */
+	/** A world snap over a panel emits a request with a null area id so no viewport overlay handles it. */
 	@Test
 	fun aWorldSnapOverAPanelCarriesNoArea() =
 		runTest {
@@ -690,11 +638,7 @@ class CommandDispatchTest {
 			assertEquals(SnapKind.SelectionToCursor, received.single().kind)
 		}
 
-	/**
-	 * Generate Mesh from Art and Generate Quad Mesh each run their own launcher, handed the area their
-	 * strip shows in - two lambdas of one shape, so a crossed pair would type-check and run the wrong
-	 * operation.
-	 */
+	/** Mesh-generation commands route to their respective launchers with the strip area id. */
 	@Test
 	fun eachMeshGenerationCommandRunsItsOwnLauncherOverTheStripArea() {
 		val session = session(EditorMode.Object)
@@ -713,7 +657,7 @@ class CommandDispatchTest {
 		assertEquals(listOf<Pair<String, String?>>("quad" to uvArea, "fromArt" to uvArea), launched)
 	}
 
-	/** Over a viewport the same snap carries that viewport, electing exactly one overlay. */
+	/** A world snap over a viewport targets that area. */
 	@Test
 	fun aWorldSnapOverAViewportCarriesIt() =
 		runTest {
@@ -733,10 +677,7 @@ class CommandDispatchTest {
 			assertEquals(viewportArea, received.single().areaId)
 		}
 
-	/**
-	 * Cursor to Grid rounds to the grid of the 2D viewport under the pointer - the lines that area draws - and
-	 * does nothing over anything else: a panel, or a UV editor, whose grid is not a world grid.
-	 */
+	/** Cursor to Grid uses the hovered 2D viewport's grid step and is a no-op elsewhere. */
 	@Test
 	fun cursorToGridRoundsToTheHoveredViewportsGridAndNothingElsewhere() {
 		val session = session(EditorMode.Object)
@@ -755,11 +696,7 @@ class CommandDispatchTest {
 		assertEquals(Cursor2d(37.5f, 37.5f), session.cursor2d.value, "over the viewport the cursor rounds to its own 12.5 step")
 	}
 
-	/**
-	 * Add opens its pie in Object mode alone.  A pick from it makes a bone over the selection, closes the pie, and puts
-	 * the operation strip in the area the pointer is over; Add Angle Parameter then applies to that bone and to no
-	 * drawable.
-	 */
+	/** Add pie is Object mode only; adding a bone parents the selection and enables `bone.addAngleParameter`. */
 	@Test
 	fun addOpensItsPieAndCreateBoneMakesABoneOverTheSelection() {
 		val session = session(EditorMode.Object)
@@ -791,10 +728,7 @@ class CommandDispatchTest {
 		}
 	}
 
-	/**
-	 * The Bone Names commands are offered while the selection holds a bone, in any mode.  Auto-Name names the bone for
-	 * the side it rests on, Flip swaps that side, and each is one history step.
-	 */
+	/** Bone-naming commands are available whenever a bone is selected, in any mode. */
 	@Test
 	fun theBoneNameCommandsRenameTheSelectedBones() {
 		val session = session(EditorMode.Object)
@@ -805,7 +739,7 @@ class CommandDispatchTest {
 		assertEquals(2, names.size)
 		assertTrue(names.none { command -> command.isAvailable() }, "art alone is no bone to rename")
 
-		// The bone is born on the 2D cursor, put well to +X of the origin so the bone has a side.
+		// Place the 2D cursor on +X so Auto-Name assigns the left side.
 		session.setCursor2d(40f, 0f)
 		session.keepAdjustedRows(AdjustableOperationKind.AddBone, boneCreationParameters(BoneBirth(BoneHeadAt.Cursor)))
 		addCommands(session, routing(HoveredSurface(viewportArea, SpaceKind.Viewport2D)), SessionAvailability(session)).run("deformer.addBone")
@@ -833,11 +767,7 @@ class CommandDispatchTest {
 		assertEquals("Bone.L", nameOfBone(), "a rename runs in any mode")
 	}
 
-	/**
-	 * Art selected with a bone may be meant to go under it or to be bound to it, so Parent opens its pie to ask,
-	 * whichever of them is active, and each pick closes it.  Every other selection has one answer, which Parent gives at
-	 * once.
-	 */
+	/** Parent opens its pie only when drawables and a bone are selected together; other selections act directly. */
 	@Test
 	fun parentOpensItsPieOnlyForArtSelectedWithABone() {
 		val overViewport = routing(HoveredSurface(viewportArea, SpaceKind.Viewport2D))
@@ -903,11 +833,7 @@ class CommandDispatchTest {
 		assertEquals(bone.id, deformersAlone.model.value.deformers.first { deformer -> deformer.id == warp.id }.parent)
 	}
 
-	/**
-	 * Set Parent needs a deformer as the active item with something else selected to go under it, Clear Parent a
-	 * selected item that has a parent, and Delete an Object-mode selection.  Each is one history step, and a re-parent
-	 * puts its strip in the area the pointer is over.
-	 */
+	/** Set Parent, Clear Parent, and Delete track Object-mode selection state. */
 	@Test
 	fun theStructureCommandsFollowTheObjectSelection() {
 		val session = session(EditorMode.Object)
@@ -949,8 +875,7 @@ class CommandDispatchTest {
 		assertTrue(session.selection.value.isEmpty, "and nothing deleted stays selected")
 		assertFalse(delete.isAvailable(), "with nothing selected there is nothing to delete")
 
-		// The other modes offer none of them, over a selection Object mode offers each of them for: the art beside the
-		// warp, and then the art under it.
+		// Verify Edit and Pose modes hide all structure commands for the same selections.
 		for (mode in listOf(EditorMode.Edit, EditorMode.Pose)) {
 			for (parented in listOf(false, true)) {
 				val elsewhere = session(EditorMode.Object)
@@ -975,11 +900,7 @@ class CommandDispatchTest {
 		}
 	}
 
-	/**
-	 * Shift+S over a UV editor opens the UV snap pie in Object and Edit mode - its snaps move texture coordinates
-	 * in Edit mode and placed art tiles in Object mode - and no pie in Pose mode, where the UV editor is view-only.
-	 * Over a 2D viewport it opens the world snap pie in every mode.
-	 */
+	/** Snap pie opens the UV pie over a UV editor outside Pose mode, and the world pie over a 2D viewport. */
 	@Test
 	fun theSnapPieOverAUvEditorIsTheUvPieOutsidePoseMode() {
 		for (mode in EditorMode.entries) {
@@ -995,11 +916,7 @@ class CommandDispatchTest {
 		}
 	}
 
-	/**
-	 * Mirror UVs fired over a 2D viewport still runs its handler - a command's spaces hide it from the
-	 * palette there, they do not gate the dispatch - and the request it emits names no area, so no UV
-	 * editor's collector matches.  That no-op is what makes hiding it safe: nothing that worked is lost.
-	 */
+	/** UV Mirror over a 2D viewport dispatches with a null area id, so no UV editor acts on it. */
 	@Test
 	fun aUvMirrorOverAViewportStillDispatchesAndCarriesNoArea() =
 		runTest {
@@ -1020,7 +937,7 @@ class CommandDispatchTest {
 			assertNull(received.single().areaId, "but it names no area, so no UV editor acts on it")
 		}
 
-	/** Over a UV editor the same mirror carries that editor, electing exactly one overlay. */
+	/** UV Mirror over a UV editor carries that area's id. */
 	@Test
 	fun aUvMirrorOverAUvEditorCarriesIt() =
 		runTest {
@@ -1040,11 +957,7 @@ class CommandDispatchTest {
 			assertEquals(uvArea, received.single().areaId)
 		}
 
-	/**
-	 * The camera lookup is kind-agnostic: it resolves whatever controller the hovered area registered,
-	 * with no per-space branch.  Pinned against a rewrite that "tidies" it into a Viewport2D/UvEditor
-	 * check, which would silently lock out any camera-bearing space added later.
-	 */
+	/** Camera lookup resolves by area id regardless of [SpaceKind]. */
 	@Test
 	fun viewCommandsResolveWhicheverAreaRegisteredACamera() {
 		var fitCount = 0
@@ -1073,10 +986,7 @@ class CommandDispatchTest {
 		assertEquals(1, fitCount, "the hovered area's controller resolved on its area id alone")
 	}
 
-	/**
-	 * The overlay lookup is kind-agnostic too: a command flips whatever state the hovered area registered,
-	 * and only that one - a UV editor's toggles never reach a 2D viewport's, and no hovered area flips nothing.
-	 */
+	/** Overlay commands toggle only the hovered area's state; 2D-only overlays ignore UV editors. */
 	@Test
 	fun overlayCommandsFlipTheHoveredAreasStateAndNoOther() {
 		val hub = AreaOverlayHub()
@@ -1097,10 +1007,7 @@ class CommandDispatchTest {
 		assertFalse(uvOverlays[OverlayToggle.Info])
 		assertTrue(viewportOverlays.showOverlays && viewportOverlays[OverlayToggle.Grid] && viewportOverlays[OverlayToggle.Cursor] && viewportOverlays[OverlayToggle.Info], "the other area is untouched")
 
-		// The axes, selection tint, and wireframe commands are scoped to the 2D viewport, and their handlers route
-		// the same way: over a UV editor, whose surface has none of the three, each leaves that area's flag as it
-		// was (a flipped flag would make a save write the UV block as edited) and the 2D area alone; over the 2D
-		// viewport each flips it.
+		// Axes, wireframe, tint, culling, dimming, and weights apply only to 2D viewports; UV editors must stay unchanged.
 		overUv.run("view.overlay.axes")
 		assertTrue(uvOverlays[OverlayToggle.Axes], "a UV editor has no axes, so nothing flips")
 		assertTrue(viewportOverlays[OverlayToggle.Axes], "the 2D area's axes stay")
@@ -1139,10 +1046,7 @@ class CommandDispatchTest {
 		assertTrue(viewportOverlays.showOverlays)
 	}
 
-	/**
-	 * The warp deformers and bones commands each flip their own flag on a hovered 2D viewport and leave the other's,
-	 * and over a UV editor, which shows no deformer, neither flips anything.
-	 */
+	/** Warp and bone overlay commands toggle independently on 2D viewports and are no-ops on UV editors. */
 	@Test
 	fun theWarpsAndBonesOverlayCommandsFlipTheirOwnFlags() {
 		val hub = AreaOverlayHub()
@@ -1168,11 +1072,7 @@ class CommandDispatchTest {
 		assertTrue(viewportOverlays[OverlayToggle.Warps], "and each flips off alone")
 	}
 
-	/**
-	 * The sidebar tab commands step the hovered area's sidebar along its rail, wrapping past either end, and
-	 * leave every other area's sidebar alone; with no hovered area, or the hovered sidebar closed, they do
-	 * nothing.
-	 */
+	/** Sidebar tab commands cycle the hovered area's tabs with wraparound. */
 	@Test
 	fun sidebarCommandsStepTheHoveredAreasTabsAndNoOther() {
 		val hub = AreaSidebarHub()
@@ -1205,11 +1105,7 @@ class CommandDispatchTest {
 		assertEquals("umamo.view", hoveredSidebar.activeTabId, "a closed sidebar has no tab to step to")
 	}
 
-	/**
-	 * The chrome toggles flip the hovered viewport's own toolbar and sidebar and no other area's: the first
-	 * toggle flips the application's default into the area's own choice, and that choice stays the area's when
-	 * the default later changes.  With no hovered area nothing toggles.
-	 */
+	/** Chrome toggles record per-area overrides that persist when application defaults change. */
 	@Test
 	fun chromeTogglesFlipOnlyTheHoveredViewport() {
 		val toolbars = AreaToolbarHub()
@@ -1245,11 +1141,7 @@ class CommandDispatchTest {
 		assertNull(otherSidebar.visibility.choice)
 	}
 
-	/**
-	 * While bones are posed there are no points to select, so A and Ctrl+I take whole bones: the bound pair dispatches
-	 * on what the session selects, and of the by-kind pairs only the bones' applies.  In Object mode every pair
-	 * applies.
-	 */
+	/** While posing bones, Select All, Invert, and by-kind bone selection act on whole bones. */
 	@Test
 	fun selectAllAndInvertTakeBonesWhileBonesArePosed() {
 		val spine = SelectionTarget.Deformer(DeformerId("spine"))
@@ -1293,13 +1185,7 @@ class CommandDispatchTest {
 		assertEquals(setOf<SelectionTarget>(spine, arm), session.selection.value.targets)
 	}
 
-	/**
-	 * While bones are posed, G reaches the whole-object operator and latches over the selected bone, the commands
-	 * that act on elements do not apply, and of the key-type choices the bone's applies where the lattice's does not.
-	 * Switching the item being edited still applies: it is how a lattice is reached from there.  While a bone is
-	 * edited, G reaches the element operator over its points, and the select modes and proportional editing do not
-	 * apply.
-	 */
+	/** G and key-type commands adapt between whole-bone Pose mode and bone Edit mode. */
 	@Test
 	fun transformsAndKeyTypesFollowWhatIsPosed() {
 		val spine = SelectionTarget.Deformer(DeformerId("spine"))

@@ -18,10 +18,9 @@ import org.umamo.runtime.model.WarpForm
 import org.umamo.runtime.model.valuesFor
 
 /*
- * The structural comparer the UMA round-trip tests share: every field the puppet entry carries - structure,
- * meshes, keyform grids, channel tracks, blend shapes, glue, skins - and the derived render root, compared exactly:
- * floats by their bits, since a shortest-round-trip decimal and a buffer both give back the same bits and
- * anything less is a bug.
+ * Structural comparer shared by the UMA round-trip tests.  Compares all puppet entry fields
+ * (structure, meshes, keyform grids, channel tracks, blend shapes, glue, skins) and the derived
+ * render root, checking floats bit-for-bit.
  */
 
 /**
@@ -118,6 +117,7 @@ private class DifferenceCollector(val differences: MutableList<String> = ArrayLi
 		floats("$path.localPositions", expected.localPositions, actual.localPositions)
 		floats("$path.uvs", expected.uvs, actual.uvs)
 		ints("$path.indices", expected.indices, actual.indices)
+		ints("$path.looseEdges", expected.looseEdges, actual.looseEdges)
 	}
 
 	/**
@@ -498,7 +498,11 @@ internal fun sourcesDifferences(expected: PuppetModel, actual: PuppetModel): Lis
  * @return List<String> One line per difference; empty when the documents are identical.
  */
 internal fun documentDifferences(expected: PuppetModel, actual: PuppetModel): List<String> =
-	puppetStructureDifferences(expected, actual) + atlasDifferences(expected, actual) + sourcesDifferences(expected, actual)
+	buildList {
+		addAll(puppetStructureDifferences(expected, actual))
+		addAll(atlasDifferences(expected, actual))
+		addAll(sourcesDifferences(expected, actual))
+	}
 
 /**
  * Compares two drawable blend forms.

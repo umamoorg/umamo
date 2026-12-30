@@ -41,15 +41,13 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 
 /**
- * The preferences window's cards under real pointer input: a header click folds its card, the fold is written to
- * settings at once, and it is still folded when the window opens again.
+ * Verifies folding and persistence of preferences window cards and sub-panels.
  *
- * Everything inside the window is looked up in the unmerged tree: the card's click-swallowing clickable merges its
- * descendants, so a merged lookup resolves to the whole card.
+ * Uses the unmerged semantics tree because each card's click-swallowing clickable merges its descendants.
  */
 @OptIn(ExperimentalTestApi::class)
 class SettingsWindowFoldTest {
-	/** Folding the Interface page's Display card hides its rows, persists, and survives closing and reopening. */
+	/** Folding the Interface Display card hides its rows and persists across reopen. */
 	@Test
 	fun aFoldedCardStaysFoldedAcrossReopening() =
 		runComposeUiTest {
@@ -92,10 +90,7 @@ class SettingsWindowFoldTest {
 			assertEquals(emptySet(), collapsedSectionIdsOf(settings))
 		}
 
-	/**
-	 * Two pages' cards sharing a title fold apart: the Interface page's Display card folded leaves the Viewport
-	 * page's Display card open.
-	 */
+	/** Cards on different pages that share a title fold independently. */
 	@Test
 	fun cardsSharingATitleFoldApart() =
 		runComposeUiTest {
@@ -123,16 +118,12 @@ class SettingsWindowFoldTest {
 			onNodeWithText(labels.getValue("showByDefault"), useUnmergedTree = true).assertExists()
 		}
 
-	/**
-	 * The Colors page's Deformers card holds one sub-panel for the warp lattice and one for the bone, each with its own
-	 * rows: the bone's six show the bone's own settings, its Unkeyed and Envelope rows among them, and folding the Bone
-	 * sub-panel leaves the lattice's rows showing.
-	 */
+	/** The Colors Deformers card contains separate Lattice and Bone sub-panels with independent fold state. */
 	@Test
 	fun theDeformersCardHoldsALatticeAndABoneSubPanel() =
 		runComposeUiTest {
 			val settings = bundledSettings()
-			// A color of its own under each bone key, which no lattice row holds.
+			// Distinct color per bone setting to avoid matching lattice rows.
 			val boneColors =
 				mapOf(
 					ViewportColorSetting.BoneIdle.key to "#FF010203",
@@ -175,7 +166,7 @@ class SettingsWindowFoldTest {
 				assertEquals(1, onAllNodesWithText(hex, useUnmergedTree = true).fetchSemanticsNodes().size, "$hex shows in one bone row")
 			}
 
-			// The Bone sub-panel is the page's last, below the fold of the window.
+			// Bone sub-panel sits below the initial fold.
 			onNodeWithText(labels.getValue("bone"), useUnmergedTree = true).performScrollTo().performClick()
 			waitForIdle()
 
@@ -184,7 +175,7 @@ class SettingsWindowFoldTest {
 			assertEquals(setOf(PreferencesSection.ColorsDeformersBone.id), collapsedSectionIdsOf(settings))
 		}
 
-	/** The Colors page's Mesh Editing card holds a Weight sub-panel whose one row shows and writes the zero weight color. */
+	/** The Colors Mesh Editing card contains a collapsible Weight sub-panel for the zero weight color. */
 	@Test
 	fun theMeshEditingCardHoldsTheZeroWeightColor() =
 		runComposeUiTest {
@@ -218,14 +209,14 @@ class SettingsWindowFoldTest {
 		}
 
 	/**
-	 * Settings over the bundled defaults and an empty in-memory config directory - a first run's.
+	 * Loads settings from bundled defaults with an empty in-memory config directory.
 	 *
-	 * @return Settings The loaded settings.
+	 * @return Settings Loaded settings.
 	 */
 	private fun bundledSettings(): Settings {
 		val fileSystem = FakeFileSystem()
 		fileSystem.createDirectories("/config".toPath())
 
-		return Settings.load(OkioAppStorage(fileSystem, "/config".toPath(), "/data".toPath()), runBlocking { defaultSettingsJson() })
+		return Settings.load(OkioAppStorage(fileSystem, "/config".toPath(), "/data".toPath(), "/cache".toPath()), runBlocking { defaultSettingsJson() })
 	}
 }

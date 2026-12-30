@@ -230,6 +230,12 @@ interface LiveParamsHandle {
 	val observedDrawablePreview: Map<DrawableId, FloatArray>
 
 	/**
+	 * Whether a gesture is part way through moving a parameter, so [values] shows a pose the session has not recorded.
+	 * A plain read, not Compose state, and false while the pose is pinned.
+	 */
+	val isPreviewing: Boolean
+
+	/**
 	 * Previews one parameter's live value toward the renderer without recording an undo step.  Called every
 	 * frame of a scrub gesture; the matching [commit] records the single step on release.
 	 *

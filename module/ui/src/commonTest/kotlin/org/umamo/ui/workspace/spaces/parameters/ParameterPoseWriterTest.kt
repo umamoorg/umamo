@@ -30,6 +30,7 @@ private class RecordingLiveParams(private val calls: MutableList<PoseCall>) : Li
 	override val observedValues: Map<ParameterId, Float> = emptyMap()
 	override val observedFormPreview: DeformerFormOverrides = DeformerFormOverrides.Empty
 	override val observedDrawablePreview: Map<DrawableId, FloatArray> = emptyMap()
+	override val isPreviewing: Boolean = false
 
 	/**
 	 * Records a preview.

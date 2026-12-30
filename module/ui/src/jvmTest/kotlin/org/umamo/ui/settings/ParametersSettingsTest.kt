@@ -9,12 +9,9 @@ import org.umamo.ui.defaultSettingsJson
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
-/**
- * Pins the bundled default of the Parameters panel's settings to the Kotlin-side fallback, so a fresh install and a
- * panel with no settings behind it show a repeating parameter the same control.
- */
+/** Verifies that bundled Parameters panel defaults match Kotlin fallbacks. */
 class ParametersSettingsTest {
-	/** The bundled value names the fallback by its key, so a typo in defaultSettings.json cannot fall back unseen. */
+	/** Bundled default matches [ParametersSettings.REPEAT_CONTROL_DEFAULT] by key. */
 	@Test
 	fun theBundledRepeatControlMatchesTheFallback() {
 		val settings = bundledSettings()
@@ -23,7 +20,7 @@ class ParametersSettingsTest {
 		assertEquals(RepeatControlSetting.Dial, ParametersSettings.REPEAT_CONTROL_DEFAULT, "the dial stays the default")
 	}
 
-	/** Each choice reads back from its own key, and a key nothing knows reads as the default. */
+	/** Known keys round-trip through [RepeatControlSetting.fromKey]; unknown or null keys fall back to the default. */
 	@Test
 	fun aStoredKeyNamesItsChoice() {
 		for (setting in RepeatControlSetting.entries) {
@@ -35,14 +32,14 @@ class ParametersSettingsTest {
 	}
 
 	/**
-	 * Settings over the bundled defaults and an empty in-memory config directory - a first run's.
+	 * Loads settings from bundled defaults with an empty in-memory config directory.
 	 *
-	 * @return Settings The loaded settings.
+	 * @return Settings Loaded settings.
 	 */
 	private fun bundledSettings(): Settings {
 		val fileSystem = FakeFileSystem()
 		fileSystem.createDirectories("/config".toPath())
 
-		return Settings.load(OkioAppStorage(fileSystem, "/config".toPath(), "/data".toPath()), runBlocking { defaultSettingsJson() })
+		return Settings.load(OkioAppStorage(fileSystem, "/config".toPath(), "/data".toPath(), "/cache".toPath()), runBlocking { defaultSettingsJson() })
 	}
 }

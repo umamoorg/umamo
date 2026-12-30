@@ -20,17 +20,14 @@ import org.umamo.runtime.model.PuppetModel
 import org.umamo.runtime.model.withDerivedRenderRoot
 
 /*
- * Entity deletion over the org tree.  Removing a drawable, a deformer, or a part scrubs every dangling
- * reference so no later code dereferences a deleted id.  Deleting an art mesh is the only inherently
- * destructive case; deleting a deformer "unwraps" it (its sub-deformers and bound meshes re-home to its
- * parent); deleting a part is either a cascade (the part and its whole subtree) or an ungroup (the folder
- * only, contents spliced up into its parent).  Org-tree edits re-derive the render order.
+ * Entity deletion over the org tree with reference scrubbing: drawables are removed outright,
+ * deformers unwrap to their parent, and parts either cascade-delete or ungroup in place.
  */
 
 /**
- * A copy of this deformer re-nested under [newParent] in the transform hierarchy (used to re-home orphans).
+ * Returns a copy re-nested under [newParent] in the deformer hierarchy.
  *
- * @param DeformerId? newParent The new parent deformer, or null for a root.
+ * @param DeformerId? newParent New parent deformer, or null for a root.
  * @return Deformer The re-nested copy.
  */
 private fun Deformer.reparentedTo(newParent: DeformerId?): Deformer =
@@ -40,9 +37,9 @@ private fun Deformer.reparentedTo(newParent: DeformerId?): Deformer =
 	}
 
 /**
- * A copy of this deformer re-bound to the organizational part [newPart] (or null to clear a dangling ref).
+ * Returns a copy re-bound to organizational part [newPart] (or null to clear).
  *
- * @param PartId? newPart The part to bind to, or null to clear the binding.
+ * @param PartId? newPart New owning part, or null.
  * @return Deformer The re-bound copy.
  */
 private fun Deformer.reboundToPart(newPart: PartId?): Deformer =
@@ -52,13 +49,11 @@ private fun Deformer.reboundToPart(newPart: PartId?): Deformer =
 	}
 
 /**
- * Returns a copy of [this] with every drawable in [ids] removed and every reference to them scrubbed.  A
- * drawable's `textureSourceId` is left alone: it keys the atlas page mapping rather than naming a live
- * drawable, so a copy keeps its art when its source goes.  The render order is NOT re-derived here - the
- * caller does that once it has finished its structural changes.
+ * Removes [ids] from drawables and scrubs mask, glue, and org-tree references.
+ * Leaves textureSourceId intact so copies keep their atlas mapping; caller re-derives renderRoot.
  *
- * @param Set<DrawableId> ids The drawables to delete.
- * @return PuppetModel The model with those drawables and their references gone.
+ * @param Set<DrawableId> ids Drawable ids to remove.
+ * @return PuppetModel The updated model.
  */
 internal fun PuppetModel.removingDrawables(ids: Set<DrawableId>): PuppetModel {
 	if (ids.isEmpty()) {
@@ -89,10 +84,10 @@ internal fun PuppetModel.removingDrawables(ids: Set<DrawableId>): PuppetModel {
 }
 
 /**
- * These parts with every id in [deleted] taken out of their composites' part masks.
+ * Removes [deleted] ids from each part's composite part-mask list.
  *
- * @param Set<PartId> deleted The parts being deleted.
- * @return List The parts, each the same instance when it named none of them.
+ * @param Set<PartId> deleted Deleted part ids.
+ * @return List The updated part list.
  */
 private fun List<Part>.withPartMasksRemoved(deleted: Set<PartId>): List<Part> =
 	map { part ->
@@ -101,13 +96,10 @@ private fun List<Part>.withPartMasksRemoved(deleted: Set<PartId>): List<Part> =
 	}
 
 /**
- * These parts with the dissolved part [dissolved] replaced, in every composite that masks by it, by its own
- * direct children - child parts as part masks, child drawables as drawable masks - so ungrouping a folder
- * keeps the coverage it gave.  A part never takes itself as a mask, and a mask already present is not added
- * twice.
+ * Replaces references to [dissolved] in composite part masks with its direct children.
  *
- * @param Part dissolved The part an ungroup dissolves.
- * @return List The parts, each the same instance when it did not mask by [dissolved].
+ * @param Part dissolved The ungrouped part.
+ * @return List The updated part list.
  */
 private fun List<Part>.withPartMaskUngrouped(dissolved: Part): List<Part> =
 	map { part ->
@@ -123,11 +115,10 @@ private fun List<Part>.withPartMaskUngrouped(dissolved: Part): List<Part> =
 	}
 
 /**
- * Returns a copy of [this] with the single drawable [id] deleted (mask / glue / tree references scrubbed,
- * render order re-derived).  A no-op (no such drawable) returns the same instance.
+ * Deletes drawable [id], scrubs its references, and re-derives renderRoot.
  *
- * @param DrawableId id The drawable to delete.
- * @return PuppetModel The model without that drawable, or [this] if it was absent.
+ * @param DrawableId id The drawable id.
+ * @return PuppetModel The updated model, or [this] if absent.
  */
 fun PuppetModel.withDrawableDeleted(id: DrawableId): PuppetModel {
 	if (drawables.none { it.id == id }) {
@@ -138,15 +129,12 @@ fun PuppetModel.withDrawableDeleted(id: DrawableId): PuppetModel {
 }
 
 /**
- * Returns a copy of [this] with the deformer [id] deleted by unwrapping it: its child deformers and the
- * drawables it deformed re-home to its own parent (null = an armature root), so removing a transform
- * wrapper never deletes art.  The org tree is untouched, so the render order is unchanged.
+ * Unwraps deformer [id]: re-homes its child deformers and drawables to its parent and drops skin
+ * influences targeting it.
  *
- * A skinned drawable loses its influence of the deformer, its weight going back to the drawable's parent.
- *
- * @param DeformerId id                       The deformer to delete.
- * @param Map        localPositionsByDrawable The bases of the re-homed drawables that keep their place.
- * @return PuppetModel The model without that deformer, or [this] if it was absent.
+ * @param DeformerId id                       The deformer id.
+ * @param Map        localPositionsByDrawable Replacement bases for re-homed drawables keeping their rest placement.
+ * @return PuppetModel The updated model, or [this] if absent.
  */
 fun PuppetModel.withDeformerDeleted(id: DeformerId, localPositionsByDrawable: Map<DrawableId, FloatArray>): PuppetModel {
 	val deformer = deformers.firstOrNull { it.id == id } ?: return this
@@ -159,7 +147,7 @@ fun PuppetModel.withDeformerDeleted(id: DeformerId, localPositionsByDrawable: Ma
 		drawables.map { drawable ->
 			val unweighted = drawable.withoutInfluencesOf(deleted)
 
-			// A re-homed drawable also loses an influence of its new parent, which the rebinding sees to.
+			// Rebound also drops any skin influence matching the new parent.
 			if (drawable.parentDeformerId == id) unweighted.rebound(grandParent, localPositionsByDrawable[drawable.id]) else unweighted
 		}
 
@@ -196,18 +184,15 @@ private fun PuppetModel.partSubtreeIds(id: PartId): Set<PartId> {
 }
 
 /**
- * Returns a copy of [this] with the part [id] deleted: a [cascade] removes the whole subtree and every
- * drawable under it, while an ungroup (cascade false) dissolves only the folder, splicing its children into
- * its parent in place so nothing is destroyed.
+ * Deletes part [id] by either cascade-removing its subtree or ungrouping its children into its parent.
  *
- * @param PartId  id      The part to delete.
- * @param Boolean cascade True to delete the subtree, false to ungroup (keep contents, splice them up).
- * @return PuppetModel The model with the part deleted, or [this] if it was absent.
+ * @param PartId  id      The part id.
+ * @param Boolean cascade True to delete the subtree, false to ungroup.
+ * @return PuppetModel The updated model, or [this] if absent.
  */
 fun PuppetModel.withPartDeleted(id: PartId, cascade: Boolean): PuppetModel {
 	val part = parts.firstOrNull { it.id == id } ?: return this
 	val partRef = OrgChild.Part(id)
-	// The deleted part's parent (where ungrouped contents land / dangling deformer bindings fall back to).
 	val grandParentId = parts.firstOrNull { partRef in it.children }?.id
 
 	return if (cascade) {
@@ -218,13 +203,12 @@ fun PuppetModel.withPartDeleted(id: PartId, cascade: Boolean): PuppetModel {
 				.filterIsInstance<OrgChild.Drawable>()
 				.map { it.id }
 				.toSet()
-		// Drop the subtree parts; detach the part ref from wherever it sits (root or its parent).
 		val remainingParts =
 			parts.filterNot { it.id in subtree }
 				.map { candidate -> if (partRef in candidate.children) candidate.copy(children = candidate.children - partRef) else candidate }
 				.withPartMasksRemoved(subtree)
 		val cleanedRoot = rootChildren.filter { it != partRef }
-		// A deformer's organizational partId may point into the deleted subtree; clear it so nothing dangles.
+		// Clear organizational partId references pointing into the deleted subtree.
 		val cleanedDeformers =
 			deformers.map { deformer ->
 				if (deformer.partId != null && deformer.partId in subtree) deformer.reboundToPart(null) else deformer
@@ -263,14 +247,10 @@ fun EditorSession.deleteDrawable(id: DrawableId) {
 }
 
 /**
- * Deletes the deformer [id] (unwrapping it - children re-home to its parent) as one undo step.
+ * Deletes deformer [id] (unwrapping children to its parent) as one undo step.
  *
- * Keeping the re-homed children where they rest needs the evaluator, which :edit cannot see, so the caller hands
- * [rehome], which takes the unwrapped model - every child re-pointed to the parent, its numbers untouched - and
- * answers it with the children re-expressed.
- *
- * @param DeformerId id     The deformer to delete.
- * @param Function1  rehome The unwrapped model with its re-homed children kept in place.
+ * @param DeformerId id     The deformer id.
+ * @param Function1  rehome Re-expresses re-homed children in place on the unwrapped model.
  */
 fun EditorSession.deleteDeformer(id: DeformerId, rehome: (unwrapped: PuppetModel) -> PuppetModel) {
 	val current = model.value
@@ -280,9 +260,9 @@ fun EditorSession.deleteDeformer(id: DeformerId, rehome: (unwrapped: PuppetModel
 }
 
 /**
- * Deletes the part [id] as one undo step: a cascade (subtree) when [cascade], else an ungroup (contents spliced up).
+ * Deletes part [id] as one undo step.
  *
- * @param PartId  id      The part to delete.
+ * @param PartId  id      The part id.
  * @param Boolean cascade True to delete the subtree, false to ungroup.
  */
 fun EditorSession.deletePart(id: PartId, cascade: Boolean) {
@@ -290,14 +270,13 @@ fun EditorSession.deletePart(id: PartId, cascade: Boolean) {
 }
 
 /**
- * Records a deletion as one undo step, with the object selection kept to what the model still holds
- * ([Selection.prunedTo]), so nothing deleted stays selected.  A model that deleted nothing records nothing.
+ * Records a deletion as one undo step, pruning the object selection to surviving entities.
  *
  * @param Change      change  The edit descriptor.
- * @param PuppetModel deleted The model after the deletion.
- * @return Boolean True when a step was recorded.
+ * @param PuppetModel deleted The model after deletion.
+ * @return Boolean True if a step was recorded.
  */
-private fun EditorSession.commitDeletion(change: Change, deleted: PuppetModel): Boolean {
+fun EditorSession.commitDeletion(change: Change, deleted: PuppetModel): Boolean {
 	if (deleted === model.value) {
 		return false
 	}
@@ -308,11 +287,10 @@ private fun EditorSession.commitDeletion(change: Change, deleted: PuppetModel): 
 }
 
 /**
- * Returns a copy of [this] with every drawable in [ids] deleted (mask / glue / tree references scrubbed, render
- * order re-derived once).  With none of them present it returns the same instance.
+ * Deletes all drawables in [ids], scrubs references, and re-derives renderRoot once.
  *
- * @param Set<DrawableId> ids The drawables to delete.
- * @return PuppetModel The model without those drawables, or [this] if it held none of them.
+ * @param Set<DrawableId> ids Drawable ids to delete.
+ * @return PuppetModel The updated model, or [this] if none were present.
  */
 fun PuppetModel.withDrawablesDeleted(ids: Set<DrawableId>): PuppetModel {
 	if (drawables.none { drawable -> drawable.id in ids }) {
@@ -323,18 +301,18 @@ fun PuppetModel.withDrawablesDeleted(ids: Set<DrawableId>): PuppetModel {
 }
 
 /**
- * What Object mode's Delete acts on.
+ * Selected entities targeted by Object-mode Delete.
  *
- * @property List<DrawableId> drawableIds The selected drawables, in model order.
- * @property List<DeformerId> deformerIds The selected warps and bones, in model order.
+ * @property List<DrawableId> drawableIds Selected drawables, in model order.
+ * @property List<DeformerId> deformerIds Selected warps and bones, in model order.
  */
 class DeletionTargets(val drawableIds: List<DrawableId>, val deformerIds: List<DeformerId>)
 
 /**
- * What Delete would delete: the selected drawables, warps, and bones, in Object mode.  A selected part is left
- * alone, as Duplicate leaves it: a part is deleted from its Outliner row, which says whether its contents go with it.
+ * Returns the selected drawables, warps, and bones in Object mode, or null if none apply.
+ * Parts are excluded because they must be deleted with an explicit cascade/ungroup choice.
  *
- * @return DeletionTargets? The targets, or null outside Object mode or with nothing of those kinds selected.
+ * @return DeletionTargets? The deletion targets, or null.
  */
 fun EditorSession.deletionTargets(): DeletionTargets? {
 	if (mode.value != EditorMode.Object) {
@@ -348,17 +326,6 @@ fun EditorSession.deletionTargets(): DeletionTargets? {
 
 	return if (drawableIds.isEmpty() && deformerIds.isEmpty()) null else DeletionTargets(drawableIds, deformerIds)
 }
-
-/**
- * Commits a deletion of several objects as ONE undo step, with what was deleted gone from the selection.  Keeping
- * what the deleted deformers carried where it rests needs the evaluator, which :edit cannot see, so the caller
- * computes the model and this records it.
- *
- * @param DrawableChange.DeleteObjects change  The edit descriptor.
- * @param PuppetModel                  deleted The model with the objects deleted and what they carried kept in place.
- * @return Boolean True when a step was recorded.
- */
-fun EditorSession.commitObjectDelete(change: DrawableChange.DeleteObjects, deleted: PuppetModel): Boolean = commitDeletion(change, deleted)
 
 /**
  * Deletes the entity named by [target] as one undo step.  [cascade] applies only to a part (a drawable or a

@@ -55,7 +55,7 @@ import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicReference
 import kotlin.system.exitProcess
 
-/** The environment variable that poses the developer dump's first frame (see [applyDumpParamOverrides]). */
+/** Environment variable setting parameter overrides for first-frame dumps (see [applyDumpParamOverrides]). */
 internal const val DUMP_PARAMS_VARIABLE = "UMAMO_DUMP_PARAMS"
 
 /**
@@ -87,18 +87,16 @@ private fun applyDumpParamOverrides(liveParams: LiveParams) {
 internal fun isFirstFrameDumpLaunch(environment: Map<String, String>): Boolean = DUMP_PNG_VARIABLE in environment || DUMP_PARAMS_VARIABLE in environment
 
 /**
- * Loads the dump document in its own frame so [main]'s long-lived frame never pins the initial
- * document's CMO3 graph or atlas after another file opens.
+ * Loads the dump document in a separate call frame so [main] does not retain its CMO3 graph or atlas after another file opens.
  *
  * @param String? initialPath The argv / -Dumamo.testCmo3 path, or null for none.
  * @return Document? The loaded document, or null when there is no path or the load fails.
  */
 private fun loadDumpDocument(initialPath: String?): Document? {
 	val path = initialPath ?: return null
-	// A failed load falls back to the empty document with the failure in the log.  The shell is not up yet to
-	// show an alert, and a dump launch has nobody to read one.
+	// A failed load falls back to the empty document with the failure logged; no alert UI exists during a dump launch.
 	val document = (runBlocking { loadDocument(platformFileFromSavedPath(path)) } as? DocumentLoad.Loaded)?.document
-	// PuppetDocument covers both CMO3 and MOC3 documents, so a .moc3 dump poses correctly too.
+	// PuppetDocument covers both CMO3 and MOC3 documents.
 	(document as? PuppetDocument)?.let { applyDumpParamOverrides(it.liveParams) }
 
 	return document
@@ -141,8 +139,7 @@ internal fun isOpenableDocumentPath(path: String): Boolean = FormatRegistry.kind
  *   file, which runs the headless checks an installer test asks for instead of the editor.
  */
 fun main(args: Array<String>) {
-	// The headless self-check an installer test runs (SelfCheck.kt), ahead of everything else: it opens no window,
-	// reads and writes no setting, writes no session log, and never needs the jar's relaunch.
+	// Run headless self-check (SelfCheck.kt) before initializing AWT, settings, or logs.
 	if (args.firstOrNull() == SELF_CHECK_FLAG) {
 		prepareSelfCheckProcess()
 		exitProcess(runSelfCheck(args.getOrNull(1)))
@@ -151,9 +148,7 @@ fun main(args: Array<String>) {
 	// Relaunch low-heap jars before AWT init (one Dock icon on macOS) and before opening a session log.
 	val jarLaunch = gatherJarLaunchFacts()
 	val relaunchNote = relaunchForHeapIfDue(jarLaunch, args)
-	// Then, so the initial document load and everything after it - and the reason for a crash - reach the
-	// log file a bug report attaches.  Building the storage does no IO; the log opens its own file under the
-	// data directory.
+	// Attach session logging early so initial loads and startup crashes are recorded.  Building storage does no IO.
 	val storage = desktopAppStorage("umamo")
 	val sessionLog = attachSessionLog(storage)
 	installUncaughtExceptionLogging()
@@ -168,15 +163,11 @@ fun main(args: Array<String>) {
 
 	// FileKit's native dialogs need a one-time init; `appId` names the per-OS data/cache dirs it uses.
 	FileKit.init(appId = "umamo")
-	// Pick the first document argument; loadDocument then does the real magic-byte detection once the file
-	// is actually read (a .moc3 routes to the sidecar-discovering loader).  This is how Windows and Linux hand
-	// over a double-clicked file.
+	// Pick the first document argument; loadDocument detects format by magic bytes (and discovers sidecars for .moc3).
 	val initialPath =
 		args.firstOrNull(::isOpenableDocumentPath)
 			?: System.getProperty("umamo.testCmo3")?.takeIf { previewPath -> File(previewPath).isFile }
-	// macOS hands a double-clicked file over as an open-file event instead, at launch and for as long as the
-	// app runs.  Installed before the window exists: a cold launch's event can arrive before the first
-	// composition, and the requests wait in their buffer until the shell collects them.
+	// Register the macOS open-file handler before the window opens so cold-launch events are buffered until the shell collects them.
 	val openRequests = HostOpenRequests()
 
 	if (Desktop.isDesktopSupported() && Desktop.getDesktop().isSupported(Desktop.Action.APP_OPEN_FILE)) {
@@ -194,26 +185,21 @@ fun main(args: Array<String>) {
 	// One-shot holder cleared on first composition so the application closure does not retain the initial document.
 	val initialDocumentHolder = AtomicReference((if (firstFrameDump) loadDumpDocument(initialPath) else null) ?: newBlankDocument())
 	val initialDocumentPath = initialDocumentHolder.get()?.path
-	// A first run also seeds the system's language here, so the window - and the Quick Setup modal it opens
-	// with - is already in that language.
+	// First run also seeds the system locale here, before the window and Quick Setup open.
 	val settings = runBlocking { loadAppSettings(storage) }
-	// Apply the UI language before the window opens so the menu bar (which lives outside the shell's
-	// own locale scope) and every other stringResource resolve to the configured locale from the start.
+	// Apply the UI language before the window opens so the menu bar resolves it from the start.
 	applyAppLocale(settings.getString(LOCALE_SETTINGS_KEY) ?: FALLBACK_LOCALE_TAG)
 	UmamoLog.info("config=${storage.configDirectory}")
 
 	application {
 		var document by remember { mutableStateOf(initialDocumentHolder.getAndSet(null)) }
-		// The title's unsaved marker, mirrored from the session's dirty flag by the window content below,
-		// which is where the session lives.
+		// Mirrored from the session inside the window content.
 		var dirty by remember { mutableStateOf(false) }
-		// The title's file name and read-only marker, mirrored the same way from the document's save target,
-		// which is also derived inside the window content.
+		// Mirrored from the document's save target inside the window content.
 		var savedPath by remember { mutableStateOf<String?>(null) }
 		var readOnly by remember { mutableStateOf(false) }
 		val windowState = remember { settings.savedWindowState() }
-		// A dump launch's file was opened before the window, so it is recorded here; every other file the
-		// command line names is recorded by the open that loads it.
+		// Record dump-launch files here since they loaded before the window opened; other CLI files are recorded when opened.
 		LaunchedEffect(Unit) { initialDocumentPath?.let { settings.addRecentFile(it) } }
 
 		val quitting = remember { AtomicBoolean(false) }
@@ -225,16 +211,13 @@ fun main(args: Array<String>) {
 			}
 
 			settings.saveWindowState(windowState)
-			// A session log that ends here was a clean quit; one that ends anywhere else was not.
+			// A session log ending here indicates a clean quit.
 			UmamoLog.info("quit")
 			exitApplication()
 		}
-		// Every way out passes through the shell's unsaved-changes guard: the window's close button here, File >
-		// Exit inside the shell, and the macOS Quit below.
+		// Window close, File > Exit, and macOS Quit all route through exitGuard.
 		val exitGuard = rememberExitGuard()
-		// macOS routes Cmd+Q and the Dock's Quit through the application's quit handler, not the window's
-		// close request.  Cancelling the OS's quit and asking the guard keeps one path; the handler is
-		// unsupported, and nothing is installed, on Windows and Linux.
+		// macOS routes Cmd+Q and Dock Quit through the application quit handler; cancel it and delegate to exitGuard.
 		DisposableEffect(exitGuard) {
 			val quitHandlerSupported = Desktop.isDesktopSupported() && Desktop.getDesktop().isSupported(Desktop.Action.APP_QUIT_HANDLER)
 
@@ -259,11 +242,9 @@ fun main(args: Array<String>) {
 				exitGuard.request { closeApp() }
 			},
 			state = windowState,
-			// Window + taskbar/dock icon.  painterResource decodes the bundled app_icon PNG (the same
-			// mascot the packaged installer icons derive from); regenerate via docs/design/appicon/generate.sh.
+			// Window + taskbar/dock icon; regenerate via docs/design/appicon/generate.sh.
 			icon = painterResource(Res.drawable.app_icon),
-			// A document that has never been saved has no file name to show, so the title localizes its own
-			// name for it rather than showing the plain-text one the log and export names use.
+			// Use the localized untitled label for unsaved documents.
 			title = windowTitleFor(document, savedPath, readOnly, dirty),
 		) {
 			// Derive session and documentFile here so both always match document in the same frame; deriving
@@ -302,6 +283,7 @@ fun main(args: Array<String>) {
 							openLogFolder = { openLogFolder(storage) },
 							updateTransport = HttpUpdateTransport(System.getProperty(UPDATE_CHECK_URL_PROPERTY)),
 							midiAccess = { JavaSoundMidiAccess() },
+							storage = storage,
 						)
 					}
 				}

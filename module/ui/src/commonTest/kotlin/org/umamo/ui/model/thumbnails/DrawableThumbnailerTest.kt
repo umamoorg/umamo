@@ -5,6 +5,7 @@ import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.graphics.toPixelMap
 import org.umamo.render.DecodedImage
 import org.umamo.render.PuppetTextures
+import org.umamo.runtime.model.AtlasTileId
 import org.umamo.runtime.model.BlendMode
 import org.umamo.runtime.model.Drawable
 import org.umamo.runtime.model.DrawableId
@@ -123,6 +124,16 @@ class DrawableThumbnailerTest {
 		assertEquals(Color.Green.toArgb(), pixels[1, 0].toArgb())
 		assertEquals(Color.Blue.toArgb(), pixels[0, 3].toArgb())
 		assertEquals(Color.Yellow.toArgb(), pixels[1, 3].toArgb())
+	}
+
+	@Test
+	fun aDrawableThePagesDoNotKnowIsCroppedFromThePageOfItsTile() {
+		val pasted = drawable("pasted", floatArrayOf(0.5f, 0f, 1f, 0f, 1f, 1f, 0.5f, 1f)).copy(atlasTileId = AtlasTileId("hat"))
+		val textures = PuppetTextures(listOf(atlas4x4(), atlasLeftRedRightGreen()), emptyMap(), premultipliedAlpha = false, atlasIndexByTileId = mapOf(AtlasTileId("hat") to 1))
+
+		val pixels = assertNotNull(DrawableThumbnailer(flatModel(listOf(pasted)), textures).thumbnailFor(pasted.id)).toPixelMap()
+
+		assertEquals(Color.Green.toArgb(), pixels[0, 0].toArgb())
 	}
 
 	@Test

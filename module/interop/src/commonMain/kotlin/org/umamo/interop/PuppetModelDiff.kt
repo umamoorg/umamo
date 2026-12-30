@@ -32,18 +32,12 @@ import org.umamo.runtime.model.latticeDepthsEqual
 import org.umamo.runtime.model.lineageRoot
 
 /*
- * The semantic diff between two PuppetModels - the input the CMO3 export reconcile dispatches on.
+ * Semantic diff between two PuppetModels, driving the CMO3 export reconcile.
  *
- * The exporter never consumes the editor's Change log: it compares the session's FINAL model against
- * a baseline re-imported from the retained CMO3 graph, so deletion is "baseline entity absent from
- * the edited model", creation is the reverse, and an empty diff proves the graph needs no touch at
- * all (which is what makes the no-change byte-identity gate structural rather than accidental).
- *
- * Completeness is the load-bearing property: any semantic difference between the two models MUST
- * surface in some field below, because an edit the diff misses is an edit the export silently drops.
- * Comparisons are bit-exact (FloatArray.contentEquals semantics; raw bits for loose scalars; a mesh keyform
- * by the absolutes it rebuilds, see meshGeometryEqual) - the diff's job is to detect that anything
- * changed, not to judge whether the change is significant.
+ * Exports compare the session's final model against a baseline re-imported from the retained CMO3
+ * graph rather than replaying the editor's change log.  Every semantic difference must surface in a
+ * field below so no edit is silently dropped.  Comparisons are bit-exact (raw float bits; rebuilt
+ * absolutes for mesh keyforms, see meshGeometryEqual).
  */
 
 /** The changed aspects of a [Parameter]. */
@@ -110,16 +104,13 @@ enum class GlueField {
 
 /** The changed aspects of an [AtlasTile]. */
 enum class AtlasTileField {
-	/** Where the tile's art sits on its page - the authored half, and the only one an edit produces. */
+	/** Where the tile's art sits on its page. */
 	PLACEMENT,
 
-	/** Its name, pixel size, or source binding: what the art itself is, not where it was packed. */
+	/** Its name, pixel size, or source binding. */
 	METADATA,
 
-	/**
-	 * Its pixels: a reload superseded the tile with a new one over repainted art.  Reported on its own, since
-	 * a repaint can keep the name, the size, and the place, and nothing else in the model then differs.
-	 */
+	/** Its pixels, reported separately because a reload can repaint art without changing size, name, or placement. */
 	PIXELS,
 }
 
@@ -156,8 +147,7 @@ sealed interface EntityDiff<out TId, out TField> {
 }
 
 /**
- * One glue's difference.  Nothing refers to a glue and its id is only a name, so it is keyed by its
- * ordered mesh pair plus an ordinal among glues sharing that pair.
+ * Per-glue difference, keyed by ordered mesh pair plus ordinal among glues sharing that pair.
  */
 sealed interface GlueDiff {
 	val meshA: DrawableId
@@ -507,13 +497,10 @@ private fun deformerFields(baseline: Deformer, edited: Deformer): Set<DeformerFi
 	}
 
 /**
- * Diffs the atlas inventory, comparing only the tiles BOTH models carry.
+ * Diffs the atlas inventory across tiles present in both models.
  *
- * Set membership is deliberately not a difference: a tile arrives and leaves with an import rather than
- * an edit, and a MOC3-origin conversion synthesizes model images into the graph that its puppet does not
- * know about, so reporting those as deletions would describe an edit nobody made.  Art added since the
- * import needs no entry either - the drawables over it arrive as Created entries, and the atlas-web
- * reconcile mints a layer web for every edited tile the graph has no image for.
+ * Set membership is ignored: tiles arrive and leave through imports, and MOC3-origin conversions
+ * synthesize graph images absent from the puppet.
  *
  * @param List baseline The graph-derived tiles.
  * @param List edited   The session's tiles.
@@ -545,8 +532,7 @@ private fun atlasTileFields(baseline: AtlasTile, edited: AtlasTile): Set<AtlasTi
 			add(AtlasTileField.PLACEMENT)
 		}
 
-		// A tile's pixels never change under its id, and a reload mints a new id only for a layer whose art
-		// changed - so an edited tile standing in for the baseline's under another id is new pixels.
+		// A reload assigns a new tile id only when pixels changed; compare by lineage root.
 		if (baseline.id != edited.id) {
 			add(AtlasTileField.PIXELS)
 		}
@@ -610,11 +596,8 @@ internal fun drawableFields(baseline: Drawable, edited: Drawable): Set<DrawableF
 			add(DrawableField.TEXTURE_SOURCE)
 		}
 
-		// Absence is "not tracked", not "unbound", for the same reason the page list is only compared
-		// when there is an atlas: a drawable the model carries no art for says nothing about the art the
-		// graph carries for it.
-		// Compared under the lineage root: a drawable carried onto its tile's reload replacement still
-		// samples the same art as far as the graph knows.
+		// Absence means untracked art (e.g., MOC3-origin models).  Compare by lineage root so a
+		// reloaded tile replacement still resolves to the same art in the graph.
 		val editedTileId = edited.atlasTileId
 
 		if (editedTileId != null && baseline.atlasTileId?.lineageRoot != editedTileId.lineageRoot) {
@@ -673,7 +656,7 @@ private fun meshFields(baseline: DrawableMesh?, edited: DrawableMesh?): Set<Draw
 		return setOf(DrawableField.MESH_TOPOLOGY)
 	}
 
-	if (baseline.vertexCount != edited.vertexCount || !baseline.indices.contentEquals(edited.indices)) {
+	if (baseline.vertexCount != edited.vertexCount || !baseline.indices.contentEquals(edited.indices) || !baseline.looseEdges.contentEquals(edited.looseEdges)) {
 		return setOf(DrawableField.MESH_TOPOLOGY)
 	}
 
@@ -689,7 +672,7 @@ private fun meshFields(baseline: DrawableMesh?, edited: DrawableMesh?): Set<Draw
 }
 
 /**
- * Whether two meshes match in vertex positions, texture coordinates, and triangle indices.
+ * Whether two meshes match in vertex positions, texture coordinates, triangle indices, and loose edges.
  *
  * @param DrawableMesh? baseline One mesh.
  * @param DrawableMesh? edited   The other.
@@ -813,12 +796,8 @@ private fun documentFields(baseline: PuppetModel, edited: PuppetModel): Set<Docu
 			add(DocumentField.SOURCE_LAYER_DISPLAY)
 		}
 
-		// The page LIST, not the tiles on it: a page appearing, disappearing, or resizing changes what
-		// every placement on it means, and no per-tile diff would say so.
-		//
-		// Only when the edited model actually tracks an atlas.  Carrying none is "this model has no
-		// source art" - a MOC3 origin never had any - and is not the same as an atlas that was emptied;
-		// comparing against a graph that does carry one would report a deletion nobody performed.
+		// Page list changes alter every placement on that page.  Skip when the edited model tracks no
+		// atlas (e.g., MOC3-origin models) to avoid reporting a false deletion.
 		if (edited.atlas.tiles.isNotEmpty() && baseline.atlas.pages != edited.atlas.pages) {
 			add(DocumentField.ATLAS_PAGES)
 		}
@@ -841,11 +820,8 @@ private fun documentFields(baseline: PuppetModel, edited: PuppetModel): Set<Docu
 			add(DocumentField.ROOT_CHILDREN)
 		}
 
-		// The file each source record points at - its name, path, and modification time - and nothing
-		// else about the record: the inventory and the hashes change on every reload and have no CMO3
-		// home, so they must not turn a reload into a document change the export cannot lower.  Only
-		// the records BOTH models list: a record one side lacks is art added this session, or a page
-		// slice a fresh synthesis minted under its own id, and has no layered image to repoint.
+		// Compare only name, path, and mtime on shared source records; inventories and hashes change
+		// on reload and have no CMO3 equivalent.
 		if (sourceFilesChanged(baseline, edited)) {
 			add(DocumentField.SOURCE_FILES)
 		}
@@ -912,11 +888,8 @@ private fun flattenGroups(tree: List<ParameterNode>): List<ParameterNode.Group> 
 }
 
 /*
- * Bit-exact equality helpers.  Two independent imports of the same graph produce bit-identical
- * floats, so raw-bits comparison never yields a false diff there - while an edit that flips only a
- * sign bit (0.0 vs -0.0) still surfaces.  Every helper takes the `===` fast path first (a keyform helper
- * only when the two keyed sets share one base, since one grid over a moved base is moved keyforms): the
- * common call compares a model against itself or against structurally shared sub-objects.
+ * Bit-exact equality helpers.  Every helper checks reference identity first (for keyed sets, only
+ * when both share the same base).
  */
 
 /**
@@ -929,14 +902,10 @@ private fun flattenGroups(tree: List<ParameterNode>): List<ParameterNode.Group> 
 private fun floatEq(baseline: Float, edited: Float): Boolean = baseline.toRawBits() == edited.toRawBits()
 
 /**
- * Whether two drawables' keyform geometry is the same: the same axes and keys, and every cell rebuilding the same
- * absolute floats, `localPositions + Δ`, against each drawable's own base.
+ * Whether two drawables' keyform geometry matches: identical axes, keys, and rebuilt absolute
+ * positions (`localPositions + Δ`) against each drawable's own base.
  *
- * Absolutes rather than raw deltas, because the absolutes are the geometry: a base move with its deltas left
- * alone moves every keyform and is an edit, while two delta arrays that rebuild the same floats from bases that
- * differ by the same amount are not.  A CMO3 round trip relies on that - the file stores absolutes, the import
- * derives each delta from them, and a delta re-derived from a rebuilt float can differ in its last bit from the
- * one it was rebuilt from while giving the float back exactly.
+ * Comparing absolutes absorbs last-bit rounding when CMO3 re-derives deltas from stored absolutes.
  *
  * @param Drawable baseline The baseline's drawable.
  * @param Drawable edited   The edited drawable.

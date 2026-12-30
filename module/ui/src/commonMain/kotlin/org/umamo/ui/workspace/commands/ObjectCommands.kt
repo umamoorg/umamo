@@ -1,14 +1,10 @@
 package org.umamo.ui.workspace.commands
 
 import org.umamo.edit.EditorSession
-import org.umamo.edit.Selection
 import org.umamo.edit.SelectionOps
-import org.umamo.edit.SelectionTarget
-import org.umamo.edit.change.VisibilityChange
 import org.umamo.edit.structure.hideUnselected
+import org.umamo.edit.structure.toggleVisibility
 import org.umamo.edit.structure.unhideAll
-import org.umamo.edit.structure.visibilityOf
-import org.umamo.edit.structure.withSelectionVisibility
 import org.umamo.ui.action.Command
 import org.umamo.ui.action.CommandHint
 import org.umamo.ui.action.CommandTable
@@ -17,13 +13,12 @@ import org.umamo.ui.model.SelectionHandle
 import org.umamo.ui.resources.*
 
 /**
- * The commands acting on the object selection itself: the visibility toggle, Hide Unselected, Unhide All,
- * and the outliner's select-hierarchy.  All work off the selection rather than the pointer, so they need no
- * routing - a selection is already a statement about what is meant, wherever the pointer happens to sit.
+ * Builds commands acting on the object selection: visibility toggle, Hide Unselected, Unhide All,
+ * and Outliner select-hierarchy.
  *
- * @param EditorSession?      editorSession The open document's session, or null (every command then no-ops).
- * @param SelectionHandle?    selection     The object-selection handle, or null with no document.
- * @param SessionAvailability availability  The shared document-scoped availability tiers.
+ * @param EditorSession?      editorSession Open document's session, or null.
+ * @param SelectionHandle?    selection     Object-selection handle, or null.
+ * @param SessionAvailability availability  Shared document-scoped availability tiers.
  * @return List<Command> The commands to register.
  */
 internal fun objectCommands(
@@ -33,9 +28,7 @@ internal fun objectCommands(
 ): List<Command> =
 	commandTable(
 		CommandTable.Object,
-		// Flips the selected objects' eyes as one undo step.
-		// Suggested in Object mode alone: in Edit mode the key hides the very drawable being edited, which
-		// runs but is not worth advertising beside the mesh tools.
+		// Suggested in Object mode only; in Edit mode it would hide the active mesh.
 		Command(
 			"object.toggleVisibility",
 			title = Res.string.cmd_toggle_visibility,
@@ -46,19 +39,10 @@ internal fun objectCommands(
 			val active = current?.active
 
 			if (editorSession != null && active != null && !current.isEmpty) {
-				// Flip relative to the active target's current state, applied to the whole selection, so a
-				// mixed selection toggles consistently rather than each entity independently.
-				val newVisible = !editorSession.model.value.visibilityOf(active)
-				val change =
-					when (active) {
-						is SelectionTarget.Part -> VisibilityChange.Part(active.id, newVisible)
-						is SelectionTarget.Drawable -> VisibilityChange.Drawable(active.id, newVisible)
-						is SelectionTarget.Deformer -> VisibilityChange.Deformer(active.id, newVisible)
-					}
-				editorSession.mutate(change) { model -> model.withSelectionVisibility(current.targets, newVisible) }
+				editorSession.toggleVisibility(active, current.targets)
 			}
 		},
-		// Object mode only, so Shift+H and Alt+H stay free for hiding mesh elements in Edit mode.
+		// Restricted to Object mode so Shift+H and Alt+H remain free for element hiding in Edit mode.
 		Command(
 			"object.hideUnselected",
 			title = Res.string.cmd_hide_unselected,
@@ -73,17 +57,13 @@ internal fun objectCommands(
 		) {
 			editorSession?.unhideAll()
 		},
-		// Select Hierarchy: with a target argument (the outliner context menu passes its row) the row's
-		// subtree replaces the selection; without one (the palette) the current selection expands in place.
+		// Uses the provided selection argument (Outliner context menu) or expands the current selection.
 		Command(
 			"outliner.selectHierarchy",
 			title = Res.string.cmd_outliner_select_hierarchy,
 			availability = availability.hasDocument,
 			keymapCategory = KeymapCategory.Select,
 		) { argument ->
-			if (editorSession != null) {
-				val seed = (argument as? SelectionTarget)?.let { target -> Selection(setOf(target), target) } ?: editorSession.selection.value
-				editorSession.setSelection(SelectionOps.selectHierarchy(seed, editorSession.model.value))
-			}
+			editorSession?.setSelection(SelectionOps.selectHierarchy(selectionFor(argument, editorSession), editorSession.model.value))
 		},
 	)

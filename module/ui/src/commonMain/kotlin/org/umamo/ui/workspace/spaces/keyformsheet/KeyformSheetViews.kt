@@ -1,6 +1,7 @@
-package org.umamo.ui.workspace
+package org.umamo.ui.workspace.spaces.keyformsheet
 
 import androidx.compose.runtime.staticCompositionLocalOf
+import org.umamo.edit.TrackKeyRef
 import org.umamo.runtime.model.KeyformTrackRef
 import org.umamo.runtime.model.Parameter
 
@@ -12,16 +13,12 @@ import org.umamo.runtime.model.Parameter
 internal val LocalKeyformSheetViews = staticCompositionLocalOf<KeyformSheetViews?> { null }
 
 /**
- * What the shell's keyform-sheet commands need from one open sheet area: its current selection resolved
- * to editable triples, selection maintenance, and the frame-all view op.
+ * Command-surface callbacks exposed by one open keyform sheet area.
  *
- * The lambdas read the area's LIVE view state at invocation time, so a registered surface never goes
- * stale between edits - the same dispatch-time-only rule as HoveredSurfaceTracker.
- *
- * @property Function selectedTracks The selection resolved against the area's current projection.
- * @property Function hasSelection   Whether the area has any selected keys.
- * @property Function frameAll       Resets the area's zoom window to the whole domain.
- * @property Function armBoxSelect   Arms the area's marquee, so the next drag selects a region of keys.
+ * @property Function selectedTracks Selection resolved against the current projection.
+ * @property Function hasSelection   Whether any selected key is visible in this sheet.
+ * @property Function frameAll       Resets the zoom window to the full domain.
+ * @property Function armBoxSelect   Arms the box-select marquee.
  */
 internal class KeyformSheetSurface(
 	val selectedTracks: () -> List<Triple<KeyformTrackRef, Parameter, Int>>,
@@ -29,32 +26,25 @@ internal class KeyformSheetSurface(
 	val frameAll: () -> Unit,
 	val armBoxSelect: () -> Unit,
 	/**
-	 * Whether this sheet's box-select marquee is armed, and how to disarm it.
-	 *
-	 * Exposed rather than left as private view state so the shell's Escape ladder can cancel the gesture:
-	 * an armed marquee hides the OS cursor, so a mode with no way out strands the pointer invisible.
+	 * Reports whether this sheet's box-select marquee is armed (used by the Escape ladder).
 	 */
 	val boxSelectArmed: () -> Boolean,
 	val disarmBoxSelect: () -> Unit,
 	/**
-	 * Nudges the sheet's whole key selection by [Float] of each key's parameter range, as one undo step,
-	 * and re-points the selection at where the keys landed.
-	 *
-	 * On the SURFACE rather than left to the command because a crossing renumbers the axis - the same
-	 * reason the mark drag routes through the sheet.  Left unhandled, a nudge that moves a key past its
-	 * neighbour would leave the selection naming whichever key took its place, so the next press would move
-	 * the wrong one.
+	 * Nudges the sheet's key selection by a fraction of each parameter's range and reconciles key indices.
 	 */
 	val nudgeSelection: (Float) -> Unit,
+	/**
+	 * Reports whether a pointer gesture is active on this sheet.
+	 */
+	val pointerHeld: () -> Boolean,
+	/** Scrolls this sheet to reveal the given keys. */
+	val reveal: (Set<TrackKeyRef>) -> Unit,
 )
 
 /**
- * The shell-wide registry of open keyform-sheet areas, keyed by area id.
- *
- * The sheet's commands (delete/nudge selected keys, frame all) are registered ONCE at shell level and
- * resolve the acting sheet through this at dispatch time.  Registering them per area would be wrong twice
- * over: CommandRegistry is last-write-wins per id, so a second sheet area would clobber the first's
- * handlers, and disposing either area would unregister the shared ids out from under the survivor.
+ * Shell-wide registry of open keyform sheet areas, keyed by area id.
+ * Commands register once at shell level and resolve the target sheet here at dispatch time.
  */
 internal class KeyformSheetViews {
 	private val surfacesByAreaId = LinkedHashMap<String, KeyformSheetSurface>()
@@ -69,6 +59,24 @@ internal class KeyformSheetViews {
 	 * @return KeyformSheetSurface? The armed sheet, or null.
 	 */
 	fun armedBoxSelect(): KeyformSheetSurface? = surfacesByAreaId.values.firstOrNull { surface -> surface.boxSelectArmed() }
+
+	/**
+	 * Whether the pointer is held down on any sheet ([KeyformSheetSurface.pointerHeld]).
+	 *
+	 * @return Boolean True while it is.
+	 */
+	fun pointerHeld(): Boolean = surfacesByAreaId.values.any { surface -> surface.pointerHeld() }
+
+	/**
+	 * Scrolls to keys that a command made: in the sheet it was run over, or in every open sheet when it was run elsewhere.
+	 *
+	 * @param String?          areaId The area of the sheet the command was run over, or null.
+	 * @param Set<TrackKeyRef> keys   The keys.
+	 */
+	fun reveal(areaId: String?, keys: Set<TrackKeyRef>) {
+		val surfaces = surfacesByAreaId[areaId]?.let { surface -> listOf(surface) } ?: surfacesByAreaId.values.toList()
+		surfaces.forEach { surface -> surface.reveal(keys) }
+	}
 
 	/**
 	 * Registers [surface] as area [areaId]'s sheet.

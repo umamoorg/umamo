@@ -298,6 +298,17 @@ class TrackAxisTest {
 		assertWindow(0.8f, 1f, window.pannedBy(9f), "panning past the end stops at it")
 	}
 
+	@Test
+	fun panningToShowMovesNoFurtherThanItHasTo() {
+		val window = TrackWindow(0.4f, 0.6f)
+		assertEquals(window, window.pannedToShow(0.4f, 0.6f), "all of it shows already")
+		assertWindow(0.3f, 0.5f, window.pannedToShow(0.3f, 0.45f), "before the window")
+		assertWindow(0.55f, 0.75f, window.pannedToShow(0.7f, 0.75f), "after it")
+		assertWindow(0.5f, 0.7f, window.pannedToShow(0.5f, 0.9f), "too wide for it")
+		assertWindow(0.1f, 0.3f, window.pannedToShow(0.1f, 0.9f), "too wide for it on both sides")
+		assertEquals(TrackWindow.Full, TrackWindow.Full.pannedToShow(0f, 1f))
+	}
+
 	/**
 	 * Tick labels ROUND to two decimals rather than truncate: the axis generates ticks by repeated float
 	 * addition, so a 0.2-step tick arrives as 0.59999996 - truncation labeled it "0.59" beside 0.2 and

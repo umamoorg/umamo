@@ -14,23 +14,16 @@ import org.umamo.runtime.model.PuppetModel
 import kotlin.math.max
 import kotlin.math.min
 
-/** The warp inverse's neutral seed: the middle of the normalized [0,1] lattice. */
+/** Center of the normalized [0, 1] lattice, used as the warp inverse seed. */
 private const val LATTICE_CENTRE: Float = 0.5f
 
 /**
- * Derives each drawable's canvas editable mesh (DrawableMesh.positions) from its default-pose geometry,
- * matching the CMO3 convention the editor is built on.
+ * Derives each drawable's canvas-space editable mesh (`DrawableMesh.positions`) from its default-pose
+ * geometry, leaving `localPositions` and keyform deltas unchanged.  Finishes MOC3 imports, which store
+ * only parent-space keyforms.
  *
- * DrawableMesh.positions is the EDITABLE canvas-space geometry while the keyforms and their base
- * (DrawableMesh.localPositions) live in the drawable's PARENT-DEFORMER space.  A `.moc3` stores only the
- * parent-space keyforms, so :interop's `Moc3Import` gives a warp/rotation-parented drawable its base for
- * both arrays, and this pass finishes the import; the base and every delta stay as imported, so evaluation
- * is untouched.  It lives in `:render` because it is the evaluator that turns parent-space keyforms into
- * canvas geometry.
- *
- * @param PuppetModel model An imported model whose canvas meshes may still be its bases (a MOC3 import).
- * @return PuppetModel The model with canvas-space canvas meshes (a drawable that stays hidden even at the
- *                     clamped pose keeps its base as its canvas mesh).
+ * @param PuppetModel model Imported model whose canvas meshes may still equal their bases.
+ * @return PuppetModel Model with canvas-space editable meshes (hidden drawables keep their bases).
  */
 fun restMeshesToCanvasSpace(model: PuppetModel): PuppetModel {
 	// Glue is excluded: the weld is a render-time effect, not rest geometry.
@@ -38,10 +31,7 @@ fun restMeshesToCanvasSpace(model: PuppetModel): PuppetModel {
 	val evaluator = CpuDeformationEvaluator()
 	val defaultPose = evaluator.evaluate(preGlueModel, emptyMap())
 
-	// Second chance for drawables absent from the raw default pose (keys that do not bracket a driving
-	// parameter's default, the toggle-part pattern): clamp every involved parameter into its axes' key
-	// ranges and evaluate once more.  Only the still-missing drawables read from this pose, so in-range
-	// drawables keep their true default geometry.
+	// Retry drawables missing from the raw default pose with parameters clamped to their key ranges.
 	val fallback = defaultPoseFallbackFor(model, defaultPose)
 	val clampedPose = fallback?.let { rescue -> evaluator.evaluate(preGlueModel, rescue.clampedDefaults) }
 
@@ -59,22 +49,22 @@ fun restMeshesToCanvasSpace(model: PuppetModel): PuppetModel {
 
 			val canvas = worldToCanvas(worldPositions)
 
-			// A drawable with no deformer whose rest shape is its base keeps the one shared array.
+			// Keep the shared array when the drawable's rest shape already matches its base.
 			if (canvas.contentEquals(mesh.positions)) {
 				return@map drawable
 			}
 
-			drawable.copy(mesh = DrawableMesh(positions = canvas, localPositions = mesh.localPositions, uvs = mesh.uvs, indices = mesh.indices))
+			drawable.copy(mesh = mesh.withPositions(canvas, mesh.localPositions))
 		}
 
 	return model.copy(drawables = drawables)
 }
 
 /**
- * The drawables the raw default pose hides, paired with the clamped pose that rescues them.
+ * Drawables absent from the raw default pose, paired with the clamped fallback pose used to evaluate them.
  *
- * @property Set<DrawableId>         hiddenIds       Drawables with a mesh but no default-pose geometry.
- * @property Map<ParameterId, Float> clampedDefaults The pose to evaluate those drawables at.
+ * @property Set<DrawableId>         hiddenIds       Meshed drawables hidden at the raw default pose.
+ * @property Map<ParameterId, Float> clampedDefaults Clamped parameter values for evaluating those drawables.
  */
 private class DefaultPoseFallback(
 	val hiddenIds: Set<DrawableId>,
@@ -82,19 +72,12 @@ private class DefaultPoseFallback(
 )
 
 /**
- * Which drawables need the clamped second-chance pose, and what that pose is.
+ * Finds drawables hidden at the raw default pose and computes their clamped fallback pose.
+ * Both [restMeshesToCanvasSpace] and [canvasToParentSpaceFor] share this so forward and inverse passes agree.
  *
- * Both directions of the canvas-space conversion ask this, and they MUST agree: the forward pass maps
- * such a drawable through the clamped pose, so an export that inverted it through the raw default
- * would be undoing a transform that was never applied.
- *
- * No `geometryGrid != null` gate: an unkeyed drawable evaluates at its rest mesh rather than being skipped,
- * so one still absent from the default pose is genuinely hidden (a hidden ancestor deformer) and
- * deserves the same second chance as any other.
- *
- * @param PuppetModel      model       The model being converted.
- * @param DeformedGeometry defaultPose Its evaluation at the raw default parameters.
- * @return DefaultPoseFallback? The hidden set and their pose, or null when nothing is hidden.
+ * @param PuppetModel      model       Model being converted.
+ * @param DeformedGeometry defaultPose Evaluation at the raw default parameters.
+ * @return DefaultPoseFallback? Hidden drawables and their fallback pose, or null if none are hidden.
  */
 private fun defaultPoseFallbackFor(model: PuppetModel, defaultPose: DeformedGeometry): DefaultPoseFallback? {
 	val hiddenAtDefault =
@@ -110,36 +93,26 @@ private fun defaultPoseFallbackFor(model: PuppetModel, defaultPose: DeformedGeom
 }
 
 /**
- * The space seam for [puppet]: inverts a drawable's canvas-space rest mesh back through its
- * parent-deformer chain, at the same pose [restMeshesToCanvasSpace] mapped it forward with - the neutral
- * pose, or the clamped second-chance pose for a drawable the raw default hides.
+ * Returns a function inverting canvas-space positions back to parent-deformer space using the same pose
+ * [restMeshesToCanvasSpace] used for the forward pass.
  *
  * @param PuppetModel puppet The rig.
- * @return Function2 The seam: drawable id plus interleaved canvas-space positions to parent-space
- *                   positions, or null when the chain cannot invert.
+ * @return Function2 Drawable id and interleaved canvas positions to parent-space positions, or null if uninvertible.
  */
 fun canvasToParentSpaceFor(puppet: PuppetModel): (DrawableId, FloatArray) -> FloatArray? =
 	canvasToParentSpaceFor(puppet, DrawableSpaceResolver(puppet, emptyMap()), anyHiddenAtDefault = true)
 
 /**
- * [canvasToParentSpaceFor] over [neutralSpaces], a resolver the caller already holds for [puppet] at the
- * neutral pose, so a caller with one in hand does not bake the deformer chain a second time.
- *
- * The clamped second-chance pose is found by a whole-model evaluation at the raw default, the expensive
- * part.  [anyHiddenAtDefault] false states that no drawable the seam will be asked about is hidden at
- * that pose (its chain maps through [neutralSpaces]), and skips the evaluation: every drawable then
- * inverts through [neutralSpaces].  Asking the seam about a hidden drawable under that promise returns
- * null for it, the chain being undefined at the neutral pose.
+ * Variant of [canvasToParentSpaceFor] reusing an existing neutral-pose [DrawableSpaceResolver].
+ * Setting [anyHiddenAtDefault] to false skips the whole-model fallback evaluation.
  *
  * @param PuppetModel           puppet             The rig.
- * @param DrawableSpaceResolver neutralSpaces      Its deformer chain at the neutral pose.
- * @param Boolean               anyHiddenAtDefault Whether a drawable the seam is asked about may be hidden
- *                                                 at the neutral pose.
- * @return Function2 The seam, as [canvasToParentSpaceFor] gives it.
+ * @param DrawableSpaceResolver neutralSpaces      Deformer chains at the neutral pose.
+ * @param Boolean               anyHiddenAtDefault True if any queried drawable may be hidden at the neutral pose.
+ * @return Function2 Drawable id and interleaved canvas positions to parent-space positions, or null if uninvertible.
  */
 fun canvasToParentSpaceFor(puppet: PuppetModel, neutralSpaces: DrawableSpaceResolver, anyHiddenAtDefault: Boolean): (DrawableId, FloatArray) -> FloatArray? {
-	// Resolved once per seam rather than per drawable: the evaluation is the expensive part and the
-	// answer is a property of the model, not of whichever drawable is being mapped.
+	// Resolve the fallback pose once per seam rather than per drawable.
 	val fallback =
 		if (anyHiddenAtDefault) {
 			val preGlueModel = puppet.copy(glues = emptyList())
@@ -147,8 +120,7 @@ fun canvasToParentSpaceFor(puppet: PuppetModel, neutralSpaces: DrawableSpaceReso
 		} else {
 			null
 		}
-	// Likewise the clamped mapping: one resolver bakes the deformer chain once for every drawable the seam
-	// maps, where a per-drawable mapping would bake it once per drawable.
+	// Share one clamped resolver across all hidden drawables.
 	val clampedSpaces = fallback?.let { DrawableSpaceResolver(puppet, it.clampedDefaults) }
 
 	return { drawableId, positions ->
@@ -159,12 +131,8 @@ fun canvasToParentSpaceFor(puppet: PuppetModel, neutralSpaces: DrawableSpaceReso
 				neutralSpaces
 			}
 		spaces.mapping(drawableId)?.let { mapping ->
-			// worldToLocal expects the renderer's Y-negated world space, and every vertex is solved.
 			val world = canvasToWorld(positions)
-			// The seed matters only for the warp inverse, and it must be a LATTICE UV, not a canvas
-			// coordinate: seeding Newton with the canvas-space value starts it hundreds of units outside
-			// the [0,1] lattice, where the damped step cannot walk back.  The lattice center is the
-			// neutral seed - at most half a lattice away from any target, which the damped step covers.
+			// Seed the warp inverse at the lattice center so Newton starts within [0, 1] UV space.
 			val seed = FloatArray(positions.size) { LATTICE_CENTRE }
 			mapping.worldToLocal(world, seed, positions.indices.step(2).map { index -> index / 2 }.toSet())
 		}
@@ -172,15 +140,12 @@ fun canvasToParentSpaceFor(puppet: PuppetModel, neutralSpaces: DrawableSpaceReso
 }
 
 /**
- * The clamped evaluation pose for drawables hidden at the raw default: every parameter driving a
- * hidden drawable's own keyform grid or any grid on its ancestor deformer chain is coerced into the
- * intersection of those axes' key ranges (the tightest span that satisfies every involved axis).
- * When the intersection is empty (conflicting axes - pathological), the lower bound wins; unlisted
- * parameters keep their defaults via the evaluator's fallback.
+ * Computes a clamped pose for [hiddenIds] by intersecting the key ranges of every parameter driving their
+ * grids or ancestor deformer grids.  On an empty intersection, the lower bound wins.
  *
- * @param PuppetModel      model     The imported model.
- * @param List<DrawableId> hiddenIds The drawables absent from the raw default pose.
- * @return Map<ParameterId, Float> The clamped values for the involved parameters only.
+ * @param PuppetModel      model     Imported model.
+ * @param List<DrawableId> hiddenIds Drawables absent from the raw default pose.
+ * @return Map<ParameterId, Float> Clamped values for the involved parameters.
  */
 private fun clampedDefaultsFor(model: PuppetModel, hiddenIds: List<DrawableId>): Map<ParameterId, Float> {
 	val drawableById = model.drawables.associateBy { it.id }
@@ -215,8 +180,7 @@ private fun clampedDefaultsFor(model: PuppetModel, hiddenIds: List<DrawableId>):
 		while (parentId != null && chainSteps <= model.deformers.size) {
 			val deformer = deformerById[parentId] ?: break
 
-			// Geometry AND channel tracks: a deformer keyed only on, say, opacity still constrains which
-			// parameters have to be clamped for the second-chance default-pose evaluation.
+			// Include both geometry and channel tracks because channel-only deformers still constrain range.
 			when (deformer) {
 				is Deformer.Warp -> addAxes(deformer.geometryGrid)
 				is Deformer.Rotation -> addAxes(deformer.geometryGrid)

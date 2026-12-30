@@ -18,6 +18,7 @@ import org.umamo.ui.kit.textentry.KeyCaptureController
 import org.umamo.ui.kit.textentry.LocalInlineEditController
 import org.umamo.ui.kit.textentry.LocalKeyCapture
 import org.umamo.ui.model.SelectionHandle
+import org.umamo.ui.model.clipboard.PasteRunState
 import org.umamo.ui.model.mesh.MeshGenerationRunState
 import org.umamo.ui.model.mesh.MeshGenerationSessionOptions
 import org.umamo.ui.model.repack.AtlasRepackSessionOptions
@@ -31,14 +32,12 @@ import org.umamo.ui.workspace.AreaOverlayHub
 import org.umamo.ui.workspace.AreaToolbarHub
 import org.umamo.ui.workspace.HoveredSurfaceTracker
 import org.umamo.ui.workspace.KeyableHover
-import org.umamo.ui.workspace.KeyformSheetViews
 import org.umamo.ui.workspace.LocalAppAlerts
 import org.umamo.ui.workspace.LocalAreaCameraHub
 import org.umamo.ui.workspace.LocalAreaOverlayHub
 import org.umamo.ui.workspace.LocalAreaToolbarHub
 import org.umamo.ui.workspace.LocalHoveredSurfaceTracker
 import org.umamo.ui.workspace.LocalKeyableHover
-import org.umamo.ui.workspace.LocalKeyformSheetViews
 import org.umamo.ui.workspace.LocalRelationPick
 import org.umamo.ui.workspace.RelationPickController
 import org.umamo.ui.workspace.ShellOverlayState
@@ -59,21 +58,18 @@ import org.umamo.ui.workspace.rowdrag.LocalRowDragCancel
 import org.umamo.ui.workspace.rowdrag.RowDragCancelController
 import org.umamo.ui.workspace.sidebar.AreaSidebarHub
 import org.umamo.ui.workspace.sidebar.LocalAreaSidebarHub
+import org.umamo.ui.workspace.spaces.keyformsheet.KeyformSheetViews
+import org.umamo.ui.workspace.spaces.keyformsheet.LocalKeyformSheetViews
 
 /**
- * Everything the shell remembers for its whole lifetime: the layout controller, the modal chrome, the
- * root's focus, and the seams its descendants and command tables park state on.
+ * State and controller seams held for the shell's lifetime.
  *
- * Built once per shell by [rememberShellControllers] and never rebuilt, so every field is the same instance
- * for as long as the shell is composed.  That is what lets the command groups that must not re-register on
- * a document swap close over them.  A plain holder: beyond the composition locals it provides and the key
- * ladder state it assembles, it adds no behavior.
+ * Created once per shell by [rememberShellControllers] so long-lived command tables can capture stable references.
  *
- * @param InterfaceLayout initialLayout  The layout the layout controller starts from.
- * @param Function        onLayoutChange Called with every new layout the layout controller publishes.
- * @param QuickSetupState quickSetup     Quick Setup's visibility, which the app holds across the document
- *   swaps that rebuild the shell.
- * @param AppAlertQueues  appAlerts      The alert-family queues, which the app holds for the same reason.
+ * @param InterfaceLayout initialLayout  Initial workspace layout.
+ * @param Function        onLayoutChange Invoked with every updated layout.
+ * @param QuickSetupState quickSetup     Quick Setup visibility retained across document swaps.
+ * @param AppAlertQueues  appAlerts      Alert queues retained across document swaps.
  */
 internal class ShellControllers(
 	initialLayout: InterfaceLayout,
@@ -114,27 +110,13 @@ internal class ShellControllers(
 	/** Shared with the controls that bind the next key press, which own every key while they wait. */
 	val keyCapture = KeyCaptureController()
 
-	/**
-	 * Shared with the row-dragging panels (outliner, parameters): while a row drag is in flight its cancel is
-	 * parked here, so the root key handler can route Escape to abort the drag before the clear-selection
-	 * branch would swallow it.  One pointer means at most one in-flight drag anywhere, so one slot serves
-	 * every panel.
-	 */
+	/** Shared cancel seam for active row drags across panels. */
 	val rowDragCancel = RowDragCancelController()
 
-	/**
-	 * Shared with every number field: while one is being drag-scrubbed its cancel is parked here, so the root
-	 * key handler can route Escape to abort the scrub ahead of the overlay-close and clear-selection branches,
-	 * either of which would unmount the field mid-drag.  One pointer means at most one scrub anywhere, so one
-	 * slot serves every field.
-	 */
+	/** Shared cancel seam for active number-field scrubs. */
 	val scrubCancel = ScrubCancelController()
 
-	/**
-	 * Shared with the area tree: a divider drag keeps its session inside the dragged SplitContainer, so while
-	 * one is in flight that container parks its cancel here for the root Escape precedence to reach - the
-	 * corner-drag equivalent of what [dragController] already exposes directly.
-	 */
+	/** Shared cancel seam for active splitter drags inside SplitContainer. */
 	val splitterDragCancel = SplitterDragCancelController()
 
 	/**
@@ -144,15 +126,12 @@ internal class ShellControllers(
 	val relationPick = RelationPickController()
 
 	/**
-	 * The last-touched editor surface (area id + space kind), stamped by every workspace leaf and read by
-	 * command handlers at dispatch time - the ONE answer to "which area does the pointer mean" (see
-	 * HoveredSurface.kt for the dispatch-time-only contract).
+	 * Last-touched editor surface (area id and space kind), read at command dispatch time.
 	 */
 	val hoveredSurfaces = HoveredSurfaceTracker()
 
 	/**
-	 * The ONE routing seam every command group dispatches through, closing over nothing but the tracker and
-	 * the layout controller above (both read live at dispatch), so it cannot go stale across a document swap.
+	 * Shared command routing seam reading live hover and layout state.
 	 */
 	val routing =
 		CommandRouting(
@@ -162,10 +141,7 @@ internal class ShellControllers(
 			{ hoveredSurfaces.lastTouchedViewport },
 		)
 
-	/**
-	 * The routing's strip-area answer as a panel reaches it (LocalOperationStripArea).  One instance for the
-	 * shell's lifetime: the local is static, so a fresh lambda per composition would recompose everything.
-	 */
+	/** Stable lambda exposing [CommandRouting.operationStripArea] via [LocalOperationStripArea]. */
 	val operationStripArea: () -> String? = { routing.operationStripArea() }
 
 	/** The Edit-mode modal transform's live preview, which the sidebar's Vertex / Median panel follows. */
@@ -202,19 +178,22 @@ internal class ShellControllers(
 	val areaSidebars = AreaSidebarHub()
 
 	/**
-	 * The repack's session memory who's lifetime is the open document.
+	 * Atlas repack options remembered for the open document's lifetime.
 	 */
 	val repackOptions = AtlasRepackSessionOptions()
 
 	/**
-	 * Generate Mesh from Art's session memory who's lifetime is the open document.
+	 * Generate Mesh from Art options remembered for the open document's lifetime.
 	 */
 	val meshGenerationOptions = MeshGenerationSessionOptions()
 
-	/** Whether a Generate Mesh from Art run is in flight, held here so a rebuilt command table still sees it. */
+	/** Tracks whether a Generate Mesh from Art run is in flight across command-table rebuilds. */
 	val meshGenerationRun = MeshGenerationRunState()
 
-	/** The operation settings strip's disclosure state who's lifetime is the open document. */
+	/** Tracks whether a paste is still packing art across command-table rebuilds. */
+	val pasteRun = PasteRunState()
+
+	/** Operation settings strip disclosure state for the open document's lifetime. */
 	val operationStrip = OperationStripState()
 
 	/**
@@ -296,12 +275,9 @@ internal fun rememberShellControllers(
 	initialLayout: InterfaceLayout,
 	onLayoutChange: (InterfaceLayout) -> Unit,
 ): ShellControllers {
-	// The layout controller outlives recompositions, so it publishes through a live reference to the
-	// persistence hook rather than capturing the first composition's lambda.
+	// Retain a live reference so the long-lived layout controller always invokes the latest callback.
 	val currentOnLayoutChange by rememberUpdatedState(onLayoutChange)
-	// Quick Setup's visibility and the alert-family queues are the app's, held across the document swaps that
-	// rebuild this shell; read once, since the app's holders live as long as the app and the command tables
-	// close over these overlays.
+	// App-scoped holders survive document swaps; read once because command tables capture these overlays.
 	val quickSetup = LocalQuickSetup.current
 	val appAlerts = LocalAppAlerts.current
 

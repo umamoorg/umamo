@@ -2,16 +2,18 @@ package org.umamo.render
 
 import org.umamo.format.png.PngCodec
 import org.umamo.format.raster.RasterImage
+import org.umamo.runtime.model.AtlasTileId
+import org.umamo.runtime.model.BlendMode
+import org.umamo.runtime.model.Drawable
+import org.umamo.runtime.model.DrawableId
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 
 /**
- * Contract checks for [buildPuppetTextures], the format-agnostic core both ingest paths end at, and
- * for the two opposite [UndecodablePagePolicy] answers layered on it: MOC3 fails the whole build so a
- * broken family surfaces as an import error, CMO3 drops the page and keeps the rest of the rig
- * openable.  Synthetic pixels only - no corpus dependency, so this runs on every target.
+ * Contract checks for [buildPuppetTextures] and [UndecodablePagePolicy]: MOC3 fails the build on a
+ * broken page while CMO3 skips it and renumbers subsequent pages.  Uses synthetic pixels only.
  */
 class PuppetTexturesTest {
 	private fun pngOfSize(width: Int, height: Int): ByteArray =
@@ -76,5 +78,34 @@ class PuppetTexturesTest {
 		val textures = buildPuppetTextures(listOf(onePixelPng), mapOf("ArtMesh1" to 0), premultipliedAlpha = true)
 		assertNotNull(textures)
 		assertEquals(true, textures.premultipliedAlpha)
+	}
+
+	/** Resolves page index from tile id first, falling back to texture source or drawable id. */
+	@Test
+	fun aDrawableIsOnThePageOfItsTileOrElseOfTheIdItsFileGaveIt() {
+		val textures = PuppetTextures(emptyList(), mapOf("Arm" to 0, "Leg" to 1), premultipliedAlpha = false, atlasIndexByTileId = mapOf(AtlasTileId("hat") to 2))
+
+		fun pageOf(id: String, tile: String? = null, source: String? = null): Int? =
+			textures.atlasIndexOf(
+				Drawable(
+					id = DrawableId(id),
+					name = id,
+					parentDeformerId = null,
+					blendMode = BlendMode.Normal,
+					maskedBy = emptyList(),
+					mesh = null,
+					geometryGrid = null,
+					atlasTileId = tile?.let(::AtlasTileId),
+					textureSourceId = source?.let(::DrawableId),
+				),
+			)
+
+		assertEquals(2, pageOf("New", tile = "hat"), "one added since the pages were made")
+		assertEquals(2, pageOf("Arm", tile = "hat"), "one that took a deleted drawable's id")
+		assertEquals(2, pageOf("Copy", tile = "hat", source = "Leg"), "a copy of a drawable that is on another page")
+		assertEquals(0, pageOf("Arm"), "one without a tile")
+		assertEquals(0, pageOf("Arm", tile = "unplaced"), "one whose tile is on no page")
+		assertEquals(1, pageOf("Copy", source = "Leg"), "a copy without a tile")
+		assertNull(pageOf("New"))
 	}
 }

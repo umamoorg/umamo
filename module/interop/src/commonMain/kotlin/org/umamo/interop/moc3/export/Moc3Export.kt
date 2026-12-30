@@ -8,44 +8,24 @@ import org.umamo.interop.ExportEntityCategory
 import org.umamo.interop.ExportNotice
 import org.umamo.interop.ExportNoticeReason
 import org.umamo.interop.ExportReport
+import org.umamo.interop.looseEdgesDroppedNotice
 import org.umamo.interop.moc3.Moc3ExportOptions
 import org.umamo.interop.mocVersion
 import org.umamo.interop.skinning.LoweredSkins
 import org.umamo.interop.skinning.StoredChains
 import org.umamo.interop.skinning.lowerSkins
+import org.umamo.runtime.model.Drawable
 import org.umamo.runtime.model.DrawableId
 import org.umamo.runtime.model.PuppetModel
 
 /**
- * Lowers a [PuppetModel] into a [MocDocument] - the semantic half of writing a `.moc3` from a rig
- * that may never have been one.
+ * Lowers a [PuppetModel] into a [MocDocument] by full synthesis.
  *
- * This is a FULL SYNTHESIS, deliberately unlike the CMO3 export's state-based reconcile.  That
- * reconcile exists to preserve unmodeled XML the writer does not understand; a MOC3 has no such
- * payload once every section index is modeled, so there is nothing to carry and a reference
- * container would only constrain the output.  A CMO3-origin or UMA-origin document
- * therefore exports exactly like a MOC3-origin one.
- *
- * THE LOAD-BEARING INVARIANT, which every geometry path here depends on:
- * `drawable.mesh.localPositions[i] + cell.positionDeltas[i]` is the drawable's ABSOLUTE position in its
- * parent-deformer space, for every document origin.  Every importer measures the deltas from a base in
- * that space, and `restMeshesToCanvasSpace` sets only the canvas mesh, so one lowering serves every
- * origin.
- *
- * An export ALWAYS writes: anything it cannot express becomes an [ExportNotice] rather than a silent
- * drop, and hidden objects are CARRIED with their flag clear unless [Moc3ExportOptions] says otherwise.
- *
- * A MOC3 holds no weights, so a drawable with bone weights is written as the Skinning command's bake holds
- * one: a segment mesh per deformer, welded by glue, in a part of their own ([lowerSkins]).  Every producer
- * works on that lowered rig, and the report still names the drawable the rigger sees.
- *
- * This object is only the orchestrator.  The work sits in per-concern producers beside it -
- * [resolveExportEligibility] for what gets written at all, then [lowerParameters], [lowerRenderOrder],
- * [lowerParts], [lowerDeformers], [lowerArtMeshes], [lowerGlues], [lowerOffscreens], and
- * [lowerBlendShapes] - over one immutable [Moc3ExportContext] and three collaborators each producer
- * takes explicitly: the [Moc3KeyformPool] it interns bindings into, the [Moc3ExportIds] it claims
- * written ids from, and the [Moc3ExportNotices] it reports through.  A producer's signature is
- * therefore the statement of what it can change.
+ * Unlike CMO3 reconcile, MOC3 has no unmodeled XML payload to retain, so documents of any origin
+ * lower through the same path.  Every geometry path relies on
+ * `drawable.mesh.localPositions[i] + cell.positionDeltas[i]` being absolute in parent-deformer space.
+ * Anything the target version cannot represent is reported as an [ExportNotice].  Skinned drawables
+ * are lowered into glued segments via [lowerSkins] before indexing.
  *
  * @see <a href="https://docs.umamo.org/format/MOC3.md">MOC3.md §5.6</a>
  */
@@ -69,20 +49,13 @@ object Moc3Export {
 	)
 
 	/**
-	 * Lowers [puppet] into a [MocDocument] at [version], stripping whatever that version cannot carry.
-	 *
-	 * The strip runs FIRST, on the model (see [Moc3VersionDowngrade]), so every producer works on a rig
-	 * the target version can express completely - and the loss is reported against entities the rigger
-	 * recognizes rather than against section indices.
+	 * Lowers [puppet] into a [MocDocument] at [version], stripping unsupported features first.
 	 *
 	 * @param PuppetModel       puppet       The rig to export.
-	 * @param MocVersion        version      The moc version to target; the document's own runtime target by default.
-	 * @param Moc3ExportOptions options      What the rigger chose to include; the default is the
-	 *   options-less behavior.
-	 * @param StoredChains?     storedChains The file [puppet]'s skins were merged from, so each is written back
-	 *   as the segments, glue, and part that file holds, under their ids; null writes each skin as the
-	 *   Skinning command would.
-	 * @return Lowered The document and its notices.
+	 * @param MocVersion        version      Target moc version.
+	 * @param Moc3ExportOptions options      Export inclusion options.
+	 * @param StoredChains?     storedChains Source chains for preserving stored segment ids, or null.
+	 * @return Lowered The lowered document and its notices.
 	 */
 	fun toMocDocument(
 		puppet: PuppetModel,
@@ -96,12 +69,11 @@ object Moc3Export {
 		val downgraded = Moc3VersionDowngrade.strip(puppet, version)
 		noticeSink.addStripNotices(downgraded.notices)
 		val lowered = lowerSkins(downgraded.puppet, storedChains)
-		lowered.notices(downgraded.puppet, partJoinsPieces = false).forEach(noticeSink::add)
+		lowered.notices(downgraded.puppet, partJoinsPieces = false, holdsLooseEdges = false).forEach(noticeSink::add)
 		val eligibility = resolveExportEligibility(lowered.puppet, options)
-		// Everything below works on the STRIPPED and LOWERED rig, never the parameter.  The two are the
-		// same object whenever the target carries every feature the rig uses and the rig holds no skin,
-		// which is most corpus exports - so reading the parameter by mistake is invisible on all of them.
-		// Naming them apart is what makes the mistake say so.
+		// MOC3 §5.7: a mesh is its triangles alone.
+		looseEdgesDroppedNotice(writtenDrawablesOf(downgraded.puppet, lowered, eligibility))?.let(noticeSink::add)
+		// All producers read the stripped, lowered rig (identical to puppet when no strip/skin applies).
 		val writtenPuppet = withoutGlueOfUnwrittenSegments(lowered, eligibility)
 		val plan = Moc3IndexPlan.of(writtenPuppet, eligibility.drawables, eligibility.parts)
 		val context = Moc3ExportContext(writtenPuppet, version, eligibility, plan, options)
@@ -115,11 +87,7 @@ object Moc3Export {
 		val parameters = lowerParameters(context, ids)
 		val renderOrderGroups = lowerRenderOrder(writtenPuppet, plan)
 
-		// The four producers below intern into the shared pool IN THIS ORDER, and that order is the
-		// file's binding numbering.  Reordering them is semantically harmless - the numbering is a
-		// permutation nothing downstream reads - but it is also the visible symptom of a producer moving
-		// relative to a data dependency it has, which is not harmless.  Moc3ExportBindingOrderTest pins
-		// it so that second thing cannot happen quietly.
+		// Binding numbering follows this call order; pinned by Moc3ExportBindingOrderTest.
 		val loweredParts = lowerParts(context, pool, ids, noticeSink)
 		val parts = loweredParts.records
 		val deformers = lowerDeformers(context, pool, ids, noticeSink)
@@ -179,15 +147,11 @@ object Moc3Export {
 	}
 
 	/**
-	 * The lowered rig less the glue between two segments of one skin when either is left out.
+	 * Removes internal glue between segments of the same skin when either segment is omitted from export.
 	 *
-	 * That glue is how the skinned drawable is written, and the document holds no such glue.  A drawable left out
-	 * is reported as the drawable, so its glue goes with it and is not reported as a glue naming a mesh the file
-	 * lacks.
-	 *
-	 * @param LoweredSkins          lowered     The rig's skins as they are written.
-	 * @param Moc3ExportEligibility eligibility What the export writes and leaves out.
-	 * @return PuppetModel The rig to write; the lowered rig itself when every such glue stays.
+	 * @param LoweredSkins          lowered     Lowered skins.
+	 * @param Moc3ExportEligibility eligibility Export eligibility results.
+	 * @return PuppetModel The filtered rig, or [lowered.puppet] if unchanged.
 	 */
 	private fun withoutGlueOfUnwrittenSegments(lowered: LoweredSkins, eligibility: Moc3ExportEligibility): PuppetModel {
 		val writtenIds = eligibility.drawables.mapTo(HashSet()) { drawable -> drawable.id }
@@ -208,14 +172,27 @@ object Moc3Export {
 	}
 
 	/**
-	 * The dropped drawables with the reason to report for each, less the mesh a written chain was cut from.
+	 * Returns session drawables included in the export, counting a skinned drawable if any segment is written.
 	 *
-	 * That mesh is hidden by construction and stands for the skinned drawable, which is written as its segments,
-	 * so leaving it out as the hidden mesh it is says nothing about the drawable.
+	 * @param PuppetModel           session     Rig prior to skin lowering.
+	 * @param LoweredSkins          lowered     Lowered skins.
+	 * @param Moc3ExportEligibility eligibility Export eligibility results.
+	 * @return List<Drawable> Written drawables in document order.
+	 */
+	private fun writtenDrawablesOf(session: PuppetModel, lowered: LoweredSkins, eligibility: Moc3ExportEligibility): List<Drawable> {
+		val writtenIds = eligibility.drawables.mapTo(HashSet()) { drawable -> drawable.id }
+		val writtenChains = lowered.chains.filter { chain -> chain.segmentIds.any { segmentId -> segmentId in writtenIds } }
+		writtenChains.mapTo(writtenIds) { chain -> chain.drawableId }
+
+		return session.drawables.filter { drawable -> drawable.id in writtenIds }
+	}
+
+	/**
+	 * Drops omitted-hidden notices for original cut meshes whose lowered chain segments are exported.
 	 *
-	 * @param Moc3ExportEligibility eligibility What the export writes and leaves out.
-	 * @param LoweredSkins          lowered     The rig's skins as they are written.
-	 * @return Map<DrawableId, ExportNoticeReason> Each omitted drawable to report, and why.
+	 * @param Moc3ExportEligibility eligibility Export eligibility results.
+	 * @param LoweredSkins          lowered     Lowered skins.
+	 * @return Map<DrawableId, ExportNoticeReason> Filtered omitted drawables and reasons.
 	 */
 	private fun withoutCutMeshesOfWrittenChains(eligibility: Moc3ExportEligibility, lowered: LoweredSkins): Map<DrawableId, ExportNoticeReason> {
 		val writtenIds = eligibility.drawables.mapTo(HashSet()) { drawable -> drawable.id }
@@ -225,13 +202,11 @@ object Moc3Export {
 	}
 
 	/**
-	 * A report with each finding about a segment said of the skinned drawable it is cut from, once.
+	 * Remaps notices targeting lowered segment ids back to their owning skinned drawable id and deduplicates them.
 	 *
-	 * A segment's id is the file's, or one made for the export, and the rigger's document shows neither.
-	 *
-	 * @param ExportReport report  The report the producers gave.
-	 * @param LoweredSkins lowered The rig's skins as they are written.
-	 * @return ExportReport The report, in the document's own terms.
+	 * @param ExportReport report  Producer report.
+	 * @param LoweredSkins lowered Lowered skins.
+	 * @return ExportReport Remapped report.
 	 */
 	private fun inSessionTerms(report: ExportReport, lowered: LoweredSkins): ExportReport {
 		if (lowered.chains.isEmpty()) {
@@ -248,7 +223,7 @@ object Moc3Export {
 			report.notices.map { notice ->
 				val skinnedId = (notice as? ExportNotice.UnsupportedChange)?.takeIf { finding -> finding.category == ExportEntityCategory.Drawable }?.subject?.let(skinnedBySegment::get)
 
-				if (skinnedId == null) notice else (notice as ExportNotice.UnsupportedChange).copy(subject = skinnedId)
+				if (skinnedId == null) notice else notice.copy(subject = skinnedId)
 			}
 
 		return report.copy(notices = notices.distinct())
@@ -276,20 +251,17 @@ object Moc3Export {
 	}
 
 	/**
-	 * The pixels-per-unit a bake of [puppet] should carry: the scale a MOC3-origin document's file already
-	 * had, else the canvas WIDTH, the official editor's bake default (21 of the 25 corpus bakes use it
-	 * exactly).  The export dialog seeds its scale field from this function, which is why it is public.
+	 * Returns the pixels-per-unit scale to bake for [puppet]: its recorded value, or the canvas width
+	 * (defaulting to 1 if non-positive).
 	 *
-	 * A moc's canvas scale is a BAKE parameter, not a project property: every corpus `.cmo3` stores
-	 * `CModelInfo.pixelsPerUnit = 1`, and writing that literal 1 would store the whole rig at PIXEL scale,
-	 * which every runtime then draws hundreds of times too large.
+	 * `.cmo3` files store `CModelInfo.pixelsPerUnit = 1`, so baking without a recorded scale uses canvas
+	 * width to match the official editor's default (21 of 25 corpus bakes).
 	 *
 	 * @param PuppetModel puppet The rig being exported.
-	 * @return Float The canvas scale to write.
+	 * @return Float The bake scale.
 	 */
 	fun mocPixelsPerUnitFor(puppet: PuppetModel): Float {
-		// Told apart by NULL, never by magnitude: 1 is a legitimate bake scale, so a `> 1` test would
-		// rescale a moc that baked at 1 by the canvas width.
+		// Check null rather than magnitude because 1 is a valid explicit bake scale.
 		puppet.pixelsPerUnit?.let { recorded -> return recorded }
 
 		return puppet.canvasWidth.takeIf { width -> width > 0f } ?: 1f

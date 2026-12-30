@@ -72,13 +72,15 @@ internal class EditMeshOverlayProducer {
 	 * One mesh's topology as the overlay ships it.
 	 *
 	 * @property IntArray        indices       The triangle indices it was built from (compared by identity).
+	 * @property IntArray        looseEdges    The loose edges it was built from (compared by identity).
 	 * @property ElementTopology elements      Its vertices, edges, and faces.
 	 * @property IntArray        edgeEndpoints The unique edges, in the topology's order; empty when not well formed.
-	 * @property Boolean         wellFormed    Whether every index names one of the mesh's vertices in whole triangles;
+	 * @property Boolean         wellFormed    Whether every index names one of the mesh's vertices, in whole triangles;
 	 *   a mesh that does not is left out of the overlay rather than handed to the renderer.
 	 */
 	private class Topology(
 		val indices: IntArray,
+		val looseEdges: IntArray,
 		val elements: ElementTopology,
 		val edgeEndpoints: IntArray,
 		val wellFormed: Boolean,
@@ -193,7 +195,7 @@ internal class EditMeshOverlayProducer {
 
 			if (drawable.id in sessionIds) {
 				sessionDrawableById[drawable.id] = drawable
-			} else if (drawable.id in wireframeIds && mesh.indices.isNotEmpty()) {
+			} else if (drawable.id in wireframeIds && (mesh.indices.isNotEmpty() || mesh.looseEdges.isNotEmpty())) {
 				val topology = topologyOf(drawable.id, mesh)
 
 				if (topology.wellFormed) {
@@ -275,7 +277,7 @@ internal class EditMeshOverlayProducer {
 	}
 
 	/**
-	 * A mesh's topology, kept while its index array and vertex count are the ones it was built from.
+	 * A mesh's topology, kept while its index array, loose edges, and vertex count are the ones it was built from.
 	 *
 	 * @param DrawableId   drawableId The mesh's drawable.
 	 * @param DrawableMesh mesh       The mesh.
@@ -284,14 +286,15 @@ internal class EditMeshOverlayProducer {
 	private fun topologyOf(drawableId: DrawableId, mesh: DrawableMesh): Topology {
 		val cached = topologyById[drawableId]
 
-		if (cached != null && cached.indices === mesh.indices && cached.vertexCount == mesh.vertexCount) {
+		if (cached != null && cached.indices === mesh.indices && cached.looseEdges === mesh.looseEdges && cached.vertexCount == mesh.vertexCount) {
 			return cached
 		}
 
 		val vertexCount = mesh.vertexCount
-		val wellFormed = mesh.indices.size % 3 == 0 && mesh.indices.all { index -> index in 0 until vertexCount }
-		val elements = ElementTopology.ofTriangles(vertexCount, if (wellFormed) mesh.indices else IntArray(0))
-		val topology = Topology(mesh.indices, elements, elements.edgeEndpoints, wellFormed)
+		val inMesh = { index: Int -> index in 0 until vertexCount }
+		val wellFormed = mesh.indices.size % 3 == 0 && mesh.indices.all(inMesh) && mesh.looseEdges.all(inMesh)
+		val elements = if (wellFormed) ElementTopology.ofMesh(mesh) else ElementTopology.unconnected(vertexCount)
+		val topology = Topology(mesh.indices, mesh.looseEdges, elements, elements.edgeEndpoints, wellFormed)
 		topologyById[drawableId] = topology
 
 		return topology

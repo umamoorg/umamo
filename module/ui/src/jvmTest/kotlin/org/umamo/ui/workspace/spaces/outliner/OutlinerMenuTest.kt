@@ -1,16 +1,21 @@
 package org.umamo.ui.workspace.spaces.outliner
 
+import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.v2.runComposeUiTest
 import org.umamo.edit.EditorMode
 import org.umamo.edit.Selection
 import org.umamo.edit.SelectionTarget
+import org.umamo.runtime.model.DeformerId
+import org.umamo.runtime.model.DrawableId
 import org.umamo.runtime.model.DrawableMesh
 import org.umamo.runtime.model.OrgChild
 import org.umamo.runtime.model.PuppetModel
 import org.umamo.ui.workspace.spaces.keyformsheet.anyPopupOpen
+import org.umamo.ui.workspace.spaces.parameters.ParametersPanelHarness
 import org.umamo.ui.workspace.spaces.parameters.clickAt
 import org.umamo.ui.workspace.spaces.parameters.clickMenuEntry
+import org.umamo.ui.workspace.spaces.parameters.menuEntryPickable
 import org.umamo.ui.workspace.spaces.parameters.popupShows
 import org.umamo.ui.workspace.spaces.parameters.renameFieldOpen
 import org.umamo.ui.workspace.spaces.parameters.secondaryClickAt
@@ -19,15 +24,13 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
-/**
- * A row's context menu: which entries each kind of row offers, and that every entry does what the inline
- * affordance beside it does.
- */
+/** Verifies outliner row context menu items and single-row versus multi-selection behavior. */
 @OptIn(ExperimentalTestApi::class)
 class OutlinerMenuTest {
-	/** A part offers Select Hierarchy, the two toggles, Rename, Add Warp Deformer, then Delete and Delete Hierarchy, in that order. */
+	/** Part context menu lists its entries in declared order. */
 	@Test
 	fun aPartsMenuListsEveryEntryInOrder() =
 		runComposeUiTest {
@@ -37,6 +40,9 @@ class OutlinerMenuTest {
 
 			val entries =
 				listOf(
+					harness.text.cut,
+					harness.text.copy,
+					harness.text.paste,
 					harness.text.selectHierarchy,
 					harness.text.toggleVisibility,
 					harness.text.toggleSelectable,
@@ -81,7 +87,7 @@ class OutlinerMenuTest {
 			assertTrue(deformerOf(harness, OutlinerIds.neck).isVisible, "the menu entry flips the one row")
 		}
 
-	/** A synthetic row names no entity, so it opens no menu. */
+	/** Synthetic rows represent no model entity and open no context menu. */
 	@Test
 	fun aSyntheticRowOpensNoMenu() =
 		runComposeUiTest {
@@ -114,7 +120,7 @@ class OutlinerMenuTest {
 			assertEquals(SelectionTarget.Part(OutlinerIds.head), selection.active)
 		}
 
-	/** Delete on a part ungroups it: its contents rise into its parent, in its place, as one undo step. */
+	/** Delete ungroups a part, hoisting its children into its parent as one undo step. */
 	@Test
 	fun deleteOnAPartUngroupsIt() =
 		runComposeUiTest {
@@ -148,6 +154,149 @@ class OutlinerMenuTest {
 			assertEquals(listOf(OrgChild.Drawable(OutlinerIds.loose), OrgChild.Part(OutlinerIds.limbs)), model.rootChildren)
 		}
 
+	/** Copy acts on the clicked row without modifying selection; Paste inserts at the clicked row. */
+	@Test
+	fun copyAndPasteActOnTheRow() =
+		runComposeUiTest {
+			val harness = mountOutliner(model = withAMeshOnTheEye())
+			clickAt(slotPoint(harness.text.expand, OutlinerNames.HEAD))
+
+			secondaryClickAt(rowBox(OutlinerNames.LOOSE).center)
+			assertTrue(popupShows(harness.text.copy) && popupShows(harness.text.paste))
+			assertFalse(menuEntryPickable(harness.text.copy), "a drawable with no mesh is not copied")
+			assertFalse(menuEntryPickable(harness.text.paste), "nothing was copied")
+			clickMenuEntry(harness.text.selectHierarchy)
+			harness.session.setSelection(Selection(setOf(SelectionTarget.Part(OutlinerIds.limbs)), SelectionTarget.Part(OutlinerIds.limbs)))
+			waitForIdle()
+
+			secondaryClickAt(rowBox(OutlinerNames.EYE).center)
+			clickMenuEntry(harness.text.copy)
+			assertEquals(setOf(SelectionTarget.Part(OutlinerIds.limbs)), harness.session.selection.value.targets, "the selection is left alone")
+
+			secondaryClickAt(rowBox(OutlinerNames.LOOSE).center)
+			clickMenuEntry(harness.text.paste)
+
+			assertEquals(
+				listOf(OrgChild.Part(OutlinerIds.head), OrgChild.Drawable(OutlinerIds.loose), OrgChild.Drawable(DrawableId("eye_001")), OrgChild.Part(OutlinerIds.limbs)),
+				harness.session.model.value.rootChildren,
+			)
+		}
+
+	/** Deformers offer Cut, Copy, and Paste; pasting on a deformer inserts as a sibling. */
+	@Test
+	fun aDeformersRowCopiesAndPastes() =
+		runComposeUiTest {
+			val harness = mountOutliner()
+			clickAt(slotPoint(harness.text.expand, harness.text.outlinerDeformers))
+			secondaryClickAt(rowBox(OutlinerNames.ROOT_WARP).center)
+			clickMenuEntry(harness.text.copy)
+
+			secondaryClickAt(rowBox(OutlinerNames.ROOT_WARP).center)
+			assertTrue(menuEntryPickable(harness.text.cut) && menuEntryPickable(harness.text.copy) && menuEntryPickable(harness.text.paste))
+			clickMenuEntry(harness.text.paste)
+
+			val copy = assertNotNull(harness.session.model.value.deformers.singleOrNull { deformer -> deformer.id == DeformerId("root_warp_001") })
+			assertNull(copy.parent, "beside the warp it was copied from")
+		}
+
+	/**
+	 * Selects the eye and the Limbs part, with the part the active one, while the Loose row stays unselected.
+	 *
+	 * @param ParametersPanelHarness harness The mounted harness.
+	 * @return Selection The selection.
+	 */
+	private fun ComposeUiTest.selectTheEyeAndTheLimbs(harness: ParametersPanelHarness): Selection {
+		val limbs = SelectionTarget.Part(OutlinerIds.limbs)
+		val selection = Selection(setOf(SelectionTarget.Drawable(OutlinerIds.eye), limbs), limbs)
+		clickAt(slotPoint(harness.text.expand, OutlinerNames.HEAD))
+		harness.session.setSelection(selection)
+		waitForIdle()
+
+		return selection
+	}
+
+	/** Cut on a selected row removes all selected rows as one undo step. */
+	@Test
+	fun cutOnASelectedRowTakesEverySelectedOne() =
+		runComposeUiTest {
+			val harness = mountOutliner(model = withAMeshOnTheEye())
+			selectTheEyeAndTheLimbs(harness)
+			val cursorBefore = harness.historyCursor
+
+			secondaryClickAt(rowBox(OutlinerNames.EYE).center)
+			clickMenuEntry(harness.text.cut)
+
+			val model = harness.session.model.value
+			assertEquals(setOf(OutlinerIds.bang, OutlinerIds.loose), model.drawables.map { drawable -> drawable.id }.toSet(), "the part's drawables go with it")
+			assertEquals(setOf(OutlinerIds.head, OutlinerIds.hair), model.parts.map { part -> part.id }.toSet())
+			assertEquals(cursorBefore + 1, harness.historyCursor, "one undo step")
+		}
+
+	/** Delete ungroups selected parts while Delete Hierarchy removes their subtrees. */
+	@Test
+	fun deleteOnASelectedRowTakesEverySelectedOne() {
+		for (hierarchy in listOf(false, true)) {
+			runComposeUiTest {
+				val harness = mountOutliner()
+				selectTheEyeAndTheLimbs(harness)
+				val cursorBefore = harness.historyCursor
+
+				secondaryClickAt(rowBox(OutlinerNames.EYE).center)
+				clickMenuEntry(if (hierarchy) harness.text.deleteHierarchy else harness.text.outlinerDelete)
+
+				val limbsContents = listOf(OrgChild.Drawable(OutlinerIds.chest), OrgChild.Drawable(OutlinerIds.hand))
+				val model = harness.session.model.value
+				assertEquals(listOf(OrgChild.Part(OutlinerIds.head), OrgChild.Drawable(OutlinerIds.loose)) + if (hierarchy) emptyList() else limbsContents, model.rootChildren)
+				assertTrue(model.drawables.none { drawable -> drawable.id == OutlinerIds.eye })
+				assertEquals(if (hierarchy) 2 else 4, model.drawables.size)
+				assertEquals(cursorBefore + 1, harness.historyCursor, "one undo step")
+				assertTrue(harness.session.selection.value.isEmpty)
+			}
+		}
+	}
+
+	/** Visibility, selectability, and Select Hierarchy act on all selected rows when invoked on a selected row. */
+	@Test
+	fun theTogglesAndSelectHierarchyOnASelectedRowTakeEverySelectedOne() =
+		runComposeUiTest {
+			val harness = mountOutliner()
+			val selection = selectTheEyeAndTheLimbs(harness)
+			val cursorBefore = harness.historyCursor
+
+			secondaryClickAt(rowBox(OutlinerNames.EYE).center)
+			clickMenuEntry(harness.text.toggleVisibility)
+			secondaryClickAt(rowBox(OutlinerNames.EYE).center)
+			clickMenuEntry(harness.text.toggleSelectable)
+
+			assertFalse(drawableOf(harness, OutlinerIds.eye).isVisible || partOf(harness, OutlinerIds.limbs).isVisible)
+			assertFalse(drawableOf(harness, OutlinerIds.eye).isSelectable || partOf(harness, OutlinerIds.limbs).isSelectable)
+			assertEquals(cursorBefore + 2, harness.historyCursor, "each is one undo step")
+			assertEquals(selection, harness.session.selection.value)
+
+			secondaryClickAt(rowBox(OutlinerNames.EYE).center)
+			clickMenuEntry(harness.text.selectHierarchy)
+
+			assertEquals(selection.targets + setOf(SelectionTarget.Drawable(OutlinerIds.chest), SelectionTarget.Drawable(OutlinerIds.hand)), harness.session.selection.value.targets)
+		}
+
+	/** Context menu actions on an unselected row leave the current selection unchanged. */
+	@Test
+	fun anUnselectedRowsEntriesLeaveTheSelectionAlone() =
+		runComposeUiTest {
+			val harness = mountOutliner()
+			val selection = selectTheEyeAndTheLimbs(harness)
+
+			secondaryClickAt(rowBox(OutlinerNames.LOOSE).center)
+			assertFalse(popupShows(harness.text.deleteHierarchy), "the selected part is not what the menu acts on")
+			clickMenuEntry(harness.text.toggleVisibility)
+			secondaryClickAt(rowBox(OutlinerNames.LOOSE).center)
+			clickMenuEntry(harness.text.outlinerDelete)
+
+			assertEquals(setOf(OutlinerIds.eye, OutlinerIds.bang, OutlinerIds.chest, OutlinerIds.hand), harness.session.model.value.drawables.map { drawable -> drawable.id }.toSet())
+			assertTrue(drawableOf(harness, OutlinerIds.eye).isVisible && partOf(harness, OutlinerIds.limbs).isVisible)
+			assertEquals(selection, harness.session.selection.value)
+		}
+
 	/** Rename from the menu opens the same inline field a double click does. */
 	@Test
 	fun renameFromTheMenuOpensTheField() =
@@ -160,7 +309,7 @@ class OutlinerMenuTest {
 			assertTrue(renameFieldOpen())
 		}
 
-	/** The menu's toggles act on the row alone: no Shift, so nothing under it is touched. */
+	/** Context menu toggles affect only the target row without cascading to descendants. */
 	@Test
 	fun theMenuTogglesActOnTheRowAlone() =
 		runComposeUiTest {
@@ -179,17 +328,13 @@ class OutlinerMenuTest {
 			assertTrue(drawableOf(harness, OutlinerIds.eye).isSelectable)
 		}
 
-	/**
-	 * Add Warp Deformer reads the session as the menu opens, not as the row last composed: a row that a selection
-	 * made elsewhere leaves alone still offers it enabled for that selection, and a row the mode switch leaves alone
-	 * stops listing it outside Object mode.
-	 */
+	/** Add Warp Deformer checks session selection and mode when the menu opens, not at row composition time. */
 	@Test
 	fun createWarpReadsTheSessionAsTheMenuOpens() =
 		runComposeUiTest {
 			val harness = mountOutliner(model = withAMeshOnTheEye())
 
-			// The Loose row composed with nothing selected, and selecting the eye recomposes nothing on it.
+			// Loose row composed with empty selection; selecting Eye does not recompose Loose.
 			harness.session.setSelection(Selection(setOf(SelectionTarget.Drawable(OutlinerIds.eye)), SelectionTarget.Drawable(OutlinerIds.eye)))
 			waitForIdle()
 			secondaryClickAt(rowBox(OutlinerNames.LOOSE).center)

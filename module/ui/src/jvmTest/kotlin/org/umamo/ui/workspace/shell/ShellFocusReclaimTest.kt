@@ -29,14 +29,10 @@ import java.util.Locale
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
-/**
- * Keeps the keyboard alive across what can take focus away from the shell root while Preferences is open,
- * driven through the settings-backed shell with real clicks and real key events: Escape has to close
- * Preferences whatever the rigger picked or typed in it first.
- */
+/** Verifies that Escape still closes Preferences after dropdown picks, locale rebuilds, and field commits. */
 @OptIn(ExperimentalTestApi::class)
 class ShellFocusReclaimTest {
-	/** Nothing picked: Escape closes Preferences. */
+	/** Escape closes Preferences with no prior interaction. */
 	@Test
 	fun escapeClosesPreferences() =
 		runWithDefaultLocaleRestored {
@@ -47,7 +43,7 @@ class ShellFocusReclaimTest {
 			assertEquals(0, onAllNodesWithText(SETTINGS_TITLE_ENGLISH).fetchSemanticsNodes().size, "Escape has to close Preferences")
 		}
 
-	/** A theme picked from its dropdown: Escape still closes Preferences. */
+	/** Escape closes Preferences after picking a theme from the dropdown. */
 	@Test
 	fun escapeClosesPreferencesAfterPickingATheme() =
 		runWithDefaultLocaleRestored {
@@ -62,7 +58,7 @@ class ShellFocusReclaimTest {
 			assertEquals(0, onAllNodesWithText(SETTINGS_TITLE_ENGLISH).fetchSemanticsNodes().size, "Escape has to close Preferences")
 		}
 
-	/** A language picked from its dropdown, which rebuilds everything under the locale: Escape still closes Preferences. */
+	/** Escape closes Preferences after switching language, which rebuilds localized content. */
 	@Test
 	fun escapeClosesPreferencesAfterPickingALanguage() =
 		runWithDefaultLocaleRestored {
@@ -78,10 +74,7 @@ class ShellFocusReclaimTest {
 			assertEquals(0, onAllNodesWithText(SETTINGS_TITLE_JAPANESE).fetchSemanticsNodes().size, "Escape has to close Preferences")
 		}
 
-	/**
-	 * A language picked while a field in Preferences is being edited: the switch rebuilds the field, and the
-	 * focus it held with it, yet Escape still closes Preferences.
-	 */
+	/** Escape closes Preferences after switching language while a text field is focused. */
 	@Test
 	fun escapeClosesPreferencesAfterPickingALanguageMidEdit() =
 		runWithDefaultLocaleRestored {
@@ -98,10 +91,7 @@ class ShellFocusReclaimTest {
 			assertEquals(0, onAllNodesWithText(SETTINGS_TITLE_JAPANESE).fetchSemanticsNodes().size, "Escape has to close Preferences")
 		}
 
-	/**
-	 * A value typed into a Preferences field and committed with Enter, which confirms by clearing the field's
-	 * focus with Preferences still open: Escape still closes Preferences.
-	 */
+	/** Escape closes Preferences after committing a typed field value with Enter. */
 	@Test
 	fun escapeClosesPreferencesAfterAnEnterCommit() =
 		runWithDefaultLocaleRestored {
@@ -117,7 +107,7 @@ class ShellFocusReclaimTest {
 			assertEquals(0, onAllNodesWithText(SETTINGS_TITLE_ENGLISH).fetchSemanticsNodes().size, "Escape has to close Preferences")
 		}
 
-	/** Enter on a Preferences field's unchanged value, which commits nothing but clears its focus the same way: Escape still closes Preferences. */
+	/** Escape closes Preferences after pressing Enter on an unchanged field value. */
 	@Test
 	fun escapeClosesPreferencesAfterAnUnchangedEnter() =
 		runWithDefaultLocaleRestored {
@@ -133,9 +123,9 @@ class ShellFocusReclaimTest {
 		}
 
 	/**
-	 * Runs a UI test and puts the process-wide default locale back afterwards, since a language switch sets it.
+	 * Runs a UI test and restores the process-wide default locale afterwards.
 	 *
-	 * @param Function block The test body.
+	 * @param Function block Test body.
 	 */
 	private fun runWithDefaultLocaleRestored(block: suspend ComposeUiTest.() -> Unit) {
 		val defaultLocale = Locale.getDefault()
@@ -148,10 +138,10 @@ class ShellFocusReclaimTest {
 	}
 
 	/**
-	 * Mounts the settings-backed shell over the bundled default settings and lets the root take focus.
+	 * Mounts [PersistentEditorShell] with bundled default settings.
 	 *
-	 * @param ComposeUiTest   test     The running UI test.
-	 * @param CommandRegistry registry The registry the shell registers into.
+	 * @param ComposeUiTest   test     Running UI test.
+	 * @param CommandRegistry registry Command registry populated by the shell.
 	 */
 	private fun mount(test: ComposeUiTest, registry: CommandRegistry) {
 		val settings = bundledSettings()
@@ -164,10 +154,10 @@ class ShellFocusReclaimTest {
 	}
 
 	/**
-	 * Opens Preferences the way its shortcut does, and checks it opened.
+	 * Opens Preferences via `edit.preferences` and asserts it is visible.
 	 *
-	 * @param ComposeUiTest   test     The running UI test.
-	 * @param CommandRegistry registry The registry the shell registered into.
+	 * @param ComposeUiTest   test     Running UI test.
+	 * @param CommandRegistry registry Command registry.
 	 */
 	private fun openPreferences(test: ComposeUiTest, registry: CommandRegistry) {
 		test.runOnIdle { registry.invoke("edit.preferences") }
@@ -176,11 +166,10 @@ class ShellFocusReclaimTest {
 	}
 
 	/**
-	 * Opens the History Steps field for typing with a tap, not a drag: the field scrubs on a horizontal drag and
-	 * opens for typing on a tap.  The value is found in the unmerged tree, since the Preferences card merges its
-	 * descendants into itself.
+	 * Taps the History Steps field to open text editing (a drag would scrub instead).
+	 * Uses the unmerged tree because the card merges its descendants.
 	 *
-	 * @param ComposeUiTest test The running UI test.
+	 * @param ComposeUiTest test Running UI test.
 	 */
 	private fun tapHistoryStepsField(test: ComposeUiTest) {
 		test.onNodeWithText(HISTORY_STEPS_VALUE, useUnmergedTree = true).performMouseInput {
@@ -195,9 +184,9 @@ class ShellFocusReclaimTest {
 	}
 
 	/**
-	 * Presses and releases Escape in the window, where it reaches whichever node holds focus - or nothing.
+	 * Presses and releases Escape at the root node.
 	 *
-	 * @param ComposeUiTest test The running UI test.
+	 * @param ComposeUiTest test Running UI test.
 	 */
 	private fun pressEscape(test: ComposeUiTest) {
 		test.onRoot().performKeyInput { pressKey(Key.Escape) }
@@ -205,18 +194,18 @@ class ShellFocusReclaimTest {
 	}
 
 	/**
-	 * Settings over the bundled defaults and an empty in-memory config directory - a first run's.
+	 * Loads settings from bundled defaults with an empty in-memory config directory.
 	 *
-	 * @return Settings The loaded settings.
+	 * @return Settings Loaded settings.
 	 */
 	private fun bundledSettings(): Settings {
 		val fileSystem = FakeFileSystem()
 		fileSystem.createDirectories("/config".toPath())
 
-		return Settings.load(OkioAppStorage(fileSystem, "/config".toPath(), "/data".toPath()), runBlocking { defaultSettingsJson() })
+		return Settings.load(OkioAppStorage(fileSystem, "/config".toPath(), "/data".toPath(), "/cache".toPath()), runBlocking { defaultSettingsJson() })
 	}
 
-	/** A file picker nothing in these cases opens. */
+	/** Unused file picker implementation. */
 	private object NoFilePicker : FilePicker {
 		override suspend fun openFile(extensions: List<String>): PlatformFile? = null
 

@@ -472,19 +472,22 @@ fun <TForm> KeyformGrid<TForm>.withKeyMoved(parameterId: ParameterId, keyIndex: 
  * Dropping below [collapseBelowKeyCount] keys collapses the axis (via [withAxisCollapsed]) rather than
  * leaving a stub: a single-key axis resolves only within EPS_KEY of its key and hides the entity
  * everywhere else, so "remove the second-to-last key" would otherwise make the entity vanish.  Collapsing
- * the last remaining axis returns null - the entity becomes unkeyed.
+ * the last remaining axis leaves the entity unkeyed.
  *
  * @param ParameterId parameterId           The axis to remove a key from.
  * @param Int         keyIndex              The key's index on that axis.
  * @param Int         collapseBelowKeyCount The key count below which the axis collapses instead; two by default,
  *   which the exporter can lower when it deliberately wants a degenerate axis.
- * @return KeyformGrid The reduced grid, the receiver when the removal was refused, or null when the entity
- *   is left with no axes at all.
+ * @param Boolean     keepLastForm          When true, collapsing the last axis preserves the surviving key's form
+ *   as a zero-axis single-cell grid ([withAxisCollapsedKeepingCell]) instead of returning null.
+ * @return KeyformGrid The reduced grid, the receiver when the removal was refused, or null when no axes remain
+ *   and [keepLastForm] is false.
  */
 fun <TForm> KeyformGrid<TForm>.withKeyRemoved(
 	parameterId: ParameterId,
 	keyIndex: Int,
 	collapseBelowKeyCount: Int = 2,
+	keepLastForm: Boolean = false,
 ): KeyformGrid<TForm>? {
 	val axisIndex = axisIndexOf(parameterId)
 
@@ -502,7 +505,9 @@ fun <TForm> KeyformGrid<TForm>.withKeyRemoved(
 		// Keep whichever key survives the removal, so the collapsed slice is the one the rigger kept.
 		val survivingKeyIndex = if (keyIndex == 0) minOf(1, oldKeys.size - 1) else keyIndex - 1
 
-		return withAxisCollapsed(parameterId, oldKeys[survivingKeyIndex])
+		val survivingKey = oldKeys[survivingKeyIndex]
+
+		return if (keepLastForm) withAxisCollapsedKeepingCell(parameterId, survivingKey) else withAxisCollapsed(parameterId, survivingKey)
 	}
 
 	val newKeys = FloatArray(oldKeys.size - 1)

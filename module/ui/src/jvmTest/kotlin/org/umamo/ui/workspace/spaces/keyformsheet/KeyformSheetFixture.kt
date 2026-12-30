@@ -1,6 +1,7 @@
 package org.umamo.ui.workspace.spaces.keyformsheet
 
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
@@ -26,6 +27,7 @@ import org.umamo.runtime.model.ParameterId
 import org.umamo.runtime.model.Part
 import org.umamo.runtime.model.PartId
 import org.umamo.runtime.model.PuppetModel
+import org.umamo.ui.kit.SCROLLBAR_THICKNESS
 import org.umamo.ui.tracks.TRACK_MARK_RADIUS
 import org.umamo.ui.tracks.TrackAxis
 import org.umamo.ui.tracks.laneMarkOffsetX
@@ -46,36 +48,29 @@ import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 /*
- * What the keyform sheet's composition tests share: a rig with enough keys to reach every gesture, a mount
- * beside the Parameters panel in that panel's miniature shell (the sheet gets the shell's keyable hover,
- * open-sheet registry, and keyform and select commands there), and the geometry that finds a mark, a label,
- * and a chevron.  A lane is a bare Canvas, so a point on it is found the way the lane draws: from the bounds
- * it reports and the same domain-to-pixel mapping.
+ * Shared fixture for keyform sheet composition tests: rig data, mount helper, and lane/ruler geometry derived
+ * from reported bounds and the sheet's domain-to-pixel mapping.
  *
- * The rig, as the sheet lists it for Body X (-10 to 10):
+ * Fixture layout for Body X (-10 to 10):
+ *   Head (part)        Opacity keyed at -8, 8
+ *   a (drawable)       Geometry keyed at -5, 0, 5; Opacity keyed at 0, 5, 8
  *
- *   Head (a part)        Opacity keyed at -8 and 8
- *   a (a drawable)       Geometry keyed at -5, 0, and 5; Opacity keyed at 0, 5, and 8
+ * Linked pad, Angle X over Angle Y (-30 to 30 each):
+ *   b (drawable)       Geometry keyed on Angle X at -15, 15; Opacity keyed on Angle Y at -15, 15
  *
- * and for the linked pad, Angle X over Angle Y (each -30 to 30):
- *
- *   b (a drawable)       Geometry keyed on Angle X at -15 and 15; Opacity keyed on Angle Y at -15 and 15
- *
- * Folded, row a's summary marks stand at -5 (the geometry key alone), 0 and 5 (a geometry and an opacity
- * key each), and 8 (the opacity key alone).  Every track has keys to spare, because a track left with one
- * key folds into its static value and leaves the sheet.
+ * When folded, row a shows summary marks at -5, 0, 5, and 8.
  */
 
-/** How far a key a gesture placed may land from the value its point names: the lane is inset at both ends. */
+/** Tolerance for key values placed by pointer gestures. */
 internal const val SHEET_KEY_TOLERANCE = 0.5f
 
-/** The ids the sheet rig adds to the panel rig's. */
+/** Entity IDs added by the sheet fixture. */
 internal object SheetIds {
 	val part = PartId("head")
 	val padDrawable = DrawableId("b")
 }
 
-/** The row keys of the sheet rig's rows, which is how a test finds a lane. */
+/** Row keys used to locate lanes in the sheet fixture. */
 internal object SheetRows {
 	const val PART = "part:head"
 	const val PART_OPACITY = "part:head/OPACITY"
@@ -87,9 +82,9 @@ internal object SheetRows {
 }
 
 /**
- * The sheet rig: the panel rig with its drawable keyed more densely, a part, and a drawable on the pad.
+ * Builds the sheet fixture model with densely keyed drawables and a keyed part.
  *
- * @return PuppetModel The rig.
+ * @return PuppetModel Fixture model.
  */
 internal fun sheetFixtureModel(): PuppetModel {
 	val base = panelFixtureModel()
@@ -143,14 +138,37 @@ private fun opacityGridOn(parameterId: ParameterId, vararg keys: Float): Keyform
 	)
 
 /**
- * Mounts the panel and the sheet over the sheet rig, with [targets] targeted so the sheet has sections.
+ * Builds a copy of [sheetFixtureModel] where drawable `b`'s opacity is keyed on both pad axes.
  *
- * @param List<ParameterId> targets The parameters to target, the first of them active.
- * @return ParametersPanelHarness The mounted harness.
+ * @return PuppetModel Fixture model.
+ */
+internal fun sharedTrackModel(): PuppetModel {
+	val base = sheetFixtureModel()
+	val keys = floatArrayOf(-15f, 15f)
+	val bothAxes =
+		KeyformGrid(
+			listOf(KeyformAxis(PanelIds.angleX, keys), KeyformAxis(PanelIds.angleY, keys)),
+			keys.indices.flatMap { indexX -> keys.indices.map { indexY -> KeyformCell<ChannelValue>(intArrayOf(indexX, indexY), ChannelValue.Scalar(1f)) } },
+		)
+
+	return base.copy(
+		drawables =
+			base.drawables.map { drawable ->
+				if (drawable.id == SheetIds.padDrawable) drawable.copy(channelGrids = ChannelGrids(mapOf(FormChannel.OPACITY to bothAxes))) else drawable
+			},
+	)
+}
+
+/**
+ * Mounts the Parameters panel and keyform sheet over [model] with [targets] selected.
+ *
+ * @param List<ParameterId> targets Targeted parameters (first is active).
+ * @param PuppetModel       model   Fixture model.
+ * @return ParametersPanelHarness Mounted harness.
  */
 @OptIn(ExperimentalTestApi::class)
-internal fun ComposeUiTest.mountSheet(targets: List<ParameterId>): ParametersPanelHarness {
-	val harness = ParametersPanelHarness(showKeyformSheet = true, model = sheetFixtureModel())
+internal fun ComposeUiTest.mountSheet(targets: List<ParameterId>, model: PuppetModel = sheetFixtureModel()): ParametersPanelHarness {
+	val harness = ParametersPanelHarness(showKeyformSheet = true, model = model)
 	harness.panelSize = DpSize(PANEL_WIDTH, PANEL_HEIGHT_SCROLLING)
 	mountParametersPanel(harness)
 	runOnIdle { harness.session.setParameterSelection(ParameterSelection(targets.toSet(), targets.firstOrNull())) }
@@ -159,20 +177,36 @@ internal fun ComposeUiTest.mountSheet(targets: List<ParameterId>): ParametersPan
 	return harness
 }
 
-/** The sheet's view state, the same instance its body and header read. */
+/** Shared [KeyformSheetViewState] instance read by the sheet body and header. */
 internal val ParametersPanelHarness.sheetViewState: KeyformSheetViewState
 	get() = sheetScope.spaceState(KEYFORM_SHEET_VIEW_STATE_KEY) { KeyformSheetViewState() }
 
 /**
- * The lane of the row keyed [rowKey], in the panel body's pixels, as the lane last reported itself.
+ * Returns the last reported window bounds for [rowKey], or null if not shown.
  *
- * @param ParametersPanelHarness harness The mounted harness.
- * @param String                 rowKey  The row.
- * @return ControlBox The lane's box.
+ * @param String       rowKey      Row key.
+ * @param ParameterId? parameterId Section parameter ID, or null if unambiguous.
+ * @return Rect? Lane bounds, or null.
+ */
+internal fun ParametersPanelHarness.reportedLane(rowKey: String, parameterId: ParameterId? = null): Rect? {
+	val sections = parameterId?.let { named -> setOf(named) } ?: session.parameterSelection.value.ids
+	val lanes = sections.mapNotNull { section -> sheetViewState.laneBounds[SheetLane(section, rowKey)] }
+	check(lanes.size <= 1) { "row $rowKey is in ${lanes.size} sections, so say which" }
+
+	return lanes.singleOrNull()
+}
+
+/**
+ * Returns the bounds of [rowKey]'s lane in panel-body pixels.
+ *
+ * @param ParametersPanelHarness harness     Mounted harness.
+ * @param String                 rowKey      Row key.
+ * @param ParameterId?           parameterId Section parameter ID, or null if unambiguous.
+ * @return ControlBox Lane bounds.
  */
 @OptIn(ExperimentalTestApi::class)
-internal fun ComposeUiTest.laneBox(harness: ParametersPanelHarness, rowKey: String): ControlBox {
-	val lane = harness.sheetViewState.laneBounds[rowKey] ?: error("row $rowKey has no lane on screen")
+internal fun ComposeUiTest.laneBox(harness: ParametersPanelHarness, rowKey: String, parameterId: ParameterId? = null): ControlBox {
+	val lane = harness.reportedLane(rowKey, parameterId) ?: error("row $rowKey has no lane on screen")
 	val body = onNodeWithTag(PANEL_BODY_TAG).getUnclippedBoundsInRoot()
 	val originX = with(density) { body.left.toPx() }
 	val originY = with(density) { body.top.toPx() }
@@ -181,17 +215,17 @@ internal fun ComposeUiTest.laneBox(harness: ParametersPanelHarness, rowKey: Stri
 }
 
 /**
- * The point on the row keyed [rowKey] where the lane draws [value], in the panel body's pixels.
+ * Returns the center point on [rowKey]'s lane corresponding to [value] in panel-body pixels.
  *
- * @param ParametersPanelHarness harness     The mounted harness.
- * @param String                 rowKey      The row.
- * @param ParameterId            parameterId The parameter of the row's section.
- * @param Float                  value       The domain value.
- * @return Offset The point, at the lane's vertical center.
+ * @param ParametersPanelHarness harness     Mounted harness.
+ * @param String                 rowKey      Row key.
+ * @param ParameterId            parameterId Section parameter ID.
+ * @param Float                  value       Domain value.
+ * @return Offset Lane point.
  */
 @OptIn(ExperimentalTestApi::class)
 internal fun ComposeUiTest.lanePoint(harness: ParametersPanelHarness, rowKey: String, parameterId: ParameterId, value: Float): Offset {
-	val lane = laneBox(harness, rowKey)
+	val lane = laneBox(harness, rowKey, parameterId)
 	val parameter = harness.session.model.value.parameters.first { candidate -> candidate.id == parameterId }
 	val (domainStart, domainEnd) = parameterDomain(parameter)
 	val axis = harness.sheetViewState.window.axisOver(TrackAxis(domainStart, domainEnd))
@@ -201,12 +235,46 @@ internal fun ComposeUiTest.lanePoint(harness: ParametersPanelHarness, rowKey: St
 }
 
 /**
- * The middle of the label cell of the row keyed [rowKey], in the panel body's pixels.  The cell ends one
- * divider short of the lane and is as wide as the label column.
+ * Returns the point on [parameterId]'s ruler corresponding to [value], locating the row via [tickLabel].
  *
- * @param ParametersPanelHarness harness The mounted harness.
- * @param String                 rowKey  The row.
- * @return Offset The point.
+ * @param ParametersPanelHarness harness     Mounted harness.
+ * @param ParameterId            parameterId Section parameter ID.
+ * @param Float                  value       Domain value.
+ * @param String                 tickLabel   Unique tick label on this ruler.
+ * @return Offset Ruler point.
+ */
+@OptIn(ExperimentalTestApi::class)
+internal fun ComposeUiTest.rulerPoint(harness: ParametersPanelHarness, parameterId: ParameterId, value: Float, tickLabel: String): Offset {
+	val (domainStart, domainEnd) = parameterDomain(harness.session.model.value.parameters.first { candidate -> candidate.id == parameterId })
+
+	return rulerPoint(harness, TrackAxis(domainStart, domainEnd), value, tickLabel)
+}
+
+/**
+ * Returns the point on a ruler over [domain] corresponding to [value], locating the row via [tickLabel].
+ *
+ * @param ParametersPanelHarness harness   Mounted harness.
+ * @param TrackAxis              domain    Unzoomed axis domain.
+ * @param Float                  value     Domain value.
+ * @param String                 tickLabel Unique tick label on this ruler.
+ * @return Offset Ruler point.
+ */
+@OptIn(ExperimentalTestApi::class)
+internal fun ComposeUiTest.rulerPoint(harness: ParametersPanelHarness, domain: TrackAxis, value: Float, tickLabel: String): Offset {
+	val sheet = panelBoundsOf(onNodeWithTag(PANEL_SHEET_TAG))
+	val rulerLeft = sheet.left + with(density) { (harness.sheetViewState.labelColumnWidth + 1.dp).toPx() }
+	val rulerWidth = sheet.right - with(density) { SCROLLBAR_THICKNESS.toPx() } - rulerLeft
+	val markRadiusPx = with(density) { TRACK_MARK_RADIUS.toPx() }
+
+	return Offset(rulerLeft + laneMarkOffsetX(harness.sheetViewState.window.axisOver(domain), value, rulerWidth, markRadiusPx), sheetBoundsOfText(tickLabel).center.y)
+}
+
+/**
+ * Returns the center of [rowKey]'s label cell in panel-body pixels.
+ *
+ * @param ParametersPanelHarness harness Mounted harness.
+ * @param String                 rowKey  Row key.
+ * @return Offset Label cell center.
  */
 @OptIn(ExperimentalTestApi::class)
 internal fun ComposeUiTest.labelPoint(harness: ParametersPanelHarness, rowKey: String): Offset {
@@ -218,12 +286,11 @@ internal fun ComposeUiTest.labelPoint(harness: ParametersPanelHarness, rowKey: S
 }
 
 /**
- * The chevron of the group row keyed [rowKey], in the panel body's pixels.  A group row sits at depth
- * zero, so its label cell pads its start by 4 dp and the chevron is the 16 dp slot after that.
+ * Returns the center of a depth-zero group row's chevron in panel-body pixels.
  *
- * @param ParametersPanelHarness harness The mounted harness.
- * @param String                 rowKey  The group row.
- * @return Offset The chevron's center.
+ * @param ParametersPanelHarness harness Mounted harness.
+ * @param String                 rowKey  Group row key.
+ * @return Offset Chevron center.
  */
 @OptIn(ExperimentalTestApi::class)
 internal fun ComposeUiTest.chevronPoint(harness: ParametersPanelHarness, rowKey: String): Offset {
@@ -234,11 +301,10 @@ internal fun ComposeUiTest.chevronPoint(harness: ParametersPanelHarness, rowKey:
 }
 
 /**
- * The bounds of the sheet's node showing exactly [text], in the panel body's pixels.  Scoped to the sheet,
- * because the panel beside it shows the same parameter names.
+ * Returns the bounds of the sheet node matching [text] in panel-body pixels.
  *
- * @param String text The text.
- * @return ControlBox The node's bounds.
+ * @param String text Node text.
+ * @return ControlBox Node bounds.
  */
 @OptIn(ExperimentalTestApi::class)
 internal fun ComposeUiTest.sheetBoundsOfText(text: String): ControlBox =

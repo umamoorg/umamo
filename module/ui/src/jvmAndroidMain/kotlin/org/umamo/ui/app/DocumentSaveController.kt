@@ -10,6 +10,7 @@ import org.umamo.format.FileKind
 import org.umamo.format.raster.RasterImage
 import org.umamo.format.uma.UmaModel
 import org.umamo.render.FrameBackdrop
+import org.umamo.runtime.model.PuppetModel
 import org.umamo.storage.UmamoLog
 import org.umamo.storage.platformFileFromSavedPath
 import org.umamo.ui.document.Cmo3Document
@@ -30,30 +31,28 @@ import org.umamo.ui.workspace.commands.DirtyDocumentPrompt
 import org.umamo.ui.workspace.editorstate.EDITOR_STATE_AREAS
 import org.umamo.ui.workspace.editorstate.EDITOR_STATE_SESSION
 import org.umamo.ui.workspace.editorstate.sessionStateJson
+import kotlin.time.Duration.Companion.milliseconds
 
 /**
- * How long a save waits for the renderer to draw its thumbnail before compositing one itself.  A capture
- * this small takes a frame or two; the wait only matters when the render thread is stuck.
+ * Maximum time a save waits for the viewport renderer to capture its thumbnail before compositing one on the CPU.
  */
 private const val THUMBNAIL_RENDER_TIMEOUT_MILLIS = 5_000L
 
 /**
- * Save and Save As, and the two gates that stand in front of anything that would discard the session:
- * replacing the document and quitting.
+ * Handles Save, Save As, and dirty-document guards before replacing the document or quitting.
  *
- * Lives for the application's life and reads the open document through [EditorAppServices.current] at
- * each call.  The file commands register once and the exit guard installs once, so a controller that held
- * a document would keep asking about whichever one was open when it was made.
+ * Lives for the application lifetime and reads the active document via [EditorAppServices.current] on each call
+ * so registered file commands and the exit guard always act on the currently open document.
  *
- * @property EditorAppServices services The app's shared collaborators.
+ * @property EditorAppServices services Shared app services.
  */
 internal class DocumentSaveController(
 	private val services: EditorAppServices,
 ) {
 	/**
-	 * Whether Save can write now: a puppet document that did not open read-only.
+	 * Whether Save can write right now (a writable puppet document is open).
 	 *
-	 * @return Boolean True when a save is possible.
+	 * @return Boolean True when saving is permitted.
 	 */
 	fun canSaveNow(): Boolean {
 		val context = services.current()
@@ -62,18 +61,13 @@ internal class DocumentSaveController(
 	}
 
 	/**
-	 * Saves the open document, or asks where first.  The first save of a document that did not come from a
-	 * `.uma` is a Save As suggesting the origin's name; after that a plain Save writes the same file
-	 * without asking.
+	 * Saves the open document, prompting for a path on Save As or when the document has no `.uma` path yet.
 	 *
-	 * The document's whole context is taken ONCE, here, and everything the save gathers comes from it - so a
-	 * document swapped in while the save dialog is up cannot lend its pages or its area state to this
-	 * document's file.  The model and the atlas pages are snapshotted on the calling (UI) thread and the
-	 * writer runs off it, so the editor stays usable while a large document encodes; the session is marked
-	 * saved with that same snapshot, so an edit made meanwhile keeps the document dirty.
+	 * Snapshots the context, model, atlas pages, and editor state on the calling thread, then writes off-thread.
+	 * Marks the session saved against that snapshot so concurrent edits keep the document dirty.
 	 *
-	 * @param Boolean  saveAs  True to ask where to save even when the document already has a file.
-	 * @param Function onSaved Called once the file has landed; not called for a cancelled or failed save.
+	 * @param Boolean  saveAs  True to prompt for a destination even when the document already has a path.
+	 * @param Function onSaved Invoked after the file is written; skipped on cancel or failure.
 	 */
 	fun save(saveAs: Boolean, onSaved: () -> Unit = {}) {
 		val context = services.current()
@@ -91,8 +85,7 @@ internal class DocumentSaveController(
 			return
 		}
 
-		// Kept on the holder as the save in flight, so a quit or a document replace asked for meanwhile waits
-		// for it instead of racing it (afterPendingWrites below); it completes true only when the file landed.
+		// Track the in-flight save so quit and replace wait for it in afterPendingWrites.
 		file.saveJob =
 			services.scope.async {
 				val knownPath = file.umaPath
@@ -100,13 +93,12 @@ internal class DocumentSaveController(
 					if (!saveAs && knownPath != null) {
 						platformFileFromSavedPath(knownPath)
 					} else {
-						// The native save dialog owns the overwrite prompt: a .uma is one file, unlike the MOC3 family.
+						// The native save dialog owns the overwrite prompt for single-file .uma saves.
 						services.filePicker.saveFile(file.suggestedBaseName ?: services.untitledName(), FileKind.Uma.extension) ?: return@async false
 					}
 				val snapshot = activeSession.model.value
 				val binding = puppet.pageBinding()
-				// Editor state is gathered with the model, on this thread, and rides the save without ever counting as a
-				// change to the document (UMA §7).
+				// Editor state rides the save without marking the document dirty (UMA §7).
 				val editorState =
 					buildJsonObject {
 						put(EDITOR_STATE_AREAS, context.areaViewStates.gather(context.viewport.service?.cameras().orEmpty()))
@@ -132,13 +124,11 @@ internal class DocumentSaveController(
 						UmamoLog.info("saved $path")
 						activeSession.emitNotice("notice.document.saved", NoticePlacement.StatusBar, listOf(fileDisplayName(path)))
 
-						// Once per document, what a .uma of this origin does not carry: shown after
-						// the saved notice, so it is the one left on screen.
+						// Show the origin-format loss notice once per document, after the saved notice.
 						if (!file.lossNoticeShown) {
 							file.lossNoticeShown = true
 
-							// Logged as well as shown: a status notice is gone in seconds, and this is the one place the
-							// rigger is told what the new file leaves behind.
+							// Log the full list because the status bar notice is brief.
 							when (puppet.document) {
 								is Cmo3Document -> {
 									UmamoLog.info("saved $path from a CMO3: its physics, guides, keyform notes, random pose, model state sets, user data, and other editor settings are not in the .uma; CMO3 exports from this session still keep them, one exported after reopening the .uma will not")
@@ -167,22 +157,16 @@ internal class DocumentSaveController(
 	}
 
 	/**
-	 * The saved thumbnail as the viewport renderer draws it (UMA §5.6): the pose on screen, the drawables the
-	 * editor shows, blended, masked, and colored as the viewport has them, fitted into the square over
-	 * transparency.
+	 * Renders the saved `.uma` thumbnail with the viewport renderer (UMA §5.6), fitted into a square over transparency.
 	 *
-	 * The render thread draws its own latest model, which can trail the snapshot this save writes by a frame; a
-	 * thumbnail is a picture of the document, and a frame's lag does not change what it shows.
-	 *
-	 * @param DocumentViewportSlot viewport Where the document's render service is.
-	 * @return RasterImage? The thumbnail, or null when there is no renderer, nothing is shown, or the render did
-	 *   not come back in time - the writer then composites one itself.
+	 * @param DocumentViewportSlot viewport Viewport slot holding the live render service.
+	 * @return RasterImage? Rendered thumbnail, or null if unavailable or timed out.
 	 */
 	private suspend fun renderedThumbnail(viewport: DocumentViewportSlot): RasterImage? {
 		val service = viewport.service ?: return null
 		val bounds = service.visibleContentBounds() ?: return null
 		val thumbnail =
-			withTimeoutOrNull(THUMBNAIL_RENDER_TIMEOUT_MILLIS) {
+			withTimeoutOrNull(THUMBNAIL_RENDER_TIMEOUT_MILLIS.milliseconds) {
 				service.renderImage(fitSquare(bounds, UMA_THUMBNAIL_SIZE), FrameBackdrop.Transparent, AreaOverlays.Default)
 			}
 
@@ -194,15 +178,9 @@ internal class DocumentSaveController(
 	}
 
 	/**
-	 * Runs [action] once no save or model export is being written.  The write runs on a thread the process does
-	 * not wait for, so a quit that went ahead mid-write would kill it, and a clean document has nothing unsaved
-	 * to stop the quit with; a replace mid-export would keep the old document resident while the new one loads;
-	 * and a prompt over a running save could only answer that one is in progress.
+	 * Runs [action] once no save or model export is in flight.
 	 *
-	 * This is the early wait, before the prompt.  An export started after it is waited for again where the exit
-	 * or the swap actually happens ([EditorAppServices.afterRunningExport]).
-	 *
-	 * @param Function action What to do once nothing is being written.
+	 * @param Function action Callback invoked when writes are idle.
 	 */
 	private fun afterPendingWrites(action: () -> Unit) {
 		services.afterRunningExport {
@@ -224,30 +202,27 @@ internal class DocumentSaveController(
 	}
 
 	/**
-	 * The choices a dirty document's prompt offers: go on without saving, or save first and go on once the
-	 * save has landed - the latter only when the document can be saved at all.
+	 * Builds the choices for a dirty-document confirmation prompt.
 	 *
-	 * @param Function proceed What the prompt stands in front of.
-	 * @return DirtyDocumentPrompt The prompt's choices.
+	 * @param Function onDiscard Action to run after discarding the unsaved edits.
+	 * @param Function onSaved   Action to run after completing a save.
+	 * @return DirtyDocumentPrompt Prompt actions with save omitted when saving is unavailable.
 	 */
-	private fun dirtyDocumentPrompt(proceed: () -> Unit): DirtyDocumentPrompt =
+	private fun dirtyDocumentPrompt(onDiscard: () -> Unit, onSaved: () -> Unit): DirtyDocumentPrompt =
 		DirtyDocumentPrompt(
-			discard = proceed,
-			save = if (canSaveNow()) ({ save(saveAs = false, onSaved = proceed) }) else null,
+			discard = onDiscard,
+			save = if (canSaveNow()) ({ save(saveAs = false, onSaved = onSaved) }) else null,
 		)
 
 	/**
-	 * Runs [proceed] - something that replaces the document - asking first when the document is dirty.
-	 * Replacing the document discards its session, the undo history and any unsaved edits with it.  The
-	 * shell owns the confirm dialog (document.confirmReplace), keeping its Escape and Enter routing with
-	 * every other overlay.
+	 * Runs [proceed] to replace the open document, confirming first if there are unsaved edits.
 	 *
-	 * @param Function proceed Replaces the document.
+	 * @param Function proceed Action that replaces the document.
 	 */
 	fun confirmIfDirty(proceed: () -> Unit) {
 		afterPendingWrites {
 			if (services.current().session?.dirty?.value == true) {
-				services.commandRegistry.invoke("document.confirmReplace", dirtyDocumentPrompt(proceed))
+				services.commandRegistry.invoke("document.confirmReplace", dirtyDocumentPrompt(onDiscard = proceed, onSaved = proceed))
 			} else {
 				proceed()
 			}
@@ -255,21 +230,45 @@ internal class DocumentSaveController(
 	}
 
 	/**
-	 * Runs [exit], asking first when the document is dirty: quitting discards the session the same way a
-	 * replace does.  Whichever way the exit comes - at once, after Don't Save, or after a save lands - it waits
-	 * for a model export started meanwhile, so the process never ends with an export half written.
+	 * Runs [exit], confirming first if the document has unsaved edits and waiting for pending writes.
 	 *
 	 * @param Function exit Closes the application.
 	 */
 	fun confirmExit(exit: () -> Unit) {
-		val exitWhenIdle = { services.afterRunningExport(exit) }
 		afterPendingWrites {
 			if (services.current().session?.dirty?.value == true) {
 				UmamoLog.info("quit: unsaved edits, asking")
-				services.commandRegistry.invoke("document.confirmExit", dirtyDocumentPrompt(exitWhenIdle))
+				services.commandRegistry.invoke(
+					"document.confirmExit",
+					dirtyDocumentPrompt(
+						onDiscard = { exitWhenIdle(exit, discarded = services.current().session?.model?.value) },
+						onSaved = { exitWhenIdle(exit) },
+					),
+				)
 			} else {
 				UmamoLog.info("quit: nothing unsaved")
-				exitWhenIdle()
+				exitWhenIdle(exit)
+			}
+		}
+	}
+
+	/**
+	 * Runs [exit] once nothing is being written for other editors or as an export.  The document stays editable during
+	 * that wait, so what was edited or is being saved by the end of it goes through [confirmExit] again.
+	 *
+	 * @param Function     exit      Closes the application.
+	 * @param PuppetModel? discarded The unsaved model the user chose not to save, or null for none.
+	 */
+	private fun exitWhenIdle(exit: () -> Unit, discarded: PuppetModel? = null) {
+		services.exitAfterWrites {
+			val context = services.current()
+			val session = context.session
+			val losesEdits = session != null && session.dirty.value && session.model.value !== discarded
+
+			if (losesEdits || context.file?.saving == true) {
+				confirmExit(exit)
+			} else {
+				exit()
 			}
 		}
 	}

@@ -64,11 +64,9 @@ import kotlin.test.assertSame
 import kotlin.test.assertTrue
 
 /**
- * The retained-graph layer web a CMO3-origin export writes: a reloaded tile rewrites its root's
- * layer and model image, a reload's added layer mints a layer in its folder, an added file mints a
- * whole layered image, the created drawables over them bind, and the whole thing reads back through
- * the codec, the ingest, and the layered-art reader.  The retained graph is an artwork-origin export
- * read back, so no corpus is needed.
+ * Tests the retained-graph layer web during CMO3 export: reloaded tiles rewrite their layer and
+ * model image, added reload layers join their folder, added files create a new layered image, and
+ * exported files read back cleanly.  Uses a fresh-exported fixture instead of the corpus.
  */
 class Cmo3RetainedLayerWebTest {
 	private val pageSize = 16
@@ -95,8 +93,7 @@ class Cmo3RetainedLayerWebTest {
 	private val page = Cmo3PageImage(PngCodec.write(RasterImage(pageSize, pageSize, ByteArray(pageSize * pageSize * 4) { 0x40 })), pageSize, pageSize)
 
 	/**
-	 * A retained graph: an artwork-origin fixture (one file, an eye in Head/Eyes and hair at the root,
-	 * both placed) exported fresh and read back, with the baseline the reconcile will diff against.
+	 * Exports a synthetic artwork-origin fixture and re-reads it as a retained graph and baseline.
 	 *
 	 * @return Pair The model and its import.
 	 */
@@ -154,7 +151,7 @@ class Cmo3RetainedLayerWebTest {
 		val eyeDrawable = baseline.drawables.first { drawable -> drawable.id.raw == "EyeL" }
 
 		// A reload of the eye: repainted at 6x6, moved on the canvas, repacked lower on the page.
-		val eyeReloaded = AtlasTile(reloadTileId(eyeTile.id, baseline.atlas.tiles.mapTo(HashSet()) { tile -> tile.id }), "Eye", 6, 6, placement = AtlasPlacement(0, 2f, 8f, 1f, 1f, 0f), source = eyeTile.source, replaces = eyeTile.id)
+		val eyeReloaded = AtlasTile(reloadTileId(eyeTile.id) { candidate -> candidate in baseline.atlas.tileById }, "Eye", 6, 6, placement = AtlasPlacement(0, 2f, 8f, 1f, 1f, 0f), source = eyeTile.source, replaces = eyeTile.id)
 		// The same reload's added layer, in a folder the file never had, with a created drawable over it.
 		val browTile = AtlasTile(AtlasTileId("${retainedSource.id.raw}/lyid:77"), "Brow", 4, 4, placement = AtlasPlacement(0, 8f, 8f, 1f, 1f, 0f), source = SourceLayerRef(retainedSource.id, "lyid:77", true))
 		// Add Artwork of a second file, with a created drawable over its one tile.
@@ -306,10 +303,8 @@ class Cmo3RetainedLayerWebTest {
 	private val hairArtUvs = floatArrayOf(0.1f, 0.1f, 0.9f, 0.1f, 0.9f, 0.9f, 0.1f, 0.9f)
 
 	/**
-	 * Recasts the retained graph's hair the way an editor model saved in combined-layer display holds its
-	 * art: its own texture over a reduced cache copy of its model image (the 4px raster padded to 64 and
-	 * halved), carrying the raster-to-cache scale, with its coordinates in the copy's frame.  Written and
-	 * read back, like a file the editor saved.
+	 * Rewrites the hair drawable to sample a reduced cache copy of its model image, matching how
+	 * Cubism stores combined-layer display art.
 	 *
 	 * @param Cmo3Model retained The retained graph.
 	 * @param AtlasTile hairTile The hair's tile, whose guid names its model image.
@@ -375,7 +370,7 @@ class Cmo3RetainedLayerWebTest {
 		}
 
 		// A reload of the hair, repainted at 6x6.
-		val hairReloaded = AtlasTile(reloadTileId(hairTile.id, baseline.atlas.tiles.mapTo(HashSet()) { tile -> tile.id }), "Hair", 6, 6, placement = AtlasPlacement(0, 8f, 2f, 1f, 1f, 0f), source = hairTile.source, replaces = hairTile.id)
+		val hairReloaded = AtlasTile(reloadTileId(hairTile.id) { candidate -> candidate in baseline.atlas.tileById }, "Hair", 6, 6, placement = AtlasPlacement(0, 8f, 2f, 1f, 1f, 0f), source = hairTile.source, replaces = hairTile.id)
 		val retainedSource = baseline.sources.single()
 		val edited =
 			baseline.copy(
@@ -426,15 +421,15 @@ class Cmo3RetainedLayerWebTest {
 	}
 
 	/**
-	 * The eye reloaded repainted in place: the same size, the same spot on the page and on the canvas, and
-	 * its drawable carried onto the replacement - so only the pixels differ from the retained graph.
+	 * Returns a copy of [baseline] with the eye tile reloaded in place (same size, placement, and
+	 * canvas position) so only pixels differ.
 	 *
 	 * @param PuppetModel baseline The retained graph's import.
 	 * @return Pair The edited model and the eye's replacement tile.
 	 */
 	private fun eyeRepaintedInPlace(baseline: PuppetModel): Pair<PuppetModel, AtlasTile> {
 		val eyeTile = baseline.atlas.tiles.first { tile -> tile.source?.layerKey == "lyid:1576" }
-		val eyeReloaded = eyeTile.copy(id = reloadTileId(eyeTile.id, baseline.atlas.tiles.mapTo(HashSet()) { tile -> tile.id }), replaces = eyeTile.id)
+		val eyeReloaded = eyeTile.copy(id = reloadTileId(eyeTile.id) { candidate -> candidate in baseline.atlas.tileById }, replaces = eyeTile.id)
 		val edited =
 			baseline.copy(
 				drawables = baseline.drawables.map { drawable -> if (drawable.id.raw == "EyeL") drawable.copy(atlasTileId = eyeReloaded.id) else drawable },
@@ -482,7 +477,7 @@ class Cmo3RetainedLayerWebTest {
 	fun aReloadedTileWithNoPixelsDeclinesTheWebAndLeavesTheLayersAlone() {
 		val (retained, baseline) = retainedGraph()
 		val eyeTile = baseline.atlas.tiles.first { tile -> tile.source?.layerKey == "lyid:1576" }
-		val eyeReloaded = AtlasTile(reloadTileId(eyeTile.id, baseline.atlas.tiles.mapTo(HashSet()) { tile -> tile.id }), "Eye", 6, 6, placement = AtlasPlacement(0, 2f, 8f, 1f, 1f, 0f), source = eyeTile.source, replaces = eyeTile.id)
+		val eyeReloaded = AtlasTile(reloadTileId(eyeTile.id) { candidate -> candidate in baseline.atlas.tileById }, "Eye", 6, 6, placement = AtlasPlacement(0, 2f, 8f, 1f, 1f, 0f), source = eyeTile.source, replaces = eyeTile.id)
 		val edited =
 			baseline.copy(
 				drawables = baseline.drawables.map { drawable -> if (drawable.id.raw == "EyeL") drawable.copy(atlasTileId = eyeReloaded.id) else drawable },
@@ -509,8 +504,7 @@ class Cmo3RetainedLayerWebTest {
 	}
 
 	/**
-	 * A main.xml with every uuid renumbered by first occurrence, so two exports of one graph compare
-	 * equal when they minted guids in the same places.
+	 * Returns `main.xml` with UUIDs renumbered by first occurrence for guid-insensitive comparison.
 	 */
 	private fun canonicalXml(mainXml: ByteArray): String {
 		val numbers = HashMap<String, Int>()
@@ -519,9 +513,8 @@ class Cmo3RetainedLayerWebTest {
 	}
 
 	/**
-	 * A retained page the reconcile could not write into declines the whole web before anything is
-	 * written: the export leaves what an export handed no pages leaves, although a reloaded tile's
-	 * layer would otherwise be rewritten ahead of the pages.
+	 * An unwriteable retained atlas page declines the entire layer web before writing any entry,
+	 * matching the output of an export with no recomposed pages.
 	 */
 	@Test
 	fun aRetainedPageWithNoImageDeclinesTheWebBeforeAnythingIsWritten() {

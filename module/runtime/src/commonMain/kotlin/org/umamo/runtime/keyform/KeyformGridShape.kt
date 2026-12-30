@@ -225,7 +225,7 @@ fun ChannelGrids.withAxisCollapsedLifting(parameterId: ParameterId, keepKeyValue
  * @param Float      value The parameter value to match.
  * @return Int The nearest key's index.
  */
-private fun nearestKeyIndex(keys: FloatArray, value: Float): Int {
+fun nearestKeyIndex(keys: FloatArray, value: Float): Int {
 	if (keys.isEmpty()) {
 		return 0
 	}

@@ -159,9 +159,8 @@ private fun poseWarpMovingArtUnder(
 }
 
 /**
- * Rip (Blender's V): duplicate the covered vertices and re-point the triangles on the pointer's side
- * at the copies, then auto-grab so they pull away under the pointer.  The side rule: a triangle
- * follows the copies when its screen centroid sits nearer the pointer than the covered median does.
+ * Rip (Blender's V): duplicates covered vertices, reassigns triangles and loose edges whose screen midpoint is
+ * nearer the pointer than the covered median, then starts grab mode.
  *
  * @param EditorSession          session    The session owning the mesh selection and topology commits.
  * @param List<EditMeshGeometry> geometries The session meshes' live geometry.
@@ -199,18 +198,11 @@ internal fun handleRipRequest(
 	val medianScreen = worldToScreen(coveredSumX / covered.size, coveredSumY / covered.size, camera, size)
 	val medianDistance = (medianScreen - pointer).getDistance()
 	val result =
-		MeshTopologyOps.ripElements(geometry.mesh, covered) { triangleIndex ->
-			val cornerA = geometry.mesh.indices[triangleIndex * 3]
-			val cornerB = geometry.mesh.indices[triangleIndex * 3 + 1]
-			val cornerC = geometry.mesh.indices[triangleIndex * 3 + 2]
-			val centroidScreen =
-				worldToScreen(
-					(geometry.worldPosed[cornerA * 2] + geometry.worldPosed[cornerB * 2] + geometry.worldPosed[cornerC * 2]) / 3f,
-					(geometry.worldPosed[cornerA * 2 + 1] + geometry.worldPosed[cornerB * 2 + 1] + geometry.worldPosed[cornerC * 2 + 1]) / 3f,
-					camera,
-					size,
-				)
-			(centroidScreen - pointer).getDistance() < medianDistance
+		MeshTopologyOps.ripElements(geometry.mesh, covered) { vertices ->
+			val middleX = vertices.map { vertexIndex -> geometry.worldPosed[vertexIndex * 2] }.average().toFloat()
+			val middleY = vertices.map { vertexIndex -> geometry.worldPosed[vertexIndex * 2 + 1] }.average().toFloat()
+
+			(worldToScreen(middleX, middleY, camera, size) - pointer).getDistance() < medianDistance
 		}
 
 	if (result == null) {

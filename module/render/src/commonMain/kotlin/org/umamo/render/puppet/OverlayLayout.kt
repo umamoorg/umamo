@@ -1,26 +1,28 @@
 package org.umamo.render.puppet
 
 import org.umamo.runtime.model.DrawableId
+import org.umamo.runtime.model.ElementOwner
 
 /**
- * One overlay mesh's place in the overlay position store.
+ * One overlay mesh's slot in the overlay position store.
  *
- * @property MeshOverlayMesh mesh       The mesh.
- * @property DrawableId      drawableId The resident drawable it pairs with.
- * @property Int             baseOffset Its first vertex's index in the store.
+ * @property MeshOverlayMesh mesh       Overlay mesh entry.
+ * @property DrawableId      drawableId Paired resident drawable id.
+ * @property Int             baseOffset First vertex index in the store.
+ * @property Boolean         held       True when retaining the last-drawn mesh while a matching value is pending.
  */
 internal class OverlayPlacement(
 	val mesh: MeshOverlayMesh,
 	val drawableId: DrawableId,
 	val baseOffset: Int,
+	val held: Boolean = false,
 )
 
 /**
- * The addressing plan for an overlay's position store: which of its meshes are placed, where each one's
- * vertices sit, and the store capacity they need.
+ * Addressing plan for an overlay position store.
  *
- * @property List<OverlayPlacement> placed           The placed meshes, in overlay order.
- * @property Int                    totalVertexCount The store's total vertex count.
+ * @property List<OverlayPlacement> placed           Placed meshes in overlay order.
+ * @property Int                    totalVertexCount Required vertex capacity.
  */
 internal class OverlayLayout(
 	val placed: List<OverlayPlacement>,
@@ -28,45 +30,44 @@ internal class OverlayLayout(
 )
 
 /**
- * Plans [overlay]'s store layout against the residents: the meshes are walked in overlay order, each
- * placed one gets the next region, so the order DEFINES the addressing, as the glue layout's walk does.
+ * Plans [overlay]'s store layout against resident vertex and triangle counts.
+ * Meshes whose counts disagree are held at their previous placement if present in [drawnByOwner] at the
+ * same offset; otherwise they are skipped.
  *
- * This is where the pairing rule lives: a mesh whose resident disagrees with the counts its data was built
- * against is left out of this frame rather than guessed at, and comes back on the next publish.  Pure, so
- * the rule is testable without a device.
- *
- * @param MeshOverlay          overlay                   The overlay to place.
- * @param Map<DrawableId, Int> residentVertexCountById   Each resident drawable's uploaded vertex count.
- * @param Map<DrawableId, Int> residentTriangleCountById Each resident drawable's uploaded triangle count.
- * @return OverlayLayout The plan; empty when nothing pairs.
+ * @param MeshOverlay                         overlay                   Overlay to lay out.
+ * @param Map<DrawableId, Int>                residentVertexCountById   Uploaded vertex count per resident.
+ * @param Map<DrawableId, Int>                residentTriangleCountById Uploaded triangle count per resident.
+ * @param Map<ElementOwner, OverlayPlacement> drawnByOwner              Last-drawn placements eligible to be held.
+ * @return OverlayLayout Store layout plan.
  */
 internal fun planOverlayLayout(
 	overlay: MeshOverlay,
 	residentVertexCountById: Map<DrawableId, Int>,
 	residentTriangleCountById: Map<DrawableId, Int>,
+	drawnByOwner: Map<ElementOwner, OverlayPlacement> = emptyMap(),
 ): OverlayLayout {
 	val placed = ArrayList<OverlayPlacement>(overlay.meshes.size)
 	var totalVertexCount = 0
 
 	for (mesh in overlay.meshes) {
-		// A 2D overlay pairs each mesh with a resident drawable, so a lattice (which has none) is never placed here.
+		// Skip entries without a paired drawable (e.g., lattices).
 		val drawableId = mesh.pairedDrawableId ?: continue
 		val residentVertexCount = residentVertexCountById[drawableId] ?: continue
-
-		if (residentVertexCount != mesh.vertexCount) {
-			continue
-		}
-
-		if (overlay.kind == MeshOverlayKind.Edit && mesh.faceFlags.isNotEmpty()) {
-			val residentTriangleCount = residentTriangleCountById[drawableId] ?: continue
-
-			if (residentTriangleCount != mesh.faceFlags.size) {
-				continue
+		// Only Edit overlays draw faces, so only their face-flag counts must match.
+		val drawsFaces = overlay.kind == MeshOverlayKind.Edit && mesh.faceFlags.isNotEmpty()
+		val fits = residentVertexCount == mesh.vertexCount && (!drawsFaces || residentTriangleCountById[drawableId] == mesh.faceFlags.size)
+		val placement =
+			if (fits) {
+				OverlayPlacement(mesh, drawableId, totalVertexCount)
+			} else {
+				drawnByOwner[mesh.owner]
+					?.takeIf { drawn -> drawn.baseOffset == totalVertexCount }
+					?.let { drawn -> OverlayPlacement(drawn.mesh, drawableId, totalVertexCount, held = true) }
+					?: continue
 			}
-		}
 
-		placed.add(OverlayPlacement(mesh, drawableId, totalVertexCount))
-		totalVertexCount += mesh.vertexCount
+		placed.add(placement)
+		totalVertexCount += placement.mesh.vertexCount
 	}
 
 	return OverlayLayout(placed, totalVertexCount)
@@ -99,13 +100,10 @@ internal class DirectOverlayLayout(
 )
 
 /**
- * Plans a direct overlay's store layout: the meshes are walked in overlay order and each placed one gets the
- * next region, as [planOverlayLayout] does, but each mesh pairs against its OWN positions and triangle
- * indices rather than a resident drawable; a mesh whose arrays disagree with its counts is left out rather
- * than guessed at.  Pure, so the rule is testable without a device.
+ * Plans a direct overlay's store layout, validating each mesh against its own position and index arrays.
  *
- * @param DirectMeshOverlay direct The overlay to place.
- * @return DirectOverlayLayout The plan; empty when nothing pairs.
+ * @param DirectMeshOverlay direct Direct overlay to lay out.
+ * @return DirectOverlayLayout Store layout plan.
  */
 internal fun planDirectOverlayLayout(direct: DirectMeshOverlay): DirectOverlayLayout {
 	val placed = ArrayList<DirectOverlayPlacement>(direct.overlay.meshes.size)

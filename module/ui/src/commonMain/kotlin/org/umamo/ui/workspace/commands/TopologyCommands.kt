@@ -16,6 +16,7 @@ import org.umamo.edit.mesh.mergeSelectedVertices
 import org.umamo.edit.structure.duplicateSelectedObjects
 import org.umamo.edit.transform.beginMeshOperator
 import org.umamo.edit.transform.beginObjectOperator
+import org.umamo.edit.transformableTargets
 import org.umamo.ui.action.Command
 import org.umamo.ui.action.CommandAvailability
 import org.umamo.ui.action.CommandFamily
@@ -26,14 +27,11 @@ import org.umamo.ui.transform.activeMeshGroupRests
 import org.umamo.ui.workspace.SpaceScope
 
 /**
- * The topology operators (Blender's Shift+D / E / M / V / J).  Duplicate dispatches by mode like G / S / R
- * and auto-grabs the copies; extrude pulls a new bone out of a selected bone point; merge opens its target pie;
- * rip needs the pointer side, so it flows to the Edit overlay; connect cuts between the two selected vertices in
- * place.
+ * Builds topology commands: Duplicate, Extrude, Merge, Rip, Connect, and Vertex Slide.
  *
- * @param EditorSession?      editorSession The open document's session, or null (every command then no-ops).
- * @param CommandRouting      routing       Resolves which area the pointer means at dispatch time.
- * @param SessionAvailability availability  The shared document-scoped availability tiers.
+ * @param EditorSession?      editorSession Open document's session, or null.
+ * @param CommandRouting      routing       Resolves the hovered area at dispatch time.
+ * @param SessionAvailability availability  Shared document-scoped availability tiers.
  * @return List<Command> The commands to register.
  */
 internal fun topologyCommands(
@@ -56,16 +54,14 @@ internal fun topologyCommands(
 				// worse than leaving the copies where they landed for an explicit one.  Both modes read the
 				// same rule from viewportArea(), which is null off a viewport.
 				if (editorSession.mode.value == EditorMode.Edit) {
-					// Only copies are grabbed: a duplicate that made none (half a bone's points) would otherwise drag the
-					// points it was asked to copy.
+					// Only auto-grab when duplicates were created; suppress proportional editing so originals stay put.
 					if (editorSession.duplicateSelectedElements()) {
-						// Proportional weights would drag the ORIGINAL vertices along with the fresh copies, so
-						// the auto-grab latch opts out of them (Blender parity).
 						routing.viewportArea()?.let { areaId ->
 							editorSession.beginMeshOperator(MeshOperatorKind.Grab, areaId, suppressProportional = true)
 						}
 					}
-				} else if (editorSession.duplicateSelectedObjects().isNotEmpty()) {
+				} else if (editorSession.duplicateSelectedObjects().isNotEmpty() && transformableTargets(editorSession.selection.value, editorSession.model.value) != null) {
+					// Skip auto-grab when the duplicated targets contain nothing movable.
 					routing.viewportArea()?.let { areaId -> editorSession.beginObjectOperator(MeshOperatorKind.Grab, areaId) }
 				}
 			}
@@ -77,8 +73,7 @@ internal fun topologyCommands(
 			spaces = SpaceScope.Viewport2D,
 			hint = CommandHint(Res.string.status_bind_extrude),
 		) {
-			// The extrude is finished by the Grab it latches, which only a viewport's overlay can drive: with none
-			// under the pointer nothing is extruded, since a bone left with no length would be a dot.
+			// Extrude relies on the latched Grab operator, which requires a 2D viewport.
 			routing.viewportArea()?.let { areaId -> editorSession?.extrudeBones(areaId) }
 		},
 		Command(
@@ -88,9 +83,7 @@ internal fun topologyCommands(
 		) {
 			editorSession?.openPieMenu(PieMenuKind.MergeTarget)
 		},
-		// The merge is a model edit that needs no area to run; the area it takes is where its operation
-		// settings strip shows (the hovered work surface, else the last one touched), since the merge pie
-		// or the palette may have been opened over a panel.
+		// Merge runs without an area; operationStripArea picks where its settings strip appears.
 		Command(
 			"mesh.merge.atCenter",
 			title = Res.string.cmd_mesh_merge_at_center,

@@ -15,34 +15,27 @@ import org.umamo.runtime.model.meshOf
 import org.umamo.runtime.model.visibleDeformerIds
 
 /**
- * How a document was being worked on, as opposed to what it is: the session state a saved document carries so a
- * rigger reopens it where they left off (docs/format/UMA.md § 7.4).  None of it is document content - nothing here
- * mints a model, so none of it marks a document dirty - and the pose rides beside it as the session's initial pose.
+ * Session-level view state persisted alongside a document so it reopens where the rigger left off
+ * (docs/format/UMA.md § 7.4).  Not part of document content and does not mark a document dirty.
  *
- * Plain data with no format knowledge: whoever reads the file builds one, and the session validates it against
- * the model it opens on ([fittedTo]), since a saved id can name an object the file no longer has.
+ * Validated against the opened model via [fittedTo] because saved ids may refer to deleted objects.
  *
  * @property Selection                          selection            The object selection.
  * @property ParameterSelection                 parameterSelection   The parameters targeted for keyform authoring.
- * @property EditorMode                         mode                 The interaction mode; Edit and Pose hold only when they can be entered.
- * @property MeshSelectMode                     selectMode           The element select mode; kept in every mode, and Edit and Pose
- *   mode select with it.
- * @property Cursor2d?                          cursor2d             The 2D cursor, or null when never placed.
- * @property UvCursor?                          uvCursor             The UV cursor, or null when never placed.
- * @property TransformPivotMode                 pivotMode            What a modal Scale or Rotate turns about.
- * @property Float                              pivotDepth           How far a depth rotation's pivot is pushed along world Y, in world px.
- * @property DepthSurface                       depthSurface         How deep the points sit before a depth rotation.
- * @property Boolean                            proportionalEnabled  Whether proportional editing is on.
- * @property ProportionalEditState?             proportionalSettings The proportional falloff, radius, and connected flag - kept
- *   while proportional editing is off, since a toggle brings them back - or null for the defaults.
- * @property Map<ParameterId, ParameterControl> parameterControls    The control each parameter, or each pair by its
- *   horizontal member, was set to show in the Parameters panel; one that is absent follows the preference.
- * @property Float                              vertexGroupWeight    The weight Assign gives, from 0 to 1.
- * @property Boolean                            autoNormalize        Whether a weight edit keeps a vertex's bone weights summing to 1.
- * @property Map<DrawableId, VertexGroupState>  vertexGroups         The active and the locked vertex groups of each drawable that
- *   has either remembered.
- * @property Map<ParameterId, Int>              controllerSlots      The controller slot each parameter follows, 1 to
- *   [CONTROLLER_SLOT_COUNT]; one that is absent follows none.
+ * @property EditorMode                         mode                 The interaction mode; Edit and Pose apply only when enterable.
+ * @property MeshSelectMode                     selectMode           The element select mode, retained across modes.
+ * @property Cursor2d?                          cursor2d             The 2D cursor, or null when unset.
+ * @property UvCursor?                          uvCursor             The UV cursor, or null when unset.
+ * @property TransformPivotMode                 pivotMode            The pivot used by modal Scale and Rotate.
+ * @property Float                              pivotDepth           Depth offset of a depth rotation's pivot along world Y, in world px.
+ * @property DepthSurface                       depthSurface         Surface depth profile used for depth rotations.
+ * @property Boolean                            proportionalEnabled  Whether proportional editing is enabled.
+ * @property ProportionalEditState?             proportionalSettings Proportional falloff, radius, and connected flag preserved while toggled off, or null for defaults.
+ * @property Map<ParameterId, ParameterControl> parameterControls    Per-parameter (or per-pair horizontal id) control overrides in the Parameters panel.
+ * @property Float                              vertexGroupWeight    Weight applied by Assign, in [0, 1].
+ * @property Boolean                            autoNormalize        Whether weight edits keep a vertex's bone weights summing to 1.
+ * @property Map<DrawableId, VertexGroupState>  vertexGroups         Active and locked vertex groups remembered per drawable.
+ * @property Map<ParameterId, Int>              controllerSlots      Controller slot (1 to [CONTROLLER_SLOT_COUNT]) assigned per parameter.
  */
 data class SessionViewState(
 	val selection: Selection = Selection(),
@@ -64,13 +57,11 @@ data class SessionViewState(
 )
 
 /**
- * This state with every reference [model] cannot satisfy taken out: a selected target, or a parameter's control or
- * controller slot, the model lacks is dropped, as is a slot outside 1 to [CONTROLLER_SLOT_COUNT], and an active that
- * did not survive falls to one that did.  A saved file can name an object deleted by another writer or by a hand edit,
- * and a selection holding a ghost would hand every command a target that is not there.
+ * Returns a copy with all references missing from [model] removed and out-of-range controller slots
+ * dropped.  Replaces a removed active item with a surviving selection target.
  *
  * @param PuppetModel model The model the session opens on.
- * @return SessionViewState The state that fits the model.
+ * @return SessionViewState The validated state.
  */
 internal fun SessionViewState.fittedTo(model: PuppetModel): SessionViewState {
 	val partIds = model.parts.mapTo(HashSet()) { part -> part.id }
@@ -129,15 +120,13 @@ private fun SessionViewState.vertexGroupsFittedTo(model: PuppetModel): Map<Drawa
 }
 
 /**
- * The owners an Edit- or Pose-mode session opens on, and which of them is active: drawables' meshes, warps'
- * lattices, or bones, never two kinds at once (Edit mode edits the active item's kind).
+ * Owners and active owner for an Edit- or Pose-mode session.  All owners share a single kind
+ * (drawable meshes, warp lattices, or bones).
  *
  * @property List<ElementOwner> owners         The session's owners.
  * @property ElementOwner       activeOwner    The active owner.
- * @property Boolean            activeSelected Whether [activeOwner] is the object selection's own active item, as opposed to
- *   another selected owner or a fallback the entry chose.
- * @property Boolean            fallback       Whether the entry fell back to an owner the object selection does not hold (the
- *   remembered owner, or the first one there is), which the entry then selects.
+ * @property Boolean            activeSelected Whether [activeOwner] was the object selection's active item.
+ * @property Boolean            fallback       Whether entry fell back to an unselected owner that entry will select.
  */
 internal class EditSeed(
 	val owners: List<ElementOwner>,
@@ -145,37 +134,33 @@ internal class EditSeed(
 	val activeSelected: Boolean,
 	val fallback: Boolean = false,
 ) {
-	/** The fresh element session the seed opens: its owners, the active one active, nothing selected yet. */
+	/** Fresh element selection initialized with [owners] and [activeOwner]. */
 	val session: MeshSelection get() = MeshSelection.editing(owners, activeOwner)
 
 	/**
-	 * The object selection the entry lands on: a fallback's owner alone, as Alt+Q's switch selects the owner it moves
-	 * to, so every panel shows what the session edits and the next mode switch seeds from it; else [current], whose
-	 * owners the seed came from.
+	 * Returns the object selection after entry: the fallback owner alone when [fallback] is true,
+	 * otherwise [current].
 	 *
-	 * @param Selection current The object selection the entry starts from.
-	 * @return Selection The object selection the entry leaves.
+	 * @param Selection current The object selection before entry.
+	 * @return Selection The resulting object selection.
 	 */
 	fun selectionOver(current: Selection): Selection = if (fallback) SelectionOps.replace(activeOwner.toSelectionTarget()) else current
 
 	companion object {
 		/**
-		 * The seed of an entry that fell back to [owner]: a one-owner session the entry selects.
+		 * Creates a single-owner fallback seed for [owner].
 		 *
-		 * @param ElementOwner owner The owner fallen back to.
+		 * @param ElementOwner owner The fallback owner.
 		 * @return EditSeed The seed.
 		 */
 		fun fallbackOn(owner: ElementOwner): EditSeed = EditSeed(listOf(owner), owner, activeSelected = false, fallback = true)
 	}
 }
 
-/**
- * Whether Pose mode can open on this model: it poses deformers, so a model with none has nothing to pose.  The one
- * rule entering, returning to, and restoring Pose mode read.
- */
+/** Whether Pose mode can open on this model (requires at least one deformer). */
 internal val PuppetModel.canPose: Boolean get() = deformers.isNotEmpty()
 
-/** What an attempt to enter Edit mode comes to: a session to open, or a refusal. */
+/** Result of attempting to enter Edit mode. */
 internal sealed interface EditEntry {
 	/**
 	 * Edit mode opens on [seed].
@@ -185,23 +170,21 @@ internal sealed interface EditEntry {
 	class Opens(val seed: EditSeed) : EditEntry
 
 	/**
-	 * Edit mode stays shut.
+	 * Edit mode cannot open.
 	 *
-	 * @property String? noticeKey The near-cursor notice that says why, or null when the model simply has nothing
-	 *   editable.
+	 * @property String? noticeKey Near-cursor notice key explaining the refusal, or null when nothing is editable.
 	 */
 	class Refused(val noticeKey: String?) : EditEntry
 }
 
 /**
- * What entering Edit mode opens on, by the active item's kind (Blender's rule): the selected warps Edit mode can
- * shape ([hasRestLattice]) when a warp is active, the selected bones the default pose draws when a bone is, else the
- * selected mesh-carrying drawables, else a fallback owner the entry selects ([EditSeed.fallback]), or a refusal.
+ * Resolves the [EditEntry] for entering Edit mode based on the active selection item's kind,
+ * falling back to [rememberedOwner] or the first editable drawable in panel order.
  *
  * @param PuppetModel   model           The session's model.
  * @param Selection     selection       The object selection.
- * @param ElementOwner? rememberedOwner The last owner that was active, or null.
- * @return EditEntry The session to open, or the refusal.
+ * @param ElementOwner? rememberedOwner The last active owner, or null.
+ * @return EditEntry The seed to open on, or the refusal.
  */
 internal fun editEntryOf(model: PuppetModel, selection: Selection, rememberedOwner: ElementOwner?): EditEntry {
 	val active = selection.active
@@ -250,19 +233,17 @@ internal fun editEntryOf(model: PuppetModel, selection: Selection, rememberedOwn
 }
 
 /**
- * What entering Pose mode opens on, by the active item's kind as Edit mode does: the selected warps the pose draws,
- * whose lattices it shapes by their points, a fallback warp the entry selects ([EditSeed.fallback]), or null for an
- * empty session over the object selection as it stands, where bones are posed whole ([selectsObjects]).  Pose mode
- * still scrubs and keys, so it never refuses for want of an owner.
+ * Resolves the [EditSeed] for entering Pose mode, or null for an empty session over the current
+ * object selection when posing bones.
  *
  * @param PuppetModel   model           The session's model.
  * @param Selection     selection       The object selection.
- * @param ElementOwner? rememberedOwner The last owner that was active, or null.
- * @param Pose          pose            The pose Pose mode shows.
+ * @param ElementOwner? rememberedOwner The last active owner, or null.
+ * @param Pose          pose            The pose shown in Pose mode.
  * @return EditSeed? The warps to open on, or null for an empty session.
  */
 internal fun poseSeedOf(model: PuppetModel, selection: Selection, rememberedOwner: ElementOwner?, pose: Pose): EditSeed? {
-	// An active bone is posed whole, so the session opens with no owner and the selected bones stay selected.
+	// Active bones are posed whole, so keep the object selection with no element owner.
 	if (model.isBone(selection.active)) {
 		return null
 	}
@@ -276,12 +257,12 @@ internal fun poseSeedOf(model: PuppetModel, selection: Selection, rememberedOwne
 		return EditSeed(warps, activeWarp ?: warps.first(), activeSelected = activeWarp != null)
 	}
 
-	// Selected bones with no warp the pose draws among them are posed whole too, never replaced by a fallback warp.
+	// Selected bones without a visible warp are posed whole.
 	if (selection.targets.any { target -> model.isBone(target) }) {
 		return null
 	}
 
-	// A fallback the rigger did not choose never lands on a warp whose lattice the viewport hides.
+	// Avoid falling back to a warp whose lattice is hidden.
 	val shownDeformers = model.visibleDeformerIds()
 	val fallbackOwner =
 		(rememberedOwner as? ElementOwner.Deformer)?.takeIf { owner -> model.warpDrawnAt(owner.id, valueOf) }
@@ -291,15 +272,13 @@ internal fun poseSeedOf(model: PuppetModel, selection: Selection, rememberedOwne
 }
 
 /**
- * Whether [owner] can join a session in [mode]: in Edit mode a drawable that carries a mesh, a warp with a rest
- * lattice, or a bone the default pose draws; in Pose mode a warp whose lattice [pose] draws; and nothing in Object
- * mode.
+ * Returns whether [owner] can join a session in [mode] at [pose].
  *
  * @param PuppetModel  model The model.
  * @param ElementOwner owner The owner.
  * @param EditorMode   mode  The mode.
- * @param Pose         pose  The pose Pose mode shows.
- * @return Boolean True when the owner can be edited there.
+ * @param Pose         pose  The pose shown in Pose mode.
+ * @return Boolean True when the owner can be edited in [mode].
  */
 internal fun isSessionOwner(model: PuppetModel, owner: ElementOwner, mode: EditorMode, pose: Pose): Boolean =
 	when (mode) {
@@ -309,12 +288,12 @@ internal fun isSessionOwner(model: PuppetModel, owner: ElementOwner, mode: Edito
 	}
 
 /**
- * The selected warps whose lattice the pose [valueOf] reads draws, as session owners in selection order.
+ * Returns the selected warps whose lattice is drawn at [valueOf], in selection order.
  *
  * @param PuppetModel model     The model.
  * @param Selection   selection The object selection.
- * @param Function    valueOf   Each parameter's value at the pose.
- * @return List<ElementOwner> The warps.
+ * @param Function    valueOf   Parameter values for the pose.
+ * @return List<ElementOwner> The warp owners.
  */
 private fun selectedWarpOwners(model: PuppetModel, selection: Selection, valueOf: (ParameterId) -> Float): List<ElementOwner> =
 	selection.targets
@@ -323,12 +302,12 @@ private fun selectedWarpOwners(model: PuppetModel, selection: Selection, valueOf
 		.map { target -> ElementOwner.Deformer(target.id) }
 
 /**
- * The selected bones the pose [valueOf] reads draws, as session owners in selection order.
+ * Returns the selected bones drawn at [valueOf], in selection order.
  *
  * @param PuppetModel model     The model.
  * @param Selection   selection The object selection.
- * @param Function    valueOf   Each parameter's value at the pose.
- * @return List<ElementOwner> The bones.
+ * @param Function    valueOf   Parameter values for the pose.
+ * @return List<ElementOwner> The bone owners.
  */
 private fun selectedBoneOwners(model: PuppetModel, selection: Selection, valueOf: (ParameterId) -> Float): List<ElementOwner> =
 	selection.targets
@@ -337,20 +316,19 @@ private fun selectedBoneOwners(model: PuppetModel, selection: Selection, valueOf
 		.map { target -> ElementOwner.Bone(target.id) }
 
 /**
- * Whether [target] names a bone, a rotation deformer the model holds.
+ * Returns whether [target] references a rotation deformer in this model.
  *
  * @param SelectionTarget? target The target, or null.
  * @return Boolean True for a bone.
  */
-private fun PuppetModel.isBone(target: SelectionTarget?): Boolean = target is SelectionTarget.Deformer && deformerById[target.id] is Deformer.Rotation
+internal fun PuppetModel.isBone(target: SelectionTarget?): Boolean = target is SelectionTarget.Deformer && deformerById[target.id] is Deformer.Rotation
 
 /**
- * Whether Edit mode can open on [owner]: a drawable that carries a mesh, a warp with a rest lattice, or a bone the
- * default pose draws.
+ * Returns whether Edit mode can open on [owner].
  *
  * @param PuppetModel  model The model.
  * @param ElementOwner owner The owner.
- * @return Boolean True when it is editable.
+ * @return Boolean True when editable.
  */
 private fun isEditableOwner(model: PuppetModel, owner: ElementOwner): Boolean =
 	when (owner) {
@@ -360,21 +338,19 @@ private fun isEditableOwner(model: PuppetModel, owner: ElementOwner): Boolean =
 	}
 
 /**
- * Whether [deformerId] is a warp Edit mode can shape: one with a lattice the default pose draws.  Edit mode pins the
- * pose at the defaults, so a warp whose keyform grid does not bracket every default - or one under a deformer whose grid
- * does not - is hidden there and has no rest lattice to edit, which is exactly when the evaluator leaves it out.
+ * Returns whether [deformerId] is a warp drawn at the default pose.  Edit mode pins the pose to
+ * defaults, so warps whose grid does not bracket every default have no rest lattice to edit.
  *
- * @param DeformerId deformerId The deformer.
+ * @param DeformerId deformerId The deformer id.
  * @return Boolean True for a warp with a rest lattice.
  */
 internal fun PuppetModel.hasRestLattice(deformerId: DeformerId): Boolean = warpDrawnAt(deformerId, defaultValueLookup())
 
 /**
- * The Edit owner a selection target names in this model: a drawable's mesh, a warp's lattice, or a bone; null for a
- * part.  A deformer the model does not hold is read as a warp, which no session then takes.
+ * Maps a selection target to its Edit-mode owner, or null for a part.
  *
  * @param SelectionTarget? target The target, or null.
- * @return ElementOwner? Its owner, or null.
+ * @return ElementOwner? The corresponding owner, or null.
  */
 fun PuppetModel.editOwnerOf(target: SelectionTarget?): ElementOwner? =
 	when (target) {
@@ -384,10 +360,9 @@ fun PuppetModel.editOwnerOf(target: SelectionTarget?): ElementOwner? =
 	}
 
 /**
- * The selection target naming this Edit owner's item: the drawable, the warp, or the bone - the inverse of
- * [editOwnerOf].
+ * Maps this Edit-mode owner back to its selection target.
  *
- * @return SelectionTarget The target.
+ * @return SelectionTarget The corresponding target.
  */
 fun ElementOwner.toSelectionTarget(): SelectionTarget =
 	when (this) {
@@ -397,16 +372,13 @@ fun ElementOwner.toSelectionTarget(): SelectionTarget =
 	}
 
 /**
- * The snapshot a session opens on: the model and pose as given, with [viewState] fitted to the model laid in, so
- * the state a document was saved with is where its history STARTS rather than a run of undo steps on top of it.
- *
- * A saved Edit or Pose mode holds only when entering it would, under the same refusals [EditorSession.setMode]
- * makes, and opens its session seeded as entering it seeds one; otherwise the session opens in Object mode.
+ * Builds the initial [EditorSnapshot] for a newly opened session with [viewState] applied.
+ * A saved Edit or Pose mode is honored only when entering it would succeed under [EditorSession.setMode]'s rules.
  *
  * @param PuppetModel       model     The document model at open.
  * @param Pose              pose      The pose at open.
- * @param SessionViewState? viewState The saved session state, already fitted, or null for a plain open.
- * @return EditorSnapshot The session's first snapshot.
+ * @param SessionViewState? viewState The fitted view state, or null for defaults.
+ * @return EditorSnapshot The initial snapshot.
  */
 internal fun openingSnapshotOf(model: PuppetModel, pose: Pose, viewState: SessionViewState?): EditorSnapshot {
 	if (viewState == null) {
@@ -420,7 +392,6 @@ internal fun openingSnapshotOf(model: PuppetModel, pose: Pose, viewState: Sessio
 			viewState.mode == EditorMode.Pose && model.canPose -> EditorMode.Pose
 			else -> EditorMode.Object
 		}
-	// A Pose session opens on the warps the saved selection poses, as entering Pose mode seeds it.
 	val sessionSeed = if (mode == EditorMode.Pose) poseSeedOf(model, viewState.selection, rememberedOwner = null, pose) else editSeed
 	val session = sessionSeed?.session ?: MeshSelection()
 
@@ -428,8 +399,7 @@ internal fun openingSnapshotOf(model: PuppetModel, pose: Pose, viewState: Sessio
 		model = model,
 		selection = sessionSeed?.selectionOver(viewState.selection) ?: viewState.selection,
 		pose = pose,
-		// The select mode holds in Object mode too, so the next Edit or Pose entry selects in it.  A session seeded
-		// over bones selects by their points whatever was saved, as entering the mode on them does.
+		// Preserve select mode in Object mode for the next Edit or Pose entry; bone sessions force vertex selection.
 		meshSelection = session.copy(selectMode = session.selectModeFor(viewState.selectMode)),
 		mode = mode,
 		parameterSelection = viewState.parameterSelection,

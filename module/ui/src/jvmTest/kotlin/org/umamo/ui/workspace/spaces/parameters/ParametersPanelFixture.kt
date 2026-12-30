@@ -31,6 +31,7 @@ import androidx.compose.ui.test.MouseButton
 import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasAnyAncestor
+import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isFocused
@@ -105,6 +106,9 @@ import org.umamo.ui.model.artwork.LocalSourceWatch
 import org.umamo.ui.model.artwork.SourceFilePresence
 import org.umamo.ui.model.artwork.SourceSuggestionState
 import org.umamo.ui.model.artwork.SourceWatchState
+import org.umamo.ui.model.clipboard.EditorClipboard
+import org.umamo.ui.model.clipboard.pasteHost
+import org.umamo.ui.model.clipboard.pasteObjectsLauncher
 import org.umamo.ui.model.rememberSessionEditorState
 import org.umamo.ui.resources.*
 import org.umamo.ui.theme.UmamoTheme
@@ -115,9 +119,7 @@ import org.umamo.ui.viewport.initialLiveParams
 import org.umamo.ui.workspace.AreaScope
 import org.umamo.ui.workspace.HoveredSurface
 import org.umamo.ui.workspace.KeyableHover
-import org.umamo.ui.workspace.KeyformSheetViews
 import org.umamo.ui.workspace.LocalKeyableHover
-import org.umamo.ui.workspace.LocalKeyformSheetViews
 import org.umamo.ui.workspace.LocalRelationPick
 import org.umamo.ui.workspace.RelationPickController
 import org.umamo.ui.workspace.ShellOverlayState
@@ -134,6 +136,7 @@ import org.umamo.ui.workspace.commands.ReplaceRequest
 import org.umamo.ui.workspace.commands.SessionAvailability
 import org.umamo.ui.workspace.commands.addCommands
 import org.umamo.ui.workspace.commands.chromeCommands
+import org.umamo.ui.workspace.commands.clipboardCommands
 import org.umamo.ui.workspace.commands.fileArtworkCommands
 import org.umamo.ui.workspace.commands.inMemorySettings
 import org.umamo.ui.workspace.commands.keyformCommands
@@ -150,6 +153,8 @@ import org.umamo.ui.workspace.shell.handleModalKeyLadder
 import org.umamo.ui.workspace.shell.releaseTextEntryOnPress
 import org.umamo.ui.workspace.shell.toShellKeyStroke
 import org.umamo.ui.workspace.spaces.keyformsheet.KeyformSheetSpace
+import org.umamo.ui.workspace.spaces.keyformsheet.KeyformSheetViews
+import org.umamo.ui.workspace.spaces.keyformsheet.LocalKeyformSheetViews
 import org.umamo.ui.workspace.spaces.outliner.OutlinerSpace
 import org.umamo.ui.workspace.spaces.sources.SourcesSpace
 import kotlin.math.PI
@@ -159,22 +164,20 @@ import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 /*
- * What the Parameters panel's composition tests share: one small rig that has every row kind the panel
- * draws, a miniature shell to mount the panel under, and the geometry that finds the controls with no
- * semantics of their own (the slider, the pad, and the dial are each a bare Canvas).
+ * Shared fixture for Parameters panel composition tests: a rig covering each row kind, a minimal shell host,
+ * and geometry helpers for canvas-only controls (slider, pad, dial).
  *
- * The rig, in panel order:
+ * Panel order:
+ *   Group "Face" (open)      Eye Open, Smile Shape, Smile (blend shape)
+ *   Pad                      Angle X / Angle Y (linked)
+ *   Slider                   Body X (link candidate: Breath)
+ *   Slider                   Breath
+ *   Group "Body" (closed)    Arm, Fixed (zero range)
  *
- *   Group "Face" (open)      Eye Open, Smile Shape, Smile (a blend-shape parameter)
- *   Pad                      Angle X over Angle Y, linked
- *   Slider                   Body X, whose link candidate is Breath
- *   Slider                   Breath, the last row of its run, so it has no candidate
- *   Group "Body" (closed)    Arm, then Fixed, whose range is empty
- *
- * Every row starts on a value no other row shows, so a row's number field is found by its text.
+ * Each row starts with a unique value so its number field can be located by text.
  */
 
-/** The pose the fixture opens on: a distinct value per row, with Eye Open alone sitting on its default. */
+/** Initial pose with distinct values per row (only Eye Open sits at its default). */
 internal val PANEL_FIXTURE_POSE: Map<ParameterId, Float> =
 	mapOf(
 		PanelIds.eyeOpen to 1f,
@@ -351,16 +354,14 @@ internal object PanelValues {
 }
 
 /**
- * The fixture rig.
+ * Fixture rig with Face (open), linked Angle pad, Body X, Breath, and Body (closed).
  *
- * @param RuntimeTarget    runtimeTarget The runtime the rig targets, which decides whether a blend-shape
- *   parameter may be created and whether Repeat is offered.
- * @param Set<ParameterId> repeating     The parameters that wrap past their limits; none by default.
- * @param FloatArray       bodyXKeys     The values the drawable is keyed at on Body X; 0 alone by default.
- * @param FloatArray       angleXKeys    The values a second drawable is keyed at on Angle X; none by default.
- * @param FloatArray       angleYKeys    The values that drawable is keyed at on Angle Y; none by default.  With neither, the
- *   rig has no second drawable.
- * @return PuppetModel The rig.
+ * @param RuntimeTarget    runtimeTarget Target runtime controlling blend-shape and Repeat availability.
+ * @param Set<ParameterId> repeating     Parameters with repeat enabled.
+ * @param FloatArray       bodyXKeys     Key values for the drawable on Body X.
+ * @param FloatArray       angleXKeys    Key values for the second drawable on Angle X.
+ * @param FloatArray       angleYKeys    Key values for the second drawable on Angle Y.
+ * @return PuppetModel Constructed rig.
  */
 internal fun panelFixtureModel(
 	runtimeTarget: RuntimeTarget = RuntimeTarget.NoTarget,
@@ -415,8 +416,7 @@ internal fun panelFixtureModel(
 				ParameterNode.Param(PanelIds.angleY),
 				ParameterNode.Param(PanelIds.bodyX),
 				ParameterNode.Param(PanelIds.breath),
-				// The parameter with no range sits in the closed group, so the rows the fixture opens on are the ones
-				// every test counts, and opening Body shows it.
+				// Keep the zero-range parameter inside the closed group so initial row counts remain fixed.
 				ParameterNode.Group(
 					PanelIds.body,
 					PanelNames.BODY,
@@ -489,7 +489,7 @@ private fun keyedTriangle(id: DrawableId, axes: List<KeyformAxis>): Drawable {
  * @property String more                   The overflow chip a narrow header collapses into.
  * @property String trackGeometry          The keyform sheet's label for a geometry track.
  * @property String keyformInsert          The keyform sheet's Insert Key lane entry.
- * @property String keyformDelete          The keyform sheet's Delete Key lane entry.
+ * @property String keyformDelete          The keyform sheet's Delete Key(s) lane entry.
  * @property String selectDrawable         The keyform sheet's label entry that selects a drawable.
  * @property String selectPart             The keyform sheet's label entry that selects a part.
  * @property String sheetNoTracks          The keyform sheet's notice for a parameter nothing is keyed on.
@@ -505,6 +505,9 @@ private fun keyedTriangle(id: DrawableId, axes: List<KeyformAxis>): Drawable {
  * @property String outlinerDelete         The outliner's Delete entry.
  * @property String deleteHierarchy        The outliner's Delete Hierarchy entry.
  * @property String outlinerAddWarp        The outliner's Add Warp Deformer entry.
+ * @property String cut                    The outliner's Cut entry.
+ * @property String copy                   The outliner's Copy entry.
+ * @property String paste                  The outliner's Paste entry.
  * @property String sourcesUnboundArt      The Sources space's row for art bound to no layer.
  * @property String sourcesFileMenu        The accessible name of a file row's actions chip.
  * @property String sourcesFileReplace     The Sources space's Replace Artwork entry.
@@ -584,6 +587,9 @@ internal class PanelText(
 	val outlinerDelete: String,
 	val deleteHierarchy: String,
 	val outlinerAddWarp: String,
+	val cut: String,
+	val copy: String,
+	val paste: String,
 	val sourcesUnboundArt: String,
 	val sourcesFileMenu: String,
 	val sourcesFileReplace: String,
@@ -677,6 +683,7 @@ internal class ParametersPanelHarness(
 	/** The number-field scrub seam, one instance shared by the fields and the key ladder, as the shell shares it. */
 	val scrubCancel = ScrubCancelController()
 	val overlays = ShellOverlayState()
+	val clipboard = EditorClipboard()
 	val registry = CommandRegistry()
 	val keymap = Keymap(mapOf(parseKeyChord("primary+KeyS")!! to PANEL_SHORTCUT_COMMAND))
 	val rootFocus = FocusRequester()
@@ -693,9 +700,8 @@ internal class ParametersPanelHarness(
 	val sourcePresenceByPath: MutableMap<String, Boolean?> = HashMap()
 
 	/**
-	 * Holds every answer of the probe back until it completes, or null to answer at once.  A probe held
-	 * here has taken its answer already and gives it however long it waits, even once the round that asked
-	 * was overtaken: a look at the disk that is under way finishes whatever became of whoever asked.
+	 * Gate holding probe responses until completed; null responds immediately.
+	 * In-flight probes complete even if superseded, matching real disk I/O behavior.
 	 */
 	var sourcePresenceGate: CompletableDeferred<Unit>? = null
 
@@ -727,12 +733,11 @@ internal class ParametersPanelHarness(
 	val artworkRequests = ArtworkRequests()
 
 	/**
-	 * Whether a recorded request also lands on the session, as the binding-only change the app makes when it
-	 * cannot read the layer's file.  On, so the table shows what a relink, a delete, or an ignore did.
+	 * Whether recorded artwork requests also mutate the session directly.
 	 */
 	var applyArtworkEdits = true
 
-	/** The app's artwork orchestrations, standing in for the ones that read files: each records, then applies. */
+	/** Recording artwork operations standing in for file-reading orchestrations. */
 	val artwork =
 		ArtworkOperations(
 			importArtwork = { _, _ -> },
@@ -769,6 +774,9 @@ internal class ParametersPanelHarness(
 
 	/** The size the keyform sheet is laid out at, when one is mounted. */
 	var sheetSize by mutableStateOf(DpSize(PANEL_SHEET_WIDTH, PANEL_SHEET_HEIGHT))
+
+	/** Whether the keyform sheet's area still shows it, when one is mounted. */
+	var sheetInTree by mutableStateOf(true)
 
 	/** The size the outliner is laid out at, when one is mounted; a short one makes its list scroll. */
 	var outlinerSize by mutableStateOf(DpSize(PANEL_OUTLINER_WIDTH, PANEL_OUTLINER_HEIGHT))
@@ -862,6 +870,23 @@ internal fun ComposeUiTest.mountParametersPanel(harness: ParametersPanelHarness)
 		)
 	}
 
+	if (harness.showKeyformSheet || harness.showOutliner) {
+		// A harness with a sheet has the pointer over it, as above; one with an outliner alone has it over no sheet.
+		val hovered = if (harness.showKeyformSheet) HoveredSurface(PANEL_SHEET_AREA_ID, SpaceKind.KeyformSheet) else null
+		harness.registry.registerAll(
+			clipboardCommands(
+				harness.session,
+				SessionAvailability(harness.session),
+				harness.clipboard,
+				harness.scrubCancel,
+				CommandRouting { hovered },
+				harness.keyformSheetViews,
+				harness.sourceArt,
+				pasteObjectsLauncher(pasteHost(harness.session), harness.clipboard),
+			),
+		)
+	}
+
 	if (harness.showOutliner) {
 		// The outliner's menu dispatches Select Hierarchy, Add Bone, and Add Warp Deformer through the registry.
 		// No selection handle: each reads the selection off the session.
@@ -915,7 +940,7 @@ internal fun ComposeUiTest.mountParametersPanel(harness: ParametersPanelHarness)
 				more = stringResource(Res.string.header_more),
 				trackGeometry = stringResource(Res.string.track_geometry),
 				keyformInsert = stringResource(Res.string.cmd_keyform_insert),
-				keyformDelete = stringResource(Res.string.cmd_keyform_delete),
+				keyformDelete = stringResource(Res.string.cmd_keyform_delete_keys),
 				selectDrawable = stringResource(Res.string.keyform_sheet_select_owner, stringResource(Res.string.owner_kind_drawable)),
 				selectPart = stringResource(Res.string.keyform_sheet_select_owner, stringResource(Res.string.owner_kind_part)),
 				sheetNoTracks = stringResource(Res.string.keyform_sheet_no_tracks),
@@ -931,6 +956,9 @@ internal fun ComposeUiTest.mountParametersPanel(harness: ParametersPanelHarness)
 				outlinerDelete = stringResource(Res.string.outliner_menu_delete),
 				deleteHierarchy = stringResource(Res.string.outliner_menu_delete_hierarchy),
 				outlinerAddWarp = stringResource(Res.string.cmd_deformer_add_warp),
+				cut = stringResource(Res.string.cmd_cut),
+				copy = stringResource(Res.string.cmd_copy),
+				paste = stringResource(Res.string.cmd_paste),
 				sourcesUnboundArt = stringResource(Res.string.sources_unbound_art),
 				sourcesFileMenu = stringResource(Res.string.sources_file_menu),
 				sourcesFileReplace = stringResource(Res.string.sources_file_menu_replace),
@@ -986,9 +1014,7 @@ internal fun ComposeUiTest.mountParametersPanel(harness: ParametersPanelHarness)
 			) {
 				// The host's pose mirror: the panel follows the hand-off, so an undo reaches it through this.
 				MirrorSessionIntoLiveParams(harness.liveParams, harness.session)
-				// The shell's focus reclaim.  A text editor that leaves composition takes focus with it, and
-				// a focus left null kills every shortcut, so the root takes it back once no editor is live.
-				// Two frames, as in the shell: an immediate request is nulled right back out by the teardown.
+				// Shell focus reclaim: wait two frames so teardown does not immediately clear focus.
 				val textEntryLive = harness.overlays.selfFocusedOverlayOpen || harness.inlineEditController.cancel != null
 				LaunchedEffect(textEntryLive) {
 					if (textEntryLive) {
@@ -1004,8 +1030,7 @@ internal fun ComposeUiTest.mountParametersPanel(harness: ParametersPanelHarness)
 						Modifier
 							.fillMaxSize()
 							.testTag(PANEL_ROOT_TAG)
-							// Before the focus target it observes: after focusable() it reports whichever
-							// descendant holds focus, which would make every root-focus assertion pass.
+							// Placed before focusable() so this observes root focus rather than descendant focus.
 							.onFocusChanged { focusState -> harness.rootFocused = focusState.isFocused }
 							.focusRequester(harness.rootFocus)
 							.focusable()
@@ -1042,7 +1067,7 @@ internal fun ComposeUiTest.mountParametersPanel(harness: ParametersPanelHarness)
 							Box(modifier = Modifier.testTag(PANEL_ELSEWHERE_TAG).size(PANEL_ELSEWHERE_SIZE))
 						}
 
-						if (harness.showKeyformSheet) {
+						if (harness.showKeyformSheet && harness.sheetInTree) {
 							Box(modifier = Modifier.size(harness.sheetSize).testTag(PANEL_SHEET_TAG)) {
 								KeyformSheetSpace(harness.sheetScope)
 							}
@@ -1155,18 +1180,13 @@ internal fun ComposeUiTest.gripBounds(harness: ParametersPanelHarness, rowIndex:
 	panelBoundsOf(onAllNodesWithContentDescription(harness.text.reorderHandle, useUnmergedTree = true)[rowIndex])
 
 /**
- * Where a slider row's slider sits.  A slider is a bare Canvas, so its box is worked out from the two
- * neighbors that do have semantics: the row's grip on its left and its number field above its right end.
+ * Computes a slider row's bounds from its grip and number field because sliders render on bare Canvas.
+ * Padding offsets: grip.right + 14 dp left, field.right + 16 dp right, 18 dp height below the value row.
  *
- * The island pads its content by 6 dp and the slider pads itself by 8 dp, which puts the slider's left
- * edge 14 dp right of the grip.  The number field is followed by a 4 dp gap, the 20 dp link slot, and the
- * island's 6 dp, so the island ends 30 dp right of the field and the slider 14 dp short of that.  The
- * slider is 18 dp tall and sits directly under the value row.
- *
- * @param ParametersPanelHarness harness   The mounted harness.
- * @param Int                    rowIndex  The row, 0 for the first composed row.
- * @param String                 valueText The text the row's number field shows.
- * @return ControlBox The slider's box in the panel body's pixels.
+ * @param ParametersPanelHarness harness   Mounted harness.
+ * @param Int                    rowIndex  Zero-based composed row index.
+ * @param String                 valueText Text shown in the row's number field.
+ * @return ControlBox Slider bounds in panel-body pixels.
  */
 @OptIn(ExperimentalTestApi::class)
 internal fun ComposeUiTest.sliderBox(harness: ParametersPanelHarness, rowIndex: Int, valueText: String): ControlBox {
@@ -1574,10 +1594,9 @@ internal fun ComposeUiTest.clickMenuEntry(label: String) {
 }
 
 /**
- * Rests the pointer on the menu entry labelled [label], which is what opens a submenu's flyout on the
- * desktop.  A click would open it by the hover and close it again by the press.
+ * Rests the pointer on the menu entry labelled [label] to open a submenu flyout without clicking it closed.
  *
- * @param String label The entry's label.
+ * @param String label Menu entry label.
  */
 @OptIn(ExperimentalTestApi::class)
 internal fun ComposeUiTest.hoverMenuEntry(label: String) {
@@ -1596,6 +1615,16 @@ internal fun ComposeUiTest.hoverMenuEntry(label: String) {
 @OptIn(ExperimentalTestApi::class)
 internal fun ComposeUiTest.popupShows(label: String): Boolean =
 	onAllNodes(hasText(label) and hasAnyAncestor(isPopup()), useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty()
+
+/**
+ * Whether the open menu's entry labelled [label] can be picked.
+ *
+ * @param String label The entry's label.
+ * @return Boolean True when it is listed and not grayed.
+ */
+@OptIn(ExperimentalTestApi::class)
+internal fun ComposeUiTest.menuEntryPickable(label: String): Boolean =
+	onAllNodes(hasText(label) and hasAnyAncestor(isPopup()) and hasClickAction()).fetchSemanticsNodes().isNotEmpty()
 
 /**
  * Where an open popup shows the text [label], in window pixels.

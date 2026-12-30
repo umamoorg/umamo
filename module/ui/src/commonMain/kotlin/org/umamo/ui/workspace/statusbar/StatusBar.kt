@@ -21,9 +21,7 @@ import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.delay
 import org.jetbrains.compose.resources.stringResource
 import org.umamo.edit.EditorMode
-import org.umamo.edit.ElementTopology
 import org.umamo.edit.MeshSelectMode
-import org.umamo.edit.MeshTopology
 import org.umamo.edit.NoticePlacement
 import org.umamo.edit.SelectionTarget
 import org.umamo.edit.editTopologyOf
@@ -44,6 +42,7 @@ import org.umamo.ui.theme.LocalUmamoColors
 import org.umamo.ui.theme.LocalUmamoTypography
 import org.umamo.ui.workspace.LocalHoveredSurfaceTracker
 import org.umamo.ui.workspace.noticeText
+import kotlin.time.Duration.Companion.milliseconds
 
 /*
  * The status bar: the strip itself (this file), the shortcut suggestions it derives from command hints
@@ -61,12 +60,10 @@ private const val STAT_SEPARATOR = " | "
 private const val NOTICE_VISIBLE_MS = 4000L
 
 /**
- * The bottom status strip: thin, always-present window chrome below the area tree, laid out as four
- * conceptual zones left to right - the current context's input binds, a blank flexible middle, the
- * selected item, and the model stats.  Lives in commonMain so the strip is shared chrome on desktop
- * and Android.
+ * Bottom status strip showing context input hints, transient notices/progress, selection info,
+ * and model mesh totals.
  *
- * @param Modifier modifier The layout modifier (the shell passes fillMaxWidth).
+ * @param Modifier modifier Layout modifier.
  */
 @Composable
 fun StatusBar(modifier: Modifier = Modifier) {
@@ -83,9 +80,7 @@ fun StatusBar(modifier: Modifier = Modifier) {
 					.padding(horizontal = 8.dp),
 			verticalAlignment = Alignment.CenterVertically,
 		) {
-			// Weighted, and emitted even when it holds nothing: a weighted child is measured after the
-			// selected item and the stats, so a long hint run is cut before it can squeeze them, and a slot
-			// that is always there keeps the notice beside it from moving as the hints change.
+			// Weighted and always present so long hint runs truncate without shifting the middle slot.
 			Box(modifier = Modifier.weight(1f), contentAlignment = Alignment.CenterStart) {
 				ContextBindsZone()
 			}
@@ -103,10 +98,7 @@ fun StatusBar(modifier: Modifier = Modifier) {
 }
 
 /**
- * The middle zone: the running tasks while any runs, else the transient notice.  A task outranks a
- * notice - it is what the window is busy with - and the notice's timer starts only once it shows, so one
- * raised while a task runs is shown in full when the task ends.  The tasks show with no document open
- * too: an open runs before the document it opens has a session.
+ * Displays active background tasks, falling back to the transient status notice when idle.
  */
 @Composable
 private fun StatusMiddle() {
@@ -123,9 +115,7 @@ private fun StatusMiddle() {
 }
 
 /**
- * The transient-notice slot: shows the session's most recent status-bar-placed notice for a few seconds,
- * then clears itself.  A notice is momentary feedback explaining why an action did nothing, so it lives
- * outside the undo history and the change bus.
+ * Displays the session's latest status-bar notice for [NOTICE_VISIBLE_MS] ms.
  */
 @Composable
 private fun StatusNotice() {
@@ -140,7 +130,7 @@ private fun StatusNotice() {
 	// Auto-dismiss this notice after the visible window; keyed on the serial so a repeat of the same text
 	// restarts the timer, and clearNotice only clears if a newer notice has not replaced it meanwhile.
 	LaunchedEffect(current.serial) {
-		delay(NOTICE_VISIBLE_MS)
+		delay(NOTICE_VISIBLE_MS.milliseconds)
 		session.clearNotice(current.serial)
 	}
 	Text(
@@ -153,12 +143,8 @@ private fun StatusNotice() {
 }
 
 /**
- * The context-binds zone: the shortcuts worth suggesting for the space under the pointer, derived from
- * what each command declares about itself rather than listed here (see [statusHintsFor]).
- *
- * An active modal transform operator overrides the list with its confirm / cancel pair.  Those two are
- * literal strings because the inputs live in the overlay's own pointer loop and the shell's hardcoded
- * modal branches, not in the keymap: there is nothing rebindable to resolve.
+ * Displays shortcut hints for the hovered space (via [statusHintsFor]), or confirm/cancel hints
+ * during an active modal transform operator.
  */
 @Composable
 private fun ContextBindsZone() {
@@ -220,11 +206,8 @@ private fun ContextBindsZone() {
 }
 
 /**
- * The selected-item zone: where whole objects are selected (Object mode, and Pose mode while bones are posed) the
- * active target's display name (or a "%d selected" count for a multi-selection); otherwise the selected element
- * count over the domain total of every mesh, lattice, or bone in the session ("3/120 vertices", or points, grid
- * lines, and cells for a lattice, or points for a bone).  Renders nothing when nothing is selected or no document
- * is open.
+ * Displays the active object name (or multi-selection count) in object-selection modes, or
+ * selected/total element counts in element-editing modes.
  */
 @Composable
 private fun SelectedItemZone() {
@@ -332,17 +315,7 @@ private fun ModelStats() {
 			if (sessionMeshes.isNotEmpty() && !meshSelection.isEmpty) {
 				selectedTotals =
 					remember(meshSelection, sessionMeshes) {
-						var coveredVertexTotal = 0
-						var coveredFaceTotal = 0
-
-						for ((drawableId, mesh) in sessionMeshes) {
-							val topology = ElementTopology.ofMesh(mesh)
-							val coveredVertexIndices = MeshTopology.coveredVertexIndices(meshSelection.elementsOf(drawableId), topology)
-							coveredVertexTotal += coveredVertexIndices.size
-							coveredFaceTotal += MeshTopology.facesWithAllVerticesSelected(topology, coveredVertexIndices).size
-						}
-
-						MeshTotals(vertexCount = coveredVertexTotal, triangleCount = coveredFaceTotal)
+						selectedMeshTotals(sessionMeshes, meshSelection)
 					}
 			}
 		} else {
@@ -354,9 +327,7 @@ private fun ModelStats() {
 		}
 	}
 
-	// The stats denominator: in Edit mode the session meshes' own totals (so "3/240" reads against the
-	// meshes being edited, matching the selected-item zone), else the whole model's totals.  A val for
-	// the smart-cast to survive into the remember lambda.
+	// Use edited meshes as the denominator in Edit mode, and the full model otherwise.
 	val editedMeshesForTotals = editedMeshes
 	val totals =
 		if (editedMeshesForTotals != null) {

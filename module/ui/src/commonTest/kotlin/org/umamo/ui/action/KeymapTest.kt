@@ -373,6 +373,18 @@ class KeymapTest {
 		}
 	}
 
+	/** Cut, Copy, and Paste use Ctrl+X, Ctrl+C, and Ctrl+V in every preset. */
+	@Test
+	fun theClipboardIsOnCtrlXAndCtrlCAndCtrlVInEveryPreset() {
+		for (presetId in listOf("default", "blender", "cubism")) {
+			val keymap = Keymap.fromSpecs(keymapPresetSpecs(presetId))
+
+			assertEquals(KeyChord(keyName = "KeyX", primaryModifier = true), keymap.chordFor("edit.cut"), "Ctrl+X in $presetId")
+			assertEquals(KeyChord(keyName = "KeyC", primaryModifier = true), keymap.chordFor("edit.copy"), "Ctrl+C in $presetId")
+			assertEquals(KeyChord(keyName = "KeyV", primaryModifier = true), keymap.chordFor("edit.paste"), "Ctrl+V in $presetId")
+		}
+	}
+
 	/** The two sizes of a bone's envelope are on S with Alt in every preset: the radius alone, the falloff with Ctrl too. */
 	@Test
 	fun theEnvelopeSizesAreOnAltSInEveryPreset() {

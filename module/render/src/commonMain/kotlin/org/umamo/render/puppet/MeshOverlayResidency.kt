@@ -68,18 +68,26 @@ internal class OverlayDrawEntry(
  * @property OverlayDrawEntry entry       Its buffers, store offset, and resolved actives.
  * @property Boolean          wireframe   Whether it draws as the wireframe ([drawsAsWireframe]), which shows where the art
  *   is drawn.  A cage shows the mesh's own vertices, where the edit tools find them.
+ * @property Boolean          held        Whether the previous draw is kept until a value matching the new resident arrives ([OverlayPlacement.held]).
+ * @property Boolean          drawn       Whether the store region holds the positions last drawn for this mesh.
  */
 internal class OverlayResident(
 	val mesh: MeshOverlayMesh,
 	val gpuDrawable: GpuDrawable,
 	val entry: OverlayDrawEntry,
 	val wireframe: Boolean,
+	val held: Boolean = false,
+	var drawn: Boolean = false,
 ) {
+	/** Whether the pose shows the mesh and its region of the store follows the pose. */
+	val followsPose: Boolean
+		get() = gpuDrawable.visible && !held
+
 	/**
-	 * Whether the CPU supplies the mesh's positions in the overlay store, where the overlay's capture deforms
-	 * every other mesh's.  A skinned mesh's are a sum the capture cannot run.  A glued mesh's art is welded in
-	 * its draw, so its wireframe takes the welded positions the CPU works out, while its cage is captured,
-	 * unwelded.
+	 * Whether the CPU supplies this mesh's positions in the overlay store.
+	 *
+	 * Skinned meshes require CPU summation, and glued wireframes use CPU-welded positions; glued cages
+	 * are captured unwelded.
 	 */
 	val filledFromCpu: Boolean
 		get() =
@@ -267,13 +275,21 @@ internal class GrowingPositionStore(
 	private var capacity = 0
 
 	/**
+	 * Whether the store can hold [vertexCount] vertices without reallocating.
+	 *
+	 * @param Int vertexCount Required vertex count.
+	 * @return Boolean True when the current store fits.
+	 */
+	fun holds(vertexCount: Int): Boolean = vertexCount <= capacity
+
+	/**
 	 * Grows the store to hold [vertexCount] vertices.
 	 *
 	 * @param Int vertexCount The vertices the overlay needs.
 	 * @return Boolean True when the store was replaced, so nothing in it survives.
 	 */
 	fun ensureCapacity(vertexCount: Int): Boolean {
-		if (vertexCount <= capacity) {
+		if (holds(vertexCount)) {
 			return false
 		}
 
@@ -335,8 +351,10 @@ internal class MeshOverlayResidency(
 		private set
 
 	/**
-	 * Brings the device objects to [overlay] over the current [residents]: pairs each mesh, keeps or
-	 * re-creates its buffers, updates flags in place, frees what left, and grows the store when needed.
+	 * Updates device objects for [overlay] against [residents].
+	 *
+	 * Keeps or recreates buffers per mesh, updates flags in place, frees removed meshes, and grows
+	 * the store if needed.  Meshes whose resident moved ahead of the overlay stay held ([planOverlayLayout]).
 	 *
 	 * @param MeshOverlay?                 overlay   The value to reflect, or null for no overlay.
 	 * @param Map<DrawableId, GpuDrawable> residents The resident drawables.
@@ -361,30 +379,53 @@ internal class MeshOverlayResidency(
 			return
 		}
 
-		val layout =
-			planOverlayLayout(
-				overlay,
-				residents.mapValues { (_, resident) -> resident.vertexCount },
-				residents.mapValues { (_, resident) -> resident.indexCount / 3 },
-			)
+		val vertexCounts = residents.mapValues { (_, resident) -> resident.vertexCount }
+		val triangleCounts = residents.mapValues { (_, resident) -> resident.indexCount / 3 }
+		val holdingLayout = planOverlayLayout(overlay, vertexCounts, triangleCounts, drawnPlacements(overlay))
+		// A store that has to grow starts empty, so nothing that relies on what is in it can be held.
+		val storeSurvives = positionStore.holds(holdingLayout.totalVertexCount)
+		val layout = if (storeSurvives) holdingLayout else planOverlayLayout(overlay, vertexCounts, triangleCounts)
 		val drawableById = model.drawables.associateBy { drawable -> drawable.id }
 		val next = ArrayList<OverlayResident>(layout.placed.size)
 		val placedOwners = HashSet<ElementOwner>(layout.placed.size)
 
 		for (placement in layout.placed) {
 			val mesh = placement.mesh
+
+			if (placement.held) {
+				val drawn = previousByOwner.getValue(mesh.owner)
+				placedOwners.add(mesh.owner)
+				next.add(OverlayResident(drawn.mesh, drawn.gpuDrawable, drawn.entry, drawn.wireframe, held = true, drawn = true))
+
+				continue
+			}
+
 			val resident = residents.getValue(placement.drawableId)
 			val restMesh = drawableById[placement.drawableId]?.mesh
 			val faceCorners = restMesh?.indices ?: IntArray(0)
 			val previous = previousByOwner[mesh.owner]
 			val buffers = device.overlayBuffersFor(mesh, faceCorners, previous?.mesh, previous?.buffers, sameSource = previous?.gpuDrawable === resident)
 
-			if (previous == null || previous.gpuDrawable !== resident || previous.baseOffset != placement.baseOffset) {
+			// A held mesh's region was left alone while the pose moved on, so it is behind even over the same resident.
+			val samePlace = previous != null && !previous.held && previous.gpuDrawable === resident && previous.baseOffset == placement.baseOffset
+
+			if (!samePlace) {
 				storeStale = true
 			}
 
 			placedOwners.add(mesh.owner)
-			next.add(residentOf(mesh, resident, placement.baseOffset, buffers, faceCorners, cageDotSpacingOf(overlay, mesh, restMesh), overlay.kind.drawsAsWireframe(mesh.style)))
+			next.add(
+				residentOf(
+					mesh,
+					resident,
+					placement.baseOffset,
+					buffers,
+					faceCorners,
+					cageDotSpacingOf(overlay, mesh, restMesh),
+					overlay.kind.drawsAsWireframe(mesh.style),
+					drawn = samePlace && storeSurvives && previous.drawn,
+				),
+			)
 		}
 
 		for (entry in entries) {
@@ -400,6 +441,31 @@ internal class MeshOverlayResidency(
 		}
 
 		applied = overlay
+	}
+
+	/** Marks the store as matching the current frame's drawn positions. */
+	fun markStoreWritten() {
+		for (entry in entries) {
+			entry.drawn = entry.gpuDrawable.visible
+		}
+
+		storeStale = false
+	}
+
+	/**
+	 * Placements [overlay] may keep from the previous draw.  Empty when the overlay kind changed.
+	 *
+	 * @param MeshOverlay overlay The overlay about to be applied.
+	 * @return Map<ElementOwner, OverlayPlacement> Placements keyed by owner.
+	 */
+	private fun drawnPlacements(overlay: MeshOverlay): Map<ElementOwner, OverlayPlacement> {
+		if (applied?.kind != overlay.kind) {
+			return emptyMap()
+		}
+
+		return entries
+			.filter { entry -> entry.drawn && entry.gpuDrawable.visible }
+			.associate { entry -> entry.mesh.owner to OverlayPlacement(entry.mesh, entry.gpuDrawable.id, entry.baseOffset) }
 	}
 
 	/**
@@ -421,7 +487,7 @@ internal class MeshOverlayResidency(
 		val storePositions = residency.storeMeshPositions(model)
 
 		for (entry in entries) {
-			if (!entry.filledFromCpu) {
+			if (!entry.filledFromCpu || entry.held) {
 				continue
 			}
 
@@ -453,6 +519,7 @@ internal class MeshOverlayResidency(
 	 * @param IntArray           faceCorners Its triangle indices.
 	 * @param Float?             dotSpacing  How far apart its vertices sit, for a mesh whose dots shrink to stay apart, or null.
 	 * @param Boolean            wireframe   Whether it draws as the wireframe.
+	 * @param Boolean            drawn       Whether its region of the store holds the positions it was last drawn from.
 	 * @return OverlayResident The resident.
 	 */
 	private fun residentOf(
@@ -463,7 +530,8 @@ internal class MeshOverlayResidency(
 		faceCorners: IntArray,
 		dotSpacing: Float?,
 		wireframe: Boolean,
-	): OverlayResident = OverlayResident(mesh, gpuDrawable, overlayDrawEntry(mesh, buffers, baseOffset, faceCorners, dotSpacing), wireframe)
+		drawn: Boolean,
+	): OverlayResident = OverlayResident(mesh, gpuDrawable, overlayDrawEntry(mesh, buffers, baseOffset, faceCorners, dotSpacing), wireframe, drawn = drawn)
 
 	/**
 	 * How far apart an Edit cage mesh's vertices sit ([pointSpacing]), which its dots shrink to fit at low zoom.  It is

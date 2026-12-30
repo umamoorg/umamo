@@ -7,6 +7,13 @@ import org.umamo.edit.BoneHeadAt
 import org.umamo.edit.ParameterUnit
 import org.umamo.edit.ProportionalFalloff
 import org.umamo.edit.TargetShape
+import org.umamo.edit.clipboard.ExistingMesh
+import org.umamo.edit.clipboard.KeyPasteMerge
+import org.umamo.edit.clipboard.KeyPasteParameterKeys
+import org.umamo.edit.clipboard.KeyPastePosition
+import org.umamo.edit.clipboard.MatchingParameters
+import org.umamo.edit.clipboard.ObjectPasteParameterKeys
+import org.umamo.edit.clipboard.VertexPasteParameterKeys
 import org.umamo.edit.mesh.LatticeResizeParameterKeys
 import org.umamo.edit.mesh.MergeParameterKeys
 import org.umamo.edit.mesh.MergeTarget
@@ -39,11 +46,10 @@ import org.umamo.ui.viewport.falloffLabel
 import org.umamo.ui.viewport.uv.PlacementParameterKeys
 
 /**
- * Maps an [org.umamo.edit.OperatorParameter.labelKey] to its localized row label.  Choice entry keys are
- * prefixed and resolved via [choiceLabel]; unmapped keys are returned verbatim so a newly added parameter
- * never renders blank.
+ * Maps an [org.umamo.edit.OperatorParameter.labelKey] to its localized row label.
+ * Choice keys are resolved via [choiceLabel]; unmapped keys are returned verbatim.
  *
- * @param String labelKey The parameter's stable label key.
+ * @param String labelKey Stable parameter label key.
  * @return String The localized label.
  */
 @Composable
@@ -89,9 +95,7 @@ internal fun operatorParameterLabel(labelKey: String): String =
 
 		MatchParameterKeys.THRESHOLD -> stringResource(Res.string.match_options_threshold)
 
-		// The transform rows share the placement rows' Move / Angle / Scale labels where the text is the
-		// same; the viewport's vertical axis is Z (Blender's axes: Y into the screen, Z up), so it has labels
-		// of its own.
+		// Reuses placement Move / Angle / Scale labels where the text matches; vertical axis is Z (Z up, Y into screen).
 		TransformParameterKeys.MOVE_X -> stringResource(Res.string.placement_options_move_x)
 
 		TransformParameterKeys.MOVE_Y -> stringResource(Res.string.placement_options_move_y)
@@ -184,6 +188,14 @@ internal fun operatorParameterLabel(labelKey: String): String =
 
 		BoneCreationParameterKeys.ADD_PARAMETER -> stringResource(Res.string.create_bone_options_parameter)
 
+		KeyPasteParameterKeys.POSITION -> stringResource(Res.string.paste_keys_options_position)
+
+		KeyPasteParameterKeys.MERGE -> stringResource(Res.string.paste_keys_options_merge)
+
+		ObjectPasteParameterKeys.MATCHING -> stringResource(Res.string.paste_objects_options_matching)
+
+		VertexPasteParameterKeys.EXISTING_MESH -> stringResource(Res.string.paste_vertices_options_existing)
+
 		LatticeResizeParameterKeys.COLUMNS -> stringResource(Res.string.lattice_options_columns)
 
 		LatticeResizeParameterKeys.ROW_SPLITS -> stringResource(Res.string.lattice_options_row_splits)
@@ -226,14 +238,11 @@ internal fun operatorParameterLabel(labelKey: String): String =
 	}
 
 /**
- * Maps an [org.umamo.edit.OperatorParameter.labelKey] to the tooltip description shown on its row label.
+ * Maps an [org.umamo.edit.OperatorParameter.labelKey] to its tooltip description resource.
+ * Keyed by parameter key because shared display labels can have distinct meanings across operations.
  *
- * Keyed by parameter rather than display label, because two operations can share a label while meaning
- * different things (for example, Move Y in texture space vs. Move Z in viewport space).  Kept non-composable
- * so tests can verify that every parameter key has a description.
- *
- * @param String labelKey The parameter's stable label key.
- * @return StringResource? The description resource, or null for choice entries or unmapped keys.
+ * @param String labelKey Stable parameter label key.
+ * @return StringResource? The description resource, or null for choice entries and unmapped keys.
  */
 internal fun operatorParameterDescriptionRes(labelKey: String): StringResource? =
 	when (labelKey) {
@@ -302,6 +311,10 @@ internal fun operatorParameterDescriptionRes(labelKey: String): StringResource? 
 		WarpCreationParameterKeys.QUAD -> Res.string.create_warp_options_quad_description
 		BoneCreationParameterKeys.HEAD_AT -> Res.string.create_bone_options_head_at_description
 		BoneCreationParameterKeys.ADD_PARAMETER -> Res.string.create_bone_options_parameter_description
+		KeyPasteParameterKeys.POSITION -> Res.string.paste_keys_options_position_description
+		KeyPasteParameterKeys.MERGE -> Res.string.paste_keys_options_merge_description
+		ObjectPasteParameterKeys.MATCHING -> Res.string.paste_objects_options_matching_description
+		VertexPasteParameterKeys.EXISTING_MESH -> Res.string.paste_vertices_options_existing_description
 		LatticeResizeParameterKeys.COLUMNS -> Res.string.lattice_options_columns_description
 		LatticeResizeParameterKeys.ROW_SPLITS -> Res.string.lattice_options_row_splits_description
 		LatticeResizeParameterKeys.COLUMN_SPLITS -> Res.string.lattice_options_column_splits_description
@@ -334,11 +347,10 @@ internal fun operatorParameterDescriptionRes(labelKey: String): StringResource? 
 internal fun operatorParameterDescription(labelKey: String): String = operatorParameterDescriptionRes(labelKey)?.let { resource -> stringResource(resource) } ?: ""
 
 /**
- * Resolves the localized label for a prefixed choice entry key (falloff curve, rotation axis, depth surface,
- * To Shape target or cylinder axis, merge target, weight group subset, import anchor, or mesh preset).
+ * Resolves the localized label for a prefixed choice entry key.
  *
- * @param String labelKey The entry's label key.
- * @return String? The localized label, or null if the key does not match a known prefix.
+ * @param String labelKey Choice entry label key.
+ * @return String? The localized label, or null when the prefix is unknown.
  */
 @Composable
 private fun choiceLabel(labelKey: String): String? {
@@ -371,6 +383,47 @@ private fun choiceLabel(labelKey: String): String? {
 		return when (BoneHeadAt.entries.firstOrNull { headAt -> headAt.choiceKey == key }) {
 			BoneHeadAt.SelectionCenter -> stringResource(Res.string.create_bone_head_at_selection_center)
 			BoneHeadAt.Cursor -> stringResource(Res.string.cmd_transform_pivot_cursor)
+			null -> null
+		}
+	}
+
+	if (labelKey.startsWith(KeyPasteParameterKeys.POSITION_CHOICE_PREFIX)) {
+		val key = labelKey.removePrefix(KeyPasteParameterKeys.POSITION_CHOICE_PREFIX)
+
+		return when (KeyPastePosition.entries.firstOrNull { position -> position.choiceKey == key }) {
+			KeyPastePosition.AtPlayhead -> stringResource(Res.string.paste_keys_position_playhead)
+			KeyPastePosition.OriginalValues -> stringResource(Res.string.paste_keys_position_original)
+			KeyPastePosition.ScaleToRange -> stringResource(Res.string.paste_keys_position_scaled)
+			null -> null
+		}
+	}
+
+	if (labelKey.startsWith(KeyPasteParameterKeys.MERGE_CHOICE_PREFIX)) {
+		val key = labelKey.removePrefix(KeyPasteParameterKeys.MERGE_CHOICE_PREFIX)
+
+		return when (KeyPasteMerge.entries.firstOrNull { merge -> merge.choiceKey == key }) {
+			KeyPasteMerge.Mix -> stringResource(Res.string.paste_keys_merge_mix)
+			KeyPasteMerge.ReplaceRange -> stringResource(Res.string.paste_keys_merge_replace)
+			null -> null
+		}
+	}
+
+	if (labelKey.startsWith(ObjectPasteParameterKeys.MATCHING_CHOICE_PREFIX)) {
+		val key = labelKey.removePrefix(ObjectPasteParameterKeys.MATCHING_CHOICE_PREFIX)
+
+		return when (MatchingParameters.entries.firstOrNull { matching -> matching.choiceKey == key }) {
+			MatchingParameters.UseDocuments -> stringResource(Res.string.paste_objects_matching_use_own)
+			MatchingParameters.AddAsNew -> stringResource(Res.string.paste_objects_matching_add)
+			null -> null
+		}
+	}
+
+	if (labelKey.startsWith(VertexPasteParameterKeys.EXISTING_MESH_CHOICE_PREFIX)) {
+		val key = labelKey.removePrefix(VertexPasteParameterKeys.EXISTING_MESH_CHOICE_PREFIX)
+
+		return when (ExistingMesh.entries.firstOrNull { choice -> choice.choiceKey == key }) {
+			ExistingMesh.Keep -> stringResource(Res.string.paste_vertices_existing_keep)
+			ExistingMesh.Replace -> stringResource(Res.string.paste_vertices_existing_replace)
 			null -> null
 		}
 	}

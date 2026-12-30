@@ -6,7 +6,13 @@ import org.jetbrains.compose.resources.stringResource
 import org.umamo.edit.OperatorParameter
 import org.umamo.edit.VertexGroupRef
 import org.umamo.edit.WeightTool
+import org.umamo.edit.change.ClipboardChange
+import org.umamo.edit.change.MeshChange
 import org.umamo.edit.change.WeightChange
+import org.umamo.edit.clipboard.ExistingMesh
+import org.umamo.edit.clipboard.MatchingParameters
+import org.umamo.edit.clipboard.objectPasteParameters
+import org.umamo.edit.clipboard.vertexPasteParameters
 import org.umamo.edit.weight.BindMethod
 import org.umamo.edit.weight.WEIGHT_LIMIT_DEFAULT
 import org.umamo.edit.weight.WeightParameterKeys
@@ -16,13 +22,40 @@ import org.umamo.edit.weight.weightToolParameters
 import org.umamo.runtime.model.DeformerId
 import org.umamo.runtime.model.DrawableId
 import org.umamo.ui.resources.Res
+import org.umamo.ui.resources.history_mesh_paste
+import org.umamo.ui.resources.history_object_cut
+import org.umamo.ui.resources.history_object_paste
 import org.umamo.ui.resources.history_unknown
+import org.umamo.ui.resources.notice_clipboard_baked_atlas
+import org.umamo.ui.resources.notice_clipboard_copied
+import org.umamo.ui.resources.notice_clipboard_copied_vertices
+import org.umamo.ui.resources.notice_clipboard_cut
+import org.umamo.ui.resources.notice_clipboard_no_faces_to_paste_onto
+import org.umamo.ui.resources.notice_clipboard_page_art
+import org.umamo.ui.resources.notice_clipboard_pasted
+import org.umamo.ui.resources.notice_clipboard_pasted_notes
+import org.umamo.ui.resources.notice_clipboard_pasted_too_large
+import org.umamo.ui.resources.notice_clipboard_pasted_vertices
+import org.umamo.ui.resources.notice_clipboard_pasted_vertices_glue_off_faces
+import org.umamo.ui.resources.notice_clipboard_pasted_vertices_outside_art
+import org.umamo.ui.resources.notice_clipboard_pasted_without_links
+import org.umamo.ui.resources.notice_clipboard_pasted_without_uncopied
+import org.umamo.ui.resources.notice_clipboard_superseded
+import org.umamo.ui.resources.notice_clipboard_unreadable_art
+import org.umamo.ui.resources.notice_clipboard_vertices_not_drawn
+import org.umamo.ui.resources.notice_edit_bone_copy_needs_whole
 import org.umamo.ui.resources.notice_edit_skin_weights_differ
 import org.umamo.ui.resources.notice_import_skinning_kept
 import org.umamo.ui.resources.notice_mesh_skinned
 import org.umamo.ui.resources.notice_unknown
 import org.umamo.ui.resources.notice_weights_group_not_drawn
 import org.umamo.ui.resources.notice_weights_group_out_of_reach
+import org.umamo.ui.resources.paste_objects_matching_add
+import org.umamo.ui.resources.paste_objects_matching_use_own
+import org.umamo.ui.resources.paste_objects_options_matching
+import org.umamo.ui.resources.paste_vertices_existing_keep
+import org.umamo.ui.resources.paste_vertices_existing_replace
+import org.umamo.ui.resources.paste_vertices_options_existing
 import org.umamo.ui.resources.weights_options_limit
 import org.umamo.ui.resources.weights_options_lock_active
 import org.umamo.ui.resources.weights_options_weight
@@ -33,12 +66,7 @@ import kotlin.test.assertNotEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 
-/**
- * Pins that the notices a skinned mesh raises read their own messages: the refusal of a topology edit across
- * vertices weighted to different bones, Generate Mesh's count of the skinned drawables it skipped, and an import's
- * count of the glued meshes it could not merge.  A key the table does not map reads the generic message, which says
- * nothing of why.  The weight edits' notice, History labels, and strip row labels are pinned the same way.
- */
+/** Verifies that skinning, weight, and clipboard notices, History labels, and strip rows resolve to distinct localized messages. */
 @OptIn(ExperimentalTestApi::class)
 class NoticeTextTest {
 	@Test
@@ -73,7 +101,7 @@ class NoticeTextTest {
 			assertNotEquals("", unknown, "probe sanity: the resources loaded")
 		}
 
-	/** Each thing a bind could not do has a message with its count, and the bind's own row and its three ways each read their own label. */
+	/** Bind notices format their counts, and the method parameter and choices resolve to distinct labels. */
 	@Test
 	fun theBindReadsItsOwnNoticesAndStripRow() =
 		runComposeUiTest {
@@ -100,7 +128,7 @@ class NoticeTextTest {
 			assertTrue(rowLabels.none { label -> label.isEmpty() || label == methodRow.labelKey || methodRow.choices.any { choice -> choice.labelKey == label } }, "$rowLabels")
 		}
 
-	/** The notice names the deformer it is handed, every weight edit has a History label of its own, and each strip row reads its own label. */
+	/** Weight notices interpolate the deformer name, and weight edits and strip rows resolve to distinct labels. */
 	@Test
 	fun theWeightEditsReadTheirOwnNoticeHistoryLabelsAndStripRows() =
 		runComposeUiTest {
@@ -163,5 +191,117 @@ class NoticeTextTest {
 			assertTrue(toolRowLabels.none { (key, label) -> label == key || label.isEmpty() }, "every row of a tool has a label: $toolRowLabels")
 			assertEquals(toolRowLabels.size, toolRowLabels.values.distinct().size, "and no two share one: $toolRowLabels")
 			assertTrue(subsetLabels.none { label -> label in subsetKeys } && subsetLabels.distinct().size == 2, "as has each choice of groups: $subsetLabels")
+		}
+
+	/** Object clipboard notices and History labels resolve to distinct localized strings. */
+	@Test
+	fun theClipboardReadsItsOwnNoticesAndHistoryLabels() =
+		runComposeUiTest {
+			var shown = emptyList<String>()
+			var messages = emptyList<String>()
+			var labels = emptyList<String>()
+			var labelTexts = emptyList<String>()
+
+			setContent {
+				shown =
+					listOf(
+						noticeText("notice.clipboard.cut", listOf("3")),
+						noticeText("notice.clipboard.copied", listOf("3")),
+						noticeText("notice.clipboard.pasted", listOf("3")),
+						noticeText("notice.clipboard.pastedWithoutLinks", listOf("3", "2")),
+						noticeText("notice.clipboard.pastedWithoutUncopied", listOf("3", "2")),
+						noticeText("notice.clipboard.pastedTooLarge", listOf("3", "2")),
+						noticeText("notice.clipboard.pastedNotes", listOf("3", "2")),
+						noticeText("notice.clipboard.superseded", emptyList()),
+						noticeText("notice.clipboard.bakedAtlas", emptyList()),
+						noticeText("notice.clipboard.pageArt", emptyList()),
+						noticeText("notice.clipboard.unreadableArt", listOf("3")),
+						noticeText("notice.edit.boneCopyNeedsWhole"),
+					)
+				messages =
+					listOf(
+						stringResource(Res.string.notice_clipboard_cut, 3),
+						stringResource(Res.string.notice_clipboard_copied, 3),
+						stringResource(Res.string.notice_clipboard_pasted, 3),
+						stringResource(Res.string.notice_clipboard_pasted_without_links, 3, 2),
+						stringResource(Res.string.notice_clipboard_pasted_without_uncopied, 3, 2),
+						stringResource(Res.string.notice_clipboard_pasted_too_large, 3, 2),
+						stringResource(Res.string.notice_clipboard_pasted_notes, 3, 2),
+						stringResource(Res.string.notice_clipboard_superseded),
+						stringResource(Res.string.notice_clipboard_baked_atlas),
+						stringResource(Res.string.notice_clipboard_page_art),
+						stringResource(Res.string.notice_clipboard_unreadable_art, 3),
+						stringResource(Res.string.notice_edit_bone_copy_needs_whole),
+					)
+				labels = listOf(changeLabel(ClipboardChange.Cut(emptyList()).labelKey), changeLabel(ClipboardChange.Paste(emptyList()).labelKey))
+				labelTexts = listOf(stringResource(Res.string.history_object_cut), stringResource(Res.string.history_object_paste))
+			}
+
+			waitForIdle()
+
+			assertEquals(messages, shown)
+			assertEquals(12, messages.distinct().size)
+			assertEquals(labelTexts, labels)
+		}
+
+	@Test
+	fun theVertexClipboardNoticesAndHistoryLabelReadTheirOwnTexts() =
+		runComposeUiTest {
+			var shown = emptyList<String>()
+			var texts = emptyList<String>()
+
+			setContent {
+				shown =
+					listOf(
+						noticeText("notice.clipboard.copiedVertices", listOf("3")),
+						noticeText("notice.clipboard.pastedVertices", listOf("3")),
+						noticeText("notice.clipboard.pastedVerticesOutsideArt", listOf("3", "2")),
+						noticeText("notice.clipboard.pastedVerticesGlueOffFaces", listOf("3", "2")),
+						noticeText("notice.clipboard.noFacesToPasteOnto"),
+						noticeText("notice.clipboard.verticesNotDrawn"),
+						changeLabel(MeshChange.TopologyEdit(DrawableId("a"), "change.mesh.paste").labelKey),
+					)
+				texts =
+					listOf(
+						stringResource(Res.string.notice_clipboard_copied_vertices, 3),
+						stringResource(Res.string.notice_clipboard_pasted_vertices, 3),
+						stringResource(Res.string.notice_clipboard_pasted_vertices_outside_art, 3, 2),
+						stringResource(Res.string.notice_clipboard_pasted_vertices_glue_off_faces, 3, 2),
+						stringResource(Res.string.notice_clipboard_no_faces_to_paste_onto),
+						stringResource(Res.string.notice_clipboard_vertices_not_drawn),
+						stringResource(Res.string.history_mesh_paste),
+					)
+			}
+
+			waitForIdle()
+
+			assertEquals(texts, shown)
+			assertEquals(7, texts.distinct().size)
+		}
+
+	@Test
+	fun aPasteOfObjectsAndOneOfVerticesReadTheirOwnStripRows() =
+		runComposeUiTest {
+			val rows = (objectPasteParameters(MatchingParameters.UseDocuments) + vertexPasteParameters(ExistingMesh.Keep)).filterIsInstance<OperatorParameter.ChoiceParameter>()
+			var shown = emptyList<String>()
+			var texts = emptyList<String>()
+
+			setContent {
+				shown = rows.flatMap { row -> listOf(row.labelKey) + row.choices.map { choice -> assertNotNull(choice.labelKey) } }.map { labelKey -> operatorParameterLabel(labelKey) }
+				texts =
+					listOf(
+						stringResource(Res.string.paste_objects_options_matching),
+						stringResource(Res.string.paste_objects_matching_use_own),
+						stringResource(Res.string.paste_objects_matching_add),
+						stringResource(Res.string.paste_vertices_options_existing),
+						stringResource(Res.string.paste_vertices_existing_keep),
+						stringResource(Res.string.paste_vertices_existing_replace),
+					)
+			}
+
+			waitForIdle()
+
+			assertEquals(texts, shown)
+			assertEquals(6, texts.distinct().size)
 		}
 }

@@ -31,7 +31,7 @@ class FirstRunSettingsTest {
 			fileSystem.write(configDir / "settings.json") { writeUtf8(userJson) }
 		}
 
-		return fileSystem to OkioAppStorage(fileSystem, configDir, "/data".toPath())
+		return fileSystem to OkioAppStorage(fileSystem, configDir, "/data".toPath(), "/cache".toPath())
 	}
 
 	@Test

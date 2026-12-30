@@ -14,12 +14,9 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
-/**
- * The preferences window's persisted fold state: a fresh install folds nothing, a header click folds and opens its
- * own card only, and a stored value this build cannot read folds nothing rather than failing.
- */
+/** Verifies persisted fold state for preferences cards and keybinding categories. */
 class PreferencesSettingsTest {
-	/** The bundled baseline is an empty list, so every card starts open. */
+	/** Default collapsed list is empty so every card starts expanded. */
 	@Test
 	fun theBundledFoldListIsEmpty() {
 		val settings = bundledSettings()
@@ -28,7 +25,7 @@ class PreferencesSettingsTest {
 		assertEquals(emptySet(), collapsedSectionIdsOf(settings))
 	}
 
-	/** A toggle folds the card and persists its id; a second toggle opens it and drops the id again. */
+	/** Toggling a card collapses and persists its id; toggling again removes it. */
 	@Test
 	fun aToggleFoldsAndASecondOneOpens() {
 		val settings = bundledSettings()
@@ -46,7 +43,7 @@ class PreferencesSettingsTest {
 		assertEquals(emptySet(), collapsedSectionIdsOf(settings))
 	}
 
-	/** A card and the sub-panel inside it fold independently. */
+	/** A sub-panel folds independently from its enclosing card. */
 	@Test
 	fun aSubPanelFoldsApartFromItsCard() {
 		val folds = PreferencesFolds(bundledSettings())
@@ -58,7 +55,7 @@ class PreferencesSettingsTest {
 		assertTrue(folds.isExpanded(PreferencesSection.ColorsMeshEditingVertex))
 	}
 
-	/** Reloading picks up a fold written from elsewhere. */
+	/** Reloading picks up external writes to collapsed sections. */
 	@Test
 	fun aReloadFollowsAnOutsideWrite() {
 		val settings = bundledSettings()
@@ -70,7 +67,7 @@ class PreferencesSettingsTest {
 		assertFalse(folds.isExpanded(PreferencesSection.ImportMeshes))
 	}
 
-	/** A value that is not an array folds nothing, and an entry that is not a string is skipped. */
+	/** Non-array values return an empty set and non-string array entries are ignored. */
 	@Test
 	fun anUnreadableValueFoldsNothing() {
 		val settings = bundledSettings()
@@ -84,10 +81,7 @@ class PreferencesSettingsTest {
 		assertEquals(setOf("viewport.grids"), collapsedSectionIdsOf(settings), "a number among the ids")
 	}
 
-	/**
-	 * Every card and sub-panel persists under an id of its own, the keybindings page's category cards included, so
-	 * folding one never folds another.
-	 */
+	/** Every card, sub-panel, and keybinding category uses a unique persistence id. */
 	@Test
 	fun everySectionHasItsOwnId() {
 		val ids = PreferencesSection.entries.map { section -> section.id } + KeymapCategory.entries.map { category -> keybindingFoldId(category) }
@@ -95,7 +89,7 @@ class PreferencesSettingsTest {
 		assertEquals(ids.size, ids.toSet().size, ids.toString())
 	}
 
-	/** A keybinding category card folds under its own id, apart from the cards on the other pages. */
+	/** Keybinding category cards persist independently under their own ids. */
 	@Test
 	fun aKeybindingCardFoldsUnderItsOwnId() {
 		val settings = bundledSettings()
@@ -109,14 +103,14 @@ class PreferencesSettingsTest {
 	}
 
 	/**
-	 * Settings over the bundled defaults and an empty in-memory config directory - a first run's.
+	 * Loads settings from bundled defaults with an empty in-memory config directory.
 	 *
-	 * @return Settings The loaded settings.
+	 * @return Settings Loaded settings.
 	 */
 	private fun bundledSettings(): Settings {
 		val fileSystem = FakeFileSystem()
 		fileSystem.createDirectories("/config".toPath())
 
-		return Settings.load(OkioAppStorage(fileSystem, "/config".toPath(), "/data".toPath()), runBlocking { defaultSettingsJson() })
+		return Settings.load(OkioAppStorage(fileSystem, "/config".toPath(), "/data".toPath(), "/cache".toPath()), runBlocking { defaultSettingsJson() })
 	}
 }

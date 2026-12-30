@@ -10,6 +10,7 @@ import org.umamo.edit.MeshSelection
 import org.umamo.edit.MeshTopology
 import org.umamo.render.ViewportCamera
 import org.umamo.runtime.model.DrawableId
+import org.umamo.runtime.model.DrawableMesh
 import org.umamo.runtime.model.ElementOwner
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -161,6 +162,26 @@ class MeshGizmoGeometryTest {
 		assertEquals(2, highlight.activeVertexIndex)
 		assertTrue(MeshElement.Edge(0, 1) in highlight.selectedEdges)
 		assertEquals(setOf(0), highlight.selectedFaceIndices)
+	}
+
+	/** Highlighted edges match [MeshTopology.selectedEdges] in every select mode. */
+	@Test
+	fun theEdgesThatLightUpAreTheSelectedOnes() {
+		// Quad with a loose edge from vertex 3 to vertex 4.
+		val topology = ElementTopology.ofMesh(DrawableMesh.withLocalEqualToCanvas(FloatArray(10), FloatArray(10), quadIndices, intArrayOf(3, 4)))
+		val selections =
+			mapOf(
+				MeshSelectMode.Vertex to setOf(MeshElement.Vertex(0), MeshElement.Vertex(3), MeshElement.Vertex(4)),
+				MeshSelectMode.Edge to setOf(MeshElement.Edge(0, 1), MeshElement.Edge(3, 4)),
+				MeshSelectMode.Face to setOf(MeshElement.Face(1)),
+			)
+
+		for ((selectMode, elements) in selections) {
+			val drawn = buildHighlightSets(elements, active = null, selectMode = selectMode, topology = topology).selectedEdges
+
+			assertEquals(MeshTopology.selectedEdges(elements, selectMode, topology), drawn, "in $selectMode mode")
+			assertEquals(selectMode != MeshSelectMode.Face, MeshElement.Edge(3, 4) in drawn, "the loose edge in $selectMode mode")
+		}
 	}
 
 	/** The active vertex's median is the vertex; an active edge's is its midpoint. */

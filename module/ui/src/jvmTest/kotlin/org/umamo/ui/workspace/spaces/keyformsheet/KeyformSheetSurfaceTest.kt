@@ -3,12 +3,18 @@ package org.umamo.ui.workspace.spaces.keyformsheet
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.MouseButton
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.performMouseInput
 import androidx.compose.ui.test.v2.runComposeUiTest
 import org.umamo.edit.ParameterSelection
 import org.umamo.edit.TrackKeyRef
+import org.umamo.edit.change.ParameterChange
 import org.umamo.ui.tracks.TrackWindow
+import org.umamo.ui.workspace.spaces.parameters.PANEL_BODY_TAG
 import org.umamo.ui.workspace.spaces.parameters.PANEL_SHEET_AREA_ID
 import org.umamo.ui.workspace.spaces.parameters.PanelIds
+import org.umamo.ui.workspace.spaces.parameters.ParametersPanelHarness
 import org.umamo.ui.workspace.spaces.parameters.clickAt
 import org.umamo.ui.workspace.spaces.parameters.drag
 import org.umamo.ui.workspace.spaces.parameters.pressAndMove
@@ -20,20 +26,16 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
-import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
-/**
- * What the sheet offers the shell: the command surface it registers (nudge, delete selected, frame all,
- * and the box-select marquee Escape can cancel), and the notices it shows when it has nothing to draw.
- */
+/** Verifies keyform sheet command handlers (nudge, delete, copy/paste, frame all, box select) and empty-state notices. */
 @OptIn(ExperimentalTestApi::class)
 class KeyformSheetSurfaceTest {
 	private val geometryKey0 = TrackKeyRef(PanelIds.bodyX, SheetRows.GEOMETRY, 0)
 	private val geometryKey1 = TrackKeyRef(PanelIds.bodyX, SheetRows.GEOMETRY, 1)
 	private val geometryKey2 = TrackKeyRef(PanelIds.bodyX, SheetRows.GEOMETRY, 2)
 
-	/** The nudge moves the selection by a hundredth of its range, as one step, through the same path a drag commits on. */
+	/** Nudge moves selected keys by one hundredth of the parameter range as one undo step. */
 	@Test
 	fun theNudgeMovesTheSelectionAsOneStep() =
 		runComposeUiTest {
@@ -51,7 +53,7 @@ class KeyformSheetSurfaceTest {
 			assertEquals(cursorBefore + 1, harness.historyCursor)
 		}
 
-	/** Delete Selected Keys removes every selected key across the sheet's tracks, and the selection with them. */
+	/** Delete Key(s) removes every selected key across the sheet's tracks, and the selection with them. */
 	@Test
 	fun deleteSelectedKeysRemovesTheSelection() =
 		runComposeUiTest {
@@ -69,7 +71,88 @@ class KeyformSheetSurfaceTest {
 			assertEquals(cursorBefore + 1, harness.historyCursor)
 		}
 
-	/** In Edit mode, which changes no key, the nudges and Delete Selected Keys are refused and the selected key stays put. */
+	/** Copy and Paste over the sheet: the selected keys of two tracks land on the playhead of both, selected, as one step. */
+	@Test
+	fun theSelectedKeysAreCopiedAndPastedAtThePlayhead() =
+		runComposeUiTest {
+			val harness = mountSheet(listOf(PanelIds.bodyX))
+			clickAt(lanePoint(harness, SheetRows.OPACITY, PanelIds.bodyX, 5f))
+			shiftClickAt(lanePoint(harness, SheetRows.GEOMETRY, PanelIds.bodyX, 5f))
+			runOnIdle { harness.registry.invoke("edit.copy") }
+			runOnIdle { harness.session.commitPose(ParameterChange.SetValue(listOf(PanelIds.bodyX)), harness.session.pose.value + (PanelIds.bodyX to -8f)) }
+			val cursorBefore = harness.historyCursor
+
+			runOnIdle { harness.registry.invoke("edit.paste") }
+			waitForIdle()
+
+			assertEquals(listOf(-8f, -5f, 0f, 5f), geometryKeysOf(harness, PanelIds.drawable, PanelIds.bodyX))
+			assertEquals(listOf(-8f, 0f, 5f, 8f), opacityKeysOf(harness, PanelIds.drawable, PanelIds.bodyX))
+			assertEquals(setOf(geometryKey0, TrackKeyRef(PanelIds.bodyX, SheetRows.OPACITY, 0)), harness.session.keySelection.value)
+			assertEquals(cursorBefore + 1, harness.historyCursor)
+			assertEquals(2, harness.keyformSheetViews.resolve(PANEL_SHEET_AREA_ID)?.selectedTracks()?.size, "the sheet finds the keys the paste selected")
+		}
+
+	/** A drag of a key, the playhead, or a box over the sheet holds the clipboard off until it is let go. */
+	@Test
+	fun aDragOnTheSheetHoldsTheClipboardOff() =
+		runComposeUiTest {
+			val harness = mountSheet(listOf(PanelIds.bodyX))
+			clickAt(lanePoint(harness, SheetRows.GEOMETRY, PanelIds.bodyX, 5f))
+			runOnIdle { harness.registry.invoke("edit.copy") }
+			assertTrue(harness.clipboardApplies(), "probe: a click leaves nothing held")
+
+			val key = lanePoint(harness, SheetRows.GEOMETRY, PanelIds.bodyX, 5f)
+			val track = lanePoint(harness, SheetRows.OPACITY, PanelIds.bodyX, -5f)
+
+			for ((name, from) in listOf("a key" to key, "the playhead" to track)) {
+				pressAndMove(from, listOf(Offset(from.x - 10f, from.y), Offset(from.x - 20f, from.y)))
+				assertFalse(harness.clipboardApplies(), "while $name is dragged")
+				releasePress()
+				assertTrue(harness.keyformSheetViews.pointerHeld().not(), "once $name is let go")
+			}
+
+			runOnIdle { harness.registry.invoke("mesh.boxSelect") }
+			waitForIdle()
+			val lane = laneBox(harness, SheetRows.GEOMETRY)
+			pressAndMove(Offset(key.x - 40f, lane.top + 2f), listOf(Offset(key.x, lane.bottom - 2f)))
+			assertFalse(harness.clipboardApplies(), "while a box is drawn")
+			releasePress()
+			assertFalse(harness.keyformSheetViews.pointerHeld())
+		}
+
+	/** Right-press opens a context menu and does not start a drag hold. */
+	@Test
+	fun aRightPressIsNotADrag() =
+		runComposeUiTest {
+			val harness = mountSheet(listOf(PanelIds.bodyX))
+			val point = lanePoint(harness, SheetRows.GEOMETRY, PanelIds.bodyX, 5f)
+
+			onNodeWithTag(PANEL_BODY_TAG).performMouseInput {
+				moveTo(point)
+				press(MouseButton.Secondary)
+			}
+			waitForIdle()
+			assertFalse(harness.keyformSheetViews.pointerHeld())
+			onNodeWithTag(PANEL_BODY_TAG).performMouseInput { release(MouseButton.Secondary) }
+		}
+
+	/** Leaving composition mid-drag clears `pointerHeld` when remounted. */
+	@Test
+	fun aSheetThatLeavesMidDragComesBackFree() =
+		runComposeUiTest {
+			val harness = mountSheet(listOf(PanelIds.bodyX))
+			val key = lanePoint(harness, SheetRows.GEOMETRY, PanelIds.bodyX, 5f)
+			pressAndMove(key, listOf(Offset(key.x - 20f, key.y)))
+			assertTrue(harness.sheetViewState.pointerHeld, "probe: the drag runs")
+
+			runOnIdle { harness.sheetInTree = false }
+			waitForIdle()
+
+			assertFalse(harness.sheetViewState.pointerHeld)
+			releasePress()
+		}
+
+	/** In Edit mode, nudges and Delete Key(s) are refused. */
 	@Test
 	fun inEditModeTheNudgesAndDeleteChangeNoKey() =
 		runComposeUiTest {
@@ -152,7 +235,23 @@ class KeyformSheetSurfaceTest {
 			)
 		}
 
-	/** Escape cancels an armed marquee, which hides the pointer and would otherwise strand it. */
+	/** With a track keyed on both axes of a linked pad, a band over it in one section leaves its keys in the other alone. */
+	@Test
+	fun theMarqueeTellsTheSectionsOfASharedTrackApart() =
+		runComposeUiTest {
+			val harness = mountSheet(listOf(PanelIds.angleX, PanelIds.angleY), sharedTrackModel())
+
+			for (parameterId in listOf(PanelIds.angleX, PanelIds.angleY)) {
+				runOnIdle { harness.registry.invoke("mesh.boxSelect") }
+				waitForIdle()
+				val lane = laneBox(harness, SheetRows.PAD_OPACITY, parameterId)
+				drag(Offset(lane.left + 2f, lane.top + 2f), listOf(lane.center, Offset(lane.right - 2f, lane.bottom - 2f)))
+
+				assertEquals(setOf(0, 1).map { keyIndex -> TrackKeyRef(parameterId, SheetRows.PAD_OPACITY, keyIndex) }.toSet(), harness.session.keySelection.value)
+			}
+		}
+
+	/** Escape disarms an active box-select marquee. */
 	@Test
 	fun escapeDisarmsTheMarquee() =
 		runComposeUiTest {
@@ -166,7 +265,7 @@ class KeyformSheetSurfaceTest {
 			assertFalse(harness.sheetViewState.boxSelectArmed)
 		}
 
-	/** An armed click is a click, not a box: it only disarms, leaving the selection as it was. */
+	/** Clicking without dragging while marquee is armed disarms without changing selection. */
 	@Test
 	fun aMarqueeClickKeepsTheSelection() =
 		runComposeUiTest {
@@ -203,12 +302,7 @@ class KeyformSheetSurfaceTest {
 			assertFalse(harness.sheetViewState.boxSelectArmed, "and the right-click disarms")
 		}
 
-	/**
-	 * Escape mid-drag lands nothing.  The shell ladder disarms the marquee, which leaves composition under
-	 * the pressed pointer; the synthetic release Compose sends the loop on its way out arrives already
-	 * consumed and is not the user's release, so the band is abandoned rather than landed on the keys it
-	 * happened to cover.
-	 */
+	/** Escape mid-marquee abandons the band even though Compose sends a consumed synthetic release. */
 	@Test
 	fun escapeMidMarqueeSelectsNothing() =
 		runComposeUiTest {
@@ -227,18 +321,20 @@ class KeyformSheetSurfaceTest {
 			assertFalse(harness.sheetViewState.boxSelectArmed)
 		}
 
-	/** A parameter nothing is keyed on shows a notice, and registers no command surface until it has tracks. */
+	/** Parameters with no tracks show the empty notice and report no selected sheet keys. */
 	@Test
-	fun anEmptySheetSaysSoAndRegistersNoSurface() =
+	fun anEmptySheetSaysSoAndHasNoKeysToGive() =
 		runComposeUiTest {
 			val harness = mountSheet(listOf(PanelIds.breath))
+			runOnIdle { harness.session.setKeySelection(setOf(geometryKey2)) }
+			val sheet = assertNotNull(harness.keyformSheetViews.resolve(PANEL_SHEET_AREA_ID))
 			assertTrue(showsText(harness.text.sheetNoTracks))
-			assertNull(harness.keyformSheetViews.resolve(PANEL_SHEET_AREA_ID), "an empty sheet offers the commands nothing")
+			assertFalse(sheet.hasSelection(), "the selected key is on a parameter the sheet does not show")
 
 			runOnIdle { harness.session.setParameterSelection(ParameterSelection.of(PanelIds.bodyX)) }
 			waitForIdle()
 			assertFalse(showsText(harness.text.sheetNoTracks))
-			assertNotNull(harness.keyformSheetViews.resolve(PANEL_SHEET_AREA_ID))
+			assertTrue(sheet.hasSelection())
 		}
 
 	/** A filter that hides every track says so, rather than claiming nothing is keyed. */
@@ -265,4 +361,11 @@ class KeyformSheetSurfaceTest {
 			assertTrue(showsText(harness.text.sheetNoTracks), "the Breath section has nothing keyed")
 			assertEquals(1, sheetCountOfText(harness.text.trackGeometry), "the Body X section still lists its tracks")
 		}
+
+	/**
+	 * Whether Cut, Copy, and Paste can all be run.
+	 *
+	 * @return Boolean True when all three apply.
+	 */
+	private fun ParametersPanelHarness.clipboardApplies(): Boolean = listOf("edit.cut", "edit.copy", "edit.paste").all { id -> assertNotNull(registry[id]).isAvailable() }
 }

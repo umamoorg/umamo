@@ -1,39 +1,52 @@
 package org.umamo.ui.workspace.spaces.outliner
 
+import org.umamo.edit.Selection
 import org.umamo.edit.SelectionTarget
+import org.umamo.ui.action.CommandMenuRow
 import org.umamo.ui.action.CommandRegistry
+import org.umamo.ui.action.CommandSection
 import org.umamo.ui.kit.menu.MenuItem
 
-/** The command Select Hierarchy dispatches, so the palette and a future binding share the edit. */
+/** Command dispatched by Select Hierarchy. */
 private const val SELECT_HIERARCHY_COMMAND = "outliner.selectHierarchy"
 
-/** The command Add Warp Deformer dispatches, so the palette, the viewport's menu, and this row share the edit. */
+/** Commands dispatched by Add Bone and Add Warp Deformer. */
 private const val ADD_BONE_COMMAND = "deformer.addBone"
 private const val ADD_WARP_COMMAND = "deformer.addWarp"
 
+/** Clipboard rows shown at the top of an Object-mode row menu. */
+internal val CLIPBOARD_ROWS = listOf(CommandMenuRow.Members(CommandSection.EditClipboard))
+
 /**
- * Builds the context-menu entries for a real outliner row, by entity kind.  Selectability gates only viewport
- * picking, so every entry stays enabled on an unselectable row.
+ * Returns the entities an outliner row menu acts on: the full selection when opened on a selected
+ * row, or just [target] otherwise.
  *
- * A plain function over the resolved labels: the row builds it as its menu opens, so the mode and the command's
- * availability are read as they are then.
+ * @param SelectionTarget target    Clicked row's entity.
+ * @param Selection       selection Session selection.
+ * @return Selection Target entities with [target] active.
+ */
+internal fun outlinerMenuObjects(target: SelectionTarget, selection: Selection): Selection = Selection(if (target in selection) selection.targets else setOf(target), target)
+
+/**
+ * Builds context-menu entries for an outliner row.  Called when the menu opens so mode and
+ * command availability reflect live state.
  *
- * @param SelectionTarget target             The row's entity.
- * @param OutlinerLabels  labels             The outliner's localized chrome.
- * @param CommandRegistry commands           The registry Select Hierarchy (with the row as its argument) and Add Warp Deformer
- *   dispatch through.
- * @param Boolean         inObjectMode       Whether the session is in Object mode, the only mode Add Warp Deformer is listed in.
- * @param Function        onToggleVisibility Flips the entity's visibility.
- * @param Function        onToggleSelectable Flips the entity's selectability.
- * @param Function        onStartRename      Opens the inline rename.
- * @param Function        onRequestDelete    Requests a delete (true = the part's whole subtree, false = just this item, a
- *   part's contents rising to its parent).
- * @return List The menu entries.
+ * @param Selection       objects            Entities targeted by the menu.
+ * @param OutlinerLabels  labels             Pre-resolved outliner labels.
+ * @param CommandRegistry commands           Registry for Select Hierarchy and deformer creation.
+ * @param Function        clipboardMenu      Builds clipboard rows for the given argument.
+ * @param Boolean         inObjectMode       Whether Object mode is active (gates clipboard and deformer rows).
+ * @param Function        onToggleVisibility Toggles visibility.
+ * @param Function        onToggleSelectable Toggles selectability.
+ * @param Function        onStartRename      Starts inline rename on the row.
+ * @param Function        onRequestDelete    Requests deletion (`true` deletes part subtrees).
+ * @return List Menu entries.
  */
 internal fun outlinerRowMenuItems(
-	target: SelectionTarget,
+	objects: Selection,
 	labels: OutlinerLabels,
 	commands: CommandRegistry,
+	clipboardMenu: (argument: Any?) -> List<MenuItem>,
 	inObjectMode: Boolean,
 	onToggleVisibility: () -> Unit,
 	onToggleSelectable: () -> Unit,
@@ -41,7 +54,14 @@ internal fun outlinerRowMenuItems(
 	onRequestDelete: (cascade: Boolean) -> Unit,
 ): List<MenuItem> =
 	buildList {
-		add(MenuItem.Action(labels.selectHierarchy, onSelect = { commands.invoke(SELECT_HIERARCHY_COMMAND, target) }))
+		val clipboardRows = if (inObjectMode) clipboardMenu(objects) else emptyList()
+
+		if (clipboardRows.isNotEmpty()) {
+			addAll(clipboardRows)
+			add(MenuItem.Separator)
+		}
+
+		add(MenuItem.Action(labels.selectHierarchy, onSelect = { commands.invoke(SELECT_HIERARCHY_COMMAND, objects) }))
 		add(MenuItem.Separator)
 		add(MenuItem.Action(labels.visibility, onSelect = onToggleVisibility))
 
@@ -55,11 +75,10 @@ internal fun outlinerRowMenuItems(
 		}
 
 		add(MenuItem.Separator)
-		// "Delete" removes just this item (a part keeps its contents, which rise to the parent); "Delete
-		// Hierarchy" removes a part's whole subtree.  A drawable / deformer has no hierarchy, so just "Delete".
+		// Delete removes only the selected items (reparenting a part's children); Delete Hierarchy removes part subtrees.
 		add(MenuItem.Action(labels.delete, onSelect = { onRequestDelete(false) }))
 
-		if (target is SelectionTarget.Part) {
+		if (objects.targets.any { target -> target is SelectionTarget.Part }) {
 			add(MenuItem.Action(labels.deleteHierarchy, onSelect = { onRequestDelete(true) }))
 		}
 	}

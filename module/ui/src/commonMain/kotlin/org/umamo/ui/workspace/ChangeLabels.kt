@@ -5,11 +5,8 @@ import org.jetbrains.compose.resources.stringResource
 import org.umamo.ui.resources.*
 
 /**
- * Maps a [org.umamo.edit.change.Change.labelKey] (or null, the seed entry) to its localized label - the
- * history panel's step label and the operation settings strip's title, from ONE mapping so the two
- * can never name the same change differently.  The keys mirror those declared in :edit's Change
- * taxonomy; an unmapped key falls back to a generic "Edit" so a newly added change kind never renders
- * blank.
+ * Maps a [org.umamo.edit.change.Change.labelKey] (or null for initial open) to its localized label,
+ * shared by the history panel and the operation settings strip.  Unmapped keys fall back to a generic label.
  *
  * @param String? labelKey The change's stable label key, or null for the initial-open step.
  * @return String The localized step label.
@@ -107,6 +104,7 @@ internal fun changeLabel(labelKey: String?): String =
 		"change.uv.rotate" -> stringResource(Res.string.history_uv_rotate)
 		"change.uv.mirror" -> stringResource(Res.string.history_uv_mirror)
 		"change.mesh.duplicate" -> stringResource(Res.string.history_mesh_duplicate)
+		"change.mesh.paste" -> stringResource(Res.string.history_mesh_paste)
 		"change.mesh.merge" -> stringResource(Res.string.history_mesh_merge)
 		"change.mesh.rip" -> stringResource(Res.string.history_mesh_rip)
 		"change.mesh.connect" -> stringResource(Res.string.history_mesh_connect)
@@ -118,6 +116,10 @@ internal fun changeLabel(labelKey: String?): String =
 		"change.object.rotate" -> stringResource(Res.string.history_object_rotate)
 		"change.object.duplicate" -> stringResource(Res.string.history_object_duplicate)
 		"change.object.delete" -> stringResource(Res.string.history_object_delete)
+		"change.clipboard.cut" -> stringResource(Res.string.history_object_cut)
+		"change.clipboard.paste" -> stringResource(Res.string.history_object_paste)
+		"change.clipboard.cutKeys" -> stringResource(Res.string.history_keyform_cut)
+		"change.clipboard.pasteKeys" -> stringResource(Res.string.history_keyform_paste)
 		"change.mesh.select" -> stringResource(Res.string.history_mesh_select)
 		"change.keyform.select" -> stringResource(Res.string.history_keyform_select)
 		"change.mesh.selectMode" -> stringResource(Res.string.history_mesh_select_mode)

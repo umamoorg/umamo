@@ -22,17 +22,13 @@ import org.umamo.runtime.model.AtlasPlacement
 import org.umamo.runtime.model.AtlasTileId
 import org.umamo.runtime.model.PuppetModel
 import org.umamo.runtime.model.SourceLayerRef
+import org.umamo.runtime.model.fittedArtFrame
 import kotlin.math.roundToInt
 
 /*
- * The real-layer half of a fresh image chain: what an artwork-origin document (a PSD, CLIP, or KRA
- * the bridge opened) writes in place of the crop stand-in.  One CLayeredImage per artwork file with
- * the file's folders as CLayerGroups and one CLayer per tile holding the document's own raster for
- * it, one CModelImage per tile at the layer's canvas origin, an entry on the tile's page for every
- * placed tile, and a binding for every drawable over it (an unplaced tile's drawables sample its model
- * image's raster directly, with no entry) - the shape the official editor writes when
- * it imports a PSD, so the file reopens in either editor with its real art and, through the Photoshop
- * layer ids, re-imports against the PSD by key.
+ * Real-layer writer for a fresh CMO3 image chain: emits one CLayeredImage per artwork file with
+ * folder groups, per-tile CLayer PNG rasters, CModelImage entries, atlas placements, and drawable
+ * bindings matching the layout Cubism writes on PSD import.
  */
 
 /**
@@ -113,21 +109,16 @@ internal object Cmo3SourceLayerWeb {
 	)
 
 	/**
-	 * Routes [puppet]'s tiles into per-file inputs: every tile with pixels whose binding names an
-	 * inventory row of a listed file becomes a layer of that file, and any other tile with pixels
-	 * becomes a single-layer image of its own - the shape the official editor gives a flat image
-	 * import - so its whole raster and placement cross the export as they are.  A tile that HAD a
-	 * binding and still lands there carries that binding on its input, because the Sources space shows
-	 * the tile as waiting on a person and an export that quietly rekeyed it would hide that.
+	 * Routes [puppet]'s tiles into per-file inputs.  Bound tiles with an inventory row become layers of
+	 * their file; all other tiles with pixels become standalone single-layer images (preserving any
+	 * unresolved binding on the input so export can report it).
 	 *
-	 * The layered image's frame is the document canvas: a later file's rows already carry the offset
-	 * it was placed by (ArtSource.offsetX), so they are written as they are.  The CMO3 keeps no such
-	 * offset of its own, so a document reopened from the export reads every file at offset 0.
+	 * Layer coordinates live in the document canvas; CMO3 stores no per-file offset, so reopened files
+	 * read every source at offset 0.
 	 *
 	 * @param PuppetModel puppet      The model being converted.
-	 * @param Function    tileRasters The document's pixels for a tile, or null.
-	 * @return List<SourceImageInput> One input per file with at least one real tile, in the model's source order,
-	 *   then one single-layer input per tile with pixels and no inventory row, in atlas order.
+	 * @param Function    tileRasters Looks up a tile's pixels, or null.
+	 * @return List<SourceImageInput> Per-file inputs in source order, followed by standalone tile inputs in atlas order.
 	 */
 	internal fun inputsOf(puppet: PuppetModel, tileRasters: (AtlasTileId) -> RasterImage?): List<SourceImageInput> {
 		val drawableIdsByTile = HashMap<AtlasTileId, MutableList<String>>()
@@ -209,7 +200,7 @@ internal object Cmo3SourceLayerWeb {
 			}
 
 			val raster = tileRasters(id) ?: continue
-			val (canvasLeft, canvasTop) = fittedCanvasOrigin(positionsByTile[id].orEmpty(), raster)
+			val frame = fittedArtFrame(positionsByTile[id].orEmpty(), raster.width, raster.height)
 			val layer =
 				SourceLayerInput(
 					tileId = id.raw,
@@ -218,8 +209,8 @@ internal object Cmo3SourceLayerWeb {
 					layerKey = "name:$name",
 					groupPath = "",
 					visible = true,
-					canvasLeft = canvasLeft,
-					canvasTop = canvasTop,
+					canvasLeft = frame.left,
+					canvasTop = frame.top,
 					raster = raster,
 					placement = placement,
 					drawableIds = drawableIdsByTile[id].orEmpty(),
@@ -229,38 +220,6 @@ internal object Cmo3SourceLayerWeb {
 		}
 
 		return images
-	}
-
-	/**
-	 * The canvas origin of an unbound tile's art frame, fitted from the drawables over it: the mean offset between
-	 * each vertex's canvas position and the art pixel its coordinates name, rounded to whole pixels as every official
-	 * layer origin is.  The origin the rest of the chain composes the entry and the region input through; with no
-	 * drawable to read it from, the canvas corner.
-	 *
-	 * @param List        meshes Each drawable's canvas positions paired with its art-frame coordinates.
-	 * @param RasterImage raster The tile's pixels, whose size scales the coordinates.
-	 * @return Pair<Int, Int> The origin's canvas x and y.
-	 */
-	private fun fittedCanvasOrigin(meshes: List<Pair<FloatArray, FloatArray>>, raster: RasterImage): Pair<Int, Int> {
-		var sumX = 0.0
-		var sumY = 0.0
-		var vertexTotal = 0
-
-		for ((positions, artUvs) in meshes) {
-			val vertexCount = minOf(positions.size, artUvs.size) / 2
-
-			for (vertexIndex in 0 until vertexCount) {
-				sumX += positions[2 * vertexIndex] - artUvs[2 * vertexIndex].toDouble() * raster.width
-				sumY += positions[2 * vertexIndex + 1] - artUvs[2 * vertexIndex + 1].toDouble() * raster.height
-				vertexTotal++
-			}
-		}
-
-		if (vertexTotal == 0) {
-			return 0 to 0
-		}
-
-		return (sumX / vertexTotal).roundToInt() to (sumY / vertexTotal).roundToInt()
 	}
 
 	/**
@@ -348,10 +307,7 @@ internal object Cmo3SourceLayerWeb {
 			val tilePlacement = layerInput.placement
 
 			if (tilePlacement == null) {
-				// Art never packed: no atlas entry, and every drawable over it samples the model image's raster
-				// through one texture of the tile's own - the shape the official editor writes for an unpacked
-				// drawable.  Its coordinates are stored in the raster's cache frame by the reconcile, which
-				// reads that frame off the texture (Cmo3TextureFrames).
+				// Unpacked art skips the atlas entry; drawables sample the model image's raster through a dedicated texture.
 				if (layerInput.drawableIds.isNotEmpty()) {
 					val texture = Cmo3PageWeb.rasterTexture(layerInput.name, resource)
 					rasterTextures.add(texture)
@@ -375,10 +331,7 @@ internal object Cmo3SourceLayerWeb {
 
 			val atlas = atlases.getOrNull(tilePlacement.pageIndex) ?: continue
 			val texture = textures[tilePlacement.pageIndex]
-			// The entry pair: the packing as the placement records it, and the atlas-to-canvas half
-			// composed so the two compose back to the layer's translation.  Every drawable over the
-			// tile carries the entry's transform as its region input, the official relation - a
-			// duplicate moved elsewhere keeps sampling the same tile, as a Cubism duplicate does.
+			// Compose the atlas-to-canvas transform so it combines with placement to recover the layer origin.
 			val canvasAffine = floatArrayOf(1f, 0f, layerInput.canvasLeft.toFloat(), 0f, 1f, layerInput.canvasTop.toFloat())
 			val entryHalf = atlasLocalToCanvasFor(canvasAffine, tilePlacement) ?: continue
 			checkNotNull(mutableGraphListOf(atlas.modelImages)) { "pageAtlas builds a list" }.add(
@@ -427,18 +380,17 @@ internal object Cmo3SourceLayerWeb {
 	)
 
 	/**
-	 * Mints one artwork file's layered image: the document frame, the file reference, an empty root
-	 * folder, and the flat entry list, wrapped for the texture manager's raw-image list.  Shared by the
-	 * fresh web and the retained-graph mint, so a file added to a retained document takes the same
-	 * shape as one in a fresh export.
+	 * Creates a layered image, root folder, entry list, and wrapper for an artwork file.
 	 *
-	 * @param String              name         The file's display name.
-	 * @param String?             path         The file's recorded path, or null when the record has none.
-	 * @param Long?               lastModified The file's modification time as last read, or null.
-	 * @param Int                 width        The frame the layers' canvas coordinates live in.
-	 * @param Int                 height       Its height.
-	 * @param Cmo3FreshChainNames names        The document's shared blend and options.
-	 * @param Long                nowMillis    The import timestamp, standing in for a time the record lacks.
+	 * Shared by fresh-graph synthesis and retained-graph minting.
+	 *
+	 * @param String              name         Display name.
+	 * @param String?             path         Recorded file path, or null.
+	 * @param Long?               lastModified Last modification time, or null.
+	 * @param Int                 width        Frame width in document canvas coordinates.
+	 * @param Int                 height       Frame height in document canvas coordinates.
+	 * @param Cmo3FreshChainNames names        Shared blend and options.
+	 * @param Long                nowMillis    Fallback import timestamp.
 	 * @return MintedLayeredImage The image and its lists.
 	 */
 	internal fun mintLayeredImage(
@@ -522,22 +474,20 @@ internal object Cmo3SourceLayerWeb {
 		}
 
 	/**
-	 * A tile's layer on its file's document: the name, visibility, resource, rect, identifier, and
-	 * icons the official editor writes for a PSD layer.  Shared by the fresh web and the
-	 * retained-graph mint, so a layer minted into a retained file is field-for-field the fresh shape.
+	 * Creates a `CLayer` matching Cubism's PSD layer structure.  Shared by fresh synthesis and retained-graph minting.
 	 *
-	 * @param String              name         The layer's name.
-	 * @param String              layerKey     The binding key; a "lyid:<n>" key writes Photoshop's layer id.
-	 * @param Boolean             visible      The layer's visibility.
-	 * @param Int                 canvasLeft   The art frame's canvas x.
-	 * @param Int                 canvasTop    The art frame's canvas y.
-	 * @param CImageResource      resource     The layer's own resource.
-	 * @param RasterImage         raster       The resource's pixels, which the icons show fitted.
-	 * @param CLayeredImage       layeredImage The owning layered image.
-	 * @param CLayerGroup         folder       The folder the layer sits in.
-	 * @param Cmo3FreshChainNames names        The document's shared blend, options, and icon paths.
-	 * @param MutableList         pngEntries   The PNG entry collector, for the icons.
-	 * @return CLayer The layer, not yet added to any list.
+	 * @param String              name         Layer name.
+	 * @param String              layerKey     Binding key (`"lyid:<n>"` writes Photoshop's layer id).
+	 * @param Boolean             visible      Layer visibility.
+	 * @param Int                 canvasLeft   Art frame canvas x.
+	 * @param Int                 canvasTop    Art frame canvas y.
+	 * @param CImageResource      resource     Layer image resource.
+	 * @param RasterImage         raster       Layer pixels used for icons.
+	 * @param CLayeredImage       layeredImage Owning layered image.
+	 * @param CLayerGroup         folder       Containing folder.
+	 * @param Cmo3FreshChainNames names        Shared blend, options, and icon paths.
+	 * @param MutableList         pngEntries   PNG entry collector for icons.
+	 * @return CLayer The created layer (unattached).
 	 */
 	internal fun layerOver(
 		name: String,

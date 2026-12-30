@@ -51,10 +51,9 @@ import kotlin.test.assertSame
 import kotlin.test.assertTrue
 
 /**
- * Pins the puppet entry's geometry half in both directions (docs/format/UMA.md §4.9-§4.15) on synthetic
- * models: meshes, every grid kind (a sparse one included), every channel, every blend form, glue, and skins survive
- * a save bit for bit, and the buffer carries even a NaN payload while inline JSON refuses one.  The geometry
- * invariants the renderer relies on are the format layer's (UmaPuppetShapeTest).
+ * Tests UMA puppet geometry round-tripping (docs/format/UMA.md §4.9–§4.15) on synthetic models:
+ * meshes, grids (including sparse), channels, blend forms, glue, and skins preserve float bits;
+ * binary buffers allow NaN payloads while inline JSON rejects them.
  */
 class UmaPuppetGeometryBridgeTest {
 	private val writer = UmaWriterInfo("Umamo", "test")
@@ -231,10 +230,7 @@ class UmaPuppetGeometryBridgeTest {
 		assertEquals(listOf("drawables[0].geometry.cells[0].positionDeltas[5]"), puppetStructureDifferences(model, changed).map { difference -> difference.substringBefore(':') })
 	}
 
-	/**
-	 * A skin survives a save bit for bit, the comparer sees a flipped bit in each of its arrays, and a drawable with no
-	 * skin writes no key while a skin with no influences reads back as one, and so does an influence with no member.
-	 */
+	/** Skins round-trip bit-for-bit; null skins omit the key, while empty skins and empty influences are preserved. */
 	@Test
 	fun aSkinRoundTripsAndNoSkinWritesNone() {
 		val model = geometryModel()
@@ -283,10 +279,29 @@ class UmaPuppetGeometryBridgeTest {
 		assertEquals(0, reopenedGroup.weights.size + reopenedGroup.restPositions.size)
 	}
 
-	/**
-	 * A warp cell's depth survives a save bit for bit, and a flat lattice - Flat, or a depth of all 0 - writes no depth
-	 * and reads back Flat.
-	 */
+	/** Loose edges round-trip; empty loose-edge arrays omit the key and triangle sides are stripped on read. */
+	@Test
+	fun looseEdgesRoundTripAndAMeshWithoutWritesNone() {
+		val base = geometryModel()
+		val withLine = DrawableMesh.withLocalEqualToCanvas(FloatArray(12) { component -> component.toFloat() }, FloatArray(12), intArrayOf(0, 1, 2, 0, 2, 3), intArrayOf(2, 4, 4, 5))
+
+		/** The model with the unskinned drawable's mesh replaced. */
+		fun withMesh(mesh: DrawableMesh): PuppetModel = base.copy(drawables = base.drawables.map { drawable -> if (drawable.id == DrawableId("D1")) drawable.copy(mesh = mesh, geometryGrid = null) else drawable })
+
+		val model = withMesh(withLine)
+		val written = UmaPuppetExport.puppetOf(model).drawables!!
+
+		assertTrue(puppetStructureDifferences(model, roundTrip(model)).isEmpty(), puppetStructureDifferences(model, roundTrip(model)).take(5).toString())
+		assertContentEquals(intArrayOf(2, 4, 4, 5), written[1].mesh!!.looseEdges)
+		assertNull(written[0].mesh!!.looseEdges, "a mesh with no loose edge writes no key")
+		assertEquals(listOf("drawables[1].mesh.looseEdges"), puppetStructureDifferences(model, withMesh(DrawableMesh(withLine.positions, withLine.localPositions, withLine.uvs, withLine.indices, intArrayOf(2, 4)))).map { difference -> difference.substringBefore(':') }, "the comparer sees them")
+
+		val unclean = withMesh(DrawableMesh(withLine.positions, withLine.localPositions, withLine.uvs, withLine.indices, intArrayOf(2, 0, 5, 4, 4, 5)))
+
+		assertContentEquals(intArrayOf(4, 5), roundTrip(unclean).drawables[1].mesh!!.looseEdges)
+	}
+
+	/** Warp cell depths round-trip bit-for-bit; flat and all-zero depths omit the key and read back as [LatticeDepth.Flat]. */
 	@Test
 	fun aLatticesDepthRoundTripsAndAFlatOneWritesNone() {
 		val base = geometryModel()

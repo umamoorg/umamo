@@ -204,6 +204,45 @@ class ObjectDeleteTest {
 		assertFalse(partOnly.deleteSelectionKeepingRest())
 	}
 
+	/** An Outliner row's delete accepts parts, keeps their contents, and runs as one undo step. */
+	@Test
+	fun anOutlinerRowsDeleteTakesSeveralObjectsAndUngroupsTheirParts() {
+		val targets = arrayOf(SelectionTarget.Part(partId), drawable("left"), deformer(arm))
+		val session = sessionSelecting(*targets)
+		val before = session.model.value
+		val stepsBefore = session.historyView.value.steps.size
+
+		session.deleteTargetsKeepingRest(targets.toSet(), cascade = false)
+
+		val after = session.model.value
+		assertEquals(emptyList(), after.parts)
+		assertEquals(before.drawables.map { candidate -> OrgChild.Drawable(candidate.id) } - OrgChild.Drawable(DrawableId("left")), after.rootChildren, "what the part held is kept, but for what was deleted itself")
+		assertNull(after.deformerById[arm])
+		assertStayed(before, after, listOf("right", "sleeve", "palm", "lace", "hand", "cuff"))
+		assertEquals(stepsBefore + 1, session.historyView.value.steps.size, "one undo step")
+		assertEquals("change.object.delete", session.historyView.value.steps.last().labelKey)
+		assertTrue(session.selection.value.isEmpty)
+
+		session.undo()
+		assertSame(before, session.model.value)
+	}
+
+	/** Delete Hierarchy deletes part contents too, while leaving deformer children intact. */
+	@Test
+	fun anOutlinerRowsDeleteHierarchyTakesWhatThePartsHold() {
+		val targets = arrayOf(SelectionTarget.Part(partId), deformer(arm))
+		val session = sessionSelecting(*targets)
+		val before = session.model.value
+
+		session.deleteTargetsKeepingRest(targets.toSet(), cascade = true)
+
+		val after = session.model.value
+		assertEquals(emptyList(), after.parts)
+		assertEquals(emptyList(), after.drawables)
+		assertEquals(before.deformers.map { candidate -> candidate.id } - arm, after.deformers.map { candidate -> candidate.id }, "a bone goes alone, whatever is on it")
+		assertStayed(before, after, listOf("hand", "cuff"))
+	}
+
 	/** An Outliner row's delete takes what it deleted out of the selection too, and leaves the rest of it. */
 	@Test
 	fun anOutlinerRowsDeleteLeavesNothingDeletedSelected() {

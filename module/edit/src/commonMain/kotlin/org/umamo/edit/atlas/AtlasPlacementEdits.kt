@@ -8,6 +8,7 @@ import org.umamo.runtime.model.Drawable
 import org.umamo.runtime.model.PuppetAtlas
 import org.umamo.runtime.model.PuppetModel
 import org.umamo.runtime.model.applyAffine
+import org.umamo.runtime.model.composeAffine
 import org.umamo.runtime.model.invertAffine
 import org.umamo.runtime.model.storedToArtAffineForTile
 
@@ -19,14 +20,11 @@ import org.umamo.runtime.model.storedToArtAffineForTile
  */
 
 /**
- * This model with one atlas tile packed at [placement], every drawable over that art re-mapped so it
- * keeps sampling the same pixels.
+ * This model with one atlas tile packed at [placement], remapping every bound drawable's UVs so it keeps
+ * sampling the same pixels.
  *
- * Stored texture coordinates address the PAGE, so a placement that moved without them would re-point
- * every mesh at whatever now occupies the old spot; that is why this rewrites both together.
- *
- * PIXELS ARE NOT MOVED.  A page's bytes belong to the document, not the model, so the page must be
- * recomposed for the result to render; the session's page resolver does that from the committed model.
+ * Stored texture coordinates address the page, so moving a placement without remapping UVs would re-point
+ * meshes at whatever occupies the old region.  Pixels are not moved; the caller must recompose the page.
  *
  * @param AtlasTileId     tileId    The tile to place.
  * @param AtlasPlacement? placement Where its art now sits, or null to mark it unpacked.
@@ -134,16 +132,16 @@ fun PuppetModel.withAtlasPins(tileIds: Collection<AtlasTileId>, pinned: Boolean)
  * One tile's coordinate re-derivation across a placement change: out of the old mapping's frame, into
  * the new.
  *
- * @property FloatArray storedToArt The old stored-to-art mapping.
+ * @property FloatArray storedToArt The old stored-to-art mapping, onto the new tile's art when that differs.
  * @property FloatArray artToStored The inverse of the new one.
  */
-private class AtlasTileRemap(
+internal class AtlasTileRemap(
 	val storedToArt: FloatArray,
 	val artToStored: FloatArray,
 )
 
 /** What a tile's placement change means for the texture coordinates over it. */
-private sealed interface TileRemapOutcome {
+internal sealed interface TileRemapOutcome {
 	/** The mapping is the same under both atlases, so the coordinates are left alone. */
 	data object Unchanged : TileRemapOutcome
 
@@ -159,21 +157,30 @@ private sealed interface TileRemapOutcome {
 }
 
 /**
- * How [tileId]'s texture coordinates move between [oldAtlas] and [newAtlas] - the one resolution both
- * the per-tile edit and the whole-atlas repack read.
+ * How [tileId]'s texture coordinates move between [oldAtlas] and [newAtlas] - the one resolution the
+ * per-tile edit, the whole-atlas repack, and a paste read.
  *
  * Each side reads its mapping against ITS OWN page inventory: the page a placement names supplies the
  * mapping's normalization, so the two reads must not share pages.  That is also why the repack is a
  * distinct op from the per-tile edit - only it can change the inventory the new side reads.
  *
- * @param PuppetAtlas oldAtlas The atlas the coordinates currently address.
- * @param PuppetAtlas newAtlas The atlas they will address, with the tile already moved.
- * @param AtlasTileId tileId   The tile whose mapping changed.
+ * @param PuppetAtlas oldAtlas  The atlas the coordinates currently address.
+ * @param PuppetAtlas newAtlas  The atlas they will address, with the tile already moved.
+ * @param AtlasTileId tileId    The tile whose mapping changed.
+ * @param AtlasTileId newTileId The tile they will address in [newAtlas], for one that another has replaced.
+ * @param FloatArray? artChange Carries coordinates over the old tile's art to the new tile's, or null when both hold
+ *   the same art.
  * @return TileRemapOutcome Unchanged, inexpressible, or the remap to apply.
  */
-private fun tileRemap(oldAtlas: PuppetAtlas, newAtlas: PuppetAtlas, tileId: AtlasTileId): TileRemapOutcome {
-	val oldAffine = oldAtlas.storedToArtAffineForTile(tileId)
-	val newAffine = newAtlas.storedToArtAffineForTile(tileId)
+internal fun tileRemap(
+	oldAtlas: PuppetAtlas,
+	newAtlas: PuppetAtlas,
+	tileId: AtlasTileId,
+	newTileId: AtlasTileId = tileId,
+	artChange: FloatArray? = null,
+): TileRemapOutcome {
+	val oldAffine = oldAtlas.storedToArtAffineForTile(tileId)?.let { affine -> if (artChange == null) affine else composeAffine(outer = artChange, inner = affine) }
+	val newAffine = newAtlas.storedToArtAffineForTile(newTileId)
 
 	if (oldAffine != null && newAffine != null && oldAffine.contentEquals(newAffine)) {
 		return TileRemapOutcome.Unchanged
@@ -196,7 +203,7 @@ private fun tileRemap(oldAtlas: PuppetAtlas, newAtlas: PuppetAtlas, tileId: Atla
  * @param Map remapByTile The re-derivation per moved tile.
  * @return List<Drawable> The drawables, the same list when nothing moved.
  */
-private fun List<Drawable>.remappedOver(remapByTile: Map<AtlasTileId, AtlasTileRemap>): List<Drawable> {
+internal fun List<Drawable>.remappedOver(remapByTile: Map<AtlasTileId, AtlasTileRemap>): List<Drawable> {
 	if (remapByTile.isEmpty()) {
 		return this
 	}
@@ -211,7 +218,8 @@ private fun List<Drawable>.remappedOver(remapByTile: Map<AtlasTileId, AtlasTileR
 
 /**
  * This model repacked: the page inventory replaced by [pages], every tile's placement restated from
- * [placementsByTile], and every bound drawable's texture coordinates re-derived, in one pass.
+ * [placementsByTile], and every bound drawable's texture coordinates re-derived, in one pass.  The result's
+ * coordinates address its pages, those of a document whose coordinates addressed the art until now included.
  *
  * A distinct op from [withAtlasPlacements] because a tile's new mapping normalizes against the
  * REPLACEMENT pages, which folding per-tile edits would read off a stale inventory.
@@ -250,17 +258,26 @@ fun PuppetModel.withAtlasRepack(
 			val placement = placementsByTile.getValue(tile.id)
 			tile.copy(placement = placement, pinned = tile.pinned && placement != null)
 		}
-	val newAtlas = atlas.copy(pages = pages, tiles = movedTiles, composition = composition)
+	val newAtlas = atlas.copy(pages = pages, tiles = movedTiles, storedUvsAddressPages = true, composition = composition)
 
-	if (newAtlas == atlas) {
-		return this
-	}
+	return if (newAtlas == atlas) this else withPlacementsOf(newAtlas)
+}
+
+/**
+ * This model over [packed] itself, so the pages composed for that instance apply, with every bound drawable's texture
+ * coordinates re-derived onto it.
+ *
+ * @param PuppetAtlas packed An atlas containing the same tiles over the same art.
+ * @return PuppetModel The model over that atlas.
+ */
+fun PuppetModel.withPlacementsOf(packed: PuppetAtlas): PuppetModel {
+	require(packed.tileById.keys == atlas.tileById.keys) { "an atlas can only take the place of one with the same tiles" }
 
 	val boundTileIds = drawables.mapNotNullTo(HashSet()) { drawable -> drawable.atlasTileId }
 	val remapByTile = HashMap<AtlasTileId, AtlasTileRemap>()
 
 	for (tile in atlas.tiles) {
-		when (val outcome = tileRemap(atlas, newAtlas, tile.id)) {
+		when (val outcome = tileRemap(atlas, packed, tile.id)) {
 			TileRemapOutcome.Unchanged -> {}
 
 			TileRemapOutcome.Inexpressible -> {
@@ -275,5 +292,5 @@ fun PuppetModel.withAtlasRepack(
 		}
 	}
 
-	return copy(atlas = newAtlas, drawables = drawables.remappedOver(remapByTile))
+	return copy(atlas = packed, drawables = drawables.remappedOver(remapByTile))
 }

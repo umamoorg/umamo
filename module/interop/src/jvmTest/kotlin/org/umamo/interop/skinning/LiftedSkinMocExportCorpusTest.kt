@@ -9,6 +9,7 @@ import org.umamo.interop.moc3.Moc3ExportOptions
 import org.umamo.interop.moc3.export.Moc3Export
 import org.umamo.interop.moc3.import.Moc3Import
 import org.umamo.render.restMeshesToCanvasSpace
+import org.umamo.runtime.model.PuppetModel
 import org.umamo.testkit.skipTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -40,22 +41,32 @@ class LiftedSkinMocExportCorpusTest {
 	}
 
 	/**
-	 * A file's own report as the merged puppet's export gives it: what is found on a segment is said of the drawable
-	 * its chain was merged into, once.
+	 * Rewrites notices from an unmerged export to match the merged puppet: segment notices map to their
+	 * skinned drawable once, and segment loose-edge notices are dropped because neighboring triangles join.
 	 *
-	 * @param List<ExportNotice> notices The report of the file exported with its chains left alone.
-	 * @param List<LiftedChain>  chains  The record of each merged chain.
-	 * @return List<ExportNotice> The report to expect of the merged puppet.
+	 * @param List<ExportNotice> notices Notices from exporting the unmerged file.
+	 * @param PuppetModel        stored  The unmerged puppet.
+	 * @param List<LiftedChain>  chains  Records of the merged chains.
+	 * @return List<ExportNotice> Expected notices for the merged puppet.
 	 */
-	private fun saidOfTheSkinnedDrawable(notices: List<ExportNotice>, chains: List<LiftedChain>): List<ExportNotice> {
+	private fun saidOfTheSkinnedDrawable(notices: List<ExportNotice>, stored: PuppetModel, chains: List<LiftedChain>): List<ExportNotice> {
 		val skinnedBySegment = HashMap<String, String>()
+		val segmentNames = chains.flatMap { chain -> chain.segmentIds }.mapTo(HashSet()) { segmentId -> stored.drawables.first { drawable -> drawable.id == segmentId }.name }
 
 		for (chain in chains) {
 			chain.segmentIds.forEach { segmentId -> skinnedBySegment[segmentId.raw] = chain.drawableId.raw }
 		}
 
 		return notices
-			.map { notice ->
+			.mapNotNull { notice ->
+				val edged = (notice as? ExportNotice.UnsupportedChange)?.reason as? ExportNoticeReason.LooseEdgesDropped
+
+				if (edged != null) {
+					val others = edged.drawableNames.filter { name -> name !in segmentNames }
+
+					return@mapNotNull if (others.isEmpty()) null else notice.copy(reason = ExportNoticeReason.LooseEdgesDropped(others))
+				}
+
 				val skinnedId = (notice as? ExportNotice.UnsupportedChange)?.takeIf { finding -> finding.category == ExportEntityCategory.Drawable }?.subject?.let(skinnedBySegment::get)
 
 				if (skinnedId == null) notice else (notice as ExportNotice.UnsupportedChange).copy(subject = skinnedId)
@@ -82,7 +93,7 @@ class LiftedSkinMocExportCorpusTest {
 				failures.add("${mocFile.name}: the merged bake's export is not its bake's: ${firstDifference(expected, written)}")
 			}
 
-			val expectedNotices = saidOfTheSkinnedDrawable(asStored.report.notices, lift.lifted)
+			val expectedNotices = saidOfTheSkinnedDrawable(asStored.report.notices, mocFile.puppet, lift.lifted)
 
 			if (merged.report.notices != expectedNotices) {
 				failures.add("${mocFile.name}: the report differs: ${(merged.report.notices - expectedNotices.toSet()).take(3)} added, ${(expectedNotices - merged.report.notices.toSet()).take(3)} gone")
@@ -114,7 +125,7 @@ class LiftedSkinMocExportCorpusTest {
 				failures.add("${project.name}: the merged project's export is not its project's: ${firstDifference(expected, written)}")
 			}
 
-			val expectedNotices = saidOfTheSkinnedDrawable(asStored.report.notices, lifted.liftedChains)
+			val expectedNotices = saidOfTheSkinnedDrawable(asStored.report.notices, checkNotNull(project.puppet), lifted.liftedChains)
 
 			if (merged.report.notices != expectedNotices) {
 				failures.add("${project.name}: the report differs: ${(merged.report.notices - expectedNotices.toSet()).take(3)} added, ${(expectedNotices - merged.report.notices.toSet()).take(3)} gone")

@@ -2,11 +2,16 @@ package org.umamo.edit.keyform
 
 import org.umamo.edit.EditorSession
 import org.umamo.edit.Pose
+import org.umamo.edit.change.Change
 import org.umamo.edit.change.KeyformChange
+import org.umamo.runtime.keyform.FormInterpolator
+import org.umamo.runtime.keyform.axisIndexOf
 import org.umamo.runtime.keyform.keyDestinationFor
 import org.umamo.runtime.keyform.keyIndexAfterInsert
 import org.umamo.runtime.keyform.keyIndexAfterMove
 import org.umamo.runtime.keyform.keyIndexAt
+import org.umamo.runtime.keyform.nearestKeyIndex
+import org.umamo.runtime.keyform.withKeyInserted
 import org.umamo.runtime.model.KeyformGrid
 import org.umamo.runtime.model.KeyformTrackRef
 import org.umamo.runtime.model.Parameter
@@ -21,6 +26,35 @@ import org.umamo.runtime.model.channelTrackOf
  * and which underlying op that becomes is not a decision the UI should be making twice per gesture.  It is
  * made once, here.
  */
+
+/**
+ * Track descriptor bundling a track's grid, optional unkeyed form, interpolator, addition rule, and write-back function.
+ *
+ * @property KeyformGrid<TForm>?     grid         The track's keys, or null while unkeyed.
+ * @property TForm?                  unkeyedForm  The value shown while unkeyed, or null for deformers.
+ * @property FormInterpolator<TForm> interpolator Blends two forms.
+ * @property FormAddition<TForm>     addition     Applies form deltas onto another form.
+ * @property Function                withGrid     Returns the model with this track keyed by the given grid.
+ */
+internal class TrackForms<TForm>(
+	val grid: KeyformGrid<TForm>?,
+	val unkeyedForm: TForm?,
+	val interpolator: FormInterpolator<TForm>,
+	val addition: FormAddition<TForm>,
+	val withGrid: (KeyformGrid<TForm>) -> PuppetModel,
+)
+
+/**
+ * Returns the [TrackForms] descriptor for [track], or null if its owner or channel is absent.
+ *
+ * @param KeyformTrackRef track The track.
+ * @return TrackForms? The track descriptor, or null.
+ */
+internal fun PuppetModel.trackFormsOf(track: KeyformTrackRef): TrackForms<*>? =
+	when (track) {
+		is KeyformTrackRef.Channel -> channelFormsOf(track.target)
+		is KeyformTrackRef.Geometry -> geometryFormsOf(track.owner)
+	}
 
 /**
  * This model with [track]'s key [keyIndex] moved to [toValue] on [parameter]'s axis.
@@ -82,6 +116,64 @@ fun PuppetModel.withTrackKeyRemoved(track: KeyformTrackRef, parameter: Parameter
 		is KeyformTrackRef.Channel -> withChannelKeyRemovedAt(track.target, parameter, keyIndex)
 		is KeyformTrackRef.Geometry -> withGeometryKeyRemoved(track.owner, parameter, keyIndex)
 	}
+
+/**
+ * Removes several keys from [track] on [parameter]'s axis.  When removing every key from a multi-axis track or a
+ * deformer, inserts a key at the parameter default first so the remaining form matches the default pose.
+ *
+ * @param KeyformTrackRef track      The track to edit.
+ * @param Parameter       parameter  The parameter whose axis to remove from.
+ * @param List<Int>       keyIndices The keys' ordinals on that axis.
+ * @return PuppetModel The model with the keys removed, or this on a refusal.
+ */
+fun PuppetModel.withTrackKeysRemoved(track: KeyformTrackRef, parameter: Parameter, keyIndices: List<Int>): PuppetModel {
+	val keys = trackKeysOn(track, parameter) ?: return this
+	val removed = keyIndices.filter { keyIndex -> keyIndex in keys.indices }.distinct()
+
+	if (keys.size < 2 || removed.size < keys.size) {
+		return withTrackKeysRemovedInTurn(track, parameter, removed)
+	}
+
+	// Collapsing the axis leaves the last key's form, so keep the form at the default value.
+	val withDefault = trackFormsOf(track)?.withKeyBlendedAt(parameter.id, parameter.default) ?: this
+	val keysWithDefault = withDefault.trackKeysOn(track, parameter) ?: return this
+	val atDefault = nearestKeyIndex(keysWithDefault, parameter.default)
+
+	return withDefault.withTrackKeysRemovedInTurn(track, parameter, keysWithDefault.indices.filter { keyIndex -> keyIndex != atDefault })
+}
+
+/**
+ * Removes keys from [track] one by one from highest index to lowest so earlier removals do not renumber later indices.
+ *
+ * @param KeyformTrackRef track      The track to edit.
+ * @param Parameter       parameter  The parameter whose axis to remove from.
+ * @param List<Int>       keyIndices The distinct key ordinals on that axis.
+ * @return PuppetModel The model with the keys removed, or this on a refusal.
+ */
+private fun PuppetModel.withTrackKeysRemovedInTurn(track: KeyformTrackRef, parameter: Parameter, keyIndices: List<Int>): PuppetModel =
+	keyIndices.sortedDescending().fold(this) { current, keyIndex -> current.withTrackKeyRemoved(track, parameter, keyIndex) }
+
+/**
+ * Returns the key values along [parameter]'s axis for [track], or null if unkeyed on that parameter.
+ *
+ * @param KeyformTrackRef track     The track to read.
+ * @param Parameter       parameter The parameter whose axis to read.
+ * @return FloatArray? The sorted key values, or null.
+ */
+private fun PuppetModel.trackKeysOn(track: KeyformTrackRef, parameter: Parameter): FloatArray? = trackGridOf(this, track)?.let { grid -> grid.axes.getOrNull(grid.axisIndexOf(parameter.id))?.keys }
+
+/**
+ * Inserts a shape-preserving key at [value] on [parameterId], returning null if no key was added.
+ *
+ * @param ParameterId parameterId The parameter to insert on.
+ * @param Float       value       The parameter value for the new key.
+ * @return PuppetModel? The updated model, or null if a key already exists there, is too close to distinguish, or the track has no grid.
+ */
+private fun <TForm> TrackForms<TForm>.withKeyBlendedAt(parameterId: ParameterId, value: Float): PuppetModel? {
+	val inserted = grid?.withKeyInserted(parameterId, value, interpolator)
+
+	return if (inserted == null || inserted === grid) null else withGrid(inserted)
+}
 
 /**
  * The history-label channel for [track] - null for geometry, which has no channel to name.
@@ -538,21 +630,21 @@ private fun trackGridOf(puppet: PuppetModel, track: KeyformTrackRef): KeyformGri
 /**
  * Removes every key in [keys] as ONE undo step - the sheet's Delete over a multi-key selection.
  *
- * Applied in DESCENDING index order so each removal cannot renumber the keys the later ones still have to
- * find.
- *
- * @param List keys The (track, parameter, key ordinal) triples to remove.
+ * @param List    keys   The (track, parameter, key ordinal) triples to remove.
+ * @param Change? change What the step is recorded as, or null for a deletion.
  */
-fun EditorSession.removeTrackKeys(keys: List<Triple<KeyformTrackRef, Parameter, Int>>) {
+fun EditorSession.removeTrackKeys(keys: List<Triple<KeyformTrackRef, Parameter, Int>>, change: Change? = null) {
 	if (keys.isEmpty()) {
 		return
 	}
 
-	mutate(KeyformChange.DeleteKey(channelOf(keys.first().first))) { model ->
+	mutate(change ?: KeyformChange.DeleteKey(channelOf(keys.first().first))) { model ->
 		keys
-			.sortedByDescending { (_, _, keyIndex) -> keyIndex }
-			.fold(model) { current, (track, parameter, keyIndex) ->
-				current.withTrackKeyRemoved(track, parameter, keyIndex)
+			.groupBy { (track, parameter, _) -> track to parameter.id }
+			.values
+			.fold(model) { current, ofOneAxis ->
+				val (track, parameter, _) = ofOneAxis.first()
+				current.withTrackKeysRemoved(track, parameter, ofOneAxis.map { (_, _, keyIndex) -> keyIndex })
 			}
 	}
 }

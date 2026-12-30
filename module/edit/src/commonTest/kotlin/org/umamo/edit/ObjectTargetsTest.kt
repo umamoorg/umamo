@@ -12,6 +12,8 @@ import org.umamo.runtime.model.DeformerId
 import org.umamo.runtime.model.Drawable
 import org.umamo.runtime.model.DrawableId
 import org.umamo.runtime.model.DrawableMesh
+import org.umamo.runtime.model.Glue
+import org.umamo.runtime.model.GluePair
 import org.umamo.runtime.model.KeyformAxis
 import org.umamo.runtime.model.KeyformCell
 import org.umamo.runtime.model.KeyformGrid
@@ -33,11 +35,8 @@ import kotlin.test.assertSame
 import kotlin.test.assertTrue
 
 /**
- * Pins what an Object-mode transform and Shift+D act on once warps and bones are objects: a meshed drawable, a warp
- * with a rest lattice, and a bone the default pose draws transform, everything else is skipped, an item inside a
- * moving warp or under or weighted to a moving bone follows it rather than moving twice, a Scale takes an axis
- * lock whether or not it moves a bone, nothing is moved from under an unkeyed pose, and a duplicate copies warps
- * and bones too, its copies keeping the hierarchy among themselves.
+ * Verifies Object-mode transform target filtering, unkeyed-pose guards, axis constraints, and
+ * hierarchy-preserving duplication for drawables, warps, bones, and parts.
  */
 class ObjectTargetsTest {
 	private val parameter = ParameterId("P")
@@ -56,12 +55,12 @@ class ObjectTargetsTest {
 	private val bound = DrawableId("bound")
 
 	/**
-	 * A 1 x 1 warp keyed at -1 and 1 on one lattice, or with no grid when [keyed] is false.
+	 * Creates a 1 x 1 warp keyed at -1 and 1, or unkeyed when [keyed] is false.
 	 *
-	 * @param DeformerId  id     The warp.
-	 * @param DeformerId? parent Its parent.
-	 * @param Boolean     keyed  Whether it carries a lattice.
-	 * @return Deformer.Warp The warp.
+	 * @param DeformerId  id     Warp id.
+	 * @param DeformerId? parent Parent deformer id.
+	 * @param Boolean     keyed  Whether the warp has a lattice grid.
+	 * @return Deformer.Warp The created warp.
 	 */
 	private fun warp(id: DeformerId, parent: DeformerId?, keyed: Boolean = true): Deformer.Warp {
 		val points = floatArrayOf(0f, 0f, 40f, 0f, 0f, 40f, 40f, 40f)
@@ -70,11 +69,11 @@ class ObjectTargetsTest {
 	}
 
 	/**
-	 * A quad of art under [parent].
+	 * Creates a quad drawable under [parent].
 	 *
-	 * @param DrawableId  id     The drawable.
-	 * @param DeformerId? parent Its parent deformer.
-	 * @return Drawable The drawable.
+	 * @param DrawableId  id     Drawable id.
+	 * @param DeformerId? parent Parent deformer id.
+	 * @return Drawable The created drawable.
 	 */
 	private fun quad(id: DrawableId, parent: DeformerId?): Drawable =
 		Drawable(
@@ -88,12 +87,12 @@ class ObjectTargetsTest {
 		)
 
 	/**
-	 * A bone under [parent] keyed on two keys holding one pivot.
+	 * Creates a rotation deformer under [parent] with two keys sharing one pivot.
 	 *
-	 * @param DeformerId  id     The bone.
-	 * @param DeformerId? parent Its parent.
-	 * @param FloatArray  keys   Its two keys; the parameter's default is 0, so keys that do not bracket 0 hide it at rest.
-	 * @return Deformer.Rotation The bone.
+	 * @param DeformerId  id     Bone id.
+	 * @param DeformerId? parent Parent deformer id.
+	 * @param FloatArray  keys   Key positions; ranges excluding default 0 hide the bone at rest.
+	 * @return Deformer.Rotation The created bone.
 	 */
 	private fun bone(id: DeformerId, parent: DeformerId?, keys: FloatArray = floatArrayOf(-1f, 1f)): Deformer.Rotation =
 		Deformer.Rotation(
@@ -110,10 +109,10 @@ class ObjectTargetsTest {
 		)
 
 	/**
-	 * The rig: art at the root; a cage with art, a child warp, and a bone inside it; a warp with no lattice; a bone
-	 * with art, another bone, and a warp under it; and a bone the default pose hides.
+	 * Builds the test rig with root art, a warp cage, an unkeyed warp, a bone chain, and a bone
+	 * hidden at the default pose.
 	 *
-	 * @return PuppetModel The model.
+	 * @return PuppetModel The test model.
 	 */
 	private fun model(): PuppetModel =
 		PuppetModel(
@@ -136,22 +135,21 @@ class ObjectTargetsTest {
 		)
 
 	/**
-	 * A selection of [targets], the last active.
+	 * Returns a selection containing [targets], with the last item active.
 	 *
-	 * @param List<SelectionTarget> targets The targets.
-	 * @return Selection The selection.
+	 * @param List<SelectionTarget> targets Targets to select.
+	 * @return Selection The resulting selection.
 	 */
 	private fun selecting(vararg targets: SelectionTarget): Selection = Selection(targets.toSet(), targets.lastOrNull())
 
 	/**
-	 * What [kind] about [pivotMode] moves of [selection] on the rig; a Grab about the Median Point unless a case says
-	 * otherwise.
+	 * Computes eligible transform targets for [kind] around [pivotMode].
 	 *
-	 * @param Selection          selection The selection.
-	 * @param PuppetModel        model     The rig.
-	 * @param MeshOperatorKind   kind      The operator.
-	 * @param TransformPivotMode pivotMode The pivot mode.
-	 * @return TransformTargets? The targets, or null when nothing is transformable.
+	 * @param Selection          selection Current selection.
+	 * @param PuppetModel        model     Target model.
+	 * @param MeshOperatorKind   kind      Transform operator kind.
+	 * @param TransformPivotMode pivotMode Pivot mode.
+	 * @return TransformTargets? Eligible targets, or null if none are transformable.
 	 */
 	private fun targetsOf(
 		selection: Selection,
@@ -214,9 +212,9 @@ class ObjectTargetsTest {
 	}
 
 	/**
-	 * The rig with one more quad at the root, its first two vertices weighted to the tip bone.
+	 * Returns the test rig with an extra root quad weighted to the tip bone.
 	 *
-	 * @return PuppetModel The model.
+	 * @return PuppetModel The updated model.
 	 */
 	private fun modelWithSkinnedArt(): PuppetModel {
 		val rig = model()
@@ -332,11 +330,11 @@ class ObjectTargetsTest {
 	}
 
 	/**
-	 * Holds [pivot] on [boneId] as an unkeyed pose.
+	 * Commits [pivot] on [boneId] as an unkeyed pose override.
 	 *
-	 * @param EditorSession     session The session.
-	 * @param DeformerId        boneId  The bone to pose.
-	 * @param RotationPivotForm pivot   Its pivot.
+	 * @param EditorSession     session Target session.
+	 * @param DeformerId        boneId  Bone to pose.
+	 * @param RotationPivotForm pivot   Pivot override.
 	 */
 	private fun holdPose(session: EditorSession, boneId: DeformerId, pivot: RotationPivotForm = RotationPivotForm(0f, 0f, 90f, 1f)) {
 		session.commitPendingDeformerForms(DeformerChange.PoseBone(listOf(boneId), MeshOperatorKind.Rotate), DeformerFormOverrides(pivots = mapOf(boneId to pivot)))
@@ -399,6 +397,7 @@ class ObjectTargetsTest {
 		assertEquals(listOf(cage), change.deformerIds)
 		assertEquals("change.drawable.duplicate", DrawableChange.Duplicate(listOf(art)).labelKey)
 		assertEquals("change.object.duplicate", DrawableChange.Duplicate(listOf(art), listOf(cage)).labelKey)
+		assertEquals("change.object.duplicate", DrawableChange.Duplicate(listOf(art), partIds = listOf(part)).labelKey)
 	}
 
 	@Test
@@ -474,10 +473,7 @@ class ObjectTargetsTest {
 		assertSame(before, session.model.value, "undo removes the copy")
 	}
 
-	/**
-	 * Shift+D on the copy it just made takes the next number, for a bone and for a warp, in the id and in the name: the
-	 * copy the duplicate leaves selected is what the next Shift+D copies, so a name numbered whole would grow each time.
-	 */
+	/** Repeated duplication increments the numeric suffix in both id and name. */
 	@Test
 	fun aCopyOfACopiedDeformerCountsUp() {
 		for (sourceId in listOf(turn, cage)) {
@@ -524,6 +520,55 @@ class ObjectTargetsTest {
 		assertEquals(turn, model.drawables.single { drawable -> drawable.id == held }.parentDeformerId)
 	}
 
+	/** Deformers filed in a part are not duplicated with it, so copied drawables keep their original parents. */
+	@Test
+	fun aDuplicatedPartBringsItsContentsAndAGrabMovesThem() {
+		val session = EditorSession(model())
+		session.setSelection(selecting(SelectionTarget.Part(part)))
+		val before = session.model.value
+		val stepsBefore = session.historyView.value.steps.size
+
+		val copies = session.duplicateSelectedObjects()
+
+		val model = session.model.value
+		val partCopy = PartId("part_001")
+		val drawableCopies = listOf("art_001", "inner_001", "held_001").map(::DrawableId)
+		assertEquals(listOf(SelectionTarget.Part(partCopy)) + drawableCopies.map { id -> SelectionTarget.Drawable(id) }, copies)
+		assertEquals(listOf<OrgChild>(OrgChild.Part(part), OrgChild.Part(partCopy)), model.rootChildren, "beside its source")
+		assertEquals(drawableCopies.map { id -> OrgChild.Drawable(id) }, model.partById.getValue(partCopy).children)
+		assertEquals(before.partById.getValue(part), model.partById.getValue(part), "the source holds what it held")
+		assertEquals(before.deformers, model.deformers)
+		assertEquals(cage, model.drawables.single { drawable -> drawable.id == DrawableId("inner_001") }.parentDeformerId)
+		assertEquals(stepsBefore + 1, session.historyView.value.steps.size, "one undo step")
+		assertEquals("change.object.duplicate", session.historyView.value.steps.last().labelKey)
+
+		assertEquals(Selection(copies.toSet(), SelectionTarget.Part(partCopy)), session.selection.value)
+		assertEquals(drawableCopies, assertNotNull(targetsOf(session.selection.value, model)).drawableIds, "a Grab takes the copies alone")
+		session.beginObjectOperator(MeshOperatorKind.Grab, "viewport-1")
+		assertEquals(MeshOperatorKind.Grab, session.activeObjectOperator.value?.kind)
+		session.clearActiveOperator()
+
+		session.undo()
+		assertSame(before, session.model.value)
+	}
+
+	/** Repeatedly duplicating a selected part and child increments suffixes without nesting. */
+	@Test
+	fun aPartDuplicatedAgainCountsUpBesideTheLast() {
+		val session = EditorSession(model())
+		session.setSelection(selecting(SelectionTarget.Drawable(art), SelectionTarget.Part(part)))
+
+		repeat(3) { session.duplicateSelectedObjects() }
+
+		val model = session.model.value
+		assertEquals(listOf("part", "part_001", "part_002", "part_003").map { id -> OrgChild.Part(PartId(id)) }, model.rootChildren)
+		assertEquals(3 * 4, model.drawables.size)
+
+		for (number in 1..3) {
+			assertEquals(listOf("art_00$number", "inner_00$number", "held_00$number").map { id -> OrgChild.Drawable(DrawableId(id)) }, model.partById.getValue(PartId("part_00$number")).children)
+		}
+	}
+
 	@Test
 	fun aBoneCopiedWithTheWarpItSitsInGoesInsideTheWarpsCopy() {
 		val session = EditorSession(model())
@@ -532,5 +577,57 @@ class ObjectTargetsTest {
 		session.duplicateSelectedObjects()
 
 		assertEquals(DeformerId("cage_001"), session.model.value.deformers.single { deformer -> deformer.id == DeformerId("caged_001") }.parent)
+	}
+
+	/**
+	 * Returns the test rig with root art masked by inner art and glued to held art.
+	 *
+	 * @return PuppetModel The updated model.
+	 */
+	private fun modelWithMaskAndGlue(): PuppetModel {
+		val rig = model()
+
+		return rig.copy(
+			drawables = rig.drawables.map { drawable -> if (drawable.id == art) drawable.copy(maskedBy = listOf(inner)) else drawable },
+			glues = listOf(Glue(art, held, listOf(GluePair(0, 1, 0.5f, 0.5f)))),
+		)
+	}
+
+	/**
+	 * Duplicates [ids] in the masked-and-glued rig.
+	 *
+	 * @param List<DrawableId> ids Drawables to select and duplicate.
+	 * @return PuppetModel The model after duplication.
+	 */
+	private fun duplicating(ids: List<DrawableId>): PuppetModel {
+		val session = EditorSession(modelWithMaskAndGlue())
+		session.setSelection(selecting(*ids.map { id -> SelectionTarget.Drawable(id) }.toTypedArray()))
+		assertEquals(ids.size, session.duplicateSelectedObjects().size, "precondition: every selected drawable was copied")
+
+		return session.model.value
+	}
+
+	@Test
+	fun aDuplicateIsClippedByTheMasksCopyOnlyWhenTheMaskWasCopiedToo() {
+		val artCopy = DrawableId("art_001")
+		val masksOf = { model: PuppetModel, id: DrawableId -> model.drawables.single { drawable -> drawable.id == id }.maskedBy }
+
+		val together = duplicating(listOf(art, inner))
+		assertEquals(listOf(DrawableId("inner_001")), masksOf(together, artCopy), "copied with its mask, the copy is clipped by the mask's copy")
+		assertEquals(listOf(inner), masksOf(together, art), "and the original by the original")
+
+		assertEquals(listOf(inner), masksOf(duplicating(listOf(art)), artCopy), "copied without its mask, the copy is clipped by the original mask")
+		assertEquals(listOf(inner), masksOf(duplicating(listOf(inner)), art), "a copy of the mask alone clips nothing")
+	}
+
+	@Test
+	fun aDuplicateIsGluedOnlyToAMeshCopiedWithIt() {
+		val together = duplicating(listOf(art, held))
+		assertEquals(listOf(art to held, DrawableId("art_001") to DrawableId("held_001")), together.glues.map { glue -> glue.meshA to glue.meshB }, "the copies are glued to each other")
+		assertEquals(together.glues.first().pairs, together.glues.last().pairs, "at the same vertices")
+
+		for (alone in listOf(art, held)) {
+			assertEquals(listOf(art to held), duplicating(listOf(alone)).glues.map { glue -> glue.meshA to glue.meshB }, "a copy of $alone alone is glued to nothing")
+		}
 	}
 }

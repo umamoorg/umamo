@@ -10,30 +10,32 @@ import org.umamo.interop.cmo3.editableMeshOf
 import org.umamo.interop.cmo3.uuidOf
 import org.umamo.runtime.model.Drawable
 import org.umamo.runtime.model.DrawableId
+import org.umamo.runtime.model.DrawableMesh
 import org.umamo.runtime.model.Glue
+import org.umamo.runtime.model.looseEdgesOf
 import org.umamo.runtime.model.storedToArtAffineForTile
 
 /*
- * The mesh-topology half of the CMO3 export reconcile.  A drawable whose triangulation changed gets a
- * new GEditableMesh2 identity surface (point mirror, fresh vertex uids, the triangle edge set), which
- * the rest of the document hangs off, and its glues are re-bound to the new vertex ids.  A mesh of a
- * skinning chain takes its vertex uids from its chain's table instead, so the chain's meshes still share them,
- * and the texture coordinates its chain already stores for a vertex, so its copies of a vertex still agree.
+ * Mesh-topology lowering for CMO3 export reconcile.  Rebuilds GEditableMesh2 identity data (point
+ * mirror, vertex uids, edges) when triangulation changes and rebinds glues to the new uid tables.
+ * Skinning-chain meshes draw uids and stored UVs from their chain tables; deform paths are updated
+ * or released when vertex topology changes.
  *
- * The drawables pass runs on one instance from start to end: it names the drawables it is about to
- * rewrite, rewrites them, then settles, so a glue between two rewritten drawables is bound once both
- * carry their new tables.
+ * One instance spans the drawables pass: expected rewrites are registered up front so glues between
+ * two rewritten drawables rebind once both carry their new tables.
  */
 internal class Cmo3MeshTopologyLowering(
 	context: Cmo3ExportContext,
 	private val index: Cmo3GraphIndex,
 	private val notices: Cmo3ExportNotices,
+	private val deformPaths: Cmo3DeformPathLowering,
 ) {
 	private val editor = context.editor
 	private val edited = context.edited
 	private val textureFrames = context.textureFrames
 	private val chainVertexIds = context.chainVertexIds
 	private val chainStoredUvs = context.chainStoredUvs
+	private val skinnedNameByMesh = context.skinnedNameByMesh
 
 	/** Drawables whose topology pass this export has still to run; see [expectTopologyRewrites]. */
 	private val pendingTopology = HashSet<DrawableId>()
@@ -55,11 +57,7 @@ internal class Cmo3MeshTopologyLowering(
 	}
 
 	/**
-	 * Re-binds every glue still left to a partner whose topology pass never ran, against the tables the
-	 * graph holds now - the binding it would have had without the wait, notice included.
-	 *
-	 * Before that, a chain's mesh whose vertex ids change and whose own topology pass never ran is given its new ids,
-	 * and its glues are bound to them: nothing else of it changed, and the ids alone tie it to its chain.
+	 * Rebinds deferred glues and applies pending vertex-id updates for renumbered chain meshes.
 	 */
 	fun settleTopologyRewrites() {
 		pendingTopology.clear()
@@ -67,13 +65,14 @@ internal class Cmo3MeshTopologyLowering(
 
 		for (drawableId in chainVertexIds.renumbered) {
 			val table = chainVertexIds.tableOf(drawableId)
-			val editableMesh = index.drawableByIdStr[drawableId.raw]?.let(::editableMeshOf)
+			val source = index.drawableByIdStr[drawableId.raw]
+			val editableMesh = source?.let(::editableMeshOf)
 
 			if (drawableId in rewritten || table == null || editableMesh == null) {
 				continue
 			}
 
-			writeVertexIds(editableMesh, table.uids, table.nextUid)
+			writeVertexIds(source, editableMesh, table.uids, table.nextUid)
 			renumbered.add(drawableId)
 		}
 
@@ -87,14 +86,16 @@ internal class Cmo3MeshTopologyLowering(
 	}
 
 	/**
-	 * Writes an editable mesh's vertex ids.
+	 * Writes an editable mesh's vertex ids and updates any deform paths referencing them.
 	 *
-	 * @param GEditableMesh2 editableMesh The editable mesh.
-	 * @param IntArray       uids         The id of each vertex.
-	 * @param Int            nextUid      The id counter.
+	 * @param CArtMeshSource source       Drawable graph source.
+	 * @param GEditableMesh2 editableMesh Editable mesh.
+	 * @param IntArray       uids         Vertex uid table.
+	 * @param Int            nextUid      Next uid counter value.
 	 */
-	private fun writeVertexIds(editableMesh: GEditableMesh2, uids: IntArray, nextUid: Int) {
+	private fun writeVertexIds(source: CArtMeshSource, editableMesh: GEditableMesh2, uids: IntArray, nextUid: Int) {
 		// CMO3: GEditableMesh2 fields pointUid and nextPointUid.
+		(editableMesh.pointUid as? IntArray)?.let { storedUids -> deformPaths.renumber(source, storedUids, uids) }
 		editableMesh.pointUid = uids.copyOf()
 		editor.ensureChildSlot(editableMesh, "GEditableMesh2", "pointUid", "meshGuid")
 		editableMesh.nextPointUid = nextUid
@@ -102,13 +103,11 @@ internal class Cmo3MeshTopologyLowering(
 	}
 
 	/**
-	 * Rewrites a drawable's topology surface: indices, canvas positions, UVs, and the full
-	 * GEditableMesh2 rebuild (point mirror, freshly minted vertex uids, the unique triangle-edge
-	 * set), then re-binds every glue touching the drawable to the new uid table; a glue whose partner's
-	 * own topology pass is still to come is left to that pass, which re-binds it against both new tables.
+	 * Rewrites a drawable's topology arrays and GEditableMesh2 surface, then rebinds touching glues
+	 * (deferring any glue whose partner's topology pass is still pending).
 	 *
-	 * @param CArtMeshSource source         The drawable's graph source.
-	 * @param Drawable       editedDrawable The edited drawable.
+	 * @param CArtMeshSource source         Drawable graph source.
+	 * @param Drawable       editedDrawable Edited drawable.
 	 * @return Boolean True on success.
 	 */
 	fun lowerMeshTopology(source: CArtMeshSource, editedDrawable: Drawable): Boolean {
@@ -123,11 +122,11 @@ internal class Cmo3MeshTopologyLowering(
 			return false
 		}
 
-		// CMO3: CArtMeshSource fields indices / positions / uvs.  The positions are CANVAS-frame
-		// in every official file, and mesh.positions is the canvas editable mesh by the runtime's
-		// contract (a MOC3 import derives it through :render's restMeshesToCanvasSpace at load); the
-		// editor's atlas and mesh-edit views read this field as canvas geometry.  The forms are the
-		// keyform lowering's, rebuilt from mesh.localPositions.
+		if (!deformPaths.stillFit(source, mesh)) {
+			deformPaths.release(source, skinnedNameByMesh[editedDrawable.id] ?: editedDrawable.name)
+		}
+
+		// CMO3: CArtMeshSource fields indices / positions / uvs (canvas-frame positions; keyform forms use localPositions).
 		source.indices = mesh.indices.copyOf()
 		editor.ensureChildSlot(source, "CArtMeshSource", "indices", "keyforms")
 		source.positions = mesh.positions.copyOf()
@@ -143,16 +142,16 @@ internal class Cmo3MeshTopologyLowering(
 			val chainTable = chainVertexIds.tableOf(editedDrawable.id)?.takeIf { table -> table.uids.size == vertexCount }
 			// CMO3: GEditableMesh2 - point mirrors the positions as its own array; pointUid gets a
 			// freshly minted 0..n-1 table (glues re-bind below, so re-minting is safe); edge is the
-			// unique undirected triangle-edge set; the Delaunay flag drops (the triangulation is
-			// authored by the indices now).
+			// triangles' unique undirected sides and then the loose edges; the Delaunay flag drops (the
+			// triangulation is authored by the indices now).
 			editableMesh.point = mesh.positions.copyOf()
 			editor.ensureChildSlot(editableMesh, "GEditableMesh2", "point", "pointPriority")
-			writeVertexIds(editableMesh, chainTable?.uids ?: IntArray(vertexCount) { vertexOrdinal -> vertexOrdinal }, chainTable?.nextUid ?: vertexCount)
+			writeVertexIds(source, editableMesh, chainTable?.uids ?: IntArray(vertexCount) { vertexOrdinal -> vertexOrdinal }, chainTable?.nextUid ?: vertexCount)
 			editableMesh.useDelaunayTriangulation = false
 			editor.ensurePresentAttr(editableMesh, "GEditableMesh2", "useDelaunayTriangulation")
 
 			if (vertexCount <= Short.MAX_VALUE.toInt()) {
-				editableMesh.edge = triangleEdges(mesh.indices)
+				editableMesh.edge = editableEdges(mesh)
 				editor.ensureChildSlot(editableMesh, "GEditableMesh2", "edge", "edgePriority")
 			} else {
 				notices.unsupported(
@@ -176,15 +175,12 @@ internal class Cmo3MeshTopologyLowering(
 				continue
 			}
 
-			// A partner whose uid table is still missing is a fresh shell whose own topology pass is
-			// later in this same export - ITS re-bind loop covers this glue with both tables minted,
-			// so a premature attempt here would only raise a spurious notice.
+			// A partner with no uid table yet is a fresh shell rewritten later in this pass.
 			if (uidTableOf(glue.meshA) == null || uidTableOf(glue.meshB) == null) {
 				continue
 			}
 
-			// A partner whose topology pass is still to come holds its OLD uid table until then, and
-			// its own pass re-binds this glue against both new tables.
+			// Defer until the partner's pass writes its new uid table.
 			if (glue.meshA in pendingTopology || glue.meshB in pendingTopology) {
 				deferredGlues.add(glue)
 
@@ -270,36 +266,20 @@ internal class Cmo3MeshTopologyLowering(
 		index.drawableByIdStr[drawableId.raw]?.let { source -> editableMeshOf(source)?.pointUid as? IntArray }
 
 	/**
-	 * The unique undirected triangle edges as the editable mesh's short-indexed pair list.
+	 * A mesh's edges as the editable mesh lists them: each side of a triangle once, then the loose edges.
 	 *
-	 * @param IntArray indices The triangle list, three vertex indices per triangle.
-	 * @return ShortArray The edges, two vertex indices per edge.
+	 * CMO3: GEditableMesh2 field edge.
+	 *
+	 * @param DrawableMesh mesh The mesh.
+	 * @return ShortArray Two vertex indices per edge, the lower first.
 	 */
-	private fun triangleEdges(indices: IntArray): ShortArray {
-		val seen = LinkedHashSet<Int>()
-		var triangleStart = 0
+	private fun editableEdges(mesh: DrawableMesh): ShortArray {
+		val indices = mesh.indices
+		val sides = IntArray(indices.size * 2) { end -> (end / 2).let { corner -> if (end % 2 == 0) indices[corner] else indices[corner / 3 * 3 + (corner + 1) % 3] } }
+		// Passing empty triangles keeps every distinct edge.
+		val edges = looseEdgesOf(sides + mesh.looseEdges, IntArray(0), mesh.vertexCount)
 
-		while (triangleStart + 2 < indices.size) {
-			for (cornerIndex in 0 until 3) {
-				val endpointA = indices[triangleStart + cornerIndex]
-				val endpointB = indices[triangleStart + (cornerIndex + 1) % 3]
-				val low = minOf(endpointA, endpointB)
-				val high = maxOf(endpointA, endpointB)
-				seen.add(low shl 16 or high)
-			}
-
-			triangleStart += 3
-		}
-
-		val edges = ShortArray(seen.size * 2)
-		var writeIndex = 0
-
-		for (packed in seen) {
-			edges[writeIndex++] = (packed shr 16).toShort()
-			edges[writeIndex++] = (packed and 0xFFFF).toShort()
-		}
-
-		return edges
+		return ShortArray(edges.size) { end -> edges[end].toShort() }
 	}
 
 	/**
@@ -307,7 +287,7 @@ internal class Cmo3MeshTopologyLowering(
 	 * array filled with [freshDefault] when none was stored.
 	 *
 	 * CMO3: GEditableMesh2 fields pointPriority / edgePriority - byte arrays on every corpus
-	 * mesh, never null (the editor NPEs on a null); points carry 10, triangle edges 30.
+	 * mesh, never null (the editor NPEs on a null); points carry 10, drawn edges 30, loose ones included.
 	 *
 	 * @param Any? existing     The stored priority array, or null.
 	 * @param Int  count        The entry count the new array needs.

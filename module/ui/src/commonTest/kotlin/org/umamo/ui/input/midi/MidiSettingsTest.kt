@@ -24,7 +24,7 @@ class MidiSettingsTest {
 		fileSystem.createDirectories("/config".toPath())
 
 		return Settings.load(
-			OkioAppStorage(fileSystem, "/config".toPath(), "/data".toPath()),
+			OkioAppStorage(fileSystem, "/config".toPath(), "/data".toPath(), "/cache".toPath()),
 			"""{"input":{"midi":{"enabled":false,"disabledPorts":[],"encodings":{},"encoderStepPercent":1.0}}}""",
 		)
 	}

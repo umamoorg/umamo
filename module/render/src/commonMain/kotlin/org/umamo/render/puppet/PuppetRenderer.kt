@@ -263,7 +263,7 @@ class PuppetRenderer(
 	fun initGl() {
 		pipelines.create()
 		art.uploadAtlasPages()
-		residency.uploadAll(model, currentModel.parameters, art::atlasTextureAtUpload)
+		residency.uploadAll(model, currentModel.parameters, art::atlasTextureOf)
 	}
 
 	/**
@@ -527,7 +527,7 @@ class PuppetRenderer(
 	 */
 	fun updateModel(newModel: PuppetModel): ModelUpdateKind {
 		val positionsOnly = lastPoseInputs != null && newModel.differsOnlyInMeshPositions(currentModel)
-		residency.reconcile(currentModel, newModel, art::atlasTextureAtUpload)
+		residency.reconcile(currentModel, newModel, art::atlasTextureOf)
 		// The residents may have been rebuilt and their positions have moved, so the overlay re-pairs (it
 		// uploads nothing when nothing of its own changed) and re-captures on the next frame.
 		overlayResidency.residencyChanged = true

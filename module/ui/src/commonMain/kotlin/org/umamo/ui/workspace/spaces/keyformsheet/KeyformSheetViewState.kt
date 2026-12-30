@@ -26,14 +26,17 @@ import org.umamo.ui.workspace.editorstate.stringListOf
 internal const val KEYFORM_SHEET_VIEW_STATE_KEY = "keyformSheet"
 
 /**
- * The keyform sheet's per-area view state: the label column's width, which groups are open, the zoom window.
+ * One lane of the sheet.  The row alone does not say which: a track keyed on two targeted parameters has a lane in both of
+ * their sections.
  *
- * On the AreaScope rather than the session because these are how one area is LOOKING at the rig, not what
- * the rig is - two sheets side by side may reasonably be folded differently, and none of it belongs in undo.
- *
- * The selected keys are the exception: undo restores session state, so a selection that undo is meant to
- * bring back has to be session state, and that outranks letting two sheets disagree about what is selected.
- * They are EditorSession.keySelection, alongside the object, mesh, and parameter selections.
+ * @property ParameterId parameterId The parameter of the section it is in.
+ * @property String      rowKey      The key of its row there.
+ */
+internal data class SheetLane(val parameterId: ParameterId, val rowKey: String)
+
+/**
+ * Per-area view state for a keyform sheet (column width, fold state, filters, and zoom window).
+ * Key selection lives on [org.umamo.edit.EditorSession.keySelection] so undo can restore it.
  */
 internal class KeyformSheetViewState : PersistentSpaceState {
 	/** The label column's width, dragged on the separator. */
@@ -43,29 +46,17 @@ internal class KeyformSheetViewState : PersistentSpaceState {
 	var expandedKeys: Set<String> by mutableStateOf(emptySet())
 
 	/**
-	 * Whether [expandedKeys] has been seeded yet.
-	 *
-	 * A fresh sheet opens with every group expanded (an all-collapsed sheet looks identical to one with
-	 * nothing keyed), but "collapse everything" has to stay reachable - so the seed happens ONCE rather
-	 * than whenever the set is empty.
+	 * Whether [expandedKeys] has been initialized once with all groups open.
 	 */
 	var seeded: Boolean = false
 
 	/**
-	 * The parameter sections folded away.
-	 *
-	 * COLLAPSED rather than expanded, so a section that appears later (targeting a second parameter) opens
-	 * rather than arriving invisible.  Sections matter for a linked pad, where one parameter's tracks can
-	 * bury the other's.
+	 * Collapsed parameter section ids.  Stored as collapsed so newly targeted parameters open by default.
 	 */
 	var collapsedParameters: Set<ParameterId> by mutableStateOf(emptySet())
 
 	/**
-	 * The visible slice of every section's domain.
-	 *
-	 * ONE window for the whole area, normalized, so zooming works like a timeline's: every track and both
-	 * of a linked pad's sections move together.  Per-track zoom would make comparing two rows - the reason
-	 * the sheet exists - impossible.
+	 * Normalized visible domain slice shared across all sections in this sheet.
 	 */
 	var window: TrackWindow by mutableStateOf(TrackWindow.Full)
 
@@ -73,27 +64,19 @@ internal class KeyformSheetViewState : PersistentSpaceState {
 	var boxSelectArmed: Boolean by mutableStateOf(false)
 
 	/**
-	 * The in-flight group drag, as a signed fraction of each dragged key's parameter range, or NULL when
-	 * no group drag is in flight.
-	 *
-	 * Null rather than 0f for "none", because 0f is a real state: a group whose most constrained member is
-	 * already at its parameter's end clamps the whole drag to a standstill, and the mark under the hand
-	 * has to stop with the rest rather than run on to the pointer and snap back on release.
-	 *
-	 * Held on the SHEET rather than in the lane that owns the gesture because the selection it previews
-	 * spans rows and sections, and a lane knows only its own marks.  Already clamped to the group's most
-	 * constrained member (`limitedDragFraction`), so what is drawn is what the release will commit.
+	 * In-flight clamped group drag fraction, or null when idle.
+	 * Null is distinct from `0f`, which indicates a drag clamped at the parameter boundary.
 	 */
 	var dragPreviewFraction: Float? by mutableStateOf(null)
 
+	/** Whether the pointer is held down on the sheet (read non-reactively by commands). */
+	var pointerHeld: Boolean = false
+
 	/**
-	 * Where each lane sits, in WINDOW coordinates, so a marquee drawn over the whole scrolling sheet can
-	 * say which rows it crossed without either side knowing the other's scroll offset.
-	 *
-	 * A plain map rather than snapshot state: it is written during layout and only ever read when a
-	 * marquee is released, so observing it would recompose the sheet on every scroll for nothing.
+	 * Last reported window-coordinate bounds per lane for marquee hit-testing.
+	 * Plain map so layout updates do not trigger recomposition.
 	 */
-	val laneBounds: MutableMap<String, Rect> = mutableMapOf()
+	val laneBounds: MutableMap<SheetLane, Rect> = mutableMapOf()
 
 	/** Whether GEOMETRY tracks are listed. */
 	var showGeometry: Boolean by mutableStateOf(true)
@@ -108,8 +91,8 @@ internal class KeyformSheetViewState : PersistentSpaceState {
 	val isUnfiltered: Boolean get() = showGeometry && showChannels && showBlendShapes
 
 	/**
-	 * The keyform sheet's member of its area block.  The marquee arm, the drag preview, and the lane bounds are a
-	 * gesture in flight and layout bookkeeping, so they are not written.
+	 * The keyform sheet's member of its area block.  The marquee arm, the drag preview, the held pointer, and
+	 * the lane bounds are a gesture in flight and layout bookkeeping, so they are not written.
 	 *
 	 * @return JsonObject The member, every known key named.
 	 */

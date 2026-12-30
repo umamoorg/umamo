@@ -37,14 +37,10 @@ import kotlin.test.assertSame
 import kotlin.test.assertTrue
 
 /**
- * Pins the groups the command tables place their commands in: every command sits in a table, every table, family,
- * and section has members, and a family's own commands come from one table function, in its order.
- *
- * A menu, a pie, or a header control lists a family straight from the registry, so a command its table forgot to
- * tag, or a table that returns a bare list, is a row that silently never appears.
+ * Verifies command table membership, family/section completeness, and single-table ownership per group.
  */
 class CommandGroupTableTest {
-	/** A registry holding every command table, as the shell, the settings-backed shell, and the app register them. */
+	/** Registry populated with every command table. */
 	private fun registryOverEveryTable(): CommandRegistry = CommandRegistry().also { registry -> everyCommandTable().forEach { command -> registry.register(command) } }
 
 	@Test
@@ -71,10 +67,7 @@ class CommandGroupTableTest {
 		}
 	}
 
-	/**
-	 * A family with sections is its sections' members and nothing else, section by section in the order they are
-	 * declared - a command naming the family itself would sit in the pie's ring and in no block of the menu.
-	 */
+	/** Sectioned families contain only their declared sections' members in declaration order. */
 	@Test
 	fun aSectionedFamilyIsExactlyItsSections() {
 		val registry = registryOverEveryTable()
@@ -83,7 +76,7 @@ class CommandGroupTableTest {
 				CommandFamily.File to listOf(CommandSection.FileDocument, CommandSection.FileSession),
 				CommandFamily.FileImport to listOf(CommandSection.ImportArtwork, CommandSection.ImportPuppet),
 				CommandFamily.FileExport to listOf(CommandSection.ExportPuppet, CommandSection.ExportImage),
-				CommandFamily.Edit to listOf(CommandSection.EditHistory, CommandSection.EditSettings),
+				CommandFamily.Edit to listOf(CommandSection.EditHistory, CommandSection.EditClipboard, CommandSection.EditSettings),
 				CommandFamily.Select to listOf(CommandSection.SelectEverything, CommandSection.SelectByKind),
 				CommandFamily.Workspace to
 					listOf(CommandSection.WorkspaceSwitch, CommandSection.WorkspaceManage, CommandSection.WorkspaceTab, CommandSection.WorkspaceFiles),
@@ -109,11 +102,7 @@ class CommandGroupTableTest {
 		}
 	}
 
-	/**
-	 * A family's own commands, or one section's, come whole from one table function.  Registration order holds only
-	 * inside one: two functions feeding one block would list it in whichever order they happened to register, and
-	 * again differently after a document swap.  A block that draws from two is two sections.
-	 */
+	/** Each family or section comes from at most one table function so registration order stays deterministic. */
 	@Test
 	fun eachFamilysOwnCommandsComeFromOneTableFunction() {
 		val functions = everyCommandTableFunction()
@@ -126,10 +115,7 @@ class CommandGroupTableTest {
 		}
 	}
 
-	/**
-	 * The sections that join the block before them, with no rule: each is the second table function feeding one
-	 * block, which is the only reason a block is cut into sections a menu does not show.
-	 */
+	/** Unruled sections merge visually into the preceding menu block. */
 	@Test
 	fun theSectionsThatJoinTheBlockBeforeThemAreExactlyThese() {
 		assertEquals(
@@ -138,7 +124,7 @@ class CommandGroupTableTest {
 		)
 	}
 
-	/** The families that sit inside another are its submenus, and each sits in the block it is shown in. */
+	/** Submenu families sit inside their declared parent sections. */
 	@Test
 	fun theSubmenusSitInTheirBlocks() {
 		assertEquals(
@@ -152,7 +138,7 @@ class CommandGroupTableTest {
 		)
 	}
 
-	/** The Select menu: the selection as a whole, then a block holding the two by-kind submenus. */
+	/** The Select family combines its whole-selection rows with the two by-kind submenus. */
 	@Test
 	fun theSelectFamilyHoldsItsRowsAndItsByKindSubmenus() {
 		val registry = registryOverEveryTable()
@@ -172,7 +158,7 @@ class CommandGroupTableTest {
 		)
 	}
 
-	/** Each command is in exactly one table, so the tables together are the whole registry and nothing more. */
+	/** Tables partition the registry with no duplicates or omissions. */
 	@Test
 	fun theTablesPartitionTheRegistry() {
 		val registry = registryOverEveryTable()
@@ -182,7 +168,7 @@ class CommandGroupTableTest {
 		assertEquals(registry.all().map { command -> command.id }.toSet(), byTable.map { command -> command.id }.toSet())
 	}
 
-	/** A table's group is what its function registers, in that order - with no need to call the function to learn it. */
+	/** A table group matches the registration order of its table function. */
 	@Test
 	fun aTablesGroupListsWhatItsFunctionRegisters() {
 		val registry = registryOverEveryTable()
@@ -213,10 +199,7 @@ class CommandGroupTableTest {
 		assertTrue(selectAll.all { command -> command.title != command.rowLabel }, "the palette title still names what the command does")
 	}
 
-	/**
-	 * The two pairs a context menu lists inline.  The mirrors go by their axis, which the UV editor's menu shows; the
-	 * key pair goes by its titles, since a keyable row's menu has no heading over it to say what is keyed.
-	 */
+	/** Mirror commands use short axis labels; key commands reuse their titles. */
 	@Test
 	fun theMirrorAndKeyPairsListTheirTwoCommandsUnderTheLabelsTheirMenusShow() {
 		val registry = registryOverEveryTable()
@@ -230,7 +213,7 @@ class CommandGroupTableTest {
 		assertEquals(keys.map { command -> command.title }, keys.map { command -> command.rowLabel })
 	}
 
-	/** A family's members are in their table too, which is a separate fact from the family: neither implies the other. */
+	/** Family membership is independent of table membership; family members remain in their table. */
 	@Test
 	fun aFamilysMembersAreStillInTheirTable() {
 		val registry = registryOverEveryTable()
@@ -258,10 +241,7 @@ class CommandGroupTableTest {
 		assertSame(bare.handler, table[1].handler, "placing a command changes nothing else about it")
 	}
 
-	/**
-	 * A family whose members are the choices of one setting has exactly one of them in effect, and it is the one
-	 * the session holds - which is what a control listing the family lights, and whose glyph its chip wears.
-	 */
+	/** Choice families report exactly one active command reflecting the session's current setting. */
 	@Test
 	fun aChoiceFamilyHasTheSessionsChoiceInEffect() {
 		val session = commandFixtureSession(EditorMode.Edit)
@@ -282,11 +262,7 @@ class CommandGroupTableTest {
 		assertEquals(listOf("mesh.proportional.falloff.sharp"), inEffect(CommandFamily.ProportionalFalloff))
 	}
 
-	/**
-	 * With no document open the pivot and the mode still read as the ones a session starts on, so their header chips
-	 * show the same face before the first file opens; the select modes and the curves belong to controls that are not
-	 * shown then, and report nothing.
-	 */
+	/** Without an open document, pivot and mode report initial defaults; select mode and falloff report none. */
 	@Test
 	fun withNoDocumentThePivotAndTheModeReadAsASessionsFirst() {
 		val registry = registryOverEveryTable()
@@ -298,11 +274,7 @@ class CommandGroupTableTest {
 		assertEquals(emptyList(), inEffect(CommandFamily.ProportionalFalloff))
 	}
 
-	/**
-	 * The keybindings list offers every titled command a bind can run: an untitled one has nothing to be listed
-	 * under, and one that needs an argument could never fire from a chord, which runs it with none, unless a knob or
-	 * slider drives it and supplies the argument itself.
-	 */
+	/** Keybindings list includes titled commands callable from a chord or value input. */
 	@Test
 	fun theKeybindingsListHoldsTheTitledCommandsABindCanRun() {
 		val commands = everyCommandTable()
@@ -319,10 +291,7 @@ class CommandGroupTableTest {
 		}
 	}
 
-	/**
-	 * Every command a built-in preset binds is on the keybindings page, so a rigger can see and change every chord a
-	 * preset ships.  A command the shell's key ladder runs itself (a drag's cancel) is bound by no preset.
-	 */
+	/** Every command bound by a built-in preset appears on the keybindings page. */
 	@Test
 	fun theKeybindingsListHoldsEveryCommandAPresetBinds() {
 		val listed = bindableCommands(everyCommandTable()).map { command -> command.id }.toSet()
@@ -337,10 +306,7 @@ class CommandGroupTableTest {
 		assertFalse("area.dragCancel" in listed, "the ladder runs it on Escape")
 	}
 
-	/**
-	 * Every command the keybindings page lists sits under a named category, and every named category lists something:
-	 * Other holds only commands built outside every table.  A command whose category is not its table's names its own.
-	 */
+	/** Every listed command maps to a named category, and every named category is non-empty. */
 	@Test
 	fun theKeybindingsListFilesEveryCommandUnderANamedCategory() {
 		val listed = bindableCommands(everyCommandTable())
@@ -363,7 +329,7 @@ class CommandGroupTableTest {
 		assertEquals(KeymapCategory.File, categoryById["file.save"])
 	}
 
-	/** A button or a chip shows a member by its glyph, so a member of these families with none drawn would have no face. */
+	/** Button-rendered families provide an icon for every member. */
 	@Test
 	fun theFamiliesShownAsButtonsHaveAGlyphPerMember() {
 		val registry = registryOverEveryTable()
@@ -373,7 +339,7 @@ class CommandGroupTableTest {
 		}
 	}
 
-	/** The commands a single button stands for each have a glyph for it to wear, which the palette shows too. */
+	/** Single-button commands provide an icon. */
 	@Test
 	fun theCommandsAButtonStandsForHaveAGlyph() {
 		val byId = everyCommandTable().associateBy { command -> command.id }
@@ -382,10 +348,7 @@ class CommandGroupTableTest {
 		assertEquals(emptyList(), buttons.filter { commandId -> byId.getValue(commandId).icon == null })
 	}
 
-	/**
-	 * The toolbar's tools, in its order: the select tools, then the transforms.  Each is lit exactly while it is
-	 * armed or in flight, which the session says and the toolbar only shows.
-	 */
+	/** Viewport toolbar tools highlight while armed or active. */
 	@Test
 	fun theToolbarsToolsAreLitWhileArmedOrInFlight() {
 		val session = commandFixtureSession(EditorMode.Object)
@@ -412,7 +375,7 @@ class CommandGroupTableTest {
 		assertEquals(emptyList(), lit())
 	}
 
-	/** Proportional editing's toggle is on exactly while the tool is, which is what lights its header chip. */
+	/** The proportional editing toggle reflects live session state. */
 	@Test
 	fun theProportionalToggleIsOnWhileTheToolIs() {
 		val session = commandFixtureSession(EditorMode.Edit)
@@ -429,7 +392,7 @@ class CommandGroupTableTest {
 		assertFalse(everyCommandTable().first { command -> command.id == "mesh.proportional.toggle" }.isOn(), "and off with no document")
 	}
 
-	/** The falloff family holds a member per curve, in the curves' order, each under the curve's short name. */
+	/** Falloff family entries match [ProportionalFalloff.entries] order and short labels. */
 	@Test
 	fun theFalloffFamilyListsEveryCurveUnderItsShortName() {
 		val curves = registryOverEveryTable().inGroup(CommandFamily.ProportionalFalloff)

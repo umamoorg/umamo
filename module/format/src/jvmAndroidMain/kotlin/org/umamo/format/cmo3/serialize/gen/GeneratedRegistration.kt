@@ -153,7 +153,6 @@ internal fun registerGeneratedSubsystem(registry: SerializerRegistry) {
 	registry.register(MagFilter::class)
 	registry.register(MappingItem::class)
 	registry.register(MeshGenerateSetting::class)
-	registry.register(MeshPointRefEx::class)
 	registry.register(MinFilter::class)
 	registry.register(ModelImageEntry::class)
 	registry.register(ModelImageFilterEnv::class)

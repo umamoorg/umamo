@@ -34,11 +34,9 @@ import kotlin.test.assertSame
 import kotlin.test.assertTrue
 
 /**
- * Pins what the bridge makes of a layered document: which layers become drawables and which are
- * skipped with a note, the birth quad's geometry in both frames, the clipping and blend mappings, the
- * folder-to-part tree with its order and its composites, the tiles and their source bindings, the
- * source inventory, and the seeded parameters.  Synthetic art throughout - the corpus twin is
- * SourceArtImportCorpusTest.
+ * Tests [SourceArtImport] on synthetic layered documents: layer filtering and notices, birth-quad
+ * geometry, clipping and blend mapping, folder-to-part trees and composites, tiles, source inventory,
+ * and seeded parameters.  Corpus counterpart: `SourceArtImportCorpusTest`.
  */
 class SourceArtImportTest {
 	private class FixtureLayer(
@@ -165,10 +163,7 @@ class SourceArtImportTest {
 		)
 	}
 
-	/**
-	 * A layer or a folder with no name shows its id, so its row can be read and told from its neighbours.
-	 * The inventory keeps the layer's own name: it mirrors the file, and a reload matches against it.
-	 */
+	/** Unnamed layers and folders display their id while the source inventory keeps the file's name. */
 	@Test
 	fun aLayerOrFolderWithNoNameShowsItsId() {
 		val art =
@@ -344,11 +339,7 @@ class SourceArtImportTest {
 		assertTrue(bare.parameterTree.isEmpty())
 	}
 
-	/**
-	 * Added to an open document, a file's ids continue the document's own sequences and its root
-	 * order lands after the existing children - so the additions can be appended without a rename.
-	 * The same additions over a blank model are exactly what a fresh import assembles.
-	 */
+	/** Additions continue existing id sequences and append after existing root children; over a blank model they match fresh import. */
 	@Test
 	fun additionsContinueTheExistingIdSequences() {
 		val fresh = SourceArtImport.fromSourceArt(fixture(), descriptor).puppet
@@ -360,7 +351,7 @@ class SourceArtImportTest {
 				atlas = fresh.atlas.copy(tiles = fresh.atlas.tiles.take(1)),
 			)
 
-		val added = SourceArtImport.additionsFor(fixture(), ArtSourceDescriptor("second.psd", null, "psd"), SourceArtImportOptions(), existing).additions
+		val added = SourceArtImport.additionsFor(fixture(), ArtSourceDescriptor("second.psd", null, "psd"), SourceArtImportOptions(), existing, { null }).additions
 		assertEquals(ArtSourceId("art-1"), added.source.id, "the source continues past art-0")
 		assertEquals((4..9).map { index -> DrawableId("ArtMesh$index") }, added.drawables.map { drawable -> drawable.id }, "drawables continue past ArtMesh3")
 		assertEquals((3..6).map { index -> PartId("Part$index") }, added.parts.map { part -> part.id }, "parts continue past Part2")
@@ -368,17 +359,13 @@ class SourceArtImportTest {
 		assertTrue(added.tiles.all { tile -> tile.source?.sourceId == ArtSourceId("art-1") })
 		assertEquals(5, added.rootChildren.size, "the file's own top-level order, to append after the existing children")
 
-		val overBlank = SourceArtImport.additionsFor(fixture(), descriptor, SourceArtImportOptions(), fresh.copy(drawables = emptyList(), parts = emptyList(), rootChildren = emptyList(), atlas = PuppetAtlas.Empty, sources = emptyList())).additions
+		val overBlank = SourceArtImport.additionsFor(fixture(), descriptor, SourceArtImportOptions(), fresh.copy(drawables = emptyList(), parts = emptyList(), rootChildren = emptyList(), atlas = PuppetAtlas.Empty, sources = emptyList()), { null }).additions
 		assertEquals(fresh.drawables.map { drawable -> drawable.id }, overBlank.drawables.map { drawable -> drawable.id }, "over a blank model the additions are the fresh import's")
 	}
 
 	/**
-	 * A reload's additions (under a listed source) mint only the folders the added layers live in; a
-	 * folder the document already keeps as a part - found through the source's bindings, since a part
-	 * carries no folder of its own - takes the layers as children instead of a second part of the same
-	 * name; a new sub-folder inside such a part is minted as a new part under it; and every new child is
-	 * placed among the existing children where the file puts it: after its nearest shown sibling above,
-	 * else before its nearest below, so a layer added at the top of the file lands first.
+	 * Additions under a listed source reuse existing parts for matching folders, mint only new
+	 * subfolders, and insert new children in file order.
 	 */
 	@Test
 	fun additionsUnderAListedSourceReuseTheDocumentsPartsAndPlaceByTheFilesOrder() {
@@ -400,7 +387,7 @@ class SourceArtImportTest {
 			)
 		val gained = setOf("lyid:11", "lyid:8", "lyid:9", "lyid:10")
 
-		val added = SourceArtImport.additionsFor(wholeFile, descriptor, SourceArtImportOptions(), existing, underSource = ArtSourceId("art-0"), layerKeys = gained).additions
+		val added = SourceArtImport.additionsFor(wholeFile, descriptor, SourceArtImportOptions(), existing, { null }, underSource = ArtSourceId("art-0"), layerKeys = gained).additions
 		val byName = added.drawables.associateBy { drawable -> drawable.name }
 		assertEquals(listOf("Cap", "Brow", "Lash", "Tail"), added.drawables.map { drawable -> drawable.name }, "only the named layers are minted, top-most first")
 		assertEquals(listOf("Lashes", "Tail"), added.parts.map { part -> part.name }, "only the folders the document has no part for are minted; Head, Body, Arm, and Solo are not")
@@ -420,10 +407,28 @@ class SourceArtImportTest {
 			"the top layer goes before the root's first folder; Brow after Face (the empty layer above it shows nothing); the new Lashes folder after Brow; the new Tail folder after Arm",
 		)
 
-		val fresh = SourceArtImport.additionsFor(wholeFile, ArtSourceDescriptor("other.psd", null, "psd"), SourceArtImportOptions(), existing).additions
+		val fresh = SourceArtImport.additionsFor(wholeFile, ArtSourceDescriptor("other.psd", null, "psd"), SourceArtImportOptions(), existing, { null }).additions
 		assertEquals(listOf("Head", "Lashes", "Body", "Arm", "Tail", "Solo"), fresh.parts.map { part -> part.name }, "a NEW file still mints every folder it has, in pre-order")
 		assertTrue(fresh.insertions.isEmpty(), "and appends its whole tree after the root")
 		assertEquals(OrgChild.Drawable(fresh.drawables.first { drawable -> drawable.name == "Cap" }.id), fresh.rootChildren.first())
+	}
+
+	/** A tile bound to another layer since keeps its lineage, so the layer it came from starts one of its own. */
+	@Test
+	fun anAddedLayerTakesNoLineageTheDocumentHas() {
+		val imported = SourceArtImport.fromSourceArt(fixture(), descriptor).puppet
+		val eyeId = AtlasTileId("art-0/lyid:1")
+
+		fun addedBeside(vararg standing: String): AtlasTileId {
+			val tiles = standing.map { rawId -> imported.atlas.tileById.getValue(eyeId).copy(id = AtlasTileId(rawId)) }
+			val existing = imported.copy(atlas = imported.atlas.copy(tiles = tiles))
+
+			return SourceArtImport.additionsFor(fixture(), descriptor, SourceArtImportOptions(), existing, { null }, underSource = ArtSourceId("art-0"), layerKeys = setOf("lyid:1")).additions.tiles.single().id
+		}
+
+		assertEquals(eyeId, addedBeside("art-0/lyid:2"))
+		assertEquals(AtlasTileId("art-0/lyid:1#1"), addedBeside("art-0/lyid:1~3"))
+		assertEquals(AtlasTileId("art-0/lyid:1#2"), addedBeside("art-0/lyid:1~3", "art-0/lyid:1#1~1"))
 	}
 
 	/** Two layers sharing a weak key still get distinct tiles, disambiguated by draw order. */
@@ -445,11 +450,7 @@ class SourceArtImportTest {
 		assertEquals(2, puppet.drawables.map { drawable -> drawable.atlasTileId }.toSet().size, "each drawable samples its own tile")
 	}
 
-	/**
-	 * Placing a file shifts every layer's bounds and nothing else: the rasters are the same instances
-	 * (the decode memo and the texture cache key on them), the file's canvas and folders pass through,
-	 * and a zero offset hands the art back untouched.
-	 */
+	/** Placing a file shifts layer bounds while reusing raster instances and preserving canvas size and groups. */
 	@Test
 	fun placingAFileShiftsItsBoundsAndKeepsItsRasters() {
 		val art = fixture()
@@ -472,10 +473,8 @@ class SourceArtImportTest {
 	}
 
 	/**
-	 * The anchor splits the room between the document's canvas and the file's by its fraction, rounded
-	 * down, and the nudge is added on top - in world axes, so a file placed below the document's top edge
-	 * carries a negative z; a file larger than the canvas overhangs it; a rig's first artwork and a
-	 * document with no canvas are never placed.
+	 * Computes placement offsets from anchor and nudge in world axes; skips placement for first artwork
+	 * or a zero-sized canvas.
 	 */
 	@Test
 	fun theOffsetFollowsTheAnchorAndTheNudge() {
@@ -503,16 +502,12 @@ class SourceArtImportTest {
 		assertEquals(CanvasOffset.Zero, SourceArtImport.offsetFor(host.copy(canvasWidth = 0f), small, SourceArtImportOptions()), "no canvas, nothing to place within")
 	}
 
-	/**
-	 * A placed file's birth quads sit at the placed positions, its inventory rows are recorded in the
-	 * document frame, and its record keeps the offset; a listed file's additions keep the offset its
-	 * record already carries, whatever the caller passes.
-	 */
+	/** New source records persist the placement offset in document coordinates; listed sources retain their existing offset. */
 	@Test
 	fun additionsRecordTheOffsetTheFileWasPlacedBy() {
 		val existing = SourceArtImport.fromSourceArt(fixture(), descriptor).puppet
 		val offset = CanvasOffset(50, 20)
-		val added = SourceArtImport.additionsFor(fixture().placedBy(offset), ArtSourceDescriptor("second.psd", null, "psd"), SourceArtImportOptions(), existing, offset = offset).additions
+		val added = SourceArtImport.additionsFor(fixture().placedBy(offset), ArtSourceDescriptor("second.psd", null, "psd"), SourceArtImportOptions(), existing, { null }, offset = offset).additions
 
 		assertEquals(50 to 20, added.source.offsetX to added.source.offsetZ, "the new record keeps the offset")
 		val eye = assertNotNull(added.drawables.first { drawable -> drawable.name == "Eye" }.mesh)
@@ -520,15 +515,11 @@ class SourceArtImportTest {
 		assertEquals(150 to 30, added.source.layers.first { row -> row.name == "Eye" }.let { row -> row.left to row.top }, "the inventory row is in the document frame")
 
 		val listed = existing.copy(sources = existing.sources.map { source -> source.copy(offsetX = 8, offsetZ = 9) })
-		val underListed = SourceArtImport.additionsFor(fixture(), descriptor, SourceArtImportOptions(), listed, underSource = ArtSourceId("art-0"), layerKeys = setOf("lyid:1"), offset = offset).additions
+		val underListed = SourceArtImport.additionsFor(fixture(), descriptor, SourceArtImportOptions(), listed, { null }, underSource = ArtSourceId("art-0"), layerKeys = setOf("lyid:1"), offset = offset).additions
 		assertEquals(8 to 9, underListed.source.offsetX to underListed.source.offsetZ, "a listed file's record keeps its own offset")
 	}
 
-	/**
-	 * The Automatic birth mode mints exactly what the Quad mode mints - the same drawables, each over its
-	 * quad, the same notices - and names every drawable a pending birth at its layer's canvas place; the
-	 * Quad mode names none.
-	 */
+	/** Automatic birth mode mints the same initial quads and notices as Quad mode and emits a pending birth per drawable. */
 	@Test
 	fun theAutomaticModeMintsWhatTheQuadModeMintsAndNamesEachDrawableAPendingBirth() {
 		val quad = SourceArtImport.fromSourceArt(fixture(), descriptor)
@@ -547,10 +538,7 @@ class SourceArtImportTest {
 		assertEquals(90 to 40, face.layerLeft to face.layerTop, "at the layer's canvas place")
 	}
 
-	/**
-	 * Landing the births swaps each born drawable's quad for its mesh; a refused one keeps its quad, and a
-	 * notice names it and why.
-	 */
+	/** Resolving births replaces each drawable's quad with its mesh; refused births keep their quad and emit a notice. */
 	@Test
 	fun landedBirthsTakeTheirMeshesAndARefusalKeepsItsQuadWithANotice() {
 		val automatic = SourceArtImport.fromSourceArt(fixture(), descriptor, SourceArtImportOptions(birthMesh = BirthMeshMode.Automatic(ArtMeshPreset.Standard.settings)))
@@ -570,10 +558,7 @@ class SourceArtImportTest {
 		assertEquals(SourceArtImportNotice.BirthMeshFellBackToQuad("Face", BirthRefusal.OverBudget), partly.notices.last())
 	}
 
-	/**
-	 * A birth meshes every pixel the quad would have drawn: at the import's own threshold, raised only to
-	 * the atlas's - never at the preset's.
-	 */
+	/** Birth meshing uses the import alpha threshold, raised to the atlas threshold when higher. */
 	@Test
 	fun theMesherThresholdIsTheImportsRaisedToTheAtlas() {
 		val existing = SourceArtImport.fromSourceArt(fixture(), descriptor).puppet
@@ -581,7 +566,7 @@ class SourceArtImportTest {
 
 		fun thresholdOf(importThreshold: Int, atlasThreshold: Int): Int {
 			val host = existing.copy(atlas = existing.atlas.copy(composition = AtlasComposition(alphaThreshold = atlasThreshold)))
-			val added = SourceArtImport.additionsFor(fixture(), descriptor, SourceArtImportOptions(alphaThreshold = importThreshold, birthMesh = automatic), host)
+			val added = SourceArtImport.additionsFor(fixture(), descriptor, SourceArtImportOptions(alphaThreshold = importThreshold, birthMesh = automatic), host, { null })
 
 			return added.pendingBirths.map { birth -> birth.settings.alphaThreshold }.distinct().single()
 		}

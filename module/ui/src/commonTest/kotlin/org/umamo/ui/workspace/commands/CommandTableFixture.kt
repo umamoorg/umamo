@@ -21,12 +21,13 @@ import org.umamo.settings.Settings
 import org.umamo.storage.OkioAppStorage
 import org.umamo.ui.action.Command
 import org.umamo.ui.action.CommandRegistry
+import org.umamo.ui.kit.field.ScrubCancelController
 import org.umamo.ui.model.EditorModeHandle
 import org.umamo.ui.model.SelectionHandle
+import org.umamo.ui.model.clipboard.EditorClipboard
 import org.umamo.ui.workspace.AreaCameraHub
 import org.umamo.ui.workspace.AreaOverlayHub
 import org.umamo.ui.workspace.AreaToolbarHub
-import org.umamo.ui.workspace.KeyformSheetViews
 import org.umamo.ui.workspace.RelationPickController
 import org.umamo.ui.workspace.ShellOverlayState
 import org.umamo.ui.workspace.ViewportChromeState
@@ -38,23 +39,20 @@ import org.umamo.ui.workspace.layout.defaultLayout
 import org.umamo.ui.workspace.operationstrip.OperationStripState
 import org.umamo.ui.workspace.rowdrag.RowDragCancelController
 import org.umamo.ui.workspace.sidebar.AreaSidebarHub
+import org.umamo.ui.workspace.spaces.keyformsheet.KeyformSheetViews
 import kotlin.test.assertEquals
 
 /*
- * The fixtures the command-table tests share: a session parked in a given mode, and the whole command
- * table the way the shell, the settings-backed shell, and the app register it.
- *
- * Registration happens inside composables, so no test can read the list the shell really registers.
- * Holding the test-side copy once at least keeps every table-wide assertion looking at the same set.
+ * Shared fixtures for command-table tests.  Because registration runs inside composables, this
+ * mirrors the shell's command-table list so table-wide tests inspect the same set.
  */
 
 /**
- * A session in [mode] with one mesh drawable selected and one warp in the model - Edit mode is refused with
- * nothing to edit, and Pose mode with nothing to pose.  In Pose mode the warp's lattice is what is posed.
+ * Creates a session in [mode] with one mesh drawable selected and one warp deformer.
  *
- * @param EditorMode    mode          The mode to leave the session in.
- * @param RuntimeTarget runtimeTarget The document's runtime target, unrestricted unless a case varies it.
- * @return EditorSession The session, verified to be in [mode].
+ * @param EditorMode    mode          The target editor mode.
+ * @param RuntimeTarget runtimeTarget The document's runtime target.
+ * @return EditorSession The session, asserted to be in [mode].
  */
 internal fun commandFixtureSession(
 	mode: EditorMode,
@@ -70,9 +68,8 @@ internal fun commandFixtureSession(
 			mesh = DrawableMesh.withLocalEqualToCanvas(floatArrayOf(0f, 0f, 1f, 0f, 0f, 1f), floatArrayOf(0f, 0f, 1f, 0f, 0f, 1f), intArrayOf(0, 1, 2)),
 			geometryGrid = null,
 		)
-	// One warp with a lattice, because Pose mode is refused on a model with nothing to pose, and so that Pose mode
-	// here poses that lattice: with none to open it would select whole bones, and the commands that act on a
-	// lattice's points would not apply.
+	// Pose mode requires a posable deformer; giving the warp a lattice ensures Pose mode selects it
+	// instead of falling back to whole-bone selection.
 	val warp =
 		Deformer.Warp(
 			id = DeformerId("w"),
@@ -99,8 +96,7 @@ internal fun commandFixtureSession(
 	val target = SelectionTarget.Drawable(DrawableId("a"))
 	session.setSelection(Selection(setOf(target), target))
 	session.setMode(mode)
-	// A case reading the mode through a command's availability would pass its "is hidden" half against a
-	// fixture that quietly stayed in Object mode, while testing nothing.
+	// Fail fast if mode entry was refused, preventing availability checks from silently running in Object mode.
 	assertEquals(mode, session.mode.value, "the fixture must really be in the mode the case names")
 
 	if (mode == EditorMode.Pose) {
@@ -111,10 +107,9 @@ internal fun commandFixtureSession(
 }
 
 /**
- * The selection and mode handles over [session], reading the session directly where the app's handle
- * reads a Compose mirror of it.
+ * Direct session-backed [SelectionHandle] and [EditorModeHandle] for command tests.
  *
- * @property EditorSession session The session both handles read and write.
+ * @property EditorSession session The backing session.
  */
 private class SessionHandles(private val session: EditorSession) : SelectionHandle, EditorModeHandle {
 	override val selection: Selection get() = session.selection.value
@@ -155,22 +150,22 @@ private class SessionHandles(private val session: EditorSession) : SelectionHand
 }
 
 /**
- * Settings over an in-memory filesystem, for the tests that read or write a key.
+ * Loads [Settings] over an in-memory filesystem.
  *
- * @return Settings Empty settings that persist nowhere real.
+ * @return Settings Ephemeral settings instance.
  */
 internal fun inMemorySettings(): Settings {
 	val configDirectory = "/config".toPath()
 	val fileSystem = FakeFileSystem()
 	fileSystem.createDirectories(configDirectory)
 
-	return Settings.load(OkioAppStorage(fileSystem, configDirectory, "/data".toPath()), "{}")
+	return Settings.load(OkioAppStorage(fileSystem, configDirectory, "/data".toPath(), "/cache".toPath()), "{}")
 }
 
 /**
- * The chrome workspace names are made from, in English, as the shell resolves it inside its locale key.
+ * English workspace chrome names for command tests.
  *
- * @return WorkspaceNames The names.
+ * @return WorkspaceNames The fixture names.
  */
 internal fun fixtureWorkspaceNames(): WorkspaceNames =
 	WorkspaceNames(
@@ -180,22 +175,18 @@ internal fun fixtureWorkspaceNames(): WorkspaceNames =
 	)
 
 /**
- * Every command table the shell, the settings-backed shell, and the app register, in the shell's
- * registration order.
+ * All commands registered by the shell, settings-backed shell, and app, in registration order.
  *
- * @param EditorSession? session The session the document-scoped tables close over, or null for the
- *   no-document tables (every availability then answers for a closed document).
- * @return List<Command> Every command.
+ * @param EditorSession? session Document session, or null for closed-document tables.
+ * @return List<Command> Flattened command list.
  */
 internal fun everyCommandTable(session: EditorSession? = null): List<Command> = everyCommandTableFunction(session).flatten()
 
 /**
- * What [everyCommandTable] holds, one list per table function: the unit a family's own commands, or one section's,
- * must come from whole, since registration order holds only inside one.
+ * Command lists returned by each table function in registration order.
  *
- * @param EditorSession? session The session the document-scoped tables close over, or null for the
- *   no-document tables.
- * @return List<List<Command>> Each table function's commands, in the shell's registration order.
+ * @param EditorSession? session Document session, or null for closed-document tables.
+ * @return List<List<Command>> One command list per table function.
  */
 internal fun everyCommandTableFunction(session: EditorSession? = null): List<List<Command>> =
 	shellCommandTableFunctions(session) +
@@ -209,21 +200,18 @@ internal fun everyCommandTableFunction(session: EditorSession? = null): List<Lis
 		)
 
 /**
- * The command tables the shell itself registers, in its registration order - everything but what the
- * settings-backed shell and the app add around it.
+ * Commands registered by the shell itself, in registration order.
  *
- * @param EditorSession? session The session the document-scoped tables close over, or null for the
- *   no-document tables.
- * @return List<Command> The shell's commands.
+ * @param EditorSession? session Document session, or null for closed-document tables.
+ * @return List<Command> Flattened shell command list.
  */
 internal fun shellCommandTables(session: EditorSession? = null): List<Command> = shellCommandTableFunctions(session).flatten()
 
 /**
- * What [shellCommandTables] holds, one list per table function.
+ * Command lists returned by each shell table function in registration order.
  *
- * @param EditorSession? session The session the document-scoped tables close over, or null for the
- *   no-document tables.
- * @return List<List<Command>> Each of the shell's table functions' commands, in its registration order.
+ * @param EditorSession? session Document session, or null for closed-document tables.
+ * @return List<List<Command>> One command list per shell table function.
  */
 private fun shellCommandTableFunctions(session: EditorSession? = null): List<List<Command>> {
 	val overlays = ShellOverlayState()
@@ -244,6 +232,7 @@ private fun shellCommandTableFunctions(session: EditorSession? = null): List<Lis
 		sidebarCommands(AreaSidebarHub(), routing),
 		modeCommands(handles, handles),
 		historyCommands(session, availability, OperationStripState()),
+		clipboardCommands(session, availability, EditorClipboard(), ScrubCancelController(), routing, sheets, null, null),
 		objectCommands(session, handles, availability),
 		relationCommands(session, RelationPickController(), routing, availability),
 		parameterCommands(session, availability),

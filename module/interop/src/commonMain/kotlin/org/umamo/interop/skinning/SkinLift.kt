@@ -23,6 +23,7 @@ import org.umamo.runtime.model.RenderGroup
 import org.umamo.runtime.model.RenderNode
 import org.umamo.runtime.model.SkinBinding
 import org.umamo.runtime.model.SkinInfluence
+import org.umamo.runtime.model.looseEdgesOf
 import org.umamo.runtime.model.rootFirst
 import org.umamo.runtime.model.skinProblems
 import org.umamo.runtime.model.withDerivedRenderRoot
@@ -106,12 +107,11 @@ class LiftedChain(
 class RefusedChain(val segmentIds: List<DrawableId>, val violations: List<ChainViolation>)
 
 /**
- * What a log says of a chain that was left as its segment meshes and glue: the meshes by name, and what stopped
- * the merge.
+ * Formats a log description for a refused chain using its segment names and violations.
  *
  * @param RefusedChain chain  The chain.
  * @param PuppetModel  puppet The imported puppet, for the segments' names.
- * @return String The account, in English, as a log line carries it.
+ * @return String The log message.
  */
 fun describeRefusedChain(chain: RefusedChain, puppet: PuppetModel): String {
 	val nameById = puppet.drawables.filter { drawable -> drawable.id in chain.segmentIds }.associate { drawable -> drawable.id to drawable.name }
@@ -124,11 +124,9 @@ fun describeRefusedChain(chain: RefusedChain, puppet: PuppetModel): String {
 }
 
 /**
- * What lifting a puppet's chains gave.
- *
- * @property PuppetModel        puppet  The puppet with each lifted chain merged; the puppet as given when none lifted.
+ * @property PuppetModel        puppet  The puppet with lifted chains merged; the input puppet when none lifted.
  * @property List<LiftedChain>  lifted  The chains that lifted.
- * @property List<RefusedChain> refused The chains left as they were, each with its reasons.
+ * @property List<RefusedChain> refused The chains left as segments and glue, each with its reasons.
  */
 class SkinLift(val puppet: PuppetModel, val lifted: List<LiftedChain>, val refused: List<RefusedChain>)
 
@@ -372,6 +370,12 @@ private fun mergedChainOf(puppet: PuppetModel, chain: SegmentChain, keepsStoredS
 	}
 
 	val triangleArray = triangles.toIntArray()
+	// Segments inherit loose edges from neighboring segments' triangles; merge and re-derive loose edges.
+	// CMO3 §3 Skinning Chains, "The segments".
+	val edges = ArrayList<Int>()
+	original?.drawable?.mesh?.looseEdges?.let { ends -> edges.addAll(ends.asList()) }
+	segments.forEachIndexed { segmentIndex, segment -> checkNotNull(segment.mesh).looseEdges.mapTo(edges) { end -> segmentVertices[segmentIndex][end] } }
+	val looseEdges = looseEdgesOf(edges.toIntArray(), triangleArray, vertexCount)
 	val binding = SkinBinding(influenceSegments.map { segmentIndex -> influenceOf(segments[segmentIndex], segmentVertices[segmentIndex], joined.segmentWeights[segmentIndex]) })
 	violations.addAll(triangleSplitViolations(segments, segmentVertices, joined.segmentWeights, vertexCount, triangleArray, triangleSegment))
 
@@ -384,7 +388,7 @@ private fun mergedChainOf(puppet: PuppetModel, chain: SegmentChain, keepsStoredS
 				// The file binds its art to the segment's id, which is no longer the drawable's.
 				textureSourceId = if (partsId == null) root.textureSourceId else root.textureSourceId ?: root.id,
 				parentDeformerId = null,
-				mesh = DrawableMesh(canvasPositions, baseWithNoOriginal(canvasPositions, segments.getOrNull(parentSegment), segmentVertices.getOrNull(parentSegment)), uvs, triangleArray),
+				mesh = DrawableMesh(canvasPositions, baseWithNoOriginal(canvasPositions, segments.getOrNull(parentSegment), segmentVertices.getOrNull(parentSegment)), uvs, triangleArray, looseEdges),
 				geometryGrid = null,
 				// What its segments' shapes show, over the whole mesh, which has no keys of its own to rest on.
 				blendShapes = seenBlendShapesOf(root, FloatArray(canvasPositions.size), defaultValue),
@@ -400,7 +404,7 @@ private fun mergedChainOf(puppet: PuppetModel, chain: SegmentChain, keepsStoredS
 				alphaBlendMode = root.alphaBlendMode,
 				maskedBy = root.maskedBy,
 				invertMask = root.invertMask,
-				mesh = DrawableMesh(positions = canvasPositions, localPositions = checkNotNull(hidden.mesh).localPositions, uvs = uvs, indices = triangleArray),
+				mesh = DrawableMesh(positions = canvasPositions, localPositions = checkNotNull(hidden.mesh).localPositions, uvs = uvs, indices = triangleArray, looseEdges = looseEdges),
 				channelGrids = root.channelGrids,
 				drawOrder = root.drawOrder,
 				opacity = root.opacity,
@@ -983,7 +987,7 @@ private fun placedAsOriginal(segment: Drawable, original: Drawable, originalMesh
 	val mesh = checkNotNull(segment.mesh)
 	val asOriginal =
 		segment.copy(
-			mesh = DrawableMesh(mesh.positions, pairsAt(originalMesh.localPositions, inOriginal), mesh.uvs, mesh.indices),
+			mesh = mesh.withPositions(mesh.positions, pairsAt(originalMesh.localPositions, inOriginal)),
 			geometryGrid = original.geometryGrid?.pickedAt(inOriginal),
 			blendShapes = original.blendShapes.pickedAt(inOriginal),
 		)

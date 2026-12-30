@@ -390,6 +390,29 @@ class SkinResidencyTest {
 		assertContentEquals(blend, cageUpdates[1].positions)
 	}
 
+	/** A held skinned cage keeps its previous overlay store positions while the new overlay is pending. */
+	@Test
+	fun aHeldCageOverASkinnedMeshIsNotRefilled() {
+		val source = skinRigModel(listOf(wholeStrip()))
+		val device = RecordingRenderDevice()
+		val renderer = rendererOver(source, device)
+		val target = targetOn(device)
+		renderer.setMeshOverlay(cageOver(SKIN_RIG_STRIP))
+		renderAt(renderer, target, turned)
+		val overlayStore = device.resourceEvents.filterIsInstance<StorePositionsUpdated>().last().store
+		val drawsBefore = device.overlayDraws().size
+		val edited = skinRigModel(listOf(skinRigDrawable(SKIN_RIG_STRIP, null, FloatArray(10), skin = twoBoneSkin())))
+		device.clearLog()
+
+		renderer.updateModel(edited)
+		renderAt(renderer, target, turned)
+
+		val updates = device.resourceEvents.filterIsInstance<StorePositionsUpdated>()
+		assertEquals(listOf(10), updates.map { update -> update.positions.size }, "the mesh's five vertices are written once, for the art")
+		assertTrue(updates.none { update -> update.store === overlayStore }, "and not over the cage's")
+		assertEquals(drawsBefore, device.overlayDraws().size, "which still draws")
+	}
+
 	/**
 	 * An isolated part's layer work is confined to where its skinned drawable's deformers put it, not where its base
 	 * mesh rests: under its bones alone, and under its parent and a bone together.

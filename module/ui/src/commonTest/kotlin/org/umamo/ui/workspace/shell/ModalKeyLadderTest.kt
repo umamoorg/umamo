@@ -50,6 +50,9 @@ import org.umamo.ui.kit.menu.MenuBarController
 import org.umamo.ui.kit.textentry.InlineEditController
 import org.umamo.ui.kit.textentry.KeyCaptureController
 import org.umamo.ui.model.SelectionHandle
+import org.umamo.ui.model.clipboard.EditorClipboard
+import org.umamo.ui.model.clipboard.pasteHost
+import org.umamo.ui.model.clipboard.pasteObjectsLauncher
 import org.umamo.ui.model.repack.AtlasRepackReport
 import org.umamo.ui.resources.Res
 import org.umamo.ui.resources.cmd_mesh_grab
@@ -59,16 +62,20 @@ import org.umamo.ui.viewport.viewport2d.latticeRigSession
 import org.umamo.ui.workspace.AlertRequest
 import org.umamo.ui.workspace.ConfirmRequest
 import org.umamo.ui.workspace.DialogAlternative
-import org.umamo.ui.workspace.KeyformSheetSurface
-import org.umamo.ui.workspace.KeyformSheetViews
 import org.umamo.ui.workspace.RelationPickController
 import org.umamo.ui.workspace.ShellOverlayState
 import org.umamo.ui.workspace.area.AreaCorner
 import org.umamo.ui.workspace.area.AreaDragController
 import org.umamo.ui.workspace.area.SplitterDragCancelController
+import org.umamo.ui.workspace.commands.CommandRouting
+import org.umamo.ui.workspace.commands.SessionAvailability
+import org.umamo.ui.workspace.commands.clipboardCommands
+import org.umamo.ui.workspace.commands.registerAll
 import org.umamo.ui.workspace.commands.shellCommandTables
 import org.umamo.ui.workspace.export.ExportOptionsRequest
 import org.umamo.ui.workspace.rowdrag.RowDragCancelController
+import org.umamo.ui.workspace.spaces.keyformsheet.KeyformSheetSurface
+import org.umamo.ui.workspace.spaces.keyformsheet.KeyformSheetViews
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -78,18 +85,7 @@ import kotlin.test.assertSame
 import kotlin.test.assertTrue
 
 /**
- * Pins the shell's modal key precedence - the order in which modal chrome and in-flight gestures claim a
- * key before the keymap ever sees it.
- *
- * The ladder's own header says "Order is the contract", and until this suite existed nothing enforced
- * it: every arm was reachable only through a live composition, so a reordering merged silently.  Two
- * halves here, and the second is the one that matters.  The per-arm tests prove each state claims its
- * key at all; the precedence tests open two or three modals at once and assert which one wins, which is
- * the only way a mis-ordered arm actually shows up.
- *
- * Several arms exist because of a specific past bug - Escape during an area drag must reach
- * area.dragCancel, Escape on a row drag must not deselect the dragged rows, Edit mode must never clear
- * the object selection - so those are pinned against the behavior their comments describe.
+ * Verifies the shell's modal key-handling precedence across individual arms and overlapping modals.
  */
 class ModalKeyLadderTest {
 	private val areaId = "viewport-1"
@@ -111,11 +107,10 @@ class ModalKeyLadderTest {
 		)
 
 	/**
-	 * A session in [mode] with one drawable selected and every mesh element selected, so an operator or
-	 * tool actually latches rather than refusing on an empty selection.
+	 * Creates a session in [mode] with one drawable selected (and all mesh elements selected in Edit mode).
 	 *
-	 * @param EditorMode mode The mode to leave the session in.
-	 * @return EditorSession The session.
+	 * @param EditorMode mode The target editor mode.
+	 * @return EditorSession The fixture session.
 	 */
 	private fun session(mode: EditorMode = EditorMode.Object): EditorSession {
 		val session =
@@ -141,13 +136,9 @@ class ModalKeyLadderTest {
 	}
 
 	/**
-	 * One session per operator family, each already latched, in the mode that family requires - Object
-	 * refuses outside Object mode and UV outside Edit mode.
+	 * One latched session per operator family (mesh, object, UV).
 	 *
-	 * Each entry asserts its OWN latch, because a fixture that quietly fails to arm would make every
-	 * ladder assertion below it pass for the wrong reason.
-	 *
-	 * @return List<Pair<String, EditorSession>> The family name and its latched session.
+	 * @return List<Pair<String, EditorSession>> Family names paired with their latched sessions.
 	 */
 	private fun latchedOperatorFamilies(): List<Pair<String, EditorSession>> =
 		listOf(
@@ -158,7 +149,7 @@ class ModalKeyLadderTest {
 			assertNotNull(session.activeOperator, "the $family fixture must actually latch")
 		}
 
-	/** A selection handle over a mutable slot, so the clear-selection arm's effect is observable. */
+	/** Mutable [SelectionHandle] for observing selection clears. */
 	private class RecordingSelection(initial: Selection) : SelectionHandle {
 		override var selection: Selection = initial
 			private set
@@ -174,7 +165,7 @@ class ModalKeyLadderTest {
 		return RecordingSelection(Selection(setOf(drawable), drawable))
 	}
 
-	/** A menu-bar seam whose close was recorded, so "the menu claimed it" is an assertion and not an absence. */
+	/** Recording stub for [MenuBarController.closeOpenMenu]. */
 	private class RecordingMenuBar {
 		var closed = false
 		val controller = MenuBarController().apply { closeOpenMenu = { closed = true } }
@@ -190,7 +181,7 @@ class ModalKeyLadderTest {
 		val controller = RowDragCancelController().apply { cancel = { cancelled = true } }
 	}
 
-	/** A sheet surface with an armed marquee, recording the disarm the ladder is expected to call. */
+	/** Sheet surface stub that records marquee disarm calls. */
 	private class RecordingSheet(armedInitially: Boolean) {
 		var armed = armedInitially
 
@@ -203,6 +194,8 @@ class ModalKeyLadderTest {
 				boxSelectArmed = { armed },
 				disarmBoxSelect = { armed = false },
 				nudgeSelection = {},
+				pointerHeld = { false },
+				reveal = {},
 			)
 	}
 
@@ -214,11 +207,11 @@ class ModalKeyLadderTest {
 		return views to sheet
 	}
 
-	/** A controller reporting an in-flight corner drag, which several arms gate off. */
+	/** Controller with an active corner drag. */
 	private fun draggingController(): AreaDragController =
 		AreaDragController().apply { beginDrag("a", AreaCorner.TopLeft, Offset.Zero) }
 
-	/** A minimal pending MOC3 export-options request, for the self-focused overlay arms. */
+	/** Minimal MOC3 export-options request. */
 	private fun exportOptionsRequest(): ExportOptionsRequest =
 		ExportOptionsRequest.Moc3(
 			initial = Moc3ExportOptions(),
@@ -229,7 +222,7 @@ class ModalKeyLadderTest {
 			onConfirm = {},
 		)
 
-	/** A registry with one recording command, for the arms that dispatch by id. */
+	/** Registry containing one recording command with id [commandId]. */
 	private class RecordingRegistry(commandId: String) {
 		var invoked = false
 		val registry =
@@ -251,10 +244,7 @@ class ModalKeyLadderTest {
 
 	private fun enter(state: ShellModalState): Boolean = press(Key.Enter, state)
 
-	// ---------------------------------------------------------------------------------------------
-	// Arm 1-3: the modal alerts, which swallow every key so nothing fires behind them - except the
-	// copy chord, which every alert but the confirm passes on to its selectable text.
-	// ---------------------------------------------------------------------------------------------
+	// Arms 1-3: modal alerts swallow all keys except the copy chord (confirm swallows copy too).
 
 	@Test
 	fun aConfirmDialogTakesEnterOrEscapeAndSwallowsEverythingElse() {
@@ -276,8 +266,7 @@ class ModalKeyLadderTest {
 			assertTrue(press(confirmKey, state))
 			assertNull(overlays.pendingConfirm, "$confirmKey dismisses the dialog")
 			assertEquals(before + 1, confirmCount, "$confirmKey runs the confirm exactly once")
-			// Released like a real key: a request raised while a confirming Enter is still down waits for
-			// the release, so the next press would otherwise count as that Enter's repeat.
+			// Release so the next press is not treated as an auto-repeat of this Enter.
 			press(confirmKey, state, isDown = false)
 		}
 	}
@@ -295,17 +284,14 @@ class ModalKeyLadderTest {
 	}
 
 	/**
-	 * The palette runs its command on Enter's key-down, so a confirm that command raises lands under a
-	 * still-held Enter.  The OS repeats a held key; without this rule the repeat would confirm a destructive
-	 * action before the dialog is seen.  Compose's key-down has no repeat flag, so the ladder tracks the
-	 * key itself: the confirm stays unarmed until that Enter is released, and only a fresh press confirms.
+	 * A confirm raised while Enter is still held waits until Enter is released before a fresh press confirms it.
 	 */
 	@Test
 	fun aConfirmRaisedUnderAHeldEnterWaitsForItsRelease() {
 		var confirmCount = 0
 		val overlays = ShellOverlayState()
 		val state = ShellModalState(overlays = overlays)
-		// The ladder previews the key-down first; the command then raises the confirm under the held key.
+		// Simulate key-down reaching the ladder before the command raises the confirm.
 		press(Key.Enter, state)
 		overlays.pendingConfirm = ConfirmRequest(Res.string.cmd_mesh_grab) { confirmCount++ }
 
@@ -351,10 +337,7 @@ class ModalKeyLadderTest {
 		assertEquals(0, confirmCount)
 	}
 
-	/**
-	 * The Enter that acknowledges one alert is still down when the next queued alert shows, and its auto-repeat
-	 * must not acknowledge that one unseen.  A release followed by a fresh press does.
-	 */
+	/** Enter auto-repeat must not dismiss the next queued alert. */
 	@Test
 	fun enterAutoRepeatNeverDismissesAQueuedAlert() {
 		val overlays = ShellOverlayState()
@@ -374,10 +357,7 @@ class ModalKeyLadderTest {
 		assertNull(overlays.pendingAlert, "a fresh press does")
 	}
 
-	/**
-	 * The Enter that confirms one confirmation must not confirm the one queued behind it through its auto-repeat:
-	 * the second runs only on a fresh press.
-	 */
+	/** Enter auto-repeat must not confirm the next queued confirmation. */
 	@Test
 	fun enterAutoRepeatNeverConfirmsAQueuedConfirm() {
 		val runs = ArrayList<String>()
@@ -398,10 +378,7 @@ class ModalKeyLadderTest {
 		assertNull(overlays.pendingConfirm)
 	}
 
-	/**
-	 * A confirm over an alert takes Enter, and the repeat of that Enter leaves the alert beneath it up: the alert
-	 * takes the top under a held key, so it waits for a fresh press like a queued confirm does.
-	 */
+	/** Enter auto-repeat after confirming a dialog leaves an underlying alert open. */
 	@Test
 	fun aConfirmOverAnAlertTakesEnterAndItsRepeatLeavesTheAlertUp() {
 		var confirmCount = 0
@@ -424,9 +401,7 @@ class ModalKeyLadderTest {
 		assertNull(overlays.pendingAlert, "a fresh press acknowledges it")
 	}
 
-	/**
-	 * Every alert kind's queue waits out a held Enter the same way, so none of the five arms can skip the gate.
-	 */
+	/** All alert kinds ignore Enter auto-repeat on queued items. */
 	@Test
 	fun enterAutoRepeatNeverDismissesTheNextOfAnyAlertKind() {
 		val kinds =
@@ -453,10 +428,7 @@ class ModalKeyLadderTest {
 		}
 	}
 
-	/**
-	 * An alert raised under a held Enter - the palette ran a command that failed at once - waits for that Enter's
-	 * release, as a confirm raised the same way does.
-	 */
+	/** An alert raised while Enter is held waits for release before Enter acknowledges it. */
 	@Test
 	fun anAlertRaisedUnderAHeldEnterWaitsForItsRelease() {
 		val overlays = ShellOverlayState()
@@ -472,10 +444,7 @@ class ModalKeyLadderTest {
 		assertNull(overlays.pendingAlert)
 	}
 
-	/**
-	 * The gate holds Enter alone: Escape acknowledges a queued alert even while the Enter that answered the one
-	 * before it is still held.
-	 */
+	/** Escape still dismisses a queued alert while Enter is held. */
 	@Test
 	fun escapeStillDismissesAQueuedAlertUnderAHeldEnter() {
 		val overlays = ShellOverlayState()
@@ -517,11 +486,11 @@ class ModalKeyLadderTest {
 			val overlays = ShellOverlayState().apply(raise)
 			val state = ShellModalState(overlays = overlays)
 
-			// Not consumed: the event goes on to the alert's selectable text, which copies it.
+			// Pass through so the alert's selectable text handles Copy.
 			assertFalse(press(Key.C, state, primaryModifier = true), "$label: Ctrl/Cmd+C reaches the text")
 			assertFalse(press(Key.Copy, state), "$label: a Copy key reaches the text")
 			assertTrue(overlays.modalAlertOpen, "$label: copying leaves the alert up")
-			// Everything else is still swallowed, a plain C and the other primary chords included.
+			// Other keys remain swallowed.
 			assertTrue(press(Key.C, state), "$label: a plain C is swallowed")
 			assertTrue(press(Key.V, state, primaryModifier = true), "$label: Ctrl/Cmd+V is swallowed")
 		}
@@ -540,7 +509,7 @@ class ModalKeyLadderTest {
 		val overlays = ShellOverlayState()
 		val state = ShellModalState(overlays = overlays)
 
-		// "Don't Show Again" is a deliberate click: the keys that acknowledge an alert mean OK.
+		// Enter and Escape always mean OK, never the secondary alternative action.
 		for (acknowledge in listOf<(ShellModalState) -> Boolean>({ modalState -> enter(modalState) }, { modalState -> escape(modalState) })) {
 			overlays.pendingAlert = AlertRequest(Res.string.cmd_mesh_grab, alternative = DialogAlternative(Res.string.cmd_mesh_grab) { alternativeCount++ })
 			assertTrue(acknowledge(state))
@@ -573,9 +542,7 @@ class ModalKeyLadderTest {
 		assertNull(overlays.exportReport)
 	}
 
-	// ---------------------------------------------------------------------------------------------
-	// Arm 4-6: the chrome that claims Escape but yields other keys to its own content.
-	// ---------------------------------------------------------------------------------------------
+	// Arms 4-6: chrome that claims Escape and yields other keys to its content.
 
 	@Test
 	fun anOpenMenuTakesEscape() {
@@ -588,10 +555,8 @@ class ModalKeyLadderTest {
 
 	@Test
 	fun anOpenMenuSwallowsOtherKeysInsteadOfFiringShortcutsBehindIt() {
-		// The bar's dropdowns open non-focusable so the labels keep receiving hover, which leaves the host
-		// window focused and this root ladder seeing every key first.  The bar's own handler claims ONLY
-		// Escape, so before this arm covered the rest, G with the File menu open dispatched mesh.grab and
-		// left the menu hanging open over the moving geometry.
+		// Menu dropdowns are non-focusable, so the root ladder sees all keys and must block shortcuts
+		// behind an open menu.
 		val menu = RecordingMenuBar()
 		val registry = RecordingRegistry("mesh.grab")
 		val keymap = Keymap(mapOf(KeyChord("KeyG") to "mesh.grab"))
@@ -609,10 +574,7 @@ class ModalKeyLadderTest {
 	}
 
 	/**
-	 * A control capturing the next key press (the keybindings editor's chord chip) owns the whole keyboard, Escape
-	 * included: the ladder previews every key before the control does, so it has to stand aside or the overlay arm
-	 * closes Preferences behind the capture.  A confirm still outranks it - it paints over everything and can
-	 * arrive unasked while a capture is live.
+	 * An active key capture claims all keys over open overlays, while still yielding to confirms.
 	 */
 	@Test
 	fun aLiveKeyCaptureOwnsEveryKeyOverAnOpenOverlay() {
@@ -635,11 +597,7 @@ class ModalKeyLadderTest {
 		assertFalse(overlays.settingsVisible)
 	}
 
-	/**
-	 * A scrub inside Preferences (its own number fields) or the export-options dialog cancels on Escape; the
-	 * overlay closes on the NEXT Escape.  A live key capture still outranks it - any key may be the one
-	 * being bound, Escape included.
-	 */
+	/** An active scrub outranks open overlays for Escape, while yielding to key capture. */
 	@Test
 	fun anInFlightScrubOutranksAnOpenOverlayAndYieldsToAKeyCapture() {
 		val overlays = ShellOverlayState().apply { settingsVisible = true }
@@ -662,7 +620,7 @@ class ModalKeyLadderTest {
 		assertFalse(overlays.settingsVisible)
 	}
 
-	/** Two captures overlapping - one chip ending as another begins - never read as no capture at all. */
+	/** Nested key captures stay active until the last matching `end()`. */
 	@Test
 	fun overlappingKeyCapturesStayLiveUntilTheLastEnds() {
 		val keyCapture = KeyCaptureController()
@@ -679,9 +637,7 @@ class ModalKeyLadderTest {
 
 	@Test
 	fun theSelfFocusedOverlaysTakeEscapeAndYieldOtherKeys() {
-		// Preferences, Quick Setup, the two Help dialogs, the palette, and the export-options dialog are one
-		// family: Escape closes, anything else falls through to the overlay's own content (its search field,
-		// its scroll, its links, its number field's type-in).
+		// Self-focused overlays claim Escape and pass other keys to their content.
 		val cases =
 			listOf<Triple<String, ShellOverlayState, (ShellOverlayState) -> Boolean>>(
 				Triple("preferences", ShellOverlayState().apply { settingsVisible = true }, { it.settingsVisible }),
@@ -709,9 +665,7 @@ class ModalKeyLadderTest {
 
 	@Test
 	fun escapeClosesOnlyTheTopmostSelfFocusedOverlay() {
-		// The four share ONE ladder arm, so their relative order lives in closeTopmostSelfFocused rather
-		// than in the ladder; this is what pins the two together: one Escape closes exactly one overlay,
-		// the topmost, leaving the one beneath it up.
+		// One Escape closes only the topmost self-focused overlay.
 		val overlays =
 			ShellOverlayState().apply {
 				settingsVisible = true
@@ -743,8 +697,7 @@ class ModalKeyLadderTest {
 
 	@Test
 	fun quickSetupLivesInTheAppsHolderNotTheShell() {
-		// The shell's overlay state is rebuilt on every document swap; Quick Setup's visibility is the app's,
-		// so a new shell over the same holder opens with it still up, and closing it closes it for the app.
+		// Quick Setup state is app-owned so it persists across shell rebuilds on document swap.
 		val quickSetup = QuickSetupState(visible = true)
 		assertTrue(ShellOverlayState(quickSetup).quickSetupVisible, "open in the first shell")
 
@@ -757,8 +710,7 @@ class ModalKeyLadderTest {
 
 	@Test
 	fun aConfirmOverQuickSetupTakesEscapeWhileQuickSetupStaysOpen() {
-		// A first launch can raise an alert or a confirm under Quick Setup; the alert arms sit above the
-		// self-focused arm, so their keys never reach Quick Setup's Escape-to-close.
+		// Alert arms outrank self-focused overlays, so confirms over Quick Setup intercept Escape.
 		val overlays =
 			ShellOverlayState().apply {
 				quickSetupVisible = true
@@ -790,8 +742,7 @@ class ModalKeyLadderTest {
 
 	@Test
 	fun aConfirmDialogOutranksTheExportOptionsDialog() {
-		// The confirm is a modal alert, the export dialog a self-focused overlay; the alert arm sits
-		// higher in the ladder, so Escape reaches the confirm first.
+		// Confirm alerts outrank self-focused overlays including the export dialog.
 		val overlays =
 			ShellOverlayState().apply {
 				pendingExportOptions = exportOptionsRequest()
@@ -806,8 +757,7 @@ class ModalKeyLadderTest {
 
 	@Test
 	fun aConfirmOverPreferencesTakesEnterAndEscapeWhilePreferencesStaysOpen() {
-		// The keybinding conflict prompt raises its confirm from inside Preferences; the confirm arm sits
-		// above the self-focused arm, so its keys never reach Preferences' Escape-to-close.
+		// Confirm alerts outrank Preferences, so conflict prompts intercept Enter and Escape.
 		var reassignCount = 0
 		val overlays =
 			ShellOverlayState().apply {
@@ -840,9 +790,35 @@ class ModalKeyLadderTest {
 		assertTrue(inline.cancelled)
 	}
 
-	// ---------------------------------------------------------------------------------------------
-	// Arm 7-8: the modal operator latches - one Escape arm and one Enter arm, shared by all three families.
-	// ---------------------------------------------------------------------------------------------
+	/** Active text fields intercept Ctrl+X, Ctrl+C, and Ctrl+V ahead of clipboard commands. */
+	@Test
+	fun theClipboardChordsReachALiveTextFieldInsteadOfTheirCommands() {
+		val session = session()
+		val clipboard = EditorClipboard()
+		val registry = CommandRegistry()
+		registry.registerAll(clipboardCommands(session, SessionAvailability(session), clipboard, ScrubCancelController(), CommandRouting { null }, KeyformSheetViews(), null, pasteObjectsLauncher(pasteHost(session), clipboard)))
+		val keymap = Keymap.fromSpecs(keymapPresetSpecs("default"))
+		val typing = ShellModalState(inlineEditController = RecordingInlineEdit().controller, commandRegistry = registry, keymap = keymap, editorSession = session)
+		val drawableCount = session.model.value.drawables.size
+
+		assertFalse(press(Key.X, typing, primaryModifier = true))
+		assertFalse(press(Key.C, typing, primaryModifier = true))
+		assertNull(clipboard.content)
+		assertEquals(drawableCount, session.model.value.drawables.size)
+
+		val idle = ShellModalState(commandRegistry = registry, keymap = keymap, editorSession = session)
+		assertTrue(press(Key.C, idle, primaryModifier = true), "with no field live the chord is the command's")
+		assertNotNull(clipboard.content)
+
+		assertFalse(press(Key.V, typing, primaryModifier = true))
+		assertEquals(drawableCount, session.model.value.drawables.size)
+		assertTrue(press(Key.V, idle, primaryModifier = true))
+		assertEquals(drawableCount + 1, session.model.value.drawables.size)
+		assertTrue(press(Key.X, idle, primaryModifier = true))
+		assertEquals(drawableCount, session.model.value.drawables.size)
+	}
+
+	// Arms 7-8: modal operator Escape and Enter arms shared across all three families.
 
 	@Test
 	fun escapeCancelsAnyModalOperator() {
@@ -857,7 +833,7 @@ class ModalKeyLadderTest {
 
 	@Test
 	fun escapeOnAMeshOperatorDoesNotAlsoClearTheVertexSelection() {
-		// The arm sits above the clear-selection arm precisely so cancelling a grab keeps the selection.
+		// Operator cancel runs ahead of clear-selection so cancelling a grab preserves selection.
 		val session = session(EditorMode.Edit)
 		session.beginMeshOperator(MeshOperatorKind.Grab, areaId)
 		assertNotNull(session.activeMeshOperator.value, "fixture: the grab must be running")
@@ -887,9 +863,7 @@ class ModalKeyLadderTest {
 			}
 		}
 
-	// ---------------------------------------------------------------------------------------------
-	// Arm 9: the pie menu, which owns the keyboard while its ring is up.
-	// ---------------------------------------------------------------------------------------------
+	// Arm 9: pie menu.
 
 	@Test
 	fun anOpenPieMenuTakesEscapeAndSwallowsUnhandledKeys() {
@@ -908,8 +882,7 @@ class ModalKeyLadderTest {
 	fun aPieMenuDigitPicksItsEntryAndClosesTheRing() {
 		val session = session(EditorMode.Object)
 		session.openPieMenu(PieMenuKind.PivotMode)
-		// The ring is the pivot family as the registry lists it, so the stand-ins are the family's own members with
-		// recording handlers: a bare command of the same id would be in no family, and so in no ring.
+		// Use real PivotMode family members with recording handlers so the pie ring populates them.
 		val picked = mutableListOf<String>()
 		val registry = CommandRegistry()
 		shellCommandTables(session)
@@ -925,7 +898,7 @@ class ModalKeyLadderTest {
 
 	@Test
 	fun aPieMenuIgnoresKeyUp() {
-		// The arm gates on isDown, so a key-up under the ring falls past it - the ring stays open.
+		// The arm handles key-down only.
 		val session = session(EditorMode.Object)
 		session.openPieMenu(PieMenuKind.PivotMode)
 
@@ -934,9 +907,7 @@ class ModalKeyLadderTest {
 		assertNotNull(session.activePieMenu.value)
 	}
 
-	// ---------------------------------------------------------------------------------------------
-	// Arm 10-11: the axis lock, which only the ladder can deliver while an operator swallows input.
-	// ---------------------------------------------------------------------------------------------
+	// Arms 10-11: axis locks during active modal operators.
 
 	@Test
 	fun xAndZToggleTheAxisLockUnderEveryOperatorFamily() {
@@ -951,7 +922,7 @@ class ModalKeyLadderTest {
 		}
 	}
 
-	/** An X or a Z with a modifier held is some other chord's, Undo's and Redo's among them: it passes on and locks nothing. */
+	/** Modified X or Z chords pass through to the keymap without locking an axis. */
 	@Test
 	fun xAndZWithAModifierPassOnAndLockNothing() {
 		for ((family, session) in latchedOperatorFamilies()) {
@@ -965,7 +936,7 @@ class ModalKeyLadderTest {
 		}
 	}
 
-	/** A bare T cycles the depth surface during a Pose Rotate and nowhere else; everywhere else it reaches the keymap. */
+	/** Bare T cycles the depth surface only during a Pose Rotate; elsewhere it reaches the keymap. */
 	@Test
 	fun tCyclesTheDepthSurfaceOnlyDuringAPoseRotate() {
 		val posing = latticeRigSession(listOf(SelectionTarget.Deformer(LATTICE_RIG_BODY)))
@@ -977,12 +948,12 @@ class ModalKeyLadderTest {
 		assertTrue(press(Key.T, ShellModalState(editorSession = posing)), "a Pose Rotate takes T")
 		assertEquals(DepthSurface.Flat, posing.depthSurface.value, "the cycle steps on from Unchanged")
 
-		// A T with a modifier held is some other chord's, and passes on to the keymap.
+		// Modified T chords pass through to the keymap.
 		assertFalse(press(Key.T, ShellModalState(editorSession = posing), primaryModifier = true), "the primary modifier's T passes on")
 		assertFalse(press(Key.T, ShellModalState(editorSession = posing), shift = true), "Shift+T passes on")
 		assertEquals(DepthSurface.Flat, posing.depthSurface.value, "and neither cycles the surface")
 
-		// Everywhere else T must reach the keymap, where it toggles the toolbar.
+		// Outside Pose Rotate, T falls through to the toolbar toggle binding.
 		val editRotate = session(EditorMode.Edit).apply { beginMeshOperator(MeshOperatorKind.Rotate, areaId) }
 		assertNotNull(editRotate.activeMeshOperator.value, "the Edit Rotate latched")
 		assertFalse(press(Key.T, ShellModalState(editorSession = editRotate)), "an Edit Rotate leaves T alone")
@@ -995,7 +966,7 @@ class ModalKeyLadderTest {
 		assertFalse(press(Key.T, ShellModalState(editorSession = session(EditorMode.Object))), "and so does an idle session")
 	}
 
-	/** T names the new surface in a notice only while no axis is locked, since a locked rotation's inset already shows it. */
+	/** T posts a notice only when no axis is locked (locked rotations show it in the inset). */
 	@Test
 	fun tAnnouncesTheSurfaceOnlyWithNoAxisLocked() {
 		val posing = latticeRigSession(listOf(SelectionTarget.Deformer(LATTICE_RIG_BODY)))
@@ -1020,14 +991,14 @@ class ModalKeyLadderTest {
 
 	@Test
 	fun xIsNotClaimedWithNoOperatorRunning() {
-		// Without a live operator X must reach the keymap, or the axis arm would eat a bindable key.
+		// Without a live operator, X falls through to the keymap.
 		val session = session(EditorMode.Object)
 
 		assertFalse(press(Key.X, ShellModalState(editorSession = session)))
 		assertNull(session.axisConstraint.value)
 	}
 
-	/** X is Delete in every preset, so the axis arm has to take it first while an operator runs. */
+	/** X locks the axis during an operator even though presets bind X to Delete. */
 	@Test
 	fun xLocksTheAxisDuringAGrabAndDeletesOnlyWithNoneRunning() {
 		for (presetId in listOf("default", "cubism", "blender")) {
@@ -1050,9 +1021,7 @@ class ModalKeyLadderTest {
 		}
 	}
 
-	// ---------------------------------------------------------------------------------------------
-	// Arm 12-17: the armed tools and in-flight panel gestures.
-	// ---------------------------------------------------------------------------------------------
+	// Arms 12-17: armed tools and in-flight panel gestures.
 
 	@Test
 	fun anArmedSelectToolTakesEscapeAndEnterAndCancelsBeforeDisarming() =
@@ -1070,8 +1039,7 @@ class ModalKeyLadderTest {
 				@OptIn(ExperimentalCoroutinesApi::class)
 				runCurrent()
 
-				// The cancel must fire as well as the disarm: clearSelectTool alone routes cleanup through a
-				// recomposition-gated effect that can lose the race to a mouse release still in flight.
+				// Emit cancel directly rather than waiting on a recomposition effect after disarm.
 				assertEquals(1, cancels, "$key resolves the in-flight gesture")
 				assertNull(session.activeSelectTool.value, "$key disarms the tool")
 				collector.cancel()
@@ -1102,7 +1070,7 @@ class ModalKeyLadderTest {
 
 	@Test
 	fun anyBindableKeyEndsAnArmedRelationPickWithoutRunningItsCommand() {
-		// A shortcut run under the pick starts beneath its hidden cursor and badge: a grab, a mode switch, an undo.
+		// Consume bindable keys to prevent commands from starting under an active pick.
 		val strokes =
 			listOf(
 				ShellKeyStroke(Key.G, isDown = true),
@@ -1127,7 +1095,7 @@ class ModalKeyLadderTest {
 
 	@Test
 	fun aModifierAloneLeavesAnArmedRelationPickArmed() {
-		// Alt+click reaches a stack of targets, so holding Alt must not end the pick it is for.
+		// Keep the pick armed for standalone modifiers (e.g. Alt+click stack picking).
 		listOf(Key.AltLeft, Key.ShiftLeft, Key.CtrlLeft, Key.MetaLeft).forEach { key ->
 			val relationPick = RelationPickController()
 			relationPick.arm(accepts = emptySet()) {}
@@ -1161,8 +1129,7 @@ class ModalKeyLadderTest {
 
 	@Test
 	fun anInFlightRowDragTakesEscapeWithoutDeselectingTheDraggedRows() {
-		// The press that started the drag already selected the row, so the clear-selection arm below would
-		// otherwise deselect the rows mid-drag.
+		// Row drag cancel runs ahead of clear-selection so dragged rows stay selected.
 		val rowDrag = RecordingRowDrag()
 		val registry = RecordingRegistry("row.dragCancel")
 		val selection = nonEmptySelection()
@@ -1179,7 +1146,7 @@ class ModalKeyLadderTest {
 		assertFalse(selection.selection.isEmpty, "and the dragged rows keep their selection")
 	}
 
-	/** A scrub seam whose cancel was recorded, so "the scrub claimed it" is an assertion and not an absence. */
+	/** Recording stub for [ScrubCancelController.cancel]. */
 	private class RecordingScrub {
 		var cancelled = false
 		val controller = ScrubCancelController().apply { cancel = { cancelled = true } }
@@ -1187,8 +1154,7 @@ class ModalKeyLadderTest {
 
 	@Test
 	fun anInFlightScrubTakesEscapeWithoutClearingTheSelection() {
-		// The Properties row being scrubbed is on screen BECAUSE of the selection, so the clear-selection arm
-		// below would unmount the field mid-drag.
+		// Scrub cancel runs ahead of clear-selection so the scrubbed Properties row stays mounted.
 		val scrub = RecordingScrub()
 		val selection = nonEmptySelection()
 
@@ -1213,10 +1179,7 @@ class ModalKeyLadderTest {
 
 	@Test
 	fun anInFlightDividerDragTakesEscapeWithoutClearingTheSelection() {
-		// A divider drag keeps its session inside the dragged SplitContainer and never touches
-		// AreaDragController, so isDragging stays false and the corner-drag arm below does not cover it.
-		// Before this arm existed, Escape while resizing a panel fell all the way through and wiped the
-		// object selection.
+		// Divider drags live inside SplitContainer rather than AreaDragController, so this arm handles them separately.
 		val splitterDragCancel = SplitterDragCancelController()
 		var cancelled = false
 		splitterDragCancel.cancel = { cancelled = true }
@@ -1239,8 +1202,7 @@ class ModalKeyLadderTest {
 
 	@Test
 	fun noDividerDragLeavesEscapeToTheArmsBelow() {
-		// Guards the arm against widening to "the area tree exists": with no drag parked, Escape must
-		// still reach the clear-selection arm.
+		// With no divider drag active, Escape falls through to clear-selection.
 		val selection = nonEmptySelection()
 
 		assertTrue(escape(ShellModalState(selection = selection, splitterDragCancel = SplitterDragCancelController())))
@@ -1248,10 +1210,7 @@ class ModalKeyLadderTest {
 		assertTrue(selection.selection.isEmpty)
 	}
 
-	// ---------------------------------------------------------------------------------------------
-	// Arm 18-19: the viewport gestures and the final clear-selection, the last arms before the
-	// else that falls through to the shell keymap.
-	// ---------------------------------------------------------------------------------------------
+	// Arms 18-19: viewport gestures and final clear-selection before keymap fallthrough.
 
 	@Test
 	fun anInFlightViewportDragTakesEscapeWithoutClearingTheSelection() =
@@ -1275,8 +1234,7 @@ class ModalKeyLadderTest {
 
 	@Test
 	fun editModeConsumesEscapeAndNeverClearsTheObjectSelection() {
-		// Blender parity: Edit mode leaves the selection alone.  Clearing it here would strand the Edit
-		// session on a drawable nothing points at, since the object selection holds the edited drawable.
+		// Edit mode preserves object selection, which identifies the edited drawable.
 		val session = session(EditorMode.Edit)
 		val selection = nonEmptySelection()
 
@@ -1304,9 +1262,7 @@ class ModalKeyLadderTest {
 		assertTrue(selection.selection.isEmpty)
 	}
 
-	// ---------------------------------------------------------------------------------------------
-	// The fallthrough.
-	// ---------------------------------------------------------------------------------------------
+	// Keymap fallthrough.
 
 	@Test
 	fun anUnclaimedKeyReachesTheKeymap() {
@@ -1359,10 +1315,7 @@ class ModalKeyLadderTest {
 		assertTrue(registry.invoked)
 	}
 
-	// ---------------------------------------------------------------------------------------------
-	// Precedence: two or more modals live at once.  A per-arm sweep passes regardless of order, so
-	// these are what actually enforce the contract.
-	// ---------------------------------------------------------------------------------------------
+	// Precedence with multiple overlapping modals.
 
 	@Test
 	fun aConfirmDialogOutranksEverythingBelowIt() {
@@ -1412,8 +1365,7 @@ class ModalKeyLadderTest {
 
 	@Test
 	fun aModalOperatorOutranksAnArmedSelectTool() {
-		// beginBoxSelect then beginMeshOperator leaves only the operator latched (they are mutually
-		// exclusive), so this pins the ordering with the operator arm reached first.
+		// beginMeshOperator clears any armed select tool, so Escape cancels the latched operator first.
 		val session = session(EditorMode.Edit)
 		session.beginBoxSelect(areaId)
 		session.beginMeshOperator(MeshOperatorKind.Grab, areaId)
@@ -1427,9 +1379,7 @@ class ModalKeyLadderTest {
 
 	@Test
 	fun anAreaDragTakesEscapeThroughTheDragCancelCommand() {
-		// The ladder owns an in-flight area CORNER drag's Escape itself, ahead of the viewport arms, so no chord
-		// is needed: with an empty keymap Escape still cancels the drag, in Object mode without clearing the
-		// selection and in Edit mode without standing in for a box drag's cancel.
+		// Corner drag Escape routes directly to area.dragCancel ahead of viewport and clear-selection arms.
 		for (mode in listOf(EditorMode.Object, EditorMode.Edit)) {
 			val selection = nonEmptySelection()
 			val registry = RecordingRegistry("area.dragCancel")
@@ -1460,7 +1410,7 @@ class ModalKeyLadderTest {
 
 	@Test
 	fun anUnarmedSheetLeavesEscapeToTheArmsBelow() {
-		// Guards the arm against widening to "a sheet is open" - it must key on ARMED.
+		// Only an armed sheet marquee claims Escape.
 		val (views, _) = sheetViews(armed = false)
 		val selection = nonEmptySelection()
 
@@ -1469,15 +1419,12 @@ class ModalKeyLadderTest {
 		assertTrue(selection.selection.isEmpty, "with nothing armed the clear-selection arm runs")
 	}
 
-	// ---------------------------------------------------------------------------------------------
-	// Whole bones posed in Pose mode: objects are what is selected there, so Escape clears the selection as
-	// in Object mode, and an axis key on a bone's Scale locks it in either mode.
-	// ---------------------------------------------------------------------------------------------
+	// Whole-bone Pose mode selection and axis lock behavior.
 
 	/**
-	 * A session in Object mode over one bone, selected and active.
+	 * Object-mode session with one bone selected and active.
 	 *
-	 * @return EditorSession The session.
+	 * @return EditorSession The fixture session.
 	 */
 	private fun boneSession(): EditorSession {
 		val parameter = ParameterId("P")
@@ -1514,9 +1461,9 @@ class ModalKeyLadderTest {
 	}
 
 	/**
-	 * [boneSession] in Pose mode, so whole bones are posed and no lattice is.
+	 * [boneSession] switched to Pose mode.
 	 *
-	 * @return EditorSession The session.
+	 * @return EditorSession The fixture session.
 	 */
 	private fun bonePosingSession(): EditorSession {
 		val session = boneSession()
@@ -1549,14 +1496,9 @@ class ModalKeyLadderTest {
 		}
 	}
 
-	// ---------------------------------------------------------------------------------------------
-	// The MIDI input gate: a MIDI press reaches no ladder, so its dispatch asks shellHoldsInput.
-	// ---------------------------------------------------------------------------------------------
+	// MIDI input gate.
 
-	/**
-	 * Every modal that keeps an ordinary key from the keymap closes the MIDI gate too, and a state that lets the key
-	 * through leaves the gate open, so a MIDI press and a key press run their binds under the same modals.
-	 */
+	/** `shellHoldsInput` matches the exact modals that block keys from reaching the keymap. */
 	@Test
 	fun theMidiGateHoldsExactlyWhereAnOrdinaryKeyNeverReachesTheKeymap() {
 		val keymap = Keymap(mapOf(KeyChord("KeyG") to "bound.command"))

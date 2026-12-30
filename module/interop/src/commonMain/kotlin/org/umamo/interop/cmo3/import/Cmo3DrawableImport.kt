@@ -7,6 +7,7 @@ import org.umamo.format.cmo3.model.gen.ColorComposition
 import org.umamo.interop.alphaBlendOfToken
 import org.umamo.interop.cmo3.Cmo3TextureFrames
 import org.umamo.interop.cmo3.displayNameOf
+import org.umamo.interop.cmo3.editableMeshOf
 import org.umamo.interop.cmo3.idStrOf
 import org.umamo.interop.cmo3.uuidOf
 import org.umamo.interop.colorBlendOfToken
@@ -23,6 +24,7 @@ import org.umamo.runtime.model.MeshForm
 import org.umamo.runtime.model.Parameter
 import org.umamo.runtime.model.ParameterId
 import org.umamo.runtime.model.deltasVsBase
+import org.umamo.runtime.model.looseEdgesOf
 import org.umamo.runtime.model.storedToArtAffineForTile
 
 /*
@@ -45,12 +47,8 @@ internal fun importDrawables(
 	atlasIngest: Cmo3AtlasIngest,
 	textureFrames: Cmo3TextureFrames,
 ): List<Drawable> {
-	// Render order: drawables painted back-to-front.  The parts-tree DFS (panel order, top = front)
-	// is front-to-back, so the drawable list is its reverse - the last panel entry is the backmost,
-	// drawn first. drawOrder (all 500 in the corpus) and its animation refine this later; the tree
-	// walk is the param-independent base.  CMO3: CPartSource._childGuids holds child parts / deformers
-	// / meshes in panel order; the drawableSourceSet is creation order, not stacking order.  The context's
-	// renderIndexByUuid (the part tree's panel walk) is the source of both this order and panelOrder.
+	// Paint back-to-front by reversing the parts-tree DFS panel order (last panel entry is backmost).
+	// CMO3: CPartSource._childGuids stores panel order; drawableSourceSet is creation order.
 	val orderedDrawableSources = context.drawableSources.sortedByDescending { context.renderIndexByUuid[uuidOf(it.guid)] ?: Int.MAX_VALUE }
 	val defaultByParameter = parameters.associate { parameter -> parameter.id to parameter.default }
 	val defaultOf = { parameterId: ParameterId -> defaultByParameter[parameterId] ?: 0f }
@@ -58,8 +56,7 @@ internal fun importDrawables(
 	return orderedDrawableSources.map { source ->
 		// A placed tile's drawable takes its coordinates on the tile's page (Cmo3TextureFrames).
 		val storedToArt = atlasIngest.tileIdByDrawableId[idStrOf(source.id).orEmpty()]?.let { tileId -> atlasIngest.atlas.storedToArtAffineForTile(tileId) }
-		// The forms as stored, absolute; the base they are measured from is the reference form's own
-		// positions, in the forms' space, so every delta is a difference within one space.
+		// Keyform base positions are sampled in the stored forms' space so deltas stay in one coordinate space.
 		val formGrid =
 			buildGrid(source.keyformGridSource, source.keyforms, context.paramIdByUuid) { form ->
 				(form as? CArtMeshForm)?.takeIf { artForm -> artForm.positions is FloatArray }
@@ -67,7 +64,7 @@ internal fun importDrawables(
 		val mesh =
 			meshOf(source, textureFrames, storedToArt)?.let { canvasMesh ->
 				val local = keyformBaseOf(canvasMesh.positions, formGrid, defaultOf) { artForm -> artForm.positions as FloatArray }
-				DrawableMesh(positions = canvasMesh.positions, localPositions = local, uvs = canvasMesh.uvs, indices = canvasMesh.indices)
+				canvasMesh.withPositions(canvasMesh.positions, local)
 			}
 		// One bundled grid, then split into per-vertex deltas and the render channels.
 		val fannedMesh =
@@ -105,10 +102,11 @@ internal fun importDrawables(
 }
 
 /**
- * Reads an art mesh's canvas geometry.  CMO3: `CArtMeshSource.positions`/`uvs` are `float-array`
- * (interleaved x,y), `indices` is an `int-array` (3 per triangle).  The positions are the canvas editable
- * mesh; the returned mesh shares them as its base until the caller sets the keyforms' own.  The stored
- * `uvs` reach the model through [Cmo3TextureFrames.modelUvsOf].
+ * Reads an art mesh's canvas geometry.
+ *
+ * CMO3: `CArtMeshSource.positions` and `uvs` are interleaved x,y float arrays; `indices` is a
+ * triangle int array.  `uvs` convert through [Cmo3TextureFrames.modelUvsOf], and `GEditableMesh2.edge`
+ * holds short vertex-index pairs from which non-triangle edges become loose edges.
  *
  * @param CArtMeshSource    source        The art-mesh source.
  * @param Cmo3TextureFrames textureFrames The document's texture frames.
@@ -120,7 +118,10 @@ private fun meshOf(source: CArtMeshSource, textureFrames: Cmo3TextureFrames, sto
 	val storedUvs = source.uvs as? FloatArray ?: FloatArray(0)
 	val indices = source.indices as? IntArray ?: IntArray(0)
 
-	return DrawableMesh.withLocalEqualToCanvas(positions, textureFrames.modelUvsOf(source, storedUvs, storedToArt), indices)
+	val storedEdges = editableMeshOf(source)?.edge as? ShortArray ?: ShortArray(0)
+	val edges = IntArray(storedEdges.size) { end -> storedEdges[end].toInt() and 0xFFFF }
+
+	return DrawableMesh.withLocalEqualToCanvas(positions, textureFrames.modelUvsOf(source, storedUvs, storedToArt), indices, looseEdgesOf(edges, indices, positions.size / 2))
 }
 
 /**

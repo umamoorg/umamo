@@ -151,6 +151,14 @@ class LayerRaster(
 )
 
 /**
+ * Whether this raster matches [other] in dimensions and RGBA bytes.
+ *
+ * @param LayerRaster other The raster to compare with.
+ * @return Boolean True when both rasters have identical size and pixel data.
+ */
+fun LayerRaster.hasPixelsOf(other: LayerRaster): Boolean = width == other.width && height == other.height && rgba.contentEquals(other.rgba)
+
+/**
  * Whether every pixel of this raster is fully transparent - a layer the artist erased to nothing, as
  * opposed to one that merely fell under an import's alpha threshold.
  *

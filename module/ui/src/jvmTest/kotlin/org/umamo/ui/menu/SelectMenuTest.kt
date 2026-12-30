@@ -9,27 +9,23 @@ import org.umamo.ui.action.familyMenuOf
 import org.umamo.ui.action.menuOutline
 import org.umamo.ui.action.recordingRegistryOf
 import org.umamo.ui.kit.menu.MenuItem
-import org.umamo.ui.workspace.KeyformSheetViews
 import org.umamo.ui.workspace.commands.CommandRouting
 import org.umamo.ui.workspace.commands.SessionAvailability
 import org.umamo.ui.workspace.commands.commandFixtureSession
 import org.umamo.ui.workspace.commands.registerAll
 import org.umamo.ui.workspace.commands.selectCommands
+import org.umamo.ui.workspace.spaces.keyformsheet.KeyformSheetViews
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
-/**
- * The menu bar's Select menu: Select All and Invert, a rule, then the by-kind families under two submenus that only
- * Object mode opens.  The menu holds whatever the registry lists for its family, so the selection table alone decides
- * its rows, and each row's own command decides when it is grayed.
- */
+/** Verifies the Select menu bar layout, command dispatch, and mode-based enablement. */
 class SelectMenuTest {
 	/**
-	 * A registry holding the selection table the way the shell registers it over [session].
+	 * Builds a registry with selection commands bound to [session].
 	 *
-	 * @param EditorSession? session The open document's session, or null for no document.
-	 * @return CommandRegistry The registry.
+	 * @param EditorSession? session Open document session, or null.
+	 * @return CommandRegistry Populated registry.
 	 */
 	private fun selectRegistry(session: EditorSession?): CommandRegistry =
 		CommandRegistry().also { registry -> registry.registerAll(selectCommands(session, CommandRouting { null }, KeyformSheetViews(), SessionAvailability(session))) }
@@ -57,7 +53,7 @@ class SelectMenuTest {
 		)
 	}
 
-	/** The by-kind submenus sit in a block of their own, each headed by its family with its rows named by the kind alone. */
+	/** By-kind submenus sit in a separate block with kind-only row labels. */
 	@Test
 	fun theMenuIsTwoBlocksAndEachSubmenuNamesItsRowsByTheKindAlone() {
 		val kinds = listOf("  Parts", "  Drawables", "  Warp Deformers", "  Bones")
@@ -80,7 +76,7 @@ class SelectMenuTest {
 		assertTrue(inEditMode.filterIsInstance<MenuItem.Action>().all { row -> row.enabled }, "Select All and Invert serve every mode")
 	}
 
-	/** With no document open nothing can be selected, so every row is grayed by its own command. */
+	/** All Select menu items are disabled with no document open. */
 	@Test
 	fun withNoDocumentEveryRowIsGrayed() {
 		val menu = familyMenuOf(CommandFamily.Select, selectRegistry(null))
@@ -89,7 +85,7 @@ class SelectMenuTest {
 		assertTrue(menu.filterIsInstance<MenuItem.Submenu>().none { submenu -> submenu.enabled })
 	}
 
-	/** The rows come from the registry and nowhere else, so a family nothing has registered is a menu with no row. */
+	/** An unregistered family yields an empty menu. */
 	@Test
 	fun aFamilyNothingHasRegisteredOffersNothing() {
 		assertEquals(emptyList(), familyMenuOf(CommandFamily.Select, CommandRegistry()))

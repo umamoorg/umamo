@@ -30,6 +30,7 @@ import okio.fakefilesystem.FakeFileSystem
 import org.jetbrains.compose.resources.stringResource
 import org.umamo.edit.EditorMode
 import org.umamo.edit.EditorSession
+import org.umamo.edit.MeshElement
 import org.umamo.edit.ParameterSelection
 import org.umamo.edit.Selection
 import org.umamo.edit.SelectionTarget
@@ -37,6 +38,8 @@ import org.umamo.edit.change.ParameterChange
 import org.umamo.edit.structure.rename
 import org.umamo.runtime.model.Deformer
 import org.umamo.runtime.model.DeformerId
+import org.umamo.runtime.model.DrawableId
+import org.umamo.runtime.model.meshOf
 import org.umamo.settings.Settings
 import org.umamo.storage.OkioAppStorage
 import org.umamo.ui.LocalSettings
@@ -47,12 +50,15 @@ import org.umamo.ui.model.LocalPuppet
 import org.umamo.ui.resources.Res
 import org.umamo.ui.resources.cmd_bone_auto_name_sides_row
 import org.umamo.ui.resources.cmd_bone_flip_names_row
+import org.umamo.ui.resources.cmd_copy
+import org.umamo.ui.resources.cmd_cut
 import org.umamo.ui.resources.cmd_object_bind_automatic_row
 import org.umamo.ui.resources.cmd_object_bind_empty_row
 import org.umamo.ui.resources.cmd_object_bind_envelope_row
 import org.umamo.ui.resources.cmd_object_clear_parent
 import org.umamo.ui.resources.cmd_object_delete
 import org.umamo.ui.resources.cmd_object_set_parent
+import org.umamo.ui.resources.cmd_paste
 import org.umamo.ui.resources.cmd_vertex_group_assign_row
 import org.umamo.ui.resources.cmd_vertex_group_deselect_row
 import org.umamo.ui.resources.cmd_vertex_group_pie
@@ -74,13 +80,10 @@ import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
-/** The surface's test tag. */
+/** Test tag for the viewport surface. */
 private const val SURFACE_TAG = "viewportSurface"
 
-/**
- * A stand-in for the render host whose surface is tagged, so a case can right-click it, and counts the presses that
- * reach it.
- */
+/** Stand-in [ViewportHost] with a tagged surface that counts incoming press events. */
 private class TaggedViewportHost : ViewportHost {
 	/** The presses that reached the surface. */
 	var presses = 0
@@ -108,19 +111,15 @@ private class TaggedViewportHost : ViewportHost {
 	}
 }
 
-/**
- * The 2D viewport's context menu, through the real shell: an idle right-click over the surface opens the mode's own
- * rows rather than the area menu, a row runs its command where the pointer was, a gesture live anywhere keeps the menu
- * shut, and the keyboard still reaches the shell once the menu has closed.
- */
+/** Verifies 2D viewport context menus across modes, command execution, active-gesture blocking, and focus return. */
 @OptIn(ExperimentalTestApi::class)
 class ViewportContextMenuTest {
 	/**
-	 * Mounts the shell over the bundled default settings with [session] open and a tagged viewport surface.
+	 * Mounts [EditorShell] with bundled default settings, [session], and a tagged viewport surface.
 	 *
-	 * @param EditorSession session       The open document's session.
-	 * @param Function      resolveLabels Runs in the composition, for a case to read the labels it looks rows up by.
-	 * @return TaggedViewportHost The surface stand-in.
+	 * @param EditorSession session       Open document session.
+	 * @param Function      resolveLabels Composable hook for resolving localized menu labels.
+	 * @return TaggedViewportHost Surface stand-in.
 	 */
 	private fun ComposeUiTest.mount(
 		session: EditorSession,
@@ -224,6 +223,38 @@ class ViewportContextMenuTest {
 			assertEquals(1, host.presses, "the surface still saw the press")
 		}
 
+	/** Clipboard rows act on selected objects in Object mode and are disabled without a vertex selection in Edit mode. */
+	@Test
+	fun theClipboardRowsActOnTheSelectedObjectsInObjectModeAlone() =
+		runComposeUiTest {
+			val session = commandFixtureSession(EditorMode.Object)
+			val art = SelectionTarget.Drawable(session.model.value.drawables.single().id)
+			session.setSelection(Selection(setOf(art), art))
+			var labels = emptyList<String>()
+			mount(session) { labels = listOf(stringResource(Res.string.cmd_cut), stringResource(Res.string.cmd_copy), stringResource(Res.string.cmd_paste)) }
+
+			rightClickTheSurface()
+			assertEquals(listOf(1, 1, 0), labels.map { label -> menuRowsReading(label, pickable = true) }, "nothing was copied yet, so Paste is grayed")
+			assertEquals(1, menuRowsReading(labels.last()), "and still listed")
+			clickMenuRow(labels[1])
+
+			rightClickTheSurface()
+			clickMenuRow(labels[2])
+			assertEquals(2, session.model.value.drawables.size)
+
+			rightClickTheSurface()
+			clickMenuRow(labels[0])
+			assertEquals(listOf(art.id), session.model.value.drawables.map { drawable -> drawable.id }, "Cut took the pasted one, which the paste selected")
+
+			session.setMode(EditorMode.Edit)
+			waitForIdle()
+			assertEquals(EditorMode.Edit, session.mode.value)
+			rightClickTheSurface()
+			assertEquals(1, popups())
+			assertEquals(listOf(1, 1, 1), labels.map { label -> menuRowsReading(label) })
+			assertEquals(listOf(0, 0, 0), labels.map { label -> menuRowsReading(label, pickable = true) }, "objects are on the clipboard, and no vertex is selected")
+		}
+
 	@Test
 	fun editModeOffersTheTopologyRows() =
 		runComposeUiTest {
@@ -243,6 +274,30 @@ class ViewportContextMenuTest {
 			assertEquals(0, rowsReading("Select All of Type"), "the by-kind pairs are Object mode's")
 		}
 
+	/** Edit mode lists clipboard rows first with Cut disabled because vertices cannot be deleted via cut. */
+	@Test
+	fun editModeOffersCopyAndPasteAndGraysCut() =
+		runComposeUiTest {
+			val session = commandFixtureSession(EditorMode.Edit)
+			val texts = HashMap<String, String>()
+			mount(session) {
+				texts["cut"] = stringResource(Res.string.cmd_cut)
+				texts["copy"] = stringResource(Res.string.cmd_copy)
+				texts["paste"] = stringResource(Res.string.cmd_paste)
+			}
+			val owner = assertNotNull(session.meshSelection.value.activeOwner)
+			runOnIdle { session.setMeshSelection(session.meshSelection.value.copy(elementsByOwner = mapOf(owner to setOf(MeshElement.Vertex(0), MeshElement.Vertex(1), MeshElement.Vertex(2))))) }
+
+			rightClickTheSurface()
+			assertEquals(listOf(1, 1, 1), listOf("cut", "copy", "paste").map { row -> menuRowsReading(texts.getValue(row)) })
+			assertEquals(listOf(0, 1, 0), listOf("cut", "copy", "paste").map { row -> menuRowsReading(texts.getValue(row), pickable = true) }, "nothing was copied yet")
+			clickMenuRow(texts.getValue("copy"))
+
+			rightClickTheSurface()
+			clickMenuRow(texts.getValue("paste"))
+			assertEquals(6, assertNotNull(session.model.value.meshOf(DrawableId("a"))).vertexCount)
+		}
+
 	@Test
 	fun selectAllOfTypeSelectsThatKindAlone() =
 		runComposeUiTest {
@@ -259,10 +314,7 @@ class ViewportContextMenuTest {
 			assertEquals(0, popups(), "the menu closed behind the pick")
 		}
 
-	/**
-	 * Each by-kind submenu lists its family from the registry the shell registered into: every kind, by the kind
-	 * alone, since the submenu's own row already says what picking one does.
-	 */
+	/** By-kind submenus display short kind labels rather than full palette titles. */
 	@Test
 	fun eachByKindFamilyListsEveryKindByTheKindAlone() =
 		runComposeUiTest {
@@ -282,10 +334,7 @@ class ViewportContextMenuTest {
 			}
 		}
 
-	/**
-	 * A family a pie draws comes in under the title of the command that opens the pie, with the pie's own labels on
-	 * its rows - and never under the family's heading, which reads as the pie's title and not as a menu row.
-	 */
+	/** Pie-backed families appear under their opener command's title using the pie's short row labels. */
 	@Test
 	fun aPiesFamilyComesInUnderItsOpenersTitle() =
 		runComposeUiTest {
@@ -295,7 +344,7 @@ class ViewportContextMenuTest {
 			assertEquals(1, rowsReading("Insert Key"), "only the key command reads this; the key-type pie's title is no row")
 			hoverMenuRow("Insert Key by Type")
 
-			// Counted among the menus' rows alone: the fixture's keyform sheet labels its bone's section Bone too.
+			// Scoped to popups because the keyform sheet also displays a "Bone" label.
 			for (keyType in listOf("Lattice", "Bone", "Opacity", "Colors", "All")) {
 				assertEquals(1, menuRowsReading(keyType), keyType)
 			}
@@ -335,10 +384,7 @@ class ViewportContextMenuTest {
 			assertEquals(tops.sorted(), tops, "top to bottom in the table's order")
 		}
 
-	/**
-	 * The Snap submenu sets the selection's snaps off from the cursor's with a rule: the family's two sections are
-	 * its two blocks, so the gap where one ends and the other begins is wider than the gap between two rows of one.
-	 */
+	/** Snap submenu separates cursor snaps from selection snaps with a divider rule. */
 	@Test
 	fun theSnapSubmenuSetsTheSelectionsSnapsOffWithARule() =
 		runComposeUiTest {
@@ -356,10 +402,7 @@ class ViewportContextMenuTest {
 			assertTrue(acrossTheRule > withinTheCursorsBlock, "no rule between the cursor's snaps and the selection's: $acrossTheRule against $withinTheCursorsBlock")
 		}
 
-	/**
-	 * Object mode's menu offers the Add family under its opener's title, a row per kind of deformer, and a pick makes
-	 * that deformer over the selection.  Add Angle Parameter is listed beside it and grayed until a bone is selected.
-	 */
+	/** Add submenu creates deformers over the selection; Add Angle Parameter enables only when a bone is selected. */
 	@Test
 	fun theAddSubmenuMakesABoneOverTheSelection() =
 		runComposeUiTest {
@@ -384,11 +427,7 @@ class ViewportContextMenuTest {
 			assertEquals(1, rowsReading("Add Angle Parameter", pickable = true), "the new bone is selected, and can take one")
 		}
 
-	/**
-	 * Object mode's menu offers Delete and the Parent family.  Set Parent is offered while the active deformer has
-	 * something selected to take, the binds while art is selected with a deformer of either kind, Clear Parent while
-	 * something selected has a parent, and Delete takes the selection.
-	 */
+	/** Parent submenu and Delete actions reflect current selection hierarchy and parent state. */
 	@Test
 	fun theParentSubmenuAndDeleteActOnTheSelection() =
 		runComposeUiTest {
@@ -438,10 +477,7 @@ class ViewportContextMenuTest {
 			assertTrue(session.selection.value.isEmpty, "and left nothing deleted selected")
 		}
 
-	/**
-	 * Object mode's menu offers the Bone Names family as a submenu, its rows under their short labels, and a pick
-	 * renames the selected bone.
-	 */
+	/** Bone Names submenu lists short labels and renames the selected bone. */
 	@Test
 	fun theBoneNamesSubmenuRenamesTheSelectedBone() =
 		runComposeUiTest {
@@ -477,11 +513,7 @@ class ViewportContextMenuTest {
 			assertEquals(0, popups(), "and closed the menu")
 		}
 
-	/**
-	 * Edit mode's menu lists the Vertex Groups family under the title of the command that opens its pie, and the
-	 * Weights family beside it.  The fixture's mesh has no group: Assign has nothing to set a weight in, Deselect can
-	 * still take the parent's vertices out of the selection, and with no weight to work on the Weights row is grayed.
-	 */
+	/** Edit mode lists Vertex Groups and Weights; Weights is disabled when the mesh has no vertex groups. */
 	@Test
 	fun editModeOffersTheVertexGroupsAndTheWeightTools() =
 		runComposeUiTest {
@@ -509,7 +541,7 @@ class ViewportContextMenuTest {
 			assertEquals(1, menuRowsReading(deselect, pickable = true))
 		}
 
-	/** Object mode lists the weight tools too, which there take a whole drawable, and leaves the group's own commands to Edit mode. */
+	/** Object mode lists weight tools for whole drawables and omits vertex-group commands. */
 	@Test
 	fun objectModeOffersTheWeightToolsAlone() =
 		runComposeUiTest {
@@ -620,14 +652,14 @@ class ViewportContextMenuTest {
 	}
 
 	/**
-	 * Settings over the bundled defaults and an empty in-memory config directory - a first run's.
+	 * Loads settings from bundled defaults with an empty in-memory config directory.
 	 *
-	 * @return Settings The loaded settings.
+	 * @return Settings Loaded settings.
 	 */
 	private fun bundledSettings(): Settings {
 		val fileSystem = FakeFileSystem()
 		fileSystem.createDirectories("/config".toPath())
 
-		return Settings.load(OkioAppStorage(fileSystem, "/config".toPath(), "/data".toPath()), runBlocking { defaultSettingsJson() })
+		return Settings.load(OkioAppStorage(fileSystem, "/config".toPath(), "/data".toPath(), "/cache".toPath()), runBlocking { defaultSettingsJson() })
 	}
 }

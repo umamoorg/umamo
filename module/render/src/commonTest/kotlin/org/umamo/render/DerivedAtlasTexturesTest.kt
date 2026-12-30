@@ -187,6 +187,16 @@ class DerivedAtlasTexturesTest {
 		}
 	}
 
+	/** Tiles on a page remain addressable even when no drawable references them. */
+	@Test
+	fun aTileNoDrawableIsOverHasItsPageToo() {
+		val unplaced = AtlasTile(AtlasTileId("unplaced"), "unplaced", 4, 4, placement = null)
+		val fixture = packedFixture(extraTiles = listOf(unplaced to DecodedImage(ByteArray(4 * 4 * 4), 4, 4)))
+		val derived = assertNotNull(deriveAtlasTextures(fixture.model.copy(drawables = emptyList()), fixture.store, premultipliedAlpha = false))
+
+		assertEquals(tileIds.associateWith { tileId -> fixture.model.atlas.tileById.getValue(tileId).placement?.pageIndex }, derived.atlasIndexByTileId)
+	}
+
 	@Test
 	fun aScaledPlacementDerivesThroughTheAffinePath() {
 		val fixture = packedFixture()

@@ -28,10 +28,8 @@ import kotlin.test.assertSame
 import kotlin.test.assertTrue
 
 /**
- * Pins the whole-atlas repack edit: pages and placements install atomically with every bound
- * drawable's coordinates re-derived against the NEW page inventory (the exact read a per-tile fold
- * gets wrong), unchanged mappings pass arrays through by reference, the session commit is one undo
- * step under its own label, and malformed input throws instead of half-applying.
+ * Verifies atomic whole-atlas repack edits: UV re-derivation against new page dimensions, reference
+ * preservation for unchanged mappings, single-step undo, and validation of malformed inputs.
  */
 class AtlasRepackEditsTest {
 	private val tileAId = AtlasTileId("tileA")
@@ -68,15 +66,14 @@ class AtlasRepackEditsTest {
 		)
 
 	/**
-	 * The stored coordinates a tile's art uvs take under one placement, built independently of the
-	 * edit's internals from the same corpus-proven affine algebra.
+	 * Computes page-addressed stored UVs for a tile placement using the inverse of the runtime affine.
 	 *
-	 * @param FloatArray      artUvs   Coordinates in the tile's own frame.
-	 * @param AtlasTileId     tileId   The tile they belong to.
-	 * @param AtlasPlacement? placed   Where the tile sits.
-	 * @param AtlasPage       page     The page the placement names.
-	 * @param Int             tileSide The square tile's side in pixels.
-	 * @return FloatArray The page-addressed stored coordinates.
+	 * @param FloatArray      artUvs   UVs in the tile's own frame.
+	 * @param AtlasTileId     tileId   Tile id.
+	 * @param AtlasPlacement? placed   Tile placement on the page.
+	 * @param AtlasPage       page     Target page.
+	 * @param Int             tileSide Square tile side length in pixels.
+	 * @return FloatArray Page-addressed stored UVs.
 	 */
 	private fun storedUvsAt(
 		artUvs: FloatArray,
@@ -150,8 +147,7 @@ class AtlasRepackEditsTest {
 
 	@Test
 	fun repackRederivesAgainstTheNewPageDimensionsNotTheOld() {
-		// The placement does not move at all; only the page grows.  A fold through the per-tile edit
-		// would read the new mapping off the old 64px inventory and leave these coordinates untouched.
+		// Only the page grows; a per-tile edit reading the old 64px page size would skip renormalizing.
 		val samePlacement = placement(0, 4f, 4f)
 		val atlas =
 			PuppetAtlas(
@@ -225,6 +221,56 @@ class AtlasRepackEditsTest {
 			repacked.drawables.single().mesh!!.uvs,
 			"packing never-packed art lowers its coordinates onto the page",
 		)
+	}
+
+	/** Before the first pack the coordinates address the art, even of a tile that sits on a page. */
+	@Test
+	fun aDocumentWhoseCoordinatesAddressItsArtAddressesItsPagesOncePacked() {
+		val page = AtlasPage(64, 64)
+		val artUvs = floatArrayOf(0.25f, 0.5f)
+		val atlas = PuppetAtlas(pages = listOf(page), tiles = listOf(AtlasTile(tileAId, "A", 16, 16, placement = null), AtlasTile(tileBId, "B", 16, 16, placement(0, 0f, 0f))), storedUvsAddressPages = false)
+		val base = packedModel(atlas, listOf(meshedDrawable("dA", tileAId, artUvs.copyOf()), meshedDrawable("dB", tileBId, artUvs.copyOf())))
+		val placedA = placement(0, 32f, 16f)
+
+		val repacked = base.withAtlasRepack(listOf(page), mapOf(tileAId to placedA, tileBId to placement(0, 0f, 0f)))
+
+		assertTrue(repacked.atlas.storedUvsAddressPages)
+		assertUvsClose(storedUvsAt(artUvs, tileAId, placedA, page, 16), assertNotNull(repacked.drawables[0].mesh).uvs, "art that had no place")
+		assertUvsClose(storedUvsAt(artUvs, tileBId, placement(0, 0f, 0f), page, 16), assertNotNull(repacked.drawables[1].mesh).uvs, "art that stayed where it was")
+	}
+
+	/** Nothing was packed, so the coordinates still address the art and stay as they are. */
+	@Test
+	fun theSameAtlasInstalledAgainLeavesArtAddressedCoordinatesAlone() {
+		val atlas = PuppetAtlas(pages = listOf(AtlasPage(64, 64)), tiles = listOf(AtlasTile(tileAId, "A", 16, 16, placement(0, 32f, 16f))), storedUvsAddressPages = false)
+		val base = packedModel(atlas, listOf(meshedDrawable("dA", tileAId, floatArrayOf(0.25f, 0.5f))))
+
+		val placed = base.withPlacementsOf(atlas)
+
+		assertFalse(placed.atlas.storedUvsAddressPages)
+		assertSame(base.drawables.single(), placed.drawables.single())
+	}
+
+	/** A model sharing the same tiles can adopt an atlas pack produced for another model. */
+	@Test
+	fun anotherModelOverTheSameTilesTakesAPackAsItIs() {
+		val page = AtlasPage(64, 64)
+		val atlas = PuppetAtlas(pages = listOf(page), tiles = listOf(AtlasTile(tileAId, "A", 16, 16, placement(0, 0f, 0f)), AtlasTile(tileBId, "B", 16, 16, placement = null)))
+		val first = packedModel(atlas, listOf(meshedDrawable("dA", tileAId, floatArrayOf(0.1f, 0.2f)), meshedDrawable("dB", tileBId, floatArrayOf(0.25f, 0.5f))))
+		val second = first.copy(drawables = first.drawables.map { drawable -> drawable.copy(name = "second ${drawable.name}") })
+		val packed = first.withAtlasRepack(listOf(AtlasPage(128, 64)), mapOf(tileAId to placement(0, 40f, 8f), tileBId to placement(0, 80f, 8f)), AtlasComposition(extrude = 4))
+
+		val placed = second.withPlacementsOf(packed.atlas)
+
+		assertSame(packed.atlas, placed.atlas)
+		assertEquals(second.drawables.map { drawable -> drawable.name }, placed.drawables.map { drawable -> drawable.name })
+
+		for ((expected, actual) in packed.drawables.zip(placed.drawables)) {
+			assertContentEquals(assertNotNull(expected.mesh).uvs, assertNotNull(actual.mesh).uvs)
+		}
+
+		val equalAtlas = packed.copy(atlas = packed.atlas.copy())
+		assertSame(packed.atlas, equalAtlas.withPlacementsOf(packed.atlas).atlas, "one that is placed the same already takes the instance")
 	}
 
 	@Test

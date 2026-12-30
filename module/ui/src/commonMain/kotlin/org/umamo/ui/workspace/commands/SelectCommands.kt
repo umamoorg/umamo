@@ -5,7 +5,6 @@ import org.umamo.edit.ActiveSelectTool
 import org.umamo.edit.EditorSession
 import org.umamo.edit.MeshSelectMode
 import org.umamo.edit.SelectableKind
-import org.umamo.edit.editsElements
 import org.umamo.edit.invertMeshSelection
 import org.umamo.edit.invertObjectSelection
 import org.umamo.edit.invertObjectSelectionOfKind
@@ -24,9 +23,9 @@ import org.umamo.ui.action.CommandState
 import org.umamo.ui.action.CommandTable
 import org.umamo.ui.resources.*
 import org.umamo.ui.theme.LocalUmamoIcons
-import org.umamo.ui.workspace.KeyformSheetViews
 import org.umamo.ui.workspace.SpaceKind
 import org.umamo.ui.workspace.SpaceScope
+import org.umamo.ui.workspace.spaces.keyformsheet.KeyformSheetViews
 
 /** The by-kind pairs, in the order their families list them. */
 private val selectableKindCommands: List<SelectableKindCommands> =
@@ -66,15 +65,14 @@ private val selectableKindCommands: List<SelectableKindCommands> =
 	)
 
 /**
- * One object kind's Select All of Type and Invert Selection of Type pair, which the table builds the two by-kind
- * families' members from.  Whatever lists those commands reads the families from the registry.
+ * Metadata for one object kind's Select All / Invert Selection command pair.
  *
- * @property SelectableKind kind           The kind the pair filters to.
- * @property String         selectAllId    The Select All of Type command.
- * @property String         invertId       The Invert Selection of Type command.
- * @property StringResource selectAllTitle The select command's palette title, which names the kind.
- * @property StringResource invertTitle    The invert command's palette title, which names the kind.
- * @property StringResource kindLabel      The kind alone, each member's label under its family's heading.
+ * @property SelectableKind kind           Object kind filter.
+ * @property String         selectAllId    Select All command id.
+ * @property String         invertId       Invert Selection command id.
+ * @property StringResource selectAllTitle Palette title for Select All.
+ * @property StringResource invertTitle    Palette title for Invert Selection.
+ * @property StringResource kindLabel      Label inside the family submenu.
  */
 private class SelectableKindCommands(
 	val kind: SelectableKind,
@@ -86,18 +84,13 @@ private class SelectableKindCommands(
 )
 
 /**
- * The selection commands: the element domains of Edit and Pose mode, select all / invert and their by-kind
- * Object-mode pairs, the Box and Circle marquee tools, and the pointer-driven Select Linked pair.
+ * Builds selection commands: element select modes, select all/invert and their by-kind pairs,
+ * Box/Circle marquee tools, Select Linked, and active-object switching.
  *
- * Several of these dispatch by mode so one binding serves both - elements in Edit and Pose mode, whole
- * entities in Object mode - and the session methods no-op in the wrong mode, so the keymap binds them
- * context-free.
- *
- * @param EditorSession?      editorSession The open document's session, or null (every command then no-ops).
- * @param CommandRouting      routing       Resolves which area the pointer means at dispatch time.
- * @param KeyformSheetViews   keyformSheets The shell's open-sheet registry; Box Select arms the hovered
- *   sheet's own marquee through it instead of the viewport's tool.
- * @param SessionAvailability availability  The shared document-scoped availability tiers.
+ * @param EditorSession?      editorSession Open document's session, or null.
+ * @param CommandRouting      routing       Resolves the hovered area at dispatch time.
+ * @param KeyformSheetViews   keyformSheets Shell registry of open keyform sheets.
+ * @param SessionAvailability availability  Shared document-scoped availability tiers.
  * @return List<Command> The commands to register.
  */
 internal fun selectCommands(
@@ -223,9 +216,7 @@ internal fun selectCommands(
 			icon = LocalUmamoIcons.toolBoxSelect,
 			state = CommandState { editorSession?.activeSelectTool?.value is ActiveSelectTool.BoxArmed },
 		) {
-			// Only reach for a sheet when the pointer actually names one.  The registry's lookup falls back
-			// to the lone open sheet when handed no area, so asking it unconditionally would hijack B in the
-			// viewport for any layout that happens to have a keyform sheet open.
+			// Only target a sheet when the pointer is over one; fallback lookup would hijack Box Select in viewports.
 			val hoveredSheetArea = routing.areaOf(SpaceKind.KeyformSheet)
 
 			if (hoveredSheetArea != null) {
@@ -234,9 +225,7 @@ internal fun selectCommands(
 				routing.selectToolArea(editorSession)?.let { areaId -> editorSession?.beginBoxSelect(areaId) }
 			}
 		},
-		// No sheet branch here, unlike Box Select: the keyform sheet has no circle brush to arm, so C over a
-		// sheet arms nothing at all - selectToolArea answers only for a viewport or an Edit-mode UV editor,
-		// and arming a viewport the pointer has left is worse than doing nothing.
+		// Keyform sheets have no circle brush, so selectToolArea handles only viewports and Edit-mode UV editors.
 		Command(
 			"mesh.circleSelect",
 			title = Res.string.cmd_mesh_circle_select,
@@ -262,10 +251,7 @@ internal fun selectCommands(
 		) {
 			editorSession?.shrinkCircleRadius()
 		},
-		// Select Linked (Blender's L / Ctrl+L) and the Alt+Q edited-mesh switch: the pointer position and
-		// the projected geometry live in the overlays, so these fire session request flows they collect.
-		// The executing area resolves HERE, at dispatch, into the request payload (the hovered surface -
-		// viewport or UV editor alike), so the collectors gate deterministically on their own area id.
+		// Resolve the target area at dispatch so each overlay collector filters strictly to its own area id.
 		Command(
 			"mesh.selectLinkedAtCursor",
 			title = Res.string.cmd_mesh_select_linked_cursor,

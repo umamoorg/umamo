@@ -126,12 +126,12 @@ class SkinLiftCorpusTest {
 			skipTest("cmo3.probe lacks some of the skinned models; the per-file checks passed, the corpus totals were not checked")
 		}
 
-		assertEquals(17, chainCount, "lifted chains")
+		assertEquals(19, chainCount, "lifted chains")
 		// One hidden original is out of step with its segments, so that chain is its root segment.
 		assertEquals(listOf("modelE / Side Hair L[0]"), rootSegmentChains, "chains that are not their hidden original")
 		// Every part the Skinning command made is taken out, the two that file deformers among them.
-		assertEquals(17, partsTakenOut, "parts taken out")
-		assertEquals(mapOf("EricaTamamo" to 3, "modelE" to 1), refiledDeformers, "deformers filed under a part that was taken out")
+		assertEquals(19, partsTakenOut, "parts taken out")
+		assertEquals(mapOf("EricaTamamo" to 3, "EricaTamamoCubism53" to 3, "modelE" to 1), refiledDeformers, "deformers filed under a part that was taken out")
 	}
 
 	/** Two lifted imports of one parsed file differ in nothing, which is what lets an export diff against a second one. */
@@ -189,6 +189,7 @@ class SkinLiftCorpusTest {
 		val EXPECTED_COUNTS =
 			mapOf(
 				"EricaTamamo" to Counts(drawables = 171, glues = 0, parts = 40),
+				"EricaTamamoCubism53" to Counts(drawables = 171, glues = 0, parts = 40),
 				"miku" to Counts(drawables = 91, glues = 0, parts = 22),
 				"miku_verycursed" to Counts(drawables = 75, glues = 0, parts = 15),
 				"modelD" to Counts(drawables = 112, glues = 2, parts = 22),

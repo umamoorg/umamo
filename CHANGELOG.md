@@ -15,15 +15,26 @@ Umamo is early alpha.
 * Bones: Envelopes set the area around a bone that Bind with Envelope Weights gives weight to.  Alt+S scales the radius and Ctrl+Alt+S scales the falloff in Edit Mode.
 * Bones: Object Mode can now grab, rotate, scale, and duplicate whole bones.
 * Bones: Pose Mode can now grab, rotate, and scale bones and key them to parameters.  Insert Key by Type(K) has a new Bone choice.
+* Clipboard: Copied objects, keys, and vertices can be pasted in another Umamo instance or after a system restart.
+* Edit Mode: Copy(Ctrl+C) and Paste(Ctrl+V) for the vertices, edges, and faces of a mesh.
+* Edit Mode: Copy(Ctrl+C) and Paste(Ctrl+V) for bones.
+* Format: CMO3 import and export now handle loose edges that are not part of a face.
+* Format: UMA now stores loose edges that are not part of a face.
 * Format: CMO3 and MOC3 import now reads Cubism skinning back into a single mesh with bone weights instead of separate meshes held together with glue.
 * Format: CMO3 and MOC3 export now shows a notice when bone weights or bone envelopes can not be written exactly.
+* Keyform Sheet: Cut(Ctrl+X), Copy(Ctrl+C), and Paste(Ctrl+V) for keys.
+* Keyform Sheet: The ruler is now always shown and can be dragged to move the playhead.
+* Keyform Sheet: Pasting keys now scrolls the sheet to them.
 * Keymap: The Cubism preset now has Shift+D for Duplicate.
 * MIDI: MIDI controllers can now be used as an input device.  This is off by default and can be turned on in Settings -> MIDI.
 * MIDI: Buttons and pads can be bound to commands in the Keybindings settings alongside keyboard shortcuts.
 * MIDI: Knobs, sliders, and relative encoders can move parameters through 20 controller slots.
 * Object Mode: Add(Shift+A) opens a pie menu to add a bone or a warp deformer.
+* Object Mode: Cut(Ctrl+X), Copy(Ctrl+C), and Paste(Ctrl+V) for drawables, parts, bones, and warp deformers.
 * Object Mode: Delete(X) deletes the selected drawables, bones, and warp deformers while keeping anything under them in place.
 * Object Mode: Set Parent and Clear Parent move the selected objects under the active deformer, or out to the root, while keeping them in place.
+* Operation Strip: Added an option for faces pasted into another mesh to be added or to replace.
+* Operation Strip: Pasted keys can be moved to their original values, scaled to the range of the parameter, or replace the keys between them.
 * Properties: The position, length, angle, and scale of a bone can now be edited.  These were read-only for rotation deformers.
 * Properties: New Vertex Groups section for drawables and Envelope section for bones on the Data tab.
 * Settings: New settings:
@@ -44,10 +55,14 @@ Umamo is early alpha.
 * Keymap: Ctrl+P in the default preset is now Parent instead of the command palette.  The command palette is still on Space.  The Cubism preset keeps Ctrl+P for the command palette.
 * Language: Rotation deformers are now called bones in the interface.
 * Language: Commands that make something new now say Add instead of Create, such as Add Warp Deformer.
+* Object Mode: Duplicate(Shift+D) now copies a selected part together with the parts and drawables in it.
 * Object Mode: Duplicating a copy now counts up from its number, so a copy of Hair.001 is Hair.002 instead of Hair.001.001.
+* Object Mode: Duplicating a mask together with what it clips now clips the copies with the copied mask instead of the original mask.
+* Object Mode: Duplicating meshes that are glued together now glues the copies to each other.
 * Object Mode: Grabbing, rotating, or scaling an object is now refused with a notice while a deformer above it is holding an unkeyed pose, since the object would land in the wrong place.
 * Object Mode: Selection to Cursor, Selection to Active, and Selection to Grid now move every selected object to its own target, including objects inside of another selected object.
 * Operation Strip: Add Warp Deformer, Subdivide Lattice, and To Shape now start from the last used settings.
+* Outliner: The menu of a selected row now acts on every selected row instead of only the one clicked.  This applies to Select Hierarchy, Toggle Visibility, Toggle Selectability, Delete, and Delete Hierarchy.
 * Outliner: The Armature row is now named Deformers.  Armature is being reused for a future bone only skeleton feature.
 * Parameters: Long parameter names now stay on one line and end in an ellipsis.
 * Pose Mode: Opacity, Colors, and All in the Insert Key by Type(K) pie menu have moved over by one to make room for Bone.
@@ -57,23 +72,38 @@ Umamo is early alpha.
 * UI: The vertex dots on meshes and lattices now shrink when zoomed out so that they no longer cover up the lines.
 
 ### Fixed
+* Edit Mode: Duplicate(Shift+D) no longer copies faces that are not selected, such as the whole triangle when only two of its edges are.
+* Edit Mode: Duplicate(Shift+D) now copies selected edges that are not part of a selected face, instead of only their vertices.
+* Edit Mode: Connect(J) now leaves an edge along the whole cut, including where it crosses empty space.
+* Edit Mode: Merging vertices no longer disconnects the far corner of a face that collapses.
 * Edit Mode: Merge at Last no longer merges at the wrong vertex when more than one mesh is being edited.
 * Format: CMO3 and MOC3 export no longer writes a period in the IDs of duplicated objects.
+* Format: When relinking artwork on an opened CMO3 and then reloading it will no longer refer to the original artwork tile.
+* Format: CMO3 export no longer writes a broken deform path after the vertices of its mesh were changed.
 * Format: CMO3 export no longer leaves a glue behind in the file after one of its meshes was deleted.
 * Format: CMO3 export no longer leaves a glue without a part after deleting the part that held it.  This could crash the Cubism 5.4 editor when opening the file.
 * Format: CMO3 export now updates which part a drawable or part belongs to after it is moved, and writes it for parts created in Umamo.
 * Format: CMO3 import and export now keep the IDs of glues.
 * Format: MOC3 export for Cubism 4.2 and later no longer writes files that the runtime rejects.  This happened with puppets that had no blend shapes and in Cubism 5.3 with puppets that had no isolated parts.
+* Keyform Sheet: When using box select across the same object on two axes on a linked parameter it now selects the correct keys.
+* Keyform Sheet: Deleting every key of a warp deformer or bone now removes them all and leaves it unkeyed.
+* Keyform Sheet: Deleting every key on one parameter of an object keyed on two or more now leaves it as it is at the default value of that parameter.
 * Keyform Sheet: The playhead now follows a change to the default value of a parameter that has not been moved yet.
 * Object Mode: Rotating and scaling around the Active Element now works when the active object is inside of another selected object.
 * Outliner: Dragging a warp deformer under a scaled rotation deformer no longer resizes the rotation deformers inside of it.
 * Outliner: Undo and redo no longer scroll the list when the selected row is already in view.
 * Parameters: Undoing the first change to a newly added parameter now moves its slider back.
 * Pose Mode: Finishing a transform where it started no longer marks the lattice as having an unkeyed pose.
+* Sources: Reloading, relinking, or importing artwork after undoing the same action earlier no longer writes an UMA file with the first instance of the artwork from before the undo.
+* Sources: When reloading after deleting artwork now properly saves the deleted version instead.
+* Sources: Importing or reloading artwork in a CMO3 whose artwork was never packed no longer garbles the texture atlas and the MOC3 export.
 * UI: Clicking into a number field and leaving it without typing anything no longer rounds the value.
+* UI: Edits made while quitting waits for an export to finish are no longer lost without asking to save them.
 * UI: Remove buttons in the Masked By list are no longer covered by the scrollbar.
+* UI: The status bar no longer counts a triangle as selected when only two of its edges are.
 * UI: Tooltips no longer block the first click on a control underneath them.
 * UI: Undo(Ctrl+Z) during a grab, rotate, or scale now cancels it instead of locking it to the Z axis.
+* Viewport: The mesh overlay will no longer flicker when pasting vertices.
 * Viewport: The Wireframe overlay now follows glued meshes.
 
 ## 0.6.0 - 2026-12-03

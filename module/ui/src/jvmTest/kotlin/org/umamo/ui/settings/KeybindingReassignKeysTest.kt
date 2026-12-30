@@ -65,51 +65,47 @@ import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
-/**
- * Drives the keybindings editor with real key events under the shell's real modal ladder, the way it sits inside
- * Preferences: the ladder is the root's preview handler, so it sees every key before the editor does.
- */
+/** Verifies keybinding capture, reassignment, addition, removal, and reordering under the modal key ladder. */
 @OptIn(ExperimentalTestApi::class)
 class KeybindingReassignKeysTest {
 	private val defaultJson = """{"input":{"keybinding":{"preset":"default","overrides":{}}}}"""
 
-	/** What an unbound command's chip reads, as the running locale renders it. */
+	/** Localized label for an unbound command chip. */
 	private var unboundLabel = ""
 
-	/** What an armed chip reads, as the running locale renders it. */
+	/** Localized label for an armed capture chip. */
 	private var pressShortcutLabel = ""
 
-	/** The add button's label, as the running locale renders it. */
+	/** Localized label for the add button. */
 	private var addLabel = ""
 
-	/** The remove button's label, as the running locale renders it. */
+	/** Localized label for the remove button. */
 	private var removeLabel = ""
 
-	/** The Move Up button's label, as the running locale renders it. */
+	/** Localized label for the Move Up button. */
 	private var moveUpLabel = ""
 
 	/**
-	 * Parses a chord spec the test knows is valid.
+	 * Parses a valid chord spec.
 	 *
-	 * @param String spec The chord spec.
-	 * @return KeyChord The chord.
+	 * @param String spec Chord spec string.
+	 * @return KeyChord Parsed chord.
 	 */
 	private fun chord(spec: String): KeyChord = checkNotNull(parseKeyChord(spec)) { "spec $spec parses" }
 
 	/**
-	 * Mounts the editor under a root that routes keys through the modal ladder, with Preferences marked open.  The
-	 * keymap is the live one over the settings, so an edit shows on the page as it does in the app; the bound command
-	 * starts with Ctrl+S, the other with nothing.
+	 * Mounts the keybindings editor under a root that previews keys through [handleModalKeyLadder].
+	 * The bound command starts with Ctrl+S and the other starts unbound.
 	 *
-	 * @param ComposeUiTest     test     The running UI test.
-	 * @param ShellOverlayState overlays The shell's overlay state.
-	 * @param MutableList       strokes  Receives each key stroke the root sees, for the failure message.
-	 * @return Settings The settings the editor writes its rebinds into.
+	 * @param ComposeUiTest     test     Running UI test.
+	 * @param ShellOverlayState overlays Shell overlay state.
+	 * @param MutableList       strokes  Recorded key strokes for failure messages.
+	 * @return Settings Settings instance updated by the editor.
 	 */
 	private fun mount(test: ComposeUiTest, overlays: ShellOverlayState, strokes: MutableList<String>): Settings {
 		val fileSystem = FakeFileSystem()
 		fileSystem.createDirectories("/config".toPath())
-		val settings = Settings.load(OkioAppStorage(fileSystem, "/config".toPath(), "/data".toPath()), defaultJson)
+		val settings = Settings.load(OkioAppStorage(fileSystem, "/config".toPath(), "/data".toPath(), "/cache".toPath()), defaultJson)
 		val registry = CommandRegistry()
 		registry.registerAll(
 			listOf(
@@ -120,7 +116,7 @@ class KeybindingReassignKeysTest {
 		)
 		addCommandBind(settings, "test.bound", chord("primary+KeyS"))
 		val rootFocus = FocusRequester()
-		// One controller shared by the ladder and the editor, as the shell wires it.
+		// Shared controller between the modal ladder and editor, matching the shell.
 		val keyCapture = KeyCaptureController()
 		test.setContent {
 			unboundLabel = stringResource(Res.string.settings_keybindings_unbound)
@@ -167,12 +163,11 @@ class KeybindingReassignKeysTest {
 	}
 
 	/**
-	 * Arms the unbound command's chip and presses Ctrl+S, which the other command already holds, so the reassign
-	 * prompt is up.
+	 * Arms the unbound command's chip and presses Ctrl+S to trigger the reassign prompt.
 	 *
-	 * @param ComposeUiTest     test     The running UI test.
-	 * @param ShellOverlayState overlays The shell's overlay state.
-	 * @param List              strokes  The strokes seen so far, for the failure message.
+	 * @param ComposeUiTest     test     Running UI test.
+	 * @param ShellOverlayState overlays Shell overlay state.
+	 * @param List              strokes  Recorded key strokes for failure messages.
 	 */
 	private fun raiseTheReassignPrompt(test: ComposeUiTest, overlays: ShellOverlayState, strokes: List<String>) {
 		test.onNodeWithText(unboundLabel).performClick()
@@ -187,11 +182,7 @@ class KeybindingReassignKeysTest {
 		assertNotNull(overlays.pendingConfirm, "the taken chord raises the reassign prompt; strokes: $strokes")
 	}
 
-	/**
-	 * Enter on the reassign prompt reassigns the chord and leaves Preferences open.  The prompt only hears Enter
-	 * at all because the page's key sink keeps the keyboard once the capture ends: with focus on nothing, no key
-	 * reaches the shell.
-	 */
+	/** Enter confirms reassignment and keeps Preferences open; the page's key sink retains focus after capture ends. */
 	@Test
 	fun enterOnTheReassignPromptReassignsAndLeavesPreferencesOpen() {
 		runComposeUiTest {
@@ -212,7 +203,7 @@ class KeybindingReassignKeysTest {
 		}
 	}
 
-	/** Escape on the reassign prompt cancels the prompt alone: the confirm outranks the overlay it was raised over. */
+	/** Escape cancels the reassign prompt before closing the underlying Preferences overlay. */
 	@Test
 	fun escapeOnTheReassignPromptCancelsItAndLeavesPreferencesOpen() {
 		runComposeUiTest {
@@ -233,11 +224,7 @@ class KeybindingReassignKeysTest {
 		}
 	}
 
-	/**
-	 * Escape while the chip is waiting for a key cancels the capture, not Preferences.  The shell's root handler
-	 * previews every key before the chip does, so without the capture announced to it the overlay arm takes the
-	 * Escape and closes Preferences behind the chip.
-	 */
+	/** Escape cancels an active capture before the modal ladder closes Preferences. */
 	@Test
 	fun escapeWhileCapturingCancelsTheCaptureAndLeavesPreferencesOpen() {
 		runComposeUiTest {
@@ -258,7 +245,7 @@ class KeybindingReassignKeysTest {
 			onNodeWithText(unboundLabel).assertExists()
 			onNodeWithText(pressShortcutLabel).assertDoesNotExist()
 
-			// With the capture over, Escape is the overlay's again.
+			// After capture ends, Escape closes the overlay again.
 			onNodeWithTag("root").performKeyInput {
 				keyDown(Key.Escape)
 				keyUp(Key.Escape)
@@ -268,11 +255,7 @@ class KeybindingReassignKeysTest {
 		}
 	}
 
-	/**
-	 * A click into the search field while a chip waits for a key ends the capture: the field has the keyboard, so
-	 * a capture left armed would hear nothing while the ladder went on standing aside for it, and Escape would do
-	 * nothing at all.
-	 */
+	/** Clicking the search field disarms an active capture so Escape returns to closing Preferences. */
 	@Test
 	fun aClickIntoTheSearchFieldDisarmsAChip() {
 		runComposeUiTest {
@@ -290,7 +273,7 @@ class KeybindingReassignKeysTest {
 			onNodeWithText(pressShortcutLabel).assertDoesNotExist()
 			onNodeWithText(unboundLabel).assertExists()
 
-			// With the capture over, Escape is the overlay's again.
+			// After capture ends, Escape closes the overlay again.
 			onNodeWithTag("root").performKeyInput {
 				keyDown(Key.Escape)
 				keyUp(Key.Escape)
@@ -301,10 +284,10 @@ class KeybindingReassignKeysTest {
 	}
 
 	/**
-	 * Presses one key, with no modifier.
+	 * Presses and releases a single unmodified key.
 	 *
-	 * @param ComposeUiTest test The running UI test.
-	 * @param Key           key  The key.
+	 * @param ComposeUiTest test Running UI test.
+	 * @param Key           key  Key to press.
 	 */
 	private fun press(test: ComposeUiTest, key: Key) {
 		test.onNodeWithTag("root").performKeyInput {
@@ -315,16 +298,16 @@ class KeybindingReassignKeysTest {
 	}
 
 	/**
-	 * Clicks the bound command's add button: its rows come first, and an unbound command's add does not apply.
+	 * Clicks the bound command's add button (the first enabled add button).
 	 *
-	 * @param ComposeUiTest test The running UI test.
+	 * @param ComposeUiTest test Running UI test.
 	 */
 	private fun clickAdd(test: ComposeUiTest) {
 		test.onAllNodes(hasContentDescription(addLabel) and isEnabled(), useUnmergedTree = true)[0].performClick()
 		test.waitForIdle()
 	}
 
-	/** The add button arms a chip under the command's last chord, and a press puts one more chord there. */
+	/** The add button appends a new armed chip to the command. */
 	@Test
 	fun theAddButtonGivesACommandAnotherChord() {
 		runComposeUiTest {
@@ -342,7 +325,7 @@ class KeybindingReassignKeysTest {
 		}
 	}
 
-	/** A press on a chord's chip puts the new chord in that chord's place, so the first stays first. */
+	/** Replacing a command's first chord preserves its position in the list. */
 	@Test
 	fun replacingTheFirstChordKeepsItsPlace() {
 		runComposeUiTest {
@@ -359,7 +342,7 @@ class KeybindingReassignKeysTest {
 		}
 	}
 
-	/** A chord's remove button takes that chord alone, and the command keeps the rest. */
+	/** Removing one chord leaves the command's other chords intact. */
 	@Test
 	fun removingOneChordLeavesTheOther() {
 		runComposeUiTest {
@@ -368,7 +351,7 @@ class KeybindingReassignKeysTest {
 			clickAdd(this)
 			press(this, Key.F5)
 
-			// The bound command's two rows come first; the unbound command's remove button does not apply.
+			// Bound command rows appear first; the unbound command's remove button is disabled.
 			onAllNodes(hasContentDescription(removeLabel) and isEnabled(), useUnmergedTree = true)[0].performClick()
 			waitForIdle()
 
@@ -378,7 +361,7 @@ class KeybindingReassignKeysTest {
 		}
 	}
 
-	/** Escape on an armed add takes its row away and leaves Preferences open and the chords as they were. */
+	/** Escape removes an armed add row without closing Preferences or modifying existing chords. */
 	@Test
 	fun escapeOnAnArmedAddRemovesItsRowAndLeavesPreferencesOpen() {
 		runComposeUiTest {
@@ -397,9 +380,8 @@ class KeybindingReassignKeysTest {
 	}
 
 	/**
-	 * An add onto a chord another command holds raises the reassign prompt, and Enter on it moves the chord with
-	 * Preferences still open.  The armed row leaves the list as the prompt rises, which a chip holding the keyboard
-	 * itself would have taken focus along with, and Enter would have reached nothing.
+	 * Adding a chord already held by another command raises the reassign prompt, and Enter confirms it
+	 * even though the armed row leaves composition.
 	 */
 	@Test
 	fun anAddOntoATakenChordRaisesThePromptAndEnterMovesIt() {
@@ -426,10 +408,7 @@ class KeybindingReassignKeysTest {
 		}
 	}
 
-	/**
-	 * Move Up on a command's second chord swaps the two, on the page as in the settings.  Only rows after the first
-	 * carry it: the first holds the add button there.
-	 */
+	/** Move Up on a secondary chord swaps it with the preceding chord; only rows after the first display it. */
 	@Test
 	fun moveUpSwapsTheTwoChords() {
 		runComposeUiTest {

@@ -179,6 +179,19 @@ class KeyformGridAlgebraTest {
 		assertEquals(listOf(angleY), collapsed.axes.map { axis -> axis.parameterId }, "angleX collapsed rather than keeping one key")
 	}
 
+	/** Verifies that `keepLastForm` preserves the surviving key's form in a zero-axis grid instead of returning null. */
+	@Test
+	fun removingBelowTwoKeysCanKeepTheLastForm() {
+		val before = track(floatArrayOf(0f, 10f), floatArrayOf(7f, 100f))
+
+		for ((removedIndex, keptForm) in listOf(1 to scalar(7f), 0 to scalar(100f))) {
+			val kept = assertNotNull(before.withKeyRemoved(angleX, removedIndex, keepLastForm = true))
+			assertEquals(emptyList(), kept.axes)
+			assertEquals(keptForm, kept.cells.single().form)
+			assertEquals(0, kept.cells.single().coordinate.size)
+		}
+	}
+
 	/** Capture inserts a key at the pose, writes exactly one cell, and leaves every other pose alone. */
 	@Test
 	fun captureWritesOneCellAtThePose() {

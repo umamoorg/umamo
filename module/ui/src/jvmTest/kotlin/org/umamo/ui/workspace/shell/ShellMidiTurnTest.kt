@@ -31,10 +31,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotEquals
 
-/**
- * A knob's turn in the real shell, up to the moment before its rest: whatever the hand does next finds the turn
- * committed, so it reads the pose on screen.
- */
+/** Verifies undo and pointer-press commit behavior for an in-progress MIDI knob turn. */
 @OptIn(ExperimentalTestApi::class)
 class ShellMidiTurnTest {
 	private val session: EditorSession = latticeRigSession().also { session -> session.setControllerSlot(LATTICE_RIG_PARAMETER, 1) }
@@ -43,24 +40,23 @@ class ShellMidiTurnTest {
 	private val liveParams = LiveParams(session.pose.value)
 	private val registry = CommandRegistry()
 
-	/** The value the session has committed, as the renderer reads it. */
+	/** Value committed in the session. */
 	private val committedValue: Float get() = session.pose.value[LATTICE_RIG_PARAMETER] ?: restValue
 
-	/** The value the viewport shows. */
+	/** Value currently shown in the viewport. */
 	private val shownValue: Float get() = liveParams.values[LATTICE_RIG_PARAMETER] ?: restValue
 
 	/**
-	 * Mounts the shell with CC 21 on slot 1, turns it to the top, and runs [body] with the turn still short of its rest:
-	 * the clock stands still from the turn on.
+	 * Mounts the shell with CC 21 mapped to slot 1, sends a turn to max, and runs [body] before commit settles.
 	 *
-	 * @param Function body The rest of the test.
+	 * @param Function body Test body.
 	 */
 	private fun withATurnUnderWay(body: ComposeUiTest.() -> Unit) =
 		OnePortMidi().use { midi ->
 			runComposeUiTest {
 				val fileSystem = FakeFileSystem()
 				fileSystem.createDirectories("/config".toPath())
-				val settings = Settings.load(OkioAppStorage(fileSystem, "/config".toPath(), "/data".toPath()), runBlocking { defaultSettingsJson() })
+				val settings = Settings.load(OkioAppStorage(fileSystem, "/config".toPath(), "/data".toPath(), "/cache".toPath()), runBlocking { defaultSettingsJson() })
 				val handle = LiveParamsAdapter(liveParams, session)
 				midi.listen()
 				setContent {
@@ -102,7 +98,7 @@ class ShellMidiTurnTest {
 			assertEquals(true, session.canRedo.value, "the turn is a step like any other")
 		}
 
-	/** A press may start a gesture that takes the pose, so the turn is committed before anything under the pointer sees it. */
+	/** A pointer press commits the pending MIDI turn before downstream pointer handlers run. */
 	@Test
 	fun aPointerPressCommitsTheTurn() =
 		withATurnUnderWay {

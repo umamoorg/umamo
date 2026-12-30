@@ -101,22 +101,21 @@ val AtlasTileId.revision: Int
 	}
 
 /**
- * The id the next reload of [previous]'s lineage mints: the lineage root with the revision after
- * [previous]'s, skipping any id [taken] already holds so a lineage can never collide with a tile the
- * document happens to name that way.
+ * Returns the next reload id for [previous]'s lineage: the lineage root with the first free revision after
+ * [previous]'s.
  *
  * @param AtlasTileId previous The tile being superseded.
- * @param Set         taken    Every tile id the document has.
+ * @param Function    isTaken  Returns true when a candidate id is already in use or reserved for different pixels.
  * @return AtlasTileId The new tile's id.
  */
-fun reloadTileId(previous: AtlasTileId, taken: Set<AtlasTileId>): AtlasTileId {
+fun reloadTileId(previous: AtlasTileId, isTaken: (AtlasTileId) -> Boolean): AtlasTileId {
 	val root = previous.lineageRoot
 	var revision = previous.revision + 1
 
 	while (true) {
 		val candidate = AtlasTileId("${root.raw}$TILE_REVISION_SEPARATOR$revision")
 
-		if (candidate !in taken) {
+		if (!isTaken(candidate)) {
 			return candidate
 		}
 
@@ -168,9 +167,9 @@ data class AtlasComposition(
  * @property Boolean          storedUvsAddressPages Whether the drawables' stored texture coordinates address the
  *   packed PAGES rather than the art itself.
  *
- *   A fact about the document, fixed when it was read, and deliberately NOT the display mode: a rigger
- *   toggling between the artwork and the atlas changes which texture is sampled, never what the stored
- *   coordinates mean.  False for a document saved sampling its per-layer rasters - a packed atlas can
+ *   A fact about the document, set when it was read and by whatever packs its atlas, and deliberately NOT the
+ *   display mode: a rigger toggling between the artwork and the atlas changes which texture is sampled, never what
+ *   the stored coordinates mean.  False for a document saved sampling its per-layer rasters - a packed atlas can
  *   sit beside it untouched - where the coordinates already address the art and inverting a placement
  *   over them would throw every mesh clear of its artwork.
  * @property AtlasComposition composition           The trim and extrusion policy the pages derive under - the one

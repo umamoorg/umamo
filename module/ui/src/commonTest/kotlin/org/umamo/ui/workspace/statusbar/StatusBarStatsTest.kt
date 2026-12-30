@@ -1,5 +1,8 @@
 package org.umamo.ui.workspace.statusbar
 
+import org.umamo.edit.MeshElement
+import org.umamo.edit.MeshSelectMode
+import org.umamo.edit.MeshSelection
 import org.umamo.edit.Selection
 import org.umamo.edit.SelectionTarget
 import org.umamo.runtime.model.BlendMode
@@ -7,6 +10,7 @@ import org.umamo.runtime.model.DeformerId
 import org.umamo.runtime.model.Drawable
 import org.umamo.runtime.model.DrawableId
 import org.umamo.runtime.model.DrawableMesh
+import org.umamo.runtime.model.ElementOwner
 import org.umamo.runtime.model.OrgChild
 import org.umamo.runtime.model.Part
 import org.umamo.runtime.model.PartId
@@ -15,16 +19,13 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 
 /**
- * Pins the status bar's pure mesh-stat derivations: whole-model totals skip meshless drawables, and
- * selection totals count directly selected drawables, expand selected parts to their nested
- * descendants, and ignore deformer targets.
+ * Verifies status bar mesh-count derivations for whole models, selections, nested parts, and Edit mode.
  */
 class StatusBarStatsTest {
 	/**
-	 * A drawable with a mesh of [triangleCount] triangle-fan triangles ([triangleCount] + 2 vertices),
-	 * or no mesh at all when [triangleCount] is null.
+	 * Drawable with [triangleCount] fan triangles ([triangleCount] + 2 vertices), or null mesh.
 	 *
-	 * @param String id            The drawable id (doubles as its name).
+	 * @param String id            The drawable id and name.
 	 * @param Int?   triangleCount The triangle count, or null for a meshless drawable.
 	 * @return Drawable The fixture drawable.
 	 */
@@ -51,8 +52,7 @@ class StatusBarStatsTest {
 	}
 
 	/**
-	 * A model with [drawables] at the root plus one part ("bag") nesting a sub-part ("bagInner") that
-	 * owns the "nested" drawable - the shape the part-expansion walk must traverse.
+	 * Model with root [drawables] plus a nested part (`bag` → `bagInner` → `nested`).
 	 *
 	 * @param List drawables The root drawables.
 	 * @return PuppetModel The fixture model.
@@ -72,7 +72,7 @@ class StatusBarStatsTest {
 		)
 	}
 
-	/** Whole-model totals sum every mesh and skip meshless drawables. */
+	/** Whole-model totals skip meshless drawables. */
 	@Test
 	fun meshTotalsSkipMeshlessDrawables() {
 		val puppet = model(listOf(drawable("face", triangleCount = 10), drawable("anchor", triangleCount = null)))
@@ -80,7 +80,7 @@ class StatusBarStatsTest {
 		assertEquals(MeshTotals(vertexCount = 18, triangleCount = 14), meshTotals(puppet))
 	}
 
-	/** A directly selected drawable contributes exactly its own mesh. */
+	/** Directly selected drawables contribute their own mesh counts. */
 	@Test
 	fun selectedTotalsCountDirectDrawable() {
 		val puppet = model(listOf(drawable("face", triangleCount = 10)))
@@ -88,7 +88,7 @@ class StatusBarStatsTest {
 		assertEquals(MeshTotals(vertexCount = 12, triangleCount = 10), selectedMeshTotals(puppet, selection))
 	}
 
-	/** A selected part expands to its nested descendants (through sub-parts). */
+	/** Selected parts expand recursively to nested descendant drawables. */
 	@Test
 	fun selectedTotalsExpandPartToNestedDescendants() {
 		val puppet = model(listOf(drawable("face", triangleCount = 10)))
@@ -96,7 +96,21 @@ class StatusBarStatsTest {
 		assertEquals(MeshTotals(vertexCount = 6, triangleCount = 4), selectedMeshTotals(puppet, selection))
 	}
 
-	/** Deformer targets contribute nothing (influence is not containment). */
+	/** Edit-mode totals count only complete selected faces. */
+	@Test
+	fun editTotalsCountTheSelectedFacesAlone() {
+		val drawableId = DrawableId("face")
+		val owner = ElementOwner.Drawable(drawableId)
+		val meshes = listOf(drawableId to DrawableMesh.withLocalEqualToCanvas(FloatArray(8), FloatArray(8), intArrayOf(0, 1, 2, 1, 3, 2)))
+
+		fun totalsOf(vararg edges: MeshElement.Edge): MeshTotals =
+			selectedMeshTotals(meshes, MeshSelection(selectMode = MeshSelectMode.Edge, owners = listOf(owner), activeOwner = owner, elementsByOwner = mapOf(owner to edges.toSet<MeshElement>())))
+
+		assertEquals(MeshTotals(vertexCount = 3, triangleCount = 0), totalsOf(MeshElement.Edge.of(0, 1), MeshElement.Edge.of(1, 2)))
+		assertEquals(MeshTotals(vertexCount = 3, triangleCount = 1), totalsOf(MeshElement.Edge.of(0, 1), MeshElement.Edge.of(1, 2), MeshElement.Edge.of(0, 2)))
+	}
+
+	/** Deformer targets are ignored. */
 	@Test
 	fun selectedTotalsIgnoreDeformerTargets() {
 		val puppet = model(listOf(drawable("face", triangleCount = 10)))

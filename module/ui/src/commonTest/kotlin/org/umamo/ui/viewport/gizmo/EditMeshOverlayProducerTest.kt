@@ -228,6 +228,38 @@ class EditMeshOverlayProducerTest {
 		assertSame(before.meshes[1], after.meshes[1], "the other mesh keeps its entry")
 	}
 
+	/** An edge added between existing vertices leaves the triangle list unchanged and is still drawn and selected. */
+	@Test
+	fun aLooseEdgeAddedIsInTheCage() {
+		val producer = EditMeshOverlayProducer()
+		val model = gizmoRigModel()
+		val selection = selectionOf(MeshSelectMode.Edge, listOf(MeshElement.Edge.of(1, 3)))
+		val before = assertNotNull(producer.produce(EditorMode.Edit, selection, model, sizes)).meshes.first()
+		val edged = withQuadMesh(model) { mesh -> DrawableMesh(mesh.positions, mesh.localPositions, mesh.uvs, mesh.indices, intArrayOf(1, 3)) }
+		val after = assertNotNull(producer.produce(EditorMode.Edit, selection, edged, sizes)).meshes.first()
+
+		assertEquals(before.edgeCount + 1, after.edgeCount)
+		assertEquals(2, flagOf(after, 1, 3), "the selected edge, active")
+	}
+
+	/** A loose-edge-only mesh produces a wireframe; one with an out-of-range vertex index is omitted. */
+	@Test
+	fun aMeshOfLooseEdgesAloneHasAWireframe() {
+		val model = gizmoRigModel()
+		val selection = selectionOf(MeshSelectMode.Vertex, listOf(MeshElement.Vertex(0)))
+
+		/** The quad's object wireframe with no triangles and the given loose edges. */
+		fun wireframeWith(vararg looseEdges: Int): MeshOverlay? {
+			val edgesAlone = withQuadMesh(model) { mesh -> DrawableMesh(mesh.positions, mesh.localPositions, mesh.uvs, IntArray(0), looseEdges) }
+
+			return EditMeshOverlayProducer().produce(EditorMode.Object, selection, edgesAlone, sizes, wireframeOver = setOf(RIG_QUAD))
+		}
+
+		assertEquals(2, assertNotNull(wireframeWith(0, 1, 1, 2)).meshes.single().edgeCount)
+		assertNull(wireframeWith(), "nothing to draw")
+		assertNull(wireframeWith(0, 9))
+	}
+
 	/** In Edit mode the shown drawables outside the session join ahead of the cage as plain wireframes; the session mesh is the cage alone. */
 	@Test
 	fun theWireframeOfWhatIsOutsideTheEditGoesAheadOfTheCage() {

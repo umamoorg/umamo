@@ -1,6 +1,7 @@
 package org.umamo.render
 
 import org.umamo.format.png.PngCodec
+import org.umamo.runtime.model.AtlasTileId
 import org.umamo.runtime.model.BlendMode
 import org.umamo.runtime.model.Drawable
 import org.umamo.runtime.model.DrawableId
@@ -88,6 +89,15 @@ class PuppetExportTexturesTest {
 		val bound = withTexturePagesFrom(modelOf(merged, known), texturesBinding("TailSegment" to 2, "Body" to 1))
 
 		assertEquals(listOf(2, 1), bound.drawables.map { it.texturePage }, "and a drawable the set knows keeps its own page")
+	}
+
+	@Test
+	fun aDrawableOverATileTakesTheTilesPage() {
+		// Tile page wins over stale drawable-id mapping when an id was reused after deletion.
+		val textures = PuppetTextures(emptyList(), mapOf("A" to 0), premultipliedAlpha = false, atlasIndexByTileId = mapOf(AtlasTileId("arm") to 3))
+		val bound = withTexturePagesFrom(modelOf(drawable("A").copy(atlasTileId = AtlasTileId("arm")), drawable("New").copy(atlasTileId = AtlasTileId("arm"))), textures)
+
+		assertEquals(listOf(3, 3), bound.drawables.map { it.texturePage })
 	}
 
 	@Test

@@ -5,6 +5,11 @@ import org.umamo.edit.OperatorParameter
 import org.umamo.edit.ProportionalFalloff
 import org.umamo.edit.TargetShape
 import org.umamo.edit.WeightTool
+import org.umamo.edit.clipboard.KeyPasteMerge
+import org.umamo.edit.clipboard.KeyPastePosition
+import org.umamo.edit.clipboard.MatchingParameters
+import org.umamo.edit.clipboard.keyPasteParameters
+import org.umamo.edit.clipboard.objectPasteParameters
 import org.umamo.edit.mesh.MergeTarget
 import org.umamo.edit.mesh.latticeSizeParameters
 import org.umamo.edit.mesh.latticeSplitParameters
@@ -42,20 +47,10 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 /**
- * Pins the operation strip's row descriptions: every row the strip can show has one, no two rows share
- * one by accident, and a choice entry's key never picks one up.
- *
- * The rows come from the operations' own row builders rather than from a hand-kept key list, so an
- * operation that grows a row fails here until the row has a description to show.
+ * Verifies every operation strip row has a unique description and choice entries map to none.
  */
 class OperationStripLabelsTest {
-	/**
-	 * The rows the adjustable operations register: the repack, the three placement gestures, adding and
-	 * matching artwork, each modal transform in both of its spaces with the proportional rows on, the
-	 * vertex slide, the scale of an envelope, To Shape, the merge, the lattice resize and subdivision, a re-parent's
-	 * Keep in Place, Add Warp Deformer, Generate Mesh from Art, Generate Quad Mesh, Assign, Limit Total, Automatic
-	 * Weights, Normalize All, and the weight tools.
-	 */
+	/** Rows produced by all adjustable-operation parameter builders. */
 	private val everyRow: List<OperatorParameter> =
 		buildList {
 			addAll(repackParameters(AtlasPackOptions()))
@@ -78,6 +73,8 @@ class OperationStripLabelsTest {
 			addAll(latticeSplitParameters(2, 2))
 			addAll(rehomeParameters(keepInPlace = true))
 			addAll(warpCreationParameters(5, 5, 10f, quad = true))
+			addAll(keyPasteParameters(KeyPastePosition.AtPlayhead, KeyPasteMerge.Mix))
+			addAll(objectPasteParameters(MatchingParameters.UseDocuments))
 			addAll(meshGenerationParameters(MeshGenerationOptions.of(ArtMeshPreset.Standard), minimumAlphaThreshold = 1))
 			addAll(QuadMeshOptions().rows(minimumAlphaThreshold = 1))
 			addAll(assignParameters(1f))
@@ -90,10 +87,10 @@ class OperationStripLabelsTest {
 			}
 		}
 
-	/** The distinct label keys of [everyRow], the unit a description is looked up by. */
+	/** Distinct label keys across [everyRow]. */
 	private val everyLabelKey: List<String> = everyRow.map { row -> row.labelKey }.distinct()
 
-	/** A row with no description would show its label and nothing to explain it. */
+	/** Every strip row resolves to a description resource. */
 	@Test
 	fun everyRowHasADescription() {
 		for (labelKey in everyLabelKey) {
@@ -101,20 +98,14 @@ class OperationStripLabelsTest {
 		}
 	}
 
-	/**
-	 * Two rows mapped to one description is a copy-paste slip: the keys are distinct precisely because the
-	 * rows mean different things, even where two share a label (a placement's Move Y and a transform's).
-	 */
+	/** Distinct row keys must not collide onto the same description resource. */
 	@Test
 	fun noTwoRowsShareADescription() {
 		val descriptions = everyLabelKey.mapNotNull { labelKey -> operatorParameterDescriptionRes(labelKey) }
 		assertEquals(descriptions.size, descriptions.distinct().size, "two strip rows share one description")
 	}
 
-	/**
-	 * A choice entry's key names one option in a dropdown, not a row, so it describes nothing; resolving
-	 * one would mean a prefixed key collided with a row's.
-	 */
+	/** Choice dropdown entries do not resolve to row descriptions. */
 	@Test
 	fun choiceEntriesHaveNoDescription() {
 		val entryKeys = everyRow.filterIsInstance<OperatorParameter.ChoiceParameter>().flatMap { row -> row.choices.mapNotNull { choice -> choice.labelKey } }
@@ -125,7 +116,7 @@ class OperationStripLabelsTest {
 		}
 	}
 
-	/** An unknown key describes nothing rather than borrowing another row's text. */
+	/** Unknown keys return null. */
 	@Test
 	fun anUnknownKeyHasNoDescription() {
 		assertNull(operatorParameterDescriptionRes("not.a.row"))

@@ -40,14 +40,9 @@ import kotlin.test.assertNotSame
 import kotlin.test.assertTrue
 
 /**
- * A CMO3-origin document with a reloaded tile still exports through its retained graph: the
- * reloaded tile is a NEW tile in the model, and the atlas web has to read it as the entry its lineage
- * root imported from - moved to the replacement's placement - rather than as a pack-in with no model
- * image, which would decline the whole reconcile.  The pages carry the new pixels, and so does the
- * retained layer the root's model image composites, so the official editor's layered view shows the
- * reloaded art.
+ * Verifies a CMO3-origin document with a reloaded tile exports through its retained graph with updated pages and layers.
  *
- * Skips without the corpus sample.
+ * Skips when `cmo3.sample` is absent.
  */
 class ReloadedCmo3ExportGateTest {
 	private val sample: File? = System.getProperty("cmo3.sample")?.let(::File)?.takeIf { it.isFile }
@@ -77,15 +72,14 @@ class ReloadedCmo3ExportGateTest {
 					rememberOptions = { _, _ -> },
 				)
 			val before = session.model.value
-			// A placed tile bound by a stable key with a drawable over it: the art the reload replaces.
+			// Pick a placed, stably keyed tile referenced by a drawable.
 			val tile =
 				before.atlas.tiles.first { candidate ->
 					candidate.placement != null && candidate.source?.stableKey == true && before.drawables.any { drawable -> drawable.atlasTileId == candidate.id }
 				}
 			val ref = assertNotNull(tile.source)
 			val row = before.sources.first { source -> source.id == ref.sourceId }.layers.first { layer -> layer.key == ref.layerKey }
-			// The same layer, the same size, repainted: only the pixels differ, so the graph reconcile
-			// owes nothing but the page patch.
+			// Repaint with identical bounds so the reconcile only needs to patch the pixels.
 			val repainted = InMemoryLayer(ref.layerKey, row.name, 0, LayerBounds(row.left, row.top, tile.width, tile.height), solidRaster(tile.width, tile.height, 0x5A))
 			val request = RelinkArtworkRequest(tile.id, ref, InMemoryArt(listOf(repainted), before.canvasWidth.toInt(), before.canvasHeight.toInt()), SourceArtImportOptions())
 			assertTrue(runRelinkArtwork(host, request, areaId = null), "the reload pulls the repainted art")
@@ -100,7 +94,7 @@ class ReloadedCmo3ExportGateTest {
 			}
 			val effective = sessionAtlasPages.binding.value.textures
 			assertNotSame(document.textures, effective, "the resolver published the reload's pages")
-			val importedPng = assertNotNull(document.tilePng(tile.id), "the imported tile has an embedded PNG").copyOf()
+			val importedPng = assertNotNull(document.artRasters.pngOf(tile.id), "the imported tile has an embedded PNG").copyOf()
 
 			val prepared =
 				prepareCmo3Export(
@@ -113,10 +107,9 @@ class ReloadedCmo3ExportGateTest {
 				)
 			follower.cancel()
 			println("export report: ${prepared.report}")
-			// The export rewrote the root's layer in a working copy, never in the document: the superseded
-			// tile still shows the imported art to undo and to a UMA save.
+			// Export modifies a working copy so the superseded tile keeps its original imported PNG.
 			assertNotSame(document.cmo3, prepared.model, "the export lowers onto a working copy")
-			assertContentEquals(importedPng, document.tilePng(tile.id), "the imported tile's PNG is still the imported bytes")
+			assertContentEquals(importedPng, document.artRasters.pngOf(tile.id), "the imported tile's PNG is still the imported bytes")
 			assertTrue(
 				prepared.report.notices.none { notice -> notice is ExportNotice.UnsupportedChange && notice.reason == ExportNoticeReason.AtlasPageNotRecomposed },
 				"the atlas web reconciled the reloaded tile rather than declining",
@@ -133,13 +126,12 @@ class ReloadedCmo3ExportGateTest {
 			val reread = Cmo3.read(Cmo3.write(prepared.model))
 			val reimported = Cmo3Import.fromModelSource(reread.root as CModelSource)
 			assertEquals(newPlacement, reimported.atlas.tileById.getValue(tile.id).placement, "the root's entry moved to the replacement's placement")
-			// The retained layer holds the repainted pixels: the layered-art reader decodes them back
-			// out of the root's own layer, keyed as the reload keyed it.
+			// Confirm the retained layer holds the repainted pixels.
 			val rereadArt = assertNotNull(cmo3SourceArtOf(reread.root as CModelSource, ref.sourceId) { resource -> reread.extractLayerPng(resource) }, "the file reads back")
 			val rereadLayer = assertNotNull(rereadArt.layers.firstOrNull { layer -> layer.id.raw == ref.layerKey }, "the reloaded layer is listed under its key")
 			assertEquals(tile.width to tile.height, rereadLayer.raster.width to rereadLayer.raster.height)
 			assertTrue(rereadLayer.raster.rgba.contentEquals(repainted.raster.rgba), "the layer's pixels are the repainted ones")
-			// So is the layer's icon: every opaque pixel of the 64px thumbnail is the repainted gray.
+			// Confirm opaque pixels in the 64px layer thumbnail also reflect the repaint.
 			val rereadImage =
 				assertNotNull(
 					graphElements((reread.root as CModelSource).textureManager.let { manager -> (manager as CTextureManager)._rawImages })
@@ -170,10 +162,10 @@ class ReloadedCmo3ExportGateTest {
 		}
 
 	/**
-	 * Every image layer under a layered image's root, depth first.
+	 * Collects every image layer under [image]'s root in depth-first order.
 	 *
-	 * @param CLayeredImage image The layered image.
-	 * @return List<CLayer> The layers.
+	 * @param CLayeredImage image Layered image to walk.
+	 * @return List<CLayer> Image layers found.
 	 */
 	private fun layersOf(image: CLayeredImage): List<CLayer> {
 		val layers = ArrayList<CLayer>()
@@ -192,10 +184,10 @@ class ReloadedCmo3ExportGateTest {
 	}
 
 	/**
-	 * A CMO3 collection field as its elements, whichever container shape the serializer used.
+	 * Extracts elements from a CMO3 collection field regardless of serializer container type.
 	 *
-	 * @param Any? collection The raw field.
-	 * @return List The elements.
+	 * @param Any? collection Raw field value.
+	 * @return List Elements of the collection.
 	 */
 	private fun graphElements(collection: Any?): List<Any?> =
 		when (collection) {
@@ -206,9 +198,7 @@ class ReloadedCmo3ExportGateTest {
 		}
 
 	/**
-	 * A relink on a CMO3-origin document whose file is not on this machine reads the target layer
-	 * from the CMO3's own decomposed layer image: the tile is replaced with that layer's pixels at
-	 * the layer's size, not merely rebound.
+	 * Relinking a CMO3-origin document when the source file is missing reads pixels from the embedded decomposed layers.
 	 */
 	@Test
 	fun aRelinkReadsTheDecomposedLayerWhenTheFileIsMissing() =
@@ -240,8 +230,7 @@ class ReloadedCmo3ExportGateTest {
 			val tile = bound.first()
 			val target = bound.first { candidate -> candidate.source?.sourceId == tile.source?.sourceId && candidate.source?.layerKey != tile.source?.layerKey }
 			val targetRef = assertNotNull(target.source)
-			// Read the way the app's relink reads it: the artist's file is not on this machine, so the read
-			// falls back to the layers the official editor decomposed into the CMO3.
+			// Simulate a missing source file so readSourceArt falls back to embedded CMO3 layers.
 			val listed = before.sources.first { source -> source.id == targetRef.sourceId }
 			val read = assertNotNull(readSourceArt(document, before, listed) { false }, "the file reads back from the CMO3")
 			assertEquals(SourceReadOrigin.Cmo3Layers, read.origin)

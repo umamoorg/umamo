@@ -32,6 +32,8 @@ import kotlin.math.abs
  * loop.  The hover loop holds no stroke, so it still keys on the axis.  A plain class rather than a data
  * class: lambda equality is meaningless, and the holder is rebuilt every recomposition anyway.
  *
+ * Gesture callbacks omit the row so lanes can bind their own row while the ruler shares the same loop.
+ *
  * @property Function? onMarkClick     Invoked when a click lands on a mark, with whether Shift was held.
  * @property Function? onTrackScrub    Invoked as an empty-track drag moves, with the gesture's Shift state.
  * @property Function? onTrackScrubEnd Invoked when an empty-track drag is released.
@@ -43,13 +45,13 @@ import kotlin.math.abs
  *   when Ctrl is first held, with the mark under it (null for empty track); null never snaps.
  */
 internal class TrackLaneCallbacks(
-	val onMarkClick: ((TrackRow, TrackKeyMark, Boolean) -> Unit)?,
-	val onTrackScrub: ((TrackRow, Float, Boolean) -> Unit)?,
-	val onTrackScrubEnd: ((TrackRow, Float) -> Unit)?,
-	val onMarkDrag: ((TrackRow, TrackKeyMark, Float) -> Unit)?,
-	val onMarkDragEnd: ((TrackRow, TrackKeyMark, Float) -> Unit)?,
-	val onLaneHover: ((TrackRow, TrackLaneHit?) -> Unit)?,
-	val snapTargets: ((TrackRow, TrackKeyMark?) -> List<Float>)? = null,
+	val onMarkClick: ((TrackKeyMark, Boolean) -> Unit)? = null,
+	val onTrackScrub: ((Float, Boolean) -> Unit)?,
+	val onTrackScrubEnd: ((Float) -> Unit)?,
+	val onMarkDrag: ((TrackKeyMark, Float) -> Unit)? = null,
+	val onMarkDragEnd: ((TrackKeyMark, Float) -> Unit)? = null,
+	val onLaneHover: ((TrackRow, TrackLaneHit?) -> Unit)? = null,
+	val snapTargets: ((TrackKeyMark?) -> List<Float>)? = null,
 )
 
 /**
@@ -115,7 +117,6 @@ internal suspend fun PointerInputScope.trackLaneHoverLoop(
  * move past the slop, and at the release.  A lane with no mark-drag release handler never drags a mark: the press
  * stays a click, rather than drawing a drag at the pointer that can land nowhere and snaps back.
  *
- * @param TrackRow                  row           The lane's row.
  * @param State<TrackAxis>          axis          The domain, read per event so a zoom or pan mid-stroke does not end it.
  * @param Float                     markRadiusPx  Half-extent of a mark and the lane's end inset, in pixels.
  * @param Float                     touchSlop     How far a press must travel before it is a drag rather than a click.
@@ -124,7 +125,6 @@ internal suspend fun PointerInputScope.trackLaneHoverLoop(
  * @param TrackLaneDragFeedback     drag          The drag feedback the lane draws, written as a mark drag moves.
  */
 internal suspend fun PointerInputScope.trackLaneGestureLoop(
-	row: TrackRow,
 	axis: State<TrackAxis>,
 	markRadiusPx: Float,
 	touchSlop: Float,
@@ -171,7 +171,7 @@ internal suspend fun PointerInputScope.trackLaneGestureLoop(
 		// part of what the gesture meant, and on macOS, where Ctrl+click is the right click, Ctrl joins a drag
 		// already under way.
 		val snapTargetsAtPress = callbacks.value.snapTargets
-		val snapTargets = lazy(LazyThreadSafetyMode.NONE) { snapTargetsAtPress?.invoke(row, hitMark).orEmpty() }
+		val snapTargets = lazy(LazyThreadSafetyMode.NONE) { snapTargetsAtPress?.invoke(hitMark).orEmpty() }
 		val snapRadiusPx = KEY_SNAP_RADIUS.toPx()
 		// Sampled at the press like Shift: whether the mark under it can move is part of what the gesture
 		// meant when it began.  An empty-track press always may, since its drag is the scrub.
@@ -203,7 +203,7 @@ internal suspend fun PointerInputScope.trackLaneGestureLoop(
 			}
 
 		if (hitMark == null) {
-			callbacks.value.onTrackScrub?.invoke(row, releaseValue, additive)
+			callbacks.value.onTrackScrub?.invoke(releaseValue, additive)
 		}
 
 		while (true) {
@@ -246,12 +246,12 @@ internal suspend fun PointerInputScope.trackLaneGestureLoop(
 					releaseValue = pointerValue.coerceIn(moveBounds)
 
 					if (hitMark == null) {
-						callbacks.value.onTrackScrub?.invoke(row, releaseValue, additive)
+						callbacks.value.onTrackScrub?.invoke(releaseValue, additive)
 					} else {
 						drag.value = releaseValue
 						// Reported every move, not only on release: an owner previewing a group drag needs
 						// the live value, and it is the owner - not the lane - that knows what travels with it.
-						callbacks.value.onMarkDrag?.invoke(row, hitMark, releaseValue)
+						callbacks.value.onMarkDrag?.invoke(hitMark, releaseValue)
 					}
 
 					change.consume()
@@ -260,14 +260,29 @@ internal suspend fun PointerInputScope.trackLaneGestureLoop(
 		}
 
 		when {
-			hitMark != null && dragging -> callbacks.value.onMarkDragEnd?.invoke(row, hitMark, releaseValue)
-			hitMark != null -> callbacks.value.onMarkClick?.invoke(row, hitMark, additive)
-			else -> callbacks.value.onTrackScrubEnd?.invoke(row, releaseValue)
+			hitMark != null && dragging -> callbacks.value.onMarkDragEnd?.invoke(hitMark, releaseValue)
+			hitMark != null -> callbacks.value.onMarkClick?.invoke(hitMark, additive)
+			else -> callbacks.value.onTrackScrubEnd?.invoke(releaseValue)
 		}
 
 		drag.mark = null
 	}
 }
+
+/**
+ * Runs the ruler scrub loop (a mark-less track lane where every press scrubs).
+ *
+ * @param State<TrackAxis>          axis         Domain axis, read per event so mid-stroke zoom/pan stays active.
+ * @param Float                     markRadiusPx Horizontal end inset in pixels, matching lanes below.
+ * @param Float                     touchSlop    Drag threshold before scrubbing begins.
+ * @param State<TrackLaneCallbacks> callbacks    Owner scrub callbacks.
+ */
+internal suspend fun PointerInputScope.trackRulerScrubLoop(
+	axis: State<TrackAxis>,
+	markRadiusPx: Float,
+	touchSlop: Float,
+	callbacks: State<TrackLaneCallbacks>,
+) = trackLaneGestureLoop(axis, markRadiusPx, touchSlop, mutableStateOf(emptyList()), callbacks, TrackLaneDragFeedback())
 
 /**
  * [value] latched onto the nearest of [targets] inside [bounds] within [reach] while Ctrl is held, else

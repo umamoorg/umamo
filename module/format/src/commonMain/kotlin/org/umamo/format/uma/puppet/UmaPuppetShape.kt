@@ -397,6 +397,19 @@ internal object UmaPuppetShape {
 		}
 
 		checkIndices(mesh.indices, positions.size / 2, "$path.indices")
+		val looseEdges = mesh.looseEdges ?: return
+
+		if (looseEdges.size % 2 != 0) {
+			problem("$path.looseEdges holds ${looseEdges.size} indices, not whole edges")
+		}
+
+		checkIndices(looseEdges, positions.size / 2, "$path.looseEdges")
+
+		for (edgeIndex in 0 until looseEdges.size / 2) {
+			if (looseEdges[edgeIndex * 2] == looseEdges[edgeIndex * 2 + 1]) {
+				problem("$path.looseEdges[${edgeIndex * 2}] joins vertex ${looseEdges[edgeIndex * 2]} to itself")
+			}
+		}
 	}
 
 	/**

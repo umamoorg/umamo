@@ -102,11 +102,4 @@ class PuppetModelQueriesTest {
 		// Root-level drawables have no owning part, so no label entry.
 		assertNull(names[hiddenId])
 	}
-
-	@Test
-	fun atlasKeyResolvesDuplicateToItsSource() {
-		val keys = model().atlasKeyByDrawable()
-		assertEquals(meshedId.raw, keys[duplicateId])
-		assertEquals(meshedId.raw, keys[meshedId])
-	}
 }

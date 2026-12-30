@@ -3,28 +3,18 @@ package org.umamo.interop
 import org.umamo.runtime.model.FormChannel
 
 /**
- * Why one [ExportNotice.UnsupportedChange] fired: the closed vocabulary of things an export lowering
- * cannot carry into the written file.
+ * Closed vocabulary of reasons an [ExportNotice.UnsupportedChange] fires during export lowering.
  *
- * Closed rather than free text so the reason can be LOCALIZED.  The prose a rigger reads lives in the
- * UI's string catalog, keyed off the case; this module stays presentation-free and carries only the
- * structured facts a sentence needs.  That is the same split [ExportNotice.FeatureStripped] already
- * uses for its [org.umamo.runtime.model.RuntimeFeature], generalized to every finding.
+ * Kept closed rather than free text so reasons can be localized in the UI string catalog while
+ * this module remains presentation-free, mirroring [ExportNotice.FeatureStripped].
  *
- * Two rules hold across every case, and both are load-bearing:
+ * - Every case is a `data object` or `data class` so `toString()` prints a name rather than an
+ *   identity hash in logs (pinned by `ExportNoticeReasonTest`).
+ * - Ids are plain [String] values rather than typed wrappers so logs do not print `ParameterId(raw=...)`.
+ *   [FormChannel] is the sole typed field because it is a localizable enum.
  *
- * - Every case is a `data object` or `data class`, never a bare `object`.  The log mirror in the app
- *   prints the reason with `toString()`, so a bare object would emit an identity hash instead of a
- *   name.  ExportNoticeReasonTest pins this.
- * - Ids are plain [String], not the typed `ParameterId`/`DrawableId` wrappers.  A report is a display
- *   carrier rather than a model - [ExportNotice.UnsupportedChange.subject] and
- *   [ExportNotice.FeatureStripped.subjects] are already plain strings - and a value class would render
- *   as `ParameterId(raw=ParamAngleX)` in every log line.  [FormChannel] is the one typed field, because
- *   it is a localizable enum rather than user data.
- *
- * The cases are declared here in commonMain even where only the CMO3 lowering produces them: :interop
- * builds an iosArm64 target that never sees jvmAndroidMain, so a member declared there would break the
- * exhaustive `when` the UI does over this hierarchy.
+ * All cases live in `commonMain` because `:interop` builds an `iosArm64` target that cannot see
+ * `jvmAndroidMain`, and the UI matches exhaustively over this hierarchy.
  */
 sealed interface ExportNoticeReason {
 	// Shared - fired by both export paths.
@@ -33,54 +23,67 @@ sealed interface ExportNoticeReason {
 	data object DrawableHasNoMesh : ExportNoticeReason
 
 	/**
-	 * These warps' lattices carry editing depth, which the format cannot hold.  The file keeps their 2D points, the
-	 * projection the deformation uses, so the art deforms as it does in Umamo, but reopening it gives them no depth.
-	 * Raised once per export, as a document-level finding.
+	 * Warp lattices had editing depth flattened to 2D points.  Document-level notice raised once per export.
 	 *
-	 * @property List<String> warpNames The warps' display names, in document order.
+	 * @property List<String> warpNames Warp display names in document order.
 	 */
 	data class LatticeDepthFlattened(val warpNames: List<String>) : ExportNoticeReason
 
 	/**
-	 * These bones have an envelope of their own, which the format cannot hold.  The weights a bind worked out from one are
-	 * written as they are, but a bone read back has the default envelope of its length.  Raised once per export, as a
-	 * document-level finding.
+	 * Bones had custom envelopes dropped; baked weights are kept, but reopened bones use default envelopes.
+	 * Document-level notice raised once per export.
 	 *
-	 * @property List<String> boneNames The bones' display names, in document order.
+	 * @property List<String> boneNames Bone display names in document order.
 	 */
 	data class BoneEnvelopesDropped(val boneNames: List<String>) : ExportNoticeReason
 
 	/**
-	 * These drawables' bone weights have no exact form in a Cubism file, which welds a vertex between two meshes at
-	 * most and draws a triangle from one: a vertex was weighted to more than two deformers, or a triangle's corners to
-	 * deformers of which none held all three.  Each was written as near as the format allows, with the smallest
-	 * weights given up, so it moves a little differently when the file is reopened.  Raised once per export, as a
-	 * document-level finding.
+	 * Drawables had loose edges dropped by a format that stores triangles only.  Document-level notice
+	 * raised once per export.
 	 *
-	 * @property List<String> drawableNames The drawables' display names, in document order.
+	 * @property List<String> drawableNames Drawable display names in document order.
+	 */
+	data class LooseEdgesDropped(val drawableNames: List<String>) : ExportNoticeReason
+
+	/**
+	 * Skinned drawables had loose edges spanning vertices that no exported segment holds together.
+	 * Document-level notice raised once per export.
+	 *
+	 * @property List<String> drawableNames Drawable display names in document order.
+	 */
+	data class SkinEdgesDropped(val drawableNames: List<String>) : ExportNoticeReason
+
+	/**
+	 * Skinned drawables had bone weights reduced to fit Cubism's limit of two meshes per vertex and one
+	 * mesh per triangle.  Document-level notice raised once per export.
+	 *
+	 * @property List<String> drawableNames Drawable display names in document order.
 	 */
 	data class SkinWeightsReduced(val drawableNames: List<String>) : ExportNoticeReason
 
 	/**
-	 * A glue welds these drawables to another mesh at a vertex two deformers carry between them.  A Cubism file holds
-	 * such a vertex once in each deformer's mesh and welds the two copies with a glue of its own, so the glue could
-	 * be written onto one copy alone, the one whose deformer carries more of the vertex, and it pulls the vertex less
-	 * than it does in Umamo.  Raised once per export, as a document-level finding.
+	 * Skinned drawables had a glue binding on a split vertex written to its higher-weight copy only,
+	 * weakening its pull.  Document-level notice raised once per export.
 	 *
-	 * @property List<String> drawableNames The drawables' display names, in document order.
+	 * @property List<String> drawableNames Drawable display names in document order.
 	 */
 	data class SkinGlueWeakened(val drawableNames: List<String>) : ExportNoticeReason
 
 	/**
-	 * These drawables' meshes have separate islands that no glue could join.  A Cubism file marks the meshes of one
-	 * skinned drawable by the glue between them, and holds a vertex in two of them at most, so islands whose every
-	 * vertex is in two already stay unjoined.  The file has nothing else that says they are one mesh, so each island
-	 * is read back as a drawable of its own, and all of them draw as before.  Raised once per export, as a
-	 * document-level finding.
+	 * Skinned drawables had disconnected islands that could not be linked by glue, so they reopen as
+	 * separate drawables.  Document-level notice raised once per export.
 	 *
-	 * @property List<String> drawableNames The drawables' display names, in document order.
+	 * @property List<String> drawableNames Drawable display names in document order.
 	 */
 	data class SkinReopensInPieces(val drawableNames: List<String>) : ExportNoticeReason
+
+	/**
+	 * Editor deform paths were dropped because the target meshes' vertex topology changed.
+	 * Document-level notice raised once per export.
+	 *
+	 * @property List<String> drawableNames Drawable display names in write order.
+	 */
+	data class DeformPathsDropped(val drawableNames: List<String>) : ExportNoticeReason
 
 	// MOC3 lowering.
 
@@ -342,11 +345,7 @@ sealed interface ExportNoticeReason {
 	data object NoAtlasEntryToReconcile : ExportNoticeReason
 
 	/**
-	 * A placement moved, but the page's stored pixels were not rebuilt to match.
-	 *
-	 * Where the art is RECORDED to sit is model state; the page image is the document's, and nothing
-	 * here recomposes it.  The written file is a faithful export of what was authored, and its atlas
-	 * page still shows the art at its old spot until a repack redraws it.
+	 * A placement moved, but the page's stored pixels were not recomposed to match.
 	 */
 	data object AtlasPageNotRecomposed : ExportNoticeReason
 
@@ -357,12 +356,11 @@ sealed interface ExportNoticeReason {
 	data object AtlasTileRebindingNotLowered : ExportNoticeReason
 
 	/**
-	 * The tile's binding names a file the document does not list, or a layer that file never inventoried, so the
-	 * export wrote its art as a flat image of its own and the binding did not cross.  The Sources space shows such
-	 * a tile as waiting on a person; relinking it before the export carries a real binding instead.
+	 * A tile's source-layer binding references an unlisted file or uninventoried layer, so the export
+	 * wrote a standalone flat image without the binding.
 	 *
-	 * @property String sourceName The bound file's name, or its id when the document does not list it.
-	 * @property String layerKey   The bound layer's key.
+	 * @property String sourceName Bound file name, or its id if unlisted.
+	 * @property String layerKey   Bound layer key.
 	 */
 	data class SourceLayerBindingNotInExport(val sourceName: String, val layerKey: String) : ExportNoticeReason
 }

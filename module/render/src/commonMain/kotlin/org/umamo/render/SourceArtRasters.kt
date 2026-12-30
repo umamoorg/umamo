@@ -5,47 +5,37 @@ import org.umamo.runtime.model.AtlasTileId
 import kotlin.concurrent.Volatile
 
 /**
- * A document's source-art pixels, decoded on demand and keyed by atlas tile.
+ * Lazily decoded source-art pixel store keyed by atlas tile id.
+ * Kept separate from [PuppetModel] so rasters do not bloat undo snapshots.
+ * Decoded tiles are cached for the document's lifetime.
  *
- * Pixels only.  Which tiles exist, how big they are, and where each one packs are model state
- * (`PuppetModel.atlas`), because a repack authors them; this holds the one thing a model must not,
- * since a raster in the model would ride along in every undo snapshot.
- *
- * Nothing is decoded until it is asked for: decoding every tile of a real CMO3 model up front would add
- * seconds to its open, for tiles the rigger may never touch.  A decoded tile is
- * retained for the store's life, which is the document's life - a replaced document drops the store.
- *
- * Format-agnostic by construction: the decoder is injected.  A CMO3 document supplies one over its
- * retained graph's PNG bytes ([fromPng]); an artwork-origin document, whose reader already decoded
- * every layer, supplies one over those rasters directly.
- *
- * @property Function decode Yields a tile's decoded pixels, or null when it has none or they will not
- *   decode.  Called from any thread, possibly several at once, so it must share nothing mutable - and
- *   it must return the SAME instance for the same tile on every call when it can, because the
- *   renderer's texture cache and the viewport's freshness test compare decoded images by identity.
+ * @property Function decode  Returns decoded pixels for a tile, or null.  Must be thread-safe and return
+ *   stable instances where possible so identity-based caches match.
+ * @property Function readPng Returns raw PNG bytes for a tile, or null.  Must be thread-safe.
  */
-class SourceArtRasters(
+class SourceArtRasters private constructor(
 	private val decode: (AtlasTileId) -> DecodedImage?,
+	private val readPng: (AtlasTileId) -> ByteArray?,
 ) {
-	// A null value is a remembered failure (no bytes, or bytes that will not decode), which is why this
-	// is not a getOrPut - getOrPut treats a stored null as absent and would retry the decode every time.
+	/**
+	 * Creates a store backed by decoded rasters only.
+	 *
+	 * @param Function decode Returns decoded pixels for a tile, or null.
+	 */
+	constructor(decode: (AtlasTileId) -> DecodedImage?) : this(decode, { null })
+
+	// Use containsKey rather than getOrPut so null failures are cached and not retried.
 	private val decodedByTile = HashMap<AtlasTileId, DecodedImage?>()
 
-	// Rasters added after the store was built - artwork brought into an open document, the replacement
-	// tiles a reload mints - read before the injected decoder.  An immutable map swapped whole behind a
-	// volatile reference, so the off-thread repack decode sees a complete map or the previous one,
-	// never a half-written one.
+	// Rasters added after construction, swapped atomically for safe off-thread reads.
 	@Volatile
 	private var added: Map<AtlasTileId, DecodedImage> = emptyMap()
 
 	/**
-	 * Adds already-decoded rasters for tiles the injected decoder knows nothing about - the layers of
-	 * an artwork file added to the document after it opened, and the replacement tiles a reload,
-	 * relink, or match mints over new art.  Document-lifetime like the rest of the store: an added
-	 * raster stays even if the edit that brought it is undone, which is harmless since its tile is then
-	 * gone from the model.  Re-adding a tile replaces its raster.
+	 * Registers pre-decoded rasters for newly added or replaced tiles.  Entries persist for the document's
+	 * lifetime so redo remains valid.
 	 *
-	 * @param Map rasters The decoded pixels by tile.
+	 * @param Map rasters Decoded pixels keyed by tile id.
 	 */
 	fun addDecoded(rasters: Map<AtlasTileId, DecodedImage>) {
 		if (rasters.isEmpty()) {
@@ -56,21 +46,11 @@ class SourceArtRasters(
 	}
 
 	/**
-	 * A tile's pixels, decoding them on first request and caching the result (failures included).
+	 * Returns decoded pixels for [tileId], caching the result (including failures).
+	 * Must be called from a single thread (the UI thread); use [decodeRaster] off-thread.
 	 *
-	 * A raster added through [addDecoded] wins over the cache: a reload's replacement id (`<root>~<n>`)
-	 * is minted past the ids the model holds NOW, so reload, undo, reload mints the same id twice with
-	 * different pixels, and a cache entry taken between the two would otherwise stand in for the second.
-	 * Both twins then hand out the added instance, which is what the identity comparisons need.
-	 *
-	 * CALLER-CONFINED: the cache is a plain map with no synchronization, so every call must come from
-	 * the same thread (today, the UI thread).  A second caller would not merely race the map - it could
-	 * hand out a SECOND decoded instance for one tile, and both the renderer's texture cache and the
-	 * viewport's freshness test compare decoded images by identity.  Anything off that thread uses
-	 * [decodeRaster] instead, which shares nothing.
-	 *
-	 * @param AtlasTileId tileId The tile to read.
-	 * @return DecodedImage? The decoded raster, or null when the tile has no usable pixels.
+	 * @param AtlasTileId tileId Tile to read.
+	 * @return DecodedImage? Decoded raster, or null if unavailable.
 	 */
 	fun rasterFor(tileId: AtlasTileId): DecodedImage? {
 		added[tileId]?.let { raster -> return raster }
@@ -79,8 +59,7 @@ class SourceArtRasters(
 			return decodedByTile[tileId]
 		}
 
-		// The cached twin decodes through the uncached one: the two must produce the same image for the
-		// same bytes, because callers compare a cached result against a freshly decoded one by identity.
+		// Delegate to decodeRaster so cached and uncached reads share one decode path.
 		val decoded = decodeRaster(tileId)
 		decodedByTile[tileId] = decoded
 
@@ -88,36 +67,45 @@ class SourceArtRasters(
 	}
 
 	/**
-	 * A tile's pixels, decoded fresh and cached nowhere - safe to call from any thread, including
-	 * several at once.
+	 * Decodes and returns [tileId]'s pixels without touching the cache.  Thread-safe.
 	 *
-	 * The uncached twin of [rasterFor], for callers that own their own result: the injected decoder
-	 * shares nothing mutable, so nothing here is shared.  Costs a repeat decode when a tile is already
-	 * cached (for a store over encoded bytes), which is the price of not sharing a cache across threads.
-	 *
-	 * @param AtlasTileId tileId The tile to read.
-	 * @return DecodedImage? The decoded raster, or null when the tile has no usable pixels.
+	 * @param AtlasTileId tileId Tile to read.
+	 * @return DecodedImage? Decoded raster, or null if unavailable.
 	 */
 	fun decodeRaster(tileId: AtlasTileId): DecodedImage? = added[tileId] ?: decode(tileId)
 
+	/**
+	 * Returns PNG bytes for [tileId], preferring raw source bytes over re-encoding.  Thread-safe.
+	 *
+	 * @param AtlasTileId tileId Tile to read.
+	 * @return ByteArray? Read-only PNG bytes, or null if unavailable.
+	 */
+	fun pngOf(tileId: AtlasTileId): ByteArray? {
+		val raster = added[tileId] ?: return readPng(tileId) ?: decode(tileId)?.let(::encodeAtlasPng)
+
+		return encodeAtlasPng(raster)
+	}
+
 	companion object {
 		/**
-		 * A store over encoded PNG bytes - the CMO3 case, where every tile's pixels sit in the retained
-		 * graph as an embedded PNG and decoding is deferred to first request.
+		 * Creates a store that lazily decodes embedded PNG bytes (used for CMO3).
 		 *
-		 * @param Function readBytes Yields a tile's PNG bytes, or null when it has none.
-		 * @return SourceArtRasters The store; bytes that will not decode read as no raster.
+		 * @param Function readBytes Returns PNG bytes for a tile, or null.
+		 * @return SourceArtRasters Store returning null for unreadable bytes.
 		 */
 		fun fromPng(readBytes: (AtlasTileId) -> ByteArray?): SourceArtRasters =
-			SourceArtRasters { tileId ->
-				readBytes(tileId)?.let { bytes ->
-					try {
-						val image = PngCodec.read(bytes)
-						DecodedImage(image.rgba, image.width, image.height)
-					} catch (_: Exception) {
-						null
+			SourceArtRasters(
+				decode = { tileId ->
+					readBytes(tileId)?.let { bytes ->
+						try {
+							val image = PngCodec.read(bytes)
+							DecodedImage(image.rgba, image.width, image.height)
+						} catch (_: Exception) {
+							null
+						}
 					}
-				}
-			}
+				},
+				readPng = readBytes,
+			)
 	}
 }

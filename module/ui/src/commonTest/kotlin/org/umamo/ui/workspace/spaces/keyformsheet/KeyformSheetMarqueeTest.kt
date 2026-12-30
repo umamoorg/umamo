@@ -21,18 +21,13 @@ import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 /**
- * The box-select marquee's region -> keys resolution.
- *
- * Worth its own suite because the mapping has to agree with what is DRAWN, not with the model: a marquee
- * that reads the full parameter domain while the lanes draw a zoomed window selects the wrong keys, and one
- * that walks the whole row tree selects keys inside groups the user has folded away.  Neither is visible
- * from outside the function, and neither shows up as a crash.
+ * Verifies box-select marquee resolution against the visible zoom window and collapsed row state.
  */
 class KeyformSheetMarqueeTest {
 	private val angleX = ParameterId("ParamAngleX")
 	private val parameter = Parameter(angleX, "ParamAngleX", min = -10f, max = 10f, default = 0f)
 
-	/** Chrome-free labels: the projection is Compose-free, so tests inject plain strings. */
+	/** Plain string labels for Compose-free projection tests. */
 	private fun labels(): KeyformTrackLabels =
 		KeyformTrackLabels(
 			channelName = { channel -> channel.name },
@@ -41,8 +36,8 @@ class KeyformSheetMarqueeTest {
 			ownerKindName = { kind -> kind.name },
 		)
 
-	/** A glue with one intensity track keyed at -10, 0 and 10 - three marks spread across the domain. */
-	private fun model(): PuppetModel =
+	/** Glue with one intensity track keyed at -10, 0, and 10 on [keyedOn]. */
+	private fun model(keyedOn: ParameterId = angleX): PuppetModel =
 		PuppetModel(
 			parameters = listOf(parameter),
 			parts = emptyList(),
@@ -60,7 +55,7 @@ class KeyformSheetMarqueeTest {
 							mapOf(
 								FormChannel.GLUE_INTENSITY to
 									KeyformGrid(
-										listOf(KeyformAxis(angleX, floatArrayOf(-10f, 0f, 10f))),
+										listOf(KeyformAxis(keyedOn, floatArrayOf(-10f, 0f, 10f))),
 										listOf<KeyformCell<ChannelValue>>(
 											KeyformCell(intArrayOf(0), ChannelValue.Scalar(0f)),
 											KeyformCell(intArrayOf(1), ChannelValue.Scalar(0.5f)),
@@ -74,7 +69,7 @@ class KeyformSheetMarqueeTest {
 		)
 
 	/**
-	 * A grid keyed on [angleX] at [keys], every cell at 0.
+	 * Grid keyed on [angleX] at [keys], with every cell set to 0.
 	 *
 	 * @param FloatArray keys The key positions.
 	 * @return KeyformGrid The grid.
@@ -85,7 +80,7 @@ class KeyformSheetMarqueeTest {
 			keys.indices.map { keyIndex -> KeyformCell<ChannelValue>(intArrayOf(keyIndex), ChannelValue.Scalar(0f)) },
 		)
 
-	/** A part keying opacity at -10, 0 and 10 and draw order at 0 and 10, so two of its summary marks stand for two keys. */
+	/** Part keying opacity at -10, 0, and 10 and draw order at 0 and 10. */
 	private fun twoTrackModel(): PuppetModel =
 		PuppetModel(
 			parameters = listOf(parameter),
@@ -114,20 +109,15 @@ class KeyformSheetMarqueeTest {
 	private val groupRowKey = "glue:a:b"
 	private val partRowKey = "part:p"
 
-	/** A 100px-wide lane at the window origin, the shape the marquee resolves against. */
+	/** 100 px-wide lane at the window origin. */
 	private val laneRect = Rect(0f, 0f, 100f, 20f)
 
-	/**
-	 * A zoomed sheet resolves marks against the WINDOW, not the full range.
-	 *
-	 * The lanes draw `window.axisOver(fullAxis)`, so reading the full domain here put every mark at the x
-	 * it would have had unzoomed - selecting a different key, or none.
-	 */
+	/** Zoomed sheets resolve marks against the visible [TrackWindow] rather than the full parameter range. */
 	@Test
 	fun aZoomedSheetResolvesAgainstTheVisibleWindow() {
 		val projection = keyformSheetRows(model(), angleX, labels())
-		val bounds = mapOf(trackRowKey to laneRect)
-		// The right half of -10..10, so the visible domain is 0..10 and the key at 0 sits at the far LEFT.
+		val bounds = mapOf(SheetLane(angleX, trackRowKey) to laneRect)
+		// Right half of -10..10: visible domain is 0..10, so the key at 0 sits at the left edge.
 		val zoomed = TrackWindow(start = 0.5f, end = 1f)
 		val leftEdge = Rect(0f, 0f, 20f, 20f)
 
@@ -140,17 +130,11 @@ class KeyformSheetMarqueeTest {
 		assertEquals(setOf(TrackKeyRef(angleX, trackRowKey, 0)), unzoomed, "unzoomed the same band shows the key at -10")
 	}
 
-	/**
-	 * A collapsed group's child lanes are NOT selectable, even though their bounds are still on record.
-	 *
-	 * laneBounds is never pruned - a lane that leaves composition simply stops reporting - so a collapsed
-	 * group's children keep their last rectangles forever.  Their keys are reachable only through the
-	 * summary the group row draws, where the user can see them.
-	 */
+	/** Collapsed group children are excluded from marquee selection even with stale bounds in `laneBounds`. */
 	@Test
 	fun collapsedRowsAreNotSelectable() {
 		val projection = keyformSheetRows(model(), angleX, labels())
-		val bounds = mapOf(trackRowKey to laneRect)
+		val bounds = mapOf(SheetLane(angleX, trackRowKey) to laneRect)
 		val wholeLane = Rect(0f, 0f, 100f, 20f)
 
 		val expanded =
@@ -166,12 +150,28 @@ class KeyformSheetMarqueeTest {
 		assertTrue(foldedSection.isEmpty(), "a folded section is not on screen at all")
 	}
 
-	/** A box over a collapsed group's summary mark selects every key stacked under it, the way a click on it does. */
+	/** Tracks appearing in multiple parameter sections resolve only within the section enclosing the marquee. */
+	@Test
+	fun aTrackInTwoSectionsIsSelectedInTheOneTheBoxIsOver() {
+		val angleY = ParameterId("AngleY")
+		val sections = listOf(parameter to keyformSheetRows(model(), angleX, labels()), parameter.copy(id = angleY) to keyformSheetRows(model(keyedOn = angleY), angleY, labels()))
+		val lowerLane = laneRect.translate(0f, 100f)
+		val bounds = mapOf(SheetLane(angleX, trackRowKey) to laneRect, SheetLane(angleY, trackRowKey) to lowerLane)
+
+		for ((lane, parameterId) in listOf(laneRect to angleX, lowerLane to angleY)) {
+			assertEquals(
+				setOf(0, 1, 2).map { keyIndex -> TrackKeyRef(parameterId, trackRowKey, keyIndex) }.toSet(),
+				keysWithin(lane, sections, bounds, markRadiusPx = 4f, window = TrackWindow.Full, expandedKeys = setOf(groupRowKey), collapsedParameters = emptySet()),
+			)
+		}
+	}
+
+	/** Selecting a collapsed group's summary mark includes every underlying key in its stack. */
 	@Test
 	fun aCollapsedGroupsSummarySelectsItsWholeStack() {
 		val projection = keyformSheetRows(twoTrackModel(), angleX, labels())
-		val bounds = mapOf(partRowKey to laneRect)
-		// The middle of the lane, where the summary mark at 0 is drawn.
+		val bounds = mapOf(SheetLane(angleX, partRowKey) to laneRect)
+		// Center of the lane, where the summary mark at 0 is drawn.
 		val middle = Rect(40f, 0f, 60f, 20f)
 
 		val enclosed =
@@ -192,11 +192,11 @@ class KeyformSheetMarqueeTest {
 		assertEquals(5, wholeLane.size, "every summary across the lane, each with its whole stack")
 	}
 
-	/** An expanded group row draws no summary, so a box over it selects nothing; its keys are on the child lanes. */
+	/** Expanded group rows have no summary marks to select; their keys live on child lanes. */
 	@Test
 	fun anExpandedGroupRowHasNoSummaryToSelect() {
 		val projection = keyformSheetRows(twoTrackModel(), angleX, labels())
-		val bounds = mapOf(partRowKey to laneRect)
+		val bounds = mapOf(SheetLane(angleX, partRowKey) to laneRect)
 
 		val enclosed =
 			keysWithin(laneRect, listOf(parameter to projection), bounds, markRadiusPx = 4f, window = TrackWindow.Full, expandedKeys = setOf(partRowKey), collapsedParameters = emptySet())

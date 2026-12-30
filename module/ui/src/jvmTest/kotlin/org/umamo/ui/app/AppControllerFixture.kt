@@ -15,25 +15,25 @@ import org.umamo.ui.action.CommandRegistry
 import org.umamo.ui.document.Document
 import org.umamo.ui.document.DocumentFile
 import org.umamo.ui.document.PuppetDocument
+import org.umamo.ui.model.clipboard.EditorClipboard
 import org.umamo.ui.workspace.editorstate.AreaViewStates
 
 /**
- * The app controllers' collaborators for a test, with no composition and no dialogs: in-memory settings,
- * a picker that is cancelled unless the test hands one that answers, and a registry whose shell commands
- * record what they were asked instead of raising an overlay.
+ * Test fixture for app controllers with in-memory settings, a cancelled file picker, and a registry
+ * whose shell commands record invocations instead of opening overlays.
  *
- * The open document is a plain variable the controllers read through [EditorAppServices.current], the way
- * the app's holder hands them the live composition's context - so a test swaps the document by assigning
- * [context], exactly as opening one does.
+ * Controllers read the open document through [EditorAppServices.current]; assign [context] to swap it.
  *
- * @param CoroutineScope scope      The scope the controllers' work runs in (a test's own scope).
- * @param HostHeap?      hostHeap   The launch's memory limit the controllers see, or null for a host with none.
- * @param FilePicker     filePicker The dialogs the controllers open; cancelled unless a test answers them.
+ * @param CoroutineScope  scope      Scope for controller coroutines.
+ * @param HostHeap?       hostHeap   Host memory limit, or null when unset.
+ * @param FilePicker      filePicker File dialog implementation.
+ * @param EditorClipboard clipboard  Application clipboard instance.
  */
 internal class AppControllerFixture(
 	private val scope: CoroutineScope,
 	hostHeap: HostHeap? = null,
 	filePicker: FilePicker = CancelledFilePicker,
+	clipboard: EditorClipboard = EditorClipboard(),
 ) {
 	/** Every command the controllers dispatched, in order, with its argument. */
 	val invocations = ArrayList<Pair<String, Any?>>()
@@ -47,17 +47,17 @@ internal class AppControllerFixture(
 	/** The registry, holding a recorder for each shell command a controller raises. */
 	val registry = CommandRegistry()
 
-	/** The open document's context as the controllers see it; starts with no document, like a launch. */
+	/** Open document context seen by the controllers; starts empty. */
 	var context: OpenDocumentContext = contextFor(null)
 
-	/** The collaborators the controllers under test are built over. */
+	/** Collaborators passed to the controllers under test. */
 	val services: EditorAppServices
 
 	init {
 		val fileSystem = FakeFileSystem()
 		val configDirectory = "/config".toPath()
 		fileSystem.createDirectories(configDirectory)
-		settings = Settings.load(OkioAppStorage(fileSystem, configDirectory, "/data".toPath()), "{}")
+		settings = Settings.load(OkioAppStorage(fileSystem, configDirectory, "/data".toPath(), "/cache".toPath()), "{}")
 
 		for (commandId in listOf("document.confirmReplace", "document.confirmExit", "document.openFailed", "document.alert", "document.confirm")) {
 			registry.register(Command(commandId, title = null) { argument -> invocations.add(commandId to argument) })
@@ -73,16 +73,13 @@ internal class AppControllerFixture(
 				onOpen = { document -> opened.add(document) },
 				untitledName = { "Untitled" },
 				hostHeap = hostHeap,
+				clipboard = clipboard,
 			)
 	}
 
 	/**
-	 * Waits for the work the controllers launched to finish.
-	 *
-	 * A controller does its file reading in a coroutine on the shared scope, and the read itself runs on a
-	 * real IO dispatcher - so the test scheduler's own idle point says nothing about whether it is done.
-	 * Joining the scope's children waits for the real thing.  The caller's own job is excluded, since a
-	 * test body waiting on itself never returns.
+	 * Joins all child coroutines launched on the shared scope, excluding the caller's own job.
+	 * File reads run on a real IO dispatcher, so the test scheduler's idle point does not cover them.
 	 */
 	suspend fun settle() {
 		val caller = currentCoroutineContext().job
@@ -99,11 +96,10 @@ internal class AppControllerFixture(
 
 	companion object {
 		/**
-		 * The context the app would build for [document]: its session and its save target, no resolved pages
-		 * (the fallback is the document's own), and empty area state.
+		 * Builds an [OpenDocumentContext] for [document] with no resolved atlas pages and empty area state.
 		 *
-		 * @param Document? document The open document, or null.
-		 * @return OpenDocumentContext The context.
+		 * @param Document? document Open document, or null.
+		 * @return OpenDocumentContext Constructed context.
 		 */
 		fun contextFor(document: Document?): OpenDocumentContext {
 			val session = (document as? PuppetDocument)?.let { puppetDocument -> EditorSession(puppetDocument.puppet, puppetDocument.liveParams.values) }
@@ -113,7 +109,7 @@ internal class AppControllerFixture(
 	}
 }
 
-/** A picker whose every dialog is cancelled: the tests here never reach a file. */
+/** File picker whose dialogs are always cancelled. */
 private object CancelledFilePicker : FilePicker {
 	override suspend fun openFile(extensions: List<String>): PlatformFile? = null
 

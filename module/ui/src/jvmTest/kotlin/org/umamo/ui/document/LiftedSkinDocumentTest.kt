@@ -79,16 +79,9 @@ import kotlin.test.assertSame
 import kotlin.test.assertTrue
 
 /**
- * The skinning merge through the document loaders and the two exports, as the app runs them.  A CMO3 and a MOC3
- * load with their chains merged into skinned drawables that draw from the file's own pages, and the document keeps
- * the file as stored beside them.  A merged CMO3 document exports untouched as the file it was read from, exports a
- * change that stands beside its chains, and exports what a session's own operations did to a chain onto the chain's
- * segments, to a CMO3 and to a MOC3, reopening as the session left it.  A merged bake exports to both with its
- * skins as the bake's own segments.  A chain the import could not merge stays on the document for the shell to
- * report, and in the log with its reasons.
+ * End-to-end tests for skinning chain lifting through document loading, editing, and CMO3/MOC3 export.
  *
- * The exports are kept under build/skin-lift for the shape gate and the official editor, and so is the file with a
- * chain that does not merge, for opening by hand.
+ * Writes exported artifacts under `build/skin-lift` for shape-gate and official-editor inspection.
  */
 class LiftedSkinDocumentTest {
 	private val exportDirectory = File("build/skin-lift")
@@ -97,7 +90,7 @@ class LiftedSkinDocumentTest {
 	private val upperBone = DeformerId("Upper")
 	private val lowerBone = DeformerId("Lower")
 
-	/** An id as the official editor takes one: letters, digits, and "_" alone, 63 characters or less, no digit first. */
+	/** Official editor id constraints: ASCII letters, digits, or underscore, max 63 chars, not starting with a digit. */
 	private val editorId = Regex("[A-Za-z_][A-Za-z0-9_]{0,62}")
 
 	// CMO3: every id class (CDrawableId, CDeformerId, CPartId, CAffecterId, CParameterId, ...) attribute idstr
@@ -250,7 +243,7 @@ class LiftedSkinDocumentTest {
 				"VerticesMergedAcrossAGroup" to { session ->
 					val merge = assertNotNull(MeshTopologyOps.mergeVertices(mesh, listOf(acrossAnEdge.first, acrossAnEdge.second), MergeTarget.AtCenter))
 
-					assertTrue(session.commitMeshTopology("change.mesh.merge", lifted.id, merge) { deformerId -> vertexGroupRestsOf(session.model.value, lifted.id, deformerId) }, "the skin follows the merge")
+					assertTrue(session.commitMeshTopology("change.mesh.merge", lifted.id, merge, joinRestsOf = { deformerId -> vertexGroupRestsOf(session.model.value, lifted.id, deformerId) }), "the skin follows the merge")
 				},
 				"BoneDeleted" to { session ->
 					session.setSelection(Selection(setOf(SelectionTarget.Deformer(lastDeformer)), SelectionTarget.Deformer(lastDeformer)))
@@ -276,8 +269,7 @@ class LiftedSkinDocumentTest {
 			val reopened = loadCmo3(exported.bytes, "gate.cmo3")
 			val created = model.drawables.map { drawable -> drawable.id }.toSet() - document.puppet.drawables.map { drawable -> drawable.id }.toSet()
 			val difference = diffPuppetModels(asAFileGivesIt(reopened.puppet), asAFileGivesIt(model, created))
-			// A mesh the session moved or redrew is named once in the report.  A display mode with no art to show, and a
-			// deleted parameter that physics still names, are said of any drawable and any parameter.
+			// Exported mesh edits emit WeldDivergence; display-mode and deleted-parameter physics notices apply broadly.
 			val unexpected =
 				exported.report.notices.filterNot { notice ->
 					notice is ExportNotice.WeldDivergence ||
@@ -488,10 +480,9 @@ class LiftedSkinDocumentTest {
 	}
 
 	/**
-	 * What a session's own operations do to a chain of a CMO3 goes into a bake too, as the app exports one with the
-	 * export dialog's own choices: the family reads back with the session's skinned drawables, each on its page.
-	 * A skin that now leaves its parent weight is the exception: its chain holds a segment no bone carries, which a
-	 * bake's chains are not found by (docs/format/MOC3.md §5.6), so it reads back as its segments and glue.
+	 * Verifies that a CMO3 with edited chains exports to MOC3 and reloads skinned drawables on their pages.
+	 *
+	 * Skins that retain parent weight fall back to segments and glue because MOC3 cannot identify them (docs/format/MOC3.md §5.6).
 	 */
 	@Test
 	fun aMergedCmo3ExportsWhatASessionDidToAChainToAMoc3() {
@@ -559,9 +550,7 @@ class LiftedSkinDocumentTest {
 	}
 
 	/**
-	 * A glue Umamo wrote onto fresh vertex-id tables looks like a skinning glue when its two meshes have equal vertex
-	 * counts and every pair joins equal indices.  The two meshes are not copies of one, so the chain does not merge:
-	 * the puppet loads as stored, the document holds the chain for the shell's notice, and the log has its reasons.
+	 * A glue linking equal vertex indices across unrelated meshes is refused as a skinning chain and logged.
 	 */
 	@Test
 	fun aChainThatDoesNotMergeStaysOnTheDocumentForTheShellToReport() {
@@ -580,8 +569,7 @@ class LiftedSkinDocumentTest {
 	}
 
 	/**
-	 * A bake's chain that its glue marks and the other checks fault stays as its segments and glue: the document
-	 * holds it for the shell's notice, the log has its reasons, and the bake's other chains still merge.
+	 * A chain rejected due to non-unit glue intensity stays as segments and glue while other chains still merge.
 	 */
 	@Test
 	fun aBakesChainThatDoesNotMergeStaysOnTheDocumentForTheShellToReport() {
@@ -602,11 +590,8 @@ class LiftedSkinDocumentTest {
 	}
 
 	/**
-	 * A chain with no mesh it was cut from, in a project whose canvas meshes are twice the size its default pose draws
-	 * them at, opens resting where it is drawn.  So a bone deleted from it, whose weight goes back to the drawable's
-	 * parent, leaves the art where it was, and the file still exports untouched as it was read.  Exported with the bone
-	 * gone, what the parent keeps is a mesh under no deformer resting off its canvas mesh, and the file opens merged
-	 * again, drawn where it was.
+	 * A chain without an original uncut mesh rests at its drawn position when canvas meshes are scaled,
+	 * preserving placement when a bone is deleted or re-exported.
 	 */
 	@Test
 	fun aChainWithNoCutMeshRestsWhereItIsDrawn() {

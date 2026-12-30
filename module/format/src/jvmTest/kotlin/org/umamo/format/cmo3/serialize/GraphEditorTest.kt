@@ -6,6 +6,7 @@ import org.umamo.format.cmo3.serialize.annotations.SerialAttribute
 import org.umamo.format.cmo3.serialize.annotations.SerialTag
 import org.umamo.format.cmo3.xml.XmlCodec
 import kotlin.test.Test
+import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNull
@@ -21,6 +22,12 @@ class Badge {
 	var level: Int = 0
 }
 
+@SerialTag("Strip")
+class Strip {
+	var points: Any? = null
+	var samePoints: Any? = null
+}
+
 /**
  * Pins the Cmo3GraphEditor surface: the attribute-presence trap and its ensurePresentAttr escape
  * hatch, hasRecordedOrder distinguishing read objects from fresh ones, and pruneUnreachableShared
@@ -30,6 +37,7 @@ class Badge {
 class GraphEditorTest {
 	private val nodeEngine = SerializeEngine.of(listOf(Node::class, Vec::class, Leaf::class))
 	private val badgeEngine = SerializeEngine.of(listOf(Badge::class))
+	private val stripEngine = SerializeEngine.of(listOf(Strip::class))
 
 	private fun sharedLeafSourceXml(): ByteArray {
 		val sharedLeaf = Leaf().apply { id = 7 }
@@ -67,6 +75,31 @@ class GraphEditorTest {
 		val editor = Cmo3GraphEditor(graph)
 		assertTrue(editor.hasRecordedOrder(graph.root as Node, "Node"), "read object has a recorded order")
 		assertFalse(editor.hasRecordedOrder(Leaf(), "Leaf"), "fresh object has none")
+	}
+
+	/** Verifies that an array absent from the source pool is written inline per field unless registered via [Cmo3GraphEditor.shareArray]. */
+	@Test
+	fun aSharedArrayIsWrittenOnceForEveryFieldThatHoldsIt() {
+		for (shares in listOf(false, true)) {
+			val graph = stripEngine.readModel(XmlCodec.parse(XmlCodec.write(stripEngine.writeRoot(Strip().apply { points = floatArrayOf(1f) }))))
+			val points = floatArrayOf(2f, 3f)
+			val strip = graph.root as Strip
+			strip.points = points
+			strip.samePoints = points
+
+			if (shares) {
+				// Second call is idempotent.
+				repeat(2) { Cmo3GraphEditor(graph).shareArray(points) }
+			}
+
+			Cmo3GraphEditor(graph).pruneUnreachableShared()
+			assertEquals(if (shares) 1 else 0, graph.sharedOrder.size)
+
+			val restored = stripEngine.readRoot(XmlCodec.parse(XmlCodec.write(stripEngine.writeModel(graph)))) as Strip
+			assertContentEquals(points, restored.points as FloatArray)
+			assertContentEquals(points, restored.samePoints as FloatArray)
+			assertEquals(shares, restored.points === restored.samePoints)
+		}
 	}
 
 	@Test

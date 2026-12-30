@@ -44,11 +44,9 @@ import kotlin.test.assertTrue
 import kotlin.test.fail
 
 /**
- * Pins diffPuppetModels' contract directly - the reconcile backbone every CMO3 export round-trip
- * test exercises only end to end.  Covers each category's Created/Deleted set-difference, the exact
- * Changed field sets (ParameterField and GlueField exhaustively; representative shallow/deep/
- * reference fields for parts, deformers, and drawables), the glue ordered-pair + ordinal keying,
- * bit-exact float comparison, and baseline-order emission.
+ * Tests [diffPuppetModels] directly: entity Created/Deleted set difference, exact Changed field sets
+ * (exhaustively for [ParameterField] and [GlueField], representatively for parts, deformers, and
+ * drawables), ordered-pair + ordinal glue keying, bit-exact float comparison, and baseline-order emission.
  */
 class PuppetModelDiffTest {
 	private val angleX = ParameterId("ParamAngleX")
@@ -101,8 +99,8 @@ class PuppetModelDiffTest {
 		)
 
 	/**
-	 * A minimal model over explicit entity lists.  rootChildren stays empty on purpose, so mutating an
-	 * entity list never doubles as a ROOT_CHILDREN document diff.
+	 * Minimal model over explicit entity lists.  `rootChildren` stays empty so entity-list edits do not
+	 * also appear as [DocumentField.ROOT_CHILDREN].
 	 */
 	private fun puppet(
 		parameters: List<Parameter> = emptyList(),
@@ -177,7 +175,7 @@ class PuppetModelDiffTest {
 		assertEquals(setOf(ParameterField.NOTE), fieldsAfter { entity -> entity.copy(note = "A note") })
 	}
 
-	/** A one-ULP float nudge is a reported change - the diff is bit-exact, never tolerance-based. */
+	/** A one-ULP float nudge is reported; float comparison is bit-exact. */
 	@Test
 	fun oneUlpFloatDifferenceIsReported() {
 		val baseline = puppet(parameters = listOf(parameter("ParamA", min = 0.5f)))
@@ -314,9 +312,21 @@ class PuppetModelDiffTest {
 		assertEquals(setOf(DrawableField.MESH_TOPOLOGY), fieldsAfter(gridded.copy(mesh = rewound)))
 	}
 
+	/** Adding or moving a loose edge is a topology change even with identical triangles. */
+	@Test
+	fun aLooseEdgeIsPartOfTheTopology() {
+		val fan = floatArrayOf(0f, 0f, 10f, 0f, 0f, 10f, 20f, 0f, 30f, 0f)
+
+		fun joinedBy(vararg looseEdges: Int): PuppetModel = puppet(drawables = listOf(drawable("d1").copy(mesh = DrawableMesh.withLocalEqualToCanvas(fan, FloatArray(10), intArrayOf(0, 1, 2), looseEdges))))
+
+		assertTrue(diffPuppetModels(joinedBy(1, 3), joinedBy(1, 3)).isEmpty)
+		assertEquals(setOf(DrawableField.MESH_TOPOLOGY), onlyChangedFields(diffPuppetModels(joinedBy(), joinedBy(1, 3)).drawables))
+		assertEquals(setOf(DrawableField.MESH_TOPOLOGY), onlyChangedFields(diffPuppetModels(joinedBy(1, 3), joinedBy(1, 4)).drawables))
+	}
+
 	/**
-	 * A delta array shorter than its base rebuilds the base alone past its end (the evaluator's tolerance), so a
-	 * base that moves there is a moved keyform, and the diff says so.
+	 * A short delta array leaves trailing base vertices unchanged, so moving the base past its end
+	 * changes the keyform.
 	 */
 	@Test
 	fun aBaseMovePastAShortDeltaArrayIsAGeometryEdit() {
@@ -343,9 +353,8 @@ class PuppetModelDiffTest {
 	}
 
 	/**
-	 * Keyform geometry compares by the absolute floats each keyform rebuilds, `localPositions + Δ`: two deltas that
-	 * rebuild the same float are the same keyform even when their bits differ, which is what a CMO3 round trip
-	 * produces when a delta is re-derived from a rebuilt float.
+	 * Keyform geometry compares rebuilt absolute floats (`localPositions + delta`), so distinct deltas
+	 * that round to the same value diff empty.
 	 */
 	@Test
 	fun deltasThatRebuildTheSameFloatAreTheSameKeyform() {
@@ -457,13 +466,7 @@ class PuppetModelDiffTest {
 		assertTrue(reordered.parameters.isEmpty(), "a pure reorder changes no parameter entity")
 	}
 
-	/**
-	 * A moved placement surfaces as exactly that tile's PLACEMENT, and nothing else.
-	 *
-	 * The completeness rule bites hardest here: an atlas change the diff misses is an atlas change the
-	 * export silently drops, and a placement the file keeps while the model moved on leaves every mesh
-	 * over it sampling the wrong pixels.
-	 */
+	/** Moving a tile placement surfaces only as [AtlasTileField.PLACEMENT]; metadata, sources, and pages stay isolated. */
 	@Test
 	fun atlasTileChangesAreExact() {
 		val tileId = AtlasTileId("tile0")
@@ -523,9 +526,8 @@ class PuppetModelDiffTest {
 	}
 
 	/**
-	 * A reload is a change to the tile's pixels, reported under the baseline's id, even when the repainted art
-	 * keeps its name, size, and place and the drawables over it follow the replacement - the case in which
-	 * nothing else in the model differs, and an export that saw no difference would write the old pixels.
+	 * A reload reports [AtlasTileField.PIXELS] under the baseline tile id even when name, size, and
+	 * placement are unchanged.
 	 */
 	@Test
 	fun aReloadIsAPixelChangeEvenAtTheSameSizeAndPlace() {
@@ -536,7 +538,7 @@ class PuppetModelDiffTest {
 			puppet(drawables = listOf(drawable("D1").copy(atlasTileId = tileId))).copy(
 				atlas = PuppetAtlas(listOf(AtlasPage(64, 64)), listOf(tile)),
 			)
-		val replacement = tile.copy(id = reloadTileId(tileId, setOf(tileId)), replaces = tileId)
+		val replacement = tile.copy(id = reloadTileId(tileId) { false }, replaces = tileId)
 
 		val repainted =
 			diffPuppetModels(

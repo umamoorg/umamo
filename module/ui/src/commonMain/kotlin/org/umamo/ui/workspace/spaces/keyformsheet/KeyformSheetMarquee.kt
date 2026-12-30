@@ -11,28 +11,23 @@ import org.umamo.ui.tracks.laneMarkOffsetX
 import org.umamo.ui.tracks.shownMarks
 
 /**
- * Every key the window-space [region] encloses, across every section, where a collapsed group's summary
- * mark encloses every key stacked under it.
+ * Returns every key enclosed by window-space [region] across visible sections, including keys
+ * under collapsed group summary marks.  Walks only flattened visible rows because `laneBounds`
+ * retains stale bounds for collapsed children.
  *
- * Resolved against the lanes' own reported bounds rather than computed from row heights, since sections
- * fold, groups collapse, and the sheet scrolls.  It matches what is on screen rather than what is in the
- * model: only the flattened, currently-visible rows are walked, because laneBounds is never pruned and a
- * collapsed group's children keep their last rectangles, and the axis is the windowed one, so a zoomed
- * sheet maps a mark to the pixel it is drawn at.
- *
- * @param Rect             region              The marquee, in window coordinates.
- * @param List             projections         Each targeted parameter and its tracks.
- * @param Map              laneBounds          Each row key's last reported window bounds.
- * @param Float            markRadiusPx        The sheet's mark radius, which is also its lane end inset.
- * @param TrackWindow      window              The visible slice of each parameter's range, shared by every section.
- * @param Set<String>      expandedKeys        The open group rows, which decide which lanes exist.
- * @param Set<ParameterId> collapsedParameters The folded sections, whose rows are not on screen at all.
- * @return Set<TrackKeyRef> The enclosed keys.
+ * @param Rect             region              Marquee rectangle in window coordinates.
+ * @param List             projections         Targeted parameters and their projections.
+ * @param Map              laneBounds          Last reported window bounds per lane.
+ * @param Float            markRadiusPx        Mark radius (matches lane end inset).
+ * @param TrackWindow      window              Shared visible range slice.
+ * @param Set<String>      expandedKeys        Expanded group row keys.
+ * @param Set<ParameterId> collapsedParameters Collapsed parameter section ids.
+ * @return Set<TrackKeyRef> Enclosed keys.
  */
 internal fun keysWithin(
 	region: Rect,
 	projections: List<Pair<Parameter, KeyformSheetProjection>>,
-	laneBounds: Map<String, Rect>,
+	laneBounds: Map<SheetLane, Rect>,
 	markRadiusPx: Float,
 	window: TrackWindow,
 	expandedKeys: Set<String>,
@@ -50,9 +45,8 @@ internal fun keysWithin(
 
 		for (line in flattenTrackRows(projection.rows, expandedKeys)) {
 			val row = line.row
-			val bounds = laneBounds[row.key] ?: continue
-			// A track row's marks are its keys and a group row's are its summary.  A blend-shape row has
-			// neither: a blend binding is not a keyform grid, so it has no keys a selection could act on.
+			val bounds = laneBounds[SheetLane(parameter.id, row.key)] ?: continue
+			// Blend-shape rows are not keyform grids and have no selectable keys.
 			val selectable = row.key in projection.groupRowKeys || projection.tracksByRowKey.containsKey(row.key)
 
 			if (!selectable || !bounds.overlapsVertically(region)) {
@@ -60,8 +54,7 @@ internal fun keysWithin(
 			}
 
 			for ((keyIndex, position) in shownMarks(line)) {
-				// The same mapping the marks were drawn with, from the same function - re-deriving the end
-				// inset here is how a marquee drifts by exactly one mark width.
+				// Use the shared mark-offset mapping so hit-testing matches drawn positions.
 				val drawnX = bounds.left + laneMarkOffsetX(axis, position, bounds.width, markRadiusPx)
 
 				if (drawnX in region.left..region.right) {

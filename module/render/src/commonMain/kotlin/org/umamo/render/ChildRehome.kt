@@ -17,7 +17,6 @@ import org.umamo.runtime.model.Deformer
 import org.umamo.runtime.model.DeformerId
 import org.umamo.runtime.model.Drawable
 import org.umamo.runtime.model.DrawableId
-import org.umamo.runtime.model.DrawableMesh
 import org.umamo.runtime.model.KeyformCell
 import org.umamo.runtime.model.KeyformGrid
 import org.umamo.runtime.model.MeshDeltaForm
@@ -31,45 +30,40 @@ import org.umamo.runtime.model.drawablesInfluencedBy
 import kotlin.math.abs
 
 /*
- * Keeping children where they rest across a change of the space they are stored in.
+ * Re-expressing children in a changed parent or influence space so they stay at their rest positions.
  *
- * Whatever lives under a deformer is stored in that deformer's space: the canvas with no parent, a warp's normalized
- * lattice, a rotation's affine frame.  Changing that space - reshaping or resizing the warp, editing a bone's rest,
- * re-parenting the child, deleting its parent so it falls to the grandparent, wrapping it in a new warp - would move
- * it, so each child is re-expressed in its new space so it rests exactly where it rested.  Grandchildren then follow
- * at rest too, because their parent's world at rest is unchanged.  The one thing a kept child still passes on
- * differently is scale: a warp hands the bones it carries the scale of its own parent, so those bones take a change
- * of it up in their own scale.
+ * Children under a deformer are stored in that deformer's space (canvas with no parent, a warp's normalized
+ * lattice, or a rotation's affine frame).  When that space changes, each child is converted so its rest
+ * position stays fixed; grandchildren then follow automatically.  Because a warp passes its own parent's scale
+ * to child bones, those bones absorb any inherited scale change in their own scale.
  *
- * A skinned drawable stores more than its parent's share: the members of each influence rest in that influence's
- * deformer's space.  So a change of a deformer's own space re-expresses the members weighted to it as it does its
- * children, and they rest where they rested.  A change of the drawable's parent converts the parent's share alone.
+ * For a skinned drawable, each influence's members rest in that influence's deformer space, so changing a
+ * deformer converts its weighted members as well.  Changing the drawable's parent converts only the parent's
+ * share.
  *
- * A keyed child also stores its motion in its parent's coordinates, so re-expressing only its rest would stretch that
- * motion with the change.  Each keyed offset is re-mapped through the local stretch at its rest point instead - the
- * new space's Jacobian inverse times the old one's - so the motion keeps its on-screen size and direction: exact at
- * rest, exact everywhere between affine spaces, approximate on a strongly curved lattice.
+ * Keyed offsets are mapped through the local Jacobian ratio (new inverse times old) at each rest point so
+ * motion keeps its on-screen size and direction.  This is exact at rest and between affine spaces, and
+ * approximate on strongly curved lattices.
  */
 
 /**
- * How far, in canvas pixels, a re-expressed point may land from the world point it was re-expressed from.  Above the
- * warp inverse's own convergence (1e-5 of the lattice's span) for any lattice up to ten thousand pixels across, and far
- * below the whole pixels a point the inverse could not reach misses by.
+ * Maximum distance in canvas pixels between a re-expressed point and its original world position.  Set above
+ * the warp inverse convergence tolerance (1e-5 of lattice span) for lattices up to 10,000 px, and well below
+ * typical errors for unreachable points.
  */
 internal const val LANDING_TOLERANCE_PX = 0.1f
 
-/** The normalized lattice coordinate of a lattice's middle, the inverse's seed when the old coordinates mean nothing. */
+/** Center of a normalized warp lattice, used to seed the inverse when old coordinates are not lattice-local. */
 private const val LATTICE_MIDDLE = 0.5f
 
 /**
- * Whether a space holds one point where it is meant to be: it lands within [LANDING_TOLERANCE_PX] of its world point,
- * and the space is not singular there, as a bone scaled to nothing is everywhere, its own pivot included.
+ * Returns whether a space holds a point at [world]: within [LANDING_TOLERANCE_PX] and non-singular there.
  *
- * @param FloatArray landed     Where the space puts the points, interleaved.
- * @param FloatArray world      Where the points are meant to be, interleaved.
- * @param Int        pointIndex The point.
- * @param FloatArray jacobian   The space's Jacobian at the point, row-major.
- * @return Boolean True when the point holds.
+ * @param FloatArray landed     Actual world positions, interleaved.
+ * @param FloatArray world      Target world positions, interleaved.
+ * @param Int        pointIndex Index of the point to check.
+ * @param FloatArray jacobian   Row-major 2x2 Jacobian of the space at the point.
+ * @return Boolean True if the point lands within tolerance and the Jacobian is invertible.
  */
 private fun holdsPoint(landed: FloatArray, world: FloatArray, pointIndex: Int, jacobian: FloatArray): Boolean =
 	abs(landed[pointIndex * 2] - world[pointIndex * 2]) <= LANDING_TOLERANCE_PX &&
@@ -77,12 +71,12 @@ private fun holdsPoint(landed: FloatArray, world: FloatArray, pointIndex: Int, j
 		abs(jacobian[0] * jacobian[3] - jacobian[1] * jacobian[2]) >= SINGULAR_DETERMINANT
 
 /**
- * Which of the points this space's inverse gave for some world points are places to rest at.  The inverse hands back its
- * best guess for a point it cannot reach, and a guess stored as a rest would move the art.
+ * Checks which inverse-solved [local] points actually land at their target [world] positions without singularity.
+ * The inverse returns a best guess for unreachable points, which would shift the art if stored as a rest.
  *
- * @param FloatArray local The points in this space, interleaved, as the inverse gave them.
- * @param FloatArray world The world points they were asked for, interleaved.
- * @return BooleanArray One answer per point: true where the space puts the point at its world point.
+ * @param FloatArray local Inverse-solved points in this space, interleaved.
+ * @param FloatArray world Target world points, interleaved.
+ * @return BooleanArray True for each point that holds in this space.
  */
 fun ParentSpaceMapping.pointsHeld(local: FloatArray, world: FloatArray): BooleanArray {
 	val landed = localToWorld(local)
@@ -95,21 +89,16 @@ fun ParentSpaceMapping.pointsHeld(local: FloatArray, world: FloatArray): Boolean
 }
 
 /**
- * [drawable]'s own keyed shape as the members of an influence hold it: what a vertex brings along when it is weighted to
- * a deformer, so that it goes on playing the shape the parent gave it.
+ * Converts [drawable]'s keyed offsets into [deformerSpace], measured relative to the default pose so vertices
+ * keep their rest positions when weighted to an influence.
  *
- * Each key says how far it moves a vertex from where the default pose draws it, and not from the drawable's base.  So at
- * the default pose the offsets are nothing, and a vertex rests in one place whether it brings them or not.
- *
- * @param PuppetModel        model         The model, whose defaults are the default pose.
- * @param Drawable           drawable      The drawable.
- * @param ParentSpaceMapping parentSpace   The space of its parent at the default pose.
- * @param FloatArray         posed         Its vertices in that space at the default pose, interleaved.
- * @param ParentSpaceMapping deformerSpace The space of the influence's deformer at the default pose.
- * @param FloatArray         rests         Its vertices in the deformer's space, interleaved, NaN for one the space does not hold,
- *   whose offsets are 0.
- * @return KeyformGrid<MeshDeltaForm>? The offsets of every mesh vertex on the drawable's own keys, or null for a drawable
- *   whose keys never move a vertex.
+ * @param PuppetModel        model         Model providing default parameter values.
+ * @param Drawable           drawable      Source drawable.
+ * @param ParentSpaceMapping parentSpace   Parent space at the default pose.
+ * @param FloatArray         posed         Vertices in parent space at the default pose, interleaved.
+ * @param ParentSpaceMapping deformerSpace Influence deformer space at the default pose.
+ * @param FloatArray         rests         Vertices in deformer space, interleaved; NaN marks unreachable vertices (offsets become 0).
+ * @return KeyformGrid<MeshDeltaForm>? Converted offset grid, or null if no key moves any vertex.
  */
 fun keyedOffsetsUnder(
 	model: PuppetModel,
@@ -132,8 +121,7 @@ fun keyedOffsetsUnder(
 	val restWorld = deformerSpace.localToWorld(reached)
 	val parentWorld = parentSpace.localToWorld(posed)
 
-	// Each key is read off where the parent puts it, and not off the parent's stretch at the rest: through a bent warp
-	// the stretch is right for a short move alone.
+	// Measure each key's world displacement directly; the local Jacobian is only accurate for small moves on curved warps.
 	return KeyformGrid(
 		grid.axes,
 		grid.cells.map { cell ->
@@ -149,11 +137,10 @@ fun keyedOffsetsUnder(
 }
 
 /**
- * One influence a rehome re-expresses: the members of a skinned drawable weighted to a deformer whose own space
- * changes.
+ * A skinned drawable influence whose rest positions must be re-expressed when its deformer's space changes.
  *
- * @property DrawableId drawableId The skinned drawable.
- * @property DeformerId deformerId The influence's deformer.
+ * @property DrawableId drawableId Skinned drawable id.
+ * @property DeformerId deformerId Influence deformer id.
  */
 class RehomedInfluence(
 	val drawableId: DrawableId,
@@ -161,11 +148,11 @@ class RehomedInfluence(
 )
 
 /**
- * The children a rehome re-expresses.
+ * Set of drawables, deformers, and skin influences to re-express during a rehome.
  *
- * @property Collection<DrawableId>       drawables  The child drawables; one without a mesh has nothing to convert.
- * @property Collection<DeformerId>       deformers  The child warps and rotations.
- * @property Collection<RehomedInfluence> influences The influences whose members rest in a space that changes.
+ * @property Collection<DrawableId>       drawables  Child drawables (meshless ones are skipped).
+ * @property Collection<DeformerId>       deformers  Child warps and rotations.
+ * @property Collection<RehomedInfluence> influences Skin influences resting in a changing deformer space.
  */
 class RehomedChildren(
 	val drawables: Collection<DrawableId> = emptyList(),
@@ -174,13 +161,12 @@ class RehomedChildren(
 ) {
 	companion object {
 		/**
-		 * What is stored in deformer [parentId]'s space in [model]: its meshed drawables, the deformers under it, and
-		 * the members of every skin weighted to it.  What a change of that deformer's own space - a reshaped lattice,
-		 * a bone's edited rest - re-expresses.
+		 * Collects everything stored in deformer [parentId]'s space: meshed child drawables, child deformers,
+		 * and skin influences weighted to it.
 		 *
-		 * @param PuppetModel model    The model.
-		 * @param DeformerId  parentId The deformer whose space changes.
-		 * @return RehomedChildren What rests in its space.
+		 * @param PuppetModel model    Model to inspect.
+		 * @param DeformerId  parentId Deformer whose space is changing.
+		 * @return RehomedChildren Items resting in that deformer's space.
 		 */
 		fun directlyUnder(model: PuppetModel, parentId: DeformerId): RehomedChildren =
 			RehomedChildren(
@@ -192,33 +178,30 @@ class RehomedChildren(
 }
 
 /**
- * A model whose children have been re-expressed so they rest where they rested, with the children that could not be.
+ * Result of re-expressing children into new parent spaces.
  *
- * @property PuppetModel      model                The model with every child that could be re-expressed rewritten.
- * @property List<DrawableId> unconvertedDrawables The drawables left as they were, as children or in the members of
- *   an influence: hidden at the default pose, or not reachable in their new space.  Their art moves.
- * @property List<DeformerId> unconvertedDeformers The child deformers left as they were, for the same reasons.
+ * @property PuppetModel      model                Model with convertible children updated.
+ * @property List<DrawableId> unconvertedDrawables Drawables left unchanged (hidden at default pose or unreachable in the new space).
+ * @property List<DeformerId> unconvertedDeformers Child deformers left unchanged for the same reasons.
  */
 class ChildrenRehomed(
 	val model: PuppetModel,
 	val unconvertedDrawables: List<DrawableId>,
 	val unconvertedDeformers: List<DeformerId>,
 ) {
-	/** How many children could not be kept in place. */
+	/** Total number of children that could not be converted. */
 	val unconvertedCount: Int get() = unconvertedDrawables.size + unconvertedDeformers.size
 }
 
 /**
- * [after] with [children] re-expressed so each rests where it rested in [before], its keyed motion keeping its
- * on-screen size and direction.
+ * Re-expresses [children] in [after] so each keeps its rest position from [before] and its keyed motion
+ * preserves on-screen size and direction.  Unconvertible children keep their existing values and are listed
+ * in the result.
  *
- * [after] carries every change - the same parent reshaped or resized, a new parent, or none - but the children's own
- * numbers.  A child that cannot be kept in place keeps its numbers and is listed in the result.
- *
- * @param PuppetModel     before   The model before the change.
- * @param PuppetModel     after    The model after it, with the children's own numbers as they were.
- * @param RehomedChildren children The children to re-express.
- * @return ChildrenRehomed The model with its children kept in place, and those that could not be.
+ * @param PuppetModel     before   Model before the space change.
+ * @param PuppetModel     after    Model after the space change, before children are updated.
+ * @param RehomedChildren children Children to re-express.
+ * @return ChildrenRehomed Updated model and lists of unconverted children.
  */
 fun childrenRehomed(before: PuppetModel, after: PuppetModel, children: RehomedChildren): ChildrenRehomed {
 	if (children.drawables.isEmpty() && children.deformers.isEmpty() && children.influences.isEmpty()) {
@@ -230,7 +213,7 @@ fun childrenRehomed(before: PuppetModel, after: PuppetModel, children: RehomedCh
 	val newSpaces = RestSpaces(after)
 	val convertedDrawables = HashMap<DrawableId, Drawable>()
 	val convertedDeformers = HashMap<DeformerId, Deformer>()
-	// A set: a drawable can fail to convert as a child and again in the members of an influence.
+	// LinkedHashSet deduplicates drawables that fail conversion as both a child and a skin influence.
 	val unconvertedDrawables = LinkedHashSet<DrawableId>()
 	val unconvertedDeformers = ArrayList<DeformerId>()
 
@@ -253,7 +236,7 @@ fun childrenRehomed(before: PuppetModel, after: PuppetModel, children: RehomedCh
 	}
 
 	for (influenced in children.influences) {
-		// A drawable that is also a child has its parent's share converted already, and keeps that.
+		// If a drawable was already converted as a child, update its skin on the converted copy.
 		val drawable = convertedDrawables[influenced.drawableId] ?: after.drawables.firstOrNull { candidate -> candidate.id == influenced.drawableId } ?: continue
 		val binding = drawable.skin ?: continue
 		val influence = binding.influenceOf(influenced.deformerId) ?: continue
@@ -284,8 +267,7 @@ fun childrenRehomed(before: PuppetModel, after: PuppetModel, children: RehomedCh
 		}
 	}
 
-	// A warp adds no scale of its own: it hands the bones it carries the scale its own parent hands it.  So a warp
-	// kept in place under another parent still resizes those bones, unless each takes the change up in its own scale.
+	// Warps forward their parent's scale to child bones, so compensate on the nearest bone descendants.
 	for (deformerId in children.deformers) {
 		val warp = (convertedDeformers[deformerId] as? Deformer.Warp) ?: continue
 		val oldScale = oldSpaces.of(before.deformerById[deformerId]?.parent)?.inheritedScale ?: continue
@@ -313,12 +295,12 @@ fun childrenRehomed(before: PuppetModel, after: PuppetModel, children: RehomedCh
 }
 
 /**
- * The bones whose world scale warp [warpId] decides in [model]: each bone directly in it, and each in a warp it
- * carries, down to the first bone on every branch.  A bone under one of those takes its scale from that bone.
+ * Finds the nearest rotation deformers under [warpId] (walking through nested warps) whose world scale
+ * depends directly on [warpId]'s parent.
  *
- * @param PuppetModel model  The model.
- * @param DeformerId  warpId The warp.
- * @return List<DeformerId> The bones.
+ * @param PuppetModel model  Model containing the deformer tree.
+ * @param DeformerId  warpId Starting warp deformer.
+ * @return List<DeformerId> Affected rotation deformer ids.
  */
 private fun bonesScaledThrough(model: PuppetModel, warpId: DeformerId): List<DeformerId> {
 	val bones = ArrayList<DeformerId>()
@@ -343,36 +325,35 @@ private fun bonesScaledThrough(model: PuppetModel, warpId: DeformerId): List<Def
 }
 
 /**
- * Each parent's space at the default pose in one model, baked once per parent however many children read it.
+ * Lazily caches each parent's default-pose space mapping for a model.
  *
- * @property PuppetModel model The model.
+ * @property PuppetModel model Model to query.
  */
 private class RestSpaces(private val model: PuppetModel) {
 	private val spaces = HashMap<DeformerId?, ParentSpaceMapping?>()
 
 	/**
-	 * The space under [parentId] at the default pose, or null when the pose hides it.
+	 * Returns the default-pose space under [parentId], or null if hidden.
 	 *
-	 * @param DeformerId? parentId The parent, or null for the root.
-	 * @return ParentSpaceMapping? The space, or null.
+	 * @param DeformerId? parentId Parent deformer id, or null for the root.
+	 * @return ParentSpaceMapping? Space mapping, or null.
 	 */
 	fun of(parentId: DeformerId?): ParentSpaceMapping? = spaces.getOrPut(parentId) { parentSpaceAt(model, parentId) }
 }
 
 /**
- * A child's space before and after a change, both at the default pose, and how a set of points in the old space's
- * coordinates moves into the new one's.
+ * Pair of default-pose spaces before and after a change, converting points and offsets from [oldSpace] to [newSpace].
  *
- * @property ParentSpaceMapping oldSpace The space the child was stored in.
- * @property ParentSpaceMapping newSpace The space it is stored in after the change.
+ * @property ParentSpaceMapping oldSpace Source space.
+ * @property ParentSpaceMapping newSpace Target space.
  */
 private class ParentChange(private val oldSpace: ParentSpaceMapping, private val newSpace: ParentSpaceMapping) {
 	/**
-	 * [drawable] re-expressed in the new space, or null when it cannot be.
+	 * Re-expresses [drawable] in [newSpace], or returns null if conversion fails.
 	 *
-	 * @param Drawable       drawable The child drawable, which carries a mesh.
-	 * @param PoseParameters rest     The default pose's lookups.
-	 * @return Drawable? The re-expressed drawable, or null.
+	 * @param Drawable       drawable Child drawable with a mesh.
+	 * @param PoseParameters rest     Default-pose parameter lookups.
+	 * @return Drawable? Converted drawable, or null.
 	 */
 	fun drawableKeptInPlace(drawable: Drawable, rest: PoseParameters): Drawable? {
 		val mesh = drawable.mesh ?: return null
@@ -387,15 +368,15 @@ private class ParentChange(private val oldSpace: ParentSpaceMapping, private val
 				)
 			}
 
-		return drawable.copy(mesh = DrawableMesh(mesh.positions, kept.base, mesh.uvs, mesh.indices), geometryGrid = kept.grid, blendShapes = blendShapes)
+		return drawable.copy(mesh = mesh.withPositions(mesh.positions, kept.base), geometryGrid = kept.grid, blendShapes = blendShapes)
 	}
 
 	/**
-	 * [influence] with its members re-expressed in the new space, or null when they cannot be.
+	 * Re-expresses [influence]'s members in [newSpace], or returns null if conversion fails.
 	 *
-	 * @param SkinInfluence  influence The influence, whose deformer's space is the one that changed.
-	 * @param PoseParameters rest      The default pose's lookups.
-	 * @return SkinInfluence? The re-expressed influence, or null.
+	 * @param SkinInfluence  influence Influence whose deformer space changed.
+	 * @param PoseParameters rest      Default-pose parameter lookups.
+	 * @return SkinInfluence? Converted influence, or null.
 	 */
 	fun influenceKeptInPlace(influence: SkinInfluence, rest: PoseParameters): SkinInfluence? {
 		val kept = pointsKeptInPlace(influence.restPositions, influence.offsetGrid, rest) ?: return null
@@ -404,15 +385,13 @@ private class ParentChange(private val oldSpace: ParentSpaceMapping, private val
 	}
 
 	/**
-	 * Points stored as a base and keyed offsets from it - a mesh under its parent, or an influence's members under
-	 * its deformer - re-expressed in the new space: the base lands so that the points rest where they rested, and
-	 * every keyed offset is carried through the stretch at its point.  Null when the default pose is outside the keys
-	 * or a point cannot be reached.
+	 * Re-expresses a base point array and optional keyed offset grid into [newSpace].
+	 * Returns null if the default pose is outside the grid or any point is unreachable.
 	 *
-	 * @param FloatArray                  base The points' base in the old space's coordinates, interleaved.
-	 * @param KeyformGrid<MeshDeltaForm>? grid Their keyed offsets from the base, or null when unkeyed.
-	 * @param PoseParameters              rest The default pose's lookups.
-	 * @return KeptPoints? The base and offsets in the new space with the moves that made them, or null.
+	 * @param FloatArray                  base Base points in [oldSpace], interleaved.
+	 * @param KeyformGrid<MeshDeltaForm>? grid Keyed offsets from [base], or null if unkeyed.
+	 * @param PoseParameters              rest Default-pose parameter lookups.
+	 * @return KeptPoints? Converted base, offsets, and point moves, or null.
 	 */
 	private fun pointsKeptInPlace(base: FloatArray, grid: KeyformGrid<MeshDeltaForm>?, rest: PoseParameters): KeptPoints? {
 		val restPoints = if (grid != null) sampleMeshLocal(grid, base, rest.paramValue) ?: return null else base.copyOf()
@@ -429,11 +408,11 @@ private class ParentChange(private val oldSpace: ParentSpaceMapping, private val
 	}
 
 	/**
-	 * [warp] re-expressed in the new space, or null when it cannot be.
+	 * Re-expresses [warp] in [newSpace], or returns null if conversion fails.
 	 *
-	 * @param Deformer.Warp  warp The child warp.
-	 * @param PoseParameters rest The default pose's lookups.
-	 * @return Deformer.Warp? The re-expressed warp, or null.
+	 * @param Deformer.Warp  warp Child warp deformer.
+	 * @param PoseParameters rest Default-pose parameter lookups.
+	 * @return Deformer.Warp? Converted warp, or null.
 	 */
 	fun warpKeptInPlace(warp: Deformer.Warp, rest: PoseParameters): Deformer.Warp? {
 		val restLattice = warpGridLattice(warp, rest.paramValue, override = null) ?: return null
@@ -444,11 +423,11 @@ private class ParentChange(private val oldSpace: ParentSpaceMapping, private val
 	}
 
 	/**
-	 * [rotation] re-expressed in the new space, or null when it cannot be.
+	 * Re-expresses [rotation] in [newSpace], or returns null if conversion fails.
 	 *
-	 * @param Deformer.Rotation rotation The child rotation.
-	 * @param PoseParameters    rest     The default pose's lookups.
-	 * @return Deformer.Rotation? The re-expressed rotation, or null.
+	 * @param Deformer.Rotation rotation Child rotation deformer.
+	 * @param PoseParameters    rest     Default-pose parameter lookups.
+	 * @return Deformer.Rotation? Converted rotation, or null.
 	 */
 	fun rotationKeptInPlace(rotation: Deformer.Rotation, rest: PoseParameters): Deformer.Rotation? {
 		val restPivot = rotationFormAt(rotation.geometryGrid, rest.paramValue) ?: return null
@@ -456,7 +435,7 @@ private class ParentChange(private val oldSpace: ParentSpaceMapping, private val
 		val restOrigin = floatArrayOf(restPivot.originX + (restBlend?.originX ?: 0f), restPivot.originY + (restBlend?.originY ?: 0f))
 		val moves = movesOf(restOrigin) ?: return null
 		val turn = newSpace.inheritedAngleAt(moves.moved[0], moves.moved[1]) - oldSpace.inheritedAngleAt(restOrigin[0], restOrigin[1])
-		// The child's world scale is the scale its space hands it times its own, so its own takes up the change.
+		// Compensate for the change in inherited scale so world scale stays constant.
 		val newInheritedScale = newSpace.inheritedScale
 		val scaleRatio = if (newInheritedScale == 0f) 1f else oldSpace.inheritedScale / newInheritedScale
 		val grid =
@@ -482,25 +461,21 @@ private class ParentChange(private val oldSpace: ParentSpaceMapping, private val
 				)
 			}
 
-		// The child's world angle is its own angle minus what its space turns it by at its origin, so the base angle
-		// takes up the change for the world angle to hold.
+		// Compensate for the change in inherited rotation angle at the origin so world angle stays constant.
 		return rotation.copy(baseAngle = rotation.baseAngle + wrapRadians(turn) * 180f / PI_F, geometryGrid = grid, blendShapes = blendShapes)
 	}
 
 	/**
-	 * How [restPoints] move: each to where the new space reaches the world point the old one put it at, with the
-	 * per-point linear map that carries an offset from the old space to the new one.  Null when the new space does not
-	 * hold every point ([holdsPoint]).
+	 * Maps [restPoints] from [oldSpace] into [newSpace] along with the per-point local Jacobian ratio for
+	 * converting offsets.  Returns null if [newSpace] does not hold every point ([holdsPoint]).
 	 *
-	 * @param FloatArray restPoints Interleaved points in the old space's coordinates.
-	 * @return PointMoves? The moves, or null.
+	 * @param FloatArray restPoints Interleaved points in [oldSpace].
+	 * @return PointMoves? Mapped points and local linear transforms, or null.
 	 */
 	private fun movesOf(restPoints: FloatArray): PointMoves? {
 		val pointCount = restPoints.size / 2
 		val world = oldSpace.localToWorld(restPoints)
-		// A new lattice's inverse seeds from the points themselves only when the old space is a lattice too, whose
-		// coordinates share its range: an old canvas or frame coordinate says nothing about where a point sits in a
-		// lattice.
+		// Only seed a lattice inverse from old coordinates when the old space is also a lattice; otherwise use the center.
 		val seed = if (oldSpace.isLattice || !newSpace.isLattice) restPoints else FloatArray(restPoints.size) { LATTICE_MIDDLE }
 		val moved = newSpace.worldToLocalLinearized(world, seed, (0 until pointCount).toSet())
 		val landed = newSpace.localToWorld(moved)
@@ -517,8 +492,7 @@ private class ParentChange(private val oldSpace: ParentSpaceMapping, private val
 
 			oldSpace.jacobianAt(restPoints[pointIndex * 2], restPoints[pointIndex * 2 + 1], oldJacobian)
 			val determinant = newJacobian[0] * newJacobian[3] - newJacobian[1] * newJacobian[2]
-			// The new Jacobian's inverse times the old one: an offset in the old space's coordinates to the offset in
-			// the new one's that covers the same world distance.
+			// Compute J_new^-1 * J_old to map offsets in old space to equivalent world displacements in new space.
 			val inverse00 = newJacobian[3] / determinant
 			val inverse01 = -newJacobian[1] / determinant
 			val inverse10 = -newJacobian[2] / determinant
@@ -534,11 +508,11 @@ private class ParentChange(private val oldSpace: ParentSpaceMapping, private val
 
 	companion object {
 		/**
-		 * The change between [oldSpace] and [newSpace], or null when either is missing (the default pose hides it).
+		 * Returns a [ParentChange] between [oldSpace] and [newSpace], or null if either is missing.
 		 *
-		 * @param ParentSpaceMapping? oldSpace The space before.
-		 * @param ParentSpaceMapping? newSpace The space after.
-		 * @return ParentChange? The change, or null.
+		 * @param ParentSpaceMapping? oldSpace Source space.
+		 * @param ParentSpaceMapping? newSpace Target space.
+		 * @return ParentChange? Space change, or null.
 		 */
 		fun between(oldSpace: ParentSpaceMapping?, newSpace: ParentSpaceMapping?): ParentChange? =
 			if (oldSpace == null || newSpace == null) null else ParentChange(oldSpace, newSpace)
@@ -546,29 +520,27 @@ private class ParentChange(private val oldSpace: ParentSpaceMapping, private val
 }
 
 /**
- * A base and its keyed offsets after a change of space.
+ * Converted base points, optional keyed offsets, and the [PointMoves] used to transform them.
  *
- * @property FloatArray                  base  The base in the new space's coordinates, interleaved.
- * @property KeyformGrid<MeshDeltaForm>? grid  The keyed offsets carried into the new space, or null when unkeyed.
- * @property PointMoves                  moves How the rest points moved, which carries any other offset stored from the same base.
+ * @property FloatArray                  base  Base points in the new space, interleaved.
+ * @property KeyformGrid<MeshDeltaForm>? grid  Converted keyed offsets, or null if unkeyed.
+ * @property PointMoves                  moves Per-point mapping for transforming related offsets.
  */
 private class KeptPoints(val base: FloatArray, val grid: KeyformGrid<MeshDeltaForm>?, val moves: PointMoves)
 
 /**
- * Where a set of points went in a change of space.
+ * Per-point destination positions and local 2x2 Jacobian ratios for converting points and offsets between spaces.
  *
- * @property FloatArray rest   The points before, interleaved, in the old space's coordinates.
- * @property FloatArray moved  The points after, interleaved, in the new space's: each lands where its rest point did in
- *   world space.
- * @property FloatArray linear Four values per point, the row-major 2x2 map of an offset from the old space's
- *   coordinates to the new one's at that point.
+ * @property FloatArray rest   Original points in the old space, interleaved.
+ * @property FloatArray moved  Destination points in the new space, interleaved.
+ * @property FloatArray linear Four floats per point: row-major 2x2 map from old-space offsets to new-space offsets.
  */
 private class PointMoves(val rest: FloatArray, val moved: FloatArray, val linear: FloatArray) {
 	/**
-	 * [points] (absolute, one per rest point) moved about their rest points: `moved + M (point - rest)`.
+	 * Moves absolute [points] relative to their rest points: `moved + M (point - rest)`.
 	 *
-	 * @param FloatArray points Interleaved points, as many as the rest points.
-	 * @return FloatArray The moved points, a fresh array.
+	 * @param FloatArray points Interleaved points matching [rest].
+	 * @return FloatArray Fresh array of moved points.
 	 */
 	fun pointsMoved(points: FloatArray): FloatArray {
 		val offsets = FloatArray(points.size) { componentIndex -> points[componentIndex] - rest.getOrElse(componentIndex) { 0f } }
@@ -578,10 +550,10 @@ private class PointMoves(val rest: FloatArray, val moved: FloatArray, val linear
 	}
 
 	/**
-	 * [offsets] (relative, one per rest point) carried from the old space's coordinates to the new one's: `M offset`.
+	 * Maps relative [offsets] from old-space coordinates to new-space coordinates: `M * offset`.
 	 *
-	 * @param FloatArray offsets Interleaved offsets, as many as the rest points.
-	 * @return FloatArray The mapped offsets, a fresh array.
+	 * @param FloatArray offsets Interleaved offsets matching [rest].
+	 * @return FloatArray Fresh array of mapped offsets.
 	 */
 	fun offsetsMapped(offsets: FloatArray): FloatArray {
 		val mapped = FloatArray(offsets.size)

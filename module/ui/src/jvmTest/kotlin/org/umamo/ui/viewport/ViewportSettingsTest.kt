@@ -10,12 +10,9 @@ import org.umamo.ui.workspace.ViewportChromeState
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
-/**
- * Pins the bundled defaults of the viewport settings to the Kotlin-side fallbacks: a fresh install and an
- * area with no settings behind it draw the same grid on each surface and show the same chrome.
- */
+/** Verifies that bundled viewport defaults match Kotlin fallbacks. */
 class ViewportSettingsTest {
-	/** The chrome defaults resolve out of defaultSettings.json to the constants a standalone shell renders. */
+	/** Bundled chrome defaults match [ViewportSettings] and [ViewportChromeState]. */
 	@Test
 	fun theBundledChromeDefaultsMatchTheFallbacks() {
 		val settings = bundledSettings()
@@ -25,7 +22,7 @@ class ViewportSettingsTest {
 		assertEquals(ViewportChromeState(showToolbar = true, showSidebar = true), ViewportChromeState())
 	}
 
-	/** Each surface's pair resolves out of defaultSettings.json to the constants the code falls back on. */
+	/** Bundled grid defaults match [GridConfig.applicationDefault] per surface. */
 	@Test
 	fun theBundledGridDefaultsMatchTheFallbacks() {
 		val settings = bundledSettings()
@@ -42,7 +39,7 @@ class ViewportSettingsTest {
 		assertEquals(8, settings.getInt(ViewportSettings.UV_GRID_SUBDIVISIONS_KEY))
 	}
 
-	/** Each over-art color resolves out of defaultSettings.json to the default the code falls back on. */
+	/** Bundled overlay colors match [ViewportColorSetting.defaultHex]. */
 	@Test
 	fun theBundledColorsMatchTheFallbacks() {
 		val settings = bundledSettings()
@@ -53,14 +50,14 @@ class ViewportSettingsTest {
 	}
 
 	/**
-	 * Settings over the bundled defaults and an empty in-memory config directory - a first run's.
+	 * Loads settings from bundled defaults with an empty in-memory config directory.
 	 *
-	 * @return Settings The loaded settings.
+	 * @return Settings Loaded settings.
 	 */
 	private fun bundledSettings(): Settings {
 		val fileSystem = FakeFileSystem()
 		fileSystem.createDirectories("/config".toPath())
 
-		return Settings.load(OkioAppStorage(fileSystem, "/config".toPath(), "/data".toPath()), runBlocking { defaultSettingsJson() })
+		return Settings.load(OkioAppStorage(fileSystem, "/config".toPath(), "/data".toPath(), "/cache".toPath()), runBlocking { defaultSettingsJson() })
 	}
 }

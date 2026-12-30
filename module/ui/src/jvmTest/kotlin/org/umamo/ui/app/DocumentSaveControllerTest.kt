@@ -2,37 +2,50 @@ package org.umamo.ui.app
 
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
+import okio.Path.Companion.toPath
+import okio.fakefilesystem.FakeFileSystem
+import org.umamo.edit.DocumentKey
+import org.umamo.edit.SelectionTarget
+import org.umamo.edit.clipboard.objectCopyOf
 import org.umamo.edit.property.setCanvasSize
+import org.umamo.render.SourceArtRasters
+import org.umamo.storage.OkioAppStorage
 import org.umamo.ui.document.DocumentLoad
 import org.umamo.ui.document.UmaDocument
 import org.umamo.ui.document.loadDocument
 import org.umamo.ui.document.newBlankDocument
 import org.umamo.ui.document.umaBytesWithUnknownRequiredEntry
+import org.umamo.ui.model.clipboard.ClipboardContent
+import org.umamo.ui.model.clipboard.ClipboardFiles
+import org.umamo.ui.model.clipboard.ClipboardSharing
+import org.umamo.ui.model.clipboard.EditorClipboard
+import org.umamo.ui.model.clipboard.artworkPuppet
+import org.umamo.ui.model.clipboard.solidArt
 import org.umamo.ui.workspace.commands.DirtyDocumentPrompt
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertIs
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 /**
- * Pins the unsaved-changes gate in front of a document replace and a quit.
+ * Verifies unsaved-changes prompts for document replacement and exit.
  *
- * The case that matters most is the first.  The file commands register once and the exit guard installs
- * once, at launch, when no document is open - so a gate that remembered the document it was made with
- * would find nothing to ask about for the rest of the run, and Ctrl+O would replace a dirty document with
- * no prompt at all while the File menu's own row asked correctly.  The controller reads the document that
- * is open NOW, and that is what these hold it to.
+ * File commands and the exit guard are created once at launch with no document open, so the
+ * controller must read the currently open document instead of capturing the initial one.
  */
 @OptIn(ExperimentalCoroutinesApi::class)
 class DocumentSaveControllerTest {
 	/**
-	 * Opens a new document in [fixture] and edits it, so it has changes to lose.
+	 * Replaces the document in [fixture] with a blank document and dirties it.
 	 *
-	 * @param AppControllerFixture fixture The fixture whose open document is replaced.
+	 * @param AppControllerFixture fixture Fixture to update.
 	 */
 	private fun openADirtyDocument(fixture: AppControllerFixture) {
 		fixture.context = AppControllerFixture.contextFor(newBlankDocument())
@@ -45,7 +58,7 @@ class DocumentSaveControllerTest {
 	fun aGateMadeAtLaunchAsksAboutTheDocumentOpenNow() =
 		runTest {
 			val fixture = AppControllerFixture(this)
-			// Made with no document open, as the app makes it at launch.
+			// Created with no document open, matching launch order.
 			val save = DocumentSaveController(fixture.services)
 			var proceeded = 0
 
@@ -98,7 +111,7 @@ class DocumentSaveControllerTest {
 			save.confirmIfDirty {}
 			assertNotNull(assertIs<DirtyDocumentPrompt>(fixture.argumentsOf("document.confirmReplace").single()).save, "a saveable document offers Save")
 
-			// A document that opened read-only can be edited but never saved, so its prompt is discard-or-cancel.
+			// Read-only documents can be edited in memory but cannot be saved back.
 			val load = loadDocument(umaBytesWithUnknownRequiredEntry(), "rig.uma", "/rigs/rig.uma")
 			val readOnly = assertIs<UmaDocument>(assertIs<DocumentLoad.Loaded>(load).document)
 			fixture.context = AppControllerFixture.contextFor(readOnly)
@@ -139,7 +152,7 @@ class DocumentSaveControllerTest {
 			save.confirmExit { exited++ }
 			val prompt = assertIs<DirtyDocumentPrompt>(fixture.argumentsOf("document.confirmExit").single())
 
-			// Nothing disables the export commands while the prompt is up.
+			// Export commands remain enabled while the prompt is open.
 			val exportRelease = CompletableDeferred<Unit>()
 			assertTrue(fixture.services.modelExports.tryStart(this) { exportRelease.await() })
 			prompt.discard()
@@ -149,6 +162,135 @@ class DocumentSaveControllerTest {
 			exportRelease.complete(Unit)
 			runCurrent()
 			assertEquals(1, exited, "the export landed, so the quit goes on")
+		}
+
+	/** Shared clipboard whose art read blocks until [release] completes. */
+	private fun TestScope.clipboardWriting(release: CompletableDeferred<Unit>): EditorClipboard {
+		val disk = OkioAppStorage(FakeFileSystem(), "/config".toPath(), "/data".toPath(), "/cache".toPath())
+		val puppet = artworkPuppet("/there.psd", "arm")
+		val objects = assertNotNull(puppet.objectCopyOf(listOf(SelectionTarget.Drawable(puppet.drawables.single().id))))
+		val art =
+			SourceArtRasters {
+				runBlocking { release.await() }
+				solidArt(1)
+			}
+
+		return EditorClipboard(ClipboardSharing(ClipboardFiles(disk), this)).apply { hold(ClipboardContent.Objects(objects, DocumentKey(), art)) }
+	}
+
+	@Test
+	fun quittingWaitsForACopyThatIsBeingWritten() =
+		runTest {
+			val release = CompletableDeferred<Unit>()
+			val clipboard = clipboardWriting(release)
+			val fixture = AppControllerFixture(this, clipboard = clipboard)
+			val save = DocumentSaveController(fixture.services)
+			fixture.context = AppControllerFixture.contextFor(newBlankDocument())
+			assertTrue(fixture.services.writesForExit, "Android's back gesture asks this")
+			var exited = 0
+
+			save.confirmExit { exited++ }
+			runCurrent()
+			assertEquals(0, exited, "the other editors would never get it")
+			assertEquals("notice.document.waitingForCopy", fixture.context.session?.notice?.value?.messageKey)
+
+			// Export commands remain enabled while waiting for the clipboard write.
+			val exportRelease = CompletableDeferred<Unit>()
+			assertTrue(fixture.services.modelExports.tryStart(this) { exportRelease.await() })
+			release.complete(Unit)
+			assertNotNull(clipboard.sharing?.writing).join()
+			runCurrent()
+			assertEquals(0, exited, "nor does it end an export started while it waited")
+
+			exportRelease.complete(Unit)
+			runCurrent()
+			assertEquals(1, exited)
+			assertFalse(fixture.services.writesForExit)
+		}
+
+	/** Changes the canvas of the open document in [fixture]. */
+	private fun edit(fixture: AppControllerFixture) {
+		val session = assertNotNull(fixture.context.session)
+		session.setCanvasSize(session.model.value.canvasWidth + 64f, session.model.value.canvasHeight)
+	}
+
+	private suspend fun TestScope.letTheCopyLand(release: CompletableDeferred<Unit>, clipboard: EditorClipboard) {
+		release.complete(Unit)
+		assertNotNull(clipboard.sharing?.writing).join()
+		runCurrent()
+	}
+
+	/** The document stays editable during the wait. */
+	@Test
+	fun anEditMadeWhileQuittingWaitsForACopyIsAskedAbout() =
+		runTest {
+			val release = CompletableDeferred<Unit>()
+			val clipboard = clipboardWriting(release)
+			val fixture = AppControllerFixture(this, clipboard = clipboard)
+			val save = DocumentSaveController(fixture.services)
+			fixture.context = AppControllerFixture.contextFor(newBlankDocument())
+			var exited = 0
+
+			save.confirmExit { exited++ }
+			runCurrent()
+			assertTrue(fixture.argumentsOf("document.confirmExit").isEmpty(), "probe: there was nothing to ask about yet")
+			edit(fixture)
+			letTheCopyLand(release, clipboard)
+
+			assertEquals(0, exited)
+			assertIs<DirtyDocumentPrompt>(fixture.argumentsOf("document.confirmExit").single()).discard()
+			assertEquals(1, exited)
+		}
+
+	/** Don't Save answers for the edits there were then: asked once for them, and again for any made since. */
+	@Test
+	fun dontSaveIsAskedAgainOnlyForLaterEdits() =
+		runTest {
+			for (editsLater in listOf(false, true)) {
+				val release = CompletableDeferred<Unit>()
+				val clipboard = clipboardWriting(release)
+				val fixture = AppControllerFixture(this, clipboard = clipboard)
+				val save = DocumentSaveController(fixture.services)
+				openADirtyDocument(fixture)
+				var exited = 0
+
+				save.confirmExit { exited++ }
+				assertIs<DirtyDocumentPrompt>(fixture.argumentsOf("document.confirmExit").single(), "the question comes before the wait").discard()
+				runCurrent()
+				assertEquals(0, exited, "probe: the copy is still being written")
+
+				if (editsLater) {
+					edit(fixture)
+				}
+
+				letTheCopyLand(release, clipboard)
+				assertEquals(if (editsLater) 0 to 2 else 1 to 1, exited to fixture.argumentsOf("document.confirmExit").size, "edited later: $editsLater")
+			}
+		}
+
+	@Test
+	fun aSaveBegunWhileQuittingWaitsForACopyIsWaitedForToo() =
+		runTest {
+			val release = CompletableDeferred<Unit>()
+			val clipboard = clipboardWriting(release)
+			val fixture = AppControllerFixture(this, clipboard = clipboard)
+			val save = DocumentSaveController(fixture.services)
+			fixture.context = AppControllerFixture.contextFor(newBlankDocument())
+			val file = assertNotNull(fixture.context.file)
+			var exited = 0
+
+			save.confirmExit { exited++ }
+			runCurrent()
+			val writing = CompletableDeferred<Boolean>()
+			file.saveJob = writing
+			file.saving = true
+			letTheCopyLand(release, clipboard)
+			assertEquals(0, exited)
+
+			file.saving = false
+			writing.complete(true)
+			runCurrent()
+			assertEquals(1, exited)
 		}
 
 	@Test

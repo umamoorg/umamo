@@ -45,16 +45,16 @@ sealed interface DrawableChange : Change {
 	}
 
 	/**
-	 * Duplicates whole objects (Object-mode Shift+D): each copied drawable gets a fresh id and name, sits after
-	 * its source in the org tree, and carries no glue membership; each copied warp or bone gets a fresh id and
-	 * name and the same forms.  A copy whose source's parent was copied too sits under that parent's copy.
+	 * Duplicates whole objects (Object-mode Shift+D).  Copies receive fresh ids and names, are inserted after their
+	 * sources, and re-link references among copied objects.  Glue to uncopied meshes stays attached to the original.
 	 *
-	 * @property List<DrawableId> ids         The created drawable copies.
+	 * @property List<DrawableId> ids         The created drawable copies, including those in copied parts.
 	 * @property List<DeformerId> deformerIds The created warp and bone copies.
+	 * @property List<PartId>     partIds     The created part copies.
 	 */
-	data class Duplicate(val ids: List<DrawableId>, val deformerIds: List<DeformerId> = emptyList()) : DrawableChange {
+	data class Duplicate(val ids: List<DrawableId>, val deformerIds: List<DeformerId> = emptyList(), val partIds: List<PartId> = emptyList()) : DrawableChange {
 		override val undoability: Undoability = Undoability.Undoable
-		override val labelKey: String = if (deformerIds.isEmpty()) "change.drawable.duplicate" else "change.object.duplicate"
+		override val labelKey: String = if (deformerIds.isEmpty() && partIds.isEmpty()) "change.drawable.duplicate" else "change.object.duplicate"
 	}
 
 	/**
@@ -68,13 +68,14 @@ sealed interface DrawableChange : Change {
 	}
 
 	/**
-	 * Deletes the selected objects (Object-mode Delete): each drawable is removed with its references scrubbed, and
-	 * each warp or bone is unwrapped, what it carried going to its parent and resting where it rested.
+	 * Deletes selected objects (Object-mode Delete or Outliner delete).  Drawables are removed with references
+	 * scrubbed; warps and bones are unwrapped so their children re-home to their parent in place.
 	 *
-	 * @property List<DrawableId> ids         The deleted drawables.
+	 * @property List<DrawableId> ids         The deleted drawables, excluding those removed with a deleted part.
 	 * @property List<DeformerId> deformerIds The deleted warps and bones.
+	 * @property List<PartId>     partIds     The deleted parts.
 	 */
-	data class DeleteObjects(val ids: List<DrawableId>, val deformerIds: List<DeformerId>) : DrawableChange {
+	data class DeleteObjects(val ids: List<DrawableId>, val deformerIds: List<DeformerId>, val partIds: List<PartId> = emptyList()) : DrawableChange {
 		override val undoability: Undoability = Undoability.Undoable
 		override val labelKey: String = "change.object.delete"
 	}
