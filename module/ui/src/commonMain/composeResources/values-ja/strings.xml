@@ -1591,7 +1591,7 @@
 	<string name="settings_section_navigation">ナビゲーション</string>
 	<string name="settings_section_grids">グリッド</string>
 	<string name="settings_section_quality">品質</string>
-	<string name="settings_section_new_models">新規モデル</string>
+	<string name="settings_section_new_models">新規人形</string>
 	<string name="settings_section_meshes">メッシュ</string>
 	<string name="settings_section_artwork_files">アートワークファイル</string>
 	<string name="settings_section_sources">ソース</string>
