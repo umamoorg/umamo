@@ -6,6 +6,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.unit.dp
+import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 import org.umamo.edit.SelectionOps
 import org.umamo.edit.SelectionTarget
@@ -96,8 +97,9 @@ internal fun UvLayerPickerChip() {
  */
 @Composable
 private fun layerRowLabel(entry: AtlasTile, userCount: Int): String =
-	stringResource(
-		Res.string.uv_layer_picker_row,
+	pluralStringResource(
+		Res.plurals.uv_layer_picker_row,
+		userCount,
 		entry.name,
 		entry.width,
 		entry.height,

@@ -9,6 +9,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextOverflow
 import org.jetbrains.compose.resources.StringResource
+import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 import org.umamo.edit.EditorMode
 import org.umamo.edit.EditorSession
@@ -316,7 +317,7 @@ internal val BlendShapesSection =
 				PropertyRow(terms = listOf(Res.string.properties_section_blend_shapes)) { rowContext ->
 					// Parameter names are authored rig data and stay verbatim.
 					val parameterName = rowContext.puppet.parameters.firstOrNull { parameter -> parameter.id == parameterId }?.name ?: parameterId.raw
-					PropertyLine(stringResource(Res.string.properties_blend_shape_binding, parameterName, keyCount))
+					PropertyLine(pluralStringResource(Res.plurals.properties_blend_shape_binding, keyCount, parameterName, keyCount))
 				}
 			}
 		},

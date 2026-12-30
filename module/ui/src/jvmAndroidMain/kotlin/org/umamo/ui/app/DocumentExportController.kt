@@ -28,7 +28,7 @@ import org.umamo.ui.progress.ProgressLabels
 import org.umamo.ui.progress.track
 import org.umamo.ui.resources.Res
 import org.umamo.ui.resources.alert_export_failed
-import org.umamo.ui.resources.confirm_export_overwrite
+import org.umamo.ui.resources.confirm_export_overwrite_files
 import org.umamo.ui.resources.dialog_overwrite
 import org.umamo.ui.resources.export_failed_unexpected
 import org.umamo.ui.workspace.AlertRequest
@@ -196,9 +196,9 @@ internal class DocumentExportController(
 		services.commandRegistry.invoke(
 			"document.confirm",
 			ConfirmRequest(
-				message = Res.string.confirm_export_overwrite,
+				message = Res.string.confirm_export_overwrite_files,
 				// List full filenames so the rigger sees every file that will be overwritten.
-				arguments = listOf(existing.size, existing.joinToString()),
+				arguments = listOf(existing.joinToString()),
 				confirmLabel = Res.string.dialog_overwrite,
 				// Re-acquire the gate because a dismissed confirm dialog has no callback to release it.
 				onConfirm = {

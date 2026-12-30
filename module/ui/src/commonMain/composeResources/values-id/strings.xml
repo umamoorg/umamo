@@ -204,9 +204,13 @@
 	<string name="repack_report_degenerate_placement">Penempatan drawable saat ini tidak dapat diinversi.</string>
 	<string name="repack_report_pinned_off_page">Penempatan yang disematkan tidak muat di dalam ukuran halaman maksimum.</string>
 	<string name="export_weld_divergence">Geometri dasar atau UV telah diedit pada: %1$s. Ekspor mempertahankannya sebagaimana dibuat, tetapi mengedit mesh tersebut atau atlasnya di Cubism Editor dapat membuat pemetaan UV dihitung ulang dan menjadi rusak.</string>
-	<string name="export_missing_source_art">Puppet ini tidak memiliki artwork sumber (berasal dari MOC3, yang hanya menyimpan atlas tekstur yang sudah dikemas). Artwork sumber pengganti telah dibangun ulang dari %1$d halaman atlas, sehingga CMO3 membawa rig lengkap dan dapat dibuka baik di Umamo maupun di Cubism Editor, tetapi setiap layer di dalamnya adalah potongan halaman atlas hasil bake, bukan artwork yang menjadi dasar rig ini. Rekonsiliasikan artwork berlapis asli (PSD/CLIP/KRA) ke dalam puppet ini untuk mengekspor layer sungguhan yang dapat diedit.</string>
+	<plurals name="export_missing_source_art">
+		<item quantity="other">Puppet ini tidak memiliki artwork sumber (berasal dari MOC3, yang hanya menyimpan atlas tekstur yang sudah dikemas). Artwork sumber pengganti telah dibangun ulang dari %1$d halaman atlas, sehingga CMO3 membawa rig lengkap dan dapat dibuka baik di Umamo maupun di Cubism Editor, tetapi setiap layer di dalamnya adalah potongan halaman atlas hasil bake, bukan artwork yang menjadi dasar rig ini. Rekonsiliasikan artwork berlapis asli (PSD/CLIP/KRA) ke dalam puppet ini untuk mengekspor layer sungguhan yang dapat diedit.</item>
+	</plurals>
 	<string name="export_feature_stripped">%1$s tidak tersedia untuk versi runtime target, sehingga dihapus dari: %2$s.</string>
-	<string name="export_more_subjects">(+%1$d lainnya)</string>
+	<plurals name="export_more_subjects">
+		<item quantity="other">(+%1$d lainnya)</item>
+	</plurals>
 	<string name="export_category_parameter">Parameter</string>
 	<string name="export_category_parameter_group">Grup Parameter</string>
 	<string name="export_category_part">Bagian</string>
@@ -216,7 +220,9 @@
 	<string name="export_category_document">Puppet</string>
 	<string name="export_category_keyform">Keyform</string>
 	<string name="export_reason_drawable_has_no_mesh">Drawable tanpa mesh tidak dapat ditulis.</string>
-	<string name="export_reason_lattice_depth_flattened">Lattice warp pada %1$s memiliki data pengeditan kedalaman Y. Format berkas ini tidak mendukung kedalaman Y, sehingga data tersebut tidak diekspor. Deformer tersebut tetap melakukan warp dalam ruang 2D.</string>
+	<plurals name="export_reason_lattice_depth_flattened">
+		<item quantity="other">Lattice warp pada %1$s memiliki data pengeditan kedalaman Y. Format berkas ini tidak mendukung kedalaman Y, sehingga data tersebut tidak diekspor. Deformer tersebut tetap melakukan warp dalam ruang 2D.</item>
+	</plurals>
 	<string name="export_reason_channel_demoted_to_static">%1$s memiliki key pada rentang yang lebih sempit daripada grid objek, sehingga ditulis sebagai konstanta. MOC3 menyimpan satu grid per objek.</string>
 	<string name="export_reason_channel_demoted_by_geometry">%1$s memiliki key yang tidak sesuai dengan rentang key geometri, sehingga ditulis sebagai konstanta. MOC3 menyimpan satu grid per objek.</string>
 	<string name="export_reason_keyforms_demoted_to_static">%1$s Objek ini ditulis tanpa keyform. MOC3 menyimpan satu grid per objek.</string>
@@ -225,7 +231,9 @@
 	<string name="export_reason_hidden_drawable_omitted_by_option">Drawable ini tersembunyi dan opsi ekspor mengecualikan drawable tersembunyi, sehingga drawable ini tidak disertakan.</string>
 	<string name="export_reason_vertex_count_exceeds_index_width">Mesh memiliki %1$d vertex, lebih dari %2$d yang diizinkan format ini, sehingga tidak disertakan.</string>
 	<string name="export_reason_no_atlas_page_bound">Tidak ada halaman atlas yang terikat ke drawable ini, sehingga drawable ditulis dengan merujuk ke halaman 0.</string>
-	<string name="export_reason_clipping_mask_not_in_export">Clipping mask %1$s tidak ada dalam ekspor ini, sehingga drawable ditulis tanpa terpotong oleh mask tersebut.</string>
+	<plurals name="export_reason_clipping_mask_not_in_export">
+		<item quantity="other">Clipping mask %1$s tidak ada dalam ekspor ini, sehingga drawable ditulis tanpa terpotong oleh mask tersebut.</item>
+	</plurals>
 	<string name="export_reason_offscreen_mask_not_in_export">Sebuah clipping mask merujuk ke drawable yang tidak dapat ditulis, sehingga mask tersebut dibuang dari offscreen.</string>
 	<string name="export_reason_warp_has_no_lattice">Deformer warp tanpa grid titik kontrol tidak memiliki lattice untuk ditulis. Satu lattice kosong ditulis sebagai gantinya agar berkas tetap dapat dibaca, dan semua yang terikat ke deformer ini akan menyusut ke titik asal.</string>
 	<string name="export_reason_rotation_has_no_pivot">Deformer rotasi tanpa grid pivot tidak memiliki transformasi untuk ditulis, sehingga transformasi identitas ditulis sebagai gantinya.</string>
@@ -278,7 +286,7 @@
 	<string name="export_reason_atlas_tile_rebinding">Drawable ini diikat ke artwork lain, sehingga artwork perlu diimpor ulang, bukan dikemas ulang.</string>
 	<string name="export_reason_source_layer_binding_not_in_export">Art ini terikat ke layer %2$s dari %1$s, tetapi puppet tidak mencantumkan artwork tersebut, sehingga ikatannya tidak dapat diekspor. Ikat ulang di area Sumber untuk mengekspor ikatan tersebut.</string>
 	<string name="export_reason_fractional_canvas_size">CMO3 menyimpan piksel kanvas sebagai bilangan bulat, sehingga ukuran kanvas pecahan tidak ditulis.</string>
-	<string name="confirm_export_overwrite">Ekspor akan menimpa %1$d berkas yang sudah ada: %2$s</string>
+	<string name="confirm_export_overwrite_files">Ekspor akan menimpa berkas yang sudah ada: %1$s</string>
 	<string name="export_options_title_moc3">Opsi Ekspor MOC3</string>
 	<string name="export_options_export">Ekspor</string>
 	<string name="export_options_section_content">Konten</string>
@@ -401,10 +409,14 @@
 
 	<string name="uv_texture_selector_follow">Ikuti Pilihan</string>
 	<string name="uv_texture_selector_page">Halaman %1$d</string>
-	<string name="uv_texture_selector_page_row">Halaman %1$d · %2$d × %3$d · %4$d drawable</string>
+	<plurals name="uv_texture_selector_page_row">
+		<item quantity="other">Halaman %1$d · %2$d × %3$d · %4$d drawable</item>
+	</plurals>
 	<string name="uv_texture_selector_layer">Layer Sumber</string>
 	<string name="uv_layer_picker_title">Cari Berdasarkan Artwork</string>
-	<string name="uv_layer_picker_row">%1$s · %2$d × %3$d · %4$d drawable</string>
+	<plurals name="uv_layer_picker_row">
+		<item quantity="other">%1$s · %2$d × %3$d · %4$d drawable</item>
+	</plurals>
 	<string name="uv_layer_picker_no_matches">Tidak ada artwork yang cocok</string>
 	<string name="uv_layer_picker_empty">Puppet ini tidak memiliki artwork sumber.</string>
 	<string name="cmd_document_toggle_source_artwork">Alihkan Tampilan Artwork Sumber</string>
@@ -578,7 +590,9 @@
 	<string name="sources_status_ignored">Diabaikan: Muat ulang tidak pernah menambahkan layer ini</string>
 	<string name="sources_status_source_not_listed">Perlu ditinjau: Puppet ini tidak mencantumkan artwork tempat art ini terikat</string>
 	<string name="sources_unbound_art">Art Tidak Terikat</string>
-	<string name="sources_source_detail">%1$s · %2$d layer</string>
+	<plurals name="sources_source_detail">
+		<item quantity="other">%1$s · %2$d layer</item>
+	</plurals>
 	<string name="sources_source_no_path">tidak ada jalur yang tercatat</string>
 	<string name="sources_layer_detail">%1$d × %2$d di %3$d, %4$d</string>
 	<string name="sources_layer_detail_axes">%1$d × %2$d di %3$s x, %4$s z</string>
@@ -620,12 +634,24 @@
 	<string name="status_bind_delete_key">Hapus Key</string>
 	<string name="status_bind_pin">Sematkan</string>
 	<string name="status_select_mode">Mode Pilih</string>
-	<string name="status_mesh_vertices">%1$d/%2$d vertex</string>
-	<string name="status_mesh_edges">%1$d/%2$d edge</string>
-	<string name="status_mesh_faces">%1$d/%2$d face</string>
-	<string name="status_lattice_points">%1$d/%2$d titik</string>
-	<string name="status_lattice_lines">%1$d/%2$d garis grid</string>
-	<string name="status_lattice_cells">%1$d/%2$d sel</string>
+	<plurals name="status_mesh_vertices">
+		<item quantity="other">%1$d/%2$d vertex</item>
+	</plurals>
+	<plurals name="status_mesh_edges">
+		<item quantity="other">%1$d/%2$d edge</item>
+	</plurals>
+	<plurals name="status_mesh_faces">
+		<item quantity="other">%1$d/%2$d face</item>
+	</plurals>
+	<plurals name="status_lattice_points">
+		<item quantity="other">%1$d/%2$d titik</item>
+	</plurals>
+	<plurals name="status_lattice_lines">
+		<item quantity="other">%1$d/%2$d garis grid</item>
+	</plurals>
+	<plurals name="status_lattice_cells">
+		<item quantity="other">%1$d/%2$d sel</item>
+	</plurals>
 	<string name="status_verts">Vertex: %1$d</string>
 	<string name="status_verts_selected">Vertex: %1$d/%2$d</string>
 	<string name="status_tris">Segitiga: %1$d</string>
@@ -702,7 +728,9 @@
 	<string name="history_mesh_connect">Hubungkan Vertex</string>
 	<string name="history_mesh_generate_from_art">Buat Mesh dari Art</string>
 	<string name="history_mesh_generate_quad">Buat Mesh Segi Empat</string>
-	<string name="notice_mesh_generated">%1$d mesh dibuat dari art.</string>
+	<plurals name="notice_mesh_generated">
+		<item quantity="other">%1$d mesh dibuat dari art.</item>
+	</plurals>
 	<string name="notice_mesh_generated_with_skips">%1$d mesh dibuat dari art; %2$d dilewati.</string>
 	<string name="notice_mesh_generated_coarser">%1$d mesh dibuat dari art; %2$d dibuat lebih kasar daripada yang diminta agar tetap dalam batas vertex.</string>
 	<string name="notice_mesh_generated_refit">%1$d mesh dibuat dari art; %2$d harus dibuat ulang dengan batas vertex yang lebih tinggi atau dengan lubang yang diisi.</string>
@@ -742,7 +770,9 @@
 	<string name="progress_atlas_packing">Mengemas atlas…</string>
 	<string name="progress_model_exporting">Mengekspor %1$s…</string>
 	<string name="progress_count">%1$d / %2$d</string>
-	<string name="progress_more_tasks">+%1$d lainnya</string>
+	<plurals name="progress_more_tasks">
+		<item quantity="other">+%1$d lainnya</item>
+	</plurals>
 	<string name="notice_document_cmo3_loss">Disimpan sebagai UMA. Fisika, panduan, catatan keyform, pose acak, set status model, data pengguna, dan pengaturan editor lainnya dari CMO3 tidak disimpan dalam UMA ini. Ekspor CMO3 dari sesi ini tetap menyertakannya, tetapi CMO3 yang diekspor setelah UMA dibuka kembali tidak akan menyertakannya.</string>
 	<string name="notice_document_moc3_loss">Disimpan sebagai UMA. Fisika, gerakan, ekspresi, data pengguna, dan berkas pose dari MOC3 belum didukung dalam UMA ini.</string>
 	<string name="notice_import_artwork_superseded">Puppet berubah selagi artwork sedang ditambahkan; tidak ada yang diterapkan.</string>
@@ -754,19 +784,27 @@
 	<string name="notice_relink_outgrown">Art diikat ulang; beberapa layer kini melewati tepi mesh masing-masing.</string>
 	<string name="notice_match_outgrown">%1$d layer dicocokkan, %2$d dibiarkan untuk ditinjau; beberapa layer kini melewati tepi mesh masing-masing.</string>
 	<string name="notice_replace_outgrown">Artwork diganti: %1$d layer dimuat ulang berdasarkan pengenal layer, %2$d dicocokkan, %3$d dibiarkan untuk ditinjau; beberapa layer kini melewati tepi mesh masing-masing.</string>
-	<string name="notice_watch_changed">%1$d berkas artwork berubah di disk. Tekan Muat Ulang untuk menerapkan perubahan.</string>
-	<string name="notice_watch_stale_at_open">%1$d berkas artwork berubah sejak terakhir dibaca. Tekan Muat Ulang untuk menerapkan perubahan.</string>
+	<plurals name="notice_watch_changed">
+		<item quantity="other">%1$d berkas artwork berubah di disk. Tekan Muat Ulang untuk menerapkan perubahan.</item>
+	</plurals>
+	<plurals name="notice_watch_stale_at_open">
+		<item quantity="other">%1$d berkas artwork berubah sejak terakhir dibaca. Tekan Muat Ulang untuk menerapkan perubahan.</item>
+	</plurals>
 	<string name="notice_watch_missing">%1$s tidak lagi berada di lokasi tempat puppet membacanya.</string>
 	<string name="notice_reload_no_changes">Berkas artwork tidak berubah.</string>
 	<string name="notice_reload_no_files">Tidak ada berkas artwork yang dapat dibaca; tidak ada yang dimuat ulang.</string>
 	<string name="notice_relink_pulled">Art diikat ulang dan dimuat ulang.</string>
 	<string name="notice_relink_binding_only">Art diikat ulang; artwork tidak dapat dibaca, sehingga art tidak berubah.</string>
 	<string name="notice_relink_pulled_from_document">Art diikat ulang; artwork tidak dapat dibaca, sehingga yang digunakan adalah salinan layer yang tersimpan di puppet.</string>
-	<string name="notice_match_done">%1$d layer dicocokkan, %2$d dibiarkan untuk ditinjau.</string>
+	<plurals name="notice_match_done">
+		<item quantity="other">%1$d layer dicocokkan, %2$d dibiarkan untuk ditinjau.</item>
+	</plurals>
 	<string name="notice_match_no_files">Tidak ada artwork yang dapat dibaca, baik dari berkasnya maupun dari puppet ini; tidak ada yang dicocokkan.</string>
 	<string name="notice_match_nothing">Tidak ada ikatan yang cocok dengan tingkat keyakinan yang cukup; saran ditampilkan pada baris yang perlu ditinjau.</string>
 	<string name="notice_match_no_candidates">Tidak ada lagi yang dapat dicocokkan: setiap layer kandidat sudah terikat. Sesuaikan Ambang Kecocokan di bilah pengaturan muat ulang, atau ikat ulang secara manual.</string>
-	<string name="notice_replace_done">Artwork diganti: %1$d layer dimuat ulang berdasarkan pengenal layer, %2$d dicocokkan, %3$d dibiarkan untuk ditinjau.</string>
+	<plurals name="notice_replace_done">
+		<item quantity="other">Artwork diganti: %1$d layer dimuat ulang berdasarkan pengenal layer, %2$d dicocokkan, %3$d dibiarkan untuk ditinjau.</item>
+	</plurals>
 	<string name="notice_atlas_repack_superseded">Pengemasan ulang dibatalkan: atlas berubah selama pengemasan.</string>
 	<string name="notice_atlas_repack_unchanged">Atlas sudah terkemas; tidak ada yang berubah.</string>
 	<string name="notice_uv_no_uvs">Pilihan tidak memiliki UV yang dapat diedit.</string>
@@ -783,7 +821,9 @@
 	<string name="notice_edit_no_editable_geometry">Tidak ada yang dapat diedit: setiap drawable terpilih disembunyikan oleh induknya.</string>
 	<string name="notice_edit_warp_has_no_lattice">Deformer warp ini tidak memiliki lattice untuk diedit.</string>
 	<string name="notice_edit_warp_hidden_at_rest">Deformer warp ini tidak digambar pada pose bawaan, sehingga lattice tidak dapat diedit.</string>
-	<string name="notice_edit_lattice_children_moved">Lattice yang dibentuk ulang terlipat atau runtuh pada %1$d objek di bawahnya, sehingga art objek tersebut berpindah.</string>
+	<plurals name="notice_edit_lattice_children_moved">
+		<item quantity="other">Lattice yang dibentuk ulang terlipat atau runtuh pada %1$d objek di bawahnya, sehingga art objek tersebut berpindah.</item>
+	</plurals>
 	<string name="notice_lattice_resampled">Lattice dibangun ulang dengan bentuk yang sangat mendekati aslinya, sehingga gerakannya mungkin sedikit berbeda. Periksa dan sesuaikan bila perlu.</string>
 	<string name="notice_lattice_resampled_children_moved">Lattice dibangun ulang dengan bentuk yang sangat mendekati aslinya, sehingga gerakannya mungkin sedikit berbeda. %1$d objek di bawahnya tidak dapat mempertahankan posisinya, sehingga art objek tersebut berpindah.</string>
 
@@ -863,8 +903,12 @@
 	<string name="notice_depth_surface_cylinder">Permukaan: Silinder</string>
 	<string name="notice_depth_surface_sphere">Permukaan: Bola</string>
 	<string name="notice_reparent_place_not_kept">%1$s dipindahkan ke induk barunya, tetapi tidak dapat mempertahankan tempatnya: deformer baru tidak dapat memetakan posisinya.</string>
-	<string name="notice_reparent_places_not_kept">%1$d objek dipindahkan ke induk barunya, tetapi tidak dapat mempertahankan tempatnya: deformer baru tidak dapat memetakan posisinya.</string>
-	<string name="notice_relation_copy_skipped">%1$d objek terpilih dilewati: objek tersebut tidak dapat menerima relasi ini.</string>
+	<plurals name="notice_reparent_places_not_kept">
+		<item quantity="other">%1$d objek dipindahkan ke induk barunya, tetapi tidak dapat mempertahankan tempatnya: deformer baru tidak dapat memetakan posisinya.</item>
+	</plurals>
+	<plurals name="notice_relation_copy_skipped">
+		<item quantity="other">%1$d objek terpilih dilewati: objek tersebut tidak dapat menerima relasi ini.</item>
+	</plurals>
 
 	<string name="pie_title_pivot">Titik Pivot</string>
 	<string name="pie_title_snap">Snap</string>
@@ -924,7 +968,9 @@
 	<string name="properties_warp_lattice_keyed_on">Memiliki key pada %1$s</string>
 	<string name="properties_warp_lattice_unkeyed">Tanpa key</string>
 	<string name="properties_warp_lattice_separator">, </string>
-	<string name="status_multi_selected">%1$d terpilih</string>
+	<plurals name="status_multi_selected">
+		<item quantity="other">%1$d terpilih</item>
+	</plurals>
 
 	<string name="properties_no_matches">Tidak ada properti yang cocok.</string>
 	<string name="properties_tab_document">Puppet</string>
@@ -941,7 +987,9 @@
 	<string name="properties_section_blend">Blend</string>
 	<string name="properties_section_deformer">Deformer</string>
 	<string name="properties_section_blend_shapes">Blend Shape</string>
-	<string name="properties_blend_shape_binding">%1$s: %2$d key</string>
+	<plurals name="properties_blend_shape_binding">
+		<item quantity="other">%1$s: %2$d key</item>
+	</plurals>
 	<string name="properties_field_lattice_rows">Baris</string>
 	<string name="properties_field_lattice_rows_description">Jumlah sel lattice dari atas ke bawah. Mengubahnya akan mengambil sampel ulang keyform mesh, sehingga gerakan mungkin sedikit berubah.</string>
 	<string name="properties_field_lattice_columns">Kolom</string>
@@ -1434,5 +1482,7 @@
 	<string name="cmd_keyform_clear_pose_edits">Bersihkan Perubahan Pose</string>
 	<string name="notice_keyform_no_target">Arahkan penunjuk ke properti yang dapat diberi key untuk menyisipkan key.</string>
 	<string name="notice_keyform_no_parameter">Pilih parameter yang akan diberi key.</string>
-	<string name="notice_parameter_delete_changed_rest">Parameter dihapus. %1$d objek kini tampak berbeda pada pose bawaan.</string>
+	<plurals name="notice_parameter_delete_changed_rest">
+		<item quantity="other">Parameter dihapus. %1$d objek kini tampak berbeda pada pose bawaan.</item>
+	</plurals>
 </resources>

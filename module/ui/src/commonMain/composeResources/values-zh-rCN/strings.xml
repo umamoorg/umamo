@@ -116,11 +116,15 @@
 	<string name="repack_report_degenerate_placement">图形网格的当前配置无法反转。</string>
 	<string name="repack_report_pinned_off_page">固定配置无法放入最大页面尺寸内。</string>
 	<string name="export_weld_divergence">%1$s 的基础形状或 UV 已被编辑。导出时将保留编辑后的值，但在 Cubism Editor 中编辑这些网格或其纹理集可能会重新计算并损坏 UV 映射。</string>
-	<string name="export_missing_source_art">此模型没有作为基础的原始原画数据（因来源于 MOC3，仅保留了打包的纹理集）。已从 %1$d 张纹理集重建了替代源文档，因此绑定信息全部得以保留且在 Umamo 和 Cubism Editor 中均可打开，但其中包含的图层均为烘焙后纹理集的裁切切片，而非生成此绑定的原始原画。若要导出原本可编辑的图层，请将原始分层原画（PSD/CLIP/KRA）导入至此文档中。</string>
+	<plurals name="export_missing_source_art">
+		<item quantity="other">此模型没有作为基础的原始原画数据（因来源于 MOC3，仅保留了打包的纹理集）。已从 %1$d 张纹理集重建了替代源文档，因此绑定信息全部得以保留且在 Umamo 和 Cubism Editor 中均可打开，但其中包含的图层均为烘焙后纹理集的裁切切片，而非生成此绑定的原始原画。若要导出原本可编辑的图层，请将原始分层原画（PSD/CLIP/KRA）导入至此文档中。</item>
+	</plurals>
 	<string name="export_shared_atlas_slot_kept">%1$s 与另一位置的同类原画共用纹理集槽位，无法分配独立槽位（原画尺寸大于纹理集页面）。Cubism Editor 的分层视图会将它们显示在第一个同类原画的位置；纹理集视图和运行时不受影响。</string>
 	<!-- MOC3 export: A feature the chosen MOC3 version cannot carry, removed from the written file.  %1$s is a runtime_feature_* name, %2$s the affected entities. -->
 	<string name="export_feature_stripped">%1$s 在导出的版本中不受支持，因此已从以下对象中移除：%2$s。文档本身仍保留该功能，若在较新版本中导出即可恢复。</string>
-	<string name="export_more_subjects">（以及其他 %1$d 项）</string>
+	<plurals name="export_more_subjects">
+		<item quantity="other">（以及其他 %1$d 项）</item>
+	</plurals>
 	<!-- Export report: the entity category, shown as the bracketed prefix on each notice line. -->
 	<string name="export_category_parameter">参数</string>
 	<string name="export_category_parameter_group">参数组</string>
@@ -143,7 +147,9 @@
 	<string name="export_reason_unkeyed_drawable_under_deformer">变形器下未设置键的图形网格没有可导出的父级空间形状，因此已排除。</string>
 	<string name="export_reason_rest_mesh_conversion_size_mismatch">画布到父级空间的转换对 %2$d 个坐标仅返回了 %1$d 个，因此未转换原始网格便导出。</string>
 	<string name="export_reason_no_atlas_page_bound">此图形网格未分配纹理集页面，因此导出时指向第 0 页。</string>
-	<string name="export_reason_clipping_mask_not_in_export">剪贴蒙版 %1$s 未包含在本次导出中，因此导出时不应用该蒙版。</string>
+	<plurals name="export_reason_clipping_mask_not_in_export">
+		<item quantity="other">剪贴蒙版 %1$s 未包含在本次导出中，因此导出时不应用该蒙版。</item>
+	</plurals>
 	<string name="export_reason_offscreen_mask_not_in_export">剪贴蒙版指向了未能导出的图形网格，因此已从离屏绘制中排除。</string>
 	<string name="export_reason_warp_has_no_lattice">没有控制点栅格的弯曲变形器没有可导出的栅格。为保持文件可读，系统会导出空栅格，但与该变形器关联的所有内容都将塌陷至原点。</string>
 	<string name="export_reason_rotation_has_no_pivot">没有基准点栅格的旋转变形器没有可导出的变换，因此导出了单位变换作为替代。</string>
@@ -204,7 +210,7 @@
 	<string name="export_reason_fractional_canvas_size">由于 CMO3 的画布尺寸为整数像素，小数数值未导出。</string>
 	<!-- Export overwrite warning (the document.confirm command; %1$d is how many existing files the
 		export would replace, %2$s the abbreviated file list). -->
-	<string name="confirm_export_overwrite">导出将覆盖现有的 %1$d 个文件：%2$s</string>
+	<string name="confirm_export_overwrite_files">导出将覆盖现有文件：%1$s</string>
 	<!-- Export options dialog (the document.exportOptionsMoc3 command).  %1$s/%2$s in the canvas
 		readout are the canvas width and height in model units at the edited scale. -->
 	<string name="export_options_title_moc3">MOC3 导出设置</string>
@@ -282,10 +288,14 @@
 	<!-- UV editor texture selector (area header) and its page-switch commands. Pages display 1-based. -->
 	<string name="uv_texture_selector_follow">跟随选择</string>
 	<string name="uv_texture_selector_page">第 %1$d 页</string>
-	<string name="uv_texture_selector_page_row">第 %1$d 页 · %2$d × %3$d · 网格 %4$d</string>
+	<plurals name="uv_texture_selector_page_row">
+		<item quantity="other">第 %1$d 页 · %2$d × %3$d · 网格 %4$d</item>
+	</plurals>
 	<string name="uv_texture_selector_layer">源图层</string>
 	<string name="uv_layer_picker_title">从原画中查找</string>
-	<string name="uv_layer_picker_row">%1$s · %2$d × %3$d · 网格 %4$d</string>
+	<plurals name="uv_layer_picker_row">
+		<item quantity="other">%1$s · %2$d × %3$d · 网格 %4$d</item>
+	</plurals>
 	<string name="uv_layer_picker_no_matches">无匹配的原画</string>
 	<string name="uv_layer_picker_empty">此文档中没有源原画。</string>
 	<string name="cmd_document_toggle_source_artwork">切换原画显示</string>
@@ -447,7 +457,9 @@
 	<string name="sources_status_replaced">需确认：替换后的文件中没有此键对应的图层</string>
 	<string name="sources_status_ignored">已忽略：重新加载不会添加此图层</string>
 	<string name="sources_unbound_art">未绑定原画</string>
-	<string name="sources_source_detail">%1$s · %2$d 个图层</string>
+	<plurals name="sources_source_detail">
+		<item quantity="other">%1$s · %2$d 个图层</item>
+	</plurals>
 	<string name="sources_source_no_path">未记录路径</string>
 	<string name="sources_layer_detail">%1$d × %2$d，位于 %3$d, %4$d</string>
 	<string name="sources_tile_page">第 %1$d 页</string>
@@ -487,9 +499,15 @@
 	<string name="status_bind_scale">缩放</string>
 	<string name="status_bind_rotate">旋转</string>
 	<string name="status_select_mode">选择模式</string>
-	<string name="status_mesh_vertices">%1$d/%2$d 顶点</string>
-	<string name="status_mesh_edges">%1$d/%2$d 边</string>
-	<string name="status_mesh_faces">%1$d/%2$d 面</string>
+	<plurals name="status_mesh_vertices">
+		<item quantity="other">%1$d/%2$d 顶点</item>
+	</plurals>
+	<plurals name="status_mesh_edges">
+		<item quantity="other">%1$d/%2$d 边</item>
+	</plurals>
+	<plurals name="status_mesh_faces">
+		<item quantity="other">%1$d/%2$d 面</item>
+	</plurals>
 	<string name="status_verts">顶点: %1$d</string>
 	<string name="status_verts_selected">顶点: %1$d/%2$d</string>
 	<string name="status_tris">多边形: %1$d</string>
@@ -565,17 +583,25 @@
 	<string name="notice_reload_done">原画已重新加载：%1$d 个已更新，%2$d 个已添加，%3$d 个已匹配。</string>
 	<string name="notice_reload_notes">原画已重新加载：%1$d 个已更新，%2$d 个已添加，%3$d 个已匹配，%4$d 个需确认。请查看日志。</string>
 	<string name="notice_reload_outgrown">原画已重新加载：%1$d 个已更新，%2$d 个已添加，%3$d 个已匹配，%4$d 个需确认。部分原画已超出其网格范围，请查看日志。</string>
-	<string name="notice_watch_changed">%1$d 个原画文件在磁盘上已更改。按“重新加载”以应用更改。</string>
-	<string name="notice_watch_stale_at_open">%1$d 个原画文件自上次读取后已更改。按“重新加载”以应用更改。</string>
+	<plurals name="notice_watch_changed">
+		<item quantity="other">%1$d 个原画文件在磁盘上已更改。按“重新加载”以应用更改。</item>
+	</plurals>
+	<plurals name="notice_watch_stale_at_open">
+		<item quantity="other">%1$d 个原画文件自上次读取后已更改。按“重新加载”以应用更改。</item>
+	</plurals>
 	<string name="notice_watch_missing">%1$s 已不在文档读取它的位置。</string>
 	<string name="notice_reload_no_changes">原画文件未更改。</string>
 	<string name="notice_reload_no_files">无法读取任何原画文件；未重新加载。</string>
 	<string name="notice_relink_pulled">原画已重新关联并重新加载。</string>
 	<string name="notice_relink_binding_only">原画已重新关联；其文件无法读取，因此原画未更改。</string>
-	<string name="notice_match_done">%1$d 个图层已匹配，%2$d 个留待确认。</string>
+	<plurals name="notice_match_done">
+		<item quantity="other">%1$d 个图层已匹配，%2$d 个留待确认。</item>
+	</plurals>
 	<string name="notice_match_nothing">没有绑定能以足够置信度匹配；建议显示在需确认的行上。</string>
 	<string name="notice_match_no_candidates">无可匹配项：所有候选图层均已绑定。请调整重新加载栏上的匹配阈值，或手动重新关联。</string>
-	<string name="notice_replace_done">原画已替换：%1$d 个图层按键重新加载，%2$d 个已匹配，%3$d 个留待确认。</string>
+	<plurals name="notice_replace_done">
+		<item quantity="other">原画已替换：%1$d 个图层按键重新加载，%2$d 个已匹配，%3$d 个留待确认。</item>
+	</plurals>
 	<string name="notice_atlas_repack_superseded">重新打包已取消：打包过程中纹理集已更改。</string>
 	<string name="notice_atlas_repack_unchanged">纹理集已打包；无更改。</string>
 	<string name="notice_uv_no_uvs">选中范围内没有可编辑的 UV。</string>
@@ -641,7 +667,9 @@
 	<string name="properties_mesh">网格: 顶点 %1$d / 多边形 %2$d</string>
 	<string name="properties_no_mesh">无网格</string>
 	<string name="properties_warp_grid">栅格: %1$d × %2$d</string>
-	<string name="status_multi_selected">已选择 %1$d 个项目</string>
+	<plurals name="status_multi_selected">
+		<item quantity="other">已选择 %1$d 个项目</item>
+	</plurals>
 
 	<!--
 	Properties panel (the Blender-style tabbed property editor): the empty states, the tab labels (left

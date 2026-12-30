@@ -197,9 +197,14 @@
 	<string name="repack_report_degenerate_placement">L'emplacement actuel du Drawable n'a pas pu être inversé.</string>
 	<string name="repack_report_pinned_off_page">L'emplacement épinglé ne rentre pas dans la taille maximale de la page.</string>
 	<string name="export_weld_divergence">La géométrie de base ou les UVs ont été édités sur : %1$s. Cet export les garde en tant que tel, mais éditer ces meshs ou leurs atlas dans le Cubism Editor pourrait re-dériver et corrompre le mappage UV.</string>
-	<string name="export_missing_source_art">Cette marionnette n'a pas d'artwork source (elle provient d'un MOC3, qui ne stocke que des atlas de textures assemblés). Un artwork source de remplacement a été reconstruit à partir de %1$d page(s) d'atlas, de sorte que le CMO3 contienne le rig complet et s'ouvre aussi bien dans Umamo que dans le Cubism Editor, mais chaque calque y est une tranche d'une page d'atlas figée, et non l'artwork à partir duquel ce rig a été dessiné. Réconciliez l'artwork à calques d'origine (PSD/CLIP/KRA) dans cette marionnette pour exporter de vrais calques modifiables.</string>
+	<plurals name="export_missing_source_art">
+		<item quantity="one">Cette marionnette n'a pas d'artwork source (elle provient d'un MOC3, qui ne stocke que des atlas de textures assemblés). Un artwork source de remplacement a été reconstruit à partir de %1$d page d'atlas, de sorte que le CMO3 contienne le rig complet et s'ouvre aussi bien dans Umamo que dans le Cubism Editor, mais chaque calque y est une tranche d'une page d'atlas figée, et non l'artwork à partir duquel ce rig a été dessiné. Réconciliez l'artwork à calques d'origine (PSD/CLIP/KRA) dans cette marionnette pour exporter de vrais calques modifiables.</item>
+		<item quantity="other">Cette marionnette n'a pas d'artwork source (elle provient d'un MOC3, qui ne stocke que des atlas de textures assemblés). Un artwork source de remplacement a été reconstruit à partir de %1$d pages d'atlas, de sorte que le CMO3 contienne le rig complet et s'ouvre aussi bien dans Umamo que dans le Cubism Editor, mais chaque calque y est une tranche d'une page d'atlas figée, et non l'artwork à partir duquel ce rig a été dessiné. Réconciliez l'artwork à calques d'origine (PSD/CLIP/KRA) dans cette marionnette pour exporter de vrais calques modifiables.</item>
+	</plurals>
 	<string name="export_feature_stripped">%1$s n'est pas disponible pour la version de la runtime visée, donc il a été retiré de %2$s.</string>
-	<string name="export_more_subjects">(+%1$d en plus)</string>
+	<plurals name="export_more_subjects">
+		<item quantity="other">(+%1$d en plus)</item>
+	</plurals>
 	<string name="export_category_parameter">Paramètre</string>
 	<string name="export_category_parameter_group">Groupe de Paramètres</string>
 	<string name="export_category_part">Partie</string>
@@ -209,7 +214,10 @@
 	<string name="export_category_document">Marionnette</string>
 	<string name="export_category_keyform">Keyform</string>
 	<string name="export_reason_drawable_has_no_mesh">Un drawable sans mesh ne peut pas être écrit.</string>
-	<string name="export_reason_lattice_depth_flattened">Les treillis de warp de %1$s contiennent des données d'édition de profondeur Y. Ce format de fichier ne gère pas la profondeur Y, donc ces données ne sont pas exportées. La déformation en 2D de ce(s) déformeur(s) est conservée.</string>
+	<plurals name="export_reason_lattice_depth_flattened">
+		<item quantity="one">Le treillis de warp de %1$s contient des données d'édition de profondeur Y. Ce format de fichier ne gère pas la profondeur Y, donc ces données ne sont pas exportées. La déformation en 2D de ce déformeur est conservée.</item>
+		<item quantity="other">Les treillis de warp de %1$s contiennent des données d'édition de profondeur Y. Ce format de fichier ne gère pas la profondeur Y, donc ces données ne sont pas exportées. La déformation en 2D de ces déformeurs est conservée.</item>
+	</plurals>
 	<string name="export_reason_channel_demoted_to_static">%1$s n'a de clés que sur une plage plus étroite que la grille de l'objet, donc une constante a été écrite à sa place. Le MOC3 stocke une seule grille par objet.</string>
 	<string name="export_reason_channel_demoted_by_geometry">%1$s a des clés qui ne tiennent pas dans la plage de clés de la géométrie, donc une constante a été écrite à sa place. Le MOC3 stocke une seule grille par objet.</string>
 	<string name="export_reason_keyforms_demoted_to_static">%1$s L'objet a été écrit sans ses keyforms. Le MOC3 stocke une seule grille par objet.</string>
@@ -218,7 +226,10 @@
 	<string name="export_reason_hidden_drawable_omitted_by_option">Le drawable est caché et les options d'export omettent les drawables cachés, donc il a été omis.</string>
 	<string name="export_reason_vertex_count_exceeds_index_width">Le mesh compte %1$d vertices, soit plus que les %2$d autorisés par ce format, donc il a été omis.</string>
 	<string name="export_reason_no_atlas_page_bound">Aucune page d'atlas n'est assignée à ce drawable, donc il a été écrit pour pointer vers la page 0.</string>
-	<string name="export_reason_clipping_mask_not_in_export">Le masque d'écrêtage %1$s ne fait pas partie de cet export, donc le drawable a été écrit sans être écrêté par ce masque.</string>
+	<plurals name="export_reason_clipping_mask_not_in_export">
+		<item quantity="one">Le masque d'écrêtage %1$s ne fait pas partie de cet export, donc le drawable a été écrit sans être écrêté par ce masque.</item>
+		<item quantity="other">Les masques d'écrêtage %1$s ne font pas partie de cet export, donc le drawable a été écrit sans être écrêté par ces masques.</item>
+	</plurals>
 	<string name="export_reason_offscreen_mask_not_in_export">Un masque d'écrètage nomme un drawable qui n'a pas pu être écrit, donc il a été enlevé du dehors de l'écran.</string>
 	<string name="export_reason_warp_has_no_lattice">Un déformeur de warp sans grille de points de contrôle n'a pas de treillis à écrire. Un treillis vide a été écrit à sa place pour que le fichier reste lisible, et tout ce qui est rattaché à ce déformeur se réduit à l'origine.</string>
 	<string name="export_reason_rotation_has_no_pivot">Un déformeur de rotation sans grille de pivot n'a pas de transformation à écrire, donc l'identité de la transformation a été écrite à sa place.</string>
@@ -271,7 +282,7 @@
 	<string name="export_reason_atlas_tile_rebinding">Ce drawable était assigné à un autre artwork, qui a besoin que l'artwork soit ré-importé au lieu de repacké.</string>
 	<string name="export_reason_source_layer_binding_not_in_export">Cet art est assigné au calque %2$s de %1$s, mais la marionnette ne liste pas cet artwork, donc l'assignation n'a pas pu être exportée. Réassignez-le dans la zone Sources pour exporter l'assignation.</string>
 	<string name="export_reason_fractional_canvas_size">CMO3 enregistre des pixels entiers sur la toile, donc la taille fractionnelle de la toile n'a pas été écrite.</string>
-	<string name="confirm_export_overwrite">Exporter va écrire sur %1$d fichier(s) existant(s) : %2$s</string>
+	<string name="confirm_export_overwrite_files">Exporter va écrire sur des fichiers existants : %1$s</string>
 	<string name="export_options_title_moc3">Options d'Export MOC3</string>
 	<string name="export_options_export">Export</string>
 	<string name="export_options_section_content">Contenu</string>
@@ -394,10 +405,16 @@
 
 	<string name="uv_texture_selector_follow">Suivre la sélection</string>
 	<string name="uv_texture_selector_page">Page %1$d</string>
-	<string name="uv_texture_selector_page_row">Page %1$d · %2$d × %3$d · %4$d drawables</string>
+	<plurals name="uv_texture_selector_page_row">
+		<item quantity="one">Page %1$d · %2$d × %3$d · %4$d drawable</item>
+		<item quantity="other">Page %1$d · %2$d × %3$d · %4$d drawables</item>
+	</plurals>
 	<string name="uv_texture_selector_layer">Calque source</string>
 	<string name="uv_layer_picker_title">Trouver par Artwork</string>
-	<string name="uv_layer_picker_row">%1$s · %2$d × %3$d · %4$d drawables</string>
+	<plurals name="uv_layer_picker_row">
+		<item quantity="one">%1$s · %2$d × %3$d · %4$d drawable</item>
+		<item quantity="other">%1$s · %2$d × %3$d · %4$d drawables</item>
+	</plurals>
 	<string name="uv_layer_picker_no_matches">Pas d'artworks correspondants</string>
 	<string name="uv_layer_picker_empty">Cette marionnette n'a pas d'artwork source.</string>
 	<string name="cmd_document_toggle_source_artwork">Activer l'affichage des artworks source</string>
@@ -574,7 +591,10 @@
 	<string name="sources_status_ignored">Ignoré : Un rechargement n'ajoute pas ce calque</string>
 	<string name="sources_status_source_not_listed">À vérifier : cette marionnette ne liste pas l'artwork auquel cet art est assigné</string>
 	<string name="sources_unbound_art">Art non assigné</string>
-	<string name="sources_source_detail">%1$s · %2$d calques</string>
+	<plurals name="sources_source_detail">
+		<item quantity="one">%1$s · %2$d calque</item>
+		<item quantity="other">%1$s · %2$d calques</item>
+	</plurals>
 	<string name="sources_source_no_path">pas de chemin enregistré</string>
 	<string name="sources_layer_detail">%1$d × %2$d à %3$d, %4$d</string>
 	<string name="sources_layer_detail_axes">%1$d × %2$d à %3$s x, %4$s z</string>
@@ -616,12 +636,30 @@
 	<string name="status_bind_delete_key">Supprimer une clé</string>
 	<string name="status_bind_pin">Épingler</string>
 	<string name="status_select_mode">Mode de Sélection</string>
-	<string name="status_mesh_vertices">%1$d/%2$d vertices</string>
-	<string name="status_mesh_edges">%1$d/%2$d bords</string>
-	<string name="status_mesh_faces">%1$d/%2$d faces</string>
-	<string name="status_lattice_points">%1$d/%2$d points</string>
-	<string name="status_lattice_lines">%1$d/%2$d lignes de grille</string>
-	<string name="status_lattice_cells">%1$d/%2$d cellules</string>
+	<plurals name="status_mesh_vertices">
+		<item quantity="one">%1$d/%2$d vertice</item>
+		<item quantity="other">%1$d/%2$d vertices</item>
+	</plurals>
+	<plurals name="status_mesh_edges">
+		<item quantity="one">%1$d/%2$d bord</item>
+		<item quantity="other">%1$d/%2$d bords</item>
+	</plurals>
+	<plurals name="status_mesh_faces">
+		<item quantity="one">%1$d/%2$d face</item>
+		<item quantity="other">%1$d/%2$d faces</item>
+	</plurals>
+	<plurals name="status_lattice_points">
+		<item quantity="one">%1$d/%2$d point</item>
+		<item quantity="other">%1$d/%2$d points</item>
+	</plurals>
+	<plurals name="status_lattice_lines">
+		<item quantity="one">%1$d/%2$d ligne de grille</item>
+		<item quantity="other">%1$d/%2$d lignes de grille</item>
+	</plurals>
+	<plurals name="status_lattice_cells">
+		<item quantity="one">%1$d/%2$d cellule</item>
+		<item quantity="other">%1$d/%2$d cellules</item>
+	</plurals>
 	<string name="status_verts">Vertices : %1$d</string>
 	<string name="status_verts_selected">Vertices : %1$d/%2$d</string>
 	<string name="status_tris">Tris : %1$d</string>
@@ -698,7 +736,10 @@
 	<string name="history_mesh_connect">Connecter les Vertices</string>
 	<string name="history_mesh_generate_from_art">Générer un mesh à partir de l'art</string>
 	<string name="history_mesh_generate_quad">Générer un mesh en quads</string>
-	<string name="notice_mesh_generated">%1$d mesh(s) généré(s) à partir de l'art.</string>
+	<plurals name="notice_mesh_generated">
+		<item quantity="one">%1$d mesh généré à partir de l'art.</item>
+		<item quantity="other">%1$d meshes générés à partir de l'art.</item>
+	</plurals>
 	<string name="notice_mesh_generated_with_skips">%1$d mesh(s) généré(s) à partir de l'art ; %2$d ignoré(s).</string>
 	<string name="notice_mesh_generated_coarser">%1$d mesh(s) généré(s) à partir de l'art ; %2$d construit(s) plus grossièrement que demandé pour rester dans le budget de vertices.</string>
 	<string name="notice_mesh_generated_refit">%1$d mesh(s) généré(s) à partir de l'art ; %2$d refait(s) avec un budget de vertices plus élevé ou avec les trous comblés.</string>
@@ -738,7 +779,10 @@
 	<string name="progress_atlas_packing">Empaquetage de l'atlas…</string>
 	<string name="progress_model_exporting">Exportation de %1$s…</string>
 	<string name="progress_count">%1$d / %2$d</string>
-	<string name="progress_more_tasks">+%1$d autre(s)</string>
+	<plurals name="progress_more_tasks">
+		<item quantity="one">+%1$d autre</item>
+		<item quantity="other">+%1$d autres</item>
+	</plurals>
 	<string name="notice_document_cmo3_loss">Sauvegardé en UMA. La physique, les guides, les notes de keyform, la pose aléatoire, les jeux d'états du modèle, les données utilisateur et les autres réglages de l'éditeur du CMO3 ne sont pas stockés dans cet UMA. Les exports CMO3 de cette session les conservent toujours, mais un CMO3 exporté après la réouverture de l'UMA ne les aura pas.</string>
 	<string name="notice_document_moc3_loss">Sauvegardé en UMA. La physique, les mouvements, les expressions, les données utilisateur et les fichiers de pose du MOC3 ne sont pas encore pris en charge dans cet UMA.</string>
 	<string name="notice_import_artwork_superseded">La marionnette a changé pendant l'ajout de l'artwork ; rien n'a été appliqué.</string>
@@ -750,19 +794,31 @@
 	<string name="notice_relink_outgrown">Art réassigné ; certains calques dépassent maintenant les bords de leurs meshes.</string>
 	<string name="notice_match_outgrown">%1$d calque(s) apparié(s), %2$d à vérifier ; certains calques dépassent maintenant les bords de leurs meshes.</string>
 	<string name="notice_replace_outgrown">Artwork remplacé : %1$d calque(s) rechargé(s) par identifiant, %2$d apparié(s), %3$d à vérifier ; certains calques dépassent maintenant les bords de leurs meshes.</string>
-	<string name="notice_watch_changed">%1$d fichier(s) d'artwork changés sur le disque. Appuyez sur Reload pour appliquer les changements.</string>
-	<string name="notice_watch_stale_at_open">%1$d fichier(s) d'artwork changés depuis la dernière fois qu'ils ont été lus. Appuyez sur Reload pour appliquer les changements.</string>
+	<plurals name="notice_watch_changed">
+		<item quantity="one">%1$d fichier d'artwork changé sur le disque. Appuyez sur Reload pour appliquer les changements.</item>
+		<item quantity="other">%1$d fichiers d'artwork changés sur le disque. Appuyez sur Reload pour appliquer les changements.</item>
+	</plurals>
+	<plurals name="notice_watch_stale_at_open">
+		<item quantity="one">%1$d fichier d'artwork changé depuis la dernière fois qu'il a été lu. Appuyez sur Reload pour appliquer les changements.</item>
+		<item quantity="other">%1$d fichiers d'artwork changés depuis la dernière fois qu'ils ont été lus. Appuyez sur Reload pour appliquer les changements.</item>
+	</plurals>
 	<string name="notice_watch_missing">%1$s ne se trouve plus à l'endroit où la marionnette l'a lu.</string>
-	<string name="notice_reload_no_changes">Les fichier(s) d'artwork n'ont pas changé.</string>
+	<string name="notice_reload_no_changes">L'artwork n'a pas changé.</string>
 	<string name="notice_reload_no_files">Aucun fichier d'artwork n'a pu être lu ; rien n'a été rechargé.</string>
 	<string name="notice_relink_pulled">Art réassigné et rechargé.</string>
 	<string name="notice_relink_binding_only">Art réassigné ; son artwork n'a pas pu être lu, donc l'art n'a pas changé.</string>
 	<string name="notice_relink_pulled_from_document">Art réassigné ; son artwork n'a pas pu être lu, donc la copie du calque conservée dans la marionnette a été utilisée.</string>
-	<string name="notice_match_done">%1$d calque(s) correspondants, %2$d encore à vérifier.</string>
+	<plurals name="notice_match_done">
+		<item quantity="one">%1$d calque correspondant, %2$d encore à vérifier.</item>
+		<item quantity="other">%1$d calques correspondants, %2$d encore à vérifier.</item>
+	</plurals>
 	<string name="notice_match_no_files">Aucun artwork n'a pu être lu, ni depuis son fichier ni depuis cette marionnette ; rien n'a été apparié.</string>
 	<string name="notice_match_nothing">Aucun assignement ne correspond assez ; les suggestions sont dans la liste qui nécessite une vérification.</string>
 	<string name="notice_match_no_candidates">Plus rien à apparier : chaque calque candidat est déjà assigné. Ajustez la limite de correspondance dans la barre du rechargement, ou réassignez manuellement.</string>
-	<string name="notice_replace_done">Artwork remplacé : %1$d calque(s) rechargés par identifiant, %2$d correspondants, %3$d encore à vérifier.</string>
+	<plurals name="notice_replace_done">
+		<item quantity="one">Artwork remplacé : %1$d calque rechargé par identifiant, %2$d correspondants, %3$d encore à vérifier.</item>
+		<item quantity="other">Artwork remplacé : %1$d calques rechargés par identifiant, %2$d correspondants, %3$d encore à vérifier.</item>
+	</plurals>
 	<string name="notice_atlas_repack_superseded">Repackage annulé : l'atlas a changé pendant le package.</string>
 	<string name="notice_atlas_repack_unchanged">Atlas déjà packagé ; rien n'a changé.</string>
 	<string name="notice_uv_no_uvs">La sélection n'a pas d'UVs éditables.</string>
@@ -779,7 +835,10 @@
 	<string name="notice_edit_no_editable_geometry">Rien à éditer, chaque drawable sélectionné est caché par un parent.</string>
 	<string name="notice_edit_warp_has_no_lattice">Ce déformeur Warp n'a pas de treillis à éditer.</string>
 	<string name="notice_edit_warp_hidden_at_rest">Ce déformeur Warp n'est pas dessiné dans la pose par défaut, donc son treillis ne peut pas être édité.</string>
-	<string name="notice_edit_lattice_children_moved">Le treillis remodelé se replie ou s'effondre au niveau de %1$d objet(s) placé(s) sous lui, donc leur art a bougé.</string>
+	<plurals name="notice_edit_lattice_children_moved">
+		<item quantity="one">Le treillis remodelé se replie ou s'effondre au niveau de %1$d objet placé sous lui, donc son art a bougé.</item>
+		<item quantity="other">Le treillis remodelé se replie ou s'effondre au niveau de %1$d objets placés sous lui, donc leur art a bougé.</item>
+	</plurals>
 	<string name="notice_lattice_resampled">Le treillis a été reconstruit en tant qu'approximation proche, donc son mouvement peut différer légèrement. Vérifiez-le et ajustez-le si nécessaire.</string>
 	<string name="notice_lattice_resampled_children_moved">Le treillis a été reconstruit en tant qu'approximation proche, donc son mouvement peut différer légèrement. %1$d objet(s) placé(s) sous lui n'ont pas pu garder leur place, donc leur art a bougé.</string>
 
@@ -861,8 +920,14 @@
 	<string name="notice_depth_surface_cylinder">Surface : cylindre</string>
 	<string name="notice_depth_surface_sphere">Surface : sphère</string>
 	<string name="notice_reparent_place_not_kept">%1$s a été déplacé vers son nouveau parent mais n'a pas pu garder sa place : les nouveaux déformeurs n'ont pas pu convertir sa position.</string>
-	<string name="notice_reparent_places_not_kept">%1$d objet(s) déplacé(s) vers leur nouveau parent n'ont pas pu garder leur place : les nouveaux déformeurs n'ont pas pu convertir leurs positions.</string>
-	<string name="notice_relation_copy_skipped">%1$d objet(s) sélectionné(s) ignoré(s) : ils ne peuvent pas recevoir cette relation.</string>
+	<plurals name="notice_reparent_places_not_kept">
+		<item quantity="one">%1$d objet déplacé vers son nouveau parent n'a pas pu garder sa place : les nouveaux déformeurs n'ont pas pu convertir sa position.</item>
+		<item quantity="other">%1$d objets déplacés vers leur nouveau parent n'ont pas pu garder leur place : les nouveaux déformeurs n'ont pas pu convertir leurs positions.</item>
+	</plurals>
+	<plurals name="notice_relation_copy_skipped">
+		<item quantity="one">%1$d objet sélectionné ignoré : il ne peut pas recevoir cette relation.</item>
+		<item quantity="other">%1$d objets sélectionnés ignorés : ils ne peuvent pas recevoir cette relation.</item>
+	</plurals>
 
 	<string name="pie_title_pivot">Point de Pivot</string>
 	<string name="pie_title_snap">Aimanter</string>
@@ -923,7 +988,10 @@
 	<string name="properties_warp_lattice_keyed_on">Avec clé sur %1$s</string>
 	<string name="properties_warp_lattice_unkeyed">Sans clé</string>
 	<string name="properties_warp_lattice_separator">, </string>
-	<string name="status_multi_selected">%1$d sélectionnés</string>
+	<plurals name="status_multi_selected">
+		<item quantity="one">%1$d sélectionné</item>
+		<item quantity="other">%1$d sélectionnés</item>
+	</plurals>
 
 	<string name="properties_no_matches">Pas de propriété correspondante.</string>
 	<string name="properties_tab_document">Marionnette</string>
@@ -940,7 +1008,10 @@
 	<string name="properties_section_blend">Mélange</string>
 	<string name="properties_section_deformer">Déformeur</string>
 	<string name="properties_section_blend_shapes">Blendshapes</string>
-	<string name="properties_blend_shape_binding">%1$s : %2$d clé(s)</string>
+	<plurals name="properties_blend_shape_binding">
+		<item quantity="one">%1$s : %2$d clé</item>
+		<item quantity="other">%1$s : %2$d clés</item>
+	</plurals>
 	<string name="properties_field_lattice_rows">Lignes</string>
 	<string name="properties_field_lattice_rows_description">Le nombre de cellules du treillis, de haut en bas. Le modifier rééchantillonne les keyforms du mesh, donc le mouvement peut changer légèrement.</string>
 	<string name="properties_field_lattice_columns">Colonnes</string>
@@ -1435,5 +1506,8 @@
 	<string name="cmd_keyform_clear_pose_edits">Effacer les modifications de pose</string>
 	<string name="notice_keyform_no_target">Pointez une propriété qui accepte des clés pour y insérer une clé.</string>
 	<string name="notice_keyform_no_parameter">Sélectionnez un paramètre pour y placer une clé.</string>
-	<string name="notice_parameter_delete_changed_rest">Paramètre supprimé. %1$d objet(s) ont désormais un aspect différent dans la pose par défaut.</string>
+	<plurals name="notice_parameter_delete_changed_rest">
+		<item quantity="one">Paramètre supprimé. %1$d objet a désormais un aspect différent dans la pose par défaut.</item>
+		<item quantity="other">Paramètre supprimé. %1$d objets ont désormais un aspect différent dans la pose par défaut.</item>
+	</plurals>
 </resources>

@@ -279,10 +279,15 @@
 	<string name="repack_report_degenerate_placement">Drawable's current placement could not be inverted.</string>
 	<string name="repack_report_pinned_off_page">Pinned placement does not fit inside the maximum page size.</string>
 	<string name="export_weld_divergence">Base geometry or UVs were edited on %1$s.  The export keeps them as authored, but editing those meshes or their atlas in the Cubism Editor may re-derive and corrupt the UV mapping.</string>
-	<string name="export_missing_source_art">This puppet has no source artwork (it came from a MOC3, which stores only packed texture atlases).  A stand-in source artwork was rebuilt from the %1$d atlas page(s), so the CMO3 carries the full rig and opens in both Umamo and the Cubism Editor, but every layer is a slice of a baked atlas page instead of the original artwork.  Reconcile the original layered artwork (PSD/CLIP/KRA) into this puppet to export real, editable layers.</string>
+	<plurals name="export_missing_source_art">
+		<item quantity="one">This puppet has no source artwork (it came from a MOC3, which stores only packed texture atlases).  A stand-in source artwork was rebuilt from %1$d atlas page, so the CMO3 carries the full rig and opens in both Umamo and the Cubism Editor, but every layer is a slice of a baked atlas page instead of the original artwork.  Reconcile the original layered artwork (PSD/CLIP/KRA) into this puppet to export real, editable layers.</item>
+		<item quantity="other">This puppet has no source artwork (it came from a MOC3, which stores only packed texture atlases).  A stand-in source artwork was rebuilt from %1$d atlas pages, so the CMO3 carries the full rig and opens in both Umamo and the Cubism Editor, but every layer is a slice of a baked atlas page instead of the original artwork.  Reconcile the original layered artwork (PSD/CLIP/KRA) into this puppet to export real, editable layers.</item>
+	</plurals>
 	<!-- MOC3 export: A feature the chosen MOC3 version cannot carry, removed from the written file.  %1$s is a runtime_feature_* name, %2$s the affected entities. -->
 	<string name="export_feature_stripped">%1$s is not available for the target runtime version, so it was removed from %2$s.</string>
-	<string name="export_more_subjects">(+%1$d more)</string>
+	<plurals name="export_more_subjects">
+		<item quantity="other">(+%1$d more)</item>
+	</plurals>
 	<!-- Export report: the entity category, shown as the bracketed prefix on each notice line. -->
 	<string name="export_category_parameter">Parameter</string>
 	<string name="export_category_parameter_group">Parameter Group</string>
@@ -295,14 +300,29 @@
 	<!-- Export report reasons, one per ExportNoticeReason case.  The dialog header already names the
 	     format, so a reason never repeats it.  Shared by both export paths: -->
 	<string name="export_reason_drawable_has_no_mesh">A drawable with no mesh cannot be written.</string>
-	<string name="export_reason_lattice_depth_flattened">The warp lattices of %1$s have Y depth editing data.  This file format does not handle Y depth so it is not exported.  The deformer(s) will still warp in 2D space.</string>
+	<plurals name="export_reason_lattice_depth_flattened">
+		<item quantity="one">The warp lattice of %1$s has Y depth editing data.  This file format does not handle Y depth so it is not exported.  The deformer will still warp in 2D space.</item>
+		<item quantity="other">The warp lattices of %1$s have Y depth editing data.  This file format does not handle Y depth so it is not exported.  The deformers will still warp in 2D space.</item>
+	</plurals>
 	<string name="export_reason_bone_envelopes_dropped">This file format cannot store bone envelopes, so the ones set on %1$s were left out.  Weights that were already bound are not affected.</string>
 	<string name="export_reason_loose_edges_dropped">This file format cannot store loose edges, so the ones in %1$s were left out.  Their vertices are still written.</string>
 	<string name="export_reason_skin_edges_dropped">An edge of %1$s belongs to no face and joins vertices that are weighted to different bones.  This file format holds those vertices in separate meshes, so the edge was left out.</string>
-	<string name="export_reason_skin_weights_reduced">This file format cannot store the bone weights of %1$s exactly.  The smallest weights were left out so the mesh could be written, and the drawable(s) may move slightly differently when the file is opened again.</string>
-	<string name="export_reason_skin_glue_weakened">A glue on %1$s joins vertices that are weighted to two bones.  This file format holds such a vertex once for each bone, so the glue was written onto one of the two and may pull the drawable(s) slightly less when the file is opened again.</string>
-	<string name="export_reason_skin_reopens_in_pieces">The mesh of %1$s has separate pieces and nothing in this file says that they belong together.  The drawable(s) look and move the same, but each piece becomes a drawable of its own when the file is opened again.</string>
-	<string name="export_reason_deform_paths_dropped">The mesh of %1$s was changed, so the deform path that moved it in the Cubism Editor no longer fits and was left out.  The drawable(s) look and move the same, but the path has to be made again there.</string>
+	<plurals name="export_reason_skin_weights_reduced">
+		<item quantity="one">This file format cannot store the bone weights of %1$s exactly.  The smallest weights were left out so the mesh could be written, and the drawable may move slightly differently when the file is opened again.</item>
+		<item quantity="other">This file format cannot store the bone weights of %1$s exactly.  The smallest weights were left out so the meshes could be written, and the drawables may move slightly differently when the file is opened again.</item>
+	</plurals>
+	<plurals name="export_reason_skin_glue_weakened">
+		<item quantity="one">A glue on %1$s joins vertices that are weighted to two bones.  This file format holds such a vertex once for each bone, so the glue was written onto one of the two and may pull the drawable slightly less when the file is opened again.</item>
+		<item quantity="other">Glues on %1$s join vertices that are weighted to two bones.  This file format holds such a vertex once for each bone, so each glue was written onto one of the two and may pull the drawables slightly less when the file is opened again.</item>
+	</plurals>
+	<plurals name="export_reason_skin_reopens_in_pieces">
+		<item quantity="one">The mesh of %1$s has separate pieces and nothing in this file says that they belong together.  The drawable looks and moves the same, but each piece becomes a drawable of its own when the file is opened again.</item>
+		<item quantity="other">The meshes of %1$s have separate pieces and nothing in this file says which ones belong together.  The drawables look and move the same, but each piece becomes a drawable of its own when the file is opened again.</item>
+	</plurals>
+	<plurals name="export_reason_deform_paths_dropped">
+		<item quantity="one">The mesh of %1$s was changed, so the deform path that moved it in the Cubism Editor no longer fits and was left out.  The drawable looks and moves the same, but the path has to be made again there.</item>
+		<item quantity="other">The meshes of %1$s were changed, so the deform paths that moved them in the Cubism Editor no longer fit and were left out.  The drawables look and move the same, but the paths have to be made again there.</item>
+	</plurals>
 	<!-- MOC3 lowering.  %1$s in the two channel lines is a channel_* label; %1$s in the keyforms line is an
 	     export_bundle_* sentence; %1$d/%2$d in the conversion line
 	     are the returned and expected coordinate counts; %1$s in the mask line is the mask drawable
@@ -316,7 +336,10 @@
 	<string name="export_reason_hidden_drawable_omitted_by_option">The drawable is hidden and the export options omit hidden drawables, so it was left out.</string>
 	<string name="export_reason_vertex_count_exceeds_index_width">The mesh has %1$d vertices, more than the %2$d this format allows, so it was left out.</string>
 	<string name="export_reason_no_atlas_page_bound">No atlas page is bound to this drawable, so it was written pointing at page 0.</string>
-	<string name="export_reason_clipping_mask_not_in_export">The clipping mask %1$s is not in this export, so the drawable was written unclipped by it.</string>
+	<plurals name="export_reason_clipping_mask_not_in_export">
+		<item quantity="one">The clipping mask %1$s is not in this export, so the drawable was written unclipped by it.</item>
+		<item quantity="other">The clipping masks %1$s are not in this export, so the drawable was written unclipped by them.</item>
+	</plurals>
 	<string name="export_reason_offscreen_mask_not_in_export">A clipping mask names a drawable that could not be written, so it was dropped from the offscreen.</string>
 	<string name="export_reason_warp_has_no_lattice">A warp deformer with no control-point grid has no lattice to write.  One empty lattice was written in its place so the file stays readable, and everything bound to this deformer collapses to the origin.</string>
 	<string name="export_reason_rotation_has_no_pivot">A bone with no pivot grid has no transform to write, so the identity transform was written in its place.</string>
@@ -382,7 +405,7 @@
 	<string name="export_reason_fractional_canvas_size">CMO3 stores whole canvas pixels, so the fractional canvas size was not written.</string>
 	<!-- Export overwrite warning (the document.confirm command; %1$d is how many existing files the
 	     export would replace, %2$s the abbreviated file list). -->
-	<string name="confirm_export_overwrite">Exporting will overwrite %1$d existing file(s): %2$s</string>
+	<string name="confirm_export_overwrite_files">Exporting will overwrite %1$s.</string>
 	<!-- Export options dialog (the document.exportOptionsMoc3 command).  %1$s/%2$s in the canvas
 	     readout are the canvas width and height in model units at the edited scale. -->
 	<string name="export_options_title_moc3">MOC3 Export Options</string>
@@ -528,10 +551,16 @@
 	<!-- UV editor texture selector (area header) and its page-switch commands. Pages display 1-based. -->
 	<string name="uv_texture_selector_follow">Follow Selection</string>
 	<string name="uv_texture_selector_page">Page %1$d</string>
-	<string name="uv_texture_selector_page_row">Page %1$d · %2$d × %3$d · %4$d drawables</string>
+	<plurals name="uv_texture_selector_page_row">
+		<item quantity="one">Page %1$d · %2$d × %3$d · %4$d drawable</item>
+		<item quantity="other">Page %1$d · %2$d × %3$d · %4$d drawables</item>
+	</plurals>
 	<string name="uv_texture_selector_layer">Source Layer</string>
 	<string name="uv_layer_picker_title">Find by Artwork</string>
-	<string name="uv_layer_picker_row">%1$s · %2$d × %3$d · %4$d drawables</string>
+	<plurals name="uv_layer_picker_row">
+		<item quantity="one">%1$s · %2$d × %3$d · %4$d drawable</item>
+		<item quantity="other">%1$s · %2$d × %3$d · %4$d drawables</item>
+	</plurals>
 	<string name="uv_layer_picker_no_matches">No artwork matches</string>
 	<string name="uv_layer_picker_empty">This puppet has no source artwork.</string>
 	<string name="cmd_document_toggle_source_artwork">Toggle Source Artwork Display</string>
@@ -774,7 +803,10 @@
 	<string name="sources_status_ignored">Ignored: A reload never adds this layer</string>
 	<string name="sources_status_source_not_listed">Needs review: This puppet does not list the artwork this art is bound to</string>
 	<string name="sources_unbound_art">Unbound Art</string>
-	<string name="sources_source_detail">%1$s · %2$d layers</string>
+	<plurals name="sources_source_detail">
+		<item quantity="one">%1$s · %2$d layer</item>
+		<item quantity="other">%1$s · %2$d layers</item>
+	</plurals>
 	<string name="sources_source_no_path">no path recorded</string>
 	<string name="sources_layer_detail">%1$d × %2$d at %3$d, %4$d</string>
 	<string name="sources_layer_detail_axes">%1$d × %2$d at %3$s x, %4$s z</string>
@@ -824,13 +856,34 @@
 	<string name="status_bind_delete_key">Delete Key</string>
 	<string name="status_bind_pin">Pin</string>
 	<string name="status_select_mode">Select Mode</string>
-	<string name="status_mesh_vertices">%1$d/%2$d vertices</string>
-	<string name="status_mesh_edges">%1$d/%2$d edges</string>
-	<string name="status_mesh_faces">%1$d/%2$d faces</string>
-	<string name="status_lattice_points">%1$d/%2$d points</string>
-	<string name="status_bone_points">%1$d/%2$d points</string>
-	<string name="status_lattice_lines">%1$d/%2$d grid lines</string>
-	<string name="status_lattice_cells">%1$d/%2$d cells</string>
+	<plurals name="status_mesh_vertices">
+		<item quantity="one">%1$d/%2$d vertex</item>
+		<item quantity="other">%1$d/%2$d vertices</item>
+	</plurals>
+	<plurals name="status_mesh_edges">
+		<item quantity="one">%1$d/%2$d edge</item>
+		<item quantity="other">%1$d/%2$d edges</item>
+	</plurals>
+	<plurals name="status_mesh_faces">
+		<item quantity="one">%1$d/%2$d face</item>
+		<item quantity="other">%1$d/%2$d faces</item>
+	</plurals>
+	<plurals name="status_lattice_points">
+		<item quantity="one">%1$d/%2$d point</item>
+		<item quantity="other">%1$d/%2$d points</item>
+	</plurals>
+	<plurals name="status_bone_points">
+		<item quantity="one">%1$d/%2$d point</item>
+		<item quantity="other">%1$d/%2$d points</item>
+	</plurals>
+	<plurals name="status_lattice_lines">
+		<item quantity="one">%1$d/%2$d grid line</item>
+		<item quantity="other">%1$d/%2$d grid lines</item>
+	</plurals>
+	<plurals name="status_lattice_cells">
+		<item quantity="one">%1$d/%2$d cell</item>
+		<item quantity="other">%1$d/%2$d cells</item>
+	</plurals>
 	<string name="status_verts">Verts: %1$d</string>
 	<string name="status_verts_selected">Verts: %1$d/%2$d</string>
 	<string name="status_tris">Tris: %1$d</string>
@@ -840,16 +893,33 @@
 	<string name="notice_transform_only_drawables">Only drawables, warp deformers, and bones can be transformed.  Parts are not yet supported.</string>
 	<string name="notice_mode_pose_needs_deformer">Pose mode needs a deformer to pose.</string>
 	<string name="notice_pose_no_bone">Select a bone to pose.</string>
-	<string name="notice_bone_angle_parameter_skipped">Could not create an angle parameter for %1$d of the selected bones.</string>
+	<plurals name="notice_bone_angle_parameter_skipped">
+		<item quantity="other">Could not create an angle parameter for %1$d of the selected bones.</item>
+	</plurals>
 	<string name="notice_bone_no_side_to_flip">No selected bone has a left or right in its name to flip.</string>
 	<string name="notice_bone_sides_already_named">No bone was renamed.  Each is already named for its side or rests on the center line.</string>
 	<string name="notice_weights_group_not_drawn">No vertex joined %1$s because it is not drawn at the default pose.</string>
 	<string name="notice_weights_group_out_of_reach">Some vertices cannot join %1$s because it does not reach them at the default pose.</string>
-	<string name="notice_bind_no_mesh">%1$d drawable(s) were not bound because they have no mesh.</string>
-	<string name="notice_bind_not_drawn">%1$d drawable(s) were skipped because they are not drawn at the default pose.</string>
-	<string name="notice_bind_bones_left_out">%1$d bone(s) were skipped because they are not drawn at the default pose, or no weights could be calculated from them.</string>
-	<string name="notice_bind_warps_with_no_bone">%1$d warp deformer(s) received no new weights because they have no bone above them or another warp deformer took them.</string>
-	<string name="notice_bind_blend_shapes">%1$d bound drawable(s) have blend shapes, which no longer move vertices weighted to a bone.</string>
+	<plurals name="notice_bind_no_mesh">
+		<item quantity="one">%1$d drawable was not bound because it has no mesh.</item>
+		<item quantity="other">%1$d drawables were not bound because they have no mesh.</item>
+	</plurals>
+	<plurals name="notice_bind_not_drawn">
+		<item quantity="one">%1$d drawable was skipped because it is not drawn at the default pose.</item>
+		<item quantity="other">%1$d drawables were skipped because they are not drawn at the default pose.</item>
+	</plurals>
+	<plurals name="notice_bind_bones_left_out">
+		<item quantity="one">%1$d bone was skipped because it is not drawn at the default pose, or no weights could be calculated from it.</item>
+		<item quantity="other">%1$d bones were skipped because they are not drawn at the default pose, or no weights could be calculated from them.</item>
+	</plurals>
+	<plurals name="notice_bind_warps_with_no_bone">
+		<item quantity="one">%1$d warp deformer received no new weights because it has no bone above it or another warp deformer took them.</item>
+		<item quantity="other">%1$d warp deformers received no new weights because they have no bone above them or another warp deformer took them.</item>
+	</plurals>
+	<plurals name="notice_bind_blend_shapes">
+		<item quantity="one">%1$d bound drawable has blend shapes, which no longer move vertices weighted to a bone.</item>
+		<item quantity="other">%1$d bound drawables have blend shapes, which no longer move vertices weighted to a bone.</item>
+	</plurals>
 	<string name="notice_bind_notes">Not everything could be weighted as asked.  See the log.</string>
 	<string name="notice_transform_deformed">Cannot transform while parameters are away from their defaults.  Reset all parameters first.</string>
 	<string name="notice_transform_under_unkeyed_pose">Cannot transform under a deformer that holds an unkeyed pose.  Insert a key or clear the pose edits first.</string>
@@ -990,7 +1060,10 @@
 	<string name="history_mesh_generate_from_art">Generate Mesh from Art</string>
 	<string name="history_mesh_generate_quad">Generate Quad Mesh</string>
 	<!-- Generate Mesh from Art notices.  %1$d is the number of meshes generated, %2$d the number skipped. -->
-	<string name="notice_mesh_generated">Generated %1$d mesh(es) from art.</string>
+	<plurals name="notice_mesh_generated">
+		<item quantity="one">Generated %1$d mesh from art.</item>
+		<item quantity="other">Generated %1$d meshes from art.</item>
+	</plurals>
 	<string name="notice_mesh_generated_with_skips">Generated %1$d mesh(es) from art; %2$d skipped.</string>
 	<string name="notice_mesh_generated_coarser">Generated %1$d mesh(es) from art; %2$d built coarser than asked to stay within the vertex budget.</string>
 	<string name="notice_mesh_generated_refit">Generated %1$d mesh(es) from art; %2$d had to be redone with a higher vertex budget or with holes filled.</string>
@@ -1005,13 +1078,19 @@
 	<string name="history_drawable_duplicate">Duplicate Drawable</string>
 	<string name="notice_merge_needs_vertices">Merge needs two or more selected vertices (vertex mode).</string>
 	<string name="notice_to_shape_nothing">Nothing to shape.  Select lattice points that spread out from the pivot.</string>
-	<string name="notice_default_form_set">Set the default form of %1$d object(s).</string>
+	<plurals name="notice_default_form_set">
+		<item quantity="one">Set the default form of %1$d object.</item>
+		<item quantity="other">Set the default form of %1$d objects.</item>
+	</plurals>
 	<string name="notice_default_form_already_set">Already set to the default form.</string>
 	<string name="notice_default_form_nothing_to_set">Select a warp deformer or lattice to set a default pose on.</string>
 	<string name="notice_default_form_nothing_selected">Select part of the mesh or lattice to reset first.</string>
 	<string name="notice_default_form_already_reset">The selected points are at their default form already.</string>
 	<string name="notice_default_form_already_uv_shape">The selected vertices are in the shape of their UVs already.</string>
-	<string name="notice_default_form_no_uv_shape">%1$d mesh(es) were skipped because their UVs lie on one line and have no shape to reset to.</string>
+	<plurals name="notice_default_form_no_uv_shape">
+		<item quantity="one">%1$d mesh was skipped because its UVs lie on one line and have no shape to reset to.</item>
+		<item quantity="other">%1$d meshes were skipped because their UVs lie on one line and have no shape to reset to.</item>
+	</plurals>
 	<string name="notice_connect_needs_two_vertices">Connect needs exactly two selected vertices (vertex mode).</string>
 	<string name="notice_connect_refused">Cannot connect.  The cut crosses nothing, or the geometry is degenerate.</string>
 	<string name="notice_rip_nothing">Nothing to rip.  The selection has no fan to split.</string>
@@ -1019,7 +1098,10 @@
 	<string name="notice_display_source_artwork_unavailable">None of the drawables have source artwork layers, so all are displaying from the atlas.</string>
 	<string name="notice_atlas_repacked">Atlas repacked.</string>
 	<string name="notice_import_artwork_notes">Artwork imported with notes.</string>
-	<string name="notice_import_skinning_kept">%1$d set(s) of glued meshes could not be read as bone weights.  See the log.</string>
+	<plurals name="notice_import_skinning_kept">
+		<item quantity="one">%1$d set of glued meshes could not be read as bone weights.  See the log.</item>
+		<item quantity="other">%1$d sets of glued meshes could not be read as bone weights.  See the log.</item>
+	</plurals>
 	<string name="notice_import_artwork_added">Artwork added.</string>
 	<string name="notice_document_saving">Saving…</string>
 	<string name="notice_document_saved">Saved %1$s.</string>
@@ -1041,31 +1123,45 @@
 	<string name="progress_clipboard_reading">Reading the clipboard…</string>
 	<string name="progress_model_exporting">Exporting %1$s…</string>
 	<string name="progress_count">%1$d / %2$d</string>
-	<string name="progress_more_tasks">+%1$d more</string>
+	<plurals name="progress_more_tasks">
+		<item quantity="other">+%1$d more</item>
+	</plurals>
 	<string name="notice_document_cmo3_loss">Saved as UMA.  The CMO3's physics, guides, keyform notes, random pose, model state sets, user data, and other editor settings are not stored in this UMA.  CMO3 exports from this session still keep them, but a CMO3 exported after reopening the UMA will not.</string>
 	<string name="notice_document_moc3_loss">Saved as UMA.  The MOC3's physics, motions, expressions, user data, and pose files are not supported in this UMA yet.</string>
 	<string name="notice_import_artwork_superseded">The puppet changed while the artwork was being added; nothing was applied.</string>
 	<string name="notice_import_baked_atlas">Artwork cannot be added to a puppet created from a MOC3.  Export the puppet as CMO3, import that CMO3, and then add the artwork.</string>
 	<string name="notice_import_no_art_layers">The artwork has no layers with pixels to add.</string>
 	<string name="notice_reload_done">Artwork reloaded: %1$d updated, %2$d added, %3$d matched.</string>
-	<string name="notice_reload_notes">Artwork reloaded: %1$d updated, %2$d added, %3$d matched, %4$d need review.</string>
-	<string name="notice_reload_outgrown">Artwork reloaded: %1$d updated, %2$d added, %3$d matched, %4$d need review; some layers now reach past the edges of their meshes.</string>
+	<string name="notice_reload_notes">Artwork reloaded: %1$d updated, %2$d added, %3$d matched, %4$d to review.</string>
+	<string name="notice_reload_outgrown">Artwork reloaded: %1$d updated, %2$d added, %3$d matched, %4$d to review; some layers now reach past the edges of their meshes.</string>
 	<string name="notice_relink_outgrown">Art rebound; some layers now reach past the edges of their meshes.</string>
 	<string name="notice_match_outgrown">%1$d layer(s) matched, %2$d left for review; some layers now reach past the edges of their meshes.</string>
 	<string name="notice_replace_outgrown">Artwork replaced: %1$d layer(s) reloaded by key, %2$d matched, %3$d left for review; some layers now reach past the edges of their meshes.</string>
-	<string name="notice_watch_changed">%1$d artwork file(s) changed on disk.  Press Reload to take the changes.</string>
-	<string name="notice_watch_stale_at_open">%1$d artwork file(s) changed since they were last read.  Press Reload to take the changes.</string>
+	<plurals name="notice_watch_changed">
+		<item quantity="one">%1$d artwork file changed on disk.  Press Reload to take the changes.</item>
+		<item quantity="other">%1$d artwork files changed on disk.  Press Reload to take the changes.</item>
+	</plurals>
+	<plurals name="notice_watch_stale_at_open">
+		<item quantity="one">%1$d artwork file changed since it was last read.  Press Reload to take the changes.</item>
+		<item quantity="other">%1$d artwork files changed since they were last read.  Press Reload to take the changes.</item>
+	</plurals>
 	<string name="notice_watch_missing">%1$s is no longer where the puppet read it.</string>
-	<string name="notice_reload_no_changes">The artwork file(s) have not changed.</string>
+	<string name="notice_reload_no_changes">The artwork has not changed.</string>
 	<string name="notice_reload_no_files">No artwork file could be read; nothing was reloaded.</string>
 	<string name="notice_relink_pulled">Art rebound and reloaded.</string>
 	<string name="notice_relink_binding_only">Art rebound; its artwork could not be read, so the art did not change.</string>
 	<string name="notice_relink_pulled_from_document">Art rebound; its artwork could not be read, so the puppet's copy of the layer was used.</string>
-	<string name="notice_match_done">%1$d layer(s) matched, %2$d left for review.</string>
+	<plurals name="notice_match_done">
+		<item quantity="one">%1$d layer matched, %2$d left for review.</item>
+		<item quantity="other">%1$d layers matched, %2$d left for review.</item>
+	</plurals>
 	<string name="notice_match_no_files">No artwork could be read, from its file or from this puppet; nothing was matched.</string>
 	<string name="notice_match_nothing">No binding matched confidently enough; the suggestions are on the rows that need review.</string>
 	<string name="notice_match_no_candidates">Nothing left to match against because every candidate layer is already bound.  Adjust Match Threshold on the reload's strip, or rebind manually.</string>
-	<string name="notice_replace_done">Artwork replaced: %1$d layer(s) reloaded by key, %2$d matched, %3$d left for review.</string>
+	<plurals name="notice_replace_done">
+		<item quantity="one">Artwork replaced: %1$d layer reloaded by key, %2$d matched, %3$d left for review.</item>
+		<item quantity="other">Artwork replaced: %1$d layers reloaded by key, %2$d matched, %3$d left for review.</item>
+	</plurals>
 	<string name="notice_atlas_repack_superseded">Repack canceled because the atlas changed while packing.</string>
 	<string name="notice_atlas_repack_unchanged">Atlas already packed; nothing changed.</string>
 	<string name="notice_uv_no_uvs">The selection has no editable UVs.</string>
@@ -1085,10 +1181,16 @@
 	<string name="notice_edit_bone_duplicate_needs_whole">Select a bone's head and tail to duplicate it.</string>
 	<string name="notice_edit_bone_copy_needs_whole">Select a bone's head and tail to copy it.</string>
 	<string name="notice_edit_skin_weights_differ">The vertices are weighted to different bones, and at the default pose the mesh is not drawn or a bone does not reach it.  Merging at the first or last vertex still works.</string>
-	<string name="notice_edit_bone_children_moved">%1$d object(s) under the edited bone could not be kept in place, so their art has moved.</string>
+	<plurals name="notice_edit_bone_children_moved">
+		<item quantity="one">%1$d object under the edited bone could not be kept in place, so its art has moved.</item>
+		<item quantity="other">%1$d objects under the edited bone could not be kept in place, so their art has moved.</item>
+	</plurals>
 	<string name="notice_edit_warp_has_no_lattice">This warp deformer has no lattice to edit.</string>
 	<string name="notice_edit_warp_hidden_at_rest">This warp deformer is not drawn at the default pose, so its lattice cannot be edited.</string>
-	<string name="notice_edit_lattice_children_moved">The reshaped lattice folds or collapses at %1$d object(s) under it, so their art has moved.</string>
+	<plurals name="notice_edit_lattice_children_moved">
+		<item quantity="one">The reshaped lattice folds or collapses at %1$d object under it, so its art has moved.</item>
+		<item quantity="other">The reshaped lattice folds or collapses at %1$d objects under it, so their art has moved.</item>
+	</plurals>
 	<string name="notice_lattice_resampled">The lattice was rebuilt as a close approximation, so its motion may differ slightly.  Check it and adjust if needed.</string>
 	<string name="notice_lattice_resampled_children_moved">The lattice was rebuilt as a close approximation, so its motion may differ slightly.  %1$d object(s) under it could not keep their place, so their art has moved.</string>
 
@@ -1197,26 +1299,59 @@
 	<string name="notice_depth_surface_sphere">Surface: Sphere</string>
 	<!-- %1$s is the drawable's name. -->
 	<string name="notice_reparent_place_not_kept">%1$s was moved to its new parent, but could not keep its place because the new deformers could not map its position.</string>
-	<string name="notice_reparent_places_not_kept">%1$d object(s) were moved to their new parent, but could not keep their place because the new deformers could not map their positions.</string>
-	<string name="notice_parent_held_back">%1$d selected deformer(s) were skipped because the new parent is inside them.</string>
-	<string name="notice_relation_copy_skipped">%1$d selected object(s) were skipped because they cannot take this relation.</string>
+	<plurals name="notice_reparent_places_not_kept">
+		<item quantity="one">%1$d object was moved to its new parent, but could not keep its place because the new deformers could not map its position.</item>
+		<item quantity="other">%1$d objects were moved to their new parent, but could not keep their place because the new deformers could not map their positions.</item>
+	</plurals>
+	<plurals name="notice_parent_held_back">
+		<item quantity="one">%1$d selected deformer was skipped because the new parent is inside it.</item>
+		<item quantity="other">%1$d selected deformers were skipped because the new parent is inside them.</item>
+	</plurals>
+	<plurals name="notice_relation_copy_skipped">
+		<item quantity="one">%1$d selected object was skipped because it cannot take this relation.</item>
+		<item quantity="other">%1$d selected objects were skipped because they cannot take this relation.</item>
+	</plurals>
 	<!-- Copy and Paste.  %1$d is the number of objects, %2$d the number of clipping masks and weights left out. -->
-	<string name="notice_clipboard_cut">Cut %1$d object(s).</string>
-	<string name="notice_clipboard_copied">Copied %1$d object(s).</string>
-	<string name="notice_clipboard_pasted">Pasted %1$d object(s).</string>
+	<plurals name="notice_clipboard_cut">
+		<item quantity="one">Cut %1$d object.</item>
+		<item quantity="other">Cut %1$d objects.</item>
+	</plurals>
+	<plurals name="notice_clipboard_copied">
+		<item quantity="one">Copied %1$d object.</item>
+		<item quantity="other">Copied %1$d objects.</item>
+	</plurals>
+	<plurals name="notice_clipboard_pasted">
+		<item quantity="one">Pasted %1$d object.</item>
+		<item quantity="other">Pasted %1$d objects.</item>
+	</plurals>
 	<string name="notice_clipboard_pasted_without_links">Pasted %1$d object(s).  %2$d link(s) to deleted objects could not be kept.  See the log.</string>
 	<string name="notice_clipboard_pasted_without_uncopied">Pasted %1$d object(s).  %2$d link(s) to objects that were not copied could not be kept.  See the log.</string>
 	<string name="notice_clipboard_pasted_too_large">Pasted %1$d object(s).  %2$d layer(s) are too large for an atlas page and were left unpacked.  See the log.</string>
 	<string name="notice_clipboard_pasted_notes">Pasted %1$d object(s) with %2$d note(s).  See the log.</string>
 	<!-- Copy and Paste of keys in the keyform sheet.  %1$d is the number of keys, %2$d the number left out.  A key pasted on two objects counts as two. -->
-	<string name="notice_clipboard_cut_keys">Cut %1$d key(s).</string>
-	<string name="notice_clipboard_copied_keys">Copied %1$d key(s).</string>
-	<string name="notice_clipboard_pasted_keys">Pasted %1$d key(s).</string>
+	<plurals name="notice_clipboard_cut_keys">
+		<item quantity="one">Cut %1$d key.</item>
+		<item quantity="other">Cut %1$d keys.</item>
+	</plurals>
+	<plurals name="notice_clipboard_copied_keys">
+		<item quantity="one">Copied %1$d key.</item>
+		<item quantity="other">Copied %1$d keys.</item>
+	</plurals>
+	<plurals name="notice_clipboard_pasted_keys">
+		<item quantity="one">Pasted %1$d key.</item>
+		<item quantity="other">Pasted %1$d keys.</item>
+	</plurals>
 	<string name="notice_clipboard_pasted_keys_in_range">Pasted %1$d key(s).  %2$d would be outside the parameter's range.</string>
 	<string name="notice_clipboard_pasted_keys_that_fit">Pasted %1$d key(s), but %2$d could not be pasted.  See the log.</string>
 	<!-- Copy and Paste of a mesh's vertices in Edit mode. -->
-	<string name="notice_clipboard_copied_vertices">Copied %1$d vertices.</string>
-	<string name="notice_clipboard_pasted_vertices">Pasted %1$d vertices.</string>
+	<plurals name="notice_clipboard_copied_vertices">
+		<item quantity="one">Copied %1$d vertex.</item>
+		<item quantity="other">Copied %1$d vertices.</item>
+	</plurals>
+	<plurals name="notice_clipboard_pasted_vertices">
+		<item quantity="one">Pasted %1$d vertex.</item>
+		<item quantity="other">Pasted %1$d vertices.</item>
+	</plurals>
 	<string name="notice_clipboard_pasted_vertices_outside_art">Pasted %1$d vertices.  %2$d are outside this drawable's art.</string>
 	<string name="notice_clipboard_pasted_vertices_glue_off_faces">Pasted %1$d vertices.  %2$d vertices with a glue are no longer on a face.  See the log.</string>
 	<string name="notice_clipboard_no_faces_to_paste_onto">Paste canceled because this mesh has no faces large enough to paste onto.</string>
@@ -1227,7 +1362,10 @@
 	<string name="notice_clipboard_baked_atlas">Paste canceled because the copied art is no longer in the atlas, and packing it again would lose art that is only on this puppet's atlas pages.</string>
 	<!-- Pasting into another puppet, which takes the art along. -->
 	<string name="notice_clipboard_page_art">Paste canceled because art cannot be copied from a puppet created from a MOC3.  Export that puppet as CMO3, import that CMO3, and copy from there.</string>
-	<string name="notice_clipboard_unreadable_art">Paste canceled because the art of %1$d copied object(s) cannot be read.  See the log.</string>
+	<plurals name="notice_clipboard_unreadable_art">
+		<item quantity="one">Paste canceled because the art of %1$d copied object cannot be read.  See the log.</item>
+		<item quantity="other">Paste canceled because the art of %1$d copied objects cannot be read.  See the log.</item>
+	</plurals>
 	<string name="notice_clipboard_unreadable_copy">Paste canceled because the copy from the other window is not ready or cannot be read.  See the log.</string>
 
 	<!-- Pie menu center titles (the pie's name, Blender-style). -->
@@ -1298,14 +1436,16 @@
 	<string name="properties_part_ref">Parent Part</string>
 	<string name="properties_parent_deformer">Parent Deformer</string>
 	<string name="properties_mask_count">Masks: %1$d</string>
-	<string name="properties_mesh">Mesh: %1$d verts, %2$d tris</string>
+	<string name="properties_mesh">Mesh: Verts %1$d / Tris %2$d</string>
 	<string name="properties_no_mesh">No mesh</string>
 	<string name="properties_warp_lattice">Lattice</string>
 	<string name="properties_warp_lattice_description">Parameters that control the lattice's shape.  The tint shows whether the pose is on a key, between keys, or has an unkeyed shape from Pose mode.  Hover here and insert a key to record the lattice's shape at this pose.</string>
 	<string name="properties_warp_lattice_keyed_on">Keyed on %1$s</string>
 	<string name="properties_warp_lattice_unkeyed">Not keyed</string>
 	<string name="properties_warp_lattice_separator">, </string>
-	<string name="status_multi_selected">%1$d selected</string>
+	<plurals name="status_multi_selected">
+		<item quantity="other">%1$d selected</item>
+	</plurals>
 
 	<!--
 	  Properties panel (the Blender-style tabbed property editor): the empty states, the tab labels (left
@@ -1327,7 +1467,10 @@
 	<string name="properties_section_deformer">Deformer</string>
 	<string name="properties_section_envelope">Envelope</string>
 	<string name="properties_section_blend_shapes">Blend Shapes</string>
-	<string name="properties_blend_shape_binding">%1$s: %2$d key(s)</string>
+	<plurals name="properties_blend_shape_binding">
+		<item quantity="one">%1$s: %2$d key</item>
+		<item quantity="other">%1$s: %2$d keys</item>
+	</plurals>
 	<string name="properties_section_vertex_groups">Vertex Groups</string>
 	<string name="properties_vertex_group_parent">Parent</string>
 	<string name="properties_vertex_group_add">Add Vertex Group…</string>
@@ -1868,15 +2011,15 @@
 	<string name="midi_encoding_absolute">Absolute</string>
 	<string name="midi_encoding_absolute_description">The knob sends where it stands, from 0 to 127.  Pick a relative mode for an endless encoder.</string>
 	<string name="midi_encoding_offset64">Relative (65 / 63)</string>
-	<string name="midi_encoding_offset64_description">Binary offset: one click right sends 65 and one click left sends 63.</string>
+	<string name="midi_encoding_offset64_description">Binary offset: One click right sends 65 and one click left sends 63.</string>
 	<string name="midi_encoding_twos_complement">Relative (1 / 127)</string>
-	<string name="midi_encoding_twos_complement_description">Two's complement: one click right sends 1 and one click left sends 127.</string>
+	<string name="midi_encoding_twos_complement_description">Two's complement: One click right sends 1 and one click left sends 127.</string>
 	<string name="midi_encoding_sign_bit_right">Relative (65 / 1)</string>
 	<!-- %1$s is the other sign-bit mode's name, "Relative (1 / 65)". -->
-	<string name="midi_encoding_sign_bit_right_description">Signed bit: one click right sends 65 and one click left sends 1.  If the parameter turns the wrong way, pick %1$s.</string>
+	<string name="midi_encoding_sign_bit_right_description">Signed bit: One click right sends 65 and one click left sends 1.  If the parameter turns the wrong way, pick %1$s.</string>
 	<string name="midi_encoding_sign_bit_left">Relative (1 / 65)</string>
 	<!-- %1$s is the other sign-bit mode's name, "Relative (65 / 1)". -->
-	<string name="midi_encoding_sign_bit_left_description">Signed bit: one click right sends 1 and one click left sends 65.  If the parameter turns the wrong way, pick %1$s.</string>
+	<string name="midi_encoding_sign_bit_left_description">Signed bit: One click right sends 1 and one click left sends 65.  If the parameter turns the wrong way, pick %1$s.</string>
 	<string name="settings_import_parameter_template">Parameter Template</string>
 	<string name="settings_import_parameter_template_description">The default parameter template that new puppets created from imported artwork will start with.</string>
 	<string name="settings_import_alignment">Align Added Artwork</string>
@@ -1989,7 +2132,7 @@
 	<string name="cmd_keyform_frame_all">Frame All Keys</string>
 	<string name="cmd_keyform_nudge_left">Nudge Key Left</string>
 	<string name="cmd_keyform_nudge_right">Nudge Key Right</string>
-	<string name="cmd_keyform_delete_keys">Delete Key(s)</string>
+	<string name="cmd_keyform_delete_keys">Delete Keys</string>
 	<string name="cmd_keyform_delete">Delete Key</string>
 	<string name="cmd_keyform_insert_pie">Insert Key by Type</string>
 	<string name="cmd_keyform_insert_lattice">Insert Lattice Key</string>
@@ -2000,5 +2143,8 @@
 	<string name="cmd_keyform_clear_pose_edits">Clear Pose Edits</string>
 	<string name="notice_keyform_no_target">Point at a keyable property to insert a key.</string>
 	<string name="notice_keyform_no_parameter">Select a parameter to key on.</string>
-	<string name="notice_parameter_delete_changed_rest">Parameter deleted.  %1$d object(s) now look different at the default pose.</string>
+	<plurals name="notice_parameter_delete_changed_rest">
+		<item quantity="one">Parameter deleted.  %1$d object now looks different at the default pose.</item>
+		<item quantity="other">Parameter deleted.  %1$d objects now look different at the default pose.</item>
+	</plurals>
 </resources>

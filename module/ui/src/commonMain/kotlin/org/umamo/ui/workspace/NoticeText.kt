@@ -1,6 +1,8 @@
 package org.umamo.ui.workspace
 
 import androidx.compose.runtime.Composable
+import org.jetbrains.compose.resources.PluralStringResource
+import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 import org.umamo.ui.resources.*
 
@@ -20,24 +22,24 @@ fun noticeText(messageKey: String, arguments: List<String> = emptyList()): Strin
 		"notice.mode.poseNeedsDeformer" -> stringResource(Res.string.notice_mode_pose_needs_deformer)
 		"notice.keyform.noTarget" -> stringResource(Res.string.notice_keyform_no_target)
 		"notice.pose.noBone" -> stringResource(Res.string.notice_pose_no_bone)
-		"notice.bone.angleParameterSkipped" -> stringResource(Res.string.notice_bone_angle_parameter_skipped, *countArguments(arguments, 1))
+		"notice.bone.angleParameterSkipped" -> countedText(Res.plurals.notice_bone_angle_parameter_skipped, arguments)
 		"notice.bone.noSideToFlip" -> stringResource(Res.string.notice_bone_no_side_to_flip)
 		"notice.bone.sidesAlreadyNamed" -> stringResource(Res.string.notice_bone_sides_already_named)
 		"notice.keyform.noParameter" -> stringResource(Res.string.notice_keyform_no_parameter)
-		"notice.parameter.deleteChangedRest" -> stringResource(Res.string.notice_parameter_delete_changed_rest, *countArguments(arguments, 1))
+		"notice.parameter.deleteChangedRest" -> countedText(Res.plurals.notice_parameter_delete_changed_rest, arguments)
 		"notice.merge.needsVertices" -> stringResource(Res.string.notice_merge_needs_vertices)
 		"notice.toShape.nothing" -> stringResource(Res.string.notice_to_shape_nothing)
-		"notice.defaultForm.set" -> stringResource(Res.string.notice_default_form_set, *countArguments(arguments, 1))
+		"notice.defaultForm.set" -> countedText(Res.plurals.notice_default_form_set, arguments)
 		"notice.defaultForm.alreadySet" -> stringResource(Res.string.notice_default_form_already_set)
 		"notice.defaultForm.nothingToSet" -> stringResource(Res.string.notice_default_form_nothing_to_set)
 		"notice.defaultForm.nothingSelected" -> stringResource(Res.string.notice_default_form_nothing_selected)
 		"notice.defaultForm.alreadyReset" -> stringResource(Res.string.notice_default_form_already_reset)
 		"notice.defaultForm.alreadyUvShape" -> stringResource(Res.string.notice_default_form_already_uv_shape)
-		"notice.defaultForm.noUvShape" -> stringResource(Res.string.notice_default_form_no_uv_shape, *countArguments(arguments, 1))
+		"notice.defaultForm.noUvShape" -> countedText(Res.plurals.notice_default_form_no_uv_shape, arguments)
 		"notice.connect.needsTwoVertices" -> stringResource(Res.string.notice_connect_needs_two_vertices)
 		"notice.connect.refused" -> stringResource(Res.string.notice_connect_refused)
 		"notice.rip.nothing" -> stringResource(Res.string.notice_rip_nothing)
-		"notice.mesh.generated" -> stringResource(Res.string.notice_mesh_generated, *countArguments(arguments, 1))
+		"notice.mesh.generated" -> countedText(Res.plurals.notice_mesh_generated, arguments)
 		"notice.mesh.generatedWithSkips" -> stringResource(Res.string.notice_mesh_generated_with_skips, *countArguments(arguments, 2))
 		"notice.mesh.generatedCoarser" -> stringResource(Res.string.notice_mesh_generated_coarser, *countArguments(arguments, 2))
 		"notice.mesh.generatedRefit" -> stringResource(Res.string.notice_mesh_generated_refit, *countArguments(arguments, 2))
@@ -68,23 +70,23 @@ fun noticeText(messageKey: String, arguments: List<String> = emptyList()): Strin
 		"notice.edit.skinWeightsDiffer" -> stringResource(Res.string.notice_edit_skin_weights_differ)
 		"notice.weights.groupNotDrawn" -> stringResource(Res.string.notice_weights_group_not_drawn, arguments.firstOrNull().orEmpty())
 		"notice.weights.groupOutOfReach" -> stringResource(Res.string.notice_weights_group_out_of_reach, arguments.firstOrNull().orEmpty())
-		"notice.bind.noMesh" -> stringResource(Res.string.notice_bind_no_mesh, *countArguments(arguments, 1))
-		"notice.bind.notDrawn" -> stringResource(Res.string.notice_bind_not_drawn, *countArguments(arguments, 1))
-		"notice.bind.bonesLeftOut" -> stringResource(Res.string.notice_bind_bones_left_out, *countArguments(arguments, 1))
-		"notice.bind.warpsWithNoBone" -> stringResource(Res.string.notice_bind_warps_with_no_bone, *countArguments(arguments, 1))
-		"notice.bind.blendShapes" -> stringResource(Res.string.notice_bind_blend_shapes, *countArguments(arguments, 1))
+		"notice.bind.noMesh" -> countedText(Res.plurals.notice_bind_no_mesh, arguments)
+		"notice.bind.notDrawn" -> countedText(Res.plurals.notice_bind_not_drawn, arguments)
+		"notice.bind.bonesLeftOut" -> countedText(Res.plurals.notice_bind_bones_left_out, arguments)
+		"notice.bind.warpsWithNoBone" -> countedText(Res.plurals.notice_bind_warps_with_no_bone, arguments)
+		"notice.bind.blendShapes" -> countedText(Res.plurals.notice_bind_blend_shapes, arguments)
 		"notice.bind.notes" -> stringResource(Res.string.notice_bind_notes)
-		"notice.edit.boneChildrenMoved" -> stringResource(Res.string.notice_edit_bone_children_moved, *countArguments(arguments, 1))
+		"notice.edit.boneChildrenMoved" -> countedText(Res.plurals.notice_edit_bone_children_moved, arguments)
 		"notice.edit.warpHasNoLattice" -> stringResource(Res.string.notice_edit_warp_has_no_lattice)
 		"notice.edit.warpHiddenAtRest" -> stringResource(Res.string.notice_edit_warp_hidden_at_rest)
-		"notice.edit.latticeChildrenMoved" -> stringResource(Res.string.notice_edit_lattice_children_moved, *countArguments(arguments, 1))
+		"notice.edit.latticeChildrenMoved" -> countedText(Res.plurals.notice_edit_lattice_children_moved, arguments)
 		"notice.lattice.resampled" -> stringResource(Res.string.notice_lattice_resampled)
 		"notice.lattice.resampledChildrenMoved" -> stringResource(Res.string.notice_lattice_resampled_children_moved, *countArguments(arguments, 1))
 		"notice.display.partialSourceArtwork" -> stringResource(Res.string.notice_display_partial_source_artwork)
 		"notice.display.sourceArtworkUnavailable" -> stringResource(Res.string.notice_display_source_artwork_unavailable)
 		"notice.atlas.repacked" -> stringResource(Res.string.notice_atlas_repacked)
 		"notice.import.artworkNotes" -> stringResource(Res.string.notice_import_artwork_notes)
-		"notice.import.skinningKept" -> stringResource(Res.string.notice_import_skinning_kept, *countArguments(arguments, 1))
+		"notice.import.skinningKept" -> countedText(Res.plurals.notice_import_skinning_kept, arguments)
 		"notice.import.artworkAdded" -> stringResource(Res.string.notice_import_artwork_added)
 		"notice.document.saving" -> stringResource(Res.string.notice_document_saving)
 		"notice.document.saved" -> stringResource(Res.string.notice_document_saved, arguments.firstOrNull().orEmpty())
@@ -105,8 +107,8 @@ fun noticeText(messageKey: String, arguments: List<String> = emptyList()): Strin
 		"notice.reload.done" -> stringResource(Res.string.notice_reload_done, *countArguments(arguments, 3))
 		"notice.reload.notes" -> stringResource(Res.string.notice_reload_notes, *countArguments(arguments, 4))
 		"notice.reload.outgrown" -> stringResource(Res.string.notice_reload_outgrown, *countArguments(arguments, 4))
-		"notice.watch.changed" -> stringResource(Res.string.notice_watch_changed, *countArguments(arguments, 1))
-		"notice.watch.staleAtOpen" -> stringResource(Res.string.notice_watch_stale_at_open, *countArguments(arguments, 1))
+		"notice.watch.changed" -> countedText(Res.plurals.notice_watch_changed, arguments)
+		"notice.watch.staleAtOpen" -> countedText(Res.plurals.notice_watch_stale_at_open, arguments)
 		"notice.watch.missing" -> stringResource(Res.string.notice_watch_missing, arguments.firstOrNull().orEmpty())
 		"notice.reload.noChanges" -> stringResource(Res.string.notice_reload_no_changes)
 		"notice.reload.noFiles" -> stringResource(Res.string.notice_reload_no_files)
@@ -114,12 +116,12 @@ fun noticeText(messageKey: String, arguments: List<String> = emptyList()): Strin
 		"notice.relink.bindingOnly" -> stringResource(Res.string.notice_relink_binding_only)
 		"notice.relink.pulledFromDocument" -> stringResource(Res.string.notice_relink_pulled_from_document)
 		"notice.relink.outgrown" -> stringResource(Res.string.notice_relink_outgrown)
-		"notice.match.done" -> stringResource(Res.string.notice_match_done, *countArguments(arguments, 2))
+		"notice.match.done" -> countedText(Res.plurals.notice_match_done, arguments, 2)
 		"notice.match.outgrown" -> stringResource(Res.string.notice_match_outgrown, *countArguments(arguments, 2))
 		"notice.match.noFiles" -> stringResource(Res.string.notice_match_no_files)
 		"notice.match.nothing" -> stringResource(Res.string.notice_match_nothing)
 		"notice.match.noCandidates" -> stringResource(Res.string.notice_match_no_candidates)
-		"notice.replace.done" -> stringResource(Res.string.notice_replace_done, *countArguments(arguments, 3))
+		"notice.replace.done" -> countedText(Res.plurals.notice_replace_done, arguments, 3)
 		"notice.replace.outgrown" -> stringResource(Res.string.notice_replace_outgrown, *countArguments(arguments, 3))
 		"notice.atlas.repackSuperseded" -> stringResource(Res.string.notice_atlas_repack_superseded)
 		"notice.atlas.repackUnchanged" -> stringResource(Res.string.notice_atlas_repack_unchanged)
@@ -132,22 +134,22 @@ fun noticeText(messageKey: String, arguments: List<String> = emptyList()): Strin
 		"notice.depthSurface.cylinder" -> stringResource(Res.string.notice_depth_surface_cylinder)
 		"notice.depthSurface.sphere" -> stringResource(Res.string.notice_depth_surface_sphere)
 		"notice.reparent.placeNotKept" -> stringResource(Res.string.notice_reparent_place_not_kept, arguments.firstOrNull().orEmpty())
-		"notice.reparent.placesNotKept" -> stringResource(Res.string.notice_reparent_places_not_kept, *countArguments(arguments, 1))
-		"notice.parent.heldBack" -> stringResource(Res.string.notice_parent_held_back, *countArguments(arguments, 1))
-		"notice.clipboard.cut" -> stringResource(Res.string.notice_clipboard_cut, *countArguments(arguments, 1))
-		"notice.clipboard.copied" -> stringResource(Res.string.notice_clipboard_copied, *countArguments(arguments, 1))
-		"notice.clipboard.pasted" -> stringResource(Res.string.notice_clipboard_pasted, *countArguments(arguments, 1))
+		"notice.reparent.placesNotKept" -> countedText(Res.plurals.notice_reparent_places_not_kept, arguments)
+		"notice.parent.heldBack" -> countedText(Res.plurals.notice_parent_held_back, arguments)
+		"notice.clipboard.cut" -> countedText(Res.plurals.notice_clipboard_cut, arguments)
+		"notice.clipboard.copied" -> countedText(Res.plurals.notice_clipboard_copied, arguments)
+		"notice.clipboard.pasted" -> countedText(Res.plurals.notice_clipboard_pasted, arguments)
 		"notice.clipboard.pastedWithoutLinks" -> stringResource(Res.string.notice_clipboard_pasted_without_links, *countArguments(arguments, 2))
 		"notice.clipboard.pastedWithoutUncopied" -> stringResource(Res.string.notice_clipboard_pasted_without_uncopied, *countArguments(arguments, 2))
 		"notice.clipboard.pastedTooLarge" -> stringResource(Res.string.notice_clipboard_pasted_too_large, *countArguments(arguments, 2))
 		"notice.clipboard.pastedNotes" -> stringResource(Res.string.notice_clipboard_pasted_notes, *countArguments(arguments, 2))
-		"notice.clipboard.cutKeys" -> stringResource(Res.string.notice_clipboard_cut_keys, *countArguments(arguments, 1))
-		"notice.clipboard.copiedKeys" -> stringResource(Res.string.notice_clipboard_copied_keys, *countArguments(arguments, 1))
-		"notice.clipboard.pastedKeys" -> stringResource(Res.string.notice_clipboard_pasted_keys, *countArguments(arguments, 1))
+		"notice.clipboard.cutKeys" -> countedText(Res.plurals.notice_clipboard_cut_keys, arguments)
+		"notice.clipboard.copiedKeys" -> countedText(Res.plurals.notice_clipboard_copied_keys, arguments)
+		"notice.clipboard.pastedKeys" -> countedText(Res.plurals.notice_clipboard_pasted_keys, arguments)
 		"notice.clipboard.pastedKeysInRange" -> stringResource(Res.string.notice_clipboard_pasted_keys_in_range, *countArguments(arguments, 2))
 		"notice.clipboard.pastedKeysThatFit" -> stringResource(Res.string.notice_clipboard_pasted_keys_that_fit, *countArguments(arguments, 2))
-		"notice.clipboard.copiedVertices" -> stringResource(Res.string.notice_clipboard_copied_vertices, *countArguments(arguments, 1))
-		"notice.clipboard.pastedVertices" -> stringResource(Res.string.notice_clipboard_pasted_vertices, *countArguments(arguments, 1))
+		"notice.clipboard.copiedVertices" -> countedText(Res.plurals.notice_clipboard_copied_vertices, arguments)
+		"notice.clipboard.pastedVertices" -> countedText(Res.plurals.notice_clipboard_pasted_vertices, arguments)
 		"notice.clipboard.pastedVerticesOutsideArt" -> stringResource(Res.string.notice_clipboard_pasted_vertices_outside_art, *countArguments(arguments, 2))
 		"notice.clipboard.pastedVerticesGlueOffFaces" -> stringResource(Res.string.notice_clipboard_pasted_vertices_glue_off_faces, *countArguments(arguments, 2))
 		"notice.clipboard.noFacesToPasteOnto" -> stringResource(Res.string.notice_clipboard_no_faces_to_paste_onto)
@@ -157,17 +159,32 @@ fun noticeText(messageKey: String, arguments: List<String> = emptyList()): Strin
 		"notice.clipboard.superseded" -> stringResource(Res.string.notice_clipboard_superseded)
 		"notice.clipboard.bakedAtlas" -> stringResource(Res.string.notice_clipboard_baked_atlas)
 		"notice.clipboard.pageArt" -> stringResource(Res.string.notice_clipboard_page_art)
-		"notice.clipboard.unreadableArt" -> stringResource(Res.string.notice_clipboard_unreadable_art, *countArguments(arguments, 1))
-		"notice.relation.copySkipped" -> stringResource(Res.string.notice_relation_copy_skipped, *countArguments(arguments, 1))
+		"notice.clipboard.unreadableArt" -> countedText(Res.plurals.notice_clipboard_unreadable_art, arguments)
+		"notice.relation.copySkipped" -> countedText(Res.plurals.notice_relation_copy_skipped, arguments)
 		else -> stringResource(Res.string.notice_unknown)
 	}
+
+/**
+ * A message about a number of things, in the form the UI language uses for its first count.
+ *
+ * @param PluralStringResource resource         The message.
+ * @param List<String>         arguments        The notice's arguments.
+ * @param Int                  placeholderCount How many counts the message shows.
+ * @return String The localized message.
+ */
+@Composable
+private fun countedText(resource: PluralStringResource, arguments: List<String>, placeholderCount: Int = 1): String {
+	val counts = countArguments(arguments, placeholderCount)
+
+	return pluralStringResource(resource, counts.first(), *counts)
+}
 
 /**
  * Returns the first [count] arguments as integers, defaulting missing or non-numeric entries to zero.
  *
  * @param List<String> arguments The notice's arguments.
  * @param Int          count     The number of count placeholders to fill.
- * @return Array<Any> The values to substitute.
+ * @return Array<Int> The values to substitute.
  */
-private fun countArguments(arguments: List<String>, count: Int): Array<Any> =
+private fun countArguments(arguments: List<String>, count: Int): Array<Int> =
 	Array(count) { index -> arguments.getOrNull(index)?.toIntOrNull() ?: 0 }

@@ -21,6 +21,7 @@ import androidx.compose.ui.test.pressKey
 import androidx.compose.ui.test.v2.runComposeUiTest
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
+import org.jetbrains.compose.resources.getPluralString
 import org.umamo.edit.EditorMode
 import org.umamo.edit.EditorSession
 import org.umamo.edit.Selection
@@ -42,6 +43,8 @@ import org.umamo.runtime.model.PuppetModel
 import org.umamo.runtime.model.WarpForm
 import org.umamo.runtime.model.WarpLatticeForm
 import org.umamo.ui.LocalSettings
+import org.umamo.ui.resources.Res
+import org.umamo.ui.resources.properties_blend_shape_binding
 import org.umamo.ui.sidebar.ProvideSidebarLocals
 import org.umamo.ui.sidebar.builtInSidebarRegistry
 import org.umamo.ui.theme.UmamoTheme
@@ -228,14 +231,14 @@ class WarpDataRowsTest {
 		runComposeUiTest {
 			mountData(showing(WARP_W))
 			onNodeWithText("Blend Shapes").assertExists()
-			onNodeWithText("Smile: 2 key(s)").assertExists()
+			onNodeWithText(getPluralString(Res.plurals.properties_blend_shape_binding, 2, "Smile", 2)).assertExists()
 		}
 
 	@Test
 	fun aDrawablesBlendShapesListToo() =
 		runComposeUiTest {
 			mountData(showing(DRAWABLE_D))
-			onNodeWithText("Smile: 3 key(s)").assertExists()
+			onNodeWithText(getPluralString(Res.plurals.properties_blend_shape_binding, 3, "Smile", 3)).assertExists()
 		}
 
 	@Test

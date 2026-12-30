@@ -1,7 +1,9 @@
 package org.umamo.ui.workspace.export
 
 import androidx.compose.runtime.Composable
+import org.jetbrains.compose.resources.PluralStringResource
 import org.jetbrains.compose.resources.StringResource
+import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 import org.umamo.interop.ChannelDemotionCause
 import org.umamo.interop.ExportEntityCategory
@@ -26,14 +28,42 @@ private const val SUBJECTS_SHOWN: Int = 8
 /**
  * A localizable sentence resource paired with its format arguments, bound in the same `when` arm so
  * parameterized reasons cannot mismatch their placeholders.
- *
- * @property StringResource resource  The sentence template.
- * @property List           arguments Its format arguments, in placeholder order.
  */
-class ExportNoticePhrase(
-	val resource: StringResource,
-	val arguments: List<ExportNoticeArgument> = emptyList(),
-)
+sealed interface ExportNoticePhrase {
+	/** The sentence template's catalog key. */
+	val key: String
+
+	/** The template's format arguments, in placeholder order. */
+	val arguments: List<ExportNoticeArgument>
+
+	/**
+	 * A sentence that reads the same however many objects it is about.
+	 *
+	 * @property StringResource resource  The sentence template.
+	 * @property List           arguments Its format arguments, in placeholder order.
+	 */
+	class Sentence(
+		val resource: StringResource,
+		override val arguments: List<ExportNoticeArgument> = emptyList(),
+	) : ExportNoticePhrase {
+		override val key: String get() = resource.key
+	}
+
+	/**
+	 * A sentence worded for how many objects it is about.
+	 *
+	 * @property PluralStringResource resource  The sentence template.
+	 * @property Int                  count     How many objects, which picks the form.
+	 * @property List                 arguments Its format arguments, in placeholder order.
+	 */
+	class Counted(
+		val resource: PluralStringResource,
+		val count: Int,
+		override val arguments: List<ExportNoticeArgument>,
+	) : ExportNoticePhrase {
+		override val key: String get() = resource.key
+	}
+}
 
 /** One format argument of an [ExportNoticePhrase]. */
 sealed interface ExportNoticeArgument {
@@ -80,39 +110,39 @@ fun exportNoticeReasonPhrase(reason: ExportNoticeReason): ExportNoticePhrase =
 	when (reason) {
 		// Shared by both export paths.
 		ExportNoticeReason.DrawableHasNoMesh -> {
-			ExportNoticePhrase(Res.string.export_reason_drawable_has_no_mesh)
+			ExportNoticePhrase.Sentence(Res.string.export_reason_drawable_has_no_mesh)
 		}
 
 		is ExportNoticeReason.LatticeDepthFlattened -> {
-			ExportNoticePhrase(Res.string.export_reason_lattice_depth_flattened, listOf(ExportNoticeArgument.Literal(reason.warpNames.joinToString())))
+			namesPhrase(Res.plurals.export_reason_lattice_depth_flattened, reason.warpNames)
 		}
 
 		is ExportNoticeReason.BoneEnvelopesDropped -> {
-			ExportNoticePhrase(Res.string.export_reason_bone_envelopes_dropped, listOf(ExportNoticeArgument.Literal(reason.boneNames.joinToString())))
+			ExportNoticePhrase.Sentence(Res.string.export_reason_bone_envelopes_dropped, listOf(ExportNoticeArgument.Literal(reason.boneNames.joinToString())))
 		}
 
 		is ExportNoticeReason.LooseEdgesDropped -> {
-			ExportNoticePhrase(Res.string.export_reason_loose_edges_dropped, listOf(ExportNoticeArgument.Literal(reason.drawableNames.joinToString())))
+			ExportNoticePhrase.Sentence(Res.string.export_reason_loose_edges_dropped, listOf(ExportNoticeArgument.Literal(reason.drawableNames.joinToString())))
 		}
 
 		is ExportNoticeReason.SkinEdgesDropped -> {
-			ExportNoticePhrase(Res.string.export_reason_skin_edges_dropped, listOf(ExportNoticeArgument.Literal(reason.drawableNames.joinToString())))
+			ExportNoticePhrase.Sentence(Res.string.export_reason_skin_edges_dropped, listOf(ExportNoticeArgument.Literal(reason.drawableNames.joinToString())))
 		}
 
 		is ExportNoticeReason.SkinWeightsReduced -> {
-			ExportNoticePhrase(Res.string.export_reason_skin_weights_reduced, listOf(ExportNoticeArgument.Literal(reason.drawableNames.joinToString())))
+			namesPhrase(Res.plurals.export_reason_skin_weights_reduced, reason.drawableNames)
 		}
 
 		is ExportNoticeReason.SkinGlueWeakened -> {
-			ExportNoticePhrase(Res.string.export_reason_skin_glue_weakened, listOf(ExportNoticeArgument.Literal(reason.drawableNames.joinToString())))
+			namesPhrase(Res.plurals.export_reason_skin_glue_weakened, reason.drawableNames)
 		}
 
 		is ExportNoticeReason.SkinReopensInPieces -> {
-			ExportNoticePhrase(Res.string.export_reason_skin_reopens_in_pieces, listOf(ExportNoticeArgument.Literal(reason.drawableNames.joinToString())))
+			namesPhrase(Res.plurals.export_reason_skin_reopens_in_pieces, reason.drawableNames)
 		}
 
 		is ExportNoticeReason.DeformPathsDropped -> {
-			ExportNoticePhrase(Res.string.export_reason_deform_paths_dropped, listOf(ExportNoticeArgument.Literal(reason.drawableNames.joinToString())))
+			namesPhrase(Res.plurals.export_reason_deform_paths_dropped, reason.drawableNames)
 		}
 
 		// MOC3 lowering.
@@ -123,30 +153,30 @@ fun exportNoticeReasonPhrase(reason: ExportNoticeReason): ExportNoticePhrase =
 					ChannelDemotionCause.GeometryCannotRefineOntoChannelKeys -> Res.string.export_reason_channel_demoted_by_geometry
 				}
 
-			ExportNoticePhrase(sentence, listOf(ExportNoticeArgument.Nested(channelPhrase(reason.channel))))
+			ExportNoticePhrase.Sentence(sentence, listOf(ExportNoticeArgument.Nested(channelPhrase(reason.channel))))
 		}
 
 		is ExportNoticeReason.KeyformsDemotedToStatic -> {
-			ExportNoticePhrase(
+			ExportNoticePhrase.Sentence(
 				Res.string.export_reason_keyforms_demoted_to_static,
 				listOf(ExportNoticeArgument.Nested(keyformBundleRejectionPhrase(reason.rejection))),
 			)
 		}
 
 		ExportNoticeReason.SketchPartIsNotRuntimeContent -> {
-			ExportNoticePhrase(Res.string.export_reason_guide_part_not_runtime_content)
+			ExportNoticePhrase.Sentence(Res.string.export_reason_guide_part_not_runtime_content)
 		}
 
 		ExportNoticeReason.HiddenPartOmittedByExportOption -> {
-			ExportNoticePhrase(Res.string.export_reason_hidden_part_omitted_by_option)
+			ExportNoticePhrase.Sentence(Res.string.export_reason_hidden_part_omitted_by_option)
 		}
 
 		ExportNoticeReason.HiddenDrawableOmittedByExportOption -> {
-			ExportNoticePhrase(Res.string.export_reason_hidden_drawable_omitted_by_option)
+			ExportNoticePhrase.Sentence(Res.string.export_reason_hidden_drawable_omitted_by_option)
 		}
 
 		is ExportNoticeReason.VertexCountExceedsIndexWidth -> {
-			ExportNoticePhrase(
+			ExportNoticePhrase.Sentence(
 				Res.string.export_reason_vertex_count_exceeds_index_width,
 				listOf(
 					ExportNoticeArgument.Literal(reason.vertexCount),
@@ -156,34 +186,31 @@ fun exportNoticeReasonPhrase(reason: ExportNoticeReason): ExportNoticePhrase =
 		}
 
 		ExportNoticeReason.NoAtlasPageBound -> {
-			ExportNoticePhrase(Res.string.export_reason_no_atlas_page_bound)
+			ExportNoticePhrase.Sentence(Res.string.export_reason_no_atlas_page_bound)
 		}
 
 		is ExportNoticeReason.ClippingMaskNotInExport -> {
-			ExportNoticePhrase(
-				Res.string.export_reason_clipping_mask_not_in_export,
-				listOf(ExportNoticeArgument.Literal(reason.maskDrawableIds.joinToString())),
-			)
+			namesPhrase(Res.plurals.export_reason_clipping_mask_not_in_export, reason.maskDrawableIds)
 		}
 
 		ExportNoticeReason.OffscreenMaskNotInExport -> {
-			ExportNoticePhrase(Res.string.export_reason_offscreen_mask_not_in_export)
+			ExportNoticePhrase.Sentence(Res.string.export_reason_offscreen_mask_not_in_export)
 		}
 
 		ExportNoticeReason.WarpDeformerHasNoLattice -> {
-			ExportNoticePhrase(Res.string.export_reason_warp_has_no_lattice)
+			ExportNoticePhrase.Sentence(Res.string.export_reason_warp_has_no_lattice)
 		}
 
 		ExportNoticeReason.RotationDeformerHasNoPivot -> {
-			ExportNoticePhrase(Res.string.export_reason_rotation_has_no_pivot)
+			ExportNoticePhrase.Sentence(Res.string.export_reason_rotation_has_no_pivot)
 		}
 
 		ExportNoticeReason.GlueNamesAnUnknownDrawable -> {
-			ExportNoticePhrase(Res.string.export_reason_glue_names_unknown_drawable)
+			ExportNoticePhrase.Sentence(Res.string.export_reason_glue_names_unknown_drawable)
 		}
 
 		is ExportNoticeReason.IdTruncated -> {
-			ExportNoticePhrase(
+			ExportNoticePhrase.Sentence(
 				Res.string.export_reason_id_truncated,
 				listOf(
 					ExportNoticeArgument.Literal(reason.recordByteWidth),
@@ -193,7 +220,7 @@ fun exportNoticeReasonPhrase(reason: ExportNoticeReason): ExportNoticePhrase =
 		}
 
 		is ExportNoticeReason.IdTruncatedAndDisambiguated -> {
-			ExportNoticePhrase(
+			ExportNoticePhrase.Sentence(
 				Res.string.export_reason_id_truncated_disambiguated,
 				listOf(
 					ExportNoticeArgument.Literal(reason.recordByteWidth),
@@ -204,77 +231,77 @@ fun exportNoticeReasonPhrase(reason: ExportNoticeReason): ExportNoticePhrase =
 
 		// CMO3 reconcile.
 		ExportNoticeReason.NoMatchingSourceToReconcile -> {
-			ExportNoticePhrase(Res.string.export_reason_no_matching_source)
+			ExportNoticePhrase.Sentence(Res.string.export_reason_no_matching_source)
 		}
 
 		ExportNoticeReason.ParameterKindChangeNotLowered -> {
-			ExportNoticePhrase(Res.string.export_reason_parameter_kind_change)
+			ExportNoticePhrase.Sentence(Res.string.export_reason_parameter_kind_change)
 		}
 
 		ExportNoticeReason.DeformerKindChangeNotLowered -> {
-			ExportNoticePhrase(Res.string.export_reason_deformer_kind_change)
+			ExportNoticePhrase.Sentence(Res.string.export_reason_deformer_kind_change)
 		}
 
 		ExportNoticeReason.DeformerEditNeedsWarpSource -> {
-			ExportNoticePhrase(Res.string.export_reason_deformer_needs_warp_source)
+			ExportNoticePhrase.Sentence(Res.string.export_reason_deformer_needs_warp_source)
 		}
 
 		ExportNoticeReason.DeformerEditNeedsRotationSource -> {
-			ExportNoticePhrase(Res.string.export_reason_deformer_needs_rotation_source)
+			ExportNoticePhrase.Sentence(Res.string.export_reason_deformer_needs_rotation_source)
 		}
 
 		ExportNoticeReason.TextureSourceRebindingIsEditorOnly -> {
-			ExportNoticePhrase(Res.string.export_reason_texture_rebinding_editor_only)
+			ExportNoticePhrase.Sentence(Res.string.export_reason_texture_rebinding_editor_only)
 		}
 
 		ExportNoticeReason.BaseGeometryVertexCountMismatch -> {
-			ExportNoticePhrase(Res.string.export_reason_base_geometry_vertex_mismatch)
+			ExportNoticePhrase.Sentence(Res.string.export_reason_base_geometry_vertex_mismatch)
 		}
 
 		ExportNoticeReason.NoUvsToReconcile -> {
-			ExportNoticePhrase(Res.string.export_reason_no_uvs_to_reconcile)
+			ExportNoticePhrase.Sentence(Res.string.export_reason_no_uvs_to_reconcile)
 		}
 
 		ExportNoticeReason.DeformerHasNoPartToMoveTo -> {
-			ExportNoticePhrase(Res.string.export_reason_deformer_no_part_to_move_to)
+			ExportNoticePhrase.Sentence(Res.string.export_reason_deformer_no_part_to_move_to)
 		}
 
 		ExportNoticeReason.StaticDrawOrderShadowedByKeyforms -> {
-			ExportNoticePhrase(Res.string.export_reason_static_draw_order_shadowed)
+			ExportNoticePhrase.Sentence(Res.string.export_reason_static_draw_order_shadowed)
 		}
 
 		ExportNoticeReason.CompositeStaticsShadowedByKeyforms -> {
-			ExportNoticePhrase(Res.string.export_reason_composite_statics_shadowed)
+			ExportNoticePhrase.Sentence(Res.string.export_reason_composite_statics_shadowed)
 		}
 
 		ExportNoticeReason.PartMasksFlattenToDrawables -> {
-			ExportNoticePhrase(Res.string.export_reason_part_masks_flatten)
+			ExportNoticePhrase.Sentence(Res.string.export_reason_part_masks_flatten)
 		}
 
 		// CMO3 structural creation.
 		ExportNoticeReason.NoSourceSetToCreateInto -> {
-			ExportNoticePhrase(Res.string.export_reason_no_source_set_to_create_into)
+			ExportNoticePhrase.Sentence(Res.string.export_reason_no_source_set_to_create_into)
 		}
 
 		ExportNoticeReason.CreatedEntityHasNoSourceYet -> {
-			ExportNoticePhrase(Res.string.export_reason_created_entity_has_no_source)
+			ExportNoticePhrase.Sentence(Res.string.export_reason_created_entity_has_no_source)
 		}
 
 		ExportNoticeReason.CreatedGroupIsNotInTheEditedTree -> {
-			ExportNoticePhrase(Res.string.export_reason_created_group_not_in_tree)
+			ExportNoticePhrase.Sentence(Res.string.export_reason_created_group_not_in_tree)
 		}
 
 		ExportNoticeReason.CreatedDrawableHasNoTextureSource -> {
-			ExportNoticePhrase(Res.string.export_reason_created_drawable_no_texture_source)
+			ExportNoticePhrase.Sentence(Res.string.export_reason_created_drawable_no_texture_source)
 		}
 
 		ExportNoticeReason.GluedDrawableHasNoSource -> {
-			ExportNoticePhrase(Res.string.export_reason_glued_drawable_has_no_source)
+			ExportNoticePhrase.Sentence(Res.string.export_reason_glued_drawable_has_no_source)
 		}
 
 		// CMO3 mesh topology and glue re-binding.
 		is ExportNoticeReason.VertexCountExceedsEdgeTable -> {
-			ExportNoticePhrase(
+			ExportNoticePhrase.Sentence(
 				Res.string.export_reason_vertex_count_exceeds_edge_table,
 				listOf(
 					ExportNoticeArgument.Literal(reason.vertexCount),
@@ -284,87 +311,87 @@ fun exportNoticeReasonPhrase(reason: ExportNoticeReason): ExportNoticePhrase =
 		}
 
 		ExportNoticeReason.GluedMeshHasNoUidTable -> {
-			ExportNoticePhrase(Res.string.export_reason_glued_mesh_no_uid_table)
+			ExportNoticePhrase.Sentence(Res.string.export_reason_glued_mesh_no_uid_table)
 		}
 
 		ExportNoticeReason.GluePairIndexesPastUidTable -> {
-			ExportNoticePhrase(Res.string.export_reason_glue_pair_past_uid_table)
+			ExportNoticePhrase.Sentence(Res.string.export_reason_glue_pair_past_uid_table)
 		}
 
 		// CMO3 keyforms.
 		is ExportNoticeReason.KeyformCannotBundle -> {
-			ExportNoticePhrase(
+			ExportNoticePhrase.Sentence(
 				Res.string.export_reason_keyform_cannot_bundle,
 				listOf(ExportNoticeArgument.Nested(keyformBundleRejectionPhrase(reason.rejection))),
 			)
 		}
 
 		is ExportNoticeReason.AxisParameterHasNoSource -> {
-			ExportNoticePhrase(
+			ExportNoticePhrase.Sentence(
 				Res.string.export_reason_axis_parameter_no_source,
 				listOf(ExportNoticeArgument.Literal(reason.parameterId)),
 			)
 		}
 
 		is ExportNoticeReason.BlendShapeParameterHasNoSource -> {
-			ExportNoticePhrase(
+			ExportNoticePhrase.Sentence(
 				Res.string.export_reason_blend_shape_parameter_no_source,
 				listOf(ExportNoticeArgument.Literal(reason.parameterId)),
 			)
 		}
 
 		is ExportNoticeReason.PhysicsNamesDeletedParameter -> {
-			ExportNoticePhrase(
+			ExportNoticePhrase.Sentence(
 				Res.string.export_reason_physics_names_deleted_parameter,
 				listOf(ExportNoticeArgument.Literal(reason.settingNames.joinToString(", "))),
 			)
 		}
 
 		is ExportNoticeReason.SidecarNamesUnwrittenParameters -> {
-			ExportNoticePhrase(
+			ExportNoticePhrase.Sentence(
 				Res.string.export_reason_sidecar_names_unwritten_parameters,
 				listOf(ExportNoticeArgument.Literal(reason.fileName), ExportNoticeArgument.Literal(reason.parameterIds.joinToString(", "))),
 			)
 		}
 
 		is ExportNoticeReason.SidecarNamesUnwrittenParts -> {
-			ExportNoticePhrase(
+			ExportNoticePhrase.Sentence(
 				Res.string.export_reason_sidecar_names_unwritten_parts,
 				listOf(ExportNoticeArgument.Literal(reason.fileName), ExportNoticeArgument.Literal(reason.partIds.joinToString(", "))),
 			)
 		}
 
 		ExportNoticeReason.KeyformsWithoutBaseMesh -> {
-			ExportNoticePhrase(Res.string.export_reason_keyforms_without_base_mesh)
+			ExportNoticePhrase.Sentence(Res.string.export_reason_keyforms_without_base_mesh)
 		}
 
 		ExportNoticeReason.FractionalDrawOrderNotStorable -> {
-			ExportNoticePhrase(Res.string.export_reason_fractional_draw_order)
+			ExportNoticePhrase.Sentence(Res.string.export_reason_fractional_draw_order)
 		}
 
 		ExportNoticeReason.StaticGlueIntensityWithoutKeyforms -> {
-			ExportNoticePhrase(Res.string.export_reason_static_glue_intensity_without_keyforms)
+			ExportNoticePhrase.Sentence(Res.string.export_reason_static_glue_intensity_without_keyforms)
 		}
 
 		// CMO3 document fields.
 		ExportNoticeReason.NoAuthoredWorldOrigin -> {
-			ExportNoticePhrase(Res.string.export_reason_no_authored_world_origin)
+			ExportNoticePhrase.Sentence(Res.string.export_reason_no_authored_world_origin)
 		}
 
 		ExportNoticeReason.NoRootParameterGroup -> {
-			ExportNoticePhrase(Res.string.export_reason_no_root_parameter_group)
+			ExportNoticePhrase.Sentence(Res.string.export_reason_no_root_parameter_group)
 		}
 
 		ExportNoticeReason.NoRootPart -> {
-			ExportNoticePhrase(Res.string.export_reason_no_root_part)
+			ExportNoticePhrase.Sentence(Res.string.export_reason_no_root_part)
 		}
 
 		ExportNoticeReason.NoParameterSourceSet -> {
-			ExportNoticePhrase(Res.string.export_reason_no_parameter_source_set)
+			ExportNoticePhrase.Sentence(Res.string.export_reason_no_parameter_source_set)
 		}
 
 		is ExportNoticeReason.CombinedPairReordered -> {
-			ExportNoticePhrase(
+			ExportNoticePhrase.Sentence(
 				Res.string.export_reason_combined_pair_reordered,
 				listOf(
 					ExportNoticeArgument.Literal(reason.horizontalParameterId),
@@ -374,44 +401,54 @@ fun exportNoticeReasonPhrase(reason: ExportNoticeReason): ExportNoticePhrase =
 		}
 
 		ExportNoticeReason.NoCanvasToReconcile -> {
-			ExportNoticePhrase(Res.string.export_reason_no_canvas_to_reconcile)
+			ExportNoticePhrase.Sentence(Res.string.export_reason_no_canvas_to_reconcile)
 		}
 
 		ExportNoticeReason.FractionalCanvasSizeNotStorable -> {
-			ExportNoticePhrase(Res.string.export_reason_fractional_canvas_size)
+			ExportNoticePhrase.Sentence(Res.string.export_reason_fractional_canvas_size)
 		}
 
 		ExportNoticeReason.NoTextureManagerToReconcile -> {
-			ExportNoticePhrase(Res.string.export_reason_no_texture_manager)
+			ExportNoticePhrase.Sentence(Res.string.export_reason_no_texture_manager)
 		}
 
 		ExportNoticeReason.NoTextureInputForDisplayMode -> {
-			ExportNoticePhrase(Res.string.export_reason_no_texture_input_for_display)
+			ExportNoticePhrase.Sentence(Res.string.export_reason_no_texture_input_for_display)
 		}
 
 		ExportNoticeReason.NoAtlasEntryToReconcile -> {
-			ExportNoticePhrase(Res.string.export_reason_no_atlas_entry)
+			ExportNoticePhrase.Sentence(Res.string.export_reason_no_atlas_entry)
 		}
 
 		ExportNoticeReason.AtlasPageNotRecomposed -> {
-			ExportNoticePhrase(Res.string.export_reason_atlas_page_not_recomposed)
+			ExportNoticePhrase.Sentence(Res.string.export_reason_atlas_page_not_recomposed)
 		}
 
 		ExportNoticeReason.AtlasTileMetadataNotReconcilable -> {
-			ExportNoticePhrase(Res.string.export_reason_atlas_tile_metadata)
+			ExportNoticePhrase.Sentence(Res.string.export_reason_atlas_tile_metadata)
 		}
 
 		ExportNoticeReason.AtlasTileRebindingNotLowered -> {
-			ExportNoticePhrase(Res.string.export_reason_atlas_tile_rebinding)
+			ExportNoticePhrase.Sentence(Res.string.export_reason_atlas_tile_rebinding)
 		}
 
 		is ExportNoticeReason.SourceLayerBindingNotInExport -> {
-			ExportNoticePhrase(
+			ExportNoticePhrase.Sentence(
 				Res.string.export_reason_source_layer_binding_not_in_export,
 				listOf(ExportNoticeArgument.Literal(reason.sourceName), ExportNoticeArgument.Literal(reason.layerKey)),
 			)
 		}
 	}
+
+/**
+ * A sentence about the objects it names, worded for how many there are.
+ *
+ * @param PluralStringResource resource The sentence template, with the names as its one placeholder.
+ * @param List                 names    The objects' names.
+ * @return ExportNoticePhrase The sentence and its arguments.
+ */
+private fun namesPhrase(resource: PluralStringResource, names: List<String>): ExportNoticePhrase =
+	ExportNoticePhrase.Counted(resource, names.size, listOf(ExportNoticeArgument.Literal(names.joinToString())))
 
 /**
  * The sentence naming which bundling rule a keyform set broke.
@@ -422,15 +459,15 @@ fun exportNoticeReasonPhrase(reason: ExportNoticeReason): ExportNoticePhrase =
 private fun keyformBundleRejectionPhrase(rejection: KeyformBundleRejection): ExportNoticePhrase =
 	when (rejection) {
 		KeyformBundleRejection.KeysOutsideGeometrySpan -> {
-			ExportNoticePhrase(Res.string.export_bundle_keys_outside_geometry_span)
+			ExportNoticePhrase.Sentence(Res.string.export_bundle_keys_outside_geometry_span)
 		}
 
 		KeyformBundleRejection.ChannelKeysWithoutGeometry -> {
-			ExportNoticePhrase(Res.string.export_bundle_channel_keys_without_geometry)
+			ExportNoticePhrase.Sentence(Res.string.export_bundle_channel_keys_without_geometry)
 		}
 
 		is KeyformBundleRejection.KeysOutsideChannelSpan -> {
-			ExportNoticePhrase(
+			ExportNoticePhrase.Sentence(
 				Res.string.export_bundle_keys_outside_channel_span,
 				listOf(ExportNoticeArgument.Nested(channelPhrase(rejection.channel))),
 			)
@@ -444,7 +481,7 @@ private fun keyformBundleRejectionPhrase(rejection: KeyformBundleRejection): Exp
  * @return ExportNoticePhrase The label, argument-free.
  */
 private fun channelPhrase(channel: FormChannel): ExportNoticePhrase =
-	ExportNoticePhrase(formChannelLabelRes(channel))
+	ExportNoticePhrase.Sentence(formChannelLabelRes(channel))
 
 /**
  * Resolves a phrase and its arguments into display text (nesting bottoms out at depth two).
@@ -454,10 +491,6 @@ private fun channelPhrase(channel: FormChannel): ExportNoticePhrase =
  */
 @Composable
 fun exportNoticePhraseText(phrase: ExportNoticePhrase): String {
-	if (phrase.arguments.isEmpty()) {
-		return stringResource(phrase.resource)
-	}
-
 	val resolved = ArrayList<Any>(phrase.arguments.size)
 
 	for (argument in phrase.arguments) {
@@ -469,7 +502,12 @@ fun exportNoticePhraseText(phrase: ExportNoticePhrase): String {
 		)
 	}
 
-	return stringResource(phrase.resource, *resolved.toTypedArray())
+	val formatArguments = resolved.toTypedArray()
+
+	return when (phrase) {
+		is ExportNoticePhrase.Sentence -> if (formatArguments.isEmpty()) stringResource(phrase.resource) else stringResource(phrase.resource, *formatArguments)
+		is ExportNoticePhrase.Counted -> pluralStringResource(phrase.resource, phrase.count, *formatArguments)
+	}
 }
 
 /**
@@ -511,7 +549,7 @@ internal fun exportReportMessage(report: ExportReport): String {
 			}
 
 			is ExportNotice.MissingSourceArt -> {
-				lines.add("• " + stringResource(Res.string.export_missing_source_art, notice.pageCount))
+				lines.add("• " + pluralStringResource(Res.plurals.export_missing_source_art, notice.pageCount, notice.pageCount))
 			}
 
 			is ExportNotice.FeatureStripped -> {
@@ -545,5 +583,7 @@ private fun abbreviatedSubjects(subjects: List<String>): String {
 		return shown.joinToString()
 	}
 
-	return shown.joinToString() + " " + stringResource(Res.string.export_more_subjects, subjects.size - shown.size)
+	val hiddenCount = subjects.size - shown.size
+
+	return shown.joinToString() + " " + pluralStringResource(Res.plurals.export_more_subjects, hiddenCount, hiddenCount)
 }

@@ -1,7 +1,11 @@
 package org.umamo.ui.workspace
 
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.v2.runComposeUiTest
+import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 import org.umamo.edit.ElementEditKind
 import org.umamo.edit.OperatorParameter
@@ -23,6 +27,7 @@ import org.umamo.edit.weight.bindParameters
 import org.umamo.edit.weight.weightToolParameters
 import org.umamo.runtime.model.DeformerId
 import org.umamo.runtime.model.DrawableId
+import org.umamo.ui.l10n.ProvideAppLocale
 import org.umamo.ui.resources.Res
 import org.umamo.ui.resources.history_default_form_set
 import org.umamo.ui.resources.history_lattice_reset_to_default
@@ -74,6 +79,7 @@ import org.umamo.ui.resources.weights_options_limit
 import org.umamo.ui.resources.weights_options_lock_active
 import org.umamo.ui.resources.weights_options_weight
 import org.umamo.ui.workspace.operationstrip.operatorParameterLabel
+import java.util.Locale
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotEquals
@@ -100,7 +106,7 @@ class NoticeTextTest {
 				skinned = noticeText("notice.mesh.skinned", listOf("3", "2"))
 				skinnedMessage = stringResource(Res.string.notice_mesh_skinned, 3, 2)
 				skinningKept = noticeText("notice.import.skinningKept", listOf("2"))
-				skinningKeptMessage = stringResource(Res.string.notice_import_skinning_kept, 2)
+				skinningKeptMessage = pluralStringResource(Res.plurals.notice_import_skinning_kept, 2, 2)
 				unknown = stringResource(Res.string.notice_unknown)
 			}
 
@@ -113,6 +119,35 @@ class NoticeTextTest {
 			assertNotEquals(unknown, skinned)
 			assertNotEquals(unknown, skinningKept)
 			assertNotEquals("", unknown, "probe sanity: the resources loaded")
+		}
+
+	/** A count of one reads its own form in English, and Japanese has a single form for every count. */
+	@Test
+	fun aCountPicksTheFormOfTheUiLanguage() =
+		runComposeUiTest {
+			val systemLocale = Locale.getDefault()
+			var languageTag by mutableStateOf("en")
+			var one = ""
+			var two = ""
+
+			try {
+				setContent {
+					ProvideAppLocale(languageTag) {
+						one = noticeText("notice.clipboard.cut", listOf("1"))
+						two = noticeText("notice.clipboard.cut", listOf("2"))
+					}
+				}
+
+				waitForIdle()
+				assertTrue("1" in one && "2" in two, "each form keeps its number: $one / $two")
+				assertNotEquals(one.replace("1", "2"), two, "the two English forms differ in more than the number")
+
+				languageTag = "ja"
+				waitForIdle()
+				assertEquals(one.replace("1", "2"), two, "the Japanese form is the same for both")
+			} finally {
+				Locale.setDefault(systemLocale)
+			}
 		}
 
 	/** Bind notices format their counts, and the method parameter and choices resolve to distinct labels. */
@@ -234,9 +269,9 @@ class NoticeTextTest {
 					)
 				messages =
 					listOf(
-						stringResource(Res.string.notice_clipboard_cut, 3),
-						stringResource(Res.string.notice_clipboard_copied, 3),
-						stringResource(Res.string.notice_clipboard_pasted, 3),
+						pluralStringResource(Res.plurals.notice_clipboard_cut, 3, 3),
+						pluralStringResource(Res.plurals.notice_clipboard_copied, 3, 3),
+						pluralStringResource(Res.plurals.notice_clipboard_pasted, 3, 3),
 						stringResource(Res.string.notice_clipboard_pasted_without_links, 3, 2),
 						stringResource(Res.string.notice_clipboard_pasted_without_uncopied, 3, 2),
 						stringResource(Res.string.notice_clipboard_pasted_too_large, 3, 2),
@@ -244,7 +279,7 @@ class NoticeTextTest {
 						stringResource(Res.string.notice_clipboard_superseded),
 						stringResource(Res.string.notice_clipboard_baked_atlas),
 						stringResource(Res.string.notice_clipboard_page_art),
-						stringResource(Res.string.notice_clipboard_unreadable_art, 3),
+						pluralStringResource(Res.plurals.notice_clipboard_unreadable_art, 3, 3),
 						stringResource(Res.string.notice_edit_bone_copy_needs_whole),
 					)
 				labels = listOf(changeLabel(ClipboardChange.Cut(emptyList()).labelKey), changeLabel(ClipboardChange.Paste(emptyList()).labelKey))
@@ -277,8 +312,8 @@ class NoticeTextTest {
 					)
 				texts =
 					listOf(
-						stringResource(Res.string.notice_clipboard_copied_vertices, 3),
-						stringResource(Res.string.notice_clipboard_pasted_vertices, 3),
+						pluralStringResource(Res.plurals.notice_clipboard_copied_vertices, 3, 3),
+						pluralStringResource(Res.plurals.notice_clipboard_pasted_vertices, 3, 3),
 						stringResource(Res.string.notice_clipboard_pasted_vertices_outside_art, 3, 2),
 						stringResource(Res.string.notice_clipboard_pasted_vertices_glue_off_faces, 3, 2),
 						stringResource(Res.string.notice_clipboard_no_faces_to_paste_onto),
@@ -318,13 +353,13 @@ class NoticeTextTest {
 					)
 				texts =
 					listOf(
-						stringResource(Res.string.notice_default_form_set, 3),
+						pluralStringResource(Res.plurals.notice_default_form_set, 3, 3),
 						stringResource(Res.string.notice_default_form_already_set),
 						stringResource(Res.string.notice_default_form_nothing_to_set),
 						stringResource(Res.string.notice_default_form_nothing_selected),
 						stringResource(Res.string.notice_default_form_already_reset),
 						stringResource(Res.string.notice_default_form_already_uv_shape),
-						stringResource(Res.string.notice_default_form_no_uv_shape, 4),
+						pluralStringResource(Res.plurals.notice_default_form_no_uv_shape, 4, 4),
 						stringResource(Res.string.history_default_form_set),
 						stringResource(Res.string.history_mesh_reset_to_default),
 						stringResource(Res.string.history_mesh_reset_to_uv_shape),
