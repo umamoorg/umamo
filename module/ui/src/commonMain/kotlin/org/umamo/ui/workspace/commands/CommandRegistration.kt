@@ -142,13 +142,16 @@ internal class SessionAvailability(private val session: EditorSession?) {
 			atlas != null && atlas.tiles.isNotEmpty() && atlas.storedUvsAddressPages
 		}
 
-	/**
-	 * Applies outside Pose mode when the document has source art tiles to mesh from.
-	 * MOC3-origin documents have no tiles and are excluded.
-	 */
+	/** Applies outside Pose mode when the document has source art tiles to mesh from. */
 	val canGenerateMeshFromArt =
 		CommandAvailability {
-			session != null && session.mode.value != EditorMode.Pose && session.model.value.atlas.tiles.isNotEmpty()
+			session != null &&
+				session.model.value.atlas.tiles.isNotEmpty() &&
+				when (session.mode.value) {
+					EditorMode.Object -> true
+					EditorMode.Edit -> session.meshSelection.value.editsMeshes
+					EditorMode.Pose -> false
+				}
 		}
 
 	/** Applies while an operation can still be adjusted via the operation strip. */

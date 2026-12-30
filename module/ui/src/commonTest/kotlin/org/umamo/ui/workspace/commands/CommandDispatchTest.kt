@@ -30,6 +30,8 @@ import org.umamo.edit.structure.toggleVisibility
 import org.umamo.edit.transform.beginMeshOperator
 import org.umamo.edit.weight.BindMethod
 import org.umamo.edit.weight.WeightParameterKeys
+import org.umamo.runtime.model.AtlasTile
+import org.umamo.runtime.model.AtlasTileId
 import org.umamo.runtime.model.BlendMode
 import org.umamo.runtime.model.Deformer
 import org.umamo.runtime.model.DeformerId
@@ -45,6 +47,7 @@ import org.umamo.runtime.model.Parameter
 import org.umamo.runtime.model.ParameterId
 import org.umamo.runtime.model.Part
 import org.umamo.runtime.model.PartId
+import org.umamo.runtime.model.PuppetAtlas
 import org.umamo.runtime.model.PuppetModel
 import org.umamo.runtime.model.RotationPivotForm
 import org.umamo.ui.action.Command
@@ -55,6 +58,7 @@ import org.umamo.ui.viewport.GridConfig
 import org.umamo.ui.viewport.OverlaySurface
 import org.umamo.ui.viewport.OverlayToggle
 import org.umamo.ui.viewport.ViewportOverlayState
+import org.umamo.ui.viewport.viewport2d.LATTICE_RIG_ART
 import org.umamo.ui.viewport.viewport2d.LATTICE_RIG_BODY
 import org.umamo.ui.viewport.viewport2d.LATTICE_RIG_TURN
 import org.umamo.ui.viewport.viewport2d.latticeRigModelWithBoneChain
@@ -655,6 +659,32 @@ class CommandDispatchTest {
 		commands.run("mesh.generateFromArt")
 
 		assertEquals(listOf<Pair<String, String?>>("quad" to uvArea, "fromArt" to uvArea), launched)
+	}
+
+	/** Mesh generation applies in Object mode and while Edit mode edits meshes, never over lattices or bones. */
+	@Test
+	fun meshGenerationAppliesInEditModeOnlyOverMeshes() {
+		val art = SelectionTarget.Drawable(LATTICE_RIG_ART)
+		val lattice = SelectionTarget.Deformer(LATTICE_RIG_BODY)
+		val bone = SelectionTarget.Deformer(LATTICE_RIG_TURN)
+		val model = latticeRigModelWithBoneChain().copy(atlas = PuppetAtlas(tiles = listOf(AtlasTile(AtlasTileId("t"), "Art", 4, 4))))
+
+		fun availableIn(mode: EditorMode, vararg selected: SelectionTarget): Set<String> {
+			val session = EditorSession(model)
+			session.setSelection(Selection(selected.toSet(), selected.last()))
+			session.setMode(mode)
+			assertEquals(mode, session.mode.value, "the case must really be in $mode")
+
+			return meshGenerationCommands(SessionAvailability(session), routing(null), {}, {}).filter { command -> command.isAvailable() }.map { command -> command.id }.toSet()
+		}
+
+		val both = setOf("mesh.generateFromArt", "mesh.generateQuad")
+		assertEquals(both, availableIn(EditorMode.Object, art), "in Object mode")
+		assertEquals(both, availableIn(EditorMode.Edit, art), "over a mesh")
+		assertEquals(emptySet(), availableIn(EditorMode.Edit, lattice), "over a lattice")
+		assertEquals(emptySet(), availableIn(EditorMode.Edit, bone), "over a bone")
+		assertEquals(emptySet(), availableIn(EditorMode.Edit, art, lattice), "over a lattice with art selected beside it")
+		assertEquals(emptySet(), availableIn(EditorMode.Pose, lattice), "in Pose mode")
 	}
 
 	/** A world snap over a viewport targets that area. */
