@@ -25,6 +25,7 @@ import org.umamo.edit.transform.TransformParameterKeys
 import org.umamo.edit.transform.beginMeshOperator
 import org.umamo.runtime.model.DrawableId
 import org.umamo.runtime.model.PuppetModel
+import org.umamo.runtime.model.meshOf
 import org.umamo.ui.transform.ElementEditStage
 import kotlin.math.abs
 import kotlin.math.sqrt
@@ -163,6 +164,7 @@ class EditModalTransformTest {
 		assertEquals(10f, rigPositionsOf(rig.session, RIG_QUAD)[0])
 		val record = assertNotNull(rig.session.adjustableOperation.value)
 		assertEquals(0.5f, record.parameters.floatValue(TransformParameterKeys.SLIDE_FACTOR, -1f), 1e-4f)
+		assertEquals(0f, assertNotNull(rig.session.model.value.meshOf(RIG_QUAD)).defaultPositions[0], "the shape the mesh goes back to is left alone")
 	}
 
 	/** The wheel grows the radius one step and re-drives the preview at once. */

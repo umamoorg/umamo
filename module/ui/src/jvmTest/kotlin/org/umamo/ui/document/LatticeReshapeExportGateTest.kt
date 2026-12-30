@@ -11,9 +11,6 @@ import org.umamo.edit.change.DeformerChange
 import org.umamo.edit.mesh.commitLatticeReshape
 import org.umamo.format.cmo3.Cmo3
 import org.umamo.format.uma.UmaModel
-import org.umamo.interop.ExportEntityCategory
-import org.umamo.interop.ExportNotice
-import org.umamo.interop.ExportNoticeReason
 import org.umamo.render.eval.warpLatticeAt
 import org.umamo.runtime.model.Deformer
 import org.umamo.runtime.model.DeformerId
@@ -93,11 +90,7 @@ class LatticeReshapeExportGateTest {
 			// The CMO3: written for the shape gate and the official editor, then reopened.
 			val prepared = prepareCmo3Export(document, exportedModelFor(document, session), document.textures, "gate", 0L, 0)
 			println("[lattice-reshape]   export report: ${prepared.report.notices.map { notice -> notice::class.simpleName }}")
-			assertEquals(
-				listOf<ExportNotice>(ExportNotice.UnsupportedChange(ExportEntityCategory.Document, null, ExportNoticeReason.DefaultFormsDropped(listOf(warp.name)))),
-				prepared.report.notices,
-				"the export carries the reshape whole, all but the lattice it goes back to",
-			)
+			assertTrue(prepared.report.isEmpty, "the export carries the reshape whole: ${prepared.report.notices}")
 			val exportedBytes = Cmo3.write(prepared.model)
 			val exportFile = File("build/lattice-reshape/${file.nameWithoutExtension}LatticeReshapeExportTest.cmo3")
 			exportFile.parentFile.mkdirs()

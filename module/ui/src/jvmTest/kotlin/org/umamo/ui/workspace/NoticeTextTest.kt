@@ -3,10 +3,12 @@ package org.umamo.ui.workspace
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.v2.runComposeUiTest
 import org.jetbrains.compose.resources.stringResource
+import org.umamo.edit.ElementEditKind
 import org.umamo.edit.OperatorParameter
 import org.umamo.edit.VertexGroupRef
 import org.umamo.edit.WeightTool
 import org.umamo.edit.change.ClipboardChange
+import org.umamo.edit.change.DeformerChange
 import org.umamo.edit.change.MeshChange
 import org.umamo.edit.change.WeightChange
 import org.umamo.edit.clipboard.ExistingMesh
@@ -22,9 +24,14 @@ import org.umamo.edit.weight.weightToolParameters
 import org.umamo.runtime.model.DeformerId
 import org.umamo.runtime.model.DrawableId
 import org.umamo.ui.resources.Res
+import org.umamo.ui.resources.history_default_form_set
+import org.umamo.ui.resources.history_lattice_reset_to_default
 import org.umamo.ui.resources.history_mesh_paste
+import org.umamo.ui.resources.history_mesh_reset_to_default
+import org.umamo.ui.resources.history_mesh_reset_to_uv_shape
 import org.umamo.ui.resources.history_object_cut
 import org.umamo.ui.resources.history_object_paste
+import org.umamo.ui.resources.history_pose_reset_to_default
 import org.umamo.ui.resources.history_unknown
 import org.umamo.ui.resources.notice_clipboard_baked_atlas
 import org.umamo.ui.resources.notice_clipboard_copied
@@ -43,6 +50,13 @@ import org.umamo.ui.resources.notice_clipboard_pasted_without_uncopied
 import org.umamo.ui.resources.notice_clipboard_superseded
 import org.umamo.ui.resources.notice_clipboard_unreadable_art
 import org.umamo.ui.resources.notice_clipboard_vertices_not_drawn
+import org.umamo.ui.resources.notice_default_form_already_reset
+import org.umamo.ui.resources.notice_default_form_already_set
+import org.umamo.ui.resources.notice_default_form_already_uv_shape
+import org.umamo.ui.resources.notice_default_form_no_uv_shape
+import org.umamo.ui.resources.notice_default_form_nothing_selected
+import org.umamo.ui.resources.notice_default_form_nothing_to_set
+import org.umamo.ui.resources.notice_default_form_set
 import org.umamo.ui.resources.notice_edit_bone_copy_needs_whole
 import org.umamo.ui.resources.notice_edit_skin_weights_differ
 import org.umamo.ui.resources.notice_import_skinning_kept
@@ -277,6 +291,53 @@ class NoticeTextTest {
 
 			assertEquals(texts, shown)
 			assertEquals(7, texts.distinct().size)
+		}
+
+	@Test
+	fun theDefaultFormNoticesAndHistoryLabelsReadTheirOwnTexts() =
+		runComposeUiTest {
+			val warps = listOf(DeformerId("w"))
+			var shown = emptyList<String>()
+			var texts = emptyList<String>()
+
+			setContent {
+				shown =
+					listOf(
+						noticeText("notice.defaultForm.set", listOf("3")),
+						noticeText("notice.defaultForm.alreadySet"),
+						noticeText("notice.defaultForm.nothingToSet"),
+						noticeText("notice.defaultForm.nothingSelected"),
+						noticeText("notice.defaultForm.alreadyReset"),
+						noticeText("notice.defaultForm.alreadyUvShape"),
+						noticeText("notice.defaultForm.noUvShape", listOf("4")),
+						changeLabel(MeshChange.SetDefaultForm(emptyList(), warps).labelKey),
+						changeLabel(MeshChange.TransformVertices(emptyMap(), ElementEditKind.ResetToDefault).labelKey),
+						changeLabel(MeshChange.TransformVertices(emptyMap(), ElementEditKind.ResetToUvShape).labelKey),
+						changeLabel(DeformerChange.ReshapeLattice(warps, ElementEditKind.ResetToDefault).labelKey),
+						changeLabel(DeformerChange.PoseLattice(warps, ElementEditKind.ResetToDefault).labelKey),
+					)
+				texts =
+					listOf(
+						stringResource(Res.string.notice_default_form_set, 3),
+						stringResource(Res.string.notice_default_form_already_set),
+						stringResource(Res.string.notice_default_form_nothing_to_set),
+						stringResource(Res.string.notice_default_form_nothing_selected),
+						stringResource(Res.string.notice_default_form_already_reset),
+						stringResource(Res.string.notice_default_form_already_uv_shape),
+						stringResource(Res.string.notice_default_form_no_uv_shape, 4),
+						stringResource(Res.string.history_default_form_set),
+						stringResource(Res.string.history_mesh_reset_to_default),
+						stringResource(Res.string.history_mesh_reset_to_uv_shape),
+						stringResource(Res.string.history_lattice_reset_to_default),
+						stringResource(Res.string.history_pose_reset_to_default),
+					)
+			}
+
+			waitForIdle()
+
+			assertEquals(texts, shown)
+			assertTrue("3" in shown.first(), "the notice says how many")
+			assertEquals(texts.size, texts.distinct().size)
 		}
 
 	@Test

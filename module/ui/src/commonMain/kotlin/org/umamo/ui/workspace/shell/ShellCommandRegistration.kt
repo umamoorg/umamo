@@ -41,6 +41,7 @@ import org.umamo.ui.workspace.commands.boneCommands
 import org.umamo.ui.workspace.commands.chromeCommands
 import org.umamo.ui.workspace.commands.clipboardCommands
 import org.umamo.ui.workspace.commands.controllerSlotCommands
+import org.umamo.ui.workspace.commands.defaultFormCommands
 import org.umamo.ui.workspace.commands.displayCommands
 import org.umamo.ui.workspace.commands.documentCommands
 import org.umamo.ui.workspace.commands.fileArtworkCommands
@@ -252,6 +253,7 @@ internal fun RegisterShellCommands(
 					addAll(topologyCommands(editorSession, routing, availability))
 					addAll(meshGenerationCommands(availability, routing, generateMesh, generateQuadMesh))
 					addAll(latticeCommands(editorSession, routing, availability))
+					addAll(defaultFormCommands(editorSession, availability))
 					addAll(addCommands(editorSession, routing, availability))
 					addAll(boneCommands(editorSession, routing, availability))
 					addAll(structureCommands(editorSession, routing))

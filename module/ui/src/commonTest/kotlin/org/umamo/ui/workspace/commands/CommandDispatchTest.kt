@@ -687,6 +687,37 @@ class CommandDispatchTest {
 		assertEquals(emptySet(), availableIn(EditorMode.Pose, lattice), "in Pose mode")
 	}
 
+	/**
+	 * Any mode that shows a mesh or a warp can set its default form, only a mode with points of one to select can reset, and
+	 * only a mesh being edited has UVs to reset to.
+	 */
+	@Test
+	fun theDefaultFormCommandsApplyWhereAFormIsShown() {
+		val art = SelectionTarget.Drawable(LATTICE_RIG_ART)
+		val lattice = SelectionTarget.Deformer(LATTICE_RIG_BODY)
+		val bone = SelectionTarget.Deformer(LATTICE_RIG_TURN)
+		val set = "form.setDefault"
+		val reset = "form.resetToDefault"
+		val resetToUvs = "mesh.resetToUvShape"
+
+		for ((mode, target, expected) in listOf(
+			Triple(EditorMode.Object, art, setOf(set)),
+			Triple(EditorMode.Edit, art, setOf(set, reset, resetToUvs)),
+			Triple(EditorMode.Edit, lattice, setOf(set, reset)),
+			Triple(EditorMode.Pose, lattice, setOf(set, reset)),
+			Triple(EditorMode.Edit, bone, emptySet()),
+			Triple(EditorMode.Pose, bone, emptySet()),
+		)) {
+			val session = EditorSession(latticeRigModelWithBoneChain())
+			session.setSelection(Selection(setOf(target), target))
+			session.setMode(mode)
+			assertEquals(mode, session.mode.value, "the case must really be in $mode")
+
+			val available = defaultFormCommands(session, SessionAvailability(session)).filter { command -> command.isAvailable() }.map { command -> command.id }.toSet()
+			assertEquals(expected, available, "$mode over $target")
+		}
+	}
+
 	/** A world snap over a viewport targets that area. */
 	@Test
 	fun aWorldSnapOverAViewportCarriesIt() =

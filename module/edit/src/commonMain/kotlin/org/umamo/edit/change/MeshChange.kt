@@ -6,7 +6,7 @@ import org.umamo.runtime.model.DeformerId
 import org.umamo.runtime.model.DrawableId
 
 /**
- * Edits to a drawable's art mesh geometry, plus Object-mode transforms of drawables and deformers.
+ * Edits to a drawable's art mesh geometry, plus Object-mode transforms and default forms of drawables and deformers.
  *
  * Label keys are resolved with exhaustive `when` expressions so every operation kind maps to a real
  * string resource.
@@ -30,7 +30,20 @@ sealed interface MeshChange : Change {
 				ElementEditKind.Rotate -> "change.mesh.rotate"
 				ElementEditKind.VertexSlide -> "change.mesh.slide"
 				ElementEditKind.ToShape -> "change.mesh.toShape"
+				ElementEditKind.ResetToDefault -> "change.mesh.resetToDefault"
+				ElementEditKind.ResetToUvShape -> "change.mesh.resetToUvShape"
 			}
+	}
+
+	/**
+	 * Makes the shape shown the default form of drawables' meshes and of warps, moving nothing.
+	 *
+	 * @property List<DrawableId> drawableIds The drawables whose meshes were given one.
+	 * @property List<DeformerId> deformerIds The warps that were given one.
+	 */
+	data class SetDefaultForm(val drawableIds: List<DrawableId>, val deformerIds: List<DeformerId>) : MeshChange {
+		override val undoability: Undoability = Undoability.Undoable
+		override val labelKey: String = "change.defaultForm.set"
 	}
 
 	/**

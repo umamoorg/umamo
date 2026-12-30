@@ -75,6 +75,7 @@
 	* *Commands.kt should inherit from the same base class and set definitions for functions.
 	* CommandAvailability calls should be in the base CommandRegistration.kt or if they are specific to that Commands.kt, add it into the global table at registration.
 		* For example, ModeCommands.kt has one that could be global.
+* Maybe make the 1e-5f tolerance a global constant.
 
 ## Operation Strip
 * Scale Objects, Move Objects, Rotate Objects - Should live update when scrubbing.
@@ -138,6 +139,8 @@
 
 ## All Objects
 * Mint origin position and rotation on import and creation.
+	* Origin is ased on Blender's concept.  Every object in Blender has an origin which starts as centroid, but can be moved to another location.  Right now we have the canvas position for every object, but if the user moves an object they may not remember where it was before.  Having an origin gives them that option.
+	* Rotation is the same as above how Blender does it.  Rotation also is changing the displayed size since it measures the bounding box size upright relative to the world axes and not relative to the object itself.
 
 ## Warp Deformers and Probably Drawables and Parts Too
 * Store the rotation information.  This can be used for depth features.  Also, when rotating it is changing the size since the size is based on straight up rectangle around the item.  This means that when adjusting the size of a rotated warp deformer it changes it in a dimension that is not along the original axis.

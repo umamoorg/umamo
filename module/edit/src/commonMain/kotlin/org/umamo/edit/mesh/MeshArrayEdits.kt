@@ -103,7 +103,7 @@ fun PuppetModel.withMeshUvs(newUvsById: Map<DrawableId, FloatArray>): PuppetMode
  * @param Function                rebuild     Returns the updated drawable, or its input when unchanged.
  * @return PuppetModel The updated model, or [this] if unchanged.
  */
-private inline fun <TEntry> PuppetModel.withMeshEntries(
+internal inline fun <TEntry> PuppetModel.withMeshEntries(
 	entriesById: Map<DrawableId, TEntry>,
 	rebuild: (Drawable, DrawableMesh, TEntry) -> Drawable,
 ): PuppetModel {

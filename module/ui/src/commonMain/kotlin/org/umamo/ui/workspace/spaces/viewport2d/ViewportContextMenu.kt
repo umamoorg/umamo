@@ -37,6 +37,7 @@ private val OBJECT_ROWS =
 		CommandMenuRow.Separator,
 		CommandMenuRow.Single("mesh.generateFromArt"),
 		CommandMenuRow.Single("mesh.generateQuad"),
+		CommandMenuRow.Family(CommandFamily.DefaultForm),
 		CommandMenuRow.Separator,
 		CommandMenuRow.Family(CommandFamily.Add, openerId = "object.add"),
 		CommandMenuRow.Single("bone.addAngleParameter"),
@@ -67,6 +68,7 @@ private val EDIT_ROWS =
 		CommandMenuRow.Single("mesh.generateFromArt"),
 		CommandMenuRow.Single("mesh.generateQuad"),
 		CommandMenuRow.Single("lattice.subdivide"),
+		CommandMenuRow.Family(CommandFamily.DefaultForm),
 		CommandMenuRow.Separator,
 		CommandMenuRow.Single("view.frameSelected"),
 	)
@@ -77,6 +79,7 @@ private val POSE_ROWS =
 		CommandMenuRow.Members(CommandFamily.KeyformKey),
 		CommandMenuRow.Family(CommandFamily.InsertKey, openerId = "keyform.insertPie"),
 		CommandMenuRow.Single("keyform.clearPoseEdits"),
+		CommandMenuRow.Family(CommandFamily.DefaultForm),
 		CommandMenuRow.Separator,
 		CommandMenuRow.Family(CommandFamily.BoneNames),
 		CommandMenuRow.Separator,
