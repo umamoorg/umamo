@@ -955,7 +955,6 @@
 	<string name="pie_title_uv_snap">Aimantage UV</string>
 	<string name="pie_title_merge">Assembler</string>
 	<string name="pie_title_insert_key">Insérer une clé</string>
-	<string name="pie_insert_key_lattice">Treillis</string>
 	<string name="pie_insert_key_opacity">Opacité</string>
 	<string name="pie_insert_key_colors">Couleurs</string>
 	<string name="pie_insert_key_all">Tout</string>

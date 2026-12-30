@@ -1423,7 +1423,6 @@
 	<string name="pie_title_add">Add</string>
 	<string name="pie_title_vertex_groups">Vertex Groups</string>
 	<string name="pie_title_insert_key">Insert Key</string>
-	<string name="pie_insert_key_lattice">Lattice</string>
 	<string name="pie_insert_key_bone">Bone</string>
 	<string name="pie_insert_key_opacity">Opacity</string>
 	<string name="pie_insert_key_colors">Colors</string>
@@ -1971,6 +1970,11 @@
 	<string name="settings_interface_repeat_control_description">The control type the Parameters area shows for repeating parameters.  By default repeating parameters will show a circular dial.  Setting this to Slider and Pad will always show a slider or 2D pad for repeating parameters.</string>
 	<string name="settings_repeat_control_dial">Dial</string>
 	<string name="settings_repeat_control_slider">Slider and Pad</string>
+	<!-- interface.pieMenu.numbering: the digit each pie menu choice shows and is picked by. -->
+	<string name="settings_interface_pie_menu_numbering">Pie Menu Numbers</string>
+	<string name="settings_interface_pie_menu_numbering_description">Which number picks each pie menu choice.  Sequential counts clockwise from the left.  Cardinal matches the number pad.</string>
+	<string name="settings_pie_menu_numbering_sequential">Sequential</string>
+	<string name="settings_pie_menu_numbering_cardinal">Cardinal</string>
 	<!-- app.checkForUpdates, in Preferences and Quick Setup: the row's heading, then its checkbox. -->
 	<string name="settings_check_for_updates_heading">Check for Updates</string>
 	<string name="settings_check_for_updates_at_startup">At Startup</string>
@@ -2185,7 +2189,7 @@
 	<string name="cmd_keyform_delete_keys">Delete Keys</string>
 	<string name="cmd_keyform_delete">Delete Key</string>
 	<string name="cmd_keyform_insert_pie">Insert Key by Type</string>
-	<string name="cmd_keyform_insert_lattice">Insert Lattice Key</string>
+	<string name="cmd_keyform_insert_lattice">Insert Warp Deformer Key</string>
 	<string name="cmd_keyform_insert_opacity">Insert Opacity Key</string>
 	<string name="cmd_keyform_insert_colors">Insert Color Keys</string>
 	<string name="cmd_keyform_insert_all">Insert All Keys</string>

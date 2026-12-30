@@ -51,6 +51,7 @@ import org.umamo.ui.properties.defaultPropertyTabRegistry
 import org.umamo.ui.resources.Res
 import org.umamo.ui.resources.workspace_copy_suffix
 import org.umamo.ui.resources.workspace_new_name
+import org.umamo.ui.settings.rememberPieMenuNumbering
 import org.umamo.ui.sidebar.LocalSidebarRegistry
 import org.umamo.ui.sidebar.SidebarRegistry
 import org.umamo.ui.sidebar.rememberSidebarRegistry
@@ -150,8 +151,9 @@ fun EditorShell(
 	// The open document the key ladder hands its arms, read afresh for each key event.
 	val editorSession = LocalEditorSession.current
 	val selection = LocalSelection.current
+	val pieMenuNumbering = rememberPieMenuNumbering()
 	// A MIDI button press runs its bound command under the same modal precedence a key press does.
-	val midiDispatch = rememberMidiDispatch(commandRegistry) { controllers.modalState(editorSession, selection, commandRegistry, keymap) }
+	val midiDispatch = rememberMidiDispatch(commandRegistry) { controllers.modalState(editorSession, selection, commandRegistry, keymap, pieMenuNumbering) }
 	// Whether a tracked operation has run past the grace, read as a flip so a task's steps recompose nothing here.
 	val busyPointer = collectBusyPointerAsState(LocalProgressTracker.current)
 	// Derived so pointer crossings inside text controls only recompose the shell when the window-wide claim changes.
@@ -194,7 +196,7 @@ fun EditorShell(
 				.onPreviewKeyEvent { event ->
 					handleModalKeyLadder(
 						stroke = event.toShellKeyStroke(),
-						state = controllers.modalState(editorSession, selection, commandRegistry, keymap),
+						state = controllers.modalState(editorSession, selection, commandRegistry, keymap, pieMenuNumbering),
 					)
 				},
 	) {

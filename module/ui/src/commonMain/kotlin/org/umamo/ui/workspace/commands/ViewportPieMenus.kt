@@ -38,7 +38,7 @@ fun pieListingOf(kind: PieMenuKind): CommandListing =
 /**
  * Builds the entry ring for one pie kind from its listing's registered members in order, which the ring lays out
  * clockwise from West, each enabled exactly when its command is available.  Shared by the shell-level pie host's
- * rendering (ShellCursorOverlays.kt) and the shell's 1..N digit shortcuts, so the picked ordinal always matches the
+ * rendering (ShellCursorOverlays.kt) and the shell's digit shortcuts, so the picked entry always matches the
  * drawn number; the 2D viewport's context menu lists those members too, so a grayed chip is a grayed row.  A member
  * with no icon renders the placeholder square.
  *

@@ -45,6 +45,7 @@ Umamo is early alpha.
 * Settings: New settings:
 	* Colors: Bone section under Deformers with idle, selected, active, unkeyed, hovered, and envelope colors.
 	* Colors: Zero Weights color under Mesh Editing.
+	* Interface: Restored number pad ordinal number for pie menus with a new option to choose between sequential or ordinal.
 	* MIDI: New MIDI controller input settings.
 	* Viewport: Scale Steps with Zoom: Scale the zoom percentage based on the current zoom level.
 * Sidebar: New Vertex Weights panel to edit, copy, and normalize the weights of the active vertex in Edit Mode.

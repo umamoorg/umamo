@@ -47,6 +47,7 @@ import org.umamo.ui.document.DocumentOpenError
 import org.umamo.ui.document.DocumentOpenFailure
 import org.umamo.ui.kit.field.ScrubCancelController
 import org.umamo.ui.kit.menu.MenuBarController
+import org.umamo.ui.kit.menu.PieMenuNumbering
 import org.umamo.ui.kit.textentry.InlineEditController
 import org.umamo.ui.kit.textentry.KeyCaptureController
 import org.umamo.ui.model.SelectionHandle
@@ -894,6 +895,40 @@ class ModalKeyLadderTest {
 
 		assertEquals(listOf("transform.pivot.median"), picked, "digit 1 picks the first chip, matching the ordinal it draws")
 		assertNull(session.activePieMenu.value, "and the ring closes behind the pick")
+	}
+
+	/** The Pivot pie fills four slots, so the digits of the other four pick nothing. */
+	@Test
+	fun aPieMenuDigitPicksTheChoiceItsNumberingGivesIt() {
+		val digitKeys = listOf(Key.One, Key.Two, Key.Three, Key.Four, Key.Five, Key.Six, Key.Seven, Key.Eight, Key.Nine)
+		val padKeys = listOf(Key.NumPad1, Key.NumPad2, Key.NumPad3, Key.NumPad4, Key.NumPad5, Key.NumPad6, Key.NumPad7, Key.NumPad8, Key.NumPad9)
+		// The slot each digit from 1 to 9 picks, clockwise from West, or null where the ring stays open.
+		val slotsByDigit =
+			mapOf(
+				PieMenuNumbering.Sequential to listOf(0, 1, 2, 3, null, null, null, null, null),
+				PieMenuNumbering.Cardinal to listOf(null, null, null, 0, null, null, 1, 2, 3),
+			)
+
+		for ((numbering, slots) in slotsByDigit) {
+			for (keys in listOf(digitKeys, padKeys)) {
+				val picks =
+					keys.map { key ->
+						val session = session(EditorMode.Object)
+						session.openPieMenu(PieMenuKind.PivotMode)
+						val picked = mutableListOf<String>()
+						val registry = CommandRegistry()
+						val members = shellCommandTables(session).filter { command -> command.group == CommandFamily.PivotMode }
+						members.forEach { member -> registry.register(member.copy(handler = { picked += member.id })) }
+
+						assertTrue(press(key, ShellModalState(editorSession = session, commandRegistry = registry, pieMenuNumbering = numbering)), "the ring takes every key")
+						assertEquals(picked.isEmpty(), session.activePieMenu.value != null, "$numbering: the ring stays up until something is picked")
+
+						picked.singleOrNull()?.let { id -> members.indexOfFirst { member -> member.id == id } }
+					}
+
+				assertEquals(slots, picks, "$numbering, digits 1 to 9")
+			}
+		}
 	}
 
 	@Test

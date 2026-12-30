@@ -64,9 +64,6 @@
 ## Performance
 * Investigate wireframe overlay performance and see if it can be improved.
 
-## Inconsistencies
-* Lattice is in the pose key pie menu instead of warp deformer.  I need to decide how to standardize this terminology.
-
 ## Viewport
 * Reorganize context menu.  It's crowded.
 
@@ -179,9 +176,6 @@
 * Improvements
 	* Hold CTRL to enable snapping for rotation and grid placement.
 
-## Pie Menu
-* Restore the cardinal(number pad) layout of the pie menu number and make it a user interface setting.  Sequential and Cardinal.
-
 ## Shortcuts
 https://hollisbrown.github.io/blendershortcuts/ - I should make a page like this demonstrating the shortcuts for Umamo.
 
@@ -250,7 +244,6 @@ See format planning document: docs/plan/uma-format.md
 
 ## Settings
 * Keybinding - input.keybinding (Includes keyboard, mouse, and pen buttons.)
-	* Dim or use a different color for "Unbound".
 	* Z/X axis lock and other context dependent keys need to be exposed in the key map along with indicating their context.
 * Pen Binding (JPen, Wacom) - input.pen (Includes pen, pressure, and things related to the radial menu.)
 * Quick Setup

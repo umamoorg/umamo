@@ -13,6 +13,7 @@ import org.umamo.ui.kit.field.LocalScrubCancel
 import org.umamo.ui.kit.field.ScrubCancelController
 import org.umamo.ui.kit.menu.LocalMenuBarController
 import org.umamo.ui.kit.menu.MenuBarController
+import org.umamo.ui.kit.menu.PieMenuNumbering
 import org.umamo.ui.kit.textentry.InlineEditController
 import org.umamo.ui.kit.textentry.KeyCaptureController
 import org.umamo.ui.kit.textentry.LocalInlineEditController
@@ -239,10 +240,11 @@ internal class ShellControllers(
 	/**
 	 * What the modal key ladder consults for one key event, over these controllers.
 	 *
-	 * @param EditorSession?   editorSession   The open document's session, or null with no document.
-	 * @param SelectionHandle? selection       The object-selection handle, or null with no document.
-	 * @param CommandRegistry  commandRegistry The registry pie picks and the fallthrough dispatch into.
-	 * @param Keymap           keymap          The active keymap for the fallthrough dispatch.
+	 * @param EditorSession?   editorSession    The open document's session, or null with no document.
+	 * @param SelectionHandle? selection        The object-selection handle, or null with no document.
+	 * @param CommandRegistry  commandRegistry  The registry pie picks and the fallthrough dispatch into.
+	 * @param Keymap           keymap           The active keymap for the fallthrough dispatch.
+	 * @param PieMenuNumbering pieMenuNumbering Which digit picks each choice of the open pie.
 	 * @return ShellModalState The ladder's state.
 	 */
 	fun modalState(
@@ -250,6 +252,7 @@ internal class ShellControllers(
 		selection: SelectionHandle?,
 		commandRegistry: CommandRegistry,
 		keymap: Keymap,
+		pieMenuNumbering: PieMenuNumbering,
 	): ShellModalState =
 		ShellModalState(
 			overlays = overlays,
@@ -266,6 +269,7 @@ internal class ShellControllers(
 			keyformSheets = keyformSheetViews,
 			commandRegistry = commandRegistry,
 			keymap = keymap,
+			pieMenuNumbering = pieMenuNumbering,
 		)
 }
 

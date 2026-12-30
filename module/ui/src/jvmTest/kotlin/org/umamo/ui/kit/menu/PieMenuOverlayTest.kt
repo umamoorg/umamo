@@ -27,8 +27,8 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 
 /**
- * Verifies [PieMenuOverlay]'s clockwise-from-West numbering, directional release picking, and open-side splitting for
- * fewer than eight entries.
+ * Verifies [PieMenuOverlay]'s numbering in both arrangements, directional release picking, and open-side splitting
+ * for fewer than eight entries.
  */
 @OptIn(ExperimentalTestApi::class)
 class PieMenuOverlayTest {
@@ -37,8 +37,9 @@ class PieMenuOverlayTest {
 	 *
 	 * @param Int              entryCount How many choices the pie has.
 	 * @param MutableList<Int> picked     Collects the number of each choice picked, from 1.
+	 * @param PieMenuNumbering numbering  Which digit each choice shows.
 	 */
-	private fun ComposeUiTest.mountPie(entryCount: Int, picked: MutableList<Int>) {
+	private fun ComposeUiTest.mountPie(entryCount: Int, picked: MutableList<Int>, numbering: PieMenuNumbering = PieMenuNumbering.Sequential) {
 		val commands = CommandRegistry()
 		val entries =
 			(1..entryCount).map { number ->
@@ -50,7 +51,7 @@ class PieMenuOverlayTest {
 			UmamoTheme {
 				CompositionLocalProvider(LocalCommands provides commands) {
 					Box(modifier = Modifier.size(1200.dp, 800.dp).testTag(PIE_TAG)) {
-						PieMenuOverlay(entries = entries, center = CENTER, onDismiss = {})
+						PieMenuOverlay(entries = entries, center = CENTER, onDismiss = {}, numbering = numbering)
 					}
 				}
 			}
@@ -100,6 +101,30 @@ class PieMenuOverlayTest {
 			assertEquals(listOf(1f, 1f, 1f), listOf(drawn[3].x, drawn[4].x, drawn[5].x), "4, 5, and 6 are on the East side")
 			assertEquals(-1f, drawn[7].x, "and 8 is back on the West side")
 		}
+
+	/** Each digit is drawn where it lies on a number pad, and the center's 5 is on no choice. */
+	@Test
+	fun theCardinalDigitsLieAsOnANumberPad() =
+		runComposeUiTest {
+			mountPie(entryCount = 8, picked = ArrayList(), numbering = PieMenuNumbering.Cardinal)
+
+			assertEquals(listOf(-1f, -1f, -1f), listOf(7, 8, 9).map { digit -> directionOfChip(digit).y }, "7, 8, and 9 are the top row")
+			assertEquals(listOf(0f, 0f), listOf(4, 6).map { digit -> directionOfChip(digit).y }, "4 and 6 are the middle row")
+			assertEquals(listOf(1f, 1f, 1f), listOf(1, 2, 3).map { digit -> directionOfChip(digit).y }, "1, 2, and 3 are the bottom row")
+			assertEquals(listOf(-1f, -1f, -1f), listOf(7, 4, 1).map { digit -> directionOfChip(digit).x }, "7, 4, and 1 are on the West side")
+			assertEquals(listOf(1f, 1f, 1f), listOf(9, 6, 3).map { digit -> directionOfChip(digit).x }, "9, 6, and 3 are on the East side")
+			onNodeWithText("5", useUnmergedTree = true).assertDoesNotExist()
+		}
+
+	/** Pressing the digit a slot shows picks that slot, in every numbering. */
+	@Test
+	fun aDigitLeadsBackToTheSlotThatShowsIt() {
+		for (numbering in PieMenuNumbering.entries) {
+			val slots = CLOCKWISE_FROM_WEST.indices.toList()
+
+			assertEquals(slots, slots.map { slotIndex -> numbering.slotOf(numbering.digitAt(slotIndex)) }, "$numbering")
+		}
+	}
 
 	/** A release in a direction picks the entry whose number is drawn there. */
 	@Test

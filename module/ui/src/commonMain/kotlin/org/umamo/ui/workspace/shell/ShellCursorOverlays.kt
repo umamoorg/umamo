@@ -37,6 +37,7 @@ import org.umamo.ui.resources.keyform_choose_parameter_remove
 import org.umamo.ui.resources.pick_hover_deformer
 import org.umamo.ui.resources.pick_hover_drawable
 import org.umamo.ui.resources.pick_hover_part
+import org.umamo.ui.settings.rememberPieMenuNumbering
 import org.umamo.ui.theme.LocalUmamoCursors
 import org.umamo.ui.theme.drawCursor
 import org.umamo.ui.workspace.LocalRelationPick
@@ -120,6 +121,7 @@ internal fun ShellPieMenuHost(pointerPosition: Offset?, modifier: Modifier = Mod
 			center = frozenCenter,
 			onDismiss = { session.closePieMenu() },
 			title = pieMenuTitleFor(kind),
+			numbering = rememberPieMenuNumbering(),
 		)
 	}
 }

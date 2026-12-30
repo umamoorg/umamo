@@ -929,7 +929,6 @@
 	<string name="pie_title_uv_snap">Snap UV</string>
 	<string name="pie_title_merge">Gabungkan</string>
 	<string name="pie_title_insert_key">Sisipkan Key</string>
-	<string name="pie_insert_key_lattice">Lattice</string>
 	<string name="pie_insert_key_opacity">Opasitas</string>
 	<string name="pie_insert_key_colors">Warna</string>
 	<string name="pie_insert_key_all">Semua</string>
