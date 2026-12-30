@@ -1,7 +1,12 @@
 package org.umamo.ui.workspace
 
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.v2.runComposeUiTest
+import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 import org.umamo.edit.ElementEditKind
 import org.umamo.edit.OperatorParameter
@@ -23,6 +28,7 @@ import org.umamo.edit.weight.bindParameters
 import org.umamo.edit.weight.weightToolParameters
 import org.umamo.runtime.model.DeformerId
 import org.umamo.runtime.model.DrawableId
+import org.umamo.ui.l10n.ProvideAppLocale
 import org.umamo.ui.resources.Res
 import org.umamo.ui.resources.history_default_form_set
 import org.umamo.ui.resources.history_lattice_reset_to_default
@@ -60,7 +66,11 @@ import org.umamo.ui.resources.notice_default_form_set
 import org.umamo.ui.resources.notice_edit_bone_copy_needs_whole
 import org.umamo.ui.resources.notice_edit_skin_weights_differ
 import org.umamo.ui.resources.notice_import_skinning_kept
+import org.umamo.ui.resources.notice_layers_past_mesh_edges
+import org.umamo.ui.resources.notice_mesh_generated
+import org.umamo.ui.resources.notice_mesh_generated_with_skips
 import org.umamo.ui.resources.notice_mesh_skinned
+import org.umamo.ui.resources.notice_two_sentences
 import org.umamo.ui.resources.notice_unknown
 import org.umamo.ui.resources.notice_weights_group_not_drawn
 import org.umamo.ui.resources.notice_weights_group_out_of_reach
@@ -74,6 +84,7 @@ import org.umamo.ui.resources.weights_options_limit
 import org.umamo.ui.resources.weights_options_lock_active
 import org.umamo.ui.resources.weights_options_weight
 import org.umamo.ui.workspace.operationstrip.operatorParameterLabel
+import java.util.Locale
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotEquals
@@ -98,9 +109,9 @@ class NoticeTextTest {
 				weightsDiffer = noticeText("notice.edit.skinWeightsDiffer")
 				weightsDifferMessage = stringResource(Res.string.notice_edit_skin_weights_differ)
 				skinned = noticeText("notice.mesh.skinned", listOf("3", "2"))
-				skinnedMessage = stringResource(Res.string.notice_mesh_skinned, 3, 2)
+				skinnedMessage = twoSentences(pluralStringResource(Res.plurals.notice_mesh_generated, 3, 3), pluralStringResource(Res.plurals.notice_mesh_skinned, 2, 2))
 				skinningKept = noticeText("notice.import.skinningKept", listOf("2"))
-				skinningKeptMessage = stringResource(Res.string.notice_import_skinning_kept, 2)
+				skinningKeptMessage = pluralStringResource(Res.plurals.notice_import_skinning_kept, 2, 2)
 				unknown = stringResource(Res.string.notice_unknown)
 			}
 
@@ -113,6 +124,127 @@ class NoticeTextTest {
 			assertNotEquals(unknown, skinned)
 			assertNotEquals(unknown, skinningKept)
 			assertNotEquals("", unknown, "probe sanity: the resources loaded")
+		}
+
+	/** A count of one reads its own form in English, and Japanese has a single form for every count. */
+	@Test
+	fun aCountPicksTheFormOfTheUiLanguage() =
+		runComposeUiTest {
+			val systemLocale = Locale.getDefault()
+			var languageTag by mutableStateOf("en")
+			var one = ""
+			var two = ""
+
+			try {
+				setContent {
+					ProvideAppLocale(languageTag) {
+						one = noticeText("notice.clipboard.cut", listOf("1"))
+						two = noticeText("notice.clipboard.cut", listOf("2"))
+					}
+				}
+
+				waitForIdle()
+				assertTrue("1" in one && "2" in two, "each form keeps its number: $one / $two")
+				assertNotEquals(one.replace("1", "2"), two, "the two English forms differ in more than the number")
+
+				languageTag = "ja"
+				waitForIdle()
+				assertEquals(one.replace("1", "2"), two, "the Japanese form is the same for both")
+			} finally {
+				Locale.setDefault(systemLocale)
+			}
+		}
+
+	/** Each of a notice's two counts picks the form of its own sentence, and the UI language sets the gap between the two. */
+	@Test
+	fun twoCountsReadAsTwoSentences() =
+		runComposeUiTest {
+			val systemLocale = Locale.getDefault()
+			var languageTag by mutableStateOf("en")
+			var oneThenTwo = ""
+			var twoThenOne = ""
+			var generated = emptyList<String>()
+			var skipped = emptyList<String>()
+
+			try {
+				setContent {
+					ProvideAppLocale(languageTag) {
+						oneThenTwo = noticeText("notice.mesh.generatedWithSkips", listOf("1", "2"))
+						twoThenOne = noticeText("notice.mesh.generatedWithSkips", listOf("2", "1"))
+						generated = listOf(1, 2).map { count -> pluralStringResource(Res.plurals.notice_mesh_generated, count, count) }
+						skipped = listOf(1, 2).map { count -> pluralStringResource(Res.plurals.notice_mesh_generated_with_skips, count, count) }
+					}
+				}
+
+				waitForIdle()
+				assertEquals("${generated[0]}  ${skipped[1]}", oneThenTwo, "one mesh, two skipped")
+				assertEquals("${generated[1]}  ${skipped[0]}", twoThenOne, "two meshes, one skipped")
+				assertNotEquals(skipped[0].replace("1", "2"), skipped[1], "the two English forms differ in more than the number")
+
+				languageTag = "ja"
+				waitForIdle()
+				assertEquals(generated[0] + skipped[1], oneThenTwo, "Japanese puts no gap between sentences")
+			} finally {
+				Locale.setDefault(systemLocale)
+			}
+		}
+
+	/** Every notice of two sentences shows each count it is handed, and no two read the same. */
+	@Test
+	fun everyNoticeOfTwoSentencesShowsItsCounts() =
+		runComposeUiTest {
+			val systemLocale = Locale.getDefault()
+			val counts = listOf("37", "41", "53", "67")
+			val shownCounts =
+				mapOf(
+					"notice.mesh.generatedWithSkips" to 2,
+					"notice.mesh.generatedCoarser" to 2,
+					"notice.mesh.generatedRefit" to 2,
+					"notice.mesh.pinnedWithoutRoom" to 2,
+					"notice.mesh.overBudget" to 2,
+					"notice.mesh.gluedThroughout" to 2,
+					"notice.mesh.skinned" to 2,
+					"notice.clipboard.pastedWithoutLinks" to 2,
+					"notice.clipboard.pastedWithoutUncopied" to 2,
+					"notice.clipboard.pastedTooLarge" to 2,
+					"notice.clipboard.pastedNotes" to 2,
+					"notice.clipboard.pastedKeysInRange" to 2,
+					"notice.clipboard.pastedKeysThatFit" to 2,
+					"notice.clipboard.pastedVerticesOutsideArt" to 2,
+					"notice.clipboard.pastedVerticesGlueOffFaces" to 2,
+					"notice.reload.outgrown" to 4,
+					"notice.match.outgrown" to 2,
+					"notice.replace.outgrown" to 3,
+					"notice.relink.outgrown" to 0,
+					"notice.lattice.resampled" to 0,
+					"notice.lattice.resampledChildrenMoved" to 1,
+				)
+			var languageTag by mutableStateOf("en")
+			var messages = emptyMap<String, String>()
+			var pastMeshEdges = ""
+
+			try {
+				setContent {
+					ProvideAppLocale(languageTag) {
+						messages = shownCounts.mapValues { (messageKey, shownCount) -> noticeText(messageKey, counts.take(shownCount)) }
+						pastMeshEdges = stringResource(Res.string.notice_layers_past_mesh_edges)
+					}
+				}
+
+				for (tag in listOf("en", "ja")) {
+					languageTag = tag
+					waitForIdle()
+
+					for ((messageKey, message) in messages) {
+						assertEquals(counts.take(shownCounts.getValue(messageKey)), counts.filter { count -> count in message }, "$tag $messageKey: $message")
+						assertEquals(messageKey.endsWith(".outgrown"), message.endsWith(pastMeshEdges), "$tag $messageKey: $message")
+					}
+
+					assertEquals(messages.size, messages.values.distinct().size, "$tag: ${messages.values}")
+				}
+			} finally {
+				Locale.setDefault(systemLocale)
+			}
 		}
 
 	/** Bind notices format their counts, and the method parameter and choices resolve to distinct labels. */
@@ -234,17 +366,17 @@ class NoticeTextTest {
 					)
 				messages =
 					listOf(
-						stringResource(Res.string.notice_clipboard_cut, 3),
-						stringResource(Res.string.notice_clipboard_copied, 3),
-						stringResource(Res.string.notice_clipboard_pasted, 3),
-						stringResource(Res.string.notice_clipboard_pasted_without_links, 3, 2),
-						stringResource(Res.string.notice_clipboard_pasted_without_uncopied, 3, 2),
-						stringResource(Res.string.notice_clipboard_pasted_too_large, 3, 2),
-						stringResource(Res.string.notice_clipboard_pasted_notes, 3, 2),
+						pluralStringResource(Res.plurals.notice_clipboard_cut, 3, 3),
+						pluralStringResource(Res.plurals.notice_clipboard_copied, 3, 3),
+						pluralStringResource(Res.plurals.notice_clipboard_pasted, 3, 3),
+						twoSentences(pluralStringResource(Res.plurals.notice_clipboard_pasted, 3, 3), pluralStringResource(Res.plurals.notice_clipboard_pasted_without_links, 2, 2)),
+						twoSentences(pluralStringResource(Res.plurals.notice_clipboard_pasted, 3, 3), pluralStringResource(Res.plurals.notice_clipboard_pasted_without_uncopied, 2, 2)),
+						twoSentences(pluralStringResource(Res.plurals.notice_clipboard_pasted, 3, 3), pluralStringResource(Res.plurals.notice_clipboard_pasted_too_large, 2, 2)),
+						twoSentences(pluralStringResource(Res.plurals.notice_clipboard_pasted, 3, 3), pluralStringResource(Res.plurals.notice_clipboard_pasted_notes, 2, 2)),
 						stringResource(Res.string.notice_clipboard_superseded),
 						stringResource(Res.string.notice_clipboard_baked_atlas),
 						stringResource(Res.string.notice_clipboard_page_art),
-						stringResource(Res.string.notice_clipboard_unreadable_art, 3),
+						pluralStringResource(Res.plurals.notice_clipboard_unreadable_art, 3, 3),
 						stringResource(Res.string.notice_edit_bone_copy_needs_whole),
 					)
 				labels = listOf(changeLabel(ClipboardChange.Cut(emptyList()).labelKey), changeLabel(ClipboardChange.Paste(emptyList()).labelKey))
@@ -277,10 +409,10 @@ class NoticeTextTest {
 					)
 				texts =
 					listOf(
-						stringResource(Res.string.notice_clipboard_copied_vertices, 3),
-						stringResource(Res.string.notice_clipboard_pasted_vertices, 3),
-						stringResource(Res.string.notice_clipboard_pasted_vertices_outside_art, 3, 2),
-						stringResource(Res.string.notice_clipboard_pasted_vertices_glue_off_faces, 3, 2),
+						pluralStringResource(Res.plurals.notice_clipboard_copied_vertices, 3, 3),
+						pluralStringResource(Res.plurals.notice_clipboard_pasted_vertices, 3, 3),
+						twoSentences(pluralStringResource(Res.plurals.notice_clipboard_pasted_vertices, 3, 3), pluralStringResource(Res.plurals.notice_clipboard_pasted_vertices_outside_art, 2, 2)),
+						twoSentences(pluralStringResource(Res.plurals.notice_clipboard_pasted_vertices, 3, 3), pluralStringResource(Res.plurals.notice_clipboard_pasted_vertices_glue_off_faces, 2, 2)),
 						stringResource(Res.string.notice_clipboard_no_faces_to_paste_onto),
 						stringResource(Res.string.notice_clipboard_vertices_not_drawn),
 						stringResource(Res.string.history_mesh_paste),
@@ -318,13 +450,13 @@ class NoticeTextTest {
 					)
 				texts =
 					listOf(
-						stringResource(Res.string.notice_default_form_set, 3),
+						pluralStringResource(Res.plurals.notice_default_form_set, 3, 3),
 						stringResource(Res.string.notice_default_form_already_set),
 						stringResource(Res.string.notice_default_form_nothing_to_set),
 						stringResource(Res.string.notice_default_form_nothing_selected),
 						stringResource(Res.string.notice_default_form_already_reset),
 						stringResource(Res.string.notice_default_form_already_uv_shape),
-						stringResource(Res.string.notice_default_form_no_uv_shape, 4),
+						pluralStringResource(Res.plurals.notice_default_form_no_uv_shape, 4, 4),
 						stringResource(Res.string.history_default_form_set),
 						stringResource(Res.string.history_mesh_reset_to_default),
 						stringResource(Res.string.history_mesh_reset_to_uv_shape),
@@ -365,4 +497,8 @@ class NoticeTextTest {
 			assertEquals(texts, shown)
 			assertEquals(6, texts.distinct().size)
 		}
+
+	/** Joins two sentences the way the UI language does. */
+	@Composable
+	private fun twoSentences(first: String, second: String): String = stringResource(Res.string.notice_two_sentences, first, second)
 }

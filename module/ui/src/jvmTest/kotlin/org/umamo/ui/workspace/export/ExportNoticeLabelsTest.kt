@@ -35,7 +35,7 @@ class ExportNoticeLabelsTest {
 			ExportNoticeReason.HiddenDrawableOmittedByExportOption,
 			ExportNoticeReason.VertexCountExceedsIndexWidth(70000, 65536),
 			ExportNoticeReason.NoAtlasPageBound,
-			ExportNoticeReason.ClippingMaskNotInExport(listOf("Mask01")),
+			ExportNoticeReason.ClippingMaskNotInExport(listOf("Mask01", "Mask02")),
 			ExportNoticeReason.OffscreenMaskNotInExport,
 			ExportNoticeReason.WarpDeformerHasNoLattice,
 			ExportNoticeReason.RotationDeformerHasNoPivot,
@@ -116,7 +116,7 @@ class ExportNoticeLabelsTest {
 
 	@Test
 	fun everyReasonMapsToADistinctSentence() {
-		val resources = sampleReasons.map { reason -> exportNoticeReasonPhrase(reason).resource }
+		val resources = sampleReasons.map { reason -> exportNoticeReasonPhrase(reason).key }
 		assertEquals(sampleReasons.size, resources.toSet().size, "two reasons share one sentence")
 
 		val categoryResources =
@@ -130,7 +130,7 @@ class ExportNoticeLabelsTest {
 
 		for (reason in sampleReasons) {
 			val phrase = exportNoticeReasonPhrase(reason)
-			val key = phrase.resource.key
+			val key = phrase.key
 			assertEquals(
 				placeholderCounts[key],
 				phrase.arguments.size,
@@ -140,7 +140,8 @@ class ExportNoticeLabelsTest {
 	}
 
 	/**
-	 * Counts distinct `%N$` placeholders per string key by parsing the default `strings.xml` directly.
+	 * Counts distinct `%N$` placeholders per key by parsing the default `strings.xml` directly; every form of a
+	 * plural must hold the same ones.
 	 *
 	 * @return Map<String, Int> Placeholder count per resource key.
 	 */
@@ -149,13 +150,16 @@ class ExportNoticeLabelsTest {
 		assertTrue(catalog.isFile, "the default string catalog is missing at ${catalog.absolutePath}")
 		val text = catalog.readText()
 		val counts = HashMap<String, Int>()
-		val stringPattern = Regex("""<string name="([^"]+)">(.*?)</string>""", RegexOption.DOT_MATCHES_ALL)
+		val entryPattern = Regex("""<(string|plurals) name="([^"]+)">(.*?)</\1>""", RegexOption.DOT_MATCHES_ALL)
+		val formPattern = Regex("""<item [^>]*>(.*?)</item>""", RegexOption.DOT_MATCHES_ALL)
 		val placeholderPattern = Regex("""%(\d+)\$""")
 
-		for (match in stringPattern.findAll(text)) {
-			val key = match.groupValues[1]
-			val body = match.groupValues[2]
-			counts[key] = placeholderPattern.findAll(body).map { it.groupValues[1] }.toSet().size
+		for (match in entryPattern.findAll(text)) {
+			val (kind, key, body) = match.destructured
+			val forms = if (kind == "plurals") formPattern.findAll(body).map { form -> form.groupValues[1] }.toList() else listOf(body)
+			val formCounts = forms.map { form -> placeholderPattern.findAll(form).map { it.groupValues[1] }.toSet().size }
+			assertEquals(1, formCounts.distinct().size, "$key: its forms hold different placeholders")
+			counts[key] = formCounts.first()
 		}
 
 		return counts

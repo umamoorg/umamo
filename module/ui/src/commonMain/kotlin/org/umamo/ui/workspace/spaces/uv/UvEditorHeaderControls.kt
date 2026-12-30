@@ -5,6 +5,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 import org.umamo.edit.EditorMode
 import org.umamo.ui.kit.BelowAnchorPositionProvider
@@ -120,8 +121,9 @@ private fun UvTextureSelectorDropdown(viewState: UvEditorViewState) {
 		atlases.mapIndexed { pageIndex, page ->
 			MenuItem.Action(
 				label =
-					stringResource(
-						Res.string.uv_texture_selector_page_row,
+					pluralStringResource(
+						Res.plurals.uv_texture_selector_page_row,
+						meshedCountByPage[pageIndex],
 						pageIndex + 1,
 						page.width,
 						page.height,

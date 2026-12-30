@@ -9,6 +9,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 import org.umamo.ui.kit.ProgressBar
 import org.umamo.ui.kit.Text
@@ -60,7 +61,7 @@ internal fun StatusProgress(tasks: List<ProgressTask>) {
 
 		if (tasks.size > 1) {
 			Spacer(modifier = Modifier.width(8.dp))
-			Text(text = stringResource(Res.string.progress_more_tasks, tasks.size - 1), style = style, color = colors.textMuted, maxLines = 1)
+			Text(text = pluralStringResource(Res.plurals.progress_more_tasks, tasks.size - 1, tasks.size - 1), style = style, color = colors.textMuted, maxLines = 1)
 		}
 	}
 }

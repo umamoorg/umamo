@@ -10,6 +10,7 @@ import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.v2.runComposeUiTest
 import androidx.compose.ui.unit.dp
+import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 import org.umamo.edit.EditorMode
 import org.umamo.edit.EditorSession
@@ -69,7 +70,7 @@ class StatusProgressTest {
 				StripText(
 					stringResource(Res.string.progress_mesh_generating),
 					stringResource(Res.string.progress_count, 1, 3),
-					stringResource(Res.string.progress_more_tasks, 1),
+					pluralStringResource(Res.plurals.progress_more_tasks, 1, 1),
 					noticeText(noticeKey),
 					stringResource(Res.string.progress_model_exporting, "rig.cmo3"),
 				)

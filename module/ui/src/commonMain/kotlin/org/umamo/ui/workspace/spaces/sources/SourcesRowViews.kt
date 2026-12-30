@@ -28,6 +28,7 @@ import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 import org.umamo.edit.SelectionTarget
 import org.umamo.runtime.model.AtlasTileId
@@ -323,7 +324,7 @@ private fun SourcesRowBody(
 private fun detailText(detail: SourcesDetail): String? =
 	when (detail) {
 		is SourcesDetail.Source -> {
-			val summary = stringResource(Res.string.sources_source_detail, detail.format.uppercase(), detail.layerCount)
+			val summary = pluralStringResource(Res.plurals.sources_source_detail, detail.layerCount, detail.format.uppercase(), detail.layerCount)
 			if (detail.hasPath) summary else "$summary · ${stringResource(Res.string.sources_source_no_path)}"
 		}
 

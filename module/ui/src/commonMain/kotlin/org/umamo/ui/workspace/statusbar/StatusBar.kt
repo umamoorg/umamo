@@ -19,6 +19,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.delay
+import org.jetbrains.compose.resources.PluralStringResource
+import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 import org.umamo.edit.EditorMode
 import org.umamo.edit.MeshSelectMode
@@ -239,22 +241,22 @@ private fun SelectedItemZone() {
 					MeshSelectMode.Vertex -> {
 						val label =
 							when {
-								latticeSession -> Res.string.status_lattice_points
-								meshSelection.editsBones -> Res.string.status_bone_points
-								else -> Res.string.status_mesh_vertices
+								latticeSession -> Res.plurals.status_lattice_points
+								meshSelection.editsBones -> Res.plurals.status_bone_points
+								else -> Res.plurals.status_mesh_vertices
 							}
-						stringResource(label, meshSelection.size, sessionTopologies.sumOf { topology -> topology.vertexCount })
+						selectedOfTotalText(label, meshSelection.size, sessionTopologies.sumOf { topology -> topology.vertexCount })
 					}
 
 					MeshSelectMode.Edge -> {
 						val totalEdges = remember(sessionTopologies) { sessionTopologies.sumOf { topology -> topology.edgeEndpoints.size / 2 } }
-						val label = if (latticeSession) Res.string.status_lattice_lines else Res.string.status_mesh_edges
-						stringResource(label, meshSelection.size, totalEdges)
+						val label = if (latticeSession) Res.plurals.status_lattice_lines else Res.plurals.status_mesh_edges
+						selectedOfTotalText(label, meshSelection.size, totalEdges)
 					}
 
 					MeshSelectMode.Face -> {
-						val label = if (latticeSession) Res.string.status_lattice_cells else Res.string.status_mesh_faces
-						stringResource(label, meshSelection.size, sessionTopologies.sumOf { topology -> topology.faceCount })
+						val label = if (latticeSession) Res.plurals.status_lattice_cells else Res.plurals.status_mesh_faces
+						selectedOfTotalText(label, meshSelection.size, sessionTopologies.sumOf { topology -> topology.faceCount })
 					}
 				}
 			}
@@ -264,7 +266,7 @@ private fun SelectedItemZone() {
 			if (selection == null || selection.isEmpty) {
 				null
 			} else if (selection.size > 1) {
-				stringResource(Res.string.status_multi_selected, selection.size)
+				pluralStringResource(Res.plurals.status_multi_selected, selection.size, selection.size)
 			} else {
 				val target = selection.active ?: selection.targets.first()
 
@@ -286,6 +288,17 @@ private fun SelectedItemZone() {
 		color = LocalUmamoColors.current.textMuted,
 	)
 }
+
+/**
+ * A selection count against its total ("3/240 vertices"), worded for the total.
+ *
+ * @param PluralStringResource label    The element kind's text.
+ * @param Int                  selected How many are selected.
+ * @param Int                  total    How many the session can select.
+ * @return String The localized text.
+ */
+@Composable
+private fun selectedOfTotalText(label: PluralStringResource, selected: Int, total: Int): String = pluralStringResource(label, total, selected, total)
 
 /**
  * An inline summary of the open model's element counts plus its mesh vertex and
