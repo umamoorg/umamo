@@ -52,6 +52,8 @@ import org.umamo.ui.resources.cmd_bone_auto_name_sides_row
 import org.umamo.ui.resources.cmd_bone_flip_names_row
 import org.umamo.ui.resources.cmd_copy
 import org.umamo.ui.resources.cmd_cut
+import org.umamo.ui.resources.cmd_form_reset_to_default_row
+import org.umamo.ui.resources.cmd_form_set_default_row
 import org.umamo.ui.resources.cmd_object_bind_automatic_row
 import org.umamo.ui.resources.cmd_object_bind_empty_row
 import org.umamo.ui.resources.cmd_object_bind_envelope_row
@@ -63,6 +65,7 @@ import org.umamo.ui.resources.cmd_vertex_group_assign_row
 import org.umamo.ui.resources.cmd_vertex_group_deselect_row
 import org.umamo.ui.resources.cmd_vertex_group_pie
 import org.umamo.ui.resources.menu_bone_names
+import org.umamo.ui.resources.menu_default_form
 import org.umamo.ui.resources.menu_parent
 import org.umamo.ui.resources.menu_weights
 import org.umamo.ui.resources.owner_kind_rotation_deformer
@@ -354,6 +357,27 @@ class ViewportContextMenuTest {
 
 			assertEquals(0, rowsReading("Insert Lattice Key"), "the rows show no palette title")
 		}
+
+	/** Every mode's menu holds the Default Form submenu, with Reset grayed where no points can be selected. */
+	@Test
+	fun theDefaultFormSubmenuGraysResetInObjectMode() {
+		for ((mode, resets) in listOf(EditorMode.Object to 0, EditorMode.Edit to 1, EditorMode.Pose to 1)) {
+			runComposeUiTest {
+				var family = ""
+				var rows = emptyList<String>()
+				mount(commandFixtureSession(mode)) {
+					family = stringResource(Res.string.menu_default_form)
+					rows = listOf(stringResource(Res.string.cmd_form_set_default_row), stringResource(Res.string.cmd_form_reset_to_default_row))
+				}
+
+				rightClickTheSurface()
+				hoverMenuRow(family)
+
+				assertEquals(listOf(1, 1), rows.map { row -> menuRowsReading(row) }, "$mode")
+				assertEquals(listOf(1, resets), rows.map { row -> menuRowsReading(row, pickable = true) }, "$mode")
+			}
+		}
+	}
 
 	/** The Snap submenu lists the world snaps in the order their table registers them: the cursor's, then the selection's. */
 	@Test

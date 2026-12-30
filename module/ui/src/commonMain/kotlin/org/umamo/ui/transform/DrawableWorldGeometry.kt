@@ -4,6 +4,7 @@ import org.umamo.edit.Pose
 import org.umamo.edit.mesh.MeshRestPositions
 import org.umamo.render.eval.DrawableSpaceResolver
 import org.umamo.render.eval.ParentSpaceMapping
+import org.umamo.runtime.eval.isSameShape
 import org.umamo.runtime.model.DeformerFormOverrides
 import org.umamo.runtime.model.DrawableId
 import org.umamo.runtime.model.ElementOwner
@@ -99,6 +100,33 @@ internal class DrawableWorldGeometry(
 		val movedDefault = if (defaultLocal === local) rest.localPositions else defaultThrough(transform)
 
 		return MeshRestPositions(rest.positions, rest.localPositions, rest.influenceRests, movedDefault)
+	}
+
+	/**
+	 * The rest arrays with [indices] back at their default form: the base takes the stored values themselves, while the
+	 * canvas mesh and a skin's influences go as far as the base's move carries the drawn vertex.
+	 *
+	 * @param Set<Int> indices The vertices to put back.
+	 * @return MeshRestPositions? The new rest arrays, or null when every one of [indices] is there already.
+	 */
+	fun backAtDefault(indices: Set<Int>): MeshRestPositions? {
+		val base = local.copyOf()
+
+		for (vertexIndex in indices) {
+			defaultLocal.copyInto(base, vertexIndex * 2, vertexIndex * 2, vertexIndex * 2 + 2)
+		}
+
+		if (isSameShape(base, local)) {
+			return null
+		}
+
+		val blended = FloatArray(base.size) { coordIndex -> base[coordIndex] + (displayed[coordIndex] - local[coordIndex]) }
+		val parentShare = mapping.localToWorld(blended)
+		val rest = worldToRest(skin?.let { skinned -> movedAsFar(world, parentShare, skinned.parentWorld, indices) } ?: parentShare, indices)
+		// A mesh all of whose vertices are back shares one array with its default form, as a mesh nobody reshaped does.
+		val newLocal = if (base.contentEquals(defaultLocal)) defaultLocal else base
+
+		return if (local === canvas) MeshRestPositions.shared(newLocal, rest.influenceRests) else MeshRestPositions(rest.positions, newLocal, rest.influenceRests)
 	}
 
 	/**

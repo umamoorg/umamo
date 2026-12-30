@@ -1,7 +1,7 @@
 package org.umamo.edit
 
 /**
- * History label category for operations that reshape points (modal operators and To Shape).
+ * History label category for operations that reshape points (modal operators, To Shape, and Reset to Default).
  */
 enum class ElementEditKind {
 	Grab,
@@ -9,6 +9,7 @@ enum class ElementEditKind {
 	Rotate,
 	VertexSlide,
 	ToShape,
+	ResetToDefault,
 }
 
 /**

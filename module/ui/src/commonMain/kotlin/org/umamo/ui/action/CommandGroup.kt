@@ -70,6 +70,7 @@ enum class CommandTable(val keymapCategory: KeymapCategory) : CommandGroup {
 	Chrome(KeymapCategory.Help),
 	Clipboard(KeymapCategory.Edit),
 	ControllerSlot(KeymapCategory.ControllerSlots),
+	DefaultForm(KeymapCategory.Transform),
 	Display(KeymapCategory.Artwork),
 	Document(KeymapCategory.File),
 	File(KeymapCategory.File),
@@ -116,7 +117,7 @@ enum class CommandTable(val keymapCategory: KeymapCategory) : CommandGroup {
 				// The window, the view, and what a viewport shows: nothing of the document.
 				Chrome, Log, Overlay, Sidebar, Update, View, ViewportChrome, Workspace -> true
 
-				Add, Atlas, Bone, Clipboard, ControllerSlot, Display, Document, File, Keyform, Lattice, MeshGeneration, Mode, Object, Parameter, Proportional, Relation, Select, Snap, Structure, Topology, Uv, VertexGroups -> false
+				Add, Atlas, Bone, Clipboard, ControllerSlot, DefaultForm, Display, Document, File, Keyform, Lattice, MeshGeneration, Mode, Object, Parameter, Proportional, Relation, Select, Snap, Structure, Topology, Uv, VertexGroups -> false
 			}
 }
 
@@ -196,6 +197,9 @@ enum class CommandFamily(
 
 	/** Renaming the selected bones by side: flipping each name's left or right, or naming each for the side it rests on. */
 	BoneNames(Res.string.menu_bone_names),
+
+	/** The shape a mesh or a lattice goes back to: making the one shown it, then putting the selected points back. */
+	DefaultForm(Res.string.menu_default_form),
 
 	/** What a mesh's active vertex group does with the selected vertices: their weight in it, then picking its own. */
 	VertexGroups(Res.string.pie_title_vertex_groups),

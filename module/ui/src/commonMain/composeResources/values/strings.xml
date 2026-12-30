@@ -232,6 +232,7 @@
 	<string name="menu_parent">Parent</string>
 	<string name="menu_bone_names">Bone Names</string>
 	<string name="menu_weights">Weights</string>
+	<string name="menu_default_form">Default Form</string>
 	<string name="menu_select_all_of_type">Select All of Type</string>
 	<string name="menu_invert_selection_of_type">Invert Selection of Type</string>
 	<string name="menu_select_kind_parts">Parts</string>
@@ -629,11 +630,13 @@
 	<string name="history_mesh_rotate">Rotate Vertices</string>
 	<string name="history_mesh_slide">Slide Vertex</string>
 	<string name="history_mesh_to_shape">Vertices to Shape</string>
+	<string name="history_mesh_reset_to_default">Vertices to Default Form</string>
 	<string name="history_lattice_move">Move Lattice Points</string>
 	<string name="history_lattice_scale">Scale Lattice Points</string>
 	<string name="history_lattice_rotate">Rotate Lattice Points</string>
 	<string name="history_lattice_slide">Slide Lattice Point</string>
 	<string name="history_lattice_to_shape">Lattice Points to Shape</string>
+	<string name="history_lattice_reset_to_default">Lattice Points to Default Form</string>
 	<string name="history_lattice_resize">Lattice Resolution</string>
 	<string name="history_bone_move">Move Bone Points</string>
 	<string name="history_bone_scale">Scale Bone Points</string>
@@ -667,6 +670,7 @@
 	<string name="history_pose_rotate">Pose: Rotate Lattice Points</string>
 	<string name="history_pose_slide">Pose: Slide Lattice Point</string>
 	<string name="history_pose_to_shape">Pose: Lattice Points to Shape</string>
+	<string name="history_pose_reset_to_default">Pose: Lattice Points to Default Form</string>
 	<string name="history_pose_bone_move">Pose: Move Bones</string>
 	<string name="history_pose_bone_scale">Pose: Scale Bones</string>
 	<string name="history_pose_bone_rotate">Pose: Rotate Bones</string>
@@ -678,6 +682,7 @@
 	<string name="history_object_move">Move Objects</string>
 	<string name="history_object_scale">Scale Objects</string>
 	<string name="history_object_rotate">Rotate Objects</string>
+	<string name="history_default_form_set">Set as Default Form</string>
 	<string name="history_object_duplicate">Duplicate Objects</string>
 	<string name="history_object_delete">Delete Objects</string>
 	<string name="history_object_cut">Cut Objects</string>
@@ -913,6 +918,10 @@
 	<string name="cmd_mesh_generate_from_art">Generate Mesh from Art</string>
 	<string name="cmd_mesh_generate_quad">Generate Quad Mesh</string>
 	<string name="cmd_lattice_subdivide">Subdivide Lattice</string>
+	<string name="cmd_form_set_default">Set as Default Form</string>
+	<string name="cmd_form_set_default_row">Set as Default</string>
+	<string name="cmd_form_reset_to_default">Reset to Default Form</string>
+	<string name="cmd_form_reset_to_default_row">Reset to Default</string>
 	<string name="cmd_deformer_add_warp">Add Warp Deformer</string>
 	<string name="cmd_deformer_add_bone">Add Bone</string>
 	<string name="cmd_object_add">Add</string>
@@ -995,6 +1004,11 @@
 	<string name="history_drawable_duplicate">Duplicate Drawable</string>
 	<string name="notice_merge_needs_vertices">Merge needs two or more selected vertices (vertex mode).</string>
 	<string name="notice_to_shape_nothing">Nothing to shape: Select lattice points that spread out from the pivot.</string>
+	<string name="notice_default_form_set">Set the default form of %1$d object(s).</string>
+	<string name="notice_default_form_already_set">Already set to the default form.</string>
+	<string name="notice_default_form_nothing_to_set">Select a warp deformer or lattice to set a default pose on.</string>
+	<string name="notice_default_form_nothing_selected">Select part of the mesh or lattice to reset first.</string>
+	<string name="notice_default_form_already_reset">The selected points are at their default form already.</string>
 	<string name="notice_connect_needs_two_vertices">Connect needs exactly two selected vertices (vertex mode).</string>
 	<string name="notice_connect_refused">Can't connect: The cut crosses nothing, or the geometry is degenerate.</string>
 	<string name="notice_rip_nothing">Nothing to rip here: The selection has no fan to split.</string>

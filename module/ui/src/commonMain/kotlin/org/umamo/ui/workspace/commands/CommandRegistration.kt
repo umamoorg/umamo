@@ -108,6 +108,9 @@ internal class SessionAvailability(private val session: EditorSession?) {
 	/** Applies only in Object mode. */
 	val inObjectMode = CommandAvailability { session?.mode?.value == EditorMode.Object }
 
+	/** Applies in Object mode, and in Edit and Pose modes over mesh or lattice elements: wherever a mesh or a warp shows a form of its own. */
+	val showingForms = CommandAvailability { inObjectMode.isAvailable() || editingMeshesOrLattices.isAvailable() }
+
 	/**
 	 * Applies when the session selects whole objects of [kind] ([EditorMode.selectsObjectsOf]).
 	 *

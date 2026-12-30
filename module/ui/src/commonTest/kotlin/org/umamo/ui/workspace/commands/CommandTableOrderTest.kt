@@ -168,6 +168,7 @@ class CommandTableOrderTest {
 				topologyCommands(null, routing, availability) +
 				meshGenerationCommands(availability, routing, null, null) +
 				latticeCommands(null, routing, availability) +
+				defaultFormCommands(null, availability) +
 				addCommands(null, routing, availability) +
 				boneCommands(null, routing, availability) +
 				structureCommands(null, routing) +
@@ -253,6 +254,8 @@ class CommandTableOrderTest {
 				"mesh.generateFromArt",
 				"mesh.generateQuad",
 				"lattice.subdivide",
+				"form.setDefault",
+				"form.resetToDefault",
 				"object.add",
 				"deformer.addBone",
 				"deformer.addWarp",
