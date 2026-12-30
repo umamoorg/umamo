@@ -120,6 +120,9 @@ interface PuppetViewportService {
 	/** The coarse (Shift-held) zoom increment in percentage points, fed from settings. */
 	var zoomStepCoarsePercent: Float
 
+	/** Whether both zoom increments grow with the zoom, fed from settings. */
+	var zoomStepScales: Boolean
+
 	/** Whether settled frames render supersampled at all, fed from settings; off is 1x everywhere. */
 	var supersampleEnabled: Boolean
 

@@ -283,6 +283,29 @@ class ViewportAreaRegistryTest {
 		assertNotEquals(top.camera, bottom.camera, "and the top area's zoom stays its own")
 	}
 
+	/** The wheel and the keyboard both step by the scaled step while the setting is on, and by the flat one while it is off. */
+	@Test
+	fun bothZoomGesturesFollowTheScalingSetting() {
+		for ((scales, expectedPercents) in listOf(true to listOf(104f, 108f, 120f), false to listOf(101f, 102f, 105f))) {
+			val registry = ViewportAreaRegistry()
+			registry.registerUvScene("uv", UvSceneContent.AtlasPage(0), null)
+			registry.establishCamera(registry.areas.getValue("uv"), "uv", 800, 600) { _, _ -> ContentBounds(0f, 0f, 1024f, 1024f) }
+			registry.actualSize("uv")
+			registry.zoomStepScales = scales
+			val percents = ArrayList<Float>()
+
+			registry.zoomCentered("uv", zoomIn = true, coarse = false)
+			percents.add(registry.areas.getValue("uv").camera!!.zoom * 100f)
+			registry.zoomAtCursor("uv", zoomIn = true, coarse = false, cursorXpx = 10f, cursorYpx = 10f)
+			percents.add(registry.areas.getValue("uv").camera!!.zoom * 100f)
+			registry.actualSize("uv")
+			registry.zoomCentered("uv", zoomIn = true, coarse = true)
+			percents.add(registry.areas.getValue("uv").camera!!.zoom * 100f)
+
+			expectedPercents.zip(percents).forEach { (expected, actual) -> assertEquals(expected, actual, 0.01f, "scaling $scales: $percents") }
+		}
+	}
+
 	/**
 	 * An area returning from a workspace tab switch showing another surface opens on that surface's
 	 * view or a fit, never on the previous surface's view.

@@ -2096,6 +2096,8 @@
 	<string name="settings_viewport_zoom_step_description">How far one notch of the mouse wheel zooms, in percent.</string>
 	<string name="settings_viewport_zoom_step_coarse">Coarse Zoom Step</string>
 	<string name="settings_viewport_zoom_step_coarse_description">How far one notch zooms while Shift is held, in percent.</string>
+	<string name="settings_viewport_zoom_step_scales">Scale Steps with Zoom</string>
+	<string name="settings_viewport_zoom_step_scales_description">The zoom change percentage will scale with the zoom percentage.</string>
 	<string name="settings_viewport_grid_scale">Grid Scale</string>
 	<string name="settings_viewport_grid_scale_description">The default spacing of the viewport's major grid lines, in world units.</string>
 	<string name="settings_viewport_grid_subdivisions">Grid Subdivisions</string>

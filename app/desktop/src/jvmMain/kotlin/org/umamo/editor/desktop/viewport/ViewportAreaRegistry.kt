@@ -225,6 +225,10 @@ internal class ViewportAreaRegistry {
 	@Volatile
 	var zoomStepCoarsePercent: Float = 5f
 
+	/** Whether both steps grow with the zoom, fed from settings (viewport.zoomStepScales). */
+	@Volatile
+	var zoomStepScales: Boolean = true
+
 	/**
 	 * Registers a viewport area and returns the flow of images to display for it.  Re-registering an id that
 	 * is still live (the same area's leaf rebuilt during a tree collapse - see [AreaSlot.refCount]) returns
@@ -420,12 +424,11 @@ internal class ViewportAreaRegistry {
 		val slot = areas[areaId] ?: return
 		val width = slot.width
 		val height = slot.height
-		val step = stepFor(coarse)
-		val deltaPercent = if (zoomIn) step else -step
 		updateCamera(areaId) { camera ->
-			camera.zoomAtCursorByPercent(
-				deltaPercent,
-				step,
+			camera.zoomAtCursor(
+				zoomIn,
+				stepFor(coarse),
+				zoomStepScales,
 				cursorXpx,
 				cursorYpx,
 				width,
@@ -464,9 +467,7 @@ internal class ViewportAreaRegistry {
 	 * @param Boolean coarse Use the coarse (Shift) step.
 	 */
 	fun zoomCentered(areaId: String, zoomIn: Boolean, coarse: Boolean) {
-		val step = stepFor(coarse)
-		val deltaPercent = if (zoomIn) step else -step
-		updateCamera(areaId) { camera -> camera.zoomedByPercent(deltaPercent, step) }
+		updateCamera(areaId) { camera -> camera.zoomCentered(zoomIn, stepFor(coarse), zoomStepScales) }
 	}
 
 	/**

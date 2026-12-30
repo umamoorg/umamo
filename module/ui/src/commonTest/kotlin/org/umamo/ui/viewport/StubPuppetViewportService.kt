@@ -113,6 +113,8 @@ internal class StubPuppetViewportService : PuppetViewportService {
 
 	override var zoomStepCoarsePercent: Float = 0f
 
+	override var zoomStepScales: Boolean = false
+
 	override var supersampleEnabled: Boolean = false
 
 	override var supersampleWhileResizing: Boolean = false

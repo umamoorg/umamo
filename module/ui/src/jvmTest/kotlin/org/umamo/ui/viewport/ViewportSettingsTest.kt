@@ -9,6 +9,7 @@ import org.umamo.ui.defaultSettingsJson
 import org.umamo.ui.workspace.ViewportChromeState
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertTrue
 
 /** Verifies that bundled viewport defaults match Kotlin fallbacks. */
 class ViewportSettingsTest {
@@ -20,6 +21,17 @@ class ViewportSettingsTest {
 		assertEquals(ViewportSettings.SHOW_TOOLBAR_DEFAULT, settings.getBoolean(ViewportSettings.SHOW_TOOLBAR_KEY), "the toolbar")
 		assertEquals(ViewportSettings.SHOW_SIDEBAR_DEFAULT, settings.getBoolean(ViewportSettings.SHOW_SIDEBAR_KEY), "the sidebar")
 		assertEquals(ViewportChromeState(showToolbar = true, showSidebar = true), ViewportChromeState())
+	}
+
+	/** Bundled zoom steps match [ViewportSettings], and scaling with the zoom is on. */
+	@Test
+	fun theBundledZoomStepsMatchTheFallbacks() {
+		val settings = bundledSettings()
+
+		assertEquals(ViewportSettings.ZOOM_STEP_DEFAULT, settings.getDouble(ViewportSettings.ZOOM_STEP_KEY), "the step")
+		assertEquals(ViewportSettings.ZOOM_STEP_COARSE_DEFAULT, settings.getDouble(ViewportSettings.ZOOM_STEP_COARSE_KEY), "the Shift step")
+		assertEquals(ViewportSettings.ZOOM_STEP_SCALES_DEFAULT, settings.getBoolean(ViewportSettings.ZOOM_STEP_SCALES_KEY), "whether both scale")
+		assertTrue(ViewportSettings.ZOOM_STEP_SCALES_DEFAULT)
 	}
 
 	/** Bundled grid defaults match [GridConfig.applicationDefault] per surface. */

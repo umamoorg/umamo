@@ -45,7 +45,8 @@ Umamo is early alpha.
 * Settings: New settings:
 	* Colors: Bone section under Deformers with idle, selected, active, unkeyed, hovered, and envelope colors.
 	* Colors: Zero Weights color under Mesh Editing.
-	* MIDI: Enable MIDI input, choose which devices to listen to, and set the encoder step.
+	* MIDI: New MIDI controller input settings.
+	* Viewport: Scale Steps with Zoom: Scale the zoom percentage based on the current zoom level.
 * Sidebar: New Vertex Weights panel to edit, copy, and normalize the weights of the active vertex in Edit Mode.
 * UI: Viewport Overlays has new Bones, Bone Envelopes, Vertex Group Weights, and Weight Limit Warnings toggles.
 * Vertex Weights: Drawables can now be weighted to multiple bones and warp deformers.

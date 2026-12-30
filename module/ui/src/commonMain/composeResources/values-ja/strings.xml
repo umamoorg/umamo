@@ -1852,6 +1852,8 @@
 	<string name="settings_viewport_zoom_step_description">マウスホイール 1 ノッチでズームする量（%）。</string>
 	<string name="settings_viewport_zoom_step_coarse">粗いズーム刻み</string>
 	<string name="settings_viewport_zoom_step_coarse_description">Shift を押しながら 1 ノッチでズームする量（%）。</string>
+	<string name="settings_viewport_zoom_step_scales">拡大率に合わせて刻みを変える</string>
+	<string name="settings_viewport_zoom_step_scales_description">拡大しているほど、1 回のズーム量が大きくなります。</string>
 	<string name="settings_viewport_grid_scale">グリッド間隔</string>
 	<string name="settings_viewport_grid_scale_description">ビューポートの主グリッド線の既定の間隔（ワールド単位）。</string>
 	<string name="settings_viewport_grid_subdivisions">グリッド分割数</string>

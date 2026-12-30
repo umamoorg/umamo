@@ -34,6 +34,7 @@
 	"viewport": {
 		"zoomStepPercent": 1.0,
 		"zoomStepCoarsePercent": 5.0,
+		"zoomStepScales": true,
 		"selectionHighlightColor": "#FF338CFF",
 		"activeSelectionHighlightColor": "#FF7DE400",
 		"warningColor": "#FFFF5A5A",

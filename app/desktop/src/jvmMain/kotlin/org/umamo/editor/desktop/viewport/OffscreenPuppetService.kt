@@ -74,6 +74,12 @@ class OffscreenPuppetService(
 			registry.zoomStepCoarsePercent = value
 		}
 
+	override var zoomStepScales: Boolean
+		get() = registry.zoomStepScales
+		set(value) {
+			registry.zoomStepScales = value
+		}
+
 	override var supersampleEnabled: Boolean
 		get() = inputs.supersampleEnabled
 		set(value) {

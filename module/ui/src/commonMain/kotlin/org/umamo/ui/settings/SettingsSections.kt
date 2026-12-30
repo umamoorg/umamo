@@ -93,6 +93,8 @@ import org.umamo.ui.resources.settings_viewport_zoom_step
 import org.umamo.ui.resources.settings_viewport_zoom_step_coarse
 import org.umamo.ui.resources.settings_viewport_zoom_step_coarse_description
 import org.umamo.ui.resources.settings_viewport_zoom_step_description
+import org.umamo.ui.resources.settings_viewport_zoom_step_scales
+import org.umamo.ui.resources.settings_viewport_zoom_step_scales_description
 import org.umamo.ui.resources.unit_percent
 import org.umamo.ui.theme.LocalUmamoColors
 import org.umamo.ui.theme.LocalUmamoIcons
@@ -461,6 +463,7 @@ private fun ColorRows(group: ViewportColorGroup) {
 internal fun ViewportSection(folds: PreferencesFolds) {
 	var zoomStep by rememberDoubleSetting(ViewportSettings.ZOOM_STEP_KEY, ViewportSettings.ZOOM_STEP_DEFAULT)
 	var zoomStepCoarse by rememberDoubleSetting(ViewportSettings.ZOOM_STEP_COARSE_KEY, ViewportSettings.ZOOM_STEP_COARSE_DEFAULT)
+	var zoomStepScales by rememberBooleanSetting(ViewportSettings.ZOOM_STEP_SCALES_KEY, ViewportSettings.ZOOM_STEP_SCALES_DEFAULT)
 	var gridScale by rememberDoubleSetting(ViewportSettings.GRID_SCALE_KEY, ViewportSettings.GRID_SCALE_DEFAULT)
 	var gridSubdivisions by rememberIntSetting(ViewportSettings.GRID_SUBDIVISIONS_KEY, ViewportSettings.GRID_SUBDIVISIONS_DEFAULT)
 	var uvGridScale by rememberDoubleSetting(ViewportSettings.UV_GRID_SCALE_KEY, ViewportSettings.UV_GRID_SCALE_DEFAULT)
@@ -497,6 +500,12 @@ internal fun ViewportSection(folds: PreferencesFolds) {
 				modifier = Modifier.fillMaxWidth(),
 			)
 		}
+		PropertyCheckboxRow(
+			checked = zoomStepScales,
+			onCheckedChange = { checked -> zoomStepScales = checked },
+			label = stringResource(Res.string.settings_viewport_zoom_step_scales),
+			description = stringResource(Res.string.settings_viewport_zoom_step_scales_description),
+		)
 	}
 	SettingsCard(folds, PreferencesSection.ViewportGrids) {
 		GridSettingStack(
