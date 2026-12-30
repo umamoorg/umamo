@@ -32,6 +32,8 @@ fun noticeText(messageKey: String, arguments: List<String> = emptyList()): Strin
 		"notice.defaultForm.nothingToSet" -> stringResource(Res.string.notice_default_form_nothing_to_set)
 		"notice.defaultForm.nothingSelected" -> stringResource(Res.string.notice_default_form_nothing_selected)
 		"notice.defaultForm.alreadyReset" -> stringResource(Res.string.notice_default_form_already_reset)
+		"notice.defaultForm.alreadyUvShape" -> stringResource(Res.string.notice_default_form_already_uv_shape)
+		"notice.defaultForm.noUvShape" -> stringResource(Res.string.notice_default_form_no_uv_shape, *countArguments(arguments, 1))
 		"notice.connect.needsTwoVertices" -> stringResource(Res.string.notice_connect_needs_two_vertices)
 		"notice.connect.refused" -> stringResource(Res.string.notice_connect_refused)
 		"notice.rip.nothing" -> stringResource(Res.string.notice_rip_nothing)

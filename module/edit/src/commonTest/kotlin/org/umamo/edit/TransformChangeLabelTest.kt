@@ -18,7 +18,7 @@ class TransformChangeLabelTest {
 	private val drawableIds = listOf(DrawableId("a"))
 	private val vertexIndices = mapOf(DrawableId("a") to listOf(0, 1))
 
-	/** Edit mode names all four of its operators, Vertex Slide included, To Shape, and Reset to Default. */
+	/** Edit mode names all four of its operators, Vertex Slide included, To Shape, and both resets. */
 	@Test
 	fun meshTransformLabelsPerOperator() {
 		assertEquals("change.mesh.move", MeshChange.TransformVertices(vertexIndices, ElementEditKind.Grab).labelKey)
@@ -27,6 +27,7 @@ class TransformChangeLabelTest {
 		assertEquals("change.mesh.slide", MeshChange.TransformVertices(vertexIndices, ElementEditKind.VertexSlide).labelKey)
 		assertEquals("change.mesh.toShape", MeshChange.TransformVertices(vertexIndices, ElementEditKind.ToShape).labelKey)
 		assertEquals("change.mesh.resetToDefault", MeshChange.TransformVertices(vertexIndices, ElementEditKind.ResetToDefault).labelKey)
+		assertEquals("change.mesh.resetToUvShape", MeshChange.TransformVertices(vertexIndices, ElementEditKind.ResetToUvShape).labelKey)
 	}
 
 	/** A rest reshape and a posed lattice name every edit kind, each in its own namespace. */

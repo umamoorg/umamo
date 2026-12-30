@@ -31,6 +31,7 @@ sealed interface MeshChange : Change {
 				ElementEditKind.VertexSlide -> "change.mesh.slide"
 				ElementEditKind.ToShape -> "change.mesh.toShape"
 				ElementEditKind.ResetToDefault -> "change.mesh.resetToDefault"
+				ElementEditKind.ResetToUvShape -> "change.mesh.resetToUvShape"
 			}
 	}
 

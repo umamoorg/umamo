@@ -256,6 +256,7 @@ class CommandTableOrderTest {
 				"lattice.subdivide",
 				"form.setDefault",
 				"form.resetToDefault",
+				"mesh.resetToUvShape",
 				"object.add",
 				"deformer.addBone",
 				"deformer.addWarp",

@@ -58,6 +58,7 @@ internal fun changeLabel(labelKey: String?): String =
 		"change.mesh.slide" -> stringResource(Res.string.history_mesh_slide)
 		"change.mesh.toShape" -> stringResource(Res.string.history_mesh_to_shape)
 		"change.mesh.resetToDefault" -> stringResource(Res.string.history_mesh_reset_to_default)
+		"change.mesh.resetToUvShape" -> stringResource(Res.string.history_mesh_reset_to_uv_shape)
 		"change.lattice.move" -> stringResource(Res.string.history_lattice_move)
 		"change.lattice.scale" -> stringResource(Res.string.history_lattice_scale)
 		"change.lattice.rotate" -> stringResource(Res.string.history_lattice_rotate)

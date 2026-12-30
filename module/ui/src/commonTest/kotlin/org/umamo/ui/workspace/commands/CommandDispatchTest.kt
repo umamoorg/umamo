@@ -687,7 +687,10 @@ class CommandDispatchTest {
 		assertEquals(emptySet(), availableIn(EditorMode.Pose, lattice), "in Pose mode")
 	}
 
-	/** Any mode that shows a mesh or a warp can set its default form; only a mode with points of one to select can reset. */
+	/**
+	 * Any mode that shows a mesh or a warp can set its default form, only a mode with points of one to select can reset, and
+	 * only a mesh being edited has UVs to reset to.
+	 */
 	@Test
 	fun theDefaultFormCommandsApplyWhereAFormIsShown() {
 		val art = SelectionTarget.Drawable(LATTICE_RIG_ART)
@@ -695,10 +698,11 @@ class CommandDispatchTest {
 		val bone = SelectionTarget.Deformer(LATTICE_RIG_TURN)
 		val set = "form.setDefault"
 		val reset = "form.resetToDefault"
+		val resetToUvs = "mesh.resetToUvShape"
 
 		for ((mode, target, expected) in listOf(
 			Triple(EditorMode.Object, art, setOf(set)),
-			Triple(EditorMode.Edit, art, setOf(set, reset)),
+			Triple(EditorMode.Edit, art, setOf(set, reset, resetToUvs)),
 			Triple(EditorMode.Edit, lattice, setOf(set, reset)),
 			Triple(EditorMode.Pose, lattice, setOf(set, reset)),
 			Triple(EditorMode.Edit, bone, emptySet()),

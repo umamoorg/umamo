@@ -630,6 +630,7 @@
 	<string name="history_mesh_slide">Slide Vertex</string>
 	<string name="history_mesh_to_shape">Vertices to Shape</string>
 	<string name="history_mesh_reset_to_default">Vertices to Default Form</string>
+	<string name="history_mesh_reset_to_uv_shape">Vertices to UV Shape</string>
 	<string name="history_lattice_move">Move Lattice Points</string>
 	<string name="history_lattice_scale">Scale Lattice Points</string>
 	<string name="history_lattice_rotate">Rotate Lattice Points</string>
@@ -921,6 +922,7 @@
 	<string name="cmd_form_set_default_row">Set as Default</string>
 	<string name="cmd_form_reset_to_default">Reset to Default Form</string>
 	<string name="cmd_form_reset_to_default_row">Reset to Default</string>
+	<string name="cmd_mesh_reset_to_uv_shape">Reset to UV Shape</string>
 	<string name="cmd_deformer_add_warp">Add Warp Deformer</string>
 	<string name="cmd_deformer_add_bone">Add Bone</string>
 	<string name="cmd_object_add">Add</string>
@@ -1008,6 +1010,8 @@
 	<string name="notice_default_form_nothing_to_set">Select a warp deformer or lattice to set a default pose on.</string>
 	<string name="notice_default_form_nothing_selected">Select part of the mesh or lattice to reset first.</string>
 	<string name="notice_default_form_already_reset">The selected points are at their default form already.</string>
+	<string name="notice_default_form_already_uv_shape">The selected vertices are in the shape of their UVs already.</string>
+	<string name="notice_default_form_no_uv_shape">%1$d mesh(es) were skipped: Their UVs lie on one line, so they have no shape to reset to.</string>
 	<string name="notice_connect_needs_two_vertices">Connect needs exactly two selected vertices (vertex mode).</string>
 	<string name="notice_connect_refused">Can't connect: The cut crosses nothing, or the geometry is degenerate.</string>
 	<string name="notice_rip_nothing">Nothing to rip here: The selection has no fan to split.</string>
