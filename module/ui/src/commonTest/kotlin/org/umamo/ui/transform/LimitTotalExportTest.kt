@@ -43,10 +43,7 @@ private const val RANDOM_SKINS = 150
 /** The most times over that a mesh's vertices over the limit are selected and limited before it has to be clear. */
 private const val MOST_ROUNDS = 3
 
-/**
- * Limit Total and a bind against the export: whatever the weights of a mesh either goes over whole, an export then has
- * nothing left to reduce.
- */
+/** Verifies that Limit Total and bone binding produce skins that require no further reduction on export. */
 class LimitTotalExportTest {
 	private val side = DeformerId("side")
 	private val unshaped = DeformerId("unshaped")
@@ -104,7 +101,7 @@ class LimitTotalExportTest {
 		)
 	}
 
-	/** The two are set apart, since the tool knows no format.  A rigger who runs it as it comes gets what an export can hold. */
+	/** Default weight limit matches the export limit even though the tool is format-agnostic. */
 	@Test
 	fun limitTotalStartsAtTheLimitAnExportHasForAVertex() {
 		assertEquals(CUBISM_INFLUENCE_LIMIT, WEIGHT_LIMIT_DEFAULT)
@@ -146,10 +143,7 @@ class LimitTotalExportTest {
 		assertTrue(joined > 0, "some vertices joined a group")
 	}
 
-	/**
-	 * Selecting what an export would take weight from and limiting it clears a mesh, in every select mode.  Fitting some
-	 * vertices can leave others to fit, so a mesh may take more than one round.
-	 */
+	/** Repeatedly selecting and limiting over-limit vertices clears a mesh in every select mode. */
 	@Test
 	fun limitingTheVerticesOverTheLimitClearsAMesh() {
 		var lossy = 0

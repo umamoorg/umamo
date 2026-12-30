@@ -36,13 +36,7 @@ import kotlin.test.assertTrue
 /** The area the strip registers in. */
 private const val STRIP_AREA = "area-1"
 
-/**
- * A typed Vertex / Median depth over lattice points: the median shows the covered points' mean depth, and a typed value
- * is a Grab in depth that shifts each covered point by the difference.  At rest every keyform's depth shifts alike;
- * at the pose the shifted depth is held pending.  The points themselves never move, and the strip's Move Depth row
- * reruns it.  The rig's body warp is deep ([latticeRigModelWithBodyDepth]), so the rest pose blends its two keys'
- * depths half and half.
- */
+/** Tests typed median depth edits on lattice points at rest and when posed, including strip reruns. */
 class LatticeMedianDepthTest {
 	private val body = ElementOwner.Deformer(LATTICE_RIG_BODY)
 

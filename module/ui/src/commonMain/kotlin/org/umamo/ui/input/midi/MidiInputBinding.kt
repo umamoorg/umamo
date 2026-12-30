@@ -17,13 +17,11 @@ import org.umamo.ui.LocalSettings
 internal val LocalMidiInput: ProvidableCompositionLocal<MidiInputService?> = staticCompositionLocalOf { null }
 
 /**
- * The editor's MIDI input over the host's platform access, following the MIDI preferences for as long as it is
- * composed and closing every port when it leaves.
+ * Remembers the editor's MIDI input over [accessFactory], syncing preferences until disposed and closing all ports
+ * on leave.  Only the first factory instance is used.
  *
- * The first factory is the one used: a host hands over one platform for the application's life.
- *
- * @param Function? accessFactory Makes the host's platform MIDI access, or null for a host with none.
- * @return MidiInputService? The input, or null for a host with none.
+ * @param Function? accessFactory Creates the host's platform MIDI access, or null if unsupported.
+ * @return MidiInputService? The input service, or null if unsupported.
  */
 @Composable
 internal fun rememberMidiInput(accessFactory: (() -> MidiAccess)?): MidiInputService? {

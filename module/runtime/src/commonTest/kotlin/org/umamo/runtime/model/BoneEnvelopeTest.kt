@@ -7,7 +7,7 @@ import kotlin.test.assertEquals
 class BoneEnvelopeTest {
 	private val bone = Deformer.Rotation(id = DeformerId("bone"), name = "Bone", parent = null, partId = null, baseAngle = 0f, geometryGrid = null, length = 200f)
 
-	/** The shares of the length are in the file format's text (docs/format/UMA.md §4.5), so another reader works out the same sizes. */
+	/** Default length ratios are specified in docs/format/UMA.md §4.5. */
 	@Test
 	fun aBoneWithNoEnvelopeHasTheDefaultOneOfItsLength() {
 		assertEquals(BoneEnvelope(headRadius = 20f, tailRadius = 10f, falloff = 50f), bone.envelopeOrDefault)

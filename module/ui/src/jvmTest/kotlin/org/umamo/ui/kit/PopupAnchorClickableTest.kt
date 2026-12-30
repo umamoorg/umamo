@@ -36,10 +36,8 @@ import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 /**
- * Clicking a popup's anchor toggles it: the click opens the popup, the next one closes it, and the one after
- * opens it again.  The non-focusable popups are the ones that pass the closing press through to the anchor,
- * which a plain clickable would answer by reopening: a menu-bar menu, a menu opened from inside another
- * popup, and the color swatch's popover.  A focusable dropdown is held to the same rule.
+ * Verifies that clicking a popup's anchor toggles it open, closed, and open again across non-focusable popups
+ * (menu-bar menus, menus inside popups, color swatch popovers) and focusable dropdowns.
  */
 @OptIn(ExperimentalTestApi::class)
 class PopupAnchorClickableTest {

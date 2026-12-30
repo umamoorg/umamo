@@ -28,11 +28,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 
-/**
- * The rig the structure tests re-parent and delete over: two drawables at the root; a root warp holding a keyed
- * drawable and a keyed bone with art of its own; and a root bone, turned 30 degrees and scaled by half again, that
- * carries art, a bone with art, and a warp with art.  Every drawable is in one part.
- */
+/** Shared test rig for reparenting and deletion tests with root drawables, a keyed warp, and a scaled/rotated bone hierarchy. */
 internal object StructureTestRig {
 	val parameterId = ParameterId("P")
 	val partId = PartId("body")

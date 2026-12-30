@@ -30,16 +30,13 @@ import org.umamo.runtime.model.inversePlacementAffine
  */
 internal object Cmo3PageWeb {
 	/**
-	 * CMO3: GTexture2D field mipmapLevel - what every corpus texture over a full-resolution image (an atlas
-	 * page or a model image's raster) writes; a texture over a reduced cache copy writes that copy's 32.
+	 * CMO3: GTexture2D field mipmapLevel — value written for full-resolution atlas pages and model
+	 * image rasters; reduced cache copies write 32.
 	 */
 	internal const val FULL_RESOLUTION_MIPMAP_LEVEL = 64
 
 	/**
-	 * A page's image resource: the embedded page PNG's dimensions, type, and archive link.
-	 *
-	 * Shared by the fresh conversion and the export's page mint, so a page minted into a retained
-	 * graph is field-for-field the shape the fresh path writes.
+	 * Builds a page's image resource: dimensions, pixel type, and archive link.
 	 *
 	 * @param String path    The archive path the page PNG is stored under.
 	 * @param Int    width   The page width in pixels.
@@ -81,8 +78,7 @@ internal object Cmo3PageWeb {
 		}
 
 	/**
-	 * A page's ONE shared texture: every drawable on the page references this instance (the writer
-	 * hoists it), like the editor's own atlas files.
+	 * Builds a page's shared texture, referenced by every drawable on the page.
 	 *
 	 * @param String?        atlasName The owning atlas's name, which the texture shares.
 	 * @param CImageResource resource  The page's image resource the texture samples.
@@ -101,11 +97,9 @@ internal object Cmo3PageWeb {
 				srcImageResource = resource
 				transformImageResource01toLogical01 = CAffine()
 				mipmapLevel = FULL_RESOLUTION_MIPMAP_LEVEL
-				// CMO3: GTexture2D field isPremultiplied - true on EVERY corpus texture (178 of
-				// 178, every era), including the many whose embedded PNG bytes are straight
-				// alpha.  The flag records the editor's texture-render/upload convention, not
-				// the byte storage (see the Premultiplied section), so a MOC3 sidecar page -
-				// straight alpha like the corpus ones - writes true as well.
+				// CMO3: GTexture2D field isPremultiplied — true on all corpus textures (178/178),
+				// including straight-alpha PNGs.  Records the editor's upload convention, not
+				// the byte storage, so MOC3 sidecar pages also write true.
 				isPremultiplied = true
 			}
 		texture.filterMode =
@@ -119,12 +113,8 @@ internal object Cmo3PageWeb {
 	}
 
 	/**
-	 * The texture a drawable over never-packed art samples: its model image's raster, through the raster's
-	 * padding scale, shared by every drawable over that art.  Every corpus drawable with no atlas region
-	 * writes this shape (`Cmo3UnpackedDrawableProbeTest`, 10 drawables in 6 files): the raster as
-	 * `srcImageResource`, its dims over its 64-aligned padding as `transformImageResource01toLogical01` (so
-	 * the stored coordinates are in the cache frame), mip level 64, and the page texture's fixed sampling
-	 * fields.
+	 * Builds the texture an unpacked drawable samples: the model image's raster through its
+	 * 64-aligned padding scale.
 	 *
 	 * @param String?        textureName The texture's name; the corpus names it after its model image.
 	 * @param CImageResource resource    The model image's raster, which is also its layer's resource.
@@ -140,10 +130,7 @@ internal object Cmo3PageWeb {
 	}
 
 	/**
-	 * The raster-to-cache affine of an image: its size over its 64-aligned padding, per axis.  The cache
-	 * frame the editor keeps for every image, and the scale a texture sampling the raster carries as
-	 * `GTexture2D.transformImageResource01toLogical01` - every corpus texture over a model image's raster
-	 * writes exactly its cache's value.
+	 * Returns the raster-to-cache affine of an image: its size over its 64-aligned padding, per axis.
 	 *
 	 * @param Int width  The image width in pixels.
 	 * @param Int height The image height in pixels.
@@ -198,12 +185,8 @@ internal object Cmo3PageWeb {
 		}
 
 	/**
-	 * Writes a packing origin into [transform]: the position in page pixels, the packer's resampling
-	 * scale, and its rotation in degrees.
-	 *
-	 * CMO3: ModelImageEntry field materialLocalToAtlasTransform, a GTransform2 whose eulerAngle is in
-	 * DEGREES.  Shared by the fresh conversion, the export's pack-in mint, and the placement lowering,
-	 * so the three write one convention.
+	 * Writes a packing origin into [transform] (CMO3: ModelImageEntry field
+	 * materialLocalToAtlasTransform, eulerAngle in degrees).
 	 *
 	 * @param GTransform2 transform       The transform to write into; an entry's own, so it keeps its instance.
 	 * @param Float       positionX       The packing origin's x on the page.
@@ -254,16 +237,10 @@ internal object Cmo3PageWeb {
 		)
 
 	/**
-	 * A page's packed entry for one model image: the membership back-reference, the shared guid, and
-	 * the transform pair the editor's atlas and mesh-edit views derive mesh-over-texture placement
-	 * from.
+	 * Builds a page's packed entry for one model image.
 	 *
-	 * CMO3: ModelImageEntry fields atlas / modelImageGuid / autoLayoutLock /
-	 * atlasLocalToCanvasTransform / materialLocalToAtlasTransform.  The guid is the model image's OWN
-	 * instance, so the writer shares it like the editor's files; autoLayoutLock is an AutoLayoutLock
-	 * enum (v="NONE") - the editor's field is enum-typed and class-casts a boolean.  Shared by the
-	 * fresh conversion and the export's pack-in mint, so an entry minted into a retained graph is
-	 * field-for-field the shape the fresh path writes.
+	 * CMO3: ModelImageEntry fields atlas, modelImageGuid, autoLayoutLock (enum "NONE"),
+	 * atlasLocalToCanvasTransform, and materialLocalToAtlasTransform.
 	 *
 	 * @param CTextureAtlas atlas              The page the entry lives in.
 	 * @param Any?          modelImageGuid     The model image's own guid instance.
@@ -304,12 +281,8 @@ internal object Cmo3PageWeb {
 }
 
 /**
- * The atlas-to-canvas half a packed entry carries at [placement]: the tile's full canvas placement
- * composed with the placement's inverse, so the entry pair keeps composing to
- * CModelImage._materialLocalToCanvasTransform.
- *
- * One helper shared by the entry lowering and the drawable region-input rewrite, so the two values
- * the corpus keeps equal stay bit-identical when both are written.
+ * Computes the atlas-to-canvas half a packed entry carries at [placement] so the entry pair keeps
+ * composing to CModelImage._materialLocalToCanvasTransform.
  *
  * @param FloatArray     canvasAffine The tile's canvas placement, all six components.
  * @param AtlasPlacement placement    Where the art sits on its page.

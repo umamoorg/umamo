@@ -31,12 +31,8 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 /**
- * Pins how the 2D viewport selects bones.  In Object mode a bone under the pointer wins over the art as a lattice
- * does, a locked one passes the click through, an Alt click lists it with the lattices before the art, a box takes
- * it by its center, and the free pointer lights it.  In Pose mode with a bone active the same gestures take bones
- * alone - a lattice and the art are passed over - and Alt+Q switches to a lattice or another bone, from either
- * gizmo.  The stub answers the deformer pick and the art pick from each area's stacks, whatever the point, and the
- * region from the centers each case places.
+ * Pins bone selection, hover, box select, circle select, and Alt+Q switching across Object and Pose modes in the 2D
+ * viewport.  The stub answers deformer and art picks from per-area stacks and region queries from placed centers.
  */
 @OptIn(ExperimentalTestApi::class)
 class BoneSelectionGestureTest {

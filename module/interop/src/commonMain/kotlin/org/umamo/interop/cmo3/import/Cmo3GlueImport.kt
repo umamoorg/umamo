@@ -80,7 +80,7 @@ private fun glueOf(
 		buildGrid(glue.keyformGridSource, glue.keyforms, paramIdByUuid, ::glueForm)
 			?.asChannelTrack { form -> ChannelValue.Scalar(form.intensity) }
 
-	// A glue with no keyed intensity welds fully, which is the runtime's long-standing fallback.
+	// Default to full weld intensity when unkeyed.
 	return Glue(
 		meshA,
 		meshB,

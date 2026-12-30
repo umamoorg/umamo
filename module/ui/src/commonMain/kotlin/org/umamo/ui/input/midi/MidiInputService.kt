@@ -27,16 +27,13 @@ import kotlin.time.Clock
 import kotlin.time.Duration.Companion.seconds
 import kotlin.time.Instant
 
-/** How often the ports are listed again, which is how a device plugged in or pulled out is noticed. */
+/** How often input ports are re-listed to detect connects and disconnects. */
 internal val MIDI_PORT_POLL_INTERVAL = 2.seconds
 
-/**
- * How long past the last listing the next one may come before the computer is taken to have slept: far longer than a
- * busy machine holds a listing up.
- */
+/** Elapsed wall-clock gap between polls treated as a system sleep. */
 internal val MIDI_SLEEP_GAP = 10.seconds
 
-/** How many events wait for a slow collector before the oldest are dropped: a knob sends hundreds a second. */
+/** Pending event buffer capacity; oldest events are dropped under backpressure. */
 private const val EVENT_BUFFER = 256
 
 /** How an input port stands with the editor. */
@@ -44,18 +41,17 @@ enum class MidiPortState {
 	/** Open, and its messages reach the editor. */
 	Listening,
 
-	/** Another application holds it, which on Windows shuts every other one out.  Tried again on the next poll. */
+	/** Another application holds it (exclusive on Windows).  Retried on the next poll. */
 	Busy,
 
-	/** Not open: MIDI input is off, or the port is unticked. */
+	/** Not open: MIDI input is disabled, or the port is unticked. */
 	Idle,
 }
 
 /**
  * One input port as the MIDI preferences list it.
  *
- * @property String        name  The port's name as the platform's access gives it, which is what an unticked port is
- *   stored by.
+ * @property String        name  The port's platform name, used as the persistence key when unticked.
  * @property MidiPortState state How it stands.
  */
 data class MidiPortStatus(val name: String, val state: MidiPortState)
@@ -65,30 +61,21 @@ data class MidiPortStatus(val name: String, val state: MidiPortState)
  *
  * @property Boolean     enabled       Whether MIDI input is on.
  * @property Set<String> disabledPorts The names of the ports the rigger unticked.
- * @property Boolean     listing       Whether the port list is on screen, so the ports are watched while input is
- *   off too: a port can be unticked before MIDI input first opens it.
+ * @property Boolean     listing       Whether the port list is visible (keeps polling active while input is off).
  */
 private data class MidiInputConfig(val enabled: Boolean, val disabledPorts: Set<String>, val listing: Boolean)
 
 /**
- * The MIDI input ports the editor listens to, opened and closed to follow the MIDI preferences.
+ * Manages MIDI input ports according to user preferences.
  *
- * While input is enabled the ports are listed every [MIDI_PORT_POLL_INTERVAL]: each one not unticked is opened, a
- * port that leaves is closed, and one another application holds is tried again.  While it is off nothing is open,
- * and the platform's MIDI is not touched at all unless the port list is on screen.  Listing and opening run on
- * [pollContext], since a platform may block in either.
+ * Polls ports on [pollContext] every [MIDI_PORT_POLL_INTERVAL] while enabled or listing, reopens ports after
+ * system sleep or when same-named port counts change (to recover from silent disconnects), and publishes decoded
+ * messages from the platform's MIDI thread to [events] and [lastEvent].
  *
- * A port the platform still lists can have gone dead under the editor, and no platform says so, so the open ports are
- * opened anew wherever that is likely: every one of them after the computer has slept, and the ports of one name when
- * their number changes, since nothing then tells which of them left.
- *
- * Every message an open port delivers is decoded on the platform's own MIDI thread and published from there:
- * [events] to whoever collects it at the time, nothing kept for a later one, and [lastEvent] for the monitor.
- *
- * @param Function         accessFactory Makes the platform's MIDI access, the first time the ports are listed.
- * @param CoroutineScope   scope         The caller's scope, which the polling runs in.
- * @param CoroutineContext pollContext   Where listing and opening the ports runs.
- * @param Clock            clock         The wall clock, which runs on while the computer sleeps, as a monotonic one may not.
+ * @param Function         accessFactory Creates the platform's MIDI access on first poll.
+ * @param CoroutineScope   scope         The caller's scope hosting the poll loop.
+ * @param CoroutineContext pollContext   Dispatcher/context for blocking port listing and opening.
+ * @param Clock            clock         Wall clock (advances during sleep, unlike a monotonic clock).
  */
 internal class MidiInputService(
 	private val accessFactory: () -> MidiAccess,
@@ -141,8 +128,7 @@ internal class MidiInputService(
 				}
 
 				while (true) {
-					// A poll is never cut off halfway: a port opened and not yet recorded would stay open with
-					// nothing to close it.
+					// Never cancel a poll mid-flight so an opened port cannot leak before it is recorded.
 					withContext(NonCancellable) { poll(current) }
 					delay(MIDI_PORT_POLL_INTERVAL)
 				}
@@ -169,8 +155,7 @@ internal class MidiInputService(
 	}
 
 	/**
-	 * Stops listening for good: closes every port, which hands each back to the other applications, and stops the
-	 * polling.
+	 * Stops listening permanently, closes every open port, and cancels polling.
 	 */
 	fun close() {
 		val toClose =
@@ -184,10 +169,9 @@ internal class MidiInputService(
 	}
 
 	/**
-	 * Lists the ports, closes each open one that left, is no longer wanted, or may have gone dead, opens each wanted one
-	 * that is not open, and publishes how every port stands.
+	 * Refreshes ports: closes removed, unwanted, or stale open ports, opens wanted ones, and updates [ports].
 	 *
-	 * @param MidiInputConfig current What the service is asked to do.
+	 * @param MidiInputConfig current The active service configuration.
 	 */
 	private suspend fun poll(current: MidiInputConfig) {
 		val midiAccess = access ?: makeAccess() ?: return
@@ -253,8 +237,7 @@ internal class MidiInputService(
 	 *
 	 * @param MidiAccess      midiAccess The platform's access.
 	 * @param MidiPortDetails port       The port to open.
-	 * @return Boolean True when it is open; false when the platform refused, which a port another application
-	 *   holds is.
+	 * @return Boolean True when opened; false if the platform refused (e.g. busy).
 	 */
 	private suspend fun open(midiAccess: MidiAccess, port: MidiPortDetails): Boolean {
 		val input =
@@ -313,7 +296,7 @@ internal class MidiInputService(
 private fun nameOf(port: MidiPortDetails): String = port.name ?: port.id
 
 /**
- * Closes a port, ignoring a platform that fails to: a device pulled out may refuse.
+ * Closes a port, ignoring platform errors (e.g. after a device disconnect).
  *
  * @param MidiInput input The port.
  */

@@ -25,12 +25,8 @@ import kotlin.test.assertSame
 import kotlin.test.assertTrue
 
 /**
- * Pins how Edit mode opens on bones: Tab on an active bone edits the selected bones the default pose draws, each as
- * its head and its tail, in vertex select mode whatever mode the session had, which comes back when the session
- * leaves them; a bone with nothing to edit refuses
- * with its reason; the element kit selects its two points, and Alt+Q's switch moves between bones; the select modes,
- * proportional editing, Vertex Slide, and the topology commands are refused; a bone's own pivot is its head; and an
- * edit of its rest commits as one step that reports the children it could not keep in place.
+ * Tests entering and working in Edit mode on bones: owner selection, select-mode restoration, refusals, Alt+Q
+ * switching, pivot behavior, and rest-edit commits.
  */
 class BoneEditEntryTest {
 	private val head: MeshElement = MeshElement.Vertex(BONE_HEAD_VERTEX)

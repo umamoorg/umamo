@@ -25,11 +25,8 @@ import kotlin.test.assertSame
 import kotlin.test.assertTrue
 
 /**
- * Pins a bone's pending Pose-mode pivot: a posed bone is one undo step that leaves the document alone, a pivot that
- * holds what the bone already shows records nothing, the pose
- * moving discards it and undo brings it back, a mode switch keeps it, a write that rewrites the bone's pivots or
- * re-parents it drops that bone's entry alone, the strip amends the step in place, and a lattice and a pivot are held
- * and cleared together.  The lattice's twin is [PendingLatticeEditTest].
+ * Tests pending Pose-mode bone pivots alongside lattices (twin of [PendingLatticeEditTest]): committing, no-ops,
+ * pose moves, mode switches, targeted invalidation, strip amendments, and clearing.
  */
 class PendingBonePoseTest {
 	private val pose = mapOf(parameterP to 0.5f)

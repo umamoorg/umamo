@@ -1,9 +1,7 @@
 package org.umamo.ui.kit.container
 
 /*
- * The search rule every searchable stack of SectionCards shares (the Properties panel, the keybindings page): which
- * cards a query leaves standing, and which of their rows.  Pure so it is unit-testable without Compose; the
- * composable caller resolves the localized titles and row terms, and this decides the match.
+ * Shared search matching for stacks of SectionCards (Properties panel, keybindings page).
  */
 
 /**
@@ -24,10 +22,7 @@ fun matchesQuery(haystack: List<String>, query: String): Boolean {
 }
 
 /**
- * Whether a section is shown for a query, and which of its rows to draw.  A section that built no rows is never
- * shown: it has nothing to say, and a header-only card is noise.  Otherwise a blank query shows the whole section, a
- * query that matches the section's title also shows every row (the whole section is relevant), and any other query
- * shows only the rows whose terms match, hiding the section entirely when none do.
+ * Visibility of a section and its matching rows for a search query.
  *
  * @property Boolean shown             Whether the section appears at all.
  * @property List    visibleRowIndices The indices (into the section's row list) to draw, in order.
@@ -44,9 +39,7 @@ class SectionVisibility(val shown: Boolean, val visibleRowIndices: List<Int>)
  * @return SectionVisibility Whether the section shows and which rows to draw.
  */
 fun sectionVisibility(title: String, rowTerms: List<List<String>>, query: String): SectionVisibility {
-	// A section that built no rows has no content to show, and a title match must not resurrect it, or searching
-	// would surface an empty card.  This is how a section opts out where it does not apply (Transform against a
-	// Part or a warp deformer).
+	// Never surface an empty card even when its title matches.
 	if (rowTerms.isEmpty()) {
 		return SectionVisibility(false, emptyList())
 	}

@@ -14,10 +14,8 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 /**
- * Pins what the whole-object picks keep of what is under the pointer ([viewportSelectionAnchors],
- * [viewportTopmostTarget], [clickableDeformerUnder], [selectableDeformerUnder]): every kind in Object mode, a
- * deformer ahead of the art; the bones alone while bones are posed, a lattice and the art passed over; and what
- * cannot be selected never.
+ * Tests whole-object pick filtering across [viewportSelectionAnchors], [viewportTopmostTarget],
+ * [clickableDeformerUnder], and [selectableDeformerUnder] in Object and Pose modes.
  */
 class BonePickRulesTest {
 	private val areaId = "area"

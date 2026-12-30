@@ -14,8 +14,8 @@ import org.umamo.runtime.model.PuppetModel
  */
 
 /**
- * Commits a created deformer as ONE undo step with the deformer alone selected and active, as a new object becomes
- * the selection.  A model that changed nothing records nothing.
+ * Commits a newly created deformer as one undo step with it selected and active.  A reference-unchanged model
+ * records nothing.
  *
  * @param Change      change     The edit descriptor.
  * @param PuppetModel created    The model with the deformer created and the wrapped items kept in place under it.

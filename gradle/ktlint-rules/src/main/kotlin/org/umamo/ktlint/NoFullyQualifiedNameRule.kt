@@ -8,23 +8,11 @@ import com.pinterest.ktlint.rule.engine.core.api.RuleId
 import org.jetbrains.kotlin.com.intellij.lang.ASTNode
 
 /**
- * Reports a class written out with its package where it is used, which an import should carry.
+ * Reports package-qualified class or constant names in expressions, types, and docblock tag types.
  *
- * `org.umamo.render.device.PipelineBlend` in a signature, an expression, an annotation, or the type word
- * of a docblock tag reads as noise beside the one name that matters.  The rule reports the package path
- * together with the first capitalized name after it, so it also catches a top-level constant
- * (`org.umamo.render.glsl.MAX_CORNERS`) and reports a nested name (`a.b.Outer.Inner`) once, at `Outer`.
- *
- * A dotted run only counts when it starts at a package: the root of the file's own package or of one of
- * its imports, or one of the usual roots (`org`, `com`, `java`, `kotlin`, and the like).  That keeps
- * an ordinary chain of property reads from ever looking like one.  The `package` and `import` lines
- * themselves, docblock links, and prose are not read.  A function called by its package
- * (`kotlin.math.abs(value)`) has no capitalized name to anchor on and is not reported.
- *
- * Nothing here is autocorrected.  An import changes what every other unqualified use of that name in
- * the file means, so it is a change to make while looking at the file.  Where two classes share a
- * name, import one under an alias; `@Suppress("ktlint:umamo:no-fully-qualified-name")` is there for a
- * spot where writing the path out really is the clearer choice.
+ * Matches dotted prefixes starting with a known or imported package root followed by a capitalized name,
+ * skipping `package`/`import` directives, docblock links, and prose.  Not autocorrected; import with an
+ * alias when names collide, or suppress with `@Suppress("ktlint:umamo:no-fully-qualified-name")`.
  */
 public class NoFullyQualifiedNameRule :
 	Rule(

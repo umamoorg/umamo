@@ -37,9 +37,8 @@ import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 
 /**
- * A CMO3 says twice which part holds a drawable, a part, a deformer, or a glue: the part lists it in
- * `_childGuids`, and it names the part in `parentGuid`.  Every file the editor writes has the two agree, so
- * every export must, whatever was added, moved, or dissolved.
+ * Verifies that part `_childGuids` and child `parentGuid` stay consistent across CMO3 exports
+ * when entities are added, moved, or dissolved.
  */
 class Cmo3PartMembershipExportTest {
 	private val body = PartId("PartBody")

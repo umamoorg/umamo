@@ -3,11 +3,7 @@ package org.umamo.ui.kit.field
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
-/**
- * Pins the pad's axis math: a pointer maps over the full extent and holds at the ends, the vertical axis runs up, each
- * axis's Ctrl snap reaches the same pixel distance whatever the pad's size, and a pip's shape shows the kinds of key
- * that meet at it.
- */
+/** Tests 2D pad axis mapping, screen-space snapping, key lines, and pip shapes. */
 class PadMathTest {
 	/** How close two values must be, past float rounding. */
 	private val tolerance = 1e-5f

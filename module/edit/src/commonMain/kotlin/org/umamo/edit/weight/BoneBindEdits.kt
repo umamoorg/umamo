@@ -33,9 +33,8 @@ import org.umamo.runtime.model.PuppetModel
 class BindTargets(val drawableIds: List<DrawableId>, val deformerIds: Set<DeformerId>, val withoutMesh: List<DrawableId>, val hasBone: Boolean)
 
 /**
- * What a bind would act on where the session stands: the selected drawables, and the selected bones and warps.  Which of
- * them is active does not matter.  With only drawables that have no mesh the targets bind nothing and still name them,
- * so the rigger is told why.
+ * Targets for a bind: the selected drawables and selected deformers.  If only meshless drawables are selected they are
+ * still returned in [BindTargets.withoutMesh] so the caller can explain why nothing bound.
  *
  * @return BindTargets? The targets, or null outside Object mode, or with no drawable or no deformer selected.
  */

@@ -24,9 +24,8 @@ fun EditorSession.selectedBones(): List<Deformer.Rotation> {
 }
 
 /**
- * Renames each selected bone for the other side ([flippedSideName]) as one undo step, so a selected pair trade names.
- * A bone whose name marks no side keeps it.  When none does, nothing is recorded and a notice near the cursor says
- * so.
+ * Renames each selected bone for the opposite side ([flippedSideName]) as one undo step, emitting a notice if none
+ * changed.
  *
  * @return Boolean True when a step was recorded.
  */
@@ -42,11 +41,9 @@ fun EditorSession.flipSelectedBoneNames(): Boolean {
 }
 
 /**
- * Renames bones as ONE undo step.  The names of Auto-Name Left/Right come from where each bone rests, which needs
- * the evaluator :edit cannot see, so the caller works them out and this records them.
+ * Renames bones as one undo step.  Callers compute rest-pose-based names because :edit cannot access the evaluator.
  *
- * @param Map<DeformerId, String> names  Each bone's new name; one equal to the bone's own, or keyed by an id that is
- *   no bone's, changes nothing.
+ * @param Map<DeformerId, String> names  Each bone's new name; unchanged names and non-bone ids are ignored.
  * @param Function                change Builds the edit descriptor from the bones whose names changed.
  * @return Boolean True when a step was recorded, false when every name was already the bone's own.
  */

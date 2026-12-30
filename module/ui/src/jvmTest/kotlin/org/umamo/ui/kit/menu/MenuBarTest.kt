@@ -20,9 +20,7 @@ import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 /**
- * The menu bar builds a menu's entries as the menu opens, and again at each opening: the bar stays composed for the
- * whole session while what its rows read changes under it, so entries held from the bar's composition would show
- * whatever was true then.
+ * Verifies that [MenuBar] rebuilds a menu's entries on each opening so rows reflect current session state.
  */
 @OptIn(ExperimentalTestApi::class)
 class MenuBarTest {

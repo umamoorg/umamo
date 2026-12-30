@@ -24,11 +24,8 @@ import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 
 /**
- * Pins that an export shows as a task on the status bar while it works, and leaves none behind however it
- * ends: written, failed, or never started because the rigger cancelled the picker.
- *
- * Every value the tracker's task list takes is recorded, since a small document exports in milliseconds and a
- * poll would miss the task the strip shows.
+ * Tests that export operations publish a status-bar progress task while running and clear it on success, failure,
+ * or cancellation.  Every emitted task list is recorded immediately because small documents export faster than a poll.
  */
 class DocumentExportControllerTest {
 	/** A picker that answers every save with [destination]; a cancelled one is the fixture's default. */

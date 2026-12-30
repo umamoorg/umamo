@@ -21,9 +21,7 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 /**
- * Pins the relation slots' reads and their one eligibility rule: what each slot binds, that nothing nests in its own
- * subtree or masks itself, that an applied mask is not offered again, that only an Isolated part takes masks, and that
- * Copy to Selected's peers are the selected objects of the owner's kind.
+ * Tests relation-slot bindings, cycle and mask eligibility rules, and peer selection for Copy to Selected.
  */
 class RelationSlotTest {
 	private val outer = PartId("outer")

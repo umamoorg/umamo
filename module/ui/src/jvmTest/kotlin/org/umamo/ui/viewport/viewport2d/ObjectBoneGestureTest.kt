@@ -44,15 +44,10 @@ import kotlin.test.assertSame
 import kotlin.test.assertTrue
 
 /**
- * Pins G / R / S over whole bones in Object mode, driven through the real Object overlay: a bone drag shows through
- * the renderer's pivot preview and pushes no model; the confirm lands one "Move Objects" step in the document, every
- * key moved, with the art and the bone on it following; a turn lands on the base angle and a scale on every key; a
- * Scale locked to an axis keeps the bone, and the art and the warp selected beside it, in proportion; a selected child
- * moves once, with its bone; art and a bone move in one step; a gesture that ends where it began records nothing; and
- * the strip and a cancel behave as they do for a warp.
+ * Pins Object-mode Grab, Rotate, and Scale over whole bones through the real Object overlay.
  *
- * The rig's bone chain: a root bone of length 20 with its head on the world origin, pointing up, a bone of length 10
- * on its tail, and a quad of art under the root bone.
+ * The bone chain has a length-20 root bone pointing up from the origin, a length-10 child on its tail, and a quad of
+ * art under the root bone.
  */
 @OptIn(ExperimentalTestApi::class)
 class ObjectBoneGestureTest {

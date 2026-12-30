@@ -26,9 +26,8 @@ import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 /**
- * A menu holding choice rows: the choice in effect reads as selected and the others as not, a row that is no choice
- * says nothing either way, and every row keeps the leading slot so the labels share one edge.  A menu with no choice
- * row and no icon keeps no slot, and the tick shares the slot with the icons rather than adding a column of its own.
+ * Verifies choice-row selection semantics and shared leading-slot alignment across ticked, unticked, icon, and plain
+ * menu rows.
  */
 class MenuChoiceRowTest {
 	@OptIn(ExperimentalTestApi::class)

@@ -28,7 +28,7 @@ public class ModelGraph internal constructor(
 	 * [propertyName], so a field assigned after read reaches the re-emitted document even when the
 	 * source carried no such element.
 	 *
-	 * Amends only an EXISTING recorded order: an owner without one already emits every declared field,
+	 * Amends only an existing recorded order: an owner without one already emits every declared field,
 	 * and creating an order here would collapse its output to this single slot.
 	 *
 	 * @param Any     owner              The object whose child order is amended.
@@ -61,7 +61,7 @@ public class ModelGraph internal constructor(
 	 * Ensures the @SerialAttribute property [propertyName] of [owner] (at the [tag] level) is emitted
 	 * on write even when the source document omitted the attribute.
 	 *
-	 * Amends only an EXISTING record: an owner with no recorded attributes at [tag] already emits every
+	 * Amends only an existing record: an owner with no recorded attributes at [tag] already emits every
 	 * non-default attribute value.  Attributes emit in declaration order, so no anchor is needed.
 	 *
 	 * @param Any    owner        The object whose attribute record is amended.
@@ -81,10 +81,8 @@ public class ModelGraph internal constructor(
 internal class SharedRef(val id: String, val index: Int, val tag: String)
 
 /**
- * One child slot of a reflective object, captured on read so the exact child sequence can be replayed
- * on write.  This makes typed classes tolerant of format evolution (added, removed, or reordered
- * fields) across schema versions while staying byte-identical: a known field is re-serialized from the
- * typed value, an unrecognized one is re-emitted verbatim, and the superclass keeps its position.
+ * One child slot of a reflective object, captured on read so the child sequence can be replayed
+ * byte-identically on write across schema versions.
  */
 internal sealed interface ChildSlot {
 	/** A field the serializer recognized, replayed from the typed property [propertyName]. */

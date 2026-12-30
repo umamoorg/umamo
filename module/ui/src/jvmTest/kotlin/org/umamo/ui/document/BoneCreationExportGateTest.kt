@@ -66,21 +66,9 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 /**
- * Bones created over a real rig, through to the CMO3 the official editor opens, the UMA the editor saves, and the MOC3
- * a runtime loads.  One bone is created with its angle parameter over keyed drawables and a child warp inside the warp
- * they share, and stands straight up there with the art where it rested; a second is created with nothing selected,
- * on the 2D cursor at the root, with its one keyform; and a chain of two is extruded from that one's tail, each bone
- * starting on the tail before it and ending where it was pulled.  The chain's last bone is copied, and the chain is
- * then re-nested each way and thinned with the art and every bone left where it rested: a warp goes under a bone, the
- * chain's middle bone is deleted, the chain goes into a warp, the keyed bone goes under the chain's last bone, and one
- * drawable goes to the root.  The chain's two bones are each given an angle parameter, and the created bones are
- * named for the side they rest on, one of them flipped.  The export reopens with every bone and warp nested and named
- * as the session has them, and with the bones, the warps under them, and the art where the session has them at rest
- * and at every parameter's extremes, the new parameters' included, and writes every rotation deformer with the
- * editor's bone UI flag; the UMA round trip carries the same; and the MOC3 carries every bone and rests the art where
- * the session does.  The CMO3 is written to build/bone-create for Cmo3ShapeGateTest and the official editor.
- *
- * Skips without the corpus sample.
+ * End-to-end export gate for created, extruded, duplicated, re-nested, and named bones across CMO3, UMA, and MOC3.
+ * Writes the exported CMO3 to `build/bone-create` for `Cmo3ShapeGateTest` and the official editor; skips without
+ * `cmo3.sample`.
  */
 class BoneCreationExportGateTest {
 	@get:Rule

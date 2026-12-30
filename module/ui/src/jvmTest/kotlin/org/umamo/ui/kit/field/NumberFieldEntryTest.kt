@@ -55,7 +55,11 @@ class NumberFieldEntryTest {
 		waitForIdle()
 	}
 
-	/** Presses [key] in the open field. */
+	/**
+	 * Presses [key] in the open field.
+	 *
+	 * @param Key key The key to press.
+	 */
 	private fun ComposeUiTest.press(key: Key) {
 		onNode(hasSetTextAction() and isFocused()).performKeyInput { pressKey(key) }
 		waitForIdle()

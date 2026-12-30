@@ -1,16 +1,13 @@
 package org.umamo.runtime.model
 
 /*
- * Which side a name says it is on, and the same name for the other side.
- *
- * The rule is Blender's for flipping a bone's name (BLI_string_flip_side_name), with the Japanese characters added.
- * A trailing ".NNN" number is set aside first, so it stays at the end.  What is left marks a side by the first of
- * these it matches:
- *   - its last letter is l, r, L, or R, set off by ".", "_", "-", or a space: arm.L, hand_r;
- *   - its first letter is one of those, with one of those separators after it: L_arm, r-hand;
- *   - it starts or ends with the word left or right, in any case: LeftArm, armRIGHT;
- *   - it starts or ends with 左 or 右: 左腕, 腕右.
- * A mark needs something to mark: ".L", "left", and "左" on their own mark no side.
+ * Side detection and flipping for names.  A trailing ".NNN" suffix is ignored and preserved.
+ * The first matching form wins:
+ *   - trailing l, r, L, or R after ".", "_", "-", or space (arm.L, hand_r);
+ *   - leading l, r, L, or R before one of those separators (L_arm, r-hand);
+ *   - leading or trailing "left" or "right", case-insensitive (LeftArm, armRIGHT);
+ *   - leading or trailing 左 or 右 (左腕, 腕右).
+ * A mark alone (".L", "left", "左") does not count.
  */
 
 /** The characters that set a side letter off from the rest of a name. */
@@ -106,11 +103,11 @@ fun sideMarkOf(name: String): SideMark? {
 fun sideOf(name: String): Side? = sideMarkOf(name)?.side
 
 /**
- * [name] for the other side: its mark swapped in the mark's own style (arm.L -> arm.R, LEFTarm -> RIGHTarm,
- * 左腕 -> 右腕), with a trailing number left where it is.
+ * Returns [name] with its side mark flipped in the same style (e.g. arm.L -> arm.R, LEFTarm -> RIGHTarm),
+ * keeping any trailing number suffix.
  *
  * @param String name A display name or an id.
- * @return String The other side's name, or [name] itself when it marks no side.
+ * @return String The flipped name, or [name] if it has no side mark.
  */
 fun flippedSideName(name: String): String {
 	val mark = sideMarkOf(name) ?: return name
@@ -126,11 +123,10 @@ fun flippedSideName(name: String): String {
 }
 
 /**
- * [name] marked for [side]: unchanged when it already says so, flipped when it says the other side, and with ".L"
- * or ".R" added at the end when it marks none.
+ * Returns [name] marked for [side], flipping an opposite mark or appending ".L"/".R" when none is present.
  *
  * @param String name A display name.
- * @param Side   side The side the name should say.
+ * @param Side   side The target side.
  * @return String The name for that side.
  */
 fun sidedName(name: String, side: Side): String =
@@ -181,11 +177,10 @@ private fun flippedLetter(letter: Char): Char =
 	}
 
 /**
- * The word for [side] written the way [marked] is: all lower case when it starts in lower case, all capitals when
- * its second letter is a capital, and capitalized otherwise.
+ * Formats [side]'s word to match the casing pattern of [marked] (lowercase, uppercase, or capitalized).
  *
- * @param String marked The side word as the name has it.
- * @param Side   side   The side to write.
+ * @param String marked The original side word.
+ * @param Side   side   The target side.
  * @return String That side's word.
  */
 private fun flippedWord(marked: String, side: Side): String {

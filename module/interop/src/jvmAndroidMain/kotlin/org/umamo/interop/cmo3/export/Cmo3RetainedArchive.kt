@@ -39,9 +39,7 @@ internal class Cmo3RetainedArchive(
 	}
 
 	/**
-	 * The names object a minted web threads: the archive's own path sequences, and the filter
-	 * definitions of a model image the graph already holds (fresh ones when it holds none, or one
-	 * another writer shaped differently).
+	 * Builds the names object from the archive's path sequences and existing filter definitions.
 	 *
 	 * @return Cmo3FreshChainNames The names.
 	 */

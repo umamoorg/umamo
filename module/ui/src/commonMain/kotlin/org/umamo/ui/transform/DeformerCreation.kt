@@ -17,10 +17,9 @@ import org.umamo.runtime.model.deformerChain
 import org.umamo.runtime.model.partByDrawable
 
 /*
- * What a deformer created over a selection wraps, and where it goes: the rules Add Warp Deformer and Add Bone
- * share.  The created deformer takes the outermost selected items, sits under their common ancestor in the active
- * item's part, and carries them from where they rest.  Reading where things rest and keeping them there are :render's,
- * which is why this sits in :ui beside the other transform lowerings.
+ * Shared rules for Add Warp Deformer and Add Bone: which items a new deformer wraps, where it sits in the hierarchy,
+ * and how wrapped items keep their rest positions.  Lives in :ui because reading and preserving rest positions
+ * requires :render.
  */
 
 /** The normalized coordinate of a lattice's middle, the inverse's seed in a lattice parent. */

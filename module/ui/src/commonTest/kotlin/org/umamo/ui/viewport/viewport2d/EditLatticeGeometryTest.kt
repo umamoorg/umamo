@@ -21,9 +21,8 @@ import kotlin.test.assertSame
 import kotlin.test.assertTrue
 
 /**
- * Pins the lattice geometry a click is picked over: its front-first view marks what faces away at the depth the
- * stage shows, its front-only view marks it hidden, its plain view marks nothing, and a lattice with no back shares
- * the plain view under every rule.  An area's rule follows how it draws the back.
+ * Tests back-facing lattice pick geometry under each [BackFacingPick] rule and how it follows the area's overlay
+ * settings.
  */
 class EditLatticeGeometryTest {
 	private val owner = ElementOwner.Deformer(LATTICE_RIG_BODY)

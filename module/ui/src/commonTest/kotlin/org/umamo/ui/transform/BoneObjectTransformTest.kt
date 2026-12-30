@@ -32,14 +32,7 @@ import kotlin.test.assertNotNull
 import kotlin.test.assertSame
 import kotlin.test.assertTrue
 
-/**
- * Pins a bone moved as a whole object: a root bone is drawn at the world affine of where it was at every pose, keyed
- * motion and blend shapes included, and the bone on it follows; a turn lands on the base angle and a scale on every
- * key; a bone on a keyed bone, a reflected one here, lands on the affine at rest and moves in its parent's frame at
- * every pose; a bone inside a warp lands where it was moved and keeps the direction it had; the drag preview draws
- * exactly what the confirm lands, over the model before it and after it; a move that changes nothing rewrites nothing;
- * and a turn about the bone's own head keeps the origins that draw the head there.
- */
+/** Tests Object-mode bone transforms (move, rotate, scale) across keyed bones, nested rigs, warps, and drag previews. */
 class BoneObjectTransformTest {
 	private val angle = ParameterId("ParamAngle")
 	private val blend = ParameterId("ParamBlend")
@@ -79,9 +72,7 @@ class BoneObjectTransformTest {
 		)
 
 	/**
-	 * The rig: a keyed root bone with a base angle and a blend shape, and a bone on it whose default lies between its
-	 * two keys; a reflected root bone with a bone on it; and a bone inside a warp whose sides are not parallel, so the
-	 * warp turns what is inside it by a different angle at each spot.
+	 * Builds a rig with a keyed root bone, a reflected parent bone, and a bone inside a non-parallel warp.
 	 *
 	 * @return PuppetModel The model.
 	 */
@@ -245,11 +236,7 @@ class BoneObjectTransformTest {
 		assertEquals(1.65f, assertNotNull(landed.blendShapes.single().forms[1]).scale, 1e-5f, "and the blend shape's")
 	}
 
-	/**
-	 * On a keyed bone the bone moves in its parent's frame: at rest it lands on the world affine, turned the way the
-	 * viewport shows even though its parent is reflected, and at every pose it is, in the parent's space, the old bone
-	 * moved the same way - so the parent's own keyed turn still swings it as it swung it before.
-	 */
+	/** A bone on a keyed reflected bone moves in its parent's frame while landing on the world affine at rest. */
 	@Test
 	fun aBoneOnAKeyedReflectedBoneMovesInItsParentsFrame() {
 		val before = model()
@@ -300,10 +287,7 @@ class BoneObjectTransformTest {
 		assertArrayNear(committed, drawn(before, arm, formOverrides = preview), tolerance, "the preview over the unmoved model")
 	}
 
-	/**
-	 * The renderer can take the committed model a frame before the preview clears, so the last preview over the
-	 * committed model draws the bone where it landed too, not turned a second time.
-	 */
+	/** Applying the final preview over the committed model does not double-transform the bone. */
 	@Test
 	fun theLastPreviewOverTheCommittedModelDrawsWhereTheBoneLanded() {
 		val before = model()
@@ -323,7 +307,7 @@ class BoneObjectTransformTest {
 		assertSame(before, before.withBonesTransformed(mapOf(cage to moveOf(before, spine, translationAffine(1f, 1f)))), "a warp is not a bone")
 	}
 
-	/** A gesture that ends where it began is a move by no distance, a turn by no angle, or a scale by 1: it rewrites no key. */
+	/** Identity transforms leave the model unchanged without rewriting keys. */
 	@Test
 	fun aMoveThatChangesNothingLeavesTheModelAsItIs() {
 		val before = model()
@@ -334,11 +318,7 @@ class BoneObjectTransformTest {
 		assertSame(before, before.withWarpsTransformed(mapOf(cage to translationAffine(0f, 0f))), "nor does it rewrite a warp's forms")
 	}
 
-	/**
-	 * A turn about the bone's own head hands the head back through the affine a few float steps off at canvas
-	 * coordinates in the thousands.  The keys whose origin draws the head there keep that origin exactly; the key that
-	 * puts the origin elsewhere still swings about the head.
-	 */
+	/** Rotating about the bone's own head preserves origins that already place the head there. */
 	@Test
 	fun aTurnAboutTheBonesOwnHeadKeepsTheOriginsThatDrawTheHeadThere() {
 		val rig = model()

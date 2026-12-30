@@ -28,20 +28,12 @@ public val DOCBLOCK_TAGS_MODE_PROPERTY: EditorConfigProperty<DocblockTagsMode> =
 	)
 
 /**
- * Holds a function's docblock tags to its signature.
+ * Holds a documented function's docblock tags to its signature.
  *
- * The house docblock lists one `@param Type name description` per parameter in signature order, then
- * `@return` when the function returns a value, then any other tags.  This rule only looks at a function
- * that has a docblock; whether a function must have one is not its business.
- *
- * Under the `strict` mode a docblock carries the whole block: every parameter has its `@param`, and a
- * declared return type other than `Unit` has its `@return`.  Under `drift_only` a docblock may carry no
- * tags at all, and the rule only reports tags that disagree with the signature.  In both modes a
- * docblock that has `@param` tags has one for every parameter, in order, a function that returns
- * nothing has no `@return`, the tags keep their order, and a `@param` or `@return` says something
- * after its type and name: a tag that only repeats the signature documents nothing.
- *
- * Nothing here can be autocorrected: a missing tag needs a description only a person can write.
+ * Under `strict`, every parameter requires a `@param Type name description` tag and every non-`Unit`
+ * return type requires a `@return`.  Under `drift_only`, tags are optional, but any tags present must
+ * match the signature.  Both modes enforce `@param`, then `@return`, then other tags, and require
+ * descriptions.  Not autocorrected.
  */
 public class DocblockTagsRule :
 	Rule(
@@ -449,8 +441,8 @@ public class DocblockTagsRule :
 }
 
 /**
- * How much of the tag block a documented function carries.  The values are lowercase because an
- * .editorconfig value is read that way.
+ * Mode controlling how much of the tag block a documented function must carry.  Lowercase to match
+ * .editorconfig values.
  */
 @Suppress("EnumEntryName", "ktlint:standard:enum-entry-name-case")
 public enum class DocblockTagsMode {

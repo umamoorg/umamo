@@ -21,12 +21,8 @@ import kotlin.test.assertTrue
 private const val CHANNEL_TOLERANCE = 3
 
 /**
- * Pins the accent each parameter control draws in: a repeating parameter's dial or slider in the repeat accent, every
- * other control in the plain one, and in a pair where one member repeats, each dial in its own member's.
- *
- * A pixel test on purpose: the row hands the color down to the kit control, and a call site that drops it draws in
- * the plain accent with nothing else to show for it.  Every sample sits on a stretch of fill that no key mark, hand,
- * or thumb covers.  The fixture renders the dark scheme.
+ * Verifies that repeating parameter controls render with the repeat accent color and others use the plain accent.
+ * Uses pixel sampling on uncovered fill stretches in the dark color scheme.
  */
 @OptIn(ExperimentalTestApi::class)
 class ParametersRepeatAccentTest {

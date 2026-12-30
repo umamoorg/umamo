@@ -38,12 +38,10 @@ import org.umamo.ui.theme.LocalUmamoShapes
 import org.umamo.ui.theme.LocalUmamoTypography
 
 /**
- * A bordered text field for one paragraph of free text that commits once, when the edit ends: Enter or a
- * click away commits, and Escape discards.  A long text wraps onto more lines, and a line break typed or
- * pasted arrives as a space.  Like [NumberField], it lends its cancel hook to [LocalInlineEditController]
- * while focused, so the editor shell routes Escape here and yields every other key to the field.
+ * Bordered wrapping text field that commits once on Enter or focus loss and discards on Escape.
+ * Line breaks are normalized to spaces, and the cancel hook is lent to [LocalInlineEditController] while focused.
  *
- * @param String   value       The committed text, which the field shows while it is not being edited.
+ * @param String   value       The committed text shown when not editing.
  * @param Function onCommit    Called with the edited text when an edit ends with a change.
  * @param Modifier modifier    Layout modifier (the caller supplies the width).
  * @param String?  placeholder Optional dimmed hint shown while the field is empty.
@@ -75,9 +73,7 @@ fun CommitTextField(
 		}
 	}
 
-	// A field disposed while it holds focus (its host closed under it) may get no focus-loss callback, so
-	// the hook it parked would keep the shell yielding the keyboard to a field that no longer exists.  The
-	// draft is the rigger's own writing, so it is committed rather than lost.
+	// Commit pending edits and release the cancel hook if disposed while focused (no focus-loss callback fires).
 	DisposableEffect(Unit) {
 		onDispose {
 			if (focused) {
@@ -99,8 +95,7 @@ fun CommitTextField(
 	val applyEdit: (TextFieldValue) -> Unit = { edited ->
 		draft = edited.withLineBreaksAsSpaces()
 
-		// An edit that arrives while the field is not being typed in, the context menu's Paste say, has no Enter or
-		// click-away to follow it, so it commits at once.
+		// Context-menu edits (e.g. Paste) while unfocused have no Enter or focus-loss to commit them later.
 		if (!focused) {
 			commitDraft()
 		}
@@ -151,9 +146,7 @@ fun CommitTextField(
 							focusManager.clearFocus()
 							true
 						} else if (event.type == KeyEventType.KeyDown && event.key == Key.Escape) {
-							// In the main window the shell's key ladder previews Escape first and routes it to the
-							// cancel hook, so this runs only inside a popup, whose own dismiss would otherwise take
-							// the key and let the closing popup's focus loss commit the draft.
+							// Handles Escape inside popups where the shell's key ladder does not preview first.
 							discarding = true
 							focusManager.clearFocus()
 							true

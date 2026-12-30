@@ -38,8 +38,7 @@ internal fun KeybindingSearch.isActive(): Boolean =
  *
  * @property String commandId  The command's id.
  * @property String title      The command's localized name.
- * @property List   bindLabels The text each of the command's chips shows, its chords' and its MIDI controls', or
- *   "Unbound" alone for a command with none, so a search for what any of its chips says finds the row.
+ * @property List   bindLabels Labels for each chord and MIDI chip (or "Unbound" when none).
  */
 internal class KeybindingSearchRow(val commandId: String, val title: String, val bindLabels: List<String>)
 

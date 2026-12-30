@@ -15,10 +15,7 @@ import kotlin.test.assertNotSame
 import kotlin.test.assertNull
 import kotlin.test.assertSame
 
-/**
- * What an export would take from a drawable's weights, on the skin rig: the vertices under too many deformers, the
- * triangles whose corners have none in common, and when the answer is worked out again.
- */
+/** Tests [exportWeightLossOf] detection for excessive deformers per vertex, incompatible triangles, and memo invalidation. */
 class ExportWeightLossTest {
 	/**
 	 * The rig with the strip changed.
@@ -115,7 +112,7 @@ class ExportWeightLossTest {
 		assertNotSame(first, again)
 		assertEquals(first.vertices.toList(), again.vertices.toList())
 
-		// The same two triangles the other way round: the loss is told by their ordinals.
+		// Swapped triangle order: loss is reported by triangle ordinal.
 		val pairwise = rigOver(model) { strip -> strip.copy(skin = pairwiseSkin()) }
 		assertEquals(listOf(0), memo.lossOf(pairwise, stripOf(pairwise))?.triangles?.toList())
 		val reordered =

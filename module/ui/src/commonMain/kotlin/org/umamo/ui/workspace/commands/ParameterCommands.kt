@@ -14,12 +14,8 @@ import org.umamo.ui.action.CommandTable
 import org.umamo.ui.resources.*
 
 /**
- * The commands a parameter's context menu lists: Toggle Repeat, the control the row shows, and the controller slot the
- * parameter follows.  Each runs with the parameter the menu was opened on as its argument and says so
- * (needsArgument), so it grays by that parameter and is never offered where nothing aims it: the palette, a chord, the
- * keybindings list.  Toggle Repeat is a document edit rather than a pose write, so it runs in Edit mode as a range edit
- * does; a control and a slot are the session's alone, so picking one is no undo step and no change to the document.
- * A pair's control commands run with its horizontal member, the one its row keys on; a slot is each axis's own.
+ * Registers the parameter context-menu commands: Toggle Repeat, row control override, and controller slot assignment.
+ * Each requires the target [ParameterId] as its argument and is omitted from the palette and keymap.
  *
  * @param EditorSession?      editorSession The open document's session, or null (every command then no-ops).
  * @param SessionAvailability availability  The shared document-scoped availability tiers.

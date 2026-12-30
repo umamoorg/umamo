@@ -57,9 +57,7 @@ import org.umamo.ui.theme.LocalUmamoColors
 import org.umamo.ui.theme.LocalUmamoTypography
 
 /**
- * The MIDI page: whether the editor listens to MIDI devices, which of them, and the last control one sent, then the
- * encoder step and the MIDI binds as a whole.  Each bind is made on the Keybindings page, beside the command's key
- * shortcuts.
+ * MIDI preferences page: device list, last received event, encoder step, and bulk clear.
  *
  * @param PreferencesFolds folds The window's fold state.
  */
@@ -103,8 +101,7 @@ private fun EncoderStepRow() {
 }
 
 /**
- * The button that unbinds every MIDI control from every command, leaving the key shortcuts alone.  Unconfirmed, like
- * the Keybindings page's reset: a bind is one press to make again.
+ * Unbinds every MIDI control across all commands without affecting keyboard shortcuts.
  */
 @Composable
 private fun ClearMidiBindingsRow() {
@@ -123,9 +120,7 @@ private fun ClearMidiBindingsRow() {
 }
 
 /**
- * The on switch, then a row per input port the platform lists, each ticked while the editor may open it.  A port
- * can be unticked while input is off, so turning input on never takes a device the rigger wants left to another
- * application.
+ * Global MIDI enable toggle and per-port enable checkboxes (editable while input is off).
  *
  * @param MidiInputService midiInput The editor's MIDI input.
  */
@@ -178,9 +173,8 @@ private fun MidiDeviceRows(midiInput: MidiInputService) {
 }
 
 /**
- * The last control any listened port sent, with its value, or for a knob marked as a relative encoder the clicks it
- * turned, signed, so one click each way shows whether the mode picked for it reads the hardware right.  Its own scope,
- * since a knob updates it hundreds of times a second and nothing else on the page needs to follow.
+ * Displays the last received MIDI event (or signed clicks for relative encoders).  Isolated in its own scope
+ * because rapid knob turns would otherwise recompose the whole page.
  *
  * @param MidiInputService midiInput The editor's MIDI input.
  */

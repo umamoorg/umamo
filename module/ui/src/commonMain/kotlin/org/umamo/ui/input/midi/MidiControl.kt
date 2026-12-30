@@ -10,11 +10,10 @@ internal const val MIDI_CONTROLLER_MAX = 119
 internal const val MIDI_NOTE_MAX = 127
 
 /**
- * One control on a MIDI device: a knob, a slider, a button, a pad, or a bend wheel, named by the message it sends,
- * its channel, and its number.  The port it arrives on is not part of it, so a bind holds whichever port the
- * device is plugged into and however the operating system numbers that port.
+ * A MIDI control identified by message kind, channel, and number.  Omits port identity so bindings survive
+ * reconnecting or port renumbering.
  *
- * @property Int channel The MIDI channel, 0 to 15; people read it as 1 to 16.
+ * @property Int channel The MIDI channel, 0 to 15 (displayed as 1 to 16).
  */
 sealed interface MidiControl {
 	val channel: Int

@@ -38,15 +38,9 @@ import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 
 /**
- * Object-mode moves of whole bones over a real rig, through to the CMO3 the official editor opens and the UMA the
- * editor saves.  On the corpus sample: a bone that sits under no other bone, with a chain on it, is moved, turned, and
- * grown as an object, its head landing on the world affine of where it was and the bone turned by the turn; and a bone
- * on another bone is moved, turned, and shrunk, the bone and the art under it landing on the affine at rest.  The
- * export reopens with those bones, the bones on them, and their art where the session has them, at rest and at every
- * parameter's extremes, and so does the UMA.  The export is written to build/object-bone for Cmo3ShapeGateTest and the
- * official editor.
- *
- * Skips without the corpus sample.
+ * End-to-end export gate for Object-mode bone transforms across CMO3 and UMA, verifying moved, rotated, and scaled
+ * bones reopen in place with their child chains and art.  Writes the exported CMO3 to `build/object-bone` for
+ * `Cmo3ShapeGateTest` and the official editor; skips without `cmo3.sample`.
  */
 class ObjectBoneTransformExportGateTest {
 	@get:Rule

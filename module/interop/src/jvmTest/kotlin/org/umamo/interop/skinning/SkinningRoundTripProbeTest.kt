@@ -10,16 +10,8 @@ import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 /**
- * Pins the lowering on every skinning chain of the corpus, from both ends.
- *
- * Lowered onto its own file, a lifted import comes back as that file: no difference a model diff reports, every
- * list in the file's order, and every array of every chain object on the file's bits.  That is what lets an export
- * of an untouched lifted document write nothing.
- *
- * Lowered with no file at hand, as a `.uma` saved from the same document is, the same skins come out as the same
- * meshes, weights, and keyforms under whatever ids the editor's rule gives, which the test counts against the
- * file's own.  Lifted from that, they are the skins they were: what an export writes for a skin is a skin again when
- * its file is opened.
+ * Pins skin lowering across the corpus both onto the original file (bit-exact round trip so untouched exports
+ * write nothing) and without a file (equivalent meshes/weights that re-lift to the same skins).
  *
  * Corpus-gated: skips when `cmo3.probe` lists no skinned sample.
  */

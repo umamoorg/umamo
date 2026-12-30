@@ -17,24 +17,15 @@ import org.umamo.runtime.model.SkinBinding
 import org.umamo.runtime.model.nearestBone
 
 /*
- * A bind: the weights a drawable's vertices give a set of bones, worked out from where the bones lie over the art at
- * the default pose.
+ * Computes vertex weights for a drawable against a set of deformers at the default pose.
  *
- * Only the chosen deformers' groups are worked out.  By heat, the bones of the drawable's other groups take part, so a
- * bone worked out again takes only the vertices that are nearer to it than to them, and the other groups are scaled to
- * what it leaves.  A vertex none of the other groups gives weight to goes to the chosen bones whole.  A warp that is not
- * chosen is weighed by the bone it is under, so its group keeps no vertex from that bone where the bone is chosen.  A
- * group whose bone cannot take part keeps its weights as a locked one does, since nothing says what it should give up.
- *
- * By envelope, a vertex gets what each envelope gives it there, all of its weights come down together where they pass 1,
- * and what is left is the parent's.
- *
- * A chosen deformer that is the drawable's own parent takes part as the others do.  Its share is what the groups leave,
- * since a skin never names the parent.  A parent that is not chosen can take part too ([BoneBind.parentTakesPart]):
- * it then keeps what is nearer to it than to the chosen deformers, on the vertices they hold or get.
+ * Heat weights include non-chosen groups' bones so existing groups compete for nearby vertices; groups whose bone
+ * cannot participate stay held.  Envelope weights fall off into the drawable's parent and normalize down only when a
+ * vertex exceeds 1.  When the drawable's parent is chosen (or joins via [BoneBind.parentTakesPart]), its share is the
+ * remainder left by the skin groups.
  */
 
-/** The weight under which a worked-out weight is dropped, as in Blender's bone heat. */
+/** Threshold below which a computed weight is dropped. */
 private const val DROPPED_WEIGHT = 0.025
 
 /** The weight from which a worked-out weight stands as it is.  From [DROPPED_WEIGHT] up to here it grows from 0. */

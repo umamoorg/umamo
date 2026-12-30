@@ -111,7 +111,7 @@ internal class SymmetricSystem private constructor(
 		 *
 		 * @param DoubleArray       diagonal The diagonal, every entry above 0.
 		 * @param Map<Long, Double> pairs    The value off the diagonal per undirected pair of rows, keyed by
-		 *   [org.umamo.geometry.packUndirectedPair].
+		 *   `packUndirectedPair`.
 		 * @return SymmetricSystem The system.
 		 */
 		fun of(diagonal: DoubleArray, pairs: Map<Long, Double>): SymmetricSystem {

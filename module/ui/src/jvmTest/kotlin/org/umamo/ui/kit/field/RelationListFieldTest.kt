@@ -36,10 +36,8 @@ import kotlin.test.assertNotEquals
 import kotlin.test.assertTrue
 
 /**
- * The relation list's rows: one of them can be the active row, which a click on another moves and which the list
- * keeps in view; a row can be one that is never removed; and a row can carry a control of its own.  A list given none
- * of that is the plain add-and-remove list.  The rows keep clear of the scrollbar while the list has one, and a control
- * for the whole list stands beside the add field.
+ * Pins [RelationListField]'s active row selection and auto-scroll, non-removable and custom-control rows,
+ * scrollbar clearance, and the trailing add-field action.
  */
 @OptIn(ExperimentalTestApi::class)
 class RelationListFieldTest {

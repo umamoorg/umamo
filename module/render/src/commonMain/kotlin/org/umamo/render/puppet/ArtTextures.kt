@@ -9,9 +9,7 @@ import org.umamo.render.device.TextureFormat
 import org.umamo.render.device.TextureWrap
 
 /**
- * Uploads art as a linearly filtered RGBA texture the device can sample, scaled down when an edge passes
- * [RenderDevice.maxTextureSize].  Art is always sampled through normalized coordinates, so the smaller copy
- * shows the same art at a lower resolution where the full image would not upload at all.
+ * Uploads art as a linearly filtered RGBA texture, downscaling when an edge exceeds [RenderDevice.maxTextureSize].
  *
  * @param Int         width  The art's width in pixels.
  * @param Int         height The art's height in pixels.

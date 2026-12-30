@@ -22,17 +22,11 @@ import org.jetbrains.kotlin.com.intellij.psi.impl.source.tree.LeafPsiElement
 import org.jetbrains.kotlin.com.intellij.psi.impl.source.tree.PsiWhiteSpaceImpl
 
 /**
- * Writes every `Command(...)` with its arguments one per line: each argument and the closing `)` open a
- * line of their own, and the last argument carries a trailing comma.
+ * Wraps every `Command(...)` call with one argument per line, the closing `)` on its own line, and a trailing comma.
  *
- * The standard `argument-list-wrapping` rule wraps a call's arguments only once they already span lines,
- * and with no column limit nothing else makes them, so a declaration stays on one line or is wrapped
- * depending on how it was first typed.  A command table reads as a column of declarations, so this rule
- * wraps each one however few arguments it has.  The trailing lambda is the handler's body and keeps the
- * shape it was written in.
- *
- * The class is followed through the file's imports, so a class that merely shares the name is left alone
- * and an aliased import is still caught.
+ * The standard `argument-list-wrapping` rule only wraps calls that already span lines; this rule wraps every
+ * declaration regardless of argument count, leaving any trailing lambda handler intact.  The class is resolved
+ * through the file's imports, including aliases.
  */
 public class CommandArgumentWrappingRule :
 	Rule(
@@ -148,8 +142,7 @@ public class CommandArgumentWrappingRule :
 	 * @param ASTNode       closingParenthesis The list's RPAR.
 	 */
 	private fun wrap(call: ASTNode, argumentList: ASTNode, arguments: List<ASTNode>, closingParenthesis: ASTNode) {
-		// Read both before the tree changes.  A call that starts partway along a line, such as the argument of
-		// another call, is laid out from that line; the indent rule moves it along if the outer call wraps too.
+		// Read both indents before mutating the tree.
 		val callIndent = call.indent20
 		val argumentIndent = indentConfig.childIndentOf(call)
 

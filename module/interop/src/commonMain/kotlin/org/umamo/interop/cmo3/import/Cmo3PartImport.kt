@@ -137,11 +137,8 @@ private fun isPre53Part(part: CPartSource): Boolean = part.colorComposition == n
 /**
  * Resolves a part form's stored opacity to the opacity it means.
  *
- * CMO3: CPartForm.opacity is @DontSerializeIfDefault with a 0f default, and pre-5.3 parts never author
- * the float, so it parses as 0f meaning "unset -> fully opaque" (Cubism's semantic default is 100%),
- * NOT 0%.  A 5.3 part authors opacity explicitly, so a genuine 0 there (e.g. a draw-order crossfade
- * keyform) is a real value and is left alone - only pre-5.3's unset 0f is remapped to opaque.  Without
- * this a pre-5.3 model's whole part subtree renders invisible under the part-opacity cascade.
+ * CMO3: CPartForm.opacity is @DontSerializeIfDefault with a 0f default, so pre-5.3 parts leave it unset
+ * (parsed as 0f) to mean opaque (1f).  Cubism 5.3+ parts write opacity explicitly, so 0f there is kept.
  *
  * @param Float   rawOpacity The opacity as stored.
  * @param Boolean isPre53    Whether the part predates Cubism 5.3.
@@ -175,11 +172,7 @@ private fun partChannelsOf(context: Cmo3ImportContext, part: CPartSource): Chann
 				)
 			}
 		}
-			// A grid with no parameter axes is a single static cell - it carries nothing the eval reads
-			// beyond Part.drawOrder (kept separately) and the opacity/color channels, which then fall back
-			// to the part's PartComposite.  Dropping it means an isolated static part honors an edited
-			// composite opacity/color, and it matches Moc3Import, which yields no track for an unbound
-			// part.  A part with real animation keeps its tracks (non-empty axes).
+			// Drop axisless single-cell grids so static parts fall back to PartComposite (matching Moc3Import).
 			?.takeIf { it.axes.isNotEmpty() } ?: return ChannelGrids.Empty
 
 	// Fan the one bundled grid out into per-channel tracks sharing its axes: a pure re-shape, so the
@@ -195,11 +188,8 @@ private fun partChannelsOf(context: Cmo3ImportContext, part: CPartSource): Chann
 /**
  * Reads a part's composite settings: blend modes, masks, opacity, and colors.
  *
- * CMO3: the composition/clip fields are latent - they survive unchecking offscreen, so this is
- * called for every part (not just offscreen ones) to capture the settings regardless of mode; the
- * composite is only applied while the part is Isolated.  Each field defaults gracefully when absent
- * (colorComposition/alphaComposition -> Normal/Over via the token maps; pre-5.3 CPartForms carry no
- * opacity/color elements, so firstForm's channels fall back to identity).
+ * CMO3: composition and clip fields persist when offscreen is unchecked, so capture them on every part;
+ * the composite applies only while the part is Isolated.
  *
  * @param Cmo3ImportContext context The import's shared reads.
  * @param CPartSource       source  The part's graph source.

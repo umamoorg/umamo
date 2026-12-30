@@ -8,17 +8,10 @@ import com.pinterest.ktlint.rule.engine.core.api.RuleId
 import org.jetbrains.kotlin.com.intellij.lang.ASTNode
 
 /**
- * Reports an extension function on `EditorSession` declared outside the packages that hold editing logic.
+ * Reports extension functions on `EditorSession` declared outside [ALLOWED_PACKAGES].
  *
- * Editing logic over the session belongs in `:edit`, where it is tested without Compose and shared by
- * every front end; `:ui` keeps the pointer and composition bookkeeping that feeds it plain data.  An
- * extension on the session is what editing logic looks like when it grows in the wrong module, since
- * `:ui` can see the session and the compiler has no objection.  `org.umamo.ui.transform` is the one home
- * outside `:edit`: its edits need the deformation eval, which lives in `:render`, a sibling `:edit`
- * cannot see.
- *
- * Nothing is autocorrected.  The fix is a move: into `:edit` when the function needs only the session
- * and the model, into `org.umamo.ui.transform` when it needs the eval.
+ * Editing logic belongs in `:edit`, or in `org.umamo.ui.transform` when it needs the deformation eval
+ * from `:render`.  Not autocorrected.
  */
 public class SessionExtensionPlacementRule :
 	Rule(

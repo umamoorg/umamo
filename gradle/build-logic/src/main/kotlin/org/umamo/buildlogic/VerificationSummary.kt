@@ -18,7 +18,7 @@ import java.util.concurrent.ConcurrentLinkedQueue
 import javax.inject.Inject
 import javax.xml.parsers.DocumentBuilderFactory
 
-/** What the verdict line opens with, the one token to search a build's output for. */
+/** Prefix of the summary verdict line for grepping build output. */
 const val VERDICT_PREFIX: String = "VERDICT:"
 
 /** How many failed or skipped tests the summary names before it only counts the rest. */
@@ -52,13 +52,10 @@ data class FinishedTask(val path: String, val outcome: TaskOutcome)
 data class TestTally(val passed: Int, val failedTests: List<String>, val skippedTests: List<String>)
 
 /**
- * Finds the tasks that were asked for by name on the command line and did not run.
+ * Finds tasks requested by name on the command line that ended skipped or without sources.
  *
- * A task that Gradle skips is only worth reporting when someone asked for that very task: the hundreds
- * a lifecycle task pulls in and finds nothing to do for are ordinary.  A path names one task.  A bare
- * name asks for that task in every module that has it, where a module with nothing for it to do is
- * ordinary too, so a bare name counts only when not one of its tasks ran.  An abbreviated name is not
- * recognized, and neither is an option or its argument, which the command line carries in the same list.
+ * A bare name matches every module with that task and counts only when none of them ran.  Options,
+ * option arguments, and abbreviated names are ignored.
  *
  * @param List<FinishedTask> finishedTasks  Every task that finished.
  * @param List<String>       requestedNames The task names and options given to Gradle.
@@ -91,8 +88,7 @@ fun requestedButNotRun(finishedTasks: List<FinishedTask>, requestedNames: List<S
  * Reads the JUnit result files a test task wrote.
  *
  * @param File resultDirectory The task's `build/test-results/<task>` directory.
- * @return TestTally? The totals, or null when the directory holds no result file, which is how a task that
- *                    is not a test task is told apart.
+ * @return TestTally? The totals, or null when the directory holds no JUnit result file.
  */
 fun readTestTally(resultDirectory: File): TestTally? {
 	val resultFiles = resultDirectory.listFiles { file -> file.isFile && file.name.startsWith("TEST-") && file.name.endsWith(".xml") }.orEmpty().sortedBy { file -> file.name }
@@ -133,12 +129,7 @@ fun readTestTally(resultDirectory: File): TestTally? {
 private fun namedUpToLimit(names: List<String>): String = names.take(MAX_NAMED_TESTS).joinToString(", ") + if (names.size > MAX_NAMED_TESTS) ", and ${names.size - MAX_NAMED_TESTS} more" else ""
 
 /**
- * Writes the summary of a build: what failed, what was asked for and did not run, what each test task
- * found, and one verdict line.
- *
- * The verdict is one line that opens with [VERDICT_PREFIX], so a `grep` for it keeps the whole outcome
- * of a run whose output was piped away.  Gradle prints its own closing lines after the summary, and a
- * build that never reached a task has no verdict at all, a dry run among them.
+ * Formats the build summary: failed tasks, unrun requested tasks, test counts, and the [VERDICT_PREFIX] line.
  *
  * @param List<FinishedTask>     finishedTasks  Every task that finished, in any order.
  * @param List<String>           requestedNames The task names and options given to Gradle.
@@ -212,11 +203,9 @@ interface BuildEventServices {
 }
 
 /**
- * Collects how every task of a build ended and prints the summary when the build closes.
+ * Collects task finish events and prints the build summary when the build closes.
  *
- * Gradle hands a build service each task's finish event and closes the service at the end of the build,
- * which is the one place a whole-build summary can be written that still works under the configuration
- * cache.
+ * Uses a build service so the summary works with the configuration cache.
  */
 abstract class VerificationSummaryService :
 	BuildService<VerificationSummaryService.Parameters>,
@@ -275,7 +264,7 @@ abstract class VerificationSummaryService :
 
 		val logger = Logging.getLogger(VerificationSummaryService::class.java)
 
-		// Lifecycle level, so a quiet run (`-q`, which the diagnostic CLI is run under) stays quiet.
+		// Lifecycle level keeps `-q` runs quiet.
 		for (line in renderVerificationSummary(finished, parameters.requestedTasks.get(), testTallies)) {
 			logger.lifecycle(line)
 		}

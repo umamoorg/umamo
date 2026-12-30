@@ -9,21 +9,11 @@ import org.jetbrains.kotlin.com.intellij.lang.ASTNode
 import org.jetbrains.kotlin.com.intellij.psi.tree.IElementType
 
 /**
- * Reports a declared name that is a single letter.
+ * Reports single-letter function, property, parameter, and destructuring names outside [PERMITTED_LETTERS].
  *
- * A name says what the thing is: `pageIndex`, not `i`; `height`, not `h`; `alpha`, not `a`.  The rule
- * reads the names a file declares for functions, properties, local variables, parameters of every kind
- * (function, constructor, lambda, loop, `catch`), and destructured values.
- *
- * The coordinate and color-channel letters are permitted: `x`, `y`, `z`, `u`, `v`, and `r`, `g`, `b`.
- * So is the parameter of an override, whose name the function it overrides has already chosen.  A type
- * parameter is not a variable and is not looked at.
- *
- * Math is the place a single letter can be the right name: the operands of a formula written the way
- * its source writes it.  Such a function or file says so with
- * `@Suppress("ktlint:umamo:no-single-letter-name")`, which keeps the exception visible where it is made.
- *
- * Nothing here can be autocorrected, since a rename has to be chosen and carried to every use.
+ * Override parameters and type parameters are skipped.  Suppress with
+ * `@Suppress("ktlint:umamo:no-single-letter-name")` when implementing a formula whose notation uses single
+ * letters.  Not autocorrected.
  */
 public class NoSingleLetterNameRule :
 	Rule(

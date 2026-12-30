@@ -16,10 +16,7 @@ import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertSame
 
-/**
- * Pins the two walks over every pivot a bone carries: a shift moves the evaluated origin by exactly the shift at
- * every pose and leaves the rest, and a map reaches each grid cell and each blend-shape form once.
- */
+/** Tests shifting and mapping every pivot a bone carries across its geometry grid and blend shapes. */
 class RotationPivotTransformsTest {
 	private val turn = ParameterId("ParamTurn")
 	private val sway = ParameterId("ParamSway")

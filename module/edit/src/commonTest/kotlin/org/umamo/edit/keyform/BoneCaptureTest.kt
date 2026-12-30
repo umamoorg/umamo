@@ -24,10 +24,8 @@ import kotlin.test.assertSame
 import kotlin.test.assertTrue
 
 /**
- * Pins how a key captures a bone's pivot: the pending Pose-mode pivot lands at the pose whether the pose sits on a
- * key, between keys, or on a parameter the bone was never keyed on; with nothing pending the key pins what is shown;
- * several bones key in one step; and a removal takes the key under the pose.  The lattice's twin is
- * [LatticeCaptureTest].
+ * Tests key capture for bone pivots across existing keys, between keys, and on unkeyed parameters.
+ * The lattice counterpart is [LatticeCaptureTest].
  */
 class BoneCaptureTest {
 	private val posed = RotationPivotForm(12f, 18f, 77f, 1.5f)

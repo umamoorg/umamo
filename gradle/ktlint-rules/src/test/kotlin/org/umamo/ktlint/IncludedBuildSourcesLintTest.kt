@@ -9,12 +9,10 @@ import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 /**
- * Holds the sources of both included builds to every rule the repository runs, this rule set's included.
+ * Lints both included builds with every standard and Umamo rule.
  *
- * The root build cannot do this.  Its ktlint tasks read the root build's own projects, and neither
- * included build is one of them: this build's jar is what those tasks load as their rule set, and the
- * build logic is compiled before the root build is configured at all.  This test reads the files through
- * the engine instead, which makes it the lint of both.
+ * The root build's ktlint tasks exclude included builds: this jar is their rule set, and build logic is
+ * compiled before the root build is configured.
  */
 class IncludedBuildSourcesLintTest {
 	private val engine = KtLintRuleEngine(ruleProviders = StandardRuleSetProvider().getRuleProviders() + UmamoRuleSetProvider().getRuleProviders())

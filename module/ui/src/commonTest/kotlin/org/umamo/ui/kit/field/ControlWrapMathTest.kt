@@ -4,10 +4,9 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 
 /**
- * Pins the wrap a slider or pad axis keeps: no shift while the pointer stays within the detent of the band, a whole lap
- * of travel plus detent once it is pushed past an end by more, any number of laps in one step, and the same push back.
+ * Tests [controlWrapShiftAfter] wrapping and detent math on a slider or pad axis.
  *
- * The band here starts at 10 and runs 200, with an 8 detent: the pointer crosses past 218 or below 2, and a lap is 208.
+ * The test band starts at 10 with travel 200 and detent 8 (crosses past 218 or below 2; lap is 208).
  */
 class ControlWrapMathTest {
 	@Test

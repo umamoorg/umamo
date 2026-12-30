@@ -19,11 +19,10 @@ import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 
 /**
- * The sheet's held-Ctrl snap, end to end: a scrub latches onto the parameter's keys, and a key drag onto
- * another row's key or the playhead, but never onto a key its own track keeps.
+ * Verifies held-Ctrl snapping in the keyform sheet across scrubs, key drags, and group drags.
  *
- * Body X, -10 to 10: geometry keys at -5, 0, and 5; opacity at 0, 5, and 8; the part's opacity at -8 and 8.
- * Every approach stops 0.4 of the snap reach short of its target, so it is in reach whatever the lane's width.
+ * Body X spans -10 to 10: geometry keys at -5, 0, and 5; opacity at 0, 5, and 8; part opacity at -8 and 8.
+ * Approaches stop 0.4 of the snap reach short of each target.
  */
 @OptIn(ExperimentalTestApi::class)
 class KeyformSheetSnapTest {

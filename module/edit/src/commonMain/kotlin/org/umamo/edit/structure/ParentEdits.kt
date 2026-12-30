@@ -27,10 +27,8 @@ class ParentingTargets(val parentId: DeformerId?, val drawableIds: List<Drawable
 }
 
 /**
- * What Set Parent would do: put every other selected drawable, warp, and bone directly under the active item, which
- * must be a warp or a bone.  An object already under it is left out.  A deformer the active one sits inside cannot go
- * under it and is held back; with only such deformers selected the targets move nothing and still say how many, so
- * the rigger is told why.
+ * Targets for Set Parent: every other selected drawable and deformer not already under the active deformer.
+ * Cyclic deformers are counted in [ParentingTargets.heldBack] rather than moved.
  *
  * @return ParentingTargets? The targets, or null outside Object mode, when the active item is no deformer, or when
  *   nothing else selected could go under it.

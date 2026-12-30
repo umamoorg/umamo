@@ -473,7 +473,7 @@ fun EditorSession.vertexGroupTarget(): VertexGroupTarget? {
 }
 
 /**
- * Whether Assign has a group to set a weight in: A deformer's group that is not locked, or the parent's share of a
+ * Whether Assign has a group to set a weight in: a deformer's group that is not locked, or the parent's share of a
  * mesh that has a group for its bones to give way in.
  *
  * @return Boolean True when Assign applies.
@@ -488,7 +488,7 @@ fun EditorSession.canAssignToVertexGroup(): Boolean {
 }
 
 /**
- * Whether Remove has a group to take vertices out of: A deformer's group that is not locked.  The parent's share is
+ * Whether Remove has a group to take vertices out of: a deformer's group that is not locked.  The parent's share is
  * what is left, and has no members to take out.
  *
  * @return Boolean True when Remove applies.
@@ -636,7 +636,7 @@ fun EditorSession.selectVertexGroup(drawableId: DrawableId, group: VertexGroupRe
 }
 
 /**
- * Adds every element at [vertices] to the Edit session's selection on [drawableId], as one undo step: The vertices
+ * Adds every element at [vertices] to the Edit session's selection on [drawableId], as one undo step: the vertices
  * themselves, or in edge or face select mode every edge or face that has one of them, so none is left out for standing
  * alone.
  *

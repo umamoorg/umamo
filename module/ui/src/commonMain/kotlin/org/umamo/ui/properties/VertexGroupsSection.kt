@@ -41,14 +41,8 @@ import org.umamo.ui.theme.LocalUmamoIcons
 import org.umamo.ui.theme.UmamoIcon
 
 /*
- * The Data tab's Vertex Groups section for a drawable with a mesh.
- *
- * A drawable has one vertex group for each deformer its vertices are weighted to, and its parent keeps whatever
- * weight the groups leave.  The list shows the parent's share first, then the groups in the skin's order.  One row is
- * the active group, the one Assign, Remove, Select, and Deselect act on, and a group can be locked against the weight
- * tools, which the menu beside the add field holds.  Which group is active, which are locked, the Weight, and Auto
- * Normalize are the weight tools' settings: none of them is an undo step or a change to the document.  Adding and
- * removing a group are.
+ * Data tab Vertex Groups section for a mesh-carrying drawable.  Active group, locks, Weight, and Auto Normalize
+ * are tool state (not undoable); adding and removing groups mutate the document.
  */
 
 /** The Vertex Groups list's name in the editor entry's `listHeights` (UMA §7.3). */
@@ -195,8 +189,7 @@ private fun VertexGroupList(drawable: Drawable, context: PropertyContext) {
 @Composable
 private fun weightCommandsActOn(drawable: Drawable, context: PropertyContext): Boolean {
 	val session = context.session
-	// What the commands read to say whether they apply: the mode, the session's meshes and selected vertices, the
-	// active group and the locks, and the model.
+	// Observe mode, selection, vertex groups, and model so command availability updates reactively.
 	ObserveForCommands(session?.mode?.collectAsState()?.value, session?.meshSelection?.collectAsState()?.value, session?.vertexGroups?.collectAsState()?.value, context.puppet)
 	val editedMesh = session?.vertexGroupTarget()?.drawableId
 

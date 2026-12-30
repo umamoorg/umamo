@@ -8,17 +8,10 @@ import com.pinterest.ktlint.rule.engine.core.api.RuleId
 import org.jetbrains.kotlin.com.intellij.lang.ASTNode
 
 /**
- * Requires a docblock on every named function.
+ * Requires a docblock on every named non-override function (top-level, member, extension, or local).
  *
- * A function declared with a name carries one whether it is top-level, a member, an extension, or local
- * to another function.  A lambda and an anonymous function have no name to document and are not looked at.
- *
- * An override is left alone.  It needs a docblock when it does something its original's docblock does
- * not already say, and that is a judgment about meaning this rule cannot make: a long override can be a
- * faithful implementation, and a one-line override can change what the original promised.
- *
- * Nothing here can be autocorrected.  An .editorconfig section turns the rule off for a set of files the
- * usual way (`ktlint_umamo_function-docblock = disabled`).
+ * Overrides, lambdas, and anonymous functions are excluded.  Not autocorrected; disable via
+ * `ktlint_umamo_function-docblock = disabled` in .editorconfig.
  */
 public class FunctionDocblockRule :
 	Rule(

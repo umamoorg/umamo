@@ -14,8 +14,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 
 /**
- * The UV editor's context menu: the two mirrors, each under its axis, a rule, then the art meshes.  Every row is read
- * from its command, so the mirrors gray outside Edit mode by the mirror commands' own gate.
+ * Verifies the UV editor context menu entries, ordering, and command-gated availability.
  */
 class UvContextMenuTest {
 	/**

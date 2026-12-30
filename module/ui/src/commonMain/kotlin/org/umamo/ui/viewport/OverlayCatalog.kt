@@ -6,14 +6,9 @@ import org.umamo.render.ZeroWeights
 import org.umamo.ui.resources.*
 
 /*
- * The catalog of an area's overlay settings.  Each setting is declared here once, with its saved key, its default,
- * the surfaces that offer it, and its wording, and everything that handles the settings as a set reads them from
- * here: the area's state (ViewportOverlayState), the overlays popover, the saved form (docs/format/UMA.md § 7.3),
- * the view.overlay.* commands, and the demand tracking (OverlayDemand).  What a setting draws is areaOverlaysFor's,
- * which maps each one onto the renderer's frame options by hand, all but the cursor and the informational text, which
- * Compose draws over the frame.
- *
- * Both work surfaces share the one catalog, and each leaves out what it cannot honor: a UV editor has no world axes.
+ * Single source of truth for per-area overlay settings: saved keys, defaults, supported surfaces, and UI strings.
+ * Consumed by ViewportOverlayState, the overlays popover, UMA persistence (docs/format/UMA.md § 7.3),
+ * view.overlay.* commands, and OverlayDemand.
  */
 
 /** The surfaces of a setting both work surfaces offer. */
@@ -23,9 +18,7 @@ private val BOTH_SURFACES = OverlaySurface.entries.toSet()
 private val VIEWPORT_ONLY = setOf(OverlaySurface.Viewport2D)
 
 /**
- * A section of the overlays popover, in display order.  Objects holds the chrome drawn over the art's objects
- * and the deformers that move them; Weight holds how the vertex group weights of a mesh being edited draw, and Lattice
- * how the cage of a lattice being edited draws.
+ * A section of the overlays popover, in display order.
  *
  * @property StringResource label       The section heading.
  * @property StringResource description What the section's settings have in common, the heading's tooltip.

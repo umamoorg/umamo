@@ -15,9 +15,7 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 /**
- * The editor-mode family's menu, which the 2D header's mode dropdown shows: a row per mode, each wearing that mode's
- * glyph and none ticked, since the family is no check list.  The rows are read through the family's menu, so what is
- * pinned is the family's own declaration and not how some site happens to build a row.
+ * Verifies that the editor-mode family menu exposes each mode's glyph with no checkmark slot.
  */
 class EditorModeMenuTest {
 	@Test

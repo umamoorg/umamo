@@ -40,9 +40,7 @@ import org.umamo.runtime.model.PuppetModel
  */
 
 /**
- * What an export asks of a skin beyond the limit on each vertex: it draws a triangle from one deformer's piece of the
- * mesh, so the three corners need a deformer in common.  The vertices it is run over are left with what an export would
- * leave them with.
+ * Share rule matching export constraints: each triangle's three corners need a deformer in common.
  */
 internal val exportedTriangles =
 	SkinShareRule { mesh, shareWeights, vertices, limit, carriesWeight -> shareWeights.fitVerticesToCubism(mesh.indices, vertices, limit, carriesWeight) }
@@ -229,9 +227,8 @@ internal fun EditorSession.runWeightToolOnSelection(tool: WeightTool, areaId: St
 }
 
 /**
- * Holds the vertices the session's selection is on, as [weightTargets] has it, to as many deformers as the rigger last
- * set Limit Total to, and to what an export asks of them on top ([exportedTriangles]).  A group a vertex cannot join is
- * not reported: the vertex keeps its weight among the others.
+ * Limits selected vertices to the configured deformer count and export triangle rule ([exportedTriangles]).
+ * Unreachable groups are silently skipped so vertices keep weight among remaining groups.
  *
  * @param String? areaId The area the operation strip shows in, or null.
  */

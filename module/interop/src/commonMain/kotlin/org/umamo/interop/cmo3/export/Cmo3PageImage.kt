@@ -4,16 +4,8 @@ import org.umamo.format.png.PngCodec
 import org.umamo.format.raster.RasterImage
 
 /**
- * One atlas page: the original PNG bytes (model3 texture order) plus its pixel dimensions, and the page's
- * pixels when the caller already holds them decoded.  Both export paths take their pages in this form:
- * the fresh conversion builds its image chain over them, and a retained export writes a repack's
- * recomposed pages from them.
- *
- * The decoded pixels are what the conversion cuts patches and crops out of; without them it decodes
- * [pngBytes] itself, one page at a time.  An open document holds every page decoded for the viewport, so
- * handing those over spares the export a second copy of each page - hundreds of megabytes on a large
- * atlas.  They must be exactly the pixels [pngBytes] decodes to, and the conversion only ever reads them:
- * they are the caller's live buffer, the one its viewport draws from.
+ * One atlas page: its PNG bytes, pixel dimensions, and optional pre-decoded pixels.
+ * Passing the viewport's already-decoded read-only buffer avoids decoding a second copy during export.
  *
  * @property ByteArray    pngBytes The page's PNG bytes, written into the file as they are.
  * @property Int          width    The page's width in pixels.

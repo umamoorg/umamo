@@ -10,11 +10,8 @@ import kotlin.test.assertTrue
 import kotlin.test.fail
 
 /**
- * Every property of the model's classes is placed against the CMO3 export's diff, and the diff agrees with every
- * placement: a property it compares is reported when edited, and one it skips is not.
- *
- * Adding a property to any covered class fails here until it is placed.  A diff that starts comparing a skipped
- * property fails here too, until its entry moves to Compared.
+ * Verifies that every property of the covered model classes is placed in [ModelDiffCoverageTables]
+ * and that each placement matches what [diffPuppetModels] reports.
  */
 class ModelDiffCoverageTest {
 	private val fixture = CoverageFixture.model()

@@ -4,10 +4,7 @@ import kotlin.math.hypot
 import kotlin.math.min
 
 /**
- * How far apart a mesh's dotted points sit: the median, over the points, of the gap to the nearest point an edge
- * joins it to, in the positions' units.  An overlay's dots shrink to fit it at low zoom.  A point's nearest neighbor
- * is the one its dot would touch first, and the median keeps a mesh's few long edges, or a pair of points pulled onto
- * each other, from standing for the rest of it.
+ * Median nearest-edge distance over the first [pointCount] dotted points, used to shrink overlay dots at low zoom.
  *
  * @param FloatArray positions     The points, interleaved; any after the first [pointCount] are not read.
  * @param IntArray   edgeEndpoints The edges as index pairs into [positions].  An edge that reaches a point past the

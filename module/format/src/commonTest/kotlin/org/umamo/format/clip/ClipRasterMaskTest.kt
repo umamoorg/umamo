@@ -194,7 +194,7 @@ class ClipRasterMaskTest {
 		assertEquals(255, alphaAt(decoded, 300, 10), "the empty mask tile reveals")
 	}
 
-	/** A mask Attribute without a readable InitColor reveals rather than hiding art. */
+	/** A mask Attribute without a readable InitColor reveals empty mask tiles. */
 	@Test
 	fun missingInitColorRevealsEmptyMaskTiles() {
 		val decoded = decodeTwoTileLayer(attribute(columns = 2, rows = 1, initEnabled = null))

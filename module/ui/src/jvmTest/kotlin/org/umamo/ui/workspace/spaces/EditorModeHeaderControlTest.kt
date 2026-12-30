@@ -18,8 +18,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 
 /**
- * The editor-mode dropdown on the 2D viewport's REAL header strip, with the real mode commands: the chip is named
- * for the current mode, its menu lists the editor-mode family as the registry holds it, and a pick sets the mode.
+ * Verifies the editor-mode dropdown on the 2D viewport header strip with the real mode commands.
  */
 @OptIn(ExperimentalTestApi::class)
 class EditorModeHeaderControlTest {

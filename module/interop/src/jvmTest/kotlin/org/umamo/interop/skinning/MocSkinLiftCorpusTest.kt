@@ -12,10 +12,8 @@ import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 /**
- * The lift over every MOC3 of the corpus that holds glue: a bake of a skinned project lifts the chains its project
- * holds, each under the id its part names with that part gone, as its project lifts them; a bake with only
- * hand-placed glue lifts nothing and reports nothing; and each lifted mesh lands where the bake's own segments and
- * glue put their copies.
+ * Corpus tests for lifting skinning chains from MOC3 bakes, verifying chain recovery, part removal, and pose parity
+ * against the unlifted segments and glue.
  *
  * Corpus-gated: skips when `moc3.samples` holds no MOC3 with glue.
  */

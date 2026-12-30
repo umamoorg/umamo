@@ -28,9 +28,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 /**
- * A glue's id crosses a CMO3 both ways: the import reads the name the file gives it, a created glue is written under
- * its own name or one made from its two meshes, and a renamed glue's source takes the new name and nothing else.
- * Pinned on a synthetic pair of glued quads, so it runs where the corpus is absent.
+ * Verifies glue id import, creation, naming fallback, and rename handling in CMO3 round trips.
  */
 class Cmo3GlueIdTest {
 	private val left = DrawableId("ArtMesh1")

@@ -11,11 +11,8 @@ import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 /**
- * Pins the dial a repeating parameter shows in place of its slider: a press jumps to its angle, a drag follows the
- * angle round and wraps at the seam, Ctrl snaps across the seam, and the pose it writes stays in range.  A pair with
- * a repeating member shows a dial per axis, and a member that does not repeat stops at its seam.
- *
- * Body X runs -10..10, so a lap is 20 and 3 o'clock is -5.  Angle X and Angle Y run -30..30.
+ * Verifies dial controls for repeating parameters and linked pairs.
+ * Body X runs -10..10 (3 o'clock is -5).  Angle X and Angle Y run -30..30.
  */
 @OptIn(ExperimentalTestApi::class)
 class ParametersDialTest {
@@ -180,9 +177,7 @@ class ParametersDialTest {
 		}
 
 	/**
-	 * A member that does not repeat follows the pointer again on the first crossing back, however many turns the
-	 * pointer made past its seam, past max and below min alike.  Each step is under half a lap, so it reads the short
-	 * way round.
+	 * A non-repeating member resumes following on the first crossing back, even after multiple laps past its seam.
 	 */
 	@Test
 	fun aMemberThatDoesNotRepeatFollowsOnTheFirstCrossingBack() =

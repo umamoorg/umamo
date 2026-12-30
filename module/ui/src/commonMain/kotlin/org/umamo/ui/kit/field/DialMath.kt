@@ -5,11 +5,7 @@ import kotlin.math.atan2
 import kotlin.math.hypot
 
 /*
- * Pure, Compose-free dial math: where a pointer sits on the dial's one lap, how many times a drag has crossed the
- * seam, the value the two make, and where a value draws.  Kept apart so the dial's behavior is unit testable without
- * a Compose harness (see DialMathTest).
- *
- * The seam, where min and max meet, sits at 12 o'clock, and values increase clockwise.
+ * Compose-free dial math (tested by DialMathTest): angle/lap tracking with the seam at 12 o'clock, increasing clockwise.
  */
 
 /** A full turn in radians. */
@@ -44,14 +40,13 @@ fun dialFractionAt(x: Float, y: Float, centerX: Float, centerY: Float, deadZone:
 }
 
 /**
- * The laps a drag has made once the pointer steps from [previousFraction] to [fraction].  A step of more than half a
- * lap is read as the short way across the seam: a fall from near 1 to near 0 is a lap forward, and a rise the other
- * way is a lap back.
+ * Updates the lap count when stepping from [previousFraction] to [fraction].  Steps larger than half a lap count
+ * as crossing the seam.
  *
  * @param Int     laps             The laps made before the step.
  * @param Float   previousFraction The pointer's fraction of a lap before the step.
  * @param Float   fraction         The pointer's fraction of a lap after it.
- * @param Boolean wraps            Whether the dial's owner wraps the value at the seam; false holds the count to -1..1.
+ * @param Boolean wraps            Whether the owner wraps at the seam; false clamps laps to -1..1.
  * @return Int The laps made after the step.
  */
 fun dialLapsAfter(laps: Int, previousFraction: Float, fraction: Float, wraps: Boolean): Int {
@@ -68,8 +63,7 @@ fun dialLapsAfter(laps: Int, previousFraction: Float, fraction: Float, wraps: Bo
 }
 
 /**
- * The value a pointer at [fraction], [laps] laps out, stands for: inside [range] on the first lap, and past its end by
- * one span for every lap.  The dial's owner brings it back in, by wrapping or clamping.
+ * Maps [fraction] and [laps] to a value relative to [range] (unwrapped past the ends by one span per lap).
  *
  * @param Float                    fraction The pointer's fraction of a lap, in [0, 1).
  * @param Int                      laps     The laps the drag has made, negative for laps back.

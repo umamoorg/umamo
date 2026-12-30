@@ -26,9 +26,8 @@ import kotlin.test.assertIs
 import kotlin.test.assertTrue
 
 /**
- * A warp lattice's editing depth through the CMO3 export: CMO3 has no depth, so the export writes the lattice's 2D
- * points as they are and says so in one notice naming the warp, whether the warp was edited on a retained graph or
- * created by a fresh conversion.
+ * Verifies that warp lattice editing depth is flattened to 2D points on CMO3 export and reported
+ * in one notice, both for retained-graph edits and fresh conversions.
  */
 class Cmo3LatticeDepthExportTest {
 	private val warpId = DeformerId("Face")

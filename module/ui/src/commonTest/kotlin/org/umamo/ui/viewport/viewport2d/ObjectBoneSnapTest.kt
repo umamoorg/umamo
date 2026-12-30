@@ -24,16 +24,8 @@ import kotlin.test.assertSame
 import kotlin.test.assertTrue
 
 /**
- * Pins Shift+S over whole bones.  In Object mode a bone snaps as a whole by its head, the bone on its tail following,
- * as one "Move Objects" step; art and a bone each land on the target, selected art and a selected bone on another
- * selected bone included, with only Keep Offset leaving them to be carried; and the cursor snaps read a bone's head,
- * an unkeyed pose included.  In Pose mode a selection snap poses the bone unkeyed, keeping the turn and the scale of a
- * pose it already holds, and the cursor snaps read the posed bones.  There every selected bone goes to a target of
- * its own, a bone on another selected bone included, since no bone is connected to the one it is on; Keep Offset
- * alone moves them as one piece.
- *
- * The rig's bone chain: a root bone of length 20 with its head on the world origin, and a bone of length 10 on its
- * tail.
+ * Tests Shift+S snap commands over whole bones in Object and Pose modes.  The rig's chain has a root bone of length 20
+ * from the origin and a child bone of length 10 on its tail.
  */
 class ObjectBoneSnapTest {
 	private val turn = SelectionTarget.Deformer(LATTICE_RIG_TURN)
@@ -410,8 +402,8 @@ class ObjectBoneSnapTest {
 	}
 
 	/**
-	 * A bone the bone above it carries to within a thousandth of a unit of its own target is on it: it keeps the pose
-	 * it held and is given no new one, so rounding in the carry never marks a bone as posed.
+	 * A bone carried to within a thousandth of a unit of its target is treated as already there, keeping its held pose
+	 * so carry rounding never marks it as newly posed.
 	 */
 	@Test
 	fun inPoseModeABoneCarriedOntoItsTargetIsNotPosedAgain() {
@@ -431,9 +423,8 @@ class ObjectBoneSnapTest {
 	}
 
 	/**
-	 * Keep Offset is the one selection snap that moves the selection as one piece: its center, the middle of every
-	 * selected bone's head, goes to the cursor.  The lower bone is carried there by the upper one, so it is given no
-	 * pose of its own, whatever turn and scale the upper bone's pose carries it by.
+	 * Keep Offset moves the selection as one piece by its mean head position; the child bone is carried by the parent
+	 * and receives no pose of its own.
 	 */
 	@Test
 	fun inPoseModeKeepOffsetMovesTheSelectedBonesAsOnePiece() {

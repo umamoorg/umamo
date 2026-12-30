@@ -122,7 +122,7 @@ internal class SerializerRegistry {
 	 * derive the element tag from the value on write.
 	 *
 	 * @param String        tag        The element tag to handle.
-	 * @param KClass        kClass     The backing model class (shared across tags).
+	 * @param KClass<*>     kClass     The backing model class (shared across tags).
 	 * @param XmlSerializer serializer The hand-written serializer.
 	 */
 	fun registerCustomTag(tag: String, kClass: KClass<*>, serializer: XmlSerializer) {

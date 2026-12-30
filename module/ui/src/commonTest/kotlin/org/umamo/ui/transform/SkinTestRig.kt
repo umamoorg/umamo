@@ -23,17 +23,10 @@ import org.umamo.runtime.model.WarpLatticeForm
 import kotlin.test.assertNotNull
 
 /**
- * The rig the skin tests move and re-home over: a strip of four vertices under a cage that leans as the rig turns,
- * weighted to an upper bone and to a lower bone on its end, both of which swing with the turn.  The first vertex is
- * the upper bone's whole and the last the lower bone's; the two between are on both bones and leave the cage a
- * quarter.  The strip's own keyforms and the lower bone's offsets are not zero at the default pose, and one of the
- * lower bone's members rests a pixel from where the upper bone holds the same vertex, so no share of the strip is
- * its stored rest array and the shares do not rest on one another.  Its runtime target allows a vertex two deformers, so
- * the two in the middle are over the limit.
+ * Shared test rig for skinning tests: a four-vertex strip under a leaning cage, weighted to an upper and lower bone.
  *
- * Beside the strip the rig holds each of its shares as a plain drawable of its own: the strip with no skin under the
- * cage, and each influence's members under that influence's bone.  They are what the strip is measured against,
- * since each one moves and is kept in place by the code a drawable with no skin goes through.
+ * Includes non-zero keyforms, distinct rest offsets at vertex 2, and a two-deformer export limit.
+ * Unskinned share drawables ([parentShare], [upperShare], [lowerShare]) serve as the reference oracle.
  */
 internal object SkinTestRig {
 	val turn = ParameterId("Turn")

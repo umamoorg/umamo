@@ -35,11 +35,9 @@ import org.umamo.ui.workspace.rowdrag.LocalRowDragCancel
 import org.umamo.ui.workspace.rowdrag.RowDragCancelController
 
 /**
- * The tab strip over a real layout and the real workspace commands, wired the way the shell wires it: the strip
- * reads the layout and the tab being renamed, and what is done to a workspace goes through the registry.
+ * Mounts the workspace tab strip over a real layout controller and workspace commands.
  *
- * @param List<String> names The workspaces' names, in tab order; each id is its name in lower case, and the first is
- *   the active workspace.
+ * @param List<String> names Workspace names in tab order; lowercased names serve as ids, and the first is active.
  */
 internal class WorkspaceTabsFixture(names: List<String> = listOf("Alpha", "Bravo", "Charlie")) {
 	/** The layout the strip shows and the commands rewrite. */
@@ -70,11 +68,10 @@ internal class WorkspaceTabsFixture(names: List<String> = listOf("Alpha", "Bravo
 	val names: List<String> get() = controller.layout.workspaces.map { workspace -> workspace.name ?: workspace.id }
 
 	/**
-	 * Mounts the strip under a root that behaves like the shell's: it holds focus, and the modal ladder previews
-	 * every key, so Escape reaches a tab drag the way it does in the app.
+	 * Mounts the strip under a focusable root wired with the modal key ladder.
 	 *
 	 * @param ComposeUiTest test   The running UI test.
-	 * @param Keymap        keymap The keymap the tab menu's accelerators are read from; unbound unless a case binds one.
+	 * @param Keymap        keymap Keymap used for menu accelerators; empty by default.
 	 */
 	@OptIn(ExperimentalTestApi::class)
 	fun mount(test: ComposeUiTest, keymap: Keymap = Keymap(emptyMap())) {

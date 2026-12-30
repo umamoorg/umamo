@@ -13,14 +13,10 @@ private const val BINARY_OFFSET_ZERO = 64
 private const val SEVEN_BIT_VALUES = 128
 
 /**
- * How a control change reports a knob: where it stands, or how far it turned.  An endless encoder in a relative mode
- * sends each turn as a count of clicks, positive to the right, in one of four codings; which one is the hardware's
- * setting, so the rigger picks it to match.
+ * How a control change reports knob movement.  Relative modes are keyed by what one click sends rather than
+ * vendor names, which are inconsistent across manuals.
  *
- * The modes are told apart by what one click sends, never by their usual names: manuals disagree on which of
- * "Signed Bit" and "Signed Bit 2" sends 65 for a right turn.
- *
- * @property String wireName What a setting stores the mode as.
+ * @property String wireName Persisted settings value.
  */
 enum class MidiEncoding(val wireName: String) {
 	/** The value is where the knob stands, 0 to 127. */

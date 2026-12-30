@@ -29,12 +29,7 @@ import kotlin.test.assertTrue
 import kotlin.test.fail
 
 /**
- * Pins the one way an export writes a list field of a read graph.  A list the document carries is
- * changed in place; a list the document omitted is created as the class the call asks for, which is
- * the tag it is written with, and lands in the written document where the call anchors it.
- *
- * The documents are a blank skeleton read back, with one list element cut out of its main.xml first,
- * so the owner is a read object with no slot recorded for that field.
+ * Verifies how graph list writes handle carried versus omitted list fields on a read CMO3 document.
  */
 class Cmo3GraphListWritesTest {
 	private val bindingsElement = Regex("""<array_list xs\.n="keyformBindings"[^>]*/>""")

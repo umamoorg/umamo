@@ -26,10 +26,8 @@ import kotlin.test.assertIs
 import kotlin.test.assertTrue
 
 /**
- * The parameter note crosses CMO3 both ways: the import reads each source's description verbatim, a fresh
- * conversion writes each note into its synthesized source, and an edit on a retained graph rewrites that one
- * description element and nothing else, so the decompressed main.xml differs from the file as read in exactly
- * one line.
+ * Verifies parameter note (`description`) round-tripping on fresh CMO3 conversions and
+ * single-line retained-graph edits.
  */
 class Cmo3ParameterNoteTest {
 	private val wheelId = ParameterId("ParamWheel")

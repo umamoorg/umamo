@@ -13,12 +13,10 @@ import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 /**
- * Pins the wrap of a repeating parameter's slider and pad under the slider preference: past an end by more than the
- * detent the value comes in at the other end and the cursor is asked to the thumb, the drag goes on from the landing,
- * inside the detent the value holds at max, a platform that cannot warp still wraps, a held-Ctrl snap stays inside the
- * lap, and a pad wraps only the axis that repeats.  The fixture's warp records every request and lands it exactly.
+ * Verifies wrapping for repeating parameter sliders and pads under the slider preference.
+ * The fixture's cursor warp records every request and lands it exactly unless disabled.
  *
- * Body X runs -10..10 and starts at 2.  Angle X and Angle Y run -30..30 and start at 3 and -4.
+ * Body X runs -10..10 (starts at 2).  Angle X and Angle Y run -30..30 (start at 3 and -4).
  */
 @OptIn(ExperimentalTestApi::class)
 class ParametersControlWrapTest {

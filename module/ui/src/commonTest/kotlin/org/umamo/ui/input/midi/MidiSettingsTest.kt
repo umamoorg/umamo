@@ -43,7 +43,7 @@ class MidiSettingsTest {
 		assertEquals(setOf("cc.2.7"), (settings.get(MidiSettings.ENCODINGS_KEY) as JsonObject).keys, "an absolute knob leaves no entry")
 	}
 
-	/** A hand-edited or newer file leaves the knobs it cannot read absolute rather than failing. */
+	/** Unreadable encoding entries leave the knob in Absolute mode. */
 	@Test
 	fun whatCannotBeReadLeavesTheKnobAbsolute() {
 		val settings = settings()

@@ -30,11 +30,8 @@ import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 
 /**
- * A bone's length crosses CMO3 both ways as the rotation deformer's `handleLengthOnCanvas` (docs/format/CMO3.md §3,
- * Rotation Deformer Handle): a fresh conversion writes how long each bone shows on the canvas at rest, an import reads
- * it back into the bone's own space, and an edit on a retained graph rewrites the handles it changed and no other.
- *
- * The corpus half skips when `cmo3.probe` lists no sample.
+ * Verifies bone length round-tripping through CMO3 `handleLengthOnCanvas` (docs/format/CMO3.md §3,
+ * Rotation Deformer Handle).  The corpus test skips when `cmo3.probe` lists no sample.
  */
 class Cmo3BoneLengthTest {
 	private val shortBoneId = DeformerId("BoneShort")

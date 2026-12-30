@@ -22,9 +22,8 @@ import kotlin.test.assertIs
 import kotlin.test.assertTrue
 
 /**
- * A deformer's eye crosses CMO3 both ways: a fresh conversion writes each deformer's flag into its synthesized
- * source, and a toggle on a retained graph rewrites that one `isVisible` element and nothing else, so the
- * decompressed main.xml differs from the file as read in exactly one line.
+ * Verifies deformer visibility (`isVisible`) round-tripping on fresh CMO3 conversions and
+ * single-line retained-graph edits.
  */
 class Cmo3DeformerVisibilityTest {
 	private val hiddenWarpId = DeformerId("WarpHidden")

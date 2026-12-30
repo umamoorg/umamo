@@ -68,11 +68,8 @@ private val SHAPE_HALF_TURN_RADIUS = (80.0 / PI).toFloat()
 private val SHAPE_HALF_TURN_QUARTER_OUT = SHAPE_HALF_TURN_RADIUS * sin(20f / SHAPE_HALF_TURN_RADIUS)
 
 /**
- * To Shape as a Pose-mode lattice edit ([handleToShapeRequest]): it holds the bent lattice pending under its own history
- * label with the depths the bend gave, leaves the model alone, and hands the depth rotation the radius it bent round
- * and the Unchanged surface; its strip switches the shape, the axis, the degrees, and the factor over the one step;
- * Edit and Object mode refuse it; a selection that would not move answers with the notice; and Individual Origins
- * bends each warp round its own center.
+ * Tests To Shape as a Pose-mode lattice edit ([handleToShapeRequest]): pending lattice output and depth rotation,
+ * adjustable strip updates over a single undo step, mode and no-op guards, and Individual Origins.
  */
 class ToShapeEditTest {
 	/**

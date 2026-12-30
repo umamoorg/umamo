@@ -28,14 +28,10 @@ import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 
 /**
- * A skin bound to a drawable whose art a file does not store in an atlas page's own frame, through the CMO3 export.
- * Such a drawable's texture coordinates are stored in the editor's cache frame, and a coordinate brought into that
- * frame again does not always land on the bits the file holds.  The hidden mesh keeps the file's, so its segments
- * have to be written with the file's too, or the chain's meshes no longer hold one vertex's coordinates alike and
- * the chain is not found again as the drawable it was cut from (docs/format/CMO3.md §3 Skinning Chains).
+ * Corpus tests for skinning drawables whose art is stored outside an atlas page's frame.  Verifies that segments
+ * preserve the original stored UV bits so the chain re-links to its hidden original (docs/format/CMO3.md §3 Skinning Chains).
  *
- * The export is kept under build/skin for the shape gate and the official editor.
- *
+ * Exports are written to build/skin for shape verification and manual inspection in the official editor.
  * Corpus-gated: skips when `cmo3.probe` lists no file with such a drawable.
  */
 class SkinOffPageArtExportCorpusTest {
@@ -172,9 +168,7 @@ class SkinOffPageArtExportCorpusTest {
 	}
 
 	/**
-	 * With a vertex added to the mesh, the hidden mesh is rewritten too.  Each vertex the file already had keeps the
-	 * coordinates the file stores for it, in every mesh of the chain, and the new one, which the file holds nowhere,
-	 * is brought into the stored frame.
+	 * Verifies that adding a vertex preserves the original stored UV bits for existing vertices while converting the new one.
 	 */
 	@Test
 	fun aVertexTheFileHoldsKeepsItsStoredCoordinatesWhenItsMeshIsRewritten() {
@@ -221,9 +215,7 @@ class SkinOffPageArtExportCorpusTest {
 	}
 
 	/**
-	 * The second bone lets one vertex go and takes another in one edit, so its segment has as many vertices as before
-	 * and draws the same triangles, none.  The vertex it takes is one whose coordinates a conversion does not give back,
-	 * and the segment has to store it with the bits the rest of its chain does.
+	 * Verifies that reassigning a vertex between bones preserves the chain's stored UV bits.
 	 */
 	@Test
 	fun aVertexTradedForAnotherIsStoredWithTheCoordinatesItsChainHolds() {

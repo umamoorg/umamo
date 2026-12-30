@@ -130,7 +130,7 @@ internal object CoverageFixture {
 	private fun <TForm : Any> blendShape(form: TForm): BlendShapeBinding<TForm> = BlendShapeBinding(paramBlend, floatArrayOf(0f, 1f), neutralIndex = 0, forms = listOf(null, form))
 
 	/**
-	 * A builds-fresh copy of the fixture model: two builds share no instance and diff to nothing.
+	 * Builds a fresh copy of the fixture model; two builds share no instance and diff to nothing.
 	 *
 	 * @return PuppetModel The model.
 	 */

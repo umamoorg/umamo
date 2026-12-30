@@ -24,7 +24,7 @@ import org.umamo.ui.theme.UmamoTheme
 import java.io.File
 import kotlin.test.Test
 
-/** THROWAWAY probe for the repeat accent's screenshot pass.  Never committed. */
+/** Temporary probe that renders repeat-accent swatch sheets to disk. */
 class RepeatAccentProbeTest {
 	private val outDir = File("/tmp/claude-1000/-home-alexia-Repositories-umamo/c627d229-5aa2-438e-b1ca-937345db2e7f/scratchpad/repeat-accent")
 

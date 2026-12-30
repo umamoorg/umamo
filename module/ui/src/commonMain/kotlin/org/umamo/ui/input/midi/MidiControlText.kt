@@ -48,8 +48,8 @@ internal fun midiEncodingText(encoding: MidiEncoding): String =
 	}
 
 /**
- * What an encoding reads, under the name controller manuals usually give it.  The two sign-bit modes each name the
- * other, since manuals disagree on which is which and a knob that turns a parameter the wrong way wants the other.
+ * Localized description of [encoding].  The two sign-bit modes cross-reference each other because hardware manuals
+ * disagree on which is which.
  *
  * @param MidiEncoding encoding The mode.
  * @return String The localized description.

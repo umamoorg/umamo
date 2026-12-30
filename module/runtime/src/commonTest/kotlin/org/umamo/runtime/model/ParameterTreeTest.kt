@@ -4,10 +4,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
 
-/**
- * Pins the one group lookup over a parameter-panel tree: the CMO3 export's lowerings and the editor's
- * tree moves all find a group by id through it.
- */
+/** Tests [findParameterGroup] lookup over a parameter-panel tree. */
 class ParameterTreeTest {
 	private fun group(id: String, vararg children: ParameterNode, name: String = id): ParameterNode.Group =
 		ParameterNode.Group(ParameterGroupId(id), name, initiallyOpen = true, children = children.toList())

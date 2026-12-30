@@ -27,14 +27,7 @@ import kotlin.test.assertNotNull
 import kotlin.test.assertSame
 import kotlin.test.assertTrue
 
-/**
- * Pins an Edit-mode edit of a bone's rest lowered onto the model: the bone rests from the head to the tail it was
- * given, its keyed motion untouched, and what is under it - art with keyform deltas, a warp, another bone - rests
- * where it rested; a moved tail turns the base angle and leaves the origin's numbers alone; a tail pulled straight out
- * is the length alone and rewrites no child; nested edited bones each land where they were dragged; a bone inside a
- * warp lands where it was dragged; points left where they are change nothing; and a child the edit cannot keep in
- * place is reported.
- */
+/** Tests Edit-mode bone rest edits, verifying children remain in place and unconvertible children are reported. */
 class BoneRestTest {
 	private val angle = ParameterId("ParamAngle")
 	private val spine = DeformerId("spine")
@@ -121,8 +114,7 @@ class BoneRestTest {
 	}
 
 	/**
-	 * The rig: a keyed root bone with a base angle holding a bone, a warp, and art with keyform deltas; a bone inside
-	 * a warp whose sides are not parallel; and a bone whose scale is nothing, with art under it.
+	 * Builds a rig with a keyed root bone, a bone inside a non-parallel warp, and a zero-scaled bone.
 	 *
 	 * @return PuppetModel The model.
 	 */

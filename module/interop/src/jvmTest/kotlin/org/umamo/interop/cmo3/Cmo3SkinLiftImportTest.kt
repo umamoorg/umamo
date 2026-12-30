@@ -29,8 +29,8 @@ import kotlin.test.assertIs
 import kotlin.test.assertTrue
 
 /**
- * The CMO3 import's lift option on files Umamo wrote itself, which need no corpus: a file with no skinning chain
- * imports the same asked or not, and a glue that only looks like a skinning glue is reported and left alone.
+ * Verifies CMO3 skinning chain lifting on synthetic files: files without chains import identically,
+ * and glues that only resemble a chain are reported and left unchanged.
  */
 class Cmo3SkinLiftImportTest {
 	private val leftId = DrawableId("ArtMesh1")
@@ -39,8 +39,7 @@ class Cmo3SkinLiftImportTest {
 	private val lowerBone = DeformerId("Lower")
 
 	/**
-	 * A quad on the 16 px canvas, sampling its own half of the page: two drawables on one piece of art would be
-	 * written onto one canvas placement, and these two are different art.
+	 * Builds a quad on the 16 px canvas sampling its own half of the page.
 	 *
 	 * @param DrawableId id     The drawable.
 	 * @param DeformerId parent Its bone.

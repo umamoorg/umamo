@@ -16,8 +16,7 @@ import androidx.compose.ui.unit.dp
 val CONTROL_WRAP_DETENT = 8.dp
 
 /**
- * Where a control sits on screen, for turning a warp target into screen pixels.  A plain holder rather than state:
- * only a warp reads it, and a layout pass must not recompose the control.
+ * Tracks a control's screen coordinates for cursor warping.  Plain holder to avoid recomposition on layout.
  */
 internal class ControlPlacement {
 	/** The control's layout coordinates, as of its latest placement; null before it is placed. */
@@ -32,18 +31,15 @@ internal class ControlPlacement {
 }
 
 /**
- * Runs the press-and-drag gestures of a control that sets its value from where the pointer is, the slider and the pad:
- * a press jumps the value to the pointer and a drag follows it, each axis read through its wrap (see
- * [ControlWrapTracker]).
+ * Handles press-and-drag gestures for pointer-positioned controls (slider, pad), reading each axis through
+ * [ControlWrapTracker].
  *
  * @param Function         horizontalAxisOf The control's horizontal axis at a given size.
  * @param Function         verticalAxisOf   The control's vertical axis at a given size.
  * @param Function         warp             The cursor warp the gesture uses, read as the gesture starts.
  * @param ControlPlacement placement        Where the control sits on screen.
- * @param Function         onDrag           Called with the point the control reads and whether Ctrl is held, on the press and each
- *   drag frame.
- * @param Function         onFinished       Called once when the gesture ends, on release or on the cancellation that ends a control
- *   torn down mid-drag.
+ * @param Function         onDrag           Called with the resolved control point and Ctrl state on press and drag.
+ * @param Function         onFinished       Called once when the gesture ends or is cancelled.
  */
 internal suspend fun PointerInputScope.trackControlDrags(
 	horizontalAxisOf: (IntSize) -> ControlWrapAxis,

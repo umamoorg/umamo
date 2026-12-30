@@ -50,15 +50,12 @@ internal fun patchRectOf(uvs: FloatArray, pageWidth: Int, pageHeight: Int): IntA
 }
 
 /**
- * Fits a drawable's atlas-page-to-canvas placement transform: the least-squares affine mapping page
- * pixel coordinates (uv times page size) onto the drawable's base mesh positions.
+ * Fits a drawable's atlas-page-to-canvas placement transform via least-squares affine mapping from page
+ * pixels (uv times page size) to base mesh positions.
  *
- * CMO3: CTextureInput_TextureAtlasRegion field inputImageLocalToCanvasTransform - the editor
- * inverts this to place the mesh over its texture patch in the atlas and mesh-edit views, so an
- * identity here draws every mesh at its assembled canvas position instead.  The fit exists only
- * because a MOC3-origin export has to RECONSTRUCT the placement a CMO3 would have read straight off
- * its source art.  A drawable under a warp deformer keeps a residual by construction, since the
- * warp lattice's bilinear map is not affine; the closest affine is what the atlas view needs.
+ * CMO3: CTextureInput_TextureAtlasRegion field inputImageLocalToCanvasTransform.  The editor inverts this
+ * to draw the mesh over its texture patch in atlas and mesh-edit views; MOC3 exports fit it to recover
+ * the placement a CMO3 would read from source art.  Warped drawables retain a non-affine residual.
  *
  * @param FloatArray uvs        Interleaved atlas-frame texture coordinates (u then v per vertex).
  * @param FloatArray positions  Interleaved base canvas positions (x then y per vertex).
@@ -91,11 +88,8 @@ internal fun fitAtlasPageToCanvasTransform(uvs: FloatArray, positions: FloatArra
 	meanPageY /= pointCount
 	meanCanvas[0] /= pointCount
 	meanCanvas[1] /= pointCount
-	// Centered second moments: the page cloud's own covariance plus its cross-covariance with each
-	// canvas axis.  These are the normal equations of `canvas = a*pageX + b*pageY + t` with t
-	// eliminated, which is exactly what centering buys: moments about the page origin, for a patch a
-	// few hundred pixels wide sitting thousands out on a large page, would be dominated by the offset
-	// and fail the degeneracy test below, squashing a rotated packing onto one axis.
+	// Centered second moments eliminate translation so large page offsets do not dominate covariance
+	// and falsely trigger the degeneracy check below.
 	var pageXX = 0.0
 	var pageXY = 0.0
 	var pageYY = 0.0
@@ -117,9 +111,7 @@ internal fun fitAtlasPageToCanvasTransform(uvs: FloatArray, positions: FloatArra
 	}
 
 	val determinant = pageXX * pageYY - pageXY * pageXY
-	// Relative test: the page cloud spans two independent directions only when its covariance
-	// determinant is a real fraction of the product of its variances.  A patch collapsed to a line
-	// (a degenerate mesh) fails here and takes the single-axis path below.
+	// Relative test for 2D spread; a collinear or degenerate patch falls through to the 1D branch.
 	val hasTwoAxisSpread = determinant > 1e-12 * pageXX * pageYY
 	val linear = Array(2) { DoubleArray(2) }
 
@@ -131,11 +123,8 @@ internal fun fitAtlasPageToCanvasTransform(uvs: FloatArray, positions: FloatArra
 			continue
 		}
 
-		// Collinear page cloud: regress against whichever page axis actually carries the spread, so
-		// a rotated strip still recovers its coefficient instead of dividing by nothing.  The other
-		// column is unconstrained by the data and takes its identity value rather than zero - a zero
-		// column would make the affine singular, and the editor INVERTS this transform to draw the
-		// mesh over its patch.
+		// Collinear page cloud: regress along the axis with spread and keep the unconstrained column at
+		// identity so the affine remains invertible for the editor.
 		if (pageXX >= pageYY && pageXX > 0.0) {
 			linear[axis][0] = canvasPageX[axis] / pageXX
 			linear[axis][1] = if (axis == 1) 1.0 else 0.0
@@ -149,9 +138,7 @@ internal fun fitAtlasPageToCanvasTransform(uvs: FloatArray, positions: FloatArra
 		}
 	}
 
-	// A near-identity linear part is least-squares noise on a pure translation (the editor's own
-	// unscaled packings): snap it so the written transform matches the editor's exact-translation
-	// shape instead of 0.9999997-style drift.
+	// Snap near-identity linear terms to exact translation to avoid float noise on unscaled packings.
 	if (kotlin.math.abs(linear[0][0] - 1.0) < 1e-3 &&
 		kotlin.math.abs(linear[0][1]) < 1e-3 &&
 		kotlin.math.abs(linear[1][0]) < 1e-3 &&

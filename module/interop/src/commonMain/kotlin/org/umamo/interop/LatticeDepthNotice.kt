@@ -4,12 +4,11 @@ import org.umamo.runtime.model.Deformer
 import org.umamo.runtime.model.isFlat
 
 /**
- * The one notice an export raises for the warps whose lattices carry editing depth, which no format but UMA holds, or
- * null when none of [warps] does.  The written file keeps their 2D points, the projection the deformation uses, so
- * only the depth is lost; both the CMO3 and the MOC3 export raise it through here.
+ * Returns a document-level notice for warps whose lattices carry editing depth (UMA-only), or null if none do.
+ * Exports keep the 2D points used by deformation, dropping only depth.
  *
  * @param Iterable<Deformer.Warp> warps The exported warps, in document order.
- * @return ExportNotice? The document-level notice naming the warps with depth, or null.
+ * @return ExportNotice? The notice naming the affected warps, or null.
  */
 internal fun latticeDepthFlattenedNotice(warps: Iterable<Deformer.Warp>): ExportNotice? {
 	val warpNames = warps.filter { warp -> warp.carriesDepth }.map { warp -> warp.name }

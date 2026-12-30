@@ -5,10 +5,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
-/**
- * Pins the dial's geometry and lap counting: the seam at 12 o'clock with values running clockwise, the dead zone at
- * the center, a seam crossing read the short way round, and the lap-counted value the dial hands its owner.
- */
+/** Tests dial angle geometry, seam wrapping, and lap counting. */
 class DialMathTest {
 	/** How close two fractions or values must be, past float rounding. */
 	private val tolerance = 1e-5f
@@ -33,7 +30,7 @@ class DialMathTest {
 		assertTrue(beforeSeam < 1f, "a fraction is always under a whole lap")
 	}
 
-	/** Inside the dead zone the angle is noise, so there is no fraction to read; on its edge too. */
+	/** Inside or on the dead zone edge, no fraction is returned. */
 	@Test
 	fun theDeadZoneReadsNothing() {
 		assertNull(dialFractionAt(50f, 50f, 50f, 50f, 4f))
@@ -50,7 +47,7 @@ class DialMathTest {
 		assertEquals(0, dialLapsAfter(1, 0.1f, 0.9f, wraps = true))
 	}
 
-	/** A step under half a lap is the short way round and crosses nothing, however long it is. */
+	/** A step under half a lap does not cross the seam. */
 	@Test
 	fun aStepUnderHalfALapCrossesNothing() {
 		assertEquals(0, dialLapsAfter(0, 0.1f, 0.55f, wraps = true))

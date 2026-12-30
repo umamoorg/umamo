@@ -9,15 +9,10 @@ import org.jetbrains.kotlin.com.intellij.lang.ASTNode
 import org.jetbrains.kotlin.com.intellij.psi.tree.IElementType
 
 /**
- * Reports a comment that cites one of the plan documents by its path.
+ * Reports comments citing plan document paths under `docs/`.
  *
- * The plans are working notes that are not part of the repository, so a comment pointing at one sends
- * its reader to a file they do not have, and to a decision id that means nothing without it.  A comment
- * states the rule itself, or cites the format documents, which ship beside the code.
- *
- * Only the path is read.  A phase label or a decision id written without it is too close to an ordinary
- * name to tell apart (`D65`, `D3D12`), and stays a matter for review.  Nothing is autocorrected: what
- * replaces a citation is the rule it stood for.
+ * Working plan documents are not checked into the repository; comments should state the rule directly or
+ * cite `docs/format/`.  Not autocorrected.
  */
 public class NoPlanCitationRule :
 	Rule(

@@ -30,15 +30,9 @@ import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 
 /**
- * Edit-mode edits of bones' rests over a real rig, through to the CMO3 the official editor opens and the UMA the
- * editor saves.  On the corpus sample: a bone that sits under no other bone, with a chain on it, has its head moved
- * and its tail moved another way, so it rests somewhere else, turned and longer; and a bone on another bone has its
- * tail pulled straight out, which is its length alone.  Each edited bone rests from the head to the tail it was
- * given, and the bones on it and the art under it rest where they rested.  The export reopens with those bones and
- * that art where the session has them, at rest and at every parameter's extremes, and so does the UMA.  The export is
- * written to build/bone-rest for Cmo3ShapeGateTest and the official editor.
- *
- * Skips without the corpus sample.
+ * End-to-end export gate for Edit-mode bone rest edits across CMO3 and UMA, verifying that edited bones, child chains,
+ * and art remain in place at rest and parameter extremes.  Writes the exported CMO3 to `build/bone-rest` for
+ * `Cmo3ShapeGateTest` and the official editor; skips without `cmo3.sample`.
  */
 class EditBoneRestExportGateTest {
 	@get:Rule

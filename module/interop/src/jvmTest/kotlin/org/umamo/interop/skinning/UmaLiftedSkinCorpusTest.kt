@@ -27,18 +27,9 @@ import kotlin.test.Test
 import kotlin.test.assertTrue
 
 /**
- * Each skinned corpus model imported with its chains lifted into skinned drawables, saved as a whole UMA document
- * and reopened: the puppet comes back bit for bit, its skins with it, the reopened puppet evaluates on the same bits
- * as the one saved, and its skinned drawables land where the segments and glue of the file as stored put their
- * copies.
- *
- * Each document is kept under build/skin as `<model>LiftedSkinTest.uma`, with the model's art, so a skinned puppet
- * can be opened in the app.
- *
- * The reopened document then exports to a CMO3, as the app exports a `.uma`: onto a fresh graph, every tile its real
- * layer.  No file's chain is at hand there, so each skin is written as the Skinning command would write it, and the
- * file reads back with every skin merged again and each chain's meshes naming one layer's art.  Each is kept under
- * build/skin as `<model>LiftedSkinUmaExportTest.cmo3`.
+ * Corpus tests saving lifted puppets as UMA documents (`build/skin/<model>LiftedSkinTest.uma`), verifying bit-exact
+ * reopen and evaluation parity, then exporting them to fresh CMO3 files (`<model>LiftedSkinUmaExportTest.cmo3`)
+ * and confirming re-import lifts every skin cleanly.
  *
  * Corpus-gated: skips when `cmo3.probe` lists no skinned sample.
  */

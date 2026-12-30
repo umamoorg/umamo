@@ -8,9 +8,8 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 
 /**
- * Pins which control a row shows: a control the parameter or pair was set to wins, whether or not it repeats;
- * otherwise a parameter that does not repeat gets the slider and a pair with no repeating member the pad, and the
- * preference decides the rest, the dial choice giving a pair a dial per axis and the slider choice its pad.
+ * Tests which parameter control a row displays across per-parameter overrides, repeat flags, and the global
+ * [RepeatControlSetting] preference.
  */
 class ParameterControlChoiceTest {
 	/**

@@ -5,20 +5,13 @@ import org.umamo.ui.kit.CursorWrapState
 import kotlin.math.ceil
 
 /*
- * Pure, Compose-free wrap math for a control that sets a value from where the pointer sits along a band, the slider
- * and each axis of the pad: when the pointer has pushed far enough past one end to come in at the other, and where
- * the cursor goes when it does.  Kept apart so the controls' wrap is unit testable without a Compose harness (see
- * ControlWrapMathTest and ControlWrapTrackerTest).
+ * Compose-free wrap math for sliders and pads (tested by ControlWrapMathTest and ControlWrapTrackerTest).
  *
- * A wrapping axis keeps a lap shift.  The control reads the pointer at its virtual place less that shift, so the value
- * comes in at the other end once the pointer is past an end by more than the detent, and it lands with the same slack
- * at that end, so crossing back takes the same push.  Inside the slack the value holds at the end, which keeps max
- * reachable.  The shift is in screen space, so an axis whose maximum is at the top needs nothing of its own.
+ * A wrapping axis tracks a lap shift so the pointer wraps across ends after pushing past by more than the detent.
  */
 
 /**
- * How long after a warp the events may keep arriving from where the cursor was before the landing counts as one
- * that did not hold, as a pen in absolute mode does: its next sample puts the cursor back where the pen is.
+ * How long pre-warp events may arrive before a warp landing is treated as rejected (e.g. absolute pen mode).
  */
 const val WARP_LANDING_HOLD_MILLIS = 100L
 
@@ -42,9 +35,7 @@ data class ControlWrapAxis(
 }
 
 /**
- * The lap shift a wrapping axis takes once its virtual pointer reaches [virtual]: unchanged while the pointer, less
- * the shift, stays within [detent] of the band, and moved by whole laps of [travel] plus [detent] once it is past an
- * end by more, so the pointer comes back in at the other end with the same slack.  One step covers any number of laps.
+ * Computes the updated lap shift for a wrapping axis once its virtual pointer reaches [virtual].
  *
  * @param Float shift     The lap shift before this pointer position.
  * @param Float virtual   The axis's virtual pointer coordinate.
@@ -87,10 +78,7 @@ fun controlWrapReach(horizontal: ControlWrapAxis, vertical: ControlWrapAxis, det
 }
 
 /**
- * The wrap of one press-and-drag on a control: where the control reads the pointer, each wrapping axis's lap shift, and
- * the warp that brings the cursor to the thumb after a crossing.  The value is right whether or not the warp happens,
- * so a platform with no cursor, or one whose landing does not hold, wraps the value under the pointer.  One tracker
- * lives for one gesture.
+ * Per-gesture wrap state for a control: tracks each wrapping axis's lap shift and warps the cursor across crossings.
  *
  * @param Function warp Warps the OS cursor to an absolute screen position and returns where it landed, or null.
  */
@@ -129,8 +117,7 @@ internal class ControlWrapTracker(
 		val staleLanding = cursorWrap.resolveArrival(position, reach)
 		var raw = position
 
-		// A stale event reads at the landing, so the value holds still until the cursor's real events arrive.  If they
-		// have not come by the hold time, the landing did not hold: the warp comes back out, and the gesture warps no more.
+		// Hold at the landing while waiting for post-warp events; abandon warping after the hold timeout.
 		if (staleLanding != null) {
 			if (timeMillis - warpedAtMillis > WARP_LANDING_HOLD_MILLIS) {
 				cursorWrap.abandonPendingWarp()

@@ -10,11 +10,8 @@ import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 /**
- * Pins the linked pair's pad: a press jumps to its point, Ctrl latches each axis onto its keys by itself, a pad
- * gesture never retargets the keyform sheet, and a secondary press is left to the row's menu.
- *
- * Angle X and Angle Y both run -30..30.  The keyed rigs here key both at -15 and 15, clear of the center and the
- * edges, so a snap cannot pass for a clamp.
+ * Verifies the linked-pair pad: jump-on-press, per-axis Ctrl snapping, non-retargeting, and secondary menu.
+ * Angle X and Angle Y run -30..30; keyed rigs place keys at -15 and 15 so snaps are distinct from clamps.
  */
 @OptIn(ExperimentalTestApi::class)
 class ParametersPadTest {

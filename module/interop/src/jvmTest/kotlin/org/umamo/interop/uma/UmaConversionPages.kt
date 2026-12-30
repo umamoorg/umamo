@@ -8,10 +8,8 @@ import org.umamo.interop.cmo3.export.modelOrderPages
 import org.umamo.runtime.model.PuppetModel
 
 /**
- * The pages the synthesis takes, in the model's order, and each drawable's page among them: the resolution
- * the app's CMO3 export policy runs for a UMA document still on its stored render pages, over the stored
- * bytes.  The app falls back to the page the tiles compose before a transparent one; there is no derived
- * page set here, so a model page nothing shows is written transparent.
+ * Resolves model-order synthesis pages and each drawable's page index for a UMA document on stored render pages.
+ * Unused model pages are emitted transparent.
  *
  * @param PuppetModel puppet                 The reopened model.
  * @param List        pageBytes              The stored render pages.

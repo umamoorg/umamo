@@ -14,17 +14,8 @@ import kotlin.math.sin
 import kotlin.math.sqrt
 
 /*
- * To Shape: the selected points read as a flat sheet and bent around a cylinder or a sphere, then seen from the front -
- * the surfaces a depth rotation turns (DepthRotation.kt), laid down without turning.  The bend keeps the sheet's size
- * along the surface: a point an arc length s from the pivot lands at R sin(s / R), so the middle stays at full scale and
- * the sides foreshorten toward the rim, the way a label wrapped round a barrel looks.  The radius fits each piece of the
- * selection so the sheet wraps the chosen number of degrees round the shape: at 180 its farthest point lands on the rim
- * and it covers the front half, at 360 its two ends meet at the back, and toward 0 it relaxes back to flat.
- *
- * The bend also says how deep each point lands: at angle phi = s / R round the shape, R (1 - cos phi) behind the art
- * plane - 0 at the front, R on the rim, 2R at the back - with the shape's center line or point at depth R.  A lattice
- * keeps that depth, so a depth rotation with the pivot pushed to R over the Unchanged surface turns the bent points
- * exactly as the shape would turn, the back half included: a point at phi goes to R sin(phi + theta).
+ * To Shape: bends selected points as a flat sheet around a cylinder or sphere using arc-length projection (x = R sin(s / R))
+ * and records depth R (1 - cos(s / R)) behind the art plane, matching the geometry DepthRotation.kt turns.
  */
 
 /** A whole turn in degrees, the most the sheet wraps round the shape and where a run starts. */
@@ -117,9 +108,7 @@ class ShapePiece(
 )
 
 /**
- * The radius a piece bends round under [settings]: the one that puts its farthest point across the cylinder's axis, or
- * out from the pivot for a sphere, half [ToShapeSettings.degrees] round from the front, so the whole sheet wraps that
- * many degrees.  0 when nothing bends: a piece with no reach, or a wrap of 0 degrees.
+ * The cylinder or sphere radius fitting [piece] to [settings.degrees], or 0 when nothing bends.
  *
  * @param ShapePiece      piece    The piece.
  * @param ToShapeSettings settings The shape.
@@ -166,15 +155,11 @@ val EditorSession.depthRotationSetup: DepthRotationSetup
 	get() = DepthRotationSetup(pivotDepth.value, depthSurface.value)
 
 /**
- * The pivot depth a To Shape under [settings] hands the depth rotation: the shape's center line or point, R behind the
- * art plane, scaled by [ToShapeSettings.factor] like every depth the bend gives.  At a factor of 1 a turn about it
- * carries the bent points round the very cylinder or sphere they sit on; a partial factor leaves them between the flat
- * sheet and the shape, turning about the depth the bend took its center to.
+ * Returns the depth-rotation pivot depth for the shape laid down on [piece], scaled by [ToShapeSettings.factor].
  *
  * @param ShapePiece      piece    The piece whose radius the depth rotation takes.
  * @param ToShapeSettings settings The shape laid down.
- * @return Float? The pivot depth in world px, or null when there is none to hand over: a piece with no reach, a wrap or
- *   factor of 0, or a center deeper than [PIVOT_DEPTH_LIMIT], which the clamped pivot would put off the shape's center.
+ * @return Float? The pivot depth in world px, or null when zero or past [PIVOT_DEPTH_LIMIT].
  */
 fun handedPivotDepthOf(piece: ShapePiece, settings: ToShapeSettings): Float? {
 	val pivotDepth = shapeRadiusOf(piece, settings) * settings.factor
@@ -183,10 +168,8 @@ fun handedPivotDepthOf(piece: ShapePiece, settings: ToShapeSettings): Float? {
 }
 
 /**
- * Hands the depth rotation the shape [settings] laid down: the pivot at [handedPivotDepthOf] over the Unchanged surface,
- * so an R about the same pivot turns the bent points at the depths the bend gave them.  With no shape to hand over it
- * puts back [before], so a strip rerun that unbends the shape takes back what an earlier run handed over.  Tool settings
- * are never snapshotted, so an undo of the To Shape leaves the hand-over in place, as it leaves the depth any turn set.
+ * Updates depth rotation's pivot depth and surface to match the bent shape, or restores [before] when no pivot depth
+ * applies.  Tool settings are unsnapshotted, so undoing To Shape leaves them intact.
  *
  * @param ShapePiece         piece    The piece whose radius the depth rotation takes.
  * @param ToShapeSettings    settings The shape laid down.
@@ -313,15 +296,13 @@ fun shapedOwnerPositions(
 ): FloatArray = shapedOwnerPoints(owner, PointsInDepth(positions, FloatArray(positions.size / 2)), pieces, settings).positions
 
 /**
- * Bends the given vertices of [points] onto the shape in place, each moving [ToShapeSettings.factor] of the way to where
- * the bent sheet shows it and how deep it sits there.  Each vertex reads only its own point, so the pieces of a
- * selection can be bent one after another into the same arrays.  A coordinate the bend leaves where it was - the axis a
- * cylinder runs along, the pivot itself - keeps its value exactly.
+ * Bends [indices] of [points] onto the target shape in place by [ToShapeSettings.factor], updating positions and depths.
+ * Coordinates on the pivot or along a cylinder's axis stay exact.
  *
  * @param PointsInDepth   points   The world positions and depths, written in place.
  * @param Set<Int>        indices  The vertices to bend.
  * @param ShapeExtent     extent   The piece's pivot.
- * @param Float           radius   The radius of the cylinder or sphere; round a radius of 0 the sheet stays flat, on the art plane.
+ * @param Float           radius   The radius of the cylinder or sphere; 0 leaves the sheet flat on the art plane.
  * @param ToShapeSettings settings The shape to bend onto.
  */
 private fun shapeVerticesInPlace(

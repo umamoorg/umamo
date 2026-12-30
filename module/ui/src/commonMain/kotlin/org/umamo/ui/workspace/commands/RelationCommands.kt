@@ -15,10 +15,8 @@ import org.umamo.ui.transform.copyRelationToSelected
 import org.umamo.ui.workspace.RelationPickController
 
 /**
- * The commands a relation's context menu lists: Select what it binds, Clear it, arm its eyedropper, Remove a list
- * row, and Copy to Selected.  Each runs with the relation slot the menu was opened on as its argument, so they gray
- * by that slot and are never offered where nothing aims them (the palette, a chord).  The operation strip a parent
- * deformer's binding offers lands where the routing puts it, as the field's own edits do.
+ * Registers the relation context-menu commands: Select, Clear, Pick, Remove, and Copy to Selected.  Each requires the
+ * target [RelationSlot] as its argument and is omitted from the palette and keymap.
  *
  * @param EditorSession?         editorSession The open document's session, or null (every command then no-ops).
  * @param RelationPickController relationPick  The shell's relation-pick slot, which Pick arms.

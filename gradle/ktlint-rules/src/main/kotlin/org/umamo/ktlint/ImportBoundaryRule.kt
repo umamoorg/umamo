@@ -8,16 +8,9 @@ import com.pinterest.ktlint.rule.engine.core.api.RuleId
 import org.jetbrains.kotlin.com.intellij.lang.ASTNode
 
 /**
- * Reports an import that crosses one of the boundaries the architecture draws between packages.
+ * Reports imports that cross package boundaries defined in [BOUNDARIES].
  *
- * A module dependency says which modules a module may see.  These boundaries are finer than that, or run
- * against it: a package that must stay ignorant of packages its own module can reach.  The compiler takes
- * such an import without complaint, so the boundary holds only as long as nobody writes one.  Each
- * boundary is a row of [BOUNDARIES]: the packages it binds, the imports it forbids them, and the reason,
- * which the violation states.
- *
- * Nothing is autocorrected.  A class reached without an import (one in the file's own package, or one
- * written out in full, which `umamo:no-fully-qualified-name` reports) is not read.
+ * Enforces intra-module constraints that Gradle module dependencies cannot express.  Not autocorrected.
  */
 public class ImportBoundaryRule :
 	Rule(

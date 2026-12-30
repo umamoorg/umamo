@@ -28,11 +28,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertIs
 import kotlin.test.assertNotNull
 
-/**
- * Pins how the 2D drive carries a lattice's depth: a posed Grab lands the depth the lattice has at the pose (the
- * grid's blend, or the pending form's), a posed depth rotation turns it and lands the turned depth, a Vertex Slide moves
- * the slid point's depth along the edge, and at rest the reshape keeps every keyform's depth or shifts them all alike.
- */
+/** Tests how 2D mesh drive operators preserve or transform lattice depth at rest and when posed. */
 class LatticeDepthDriveTest {
 	private val angle = ParameterId("ParamAngleX")
 	private val warpId = DeformerId("warp")

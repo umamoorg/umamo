@@ -8,16 +8,10 @@ import com.pinterest.ktlint.rule.engine.core.api.RuleId
 import org.jetbrains.kotlin.com.intellij.lang.ASTNode
 
 /**
- * Reports a command's chord looked up anywhere but where commands are shown with one.
+ * Reports `chordFor` and `chordsFor` calls outside [CHORD_PACKAGES].
  *
- * A menu row or a button that stands for a command is built from the command: its label, its glyph, when it is
- * grayed, and the chord the keymap binds to it all come with it, from the builders beside the command registry.  A
- * widget that asks the keymap for a chord is building such a row by hand, and what it builds can run one command
- * and advertise another's chord, or stay enabled while its command does not apply.
- *
- * So `chordFor` and `chordsFor` are called only by what shows a command with its chords for every surface: the menu
- * builders and the palette beside the registry, the keybindings editor, and the status bar's hints.  Nothing is
- * autocorrected: the fix is to build the row from its command.
+ * Command rows must be built from the command registry so labels, glyphs, availability, and chords stay
+ * consistent.  Not autocorrected.
  */
 public class NoHandBuiltCommandRowRule :
 	Rule(

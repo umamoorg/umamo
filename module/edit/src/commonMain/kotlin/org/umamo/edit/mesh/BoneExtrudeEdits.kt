@@ -30,10 +30,9 @@ import kotlin.math.abs
 import kotlin.math.max
 
 /*
- * Extrude in a bone Edit session: a new bone pulled out of a selected point, the way a chain is built.  A selected
- * tail grows a child that starts on it; a head selected alone grows a sibling that starts on it, under the same
- * parent.  The new bone is born with no length and its tail selected, and the Grab latched with it pulls the tail
- * out.  A bone with no length is only a dot, so an extrude whose move records nothing is taken back whole.
+ * Extrude in a bone Edit session: a selected tail grows a child bone at that joint; a head selected alone grows a
+ * sibling under the same parent.  New bones start zero-length with the tail selected and a latched Grab pulls them
+ * out; a zero-move Grab revokes the step whole.
  */
 
 /** How far a bone's head may sit from its parent's tail and still share the joint, as a share of the parent's length. */
@@ -49,9 +48,8 @@ private const val SHARED_JOINT_TOLERANCE = 1e-3f
 internal class BoneExtrusion(val model: PuppetModel, val boneIds: List<DeformerId>, val fromIds: List<DeformerId>)
 
 /**
- * This model with a bone extruded from each of [selection]'s bones that has a point selected, or null when none
- * has.  Each new bone takes its source's part, is named after it, has one keyform and no length, and is listed right
- * after its source.
+ * Returns this model with a zero-length bone extruded from each selected point in [selection], or null if none is
+ * selected.
  *
  * @param MeshSelection selection The Edit session's element selection.
  * @return BoneExtrusion? The extruded bones, or null when no session bone has a point selected.
@@ -113,11 +111,8 @@ private fun PuppetModel.sharesSelectedJoint(bone: Deformer.Rotation, restPivot: 
 }
 
 /**
- * Extrudes a bone from each selected point of the Edit session's bones ([withBonesExtruded]) as one undo step, and
- * latches a Grab of the new tails in [areaId] so the pointer pulls them out.  The new bones join the session and the
- * object selection, their tails alone are selected, and the last one is active.  The Grab's move lands on the same
- * step, so an extrude is one undo.  If the Grab ends with no move recorded, cancelled or confirmed where it began, the
- * step is taken back and no bone is left.
+ * Extrudes a bone from each selected point of the Edit session's bones ([withBonesExtruded]) as one undo step and
+ * latches a Grab of the new tails in [areaId].  A Grab that records no move revokes the step.
  *
  * @param String areaId The viewport area whose overlay drives the Grab.
  * @return Boolean True when bones were extruded.

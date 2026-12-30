@@ -24,13 +24,10 @@ import kotlin.test.assertIs
 import kotlin.test.assertTrue
 
 /**
- * A bake opened with its skinning chains merged, converted to a CMO3 on a fresh graph: with the bake at hand, each
- * skin is written back as the segments, glue, and part the bake holds, under the ids it gives them, so the file is
- * the one the bake converts to as stored, and reads back with every chain merged again.  A chain's meshes name one
- * model image, as the editor's own do (docs/format/CMO3.md §3 Skinning Chains).
+ * Corpus tests converting a bake with lifted skinning chains to a CMO3 on a fresh graph, verifying that each chain
+ * round-trips under its original ids and that its meshes share one model image (docs/format/CMO3.md §3 Skinning Chains).
  *
- * Each converted file is kept under build/skin for the shape gate and the official editor.
- *
+ * Converted files are written to build/skin for shape verification and manual inspection in the official editor.
  * Corpus-gated: skips when `moc3.samples` holds no bake with a chain and its pages on disk.
  */
 class LiftedBakeConversionCorpusTest {
@@ -121,8 +118,7 @@ class LiftedBakeConversionCorpusTest {
 				failures.add("${bake.name}: the report differs from the bake's as stored: ${(notices - storedNotices.toSet()).take(3)} added, ${(storedNotices - notices.toSet()).take(3)} gone")
 			}
 
-			// As stored, the file holds what the bake converts to with its chains left alone, but for where a chain's
-			// meshes rest on the canvas and which piece of art each drawable is counted as.
+			// Compare as stored, ignoring chain segment rest positions and atlas tile assignment.
 			val held = Cmo3Import.fromModelSource(root)
 			val bakeHeld = Cmo3Import.fromModelSource(rootOf(Cmo3.write(asStored.model)))
 			val difference = diffPuppetModels(held, bakeHeld)
@@ -136,8 +132,7 @@ class LiftedBakeConversionCorpusTest {
 				failures.add("${bake.name}: as stored, the file is not the bake's: ${describe(difference.copy(drawables = otherDrawables))}")
 			}
 
-			// A segment rests where its merged mesh does, which is no farther from where the bake's own copy rests
-			// than a bake's copies of one vertex are from each other.
+			// Segment rest positions must match the bake within tolerance.
 			val bakeHeldById = bakeHeld.drawables.associateBy { drawable -> drawable.id }
 			val moved = difference.drawables.filter { entry -> entry is EntityDiff.Changed && DrawableField.MESH_POSITIONS in entry.fields }.map { entry -> entry.id }
 			val farthest =
@@ -180,8 +175,8 @@ class LiftedBakeConversionCorpusTest {
 	}
 
 	/**
-	 * A merged drawable a session renamed converts under its new name.  A bake's chain usually has no mesh it was cut
-	 * from, and then the name is written onto its first segment, where the merge reads it from.
+	 * Verifies that renaming a merged bake drawable preserves the new name, writing it onto the first segment when
+	 * no hidden original mesh exists.
 	 */
 	@Test
 	fun aRenamedMergedBakeDrawableConvertsUnderItsNewName() {
@@ -215,8 +210,8 @@ class LiftedBakeConversionCorpusTest {
 	}
 
 	/**
-	 * With no bake at hand, as when the merged puppet was saved as a document of its own and opened again, each skin
-	 * is written as the Skinning command would write it, and every drawable still finds its art.
+	 * Verifies that a merged bake converts cleanly with no original bake at hand, writing skins as fresh chains
+	 * with valid art references.
 	 */
 	@Test
 	fun aMergedBakeConvertsWithNoBakeAtHand() {

@@ -132,11 +132,8 @@ internal fun deformSkinnedMeshWorld(
 }
 
 /**
- * Blends a skinned mesh's world positions from its parent's and its influences': each vertex is the sum, parent
- * first and then the influences in the binding's order, of each one's position for it times its weight.
- *
- * A vertex's first term is assigned and the rest are added to it, and a term at weight 0 is left out, so a vertex
- * that one deformer carries whole lands on that deformer's own floats, bit for bit.
+ * Sums each vertex's parent and influence positions weighted by influence, skipping zero weights and assigning
+ * the first term directly so single-deformer vertices keep exact floats.
  *
  * @param Int               vertexCount        The mesh's vertex count.
  * @param SkinBinding       binding            The skin.

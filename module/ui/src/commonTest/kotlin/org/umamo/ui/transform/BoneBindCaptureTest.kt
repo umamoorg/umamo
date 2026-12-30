@@ -44,11 +44,7 @@ import kotlin.test.assertNull
 import kotlin.test.assertSame
 import kotlin.test.assertTrue
 
-/**
- * Tests binding from the selection over the skin rig's strip, without its skin and with its keyed shape on a parameter of
- * its own, so that the shape can play while the bones rest.  A bind must move nothing at the default pose and leave that
- * shape as it was, and whatever it could not do as asked is said in one notice.
- */
+/** Tests bone binding from the selection on an unskinned, independently keyed [SkinTestRig]. */
 class BoneBindCaptureTest {
 	private val wave = ParameterId("Wave")
 	private val tolerance = 2e-3f
@@ -63,11 +59,7 @@ class BoneBindCaptureTest {
 	private val hidden = SelectionTarget.Drawable(DrawableId("hidden"))
 
 	/**
-	 * The strip under its cage with no skin, waving on a parameter nothing else is keyed on.  The cage narrows toward its
-	 * foot, so a wave is as wide as the height it is drawn at makes it, and every key lifts the strip off its base, so the
-	 * height it is drawn at is not its base's.  Beside it are the things a bind can trip on: a warp under no bone, a warp
-	 * with no shape, a bone and a drawable under that one, which the pose so does not draw, a bone scaled to nothing on
-	 * the strip's last vertex, and a drawable with no mesh.
+	 * Builds the unskinned strip rig with a waving keyform and fixtures for each bind diagnostic case.
 	 *
 	 * @param Function shaped A change to the strip.
 	 * @return PuppetModel The rig.
@@ -268,7 +260,7 @@ class BoneBindCaptureTest {
 		assertEquals("notice.bind.notes", several.notice.value?.messageKey, "one notice shows at a time, so two things are said as several")
 	}
 
-	/** An envelope bind leaves the cage some of the strip.  Working the weights out again takes the selected vertices off it, and moves nothing at rest. */
+	/** Recomputing automatic weights removes selected vertices from the cage without moving the mesh at rest. */
 	@Test
 	fun automaticWeightsMoveNothingAtRestAndTakeOnlyTheSelectedVertices() {
 		val model = rig()
@@ -310,7 +302,7 @@ class BoneBindCaptureTest {
 		}
 	}
 
-	/** Working weights out again says what it could not do as a bind does, and says nothing of a blend shape a bone had cut short before. */
+	/** Automatic weights report the same bind notices, without repeating a blend-shape warning already emitted. */
 	@Test
 	fun whatAutomaticWeightsCannotDoIsSaid() {
 		val withLooseWarp = selecting(rig(), strip, upper, loose)
@@ -365,7 +357,7 @@ class BoneBindCaptureTest {
 		assertNull(session.notice.value)
 	}
 
-	/** A row of the strip runs the bind again.  What was said already is not said again, and what is new is. */
+	/** Adjusting the bind strip only re-emits notices for newly triggered issues. */
 	@Test
 	fun aRerunSaysOnlyWhatIsNew() {
 		val session = selecting(rig(), strip, upper, loose)

@@ -33,10 +33,8 @@ import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 
 /**
- * A skin through the MOC3 export and back through the import: the bake Umamo writes of a skinned drawable is merged
- * into that drawable again when it is opened, whatever the skin leaves its parent and however few bones carry it.
- * A bake holds no vertex ids, so its chains are found by the signature alone (docs/format/MOC3.md §5.6), and these
- * are the shapes an export writes that the Skinning command never does.
+ * Round-trip tests for skinned drawables through MOC3 export and re-import, covering shapes discovered solely by
+ * the UID-free signature (docs/format/MOC3.md §5.6).
  */
 class SkinBakeRoundTripTest {
 	private val drawableId = DrawableId("ArtMesh1")

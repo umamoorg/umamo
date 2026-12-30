@@ -9,18 +9,9 @@ import kotlin.test.assertNotEquals
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
-/**
- * Pins the overlay catalog and the state behind it: which settings each surface offers and where they sit, what each
- * starts at, that each is held and reset on its own, and that the Show Overlays master gates every overlay while
- * leaving each toggle as set.  The expected settings, sections, and defaults are written out rather than read back
- * from the catalog, so a change to any of them shows here.
- */
+/** Tests the overlay catalog surface membership, section order, defaults, master toggle, and grid override rules. */
 class OverlayCatalogTest {
-	/**
-	 * The 2D viewport offers every setting; the UV editor every one but the axes, the selection tint, the deformers, the
-	 * wireframe, the weights, and the lattice cage's, which its surface has none of.  Both offer the wireframe's opacity,
-	 * which fades the UV editor's islands.
-	 */
+	/** Verifies each overlay surface exposes its expected settings in catalog order. */
 	@Test
 	fun eachSurfaceOffersItsSettingsInCatalogOrder() {
 		assertEquals(
@@ -139,7 +130,7 @@ class OverlayCatalogTest {
 		}
 	}
 
-	/** A UV editor reads a setting it does not offer at its default, never draws it, never flips it, and refuses a value for it. */
+	/** Unoffered settings read at default, never display or flip, and reject writes. */
 	@Test
 	fun aSettingTheSurfaceDoesNotOfferCannotBeSet() {
 		val state = ViewportOverlayState(OverlaySurface.UvEditor)

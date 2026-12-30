@@ -1,29 +1,24 @@
 package org.umamo.runtime.model
 
 /**
- * The parent weight under which a vertex leaves its parent none.  Three float32 weights that sum to 1 on paper
- * (2/24, 17/24, and 5/24) sum to one step short of it, and a parent weight of that size would bring the parent's
- * keyforms and its hiding back into a mesh its bones carry whole.  Two such weights always sum to exactly 1.
+ * Threshold below which a vertex's remaining parent weight is treated as zero, absorbing float32 rounding
+ * when three or more influence weights sum to 1 (e.g. 2/24 + 17/24 + 5/24).
  */
 const val SKIN_WEIGHT_TOLERANCE = 1e-5f
 
 /**
- * One deformer's influence on a skinned drawable: the vertices weighted to it, each one's weight, and where each
- * rests in the deformer's own space.
+ * One deformer's influence on a skinned drawable.
  *
- * A member's rest position is to this influence what DrawableMesh.localPositions is to the drawable's parent: the
- * base [offsetGrid]'s deltas are measured from, stored and never derived from keys.  A vertex may be a member at
- * weight 0: membership says the deformer places the vertex, which a Cubism export writes as a vertex of that
- * deformer's mesh, and the weight says how far the vertex follows it.
+ * [restPositions] is the base that [offsetGrid] deltas are measured from.  A vertex may be a member with weight 0:
+ * membership places it in the deformer's mesh on Cubism export, while the weight controls how much it follows.
  *
- * A plain `class`, not a `data class`, for [DrawableMesh]'s reason: the fields are arrays.
+ * Plain class because the fields are arrays.
  *
  * @property DeformerId                  deformerId    The deformer: a bone, or a warp.
  * @property IntArray                    vertices      The member vertices as indices into the drawable's mesh, ascending.
  * @property FloatArray                  weights       One weight per member, from 0 to 1.
  * @property FloatArray                  restPositions Each member's rest position in the deformer's space, interleaved x then y.
- * @property KeyformGrid<MeshDeltaForm>? offsetGrid    Keyed offsets from the rest positions, two floats per member in
- *   each cell, or null when the members are unkeyed.
+ * @property KeyformGrid<MeshDeltaForm>? offsetGrid    Keyed offsets from the rest positions, two floats per member per cell, or null when unkeyed.
  */
 class SkinInfluence(
 	val deformerId: DeformerId,
@@ -55,26 +50,21 @@ class SkinInfluence(
 }
 
 /**
- * A drawable's bone weights: the deformers that move its vertices beside its own parent.
+ * A drawable's bone weights: the deformers that move its vertices beside its parent.
  *
- * The drawable keeps its parent, its base mesh, and its keyforms, and each vertex gives every influence it is a
- * member of that member's weight.  Whatever of a vertex's weight no influence takes stays with the parent, so a
- * vertex in no influence moves as it does without a skin:
- * `world(v) = parentWeight(v) · Parent(local(v) + Δ(v)) + Σᵢ wᵢ(v) · Dᵢ(restᵢ(v) + Δᵢ(v))`, where Dᵢ is influence
- * i's whole deformer chain.
+ * Any weight not taken by influences remains with the parent:
+ * `world(v) = parentWeight(v) · Parent(local(v) + Δ(v)) + Σᵢ wᵢ(v) · Dᵢ(restᵢ(v) + Δᵢ(v))`.
  *
- * A plain `class`: a binding is referenced, and an edit builds a new one, so reference identity says whether it
- * changed.
+ * Plain class so reference identity tracks whether an edit replaced the binding.
  *
- * @property List<SkinInfluence> influences The influences, one per deformer, in the order the evaluation sums them.
+ * @property List<SkinInfluence> influences The influences, one per deformer, in evaluation order.
  */
 class SkinBinding(
 	val influences: List<SkinInfluence>,
 ) {
 	/**
-	 * Each vertex's summed influence weight, up to the highest member vertex.  A vertex past the end is a member of
-	 * no influence.  PUBLICATION mode for KeyformGrid.cellsByLinearIndex's reason: the render thread reads it and
-	 * must never take a lock.
+	 * Summed influence weight per vertex up to the highest member index.  Uses PUBLICATION mode so the render thread
+	 * never takes a lock.
 	 */
 	private val influenceWeightSums: FloatArray by lazy(LazyThreadSafetyMode.PUBLICATION) {
 		val coveredCount = influences.maxOfOrNull { influence -> (influence.vertices.maxOrNull() ?: -1) + 1 } ?: 0
@@ -136,13 +126,11 @@ class SkinBinding(
 	fun influenceOf(deformerId: DeformerId): SkinInfluence? = influences.firstOrNull { influence -> influence.deformerId == deformerId }
 
 	/**
-	 * This binding with each influence's members resting at its entry of [restPositions], in the influences' order:
-	 * what a move of the drawable's vertices writes.  An entry that is the array its influence holds, or is not that
-	 * array's length, leaves the influence as it is.
+	 * Returns this binding with each influence's rest positions replaced by the corresponding entry in [restPositions].
+	 * Entries that are identical by reference or differ in length leave that influence unchanged.
 	 *
-	 * @param List<FloatArray> restPositions One array per influence, each member's rest position in that influence's
-	 *   deformer's space.
-	 * @return SkinBinding The rewritten binding, or this one when the list has another count or changes no influence.
+	 * @param List<FloatArray> restPositions One rest-position array per influence, in influence order.
+	 * @return SkinBinding The updated binding, or this instance if unchanged.
 	 */
 	fun withRestPositions(restPositions: List<FloatArray>): SkinBinding {
 		if (restPositions.size != influences.size) {
@@ -166,9 +154,7 @@ class SkinBinding(
 	}
 
 	/**
-	 * Whether this binding is [previous] with nothing changed but where some influences' members rest: the same
-	 * deformers in the same order, each with the members, weights, and keyed offsets [previous] holds, by instance.
-	 * The shape [withRestPositions] gives.
+	 * Returns whether this binding matches [previous] in every field except rest positions (checked by array reference).
 	 *
 	 * @param SkinBinding previous The binding to compare with.
 	 * @return Boolean True when only rest positions differ, or nothing does.
@@ -198,8 +184,7 @@ class SkinBinding(
 	}
 
 	/**
-	 * How many deformers each vertex is weighted to: the influences it has a weight above 0 in, and the parent where the
-	 * parent keeps weight.  A member at weight 0 follows its deformer nowhere, so it is not counted.
+	 * Counts how many deformers hold positive weight on each vertex, including the parent where it keeps weight.
 	 *
 	 * @param Int vertexCount The mesh's vertex count.
 	 * @return IntArray One count per vertex.
@@ -312,10 +297,9 @@ private fun parentWeightLeftBy(influenceWeightSum: Float): Float {
 }
 
 /**
- * Every way this drawable's skin breaks the skin's rules, or an empty list for a drawable with no skin or a sound
- * one.  What builds a skin (an import, a bind, an edit) is held to these.
+ * Validates this drawable's skin binding and returns any violations found.
  *
- * @return List<SkinProblem> The problems, in influence order, then by vertex.
+ * @return List<SkinProblem> The problems, in influence order then vertex order; empty if unskinned or valid.
  */
 fun Drawable.skinProblems(): List<SkinProblem> {
 	val binding = skin ?: return emptyList()

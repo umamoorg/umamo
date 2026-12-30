@@ -19,10 +19,7 @@ class SectionSearchTest {
 		assertFalse(matchesQuery(emptyList(), "x"))
 	}
 
-	/**
-	 * Per-row visibility: a blank query or a section-title match shows every row; a field query keeps only
-	 * the matching rows; and a stacked row (several terms) survives when any of its terms match.
-	 */
+	/** Verifies per-row visibility for blank, field, and section-title queries. */
 	@Test
 	fun sectionVisibilityHidesNonMatchingRows() {
 		val rows = listOf(listOf("Opacity"), listOf("Blend Mode"), listOf("Invert Mask"))
@@ -37,7 +34,7 @@ class SectionSearchTest {
 			assertTrue(result.shown)
 			assertEquals(listOf(1), result.visibleRowIndices)
 		}
-		// A section-title match shows every row (the whole section is relevant), even when no row matches.
+		// A section-title match shows every row even when no row matches.
 		sectionVisibility("Compositing", rows, "compos").let { result ->
 			assertTrue(result.shown)
 			assertEquals(listOf(0, 1, 2), result.visibleRowIndices)
@@ -54,11 +51,7 @@ class SectionSearchTest {
 		}
 	}
 
-	/**
-	 * A section that built no rows for the current context never shows - not on a blank query, and not on a
-	 * title match either.  This is how Transform opts out for an item with no transform (a Part, a warp
-	 * deformer) instead of drawing an empty card, so a title match must not resurrect it.
-	 */
+	/** An empty section stays hidden on blank and title queries so opt-out sections do not render empty cards. */
 	@Test
 	fun sectionVisibilityHidesASectionThatBuiltNoRows() {
 		val noRows = emptyList<List<String>>()

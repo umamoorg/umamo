@@ -42,30 +42,18 @@ private val DIAL_SEAM_TICK_LENGTH = 4.dp
 private const val DIAL_FULL_TURN = (2.0 * PI).toFloat()
 
 /**
- * A flat circular control for a value whose two ends meet: a ring with a hand from the center out to a thumb, the
- * seam at 12 o'clock and values increasing clockwise.  A press jumps the value to the pointer's angle, and a drag
- * follows the angle round, across the seam as often as it goes.  Size it through [modifier]; it draws inside the
- * smaller side.
- *
- * [onValueChange] is handed where the pointer has carried the value, laps included: inside [valueRange] until the
- * drag crosses the seam, and past an end after.  A wrapping owner is handed one span more for every lap, and a
- * clamping one at most one span past an end, so the first crossing back brings its value in again.  The owner brings
- * that back into range, wrapping or clamping as its value does, and hands the result back as [value].
- * [onValueChangeFinished] fires once for each gesture that moved the value, so a caller can treat a whole drag as one
- * undo step.  While Ctrl is held, a value near a key mark latches onto it.
+ * Circular control with the seam at 12 o'clock and values increasing clockwise.  Presses and drags track angle
+ * and lap count across the seam, forwarding unwrapped values to [onValueChange].  Holding Ctrl snaps to [keyMarks].
  *
  * @param Float                    value                 The current value, inside [valueRange].
- * @param Function                 onValueChange         Called with the value under the pointer, laps included, on the press and each drag frame.
+ * @param Function                 onValueChange         Called with the pointer value (laps included) on press and drag.
  * @param Modifier                 modifier              Layout modifier (supply the size).
  * @param Function                 onValueChangeFinished Called once when a gesture that moved the value ends.
  * @param ClosedFloatingPointRange valueRange            The min..max one lap covers.
- * @param List                     keyMarks              Parameter keys to mark on the ring, each with its shape, and the values a held-Ctrl drag
- *   snaps to.  Empty by default.
- * @param SliderKeyShape           thumbShape            The thumb's shape, as on the slider; defaults to Circle.
- * @param Boolean                  wraps                 Whether the owner wraps the value at the seam.  A held-Ctrl snap then reaches a key across
- *   the seam, and the laps count without limit; a value that clamps snaps along the range alone, and its laps stop
- *   one out either side.
- * @param Color                    accentColor           The color of the fill and the hand; the theme's accent when unspecified.
+ * @param List                     keyMarks              Parameter key marks and Ctrl-snap targets.
+ * @param SliderKeyShape           thumbShape            The thumb's shape; defaults to Circle.
+ * @param Boolean                  wraps                 Whether the owner wraps at the seam (controls lap limit and snap reach).
+ * @param Color                    accentColor           Fill and hand color; defaults to the theme accent.
  */
 @Composable
 fun Dial(
@@ -85,9 +73,7 @@ fun Dial(
 	val fillColor = accentColor.takeOrElse { colors.accent }
 	val thumbColor = colors.sliderThumb
 	val tickColor = colors.guideLine
-	// pointerInput is keyed only on valueRange, so it does not restart when a recomposition hands in new callbacks (a
-	// reused list slot binding to a different row).  Read the latest through these so a drag always drives the
-	// current row, never the one that first occupied the slot.
+	// Keyed only on valueRange so recomposed callbacks in reused list slots do not restart the gesture.
 	val currentOnValueChange by rememberUpdatedState(onValueChange)
 	val currentOnValueChangeFinished by rememberUpdatedState(onValueChangeFinished)
 	val snapValues = remember(keyMarks) { keyMarks.map { mark -> mark.value } }

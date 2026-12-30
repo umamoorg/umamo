@@ -9,21 +9,10 @@ import org.jetbrains.kotlin.com.intellij.lang.ASTNode
 import org.jetbrains.kotlin.com.intellij.psi.tree.IElementType
 
 /**
- * Reports a test that announces it cannot run and then simply returns.
+ * Reports `println(...)` followed by `return`, or `return println(...)`, in test sources.
  *
- * A test that returns reports PASSED, whatever it printed first, so a run that verified nothing reads
- * exactly like one that verified everything.  The test kit's `skipTest(reason)` ends the test as SKIPPED
- * with the reason in its report, and never returns, so it stands wherever the print and the return
- * stood.  Two shapes are read:
- *
- * - a `println(...)` with a bare `return` as the next statement of the same block, which is how a gate
- *   reads in an `if` body or in the `run` block after an elvis;
- * - a `return println(...)`, the same gate written on one line.
- *
- * It is meant for test sources, where .editorconfig turns it on.  A helper that passes over one item of
- * many is caught too, since it reads the same: have it return whether it used the item, so its caller can
- * skip when nothing was used.  Nothing is autocorrected, because the message becomes the skip's reason
- * and the code after the gate may lean on the return.
+ * Returning early reports a test as PASSED; use `skipTest(reason)` from the test kit to report it as
+ * SKIPPED.  Not autocorrected.
  */
 public class NoPrintAndReturnGateRule :
 	Rule(

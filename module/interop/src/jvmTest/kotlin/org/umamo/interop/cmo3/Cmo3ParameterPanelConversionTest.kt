@@ -18,9 +18,8 @@ import kotlin.test.assertIs
 import kotlin.test.assertTrue
 
 /**
- * The parameter panel survives the fresh-graph synthesis: a converted CMO3 carries the group tree and the
- * linked pairs back, and a group-less model's parameters land in the root group rather than outside the
- * hierarchy the editor walks.
+ * Verifies that parameter group trees and linked pairs survive fresh CMO3 synthesis, and that
+ * groupless models place every parameter in the root group.
  */
 class Cmo3ParameterPanelConversionTest {
 	@Test

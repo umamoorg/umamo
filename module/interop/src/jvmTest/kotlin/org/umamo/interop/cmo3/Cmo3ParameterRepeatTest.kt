@@ -22,9 +22,8 @@ import kotlin.test.assertIs
 import kotlin.test.assertTrue
 
 /**
- * The repeat flag crosses CMO3 both ways: a fresh conversion writes each parameter's flag into its synthesized
- * source, and a toggle on a retained graph rewrites that one `isRepeat` element and nothing else, so the
- * decompressed main.xml differs from the file as read in exactly one line.
+ * Verifies parameter repeat flag (`isRepeat`) round-tripping on fresh CMO3 conversions and
+ * single-line retained-graph edits.
  */
 class Cmo3ParameterRepeatTest {
 	private val wheelId = ParameterId("ParamWheel")

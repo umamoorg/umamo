@@ -24,8 +24,8 @@ import kotlin.test.assertIs
 import kotlin.test.assertTrue
 
 /**
- * A bone's own envelope through the CMO3 export: CMO3 has none, so the export leaves it out and says so in one notice
- * naming the bones that have one, whether they were edited on a retained graph or created by a fresh conversion.
+ * Verifies that bone envelopes are omitted on CMO3 export and reported in one notice, both for
+ * retained-graph edits and fresh conversions.
  */
 class Cmo3BoneEnvelopeExportTest {
 	private val shoulder = DeformerId("Shoulder")

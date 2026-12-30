@@ -21,10 +21,8 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 /**
- * Pins the relation-pick overlay's viewport resolution for a deformer: a drawn lattice is taken first, the art's
- * parent deformer otherwise, a lattice the field refuses gives way to the one beneath it, the lattice under the
- * pointer lights up for as long as the pick lasts, and an Alt click lists the stack as the targets the pick takes.
- * The stub answers the lattice and art picks from each area's stacks, whatever the point.
+ * Verifies deformer resolution in the relation-pick overlay.
+ * The stub answers lattice and art picks from each area's configured stacks regardless of pointer position.
  */
 @OptIn(ExperimentalTestApi::class)
 class ViewportPickOverlayTest {

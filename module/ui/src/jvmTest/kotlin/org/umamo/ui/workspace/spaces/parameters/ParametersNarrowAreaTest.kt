@@ -9,11 +9,8 @@ import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 /**
- * Pins a parameter's row in an area too narrow for its name: the name stays on one line and is cut short, where
- * wrapping it under itself would make the row taller with every letter that no longer fits.
- *
- * Smile Shape starts at 0.5 with a default of 0, so its row shows the reset button, which leaves the name the least
- * room a row ever gives it.
+ * Verifies a parameter's name truncates on one line in a narrow area.
+ * Smile Shape starts off-default (0.5 vs. 0) so its reset button is shown, leaving minimal name width.
  */
 @OptIn(ExperimentalTestApi::class)
 class ParametersNarrowAreaTest {

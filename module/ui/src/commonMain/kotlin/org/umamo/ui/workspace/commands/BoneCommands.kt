@@ -18,9 +18,7 @@ import org.umamo.ui.transform.autoNameSelectedBoneSides
 import org.umamo.ui.workspace.SpaceScope
 
 /**
- * The bone commands: Add Angle Parameter, which gives each selected bone a parameter of its own that turns it, the
- * Bone Names family, which flips the left or right in each selected bone's name or names each for the side it rests
- * on, and the two that begin a drag of a bone's envelope in the viewport under the pointer.
+ * Registers bone angle-parameter, naming, and envelope-sizing commands.
  *
  * @param EditorSession?      editorSession The open document's session, or null (the command then no-ops).
  * @param CommandRouting      routing       Resolves which area the pointer means at dispatch time.

@@ -8,14 +8,10 @@ import com.pinterest.ktlint.rule.engine.core.api.RuleId
 import org.jetbrains.kotlin.com.intellij.lang.ASTNode
 
 /**
- * Reports `Dispatchers.Main` named in library code.
+ * Reports `Dispatchers.Main` in library packages (everything under [LIBRARY_ROOT] except [APPLICATION_PACKAGES]).
  *
- * The main dispatcher is something a platform installs, and the desktop has none: Compose Desktop brings
- * no main dispatcher of its own, so library code that names one compiles everywhere and fails only when
- * it first runs there.  A library delivers on the scope its caller hands it, and the application, which
- * knows its platform, picks the dispatcher.
- *
- * The applications' own packages are left alone, and nothing is autocorrected.
+ * Compose Desktop provides no main dispatcher, so library code must deliver on the caller's scope.  Not
+ * autocorrected.
  */
 public class NoMainDispatcherRule :
 	Rule(

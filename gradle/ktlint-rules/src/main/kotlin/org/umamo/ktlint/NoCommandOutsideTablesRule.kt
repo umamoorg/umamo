@@ -14,16 +14,10 @@ internal const val COMMAND_CLASS = "org.umamo.ui.action.Command"
 internal const val COMMAND_TABLES_PACKAGE = "org.umamo.ui.workspace.commands"
 
 /**
- * Reports a `Command(...)` built anywhere but the command tables.
+ * Reports `Command(...)` constructor calls outside [COMMAND_TABLES_PACKAGE].
  *
- * Every operation is a named command in the registry, and the tables in `org.umamo.ui.workspace.commands`
- * are where one is declared: `registerAll` picks up what they list, and the palette, the keymap, and the
- * menus all read the registry.  A command built somewhere else is one none of them knows about, bound to
- * the widget that built it, so a rebind never reaches it.
- *
- * The name is followed through the file's imports, so a class that merely shares the name is left alone
- * and an aliased import is still caught.  Nothing is autocorrected: the fix is to declare the command in
- * a table and dispatch it by id.
+ * Commands must be declared in command tables so `registerAll` registers them for menus, the palette, and
+ * keymap rebinding.  Resolves aliases through imports.  Not autocorrected.
  */
 public class NoCommandOutsideTablesRule :
 	Rule(

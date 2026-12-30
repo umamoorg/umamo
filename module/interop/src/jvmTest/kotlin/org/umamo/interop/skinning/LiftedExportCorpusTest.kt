@@ -40,15 +40,11 @@ import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 
 /**
- * The CMO3 export of a session whose import merged the file's skinning chains, over every corpus file that holds
- * one.  An untouched session writes main.xml as read.  A session that changed only what stands beside the chains
- * exports those changes, and the file reopens both ways: merged, as the session has it, and as stored, with every
- * segment, glue, and part of every chain as the file had them.  A session that changed a merged drawable, or
- * anything that names it, is written onto the chain's segments: the file as stored is the session's model with its
- * skins written out, and merged again it is the session.
+ * Corpus tests for CMO3 export of sessions with lifted skinning chains.  Verifies that untouched sessions preserve
+ * main.xml, unrelated edits leave chains intact when reopened either way, and edits to a chain are written back onto
+ * its segments and re-lift to the session.
  *
- * Exports are kept under build/skin for the shape gate and the official editor.
- *
+ * Exports are written to build/skin for shape verification and manual inspection in the official editor.
  * Corpus-gated: skips when `cmo3.probe` lists no skinned sample.
  */
 class LiftedExportCorpusTest {
@@ -78,15 +74,12 @@ class LiftedExportCorpusTest {
 	/**
 	 * One change to a merged drawable or to something that names it.
 	 *
-	 * @property String          label          What the session did, as a file name's part.
-	 * @property PuppetModel     session        The session's model.
-	 * @property Boolean         movesItsMesh   Whether the session moved or redrew the merged drawable's own mesh, which an
-	 *   export says in one notice naming it.  Weights alone never do, however the file's segments are drawn for them.
-	 * @property Boolean         reducesWeights Whether the session's weights have no exact form in a file, so the export
-	 *   says which drawable was written as near as it could be, and the file is then not the session's model.
-	 * @property Set<DrawableId> created        The drawables the session made, which sample another's art until they are
-	 *   written and their own from then on.
-	 * @property DrawableId?     chainId        The merged drawable the session changed, where it is not the file's first.
+	 * @property String          label          File name suffix describing the edit.
+	 * @property PuppetModel     session        The edited session model.
+	 * @property Boolean         movesItsMesh   Whether the edit moves or redraws the merged drawable's mesh (produces one notice).
+	 * @property Boolean         reducesWeights Whether the weights cannot be represented exactly in a CMO3 file.
+	 * @property Set<DrawableId> created        Drawables created by the edit.
+	 * @property DrawableId?     chainId        The edited chain drawable, or null for the file's first chain.
 	 */
 	private class ChainCase(
 		val label: String,
@@ -240,10 +233,7 @@ class LiftedExportCorpusTest {
 	}
 
 	/**
-	 * A chain with no hidden mesh is opened resting where its skin draws it, which the app's loader sees to and this
-	 * class's other cases do not.  With a bone taken off such a chain, the weight goes to a segment under no deformer
-	 * whose base is that resting place, off the canvas mesh.  The file still reads back merged, as the session once it
-	 * is rested the same way, and exports again untouched.
+	 * Verifies that removing a bone from a rested chain without a hidden original still re-lifts and exports cleanly.
 	 */
 	@Test
 	fun aBoneTakenOffARestedChainWithNoHiddenMeshIsFoundAgain() {
@@ -321,11 +311,10 @@ class LiftedExportCorpusTest {
 	}
 
 	/**
-	 * The changes that reach a file's first chain: each thing a session can do to the merged drawable or to what
-	 * names it, where the file has segments, glue, and a part to write it onto.
+	 * Builds edit cases targeting the file's first chain.
 	 *
-	 * @param Sample sample The file.
-	 * @return List<ChainCase> The cases.
+	 * @param Sample sample The corpus sample.
+	 * @return List<ChainCase> The edit cases.
 	 */
 	private fun chainCasesOf(sample: Sample): List<ChainCase> {
 		val lifted = sample.lifted
@@ -478,10 +467,9 @@ class LiftedExportCorpusTest {
 		copy(drawables = drawables.map { drawable -> if (drawable.textureSourceId != null && (ids == null || drawable.id in ids)) drawable.copy(textureSourceId = null) else drawable })
 
 	/**
-	 * The puppet with each skinned drawable's triangles in one fixed order.  A file draws a skinned mesh segment by
-	 * segment, so where weights moved a triangle to another segment it comes back elsewhere in the list.
+	 * Returns the puppet with each skinned drawable's triangles sorted canonically, since segment lowering can reorder triangles.
 	 *
-	 * @return PuppetModel The puppet.
+	 * @return PuppetModel The puppet with sorted skinned triangles.
 	 */
 	private fun PuppetModel.withSkinnedTrianglesSorted(): PuppetModel =
 		copy(
@@ -531,9 +519,8 @@ class LiftedExportCorpusTest {
 				val notices = exported.notices.filterNot { notice -> notice is ExportNotice.UnsupportedChange && notice.reason == ExportNoticeReason.NoTextureInputForDisplayMode }
 				val liftedName = sample.lifted.drawables.first { drawable -> drawable.id == (case.chainId ?: sample.chains.first().drawableId) }.name
 				val liftedMesh = assertNotNull(sample.lifted.drawables.first { drawable -> drawable.id == sample.chains.first().drawableId }.mesh)
-				// Weights with no exact form are said first.  A mesh the session moved or redrew is named once, as the
-				// session names it.  Weights that send a triangle to another segment have those segments drawn anew, which
-				// is no edit of the mesh and is not said.
+				// Weight reduction is reported first; mesh moves produce one WeldDivergence notice.
+				// Re-segmenting from weight edits alone does not emit a mesh notice.
 				val expectedNotices =
 					listOfNotNull<ExportNotice>(
 						ExportNotice.UnsupportedChange(ExportEntityCategory.Drawable, null, ExportNoticeReason.SkinWeightsReduced(listOf(liftedName))).takeIf { case.reducesWeights },
@@ -553,8 +540,7 @@ class LiftedExportCorpusTest {
 					failures.add("$label: as stored, the file is not the session's model lowered: ${describe(asStored)}".take(DIFFERENCE_LENGTH))
 				}
 
-				// A glue is found by its two meshes, so one left naming a mesh the file no longer holds reads as no glue,
-				// and only the file's own count of them shows it.
+				// Check raw CGlueSource count because glues referencing missing meshes are dropped during survey.
 				val glueSources = elementsOf((reopened.affecterSourceSet as? CAffecterSourceSet)?._sources).filterIsInstance<CGlueSource>().size
 				val readGlues = surveySkinning(reopened).glues.size
 
@@ -570,8 +556,7 @@ class LiftedExportCorpusTest {
 					failures.add("$label: merged again, ${mergedAgain.liftedChains.map { merged -> merged.drawableId.raw }} are skinned where the session has ${skinned.map { id -> id.raw }}")
 				}
 
-				// A chain whose mesh the session did not redraw keeps the vertex ids the file gave it, on every segment,
-				// so a segment written anew joins the ones that are left alone.  A vertex is told by where it sits.
+				// Chains whose mesh indices were unchanged must keep the original vertex UIDs at each position.
 				val keepsItsMesh = case.session.drawables.firstOrNull { drawable -> drawable.id == sample.chains.first().drawableId }?.mesh?.indices?.contentEquals(liftedMesh.indices) == true
 
 				if (keepsItsMesh && !case.movesItsMesh) {

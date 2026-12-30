@@ -29,8 +29,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 
 /**
- * The viewport toolbar is the viewport tool family as the registry lists it: a button per tool, in the family's
- * order, each lit while its tool is armed or in flight and running its command when picked.
+ * Verifies the viewport toolbar reflects the viewport tool family from the command registry.
  */
 @OptIn(ExperimentalTestApi::class)
 class ViewportToolbarTest {

@@ -10,10 +10,7 @@ import kotlin.test.assertEquals
 
 /** Which of the JDK's MIDI devices count as input ports, and the ids they are opened by. */
 class JavaSoundMidiAccessTest {
-	/**
-	 * The JDK lists its own sequencer as a device that transmits.  It plays files rather than any device, and opening
-	 * it as a port would only start a sequencer nobody asked for.
-	 */
+	/** The JDK's sequencer transmits events for file playback, not hardware input. */
 	@Test
 	fun theJdksOwnSequencerAndSynthesizerAreNeverAnInputPort() {
 		val software =
@@ -55,7 +52,7 @@ class JavaSoundMidiAccessTest {
 		assertEquals(listed + listed, asked, "and one that left is looked at again when it returns")
 	}
 
-	/** A device pulled out as it was listed says nothing of what it is, so it is asked for again. */
+	/** Retry a device that failed to open, since it may have been unplugged during listing. */
 	@Test
 	fun aDeviceThatCouldNotBeHadIsAskedForAgain() {
 		var asked = 0
@@ -79,7 +76,7 @@ class JavaSoundMidiAccessTest {
 	 */
 	private fun info(name: String, description: String): MidiDevice.Info = object : MidiDevice.Info(name, "vendor", description, "1") {}
 
-	/** ALSA numbers the cards in the order they are plugged in, so an unticked port must not be known by that number. */
+	/** ALSA card numbers depend on plug-in order, so omit them from port names. */
 	@Test
 	fun aLinuxPortIsNamedWithoutItsCardNumber() {
 		assertEquals("nanoKONTROL2 [0,0]", portNameOf(info("nanoKONTROL2 [hw:1,0,0]", "nanoKONTROL2, USB MIDI, nanoKONTROL2"), onMacOs = false))
@@ -90,7 +87,7 @@ class JavaSoundMidiAccessTest {
 		assertEquals("X-TOUCH MINI", portNameOf(info("X-TOUCH MINI", "No details available"), onMacOs = false), "a Windows name is left as it is")
 	}
 
-	/** Two controllers may each call their port "Port 1"; what CoreMIDI displays has the controller in it. */
+	/** CoreMIDI's description includes the controller name, disambiguating generic port names. */
 	@Test
 	fun aMacPortIsNamedAsCoreMidiDisplaysIt() {
 		assertEquals("Launchkey Port 1", portNameOf(info("Port 1", "Launchkey Port 1"), onMacOs = true))
