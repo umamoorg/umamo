@@ -15,26 +15,12 @@ import kotlin.test.Test
 import kotlin.test.assertTrue
 
 /**
- * CountInfo self-consistency on the REFERENCE-FREE export path.
+ * Verifies `CountInfo` consistency on reference-free MOC3 export across corpus models (each model's
+ * own version and V53).
  *
- * `:format`'s own CountInfo gate runs over documents decoded from corpus files, which share a shape
- * the exporter never produces: every v4+ blend-free sample has zero parameter bindings, so the branch
- * that writes KEY_POSITIONS' per-parameter union region is never reached with a non-empty key set.
- * A freshly exported rig hits it on essentially every model, and nothing downstream would notice a
- * wrong count - `Moc3ExportRoundTripTest` compares documents, `Moc3FamilyExportTest` re-imports
- * through our own decoder, and our `MocSections` reads KEY_POSITIONS as a TABLE section, so its
- * declared extent is invisible to every reader we own.  The official core is not: it sizes its
- * parameter key store from field 14 and then reads the section-103/104 runs out of that buffer.
- *
- * Two more shapes no corpus file has are checked the same way: the color tables of a v4+ export with
- * neither blend shapes nor offscreens, whose rows fields 23/24 must declare, and a v6 export with no
- * offscreen, which still needs section 152 at one entry per part and section 160 at one per part
- * keyform (field 6).  The runtime's consistency check rejects a file that gets either wrong.
- *
- * Exported at each model's own version and at V53.  A MOC3-imported puppet's runtime target mirrors
- * its source version, so the former is what `Moc3Export.write` defaults to for these documents; the
- * latter is the newest table layout, which a re-target or a target-less document bakes.  Skips
- * without samples.
+ * Checks `KEY_POSITIONS` (field 14), `KEYFORM_BINDING_START` (field 12), color tables (fields 23
+ * and 24), v6 offscreen tables (fields 0 and 6), parameter key run bounds (s103/s104), and that
+ * `MocEncoder.bakeFresh` output reads back cleanly.  Skips when `moc3.samples` is absent.
  *
  * @see <a href="https://docs.umamo.org/format/MOC3.md">MOC3.md §5.6</a>
  */
@@ -133,8 +119,7 @@ class Moc3ExportCountInfoTest {
 					}
 				}
 
-				// 103/104 address runs INSIDE the buffer field 14 sizes, so a run ending past the declared
-				// extent reads off the end of the arena the runtime just allocated.
+				// Sections 103/104 index into the buffer sized by CountInfo[14].
 				val keyStart = intsOf(lowered, Section.PARAM_KEY_START, targetVersion)
 				val keyCount = intsOf(lowered, Section.PARAM_KEY_COUNT, targetVersion)
 
@@ -146,8 +131,7 @@ class Moc3ExportCountInfoTest {
 					}
 				}
 
-				// The bake has to survive its own writer: an over-long offset table or a section whose
-				// declared count exceeds its slice fails here rather than inside the official core.
+				// Verify the baked output survives re-reading.
 				val baked = MocEncoder.bakeFresh(targetVersion, exported)
 				MocCodec.read(baked)
 			}
@@ -156,8 +140,7 @@ class Moc3ExportCountInfoTest {
 		failures.forEach { failureMessage -> println("[export-countinfo] FAIL $failureMessage") }
 		assertTrue(failures.isEmpty(), "exported CountInfo disagrees with its sections:\n" + failures.joinToString("\n"))
 		println("[export-countinfo] $covered exports checked, $withKeyPositions with a non-empty KEY_POSITIONS")
-		// The whole point is the union-region branch the corpus cannot reach; if no export produced key
-		// positions at all, this gate proved nothing.
+		// Require at least one export to exercise the KEY_POSITIONS union region.
 		assertTrue(withKeyPositions > 0, "no exported document carried KEY_POSITIONS - the gate covered nothing")
 	}
 }

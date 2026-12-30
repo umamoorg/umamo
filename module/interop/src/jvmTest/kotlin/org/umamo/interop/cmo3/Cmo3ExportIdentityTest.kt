@@ -13,10 +13,9 @@ import kotlin.test.Test
 import kotlin.test.assertTrue
 
 /**
- * The export reconcile's no-change gate, across the whole corpus: importing a CMO3 and applying the
- * unchanged model back must leave the graph untouched - zero notices, and the re-emitted
- * decompressed main.xml byte-identical to the source.  Also pins that two imports of the same graph
- * diff empty (import determinism), which is what the reconcile baseline relies on.
+ * Verifies the CMO3 export reconcile is a no-op across the corpus: applying an unchanged model back
+ * emits zero notices and byte-identical decompressed `main.xml`, and two imports of one graph diff
+ * empty.
  */
 class Cmo3ExportIdentityTest {
 	@Test
@@ -74,8 +73,7 @@ class Cmo3ExportIdentityTest {
 	}
 
 	/**
-	 * The first byte difference between the two buffers as a windowed diagnostic, or null when they
-	 * are byte-identical (the AllVersionsGateTest reporter shape).
+	 * Returns a windowed diagnostic for the first byte difference, or null when the buffers match.
 	 *
 	 * @param ByteArray expected The source main.xml bytes.
 	 * @param ByteArray actual   The re-emitted main.xml bytes.

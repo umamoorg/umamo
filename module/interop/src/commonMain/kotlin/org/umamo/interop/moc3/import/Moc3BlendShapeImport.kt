@@ -28,25 +28,18 @@ import org.umamo.format.moc3.model.BlendShape as MocBlendShape
 /*
  * Blend-shape ingest (MOC3 v4+ §5.6), one builder per target kind.
  *
- * A moc stores a blend key as a DELTA against the object's pose at the parameter defaults, while the
- * runtime stores the referenced value itself.  So every builder here does the same two things: sample
- * the owner's grid at the default pose to recover that reference, then add each stored row onto it.
- * The evaluator subtracts the same reference back out, which is why the reference has to be sampled the
- * way it samples it - `BlendShapeChannelOracleTest` and `BlendShapeOracleTest` are what hold the two
- * together, since a reference that is wrong by a constant still round-trips through our own export.
- *
- * Every builder runs on an object that is already CONSTRUCTED, because the object's own keyform grid is
- * the reference source.
+ * A moc stores each blend key as a delta from the owner's pose at parameter defaults, whereas the
+ * runtime stores the absolute referenced value and subtracts the same reference during evaluation.
+ * Each builder therefore requires an already-constructed owner whose keyform grid supplies the reference.
  */
 
 /**
- * Maps [records] onto [drawable] as mesh blend bindings: each stored delta row plus the
- * grid-at-default reference (positions, draw order, opacity), converted to runtime space.
+ * Maps [records] onto [drawable] as mesh blend bindings in runtime space.
  *
  * @param Moc3ImportContext   context  The import's derived state.
- * @param Drawable            drawable The constructed runtime drawable (its grid is the reference source).
+ * @param Drawable            drawable The constructed runtime drawable used as the reference source.
  * @param PointSpace          space    The drawable's stored point space.
- * @param List<MocBlendShape> records  The drawable's records.
+ * @param List<MocBlendShape> records  The drawable's blend-shape records.
  * @return List<BlendShapeBinding<MeshForm>> The runtime bindings.
  */
 internal fun meshBlendShapesOf(
@@ -57,10 +50,7 @@ internal fun meshBlendShapesOf(
 ): List<BlendShapeBinding<MeshForm>> {
 	val defaultValue: (ParameterId) -> Float = context::defaultValueOf
 	val referenceDeltas = meshGridDefaultDeltas(drawable, defaultValue) ?: FloatArray(0)
-	// The scalar reference is each channel's own value at the DEFAULT pose.  An untracked or
-	// out-of-range channel falls back to the drawable's static, which for an imported drawable is
-	// Cubism's 500 / full opacity - the same fallback meshBlendState uses, so the evaluator's
-	// subtraction cancels exactly even for an ungridded drawable.
+	// Match meshBlendState's fallback so the evaluator's reference subtraction cancels on ungridded drawables.
 	val referenceDrawOrder =
 		drawable.channelGrids.scalarAt(FormChannel.DRAW_ORDER, drawable.drawOrder, defaultValue)
 	val referenceOpacity = drawable.channelGrids.scalarAt(FormChannel.OPACITY, drawable.opacity, defaultValue)
@@ -88,9 +78,7 @@ internal fun meshBlendShapesOf(
 					),
 				drawOrder = referenceDrawOrder + payloads[keyIndex].drawOrder,
 				opacity = referenceOpacity + payloads[keyIndex].opacity,
-				// Color delta rows are ADDITIVE like the scalars, so their identity is zero rather
-				// than Cubism's white multiply / black screen; a record without color tables has no
-				// row at all and contributes nothing.
+				// Color delta rows are additive, so zero is the identity and missing rows contribute nothing.
 				multiplyColor = addColorDelta(referenceMultiply, payloads[keyIndex].multiplyColor),
 				screenColor = addColorDelta(referenceScreen, payloads[keyIndex].screenColor),
 			)
@@ -99,15 +87,12 @@ internal fun meshBlendShapesOf(
 }
 
 /**
- * Maps [records] onto [warp] as lattice blend bindings: each stored control-point delta row
- * plus the lattice's grid-at-default reference, and the same treatment for the deformer's own
- * render channels (opacity, multiply / screen color), which CASCADE onto every drawable
- * underneath.
+ * Maps [records] onto [warp] as lattice and cascading render-channel blend bindings.
  *
  * @param Moc3ImportContext   context The import's derived state.
- * @param Deformer.Warp       warp    The constructed runtime warp (its grid is the reference source).
+ * @param Deformer.Warp       warp    The constructed runtime warp used as the reference source.
  * @param PointSpace          space   The warp's stored point space.
- * @param List<MocBlendShape> records The warp's records.
+ * @param List<MocBlendShape> records The warp's blend-shape records.
  * @return List<BlendShapeBinding<WarpForm>> The runtime bindings.
  */
 internal fun warpBlendShapesOf(
@@ -145,15 +130,13 @@ internal fun warpBlendShapesOf(
 }
 
 /**
- * Maps [records] onto [rotation] as affine blend bindings: origin/angle/scale delta rows plus
- * the grid-at-default reference, and the same treatment for the deformer's own render channels,
- * which CASCADE onto every drawable underneath.
+ * Maps [records] onto [rotation] as affine and cascading render-channel blend bindings.
  *
  * @param Moc3ImportContext   context     The import's derived state.
- * @param Deformer.Rotation   rotation    The constructed runtime rotation (reference source).
+ * @param Deformer.Rotation   rotation    The constructed runtime rotation used as the reference source.
  * @param PointSpace          space       The rotation's stored point space.
  * @param Float               scaleFactor The px→model seam factor (1 under a rotation ancestor, else ppu).
- * @param List<MocBlendShape> records     The rotation's records.
+ * @param List<MocBlendShape> records     The rotation's blend-shape records.
  * @return List<BlendShapeBinding<RotationForm>> The runtime bindings.
  */
 internal fun rotationBlendShapesOf(
@@ -164,8 +147,7 @@ internal fun rotationBlendShapesOf(
 	records: List<MocBlendShape>,
 ): List<BlendShapeBinding<RotationForm>> {
 	val defaultValue: (ParameterId) -> Float = context::defaultValueOf
-	// The fallback mirrors rotationBlendDeltas' (identity transform, scale 1) so the
-	// evaluator's subtraction cancels exactly even for an unkeyed rotation.
+	// Match rotationBlendDeltas' identity fallback so subtraction cancels for unkeyed rotations.
 	val reference =
 		rotationFormAt(rotation.geometryGrid, defaultValue)
 			?: RotationPivotForm(0f, 0f, 0f, 1f)
@@ -193,11 +175,8 @@ internal fun rotationBlendShapesOf(
 				originY = reference.originY + originDelta[1],
 				angle = reference.angle + payloads[keyIndex].angle,
 				scale = reference.scale + payloads[keyIndex].scale * scaleFactor,
-				// The reference pivot carries no flips - reflections are FLAG channels on the deformer,
-				// and a blend shape never varies them (MOC3 stores no flip delta rows).  Sampled from
-				// the FLIP tracks at the default pose: at this point in the import the statics are still
-				// their constructor defaults (compaction lifts constant flip tracks only at the end),
-				// so reading rotation.flipX here would be constant false and drop the reflection.
+				// Sample flip flags from the tracks at the default pose because compaction has not yet lifted
+				// constant flags onto the static fields (MOC3 stores no flip delta rows).
 				flipX = rotation.channelGrids.flagAt(FormChannel.FLIP_X, rotation.flipX, defaultValue),
 				flipY = rotation.channelGrids.flagAt(FormChannel.FLIP_Y, rotation.flipY, defaultValue),
 				opacity = referenceOpacity + payloads[keyIndex].opacity,
@@ -211,14 +190,10 @@ internal fun rotationBlendShapesOf(
 /**
  * Maps [records] onto a part as draw-order blend bindings.
  *
- * A part's only blendable channel is its draw order, so a record carries a single scalar delta
- * per key.  It gets the same reference treatment as every other blend payload - the stored delta
- * plus the channel's value at the DEFAULT pose - so the evaluator's subtraction cancels exactly.
- *
  * @param Moc3ImportContext   context      The import's derived state.
  * @param Float               staticOrder  The part's static draw order.
- * @param ChannelGrids        channelGrids The part's own keyform tracks (the reference source).
- * @param List<MocBlendShape> records      The part's records.
+ * @param ChannelGrids        channelGrids The part's keyform tracks used as the reference source.
+ * @param List<MocBlendShape> records      The part's blend-shape records.
  * @return List<BlendShapeBinding<PartForm>> The runtime bindings.
  */
 internal fun partBlendShapesOf(
@@ -309,17 +284,14 @@ private fun addReference(
 	}
 
 /**
- * Adds a color delta row onto its grid-at-default reference, the color analogue of
- * [addReference].
+ * Adds a color delta row onto its grid-at-default reference without clamping.
  *
- * A blend record's color rows are ADDITIVE, so a zero row is the identity and a null row (a
- * model whose color tables are absent entirely, pre-4.2) contributes nothing.  Not clamped
- * here: the evaluator subtracts this same reference back out and clamps only after summing every
- * contribution, so clamping now would bias a record whose neighbors pull the other way.
+ * Unclamped here because the evaluator subtracts the reference and clamps after summing all
+ * contributions.
  *
  * @param ColorRgb reference The channel's value at the default pose.
- * @param Rgb?     delta     The record's stored delta row, or null when the model has no colors.
- * @return ColorRgb The referenced color this key blends toward.
+ * @param Rgb?     delta     The stored delta row, or null when color tables are absent.
+ * @return ColorRgb The referenced color for this key.
  */
 private fun addColorDelta(
 	reference: ColorRgb,

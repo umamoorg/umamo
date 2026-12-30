@@ -14,21 +14,10 @@ import kotlin.test.Test
 import kotlin.test.assertTrue
 
 /**
- * Every corpus model exports at every version BELOW its own, and each of those files loads and
- * evaluates in the official core.
+ * Exports every corpus model at every lower MOC3 version and verifies each output loads in the
+ * official core without losing drawables or retaining stripped features.
  *
- * A downgrade cannot be checked by comparing against the source - the whole point is that features
- * are gone - so this asserts the two things that must hold instead: the file is loadable (the core
- * rejects or crashes on a document whose CountInfo counts keyforms a stripped section no longer
- * holds, and `runOracleDump` turns that into a failure), and the stripped feature is genuinely
- * ABSENT from the evaluated result rather than merely unwritten in one section.
- *
- * That second half is what makes this more than a smoke test.  Dropping a section without stripping
- * the model produces a file that still loads: the drawables are all there, the geometry is right,
- * and only the colors or the offscreens quietly read from the wrong place.  The per-version
- * invariants below fail on exactly that.
- *
- * Gated on `relive.dumpModel` + `relive.coreLib` + `moc3.samples`.
+ * Gated on `relive.dumpModel`, `relive.coreLib`, and `moc3.samples`.
  */
 class Moc3DowngradeOracleTest {
 	@Test
@@ -53,9 +42,7 @@ class Moc3DowngradeOracleTest {
 		for (mocFile in samples) {
 			val source = runCatching { Moc3.decode(MocCodec.read(mocFile.readBytes())) }.getOrNull() ?: continue
 			val puppet = Moc3Import.fromMocDocument(source, displayInfo = null)
-			// The source's own drawable set is the reference: the ModelWithOffscreen family evaluates none
-			// at all (mesh-less parts and offscreens only), so "has drawables" is not a universal truth -
-			// "keeps the ones it had" is.
+			// Compare against the source's own drawable set (offscreen-only models evaluate none).
 			val sourceDrawables = runOracleDump(dumpModel, coreLib, mocFile, emptyMap()).entries.keys
 
 			for (version in MocVersion.entries) {
@@ -68,8 +55,7 @@ class Moc3DowngradeOracleTest {
 					File(outputDir, "${mocFile.nameWithoutExtension}-v${version.byteValue}.moc3")
 						.apply { writeBytes(bytes) }
 				exported++
-				// Loading IS the assertion here: runOracleDump fails the test on a non-zero exit, which is
-				// what a downgrade that left the file internally inconsistent produces.
+				// runOracleDump fails on a non-zero exit if the core rejects the downgraded file.
 				val dump = runOracleDump(dumpModel, coreLib, exportedFile, emptyMap())
 				val subject = "${mocFile.name} -> v${version.byteValue}"
 
@@ -84,8 +70,7 @@ class Moc3DowngradeOracleTest {
 					failures.add("$subject: ${dump.offscreens.size} offscreens survived the downgrade")
 				}
 
-				// Per-object multiply/screen color is moc 4; below it every drawable must evaluate to the
-				// identity pair, which is also what proves the color TABLES went with the sections.
+				// Per-object multiply/screen color arrived in moc v4; below v4 colors must evaluate to identity.
 				if (version.byteValue < 4) {
 					for ((drawableId, entry) in dump.entries) {
 						if (oracleNeverEvaluated(entry)) {
@@ -107,8 +92,7 @@ class Moc3DowngradeOracleTest {
 					}
 				}
 
-				// A downgrade that removed nothing must say so: the corpus models all use something the
-				// oldest versions cannot carry, so a silent empty report means the strip did not run.
+				// Ensure a v3.0 downgrade reports stripped features when the model uses them.
 				if (version == MocVersion.V30 && report.notices.none { it is ExportNotice.FeatureStripped }) {
 					val inUse =
 						puppet.parameters.isNotEmpty() &&
@@ -144,8 +128,7 @@ class Moc3DowngradeOracleTest {
 				?.sortedBy { it.name }
 				?.toList()
 				.orEmpty()
-		// Assume, not println-and-return: a bare return reports PASSED, so an absent corpus would leave
-		// this gate green while covering nothing.  Its sibling above gates the same way.
+		// Use Assume so an absent corpus skips rather than reporting PASSED.
 		Assume.assumeTrue("[oracle] absent -Dmoc3.samples", samples.isNotEmpty())
 		val failures = ArrayList<String>()
 		val seenFeatures = linkedSetOf<RuntimeFeature>()

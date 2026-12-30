@@ -18,13 +18,8 @@ import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 
 /**
- * An UNKEYED drawable under a deformer survives the export and comes back where it rests.
- *
- * An unkeyed drawable has only its base, and the base lives in its parent deformer's space - the space a moc
- * stores every keyform in - so the export writes it as it is.  The drawable is pinned under a warp, where a base
- * in any other space would miss by the whole lattice transform: written with nothing about it reported as
- * unsupported, its base read back bit for bit, and its canvas mesh - derived again at load by the rest pass -
- * where it started.
+ * Tests that an unkeyed drawable under a warp deformer exports without notices and restores its
+ * rest-pose geometry on re-import.
  *
  * Gated on `-Dmoc3.sample`; self-skips without it.
  */
@@ -32,9 +27,9 @@ class Moc3UnkeyedDrawableExportTest {
 	private val sample: File? = System.getProperty("moc3.sample")?.let(::File)?.takeIf { it.isFile }
 
 	/**
-	 * The sample rig with one deformer-parented drawable's keyform grid removed.
+	 * Returns the sample rig with one warp-parented drawable's keyform grid cleared.
 	 *
-	 * @return Pair The rig and the un-keyed drawable.  The test is skipped when the sample is absent or has none.
+	 * @return Pair The modified rig and the unkeyed drawable.  Skips when the sample is absent or has none.
 	 */
 	private fun rigWithAnUnkeyedChild(): Pair<PuppetModel, Drawable> {
 		val sampleFile = sample ?: skipTest("moc3.sample not present")
@@ -45,8 +40,7 @@ class Moc3UnkeyedDrawableExportTest {
 					File(directory, reference).takeIf { it.isFile }?.readBytes()
 				},
 			).document as Moc3Document
-		// A warp child specifically: a base in any space but the lattice's would miss by the whole lattice
-		// transform there.
+		// Pick a warp child so a base in the wrong coordinate space misses by the full lattice transform.
 		val warpIds = loaded.puppet.deformers.filterIsInstance<Deformer.Warp>().map { it.id }
 		val target =
 			loaded.puppet.drawables.firstOrNull { drawable ->
@@ -76,8 +70,7 @@ class Moc3UnkeyedDrawableExportTest {
 			"nothing about the drawable is unsupported",
 		)
 
-		// Re-import and put the rest meshes back into canvas space - the same pass the loader runs - so
-		// the comparison is against the geometry the editor started with.
+		// Transform rest meshes back to canvas space to match the editor's starting geometry.
 		val reimported = restMeshesToCanvasSpace(Moc3Import.fromMocDocument(lowered.document, displayInfo = null))
 		val reimportedMesh = assertNotNull(reimported.drawables.first { it.id == unkeyed.id }.mesh)
 		assertEquals(
@@ -92,10 +85,8 @@ class Moc3UnkeyedDrawableExportTest {
 		var worstError = 0f
 
 		for (coordinate in original.indices) {
-			// RELATIVE: a canvas coordinate is a model unit and runs into the thousands, so an absolute
-			// bound would be a precision test on the magnitude.  The canvas mesh is evaluated through the
-			// lattice at load, so this is a float bound, not an equality - and a base in the wrong SPACE
-			// would miss by the whole deformer transform, orders of magnitude past it.
+			// Use relative error because canvas coordinates can reach thousands of units.  Evaluation
+			// introduces minor float drift, whereas a wrong coordinate space misses by orders of magnitude.
 			val error = abs(original[coordinate] - roundTripped[coordinate]) / max(1f, abs(original[coordinate]))
 
 			if (error > worstError) {

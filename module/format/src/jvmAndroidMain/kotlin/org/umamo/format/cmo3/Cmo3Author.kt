@@ -7,32 +7,25 @@ import org.umamo.format.cmo3.serialize.cubismEngine
 import org.umamo.format.cmo3.xml.XmlCodec
 
 /**
- * Authors a main.xml for a NEVER-READ object graph, producing the full editor prologue that
- * `SerializeEngine.writeRoot` alone cannot: the `fileFormatVersion` root attribute, the
- * `<?version?>` class-version PIs, and the `<?import?>` tag-to-FQCN PIs (docs/format/CMO3.md §3
- * Document Shape).  Read graphs never come through here - `Cmo3.write` replays their recorded
- * prologue verbatim; this is the entry point for fresh-graph synthesis (a from-scratch CMO3 for a
- * MOC3-origin document), whose bytes are then wrapped in a CAFF archive and fed back through
- * `Cmo3.read` to obtain a reconcilable [Cmo3Model].
+ * Authors a `main.xml` prologue (`fileFormatVersion`, `<?version?>`, and `<?import?>` PIs) for
+ * fresh object graphs (docs/format/CMO3.md §3).
+ *
+ * Read graphs replay their recorded prologue verbatim via `Cmo3.write`; fresh-graph synthesis
+ * routes through [writeFreshMainXml].
  */
 public object Cmo3Author {
 	/**
 	 * The fileFormatVersion a fresh document writes.
 	 *
-	 * CMO3: root attribute fileFormatVersion (BareMinimum.cmo3, official editor 5.4 New -> Save
-	 * As).  Pinned to the 5.4 era because the prologue tables (Cmo3PiTables) are transcribed from
-	 * the 504000000 corpus samples; changing one without the other would author a mismatched
-	 * prologue.
+	 * CMO3: root attribute `fileFormatVersion` (5.4 era, matching `Cmo3PiTables`).
 	 */
 	public const val FRESH_FILE_FORMAT_VERSION: String = "504000000"
 
 	/**
 	 * Serializes [root] as a complete main.xml document with the 5.4-era prologue.
 	 *
-	 * The `<?import?>` list is derived from the document itself: one FQCN per distinct
-	 * non-structural element tag actually emitted, sorted - exactly the rule every corpus file
-	 * follows.  An element tag with no FQCN table entry is a hard error: it means an unregistered
-	 * or newly modeled class whose import the official editor's reader would miss.
+	 * The `<?import?>` list holds one sorted FQCN per distinct non-structural tag emitted.
+	 * An unmapped tag throws an error.
 	 *
 	 * @param Any root The fresh model root (a CModelSource web built in memory, never read).
 	 * @return ByteArray The UTF-8 main.xml bytes, CRLF-framed like the editor's writer.
@@ -74,13 +67,10 @@ public object Cmo3Author {
 	}
 
 	/**
-	 * Reconciles a written document's prologue PIs with the tags it actually contains.
+	 * Reconciles a written document's prologue PIs with the tags it contains.
 	 *
-	 * `Cmo3.write` replays the prologue recorded at read time, which misses any class first introduced
-	 * AFTER the read - a session-created glue in a glue-less document, or the whole created population
-	 * of a fresh-graph (MOC3-origin) export - and the official reader cannot resolve an element tag
-	 * missing from the `<?import?>` list.  A document whose prologue is already complete is left
-	 * untouched, keeping the unedited round trip byte-identical.
+	 * Adds missing `<?import?>` and 5.4 `<?version?>` PIs for tags introduced after read time.
+	 * Leaves already-complete prologues untouched so unedited round trips stay byte-identical.
 	 *
 	 * @param Document document The written model document (mutated in place).
 	 */

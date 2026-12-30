@@ -11,10 +11,8 @@ import java.util.Locale
 /**
  * Runs `extract <file> [<directory>]`.
  *
- * The entries land in a NEW subdirectory named after the model, created under the given directory
- * (default: the input file's own directory) - `extract Model.cmo3 test/work/` writes into
- * `test/work/Model/`.  The subdirectory is deliberate accident insurance: extraction never mixes
- * its output into a folder that already holds other files.
+ * Writes into a new subdirectory named after the model under the given directory (default: the
+ * input file's directory), e.g., `extract Model.cmo3 test/work/` writes to `test/work/Model/`.
  *
  * @param List arguments The subcommand's arguments.
  * @return Int The exit code.
@@ -49,7 +47,7 @@ internal fun runExtract(arguments: List<String>): Int {
 	val archive = loaded.model.archive
 	val writtenNames = HashSet<String>()
 	archive.entries.forEachIndexed { entryIndex, entry ->
-		// Entry paths are archive data: guard against traversal and collisions rather than trusting them.
+		// Guard against path traversal and duplicate entry names from archive data.
 		val safeName = entry.path.ifBlank { "entry_$entryIndex" }
 		val uniqueName = if (writtenNames.add(safeName)) safeName else "entry_${entryIndex}_$safeName"
 		val target = File(extractionDirectory, uniqueName)

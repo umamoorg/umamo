@@ -8,16 +8,10 @@ import org.umamo.interop.ExportReport
 import org.umamo.runtime.model.DrawableId
 
 /**
- * The advisory findings a lowering accumulates, in the order a rigger will read them.
+ * Collects advisory export notices in report order.
  *
- * An export ALWAYS writes; anything it cannot express lands here instead of being silently dropped.
- * The order is user-visible - the editor logs the report as a list and shows it in the export panel -
- * so the two positional decisions are stated rather than inherited from whatever order the producers
- * happen to run in: the version strip's own notices come FIRST (they describe the rig the rest of the
- * lowering then worked on), and the dropped-drawable flush comes LAST.
- *
- * Mutable on purpose, and passed to each producer explicitly rather than hidden inside the export
- * context, so a producer's signature says whether it can report.
+ * Strip notices are added first and dropped-drawable notices are flushed last.  Passed explicitly
+ * to producers so their signatures show whether they emit notices.
  */
 internal class Moc3ExportNotices {
 	private val collected = ArrayList<ExportNotice>()
@@ -62,10 +56,9 @@ internal class Moc3ExportNotices {
 	}
 
 	/**
-	 * Reports every drawable the eligibility pass left out, with the reason it gave.
+	 * Reports every drawable omitted by the eligibility pass.
 	 *
-	 * Called LAST by the orchestrator, so drop notices trail the per-object findings rather than
-	 * leading them - the eligibility pass runs first, but its findings read better after the rest.
+	 * Called last so drop notices follow per-object lowering notices.
 	 *
 	 * @param Map<DrawableId, ExportNoticeReason> droppedDrawables Each omitted drawable and why.
 	 */

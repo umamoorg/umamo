@@ -260,11 +260,8 @@ class Cmo3ExportRoundTripTest {
 	@Test
 	fun parameterRangeAndLinkEditsSurviveRoundTrip() {
 		val file = sampleOrSkip()
-		// Range edits change how a re-import COMPACTS channel tracks (axisSpansRange keys off the
-		// range), so a range edit on any axis-bearing parameter round-trips semantically equal but
-		// representationally different.  Pick a parameter no axis references at all - collected from
-		// an UNCOMPACTED import, since a compacted-away track still resurfaces on re-import when the
-		// widened range stops its axis from spanning.
+		// Range edits change how re-import compacts channel tracks (axisSpansRange keys off the range).
+		// Collect referenced parameter ids from an uncompacted import so the edited parameter has no axes.
 		val uncompacted =
 			Cmo3Import.fromModelSource(Cmo3.read(file.readBytes()).root as CModelSource, compactChannels = false)
 		val referencedParameterIds =
@@ -369,13 +366,10 @@ class Cmo3ExportRoundTripTest {
 	}
 
 	/**
-	 * Moving art on an atlas page rewrites BOTH halves of the entry's transform pair, and says the page
-	 * image is now stale.
-	 *
-	 * The model round trip alone cannot gate this: the ingest reads only the packing transform, so a
-	 * wrong atlasLocalToCanvasTransform would reimport perfectly and still be a broken file - the
-	 * official editor composes the two, and the format's invariant is that they reproduce the art's
-	 * CANVAS placement, which repacking does not move.  So the written graph is checked directly.
+	 * Moving art on an atlas page rewrites both halves of the entry's transform pair and emits an
+	 * [ExportNoticeReason.AtlasPageNotRecomposed] notice.  Checked on the written graph because
+	 * re-import reads only the packing transform, while the official editor composes both halves to
+	 * reproduce the art's canvas placement.
 	 */
 	@Test
 	fun anAtlasPlacementMoveRewritesBothHalvesAndReportsTheStalePage() {
@@ -487,9 +481,8 @@ class Cmo3ExportRoundTripTest {
 	}
 
 	/**
-	 * The first vertex of [mesh] nudged the way an Edit-mode move nudges it: three canvas pixels right and two
-	 * up on the canvas mesh, and the same small fraction of the base's own extent on the base, since the base
-	 * of a deformer child lives in the deformer's space.  A mesh that shares one array keeps sharing it.
+	 * Nudges the first vertex of [mesh] by (3, -2) in canvas space and by 1% of the local extent
+	 * when the base uses separate local coordinates.
 	 *
 	 * @param DrawableMesh mesh The mesh to nudge.
 	 * @return MeshRestPositions The nudged rest shape.

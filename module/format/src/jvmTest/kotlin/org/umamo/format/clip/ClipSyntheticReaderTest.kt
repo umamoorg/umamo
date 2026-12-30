@@ -10,19 +10,13 @@ import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 /**
- * Reads a fully synthetic .clip: a SQLite database generated through the SQLDelight schema, wrapped
- * in a hand-assembled CSFCHUNK container.  This is the corpus-free ClipReader coverage - the layer
- * tree, canvas, folder metadata, and placeholder-raster fallback all assert without a real Clip
- * Studio file.  Raster tiles are deliberately absent (synthesizing valid tiled pixel data is a job
- * of its own); layers fall back to the 1x1 transparent placeholder, which is the documented behavior
- * for a layer with no decodable content.
+ * Corpus-free ClipReader coverage using a synthetic SQLite database wrapped in a CSFCHUNK
+ * container.  Covers the layer tree, canvas, folder metadata, and the 1x1 transparent placeholder
+ * fallback used when a layer has no decodable raster tiles.
  */
 class ClipSyntheticReaderTest {
 	/**
 	 * Generates a SQLite database with the ClipDatabase schema and the given rows.
-	 *
-	 * The real reader never runs Schema.create (an embedded database already has its tables); the
-	 * FIXTURE runs it precisely because it is building that embedded database from nothing.
 	 *
 	 * @param List insertStatements Raw INSERT statements to run against the fresh schema.
 	 * @return ByteArray The database file's bytes.
@@ -140,7 +134,7 @@ class ClipSyntheticReaderTest {
 		assertTrue(folder.visible)
 	}
 
-	/** A canvas whose root folder has no rows yields an empty tree rather than failing. */
+	/** A canvas whose root folder has no rows yields an empty tree. */
 	@Test
 	fun readsACanvasWithNoLayers() {
 		val databaseBytes =

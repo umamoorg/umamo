@@ -11,30 +11,13 @@ import kotlin.math.ceil
 import kotlin.math.floor
 
 /*
- * The atlas packer: source-layer rasters in, packed pages plus a placement report out.
- *
- * Because the 2D source art hands us each piece's opaque silhouette before packing, the atlas can
- * be generated rather than authored by hand and reconciled.  The packing REPORT is deliberately
- * not a placement transform: it records integer page rectangles, the trim each tile came from, and
- * the quarter turn applied, which is what a packer knows.  Lowering that onto a placement transform
- * belongs with whoever owns the placement model.
- *
- * Its own package rather than sitting beside analyzeAlpha in `art`, because the packer reads layers
- * and writes flat images: `art` deliberately does not depend on `raster` (see RasterImage's
- * analyzeAlpha extension), and this is the node that legitimately spans both.
+ * Atlas packer: packs source-layer rasters into pages and returns a placement report.
+ * Kept separate from `art` so `art` does not depend on `raster`.
  */
 
 /**
- * Extra area a tile's placement must keep clear, in raster-local pixels.
- *
- * The pixels alone do not bound what samples a tile: an art mesh rings OUTSIDE the opaque region
- * (and routinely outside the raster itself), so a pack spaced by opaque bounds alone puts one
- * tile's mesh footprint over its neighbor's art.  A reserve carries that reach into the pack: the
- * tile's reservation becomes the union of its opaque trim and this rect, so anything inside it
- * lands on the tile's own transparent margin rather than on a neighbor.
- *
- * Coordinates are raster-local like a trim's, edges exclusive on the right and bottom, and MAY be
- * negative or exceed the raster - a mesh's reach is not confined to its art.
+ * Extra area a tile's placement must keep clear, in raster-local pixels (e.g., an art mesh extending
+ * outside the opaque bounds).  Edges are exclusive on right/bottom and may extend past the raster.
  *
  * @property Int left   The reserved rect's left edge.
  * @property Int top    The reserved rect's top edge.
@@ -53,17 +36,13 @@ public data class AtlasPackReserve(
 }
 
 /**
- * A place on a page decided BEFORE the pack: the tile stays exactly here, and the free tiles pack
- * around it.  This is what a pinned placement is to a repack.
+ * Pre-decided tile placement that stays fixed while free tiles pack around it.
  *
- * Expressed as the tile's full tile-to-page affine rather than a rect, because a hand placement may
- * be rotated, scaled, or off the pixel grid - none of which an [AtlasPackPlacement] can hold - and
- * the tile is painted through that same affine, by the same path a derivation paints it, so the
- * packed page and a page derived from the kept placement cannot differ.
+ * Stored as a full tile-to-page affine so rotated, scaled, or sub-pixel placements are preserved.
  *
  * @property Int        pageIndex  The page the tile stays on.
  * @property FloatArray tileToPage The affine (m00, m01, m02, m10, m11, m12) mapping tile pixels to
- *   page pixels, both frames y-down - [AtlasTilePlacement]'s convention.
+ *                                 page pixels, both frames y-down ([AtlasTilePlacement]'s convention).
  */
 public class AtlasPackFixed(
 	public val pageIndex: Int,
@@ -229,13 +208,8 @@ public class AtlasPackFixedPlacement(
 )
 
 /**
- * The packing outcome: the composed pages plus a full account of every tile that went in.
- *
- * [placements], [fixed], and [skipped] partition the input keys exactly - every tile handed to
- * [packAtlas] appears in one of them.  That is the contract that keeps a plausible-looking page from
- * quietly having lost three layers, which is this stage's characteristic failure.
- *
- * A plain class, not a data class: [pages] holds pixel buffers.
+ * The packing outcome: composed pages plus [placements], [fixed], and [skipped] partitioning the
+ * input keys.  Plain class because [pages] holds pixel buffers.
  *
  * @property List pages      The composed atlas pages, in page-index order.
  * @property List placements Where each packed tile landed, in the caller's input order.
@@ -311,17 +285,8 @@ private class FixedFootprint(
 /**
  * Packs tiles into atlas pages and composes the page pixels.
  *
- * Pages are packed against [AtlasPackOptions.maxPageSize] and then cropped to what was used, so a
- * document that needs a 512 page gets one rather than a mostly-empty 4096.
- *
- * The result is DETERMINISTIC: tiles are ordered by descending max side, then descending area, then
- * key, so the caller's input order cannot change the packing.  Repacking an unchanged set therefore
- * reproduces it exactly, which is what makes a repack a safe operation rather than a churn source.
- *
- * A tile with an [AtlasPackItem.fixed] placement is not packed: it stays exactly where it is, on its
- * given page index (every page up to it exists even if nothing else lands there), and the free tiles
- * pack around it.  One whose art does not fit inside [AtlasPackOptions.maxPageSize] is reported as
- * [AtlasPackSkipReason.FixedOutsidePage] rather than moved, because the caller decided to keep it.
+ * Deterministic: tiles are ordered by descending max side, descending area, then key.  Items with
+ * [AtlasPackItem.fixed] stay at their given page and affine; free tiles pack around them.
  *
  * @param List             items   The tiles to pack; keys must be unique.
  * @param AtlasPackOptions options The packing policy.
@@ -344,10 +309,7 @@ public fun packAtlas(
 		"atlas pack item keys must be unique; duplicates make the packing order ambiguous"
 	}
 
-	// Trim first: a tile's footprint is its opaque bounds - widened to any caller reserve, since a
-	// mesh's reach must land on the tile's own margin - plus the gutter, and a tile with nothing
-	// opaque never reaches the packer at all.  A fixed tile's footprint goes through its affine
-	// instead of into a request.
+	// Trim to opaque bounds (widened to any caller reserve) plus gutter.
 	val trims = arrayOfNulls<LayerBounds>(items.size)
 	val reserves = arrayOfNulls<LayerBounds>(items.size)
 	val skipped = ArrayList<AtlasPackSkip>()
@@ -412,12 +374,8 @@ public fun packAtlas(
 			val bounds = affineBounds(fixed.tileToPage, reserveLeft.toFloat(), reserveTop.toFloat(), reserveRight.toFloat(), reserveBottom.toFloat())
 			val artBounds =
 				affineBounds(fixed.tileToPage, trim.left.toFloat(), trim.top.toFloat(), (trim.left + trim.width).toFloat(), (trim.top + trim.height).toFloat())
-			// An overhang past the top or left is cropped by the composition, so the footprint starts at
-			// the page edge there.  Past the right or bottom, only the ART decides whether the tile fits:
-			// a reserve or gutter spilling over the edge is clamped to it, exactly as a free pack's own
-			// page-border gutter is - a tile the free pack placed flush against the edge would otherwise
-			// be refused as fixed, since its mesh reach re-measured from page coordinates can round a
-			// pixel wider than the reach it was packed with.
+			// Clamp overhangs at top/left; at right/bottom, only the opaque art decides whether the tile
+			// fits, so a clamped reserve/gutter from a prior free pack does not reject the tile.
 			fixedFootprints.add(
 				FixedFootprint(
 					itemIndex = itemIndex,
@@ -484,12 +442,8 @@ public fun packAtlas(
 		val item = items[slot.itemIndex]
 		val trim = checkNotNull(trims[slot.itemIndex]) { "packed tile '${item.key}' has no trim" }
 		val reserve = checkNotNull(reserves[slot.itemIndex]) { "packed tile '${item.key}' has no reserve" }
-		// The placement records the TRIM's page position, not the reservation's: the reservation only
-		// spaces neighbors further apart, so everything downstream of the placement (the lowering, the
-		// composition, the derivation) never sees it.  A turned slot turns the reservation with the
-		// tile - the same counter-clockwise quarter turn the blit applies, reserve-local (u, v) landing
-		// at (v, reserveWidth - u) - so the trim's offset inside it turns too: what sat to the trim's
-		// LEFT in tile space sits BELOW it on the page.
+		// Record the trim's page position, not the reservation's; under a counter-clockwise quarter
+		// turn, reserve-local (u, v) maps to (v, reserveWidth - u).
 		val trimOffsetX = trim.left - reserve.left
 		val trimOffsetY = trim.top - reserve.top
 		val placedOffsetX = if (slot.rotated) trimOffsetY else trimOffsetX
@@ -571,16 +525,10 @@ public fun SourceArt.atlasPackItems(include: (SourceLayer) -> Boolean = { true }
 }
 
 /**
- * Chooses the page side to pack against: the smallest one that still needs no extra page.
+ * Chooses the smallest power-of-two page side that fits without adding pages or overflowing items.
  *
- * Packing straight against [AtlasPackOptions.maxPageSize] and cropping afterwards is not enough,
- * because best-short-side-fit spreads a small document along the top of a huge page - the crop then
- * keeps a wide, shallow extent that squares up almost empty.  Packing against a page the document
- * roughly fills instead makes it stack, and the page count is the thing worth protecting: a smaller
- * page that costs an extra texture bind is a worse trade than a slightly emptier one.
- *
- * The trials touch no pixels, so they are cheap next to one page composition.  Each seeds the same
- * fixed footprints the final pack will, and the first is already large enough to keep every seed.
+ * Packing straight against [AtlasPackOptions.maxPageSize] and cropping spreads small documents
+ * along the top edge and wastes area when squared up.
  *
  * @param List             requests The footprints to be packed.
  * @param List             seeds    The fixed footprints every trial must keep.

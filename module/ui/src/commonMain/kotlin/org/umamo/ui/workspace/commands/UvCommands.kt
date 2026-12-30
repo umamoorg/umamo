@@ -20,15 +20,9 @@ import org.umamo.ui.workspace.SpaceKind
 import org.umamo.ui.workspace.SpaceScope
 
 /**
- * The texture-coordinate commands: the axis mirrors, the UV editor's own snap pie, the texture
- * page switches, and the placement pins.
+ * UV-editor commands: axis mirrors, UV snap pie entries, texture page switches, and placement pins.
  *
- * Every snap entry runs through the session's UV snap request flow to the hovered UV editor's overlay,
- * which owns the shown surface's dimensions and display geometry.  The area is resolved HERE, at dispatch,
- * into the payload (like Select Linked), so the collector gates deterministically on its own area id.
- *
- * Every command here is scoped to the UV editor: each one is collected by that editor's overlay or
- * space alone, so fired anywhere else it matches no collector and does nothing.
+ * All commands resolve the target area at dispatch time and are collected only by UV-editor overlays.
  *
  * @param EditorSession?      editorSession The open document's session, or null (every command then no-ops).
  * @param CommandRouting      routing       Resolves which area the pointer means at dispatch time.
@@ -61,9 +55,7 @@ internal fun uvCommands(
 	}
 
 	/**
-	 * Fires one page-switch request at the hovered UV editor.  The kind-checked resolver hands a
-	 * pointer that is NOT on a UV editor a null area, which matches no collector - the Blender
-	 * hovered-area rule, resolved one step earlier than the snap helper's any-kind id.
+	 * Fires a page-switch request at the hovered UV editor, or a null area when hovering elsewhere.
 	 *
 	 * @param UvPageKind kind The page operation to perform.
 	 */
@@ -72,10 +64,7 @@ internal fun uvCommands(
 	}
 
 	/**
-	 * Pins or unpins the placed tiles under the object selection, pinned or not (Unpin must find the
-	 * pinned ones, which a placement gesture no longer moves), so a repack keeps (or may move) them.
-	 * From a hovered UV editor only: a pin is set while looking at the page, and the key means
-	 * nothing over a viewport.
+	 * Pins or unpins placed tiles under the object selection when hovering a UV editor.
 	 *
 	 * @param Boolean pinned True to pin, false to unpin.
 	 */
@@ -99,10 +88,7 @@ internal fun uvCommands(
 
 	return commandTable(
 		CommandTable.Uv,
-		// Mirror UVs (the duplicated-and-flipped texture regions workflow, e.g. both eyes sampling one
-		// eye texture): axis-aligned reflections about the transform pivot, palette-discoverable and
-		// unbound by default - an interactive flip is already S + axis + drag through the pivot.  The pair is a
-		// family the UV editor's context menu lists, each under its axis.
+		// Axis-aligned reflections about the transform pivot, unbound by default.
 		Command(
 			"uv.mirrorU",
 			title = Res.string.cmd_uv_mirror_u,
@@ -193,10 +179,7 @@ internal fun uvCommands(
 		) {
 			requestUvSnap(UvSnapKind.CursorToGrid)
 		},
-		// Texture page switching (the header selector's palette path): retargets the hovered UV
-		// editor's per-area texture selection - cycling pins with wrap-around, follow clears the pin.
-		// Mode-agnostic (reviewing pages is not an Edit-mode operation), palette-discoverable, and
-		// unbound by default like the rest of the table.
+		// Retargets the hovered UV editor's per-area texture page selection; unbound by default.
 		Command(
 			"uv.page.next",
 			title = Res.string.cmd_uv_page_next,
@@ -221,8 +204,7 @@ internal fun uvCommands(
 		) {
 			requestUvPage(UvPageKind.FollowSelection)
 		},
-		// Placement pins (Blender's P / Alt+P in the UV editor): Object mode, where the selection names
-		// whole drawables and so the tiles under them.
+		// Placement pins in Object mode, targeting the tiles under selected drawables.
 		Command(
 			"uv.pinPlacement",
 			title = Res.string.cmd_uv_pin_placement,

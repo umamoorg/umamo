@@ -13,22 +13,12 @@ import kotlin.test.Test
 import kotlin.test.assertTrue
 
 /**
- * A CMO3 exported to MOC3 EVALUATES like the editor's own bake of the same model.
+ * End-to-end oracle test comparing Umamo's CMO3-to-MOC3 export against the official Cubism Editor's
+ * bake by running both through the official core.
  *
- * The end-to-end statement of the whole export: take the source project, lower it ourselves, and let
- * the official runtime pose both files.  Nothing of ours is in the loop at evaluation time, so a
- * disagreement is about the file we wrote, not about our math.
- *
- * Two tiers, because the two files are not obliged to be byte-alike:
- *
- *  - The exported file must LOAD, and every drawable the bake has must be present and evaluated.  That
- *    is equality, and `runOracleDump`'s non-zero-exit check gates the loading half for free.
- *  - GEOMETRY is a measured floor, not an equality.  The editor's bake is its own derivation from the
- *    same source, and the two need only agree to within the authoring skew - so the test pins how many
- *    drawables land within tolerance and fails when that number drops, which is what a lowering
- *    regression looks like from here.
- *
- * Gated on `relive.dumpModel` + `relive.coreLib` + `cmo3.probe` + `moc3.samples`.
+ * Requires every baked drawable to load with matching vertex count and opacity, and requires the
+ * fraction of drawables matching geometry tolerance to stay at or above [GEOMETRY_FLOOR].
+ * Gated on `relive.dumpModel`, `relive.coreLib`, `cmo3.probe`, and `moc3.samples`.
  */
 class Cmo3ToMoc3OracleTest {
 	@Test
@@ -59,8 +49,7 @@ class Cmo3ToMoc3OracleTest {
 
 			val bakedDump = runOracleDump(dumpModel, coreLib, moc3File, emptyMap())
 			val ourDump = runOracleDump(dumpModel, coreLib, exportedFile, emptyMap())
-			// A twin pair is only an oracle when both files are the same revision of the model; the
-			// structural gate (Cmo3ToMoc3CrossFormatTest) names the one corpus pair that is not.
+			// Skip twin pairs baked from different revisions of the same project.
 			val shared = bakedDump.entries.keys.intersect(ourDump.entries.keys)
 
 			if (shared.size < bakedDump.entries.size * 9 / 10) {
@@ -87,8 +76,7 @@ class Cmo3ToMoc3OracleTest {
 					continue
 				}
 
-				// Opacity is a pose result, not a derived coordinate - the two files must agree exactly on
-				// what the default pose makes this drawable.
+				// Opacity is independent of coordinate derivation, so compare directly.
 				if (!oracleCloseEnough(expected.opacity.toDouble(), actual.opacity.toDouble())) {
 					failures.add("$name $drawableId op: ${expected.opacity} vs ${actual.opacity}")
 				}
@@ -102,9 +90,7 @@ class Cmo3ToMoc3OracleTest {
 			}
 
 			if (modelCompared > 0 && modelMatches < modelCompared) {
-				// Printed per model so the residue is legible rather than a single percentage: it sits at
-				// roughly one drawable in ten across EVERY real model, which is what says it is authoring
-				// skew and not one model's quirk.
+				// Track per-model match ratios to distinguish spread-out authoring skew from a single outlier.
 				perModel.add("$name $modelMatches/$modelCompared")
 			}
 		}
@@ -127,15 +113,8 @@ class Cmo3ToMoc3OracleTest {
 
 	private companion object {
 		/**
-		 * The floor under the share of drawables whose evaluated geometry matches the editor's bake.
-		 *
-		 * A FLOOR rather than 100%: the bake is the editor's own derivation from the same project, so the
-		 * two agree only to within its authoring skew - measured at 89% over 1046 drawables of 21 twins,
-		 * spread evenly across models rather than pooled in one.  Raise this when the number improves; a
-		 * drop is a regression in the lowering, which is the only thing that can move it.
-		 *
-		 * For scale: writing the project's own pixels-per-unit instead of a bake scale put this at ZERO,
-		 * and every other gate stayed green through it.  That is the class of defect the floor catches.
+		 * Minimum share of drawables whose evaluated geometry matches the editor's bake (measured at
+		 * 89% across 1046 drawables in 21 twins due to authoring skew).
 		 */
 		const val GEOMETRY_FLOOR: Double = 0.85
 	}

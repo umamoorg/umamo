@@ -36,15 +36,11 @@ import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 /**
- * The version strip removes exactly what the target cannot load, and says what it removed.
+ * Verifies that [Moc3VersionDowngrade] removes every feature unsupported by the target version and
+ * reports each removal.
  *
- * Built on one kitchen-sink rig rather than a model per feature, because the interesting property is
- * that the strips COMPOSE: a Cubism 3.0 export runs eight of them over the same model in sequence,
- * and a strip that rebuilt a list from the original instead of from the running copy would silently
- * undo whichever strip ran before it.
- *
- * The corpus-backed half of this lives in `Moc3DowngradeOracleTest`, which proves the stripped files
- * actually load; this half proves the model-level rules without needing a corpus or a C core.
+ * Uses one fixture containing all restricted features so sequential strip passes must compose.
+ * `Moc3DowngradeOracleTest` verifies that stripped files load in the official core.
  */
 class Moc3VersionDowngradeTest {
 	private val morphParameter = ParameterId("ParamMorph")
@@ -165,8 +161,7 @@ class Moc3VersionDowngradeTest {
 		assertEquals(emptyList(), warp.blendShapes, "warp blend shapes must be gone")
 		assertEquals(emptyList(), rotation.blendShapes, "rotation blend shapes must be gone")
 		assertEquals(emptyList(), drawable.blendShapes, "mesh blend shapes must be gone")
-		// NOT stripped at v1: the mask bit and the repeat section exist in every moc version, whatever
-		// the editor's target dialog says about when a rigger may author the mask.
+		// invertMask and repeat exist in every MOC3 version.
 		assertTrue(drawable.invertMask, "the reversed mask is carried by every version")
 		assertTrue(puppet.parameters.any { it.repeat }, "the repeat flag is carried by every version")
 		assertEquals(BlendMode.Normal, drawable.blendMode, "Overlay has no pre-5.3 ancestor")
@@ -180,9 +175,7 @@ class Moc3VersionDowngradeTest {
 			"a blend-shape parameter must demote to normal",
 		)
 
-		// The pre-export scan and the strip differ by exactly the one feature the editor gates later
-		// than the file format does - the scan over-warns about it, and pinning that here is what keeps
-		// the difference deliberate instead of a drift nobody notices.
+		// The pre-export scan reports ReversedMask even though every MOC3 version supports it.
 		assertEquals(
 			original.unsupportedFeaturesInUse(RuntimeTarget.Cubism30) - RuntimeFeature.ReversedMask,
 			strippedFeatures(stripped.notices) - RuntimeFeature.ReversedMask,
@@ -206,7 +199,7 @@ class Moc3VersionDowngradeTest {
 	@Test
 	fun eachTargetStripsOnlyWhatItsVersionPredates() {
 		val original = kitchenSink()
-		// 5.0 keeps blend shapes and color, and loses only the two 5.3 features in use.
+		// 5.0 keeps blend shapes and color, dropping only the two 5.3 features.
 		val toFiveZero = Moc3VersionDowngrade.strip(original, MocVersion.V50)
 		assertEquals(
 			setOf(RuntimeFeature.ExtendedBlendModes, RuntimeFeature.PartComposite),
@@ -223,7 +216,7 @@ class Moc3VersionDowngradeTest {
 			"5.0 carries deformer color",
 		)
 
-		// 4.2 additionally loses the rotation-target blend record, but keeps the mesh and warp ones.
+		// 4.2 also drops rotation-target blend shapes while keeping mesh and warp blend shapes.
 		val toFourTwo = Moc3VersionDowngrade.strip(original, MocVersion.V42)
 		assertTrue(RuntimeFeature.ExtendedBlendShapes in strippedFeatures(toFourTwo.notices))
 		assertEquals(
@@ -232,7 +225,7 @@ class Moc3VersionDowngradeTest {
 			"4.2 carries mesh blend shapes",
 		)
 
-		// 5.3 is the ceiling: nothing is stripped and the model comes back unchanged.
+		// 5.3 is the ceiling: the model is returned unchanged without copying.
 		val toFiveThree = Moc3VersionDowngrade.strip(original, MocVersion.V53)
 		assertEquals(emptyList(), toFiveThree.notices)
 		assertTrue(toFiveThree.puppet === original, "an unrestricted target must not copy the model")

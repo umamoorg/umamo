@@ -37,26 +37,16 @@ private const val SKIN_RED = 255
 private const val SKIN_GREEN = 244
 private const val SKIN_BLUE = 233
 
-// Rounding room for a render that should reproduce the backdrop exactly: the fixed-function blend and the
-// 8-bit target can each land a unit off.  The fringe it guards against runs to tens of units.
+// Rounding room for fixed-function blend and 8-bit target; the dark rim fringe runs to tens of units.
 private const val RIM_TOLERANCE = 2
 
 /**
- * Proves the puppet actually displays from SOURCE ARTWORK rather than the packed atlas, and keeps
- * doing so across an unrelated edit.
+ * Verifies that source-artwork display samples the layer image instead of the packed atlas and
+ * persists across an unrelated edit.
  *
- * The probe samples a red atlas; its artwork is a green image of its own.  Switching the display
- * source must turn the drawn art green without moving it - the mapping is carried by a uv affine, not
- * by moving geometry.
- *
- * The second half is the regression the whole uniform approach exists for.  The obvious alternative -
- * re-uploading each mesh's UV buffer on the switch - breaks against the renderer's diff, which
- * compares UV arrays by REFERENCE identity: an edit that leaves the arrays untouched produces no
- * re-upload, and one that touches them rewrites the atlas-frame values, so the display would
- * silently revert mid-session.  So this pushes an unrelated Keep edit through updateModel while
- * displaying from artwork and asserts the frame is unchanged.
- *
- * Self-skips in a display-less environment (no GL context), like [UvReuploadTest].
+ * The renderer's diff compares UV arrays by reference identity, so a display-source switch uses a UV
+ * affine uniform rather than re-uploading UV buffers.  Self-skips when no GL context is available,
+ * like [UvReuploadTest].
  */
 class SourceLayerDisplayRenderTest {
 	private val viewportSize = 200
@@ -70,9 +60,7 @@ class SourceLayerDisplayRenderTest {
 	// Sampled well inside the image so a filtered lookup never straddles an edge.
 	private val quadUvs = floatArrayOf(0.05f, 0.95f, 0.95f, 0.95f, 0.05f, 0.05f, 0.95f, 0.05f)
 
-	// The same quad reaching half its own width past the art on every side, which is the shape a real
-	// drawable has: an art mesh rings outside the opaque region, so its coordinates leave [0, 1].  The art
-	// therefore covers the middle 50% of each axis - a quarter of the quad's pixels.
+	// Extends half the quad width past the art on each side, leaving the art over the middle 25%.
 	private val overhangUvs = floatArrayOf(-0.5f, 1.5f, 1.5f, 1.5f, -0.5f, -0.5f, 1.5f, -0.5f)
 	private val overhangArtAreaFraction = 0.25f
 
@@ -128,10 +116,7 @@ class SourceLayerDisplayRenderTest {
 		LayerRasterBatch(rastersByLayerKey = mapOf("green" to solidImage(red = 0x00, green = 0xFF, size = imageSize)))
 
 	/**
-	 * Pushes the mapping and then its pixels, the way the producer does.
-	 *
-	 * The renderer only uploads what it has asked for, so the plan must land before the batch - which is
-	 * also the ordering the engine's render loop enforces.
+	 * Pushes the mapping before its pixels, since the renderer only uploads layers requested by the plan.
 	 */
 	private fun PuppetRenderer.displayFromArtwork(imageSize: Int = 8) {
 		setSourceLayerPlan(artworkPlan(imageSize))
@@ -139,9 +124,7 @@ class SourceLayerDisplayRenderTest {
 	}
 
 	/**
-	 * The same model with a composite-only change (the culling toggle): positions, uvs, indices, and
-	 * keyforms all shared BY REFERENCE, which is exactly the shape that produces a Keep with no buffer
-	 * work.
+	 * Toggles culling while keeping positions, UVs, indices, and keyforms shared by reference (a Keep edit).
 	 */
 	private fun compositeEditedModel(source: PuppetModel): PuppetModel {
 		val drawable = source.drawables.single()
@@ -215,7 +198,7 @@ class SourceLayerDisplayRenderTest {
 		assertTrue(abs(statsArtwork.centroidX - statsAtlas.centroidX) < 2f, "the art moved in x when the display source changed")
 		assertTrue(abs(statsArtwork.centroidY - statsAtlas.centroidY) < 2f, "the art moved in y when the display source changed")
 
-		// THE regression: an unrelated edit must not knock the display back to the atlas.
+		// Regression: an unrelated edit must not revert the display to the atlas.
 		assertTrue(
 			statsAfterEdit.meanGreen > 200f && statsAfterEdit.meanRed < 60f,
 			"an unrelated edit reverted the display to the atlas (r=${statsAfterEdit.meanRed} g=${statsAfterEdit.meanGreen})",
@@ -229,18 +212,10 @@ class SourceLayerDisplayRenderTest {
 	}
 
 	/**
-	 * A mesh overhanging the art it samples must show NOTHING past the art's frame - the streak regression.
+	 * A mesh overhanging its layer image must show nothing past the image border.
 	 *
-	 * Every corpus drawable overhangs its layer image (the auto-mesh rings outside the opaque region and
-	 * authored meshes extend further for deformation coverage), by up to 443 layer pixels.  On an atlas page
-	 * that overhang lands on the packer's transparent padding; a layer image has no padding, so an
-	 * edge-clamped sampler repeats its border row and column across the overhang as streaks that follow the
-	 * mesh and deform with it.  The official editor's own layered display shows nothing there, and so must
-	 * this: the layer texture wraps to a transparent border.
-	 *
-	 * The probe reaches half its width past the art on all four sides, so the art covers a QUARTER of the
-	 * quad's pixels.  Edge clamping fills the whole quad instead - four times the mass - which is a margin
-	 * no filtering tolerance can blur away.
+	 * Layer images lack atlas padding, so edge clamping would streak border texels across the overhang.
+	 * The layer texture wraps to a transparent border to match the official Cubism Editor.
 	 */
 	@Test
 	fun artworkDisplayShowsNothingWhereTheMeshOverhangsItsArt() {
@@ -270,8 +245,7 @@ class SourceLayerDisplayRenderTest {
 		val background = frame()
 		renderer.setShownDrawables(setOf(probeId))
 
-		// A layer image large enough that the border blend spans well under a pixel, so the measured mass is
-		// the art's own extent rather than a filtering skirt around it.
+		// Large enough that the border blend stays well under a pixel.
 		renderer.displayFromArtwork(imageSize = 256)
 		val statsArtwork = artColorStats(frame(), background, viewportSize, viewportSize)
 
@@ -296,12 +270,10 @@ class SourceLayerDisplayRenderTest {
 	}
 
 	/**
-	 * A mesh overhanging the page it samples shows nothing past the page - the same streak, on the atlas.
+	 * A mesh overhanging an atlas page must show nothing past the page border.
 	 *
-	 * A document's page is not always a packed atlas with padding around every tile: a CMO3 draws some
-	 * drawables straight from their model image, and the renderer takes that image as the drawable's page.
-	 * So the page wraps to a transparent border like a layer image does, and this probe - the overhang
-	 * probe above, displayed from a page instead of its artwork - lights a quarter of its quad, not all of it.
+	 * A CMO3 may draw straight from an unpadded model image as the page, so pages also wrap to a
+	 * transparent border.
 	 */
 	@Test
 	fun atlasDisplayShowsNothingWhereTheMeshOverhangsItsPage() {
@@ -346,14 +318,8 @@ class SourceLayerDisplayRenderTest {
 	}
 
 	/**
-	 * The mode never shows a puppet half in artwork and half on its atlas.
-	 *
-	 * Source-artwork display exists so a rigger can INSPECT the art, so a mixed view is not a degraded
-	 * success - it is untrustworthy, because nothing on screen says which drawables are showing which.
-	 * The plan therefore engages nothing until every layer it maps has landed.
-	 *
-	 * Here the plan maps two layers and only one is delivered, so the probe must still be RED (its atlas),
-	 * never green.  It flips only once the second lands.
+	 * Artwork display engages only after every layer in the plan has been delivered, avoiding a mixed
+	 * atlas-and-artwork frame.
 	 */
 	@Test
 	fun artworkDisplayWaitsForEveryMappedLayer() {
@@ -420,12 +386,9 @@ class SourceLayerDisplayRenderTest {
 	}
 
 	/**
-	 * Art drawn over its own color must vanish, rim included: the artwork display.
+	 * A skin-colored disc drawn over its own color shows no dark rim fringe in artwork display.
 	 *
-	 * The upper-lip patch on EricaTamamo is skin over skin, so a correct render shows nothing at all, and
-	 * any line around it is the filter blending the transparent texels' black into its soft rim.  Cubism
-	 * writes every layer that way, so a straight-alpha filter rings each one in a dark, texel-stepped
-	 * outline.
+	 * Cubism writes transparent texels as black, so straight-alpha filtering would darken soft rims.
 	 */
 	@Test
 	fun artworkRimShowsNoFringeOverItsOwnColor() {
@@ -436,8 +399,7 @@ class SourceLayerDisplayRenderTest {
 	}
 
 	/**
-	 * The same probe on an atlas page, which is how a regenerated page shows a tile: the composer copies a
-	 * tile's transparent texels as they are, so a page carries the black the layer did.
+	 * A skin-colored disc drawn over its own color shows no dark rim fringe on an atlas page.
 	 */
 	@Test
 	fun atlasPageRimShowsNoFringeOverItsOwnColor() {
@@ -448,12 +410,7 @@ class SourceLayerDisplayRenderTest {
 	}
 
 	/**
-	 * Renders [skinDiscImage] over a flat backdrop of the disc's own color and measures how far any pixel
-	 * strays from the backdrop.
-	 *
-	 * The probe overhangs the image by half its width on every side, so the image fills the middle 60x60
-	 * pixels - 3.75 pixels per texel, enough to spread a one-texel fringe across several pixels - and the
-	 * image's own border lies inside the drawn quad.
+	 * Renders [skinDiscImage] over a matching backdrop and returns the largest per-channel difference.
 	 *
 	 * @param Boolean fromArtwork True to display the disc as source artwork, false as the drawable's atlas page.
 	 * @return Int The largest per-channel difference from the backdrop, 0..255.
@@ -513,11 +470,10 @@ class SourceLayerDisplayRenderTest {
 	}
 
 	/**
-	 * A skin-colored disc with a one-texel soft rim, stored the way Cubism writes a layer: every fully
-	 * transparent texel is black.
+	 * A skin-colored disc with a one-texel soft rim and black transparent texels, matching Cubism layers.
 	 *
-	 * The disc sits right of center and runs off the image's right edge, so its rim meets transparent
-	 * texels inside the image on three sides and the image's border on the fourth, where the art is opaque.
+	 * Positioned right of center so the rim meets transparent texels on three sides and the image border
+	 * on the fourth.
 	 *
 	 * @param Int size The image's width and height in texels.
 	 * @return DecodedImage The disc.

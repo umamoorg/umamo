@@ -4,9 +4,8 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 
 /**
- * Pins the pure-Kotlin CRC-32 against the standard check vector and the java.util.zip.CRC32 shape
- * it mirrors (accumulate, then read) - the checksum PNG and ZIP both stamp, so a drift here corrupts
- * every written container.
+ * Pins the pure-Kotlin CRC-32 against the standard check vector and the `java.util.zip.CRC32`
+ * accumulate-then-read API.
  */
 class Crc32Test {
 	/** The IEEE 802.3 check value: CRC-32 of the ASCII digits "123456789" is 0xCBF43926. */

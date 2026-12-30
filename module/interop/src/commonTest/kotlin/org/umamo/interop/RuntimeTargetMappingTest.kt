@@ -8,10 +8,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertNull
 
 /**
- * Pins the RuntimeTarget ↔ format-version mapping per version boundary: the moc version each
- * target bakes, the CMO3 target version each target persists as, and the target each decoded
- * version selects on ingest.  (The capability matrix itself is pinned in :runtime's
- * RuntimeTargetTest.)
+ * Tests the [RuntimeTarget] to format-version mappings for MOC3 and CMO3.
  */
 class RuntimeTargetMappingTest {
 	@Test

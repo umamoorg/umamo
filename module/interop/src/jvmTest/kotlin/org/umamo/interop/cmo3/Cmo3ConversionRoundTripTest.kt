@@ -48,18 +48,13 @@ import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 /**
- * The MOC3 -> CMO3 self round trip: every corpus .moc3 with a model3 sidecar converts to a
- * fresh CMO3, and re-importing the written file reproduces the source PuppetModel, its cdi3's
- * display names, parameter groups, and linked pairs included, with only the documented residues -
- * WORLD_ORIGIN (the moc stores a real origin; CMO3 import derives the canvas center) and
- * bounded-ULP drift on keyform deltas (fresh absolutes are base + delta and the re-import
- * subtracts, which is not an IEEE identity) and on a scaled bone's length (its handle is the length times the scale it
- * rests at, and the re-import divides).  The canvas editable mesh is written to
- * CArtMeshSource.positions and read back from it as it is, so a MESH_POSITIONS residue fails.
+ * Tests the MOC3 -> CMO3 -> MOC3 conversion round trip across corpus `.moc3` files with `model3`
+ * sidecars.
  *
- * The re-import then makes the trip back to MOC3, and the file it writes is compared with the source
- * moc through the fidelity comparator the export gates share.  A divergence on that loop fails unless
- * it is a known loss of the path.
+ * Re-importing the written CMO3 must reproduce the source [PuppetModel] (including `cdi3` display
+ * names, parameter groups, and linked pairs) with only documented residues: `WORLD_ORIGIN` and
+ * bounded-ULP drift on keyform deltas and scaled bone lengths.  Exporting the re-import back to
+ * MOC3 must match the source moc in [compareMocDocuments] except for known path losses.
  */
 class Cmo3ConversionRoundTripTest {
 	private val geometryDriftTolerance = 1e-3f
@@ -120,12 +115,7 @@ class Cmo3ConversionRoundTripTest {
 				val decoded = PngCodec.read(pngBytes)
 				Cmo3PageImage(pngBytes, decoded.width, decoded.height)
 			}
-		// The family's cdi3 rides in through the loaders' own lookup, so the display names, the parameter
-		// groups, and the linked pairs all cross the conversion and the residue checks below catch any the
-		// written file does not carry back.  The canvas meshes are derived exactly like the app's MOC3
-		// document loader - the export's source-level positions and the whole texture-placement web are
-		// canvas geometry, so converting a raw Moc3Import puppet, whose canvas mesh may still be its
-		// parent-space base, would write deformer-local coordinates there.
+		// Load cdi3 alongside the moc and rebase rest meshes into canvas space to match the app loader.
 		val displayInfo =
 			Moc3Sidecars.readDisplayInfo(
 				manifest.fileReferences.displayInfo,
@@ -147,16 +137,12 @@ class Cmo3ConversionRoundTripTest {
 				obfuscateKey = 0x5EEDBEEF,
 			)
 
-		// Every MOC3-origin conversion MUST warn that it has no source artwork - that is the one
-		// notice describing the whole file rather than an entity in it, so its absence is as much a
-		// defect as a spurious notice would be.
+		// Every MOC3-origin conversion must report MissingSourceArt.
 		if (result.report.notices.none { notice -> notice is ExportNotice.MissingSourceArt }) {
 			failures.add("$label: missing the MissingSourceArt notice")
 		}
 
-		// Documented residues may notice: the world origin (moc stores one; CMO3 derives the canvas
-		// center) and part statics shadowed by their keyform tracks (import re-derives from the
-		// first form, so a disagreeing static cannot be stored independently).
+		// Documented residues: world origin and part statics shadowed by their keyform tracks.
 		result.report.notices.filterNot { notice ->
 			notice is ExportNotice.MissingSourceArt ||
 				(
@@ -175,9 +161,7 @@ class Cmo3ConversionRoundTripTest {
 		// Each converted corpus model doubles as a manual official-editor gate input.
 		File("build/converted-${mocFile.nameWithoutExtension}.cmo3").writeBytes(written)
 
-		// Prologue completeness: re-running the writer's own reconciliation on the written bytes
-		// must be a no-op - a missing or stale import/version PI here is exactly the malformed-file
-		// class the official editor rejects (it resolves element tags through the import list).
+		// Prologue reconciliation must be idempotent; the official editor resolves tags via this list.
 		val writtenMainXml =
 			CaffCodec.read(written)
 				.firstByTag(CaffArchive.TAG_MAIN_XML)!!
@@ -198,16 +182,12 @@ class Cmo3ConversionRoundTripTest {
 				}
 		checkDrawablesSampleTheAtlasPages(label, reimportedSource, failures)
 		checkTwinsShareTheirSlot(label, reimportedSource, pages.map { page -> page.width to page.height }, result.puppet, pageIndexByDrawableId, failures)
-		// Diff against the puppet the conversion ENCODED: the twin co-location prepass gives a
-		// baked twin its slot representative's canvas mesh, so the caller's puppet is not the
-		// round-trip target wherever twins existed.
+		// Diff against the encoded puppet because twin co-location may have adjusted shared canvas meshes.
 		val reimported = Cmo3Import.fromModelSource(reimportedSource)
 		checkResidue(label, diffPuppetModels(reimported, result.puppet), result.puppet, reimported, failures)
 
-		// The trip back to MOC3, compared with the source file.  A root-level coordinate is stored in units
-		// of the canvas scale, so a scale the re-import lost would read as drift on every root object; it
-		// is recorded once, as the canvas field it is, and restored for the export so the value comparison
-		// stays strict at the root.
+		// Record any lost canvas scale once, then restore it before looping back to MOC3 so root
+		// coordinates remain strictly comparable.
 		val sourceScale = Moc3Export.mocPixelsPerUnitFor(result.puppet)
 		val reimportedScale = Moc3Export.mocPixelsPerUnitFor(reimported)
 		val scaleDivergences =
@@ -248,8 +228,7 @@ class Cmo3ConversionRoundTripTest {
 		residual.parameterGroups.forEach { failures.add("$label: group residue $it") }
 
 		for (entityDiff in residual.parts) {
-			// The statics-shadowed residue class: a static disagreeing with its track's head cell
-			// (noticed above) re-imports as the head value.
+			// Statics disagreeing with their track's head cell re-import as the head value.
 			if (entityDiff !is EntityDiff.Changed || entityDiff.fields.any { field -> field.name !in setOf("DRAW_ORDER", "COMPOSITE") }) {
 				failures.add("$label: part residue $entityDiff")
 			}
@@ -274,9 +253,7 @@ class Cmo3ConversionRoundTripTest {
 		}
 
 		for (entityDiff in residual.drawables) {
-			// GEOMETRY / BLEND_SHAPES: each import takes its base from its own reference cell, so the
-			// re-imported deltas shift by the base difference; the absolute-geometry drift check below
-			// is what guards the semantics (base + delta is the render-visible invariant).
+			// Compare absolute positions (base + delta) because each import picks its own reference cell.
 			if (entityDiff !is EntityDiff.Changed || entityDiff.fields.any { field -> field.name !in setOf("GEOMETRY", "BLEND_SHAPES") }) {
 				failures.add("$label: drawable residue $entityDiff")
 
@@ -292,9 +269,8 @@ class Cmo3ConversionRoundTripTest {
 	}
 
 	/**
-	 * Asserts a conversion kept every baked twin on its own slot: the written atlases are the source pages,
-	 * none synthesized, and every shared slot in the encoded puppet is sampled from ONE canvas placement - the
-	 * shape every official file has (docs/format/CMO3.md section 6, Fresh-Graph Synthesis).
+	 * Verifies that written atlases match the source pages and every shared slot uses one canvas
+	 * placement (docs/format/CMO3.md §6, Fresh-Graph Synthesis).
 	 *
 	 * @param String       label                 The corpus model name, for failure text.
 	 * @param CModelSource source                The re-read model root.
@@ -360,17 +336,8 @@ class Cmo3ConversionRoundTripTest {
 			abs(first.m12 - second.m12) <= 1f
 
 	/**
-	 * Asserts every re-read drawable samples one of the document's own atlas page resources, by
-	 * IDENTITY rather than by dimensions or archive path.
-	 *
-	 * This is the invariant that decides whether a drawable's stored uvs are page-frame
-	 * (docs/format/CMO3.md section 6): a document may carry an atlas while its drawables sample
-	 * per-layer rasters instead, so the reader compares the sampled resource against the atlases'
-	 * cachedAtlasImage - and a CImageResource has no value equality, which makes that comparison
-	 * identity.  A conversion that hands the drawables their own equal-but-distinct twin of the page
-	 * therefore writes a file whose every drawable re-imports as never-packed, dropping the packing
-	 * inverse that maps its mesh onto its source layer.  Nothing in the model diff sees that - the
-	 * uvs themselves round-trip fine - so it needs its own check.
+	 * Verifies every re-read drawable samples one of the document's atlas page `CImageResource`
+	 * instances by object identity (docs/format/CMO3.md §6).
 	 *
 	 * @param String       label    The corpus model name, for failure text.
 	 * @param CModelSource source   The re-read model root.
@@ -412,12 +379,8 @@ class Cmo3ConversionRoundTripTest {
 	}
 
 	/**
-	 * The largest per-component ABSOLUTE keyform-position difference between the two models'
-	 * drawable grids (base + delta per cell).
-	 *
-	 * Absolutes, not raw deltas: each import takes its base from its own reference cell, so the
-	 * re-imported deltas shift by exactly the base difference.  The blended geometry - base plus delta
-	 * - is the semantic invariant (grids sum to one, so the base cancels out of every rendered pose).
+	 * Computes the largest per-component absolute keyform-position difference (base + delta) between
+	 * two models' drawable grids.
 	 *
 	 * @param PuppetModel source        The conversion source.
 	 * @param PuppetModel reimported    The re-imported model.

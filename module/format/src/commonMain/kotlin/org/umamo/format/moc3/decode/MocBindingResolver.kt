@@ -7,13 +7,10 @@ import org.umamo.format.moc3.model.KeyformAxis
 import org.umamo.format.moc3.model.KeyformBinding
 
 /**
- * Resolves keyform-binding indices into [KeyformBinding]s, and accumulates every one it resolves.
+ * Resolves keyform-binding indices into [KeyformBinding]s and accumulates every binding resolved.
  *
- * This is deliberately an accumulator, not merely a cache: the set it has resolved BECOMES
- * [MocDocument.keyformBindings], so registering a binding is how it reaches the document.  Callers
- * therefore resolve through [binding] even when they only want the grid size, and the glue pass
- * resolves bindings purely to register them.  Call [collected] and [hasParameterUnionRegion] only
- * after every object kind has been decoded, or the tail of the binding table goes missing.
+ * Call [collected] and [hasParameterUnionRegion] only after every object kind has been decoded,
+ * since the accumulated map becomes [MocDocument.keyformBindings].
  */
 internal class MocBindingResolver(sections: MocSections) {
 	/**
@@ -82,12 +79,8 @@ internal class MocBindingResolver(sections: MocSections) {
 		}
 
 	/**
-	 * Registers every binding record the file stores, not only those objects reference.
-	 *
-	 * The file allocates CountInfo[12] records, and a mesh-less model carries a single EMPTY
-	 * binding (0 axes) that only static parts point at - lazy by-reference registration would drop
-	 * it and shrink the re-synthesized binding sections + CountInfo (probed on the
-	 * ModelWithOffscreen family).  MOC3 §5.1 CountInfo field 12.
+	 * Registers all stored binding records, including unreferenced empty bindings that only static
+	 * parts point at (MOC3 §5.1 CountInfo field 12).
 	 *
 	 * @param Int storedBindingCount The stored record count, CountInfo field 12.
 	 */

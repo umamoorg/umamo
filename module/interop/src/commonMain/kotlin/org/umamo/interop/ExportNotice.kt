@@ -3,12 +3,11 @@ package org.umamo.interop
 import org.umamo.runtime.model.RuntimeFeature
 
 /**
- * One advisory finding from an export, CMO3 or MOC3.
+ * An advisory finding from a CMO3 or MOC3 export.
  *
- * An export ALWAYS writes; notices only tell the user what the written file does not carry or what
- * a Cubism-side edit could do to it.  Nothing is ever silently dropped: every edit a lowering cannot
- * yet (or can never) express in the target format surfaces as an [UnsupportedChange], and every
- * feature the chosen target version predates surfaces as a [FeatureStripped].
+ * Exports always write; nothing is silently dropped.  Unexpressible edits surface as
+ * [UnsupportedChange], and features stripped for the chosen target version surface as
+ * [FeatureStripped].
  */
 sealed interface ExportNotice {
 	/**
@@ -36,12 +35,8 @@ sealed interface ExportNotice {
 	data class WeldDivergence(val drawableNames: List<String>) : ExportNotice
 
 	/**
-	 * A feature the export target's runtime cannot load, removed from the written file.
-	 *
-	 * Distinct from [UnsupportedChange], which reports what the lowering could not express: this one
-	 * reports what the lowering deliberately took OUT because the chosen version predates it.  The
-	 * document itself keeps the feature - the strip runs on a copy - so re-exporting at a higher
-	 * version brings it back.
+	 * A feature removed from the written file because the export target version predates it.  The
+	 * session document retains the feature, so re-exporting at a higher version restores it.
 	 *
 	 * @property RuntimeFeature feature  The stripped feature.
 	 * @property List           subjects The affected entities' display names, in document order.
@@ -52,14 +47,9 @@ sealed interface ExportNotice {
 	) : ExportNotice
 
 	/**
-	 * Not every drawable's art came from a real source layer, so the CMO3 was built around a
-	 * fabricated source document - the whole file, for a MOC3-origin document, which has no source
-	 * artwork at all.
-	 *
-	 * The stand-in slices each drawable's patch back out of the atlas pages, so the file opens and
-	 * renders in the official Cubism Editor, but its layers cannot be redrawn upstream and refreshed,
-	 * and their quality is capped by the page they were cut from.  Reconciling the original layered art
-	 * (PSD/CLIP/KRA) into the document replaces them.
+	 * Some drawables lacked original source layers, so the CMO3 used a synthesized stand-in document
+	 * sliced from the atlas pages.  The file opens in Cubism Editor, but those layers cannot be
+	 * refreshed from upstream art until the original layered source (PSD/CLIP/KRA) is reconciled.
 	 *
 	 * @property Int pageCount The number of atlas pages the stand-in source was built from.
 	 */
@@ -67,13 +57,7 @@ sealed interface ExportNotice {
 }
 
 /**
- * One log line for an export notice: what the editor's log and the command-line tool's report both print,
- * the headless-visible mirror of the editor's report alert.
- *
- * Deliberately English and deliberately structural: the log is a diagnostic surface, read off a bug
- * report rather than by a rigger mid-edit, so it wants text that is stable across locales and greps
- * straight back to a call site.  Printing the reason itself gives that for free and, unlike a second
- * hand-written copy of the alert's prose, cannot drift from the case list it describes.
+ * Formats an export notice as a stable English log line for the editor log and CLI output.
  *
  * @param ExportNotice notice The notice to describe.
  * @return String The log text.
@@ -105,12 +89,8 @@ fun describeExportNotice(notice: ExportNotice): String =
 	}
 
 /**
- * The kind of thing an [ExportNotice.UnsupportedChange] is about, naming the panel a rigger would
- * look in to find it.
- *
- * An enum so the compiler enforces the vocabulary and the label can be localized.  [Keyform] is the
- * odd member - a keyform is not an entity in its own right - but the notice's subject there is the
- * owning drawable or part, so the rendered line still reads as a place to look.
+ * The entity category an [ExportNotice.UnsupportedChange] applies to.  For [Keyform], the notice's
+ * subject is the owning drawable or part.
  */
 enum class ExportEntityCategory {
 	Parameter,
@@ -124,12 +104,8 @@ enum class ExportEntityCategory {
 }
 
 /**
- * The format one export wrote, naming which file family a report's findings are about.
- *
- * Deliberately narrower than [org.umamo.format.FileKind], which spans every family Umamo reads
- * (art sources, sidecars, raster pages) - only the ones an export path writes belong here, so a
- * `when` over an [ExportReport]'s format stays exhaustive without an `else` that would silently
- * swallow a new export target.
+ * The format written by an export.  Narrower than [org.umamo.format.FileKind] so exhaustive `when`
+ * expressions only cover export targets.
  */
 enum class ExportFormat {
 	Cmo3,

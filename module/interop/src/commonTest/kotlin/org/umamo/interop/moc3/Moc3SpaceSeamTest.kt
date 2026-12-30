@@ -5,20 +5,15 @@ import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 /**
- * The MOC3 coordinate seam round-trips to float precision.
+ * Verifies that the MOC3 coordinate seam round-trips to float precision.
  *
- * Every value an export writes goes through one of these inverses, so a discrepancy here is a
- * discrepancy in every exported position at once - and one that a semantic round trip cannot see,
- * because it would convert and unconvert with the same wrong pair and cancel.
- *
- * The rotation scale seam gets its own case because it is the one piece of this that is not a
- * per-value transform: which factor applies depends on a deformer's ANCESTRY, so the two directions
- * can agree on the arithmetic and still disagree on which deformers it applies to.
+ * Includes a dedicated check for the rotation scale factor, which depends on whether any ancestor
+ * deformer is a rotation.
  */
 class Moc3SpaceSeamTest {
 	private val canvas = MocCanvasMapping(pixelsPerUnit = 900f, originX = 450f, originY = 600f)
 
-	/** Values chosen to span sign, magnitude, and zero rather than a single happy sample. */
+	/** Sample values spanning sign, magnitude, and zero. */
 	private val points = floatArrayOf(0f, 0f, 1.5f, -2.25f, -1000f, 1000f, 0.001f, -0.001f)
 
 	@Test
@@ -49,11 +44,7 @@ class Moc3SpaceSeamTest {
 		}
 	}
 
-	/**
-	 * A delta must NOT pick up the canvas origin - it cancels out of a difference - while a point must.
-	 * Getting this wrong shifts every keyed offset by the origin, which looks like a plausible rig at
-	 * the default pose and falls apart the moment a parameter moves.
-	 */
+	/** A delta scales without adding the canvas origin, whereas a point translates by it. */
 	@Test
 	fun rootSpaceDeltasScaleButDoNotTranslate() {
 		val delta = floatArrayOf(1f, 1f)
@@ -63,7 +54,7 @@ class Moc3SpaceSeamTest {
 		assertEquals(450f + 900f, asPoint[0], "a root point also translates by the origin")
 	}
 
-	/** A zero pixels-per-unit substitutes a unit scale, so the stored values stay finite rather than infinite. */
+	/** A zero pixels-per-unit substitutes unit scale so stored values stay finite. */
 	@Test
 	fun aDegenerateCanvasIsTheIdentity() {
 		val degenerate = MocCanvasMapping(pixelsPerUnit = 0f, originX = 0f, originY = 0f)
@@ -75,11 +66,8 @@ class Moc3SpaceSeamTest {
 	}
 
 	/**
-	 * Only the FIRST rotation on each root path carries the px→model factor.
-	 *
-	 * Chain: rootRotation -> warp -> nestedRotation.  The nested rotation's direct parent is a WARP, so
-	 * a predicate that only looked at the immediate parent would wrongly give it the factor too - the
-	 * question is whether a rotation appears anywhere above, not directly above.
+	 * Only the first rotation on a root path carries the pixels-per-unit factor, even when an
+	 * intermediate warp separates two rotations.
 	 */
 	@Test
 	fun onlyTheFirstRotationOnAPathCarriesTheUnitFactor() {

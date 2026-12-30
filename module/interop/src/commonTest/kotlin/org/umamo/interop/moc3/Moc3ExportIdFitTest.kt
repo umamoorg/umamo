@@ -20,17 +20,9 @@ import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 /**
- * An id too wide for a moc's id record is shortened to fit, and the shortening never mints a duplicate.
+ * Tests MOC3 §5.4 64-byte id truncation, collision disambiguation, and cdi3 id alignment.
  *
- * MOC3 §5.4 makes every id a fixed 64-byte record while CMO3 places no width limit on the same string,
- * so an over-wide id is a rig a rigger can really author - 22 CJK characters already exceed the record.
- * Truncating it is the only way to write it, and truncation is what creates the collision this guards:
- * two names differing only past the 63rd byte truncate to one.  A MOC3 addresses nothing by id, so the
- * file takes the duplicate silently and the loss surfaces on the way back, where the import merges the
- * two objects into one.
- *
- * Synthetic rather than corpus-backed on purpose: the corpus is what the official editor wrote, and its
- * own ids all fit.
+ * Uses synthetic over-long ids because corpus models contain only short editor-generated ids.
  *
  * @see <a href="https://docs.umamo.org/format/MOC3.md">MOC3.md §5.4</a>
  */
@@ -89,11 +81,7 @@ class Moc3ExportIdFitTest {
 	}
 
 	/**
-	 * Two ids that differ only past the record width must not be written as one name.
-	 *
-	 * The second is also checked for still FITTING: disambiguating by appending a suffix to an id
-	 * already trimmed to the limit would push it back over, and the writer's own precondition would
-	 * then reject the file the notice said it had written.
+	 * Two ids differing only past the record width must be disambiguated while staying within the limit.
 	 */
 	@Test
 	fun idsTruncatingOntoEachOtherAreDisambiguated() {
@@ -113,8 +101,7 @@ class Moc3ExportIdFitTest {
 			)
 		}
 
-		// Each shortening is reported against the id the RIG carries, so the rigger can find the object
-		// the notice is about; the written name is on the reason.
+		// Notices cite the model id; the notice reason holds the written id.
 		val subjects =
 			lowered.report.notices
 				.filterIsInstance<ExportNotice.UnsupportedChange>()
@@ -124,11 +111,7 @@ class Moc3ExportIdFitTest {
 	}
 
 	/**
-	 * A shortened id never takes a name another object holds outright.
-	 *
-	 * The short drawable here is exactly what the long one truncates to, and it is written LAST - so
-	 * resolving collisions in lowering order, as they came, would hand its own id away to the long one
-	 * and rename the object that never needed shortening at all.
+	 * A shortened id must not collide with an id that already fits verbatim.
 	 */
 	@Test
 	fun aShortenedIdNeverTakesAnIdSomethingElseHoldsOutright() {
@@ -142,12 +125,7 @@ class Moc3ExportIdFitTest {
 	}
 
 	/**
-	 * The cdi3 beside the MOC3 names the objects by the ids the MOC got, not the ones the model carries.
-	 *
-	 * The two files are joined on that string by every runtime and by Umamo's own import: a cdi3 built
-	 * from the model's ids would name an object the MOC3 does not contain under that name, so the display
-	 * name - the one thing the MOC3 cannot carry, which is the entire reason the cdi3 is written - is lost
-	 * on exactly the objects whose ids had to be shortened.
+	 * Sidecar `cdi3.json` entries must use the written MOC3 ids so display names survive round trip.
 	 */
 	@Test
 	fun theCdi3NamesTheIdsTheMocWasWrittenWith() {
@@ -169,8 +147,7 @@ class Moc3ExportIdFitTest {
 			displayInfo.artMeshes.orEmpty().map { artMesh -> artMesh.id },
 			"the cdi3 names drawables the moc does not contain",
 		)
-		// And the pairing survives a round trip: each mesh gets its own name back rather than falling
-		// back to the shortened id.
+		// Display names survive re-import under the shortened ids.
 		val reimported = Moc3Import.fromMocDocument(Moc3.read(mocFile.bytes), displayInfo)
 		assertEquals(
 			setOf(overlongStem + "左", overlongStem + "右"),
@@ -180,12 +157,7 @@ class Moc3ExportIdFitTest {
 	}
 
 	/**
-	 * The cdi3 names only the objects the moc contains - never one the export dropped.
-	 *
-	 * The mesh-less drawable here is dropped, and its id is exactly what the kept drawable's over-long id
-	 * shortens to.  A dropped object claims no id, so the shortening lands on that very string: naming
-	 * the dropped one anyway would put TWO entries under a single id in the cdi3, and the import's join
-	 * on that string would pick between them arbitrarily - handing a mesh a deleted object's name.
+	 * Sidecar `cdi3.json` omits dropped drawables and sketch parts so shortened ids cannot collide with them.
 	 */
 	@Test
 	fun theCdi3OmitsObjectsTheExportDropped() {

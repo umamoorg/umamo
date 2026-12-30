@@ -7,9 +7,7 @@ import kotlin.test.assertTrue
 /*
  * Shared fixtures and assertions for the atlas packer suites.
  *
- * Deliberately not reusing the alpha-analysis support: its rasters fill every pixel with the same
- * RGB, which is right for coverage tests and useless here - a transposed or mirrored blit would
- * compare equal against itself.  These fixtures make every pixel distinguishable instead.
+ * Uses per-pixel distinguishable RGB values so transposed or mirrored blits fail comparison.
  */
 
 /**
@@ -97,10 +95,7 @@ internal fun itemPixel(item: AtlasPackItem, x: Int, y: Int): Int {
 }
 
 /**
- * Where a tile pixel lands on its page, applying the placement's quarter turn.
- *
- * This is the reader half of the packer's own blit, written independently so a wrong rotation
- * convention cannot agree with itself.
+ * Maps a trimmed tile pixel coordinate to its page coordinate, applying the placement's quarter turn.
  *
  * @param AtlasPackPlacement placement The placement to read through.
  * @param Int                tileX     The pixel's column within the trimmed tile.
@@ -116,9 +111,6 @@ internal fun pageCoordinateOf(placement: AtlasPackPlacement, tileX: Int, tileY: 
 
 /**
  * Asserts every packed tile reads back out of its page byte-for-byte against its source pixels.
- *
- * This is the packer's central correctness claim: the atlas is a repackable indirection over the
- * source art, so every opaque source pixel must survive the trip into the page unchanged.
  *
  * @param List            items  The tiles that were packed, by key.
  * @param AtlasPackResult result The packing outcome to verify.
@@ -144,10 +136,7 @@ internal fun assertTilesRoundTripByteExact(items: List<AtlasPackItem>, result: A
 }
 
 /**
- * Asserts no two tiles come within the gutter of each other, and every gutter footprint fits its page.
- *
- * Expanding each tile by the gutter reconstructs the footprint the packer reserved, so overlap here
- * is exactly the failure that lets one tile's extrusion write over another's artwork.
+ * Asserts no two tiles come within [gutter] of each other and every gutter footprint fits its page.
  *
  * @param AtlasPackResult result The packing outcome to verify.
  * @param Int             gutter The gutter the pack ran with.

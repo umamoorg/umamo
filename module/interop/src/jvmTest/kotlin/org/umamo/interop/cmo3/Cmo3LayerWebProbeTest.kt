@@ -27,20 +27,11 @@ import kotlin.test.Test
 import kotlin.test.assertTrue
 
 /**
- * Surveys the CMO3 layered-art web across the whole corpus, so the layer-view data model is pinned
- * against counted reality rather than assumption (see docs/format/CMO3.md §4).  Every quantitative
- * claim §4 and §6 make came from probes that no longer live in the tree; this is the one that stays.
+ * Surveys the CMO3 layered-art web across the corpus (docs/format/CMO3.md §4).
  *
- * What it answers, per corpus file: how many drawables join a model image at all, how many model
- * images were ever packed, how many packings are rotated / scaled / mirrored (the cases a
- * rect-shaped placement type would silently lose), how many model images composite MORE than one
- * source layer (where "which layer is this drawable bound to" has no unique answer), and how many
- * texture inputs carry an ACTextureInput.optionalTransformOnCanvas at all (it is modeled but read
- * nowhere, and the corpus answer is all of them - whether any is non-identity, an unaccounted third
- * transform in the mapping chain, is what [characterizesTheOptionalCanvasTransform] settles).
- *
- * Corpus-gated: self-skips when no corpus is present.  The counts print; the assertions only guard
- * against a silently broken walk (a file with an atlas whose joins all resolve to nothing).
+ * Prints per-file counts for model-image bindings, packed placements (rotated, scaled, mirrored,
+ * fractional), multi-layer model images, and `ACTextureInput.optionalTransformOnCanvas`.
+ * Corpus-gated; skips when no corpus is present.
  */
 class Cmo3LayerWebProbeTest {
 	/** One file's survey. */
@@ -61,12 +52,7 @@ class Cmo3LayerWebProbeTest {
 	)
 
 	/**
-	 * The corpus samples this probe runs over, from the `cmo3.probe` property the `umamo.test-corpus`
-	 * plugin forwards (comma-separated, resolved against the repo root).
-	 *
-	 * Read from the property rather than discovered by walking up from `user.dir`: an explicit `-D`
-	 * pointing at a corpus outside the working tree is exactly the case a directory walk misses, and a
-	 * probe that cannot find its input covers nothing.
+	 * Returns readable corpus samples from the `cmo3.probe` property (comma-separated).
 	 *
 	 * @return List The readable samples, empty when the property names none.
 	 */
@@ -220,8 +206,7 @@ class Cmo3LayerWebProbeTest {
 			)
 		}
 
-		// Non-vacuity: a file carrying both an atlas and model images must resolve SOME drawable-to-model-image
-		// join, or the walk above is broken rather than the corpus being sparse.
+		// Non-vacuity check: files with an atlas and model images must resolve at least one join.
 		val webBearing = surveys.filter { survey -> survey.atlasCount > 0 && survey.modelImageCount > 0 }
 		assertTrue(webBearing.isNotEmpty(), "no corpus file carries both an atlas and model images; the walk is broken")
 
@@ -234,10 +219,8 @@ class Cmo3LayerWebProbeTest {
 	}
 
 	/**
-	 * Characterizes ACTextureInput.optionalTransformOnCanvas, which the survey shows is present on EVERY
-	 * texture input rather than being the rare slot its name suggests.  What matters for the mapping chain
-	 * is whether it ever carries anything but an identity: a non-identity would be a third transform
-	 * between the sampled image and the canvas that the model-image / atlas-entry pair does not account for.
+	 * Reports whether `ACTextureInput.optionalTransformOnCanvas` is ever non-identity across the
+	 * corpus.
 	 */
 	@Test
 	fun characterizesTheOptionalCanvasTransform() {
@@ -296,18 +279,8 @@ class Cmo3LayerWebProbeTest {
 	}
 
 	/**
-	 * Counts model images whose bound drawables DISAGREE about sampling an atlas page.
-	 *
-	 * `PuppetModel.atlasBindingForTile` hands out one placement per tile and documents that every
-	 * drawable over one layer shares it.  But `cmo3AtlasIngest` derives whether a drawable samples a
-	 * packed page per drawable, from whether THAT drawable's own `srcImageResource` is one of the atlas
-	 * pages - so two drawables on one model image could in principle disagree, one getting a placement
-	 * and one getting null.  If that happens, the UV editor builds its authoring frame from one drawable's
-	 * placement while projecting another through its own, and an edit commits through the wrong frame.
-	 *
-	 * This settles whether the shape occurs in real files rather than only in the type system.  A
-	 * non-zero count here is a bug report; zero makes the shared-placement assumption an invariant worth
-	 * asserting rather than a guess.
+	 * Verifies that all drawables bound to the same model image agree on whether they sample an
+	 * atlas page, matching `PuppetModel.atlasBindingForTile`'s shared-placement contract.
 	 */
 	@Test
 	fun boundDrawablesAgreeOnSamplingTheAtlas() {
@@ -323,8 +296,7 @@ class Cmo3LayerWebProbeTest {
 
 		for (file in files) {
 			val root = Cmo3.read(file).root as? CModelSource ?: continue
-			// CMO3: CTextureAtlas field cachedAtlasImage - identity membership is the test the real
-			// derivation uses (CImageResource is a plain class, so equality is identity).
+			// CMO3: CTextureAtlas field cachedAtlasImage; identity check matches cmo3AtlasIngest.
 			val textureManager = root.textureManager as? CTextureManager
 			val atlasPageResources =
 				elements(textureManager?._textureAtlases)
@@ -367,7 +339,7 @@ class Cmo3LayerWebProbeTest {
 		)
 	}
 
-	/** The drawable id every join keys on must survive; a blank id would silently orphan the binding. */
+	/** Verifies every art mesh has a non-empty id string for binding joins. */
 	@Test
 	fun everyArtMeshCarriesAJoinableId() {
 		val files = corpusFiles()

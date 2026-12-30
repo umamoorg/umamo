@@ -18,13 +18,10 @@ import org.umamo.ui.theme.LocalUmamoIcons
 import org.umamo.ui.workspace.SpaceScope
 
 /**
- * The modal transform commands (Blender G / S / R) and their cancel, and To Shape, the one-shot wrap of the selected
- * points onto a cylinder or a sphere.
+ * Modal transform commands (Grab, Rotate, Scale), their cancel signal, and To Shape wrap commands.
  *
- * One binding serves every surface and mode: the operator dispatches by where the pointer is and which
- * mode is active, so the keymap binds a bare letter with no context of its own.  Each session method
- * guards its own preconditions, so an out-of-mode or ineligible press is a safe no-op.  To Shape runs in Pose
- * mode over the pointer's 2D viewport, whose operation strip then switches between its two shapes.
+ * Each binding dispatches by hovered surface and active mode; session methods enforce their own
+ * preconditions.
  *
  * @param EditorSession?      editorSession The open document's session, or null (every command then no-ops).
  * @param CommandRouting      routing       Resolves which area the pointer means at dispatch time.
@@ -38,7 +35,7 @@ internal fun transformCommands(
 ): List<Command> =
 	commandTable(
 		CommandTable.Transform,
-		// The toolbar's transforms, in its order: each wears its tool glyph and is lit while its operator is in flight.
+		// Toolbar transforms, lit while their corresponding operator is active.
 		Command(
 			"mesh.grab",
 			title = Res.string.cmd_mesh_grab,
@@ -75,8 +72,7 @@ internal fun transformCommands(
 		) {
 			beginTransform(editorSession, MeshOperatorKind.Scale, routing)
 		},
-		// Untitled and ungated: the ladder and the overlays dispatch it as a cleanup signal, and exactly
-		// one of the three latches can be live, so clearing all three unconditionally is the whole job.
+		// Cleanup signal clearing whichever of the three modal operator latches is live.
 		Command(
 			"mesh.modalCancel",
 			title = null,
@@ -104,8 +100,7 @@ internal fun transformCommands(
 	)
 
 /**
- * Whether a modal transform of [kind] is in flight on the 2D viewport's geometry: an element operator in Edit or
- * Pose mode, or an Object-mode one.  It is what lights the transform's toolbar button.
+ * Returns whether a modal transform of [kind] is active on the 2D viewport's geometry.
  *
  * @param EditorSession?   editorSession The open document's session, or null, which has none in flight.
  * @param MeshOperatorKind kind          The transform.
@@ -115,19 +110,13 @@ private fun operatorState(editorSession: EditorSession?, kind: MeshOperatorKind)
 	CommandState { (editorSession?.activeMeshOperator?.value ?: editorSession?.activeObjectOperator?.value)?.kind == kind }
 
 /**
- * Begins a modal transform on [session] for the surface the pointer last touched: a UV operator over
- * texture coordinates in a hovered UV editor (Blender's hovered-area routing - the key acts where the
- * pointer is), else an element operator over the selected vertices or lattice points (Edit and Pose mode) or, where
- * whole objects are what is selected, an operator over them: the selected objects' whole geometry in Object mode,
- * the selected bones while bones are posed.
+ * Begins a modal transform of [kind] on the hovered surface: a UV operator in a UV editor, or an
+ * object/element operator in a 2D viewport.
  *
  * @param EditorSession?   session The active session, or null when no document is open.
  * @param MeshOperatorKind kind    The operator to begin (Grab / Scale / Rotate).
  * @param CommandRouting   routing Resolves the target surface at dispatch time.
- * @note The UV branch does not fall back to a viewport when the session declines it (beginUvOperator
- *   refuses an Edit-mode selection with no editable UVs and an Object-mode selection with no packed
- *   art to place).  Refusing outright is the point: the alternative would grab geometry in an area the
- *   pointer is nowhere near.
+ * @note The UV branch does not fall back to a viewport when [EditorSession.beginUvOperator] refuses.
  */
 private fun beginTransform(session: EditorSession?, kind: MeshOperatorKind, routing: CommandRouting) {
 	if (session == null) {

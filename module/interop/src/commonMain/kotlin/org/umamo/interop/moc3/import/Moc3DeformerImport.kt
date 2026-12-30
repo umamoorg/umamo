@@ -18,24 +18,18 @@ import org.umamo.runtime.model.RotationForm
 import org.umamo.runtime.model.WarpForm
 
 /**
- * Imports every deformer, warps and rotations alike, in file order.
+ * Imports every deformer (warps and rotations) in file order.
  *
- * File order is preserved because every cross-reference in a MOC3 - a parent link, an art mesh's owner,
- * a blend record's target - is a position in this list, so reordering here would silently repoint all of
- * them.
- *
- * Each deformer's keyform grid is built ONCE as a bundled form and then fanned into its geometry and its
- * render tracks, rather than walked twice: the opacity and color tracks CASCADE onto every drawable
- * underneath, so a second walk that disagreed with the first about a cell would shift a whole subtree.
+ * File order is preserved because MOC3 cross-references address deformers by list index.  Each
+ * deformer's keyform grid is built once as a bundled form and fanned out into geometry and
+ * cascading render tracks.
  *
  * @param Moc3ImportContext context The import's derived state.
- * @return List<Deformer> The runtime deformers, in file order.
+ * @return List<Deformer> The runtime deformers in file order.
  */
 internal fun importDeformers(context: Moc3ImportContext): List<Deformer> {
 	val mocDocument = context.mocDocument
-	// A bake stores no deformer display name, so the label is the id - readable, but it says nothing
-	// about what the deformer moves.  Where the answer is unambiguous, the drawable it deforms is
-	// appended as an anchor: "Warp40 (ArtMesh5)".  See [soleDrawableByDeformer] for what counts.
+	// MOC3 stores no deformer display names; append the sole affected drawable when unambiguous.
 	val soleDrawable = soleDrawableByDeformer(mocDocument)
 
 	/**
@@ -64,8 +58,6 @@ internal fun importDeformers(context: Moc3ImportContext): List<Deformer> {
 
 		when (source) {
 			is WarpDeformer -> {
-				// One bundled grid, then split into lattice geometry and the render tracks that cascade
-				// down onto every drawable under this deformer.
 				val fannedWarp =
 					gridOf(context, binding) { gridIndex ->
 						source.keyforms.getOrNull(gridIndex)?.let { keyform ->
@@ -105,8 +97,6 @@ internal fun importDeformers(context: Moc3ImportContext): List<Deformer> {
 
 			is RotationDeformer -> {
 				val scaleFactor = rotationScaleFactor(context.hasRotationAncestor[deformerIndex], context.canvasMapping)
-				// One bundled grid, then split into the pivot geometry, the render tracks that cascade
-				// down onto every drawable under this deformer, and the two reflection flags.
 				val fannedRotation =
 					gridOf(context, binding) { gridIndex ->
 						source.keyforms.getOrNull(gridIndex)?.let { keyform ->
@@ -159,20 +149,14 @@ internal fun importDeformers(context: Moc3ImportContext): List<Deformer> {
 }
 
 /**
- * Infers each deformer's organizational part from the drawables it deforms.  A FALLBACK only: MOC3
- * §5.6 s15 carries real deformer→part membership, and this runs solely when that section placed
- * nothing at all.
+ * Infers each deformer's organizational part from the drawables it deforms.
  *
- * Without it, a MOC3 whose s15 is absent or entirely -1 converts to a flat org tree with an
- * unusable parts panel; the grouping is recovered from the one signal still present, since a
- * deformer's drawables almost always live in the deformer's own part.  This is INFERENCE, not recovery: measured against the corpus twins (each model's editor-written
- * CMO3 against its own bake) it reproduced 81-93% of the original placements, which is why it never
- * overrides s15.
+ * Fallback used only when MOC3 §5.6 s15 assigns no deformer-to-part membership at all.
  *
- * @param List deformers      The imported deformers, none of which resolved a part.
- * @param List drawables      The imported drawables.
- * @param Map  partByDrawable Each drawable's org-tree part (null at the root).
- * @return List The deformers with inferred [Deformer.partId] values.
+ * @param List<Deformer>           deformers      The imported deformers with null [Deformer.partId].
+ * @param List<Drawable>           drawables      The imported drawables.
+ * @param Map<DrawableId, PartId?> partByDrawable Each drawable's org-tree part, or null at the root.
+ * @return List<Deformer> The deformers with inferred [Deformer.partId] values.
  * @see <a href="https://docs.umamo.org/format/MOC3.md">MOC3.md §5.6 s15</a>
  */
 internal fun inferDeformerParts(
@@ -223,18 +207,13 @@ internal fun inferDeformerParts(
 }
 
 /**
- * The one drawable each deformer deforms, for the deformers where "the one" is unambiguous.
+ * Returns the single drawable each deformer affects when unambiguous, for display labeling.
  *
- * Used only to label a deformer, whose authored name a bake drops.  A deformer's own drawables
- * decide it when it has any; otherwise its whole descendant subtree does, so a rotation that
- * only drives a warp still names the mesh at the bottom of the chain.  Either way the answer is
- * a CARDINALITY, not a vote: a deformer over several drawables has no single answer and is left
- * out, because drawables - unlike parts - are distinct entities rather than a category several
- * of them can agree on, so picking a winner would just be naming the deformer after an arbitrary
- * one of its meshes.  Being an anchor rather than data, an absent entry costs a label, nothing more.
+ * Checks direct drawables first and falls back to descendants.  Deformers affecting multiple
+ * drawables are omitted.
  *
- * @param MocDocument mocDocument The decoded document (file indices throughout).
- * @return Map Deformer file index → its sole drawable's file index, for the unambiguous ones.
+ * @param MocDocument mocDocument The decoded document.
+ * @return Map<Int, Int> Deformer file index to sole drawable file index.
  */
 private fun soleDrawableByDeformer(mocDocument: MocDocument): Map<Int, Int> {
 	val deformerCount = mocDocument.deformers.size

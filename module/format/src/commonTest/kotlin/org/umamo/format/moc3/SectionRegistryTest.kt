@@ -8,21 +8,13 @@ import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 /**
- * Structural invariants of the [Section] registry itself, independent of any corpus file.
- *
- * The registry is the single source of truth for what a `.moc3` contains: one entry per section
- * index, carrying its element type, sizing rule, and per-version slot.  A section named anywhere else
- * (a bare index constant, say) would be invisible to both the typed decode and the lossless gate, so
- * "is this index modeled?" would have two answers.  These tests keep it to one.
+ * Structural invariants of the [Section] registry, independent of any corpus file.
  *
  * @see <a href="https://docs.umamo.org/format/MOC3.md">MOC3.md §section map</a>
  */
 class SectionRegistryTest {
 	/**
 	 * No two sections may claim the same table slot in the same version.
-	 *
-	 * A collision is silent otherwise: both entries decode, one lowering overwrites the other, and the
-	 * bake emits whichever ran last.
 	 */
 	@Test
 	fun noTwoSectionsShareAnIndexInAnyVersion() {
@@ -43,12 +35,7 @@ class SectionRegistryTest {
 	}
 
 	/**
-	 * Every slot the version's table defines is modeled - the registry has no holes.
-	 *
-	 * [MocEncoder.sectionCount] is the editor's table length per version, so the indices a file can
-	 * legitimately carry are exactly `0 until sectionCount`.  Any gap here is a section a bake would
-	 * have to carry verbatim from a reference container, which is precisely what makes a fresh
-	 * synthesis impossible - so a gap is a real capability limit, not a cosmetic one.
+	 * Every slot defined by [MocEncoder.sectionCount] is modeled for every version, with no gaps.
 	 */
 	@Test
 	fun everyTableSlotIsModeledForEveryVersion() {
@@ -69,11 +56,7 @@ class SectionRegistryTest {
 	}
 
 	/**
-	 * A section present in one version keeps the same index in every later version.
-	 *
-	 * MOC3 only ever APPENDS: a newer version adds higher indices rather than renumbering, which is
-	 * what lets one index mean one thing across the whole family.  A section that moved would break
-	 * every version-agnostic reader, so the registry should never express one.
+	 * A section keeps the same index in every version after it is introduced.
 	 */
 	@Test
 	fun sectionIndicesNeverMoveOnceIntroduced() {
@@ -86,7 +69,7 @@ class SectionRegistryTest {
 				val index = section.indexIn(version)
 
 				if (index < 0) {
-					// Absent after being present would mean the format REMOVED a section; none does.
+					// Absent after being present would mean the format removed a section.
 					assertTrue(introduced < 0, "$section disappears again at ${version.label}")
 
 					continue

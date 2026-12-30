@@ -1,16 +1,14 @@
 package org.umamo.format.cmo3
 
 /*
- * The main.xml prologue tables a fresh document must author (docs/format/CMO3.md §3 Document
- * Shape): every element tag's fully-qualified editor class name for the <?import?> block, and the
- * 5.4-era per-class schema versions for the <?version?> block.  Both are transcribed verbatim from
- * the golden corpus (the union of all 32 samples' import PIs - zero tag collisions - and the
- * fileFormatVersion=504000000 samples' version PIs); Cmo3AuthorTest re-derives every corpus file's
- * prologue through these tables and compares verbatim, so any drift fails loudly.
+ * The main.xml prologue tables for fresh documents (docs/format/CMO3.md §3 Document Shape): element
+ * tag FQCNs for <?import?> and 5.4-era class schema versions for <?version?>.  Transcribed from
+ * the golden corpus (all 32 samples' import PIs, and the fileFormatVersion=504000000 samples'
+ * version PIs) and verified against the corpus by Cmo3AuthorTest.
  */
 
 // CMO3: <?import FQCN?> - one per distinct non-primitive element tag, sorted by FQCN; nested
-// classes use the 'dollar' spelling and the element tag is the segment after the last 'dollar' or '.'.
+// classes use '$' and the tag is the segment after the last '$' or '.'.
 internal val CMO3_TAG_TO_FQCN: Map<String, String> =
 	mapOf(
 		"ACAffecterForm" to "com.live2d.cubism.doc.model.affecter.ACAffecterForm",
@@ -243,23 +241,19 @@ internal val CMO3_TAG_TO_FQCN: Map<String, String> =
 		"YureRootDirection" to "com.live2d.cubism.doc.model.deformer.autoYure.YureRootDirection",
 	)
 
-// CMO3: <?version Name:N?> - emitted regardless of document content in every corpus file
+// CMO3: <?version Name:N?> - emitted in every corpus file regardless of content
 // (SerializeFormatVersion is never an element tag).
 internal val CMO3_VERSIONS_ALWAYS_5_4: List<Pair<String, Int>> =
 	listOf(
 		"SerializeFormatVersion" to 2,
 	)
 
-// CMO3: <?version Name:N?> - emitted when the keyed element tag is present in the document.  The
-// PI name is the tag itself except for ModelImageEntry, whose version PI spells the dotted
-// outer-class-less FQN while its import PI spells CTextureAtlas.ModelImageEntry with a dollar,
-// and ModelStateSet, whose versioned item class rides on its (possibly empty) set's tag.
-// The versions are the highest observed across the corpus (each class's current version at the
-// eras our corpus spans); a versioned class MISSING from this table is load-bearing to get right:
-// the editor's reader falls back to deserializing that class at version 0, and a v0 layout read
-// over our current-version element NPEs field-by-field (CRotationDeformerForm was the proof - its
-// PI rides only on corpus files that contain rotation deformers, so a table built from blank
-// saves alone never sees it).
+// CMO3: <?version Name:N?> - emitted when the keyed element tag is present.  The PI name is the
+// tag itself except ModelImageEntry (dotted FQCN without the outer class, whereas its import PI
+// uses CTextureAtlas$ModelImageEntry) and ModelStateSet (rides on its set's tag).  Versions are the
+// highest seen in the corpus.  Omitting a versioned class breaks loading: Cubism falls back to v0
+// deserialization and throws NPEs on current-version elements (e.g. CRotationDeformerForm, which
+// only appears in files containing rotation deformers).
 internal val CMO3_VERSIONS_BY_TAG_5_4: Map<String, Pair<String, Int>> =
 	mapOf(
 		"CModelStateSetSet" to ("ModelStateSet" to 1),
@@ -286,8 +280,7 @@ internal val CMO3_VERSIONS_BY_TAG_5_4: Map<String, Pair<String, Int>> =
 		"WarpDeformerOriginalShape" to ("WarpDeformerOriginalShape" to 1),
 	)
 
-// Tags owned by the serializer itself (structural, primitive, collection, and array tags) - they
-// deserialize without a class and therefore carry no import PI.
+// Serializer-owned tags (structural, primitive, collection, array) carry no import PI.
 internal val CMO3_STRUCTURAL_TAGS: Set<String> =
 	setOf(
 		"root",

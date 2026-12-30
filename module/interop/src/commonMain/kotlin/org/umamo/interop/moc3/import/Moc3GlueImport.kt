@@ -20,11 +20,7 @@ internal fun importGlues(context: Moc3ImportContext): List<Glue> {
 	return mocDocument.glues.mapNotNull { source ->
 		val meshA = context.drawableIdsByFileIndex.getOrNull(source.meshAIndex) ?: return@mapNotNull null
 		val meshB = context.drawableIdsByFileIndex.getOrNull(source.meshBIndex) ?: return@mapNotNull null
-		// MOC3 §5.6 glue: vertex indices are already mesh-local (no UID indirection, unlike CMO3).
-		// Pairs whose indices fall outside either mesh are dropped, mirroring Cmo3Import's
-		// UID-resolution behavior - the glue layout planner indexes vertex arrays directly, so an
-		// unvalidated index from a malformed moc would throw on the render thread after a
-		// nominally successful import.
+		// MOC3 §5.6 glue: vertex indices are mesh-local; drop out-of-range pairs from malformed files.
 		val vertexCountA = mocDocument.artMeshes.getOrNull(source.meshAIndex)?.vertexCount ?: 0
 		val vertexCountB = mocDocument.artMeshes.getOrNull(source.meshBIndex)?.vertexCount ?: 0
 		val pairs =
@@ -43,7 +39,7 @@ internal fun importGlues(context: Moc3ImportContext): List<Glue> {
 					},
 				)
 			}?.asChannelTrack { form -> ChannelValue.Scalar(form.intensity) }
-		// A glue with no keyed intensity welds fully, which is the runtime's long-standing fallback.
+		// Glues without keyed intensity default to full weld strength.
 		Glue(
 			meshA,
 			meshB,

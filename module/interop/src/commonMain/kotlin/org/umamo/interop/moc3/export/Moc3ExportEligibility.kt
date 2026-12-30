@@ -11,20 +11,18 @@ import org.umamo.runtime.model.PuppetModel
 import org.umamo.runtime.model.partByDrawable
 
 /**
- * The most vertices one art mesh can have: MOC3 §5.7 s79 ARTMESH_INDEX_DATA holds every triangle index
- * as a u16, so the highest addressable vertex is 65535.
+ * Maximum vertices per art mesh: MOC3 §5.7 s79 ARTMESH_INDEX_DATA stores triangle indices as u16.
  */
 internal const val MOC3_MAXIMUM_VERTEX_COUNT: Int = 65536
 
 /**
- * Which of a rig's objects an export actually writes, and why the rest were left out.
+ * Selects which rig objects are written by an export and records why the rest were omitted.
  *
- * @property List<Drawable>                      drawables        The drawables that survive, in model order.
- * @property Set<PartId>                         parts            The part ids that survive.
- * @property Map<DrawableId, PartId?>            partByDrawable   Each drawable's owning part, null when unparented.
- * @property Map<PartId, PartId>                 partParentById   The org tree's part→parent link, inverted once.
- * @property Map<DrawableId, ExportNoticeReason> droppedDrawables Each omitted drawable and the reason,
- *                                                               for notices.
+ * @property List<Drawable>                      drawables        Surviving drawables in model order.
+ * @property Set<PartId>                         parts            Surviving part ids.
+ * @property Map<DrawableId, PartId?>            partByDrawable   Each drawable's owning part, or null when unparented.
+ * @property Map<PartId, PartId>                 partParentById   Each part's parent part id.
+ * @property Map<DrawableId, ExportNoticeReason> droppedDrawables Omitted drawables and their notice reasons.
  */
 internal class Moc3ExportEligibility(
 	val drawables: List<Drawable>,
@@ -35,32 +33,26 @@ internal class Moc3ExportEligibility(
 )
 
 /**
- * Decides which objects of [puppet] the export can write.
+ * Determines which parts and drawables of [puppet] are eligible for export.
  *
- * Runs BEFORE the index plan, because the plan's indices are the file's addressing scheme: a drawable
- * dropped after the plan was built would leave every later index - and every mask reference into them -
- * naming the wrong object.  Runs AFTER the version strip, on the stripped rig.
+ * Runs after version stripping and before index planning so dropped drawables do not shift indices.
  *
  * @param PuppetModel       puppet  The rig to export, already stripped to the target version.
- * @param Moc3ExportOptions options What the rigger chose to include; the default is the
- *   options-less behavior (hidden objects carried, guides dropped).
- * @return Moc3ExportEligibility The surviving objects and the drop reasons.
+ * @param Moc3ExportOptions options Inclusion options (defaults keep hidden objects and drop guides).
+ * @return Moc3ExportEligibility The surviving objects and drop reasons.
  */
 internal fun resolveExportEligibility(
 	puppet: PuppetModel,
 	options: Moc3ExportOptions = Moc3ExportOptions.Default,
 ): Moc3ExportEligibility {
-	// A SKETCH part is a guide overlay - a scan or a rough the rigger traces over - and the official
-	// bake leaves it out of the moc entirely.  The whole subtree goes: a guide's drawables are the
-	// thing that would otherwise render in the runtime, sitting on top of the puppet.
+	// Sketch parts are guide overlays; omit the whole subtree unless requested.
 	val sketchParts =
 		if (options.exportGuideImageParts) {
 			emptySet()
 		} else {
 			partSubtree(puppet, puppet.parts.filter { part -> part.isSketch })
 		}
-	// A hidden part cascades over its whole subtree, matching the parts panel's eyeball: a visible
-	// child of a hidden part does not show, so omitting hidden parts omits the child's contents too.
+	// Hidden parts cascade to their entire subtree.
 	val hiddenParts =
 		if (options.exportHiddenParts) {
 			emptySet()
@@ -72,8 +64,6 @@ internal fun resolveExportEligibility(
 			part.id.takeIf { it !in sketchParts && it !in hiddenParts }
 		}
 	val partByDrawable = puppet.partByDrawable()
-	// The org tree's part->parent link, inverted ONCE.  Both of these are asked per object further
-	// down, and re-deriving either there turns its pass into a quadratic rescan of the whole tree.
 	val partParentById = HashMap<PartId, PartId>()
 
 	for (part in puppet.parts) {
@@ -86,8 +76,7 @@ internal fun resolveExportEligibility(
 
 	val dropped = LinkedHashMap<DrawableId, ExportNoticeReason>()
 
-	// Structural drops come before the option-driven hidden drops, so the mask exemption below can never
-	// resurrect a drawable the file has no way to write.
+	// Check structural limits before visibility options so the mask exemption below cannot keep an invalid mesh.
 	for (drawable in puppet.drawables) {
 		val vertexCount = drawable.mesh?.vertexCount ?: 0
 
@@ -104,15 +93,8 @@ internal fun resolveExportEligibility(
 		}
 	}
 
-	// A hidden mask is routine in a Cubism rig - the mesh exists to clip, not to draw - so dropping
-	// it for being hidden would unclip everything it masks.  A drawable dropped ONLY by the
-	// hidden-art-mesh option is therefore kept after all when a surviving drawable masks with it,
-	// written with its flag clear exactly as the options-less export writes it.  One pass suffices:
-	// a mask's own mask list is not consulted by the runtime's mask render, so keeping it creates no
-	// further need.  The exemption deliberately does not extend to hidden-PART drops - those take
-	// the part record itself, and a written drawable under an unwritten part is a state the index
-	// plan has no shape for - so there the mask reference is filtered with a notice instead (see
-	// the mask handling in the art-mesh lowering).
+	// Keep hidden drawables that serve as masks for surviving drawables.  Hidden-part drops are not
+	// exempted because their part record is absent; those mask references are filtered during lowering.
 	if (dropped.isNotEmpty()) {
 		val masksOfSurvivors = LinkedHashSet<DrawableId>()
 
@@ -139,15 +121,11 @@ internal fun resolveExportEligibility(
 }
 
 /**
- * Every part in the subtrees rooted at [roots], roots included.
- *
- * A guide image or a hidden group is usually one part, but nothing stops a rigger from grouping
- * several under it - and a child of a guide is still a guide, a child of a hidden part still
- * hidden.
+ * Collects all parts in the subtrees rooted at [roots], inclusive.
  *
  * @param PuppetModel puppet The rig.
- * @param List<Part>  roots  The subtree roots to close over.
- * @return Set The part ids to omit.
+ * @param List<Part>  roots  The subtree roots.
+ * @return Set<PartId> The part ids in those subtrees.
  */
 private fun partSubtree(puppet: PuppetModel, roots: List<Part>): Set<PartId> {
 	if (roots.isEmpty()) {

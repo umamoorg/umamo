@@ -47,15 +47,13 @@ abstract class TestCorpusExtension {
 	}
 
 	/**
-	 * Forwards one path-valued sample property with a default this module alone wants.
+	 * Forwards one path-valued sample property with a module-specific default.
 	 *
-	 * Use this when the shared table's answer is wrong HERE — :ui's moc3.sample is the case: the other
-	 * modules deliberately leave it explicit-only, and giving it a table entry would silently switch
-	 * their gated tests on.
+	 * Use when the shared table intentionally omits the property (e.g., `moc3.sample`, which only
+	 * `:ui` defaults while `:interop` and `:render` keep it explicit-only).
 	 *
 	 * @param String propertyName       The system property name.
-	 * @param String corpusRelativePath The default, relative to test/corpus.  File or directory; it is
-	 *                                   used only when it exists, so a partial corpus still self-skips.
+	 * @param String corpusRelativePath The default, relative to test/corpus; used only if it exists.
 	 */
 	fun sampleWithCorpusDefault(
 		propertyName: String,
@@ -65,12 +63,7 @@ abstract class TestCorpusExtension {
 	}
 
 	/**
-	 * Forwards on/off flags verbatim — no path resolution, no existence check.
-	 *
-	 * A flag is a switch, not a location (`-Dcmo3.generate=true`, `-Dumamo.requireGl=true`), so putting
-	 * one through the sample path would reject it for not naming a file that exists.  Forwarding is
-	 * still the part that matters: a flag the build forgets to pass through is a property nobody set,
-	 * and the test that reads it skips whatever the command line asked for.
+	 * Forwards on/off flags verbatim without path resolution or existence checks.
 	 *
 	 * @param String propertyNames The system property names.
 	 */
@@ -89,13 +82,9 @@ abstract class TestCorpusExtension {
 }
 
 /**
- * The shared corpus default for [propertyName], or null when the table has no entry for it.
+ * Returns the shared corpus default for [propertyName], or null when none is configured.
  *
- * These are the defaults that mean the same thing in every module, so they live in one place rather
- * than being re-derived per build script, where modules would drift apart.
- *
- * @param File   corpusDirectory The local golden corpus root.  Gitignored, so absent on CI and on a
- *             fresh clone — every lookup here is allowed to come back null.
+ * @param File   corpusDirectory The local golden corpus root (gitignored; may be absent).
  * @param String propertyName    The system property name.
  * @return String? The default value, or null when there is none.
  */
@@ -108,18 +97,14 @@ fun sharedCorpusDefault(
 	}
 
 	return when (propertyName) {
-		// Pinned to one model on purpose, for two independent reasons: :format's facade/CAFF/document
-		// tests assert exact counts (180 image resources, 926 CAFF entries, 158 import PIs) that only
-		// this model satisfies, and it is the corpus model that actually carries glue affecters, which
-		// is what makes :render's glue gates meaningful rather than vacuously green.
+		// Pinned to EricaTamamo.cmo3: :format tests assert its exact counts (180 image resources, 926
+		// CAFF entries, 158 import PIs), and it carries glue affecters for :render's glue gates.
 		"cmo3.sample" -> {
 			corpusDirectory.resolve("cmo3/EricaTamamo.cmo3").takeIf { it.isFile }?.absolutePath
 		}
 
-		// Every .cmo3 in the corpus, spanning Cubism 3.x/4.x/5.3.  The cross-version gate wants the
-		// whole set, and ModelGenerator wants it for the same reason its own docblock gives: the
-		// generated model is the UNION over every sample, so a field or enum constant that only one
-		// project exercises still gets covered.  Generating from one sample would silently drop the rest.
+		// Every .cmo3 in the corpus (Cubism 3.x/4.x/5.3) so cross-version checks and ModelGenerator
+		// cover the union of fields and enum constants across all samples.
 		"cmo3.probe", "cmo3.gensample" -> {
 			corpusDirectory
 				.resolve("cmo3")
@@ -134,15 +119,13 @@ fun sharedCorpusDefault(
 			corpusDirectory.resolve("moc3").takeIf { it.isDirectory }?.absolutePath
 		}
 
-		// The perf probes' rig.  modelF is the largest corpus model (1330 drawables, 220k vertices), which
-		// is the point: a probe over a small rig measures nothing.  Same meaning in :ui and :render.
+		// Largest corpus model (1330 drawables, 220k vertices), used by perf probes in :ui and :render.
 		"moc3.perfSample" -> {
 			corpusDirectory.resolve("moc3/modelF/modelF.moc3").takeIf { it.isFile }?.absolutePath
 		}
 
-		// Deliberately absent, and worth stating: `moc3.sample` (singular).  :ui defaults it to the one
-		// corpus family that is complete on disk, while :interop and :render want it explicit-only —
-		// a table entry here would switch their gated tests on as a side effect.
+		// `moc3.sample` (singular) is intentionally absent: :ui sets a module-specific default while
+		// :interop and :render keep it explicit-only.
 		else -> {
 			null
 		}
@@ -150,19 +133,10 @@ fun sharedCorpusDefault(
 }
 
 /**
- * Resolves [sampleProperty] to the value handed to the test JVM, or null to leave the test skipping.
+ * Resolves [sampleProperty] for test JVMs, or returns null so gated tests skip.
  *
- * Two ways a path is found, in order:
- *   1. An explicit `-D` on the Gradle command line.  A RELATIVE value resolves against the REPO ROOT,
- *      not the test JVM's working directory (the module).  A gated test that cannot find its sample
- *      skips, which is the wrong answer to a path someone typed, so an explicit path that resolves to
- *      nothing fails the build outright instead.
- *   2. The local golden corpus, when present — the module-specific default if it declared one, else the
- *      shared table.  This makes the mandatory CMO3 round-trip gate run BY DEFAULT for anyone who has
- *      the corpus, rather than only when they remember the flag.
- *
- * Absent entirely (a fresh clone, CI), the tests self-skip and the build stays green without a
- * multi-gigabyte corpus in git; CI passes no sample flags.
+ * Checks an explicit `-D` value first (relative paths resolve against the repo root and must
+ * exist, or the build fails), then falls back to the module default or [sharedCorpusDefault].
  *
  * @param File                 repositoryRoot  The repo root, which relative `-D` values resolve against.
  * @param File                 corpusDirectory The local golden corpus root (test/corpus).

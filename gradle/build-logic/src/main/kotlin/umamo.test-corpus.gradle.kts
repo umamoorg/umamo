@@ -1,13 +1,6 @@
-// Convention plugin: forward the golden corpus and its `-D` overrides to a module's test JVMs.
+// Convention plugin: forwards the golden corpus and `-D` overrides to a module's test JVMs.
 //
-// Five build scripts each grew their own copy of this — the same corpusDefaultFor / sample-resolution
-// pair, drifted three different ways (:interop and :edit forwarded an explicit `-D` verbatim while
-// :format and :render resolved and existence-checked it; the corpus default table disagreed about
-// which properties even had one).  Since the failure mode of getting it wrong is a gated test that
-// skips while its sample sits on disk, one implementation is worth more here than in most places.
-//
-// A module declares what it wants and nothing else:
-//
+// Usage:
 //     umamoTestCorpus {
 //         maxHeap("4g")
 //         sample("cmo3.sample", "cmo3.probe")
@@ -15,9 +8,7 @@
 //         flag("umamo.requireGl")
 //     }
 //
-// Resolution rules (explicit `-D` wins, corpus default second, else the test self-skips) are in
-// org.umamo.buildlogic.resolveCorpusSample, and the shared default table in
-// org.umamo.buildlogic.sharedCorpusDefault.  Read those before adding a property.
+// See org.umamo.buildlogic.resolveCorpusSample and org.umamo.buildlogic.sharedCorpusDefault.
 
 import org.umamo.buildlogic.TestCorpusExtension
 import org.umamo.buildlogic.resolveCorpusSample

@@ -11,35 +11,16 @@ import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 /**
- * Channel compaction must be invisible to the export.
+ * Verifies that channel compaction during import does not change what MOC3 export writes.
  *
- * The import runs `withChannelsCompacted` by default: a channel track whose values are constant along
- * an axis has that axis's interior keys DROPPED, and a fully-constant track is lifted into a static.
- * The export's re-bundling is supposed to be the exact inverse - `refinedToUnion` re-interpolates the
- * dropped keys back - so importing the same file with compaction on and off and exporting both must
- * produce identical documents.
- *
- * This is worth its own gate because the two halves live far apart and neither is obviously the
- * other's inverse by inspection.  A compaction that drops one key too many, or a refinement that
- * restores it at a subtly different value, would leave the round trip passing (it compacts and
- * restores consistently) while quietly changing what a SECOND export writes.  Here the uncompacted
- * import is the control: it never lost the key in the first place.
- *
- * For an owner WITH geometry the comparison is exact: a MOC3 stores one grid per object, so every
- * channel track the import fans out starts with the geometry's own axes, and the geometry keeps those
- * axes in the union whatever compaction does to the channels.
- *
- * A GEOMETRY-LESS owner - a part, a glue - is different, and the difference is legitimate rather than
- * a bug.  Its axes come only from its channel tracks, so lifting a constant track to a static removes
- * the last axis and collapses the grid to a single cell.  The uncompacted export then writes N
- * identical values where the compacted one writes 1.  Both are correct and evaluate identically, so
- * the invariant asserted for those is the one that actually holds: the collapsed value equals every
- * value it replaced.
+ * Imports each corpus model with compaction on and off, exports both, and checks that owners with
+ * geometry match identically and geometry-less owners (parts, glues) match or collapse a constant
+ * track to a single equal value.
  */
 class Moc3ExportCompactionTest {
 	private val samplesDir: File? = System.getProperty("moc3.samples")?.let(::File)?.takeIf { it.isDirectory }
 
-	/** The versions the export currently covers in full. */
+	/** The MOC3 versions covered by export. */
 	private val supportedVersions = setOf(1, 2, 3, 4, 5, 6)
 
 	private fun samples(): List<File> =
@@ -71,7 +52,7 @@ class Moc3ExportCompactionTest {
 		}
 
 		if (collapsed.size == 1 && control.all { value -> value == collapsed[0] }) {
-			// The legitimate collapse: every cell held the same value, so one cell says the same thing.
+			// All cells held the same value, so collapsing to one cell is value-preserving.
 			return
 		}
 
@@ -124,8 +105,7 @@ class Moc3ExportCompactionTest {
 				}
 			}
 
-			// The document types implement structural equality over their arrays, so these compare values
-			// and not identities - which is the whole point.
+			// Document types implement structural equality over their arrays.
 			check("parameters", uncompacted.parameters, compacted.parameters)
 			val compactedParts = compacted.parts.associateBy { it.id }
 
@@ -137,8 +117,7 @@ class Moc3ExportCompactionTest {
 			}
 
 			check("deformers", uncompacted.deformers, compacted.deformers)
-			// Geometry-less owners: a collapsed grid is expected, so assert the collapse is VALUE-preserving
-			// rather than demanding the same cell count.
+			// Geometry-less owners may collapse constant tracks to one cell; verify value preservation.
 			val compactedGlues = compacted.glues.associateBy { it.id }
 
 			for (glue in uncompacted.glues) {

@@ -17,11 +17,9 @@ import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 /**
- * Gates the fresh-document prologue authoring (Cmo3Author + Cmo3PiTables) two ways: the corpus
- * sweep re-derives every sample's <?import?> list through our tables and compares VERBATIM (plus
- * the <?version?> set for the 5.4-era files the tables target), and the synthetic case authors a
- * minimal never-read CModelSource, wraps it in a CAFF archive, and proves the result reads back
- * through Cmo3.read and re-emits its main.xml byte-identically (the prologue replays).
+ * Tests fresh-document prologue authoring (Cmo3Author and Cmo3PiTables): checks corpus import PIs
+ * verbatim (and 5.4-era version PIs as a set), and verifies a fresh CModelSource round-trips through
+ * Cmo3.read and Cmo3.write with byte-identical main.xml.
  */
 class Cmo3AuthorTest {
 	@Test
@@ -56,8 +54,7 @@ class Cmo3AuthorTest {
 				failures.add("${file.name}: import derivation differs (missing=$missing extra=$extra)")
 			}
 
-			// The version tables target the 5.4 era only; compare as a set (the editor's own PI
-			// order is HashMap iteration and carries no meaning).
+			// Version tables target the 5.4 era; compare as a set because editor PI order is arbitrary.
 			val fileFormatVersion = document.rootElement.getAttributeValue("fileFormatVersion")
 
 			if (fileFormatVersion == Cmo3Author.FRESH_FILE_FORMAT_VERSION) {
@@ -115,8 +112,7 @@ class Cmo3AuthorTest {
 		assertTrue("SerializeFormatVersion:2" in versions, "SerializeFormatVersion authored")
 		assertTrue("CModelSource:16" in versions, "CModelSource version authored")
 
-		// Wrapped in a CAFF archive, the fresh document round-trips through the normal codec and
-		// re-emits its main.xml byte-for-byte (the read graph replays the authored prologue).
+		// Verify the fresh document round-trips through Cmo3.read and replays its main.xml verbatim.
 		val archive =
 			CaffArchive(
 				obfuscateKey = 0x49C74776.toInt(),

@@ -6,13 +6,10 @@ import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 /**
- * Pins the structural rendering [ExportNoticeReason] promises its log mirror.
+ * Pins the `toString()` format of [ExportNoticeReason] used in log output.
  *
- * The app logs each notice with the reason's own `toString()` rather than a hand-written English
- * sentence, so that the diagnostic surface cannot drift from the case list the way a second copy of
- * the prose would.  That only works while every case is a `data object` or `data class` - a bare
- * `object` would print an identity hash - and while no field's own `toString()` is an identity one.
- * These tests fail the moment either holds false.
+ * Every case must be a `data object` or `data class` so logs print case and field names instead of
+ * identity hashes.
  */
 class ExportNoticeReasonTest {
 	@Test
@@ -38,8 +35,7 @@ class ExportNoticeReasonTest {
 
 	@Test
 	fun aNestedRejectionPrintsThroughItsWrapper() {
-		// The two bundling cases carry another sealed type, so their log lines depend on
-		// KeyformBundleRejection honoring the same data-class rule.
+		// Nested sealed types must also be data classes/objects for readable log output.
 		val nested =
 			ExportNoticeReason.KeyformCannotBundle(
 				KeyformBundleRejection.KeysOutsideChannelSpan(FormChannel.OPACITY),

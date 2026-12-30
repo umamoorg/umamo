@@ -38,9 +38,8 @@ internal sealed interface LoadedInput {
 	class Moc3Input(val document: MocDocument, val family: Moc3Family) : LoadedInput
 
 	/**
-	 * Layered or flat source artwork: PSD, CLIP, KRA, or any of the flat raster formats read as a
-	 * single-layer document.  It carries no rig, and the CLI never runs the source-art to PuppetModel
-	 * bridge over it, so only the artwork-side commands (atlas, mesh) accept it.
+	 * Layered or flat source artwork (PSD, CLIP, KRA, or a flat raster read as one layer).
+	 * Carries no rig, so only artwork commands (atlas, mesh) accept it.
 	 */
 	class SourceArtInput(val art: SourceArt, val file: File) : LoadedInput
 }
@@ -64,8 +63,8 @@ internal class Moc3Family(
 )
 
 /**
- * Reads and format-detects one input file.  A .model3.json path is accepted as a moc3 input, with
- * the MOC3 resolved through the manifest's own file reference.
+ * Reads and format-detects one input file.  A `.model3.json` path resolves its MOC3 via the
+ * manifest's file reference.
  *
  * @param String path The input file path.
  * @return LoadedInput The loaded, format-branched input.
@@ -97,8 +96,7 @@ internal fun loadInput(path: String): LoadedInput {
 
 		is ArtReader -> LoadedInput.SourceArtInput(codec.read(bytes), inputFile)
 
-		// A flat raster becomes a one-layer document, which is what makes `atlas cover.png` mean
-		// something rather than being rejected for lacking layers.
+		// Wrap a flat raster as a one-layer document so `atlas cover.png` works.
 		is RasterCodec -> LoadedInput.SourceArtInput(rasterToSourceArt(codec.read(bytes), inputFile.nameWithoutExtension), inputFile)
 
 		else -> throw CliUsageException("Unsupported input format: $path (expected cmo3, moc3, model3.json, or source artwork)")
@@ -126,8 +124,7 @@ private fun loadMoc3(mocFile: File, manifestFile: File?, manifest: Model3Json?):
 					runCatching { Moc3.readModel3(candidate.readText()).fileReferences.moc == mocFile.name }.getOrDefault(false)
 				}
 	val resolvedManifest = manifest ?: resolvedManifestFile?.let { file -> Moc3.readModel3(file.readText()) }
-	// The same lookup the app's document loader runs, so both import a family with the same names, groups,
-	// and links.  Without a manifest the sibling is still read from beside the moc.
+	// Match the app's document loader; fall back to the moc's directory when no manifest is present.
 	val familyDirectory = if (resolvedManifest != null) resolvedManifestFile?.parentFile else mocFile.parentFile
 	val displayInfo =
 		Moc3Sidecars.readDisplayInfo(
@@ -168,10 +165,10 @@ private fun loadMoc3(mocFile: File, manifestFile: File?, manifest: Model3Json?):
 }
 
 /**
- * Imports a loaded input to the runtime PuppetModel - the exact import path the editor uses.
+ * Imports a loaded input to the runtime PuppetModel.
  *
- * A MOC3-origin puppet gets restMeshesToCanvasSpace (its rest meshes arrive in parent-deformer
- * space); a CMO3-origin one authors directly in canvas pixels and must NOT be rebased.
+ * MOC3 puppets arrive in parent-deformer space and get rebased via [restMeshesToCanvasSpace];
+ * CMO3 puppets are already in canvas pixels.
  *
  * @param LoadedInput loaded The loaded input.
  * @return PuppetModel The imported puppet, in canvas space.
@@ -183,8 +180,7 @@ internal fun importPuppet(loaded: LoadedInput): PuppetModel =
 		}
 
 		is LoadedInput.Moc3Input -> {
-			// Names, the parameter panel's groups, and the linked pairs live only in the cdi3, so an import
-			// without one silently loses them all unless the operator is told.
+			// Display names, parameter groups, and linked pairs live only in cdi3.json.
 			if (loaded.family.displayInfo == null) {
 				System.err.println(
 					"Warning: no readable cdi3.json for ${loaded.family.mocFile.name}; importing without display names, parameter groups, or linked parameters",
@@ -260,10 +256,7 @@ internal fun resolveOutputDirectory(inputFile: File, parentDirectory: String?, s
 }
 
 /**
- * Splits a command line, rejecting anything the caller did not declare.
- *
- * Unknown flags are a usage error rather than being ignored, so a mistyped option cannot silently
- * produce output the operator believes was generated some other way.
+ * Splits a command line, rejecting undeclared flags and options as usage errors.
  *
  * @param List arguments    The subcommand's raw arguments.
  * @param Set  knownFlags   The boolean flags this subcommand accepts, with leading dashes.
@@ -307,8 +300,8 @@ internal fun parseArguments(arguments: List<String>, knownFlags: Set<String>, kn
 }
 
 /**
- * Formats a float like C's printf %.6g (what dump_model.c prints), so dump output stays diffable
- * against the relive harness.  Java's %g keeps trailing zeros where C strips them, hence the trim.
+ * Formats a float like C's printf `%.6g` (matching dump_model.c) by trimming trailing zeros that
+ * Java's `%g` keeps.
  *
  * @param Float value The value to format.
  * @return String The %.6g-formatted text with C's trailing-zero trimming.

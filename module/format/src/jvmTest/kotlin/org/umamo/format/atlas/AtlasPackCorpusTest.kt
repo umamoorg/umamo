@@ -11,17 +11,11 @@ import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
 
 /**
- * Packs every layered corpus sample (PSD, CLIP, KRA) and asserts the packer's contract on real art.
- * Corpus-gated: auto-discovers test/corpus by walking up from the working directory and self-skips
- * when absent so CI stays green without a committed corpus.
+ * Packs every layered corpus sample (PSD, CLIP, KRA) and asserts packer invariants on real art.
+ * Corpus-gated: skips when test/corpus is absent.
  *
- * Four claims, all invariant rather than golden - a stored page image would pin this algorithm
- * instead of the contract, and the contract is what a repack has to keep:
- *
- * - every packed tile reads back out of its page byte for byte,
- * - no two tiles come within the gutter of each other,
- * - each page survives a PNG encode/decode round trip unchanged,
- * - and packing the same document twice produces the same pages.
+ * Checks that packed tiles round-trip byte-for-byte, tiles stay separated by the gutter, pages
+ * survive a PNG round trip, and packing is deterministic.
  */
 class AtlasPackCorpusTest {
 	@Test
@@ -50,7 +44,7 @@ class AtlasPackCorpusTest {
 	 *
 	 * @param File      sample The layered source file to read.
 	 * @param ArtReader reader The reader that decodes it.
-	 * @return Boolean Whether the sample was packed, which it is not when it has no raster layer.
+	 * @return Boolean Whether the sample contained raster layers and was packed.
 	 */
 	private fun checkSample(sample: File, reader: ArtReader): Boolean {
 		val options = AtlasPackOptions(maxPageSize = 4096)
@@ -102,9 +96,8 @@ class AtlasPackCorpusTest {
 				val page = result.pages[pageIndex]
 				"${page.width}x${page.height} ${(result.pageOccupancy(pageIndex) * 100f).toInt()}%"
 			}
-		// Oversized layers are printed rather than asserted away: real source art does contain a
-		// layer wider than a 4096 page (ricardo_en.clip), and the packer reporting it is the
-		// contract - packing it would need downscaling, which the packer deliberately does not do.
+		// Real artwork can exceed a 4096 page (ricardo_en.clip); reporting it without downscaling is
+		// expected packer behavior.
 		val oversized = result.skipped.filter { skip -> skip.reason == AtlasPackSkipReason.LargerThanPage }
 		val oversizedNote =
 			if (oversized.isEmpty()) {

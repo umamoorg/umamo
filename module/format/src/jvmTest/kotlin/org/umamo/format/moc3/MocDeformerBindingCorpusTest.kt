@@ -8,14 +8,8 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 
 /**
- * Corpus gates for the duplicated deformer keyform binding: MOC3 §5.6 s12 (unified) against s19/s25
- * (per type).  The official runtime might raise a MOC3 validation error when the two disagree, so this
- * covers both directions - what the decoder takes on the way in, and what a bake emits on the way out.
- *
- * MocSectionsTest already pins the two RAW sections against each other in the source file.  These
- * two go further: the first pins the DECODER'S CHOICE (it takes the per-type value from s19/s25,
- * leaving s12 read but unused) against s12, and the second pins the emitted bytes after a bake,
- * which is the direction that can actually produce an unloadable file.
+ * Corpus tests for duplicated deformer keyform bindings: MOC3 §5.6 s12 (unified) against s19/s25
+ * (per type).  Verifies both decoding and baking keep the two columns consistent.
  *
  * @see <a href="https://docs.umamo.org/format/MOC3.md">MOC3.md §5.6 s12</a>
  */
@@ -27,9 +21,7 @@ class MocDeformerBindingCorpusTest {
 			?: emptyList()
 
 	/**
-	 * The value the decoder puts on each [org.umamo.format.moc3.model.Deformer] comes from the per-type
-	 * section, so this is the assertion the unused s12 read in `MocDecoder` is positioned to make: the
-	 * column it reads and the column it keeps carry the same binding for every deformer in the corpus.
+	 * Asserts the per-type binding kept by `MocDecoder` matches the unified s12 column.
 	 */
 	@Test
 	fun decodedKeyformBindingMatchesTheUnifiedSection() {
@@ -56,13 +48,8 @@ class MocDeformerBindingCorpusTest {
 	}
 
 	/**
-	 * A baked file must keep the two columns in agreement, because that is what makes it loadable.
-	 *
-	 * Note this is NOT implied by the decode-side gate: it would still hold if the lowering wrote the
-	 * unified and per-type columns from separate walks, right up until one of those walks changed.  A
-	 * structurally edited document is the case that would break first, which is why the deformer list
-	 * is reversed here - it permutes both the file order and every type-local index without inventing
-	 * geometry, so the two columns can only stay aligned if they share one source.
+	 * Reverses deformer order before baking and asserts the unified and per-type binding columns
+	 * remain aligned across file order and type-local indices.
 	 */
 	@Test
 	fun bakedKeyformBindingColumnsAgree() {

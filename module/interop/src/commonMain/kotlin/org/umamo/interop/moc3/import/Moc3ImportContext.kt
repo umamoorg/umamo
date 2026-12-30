@@ -22,16 +22,10 @@ import org.umamo.runtime.model.PartId
 import org.umamo.format.moc3.model.BlendShape as MocBlendShape
 
 /**
- * Everything the import producers derive from a document before any of them builds a runtime object.
+ * Immutable state derived from a [MocDocument] and optional [Cdi3Json] for all import producers.
  *
- * Immutable, and with no mutable collaborator alongside it - unlike the export, which passes a keyform
- * pool and a notice sink beside its context because a producer mutates both.  An import reports nothing
- * and interns nothing, so a producer's only input is this.
- *
- * What lives here is what MORE THAN ONE producer needs and what they must not disagree about: the file
- * index to runtime id tables that every cross-reference resolves through, the canvas mapping every
- * coordinate conversion goes through, and the blend records keyed the way each target kind looks them up.
- * Deriving any of it twice is how two producers come to hold different answers.
+ * Holds the file-index-to-runtime-id tables, canvas mapping, and blend-record index shared across
+ * multiple producers so they agree on ids and coordinate conversions.
  *
  * @see <a href="https://docs.umamo.org/format/MOC3.md">MOC3.md §5.6</a>
  */
@@ -40,13 +34,10 @@ internal class Moc3ImportContext(
 	val displayInfo: Cdi3Json?,
 ) {
 	/**
-	 * The document's canvas record, or null on a canvas-less model.
+	 * The document's canvas record, or null when absent.
 	 *
-	 * MOC3 §5.3 CanvasInfo: pixelsPerUnit + origin place stored model space onto the canvas as a plain
-	 * affine, same Y-down orientation: canvasX = originX + ppu·modelX, canvasY = originY + ppu·modelY
-	 * (corpus-verified against the CMO3 twin; the Umamo C++ runtime's Y-up presentation happens at eval
-	 * time, not in the stored tables).  A canvas-less model keeps the identity mapping so import still
-	 * succeeds (degenerate, like CMO3's 0×0 default).
+	 * MOC3 §5.3 CanvasInfo defines the Y-down affine canvasX = originX + ppu * modelX,
+	 * canvasY = originY + ppu * modelY.  A missing canvas falls back to the identity mapping.
 	 */
 	val canvas: CanvasInfo? = mocDocument.canvas
 
@@ -69,15 +60,10 @@ internal class Moc3ImportContext(
 	val drawableNameById: Map<String, String> = displayLabelsOf(displayInfo?.artMeshes?.map { entry -> entry.id to entry.name })
 
 	/**
-	 * Parameter file index → runtime id, with blank and duplicate slots synthesized.
+	 * Parameter file index to deduplicated runtime id.
 	 *
-	 * This and the three tables below are all in FILE order, because every cross-reference in a MOC3 is
-	 * a file-order index - and all four are DE-DUPLICATED, because the runtime addresses by id instead.
-	 * A moc names nothing by id, so nothing in the format stops two records from carrying the same one;
-	 * Umamo's own export can even mint the pair, since an id too wide for the 64-byte record is written
-	 * shortened.  Mapping both records onto one runtime id would merge the two objects - one drawable's
-	 * masks, part membership, and keyforms landing on the other - so the first claimant keeps the file's
-	 * id and every later one falls back to a synthesized id.
+	 * MOC3 allows blank or duplicate id strings because cross-references use file indices.  The first
+	 * claimant keeps the file id and later duplicates receive synthesized ids.
 	 */
 	val parameterIds: List<ParameterId> =
 		distinctIdsOf(mocDocument.parameters.map { parameter -> parameter.id }, "Parameter").map(::ParameterId)
@@ -91,21 +77,14 @@ internal class Moc3ImportContext(
 		distinctIdsOf(mocDocument.artMeshes.map { artMesh -> artMesh.id }, "ArtMesh").map(::DrawableId)
 
 	/**
-	 * Deformer file index → runtime id, with blank and duplicate slots synthesized.
+	 * Deformer file index to deduplicated runtime id.
 	 *
-	 * MOC3 §5.6 s11 carries the editor's own identifiers, the same ones the CMO3 side carries, so a
-	 * MOC3-origin export writes back the ids the model was authored with.  A blank slot - a hand-built
-	 * document, or a MOC3 written without s11 - is the case this table reaches most often; the other
-	 * three are blank only in a malformed file.
+	 * MOC3 §5.6 s11 carries authored deformer ids; blank or duplicate slots receive synthesized ids.
 	 */
 	val deformerIds: List<DeformerId> =
 		distinctIdsOf(mocDocument.deformers.map { deformer -> deformer.id }, "Deformer").map(::DeformerId)
 
-	/**
-	 * Per deformer file index, whether a rotation ancestor already applied the px→model factor.
-	 *
-	 * The px→model unit seam; see `Moc3SpaceSeam` for why only the first rotation on a path carries it.
-	 */
+	/** Per deformer file index, whether a rotation ancestor already applied the px→model factor. */
 	val hasRotationAncestor: BooleanArray =
 		rotationAncestorFlags(
 			mocDocument.deformers.size,
@@ -114,19 +93,15 @@ internal class Moc3ImportContext(
 		)
 
 	/**
-	 * Blend records (MOC3 v4+ §5.6) pre-indexed per target object.
+	 * Blend records (MOC3 v4+ §5.6) grouped by target kind and target file index.
 	 *
-	 * `targetIndex` is a deformer index for WARP/ROTATION (already remapped by the decoder), a drawable
-	 * file index for ART_MESH, and a part file index for PART - which is why the key carries the target
-	 * kind alongside the number.
+	 * Keyed by both kind and index because `targetIndex` indexes deformers for WARP/ROTATION,
+	 * drawables for ART_MESH, and parts for PART.
 	 */
 	val blendRecordsByTarget: Map<Pair<BlendShapeTarget, Int>, List<MocBlendShape>> =
 		mocDocument.blendShapes.groupBy { record -> record.target to record.targetIndex }
 
-	// Keyed by the DE-DUPLICATED id, never by the raw file id: on a document carrying the same parameter
-	// id twice, a raw-keyed map keeps only the last, so the first parameter's blend records would read
-	// the second's default.  Keying by parameterIds makes this lookup and the index-addressed one below
-	// two views of the same table rather than two answers.
+	// Keyed by deduplicated id so duplicate raw parameter ids keep distinct default values.
 	private val defaultValueById: Map<ParameterId, Float> =
 		parameterIds.withIndex().associate { (parameterIndex, parameterId) ->
 			parameterId to mocDocument.parameters[parameterIndex].defaultValue
@@ -149,13 +124,9 @@ internal class Moc3ImportContext(
 	fun defaultValueOf(parameterId: ParameterId): Float = defaultValueById[parameterId] ?: 0f
 
 	/**
-	 * Offscreen records by their owner part's FILE INDEX.
+	 * Offscreen records keyed by owner part file index (MOC3 v6 §5.6 s155).
 	 *
-	 * MOC3 v6 §5.6 s155: each offscreen names its owner part by index, and both the part import and the
-	 * render-order import need to look one up from a part they already hold - so the relation is
-	 * inverted once here rather than scanned per part.  Keyed by the index the record itself stores,
-	 * not by the owner's id: two parts carrying the same id would otherwise both read whichever
-	 * offscreen came last, isolating a part the file never isolated.
+	 * Keyed by index because part ids are not guaranteed unique.
 	 */
 	val offscreenByPartIndex: Map<Int, Offscreen> =
 		mocDocument.offscreens
@@ -171,13 +142,12 @@ internal class Moc3ImportContext(
 	fun bindingOf(bindingIndex: Int): KeyformBinding? = mocDocument.keyformBinding(bindingIndex)
 
 	/**
-	 * The coordinate space a child object of [parentDeformerIndex] stores its positions in.  Any
-	 * unresolvable index (negative OR out of range) is root space - the same normalization the id
-	 * mapping applies via deformerIds.getOrNull, so a malformed parent index cannot leave an object
-	 * treated as root-parented but converted as rotation-local.
+	 * Returns the stored coordinate space for children of [parentDeformerIndex].
+	 *
+	 * Unresolvable indices normalize to [PointSpace.ModelRoot], matching [deformerIds].
 	 *
 	 * @param Int parentDeformerIndex The owning object's parent deformer index (-1 at the root).
-	 * @return PointSpace The stored space.
+	 * @return PointSpace The stored point space.
 	 */
 	fun pointSpaceOf(parentDeformerIndex: Int): PointSpace =
 		when (mocDocument.deformers.getOrNull(parentDeformerIndex)) {
@@ -187,14 +157,14 @@ internal class Moc3ImportContext(
 		}
 
 	/**
-	 * Converts interleaved x,y [points] from the moc's stored [space] to the runtime's convention
-	 * (CMO3 canvas pixels at the root; parent-local elsewhere).  Warp-lattice and rotation-local
-	 * values are stored in the runtime's own convention already (corpus-verified) and pass through
-	 * untouched; only root-space values map through CanvasInfo's affine.
+	 * Converts interleaved x,y [points] from [space] to runtime coordinates.
+	 *
+	 * Only [PointSpace.ModelRoot] maps through CanvasInfo; warp-lattice and rotation-local values
+	 * pass through unchanged.
 	 *
 	 * @param PointSpace space  The stored space (from [pointSpaceOf]).
 	 * @param FloatArray points Interleaved x,y positions as stored in the moc.
-	 * @return FloatArray The converted positions (always a fresh array).
+	 * @return FloatArray The converted positions as a fresh array.
 	 */
 	fun convertPoints(
 		space: PointSpace,
@@ -202,13 +172,13 @@ internal class Moc3ImportContext(
 	): FloatArray = convertPointsToRuntime(space, points, canvasMapping)
 
 	/**
-	 * Converts interleaved delta components from the moc's stored [space] to the runtime's
-	 * convention.  Unlike [convertPoints] the canvas ORIGIN does not apply - it cancels out of a
-	 * difference - so a root-space delta scales by ppu only; the other spaces pass through.
+	 * Converts interleaved x,y [deltas] from [space] to runtime coordinates.
+	 *
+	 * Root-space deltas scale by ppu without adding the canvas origin; other spaces pass through.
 	 *
 	 * @param PointSpace space  The stored space (from [pointSpaceOf]).
 	 * @param FloatArray deltas Interleaved x,y deltas as stored in the moc.
-	 * @return FloatArray The converted deltas (always a fresh array).
+	 * @return FloatArray The converted deltas as a fresh array.
 	 */
 	fun convertDeltas(
 		space: PointSpace,
@@ -217,27 +187,21 @@ internal class Moc3ImportContext(
 }
 
 /**
- * Converts a decoded moc3 [Rgb] to the runtime [ColorRgb].
- *
- * Lives beside the context rather than with any one producer because the deformer, drawable, and part
- * imports all read the same two color rows off their keyforms, and a second conversion is how one of
- * them would come to disagree about what an absent row means.
+ * Converts a decoded MOC3 [Rgb] row to a runtime [ColorRgb], or null when absent.
  *
  * @param Rgb? color The decoded color row (MOC3 color tables 108-113), or null when absent.
- * @return ColorRgb? The runtime color, or null so the caller can apply its own channel identity.
+ * @return ColorRgb? The runtime color, or null so the caller can supply its channel identity.
  */
 internal fun colorRgbOf(color: Rgb?): ColorRgb? = color?.let { ColorRgb(it.r, it.g, it.b) }
 
 /**
- * Maps one section's file ids onto distinct runtime ids, in file order.
+ * Maps a section's file ids onto distinct runtime ids in file order.
  *
- * The first record to carry a given id keeps it verbatim; a blank or repeated one falls back to a
- * synthesized id.  A file id always outranks a synthesized one, even when the synthesizer would have
- * wanted it first - every file id is claimed before the walk starts - so what the file says survives
- * and only what it leaves ambiguous is invented.
+ * The first occurrence of a non-empty id is kept; blanks and duplicates receive synthesized ids.
+ * Existing file ids are claimed up front so synthesized ids never collide with them.
  *
- * @param List<String> fileIds        The section's ids, in file order.
- * @param String       fallbackPrefix The stem a synthesized id is built from ("Deformer", "Part", …).
+ * @param List<String> fileIds        The section's ids in file order.
+ * @param String       fallbackPrefix The stem for synthesized ids ("Deformer", "Part", ...).
  * @return List<String> One distinct id per file index.
  */
 private fun distinctIdsOf(
@@ -284,12 +248,12 @@ private fun synthesizedId(
 }
 
 /**
- * The display labels of a cdi3 list, by id, leaving out every entry whose label is blank.  An object
- * with no label shows its id, and an importer asks this table first and falls back to the id, so a blank
- * label has to be absent from the table for the id to be reached.
+ * Builds an id-to-display-label map from cdi3 entries, omitting blank labels.
  *
- * @param List<Pair<String, String>>? entries Each entry's id and its label, or null when the file has no such list.
- * @return Map<String, String> The label per id, for the entries that have one.
+ * Blank labels are omitted so callers fall back to the object id.
+ *
+ * @param List<Pair<String, String>>? entries Each entry's id and label, or null when absent.
+ * @return Map<String, String> The non-blank labels by id.
  */
 internal fun displayLabelsOf(entries: List<Pair<String, String>>?): Map<String, String> =
 	entries.orEmpty().filter { (_, label) -> label.isNotBlank() }.toMap()

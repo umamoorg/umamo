@@ -80,10 +80,8 @@ internal fun runDump(arguments: List<String>): Int {
 }
 
 /**
- * The MOC3 semantic summary, mirroring dump_model.c's static line grammar (`P`/`T`/`D` records) so
- * the relive harness's diff scripts can consume it.  Runtime-evaluated columns (posed draw/render
- * order, evaluated opacities, vertex-position hashes) are deliberately absent - this dumps the
- * static rig, not a revived core.
+ * Prints the static MOC3 semantic summary using dump_model.c's `P`/`T`/`D` line grammar for
+ * relive harness diffs.  Runtime-evaluated columns are omitted.
  *
  * @param MocDocument document The decoded moc.
  */
@@ -175,8 +173,7 @@ private fun dumpCmo3Overview(model: Cmo3Model) {
 	val mainXml = archive.firstByTag(CaffArchive.TAG_MAIN_XML)
 
 	if (mainXml != null) {
-		// sharedElements/mainElements are JDOM-typed and JDOM stays :format-internal; the class-version
-		// table and import list are the useful prologue summary anyway.
+		// JDOM stays :format-internal, so print only the class-version table and imports.
 		val parsed = ModelDocument.parse(mainXml.content)
 		println("[xml]")
 		println("# versions ${parsed.versions.entries.joinToString(" ") { (className, versionNumber) -> "$className=$versionNumber" }}")
@@ -199,9 +196,7 @@ private fun dumpCmo3Xml(model: Cmo3Model) {
 }
 
 /**
- * The imported-puppet summary: entity counts, the parameter table, the parameter panel's group tree, and
- * the linked pairs - the exact import path the convert command lowers from, so a suspect conversion can be
- * inspected at this tier first.
+ * Prints the imported-puppet summary: entity counts, parameter table, group tree, and linked pairs.
  *
  * @param PuppetModel puppet The imported puppet.
  */
@@ -262,11 +257,8 @@ private fun printParameterTree(nodes: List<ParameterNode>, depth: Int) {
 private fun countParameterGroups(nodes: List<ParameterNode>): Int = nodes.sumOf { node -> if (node is ParameterNode.Group) 1 + countParameterGroups(node.children) else 0 }
 
 /**
- * The source-artwork summary: canvas, folder attributes, and one line per layer.
- *
- * This is the layer inventory a PSD/CLIP/KRA reader produces, read to judge whether a pack skipped
- * the layers it should have.  The alpha column is the packer's own view: the trimmed opaque bounds,
- * or `empty` for a layer with no opaque pixel (which never reaches a page).
+ * Prints the source-artwork summary: canvas size, groups, and one line per layer with its trimmed
+ * opaque bounds (or `empty` when fully transparent).
  *
  * @param LoadedInput.SourceArtInput loaded The loaded artwork document.
  */

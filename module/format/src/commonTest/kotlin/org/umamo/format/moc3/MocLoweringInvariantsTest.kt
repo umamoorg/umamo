@@ -20,13 +20,8 @@ import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 /**
- * Lowering invariants the golden corpus structurally cannot check.
- *
- * Every corpus model is dense in its keyform bindings and none carries a blend-shape-typed parameter
- * that owns no record, so the choices those shapes would expose are invisible to the byte-exact gate:
- * a lowering that traversed the binding map by entry rather than by index, or that wrote the wrong
- * empty-slot filler, reproduces the corpus byte-for-byte and would only break on a file we emitted.
- * These documents are hand-built to have exactly the shapes the corpus lacks, and run unconditionally.
+ * Lowering invariants not exercised by the golden corpus (sparse keyform bindings, blend-free
+ * blend-shape parameters, parameterless documents, and non-initial keyform draw-order extremes).
  *
  * @see <a href="https://docs.umamo.org/format/MOC3.md">MOC3.md §5.6</a>
  */
@@ -95,10 +90,7 @@ class MocLoweringInvariantsTest {
 	fun countInfoSizesTheBindingTableByWidthNotByEntryCount() {
 		val version = MocVersion.V50
 		val parameters = listOf(parameter("ParamA", ParameterType.NORMAL))
-		// A HOLE at index 1: three entries, but the table is four slots wide.  The runtime allocates its
-		// keyform-binding array from CountInfo[12] and then indexes it by an object's raw
-		// keyformBindingIndex, which reaches 3 here - so a count of 3 sizes the array one slot short of
-		// the index that will be used against it, and the read runs off the end inside the official core.
+		// Gap at index 1: three entries spanning four slots; CountInfo[12] must cover the max index.
 		val sparse =
 			mapOf(
 				0 to KeyformBinding(index = 0, axes = listOf(KeyformAxis(0, floatArrayOf(-1f, 0f, 1f)))),
@@ -126,9 +118,7 @@ class MocLoweringInvariantsTest {
 	@Test
 	fun blendFreeParameterRunsCarryTheTypeSpecificEmptyFiller() {
 		val version = MocVersion.V50
-		// A blend-shape-typed parameter that owns no record stores begin = -1; a normal one stores 0.
-		// Both fillers mean "no run", and no corpus model has the first shape on a blend-FREE document -
-		// every v4+ blend-free sample is all-normal - so nothing else can tell the two apart.
+		// Empty blend-shape parameter stores begin = -1; empty normal parameter stores 0.
 		val parameters =
 			listOf(
 				parameter("ParamNormal", ParameterType.NORMAL),
@@ -146,9 +136,7 @@ class MocLoweringInvariantsTest {
 	@Test
 	fun parameterlessDocumentEmitsNoPerParameterBlendColumns() {
 		val version = MocVersion.V50
-		// The columns are per-parameter.  Emitting them zero-length would look harmless, but
-		// `MocEncoder.bake` overrides a reference file's section with whatever the lowering produced -
-		// so an empty section here erases one that was going to be carried.
+		// Omit per-parameter columns when empty so MocEncoder.bake does not overwrite a reference file's section.
 		val document = documentWith(emptyMap(), emptyList())
 		val lowered = MocLowering.lower(document)
 
@@ -158,10 +146,7 @@ class MocLoweringInvariantsTest {
 
 	@Test
 	fun everyProducerRunsThroughTheStrictMerge() {
-		// `lower` throws when two producers claim one section index, so reaching it at all is the pass
-		// condition - but only if every producer actually ran.  A document that reaches none of them
-		// would return an empty map and "prove" disjointness vacuously, so this asserts a section OWNED
-		// BY EACH producer is present: whatever they wrote, they wrote it through the strict merge.
+		// Verify one section owned by each producer is present after the strict merge in `lower`.
 		val parameters = listOf(parameter("ParamA", ParameterType.NORMAL), parameter("ParamB", ParameterType.BLEND_SHAPE))
 		val bindings =
 			mapOf(
@@ -203,9 +188,7 @@ class MocLoweringInvariantsTest {
 				0 to KeyformBinding(index = 0, axes = emptyList()),
 				1 to KeyformBinding(index = 1, axes = listOf(KeyformAxis(0, floatArrayOf(-1f, 0f, 1f)))),
 			)
-		// In every corpus group some child's FIRST keyform already holds each extreme, so a fold over
-		// first keyforms alone reproduces the corpus byte for byte.  Here both extremes sit on later
-		// keyforms only: the part dips to 490 on its middle key, the mesh rises to 510 on its last.
+		// Draw-order extremes sit on non-initial keyforms (part dips to 490, mesh rises to 510).
 		val parts =
 			listOf(
 				Part("Root", -1, 0, floatArrayOf(500f)),
@@ -257,9 +240,7 @@ class MocLoweringInvariantsTest {
 	fun countInfoCountsEveryFloatWrittenIntoKeyPositions() {
 		val version = MocVersion.V50
 		val parameters = listOf(parameter("ParamA", ParameterType.NORMAL), parameter("ParamB", ParameterType.NORMAL))
-		// Two parameters, each with two distinct key-lists, so the main-grid dedup region AND the
-		// per-parameter union region are both non-empty.  Every v4+ blend-free corpus model has zero
-		// parameter bindings, so this shape is the one the corpus cannot produce.
+		// Two parameters with distinct key lists populate both main-grid and union regions.
 		val bindings =
 			mapOf(
 				0 to KeyformBinding(index = 0, axes = listOf(KeyformAxis(0, floatArrayOf(-1f, 0f, 1f)))),
@@ -278,9 +259,7 @@ class MocLoweringInvariantsTest {
 			countInfo[14],
 			"CountInfo[14] declares exactly the float count section 77 carries",
 		)
-		// 103/104 address the union region; the runtime sizes its parameter key store from CountInfo[14]
-		// and then reads those runs out of it, so a run ending past the declared count reads past the
-		// buffer the runtime just allocated.
+		// Sections 103/104 index into the key store sized by CountInfo[14].
 		val lastRunEnd = parameterKeyStart.last() + parameterKeyCount.last()
 		assertEquals(
 			countInfo[14],

@@ -21,25 +21,11 @@ import kotlin.test.assertIs
 import kotlin.test.assertTrue
 
 /**
- * Pins the orderings the MOC3 import derives from its own internal sequence.
+ * Verifies ordering invariants derived during MOC3 import: the flat drawable list matches the render
+ * tree's leaf order, org-tree children follow panel order, sibling parts follow part-table order,
+ * and on corpus twins sibling parts match the editor's parts tree.
  *
- * Panel order - the parts panel's top-to-bottom stacking - is not stored in a `.moc3` at all.  The import
- * RECONSTRUCTS it by walking the render tree and reversing the leaf sequence, and then two separate
- * results read that reconstruction: the flat drawable list and every org-tree child list.  So the import
- * has a real ordering contract, render tree BEFORE panel indices BEFORE the org tree, and breaking it
- * throws nothing: the panel indices simply come back empty and every drawable ranks `Int.MAX_VALUE`,
- * which yields a different, entirely plausible order.
- *
- * Nothing else notices.  `Moc3ExportRoundTripTest` compares by id precisely so that index churn cannot
- * red it; `Moc3ImportTest` asserts each drawable is placed in the org tree exactly once, not where.  This
- * is the gate that would fail if a decomposition ran those three passes in the wrong order.
- *
- * A part with no drawable under it has no panel index, so the import places it by the part table, which
- * lists a parent's sub-parts in their panel order.  Two gates hold that: sibling parts follow the part
- * table, and on the corpus twins (the same model as `.cmo3` and as the editor's bake) they follow the
- * editor's own parts tree.
- *
- * Skips gracefully without samples, so it covers nothing on CI - the corpus is gitignored.
+ * Skips when `moc3.samples` is absent.
  *
  * @see <a href="https://docs.umamo.org/format/MOC3.md">MOC3.md §5.6</a>
  */
@@ -70,8 +56,7 @@ class Moc3ImportOrderTest {
 		for (file in files) {
 			val source = Moc3.decode(MocCodec.read(file.readBytes()))
 
-			// A document with no render-order groups reconstructs no panel order at all - the import falls
-			// back to deriving a tree from the org tree, which is a different contract than this one.
+			// Documents without render-order groups derive their tree from the org tree instead.
 			if (source.renderOrderGroups.isEmpty()) {
 				continue
 			}
@@ -89,10 +74,7 @@ class Moc3ImportOrderTest {
 				)
 			}
 
-			// THE discriminating count.  When the render tree happens to place drawables in file order the
-			// invariant above also holds for an import that reconstructed nothing at all, because an empty
-			// panel-index map leaves the stable sort on file order.  Only a model whose leaf order differs
-			// from its file order can tell the two apart.
+			// Require at least one model whose leaf order differs from file order so a no-op reconstruction fails.
 			val fileOrder = source.artMeshes.map { artMesh -> DrawableId(artMesh.id) }
 
 			if (leafOrder != fileOrder) {
@@ -131,8 +113,7 @@ class Moc3ImportOrderTest {
 			val puppet = Moc3Import.fromMocDocument(source, displayInfo = null)
 			covered++
 
-			// The org tree sorts front-to-back and the flat list back-to-front, so one is the other
-			// reversed - both being views of the same reconstructed panel index.
+			// Org tree is front-to-back; flat drawable list is back-to-front.
 			val panelRank =
 				puppet.drawables
 					.asReversed()
@@ -222,9 +203,7 @@ class Moc3ImportOrderTest {
 					)
 				}
 
-				// THE discriminating count: an empty part with a ranked sibling part after it in the part table
-				// is exactly what a plain sort by panel rank would move to the end.  Counted in table order, not
-				// in the import's, which is the order under test.
+				// Require an empty part ahead of a ranked sibling in table order to exercise tie-breaking.
 				val ranks =
 					siblingParts
 						.sortedBy { child -> fileIndexByPart.getValue(child.id) }
@@ -264,8 +243,7 @@ class Moc3ImportOrderTest {
 			val mocDocument = Moc3.decode(MocCodec.read(moc3File.readBytes()))
 			val ours = Moc3Import.fromMocDocument(mocDocument, displayInfo = null)
 			val editors = Cmo3Import.fromModelSource(assertIs<CModelSource>(Cmo3.read(cmo3File).root))
-			// The same revision test Cmo3ToMoc3CrossFormatTest applies: a moc baked from another edit of the
-			// project disagrees about far more than order, so it is no oracle for this.
+			// Skip twin pairs baked from different revisions of the same project.
 			val editorMeshIds = editors.drawables.map { drawable -> drawable.id.raw }.toSet()
 			val missingMeshes = mocDocument.artMeshes.count { artMesh -> artMesh.id !in editorMeshIds }
 
@@ -291,8 +269,7 @@ class Moc3ImportOrderTest {
 					failures.add("$name: $containerName orders its sub-parts $ourIds, the editor $editorIds")
 				}
 
-				// THE discriminating count, as in orgTreeSiblingPartsFollowThePartTable: an empty part the
-				// editor lists ahead of a sibling part with drawables.
+				// Empty parts ahead of a ranked sibling part exercise tie-breaking.
 				val editorPartIsEmpty = editorParts.map { child -> !hasDrawableUnder(ours, (child as OrgChild.Part).id) }
 				anchoredEmptyParts +=
 					editorPartIsEmpty.indices.count { position ->
@@ -391,10 +368,8 @@ class Moc3ImportOrderTest {
 		listOf("root" to puppet.rootChildren) + puppet.parts.map { part -> "part ${part.id.raw}" to part.children }
 
 	/**
-	 * A part's panel rank: the minimum over every drawable in its subtree.
-	 *
-	 * Memoized into [partRanks], and guarded by [visiting] so a malformed parent cycle - which the import
-	 * normalizes but this walk would otherwise follow - terminates.
+	 * Returns a part's panel rank (minimum over all drawables in its subtree), memoized in
+	 * [partRanks] and guarded against cycles by [visiting].
 	 *
 	 * @param PuppetModel puppet    The imported rig.
 	 * @param PartId      partId    The part to rank.
@@ -459,8 +434,7 @@ class Moc3ImportOrderTest {
 	}
 
 	/**
-	 * Where two id sequences first differ, for a failure message that names the position rather than
-	 * dumping two lists of several hundred ids.
+	 * Describes the first position where two id sequences differ.
 	 *
 	 * @param List<DrawableId> actual   The sequence under test.
 	 * @param List<DrawableId> expected The sequence it should equal.

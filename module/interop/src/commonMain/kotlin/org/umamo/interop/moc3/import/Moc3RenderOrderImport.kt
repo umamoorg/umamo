@@ -8,11 +8,9 @@ import org.umamo.runtime.model.RenderNode
 
 /**
  * Builds the runtime render-order tree from the moc's explicit render-order groups (group 0 is the
- * root), or null when the document carries none (degenerate; the caller derives from the org tree).
+ * root), or null when none are present.
  *
- * Runs BEFORE the part import, and reads the same part attributes it does - a grouped part's draw
- * order, tracks, and composite appear on both its render group and its runtime `Part` - which is why
- * those live in `Moc3PartImport` as plain functions over the context rather than being computed here.
+ * Runs before [importParts] so panel indices can be reconstructed from the resulting tree.
  *
  * @param Moc3ImportContext context The import's derived state.
  * @return RenderGroup? The render root, or null when the moc has no render-order groups.
@@ -68,10 +66,7 @@ internal fun importRenderRoot(context: Moc3ImportContext): RenderGroup? {
 	}
 
 	val root = RenderGroup(null, DEFAULT_DRAW_ORDER, childrenOf(0))
-	// Safety net, mirroring deriveRenderRoot's: the renderer draws EXCLUSIVELY from this tree, so
-	// a drawable the stored groups never place (out-of-range child index, an unknown future child
-	// kind, or a truncated tree) would silently never render.  Append the missing leaves at the
-	// root, where they sort by their own draw order like any other root-level drawable.
+	// Append drawables omitted by malformed or truncated render-order groups so they still render.
 	val placedLeaves = ArrayList<DrawableId>()
 	collectRenderLeaves(root, placedLeaves)
 	val placedDrawableIds = placedLeaves.toHashSet()
@@ -88,9 +83,7 @@ internal fun importRenderRoot(context: Moc3ImportContext): RenderGroup? {
 /**
  * Reconstructs each drawable's panel index from [renderRoot].
  *
- * Panel order (top = front) is not stored in moc3.  Render order is back-to-front, so the REVERSED
- * leaf sequence is the panel order.  A null root - a document with no render-order groups - yields an
- * empty map, and every reader then falls back to file order.
+ * Render order is back-to-front, so reversing the leaf sequence gives front-to-back panel order.
  *
  * @param RenderGroup? renderRoot The render tree, or null when the moc carried none.
  * @return Map<DrawableId, Int> Panel index per placed drawable, front-most at 0.

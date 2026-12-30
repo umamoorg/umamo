@@ -16,18 +16,10 @@ import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 /**
- * Pins that a DOWNGRADING export writes a document its target version can actually hold.
+ * Verifies that downgrading exports omit every section and field unsupported by the target MOC3
+ * version (MOC3.md section table floors).
  *
- * The export strips the model before lowering it, and every other export gate exports at the model's
- * own version - or at V53, which is an upgrade.  On all of those `Moc3VersionDowngrade.strip` returns
- * the SAME `PuppetModel` instance it was handed, so a lowering that read the un-stripped model instead
- * of the stripped one would be a no-op and pass every one of them.  This is the only gate that makes
- * the strip observable without the C core.
- *
- * The floors asserted below are the section table's, not the editor's target-version dialog's - see
- * `Moc3VersionDowngrade`, which is deliberate about the two ladders differing.
- *
- * Skips gracefully without samples, so it covers nothing on CI - the corpus is gitignored.
+ * Skips when `moc3.samples` is absent.
  *
  * @see <a href="https://docs.umamo.org/format/MOC3.md">MOC3.md §version gating</a>
  */
@@ -76,9 +68,7 @@ class Moc3DowngradeContentTest {
 					failures.add("$label: carries ${exported.offscreens.size} offscreens below their v6 floor")
 				}
 
-				// Per-object multiply/screen color arrived at v4; below that the tables do not exist, so a
-				// keyform must carry null rather than an identity or the lowering synthesizes a section the
-				// version cannot address.
+				// Multiply/screen color tables arrived at v4; below v4 keyforms must store null.
 				if (targetVersion.byteValue < 4) {
 					val coloredObject =
 						exported.deformers.firstOrNull { deformer ->
@@ -111,14 +101,12 @@ class Moc3DowngradeContentTest {
 					}
 				}
 
-				// The document has to survive its own writer: a section whose declared count exceeds its
-				// slice, or a table the version cannot address, fails here rather than in the official core.
+				// Verify the downgraded document survives re-reading.
 				MocCodec.read(MocEncoder.bakeFresh(targetVersion, exported))
 			}
 		}
 
-		// The whole point is the path where strip returns a DIFFERENT model; a run that only ever
-		// re-targeted upward exercised nothing.
+		// Fail if no corpus model was above V30/V42 to exercise the downgrade path.
 		assertTrue(covered > 0, "no export in this run actually downgraded - no corpus model was above V30/V42")
 		println("[downgrade] $covered downgrading exports checked across ${files.size} models")
 		assertEquals(emptyList(), failures.take(25), "a downgraded export kept what its version cannot hold")

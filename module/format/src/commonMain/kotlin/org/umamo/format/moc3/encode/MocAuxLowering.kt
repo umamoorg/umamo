@@ -126,7 +126,7 @@ internal fun auxiliarySections(context: MocLoweringContext): Map<Int, ByteArray>
 			renderCounts.add(renderCount(groupIndex))
 			val childOrders = groups[groupIndex].children.flatMap(::childDrawOrders)
 			// MOC3 §5.6: empty groups store the max/min fold identities (-Int.MAX_VALUE /
-			// Int.MAX_VALUE) rather than a default draw order.
+			// Int.MAX_VALUE).
 			maxDraw.add(childOrders.maxOrNull() ?: -Int.MAX_VALUE)
 			minDraw.add(childOrders.minOrNull() ?: Int.MAX_VALUE)
 		}

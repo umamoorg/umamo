@@ -295,9 +295,7 @@ private class MaxRectsPage(private val pageSize: Int) {
 	/**
 	 * Drops every free rectangle wholly contained in another, keeping the list maximal.
 	 *
-	 * The pairwise sweep is the canonical MaxRects prune.  Duplicates contain each other, and the
-	 * first check below fires for that case, so the EARLIER index is the one dropped; the survivors
-	 * keep their relative order either way, and page layout is only deterministic if this is.
+	 * Duplicates drop the earlier index to keep layout deterministic.
 	 *
 	 * @param MutableList candidates The free list after splitting, possibly with contained entries.
 	 * @return MutableList The maximal free list.

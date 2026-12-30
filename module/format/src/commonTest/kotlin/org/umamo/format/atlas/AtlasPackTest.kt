@@ -103,8 +103,7 @@ class AtlasPackTest {
 
 	@Test
 	fun aFixedRotatedTileKeepsTheFreeTilesClearOfItsBox() {
-		// A 30 degree turn at 0.75 scale about the tile origin, moved to (20, 6): the box the packer must
-		// keep clear is the box of the turned corners, not the upright rect.
+		// 30-degree turn at 0.75 scale moved to (20, 6); keep clear of the rotated corner bounds.
 		val radians = 30.0 * PI / 180.0
 		val cosine = (kotlin.math.cos(radians) * 0.75).toFloat()
 		val sine = (kotlin.math.sin(radians) * 0.75).toFloat()
@@ -145,8 +144,7 @@ class AtlasPackTest {
 		val withKept = packAtlas(listOf(free, kept), AtlasPackOptions(maxPageSize = 256))
 
 		assertEquals(8, alone.pages.single().width, "a lone 4x4 with its gutter crops to an 8 page")
-		// The kept tile's gutter footprint reaches 46; the page rounds up to 64 and the free tile packs
-		// on that page rather than opening another.
+		// The kept tile's gutter footprint reaches 46; the page rounds up to 64 so both tiles share it.
 		assertEquals(1, withKept.pages.size)
 		assertEquals(64, withKept.pages.single().width)
 		assertEquals(64, withKept.pages.single().height)
@@ -295,9 +293,7 @@ class AtlasPackTest {
 
 	@Test
 	fun aReserveSpacesNeighborsWhileThePlacementStaysOnTheTrim() {
-		// Two 4x4 opaque tiles; the first reserves a mesh reach of 20px on every side.  Without the
-		// reserve they pack shoulder to shoulder (gutter apart); with it, nothing may sit inside the
-		// first tile's reserved rect - which extends 20px past its trim in page space.
+		// Two 4x4 opaque tiles; the first reserves 20 px on every side, keeping the second outside that rect.
 		val reach = 20
 		val items =
 			listOf(
@@ -317,7 +313,7 @@ class AtlasPackTest {
 		assertTilesRoundTripByteExact(items, result)
 		val reaching = result.placements.first { placement -> placement.key == "reaching" }
 		val plain = result.placements.first { placement -> placement.key == "plain" }
-		// The placement anchors the TRIM, so the reserved margin lies around it on the page.
+		// Placement anchors the trim, so the reserved margin extends around it on the page.
 		val reservedLeft = reaching.pageX - reach
 		val reservedTop = reaching.pageY - reach
 		val reservedRight = reaching.pageX + reaching.trimWidth + reach
@@ -349,9 +345,8 @@ class AtlasPackTest {
 
 	@Test
 	fun aReserveTurnsWithItsTile() {
-		// A 19x8 tile packs first and leaves a 19x11 strip; the 8x12 tile with a 2 px reserve to its RIGHT
-		// (a 10x12 reservation) fits that strip only turned.  The turn sends the reservation's right-hand
-		// band ABOVE the placed trim, so the trim lands two rows below the strip's top, not on it.
+		// The 19x8 tile leaves a 19x11 strip; the 8x12 tile with a 2 px right reserve (10x12) only fits turned.
+		// Rotating moves the reserve band above the trim, placing the trim two rows below the strip top.
 		val wide = opaquePackItem("wide", 19, 8)
 		val reaching = AtlasPackItem("reaching", 8, 12, opaquePackItem("reaching", 8, 12).rgba, AtlasPackReserve(0, 0, 10, 12))
 		val items = listOf(wide, reaching)
@@ -402,8 +397,7 @@ class AtlasPackTest {
 				val clampedRow = rowOffset.coerceIn(0, placement.trimHeight - 1)
 				val edge = itemPixel(item, placement.trimLeft + clampedColumn, placement.trimTop + clampedRow)
 				val inside = columnOffset == clampedColumn && rowOffset == clampedRow
-				// The tile's own pixels verbatim; the band carries the nearest edge's color with no alpha, so the
-				// page past the art stays as transparent as the layer is there.
+				// Extrusion repeats the nearest edge color with zero alpha.
 				assertEquals(
 					if (inside) edge else edge and 0xFF.inv(),
 					pagePixel(page, placement.pageX + columnOffset, placement.pageY + rowOffset),
@@ -614,10 +608,7 @@ class AtlasPackTest {
 	}
 
 	/**
-	 * A fixed tile flush against the page edge keeps its place: only its ART decides whether it fits,
-	 * and a reserve or gutter spilling past the edge is clamped rather than refused.  A free pack puts
-	 * tiles exactly there, and a mesh reach re-measured from page coordinates can round a pixel wider
-	 * than the reach it was packed with - refusing that would pack a document's own art out.
+	 * A fixed tile fits if its art fits on the page; an overflowing reserve or gutter is clamped.
 	 */
 	@Test
 	fun aFixedTileWhoseGutterSpillsPastTheEdgeIsKept() {

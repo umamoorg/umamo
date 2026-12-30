@@ -22,11 +22,9 @@ internal class DecodedDeformers(
 /**
  * Decodes the deformer block into typed [WarpDeformer]s and [RotationDeformer]s.
  *
- * Both kinds share one deformer index space and one common head (MOC3 §5.6 sections 11-15), but
- * each kind's own tables are densely packed over only its own members.  So the walk advances the
- * shared index while carrying a separate local cursor per kind, and every per-type read is by that
- * local index, never the deformer index.  Those local indices are also how blend-shape records
- * name their target, which is what [DecodedDeformers] carries the maps for.
+ * Both kinds share one deformer index space and common head (MOC3 §5.6 sections 11-15), while
+ * each kind's own tables are densely packed over its members.  Per-type reads and blend-shape
+ * records use these local indices.
  */
 internal class DeformerDecoder(
 	sections: MocSections,
@@ -40,10 +38,7 @@ internal class DeformerDecoder(
 	// The block's common head (MOC3 §5.6 S11-S15).
 	private val deformerId = sections.idArray(Section.DEFORMER_ID)
 
-	// Section 12 is the same binding that the warp/rotation sections 19/25 have.
-	// Warp and Rotation have their own keyform binding which duplicates the deformer binding.
-	// We don't necessarily need it, but we read and write it since there is a chance it might cause a MOC3
-	// validation error in the runtime.
+	// Duplicates sections 19/25; preserved because the runtime may validate that they match.
 	private val deformerKeyformBinding = sections.intArray(Section.DEFORMER_KEYFORM_BINDING)
 	private val deformerIsVisible = sections.intArray(Section.DEFORMER_IS_VISIBLE)
 	private val deformerIsEnabled = sections.intArray(Section.DEFORMER_IS_ENABLED)

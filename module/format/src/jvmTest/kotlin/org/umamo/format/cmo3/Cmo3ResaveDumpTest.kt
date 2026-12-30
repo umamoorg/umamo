@@ -5,10 +5,8 @@ import java.io.File
 import kotlin.test.Test
 
 /**
- * Debugging aid: re-saves the -Dcmo3.resave files through Cmo3.read -> Cmo3.write and dumps the
- * results to build/resave-<name>.cmo3 for byte-level comparison against the originals and for
- * manual official-editor acceptance runs.  The property is explicit-only (no corpus default) so a
- * plain test run does not dump the whole corpus into build/.
+ * Debugging aid: re-saves -Dcmo3.resave files through Cmo3.read and Cmo3.write into build/ for
+ * byte comparison and manual checks in Cubism Editor.  Explicit-only so plain test runs skip it.
  */
 class Cmo3ResaveDumpTest {
 	@Test

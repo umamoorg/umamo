@@ -14,20 +14,11 @@ import kotlin.test.Test
 import kotlin.test.assertTrue
 
 /**
- * Posed differential validation of blend-shape CHANNEL deltas, opacity and multiply/screen color.
+ * Posed differential test for blend-shape opacity and multiply/screen color deltas against the
+ * official Cubism Core oracle.
  *
- * A blend-shape record carries a delta row per key for every channel its object owns, not only for
- * geometry.  [BlendShapeOracleTest] compares vertex-position hashes and so cannot see these at all;
- * this gate poses the driving parameter at the key that actually carries a non-zero channel delta and
- * compares the runtime's exposed per-drawable opacity and colors.
- *
- * Poses are DERIVED like the deformer-channel gate's: the test reads the format layer for records
- * whose keyforms carry a non-zero channel delta and sweeps only those parameters, so a re-authored rig
- * keeps being covered and a rig with no channel deltas costs nothing.  A record's color delta rows are
- * ADDITIVE, so their identity is zero rather than Cubism's (1,1,1) multiply / (0,0,0) screen - a row of
- * all zeros contributes nothing and is not worth a pose.
- *
- * Gated on `relive.dumpModel` + `relive.coreLib` + `moc3.samples`; skips when any is absent.
+ * Derives poses directly from format records carrying non-zero channel deltas (color deltas are
+ * additive, so zero is identity).  Gated on `relive.dumpModel`, `relive.coreLib`, and `moc3.samples`.
  */
 class BlendShapeChannelOracleTest {
 	/** Caps the poses per model so a densely-keyed rig cannot turn this into a multi-minute run. */
@@ -122,8 +113,7 @@ class BlendShapeChannelOracleTest {
 			}
 
 			posedModels++
-			// The canvas-space rebase is the app's real ingest path and the channels compared here are
-			// rebase-invariant, so running the rebased model keeps the gate on the rendered path.
+			// Match the app's ingest path; the compared channels are rebase-invariant.
 			val puppet = org.umamo.render.restMeshesToCanvasSpace(Moc3Import.fromMocDocument(mocDocument, null))
 			println("[oracle] ${mocFile.name}: ${poses.size} blend-shape channel-delta poses")
 
@@ -155,8 +145,7 @@ class BlendShapeChannelOracleTest {
 			}
 		}
 
-		// A run that posed nothing would pass while proving nothing, which is the failure mode every
-		// corpus gate here is prone to.  modelC carries non-zero color delta rows, so the corpus reaches this.
+		// Require at least one posed model so the gate cannot pass vacuously (modelC carries non-zero deltas).
 		assertTrue(posedModels > 0, "no corpus model carried a blend-shape channel delta to pose")
 		println(
 			"[oracle] blend-shape channels: $comparedDrawableStates drawable states across $posedModels models, " +

@@ -15,35 +15,20 @@ import org.umamo.ui.resources.*
 import org.umamo.ui.theme.LocalUmamoIcons
 
 /*
- * The document import / export commands.
+ * Document file, import, and export command tables.
  *
- * These are the one group the app registers rather than the shell, because their work needs the document
- * loader and the CMO3 codec, which sit above the shell (and, for the codec, off commonMain entirely).  The
- * file picker alone is no reason: the workspace layout's file commands and the log export need one too,
- * and the shell registers those, since nothing about them is a document.  Only the TABLE lives here: each
- * builder takes the action as a plain lambda, so the ids, titles, and availability tiers sit with every
- * other command table while the app keeps the document logic.  Registering them here instead would drag
- * the whole document layer into the shell's package and invert the dependency.  The artwork table
- * ([fileArtworkCommands]) is the exception: the shell registers it (with the app's closures injected)
- * because its operation strip needs the hovered area at dispatch.
+ * The app registers the document tables because their handlers depend on the document loader and CMO3
+ * codec above the shell; the shell registers [fileArtworkCommands] and [fileImageExportCommands]
+ * because they need hovered-area routing at dispatch time.
  *
- * Open / Save mean the native UMA document and nothing else; CMO3 and MOC3 are interop boundaries, so they
- * come and go through Import / Export.
- *
- * Together the tables here are the File menu.  Each command names the block of it, or of its Import or Export
- * submenu, that it is a row of, under the short label the menu's heading leaves room for ("New" under File, "CMO3…"
- * under Import); the palette, which has no heading over it, keeps the full title.
+ * Open / Save handle native UMA documents only; CMO3 and MOC3 use Import / Export.
  */
 
 /**
- * The commands that make, open, save, or replace the whole document - New, Open, Save, Save As, one import
- * per interop format, and a file opened by its path - and the one that ends the session altogether, Exit.
- * What they share is the unsaved-changes gate: each would discard the editing session.
+ * Commands that create, open, save, replace, or exit the document.
  *
- * Split from [fileExportCommands] because the two register on different triggers: these handlers read
- * the document live through the app's holders, while export closes over the open document.  The artwork
- * import is NOT here - it adds to the open document rather than replacing it, so it registers with the
- * other artwork operations ([fileArtworkCommands]).
+ * Split from [fileExportCommands] because these read the live document through app holders, while
+ * export closes over the open document.
  *
  * @param Function onNew        Starts a new, empty document (dirty-confirm first).
  * @param Function onOpen       Opens a `.uma` (picker, dirty-confirm, load).
@@ -83,9 +68,7 @@ internal fun fileCommands(
 			group = CommandSection.FileDocument,
 			groupLabel = Res.string.menu_file_open,
 		) { onOpen() },
-		// No title, like the other argument-only commands: the palette has nothing to offer without a path.  In
-		// the File menu it is Open Recent, a row per recent file, each handing over its own path.  Anything that
-		// opens a file it was handed belongs on this id, since the way in is what carries the unsaved-changes gate.
+		// Untitled because it requires a path; backs Open Recent in the File menu and carries the dirty gate.
 		Command(
 			"file.openPath",
 			title = null,
@@ -116,8 +99,7 @@ internal fun fileCommands(
 			group = CommandSection.ImportPuppet,
 			groupLabel = Res.string.menu_import_cmo3,
 		) { onImportCmo3() },
-		// MOC3 comes in through its own row rather than one merged "import" filter, keeping the
-		// source-project / baked-runtime distinction visible in the UI.
+		// Separate row from CMO3 import to keep source-project and baked-runtime imports distinct.
 		Command(
 			"file.importMoc3",
 			title = Res.string.cmd_import_moc3,
@@ -241,14 +223,8 @@ class ArtworkOperations(
 )
 
 /**
- * The artwork commands over the OPEN document, each an undoable edit; the file-reading ones land on the
- * operation settings strip.
- *
- * Unlike the other file commands these are registered by the SHELL, not the app, with the app's
- * file-reading closures injected as a collaborator: the strip's area is a question only the shell's
- * routing can answer, since the Sources header is the usual origin and a panel hosts no strip.  The
- * collaborator is read at dispatch, so the table survives a document swap without re-registration, and a
- * null one (no puppet document) hides the commands.
+ * Artwork commands on the open document, registered by the shell so operation-strip placement can use
+ * hovered-area routing at dispatch time.
  *
  * @param CommandRouting routing The hovered-area resolver, read at dispatch.
  * @param Function       artwork Supplies the current orchestrations, or null when no document can take artwork.
@@ -257,12 +233,7 @@ class ArtworkOperations(
 internal fun fileArtworkCommands(routing: CommandRouting, artwork: () -> ArtworkOperations?): List<Command> =
 	commandTable(
 		CommandTable.File,
-		// The one way artwork enters a document, from the File menu's Import row, the Sources space, and a
-		// drop on the window alike: a file's layers are ADDED to the open document as one undoable edit, the
-		// way importing an object into a Blender scene adds to it rather than replacing the scene.  With no
-		// payload it asks for a file; with one it takes the files it was handed, which is how a drop arrives on
-		// the same id - and so under the same availability gate and the same operation strip.  It applies only
-		// to a document that can take artwork, which a puppet made from a MOC3 cannot.
+		// Adds layers to the open document as one undo step; accepts an optional ImportArtworkRequest for drops.
 		Command(
 			"file.importArtwork",
 			title = Res.string.cmd_import_artwork,
@@ -279,9 +250,7 @@ internal fun fileArtworkCommands(routing: CommandRouting, artwork: () -> Artwork
 			availability = CommandAvailability { artwork()?.canReload?.invoke() == true },
 			icon = LocalUmamoIcons.refresh,
 		) { argument -> artwork()?.reloadArtwork?.invoke(routing.operationStripArea(), argument as? ReloadScope) },
-		// Run only with a request: it pairs particular tiles with a particular layer, which a tile chip, a review row,
-		// or a drop names and a chord cannot.  needsArgument keeps it off the keybindings page and the palette, where
-		// it could only ever do nothing.
+		// Requires a RelinkRequest payload; needsArgument hides it from keybindings and the palette.
 		Command(
 			"sources.relink",
 			title = Res.string.cmd_sources_rebind,
@@ -299,9 +268,7 @@ internal fun fileArtworkCommands(routing: CommandRouting, artwork: () -> Artwork
 			availability = CommandAvailability { artwork() != null },
 			icon = LocalUmamoIcons.wand,
 		) { artwork()?.matchArtwork?.invoke(routing.operationStripArea()) },
-		// Run only with the file record a Sources row's menu names.  The space keeps no selected or hovered row for a
-		// chord to act on, so needsArgument keeps it off the keybindings page and the palette, where it could only ever
-		// do nothing.
+		// Requires a ReplaceRequest payload from a Sources row; needsArgument hides it from keybindings and the palette.
 		Command(
 			"sources.replaceArtwork",
 			title = Res.string.cmd_sources_replace_artwork,
@@ -312,8 +279,7 @@ internal fun fileArtworkCommands(routing: CommandRouting, artwork: () -> Artwork
 			val request = argument as? ReplaceRequest ?: return@Command
 			artwork()?.replaceArtwork?.invoke(request, routing.operationStripArea())
 		},
-		// Run only with the tile a Sources row names, for the same reason as Replace Artwork: no selected or hovered
-		// row gives a chord a tile to act on.
+		// Requires a DeleteArtRequest payload from a Sources row.
 		Command(
 			"sources.deleteArt",
 			title = Res.string.cmd_sources_delete_art,
@@ -324,8 +290,7 @@ internal fun fileArtworkCommands(routing: CommandRouting, artwork: () -> Artwork
 			val request = argument as? DeleteArtRequest ?: return@Command
 			artwork()?.deleteArt?.invoke(request)
 		},
-		// No title, like the other argument-only commands: a row supplies the layer, and the palette has
-		// nothing to offer without one.
+		// Untitled argument-only command dispatched from Sources rows.
 		Command(
 			"sources.ignoreLayer",
 			title = null,
@@ -337,12 +302,9 @@ internal fun fileArtworkCommands(routing: CommandRouting, artwork: () -> Artwork
 	)
 
 /**
- * Export Image: a capture of the posed puppet, straight from the viewport renderer, saved as a PNG.
+ * Export Image command: captures the posed puppet from the viewport renderer as a PNG.
  *
- * Registered by the SHELL for the same reason the artwork commands are: the capture can frame exactly what a
- * 2D viewport shows, and which viewport the rigger means is a question only the shell's routing answers.  The
- * collaborator is read at dispatch, and a null one - no puppet document, or no puppet renderer on this
- * platform - hides the command.
+ * Registered by the shell so framing can read the target 2D viewport via [routing].
  *
  * @param CommandRouting routing     The hovered-area resolver, read at dispatch.
  * @param Function       exportImage Supplies the export, handed the 2D viewport area to frame (or null), or
@@ -362,18 +324,13 @@ internal fun fileImageExportCommands(routing: CommandRouting, exportImage: () ->
 	)
 
 /**
- * The export commands, one per target format, available only while a puppet document is open.
- *
- * Neither carries a default chord.  With two formats there is no honest meaning for one "export"
- * accelerator, and the pair is one keystroke away in the palette and one row apart in the File menu -
- * a shortcut that silently favors whichever format was implemented first is worse than none.
+ * Format export commands, available while a puppet document is open.  Neither carries a default chord.
  *
  * @param Function canExport    Whether the open document can be exported, queried live.
  * @param Function onExportCmo3 Runs the CMO3 export (picker, reconcile, write, report).
  * @param Function onExportMoc3 Runs the MOC3 export (picker, lower, write the family, report).
  * @return List<Command> The commands to register.
- * @note Registered in its own effect keyed on the document AND the session, so the handler always closes
- *   over the pair the export reconciles from - a mismatched pair would write one model's rig onto
+ * @note Keyed on both the document and the session so an export cannot pair one model's rig with
  *   another's atlas pages.
  */
 internal fun fileExportCommands(

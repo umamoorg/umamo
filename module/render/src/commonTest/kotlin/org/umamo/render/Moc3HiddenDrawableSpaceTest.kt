@@ -21,18 +21,8 @@ import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 
 /**
- * The canvas-space conversion's two halves agree about WHICH POSE a hidden drawable is mapped at.
- *
- * A drawable whose keyform axis does not bracket its parameter's default - the toggle-part authoring
- * pattern - is absent from the raw default pose, so [restMeshesToCanvasSpace] maps it forward through a
- * second pose with that parameter clamped into its axis's key range.  The inverse ([canvasToParentSpaceFor])
- * has to use the same clamped pose, or it undoes a transform that was never applied.
- *
- * With the two halves disagreeing, this drawable's chain does not resolve at the raw default at all and
- * the seam returns null - so a rebinding would keep the drawable's old base, in the wrong space, and its
- * art would visibly move.  The rotation parent is what makes the poses distinguishable: it is keyed so
- * its scale differs across the toggle's range, so agreeing on the pose is load-bearing rather than
- * incidental.
+ * Verifies that [restMeshesToCanvasSpace] and [canvasToParentSpaceFor] agree on the clamped pose
+ * used for a drawable hidden at the raw default pose.
  */
 class Moc3HiddenDrawableSpaceTest {
 	private val toggle = ParameterId("Toggle")
@@ -103,7 +93,7 @@ class Moc3HiddenDrawableSpaceTest {
 	@Test
 	fun aHiddenDrawableSurvivesTheCanvasSpaceRoundTrip() {
 		val model = hiddenAtDefaultModel()
-		// Forward: the import's pass, which rescues this drawable through the clamped pose.
+		// Forward pass maps through the clamped pose.
 		val canvasSpace = restMeshesToCanvasSpace(model)
 		val canvasMesh = assertNotNull(canvasSpace.drawables.single().mesh)
 		assertTrue(
@@ -111,7 +101,7 @@ class Moc3HiddenDrawableSpaceTest {
 			"the forward pass must actually have moved the mesh, or this proves nothing",
 		)
 
-		// Back: the export's seam.  It has to pick the same pose the forward pass used.
+		// Inverse pass must select the same clamped pose.
 		val recovered = assertNotNull(canvasToParentSpaceFor(canvasSpace)(drawableId, canvasMesh.positions))
 
 		for (index in parentLocal.indices) {

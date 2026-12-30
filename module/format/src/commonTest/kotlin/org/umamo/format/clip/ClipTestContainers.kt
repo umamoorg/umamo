@@ -1,9 +1,7 @@
 package org.umamo.format.clip
 
 /*
- * Synthetic CSFCHUNK container assembly for tests.  Lives in commonTest so the jvmTest synthetic
- * ClipReader test (which additionally needs a real SQLite driver) can reuse the same builder via the
- * test source-set hierarchy.
+ * Synthetic CSFCHUNK container builder shared with jvmTest ClipReader tests.
  */
 
 /**

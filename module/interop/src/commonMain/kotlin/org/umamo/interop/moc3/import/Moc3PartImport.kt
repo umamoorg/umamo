@@ -21,10 +21,10 @@ import org.umamo.runtime.model.PartGroupMode
 import org.umamo.format.moc3.model.Part as MocPart
 
 /**
- * The runtime parts and the org tree's top level, which are one result because they are one traversal.
+ * Imported runtime parts and the org tree's top-level children.
  *
- * @property List<Part>     records      The runtime parts, in FILE order (the addressing every moc index uses).
- * @property List<OrgChild> rootChildren The org tree's top level, in panel order.
+ * @property List<Part>     records      The runtime parts in file order.
+ * @property List<OrgChild> rootChildren The org tree's top level in panel order.
  */
 internal class Moc3ImportedParts(
 	val records: List<Part>,
@@ -34,16 +34,12 @@ internal class Moc3ImportedParts(
 /**
  * Imports the parts list and the org tree's root children.
  *
- * Runs AFTER [importRenderRoot] and the panel-index reconstruction it feeds, because MOC3 stores parent
- * indices but no interleaved panel order, so each parent's children are sorted by the panel index
- * recovered from the render tree, with the parts that have none placed by the part table (see
- * childrenOf).  Handed an empty [panelIndexByDrawable] this still succeeds and simply produces a
- * different, plausible ordering - which is why `Moc3ImportOrderTest` pins the sequence rather than
- * leaving it to be noticed.
+ * Runs after [importRenderRoot] because MOC3 does not store interleaved panel order; children are
+ * sorted using the panel indices reconstructed from the render tree.
  *
- * @param Moc3ImportContext context              The import's derived state.
- * @param Map               panelIndexByDrawable Reconstructed panel index per drawable.
- * @return Moc3ImportedParts The parts (file order) and the root children (panel order).
+ * @param Moc3ImportContext    context              The import's derived state.
+ * @param Map<DrawableId, Int> panelIndexByDrawable Reconstructed panel index per drawable.
+ * @return Moc3ImportedParts The parts (file order) and root children (panel order).
  */
 internal fun importParts(
 	context: Moc3ImportContext,
@@ -55,13 +51,8 @@ internal fun importParts(
 	val partCount = mocDocument.parts.size
 	val drawOrderGroupPartIndices = drawOrderGroupPartIndices(context)
 
-	// Normalize part parents in two steps: an out-of-range index goes to the root, and any part
-	// whose ancestor chain never reaches the root (a malformed parent CYCLE - every member
-	// in-range, so the range check alone misses it) is re-parented to the root too.  Without this
-	// the whole cycle cluster is unreachable from childrenOf(-1), and since both the outliner and
-	// the renderer's visibility gate walk the org tree from the root, its parts AND drawables
-	// silently vanish.  Re-parenting every cycle member breaks all cycle edges, so the resulting
-	// forest is acyclic and complete.
+	// Re-parent out-of-range parents and members of any parent cycle to the root so every part and
+	// drawable stays reachable from childrenOf(-1).
 	val rangedParentIndices =
 		IntArray(partCount) { partIndex ->
 			val parentIndex = mocDocument.parts[partIndex].parentPartIndex
@@ -105,9 +96,7 @@ internal fun importParts(
 		childDrawableIndices.getOrPut(parentIndex, ::mutableListOf).add(drawableIndex)
 	}
 
-	// A part's panel index is the minimum over its descendants' reconstructed indices, memoized over
-	// the parent-index tree.  The cache is seeded before recursing so a malformed parent cycle
-	// terminates instead of overflowing the stack.
+	// Memoized minimum descendant panel index; seeded before recursing to guard against cycles.
 	val partPanelIndexCache = HashMap<Int, Int>()
 
 	/**
@@ -155,8 +144,7 @@ internal fun importParts(
 	fun childrenOf(parentIndex: Int): List<OrgChild> {
 		data class ChildEntry(val child: OrgChild, val panelIndex: Int, val partIndex: Int?)
 
-		// MOC3 §5.6 s9: a parent's sub-parts, in part-table order, which is their panel order, so a
-		// sub-part with no panel index of its own still keeps its place among its sibling parts.
+		// MOC3 §5.6 s9: sub-part table order serves as fallback order for unranked sub-parts.
 		val siblingPartIndices = childPartIndices[parentIndex].orEmpty()
 		val rankedEntries = ArrayList<ChildEntry>()
 		val unrankedDrawables = ArrayList<OrgChild>()
@@ -180,9 +168,7 @@ internal fun importParts(
 			}
 		}
 
-		// Each run of consecutive unranked sibling parts anchors to the ranked sibling part after it,
-		// or else to the one before it.  The neighbors of a run are ranked by construction.  Where an
-		// unranked part falls among its drawable siblings is stored nowhere.
+		// Anchor each contiguous run of unranked sibling parts to its neighboring ranked sibling part.
 		val runBeforePart = HashMap<Int, List<OrgChild>>()
 		val runAfterPart = HashMap<Int, List<OrgChild>>()
 		val unanchoredParts = ArrayList<OrgChild>()
@@ -228,8 +214,7 @@ internal fun importParts(
 
 	val parts =
 		mocDocument.parts.mapIndexed { partIndex, source ->
-			// MOC3 (runtime format) only records composite data for offscreen parts, so this is null for
-			// the rest; the composite is stored latently and applied only while the part is Isolated.
+			// MOC3 records composite data only for offscreen (Isolated) parts.
 			val offscreenComposite = partCompositeOf(context, source, partIndex)
 			val partChannels = partChannelsOf(context, source, partIndex)
 			Part(
@@ -237,13 +222,11 @@ internal fun importParts(
 				// cdi3: DisplayPart.name is the display label; fall back to the id.
 				name = context.partNameById[source.id] ?: source.id,
 				children = childrenOf(partIndex),
-				// MOC3 §5.6 s7/s8 carry the part's visibility (both flags, split unpinned).  Sketch and
-				// lock ARE editor-only state the bake drops, so those still default to shown/unlocked.
+				// MOC3 §5.6 s7/s8 carry visibility; sketch and lock are editor-only and default to shown/unlocked.
 				isVisible = source.isVisible,
 				isSketch = false,
 				isSelectable = true,
-				// An owned offscreen wins over render-order-group membership (an isolated part is
-				// always grouped; the bake records both).
+				// An owned offscreen takes precedence over draw-order-group membership.
 				groupMode =
 					when {
 						offscreenComposite != null -> PartGroupMode.Isolated
@@ -285,12 +268,9 @@ internal fun partStaticDrawOrder(
 }
 
 /**
- * The compositing settings of a moc part, or null when the part owns no offscreen (i.e. its
- * group mode is not Isolated).
+ * Returns the compositing settings of a moc part, or null when it owns no offscreen.
  *
- * Takes the part's file index rather than looking the offscreen up by the part's id, for the same
- * reason [partBlendShapesOfBound] does: a moc addresses its offscreens by index and nothing guarantees
- * the id strings are unique, so two same-named parts would both read whichever record came last.
+ * Looks up the offscreen by [partIndex] because part ids are not guaranteed unique.
  *
  * @param Moc3ImportContext context   The import's derived state.
  * @param MocPart           source    The moc part.
@@ -323,14 +303,15 @@ internal fun partCompositeOf(
 }
 
 /**
- * The parameter-driven per-channel tracks of a moc part, empty when the part is static.  Carries
- * the draw order always; for an isolated part the offscreen's keyformed opacity/color
- * channels merge in, riding the same grid cells (MOC3 §5.6: Σ owner grid == CountInfo 36).
+ * Returns the keyform tracks of a moc part, or [ChannelGrids.Empty] when static.
+ *
+ * Merges an isolated part's offscreen opacity and color channels on the same grid
+ * (MOC3 §5.6: sum of owner grid sizes == CountInfo 36).
  *
  * @param Moc3ImportContext context   The import's derived state.
  * @param MocPart           source    The moc part.
- * @param Int               partIndex The part's file index, which is how its offscreen names it.
- * @return ChannelGrids The part's per-channel tracks, empty when it is unbound.
+ * @param Int               partIndex The part's file index.
+ * @return ChannelGrids The part's per-channel tracks.
  */
 internal fun partChannelsOf(
 	context: Moc3ImportContext,
@@ -355,8 +336,7 @@ internal fun partChannelsOf(
 			}
 		} ?: return ChannelGrids.Empty
 
-	// Fan the one bundled grid out into per-channel tracks sharing its axes: a pure re-shape, so the
-	// blended values are bit-identical to what the bundled cell produced.
+	// Fan out the bundled grid into per-channel tracks sharing its axes.
 	return channelGridsOf(
 		FormChannel.DRAW_ORDER to bundled.asChannelTrack { form -> ChannelValue.Scalar(form.drawOrder) },
 		FormChannel.OPACITY to bundled.asChannelTrack { form -> ChannelValue.Scalar(form.opacity) },
@@ -366,18 +346,15 @@ internal fun partChannelsOf(
 }
 
 /**
- * [partBlendShapesOf] with this part's records looked up.
+ * Looks up and maps the blend-shape records for the part at [partIndex].
  *
- * Takes the part's file index rather than searching for it by id.  A MOC3 addresses blend records
- * by index and nothing guarantees the id strings are unique, so resolving the index from the id
- * would give two same-named parts the SAME records - the first part's, applied twice, with the
- * second part's own records never read.  The caller is iterating by index already.
+ * Uses [partIndex] rather than the part id because part ids are not guaranteed unique.
  *
  * @param Moc3ImportContext context      The import's derived state.
  * @param MocPart           source       The moc part.
  * @param Int               partIndex    The part's file index.
- * @param ChannelGrids      channelGrids The part's tracks, already built by the caller.
- * @return List<BlendShapeBinding<PartForm>> The runtime bindings, empty when the part has none.
+ * @param ChannelGrids      channelGrids The part's tracks.
+ * @return List<BlendShapeBinding<PartForm>> The runtime bindings, empty when none exist.
  */
 private fun partBlendShapesOfBound(
 	context: Moc3ImportContext,
@@ -402,9 +379,7 @@ private fun partBlendShapesOfBound(
  */
 private fun drawOrderGroupPartIndices(context: Moc3ImportContext): Set<Int> =
 	buildSet {
-		// The draw-order tree: moc3 stores it explicitly (MOC3 §5.6 render-order groups, group 0 = root),
-		// so it is taken as the baked authority rather than re-derived from the reconstructed org tree.
-		// Parts referenced as kind-1 children are the "Group by Draw Order" parts.
+		// MOC3 §5.6 render-order groups (group 0 = root): kind-1 children are "Group by Draw Order" parts.
 		for (group in context.mocDocument.renderOrderGroups) {
 			for (child in group.children) {
 				if (child.kind == 1) {

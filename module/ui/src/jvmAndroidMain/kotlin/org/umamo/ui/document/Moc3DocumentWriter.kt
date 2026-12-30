@@ -9,28 +9,23 @@ import org.umamo.interop.moc3.Moc3Sidecars
 import org.umamo.storage.UmamoLog
 
 /*
- * Writes an exported moc family to disk, and hands over the sidecars an import retained.
+ * Writes an exported MOC3 bundle to disk and returns retained import sidecars.
  *
- * The picker hands back ONE destination - a `.moc3` - but a baked model is a family, so everything
- * else lands beside it under the manifest-relative names the bundle assigned.  That mirrors the
- * import, which discovers the same family by reading siblings of the picked moc, and it inherits the
- * same platform limit: an Android SAF `content://` handle has no resolvable parent directory, so the
- * family cannot be written there yet (the MOC3 itself still is, through the picker's own handle).
+ * Companion files are written beside the picked `.moc3` using the bundle's manifest-relative names.
+ * Android SAF `content://` handles have no resolvable parent directory, so only the `.moc3` itself
+ * can be written there.
  */
 
 /**
- * The bundle files that already exist at [destination], under the names the bundle would write.
+ * Returns the relative bundle file names that already exist beside [destination], in bundle order.
  *
- * The safety check behind the pre-export overwrite warning: the native save dialog confirms
- * replacing the PICKED file only, while the family lands a manifest, a cdi3, atlas pages (in their
- * subfolder), and sidecars beside it that the dialog never mentioned.  Every bundle name is
- * checked - the moc included, since a picked NEW name can still collide with an existing family's
- * moc when only the extension's case differs.  On a platform whose handle has no resolvable parent
- * (Android SAF) nothing beside the moc will be written anyway, so there is nothing to warn about.
+ * Drives the pre-export overwrite warning because the native save dialog only confirms replacing
+ * the picked `.moc3`, not sibling files or case-colliding names.  Returns empty on handles with
+ * no resolvable parent directory (Android SAF).
  *
  * @param PlatformFile destination The picked `.moc3` handle.
- * @param Bundle       bundle      The family that would be written.
- * @return List The relative names that already exist, in the bundle's own order.
+ * @param Bundle       bundle      The family to be written.
+ * @return List Existing relative names, in bundle order.
  */
 fun existingBundleFiles(destination: PlatformFile, bundle: Moc3Sidecars.Bundle): List<String> {
 	val directory = runCatching { destination.absolutePath().toPath().parent }.getOrNull() ?: return emptyList()
@@ -43,26 +38,22 @@ fun existingBundleFiles(destination: PlatformFile, bundle: Moc3Sidecars.Bundle):
 /**
  * Writes every file of [bundle] beside [destination].
  *
- * The moc goes through the picker's own handle - that is the one path the user actually chose, and on
- * a sandboxed platform the only one the app is permitted to write.  The rest resolve against its
- * parent directory, creating subdirectories (`motion/`) as the source layout requires.
+ * Writes the `.moc3` through the picker's handle (required on sandboxed platforms) and resolves
+ * sibling files against its parent directory, creating subdirectories as needed.
  *
  * @param PlatformFile destination The picked `.moc3` handle.
  * @param Bundle       bundle      The family to write.
- * @return Int How many files were written, including the moc.
+ * @return Int The number of files written, including the `.moc3`.
  */
 suspend fun writeMoc3Bundle(destination: PlatformFile, bundle: Moc3Sidecars.Bundle): Int {
-	// The bundle names its own moc rather than being matched against the picked file's name.  Matching
-	// by name silently degrades to "whatever is first" the moment the two disagree - which they do as
-	// soon as the picked extension differs in case from the one the bundle generated.
+	// Match by bundle.mocFileName so a picked extension with different casing still finds the moc.
 	val mocFile = bundle.files.first { file -> file.name == bundle.mocFileName }
 	destination.write(mocFile.bytes)
 
 	val directory = runCatching { destination.absolutePath().toPath().parent }.getOrNull()
 
 	if (directory == null) {
-		// The moc is written; the family is not.  Loud, because the result is a file no runtime can
-		// open on its own - and silent partial success is exactly what a rigger would not check for.
+		// Log partial writes loudly because a lone .moc3 cannot load on its own.
 		UmamoLog.error("exported ${destination.absolutePath()} alone: its directory is not writable from here")
 
 		return 1
@@ -89,12 +80,10 @@ suspend fun writeMoc3Bundle(destination: PlatformFile, bundle: Moc3Sidecars.Bund
 }
 
 /**
- * The pass-through sidecars of [document], already classified by the manifest section that named
- * them (see `Moc3Document.sidecars`); nothing is re-derived from file names, which only the manifest
- * can classify.
+ * Returns the pass-through sidecars retained by [document], preserving their manifest classification.
  *
  * @param Moc3Document? document The imported document, or null for a non-MOC3 origin.
- * @return List The sidecars to re-emit, empty when there are none.
+ * @return List The sidecars to re-emit, or empty if none.
  */
 fun passThroughSidecars(document: Moc3Document?): List<Moc3Sidecars.PassThroughSidecar> =
 	document?.sidecars.orEmpty()

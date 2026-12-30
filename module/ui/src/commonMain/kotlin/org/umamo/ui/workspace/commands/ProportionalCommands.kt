@@ -27,8 +27,7 @@ private val FALLOFF_TITLES: Map<ProportionalFalloff, StringResource> =
 	)
 
 /**
- * A falloff curve's glyph: Blender's curve icon, on the proportional chip while the curve is current and on the
- * curve's row among the curves.
+ * Returns the glyph for a proportional-editing falloff curve.
  *
  * @param ProportionalFalloff falloff The falloff curve.
  * @return UmamoIcon The curve's glyph.
@@ -46,28 +45,22 @@ private fun falloffIcon(falloff: ProportionalFalloff): UmamoIcon =
 	}
 
 /**
- * The payload a control that shows Connected Only hands mesh.proportional.connectedToggle: the flag to set,
- * set silently.  The proportional panel's checkbox is its own confirmation, and a near-cursor notice raised
- * from inside the open panel would land under it, at the pointer as it was when the panel opened.  Without
- * the payload (Alt+O, the palette) the command flips the flag and confirms with the notice.
+ * Payload for mesh.proportional.connectedToggle to set the flag silently from inside the open panel,
+ * avoiding a near-cursor notice under the panel.
  *
  * @property Boolean connectedOnly Whether influence spreads only along mesh edges.
  */
 internal class ProportionalConnectedRequest(val connectedOnly: Boolean)
 
 /**
- * Proportional editing (Blender's O): the toggle flips it, the falloff commands select the curve and the
- * connected toggle flips Connected Only, neither switching the tool on or off.  The Edit overlay reads the state when an operator latches and the wheel resizes
- * the radius mid-gesture, so nothing here needs to know which area the gesture will run in.
+ * Proportional-editing commands: enable toggle, Connected Only toggle, and falloff curve selectors.
  *
  * @param EditorSession?      editorSession The open document's session, or null (every command then no-ops).
  * @param SessionAvailability availability  The shared document-scoped availability tiers.
  * @return List<Command> The commands to register.
  */
 internal fun proportionalCommands(editorSession: EditorSession?, availability: SessionAvailability): List<Command> {
-	// One falloff command per curve, looped over the enum so a new falloff cannot be forgotten here -
-	// getValue throws on a curve with no title rather than silently registering an unlabelled command.  Together
-	// they are the falloff family, each under the curve's short name and in effect while its curve is the setting's.
+	// Driven by ProportionalFalloff.entries so adding a curve requires a title in FALLOFF_TITLES.
 	val falloffs =
 		ProportionalFalloff.entries.map { falloff ->
 			Command(
@@ -83,7 +76,7 @@ internal fun proportionalCommands(editorSession: EditorSession?, availability: S
 
 	return commandTable(
 		CommandTable.Proportional,
-		// On while the tool is, which is what lights the header chip's toggle.
+		// Reflects whether proportional editing is active on the header chip.
 		Command(
 			"mesh.proportional.toggle",
 			title = Res.string.cmd_mesh_proportional_toggle,

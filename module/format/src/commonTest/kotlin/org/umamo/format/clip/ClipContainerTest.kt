@@ -7,9 +7,7 @@ import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 /**
- * Pins the CSFCHUNK container walk on hand-assembled bytes - the one CLIP layer that needs no
- * SQLite, and therefore the coverage that survives a corpus-less run.  Every failure path of
- * extractSqliteDatabase is reachable synthetically.
+ * Tests the CSFCHUNK container walk and all failure paths of `extractSqliteDatabase` on synthetic bytes.
  */
 class ClipContainerTest {
 	private val databaseSentinel = byteArrayOf(0x53, 0x51, 0x4C, 0x69, 0x74, 0x65, 0x21)

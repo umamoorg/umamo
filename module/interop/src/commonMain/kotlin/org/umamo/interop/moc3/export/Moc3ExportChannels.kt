@@ -7,15 +7,13 @@ import org.umamo.runtime.model.ColorRgb
 import org.umamo.runtime.model.FormChannel
 
 /*
- * The channel-set helpers every object lowering shares: which render channels an object's grid should
- * bundle at the target version, the static fallbacks behind them, and the narrowing that keeps a
- * bundle to exactly those channels.
+ * Helpers for selecting and restricting the render channels bundled on an object's grid.
  */
 
 /**
- * The render channels an object's grid should bundle, gated on whether the version carries colors.
+ * Returns the render channels to bundle for an object's grid.
  *
- * @param Boolean colorsEnabled Whether the target version has color tables.
+ * @param Boolean colorsEnabled Whether the target version supports color tables.
  * @return Array<FormChannel> The channels to bundle.
  */
 internal fun renderChannels(colorsEnabled: Boolean): Array<FormChannel> =
@@ -26,16 +24,15 @@ internal fun renderChannels(colorsEnabled: Boolean): Array<FormChannel> =
 	}
 
 /**
- * The static fallbacks for [renderChannels].
+ * Returns the static fallback values for [renderChannels].
  *
- * Colors are omitted entirely below moc 4 rather than defaulted, so the bundle never manufactures a
- * color cell the version has nowhere to store.
+ * Colors are omitted below moc 4 because those versions have no color tables.
  *
  * @param Float    opacity       The owner's static opacity.
  * @param ColorRgb multiplyColor The owner's static multiply color.
  * @param ColorRgb screenColor   The owner's static screen color.
- * @param Boolean  colorsEnabled Whether the target version has color tables.
- * @return Map The statics per channel.
+ * @param Boolean  colorsEnabled Whether the target version supports color tables.
+ * @return Map<FormChannel, ChannelValue> The static value per channel.
  */
 internal fun renderStatics(
 	opacity: Float,
@@ -53,7 +50,7 @@ internal fun renderStatics(
 		mapOf(FormChannel.OPACITY to ChannelValue.Scalar(opacity))
 	}
 
-/** A geometry interpolator for owners that have no geometry at all (parts, glues). */
+/** A no-op interpolator for owners without geometry (parts and glues). */
 internal object UnitInterpolator : FormInterpolator<Unit> {
 	override fun interpolate(lower: Unit, upper: Unit, fraction: Float) = Unit
 
@@ -61,13 +58,12 @@ internal object UnitInterpolator : FormInterpolator<Unit> {
 }
 
 /**
- * This channel set restricted to [channels] - the tracks the owner's moc block can actually store.
+ * Returns a copy of this channel set containing only [channels].
  *
- * A runtime entity may carry tracks a given moc version has no field for (a color track on a v3
- * export), and bundling those in would widen the grid with axes nothing reads.
+ * Drops tracks that the target moc version cannot store so they do not widen the grid.
  *
  * @param FormChannel channels The channels to keep.
- * @return ChannelGrids The restricted set.
+ * @return ChannelGrids The restricted channel set.
  */
 internal fun ChannelGrids.onlyChannels(
 	vararg channels: FormChannel,

@@ -24,8 +24,8 @@ internal class BlendDeltaTables(
 	val drawableVertexCounts: IntArray,
 	/**
 	 * First color-table row of the blend delta region: the moc-6 offscreen keyform prefix plus
-	 * every object's base keyform rows.  Computed from CONTENT, not from the table length - the
-	 * raw element region is 64-byte zero-padded, so length-based anchoring drifts by the pad.
+	 * every object's base keyform rows.  Derived from content because the raw element region is
+	 * 64-byte zero-padded.
 	 */
 	val colorDeltaRowStart: Int,
 )
@@ -111,10 +111,8 @@ internal class BlendColorDeltas(
 	init {
 		val partOwnedRecord = partOwnedRecords(sections, recordCount)
 		val colorReadRecord = colorReadRecords(sections, recordCount)
-		// Measure the read extent over exactly the rows that will be dereferenced: the record
-		// tables carry a few TRAILING records referenced by no group on every blend corpus model,
-		// and the stored region ends at the referenced records' rows (modelA: table 1808 = read
-		// extent 1806 + 2 rows padding; modelC: 2208 = 2198 + 10).
+		// Measure only referenced records: blend corpus models carry trailing unreferenced records
+		// past the stored color delta region (modelA: 1808 = 1806 + 2 pad; modelC: 2208 = 2198 + 10).
 		var requiredRowEnd = deltaTables.colorDeltaRowStart
 		var rowProbeCursor = deltaTables.colorDeltaRowStart
 
@@ -262,13 +260,11 @@ internal class BlendColorDeltas(
 }
 
 /**
- * Decodes the blend-shape records: the binding structure, each record's blend-weight limits, and
- * the typed per-key delta payloads.
+ * Decodes blend-shape records, their weight limits, and per-key delta payloads.
  *
- * The records live in one flat table addressed by per-kind object groups (MOC3 v4+ §5.6 for
- * meshes/warps, v5+ for rotations and parts).  A group names its objects by KIND-LOCAL index,
- * which is what sizes a delta payload, while the emitted [BlendShape] carries the deformer or
- * drawable index instead - hence both travel together through the decode.
+ * Records live in one flat table addressed by per-kind object groups (MOC3 v4+ §5.6 for
+ * meshes/warps, v5+ for rotations and parts).  Groups use kind-local indices to size payloads,
+ * while emitted [BlendShape]s carry deformer or drawable indices.
  */
 internal class BlendShapeDecoder(
 	private val sections: MocSections,
