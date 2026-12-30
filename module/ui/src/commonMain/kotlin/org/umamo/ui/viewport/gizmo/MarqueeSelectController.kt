@@ -16,25 +16,17 @@ import org.umamo.edit.CIRCLE_RADIUS_STEP_PX
 import org.umamo.render.ViewportCamera
 
 /**
- * The marquee (box + circle) selection machinery shared by the gizmo overlays, generic over the
- * stroke selection type: MeshSelection for the mesh-element surfaces, the object Selection for the
- * Object overlay.  It owns the in-flight circle stroke and the drawn box band, snapshot-backed so the
- * overlay's draw pass observes them live; the box rules are kit's BoxGestureFlow, which BoxSelectFlow
- * runs over this controller, and the domain differences pass in as constructor callbacks.
+ * Generic marquee (box and circle) selection controller shared across gizmo overlays.
  *
- * @param Function seedStroke       The committed selection a fresh stroke starts from.
- * @param Function stampStroke      Applies one brush stamp (working, erasing, center, radiusPx, camera,
- *                                  size) and returns the updated working selection.
- * @param Function commitStroke     Commits the finished stroke as one undo step.
- * @param Function applyBox         Applies a finished box drag (start, end, additive, camera, size).
- * @param Function setCircleRadius  Resizes the brush (the session clamps and remembers it).
- * @param Function clearTool        Leaves the armed select tool (a right-click inside the circle tool).
- * @param Function onStrokeBegin    Runs before the first stamp of a stroke (the Object overlay
- *                                  refreshes its selection anchors here); defaults to nothing.
- * @param Function previewStroke    Publishes the live stroke after every stamp and null when the stroke
- *                                  ends (the Object overlay's GPU tint); defaults to nothing.
- * @param Function setGestureActive Raises the session's select-drag flag as a stroke begins and lowers it
- *                                  as the stroke ends (see BoxSelectFlow for what the flag gates); defaults to nothing.
+ * @param Function seedStroke       Returns the starting selection for a new stroke.
+ * @param Function stampStroke      Applies one circle brush stamp (working, erasing, center, radiusPx, camera, size).
+ * @param Function commitStroke     Commits the completed stroke as one undo step.
+ * @param Function applyBox         Applies a completed box drag (start, end, additive, camera, size).
+ * @param Function setCircleRadius  Updates the brush radius.
+ * @param Function clearTool        Exits the armed select tool.
+ * @param Function onStrokeBegin    Runs before a stroke's first stamp.
+ * @param Function previewStroke    Publishes live stroke updates and null on end.
+ * @param Function setGestureActive Toggles the session's select-drag flag.
  */
 internal class MarqueeSelectController<StrokeSelection>(
 	private val seedStroke: () -> StrokeSelection,
@@ -202,9 +194,8 @@ internal class MarqueeSelectController<StrokeSelection>(
 	}
 
 	/**
-	 * Drops whatever is in flight WITHOUT committing it: the stroke and its erase flag, and the box.  For
-	 * an overlay leaving composition mid-gesture, where nothing should land.  The preview is cleared only
-	 * when this controller had a stroke in flight, so another area's live preview is left alone.
+	 * Drops any in-flight circle stroke or box drag without committing.  Clears preview state only if this
+	 * controller owned an active stroke.
 	 */
 	fun discard() {
 		val hadStroke = circleStroke != null
@@ -220,9 +211,7 @@ internal class MarqueeSelectController<StrokeSelection>(
 	}
 
 	/**
-	 * Ends the in-flight stroke, committing its paint (one undo step), clearing its preview, and lowering
-	 * the gesture flag.  With no stroke live it only resets the erase flag: the preview and the flag may
-	 * belong to another area's stroke, so they are left alone.
+	 * Ends the active circle stroke, committing its selection and clearing preview state.
 	 */
 	private fun endStroke() {
 		val stroke = circleStroke

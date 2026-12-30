@@ -55,18 +55,13 @@ class DrawableThumbnailer(
 		val height: Float get() = maxY - minY
 	}
 
-	// Drawable id -> drawable, over the CURRENT model - refreshed by [updateModel] so a session-created
-	// drawable (a duplicate's fresh "_001" id) resolves for crops and bounds.
+	// Drawable id -> drawable for the current model, refreshed by [updateModel] for session-created drawables.
 	private var drawableById = puppet.drawables.associateBy { it.id }
 
-	// Per-drawable UVs (full-atlas [0,1]), over every drawable carrying mesh UVs - the hover preview should
-	// work on hidden layers too, so this is not restricted to the visible/pickable set.  Refreshed by
-	// [updateModel] alongside [drawableById].
+	// Per-drawable full-atlas UVs [0, 1] across all meshed drawables, including hidden ones.
 	private var uvsByDrawable: Map<DrawableId, FloatArray> = uvsFor(puppet.drawables)
 
-	// Drawable membership + paint order and the part hierarchy a part composite is built from, over the
-	// CURRENT model - [updateModel] refreshes them with the rest of the model-derived inputs.  UI-thread
-	// only (the same thread the previews are requested on).
+	// Drawable paint order and part hierarchy for the current model (UI thread only).
 	private var currentDrawables = puppet.drawables
 	private var currentPartChildren: Map<PartId, List<PartId>> =
 		puppet.parts.associate { part -> part.id to part.children.filterIsInstance<OrgChild.Part>().map { it.id } }
@@ -197,11 +192,7 @@ class DrawableThumbnailer(
 	}
 
 	/**
-	 * The whole model's rest-pose preview: every VISIBLE drawable with a crop and bounds, root-level
-	 * ones included, composited back-to-front by the same rule as a part.  This is the thumbnail a
-	 * CMO3 export writes for the model, so the official editor shows the character the file holds
-	 * rather than a blank tile; hidden drawables (alternate expressions, guides) stay out of it the
-	 * way they stay out of the viewport.
+	 * Rest-pose preview of all visible drawables, composited back-to-front for the CMO3 export icon.
 	 *
 	 * @return RasterImage? The composite, straight alpha, or null when no visible drawable has a crop.
 	 */
@@ -548,8 +539,8 @@ class DrawableThumbnailer(
 	}
 
 	/**
-	 * Wraps a raw straight-alpha RGBA crop as a Compose bitmap.  The bytes are UNPREMUL (straight) so a
-	 * transparent texel's leftover matte RGB does not ghost through additively.
+	 * Wraps a raw straight-alpha RGBA crop as a Compose bitmap so transparent texel matte RGB does not
+	 * ghost through.
 	 *
 	 * @param RawCrop crop The raw crop to wrap.
 	 * @return ImageBitmap The Compose bitmap.

@@ -870,13 +870,9 @@ private fun joinedVerticesOf(chain: SegmentChain, segments: List<Drawable>, numb
 }
 
 /**
- * The chain's hidden original and the segments' vertices in its numbering, when the original can be the lifted
- * drawable: hidden, holding exactly the merged vertices at the same canvas positions and UVs, on the segments' art,
- * masked as they are, and named by nothing that would then see a shown, skinned mesh.  A segment under the
- * original's own parent has to hold the original's own base, keyforms, and blend shapes at its vertices: the lifted
- * drawable keeps the original's, and they have to place those vertices as the segment did.  Every other segment has
- * to hold what the original's blend shapes do to how the drawable is seen, and no shape besides
- * ([seenBlendShapesOf]): the lifted drawable shows what the original's shapes show, over all of it.
+ * Returns the chain's hidden original and the segments' vertices in its numbering when the original
+ * can serve as the lifted drawable.  Checks that it is hidden, unreferenced elsewhere, matches vertex
+ * positions, UVs, and textures, and agrees with the parent segment's geometry and blend shapes.
  *
  * @param PuppetModel               puppet       The puppet.
  * @param Map<DrawableId, Drawable> drawableById The puppet's drawables by id.

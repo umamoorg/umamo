@@ -45,12 +45,8 @@ import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 /**
- * The status strip's layout under pressure, against a real composition.
- *
- * The hints are the one zone whose length follows the pointer, and the longest list the default keymap
- * produces - six entries over a UV editor in Object mode - is wider than everything else on the strip.
- * What is measured here is who gives way when the window cannot hold it all, which is a property of how
- * the Row measures its children and so of nothing a pure test can reach.
+ * Verifies [StatusBar] layout under constrained widths against a real composition, measuring how the
+ * hint zone, model stats, and transient notice share horizontal space.
  */
 class StatusBarLayoutTest {
 	/** The notice every case shows, chosen only for being a status-bar notice with no arguments. */
@@ -117,10 +113,7 @@ class StatusBarLayoutTest {
 	private fun boundsOf(test: ComposeUiTest, fragment: String): DpRect =
 		test.onNodeWithText(fragment, substring = true, useUnmergedTree = true).getUnclippedBoundsInRoot()
 
-	/**
-	 * When the window cannot hold the full hint list, the hints are cut and the model stats keep their
-	 * whole width: a suggestion is worth less than a count the user is reading.
-	 */
+	/** When the window cannot fit the full hint list, hints truncate while model stats keep their full width. */
 	@OptIn(ExperimentalTestApi::class)
 	@Test
 	fun theHintsGiveWayBeforeTheStats() =
@@ -147,11 +140,7 @@ class StatusBarLayoutTest {
 			assertTrue(tightStats.right <= barWidth, "with the stats still inside the window")
 		}
 
-	/**
-	 * The transient notice holds its place as the pointer crosses between spaces.  The hint list under it
-	 * changes length with every crossing, and a notice that slid sideways each time would read as a new
-	 * message.
-	 */
+	/** The transient notice keeps its horizontal position when the hint list changes length across spaces. */
 	@OptIn(ExperimentalTestApi::class)
 	@Test
 	fun theNoticeHoldsItsPlaceAsTheHintsChange() =

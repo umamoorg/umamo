@@ -35,13 +35,8 @@ import kotlin.test.assertSame
 import kotlin.test.assertTrue
 
 /**
- * Pins the repack as the operation settings strip's first client: the first run registers itself
- * with its options as rows, an adjustment re-packs the same decoded input under the edited options
- * from the model the repack ran on and rewrites the repack's own history step (the stack does not
- * grow, one undo returns to the base), the result equals a fresh pack under those options and
- * derives byte-identically under the composition it recorded, a refused adjustment leaves the
- * previous result standing with the record still live, and a pinned tile keeps its placement
- * through a repack until the Keep Pinned Tiles row is turned off.
+ * Verifies adjustable atlas repack operations: registering options, re-packing from the base model
+ * in place without growing undo history, handling refused adjustments, and preserving pinned tiles.
  */
 class AtlasRepackAdjustTest {
 	private val tileIds = listOf(AtlasTileId("t0"), AtlasTileId("t1"), AtlasTileId("t2"))

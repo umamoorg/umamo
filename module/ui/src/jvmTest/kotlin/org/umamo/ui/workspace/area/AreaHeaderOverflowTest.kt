@@ -15,14 +15,9 @@ import org.umamo.ui.workspace.SpaceKind
 import kotlin.test.Test
 
 /**
- * Every space's real header strip composes and lays out through the overflow row, at a comfortable width
- * and at the narrowest an area can be dragged to.
- *
- * The kit tests drive OverflowRow with synthetic fixed-size items; this drives it with the actual
- * headerContent builders through the actual registry, which is where the integration can break in ways a
- * synthetic strip cannot show - a builder reading a CompositionLocal outside an item body, a duplicate
- * slot key, or an intrinsic measurement the SubcomposeLayout cannot answer under the header's fixed
- * height.  All of those throw rather than look wrong, so composing at all is the assertion.
+ * Verifies that every space's real header strip composes and lays out through [OverflowRow] at both
+ * the minimum area width and a comfortable width, catching CompositionLocal, key, and intrinsic-size
+ * errors that synthetic kit tests cannot exercise.
  */
 class AreaHeaderOverflowTest {
 	/** Every space's header composes at a width no area can be dragged below. */
@@ -42,10 +37,8 @@ class AreaHeaderOverflowTest {
 	}
 
 	/**
-	 * The 2D viewport's strip - the widest in the app - collapses into a usable panel when squeezed.
-	 *
-	 * Opening the panel is the part worth driving: it composes the collapsed builders a second time, in a
-	 * popup, which is where a control that only works inside a Row would surface.
+	 * Verifies that the 2D viewport header collapses into an openable overflow panel, composing the
+	 * collapsed builders inside the popup.
 	 */
 	@OptIn(ExperimentalTestApi::class)
 	@Test
@@ -61,12 +54,8 @@ class AreaHeaderOverflowTest {
 	}
 
 	/**
-	 * The Outliner keeps its search box AND its filter chip on the strip well before the area gets tight.
-	 *
-	 * Two regressions meet here.  The chip's width used to be charged against every admission even when no
-	 * chip would be shown, and the search box was a fixed 160.dp that took its natural width and pushed the
-	 * filter into the dropdown - so the filter turned into an overflow chip with obvious slack still on the
-	 * strip.  260.dp is comfortably tighter than a default panel and must still show both.
+	 * Verifies that the Outliner header keeps both its search box and filter chip visible at 260.dp
+	 * without prematurely collapsing the filter chip into the overflow menu.
 	 */
 	@OptIn(ExperimentalTestApi::class)
 	@Test

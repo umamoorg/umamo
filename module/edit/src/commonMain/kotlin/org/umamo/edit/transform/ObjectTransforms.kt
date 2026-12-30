@@ -4,9 +4,8 @@ import org.umamo.edit.Pose
 import org.umamo.runtime.model.PuppetModel
 
 /**
- * Reports whether the live pose sits at every parameter's default value - the gate for Object-mode
- * transforms, whose write-back through the deformer-chain inverse is only exact at the neutral pose.  A
- * parameter missing from the pose map counts as neutral, since the renderer substitutes its default.
+ * Reports whether every parameter in [pose] sits at its default value (missing parameters count as default).
+ * Gates Object-mode transforms, whose deformer-chain inverse is exact only at the neutral pose.
  *
  * @param PuppetModel model The rig whose parameter defaults define neutral.
  * @param Pose        pose  The live parameter values to test.
@@ -114,16 +113,14 @@ fun movedToBoundsCenter(positions: FloatArray, newCenterX: Float, newCenterY: Fl
 }
 
 /**
- * Scales a whole mesh about its bounds center so its extents become ([newWidth], [newHeight]) - the write
- * side of the Properties Size row.  The bounds center is the pivot because the Position row reads that same
- * center, so resizing never makes the position readout jump; the vertex centroid the viewport gizmo pivots
- * on sits off it on an asymmetric mesh.
+ * Scales a whole mesh about its bounds center to extents ([newWidth], [newHeight]).
+ * Pivoting on the bounds center keeps the Properties Position readout stationary during resize.
  *
  * @param FloatArray positions The interleaved (x, y) positions, in the caller's space.
- * @param Float      newWidth  The target x extent, in the positions' units (ignored when the current x extent is 0).
- * @param Float      newHeight The target y extent, in the positions' units (ignored when the current y extent is 0).
- * @param MeshBounds bounds    The bounds the resize is measured from: the positions' own, unless another shape goes along with them.
- * @return FloatArray A new positions array, or the same instance when nothing changes.
+ * @param Float      newWidth  The target x extent, ignored when current x extent is 0.
+ * @param Float      newHeight The target y extent, ignored when current y extent is 0.
+ * @param MeshBounds bounds    Reference bounds for the resize.
+ * @return FloatArray A new positions array, or [positions] when unchanged.
  */
 fun resizedAboutBoundsCenter(positions: FloatArray, newWidth: Float, newHeight: Float, bounds: MeshBounds = meshBounds(positions)): FloatArray {
 	if (positions.size < 2) {
@@ -147,10 +144,8 @@ fun resizedAboutBoundsCenter(positions: FloatArray, newWidth: Float, newHeight: 
 }
 
 /**
- * The per-axis factors that scale [bounds] to ([newWidth], [newHeight]).  An axis whose current extent is zero has
- * no defined factor - nothing on it can be given an extent - so its factor is 1 rather than infinity.  The one rule
- * every bounds resize reads: the Size rows' write, the factors they register on the operation strip, and a warp
- * resized as a whole.
+ * Per-axis scale factors taking [bounds] to ([newWidth], [newHeight]).
+ * Axes with zero current extent return 1 to avoid division by zero.
  *
  * @param MeshBounds bounds    The current bounds.
  * @param Float      newWidth  The target x extent, in the bounds' units.

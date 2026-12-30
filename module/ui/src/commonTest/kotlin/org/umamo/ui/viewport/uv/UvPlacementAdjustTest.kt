@@ -35,11 +35,8 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 /**
- * Pins the placement gesture as an operation settings strip client: a confirmed Grab / Rotate /
- * Scale registers its numbers as rows, an adjustment re-evaluates the SAME frozen gesture from the
- * base snapshot (the pivot it turns about is the one frozen at latch) and rewrites the gesture's own
- * step, the landing callback sees each adjustment, one undo returns to the base, and any other push
- * ends the record.
+ * Pins placement gesture registration with the operation settings strip: adjustments re-evaluate the
+ * frozen gesture from its base snapshot and amend the step in place.
  */
 class UvPlacementAdjustTest {
 	private val tileId = AtlasTileId("a")

@@ -261,8 +261,7 @@ internal fun handleEditSnapRequest(
 		}
 
 		else -> {
-			// Selection to Active with nothing active has no target: a silent no-op (Blender
-			// parity), never an empty history step.
+			// Selection to Active with nothing active is a silent no-op.
 			if (kind == SnapKind.SelectionToActive && activeMedian == null) {
 				return
 			}
@@ -321,7 +320,7 @@ private fun snappedElementsWorld(
 	gridStep: Float,
 ): FloatArray =
 	when (kind) {
-		// Every covered vertex lands ON the cursor (Blender's pile-up semantics).
+		// Every covered vertex collapses onto the cursor.
 		SnapKind.SelectionToCursor -> {
 			MeshTransforms.collapseVertices(world, covered, cursor.first, cursor.second)
 		}
@@ -342,8 +341,7 @@ private fun snappedElementsWorld(
 			}
 		}
 
-		// Every covered vertex lands ON the active element's median - the same pile-up as Selection to Cursor, not a
-		// rigid translate (Blender parity).
+		// Every covered vertex collapses onto the active element's median.
 		SnapKind.SelectionToActive -> {
 			activeMedian?.let { target -> MeshTransforms.collapseVertices(world, covered, target.first, target.second) } ?: world
 		}
@@ -662,7 +660,7 @@ private class WholeObjectSnap(
 	 */
 	fun targetOf(center: Pair<Float, Float>): Pair<Float, Float> =
 		when (kind) {
-			// Each item's center lands ON the target (Blender's pile-up semantics)...
+			// Each item's center collapses onto the target.
 			SnapKind.SelectionToCursor -> {
 				cursor
 			}
@@ -675,7 +673,7 @@ private class WholeObjectSnap(
 				model.snapToWorldGrid(center.first, center.second, gridStep)
 			}
 
-			// ...while Keep Offset translates the whole selection rigidly by one shared delta.
+			// Keep Offset translates the whole selection rigidly by one shared delta.
 			SnapKind.SelectionToCursorOffset -> {
 				(center.first + cursor.first - combined.first) to (center.second + cursor.second - combined.second)
 			}

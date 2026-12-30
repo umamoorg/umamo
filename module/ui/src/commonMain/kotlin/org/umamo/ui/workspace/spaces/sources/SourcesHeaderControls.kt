@@ -21,12 +21,9 @@ import org.umamo.ui.theme.LocalUmamoShapes
 import org.umamo.ui.workspace.AreaScope
 
 /**
- * The Sources space's area-header controls: the table's search and filter, and its artwork operations, each its
- * registry command's button, so the palette and the button share one path and one answer to when it applies.
+ * Sources area-header controls: search, filter, and artwork command buttons.
  *
- * Each button observes the model for its changes alone: whether an add or a reload applies follows the document,
- * and the commands that say so cannot be observed.  Match and Reload keep hover text of their own, which explains
- * what the operation does to the table rather than naming it.
+ * Buttons that depend on document state observe the puppet explicitly via [ObserveForCommands].
  *
  * @param AreaScope scope The hosting area's scope carrying the shared view state.
  */
@@ -59,10 +56,7 @@ internal fun OverflowRowScope.sourcesHeaderControls(scope: AreaScope) {
 	}
 	item("reload") {
 		if (documentIsOpen()) {
-			// One button: re-probe every file's presence, then reload the present ones as one undo step
-			// (the command itself says when nothing changed).  The alert glyph is the watcher's: files
-			// changed on disk and await this press (notify mode, or a file edited while the document was closed).
-			// The command knows neither, so the button wears the alert over the command's own glyph.
+			// Re-probes files and reloads present ones as one undo step; alert glyph marks pending watcher changes.
 			val pending = LocalSourceWatch.current?.pending?.collectAsState()?.value.orEmpty()
 			ObserveForCommands(LocalPuppet.current)
 			CommandIconButton(
@@ -84,8 +78,7 @@ internal fun OverflowRowScope.sourcesHeaderControls(scope: AreaScope) {
 }
 
 /**
- * The filter chip: one checkbox per kind of row, each toggled on its own like the outliner's, in the
- * shared [FilterPopupChip].
+ * Filter dropdown with one toggle checkbox per [SourcesFilter].
  *
  * @param SourcesViewState viewState The area's shared view state.
  */

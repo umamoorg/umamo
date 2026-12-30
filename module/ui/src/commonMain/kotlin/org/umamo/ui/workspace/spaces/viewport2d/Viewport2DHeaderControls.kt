@@ -27,12 +27,8 @@ import org.umamo.ui.workspace.spaces.SnapMenuKind
 import org.umamo.ui.workspace.spaces.sessionProportionalSizeField
 
 /**
- * The 2D viewport's space-specific header strip: the editor mode dropdown, then the edit controls the UV
- * editor's header also mounts, and the area's overlays control.  With no open document the chips render
- * disabled rather than vanishing, so the viewport chrome reads the same before the first file opens.
- *
- * Only the mode dropdown is pinned against the overflow: it is the control the whole viewport header is
- * about, and a header that hides its own subject is worse than one that clips.
+ * 2D viewport area-header controls: pinned mode dropdown, shared edit controls, and overlays.
+ * Controls stay rendered (disabled) when no document is open so chrome stays steady.
  *
  * @param AreaScope scope The hosting area's scope carrying the viewport's view state.
  */
@@ -52,9 +48,8 @@ fun OverflowRowScope.viewport2DHeaderControls(scope: AreaScope) {
 }
 
 /**
- * The editor-mode selector, Blender-style: the current mode's icon and label on the shared kit
- * [DropdownChip] face, opening a menu of the editor-mode family whose rows dispatch the matching set-mode command.
- * The family's table says which modes there are, what each looks like, and which is current.
+ * Editor-mode dropdown showing the active mode from [CommandFamily.EditorMode] and dispatching
+ * the selected set-mode command.
  */
 @Composable
 private fun EditorModeDropdown() {

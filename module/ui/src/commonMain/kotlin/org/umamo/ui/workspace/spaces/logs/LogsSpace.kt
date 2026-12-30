@@ -25,9 +25,7 @@ import org.umamo.ui.theme.LocalUmamoColors
 import org.umamo.ui.theme.LocalUmamoTypography
 
 /**
- * The logs space: the retained UmamoLog output as a scrolling console, so a user who launched without a
- * terminal (a desktop shortcut, or Android) can still read the diagnostics.  It reads no document state -
- * logs exist from startup, before and independent of any open puppet.
+ * Displays retained [UmamoLog] entries as a scrolling console independent of any open document.
  *
  * @param Modifier modifier The layout modifier.
  */
@@ -44,8 +42,7 @@ fun LogsSpace(modifier: Modifier = Modifier) {
 	}
 
 	val listState = rememberLazyListState()
-	// Follow the tail only when the user is already viewing the bottom: if the previously-last line was
-	// visible when this new line arrived, jump to the new last line; otherwise leave the scroll alone.
+	// Auto-scroll only when the previous last line was already visible.
 	LaunchedEffect(entries.size) {
 		val lastVisibleIndex = listState.layoutInfo.visibleItemsInfo.lastOrNull()?.index ?: -1
 		val previousLastIndex = entries.size - 2
@@ -65,8 +62,7 @@ fun LogsSpace(modifier: Modifier = Modifier) {
 }
 
 /**
- * One log line, tinted by its [LogEntry.level] and left free to wrap so a long message stays fully
- * readable rather than truncating.
+ * Renders one log line tinted by [LogEntry.level], wrapping long messages instead of truncating.
  *
  * @param LogEntry entry The line to render.
  */

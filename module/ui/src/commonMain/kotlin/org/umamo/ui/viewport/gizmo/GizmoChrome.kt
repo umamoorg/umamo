@@ -24,11 +24,7 @@ import org.umamo.ui.theme.drawCursor
 import org.umamo.ui.theme.drawIcon
 import org.umamo.ui.theme.drawSelectionCircle
 
-// The shared gizmo chrome: the draw helpers and constants the gizmo overlays (the viewport's Edit and
-// Object, the UV editor's Edit and Object) render identically.  Everything here is geometry-source
-// agnostic: it takes screen-space points and the shared affordance style, never a session or a mesh.
-// drawOwnedModalTransformHud alone reads a gesture's pointer state and projects its pivot through the
-// area camera, so the four overlays' HUDs cannot drift apart.
+// Shared, geometry-agnostic chrome drawn identically across the 2D viewport and UV editor gizmo overlays.
 
 // The modal HUD's pivot-to-pointer dash pattern (on, off).
 private val MODAL_DASH_ON = 6.dp
@@ -42,13 +38,11 @@ private val AXIS_LOCK_Z_COLOR =
 	Color(WorldAxisColors.Classic.zRed, WorldAxisColors.Classic.zGreen, WorldAxisColors.Classic.zBlue)
 
 /**
- * Draws the modal axis-lock guide: a full-viewport line through the gesture anchor along the locked
- * axis, in the matching world-axis color (red X / blue Z), so the constrained direction reads at a
- * glance.  Draws nothing when unconstrained.
+ * Draws the modal axis-lock guide line through [anchorScreen] in the matching world-axis color.
  *
- * @param TransformAxisConstraint? constraint   The active axis lock, or null.
- * @param Offset                   anchorScreen The gesture anchor in screen pixels.
- * @param Size                     viewport     The viewport size in pixels.
+ * @param TransformAxisConstraint? constraint   Active axis lock, or null.
+ * @param Offset                   anchorScreen Gesture anchor in screen pixels.
+ * @param Size                     viewport     Viewport size in pixels.
  */
 internal fun DrawScope.drawAxisConstraintLine(constraint: TransformAxisConstraint?, anchorScreen: Offset, viewport: Size) {
 	when (constraint) {
@@ -65,19 +59,17 @@ internal fun DrawScope.drawAxisConstraintLine(constraint: TransformAxisConstrain
 }
 
 /**
- * Draws the modal transform HUD for the gesture this area owns, its pivot projected through the area
- * camera.  Nothing past [owned] and [pivotWorld] is read unless both hold, so a change to the axis
- * constraint or the ring radius while no gesture runs redraws nothing.
+ * Draws the modal transform HUD for a gesture owned by this area.  Skips reading reactive inputs unless
+ * [owned] and [pivotWorld] are present.
  *
- * @param Boolean                 owned                Whether the caller's gate says this area draws the HUD.
- * @param Pair<Float, Float>?     pivotWorld           The capture's pivot, or null when no capture has landed.
- * @param ModalGestureState<*, *> gesture              The area's modal gesture state.
- * @param State                   axisConstraint       The session's axis constraint.
- * @param ViewportCamera          camera               The camera the pivot projects through.
- * @param IntSize                 size                 The area size in pixels.
- * @param Color                   lineColor            The HUD's line color.
- * @param Function                proportionalRadiusPx The proportional ring's radius in pixels, or null for none; read
- *                                                     only when the HUD draws.
+ * @param Boolean                 owned                Whether this area owns the active gesture.
+ * @param Pair<Float, Float>?     pivotWorld           Gesture pivot in world space, or null.
+ * @param ModalGestureState<*, *> gesture              Area modal gesture state.
+ * @param State                   axisConstraint       Session axis constraint.
+ * @param ViewportCamera          camera               Camera projecting [pivotWorld].
+ * @param IntSize                 size                 Area size in pixels.
+ * @param Color                   lineColor            HUD line color.
+ * @param Function                proportionalRadiusPx Proportional ring radius in pixels, or null; evaluated only when drawn.
  */
 internal fun DrawScope.drawOwnedModalTransformHud(
 	owned: Boolean,
@@ -106,19 +98,17 @@ internal fun DrawScope.drawOwnedModalTransformHud(
 }
 
 /**
- * Draws the modal transform HUD (Blender's transform gizmo) shared by the gizmo overlays.  The dashed
- * line ends at the virtual pointer rather than the real one, so it keeps pointing the way a cursor wrap
- * went and swings round the pivot only when the drag reverses.
+ * Draws the modal transform HUD: axis lock line, optional proportional ring, dashed pivot-to-virtual-pointer
+ * line, and cursor stand-in.
  *
- * @param TransformAxisConstraint? axisConstraint       The active axis lock, or null.
- * @param Offset                   pivotScreen          The gesture anchor in screen pixels (the dashed line's origin).
- * @param Offset                   virtualPointer       The wrap-continuous pointer in screen pixels (the dashed line's end).
- * @param Offset                   realPointer          The physical pointer in screen pixels (where the drawn cursor lands).
- * @param Size                     viewport             The viewport size in pixels.
- * @param Color                    lineColor            The dashed-line (and default ring) color, from the theme marquee.
- * @param UmamoCursor              pointerCursor        The drawn stand-in for the hidden OS cursor (the double-arrow).
- * @param Float?                   proportionalRadiusPx The proportional influence ring's radius in screen pixels, or
- *                                                      null to draw no ring (Object mode, Vertex Slide, or proportional editing off).
+ * @param TransformAxisConstraint? axisConstraint       Active axis lock, or null.
+ * @param Offset                   pivotScreen          Gesture anchor in screen pixels.
+ * @param Offset                   virtualPointer       Wrap-continuous pointer in screen pixels.
+ * @param Offset                   realPointer          Physical pointer in screen pixels.
+ * @param Size                     viewport             Viewport size in pixels.
+ * @param Color                    lineColor            Dashed line and ring color.
+ * @param UmamoCursor              pointerCursor        Drawn stand-in for the hidden OS cursor.
+ * @param Float?                   proportionalRadiusPx Proportional ring radius in screen pixels, or null.
  */
 internal fun DrawScope.drawModalTransformHud(
 	axisConstraint: TransformAxisConstraint?,

@@ -5,12 +5,7 @@ import androidx.compose.ui.text.input.TextFieldValue
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
-/**
- * The selection arithmetic behind Cut and Paste.
- *
- * Small, but the caret placement is exactly the kind of off-by-one that only shows up as "pasting twice puts
- * the second one in the wrong place" - a bug reported as flakiness rather than as arithmetic.
- */
+/** Verifies selection slicing and caret placement for Cut, Copy, and Paste. */
 class TextEditSelectionTest {
 	/** Cut and Copy act on the selected span, in text order whichever way the user dragged. */
 	@Test
@@ -20,7 +15,7 @@ class TextEditSelectionTest {
 		assertEquals("", TextFieldValue("abcde", TextRange(2)).selectedText(), "a bare caret selects nothing")
 	}
 
-	/** Pasting over a selection replaces it and leaves the caret AFTER the inserted text, ready to keep typing. */
+	/** Pasting over a selection replaces it and leaves the caret after the inserted text. */
 	@Test
 	fun replacingASelectionLeavesTheCaretAfterTheInsertion() {
 		val pasted = TextFieldValue("abcde", TextRange(1, 4)).withSelectionReplaced("XY")

@@ -25,12 +25,8 @@ import kotlin.test.Test
 import kotlin.test.assertTrue
 
 /**
- * A dropdown collapsed into the overflow panel is still usable from inside it.
- *
- * This is the nested-popup hazard the kit's own Menu docblock names: only one popup in a tree may be
- * focusable, or they fight over the dismiss and the inner press reads as "outside" to the outer popup,
- * tearing the inner one down mid-click.  LocalPopupDismissOwned is what makes the inner menu yield, and
- * this is the test that would catch it regressing.
+ * Tests that a dropdown menu opened from inside an [OverflowRow] popup stays open long enough to
+ * be clicked, and that widening the strip closes the popup.
  */
 class OverflowPopupNestedMenuTest {
 	/** A menu opened from inside the overflow panel survives long enough to be clicked. */
@@ -100,7 +96,7 @@ class OverflowPopupNestedMenuTest {
 
 			stripWidth = 400.dp
 			waitForIdle()
-			// Back on the strip and no longer in a panel: the chip itself is gone, so nothing is orphaned.
+			// Returned to the strip; the overflow chip is gone.
 			onNodeWithTag("wide").assertExists()
 			onNodeWithContentDescription(MORE_LABEL, useUnmergedTree = true).assertDoesNotExist()
 		}

@@ -4,12 +4,10 @@ import org.jetbrains.compose.resources.StringResource
 import org.umamo.ui.resources.*
 
 /**
- * A named set of commands the registry lists together ([CommandRegistry.inGroup]): everything one command table
- * registers, a family a menu, a pie, or a header control shows as one list, or a section of such a family.
+ * A named set of commands listed together by [CommandRegistry.inGroup]: a command table's registrations,
+ * a UI family (menu, pie, or button row), or a section within a family.
  *
- * Two things are said of a command, and they are independent.  Its table is who registers it, which follows the
- * state its handler closes over.  Its listing is where it is shown, which follows what the rigger sees together: a
- * menu draws its rows from as many tables as it needs.
+ * A command's table (who registers it) and its listing (where it is shown) are independent.
  */
 sealed interface CommandGroup {
 	/** The group this one sits inside, or null for one that sits inside nothing. */
@@ -17,11 +15,8 @@ sealed interface CommandGroup {
 }
 
 /**
- * A group a command names as the place it is shown ([Command.group]): a family, or a section of one.  A table is
- * never named - a command is in its table by being registered through it.
- *
- * A command names only the most specific listing it belongs to and the rest follows from [parent], so a member of a
- * section is also in the section's family, and in whatever that family is a submenu of, without saying so.
+ * A group a command names as the place it is shown ([Command.group]): a family or a section of one.
+ * A command names only its most specific listing; membership in enclosing families follows from [parent].
  */
 sealed interface CommandListing : CommandGroup {
 	override val parent: CommandListing?
@@ -122,22 +117,12 @@ enum class CommandTable(val keymapCategory: KeymapCategory) : CommandGroup {
 }
 
 /**
- * A headed list of commands a UI shows together: a menu, a submenu, a pie, a row of buttons.  Each member is labeled
- * by its [Command.rowLabel].
+ * A headed list of commands shown together (menu, submenu, pie, or button row).  Each member is labeled
+ * by its [Command.rowLabel].  A family nested under another family or section becomes its submenu.
  *
- * A family that sits inside another is that one's submenu, and one that sits inside a section is a submenu in that
- * block of it.  A family with neither is a root: a menu of the bar, a pie, a header control.
- *
- * A family's own commands - the ones that name it, or one section of it - are registered by one table function and
- * listed in that function's order.  What spans tables is the family as a whole, section by section.
- *
- * @property StringResource heading   The label over the family wherever it is shown: a menu's name, a submenu's row, a
- *                                    pie's title.
- * @property Function       parentOf  Names the listing the family sits inside.  Read on first use and never while the entries
- *                                    are built, since a section names its family and a family may name a section.
- * @property Boolean        checkList Whether the family's menu is a check list: its rows carry a tick slot, ticked on the
- *                                    member in effect.  A family opts in; any other family's menu shows its rows' glyphs and no tick, whatever state
- *                                    its members report.
+ * @property StringResource heading   The label shown for the family (menu title, submenu row, or pie title).
+ * @property Function       parentOf  Returns the enclosing listing; evaluated lazily to break enum init cycles.
+ * @property Boolean        checkList Whether menu rows show a checkmark slot for the active member instead of icons.
  */
 enum class CommandFamily(
 	val heading: StringResource,
@@ -242,16 +227,12 @@ enum class CommandFamily(
 }
 
 /**
- * A headless slice of a family, and the unit a family's order is declared in: a family lists its sections in the
- * order they are declared here, whichever table registered first.  A menu sets a section off from the one before it
- * with a rule, where a pie draws the family as one ring, or one section of it.
+ * A slice of a [CommandFamily] that declares its display order across tables.  A family lists its sections
+ * in enum declaration order, separated by rules in menus when [ruled] is true.  Families with sections assign
+ * commands to their section directly.
  *
- * A family that has sections is exactly its sections' members, so its commands name their section and never the
- * family itself.
- *
- * @property CommandFamily parent The family the section is a slice of.
- * @property Boolean       ruled  Whether a menu puts a rule before the section.  False joins it to the block before it, which
- *                                is how one block draws from more than one table function and still has a declared order.
+ * @property CommandFamily parent The owning family.
+ * @property Boolean       ruled  Whether a menu inserts a separator before this section.
  */
 enum class CommandSection(override val parent: CommandFamily, val ruled: Boolean = true) : CommandListing {
 	/** The puppet's own file: New, Open, Open Recent, the saves, and the Import and Export submenus. */

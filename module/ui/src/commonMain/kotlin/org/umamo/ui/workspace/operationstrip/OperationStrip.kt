@@ -45,25 +45,11 @@ import org.umamo.ui.workspace.changeLabel
 import org.umamo.ui.workspace.hostsOperationStrip
 
 /*
- * The operation settings strip - Blender's "Adjust Last Operation" panel.  A collapsed header in the
- * bottom-left of the area the last operation ran in; expanded, one row per parameter, and editing a
- * row re-runs the operation over its own history step.  The rows are rendered from the parameter
- * KINDS, never from the operation, so a new adjustable operation adds a parameter list and label
- * strings, not a pane.  Two real-valued parameters the first names as its ratio partner (a Scale's
- * factors) render as one pair with an aspect lock, the same control the Properties panel's Size uses.
+ * The operation settings strip: a collapsed header in the bottom-left of the area where the last operation ran.
+ * Expanded, it renders one row per parameter from the parameter kinds, re-running the operation on each edit.
+ * Adjacent real-valued or integer parameters linked via ratioPartnerKey render as an AspectLockFieldPair.
  *
- * The strip lives in that one area and nowhere else - Blender's redo panel is a region of the editor
- * the operator ran in.  A record naming an area outside the active workspace's tree (the rigger
- * switched workspaces), an area that no longer hosts a work surface, or no area at all (the workspace
- * has no 2D viewport or UV editor) shows nowhere; it shows again when its area is back on screen.
- *
- * Like the sidebar and the toolbar floating over the same surface, the strip keeps the pointer from reaching
- * the surface beneath it, gaps between its rows included, except while a gesture of its area owns the
- * pointer and has to follow it across the strip.
- *
- * The labels for the strip's rows are in OperationStripLabels.kt.  Which spaces host the strip
- * (SpaceKind.hostsOperationStrip) and the inset the strip claims (LocalOperationStripInset) are at the
- * workspace root, because command routing and the viewport read them.
+ * The strip shields pointer events from the surface beneath it, except while a gesture in its area owns the pointer.
  */
 
 /** The window's strip state; the shell provides one instance. */
@@ -89,9 +75,7 @@ private val STRIP_MARGIN = 8.dp
 private val STRIP_MIN_WIDTH = 300.dp
 
 /**
- * The strip's disclosure state, one per window: Blender keeps a single redo panel, and so does the
- * shell.  Session-remembered rather than per area or per operation, so a rigger who opened the
- * strip once finds the next operation's open too.
+ * The strip's disclosure state, one per window and remembered across operations in the session.
  */
 class OperationStripState {
 	/** Whether the strip shows its rows or only its header. */
@@ -110,8 +94,7 @@ class OperationStripState {
 @Composable
 internal fun OperationStripHost(areaId: String, kind: SpaceKind, content: @Composable () -> Unit) {
 	val session = LocalEditorSession.current
-	// Only a record naming THIS area shows here, and only while the area is a work surface; one naming
-	// another area, or none, is not this area's to show.
+	// Only a record naming this area shows here, and only while the area hosts a work surface.
 	val record =
 		session?.adjustableOperation?.collectAsState()?.value?.takeIf { candidate -> candidate.areaId == areaId && kind.hostsOperationStrip }
 	var stripHeight by remember { mutableStateOf(0.dp) }

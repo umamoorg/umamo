@@ -19,12 +19,8 @@ import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 
 /**
- * The tab strip's press handling, driven with real pointer input over the real workspace commands: the
- * double-click that opens the inline rename editor, the reorder drag that shares its gesture, and the
- * neighbors that slide aside while the drag runs.
- *
- * The strip's gesture is a long-lived pointerInput coroutine per tab slot, so what these pin is which
- * workspace a slot's gesture believes it belongs to after the list underneath it has changed.
+ * Verifies workspace tab strip pointer gestures: inline rename double-clicks, reorder drags, and
+ * neighbor slide offsets, including after the tab list order changes.
  */
 @OptIn(ExperimentalTestApi::class)
 class WorkspaceTabsInteractionTest {
@@ -145,12 +141,8 @@ class WorkspaceTabsInteractionTest {
 			.map { node -> node.config[SemanticsProperties.Text].joinToString { text -> text.text } }
 
 	/**
-	 * The frame that composes the new order after a drop draws every tab at its new slot.  Before it, the old
-	 * layout and its slide offsets already draw the tabs there, so the check waits for the new composition.  A
-	 * slide animator kept across the reorder would then draw the tab now in a passed slot a tab-width off.
-	 *
-	 * The drag carries the last tab to the front.  The semantics tree lists the raised tab last, so with the
-	 * held tab already last, the old composition never reads as the new order.
+	 * Waits for the composition of the new order after a drop and asserts every tab draws at its new slot.
+	 * Drags the last tab to the front because the semantics tree lists the raised tab last.
 	 */
 	@Test
 	fun theFrameAfterTheDropDrawsEveryTabAtItsNewSlot() =
@@ -300,9 +292,8 @@ class WorkspaceTabsInteractionTest {
 		}
 
 	/**
-	 * After the order changes underneath a slot, a double-click there renames the workspace the slot now
-	 * shows.  The slot's gesture outlives the change (same index, same tab count), so a gesture that captured
-	 * its workspace when it started would open the editor on the tab that used to sit there.
+	 * After a programmatic reorder, double-clicking a slot renames the workspace currently in that slot,
+	 * even though the slot's pointer gesture outlives the reorder.
 	 */
 	@Test
 	fun doubleClickAfterAReorderRenamesTheTabNowInThatSlot() =

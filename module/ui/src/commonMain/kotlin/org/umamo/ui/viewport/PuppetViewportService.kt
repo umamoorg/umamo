@@ -166,11 +166,9 @@ interface PuppetViewportService {
 	fun setUvSceneContent(areaId: String, content: UvSceneContent, islandExtent: ContentBounds?)
 
 	/**
-	 * Sets what [areaId] draws beyond its scene: its grid geometry and its frame overlays.  Compared by value
-	 * when the area's freshness is judged, so a changed value re-renders that area alone and an equal one renders
-	 * nothing.  A no-op for an unregistered area.
+	 * Sets extra overlays rendered for [areaId].  Compared by value so unchanged updates do not re-render.
 	 *
-	 * @param String       areaId   The area.
+	 * @param String       areaId   The area id.
 	 * @param AreaOverlays overlays The area's render options.
 	 */
 	fun setAreaOverlays(areaId: String, overlays: AreaOverlays)
@@ -363,10 +361,7 @@ interface PuppetViewportService {
 	fun setActiveSelectionHighlightColor(red: Float, green: Float, blue: Float)
 
 	/**
-	 * Sets the mesh overlay every 2D area draws over the art: the Edit-mode wireframe, dots, and face fills
-	 * of the session meshes, or null for none.  The value holds no positions (the renderer reads the art's
-	 * own deformed positions), so a gesture's preview pushes leave it as it is; a new value replaces the
-	 * old by identity.
+	 * Sets the mesh overlay drawn over the art in every 2D area, or null to clear.  Compared by identity.
 	 *
 	 * @param MeshOverlay? overlay The overlay, or null.
 	 */
@@ -381,12 +376,9 @@ interface PuppetViewportService {
 	fun setMeshOverlayPalette(palette: MeshOverlayPalette)
 
 	/**
-	 * Sets which deformers every 2D area draws over the art, and in which role, or null for none: a warp as its
-	 * lattice, a rotation as a bone.  The value holds no positions (the renderer reads each shape off the pose it
-	 * draws), so a pose change leaves it as it is; a new value replaces the old by identity.  An area draws the idle
-	 * ones of a kind only while it shows every deformer of that kind, and none of them while it hides its overlays.
+	 * Sets which deformers every 2D area draws over the art, or null to clear.  Compared by identity.
 	 *
-	 * @param DeformerOverlay? overlay The deformers, or null.
+	 * @param DeformerOverlay? overlay The deformer overlay, or null.
 	 */
 	fun setDeformerOverlay(overlay: DeformerOverlay?)
 
@@ -400,12 +392,9 @@ interface PuppetViewportService {
 	fun setDeformerHover(areaId: String, deformerId: DeformerId?)
 
 	/**
-	 * Sets the cage every 2D area draws over the art from positions of its own, or null for none: the cage of each
-	 * warp an Edit- or Pose-mode session shapes, or of each bone an Edit-mode session edits.  Drawn under the Show
-	 * Overlays master like the mesh overlay; a new value replaces the old by identity, and a drag frame re-uploads
-	 * only the position arrays it replaced.
+	 * Sets the direct-position cage overlay drawn in every 2D area, or null to clear.  Compared by identity.
 	 *
-	 * @param DirectMeshOverlay? overlay The cage, or null.
+	 * @param DirectMeshOverlay? overlay The cage overlay, or null.
 	 */
 	fun setEditDirectOverlay(overlay: DirectMeshOverlay?)
 
@@ -427,28 +416,22 @@ interface PuppetViewportService {
 	fun setDrawablePreview(world: Map<DrawableId, FloatArray>)
 
 	/**
-	 * Poses deformers at the session's pending Pose-mode forms in every 2D area, each standing in for that deformer's
-	 * grid blend at the pose; a [setPosePreview] entry for the same deformer wins while a gesture runs.  The viewport
-	 * binding keeps it in step with the session, and a pose gesture's end writes it first, so the frame after the
-	 * preview clears already shows what was committed.  [DeformerFormOverrides.Empty] clears it; the same instance
-	 * again is a no-op.
+	 * Poses deformers at pending Pose-mode forms in every 2D area.  [setPosePreview] overrides matching entries
+	 * while a gesture runs.
 	 *
-	 * @param DeformerFormOverrides forms Each pending deformer's form in its parent's space, before blend shapes.
+	 * @param DeformerFormOverrides forms Pending deformer forms in parent space, before blend shapes.
 	 */
 	fun setPoseOverrides(forms: DeformerFormOverrides)
 
 	/**
-	 * The deformers whose drawn lattice or bone lies under the cursor in [areaId], best first: a dotted point within
-	 * [pointRadiusPx] ahead of a line within [lineRadiusPx], and that ahead of the inside of a bone's body, nearer
-	 * first, and a tie to the deformer later in the model.  Only what the area draws can be hit: nothing while it
-	 * hides its overlays, and the idle ones of a kind only while it shows every deformer of that kind.
+	 * Hit-tests drawn deformer lattices and bones in [areaId], ordered best first (points, lines, then bone bodies).
 	 *
 	 * @param String areaId        The clicked area.
-	 * @param Float  cursorXpx     The cursor x in viewport pixels.
-	 * @param Float  cursorYpx     The cursor y in viewport pixels.
-	 * @param Float  pointRadiusPx How near a dotted point must be, in viewport pixels.
-	 * @param Float  lineRadiusPx  How near a line must be, in viewport pixels.
-	 * @return List<DeformerId> The hit deformers, best first.
+	 * @param Float  cursorXpx     Cursor x in viewport pixels.
+	 * @param Float  cursorYpx     Cursor y in viewport pixels.
+	 * @param Float  pointRadiusPx Point hit radius in viewport pixels.
+	 * @param Float  lineRadiusPx  Line hit radius in viewport pixels.
+	 * @return List<DeformerId> Hit deformers, best first.
 	 */
 	fun deformerPicksAt(areaId: String, cursorXpx: Float, cursorYpx: Float, pointRadiusPx: Float, lineRadiusPx: Float): List<DeformerId>
 
@@ -500,15 +483,12 @@ interface PuppetViewportService {
 	fun drawableWorldCentroids(): Map<DrawableId, FloatArray>
 
 	/**
-	 * Renders the posed puppet into an image: what the 2D viewport draws, through [frame]'s camera at its
-	 * size, over [backdrop], with no selection tint, gizmos, or other editor chrome.  The pose, the shown
-	 * drawables, and the artwork are the viewport's own at the moment the render thread takes the request.
+	 * Renders the posed puppet without editor chrome into an image through [frame] over [backdrop].
 	 *
-	 * @param ImageFrame    frame    The camera and pixel size to render.
-	 * @param FrameBackdrop backdrop What the puppet is drawn over.
-	 * @param AreaOverlays  overlays The grid geometry, and the grid lines and axes a grid backdrop draws.
-	 * @return RasterImage? The image, straight alpha, top row first; null when the renderer cannot render
-	 *                      (its context never came up, it was disposed, or the render failed).
+	 * @param ImageFrame    frame    Camera and pixel size to render.
+	 * @param FrameBackdrop backdrop Backdrop behind the puppet.
+	 * @param AreaOverlays  overlays Grid geometry and axis options for grid backdrops.
+	 * @return RasterImage? Straight-alpha top-row-first image, or null when rendering is unavailable or fails.
 	 */
 	suspend fun renderImage(frame: ImageFrame, backdrop: FrameBackdrop, overlays: AreaOverlays): RasterImage?
 

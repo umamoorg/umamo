@@ -72,14 +72,10 @@ import org.umamo.ui.workspace.spaces.zebraFill
  */
 
 /**
- * The Sources space: the linking table between the document's artwork files and its art, file -> layer ->
- * tile -> drawables, each row with its status.  Drawable rows select, so the table is also a way into the
- * rig by the art it came from.
+ * Sources panel body showing the linking hierarchy (`file -> layer -> tile -> drawables`), row
+ * statuses, drag-to-relink, and hover thumbnails.
  *
- * This composable is the wiring: it derives the visible rows from the tree, holds the list, the drag
- * state, and the hover preview, and hands each row to [SourcesRowView].
- *
- * @param AreaScope scope    The hosting area's scope (view state, per-area state).
+ * @param AreaScope scope    The hosting area's scope carrying the panel's view state.
  * @param Modifier  modifier The layout modifier.
  */
 @Composable
@@ -109,22 +105,15 @@ fun SourcesSpace(scope: AreaScope, modifier: Modifier = Modifier) {
 	val isOpen: (String) -> Boolean = { id -> searching || viewState.isOpen(id) }
 	val rows = remember(filtered, expanded.toMap(), searching) { flattenSources(filtered, isOpen) }
 	val nodeById = remember(rows) { rows.associate { row -> row.node.id to row.node } }
-	// What a drop reads the rows through.  The map is a new object after every fold, and a callback holding
-	// the map itself would be a new callback for every row, which would run them all.
+	// Held via State so the drop handler stays stable across row map rebuilds.
 	val currentNodeById = rememberUpdatedState(nodeById)
 
-	// Drag-and-drop: long-press a layer or tile row, drop it on the other kind to rebind.  Transient,
-	// per space instance; Escape cancels through the shell's shared seam like the outliner.
 	val dragController = remember { RowDragController<SourcesDragPayload>() }
 	dragController.parkCancelOnSeam()
-	// A relink is a command, not a session edit from here: the app reads the layer's file and pulls its
-	// art in (a binding-only change when it cannot), and the shell resolves where the strip shows.
+	// Dispatches through the command registry so the app layer handles file reads and shell routing.
 	val commands = LocalCommands.current
 	val relink: (List<AtlasTileId>, SourceLayerRef?, List<AtlasTileId>) -> Unit = { tileIds, ref, retire -> commands.invoke("sources.relink", RelinkRequest(tileIds, ref, retire)) }
-	// One release handler for every row's drag: a drop reads the space's drag state, not the row it began
-	// on, and lands only while a session is there to take the edit.
 	val onDrop: () -> Unit = { performSourcesDrop(dragController, currentNodeById.value, relink.takeIf { session != null }) { nodeId -> viewState.open(nodeId) } }
-	// One selection handler for every row: a row knows what its click selects, the space how to select it.
 	val onSelect: (List<SelectionTarget>) -> Unit = { targets ->
 		if (session != null && targets.isNotEmpty()) {
 			session.setSelection(targets.drop(1).fold(SelectionOps.replace(targets.first())) { acc, target -> SelectionOps.add(acc, target) })
@@ -145,8 +134,7 @@ fun SourcesSpace(scope: AreaScope, modifier: Modifier = Modifier) {
 		return
 	}
 
-	// The list and the scrollbar over its right edge share one box.  The list is the first thing in it and
-	// takes no padding of its own: the zebra fill behind it counts its rows from the box's top.
+	// No padding on the LazyColumn so the zebra fill aligns with the box top.
 	Box(modifier = modifier.fillMaxSize().trackRowHoverPointer(hoverPreview, enabled = hoverPreviewsEnabled)) {
 		LazyColumn(
 			state = listState,
@@ -201,12 +189,8 @@ fun SourcesSpace(scope: AreaScope, modifier: Modifier = Modifier) {
 }
 
 /**
- * The Sources tree as the body derives it from the open document: every file's presence as the app's
- * probe last answered, the proposals for the bindings the files no longer resolve, and the tree built from
- * both.
- *
- * The probe is asked from an effect, never while composing: asking is a look at the disk.  Returns a value,
- * so it is no restart scope of its own: what it reads invalidates the space that calls it.
+ * Builds the Sources tree from [puppet], probing file presence asynchronously in a [LaunchedEffect]
+ * and combining published pixel-scored proposals with inventory-ranked suggestions.
  *
  * @param PuppetModel      puppet            The rig to list.
  * @param SourcesViewState viewState         The area's view state, for the refresh serial.
@@ -219,9 +203,7 @@ private fun rememberSourcesTree(puppet: PuppetModel, viewState: SourcesViewState
 	// The watcher's presence serial: a file deleted or returned re-probes without a click.
 	val watchSerial = LocalSourceWatch.current?.serial?.collectAsState()?.value ?: 0
 
-	// One round of asking per change of the files, per refresh, and per change the watcher saw.  The
-	// answers replace the last round's whole and only once all are in, so a missing file stays missing
-	// while it is asked about again, and a round the next one overtook lands nothing.
+	// Replace answers wholesale after each round finishes so stale rounds cannot overwrite newer results.
 	val sources = puppet.sources
 	LaunchedEffect(sources, viewState.refreshSerial, watchSerial, presenceProbe) {
 		val answers = probeSourcePresence(sources, presenceProbe)
@@ -233,9 +215,7 @@ private fun rememberSourcesTree(puppet: PuppetModel, viewState: SourcesViewState
 	// read the file scored with pixels, else the one the model's own inventory ranks (names, folders,
 	// bounds, hashes) - so the chips show something even before any file is read.
 	val published = LocalSourceSuggestions.current?.suggestions?.collectAsState()?.value.orEmpty()
-	// Keyed on what the ranking reads - the files and the tile bindings - not the whole model: every
-	// committed edit publishes a model, few of them touch either, and the name-distance pass over every
-	// lost layer and every candidate must not run for the rest.
+	// Keyed on sources and tiles only so unrelated model edits skip the name-distance ranking pass.
 	val modelSuggestions =
 		remember(puppet.sources, puppet.atlas.tiles) {
 			puppet.sources.associate { source -> source.id to suggestionsFor(puppet, source.id) }

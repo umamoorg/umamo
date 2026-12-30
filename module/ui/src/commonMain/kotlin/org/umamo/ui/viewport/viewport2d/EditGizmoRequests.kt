@@ -21,10 +21,7 @@ import org.umamo.ui.viewport.gizmo.handleSelectLinkedRequest
 /**
  * Collects the keymap commands the Edit overlay executes for its area: Select Linked, Alt+Q switch
  * object, Rip, the Shift+S snaps, and To Shape.  Area gating runs before the empty-geometry notice so
- * a request over empty geometry answers once, from the asking area.
- *
- * Runs until its caller's effect is cancelled.  Everything that changes while it runs is read through
- * a State holder at request time, never captured by value.
+ * an empty-geometry request answers once from the asking area.
  *
  * @param String                         areaId           The overlay's area.
  * @param EditorSession                  session          The session whose request flows to collect.
@@ -35,8 +32,7 @@ import org.umamo.ui.viewport.gizmo.handleSelectLinkedRequest
  * @param State<IntSize>                 size             The area size in pixels.
  * @param State<Offset>                  areaPointer      Where the pointer last was in the area, tracked by the host.
  * @param Function                       onOverlapRequest Opens the overlap-picker popup for an Alt+Q over 2+ stacked candidates.
- * @param ViewportOverlayState?          overlays         The area's overlay state, whose grid a grid snap rounds to and whose back-facing
- *                                                        dimming Select Linked picks under; null (no area state, a standalone shell) rounds to the built-in grid.
+ * @param ViewportOverlayState?          overlays         The area's overlay state, or null in a standalone shell.
  */
 internal suspend fun collectEditGizmoRequests(
 	areaId: String,
@@ -71,9 +67,7 @@ internal suspend fun collectEditGizmoRequests(
 				)
 			}
 		}
-		// Alt+Q: switch the session to the drawable under the pointer (or the overlap picker for a stack), or in
-		// Pose mode to the warp to pose there.  Needs no geometry and no camera, only the pointer, so it still works
-		// in the very state the others have to decline.
+		// Alt+Q: needs only the pointer, so it still works when geometry is empty.
 		launch {
 			session.switchObjectRequests.collect { requestedAreaId ->
 				if (requestedAreaId != areaId) {
@@ -105,8 +99,7 @@ internal suspend fun collectEditGizmoRequests(
 				handleEditSnapRequest(session, editable, stage.value, request.kind, (overlays?.grid ?: GridConfig()).snapStep)
 			}
 		}
-		// To Shape over the selected points, gated like the snaps so exactly one viewport commits it; this area's
-		// operation strip then carries the rows that switch the shape after the fact.
+		// To Shape over the selected points, area-gated so one viewport commits it.
 		launch {
 			session.toShapeRequests.collect { request ->
 				if (request.areaId != areaId) {

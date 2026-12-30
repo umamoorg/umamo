@@ -13,14 +13,11 @@ import kotlinx.serialization.json.intOrNull
 import org.umamo.ui.viewport.CameraSurface
 
 /*
- * The editor entry's reading and writing kit (docs/format/UMA.md §7).  The entry is a dynamic tree read
- * tolerantly: every reader here answers null for a member that is absent, of the wrong JSON type, or out of
- * range, and the caller keeps its default - nothing in editor state is worth refusing a file over (UMA §7.1).
- * Every writer names a member whatever its state, a JSON null standing for "at the default", because the entry
- * is saved as a merge patch and a merge alone could never take a deviation back out (UMA §7.5).
+ * Helpers for reading and writing the editor state entry (docs/format/UMA.md §7).  Readers return null
+ * for missing, mistyped, or out-of-range members so callers keep their defaults (UMA §7.1).  Writers emit
+ * every member, using JSON null for default values so merge patches can revert prior overrides (UMA §7.5).
  *
- * The session block is in SessionStateJson.kt, and the per-area blocks are gathered and restored by
- * AreaViewStates.kt.
+ * See SessionStateJson.kt for the session block and AreaViewStates.kt for per-area blocks.
  */
 
 /** The root member holding each area's block, keyed by area id (UMA §7.2). */
@@ -134,12 +131,11 @@ internal fun foldDeviationsOf(states: Map<String, Boolean>, defaultOpen: (String
 }
 
 /**
- * A fold map written as recorded, as the pair of arrays the entry holds: the ids recorded open and the ids
- * recorded closed.  The counterpart of [foldDeviationsOf] for a map that never records a node at its default
- * (the sidebar's), or that keeps what the rigger set even where it matches the default (the parameters panel's).
+ * Writes a fold map verbatim as a pair of open and closed id arrays.  Use instead of [foldDeviationsOf]
+ * when recorded entries should be preserved even if they match defaults.
  *
  * @param Map      states Each recorded node's open state.
- * @param Function idOf   A node's id as the entry names it.
+ * @param Function idOf   Maps a node to its id in the entry.
  * @return Pair The open ids, then the closed ones, each as [stringArrayOrNull] writes them.
  */
 internal fun <NodeT> recordedFoldsOf(states: Map<NodeT, Boolean>, idOf: (NodeT) -> String): Pair<JsonElement, JsonElement> =
@@ -155,13 +151,12 @@ internal fun <NodeT> recordedFoldsOf(states: Map<NodeT, Boolean>, idOf: (NodeT) 
 internal fun dpOrNull(value: Dp, default: Dp): JsonElement = if (value == default) JsonNull else JsonPrimitive(value.value)
 
 /**
- * The width [element] holds, held between [min] and [max], or null when it is not a finite number above zero: a
- * width at or below zero is no width at all, so the caller keeps its default rather than the narrowest.
+ * Returns the positive finite width [element] holds, clamped to [min]..[max], or null if invalid.
  *
  * @param JsonElement? element The element.
- * @param Dp           min     The narrowest the width may be.
- * @param Dp           max     The widest the width may be.
- * @return Dp? The width, or null.
+ * @param Dp           min     Minimum allowed width.
+ * @param Dp           max     Maximum allowed width.
+ * @return Dp? The clamped width, or null.
  */
 internal fun positiveDpOf(element: JsonElement?, min: Dp, max: Dp): Dp? = finiteFloatOf(element)?.takeIf { value -> value > 0f }?.dp?.coerceIn(min, max)
 

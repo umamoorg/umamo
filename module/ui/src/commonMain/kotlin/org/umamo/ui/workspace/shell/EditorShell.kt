@@ -95,36 +95,24 @@ import org.umamo.ui.workspace.statusbar.StatusBar
  */
 
 /**
- * The whole editor shell: workspace tabs over a recursive, switchable, splittable area tree, with the
- * command palette overlaid.  Self-contained so it runs standalone (defaults seed the built-in workspace
- * layout and a base space registry), while every collaborator is injectable so an app can supply the
- * GL [viewportHost], override specific spaces, share a pre-populated [commandRegistry] (e.g. with File
- * commands), drive the [languageTag] from settings, and persist via [onLayoutChange].
+ * The editor shell: workspace tabs over a recursive area tree, with the command palette overlaid.
  *
- * @param InterfaceLayout    initialLayout        The starting layout (defaults to the seeded built-in layout).
- * @param ViewportHost?      viewportHost         What draws a 2D viewport area, or null with no render service to draw with.
+ * Self-contained with built-in defaults, while collaborators are injectable for the GL viewport,
+ * overrides, command registry, localization, keymap, persistence, artwork, and image export.
+ *
+ * @param InterfaceLayout    initialLayout        Starting layout.
+ * @param ViewportHost?      viewportHost         Draws 2D viewport areas, or null when no render service exists.
  * @param Map                spaceOverrides       Per-kind space descriptors layered over the base registry.
- * @param List               propertyTabOverrides Property tabs layered over the base tab set (a vendor extension seam).
- * @param CommandRegistry    commandRegistry      The action registry (the app may pre-register commands).
- * @param SidebarRegistry    sidebarRegistry      The tabs and panels every work-surface sidebar draws from; the app
- *                                                holds one per window, so it outlives a document swap.
- * @param List               appMenu              The application menu bar, one command family per menu, shown to the left of the workspace
- *                                                tabs; empty (the default) renders no bar.  The shell builds each menu from the registry, inside its own
- *                                                locale and keymap, so the app names the menus and holds none of their rows.
- * @param String             languageTag          The active UI language (BCP-47).
- * @param Keymap             keymap               The active keymap (defaults to the built-in default preset; the persistent wrapper
- *                                                injects the settings-resolved keymap so a preset change or a rebind takes effect everywhere at once).
- * @param Function           onLayoutChange       Called with every new layout, for persistence.
- * @param Function           onLayoutDragChange   Called with true when a splitter drag begins and false when it
- *                                                ends; the persistence wrapper holds the debounced write while the drag is live and commits
- *                                                immediately at its end.  The signal carries no layout and publishes nothing, so it bypasses
- *                                                [WorkspaceLayoutController] on purpose - a controller pass-through would add API for no state.
- * @param ArtworkOperations? artwork              The app's artwork orchestrations over the area the command fires in,
- *                                                or null (the default) when no open document can take artwork.  The shell registers the commands
- *                                                itself so the operation strip lands in the hovered work surface.
- * @param Function?          exportImage          Export Image, handed the 2D viewport area it should frame (or null when the
- *                                                pointer last touched none), or null (the default) when nothing can be captured.  The shell registers the
- *                                                command itself because only its routing knows which viewport the rigger means.
+ * @param List               propertyTabOverrides Property tabs layered over the base tab set.
+ * @param CommandRegistry    commandRegistry      Action registry (may be pre-populated by the app).
+ * @param SidebarRegistry    sidebarRegistry      Window-scoped tabs and panels shared across document swaps.
+ * @param List               appMenu              Top-level menu families shown left of workspace tabs; empty hides the bar.
+ * @param String             languageTag          Active UI language (BCP-47).
+ * @param Keymap             keymap               Active keymap.
+ * @param Function           onLayoutChange       Called with each updated layout for persistence.
+ * @param Function           onLayoutDragChange   Called with true when a splitter drag begins and false when it ends.
+ * @param ArtworkOperations? artwork              Artwork operations over the active area, or null.
+ * @param Function?          exportImage          Image export handler receiving the target 2D viewport area id, or null.
  */
 @Composable
 fun EditorShell(
@@ -147,17 +135,13 @@ fun EditorShell(
 	val spaceRegistry = remember(spaceOverrides) { defaultSpaceRegistry().withOverrides(spaceOverrides) }
 	val propertyTabRegistry =
 		remember(propertyTabOverrides) { defaultPropertyTabRegistry().withOverrides(propertyTabOverrides) }
-	// The pointer's last position in shell-root pixels (null before any pointer event), observed on the
-	// Initial pass below so it tracks through any gesture.  Anchors the shell-level cursor overlays -
-	// the pie menu ring and near-cursor notices - which render above the area tree so they escape area
-	// bounds and exist exactly once (see ShellCursorOverlays.kt).
+	// Last pointer position in shell-root pixels, anchoring shell-level cursor overlays above the area tree.
 	var shellPointerPosition by remember { mutableStateOf<Offset?>(null) }
 	// The split arm distance is in dp; convert it once to the px the controller hit-tests in.
 	controllers.dragController.splitThresholdPx = with(LocalDensity.current) { SPLIT_ARM_DISTANCE.toPx() }
 
-	// All outside the locale key below, which rebuilds everything inside it on a language switch: the
-	// command groups must not re-register (the palette order would shuffle) and the focus effects must not
-	// restart.  Registration comes first, so the palette lists the shell's groups in the order declared there.
+	// Kept outside the locale key below so language switches neither re-register commands (shuffling palette order)
+	// nor restart focus effects.
 	RegisterShellCommands(commandRegistry, controllers, artwork, exportImage)
 	EndRelationPickOnCommand(commandRegistry, controllers.relationPick)
 	EndAwaitedMoveOnCommand(commandRegistry, LocalEditorSession.current)
@@ -170,11 +154,7 @@ fun EditorShell(
 	val midiDispatch = rememberMidiDispatch(commandRegistry) { controllers.modalState(editorSession, selection, commandRegistry, keymap) }
 	// Whether a tracked operation has run past the grace, read as a flip so a task's steps recompose nothing here.
 	val busyPointer = collectBusyPointerAsState(LocalProgressTracker.current)
-	// The window-wide cursor: hidden under an armed relation pick (the shell draws the eyedropper
-	// itself), the editor's I-beam while text entry is live, the wait pointer while a tracked operation
-	// runs, and otherwise nothing of its own.  Claiming it here rather than in each viewport is what makes
-	// a mode announce itself the instant it begins, wherever the pointer happens to be sitting.  Derived, so
-	// the pointer crossing a search field's clear button recomposes the shell only when the claim changes.
+	// Derived so pointer crossings inside text controls only recompose the shell when the window-wide claim changes.
 	val cursorClaim by remember(controllers, busyPointer) {
 		derivedStateOf {
 			shellCursorClaim(
@@ -186,8 +166,7 @@ fun EditorShell(
 		}
 	}
 	val claimedPointerIcon = remember(cursorClaim) { cursorClaim.pointerIcon() }
-	// The busy pointer yields to the descendants' cursors, so the regions that hand back the plain pointer
-	// over a cursor of their own read this instead, and the wait pointer reaches inside them.
+	// Busy yields to descendants, so regions replacing a descendant cursor read this to preserve the wait pointer.
 	val restingPointerIcon = remember(cursorClaim) { cursorClaim.restingPointerIcon() }
 
 	// The keyboard root: the one focusable node the keyboard dispatches from, with the window's pointer
@@ -201,17 +180,9 @@ fun EditorShell(
 				.onFocusChanged { focusState -> controllers.rootHoldsFocus = focusState.hasFocus }
 				.focusRequester(controllers.focusRequester)
 				.focusable()
-				// Declared once on a node that lives the whole time, never mounted when a mode starts: a
-				// hover icon that appears mid-gesture is not consulted until the pointer next MOVES, and
-				// text entry begins with a click the hand then rests on - the I-beam would never appear.
-				// The unclaimed case resolves to the plain pointer, which is what an unclaimed pointer
-				// already resolves to, so with no mode running the descendants still decide.  Busy does
-				// not override either, and only the icon changes with it, so the hit path never does.
+				// Attached permanently because a hover icon added mid-mode is not consulted until the pointer moves.
 				.pointerHoverIcon(claimedPointerIcon, overrideDescendants = cursorClaim.overridesDescendants)
-				// The window-space pointer tracker for the shell cursor overlays.  The root surface inside
-				// fills this box from its origin, so the observer and the overlays agree on positions.
-				// It also ends a knob's turn at a press, before the control or the viewport under the pointer
-				// reads the pose the turn left.
+				// Tracks pointer position for cursor overlays and ends active MIDI knob turns on press.
 				.pointerInput(midiDispatch) {
 					observeWindowPointer(onPress = { midiDispatch?.endTurns() }) { position -> shellPointerPosition = position }
 				}
@@ -273,16 +244,10 @@ fun EditorShell(
 }
 
 /**
- * The window's top row: the application menu bar, when the app supplies one, then the workspace tabs.
+ * The top row containing the optional application menu bar and the workspace tabs.
  *
- * The menu bar shares the tab strip's row, sitting to its left to save vertical space; the tabs take the
- * remaining width.  With no menu, only the tabs show.
- *
- * Each menu is its command family as the registry lists it, under the family's heading.  Its labels are resolved
- * here, inside the shell's locale, and its rows' grayed states are read as the menu opens.
- *
- * @param List                      appMenu    The bar's menus, one command family apiece; empty renders no bar.
- * @param WorkspaceLayoutController workspaces The layout the tabs show and edit.
+ * @param List                      appMenu    Menu command families; empty renders no menu bar.
+ * @param WorkspaceLayoutController workspaces Layout driving the workspace tabs.
  */
 @Composable
 private fun ShellTabRow(appMenu: List<CommandFamily>, workspaces: WorkspaceLayoutController) {

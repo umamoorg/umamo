@@ -7,12 +7,7 @@ import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 /**
- * The shell root's one window-wide cursor claim: which running mode the pointer shows, and which claims
- * have to beat the cursors their descendants ask for.
- *
- * The resolver is the whole of the decision on purpose - the root then carries ONE permanent hover icon
- * rather than mounting a modifier when a mode starts, because a hover icon that appears mid-gesture is
- * not consulted until the pointer next moves, and text entry starts with a click the hand rests on.
+ * Tests the shell root's window-wide cursor claim priority and descendant override rules.
  */
 class ShellCursorClaimTest {
 	/** With nothing running the shell claims nothing, so every panel, splitter, and gizmo still decides. */
@@ -35,10 +30,7 @@ class ShellCursorClaimTest {
 		assertEquals(ShellCursorClaim.TextEdit, shellCursorClaim(relationPickArmed = false, textEntryActive = true, pointerOnEditorControl = false, busy = false))
 	}
 
-	/**
-	 * Text entry gives way over a control drawn in a text editor, a search field's clear button: nothing is claimed
-	 * there, so the control's own plain pointer shows, or the wait pointer when the window is busy.
-	 */
+	/** Text entry yields over an editor's own control so the control's pointer or the busy wait pointer shows. */
 	@Test
 	fun textEntryGivesWayOverAnEditorsControl() {
 		assertEquals(ShellCursorClaim.None, shellCursorClaim(relationPickArmed = false, textEntryActive = true, pointerOnEditorControl = true, busy = false))
@@ -82,10 +74,7 @@ class ShellCursorClaimTest {
 		assertFalse(ShellCursorClaim.Busy.overridesDescendants)
 	}
 
-	/**
-	 * A yielding claim hands its own icon down as the resting pointer, or a region's hand-written plain
-	 * pointer would beat it; every other claim hands down the plain pointer, which an override shows over.
-	 */
+	/** Only the busy claim propagates its icon as the resting pointer; other claims leave [PointerIcon.Default]. */
 	@Test
 	fun onlyTheBusyClaimChangesTheRestingPointer() {
 		assertEquals(ShellCursorClaim.Busy.pointerIcon(), ShellCursorClaim.Busy.restingPointerIcon())

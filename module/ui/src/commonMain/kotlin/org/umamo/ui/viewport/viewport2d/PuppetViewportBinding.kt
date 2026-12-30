@@ -121,13 +121,9 @@ class PuppetViewportBinding(
 )
 
 /**
- * How much of the puppet has no source artwork to display from, across a whole display-mode session.
- *
- * Two sources that only make sense added together: drawables the document retains no recoverable art
- * for (known when the mapping is built) and drawables whose art will not decode (discovered only when
- * something tries).  Residency is deliberately NOT one of them - artwork the renderer left on the
- * atlas for budget is still artwork the document has, and reporting that as a gap would turn a memory
- * decision into a fidelity warning.
+ * Tracks how much of the puppet lacks source artwork across a display-mode session (drawables
+ * with no recoverable art in the plan, or layers that fail to decode).  Residency omissions for
+ * budget are excluded.
  */
 private class SourceArtworkGaps {
 	private var plan: LayerDrawPlan = LayerDrawPlan.EMPTY

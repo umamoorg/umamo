@@ -9,14 +9,9 @@ import org.umamo.runtime.model.DrawableId
 import org.umamo.ui.kit.CursorWrapState
 
 /**
- * The per-area modal-gesture bookkeeping every gizmo overlay carries, bundled so the begin / end lifecycle
- * and its reset live in one place rather than in each overlay.  It is created once per area with
- * `remember(areaId) { ModalGestureState() }`, and its state-backed fields stay observable to the draw pass
- * and the HUD.
+ * Per-area modal gesture state shared by gizmo overlays, created once per area.
  *
- * [TCapture] is the overlay's own capture type (each overlay holds extra per-mesh data the shared
- * [org.umamo.edit.transform.ModalTransformCapture] does not), and [TPreview] what its preview holds per
- * drawable: a viewport gesture's rest shape, a UV gesture's coordinates.
+ * [TCapture] is the overlay's capture type and [TPreview] is its per-drawable preview value.
  */
 internal class ModalGestureState<TCapture, TPreview> {
 	/** The most recent pointer position in area-local pixels, tracked for the geometry-dependent effects. */

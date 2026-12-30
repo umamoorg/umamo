@@ -11,10 +11,8 @@ import kotlin.test.assertEquals
 import kotlin.test.assertSame
 
 /**
- * Verifies the pure boundary-drag math: a divider drag resizes ONLY its two adjacent panels (far
- * panels are pixel-invariant through the spine compensation), the min-size and render-ratio clamps,
- * and the no-op guards (unmeasured axis, degenerate geometry).  Most cases use splitterPx = 0 for
- * readable round numbers; one case proves exactness with the real 4px bar.
+ * Tests [dragSplitBoundary]: spine compensation keeps far panels fixed, min-size and ratio clamps
+ * bind on the adjacent leaf, and degenerate geometry is a no-op.
  */
 class SplitterTest {
 	private val tolerance = 1e-3f
@@ -51,10 +49,7 @@ class SplitterTest {
 			}
 		}
 
-	/**
-	 * A drag of +100px on a 1000px leaf-pair axis moves the ratio by +0.1 - the spine walk terminates
-	 * immediately at the leaves, so a lone split behaves like a simple proportional ratio move.
-	 */
+	/** A drag of +100px on a 1000px leaf pair moves the ratio by +0.1. */
 	@Test
 	fun leafPairDragMovesRatioProportionally() {
 		val node = hsplit(0.5f, leaf("a"), leaf("b"))
@@ -78,10 +73,7 @@ class SplitterTest {
 		assertSame(node, dragSplitBoundary(node, 50f, 0f, 10f, 0f))
 	}
 
-	/**
-	 * When the minimums cannot be satisfied at all (minPx over half the axis) the drag interval is
-	 * empty and the node is returned untouched rather than snapped somewhere arbitrary.
-	 */
+	/** When minPx exceeds half the axis, the drag interval is empty and the node is returned unchanged. */
 	@Test
 	fun degenerateMinIsNoOp() {
 		val node = hsplit(0.3f, leaf("a"), leaf("b"))
@@ -89,9 +81,8 @@ class SplitterTest {
 	}
 
 	/**
-	 * The reported bug shape: in ((left | center) | right) dragging the OUTER divider (between center
-	 * and right) must not move the left column - the inner ratio counter-adjusts so center absorbs
-	 * the full delta.
+	 * In ((left | center) | right), dragging the outer divider counter-adjusts the inner ratio so
+	 * the far left column keeps its width and center absorbs the delta.
 	 */
 	@Test
 	fun outerDragKeepsFarLeftColumnFixed() {
@@ -117,8 +108,8 @@ class SplitterTest {
 	}
 
 	/**
-	 * Three same-axis levels (((a | b) | c) | d): dragging the outermost divider compensates every
-	 * spine level, so both a and b keep their pixels and only c (the adjacent panel) absorbs.
+	 * In (((a | b) | c) | d), dragging the outermost divider compensates every spine level so a and b
+	 * keep their widths and only c absorbs the delta.
 	 */
 	@Test
 	fun deepSpineCompensatesEveryLevel() {
@@ -131,9 +122,8 @@ class SplitterTest {
 	}
 
 	/**
-	 * A cross-orientation subtree beside the divider ends the spine walk: it scales as one unit along
-	 * the drag axis (its children fill that axis), so it is returned as the SAME instance and only the
-	 * dragged node's own ratio changes.
+	 * A cross-orientation subtree ends the spine walk and is returned as the same instance; only the
+	 * dragged node's ratio changes.
 	 */
 	@Test
 	fun crossOrientationSubtreeScalesAsUnit() {
@@ -144,10 +134,7 @@ class SplitterTest {
 		assertSame(verticalStack, dragged.first)
 	}
 
-	/**
-	 * The min clamp binds on the ADJACENT panel (the inner center leaf), not on the dragged node's
-	 * whole child subtree - and the far column stays pixel-invariant even at the clamp.
-	 */
+	/** The min clamp binds on the adjacent leaf while keeping the far column fixed. */
 	@Test
 	fun clampRespectsAdjacentLeafMin() {
 		val node = hsplit(0.5f, hsplit(0.5f, leaf("left"), leaf("center")), leaf("right"))
@@ -157,11 +144,7 @@ class SplitterTest {
 		assertEquals(250f, leafExtentPx(dragged, "left", 1000f, 0f)!!, tolerance)
 	}
 
-	/**
-	 * On a wide axis the pixel min alone would let a stored ratio fall below MIN_RATIO; the render
-	 * clamp would then silently re-clamp it and break the invariance, so the drag bound keeps every
-	 * stored ratio inside [MIN_RATIO, 1 - MIN_RATIO].
-	 */
+	/** The ratio clamp keeps every stored ratio inside [MIN_RATIO, 1 - MIN_RATIO] on wide axes. */
 	@Test
 	fun clampRespectsRenderMinRatio() {
 		val node = hsplit(0.5f, leaf("a"), leaf("b"))
@@ -170,10 +153,7 @@ class SplitterTest {
 		assertEquals(MIN_RATIO, dragged.ratio, tolerance)
 	}
 
-	/**
-	 * With the real 4px divider bar each split distributes axisPx - 4 between its children; the
-	 * compensation must use that usable extent or the far column drifts by a few pixels per drag.
-	 */
+	/** Compensation accounts for divider thickness so the far column stays exact. */
 	@Test
 	fun splitterThicknessIsExact() {
 		val splitterPx = 4f

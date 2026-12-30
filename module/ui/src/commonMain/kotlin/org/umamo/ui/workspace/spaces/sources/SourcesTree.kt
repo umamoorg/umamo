@@ -126,17 +126,14 @@ internal sealed interface SourcesDetail {
 	data class Source(val format: String, val layerCount: Int, val hasPath: Boolean) : SourcesDetail
 
 	/**
-	 * A layer's size and position at the last read, in the FILE's own canvas (the row's document position
-	 * with the source's offset taken back out: x subtracted, z - which is up - added), so the numbers match
-	 * what the art program shows.  The one absolute position the rigger reads that does not start from the
-	 * world axes, on purpose: the default, since it is the artist's own frame.
+	 * A layer's size and position in the file's own canvas coordinates (source offset removed),
+	 * matching what the art program displays.
 	 */
 	data class Layer(val width: Int, val height: Int, val left: Int, val top: Int) : SourcesDetail
 
 	/**
-	 * A layer's size and the position of its top-left corner measured from the world axes, x right and z up -
-	 * [Layer]'s alternative under the `import.layerPositionsFromWorldAxes` setting, for a rigger who places art
-	 * by the rig's coordinates rather than the art program's.
+	 * A layer's size and top-left position in world axes (x right, z up), used when
+	 * `import.layerPositionsFromWorldAxes` is enabled.
 	 */
 	data class LayerOnAxes(val width: Int, val height: Int, val x: Float, val z: Float) : SourcesDetail
 
@@ -169,26 +166,18 @@ internal data class LayerSuggestion(
 )
 
 /**
- * One row of the Sources tree.
+ * One immutable row of the Sources tree.
  *
- * Immutable: a node is built once with its tree and never changed after, its children included.  The
- * annotation is that promise made to Compose, which then compares a node by value, so a row handed a node
- * equal to the one it has skips.  It is the one Compose name this file knows.
- *
- * @property String            id          A stable, unique key for expand state and drop hit-testing.
- * @property String            label       The display text (a document name, never localized chrome, except the unbound group's).
- * @property SourcesDetail     detail      The secondary text.
+ * @property String            id          Stable, unique key for expand state and drop hit-testing.
+ * @property String            label       Display text (document name, except the localized unbound group).
+ * @property SourcesDetail     detail      Secondary text.
  * @property SourcesNodeKind   kind        What the row stands for.
- * @property SourcesStatus     status      The status chip.
- * @property List              children    The child rows, in display order.
- * @property LayerSuggestion?  suggestion  The proposed relink on a row that needs review, or null.
- * @property List<DrawableId>  drawableIds The drawables the row stands over, in document order: on a tile
- *                                         row every drawable sampling the tile, on a layer row every drawable over every tile bound to the layer;
- *                                         empty on every other row.  What a click selects, whatever a search leaves listed under the row.
- * @property SourceLayerRef?   binding     On a tile row, the layer the tile is bound to, as the tile carries
- *                                         it; null for a tile bound to none, and on every other row.
- * @property List<AtlasTileId> tileIds     On a layer row, every tile bound to the layer, by file and key;
- *                                         empty on every other row.  What a review moves and a hover previews, whatever a search leaves listed.
+ * @property SourcesStatus     status      Status chip.
+ * @property List              children    Child rows in display order.
+ * @property LayerSuggestion?  suggestion  Proposed relink for a review row, or null.
+ * @property List<DrawableId>  drawableIds Drawables represented by this row (selected on click).
+ * @property SourceLayerRef?   binding     Tile's bound layer ref, or null.
+ * @property List<AtlasTileId> tileIds     Tiles bound to a layer row (used for review and hover preview).
  */
 @Immutable
 internal data class SourcesNode(
@@ -205,13 +194,12 @@ internal data class SourcesNode(
 )
 
 /**
- * Asks where each artwork file stands: present, missing, or unknown.  A file with no recorded path, a
- * platform with no probe, and a path the probe cannot answer for all read unknown, never missing - the
- * table must not accuse a file it could not check.
+ * Probes each artwork file's presence; missing paths, null probes, or indeterminate answers report
+ * [SourcePresence.Unknown] rather than [SourcePresence.Missing].
  *
  * @param List<ArtSource>     sources The document's artwork files.
- * @param SourceFilePresence? probe   The platform's probe, or null when it has none.
- * @return Map<ArtSourceId, SourcePresence> Every file's answer, by file.
+ * @param SourceFilePresence? probe   The platform's probe, or null when unavailable.
+ * @return Map<ArtSourceId, SourcePresence> Presence by source id.
  */
 internal suspend fun probeSourcePresence(sources: List<ArtSource>, probe: SourceFilePresence?): Map<ArtSourceId, SourcePresence> {
 	val answers = LinkedHashMap<ArtSourceId, SourcePresence>()
@@ -242,18 +230,14 @@ internal suspend fun probeSourcePresence(sources: List<ArtSource>, probe: Source
 internal fun sourcesLayerRowId(sourceId: ArtSourceId, layerKey: String): String = "layer:${sourceId.raw}/$layerKey"
 
 /**
- * Builds the Sources tree from a puppet: one node per artwork file in document order holding its inventory
- * layers, the tiles bound to each, and the drawables over each tile, then the unbound group for every tile
- * no file row lists.  A binding its file no longer resolves stays listed as needing review.
+ * Builds the Sources tree: one node per artwork file holding its layers, bound tiles, and drawables,
+ * plus an unbound group for tiles not listed under any file.
  *
  * @param PuppetModel puppet                      The rig to walk.
- * @param Function    presenceOf                  Whether each file is still on disk.
- * @param String      unboundGroupLabel           The localized label of the unbound-art group.
- * @param Boolean     layerPositionsFromWorldAxes Whether layer rows read their position from the world axes
- *                                                ([SourcesDetail.LayerOnAxes]) instead of the file's own top-left corner ([SourcesDetail.Layer]).
- * @param Function    suggestionsFor              The proposals for a lost binding by file and key, best first
- *                                                (the pixel-scored one an operation published, then the one the inventory alone ranks); the row
- *                                                takes the first that still holds, so a stale published proposal never hides a live one behind it.
+ * @param Function    presenceOf                  Returns each file's disk presence.
+ * @param String      unboundGroupLabel           Localized label for the unbound-art group.
+ * @param Boolean     layerPositionsFromWorldAxes Whether layer positions use world axes instead of file canvas coordinates.
+ * @param Function    suggestionsFor              Candidate relink proposals ordered best first; first valid match wins.
  * @return List<SourcesNode> The top-level rows.
  */
 internal fun buildSourcesTree(
@@ -387,15 +371,11 @@ internal fun buildSourcesTree(
 	val sourceNodes =
 		puppet.sources.map { source ->
 			val inventoryKeys = source.layers.mapTo(HashSet()) { layer -> layer.key }
-			// A reader mints one key per layer, so a repeated key can only come from a foreign or broken
-			// file.  The guard keeps every row id unique (the list keys its rows on them) and lets the first
-			// row own the binding, so no tile is listed twice.
+			// Suffix duplicate keys (possible only from broken or foreign files) so list keys stay unique.
 			val rowCountByKey = HashMap<String, Int>()
 			val inventoryRows =
 				source.layers.mapNotNull { layer ->
-					// A row the file lost is kept only while a tile binds it - its whole purpose is the
-					// review of those tiles.  Once the last one is unbound or relinked away the row would
-					// review nothing, so it leaves the table ahead of the refresh that prunes it.
+					// Keep missing layers only while a tile binds them for review.
 					if (!layer.present && !tilesByBinding.containsKey(source.id to layer.key)) {
 						return@mapNotNull null
 					}
@@ -428,8 +408,7 @@ internal fun buildSourcesTree(
 						node.copy(id = "${node.id}~$ordinal", status = SourcesStatus.Unbound, children = emptyList(), suggestion = null, drawableIds = emptyList(), tileIds = emptyList())
 					}
 				}
-			// Tiles bound to this file under a key its inventory never listed (a CMO3 whose walk found no such
-			// layer, or a document from before the inventory kept lost rows): shown so the binding is never invisible.
+			// Include tiles bound under keys absent from this source's inventory so no binding is hidden.
 			val strayRows =
 				tilesByBinding.keys
 					.filter { (sourceId, key) -> sourceId == source.id && key !in inventoryKeys }
@@ -469,14 +448,11 @@ internal fun buildSourcesTree(
 }
 
 /**
- * Prunes the tree to [filters] and [query]: a row survives when it is of an enabled kind (or sits
- * under one that is) and its label matches the query, or when any descendant survives.  Ancestors
- * of a surviving row are kept for context, exactly as the outliner's search does.  With every kind
- * enabled only the query prunes, so a file with no layers still lists; with none enabled nothing does.
+ * Filters the Sources tree by [filters] and [query], keeping ancestors of matching rows for context.
  *
  * @param List<SourcesNode>  nodes   The top-level rows.
- * @param String             query   The name search; blank matches everything.
- * @param Set<SourcesFilter> filters The kinds of row to show.
+ * @param String             query   Name search; blank matches everything.
+ * @param Set<SourcesFilter> filters Enabled row kinds.
  * @return List<SourcesNode> The surviving rows.
  */
 internal fun filterSourcesTree(nodes: List<SourcesNode>, query: String, filters: Set<SourcesFilter>): List<SourcesNode> {

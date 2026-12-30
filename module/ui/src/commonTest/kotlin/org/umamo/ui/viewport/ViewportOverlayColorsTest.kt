@@ -7,9 +7,8 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 
 /**
- * How a stored over-art color is read - both hex widths land on the same color, because a hand-typed or older user
- * setting may hold #RRGGBB while the preferences HexColorField commits canonical #AARRGGBB, and an unreadable one falls
- * back - and the colors' mapping onto the renderer's mesh overlay palette.
+ * Verifies parsing of stored overlay colors (#RRGGBB and #AARRGGBB, with fallback on invalid values)
+ * and their mapping onto [MeshOverlayPalette].
  */
 class ViewportOverlayColorsTest {
 	@Test

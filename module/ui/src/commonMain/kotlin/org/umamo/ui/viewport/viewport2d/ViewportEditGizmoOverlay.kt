@@ -78,7 +78,7 @@ import org.umamo.ui.viewport.resyncAfterElementGesture
  *                                               null hides the overlay.
  * @param Int                   widthPx          The area width in pixels.
  * @param Int                   heightPx         The area height in pixels.
- * @param State                 areaPointer      Where the pointer last was in this area, tracked by the HOST so the
+ * @param State                 areaPointer      Where the pointer last was in this area, tracked by the host so
  *                                               pointer-addressed commands still resolve while this overlay is unmounted.
  * @param Function              onOverlapRequest Opens the overlap-picker popup for an Alt+Q over 2+ stacked
  *                                               candidates: the drawables under the pointer in Edit mode, the lattices and bones in Pose mode (the
@@ -134,19 +134,8 @@ fun ViewportEditGizmoOverlay(
 	val liveGeometryState = rememberUpdatedState(liveGeometry)
 	val liveStage = rememberUpdatedState(stage)
 
-	// The keymap-command collectors, mounted above the EMPTY-GEOMETRY guard below but still inside every
-	// guard above it: this overlay serves the element modes only and so do these commands, so there is nothing to
-	// gain by outliving the mode / selection / camera checks, and a second collector live in Object mode
-	// would only duplicate what the object overlay already runs.
-	//
-	// What they must outlive is the empty-geometry return.  liveGeometry goes empty when every drawable
-	// in the session selection sits behind a hidden ancestor: the overlay stops drawing, and past this
-	// point so would the collectors, leaving a request nothing receives and therefore no feedback at all.
-	// Alt+Q switch-object is the sharp case - it is the command you would reach for to ESCAPE that state,
-	// and it needs neither geometry nor a camera to do it.
-	//
-	// The pointer comes from the HOST area rather than this overlay's gesture state, which stops being
-	// written once the guard below fires.
+	// Mounted above the empty-geometry return so pointer-addressed commands (such as Alt+Q) still respond when
+	// all selected drawables sit behind a hidden ancestor.
 	val overlays = LocalAreaOverlays.current
 	LaunchedEffect(session, areaId, service, overlays) {
 		collectEditGizmoRequests(areaId, session, service, liveGeometryState, liveStage, liveCamera, liveSize, areaPointer, onOverlapRequest, overlays)
@@ -177,11 +166,7 @@ fun ViewportEditGizmoOverlay(
 	// result publishes back on the UI thread (see ModalDriveWorker).
 	ModalDriveEffect(modalTransform.drive)
 
-	// The unmount-mid-gesture guard: leaving Edit or Pose mode, closing the area, or every owner in the edit ceasing
-	// to project disposes this part of the overlay mid-gesture, which cancels the latch effect below WITHOUT
-	// running its teardown - the renderer would be left on the uncommitted preview, and the latch on an
-	// overlay that no longer exists.  A select gesture in flight is dropped the same way, nothing of it
-	// landing, and the gesture flag it raised comes down.  The deformer hover clears with it.
+	// Unmount-mid-gesture guard: abandons any in-flight modal operator or select gesture and clears deformer hover.
 	DisposableEffect(modalTransform) {
 		onDispose {
 			if (modalTransform.abandon()) {
@@ -194,21 +179,8 @@ fun ViewportEditGizmoOverlay(
 		}
 	}
 
-	// A tool change - armed, cleared by Escape / right-click, or switched between box and circle - resolves any
-	// in-flight gesture (see MarqueeSelectController.cancel: the stroke commits, the box abandons).  This clears
-	// a cancelled circle stroke / box rubber-band that would otherwise linger as the drawn selection until the
-	// next stroke reseeded it.
-	//
-	// This effect is recomposition-gated (the key must change, a recomposition must run, then the effect
-	// relaunches), so it can lose the race to a mouse release still in flight - a cancelled armed box would
-	// then commit through the idle Release path before this ran.  The authoritative, race-free cancel is the
-	// meshGestureCancelRequests signal below (fired by the shell alongside clearSelectTool); this effect is the
-	// backstop for tool switches and leaving Edit, where no signal is sent.
-	//
-	// Keyed on the tool KIND (none / box / circle), not the whole tool value: resizing the circle brush makes
-	// a new Circle(radius), which must NOT re-fire and wipe the stroke mid-paint.  The kind is derived from
-	// the AREA-OWNED tool: re-arming the brush from another viewport keeps the raw kind unchanged, but this
-	// area's stroke must still resolve - to its owner the tool went from live to absent.
+	// Backstop for tool switches and leaving Edit: cancels in-flight gestures when the area-owned tool kind changes.
+	// Keyed on kind so resizing a circle brush does not wipe the stroke mid-paint.
 	val ownedSelectTool = activeSelectTool?.takeIf { it.areaId == areaId }
 	LaunchedEffect(selectToolKind(ownedSelectTool)) {
 		marquee.cancel()
@@ -226,8 +198,7 @@ fun ViewportEditGizmoOverlay(
 		}
 	}
 
-	// Enter confirms the modal gesture (mirroring a primary click); the shell routes the keypress here,
-	// gated to the INITIATING area through the operator latch itself.
+	// Enter confirms the modal gesture for the initiating area.
 	LaunchedEffect(session) {
 		collectModalConfirmRequests(session, { session.activeMeshOperator.value?.areaId == areaId }) {
 			modalTransform.confirm()
@@ -265,9 +236,7 @@ fun ViewportEditGizmoOverlay(
 		if (operator != null) {
 			modalTransform.begin(operator.kind, liveGeometry, meshSelection, stage)
 		} else {
-			// Resync the renderer only when THIS overlay owned a gesture: the effect also runs its else
-			// branch at mount (and when another area's operator latches), and an unguarded resync from
-			// a viewport split open mid-gesture would stomp the initiating area's live preview.
+			// Resync only when this overlay owned the gesture; a mount or another area's latch must not clear an active preview.
 			if (modalTransform.end()) {
 				service.resyncAfterElementGesture(session)
 			}

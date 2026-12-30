@@ -18,11 +18,8 @@ import org.umamo.ui.action.controlIsDistinctFromPrimary
 import org.umamo.ui.kit.CursorWrapState
 
 /**
- * The commit-side seam of a modal G / S / R gesture: what differs between the Edit overlay (per-mesh
- * covered vertices folded through the deformer inverse), the Object overlay (whole drawables), and the
- * UV editor (raw texture coordinates).  The pointer-side mechanics - stale-event discard,
- * virtual-pointer drive, cursor wrap, confirm / cancel buttons - are identical and live in
- * [ModalTransformController]; implementations supply only where the preview goes and how it commits.
+ * Commit-side seam for a modal G/S/R gesture.  [ModalTransformController] handles shared pointer mechanics;
+ * implementations supply preview dispatch and commit behavior.
  */
 internal interface ModalTransformTarget {
 	/** The area's modal-gesture bookkeeping: the last pointer and the cursor wrap a re-drive starts from. */
@@ -85,13 +82,9 @@ internal interface ModalTransformTarget {
 }
 
 /**
- * Drives the pointer side of a modal transform gesture, shared by the gizmo overlays: one event
- * dispatcher over a [ModalTransformTarget], wired to the gesture's [CursorWrapState].  Owning this
- * here (instead of twin when-branches in every overlay) is what lets a new editor space gain the
- * whole modal interaction - wrap, stale-event discard, button semantics - by implementing the target.
+ * Drives the pointer side of a modal transform gesture over a [ModalTransformTarget], wired to [cursorWrap].
  *
- * @param CursorWrapState cursorWrap The gesture's wrap bookkeeping (also reset by the overlay's
- *                                   capture latch / teardown effect).
+ * @param CursorWrapState cursorWrap The gesture's cursor-wrap state.
  */
 internal class ModalTransformController(
 	private val cursorWrap: CursorWrapState,
@@ -175,14 +168,11 @@ internal class ModalTransformController(
 private fun PointerKeyboardModifiers.holdsPrimary(): Boolean = if (controlIsDistinctFromPrimary()) isMetaPressed else isCtrlPressed
 
 /**
- * Collects the session's Enter-confirm requests for one overlay instance and confirms its gesture.
- * Only the INITIATING area commits - every overlay instance collects this shared flow, and an
- * ungated confirm would commit once per split viewport.  The gate is the caller's: it checks that
- * its own operator latch names this area, which is deterministic and also keeps an Edit-mode Enter
- * from confirming through an idle Object overlay.
+ * Collects Enter-confirm requests and calls [confirm] only when [isGestureActiveHere] holds so split
+ * viewports commit once.
  *
- * @param EditorSession session             The session whose confirm requests to collect.
- * @param Function      isGestureActiveHere True while an operator latched to this overlay's area runs.
+ * @param EditorSession session             The editor session.
+ * @param Function      isGestureActiveHere True while this area owns the active operator.
  * @param Function      confirm             Commits the in-flight gesture.
  */
 internal suspend fun collectModalConfirmRequests(
@@ -198,15 +188,13 @@ internal suspend fun collectModalConfirmRequests(
 }
 
 /**
- * Collects the session's axis lock for one overlay instance and hands each change to its [target], so X or Z pressed
- * mid-gesture moves the preview without a pointer move - and a confirm before the next move lands the locked result.
- * The lock is session-wide, so every overlay instance sees each change; the target's own drive refuses a gesture it
- * does not own.  The lock the collector starts on is no change, and is skipped.
+ * Collects axis-lock changes (skipping the initial value) and forwards them to [target] so the preview
+ * updates immediately without waiting for a pointer move.
  *
- * @param EditorSession        session    The session whose axis lock to collect.
- * @param ModalTransformTarget target     The overlay's modal transform.
- * @param State                liveCamera The area camera, read as each change arrives.
- * @param State                liveSize   The area size in pixels, read as each change arrives.
+ * @param EditorSession        session    The editor session.
+ * @param ModalTransformTarget target     The modal transform target.
+ * @param State                liveCamera Current area camera.
+ * @param State                liveSize   Current area size in pixels.
  */
 internal suspend fun collectAxisLockChanges(
 	session: EditorSession,

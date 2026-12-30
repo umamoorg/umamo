@@ -17,9 +17,8 @@ import kotlin.test.assertNotSame
 import kotlin.test.assertSame
 
 /**
- * Pins the per-document holder of area view state (docs/format/UMA.md §7.3, §7.5): scopes live as long as
- * the holder rather than a leaf, a saved block seeds only the area whose id it carries, and a gather writes the
- * saver's layout and takes every other id out of the file.
+ * Tests [AreaViewStates] (docs/format/UMA.md §7.3, §7.5): scope lifetime, per-area seeding, and
+ * layout-ordered gathering.
  */
 class AreaViewStatesTest {
 	/** A stand-in for a space's view state holding one list. */
@@ -56,7 +55,7 @@ class AreaViewStatesTest {
 			}
 		}
 
-	/** The scope outlives the leaf that asked for it: asking again, as a recomposed leaf does, finds the same state. */
+	/** A scope outlives the leaf that requested it. */
 	@Test
 	fun aScopeLivesAsLongAsTheHolder() {
 		val holder = AreaViewStates()
@@ -90,8 +89,8 @@ class AreaViewStatesTest {
 	}
 
 	/**
-	 * A gather writes the shown areas of the layout in layout order, leaves an area it never showed unnamed so
-	 * the file's block survives, and nulls every id the layout lacks.
+	 * A gather writes shown areas in layout order, omits unshown areas so saved blocks survive, and
+	 * nulls ids absent from the layout.
 	 */
 	@Test
 	fun aGatherWritesTheLayoutAndDropsTheRest() {
@@ -131,9 +130,8 @@ class AreaViewStatesTest {
 	private fun viewJson(centerX: Float, centerY: Float, zoom: Float): JsonArray = JsonArray(listOf(JsonPrimitive(centerX), JsonPrimitive(centerY), JsonPrimitive(zoom)))
 
 	/**
-	 * Each area's cameras go out to seed the render service and come back from it at a save, leading the block.  They
-	 * are kept apart by surface: a view of the puppet's world means nothing over a texture's pixels, so an area saved
-	 * as a UV editor and reopened as a 2D viewport must not take the page's pan and zoom.
+	 * Cameras are restored and gathered per area and surface, leading each area block.  Separate
+	 * surfaces keep a UV editor's view from leaking into a 2D viewport.
 	 */
 	@Test
 	fun camerasAreRestoredAndGatheredByAreaAndSurface() {

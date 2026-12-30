@@ -103,9 +103,8 @@ class MenuSearchAndHeadingTest {
 	}
 
 	/**
-	 * A search menu over a long list stays under its chip: its rows cap well below the window and scroll,
-	 * instead of standing as tall as the window and being clamped to the window's bottom edge - which
-	 * opened the layer pickers far from their chip until a search shrank them back.
+	 * A search menu over a long list caps its row height and scrolls so it stays anchored under its chip
+	 * instead of clamping to the bottom edge of the window.
 	 */
 	@OptIn(ExperimentalTestApi::class)
 	@Test

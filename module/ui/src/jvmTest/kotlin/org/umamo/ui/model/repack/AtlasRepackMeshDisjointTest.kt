@@ -22,15 +22,13 @@ import kotlin.test.Test
 import kotlin.test.assertTrue
 
 /**
- * The repack's mesh-disjointness gate: after a repack, no two tiles' MESH footprints may intersect
- * on a page, and every footprint stays on its page.
+ * Verifies that after a repack through [buildRepackPackInput], no two tiles' mesh footprints overlap
+ * on a page and every footprint stays within its page bounds.
  *
- * Pixel trims alone cannot guarantee this - a mesh rings outside its art's opaque region (Erica: up
- * to 58px past the trim, and 127 of 128 meshes past the raster itself), so a pack spaced by trims
- * put 308 tile pairs over each other and hung meshes off the page edge.  The official editor's own
- * packing keeps mesh footprints disjoint (its only overlaps are deliberate duplicate-art sharing),
- * which is the behavior the mesh reserve reproduces.  This drives the SHIPPED input path
- * (buildRepackPackInput), so what it proves disjoint is exactly what the command packs.
+ * Pixel trims alone cannot guarantee this because meshes extend past opaque pixels (e.g. Erica: up
+ * to 58px past the trim, and 127 of 128 meshes past the raster itself).  The official editor keeps
+ * mesh footprints disjoint except for deliberate duplicate-art sharing, which the mesh reserve
+ * reproduces.
  */
 class AtlasRepackMeshDisjointTest {
 	private val sample: File? = System.getProperty("cmo3.sample")?.let(::File)?.takeIf { it.isFile }
@@ -110,7 +108,7 @@ class AtlasRepackMeshDisjointTest {
 			}
 		}
 
-		// The SHIPPED pack input (pixels + mesh reserves), packed at the document's own page size.
+		// Production pack input (pixels + mesh reserves) at the document's own page size.
 		val packInput = buildRepackPackInput(imported, decodeRaster)
 		val options =
 			AtlasPackOptions(maxPageSize = imported.atlas.pages.maxOf { page -> max(page.width, page.height) })

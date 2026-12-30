@@ -65,7 +65,7 @@ class TransformChangeLabelTest {
 		assertEquals("change.object.move", MeshChange.TransformObjects(drawableIds, MeshOperatorKind.VertexSlide).labelKey)
 	}
 
-	/** The UV editor's slide is unimplemented (see TODO § UV Editor); until it lands it degrades to the move label. */
+	/** The UV editor's slide is unimplemented and maps to the move label. */
 	@Test
 	fun uvTransformLabelsPerOperator() {
 		assertEquals("change.uv.move", MeshChange.TransformUvs(vertexIndices, MeshOperatorKind.Grab).labelKey)
@@ -88,14 +88,14 @@ class TransformChangeLabelTest {
 		}
 	}
 
-	/** Mirror keeps its own key in the UV namespace - it is not a G / S / R gesture. */
+	/** Mirror keeps its own key in the UV namespace. */
 	@Test
 	fun mirrorKeepsItsOwnUvKey() {
 		assertEquals("change.uv.mirror", MeshChange.MirrorUvs(drawableIds, mirrorU = true).labelKey)
 		assertEquals("change.uv.mirror", MeshChange.MirrorUvs(drawableIds, mirrorU = false).labelKey)
 	}
 
-	/** Every transform label is undoable - a gesture the user cannot step back over would be a trap. */
+	/** Every transform label is undoable. */
 	@Test
 	fun everyTransformIsUndoable() {
 		for (kind in MeshOperatorKind.entries) {

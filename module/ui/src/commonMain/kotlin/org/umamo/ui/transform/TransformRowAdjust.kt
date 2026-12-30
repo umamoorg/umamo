@@ -10,15 +10,8 @@ import org.umamo.runtime.model.DeformerId
 import org.umamo.runtime.model.DrawableId
 
 /*
- * The Transform rows' commits with their operation-strip registration: a Position edit is a Grab and a
- * Size edit a Scale of one drawable or warp, so each registers the rows the viewport's G / S register (Move X /
- * Move Z, Scale X / Scale Z) over the same rerun, and the strip adjusts it the same way.
- *
- * Registered only when the commit changed the model, the gate the object gizmo keeps: the session pairs
- * a registration with its LAST push, so an edit that recorded nothing after an unregistered push (a
- * selection step) would otherwise register against that other step's base.  A refused or no-op plan
- * returns no geometry and never reaches the gate; the gate covers the fold's own ruling, which the
- * setters cannot see.
+ * Transform-panel commits paired with operation-strip registration (Position as Grab, Size as Scale).
+ * Registers only when the model instance changes so a no-op fold never binds to an unrelated prior undo step.
  */
 
 /**

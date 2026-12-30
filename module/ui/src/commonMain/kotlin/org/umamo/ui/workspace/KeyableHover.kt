@@ -24,49 +24,28 @@ import org.umamo.runtime.model.ParameterId
 val LocalKeyableHover = staticCompositionLocalOf<KeyableHover?> { null }
 
 /**
- * The keyform track the pointer is currently over - what a keyform insert aims at.
- *
- * A TRACK rather than a channel, so the keyform sheet's rows can publish here too: pointing at a
- * Geometry row and pressing `I` has to mean something, and geometry is not addressable as a channel.
- *
- * Hover targeting is what lets `I` work with no prior selection: point at Opacity, press I, done.  It
- * mirrors the shell's existing hovered-surface seam, and like that one it is resolved at DISPATCH time,
- * never latched at registration - a command reads the live hover when it fires, so it can never act on a
- * row the pointer left three interactions ago.
- *
- * Plain mutable state rather than a flow: it changes on every pointer enter / exit and nothing needs to
- * observe it reactively, only sample it when a command runs.
+ * The keyform track the pointer is currently over — what a keyform insert aims at.
+ * Resolved at dispatch time so commands never act on a stale row.
+ * Plain mutable state because no composable needs to observe it reactively.
  */
 data class KeyformHover(
 	/** The track under the pointer. */
 	val track: KeyformTrackRef,
 	/**
 	 * Where along the parameter the pointer sits, or null when the row has no position axis.
-	 *
-	 * A Properties row is a single value with nowhere to point AT, so it publishes null and a keyframe op
-	 * falls back to the pose.  A keyform-sheet lane spans the whole parameter, so pointing at a spot on it
-	 * is a statement about WHICH spot - and acting on the playhead instead would ignore what was aimed at.
+	 * Properties rows publish null and fall back to the pose; keyform-sheet lanes publish the aimed spot.
 	 */
 	val position: Float? = null,
 	/** The ordinal of the key under the pointer, or null when the pointer is not on one. */
 	val keyIndex: Int? = null,
 	/**
 	 * The parameter [position] and [keyIndex] are measured on, or null when the hover carries no axis of
-	 * its own (a Properties row keys the panel's targeted parameter).
-	 *
-	 * A keyform-sheet lane belongs to one SECTION's parameter, which is not necessarily the selection's
-	 * active member - a linked pad targets both of its axes at once.  Without this, an insert aimed at the
-	 * other section would land its position on the active axis, and a removal would apply the hovered ordinal
-	 * to the wrong axis's keys.
+	 * its own (Properties rows target the panel's active parameter).
 	 */
 	val parameterId: ParameterId? = null,
 	/**
-	 * The keyform-sheet row the pointer is over, or null when the hover has no sheet row (a Properties row).
-	 *
-	 * Carried so an authoring op can reconcile the sheet's key selection against what it changed: a removal
-	 * renumbers the keys above it, and a selection left alone then names the neighbour rather than the key
-	 * the user selected.  Row identity is the sheet's to supply - :edit treats a row key as opaque - so it
-	 * rides the hover, which every aimed op already goes through.
+	 * The keyform-sheet row the pointer is over, or null for rows without one.
+	 * Carried so key edits can reconcile the sheet's selection after renumbering.
 	 */
 	val rowKey: String? = null,
 ) {
@@ -87,10 +66,7 @@ class KeyableHover {
 		private set
 
 	/**
-	 * Records what the pointer is now over.
-	 *
-	 * Also called as the pointer MOVES along a lane, since the position is part of what is hovered - so
-	 * this is a plain assignment rather than an enter-once latch.
+	 * Records what the pointer is now over, including position updates along a lane.
 	 *
 	 * @param KeyformHover hover The track, and where on it, now under the pointer.
 	 */
@@ -131,10 +107,10 @@ class KeyableHover {
 fun Modifier.keyableTarget(target: KeyableTarget): Modifier = keyableTrack(KeyformTrackRef.Channel(target))
 
 /**
- * Publishes this composable as the keyform TRACK under the pointer while it is hovered.
+ * Publishes this composable as the keyform track under the pointer while it is hovered.
  *
  * The general form of [keyableTarget], for callers that can point at a geometry track as well as a
- * channel - the keyform sheet's rows.
+ * channel.
  *
  * @param KeyformTrackRef track The track this row edits.
  * @return Modifier The modifier publishing the hover.

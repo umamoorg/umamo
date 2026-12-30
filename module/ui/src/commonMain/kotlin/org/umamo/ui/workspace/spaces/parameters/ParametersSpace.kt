@@ -65,12 +65,8 @@ import org.umamo.ui.workspace.rowdrag.parkCancelOnSeam
  */
 
 /**
- * The parameter cockpit: one control per parameter, organized into the model's collapsible
- * groups, a linked pair rendering as one 2D pad and every other parameter as a slider.
- *
- * Scrubbing is undoable: a drag streams preview frames to the renderer through [LocalLiveParams] and commits
- * one undo step on release.  This composable is the wiring: it derives the rows, holds the list and the drag
- * state, and hands each row to [ParameterRowView].
+ * Parameters panel body: renders collapsible parameter groups as sliders and linked 2D pads, with
+ * undoable scrubbing through [LocalLiveParams] and drag-and-drop reordering.
  *
  * @param AreaScope scope    The hosting area's scope carrying the panel's view state.
  * @param Modifier  modifier The layout modifier.
@@ -89,44 +85,27 @@ fun ParametersSpace(scope: AreaScope, modifier: Modifier = Modifier) {
 	val viewState = scope.spaceState(PARAMETERS_VIEW_STATE_KEY) { ParametersViewState() }
 	val pose = rememberParameterPoseState(puppet, liveParams, session)
 
-	// Group expand/collapse state, keyed by group id; absent entries fall back to the group's saved
-	// initiallyOpen.  Parked on [viewState] rather than remember(puppet) so it survives every model edit -
-	// keying it to the puppet would reset the map, and so collapse every group, on any edit at all,
-	// including a link write inside the group itself.
+	// Parked on viewState so folds survive model edits that mint new PuppetModel instances.
 	val expandedGroups = viewState.expandedGroups
 
-	// Puppet-derived facts reused every rebuild: the link pairing.
 	val linkInfo = remember(puppet) { buildLinkInfo(puppet) }
 	val parameterById = remember(puppet) { puppet.parameters.associateBy { it.id } }
-	// Per-parameter key marks (circle grid keys / square blend keys) for the sliders; one graph pass,
-	// recomputed only when the model changes.
 	val keyMarksByParameter = remember(puppet) { puppet.parameterKeyMarks() }
-	// The control a repeating parameter shows unless set otherwise, read once here and handed down, so the rows do not each subscribe.
+	// Read once here so individual rows do not each subscribe to the setting.
 	val repeatControlKey by rememberStringSetting(ParametersSettings.REPEAT_CONTROL_KEY, ParametersSettings.REPEAT_CONTROL_DEFAULT.key)
 	val repeatControl = RepeatControlSetting.fromKey(repeatControlKey)
-	// The control each parameter was set to show, held as state and never read here: each row reads its own entry,
-	// so a pick runs the row it changes and not the panel.
+	// Kept as State so each row subscribes only to its own entry.
 	val parameterControls = remember(session) { session?.parameterControls ?: MutableStateFlow(emptyMap<ParameterId, ParameterControl>()) }.collectAsState()
 
-	// The "affects the selected object" filter: when it is on and something is selected, restrict the panel
-	// to the parameters that drive the selection (effective, through the deformer chain).  Inert with no
-	// selection, so the panel is never mysteriously blank.  Recomputed only on a puppet / selection / flag /
-	// query change.
 	val selection = LocalSelection.current?.selection ?: Selection()
-	// The keyform-authoring target, shared across areas via the session - a keyform sheet in another area
-	// follows whatever is picked here.
 	val parameterSelection by remember(session) { session?.parameterSelection ?: MutableStateFlow(ParameterSelection()) }.collectAsState()
-	// The header search's text, applied as a second filter over the same set.  Trimmed once here so the
-	// memo key and the match both read the same string.
 	val searchQuery = viewState.query.trim()
 	val visibleParamIds =
 		remember(puppet, selection, viewState.showOnlySelected, searchQuery, viewState.renamingParameterId) {
 			visibleParameterIds(puppet, selection, viewState.showOnlySelected, searchQuery, viewState.renamingParameterId)
 		}
 
-	// Built each recomposition so a group toggle reflects immediately; reading [expandedGroups] here
-	// registers the snapshot reads that drive the rebuild.  While a search is running every group renders
-	// open, so a match inside a collapsed one is still reachable.
+	// Rebuilt each composition so group toggles apply immediately; searching forces all groups open.
 	val rows =
 		buildParameterRows(
 			puppet,
@@ -141,15 +120,7 @@ fun ParametersSpace(scope: AreaScope, modifier: Modifier = Modifier) {
 	val listState = rememberLazyListState()
 	HoldListTopEffect(listState, firstRowKey = rows.firstOrNull()?.let { row -> rowKey(row) })
 
-	// A newly created group or parameter is prepended at the top and immediately opened for inline rename;
-	// scroll its row into view when it is not already visible (the created item can otherwise land just
-	// above the viewport when the list was scrolled down).  Mirrors the reveal-on-select effect in the
-	// outliner / history spaces; the visibility guard keeps renaming an already-visible item from jumping.
-	// The row is AWAITED through snapshotFlow rather than looked up once: a created parameter reaches this
-	// composition through the model StateFlow's collector, which can land a recomposition after the
-	// renaming id was set - a one-shot look at the captured rows would find nothing and, with the effect's
-	// keys unchanged, would never look again.  The prepended row also sits above a scrolled-down viewport,
-	// where its lazy item cannot even open the rename field until this scroll composes it.
+	// Await the row via snapshotFlow because the new model can arrive a recomposition after the rename id.
 	val currentRows = rememberUpdatedState(rows)
 	LaunchedEffect(viewState.renamingGroupId, viewState.renamingParameterId) {
 		val renamingGroupId = viewState.renamingGroupId
@@ -168,9 +139,7 @@ fun ParametersSpace(scope: AreaScope, modifier: Modifier = Modifier) {
 		}
 	}
 
-	// Transient drag-and-drop state, per panel instance.  While a drag is in flight the panel parks its
-	// cancel on the shell's seam so Escape aborts the drag (the grip is pointerInput and never focusable,
-	// so the shell root keeps the keyboard and its Escape reaches the seam).
+	// Register Escape cancellation on the shell seam because grips are non-focusable pointerInput nodes.
 	val dragController = remember { RowDragController<ParameterMoveSubject>() }
 	dragController.parkCancelOnSeam()
 
@@ -247,19 +216,13 @@ fun ParametersSpace(scope: AreaScope, modifier: Modifier = Modifier) {
 private class FirstRowMemo(var key: String?)
 
 /**
- * Keeps a list that rests at its very top resting there when a different row becomes its first.
+ * Keeps a list scrolled to the top pinned there when a new row is inserted above the first item.
  *
- * A lazy list holds its place on the row that was first in view, so that rows changing above a list
- * scrolled part way down do not move what the rigger is looking at.  For a list at its top that same
- * rule puts a row arriving above the first one out of sight, above a list that looks unscrolled: a
- * created row, a row restored by undo, a row dragged to the top.  A list scrolled anywhere else is left
- * to hold its place.
- *
- * A side effect, which runs once the rows are composed and before the list measures them, so the
- * position it reads is still the one the old rows were laid out at.
+ * Runs as a [SideEffect] after composition and before measurement so the scroll offset read is still
+ * the pre-insertion position.
  *
  * @param LazyListState listState   The list's state.
- * @param String?       firstRowKey The key of the first row the list now holds, or null for an empty list.
+ * @param String?       firstRowKey The key of the current first row, or null for an empty list.
  */
 @Composable
 private fun HoldListTopEffect(listState: LazyListState, firstRowKey: String?) {

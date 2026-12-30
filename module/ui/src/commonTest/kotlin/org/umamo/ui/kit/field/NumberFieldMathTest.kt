@@ -199,13 +199,9 @@ class NumberFieldMathTest {
 	}
 
 	/**
-	 * A scrub maps the TOTAL pointer delta onto a FIXED base, so the caller must latch the value the drag
-	 * started from rather than re-reading the live one.
-	 *
-	 * This is the contract `NumberFieldCore` has to honour, and honouring it stopped being automatic once
-	 * fields gained a live preview: the property rows feed each previewed value straight back in, so the
-	 * live value moves during the drag.  Passing that moving value as the base compounds the movement -
-	 * the scrub accelerates, and reversing direction spends its first stretch unwinding the drift.
+	 * A scrub maps the total pointer delta onto a fixed base, so the caller must latch the starting
+	 * value.  Live previews feed each updated value back in, so using the live value as the base
+	 * compounds the delta.
 	 */
 	@Test
 	fun scrubbingIsLinearInTheTotalDeltaFromAFixedBase() {
@@ -218,8 +214,7 @@ class NumberFieldMathTest {
 		// Returning the pointer to where it started returns the value to where it started.
 		assertEquals(base, scrubValue(base, 0f, perPixel, range), 1e-4f)
 
-		// Feeding each result back in as the next base is what the bug did: the same 120px of travel,
-		// reported in two frames, lands somewhere else entirely.
+		// Feeding each result back in as the next base overshoots across frames.
 		val compounded = scrubValue(scrubValue(base, 60f, perPixel, range), 120f, perPixel, range)
 		assertEquals(130f, compounded, 1e-4f, "a drifting base overshoots - which is why the base is latched")
 	}

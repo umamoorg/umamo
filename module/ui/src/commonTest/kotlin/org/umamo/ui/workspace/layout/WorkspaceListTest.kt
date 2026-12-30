@@ -11,11 +11,8 @@ import kotlin.test.assertNull
 import kotlin.test.assertSame
 
 /**
- * Verifies the workspace-list operations behind the tab strip's create / duplicate / delete / reorder /
- * navigate features: the pure [InterfaceLayout] transforms (shift, insert, remove, reorder), the
- * fresh-id clone and unique-name helpers, and the drag-reorder index math.  These are the off-by-one and
- * edge-case prone bits (wraparound, refusing the last workspace, active reassignment), kept pure so they
- * are tested without a composition.
+ * Tests [InterfaceLayout] workspace-list operations (shift, insert, remove, reorder), area cloning,
+ * unique naming, and tab drag-reorder index math.
  */
 class WorkspaceListTest {
 	/** A workspace with a single viewport leaf, for terse fixtures. */

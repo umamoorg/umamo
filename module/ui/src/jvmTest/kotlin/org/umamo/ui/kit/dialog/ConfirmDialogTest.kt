@@ -12,12 +12,8 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 
 /**
- * Pins which buttons a confirm dialog shows and which action each one runs.
- *
- * The dialog is the last thing between a rigger and losing work, so the mapping from a named button to
- * its action is the part worth pinning: a three-way dialog whose "Don't Save" ran the save, or whose
- * cancel ran the destructive action, would read as correct in the source and be wrong on screen.  A
- * two-button dialog must also stay two buttons - the third choice is opt-in.
+ * Verifies which buttons [ConfirmDialog] displays and that each button invokes only its own action.
+ * The third alternative button is opt-in, so a two-button dialog never shows a placeholder.
  */
 class ConfirmDialogTest {
 	private val message = "Discard the unsaved changes?"

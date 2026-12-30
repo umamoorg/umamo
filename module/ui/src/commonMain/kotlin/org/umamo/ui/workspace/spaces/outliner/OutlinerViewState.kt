@@ -16,11 +16,8 @@ import org.umamo.ui.workspace.editorstate.stringListOf
 internal const val OUTLINER_VIEW_STATE_KEY = "outliner"
 
 /**
- * The outliner's search, filter, and open-branch state, shared between its area-header controls and its body
- * (they render as sibling subtrees, so this lives on the hosting AreaScope via spaceState rather than in a
- * body-local remember).  Two outliner areas each get their own instance, and the instance lives as long as the
- * open document does.  A saved document carries everything here but the search query (UMA §7.3): a file
- * that reopened to last week's filtered list would read as a broken panel.
+ * Per-area outliner search, filter, and branch-fold state shared between the header and body via
+ * `AreaScope.spaceState`.  Persists everything except the search query (UMA §7.3).
  */
 internal class OutlinerViewState : PersistentSpaceState {
 	/** The name-search query; blank shows the whole tree. */
@@ -33,8 +30,7 @@ internal class OutlinerViewState : PersistentSpaceState {
 	val searching: Boolean get() = query.isNotBlank()
 
 	/**
-	 * Each branch's open state by stable node id; an absent id follows [outlinerOpensByDefault].  Not keyed on
-	 * the puppet: the model changes identity on every edit and undo, and a rename must not fold the tree.
+	 * Branch open state keyed by stable node id; absent ids fall back to [outlinerOpensByDefault].
 	 */
 	val expanded = mutableStateMapOf<String, Boolean>()
 
@@ -64,9 +60,7 @@ internal class OutlinerViewState : PersistentSpaceState {
 	fun isOpen(nodeId: String): Boolean = expanded[nodeId] ?: outlinerOpensByDefault(nodeId)
 
 	/**
-	 * Opens the branch [nodeId] if it is closed, and closes it if it is open.  Does nothing while a search
-	 * runs: every branch shows open then, so a press has nothing to fold and must not write a fold the
-	 * rigger cannot see change.
+	 * Toggles the fold state of [nodeId]; ignored while searching so hidden folds are not recorded.
 	 *
 	 * @param String nodeId The outliner node id.
 	 */
@@ -79,12 +73,8 @@ internal class OutlinerViewState : PersistentSpaceState {
 	}
 
 	/**
-	 * Opens the branch [nodeId] when it is closed, and writes nothing when it is open already.  A fold
-	 * written for a branch that is open by default adds a key the map did not hold, and everything keyed
-	 * on the map is built again for a tree that looks the same.
-	 *
-	 * Unlike [toggleFold] this writes during a search too.  It is what a reveal and a drop open a branch
-	 * with, and the branch has to be open once the search is gone.
+	 * Opens [nodeId] if closed without inserting a redundant entry when already open.  Writes even
+	 * during a search so reveals and drops persist after the search clears.
 	 *
 	 * @param String nodeId The outliner node id.
 	 */

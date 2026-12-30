@@ -13,12 +13,9 @@ import kotlin.test.Test
 import kotlin.test.assertTrue
 
 /**
- * That a keyed field state actually TINTS an enabled number field.
- *
- * A pixel test on purpose: the state once reached only the disabled-plain display branch, so every real
- * (enabled) numeric field silently dropped the work-loss warning the tint exists to carry - a wiring gap
- * no assertion over the state enum could see.  The tint is a background fill rather than an outline now,
- * which does not change what this checks: that the state reaches the pixels at all.
+ * Verifies that [KeyedFieldState] visually tints an enabled [NumberField].
+ * Uses pixel comparison so the tint cannot be accidentally dropped on the enabled branch or hidden
+ * beneath the control's own fills.
  */
 class NumberFieldKeyStateTest {
 	/** The keyed tint changes the enabled resting face's pixels; None leaves them untouched. */
@@ -34,12 +31,8 @@ class NumberFieldKeyStateTest {
 	}
 
 	/**
-	 * A fill covers far more of the field than the outline did, so the tint must survive the field's own
-	 * fills rather than being painted under them.
-	 *
-	 * Guards the ordering: the magnitude fill and the resting background are both drawn by the same control,
-	 * and a tint layered beneath either of them is invisible in exactly the half of the field the value
-	 * occupies - which reads as "the tint is broken for some values" rather than as a stacking mistake.
+	 * Verifies that the tint fills the field above the magnitude fill and resting background, so it stays
+	 * visible across the whole value range.
 	 */
 	@OptIn(ExperimentalTestApi::class)
 	@Test

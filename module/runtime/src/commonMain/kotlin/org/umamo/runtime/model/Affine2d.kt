@@ -4,15 +4,13 @@ import kotlin.math.cos
 import kotlin.math.sin
 
 /*
- * The 2x3 affine algebra every 2D transform in the project shares: an atlas placement, a uv frame, a whole
- * object moved in world space, a warp's every lattice moved as one.  Each affine is row-major
- * (m00, m01, m02, m10, m11, m12): x' = m00 x + m01 y + m02, y' = m10 x + m11 y + m12, in whatever space the
- * caller's points are in - the builders here know no frame, so a y-down page and a z-up world read them alike.
+ * Shared 2x3 row-major affine algebra (m00, m01, m02, m10, m11, m12):
+ * x' = m00 x + m01 y + m02, y' = m10 x + m11 y + m12.
+ * Frame-agnostic: works identically in y-down page coordinates and z-up world coordinates.
  */
 
 /**
- * How flat a point set may be and still be fitted ([fitAffine]): about 30000 times as long as it is wide.  Points on one
- * line stay under it whatever way the line runs, since storing them as floats puts them only that far off it.
+ * Minimum spread ratio accepted by [fitAffine].  Collinear float32 points stay below this threshold.
  */
 private const val FLATTEST_FITTED_SPREAD = 1e-9
 
@@ -126,13 +124,12 @@ fun invertAffine(affine: FloatArray): FloatArray? {
 }
 
 /**
- * The affine that carries [from] closest to [to], point by point, by least squares: the exact one where an affine relates
- * the two at all.
+ * Fits the least-squares 2x3 affine mapping [from] to [to].
  *
- * @param FloatArray from The interleaved (x, y) pairs to carry.
- * @param FloatArray to   Where each should land, as many pairs.
- * @return FloatArray? The affine, or null when [from] lies on one line or in one place, which fixes no affine, or the two
- *                     hold different numbers of points.
+ * @param FloatArray from The interleaved (x, y) pairs to map.
+ * @param FloatArray to   The target interleaved (x, y) pairs.
+ * @return FloatArray? The fitted affine, or null when sizes differ, fewer than 3 points are given, or [from] is
+ *                     degenerate (collinear or coincident).
  */
 fun fitAffine(from: FloatArray, to: FloatArray): FloatArray? {
 	val pointCount = from.size / 2

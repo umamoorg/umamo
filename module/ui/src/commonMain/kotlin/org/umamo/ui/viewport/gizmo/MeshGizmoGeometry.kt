@@ -17,31 +17,19 @@ import org.umamo.runtime.model.drawableId
 import org.umamo.ui.transform.elementMedian
 
 /*
- * The gizmo kit both work surfaces share, the 2D viewport and the UV editor: screen-space hit tests and
- * box / circle queries (ViewportGeometryAdapters.kt and this file), the Edit overlay's derive for the
- * renderer (EditMeshOverlayProducer.kt; the renderer draws every wireframe), the draw helpers every
- * overlay renders alike (GizmoChrome.kt), selection input
- * (GizmoSelectionInput.kt, MarqueeSelectController.kt, ObjectPickController.kt), and the modal transform
- * (TransformGestureFrame.kt, ModalTransformController.kt, ModalGestureState.kt, CursorWrap.kt).
- * Nothing here knows which surface it serves: a surface hands its geometry in as
- * GizmoMeshGeometry, and code that needs a surface's own types belongs in viewport2d or uv.
+ * Surface-agnostic gizmo kit shared by the 2D viewport and UV editor: hit tests, box/circle queries,
+ * Edit overlay derivation, shared draw chrome, selection input, and modal transform handling.
+ * Surface-specific code belongs in viewport2d or uv.
  */
 
 /**
- * One mesh's geometry as the gizmo machinery sees it: positions plus topology, agnostic of WHERE the
- * positions came from.  The Edit overlay feeds deformer-projected world shapes; a UV editor feeds raw
- * texture coordinates mapped into its own space.  The shared element queries below and the UV scene's
- * overlays take this record, so a new editor space reuses them by constructing one - never by
- * re-implementing the hit / box / circle rules.
+ * One mesh's positions and topology in the hosting space's world units, independent of where the
+ * positions originated.
  *
- * @property ElementOwner        owner      What the elements belong to (the selection key): a drawable's mesh, or a warp's
- *                                          lattice.
+ * @property ElementOwner        owner      The owning drawable mesh or warp lattice.
  * @property ElementTopology     topology   The vertices, edges, and faces.
- * @property FloatArray          positions  The interleaved (x, y) vertex positions in the hosting space's
- *                                          world units (what the area camera projects).
- * @property BackFacingElements? backFacing The elements that face away from the viewer, which a click passes over
- *                                          for any other within reach (and a hidden back for good), or null when none do or the surface does not prefer the
- *                                          front.
+ * @property FloatArray          positions  Interleaved (x, y) positions in world units.
+ * @property BackFacingElements? backFacing Back-facing elements deprioritized or excluded from picking, or null.
  */
 internal class GizmoMeshGeometry(
 	val owner: ElementOwner,
@@ -111,18 +99,15 @@ internal fun activeElementMedian(selection: MeshSelection, geometries: List<Gizm
 }
 
 /**
- * The nearest element of the given domain under the pointer across every mesh, or null.  Each mesh's
- * own nearest candidate is compared across meshes by its domain's screen-space metric, so overlapping
- * meshes resolve to the visually closest element.  An element that faces away loses to any element within reach that
- * does not, in its own mesh and across meshes, so a click over a folded lattice takes its front; one the area hides
- * is never hit.
+ * Returns the nearest element under [pointer] across [geometries], preferring front-facing elements and
+ * ignoring hidden back-facing elements.
  *
  * @param MeshSelectMode          selectMode The element domain to pick in.
  * @param List<GizmoMeshGeometry> geometries The meshes' gizmo geometry.
  * @param Offset                  pointer    The cursor in screen pixels.
  * @param ViewportCamera          camera     The area camera.
  * @param IntSize                 size       The area size in pixels.
- * @return ActiveMeshElement? The hit element with its mesh, or null.
+ * @return ActiveMeshElement? The hit element and owner, or null.
  */
 internal fun hitTestMeshes(
 	selectMode: MeshSelectMode,

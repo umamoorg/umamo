@@ -50,7 +50,7 @@ public object BmpCodec : RasterCodec {
 		// BMP: BITMAPINFOHEADER @ +0x0E - biSize, biWidth, biHeight, biPlanes, biBitCount, biCompression.
 		val dibStart = FILE_HEADER_SIZE
 		val dibSize = readU32LE(bytes, dibStart).toInt()
-		require(dibSize >= 40) { "Insupported BMP DIB header size $dibSize (Need BITMAPINFOHEADER or later)" }
+		require(dibSize >= 40) { "Unsupported BMP DIB header size $dibSize (Need BITMAPINFOHEADER or later)" }
 
 		val width = readI32LE(bytes, dibStart + 4)
 		val rawHeight = readI32LE(bytes, dibStart + 8)

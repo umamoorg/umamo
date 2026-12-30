@@ -206,7 +206,7 @@ class PuppetModelDiffTest {
 		assertEquals(emptySet(), emptied.document, "group content is reported per group, not as a tree change")
 	}
 
-	/** Adding a group is a Created entry AND a document tree change - the top level gained a node. */
+	/** Adding a group is a Created entry and a document tree change - the top level gained a node. */
 	@Test
 	fun parameterGroupCreatedFlagsTheDocumentTree() {
 		val baseline = puppet(parameterTree = listOf(ParameterNode.Param(angleX)))
@@ -426,7 +426,7 @@ class PuppetModelDiffTest {
 		)
 	}
 
-	/** A glue is keyed by its ORDERED mesh pair - reversing the pair is a delete plus a create. */
+	/** A glue is keyed by its ordered mesh pair - reversing the pair is a delete plus a create. */
 	@Test
 	fun glueKeyedByOrderedPairAndOrdinal() {
 		val meshA = DrawableId("a")
@@ -520,7 +520,7 @@ class PuppetModelDiffTest {
 			)
 		assertEquals(listOf(EntityDiff.Changed(tileId, setOf(AtlasTileField.METADATA))), renamed.atlasTiles)
 
-		// A source binding is what the art IS, so rebinding it reads as metadata like a rename does.
+		// A source binding is what the art is, so rebinding it reads as metadata like a rename does.
 		val rebound =
 			diffPuppetModels(
 				baseline,
@@ -597,7 +597,7 @@ class PuppetModelDiffTest {
 		)
 	}
 
-	/** Diffs emit in BASELINE order regardless of the edited list's order, with creations appended. */
+	/** Diffs emit in baseline order regardless of the edited list's order, with creations appended. */
 	@Test
 	fun changedEntitiesEmitInBaselineOrder() {
 		val partA = part("PartA")

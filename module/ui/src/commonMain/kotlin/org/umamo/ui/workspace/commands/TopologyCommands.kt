@@ -48,11 +48,7 @@ internal fun topologyCommands(
 			availability = CommandAvailability { editorSession?.let { live -> live.mode.value != EditorMode.Edit || live.meshSelection.value.allows(TopologyEdit.Duplicate) } == true },
 		) {
 			if (editorSession != null) {
-				// The duplicate itself needs no area - it is a model edit - so it runs wherever the pointer
-				// is.  Only the auto-grab needs a viewport, and it simply does not happen when the pointer
-				// is on a UV editor or a panel: starting a grab in an area the user is not pointing at is
-				// worse than leaving the copies where they landed for an explicit one.  Both modes read the
-				// same rule from viewportArea(), which is null off a viewport.
+				// Duplicating is a model edit and runs anywhere; auto-grab attaches only when the pointer is over a viewport.
 				if (editorSession.mode.value == EditorMode.Edit) {
 					// Only auto-grab when duplicates were created.  The grab places the copies, so the originals stay put
 					// under proportional editing and Reset to Default keeps the copies where they land.

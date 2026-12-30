@@ -33,16 +33,11 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 /**
- * Pins the UV editor's pure view-state derivations ([resolveUvEditorPage], [resolveUvEditorLayer],
- * [uvPageSelectionAfter], [shownUvDrawables], [shownLayerDrawables], [shownSurfaceUvs],
- * [uvGizmoGeometries]): the pin-first page resolution with its follow-chain fallback, the
- * active-drawable precedence chain both surfaces share, the untextured 1x1 fallback, the page-cycle
- * transition (including out of the layer view), the Edit / Object candidate rules with the
- * malformed-mesh, visibility, page, and layer filters, and the display-space projection (texel units,
- * v-flip) over a page and over a layer alike.
+ * Tests UV editor view-state derivations: page and layer resolution, page cycling, Edit/Object
+ * drawable filtering, and texel-space projection.
  *
- * Two atlas pages are used throughout: page 0 is 64x32 (drawables "a" and "a2"), page 1 is 16x16
- * (drawable "b"); drawable "c" is unmeshed.  The layer fixture is one 64x32 layer, "layer0".
+ * Page 0 is 64x32 (drawables "a" and "a2"), page 1 is 16x16 (drawable "b"), and "c" is unmeshed.
+ * The layer fixture is a 64x32 layer named "layer0".
  */
 class UvEditorViewStateTest {
 	/** The default triangle's uvs: display (16, 16), (48, 16), (16, 24) on the 64x32 page. */
@@ -141,7 +136,7 @@ class UvEditorViewStateTest {
 		assertEquals(1, resolved.pageIndex, "the object selection's active drawable is the second choice")
 	}
 
-	/** With nothing selected at all, the first MESHED drawable drives the page (unmeshed ones skipped). */
+	/** With nothing selected, the first meshed drawable drives the page. */
 	@Test
 	fun fallsBackToTheFirstMeshedDrawable() {
 		val model = modelOf(bareDrawable("c"), meshedDrawable("a"), meshedDrawable("b"))
@@ -356,13 +351,7 @@ class UvEditorViewStateTest {
 		assertEquals(32, resolved.height, "the layer's own height")
 	}
 
-	/**
-	 * A session-created duplicate reaches the same layer as the drawable it was copied from.
-	 *
-	 * The tile is a field on the drawable, so a copy carries it like every other field - unlike the atlas
-	 * PAGE, which still resolves through textureSourceId because that map is keyed by the source format's
-	 * own drawable ids and a fresh duplicate has no entry in it.
-	 */
+	/** A session-created duplicate resolves the same layer through its copied tile id. */
 	@Test
 	fun layerViewFollowsADuplicateThroughItsOwnTile() {
 		val duplicate = meshedDrawable("a copy", tileId = "layer0").copy(textureSourceId = DrawableId("a"))
@@ -395,7 +384,7 @@ class UvEditorViewStateTest {
 		)
 	}
 
-	/** In OBJECT mode every drawable sharing one piece of art draws over it together; unbound ones do not. */
+	/** In Object mode, every drawable sharing a layer is listed; unbound drawables are excluded. */
 	@Test
 	fun objectModeListsEverySharerOfTheArt() {
 		val model =
@@ -413,13 +402,7 @@ class UvEditorViewStateTest {
 		)
 	}
 
-	/**
-	 * In EDIT mode a layer shows only the meshes the SESSION is editing, exactly as a page does.
-	 *
-	 * Duplicated art means several drawables draw over one layer, but an operator can only move the
-	 * ones the session has under edit - drawing the rest as though they were editable offers vertices
-	 * that refuse to move and answers a drag with "no editable UVs".
-	 */
+	/** In Edit mode, a layer lists only the meshes currently under session edit. */
 	@Test
 	fun editModeListsOnlyTheSessionMeshesOverTheLayer() {
 		val model =
@@ -437,7 +420,7 @@ class UvEditorViewStateTest {
 		assertTrue(none.isEmpty(), "editing nothing shows nothing over the layer")
 	}
 
-	/** The layer's frame comes from the TILE, so narrowing the shown set in Edit mode cannot shift it. */
+	/** The layer's binding resolves from the tile itself, independent of the narrowed Edit-mode set. */
 	@Test
 	fun layerBindingResolvesFromTheTileNotTheShownSet() {
 		val model =
@@ -448,11 +431,7 @@ class UvEditorViewStateTest {
 		assertNull(model.atlasBindingForTile(AtlasTileId("missing")), "an unknown tile resolves nothing")
 	}
 
-	/**
-	 * The layer projection is the same texel display mapping the page view uses, over the LAYER's own
-	 * size - an unpacked binding passes its uvs straight through, so the mapping is uv times layer size
-	 * with the v-flip.  One projection serves both views; only the uvs handed to it differ.
-	 */
+	/** Layer projection uses the same texel-space v-flip mapping as pages, sized to the layer. */
 	@Test
 	fun layerGeometriesProjectIntoTheLayerFrame() {
 		val model = modelOf(meshedDrawable("a", tileId = "layer0"), atlas = atlasOf(width = 64, height = 32))
@@ -503,7 +482,7 @@ class UvEditorViewStateTest {
 		assertEquals(listOf(DrawableId("a")), shown.map { drawable -> drawable.id }, "only the shown page's meshes draw")
 	}
 
-	/** Object mode lists EVERY visible meshed drawable mapped to the shown page, in model order. */
+	/** Object mode lists every visible meshed drawable mapped to the shown page in model order. */
 	@Test
 	fun objectModeListsEveryVisibleMeshOnThePage() {
 		val model = modelOf(meshedDrawable("a"), meshedDrawable("b"), meshedDrawable("a2"))
@@ -615,11 +594,7 @@ class UvEditorViewStateTest {
 		)
 	}
 
-	/**
-	 * The extent a fit takes in beside the surface covers every shown mesh, past the surface's edge
-	 * included - a placement moved off the page carries its islands there.  A vertex that is not a number
-	 * frames nothing, and no mesh at all yields no extent.
-	 */
+	/** [shownIslandExtent] spans every shown mesh, ignores NaN vertices, and returns null when empty. */
 	@Test
 	fun islandExtentCoversEveryShownMesh() {
 		val onPage = GizmoMeshGeometry(ElementOwner.Drawable(DrawableId("a")), ElementTopology.ofTriangles(3, intArrayOf(0, 1, 2)), floatArrayOf(16f, 16f, 48f, 16f, 16f, 24f))

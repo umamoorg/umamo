@@ -10,10 +10,7 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 /**
- * The cursor-wrap geometry that keeps a modal G / S / R gesture alive at the viewport edge: a pointer that
- * reaches an edge teleports to the opposite side, and an interior pointer is left alone.  Pure math, so it
- * is tested without Compose input; the Robot call is exercised interactively.  The wrap bookkeeping's own rules
- * are CursorWrapStateTest's; these are the viewport's edge and reach over it.
+ * Verifies cursor-wrap geometry and edge-reach rules for modal G / S / R gestures.
  */
 class CursorWrapTest {
 	private val size = IntSize(400, 300)

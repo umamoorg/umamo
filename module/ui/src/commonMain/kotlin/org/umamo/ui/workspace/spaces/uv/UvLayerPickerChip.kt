@@ -25,17 +25,8 @@ import org.umamo.ui.theme.LocalUmamoIcons
 private val LAYER_PICKER_WIDTH = 320.dp
 
 /**
- * Find a drawable by its artwork: a searchable list of the document's source layers whose rows select
- * the drawable that samples them.
- *
- * This is navigation, not a second selection.  The layer view follows the active drawable, so pointing
- * it at a particular piece of art means selecting the object that uses that art - which is exactly what
- * a row does, writing the ONE session selection.
- *
- * Ranked with the command palette's own matcher, so "eye" finds the eye layers by the same rules that
- * find the eye commands.  Rows name the layer, its pixel size, and how many drawables share it -
- * duplicated art is common, and a row selecting one of several is worth seeing before it happens.
- * A kit [Menu] with a search box, so it looks like every other menu and closes on a pick.
+ * Searchable dropdown listing the document's atlas tiles; selecting a row selects the first
+ * drawable that samples it so the layer view follows.
  */
 @Composable
 internal fun UvLayerPickerChip() {

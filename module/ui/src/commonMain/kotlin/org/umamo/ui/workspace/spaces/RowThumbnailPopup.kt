@@ -32,18 +32,19 @@ import org.umamo.ui.theme.LocalUmamoTypography
 import kotlin.math.max
 import kotlin.math.roundToInt
 
-/** The square edge of a row's hover preview - bigger than the picker slot so the art is easy to read. */
+/** The edge length of a row's hover preview, larger than the picker slot for legibility. */
 private val ROW_PREVIEW_SIZE = 120.dp
 
 /**
- * Where a row's hover preview goes, as its top-left in window pixels: beside the row when there is room,
- * else anchored to the pointer.  It is never clamped over the row, because a preview under the pointer
- * takes the row's hover, which withdraws the preview, which returns the hover, in a loop.
+ * Computes a row hover preview's top-left in window pixels: beside the row when there is room, else
+ * anchored to the pointer.
  *
- * @param Rect     anchorRect   The hovered row's visible bounds, in window pixels.
- * @param Function pointer      The pointer in window pixels, or null when it is not known.
- * @param Int      gapPx        The gap between the row and a preview beside it, in pixels.
- * @param Int      pointerGapPx The gap between the pointer and a preview anchored to it, in pixels.
+ * Never clamps over the row itself, which would steal hover and flicker the preview.
+ *
+ * @param Rect     anchorRect   The hovered row's visible bounds in window pixels.
+ * @param Function pointer      The pointer in window pixels, or null if unknown.
+ * @param Int      gapPx        The gap between the row and a side-placed preview in pixels.
+ * @param Int      pointerGapPx The gap between the pointer and a pointer-anchored preview in pixels.
  * @param IntSize  windowSize   The host window size.
  * @param IntSize  popupSize    The measured preview size.
  * @return IntOffset The preview's top-left.
@@ -92,17 +93,15 @@ internal fun rowPreviewPosition(
 }
 
 /**
- * Positions a row's hover preview by [rowPreviewPosition].  Unlike the menu providers this ignores the
- * Popup's own anchor layout - the preview is mounted at the space root, so the row's absolute window
- * rectangle [anchorRect] is the real anchor.
+ * Positions a row's hover preview using [anchorRect] directly instead of the Popup's anchor layout.
  *
- * The pointer is read while the popup is laid out, so a preview anchored to the pointer is laid out
- * again as the pointer moves, with nothing recomposed.
+ * Reads [pointerInWindow] during layout so pointer-anchored previews track movement without
+ * recomposition.
  *
- * @property Rect     anchorRect      The hovered row's bounds, in window pixels.
- * @property Function pointerInWindow The pointer in window pixels, or null when it is not known.
- * @property Int      gapPx           The gap between the row and a preview beside it, in pixels.
- * @property Int      pointerGapPx    The gap between the pointer and a preview anchored to it, in pixels.
+ * @property Rect     anchorRect      The hovered row's bounds in window pixels.
+ * @property Function pointerInWindow The pointer in window pixels, or null if unknown.
+ * @property Int      gapPx           The gap between the row and a side-placed preview in pixels.
+ * @property Int      pointerGapPx    The gap between the pointer and a pointer-anchored preview in pixels.
  */
 private class RowPreviewPositionProvider(
 	private val anchorRect: Rect,
@@ -128,15 +127,13 @@ private class RowPreviewPositionProvider(
 }
 
 /**
- * A passive hover preview for a list row with art: the thumbnail over the themed checker with the row's
- * name beneath, in a small floating card beside the hovered row.  Non-focusable, so it never steals input
- * or the selection; the caller shows and hides it by composing it or not.
+ * Shows a non-focusable hover preview card with [thumbnail] and [name] beside the hovered row.
  *
  * @param String      name            The row's display name (document data, not localized).
  * @param ImageBitmap thumbnail       The cropped art preview.
- * @param Rect        anchorRect      The hovered row's bounds, in window pixels, the card is placed beside.
- * @param Function    pointerInWindow The pointer in window pixels, or null when it is not known; read only
- *                                    when the row has no room beside it.
+ * @param Rect        anchorRect      The hovered row's bounds in window pixels.
+ * @param Function    pointerInWindow The pointer in window pixels, or null if unknown; read only when
+ *                                    there is no room beside the row.
  */
 @Composable
 fun RowThumbnailPreview(name: String, thumbnail: ImageBitmap, anchorRect: Rect, pointerInWindow: () -> Offset?) {

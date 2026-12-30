@@ -24,13 +24,9 @@ import org.umamo.runtime.model.latticeLayout
  */
 
 /**
- * This warp with [delta] added to every point of every lattice it carries, each grid cell and each blend-shape
- * form, and [depthDelta] added to every grid cell's depth.  The render channels and the default form are untouched.
- *
- * The evaluated lattice moves by exactly [delta] at every pose: the grid blend's weights sum to 1, and a
- * blend shape's contribution is its form minus the grid at the default pose, both of which move by [delta].
- * That is what reshaping the lattice at rest means - every keyed motion stays what it was.  The depth moves the same
- * way, by the same argument over the grid alone.
+ * Returns this warp with [delta] added to every grid cell and blend-shape form, and [depthDelta] added to every
+ * grid cell's depth.  Render channels and [Deformer.Warp.defaultLattice] are unchanged, preserving all keyed
+ * motion as a rest reshape.
  *
  * @param FloatArray   delta      Interleaved (x, y) offsets, one pair per control point, in the warp's parent space.
  * @param LatticeDepth depthDelta How far each control point moves in depth, in world px; flat moves none.
@@ -63,17 +59,11 @@ fun Deformer.Warp.withLatticeShifted(delta: FloatArray, depthDelta: LatticeDepth
 }
 
 /**
- * This warp with [map] applied to the control points of every grid cell, every non-null blend-shape form, and the
- * default form, the forms' other fields kept: the one walk over every lattice a warp carries, for any edit that must
- * move them all alike (an affine, a resample onto a new grid, re-expressing a child in a reshaped parent).
- * Each depth goes through [mapDepth], kept as it is by default: an edit that moves the points in depth or
- * renumbers them passes its own.  Blend shapes carry no depth.
+ * Returns this warp with [map] applied to the control points of every grid cell, non-null blend-shape form, and
+ * [Deformer.Warp.defaultLattice], and [mapDepth] applied to every grid cell and default-lattice depth (blend shapes
+ * carry no depth).  An affine map applied this way moves the evaluated lattice by that affine at every pose.
  *
- * An affine map applied this way ([org.umamo.runtime.model.applyAffine]) moves the evaluated lattice by that affine at
- * every pose: an affine map commutes with the grid's weighted blend (the weights sum to 1), and a blend shape's
- * contribution, a difference of two lattices, turns with the linear part.
- *
- * @param Function mapDepth Maps one lattice's depth to the depth of the mapped points; the same depth by default.
+ * @param Function mapDepth Maps one lattice's depth to the depth of the mapped points; identity by default.
  * @param Function map      Maps one form's interleaved control points to new ones (a fresh array).
  * @return Deformer.Warp The mapped warp.
  */

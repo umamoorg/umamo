@@ -12,10 +12,8 @@ import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 /**
- * Verifies the drag-session accumulation over the pure boundary-drag math: deltas fold into one
- * running total applied to the drag-start snapshot (so deltas arriving faster than recomposition can
- * never be lost), overshoot past the clamp retraces exactly, and ownership tracking tells the
- * session's own publishes apart from a foreign mid-drag rewrite.
+ * Tests [SplitterDragSession] delta accumulation, clamp-overshoot retracing, cancel restoration,
+ * and node-ownership tracking.
  */
 class SplitterDragSessionTest {
 	private val tolerance = 1e-3f
@@ -64,8 +62,8 @@ class SplitterDragSessionTest {
 	}
 
 	/**
-	 * Dragging far past the min clamp and then all the way back restores the starting extents - the
-	 * property incremental per-delta application loses (a clamped-away delta would never be paid back).
+	 * Dragging far past the min clamp and back restores the starting extents, because deltas
+	 * accumulate against the drag-start snapshot.
 	 */
 	@Test
 	fun overshootRetracesExactly() {
@@ -80,8 +78,8 @@ class SplitterDragSessionTest {
 	}
 
 	/**
-	 * The session recognizes the snapshot and EVERY node it has published - recomposition may lag
-	 * several publishes behind the pointer, so any of them can be the currently composed node.
+	 * The session recognizes the snapshot and every node it has published, so recomposition lagging
+	 * behind the pointer still matches.
 	 */
 	@Test
 	fun ownsNodeAcceptsSnapshotAndEveryPublish() {
@@ -95,9 +93,8 @@ class SplitterDragSessionTest {
 	}
 
 	/**
-	 * A structurally identical but distinct instance is NOT owned - it means something else rewrote
-	 * the tree mid-drag and the caller must rebase.  Ownership is identity, not equality, because the
-	 * publishes are the exact instances handed to onNodeChange.
+	 * A structurally identical but distinct instance is not owned, signaling that something else
+	 * rewrote the tree mid-drag and the caller must rebase.
 	 */
 	@Test
 	fun ownsNodeRejectsForeignRewrite() {
@@ -108,10 +105,7 @@ class SplitterDragSessionTest {
 		assertFalse(session.ownsNode(foreign))
 	}
 
-	/**
-	 * Cancelling rewinds to the drag-start snapshot exactly, however far the drag had travelled - the
-	 * same snapshot-relative property [overshootRetracesExactly] relies on, so no state has to unwind.
-	 */
+	/** Cancelling rewinds to the drag-start snapshot exactly. */
 	@Test
 	fun cancelRestoresTheStartingSplitExactly() {
 		val start = hsplit(0.5f, leaf("a"), leaf("b"))
@@ -126,9 +120,8 @@ class SplitterDragSessionTest {
 	}
 
 	/**
-	 * The cancelled session still claims the restored snapshot as its own.  It has to: the pointer is
-	 * usually still down, and a session that disowned its own publish would let SplitContainer rebase a
-	 * fresh one and silently resume the drag Escape just abandoned.
+	 * The cancelled session still owns the restored snapshot so SplitContainer does not rebase and
+	 * resume the drag while the pointer is still down.
 	 */
 	@Test
 	fun aCancelledSessionStillOwnsTheRestoredNode() {
@@ -141,10 +134,7 @@ class SplitterDragSessionTest {
 		assertTrue(session.ownsNode(restored))
 	}
 
-	/**
-	 * Accumulated deltas on the deep spine (((a | b) | c) | d) land exactly where one direct drag of
-	 * the total does: far panels stay pixel-invariant and only the adjacent panel absorbs.
-	 */
+	/** Accumulated deltas on (((a | b) | c) | d) keep far panels fixed and resize only the adjacent panel. */
 	@Test
 	fun deepSpineAccumulation() {
 		val start = hsplit(0.5f, hsplit(0.5f, hsplit(0.5f, leaf("a"), leaf("b")), leaf("c")), leaf("d"))

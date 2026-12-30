@@ -31,19 +31,13 @@ import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 /**
- * The clear affordance takes its width out of the text's rather than sitting on top of it.
- *
- * The bug this pins had the X overlaid at the field's trailing edge, so a long enough value ran straight
- * underneath the glyph - and because a single-line BasicTextField scrolls the caret into view, the caret
- * went under it too, leaving the user typing blind at the end of a long query.  The fix is a reserved
- * trailing slot in the decoration Row, so the assertion is on the geometry the reservation produces.
+ * Verifies that [SearchField]'s clear button reserves its own trailing slot in the decoration row so
+ * long text and the caret never scroll underneath it.
  */
 class SearchFieldTest {
 	/**
-	 * A trailing control shrinks the text viewport by at least its own width.
-	 *
-	 * Measured off the placeholder, which is the one node that fills the text viewport and is addressable
-	 * from a test.  An overlaid control would leave the viewport untouched, which is exactly the bug.
+	 * A trailing control shrinks the text viewport by at least its own width, measured from the
+	 * placeholder that fills the viewport.
 	 */
 	@OptIn(ExperimentalTestApi::class)
 	@Test
@@ -189,8 +183,7 @@ class SearchFieldTest {
 	}
 
 	/**
-	 * Composes one fixed-width [TextField] and returns how wide its placeholder was allowed to be - the
-	 * width of the text viewport, since the placeholder fills the weighted box the editable text uses.
+	 * Composes a fixed-width [TextField] and returns its placeholder width (the text viewport width).
 	 *
 	 * @param Dp? trailingSize The trailing control's square size, or null for no trailing slot.
 	 * @return Dp The placeholder's measured width.

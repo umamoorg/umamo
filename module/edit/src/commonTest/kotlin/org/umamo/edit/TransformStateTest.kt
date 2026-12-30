@@ -263,7 +263,7 @@ class TransformStateTest {
 		assertEquals(MIN_PROPORTIONAL_RADIUS_WORLD, session.proportionalEdit.value?.radiusWorld, "the radius clamps at the minimum")
 		assertEquals(session.proportionalEdit.value, session.proportionalSettings.value, "the settings are the live state while on")
 
-		// A falloff or radius change while off waits in the settings for the next toggle (Blender's rule).
+		// A falloff or radius change while off waits in settings for the next toggle.
 		session.toggleProportionalEdit()
 		session.setProportionalFalloff(ProportionalFalloff.Linear)
 		session.setProportionalRadius(64f)
@@ -397,7 +397,7 @@ class TransformStateTest {
 		assertTrue(!session.meshOperatorTakesProportional(MeshOperatorKind.Grab), "a suppressed latch takes none")
 	}
 
-	/** Undo, redo, and a history jump wait while a viewport select drag is held (Blender parity). */
+	/** Undo, redo, and a history jump wait while a viewport select drag is held. */
 	@Test
 	fun historyWaitsForASelectDrag() {
 		val session = meshedSession()

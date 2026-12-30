@@ -32,16 +32,12 @@ internal fun selectToolKind(ownedSelectTool: ActiveSelectTool?): Int =
 	}
 
 /**
- * The marquee (box + circle) machinery over mesh elements, shared by the 2D viewport's Edit and Pose mode and
- * the UV editor's: the stroke / rubber-band state and event rules are MarqueeSelectController's, and these callbacks
- * bind them to the element domain.  An overlay holds one per area, so every callback reads the session and
- * [geometries] when it runs.
+ * Creates a [MarqueeSelectController] bound to the mesh-element selection domain.
  *
- * @param EditorSession session       The session owning the mesh selection, the armed tool, and the gesture flag.
- * @param Function      geometries    The shown meshes' gizmo geometry (the stamp and box domain), read per call.
- * @param Function      previewStroke Publishes the live stroke after every stamp and null when it ends (each
- *                                    surface hands it to the renderer's mesh overlay, which draws it); defaults to nothing.
- * @return MarqueeSelectController<MeshSelection> The marquee.
+ * @param EditorSession session       The editor session.
+ * @param Function      geometries    Shown meshes' gizmo geometry, read per call.
+ * @param Function      previewStroke Publishes live circle strokes and null when ended.
+ * @return MarqueeSelectController<MeshSelection> The marquee controller.
  */
 internal fun meshMarquee(
 	session: EditorSession,
@@ -69,18 +65,14 @@ internal fun meshMarquee(
 	)
 
 /**
- * The mesh-element surfaces' pointer flow, shared by the 2D viewport's Edit and Pose mode and the UV editor's: the
- * box select (un-armed and armed, one flow - see BoxSelectFlow) with the element domain's press pick and
- * empty-click clear.  The surfaces differ only in the geometry, the cursor, and the owner bodies they pass; whole
- * drawables, warps, and bones are picked by [ObjectPickController] instead.
+ * Pointer flow for mesh-element selection (box select, press pick, and empty-click clear).
+ * Whole objects are handled by [ObjectPickController].
  *
- * @param EditorSession                          session     The session owning the mesh selection, the armed tool, and the gesture flag.
- * @param MarqueeSelectController<MeshSelection> marquee     The box machinery the flow rubber-bands through.
- * @param Function                               geometries  The shown meshes' gizmo geometry (the hit-test domain), read per press.
- * @param Function                               placeCursor Places the space's cursor at a Shift+RightClick, given the unprojected point.
- * @param Function                               bodyUnder   The owner whose body a press lands on when it hits none of its elements, with the
- *                                                           elements that press takes, or null where no owner has a body to press: a bone's kite, which takes its head and
- *                                                           its tail.  A surface whose owners are picked by their elements alone passes none.
+ * @param EditorSession                          session     The editor session.
+ * @param MarqueeSelectController<MeshSelection> marquee     The box marquee controller.
+ * @param Function                               geometries  Shown meshes' gizmo geometry, read per press.
+ * @param Function                               placeCursor Places the cursor on Shift+RightClick.
+ * @param Function                               bodyUnder   Optional owner body hit test when no element is under the press.
  */
 internal class MeshPickController(
 	private val session: EditorSession,

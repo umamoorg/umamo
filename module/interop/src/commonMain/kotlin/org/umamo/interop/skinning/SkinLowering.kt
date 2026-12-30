@@ -785,14 +785,9 @@ private fun plannedOntoStored(drawable: Drawable, storedChain: StoredChain, expe
 }
 
 /**
- * This drawable with whatever differs between two others taken from the second: a file's drawable with what a
- * session changed, [before] being the drawable as the lowering writes it for the file as lifted and [from] as it
- * writes it for the session.
- *
- * What differs is judged as a model diff judges it, field by field, and the values a diff reports together as a
- * drawable's statics are judged one by one, so a changed opacity does not bring a draw order with it.  A mesh with
- * another vertex count is taken whole, with the keyforms and blend shapes that are per vertex.  The art a drawable
- * samples is always the second's, since a reload names the same art by another tile.
+ * Returns this drawable with only the fields that differ between [before] and [from] taken from
+ * [from].  Statics are compared individually so a single change does not copy the others; atlas
+ * bindings always come from [from] to follow tile reloads.
  *
  * @param Drawable before The drawable before the session's changes.
  * @param Drawable from   The drawable with them.

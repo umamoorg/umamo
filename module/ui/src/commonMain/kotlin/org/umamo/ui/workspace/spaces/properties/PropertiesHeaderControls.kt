@@ -9,20 +9,16 @@ import org.umamo.ui.properties.PropertiesViewState
 import org.umamo.ui.workspace.AreaScope
 
 /**
- * The Properties panel's area-header controls (mounted via SpaceDescriptor.headerContent): the property
- * search field, centered in the header's flexible middle.  Reads and writes the area's shared
- * [PropertiesViewState] so the body filters live and auto-switches to a tab with matches; renders nothing
- * without an open document, matching the other header controls.
+ * Properties area-header controls: a centered search field bound to the area's [PropertiesViewState].
+ * Hidden when no document is open.
  *
  * @param AreaScope scope The hosting area's scope carrying the shared view state.
  */
 internal fun OverflowRowScope.propertiesHeaderControls(scope: AreaScope) {
 	val viewState = scope.spaceState(PROPERTIES_VIEW_STATE_KEY) { PropertiesViewState() }
-	// Flexible gaps on both sides center the search field within the header slot.
 	flexibleSpace()
 	item("search", minWidth = SEARCH_FIELD_MIN_WIDTH) {
-		// The item gates itself on the document: an item that renders nothing measures zero, so the strip
-		// empties without the builder needing a CompositionLocal it cannot read.
+		// Gate on documentIsOpen so an empty item collapses the strip without a CompositionLocal in the builder.
 		if (documentIsOpen()) {
 			SearchField(value = viewState.query, onValueChange = { newQuery -> viewState.query = newQuery })
 		}

@@ -60,15 +60,13 @@ private const val BUSY_MILLIS = 1L
 
 /**
  * Dedicated daemon render thread owning the GL context, [PuppetRenderer], supersample surface, and
- * async PBO read-back queue.  Everything from [renderLoop] down runs on the render thread; callers
- * use [start], [dispose], [requestSnapshot], and the CPU-only reads on [puppetRenderer].
+ * async PBO read-back queue.  Everything from [renderLoop] down runs on the render thread.
  *
  * @param PuppetModel    puppet   The rig to render.
- * @param PuppetTextures textures The atlas page(s) the renderer uploads at initGl: the same instance [inputs]
- *                                was built over, so the applied binding it seeds tags the pages actually resident.
- * @property LiveParams           liveParams The shared parameter hand-off (drives re-render on change).
- * @property ViewportAreaRegistry registry   The area slots this engine renders and fits.
- * @property EngineRenderInputs   inputs     The render inputs the UI thread pushes, read each frame.
+ * @param PuppetTextures textures The atlas pages uploaded at initGl (matching [inputs]'s initial binding).
+ * @property LiveParams           liveParams Shared parameter hand-off driving re-renders on change.
+ * @property ViewportAreaRegistry registry   Area slots rendered and fitted by this engine.
+ * @property EngineRenderInputs   inputs     Render inputs published from the UI thread.
  */
 internal class OffscreenRenderEngine(
 	puppet: PuppetModel,
@@ -117,14 +115,11 @@ internal class OffscreenRenderEngine(
 
 	// --- Hand-off state (render-thread only after start()) ---
 
-	// The pair the render thread has actually applied; read by the UV fit path (contentBoundsFor) and the
-	// placement ghost rule (placementToDraw), which also run on the render thread.  Seeded from the inputs'
-	// construction-time pair, whose pages are the ones initGl uploads, so the loop's first tick applies
-	// nothing unless a binding was pushed before the thread started.
+	// Applied atlas binding, read on the render thread by UV fit and placement ghost rules.
+	// Seeded from inputs so the first tick skips re-uploading pages already uploaded by initGl.
 	private var appliedAtlasBinding: AtlasPageBinding = inputs.initialAtlasBinding
 
-	// The pose inputs the renderer last posed with, each compared by identity: all five are swapped
-	// wholesale on the UI thread, so a reference change is exactly "something moved".
+	// Last-applied pose inputs, compared by identity since the UI thread replaces each wholesale.
 	private var lastParams: Map<ParameterId, Float>? = null
 	private var lastOverrides: Map<KeyableTarget, ChannelValue>? = null
 	private var lastFormOverrides: DeformerFormOverrides? = null
@@ -152,27 +147,20 @@ internal class OffscreenRenderEngine(
 	}
 
 	/**
-	 * Queues an image capture of the current pose for the render thread, which takes it up between frames
-	 * with the latest model, pages, artwork, shown set, and pose applied.
-	 *
-	 * Always completes: with the premultiplied pixels, or with null when the render thread cannot serve it
-	 * (a shutdown racing the request still sweeps it up - see [SnapshotQueue.request]).
+	 * Queues an image capture of the current pose for the render thread.  Always completes with
+	 * premultiplied pixels, or null if shutdown races the request.
 	 *
 	 * @param ViewportCamera camera   The capture's camera.
 	 * @param Int            width    The image width in pixels.
 	 * @param Int            height   The image height in pixels.
 	 * @param FrameBackdrop  backdrop What the puppet is drawn over.
-	 * @param AreaOverlays   overlays The grid geometry, and the grid lines and axes a grid backdrop draws.
+	 * @param AreaOverlays   overlays Grid geometry and frame overlays.
 	 * @return Deferred<RasterImage?> The premultiplied pixels, top row first, or null.
 	 */
 	fun requestSnapshot(camera: ViewportCamera, width: Int, height: Int, backdrop: FrameBackdrop, overlays: AreaOverlays): Deferred<RasterImage?> =
 		snapshots.request(camera, width, height, backdrop, overlays)
 
-	/**
-	 * The render thread body: create the context, then loop - collect finished read-backs, hand the
-	 * renderer what was published, serve the captures, render the changed areas, and idle when there is
-	 * nothing to do.
-	 */
+	/** Creates the GL context and loops over read-backs, hand-offs, snapshots, and area renders. */
 	private fun renderLoop() {
 		if (!context.createAndMakeCurrent()) {
 			UmamoLog.warn("[GL] offscreen context unavailable (${context.backendName}): ${context.failureReason() ?: "no reason given"}; viewport will stay blank")
@@ -232,8 +220,7 @@ internal class OffscreenRenderEngine(
 	private fun applyHandoffs() {
 		val params = liveParams.values
 		val shown = inputs.shownDrawables
-		// Pages and model apply as a consistent PAIR - the decision itself is pure and tested
-		// (resolveAtlasPairing); this block only carries it out.
+		// Apply pages and model as a consistent pair (see resolveAtlasPairing).
 		val pairing = resolveAtlasPairing(inputs.model, inputs.atlasBinding, appliedAtlasBinding, lastModel)
 		val orderModel = pairing.orderModel
 		pairing.applyBinding?.let { binding ->
@@ -244,8 +231,7 @@ internal class OffscreenRenderEngine(
 			paramsVersion++
 			inputs.doAtlasRenderBump()
 		}
-		// The artwork hand-off, on the render thread where the uploads belong.  The mapping is
-		// compared by identity: it is published whole, so a new reference IS the change.
+		// Artwork hand-off on the render thread; layerPlan is replaced wholesale so identity detects changes.
 		var artworkApplied = false
 		val layerPlan = inputs.sourceLayerPlan
 
@@ -305,12 +291,7 @@ internal class OffscreenRenderEngine(
 		}
 	}
 
-	/**
-	 * Serves every queued image capture with the state just handed to the renderer.  A capture applies the
-	 * grid geometry and the frame overlays its request carries - the exporting area's - the same way an area
-	 * render does; the renderer's camera, scale, and selection are left as the capture found them, and every
-	 * area render sets its own anyway.
-	 */
+	/** Serves queued image captures using the latest state handed to the renderer. */
 	private fun serveSnapshots() {
 		snapshots.serve(stillRunning) { camera, width, height, backdrop, overlays ->
 			renderer.setGrid(inputs.gridColors, overlays.grid.scale, overlays.grid.subdivisions)
@@ -396,8 +377,7 @@ internal class OffscreenRenderEngine(
 	 * @param Int            width       The render width in pixels.
 	 * @param Int            height      The render height in pixels.
 	 * @param ViewportCamera camera      The view to project through.
-	 * @param Int            renderScale Framebuffer pixels per display pixel for THIS render: the settle scale for
-	 *                                   a still frame, the interactive scale while the size is in motion.
+	 * @param Int            renderScale Framebuffer pixels per display pixel for this render.
 	 */
 	private fun issueRender(
 		areaId: String,
@@ -412,19 +392,14 @@ internal class OffscreenRenderEngine(
 
 		val drawTarget = surface.ensure(width, height, renderScale)
 
-		// Supersample: render the whole pipeline (puppet, clip masks, grid) into the renderScale x draw
-		// buffer, then box-downscale to display size on resolve.  The camera zoom and the grid line width scale
-		// by the same factor so framing and backdrop are unchanged after the downscale.  The resolve target
-		// is display-size whatever the scale, so read-back consumers never see the quality switch.
+		// Render into the renderScale-sized buffer and box-downscale to display size on resolve.
 		renderer.setRenderScale(renderScale.toFloat())
 
-		// Capture the render versions applied to this render so the freshness stamp below matches what was
-		// actually drawn; a change after this point bumps them again and re-renders next iteration.
+		// Capture render versions before drawing so freshness matches what was actually rendered.
 		val puppetRenderBumpDone = inputs.puppetRenderBump
 		val atlasRenderBumpDone = inputs.atlasRenderBump
 
-		// Read once, drawn and stamped from the same value, like the UV content below: the area's grid geometry
-		// and the overlays its frame draws.
+		// Snapshot overlays once so draw and freshness stamp use the same value.
 		val overlays = slot.overlays
 		renderer.setGrid(inputs.gridColors, overlays.grid.scale, overlays.grid.subdivisions)
 		renderer.setSelection(inputs.selection)
@@ -440,9 +415,7 @@ internal class OffscreenRenderEngine(
 		renderer.setActiveSelectionHighlightColor(inputs.activeHighlightRed, inputs.activeHighlightGreen, inputs.activeHighlightBlue)
 		renderer.setCamera(camera.copy(zoom = camera.zoom * renderScale))
 
-		// Read once, drawn and stamped from the same value: re-reading slot.uvContent between the draw and
-		// the stamp below would let a switch land in between and mark the frame fresh for content it does
-		// not show.
+		// Snapshot uvContent once so draw and freshness stamp use the same value.
 		val uvContent = slot.uvContent
 
 		when (slot.scene) {
@@ -455,8 +428,7 @@ internal class OffscreenRenderEngine(
 			// positions upload into the area's own store, keyed by the area id.
 			RenderScene.UvScene -> {
 				when (uvContent) {
-					// An atlas page the engine already uploaded, addressed by index.
-					// Its placement preview goes through the ghost rule against the pages applied right now.
+					// Atlas page index already uploaded; apply the placement ghost rule against the applied atlas.
 					is UvSceneContent.AtlasPage -> {
 						renderer.renderAtlasPage(
 							drawTarget,
@@ -470,8 +442,7 @@ internal class OffscreenRenderEngine(
 						)
 					}
 
-					// Artwork the engine has never uploaded, so the renderer takes the pixels rather than an
-					// index and caches the texture it makes from them.
+					// Unuploaded source artwork; the renderer uploads and caches the pixels itself.
 					is UvSceneContent.SourceLayer -> {
 						renderer.renderUnderlayImage(drawTarget, uvContent.image, renderWidth, renderHeight, areaId, uvContent.overlay, overlays.frame)
 					}
@@ -505,20 +476,15 @@ internal class OffscreenRenderEngine(
 	}
 
 	/**
-	 * Releases everything the render thread owns, in the one order that is safe.  Captures are answered
-	 * before any GL teardown, which can itself throw: a caller awaiting one must hear back however this
-	 * thread ends.  Then one glFinish, the disposers, and the context last.
+	 * Releases render-thread resources in teardown order: answer pending captures first so callers
+	 * never hang if GL teardown throws, then glFinish, disposers, and context destroy.
 	 */
 	private fun teardown() {
 		snapshots.close()
 		// Single barrier before deleting GL objects so driver threads finish any in-flight copies.
 		GL11.glFinish()
-		// Abandon in-flight read-backs (the fences/staging are freed through the device); the surface
-		// targets go the same way.  The context is destroyed last.
 		readbacks.cancelAll()
-		// The renderer's own device objects.  Source artwork and underlay images are created and
-		// destroyed across its life rather than uploaded once, so they need releasing explicitly
-		// rather than being left to die with the context.
+		// Source artwork and underlay textures are created dynamically and need explicit release.
 		renderer.disposeGl()
 		inputs.clearRasterBatches()
 		surface.dispose()
@@ -526,10 +492,8 @@ internal class OffscreenRenderEngine(
 	}
 
 	/**
-	 * The content rectangle an area's camera fits, resolved over the renderer's rest-pose bounds and the
-	 * pages actually applied - see [sceneContentBounds].  Takes the kind and content the registry read
-	 * rather than re-reading the slot, so the rectangle is of the surface the camera is filed under.
-	 * Render thread only (reads the renderer's bounds and the applied binding).
+	 * Content bounds for camera fitting over the passed [scene] and [uvContent].
+	 * Render thread only.
 	 *
 	 * @param RenderScene     scene     The area's kind.
 	 * @param UvSceneContent? uvContent What a UV-editor area shows; null for a puppet area.

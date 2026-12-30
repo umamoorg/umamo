@@ -7,9 +7,8 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 /**
- * Verifies the pure strip-packing math: which controls fit, where they land, how the flexible gaps
- * split the leftover, and - the properties the whole design rests on - that a collapsed control is
- * never measured, and that a control once collapsed never pops back as the strip keeps narrowing.
+ * Verifies strip-packing math: placement, flexible gap distribution, skipping measurement of
+ * collapsed slots, and monotone collapsing as the strip narrows.
  */
 class OverflowRowPackingTest {
 	private val collapsible = OverflowSlotSpec(OverflowSlotKind.Collapsible)
@@ -50,9 +49,7 @@ class OverflowRowPackingTest {
 		)
 
 	/**
-	 * Packs [slots] with a measure that honors the offered maximum, the way a real control does - a
-	 * Modifier.width caps at the incoming constraint, so a compressible slot reports the smaller of its
-	 * natural width and the room it was handed.
+	 * Packs [slots] using a measure callback that caps each slot's natural width at the offered maximum.
 	 *
 	 * @param List slots            The declared slots.
 	 * @param List naturalWidths    Each slot's unconstrained width.
@@ -93,7 +90,7 @@ class OverflowRowPackingTest {
 		assertEquals(80, packing.overflowButtonXPx)
 	}
 
-	/** A later collapsible slot does NOT sneak in behind an earlier one that missed. */
+	/** A later collapsible slot does not sneak in behind an earlier one that missed. */
 	@Test
 	fun aNarrowSlotAfterTheCollapsePointStillCollapses() {
 		val packing = pack(slots = listOf(collapsible, collapsible, collapsible), widths = listOf(60, 60, 1), availableWidthPx = 100)
@@ -170,7 +167,7 @@ class OverflowRowPackingTest {
 		assertEquals(100, packing.placements.sumOf { it.widthPx })
 	}
 
-	/** A flexible gap IS the separation, so it adds no spacing of its own on either side. */
+	/** A flexible gap is the separation, so it adds no spacing of its own on either side. */
 	@Test
 	fun aFlexibleGapSuppressesSpacingOnBothSides() {
 		// 200 wide, two 30-wide controls either side of one gap: the gap absorbs 140 and no 10px spacing
@@ -223,9 +220,9 @@ class OverflowRowPackingTest {
 			)
 		assertEquals(listOf(1, 2), packing.collapsedSlotIndices)
 		assertEquals(listOf(0, 3), packing.placements.map { it.slotIndex })
-		// The pinned slot is always measured (its width is reserved for) and slot 1 is the miss that
-		// latches collapsing, but slot 2 is behind the latch and is never composed at all.  A slot CAN be
-		// asked twice, once per walk - the caller composes once and re-measures, so that costs no composition.
+		// The pinned slot is always measured (its width is reserved) and slot 1 is the miss that
+		// latches collapsing, while slot 2 is behind the latch and is never composed.  A slot can be
+		// asked twice, once per walk; the caller composes once and re-measures.
 		assertTrue(3 in measuredIndices)
 		assertTrue(2 !in measuredIndices)
 	}
@@ -306,10 +303,10 @@ class OverflowRowPackingTest {
 	}
 
 	/**
-	 * A starved flexible gap keeps its floor instead of closing, so the controls either side never touch.
+	 * A starved flexible gap keeps its floor instead of closing, so the controls on either side never touch.
 	 *
-	 * The regression: the walk placed every gap at zero and the leftover was written OVER that, so once the
-	 * leftover ran out the two buttons around the gap butted together and read as a rendering fault.
+	 * Regression: placing gaps at zero and overwriting with leftover let adjacent buttons butt together
+	 * once leftover ran out.
 	 */
 	@Test
 	fun aStarvedFlexibleGapKeepsItsFloor() {
@@ -325,7 +322,7 @@ class OverflowRowPackingTest {
 	@Test
 	fun aFlexibleGapsFloorIsChargedAgainstItsNeighbours() {
 		val gapWithFloor = OverflowSlotSpec(OverflowSlotKind.Flexible, weight = 1f, minWidthPx = 8)
-		// 30 + 8 + 30 needs 68; at 60 the trailing control cannot have its width AND leave the gap its floor.
+		// 30 + 8 + 30 needs 68; at 60 the trailing control cannot fit while leaving the gap its floor.
 		val packing = pack(slots = listOf(collapsible, gapWithFloor, collapsible), widths = listOf(30, 0, 30), availableWidthPx = 60)
 		assertEquals(listOf(2), packing.collapsedSlotIndices)
 	}

@@ -10,9 +10,8 @@ import org.umamo.runtime.model.ParameterNode
 import org.umamo.runtime.model.PuppetModel
 
 /**
- * One row of the Parameters panel: a group header, a single 1D slider, or a 2D pad for a LINKED pair.
- * [depth] is the group nesting level, used to indent the control.  Compose-free on purpose - the whole
- * row model lives in this file so commonTest can pin the folding and link-candidate rules.
+ * One row of the Parameters panel: a group header, a single 1D slider, or a 2D pad for a linked pair.
+ * [depth] is the group nesting level used for indentation.
  */
 internal sealed interface ParameterRow {
 	val depth: Int
@@ -26,10 +25,8 @@ internal sealed interface ParameterRow {
 	) : ParameterRow
 
 	/**
-	 * A standalone parameter rendered as a horizontal slider.  [linkCandidateId] is the parameter this
-	 * one may be linked with (the immediately-next parameter in the same run - CMO3's "next parameter
-	 * in document order", never across a group boundary), or null when no valid partner exists: the
-	 * next parameter is absent (last in its run), or either side already belongs to a link.
+	 * A standalone parameter slider.  [linkCandidateId] is the next unlinked parameter in the same run
+	 * (CMO3 document order, never across a group boundary), or null if none is eligible.
 	 */
 	data class Single(val parameter: Parameter, override val depth: Int, val linkCandidateId: ParameterId? = null) : ParameterRow
 
@@ -38,9 +35,7 @@ internal sealed interface ParameterRow {
 }
 
 /**
- * A stable LazyColumn key for a row, unique across all row kinds (parameter and group ids are unique, and
- * a link's consumed vertical member is never also emitted as a Single).  Keeps each row's slot identity -
- * and its remembered state - bound to its data across group expand/collapse.
+ * Returns a stable, unique LazyColumn key for [row].
  *
  * @param ParameterRow row The row to key.
  * @return String A stable, unique key.
@@ -53,10 +48,8 @@ internal fun rowKey(row: ParameterRow): String =
 	}
 
 /**
- * The link lookups the row builder reads, computed once per puppet.  Every link whose two parameters exist becomes a
- * pad, including one with a flat member.  [linkMemberIds] holds the members of every link, including one that names
- * a missing parameter, so no second link is offered on a parameter that already has one: that would corrupt the
- * model.
+ * Precomputed link lookups for the row builder.  [linkMemberIds] includes members of dangling links
+ * so no parameter can be linked twice.
  */
 internal data class LinkInfo(
 	val verticalByHorizontal: Map<ParameterId, ParameterId>,
@@ -65,7 +58,7 @@ internal data class LinkInfo(
 )
 
 /**
- * Indexes the puppet's LINKED pairs for the row builder to consult.
+ * Indexes the puppet's linked pairs for the row builder.
  *
  * @param PuppetModel puppet The loaded rig.
  * @return LinkInfo The link lookups.
@@ -90,13 +83,12 @@ internal fun buildLinkInfo(puppet: PuppetModel): LinkInfo {
 }
 
 /**
- * The parameters whose name or id contains [query], case-insensitively - the header search's filter set,
- * shaped to feed [buildParameterRows]'s visibleParamIds.  The id matches as well as the displayed name
- * because a rigger migrating from Cubism knows the axis as ParamAngleX however the row was renamed; ids
- * are format-level identifiers and are never localized, so matching them needs no locale handling.
+ * Returns parameter ids whose display name or raw id matches [query] case-insensitively.
+ *
+ * Matching raw ids preserves lookup for Cubism identifiers (such as `ParamAngleX`) after a rename.
  *
  * @param PuppetModel puppet The loaded rig.
- * @param String      query  The search text; the caller skips a blank one, which would match everything.
+ * @param String      query  The non-blank search text.
  * @return Set<ParameterId> The matching parameter ids.
  */
 internal fun parameterIdsMatching(puppet: PuppetModel, query: String): Set<ParameterId> =
@@ -107,19 +99,15 @@ internal fun parameterIdsMatching(puppet: PuppetModel, query: String): Set<Param
 		.mapTo(HashSet()) { parameter -> parameter.id }
 
 /**
- * The parameters the panel's two filters leave, shaped to feed [buildParameterRows]'s visibleParamIds.  The
- * selection filter is inert with nothing selected, so the panel is never mysteriously blank.
- *
- * The parameter being named is kept whatever the filters say: one created under a filter has a name the
- * search does not match and drives nothing the selection holds, so without this its row, and the field to
- * name it in, would never show.
+ * Combines the selection and search filters for [buildParameterRows], always keeping
+ * [namingParameterId] visible so a newly created parameter can be renamed immediately.
  *
  * @param PuppetModel  puppet            The loaded rig.
  * @param Selection    selection         The current object selection.
  * @param Boolean      showOnlySelected  Whether the selection filter is on.
- * @param String       searchQuery       The search text, trimmed; empty means no search.
- * @param ParameterId? namingParameterId The parameter whose name is open for editing, or null.
- * @return Set<ParameterId>? The parameters to show, or null when neither filter applies.
+ * @param String       searchQuery       The trimmed search text (empty disables search).
+ * @param ParameterId? namingParameterId The parameter currently being renamed, or null.
+ * @return Set<ParameterId>? The parameters to show, or null when no filter applies.
  */
 internal fun visibleParameterIds(
 	puppet: PuppetModel,
@@ -185,25 +173,16 @@ internal fun isBeingNamed(row: ParameterRow, renamingGroupId: ParameterGroupId?,
 	}
 
 /**
- * Flattens the parameter-panel group tree into an ordered list of render rows.  Each group emits a
- * [ParameterRow.GroupHeader] and, when expanded, recurses its children one level deeper; each run of
- * consecutive parameter siblings is paired into [ParameterRow.Single] / [ParameterRow.Pair2D].  Falls
- * back to a single flat run when the model carries no groups.
+ * Flattens the parameter group tree into ordered render rows, falling back to a flat run when the
+ * model has no groups.
  *
  * @param PuppetModel       puppet          The loaded rig.
  * @param LinkInfo          linkInfo        The link lookups from [buildLinkInfo].
- * @param Map               parameterById   id -> Parameter, for resolving tree leaves and link partners.
- * @param Map               expanded        Live group expand state (group id -> open); absent => initiallyOpen.
- * @param Set?              visibleParamIds When non-null, only parameters in this set are emitted (the "affects
- *                                          the selected object" filter and the header search), and a group with
- *                                          no surviving rows is dropped; null means no filter (every parameter
- *                                          is shown).
- * @param Boolean           forceExpanded   When true every group renders open whatever [expanded] says - what a
- *                                          search does, so a match cannot hide inside a collapsed group.  The
- *                                          rigger's own fold state is read again the moment it is false.
- * @param ParameterGroupId? namingGroupId   The group whose name is open for editing, or null.  Its header
- *                                          is kept, with every group it sits inside, although a filter leaves it
- *                                          nothing to show: a group created under a filter is empty.
+ * @param Map               parameterById   Map of id to [Parameter].
+ * @param Map               expanded        Live group expand state; absent keys use `initiallyOpen`.
+ * @param Set?              visibleParamIds Optional filter set; empty groups are dropped, null shows all.
+ * @param Boolean           forceExpanded   When true, renders every group open without changing [expanded].
+ * @param ParameterGroupId? namingGroupId   Group kept visible while being renamed even if filtered empty.
  * @return List<ParameterRow> The rows in panel order.
  */
 internal fun buildParameterRows(
@@ -278,9 +257,7 @@ private fun walkParameterNodes(
 					run.clear()
 				}
 
-				// While filtering, drop a group whose subtree holds no visible parameter (no empty headers) -
-				// checked independent of expansion, since a collapsed group must still vanish when it is empty.
-				// The group being named stays, and so does every group on the way down to it.
+				// Drop empty groups regardless of fold state, except the group being renamed and its ancestors.
 				if (
 					visibleParamIds != null &&
 					!groupHasVisibleParam(node, visibleParamIds) &&
@@ -315,11 +292,10 @@ private fun walkParameterNodes(
 }
 
 /**
- * Whether [group]'s subtree holds at least one parameter in [visible] - the test that keeps a group header
- * (and lets it survive the filter) only when it has something to show, recursing into nested groups.
+ * Whether [group]'s subtree contains any parameter in [visible].
  *
  * @param ParameterNode.Group group   The group to test.
- * @param Set                 visible The filter set (parameter ids to keep).
+ * @param Set                 visible The filter set of parameter ids to keep.
  * @return Boolean True when any leaf under the group is in [visible].
  */
 private fun groupHasVisibleParam(group: ParameterNode.Group, visible: Set<ParameterId>): Boolean {
@@ -362,20 +338,15 @@ private fun groupHoldsGroup(group: ParameterNode.Group, groupId: ParameterGroupI
 }
 
 /**
- * Converts a run of sibling parameters into slider / pad rows: a LINKED pair's vertical member is folded into its
- * horizontal's pad, and every other parameter becomes a slider, including a flat one, so its range can still be
- * edited.
+ * Converts a sibling parameter run into slider and 2D pad rows, attaching each eligible slider's
+ * next-sibling link candidate.
  *
- * Each slider row also carries its link candidate ([ParameterRow.Single.linkCandidateId]), scoped to the run
- * so a link never crosses a group boundary - [walkParameterNodes] flushes runs at every group.
- *
- * @param List     params          The parameter run, in panel order.
- * @param Int      depth           The group nesting level for the emitted rows.
+ * @param List     params          The parameter run in panel order.
+ * @param Int      depth           The group nesting level for emitted rows.
  * @param LinkInfo linkInfo        The link lookups.
- * @param Map      parameterById   id -> Parameter, for resolving a link's vertical partner.
- * @param Set?     visibleParamIds The filter set, or null for no filter.  A slider survives when its id is
- *                                 in the set; a pad survives when EITHER member is (it is one control).
- * @return List<ParameterRow> The slider / pad rows for the run.
+ * @param Map      parameterById   Map of id to [Parameter].
+ * @param Set?     visibleParamIds Optional filter set; a pad survives if either member matches.
+ * @return List<ParameterRow> The slider and pad rows for the run.
  */
 private fun pairRun(
 	params: List<Parameter>,
@@ -418,13 +389,10 @@ private fun pairRun(
 	}
 
 /**
- * What clicking [row]'s grab handle should target, or null when the row owns no parameter.
- *
- * A pad selects BOTH its axes with the horizontal one active, matching what clicking the pad itself does -
- * the keyform sheet then shows a section per axis, which is the point of targeting a pad at all.
+ * Returns the [ParameterSelection] targeted by clicking [row]'s grab handle, or null for a group header.
  *
  * @param ParameterRow row The row whose handle was clicked.
- * @return ParameterSelection? The selection to apply, or null for a group header.
+ * @return ParameterSelection? Both axes (horizontal active) for a pad, the parameter for a slider, or null.
  */
 internal fun parameterSelectionOf(row: ParameterRow): ParameterSelection? =
 	when (row) {

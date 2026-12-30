@@ -1,12 +1,8 @@
 package org.umamo.ui.workspace
 
 /**
- * A registry from an area id to the live value one of its spaces registered for the area's lifetime, read
- * by the shell's hovered-area commands at dispatch time.  One lifecycle rule for every per-area register:
- * a space registers as it mounts, a re-registration under the same id replaces the earlier one, and the
- * space withdraws as it leaves; a lookup under an id nobody registered resolves null, which the commands
- * treat as "the pointer is over no such area" and do nothing.  The value type is the register's: the
- * camera-bearing areas keep their controllers in one, the work surfaces their overlay states in another.
+ * Registry mapping area ids to live per-area values, read by shell commands at dispatch time.
+ * Spaces register on mount and unregister on unmount; missing ids return null.
  *
  * @param T The value a space registers for its area.
  */

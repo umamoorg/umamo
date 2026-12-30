@@ -116,17 +116,12 @@ internal class ToolLatches : SessionToolLatches {
 	}
 
 	/**
-	 * Clears the mutually-exclusive transient tool latches - the modal mesh / object / UV operators and
-	 * the armed select tool - plus the optional extras the caller names.  Every site that latches a tool,
-	 * switches mode, or restores a snapshot funnels through here so the mutual-exclusion story lives in
-	 * one place; a caller about to latch one of the four simply overwrites its own slot right after.
+	 * Clears the mutually exclusive transient tool latches (modal mesh/object/UV operators and the
+	 * armed select tool), plus any requested extras.
 	 *
-	 * @param Boolean clearZoomRegion      True to also disarm the zoom region (the tool-latch sites; a mode
-	 *                                     switch or restore leaves it armed - the gesture is mode-agnostic).
-	 * @param Boolean clearAxisConstraint  True to also drop the axis lock (the operator begins and
-	 *                                     restore; an axis lock is meaningless without a live operator).
-	 * @param Boolean clearViewportGesture True to also end the viewport-gesture flag (mode switches and
-	 *                                     restore, which tear down any in-flight gesture).
+	 * @param Boolean clearZoomRegion      True to also disarm zoom region.
+	 * @param Boolean clearAxisConstraint  True to also drop the axis lock.
+	 * @param Boolean clearViewportGesture True to also clear the viewport gesture flag.
 	 */
 	fun clearTransient(
 		clearZoomRegion: Boolean = false,
@@ -405,10 +400,8 @@ internal class ToolLatches : SessionToolLatches {
 	}
 
 	/**
-	 * Toggles the modal axis constraint (pressing a lock's own key again releases it; pressing the
-	 * other axis switches).  A no-op unless a Grab or Scale operator is in flight, or a mesh Rotate latched
-	 * to rotate in depth - any other Rotate has only the view axis, an envelope's size has no axis at all, and
-	 * idle keys must not arm a stale constraint.
+	 * Toggles the modal axis constraint (pressing the active axis clears it; pressing the other
+	 * switches).  No-op unless a Grab, Scale, or depth-rotating mesh Rotate is active.
 	 *
 	 * @param TransformAxisConstraint axis The axis whose lock to toggle.
 	 */

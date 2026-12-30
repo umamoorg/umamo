@@ -22,27 +22,19 @@ import org.umamo.ui.viewport.PuppetViewportService
 import org.umamo.ui.viewport.gizmo.EditMeshOverlayProducer
 
 /*
- * The 2D viewport's mesh overlay: the session's derive (gizmo/EditMeshOverlayProducer.kt) published to the
- * render service, which draws it over the art from the art's own deformed positions - the Edit cage, the
- * weights of its meshes' active vertex groups and the marks where an export would take weight from them, each while
- * some 2D area shows it, and the wireframe of the shown meshes (those outside the edit, or every one in Object mode)
- * while some 2D area shows that.
+ * Publishes the 2D viewport's mesh overlay (Edit cage, active vertex-group weights, export-loss marks,
+ * and wireframe of shown meshes) from gizmo/EditMeshOverlayProducer.kt to the render service.
  */
 
 /**
- * Publishes the mesh overlay to [service] for as long as it runs, whenever the derived value changes by identity,
- * so a Grab's confirm, which commits positions only, publishes nothing.  The wireframe covers the drawables the
- * renderer is handed to draw, so hidden parts stay hidden.
- *
- * The derive runs on [deriveDispatcher], one input at a time with the latest winning (a selection over a
- * whole large rig costs about a tenth of a second), and the publish lands back on the caller's dispatcher.
+ * Publishes the mesh overlay to [service] whenever the derived value changes by identity, so a position-only
+ * Grab confirm publishes nothing.  The derive runs on [deriveDispatcher] with latest-wins conflation.
  *
  * @param PuppetViewportService  service          The render service to publish to.
  * @param EditorSession          session          The session to derive from.
  * @param Flow<MeshOverlaySizes> sizes            The overlay sizes, re-emitted when the density changes.
  * @param OverlayDemand          demand           Which overlays any 2D area shows.
- * @param Flow<PuppetModel?>     previewedModel   The model an edit in flight is previewing, whose weights and their marks
- *                                                show before the edit lands, or null while there is none.
+ * @param Flow<PuppetModel?>     previewedModel   The model an edit in flight is previewing, or null while there is none.
  * @param CoroutineDispatcher    deriveDispatcher Where the derive runs.
  */
 internal suspend fun publishMeshOverlay(
@@ -55,8 +47,7 @@ internal suspend fun publishMeshOverlay(
 ) {
 	val producer = EditMeshOverlayProducer()
 	val shownModels = session.model.map { model -> ShownModel(model) }
-	// While no area shows the weights the groups are left out, so changing the active group then derives nothing, and
-	// while none shows what an export would take from them either, neither does a preview.
+	// Omit vertex groups and preview models when no area shows weights or export-loss marks.
 	val shownWeights =
 		combine(demand.wanted(OverlayToggle.Weights), demand.wanted(OverlayToggle.WeightWarnings), session.vertexGroups, previewedModel) { showsWeights, marksLoss, vertexGroups, previewed ->
 			ShownWeights(vertexGroups.takeIf { showsWeights }, marksLoss, previewed.takeIf { showsWeights || marksLoss })
@@ -87,9 +78,8 @@ internal suspend fun publishMeshOverlay(
 }
 
 /**
- * One model with its shown drawables, walked at most once and only once some area asks for the wireframe:
- * the set depends on the model alone, where a derive runs for every selection, preview, and size change
- * besides.  One derive at a time reads it, so the walk needs no lock.
+ * One model's visible drawables, computed lazily and at most once when wireframe is requested.
+ * One derive reads it at a time, so no lock is needed.
  *
  * @property PuppetModel model The model.
  */

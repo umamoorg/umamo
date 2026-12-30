@@ -6,10 +6,8 @@ import kotlin.test.assertEquals
 import kotlin.test.assertSame
 
 /**
- * Verifies the layout save pacing: debounced writes persist and deduplicate by instance, a held
- * splitter drag blocks every debounced write, the drag's release commits exactly once, and a
- * zero-movement drag writes nothing.  Instances are distinguished by identity (data-class copies are
- * value-equal but distinct), matching the controller's fresh-instance-per-edit publishing.
+ * Tests [LayoutSavePacer]: debounced instance deduplication, drag suppression, single commit on
+ * release, and zero-movement no-ops.
  */
 class LayoutSavePacerTest {
 	/** A minimal single-workspace layout; copies of it model successive published edits. */
@@ -65,8 +63,7 @@ class LayoutSavePacerTest {
 		val saved = ArrayList<InterfaceLayout>()
 		val initial = layout()
 		val pacer = LayoutSavePacer(initial) { persisted -> saved.add(persisted) }
-		// Two fingers on two splitters (the touch-tablet shape): the first release must NOT resume
-		// writes while the second drag is still held.
+		// Two overlapping drags: the first release must not resume writes while the second is held.
 		pacer.setDragActive(true, initial)
 		pacer.setDragActive(true, initial)
 		val firstReleased = initial.copy()

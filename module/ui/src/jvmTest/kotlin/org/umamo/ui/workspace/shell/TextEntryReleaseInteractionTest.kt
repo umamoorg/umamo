@@ -50,12 +50,8 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 /**
- * Drives the release under a miniature shell: a focusable root carrying the real modal ladder and the
- * shell's own press release (releaseTextEntryOnPress), with real presses and real key events.
- *
- * The bug this pins let a header filter keep the keyboard for the rest of the session - undo and every
- * other shortcut went quietly dead the moment someone typed in one, because nothing in the tree ever took
- * focus back off a text field.
+ * Verifies [releaseTextEntryOnPress] under a miniature shell with the modal ladder, ensuring that
+ * clicking outside a text field releases focus back to the root so keyboard shortcuts work again.
  */
 @OptIn(ExperimentalTestApi::class)
 class TextEntryReleaseInteractionTest {
@@ -85,9 +81,8 @@ class TextEntryReleaseInteractionTest {
 	}
 
 	/**
-	 * Mounts [content] under a root that behaves like the shell: the modal ladder previews every key, and
-	 * the press observer hands focus back when a press lands away from a live text editor.  An "elsewhere"
-	 * target sits below the content, standing in for the panel a user clicks into next.
+	 * Mounts [content] under a focusable root with the modal ladder, press release observer, and an
+	 * outside target below it.
 	 *
 	 * @param ComposeUiTest test    The running UI test.
 	 * @param Harness       harness The state this case shares with its composition.
@@ -103,8 +98,7 @@ class TextEntryReleaseInteractionTest {
 							Modifier
 								.fillMaxSize()
 								.testTag(ROOT_TAG)
-								// Before the focus target it observes: after focusable() it reports whichever
-								// DESCENDANT holds focus, which would make every root-focus assertion here pass.
+								// Placed before focusable() so isFocused tracks the root itself, not a descendant.
 								.onFocusChanged { focusState -> harness.rootFocused = focusState.isFocused }
 								.focusRequester(harness.rootFocus)
 								.focusable()
@@ -152,7 +146,7 @@ class TextEntryReleaseInteractionTest {
 		assertNotNull(harness.controller.cancel, "typing in the filter has to leave text entry live")
 	}
 
-	/** The bug: after typing in a filter and pressing elsewhere, the shortcuts work again. */
+	/** After typing in a filter and pressing elsewhere, shortcuts reach the keymap again. */
 	@Test
 	fun pressingElsewhereAfterTypingInAFilterRevivesTheShortcuts() {
 		runComposeUiTest {
@@ -286,9 +280,8 @@ class TextEntryReleaseInteractionTest {
 	}
 
 	/**
-	 * An overlay that owns its own focus keeps it.  The command palette parks the same hook from its own
-	 * search box, and its list navigation lives on an ancestor of that box - releasing would take the
-	 * arrows off the focus path while the palette is still open.
+	 * A self-focused overlay (such as the command palette) keeps focus on outside clicks so its list
+	 * navigation remains on the focus path.
 	 */
 	@Test
 	fun aPressWhileASelfFocusedOverlayIsOpenKeepsItsFocus() {

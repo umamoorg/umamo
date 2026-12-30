@@ -53,13 +53,12 @@ private const val SHELL_NOTICE_VISIBLE_MS = 3000L
 private val SHELL_POINTER_GAP = 14.dp
 
 /**
- * Observes every pointer event in the Initial pass without consuming, reporting the latest position.
- * Installed on the shell's root surface (an ancestor of every area), so it sees the pointer no matter
- * which panel or overlay owns the gesture - consumption is advisory and never hides events from an
- * Initial-pass ancestor, so this keeps tracking even while an open pie swallows input.  The reported
- * positions anchor the shell-level cursor overlays (the pie menu and near-cursor notices).
+ * Observes pointer events in the Initial pass without consuming them, reporting each event's latest
+ * position in shell-root pixels.
  *
- * @param Function onPress   Called at each press, before whatever is under the pointer sees it.
+ * Installed on the shell root so tracking continues even when a descendant overlay swallows input.
+ *
+ * @param Function onPress   Called on each press before descendants see it.
  * @param Function onPointer Receives each event's latest position in shell-root pixels.
  */
 internal suspend fun PointerInputScope.observeWindowPointer(onPress: () -> Unit, onPointer: (Offset) -> Unit) {
@@ -76,14 +75,12 @@ internal suspend fun PointerInputScope.observeWindowPointer(onPress: () -> Unit,
 }
 
 /**
- * The shell-level cursor overlays in stacking order: near-cursor notices, the pie menu (which owns the
- * pointer while open), the relation-pick eyedropper, and the parameter-choice menu.
+ * Renders the shell-level cursor overlays in stacking order above the area tree and below modals.
  *
- * Siblings of the shell's content column, so they float above the whole area tree - escaping viewport
- * bounds - and below the modal overlays painted after them.  Emits no layout of its own.  The position
- * arrives as a reader and is read here, so a pointer move recomposes this group and nothing around it.
+ * Reading [pointerPosition] inside this composable limits recomposition on pointer moves to this
+ * overlay stack.
  *
- * @param Function pointerPosition Reads the pointer's last position in shell-root pixels, null before any pointer event.
+ * @param Function pointerPosition Reads the last pointer position in shell-root pixels, or null before any event.
  */
 @Composable
 internal fun ShellCursorOverlayStack(pointerPosition: () -> Offset?) {
@@ -95,13 +92,12 @@ internal fun ShellCursorOverlayStack(pointerPosition: () -> Offset?) {
 }
 
 /**
- * The shell-level radial pie menu host: renders the open document's pie at the pointer position frozen
- * at open (the pie opens under the hand, Blender-style).  Living above the area tree lets the ring
- * escape area bounds, and being the only instance means no viewport can show a duplicate.
+ * Renders the open radial pie menu anchored at the pointer position frozen when it opened.
  *
- * @param Offset?  pointerPosition The last pointer position in shell-root pixels, or null before any
- *                                 pointer event (a keyboard-opened pie then centers in the window).
- * @param Modifier modifier        The layout modifier (the shell passes a window fill).
+ * Mounted above the area tree so the ring can extend past area bounds without duplicating per viewport.
+ *
+ * @param Offset?  pointerPosition The last pointer position in shell-root pixels, or null before any event.
+ * @param Modifier modifier        The layout modifier.
  */
 @Composable
 internal fun ShellPieMenuHost(pointerPosition: Offset?, modifier: Modifier = Modifier) {
@@ -115,9 +111,8 @@ internal fun ShellPieMenuHost(pointerPosition: Offset?, modifier: Modifier = Mod
 	}
 
 	BoxWithConstraints(modifier = modifier.fillMaxSize()) {
-		// The anchor freezes at open (keyed on the pie kind): passing the live pointer would drag the
-		// whole ring - labels and all - around with the mouse instead of letting the pointer travel
-		// OVER a stationary pie to pick by direction.
+		// Freeze the anchor on open (keyed on pie kind) so moving the pointer selects a slice instead
+		// of dragging the ring along with it.
 		val fallbackCenter = Offset(constraints.maxWidth / 2f, constraints.maxHeight / 2f)
 		val frozenCenter = remember(kind) { pointerPosition ?: fallbackCenter }
 		PieMenuOverlay(
@@ -130,15 +125,11 @@ internal fun ShellPieMenuHost(pointerPosition: Offset?, modifier: Modifier = Mod
 }
 
 /**
- * The shell-level near-cursor notice: transient [NoticePlacement.NearCursor] notices (Blender's
- * "can't do this because" style) beside the live window-space pointer, auto-dismissed after a few
- * seconds.  Living above the area tree lets the badge follow the pointer across areas without
- * duplicating, escape area bounds, and appear over non-viewport panels too.  Draw-only - installs no
- * pointer input.
+ * Displays transient [NoticePlacement.NearCursor] notices beside the pointer and auto-dismisses them
+ * after [SHELL_NOTICE_VISIBLE_MS].
  *
- * @param Offset?  pointerPosition The last pointer position in shell-root pixels, or null before any
- *                                 pointer event (the notice then anchors at the window's lower center).
- * @param Modifier modifier        The layout modifier (the shell passes a window fill).
+ * @param Offset?  pointerPosition The last pointer position in shell-root pixels, or null before any event.
+ * @param Modifier modifier        The layout modifier.
  */
 @Composable
 internal fun ShellNearCursorNotice(pointerPosition: Offset?, modifier: Modifier = Modifier) {
@@ -150,15 +141,13 @@ internal fun ShellNearCursorNotice(pointerPosition: Offset?, modifier: Modifier 
 		return
 	}
 
-	// Auto-dismiss after the visible window; keyed on the serial so a repeated notice restarts the
-	// timer, and clearNotice only clears if a newer notice has not replaced this one meanwhile.
+	// Key on serial so a repeated notice restarts the timer without clearing a newer notice.
 	LaunchedEffect(current.serial) {
 		delay(SHELL_NOTICE_VISIBLE_MS.milliseconds)
 		session.clearNotice(current.serial)
 	}
 	BoxWithConstraints(modifier = modifier.fillMaxSize()) {
-		// Anchor beside the pointer, falling back to the lower center when no pointer has entered yet
-		// (a keyboard-triggered notice can arrive before any pointer event).
+		// Fall back to lower center when a keyboard-triggered notice arrives before any pointer event.
 		val anchor = pointerPosition ?: Offset(constraints.maxWidth / 2f, constraints.maxHeight * 0.75f)
 		TooltipCard(
 			text = noticeText(current.messageKey, current.arguments),
@@ -168,19 +157,11 @@ internal fun ShellNearCursorNotice(pointerPosition: Offset?, modifier: Modifier 
 }
 
 /**
- * The shell-level "which parameter?" prompt: lists the targeted parameters at the pointer when a keyform
- * edit could not tell which axis the user meant, and replays the parked edit on the one picked.
+ * Prompts the user to pick a target parameter at the pointer when a keyform edit is ambiguous (for
+ * example, from a linked pad) and replays the pending edit on the chosen axis.
  *
- * Only a LINKED PAD produces this - it targets both its axes but reports only the horizontal one as active,
- * so an unaimed `I` would always write there and the vertical section would keep reading as unkeyed.  A
- * sheet lane names its own parameter and never reaches here.
- *
- * Above the area tree for the same reason the pie menu is: the prompt answers a keypress made over a
- * Properties row, and it must not be clipped to that panel's box.
- *
- * @param Offset?  pointerPosition The last pointer position in shell-root pixels, or null before any
- *                                 pointer event (the prompt then opens at the window's center).
- * @param Modifier modifier        The layout modifier (the shell passes a window fill).
+ * @param Offset?  pointerPosition The last pointer position in shell-root pixels, or null before any event.
+ * @param Modifier modifier        The layout modifier.
  */
 @Composable
 internal fun ShellParameterChoiceMenu(pointerPosition: Offset?, modifier: Modifier = Modifier) {
@@ -198,8 +179,7 @@ internal fun ShellParameterChoiceMenu(pointerPosition: Offset?, modifier: Modifi
 	BoxWithConstraints(modifier = modifier.fillMaxSize()) {
 		val anchor = pointerPosition ?: Offset(constraints.maxWidth / 2f, constraints.maxHeight / 2f)
 		val items =
-			// A disabled row plus a rule is the kit's only header shape; the candidates below it carry the
-			// parameters' own display names, which are the user's data and so are never localized.
+			// Disabled row plus separator serves as the menu header; parameter names are user data.
 			listOf<MenuItem>(MenuItem.Action(label = title, onSelect = {}, enabled = false), MenuItem.Separator) +
 				pending.candidates.map { candidateId ->
 					val name =
@@ -216,12 +196,10 @@ internal fun ShellParameterChoiceMenu(pointerPosition: Offset?, modifier: Modifi
 }
 
 /**
- * Places this node just below-right of [anchor], clamped fully inside the parent, while still measuring
- * against the whole window.  The placement every shell cursor overlay shares - a near-cursor notice and
- * the relation-pick badge differ only in their gap, not in how they are pinned.
+ * Places this node below-right of [anchor] offset by [gap], clamped inside the parent bounds.
  *
  * @param Offset anchor The pointer position in shell-root pixels.
- * @param Dp     gap    The offset from the pointer, clearing whatever is drawn at it.
+ * @param Dp     gap    The offset from the pointer.
  * @return Modifier The positioning modifier.
  */
 private fun Modifier.nearPointer(anchor: Offset, gap: Dp): Modifier =
@@ -236,17 +214,13 @@ private fun Modifier.nearPointer(anchor: Offset, gap: Dp): Modifier =
 	}
 
 /**
- * The shell-level relation-pick overlay: while a Properties field's eyedropper is armed, this draws the
- * eyedropper cursor at the pointer and a badge naming what a click would bind ("Drawable: Hair Front").
+ * Draws the eyedropper cursor and hovered-target badge while a Properties relation pick is armed.
  *
- * It lives ABOVE the area tree for the same reason the pie menu does - the cursor must be visible the
- * instant the pick is armed, over panels and the outliner too, not only inside a viewport's clipped box.
- * The resolving surfaces publish what is under the pointer ([org.umamo.ui.workspace.RelationPickController.hover]); this only
- * names it, so the badge reads identically whether the pointer is over the viewport or an outliner row.
- * Installs no pointer input, so it never steals a gesture from the surfaces below.
+ * Mounted above the area tree so the cursor and badge stay visible across panels without intercepting
+ * pointer input.
  *
  * @param Offset?  pointerPosition The last pointer position in shell-root pixels, or null before any event.
- * @param Modifier modifier        The layout modifier (the shell passes a window fill).
+ * @param Modifier modifier        The layout modifier.
  */
 @Composable
 internal fun ShellRelationPickOverlay(pointerPosition: Offset?, modifier: Modifier = Modifier) {
@@ -259,8 +233,7 @@ internal fun ShellRelationPickOverlay(pointerPosition: Offset?, modifier: Modifi
 			drawCursor(LocalUmamoCursors.eyedropper, anchor)
 		}
 
-		// The kit's tooltip card, positioned at the cursor rather than hover-anchored to a control - the
-		// chrome stays owned by Tooltip.kt so this label can never drift from every other tooltip.
+		// Reuse TooltipCard so the badge stays styled identically to other tooltips.
 		if (picker.hoveredTarget != null) {
 			TooltipCard(
 				text = relationPickLabel(picker.hoveredTarget),
@@ -271,8 +244,7 @@ internal fun ShellRelationPickOverlay(pointerPosition: Offset?, modifier: Modifi
 }
 
 /**
- * The badge text for what a pick would bind: the entity's kind and name, or the "nothing under the pointer"
- * prompt.  Names come from the open document, falling back to the raw id for an unnamed entity.
+ * Returns the badge label for [target], falling back to the raw id when the entity has no name.
  *
  * @param SelectionTarget? target The entity under the pointer, or null.
  * @return String The localized badge label.

@@ -95,9 +95,7 @@ fun PersistentEditorShell(
 	// window takes effect across menus, the palette, and live dispatch at once.
 	val keymap by rememberLiveKeymap(settings)
 
-	// Persist layout edits, debounced: snapshotFlow observes the latest layout, drop(1) skips the
-	// initial value, and debounce coalesces a structural burst into one disk write.  The pacer holds
-	// the write while a splitter drag is live and suppresses the duplicate after a drag-end commit.
+	// Coalesce structural layout bursts into one write; the pacer suppresses writes during splitter drags.
 	LaunchedEffect(settings) {
 		snapshotFlow { latestLayout }
 			.drop(1)
@@ -115,14 +113,11 @@ fun PersistentEditorShell(
 		}
 	}
 
-	// The workspace layout's file commands and the log export register here rather than in EditorShell
-	// because the exports read the persisted layout from settings.  None of them needs a document, so they
-	// are live from launch, on every platform that mounts this shell.
+	// Registered here because exports read the persisted layout from settings and need no open document.
 	val fileScope = rememberCoroutineScope()
 	val workspaceFiles =
 		remember(settings, filePicker, commandRegistry, savePacer) {
-			// An export commits the layout the debounce is still holding, through the pacer and so under its
-			// rules: nothing is written while a splitter drag is held, and nothing twice.
+			// Flush any pending debounced layout through the pacer before exporting.
 			WorkspaceLayoutFiles(settings, filePicker, fileScope, commandRegistry) { savePacer.saveDebounced(latestLayout) }
 		}
 	DisposableEffect(workspaceFiles, commandRegistry) {

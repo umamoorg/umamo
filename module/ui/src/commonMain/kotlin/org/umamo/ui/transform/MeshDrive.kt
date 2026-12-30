@@ -35,33 +35,23 @@ import org.umamo.runtime.model.latticeDepthOf
 import org.umamo.runtime.model.valuesFor
 
 /*
- * The 2D modal drive's compute, shared by the Edit, Pose, and Object transforms and the operation settings strip's
- * replays: each moving mesh's frozen world shape through the operator (or the Vertex Slide), back through its
- * deformer chain onto its rest arrays, then one batch fold into the model.  A moving lattice's points come out in
- * world space as they are, and so do a moving bone's head and tail.  At rest a lattice or a bone drag moves the cage
- * and never the art, so nothing more happens per frame and only the landing lowers the points onto the model
- * (latticeReshapeOf, boneRestOf); at the pose the art follows a lattice, so each frame lowers its points to the
- * pending forms the renderer previews (posedLatticeForms).  The scale of an envelope moves no point: it comes out as
- * the bone's new sizes.  Pure over its request, so the drive worker can run it off the UI thread, and the per-owner
- * step in parallel.
+ * 2D modal drive compute shared by Edit, Pose, and Object transforms and operation-strip replays.
+ * Meshes invert back onto rest arrays and fold into the model; lattices and bones stay in world space
+ * until landing (or lower to pending forms during posed lattice previews).  Pure over its request so
+ * the drive worker can run it off the UI thread.
  */
 
 /**
- * One moving owner's share of a drive, everything the compute reads, taken on the UI thread: the frozen
- * world shape and pivot groups, the proportional halo and moved set AS THEY WERE when the request was
- * made (the UI thread reassigns the capture's own on a radius or falloff change), and the frozen geometry
- * a mesh's inverse runs through.
+ * One moving owner's snapshot for a drive, taken on the UI thread before the worker runs.
  *
- * @property ElementOwner                    owner            The drawable or the warp.
- * @property FloatArray                      positions        The frozen world positions the operator transforms (never mutated).
- * @property List<TransformPivotGroup>       groups           The pivot groups its covered vertices turn about.
+ * @property ElementOwner                    owner            The drawable or deformer.
+ * @property FloatArray                      positions        Frozen world positions (never mutated).
+ * @property List<TransformPivotGroup>       groups           The pivot groups for covered vertices.
  * @property Map<Int, ProportionalInfluence> influence        The proportional halo; empty when off.
  * @property Set<Int>                        movedIndices     Every vertex the drive moves.
- * @property OwnerWorldGeometry              geometry         The frozen geometry: a mesh's, which the world shape inverts through, or a
- *                                                            lattice's.
- * @property Boolean                         isWhole          True for a drawable moved as an object, whose default form goes with it.
- * @property Boolean                         movesNewVertices True when the moved vertices were just made and the drive puts them in
- *                                                            place, so their default form goes with them.
+ * @property OwnerWorldGeometry              geometry         The frozen world geometry for inverse mapping.
+ * @property Boolean                         isWhole          True for whole-object drawable moves (moves default form too).
+ * @property Boolean                         movesNewVertices True when placing newly created vertices (moves default form too).
  */
 internal class MeshDriveJob(
 	val owner: ElementOwner,
@@ -92,11 +82,9 @@ internal class SlideMove(
 )
 
 /**
- * Where the Vertex Slide's most recent drive landed: the edge it picked and how far along it the vertex
- * sits - what the confirm registers on the operation settings strip, whose Factor row re-slides the
- * same frozen edge.
+ * Last Vertex Slide edge and factor, stored for operation-strip replay.
  *
- * @property Int   neighborIndex The edge's far endpoint the drive picked.
+ * @property Int   neighborIndex The edge's far endpoint index.
  * @property Float factor        The landed factor in [0, 1].
  */
 internal class SlideLanding(
@@ -105,17 +93,14 @@ internal class SlideLanding(
 )
 
 /**
- * One drive's request, resolved on the UI thread: the operator and the parameters its pointer
- * frame resolved to (resolving them advances the rotation tracker, which must see every event), the moving
- * meshes and lattices, the slide when one lands, the model the result folds onto, and the stage the lattices land
- * at.
+ * One drive's request, resolved on the UI thread.
  *
  * @property MeshOperatorKind           operator   The operator.
- * @property TransformGestureParameters parameters The parameters every mesh applies.
- * @property List<MeshDriveJob>         jobs       The moving meshes and lattices, in capture order.
- * @property SlideMove?                 slide      The Vertex Slide's landing, or null (for a slide, the pointer landed on no edge).
+ * @property TransformGestureParameters parameters The resolved gesture parameters.
+ * @property List<MeshDriveJob>         jobs       The moving owners in capture order.
+ * @property SlideMove?                 slide      The Vertex Slide landing, or null.
  * @property PuppetModel                baseModel  The model the new rest shapes fold onto.
- * @property ElementEditStage           stage      Where the moving lattices were captured, and so how they land.
+ * @property ElementEditStage           stage      The capture stage controlling how lattice edits land.
  */
 internal class MeshDriveRequest(
 	val operator: MeshOperatorKind,
@@ -156,8 +141,7 @@ internal class MeshDriveResult(
 	val boneEnvelopes: Map<DeformerId, BoneEnvelope> = emptyMap(),
 ) {
 	/**
-	 * This result with its meshes and its envelopes folded onto [model] instead of the request's base: what a confirm
-	 * lands over the model as it is when the gesture ends.
+	 * Returns a copy with meshes and envelopes folded onto [model].
 	 *
 	 * @param PuppetModel model The model to fold onto.
 	 * @return MeshDriveResult The refolded result.
@@ -166,17 +150,13 @@ internal class MeshDriveResult(
 }
 
 /**
- * Commits a drive as one undo step.  The commit twin of [amendDrive], so a confirm, a typed median, a snap, and a To
- * Shape land a drive alike.
+ * Commits a drive as one undo step (commit twin of [amendDrive]).
  *
- * @param MeshDriveResult            result                 The drive.
- * @param ElementEditStage           stage                  Where the moved geometry was captured.
- * @param ElementEditKind            kind                   What the drive did to the points, which names the step; the scale of an
- *                                                          envelope is named for the envelope instead.
- * @param Map<DrawableId, List<Int>> movedIndicesByDrawable Each moving mesh's moved vertices - the moved set, not just
- *                                                          the covered one, since proportional editing moves weighted unselected vertices too.
- * @return Boolean True when a step was recorded; a drive that lands where it started records none, and so has no step
- *                 for the operation strip to amend.
+ * @param MeshDriveResult            result                 The drive result.
+ * @param ElementEditStage           stage                  The capture stage.
+ * @param ElementEditKind            kind                   The edit kind labeling the step.
+ * @param Map<DrawableId, List<Int>> movedIndicesByDrawable Moved vertices per mesh, including proportional halos.
+ * @return Boolean True when an undo step was recorded.
  */
 internal fun EditorSession.commitDrive(
 	result: MeshDriveResult,
@@ -259,14 +239,12 @@ internal sealed interface MeshJobOutcome {
 }
 
 /**
- * The drive's jobs over a capture: one per entry with captured geometry that moves, its halo and moved set read now.
- * An entry with nothing to move - a bystander the halo does not reach - gets no job, so nothing of it is folded or
- * committed.
+ * Builds one drive job per captured owner that has vertices to move.
  *
  * @param ModalTransformCapture                 transform       The capture.
  * @param Map<ElementOwner, OwnerWorldGeometry> geometryByOwner Each captured owner's world geometry.
- * @param Boolean                               wholeMeshes     True for an Object-mode capture: whole drawables, no halo, every covered vertex.
- * @return List<MeshDriveJob> The jobs, in capture order.
+ * @param Boolean                               wholeMeshes     True for Object-mode captures (no halo, all covered vertices).
+ * @return List<MeshDriveJob> The jobs in capture order.
  */
 internal fun meshDriveJobs(
 	transform: ModalTransformCapture,
@@ -282,12 +260,11 @@ internal fun meshDriveJobs(
 	}
 
 /**
- * One owner's outcome under a request: its frozen world shape through the operator, brought to the form its kind lands
- * in ([outcomeOf]), or the new sizes of a bone's envelope.  Pure; the parallel compute runs it per owner on any thread.
+ * Computes one owner's outcome for [request].  Pure and safe to run in parallel.
  *
- * @param MeshDriveJob     job     The owner.
- * @param MeshDriveRequest request The request.
- * @return MeshJobOutcome The mesh's new rest shape, the lattice's moved points, the bone's, or its envelope.
+ * @param MeshDriveJob     job     The owner job.
+ * @param MeshDriveRequest request The drive request.
+ * @return MeshJobOutcome The computed mesh rest, lattice points, bone points, or envelope sizes.
  */
 internal fun meshJobOutcome(job: MeshDriveJob, request: MeshDriveRequest): MeshJobOutcome {
 	if (request.operator.scalesEnvelope) {
@@ -322,16 +299,12 @@ internal fun meshJobOutcome(job: MeshDriveJob, request: MeshDriveRequest): MeshJ
 }
 
 /**
- * What a moved world shape of this owner comes to: a mesh's shape inverted back onto its rest arrays over its moved
- * vertices, a lattice's points left in world space for its landing, with their depth, or a bone's head and tail left
- * in world space for theirs.  The one switch over the owner kinds a drive and a snap read.
+ * Converts a moved world shape into the owner kind's [MeshJobOutcome].
  *
  * @param FloatArray    transformedWorld The moved world shape.
  * @param Set<Int>      moved            The vertices that moved.
- * @param LatticeDepth? transformedDepth A lattice's moved depth, or null when the edit leaves the captured depth as it
- *                                       was; a mesh has none.
- * @param Boolean       movedAreNew      True when the moved vertices of a mesh were just made, so their default form goes
- *                                       with them.
+ * @param LatticeDepth? transformedDepth Moved lattice depth, or null to keep captured depth.
+ * @param Boolean       movedAreNew      True when moving newly created mesh vertices.
  * @return MeshJobOutcome The outcome.
  */
 internal fun OwnerWorldGeometry.outcomeOf(
@@ -429,12 +402,9 @@ internal fun foldDrive(
 }
 
 /**
- * Where a drive's lattices land at [stage], or null when it moved none: at rest, a reshape of every form of each warp
- * over the folded meshes with its children kept in place ([latticeReshapeOf]); at the pose, the pending forms the drive
- * lowered them to ([foldDrive]).  What a confirm commits and an operation strip rerun amends with, so the two cannot
- * drift apart.
+ * Returns the lattice landing for [stage], or null when no lattice moved.
  *
- * @param ElementEditStage stage Where the lattices were captured.
+ * @param ElementEditStage stage The capture stage.
  * @return LatticeLanding? The landing, or null when no lattice moved.
  */
 internal fun MeshDriveResult.latticeLanding(stage: ElementEditStage): LatticeLanding? {
@@ -449,9 +419,7 @@ internal fun MeshDriveResult.latticeLanding(stage: ElementEditStage): LatticeLan
 }
 
 /**
- * Where a drive's bones land, or null when it moved none: an edit of each one's rest over the folded meshes, with its
- * children kept in place ([boneRestOf]).  Bones are edited at rest alone, so the landing asks no stage.  What a
- * confirm commits and an operation strip rerun amends with, so the two cannot drift apart.
+ * Returns the rest-space bone edit for any moved bones, or null when none moved.
  *
  * @return BoneRestEdit? The edit, or null when no bone moved.
  */

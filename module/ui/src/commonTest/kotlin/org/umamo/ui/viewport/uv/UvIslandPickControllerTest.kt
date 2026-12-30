@@ -19,15 +19,11 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 /**
- * Pins the UV editor's island-pick adapters (UvIslandPickController.kt): the static rest-pose front
- * rank, the page alpha sampler, the two-tier front-most / stack picks over display-space islands
- * (an island opaque at the click first, any island whose mesh contains it when none is), the
- * any-vertex box rule, and the box-selection decision table.  The shared pick internals
- * (pickDrawable / pickAllDrawables) are :render-tested; these tests cover OUR bindings of them.
+ * Pins the UV editor's island-pick adapters (`UvIslandPickController.kt`): rest-pose front rank,
+ * page alpha sampler, two-tier front-most and stack picks, any-vertex box rule, and builder gating.
  *
- * The pick scene: two islands sharing one display-space triangle (0,4)-(4,4)-(0,0) on a 4x4 page
- * whose texels are all opaque except (1, 1).  The islands differ only in their stored uvs, so the
- * alpha gate samples a different texel per island at the same click.
+ * The pick scene uses two islands sharing triangle `(0,4)-(4,4)-(0,0)` on a 4x4 page opaque except
+ * at texel `(1, 1)`, differing only in their stored UVs.
  */
 class UvIslandPickControllerTest {
 	private val frontId = DrawableId("front")
@@ -210,7 +206,7 @@ class UvIslandPickControllerTest {
 		assertTrue(pick.stackAt(3.5f, 0.5f).isEmpty(), "below the hypotenuse nothing is hit")
 	}
 
-	/** An island is box-enclosed when ANY of its vertices falls inside; result keeps geometries order. */
+	/** An island is box-enclosed when any of its vertices falls inside; result keeps geometries order. */
 	@Test
 	fun boxEnclosesIslandsByAnyVertex() {
 		val camera = ViewportCamera(centerX = 0f, centerY = 0f, zoom = 1f)
@@ -235,12 +231,7 @@ class UvIslandPickControllerTest {
 		)
 	}
 
-	/**
-	 * The builder serves BOTH surfaces from one construction: it gates on whichever image the editor is
-	 * showing, indexed by whichever mapping addresses it.  This is what lets one Object overlay cover
-	 * the page view and the source-layer view - the alpha gate follows the surface, so a click through
-	 * transparent art falls through on the artwork exactly as it does on the page.
-	 */
+	/** The builder gates on whichever image is shown, covering both page and source-layer views. */
 	@Test
 	fun builderGatesOnWhicheverImageIsShown() {
 		val geometries =
@@ -261,7 +252,7 @@ class UvIslandPickControllerTest {
 			)
 		assertEquals(backId, gated.topmostAt(1f, 3f), "the shown image's alpha decides the pick")
 
-		// The SAME geometry with both mapped onto opaque art: front rank decides instead.
+		// Same geometry with both mapped onto opaque art: front rank decides instead.
 		val ungated =
 			uvIslandPick(
 				geometries = geometries,

@@ -32,15 +32,9 @@ import kotlin.test.assertSame
 import kotlin.test.assertTrue
 
 /**
- * Pins the Properties Transform panel to the space the user actually sees.
- *
- * The bug this guards against: a keyformed drawable's base is not its displayed shape
- * (`displayed = localPositions + Σ wᵢ·Δᵢ`).  Reading or writing the base directly showed numbers unrelated to
- * the drawable - on a corpus model, a base 1.9 units wide for a drawable 183.8 wide - so a small typed nudge
- * became an enormous transform.  These tests assert the rows measure and write the DISPLAYED geometry
- * instead, that the write moves the canvas mesh and the base each in its own space, and that the write is
- * refused off the neutral pose (where the deformer-chain inverse is not exact) and outside Object mode.  Edit
- * mode shows the rig at rest, so there the rows measure the rest shape, whatever pose Object mode left.
+ * Pins the Properties Transform panel to displayed geometry instead of the keyform base array,
+ * asserting that writes move canvas and base arrays in their own spaces and refuse edits when posed
+ * or outside Object mode.
  */
 class DrawableWorldTransformTest {
 	private val drawableId = DrawableId("d")
@@ -197,7 +191,7 @@ class DrawableWorldTransformTest {
 		val before = drawableWorldTransform(session.model.value, ShownPlacement(session.pose.value), drawableId, EditorMode.Object)!!.bounds
 		assertEquals(140f, before.centerX, 1e-3f, "precondition: the lattice puts the base where the canvas mesh is")
 
-		// 20 right and 10 up in world, which is 10 DOWN the canvas's y.
+		// 20 right and 10 up in world, which is 10 down the canvas's y.
 		session.setDrawableWorldCenter(drawableId, before.centerX + 20f, before.centerY + 10f)
 
 		val mesh = session.model.value.drawables.single().mesh!!
@@ -294,9 +288,7 @@ class DrawableWorldTransformTest {
 		val resized = drawableWorldTransform(session.model.value, ShownPlacement(session.pose.value), drawableId, EditorMode.Object)!!
 		assertEquals(50f, resized.bounds.width)
 		assertEquals(25f, resized.bounds.height)
-		// The bounds center is the pivot, so the Position row does not move when Size is edited.  Z is
-		// negated against the art's local y because world Z grows UPWARD - the Z+ up convention the panel
-		// labels its rows with - so art sitting at local y 500 reads as Z -500.
+		// The bounds center is the pivot, so Position stays fixed.  World Z is negated local y (Z+ up).
 		assertEquals(500f, resized.bounds.centerX)
 		assertEquals(-500f, resized.bounds.centerY)
 	}

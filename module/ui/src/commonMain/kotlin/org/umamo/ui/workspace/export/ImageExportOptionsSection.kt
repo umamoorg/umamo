@@ -44,13 +44,10 @@ import org.umamo.ui.viewport.resolveImageFrame
 private val IMAGE_SCALE_PERCENT_RANGE = 1f..1600f
 
 /**
- * Export Image's option pane: which region to capture and at what scale, and what to draw it over, with a live
- * readout of the image size that the choices make.  Edits reach the export only through the request's
- * continuation when Export is pressed.
+ * Export Image option pane: region, scale, background, and live output size readout.
  *
- * @param ExportOptionsRequest.Image request   The pending request: initial values, the rectangles the readout
- *                                             frames, and the continuation.
- * @param Function                   onDismiss Clears the pending request; Export runs the continuation first.
+ * @param ExportOptionsRequest.Image request   Pending request with initial values, framing bounds, and callback.
+ * @param Function                   onDismiss Clears the pending request.
  */
 @Composable
 internal fun ImageExportOptionsPane(
@@ -67,8 +64,7 @@ internal fun ImageExportOptionsPane(
 	var edited by remember(request) {
 		mutableStateOf(if (initialRegionOffered) request.initial else request.initial.copy(region = ImageRegion.Content))
 	}
-	// A remembered region the moment cannot offer opens as Content but stays remembered unless the rigger picks a
-	// region: a fallback is this moment's, not a choice.
+	// Open an unavailable remembered region as Content without overwriting the preference unless the user picks one.
 	var regionChosen by remember(request) { mutableStateOf(initialRegionOffered) }
 	val regionLabels =
 		mapOf(
@@ -147,7 +143,7 @@ internal fun ImageExportOptionsPane(
 }
 
 /**
- * The size the choices make, or - in the warning color - why they make no image at all.
+ * Displays the resulting image size, or the reason no image can be framed.
  *
  * @param ImageFrameResult framing The framed choices.
  */

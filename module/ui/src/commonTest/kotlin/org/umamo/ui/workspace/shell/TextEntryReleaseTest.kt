@@ -5,10 +5,7 @@ import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 /**
- * When a finished press ends text entry and hands the keyboard back to the shell root.
- *
- * The bug behind the rule: a header filter kept focus for as long as the document stayed open, so undo
- * and every other shortcut went quietly dead the moment someone typed in one.
+ * Tests when a finished press ends text entry and returns focus to the shell root.
  */
 class TextEntryReleaseTest {
 	/** With no editor live there is nothing to release, wherever the press landed. */
@@ -38,7 +35,7 @@ class TextEntryReleaseTest {
 		)
 	}
 
-	/** A press anywhere else ends text entry - Blender's rule, and the whole point of the session. */
+	/** A press outside the editor ends text entry. */
 	@Test
 	fun aPressElsewhereReleases() {
 		assertTrue(
@@ -50,11 +47,7 @@ class TextEntryReleaseTest {
 		)
 	}
 
-	/**
-	 * An overlay that owns its own focus keeps it.  The modal ladder has already stood the root's
-	 * shortcuts down while one is open, so a release would hand the keyboard to a root that refuses to
-	 * use it - and the command palette keeps its list navigation on an ancestor of its own search field.
-	 */
+	/** A self-focused overlay keeps focus while open. */
 	@Test
 	fun aSelfFocusedOverlayNeverReleases() {
 		assertFalse(

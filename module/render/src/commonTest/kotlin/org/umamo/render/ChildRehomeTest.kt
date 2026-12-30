@@ -182,10 +182,9 @@ class ChildRehomeTest {
 	}
 
 	/**
-	 * A drawable weighted to a deformer that stands still plays its keyed shape as it did under its parent: on the same
-	 * places at every key, whatever the two spaces, and between keys too where both are affine.  Through a bent warp a
-	 * vertex goes from key to key on a curve on one side and on a straight line on the other, so there it is held to a
-	 * fraction of its ten-pixel move.
+	 * A skinned drawable plays its keyed shape identically when weighted to a stationary deformer: exact at every key
+	 * and between keys for affine spaces.  Through a bent warp, between-key paths differ (curved vs. linear), so
+	 * tolerance widens to a fraction of the move.
 	 */
 	@Test
 	fun aKeyedShapeCarriedIntoAnInfluencePlaysAsItDidUnderTheParent() {
@@ -542,9 +541,8 @@ class ChildRehomeTest {
 		copy(drawables = drawables.map { drawable -> if (drawable.id == drawableId) drawable.copy(mesh = drawable.mesh!!.withPositions(base, base, base)) else drawable })
 
 	/**
-	 * A warp adds no scale of its own: a bone inside one takes the scale the warp's own parent hands on.  So a warp
-	 * moved under a scaled bone, or out from under one, would resize every bone it carries; each of those takes the
-	 * change up in its own scale, and stays the size it was at every key.
+	 * A warp adds no scale of its own, so moving one under or out from under a scaled bone rescales every bone it
+	 * carries.  Each such bone absorbs the scale change in its own keys to preserve its world size.
 	 */
 	@Test
 	fun aWarpMovedUnderAScaledRotationKeepsTheBoneItCarriesTheSizeItWas() {
@@ -570,8 +568,8 @@ class ChildRehomeTest {
 	}
 
 	/**
-	 * The scale a moved warp hands on is taken up by the first bone on each branch under it, through a warp nested in
-	 * it, and by none below: a bone on one of those is carried by it.
+	 * Only the first bone on each branch under a moved warp absorbs the parent scale change, including through nested
+	 * warps; descendant bones inherit it from that bone.
 	 */
 	@Test
 	fun aMovedWarpsScaleIsTakenUpByTheFirstBoneOnEachBranchAndNoneBelow() {

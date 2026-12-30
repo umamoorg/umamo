@@ -16,9 +16,8 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 /**
- * Pins the object-pick decision tables ([resolveObjectClickSelection], [resolveAltOverlapPick]): the
- * Blender click semantics the 2D viewport and the UV editor's Object mode both ship verbatim, since
- * both feed the SAME session selection.
+ * Pins the object-pick decision tables ([resolveObjectClickSelection], [resolveAltOverlapPick])
+ * shared by the 2D viewport and the UV editor's Object mode.
  */
 class ObjectPickControllerTest {
 	private val drawableA = SelectionTarget.Drawable(DrawableId("a"))
@@ -40,7 +39,7 @@ class ObjectPickControllerTest {
 		assertEquals(drawableB, result.active, "the newly added target becomes active")
 	}
 
-	/** A second modified click on a selected drawable toggles it back out (Blender parity). */
+	/** A second modified click on a selected drawable toggles it back out. */
 	@Test
 	fun modifiedClickTogglesASelectedDrawableOut() {
 		val result =
@@ -106,7 +105,7 @@ class ObjectPickControllerTest {
 		assertEquals(drawableB, extended.active, "the last enclosed drawable becomes active")
 	}
 
-	/** An additive box that enclosed nothing keeps the selection AND its active target. */
+	/** An additive box that enclosed nothing keeps the selection and its active target. */
 	@Test
 	fun emptyAdditiveBoxKeepsTheSelection() {
 		val drawableA = SelectionTarget.Drawable(DrawableId("a"))

@@ -16,31 +16,29 @@ import org.umamo.runtime.model.applyAffine
 import org.umamo.runtime.model.fitAffine
 
 /*
- * Coordinate-space captures and write-backs for transforming whole drawables (object gizmos, snaps,
- * and Properties Transform rows).  Captures include rest arrays, posed local shape, and world positions
- * through the deformer chain (plus per-influence shares for skinned drawables).
+ * Coordinate-space captures and write-backs for whole-drawable transforms (object gizmos, snaps, and
+ * Properties Transform rows).  Captures rest arrays, posed local shape, and world positions through
+ * the deformer chain, plus per-influence shares for skinned drawables.
  *
- * Lives in :ui because it depends on :render's evaluator, which :edit cannot see.
+ * Lives in :ui because it needs :render's evaluator, which :edit cannot see.
  */
 
 /**
- * One drawable captured in every space at a fixed pose.
+ * One drawable captured across coordinate spaces at a fixed pose.
  *
- * The arrays are snapshots, not live views: a gesture captures once at the start and transforms the
- * captured [world] every frame, so an in-flight preview never compounds on its own output.
+ * Arrays are snapshots so an in-flight gesture transforms [world] without compounding on its own output.
  *
  * @property DrawableId         drawableId   The captured drawable.
  * @property ParentSpaceMapping mapping      The local<->world mapping for the deformer chain at this pose.
  * @property FloatArray         canvas       The canvas editable mesh (DrawableMesh.positions).
- * @property FloatArray         local        The keyform-space base the deltas are measured from (DrawableMesh.localPositions);
- *                                           the same instance as [canvas] when the mesh shares one array.
- * @property FloatArray         defaultLocal The default form (DrawableMesh.defaultPositions), a base like [local]; the same instance
- *                                           as [local] when the mesh is at its default form.
- * @property FloatArray         displayed    The posed LOCAL shape - [local] plus the keyform blend; equals [local] for a
- *                                           drawable with no keyform grid.
- * @property FloatArray         world        What the viewport shows: [displayed] projected through the deformer chain, and for a
- *                                           skinned drawable that blended with its influences' shares by weight.
- * @property SkinWorldGeometry? skin         A skinned drawable's shares, or null for a drawable with no skin.
+ * @property FloatArray         local        The keyform-space base (DrawableMesh.localPositions); same instance as
+ *                                           [canvas] when shared.
+ * @property FloatArray         defaultLocal The default form (DrawableMesh.defaultPositions); same instance as
+ *                                           [local] when at the default form.
+ * @property FloatArray         displayed    The posed local shape ([local] plus keyform blend).
+ * @property FloatArray         world        The viewport world positions: [displayed] through the deformer chain,
+ *                                           blended with skin influences when present.
+ * @property SkinWorldGeometry? skin         A skinned drawable's shares, or null when unskinned.
  */
 internal class DrawableWorldGeometry(
 	val drawableId: DrawableId,
@@ -55,9 +53,9 @@ internal class DrawableWorldGeometry(
 	override val owner: ElementOwner = ElementOwner.Drawable(drawableId)
 
 	/**
-	 * Inverts a transformed world shape back onto the rest arrays.  Exact only at the neutral pose,
-	 * so callers gate on `isPoseNeutral`.  This is a reshape, which leaves the default form where it was; a move of
-	 * the whole drawable goes through [movedObjectToRest].
+	 * Inverts a reshaped world shape back onto the rest arrays, leaving the default form unchanged.
+	 * Exact only at the neutral pose; callers gate on `isPoseNeutral`.  For moving whole drawables, use
+	 * [movedObjectToRest].
 	 *
 	 * @param FloatArray transformedWorld The reshaped world positions.
 	 * @param Set<Int>   indices          The vertices the transform touched.
@@ -93,11 +91,10 @@ internal class DrawableWorldGeometry(
 	}
 
 	/**
-	 * Inverts a move of the whole drawable back onto the rest arrays ([worldToRest]), and puts its default form
-	 * through the same move.
+	 * Inverts a whole-drawable move onto the rest arrays and moves the default form through [transform].
 	 *
-	 * @param FloatArray transformedWorld The moved world positions, which are [transform] of [world].
-	 * @param Function   transform        The move, over any interleaved world positions with one pair per vertex.
+	 * @param FloatArray transformedWorld The moved world positions ([transform] applied to [world]).
+	 * @param Function   transform        The move over interleaved world positions.
 	 * @return MeshRestPositions The new rest arrays, default form included.
 	 */
 	fun movedObjectToRest(transformedWorld: FloatArray, transform: (FloatArray) -> FloatArray): MeshRestPositions {
@@ -108,11 +105,10 @@ internal class DrawableWorldGeometry(
 	}
 
 	/**
-	 * The rest arrays with [indices] back at their default form: the base takes the stored values themselves, while the
-	 * canvas mesh and a skin's influences go as far as the base's move carries the drawn vertex.
+	 * Returns rest arrays with [indices] restored to their default form.
 	 *
-	 * @param Set<Int> indices The vertices to put back.
-	 * @return MeshRestPositions? The new rest arrays, or null when every one of [indices] is there already.
+	 * @param Set<Int> indices The vertices to restore.
+	 * @return MeshRestPositions? The new rest arrays, or null when all [indices] are already at default.
 	 */
 	fun backAtDefault(indices: Set<Int>): MeshRestPositions? {
 		val base = local.copyOf()
@@ -133,11 +129,10 @@ internal class DrawableWorldGeometry(
 	}
 
 	/**
-	 * The mesh's UV layout in world space, each connected piece placed where it fits its default form best.  A mesh laid
-	 * over its art and since only moved, turned, or scaled gets the shape it was laid out in.
+	 * Fits each connected UV island to its default form in world space.
 	 *
 	 * @param DrawableMesh mesh The captured drawable's mesh.
-	 * @return FloatArray? Where the layout puts every vertex, or null when no piece's UVs have a shape, as on one line.
+	 * @return FloatArray? World positions for every vertex, or null when no island has a non-degenerate UV shape.
 	 */
 	fun uvShapeWorld(mesh: DrawableMesh): FloatArray? {
 		val default = defaultWorld()
@@ -169,12 +164,12 @@ internal class DrawableWorldGeometry(
 	}
 
 	/**
-	 * The rest arrays with [indices] at the places [uvShape] gives them.  Where the layout is the default form, they go
-	 * back to that instead, whose stored values are the exact ones.
+	 * Returns rest arrays placing [indices] at [uvShape], or delegates to [backAtDefault] when [uvShape]
+	 * matches the default form.
 	 *
 	 * @param FloatArray uvShape The UV layout in world space ([uvShapeWorld]).
-	 * @param Set<Int>   indices The vertices to put there.
-	 * @return MeshRestPositions? The new rest arrays, or null when every one of [indices] is there already.
+	 * @param Set<Int>   indices The vertices to place.
+	 * @return MeshRestPositions? The new rest arrays, or null when all [indices] are already in place.
 	 */
 	fun backAtUvShape(uvShape: FloatArray, indices: Set<Int>): MeshRestPositions? {
 		if (isSameShape(uvShape, defaultWorld())) {
@@ -198,27 +193,25 @@ internal class DrawableWorldGeometry(
 	private fun defaultWorld(): FloatArray = if (defaultLocal === local) world else drawnFrom(mapping.localToWorld(posed(defaultLocal)), allIndices)
 
 	/**
-	 * A base as the captured pose shows it: with what the keyforms add to [local] added to it.
+	 * Applies the captured keyform blend delta to [base].
 	 *
-	 * @param FloatArray base The base, in the keyforms' space.
+	 * @param FloatArray base The base in keyform space.
 	 * @return FloatArray The posed shape (a fresh array).
 	 */
 	private fun posed(base: FloatArray): FloatArray = FloatArray(base.size) { coordIndex -> base[coordIndex] + (displayed[coordIndex] - local[coordIndex]) }
 
 	/**
-	 * Where [indices] are drawn when the parent alone would put them at [parentShare].  A skin draws a vertex at a blend,
-	 * so there it goes as far as the parent's share of it does.
+	 * Computes where [indices] are drawn when the parent share moves to [parentShare].
 	 *
 	 * @param FloatArray parentShare The parent's share of every vertex, in world space.
 	 * @param Set<Int>   indices     The vertices to place.
-	 * @return FloatArray The world positions; [parentShare] itself for a drawable with no skin.
+	 * @return FloatArray The world positions; [parentShare] itself when unskinned.
 	 */
 	private fun drawnFrom(parentShare: FloatArray, indices: Set<Int>): FloatArray =
 		skin?.let { skinned -> movedAsFar(world, parentShare, skinned.parentWorld, indices) } ?: parentShare
 
 	/**
-	 * Inverts the placing of new vertices back onto the rest arrays ([worldToRest]).  A vertex just made has no other
-	 * shape to go back to, so its default form goes as far as its base does.
+	 * Inverts newly created vertex placements onto the rest arrays and moves their default form by the same delta.
 	 *
 	 * @param FloatArray transformedWorld The world positions with the new vertices in place.
 	 * @param Set<Int>   newVertices      The vertices being placed.
@@ -232,9 +225,9 @@ internal class DrawableWorldGeometry(
 	}
 
 	/**
-	 * The default form after [transform] moves the shape the viewport would draw of it at the captured pose.
+	 * Returns the default form after applying [transform] to its posed world shape.
 	 *
-	 * @param Function transform The move, over interleaved world positions.
+	 * @param Function transform The move over interleaved world positions.
 	 * @return FloatArray The moved default form (a fresh array).
 	 */
 	private fun defaultThrough(transform: (FloatArray) -> FloatArray): FloatArray {
@@ -249,9 +242,7 @@ internal class DrawableWorldGeometry(
 	}
 
 	/**
-	 * A copy of this capture whose arrays nothing else holds, for a gesture that must transform a fixed
-	 * snapshot.  A mesh that shares one array for its canvas mesh and base, or for its base and default form,
-	 * keeps sharing it in the copy, which is what lets a write-back return them as one array.
+	 * Returns an isolated copy of this capture, preserving array sharing between [canvas], [local], and [defaultLocal].
 	 *
 	 * @return DrawableWorldGeometry The copy.
 	 */
@@ -266,11 +257,10 @@ internal class DrawableWorldGeometry(
 }
 
 /**
- * A skinned drawable's shares in its capture: where its parent alone would put each vertex, and each influence's
- * members.
+ * A skinned drawable's parent world share and influence captures.
  *
- * @property FloatArray                   parentWorld The drawable's posed local shape through its parent's chain, interleaved x, z.
- * @property List<InfluenceWorldGeometry> influences  The skin's influences, in its order.
+ * @property FloatArray                   parentWorld The posed local shape through the parent chain, interleaved x, z.
+ * @property List<InfluenceWorldGeometry> influences  The skin's influences in order.
  */
 internal class SkinWorldGeometry(
 	val parentWorld: FloatArray,
@@ -278,16 +268,13 @@ internal class SkinWorldGeometry(
 )
 
 /**
- * One influence of a skinned drawable in its capture: its members in the influence's deformer's space, and where
- * that deformer alone would put them.
+ * One skin influence captured in its deformer's space and in world space.
  *
- * @property ParentSpaceMapping? mapping   The local<->world mapping of the influence's deformer at the pose, or null
- *                                         when the pose hides it, which only an influence with no members survives.
- * @property IntArray            vertices  The member vertices, as indices into the drawable's mesh.
- * @property FloatArray          rest      The members' stored rest positions (SkinInfluence.restPositions).
- * @property FloatArray          displayed The members' posed positions in the deformer's space: [rest] plus the blend of
- *                                         their keyed offsets.
- * @property FloatArray          world [displayed] through the deformer's chain, interleaved x, z in member order.
+ * @property ParentSpaceMapping? mapping   The deformer's local<->world mapping at the pose, or null when hidden.
+ * @property IntArray            vertices  The member vertex indices into the drawable's mesh.
+ * @property FloatArray          rest      The stored rest positions (SkinInfluence.restPositions).
+ * @property FloatArray          displayed The posed positions in the deformer's space.
+ * @property FloatArray          world [displayed] projected through the deformer's chain, interleaved x, z.
  */
 internal class InfluenceWorldGeometry(
 	val mapping: ParentSpaceMapping?,
@@ -297,14 +284,12 @@ internal class InfluenceWorldGeometry(
 	val world: FloatArray,
 ) {
 	/**
-	 * The rest positions that move this influence's members with the drawable's vertices: each member of a moved
-	 * vertex goes as far in world space as the vertex did, then back through the deformer's chain onto its rest
-	 * position.
+	 * Moves this influence's rest positions by the world delta of any touched member vertices.
 	 *
 	 * @param FloatArray transformedWorld The drawable's reshaped world positions.
-	 * @param FloatArray capturedWorld    The drawable's world positions as captured.
+	 * @param FloatArray capturedWorld    The drawable's captured world positions.
 	 * @param Set<Int>   indices          The vertices the transform touched.
-	 * @return FloatArray The members' new rest positions, or [rest] itself when none of them moved.
+	 * @return FloatArray The updated rest positions, or [rest] itself when none moved.
 	 */
 	fun restMovedWith(transformedWorld: FloatArray, capturedWorld: FloatArray, indices: Set<Int>): FloatArray {
 		val space = mapping ?: return rest
@@ -370,14 +355,12 @@ internal fun captureDrawableWorlds(
 }
 
 /**
- * The capture itself, over a resolver the caller built: the stored rest arrays, the mapping, the posed local
- * shape (the base itself when the pose leaves the grid), and that shape through the chain; under a skin, also each
- * influence's members and the blended world the viewport draws.
+ * Builds the capture for [drawableId] using [resolver].
  *
- * @param DrawableSpaceResolver resolver   The (model, pose) the capture reads.
+ * @param DrawableSpaceResolver resolver   The (model, pose) resolver.
  * @param DrawableId            drawableId The drawable to capture.
- * @return DrawableWorldGeometry? The capture, or null when the drawable has no mesh, no mapping, or, under a skin,
- *                                no world positions at the pose.
+ * @return DrawableWorldGeometry? The capture, or null when the drawable has no mesh, mapping, or (under a skin)
+ *                                posed world positions.
  */
 private fun captureThrough(resolver: DrawableSpaceResolver, drawableId: DrawableId): DrawableWorldGeometry? {
 	val drawable = resolver.drawable(drawableId) ?: return null
@@ -402,14 +385,13 @@ private fun captureThrough(resolver: DrawableSpaceResolver, drawableId: Drawable
 }
 
 /**
- * [points] with each vertex of [indices] moved as far as it moved from [before] to [after]: how one share of a
- * skinned vertex follows the vertex.
+ * Shifts [points] at [indices] by the delta from [before] to [after].
  *
- * @param FloatArray points  The share's world positions, interleaved, one per vertex.
- * @param FloatArray after   The vertices' world positions after the move.
- * @param FloatArray before  The vertices' world positions before it.
- * @param Set<Int>   indices The vertices that moved.
- * @return FloatArray The share's moved positions (a fresh array).
+ * @param FloatArray points  The world positions to shift, interleaved.
+ * @param FloatArray after   The reference positions after the move.
+ * @param FloatArray before  The reference positions before the move.
+ * @param Set<Int>   indices The vertices to shift.
+ * @return FloatArray The shifted positions (a fresh array).
  */
 private fun movedAsFar(points: FloatArray, after: FloatArray, before: FloatArray, indices: Set<Int>): FloatArray {
 	val moved = points.copyOf()
