@@ -24,6 +24,7 @@ import org.umamo.ui.action.CommandAvailability
 import org.umamo.ui.action.CommandSection
 import org.umamo.ui.action.CommandTable
 import org.umamo.ui.kit.field.ScrubCancelController
+import org.umamo.ui.model.LiveParamsHandle
 import org.umamo.ui.model.clipboard.ClipboardContent
 import org.umamo.ui.model.clipboard.CopiedKind
 import org.umamo.ui.model.clipboard.EditorClipboard
@@ -42,7 +43,7 @@ import org.umamo.ui.workspace.spaces.keyformsheet.sheetKeyRefOf
  *
  * Dispatches by focus and mode: keyform sheets act on keys, Edit mode handles mesh vertices or whole bones,
  * and Object mode handles selected objects (or an Outliner row argument).  All commands are blocked while a
- * gesture is in flight.
+ * gesture is in flight, a drag of a parameter's value included.
  *
  * @param EditorSession?        editorSession The open document's session, or null when no document is open.
  * @param SessionAvailability   availability  Shared document-scoped availability tiers.
@@ -53,6 +54,7 @@ import org.umamo.ui.workspace.spaces.keyformsheet.sheetKeyRefOf
  * @param SourceArtRasters?     art           Open document's source art, or null.
  * @param Function?             pasteObjects  Launcher that pastes copied objects into the open document, or null when no document is open.
  * @param Function?             readCopy      Launcher that reads a copy held by another editor instance, or null when unavailable.
+ * @param LiveParamsHandle?     liveParams    The pose hand-off, or null with no posable document.
  * @return List<Command> The commands to register.
  */
 internal fun clipboardCommands(
@@ -65,13 +67,14 @@ internal fun clipboardCommands(
 	art: SourceArtRasters?,
 	pasteObjects: ((held: ClipboardContent.Objects, clickedRow: SelectionTarget?, areaId: String?, canPaste: () -> Boolean) -> Unit)?,
 	readCopy: ((held: ClipboardContent.InFile, onRead: (ClipboardContent) -> Unit) -> Unit)? = null,
+	liveParams: LiveParamsHandle? = null,
 ): List<Command> {
 	/**
-	 * Returns true when no document or keyform-sheet gesture is active.
+	 * Returns true when no document, keyform-sheet, or parameter gesture is active.
 	 *
 	 * @return Boolean True when idle.
 	 */
-	fun noGestureRuns(): Boolean = !gestureRuns(editorSession, scrubCancel) && !keyformSheets.pointerHeld()
+	fun noGestureRuns(): Boolean = !gestureRuns(editorSession, scrubCancel) && !keyformSheets.pointerHeld() && liveParams?.isPreviewing != true
 
 	/**
 	 * Returns true when objects can be cut, copied, or pasted.
@@ -88,38 +91,55 @@ internal fun clipboardCommands(
 	fun editsKeys(): Boolean = availability.canEditKeys.isAvailable() && noGestureRuns()
 
 	/**
-	 * Returns the active Edit-mode selection when element clipboard actions apply.
+	 * Returns the active Edit-mode selection while elements can be edited, wherever the pointer is.
+	 *
+	 * @return MeshSelection? The selection, or null outside Edit mode or during a gesture.
+	 */
+	fun elementsBeingEdited(): MeshSelection? = editorSession?.meshSelection?.value?.takeIf { availability.inEditMode.isAvailable() && noGestureRuns() }
+
+	/**
+	 * Returns the active Edit-mode selection when a clipboard command invoked now acts on elements.
 	 *
 	 * @param Any? argument Command invocation argument.
 	 * @return MeshSelection? The selection, or null when element clipboard actions are unavailable.
 	 */
-	fun editedElements(argument: Any?): MeshSelection? =
-		editorSession?.meshSelection?.value?.takeIf { argument == null && availability.inEditMode.isAvailable() && noGestureRuns() && routing.areaOf(SpaceKind.KeyformSheet) == null }
+	fun editedElements(argument: Any?): MeshSelection? = elementsBeingEdited()?.takeIf { argument == null && routing.areaOf(SpaceKind.KeyformSheet) == null }
 
 	/**
 	 * Returns true when [kind] can be pasted in the current mode and state.
 	 *
-	 * @param CopiedKind kind Clipboard content kind.
+	 * @param CopiedKind     kind   Clipboard content kind.
+	 * @param MeshSelection? edited The elements a paste would join, or null for none.
 	 * @return Boolean True when [kind] is accepted now.  Bones are accepted in both Object mode and bone Edit mode.
 	 */
-	fun takes(kind: CopiedKind): Boolean =
+	fun takes(kind: CopiedKind, edited: MeshSelection?): Boolean =
 		when (kind) {
 			CopiedKind.Objects -> pasteObjects != null && editsObjects()
-			CopiedKind.Bones -> pasteObjects != null && (editsObjects() || editedElements(argument = null)?.editsBones == true)
+			CopiedKind.Bones -> pasteObjects != null && (editsObjects() || edited?.editsBones == true)
 			CopiedKind.Keys -> editsKeys()
-			CopiedKind.Vertices -> editedElements(argument = null)?.activeDrawableId != null
+			CopiedKind.Vertices -> edited?.activeDrawableId != null
 		}
 
 	/**
-	 * Returns true when [held] can be pasted onto [argument].
+	 * Returns true when a paste already under way can still land.  The pointer has its say when Paste is invoked, and
+	 * may be anywhere by the time the copy has been read or its art packed.
+	 *
+	 * @param CopiedKind kind Clipboard content kind.
+	 * @return Boolean True when [kind] is still accepted.
+	 */
+	fun stillTakes(kind: CopiedKind): Boolean = takes(kind, elementsBeingEdited())
+
+	/**
+	 * Returns true when [held] can be pasted onto what the command was invoked on.
 	 *
 	 * @param ClipboardContent held     Clipboard content.
 	 * @param Any?             argument Command invocation argument.
+	 * @param Selection        target   The argument's objects, or the ones selected when Paste was invoked.
 	 * @return Boolean True when pasting is allowed.
 	 */
-	fun canPasteOn(held: ClipboardContent, argument: Any?): Boolean =
+	fun canPasteOn(held: ClipboardContent, argument: Any?, target: Selection): Boolean =
 		when (held.kind) {
-			CopiedKind.Keys -> editorSession != null && (held.document === editorSession.documentKey || selectionFor(argument, editorSession).targets.isNotEmpty())
+			CopiedKind.Keys -> held.document === editorSession?.documentKey || target.targets.isNotEmpty()
 			CopiedKind.Vertices -> argument == null
 			CopiedKind.Objects, CopiedKind.Bones -> argument == null || availability.inObjectMode.isAvailable()
 		}
@@ -218,7 +238,7 @@ internal fun clipboardCommands(
 			}
 
 			is ClipboardContent.Objects -> {
-				pasteObjects?.invoke(held, clicked?.active, stripAreaId) { takes(held.kind) }
+				pasteObjects?.invoke(held, clicked?.active, stripAreaId) { stillTakes(held.kind) }
 			}
 
 			is ClipboardContent.Vertices -> {
@@ -230,7 +250,7 @@ internal fun clipboardCommands(
 				val target = clicked ?: session.selection.value
 
 				readCopy?.invoke(held) { copied ->
-					if (takes(copied.kind) && canPasteOn(copied, clicked)) {
+					if (stillTakes(copied.kind) && canPasteOn(copied, clicked, target)) {
 						paste(session, copied, target, stripAreaId, sheetAreaId)
 					} else {
 						session.emitNotice("notice.clipboard.superseded")
@@ -321,10 +341,12 @@ internal fun clipboardCommands(
 			"edit.paste",
 			title = Res.string.cmd_paste,
 			availability =
-				CommandAvailability { clipboard.content?.let { held -> takes(held.kind) } == true },
+				CommandAvailability { clipboard.content?.let { held -> takes(held.kind, editedElements(argument = null)) } == true },
 			availableFor =
 				CommandArgumentAvailability { argument ->
-					clipboard.content?.let { held -> canPasteOn(held, argument) } ?: true
+					val held = clipboard.content
+
+					held == null || editorSession == null || canPasteOn(held, argument, selectionFor(argument, editorSession))
 				},
 			group = CommandSection.EditClipboard,
 		) { argument ->

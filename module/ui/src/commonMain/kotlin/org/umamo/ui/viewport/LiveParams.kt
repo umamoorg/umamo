@@ -239,6 +239,8 @@ class LiveParamsAdapter(private val liveParams: LiveParams, private val session:
 
 	override val observedDrawablePreview: Map<DrawableId, FloatArray> get() = liveParams.drawablePreview
 
+	override val isPreviewing: Boolean get() = liveParams.previews.isNotEmpty()
+
 	/**
 	 * Previews one parameter's value toward the render thread without recording an undo step (the fast
 	 * per-frame scrub path).  Every pending unkeyed edit is retired on the first frame that moves the pose

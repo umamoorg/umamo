@@ -221,18 +221,28 @@ internal class ClipboardFiles(private val storage: AppStorage) {
 	}
 
 	/**
-	 * Removes clipboard document files belonging to copies other than [id].
+	 * Removes the document files of the copies that [id] replaced, unless a newer copy has replaced [id] itself.
 	 *
 	 * @param String id Copy id to retain.
+	 * @return Boolean True when [id] is still the latest entry in the index.
 	 */
-	fun deleteOtherDocuments(id: String) {
-		for (path in storage.list(storage.cacheDirectory)) {
-			val copy = copyFileName.matchEntire(path.name) ?: continue
+	fun deleteReplacedDocuments(id: String): Boolean {
+		// Listed before the index is read: a copy writes its index first, so no document in the list is newer than [id]
+		// when [id] is still the latest entry.
+		val replaced =
+			storage.list(storage.cacheDirectory).filter { path ->
+				val copy = copyFileName.matchEntire(path.name)
 
-			if (copy.groupValues[1] != id) {
-				storage.delete(path)
+				copy != null && copy.groupValues[1] != id
 			}
+
+		if (!isNewest(id)) {
+			return false
 		}
+
+		replaced.forEach { path -> storage.delete(path) }
+
+		return true
 	}
 
 	/**

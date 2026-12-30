@@ -96,7 +96,9 @@ Umamo is early alpha.
 * Pose Mode: Finishing a transform where it started no longer marks the lattice as having an unkeyed pose.
 * Sources: Reloading, relinking, or importing artwork after undoing the same action earlier no longer writes an UMA file with the first instance of the artwork from before the undo.
 * Sources: When reloading after deleting artwork now properly saves the deleted version instead.
+* Sources: Importing or reloading artwork in a CMO3 whose artwork was never packed no longer garbles the texture atlas and the MOC3 export.
 * UI: Clicking into a number field and leaving it without typing anything no longer rounds the value.
+* UI: Edits made while quitting waits for an export to finish are no longer lost without asking to save them.
 * UI: Remove buttons in the Masked By list are no longer covered by the scrollbar.
 * UI: The status bar no longer counts a triangle as selected when only two of its edges are.
 * UI: Tooltips no longer block the first click on a control underneath them.

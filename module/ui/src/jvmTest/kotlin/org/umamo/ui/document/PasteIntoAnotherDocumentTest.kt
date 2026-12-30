@@ -1,11 +1,13 @@
 package org.umamo.ui.document
 
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.runBlocking
 import org.junit.Rule
 import org.junit.rules.TemporaryFolder
 import org.umamo.edit.DocumentKey
 import org.umamo.edit.Selection
 import org.umamo.edit.SelectionTarget
+import org.umamo.edit.atlas.commitAtlasRepack
 import org.umamo.edit.atlas.deleteTile
 import org.umamo.edit.change.ParameterChange
 import org.umamo.edit.clipboard.MatchingParameters
@@ -14,6 +16,8 @@ import org.umamo.edit.clipboard.objectPasteParameters
 import org.umamo.format.FileKind
 import org.umamo.format.art.LayerBounds
 import org.umamo.format.atlas.AtlasPackOptions
+import org.umamo.interop.ExportNotice
+import org.umamo.interop.art.ArtSourceDescriptor
 import org.umamo.interop.art.SourceArtImportOptions
 import org.umamo.interop.art.placedFor
 import org.umamo.interop.diffPuppetModels
@@ -29,9 +33,11 @@ import org.umamo.runtime.model.ParameterId
 import org.umamo.runtime.model.PuppetModel
 import org.umamo.runtime.model.applyAffine
 import org.umamo.runtime.model.storedToArtAffineForTile
+import org.umamo.ui.model.artwork.AddArtworkRequest
 import org.umamo.ui.model.artwork.ReloadArtworkRequest
 import org.umamo.ui.model.artwork.ReloadArtworkResult
 import org.umamo.ui.model.artwork.ReloadEntry
+import org.umamo.ui.model.artwork.runAddArtwork
 import org.umamo.ui.model.artwork.runReloadArtwork
 import org.umamo.ui.model.clipboard.ClipboardContent
 import org.umamo.ui.model.clipboard.EditorClipboard
@@ -42,6 +48,7 @@ import org.umamo.ui.viewport.uv.atlasPageIndexFor
 import kotlin.test.Test
 import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertIs
 import kotlin.test.assertNotNull
 import kotlin.test.assertNotSame
@@ -89,7 +96,7 @@ class PasteIntoAnotherDocumentTest {
 	/** Saves the document and reopens it as a `.uma`. */
 	private suspend fun OpenDocumentWindow.reopenedUma(): PuppetDocument = save().let { file -> opened(file.readBytes(), file.name, file.path) }
 
-	private suspend fun OpenDocumentWindow.reopenedCmo3(): PuppetDocument = opened(export(), "exported.cmo3", "/exported.cmo3")
+	private suspend fun OpenDocumentWindow.reopenedCmo3(expected: (ExportNotice) -> Boolean = { false }): PuppetDocument = opened(export(expected), "exported.cmo3", "/exported.cmo3")
 
 	private suspend fun OpenDocumentWindow.reopenedMoc3(): PuppetDocument {
 		awaitPages()
@@ -281,6 +288,77 @@ class PasteIntoAnotherDocumentTest {
 				assertEquals(expected, reopenedCmo3().let { reopened -> colorsOnPages(reopened.puppet, reopened.textures) })
 				assertEquals(expected, reopenedUma().let { reopened -> colorsOnPages(reopened.puppet, reopened.textures) })
 			}
+		}
+
+	/** A CMO3 whose art was never packed: each drawable's texture coordinates address its own layer. */
+	private suspend fun neverPacked(): PuppetDocument =
+		coroutineScope {
+			var opened: PuppetDocument? = null
+			OpenDocumentWindow(documentOf(here, "/here/here.psd"), this, temporaryFolder.root).whileOpen {
+				session.commitAtlasRepack(
+					emptyList(),
+					session.model.value.atlas.tiles
+						.associate { tile -> tile.id to null },
+				)
+				opened = reopenedCmo3()
+			}
+			val document = assertNotNull(opened)
+			assertFalse(document.puppet.atlas.storedUvsAddressPages, "probe: its coordinates address the art")
+			assertEquals(mapOf<String, Int?>("Hat" to 7, "Shoe" to 8), colorsOnPages(document.puppet, document.textures), "probe: and it is shown from there")
+
+			document
+		}
+
+	/** The art that arrives is packed, and packs what is there already with it. */
+	@Test
+	fun artPastedIntoADocumentThatWasNeverPackedIsShownWithTheRest() =
+		inDocument({ neverPacked() }) {
+			val before = session.model.value
+			paste(copyOf(documentOf(there, "/there/there.psd"), "Arm"))
+			awaitPages()
+
+			val expected = mapOf<String, Int?>("Hat" to 7, "Shoe" to 8, "Arm" to 1)
+			assertTrue(session.model.value.atlas.tiles.all { tile -> tile.placement != null }, "probe: all of it is packed")
+			assertEquals(expected, colorsOnScreen())
+
+			// The export says which drawables of the file have new texture coordinates, as it does after any repack.
+			for (reopened in listOf(reopenedUma(), reopenedCmo3 { notice -> notice is ExportNotice.WeldDivergence && notice.drawableNames.toSet() == setOf("Hat", "Shoe") }, reopenedMoc3())) {
+				assertEquals(expected, colorsOnPages(reopened.puppet, reopened.textures), "${reopened::class.simpleName}")
+			}
+
+			session.undo()
+			awaitPages()
+			assertSame(before, session.model.value)
+			assertEquals(mapOf<String, Int?>("Hat" to 7, "Shoe" to 8), colorsOnScreen())
+		}
+
+	/** Importing artwork packs it beside the art there, as a paste does. */
+	@Test
+	fun artworkImportedIntoADocumentThatWasNeverPackedIsShownWithTheRest() =
+		inDocument({ neverPacked() }) {
+			assertTrue(runAddArtwork(host, AddArtworkRequest(there, ArtSourceDescriptor("there.psd", "/there/there.psd", "psd"), options), areaId = null))
+			awaitPages()
+
+			assertEquals(mapOf<String, Int?>("Hat" to 7, "Shoe" to 8, "Arm" to 1, "Leg" to 2, "Head" to 3), colorsOnScreen())
+		}
+
+	/** Art a puppet has already is not packed again, and a paste adjusted afterwards leaves the rest alone. */
+	@Test
+	fun aPasteOfArtANeverPackedDocumentHasPacksNothing() =
+		inDocument({ neverPacked() }) {
+			session.mutate(ParameterChange.Create(smile.id)) { model -> model.withSmileOn("Hat") }
+			val atlasBefore = session.model.value.atlas
+			val hat = drawable(session.model.value, "Hat")
+			val clipboard = EditorClipboard().apply { content = ClipboardContent.Objects(assertNotNull(session.model.value.objectCopyOf(listOf(SelectionTarget.Drawable(hat.id)))), DocumentKey(), rasters) }
+
+			paste(clipboard)
+			session.adjustLastOperation(objectPasteParameters(MatchingParameters.AddAsNew))
+			awaitPages()
+
+			assertEquals(listOf("Smile", "Smile_001"), session.model.value.parameters.map { parameter -> parameter.id.raw }, "probe: the paste was adjusted")
+			assertSame(atlasBefore, session.model.value.atlas)
+			assertContentEquals(assertNotNull(hat.mesh).uvs, assertNotNull(drawable(session.model.value, "Hat").mesh).uvs)
+			assertEquals(mapOf<String, Int?>("Hat" to 7, "Shoe" to 8), colorsOnScreen().filterKeys { name -> name in setOf("Hat", "Shoe") })
 		}
 
 	@Test

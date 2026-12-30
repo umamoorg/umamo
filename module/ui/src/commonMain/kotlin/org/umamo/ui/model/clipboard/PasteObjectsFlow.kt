@@ -29,6 +29,7 @@ import org.umamo.ui.progress.track
 import org.umamo.ui.transform.PreparedPaste
 import org.umamo.ui.transform.commitPaste
 import org.umamo.ui.transform.preparedPaste
+import kotlin.coroutines.cancellation.CancellationException
 
 /*
  * Asynchronous object paste pipeline.  Same-document pastes with intact atlas tiles commit synchronously;
@@ -80,7 +81,8 @@ internal fun pasteObjectsLauncher(
 	}
 
 	/**
-	 * Runs [paste] while holding [runState], starting synchronously until the first suspension point.
+	 * Runs [paste] while holding [runState], starting synchronously until the first suspension point.  A paste that
+	 * fails, running out of memory included, ends with a notice and stops nothing else in the window.
 	 *
 	 * @param ClipboardContent.Objects held  The clipboard entry being pasted.
 	 * @param Function                 paste Async paste operation returning the landed result, or null.
@@ -91,6 +93,11 @@ internal fun pasteObjectsLauncher(
 		host.scope.launch(start = CoroutineStart.UNDISPATCHED) {
 			try {
 				paste()?.let { landed -> remember(held, landed.copies) }
+			} catch (failure: CancellationException) {
+				throw failure
+			} catch (failure: Throwable) {
+				UmamoLog.error("paste: the copied art could not be read or packed", failure)
+				host.session.emitNotice("notice.clipboard.failed")
 			} finally {
 				runState.running = false
 			}

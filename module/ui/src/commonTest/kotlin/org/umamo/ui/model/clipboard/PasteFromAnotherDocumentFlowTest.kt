@@ -1,7 +1,11 @@
 package org.umamo.ui.model.clipboard
 
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.job
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.TestScope
@@ -264,6 +268,30 @@ class PasteFromAnotherDocumentFlowTest {
 			paste()
 			join()
 			assertEquals(3, rig.session.model.value.drawables.size, "the next one is not")
+		}
+
+	/** A failure that is no [Exception], such as running out of memory, ends the paste and nothing else in the window. */
+	@Test
+	fun aPasteThatRunsOutOfMemorySaysSoAndTheNextOneRuns() =
+		runTest {
+			val rig = Rig(art = SourceArtRasters { throw Error("the memory is full") })
+			val window = CoroutineScope(coroutineContext + Job(coroutineContext.job))
+			val runState = PasteRunState()
+
+			suspend fun paste() {
+				pasteObjectsLauncher(pasteHost(rig.session, window, artHere), rig.clipboard, runState)(rig.held, null, null) { true }
+				testScheduler.advanceUntilIdle()
+				window.coroutineContext.job.children.forEach { child -> child.join() }
+			}
+
+			paste()
+			rig.assertNothingPasted("notice.clipboard.failed")
+			assertTrue(window.isActive)
+
+			rig.clipboard.content = Rig().held
+			paste()
+			assertEquals(2, rig.session.model.value.drawables.size)
+			window.cancel()
 		}
 
 	/** Artless pastes commit synchronously before the command returns. */

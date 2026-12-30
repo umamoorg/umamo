@@ -234,12 +234,14 @@ internal fun RegisterShellCommands(
 		} else {
 			null
 		}
-	DisposableEffect(commandRegistry, editorSession, selection) {
+	// The clipboard commands and the controller slots capture the pose hand-off in addition to the session.
+	val liveParams = LocalLiveParams.current
+	DisposableEffect(commandRegistry, editorSession, selection, liveParams) {
 		val cleanup =
 			commandRegistry.registerAll(
 				buildList {
 					addAll(historyCommands(editorSession, availability, operationStrip))
-					addAll(clipboardCommands(editorSession, availability, clipboard, controllers.scrubCancel, routing, keyformSheetViews, artRasters, pasteObjects, readCopy))
+					addAll(clipboardCommands(editorSession, availability, clipboard, controllers.scrubCancel, routing, keyformSheetViews, artRasters, pasteObjects, readCopy, liveParams))
 					addAll(objectCommands(editorSession, selection, availability))
 					addAll(relationCommands(editorSession, controllers.relationPick, routing, availability))
 					addAll(parameterCommands(editorSession, availability))
@@ -263,8 +265,6 @@ internal fun RegisterShellCommands(
 			)
 		onDispose { cleanup() }
 	}
-	// Controller slots capture liveParams in addition to the session for pose preview and commit.
-	val liveParams = LocalLiveParams.current
 	DisposableEffect(commandRegistry, editorSession, liveParams) {
 		val cleanup = commandRegistry.registerAll(controllerSlotCommands(editorSession, liveParams, availability))
 		onDispose { cleanup() }

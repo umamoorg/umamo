@@ -67,10 +67,11 @@ class SharedClipboardCommandsTest {
 		private val files = ClipboardFiles(OkioAppStorage(fileSystem, "/config".toPath(), "/data".toPath(), "/cache".toPath()))
 		val clipboard = EditorClipboard(if (shares) ClipboardSharing(files, scope, scope.testScheduler.timeSource, StandardTestDispatcher(scope.testScheduler)) else null)
 		val progress = ProgressTracker()
+		var hovered = HoveredSurface("viewport", SpaceKind.Viewport2D)
 		private val runState = PasteRunState()
 		val commands =
 			CommandRegistry().apply {
-				val routing = CommandRouting({ HoveredSurface("viewport", SpaceKind.Viewport2D) }, { null })
+				val routing = CommandRouting({ hovered }, { null })
 				val pasteObjects = pasteObjectsLauncher(pasteHost(session, scope, art), clipboard, runState)
 				val readCopy = if (shares) readCopyLauncher(session, clipboard, runState, scope, progress) else null
 				registerAll(clipboardCommands(session, SessionAvailability(session), clipboard, ScrubCancelController(), routing, KeyformSheetViews(), art, pasteObjects, readCopy))
@@ -303,6 +304,52 @@ class SharedClipboardCommandsTest {
 
 			assertPastesTheSame(copied) { rigWindow(rig.drawable("left"), mode = EditorMode.Edit) }
 			assertPastesTheSame(copied) { rigWindow(rig.drawable("right"), mode = EditorMode.Edit) }
+		}
+
+	/** Keys go to the objects selected when Paste was pressed, so clearing the selection during the read costs nothing. */
+	@Test
+	fun keysGoToWhatWasSelectedWhenPasteWasPressed() =
+		runTest {
+			copyAKeyElsewhere()
+			val onceSelected = rigWindow(rig.drawable("left")).apply { clipboard.lookForNewerCopy() }
+			val stillSelected = rigWindow(rig.drawable("left")).apply { clipboard.lookForNewerCopy() }
+			val before = onceSelected.session.model.value
+
+			onceSelected.commands.invoke("edit.paste")
+			onceSelected.session.setSelection(Selection())
+			onceSelected.settle()
+			stillSelected.run("edit.paste")
+
+			assertFalse(diffPuppetModels(before, stillSelected.session.model.value).isEmpty, "probe: something was pasted")
+			assertTrue(diffPuppetModels(onceSelected.session.model.value, stillSelected.session.model.value).isEmpty)
+			assertEquals("notice.clipboard.pastedKeys", onceSelected.lastNotice())
+		}
+
+	/** The pointer says what Paste acts on when it is pressed, and not again once the copy has been read. */
+	@Test
+	fun thePointerMovingOverASheetDuringTheReadDoesNotEndThePaste() =
+		runTest {
+			val overSheet = HoveredSurface("sheet", SpaceKind.KeyformSheet)
+			val copies =
+				listOf<Pair<SelectionTarget, suspend () -> Unit>>(
+					rig.drawable("left") to { copyVerticesElsewhere() },
+					rig.deformer(rig.arm) to { rigWindow(rig.deformer(rig.hand)).run("edit.copy") },
+				)
+
+			for ((target, copy) in copies) {
+				copy()
+				val window = rigWindow(target, mode = EditorMode.Edit).apply { clipboard.lookForNewerCopy() }
+				val before = window.session.model.value
+				window.hovered = overSheet
+				assertFalse(window.canPaste(), "probe: over a sheet Paste is for keys")
+				window.hovered = HoveredSurface("viewport", SpaceKind.Viewport2D)
+
+				window.commands.invoke("edit.paste")
+				window.hovered = overSheet
+				window.settle()
+
+				assertNotEquals(before, window.session.model.value, "$target: ${window.lastNotice()}")
+			}
 		}
 
 	/** A mode switch during an async read aborts the paste because key and vertex paste modes differ. */

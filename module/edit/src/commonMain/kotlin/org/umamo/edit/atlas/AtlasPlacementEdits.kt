@@ -218,7 +218,8 @@ internal fun List<Drawable>.remappedOver(remapByTile: Map<AtlasTileId, AtlasTile
 
 /**
  * This model repacked: the page inventory replaced by [pages], every tile's placement restated from
- * [placementsByTile], and every bound drawable's texture coordinates re-derived, in one pass.
+ * [placementsByTile], and every bound drawable's texture coordinates re-derived, in one pass.  The result's
+ * coordinates address its pages, those of a document whose coordinates addressed the art until now included.
  *
  * A distinct op from [withAtlasPlacements] because a tile's new mapping normalizes against the
  * REPLACEMENT pages, which folding per-tile edits would read off a stale inventory.
@@ -257,17 +258,26 @@ fun PuppetModel.withAtlasRepack(
 			val placement = placementsByTile.getValue(tile.id)
 			tile.copy(placement = placement, pinned = tile.pinned && placement != null)
 		}
-	val newAtlas = atlas.copy(pages = pages, tiles = movedTiles, composition = composition)
+	val newAtlas = atlas.copy(pages = pages, tiles = movedTiles, storedUvsAddressPages = true, composition = composition)
 
-	if (newAtlas == atlas) {
-		return this
-	}
+	return if (newAtlas == atlas) this else withPlacementsOf(newAtlas)
+}
+
+/**
+ * This model over [packed] itself, so the pages composed for that instance apply, with every bound drawable's texture
+ * coordinates re-derived onto it.
+ *
+ * @param PuppetAtlas packed An atlas containing the same tiles over the same art.
+ * @return PuppetModel The model over that atlas.
+ */
+fun PuppetModel.withPlacementsOf(packed: PuppetAtlas): PuppetModel {
+	require(packed.tileById.keys == atlas.tileById.keys) { "an atlas can only take the place of one with the same tiles" }
 
 	val boundTileIds = drawables.mapNotNullTo(HashSet()) { drawable -> drawable.atlasTileId }
 	val remapByTile = HashMap<AtlasTileId, AtlasTileRemap>()
 
 	for (tile in atlas.tiles) {
-		when (val outcome = tileRemap(atlas, newAtlas, tile.id)) {
+		when (val outcome = tileRemap(atlas, packed, tile.id)) {
 			TileRemapOutcome.Unchanged -> {}
 
 			TileRemapOutcome.Inexpressible -> {
@@ -282,14 +292,5 @@ fun PuppetModel.withAtlasRepack(
 		}
 	}
 
-	return copy(atlas = newAtlas, drawables = drawables.remappedOver(remapByTile))
+	return copy(atlas = packed, drawables = drawables.remappedOver(remapByTile))
 }
-
-/**
- * This model with the same atlas layout as [packed], reusing [packed] directly so its composed pages apply.
- *
- * @param PuppetAtlas packed An atlas containing the same tiles over the same art.
- * @return PuppetModel The model over that atlas.
- */
-fun PuppetModel.withPlacementsOf(packed: PuppetAtlas): PuppetModel =
-	withAtlasRepack(packed.pages, packed.tiles.associate { tile -> tile.id to tile.placement }, packed.composition).copy(atlas = packed)

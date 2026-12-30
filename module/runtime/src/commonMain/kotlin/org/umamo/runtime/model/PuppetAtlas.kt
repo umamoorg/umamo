@@ -167,9 +167,9 @@ data class AtlasComposition(
  * @property Boolean          storedUvsAddressPages Whether the drawables' stored texture coordinates address the
  *   packed PAGES rather than the art itself.
  *
- *   A fact about the document, fixed when it was read, and deliberately NOT the display mode: a rigger
- *   toggling between the artwork and the atlas changes which texture is sampled, never what the stored
- *   coordinates mean.  False for a document saved sampling its per-layer rasters - a packed atlas can
+ *   A fact about the document, set when it was read and by whatever packs its atlas, and deliberately NOT the
+ *   display mode: a rigger toggling between the artwork and the atlas changes which texture is sampled, never what
+ *   the stored coordinates mean.  False for a document saved sampling its per-layer rasters - a packed atlas can
  *   sit beside it untouched - where the coordinates already address the art and inverting a placement
  *   over them would throw every mesh clear of its artwork.
  * @property AtlasComposition composition           The trim and extrusion policy the pages derive under - the one

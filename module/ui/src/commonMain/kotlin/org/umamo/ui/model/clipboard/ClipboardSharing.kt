@@ -149,7 +149,11 @@ internal class ClipboardSharing(
 			before?.join()
 
 			val started = TimeSource.Monotonic.markNow()
-			withContext(background) { files.deleteOtherDocuments(index.id) }
+
+			if (!withContext(background) { files.deleteReplacedDocuments(index.id) }) {
+				return
+			}
+
 			val document = documentOf(copied)
 
 			withContext(background) {

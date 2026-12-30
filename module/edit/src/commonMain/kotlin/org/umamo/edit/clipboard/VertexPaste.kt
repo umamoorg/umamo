@@ -101,19 +101,24 @@ fun PuppetModel.vertexPasteInto(
 
 	val (right, up) = if (fromAnotherDocument) stepFromOrigin(copy.worldOriginX, copy.worldOriginZ) else 0 to 0
 
-	return pasteOnto(drawable, mesh, copy, FloatArray(copy.world.size) { component -> copy.world[component] + if (component % 2 == 0) right else up }, world, joinRestsOf, existingMesh)
+	// The mesh a copy was taken from is never replaced by it, even once an edit has renumbered its vertices.
+	val canReplaceMesh = copy.triangles.isNotEmpty() && (fromAnotherDocument || drawableId != copy.drawableId)
+
+	return pasteOnto(drawable, mesh, copy, FloatArray(copy.world.size) { component -> copy.world[component] + if (component % 2 == 0) right else up }, world, joinRestsOf, canReplaceMesh, existingMesh)
 }
 
 /**
- * Prepares a paste onto a different mesh, falling back to single heaviest-vertex sources if blended skin binding fails.
+ * Prepares a paste onto a mesh that lacks the copied vertices, falling back to single heaviest-vertex sources if blended
+ * skin binding fails.
  *
- * @param Drawable     drawable     Target drawable.
- * @param DrawableMesh mesh         Target mesh.
- * @param VertexCopy   copy         Copied vertices and topology.
- * @param FloatArray   places       Destination default-pose world positions.
- * @param FloatArray   world        Target mesh world positions.
- * @param Function     joinRestsOf  Rest-position provider for uninfluenced deformers.
- * @param ExistingMesh existingMesh Whether to keep or replace the target mesh.
+ * @param Drawable     drawable       Target drawable.
+ * @param DrawableMesh mesh           Target mesh.
+ * @param VertexCopy   copy           Copied vertices and topology.
+ * @param FloatArray   places         Destination default-pose world positions.
+ * @param FloatArray   world          Target mesh world positions.
+ * @param Function     joinRestsOf    Rest-position provider for uninfluenced deformers.
+ * @param Boolean      canReplaceMesh Whether the copy may replace the target mesh at all.
+ * @param ExistingMesh existingMesh   Whether to keep or replace the target mesh, where it may be replaced.
  * @return VertexPaste? Prepared paste, or null if the target mesh cannot accept the paste.
  */
 private fun PuppetModel.pasteOnto(
@@ -123,6 +128,7 @@ private fun PuppetModel.pasteOnto(
 	places: FloatArray,
 	world: FloatArray,
 	joinRestsOf: (DeformerId) -> FloatArray?,
+	canReplaceMesh: Boolean,
 	existingMesh: ExistingMesh,
 ): VertexPaste? {
 	if (!isWellFormed(mesh)) {
@@ -130,7 +136,6 @@ private fun PuppetModel.pasteOnto(
 	}
 
 	val onFaces = verticesUsedBy(mesh.indices, mesh.vertexCount)
-	val canReplaceMesh = copy.triangles.isNotEmpty()
 	val replaces = canReplaceMesh && existingMesh == ExistingMesh.Replace
 	val glued = if (replaces) gluedVerticesOf(drawable.id, mesh.vertexCount) else emptyList()
 	val gluedOnFaces = glued.filter(onFaces.toHashSet()::contains)

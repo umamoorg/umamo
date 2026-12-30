@@ -116,6 +116,26 @@ class ReleaseDocumentTest {
 			assertContentEquals(pixels[hair], clipboard.objects.art.decodeRaster(hair)?.rgba)
 		}
 
+	/** Running out of memory is no [Exception], and thrown on it would end every job of the window's scope. */
+	@Test
+	fun artThatDoesNotFitInMemoryIsGivenUpWithTheDocument() =
+		runTest {
+			var reads = 0
+			val tooLarge =
+				SourceArtRasters {
+					reads++
+
+					throw Error("the memory is full")
+				}
+			val clipboard = EditorClipboard().apply { content = ClipboardContent.Objects(copyOver(listOf(face)), document, tooLarge) }
+
+			clipboard.releaseDocument(document)
+
+			assertEquals(1, reads, "probe: it was read")
+			assertNull(clipboard.objects.art.decodeRaster(face))
+			assertEquals(1, reads, "the document's art is no longer asked")
+		}
+
 	/** Updates made while releasing the document are preserved. */
 	@Test
 	fun whatHappensDuringTheReadingStays() =
