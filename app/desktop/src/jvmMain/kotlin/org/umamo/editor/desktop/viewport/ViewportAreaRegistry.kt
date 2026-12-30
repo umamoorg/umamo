@@ -511,6 +511,24 @@ internal class ViewportAreaRegistry {
 	}
 
 	/**
+	 * Refits every view of the puppet, for a canvas that changed under them ([canvasChangeReframes]).  An area
+	 * showing it refits on its next establish; one a workspace switch put away, or that shows the UV editor for
+	 * now, forgets its view of the puppet and fits when it shows the puppet again.  UV views are left alone.
+	 *
+	 * Called on the render thread once the renderer holds the new model, so no area can spend its refit on the
+	 * outgoing content.
+	 */
+	fun refitPuppetViews() {
+		rememberedCameras.keys.removeAll { cameraKey -> cameraKey.surface == CameraSurface.Viewport }
+
+		for (slot in areas.values) {
+			if (slot.scene == RenderScene.Puppet2D) {
+				slot.refitRequested = true
+			}
+		}
+	}
+
+	/**
 	 * Fits a world-space rectangle inside the area, centered (the Frame Selected camera move).  A no-op before
 	 * the first fit or when the area has no size yet.
 	 *

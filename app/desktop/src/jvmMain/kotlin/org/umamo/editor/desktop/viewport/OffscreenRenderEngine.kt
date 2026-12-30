@@ -34,6 +34,7 @@ import org.umamo.ui.viewport.UvSceneContent
  *     and the two render versions the loop folds into per-area freshness.
  *   - AtlasPairingDecision.kt: the pure rule pairing a published model with the pages composed for it.
  *   - PoseHandoff.kt: the pure rule for whether a tick's hand-off must also rebuild the pose.
+ *   - CanvasReframeRule.kt: the pure rule for when a canvas change refits the views of the puppet.
  *   - AreaFreshness.kt: the resize throttle, the size observation, and the pure fresh / deferred /
  *     render decision per area.
  *   - SceneContentBounds.kt: the rectangle an area's fit frames, per scene kind.
@@ -283,6 +284,11 @@ internal class OffscreenRenderEngine(
 				// Re-point the renderer at the edited model so the next setPose re-derives the draw order
 				// and (for a deformer reparent) the deform chain.
 				modelUpdate = renderer.updateModel(orderModel)
+
+				if (canvasChangeReframes(lastModel, orderModel)) {
+					registry.refitPuppetViews()
+				}
+
 				lastModel = orderModel
 			}
 

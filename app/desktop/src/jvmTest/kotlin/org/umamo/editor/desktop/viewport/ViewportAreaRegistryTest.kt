@@ -188,6 +188,48 @@ class ViewportAreaRegistryTest {
 		assertTrue(AreaCameraKey("never-shown", CameraSurface.Viewport) in registry.cameras(), "every remembered camera is readable for the next save")
 	}
 
+	/**
+	 * Refitting the puppet's views reaches the areas showing it now and the views remembered for later, and leaves
+	 * every UV view alone.
+	 */
+	@Test
+	fun refittingThePuppetViewsReachesShownAndPutAwayAreas() {
+		val registry = ViewportAreaRegistry()
+		val oldBounds = ContentBounds(0f, -1200f, 1200f, 1200f)
+		val newBounds = ContentBounds(0f, -6000f, 4000f, 6000f)
+		val pageBounds = ContentBounds(0f, 0f, 4096f, 4096f)
+
+		// One area shows the puppet, one a workspace switch put away, and one went on to the UV editor.
+		registry.register("shown")
+		registry.register("put-away")
+		registry.register("uv-now")
+
+		for (areaId in listOf("shown", "put-away", "uv-now")) {
+			registry.establishCamera(registry.areas.getValue(areaId), areaId, 800, 600) { _, _ -> oldBounds }
+		}
+
+		registry.unregister("put-away")
+		registry.registerUvScene("uv-now", UvSceneContent.AtlasPage(0), null)
+		registry.unregister("uv-now")
+		val uvSlot = registry.areas.getValue("uv-now")
+		registry.establishCamera(uvSlot, "uv-now", 800, 600) { _, _ -> pageBounds }
+		registry.pan("uv-now", 40f, 20f)
+		val pageView = uvSlot.camera
+
+		registry.refitPuppetViews()
+
+		val refitted = ViewportCamera.fit(newBounds, 800, 600)
+		assertEquals(pageView, registry.establishCamera(uvSlot, "uv-now", 800, 600) { _, _ -> error("a UV view is not refitted") })
+		assertEquals(refitted, registry.establishCamera(registry.areas.getValue("shown"), "shown", 800, 600) { _, _ -> newBounds }, "the area on screen refits")
+		assertEquals(refitted, registry.establishCamera(registry.areas.getValue("shown"), "shown", 800, 600) { _, _ -> error("one refit is enough") })
+
+		registry.register("put-away")
+		registry.register("uv-now")
+		registry.unregister("uv-now")
+		assertEquals(refitted, registry.establishCamera(registry.areas.getValue("put-away"), "put-away", 800, 600) { _, _ -> newBounds }, "the other workspace's area fits when it comes back")
+		assertEquals(refitted, registry.establishCamera(uvSlot, "uv-now", 800, 600) { _, _ -> newBounds }, "and so does an area that returns from the UV editor")
+	}
+
 	/** Seeding never moves an area that already has a camera: it is for the moment the engine is built. */
 	@Test
 	fun seedingLeavesAnEstablishedCameraAlone() {
