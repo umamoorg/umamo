@@ -17,15 +17,9 @@ import kotlin.math.hypot
 import kotlin.math.sin
 
 /*
- * The placement gizmo's model math: how a gesture affine measured on the page rewrites one tile's
- * translation / rotation / scale, the page-space affines the three operators build, and which tiles
- * a selection moves.  Pure over :runtime, so the overlay that drives the gesture, the commit, and the
- * tests all read one algebra - a placement written by one rule and previewed by another is exactly the
- * drift the gizmo must not have.
- *
- * Every affine here is the runtime's 2x3 row-major form (m00, m01, m02, m10, m11, m12) over PAGE
- * pixels, y down, the frame AtlasPlacement is expressed in; the translate / rotate / scale builders the
- * operators compose are the runtime's own (Affine2d.kt).
+ * Model-space math for the placement gizmo: composing a page-space gesture affine onto a tile's
+ * placement and resolving which tiles a selection covers.  Every affine uses the runtime's 2x3
+ * row-major form (m00, m01, m02, m10, m11, m12) over page pixels, y down.
  */
 
 /**
@@ -35,16 +29,10 @@ import kotlin.math.sin
 private const val PLACEMENT_SHEAR_TOLERANCE = 1e-4f
 
 /**
- * This placement with [pageAffine] applied on top - the placement whose forward transform is
- * `pageAffine . placementAffine(this)` - or null when that product is not a placement.
+ * Returns this placement with [pageAffine] applied on top (`pageAffine . placementAffine(this)`),
+ * or null when the product is degenerate or introduces shear.
  *
- * A placement is translation / rotation / scale and nothing else, so a non-uniform scale along the
- * page's axes, which shears a rotated tile, is refused: writing the closest placement instead would
- * visibly re-point every mesh bound to the tile.
- *
- * The scale signs follow the receiver's, so a mirrored import stays mirrored through a move rather
- * than flipping into a half-turn with positive scales, and the export writes the file's own convention
- * back.  The rotation comes back normalized to (-180, 180].
+ * Scale signs follow the receiver's so mirrored imports stay mirrored; rotation is normalized to (-180, 180].
  *
  * @param FloatArray pageAffine The gesture's transform in page pixels, applied after the placement.
  * @return AtlasPlacement? The composed placement, or null when the product is not TRS-expressible or
@@ -90,10 +78,8 @@ fun AtlasPlacement.composedWith(pageAffine: FloatArray): AtlasPlacement? {
 }
 
 /**
- * The page-space scale by ([factorX], [factorY]) about ([pivotX], [pivotY]) along [placement]'s OWN
- * axes: `T(P) . R(rotation) . diag(factorX, factorY) . R(-rotation) . T(-P)`.  This is the one
- * axis-locked scale a rotated placement can express - it multiplies the placement's own scale pair and
- * leaves its rotation alone - and for an unrotated placement it is the page-axis scale exactly.
+ * Builds the page-space scale by ([factorX], [factorY]) about ([pivotX], [pivotY]) along
+ * [placement]'s own axes: `T(P) . R(rotation) . diag(factorX, factorY) . R(-rotation) . T(-P)`.
  *
  * @param AtlasPlacement placement The placement whose axes the factors follow.
  * @param Float          pivotX    The pivot's x in page pixels.
@@ -118,9 +104,7 @@ fun localAxisScaleAboutAffine(
 }
 
 /**
- * The placed tiles under [selection]: every selected drawable's tile that is packed onto a page,
- * pinned or not, in document order.  The pin commands' domain - Unpin must find the pinned tiles -
- * where a gesture reads the narrower [placementDragTileIds].
+ * Returns every packed tile under [selection], pinned or not, in document order.
  *
  * @param Selection selection The session's object selection.
  * @return Set<AtlasTileId> The placed tiles the selection covers, empty when there are none.
@@ -152,9 +136,7 @@ fun PuppetModel.placementSelectedTileIds(selection: Selection): Set<AtlasTileId>
 }
 
 /**
- * The tiles a placement gesture over [selection] moves: the placed tiles under it
- * ([placementSelectedTileIds]) minus the pinned ones, since a pin holds a tile against a hand move
- * too.
+ * Returns the unpinned packed tiles under [selection] that a placement gesture moves.
  *
  * @param Selection selection The session's object selection.
  * @return Set<AtlasTileId> The movable placed tiles the selection covers, empty when there are none.

@@ -47,23 +47,12 @@ import org.umamo.runtime.model.WarpLatticeForm
 import org.umamo.runtime.model.deltaReaching
 
 /*
- * The keyform half of the CMO3 export reconcile: re-bundling Umamo's split representation (a
- * geometry grid plus independent per-channel tracks plus statics) back into CMO3's all-or-nothing
- * keyform cells, one owner kind at a time.  The grid web that encodes the cells is
- * [Cmo3KeyformGridWeb]'s to write, the morph-target set [Cmo3BlendShapeLowering]'s, and the forms'
- * coordinate-space tags [Cmo3FormSpaces]'.
+ * Keyform half of the CMO3 export reconcile: re-bundles Umamo's split geometry grid, per-channel
+ * tracks, and statics into CMO3 keyform cells via the shared [buildKeyformBundle].  Uses
+ * [OutOfSpanPolicy.RejectOwner] so owners with out-of-span tracks are left untouched and reported.
  *
- * The re-bundling itself is the format-neutral buildKeyformBundle (KeyformBundle.kt), shared with the
- * MOC3 export so both formats union the axes and re-interpolate through the same grid algebra.  What
- * stays here is CMO3's half: the RejectOwner policy and the graph writing.  So a track whose own span
- * does not cover the union of its parameter's keys cannot be represented in a bundled cell without
- * inventing out-of-span values, and its owner is left untouched and reported rather than partially
- * written.
- *
- * Object reuse is the byte-diff minimizer: surviving bindings, forms, and set objects are mutated
- * in place (their recorded child slots replay), so an untouched value re-emits byte-identically;
- * fresh objects are created only for genuinely new cells/axes, cloning conventions (guid kind,
- * coordType, backrefs) from a surviving sibling.
+ * Surviving bindings, forms, and set objects are mutated in place so untouched values replay
+ * byte-identically; fresh objects are created only for new cells or axes.
  */
 internal class Cmo3KeyformLowering(
 	context: Cmo3ExportContext,
@@ -80,20 +69,9 @@ internal class Cmo3KeyformLowering(
 	private val blendShapes = Cmo3BlendShapeLowering(context, index, notices)
 
 	/**
-	 * [buildKeyformBundle] with CMO3's policy applied: an owner whose split state cannot be expressed
-	 * as one grid is REJECTED and reported, rather than partially written, and an owner with no keys
-	 * anywhere gets ONE default cell rather than no grid.
-	 *
-	 * The default cell is the editor's own requirement, not a convenience.  Every
-	 * ACParameterControllableSource in the official editor carries a KeyformGridSource with at least
-	 * the default form: its setKeyformGridSource rejects null and CArtMeshSource.getDefaultKeyForm
-	 * throws "no KeyForms" on an empty pool, and a model with either fails to open (Cubism 5.4 alpha1,
-	 * checked 2026-09-04 against a file whose meshes had no grid).  The corpus agrees - every unkeyed
-	 * source, part, and glue holds an axis-less grid with one form.  A geometry owner (warp, rotation)
-	 * with no grid has no rest geometry to put in that cell, so its empty bundle stands.
-	 *
-	 * CMO3 can decline to write an object's grid over a split state; MOC3 cannot (every object needs a
-	 * keyform), which is why the shared bundler takes the policy as a parameter instead of assuming one.
+	 * Runs [buildKeyformBundle] with CMO3's [OutOfSpanPolicy.RejectOwner] policy.  Unkeyed
+	 * channel-only owners receive one default cell because the official editor requires a non-empty
+	 * KeyformGridSource (Cubism 5.4 alpha1 rejects null or empty pools at load).
 	 *
 	 * @param ExportEntityCategory category        The notice category.
 	 * @param String               subject         The owner's id for notices.
@@ -319,9 +297,7 @@ internal class Cmo3KeyformLowering(
 						coordType = formSpaces.freshFormCoordType(template, editedDrawable.parentDeformerId != null)
 					}
 			val origAbsolute = (existing?.positions as? FloatArray)?.takeIf { it.size == editedBase.size }
-			// The keyform is rebuilt from the keyform-space base as `local + Δ`.  A component whose base and delta
-			// are what the import derived from the stored float (Cmo3Import's deltaReaching) is unchanged, and keeps
-			// that float bit for bit - a -0.0 included, which the rebuild would turn into +0.0.
+			// Keep the original float bit-for-bit (including -0.0) when base and delta still reproduce it.
 			val absolute =
 				FloatArray(editedBase.size) { component ->
 					val delta = deltas?.getOrNull(component) ?: 0f
@@ -724,9 +700,8 @@ internal class Cmo3KeyformLowering(
 	}
 
 	/**
-	 * Writes a part's composite statics (opacity / colors) into every existing CPartForm - the home
-	 * CMO3 gives them when the part has no composite channel tracks.  A pre-5.3 form's unset 0f
-	 * opacity means opaque, so an opaque value leaves the stored raw untouched.
+	 * Writes a part's static composite values into every existing CPartForm (leaving unset 0f
+	 * opacity untouched on pre-5.3 forms, where it means opaque).
 	 *
 	 * @param CPartSource source     The part's graph source.
 	 * @param Part        editedPart The edited part.

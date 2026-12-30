@@ -4,49 +4,37 @@ import org.umamo.edit.EditorMode
 import org.umamo.edit.MeshSelectMode
 
 /**
- * Changes to ephemeral editor state — selection and mode — which ride alongside the document model in
- * a history snapshot rather than inside [org.umamo.runtime.model.PuppetModel].  Selection gestures are
- * full undo steps (the user's chosen Blender-faithful granularity); a mode toggle is transient.
+ * Changes to ephemeral editor state (selection and mode) stored in history snapshots alongside
+ * [org.umamo.runtime.model.PuppetModel].
  */
 sealed interface EditorStateChange : Change {
-	/** A selection gesture (click, deselect, range).  Its own undo step so a misclick is recoverable. */
+	/** An object selection gesture. */
 	object SelectionChanged : EditorStateChange {
 		override val undoability: Undoability = Undoability.Undoable
 		override val labelKey: String = "change.selection"
 	}
 
-	/**
-	 * A parameter-target gesture (clicking a parameter row).  Its own undo step, like the object and mesh
-	 * selection gestures, so undoing back across a keyform edit restores the parameter it was made on.
-	 */
+	/** A parameter selection gesture. */
 	object ParameterSelectionChanged : EditorStateChange {
 		override val undoability: Undoability = Undoability.Undoable
 		override val labelKey: String = "change.parameter.select"
 	}
 
-	/**
-	 * An Edit-mode element-selection gesture (click, box, deselect).  Its own undo step, like its
-	 * object-mode counterpart [SelectionChanged], so a misclick that loses a selection is recoverable.
-	 */
+	/** An Edit-mode element selection gesture. */
 	object MeshSelectionChanged : EditorStateChange {
 		override val undoability: Undoability = Undoability.Undoable
 		override val labelKey: String = "change.mesh.select"
 	}
 
-	/**
-	 * The keyform sheet's key selection changed (a click, a shift-click, a marquee, or a clear).
-	 *
-	 * @see MeshSelectionChanged for the same granularity in Edit mode.
-	 */
+	/** A keyform sheet key selection change. */
 	object KeySelectionChanged : EditorStateChange {
 		override val undoability: Undoability = Undoability.Undoable
 		override val labelKey: String = "change.keyform.select"
 	}
 
 	/**
-	 * An Edit-mode select-mode switch (vertex / edge / face).  Its own undo step, so undoing back across
-	 * the switch restores both the prior mode and the selection it converted - the flush-down / derive-up
-	 * conversion is lossy by design (Blender-faithful), so only the snapshot can bring the set back.
+	 * An Edit-mode select-mode switch (vertex, edge, or face).
+	 * Undoable so the snapshot restores the selection lost during lossy conversion.
 	 *
 	 * @property MeshSelectMode selectMode The new select mode.
 	 */
@@ -56,9 +44,7 @@ sealed interface EditorStateChange : Change {
 	}
 
 	/**
-	 * An Object/Edit mode toggle.  Its own undo step (like a selection gesture), so undoing back across a
-	 * mode change restores the prior mode together with the vertex selection it seeded - the editor never
-	 * ends up in Edit mode showing a state that was captured in Object mode.
+	 * A mode switch (Object, Edit, or Pose), recorded with the selection it seeded.
 	 *
 	 * @property EditorMode mode The new mode.
 	 */
@@ -67,10 +53,7 @@ sealed interface EditorStateChange : Change {
 		override val labelKey: String = "change.mode"
 	}
 
-	/**
-	 * Every unkeyed edit held at the pose discarded at once - the channel values and the Pose-mode lattices and
-	 * pivots - with the pose and the model untouched.  Its own undo step, so undoing it brings the edits back.
-	 */
+	/** Discards all unkeyed edits held at the current pose. */
 	object PoseEditsCleared : EditorStateChange {
 		override val undoability: Undoability = Undoability.Undoable
 		override val labelKey: String = "change.pose.clearEdits"

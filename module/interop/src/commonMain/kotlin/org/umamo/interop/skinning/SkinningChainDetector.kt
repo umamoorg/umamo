@@ -15,13 +15,9 @@ import org.umamo.interop.cmo3.uuidOf
 import org.umamo.runtime.model.DrawableId
 
 /*
- * Finds the chains the Cubism Editor's Skinning command leaves in a CMO3: one segment mesh per bone, each
- * vertex two bones share duplicated into both segments, and each duplicate pair welded by a glue.  The
- * file marks none of this, so the detector keys on the one signature the corpus never breaks: a skinning
- * glue welds a vertex UID to the same UID between two meshes that share `nextPointUid`.  The shape is written up
- * in docs/format/CMO3.md §3 Skinning Chains.  Every group of meshes such glue joins is a chain, whether or not the
- * command could have made it: an export writes a skin weighted to a branch of bones the same way.  Groups that are
- * the pieces of one hidden mesh are one chain too.
+ * Finds skinning chains left by the Cubism Editor's Skinning command in a CMO3 (docs/format/CMO3.md
+ * §3 Skinning Chains): segment meshes whose glue welds identical vertex UIDs between meshes sharing
+ * `nextPointUid`.  Also groups disjoint pieces that belong to the same hidden original mesh.
  */
 
 /**

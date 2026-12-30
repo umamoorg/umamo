@@ -39,15 +39,11 @@ import org.umamo.ui.progress.ProgressLabels
 import org.umamo.ui.progress.track
 
 /*
- * Reloading the document's artwork files, and relinking a tile with the layer's art pulled in: the
- * planner's delta applied to the live model, the changed tiles packed into the gaps around the art
- * that did not change, committed as one undo step and registered on the operation settings strip.
- * Add Artwork's shape throughout - the same pack-around primitive, the same supersede check, the
- * same amend-in-place adjustment - because a reload is an import of the layers that changed.
+ * Reloading artwork files and relinking tiles with layer art pulled in.  Reuses Add Artwork's
+ * pack-around primitive, supersede checks, and amend-in-place adjustments.
  *
- * A reloaded tile is a NEW tile (see AtlasTile.replaces): its pixels join the raster store beside the
- * old tile's, so an undo shows the old art again by pure snapshot, and nothing here ever overwrites
- * a raster the document already holds.
+ * A reloaded tile is a new tile (see AtlasTile.replaces): its pixels are stored alongside the old
+ * tile's so undo restores the previous art by snapshot alone.
  */
 
 /**
@@ -422,18 +418,12 @@ private inline fun packReloaded(
 }
 
 /**
- * Reloads the document's artwork files as ONE undo step and registers it on the operation settings
- * strip, whose Match Threshold row is the bar a lost layer's re-creation must reach to be rebound in
- * the step.
- *
- * Runs on the UI thread; the planning and the pack hop to the default dispatcher.  The delta is
- * planned against the model current at the start, so any edit landing meanwhile supersedes it.  A
- * reload that lands publishes the proposals its matcher left under the bar, scored before it minted
- * anything so a lost row can still offer the layer the reload minted a fresh drawable for.
+ * Reloads the document's artwork files as one undo step and registers it on the operation settings
+ * strip.  Publishes under-threshold match proposals for the review chips.
  *
  * @param AtlasRepackHost      host    The session, art, resolver, scope, and shell callbacks.
  * @param ReloadArtworkRequest request The files as read.
- * @param String?              areaId  The area the strip shows in, or null.
+ * @param String?              areaId  The area where the strip shows, or null.
  * @param Function             publish Takes the proposals left under the bar, for the review chips.
  * @return ReloadArtworkResult How the reload ended.
  */
@@ -499,10 +489,8 @@ suspend fun runReloadArtwork(host: AtlasRepackHost, request: ReloadArtworkReques
 }
 
 /**
- * Re-plans the reload for an adjustment of the strip: the record's rows become the options, the SAME
- * read files are planned again over the record's base model, packed, and landed over the operation's
- * own step.  A record cleared while the pass ran makes [org.umamo.edit.EditorSession.amendLastCommit]
- * drop the result.
+ * Re-plans the reload from [record]'s adjusted strip parameters using the same read files, landing
+ * through [org.umamo.edit.EditorSession.amendLastCommit].
  *
  * @param AtlasRepackHost      host    The session, resolver, and shell callbacks the first run had.
  * @param AdjustableOperation  record  The record with the adjusted parameters.
@@ -572,14 +560,12 @@ private fun reportReload(outcome: ReloadOutcome.Reloaded, committed: PuppetModel
 }
 
 /**
- * Rebinds one or more tiles to another source layer, pulling the layer's art in when the file could
- * be read: each tile is replaced with the layer's art and its drawables carried over it, all as ONE
- * undo step, packed beside the rest and registered on the strip like a reload; without the file, or
- * when the layer has no art to give, only the bindings change (still one step) and the notice says so.
+ * Rebinds one or more tiles to another source layer as one undo step, pulling the layer's art when
+ * the file is readable and changing only the bindings otherwise.
  *
  * @param AtlasRepackHost      host    The session, art, resolver, scope, and shell callbacks.
  * @param RelinkArtworkRequest request The tiles, their new binding, and the file when read.
- * @param String?              areaId  The area the strip shows in, or null.
+ * @param String?              areaId  The area where the strip shows, or null.
  * @return Boolean Whether the art was pulled (a binding-only change returns false).
  */
 suspend fun runRelinkArtwork(host: AtlasRepackHost, request: RelinkArtworkRequest, areaId: String?): Boolean {

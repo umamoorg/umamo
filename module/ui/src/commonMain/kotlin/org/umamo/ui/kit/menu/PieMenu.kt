@@ -72,18 +72,15 @@ private const val PIE_DEAD_ZONE_PX = 24f
 private val PIE_ICON_PLACEHOLDER = Color(0xFFFF2BD6)
 
 /**
- * One radial pie-menu entry.  Entries dispatch through the command registry (the action-registry
- * guardrail - the pie never hardcodes a handler), so a rebind or palette invocation of the same
- * command behaves identically.
+ * One radial pie-menu entry.  Entries dispatch through the command registry so rebinds and palette
+ * invocations behave identically.
  *
  * @property String         commandId      The command to invoke when picked.
  * @property StringResource label          The entry's localized label.
  * @property Any?           argument       Optional argument forwarded to the command handler.
  * @property Boolean        enabled        False renders the entry dimmed and refuses the pick.
- * @property UmamoIcon?     icon           The entry's leading icon; null renders the bright-pink placeholder
- *   square, a deliberately loud reminder that the entry still needs an authored icon.
- * @property List<Any>      labelArguments What [label] is formatted with, in placeholder order; none for a label with no
- *   placeholder.
+ * @property UmamoIcon?     icon           The entry's leading icon; null draws a placeholder square.
+ * @property List<Any>      labelArguments Format arguments for [label], in placeholder order.
  */
 data class PieMenuEntry(
 	val commandId: String,
@@ -104,9 +101,8 @@ data class PieMenuEntry(
 private class PlacedPieCenter(var position: Offset)
 
 /**
- * Where one entry chip sits relative to the pie center, following Blender's pie layout rule: each chip
- * is anchored to its ring point by its inner edge, so the chips grow outward, away from each other and
- * from the title.
+ * Computes an entry chip's position relative to the pie center, anchoring each chip by its inner edge
+ * to the ring so chips grow outward away from each other and the title.
  *
  * @param Int   slotIndex  The entry's slot (see PIE_SLOT_ANGLES).
  * @param Int   chipWidth  The chip's measured width in pixels.
@@ -119,8 +115,7 @@ internal fun pieChipOffset(slotIndex: Int, chipWidth: Int, chipHeight: Int, ring
 	val directionY = sin(PIE_SLOT_ANGLES[slotIndex])
 	val ringX = directionX * ringRadius
 	val ringY = directionY * ringRadius
-	// Blender's thresholds: any horizontal lean picks a side, and only the exact North / South slots
-	// stack outside the ring.  Screen y grows downward, so North is directionY = -1.
+	// Any horizontal lean picks a side; only exact North/South slots stack outside the ring.
 	val left =
 		when {
 			directionX > 0.01f -> ringX
@@ -138,9 +133,8 @@ internal fun pieChipOffset(slotIndex: Int, chipWidth: Int, chipHeight: Int, ring
 }
 
 /**
- * Shifts a requested pie center along one axis just far enough that the pie's whole extent fits inside
- * the overlay, the way Blender moves a pie that would leave the window.  A pie larger than the overlay
- * along the axis centers its extent instead (coerceIn would throw on min > max).
+ * Shifts a requested pie center along one axis so the full pie stays inside the overlay, centering it
+ * if the pie is larger than [bounds].
  *
  * @param Float requested The requested center coordinate.
  * @param Float extentMin How far the pie reaches below the center (zero or negative).
@@ -156,19 +150,12 @@ internal fun clampPieCenterAxis(requested: Float, extentMin: Float, extentMax: F
 	}
 
 /**
- * A Blender-style radial pie menu centered at [center]: up to eight entries on a ring, picked by
- * DIRECTION from the center (not chip bounds), so a coarse flick works as well as a precise click and a
- * press-drag-release works too.  This composable handles pointer input only; Escape and the 1..N instant
- * digit picks are the shell's to route.
- *
- * The center is CLAMPED so the whole pie fits inside the overlay (Blender constrains its pies to the
- * screen the same way).  The clamp lives in this layout - not in the host - because it needs the chips'
- * measured sizes, and the direction pick, the wedges, the title, and the chips must all share the one
- * effective center or the pick math desyncs from the drawing.
+ * A radial pie menu centered at [center] with up to eight entries selected by pointer direction.
+ * Handles pointer input only; Escape and 1..N digit shortcuts are routed by the shell.  The effective
+ * center is clamped inside this layout so drawing and direction picking share the same origin.
  *
  * @param List<PieMenuEntry> entries   The entries, in slot order: clockwise from West (W, NW, N, NE, E, SE, S, SW).
- * @param Offset             center    The requested pie center in the host's local pixels (frozen at open by the
- *   host); the rendered center is this clamped inside the overlay so the pie never clips.
+ * @param Offset             center    The requested pie center in local pixels, clamped inside the overlay.
  * @param Function           onDismiss Called after an invocation or a dismissing click.
  * @param StringResource?    title     The pie's name, rendered at the center (null for none).
  * @param Modifier           modifier  The layout modifier (the host passes a stack fill).
@@ -225,10 +212,7 @@ fun PieMenuOverlay(
 		contents =
 			listOf(
 				{
-					// The wedge background: each used slot's sector spans the midpoints to its angular
-					// neighbors - exactly the region slotAt() resolves to it - with the hovered sector
-					// highlighted and the dead zone drawn as the center disc.  The layout sizes this canvas
-					// to the disc and centers it on the pie, so it draws about its own center.
+					// Each sector spans the midpoints to its angular neighbors, matching slotAt().
 					Canvas(modifier = Modifier) {
 						val discCenter = Offset(size.width / 2f, size.height / 2f)
 						val outerRadius = size.minDimension / 2f
@@ -358,10 +342,7 @@ fun PieMenuOverlay(
 								}
 
 								PointerEventType.Release -> {
-									// Only the release picks: a click and a press-drag-release both end in exactly
-									// one Release, so one gesture invokes the command exactly once - picking on
-									// Press as well would double-invoke non-idempotent commands like merge.
-									// A dead-zone or disabled-direction release dismisses without invoking.
+									// Pick only on release so click and press-drag-release each invoke the command once.
 									val slotIndex = slotAt(change.position)
 									val entry = liveEntries.value.getOrNull(slotIndex)
 

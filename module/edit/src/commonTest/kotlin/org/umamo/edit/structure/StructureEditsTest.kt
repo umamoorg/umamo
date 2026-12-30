@@ -71,8 +71,7 @@ class StructureEditsTest {
 			).withDerivedRenderRoot()
 		val session = EditorSession(layered)
 
-		// d is above e in the panel; move d to after e (append).  The panel order flips, and the derived
-		// render order (panel reversed) follows.
+		// d is above e in the panel; move d to after e.  Panel order flips, and derived render order follows.
 		session.moveOrgChild(OrgChild.Drawable(DrawableId("d")), newParentId = PartId("a"), before = null)
 		assertEquals(
 			listOf<OrgChild>(OrgChild.Drawable(DrawableId("e")), OrgChild.Drawable(DrawableId("d"))),
@@ -91,8 +90,7 @@ class StructureEditsTest {
 	}
 
 	/**
-	 * A drawable can be interleaved between two parts at the root (Cubism's cross-kind reorder), so a loose
-	 * mesh sits between folders rather than only being parented into one.
+	 * A drawable can be interleaved between two parts at the root (Cubism's cross-kind reorder).
 	 */
 	@Test
 	fun moveOrgChildInterleavesADrawableBetweenParts() {

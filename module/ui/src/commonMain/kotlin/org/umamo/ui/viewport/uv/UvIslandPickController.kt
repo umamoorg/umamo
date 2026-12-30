@@ -16,16 +16,14 @@ import org.umamo.ui.viewport.gizmo.GizmoMeshGeometry
 import org.umamo.ui.viewport.gizmo.elementsInBox
 
 /**
- * The alpha threshold of the geometry tier.  The shared pickers reject a hit whose sampled alpha is
- * strictly below the threshold, and a sampler never returns less than 0, so a zero threshold admits
- * every texel and the pick becomes a pure mesh-containment test.
+ * Zero alpha threshold for the geometry fallback tier.  Because sampled alpha is never negative,
+ * this accepts every texel and turns the pick into pure mesh containment.
  */
 private const val GEOMETRY_TIER_ALPHA_THRESHOLD = 0f
 
 /**
- * The static rest-pose front rank per drawable: its index in the back-to-front paint order the renderer
- * resolves, over the STATIC draw orders.  The UV editor is a rest-space authoring view, so island stacking
- * deliberately ignores any pose-blended draw-order channel.
+ * Static rest-pose front rank per drawable from back-to-front draw order.
+ * Ignores pose-blended draw-order channels because the UV editor is a rest-space view.
  *
  * @param PuppetModel model The model whose drawables to rank.
  * @return Map<DrawableId, Float> The front rank per drawable (higher = more front).
@@ -65,20 +63,15 @@ internal fun pageAlphaSampler(page: DecodedImage?): (DrawableId, Float, Float) -
 }
 
 /**
- * The UV editor's island picker: the shared point pick (pickDrawable / pickAllDrawables) bound to
- * the shown surface's display-space islands, in two tiers.  The opaque tier samples alpha in the shown
- * surface's own frame, so overlapping islands resolve by the art actually visible at the click; when no
- * island is opaque there, the geometry tier takes any island whose mesh contains the point, so a click on
- * an island's transparent interior still selects it.  In the UV editor the mesh IS the island, which is
- * why this fallback is here and not in the 2D viewport's raster pick.
+ * Two-tier island picker for the UV editor's shown surface: tries opaque alpha first, then falls back
+ * to mesh containment so transparent island interiors remain clickable.
  *
  * @property Map<DrawableId, FloatArray> displayPositionsById Interleaved display-space (x, y) vertices per island.
  * @property Map<DrawableId, IntArray>   indicesById          Triangle index triples per island.
- * @property Map<DrawableId, FloatArray> meshUvsById          The shown surface's uvs per island (the alpha-sample space).
+ * @property Map<DrawableId, FloatArray> meshUvsById          The shown surface's UVs per island.
  * @property Map<DrawableId, Float>      frontRankById        The static rest-pose front rank (higher = more front).
  * @property Function                    sampleAlpha          (id, u, v) -> texel alpha over the shown surface.
- * @property Function                    atlasSizeOf          (id) -> the shown image's (width, height), or null for the untextured fallback
- *   (full centrality instead of ray-marching a fake 1x1 page).
+ * @property Function                    atlasSizeOf          (id) -> the shown image's (width, height), or null for the untextured fallback.
  */
 internal class UvIslandPickController(
 	val displayPositionsById: Map<DrawableId, FloatArray>,
@@ -155,10 +148,8 @@ internal fun uvIslandPick(
 	)
 
 /**
- * The islands a finished box drag encloses: an island is enclosed when ANY of its UV vertices falls
- * inside the box (Blender's UV island box feel - a small box over an island's edge still takes it),
- * tested through the shared vertex box rule.  The result preserves the geometries' list order, so
- * the caller's active-target choice (the last enclosed island) is deterministic.
+ * Returns the islands enclosed by a box drag (any UV vertex inside), preserving [geometries] order
+ * so the active-target choice is deterministic.
  *
  * @param List<GizmoMeshGeometry> geometries The islands' display-space gizmo geometry.
  * @param Offset                  cornerA    One box corner in area-local pixels.

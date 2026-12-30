@@ -3,12 +3,9 @@ package org.umamo.format.clip
 import org.umamo.format.binary.decodeAscii
 
 /**
- * Parser for the outer CLIP (Clip Studio Paint) container: the CSFCHUNK wrapper.
+ * Parser for the outer CLIP (Clip Studio Paint) CSFCHUNK container.
  *
- * A .clip file is a flat sequence of 8-byte-ASCII-tagged chunks with big-endian u64 sizes,
- * verified against several samples(`>8sQ`).  This object walks that sequence and hands back
- * the embedded SQLite database (the CHNKSQLi payload), which carries the layer table the
- * reader needs.  The tiled raster in the CHNKExta chunks is left untouched.
+ * Extracts the embedded SQLite database (CHNKSQLi payload); CHNKExta raster chunks are left untouched.
  *
  * Layout (all integers big-endian):
  *   // CLIP: @ +0x00  "CSFCHUNK" (8)  container magic
@@ -51,11 +48,7 @@ object ClipContainer {
 	}
 
 	/**
-	 * Extracts the embedded SQLite database (the CHNKSQLi chunk payload) from a complete .clip file.
-	 *
-	 * Walks the chunk sequence from the header offset, returning the byte slice of the first
-	 * CHNKSQLi payload.  Stops at CHNKFoot.  The returned array is a fresh copy, safe to write to a
-	 * temp file for the SQLite driver.
+	 * Extracts a copy of the embedded SQLite database (CHNKSQLi payload) from a `.clip` file.
 	 *
 	 * @param ByteArray bytes The complete .clip file contents.
 	 * @return ByteArray The raw "SQLite format 3" database bytes.
@@ -126,8 +119,7 @@ object ClipContainer {
 	}
 
 	/**
-	 * Narrows a 64-bit file offset/size to an Int, since the whole file is held in one ByteArray
-	 * (so any valid offset fits).  Rejects values that would overflow rather than silently wrapping.
+	 * Narrows a 64-bit file offset or size to an Int, rejecting values that would overflow.
 	 *
 	 * @param Long   value The 64-bit value to narrow.
 	 * @param String label A description used in the error message.

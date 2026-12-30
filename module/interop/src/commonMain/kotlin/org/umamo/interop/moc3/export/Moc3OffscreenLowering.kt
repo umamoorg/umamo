@@ -49,8 +49,7 @@ internal fun lowerOffscreens(
 	return isolated
 		.map { part ->
 			val composite = part.composite
-			// The SHARED mask expansion: resolving part-masks a second way here would let the shipped
-			// file clip differently from the viewport that authored it.
+			// Reuse the shared mask expansion so exported clipping matches the viewport.
 			val maskDrawables = flattenedMasks(composite, subtrees)
 			val maskIndices =
 				maskDrawables

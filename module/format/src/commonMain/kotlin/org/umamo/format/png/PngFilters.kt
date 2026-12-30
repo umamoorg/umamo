@@ -1,9 +1,7 @@
 package org.umamo.format.png
 
 /*
- * PNG scanline filtering (PNG spec §9 Filtering).  Each decoded scanline is preceded by a filter-type
- * byte; the filter predicts each byte from already-reconstructed neighbours and stores the residual,
- * so decoding adds the prediction back.  All arithmetic is modulo 256 (byte truncation).
+ * PNG scanline unfiltering (PNG spec §9 Filtering).  All arithmetic is modulo 256.
  */
 
 // PNG spec §9.2 Filter types.

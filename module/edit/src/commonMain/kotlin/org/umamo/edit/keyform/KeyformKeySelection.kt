@@ -6,19 +6,8 @@ import org.umamo.runtime.model.KeyformTrackRef
 import org.umamo.runtime.model.Parameter
 
 /*
- * What an edit to a track's keys does to the keyform sheet's key selection.
- *
- * A [TrackKeyRef] names a row and an ordinal on that row's track, and a key edit can renumber a track: a
- * removal slides the keys above it down, an insert pushes them up, and a move or a drag that crosses a
- * neighbour re-sorts the axis.  A selection left untouched across one stops naming the key the user
- * selected and names whichever key took its ordinal instead.
- *
- * The rules live in :edit rather than in the sheet because they are statements about what an edit MEANS,
- * and several call sites need to agree on each - the aimed removal behind Alt+I and the lane menu, the
- * selected-keys removal behind Delete, and the summary-mark removal all go through one rule, and a
- * multi-key drag, a summary-mark drag, and the arrow-key nudge through another.  A [TrackKeyRef]'s row key
- * is opaque here, which is all this needs: the algebra compares row keys, it never resolves one, and a
- * caller that edits a track pairs each ref with the track it resolves to.
+ * Rules for updating the keyform sheet's key selection when track edits renumber key ordinals
+ * (removals, inserts, drags, and moves).  Row keys are opaque here; callers pair each ref with its track.
  */
 
 /**
@@ -67,10 +56,7 @@ fun selectionAfterKeyInsertion(current: Set<TrackKeyRef>, inserted: TrackKeyRef)
 		}.toSet()
 
 /**
- * Runs [removeKeys] with the key selection re-pointed at what survives it, as ONE undo step.
- *
- * An empty [removed] is the caller saying it cannot name what it removed in sheet terms (a Properties row
- * has no sheet row), and leaves the selection exactly as it was.
+ * Runs [removeKeys] while reconciling the key selection against [removed] in one undo step.
  *
  * @param Set<TrackKeyRef> removed    The keys [removeKeys] takes out, in sheet-row terms.
  * @param Function         removeKeys The removal itself, which records its own step.
@@ -80,10 +66,7 @@ fun EditorSession.removingKeys(removed: Set<TrackKeyRef>, removeKeys: () -> Unit
 }
 
 /**
- * Runs [insertKey] with the key selection re-pointed past the key it adds, as ONE undo step.
- *
- * A null [inserted] is the caller saying no key is added, or that it cannot name the new one in sheet terms,
- * and leaves the selection exactly as it was.
+ * Runs [insertKey] while shifting the key selection past [inserted] in one undo step.
  *
  * @param TrackKeyRef? inserted  The new key at the ordinal it takes, or null when none is added.
  * @param Function     insertKey The insert itself, which records its own step.
@@ -93,13 +76,8 @@ fun EditorSession.insertingKey(inserted: TrackKeyRef?, insertKey: () -> Unit) {
 }
 
 /**
- * Drags every key in [keys] by [fraction] of its parameter's range, with the key selection re-pointed at
- * where they land, as ONE undo step - the keyform sheet's multi-key drag, its summary-mark drag, and its
- * arrow-key nudge.
- *
- * The selection becomes exactly [keys] at their landed ordinals, since a crossing renumbers the axis; a
- * selected ref the caller could not resolve to a track is not in [keys], so it drops out.  The landings are
- * staged before the drag ([EditorSession.stageKeySelection]) so the selection rides the drag's own step.
+ * Drags [keys] by [fraction] of each parameter's range, updating the key selection to their landed
+ * ordinals in one undo step.
  *
  * @param List                keys     Each dragged key as the sheet names it, paired with the (track, parameter, key ordinal)
  *   it resolves to.
@@ -125,12 +103,7 @@ fun EditorSession.dragTrackKeysKeepingSelection(
 }
 
 /**
- * Moves one key to [toValue] and leaves it selected, as ONE undo step - the keyform sheet's single-mark drag.
- *
- * A key already in [selection] keeps the rest of the selection with it; any other key REPLACES the
- * selection, exactly as a click on it would.  The key's ref follows it to the ordinal it lands on, since a
- * crossing renumbers the axis, staged before the move ([EditorSession.stageKeySelection]) so the selection
- * rides the move's own step.
+ * Moves one key to [toValue] and leaves it selected (keeping [selection] if it was already in it) in one undo step.
  *
  * @param TrackKeyRef      key       The moved key as the sheet names it.
  * @param KeyformTrackRef  track     The track the key sits on.
@@ -154,11 +127,7 @@ fun EditorSession.moveTrackKeySelectingIt(
 }
 
 /**
- * Runs [edit] with the key selection put through [reconcile], as ONE undo step.
- *
- * The reconciled selection is staged before the edit so the edit's own snapshot records it
- * ([EditorSession.stageKeySelection]).  An edit that leaves the model instance unchanged restores the
- * selection as it was, since nothing renumbered.
+ * Runs [edit] with the key selection reconciled via [reconcile] in one undo step.
  *
  * @param Function reconcile The selection as it reads after [edit], given how it reads now.
  * @param Function edit      The edit itself, which records its own step.

@@ -49,10 +49,8 @@ import org.umamo.ui.theme.drawIcon
  */
 
 /**
- * A toggle riding on a [DropdownChip]'s glyph: with one, the chip's face splits into the glyph as a lit /
- * unlit button of its own and the chevron that opens the dropdown - Blender's two-part header controls
- * (Show Overlays, Show Gizmo) as ONE chip, not a button beside a chip.  The toggle's action never opens the
- * dropdown, and the chevron never flips the toggle.
+ * A toggle riding on a [DropdownChip]'s glyph, splitting the chip into a lit/unlit toggle button
+ * and a dropdown chevron that act independently.
  *
  * @property Boolean  active             Whether the toggle is lit.
  * @property Function onToggle           Invoked when the glyph half is clicked.
@@ -77,15 +75,9 @@ enum class DropdownChipStyle {
 }
 
 /**
- * The header dropdown chip, Blender-style: an optional leading glyph, an optional label, an optional value
- * glyph, and a chevron that points right while the dropdown is closed and down while it is open.  The value
- * glyph shows what the dropdown is set to (Blender's falloff curve beside the proportional toggle), so a
- * face can carry a setting's current value without a label.
- *
- * The face is explicit params rather than a content slot on purpose: the anatomy (sizes, paddings,
- * chevron) stays un-forkable across every header chip, which is the drift this component exists to
- * prevent.  The dropdown stays a slot because consumers differ (a kit Menu that dismisses per click vs a
- * stay-open Popup).
+ * Header dropdown chip with an optional leading glyph, label, value glyph, and chevron.  The face
+ * uses explicit parameters to keep anatomy consistent across chips, while [dropdown] is a slot so
+ * callers can supply either a menu or a stay-open popup.
  *
  * @param Boolean           expanded           Whether the chip's dropdown is open (drives the accent state).
  * @param Function          onExpandRequest    Invoked on click to open the dropdown.  See [popupAnchorClickable].
@@ -93,20 +85,13 @@ enum class DropdownChipStyle {
  * @param Modifier          modifier           The layout modifier.
  * @param UmamoIcon         icon               Optional leading 16.dp glyph.
  * @param String            label              Optional labelMedium text between the icon and the chevron.
- * @param Boolean           enabled            When false the content dims to the disabled tint and clicks are inert
- *   (no-document chrome renders its chips this way rather than hiding them).
+ * @param Boolean           enabled            When false the content dims to the disabled tint and clicks are inert.
  * @param DropdownChipStyle style              Which role the chip plays; see [DropdownChipStyle].
- * @param Color?            iconTint           A status color for the glyph at rest, or null for the chip's own content color;
- *   with a toggle, the toggle half's glyph while unlit.
- * @param ChipToggle?       iconToggle         A toggle riding on the glyph: the face splits into the glyph's own lit / unlit
- *   button and the chevron that opens the dropdown (see [ChipToggle]; needs [icon], Header and Compact only).
- * @param UmamoIcon?        valueIcon          A glyph beside the chevron showing the dropdown's current value, or null for none;
- *   with a toggle it rides the chevron half, so a click on it opens the dropdown and never flips the toggle.
- * @param Color?            valueIconTint      A status color for the value glyph at rest, or null for the chip's own content
- *   color (a muted tint reads as Blender's inactive setting).
- * @param Boolean           outlined           Whether a border frames the chip at rest.  Without one the fill runs to the chip's
- *   edge, so it looks as tall as a field beside it.  Hover and the open state draw theirs either way, and a chip with a
- *   toggle always has one.
+ * @param Color?            iconTint           A status color for the glyph at rest, or null for the chip's content color.
+ * @param ChipToggle?       iconToggle         Optional toggle splitting the glyph half into its own button (needs [icon], Header and Compact only).
+ * @param UmamoIcon?        valueIcon          Optional glyph beside the chevron showing the dropdown's current value.
+ * @param Color?            valueIconTint      A status color for the value glyph at rest, or null for the chip's content color.
+ * @param Boolean           outlined           Whether a border frames the chip at rest (always drawn on hover, open, or with a toggle).
  * @param Function          dropdown           The popup content, rendered while expanded.
  */
 @Composable
@@ -236,10 +221,7 @@ private fun PlainChipFace(
 	// The tooltip wraps the chip face only; the popup is a sibling in the chip's box, so it is never wrapped
 	// and its anchor bounds stay the chip's bounds.
 	Tooltip(text = contentDescription) {
-		// A Field fills its column so it lines up with the other form controls.  A Header chip is pinned to
-		// its own intrinsic width and IGNORES the incoming maximum: a Row clamps itself to whatever width is
-		// left, which would shrink the painted face out from under the glyphs.  Overflowing the parent (and
-		// being clipped) is the legible failure; a chip squeezed down to an empty padding box is not.
+		// Header chips hold their intrinsic width so starved parents clip rather than collapsing glyphs.
 		val faceWidth =
 			if (isField) {
 				Modifier.fillMaxWidth()
@@ -262,10 +244,7 @@ private fun PlainChipFace(
 			verticalAlignment = Alignment.CenterVertically,
 		) {
 			if (icon != null) {
-				// requiredSize, not size: size coerces to the incoming constraints, so a starved parent
-				// measures the glyph at zero and the chip renders as an empty padding box.  The chip holds
-				// its glyphs at full size and overflows instead - being pushed off the edge is legible,
-				// silently shrinking to nothing is not.
+				// requiredSize keeps glyphs full-size under tight constraints instead of collapsing to zero.
 				// A status tint colors the glyph at rest only; the open and disabled faces keep their own contrast.
 				val glyphColor = if (iconTint != null && enabled && !expanded) iconTint else chipContentColor
 				Canvas(modifier = Modifier.requiredSize(glyphSize)) {

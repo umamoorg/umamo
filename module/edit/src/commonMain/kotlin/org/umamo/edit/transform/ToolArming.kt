@@ -15,24 +15,18 @@ import org.umamo.edit.shownPending
 import org.umamo.runtime.eval.poseValueLookup
 
 /*
- * The guards between a command and a tool latch: the begin / arm entry points for the modal mesh, object,
- * and UV operators and the Box / Circle select tools.  Each checks the mode, the selection, and (for an
- * Object-mode transform) the pose and the unkeyed poses held over the selection before it lets the session's
- * latches take the tool, and explains a refusal with a near-cursor notice where a rigger could have meant the
- * command.  The latches themselves, and the clears the overlays call on confirm or cancel, are reached on the
- * session through SessionToolLatches.
+ * Guards between a command and a tool latch: entry points for modal mesh, object, and UV operators and the
+ * Box / Circle select tools.  Each checks mode, selection, and (for Object-mode transforms) pose state before
+ * latching, emitting a near-cursor notice on user-facing refusals.
  */
 
 /**
- * Latches a modal mesh operator so the gizmo overlay begins the gesture.  A no-op unless a mode that edits elements
- * ([editsElements]) is active with a non-empty selection, so the bound G / S / R commands need no context guard of
- * their own and the keymap stays mode-agnostic.  Over bones a gesture moves the selected heads and tails alone, so it
- * takes no proportional weights, and there is no Vertex Slide, which would have nothing to slide along but the bone
- * itself.  The two operators that scale an envelope begin over bones alone.
+ * Latches a modal mesh operator so the initiating viewport's overlay begins the gesture.  No-ops unless an
+ * element-editing mode ([editsElements]) is active with a valid selection for [kind].
  *
  * @param MeshOperatorKind kind                 The operator to begin.
  * @param String           areaId               The initiating viewport's area id (only its overlay drives the gesture).
- * @param Boolean          suppressProportional True to ignore proportional editing for this gesture (the
+ * @param Boolean          suppressProportional True to ignore proportional editing for this gesture (used by
  *   duplicate / rip auto-grabs; treated like Vertex Slide at every proportional gate).
  */
 fun EditorSession.beginMeshOperator(kind: MeshOperatorKind, areaId: String, suppressProportional: Boolean = false) {
@@ -64,11 +58,9 @@ fun EditorSession.beginMeshOperator(kind: MeshOperatorKind, areaId: String, supp
 }
 
 /**
- * Begins a modal transform (Grab / Scale / Rotate) of whole objects - the counterpart to [beginMeshOperator] wherever
- * whole objects are what is selected ([selectsObjects]).  In Object mode it moves the selected drawables, warps, and
- * bones; selected targets that cannot transform are ignored ([eligibleTransformTargets]), so a Select All that swept
- * them in never blocks the gesture.  It is refused while the rig is posed, by its parameters or by an unkeyed pose held
- * above an item that would move.  While bones are posed it poses the selected bones.
+ * Begins a modal transform (Grab / Scale / Rotate) of whole objects in Object mode, or poses selected bones
+ * in Pose mode.  Refuses with a near-cursor notice if nothing is eligible or the selection sits under a
+ * deformed or unkeyed pose.
  *
  * @param MeshOperatorKind kind   The operator to begin (Grab / Scale / Rotate).
  * @param String           areaId The initiating viewport's area id (only its overlay drives the gesture).
@@ -122,12 +114,9 @@ fun EditorSession.beginObjectOperator(kind: MeshOperatorKind, areaId: String) {
 }
 
 /**
- * Latches a modal UV operator so the UV editor's overlay begins the gesture - the UV-editor
- * counterpart to [beginMeshOperator].  Edit mode moves the selected texture coordinates and Object mode
- * the selected drawables' atlas PLACEMENTS; a gesture that could never commit is refused with a
- * near-cursor notice rather than showing a modal HUD.  Which page the overlay shows is per-area state the
- * session cannot see, so the overlay drops the latch with its own notice when its surface cannot serve
- * the gesture.
+ * Latches a modal UV operator for the initiating UV editor's overlay.  Edit mode transforms selected texture
+ * coordinates and Object mode transforms selected drawables' atlas placements; invalid requests refuse with a
+ * near-cursor notice.  The overlay drops the latch if its active surface cannot serve the gesture.
  *
  * @param MeshOperatorKind kind   The operator to begin (Grab / Scale / Rotate).
  * @param String           areaId The initiating UV editor's area id (only its overlay drives the gesture).
@@ -186,9 +175,8 @@ fun EditorSession.beginUvOperator(kind: MeshOperatorKind, areaId: String) {
 }
 
 /**
- * Arms the Box-select tool (Blender's B): the gizmo overlay shows full-viewport crosshair guides and the
- * next drag boxes the session's elements, or whole objects where the mode selects those ([selectsObjects]).  Refused
- * where there is neither: Edit mode with no owner in the session.
+ * Arms the Box-select tool for the next drag in [areaId], covering elements or objects depending on the mode.
+ * No-ops in Edit mode when the session has no owner.
  *
  * @param String areaId The arming viewport's area id (only its overlay drives the drag).
  */
@@ -201,8 +189,8 @@ fun EditorSession.beginBoxSelect(areaId: String) {
 }
 
 /**
- * Arms the Circle-select tool (Blender's C) at the remembered radius, mode-agnostic like [beginBoxSelect] and
- * refused where it is.
+ * Arms the Circle-select tool at the remembered radius in [areaId].  No-ops in Edit mode when the session
+ * has no owner.
  *
  * @param String areaId The arming viewport's area id (only its overlay drives the brush).
  */

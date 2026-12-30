@@ -9,9 +9,8 @@ import org.umamo.runtime.model.DrawableId
 import org.umamo.runtime.model.PuppetModel
 
 /*
- * A typed or scrubbed UV Vertex / Median value as an Edit-mode move: a Grab of every covered texture coordinate on
- * the shown surface, captured, landed, committed, and registered on the operation settings strip exactly as the UV
- * editor's own Grab is, so the step, its label, and every later strip adjustment are that Grab's.
+ * A typed or scrubbed UV Vertex / Median value implemented as a Grab of covered texture coordinates on the
+ * shown surface, registered on the operation settings strip like the UV editor's own Grab.
  */
 
 /**

@@ -373,12 +373,8 @@ fun SkinBinding.withGroup(deformerId: DeformerId): SkinBinding =
 fun SkinBinding.withoutGroup(deformerId: DeformerId): SkinBinding = if (influenceOf(deformerId) == null) this else SkinBinding(influences.filterNot { influence -> influence.deformerId == deformerId })
 
 /**
- * This skin with one deformer's weight set on some vertices, each vertex's other weights settled by [rules].
- *
- * The weight is held to what the vertex's locked weights leave.  With [WeightEditRules.autoNormalize] the vertex's
- * other unlocked bone weights are then scaled to fill the rest, and where none holds any, the parent takes it.
- * Without it they are scaled only where the sum would pass 1.  A vertex that is not a member joins, resting where
- * [joinRests] has it, and one it has no place for ([hasRestFor]) stays out.
+ * This skin with one deformer's weight set on some vertices, settling each vertex's other weights by [rules].
+ * Non-members join only where [joinRests] provides a rest position ([hasRestFor]).
  *
  * @param DeformerId      deformerId  The deformer whose weight is set.
  * @param IntArray        vertices    The vertices to set it on.
@@ -472,10 +468,8 @@ fun SkinBinding.withParentWeights(vertices: IntArray, vertexCount: Int, locked: 
 }
 
 /**
- * This skin with some vertices taken out of one deformer's influence.  With [WeightEditRules.autoNormalize] each
- * such vertex's other unlocked bone weights are scaled to fill what the locked ones leave; without it the parent
- * takes what the vertex gave the deformer.  A vertex the deformer had at weight 0 gave it nothing, so its other
- * weights stay as they are either way.
+ * This skin with some vertices removed from one deformer's influence, leaving their other weights settled by
+ * [rules].
  *
  * @param DeformerId      deformerId  The deformer.
  * @param IntArray        vertices    The vertices to take out.

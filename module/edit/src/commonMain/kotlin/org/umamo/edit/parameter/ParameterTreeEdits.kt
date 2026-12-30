@@ -11,14 +11,8 @@ import org.umamo.runtime.model.findParameterGroup
 import org.umamo.runtime.model.materializedParameterTree
 
 /*
- * Parameter-panel group-tree structure edits.  PuppetModel.parameterTree is the canonical panel order
- * (an ordered mix of parameter leaves and named groups); the flat parameters list stays the id-keyed
- * authoritative axis list, whose order the panel ignores once a tree exists.  So a reorder or a move
- * into / out of a group rewrites ONLY parameterTree, leaving parameters and parameterLinks alone - the
- * CMO3 export lowers the tree into the parameter groups' child lists.  A model imported with no groups
- * has an empty tree; the first real structure edit materializes a flat all-leaves-at-root tree so there
- * is one code path afterward.  Every edit snapshots the whole PuppetModel through EditorSession.mutate,
- * so it undoes for free.
+ * Edits on PuppetModel.parameterTree (panel display order and grouping).  Leaves the flat parameters
+ * list and parameterLinks untouched; CMO3 export lowers the tree into group child lists.
  */
 
 /**
@@ -133,11 +127,8 @@ private fun ParameterNode.matchesRef(ref: ParameterNodeRef): Boolean =
 	}
 
 /**
- * A copy of this model with [subject] relocated in the parameter-panel group tree: under
- * [newParentGroupId] (null = the root level) and inserted before [before] there (null / absent =
- * appended).  Layout only - the flat parameters list and the links are untouched.  The moved leaves
- * land contiguously in [subject] order, so a linked pad keeps its two members adjacent whatever the UI
- * anchor.
+ * Returns a copy of this model with [subject] moved under [newParentGroupId] before [before] in the
+ * parameter tree, leaving parameter order and links untouched.
  *
  * @param ParameterMoveSubject subject          The leaves or group to move.
  * @param ParameterGroupId?    newParentGroupId The destination group, or null for the root level.

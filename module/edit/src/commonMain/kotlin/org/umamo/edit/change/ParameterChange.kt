@@ -8,12 +8,8 @@ import org.umamo.runtime.model.ParameterId
 /** Changes to a parameter (an animation axis). */
 sealed interface ParameterChange : Change {
 	/**
-	 * Commits a parameter scrub: the live value (pose) of one or more parameters reached a new resting
-	 * position.  The pose is ephemeral editor state (not document content), snapshotted so the scrub is
-	 * undoable.  Coalescing is realized upstream, at the gesture boundary: a continuous slider / 2D-pad
-	 * drag streams transient preview frames straight to the renderer and commits exactly one [SetValue]
-	 * on release, so a whole drag is a single undo step while two separate drags are two.  Hence this is a
-	 * plain [Undoability.Undoable] step (one per commit), not a history-side merge.
+	 * Commits a parameter scrub to the live pose.  Continuous drags stream transient preview frames and
+	 * commit one [SetValue] on release, so this uses [Undoability.Undoable] directly.
 	 *
 	 * @property List<ParameterId> ids The parameters whose live value this gesture moved.
 	 */
@@ -23,9 +19,7 @@ sealed interface ParameterChange : Change {
 	}
 
 	/**
-	 * Sets a parameter's range (minimum / maximum) and default.  Document content - it changes the model
-	 * and marks the document dirty.  The default is clamped within the range, and the live pose value is
-	 * brought back into the new range as part of the same undo step.
+	 * Sets a parameter's range and default, clamping the default and live pose into the new range.
 	 *
 	 * @property ParameterId id      The parameter whose range changed.
 	 * @property Float       min     The new minimum (normalized so it does not exceed [max]).
@@ -38,8 +32,7 @@ sealed interface ParameterChange : Change {
 	}
 
 	/**
-	 * Turns a parameter's repeat on or off.  Document content - it changes the model and marks the document
-	 * dirty.  The live pose is untouched: a value inside the range is valid on either kind of axis.
+	 * Turns a parameter's repeat on or off.
 	 *
 	 * @property ParameterId id     The parameter whose repeat changed.
 	 * @property Boolean     repeat Whether the axis now wraps past its limits.
@@ -61,9 +54,7 @@ sealed interface ParameterChange : Change {
 	}
 
 	/**
-	 * Links two adjacent parameters into one 2D pad, or removes that link.  Document content - it
-	 * changes the model and marks the document dirty.  The live pose is untouched: both parameters
-	 * keep their values, only the panel presentation folds into (or splits out of) a pad.
+	 * Links two adjacent parameters into one 2D pad, or removes that link.
 	 *
 	 * @property ParameterId horizontal The X-axis (upper) parameter.
 	 * @property ParameterId vertical   The Y-axis parameter (the next parameter below in panel order).
@@ -75,9 +66,7 @@ sealed interface ParameterChange : Change {
 	}
 
 	/**
-	 * Reorders a parameter row in the panel's group tree, or moves it into or out of a group.  Layout only
-	 * - the flat parameters list and the links are untouched.  The subject is one or two adjacent parameter
-	 * leaves (a slider or a linked pad) or a whole group.
+	 * Reorders or reparents a parameter row or group in the panel tree without changing parameter order or links.
 	 *
 	 * @property ParameterMoveSubject subject         The leaves or group being moved.
 	 * @property ParameterGroupId?    toParentGroupId The destination group, or null for the root level.
@@ -98,8 +87,7 @@ sealed interface ParameterChange : Change {
 	}
 
 	/**
-	 * Deletes a parameter group by unwrapping it - its child parameters splice into the parent in place,
-	 * so no parameter is lost.
+	 * Deletes a parameter group by splicing its children into its parent.
 	 *
 	 * @property ParameterGroupId id The dissolved group.
 	 */
@@ -152,8 +140,7 @@ sealed interface ParameterChange : Change {
 	}
 
 	/**
-	 * Deletes a parameter everywhere - the axis list, the panel tree, any link, the pose, and every
-	 * object's keyform grid (that axis collapses to the parameter's default slice).
+	 * Deletes a parameter from the model, panel tree, links, pose, and all keyform grids.
 	 *
 	 * @property ParameterId id The deleted parameter.
 	 */

@@ -13,9 +13,8 @@ import org.umamo.runtime.model.PuppetModel
  */
 
 /**
- * One moving mesh's share of a UV drive, taken on the UI thread: the frozen display coordinates and pivot
- * groups, and the proportional halo and moved set AS THEY WERE when the request was made (the UI thread
- * reassigns the capture's own on a radius or falloff change).
+ * One moving mesh's share of a UV drive, snapshotted on the UI thread with the proportional halo and moved
+ * set as they stood when the request was issued.
  *
  * @property DrawableId                      drawableId   The drawable.
  * @property FloatArray                      positions    The frozen display coordinates the operator transforms (never mutated).
@@ -79,9 +78,8 @@ fun uvDriveJobs(transform: ModalTransformCapture): List<UvDriveJob> =
 	}
 
 /**
- * The drive: each mesh's display coordinates through the operator, converted whole to stored coordinates
- * (the preview is transient and never committed, so the drift the commit avoids is invisible here), and
- * folded onto the request's model in one pass.
+ * Runs each mesh's display coordinates through the operator, converts whole arrays to stored coordinates
+ * for the transient preview, and folds them onto [request]'s base model.
  *
  * @param UvDriveRequest request The request.
  * @return UvDriveResult The result.

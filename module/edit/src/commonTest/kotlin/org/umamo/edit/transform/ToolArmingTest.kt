@@ -100,8 +100,7 @@ class ToolArmingTest {
 	fun editModeSeedAndOperatorGuards() {
 		val session = EditorSession(meshModel())
 
-		// No active drawable and nothing remembered: Edit auto-selects the topmost editable drawable (d)
-		// rather than opening an inert session, but the operator still no-ops with no elements selected.
+		// Edit mode auto-selects the topmost editable drawable, while operators still require selected elements.
 		session.setMode(EditorMode.Edit)
 		assertEquals(DrawableId("d"), session.meshSelection.value.activeDrawableId)
 		session.beginMeshOperator(MeshOperatorKind.Grab, "area-test")

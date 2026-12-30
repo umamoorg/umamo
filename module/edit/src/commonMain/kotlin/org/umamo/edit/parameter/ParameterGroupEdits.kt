@@ -8,16 +8,11 @@ import org.umamo.runtime.model.PuppetModel
 import org.umamo.runtime.model.materializedParameterTree
 
 /*
- * Parameter-group document edits: create an empty group, delete (unwrap) a group keeping its parameters,
- * and rename a group.  All operate on PuppetModel.parameterTree (layout) and never touch the flat
- * parameters list or the links; each undoes for free through EditorSession.mutate's whole-model snapshot.
- * Reuses collectParameterGroupIds from ParameterTreeEdits and the model's materializedParameterTree.
+ * Parameter-group edits on PuppetModel.parameterTree: create, delete (unwrap), and rename.
  */
 
 /**
- * A fresh CParameterGroup-style idstr ("ParamGroup", then "ParamGroup2", "ParamGroup3", ...) that
- * collides with no existing group id anywhere in the tree.  Deterministic from the model alone so the
- * same edit replays identically under undo / redo - no clock, no random.
+ * Returns a deterministic sequential group id ("ParamGroup", "ParamGroup2", ...) unused in the tree.
  *
  * // CMO3: CParameterGroupId.idstr - editor-minted sequential group identifiers.
  *

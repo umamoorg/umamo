@@ -8,8 +8,7 @@ import org.umamo.runtime.model.PartId
 /** Changes to an object's Parts-panel eye, for one object or for many at once. */
 sealed interface VisibilityChange : Change {
 	/**
-	 * Toggles a part's eye.  Cascades at render time (hiding a part hides its subtree), but the stored change
-	 * is just this one part's flag.
+	 * Toggles a part's visibility (cascades to its subtree at render time).
 	 *
 	 * @property PartId  id      The part whose visibility changed.
 	 * @property Boolean visible The new visibility.
@@ -31,7 +30,7 @@ sealed interface VisibilityChange : Change {
 	}
 
 	/**
-	 * Toggles a deformer's own eye, which hides its overlay and nothing nested in it.
+	 * Toggles a deformer's visibility (hides its overlay only).
 	 *
 	 * @property DeformerId id      The deformer whose visibility changed.
 	 * @property Boolean    visible The new visibility.

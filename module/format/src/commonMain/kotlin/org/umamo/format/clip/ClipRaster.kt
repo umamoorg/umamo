@@ -6,20 +6,16 @@ import org.umamo.format.binary.encodeUtf16Be
 import org.umamo.format.binary.inflateZlib
 
 /**
- * Decodes a CLIP layer's tiled raster into a cropped RGBA8888 buffer.
+ * Decodes a CLIP layer's 256x256 tiled raster from its CHNKExta chunk into a cropped RGBA8888 buffer.
  *
- * A layer's pixels live in an external CHNKExta chunk as a grid of 256x256 tiles.  Each tile is
- * `[4-byte little-endian length][zlib stream]`; the inflated tile is `256 * 256 * 5` bytes laid out
- * as a one-byte alpha plane followed by an interleaved BGRA color plane (the color plane's own
- * alpha slot is unused).  The tile grid (columns/rows and the padded image size) comes from the
- * Offscreen.Attribute index.  This object walks the block data, inflates each non-empty tile,
- * converts planes to straight-alpha RGBA, and assembles the tiles cropped to their bounding box.
+ * Each tile is `[u32 LE length][zlib stream]` holding an alpha plane followed by a color plane;
+ * grid dimensions come from Offscreen.Attribute.
  */
 internal object ClipRaster {
 	private const val TILE = 256
 	private const val TILE_PIXELS = TILE * TILE // 65536 - the 8-bit alpha-plane byte count.
 
-	// Every tile is an 8-bit/1-bit alpha plane FIRST, then a color plane.  The inflated byte count
+	// Every tile is an alpha plane first, then a color plane.  The inflated byte count identifies
 	// identifies the canvas color mode (all corpus samples have CanvasChannelBytes = 1 / 8-bit):
 	//   RGBA       alpha(8b) + BGRA(4x8b) = 5 * TILE_PIXELS   (ChannelOrder 33)
 	//   Greyscale  alpha(8b) + gray(8b)   = 2 * TILE_PIXELS   (ChannelOrder 17, ColorType 1)
@@ -73,13 +69,9 @@ internal object ClipRaster {
 	private const val EXTERNAL_HEADER_SIZE = 56 // CHNKExta payload header: u64 + 40-byte id + u64
 
 	/**
-	 * Decodes one layer's raster (optionally baking in its grayscale mask), or returns null when
-	 * there is no decodable content (no non-empty tiles, an unparseable Attribute, or an unexpected
-	 * pixel format) so the caller can fall back to a placeholder.
-	 *
-	 * The mask, when present, modulates alpha: `outputAlpha = colorAlpha * mask / 255`.  Mask tiles
-	 * align with color tiles by `(col, row)` - both offscreens are canvas-anchored identically - and a
-	 * color tile with no co-located mask tile takes the mask's InitColor, which reveals or hides it.
+	 * Decodes one layer's raster (optionally baking in its grayscale mask), or returns null if there
+	 * is no decodable content.  Mask tiles align with color tiles by `(col, row)`, falling back to the
+	 * mask's InitColor when absent.
 	 *
 	 * @param ByteArray fileBytes        The complete .clip file (chunks are read from it).
 	 * @param Int       colorChunkOffset Absolute file offset of the layer's color CHNKExta chunk.
@@ -370,11 +362,7 @@ internal object ClipRaster {
 	private class AttributeGrid(val columns: Int, val rows: Int)
 
 	/**
-	 * Parses the tile-grid dimensions out of Offscreen.Attribute.
-	 *
-	 * The Attribute is a serialized property block; the "Parameter" entry is followed by four
-	 * big-endian u32s: padded width, padded height, column count, row count.  Only the grid shape is
-	 * needed to place tiles by their block index.
+	 * Parses the tile-grid dimensions from Offscreen.Attribute's "Parameter" entry.
 	 *
 	 * @param ByteArray attribute The Offscreen.Attribute bytes.
 	 * @return AttributeGrid The columns/rows, or null if the "Parameter" entry was not found.
@@ -400,11 +388,7 @@ internal object ClipRaster {
 	}
 
 	/**
-	 * Reads the 0..255 value a mask tile with no stored data takes, from the mask's InitColor.
-	 *
-	 * A mask either starts revealed (InitColor enabled, all bits set) or hidden (disabled, zero), so
-	 * the tiles a mask never painted show or hide the layer accordingly.  A missing or truncated
-	 * InitColor reveals.
+	 * Reads the 0..255 fallback value for absent mask tiles from InitColor (defaults to reveal).
 	 *
 	 * @param ByteArray maskAttribute The mask Offscreen.Attribute bytes.
 	 * @return Int The mask value of an empty tile.

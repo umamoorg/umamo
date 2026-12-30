@@ -63,14 +63,9 @@ import org.umamo.runtime.model.findParameterGroup
 import org.umamo.runtime.model.partByDrawable
 
 /*
- * The structural half of the CMO3 export reconcile: set membership.  Creations synthesize an
- * IDENTITY SHELL only (fresh guid/id, the texture/extension chain a duplicate shares with its
- * source) and are appended to their source set; the caller then routes the new entity through the
- * ordinary Changed lowering with every field flagged, so field writes flow through the one tested
- * path rather than a parallel synthesis copy.  Deletions remove the source AND strip its guid from
- * every parts-panel child list (a removed guid the org rebuild would otherwise preserve as an
- * unknown entry); the dangling cross-references (masks, axes, glues) fall out of the model-driven
- * Changed diffs, and the shared pool is pruned once at the end.
+ * Structural half of the CMO3 export reconcile (set membership).  Creations append identity shells
+ * that the caller routes through the ordinary Changed lowering; deletions remove the source and
+ * strip its guid from every parts-panel child list.
  */
 internal class Cmo3StructureLowering(
 	context: Cmo3ExportContext,
@@ -299,10 +294,8 @@ internal class Cmo3StructureLowering(
 	}
 
 	/**
-	 * Synthesizes the identity shell for a session-created drawable (an Object-mode duplicate, or a
-	 * segment a skin is newly cut into): fresh guid/id and editable mesh, the texture binding SHARED
-	 * with its texture source (the atlas slot both render from; no new CAFF entry).  Geometry,
-	 * keyforms, and every flat field flow through the ordinary Changed lowering afterwards.
+	 * Synthesizes an identity shell for a created drawable, sharing its texture source's binding or
+	 * using [drawableBindings].  Geometry, keyforms, and fields follow through the Changed lowering.
 	 *
 	 * @param Drawable editedDrawable The created drawable.
 	 * @return Boolean True on success.
@@ -403,15 +396,12 @@ internal class Cmo3StructureLowering(
 	}
 
 	/**
-	 * Builds the per-drawable texture-input extension for a fresh-graph binding: both input kinds
-	 * (model image + atlas region), with the one the document's display mode samples made active,
-	 * mirroring the editor's packed drawables; or, for an unpacked binding, the model image alone,
-	 * active in either mode, as the editor writes a drawable it never packed.
+	 * Builds the per-drawable texture-input extension for a fresh-graph binding, activating the
+	 * input matching the document's display mode (or the sole model image for an unpacked binding).
 	 *
 	 * @param CArtMeshSource             owner       The drawable source under construction.
-	 * @param Cmo3DrawableTextureBinding binding     The drawable's texture web (page texture + patch, or an
-	 *   unpacked drawable's raster texture + model image).
-	 * @param String                     subjectName The drawable's display name, naming it in the display-mode notice.
+	 * @param Cmo3DrawableTextureBinding binding     The drawable's texture web.
+	 * @param String                     subjectName The drawable's display name for notices.
 	 * @return CTextureInputExtension The fresh extension.
 	 */
 	private fun freshTextureInputExtension(
@@ -434,10 +424,8 @@ internal class Cmo3StructureLowering(
 				}
 			}
 
-		// A layer-mode document whose created drawable has no model image keeps the atlas region active:
-		// it is the only input such a drawable has, and leaving the live pointer there is what keeps the
-		// file self-consistent.  The notice names the gap, matching what the document lowering reports
-		// for an EXISTING drawable in the same state - one reason, reported the same way from both paths.
+		// Keep the atlas region active when a layer-mode drawable has no model image, and emit the
+		// same notice used for existing drawables in that state.
 		if (edited.rendersFromSourceLayers && modelImage == null) {
 			notices.unsupported(ExportEntityCategory.Drawable, subjectName, ExportNoticeReason.NoTextureInputForDisplayMode)
 		}
@@ -464,10 +452,8 @@ internal class Cmo3StructureLowering(
 	}
 
 	/**
-	 * Synthesizes the identity shell for a created part: the super web plus a one-cell keyform grid
-	 * with a single CPartForm, so static draw-order/opacity/composite writes have a form to land in
-	 * (the field lowering only fills EXISTING part forms).  Panel placement flows from the parent's
-	 * CHILDREN rebuild.
+	 * Synthesizes an identity shell for a created part with a single default-cell CPartForm so
+	 * subsequent static field lowerings have a form to update.
 	 *
 	 * @param Part editedPart The created part.
 	 * @return Boolean True on success.

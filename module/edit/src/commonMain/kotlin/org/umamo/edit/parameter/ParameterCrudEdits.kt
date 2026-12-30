@@ -28,24 +28,19 @@ import org.umamo.runtime.model.materializedParameterTree
 import org.umamo.runtime.model.withDerivedRenderRoot
 
 /*
- * Parameter document edits: create a new axis, rename one (its display name), and delete one everywhere.
- * Create and rename mirror the group edits (ParameterGroupEdits.kt) - pure PuppetModel.withX plus thin
- * EditorSession wrappers through mutate.  Delete is the heavier one: besides the flat parameters list, the
- * panel tree, and any link, it must scrub the parameter out of every object's keyform grid, since each
- * grid axis references a parameter by id (KeyformAxis.parameterId).  Dropping an axis collapses that grid
- * one dimension, keeping the slice at the parameter's default value (the neutral pose) and discarding the
- * off-axis motion.  The live pose entry is dropped in the session wrapper (pose lives on EditorSession).
+ * Parameter CRUD edits: create, rename, and delete.  Delete also scrubs the parameter out of the
+ * panel tree, links, blend shapes, and every keyform grid (collapsing each axis to the parameter's
+ * default slice).
  */
 
 /**
- * A fresh CParameterSource-style idstr ([base], then [base] with 2, 3, ... appended: "Param", "Param2", "Param3")
- * that collides with no existing parameter id and with none in [claimed].  Deterministic from the model and that set
- * alone - no clock, no random - and an undo or a redo restores the id it minted rather than minting again.
+ * Returns a deterministic sequential parameter id ([base], [base]2, [base]3, ...) unused in this model
+ * and not in [claimed].
  *
  * // CMO3: CParameterSource id idstr - editor-minted sequential parameter identifiers.
  *
- * @param Set<ParameterId> claimed Ids no parameter holds now that are still spoken for, which the mint passes over.
- * @param String           base    The id the first parameter of its kind takes.
+ * @param Set<ParameterId> claimed Additional ids treated as already taken.
+ * @param String           base    The prefix for the minted id.
  * @return ParameterId A parameter id present neither in this model nor in [claimed].
  */
 fun PuppetModel.freshParameterId(claimed: Set<ParameterId> = emptySet(), base: String = "Param"): ParameterId {
@@ -65,11 +60,8 @@ fun PuppetModel.freshParameterId(claimed: Set<ParameterId> = emptySet(), base: S
 }
 
 /**
- * A copy of this model with a new animatable parameter [newId] named [name] of [kind] appended to the axis
- * list, running from -[reach] to [reach] with default 0.  Its leaf is prepended at the root top of the panel tree,
- * so it lands on-screen for the immediate inline rename, or appended at the root's end when [atEnd], where a
- * parameter made for something else in the model goes.  The default -1..1 range is a neutral starting point that
- * renders as a slider.  Refuses (returns this same instance) a colliding id.
+ * Returns a copy of this model with parameter [newId] added over `-[reach]..[reach]` (default 0), or
+ * this instance if [newId] already exists.
  *
  * @param ParameterId   newId The minted id of the new parameter.
  * @param String        name  The initial display name.
@@ -168,12 +160,7 @@ private fun SkinBinding.withOffsetAxisCollapsed(id: ParameterId, keepValue: Floa
 }
 
 /**
- * What deleting a parameter produces: the model without it ([withParameterDeleted]), and the owners whose look
- * at the default pose the delete moved - a grid or track keyed on it with its default on none of its keys (the
- * collapse keeps the nearest key's slice rather than the look at the default), a sole-axis track or deformer
- * grid whose kept key has no cell (the static, or no grid at all, takes over from the nothing a missing cell
- * evaluated to), or a blend shape the scrub cannot keep exact ([blendBindingScrubOf]).  Everything else a
- * delete does leaves the rest pose as it was.
+ * Returns the result of deleting parameter [id] along with the owners whose default-pose look changes.
  *
  * @property PuppetModel model             The model with the parameter removed.
  * @property List        restChangedOwners The owners whose rest pose changes, in model order: drawables,
@@ -182,9 +169,7 @@ private fun SkinBinding.withOffsetAxisCollapsed(id: ParameterId, keepValue: Floa
 class ParameterDeletion(val model: PuppetModel, val restChangedOwners: List<KeyformOwner>)
 
 /**
- * The delete of parameter [id] with the owners it moves, decided in the one walk that collapses them: each
- * grid, track, and binding answers the rest-pose question as it is scrubbed, rather than the whole model being
- * walked a second time to ask it.
+ * Deletes parameter [id] and reports every owner whose rest pose changed in a single model walk.
  *
  * @param ParameterId id The parameter to delete.
  * @return ParameterDeletion? The deletion, or null when the model has no such parameter.
@@ -197,9 +182,7 @@ fun PuppetModel.parameterDeletionOf(id: ParameterId): ParameterDeletion? {
 	val deformerMoves = BooleanArray(deformers.size)
 	val partMoves = BooleanArray(parts.size)
 	val glueMoves = BooleanArray(glues.size)
-	// Every keyed half of a drawable keys on parameters: the geometry grid, every channel track, and each
-	// offset grid of its skin.  A sparse geometry or offset grid losing its absent kept cell moves nothing: zero
-	// deltas and no grid both draw the base mesh, or rest the members where their influence holds them.
+	// A missing kept cell in a sparse geometry or offset grid moves nothing because both empty and zero-delta draw at rest.
 	val newDrawables =
 		drawables.mapIndexed { drawableIndex, drawable ->
 			val skin = drawable.skin
@@ -225,9 +208,7 @@ fun PuppetModel.parameterDeletionOf(id: ParameterId): ParameterDeletion? {
 				)
 			}
 		}
-	// Both halves of a deformer key on parameters: the geometry grid and every channel track.  A deformer's
-	// shape lives only in its cells, so a sparse grid losing its absent kept cell leaves it no grid where the
-	// evaluator had read a zero form.
+	// A deformer's shape lives only in its cells, so dropping a sole-axis grid with no kept cell changes rest.
 	val newDeformers =
 		deformers.mapIndexed { deformerIndex, deformer ->
 			val scrubbed = deformer.channelGrids.withAxisCollapsedLifting(id, keepValue)
@@ -470,14 +451,11 @@ fun EditorSession.renameParameter(id: ParameterId, newName: String) {
  */
 fun EditorSession.deleteParameter(id: ParameterId) {
 	val before = model.value
-	// One walk gives both the model and the owners it moved; asking the question of the model again
-	// would walk every grid and binding a second time.
+	// One walk produces both the updated model and the owners whose rest pose changed.
 	val deletion = before.parameterDeletionOf(id) ?: return
 	val newModel = deletion.model
 	val restChanged = deletion.restChangedOwners
-	// The target must never dangle on a parameter the model no longer has - pruned in the SAME step, so
-	// the pushed snapshot holds the pruned selection and a later redo (or a History jump to this entry)
-	// cannot restore the dangling id.
+	// Prune parameterSelection in the same snapshot so redo cannot restore a dangling id.
 	val prunedTarget = parameterSelection.value.prunedTo(newModel.parameters.mapTo(HashSet()) { parameter -> parameter.id })
 	commitStep(ParameterChange.Delete(id), model = newModel, pose = pose.value - id, parameterSelection = prunedTarget)
 

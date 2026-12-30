@@ -110,9 +110,7 @@ class PartCompositeEvalTest {
 	}
 
 	/**
-	 * Out of range a channel falls back to its owner's static value and NEVER hides.  Hiding is the
-	 * geometry grid's decision alone - a part has no geometry, and making a keyed opacity able to hide art
-	 * would turn keying opacity on a narrow parameter into a disappearing act at the slider's ends.
+	 * Out of range, a channel falls back to its owner's static value without hiding the owner.
 	 */
 	@Test
 	fun outOfRangeChannelsFallBackToTheirStatics() {

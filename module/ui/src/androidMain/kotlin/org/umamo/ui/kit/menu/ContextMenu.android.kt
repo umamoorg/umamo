@@ -19,12 +19,8 @@ internal actual fun Modifier.contextMenuGesture(onContextMenu: (IntOffset) -> Un
 	}
 
 /**
- * Touch text-field context-menu trigger: the same long press, with no attempt to outrank the platform.
- *
- * The desktop actual has to beat the text field's built-in secondary-click menu; here the corresponding
- * gesture is a long press, and on a touch screen long-pressing text means SELECT A WORD, which is correct
- * platform behavior and not ours to take away.  So this loses to the platform where the two collide, and a
- * field inside a context-menu area does not offer that area's items on Android.
+ * Touch text-field context-menu trigger: delegates to [contextMenuGesture] so platform word
+ * selection on long press keeps priority on Android.
  *
  * @param Function onContextMenu Called with the press point in local coordinates.
  * @return Modifier The modifier with the detector attached.

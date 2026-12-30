@@ -9,13 +9,9 @@ import kotlin.test.assertFailsWith
 import kotlin.test.assertTrue
 
 /**
- * Exercises [PngCodec] with hand-built PNGs (via the codec's own chunk writer), pinning every color
- * type, bit depth, tRNS transparency, and sub-byte packing to a known-exact expected RGBA.
- *
- * Lives in commonTest so it runs on every target: the codec is pure Kotlin apart from the zlib bridge,
- * and these cases are what prove a new platform decodes identically.  The complementary strategy —
- * decoding PNGs written by javax.imageio, an independent reference encoder — necessarily needs the
- * JVM, and lives in PngImageIoParityTest.
+ * Exercises [PngCodec] with hand-built PNGs covering every color type, bit depth, tRNS
+ * transparency, and sub-byte packing.  Lives in commonTest to cover every target; JVM parity
+ * against javax.imageio lives in PngImageIoParityTest.
  */
 class PngCodecTest {
 	/** Builds a ByteArray from int literals (so values > 127 read cleanly). */

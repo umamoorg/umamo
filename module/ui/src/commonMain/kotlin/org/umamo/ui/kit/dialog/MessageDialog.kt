@@ -29,10 +29,8 @@ import org.umamo.ui.theme.LocalUmamoShapes
 import org.umamo.ui.theme.LocalUmamoTypography
 
 /**
- * A minimal modal message dialog: a scrim over the whole shell with a small centered card carrying the
- * [message] and an OK button - [ConfirmDialog]'s sibling for alerts that only inform.  Presentation-only
- * and shell-agnostic: the caller owns the visible state and supplies [onDismiss].  The message is
- * [SelectableText], so a command or an error in it can be copied out.
+ * A modal message dialog with a scrim, centered card of [SelectableText], an OK button, and an optional
+ * [alternative] button on the left.  The caller owns the visible state and supplies [onDismiss].
  *
  * @param String        message     The already-localized message shown in the card.
  * @param Function      onDismiss   Called when the user dismisses (OK button or scrim click).
@@ -48,8 +46,7 @@ fun MessageDialog(
 ) {
 	val colors = LocalUmamoColors.current
 	Box(
-		// indication = null (the kit convention): a bare clickable renders the default hover/press
-		// indication across the whole scrim, a stray dimming layer that toggles on pointer enter/leave.
+		// Suppress default hover/press indication across the scrim.
 		modifier =
 			modifier
 				.fillMaxSize()

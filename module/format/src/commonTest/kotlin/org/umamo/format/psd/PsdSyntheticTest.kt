@@ -7,14 +7,8 @@ import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
 
 /**
- * Round-trips synthetic, hand-built PSD files through [PsdReader] to verify the channel decoder
- * exactly, without needing a committed corpus or a reference reader for comparison.
- *
- * Each test constructs a single-layer RGBA PSD with known per-channel planes, encodes the channels
- * with one of the three compressions a real `.psd` uses (raw, PackBits RLE, ZIP), and asserts the
- * decoded RGBA is bit-exact and the geometry is correct.  Together they cover the riskiest parts of
- * the port: the channel-data offset math, every decompressor, the RGB+alpha assembly, and the
- * lyid-or-name+order stable identity.
+ * Round-trips hand-built PSD files through [PsdReader] to verify raw, PackBits RLE, and ZIP channel
+ * decompression, RGBA assembly, and `lyid`-or-`name+order` identity without an external corpus.
  */
 class PsdSyntheticTest {
 	private val compressionRaw = 0
@@ -296,10 +290,9 @@ class PsdSyntheticTest {
 	}
 
 	/**
-	 * A raster layer mask bakes into the alpha: inside its rectangle the stored value scales the
-	 * alpha, outside it the default color does - so a black default hides everything beyond the
-	 * rectangle, exactly as the artist sees the layer.  The mask rectangle is the right column only,
-	 * with one full and one half value, so both the placement and the multiply are pinned.
+	 * A raster layer mask multiplies into alpha inside its rectangle and applies the default color
+	 * outside it.  Here the mask covers only the right column with one full and one half value,
+	 * pinning both placement and multiplication.
 	 */
 	@Test
 	fun aLayerMaskBakesIntoTheAlpha() {
@@ -312,7 +305,7 @@ class PsdSyntheticTest {
 		assertEquals(listOf(10, 50, 90, 120), (0 until 4).map { pixelIndex -> layer.raster.rgba[pixelIndex * 4].toInt() and 0xFF }, "color channels are untouched")
 	}
 
-	/** A disabled mask is stored but does not apply; a white default leaves the outside alone. */
+	/** A disabled mask is stored but not applied. */
 	@Test
 	fun aDisabledMaskLeavesTheAlphaAlone() {
 		val mask = SyntheticMask(plane = byteArrayOf(0, 0), left = 1, top = 0, width = 1, height = 2, defaultColor = 0, disabled = true)
@@ -323,12 +316,8 @@ class PsdSyntheticTest {
 	}
 
 	/**
-	 * A non-ASCII layer name survives the round trip.
-	 *
-	 * The audience is heavily Japanese, so this is the common case, not an exotic one.  It is a
-	 * regression test: the name was briefly decoded byte-per-character (Latin-1), which turned 顔
-	 * into three mojibake characters — and because a PSD without a lyid falls back to name+order for
-	 * its stable id, that corruption reached the re-import join key too, not just the label.
+	 * Regression test: non-ASCII layer names must decode as UTF-8.  Byte-per-character (Latin-1)
+	 * decoding corrupted multi-byte names and the `name+order` fallback id used by re-import.
 	 */
 	@Test
 	fun decodesNonAsciiLayerName() {

@@ -22,7 +22,7 @@ import kotlin.test.assertSame
  * What a move or a drag does to the keyform sheet's key selection.
  *
  * A move or drag that crosses a neighbour re-sorts the axis, so the selection has to follow the keys to the
- * ordinals they land on, and it has to ride the edit's own undo step: one undo puts back the keys AND the
+ * ordinals they land on, and it has to ride the edit's own undo step: one undo puts back the keys and the
  * selection, and a redo re-points it again.  A gesture that ends where it began records the selection
  * change on its own, or it would never reach history at all.  A key dragged while unselected is selected in
  * place of the selection, the way a click on it would select it.

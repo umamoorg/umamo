@@ -21,10 +21,7 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 /**
- * Pins the transform gestures' rows on the operation settings strip: they carry the gesture's numbers
- * in each space's convention (world Z up, page y down with the angle's sense flipped), read back
- * to the same parameters, the proportional rows appear only when the gesture could take weights and
- * read back as a state, and the slide's one row carries its factor.
+ * Verifies transform parameter rows (axis conventions, round-tripping, proportional rows, and slide factor).
  */
 class TransformAdjustTest {
 	private fun parameters(deltaX: Float = 0f, deltaY: Float = 0f, factorX: Float = 1f, factorY: Float = 1f, rotation: Float = 0f): TransformGestureParameters =

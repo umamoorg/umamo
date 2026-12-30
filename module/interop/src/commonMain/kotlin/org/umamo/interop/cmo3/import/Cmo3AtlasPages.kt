@@ -13,20 +13,10 @@ import org.umamo.interop.cmo3.elementsOf
 import org.umamo.interop.cmo3.idStrOf
 
 /**
- * Extracts the image(s) a CMO3 model's art meshes are shown from, the images their imported coordinates
- * address: a drawable over a placed tile is shown from that tile's atlas page (`CTextureAtlas.cachedAtlasImage`)
- * whatever its texture names - a model saved in source-layer display still carries the page - and any other
- * drawable from the image its texture names, its model image's raster standing in for a reduced cache copy
- * ([Cmo3TextureFrames.renderedImageOf]).  Each distinct image's embedded PNG is collected once and keyed by
- * the drawable id (matching `DrawableId` from [Cmo3Import]).
- *
- * The pixel lookup is injected rather than taken from a `Cmo3Model`, which is what keeps this in
- * commonMain: the CMO3 graph node types are all commonMain, and only the JDOM-built container wrapper
- * that owns the CAFF archive is JVM-bound.  The caller passes `Cmo3Model::extractLayerPng` (see the
- * document loader); a test passes a map lookup.
- *
- * A resource carrying no bytes at all is dropped here, leaving its drawables unmapped; one carrying
- * bytes that will not decode is left to the decoder's page policy.
+ * Collects the encoded image pages referenced by a CMO3 model's art meshes, keyed by drawable id.
+ * Drawables over placed tiles sample that tile's atlas page (`CTextureAtlas.cachedAtlasImage`);
+ * others sample their texture's image (via [Cmo3TextureFrames.renderedImageOf]).  The PNG lookup
+ * is injected so this stays in commonMain.  Resources with no bytes are skipped.
  *
  * @param CModelSource modelSource The CMO3's root model source.
  * @param Function     readPng     Yields an image resource's embedded PNG bytes, or null when it has none.
@@ -58,10 +48,8 @@ public fun cmo3AtlasPages(
 			.filterIsInstance<CTextureAtlas>()
 			.map { atlas -> atlas.cachedAtlasImage as? CImageResource }
 
-	// Resolved once per DISTINCT resource, not per drawable: art meshes overwhelmingly share one atlas
-	// page, so a per-drawable lookup would repeat the archive fetch hundreds of times on a real model.
-	// A null value is a remembered failure (no bytes), which is why this is not a getOrPut - getOrPut
-	// treats a stored null as absent and would recompute it every time.
+	// Resolve once per distinct resource so shared atlas pages are fetched only once.  Null values
+	// cache missing bytes, so use containsKey instead of getOrPut.
 	val resolvedPageIndexByResource = HashMap<CImageResource, Int?>()
 	val pageBytes = ArrayList<ByteArray>()
 	val atlasIndexByDrawableId = HashMap<String, Int>()
@@ -70,12 +58,9 @@ public fun cmo3AtlasPages(
 	for (mesh in artMeshes) {
 		val drawableId = idStrOf(mesh.id) ?: continue
 		val texture = mesh.texture as? GTexture2D ?: continue
-		// CMO3: GTexture2D.isPremultiplied is an editor texture-upload-convention flag (serialized true on
-		// nearly every model), NOT a claim the embedded PNG is premultiplied - PngCodec decodes straight
-		// alpha and the shader premultiplies.  Aggregated here but deliberately unconsumed downstream; do
-		// not drive rendering off it (that would over-darken the corpus).  The version-dependent
-		// premultiplied-vs-straight COMPOSITING axis rides BlendMode.isLegacy, not this flag.  See
-		// PuppetTextures.premultipliedAlpha and docs/format/CMO3.md, "Premultiplied vs straight alpha".
+		// CMO3: GTexture2D.isPremultiplied is an editor upload flag (almost always true), not whether the
+		// embedded PNG is premultiplied.  PngCodec decodes straight alpha and BlendMode.isLegacy controls
+		// compositing; see PuppetTextures.premultipliedAlpha and docs/format/CMO3.md.
 		premultiplied = premultiplied || texture.isPremultiplied
 		val placement = atlasIngest.tileIdByDrawableId[drawableId]?.let { tileId -> atlasIngest.atlas.tileById[tileId]?.placement }
 		val resource =

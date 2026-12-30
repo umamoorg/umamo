@@ -15,7 +15,7 @@ import kotlin.test.assertTrue
 
 /**
  * Pins the placement gizmo's algebra: composing a gesture affine onto a placement yields a placement
- * whose forward transform IS the product (so the preview and the commit agree to float precision),
+ * whose forward transform is the product (so the preview and the commit agree to float precision),
  * each operator's page-space affine lands on the TRS component it means to, a mirrored placement keeps
  * its mirror, and the two products no placement can express - a page-axis non-uniform scale on a
  * rotated tile, and a collapsed axis - are refused rather than approximated.

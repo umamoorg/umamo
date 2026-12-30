@@ -3,10 +3,8 @@ package org.umamo.interop.cmo3.export
 import org.umamo.format.cmo3.model.type.CAffine
 
 /*
- * The CMO3 2x3 affine as the runtime's six-float array (m00, m01, m02, m10, m11, m12), in both
- * directions.  Every atlas lowering reads and writes a CAffine through these, so a transposed index
- * cannot be written in one site and not another - a wrong transform in the file is exactly the
- * corruption the reconcile exists to prevent.
+ * Conversions between the CMO3 2x3 CAffine and the runtime six-float array
+ * (m00, m01, m02, m10, m11, m12).  Centralized so all atlas lowerings share the same index order.
  */
 
 /**

@@ -112,8 +112,7 @@ class ProportionalEditingTest {
 
 	@Test
 	fun influencesCarryTheOwningGroupsPivot() {
-		// Two single-vertex groups at the strip's ends: vertex 1 belongs with end 0, vertex 3 with end 4 (each
-		// measured to its NEARER end), and vertex 2, as far from both, with the group listed first.
+		// Vertex 1 measures to 0, vertex 3 to 4 (each nearer end), and vertex 2 ties to the first group.
 		val groups =
 			listOf(
 				TransformPivotGroup(setOf(0), pivotX = 0f, pivotY = 0f),
@@ -164,7 +163,7 @@ class ProportionalEditingTest {
 		assertEquals(1f - 4f / 6f, connected.getValue(1).weight, 1e-6f, "a direct edge matches the straight-line distance")
 		assertEquals(9f to 8f, connected.getValue(1).pivotX to connected.getValue(1).pivotY, "the source group's pivot rides along")
 
-		// A nearby-but-unconnected island takes no weight at ANY radius (the feature's point).
+		// A nearby-but-unconnected island takes no weight at any radius.
 		val twoIslands = floatArrayOf(0f, 0f, 2f, 0f, 0f, 2f, 5f, 0f, 7f, 0f, 5f, 2f)
 		val islandIndices = intArrayOf(0, 1, 2, 3, 4, 5)
 		val islandTopology = ElementTopology.ofTriangles(6, islandIndices)

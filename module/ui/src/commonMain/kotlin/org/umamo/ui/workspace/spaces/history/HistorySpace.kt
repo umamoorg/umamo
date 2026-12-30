@@ -46,10 +46,7 @@ private val SAVED_DOT = 6.dp
 private val SAVED_DOT_SLOT = 14.dp
 
 /**
- * The history space: the session's undo stack as a clickable list, oldest at the top and the live step
- * highlighted (Blender's Undo History).  Clicking a row jumps the session straight to that step, undoing or
- * redoing several levels at once.  The list is a projection the session republishes
- * ([org.umamo.edit.EditorSession.historyView]), so it tracks edits made anywhere.
+ * Displays the session's undo stack as a clickable list, oldest first, jumping to any clicked step.
  *
  * @param Modifier modifier The layout modifier.
  */
@@ -65,8 +62,7 @@ fun HistorySpace(modifier: Modifier = Modifier) {
 
 	val view by session.historyView.collectAsState()
 	val listState = rememberLazyListState()
-	// Keep the live step on screen as the cursor moves (a row click, an undo / redo from the keyboard),
-	// but only scroll when it has actually left the viewport so manual scrolling is never fought.
+	// Scroll only when the live step moves out of view so manual scrolling is preserved.
 	LaunchedEffect(view.cursor, view.steps.size) {
 		val visible = listState.layoutInfo.visibleItemsInfo
 		val firstVisible = visible.firstOrNull()?.index ?: 0
@@ -94,14 +90,12 @@ fun HistorySpace(modifier: Modifier = Modifier) {
 }
 
 /**
- * One step row: its [label], styled by where it sits relative to the cursor (current is the accent band,
- * a step ahead of the cursor is dimmed as a pending redo), with a hover highlight and an optional saved
- * dot.  Clicking jumps the session to this step.
+ * Renders one history step row, styled as current, past, or future redo, with an optional saved dot.
  *
  * @param String   label     The localized step label.
- * @param Boolean  isCurrent Whether this is the live step (the highlighted row).
- * @param Boolean  isFuture  Whether this step is ahead of the cursor (a dimmed redo step).
- * @param Boolean  saved     Whether this is the last-saved step (draws the trailing dot).
+ * @param Boolean  isCurrent Whether this is the live step.
+ * @param Boolean  isFuture  Whether this step is ahead of the cursor (pending redo).
+ * @param Boolean  saved     Whether this is the last-saved step.
  * @param Function onClick   Jumps the session to this step.
  */
 @Composable
@@ -134,9 +128,7 @@ private fun HistoryStepRow(
 			Modifier.fillMaxWidth()
 				.height(ROW_HEIGHT)
 				.background(background, shape = shapes.medium)
-				// NOT focusable: jumping to an entry can truncate the stack, disposing the very row that
-				// holds focus, and Compose leaves focus null when that happens - every keyboard shortcut
-				// then dies until something focusable is clicked again.
+				// Non-focusable because jumping can truncate and dispose the clicked row, leaving focus null and disabling shortcuts.
 				.focusProperties { canFocus = false }
 				.clickable(interactionSource = interaction, indication = null, onClick = onClick)
 				.padding(horizontal = 8.dp),

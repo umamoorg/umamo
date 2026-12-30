@@ -82,19 +82,15 @@ private const val NUMBER_FIELD_FILL_ALPHA = 0.30f
 internal val NUMBER_FIELD_SCRUB_NOTCH: Dp = 6.dp
 
 /**
- * The field's fixed height, shared with the other inline form controls via [FIELD_CONTROL_HEIGHT] so a
- * NumberField and a SelectField line up.  Pinned (rather than content-driven) so the display and type-in
- * faces do not jump when swapping, and so the edge chevrons' fillMaxHeight has a bounded constraint to fill
- * - a scroll container hands children an unbounded max height, under which fillMaxHeight collapses to the
- * glyph.
+ * Fixed height shared with other inline controls via [FIELD_CONTROL_HEIGHT].  Pinned so the display and
+ * entry faces do not jump and edge chevrons can fill a bounded height inside scroll containers.
  */
 private val NUMBER_FIELD_HEIGHT = FIELD_CONTROL_HEIGHT
 
 /**
- * A compact numeric field for a scalar [value], clamped to [range], in Blender's style: click to type, drag
- * to scrub, hover for step chevrons, and a magnitude fill over a finite range.  Each commit fires
- * [onValueChange] once, and a whole scrub is one commit, so a caller can treat it as one undo step.  Text left as it
- * was, and a scrub let go on the number it began at, commit nothing.
+ * A compact numeric field for a scalar [value] clamped to [range]: click to type, drag to scrub, hover
+ * for step chevrons, and a magnitude fill over finite ranges.  Each edit or scrub fires [onValueChange]
+ * once; unchanged text and zero-delta scrubs commit nothing.
  *
  * @param Float                    value          The current value, shown when not being edited.
  * @param Function                 onValueChange  Called with the committed value (rounded to [decimals] and clamped to [range]).
@@ -308,15 +304,9 @@ private fun NumberFieldCore(
 	var editing by remember { mutableStateOf(false) }
 	// The live scrub value while a drag is in flight (null when idle); previews without committing per frame.
 	var dragValue by remember { mutableStateOf<Float?>(null) }
-	// The value the drag STARTED from.  scrubValue maps a TOTAL pointer delta onto a fixed base, so the base
-	// has to stay fixed: reading the live `value` instead would compound the movement, because onPreview feeds
-	// each frame's value straight back in through the pending buffer, accelerating the scrub and forcing a
-	// reversed drag to spend its first stretch merely unwinding the drift.
+	// Anchor the drag to its starting value so onPreview feedback cannot compound total deltas.
 	var scrubStartValue by remember { mutableStateOf(0f) }
-	// The scrub's cancel, parked on the shell's seam for the length of the drag so Escape reaches it - the
-	// field never takes focus, so nothing else would.  ONE instance per field: the core recomposes every drag
-	// frame, and the seam releases by identity, so a per-frame lambda would never match its own parking.  Its
-	// collaborators are read through state so the instance built on the first frame drives the current field.
+	// Single cancel instance per field: the seam releases by identity, so a per-frame lambda would not match.
 	val currentOnScrubCancel by rememberUpdatedState(onScrubCancel)
 	val currentSeam by rememberUpdatedState(LocalScrubCancel.current)
 	val scrubGesture =
@@ -335,8 +325,7 @@ private fun NumberFieldCore(
 				}
 			}
 		}
-	// The backstop for a field disposed with its cancel still parked and no gesture event delivered (a
-	// density flip delivers none): the seam must never hold a cancel for a field that no longer exists.
+	// Clear the parked cancel hook if disposed mid-drag without a gesture cancel event.
 	DisposableEffect(scrubGesture) {
 		onDispose {
 			currentSeam.release(scrubGesture.cancel)
@@ -344,13 +333,10 @@ private fun NumberFieldCore(
 	}
 
 	if (!enabled) {
-		// Being disabled ENDS an in-flight edit rather than parking it: leaving `editing` set would re-open the
-		// type-in box - autoFocus and all - the moment the field became editable again, stealing focus for an
-		// edit the user abandoned long ago.
+		// End editing so re-enabling later does not reopen the entry box and steal focus.
 		editing = false
 
-		// A scrub ends as a cancel, which is what releases the seam and has the owner put its preview back.  It writes to
-		// the shell's state and calls the owner, so it waits for the composition to apply.
+		// Cancel any active scrub in SideEffect because it updates shell state and invokes the owner.
 		SideEffect {
 			scrubGesture.cancel()
 		}
@@ -395,9 +381,7 @@ private fun NumberFieldCore(
 						}
 					val scrubbed = scrubValue(scrubStartValue, totalDeltaPx, valuePerPixel, range, bringIntoRange)
 					dragValue = scrubbed
-					// Reported live so the caller can drive whatever the value affects while the drag is still
-					// happening.  Without it a scrub moves the number and nothing else until release, which
-					// reads as the edit not working - the field is the only thing that responds.
+					// Drive live previews during the drag instead of waiting for release.
 					onPreview?.invoke(scrubbed)
 				}
 			},
@@ -418,18 +402,15 @@ private fun NumberFieldCore(
 			},
 			onScrubCancel = scrubGesture.cancel,
 			onStep = { direction -> onCommit(bringIntoRange(value + direction * step)) },
-			// Forwarded on the RESTING face, the one every real field shows: this is the background tint that
-			// warns a typed value is unkeyed and dies on the next scrub, so every enabled field must carry it,
-			// not only the disabled-plain display path.
+			// Apply keyed-state tint on the resting display face as well.
 			keyState = keyState,
 		)
 	}
 }
 
 /**
- * One field's scrub bookkeeping that must keep its identity across the recomposition every drag frame
- * causes: [cancel] is what the field parks on the shell's seam, released by reference.  Neither field is
- * snapshot state - both are read only from pointer and key callbacks, never during composition.
+ * Scrub state kept by identity across per-frame recompositions during a drag.  Both fields are read only
+ * from pointer and key callbacks, so neither is snapshot state.
  *
  * @property Boolean  cancelled Whether the drag in flight was cancelled, so its remaining moves are ignored.
  * @property Function cancel    Drops the field's draft and reports the cancel; built once by the core.
@@ -449,8 +430,7 @@ private class ScrubGesture {
  * @param Float?          fillFraction  The magnitude fill in 0..1, or null for no fill.
  * @param Shape           shape         The field's (stack-aware) corner shape.
  * @param Modifier        modifier      Layout modifier (the width).
- * @param Boolean         enabled       When false the text dims and NO edit affordance is attached - no scrub cursor, no
- *   pointer handlers, no hover chevrons - so a disabled field cannot be interacted with by any route.
+ * @param Boolean         enabled       When false, dims the text and omits all edit affordances and pointer handlers.
  * @param Function        onTapToEdit   Enters type-in mode (a click that did not become a drag).
  * @param Function        onScrubStart  Begins a scrub gesture.
  * @param Function        onScrub       Reports the total horizontal drag delta from the gesture start, in pixels.
@@ -492,9 +472,7 @@ private fun NumberFieldDisplay(
 				.height(NUMBER_FIELD_HEIGHT)
 				.clip(shape)
 				.background(if (hovered && enabled) colors.controlBackgroundHover else colors.controlBackground)
-				// The keyed tint layers OVER the fill rather than replacing it, which is what keeps hover
-				// working on a keyed field: the base below changes, the translucent tint above does not.  An
-				// unkeyed field paints nothing extra.
+				// Layer keyed tint over the background fill so hover color changes remain visible underneath.
 				.background(keyState.backgroundTint(colors) ?: Color.Transparent, shape)
 				.then(
 					if (!enabled) {
@@ -504,9 +482,7 @@ private fun NumberFieldDisplay(
 					} else {
 						Modifier
 							.hoverable(interaction)
-							// The east-west arrows advertise the scrub before the user tries it - the drag is
-							// otherwise invisible.  Not overrideDescendants: the chevrons take back the default
-							// pointer so they still read as buttons.
+							// Advertise scrubbing with an east-west cursor; chevrons override with the default pointer.
 							.pointerHoverIcon(umamoPointerIcon(LocalUmamoCursors.ewScroll))
 							.pointerInput(Unit) {
 								detectTapGestures { currentTap() }
@@ -600,11 +576,9 @@ private fun StepChevron(icon: UmamoIcon, onClick: () -> Unit, modifier: Modifier
 				// not a drag zone, and the innermost hover icon wins.
 				.pointerHoverIcon(LocalRestingPointerIcon.current)
 				.background(if (hovered) colors.buttonHover else colors.controlBackground)
-				// Opaque fills over the field's own, and the chevrons show exactly WHEN the field is hovered -
-				// so without the tint here a keyed field loses 32dp of its signal at both ends on hover.
+				// Preserve the keyed tint over the opaque chevron background shown on hover.
 				.background(keyState.backgroundTint(colors) ?: Color.Transparent)
-				// Never focusable: the chevrons exist only while the field is hovered, and a clickable takes
-				// focus on press, so a focused chevron leaving with the hover would strand the keyboard.
+				// Keep transient hover chevrons unfocusable so hiding them cannot strand the keyboard.
 				.focusProperties { canFocus = false }
 				.clickable(interactionSource = interaction, indication = null, onClick = onClick),
 		contentAlignment = Alignment.Center,
@@ -670,10 +644,7 @@ private fun NumberEntryField(
 		}
 	}
 
-	// A field disposed while it holds focus (its host left the composition - the operation settings strip
-	// on the next edit) gets no focus-loss callback, so the cancel hook it parked would keep the shell
-	// yielding the keyboard to a field that no longer exists.  Release it here; the host's reclaim effect
-	// then takes the keyboard back.
+	// Clear the parked cancel hook if disposed while focused so the shell stops yielding keys.
 	DisposableEffect(Unit) {
 		onDispose {
 			if (focused) {
@@ -688,11 +659,7 @@ private fun NumberEntryField(
 		}
 	}
 
-	// The visual box carries the fixed height, fill, and border so it matches the display face exactly (no
-	// jump on click); the inner text field wraps its own line height and the box centers it, with horizontal
-	// padding only - the same "let the fixed box own the height" approach the display face uses.  That
-	// promise includes the KEYED tint: without it, clicking a keyed field to type would flash the whole box
-	// back to the plain fill for the length of the edit.
+	// Match the display face's fixed height, fill, border, and keyed tint so click-to-type never jumps or flashes.
 	TextEditContextMenuArea(value = text, onValueChange = ::takeInput) { gesture ->
 		Box(
 			modifier =
@@ -753,11 +720,7 @@ private fun NumberEntryField(
 								}
 
 								event.type == KeyEventType.KeyDown && event.key == Key.Escape -> {
-									// In the main window the shell's key ladder previews Escape and routes it to the cancel
-									// hook parked above, so this never runs there.  A field inside a popup is on the popup's
-									// own key path, where nothing previews it: without this the popup's dismiss would take
-									// the key, and the focus loss of the closing popup would COMMIT the typed text.  Discard
-									// here and consume, so the popup stays open; a second Escape closes it.
+									// Popups bypass the shell's Escape preview, so handle Escape here to discard without closing the popup.
 									discarding = true
 									focusManager.clearFocus()
 									true

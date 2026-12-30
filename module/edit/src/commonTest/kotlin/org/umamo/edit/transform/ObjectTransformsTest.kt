@@ -21,11 +21,7 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 /**
- * Verifies [eligibleTransformDrawables] - the gate that decides what an Object-mode G / S / R may run
- * over: the mesh-carrying drawables of the selection, with parts, deformers, and mesh-less drawables
- * silently skipped; null only when the selection holds nothing transformable at all (so the caller
- * blocks the gesture with a note).  Also verifies [isPoseNeutral], the guard that refuses an
- * Object-mode transform while any parameter is scrubbed away from its default.
+ * Verifies [eligibleTransformDrawables] and [isPoseNeutral] for Object-mode transforms.
  */
 class ObjectTransformsTest {
 	private fun mesh(): DrawableMesh = DrawableMesh.withLocalEqualToCanvas(floatArrayOf(0f, 0f, 1f, 0f, 0f, 1f), floatArrayOf(0f, 0f, 1f, 0f, 0f, 1f), intArrayOf(0, 1, 2))

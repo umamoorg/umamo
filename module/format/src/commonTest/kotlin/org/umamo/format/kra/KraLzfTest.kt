@@ -5,10 +5,7 @@ import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
 
 /**
- * Unit tests for the pure KRA tile primitives - LZF decode and color delinearisation - using
- * hand-built byte vectors, so they run with no external corpus.  These verify the trickiest,
- * citation-bound logic in isolation; the corpus-gated KraReaderTest exercises the same code on real
- * Krita output (which is dense with back-references).
+ * Unit tests for KRA LZF decompression and color delinearization using hand-built byte vectors.
  */
 class KraLzfTest {
 	@Test

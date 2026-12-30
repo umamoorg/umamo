@@ -53,19 +53,14 @@ internal object Cmo3ImageChainBuilder {
 	)
 
 	/**
-	 * Populates [root]'s texture manager with one page chain per atlas page, the real-layer web for
-	 * every artwork file in [sourceImages], and the crop web for the drawables [regionsByPage] lists -
-	 * the MOC3-origin stand-in that slices each drawable's patch out of its page.  A page with no crop
-	 * regions mints no stand-in document, so an artwork-origin file carries none.
+	 * Populates [root]'s texture manager with page chains, real-layer webs for [sourceImages], and
+	 * crop stand-ins for [regionsByPage].  Pages with no crop regions omit the stand-in document.
 	 *
 	 * @param CModelSource root             The fresh skeleton root (its textureManager must exist).
 	 * @param List         pages            The atlas pages, in model3 texture order.
-	 * @param List         regionsByPage    Each page's crop-path drawable regions (geometry for the patch
-	 *                                   crop and the placement fit), indexed like [pages].
-	 * @param Long         nowMillis        The import timestamp the wrappers record (caller-supplied
-	 *                                   so tests stay deterministic).
-	 * @param Boolean      fromSourceLayers The document's display mode: true writes the texture
-	 *                                   manager's combined-layer mode, false the packed-atlas one.
+	 * @param List         regionsByPage    Each page's crop-path drawable regions, indexed like [pages].
+	 * @param Long         nowMillis        The import timestamp recorded by the wrappers.
+	 * @param Boolean      fromSourceLayers True for combined-layer display mode, false for packed-atlas mode.
 	 * @param List         sourceImages     The artwork files whose tiles have real art, with their layers.
 	 * @return BuiltImageChain The PNG entries plus the texture bindings.
 	 */
@@ -136,12 +131,8 @@ internal object Cmo3ImageChainBuilder {
 			rasterTextures.addAll(written.rasterTextures)
 		}
 
-		// CMO3: CTextureManager field isTextureInputModelImageMode - the document's own display mode.
-		// The synthesized web carries BOTH inputs per packed drawable (a model image and an atlas region),
-		// and an unpacked one's model image is current in either mode, so either mode is representable;
-		// the diff-driven lowering retargets currentTextureInputData to match.  This path is not covered
-		// by that lowering, so it reads the model directly rather than hardcoding a mode the document may
-		// not be in.
+		// CMO3: CTextureManager field isTextureInputModelImageMode - written from the model directly
+		// because this path bypasses the diff-driven lowering.
 		textureManager.isTextureInputModelImageMode = fromSourceLayers
 
 		return BuiltImageChain(pngEntries, bindingByDrawableId, pageFallbackBindings, cropDrawableCount, rasterTextures)

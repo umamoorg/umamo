@@ -28,18 +28,11 @@ import kotlin.test.assertContentEquals
 import kotlin.test.assertTrue
 
 /**
- * Locks in the UV frame convention CMO3 ingest must honor (see docs/format/CMO3.md §4):
- *
- *  - An UNPACKED drawable (no CTextureInput_TextureAtlasRegion) stores its UVs in the editor's cache frame,
- *    scaled by GTexture2D.transformImageResource01toLogical01; ingest inverts that affine so the UVs span
- *    its model image's raster.  Skipping it clips the outer margin and enlarges the art.
- *  - A PACKED drawable over an atlas page or its model image's raster stores that image's own frame, and
- *    ingest leaves its UVs VERBATIM.
- *  - A drawable over the editor's reduced cache copy of its model image stores the copy's frame, which is
- *    the cache frame: ingest inverts the affine, and the drawable is shown from what its new coordinates
- *    address.  The two go together - inverting the UVs while still sampling the copy shrinks the art.
- *  - A placed tile's drawable, whatever its texture names, is read onto its atlas page (a model saved in
- *    source-layer display still carries the page) and shown from that page.
+ * Pins the UV frame convention for CMO3 ingest (docs/format/CMO3.md §4):
+ *  - Unpacked drawables invert `transformImageResource01toLogical01` so UVs span the model image raster.
+ *  - Packed drawables sampling an atlas page or model image raster keep UVs verbatim.
+ *  - Drawables sampling a reduced cache copy invert the cache affine and resolve onto their raster/page.
+ *  - Placed drawables saved in source-layer mode still resolve onto their atlas page.
  *
  * Corpus-gated by name; self-skips when a sample is absent.
  */

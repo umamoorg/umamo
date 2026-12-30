@@ -27,10 +27,8 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.TextFieldValue
 
 /**
- * A single-line inline rename text field, the shared core behind every in-place rename in the editor.  The
- * whole name starts selected so typing replaces it; it commits on Enter or click-away and cancels on
- * Escape, which the host routes in through [LocalInlineEditController].  The caller supplies the
- * surrounding styling; this owns only the field and its commit/cancel lifecycle.
+ * Shared single-line inline rename field.  Starts with [initialName] selected, commits on Enter or
+ * click-away, and cancels on Escape via [LocalInlineEditController] or when left blank.
  *
  * @param String    initialName The current name, pre-selected for replacement.
  * @param TextStyle textStyle   The text style (the caller supplies the color to match its context).
@@ -84,8 +82,7 @@ fun InlineRenameField(
 		onCancel()
 	}
 
-	// While mounted, lend the shell this editor's cancel so it can route Escape here (it intercepts Escape
-	// before the field would receive it); clear the hook on dispose.
+	// Lend cancel to the shell so intercepted Escape routes here; clear on dispose.
 	DisposableEffect(Unit) {
 		controller.cancel = { cancel() }
 		onDispose { controller.cancel = null }
@@ -107,9 +104,7 @@ fun InlineRenameField(
 				.textEntrySurface(controller)
 				.focusRequester(focusRequester)
 				.onFocusChanged { focusState ->
-					// hasFocus, not isFocused: BasicTextField focuses an internal child node, so this node is
-					// never itself focused - only its subtree is.  isFocused would never fire, and the click-away
-					// commit below would never run.
+					// hasFocus (not isFocused): BasicTextField focuses an internal child node.
 					if (focusState.hasFocus) {
 						hasFocused = true
 					} else if (hasFocused) {

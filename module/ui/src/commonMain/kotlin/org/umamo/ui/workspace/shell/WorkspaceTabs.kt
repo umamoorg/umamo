@@ -65,16 +65,15 @@ import org.umamo.ui.workspace.layout.Workspace
 import org.umamo.ui.workspace.rowdrag.LocalRowDragCancel
 
 /**
- * How long the pointer must rest on a tab before a drag reorders it.  Below this, a press is a tap
- * (select) or a quick flick, never a reorder - without the gate a fast click that nudges a few pixels
- * would silently reshuffle the tab order.
+ * Hold duration before a pointer drag begins reordering a tab, so quick clicks that nudge a few
+ * pixels stay plain selections.
  */
 private const val REORDER_HOLD_MILLIS = 100L
 
-/** How long a tab takes to slide aside, or back, when a drag's predicted destination crosses it. */
+/** Duration of a tab's slide animation when a drag crosses its slot. */
 private const val TAB_SLIDE_MILLIS = 120
 
-/** The built-in workspaces' titles, by id.  A built-in has no stored name until it is renamed. */
+/** Built-in workspace titles by id.  Built-ins have no stored name until renamed. */
 private val BUILTIN_WORKSPACE_TITLES =
 	mapOf(
 		"modelling" to Res.string.workspace_modelling,
@@ -83,12 +82,12 @@ private val BUILTIN_WORKSPACE_TITLES =
 	)
 
 /**
- * Where an in-flight tab drag would land: what the neighbors slide aside for, and what the release applies.
+ * Predicted landing state for an in-flight tab drag.
  *
  * @property Int                      fromIndex    The dragged tab's index.
  * @property Int                      targetIndex  The predicted destination index, from [reorderTargetIndex].
- * @property Float                    draggedWidth The dragged tab's slot width in pixels, the distance a passed neighbor slides.
- * @property ClosedFloatingPointRange travel       The offsets the dragged tab may be drawn at, from [reorderDragRange].
+ * @property Float                    draggedWidth The dragged tab's slot width in pixels, used as neighbor slide distance.
+ * @property ClosedFloatingPointRange travel       Allowed horizontal offsets for the dragged tab, from [reorderDragRange].
  */
 private data class TabReorderPreview(
 	val fromIndex: Int,
@@ -98,10 +97,10 @@ private data class TabReorderPreview(
 )
 
 /**
- * A tab's own menu: what is done to that tab's workspace, each row aimed at it, then moving between workspaces.
+ * Builds the context menu rows for one workspace tab.
  *
  * @param String workspaceId The tab's workspace.
- * @return List<CommandMenuRow> The rows.
+ * @return List<CommandMenuRow> The menu rows.
  */
 private fun tabMenuRows(workspaceId: String): List<CommandMenuRow> =
 	listOf(
@@ -111,21 +110,15 @@ private fun tabMenuRows(workspaceId: String): List<CommandMenuRow> =
 	)
 
 /**
- * The browser-style top tab strip: one tab per workspace plus a trailing "+" button, with a per-tab
- * context menu, inline rename, and drag-to-reorder.  A thin view: the layout is the shell's, and the strip
- * reports a selection, a reorder, and the name an inline edit settles on.
- *
- * What is done to a workspace goes through its command: the "+" button is New Workspace, a tab's menu is the
- * workspace's Rename, Duplicate, and Delete aimed at that tab, and a double-click is Rename.  So the strip, the
- * Workspace menu, the palette, and a key all run one thing, and the strip learns that a tab is being renamed
- * from [renamingId] whichever of them asked.
+ * Top workspace tab strip with selection, context menu, inline rename, and drag-to-reorder.
+ * All workspace actions dispatch through the command registry; [renamingId] drives the inline editor.
  *
  * @param List     workspaces     The workspaces in tab order.
  * @param String   activeId       The currently active workspace id.
- * @param String?  renamingId     The workspace whose tab shows the inline rename editor, or null while none does.
+ * @param String?  renamingId     The workspace currently being renamed inline, or null.
  * @param Function onSelect       Reports the chosen workspace id.
  * @param Function onReorder      Requests moving the workspace at fromIndex to toIndex in tab order.
- * @param Function onRename       Requests setting the workspace id's display name (from an inline edit).
+ * @param Function onRename       Requests setting the workspace id's display name.
  * @param Function onRenameCancel Reports that the inline edit was abandoned.
  * @param Modifier modifier       The layout modifier.
  */
@@ -150,9 +143,7 @@ fun WorkspaceTabs(
 	val tabCenters = remember { mutableStateMapOf<Int, Float>() }
 	val tabWidths = remember { mutableStateMapOf<Int, Float>() }
 	val workspaceCount = workspaces.size
-	// Derived, so the strip composes when the predicted destination changes, never on a plain pointer move.
-	// The release reads it too, so the gap on screen is where the tab lands.  Keyed like the tab gesture
-	// (workspaces.size is one of its keys), so a running gesture never holds a stale instance.
+	// Derived so recomposition happens only when the predicted destination changes.
 	val reorderPreview by remember(workspaceCount) {
 		derivedStateOf {
 			val fromIndex = draggingIndex ?: return@derivedStateOf null
@@ -161,13 +152,11 @@ fun WorkspaceTabs(
 			val draggedWidth = widths.getOrNull(fromIndex) ?: return@derivedStateOf null
 			val travel = reorderDragRange(fromIndex, centers, widths) ?: return@derivedStateOf null
 
-			// The destination reads the pointer's whole drag, not the clamped one the tab is drawn at: a held tab
-			// wider than the end tab, pinned at the strip's end, has its center short of that tab's center.
+			// Use the unclamped pointer delta so a wide tab clamped at the strip edge can still reach the end slot.
 			TabReorderPreview(fromIndex, reorderTargetIndex(fromIndex, dragDeltaX, centers), draggedWidth, travel)
 		}
 	}
-	// Parked on the shell's drag-cancel seam while a drag is in flight, so Escape puts the held tab back
-	// without reordering, ahead of the shell's clear-selection arm.
+	// Register on the drag-cancel seam so Escape cancels the drag ahead of clearing selection.
 	val dragCancelSeam = LocalRowDragCancel.current
 	val dragInFlight = draggingIndex != null
 	DisposableEffect(dragCancelSeam, dragInFlight) {
@@ -186,20 +175,13 @@ fun WorkspaceTabs(
 			}
 		}
 	}
-	// Bumped when a drag finishes, to force-rebuild each tab's hover interaction source (see the key below):
-	// a reorder shifts tabs under a stationary pointer, which Compose does not see as a hover change, so a
-	// tab hovered during the drag would otherwise stay highlighted until the pointer re-enters it.
+	// Bumped after a drag to rebuild hover interaction sources, clearing stale hover after slots shift under the pointer.
 	var reorderGeneration by remember { mutableStateOf(0) }
 
-	// height(IntrinsicSize.Min) makes the strip exactly as tall as a Tab's font-metric-driven line
-	// box, so fillMaxHeight children (the "+" button) match the tabs to the pixel — a fixed dp size
-	// cannot track a fractional text metric and always lands one pixel off at some density.
+	// IntrinsicSize.Min matches the strip height to a Tab's font metrics so fillMaxHeight children align exactly.
 	Row(modifier = modifier.height(IntrinsicSize.Min), verticalAlignment = Alignment.CenterVertically) {
 		workspaces.forEachIndexed { index, workspace ->
-			// A workspace with a name shows it verbatim (user data, never translated); otherwise the title
-			// resolves from the id, which localizes built-ins (and is the id itself for anything else).  So
-			// an unnamed built-in relabels on a runtime language switch, while renaming one promotes it to a
-			// custom-named tab that keeps its literal name.
+			// Named workspaces show verbatim user data; unnamed built-ins resolve through localized strings.
 			val title = workspace.name ?: workspaceTitle(workspace.id)
 
 			if (renamingId == workspace.id) {
@@ -236,26 +218,19 @@ fun WorkspaceTabs(
 								awaitEachGesture {
 									val down = awaitFirstDown(requireUnconsumed = false)
 
-									// A secondary/tertiary press belongs to the context-menu gesture, never to a tab drag
-									// or a rename tap - leave it for ContextMenuArea.  (Touch reports neither, so it passes.)
+									// Leave secondary and tertiary presses for ContextMenuArea.
 									if (currentEvent.buttons.isSecondaryPressed || currentEvent.buttons.isTertiaryPressed) {
 										return@awaitEachGesture
 									}
 
-									// Double-click is detected on the press, not the release: the tab's clickable consumes
-									// the up when it fires its click, so the up is an unreliable signal, but the down always
-									// reaches us.  Selection stays on that clickable, which is why this gesture uses the
-									// shared timing core rather than the singleOrDoubleClick modifier: the clickable consumes
-									// the press before a parent modifier would see it.
+									// Detect double-click on press because the child clickable consumes release events.
 									if (clickTracker.registerPress(down.uptimeMillis)) {
 										commands.invoke("workspace.rename", workspace.id)
 
 										return@awaitEachGesture
 									}
 
-									// Hold gate: wait out the window watching the raw pressed state (read from the event,
-									// not waitForUpOrCancellation, whose result the clickable's up-consumption would defeat).
-									// A lift within the window is a click: the clickable handled selection, nothing to do here.
+									// Watch raw pressed state so the clickable's consumption does not defeat the hold gate.
 									val liftedWithinWindow =
 										withTimeoutOrNull(REORDER_HOLD_MILLIS) {
 											var pointerUp = false
@@ -326,12 +301,8 @@ fun WorkspaceTabs(
 								}
 							},
 				) {
-					// Keyed on reorderGeneration so a completed reorder rebuilds the tab (and its hover
-					// interaction source) from scratch - clearing any hover the layout shift left stale.
+					// Rebuild each tab and its slide animator after a reorder to clear stale hover and offsets.
 					key(reorderGeneration) {
-						// Inside the generation key: slots compose by position, so an animator kept across a reorder
-						// would hold the previous occupant's offset and draw the new one a tab-width off while it eased
-						// back.  The drop bumps the generation with the reorder, so every slot starts again at rest.
 						val slideOffset by animateFloatAsState(
 							targetValue =
 								reorderPreview?.let { preview ->
@@ -366,13 +337,11 @@ fun WorkspaceTabs(
 }
 
 /**
- * The in-place rename editor shown over a tab's slot, styled to match a selected [Tab] so it reads as the
- * tab itself turning editable.  The commit and cancel lifecycle is [InlineRenameField]'s, with Escape
- * routed in through [LocalInlineEditController].
+ * In-place rename editor shown over a tab's slot, styled to match a selected [Tab].
  *
  * @param String   initialName The current title, pre-selected for replacement.
- * @param Function onCommit    Called with the trimmed new name when the edit is confirmed.
- * @param Function onCancel    Called when the edit is abandoned (Escape or a blank name).
+ * @param Function onCommit    Called with the trimmed new name when confirmed.
+ * @param Function onCancel    Called when the edit is abandoned.
  */
 @Composable
 private fun WorkspaceTabEditor(initialName: String, onCommit: (String) -> Unit, onCancel: () -> Unit) {
@@ -399,11 +368,9 @@ private fun WorkspaceTabEditor(initialName: String, onCommit: (String) -> Unit, 
 }
 
 /**
- * The trailing "+" affordance that creates a new workspace.  Styled to match a [Tab] at rest (transparent
- * until hovered) so it reads as part of the strip rather than a heavy button; the localized
- * [contentDescription] gives it an accessible label since its face is only a glyph.
+ * Trailing "+" button that creates a new workspace.
  *
- * @param String   contentDescription The accessible label (the localized "New Workspace").
+ * @param String   contentDescription The accessible label and tooltip text.
  * @param Function onClick            Invoked to create a new workspace.
  */
 @Composable
@@ -412,10 +379,7 @@ private fun NewWorkspaceButton(contentDescription: String, onClick: () -> Unit) 
 	val shapes = LocalUmamoShapes.current
 	val interaction = remember { MutableInteractionSource() }
 	val hovered by interaction.collectIsHoveredAsState()
-	// fillMaxHeight (against the strip's IntrinsicSize.Min row) keeps this button exactly as tall as
-	// the text-metric-sized tabs beside it; no vertical padding, the icon centers in the full height.
-	// The label doubles as the hover text, matching the kit's icon controls; the wrapper carries the
-	// fillMaxHeight so the button still measures against the strip row.
+	// Carry fillMaxHeight on the Tooltip wrapper so the button matches the strip's IntrinsicSize.Min height.
 	Tooltip(text = contentDescription, modifier = Modifier.fillMaxHeight()) {
 		Box(
 			modifier =
@@ -437,14 +401,12 @@ private fun NewWorkspaceButton(contentDescription: String, onClick: () -> Unit) 
 }
 
 /**
- * The destination index for a drag-reordered tab: the number of other tabs whose center lies left of the
- * dragged tab's projected center (its measured center plus the accumulated drag).  Because the dragged
- * tab is removed before re-insertion, this count is exactly its final index.
+ * Computes the destination index for a dragged tab by counting other tabs left of its projected center.
  *
  * @param Int   fromIndex  The dragged tab's current index.
  * @param Float dragDeltaX The accumulated horizontal drag in pixels.
- * @param List  centers    The per-index measured tab centers (null where not yet measured).
- * @return Int The destination index (equal to fromIndex when it should not move).
+ * @param List  centers    Per-index measured tab centers (null where not yet measured).
+ * @return Int The destination index.
  */
 internal fun reorderTargetIndex(fromIndex: Int, dragDeltaX: Float, centers: List<Float?>): Int {
 	val fromCenter = centers.getOrNull(fromIndex) ?: return fromIndex
@@ -460,14 +422,13 @@ internal fun reorderTargetIndex(fromIndex: Int, dragDeltaX: Float, centers: List
 }
 
 /**
- * How far a tab slides aside while another is dragged, so the gap opens where a release would land: each tab
- * between the dragged tab's slot and its destination moves one dragged-tab width toward the slot it leaves.
+ * Computes the horizontal offset a tab slides while another is dragged past its slot.
  *
  * @param Int   slotIndex    The sliding tab's index.
  * @param Int   fromIndex    The dragged tab's index.
  * @param Int   targetIndex  The dragged tab's predicted destination index.
  * @param Float draggedWidth The dragged tab's slot width in pixels.
- * @return Float The horizontal offset in pixels; zero for the dragged tab and for every tab outside that span.
+ * @return Float The horizontal offset in pixels.
  */
 internal fun reorderSlideOffset(slotIndex: Int, fromIndex: Int, targetIndex: Int, draggedWidth: Float): Float =
 	when {
@@ -477,14 +438,12 @@ internal fun reorderSlideOffset(slotIndex: Int, fromIndex: Int, targetIndex: Int
 	}
 
 /**
- * The offsets a dragged tab may be drawn at, so it never leaves the strip: from its left edge meeting the first
- * slot's left edge to its right edge meeting the last slot's right edge.
+ * Returns the horizontal offset range that keeps a dragged tab inside the strip bounds.
  *
  * @param Int  fromIndex The dragged tab's index.
- * @param List centers   The per-index measured slot centers (null where not yet measured).
- * @param List widths    The per-index measured slot widths (null where not yet measured).
- * @return ClosedFloatingPointRange? The allowed horizontal offsets in pixels, or null when the dragged, first, or last
- *   slot is not measured yet or the measurements disagree.
+ * @param List centers   Per-index measured slot centers (null where not yet measured).
+ * @param List widths    Per-index measured slot widths (null where not yet measured).
+ * @return ClosedFloatingPointRange? Allowed horizontal offsets in pixels, or null when measurements are missing or inconsistent.
  */
 internal fun reorderDragRange(fromIndex: Int, centers: List<Float?>, widths: List<Float?>): ClosedFloatingPointRange<Float>? {
 	val heldCenter = centers.getOrNull(fromIndex) ?: return null
@@ -502,8 +461,7 @@ internal fun reorderDragRange(fromIndex: Int, centers: List<Float?>, widths: Lis
 }
 
 /**
- * Resolves a workspace id to its display title.  Built-in ids map to localized strings; any other id
- * (a user-created/renamed workspace whose name is user data, not chrome) shows verbatim.
+ * Resolves a workspace id to its display title; built-in ids are localized and other ids show verbatim.
  *
  * @param String workspaceId The workspace id.
  * @return String The localized or literal title.
@@ -512,8 +470,7 @@ internal fun reorderDragRange(fromIndex: Int, centers: List<Float?>, widths: Lis
 fun workspaceTitle(workspaceId: String): String = BUILTIN_WORKSPACE_TITLES[workspaceId]?.let { title -> stringResource(title) } ?: workspaceId
 
 /**
- * The built-in workspaces' titles in the current locale, by id, for the commands that name a workspace outside a
- * composition.
+ * Built-in workspace titles in the current locale, keyed by id.
  *
  * @return Map<String, String> The titles.
  */

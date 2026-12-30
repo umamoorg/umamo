@@ -43,14 +43,11 @@ data class Parameter(
 )
 
 /**
- * A LINKED ("combined") pair of parameters that the editor presents as a single 2D pad instead of two
- * independent sliders - e.g. head "Angle X" + "Angle Y" shown as one grid control.  [horizontal] drives
- * the X axis (Cubism's first/topmost member of the pair), [vertical] drives the Y axis (the next member
- * in document order).  Both remain ordinary, independently-keyable [Parameter]s; this record only states
- * that they should be scrubbed together as a 2D unit.
+ * A linked ("combined") pair of parameters presented as a single 2D pad.  Both remain ordinary
+ * independently-keyable [Parameter]s; this record only groups them for 2D scrubbing.
  *
- * @property ParameterId horizontal The X-axis parameter (the pair's first/topmost member).
- * @property ParameterId vertical   The Y-axis parameter (the pair's second/bottommost member).
+ * @property ParameterId horizontal The X-axis parameter (first/topmost member).
+ * @property ParameterId vertical   The Y-axis parameter (second/bottommost member).
  */
 data class ParameterLink(
 	val horizontal: ParameterId,

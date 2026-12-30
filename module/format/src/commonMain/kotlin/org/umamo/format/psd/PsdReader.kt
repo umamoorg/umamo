@@ -11,16 +11,11 @@ import org.umamo.format.art.SourceGroup
 import org.umamo.format.art.SourceLayer
 
 /**
- * Pure-Kotlin PSD reader (desktop JVM and Android).
+ * Pure-Kotlin PSD reader shared across all targets.
  *
- * [PsdLayerRecords] walks the "Layer and Mask Information" section for each layer's metadata
- * (bounds/opacity/clipping/blend/name/folder structure) and channel layout; [PsdRaster] decodes
- * each layer's channel pixels to straight-alpha RGBA.  Both use only java.nio and java.util.zip,
- * which Android ships (unlike javax.imageio, which is desktop-only) - so this lives in
- * jvmAndroidMain and lights up tablets too.
- *
- * Scope: read-only; 8/16-bit RGB(A) and Grayscale, Indexed-color, and 1-bit Bitmap.  CMYK, Lab,
- * Multichannel, Duotone, and 32-bit float are rejected with a clear error.
+ * [PsdLayerRecords] parses layer metadata and channel layout; [PsdRaster] decodes channel pixels
+ * to straight-alpha RGBA.  Read-only; supports 8/16-bit RGB(A) and Grayscale, Indexed-color, and
+ * 1-bit Bitmap.  CMYK, Lab, Multichannel, Duotone, and 32-bit float are rejected.
  *
  * @see <a href="https://docs.umamo.org/format/PSD.md">PSD.md</a>
  */
@@ -46,14 +41,13 @@ object PsdReader : ArtReader {
 	 * and decoded RGBA pixels, ordered bottom-to-top.
 	 *
 	 * @param ByteArray bytes The complete `.psd` file.
-	 * @return SourceArt the canvas size and the parsed layers.
+	 * @return SourceArt The canvas size and the parsed layers.
 	 */
 	override fun read(bytes: ByteArray): SourceArt {
 		val parse = PsdLayerRecords.parse(bytes)
 		val header = parse.header
 
-		// Fail fast on color modes / depths the channel decoder does not handle, with a clear message
-		// rather than producing garbled pixels (CMYK/Lab need ICC color management we deliberately omit).
+		// Reject unsupported color modes and bit depths (CMYK/Lab require ICC color management).
 		require(header.colorMode == MODE_BITMAP || header.colorMode == MODE_GRAYSCALE || header.colorMode == MODE_INDEXED || header.colorMode == MODE_RGB) {
 			"PSD color mode ${header.colorMode} is not supported (only Bitmap/Grayscale/Indexed/RGB; CMYK/Lab/Multichannel/Duotone rejected)"
 		}

@@ -4,10 +4,8 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 
 /**
- * Locks the UV editor's display mapping: texel units with the V axis flipped into the camera's Y-up
- * convention.  The orientation assertion is the load-bearing one - stored v = 0 is the TOP row of the
- * atlas image, so it must land at display y = pageHeight (the top in a Y-up world), or the wireframe
- * renders vertically mirrored against the drawn page.
+ * Verifies the UV editor's display mapping: texel units with V flipped into the Y-up world
+ * (stored v = 0 is the image's top row, so it maps to display y = pageHeight).
  */
 class UvDisplayMappingTest {
 	/** v = 0 (the image's top row) maps to y = pageHeight; v = 1 (the bottom row) maps to y = 0. */

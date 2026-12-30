@@ -18,10 +18,8 @@ import org.umamo.interop.cmo3.idStrOf
 import org.umamo.interop.cmo3.uuidOf
 
 /**
- * Lookup index over a CMO3 model graph for the export reconcile: every source category listed and
- * keyed by its runtime id (the Id.idstr the import carries verbatim) and by GUID uuid.  Mirrors
- * the import's first pass (Cmo3ImportContext), in the opposite direction: where import resolves graph
- * references to runtime ids, the lowering resolves runtime ids back to the graph objects it must mutate.
+ * Lookup index over a CMO3 model graph for export reconcile, keying each source category by its
+ * runtime id (`Id.idstr`) and GUID uuid.  Inverse of `Cmo3ImportContext`.
  */
 internal class Cmo3GraphIndex(val modelSource: CModelSource) {
 	val parameterSources: List<CParameterSource> =

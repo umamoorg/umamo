@@ -7,12 +7,8 @@ import org.umamo.format.binary.Crc32
 import org.umamo.format.binary.deflateZlib
 
 /*
- * PNG datastream plumbing: the 8-byte signature, the length/type/data/CRC chunk framing, the IDAT
- * stream the decoder inflates, and the zlib compression the encoder writes it with.
- *
- * No host image library, so decode is byte-identical on every target; the only platform dependency is
- * the zlib bridge in org.umamo.format.binary.  Spec citations are to the PNG specification, second
- * edition (ISO/IEC 15948:2003, W3C REC-PNG-20031110), whose section numbers differ from RFC 2083's.
+ * PNG datastream plumbing: signature, chunk framing, IDAT streaming, and zlib compression.
+ * Spec citations refer to PNG second edition (ISO/IEC 15948:2003, W3C REC-PNG-20031110).
  */
 
 /** PNG spec §5.2 Datastream signature: the fixed 8-byte file magic. */
@@ -20,9 +16,7 @@ internal val PNG_SIGNATURE: ByteArray =
 	byteArrayOf(0x89.toByte(), 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A)
 
 /**
- * One parsed PNG chunk: its 4-character type and where its (already CRC-verified) data sits in the
- * file bytes.  The data stays in place rather than being copied out, because the IDAT chunks of a
- * large atlas page hold hundreds of megabytes that the decoder only needs to stream through once.
+ * One CRC-verified PNG chunk referencing its data slice inside [fileBytes] without copying.
  *
  * @param String    type       The chunk type.
  * @param ByteArray fileBytes  The complete `.png` file the chunk was read from.
@@ -60,12 +54,8 @@ internal fun matchesPngSignature(bytes: ByteArray): Boolean {
 }
 
 /**
- * The width and height a PNG's header declares, read from the fixed offsets of its IHDR chunk without
- * decoding anything else, or null when [bytes] do not open with the signature and an IHDR.
- *
- * PNG spec §11.2.2: IHDR is always the first chunk, 13 bytes of data, width then height as unsigned
- * big-endian 32-bit integers.  A dimension past what an Int holds reads as null too: no image this
- * codec decodes can be that large.
+ * Reads the width and height declared in a PNG's IHDR chunk (PNG spec §11.2.2), or null if absent,
+ * malformed, or larger than Int.MAX_VALUE.
  *
  * @param ByteArray bytes The complete `.png` file, or at least its first 24 bytes.
  * @return Pair<Int, Int>? The width and height, or null.
@@ -180,12 +170,7 @@ internal fun writeChunk(out: Buffer, type: String, data: ByteArray) {
 }
 
 /**
- * The data of the IDAT chunks, in file order, read as the one continuous zlib stream they form (PNG
- * spec §10.2 and §11.2.4: the concatenated IDAT data is one zlib datastream, split at arbitrary
- * boundaries).
- *
- * Reads straight out of the file bytes, a piece at a time, so the compressed stream is never
- * concatenated into a copy of its own.
+ * Streams concatenated IDAT chunk payloads directly from the backing file bytes (PNG spec §10.2, §11.2.4).
  *
  * @param List<PngChunk> idatChunks The IDAT chunks in file order.
  */

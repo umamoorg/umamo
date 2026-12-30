@@ -28,7 +28,7 @@ import kotlin.test.assertTrue
  * These channels come first precisely because they need no deformer-chain inverse - the capture always
  * lands on a key, so the write is a plain assignment.  What the tests below are really guarding is the two
  * evaluator-forced invariants that make the difference between a key that works and one that makes art
- * disappear: a seeded axis SPANS the parameter's range, and removal COLLAPSES below two keys.
+ * disappear: a seeded axis spans the parameter's range, and removal collapses below two keys.
  */
 class KeyformChannelEditsTest {
 	private val angleX = ParameterId("ParamAngleX")
@@ -72,7 +72,7 @@ class KeyformChannelEditsTest {
 	}
 
 	/**
-	 * The first capture BINDS: it seeds an axis spanning min / default / max holding the entity's current
+	 * The first capture binds: it seeds an axis spanning min / default / max holding the entity's current
 	 * static value, then writes the captured value at the pose.
 	 *
 	 * Spanning matters - an axis that stopped short would leave the channel falling back to its static at
@@ -115,9 +115,8 @@ class KeyformChannelEditsTest {
 	}
 
 	/**
-	 * A capture on a parameter whose range cannot seed an axis (min == max) is refused ENTIRELY.  The old
-	 * receiver-returning refusal let the capture proceed and write keys onto the channel's OTHER axes -
-	 * mutating motion on a parameter the user never targeted.
+	 * A capture on a parameter whose range cannot seed an axis (min == max) is refused entirely so it cannot
+	 * write keys onto the channel's other axes.
 	 */
 	@Test
 	fun aCaptureOnADegenerateParameterIsRefusedEntirely() {
@@ -130,10 +129,8 @@ class KeyformChannelEditsTest {
 	}
 
 	/**
-	 * A capture whose pose falls in the window between EPS_KEY (not on a key) and EPS_SPAN (too close to
-	 * insert beside one) refuses the WHOLE op.  The old guard compared against the pre-seed grid, so a
-	 * fresh bind whose capture then refused still committed the bare axis - the channel read as keyed while
-	 * the typed value was silently dropped.
+	 * A capture whose pose falls between EPS_KEY (not on a key) and EPS_SPAN (too close to insert beside one)
+	 * refuses the whole op so a fresh bind cannot commit a bare axis while dropping the value.
 	 */
 	@Test
 	fun aCaptureInTheEpsilonWindowCommitsNoBareBind() {
@@ -193,7 +190,7 @@ class KeyformChannelEditsTest {
 		assertEquals(0.25f, opacityAt(puppet, angleX, 15f), "the channel reads its static again")
 	}
 
-	/** A pose that is not ON a key removes nothing - picking "the nearest" would be a guess. */
+	/** A pose that is not on a key removes nothing. */
 	@Test
 	fun removingBetweenKeysIsARefusal() {
 		val captured = model().withChannelKeyCaptured(target, parameter(angleX), mapOf(angleX to 15f), ChannelValue.Scalar(1f))

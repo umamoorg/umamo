@@ -28,14 +28,8 @@ import org.umamo.runtime.model.RotationPivotForm
 import org.umamo.runtime.model.WarpForm
 
 /*
- * What deleting a parameter does to the blend shapes that name it, and the rest-pose questions the delete
- * asks of each grid, track, and binding as it scrubs them.  A binding names its driving parameter and each
- * weight limit names its constraint parameter; a delete that left either behind would write an id the model
- * no longer has into every file saved after it.  The scrub keeps the rest pose exact wherever the model can
- * say so: the evaluator reads a missing parameter as 0, the neutral key, and the grids collapse to the slice
- * at the parameter's default, so the scrub reads each binding at that same default.  The delete itself is
- * parameterDeletionOf (ParameterCrudEdits.kt); it answers the rest-pose question in the same walk, so the
- * owners it reports can never disagree with the model it produces.
+ * Scrubs a deleted parameter out of blend-shape bindings and reports whether collapsing any grid,
+ * track, or binding alters the owner's default-pose look.
  */
 
 /**
@@ -128,14 +122,12 @@ internal fun blendBindingScrubOf(
 internal class ScrubbedBindings<TForm : Any>(val bindings: List<BlendShapeBinding<TForm>>, val movesRest: Boolean)
 
 /**
- * These bindings with [deleted] scrubbed out of them ([blendBindingScrubOf]), or this same list when none
- * names it, with whether any scrub was inexact at the default pose - decided from the one classification of
- * each binding, so the delete and its report read the same answer.
+ * Scrubs [deleted] out of these bindings ([blendBindingScrubOf]) and reports whether any scrub altered
+ * the default pose.
  *
  * @param Parameter deleted   The parameter being deleted.
  * @param Function  defaultOf The default value per parameter id, the deleted one included.
- * @param Function  scalerOf  Builds the owner's form scaler, asked for at most once and only when some binding
- *   bakes a cap into its forms, since it samples the owner's grids at the default pose.
+ * @param Function  scalerOf  Builds the owner's form scaler, called at most once when scaling forms.
  * @return ScrubbedBindings The scrubbed bindings and whether the rest pose moved.
  */
 internal fun <TForm : Any> List<BlendShapeBinding<TForm>>.scrubbedOf(
@@ -309,17 +301,12 @@ internal fun Part.partFormScaler(defaultOf: (ParameterId) -> Float): (PartForm, 
 }
 
 /**
- * Whether collapsing [parameterId]'s axis out of [grid] at [keepValue] changes the grid's value at the default
- * pose: when the default sits on none of the axis's keys, since the collapse keeps the nearest key's slice, and,
- * with [missingKeptCellMoves], when a sole-axis sparse grid's kept key has no cell, since the collapse then drops
- * the grid and the owner's static (or no grid at all) takes over from the zero contribution a missing cell
- * evaluated to.
+ * Whether collapsing [parameterId]'s axis out of [grid] at [keepValue] alters its value at the default pose.
  *
  * @param KeyformGrid? grid                 The grid, or null.
  * @param ParameterId  parameterId          The parameter being deleted.
  * @param Float        keepValue            Its default.
- * @param Boolean      missingKeptCellMoves Whether a sole-axis grid losing its (absent) kept cell counts as a
- *   change.  False for a drawable's geometry, where zero deltas and no grid both draw the base mesh.
+ * @param Boolean      missingKeptCellMoves Whether a sole-axis grid losing its absent kept cell counts as a change.
  * @return Boolean True when the collapse changes the grid's value at the default pose.
  */
 internal fun collapseMovesRest(grid: KeyformGrid<*>?, parameterId: ParameterId, keepValue: Float, missingKeptCellMoves: Boolean = true): Boolean {
@@ -355,9 +342,7 @@ internal fun collapseMovesRest(channels: ChannelGrids, parameterId: ParameterId,
 	channels.gridsByChannel.values.any { grid -> collapseMovesRest(grid, parameterId, keepValue) }
 
 /**
- * The owners whose look at the default pose deleting parameter [id] changes: the delete's own answer
- * ([parameterDeletionOf]), so this can never disagree with the model the delete produces.  A caller that
- * also wants that model takes the deletion itself rather than asking twice.  Empty for an unknown parameter.
+ * Returns the owners whose default-pose look changes when deleting parameter [id] (empty if unknown).
  *
  * @param ParameterId id The parameter to delete.
  * @return List The owners whose rest pose changes, in model order: drawables, deformers, parts, then glues.

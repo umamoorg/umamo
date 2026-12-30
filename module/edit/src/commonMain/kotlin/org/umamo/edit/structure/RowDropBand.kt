@@ -1,8 +1,6 @@
 package org.umamo.edit.structure
 
 /**
- * Where a row drop lands relative to the target row: before it, into it (nesting inside a container
- * row, when the panel's rules allow it), or after it.  Shared by every row-dragging panel (outliner,
- * parameters) so their drop rules and indicators speak one vocabulary.
+ * Where a row drop lands relative to the target row: before, into (nesting inside a container), or after.
  */
 enum class RowDropBand { Before, Into, After }

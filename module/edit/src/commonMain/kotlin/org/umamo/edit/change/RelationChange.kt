@@ -6,8 +6,7 @@ import org.umamo.runtime.model.DeformerId
 /** Changes that bind a relation of many objects at once. */
 sealed interface RelationChange : Change {
 	/**
-	 * Gives several objects the binding one of them holds - its parent part, its parent deformer, or one of its
-	 * clip masks - as one step.
+	 * Copies one object's binding (parent part, parent deformer, or clip mask) onto several objects.
 	 *
 	 * @property List<SelectionTarget> targets The objects that took the binding.
 	 */
@@ -17,8 +16,7 @@ sealed interface RelationChange : Change {
 	}
 
 	/**
-	 * Puts several objects under one parent deformer (Set Parent), or under none (Clear Parent), as one step, each
-	 * resting where it rested.
+	 * Reparents several objects under [parentId] (or clears their parent when null), preserving rest positions.
 	 *
 	 * @property DeformerId?           parentId The deformer they went under, or null when their parent was cleared.
 	 * @property List<SelectionTarget> targets  The objects that were re-parented.

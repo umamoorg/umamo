@@ -31,17 +31,9 @@ import org.umamo.runtime.model.channelTrackOf
 private val BONE_REFLECTION_CHANNELS = listOf(FormChannel.FLIP_X, FormChannel.FLIP_Y)
 
 /*
- * What "key this" and "unkey this" MEAN when the user asks for them - the intent layer over the concrete
- * ops in KeyformTrackEdits / KeyformChannelEdits / KeyformGeometryEdits.
- *
- * Three questions live here: which parameter an edit writes on, whether it acts where the user pointed or
- * where the pose stands, and whether a typed value becomes a pending edit or a static write.  All three are
- * editing SEMANTICS, so they belong in this module - a panel row, a keypress, and a lane context menu must
- * answer them identically, and none of them is the right place to decide.
- *
- * This is also why these are not in :ui: taking a Compose-side hover type would put authoring rules in the UI
- * module and make them untestable without a composition.  A :ui caller passes plain data - a track, an optional
- * parameter id, and a KeyformAim - and keeps only the pointer bookkeeping that produced them.
+ * Intent layer over KeyformTrackEdits, KeyformChannelEdits, and KeyformGeometryEdits: resolves which
+ * parameter an edit writes on, whether it acts at a pointer position or at the current pose, and
+ * whether a typed value becomes a pending edit or a static write.
  */
 
 /**
@@ -53,16 +45,13 @@ private val BONE_REFLECTION_CHANNELS = listOf(FormChannel.FLIP_X, FormChannel.FL
 private fun EditorSession.keyableSelection(): List<Parameter> {
 	val selected = parameterSelection.value.ids
 
-	// Model order, not set order: the prompt has to list the axes the way the panel does, and a Set's
-	// iteration order is an implementation detail the user would experience as the menu reshuffling.
+	// Model order keeps the parameter-choice menu aligned with the panel.
 	return model.value.parameters.filter { parameter -> parameter.id in selected && parameter.isAnimatable }
 }
 
 /**
- * The targeted parameters an unaimed edit would have to choose between, or null when there is no choice.
- *
- * Null - meaning "just proceed" - whenever the caller named a parameter (a sheet lane always does, and its
- * lane is the answer), or fewer than two selected parameters can take a key.
+ * Returns the candidate parameters when an unaimed edit is ambiguous (two or more animatable selected
+ * parameters), or null when the caller can proceed directly.
  *
  * @param ParameterId? parameterId The axis the caller named, or null.
  * @return List? The candidates to ask about, or null to proceed without asking.
@@ -78,10 +67,7 @@ private fun EditorSession.parameterChoiceFor(parameterId: ParameterId?): List<Pa
 }
 
 /**
- * Answers the pending [ParameterChoiceRequest] by writing on [parameterId], replaying the parked edit.
- *
- * Replayed through the ordinary entry point with the axis now named, so the answered edit takes exactly the
- * path an aimed one takes - there is no second implementation of what an insert or a removal means.
+ * Answers the pending [ParameterChoiceRequest] by replaying the parked edit on [parameterId].
  *
  * @param ParameterId parameterId The axis the user picked.
  */
@@ -114,12 +100,10 @@ fun EditorSession.captureKeyOnTrack(
 }
 
 /**
- * Captures a key on every track in [tracks] at [aim], keyed on the parameter the edit writes on, as ONE undo step.
+ * Captures a key on every track in [tracks] at [aim] as one undo step.
  *
- * An aimed capture inserts a shape-preserving key there.  A capture at the pose stores the pending unkeyed edit
- * when there is one, else what the track shows, so an insert with nothing edited pins what is already on screen
- * (Blender's behavior, and how a rigger anchors a pose before moving on).  An ambiguous target parks as a
- * [ParameterChoiceRequest] rather than write on whichever axis happens to be active.
+ * An aimed capture inserts a shape-preserving key.  A capture at the pose commits any pending unkeyed
+ * edit or pins what is currently displayed.  An ambiguous parameter target parks as a [ParameterChoiceRequest].
  *
  * @param List<KeyformTrackRef> tracks      The tracks to key.
  * @param ParameterId?          parameterId The axis to key on, or null to use the session's targeted parameter.
@@ -143,11 +127,8 @@ fun EditorSession.captureKeysOnTracks(
 		return
 	}
 	val parameter = keyformParameterFor(parameterId) ?: return
-	// A held edit was made for the pose, so an aimed capture of its one track keys it at the pose rather than
-	// leave it held beside a key that ignores it.
+	// A held edit belongs to the current pose, so key it there even if the aim pointed elsewhere.
 	val placed = if (aim is KeyformAim.Position && tracks.singleOrNull()?.let { track -> holdsShownEdit(track) } == true) KeyformAim.Pose else aim
-	// An aimed capture keys where it was pointed; every other kind keys at the pose.  Resolved once, because
-	// it is both where the key goes and what the ordinal query has to be asked about.
 	val keyPosition =
 		when (placed) {
 			is KeyformAim.Position -> placed.position
@@ -161,8 +142,7 @@ fun EditorSession.captureKeysOnTracks(
 		return
 	}
 
-	// Resolved before the wrap, because a track with nothing to capture must leave the selection alone rather than
-	// reconcile it around an edit that never happens.
+	// Resolve before inserting so an empty capture leaves the key selection untouched.
 	val pose = shownPose
 	val captures = tracks.mapNotNull { track -> captureAtPose(track, parameter, pose, keyPosition) }
 
@@ -171,12 +151,8 @@ fun EditorSession.captureKeysOnTracks(
 	}
 
 	insertingKey(inserted) {
-		// Retired BEFORE the capture records its step, exactly as the unkeyed branch of editKeyedChannel does
-		// below and for the same reason: a snapshot defaults every field to live state, so clearing afterwards
-		// leaves the consumed value inside the step that consumed it - and redo then re-shows the uncommitted-edit
-		// warning over the very key that now stores the value.  Only the captured targets' pending values are
-		// consumed; the pose did not move, so any other target's typed value is still the value its user chose.
-		// A captured deformer's pending form needs no retiring: the capture rewrites its forms, which drops it.
+		// Clear pending channel edits before recording the step so redo does not restore the consumed pending value.
+		// Deformer captures rewrite their forms directly, which drops pending forms automatically.
 		for (track in tracks) {
 			if (track is KeyformTrackRef.Channel) {
 				clearPendingChannelEdit(track.target)
@@ -294,11 +270,10 @@ fun EditorSession.removeKeyOnTrack(
 }
 
 /**
- * Removes the key [aim] names from every track in [tracks], on the parameter the edit writes on, as ONE undo step.
+ * Removes the key [aim] names from every track in [tracks] as one undo step.
  *
- * Aiming at nothing removes nothing, and an ambiguous target parks as a [ParameterChoiceRequest]: a guessed key
- * or axis would silently destroy authored work.  The keyform sheet's key selection is reconciled here rather
- * than at each caller because this is where the ordinal is finally resolved; a pose aim carries none.
+ * Ambiguous parameter targets park as a [ParameterChoiceRequest].  The sheet key selection is reconciled
+ * here once the key ordinal is resolved.
  *
  * @param List<KeyformTrackRef> tracks      The tracks to unkey.
  * @param ParameterId?          parameterId The axis to remove from, or null to use the session's targeted parameter.
@@ -344,19 +319,13 @@ fun EditorSession.removeKeysOnTracks(
 }
 
 /**
- * Routes a keyable property's typed or picked [value]: a KEYED channel records it as a pending unkeyed
- * edit, an unkeyed channel writes the static through [writeStatic].
- *
- * A keyed channel's static is shadowed by its track, so writing it would look like a silent rejection (the
- * field snaps back and a following `I` captures the old track value); the pending edit previews instead and
- * waits for `I`.  Both branches record one undo step under [change], since which one a channel takes is not
- * a distinction the rigger made.
+ * Routes a keyable property's committed [value]: records a pending unkeyed edit when [target] is keyed,
+ * or writes the static value through [writeStatic] otherwise.
  *
  * @param KeyableTarget target      The entity and channel being edited.
  * @param ChannelValue  value       The value the user chose.
  * @param Change        change      The descriptor of this edit, used by whichever branch runs.
- * @param Function      writeStatic Writes the owner's static (the unkeyed path); the caller supplies it because
- *   which setter that is depends on the owner and channel.
+ * @param Function      writeStatic Writes the owner's static value when unkeyed.
  */
 fun EditorSession.editKeyedChannel(
 	target: KeyableTarget,
@@ -367,21 +336,14 @@ fun EditorSession.editKeyedChannel(
 	if (model.value.channelTrackOf(target) != null) {
 		commitPendingChannelEdit(target, value, change)
 	} else {
-		// A scrub previews through the pending buffer even on an unkeyed channel (see previewChannelEdit),
-		// so the static write has to retire that preview - otherwise the stale pending value keeps
-		// shadowing the very static just committed, and the field stays tinted as an uncommitted edit.
+		// Retire any scrub preview from the pending buffer so it does not shadow the newly committed static value.
 		clearPendingChannelEdit(target)
 		writeStatic()
 	}
 }
 
 /**
- * Previews [value] on [target] without committing anything - what a field reports while being scrubbed.
- *
- * Always the pending buffer, whether or not the channel is keyed.  For a keyed channel that is already
- * where a committed edit lands, so preview and commit coincide; for an unkeyed one it is the difference
- * between a live viewport and a history entry per pointer frame.  [editKeyedChannel] retires the preview
- * when the gesture ends.
+ * Previews [value] on [target] in the pending buffer without recording an undo step.
  *
  * @param KeyableTarget target The entity and channel being scrubbed.
  * @param ChannelValue  value  The in-flight value.
@@ -391,8 +353,7 @@ fun EditorSession.previewChannelEdit(target: KeyableTarget, value: ChannelValue)
 }
 
 /**
- * Drops the preview [previewChannelEdit] has been reporting for [target] - what a field reports when its
- * scrub is cancelled rather than released - putting back whatever the rig held before the gesture.
+ * Drops the scrub preview for [target] and restores whatever pending value existed before the gesture.
  *
  * @param KeyableTarget target The entity and channel whose scrub was cancelled.
  */
@@ -443,8 +404,7 @@ private fun EditorSession.targetedParameter(): Parameter? {
 	val parameter = model.value.parameters.firstOrNull { candidate -> candidate.id == activeId }
 
 	if (parameter == null) {
-		// A dangling id (a stale snapshot's target for a parameter since deleted) is as unfixable-by-waiting
-		// as no target at all, so it gets the same notice rather than a silent no-op.
+		// Emit the same notice for a dangling id from a stale snapshot as for a missing target.
 		emitNotice("notice.keyform.noParameter", NoticePlacement.NearCursor)
 	}
 

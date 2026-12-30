@@ -8,19 +8,12 @@ import org.umamo.runtime.model.PartId
 import org.umamo.runtime.model.PuppetModel
 
 /*
- * Outliner drop resolution: the pure rules deciding what dropping one outliner row onto another does,
- * over the organizational tree (parts / drawables) and the deformer armature.  The UI reads the band
- * for its indicator and resolves the drop for its dispatch through the SAME functions here, so the
- * line / fill the user sees always matches the move that happens.  The tree transforms themselves
- * (withOrgChildMoved / withDeformerMoved) live in StructureEdits.kt; this file only routes a drop to
- * them.  Mirrors the parameter panel's split (ParametersDropRules in :ui feeds ParameterTreeEdits
- * here) - except the outliner's rules mention no UI types, so the whole resolution lives in :edit.
+ * Outliner drop resolution over the org tree (parts and drawables) and deformer armature.
+ * Shared by both drop indicators and dispatch; tree mutations live in StructureEdits.kt.
  */
 
 /**
- * A resolved outliner drop: the concrete move a drop dispatches, plus whether the UI should expand
- * the target row afterwards (a nest-inside drop opens the destination so the user sees the moved
- * item land, rather than fearing it vanished into a collapsed branch).
+ * A resolved outliner drop action and whether the UI should expand the target row afterwards.
  */
 sealed interface OutlinerDrop {
 	/** True when the UI should expand the drop-target row after applying the move. */
@@ -44,9 +37,8 @@ sealed interface OutlinerDrop {
 }
 
 /**
- * The single source of truth for what a drag will do, given what is dragged, the row under the pointer,
- * and the pointer's vertical band within that row - used by BOTH the drop dispatch and the row's indicator,
- * so the line / fill the user sees always matches the move that happens.
+ * Returns the drop band for dragging [dragged] onto [target] at row fraction [fraction], or null if disallowed.
+ * Used by both drop indicators and dispatch.
  *
  * @param SelectionTarget dragged  The entity being dragged.
  * @param SelectionTarget target   The entity under the pointer.
@@ -70,8 +62,7 @@ fun outlinerDropBandFor(dragged: SelectionTarget, target: SelectionTarget, fract
 			}
 		}
 
-		// A drawable has no children, so a drop next to it is only before / after (a sibling reorder - which,
-		// for an org child dropped next to a drawable, is the cross-kind interleave Cubism allows).
+		// A drawable has no children, so drops next to it reorder siblings (including cross-kind interleaving allowed by Cubism).
 		is SelectionTarget.Drawable -> {
 			if (fraction >= 0.5f) RowDropBand.After else RowDropBand.Before
 		}
@@ -150,9 +141,7 @@ private fun PuppetModel.deformerSiblingAfter(id: DeformerId, moving: DeformerId)
 }
 
 /**
- * Resolves a drop of [dragged] onto [target] at [fraction] into the concrete move it performs, routed
- * by the same [outlinerDropBandFor] band the indicator drew.  Cycles are refused inside the move
- * transforms themselves.
+ * Resolves dropping [dragged] onto [target] at [fraction] into a concrete move using [outlinerDropBandFor].
  *
  * @param SelectionTarget dragged  The entity being dragged.
  * @param SelectionTarget target   The entity under the pointer.
@@ -196,8 +185,7 @@ fun PuppetModel.resolveOutlinerDrop(dragged: SelectionTarget, target: SelectionT
 			if (target is SelectionTarget.Part) {
 				OutlinerDrop.MoveOrgChild(draggedChild, target.id, before = null, expandTarget = true)
 			} else {
-				// The band rules never produce Into for a drawable target, so this arm is unreachable in
-				// practice; resolving to null keeps the function total anyway.
+				// Unreachable given outlinerDropBandFor never emits Into for drawables.
 				null
 			}
 		}

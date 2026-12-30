@@ -14,22 +14,15 @@ import androidx.compose.runtime.staticCompositionLocalOf
  */
 
 /**
- * Supplies the [InlineEditController] a host shares with the inline editors nested under it.  Defaults to
- * a standalone instance so an editor used without a coordinating host still functions (it falls back to
- * its own focus-loss commit and to the field's own key handling).
+ * Supplies the [InlineEditController] shared with nested inline editors.  Defaults to a standalone
+ * instance for editors used without a coordinating host.
  */
 val LocalInlineEditController = staticCompositionLocalOf { InlineEditController() }
 
 /**
- * A coordination seam between an inline text editor (a rename field, a focused kit text or number field)
- * and a host that runs its own keyboard dispatch.  A bare text field cannot defend itself here: the editor
- * shell's root key handler previews every keystroke before the focused field sees it, so the shell would
- * claim Space, letters, and Escape while the user is merely typing.  While an editor is open it parks its
- * cancel callback here; the host, finding it non-null, routes Escape to the cancel and lets every other
- * key fall through to the field.  Only the editor should write it.
- *
- * The same seam answers whether the press the host is watching landed on the editor itself: a press
- * anywhere else ends text entry, and only the editor's own node can say that the press was meant for it.
+ * Coordination seam between an inline text editor and a host with its own keyboard dispatch.  While
+ * open, the editor parks its cancel callback here so the host routes Escape to cancel and lets other
+ * keys reach the field.  Also tracks whether the current pointer press hit a text editor.
  *
  * @property Function cancel                  Cancels the open inline editor, or null when none is open.
  * @property Boolean  pointerOnEditorControl  Whether the pointer rests on a control inside or over a text editor.
@@ -46,14 +39,9 @@ class InlineEditController {
 	var pointerOnEditorControl: Boolean by mutableStateOf(false)
 
 	/**
-	 * Whether the press currently being dispatched landed on a live text editor's own node.  The host
-	 * clears this on the press's Initial pass (an ancestor sees that pass before any descendant), each
-	 * text editor sets it on its own Initial pass, and the host reads it on the Final pass, after every
-	 * descendant has handled the press.  One synchronous dispatch on one thread, so the flag never has to
-	 * tell one press from the next and needs no token.
-	 *
-	 * A plain var, deliberately, where [cancel] is snapshot state: nothing displays this, and making it
-	 * observable would recompose the whole shell twice on every mouse press.
+	 * Whether the current press landed on a live text editor.  Cleared by the host on the Initial pass,
+	 * set by editors on their Initial pass, and read by the host on the Final pass.  Kept as a plain var
+	 * so presses do not recompose the shell.
 	 */
 	var pressLandedOnTextEditor: Boolean = false
 }

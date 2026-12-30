@@ -15,10 +15,8 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 /**
- * Pins the pure gesture-capture builder the three gizmo overlays share.  This logic - the covered-vertex
- * anchor, the pivot-mode fallback chain, the per-mesh pivot-group derivation, and the proportional halo -
- * lived open-coded in three Compose overlays with no test coverage of its own; the overlays' own tests could
- * not reach it.  These assertions are that missing gate.
+ * Verifies the shared gesture-capture builder: covered-vertex anchor, pivot-mode fallbacks,
+ * per-mesh pivot groups, and proportional halos.
  */
 class ModalTransformCaptureTest {
 	private val meshA: ElementOwner = ElementOwner.Drawable(DrawableId("a"))
@@ -105,7 +103,7 @@ class ModalTransformCaptureTest {
 		}
 	}
 
-	/** WholeMesh Individual Origins pivots each mesh about its OWN centroid, not the shared anchor. */
+	/** WholeMesh Individual Origins pivots each mesh about its own centroid, not the shared anchor. */
 	@Test
 	fun individualOriginsWholeMeshUsesEachMeshOwnCentroid() {
 		val capture =

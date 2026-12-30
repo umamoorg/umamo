@@ -27,35 +27,14 @@ import org.umamo.runtime.model.placementAffine
 import java.util.IdentityHashMap
 
 /**
- * The full atlas-web reconcile: page set, entry membership, drawable texture
- * references, and page images, brought to the EDITED model's packing as one all-or-nothing pass.
+ * Reconciles the CMO3 atlas web (pages, entry membership, drawable texture references, and page
+ * images) to match the edited model's packing in one all-or-nothing pass.
  *
- * The membership half is the load-bearing one: a ModelImageEntry physically lives inside its page's
- * CTextureAtlas element, and the import reads a tile's page purely from which atlas holds its entry.
- * Rewriting the entry's transforms without also moving the entry between atlases would leave a file
- * whose placements point at one page while the membership still names another - a jumbled reimport,
- * the failure mode this class exists to close.
- *
- * Everything here follows the model's page order: model page i is `_textureAtlases[i]`, so the page
- * set reconciles positionally - retained atlases are reused in place (their page resources mutated,
- * never replaced, because page-resource IDENTITY is what storedUvsAddressPages recovery reads),
- * atlases past the retained count are minted with the fresh conversion's own builders, and retained
- * atlases past the edited count are deleted after everything living has moved out of them.
- *
- * A pack-in - a bound tile that never had an entry gaining a placement - mints the entry and each
- * bound drawable's region input, so a whole-model repack of a document with never-packed bound art
- * (Erica carries three such drawables) exports consistently too.
- *
- * The art itself is the retained layer web's ([Cmo3RetainedLayerWeb]): a tile the graph has no
- * model image for (a reload's added layer, an Add Artwork file) has its layer and model image minted
- * before the pack-in mints its entry, and a reloaded tile has its lineage root's layer rewritten to
- * the new pixels before the entry moves - so the layered image the official editor shows is the art
- * the pages carry.  A created drawable over any tile with a model image and a placement is handed a
- * texture binding ([Result.mintedBindings]), which the structural pass binds it through.
- *
- * All or nothing: validation runs first and any gap declines the WHOLE reconcile - the honest
- * notices then flow from the field pass unchanged.  Nothing here may half-write, because the
- * reconcile has no rollback.
+ * Retained atlases are reused positionally in model page order (`_textureAtlases[i]`), with page
+ * resources mutated in place to preserve resource identity for `storedUvsAddressPages` recovery.
+ * Extra pages are minted; surplus pages are deleted after entries move out.  The layer web
+ * ([Cmo3RetainedLayerWeb]) mints or rewrites tile art before pack-ins and moves run.  Validation
+ * runs up front so any gap declines the entire reconcile without partial writes.
  */
 internal class Cmo3AtlasWebLowering(private val context: Cmo3ExportContext) {
 	private val target = context.target
@@ -138,9 +117,7 @@ internal class Cmo3AtlasWebLowering(private val context: Cmo3ExportContext) {
 
 		val newPageCount = edited.atlas.pages.size
 
-		// The pages are the EDITED model's inventory, in its own page order: same count, positionally
-		// indexed.  The patch stays authoritative on dimensions, matching the reuse arm's existing
-		// contract.
+		// Pages match the edited model's inventory positionally.
 		if (recomposedPages.size != newPageCount) {
 			return null
 		}
@@ -156,9 +133,7 @@ internal class Cmo3AtlasWebLowering(private val context: Cmo3ExportContext) {
 			}
 		}
 
-		// --- Gather the web. ---
-		// The model-image and canvas-placement maps are LOCAL copies: the layer web below extends them
-		// with what it mints and moves, and every composition after that reads the extended state.
+		// Local copies extended by minted/moved tiles in the layer web below.
 		val web = indexAtlasWeb(textureManager)
 		val siteByTileId = web.siteByTileId
 		val strayEntryAtlasIndices = web.strayEntryAtlasIndices
@@ -166,12 +141,7 @@ internal class Cmo3AtlasWebLowering(private val context: Cmo3ExportContext) {
 		val modelImageByTileId = HashMap<String, CModelImage>(web.modelImageByTileId)
 		val retainedWeb = Cmo3RetainedLayerWeb(context, textureManager)
 
-		// --- Classify every edited tile; ANY gap declines whole. ---
-		// Every tile is keyed by its LINEAGE ROOT: a reloaded tile (`<guid>~<n>`, AtlasTile.replaces) is
-		// the model image its root imported from as far as the web knows, so its placement reads as that
-		// entry moving - and its layer is rewritten to the new art (a rewrite job) before the entry
-		// does.  A tile with no model image at all has its whole layer web minted (a mint job), which
-		// is what lets its pack-in mint an entry.
+		// Classify every edited tile by its lineage root; any gap declines the whole reconcile.
 		val baselinePlacementByTileId = baseline.atlas.tiles.associateBy({ tile -> tile.id.lineageRoot.raw }, { tile -> tile.placement })
 		val editedTileIds = HashSet<String>()
 		val changedPlacementByTileId = HashMap<String, Pair<AtlasPlacement?, AtlasPlacement>>()
@@ -211,8 +181,7 @@ internal class Cmo3AtlasWebLowering(private val context: Cmo3ExportContext) {
 
 			if (newPlacement == null) {
 				if (site != null) {
-					// A pack-out removes the entry; a drawable still sampling the page through it
-					// would be stranded, so a BOUND pack-out declines (the repack never produces one).
+					// Decline a bound pack-out so no drawable is stranded without a page entry.
 					if (tileId in boundTileIds) {
 						return null
 					}
@@ -292,8 +261,7 @@ internal class Cmo3AtlasWebLowering(private val context: Cmo3ExportContext) {
 			val texture = mesh.texture as? GTexture2D
 
 			if (texture != null) {
-				// The page's ONE shared texture, found by resource identity - the same rule the
-				// import's page-packed classification reads.
+				// The page's shared texture, matched by resource identity.
 				val sampled = texture.srcImageResource
 
 				for ((atlasIndex, member) in atlasList.withIndex()) {
@@ -349,9 +317,7 @@ internal class Cmo3AtlasWebLowering(private val context: Cmo3ExportContext) {
 			candidates.add(RetargetCandidate(mesh, region, input, tileId))
 		}
 
-		// Every EDITED drawable the file holds over a packed-in tile must have been found file-side,
-		// or its re-derived page-frame coordinates would export with nothing retargeting its sampling.
-		// A created drawable (not in the file yet) takes the binding path instead.
+		// Every edited drawable already in the file over a packed-in tile must be matched here.
 		for (tileId in packInPlacementByTileId.keys) {
 			val editedBound = edited.drawables.count { drawable -> drawable.atlasTileId?.lineageRoot?.raw == tileId && drawable.id.raw in fileDrawableIds }
 			val found = packInCandidates.count { candidate -> candidate.tileId == tileId }
@@ -505,9 +471,8 @@ internal class Cmo3AtlasWebLowering(private val context: Cmo3ExportContext) {
 		}
 
 		/**
-		 * Reuse retained pages in model order: bytes always, the dimension web on a resize.  The
-		 * resource is mutated IN PLACE, never replaced - its identity is the storedUvsAddressPages
-		 * recovery test.
+		 * Reuses retained pages in model order, mutating resources in place to preserve identity
+		 * for `storedUvsAddressPages` recovery.
 		 */
 		private fun reuseRetainedPages() {
 			val retainedCount = minOf(atlasList.size, newPageCount)
@@ -527,8 +492,7 @@ internal class Cmo3AtlasWebLowering(private val context: Cmo3ExportContext) {
 					// CMO3: CTextureAtlas fields width / height - the page extent the reader trusts.
 					atlas.width = page.width
 					atlas.height = page.height
-					// CMO3: CTextureAtlas field cachedImageManager - rebuilt so the cache raster's
-					// 64-aligned padding transform describes the NEW dimensions.
+					// CMO3: CTextureAtlas field cachedImageManager - rebuilt for the updated dimensions.
 					atlas.cachedImageManager = Cmo3PageWeb.paddedCacheManager(resource, page.width, page.height)
 				}
 			}
@@ -590,9 +554,7 @@ internal class Cmo3AtlasWebLowering(private val context: Cmo3ExportContext) {
 		}
 
 		/**
-		 * Pack-ins: mint the entry the tile never had.  The transforms are written with the same
-		 * shared math the atlas-tile lowering uses, which then rewrites them identically for the
-		 * placement diff - the mint exists so an entry is THERE to rewrite.
+		 * Mints entries for pack-in tiles using the same transform math as atlas-tile lowering.
 		 */
 		private fun mintPackInEntries() {
 			for ((tileId, newPlacement) in packInPlacementByTileId) {
@@ -679,11 +641,9 @@ internal class Cmo3AtlasWebLowering(private val context: Cmo3ExportContext) {
 		}
 
 		/**
-		 * Pack-in drawables: a fresh region input into the EXISTING extension ([atlasRegionInput], the
-		 * input a created drawable gets), the page's shared texture, and the live input pointer when the
-		 * document displays from the atlas.  The reconcile runs before the drawable lowering, so
-		 * [Cmo3TextureFrames.storedUvsOf] then finds the drawable sampling a page and writes the
-		 * repack's page-frame coordinates verbatim.
+		 * Adds a fresh region input to the existing extension for each pack-in drawable and sets
+		 * the page's shared texture.  Runs before drawable lowering so [Cmo3TextureFrames.storedUvsOf]
+		 * writes page-frame coordinates.
 		 */
 		private fun addPackInRegions() {
 			for (candidate in packInCandidates) {

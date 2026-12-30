@@ -49,15 +49,10 @@ data class SliderKeyMark(
 )
 
 /**
- * A flat, draggable slider: a thin track + fill + small thumb on a [Canvas].  A press jumps the value to the pointer
- * and a drag follows it.  A fixed-height control; pass a width via [modifier] (e.g. `Modifier.fillMaxWidth()`).
- * [onValueChangeFinished] fires once per gesture, so a caller can treat a whole drag as one undo step while
- * [onValueChange] still previews each frame.  While Ctrl is held, a press or drag near a key mark latches onto it
- * (see [snapToNearestWithin]).
- *
- * A slider that [wraps] carries a drag past either end round to the other: once the pointer is past an end by more
- * than [CONTROL_WRAP_DETENT], the value comes in at the other end, and the cursor is moved to the thumb where the
- * platform allows.  The value it reports stays inside [valueRange], exactly max included.
+ * A draggable slider drawn on a [Canvas].  [onValueChange] previews each frame while
+ * [onValueChangeFinished] fires once per gesture so a drag can be one undo step.  Holding Ctrl snaps
+ * near [keyMarks].  When [wraps] is true, dragging more than [CONTROL_WRAP_DETENT] past either end
+ * wraps around to the opposite end.
  *
  * @param Float                    value                 The current value.
  * @param Function                 onValueChange         Called with the new value on the press and each drag frame (the preview).
@@ -91,9 +86,7 @@ fun Slider(
 	val fillColor = accentColor.takeOrElse { colors.accent }
 	val thumbColor = colors.sliderThumb
 	val tickColor = colors.guideLine
-	// pointerInput is keyed only on valueRange, so it does not restart when a recomposition hands in a new
-	// onValueChange (a reused list slot binding to a different row).  Read the latest through these so a drag
-	// always drives the current row, never the one that first occupied the slot.
+	// Key pointerInput on valueRange only, reading fresh callbacks via state so drags never target a stale slot.
 	val currentOnValueChange by rememberUpdatedState(onValueChange)
 	val currentOnValueChangeFinished by rememberUpdatedState(onValueChangeFinished)
 	val snapValues = remember(keyMarks) { keyMarks.map { mark -> mark.value } }
@@ -128,10 +121,7 @@ fun Slider(
 		val centerY = size.height / 2f
 		val corner = CornerRadius(trackHeight / 2f)
 		val top = Offset(0f, centerY - trackHeight / 2f)
-		// The thumb center travels within [thumbRadius, width - thumbRadius] so the whole dot stays inside the
-		// control's hit area at both ends; otherwise the outer half of the thumb would hang into the
-		// non-interactive padding at the track start, and a click there would miss the slider.  The track fills
-		// the full width for the end caps.
+		// Inset the thumb travel by its radius so the full thumb stays inside the hit area at both ends.
 		val usableWidth = (size.width - 2f * thumbRadius).coerceAtLeast(0f)
 		val thumbCenterX = thumbRadius + fraction * usableWidth
 		drawRoundRect(color = trackColor, topLeft = top, size = Size(size.width, trackHeight), cornerRadius = corner)
@@ -210,8 +200,7 @@ private fun sliderValueAt(
 	}
 
 	val tolerance = abs(range.endInclusive - range.start) * snapRadius / travelWidth(width, inset)
-	// Bounded by the range because a key can sit outside it on a malformed import.  The minOf / maxOf form
-	// tolerates a reversed range, where a plain range would hold nothing.
+	// Use minOf/maxOf so a reversed range still produces valid bounds.
 	val bounds = minOf(range.start, range.endInclusive)..maxOf(range.start, range.endInclusive)
 
 	return snapToNearestWithin(raw, snapTargets, tolerance, bounds)

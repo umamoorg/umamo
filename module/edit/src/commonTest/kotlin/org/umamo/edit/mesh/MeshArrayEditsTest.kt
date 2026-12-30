@@ -249,9 +249,9 @@ class MeshArrayEditsTest {
 	}
 
 	/**
-	 * Entering Edit with several meshed drawables selected seeds them ALL into the session (multi-mesh
+	 * Entering Edit with several meshed drawables selected seeds them all into the session (multi-mesh
 	 * edit), with the object selection's active drawable as the active mesh; a commit moving vertices
-	 * on two meshes is ONE undo step that restores both.
+	 * on two meshes is one undo step that restores both.
 	 */
 	@Test
 	fun multiMeshEditSessionSeedsAndCommitsAcrossMeshes() {

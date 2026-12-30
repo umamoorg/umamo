@@ -42,21 +42,15 @@ class DialogChoice(
 )
 
 /**
- * A minimal modal confirm dialog: a scrim over the whole shell with a small centered card carrying the
- * [message] and its buttons.  Presentation-only and shell-agnostic so it is reusable for any destructive
- * action: the caller owns the pending-request state and supplies the actions.
- *
- * The confirm button is the primary one - the dialog's default, which Enter activates wherever the caller
- * routes its keys.  An [alternative] sits apart at the left, so a three-way choice reads as the action, the
- * escape hatch, and the other outcome rather than three peers.
+ * A modal confirmation dialog with a scrim, centered message card, cancel/confirm buttons, and an
+ * optional third [alternative] button on the left.  The caller owns the visible state and actions.
  *
  * @param String        message      The already-localized prompt shown in the card.
  * @param Function      onConfirm    Called when the user confirms the action.
  * @param Function      onCancel     Called when the user cancels (Cancel button or scrim click).
  * @param Modifier      modifier     Layout modifier for the scrim.
- * @param String?       confirmLabel An already-localized label for the confirm button naming its action
- *   ("Discard", "Reassign"); null uses the generic "Confirm".
- * @param String?       cancelLabel  An already-localized label for the cancel button; null uses "Cancel".
+ * @param String?       confirmLabel An already-localized confirm button label; null uses the default "Confirm".
+ * @param String?       cancelLabel  An already-localized cancel button label; null uses the default "Cancel".
  * @param DialogChoice? alternative  A third choice shown at the left, or null for a two-button dialog.
  */
 @Composable
@@ -71,8 +65,7 @@ fun ConfirmDialog(
 ) {
 	val colors = LocalUmamoColors.current
 	Box(
-		// indication = null (the kit convention): a bare clickable renders the default hover/press
-		// indication across the whole scrim, a stray dimming layer that toggles on pointer enter/leave.
+		// Suppress default hover/press indication across the scrim.
 		modifier =
 			modifier
 				.fillMaxSize()

@@ -5,25 +5,17 @@ import org.umamo.edit.ProportionalFalloff
 import kotlin.math.floor
 import kotlin.math.sqrt
 
-/* Proportional editing (Blender's O): a modal transform also pulls the UNSELECTED vertices within an
- * influence radius, each weighted by a falloff curve over its distance to the nearest selected vertex,
- * so mesh edits feel like sculpting instead of vertex-by-vertex CAD.  This file holds the pure math
- * (a falloff's weight over a distance and the influence maps); the state types live in
- * ProportionalEditState.kt, the session carries the on/off state, the modal capture derives each mesh's
- * influences, and the gizmo's transform operators feed them into the weighted MeshTransforms variants.
- *
- * Every position, pivot, distance, and radius here is in the caller's space, as in MeshTransforms: world space in the
- * 2D viewport (x right, y world Z, up), display texels in the UV editor (x right, y up). */
+/*
+ * Pure math for proportional editing: falloff weight curves and straight-line / geodesic influence maps.
+ * Coordinates are in the caller's space (world x/z in the 2D viewport, display texels in the UV editor).
+ */
 
 /** The span the Random falloff's 24 hash bits divide by: 2^24, so the value stays below 1. */
 private const val RANDOM_FALLOFF_SAMPLE_SPAN = 16_777_216f
 
 /**
- * The falloff weight at a normalized distance: 1 at the selection, 0 at and beyond the radius edge, shaped
- * in between by the curve, whose formulas match Blender's proportional falloffs over fade = 1 - distance.
- * Random scales the fade by a hash of the vertex index rather than a fresh draw, because the influence map
- * is re-derived mid-gesture (a wheel resize, an operation-strip adjust) and a fresh draw would reshuffle the
- * halo under the rigger.
+ * Returns the falloff weight at [normalizedDistance] (1 at 0, 0 at >= 1) over `fade = 1 - distance`.
+ * Random hashes [vertexIndex] deterministically so mid-gesture re-derivations do not reshuffle weights.
  *
  * @param ProportionalFalloff falloff            The falloff curve.
  * @param Float               normalizedDistance The vertex's distance to the nearest selected vertex, divided by the
@@ -74,11 +66,8 @@ internal fun randomFalloffSample(vertexIndex: Int): Float {
 }
 
 /**
- * One influenced vertex's proportional-editing sample: its falloff weight and the pivot it scales and turns
- * about - the pivot of the group that OWNS the covered vertex its distance was measured against.  With
- * Individual Origins that is the owning island's own centroid, so the halo around an island turns with
- * it even when the island lives in another mesh; every other pivot mode has one shared group per mesh,
- * whose pivot is the gesture anchor.
+ * One influenced vertex's proportional-editing sample: its falloff weight and the pivot of the group
+ * owning the nearest covered vertex.
  *
  * @property Float weight The falloff weight in (0, 1].
  * @property Float pivotX The pivot's x, in the positions' coordinate space.
@@ -104,11 +93,9 @@ class ProportionalMesh(
 )
 
 /**
- * The straight-line proportional influence maps for meshes that share one space, index-parallel to
- * [meshes]: every vertex not covered in its own mesh whose distance to the nearest covered vertex of ANY
- * of the meshes is inside [radius] maps to its falloff weight and the pivot of the group owning that
- * covered vertex, a tie going to the covered vertex listed first.  Measuring across the meshes lets the halo
- * reach nearby geometry with nothing selected (Blender's multi-object proportional editing).
+ * Computes straight-line proportional influence maps index-parallel to [meshes].  Every uncovered vertex
+ * within [radius] of any covered vertex across [meshes] receives its falloff weight and that covered
+ * vertex's group pivot (ties break to the lowest covered slot).
  *
  * @param List<ProportionalMesh> meshes  The meshes, their positions in one shared space.
  * @param Float                  radius  The influence radius, in the positions' units (world px in the 2D viewport, texels in the UV editor).
@@ -197,16 +184,9 @@ fun proportionalInfluences(
 }
 
 /**
- * The covered vertices of a straight-line halo bucketed into a uniform grid, so a vertex's nearest covered vertex is
- * found among the cells within the radius of it rather than among every covered vertex of every mesh.
- *
- * The answer is exactly the one a scan over every covered slot in order gives - the least squared distance, measured
- * by the same float expression, with a tie to the lowest slot - whenever that distance is inside the radius, which
- * is the only case the halo reads.  A query scans every cell its point reaches past the radius by a margin
- * ([CoveredVertexGrid.REACH_MARGIN]) far wider than the rounding of a squared-distance test, and each cell's
- * column and row come from one monotone mapping, so no covered vertex the radius test could accept lies outside
- * the scanned cells.  A cell is at least the reach wide, and the grid is capped at [CoveredVertexGrid.MAX_AXIS_CELLS]
- * cells along each axis, so a small radius over a wide selection widens the cells rather than allocating a huge grid.
+ * Uniform spatial grid over covered vertices so nearest-neighbor queries within [radius] match a linear
+ * scan in slot order without checking every covered vertex.  Cell width is at least `radius * REACH_MARGIN`
+ * and bounded to at most [MAX_AXIS_CELLS] cells per axis.
  *
  * @param FloatArray coveredX The covered vertices' x, by slot, in the positions' space.
  * @param FloatArray coveredY The covered vertices' y, by slot, in the positions' space.
@@ -362,10 +342,8 @@ private class CoveredVertexGrid(
 }
 
 /**
- * The CONNECTED-ONLY proportional influence map for one mesh: like [proportionalInfluences], but
- * distance is geodesic - the shortest path along mesh edges from the mesh's own covered vertices - so
- * influence never leaps a gap to nearby-but-unconnected geometry, in this mesh or another (Blender's
- * Connected Only).  Each influenced vertex takes the pivot of the group its shortest path started from.
+ * Computes the geodesic proportional influence map for one mesh using shortest-path distances along
+ * [topology] edges, so influence never jumps across disconnected geometry.
  *
  * @param FloatArray                positions The interleaved (x, y) vertex positions, in the caller's space (edge lengths measured here).
  * @param List<TransformPivotGroup> groups    The pivot groups covering the selected vertices (the geodesic

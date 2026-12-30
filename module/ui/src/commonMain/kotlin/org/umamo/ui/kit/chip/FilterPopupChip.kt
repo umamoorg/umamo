@@ -13,14 +13,12 @@ import org.umamo.ui.theme.LocalUmamoTypography
 import org.umamo.ui.theme.UmamoIcon
 
 /**
- * A header filter dropdown: the shared [PopupChip] wearing a funnel, holding a panel of view toggles.
- * The panel stays open while toggling, so several filters can be flipped in one visit, and the open
- * state stays inside the chip - a panel adds a filter menu by supplying only its toggle rows.
+ * A header filter dropdown wrapping [PopupChip] with a funnel icon and a stay-open panel of view toggles.
  *
  * @param String    contentDescription The accessible label for the chip (the face is icon-only).
  * @param Modifier  modifier           The layout modifier.
  * @param UmamoIcon icon               The chip's leading glyph; the funnel by default.
- * @param Boolean   enabled            When false the chip dims and clicks are inert.
+ * @param Boolean   enabled            When false, the chip dims and ignores clicks.
  * @param Function  content            The toggle rows, stacked in the popup panel.
  */
 @Composable
@@ -41,10 +39,7 @@ fun FilterPopupChip(
 }
 
 /**
- * A muted caption heading one group of rows inside a [FilterPopupChip] panel.  Extracted so every
- * filter panel's section headings share one type style and inset.  One line, ellipsized: a heading
- * that names a document object (an artwork file) can be arbitrarily long, and it must not widen or
- * wrap the panel the rows beneath it are sized for.
+ * A muted, single-line ellipsized caption heading a group of rows inside a [FilterPopupChip] panel.
  *
  * @param String   text     The heading text.
  * @param Modifier modifier The layout modifier.

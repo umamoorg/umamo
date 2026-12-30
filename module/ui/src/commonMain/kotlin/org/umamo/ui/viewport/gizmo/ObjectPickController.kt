@@ -20,13 +20,11 @@ import org.umamo.runtime.model.PuppetModel
 import org.umamo.ui.viewport.ObjectPickCandidate
 
 /**
- * Resolves a primary click against the object selection: a hit with a membership modifier toggles
- * (Blender-style, so a second modified click deselects), a plain hit replaces, a modified click on
- * empty canvas keeps the selection, and a plain one clears it.
+ * Resolves a primary click against the object selection.  A modified hit toggles membership, a plain
+ * hit replaces, a modified miss keeps the selection, and a plain miss clears it.
  *
  * @param Selection        current          The committed object selection.
- * @param SelectionTarget? target           The selectable target under the cursor (a drawable's art, or a warp's lattice),
- *   or null on empty canvas.
+ * @param SelectionTarget? target           The selectable target under the cursor, or null on empty canvas.
  * @param Boolean          toggleMembership True when a membership modifier (Shift / Ctrl / Meta) is held.
  * @return Selection The selection the click produces.
  */
@@ -88,39 +86,35 @@ internal fun resolveObjectBoxSelection(
 	}
 
 /**
- * The selectable drawables among [ids], as selection targets in the same order: a region selection
- * passes over what cannot be selected, the way a click passes through it.
+ * Returns the selectable drawables among [ids] as selection targets, preserving order.
  *
  * @param Iterable<DrawableId> ids   The drawables a region enclosed.
- * @param PuppetModel          model The model the selectable flags live in.
+ * @param PuppetModel          model The model holding the selectable flags.
  * @return List<SelectionTarget.Drawable> The selectable ones, in the order given.
  */
 internal fun selectableDrawableTargets(ids: Iterable<DrawableId>, model: PuppetModel): List<SelectionTarget.Drawable> =
 	ids.map { drawableId -> SelectionTarget.Drawable(drawableId) }.filter { target -> model.selectableOf(target) }
 
 /**
- * The selectable warps among [ids], as selection targets in the same order: a locked warp is passed over by a
- * region and a click alike.
+ * Returns the selectable warps among [ids] as selection targets, preserving order.
  *
  * @param Iterable<DeformerId> ids   The warps a region enclosed or a click hit.
- * @param PuppetModel          model The model the selectable flags live in.
+ * @param PuppetModel          model The model holding the selectable flags.
  * @return List<SelectionTarget.Deformer> The selectable ones, in the order given.
  */
 internal fun selectableDeformerTargets(ids: Iterable<DeformerId>, model: PuppetModel): List<SelectionTarget.Deformer> =
 	ids.map { deformerId -> SelectionTarget.Deformer(deformerId) }.filter { target -> model.selectableOf(target) }
 
 /**
- * The marquee (box + circle) machinery over the session's object selection, for every surface that selects
- * whole objects.  The stamp has no default on purpose - an identity default would quietly turn a new
- * surface's circle tool into a no-op - and the preview never defaults to the session's tint, which only the
- * viewport publishes.
+ * Builds the marquee (box and circle) controller over the session's object selection.
+ * [stampStroke] has no default so a new surface cannot accidentally turn the circle tool into a no-op.
  *
- * @param EditorSession session       The session owning the object selection and the armed tool.
+ * @param EditorSession session       The session owning the object selection and armed tool.
  * @param Function      stampStroke   Applies one brush stamp (working, erasing, center, radiusPx, camera, size).
  * @param Function      applyBox      Applies a finished box drag (start, end, additive, camera, size).
- * @param Function      onStrokeBegin Runs before the first stamp of a stroke; defaults to nothing.
- * @param Function      previewStroke Publishes the live stroke, and null when it ends; defaults to nothing.
- * @return MarqueeSelectController<Selection> The marquee.
+ * @param Function      onStrokeBegin Runs before the first stamp of a stroke.
+ * @param Function      previewStroke Publishes the live stroke, and null when it ends.
+ * @return MarqueeSelectController<Selection> The marquee controller.
  */
 internal fun objectMarquee(
 	session: EditorSession,
@@ -142,20 +136,16 @@ internal fun objectMarquee(
 	)
 
 /**
- * The object-selecting surfaces' pointer flow, shared by the 2D viewport's Object mode and the UV editor's:
- * the box select (un-armed and armed, one flow - see BoxSelectFlow) with the object domain's click, which
- * picks on the release of a sub-threshold click.  Each surface's pickers and cursor pass in as constructor
- * callbacks over the same session selection, the [MarqueeSelectController] pattern.
+ * Pointer flow for object-selecting surfaces (2D viewport Object mode and the UV editor).
+ * Combines box select with sub-threshold click picking via caller-supplied pickers.
  *
- * @param EditorSession                      session          The session owning the model, the object selection, and the gesture-active flag.
- * @param MarqueeSelectController<Selection> marquee          The box machinery this flow rubber-bands through.
- * @param Function                           pickTopmost      What a plain click at an area-local point takes, or null: the surface's own
- *   priority (a lattice before art in the 2D viewport), selectable-unfiltered.
- * @param Function                           pickStack        The full candidate stack at an area-local point, in priority order, unfiltered.
+ * @param EditorSession                      session          The session owning the model, object selection, and gesture-active flag.
+ * @param MarqueeSelectController<Selection> marquee          The box controller used for rubber-banding.
+ * @param Function                           pickTopmost      Unfiltered topmost target at an area-local point, or null.
+ * @param Function                           pickStack        Unfiltered candidate stack at an area-local point, in priority order.
  * @param Function                           onOverlapRequest Opens the overlap picker for an Alt click with 2+ candidates.
- * @param Function                           placeCursor      Places the space's cursor at a Shift+RightClick, given the unprojected point.
- * @param Function                           onBoxBegin       Runs at the press that starts the rubber-band (the viewport refreshes its
- *   selection anchors here, the [MarqueeSelectController] onStrokeBegin precedent); defaults to nothing.
+ * @param Function                           placeCursor      Places the space's cursor at a Shift+RightClick.
+ * @param Function                           onBoxBegin       Runs when a rubber-band press begins.
  */
 internal class ObjectPickController(
 	private val session: EditorSession,

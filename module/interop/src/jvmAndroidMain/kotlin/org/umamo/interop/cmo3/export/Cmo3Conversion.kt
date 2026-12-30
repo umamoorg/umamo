@@ -22,37 +22,24 @@ import org.umamo.runtime.model.materializedParameterTree
 import kotlin.math.roundToInt
 
 /**
- * Converts a puppet with NO retained CMO3 graph (a MOC3-origin or artwork-origin document) into a
- * fresh Cmo3Model: the blank skeleton plus the image chain are synthesized, serialized, and read
- * back through the normal codec, then the ordinary reconcile lowers the whole puppet onto the empty
- * baseline as created entities.  Stateless - each call builds a new graph; the caller writes the
- * result with Cmo3.write.
+ * Converts a puppet with no retained CMO3 graph (MOC3-origin or artwork-origin) into a fresh
+ * Cmo3Model by synthesizing a blank skeleton and image chain, round-tripping through [Cmo3.read],
+ * and reconciling the puppet onto the empty baseline.  Stateless; the caller writes the result
+ * with [Cmo3.write].
  *
- * The file this produces opens and renders in the official Cubism Editor and switches between its
- * layered-art and texture-atlas display modes.  An artwork-origin document writes its REAL source
- * art: every tile with a raster and an inventory row becomes a layer of its file's layered image
- * ([Cmo3SourceLayerWeb]), so the export is the shape the editor writes for its own PSD import and
- * reopens with the same layer identities.  A MOC3-origin document has none of that: a .moc3
- * carries only the packed pages, so [Cmo3PageCropWeb] fabricates a source document by slicing
- * the packed atlas back apart, every layer in that output is a slice of a baked page rather than the
- * artwork the rig was drawn from, and the report leads with MissingSourceArt for as long as any
- * drawable's art came out of a page.
+ * Artwork-origin documents write their source art layers via [Cmo3SourceLayerWeb], matching the
+ * official Cubism Editor's PSD import shape.  MOC3-origin documents have only packed pages, so
+ * [Cmo3PageCropWeb] slices drawables back out of the atlas and the report leads with
+ * `MissingSourceArt`.
  *
- * One open issue at scale: modelF (~850 MB, several hundred layers) OOMs the official editor when
- * switched back to texture-atlas mode.  Atlas mode recomposites the page from the materials, so
- * peak memory tracks the TOTAL crop area this builder emits rather than the page size - measure
- * that ratio before treating it as an editor limit.
- *
- * The CMO3-origin path ([Cmo3Export.apply] onto a retained graph) keeps the document's real
- * layered art, and its byte-identity gates hold.
+ * Known issue at scale: modelF (~850 MB, several hundred layers) OOMs the official editor when
+ * switching back to texture-atlas mode.  Peak memory tracks total emitted crop area rather than
+ * page size.
  */
 public object Cmo3Conversion {
 	/**
-	 * The conversion outcome: the fresh model, the reconcile's advisory report, and the puppet
-	 * actually encoded - the input after the twin co-location prepass, whose canvas meshes differ
-	 * from the caller's wherever a baked twin took its slot representative's, and whose parameter
-	 * tree lists every parameter at the root where the caller's had no groups.  Round-trip checks
-	 * must compare a re-import against THIS puppet, not the caller's.
+	 * The conversion outcome: the fresh model, the reconcile report, and the encoded puppet (after
+	 * twin co-location and parameter-tree materialization).  Compare re-imports against [puppet].
 	 */
 	public class Result(
 		public val model: Cmo3Model,
@@ -95,20 +82,16 @@ public object Cmo3Conversion {
 		modelThumbnail: RasterImage? = null,
 		storedChains: StoredChains? = null,
 	): Result {
-		// Real layers first: a drawable whose tile has a raster and an inventory row writes that
-		// raster as its own layer, and leaves the crop path - the twin co-location included, since a
-		// real tile's model image is the single-placement shape by construction.
+		// Drawables whose tile has a raster and inventory row write real layers and skip the crop and
+		// twin co-location paths.
 		val sourceImages = Cmo3SourceLayerWeb.inputsOf(puppet, tileRasters)
 		val realDrawableIds = sourceImages.flatMapTo(HashSet()) { image -> image.layers.flatMap { layer -> layer.drawableIds } }
 		val cropPageIndexByDrawableId = pageIndexOfEachDrawable(puppet, pageIndexByDrawableId).filterKeys { drawableId -> drawableId !in realDrawableIds }
 		// Baked twins (one atlas slot, several canvas placements) are unrepresentable in the
-		// model-image web; the prepass gives every further placement the representative's canvas
-		// mesh, as official files do, so each slot keeps one placement and one material.  Everything
-		// below runs on ITS puppet.
+		// model-image web; assign each extra placement the representative's canvas mesh.
 		val colocatedPuppet = Cmo3TwinColocation.colocate(puppet, pages, cropPageIndexByDrawableId).puppet
-		// A group-less model's panel is its flat parameter list, which a CMO3 stores as the root group's
-		// children.  Left as an empty tree it matches the blank baseline's, so nothing would lower it and
-		// the root would list no parameter at all - every one outside the hierarchy the editor walks.
+		// A group-less model's flat parameter list must be materialized as root children so CMO3
+		// lowering writes them into the root parameter group.
 		val effectivePuppet = colocatedPuppet.copy(parameterTree = colocatedPuppet.materializedParameterTree())
 		val skeleton =
 			Cmo3SkeletonBuilder.buildBlank(
@@ -118,11 +101,8 @@ public object Cmo3Conversion {
 				targetVersionNo = effectivePuppet.runtimeTarget.cmo3TargetVersionNo(),
 				modelThumbnail = modelThumbnail,
 			)
-		// Each page's drawable regions feed the per-drawable patch webs (crop + placement fit).
-		// The puppet's mesh.positions MUST be canvas-frame here: the app's MOC3 document loader
-		// derives each canvas mesh through :render's restMeshesToCanvasSpace before any export, and
-		// callers converting a raw Moc3Import puppet must do the same (the official source-level
-		// positions and the whole placement web are canvas geometry).
+		// mesh.positions must be canvas-frame here; callers converting a raw Moc3Import puppet must
+		// run :render's restMeshesToCanvasSpace first.
 		val regionsByPage = List(pages.size) { ArrayList<Cmo3ImageChainBuilder.DrawableRegion>() }
 
 		for (drawable in effectivePuppet.drawables) {
@@ -164,12 +144,7 @@ public object Cmo3Conversion {
 		// A skinned drawable goes in whole: one region and one binding, which the reconcile hands to each mesh it
 		// cuts the drawable into.
 		val report = Cmo3Export.apply(effectivePuppet, model, bindings, storedChains = storedChains)
-		// An export whose art did not all come from real layers - a drawable sliced out of a page or
-		// bound to no page, or a document with no real layer to write at all - is source-art-less, so
-		// the notice leads the report rather than hiding behind the per-entity findings.  It is the
-		// one finding that describes the WHOLE file rather than an entity in it, which no amount of
-		// per-drawable detail would tell the user; a document whose every drawable wrote its real
-		// layer carries no such finding.
+		// Lead with MissingSourceArt when any drawable did not come from a real layer.
 		val everyDrawableIsReal = sourceImages.isNotEmpty() && effectivePuppet.drawables.all { drawable -> drawable.id.raw in realDrawableIds }
 		val leading = ArrayList<ExportNotice>()
 
@@ -177,10 +152,7 @@ public object Cmo3Conversion {
 			leading.add(ExportNotice.MissingSourceArt(pages.size))
 		}
 
-		// A tile whose binding the routing could not honor - a file the document does not list, or a layer
-		// its file never inventoried - crossed as a flat image of its own, and the binding it stood in for
-		// is owed a notice: the Sources space shows that tile as waiting on a person, and a report that
-		// said nothing would read as the binding having crossed.
+		// Report tiles whose source binding could not be honored and crossed as standalone images.
 		val sourceNameById = puppet.sources.associate { source -> source.id to source.name }
 		val unresolvedBindings =
 			sourceImages.mapNotNull { image ->
@@ -196,9 +168,9 @@ public object Cmo3Conversion {
 	}
 
 	/**
-	 * Each drawable's page, with a drawable the page set does not know by its own ID keyed through the one it
-	 * samples through when the puppet no longer holds that one: A merged chain that took its part's ID is keyed
-	 * by its first segment (MOC3 §5.6), which only the file has.
+	 * Resolves each drawable's atlas page, falling back to [Drawable.textureSourceId] when the
+	 * drawable is absent from [pageIndexByDrawableId] (e.g., a merged chain keyed by its first
+	 * segment, MOC3 §5.6).
 	 *
 	 * @param PuppetModel puppet                The model to convert.
 	 * @param Map         pageIndexByDrawableId Each drawable ID's atlas page index, as the page set knows them.
@@ -222,23 +194,12 @@ public object Cmo3Conversion {
 	}
 
 	/**
-	 * Re-points each texture the image chain built at the RE-READ graph's own resource: a page texture at its
-	 * atlas's page resource, and an unpacked drawable's raster texture at its model image's filtered image.
+	 * Re-points textures built over the pre-serialization skeleton at the re-read graph's own
+	 * [CImageResource] instances.
 	 *
-	 * The image chain is built over the pre-serialization skeleton, so a binding's GTexture2D still
-	 * carries that graph's CImageResource - while the reconcile hangs that texture off drawables in
-	 * the graph read back out of the assembled bytes.  Left alone the document ends up with two
-	 * equal-but-distinct resources per image (one under the atlas's cachedAtlasImage or the model image's
-	 * _filteredImage, one under the drawables' texture) where the editor's own files share a single one by
-	 * reference.
-	 *
-	 * That split is not cosmetic: whether a drawable's uvs are page-frame is decided by whether the
-	 * resource it samples IS one of the atlases' page resources (docs/format/CMO3.md section 6 - a
-	 * document can carry an atlas while its drawables sample per-layer rasters instead), and whether a
-	 * drawable is shown from a model image is decided by whether it samples that image's filtered image;
-	 * both tests are identity, because a CImageResource has no value equality.  With a twin resource in place
-	 * every re-imported drawable reads as never-packed, or as shown from nothing, and its view draws the
-	 * wrong frame.
+	 * Identity matters because CImageResource has no value equality: page-frame and model-image
+	 * classification check reference identity against the atlas's `cachedAtlasImage` and the model
+	 * image's `_filteredImage` (docs/format/CMO3.md §6).
 	 *
 	 * @param Cmo3ImageChainBuilder.BuiltImageChain chain The image chain built over the skeleton.
 	 * @param Cmo3Model                             model The model read back out of the assembled bytes.

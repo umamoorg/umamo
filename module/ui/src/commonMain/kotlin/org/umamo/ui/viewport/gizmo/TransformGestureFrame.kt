@@ -15,21 +15,17 @@ import kotlin.math.atan2
 import kotlin.math.min
 
 /**
- * One modal gesture's pointer frame: everything the operator math needs to convert the screen-space
- * gesture into world-space deltas, factors, and angles.  Frozen per pointer event and shared by every
- * mesh in the capture (the per-mesh loop varies only the geometry and pivot groups).
+ * One modal gesture's frozen pointer frame, shared across every mesh in the capture to convert
+ * screen-space input into world-space deltas, factors, and angles.
  *
- * @property Pair<Float, Float>       anchor         The world-space anchor factors / angles measure against: world X, and world Z as the
- *   second component.
+ * @property Pair<Float, Float>       anchor         The world-space anchor (X, Z) that factors and angles measure against.
  * @property Offset                   start          The pointer position at gesture start, in screen pixels.
  * @property Offset                   current        The current (wrap-continuous virtual) pointer, in screen pixels.
- * @property TransformAxisConstraint? axisConstraint The axis lock, or null when unconstrained; on a Rotate, the axis
- *   the turn goes about in depth (only a depth rotation ever holds one).
- * @property ViewportCamera           camera         The area camera (world<->screen affine).
+ * @property TransformAxisConstraint? axisConstraint The axis lock, or null when unconstrained; on Rotate, the depth rotation axis.
+ * @property ViewportCamera           camera         The area camera.
  * @property IntSize                  size           The area size in pixels.
- * @property Float                    pivotDepth     The depth rotation's pivot depth along world Y, positive into the screen, in world px (read
- *   only by a locked Rotate).
- * @property DepthSurface             depthSurface   How deep the points sit before a depth rotation (read only by a locked Rotate).
+ * @property Float                    pivotDepth     The depth rotation's pivot depth along world Y, in world px (locked Rotate only).
+ * @property DepthSurface             depthSurface   The point depth surface before a depth rotation (locked Rotate only).
  */
 internal class TransformGestureFrame(
 	val anchor: Pair<Float, Float>,
@@ -43,12 +39,9 @@ internal class TransformGestureFrame(
 )
 
 /**
- * Resolves [frame] into the parameters [operator] applies: a Grab's translation, a Scale's factors, of points or of an
- * envelope alike, or a Rotate's accumulated angle, the rest at identity.  A Rotate whose frame holds an axis lock turns in
- * depth about that axis instead, by [depthRotationRadians], at the frame's pivot depth and surface.  Call it once
- * per pointer frame, before the per-mesh loop - the Rotate branch advances [rotationTracker] (locked or not,
- * so releasing a lock picks the in-plane angle up where the pointer is), and one advance per frame is what
- * the accumulator expects.
+ * Resolves [frame] into the transform parameters for [operator].
+ * Call once per pointer frame before the per-mesh loop, since Rotate advances [rotationTracker]
+ * even when axis-locked so releasing a lock resumes the in-plane angle seamlessly.
  *
  * @param MeshOperatorKind      operator        The active operator.
  * @param TransformGestureFrame frame           The gesture's pointer frame.
@@ -93,11 +86,8 @@ internal fun gestureParameters(
 	}
 
 /**
- * The translation a Grab gesture applies, in the positions' units: the pointer's screen travel over
- * the zoom, with the axis lock zeroing the constrained-out component (AxisX keeps horizontal movement,
- * AxisZ keeps vertical - the positions' y, which is world Z in Blender's axes, Y into the screen and Z up).
- *
- * Shared by [gestureParameters] and the placement gizmo so the two cannot drift on sign or axis.
+ * Computes the world-space translation for a Grab gesture.  Shared by [gestureParameters] and the
+ * placement gizmo so both agree on sign and axis locking.
  *
  * @param TransformGestureFrame frame The gesture's pointer frame.
  * @return Pair<Float, Float> The translation in world px: x, then y as world Z (up).
@@ -110,9 +100,8 @@ internal fun gestureTranslation(frame: TransformGestureFrame): Pair<Float, Float
 }
 
 /**
- * The per-axis factors a Scale gesture applies: the pointer's distance from the anchor over its
- * distance at gesture start (Blender measures against the transform center even with Individual
- * Origins), with the axis lock pinning the constrained-out axis at 1.
+ * Computes per-axis scale factors from the pointer's distance ratio relative to the gesture anchor.
+ * An axis lock pins the constrained-out axis to 1.
  *
  * @param TransformGestureFrame frame The gesture's pointer frame.
  * @return Pair<Float, Float> The unitless scale factors along world X and world Z.
@@ -129,10 +118,8 @@ internal fun gestureScaleFactors(frame: TransformGestureFrame): Pair<Float, Floa
 }
 
 /**
- * The angle a Rotate gesture applies about a pivot, in the positions' units: the pointer's angle about
- * the anchor accumulated through [rotationTracker], negated out of screen space into the positions'
- * sense - the value [MeshTransforms.rotateVertices] takes.  The in-plane angle, whatever the axis lock: a
- * locked Rotate turns by [depthRotationRadians] instead.
+ * Computes the in-plane rotation angle about the anchor using [rotationTracker], negated into
+ * world-space orientation for [MeshTransforms.rotateVertices].
  *
  * @param TransformGestureFrame frame           The gesture's pointer frame.
  * @param RotationAngleTracker  rotationTracker The gesture's angle accumulator.
@@ -146,10 +133,8 @@ internal fun gestureRotationRadians(frame: TransformGestureFrame, rotationTracke
 }
 
 /**
- * The angle a depth rotation applies about its locked axis: the pointer's travel from the gesture start along
- * the screen direction that turns it - horizontal for Z (rightward turns the front right), vertical for X (downward
- * tilts the front down) - at a quarter turn per half the area's shorter side, so the rate is the same whatever the
- * zoom.  The travel is the wrap-continuous pointer's, so the turn is unbounded.
+ * Computes the depth rotation angle about the locked axis from wrap-continuous pointer travel,
+ * scaled to a quarter turn per half the area's shorter side so the rate is zoom-independent.
  *
  * @param TransformGestureFrame frame The gesture's pointer frame, holding an axis lock.
  * @return Float The turn in radians; 0 without a lock.
@@ -172,16 +157,14 @@ internal fun depthRotationRadians(frame: TransformGestureFrame): Float {
 }
 
 /**
- * The slide factor a pointer frame means along the edge from [vertexIndex] toward [neighborIndex]: the
- * pointer projects onto the edge's screen direction and the parameter clamps between the endpoints
- * (Blender's Shift+V, without the unclamped and even-slide variants).  A degenerate on-screen edge
- * (both endpoints under the same pixel) yields 0.
+ * Computes the clamped slide factor in [0, 1] by projecting the pointer onto the screen-space edge
+ * from [vertexIndex] to [neighborIndex].  A degenerate edge yields 0.
  *
  * @param FloatArray            originalWorld The captured interleaved world positions (y world Z, up).
  * @param Int                   vertexIndex   The sliding vertex.
  * @param Int                   neighborIndex The edge's far endpoint.
- * @param TransformGestureFrame frame         The gesture's pointer frame (the virtual pointer projects).
- * @return Float The factor in [0, 1]: 0 leaves the vertex in place, 1 lands it on the neighbor.
+ * @param TransformGestureFrame frame         The gesture's pointer frame.
+ * @return Float The factor in [0, 1]: 0 keeps the vertex in place, 1 lands it on the neighbor.
  */
 internal fun slideFactorAlongEdge(
 	originalWorld: FloatArray,

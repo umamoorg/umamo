@@ -6,8 +6,8 @@ import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.input.pointer.pointerInput
 
 /**
- * Marks a node as a text editor's own surface, so a host watching the window can tell a press ON the
- * editor from a press anywhere else.
+ * Marks a node as a text editor's surface so a host watching the window can distinguish a press on
+ * the editor from a press elsewhere.
  *
  * @param InlineEditController controller The seam this editor shares with its host.
  * @return Modifier The node, carrying the editor's press claim.

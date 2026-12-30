@@ -16,27 +16,16 @@ import org.umamo.ui.kit.AtPointPositionProvider
 import kotlin.math.roundToInt
 
 /**
- * The items of the innermost enclosing [ContextMenuArea], for content that has to build its OWN menu: a text
- * field, which appends its own clipboard entries and needs its own gesture to beat the one the text-field
- * primitive installs.  Read here rather than passed down, so a field picks up whatever menu it is nested in
- * with no call site changed.
- *
- * A builder, called as the nested menu opens; empty outside any area, which reads as "no items to prepend".
+ * Provides the innermost enclosing [ContextMenuArea]'s item builder to nested controls (such as text
+ * fields) that build their own combined menu.  Returns an empty list outside any area.
  */
 internal val LocalContextMenuItems = compositionLocalOf<() -> List<MenuItem>> { { emptyList() } }
 
 /**
- * Wraps [content] so a context-menu request - a secondary (right) click on desktop, or a long press on a
- * touch screen - opens [items] as a [Menu] at the pointer.
+ * Wraps [content] so a context-menu request (right-click on desktop, long press on touch) opens [items]
+ * at the pointer.  While [suppressed] is true, requests are swallowed without opening a menu.
  *
- * The items are a pre-built value, not a lambda, because their labels are localized via stringResource -
- * a @Composable call that can only run during composition, not on the pointer event that opens the menu.
- * A caller that does not recompose on the state its entries read uses the itemsOnOpen overload instead.
- *
- * While [suppressed], a request is still taken - it reaches no enclosing area's menu - but opens nothing: a surface
- * whose right press means something else while a gesture runs elsewhere says so here.
- *
- * @param List     items      The menu entries (built in composition, so labels can be localized).
+ * @param List     items      The menu entries (built in composition so labels can be localized).
  * @param Modifier modifier   The layout modifier for the wrapping box.
  * @param Boolean  suppressed Whether a request is swallowed without opening the menu.
  * @param Function content    The content the context menu is attached to.
@@ -52,13 +41,10 @@ fun ContextMenuArea(
 }
 
 /**
- * [ContextMenuArea] whose entries are built each time the menu opens, for a caller that does not recompose on
- * the state its entries read - a row that only recomposes when its own inputs change would otherwise show
- * whatever enabled state it had last time it composed.  [itemsOnOpen] is plain code, so localized labels are
- * resolved in composition beforehand and captured.
+ * Variant of [ContextMenuArea] that evaluates [itemsOnOpen] each time the menu opens, for callers that
+ * do not recompose when the state read by their entries changes.  Resolve localized strings beforehand.
  *
- * @param Function itemsOnOpen Builds the menu entries; called as the menu opens, and by a nested text field's
- *   menu as it opens (see [LocalContextMenuItems]).
+ * @param Function itemsOnOpen Builds the menu entries when the menu opens (also used by nested text menus).
  * @param Modifier modifier    The layout modifier for the wrapping box.
  * @param Boolean  suppressed  Whether a request is swallowed without opening the menu.
  * @param Function content     The content the context menu is attached to.
@@ -111,11 +97,8 @@ fun ContextMenuArea(
 internal expect fun Modifier.contextMenuGesture(onContextMenu: (IntOffset) -> Unit): Modifier
 
 /**
- * [contextMenuGesture]'s variant for a TEXT FIELD, which has to beat the field primitive's own handler.
- *
- * Compose installs its built-in Cut / Copy / Paste menu on the text-field node itself.  That node is inside
- * ours, and the main pointer pass runs innermost-first, so an ordinary [contextMenuGesture] never sees the
- * press - the built-in menu has already consumed it.  The trigger therefore has to be watched a pass earlier.
+ * Platform-specific [contextMenuGesture] variant for text fields.  Runs in an earlier pointer pass so
+ * it intercepts the request before the text-field primitive's built-in menu consumes it.
  *
  * @param Function onContextMenu Called with the request point in local coordinates.
  * @return Modifier The modifier with the detector attached.

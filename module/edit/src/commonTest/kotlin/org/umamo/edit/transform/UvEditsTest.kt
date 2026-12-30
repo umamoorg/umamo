@@ -27,12 +27,9 @@ import kotlin.test.assertSame
 import kotlin.test.assertTrue
 
 /**
- * Verifies the UV write path: the withMeshUvs copy-on-write op and its
- * no-op guards, the commitMeshUvs undo integration, the activeUvOperator latch semantics (area
- * ownership, mutual exclusion, the Vertex Slide and mode refusals, the axis-constraint hookup), the
- * UV cursor, and the Mirror U / V command math.  The load-bearing invariant throughout is the mesh/UV
- * decoupling seen from the UV side: a UV edit shares the positions and indices arrays by reference
- * and never disturbs rest geometry.
+ * Verifies the UV write path: copy-on-write edits, undo integration, operator latch semantics,
+ * axis constraints, UV cursor, and Mirror U / V math.  UV edits share positions and indices by
+ * reference without disturbing rest geometry.
  */
 class UvEditsTest {
 	private fun meshedDrawable(id: String, uvs: FloatArray): Drawable =
@@ -124,7 +121,7 @@ class UvEditsTest {
 		assertSame(meshless, meshless.withMeshUvs(DrawableId("a"), FloatArray(6)), "a mesh-less drawable is a no-op")
 	}
 
-	/** commitMeshUvs folds several drawables into ONE undo step; undo restores the exact prior arrays. */
+	/** commitMeshUvs folds several drawables into one undo step; undo restores the exact prior arrays. */
 	@Test
 	fun commitMeshUvsIsOneUndoStepAndUndoRestoresTheArrayReferences() {
 		val session = editSession(selectBothDrawables = true)
@@ -327,9 +324,8 @@ class UvEditsTest {
 	}
 
 	/**
-	 * A quarter-turn frame: stored (u, v) reads as (v, -u) in the authoring space.  Enough to catch a
-	 * mirror that reflects about the STORED axis while claiming to reflect about the shown one - under
-	 * this frame the two are perpendicular, so the mistake cannot pass.
+	 * A quarter-turn frame mapping stored (u, v) to (v, -u) in authoring space, catching any mirror
+	 * that reflects about the stored axis instead of the shown one.
 	 */
 	private fun quarterTurnFrame(): UvFrame =
 		UvFrame(toFrameAffine = floatArrayOf(0f, 1f, 0f, -1f, 0f, 0f), fromFrameAffine = floatArrayOf(0f, -1f, 0f, 1f, 0f, 0f))
@@ -347,9 +343,8 @@ class UvEditsTest {
 	}
 
 	/**
-	 * Under a frame the mirror reflects about the AUTHORING axis, not the stored one.  Mirroring
-	 * horizontally through a quarter turn therefore moves v and leaves u alone - the opposite of what
-	 * the same command does with no frame.
+	 * Under a frame the mirror reflects about the authoring axis, so mirroring horizontally through
+	 * a quarter turn moves v and leaves u alone.
 	 */
 	@Test
 	fun mirrorReflectsAboutTheAuthoringAxis() {

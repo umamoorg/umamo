@@ -33,21 +33,12 @@ private const val WARP_INVERSE_MAX_STEP = 0.5f
 private const val RIGID_INVERSE_MAX_ITERATIONS = 24
 
 /**
- * Maps between a parent deformer's local space and the evaluator's world space at one fixed pose - the
- * `DeformedGeometry.worldPositions` space the viewport camera and picker use.  Local space is the space
- * whatever lives under that parent is stored in: model space with no parent, the parent's normalized lattice
- * UV under a warp, the parent's affine frame under a rotation.  A drawable's keyforms and
- * `DrawableMesh.localPositions` live there, and so do a child deformer's control points or pivot.
- * `DrawableMesh.positions` is the canvas editable mesh and is never local, not even for a drawable with no
- * keyforms.  The parent transform here is the FULLY COMPOSED chain (`buildDeformerWorlds` bakes every
- * ancestor in), so both directions are a single transform, never a chain walk.
- *
- * The gizmos are the intended callers: they project a local shape to world for drawing and hit-testing
- * (forward), and convert a world-space drag back into local positions to write into the model (inverse).
+ * Maps between a parent deformer's local space and evaluator world space at one fixed pose.
+ * Local space is model space (no parent), normalized lattice UV (warp), or the parent affine frame
+ * (rotation).  [parentWorld] already includes all ancestors, so each direction is a single
+ * transform (with the renderer's Y negation on the world side).
  *
  * @property DeformerWorld? parentWorld The baked parent world this mapping composes, or null with no parent.
- *   Internal so a test can pin that drawables resolved together by one [DrawableSpaceResolver] share one
- *   instance; nothing outside the evaluator reads it.
  */
 class ParentSpaceMapping internal constructor(
 	internal val parentWorld: DeformerWorld?,
@@ -124,16 +115,9 @@ class ParentSpaceMapping internal constructor(
 	}
 
 	/**
-	 * Maps world positions back to local for the given vertex [indices] with a per-vertex EXACT inverse,
-	 * leaving every other vertex at its [seedLocal] value, so every vertex lands on its own world target and
-	 * the mesh stays rigid in world space (no squish).
-	 *
-	 * Seeding each warp vertex from its rest UV keeps neighbors converging to nearby pre-images, so the
-	 * result stays coherent (no scatter) wherever the forward map is injective.  Where a target sits in a
-	 * folded / multivalued extrapolation region the Newton keeps its best estimate near the seed rather than
-	 * flinging - so a truly unreachable vertex lags instead of boiling.  Not capping the per-step reach
-	 * (unlike [invertWarp]) is what lets a large grab follow instead of pinning / ovalizing; the risk traded
-	 * back is that a strongly non-injective cage can still scatter far outside the lattice.
+	 * Maps world positions back to local positions for [indices] using a per-vertex uncapped Newton
+	 * inverse on warps (closed form for rotation/direct), keeping [seedLocal] for untouched vertices.
+	 * Unreachable warp vertices keep their best estimate near the seed.
 	 *
 	 * @param FloatArray world     The interleaved transformed world targets to invert.
 	 * @param FloatArray seedLocal The rest local coords (per-vertex Newton seed; kept for untouched vertices).

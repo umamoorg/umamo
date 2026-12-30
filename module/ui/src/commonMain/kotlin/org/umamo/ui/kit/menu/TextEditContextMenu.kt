@@ -37,19 +37,16 @@ import org.umamo.ui.resources.text_menu_select_all
  */
 
 /**
- * Wraps a text field so a context-menu request opens the kit menu instead of Compose's built-in one.
+ * Wraps a text field so a context-menu request opens the kit menu (enclosing area items followed by
+ * clipboard actions) instead of Compose's built-in menu.
  *
- * [content] receives the gesture modifier rather than having it applied to a wrapper, and must chain it AHEAD
- * of its own: the caller's modifier carries focus requesters and layout that belong to the FIELD, and a
- * wrapper that swallowed them would silently break things like the command palette's auto-focus.  [modifier]
- * is for the few things that must sit on the wrapper instead - a Row weight, which only a direct child of
- * the row can carry.
+ * Pass the gesture modifier provided to [content] ahead of the field's own modifiers so focus
+ * requesters and layout stay on the field itself.
  *
  * @param TextFieldValue value         The field's current text and selection.
  * @param Function       onValueChange Applies a clipboard action's result back to the field.
  * @param Modifier       modifier      Layout for the wrapping box, where the field itself cannot carry it.
- * @param Boolean        readOnly      Whether the field only shows its text ([org.umamo.ui.kit.field.SelectableText]): its menu then offers Copy
- *   and Select All, since there is nothing to cut from or paste into.
+ * @param Boolean        readOnly      When true, offers Copy and Select All only.
  * @param Function       content       The text field, given the modifier that opens the menu.
  */
 @Composable
@@ -68,18 +65,13 @@ internal fun TextEditContextMenuArea(
 			open = true
 		}
 	Box(modifier = modifier) {
-		// The field must NOT inherit the ambient items a second time through some nested area of its own:
-		// they are already the head of this menu, and a doubled list reads as a bug rather than as emphasis.
+		// Prevent nested areas from duplicating the ambient items already prepended to this menu.
 		CompositionLocalProvider(LocalContextMenuItems provides { emptyList() }) {
 			content(gesture)
 		}
 
 		if (open) {
-			// Built only while the menu is up.  Every kit text field mounts one of these, the entries depend
-			// on the CLIPBOARD (a cross-process read on desktop), and LocalContextMenuItems hands down entries
-			// its area rebuilds every recomposition - so building them unconditionally would read the system
-			// clipboard once per field per frame of any neighboring scrub.  Reading the ambient items here
-			// is still correct: this sits outside the provider that blanks them for `content`.
+			// Build only while open to avoid reading the system clipboard on every recomposition.
 			val surroundingItems = LocalContextMenuItems.current()
 			val clipboardItems = textEditMenuItems(value, onValueChange, readOnly)
 			Menu(
@@ -98,9 +90,8 @@ internal fun TextEditContextMenuArea(
 }
 
 /**
- * The four clipboard entries, each disabled rather than hidden when it would do nothing, so the entry a
- * user is reaching for does not move between right-clicks.  Read-only text gets Copy and Select All alone,
- * since Cut and Paste can never apply there.
+ * Builds the clipboard entries, disabling inapplicable actions so positions stay stable.  Read-only
+ * fields include Copy and Select All only.
  *
  * @param TextFieldValue value         The field's current text and selection.
  * @param Function       onValueChange Applies the result back to the field.

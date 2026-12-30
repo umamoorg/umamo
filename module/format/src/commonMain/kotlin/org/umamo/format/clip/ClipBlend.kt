@@ -5,11 +5,8 @@ import org.umamo.format.art.LayerBlend
 /**
  * Maps a CLIP `Layer.LayerComposite` blend-mode code to the neutral [LayerBlend].
  *
- * The complete enum was reverse-engineered from LayerBlendModes.clip (one layer per mode, named
- * after the Clip Studio Paint UI label).  Codes are contiguous 0..26, then 36 for Divide; the
- * 27..35 gap is unused for leaf layers.  Code 30 was observed only on folders in one sample
- * and is the folder pass-through composite, not a leaf blend mode - it is not represented here
- * (folders are not emitted as layers).  Truly unknown codes degrade to Normal.
+ * Leaf codes are 0..26 plus 36 (Divide); 27..35 are unused for leaf layers, and 30 is the folder
+ * pass-through composite.  Unknown codes default to Normal.
  */
 object ClipBlend {
 	/**

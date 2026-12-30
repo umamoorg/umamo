@@ -19,11 +19,8 @@ import org.umamo.interop.cmo3.uuidOf
 import org.umamo.runtime.model.ArtSourceId
 
 /*
- * A CMO3's decomposed artwork as source art: the official editor stores every layer of an imported
- * file as its own PNG at its canvas bounds (the CLayeredImage tree), so a CMO3-origin document can
- * hand the reload planner a layer's pixels without the original file - what a relink reads when the
- * file the document recorded is not on this machine.  It is the art as the editor imported it, not
- * as the artist last saved it, so a reload (which asks "what changed") reads the file, never this.
+ * Exposes a CMO3's decomposed CLayeredImage tree as [SourceArt] so relink can inspect each layer's
+ * embedded PNG without the original source file.  Reload still reads the source file on disk.
  */
 
 /**

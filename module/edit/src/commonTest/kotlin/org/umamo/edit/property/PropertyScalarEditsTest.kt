@@ -40,7 +40,7 @@ import kotlin.test.assertTrue
 
 /**
  * Pins the scalar property edits behind the Properties panel: each PuppetModelEdits builder round-trips
- * its field and returns the SAME instance on a no-op (unchanged value or a missing id), the deformer
+ * its field and returns the same instance on a no-op (unchanged value or a missing id), the deformer
  * builders guard on kind (base angle and bone length only on Rotation, quad transform only on Warp), the
  * part group-mode builder carries a whole Isolated composite, and a session setter commits exactly one
  * undo step (or nothing when it is a no-op).
@@ -257,7 +257,7 @@ class PropertyScalarEditsTest {
 		val isolated = withComposite.withPartGroupMode(partId, PartGroupMode.Isolated)
 		assertEquals(custom, isolated.parts.first().activeComposite)
 
-		// Leaving and re-entering Isolated does NOT reset the composite (the whole point).
+		// Leaving and re-entering Isolated preserves the composite.
 		val roundTripped =
 			isolated
 				.withPartGroupMode(partId, PartGroupMode.PassThrough)
@@ -302,9 +302,8 @@ class PropertyScalarEditsTest {
 
 	@Test
 	fun partCompositeEditsReDeriveTheRenderRoot() {
-		// The renderer reads composite/draw-order/group structure from renderRoot, not from parts, so a
-		// composite property edit that does not re-derive renderRoot never reaches the viewport (the bug
-		// this pins): resolvedComposite bakes the composite into RenderGroup.composite at derive time.
+		// The renderer reads composite, draw-order, and group structure from renderRoot, not from parts, so
+		// composite edits must re-derive renderRoot to reach the viewport.
 		val base = modelWithPartInTree()
 		assertEquals(PartComposite(), groupFor(base, partId)?.composite)
 
@@ -319,12 +318,8 @@ class PropertyScalarEditsTest {
 	}
 
 	/**
-	 * The 5.3 per-art-mesh tint is now a STATIC channel value, so the builders write one field instead of
-	 * rewriting every keyform cell.
-	 *
-	 * That is the point of the split: the old builder flattened any authored per-keyform color animation
-	 * and, by replacing the grid, tripped the renderer's identity check into re-uploading geometry for a
-	 * color change.  Neither is possible now - the color never touches the geometry grid.
+	 * Per-art-mesh tint is stored as a static channel value, so color builders leave the geometry grid
+	 * untouched by identity and avoid triggering geometry re-uploads or flattening keyform color animation.
 	 */
 	@Test
 	fun drawableColorBuildersWriteTheStaticAndNoOp() {
@@ -531,7 +526,7 @@ class PropertyScalarEditsTest {
 	}
 
 	/**
-	 * A drawable's draw order does NOT re-derive the render root, unlike a part's.
+	 * A drawable's draw order does not re-derive the render root, unlike a part's.
 	 *
 	 * A part's draw order is baked into the derived group tree; a drawable's is resolved per pose at render
 	 * time as its channel's static, so re-deriving would be work with no output.
@@ -543,7 +538,7 @@ class PropertyScalarEditsTest {
 		assertSame(base.renderRoot, reordered.renderRoot)
 	}
 
-	/** The deformer render statics round-trip on BOTH subtypes and refuse a no-op. */
+	/** The deformer render statics round-trip on both subtypes and refuse a no-op. */
 	@Test
 	fun deformerRenderStaticBuildersCoverBothSubtypes() {
 		val base = model()

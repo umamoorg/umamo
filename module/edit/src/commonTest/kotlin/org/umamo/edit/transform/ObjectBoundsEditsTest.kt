@@ -11,18 +11,13 @@ import kotlin.test.assertSame
 import kotlin.test.assertTrue
 
 /**
- * Pins the pure bounds geometry behind the Properties panel's Position and Size rows: the rows READ
- * meshBounds and WRITE through these ops, so the invariant that matters is that asking for a value makes
- * the measurement become exactly that value.  Also pins the bounds center as the resize pivot (which is
- * what keeps the Position row from jumping when Size changes) and the degenerate-axis guard.
- *
- * These are space-agnostic - the Properties panel feeds them WORLD positions, and the session-level round
- * trip through the deformer chain is covered in :ui by DrawableWorldTransformTest.
+ * Verifies the bounds geometry behind the Properties panel's Position and Size rows, including the
+ * bounds-center resize pivot and the degenerate-axis guard.
  */
 class ObjectBoundsEditsTest {
 	private val drawableId = DrawableId("d")
 
-	/** A 40 x 20 quad centered on (10, 5), deliberately asymmetric in x so the vertex mean is NOT the bounds center. */
+	/** A 40 x 20 quad centered on (10, 5), asymmetric in x so the vertex mean differs from the bounds center. */
 	private val quadPositions =
 		floatArrayOf(
 			-10f,
@@ -99,8 +94,7 @@ class ObjectBoundsEditsTest {
 		val bounds = meshBounds(resized)
 		assertEquals(80f, bounds.width)
 		assertEquals(5f, bounds.height)
-		// The bounds center is the pivot, so the Position row does not move when Size is edited.  This is
-		// what a vertex-centroid pivot would break: the extra clustered vertex pulls that mean off-center.
+		// Using the bounds center keeps Position unchanged when Size is edited.
 		assertEquals(10f, bounds.centerX)
 		assertEquals(5f, bounds.centerY)
 	}

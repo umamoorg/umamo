@@ -45,11 +45,9 @@ fun PropertyLine(text: String) {
 }
 
 /**
- * A labelled property field row, Blender-style: the right-aligned label takes the left half and the control
- * fills the right half.  The control should [Modifier.fillMaxWidth] so it fills its half.
- *
- * [trailingGutter] shrinks the control only, so a row reserving room for an out-of-row adornment (an
- * [AspectLockFieldPair]'s lock) still lines up with the plain rows above and below it.
+ * A labelled two-column property row: right-aligned label on the left half and [control] filling the
+ * right half.  [trailingGutter] reserves space after the control for an external adornment such as an
+ * [AspectLockFieldPair] lock.
  *
  * @param String     label          The localized field label.
  * @param String     description    What the field does, as the label's tooltip; blank attaches none.
@@ -79,10 +77,8 @@ fun PropertyFieldRow(
 }
 
 /**
- * A property checkbox row: the checkbox (box plus its own label) sits in the right half like every other
- * field, matching Blender, where a lone toggle occupies the field column.  The left half is empty unless a
- * [heading] names the row: a group of toggles under one heading is its first row with the heading and the
- * rows under it without.
+ * A property checkbox row with the checkbox in the right half column and an optional right-aligned
+ * [heading] in the left half for the first toggle in a group.
  *
  * @param Boolean         checked         The current state.
  * @param Function        onCheckedChange The toggle callback.

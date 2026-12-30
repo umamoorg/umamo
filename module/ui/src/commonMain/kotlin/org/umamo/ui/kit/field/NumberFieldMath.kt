@@ -13,9 +13,8 @@ import kotlin.math.round
  */
 
 /**
- * The storage-precision cap for a decimal NumberField.  A Float holds roughly six to seven significant
- * decimal digits, so the requested "up to eight places" is capped here - promote the field and its model
- * slot to Double if eight-place fidelity is ever genuinely needed.
+ * Storage-precision cap for a decimal NumberField.  A Float holds roughly six to seven significant
+ * decimal digits; promote the field and model slot to Double if higher precision is needed.
  */
 const val NUMBER_FIELD_STORAGE_DECIMALS = 6
 
@@ -23,9 +22,7 @@ const val NUMBER_FIELD_STORAGE_DECIMALS = 6
 private const val STEP_FOR_SPAN_EPSILON = 1e-9
 
 /**
- * The number a decimal field's typed entry means, or null for an entry that is no number - "NaN" and "Infinity"
- * included: Kotlin's parse accepts both, a clamp passes NaN straight through, and no field value is ever meant to be
- * either.
+ * Parses a decimal field's typed entry, returning null for non-numeric input as well as NaN and Infinity.
  *
  * @param String typed The entered text.
  * @return Float? The finite number, or null to leave the field as it was.
@@ -33,9 +30,8 @@ private const val STEP_FOR_SPAN_EPSILON = 1e-9
 fun parseTypedFloat(typed: String): Float? = typed.trim().toFloatOrNull()?.takeIf { parsed -> parsed.isFinite() }
 
 /**
- * The left-to-right fill fraction for a bounded field: where [value] sits in [min]..[max], clamped to
- * 0..1.  Returns null when the bounds are not a usable finite range (infinite endpoint, or max <= min),
- * so an unbounded field draws no fill - the "min AND max set" rule.
+ * Computes the left-to-right fill fraction for [value] within [min]..[max], clamped to 0..1.
+ * Returns null when the bounds are infinite or empty (max <= min).
  *
  * @param Float value The current value.
  * @param Float min   The range minimum.
@@ -71,9 +67,8 @@ fun roundToDecimals(value: Float, decimals: Int): Float {
 }
 
 /**
- * Formats [value] to exactly [decimals] fractional places for display (Blender pads a float field to a
- * fixed width, e.g. "0.500"); [decimals] <= 0 shows a whole number.  Dependency-free (kotlinx / java.text
- * formatting is not available in commonMain).  Capped at [NUMBER_FIELD_STORAGE_DECIMALS].
+ * Formats [value] to a fixed width of [decimals] fractional places (e.g. "0.500"); [decimals] <= 0
+ * shows a whole number.  Capped at [NUMBER_FIELD_STORAGE_DECIMALS] and implemented without JVM formatters.
  *
  * @param Float value    The value to format.
  * @param Int   decimals The number of fractional places to show.

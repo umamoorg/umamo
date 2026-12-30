@@ -57,35 +57,23 @@ import org.umamo.ui.viewport.rememberViewportColor
  */
 
 /**
- * The UV editor's Object-mode gizmo overlay, the mode-exclusive sibling of [UvEditGizmoOverlay] (in Pose
- * mode neither mounts, so the UV editor is view-only there).  Every visible island on the shown surface is a
- * click target writing the ONE session object selection, with the viewport Object gizmo's interaction
- * vocabulary through the same [org.umamo.ui.viewport.gizmo.ObjectPickController], so a selection made here
- * flows out to the viewport and the outliner.
+ * The UV editor's Object-mode gizmo overlay, complementing [UvEditGizmoOverlay].  In Pose mode neither
+ * mounts.  Routes island picking into the shared session selection, and over an atlas page runs the
+ * placement gesture (G / S / R) as one undo step.  Posed from the frame camera so it stays aligned with
+ * the GL image during pan and zoom.
  *
- * Over an ATLAS PAGE the overlay also owns the placement gesture (UvPlacementModalTransform): a G / S / R
- * latched in this area moves the selected drawables' art on the page as one undo step.  Nothing is pushed to
- * the puppet renderer during the drag, since a placement move is invisible in the 2D viewport by
- * construction.
- *
- * Posed from the FRAME camera so it lags with the GL image during pan / zoom.
- *
- * @param String                             areaId                   The UV editor area this overlay covers (keys the pointer loop).
- * @param EditorSession                      session                  The session owning the object selection, the model, and the latches.
+ * @param String                             areaId                   The UV editor area this overlay covers.
+ * @param EditorSession                      session                  The session owning object selection, model, and latches.
  * @param List<GizmoMeshGeometry>            geometries               The shown islands' display-space gizmo geometry.
- * @param UvIslandPickController             islandPick               The shown surface's island picker (point pick, stack query, front ranks).
- * @param UvEditFrame                        frame                    The shown surface's texel size plus how a coordinate over it reaches the
- *   stored texture coordinates (an atlas page is the stored frame itself; a source layer is not).
- * @param ViewportCamera?                    camera                   The displayed frame's camera; null hides the overlay (no frame yet).
+ * @param UvIslandPickController             islandPick               The shown surface's island picker.
+ * @param UvEditFrame                        frame                    The shown surface's texel size and mapping to stored texture coordinates.
+ * @param ViewportCamera?                    camera                   The displayed frame's camera; null hides the overlay.
  * @param Int                                widthPx                  The area width in pixels.
  * @param Int                                heightPx                 The area height in pixels.
- * @param UvPlacementSurface?                placementSurface         The shown atlas page and the source-art store when the
- *   area shows a page, or null over a source layer (a latched placement operator is then dropped).
- * @param MutableState<PlacementDragStatus?> placementDragStatusState The host-owned drag readout
- *   this overlay writes per pointer frame and the host's UvHudOverlay badge reads.
- * @param UvPlacementSceneState              placementSceneState      The host-owned placement scene this overlay's gesture
- *   writes per drive and at a landing, and the host's scene publish reads.
- * @param Function                           onOverlapRequest         Opens the host's overlap picker for an Alt click with 2+ candidates.
+ * @param UvPlacementSurface?                placementSurface         The atlas page and source-art store, or null over a source layer.
+ * @param MutableState<PlacementDragStatus?> placementDragStatusState Host-owned drag readout updated per pointer frame.
+ * @param UvPlacementSceneState              placementSceneState      Host-owned placement scene written per drive and at landing.
+ * @param Function                           onOverlapRequest         Opens the overlap picker for an Alt click with 2+ candidates.
  * @param Modifier                           modifier                 The layout modifier.
  */
 @Composable
@@ -168,12 +156,8 @@ internal fun UvObjectGizmoOverlay(
 			}
 		}
 
-	// The unmount guard: area death (corner-join, space switch, workspace tab switch), leaving Object mode, or
-	// losing the frame camera mid-gesture disposes this overlay, which cancels the latch effect below WITHOUT
-	// running its teardown.  The gesture is abandoned - its latch cleared while it is still this area's, so
-	// none restarts from a fresh gesture state when the overlay comes back - and the host's readout and the
-	// placement scene cleared, the ghost with it; a select gesture in flight is dropped, and the area-less
-	// viewportGestureActive flag it raised comes down.
+	// On unmount mid-gesture, dispose cancels the latch effect without running its teardown; clear the
+	// latch, scene, ghost, and any in-flight box here so nothing stale survives.
 	DisposableEffect(modalTransform) {
 		onDispose {
 			marquee.discard()
@@ -183,12 +167,8 @@ internal fun UvObjectGizmoOverlay(
 		}
 	}
 
-	// Escape / the shell's select-gesture cancel: abandon the in-flight box without touching the selection.
-	// The signal carries no area id, so every mounted collector fires - both cancels are no-ops when nothing
-	// is in flight here.  While the box is live the controller's area-less viewportGestureActive flag routes
-	// Escape to this signal BEFORE the shell ladder's Object-mode selection-clear branch, so Escape drops the
-	// box instead of wiping the selection.  No tool-kind backstop rides here: armed tools cannot arm over a UV
-	// area in Object mode.
+	// Abandon any in-flight box on select-gesture cancel without touching the selection.
+	// The gesture-active flag routes Escape here before the Object-mode selection-clear branch.
 	LaunchedEffect(session) {
 		session.meshGestureCancelRequests.collect {
 			marquee.cancel()
@@ -196,17 +176,14 @@ internal fun UvObjectGizmoOverlay(
 		}
 	}
 
-	// Enter confirms the placement gesture (mirroring a primary click), gated to the INITIATING area through
-	// the UV latch itself; the Edit overlay is not composed in Object mode, so no other collector can
-	// double-commit.
+	// Gated to the initiating area via the UV latch; Edit overlay is unmounted in Object mode.
 	LaunchedEffect(session) {
 		collectModalConfirmRequests(session, { session.activeUvOperator.value?.areaId == areaId }) {
 			modalTransform.confirm()
 		}
 	}
 
-	// An axis lock toggled MID-GESTURE (X / Z in the key ladder) re-drives at once, so the lock shows - and a confirm
-	// before the next pointer move lands it.
+	// An axis lock toggled mid-gesture re-drives immediately so the lock displays and a confirm lands it.
 	LaunchedEffect(session) {
 		collectAxisLockChanges(session, modalTransform, liveCamera, liveSize)
 	}
@@ -240,10 +217,8 @@ internal fun UvObjectGizmoOverlay(
 				.pointerInput(areaId) {
 					uvObjectGizmoPointerLoop(areaId, session, modalTransform, objectPick, liveCamera, liveSize)
 				}
-				// While THIS AREA'S placement gesture runs, hide the OS cursor so only the overlay's drawn
-				// cursor shows; a gesture owned by another area leaves this cursor alone.
-				// The hidden cursor joins AFTER the pointer input, below the loop's node: armed above it, it would re-route
-				// the hit path, and Compose delivers the next event to the loop down both the old and the new path.
+				// Hide the OS cursor while this area owns a placement gesture.
+				// Placed after pointerInput so toggling the modifier does not re-route Compose's hit path.
 				.then(
 					if (ownsGesture) {
 						Modifier.pointerHoverIcon(hiddenPointerIcon(), overrideDescendants = true)

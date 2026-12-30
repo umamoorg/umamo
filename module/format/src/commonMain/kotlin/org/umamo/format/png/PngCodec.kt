@@ -9,22 +9,12 @@ import org.umamo.format.raster.RasterImage
 /**
  * Pure-Kotlin PNG codec, read and write.
  *
- * Decodes every PNG color type (grayscale, RGB, palette, grayscale+alpha, RGBA) at bit depths
- * 1/2/4/8/16, including tRNS transparency and Adam7 interlace, to the neutral straight-alpha
- * RGBA8888 top-first [RasterImage].  16-bit samples are reduced to 8 bits by the spec's most
- * accurate rescaling, the linear equation of PNG spec §13.12, rather than by dropping the low byte.
- * Encodes 8-bit RGBA (color type 6, non-interlaced) - the form the atlas / thumbnail pipeline
- * needs.  DEFLATE is the codec's only platform dependency, reached through the zlib bridge in
- * org.umamo.format.binary, so it decodes byte-identically on every target (no javax.imageio /
- * BitmapFactory).
+ * Decodes all PNG color types at bit depths 1/2/4/8/16 (including tRNS and Adam7 interlace) into
+ * straight-alpha RGBA8888 top-first [RasterImage], streaming IDAT one scanline at a time.  Encodes
+ * 8-bit non-interlaced RGBA (color type 6).  Uses the zlib bridge in `org.umamo.format.binary` for
+ * cross-platform decode parity.
  *
- * Decoding streams: the IDAT data is inflated one scanline at a time straight out of the file
- * bytes, so a decode holds the file and the output image and little else.  Neither the compressed
- * nor the decompressed stream is ever held whole, which is what lets a 16384-square atlas page
- * decode in little more than the 1 GiB its pixels need.
- *
- * Spec citations are to the PNG specification, second edition (ISO/IEC 15948:2003, W3C
- * REC-PNG-20031110).
+ * Spec citations refer to PNG second edition (ISO/IEC 15948:2003, W3C REC-PNG-20031110).
  */
 public object PngCodec : RasterCodec {
 	override val kind: FileKind = FileKind.Png
@@ -79,10 +69,8 @@ public object PngCodec : RasterCodec {
 		val expander = ScanlineExpander(header, palette, transparency)
 
 		val rgba = ByteArray(header.width * header.height * 4)
-		// Only the scanlines IHDR describes are ever requested from the inflate, which is also its
-		// bound: a corrupt or hostile stream stops at the size the header promised instead of
-		// expanding until the process dies.  A stream that ends early leaves the rows it never
-		// reached transparent black (best-effort, mirroring the PSD/CLIP readers).
+		// Request only the scanlines IHDR describes to bound decompression; truncated streams leave
+		// unreached rows transparent black.
 		val scanlines = ZlibStreamReader(IdatSource(chunks.filter { it.type == "IDAT" }))
 
 		try {
@@ -108,11 +96,7 @@ public object PngCodec : RasterCodec {
 	}
 
 	/**
-	 * Encodes a [RasterImage] as an 8-bit RGBA (color type 6), non-interlaced PNG.
-	 *
-	 * Every scanline uses filter type 0 (None) - the simplest valid choice; DEFLATE still compresses
-	 * it well.  Round-trip is not byte-identical (zlib output varies), but decoding the result
-	 * reproduces the input pixels exactly.
+	 * Encodes a [RasterImage] as an 8-bit RGBA (color type 6), non-interlaced PNG using filter 0 (None).
 	 *
 	 * @param RasterImage model The image to encode.
 	 * @return ByteArray The complete `.png` file.

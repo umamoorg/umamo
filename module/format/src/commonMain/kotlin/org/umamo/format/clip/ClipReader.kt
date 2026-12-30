@@ -8,19 +8,14 @@ import org.umamo.format.clip.db.SelectAllLayers
 import kotlin.math.roundToInt
 
 /**
- * Clip Studio Paint (.clip) reader.
+ * Clip Studio Paint (`.clip`) reader.
  *
- * `.clip` carries Celsys's rename/reorder-stable layer ids (Layer.MainId and Layer.LayerUuid),
- * which give non-destructive re-import a reliable identity key.  This reader parses the
- * CSFCHUNK container down to the embedded SQLite database (CHNKSQLi) for the Canvas + Layer tables,
- * and decodes the tiled raster from the CHNKExta chunks: ids, names, group hierarchy, order,
- * opacity, blend, bounds, kind, visibility, RGBA/greyscale/monochrome pixels, masks (baked into
- * alpha), and clipping.  See docs/format/CLIP.md.
+ * Parses the CSFCHUNK container into the embedded SQLite database (CHNKSQLi) for Canvas and Layer
+ * metadata (including stable Layer.MainId and Layer.LayerUuid keys) and decodes CHNKExta raster
+ * tiles (RGBA, greyscale, monochrome, and baked masks).  See docs/format/CLIP.md.
  *
- * Cross-platform: the only platform-specific step - opening a SQLite driver over the extracted
- * database bytes - sits behind the [useClipDatabase] expect/actual seam.  The container parse and tile
- * decode are pure commonMain Kotlin.  On Android, ClipAndroid.applicationContext must be set once at
- * startup (the driver needs a Context).
+ * Platform-specific SQLite access lives behind [useClipDatabase].  On Android,
+ * ClipAndroid.applicationContext must be initialized before reading.
  */
 object ClipReader : ArtReader {
 	override val kind: FileKind = FileKind.Clip
@@ -81,12 +76,8 @@ object ClipReader : ArtReader {
 		}
 
 	/**
-	 * Decodes every layer's base-resolution raster, keyed by layer MainId.
-	 *
-	 * Resolves each layer's external-chunk reference (Offscreen.BlockData) to a file offset via the
-	 * ExternalChunk table, then hands the Attribute tile-index and chunk offset to [ClipRaster].
-	 * Layers with no decodable content are simply omitted (the tree builder falls back to a
-	 * placeholder for them).
+	 * Decodes every layer's base-resolution raster, keyed by layer MainId; layers without decodable
+	 * content are omitted.
 	 *
 	 * @param ByteArray    fileBytes The complete .clip file.
 	 * @param ClipDatabase database  The open CLIP database.
@@ -155,10 +146,7 @@ object ClipReader : ArtReader {
 }
 
 /**
- * Reads the set of text-layer MainIds, tolerating older CLIP schemas that lack the TextLayerType
- * column.  The CLIP SQLite schema gains columns across Clip Studio versions, so this version-specific
- * lookup is isolated and its failure is swallowed - an absent column simply means "no text layers
- * identified" (they fall back to Vector).
+ * Reads text-layer MainIds, returning empty on older CLIP schemas that lack the TextLayerType column.
  *
  * @param ClipDatabase database The open CLIP database.
  * @return Set The text-layer MainIds, or empty if the column is absent.

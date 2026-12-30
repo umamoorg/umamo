@@ -4,11 +4,7 @@ import org.umamo.edit.OperatorParameter
 import org.umamo.edit.ParameterChoice
 import org.umamo.edit.choiceValue
 
-/*
- * The merge's face on the operation settings strip: its one setting, where the survivor lands, as a
- * choice row the rigger can switch after the fact.  The keys are declared here, in the module that
- * runs the merge, so the UI's label table names constants rather than repeating strings.
- */
+// Operation-settings strip parameter keys and helpers for the vertex merge operator.
 
 /** The parameter key and the choice label-key prefix the merge's row carries. */
 object MergeParameterKeys {

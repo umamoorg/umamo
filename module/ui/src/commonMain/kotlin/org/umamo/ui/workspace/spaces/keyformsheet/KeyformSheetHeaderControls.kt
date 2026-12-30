@@ -10,10 +10,7 @@ import org.umamo.ui.theme.LocalUmamoIcons
 import org.umamo.ui.workspace.AreaScope
 
 /**
- * The keyform sheet's area-header controls: the track-kind filter.
- *
- * A sibling subtree of the sheet body rather than part of it, so both read the same [AreaScope] view state
- * - which is why that state lives in its own file at internal visibility rather than private to the body.
+ * Keyform sheet area-header controls: the track-kind filter chip.
  *
  * @param AreaScope scope The hosting area's scope.
  */

@@ -17,16 +17,12 @@ import org.umamo.ui.theme.LocalUmamoColors
 import org.umamo.ui.theme.LocalUmamoTypography
 
 /**
- * Text a user can select and copy, drawn like the kit's [org.umamo.ui.kit.Text]: an alert's message, where a command to paste
- * into a terminal or an error to paste into a bug report is exactly what someone wants out of it.
- *
- * A read-only text field rather than Compose's SelectionContainer, so the selection is state this composable
- * holds and the kit's own read-only text menu ([TextEditContextMenuArea]) can act on it.  The platform copy
- * chord is the field's own; a caller inside the shell's modal key ladder has to let that chord through.
+ * Selectable, copyable read-only text backed by [BasicTextField] so [TextEditContextMenuArea] can own
+ * the selection state and context menu.
  *
  * @param String    text     The text to show.
  * @param Modifier  modifier Layout modifier.
- * @param TextStyle style    The text style; its color defaults to the theme's text color, as [org.umamo.ui.kit.Text]'s does.
+ * @param TextStyle style    The text style; its color defaults to the theme's text color.
  */
 @Composable
 fun SelectableText(

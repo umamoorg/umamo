@@ -29,7 +29,7 @@ import kotlin.test.assertSame
 import kotlin.test.assertTrue
 
 /**
- * Pins the keyform AIM semantics - which parameter an edit writes on, and whether it acts where the user
+ * Pins the keyform aim semantics: which parameter an edit writes on, and whether it acts where the user
  * pointed or where the pose stands.
  *
  * The failures they guard against: an aimed edit landing on the targeted axis instead of the pointed-at one,
@@ -97,7 +97,7 @@ class KeyformAimEditsTest {
 		return if (axisIndex < 0) null else grid.axes[axisIndex].keys.toList()
 	}
 
-	/** An aimed capture keys WHERE it was aimed, not at the pose the rig happens to stand in. */
+	/** An aimed capture keys where it was aimed, not at the pose the rig happens to stand in. */
 	@Test
 	fun anAimedCaptureKeysWhereItWasAimed() {
 		val editorSession = session()
@@ -107,7 +107,7 @@ class KeyformAimEditsTest {
 		assertEquals(listOf(-1f, 0.5f, 1f), editorSession.keysOn(angleX))
 	}
 
-	/** A capture at the pose stores the PENDING typed value and consumes it. */
+	/** A capture at the pose stores the pending typed value and consumes it. */
 	@Test
 	fun aPoseCaptureStoresThePendingEdit() {
 		val editorSession = session()
@@ -125,7 +125,7 @@ class KeyformAimEditsTest {
 	}
 
 	/**
-	 * The capture's own history step records the pending edit as CONSUMED, so redo does not resurrect it.
+	 * The capture's own history step records the pending edit as consumed, so redo does not resurrect it.
 	 *
 	 * A snapshot defaults every field to live state, so clearing the pending edit after the capture pushed
 	 * would leave the consumed value inside the step that consumed it: redoing the capture would re-show the
@@ -149,7 +149,7 @@ class KeyformAimEditsTest {
 	}
 
 	/**
-	 * An aimed edit keeps the sheet's key selection on the key it named, as ONE undo step.
+	 * An aimed edit keeps the sheet's key selection on the key it named, as one undo step.
 	 *
 	 * Both directions of the same renumbering rule.  An insert shifts every key at or above it up one
 	 * ordinal, so a selected mark to the right of the insertion point must shift with it to keep naming the
@@ -200,7 +200,7 @@ class KeyformAimEditsTest {
 		assertEquals(setOf(TrackKeyRef(angleX, row, 2)), editorSession.keySelection.value)
 	}
 
-	/** An insert ABOVE the selection renumbers nothing, and the whole capture stays one undo step. */
+	/** An insert above the selection renumbers nothing, and the whole capture stays one undo step. */
 	@Test
 	fun anInsertAboveTheSelectionLeavesItAloneAndRecordsOneStep() {
 		val editorSession = session()
@@ -215,8 +215,7 @@ class KeyformAimEditsTest {
 	}
 
 	/**
-	 * Aiming at track space with no key there removes NOTHING - it must not fall back to the pose, which
-	 * would destroy a key the user never pointed at.
+	 * Aiming at track space with no key there removes nothing instead of falling back to the pose.
 	 */
 	@Test
 	fun anAimAtEmptyTrackSpaceRemovesNothing() {
@@ -243,8 +242,8 @@ class KeyformAimEditsTest {
 	}
 
 	/**
-	 * A named parameter beats the targeted one: a linked pad's second section is keyed on an axis that is
-	 * not the selection's active member, and an edit aimed there must land on THAT axis.
+	 * A named parameter beats the targeted one: a linked pad's second section can be keyed on an axis other
+	 * than the selection's active member, and an edit aimed there must land on that axis.
 	 */
 	@Test
 	fun theNamedParameterBeatsTheTargetedOne() {

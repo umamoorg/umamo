@@ -4,23 +4,16 @@ import org.umamo.runtime.model.FormChannel
 
 /**
  * A keyform authoring edit: binding a channel to a parameter, capturing a key, or removing one.
- *
- * Carries the CHANNEL rather than the whole target because that is what the history label needs to read
- * usefully ("Insert Opacity Key"); the entity is already obvious from what the user was pointing at.
  */
 sealed interface KeyformChange : Change {
 	/**
-	 * The channel the edit was made on, or null for a GEOMETRY track.
-	 *
-	 * Nullable rather than a fourth "geometry" FormChannel constant: geometry is a separate typed field on
-	 * every owner precisely so a scalar track can never reach the delta-texture builder, and giving it a
-	 * FormChannel would undo that at the type level for the sake of a history label.
+	 * The channel edited, or null for geometry.  Kept nullable because geometry is a separate typed field
+	 * on each owner so scalar tracks never reach the delta-texture builder.
 	 */
 	val channel: FormChannel?
 
 	/**
-	 * A key captured at the current pose - which also BINDS the channel to the parameter when it was not
-	 * keyed on it before, since a capture with nowhere to land seeds its own axis.
+	 * Captures a key at the current pose, binding the channel to the parameter if unkeyed.
 	 *
 	 * @property FormChannel? channel The channel keyed, or null for geometry.
 	 */
@@ -30,7 +23,7 @@ sealed interface KeyformChange : Change {
 	}
 
 	/**
-	 * A key dragged to a new position on its parameter, carrying its stored value with it.
+	 * Moves a key to a new position on its parameter.
 	 *
 	 * @property FormChannel? channel The channel the key belongs to, or null for geometry.
 	 */
@@ -40,8 +33,7 @@ sealed interface KeyformChange : Change {
 	}
 
 	/**
-	 * A key deleted, which also UNBINDS the channel when it was the last one holding the axis up, since
-	 * removal collapses an axis rather than leaving a single key behind.
+	 * Deletes a key, unbinding the channel if it was the last key on the axis.
 	 *
 	 * @property FormChannel? channel The channel the key came off, or null for geometry.
 	 */

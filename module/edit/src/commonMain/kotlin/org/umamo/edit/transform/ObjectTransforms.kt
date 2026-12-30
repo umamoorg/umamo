@@ -25,13 +25,8 @@ fun isPoseNeutral(model: PuppetModel, pose: Pose): Boolean {
 }
 
 /**
- * The axis-aligned bounds of an interleaved position array: its center and its extents.  A drawable has no
- * scalar transform - its placement IS its geometry - so a "transform" for one is derived from these bounds,
- * and an edit to the transform is an edit to the geometry that produced them.
- *
- * Space-agnostic: this measures whatever array it is handed.  Which array that should be is the caller's
- * decision and a consequential one - see the Properties panel's DrawableWorldTransform.kt, which measures
- * WORLD positions because a keyformed drawable's base array is nothing like its on-screen shape.
+ * The axis-aligned bounds of an interleaved position array.
+ * Space-agnostic: the caller decides which coordinate space to measure.
  *
  * @property Float centerX The bounds' center x, in the measured array's space.
  * @property Float centerY The bounds' center y, in the measured array's space.
@@ -41,10 +36,7 @@ fun isPoseNeutral(model: PuppetModel, pose: Pose): Boolean {
 class MeshBounds(val centerX: Float, val centerY: Float, val width: Float, val height: Float)
 
 /**
- * Computes the axis-aligned bounds of an interleaved (x, y) position array.  Shared by the Properties
- * readout and the transform edits below, so what is displayed and what is written are the same measurement
- * - a second definition would let the two drift and make a typed value land somewhere else.  Both must be
- * handed positions in the SAME space for that to hold.
+ * Computes the axis-aligned bounds of an interleaved (x, y) position array.
  *
  * @param FloatArray positions Interleaved x, y vertex positions, in whatever space the caller measures.
  * @return MeshBounds The center and extents; a zero box when there are no vertices.

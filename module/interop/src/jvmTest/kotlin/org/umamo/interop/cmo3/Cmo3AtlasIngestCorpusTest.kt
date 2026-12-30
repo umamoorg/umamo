@@ -27,20 +27,12 @@ import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 
 /**
- * Validates the atlas-placement recovery convention against real files, which is what keeps a sign or
- * ordering error from passing unnoticed: a wrong rotation sign still round-trips (the synthetic tests
- * in SourceArtRastersTest cannot catch it), and it is invisible on the axis-aligned majority - only the
- * corpus's genuinely rotated packings expose it.
+ * Validates atlas-placement recovery against corpus files using the documented composition
+ * (docs/format/CMO3.md §6): `atlasLocalToCanvasTransform` composed with
+ * `materialLocalToAtlasTransform` must match `_materialLocalToCanvasTransform`.  Only rotated
+ * packings in real models catch rotation-sign errors.
  *
- * The check is the format's own documented composition (docs/format/CMO3.md §6): a model image is
- * upright canvas-space art, so `atlasLocalToCanvasTransform` composed with
- * `materialLocalToAtlasTransform` must reproduce `_materialLocalToCanvasTransform` exactly.  Reading
- * our AtlasPlacement out of the entry and pushing a point through [atlasPixelOf] must therefore land
- * where the file's own two affines say it lands.
- *
- * Gated on `cmo3.probe` (the whole corpus, comma-separated; the build defaults it to the local corpus,
- * and an explicit `-D` overrides that); self-skips by JUnit assumption when it names no readable file, so
- * an unfed run reports skipped rather than green.
+ * Gated on `cmo3.probe`; self-skips when no readable file is provided.
  */
 class Cmo3AtlasIngestCorpusTest {
 	private companion object {
@@ -180,15 +172,8 @@ class Cmo3AtlasIngestCorpusTest {
 	}
 
 	/**
-	 * The store builder end to end on real documents: an art-bearing model must surface an inventory,
-	 * bind its drawables to it, and land each bound drawable's recovered mapping ON its layer's art.
-	 *
-	 * Overlap, not containment, is the invariant.  A mesh legitimately reaches past the art it samples -
-	 * the auto-mesh rings outside the opaque region and an authored mesh often extends further still so
-	 * deformation has coverage (the corpus's forearms reach ~140px past a 576x646 layer) - and the UV
-	 * editor draws unclipped for exactly that reason.  What a mis-wired recovery does instead is land the
-	 * mesh somewhere else entirely: applying a page-space placement to uvs that already address their art
-	 * threw modelA's meshes thousands of pixels off, overlapping their layer not at all.
+	 * Verifies that art-bearing corpus models bind drawables to tiles whose recovered mappings land
+	 * on their layer art (by overlap or full coverage, since meshes legitimately extend past art).
 	 */
 	@Test
 	fun storeBindsCorpusDrawablesToArtTheirMappingsLandOn() {
@@ -256,13 +241,8 @@ class Cmo3AtlasIngestCorpusTest {
 	}
 
 	/**
-	 * Toggling the source-artwork display changes nothing about how coordinates are read.
-	 *
-	 * The display mode picks which texture is sampled; the frame the stored coordinates live in is a
-	 * fact of the file.  Deriving the frame from the mode passed every import-time check - the two agree
-	 * there - and broke the moment a rigger flipped the switch, drawing every mesh in the layer view at
-	 * its atlas position instead of on its artwork.  Checked on real documents in BOTH modes, because
-	 * the corpus carries files saved each way.
+	 * Verifies that toggling `rendersFromSourceLayers` does not change recovered atlas bindings or
+	 * coordinates on corpus models.
 	 */
 	@Test
 	fun theDisplayModeNeverReinterpretsCorpusCoordinates() {

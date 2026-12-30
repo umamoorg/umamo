@@ -51,16 +51,13 @@ import org.umamo.ui.progress.ProgressLabels
 import org.umamo.ui.progress.track
 
 /*
- * Adding an artwork file to an OPEN document: the bridge's additions appended to the live model, the
- * new tiles packed into the gaps around the art already on the pages, committed as one undo step and
- * registered on the operation settings strip.  The repack's shape throughout - the same pack
- * primitive, the same supersede checks, the same amend-in-place adjustment - so a second artwork
- * file lands the way a repack does rather than through a second pipeline.
+ * Adding an artwork file to an open document: appends the bridge's additions, packs new tiles into
+ * existing page gaps, commits as one undo step, and registers on the operation settings strip.
+ * Reuses the repack's pack primitive, supersede checks, and amend-in-place adjustments.
  *
- * The package holds the artwork operations - add (this file), reload and relink
- * (ReloadArtworkFlow.kt), match and replace (MatchArtworkFlow.kt) - over the rasters of a read file
- * (DecodedLayerRasters.kt), and the source-file state the app publishes for the Sources space
- * (SourceFilePresence.kt, SourceSuggestionState.kt, SourceWatchState.kt).
+ * Package layout: add (this file), reload and relink (ReloadArtworkFlow.kt), match and replace
+ * (MatchArtworkFlow.kt), decoded raster cache (DecodedLayerRasters.kt), and source-file state
+ * for the Sources space (SourceFilePresence.kt, SourceSuggestionState.kt, SourceWatchState.kt).
  */
 
 /** The widest birth-mesh margin the strip offers, in source pixels. */
@@ -84,10 +81,8 @@ internal object ImportParameterKeys {
 /**
  * One artwork file to add to the open document, as read from disk.
  *
- * Holds the parsed art for the strip's adjustments (a re-run re-derives the additions from the same
- * layers), the decoded wrapper of every layer raster, minted once - a re-run hands the raster store the
- * same instances again, and the renderer's texture cache keys on that identity - and the birth meshes
- * made for its layers, so a re-run that only moves the art meshes nothing again.
+ * Retains the parsed art for strip adjustments, stable [DecodedImage] wrappers (keyed by identity
+ * in the renderer's texture cache), and cached birth meshes so position-only adjustments skip re-meshing.
  *
  * @property SourceArt              art        The parsed source art.
  * @property ArtSourceDescriptor    descriptor What the model records about the file.
@@ -118,8 +113,7 @@ private sealed interface AddArtworkOutcome {
 	data object NothingToAdd : AddArtworkOutcome
 
 	/**
-	 * The pack could not keep some of the document's OWN art where it is - a placed tile the packer
-	 * would not hold fixed - so nothing was applied; the refusals name the tiles.
+	 * The pack could not keep some of the document's existing placed tiles fixed, so nothing was applied.
 	 *
 	 * @property List refusals The document's tiles the pack could not keep.
 	 */
@@ -144,12 +138,8 @@ private sealed interface AddArtworkOutcome {
 }
 
 /**
- * The strip's rows for an add-artwork operation.  A rig's first artwork sets the canvas rather than
- * landing within it, so its step carries no placement rows.
- *
- * The Offset rows are in the viewport's world axes (X right, Z up), the same axes the options' nudge
- * and the record's offset use, so a positive Offset Z moves the art up on screen; the placement negates
- * z into canvas y where the canvas math is.
+ * The strip rows for an add-artwork operation.  Omits placement rows for the rig's first artwork,
+ * which sets the canvas itself.  Offset rows use viewport world axes (X right, Z up).
  *
  * @param SourceArtImportOptions options The options the rows show.
  * @param Boolean                placed  Whether the file was placed within an existing canvas.
@@ -178,8 +168,7 @@ internal fun addArtworkParameters(options: SourceArtImportOptions, placed: Boole
 }
 
 /**
- * The options [parameters] describe, over [fallback] for the seed parameters and the birth mode the
- * rows do not carry (and for the placement, when the step had no placement rows).
+ * Derives options from [parameters], keeping [fallback] for values the strip rows do not expose.
  *
  * @param List                   parameters The strip's rows.
  * @param SourceArtImportOptions fallback   The options the first run used.
@@ -197,18 +186,16 @@ internal fun addArtworkOptionsOf(parameters: List<OperatorParameter>, fallback: 
 	)
 
 /**
- * Appends [request]'s art to [base] and packs the new tiles into the gaps around the art already on
- * the pages ([packNewTilesAround]).  A file joining a rig that already has art is first placed on the
- * rig's canvas by the options' anchor and nudge ([SourceArtImport.offsetFor]); the request's own art
- * stays unplaced, so an adjustment places it again from its rows.
+ * Appends [request]'s art to [base] and packs the new tiles into existing page gaps.  The request's
+ * own art stays unplaced so subsequent adjustments re-apply placement cleanly.
  *
  * @param PuppetModel            base               The model the additions join.
  * @param AddArtworkRequest      request            The file.
  * @param SourceArtImportOptions options            The placement, threshold, and margin to import with.
- * @param SourceArtRasters       artRasters         The document's raster store (read, never written here).
+ * @param SourceArtRasters       artRasters         The document's raster store (read-only).
  * @param Boolean                premultipliedAlpha The document's texture-convention flag.
- * @param ProgressHandle?        progress           Counts the birth meshes and says when the atlas packs, or null.
- * @return AddArtworkOutcome The outcome, [AddArtworkOutcome.NothingToAdd] when the file has no layer with art to add.
+ * @param ProgressHandle?        progress           Tracks birth meshing and atlas packing, or null.
+ * @return AddArtworkOutcome The outcome, [AddArtworkOutcome.NothingToAdd] when the file has no art layers.
  */
 private suspend fun addArtworkOutcome(
 	base: PuppetModel,
@@ -235,12 +222,9 @@ private suspend fun addArtworkOutcome(
 		return AddArtworkOutcome.NothingToAdd
 	}
 
-	// A rig with no art of its own takes its frame from the file that arrives - the new document starts
-	// on a placeholder canvas, and the first artwork is what says how big the rig really is.  A rig that
-	// already has art keeps its canvas: a second file is placed within that frame, not around it.
+	// The first artwork sets the canvas frame; subsequent files keep the existing canvas.
 	val framed = if (SourceArtImport.isFirstArtwork(base)) SourceArtImport.withFirstArtworkState(withArt, request.art) else withArt
-	// The parameter template seeds a rig that has none, which is what makes importing art into a new
-	// document behave like opening that art did.  Authored axes are never replaced.
+	// Seed template parameters only when the rig has none, preserving authored axes.
 	val seeded = if (framed.parameters.isEmpty()) SourceArtImport.withSeedParameters(framed, options.parameters) else framed
 	val decodedByTile = added.rasterByTile.mapValues { (_, raster) -> request.decodedFor(raster) }
 	val decode: (AtlasTileId) -> DecodedImage? = { tileId -> decodedByTile[tileId] ?: artRasters.decodeRaster(tileId) }
@@ -255,8 +239,7 @@ private suspend fun addArtworkOutcome(
 /** What packing new tiles around the document's art produced, or why nothing was applied. */
 internal sealed interface PackAroundOutcome {
 	/**
-	 * The pack could not keep some of the document's OWN art where it is - a placed tile the packer
-	 * would not hold fixed - so nothing was applied; the refusals name the tiles.
+	 * The pack could not keep some of the document's existing placed tiles fixed, so nothing was applied.
 	 *
 	 * @property List refusals The document's tiles the pack could not keep.
 	 */
@@ -277,19 +260,15 @@ internal sealed interface PackAroundOutcome {
 }
 
 /**
- * Packs the tiles [model] gained into the gaps around the art already on its pages, every placed tile
- * held fixed, and re-derives the model through [withAtlasRepack] under the document's current
- * composition so the pages the existing art sits on compose exactly as they did.  Shared by Add
- * Artwork, Reload, relink, Match Automatically, and Replace Artwork, which differ only in how the new
- * tiles came to be.
+ * Packs [newTileIds] into existing page gaps while holding every already-placed tile fixed, then
+ * re-derives [model] through [withAtlasRepack].  Shared by Add Artwork, Reload, relink, Match
+ * Automatically, and Replace Artwork.
  *
- * A refusal over the document's own placed art refuses the whole pack, since the document's art must
- * not move for tiles being added; any other refusal leaves its tile unplaced as a note, and the
- * source-layer display still draws it.
+ * Refuses the pack if existing placed art cannot stay fixed; unplaced new tiles become notices.
  *
  * @param PuppetModel model              The model carrying the new, unplaced tiles.
- * @param Set         newTileIds         Which tiles are the new ones.
- * @param Function    decode             The pixels of any tile, the new ones included.
+ * @param Set         newTileIds         Which tiles are new.
+ * @param Function    decode             The pixels of any tile, including the new ones.
  * @param Boolean     premultipliedAlpha The document's texture-convention flag.
  * @param List        notices            The notes gathered so far, carried through.
  * @return PackAroundOutcome The packed model and pages, or the refusal.
@@ -356,22 +335,18 @@ internal fun packNewTilesAround(
 }
 
 /**
- * Whether artwork can be added to [model]: every drawable has a tile.  A drawable with none renders from the atlas
- * pages alone, the way a baked model's art does, and an add's pack composes the pages from the tiles, so it would
- * take those drawables' pixels away.
- *
- * This is what the Import Artwork command asks to know whether it applies, so the menu row, the palette, and the
- * Sources button are grayed or absent on such a document.
+ * Whether artwork can be added to [model].  Requires every drawable to have a tile, because
+ * baked-atlas drawables render from pages alone and a repack would erase their pixels.
  *
  * @param PuppetModel model The document's model.
- * @return Boolean True when an add would leave every drawable its art.
+ * @return Boolean True when every drawable has a tile.
  */
 internal fun canTakeArtwork(model: PuppetModel): Boolean = model.drawables.none { drawable -> drawable.atlasTileId == null }
 
 /**
- * Refuses an add into [session]'s document when it cannot take one ([canTakeArtwork]), saying so in the log and
- * on the status bar.  The command is unavailable on such a document, so this speaks for the ways in that have no
- * grayed control to read: a file dropped on the window.
+ * Refuses an artwork add when [session]'s document cannot accept one ([canTakeArtwork]), logging
+ * a warning and emitting a status-bar notice for entry points that bypass command availability (such
+ * as file drop).
  *
  * @param EditorSession session The document's session.
  * @return Boolean True when the add was refused.
@@ -388,16 +363,12 @@ internal fun refuseArtworkAdd(session: EditorSession): Boolean {
 }
 
 /**
- * Adds an artwork file to the open document as ONE undo step, packed beside the art already there,
- * and registers the step on the operation settings strip.
- *
- * Runs on the UI thread; the bridge and the pack hop to the default dispatcher.  The additions are
- * minted against the model current at the start, so ANY edit landing while they were built
- * supersedes them - stricter than the repack, whose pack only depends on the atlas and the reaches.
+ * Adds an artwork file to the open document as one undo step, packed beside existing art, and
+ * registers it on the operation settings strip.  Any model change while building supersedes the pass.
  *
  * @param AtlasRepackHost   host    The session, art, resolver, scope, and shell callbacks.
  * @param AddArtworkRequest request The file to add.
- * @param String?           areaId  The area the command was dispatched over, or null - where the strip shows.
+ * @param String?           areaId  The area where the strip shows, or null.
  * @return Boolean Whether the artwork was added.
  */
 suspend fun runAddArtwork(host: AtlasRepackHost, request: AddArtworkRequest, areaId: String?): Boolean {
@@ -457,10 +428,8 @@ suspend fun runAddArtwork(host: AtlasRepackHost, request: AddArtworkRequest, are
 }
 
 /**
- * Re-derives the additions for an adjustment of the strip: the record's rows become the options, the
- * SAME parsed art is imported again over the record's base model, packed, and landed over the
- * operation's own step.  A record cleared while the pass ran makes [org.umamo.edit.EditorSession.amendLastCommit]
- * drop the result rather than commit over what the rigger did since.
+ * Re-derives and re-packs the additions from [record]'s adjusted strip parameters using the same
+ * parsed art, landing over the operation's own step via [org.umamo.edit.EditorSession.amendLastCommit].
  *
  * @param AtlasRepackHost     host    The session, resolver, and shell callbacks the first run had.
  * @param AdjustableOperation record  The record with the adjusted parameters.
@@ -521,8 +490,7 @@ private fun reportAddArtwork(request: AddArtworkRequest, outcome: AddArtworkOutc
 }
 
 /**
- * One import notice as a log line: plain English naming the layer and what happened to it, the same
- * shape the export notices log in.  Shared by the open (an artwork-origin document) and the add.
+ * Formats an import notice as a log line.  Shared by artwork open and artwork add.
  *
  * @param SourceArtImportNotice notice The notice.
  * @return String The log text.
