@@ -106,7 +106,6 @@
 * When there is no drawable selected, a default is found to select.  However, this does not update the selection and leaves the Properties and Outliner panels in a bad state.  The Properties shows nothing and Outliner has nothing selected.
 
 ## Keyform Sheet
-* Search in header.
 * Option to isolate a single track of the keyform sheet to allow scrubbing only that track.  This would allow debugging an individual keyform to determine if the problem is coming from the entire parameter or just that keyform.
 
 ## Depth Inspector
@@ -149,8 +148,6 @@
 ## Overlay Toggles
 * When entering pose or edit mode with both a mesh and deformer selected it shows only the type of the active selection.  Having the other types show as a wireframe by default would be useful for visual inspection.
 	* Investigate making the wireframe overlay scoped to selected in the overlay options.  This might not be the best way to implemented and/or over complicated.
-* Improvements
-	* Make bones on by default.
 
 ## Object and Mesh Editing
 * Improvements

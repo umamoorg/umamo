@@ -1143,18 +1143,18 @@ class CommandDispatchTest {
 
 		overUv.run("view.overlay.warps")
 		overUv.run("view.overlay.bones")
-		assertFalse(uvOverlays[OverlayToggle.Warps] || uvOverlays[OverlayToggle.Bones], "a UV editor shows no deformer, so nothing flips")
-		assertFalse(viewportOverlays[OverlayToggle.Warps] || viewportOverlays[OverlayToggle.Bones], "and the 2D area's rows stay off")
+		assertTrue(uvOverlays.isAtDefaults, "a UV editor shows no deformer, so nothing flips")
+		assertTrue(viewportOverlays.isAtDefaults, "and the 2D area's rows stay as they were")
 
 		val overViewport = overlayCommands(hub, routing(HoveredSurface(viewportArea, SpaceKind.Viewport2D)), viewportPresent = true)
 		overViewport.run("view.overlay.bones")
-		assertTrue(viewportOverlays[OverlayToggle.Bones], "over the 2D viewport the bones flip on")
+		assertFalse(viewportOverlays[OverlayToggle.Bones], "over the 2D viewport the bones flip off")
 		assertFalse(viewportOverlays[OverlayToggle.Warps], "and the warps stay off")
 		overViewport.run("view.overlay.warps")
-		assertTrue(viewportOverlays[OverlayToggle.Warps] && viewportOverlays[OverlayToggle.Bones], "the warps flip on beside them")
+		assertTrue(viewportOverlays[OverlayToggle.Warps], "the warps flip on")
+		assertFalse(viewportOverlays[OverlayToggle.Bones], "and the bones stay off")
 		overViewport.run("view.overlay.bones")
-		assertFalse(viewportOverlays[OverlayToggle.Bones])
-		assertTrue(viewportOverlays[OverlayToggle.Warps], "and each flips off alone")
+		assertTrue(viewportOverlays[OverlayToggle.Warps] && viewportOverlays[OverlayToggle.Bones], "both can be on at once")
 	}
 
 	/** Sidebar tab commands cycle the hovered area's tabs with wraparound. */

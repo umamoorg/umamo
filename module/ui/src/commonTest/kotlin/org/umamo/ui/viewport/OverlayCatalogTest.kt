@@ -60,13 +60,13 @@ class OverlayCatalogTest {
 		)
 	}
 
-	/** Every overlay starts shown but the wireframe, the weights, the two kinds of deformer, and the bone envelopes. */
+	/** Every overlay starts shown but the wireframe, the weights, the warp deformers, and the bone envelopes. */
 	@Test
 	fun theDefaultsAreTheOnesAFreshAreaShows() {
 		val state = ViewportOverlayState(OverlaySurface.Viewport2D)
 
 		assertEquals(
-			setOf(OverlayToggle.Wireframe, OverlayToggle.Warps, OverlayToggle.Bones, OverlayToggle.BoneEnvelopes, OverlayToggle.Weights),
+			setOf(OverlayToggle.Wireframe, OverlayToggle.Warps, OverlayToggle.BoneEnvelopes, OverlayToggle.Weights),
 			OverlayToggle.entries.filterNot { toggle -> state[toggle] }.toSet(),
 		)
 		assertEquals(1f, state[OverlayOpacity.Deformers])

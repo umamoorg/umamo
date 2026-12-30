@@ -358,7 +358,7 @@ class OverlaysHeaderControlTest {
 			assertEquals(0f, overlays[OverlayOpacity.Wireframe], "zero is allowed: the wireframe vanishes while its row stays as set")
 		}
 
-	/** The Objects section has one row for the warps and one for the bones; each starts off and flips its own flag alone. */
+	/** The Objects section has one row for the warps, which starts off, and one for the bones, which starts on; each flips its own flag alone. */
 	@Test
 	fun theWarpsAndBonesRowsEachFlipTheirOwnFlag() =
 		runComposeUiTest {
@@ -370,13 +370,13 @@ class OverlaysHeaderControlTest {
 			assertTrue(popupShows(WARPS_ROW) && popupShows(BONES_ROW), "one row for each kind of deformer")
 			assertTrue(popupTextTops(WARPS_ROW).single() < popupTextTops(BONES_ROW).single(), "the warps' above the bones'")
 			clickMenuEntry(BONES_ROW)
-			assertTrue(overlays[OverlayToggle.Bones], "the bones row starts off and switches on")
+			assertFalse(overlays[OverlayToggle.Bones], "the bones row starts on and switches off")
 			assertFalse(overlays[OverlayToggle.Warps], "and leaves the warps' row alone")
 			clickMenuEntry(WARPS_ROW)
-			assertTrue(overlays[OverlayToggle.Warps] && overlays[OverlayToggle.Bones], "the warps row switches on beside it")
+			assertTrue(overlays[OverlayToggle.Warps], "the warps row starts off and switches on")
+			assertFalse(overlays[OverlayToggle.Bones], "and leaves the bones' row alone")
 			clickMenuEntry(BONES_ROW)
-			assertFalse(overlays[OverlayToggle.Bones])
-			assertTrue(overlays[OverlayToggle.Warps], "and each switches off alone")
+			assertTrue(overlays[OverlayToggle.Warps] && overlays[OverlayToggle.Bones], "both can be on at once")
 		}
 
 	/**

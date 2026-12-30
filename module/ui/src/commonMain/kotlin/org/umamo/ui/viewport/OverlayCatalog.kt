@@ -93,14 +93,11 @@ internal enum class OverlayToggle(
 		Res.string.cmd_view_overlay_selection_tint,
 	),
 
-	/**
-	 * Every warp deformer's lattice, each where a click can select it.  Off by default, so the art stays clear until
-	 * the rigger asks for its warps; the selected warps' lattices draw in Object and Pose mode either way.
-	 */
+	/** Every warp deformer. */
 	Warps("warps", false, OverlaySection.Objects, VIEWPORT_ONLY, Res.string.overlay_row_warps, Res.string.overlay_row_warps_description, Res.string.cmd_view_overlay_warps),
 
-	/** Every bone, each where a click can select it, under the same rule as [Warps]. */
-	Bones("bones", false, OverlaySection.Objects, VIEWPORT_ONLY, Res.string.overlay_row_bones, Res.string.overlay_row_bones_description, Res.string.cmd_view_overlay_bones),
+	/** Every bone. */
+	Bones("bones", true, OverlaySection.Objects, VIEWPORT_ONLY, Res.string.overlay_row_bones, Res.string.overlay_row_bones_description, Res.string.cmd_view_overlay_bones),
 
 	/**
 	 * The envelope of every selected bone, and in Edit mode of the bones being edited.  Off by default; one whose sizes

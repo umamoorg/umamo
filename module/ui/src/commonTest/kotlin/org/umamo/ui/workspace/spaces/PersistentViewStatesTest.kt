@@ -196,7 +196,7 @@ class PersistentViewStatesTest {
 		saved.overlays.showOverlays = false
 		saved.overlays[OverlayToggle.Cursor] = false
 		saved.overlays[OverlayToggle.Warps] = true
-		saved.overlays[OverlayToggle.Bones] = true
+		saved.overlays[OverlayToggle.Bones] = false
 
 		val tree = saved.toJson()
 		val overlays = tree["overlays"] as JsonObject
@@ -229,7 +229,7 @@ class PersistentViewStatesTest {
 		assertEquals(JsonPrimitive(false), overlays["all"])
 		assertEquals(JsonPrimitive(false), overlays["cursor"])
 		assertEquals(JsonPrimitive(true), overlays["warps"])
-		assertEquals(JsonPrimitive(true), overlays["bones"])
+		assertEquals(JsonPrimitive(false), overlays["bones"])
 		assertTrue(
 			listOf("grid", "axes", "info", "wireframe", "selectionTint", "boneEnvelopes", "wireframeCulling", "weights", "weightWarnings", "weightOpacity", "zeroWeights", "dimBackFacing", "backFacingOpacity", "deformerOpacity", "wireframeOpacity", "gridGeometry").all { key -> overlays[key] is JsonNull },
 			"a flag at its default, an opacity that is whole, and a grid that follows, is a null",
@@ -241,7 +241,7 @@ class PersistentViewStatesTest {
 		assertTrue(reopened.overlays[OverlayToggle.Grid] && reopened.overlays[OverlayToggle.Axes] && reopened.overlays[OverlayToggle.Info])
 		assertFalse(reopened.overlays[OverlayToggle.Wireframe])
 		assertTrue(reopened.overlays[OverlayToggle.Warps])
-		assertTrue(reopened.overlays[OverlayToggle.Bones])
+		assertFalse(reopened.overlays[OverlayToggle.Bones])
 		assertEquals(tree, reopened.toJson(), "and the restored state writes the same member")
 	}
 
@@ -273,14 +273,14 @@ class PersistentViewStatesTest {
 		assertTrue(warpsOverlays["bones"] is JsonNull, "the bones' key stays at its default")
 		val reopenedWarps = Viewport2DViewState().also { state -> state.restore(warpsOnly.toJson()) }
 		assertTrue(reopenedWarps.overlays[OverlayToggle.Warps])
-		assertFalse(reopenedWarps.overlays[OverlayToggle.Bones])
+		assertTrue(reopenedWarps.overlays[OverlayToggle.Bones], "a file that names no bones key shows them")
 
-		val bonesOnly = Viewport2DViewState().also { state -> state.overlays[OverlayToggle.Bones] = true }
+		val bonesOnly = Viewport2DViewState().also { state -> state.overlays[OverlayToggle.Bones] = false }
 		val bonesOverlays = bonesOnly.toJson()["overlays"] as JsonObject
-		assertEquals(JsonPrimitive(true), bonesOverlays["bones"])
+		assertEquals(JsonPrimitive(false), bonesOverlays["bones"])
 		assertTrue(bonesOverlays["warps"] is JsonNull, "the warps' key stays at its default")
 		val reopenedBones = Viewport2DViewState().also { state -> state.restore(bonesOnly.toJson()) }
-		assertTrue(reopenedBones.overlays[OverlayToggle.Bones])
+		assertFalse(reopenedBones.overlays[OverlayToggle.Bones])
 		assertFalse(reopenedBones.overlays[OverlayToggle.Warps])
 	}
 
@@ -647,7 +647,7 @@ class PersistentViewStatesTest {
 						put("selectionTint", false)
 						put("wireframeCulling", false)
 						put("warps", true)
-						put("bones", true)
+						put("bones", false)
 						put("deformerOpacity", 0.4f)
 					},
 				)
@@ -660,7 +660,7 @@ class PersistentViewStatesTest {
 		assertTrue(reopened.overlays[OverlayToggle.SelectionTint], "and so does its tint flag")
 		assertTrue(reopened.overlays[OverlayToggle.CullHidden], "and its culling flag")
 		assertFalse(reopened.overlays[OverlayToggle.Warps], "and its warps flag")
-		assertFalse(reopened.overlays[OverlayToggle.Bones], "and its bones flag")
+		assertTrue(reopened.overlays[OverlayToggle.Bones], "and its bones flag")
 		assertEquals(1f, reopened.overlays[OverlayOpacity.Deformers], "and the deformers' opacity")
 		assertTrue(writesOnlyNulls(reopened), "and nothing is written back")
 	}
