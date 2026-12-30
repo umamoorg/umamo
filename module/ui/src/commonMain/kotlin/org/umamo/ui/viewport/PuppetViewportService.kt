@@ -492,8 +492,8 @@ interface PuppetViewportService {
 	fun pickAllAt(areaId: String, cursorXpx: Float, cursorYpx: Float): List<PickCandidate>
 
 	/**
-	 * Returns visible drawables' world-space centroids ([x, y]) at the current pose for region selection.
-	 * Empty until the first frame's geometry lands.
+	 * Returns every posed drawable's world-space centroid ([x, y]) at the current pose, hidden ones included, for
+	 * region selection to filter.  Empty until the first frame's geometry lands.
 	 *
 	 * @return Map<DrawableId, FloatArray> Per-drawable [x, y] world centroid.
 	 */

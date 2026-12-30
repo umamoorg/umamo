@@ -6,7 +6,9 @@ import org.umamo.edit.EditorSession
 import org.umamo.edit.Selection
 import org.umamo.edit.SelectionTarget
 import org.umamo.edit.structure.toggleSelectable
+import org.umamo.edit.structure.toggleVisibility
 import org.umamo.render.pick.PickCandidate
+import org.umamo.runtime.model.OrgChild
 import org.umamo.ui.viewport.StubPuppetViewportService
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -100,6 +102,26 @@ class BonePickRulesTest {
 		session.setSelection(Selection(setOf(turn), turn))
 		session.setMode(EditorMode.Pose)
 		assertNull(clickableDeformerUnder(stub, areaId, point, session), "locked, the only bone there is not a click's to take")
+	}
+
+	/** The service answers with hidden art's centroid too, since hidden art is still deformed. */
+	@Test
+	fun aRegionPassesOverHiddenArt() {
+		val hiddenByItself = latticeRigSession()
+		hiddenByItself.toggleVisibility(art)
+
+		assertEquals(listOf<SelectionTarget>(head, turn), viewportSelectionAnchors(service(), areaId, hiddenByItself).keys.toList(), "hidden by its own eye")
+
+		val rig = latticeRigModel()
+		val hiddenByItsPart =
+			EditorSession(
+				rig.copy(
+					parts = rig.parts.map { part -> if (part.id == LATTICE_RIG_GUIDE_PART) part.copy(children = listOf(OrgChild.Drawable(LATTICE_RIG_ART)), isVisible = false) else part },
+					rootChildren = rig.rootChildren - OrgChild.Drawable(LATTICE_RIG_ART),
+				),
+			)
+
+		assertEquals(listOf<SelectionTarget>(head, turn), viewportSelectionAnchors(service(), areaId, hiddenByItsPart).keys.toList(), "hidden by the part it is in")
 	}
 
 	@Test

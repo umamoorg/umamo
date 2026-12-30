@@ -163,7 +163,7 @@ internal class ViewportPicker(
 	}
 
 	/**
-	 * Returns world-space centroids for all visible drawables at the current pose, for region select.
+	 * Returns world-space centroids for every posed drawable, hidden ones included, for region select to filter.
 	 *
 	 * @return Map The per-drawable [x, y] world centroid.
 	 */

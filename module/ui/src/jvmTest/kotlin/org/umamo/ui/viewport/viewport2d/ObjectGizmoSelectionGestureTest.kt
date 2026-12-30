@@ -10,9 +10,11 @@ import org.umamo.edit.CIRCLE_RADIUS_STEP_PX
 import org.umamo.edit.DEFAULT_CIRCLE_RADIUS_PX
 import org.umamo.edit.EditorMode
 import org.umamo.edit.EditorSession
+import org.umamo.edit.Selection
 import org.umamo.edit.SelectionTarget
 import org.umamo.edit.SnapKind
 import org.umamo.edit.structure.toggleSelectable
+import org.umamo.edit.structure.toggleVisibility
 import org.umamo.edit.transform.beginBoxSelect
 import org.umamo.edit.transform.beginCircleSelect
 import org.umamo.render.pick.PickCandidate
@@ -292,6 +294,25 @@ class ObjectGizmoSelectionGestureTest {
 			assertEquals(stepsBefore + 1, session.historyView.value.steps.size, "one step")
 			assertNull(session.previewSelection.value)
 			assertIs<ActiveSelectTool.Circle>(session.activeSelectTool.value, "the tool stays armed")
+		}
+
+	/** Neither a box nor a circle stroke takes a hidden drawable, and both still take the shown one beside it. */
+	@Test
+	fun aRegionSelectPassesOverAHiddenDrawable() =
+		runComposeUiTest {
+			val fixture = mountGizmoOverlays(gizmoObjectSession(emptyList()))
+			val session = fixture.session
+			placeCentroids(fixture)
+			session.toggleVisibility(SelectionTarget.Drawable(RIG_QUAD))
+
+			dragIn(LEFT_AREA, aroundQuad.first, listOf(aroundOther.second))
+			assertEquals(setOf(RIG_OTHER), selectedIn(session), "a box around both")
+
+			session.setSelection(Selection())
+			session.beginCircleSelect(LEFT_AREA)
+			waitForIdle()
+			dragIn(LEFT_AREA, quadCentroid, listOf(otherCentroid))
+			assertEquals(setOf(RIG_OTHER), selectedIn(session), "a stroke over both")
 		}
 
 	/** Shift and the middle button erase. */

@@ -16,6 +16,7 @@ import org.umamo.render.pick.anchorsInCircle
 import org.umamo.runtime.model.DeformerId
 import org.umamo.runtime.model.DrawableId
 import org.umamo.runtime.model.PuppetModel
+import org.umamo.runtime.model.visibleDrawableIds
 import org.umamo.ui.viewport.ObjectPickCandidate
 import org.umamo.ui.viewport.PuppetViewportService
 import org.umamo.ui.viewport.asObjectPickCandidates
@@ -37,7 +38,7 @@ internal const val DEFORMER_LINE_HIT_RADIUS_PX = 4f
 
 /**
  * The world point each selectable object is boxed and brushed by: the single source the Object
- * overlay's box and circle selection read.  That is each drawable's world centroid and each drawn
+ * overlay's box and circle selection read.  That is each shown drawable's world centroid and each drawn
  * deformer's center (see [viewportSelectionAnchors]), snapshotted when a select gesture starts.
  *
  * One instance per area: the marquee, the pick controller, and the armed box all refresh and read this
@@ -59,9 +60,9 @@ internal class ObjectSelectionAnchors(
 }
 
 /**
- * The anchors box and circle select test in [areaId]: the center of each deformer the area draws and each
- * drawable's world centroid, of the kinds [session] selects whole where it stands ([selectsWhole]) - every kind in
- * Object mode, the bones alone while bones are posed.
+ * The anchors box and circle select test in [areaId]: the center of each deformer the area draws and each shown
+ * drawable's world centroid ([visibleDrawableIds]), of the kinds [session] selects whole where it stands
+ * ([selectsWhole]) - every kind in Object mode, the bones alone while bones are posed.
  *
  * @param PuppetViewportService service The render service.
  * @param String                areaId  The area.
@@ -79,10 +80,13 @@ internal fun viewportSelectionAnchors(service: PuppetViewportService, areaId: St
 		}
 	}
 
+	// A hidden drawable is still deformed, for the masks and glue that read it, so the service has a centroid for it.
+	val shownDrawables = session.model.value.visibleDrawableIds()
+
 	for ((drawableId, centroid) in service.drawableWorldCentroids()) {
 		val target = SelectionTarget.Drawable(drawableId)
 
-		if (session.selectsWhole(target)) {
+		if (drawableId in shownDrawables && session.selectsWhole(target)) {
 			anchors[target] = centroid
 		}
 	}

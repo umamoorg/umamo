@@ -47,9 +47,6 @@
 	* Chibi Tamamo carrying the icon to the application folder.
 * Large sweeping comment clean up pass.
 
-## ktlint
-* Improve docblock rule to indent wrapped parameter lines.
-
 ## Skeleton System
 * Bones
 	* Edit Mode - Need to show the head and tail as X/Z values instead of handling them like mesh points.  Mesh points was a good interim solution, but we need them to be bones.
@@ -65,7 +62,6 @@
 * Gate generate mesh commands when editing deformers.
 * Saving an UMA while in edit mode with multiple selections will resulting in only the active selection being selected when reopening.
 * When importing artwork into a fresh document it should reframe the viewport afterwards.
-* Circle and box select are selecting hidden objects.
 
 ## Performance
 * Investigate wireframe overlay performance and see if it can be improved.
