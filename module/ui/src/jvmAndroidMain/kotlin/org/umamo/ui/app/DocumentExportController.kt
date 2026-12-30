@@ -94,7 +94,7 @@ internal class DocumentExportController(
 	private suspend fun writeCmo3(exported: OpenPuppet, destination: PlatformFile, suggestedName: String) {
 		val puppetDocument = exported.document
 		val edited = exportedModelFor(puppetDocument, exported.session)
-		// The session's resolved page set: the document's own instance until a repack
+		// Uses the document's own page set until a repack
 		// composed a new one, which is exactly the gate the archive patch keys on.
 		val effectiveTextures = exported.pageBinding().textures
 		// Log both outcomes because an unedited export emits an empty report and skips page patching.
@@ -231,7 +231,7 @@ internal class DocumentExportController(
 	}
 
 	/**
-	 * Surfaces an export's report: every notice to the log, and the report itself to the alert the shell
+	 * Surfaces an export's report by writing every notice to the log and showing the report in the alert the shell
 	 * shows.  Both exports end this way - anything unrepresentable is stated, never dropped.
 	 *
 	 * @param ExportReport report The export's report.

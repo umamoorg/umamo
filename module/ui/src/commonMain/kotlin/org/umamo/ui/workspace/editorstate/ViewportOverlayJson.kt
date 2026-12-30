@@ -26,13 +26,8 @@ import org.umamo.ui.viewport.overlaySettingsFor
 internal const val OVERLAYS_MEMBER = "overlays"
 
 /**
- * This state as its surface block's `overlays` member: a JSON null while every setting sits at its default and
- * the grid follows the application, else an object naming EVERY key the surface uses - the setting's value where
- * it deviates, a JSON null where it does not, and the area's own grid under `gridGeometry` or a null while it
- * follows.  Naming every key is what lets a setting go back to its default in the file: the entry is saved as a
- * merge patch (UMA § 7.5), which keeps a member the writer does not name.  Keys the surface has no overlay for
- * (the axes under a UV editor) are never written; the area's own grid is written whole on both surfaces, a UV
- * editor's scale in texels.
+ * This state as its surface block's `overlays` member: JSON null at defaults, else an object naming every key the
+ * surface uses (with null for defaults) so merge-patch saves (UMA § 7.5) can revert changed settings.
  *
  * @return JsonElement The member value.
  */
@@ -64,7 +59,7 @@ internal fun ViewportOverlayState.overlaysJsonOrNull(): JsonElement {
 }
 
 /**
- * One setting as its member value: a flag, an opacity from 0 to 1, or a Zero Weights choice by name, and a JSON null
+ * Encodes one setting as its JSON member value (a flag, an opacity from 0 to 1, or a Zero Weights choice by name), or a JSON null
  * where the setting sits at its default.
  *
  * @param OverlaySetting<*> setting The setting.

@@ -11,7 +11,7 @@ import kotlin.math.ceil
 import kotlin.math.floor
 
 /*
- * Atlas packer: packs source-layer rasters into pages and returns a placement report.
+ * Packs source-layer rasters into pages and returns a placement report.
  * Kept separate from `art` so `art` does not depend on `raster`.
  */
 

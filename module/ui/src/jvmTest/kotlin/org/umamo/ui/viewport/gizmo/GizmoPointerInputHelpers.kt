@@ -64,7 +64,7 @@ internal fun ComposeUiTest.clickIn(areaId: String, point: Offset, button: MouseB
 }
 
 /**
- * A primary drag in an area: press at [from], move through [through], release.
+ * Performs a primary drag in an area, pressing at [from], moving through [through], and releasing.
  *
  * @param String       areaId  The area.
  * @param Offset       from    Where the press lands.

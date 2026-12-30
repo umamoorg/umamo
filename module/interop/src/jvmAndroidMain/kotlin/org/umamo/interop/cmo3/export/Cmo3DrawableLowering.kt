@@ -16,9 +16,9 @@ import org.umamo.runtime.model.DrawableId
 import org.umamo.runtime.model.storedToArtAffineForTile
 
 /**
- * The field pass for drawables: each changed drawable's name, flags, parent deformer, blend
- * modes, masks, canvas mesh, and UVs.  Its keyforms go to the keyform lowering, and a changed
- * triangulation to the topology lowering, which this pass drives from start to end.
+ * Lowers each changed drawable's name, flags, parent deformer, blend modes, masks, canvas mesh,
+ * and UVs.  Its keyforms go to the keyform lowering, and a changed triangulation to the topology
+ * lowering, which this pass drives from start to end.
  */
 internal class Cmo3DrawableLowering(
 	context: Cmo3ExportContext,
@@ -151,7 +151,7 @@ internal class Cmo3DrawableLowering(
 							}
 
 							DrawableField.MESH_POSITIONS -> {
-								// The canvas editable mesh only: the keyforms are absolutes rebuilt from the
+								// Writes the canvas editable mesh only; the keyforms are absolutes rebuilt from the
 								// keyform-space base, so a move of that base surfaces as GEOMETRY and BLEND_SHAPES
 								// and is written by the keyform rebuild below.
 								lowerMeshPositions(source, diff.id, editedDrawable)

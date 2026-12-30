@@ -88,7 +88,7 @@ class UmaReopenReloadTest {
 		val offset = CanvasOffset(7, 11)
 		val imported = SourceArtImport.fromSourceArt(TestArt(listOf(repainted, kept, removed, ignored)).placedBy(offset), ArtSourceDescriptor("a.clip", "/art/a.clip", "clip", contentHashOf(fileBytes), 1_757_894_400_000L), options)
 		val sourceId = imported.puppet.sources.single().id
-		// Rig work the reload must respect: the rigger ignored the sketch layer.
+		// Mark the sketch layer ignored to represent rig work the reload must respect.
 		val source = imported.puppet.sources.single().copy(offsetX = offset.x, offsetZ = offset.z)
 		val model = imported.puppet.copy(sources = listOf(source.copy(layers = source.layers.map { layer -> if (layer.key == "lyid:4") layer.copy(ignored = true) else layer })))
 		assertTrue(model.sources.single().layers.single { layer -> layer.key == "lyid:4" }.empty, "the sketch reads as an empty layer")

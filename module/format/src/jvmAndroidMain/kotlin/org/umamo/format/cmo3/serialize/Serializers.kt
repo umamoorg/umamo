@@ -148,7 +148,7 @@ internal class ReflectiveClassSerializer(
 		childProperties.associateBy { it.name }
 
 	/**
-	 * The serialized attribute name: the annotation's name, else the Kotlin property name.
+	 * Returns the serialized attribute name, using the annotation's name when present or the Kotlin property name otherwise.
 	 *
 	 * @param KMutableProperty1<Any, Any?> property The attribute property.
 	 * @return String The attribute name.

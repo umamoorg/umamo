@@ -45,7 +45,7 @@ import org.umamo.ui.workspace.noticeText
 import kotlin.time.Duration.Companion.milliseconds
 
 /*
- * The status bar: the strip itself (this file), the shortcut suggestions it derives from command hints
+ * The status bar strip (this file), the shortcut suggestions it derives from command hints
  * (StatusHints.kt), the vertex and triangle totals (MeshTotals.kt), and the running tasks (StatusProgress.kt).
  */
 
@@ -288,7 +288,7 @@ private fun SelectedItemZone() {
 }
 
 /**
- * The model-stats zone: an inline summary of the open model's element counts plus its mesh vertex and
+ * An inline summary of the open model's element counts plus its mesh vertex and
  * triangle totals, which turn selection-relative ("Verts: 12/3400") while a selection exists.
  */
 @Composable

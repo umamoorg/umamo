@@ -56,7 +56,7 @@ internal interface BoxGestureSurface<Frame> {
 	 */
 	fun click(event: PointerEvent, change: PointerInputChange)
 
-	/** Leaves the armed tool: after an armed release, or at an armed right-click. */
+	/** Leaves the armed tool after an armed release or an armed right-click. */
 	fun disarm()
 
 	/**

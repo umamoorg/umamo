@@ -25,12 +25,8 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 /**
- * Pins the placement drag's evaluation: Grab snaps to whole page pixels with the display flip
- * applied, Rotate and uniform Scale turn about the pivot and land on the placement's own TRS
- * components, a non-uniform Scale on a rotated tile scales the tile's own axis, the islands' display
- * affine agrees with the placement (the pivot stays put), collisions with bystanders, other movers,
- * and the page edge are reported, and the operation settings strip's rows round-trip every operator
- * back to the placements the drag wrote.
+ * Pins placement drag evaluation: Grab snapping, Rotate/Scale pivot and axis behavior, display
+ * affine agreement, collision and page-edge reporting, and strip row round-trips.
  */
 class UvPlacementGestureTest {
 	private val pageWidth = 100
@@ -253,7 +249,7 @@ class UvPlacementGestureTest {
 		assertEquals(setOf(AtlasTileId("c")), reached.samplingTileIds, "only C's mesh reaches A's paint")
 		assertTrue(reached.overlappingTileIds.containsAll(setOf(AtlasTileId("a"), AtlasTileId("c"))))
 
-		// Paint nobody samples: a mover with no mesh over C's paint, when C's mesh is elsewhere.
+		// A mover with no mesh over C's paint (when C's mesh is elsewhere) samples nothing.
 		val meshless = mover("m", placement(20f, 30f), 25f, 45f, meshMask = null)
 		val ignored = evaluate(MeshOperatorKind.Grab, parameters(deltaX = 5f), listOf(meshless), listOf(bystanderC), occupancy = occupancy)
 		assertTrue(ignored.overlappingTileIds.isEmpty(), "overlapping paint with no mesh reading it is allowed, was ${ignored.overlappingTileIds}")
@@ -261,9 +257,8 @@ class UvPlacementGestureTest {
 
 	@Test
 	fun overlappingBoxesWithDisjointTrianglesAndPixelsDoNotWarn() {
-		// The screenshot: mover A's mesh overhangs its art on the right by ten pixels but only along a
-		// thin diagonal; bystander C's paint sits inside A's mesh BOX yet off that diagonal, and C's
-		// own mesh is a sliver that never reaches A's pixels.
+		// Mover A's mesh overhangs its art on the right along a thin diagonal; bystander C's paint sits
+		// inside A's mesh box but off that diagonal, and C's mesh misses A's pixels.
 		val overhang = TileMeshMask.of(listOf(floatArrayOf(0f, 0f, 10f, 10f, 20f, 2f), floatArrayOf(0f, 0f, 20f, 2f, 0f, 2f)))!!
 		val moverA = mover("a", placement(20f, 30f), 25f, 45f, meshMask = overhang)
 		// C paints a dot at page (36, 38): inside A's mesh box (x 20..40, y 30..40) after the move, but
@@ -329,8 +324,8 @@ class UvPlacementGestureTest {
 
 	@Test
 	fun theTileToDisplayMappingFlipsOnceAfterThePlacement() {
-		// A tile at page (20, 30): its origin shows at display (20, h - 30) and its rows run DOWN the
-		// page, so the next row sits one texel lower in display space - not mirrored below the page.
+		// A tile at page (20, 30): its origin shows at display (20, h - 30) and its rows run down the
+		// page, so the next row sits one texel lower in display space.
 		val mapping = tileToDisplayAffine(placement(20f, 30f), pageHeight)
 		val origin = applyAffine(floatArrayOf(0f, 0f), mapping)
 		val nextRow = applyAffine(floatArrayOf(0f, 1f), mapping)

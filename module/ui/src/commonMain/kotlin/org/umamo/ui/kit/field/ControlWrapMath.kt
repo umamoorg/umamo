@@ -78,7 +78,7 @@ fun controlWrapReach(horizontal: ControlWrapAxis, vertical: ControlWrapAxis, det
 }
 
 /**
- * Per-gesture wrap state for a control: tracks each wrapping axis's lap shift and warps the cursor across crossings.
+ * Per-gesture wrap state for a control that tracks each wrapping axis's lap shift and warps the cursor across crossings.
  *
  * @param Function warp Warps the OS cursor to an absolute screen position and returns where it landed, or null.
  */

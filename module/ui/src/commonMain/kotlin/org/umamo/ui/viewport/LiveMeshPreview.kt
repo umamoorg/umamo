@@ -58,7 +58,7 @@ internal class LiveMeshPreview {
 		latticeDepthByDeformer = depth.takeIf { moved -> moved.isNotEmpty() }
 	}
 
-	/** Shows no previewed lattice: the cage goes back to what is committed. */
+	/** Clears the previewed lattices so the cage goes back to what is committed. */
 	fun clearLattices() {
 		latticeWorldByDeformer = null
 		latticeFormsByDeformer = null
@@ -81,7 +81,7 @@ internal class LiveMeshPreview {
 		boneWorldByDeformer = world.takeIf { moved -> moved.isNotEmpty() }
 	}
 
-	/** Shows no previewed bone: the cage goes back to what is committed. */
+	/** Clears the previewed bones so the cage goes back to what is committed. */
 	fun clearBones() {
 		boneWorldByDeformer = null
 	}

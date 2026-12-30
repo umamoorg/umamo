@@ -36,7 +36,7 @@ private class UvMedianWrites(private val capture: () -> UvMedianMove?) {
 }
 
 /**
- * UV editor's Item tab in Edit mode: shows and moves the mean position of covered UVs in y-down texels.
+ * Shows and moves the mean position of covered UVs in y-down texels on the UV editor's Item tab in Edit mode.
  *
  * @param SidebarContext context The sidebar's context.
  */

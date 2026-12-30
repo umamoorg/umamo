@@ -29,7 +29,7 @@ kotlin {
 	// purity and Apple dependency availability on Linux CI without Xcode.
 	iosArm64()
 
-	// New AGP KMP-aware Android target: declared inside `kotlin {}` (not a separate
+	// New AGP KMP-aware Android target, declared inside `kotlin {}` (not a separate
 	// `com.android.library` module). namespace = R class package root.
 	android {
 		namespace = "org.umamo.format"
@@ -108,7 +108,7 @@ kotlin {
 	}
 }
 
-// SQLDelight: generate a typed ClipDatabase from src/commonMain/sqldelight/.../Clip.sq.
+// Generates a typed ClipDatabase from src/commonMain/sqldelight/.../Clip.sq using SQLDelight.
 sqldelight {
 	databases {
 		create("ClipDatabase") {

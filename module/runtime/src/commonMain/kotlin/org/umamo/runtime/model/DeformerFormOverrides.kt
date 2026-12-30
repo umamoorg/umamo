@@ -40,7 +40,7 @@ data class DeformerFormOverrides(
 		}
 
 	companion object {
-		/** No forms: every deformer evaluates from its own grid. */
+		/** Empty overrides so every deformer evaluates from its own grid. */
 		val Empty: DeformerFormOverrides = DeformerFormOverrides()
 	}
 }

@@ -23,8 +23,8 @@ internal fun paletteCommands(commands: List<Command>, hoveredKind: SpaceKind?): 
 	commands.filter { command -> command.title != null && command.isOfferedIn(hoveredKind) }
 
 /**
- * The commands the keybindings page lists: each titled command a bind can run, which is one that runs with no
- * argument, or one a knob or slider drives, whose argument the control supplies.
+ * Returns every titled command the keybindings page lists that a bind can run, either with no
+ * argument or driven by a knob or slider whose argument the control supplies.
  *
  * @param List<Command> commands The registered commands, in registration order.
  * @return List<Command> The commands to list, in the order given.

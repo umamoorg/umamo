@@ -44,7 +44,7 @@ internal class SnapshotQueue {
 	/**
 	 * Queues an image capture for the render thread.
 	 *
-	 * Always completes: with the premultiplied pixels, or with null when the render thread cannot serve it.
+	 * Always completes with the premultiplied pixels, or with null when the render thread cannot serve it.
 	 * The check comes after the enqueue, so a [close] racing the request still sweeps it up.
 	 *
 	 * @param ViewportCamera camera   The capture's camera.

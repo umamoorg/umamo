@@ -285,7 +285,7 @@ public object Cmo3 : FormatCodec<Cmo3Model> {
 	override fun matches(candidateBytes: ByteArray): Boolean = CaffCodec.isCaff(candidateBytes)
 
 	/**
-	 * Cheap version probe: decodes only the `main_xml` entry and reads the `<root fileFormatVersion>`
+	 * Decodes only the `main_xml` entry and reads the `<root fileFormatVersion>`
 	 * attribute, skipping the embedded layer PNGs and the full XML/object-graph deserialization.
 	 *
 	 * @param ByteArray bytes The complete file contents.

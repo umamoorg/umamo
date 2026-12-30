@@ -38,22 +38,10 @@ import org.umamo.ui.viewport.gizmo.collectModalConfirmRequests
 import org.umamo.ui.viewport.rememberViewportColor
 
 /*
- * The UV editor's Object-mode gizmo overlay.  This file is the wiring: what the overlay collects, its guard,
- * what it holds per area and for how long, the effects in the order they launch, and the chrome layer it
- * draws.  The islands and the placement drag's preview are the render service's, drawn into the area's frame
- * from the scene the host publishes (UvSceneOverlay.kt).  Its parts:
- *   - UvModalTransform.kt: the commit side both UV overlays share (the latch ownership rule, cancel, end,
- *     abandon).
- *   - UvPlacementModalTransform.kt: this overlay's placement gesture over the shown atlas page (the
- *     off-thread capture, drive, confirm, the landing's ghost crops and notices) - the ModalTransformTarget
- *     the pointer loop hands a gesture's events to.
- *   - UvObjectGizmoSelection.kt: the marquee and the click pick over whole islands.
- *   - UvObjectGizmoPointerInput.kt: the pointer loop (placement gesture, idle pick and box).
- *   - UvObjectGizmoDraw.kt: the gesture chrome.
- *   - UvPlacementDraw.kt: the collision outlines.
- *   - UvPlacementScene.kt: the drag's and the landing's share of the area's scene, which the gesture writes.
- * The placement model and its evaluation are in UvPlacementGesture.kt, the strip registration in
- * UvPlacementAdjust.kt, and the UV cursor helpers both overlays use in UvCursorOverlay.kt.
+ * State collection, guards, effect ordering, and chrome layer for the UV editor's Object-mode gizmo overlay.
+ * Islands and placement previews are rendered by the render service from UvSceneOverlay.kt.
+ * Parts: UvModalTransform.kt, UvPlacementModalTransform.kt, UvObjectGizmoSelection.kt,
+ * UvObjectGizmoPointerInput.kt, UvObjectGizmoDraw.kt, UvPlacementDraw.kt, UvPlacementScene.kt.
  */
 
 /**
@@ -134,9 +122,7 @@ internal fun UvObjectGizmoOverlay(
 	// result publishes back on the UI thread (see ModalDriveWorker).
 	ModalDriveEffect(modalTransform.drive)
 
-	// A committed move's crops linger at their new spots while its atlas is the committed one; an undo or a
-	// newer commit takes them down here.  When its pages have landed is the engine's call, and a resolver that
-	// never publishes (no page resolver at all) never gets a ghost.
+	// Dismiss committed placement ghosts once the atlas changes (undo or newer commit).
 	val ghost = placementSceneState.ghost
 	val committedAtlas = committedModel.atlas
 	LaunchedEffect(ghost, committedAtlas) {
@@ -195,9 +181,7 @@ internal fun UvObjectGizmoOverlay(
 		collectUvObjectGizmoRequests(areaId, session, liveSurface, liveGeometries, liveFrame, areaOverlays, driveDispatcher)
 	}
 
-	// Start the placement gesture as a UV operator latches IN THIS AREA; tear it down (clearing the host's
-	// readout) as it clears.  The capture builds off-thread (see UvPlacementModalTransform.begin) from the
-	// surface, the shown geometry, the selection, and the frame as they are when the effect runs.
+	// Start or tear down the placement gesture when an operator latches/clears in this area.
 	LaunchedEffect(activeOperator) {
 		val operator = activeOperator?.takeIf { latched -> latched.areaId == areaId }
 

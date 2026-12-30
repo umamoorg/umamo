@@ -140,7 +140,7 @@ fun PuppetModel.withParameterRowMoved(
 	newParentGroupId: ParameterGroupId?,
 	before: ParameterNodeRef?,
 ): PuppetModel {
-	// One level only: a group can be reordered among root nodes but never dropped inside another group.
+	// Groups stay at one level, so a group can be reordered among root nodes but never dropped inside another group.
 	if (subject is ParameterMoveSubject.Group && newParentGroupId != null) {
 		return this
 	}

@@ -257,10 +257,10 @@ internal const val PANEL_HEADER_TAG = "header"
 /** The tag on the empty target under the panel, standing in for whatever a user clicks next. */
 internal const val PANEL_ELSEWHERE_TAG = "elsewhere"
 
-/** The panel body's width: wide enough that no row wraps. */
+/** The panel body's width, wide enough that no row wraps. */
 internal val PANEL_WIDTH: Dp = 360.dp
 
-/** The panel body's height: tall enough that every row of the fixture rig is composed. */
+/** The panel body's height, tall enough that every row of the fixture rig is composed. */
 internal val PANEL_HEIGHT: Dp = 640.dp
 
 /** A body tall enough to leave bare panel under the last row. */
@@ -1012,7 +1012,7 @@ internal fun ComposeUiTest.mountParametersPanel(harness: ParametersPanelHarness)
 				LocalSourceSuggestions provides (if (harness.showSources) harness.sourceSuggestions else null),
 				LocalSourceArtRasters provides harness.sourceArt,
 			) {
-				// The host's pose mirror: the panel follows the hand-off, so an undo reaches it through this.
+				// Mirrors the host's pose so an undo reaches the panel through the hand-off.
 				MirrorSessionIntoLiveParams(harness.liveParams, harness.session)
 				// Shell focus reclaim: wait two frames so teardown does not immediately clear focus.
 				val textEntryLive = harness.overlays.selfFocusedOverlayOpen || harness.inlineEditController.cancel != null
@@ -1204,7 +1204,7 @@ internal fun ComposeUiTest.sliderBox(harness: ParametersPanelHarness, rowIndex: 
 }
 
 /**
- * Stands in for the OS cursor warp: records every request in screen pixels, and lands exactly where asked unless
+ * Stands in for the OS cursor warp by recording every request in screen pixels and landing exactly where asked unless
  * [lands] is off, as on a platform that cannot warp.
  *
  * @property Boolean lands Whether a request lands; off, every request returns null.
@@ -1269,7 +1269,7 @@ internal fun ComposeUiTest.padBox(
 }
 
 /**
- * Where a pad puts a pair of values: across its full width and height, x rising rightward and y upward.
+ * Computes where a pad puts a pair of values across its full width and height, with x rising rightward and y upward.
  *
  * @param ControlBox               pad    The pad's box, from [padBox].
  * @param Float                    xValue The horizontal axis's value.
@@ -1443,7 +1443,7 @@ internal fun ComposeUiTest.releasePress() {
 }
 
 /**
- * A whole drag: press, move, release.
+ * Performs a press, move, and release drag gesture.
  *
  * @param Offset from    Where the press lands.
  * @param List   through The points the pointer then moves through, in order.

@@ -24,7 +24,7 @@ import kotlin.test.Test
 import kotlin.test.assertTrue
 
 /**
- * Element-SHAPE gate: every class element an Umamo-written CMO3 emits must carry a field set the
+ * Checks that every class element an Umamo-written CMO3 emits carries a field set the
  * official editor also writes somewhere in the corpus.
  *
  * The editor's custom deserializers dereference fields unconditionally, so a shape it has never

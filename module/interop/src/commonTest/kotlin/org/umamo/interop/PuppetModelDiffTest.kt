@@ -206,7 +206,7 @@ class PuppetModelDiffTest {
 		assertEquals(emptySet(), emptied.document, "group content is reported per group, not as a tree change")
 	}
 
-	/** Adding a group is a Created entry AND a document tree change - the top level gained a node. */
+	/** Adding a group is a Created entry and a document tree change - the top level gained a node. */
 	@Test
 	fun parameterGroupCreatedFlagsTheDocumentTree() {
 		val baseline = puppet(parameterTree = listOf(ParameterNode.Param(angleX)))
@@ -216,7 +216,7 @@ class PuppetModelDiffTest {
 		assertEquals(setOf(DocumentField.PARAMETER_TREE), diff.document)
 	}
 
-	/** Part diffs: a shallow scalar (NAME), a reference list (CHILDREN), plus Created and Deleted. */
+	/** Verifies part diffs for a shallow scalar (NAME), a reference list (CHILDREN), plus Created and Deleted. */
 	@Test
 	fun partChangesAndSetDifference() {
 		val keptPart = part("PartKept")
@@ -242,7 +242,7 @@ class PuppetModelDiffTest {
 		)
 	}
 
-	/** Deformer diffs: warp lattice/geometry/statics fields, a kind swap reports only KIND, and a bone's length is its own field. */
+	/** Verifies deformer diffs for warp lattice/geometry/statics fields, a kind swap reporting only KIND, and a bone's length as its own field. */
 	@Test
 	fun deformerChangesAndKindSwap() {
 		val warp =
@@ -281,7 +281,7 @@ class PuppetModelDiffTest {
 		assertEquals(setOf(DeformerField.ENVELOPE), onlyChangedFields(enveloped.deformers), "and so is its envelope")
 	}
 
-	/** Drawable diffs: geometry grid, channel tracks, and the topology-vs-positions mesh split. */
+	/** Verifies drawable diffs for geometry grid, channel tracks, and the topology-vs-positions mesh split. */
 	@Test
 	fun drawableChangedFieldsAreExact() {
 		val gridded = drawable("d1").copy(geometryGrid = deltaGrid(1f), channelGrids = opacityTrack(0.5f))
@@ -426,7 +426,7 @@ class PuppetModelDiffTest {
 		)
 	}
 
-	/** A glue is keyed by its ORDERED mesh pair - reversing the pair is a delete plus a create. */
+	/** A glue is keyed by its ordered mesh pair - reversing the pair is a delete plus a create. */
 	@Test
 	fun glueKeyedByOrderedPairAndOrdinal() {
 		val meshA = DrawableId("a")
@@ -520,7 +520,7 @@ class PuppetModelDiffTest {
 			)
 		assertEquals(listOf(EntityDiff.Changed(tileId, setOf(AtlasTileField.METADATA))), renamed.atlasTiles)
 
-		// A source binding is what the art IS, so rebinding it reads as metadata like a rename does.
+		// A source binding is what the art is, so rebinding it reads as metadata like a rename does.
 		val rebound =
 			diffPuppetModels(
 				baseline,
@@ -597,7 +597,7 @@ class PuppetModelDiffTest {
 		)
 	}
 
-	/** Diffs emit in BASELINE order regardless of the edited list's order, with creations appended. */
+	/** Diffs emit in baseline order regardless of the edited list's order, with creations appended. */
 	@Test
 	fun changedEntitiesEmitInBaselineOrder() {
 		val partA = part("PartA")

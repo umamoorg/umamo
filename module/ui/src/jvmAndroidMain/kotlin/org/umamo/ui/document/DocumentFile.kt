@@ -22,7 +22,7 @@ class DocumentFile(origin: Document) {
 	/** Whether the document opened read-only - it holds a required entry this version cannot interpret. */
 	val readOnly: Boolean = (origin as? UmaDocument)?.isReadOnly == true
 
-	/** Whether a save can be written at all: a puppet document that did not open read-only. */
+	/** Whether a save can be written at all (true for a puppet document that did not open read-only). */
 	val canSave: Boolean = origin is PuppetDocument && !readOnly
 
 	/** True while a save is running; a second save asked meanwhile is refused with a notice. */
@@ -62,13 +62,13 @@ class DocumentFile(origin: Document) {
 	var lossNoticeShown: Boolean = false
 
 	/**
-	 * The name a Save As suggests: the origin's file name minus its extension, so `Erica.cmo3` suggests
+	 * The name a Save As suggests, taking the origin's file name minus its extension so `Erica.cmo3` suggests
 	 * `Erica`; null for a document with no file, which the caller names the localized untitled name.
 	 */
 	val suggestedBaseName: String? = origin.path?.let { saveSuggestedName(origin.displayName) }
 
 	/**
-	 * Base file name suggested for exports: follows [umaPath] after a Save As, else the origin file name without
+	 * Base file name suggested for exports, following [umaPath] after a Save As or the origin file name without
 	 * its extension; null when neither exists.
 	 */
 	val exportBaseName: String?

@@ -5,7 +5,7 @@ import kotlin.test.assertEquals
 
 /** Pins the grid's snap increment and its defaults, which are the application settings' per surface. */
 class GridConfigTest {
-	/** The snap step is the finest visible spacing: the scale over the subdivision count. */
+	/** The snap step is the finest visible spacing, equal to the scale over the subdivision count. */
 	@Test
 	fun snapStepIsScaleOverSubdivisions() {
 		assertEquals(10f, GridConfig(scale = 100f, subdivisions = 10).snapStep, "100 / 10 = 10")

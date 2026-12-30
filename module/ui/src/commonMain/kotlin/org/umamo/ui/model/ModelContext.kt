@@ -23,8 +23,8 @@ import org.umamo.runtime.model.WarpLatticeForm
 import org.umamo.ui.viewport.PuppetViewportService
 
 /*
- * The open document as the panels see it: the composition locals and handle interfaces the host
- * provides (this file), the session-backed selection and mode handles (SessionEditorState.kt), and the
+ * Composition locals and handle interfaces that expose the open document to panels (this file), the
+ * provides, the session-backed selection and mode handles (SessionEditorState.kt), and the
  * resolver from the session's atlas to page pixels (SessionAtlasPages.kt).  This package root imports
  * none of its subpackages: repack and thumbnails build on it, and artwork builds on repack.
  */
@@ -278,12 +278,12 @@ interface EditorModeHandle {
 	fun set(mode: EditorMode)
 
 	/**
-	 * Toggles Edit mode: enters it, or leaves it for the mode it was entered from (Blender's Tab).
+	 * Enters Edit mode, or leaves it for the mode it was entered from (Blender's Tab).
 	 */
 	fun toggleEdit()
 
 	/**
-	 * Toggles Pose mode: enters it, or leaves it for Object mode.
+	 * Enters Pose mode, or leaves it for Object mode.
 	 */
 	fun togglePose()
 }

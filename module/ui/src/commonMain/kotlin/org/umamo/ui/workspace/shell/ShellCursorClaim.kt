@@ -17,31 +17,24 @@ import org.umamo.ui.theme.umamoPointerIcon
 internal const val BUSY_POINTER_GRACE_MS = 300L
 
 /**
- * What the shell root is saying about the pointer, window-wide, over every cursor a panel or gizmo would
- * otherwise choose for itself.  A whole-window claim is how a mode announces itself: the pointer changes
- * the moment the mode begins, wherever the hand happens to be.  Busy is the one claim that is not a mode:
- * it reports work running in the background while the editor stays usable.
+ * Window-wide cursor claim applied at the shell root.
  */
 internal enum class ShellCursorClaim {
 	// No mode is running; each panel, splitter, and gizmo keeps its own cursor.
 	None,
 
-	// A relation pick is armed: the OS pointer is hidden and the shell draws the eyedropper itself.
+	// When a relation pick is armed, the OS pointer is hidden and the shell draws the eyedropper itself.
 	Hidden,
 
-	// Text entry is live: the platform's own text pointer, everywhere, until the field lets go.
+	// While text entry is live, show the platform's own text pointer everywhere until the field lets go.
 	TextEdit,
 
-	// A tracked operation has run past the grace: the wait pointer, wherever no control asks for its own.
+	// Once a tracked operation runs past the grace period, show the wait pointer wherever no control asks for its own.
 	Busy,
 }
 
 /**
- * Whether this claim must beat the cursors its descendants ask for.  A mode does - one that let a
- * splitter edge or a scrub zone keep its own pointer would stop reading as a mode at all.  Busy does not:
- * the work runs off the UI thread and every control still works, so a splitter or a scrub zone that keeps
- * its own cursor is telling the truth.  [ShellCursorClaim.None] must not either, since with nothing
- * claimed the descendants are the whole answer.
+ * Whether this claim overrides descendant cursors.  Modes do; background busy work yields to interactive controls.
  */
 internal val ShellCursorClaim.overridesDescendants: Boolean
 	get() =
@@ -51,20 +44,13 @@ internal val ShellCursorClaim.overridesDescendants: Boolean
 		}
 
 /**
- * Resolves the one cursor the shell root claims, from the modes that can be running.
- *
- * A pick outranks text entry because the shell DRAWS the eyedropper at the pointer: a visible I-beam
- * under it would read as two cursors.  The two cannot overlap in practice anyway - arming a pick is a
- * click, which ends text entry - so the order is here to be stated rather than to be relied on.  Both
- * outrank busy, since they are what the rigger is in the middle of, and busy is only background work.
- *
- * Text entry gives way while the pointer rests on a control drawn in a text editor (a search field's clear
- * button): the control is a click target, and an I-beam over it would say otherwise.
+ * Resolves the shell root's cursor claim with priority: relation pick, text entry, busy, then none.
+ * Text entry yields when the pointer rests on an inline control inside the text editor.
  *
  * @param Boolean relationPickArmed      Whether a relation pick is waiting for its target.
  * @param Boolean textEntryActive        Whether a text editor has parked its cancel hook.
  * @param Boolean pointerOnEditorControl Whether the pointer rests on a control inside or over a text editor.
- * @param Boolean busy                   Whether a tracked operation has run past the grace.
+ * @param Boolean busy                   Whether a tracked operation has run past the grace period.
  * @return ShellCursorClaim The claim the root applies to the whole window.
  */
 internal fun shellCursorClaim(
@@ -96,17 +82,15 @@ internal fun ShellCursorClaim.pointerIcon(): PointerIcon =
 	}
 
 /**
- * The pointer this claim leaves a region that has no cursor of its own, which the shell hands down as
- * LocalRestingPointerIcon.  A claim that yields to the descendants leaves its own icon, since a region's
- * hand-written plain pointer would otherwise beat it.  A claim that overrides them shows regardless, so it
- * leaves the plain pointer, and starting a pick or text entry recomposes none of the regions that read it.
+ * Returns the icon for `LocalRestingPointerIcon`.  Yielding claims supply their icon; overriding claims
+ * return [PointerIcon.Default] so toggling a mode does not recompose consumers.
  *
- * @return PointerIcon The icon a region shows in place of the plain pointer.
+ * @return PointerIcon The resting icon for regions without a cursor of their own.
  */
 internal fun ShellCursorClaim.restingPointerIcon(): PointerIcon = if (overridesDescendants) PointerIcon.Default else pointerIcon()
 
 /**
- * Whether the pointer says the window is busy: true once some task of [tracker] has run for
+ * Whether the pointer says the window is busy, becoming true once some task of [tracker] has run for
  * [BUSY_POINTER_GRACE_MS], false the moment none runs.  The state changes only when that answer flips, so
  * the steps a task reports do not recompose its reader.
  *

@@ -196,7 +196,7 @@ internal fun trianglesFacingAs(triangles: IntArray, points: FloatArray, meshTria
 }
 
 /**
- * The sign of a mesh's total signed area: which way its triangles mostly wind.
+ * Returns the sign of a mesh's total signed area, indicating which way its triangles mostly wind.
  *
  * @param FloatArray points    The vertices.
  * @param IntArray   triangles The triangles.
@@ -217,7 +217,7 @@ private fun windingSign(points: FloatArray, triangles: IntArray): Int {
 }
 
 /**
- * A point's lookup key: its two Float coordinates' bits, with negative zero folded into zero.
+ * Computes a point's lookup key from its two Float coordinates' bits, with negative zero folded into zero.
  *
  * @param Float x The point's x.
  * @param Float y The point's y.

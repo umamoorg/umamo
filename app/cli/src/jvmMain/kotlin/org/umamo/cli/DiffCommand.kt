@@ -10,7 +10,7 @@ import org.umamo.runtime.model.ParameterId
 import org.umamo.runtime.model.PartId
 
 /*
- * The diff subcommand: the semantic per-entity difference between two models, through the same
+ * The diff subcommand prints the semantic per-entity difference between two models, through the same
  * diffPuppetModels the CMO3 export reconcile dispatches on.
  */
 

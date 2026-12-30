@@ -27,7 +27,7 @@ class ParentingTargets(val parentId: DeformerId?, val drawableIds: List<Drawable
 }
 
 /**
- * Targets for Set Parent: every other selected drawable and deformer not already under the active deformer.
+ * Collects every other selected drawable and deformer not already under the active deformer for Set Parent.
  * Cyclic deformers are counted in [ParentingTargets.heldBack] rather than moved.
  *
  * @return ParentingTargets? The targets, or null outside Object mode, when the active item is no deformer, or when
@@ -53,7 +53,7 @@ fun EditorSession.setParentTargets(): ParentingTargets? {
 }
 
 /**
- * What Clear Parent would do: put every selected drawable, warp, and bone that has a parent deformer at the root.
+ * Returns the selected drawables, warps, and bones with a parent deformer that Clear Parent moves to the root.
  *
  * @return ParentingTargets? The targets, or null outside Object mode or when nothing selected has a parent deformer.
  */

@@ -12,7 +12,7 @@ import org.umamo.runtime.model.ParameterNode
 import org.umamo.runtime.model.PuppetModel
 
 /*
- * The dump subcommand: human-readable (and, for MOC3, dump_model.c-diffable) file contents.
+ * Prints human-readable (and, for MOC3, dump_model.c-diffable) file contents.
  */
 
 /**
@@ -122,7 +122,7 @@ private fun dumpMoc3Document(document: MocDocument) {
 }
 
 /**
- * The MOC3 container tier: version, CountInfo, and per-section presence with element counts.
+ * Prints the MOC3 container version, CountInfo, and per-section presence with element counts.
  *
  * @param LoadedInput.Moc3Input loaded The moc3 input (re-read at the container tier).
  */
@@ -145,8 +145,8 @@ private fun dumpMoc3Sections(loaded: LoadedInput.Moc3Input) {
 }
 
 /**
- * The CMO3 overview: target version, the CAFF entry table, the embedded image resources, and the
- * parsed main.xml prologue summary.
+ * Prints the CMO3 target version, CAFF entry table, embedded image resources, and parsed
+ * main.xml prologue summary.
  *
  * @param Cmo3Model model The read model.
  */

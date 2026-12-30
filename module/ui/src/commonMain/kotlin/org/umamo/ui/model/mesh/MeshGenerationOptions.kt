@@ -293,7 +293,7 @@ private fun clampedMeshSettingsOf(
 }
 
 /**
- * The alpha threshold's floor: the atlas's own, kept inside the threshold's range.
+ * The alpha threshold's floor, taken from the atlas and kept inside the threshold's range.
  *
  * @param Int minimumAlphaThreshold The atlas's alpha threshold.
  * @return Int The floor.

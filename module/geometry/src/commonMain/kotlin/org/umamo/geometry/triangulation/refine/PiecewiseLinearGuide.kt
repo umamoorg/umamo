@@ -16,7 +16,7 @@ import kotlin.math.sqrt
  * any kind.  Inside the guide a field is the guide's own interpolation; outside it, the nearest
  * triangle's linear map carries on.
  *
- * A plain class: it holds arrays.
+ * A plain class rather than a data class because it holds arrays.
  *
  * @property FloatArray       points      The guide's vertices in the plane, x0, y0, ...
  * @property IntArray         triangles   Three vertex indices per guide triangle.

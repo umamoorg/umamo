@@ -58,7 +58,7 @@ internal data class QuadMeshOptions(val margin: Int = SourceArtImport.DEFAULT_BI
 		QuadMeshOptions(parameters.intValue(QuadMeshParameterKeys.MARGIN, margin), parameters.intValue(MeshGenerationParameterKeys.ALPHA_THRESHOLD, alphaThreshold)).clamped(minimumAlphaThreshold)
 
 	/**
-	 * Nothing: no row seeds another.
+	 * Does nothing, as no row seeds another.
 	 *
 	 * @param AdjustableOperation record                The record with the adjusted rows.
 	 * @param Int                 minimumAlphaThreshold The atlas's alpha threshold.

@@ -15,7 +15,7 @@ import org.umamo.runtime.model.deformerChain
  */
 sealed interface DeformerPlacement {
 	/**
-	 * A warp deformer's lattice bounds: the box around its control points as the lattice is drawn.
+	 * A warp deformer's lattice bounds, given by the box around its control points as the lattice is drawn.
 	 *
 	 * @property Float worldMinX The lattice's left edge.
 	 * @property Float worldMinZ The lattice's bottom edge.

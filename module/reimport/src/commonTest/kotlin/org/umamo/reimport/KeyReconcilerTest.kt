@@ -7,7 +7,7 @@ import org.umamo.runtime.model.SourceLayerRef
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
-/** The reconcile by key: matched, added, and missing, with non-raster layers invisible to it. */
+/** Tests reconciling by key across matched, added, and missing layers, with non-raster layers ignored. */
 class KeyReconcilerTest {
 	private val source = ArtSourceId("art-0")
 

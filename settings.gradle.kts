@@ -1,4 +1,4 @@
-// Settings script: declares plugin repositories, dependency repositories, and subprojects.
+// Declares plugin repositories, dependency repositories, and subprojects.
 
 rootProject.name = "umamo"
 

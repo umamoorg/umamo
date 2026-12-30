@@ -71,7 +71,7 @@ internal fun HostHeap.canRaiseHeapWithOption(): Boolean = !packagedLaunch && !he
 internal fun HostHeap.jarLaunchCommand(): String = "java $JAR_HEAP_OPTION -jar ${jarFileName ?: JAR_FILE_NAME_PLACEHOLDER}"
 
 /**
- * A memory limit as the alerts print it: gigabytes to one decimal, rounded.
+ * Formats a memory limit as the alerts print it, in gigabytes rounded to one decimal.
  *
  * @param Long maxBytes The limit in bytes.
  * @return String The limit, e.g. `2.0 GB`.

@@ -64,7 +64,7 @@ enum class SelectableKind {
 fun shownSelection(selection: Selection, stroke: Selection?): Selection = stroke?.copy(active = null) ?: selection
 
 /**
- * Immutable object-mode selection: the selected [targets] and the primary [active] target
+ * Immutable object-mode selection holding the selected [targets] and the primary [active] target
  * (always a member of [targets], or null when empty).
  */
 data class Selection(

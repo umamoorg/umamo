@@ -28,19 +28,13 @@ import org.umamo.runtime.model.RotationPivotForm
 import org.umamo.runtime.model.WarpLatticeForm
 
 /*
- * Editing the key POSITIONS of a geometry track, and capturing a warp's lattice or a bone's pivot.
+ * Editing key positions on geometry tracks, plus capturing warp lattices and bone pivots.
  *
- * Deliberately separate from KeyformChannelEdits: a channel is addressed by (owner, channel) and its cells
- * hold a ChannelValue, while geometry is a privileged per-owner field whose cell type differs by owner
- * (MeshDeltaForm / WarpLatticeForm / RotationPivotForm).  One generic op cannot span both without erasing
- * that distinction, and erasing it is exactly what would let a scalar track reach buildDeltaTexels.
- *
- * Most of these ops move, insert, and remove KEYS and never author a form - key positions are ordinary grid
- * algebra, and leaving them uneditable would make every geometry row in the keyform sheet silently swallow every
- * gesture, which on a corpus rig is nearly every row on screen.  The forms they author are a warp's lattice
- * ([withWarpLatticeCaptured]) and a bone's pivot ([withRotationPivotCaptured]): Pose mode lowers either through the
- * posed parent chain before it gets here, so the capture itself is plain grid algebra too.  Nothing captures a
- * drawable's mesh form.  [geometryFormsOf] hands any owner's forms to an edit that writes them itself, as a paste does.
+ * Separate from KeyformChannelEdits because a channel holds a scalar ChannelValue while geometry
+ * holds a per-owner cell type (MeshDeltaForm / WarpLatticeForm / RotationPivotForm).  Most helpers
+ * here edit key positions without authoring forms; [withWarpLatticeCaptured] and
+ * [withRotationPivotCaptured] store Pose-mode forms lowered into the parent chain.  [geometryFormsOf]
+ * exposes any owner's forms to callers that write them directly, such as paste.
  */
 
 /**
@@ -56,10 +50,7 @@ fun PuppetModel.isGeometryKeyedOn(owner: KeyformOwner, parameterId: ParameterId)
 	(geometryGridOf(owner)?.axisIndexOf(parameterId) ?: -1) >= 0
 
 /**
- * [owner]'s geometry grid, or null when that kind of entity carries none.
- *
- * The grid rather than one axis, so callers can use the grid's own tolerance-aware lookups instead of
- * re-deriving the evaluator's epsilon beside them.
+ * [owner]'s geometry grid, or null when that entity carries none.
  *
  * @param KeyformOwner owner The entity.
  * @return KeyformGrid? Its geometry grid, or null.
@@ -142,11 +133,7 @@ private fun PuppetModel.withDeformer(changed: Deformer): PuppetModel =
 
 /**
  * This model with [owner]'s geometry key [keyIndex] moved to [toValue] on [parameter]'s axis.
- *
- * Moving a key changes only WHERE on the parameter its form applies, never what it holds, so it is safe
- * for every owner, including a deformer with no rest lattice.  The key may cross its neighbours, and the
- * grid nudges the destination only to keep spans resolvable, so the stored position can differ slightly
- * from the requested one.
+ * Keys may cross neighbours; the grid nudges the destination only to keep spans resolvable.
  *
  * @param KeyformOwner owner     The entity whose geometry track to edit.
  * @param Parameter    parameter The parameter whose axis the key sits on.
@@ -164,7 +151,7 @@ fun PuppetModel.withGeometryKeyMoved(
 /**
  * This model with a key inserted at [position] on [owner]'s geometry track, holding the interpolated form.
  *
- * Shape-preserving: the new slice is the blend of its neighbours, the same operation the export refinement
+ * This operation is shape-preserving because the new slice is the blend of its neighbours, the same operation the export refinement
  * performs, so the deformation through the new key is the deformation that was already there.
  *
  * @param KeyformOwner owner     The entity whose geometry track to edit.
@@ -207,24 +194,19 @@ fun PuppetModel.warpGridLatticeAt(warpId: DeformerId, pose: Pose): WarpLatticeFo
 }
 
 /**
- * This model with [form] captured as warp [warpId]'s lattice at [pose], keyed on [parameter] - the lattice
- * counterpart of [withChannelKeyCaptured], and where a Pose-mode shape lands when it is keyed.
- *
- * [form] is the grid's own lattice at the pose - the parent-space shape with any blend-shape contribution taken
- * out - which is what a pending Pose-mode lattice holds and what [warpGridLatticeAt] reads.
+ * This model with [form] captured as warp [warpId]'s lattice at [pose], keyed on [parameter].
+ * [form] is the parent-space grid lattice without blend-shape contributions.
  *
  * @param DeformerId      warpId    The warp.
  * @param Parameter       parameter The parameter to key on.
  * @param Pose            pose      The pose the capture lands at.
  * @param WarpLatticeForm form      The lattice to store.
- * @return PuppetModel The model with the lattice captured, or this when the model holds no such warp or the grid
- *                     algebra refused (a degenerate parameter range, a sparse grid, or a pose too close to a key to tell apart).
+ * @return PuppetModel The updated model, or this if the warp is missing or the grid algebra refused.
  */
 fun PuppetModel.withWarpLatticeCaptured(warpId: DeformerId, parameter: Parameter, pose: Pose, form: WarpLatticeForm): PuppetModel {
 	val warp = deformers.firstOrNull { deformer -> deformer.id == warpId } as? Deformer.Warp ?: return this
 	val bound = warp.geometryGrid.withAxisSeeded(parameter, form) ?: return this
-	// Compared against BOUND, not the warp's grid: a capture that refuses after a fresh seed must refuse the whole op,
-	// or the bare axis bind would land while the shape the user made is dropped.
+	// Compare against bound so a refused capture after seeding does not leave a bare axis behind.
 	val captured = bound.withFormCaptured(poseValueLookup(pose), form, WarpLatticeInterpolator)
 
 	if (captured === bound) {
@@ -249,24 +231,19 @@ fun PuppetModel.rotationGridPivotAt(boneId: DeformerId, pose: Pose): RotationPiv
 }
 
 /**
- * This model with [form] captured as bone [boneId]'s pivot at [pose], keyed on [parameter] - the bone's counterpart of
- * [withWarpLatticeCaptured], and where a Pose-mode pose of a bone lands when it is keyed.
- *
- * [form] is the grid's own pivot at the pose - with any blend-shape contribution taken out, and its angle without the
- * bone's base angle - which is what a pending Pose-mode pivot holds and what [rotationGridPivotAt] reads.
+ * This model with [form] captured as bone [boneId]'s pivot at [pose], keyed on [parameter].
+ * [form] is the grid pivot without blend-shape contributions or base angle.
  *
  * @param DeformerId        boneId    The bone.
  * @param Parameter         parameter The parameter to key on.
  * @param Pose              pose      The pose the capture lands at.
  * @param RotationPivotForm form      The pivot to store.
- * @return PuppetModel The model with the pivot captured, or this when the model holds no such bone or the grid
- *                     algebra refused (a degenerate parameter range, a sparse grid, or a pose too close to a key to tell apart).
+ * @return PuppetModel The updated model, or this if the bone is missing or the grid algebra refused.
  */
 fun PuppetModel.withRotationPivotCaptured(boneId: DeformerId, parameter: Parameter, pose: Pose, form: RotationPivotForm): PuppetModel {
 	val bone = deformers.firstOrNull { deformer -> deformer.id == boneId } as? Deformer.Rotation ?: return this
 	val bound = bone.geometryGrid.withAxisSeeded(parameter, form) ?: return this
-	// Compared against BOUND, not the bone's grid: a capture that refuses after a fresh seed must refuse the whole op,
-	// or the bare axis bind would land while the pose the user made is dropped.
+	// Compare against bound so a refused capture after seeding does not leave a bare axis behind.
 	val captured = bound.withFormCaptured(poseValueLookup(pose), form, RotationPivotInterpolator)
 
 	if (captured === bound) {
@@ -324,7 +301,7 @@ private fun PuppetModel.rewriteGeometry(
 	}
 
 /**
- * The shared owner dispatch: reads [owner]'s geometry grid, asks [rewrite] for the new one, writes it back.
+ * Reads [owner]'s geometry grid, asks [rewrite] for the new one, and writes it back.
  *
  * One place that knows which entity kinds carry geometry, so adding one is a compile error here rather
  * than a silently-ignored owner at three call sites.  A null result drops the grid entirely (the entity
@@ -457,12 +434,8 @@ private fun <TForm> PuppetModel.replaceDeformerGeometry(
 }
 
 /**
- * Views a grid as one over an unconstrained form type.
- *
- * The ops here move, insert, and remove KEYS without depending on the cell type, so the form type is
- * irrelevant to them - but Kotlin has no way to say "any grid" without a type argument.  Confined to this
- * file, and sound because [KeyformGrid] is immutable and a cell is only ever read or built through the
- * interpolator of its own grid.
+ * Views a grid over an unconstrained form type for key-position ops that ignore cell contents.
+ * Sound because [KeyformGrid] is immutable and cells are only accessed through their own interpolator.
  *
  * @return KeyformGrid<Nothing> This grid, typed over no form.
  */

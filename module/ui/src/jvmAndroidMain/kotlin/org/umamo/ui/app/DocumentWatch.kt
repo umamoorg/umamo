@@ -31,7 +31,7 @@ import org.umamo.ui.settings.IMPORT_WATCH_MODE_KEY
 import org.umamo.ui.workspace.commands.ReloadScope
 
 /**
- * One open document's artwork watcher: the platform watcher and the policy over it, closed together.
+ * One open document's artwork watcher, pairing the platform watcher and the policy over it so they close together.
  *
  * @property PollingSourceWatcher   watcher     The file poller.
  * @property SourceWatchCoordinator coordinator The settle-hash-idle policy the app's events come from.

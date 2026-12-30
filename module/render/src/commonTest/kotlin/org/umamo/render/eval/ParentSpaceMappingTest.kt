@@ -91,7 +91,7 @@ class ParentSpaceMappingTest {
 		assertEquals(0.5f, recovered[1], 1e-4f, "v round-trips")
 	}
 
-	/** The drag case: inverting a MOVED world target yields a UV whose forward projection hits it. */
+	/** Verifies that inverting a MOVED world target yields a UV whose forward projection hits it. */
 	@Test
 	fun warpInverseSolvesAMovedTarget() {
 		val local = floatArrayOf(0.5f, 0.5f)
@@ -220,12 +220,12 @@ class ParentSpaceMappingTest {
 				}
 			val solved = mapping.worldToLocalLinearized(worldTarget, local, setOf(0))
 			val reprojected = mapping.localToWorld(solved)
-			// Follows: the reach-uncapped inverse lands the vertex on the moving target (never pins).
+			// Ensure the reach-uncapped inverse lands the vertex on the moving target without pinning.
 			assertEquals(worldTarget[0], reprojected[0], 1f, "swept grab follows the target x (frame $frame)")
 			assertEquals(worldTarget[1], reprojected[1], 1f, "swept grab follows the target y (frame $frame)")
 
 			if (!previousLocalU.isNaN()) {
-				// No boil: the solved coordinate advances in a bounded step, never jittering / scattering.
+				// Ensure the solved coordinate advances in a bounded step without jittering or scattering.
 				assertTrue(abs(solved[0] - previousLocalU) < 1f, "solved u advances smoothly, no boil (frame $frame)")
 			}
 
@@ -319,7 +319,7 @@ class ParentSpaceMappingTest {
 		val indices = setOf(0, 1, 2, 3)
 		val mapping = assertNotNull(drawableSpaceMapping(model(listOf(warp), drawable(DeformerId("W"), local)), emptyMap(), drawableId))
 		val worldRest = mapping.localToWorld(local)
-		// A large grab: shift every vertex by the same world delta, far past the cage.
+		// Shift every vertex by the same large world delta, far past the cage.
 		val worldTarget = worldRest.copyOf()
 
 		for (vertexIndex in 0 until 4) {

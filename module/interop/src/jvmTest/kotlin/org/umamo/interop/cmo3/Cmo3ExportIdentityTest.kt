@@ -43,7 +43,7 @@ class Cmo3ExportIdentityTest {
 
 			val puppet = Cmo3Import.fromModelSource(modelSource)
 
-			// Import determinism: the reconcile baseline is a second import of the same graph, so
+			// The reconcile baseline is a second import of the same graph, so
 			// two imports must diff empty or every export would see phantom changes.
 			val baseline = Cmo3Import.fromModelSource(modelSource)
 			val selfDiff = diffPuppetModels(baseline, puppet)

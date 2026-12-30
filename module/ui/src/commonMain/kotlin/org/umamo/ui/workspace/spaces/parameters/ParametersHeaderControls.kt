@@ -27,19 +27,15 @@ import org.umamo.ui.theme.LocalUmamoShapes
 import org.umamo.ui.workspace.AreaScope
 
 /**
- * The parameters panel's area-header controls, which keep the panel body's full height for the parameter list.
- *
- * These stay inline handlers rather than registry commands on purpose: adding a parameter, creating a group,
- * and resetting the pose are direct manipulation like the sliders themselves.  A created item opens for inline
- * rename, so its id is parked on the shared [scope] view state, the header and body being sibling subtrees.
+ * Parameters area-header controls.  These stay inline handlers because adding items and resetting the
+ * pose are direct manipulation, with newly created ids parked on [scope]'s view state for inline rename.
  *
  * @param AreaScope scope The hosting area's scope carrying the panel's view state.
  */
 internal fun OverflowRowScope.parametersHeaderControls(scope: AreaScope) {
 	val viewState = scope.spaceState(PARAMETERS_VIEW_STATE_KEY) { ParametersViewState() }
-	// Add Parameter and New Group are items of their own, like every control on the strip, so a strip too
-	// narrow for them folds each into the overflow panel on its own.
-	// I know this looks like duplicate `documentIsOpen()`, but it is not.  They are still added, but only show if a document is open.
+	// Each control is registered as its own item so it folds into overflow independently; each gates
+	// on documentIsOpen so empty items collapse the strip when no document is loaded.
 	item("add") {
 		if (documentIsOpen()) {
 			AddParameterChip(viewState)
@@ -70,11 +66,7 @@ internal fun OverflowRowScope.parametersHeaderControls(scope: AreaScope) {
 }
 
 /**
- * The Add Parameter dropdown: the rigger picks the kind up front, a keyform (circle) or a blend-shape (square)
- * parameter, and the new row opens for inline rename.
- *
- * Its entries are the ones every parameter menu in the panel body ends with, from the same builder, so
- * what the runtime target hides here it hides there.
+ * Dropdown to add a keyform or blend-shape parameter using the same menu items as the panel body.
  *
  * @param ParametersViewState viewState The panel's shared view state, which parks the id to rename.
  */
@@ -100,7 +92,7 @@ private fun AddParameterChip(viewState: ParametersViewState) {
 }
 
 /**
- * The New Group button: creates an empty parameter group and opens it for inline rename.
+ * Creates an empty parameter group and opens it for inline rename.
  *
  * @param ParametersViewState viewState The panel's shared view state, which parks the id to rename.
  */
@@ -117,11 +109,7 @@ private fun NewParameterGroupButton(viewState: ParametersViewState) {
 }
 
 /**
- * Reset All: returns every parameter to its default in one undo step.
- *
- * A pose write, so it goes through the same writer class as the body's sliders and Edit mode refuses it
- * with them.  The header and the body are sibling subtrees, so this holds a writer of its own, echoing into
- * no displayed values; the body's sliders follow the reset through the pose.
+ * Resets every parameter to its default value in one undo step through the shared pose writer.
  */
 @Composable
 private fun ResetAllParametersButton() {
@@ -136,8 +124,7 @@ private fun ResetAllParametersButton() {
 }
 
 /**
- * The panel's view filters, in the same stay-open filter panel the outliner uses rather than a bare toggle
- * button, so the two headers do not drift apart as view toggles are added.
+ * Dropdown holding the panel's view filters, sharing [FilterPopupChip] with the outliner.
  *
  * @param ParametersViewState viewState The panel's shared view state.
  */

@@ -69,7 +69,7 @@ internal class Cmo3RetainedLayerWeb(
 	val icons = Cmo3RetainedIcons(context, archive)
 
 	/**
-	 * The art a job writes: the tile, its file and inventory row, and its pixels.
+	 * The tile, its file and inventory row, and its pixels that a job writes.
 	 *
 	 * @property String         tileId       The tile's lineage root - the key the atlas web tracks.
 	 * @property AtlasTile      tile         The edited tile.
@@ -228,7 +228,7 @@ internal class Cmo3RetainedLayerWeb(
 	}
 
 	/**
-	 * Runs the jobs: every rewrite, then every mint, sharing one set of file sites so two jobs on one
+	 * Runs every rewrite job and then every mint job, sharing one set of file sites so two jobs on one
 	 * file mint its web once.  Every pixel entry is embedded as its job completes.
 	 *
 	 * @param List rewrites The rewrite jobs.
@@ -403,7 +403,7 @@ internal class Cmo3RetainedLayerWeb(
 	private fun affineValuesOf(affine: Any?): FloatArray = (affine as? CAffine)?.toAffineArray() ?: identityAffine()
 
 	/**
-	 * Moves a model image to another file: the selector map's key, the current-image env value, and
+	 * Moves a model image to another file so the selector map's key, the current-image env value, and
 	 * the linked-image list all name the new layered image.
 	 *
 	 * @param CModelImage    modelImage The model image.
@@ -432,7 +432,7 @@ internal class Cmo3RetainedLayerWeb(
 	}
 
 	/**
-	 * Writes a tile's art into a layer: the archive entry, the resource dimensions, the rect at the
+	 * Writes a tile's art into a layer, updating the archive entry, the resource dimensions, the rect at the
 	 * row's origin, and the row's name and visibility.
 	 *
 	 * @param CLayer         layer    The layer.
@@ -469,7 +469,7 @@ internal class Cmo3RetainedLayerWeb(
 	}
 
 	/**
-	 * Mints a tile's layer web: the layer under its file in the row's folder, and a model image over
+	 * Mints a tile's layer under its file in the row's folder, and a model image over
 	 * it at the row's origin.
 	 *
 	 * @param MintJob    job            The job.
@@ -503,7 +503,7 @@ internal class Cmo3RetainedLayerWeb(
 	}
 
 	/**
-	 * The file's site: its retained layered image and group (the group minted when the image has
+	 * Returns the file's retained layered image and group (minted when the image has
 	 * none), or a whole minted web for a file the graph never held.
 	 *
 	 * @param ArtSource  source         The file.
@@ -566,7 +566,7 @@ internal class Cmo3RetainedLayerWeb(
 	}
 
 	/**
-	 * The row's layer in a site: one minted this pass for the same key, else the file's own layer
+	 * Returns the row's layer in a site, reusing one minted this pass for the same key, else the file's own layer
 	 * under that key, else a fresh layer with the tile's pixels in the row's folder.
 	 *
 	 * @param ImageSite      site   The file's site.

@@ -21,7 +21,7 @@ internal class ParameterPoseWriter(
 	private val recordLocalValue: (ParameterId, Float) -> Unit = { _, _ -> },
 ) {
 	/**
-	 * Previews a value: records it locally and streams it to the renderer, recording no undo step.
+	 * Records a preview value locally and streams it to the renderer without creating an undo step.
 	 *
 	 * @param ParameterId id       The parameter to move.
 	 * @param Float       newValue The value to show.

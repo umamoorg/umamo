@@ -50,7 +50,7 @@ class SkinInfluence(
 }
 
 /**
- * A drawable's bone weights: the deformers that move its vertices beside its parent.
+ * Holds a drawable's bone weights for the deformers that move its vertices beside its parent.
  *
  * Any weight not taken by influences remains with the parent:
  * `world(v) = parentWeight(v) · Parent(local(v) + Δ(v)) + Σᵢ wᵢ(v) · Dᵢ(restᵢ(v) + Δᵢ(v))`.

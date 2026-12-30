@@ -13,9 +13,9 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 /**
- * Point location over arbitrary meshes: weights that rebuild the query, the lowest index winning on
- * shared edges and overlaps, either winding, the nearest triangle off the mesh, degenerate triangles
- * skipped, and agreement with a brute-force scan on an irregular mesh.
+ * Tests point location over arbitrary meshes, covering weights that rebuild the query, lowest-index
+ * tie-breaking on shared edges and overlaps, either winding, the nearest triangle off the mesh,
+ * degenerate triangles skipped, and agreement with a brute-force scan on an irregular mesh.
  */
 class TriangleLocatorTest {
 	@Test

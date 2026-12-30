@@ -16,7 +16,7 @@ import kotlin.test.assertNotEquals
 import kotlin.test.assertTrue
 
 /**
- * The lane's held-Ctrl snap: a scrub or a mark drag latches onto the owner's targets within reach, moves freely
+ * Tests the lane's held-Ctrl snap, where a scrub or a mark drag latches onto the owner's targets within reach, moves freely
  * out of it, reads Ctrl live so it can join a drag already under way, and leaves a click a click.
  *
  * The fixture's Opacity row (line 1) has marks at -30, 0, and 30 over a -30..30 axis; every target here sits at

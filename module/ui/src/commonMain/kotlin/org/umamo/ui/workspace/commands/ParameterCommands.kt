@@ -53,7 +53,7 @@ internal fun parameterCommands(editorSession: EditorSession?, availability: Sess
 	}
 
 	/**
-	 * The member a pair's control runs with: the horizontal of a resolved link, which the panel shows as a pad keyed
+	 * Returns the horizontal member of a resolved link, which the panel shows as a pad keyed
 	 * on that member.
 	 *
 	 * @param Any? argument The row's argument.
@@ -66,7 +66,7 @@ internal fun parameterCommands(editorSession: EditorSession?, availability: Sess
 	}
 
 	/**
-	 * One member of a control family: it sets [control] on the parameter or pair it runs with, and is the one in
+	 * Builds a control family member that sets [control] on the parameter or pair it runs with, and is the one in
 	 * effect while that is the control it shows.
 	 *
 	 * Untitled: nothing shows one under a title, only its family's menu under the row label.
@@ -93,7 +93,7 @@ internal fun parameterCommands(editorSession: EditorSession?, availability: Sess
 		}
 
 	/**
-	 * One member of the Controller Slot family: it puts the parameter it runs with on [slot], and is the one in effect
+	 * Builds a Controller Slot family member that puts the parameter it runs with on [slot], and is the one in effect
 	 * while that is the slot the parameter follows.
 	 *
 	 * Untitled, like a control command: only its family's menu shows it.

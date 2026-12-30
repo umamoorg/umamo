@@ -52,7 +52,7 @@ class DocumentConfirmTest {
 
 	@Test
 	fun aSecondRequestToQuitJoinsThePromptAlreadyUp() {
-		// Two clicks on the window's close button: one prompt, so Cancel leaves the app running rather than
+		// Two clicks on the window's close button raise one prompt, so Cancel leaves the app running rather than
 		// showing a queued twin.
 		val overlays = ShellOverlayState()
 		val commands = registry(overlays)

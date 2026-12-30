@@ -28,7 +28,7 @@ import kotlin.test.assertTrue
 @OptIn(ExperimentalTestApi::class)
 class SourcesRowDragTest {
 	/**
-	 * The path of a drag: a first small move that starts it, then the target.
+	 * Builds a drag path with a small initial move to start it, followed by the target.
 	 *
 	 * @param Offset from   Where the press landed.
 	 * @param Offset target Where the drag ends.

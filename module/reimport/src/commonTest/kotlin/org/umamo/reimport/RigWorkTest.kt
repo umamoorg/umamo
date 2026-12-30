@@ -24,7 +24,7 @@ import kotlin.test.Test
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
-/** What counts as rig work over a tile: the rig structures hung off its drawables, never their meshes. */
+/** Tests that only the rig structures hung off a tile's drawables count as rig work, never their meshes. */
 class RigWorkTest {
 	private val source = ArtSourceId("art-0")
 	private val tile = AtlasTileId("t")

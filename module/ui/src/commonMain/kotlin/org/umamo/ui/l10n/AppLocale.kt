@@ -117,7 +117,7 @@ fun matchUiLanguage(preferredTags: List<String>, supported: Collection<String>):
 }
 
 /**
- * The UI language tag as live state: read from the localization.locale setting and updated when it
+ * The UI language tag as live state, read from the localization.locale setting and updated when it
  * changes, so whatever is keyed on it re-localizes on a runtime language switch.
  *
  * @param Settings settings The settings store to read and follow.

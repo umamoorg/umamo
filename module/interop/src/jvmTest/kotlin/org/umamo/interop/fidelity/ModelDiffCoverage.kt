@@ -126,7 +126,7 @@ internal fun <T : Any> coverageOf(type: Class<*>, route: FixtureRoute<T>, build:
 	ClassCoverage(type, route, CoverageTableBuilder<T>().apply(build).entries)
 
 /**
- * The fields that hold a class's state: every instance field it declares, a delegate's included.
+ * Returns every instance field a class declares, including delegates, that holds its state.
  *
  * @param Class type The class.
  * @return List The fields, made readable.
@@ -135,8 +135,8 @@ private fun stateFields(type: Class<*>): List<Field> =
 	type.declaredFields.filter { field -> !Modifier.isStatic(field.modifiers) && !field.isSynthetic }.onEach { field -> field.trySetAccessible() }
 
 /**
- * What is wrong with the table's membership: a property it does not place, an entry naming no property, a property
- * placed twice, or an entry without an edit that is not a cache.
+ * Reports problems with the table's membership: a property it does not place, an entry naming no
+ * property, a property placed twice, or an entry without an edit that is not a cache.
  *
  * @return List One line per problem, empty when every property is placed once.
  */
@@ -171,8 +171,9 @@ internal fun ClassCoverage<*>.placementProblems(): List<String> {
 }
 
 /**
- * What is wrong with the table's edits: one that changes another property too, or none, or that the fixture route
- * does not carry into the model.  A cache is not compared, since rebuilding an instance always gives it a new one.
+ * Reports problems with the table's edits: one that changes another property too, or none, or that
+ * the fixture route does not carry into the model.  A cache is not compared, since rebuilding an
+ * instance always gives it a new one.
  *
  * @param PuppetModel fixture The fixture model.
  * @return List One line per problem, empty when every edit changes its own property alone.
@@ -207,8 +208,9 @@ internal fun <T : Any> ClassCoverage<T>.mutationProblems(fixture: PuppetModel): 
 }
 
 /**
- * Where the diff disagrees with the table: a Compared property whose edit the diff does not report as listed, or a
- * Derived or NotCarried one whose edit it now reports, which must move to Compared.
+ * Reports where the diff disagrees with the table: a Compared property whose edit the diff does not
+ * report as listed, or a Derived or NotCarried one whose edit it now reports, which must move to
+ * Compared.
  *
  * @param PuppetModel fixture The fixture model.
  * @return List One line per problem, empty when the diff agrees with every placement.

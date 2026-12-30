@@ -261,7 +261,7 @@ class QualityRefinementTest {
 		RefinementOptions(targetDegrees, maximumAddedPoints, minimumSeparation = 0.05, minimumSegmentLength = 0.05, boundarySplitCheck = boundarySplitCheck)
 
 	/**
-	 * A comb: a base strip with narrow teeth standing on it, as one counterclockwise ring.
+	 * Builds a comb shape as one counterclockwise ring of a base strip with narrow teeth standing on it.
 	 *
 	 * @param Int    teeth       The number of teeth.
 	 * @param Double toothWidth  Each tooth's width.

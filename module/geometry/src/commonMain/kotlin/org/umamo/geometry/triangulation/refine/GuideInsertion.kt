@@ -98,7 +98,7 @@ internal class GuideInsertion(
 	/** The most vertices the current [run] may insert. */
 	private var cap = 0
 
-	/** What the last obstacle walk met: a constrained half-edge, or a vertex on its line. */
+	/** The constrained half-edge or vertex on the line that the last obstacle walk met. */
 	private var metHalfEdge = HalfEdgeTriangulation.NO_HALF_EDGE
 	private var metVertex = SteinerInsertion.NO_VERTEX
 
@@ -128,7 +128,7 @@ internal class GuideInsertion(
 	private var crossingAlong = 0.0
 	private var crossingAcross = 0.0
 
-	/** The vertices inserted: guide vertices and crossing points. */
+	/** The count of inserted guide vertices and crossing points. */
 	var insertedCount: Int = 0
 		private set
 
@@ -736,7 +736,7 @@ internal class GuideInsertion(
 		return vertex
 	}
 
-	/** After a change: measures again every vertex candidate whose triangle went, and traces again every edge that entered one that went. */
+	/** After a change, measures again every vertex candidate whose triangle went, and traces again every edge that entered one that went. */
 	private fun refresh() {
 		for (candidate in 0 until vertexCandidateCount) {
 			val key = vertexTriangle[candidate]
@@ -1075,8 +1075,9 @@ internal class GuideInsertion(
 	}
 
 	/**
-	 * How the current line leaves a triangle: through the edge whose origin lies right of it and
-	 * destination left, or - when it leaves through no edge - through a corner on it ([exitCorner]).
+	 * Finds how the current line leaves a triangle, either through the edge whose origin lies right of
+	 * it and destination left, or - when it leaves through no edge - through a corner on it
+	 * ([exitCorner]).
 	 *
 	 * @param Int triangle The triangle slot.
 	 * @param Int entered  The half-edge the line came in through, or none.

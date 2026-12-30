@@ -14,7 +14,7 @@ internal enum class PairControl {
 }
 
 /**
- * The control a single parameter shows: the one the parameter was set to, whether or not it repeats, else the dial
+ * Returns the control a single parameter shows, using its explicit override if set, else the dial
  * when it repeats and the rigger prefers dials, and the slider otherwise.
  *
  * @param Parameter            parameter  The parameter.
@@ -26,7 +26,7 @@ internal fun singleControlOf(parameter: Parameter, preference: RepeatControlSett
 	controlOf(parameter.repeat, preference, override)
 
 /**
- * The control a linked pair shows: the one the pair was set to, whether or not a member repeats, else a dial per
+ * Returns the control a linked pair shows, using its explicit override if set, else a dial per
  * axis when either member repeats and the rigger prefers dials, and the pad otherwise.
  *
  * @param Parameter            horizontal The pair's upper (X) member.
@@ -43,7 +43,7 @@ internal fun pairControlOf(horizontal: Parameter, vertical: Parameter, preferenc
 	}
 
 /**
- * The rule a row and a pair both choose by: the control that was picked, else the preferred one where something
+ * Picks the control for a row or pair, using the explicit override if set, else the preferred one where something
  * repeats, else the slider.
  *
  * @param Boolean              repeats    Whether the parameter repeats; for a pair, whether either member does.

@@ -1,4 +1,4 @@
-// Convention plugin: forwards the golden corpus and `-D` overrides to a module's test JVMs.
+// Convention plugin that forwards the golden corpus and `-D` overrides to a module's test JVMs.
 //
 // Usage:
 //     umamoTestCorpus {

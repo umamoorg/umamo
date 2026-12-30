@@ -27,7 +27,7 @@ import org.umamo.ui.workspace.sidebar.SidebarDrawer
 import org.umamo.ui.workspace.sidebar.SidebarState
 
 /*
- * The harness the sidebar tests share: what a sidebar reads from the shell, provided the way the shell provides
+ * Shared harness for sidebar tests, providing what a sidebar reads from the shell the way the shell provides
  * it, and a drawer mounted against the right edge of an area of a given size.
  */
 

@@ -16,7 +16,7 @@ import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 
 /**
- * A part's world bounds: the box around every drawable it holds, nested parts included, as the viewport draws
+ * Tests that a part's world bounds are the box around every drawable it holds, nested parts included, as the viewport draws
  * them, and none when nothing it holds is on screen.
  */
 class PartWorldBoundsTest {
@@ -48,8 +48,8 @@ class PartWorldBoundsTest {
 	}
 
 	/**
-	 * The rig: part outer holds drawable a and part inner, which holds drawable b; part empty holds nothing;
-	 * part stranded holds only drawable c, hung from a deformer the model does not carry.
+	 * Builds a rig where part outer holds drawable a and part inner (holding drawable b), part empty holds nothing,
+	 * and part stranded holds only drawable c, hung from a deformer the model does not carry.
 	 *
 	 * @return PuppetModel The model.
 	 */

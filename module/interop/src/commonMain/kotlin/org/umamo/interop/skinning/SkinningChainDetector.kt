@@ -100,7 +100,7 @@ class GraphGlue(
 }
 
 /**
- * A skinning chain: the segments one mesh was cut into, and the glue that welds them.
+ * The segments one mesh was cut into, and the glue that welds them.
  *
  * @property List<GraphMesh> segments             The segments, each glue's mesh A before its mesh B where the glues allow it:
  *                                                root first along a chain the Skinning command made.
@@ -281,7 +281,7 @@ private fun graphGlueOf(glue: CGlueSource, meshByUuid: Map<String, GraphMesh>): 
 }
 
 /**
- * The skinning signature: every pair welds a UID to the same UID, between two meshes sharing `nextPointUid`.
+ * Checks whether every pair welds a UID to the same UID, between two meshes sharing `nextPointUid`.
  *
  * @param GraphGlue glue   The glue.
  * @param Map       meshes The art meshes by id.

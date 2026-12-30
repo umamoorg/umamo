@@ -92,8 +92,7 @@ import org.umamo.ui.workspace.spaces.PlaceholderSpace
  */
 
 /**
- * The UV editor's context menu: the two mirrors, each under its axis, then the art meshes.  It holds UV operations
- * alone; what belongs to the area stays on the header.
+ * UV editor context menu holding UV operations only; area actions stay on the header.
  */
 internal val UV_CONTEXT_ROWS: List<CommandMenuRow> =
 	listOf(
@@ -104,46 +103,28 @@ internal val UV_CONTEXT_ROWS: List<CommandMenuRow> =
 	)
 
 /**
- * The UV editor space: the shown surface - an atlas page, or the source layer the art was authored on -
- * drawn under its UV islands, with the session's selections shared 1:1 (Blender's UV sync selection,
- * always on - Umamo UVs are strictly per-vertex, so the viewport and the UV editor agree by
- * construction).
+ * UV editor space displaying an atlas page or source layer under its UV islands, sharing selection
+ * 1:1 with the 2D viewport.
  *
- * The surface is rendered by the SAME offscreen GL engine the 2D viewport uses and blitted here by
- * [UvPageUnderlay]; the UV camera is owned by that service, and the Compose gizmo overlays lock to the
- * frame camera so they stay glued to the asynchronously produced raster during pan / zoom.  There is no
- * CPU underlay fallback.
+ * Rendered by the shared offscreen GL engine and blitted by [UvPageUnderlay].  Overlays lock to the
+ * frame camera so they stay aligned with the raster during pan and zoom.
  *
- * The working space is the display mapping of UvDisplayMapping.kt: texel units with Y up (v = 0 is the
- * image's TOP row, so the axis flips - see that file's header).
- *
- * @param AreaScope scope The hosting area context (its id keys the render registration and gesture latches).
+ * @param AreaScope scope The hosting area context.
  */
 @Composable
 internal fun UvEditorSpace(scope: AreaScope) {
 	val committedModel = LocalPuppet.current
-	// The document as it looks RIGHT NOW: the uncommitted model while any area drags a modal gesture,
-	// else the committed one.  Read here rather than only in the area that owns the gesture, because a
-	// second UV editor showing the atlas page has to follow a drag happening over the source artwork
-	// live, the way the 2D viewport beside it does, rather than wait for the gesture to confirm.
-	//
-	// Never session state: the preview carries no undo step and never marks the document dirty, so the
-	// surfaces that want the document as SAVED keep reading LocalPuppet.
+	// Read the live preview model so other UV editors follow modal drags in real time.
 	val model = LocalPuppetRenderSync.current?.preview?.value ?: committedModel
 	val session = LocalEditorSession.current
 	val textures = LocalPuppetTextures.current
 	val service = LocalPuppetViewportService.current
 
-	// The area's texture selection and overlays, shared with the header's selector and overlays control
-	// through the hosting AreaScope (header and body are sibling subtrees - spaceState is their one channel).
-	// Taken ahead of the service gate, as the 2D viewport takes its view state: the header's popover shows
-	// the area's grid with or without a renderer, and its mirror of the application's grid is kept here.
+	// Taken before the service gate so the header overlay controls work without a renderer.
 	val viewState = scope.spaceState(UV_EDITOR_VIEW_STATE_KEY) { UvEditorViewState() }
 	ApplicationGridMirror(viewState.overlays)
 
-	// STRICT PARITY: the UV editor renders its surface through the GL engine, exactly like the 2D viewport.
-	// With no service (Android until the GLES engine lands) show a bare panel - no underlay, no
-	// editing camera - as Viewport2DBody shows a plain backdrop with no host.
+	// No CPU underlay fallback; show a placeholder when the GL viewport service is absent.
 	if (model == null || session == null || service == null) {
 		PlaceholderSpace("")
 
@@ -154,10 +135,7 @@ internal fun UvEditorSpace(scope: AreaScope) {
 	val meshSelection by session.meshSelection.collectAsState()
 	val objectSelection by session.selection.collectAsState()
 
-	// The source-layer view, when the selector asks for one AND this document retains the artwork to
-	// serve it: the active drawable's own art with its mapping recovered onto it.  Null falls the space
-	// back to its page view, so choosing the mode never blanks the editor and a document with no source
-	// art (a MOC3 origin) simply keeps showing pages.
+	// Resolve source-layer view when requested and artwork is available; null falls back to page view.
 	val artRasters = LocalSourceArtRasters.current
 	val layerView =
 		if (viewState.textureSelection is UvTextureSelection.SourceLayer) {
@@ -166,16 +144,9 @@ internal fun UvEditorSpace(scope: AreaScope) {
 			null
 		}
 
-	// The shown page: a pinned page the textures can satisfy wins page-first, else the page follows
-	// the session's active drawable, falling back to the first meshed drawable so the space is never
-	// blank; the precedence chain and the untextured 1x1 fallback live in resolveUvEditorPage
-	// (UvEditorViewState.kt).
 	val resolvedPage = resolveUvEditorPage(model, meshSelection, objectSelection, textures, viewState.textureSelection)
 
-	// The palette's page-switch requests (uv.page.*): the executing area was resolved at dispatch
-	// into the payload, so this gate is deterministic.  Mode-agnostic on purpose - reviewing pages is
-	// not an Edit-mode operation.  Collected ABOVE the early return below so a document with textures
-	// but nothing meshed, which shows no surface, can still pin a page into view.
+	// Collected above the early return so a document with textures but no meshes can still pin a page.
 	val liveEffectivePageIndex = rememberUpdatedState(resolvedPage?.pageIndex)
 	val livePageCount = rememberUpdatedState(textures?.atlases?.size ?: 0)
 	LaunchedEffect(session, scope.areaId) {
@@ -188,7 +159,7 @@ internal fun UvEditorSpace(scope: AreaScope) {
 				uvPageSelectionAfter(request.kind, viewState.textureSelection, liveEffectivePageIndex.value, livePageCount.value)
 		}
 	}
-	// The display space both views share: texels of whatever is shown, with the v-flip (UvDisplayMapping).
+	// Both views share this display space of texels of whatever is shown, with the v-flip (UvDisplayMapping).
 	// One of the two resolutions must have produced a surface or there is nothing to show at all.
 	val pageIndex = resolvedPage?.pageIndex
 	val displayWidth = layerView?.width ?: resolvedPage?.pageWidth
@@ -198,10 +169,7 @@ internal fun UvEditorSpace(scope: AreaScope) {
 		return
 	}
 
-	// The meshes drawn over the shown surface and their display-space projection: over a layer, every
-	// drawable bound to it with its stored coordinates recovered into the layer's frame; over a page,
-	// the Edit / Object candidate rules and the page filter (shownUvDrawables).  Remembered so
-	// selection churn - which changes styling, never membership - rebuilds nothing here.
+	// Remembered without selection styling inputs so selection churn does not rebuild membership.
 	val shownDrawables =
 		remember(model, textures, layerView, pageIndex, mode, meshSelection.drawableIds) {
 			if (layerView != null) {
@@ -210,11 +178,7 @@ internal fun UvEditorSpace(scope: AreaScope) {
 				shownUvDrawables(model, mode, meshSelection, textures, pageIndex)
 			}
 		}
-	// Each shown mapping in the SHOWN surface's own frame - stored coordinates over a page, recovered
-	// ones over a layer.  One derivation feeds both the display projection and the pick's alpha gate,
-	// so the wireframe and the hit test can never disagree about where a mesh is.  Kept per mesh across
-	// derives (UvGizmoGeometryCache), so a drive, which previews new coordinates for the moved meshes
-	// alone, rebuilds those alone and hands the wireframe the same arrays for the rest.
+	// Shared between display projection and alpha-gated picking so wireframes and hit tests agree.
 	val geometryCache = remember(scope.areaId) { UvGizmoGeometryCache() }
 	val shownUvs =
 		remember(shownDrawables, model, layerView) {
@@ -226,13 +190,7 @@ internal fun UvEditorSpace(scope: AreaScope) {
 		}
 	val liveGeometries = rememberUpdatedState(geometries)
 
-	// The space an edit here is authored in.  Over a page the display texels ARE the stored frame; over
-	// a layer the drawable's placement stands between them.  Every drawable over one layer shares that
-	// placement, so the frame comes from the LAYER rather than from whichever drawables are currently
-	// shown - it must not shift when Edit mode narrows the shown set to the session's meshes.  One
-	// conversion therefore covers a whole edit and the shared-pivot transform modes keep meaning
-	// something.  A layer whose mapping will not invert falls back to treating its own texels as the
-	// frame rather than editing blind.
+	// Derive the edit frame from the layer itself so it stays constant as Edit mode narrows shownDrawables.
 	val editFrame =
 		remember(layerView, model.atlas, displayWidth, displayHeight) {
 			val layerBinding =
@@ -250,7 +208,7 @@ internal fun UvEditorSpace(scope: AreaScope) {
 			layerFrame ?: atlasPageEditFrame(displayWidth, displayHeight)
 		}
 
-	// The Object-mode island pick surface: the model's rest-pose front rank plus the CPU pick adapters
+	// Object-mode island pick surface combining the model's rest-pose front rank with the CPU pick adapters
 	// over the shown islands and the shown image's decoded pixels (UvIslandPickController.kt).  The
 	// image is the atlas page or the source layer's artwork, and the alpha gate follows it - over
 	// overlapping islands, the one with opaque art under the click on the surface actually being
@@ -267,44 +225,23 @@ internal fun UvEditorSpace(scope: AreaScope) {
 			uvIslandPick(geometries = geometries, frontRank = frontRank, uvsById = shownUvs, image = shownImage)
 		}
 
-	// Register this area as a UV scene on the shared GL engine and follow the frame it publishes; the
-	// content tracks the resolved texture selection through the scene publish below (setUvSceneContent),
-	// which is also how the area switches between a page and a layer WITHOUT re-registering (a second
-	// register would take a reference-counted hold this area never releases).  The camera is owned by the
-	// service (pan / zoom / fit below drive it), and the frame carries the camera it was rendered at for
-	// the overlay glue.  The service keeps this area's view of each page and layer apart, so following the
-	// selection onto another one - or picking one - brings back the view it was left with, or fits it the
-	// first time.
-	//
-	// Resolving the raster here is what triggers its decode, on first sight only - the store caches
-	// thereafter, including its failures.
+	// Register once and switch page/layer via publishUvScene to avoid leaking reference-counted holds.
+	// Resolving shownImage above triggers lazy raster decode on first sight.
 	val sceneContent =
 		if (layerView != null) {
 			UvSceneContent.SourceLayer(layerView.layerKey, shownImage)
 		} else {
 			UvSceneContent.AtlasPage(pageIndex)
 		}
-	// The extent a fit of this area takes in beside the surface: every shown mesh, so art moved past the
-	// page edge is framed with the page.  Handed over with the content, which is what lets the engine fit a
-	// surface it switches to against that surface's own meshes.
 	val islandExtent = remember(geometries) { shownIslandExtent(geometries) }
-	// Keyed on the service too, like the 2D viewport's registration: a slot remembered across a
-	// service swap would keep collecting the disposed engine's flows and never register with the live one.
+	// Keyed on service too so a service swap re-registers instead of collecting a disposed engine.
 	val imageFlow = remember(scope.areaId, service) { service.registerUvScene(scope.areaId, sceneContent, islandExtent) }
-	// The area's render options (its grid geometry, and whether its frames draw the grid lines and the
-	// overlay) follow the overlay state the header's control edits.
 	AreaOverlaysPublisher(service, scope.areaId, viewState.overlays)
-	// The live service camera feeds the zoom readout: the wheel updates it immediately, where the
-	// frame's camera (image?.camera) lags the raster by a few frames.
+	// Use the live camera for the zoom readout because image?.camera lags by a few frames.
 	val cameraFlow = remember(scope.areaId, service) { service.cameraFlow(scope.areaId) }
-	// The area's live circle stroke, written by the Edit overlay's marquee and drawn over this area alone:
-	// held here and read only by the publish below, so a stamp recomposes nothing.
 	val circleStrokeState = remember(scope.areaId) { mutableStateOf<MeshSelection?>(null) }
-	// The area's placement scene (the drag's scrims, crops, and moving islands, and a landing's ghost),
-	// written by the Object overlay's placement gesture and read only by the publish below, so a drive
-	// recomposes nothing.
 	val placementSceneState = remember(scope.areaId) { UvPlacementSceneState() }
-	// The scene the engine draws: the surface and its extent, with the Edit-mode wireframe of the shown
+	// The scene the engine draws, with the surface and its extent plus the Edit-mode wireframe of the shown
 	// session meshes, or in Object mode the shown islands and the placement preview, laid on it - derived off
 	// the UI thread and published as the area's content whenever it changes (UvSceneOverlay.kt).  The
 	// geometry follows the preview model, so every UV area showing a dragged mesh follows the drag.
@@ -369,25 +306,14 @@ internal fun UvEditorSpace(scope: AreaScope) {
 	// writes it per pointer frame and UvHudOverlay's badge reads it.
 	val placementDragStatus = remember(scope.areaId) { mutableStateOf<PlacementDragStatus?>(null) }
 
-	// Area-death guard: a gesture latched from this area must not outlive it (corner-join, space
-	// switch, workspace tab switch), or the latch strands with no overlay to drive or confirm it.
-	// The overlay's own dispose effect resyncs the renderer when a capture was live, so the released
-	// operator needs nothing more here (the 2D viewport's guard resyncs itself).
+	// Release any gesture latched from this area when it is disposed.
 	DisposableEffect(scope.areaId, session) {
 		onDispose { session.releaseArea(scope.areaId) }
 	}
 
-	// The view commands' seam: register this area's camera ops for its lifetime, so view.fit / 1:1 /
-	// zoom / frame-selected target this UV editor when the pointer last touched it.  The ops drive the
-	// SERVICE camera (the same per-area camera the pan / zoom / fit machinery the 2D viewport uses), so the
-	// zoom steps honor the same viewport.zoomStep settings fed into the service.
 	val areaCameraHub = LocalAreaCameraHub.current
 	DisposableEffect(scope.areaId, areaCameraHub, session, service) {
-		// The UV camera reads the supplier lazily each Frame Selected, so it always frames the current
-		// shown geometries without re-registering on every mesh change.  Object mode narrows to the
-		// SELECTED islands - the shown list is every visible island on the surface, and framing all of
-		// them would just frame the surface; an empty selection yields an empty list, keeping Frame
-		// Selected a no-op then.
+		// Evaluated lazily on each Frame Selected; Object mode narrows to selected islands only.
 		val ops =
 			UvSpaceCamera(service, session, scope.areaId) {
 				if (session.mode.value == EditorMode.Edit) {
@@ -427,7 +353,7 @@ internal fun UvEditorSpace(scope: AreaScope) {
 	// The chrome steps aside while a gesture of this area owns the pointer, as the 2D viewport's does.
 	val gestureOwnsPointer = rememberGestureOwnsAreaPointer(session, scope.areaId)
 
-	// The UV viewport's own contextual menu: right-click anywhere in the viewport for UV operations.  A
+	// Right-click anywhere in the UV viewport for its own contextual menu of UV operations.  A
 	// context menu is contextual - this holds ONLY UV ops, not area actions.  Nested in the content below,
 	// it overrides the AreaLeaf area menu within the viewport (the same precedence the outliner's row menu
 	// has over the area menu); the area context stays on the header.  Each row is read from its command as
@@ -447,7 +373,7 @@ internal fun UvEditorSpace(scope: AreaScope) {
 					Modifier
 						.fillMaxSize()
 						.background(uiColors.panelBackground)
-						// Cache boundary: promote the UV editor's overlay drawing to its own layer so a sibling
+						// Promote the UV editor's overlay drawing to its own cached layer so a sibling
 						// repaint - the 2D viewport's own pan / zoom, a parameter scrub - composites this cached
 						// content instead of re-rasterizing the overlays it holds.  Only a real UV change
 						// re-records it.
@@ -464,7 +390,7 @@ internal fun UvEditorSpace(scope: AreaScope) {
 				// The stack's overlays read the area's overlay visibility through LocalAreaOverlays, as the 2D
 				// viewport's do: the cursor marker and the HUD chips gate themselves on it.
 				CompositionLocalProvider(LocalAreaOverlays provides viewState.overlays) {
-					// The underlay: the GL-rendered frame - the surface with its surround, border, and wireframe -
+					// The GL-rendered underlay frame - the surface with its surround, border, and wireframe -
 					// or the backdrop color before the first frame (UvPageUnderlay.kt).
 					UvPageUnderlay(rendered = image)
 					// The overlap picker for an ambiguous Alt click over stacked islands (the popup is its
@@ -539,7 +465,7 @@ internal fun UvEditorSpace(scope: AreaScope) {
 						widthPx = widthPx,
 						heightPx = heightPx,
 					)
-					// The UV cursor marker: a control's texture-space marker (not HUD chrome), present in
+					// The UV cursor marker is a texture-space control marker (not HUD chrome), present in
 					// both modes like the viewport's 2D cursor, drawn above the gizmo chrome and below the
 					// HUD text.  Locked to the frame camera for the same pan / zoom glue as the wireframes.
 					// Present in the layer view too: the cursor is stored in ATLAS coordinates, so it converts
@@ -588,14 +514,8 @@ internal fun UvEditorSpace(scope: AreaScope) {
 }
 
 /**
- * The UV editor's navigation pointer loop: middle-mouse drag pans and the wheel zooms toward the cursor
- * (Shift for the coarse step), driving the SERVICE camera as the 2D viewport does.  It stands aside while
- * a gesture of this area owns the pointer (gestureOwnsAreaPointer, the gate the 2D viewport loop and the
- * floating chrome read); a gesture latched in ANOTHER area never reaches here, so this area keeps panning
- * and zooming during it.
- *
- * This loop stamps nothing about where the pointer is: the hovered surface is stamped by the hosting
- * leaf, for every space alike (see stampsHoveredSurface).
+ * UV editor navigation loop, where middle-mouse drag pans and scroll wheel zooms toward the cursor
+ * (Shift for coarse steps).  Stands aside while a gesture in [areaId] owns the pointer.
  *
  * @param EditorSession         session The session whose latches gate this layer.
  * @param PuppetViewportService service The render service whose per-area camera this drives.

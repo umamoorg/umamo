@@ -4,7 +4,7 @@ import org.umamo.runtime.model.Parameter
 import org.umamo.runtime.model.ParameterId
 
 /**
- * The humanoid parameter set: the ids, ranges, and defaults of Live2D's published Standard Parameter
+ * The humanoid parameter set containing the ids, ranges, and defaults of Live2D's published Standard Parameter
  * List, which every Live2D-compatible runtime, tracker, and application keys on.  The ids are
  * format-level identifiers and stay verbatim; the display names are English document data the
  * rigger may rename.

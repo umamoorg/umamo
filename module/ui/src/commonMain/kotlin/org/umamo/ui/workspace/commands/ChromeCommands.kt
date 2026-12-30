@@ -14,7 +14,7 @@ import org.umamo.ui.workspace.layout.WorkspaceLayoutController
 import org.umamo.ui.workspace.rowdrag.RowDragCancelController
 
 /**
- * Shell-chrome commands: overlay toggles, project links, drag cancels, and workspace tab navigation.
+ * Commands for overlay toggles, project links, drag cancels, and workspace tab navigation.
  *
  * @param ShellOverlayState            overlays           The overlay flags the toggles flip.
  * @param AreaDragController           dragController     The area corner drag state area.dragCancel aborts.

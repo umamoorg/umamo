@@ -191,7 +191,7 @@ class ReloadArtworkFlowTest {
 			val quadAfter = assertNotNull(session.model.value.drawables.first { drawable -> drawable.id == drawableA.id }.mesh).positions
 			assertEquals(quadBefore[0] - 6f, quadAfter[0], 1e-3f, "the re-born quad's left edge moved out by the margin change")
 
-			// One step: undo restores the whole model, and the resolver shows the pages as imported again.
+			// Undo restores the whole model in one step, and the resolver shows the pages as imported again.
 			session.undo()
 			assertSame(before, session.model.value, "undo restores the model as it was")
 			withTimeout(120_000) {
@@ -252,7 +252,7 @@ class ReloadArtworkFlowTest {
 				)
 			val tileA = AtlasTileId("art-0/lyid:1")
 			val drawableA = session.model.value.drawables.first { drawable -> drawable.atlasTileId == tileA }
-			// A's quad with one corner pulled in: a mesh the rigger made their own, which a relink keeps.
+			// A's quad with one corner pulled in, representing a rigger-edited mesh that a relink keeps.
 			val tweaked = assertNotNull(drawableA.mesh).positions.copyOf().also { positions -> positions[4] -= 1f }
 			session.commitMeshPositions(MeshChange.TransformVertices(mapOf(drawableA.id to listOf(2)), ElementEditKind.Grab), mapOf(drawableA.id to MeshRestPositions.shared(tweaked)))
 

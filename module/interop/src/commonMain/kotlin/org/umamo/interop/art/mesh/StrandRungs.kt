@@ -467,7 +467,7 @@ private fun rungPositions(run: StrandRun, spacing: Double): DoubleArray? {
 }
 
 /**
- * One rung: its two ends on the outline and the art's width across it.
+ * One rung with its two ends on the outline and the art's width across it.
  *
  * @property Int    ringA  Side A's ring.
  * @property Double arcA   Side A's arc.

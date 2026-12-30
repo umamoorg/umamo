@@ -45,7 +45,7 @@ internal suspend fun PointerInputScope.objectGizmoPointerLoop(
 			val latchedOperator = session.activeObjectOperator.value
 			val latchedTool = session.activeSelectTool.value
 
-			// A gesture belongs to its initiating area: while another viewport's operator or tool is
+			// A gesture belongs to its initiating area, so while another viewport's operator or tool is
 			// live - or a UV operator, which can never belong to a viewport area - this overlay is
 			// fully inert (no drive, no picks, no marquee).  Escape and Enter stay global through
 			// the shell ladder, and navigation (pan / zoom) still falls through.
@@ -64,7 +64,7 @@ internal suspend fun PointerInputScope.objectGizmoPointerLoop(
 			val activeCamera = liveCamera.value
 			val size = liveSize.value
 
-			// Zoom Region armed for this area: the region overlay above owns the next drag.  One armed
+			// When Zoom Region is armed for this area, the region overlay above owns the next drag.  One armed
 			// mid-drag leaves this drag's events here (the hit path is fixed at the press), so the box
 			// in flight is abandoned rather than landed.
 			if (session.zoomRegionArmedArea.value == areaId) {
@@ -82,10 +82,10 @@ internal suspend fun PointerInputScope.objectGizmoPointerLoop(
 			}
 
 			if (operator != null) {
-				// Modal transform: consumes all events for the captured gesture.
+				// Modal transform consumes all events for the captured gesture.
 				gesture.lastPointer = gesture.modalController.handleEvent(event, change, modalTransform, activeCamera, size, gesture.areaScreenOrigin)
 			} else if (tool is ActiveSelectTool.Circle) {
-				// Circle select: consumes all events while painting or erasing.
+				// Circle select consumes all events while painting or erasing.
 				marquee.handleCircleEvent(event, change, tool.radiusPx, activeCamera, size)
 			} else {
 				// Click pick and box select; middle-drag pan and wheel zoom fall through.

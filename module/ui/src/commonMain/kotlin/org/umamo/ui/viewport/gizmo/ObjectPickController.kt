@@ -188,9 +188,7 @@ internal class ObjectPickController(
 	}
 
 	/**
-	 * Abandons an in-flight box, dropping the rubber-band without touching the selection; a no-op when none
-	 * is in flight, so callers invoke it unconditionally (Escape, a tool switch, another area taking over,
-	 * the overlay leaving composition).
+	 * Abandons any in-flight box drag without modifying the selection.  Safe to call when idle.
 	 */
 	fun cancel() {
 		boxFlow.cancel()

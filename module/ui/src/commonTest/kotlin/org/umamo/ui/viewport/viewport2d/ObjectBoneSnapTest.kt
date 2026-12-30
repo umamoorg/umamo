@@ -262,7 +262,7 @@ class ObjectBoneSnapTest {
 
 	/**
 	 * A session over the bone chain with its parameter off the default, the given bones selected, the last active, and
-	 * Pose mode entered: whole bones are posed, at a pose Object mode would refuse to move anything at.
+	 * Pose mode entered, so whole bones are posed at a pose Object mode would refuse to move anything at.
 	 *
 	 * @param List<SelectionTarget> selected The bones to select.
 	 * @return EditorSession The session.

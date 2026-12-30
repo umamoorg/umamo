@@ -53,7 +53,7 @@ internal val OUTLINER_ICON_LABEL_GAP = 4.dp
 internal val OUTLINER_TRAILING_GAP = 6.dp
 
 /**
- * Measures the shared row width: the wider of [viewportWidth] and the longest row, keeping
+ * Measures the shared row width as the wider of [viewportWidth] and the longest row, keeping
  * selection highlights full-width and the horizontal scroll range stable during scrolling.
  *
  * @param List         rows                 The visible rows.

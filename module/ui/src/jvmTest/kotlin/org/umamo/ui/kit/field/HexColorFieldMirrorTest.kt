@@ -21,12 +21,9 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 
 /**
- * That a hex field follows its external value even while it holds focus.
- *
- * This field is not the only writer of what it shows - its own swatch picker, a parameter scrub moving a
- * keyed channel, and undo all change the value underneath it.  It used to skip the mirror whenever it was
- * focused, and since nothing ever takes focus back off it, one click into the field froze it permanently:
- * a keyed multiply color sat on its first key while the viewport went on blending.
+ * Verifies that [HexColorField] follows external value changes even while focused.
+ * Its swatch picker, parameter scrubs, and undo all update the value underneath it, and focus is not
+ * automatically cleared after a click.
  */
 class HexColorFieldMirrorTest {
 	private val green = "#FF3DFF00"
@@ -46,7 +43,7 @@ class HexColorFieldMirrorTest {
 					)
 				}
 			}
-			// Focus it the way a user would, then change the value from somewhere else entirely.
+			// Focus the field, then change the value externally.
 			field().performClick()
 			waitForIdle()
 			value = magenta
@@ -77,13 +74,10 @@ class HexColorFieldMirrorTest {
 		}
 
 	/**
-	 * Moving the selection is not an edit, so it must not persist anything.
+	 * Moving the caret or selection is not an edit and must not invoke `onValueChange`.
 	 *
-	 * The field holds a TextFieldValue so its context menu can act on a selection, and BasicTextField's
-	 * TextFieldValue overload reports caret and selection moves through the same callback as typing.
-	 * Persisting those re-committed the stored color for merely clicking into the field or dragging a
-	 * selection across it - and on a KEYED channel that is an undo step plus the orange uncommitted-edit
-	 * tint, for a value that never changed.
+	 * `BasicTextField`'s `TextFieldValue` overload reports selection moves through the same callback as
+	 * typing; committing those on a keyed channel creates an undo step and an uncommitted-edit tint.
 	 */
 	@OptIn(ExperimentalTestApi::class)
 	@Test
@@ -104,7 +98,7 @@ class HexColorFieldMirrorTest {
 			}
 			field().performClick()
 			waitForIdle()
-			// Counted from here: the click itself places a caret, which is the very thing under test.
+			// Count from here because the click itself places a caret, which is the very thing under test.
 			val commitsBeforeSelecting = commits
 
 			field().performTextInputSelection(TextRange(0, value.length))
@@ -118,10 +112,8 @@ class HexColorFieldMirrorTest {
 		}
 
 	/**
-	 * The editable node inside the field.
-	 *
-	 * Selected by its set-text action rather than a tag: the caller's modifier lands on the field's outer
-	 * row, whose subtree also holds the swatch, so a tag there is not the node text assertions act on.
+	 * Returns the editable text node inside the field.
+	 * Selected by its set-text action because the caller's modifier lands on the outer row containing the swatch.
 	 *
 	 * @return SemanticsNodeInteraction The text node.
 	 */

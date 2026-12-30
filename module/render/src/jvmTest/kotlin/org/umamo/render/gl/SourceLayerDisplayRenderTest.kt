@@ -32,7 +32,7 @@ import kotlin.math.roundToInt
 import kotlin.test.Test
 import kotlin.test.assertTrue
 
-// Erica's skin tone: the color of the upper-lip patch the rim fringe showed on.
+// Erica's skin tone, taken from the upper-lip patch where the rim fringe showed.
 private const val SKIN_RED = 255
 private const val SKIN_GREEN = 244
 private const val SKIN_BLUE = 233

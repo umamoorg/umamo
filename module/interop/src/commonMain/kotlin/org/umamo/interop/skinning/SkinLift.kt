@@ -35,7 +35,7 @@ internal const val FIRST_SEGMENT_MARK = "[0]"
 private const val DESCRIBED_REFUSAL_REASONS = 4
 
 /*
- * The lift: a skinning chain's segments and glue merged into one drawable whose vertices are weighted to the
+ * Merges a skinning chain's segments and glue into one drawable whose vertices are weighted to the
  * segments' deformers.  It reads only the imported puppet, so a CMO3's chains (found by vertex UID) and a MOC3's
  * (found by signature) merge through the same code.
  *
@@ -71,7 +71,7 @@ class SegmentChain(
 )
 
 /**
- * The record of one lifted chain: what the lifted drawable was made from.
+ * The record of what one lifted drawable was made from.
  *
  * An export reads it to find the file's own objects behind a lifted drawable, and a test reads it to set a merged
  * mesh beside its segments.  It is worked out from the file each time it is wanted and stored nowhere.
@@ -555,7 +555,7 @@ private fun segmentsOf(chain: SegmentChain, drawableById: Map<DrawableId, Drawab
 }
 
 /**
- * The deformer rule: no two segments hang from the same deformer, or from none, since each stands for one deformer's
+ * Checks that no two segments hang from the same deformer, or from none, since each stands for one deformer's
  * hold on the mesh.
  *
  * @param List<Drawable> segments The segments.
@@ -575,7 +575,7 @@ private fun deformerViolations(segments: List<Drawable>): List<ChainViolation> {
 }
 
 /**
- * The glue rules: each glue is one the puppet holds between two of the segments, its mesh A the one listed first; no
+ * Checks that each glue is one the puppet holds between two of the segments, its mesh A the one listed first; no
  * two weld the same two; every segment is reached from the first through them, unless the chain has a hidden original;
  * and any other glue on a segment is one the lifted drawable can take in the segment's place.
  *
@@ -657,7 +657,7 @@ private fun glueViolations(puppet: PuppetModel, chain: SegmentChain): List<Chain
 }
 
 /**
- * The place rule: the segments are consecutive children of one child list, so one drawable can stand where they do
+ * Checks that the segments are consecutive children of one child list, so one drawable can stand where they do
  * without changing what draws over what.
  *
  * @param PuppetModel  puppet The puppet.
@@ -681,7 +681,7 @@ private fun placeViolations(puppet: PuppetModel, chain: SegmentChain): List<Chai
 }
 
 /**
- * The place rule for a stored render order: the segments' nodes are consecutive children of one render group, so
+ * Checks that, for a stored render order, the segments' nodes are consecutive children of one render group, so
  * one node can take their place.
  *
  * @param PuppetModel  puppet The puppet.
@@ -870,13 +870,9 @@ private fun joinedVerticesOf(chain: SegmentChain, segments: List<Drawable>, numb
 }
 
 /**
- * The chain's hidden original and the segments' vertices in its numbering, when the original can be the lifted
- * drawable: hidden, holding exactly the merged vertices at the same canvas positions and UVs, on the segments' art,
- * masked as they are, and named by nothing that would then see a shown, skinned mesh.  A segment under the
- * original's own parent has to hold the original's own base, keyforms, and blend shapes at its vertices: the lifted
- * drawable keeps the original's, and they have to place those vertices as the segment did.  Every other segment has
- * to hold what the original's blend shapes do to how the drawable is seen, and no shape besides
- * ([seenBlendShapesOf]): the lifted drawable shows what the original's shapes show, over all of it.
+ * Returns the chain's hidden original and the segments' vertices in its numbering when the original
+ * can serve as the lifted drawable.  Checks that it is hidden, unreferenced elsewhere, matches vertex
+ * positions, UVs, and textures, and agrees with the parent segment's geometry and blend shapes.
  *
  * @param PuppetModel               puppet       The puppet.
  * @param Map<DrawableId, Drawable> drawableById The puppet's drawables by id.
@@ -1023,7 +1019,7 @@ private fun influenceOf(segment: Drawable, mergedVertices: IntArray, weights: Fl
 }
 
 /**
- * The split rule: each segment's triangles are the ones the weights alone give its deformer, so the split need not
+ * Checks that each segment's triangles are the ones the weights alone give its deformer, so the split need not
  * be stored for an export to write it back.
  *
  * @param List<Drawable>   segments        The segments, root first.

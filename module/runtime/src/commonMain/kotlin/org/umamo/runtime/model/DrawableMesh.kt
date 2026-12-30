@@ -4,34 +4,19 @@ package org.umamo.runtime.model
 private val BIRTH_QUAD_INDICES = intArrayOf(0, 1, 2, 0, 2, 3)
 
 /**
- * An art mesh's static geometry: two sets of interleaved positions (x then y per vertex), the [uvs], the
- * triangle [indices] (three per polygon), and the [looseEdges].
+ * An art mesh's static geometry: interleaved positions, [uvs], triangle [indices], and [looseEdges].
  *
- * [positions] is the canvas-space editable mesh, in canvas pixels: what Cubism stores as
- * `CArtMeshSource.positions` and `GEditableMesh2.point`, what the canvas-facing code reads (thumbnails, the
- * birth-quad check, the atlas fit), and nothing the evaluation reads.  [localPositions] is the same mesh in
- * the space its keyforms live in - the parent deformer's space (a warp's lattice, a rotation's frame), or the
- * canvas for a drawable with no deformer - and it is the base every keyform delta is measured from:
- * `p = localPositions + Σ wᵢ·Δᵢ`.  Keeping the base in the keyforms' own space keeps each delta a difference
- * of two values of one magnitude, which float32 holds to the space's own precision; a canvas-space base
- * against a warp's 0..1 keyforms would keep only 1/4096 of a unit.
+ * [positions] is the canvas-space editable mesh (`CArtMeshSource.positions` / `GEditableMesh2.point`),
+ * used by canvas-facing code (thumbnails, birth-quad check, atlas fit) and never read by evaluation.
+ * [localPositions] is the mesh in its keyform space (the parent deformer's space, or canvas space when
+ * unparented) and serves as the base for `p = localPositions + Σ wᵢ·Δᵢ`, keeping float32 deltas at the
+ * keyforms' own magnitude.  For unparented drawables the two typically share one array
+ * ([withLocalEqualToCanvas]).
  *
- * For a deformer-less drawable the two describe the same space and are usually one shared array
- * ([withLocalEqualToCanvas]); a CMO3 can still store an editable mesh apart from the rest shape, so they may
- * differ even there.
+ * [defaultPositions] is the reset target in the same space as [localPositions].  Reshaping leaves it
+ * unchanged; whole-object moves, vertex renumbering, and reparenting carry it along.  Editing data only.
  *
- * [defaultPositions] is the shape the mesh goes back to, a base in the same space and the same sense as
- * [localPositions].  Reshaping the mesh leaves it alone, while moving the whole object, renumbering its vertices,
- * or changing its parent carries it along.  A mesh nobody has reshaped shares one array for the two.  Editing
- * data only: no evaluation reads it.
- *
- * A loose edge belongs to no triangle; it is editable and persisted but not rendered as part of the surface.
- * Topology-preserving edits go through [withPositions] or [withUvs] to retain [looseEdges], while topology
- * changes recompute them with [looseEdgesOf].
- *
- * A plain `class`, not a `data class`: the fields are arrays, whose identity-based `equals` would make
- * a generated structural `equals` quietly wrong (the same trap [Keyform] sidesteps by hand).  A mesh is
- * referenced, not value-compared, so reference identity is the honest default here.
+ * A plain `class` rather than a `data class` because array fields have identity-based `equals`.
  *
  * @property FloatArray positions        The canvas-space editable mesh.
  * @property FloatArray localPositions   The keyform-space base the deltas are measured from, [positions]' length.
@@ -111,11 +96,8 @@ class DrawableMesh(
 }
 
 /**
- * Whether this mesh is still the quad an artwork import gave the drawable at birth, untouched since:
- * four corners wound as the import winds them, an axis-aligned rectangle, and texture coordinates under
- * which each corner samples exactly the art pixel beneath it - so no edit history is needed to tell an
- * untouched quad from an authored mesh.  A reload re-births an untouched quad over the new art, since it
- * has nothing to preserve.
+ * Reports whether this mesh is still the unmodified axis-aligned birth quad placed by artwork import.
+ * Reload re-births untouched quads over updated art.
  *
  * @param FloatArray artUvs     The mesh's texture coordinates in the ART frame (0..1 across the tile).
  * @param Int        tileWidth  The tile's width in pixels.

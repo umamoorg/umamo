@@ -23,7 +23,7 @@ private const val QUAD_CORNER_GLSL =
 		"	return vec2(1.0, 1.0);\n" +
 		"}\n"
 
-/** The flag a warning draw's instances pass on: the idle role, so all of them take the one color, facing as they do. */
+/** The flag a warning draw's instances pass on, keeping the idle role so all of them take the one color, facing as they do. */
 private const val WARNING_FLAG_GLSL = "(inFlag & 4)"
 
 /** A batched instance the vertex stage leaves to another draw: every corner lands behind the far plane. */
@@ -70,7 +70,7 @@ private fun overlayVertexPrologue(): String =
 		QUAD_CORNER_GLSL
 
 /**
- * Face-fill vertex shader: one instance per triangle.  Draws only selected faces when `fillIdle` is
+ * Vertex shader for face fills, issuing one instance per triangle.  Draws only selected faces when `fillIdle` is
  * 0, and only marked faces when `warningDraw` is 1.
  *
  * @param GlslDialect dialect The target flavor.
@@ -97,7 +97,7 @@ internal fun overlayFaceFillVertexShader(dialect: GlslDialect): String =
 		"}\n"
 
 /**
- * Weight-fill vertex shader: one instance per triangle with per-corner weights.  Passes the zero
+ * Vertex shader for weight fills, issuing one instance per triangle with per-corner weights.  Passes the zero
  * mark separately from the clamped weight so interpolation keeps the ramp accurate.
  *
  * @param GlslDialect dialect The target flavor.
@@ -121,7 +121,7 @@ internal fun overlayWeightFillVertexShader(dialect: GlslDialect): String =
 		"}\n"
 
 /**
- * Weight-fill fragment shader: maps weights along a blue-green-red hue ramp (brightness 0.5..1.0,
+ * Maps weights along a blue-green-red hue ramp (brightness 0.5..1.0,
  * gamma 1/1.5) blended toward `zeroWeightColor` by the squared zero mark.
  *
  * @param GlslDialect dialect The target flavor.
@@ -145,7 +145,7 @@ internal fun overlayWeightFragmentShader(dialect: GlslDialect): String =
 		"}\n"
 
 /**
- * The edge vertex shader: one instance per edge, its two endpoints as a per-instance ivec2, expanded
+ * Vertex shader for edges, issuing one instance per edge with its two endpoints as a per-instance ivec2, expanded
  * to a six-vertex band of half-width `sizePx` plus one pixel of fade on each side, with butt caps.  A
  * batched instance flagged active is clipped: the active edge is drawn again by its own draw, with
  * `activeDraw` set, so it lands on top of every other edge.
@@ -177,7 +177,7 @@ internal fun overlayEdgeVertexShader(dialect: GlslDialect): String =
 		"}\n"
 
 /**
- * The dot vertex shader: one instance per vertex (its store index is the instance index) or per
+ * Vertex shader for dots, issuing one instance per vertex (its store index is the instance index) or per
  * triangle (its centroid, from a per-instance ivec3 of corners), expanded to a six-vertex quad of
  * radius `sizePx` plus one pixel of fade.  A batched instance flagged active is clipped and drawn
  * again on top by its own draw, as the edges are.  A warning draw paints the marked dots and clips the rest.
@@ -215,7 +215,7 @@ internal fun overlayDotVertexShader(dialect: GlslDialect, fromFaceCentroid: Bool
 		"}\n"
 
 /**
- * Shared overlay fragment shader: selects role color, applies `backAlpha` and shape coverage, and
+ * Selects role color, applies `backAlpha` and shape coverage, and
  * outputs premultiplied alpha.  Band draws also cull edges behind closer drawables using `orderTexture`.
  *
  * @param GlslDialect  dialect The target flavor.

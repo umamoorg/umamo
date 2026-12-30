@@ -142,7 +142,7 @@ compose.desktop {
 			// keeps the full ProjectInfo string (below).
 			packageVersion = umamoVersionNumeric
 
-			// The installer the plugin builds: the DMG, on macOS only.  The MSI, DEB, and RPM are built by
+			// The plugin only builds the DMG installer on macOS.  The MSI, DEB, and RPM are built by
 			// packageWindowsMsi, packageLinuxDeb, and packageLinuxRpm below instead - the plugin's own tasks cannot take
 			// the WiX template, desktop entry, and RPM spec the project needs.  The plugin checks every listed format's
 			// version rules while it configures, on every OS, and the numeric packageVersion meets them.
@@ -239,7 +239,7 @@ val macSigningIdentity = providers.gradleProperty("compose.desktop.mac.signing.i
 val macSigningKeychain = providers.gradleProperty("compose.desktop.mac.signing.keychain").orNull
 tasks.matching { task -> task.name == "createDistributable" }
 	.configureEach {
-		// Local copies: a task action that read the script's own properties would capture the script object, which the
+		// Copy into locals so a task action does not capture the script object, which the
 		// configuration cache cannot store.
 		val resealsBundle = macSigningSwitchedOn && System.getProperty("os.name").startsWith("Mac")
 		val bundle = layout.buildDirectory.dir("compose/binaries/main/app/$packageBaseName.app").get().asFile
@@ -294,7 +294,7 @@ run {
 	val associationFile = layout.buildDirectory.file("compose/tmp/windows/uma-file-association.properties").get().asFile
 	val wixDirectory =
 		providers.environmentVariable("WIX_PATH").orElse(rootProject.layout.buildDirectory.dir("wix311").map { directory -> directory.asFile.absolutePath })
-	// A local copy: a task action that read the script's own property would capture the script object, which the
+	// Copy into a local so a task action does not capture the script object, which the
 	// configuration cache cannot store.
 	val buildsOnWindows = isWindowsHost
 	tasks.register<Exec>("packageWindowsMsi") {
@@ -420,7 +420,7 @@ for (packageType in listOf("deb", "rpm")) {
 	val imageDirectory = layout.buildDirectory.dir("compose/binaries/main/app/$packageBaseName").get().asFile
 	val destinationDirectory = layout.buildDirectory.dir("compose/binaries/main/$packageType").get().asFile
 	val associationFile = layout.buildDirectory.file("compose/tmp/linux/uma-file-association.properties").get().asFile
-	// A local copy: a task action that read the script's own property would capture the script object, which the
+	// Copy into a local so a task action does not capture the script object, which the
 	// configuration cache cannot store.
 	val buildsOnLinux = isLinuxHost
 	tasks.register<Exec>("packageLinux" + packageType.replaceFirstChar(Char::uppercaseChar)) {
@@ -455,7 +455,7 @@ for (packageType in listOf("deb", "rpm")) {
 				"--about-url" to appAboutUrl,
 				"--resource-dir" to linuxInstallerResourceDirectory.get().asFile.absolutePath,
 				"--file-associations" to associationFile.absolutePath,
-				// Identities: the package name and /opt/umamo, which every later package upgrades in place.
+				// Package identity and /opt/umamo install path, which every later package upgrades in place.
 				"--install-dir" to "/opt",
 				"--linux-package-name" to "umamo",
 				"--linux-deb-maintainer" to "umamo@proton.me",

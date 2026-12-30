@@ -185,7 +185,7 @@ class UvSidebarPanelsTest {
 		onAllNodes(hasSetTextAction() and isFocused()).assertCountEquals(0)
 	}
 
-	/** An unplaced cursor reads the stored origin: the page's top-left. */
+	/** An unplaced cursor reads the stored origin (the page's top-left). */
 	@Test
 	fun anUnplacedCursorReadsThePageOrigin() =
 		runComposeUiTest {

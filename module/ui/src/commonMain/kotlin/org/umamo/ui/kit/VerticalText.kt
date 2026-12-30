@@ -51,7 +51,7 @@ private const val VERTICAL_FORMS_FEATURE = "vert"
 /** The ellipsis after rotated text, lying on its side with it. */
 private const val ROTATED_ELLIPSIS = "…"
 
-/** The ellipsis after upright text: the vertical ellipsis, which stands in a cell of its own. */
+/** The vertical ellipsis shown after upright text, standing in a cell of its own. */
 private const val UPRIGHT_ELLIPSIS = "︙"
 
 /**

@@ -41,9 +41,8 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 /**
- * Pins the editor entry's session block (docs/format/UMA.md §7.4): what a session saves comes back, a session at
- * its defaults writes nothing but nulls, the pose lists only the parameters away from their defaults and is
- * clamped as it loads, and a member of the wrong shape is skipped rather than thrown over.
+ * Tests the editor entry's session block (docs/format/UMA.md §7.4): round-tripping, default-only
+ * null output, pose deviation filtering and clamping, and skipping malformed members.
  */
 class SessionStateJsonTest {
 	private val angleX = ParameterId("ParamAngleX")
@@ -237,7 +236,7 @@ class SessionStateJsonTest {
 		assertEquals(DepthSurface.Unchanged, sessionViewStateOf(sessionStateJson(SessionViewState(), defaultPose, model))?.depthSurface)
 	}
 
-	/** An id holding a colon survives: the reference splits on its FIRST colon only. */
+	/** An id containing a colon survives because the reference splits on its first colon only. */
 	@Test
 	fun anObjectReferenceKeepsAnIdWithAColon() {
 		val target = SelectionTarget.Deformer(DeformerId("art-0/lyid:12~1"))

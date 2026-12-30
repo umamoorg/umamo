@@ -14,11 +14,8 @@ import org.umamo.ui.viewport.withHoveredDeformer
 import java.util.concurrent.ConcurrentHashMap
 
 /**
- * Which content an area renders: the posed puppet (2D viewport), or the UV editor's flat surface.
- *
- * WHICH flat surface - a packed atlas page or a source layer's artwork - is not recorded here.  That
- * belongs to [AreaSlot.uvContent], which carries the kind together with its payload; splitting it
- * across two fields would let a switch be observed half applied.
+ * Selects whether an area renders the posed puppet (2D viewport) or the UV editor's flat surface.
+ * The specific flat surface lives in [AreaSlot.uvContent] so kind and payload switch atomically.
  */
 internal enum class RenderScene {
 	Puppet2D,
@@ -34,9 +31,8 @@ internal val RenderScene.cameraSurface: CameraSurface
 		}
 
 /**
- * Which flat surface a UV-editor camera frames: one atlas page, or one source layer.  A view of one means
- * nothing over another - a page of thousands of texels and a layer of a few hundred share only their
- * origin - so a UV-editor area keeps a view per surface.
+ * Which flat surface a UV-editor camera frames: one atlas page, or one source layer.
+ * A UV-editor area keeps one view per surface.
  */
 internal sealed interface UvSurfaceId {
 	/**
@@ -54,7 +50,7 @@ internal sealed interface UvSurfaceId {
 	data class Layer(val layerKey: String) : UvSurfaceId
 }
 
-/** The surface this content shows: its identity, never its pixels, so a re-decoded layer is the same surface. */
+/** The identity of the surface this content shows, never its pixels, so a re-decoded layer is the same surface. */
 internal val UvSceneContent.surfaceId: UvSurfaceId
 	get() =
 		when (this) {
@@ -63,9 +59,8 @@ internal val UvSceneContent.surfaceId: UvSurfaceId
 		}
 
 /**
- * A camera together with the UV surface it frames, published as ONE value so the two cannot tear: a pan on the
- * UI thread racing a surface switch on the render thread can lose one update at worst, never file a view under
- * the wrong surface.
+ * A camera paired with the UV surface it frames, published as one value so UI pan/zoom
+ * cannot file a view under the wrong surface during a switch.
  *
  * @property ViewportCamera camera  The pan / zoom.
  * @property UvSurfaceId?   surface The UV surface it frames, or null for a puppet area's view of the world.
@@ -81,9 +76,8 @@ internal data class FramedCamera(val camera: ViewportCamera, val surface: UvSurf
 internal data class AreaUvSurfaceKey(val areaId: String, val surface: UvSurfaceId)
 
 /**
- * The rectangle a UV-editor fit frames: the shown surface, widened to take in every shown mesh that reaches
- * past it.  A placement moved off the page carries its islands with it, and a fit that only knew the page
- * would frame everything but the thing just moved.
+ * Computes the rectangle a UV-editor fit frames by widening the shown surface to include any shown
+ * mesh extending past it.
  *
  * @param ContentBounds  surfaceBounds The shown surface's rectangle.
  * @param ContentBounds? islandExtent  The shown meshes' bounds, or null for none.
@@ -119,10 +113,7 @@ internal data class AreaView(val camera: ViewportCamera, val width: Int, val hei
  *   - The remaining plain fields (inFlight, rendered*, *RenderBumpDone) are render-thread-only bookkeeping.
  */
 internal class AreaSlot {
-	// Whether this area renders the posed puppet or the UV editor's flat surface.  Set by whichever
-	// registration claimed the slot last (register vs registerUvScene): switching an area's editor type in
-	// place registers the new space before the old one releases, so a live slot CAN change kind.  WHICH
-	// flat surface is carried by uvContent below.  UI thread writes, render thread reads - a volatile publish.
+	// Set by the last registration (register vs registerUvScene); a live slot can change kind in place.
 	@Volatile
 	var scene: RenderScene = RenderScene.Puppet2D
 
@@ -134,10 +125,7 @@ internal class AreaSlot {
 	@Volatile
 	var uvIslandExtent: ContentBounds? = null
 
-	// What the area draws beyond its scene: its grid geometry and its frame's overlays (grid lines, axes, mesh
-	// overlay, wireframe).  One volatile publish of one immutable value, compared by VALUE for freshness, so a toggle
-	// re-renders this area alone and never counts against the others.  The editor's defaults until the area's
-	// host pushes its own, which it does as it registers.
+	// Per-area grid geometry and frame overlays, compared by value for freshness.
 	@Volatile
 	var overlays: AreaOverlays = AreaOverlays.Default
 
@@ -159,9 +147,7 @@ internal class AreaSlot {
 	val camera: ViewportCamera?
 		get() = framing?.camera
 
-	// Set by the Fit command (UI thread), cleared by the render thread, which then recomputes a fresh fit
-	// (ignoring any remembered camera).  A flag rather than camera=null so the old view shows until the refit
-	// lands, and so refit beats the workspace-restore path.
+	// Flagged by Fit (UI thread) and cleared on the render thread so the old view stays visible until refit lands.
 	@Volatile
 	var refitRequested: Boolean = false
 	val cameraState = MutableStateFlow<ViewportCamera?>(null)
@@ -219,9 +205,8 @@ internal class ViewportAreaRegistry {
 	fun cameras(): Map<AreaCameraKey, ViewportCamera> = HashMap(rememberedCameras)
 
 	/**
-	 * Remembers [cameras] as though each area had been shown with it, so an area registering for the first time
-	 * opens on its saved view rather than a fit.  Meant for the moment the engine is built, before any area
-	 * registers; an area that already has a camera keeps it.
+	 * Remembers [cameras] so newly registered areas open on their saved views instead of fitting.
+	 * Leaves already-established cameras unchanged.
 	 *
 	 * @param Map cameras The saved cameras, by area and surface.
 	 */
@@ -310,9 +295,8 @@ internal class ViewportAreaRegistry {
 	}
 
 	/**
-	 * Retargets what an already-registered UV-editor area draws, and the mesh extent its fit takes in; only a
-	 * registration moves an area between the puppet and the UV family.  The camera follows on the render
-	 * thread, which swaps the view as it establishes the next frame ([establishCamera]).
+	 * Retargets what an already-registered UV-editor area draws and its fit mesh extent.
+	 * No-op for puppet areas.
 	 *
 	 * @param String         areaId       The UV-editor area to retarget.
 	 * @param UvSceneContent content      The new content to draw.
@@ -343,9 +327,7 @@ internal class ViewportAreaRegistry {
 	}
 
 	/**
-	 * Publishes what an area draws beyond its scene; a no-op for an unregistered area.  The area's hovered
-	 * deformer ([setDeformerHover]) carries over onto the new value, since the pointer owns it, not the overlay
-	 * state the value comes from.
+	 * Publishes an area's render options, preserving its pointer-owned hovered deformer.
 	 *
 	 * @param String       areaId   The area.
 	 * @param AreaOverlays overlays The area's render options.
@@ -356,10 +338,7 @@ internal class ViewportAreaRegistry {
 	}
 
 	/**
-	 * Sets the deformer an area draws in the hover color because the pointer is over its lattice or bone there, or
-	 * null for none; a no-op for an unregistered area.  It rides the area's overlays, which freshness compares by
-	 * value, so a change re-renders this area alone and the same deformer again renders nothing.  UI thread, like
-	 * [setAreaOverlays], so the two never interleave their read and store.
+	 * Sets the deformer drawn in the hover color for [areaId], or null for none.
 	 *
 	 * @param String      areaId     The area.
 	 * @param DeformerId? deformerId The hovered deformer, or null.
@@ -511,12 +490,9 @@ internal class ViewportAreaRegistry {
 	}
 
 	/**
-	 * Refits every view of the puppet, for a canvas that changed under them ([canvasChangeReframes]).  An area
-	 * showing it refits on its next establish; one a workspace switch put away, or that shows the UV editor for
-	 * now, forgets its view of the puppet and fits when it shows the puppet again.  UV views are left alone.
-	 *
-	 * Called on the render thread once the renderer holds the new model, so no area can spend its refit on the
-	 * outgoing content.
+	 * Refits every puppet view after a canvas change ([canvasChangeReframes]).  Visible puppet areas
+	 * refit on the next establish; hidden or UV areas clear their remembered puppet views.
+	 * Call on the render thread after the new model is installed.
 	 */
 	fun refitPuppetViews() {
 		rememberedCameras.keys.removeAll { cameraKey -> cameraKey.surface == CameraSurface.Viewport }
@@ -649,10 +625,8 @@ internal class ViewportAreaRegistry {
 	}
 
 	/**
-	 * Makes [framing] the slot's camera and remembers it: under the area and its surface kind (what a save writes
-	 * and a workspace switch restores) and, for a UV-editor view, under the page or layer it frames.  Keyed off the
-	 * framing's own surface rather than the slot's current content, so a view is always filed with the surface it
-	 * was taken of.
+	 * Publishes [framing] to [slot] and remembers it under the area's surface kind and, for UV views,
+	 * under the specific page or layer in [FramedCamera.surface].
 	 *
 	 * @param AreaSlot     slot    The area's slot.
 	 * @param String       areaId  The area id.

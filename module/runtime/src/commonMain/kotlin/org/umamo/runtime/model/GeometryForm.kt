@@ -10,7 +10,7 @@ package org.umamo.runtime.model
  */
 
 /**
- * A drawable keyform's geometry: per-vertex position deltas (interleaved x,y) relative to the mesh's
+ * A drawable keyform's per-vertex position deltas (interleaved x, y) relative to the mesh's
  * keyform-space base (DrawableMesh.localPositions).
  *
  * Stored as deltas rather than absolute positions to match the GPU vertex-shader morph `p = base + Σ wᵢ·Δᵢ`
@@ -20,7 +20,7 @@ package org.umamo.runtime.model
 class MeshDeltaForm(val positionDeltas: FloatArray)
 
 /**
- * A warp deformer keyform's geometry: absolute FFD lattice control-point positions (interleaved
+ * A warp deformer keyform's absolute FFD lattice control-point positions (interleaved
  * x, y) and per-point editing depth.
  *
  * Stored absolute because a warp has no separate rest lattice; a warp with no keyforms has no
@@ -72,7 +72,7 @@ val LatticeDepth.isFlat: Boolean
 			is LatticeDepth.PerPoint -> values.all { value -> value == 0f }
 		}
 
-/** Whether every depth is a finite number: always for a flat lattice. */
+/** Whether every depth is a finite number, which is always true for a flat lattice. */
 val LatticeDepth.isFinite: Boolean
 	get() =
 		when (this) {
@@ -114,7 +114,7 @@ fun latticeDepthsEqual(left: LatticeDepth, right: LatticeDepth, pointCount: Int)
 }
 
 /**
- * A rotation deformer keyform's geometry: the absolute pivot transform captured at one grid cell.
+ * A rotation deformer keyform's absolute pivot transform captured at one grid cell.
  *
  * Reflection flags live on [FormChannel.FLIP_X] and [FormChannel.FLIP_Y] because they snap to the
  * floor cell instead of blending.

@@ -94,7 +94,7 @@ private fun requireValidRequest(vertexCount: Int, tolerance: Double, closed: Boo
 }
 
 /**
- * The shared walk: picks the anchors, simplifies each span between them, and lists the kept vertices.
+ * Picks the anchors, simplifies each span between them, and lists the kept vertices.
  *
  * @param Int      vertexCount              The number of vertices.
  * @param Double   tolerance                The deviation allowed.
@@ -234,7 +234,7 @@ private inline fun farthestVertex(vertexCount: Int, anchor: Int, squaredGap: (fi
 }
 
 /**
- * The lowest vertex: smallest x, then smallest y, then lowest index.
+ * Returns the lowest vertex by smallest x, then smallest y, then lowest index.
  *
  * @param DoubleArray points      The vertices.
  * @param Int         vertexCount The number of vertices.
@@ -257,7 +257,7 @@ private fun lowestVertex(points: DoubleArray, vertexCount: Int): Int {
 }
 
 /**
- * The lowest vertex: smallest x, then smallest y, then lowest index.
+ * Returns the lowest vertex by smallest x, then smallest y, then lowest index.
  *
  * @param IntArray points      The vertices.
  * @param Int      vertexCount The number of vertices.

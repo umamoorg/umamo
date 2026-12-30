@@ -76,8 +76,8 @@ internal class Cmo3TextureFrames(private val modelSource: CModelSource) {
 	}
 
 	/**
-	 * The image Umamo shows a drawable from: its model image's raster in place of a reduced copy, else the
-	 * image its texture names.
+	 * Returns the image Umamo shows a drawable from, using its model image's raster in place of a
+	 * reduced copy, else the image its texture names.
 	 *
 	 * @param CArtMeshSource source The drawable's graph source.
 	 * @return CImageResource? The image, or null when the drawable has no texture image.
@@ -257,7 +257,8 @@ internal class Cmo3TextureFrames(private val modelSource: CModelSource) {
 			affine[0] == 1f && affine[1] == 0f && affine[2] == 0f && affine[3] == 0f && affine[4] == 1f && affine[5] == 0f
 
 		/**
-		 * The model u a stored pair imports to: the cache frame's inverse, the one expression import uses.
+		 * Returns the model u a stored pair imports to using the cache frame's inverse, the one expression
+		 * import uses.
 		 *
 		 * @param CAffine affine      The raster-to-cache affine.
 		 * @param Float   determinant Its linear part's determinant, nonzero.
@@ -269,7 +270,8 @@ internal class Cmo3TextureFrames(private val modelSource: CModelSource) {
 			(affine.m11 * (storedU - affine.m02) - affine.m01 * (storedV - affine.m12)) / determinant
 
 		/**
-		 * The model v a stored pair imports to: the cache frame's inverse, the one expression import uses.
+		 * Returns the model v a stored pair imports to using the cache frame's inverse, the one expression
+		 * import uses.
 		 *
 		 * @param CAffine affine      The raster-to-cache affine.
 		 * @param Float   determinant Its linear part's determinant, nonzero.

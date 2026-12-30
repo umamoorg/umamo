@@ -156,7 +156,7 @@ internal class WarpWorld(
 }
 
 /**
- * A rotation deformer's world transform: a baked affine.  [xform] is `internal` so the GPU renderer can
+ * A rotation deformer's world transform, stored as a baked affine.  [xform] is `internal` so the GPU renderer can
  * upload its 6 coefficients as shader uniforms (the same affine the CPU `apply` evaluates).
  * [ownAngleDegrees] and [ownScale] are the deformer's own blended angle (base angle included) and scale,
  * before any ancestor composes onto them: the values a rigger keys, which [deformerPlacement] reports.

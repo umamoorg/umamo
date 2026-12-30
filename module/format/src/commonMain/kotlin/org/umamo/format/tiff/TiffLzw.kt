@@ -10,7 +10,7 @@ private const val MAX_BITS = 12
 private const val TABLE_SIZE = 1 shl MAX_BITS
 
 /**
- * A dictionary entry: a byte string built as a reverse linked list, so a new string is the previous
+ * A dictionary entry representing a byte string built as a reverse linked list, so a new string is the previous
  * string plus one trailing byte without copying.  [firstChar] is cached for fast forward access.
  */
 private class LzwString(

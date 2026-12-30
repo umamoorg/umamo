@@ -533,7 +533,7 @@ fun EditorSession.deselectActiveVertexGroup() {
 fun EditorSession.hasVertexGroups(drawableId: DrawableId): Boolean = model.value.drawableOf(drawableId)?.skin?.influences?.isNotEmpty() == true
 
 /**
- * The skinned drawables the session stands on: an Edit session's skinned meshes, or the selected skinned drawables in
+ * Returns an Edit session's skinned meshes, or the selected skinned drawables in
  * Object mode.
  *
  * @return List<Drawable> The drawables, in the model's order.
@@ -589,7 +589,7 @@ fun EditorSession.weightTargets(): List<WeightTarget> {
 }
 
 /**
- * The vertices in one of a drawable's groups: a deformer's members at any weight, 0 included, or for the parent's
+ * Returns the vertices in one of a drawable's groups, either a deformer's members at any weight, 0 included, or for the parent's
  * share the vertices that leave the parent weight.
  *
  * @param Drawable       drawable The drawable.

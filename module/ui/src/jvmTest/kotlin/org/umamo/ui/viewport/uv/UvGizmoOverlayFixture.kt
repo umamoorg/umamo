@@ -55,7 +55,7 @@ import org.umamo.ui.workspace.spaces.uv.rememberUvProportionalRadius
  * edges: modal overlays drive on Exit, and moves within WRAP_MARGIN_PX would warp the real cursor.
  */
 
-/** The rig's source layer as an area shows it: the quad alone, since only the quad is bound to it. */
+/** The rig's source layer surface, holding the quad alone since only the quad is bound to it. */
 internal val UV_RIG_LAYER_SURFACE = UvRigSurface(layer = true, shown = listOf(UV_RIG_QUAD))
 
 /** How long a case waits for a placement capture to land before it fails. */

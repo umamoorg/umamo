@@ -8,7 +8,7 @@ import org.umamo.runtime.model.KeyformGrid
 import org.umamo.runtime.model.ParameterId
 
 /*
- * Exact-only keyform-grid compaction: drops every axis a track does not vary along, and every
+ * Exact-only keyform-grid compaction that drops every axis a track does not vary along and every
  * interior key bit-equal to the blend of its neighbors.
  *
  * Because Cubism keys every channel on every cell of a single bundled grid, fan-out produces many
@@ -18,7 +18,7 @@ import org.umamo.runtime.model.ParameterId
  * refinedToUnion and keeping any key whose restored slice is not bit-identical (adjacent drops can
  * restore through a different rounding sequence).
  *
- * Out-of-span safety: a pose outside any axis's key span falls back to the owner's static value,
+ * For out-of-span safety, a pose outside any axis's key span falls back to the owner's static value,
  * so a non-spanning axis gates that fallback and is never dropped or lifted to a constant.
  */
 

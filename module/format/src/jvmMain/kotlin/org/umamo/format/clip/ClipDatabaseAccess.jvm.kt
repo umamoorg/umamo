@@ -5,7 +5,7 @@ import org.umamo.format.clip.db.ClipDatabase
 import java.nio.file.Files
 
 /**
- * Desktop actual: writes the database bytes to a temp file and opens [JdbcSqliteDriver] over it.
+ * Desktop implementation that writes the database bytes to a temp file and opens [JdbcSqliteDriver] over it.
  * The embedded DB already contains its tables, so `Schema.create` is never called.
  *
  * @param ByteArray databaseBytes The raw "SQLite format 3" bytes.

@@ -26,12 +26,9 @@ import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 /**
- * The kit property rows' description under real pointer input: it shows over a field row's label, never
- * over its control, over a checkbox row's box (never its heading), and a blank one shows nothing.
- *
- * The control half is the case worth pinning.  A tooltip wrapping the whole row compiles, looks right on a
- * plain row, and stacks a second card over every relation and color field's own button tooltips, because
- * nested tooltip areas all fire at once.
+ * Verifies property-row tooltip placement under real pointer input: shown over a field row's label
+ * and a checkbox row's box, suppressed over controls and headings, and omitted when blank.
+ * Keeping the tooltip off the control half avoids stacking a second card over nested button tooltips.
  */
 @OptIn(ExperimentalTestApi::class)
 class PropertyRowTooltipTest {

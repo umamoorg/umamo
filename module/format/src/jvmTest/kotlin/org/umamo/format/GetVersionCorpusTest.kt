@@ -11,7 +11,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 /**
- * Corpus-gated `getVersion` probes: real files must report a known version without a full read.
+ * Verifies that corpus-gated `getVersion` probes report a known version for real files without a full read.
  * Skips (with a note) when the sample properties are absent, like the other corpus tests.
  */
 class GetVersionCorpusTest {

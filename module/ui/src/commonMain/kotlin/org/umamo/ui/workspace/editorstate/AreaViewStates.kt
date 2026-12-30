@@ -20,15 +20,10 @@ import org.umamo.ui.workspace.AreaScope
 val LocalAreaViewStates = staticCompositionLocalOf<AreaViewStates?> { null }
 
 /**
- * Every area's view state for ONE open document: the scope each area parks its space state on, seeded from what
- * the document was saved with and gathered back for its next save (docs/format/UMA.md §7.3).
+ * Every area's view state for one open document, seeded from and gathered back to `areas` (docs/format/UMA.md §7.3).
  *
- * The scopes live here rather than in each leaf's composition so their lifetime is the document's.  A workspace
- * tab switch disposes the inactive tree and recomposes it on return; with the scope held by the leaf, every space
- * would come back at its defaults.  A new document gets a new holder, so nothing carries from one rig to the next.
- *
- * The area ids are the application layout's own (`interface.layout`), borrowed as opaque keys (UMA §7.3): the
- * document does not own them, and a saved id the current layout lacks simply seeds nothing.
+ * Scopes live here so their lifetime matches the document across workspace tab switches.  Area ids are borrowed
+ * from `interface.layout` as opaque keys; saved ids absent from the current layout simply seed nothing.
  *
  * @param JsonObject? restoredAreas The `areas` member the document was opened with, or null.
  */
@@ -37,9 +32,8 @@ class AreaViewStates(private val restoredAreas: JsonObject? = null) {
 	private val scopesByAreaId = LinkedHashMap<String, AreaScope>()
 
 	/**
-	 * Every leaf id of the LIVE layout, workspaces in tab order and each tree in its own order, published by the
-	 * shell on each layout change.  The live layout rather than the `interface.layout` setting, whose write is
-	 * debounced: a save right after a split would otherwise miss the new area.
+	 * Every leaf id of the live layout, published by the shell on each layout change.  Used instead of the
+	 * debounced `interface.layout` setting so a save immediately after a split includes the new area.
 	 */
 	var layoutAreaIds: List<String> = emptyList()
 

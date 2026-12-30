@@ -346,7 +346,7 @@ private fun OutlinerRowBody(
 					// Publish the window bounds so a drag can hit-test the drop target against every visible row.
 					dragController.reportBounds(node.id, coordinates.boundsInWindow())
 				}
-				// Long-press then drag to reparent: distinct from the tap-to-select gesture below, so a press still
+				// Long-press then drag to reparent, distinct from the tap-to-select gesture below so a press still
 				// selects first, then a hold begins the drag.  Only real rows (a target) pick up; the drop is
 				// applied on release by the space, which reads the controller's target.
 				.dragRowOnLongPress(dragController, node.id, node.target, boundsHolder) { currentOnDrop() }

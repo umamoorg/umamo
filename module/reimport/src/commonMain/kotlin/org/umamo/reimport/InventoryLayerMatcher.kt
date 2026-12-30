@@ -143,7 +143,7 @@ object InventoryLayerMatcher : LayerMatcher {
 }
 
 /**
- * How alike two layer names are: one minus the edit distance over the longer length, after lowercasing
+ * Measures how alike two layer names are as one minus the edit distance over the longer length, after lowercasing
  * and collapsing whitespace, so "Hair Front" and "hair  front" agree and "Hair Front" and "Hair
  * Front 2" nearly do.  Two empty names agree.
  *

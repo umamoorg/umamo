@@ -19,21 +19,17 @@ import org.umamo.ui.theme.LocalUmamoIcons
 import org.umamo.ui.workspace.AreaScope
 
 /**
- * The outliner's area-header controls: the name search field centered in the header's flexible middle and
- * the filter dropdown chip right-aligned at its end, both over the area's shared OutlinerViewState so the
- * tree filters live.  Renders nothing without an open document.
+ * Outliner area-header controls with a centered name search field and a trailing filter dropdown chip
+ * backed by the area's [OutlinerViewState].  Hidden when no document is open.
  *
  * @param AreaScope scope The hosting area's scope carrying the shared view state.
  */
 internal fun OverflowRowScope.outlinerHeaderControls(scope: AreaScope) {
 	val viewState = scope.spaceState(OUTLINER_VIEW_STATE_KEY) { OutlinerViewState() }
-	// Flexible gaps on both sides center the search field in the slot region; the filter chip after the
-	// second gap right-aligns.  The center sits left of true center by half the chip's width - accepted,
-	// since exact centering would need the strip to weight against the placed items too.
+	// Equal flexible gaps center the search field; slight offset from the trailing chip is accepted.
 	flexibleSpace()
 	item("search", minWidth = SEARCH_FIELD_MIN_WIDTH) {
-		// Each item gates itself on the document: an item that renders nothing measures zero, so the
-		// whole strip disappears without the builder needing a CompositionLocal it cannot read.
+		// Each item gates on documentIsOpen so zero-sized items hide the strip without a CompositionLocal in the builder.
 		if (documentIsOpen()) {
 			SearchField(value = viewState.query, onValueChange = { newQuery -> viewState.query = newQuery })
 		}
@@ -47,11 +43,9 @@ internal fun OverflowRowScope.outlinerHeaderControls(scope: AreaScope) {
 }
 
 /**
- * The outliner's filter dropdown: the shared [FilterPopupChip] holding this panel's kind toggles plus
- * the restriction toggles - a Blender-style row of icon buttons controlling whether the pointer / eye
- * indicator columns render on the rows (lit = shown).  Mutates the shared [viewState] directly.
+ * Filter dropdown holding row-kind checkboxes and column visibility toggles for the outliner.
  *
- * @param OutlinerViewState viewState The area's shared search / filter state.
+ * @param OutlinerViewState viewState The area's shared search and filter state.
  */
 @Composable
 private fun FilterDropdownButton(viewState: OutlinerViewState) {
@@ -60,8 +54,7 @@ private fun FilterDropdownButton(viewState: OutlinerViewState) {
 		icon = if (viewState.isUnfiltered) LocalUmamoIcons.filterUnfiltered else LocalUmamoIcons.filterFiltered,
 	) {
 		FilterSectionLabel(stringResource(Res.string.outliner_restriction_toggles))
-		// Blender's restriction-toggle row: one butted segment per indicator column, lit while
-		// the column is shown.
+		// One segment per indicator column; lit while the column is shown.
 		ButtonGroup(
 			items =
 				listOf(

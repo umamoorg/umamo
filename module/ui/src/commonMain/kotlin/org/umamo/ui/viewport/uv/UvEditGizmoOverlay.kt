@@ -39,23 +39,10 @@ import org.umamo.ui.viewport.gizmo.meshMarquee
 import org.umamo.ui.viewport.gizmo.selectToolKind
 
 /*
- * The UV editor's Edit-mode gizmo overlay.  This file is the wiring: what the overlay collects, its guards,
- * what it holds per area and for how long, the effects in the order they launch, and the chrome layer it
- * draws.  The wireframe itself is the render service's, drawn into the area's frame from the scene the
- * host publishes (UvSceneOverlay.kt).  Its parts:
- *   - UvModalTransform.kt: the commit side both UV overlays share (the latch ownership rule, cancel, end,
- *     abandon).
- *   - UvEditModalTransform.kt: this overlay's modal G / S / R over texture coordinates (capture, drive,
- *     confirm, the wheel, the proportional radius) - the ModalTransformTarget the pointer loop hands a
- *     gesture's events to.
- *   - UvEditGizmoRequests.kt: the area-gated collectors for Mirror U / V, Select Linked, and the snaps, and
- *     the drop of a latch made over a surface with nothing to edit.
- *   - UvEditGizmoPointerInput.kt: the pointer loop (modal transform, circle brush, idle selection).
- *   - UvEditGizmoSelection.kt: the element pick; the marquee is the shared gizmo/GizmoSelectionInput.kt
- *     meshMarquee.
- *   - UvEditGizmoDraw.kt: the gesture chrome, read in the draw phase.
- * The UV cursor helpers both overlays use are in UvCursorOverlay.kt, the snap handler in
- * UvSessionRequestHandlers.kt, and the strip registration in :edit (UvTransformAdjust.kt).
+ * UV editor Edit-mode gizmo overlay wiring: state collection, guards, effect ordering, and chrome layer.
+ * The wireframe itself is rendered by the render service from UvSceneOverlay.kt.
+ * Parts: UvModalTransform.kt, UvEditModalTransform.kt, UvEditGizmoRequests.kt,
+ * UvEditGizmoPointerInput.kt, UvEditGizmoSelection.kt, UvEditGizmoDraw.kt.
  */
 
 /**
@@ -121,10 +108,7 @@ internal fun UvEditGizmoOverlay(
 	}
 
 	if (geometries.isEmpty()) {
-		// Over a surface with nothing to edit, a G / S / R or a B / C gets what a request gets: the parts below
-		// that would begin, drive, and resolve it are not mounted, so a latch made here, or a tool still armed
-		// as the surface emptied, is dropped with the requests' notice rather than left holding the area's pan
-		// and zoom off.
+		// Drop latches or armed tools when nothing is editable so pan and zoom stay unlocked.
 		LaunchedEffect(activeOperator, activeSelectTool) {
 			dropUvEditLatchesWithNothingToEdit(areaId, session)
 		}
@@ -176,7 +160,7 @@ internal fun UvEditGizmoOverlay(
 		meshPick.cancel()
 	}
 
-	// The race-free box cancel: the shell fires this for every Edit-mode select-gesture cancel, and an
+	// The shell fires this for every Edit-mode select-gesture cancel so an
 	// already-suspended collector resumes before the mouse release could commit a cancelled box.
 	LaunchedEffect(session) {
 		session.meshGestureCancelRequests.collect {
@@ -205,9 +189,7 @@ internal fun UvEditGizmoOverlay(
 		}
 	}
 
-	// Start the modal gesture as a UV operator latches IN THIS AREA; tear it down (resyncing the renderer to
-	// the committed model) as it clears.  The selection, the shown geometry, and the frame are read as the
-	// effect runs.
+	// Start or tear down the modal gesture when an operator latches/clears in this area.
 	LaunchedEffect(activeOperator) {
 		val operator = activeOperator?.takeIf { latched -> latched.areaId == areaId }
 

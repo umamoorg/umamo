@@ -23,12 +23,8 @@ import org.umamo.ui.theme.UmamoTheme
 import kotlin.test.Test
 
 /**
- * The strip collapses instead of crushing: controls that no longer fit stop being composed at all and
- * reappear inside the overflow chip's panel, while a pinned control survives every width.
- *
- * assertDoesNotExist rather than a visibility check is the point of several of these - a collapsed
- * control must be genuinely uncomposed, not merely unplaced, or its state and its own popups would live
- * on invisibly.
+ * Tests [OverflowRow] collapse behavior: items that do not fit are uncomposed and moved to the
+ * overflow panel while pinned items remain visible.
  */
 class OverflowRowTest {
 	/** With room to spare every control is present and the chip is not. */
@@ -102,11 +98,8 @@ class OverflowRowTest {
 	}
 
 	/**
-	 * Shrinking a strip with a compressible control past its overflow point, twice: the first pass learns
-	 * the chip's width, so the second packs in two walks that offer the search box two different bounds.
-	 * A strip that measured the box on each walk would measure one Measurable twice in a pass, which
-	 * Compose refuses; the strip must instead settle with the box squeezed and the trailing control in
-	 * the chip.
+	 * Shrinking a strip with a compressible control twice past overflow squeezes the control and
+	 * moves trailing items to the overflow chip without measuring the same node twice in one pass.
 	 */
 	@OptIn(ExperimentalTestApi::class)
 	@Test
@@ -141,10 +134,8 @@ class OverflowRowTest {
 	}
 
 	/**
-	 * A control that renders nothing until its gate opens takes its place on a strip that was full, and the
-	 * strip's last control gives up its own.  The strip keeps the verdict of its last packing for as long as
-	 * its width and its controls are the same, and a gate opening changes neither: what packs the strip
-	 * again is the gated control's own size.
+	 * A gated control that starts emitting content on a full strip triggers repacking and pushes
+	 * the trailing control into the overflow chip.
 	 */
 	@OptIn(ExperimentalTestApi::class)
 	@Test

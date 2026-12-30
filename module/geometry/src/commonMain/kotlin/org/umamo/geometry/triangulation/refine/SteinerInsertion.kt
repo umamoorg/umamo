@@ -160,8 +160,8 @@ internal class SteinerInsertion(private val store: HalfEdgeTriangulation) {
 	}
 
 	/**
-	 * How the walk's segment leaves a triangle: through the edge whose origin is right of it and
-	 * destination left, or through a corner on it whose neighbors sit that way round ([rayExitVertex]).
+	 * Finds where the walk's segment leaves a triangle, either through the edge whose origin is right of it
+	 * and destination left, or through a corner on it whose neighbors sit that way round ([rayExitVertex]).
 	 *
 	 * @param Int triangle The triangle.
 	 * @return Int The exit half-edge, or [HalfEdgeTriangulation.NO_HALF_EDGE].
@@ -186,8 +186,8 @@ internal class SteinerInsertion(private val store: HalfEdgeTriangulation) {
 	}
 
 	/**
-	 * Gathers a candidate's cavity: the triangles whose circumcircles strictly contain it, grown from
-	 * the seeds across unconstrained edges, then the vertices and constrained edges on its boundary.
+	 * Gathers the triangles whose circumcircles strictly contain a candidate, grown from the seeds across
+	 * unconstrained edges, then records the vertices and constrained edges on its boundary.
 	 *
 	 * @param Int candidate  The appended candidate.
 	 * @param Int firstSeed  A triangle the candidate lies in or on, or -1.

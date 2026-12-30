@@ -7,8 +7,8 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 
 /**
- * The shared edge walk: every edge once, boundary edges told from interior ones, and the pair key it
- * hashes on unpacking to what went in.
+ * Tests the shared edge walk, covering visiting every edge once, distinguishing boundary from interior
+ * edges, and verifying the pair key it hashes on unpacks to what went in.
  */
 class MeshEdgesTest {
 	@Test

@@ -132,9 +132,8 @@ data class ArtworkAdditions(
 )
 
 /**
- * One tile a reload supersedes: the id of the tile the art used to live in, and the tile that holds it
- * now - a fresh id (`<root>~<n>`), the new size, no placement yet, the old pin, and [AtlasTile.replaces]
- * naming the old one.
+ * Pairs the id of a tile superseded by a reload with the tile that holds its art now - a fresh id
+ * (`<root>~<n>`), the new size, no placement yet, the old pin, and [AtlasTile.replaces] naming the old one.
  *
  * @property AtlasTileId oldId The superseded tile's id; its pixels stay in the document's raster store.
  * @property AtlasTile   tile  The replacement, unplaced.

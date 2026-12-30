@@ -82,7 +82,7 @@ class MeshRegenerationSessionTest {
 		val model = RegenerationFixtures.model()
 		val session = EditorSession(model)
 		val stepsBefore = session.historyView.value.steps.size
-		// A source list one short of the new mesh: the whole commit is refused, not just this edit.
+		// With a source list one short of the new mesh, the whole commit is refused, not just this edit.
 		val valid = regeneratedEdit(model)
 		val malformed = MeshTopologyEdit(valid.newMesh, valid.vertexSources.drop(1))
 		assertFalse(session.commitMeshRegenerate(emptyMap()))

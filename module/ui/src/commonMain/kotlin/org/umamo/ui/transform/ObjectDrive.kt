@@ -20,11 +20,8 @@ import org.umamo.runtime.model.isIdentityAffine
 private const val DEGREES_PER_RADIAN = 57.29578f
 
 /*
- * The drive over whole objects.  In Object mode: the drawables through the mesh drive (each one's world shape
- * inverted onto its rest arrays), and each warp and each bone moved as a whole by the gesture's affine about its
- * pivot group - every form it carries, its art following.  While bones are posed: each bone's pivot at the pose,
- * found from where the gesture's affine puts its head.  Shared by the modal transform and the operation strip's
- * rerun, so the two land the same.  Pure over its request, so the drive worker can run it off the UI thread.
+ * Whole-object and posed-bone drive compute shared by modal transforms and operation-strip replays.
+ * Pure over its request so the drive worker can run it off the UI thread.
  */
 
 /** What a drive's bone moves land as. */
@@ -37,7 +34,7 @@ internal enum class BoneLanding {
 }
 
 /**
- * One bone's share of a drive: the bone as the gesture found it, and the frame's move of it.
+ * The bone as the gesture found it and its move for this frame.
  *
  * @property BonePose   pose        The bone at the pose the gesture captured it at: the session's pose for a posed bone, the
  *                                  default pose for one moved as an object.
@@ -92,7 +89,7 @@ internal class ObjectDriveResult(
 	val boneBaseAngles: Map<DeformerId, Float> = emptyMap(),
 	val landedBones: Map<DeformerId, Deformer.Rotation> = emptyMap(),
 ) {
-	/** The model the drive lands as: the drawables folded in, and the warps and bones swapped for their moved forms. */
+	/** The model the drive lands as, with drawables folded in and warps and bones replaced by their moved forms. */
 	val landed: PuppetModel get() = mesh.folded.withDeformersReplaced(landedWarps + landedBones)
 }
 
@@ -118,16 +115,13 @@ internal fun warpAffinesOf(transform: ModalTransformCapture, operator: MeshOpera
 }
 
 /**
- * Each bone entry's move under [parameters]: the operator about the entry's pivot group (the bone's own head for
- * Individual Origins, the shared anchor otherwise), with the turn and the scale the operator gives a bone itself.
- * A bone's scale is one number, so a Scale multiplies it by [TransformGestureParameters.uniformFactor].  The same for
- * a posed bone and for one moved as an object; what differs is how the move lands ([BoneLanding]).
+ * Computes each bone entry's move under [parameters].
  *
  * @param ModalTransformCapture      transform  The capture.
  * @param MeshOperatorKind           operator   The operator.
- * @param TransformGestureParameters parameters The numbers to apply.
- * @param Map<DeformerId, BonePose>  poseById   Each captured bone as the gesture found it.
- * @return Map<DeformerId, BoneMove> The bones' moves, in capture order.
+ * @param TransformGestureParameters parameters The parameters to apply.
+ * @param Map<DeformerId, BonePose>  poseById   Each captured bone's initial pose.
+ * @return Map<DeformerId, BoneMove> The bones' moves in capture order.
  */
 internal fun boneMovesOf(
 	transform: ModalTransformCapture,

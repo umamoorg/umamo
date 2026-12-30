@@ -12,10 +12,8 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 /**
- * Pins the pure Parameters-panel row model: every parameter has a row, flat ones included; link pairs fold
- * into 2D pads (the vertical member is never emitted on its own); group boundaries flush runs; and the
- * link-candidate rules - the candidate is the run's immediately-next parameter, refused when it is absent or
- * when either side already belongs to a link.
+ * Tests the Parameters-panel row model: flat rows, 2D link-pad folding, group-boundary flushing,
+ * link candidacy, filtering, and search.
  */
 class ParameterRowsTest {
 	private val angleX = ParameterId("ParamAngleX")
@@ -226,7 +224,7 @@ class ParameterRowsTest {
 		assertEquals(angleY, (rows[0] as ParameterRow.Single).parameter.id)
 	}
 
-	/** A pad survives the filter when EITHER of its axes is visible (it is one control). */
+	/** A pad survives the filter when either of its axes is visible. */
 	@Test
 	fun filterKeepsPadWhenEitherMemberVisible() {
 		val puppet =
@@ -358,10 +356,7 @@ class ParameterRowsTest {
 		assertTrue(parameterIdsMatching(puppet, "eyelid").isEmpty())
 	}
 
-	/**
-	 * A search renders a collapsed group open, so a match inside it is reachable - without touching the
-	 * fold state the rigger set (the same map still says closed).
-	 */
+	/** Search forces collapsed groups open without mutating the caller's fold-state map. */
 	@Test
 	fun forceExpandedOpensACollapsedGroup() {
 		val groupId = ParameterGroupId("group1")

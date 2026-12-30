@@ -16,8 +16,8 @@ val MENU_SEARCH_ROWS_MAX_HEIGHT: Dp = 320.dp
  */
 sealed interface MenuItem {
 	/**
-	 * A selectable row: an optional leading tick or [icon], the [label], an optional [shortcut]
-	 * accelerator right-aligned, running [onSelect] on click.  A disabled row renders dimmed and ignores clicks.
+	 * A selectable row with an optional leading tick or [icon], the [label], and an optional right-aligned [shortcut]
+	 * accelerator, running [onSelect] on click.  A disabled row renders dimmed and ignores clicks.
 	 *
 	 * @property String     label    The display text (already-resolved chrome or user data).
 	 * @property Function   onSelect Invoked when the row is chosen.

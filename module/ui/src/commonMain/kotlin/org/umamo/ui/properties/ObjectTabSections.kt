@@ -32,7 +32,7 @@ import org.umamo.ui.transform.warpWorldTransform
 import org.umamo.ui.workspace.operationstrip.LocalOperationStripArea
 
 /*
- * Object tab sections: universal placement and relation properties of the shown item.
+ * Object tab sections for the shown item's universal placement and relation properties.
  */
 
 /**

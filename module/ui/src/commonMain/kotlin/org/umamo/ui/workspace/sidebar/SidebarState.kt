@@ -44,7 +44,7 @@ internal val LocalAreaSidebarHub = staticCompositionLocalOf<AreaSidebarHub?> { n
  * remember their own, and a saved document carries it.
  */
 class SidebarState {
-	/** Whether the sidebar is open: the area's own choice, else the application's default. */
+	/** Whether the sidebar is open, using the area's own choice or else the application's default. */
 	val visibility = ChromeVisibility()
 
 	/** The panel stack's width as the rigger dragged it, before it is fitted to the area. */

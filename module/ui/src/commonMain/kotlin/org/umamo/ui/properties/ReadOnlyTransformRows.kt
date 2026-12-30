@@ -24,7 +24,7 @@ import org.umamo.ui.transform.partWorldBounds
  * Read-only Position and Size Transform rows for a part, evaluated from the currently shown placement.
  */
 
-/** A part's descriptions: the bounds of what it holds. */
+/** A part's descriptions for the bounds of what it holds. */
 private val PART_BOUNDS_TEXT =
 	BoundsRowText(
 		Res.string.properties_part_position_x_description,
@@ -66,7 +66,7 @@ private class ReadOnlyField(
 )
 
 /**
- * One of a part's two Transform rows: the Position pair or the Size pair of everything it holds.
+ * One of a part's two Transform rows, showing the Position pair or the Size pair of everything it holds.
  *
  * @param PropertyContext context  The row's context (its session supplies what is shown).
  * @param PartId          partId   The shown part.

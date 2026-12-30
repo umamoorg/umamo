@@ -121,13 +121,9 @@ class PuppetViewportBinding(
 )
 
 /**
- * How much of the puppet has no source artwork to display from, across a whole display-mode session.
- *
- * Two sources that only make sense added together: drawables the document retains no recoverable art
- * for (known when the mapping is built) and drawables whose art will not decode (discovered only when
- * something tries).  Residency is deliberately NOT one of them - artwork the renderer left on the
- * atlas for budget is still artwork the document has, and reporting that as a gap would turn a memory
- * decision into a fidelity warning.
+ * Tracks how much of the puppet lacks source artwork across a display-mode session (drawables
+ * with no recoverable art in the plan, or layers that fail to decode).  Residency omissions for
+ * budget are excluded.
  */
 private class SourceArtworkGaps {
 	private var plan: LayerDrawPlan = LayerDrawPlan.EMPTY
@@ -204,7 +200,7 @@ private class SourceArtworkGaps {
 }
 
 /**
- * The selection tint the viewport draws: the drawables it tints and the active one tinted apart, only in Object
+ * The viewport's selection tint, pairing the drawables it tints with the active one tinted apart, only in Object
  * mode.  In Edit mode the highlight would fight the mesh gizmo overlay, and Pose mode acts on deformers, so a tinted
  * drawable would read as something it poses.  Derived from the mode rather than stashed, so leaving either mode
  * restores the tint with the selection never touched.
@@ -515,7 +511,7 @@ fun rememberPuppetViewportHost(
 				DisposableEffect(areaId, service) {
 					onDispose { service.unregister(areaId) }
 				}
-				// The area-death cleanup: a leaf can leave composition MID-GESTURE (a corner-join, a
+				// A leaf can leave composition MID-GESTURE (a corner-join, a
 				// space switch via the header dropdown, a workspace tab switch), which cancels the
 				// overlay's latch effect WITHOUT running its teardown branch - stranding the renderer
 				// on the un-committed preview and orphaning the latch.  Release everything this area
@@ -604,7 +600,7 @@ fun rememberPuppetViewportHost(
 							areaPointer = areaPointer,
 							onOverlapRequest = requestSwitchOverlap,
 						)
-						// The whole-object gizmo: the exclusive sibling of the element gizmo (each self-gates).  It
+						// The whole-object gizmo, the exclusive sibling of the element gizmo (each self-gates).  It
 						// owns the whole primary-button surface wherever whole objects are selected - Object mode,
 						// and Pose mode while bones are posed: the click pick (including the Alt overlap popup), the
 						// un-armed box drag, the armed box / circle tools, and G / S / R.  Same
@@ -650,7 +646,7 @@ fun rememberPuppetViewportHost(
 									}
 							},
 						)
-						// The 2D cursor marker: a control's world-anchored marker (not HUD chrome), so it
+						// The 2D cursor marker is a world-anchored control marker (not HUD chrome), so it
 						// draws in its own layer above the gizmo chrome and below the HUD text.  Locked to
 						// the frame camera like every world-anchored overlay drawing.
 						Cursor2dOverlay(
@@ -711,7 +707,7 @@ fun rememberPuppetViewportHost(
 }
 
 /**
- * The viewport pointer loop: middle-mouse drag pans (grab) and the wheel zooms toward the cursor (Shift for
+ * The viewport pointer loop, where middle-mouse drag pans (grab) and the wheel zooms toward the cursor (Shift for
  * the coarse step).  Picking is NOT handled here - the mode's gizmo overlay above owns the primary button.
  *
  * @param PuppetViewportService service    The render service to drive.

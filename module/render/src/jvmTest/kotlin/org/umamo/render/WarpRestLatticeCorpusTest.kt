@@ -88,7 +88,7 @@ class WarpRestLatticeCorpusTest {
 	}
 
 	/**
-	 * A small smooth shift for a lattice: a gentle wave across its grid, each component at most [SHIFT_FRACTION] of
+	 * A small smooth shift for a lattice, applying a gentle wave across its grid with each component at most [SHIFT_FRACTION] of
 	 * the lattice's span, with a random phase.  Smooth because an edit is - a grab, a scale, a proportional halo; a
 	 * per-point random offset that large would fold the cells of a fine lattice, which no edit does.
 	 *

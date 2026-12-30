@@ -174,7 +174,7 @@ public class NoCommentEmphasisRule :
 	}
 
 	/**
-	 * One run of emphasis: where its opening and closing markers sit in the comment's text.
+	 * One run of emphasis, recording where its opening and closing markers sit in the comment's text.
 	 *
 	 * @property IntRange opening The opening marker.
 	 * @property IntRange closing The closing marker.

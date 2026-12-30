@@ -439,7 +439,7 @@ private fun blendShapeMarksOf(
 		.filter { (bindingParameter, _) -> bindingParameter == parameterId }
 		.map { (_, keys) ->
 			keys.mapIndexed { keyIndex, keyValue ->
-				// NOT editable: a blend row has no track ref, so none of the sheet's ops can apply - an
+				// Not editable because a blend row has no track ref, so none of the sheet's ops can apply - an
 				// editable mark would accept a drag that snaps back and a selection Delete cannot resolve.
 				TrackKeyMark(keyIndex, keyValue, TrackKeyShape.Square, editable = false)
 			}

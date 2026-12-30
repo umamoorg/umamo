@@ -30,7 +30,7 @@ sealed interface CommandMenuRow {
 	data class Members(val group: CommandListing, val argument: Any? = null) : CommandMenuRow
 
 	/**
-	 * A family as a submenu: its whole menu, under its heading.  Left out while none of its commands is registered.
+	 * A family shown as a submenu with its whole menu under its heading.  Left out while none of its commands is registered.
 	 *
 	 * @property CommandFamily family   The family.
 	 * @property String?       openerId The command that opens the family as a pie, whose title then labels the submenu and
@@ -189,7 +189,7 @@ private fun arrangedRow(row: CommandMenuRow, commands: CommandRegistry): List<Re
 
 /**
  * [rows] with every command row, at any depth, that names no argument yet set to run its command with [argument].
- * A row that already names one keeps it: the argument nearest a row is the one it runs with.
+ * A row that already names one keeps it, because the argument nearest a row is the one it runs with.
  *
  * @param Any?              argument The argument, or null to leave every row as it is.
  * @param List<ResolvedRow> rows     The rows.

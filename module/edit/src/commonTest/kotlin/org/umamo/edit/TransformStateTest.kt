@@ -88,7 +88,7 @@ class TransformStateTest {
 		val target = SelectionTarget.Drawable(DrawableId("d"))
 		session.setSelection(Selection(setOf(target), target))
 
-		// Idle: nothing to lock.
+		// When idle, there is nothing to lock.
 		session.toggleAxisConstraint(TransformAxisConstraint.AxisX)
 		assertNull(session.axisConstraint.value, "no constraint arms while idle")
 
@@ -263,7 +263,7 @@ class TransformStateTest {
 		assertEquals(MIN_PROPORTIONAL_RADIUS_WORLD, session.proportionalEdit.value?.radiusWorld, "the radius clamps at the minimum")
 		assertEquals(session.proportionalEdit.value, session.proportionalSettings.value, "the settings are the live state while on")
 
-		// A falloff or radius change while off waits in the settings for the next toggle (Blender's rule).
+		// A falloff or radius change while off waits in settings for the next toggle.
 		session.toggleProportionalEdit()
 		session.setProportionalFalloff(ProportionalFalloff.Linear)
 		session.setProportionalRadius(64f)
@@ -397,7 +397,7 @@ class TransformStateTest {
 		assertTrue(!session.meshOperatorTakesProportional(MeshOperatorKind.Grab), "a suppressed latch takes none")
 	}
 
-	/** Undo, redo, and a history jump wait while a viewport select drag is held (Blender parity). */
+	/** Undo, redo, and a history jump wait while a viewport select drag is held. */
 	@Test
 	fun historyWaitsForASelectDrag() {
 		val session = meshedSession()
@@ -540,7 +540,7 @@ class TransformStateTest {
 	/** snapToGrid rounds relative to the world origin, so a snap lands on the origin-anchored grid lines. */
 	@Test
 	fun snapToGridRoundsRelativeToOrigin() {
-		// Origin 0: plain rounding to the nearest multiple of the step.
+		// Origin 0 uses plain rounding to the nearest multiple of the step.
 		assertEquals(100f, snapToGrid(120f, origin = 0f, step = 100f), "120 -> nearest 100")
 		assertEquals(200f, snapToGrid(160f, origin = 0f, step = 100f), "160 -> nearest 200")
 		// Offset origin (the canvas-center case): the lattice shifts with it, so 120 snaps to origin + 100.
@@ -551,7 +551,7 @@ class TransformStateTest {
 	/** snapToWorldGrid anchors each axis on its own origin component, so both land on the drawn grid lines. */
 	@Test
 	fun snapToWorldGridAnchorsEachAxisOnTheOrigin() {
-		// The origin a 1200 x 800 canvas derives: world (600, -400).
+		// A 1200 x 800 canvas derives the world origin (600, -400).
 		val model = meshedSession().model.value.copy(worldOriginX = 600f, worldOriginZ = -400f)
 		// x 630 is 30 right of the origin line, so it rounds back onto it; z -345 is 55 above, so up to -300.
 		assertEquals(600f to -300f, model.snapToWorldGrid(630f, -345f, step = 100f))

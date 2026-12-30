@@ -92,7 +92,7 @@ class BoneCreationExportGateTest {
 			val childWarpsOf = { parentId: DeformerId -> shown.filter { warp -> warp.parent == parentId && subtreeArt(base, warp.id).isNotEmpty() } }
 			val keyedChildrenOf = { parentId: DeformerId -> base.drawables.filter { drawable -> drawable.parentDeformerId == parentId && drawable.mesh != null && drawable.geometryGrid != null }.map { drawable -> drawable.id } }
 
-			// The keyed bone's home: a warp holding keyed drawables beside a child warp with art.
+			// Pick a warp holding keyed drawables beside a child warp with art as the keyed bone's home.
 			val home = shown.filter { warp -> keyedChildrenOf(warp.id).size >= 2 && childWarpsOf(warp.id).isNotEmpty() }.maxBy { warp -> keyedChildrenOf(warp.id).size }
 			val wrappedDrawables = keyedChildrenOf(home.id).take(3)
 			val wrappedWarp = childWarpsOf(home.id).first()
@@ -227,7 +227,7 @@ class BoneCreationExportGateTest {
 			val after = session.model.value
 			val nesting = { model: PuppetModel -> (boneIds + nestedWarp.id + wrappedWarp.id).associateWith { deformerId -> model.deformerById[deformerId]?.parent } }
 
-			// The CMO3: written for the shape gate and the official editor, then reopened.
+			// Write the CMO3 for the shape gate and the official editor, then reopen it.
 			val prepared = prepareCmo3Export(document, exportedModelFor(document, session), document.textures, "gate", 0L, 0)
 			println("[bone-create]   export report: ${prepared.report.notices.map { notice -> notice::class.simpleName }}")
 			assertTrue(prepared.report.isEmpty, "the export carries the edits whole: ${prepared.report.notices}")
@@ -251,7 +251,7 @@ class BoneCreationExportGateTest {
 			assertNull(reopened.deformerById[middleId], "and without the deleted bone")
 			assertSameRig(after, reopened, boneIds, listOf(wrappedWarp.id, nestedWarp.id), movedArt, "the CMO3")
 
-			// The UMA: saved and reopened.
+			// Save and reopen the UMA.
 			val umaFile = File(temporaryFolder.root, "created.uma")
 			val written = writeUmaDocument(document, UmaModel.create(umamoWriterInfo()), after, AtlasPageBinding(after.atlas, document.textures), JsonObject(emptyMap()), PlatformFile(umaFile))
 			assertIs<UmaWriteOutcome.Written>(written, "the save succeeds: ${(written as? UmaWriteOutcome.Failed)?.reason}")
@@ -260,7 +260,7 @@ class BoneCreationExportGateTest {
 			assertEquals(boneIds.map { boneId -> after.deformerById[boneId]?.name }, boneIds.map { boneId -> umaReopened.puppet.deformerById[boneId]?.name }, "under the names they were given")
 			assertSameRig(after, umaReopened.puppet, boneIds, listOf(wrappedWarp.id, nestedWarp.id), movedArt, "the UMA")
 
-			// The MOC3: every bone is written, and the wrapped art rests where the session has it.
+			// Export to MOC3 and verify every bone is written and the wrapped art rests where the session has it.
 			val lowered = Moc3Export.toMocDocument(after)
 
 			for (boneId in boneIds) {

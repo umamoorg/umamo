@@ -62,7 +62,7 @@ internal fun labelMenuItemsFor(
 }
 
 /**
- * Builds menu entries for a lane hit: clipboard and delete actions on marks (or summary marks),
+ * Builds menu entries for a lane hit, offering clipboard and delete actions on marks (or summary marks),
  * paste and insert on empty track, or empty when the row has no track reference.
  *
  * Single-key items use command rows so shortcuts and availability stay synchronized with the registry.

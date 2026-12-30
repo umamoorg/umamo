@@ -8,8 +8,8 @@ import kotlin.math.floor
 import kotlin.math.roundToInt
 
 /*
- * Pixel composition for the atlas packer: writes trimmed tiles into page buffers, handles quarter
- * turns and zero-alpha edge bleeding, and provides an affine blit for hand-authored placements.
+ * Composes pixels for the atlas packer by writing trimmed tiles into page buffers, handling quarter
+ * turns and zero-alpha edge bleeding, and providing an affine blit for hand-authored placements.
  *
  * Gutter bands carry edge color at zero alpha so straight-alpha bilinear filtering does not bleed
  * transparent black at tile borders (matching Cubism's pages).
@@ -79,7 +79,7 @@ private fun writeSample(
 		return
 	}
 
-	// Straight-alpha source-over: the sample sits over the earlier content.
+	// Composite the sample over the earlier content using straight-alpha source-over.
 	val sourceCoverage = alpha / 255f
 	val destinationCoverage = destinationAlpha / 255f * (1f - sourceCoverage)
 	val outCoverage = sourceCoverage + destinationCoverage
@@ -653,7 +653,7 @@ internal fun blitTileAffine(
 	val trimTop = trim.top.toFloat()
 	val trimRight = (trim.left + trim.width).toFloat()
 	val trimBottom = (trim.top + trim.height).toFloat()
-	// The footprint's page-space bounding box: the four trim corners through the affine.  A bilinear tap
+	// Compute the footprint's page-space bounding box by projecting the four trim corners through the affine.  A bilinear tap
 	// reaches half a texel past the trim, so coverage can land up to one page pixel past the box even
 	// with no band; the scan reaches whichever is farther.
 	val bounds = affineBounds(tileToPage, trimLeft, trimTop, trimRight, trimBottom)

@@ -387,7 +387,7 @@ private fun PuppetModel.walkOrgTree(visit: (OrgChild, Boolean) -> Unit) {
 }
 
 /**
- * The deformers that are shown: a deformer is shown when its own [Deformer.isVisible] is set and the part it belongs
+ * Returns the deformers that are shown.  A deformer is shown when its own [Deformer.isVisible] is set and the part it belongs
  * to is shown with every ancestor part up the tree (the official editor's rule).  The deformers above it in the
  * transform hierarchy do not matter, so hiding one leaves the deformers nested in it shown.  What the viewport draws
  * over a deformer (a warp's lattice) follows it; the deformation itself does not, so the art under a hidden deformer

@@ -59,7 +59,7 @@ import org.umamo.ui.viewport.resyncAfterElementGesture
  */
 
 /**
- * The whole-object gizmo overlay: the counterpart to [ViewportEditGizmoOverlay], driving whole-object selection
+ * The whole-object gizmo overlay, the counterpart to [ViewportEditGizmoOverlay], driving whole-object selection
  * (click pick, box, and circle) and the modal G / S / R over the puppet image, mirroring Blender's Object mode.  It
  * composes wherever the session selects whole objects ([selectsObjects]): Object mode, and Pose mode while bones are
  * posed and no lattice is, where it selects and transforms bones alone.  The element overlay composes
@@ -76,7 +76,7 @@ import org.umamo.ui.viewport.resyncAfterElementGesture
  * @param ViewportCamera?       camera                 The area's camera (world<->screen affine); null hides the overlay.
  * @param Int                   widthPx                The area width in pixels.
  * @param Int                   heightPx               The area height in pixels.
- * @param State                 areaPointer            Where the pointer last was in this area, tracked by the HOST, for the pointer-addressed
+ * @param State                 areaPointer            Where the pointer last was in this area, tracked by the host, for the
  *                                                     Alt+Q this overlay runs while bones are posed.
  * @param Function              onOverlapRequest       Opens the overlap-picker popup for an Alt-click with 2+ candidates (the pick
  *                                                     selects the row's object).
@@ -109,10 +109,8 @@ fun ViewportObjectGizmoOverlay(
 		return
 	}
 
-	// Armed = a select tool or an object operator LATCHED IN THIS AREA owns the pointer; only then does the
-	// overlay hide the OS cursor.  Idle is not inert: the loop still owns the click pick and the un-armed
-	// box, consuming only primary-driven events, so middle-drag pan and wheel zoom fall through to the
-	// navigation layer.  A gesture owned by another viewport leaves this area idle and inert.
+	// Armed when this area owns a select tool or object operator; only then is the OS cursor hidden.
+	// Idle loops still handle click picks and un-armed box drags while letting pan and zoom pass through.
 	val ownedSelectTool = activeSelectTool?.takeIf { it.areaId == areaId }
 	val armed = ownedSelectTool != null || activeObjectOperator?.areaId == areaId
 	val overlayStyle = selectionOverlayStyle(overlayColors)
@@ -146,12 +144,7 @@ fun ViewportObjectGizmoOverlay(
 	// DeformerHover): the one a click there takes.
 	val deformerHover = remember(areaId) { DeformerHover(areaId, service) { position -> clickableDeformerUnder(service, areaId, position, session) } }
 
-	// The unmount-mid-gesture guard: leaving Object mode or closing the area disposes this part of the overlay
-	// mid-gesture, which cancels the latch effect below WITHOUT running its teardown - the renderer would be
-	// left on the uncommitted preview, and the latch on an overlay that no longer exists.  A select gesture in
-	// flight is dropped the same way, nothing of it landing: a box abandons and lowers the gesture flag it
-	// raised, and a stroke goes uncommitted with its tint preview taken down.  The deformer hover clears, so no
-	// deformer stays lit in an area this overlay no longer serves.
+	// On unmount mid-gesture, abandon any in-flight modal operator or select gesture and clear deformer hover.
 	DisposableEffect(modalTransform) {
 		onDispose {
 			if (modalTransform.abandon()) {
@@ -193,17 +186,14 @@ fun ViewportObjectGizmoOverlay(
 		if (operator != null) {
 			modalTransform.begin(operator.kind)
 		} else {
-			// Resync the renderer only when THIS overlay owned a gesture: the effect also runs its else
-			// branch at mount (and when another area's operator latches), and an unguarded resync from
-			// a viewport split open mid-gesture would stomp the initiating area's live preview.
+			// Resync only when this overlay owned the gesture; a mount or another area's latch must not clear an active preview.
 			if (modalTransform.end()) {
 				service.resyncAfterElementGesture(session)
 			}
 		}
 	}
 
-	// Enter confirms the modal object gesture (mirroring a primary click); the shell routes the keypress
-	// here, gated to the INITIATING area through the operator latch itself.
+	// Enter confirms the modal gesture for the initiating area.
 	LaunchedEffect(session) {
 		collectModalConfirmRequests(session, { session.activeObjectOperator.value?.areaId == areaId }) {
 			modalTransform.confirm()

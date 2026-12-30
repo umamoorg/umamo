@@ -149,7 +149,7 @@ class PositionsOnlyEditTest {
 		)
 
 	/**
-	 * The fixture: two meshed drawables, one under a part, plus a parameter and a deformer.
+	 * Builds a test fixture with two meshed drawables (one under a part), a parameter, and a deformer.
 	 *
 	 * @return PuppetModel The model.
 	 */

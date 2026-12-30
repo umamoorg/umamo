@@ -277,7 +277,7 @@ fun PuppetModel.unselectedBranches(selected: Set<SelectionTarget>): List<Selecti
 	val partsById = parts.associateBy { part -> part.id }
 	val drawablesById = drawables.associateBy { drawable -> drawable.id }
 
-	// The parts the second walk keeps and enters: each one above a selected part or drawable, and a selected
+	// The second walk keeps and enters each part above a selected part or drawable, and a selected
 	// deformer's own part with everything above it.
 	val keptPartIds = HashSet<PartId>(deformerPartIds)
 	val collectedPartIds = HashSet<PartId>()

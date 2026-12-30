@@ -172,7 +172,7 @@ internal fun preparePose(
 				overrides?.get(KeyableTarget(drawableOwner, FormChannel.SCREEN_COLOR)),
 			)
 
-		// Blend shapes: additive deltas on every channel (forms store delta + default reference, so
+		// Blend shapes apply additive deltas on every channel (forms store delta + default reference, so
 		// subtracting the reference recovers the delta).  Clamp after summing to avoid biasing
 		// opposing contributions.  Draw order stays unrounded here; renderPlan and paintOrder quantize
 		// it to int at sort time (MOC3.md §5.6).
@@ -361,7 +361,7 @@ internal fun applyCpuDeform(model: PuppetModel, inputs: PoseDeformInputs): Defor
 					deformSkinnedMeshWorld(drawable, mesh, binding, corners, drawableInputs.parentWorld, drawableInputs.blend, skinInputs)
 				}
 
-				// The keyform-space base: the deltas are measured from it, and the parent chain maps it (DrawableMesh).
+				// The keyform-space base, from which deltas are measured and which the parent chain maps (DrawableMesh).
 				// A null grid is an unkeyed drawable, which deforms to its rest mesh - see preparePose.
 				corners != null -> {
 					deformMeshWorldFromCorners(drawable.geometryGrid, mesh.localPositions, corners, drawableInputs.parentWorld, drawableInputs.blend)

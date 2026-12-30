@@ -192,7 +192,7 @@ class ModelDiffTest {
 		// Warp parent → non-warp parent: loses the cp texture, so Reupload.
 		val lost = diffModel(modelOf(listOf(rotation, warp), warpParented), modelOf(listOf(rotation, warp), rotationParented), resident("a" to 3))
 		assertIs<DrawableAction.Reupload>(lost.actions.single(), "warp parenting lost")
-		// Warp parent to the same warp parent: control-point ownership unchanged, so Keep.
+		// Same warp parent means control-point ownership is unchanged, so expect Keep.
 		val unchanged = diffModel(modelOf(listOf(rotation, warp), warpParented), modelOf(listOf(rotation, warp), warpParented), resident("a" to 3))
 		assertIs<DrawableAction.Keep>(unchanged.actions.single(), "unchanged warp parent needs no re-upload")
 	}

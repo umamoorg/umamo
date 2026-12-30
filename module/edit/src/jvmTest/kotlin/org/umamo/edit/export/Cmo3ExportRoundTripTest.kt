@@ -79,11 +79,9 @@ import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 
 /**
- * The export-with-changes gate: apply real :edit ops to an imported corpus model, reconcile them
- * onto the retained graph, re-emit the file, re-import it, and assert the edits are not lost - the
- * re-imported model must diff empty against the edited one.  Also pins the never-silent contract:
- * an edit the lowering cannot express must surface as a notice AND remain visible in the residual
- * diff, not vanish.
+ * Applies real :edit ops to an imported corpus model, reconciles them onto the retained graph,
+ * re-emits the file, re-imports it, and asserts the re-imported model diffs empty against the edited
+ * one.  Also checks that unlowered edits surface as notices and remain in the residual diff.
  */
 class Cmo3ExportRoundTripTest {
 	private val sample: File? = System.getProperty("cmo3.sample")?.let(::File)?.takeIf { it.isFile }
@@ -706,8 +704,8 @@ class Cmo3ExportRoundTripTest {
 			assertTrue(residual.isEmpty, "${file.name}: the export changed more than the edited UVs: $residual")
 			val rereadSources = ((rereadRoot.drawableSourceSet as CDrawableSourceSet)._sources as Iterable<*>).filterIsInstance<CArtMeshSource>()
 			val storedAfter = rereadSources.first { candidate -> (candidate.id as? Id)?.idstr == drawableId.raw }.uvs as FloatArray
-			// The edited pair comes off the tile's page into its art's frame and is stored in the editor's cache
-			// frame; the untouched pairs byte for byte.
+			// The edited pair moves from the tile's page into the art's frame and is stored in the editor's
+			// cache frame; untouched pairs keep their stored bits.
 			val storedToArt = assertNotNull(edited.drawables.first { drawable -> drawable.id == drawableId }.atlasTileId?.let { tileId -> edited.atlas.storedToArtAffineForTile(tileId) })
 			val artU = storedToArt[0] * movedUvs[0] + storedToArt[1] * movedUvs[1] + storedToArt[2]
 			val artV = storedToArt[3] * movedUvs[0] + storedToArt[4] * movedUvs[1] + storedToArt[5]

@@ -111,7 +111,7 @@ class PoseKeyedBoneExportGateTest {
 			val checked = listOf(outer.id, inner.id)
 			val poses = listOf(shownPose, emptyMap<ParameterId, Float>()) + after.parameters.flatMap { parameter -> listOf(mapOf(parameter.id to parameter.min), mapOf(parameter.id to parameter.max)) }
 
-			// The CMO3: written for the shape gate and the official editor, then reopened.
+			// Write the CMO3 for the shape gate and the official editor, then reopen it.
 			val prepared = prepareCmo3Export(document, exportedModelFor(document, session), document.textures, "gate", 0L, 0)
 			println("[pose-keyed]   export report: ${prepared.report.notices.map { notice -> notice::class.simpleName }}")
 			assertTrue(prepared.report.isEmpty, "the export carries both keys whole: ${prepared.report.notices}")
@@ -123,7 +123,7 @@ class PoseKeyedBoneExportGateTest {
 			val reopened = assertIs<Cmo3Document>(assertIs<DocumentLoad.Loaded>(loadDocument(exportedBytes, "gate.cmo3", "/art/gate.cmo3")).document).puppet
 			assertSameBones(after, reopened, checked, poses, "the CMO3")
 
-			// The UMA: saved and reopened.
+			// Save and reopen the UMA.
 			val umaFile = File(temporaryFolder.root, "keyed.uma")
 			val written = writeUmaDocument(document, UmaModel.create(umamoWriterInfo()), after, AtlasPageBinding(after.atlas, document.textures), JsonObject(emptyMap()), PlatformFile(umaFile))
 			assertIs<UmaWriteOutcome.Written>(written, "the save succeeds: ${(written as? UmaWriteOutcome.Failed)?.reason}")
@@ -159,7 +159,7 @@ class PoseKeyedBoneExportGateTest {
 	}
 
 	/**
-	 * How far apart two drawings of one bone are: the larger of the distances between their heads and between their
+	 * Returns the larger of the distances between two bone drawings' heads and between their
 	 * tails, along either axis.
 	 *
 	 * @param BonePose expected The bone as it should be drawn.

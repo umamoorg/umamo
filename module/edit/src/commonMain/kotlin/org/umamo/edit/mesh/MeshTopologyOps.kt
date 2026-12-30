@@ -17,7 +17,7 @@ enum class MergeTarget {
 }
 
 /**
- * Result of a topology op builder: the replacement mesh edit and the post-edit selection elements.
+ * Pairs the replacement mesh edit with the post-edit selection elements returned by a topology op builder.
  *
  * @property MeshTopologyEdit edit        The mesh edit to commit.
  * @property Set<MeshElement> newElements Elements to select after the edit.
@@ -421,7 +421,7 @@ object MeshTopologyOps {
 					newIndices.add(corners[(slot + 1) % 3])
 				}
 
-				// The cut passes straight through: two crossed edges sharing a corner - one triangle at that
+				// The cut passes straight through two crossed edges sharing a corner - one triangle at that
 				// corner plus a fan over the remaining quad.
 				crossedSlots.size == 2 -> {
 					val slotFirst = crossedSlots[0]

@@ -64,10 +64,10 @@ internal object SessionTestModels {
 				},
 		)
 
-	/** Part a: holds the drawable in [model]. */
+	/** Part a, which holds the drawable in [model]. */
 	val partA = Part(PartId("a"), "A", children = emptyList())
 
-	/** Part b: the empty sibling part in [model]. */
+	/** Part b, the empty sibling part in [model]. */
 	val partB = Part(PartId("b"), "B", children = emptyList())
 
 	/** The one drawable of [model], mesh-less; the mesh fixtures copy it with a mesh. */

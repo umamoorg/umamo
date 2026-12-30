@@ -55,9 +55,8 @@ import org.umamo.ui.progress.track
  *                                         on the refreshed source so the watcher knows this save was taken; null keeps the record's.
  * @property Long?       lastModified      The file's modification time when read, recorded beside the hash;
  *                                         null keeps the record's.
- * @property List?       inventoryOverride The inventory to keep for the file instead of [art]'s own, or null:
- *                                         art read from the document's own tiles rather than the file carries no hashes or review flags to
- *                                         rewrite the record's rows with, so the record's rows stand.
+ * @property List?       inventoryOverride Existing inventory rows to retain instead of hashing [art] (used
+ *                                         when art is pulled from document tiles rather than disk).
  */
 class ReloadEntry(
 	val sourceId: ArtSourceId,
@@ -90,10 +89,8 @@ enum class ReloadArtworkResult {
 }
 
 /**
- * The files a reload re-reads, as read from disk, with the decoded wrapper of every layer raster
- * minted once so a re-run hands the raster store the same instances (the renderer's texture cache
- * keys on that identity), and the birth meshes made for the layers it adds, so a re-run meshes them
- * once.
+ * The files a reload re-reads, retaining decoded raster wrappers (for texture-cache identity) and
+ * birth meshes across strip re-runs.
  *
  * @property List                   entries        The files, each with its art.
  * @property SourceArtImportOptions options        The threshold and margin the first run uses.
@@ -129,9 +126,8 @@ class ReloadArtworkRequest(
  * @property SourceArt?             art               The file [ref] names, or null when it could not be read
  *                                                    (missing, unreadable, or a platform uri) - the bindings then change alone.
  * @property SourceArtImportOptions options           The threshold and margin a re-born quad uses.
- * @property List<AtlasTileId>      retire            The tiles bound to the target layer that go with the move -
- *                                                    the fresh drawable a reload minted for it, named by the proposal being accepted; each is re-checked
- *                                                    for rig work before it leaves.  Empty for a relink by hand or a drop.
+ * @property List<AtlasTileId>      retire            Tiles on the target layer to retire on accept (re-checked for rig
+ *                                                    work first).  Empty for a manual relink or drop.
  * @property List?                  inventoryOverride The inventory to keep for the file instead of [art]'s
  *                                                    own, or null (see [ReloadEntry.inventoryOverride]).
  * @property Boolean                fromDocument      Whether [art] is the art the document holds rather than
@@ -384,10 +380,8 @@ private suspend fun reloadOutcome(
 }
 
 /**
- * Packs the tiles a reload or relink minted (all of them unplaced) around the document's art and
- * builds the outcome from the result.  A pass that minted no tile - a layer the file lost, an
- * inventory refresh - packs nothing at all: the pack would resize a page whose art did not change,
- * and a placement is only ever moved by the operation that put a tile there.
+ * Packs newly minted tiles around existing art.  Skips packing when [decodedByTile] is empty so
+ * removals and inventory-only refreshes leave atlas pages untouched.
  *
  * @param PuppetModel      model              The model with the delta applied.
  * @param Map              decodedByTile      The new tiles' pixels.

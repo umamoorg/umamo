@@ -9,7 +9,7 @@ import org.umamo.ui.action.CommandSection
 import org.umamo.ui.kit.menu.PieMenuEntry
 
 /**
- * What one pie kind draws: a command family, or one section of one.  Its members are the pie's choices, and the
+ * The command family or section that one pie kind draws.  Its members are the pie's choices, and the
  * family's heading is the pie's title.
  *
  * @param PieMenuKind kind The pie.
@@ -36,7 +36,7 @@ fun pieListingOf(kind: PieMenuKind): CommandListing =
 	}
 
 /**
- * The entry ring for one pie kind: its listing's registered members in the listing's order, which the ring lays out
+ * Builds the entry ring for one pie kind from its listing's registered members in order, which the ring lays out
  * clockwise from West, each enabled exactly when its command is available.  Shared by the shell-level pie host's
  * rendering (ShellCursorOverlays.kt) and the shell's 1..N digit shortcuts, so the picked ordinal always matches the
  * drawn number; the 2D viewport's context menu lists those members too, so a grayed chip is a grayed row.  A member
@@ -55,7 +55,7 @@ fun pieMenuEntriesFor(
 	}
 
 /**
- * The center title for one pie kind (Blender names its pies the same way).
+ * The center title for one pie kind.
  *
  * @param PieMenuKind kind The open pie.
  * @return StringResource The localized title.

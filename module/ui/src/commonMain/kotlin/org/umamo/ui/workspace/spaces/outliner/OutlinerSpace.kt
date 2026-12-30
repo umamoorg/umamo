@@ -71,7 +71,7 @@ import org.umamo.ui.workspace.spaces.zebraFill
  */
 
 /**
- * Outliner space: unified tree of the rig's deformers, parts, and drawables.
+ * Unified tree of the rig's deformers, parts, and drawables.
  * Reveals externally selected rows (and the active selection when clearing search), while clicks
  * inside the outliner leave the scroll position alone.
  *
@@ -101,7 +101,7 @@ fun OutlinerSpace(scope: AreaScope, modifier: Modifier = Modifier) {
 	// Not keyed on the puppet (see the expand-state note): a rename commit changes the model, which must
 	// not yank the editor's own id state out from under it mid-edit.
 	var renamingNodeId by remember { mutableStateOf<String?>(null) }
-	// Drag-and-drop state: long-press a row to pick it up, drop onto another to reparent.  Transient, so
+	// Long-press a row to pick it up and drop onto another to reparent.  Transient, so
 	// remembered per outliner instance (never keyed on the puppet).
 	val dragController = remember { RowDragController<SelectionTarget>() }
 	// While a drag is in flight its cancel is parked with the shell, so Escape aborts the drag instead of
@@ -155,12 +155,12 @@ fun OutlinerSpace(scope: AreaScope, modifier: Modifier = Modifier) {
 			}
 		}
 
-	// Hover art preview: the host's thumbnail provider (null on a platform / document without one, which
+	// The host's hover art thumbnail provider (null on a platform / document without one, which
 	// disables the preview), and the shared rest-delayed state the rows report into (RowHoverPreview.kt).
 	val thumbnails = LocalDrawableThumbnails.current
 	val hoverPreview = rememberRowHoverPreviewState<SelectionTarget>()
 
-	// Reveal-on-select: a selection from elsewhere (a viewport pick, an undo) opens the target's ancestors
+	// A selection from elsewhere (a viewport pick, an undo) opens the target's ancestors
 	// and brings its row into view; a selection made by clicking inside the outliner suppresses the scroll
 	// so the list does not jump under the user's cursor.
 	LaunchedEffect(selection.active) {

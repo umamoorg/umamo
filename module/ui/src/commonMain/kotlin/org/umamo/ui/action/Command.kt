@@ -27,7 +27,7 @@ fun interface CommandAvailability {
 	fun isAvailable(): Boolean
 
 	companion object {
-		/** The default availability: always applicable (context-free commands like palette.toggle). */
+		/** The default availability, always applicable (context-free commands like palette.toggle). */
 		val Always: CommandAvailability = CommandAvailability { true }
 	}
 }

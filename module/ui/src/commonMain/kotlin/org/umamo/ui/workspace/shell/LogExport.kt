@@ -8,12 +8,10 @@ import org.umamo.storage.FilePicker
 import org.umamo.storage.UmamoLog
 
 /**
- * Writes the retained UmamoLog buffer to a file the person picks, as plain text with one line per entry -
- * the same lines the terminal printed, for someone who launched without one.  The buffer is read at write
- * time, so the file captures the log as of when the save is confirmed, not when the button was pressed.
+ * Prompts for a destination and writes the current UmamoLog buffer as plain text, one entry per line.
  *
  * @param FilePicker     filePicker The native save dialog.
- * @param CoroutineScope scope      The scope the dialog and the write run in.
+ * @param CoroutineScope scope      The scope the dialog and write run in.
  */
 internal fun exportLogToFile(filePicker: FilePicker, scope: CoroutineScope) {
 	scope.launch {

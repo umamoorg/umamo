@@ -7,13 +7,12 @@ import kotlin.math.abs
 private const val REFRAMING_CANVAS_CHANGE = 0.1f
 
 /**
- * Whether taking up a model changes the canvas so much that a view framed on the old one no longer suits it,
- * as a first artwork import into a new document does.  The answer is the same in both directions, so an undo
- * reframes whenever the edit it takes back did.
+ * Whether a canvas size change is large enough to refit puppet views (for example, the first
+ * artwork import into a new document).  Symmetric so undo reframes whenever the edit did.
  *
- * @param PuppetModel? before The model shown until now, or null on the first tick, whose views are the ones the document opened with.
- * @param PuppetModel  after  The model being taken up.
- * @return Boolean True when the views of the puppet should be refitted.
+ * @param PuppetModel? before The previous model, or null on the first tick.
+ * @param PuppetModel  after  The new model.
+ * @return Boolean True when puppet views should refit.
  */
 internal fun canvasChangeReframes(before: PuppetModel?, after: PuppetModel): Boolean =
 	before != null &&

@@ -140,7 +140,7 @@ private fun segmentShape(groupShape: CornerBasedShape, segmentIndex: Int, segmen
 	stackedShape(groupShape, stackPositionOf(segmentIndex, segmentCount), axis)
 
 /**
- * One rendered segment: a full-bleed fill under the glyph, and the label beside it when the segment has
+ * One rendered segment with a full-bleed fill under the glyph, and the label beside it when the segment has
  * one.  The fill and the content share [accentControlFill] / [accentControlGlyph] with the filled
  * [IconButton], so header controls and segments read as one family.
  *
@@ -187,7 +187,7 @@ private fun ButtonGroupSegment(item: ButtonGroupItem, shape: Shape, axis: StackA
 				}
 			}
 		} else {
-			// A labeled segment: the glyph and the label in a row, centered in a row of segments and start-aligned
+			// A labeled segment places the glyph and the label in a row, centered in a row of segments and start-aligned
 			// down a column, where the labels then line up as one list.
 			Row(
 				modifier =

@@ -25,10 +25,9 @@ import org.umamo.ui.workspace.PickKind
 import org.umamo.ui.workspace.RelationPickRequest
 
 /*
- * The 2D viewport's deformers: which warps the renderer draws a lattice over and which rotations it draws as bones,
- * in which role, which of them hold an unkeyed Pose-mode form, and which bones' envelopes, published to the render
- * service.  The renderer reads each one's shape off the pose it draws, so the value carries no positions but those of a
- * bone being dragged, and a pose change publishes nothing.
+ * Publishes the 2D viewport's deformer overlay (which warps draw as lattices, which rotations draw as bones,
+ * their selection roles, unkeyed Pose-mode marks, and bone envelopes) to the render service.  The renderer reads
+ * shapes off the active pose, so a pose change publishes nothing.
  */
 
 /**
@@ -48,14 +47,9 @@ internal fun deformerOverlaySizes(density: Density): MeshOverlaySizes =
 	}
 
 /**
- * The deformers the 2D viewport draws in [mode], each shown one in its selection role: a warp as its lattice, a
- * rotation as a bone.  An idle one is drawn only by an area that shows every deformer of its kind.  Edit mode draws
- * none, showing only what it edits, and Pose mode leaves the warps being posed to the session's cage, which draws
- * their points.
- *
- * While a relation pick that takes a deformer is armed, an idle deformer is listed only when the pick would bind
- * it, so one the field refuses (the owner's own subtree) is neither drawn nor hit and the ones left are the
- * choices.  A selected or active one stays whatever the pick says, so the owner's own keeps its place.
+ * Returns the deformers the 2D viewport draws in [mode], each in its selection role.  Edit mode draws none, and
+ * Pose mode omits warps drawn by the session's cage.  While a deformer relation pick is armed, idle deformers that
+ * the pick refuses are omitted.
  *
  * @param EditorMode           mode           The editor mode.
  * @param Selection            selection      The object selection.
@@ -174,7 +168,7 @@ private class ElementParts(
 )
 
 /**
- * Whether two deformer overlays draw the same: the same deformers, in the same roles, with the same pending marks and
+ * Returns whether two deformer overlays draw the same deformers, in the same roles, with the same pending marks and
  * envelopes, at the same sizes.
  *
  * @param DeformerOverlay? previous The published value.

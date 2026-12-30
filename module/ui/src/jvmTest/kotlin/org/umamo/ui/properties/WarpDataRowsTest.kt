@@ -52,10 +52,10 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
-/** Warp w: a 2 x 2 lattice keyed on nothing, with a blend shape on P. */
+/** Warp w, a 2 x 2 lattice keyed on nothing with a blend shape on P. */
 private val WARP_W = SelectionTarget.Deformer(DeformerId("w"))
 
-/** Drawable d: meshless, with a blend shape on P. */
+/** Drawable d, meshless with a blend shape on P. */
 private val DRAWABLE_D = SelectionTarget.Drawable(DrawableId("d"))
 
 /** The parameter the blend shapes are bound to. */

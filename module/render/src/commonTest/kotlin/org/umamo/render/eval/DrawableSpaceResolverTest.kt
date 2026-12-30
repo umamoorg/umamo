@@ -168,7 +168,7 @@ class DrawableSpaceResolverTest {
 	}
 
 	/**
-	 * A rig of one warp and one child: the warp's grid on A moves the unit lattice 4 right at A = 1, and its
+	 * Builds a rig with one warp and one child.  The warp's grid on A moves the unit lattice 4 right at A = 1, and its
 	 * blend shape on S lifts it 2 at S = 1, measured from the lattice at A's default.
 	 *
 	 * @return PuppetModel The rig.

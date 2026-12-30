@@ -33,7 +33,7 @@ private const val LATERAL_SPAN_PER_ASPECT = 0.3f
 internal data class InsetSegment(val start: Offset, val end: Offset)
 
 /**
- * The depth inset's picture: a floor grid in one-point perspective, receding from the viewer toward a horizon, with
+ * A floor grid in one-point perspective, receding from the viewer toward a horizon, with
  * the art's plane across it and the depth rotation's pivot pushed into it.  Depth runs up the inset (world Y, into the
  * screen), so a pivot pushed away climbs toward the horizon, and one pulled toward the viewer sits in front of the
  * art plane.  The floor's lines fall at multiples of the viewport grid's major spacing, doubled as the pivot goes
@@ -110,7 +110,7 @@ internal fun pivotDepthInsetGeometry(pivotDepth: Float, gridScale: Float, width:
 }
 
 /**
- * The floor's one-point perspective: a floor point at a lateral offset and a depth to the inset's pixels.  A depth's
+ * Projects a floor point at a lateral offset and a depth to the inset's pixels in one-point perspective.  A depth's
  * share of the framing shrinks toward the horizon by 1 / (1 + [FLOOR_RECESSION] x share), and so does its width.
  *
  * @property Float near             The framing's nearest depth, world px.

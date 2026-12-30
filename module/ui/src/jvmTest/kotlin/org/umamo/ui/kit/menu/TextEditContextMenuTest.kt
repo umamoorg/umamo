@@ -23,13 +23,9 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 
 /**
- * The kit's text-field context menu, driven with real pointer input against a real composition.
- *
- * This is not a paranoid test.  The whole mechanism turns on one fact that cannot be checked by reading our
- * own code: whether an initial-pass secondary-click detector really does outrank the handler Compose
- * installs INSIDE its text field.  If a Compose upgrade moves that handler earlier, the built-in menu
- * silently takes the right-click back and the keyframe entries become unreachable again - the exact bug this
- * replaced, returning with no compile error to announce it.
+ * Verifies the kit's text-field context menu under real pointer input.
+ * Confirms that the initial-pass secondary-click detector outranks Compose's built-in text-field
+ * menu handler so enclosing menu items stay reachable alongside clipboard entries.
  */
 class TextEditContextMenuTest {
 	/** A text field inside a context-menu area, which is how every real one is mounted. */
@@ -59,11 +55,7 @@ class TextEditContextMenuTest {
 		}
 
 	/**
-	 * A focus requester in the caller's modifier still reaches the FIELD, not the menu's wrapper.
-	 *
-	 * The command palette opens with its search box already focused, and it asks for that with a
-	 * focusRequester passed in the modifier.  Wrapping the field in a box and giving the box that modifier
-	 * compiles, renders identically, and silently stops the palette from being typed into.
+	 * A focus requester in the caller's modifier reaches the inner text field, not the context-menu wrapper.
 	 */
 	@OptIn(ExperimentalTestApi::class)
 	@Test

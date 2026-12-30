@@ -15,7 +15,7 @@ import org.umamo.ui.kit.menu.MenuItem
 import org.umamo.ui.theme.UmamoIcon
 
 /*
- * The track sheet widget family: a label column beside a domain-mapped track region, with a ruler and a
+ * The track sheet widget family, placing a label column beside a domain-mapped track region with a ruler and a
  * playhead.  Domain-agnostic by construction - everything it knows about the horizontal axis arrives as a
  * TrackAxis, and everything it knows about content arrives as TrackRows.
  *
@@ -52,7 +52,7 @@ val TRACK_RULER_HEIGHT: Dp = 20.dp
 /**
  * The gap left between rows, showing the track region through.
  *
- * Small on purpose: enough to break the tone bands apart so the eye can follow one band left to right
+ * Small on purpose, just enough to break the tone bands apart so the eye can follow one band left to right
  * across a dense sheet, not enough to read as spacing between unrelated things.
  */
 val TRACK_ROW_GAP: Dp = 2.dp

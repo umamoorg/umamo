@@ -10,15 +10,10 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 /**
- * Verifies the area-tree data model: recursive sealed-tree serialization round-trips (the trickiest
- * serialization risk), and the reducer's structural edits (split keeps id, switch keeps id, close
- * collapses, sole-leaf close is refused).
+ * Tests area-tree serialization round-trips and structural reducer edits.
  */
 class WorkspaceModelTest {
-	/**
-	 * The seeded default layout encodes to JSON and decodes back equal - proves the polymorphic
-	 * SplitNode/LeafArea discriminator + SpaceKind-by-key serialization round-trip.
-	 */
+	/** The default layout encodes to JSON and decodes back equal. */
 	@Test
 	fun defaultLayoutRoundTrips() {
 		val layout = defaultLayout()
@@ -26,10 +21,7 @@ class WorkspaceModelTest {
 		assertEquals(layout, decoded)
 	}
 
-	/**
-	 * A deliberately deep (3-level) nested tree round-trips structurally, exercising recursion on both
-	 * split children.
-	 */
+	/** A three-level nested tree round-trips structurally. */
 	@Test
 	fun deepNestedTreeRoundTrips() {
 		val deep =
@@ -99,10 +91,7 @@ class WorkspaceModelTest {
 		assertEquals(SplitOrientation.Vertical, result.orientation)
 	}
 
-	/**
-	 * Splitting with an explicit ratio places the divider at that fraction (a corner-drag split lands the
-	 * divider under the cursor rather than at the 50/50 default).
-	 */
+	/** Splitting with an explicit ratio places the divider at that fraction. */
 	@Test
 	fun splitHonoursExplicitRatio() {
 		val root = LeafArea("a", SpaceKind.Viewport2D)
@@ -171,10 +160,7 @@ class WorkspaceModelTest {
 		assertEquals(LeafArea("a", SpaceKind.Viewport2D), reduce(root, AreaCommand.JoinAreas("a", "b")))
 	}
 
-	/**
-	 * The survivor - not the first/second position - decides who remains: joining with "b" as survivor
-	 * keeps "b".
-	 */
+	/** Joining keeps the survivor regardless of whether it is the first or second child. */
 	@Test
 	fun joinHonoursSurvivorRegardlessOfPosition() {
 		val root =
@@ -249,10 +235,7 @@ class WorkspaceModelTest {
 		assertEquals(root, reduce(root, AreaCommand.JoinAreas("a", "zzz")))
 	}
 
-	/**
-	 * Docking a leaf to the bottom edge lifts it out (its column heals to the sibling) and re-inserts it as
-	 * a full-width bottom strip, with the remainder leading and the area count preserved.
-	 */
+	/** Docking a leaf to the bottom heals its column and inserts it as a full-width bottom row. */
 	@Test
 	fun dockToBottomRelocatesAsFullStrip() {
 		val root =
@@ -278,10 +261,7 @@ class WorkspaceModelTest {
 		assertEquals(LeafArea("o", SpaceKind.Outliner), topRow.second, "the source column healed to its sibling")
 	}
 
-	/**
-	 * Docking to the top edge places the docked leaf as the leading child (so the strip leads), mirroring
-	 * the bottom case.
-	 */
+	/** Docking to the top places the docked leaf as the leading child. */
 	@Test
 	fun dockToTopPlacesStripFirst() {
 		val root =
@@ -330,10 +310,7 @@ class WorkspaceModelTest {
 		assertTrue(texture.root is SplitNode, "the inactive workspace is untouched")
 	}
 
-	/**
-	 * The Texture workspace seeds two stacked UV editors on the left, the viewport in the middle, and a
-	 * right column of the Sources table over the Outliner over Properties.
-	 */
+	/** The Texture workspace stacks two UV editors on the left, the viewport in the middle, and Sources/Outliner/Properties on the right. */
 	@Test
 	fun theDefaultTextureWorkspaceLeadsWithUvEditors() {
 		val texture = defaultLayout().workspaces.first { workspace -> workspace.id == "texture" }
@@ -351,10 +328,7 @@ class WorkspaceModelTest {
 		assertEquals(SpaceKind.Properties, assertIs<LeafArea>(sideColumn.second).space)
 	}
 
-	/**
-	 * The first leaf in tree order is the workspace's default strip host: a split's first child before its
-	 * second, however deep, and null when no leaf qualifies.
-	 */
+	/** [firstLeafOrNull] walks children first-to-second and returns null when no leaf matches. */
 	@Test
 	fun theFirstQualifyingLeafFollowsTreeOrder() {
 		val root =

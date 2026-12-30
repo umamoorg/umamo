@@ -37,12 +37,8 @@ import kotlin.math.min
 internal const val DEFORMER_LINE_HIT_RADIUS_PX = 4f
 
 /**
- * The world point each selectable object is boxed and brushed by: the single source the Object
- * overlay's box and circle selection read.  That is each shown drawable's world centroid and each drawn
- * deformer's center (see [viewportSelectionAnchors]), snapshotted when a select gesture starts.
- *
- * One instance per area: the marquee, the pick controller, and the armed box all refresh and read this
- * same holder, so a snapshot any of them takes is the one the others test against.
+ * Holds the snapshotted world anchor for each selectable object, shared by an area's marquee, pick
+ * controller, and box select so they test against the same points during a gesture.
  *
  * @param Function takeSnapshot Reads the current anchors.
  */
@@ -60,14 +56,13 @@ internal class ObjectSelectionAnchors(
 }
 
 /**
- * The anchors box and circle select test in [areaId]: the center of each deformer the area draws and each shown
- * drawable's world centroid ([visibleDrawableIds]), of the kinds [session] selects whole where it stands
- * ([selectsWhole]) - every kind in Object mode, the bones alone while bones are posed.
+ * Returns the world anchors box and circle select test in [areaId]: drawn deformer centers and visible
+ * drawable centroids ([visibleDrawableIds]), filtered to kinds [session] selects whole ([selectsWhole]).
  *
  * @param PuppetViewportService service The render service.
  * @param String                areaId  The area.
  * @param EditorSession         session The session, whose mode decides which kinds a region takes.
- * @return Map<SelectionTarget, FloatArray> The anchors, the deformers first.
+ * @return Map<SelectionTarget, FloatArray> The anchors, with deformers first.
  */
 internal fun viewportSelectionAnchors(service: PuppetViewportService, areaId: String, session: EditorSession): Map<SelectionTarget, FloatArray> {
 	val anchors = LinkedHashMap<SelectionTarget, FloatArray>()
@@ -95,11 +90,10 @@ internal fun viewportSelectionAnchors(service: PuppetViewportService, areaId: St
 }
 
 /**
- * What a plain click at [position] in [areaId] takes: the first deformer whose drawn lattice or bone is under it
- * ([clickableDeformerUnder]), and failing that, the front-most drawable's art where the session selects art whole.
- * A locked deformer is passed over, so the click reaches what is under it.
+ * Returns the topmost target at [position] in [areaId]: the first clickable deformer under it
+ * ([clickableDeformerUnder]), or the front-most drawable when [session] selects art whole.
  *
- * @param PuppetViewportService service  The render service (the deformer and raster picks).
+ * @param PuppetViewportService service  The render service.
  * @param String                areaId   The clicked area.
  * @param Offset                position The click in area-local pixels.
  * @param EditorSession         session  The session, whose mode decides which kinds a click takes.
@@ -112,39 +106,34 @@ internal fun viewportTopmostTarget(service: PuppetViewportService, areaId: Strin
 }
 
 /**
- * The deformer a click at [position] in [areaId] takes by its drawn lattice or bone: the first one under the pointer
- * that can be selected and that [session] selects whole where it stands, so a locked one, and in Pose mode a
- * lattice, is passed over for what is under it.  The one rule a click and the hover before it read
- * ([DeformerHover]), so what lights up is what a click there takes.
+ * Returns the first selectable deformer under [position] in [areaId] that [session] selects whole, so
+ * locked deformers (and lattices in Pose mode) are skipped.  Shared by clicks and [DeformerHover].
  *
  * @param PuppetViewportService service  The render service.
  * @param String                areaId   The area.
  * @param Offset                position The pointer in area-local pixels.
  * @param EditorSession         session  The session, whose mode decides which kinds a click takes.
- * @return DeformerId? The deformer, or null when none a click takes is under the pointer.
+ * @return DeformerId? The deformer, or null if none matches.
  */
 internal fun clickableDeformerUnder(service: PuppetViewportService, areaId: String, position: Offset, session: EditorSession): DeformerId? =
 	selectableDeformerTargets(deformersUnder(service, areaId, position), session.model.value).firstOrNull { target -> session.selectsWhole(target) }?.id
 
 /**
- * The deformer Alt+Q switches to at [position] in [areaId] while a lattice is posed: the first one under the pointer
- * that can be selected, a lattice or a bone.  What the hover shows there, since no click takes a whole deformer
- * while the lattice's points are what is picked.
+ * Returns the first selectable lattice or bone under [position] in [areaId], used by Alt+Q switching
+ * and hover while a lattice is posed.
  *
  * @param PuppetViewportService service  The render service.
  * @param String                areaId   The area.
  * @param Offset                position The pointer in area-local pixels.
- * @param PuppetModel           model    The model the selectable flags live in.
- * @return DeformerId? The deformer, or null when no selectable one is under the pointer.
+ * @param PuppetModel           model    The model containing selectable flags.
+ * @return DeformerId? The deformer, or null if none is under the pointer.
  */
 internal fun selectableDeformerUnder(service: PuppetViewportService, areaId: String, position: Offset, model: PuppetModel): DeformerId? =
 	selectableDeformerTargets(deformersUnder(service, areaId, position), model).firstOrNull()?.id
 
 /**
- * The deformers whose drawn lattice or bone lies under [position] in [areaId], best first, at the viewport's pick
- * radii: a drawn dot within [HIT_RADIUS_PX], else a drawn line within [DEFORMER_LINE_HIT_RADIUS_PX], else the
- * inside of a bone's body.  An idle lattice offers its corners and outer edges, any other its every control point
- * and grid line.  Every click and hover that can land on a deformer reads these radii here.
+ * Returns deformers under [position] in [areaId], best first, using [HIT_RADIUS_PX] for control dots
+ * and [DEFORMER_LINE_HIT_RADIUS_PX] for lines.
  *
  * @param PuppetViewportService service  The render service.
  * @param String                areaId   The area.
@@ -177,7 +166,7 @@ internal fun viewportPickStack(service: PuppetViewportService, areaId: String, p
 internal fun Selection.selectedDrawableIds(): Set<DrawableId> = targets.mapNotNull { target -> (target as? SelectionTarget.Drawable)?.id }.toSet()
 
 /**
- * One Circle-select brush stamp: adds the selectable objects whose world anchor is within the brush to (or
+ * Adds the selectable objects whose world anchor is within one Circle-select brush stamp to (or
  * removes them from) the working selection.  A stamp that encloses nothing returns [working] itself.
  *
  * @param Selection                        working      The stroke's working selection.
@@ -217,7 +206,7 @@ internal fun circleStampSelection(
 }
 
 /**
- * A finished box drag's selection: every selectable object whose world anchor the box encloses
+ * Selects every selectable object whose world anchor a finished box drag encloses
  * (Shift adds to the current selection).  Shared by armed and un-armed paths.
  *
  * @param Selection                        current      The selection the box applies to.
@@ -250,13 +239,12 @@ internal fun boxSelection(
 }
 
 /**
- * This viewport's object marquee (see objectMarquee): a stamp paints objects by their anchors, a box encloses
- * them by their anchors, a stroke refreshes the anchors as it begins, and the live stroke shows in the viewport.  The
- * overlay holds one per area, so every callback reads the session and [anchors] when it runs.
+ * Builds an area's object marquee controller backed by [anchors], refreshing the snapshot at each stroke
+ * start and previewing live brush strokes through [session].
  *
- * @param EditorSession          session The session owning the object selection and the armed tool.
+ * @param EditorSession          session The session owning the object selection and armed tool.
  * @param ObjectSelectionAnchors anchors The area's anchor holder.
- * @return MarqueeSelectController<Selection> The marquee.
+ * @return MarqueeSelectController<Selection> The marquee controller.
  */
 internal fun viewportObjectMarquee(session: EditorSession, anchors: ObjectSelectionAnchors): MarqueeSelectController<Selection> =
 	objectMarquee(
@@ -272,15 +260,13 @@ internal fun viewportObjectMarquee(session: EditorSession, anchors: ObjectSelect
 	)
 
 /**
- * The idle click-pick / box flow over whole objects (press rubber-bands, sub-threshold release picks,
- * Alt resolves the overlap stack, Shift+RightClick places the 2D cursor), bound to this viewport's deformer
- * and raster pickers ([viewportTopmostTarget], [viewportPickStack]) and its anchor snapshot, each kept to the
- * kinds the session selects whole where it stands; see ObjectPickController.
+ * Builds the [ObjectPickController] for [areaId], wired to this viewport's deformer and raster pickers
+ * and filtered to kinds [session] selects whole.
  *
  * @param String                             areaId           The overlay's area (the pick target).
- * @param EditorSession                      session          The session owning the selection and the cursor.
- * @param PuppetViewportService              service          The render service (the deformer and raster picks).
- * @param MarqueeSelectController<Selection> marquee          The area's marquee.
+ * @param EditorSession                      session          The session owning the selection and cursor.
+ * @param PuppetViewportService              service          The render service.
+ * @param MarqueeSelectController<Selection> marquee          The area's marquee controller.
  * @param ObjectSelectionAnchors             anchors          The area's anchor holder.
  * @param Function                           onOverlapRequest Opens the overlap picker for an Alt click with 2+ candidates.
  * @return ObjectPickController The controller.

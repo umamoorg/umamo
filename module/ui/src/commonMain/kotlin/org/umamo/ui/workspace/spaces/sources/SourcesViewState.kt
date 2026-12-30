@@ -17,9 +17,8 @@ import org.umamo.ui.workspace.editorstate.stringListOf
 internal const val SOURCES_VIEW_STATE_KEY = "sources"
 
 /**
- * The Sources space's search, filter, open-row, and refresh state, shared between its area-header controls and
- * its body (sibling subtrees, so it lives on the hosting AreaScope via spaceState).  It lives as long as the open
- * document does, like the outliner's, and a saved document carries its filters and open rows (UMA §7.3).
+ * Per-area Sources search, filter, fold, and refresh state shared between header and body via
+ * `AreaScope.spaceState`.  Persists filters and open rows (UMA §7.3).
  */
 internal class SourcesViewState : PersistentSpaceState {
 	/** The name-search query; blank shows the whole table. */
@@ -54,11 +53,8 @@ internal class SourcesViewState : PersistentSpaceState {
 	var refreshSerial by mutableStateOf(0)
 
 	/**
-	 * Where each artwork file stood the last time it was asked about; a file with no entry has not been
-	 * answered for yet and reads unknown.  Replaced whole when every answer of a round is in, so a file
-	 * keeps its last answer while the next is on its way.  Kept here, not in the body, so a Sources space
-	 * opened again in its area shows what it last knew; never saved with the document, since a file's
-	 * presence is a fact about the disk now.
+	 * Last probed presence per source id; absent entries read [SourcePresence.Unknown].  Replaced
+	 * wholesale per round and not persisted.
 	 */
 	var presenceBySource: Map<ArtSourceId, SourcePresence> by mutableStateOf(emptyMap())
 
@@ -71,9 +67,7 @@ internal class SourcesViewState : PersistentSpaceState {
 	fun isOpen(nodeId: String): Boolean = expanded[nodeId] ?: sourcesOpensByDefault(nodeId)
 
 	/**
-	 * Opens the row [nodeId] if it is closed, and closes it if it is open.  Does nothing while a search
-	 * runs: every row shows open then, so a press has nothing to fold and must not write a fold the rigger
-	 * cannot see change.
+	 * Toggles the fold state of [nodeId]; ignored while searching so hidden folds are not recorded.
 	 *
 	 * @param String nodeId The Sources node id.
 	 */
@@ -86,12 +80,8 @@ internal class SourcesViewState : PersistentSpaceState {
 	}
 
 	/**
-	 * Opens the row [nodeId] when it is closed, and writes nothing when it is open already.  A fold written
-	 * for a row that is open by default adds a key the map did not hold, and everything keyed on the map is
-	 * built again for a table that looks the same.
-	 *
-	 * Unlike [toggleFold] this writes during a search too.  It is what a drop opens the row it lands in
-	 * with, and the row has to be open once the search is gone.
+	 * Opens [nodeId] if closed without inserting a redundant entry when already open.  Writes even
+	 * during a search so drops keep the target row open after the search clears.
 	 *
 	 * @param String nodeId The Sources node id.
 	 */

@@ -5,7 +5,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertSame
 
 /**
- * The read-back conversions: premultiplied framebuffer pixels to the straight alpha a PNG stores, and
+ * Tests the read-back conversions from premultiplied framebuffer pixels to the straight alpha a PNG stores, and
  * the forced-opaque alpha of a render over a solid background.
  */
 class RasterAlphaTest {

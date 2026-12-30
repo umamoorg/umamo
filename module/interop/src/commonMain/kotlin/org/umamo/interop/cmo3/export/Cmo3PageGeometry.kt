@@ -3,7 +3,7 @@ package org.umamo.interop.cmo3.export
 import org.umamo.format.cmo3.model.type.CAffine
 
 /*
- * Page-space geometry of a packed drawable: the page rect its uvs span, and the fit that places a page
+ * Page-space geometry of a packed drawable, covering the page rect its uvs span and the fit that places a page
  * on the canvas.  Pure arithmetic, shared by the crop web and the twin colocation that runs before it.
  */
 
@@ -123,7 +123,7 @@ internal fun fitAtlasPageToCanvasTransform(uvs: FloatArray, positions: FloatArra
 			continue
 		}
 
-		// Collinear page cloud: regress along the axis with spread and keep the unconstrained column at
+		// For a collinear page cloud, regress along the axis with spread and keep the unconstrained column at
 		// identity so the affine remains invertible for the editor.
 		if (pageXX >= pageYY && pageXX > 0.0) {
 			linear[axis][0] = canvasPageX[axis] / pageXX

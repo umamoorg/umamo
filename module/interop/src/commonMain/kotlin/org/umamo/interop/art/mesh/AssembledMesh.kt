@@ -101,9 +101,9 @@ internal fun assembleMesh(
 }
 
 /**
- * How one round refines: toward the minimum angle, adding no more vertices than the budget leaves after
- * the placed points, with floors a quarter and a half of a working cell - finer than the field can
- * tell apart.
+ * Builds refinement options for one round toward the minimum angle, adding no more vertices than
+ * the budget leaves after the placed points, with floors a quarter and a half of a working cell -
+ * finer than the field can tell apart.
  *
  * @param ArtMeshSettings       settings   The settings.
  * @param MeshLayout            layout     The round's points.
@@ -169,8 +169,8 @@ private fun capPolygon(ring: SampledRing, startX: Double, startY: Double, endX: 
 }
 
 /**
- * The field's check on an outline split: both new chords keep the minimum margin from the art, and a
- * split point inside the chord cuts off no art pixel's center.
+ * Builds the field's check on an outline split so both new chords keep the minimum margin from the
+ * art and a split point inside the chord cuts off no art pixel's center.
  *
  * @param AlphaField field         The art's field.
  * @param Double     minimumMargin The clearance every outline chord keeps.

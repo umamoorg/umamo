@@ -26,7 +26,7 @@ class UmaDocumentPages(
 )
 
 /**
- * The whole-document bridge: a [PuppetModel] with its atlas and linked source art saved into a UMA document's
+ * Saves a [PuppetModel] with its atlas and linked source art into a UMA document's
  * puppet, textures, and sources entries, and read back out.
  */
 object UmaDocumentBridge {

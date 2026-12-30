@@ -49,7 +49,7 @@ class IdentitySubsystemTest {
 		assertTrue(typedShared.isNotEmpty(), "some shared defs deserialized into Guid/Id")
 		assertTrue(typedShared.any { it is Guid && it.uuid.isNotEmpty() }, "a Guid carries its uuid")
 
-		// The gate: re-emit byte-identical.
+		// Verify that re-emission is byte-identical.
 		val reemitted = XmlCodec.write(engine.writeModel(graph))
 		assertByteIdentical(mainXml, reemitted)
 	}

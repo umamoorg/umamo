@@ -27,7 +27,7 @@ import org.umamo.ui.theme.LocalUmamoColors
 import org.umamo.ui.theme.LocalUmamoTypography
 
 /**
- * The ruler strip: evenly spaced domain ticks above the track lanes, with the playhead and draggable
+ * The ruler strip of evenly spaced domain ticks above the track lanes, with the playhead and draggable
  * column separator.  Pressing or dragging scrubs the playhead.
  *
  * @param TrackAxis axis             The domain.

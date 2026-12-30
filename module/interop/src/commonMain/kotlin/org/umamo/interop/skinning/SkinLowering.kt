@@ -27,7 +27,7 @@ import org.umamo.runtime.model.deriveRenderRoot
 import org.umamo.runtime.model.looseEdgesOf
 
 /*
- * The lowering: a skinned drawable written back as what the Skinning command leaves in a file (CMO3 §3 Skinning
+ * Writes a skinned drawable back as what the Skinning command leaves in a file (CMO3 §3 Skinning
  * Chains), the reverse of the lift.  It gives a puppet with no skins, so an export that knows only meshes, glue,
  * and parts writes it as it writes any other.
  *
@@ -100,7 +100,7 @@ class StoredChains(val stored: PuppetModel, val lifted: PuppetModel, val chains:
 }
 
 /**
- * The record of one lowered skin: what the skinned drawable was written as.
+ * Records what a lowered skinned drawable was written as.
  *
  * @property DrawableId       drawableId      The skinned drawable, as the puppet given to the lowering names it.
  * @property DrawableId?      originalId      The hidden mesh the segments were cut from, or null when the chain has none.
@@ -354,7 +354,7 @@ private fun lowerSkinsOnto(puppet: PuppetModel, renamed: RenamedStoredChains?, t
 }
 
 /**
- * The ids a lowering can still give out: none the puppet holds, and none a file at hand holds.  A file's chain is
+ * Tracks ids a lowering can still give out, excluding any held by the puppet or a file at hand.  A file's chain is
  * written back onto its own objects, and an export finds the object to write by its id, so a new object under the
  * id of something the session deleted would be written onto what the file still holds of it.  Nor any id a
  * drawable samples its art through: a merged chain named after its part is keyed by a segment only its file holds,
@@ -390,7 +390,7 @@ private class FreeIds(puppet: PuppetModel, stored: StoredChains?, target: Puppet
 	fun drawableIdAfter(base: DrawableId): DrawableId = DrawableId(nextNumberedId(base.raw) { candidate -> DrawableId(candidate) in heldDrawableIds }).also(heldDrawableIds::add)
 
 	/**
-	 * A part id nothing holds: the wanted one, or it with a number from 2 after it.
+	 * Returns an unused part id, either the wanted one or it with a number from 2 after it.
 	 *
 	 * @param String wanted The id wanted.
 	 * @return PartId The id, now held.
@@ -402,7 +402,7 @@ private class FreeIds(puppet: PuppetModel, stored: StoredChains?, target: Puppet
 	}
 
 	/**
-	 * A glue id nothing holds: the wanted one, or it with the editor's counter after it.
+	 * Returns an unused glue id, either the wanted one or it with the editor's counter after it.
 	 *
 	 * @param String wanted The id wanted.
 	 * @return String The id, now held.
@@ -560,8 +560,8 @@ private class ChainNames(private val drawable: Drawable, private val storedChain
 	fun storedGlueOf(meshA: DrawableId, meshB: DrawableId): Glue? = storedChain?.glues?.firstOrNull { glue -> glue.meshA == meshA && glue.meshB == meshB }
 
 	/**
-	 * The order a glue lists its pairs in: the file's glue's order while it joins the same vertices, and ascending
-	 * otherwise.
+	 * Returns the order a glue lists its pairs in, keeping the file's glue's order while it joins
+	 * the same vertices and ascending otherwise.
 	 *
 	 * @param DrawableId meshA  The glue's mesh A.
 	 * @param DrawableId meshB  Its mesh B.
@@ -577,9 +577,9 @@ private class ChainNames(private val drawable: Drawable, private val storedChain
 	}
 
 	/**
-	 * The part to hold the segments: the one the lift took out, put back as the file has it; a new one for a skin no
-	 * file holds, named after the drawable as the editor names one; or none, where a file's segments stand in a part
-	 * the puppet still has.
+	 * Returns the part that holds the segments, restoring the one the lift took out as the file has
+	 * it, creating a new one for a skin no file holds (named after the drawable as the editor names
+	 * one), or returning none when a file's segments stand in a part the puppet still has.
 	 *
 	 * @return Part? The part, its child list still to be set, or null.
 	 */
@@ -785,14 +785,9 @@ private fun plannedOntoStored(drawable: Drawable, storedChain: StoredChain, expe
 }
 
 /**
- * This drawable with whatever differs between two others taken from the second: a file's drawable with what a
- * session changed, [before] being the drawable as the lowering writes it for the file as lifted and [from] as it
- * writes it for the session.
- *
- * What differs is judged as a model diff judges it, field by field, and the values a diff reports together as a
- * drawable's statics are judged one by one, so a changed opacity does not bring a draw order with it.  A mesh with
- * another vertex count is taken whole, with the keyforms and blend shapes that are per vertex.  The art a drawable
- * samples is always the second's, since a reload names the same art by another tile.
+ * Returns this drawable with only the fields that differ between [before] and [from] taken from
+ * [from].  Statics are compared individually so a single change does not copy the others; atlas
+ * bindings always come from [from] to follow tile reloads.
  *
  * @param Drawable before The drawable before the session's changes.
  * @param Drawable from   The drawable with them.
@@ -903,7 +898,8 @@ private fun puppetWith(puppet: PuppetModel, stored: StoredChains?, planned: List
 	}
 
 	/**
-	 * A mask list in the lowered puppet's terms: a skinned drawable's entry becomes one per segment.
+	 * Translates a mask list into the lowered puppet's terms, replacing each skinned drawable's entry
+	 * with one per segment.
 	 *
 	 * @param List<DrawableId> masks The list, naming skinned drawables.
 	 * @return List<DrawableId> The list, the same instance when it names none.
@@ -1134,9 +1130,9 @@ private enum class ChainObject {
 }
 
 /**
- * A session's list put in its file's order: what the file lists stands as the file orders it, and what it does not
- * list goes after whatever it follows in the session's order.  Something that follows a chain's objects there goes
- * after the last of them, wherever the file has them.
+ * Orders a session's list to match its file's order, keeping what the file lists in the file's
+ * order and placing anything it does not list after whatever it follows in the session's order.
+ * Something that follows a chain's objects there goes after the last of them, wherever the file has them.
  *
  * The file's order is taken only while the session has what it places in that same order: everything that is of
  * no chain, and the chain itself, as one thing, where its objects are placed.  Where the session moved any of
@@ -1208,7 +1204,7 @@ private fun gluesInStoredOrder(session: List<Glue>, stored: List<Glue>, chainDra
 	restoredOrder(keyedGlues(session), keyedGlues(stored), { (key, _) -> key }) { (meshA, meshB, _) -> ChainObject.Carried.takeIf { meshA in chainDrawableIds && meshB in chainDrawableIds } }.map { (_, glue) -> glue }
 
 /**
- * Each glue with what tells it apart: its two meshes, and its place among the glues between them.
+ * Pairs each glue with its two meshes and its place among the glues between them.
  *
  * @param List<Glue> glues The glues.
  * @return List<Pair<Triple<DrawableId, DrawableId, Int>, Glue>> Each glue under its meshes and its place among theirs.

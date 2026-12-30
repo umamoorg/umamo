@@ -22,19 +22,12 @@ enum class IndividualOriginScope {
 
 /**
  * One mesh offered to [buildModalTransformCapture], before its pivots are resolved.
+ * A source with an empty [coveredIndices] is a bystander that only a proportional halo can move.
  *
- * The positions are frozen in whatever space the gesture runs in - world-posed for the viewport overlays,
- * texel display for the UV editor - and the covered indices are the union of vertices the mesh's selected
- * elements span (every vertex, for an Object-mode whole-object transform).  A source whose covered set is
- * empty is a bystander: a mesh in the edit with nothing selected, which only a halo can move.
- *
- * @property ElementOwner    owner          The drawable, warp, or bone these points belong to (the capture's per-mesh key).
- * @property FloatArray      positions      The frozen interleaved positions the operator transforms and the pivots
- *                                          are measured in.  The builder does not copy it - the caller freezes (copies) it before handing it over, or
- *                                          hands over an array nothing writes into.
- * @property ElementTopology topology       The mesh's topology, sized to [positions] (connectivity for islands and the
- *                                          geodesic proportional falloff).  An Object-mode whole-object source connects nothing.
- * @property Set<Int>        coveredIndices The vertices the selection covers on this mesh.
+ * @property ElementOwner    owner          The drawable, warp, or bone these points belong to.
+ * @property FloatArray      positions      Frozen interleaved positions in the gesture's space (not copied by the builder).
+ * @property ElementTopology topology       Mesh topology sized to [positions] (empty for whole-object transforms).
+ * @property Set<Int>        coveredIndices Vertices covered by the selection on this mesh.
  */
 class ModalCaptureSource(
 	val owner: ElementOwner,
@@ -65,11 +58,11 @@ class ModalCaptureEntry internal constructor(
 	/** The drawable these points belong to, or null for a lattice or a bone. */
 	val drawableId: DrawableId? get() = owner.drawableId
 
-	/** The proportional-editing halo: influenced unselected vertices to weight and pivot, empty when proportional is off. */
+	/** Map of influenced unselected vertices to weight and pivot for proportional editing, empty when proportional is off. */
 	var influence: Map<Int, ProportionalInfluence> = emptyMap()
 		private set
 
-	/** Every vertex the gesture moves: the covered set, plus the influenced halo when proportional is on. */
+	/** Every vertex the gesture moves, combining the covered set and the influenced halo when proportional is on. */
 	var movedIndices: Set<Int> = coveredIndices
 		private set
 
@@ -143,7 +136,7 @@ class ModalTransformCapture internal constructor(
 }
 
 /**
- * Where a selection turns: the shared anchor its factors and angles measure against, and each moving source's pivot
+ * Holds the shared anchor a selection's factors and angles measure against, and each moving source's pivot
  * groups.  What [resolvePivotGroups] gives every point edit that follows the pivot mode, a modal gesture's capture and
  * To Shape alike.
  *
@@ -157,20 +150,15 @@ class PivotResolution internal constructor(
 )
 
 /**
- * Resolves the anchor and each moving source's pivot groups per the active [pivotMode]: one shared group per source
- * about the anchor, or under Individual Origins one group per connectivity island (or per whole source) about its own
- * centroid.  A bone's own origin is its head, whichever of its points move: a tail turned or scaled about Individual
- * Origins swings and stretches from the head it hangs on.  What differs between the callers arrives pre-resolved as
- * [activeAnchor] and [cursorAnchor].
+ * Resolves the shared anchor and per-source pivot groups for [pivotMode].
+ * Under Individual Origins, bones pivot about their head and meshes split by [individualOriginScope].
  *
- * @param List<ModalCaptureSource> sources               The meshes offered, their positions in one shared space.
- * @param TransformPivotMode       pivotMode             The active pivot mode (which anchor, and single vs per-island groups).
+ * @param List<ModalCaptureSource> sources               Candidate meshes sharing one coordinate space.
+ * @param TransformPivotMode       pivotMode             Active pivot mode.
  * @param IndividualOriginScope    individualOriginScope How Individual Origins partitions a mesh.
- * @param Pair<Float, Float>?      activeAnchor          The Active-Element anchor the caller resolved, (x, y) in the sources' space, or
- *                                                       null to fall back to the median.
- * @param Pair<Float, Float>?      cursorAnchor          The Cursor anchor the caller resolved, (x, y) in the sources' space, or null to
- *                                                       fall back to the median.
- * @return PivotResolution? The anchor and groups, or null when no source had covered vertices.
+ * @param Pair<Float, Float>?      activeAnchor          Pre-resolved Active-Element anchor, or null to fall back to median.
+ * @param Pair<Float, Float>?      cursorAnchor          Pre-resolved Cursor anchor, or null to fall back to median.
+ * @return PivotResolution? The anchor and groups, or null when no source has covered vertices.
  */
 fun resolvePivotGroups(
 	sources: List<ModalCaptureSource>,
@@ -246,7 +234,7 @@ fun resolvePivotGroups(
 }
 
 /**
- * A moving source's own origin: a bone's head, and for anything else the mean of its covered vertices.  What
+ * Returns a bone's head, or for anything else the mean of a moving source's covered vertices.  What
  * Individual Origins turns a whole object about.
  *
  * @param ModalCaptureSource source The source.
@@ -260,21 +248,17 @@ private fun ownOriginOf(source: ModalCaptureSource): Pair<Float, Float> =
 	}
 
 /**
- * Builds a [ModalTransformCapture] from the meshes a gesture will move, resolving the shared anchor and each
- * mesh's pivot groups per the active [pivotMode] ([resolvePivotGroups]), shared by every gizmo overlay.  What differs
- * between the overlays arrives pre-resolved as [activeAnchor] and [cursorAnchor]; a source with no covered vertices
- * becomes a bystander that only a straight-line proportional halo can move.
+ * Builds a [ModalTransformCapture] with resolved anchor and pivot groups ([resolvePivotGroups]).
+ * Sources with no covered vertices become bystanders movable only by a straight-line proportional halo.
  *
- * @param List<ModalCaptureSource> sources               The meshes offered, their positions in one shared space.
- * @param TransformPivotMode       pivotMode             The active pivot mode (which anchor, and single vs per-island groups).
+ * @param List<ModalCaptureSource> sources               Candidate meshes sharing one coordinate space.
+ * @param TransformPivotMode       pivotMode             Active pivot mode.
  * @param IndividualOriginScope    individualOriginScope How Individual Origins partitions a mesh.
- * @param MeshOperatorKind         operatorKind          The operator that latched (frozen onto the capture).
- * @param Pair<Float, Float>?      activeAnchor          The Active-Element anchor the caller resolved, (x, y) in the sources' space, or
- *                                                       null to fall back to the median.
- * @param Pair<Float, Float>?      cursorAnchor          The Cursor anchor the caller resolved, (x, y) in the sources' space, or null to
- *                                                       fall back to the median.
- * @param Boolean                  placesNewVertices     True when the covered vertices were just made (frozen onto the capture).
- * @return ModalTransformCapture? The capture, or null when no source had covered vertices (no gesture runs).
+ * @param MeshOperatorKind         operatorKind          Frozen operator kind for commit labeling.
+ * @param Pair<Float, Float>?      activeAnchor          Pre-resolved Active-Element anchor, or null to fall back to median.
+ * @param Pair<Float, Float>?      cursorAnchor          Pre-resolved Cursor anchor, or null to fall back to median.
+ * @param Boolean                  placesNewVertices     True when the covered vertices were just created.
+ * @return ModalTransformCapture? The capture, or null when no source has covered vertices.
  */
 fun buildModalTransformCapture(
 	sources: List<ModalCaptureSource>,

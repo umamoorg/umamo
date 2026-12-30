@@ -63,7 +63,7 @@ import org.umamo.ui.theme.LocalUmamoTypography
 import org.umamo.ui.transform.copyVertexWeightToSelected
 
 /*
- * Item tab Vertex Weights panel: shows the active vertex's parent share and per-group weights, with copy/remove
+ * Shows the active vertex's parent share and per-group weights on the Item tab, with copy/remove
  * controls.  Scrubbing previews renormalized weights live.
  */
 
@@ -89,8 +89,8 @@ private val WEIGHT_ROW_BUTTON_SIZE = DpSize(20.dp, FIELD_CONTROL_HEIGHT)
 internal fun showsVertexWeights(context: SidebarContext): Boolean = context.mode == EditorMode.Edit && activeWeightVertexOf(context.puppet, context.meshSelection) != null
 
 /**
- * The Vertex Weights panel's rows: the parent's share, a row per vertex group the active vertex is in, then the
- * commands over all of its weights.
+ * Renders the parent's share, a row per vertex group the active vertex is in, and the commands over all of
+ * its weights.
  *
  * @param SidebarContext context The sidebar's context.
  */
@@ -209,7 +209,7 @@ private fun GroupWeightRow(
 }
 
 /**
- * One panel row: a clickable group name followed by its weight controls.
+ * A clickable group name followed by its weight controls.
  *
  * @param String   name       The group's name.
  * @param Boolean  active     Whether this is the drawable's active group.

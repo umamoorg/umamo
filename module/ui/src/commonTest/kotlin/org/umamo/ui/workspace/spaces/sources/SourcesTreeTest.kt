@@ -25,7 +25,7 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 /**
- * Unit-tests the Sources tree: files with their presence, inventory layers with their binding status,
+ * Unit-tests the Sources tree across files with their presence, inventory layers with their binding status,
  * tiles under the layers they are bound to (and strays under keys the inventory lacks), drawables
  * under tiles, the unbound-art group, and the four filters.  Hand-built rig, no Compose.
  */
@@ -133,9 +133,8 @@ class SourcesTreeTest {
 	}
 
 	/**
-	 * A tile bound to a file the document does not list - a sources entry too new to read, or one a foreign
-	 * writer dropped - is never invisible: it joins the unbound group reading as needing review, with the
-	 * binding it carries, and the review filter finds it (UMA §3.6).
+	 * A tile bound to a source absent from the document joins the unbound group under review with
+	 * its binding intact (UMA §3.6).
 	 */
 	@Test
 	fun aTileBoundToAnUnlistedFileIsShownForReview() {
@@ -187,11 +186,7 @@ class SourcesTreeTest {
 		assertEquals(listOf(DrawableId("a"), DrawableId("b"), DrawableId("e")), layer.drawableIds)
 	}
 
-	/**
-	 * Each kind of row is its own toggle: the table shows the rows of every enabled kind with their
-	 * descendants and the ancestors that give them context, kinds combine by union, every kind on
-	 * hides nothing, and none on shows nothing.
-	 */
+	/** Enabled filters combine by union, keeping matching rows with their context ancestors and descendants. */
 	@Test
 	fun theFiltersKeepWhatTheyNameAndTheirAncestorsAndCombine() {
 		val tree = buildSourcesTree(model(), ::presence, "Unbound art")
@@ -230,10 +225,8 @@ class SourcesTreeTest {
 	}
 
 	/**
-	 * A layer the file lost but a tile still binds keeps its row - named and sized as the inventory last
-	 * saw it, reading as needing review - and carries the proposal the matcher made for it, unless the
-	 * proposal names a layer the file no longer has or one some tile already binds.  A binding the
-	 * inventory never listed still falls back to its raw key.
+	 * A lost row keeps its last recorded name and carries a valid matcher proposal, skipping
+	 * proposals that name missing or already-bound layers.
 	 */
 	@Test
 	fun lostRowsReadTheirNameAndCarryAValidSuggestion() {
@@ -312,11 +305,7 @@ class SourcesTreeTest {
 		assertEquals(listOf("layer:art-0/lyid:1", "layer:art-0/name:Stray"), review[0].children.map { node -> node.id }, "the emptied row reviews beside the stray")
 	}
 
-	/**
-	 * A lost row says how it was lost - the file no longer has the layer, or a replacement file lacks its
-	 * key - and an unbound layer the rigger ignored reads as ignored, under the Unbound filter and not the
-	 * review one; a bound layer reads bound whatever its mark says.
-	 */
+	/** Replaced rows report [SourcesStatus.SourceReplaced], ignored unbound rows report [SourcesStatus.Ignored], and bound rows stay [SourcesStatus.Bound]. */
 	@Test
 	fun replacedAndIgnoredRowsReadTheirOwnStatus() {
 		val base = model()
@@ -428,9 +417,8 @@ class SourcesTreeTest {
 	}
 
 	/**
-	 * A proposal naming a layer some tile binds stands when only a fresh, untouched drawable sits over
-	 * that tile (a reload minted it for the re-created layer before the match could take it), and names
-	 * the tile accepting it retires; the same layer under rig work is passed over.
+	 * A proposal targeting a layer covered only by a fresh, untouched drawable stands and names the
+	 * tile it retires; one targeting rigged work is skipped.
 	 */
 	@Test
 	fun aProposalNamingALayerUnderAFreshDrawableStandsAndSaysWhatItRetires() {

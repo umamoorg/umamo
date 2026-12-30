@@ -36,7 +36,7 @@ import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 
 /**
- * Export gate for Object-mode warp transforms: rotates/scales a root warp, moves a nested warp, duplicates
+ * Export gate for Object-mode warp transforms that rotates/scales a root warp, moves a nested warp, duplicates
  * a warp with its art and shifts the copy, and verifies CMO3 and UMA round trips at rest and parameter
  * extremes.  Writes CMO3 to build/object-warp for Cmo3ShapeGateTest and the official Cubism Editor.
  *
@@ -96,7 +96,7 @@ class ObjectWarpTransformExportGateTest {
 			val checked = listOf(rootWarp.id, nested.id, copyId)
 			val checkedArt = rootArt + artUnderWarps(after, nested.id) + copyArt
 
-			// The CMO3: written for the shape gate and the official editor, then reopened.
+			// Write the CMO3 for the shape gate and the official editor, then reopen it.
 			val prepared = prepareCmo3Export(document, exportedModelFor(document, session), document.textures, "gate", 0L, 0)
 			println("[object-warp]   export report: ${prepared.report.notices.map { notice -> notice::class.simpleName }}")
 			assertTrue(prepared.report.isEmpty, "the export carries every move whole: ${prepared.report.notices}")
@@ -108,7 +108,7 @@ class ObjectWarpTransformExportGateTest {
 			val reopened = assertIs<Cmo3Document>(assertIs<DocumentLoad.Loaded>(loadDocument(exportedBytes, "gate.cmo3", "/art/gate.cmo3")).document).puppet
 			assertSameRig(after, reopened, checked, checkedArt, "the CMO3")
 
-			// The UMA: saved and reopened.
+			// Save and reopen the UMA.
 			val umaFile = File(temporaryFolder.root, "moved.uma")
 			val written = writeUmaDocument(document, UmaModel.create(umamoWriterInfo()), after, AtlasPageBinding(after.atlas, document.textures), JsonObject(emptyMap()), PlatformFile(umaFile))
 			assertIs<UmaWriteOutcome.Written>(written, "the save succeeds: ${(written as? UmaWriteOutcome.Failed)?.reason}")

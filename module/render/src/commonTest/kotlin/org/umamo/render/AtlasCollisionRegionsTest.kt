@@ -80,7 +80,7 @@ class AtlasCollisionRegionsTest {
 
 	@Test
 	fun theOccupancyFindsPaintedPixelsInsideASampledRegionOnly() {
-		// A diagonal strand across a 32x32 page: painted only where x == y.
+		// A diagonal strand across a 32x32 page, painted only where x == y.
 		val page = raster(32, 32) { x, y -> x == y }
 		val occupancy = PageOccupancy.of(page, excluded = emptyList())
 		assertTrue(occupancy.isPainted(10, 10))
@@ -124,7 +124,7 @@ class AtlasCollisionRegionsTest {
 		assertFalse(sampledRegionHitsMask(overTransparentCorner, painterAt, painter, extrude = 2), "a transparent texel of the painter's rectangle is not paint")
 		val overTheTexel = SampledRegion(placement(12f, 12f), point)
 		assertTrue(sampledRegionHitsMask(overTheTexel, painterAt, painter, extrude = 0), "the opaque texel is paint")
-		// The band: a mesh two pixels past the trim's right edge, beside an opaque edge texel.
+		// A mesh two pixels past the trim's right edge, beside an opaque edge texel.
 		val bandRegion = SampledRegion(placement(16f, 12f), point)
 		assertFalse(sampledRegionHitsMask(bandRegion, painterAt, painter, extrude = 0), "without a band the edge is transparent")
 		val edgePainter = TileOpaqueMask.of(raster(5, 5) { x, _ -> x == 4 }, LayerBounds(0, 0, 5, 5), alphaThreshold = 1)

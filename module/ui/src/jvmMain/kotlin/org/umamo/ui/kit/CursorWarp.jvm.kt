@@ -5,11 +5,7 @@ import java.awt.MouseInfo
 import java.awt.Robot
 import kotlin.math.roundToInt
 
-/**
- * A single shared AWT Robot used to warp the cursor.  It is null when the platform denies low-level input
- * control - a headless environment (Robot's constructor throws there) or a locked-down SecurityManager -
- * in which case cursor warps degrade to no-ops rather than crashing.
- */
+/** Shared AWT Robot for cursor warps, or null when headless or denied low-level input control. */
 private val cursorWarpRobot: Robot? by lazy {
 	try {
 		Robot()
@@ -20,21 +16,17 @@ private val cursorWarpRobot: Robot? by lazy {
 }
 
 /**
- * Desktop actual: teleport the OS cursor to the given screen pixel via AWT Robot, then read back where
- * it actually landed via MouseInfo.  The read-back (rather than trusting the request) is what keeps the
- * wrap compensation exact when mouseMove rounds, clamps at a screen edge, or is rescaled by the platform
- * (HiDPI / WSLg).  A no-op returning null when no Robot is available (headless / denied), so the caller
- * leaves its gesture anchor alone.
+ * Warps the OS cursor to the requested screen pixel via AWT Robot and reads back the actual landed
+ * position via MouseInfo so wrap compensation accounts for rounding, clamping, and HiDPI scaling.
  *
  * @param Float screenX The requested absolute screen x in pixels.
  * @param Float screenY The requested absolute screen y in pixels.
- * @return Offset? The absolute screen position the cursor landed at, or null when no Robot is available.
+ * @return Offset? The actual landed screen position, or null when no Robot is available.
  */
 actual fun warpCursor(screenX: Float, screenY: Float): Offset? {
 	val robot = cursorWarpRobot ?: return null
 	robot.mouseMove(screenX.roundToInt(), screenY.roundToInt())
-	// MouseInfo can be unavailable (headless edge cases): fall back to the rounded request, the best
-	// available estimate of where the cursor landed.
+	// Fall back to the rounded request when MouseInfo is unavailable (e.g. headless edge cases).
 	val landed = MouseInfo.getPointerInfo()?.location ?: return Offset(screenX.roundToInt().toFloat(), screenY.roundToInt().toFloat())
 
 	return Offset(landed.x.toFloat(), landed.y.toFloat())

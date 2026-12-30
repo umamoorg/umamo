@@ -52,22 +52,10 @@ import kotlin.math.floor
 import kotlin.math.roundToInt
 
 /*
- * The placement gesture's pointer-side bookkeeping: what a UV editor's Object overlay freezes when a
- * placement operator latches, how one pointer frame's parameters turn into a placement per tile, and
- * the readout the HUD shows.  Everything here is plain data and pure functions; the commit is the
- * session's (setAtlasPlacements) and the algebra is :edit's (composedWith and the affine builders).
+ * Pure model, frame conversion, and collision evaluation for UV Object-mode placement gestures.
  *
- * Two frames meet here.  The overlay measures in DISPLAY space - texels with y up, what the wireframes
- * and the camera speak - and a placement lives in PAGE space, y down.  The two differ by the flip
- * F(x, y) = (x, h - y), its own inverse, so a display affine G becomes the page affine F . G . F and a
- * page affine comes back the same way.  Every conversion goes through the two helpers below; nothing
- * else reasons about the sign of y.
- *
- * A collision is a mesh sampling paint (AtlasPlacementDrag.kt), exact on both sides: each tile's
- * sampled region is the rasterized coverage of its triangles, each mover's painted region is its opaque
- * mask, the bystanders' paint is the shown page's own alpha with the movers' old spots read as empty,
- * and every pointer frame tests the movers' triangles against that page and the bystanders' triangles
- * against the movers' masks.
+ * Display space has y up; page space has y down.  The flip F(x, y) = (x, h - y) is self-inverse, so
+ * transforms conjugate via flipAffineFrame (F . G . F) while point mappings apply F once.
  */
 
 /**
@@ -423,7 +411,7 @@ internal fun evaluatePlacementDrag(
 
 		val sampled = mover.meshMask?.let { coverage -> SampledRegion(next, coverage) }
 
-		// The mover's mesh over the page's paint: the pixel found is attributed to whichever bystanders
+		// Test the mover's mesh against the page's paint and attribute any hit pixel to whichever bystanders
 		// can have painted it.
 		if (sampled != null && occupancy != null) {
 			val hit = occupancy.firstPaintedPixelIn(sampled)
@@ -506,25 +494,18 @@ private fun vacatedRect(mover: PlacementMover, extrude: Int): PixelRect {
 }
 
 /**
- * Builds the gesture a placement operator latched over, from the tiles the selection moves that sit on
- * the shown page.
+ * Builds the frozen placement gesture for selected tiles on the shown page.  Decodes only movers' art
+ * (bystanders use the page's composed alpha), so callers should run this off the UI thread.
  *
- * Only the MOVERS' art is decoded: the bystanders' paint is the shown page's own composed alpha, and every
- * tile's sampled region comes from the model's meshes.  A mover whose art will not decode or disagrees
- * with its tile refuses the gesture; a bystander in that state surfaces at the commit as the resolver's
- * own fault log.
- *
- * Decodes rasters, cuts crops, and scans the page, so callers run it off the UI thread.
- *
- * @param PuppetModel        model            The session's committed model.
- * @param UvPlacementSurface surface          The shown page and the source-art store.
- * @param Selection          selection        The session's object selection.
- * @param List               shownGeometries  The shown islands' display geometry (the page's every visible island).
- * @param TransformPivotMode pivotMode        The session's pivot mode.
- * @param DrawableId?        activeDrawableId The active drawable, the Active Element pivot.
- * @param Pair?              cursorDisplay    The UV cursor in display space, the Cursor pivot, or null when unplaced.
+ * @param PuppetModel        model            The committed model.
+ * @param UvPlacementSurface surface          The shown page and source-art store.
+ * @param Selection          selection        The object selection.
+ * @param List               shownGeometries  The page's visible islands' display geometry.
+ * @param TransformPivotMode pivotMode        The active pivot mode.
+ * @param DrawableId?        activeDrawableId The active drawable for Active Element pivot.
+ * @param Pair?              cursorDisplay    The UV cursor in display space, or null when unplaced.
  * @param MeshOperatorKind   operatorKind     The latched operator.
- * @return PlacementGestureBuild The gesture, or why there is none.
+ * @return PlacementGestureBuild The gesture, or why it cannot be built.
  */
 internal fun buildPlacementGesture(
 	model: PuppetModel,

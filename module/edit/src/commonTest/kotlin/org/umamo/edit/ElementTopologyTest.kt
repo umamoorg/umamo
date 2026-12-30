@@ -14,7 +14,7 @@ import kotlin.test.assertTrue
  * rules derive cells from their four corners and four sides, never from a diagonal.
  */
 class ElementTopologyTest {
-	// A 2 x 2 lattice: points row by row, (row, column) at 3 * row + column, cells 0..3 in the same order.
+	// A 2 x 2 lattice with points row by row, (row, column) at 3 * row + column, and cells 0..3 in the same order.
 	//   0 - 1 - 2
 	//   |   |   |
 	//   3 - 4 - 5

@@ -6,7 +6,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertNull
 
 /**
- * The hover preview's ownership rule: only the row that owns the preview may withdraw it.
+ * Verifies that only the row owning the hover preview may withdraw it.
  *
  * The order the rule exists for is the everyday one.  Moving the pointer down the list reports the next
  * row before the previous row's exit arrives, so an exit that cleared unconditionally would blank the

@@ -51,16 +51,12 @@ import org.umamo.ui.workspace.spaces.PlaceholderSpace
  * lives here.
  */
 
-/** The width of the left icon tab strip (Blender's property-tab rail): the 28.dp button plus a 2.dp far-edge margin. */
+/** Width of the left icon tab strip (28.dp button plus margin). */
 private val TAB_STRIP_WIDTH = 32.dp
 
 /**
- * The Properties space: a Blender-style tabbed property editor, whose left icon strip switches between the
- * always-on Document tab and the per-item Object / Data tabs over a body of the active tab's collapsible
- * sections.
- *
- * Its search, active-tab, and expanded state lives on the area's [PropertiesViewState], shared with
- * [propertiesHeaderControls], so it survives switching the space away and back.
+ * Tabbed property editor with a left icon strip and collapsible section cards.  Search, active tab,
+ * and fold state live on the area's [PropertiesViewState].
  *
  * @param AreaScope scope    The hosting area's scope carrying the shared view state.
  * @param Modifier  modifier The layout modifier.
@@ -92,11 +88,9 @@ fun PropertiesSpace(scope: AreaScope, modifier: Modifier = Modifier) {
 	val query = viewState.query.trim()
 	val searching = query.isNotEmpty()
 	val visibleTabs = registry.visibleTabs(context)
-	// Resolve per-row search visibility once for every visible tab; the strip filter and the body both read
-	// it.  Each section's rows are built once here and reused when rendering, so a section's row-building
-	// (and its label lookups) runs a single time per recomposition.
+	// Resolve per-row visibility once per tab so both the strip filter and body reuse built rows.
 	val visibilityByTab = buildVisibilityIndex(visibleTabs, context, query)
-	// While searching, the strip shows only tabs that still have a visible section (the "auto-switch tabs" cue).
+	// Hide tabs with no matches while searching.
 	val stripTabs =
 		if (searching) {
 			visibleTabs.filter { tab -> visibilityByTab[tab.id]?.isNotEmpty() == true }
@@ -171,12 +165,10 @@ fun PropertiesSpace(scope: AreaScope, modifier: Modifier = Modifier) {
 }
 
 /**
- * One section that survived the header-search filter: the [section] itself, its already-resolved [rows]
- * (built once so rendering reuses them), and the [visibleRowIndices] to draw - every row when not
- * searching or when the section title matched, else just the matching rows.
+ * A section surviving search, paired with its resolved [rows] and the [visibleRowIndices] to render.
  *
  * @property PropertySection section           The surviving section.
- * @property List            rows              The section's rows for the current context, resolved once.
+ * @property List            rows              The section's rows for the current context.
  * @property List            visibleRowIndices The indices into [rows] to draw, in order.
  */
 private class VisibleSection(
@@ -186,10 +178,7 @@ private class VisibleSection(
 )
 
 /**
- * Resolves, for every visible tab, which of its sections and rows survive the current [query].  Resolving
- * the localized section titles and row terms needs Compose, so this runs in the composition and the pure
- * [sectionVisibility] decides the match.  A tab maps to its surviving sections in order (empty when none
- * match), which both the strip filter and the body read.
+ * Computes which sections and rows in [visibleTabs] match [query] using localized labels.
  *
  * @param List            visibleTabs The tabs visible for the context, in strip order.
  * @param PropertyContext context     The current context the sections read from.
@@ -224,9 +213,7 @@ private fun buildVisibilityIndex(
 }
 
 /**
- * One icon-strip tab button.  The active tab's cell is filled to the area-header color and rounded on its
- * outer (left) edge, square on the body-facing (right) edge, so it reads as a tab pulled out of the rail
- * toward its content - the fill is the active cue, in place of an accent glyph.
+ * Renders one icon-strip tab button, filling the active tab to match the header background.
  *
  * @param PropertyTab     tab     The tab this button switches to.
  * @param PropertyContext context The current context (resolves the adaptive Data-tab glyph).
@@ -260,12 +247,11 @@ private fun PropertyTabButton(tab: PropertyTab, context: PropertyContext, active
 }
 
 /**
- * The tab to render, clamping the stored choice to a visible tab.  While searching this follows the search:
- * it keeps the stored tab only if it still has matches, else falls to the first matching tab.  With no
- * candidate it lands on Document, which is always visible.
+ * Picks the active tab, clamping [stored] to [stripTabs] while searching or [visibleTabs] otherwise,
+ * falling back to [PropertyTabId.Document].
  *
  * @param Boolean       searching   Whether a search is active.
- * @param List          stripTabs   The tabs shown in the strip (the matching ones while searching).
+ * @param List          stripTabs   The tabs shown in the strip (matching ones while searching).
  * @param List          visibleTabs Every visible tab for the context.
  * @param PropertyTabId stored      The tab the user last selected.
  * @return PropertyTabId The tab to show.

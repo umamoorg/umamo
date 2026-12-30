@@ -43,7 +43,7 @@ enum class BindMethod(val parameterKey: String) {
 	/** By each bone's envelope ([WeightEnvelope]), fading into the drawable's parent. */
 	Envelope("envelope"),
 
-	/** Not at all: each deformer gets a group with no vertex in it, and a group that is there stays as it is. */
+	/** Assigns no weights; each deformer gets an empty group, and existing groups stay as they are. */
 	EmptyGroups("empty"),
 }
 

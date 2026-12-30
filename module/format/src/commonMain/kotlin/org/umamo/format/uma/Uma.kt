@@ -61,7 +61,7 @@ public object Uma : FormatCodec<UmaModel> {
 	}
 
 	/**
-	 * Reads a UMA archive: validates the mimetype and the manifest, classifies every listed entry, and keeps
+	 * Reads a UMA archive, validating the mimetype and the manifest, classifying every listed entry, and keeping
 	 * everything this reader does not understand byte for byte.
 	 *
 	 * @param ByteArray bytes The whole file.

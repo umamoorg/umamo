@@ -94,7 +94,7 @@ private class JpegDecoder(private val bytes: ByteArray, private val forcedColorT
 	private var approximationHigh = 0
 	private var approximationLow = 0
 
-	// Progressive end-of-band run: how many further blocks are entirely band-complete.
+	// Remaining band-complete blocks in the current progressive end-of-band run.
 	private var endOfBandRun = 0
 
 	private val idctBlock = IntArray(JpegConstants.BLOCK_COEFFICIENTS)
@@ -784,7 +784,7 @@ private class JpegDecoder(private val bytes: ByteArray, private val forcedColorT
 	/**
 	 * Decodes a progressive AC refinement scan (T.81 G.1.2.3).
 	 *
-	 * The subtle scan type: newly nonzero coefficients arrive as run/size pairs whose size is always 1,
+	 * In this scan type, newly nonzero coefficients arrive as run/size pairs whose size is always 1,
 	 * while every already-nonzero coefficient passed over consumes one correction bit.  A correction bit
 	 * of 1 means the coefficient's magnitude gains the bit at Al.
 	 *
@@ -1029,7 +1029,7 @@ private class JpegDecoder(private val bytes: ByteArray, private val forcedColorT
 			return output
 		}
 
-		// Replicate: the general power-of-two path.
+		// Fall back to sample replication for general power-of-two ratios.
 		for (row in 0 until frameHeight) {
 			val sourceRow = minOf(row / verticalExpansion, component.downsampledHeight - 1)
 

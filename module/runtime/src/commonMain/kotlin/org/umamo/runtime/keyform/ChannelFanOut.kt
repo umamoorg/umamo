@@ -13,7 +13,7 @@ import org.umamo.runtime.model.WarpForm
 import org.umamo.runtime.model.WarpLatticeForm
 
 /*
- * Import fan-out: splits a bundled keyform grid (CMO3/MOC3) into a geometry grid and per-channel
+ * Splits a bundled keyform grid (CMO3/MOC3) into a geometry grid and per-channel
  * tracks.  Each track shares the source grid's axes list by reference so corner selection and blend
  * accumulation match the bundled grid bit-for-bit.  Compaction runs separately in ChannelCompaction.
  */

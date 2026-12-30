@@ -6,7 +6,7 @@ import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 
-/** Pins the host-side quit guard: consulting an installed guard and falling back to an immediate exit when none is installed. */
+/** Verifies that the host-side quit guard consults an installed guard and falls back to an immediate exit when none is installed. */
 class ExitGuardTest {
 	@Test
 	fun withNoGuardInstalledTheExitRunsAtOnce() {

@@ -27,7 +27,7 @@ import org.umamo.runtime.model.PuppetModel
 import org.umamo.runtime.model.RotationPivotForm
 
 /*
- * Add Bone lowering: creates a single-keyform bone standing straight up over the selection (or at the 2D cursor)
+ * Creates a single-keyform bone standing straight up over the selection (or at the 2D cursor)
  * and re-parents the selection under it in place.  Lives in :ui because landing and rehoming need :render.
  */
 

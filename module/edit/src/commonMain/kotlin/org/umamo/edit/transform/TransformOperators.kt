@@ -130,7 +130,7 @@ fun applyOperator(
 			MeshTransforms.rotateVerticesInDepthWeighted(moved, proportionalInfluences, axis, rotation, depth, surface)
 		}
 
-		// Vertex Slide never reaches here: the drive loop handles it with its own edge projection.
+		// Vertex Slide never reaches here because the drive loop handles it with its own edge projection.
 		MeshOperatorKind.VertexSlide -> {
 			originalPositions
 		}

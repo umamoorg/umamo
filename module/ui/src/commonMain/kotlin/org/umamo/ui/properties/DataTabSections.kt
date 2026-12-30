@@ -733,7 +733,7 @@ private fun KeyableFlagChannelRow(
 	KeyablePropertyRow(target = target) {
 		PropertyCheckboxRow(
 			keyState = keyedFieldStateOf(owner, channel),
-			// What is APPLIED: a keyed channel's track shadows the static.
+			// What is applied; a keyed channel's track shadows the static.
 			checked = displayedChannelFlag(owner, channel, stored),
 			onCheckedChange = { flag ->
 				session?.editKeyedChannel(target, ChannelValue.Flag(flag), changeFor(flag)) { writeStatic(flag) }

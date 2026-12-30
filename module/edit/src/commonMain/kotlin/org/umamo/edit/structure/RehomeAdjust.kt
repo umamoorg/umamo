@@ -10,7 +10,7 @@ import org.umamo.edit.OperatorParameter
 
 /** The parameter key a re-parent's row carries. */
 object RehomeParameterKeys {
-	/** The Keep in Place row: whether the moved item stays where it rests. */
+	/** Key for the Keep in Place row (whether the moved item stays where it rests). */
 	const val KEEP_IN_PLACE = "rehome.keepInPlace"
 }
 

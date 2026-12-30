@@ -19,7 +19,7 @@ const val DEFAULT_HISTORY_LIMIT: Int = 200
 typealias Pose = Map<ParameterId, Float>
 
 /**
- * One undoable snapshot: the document model plus the ephemeral editor state (mode, selections,
+ * An undoable snapshot of the document model plus the ephemeral editor state (mode, selections,
  * pose, and pending edits) that undo restores together.
  *
  * @property PuppetModel   model         The document model at this step.
@@ -54,7 +54,7 @@ data class EditorSnapshot(
 )
 
 /**
- * One history entry: a [snapshot] and the [change] that produced it (null for the initial state).  The
+ * A history entry pairing a [snapshot] with the [change] that produced it (null for the initial state).  The
  * change is metadata — the snapshot does the undoing — used for the history-panel label and coalescing.
  *
  * @property EditorSnapshot snapshot The state after [change] was applied.
@@ -144,7 +144,7 @@ class History(
 	 * @param Change         change   The change that produced it.
 	 */
 	fun push(snapshot: EditorSnapshot, change: Change) {
-		// Drop the redo branch: everything after the cursor is now an abandoned future.
+		// Drop the redo branch, since everything after the cursor is now an abandoned future.
 		while (entries.lastIndex > cursor) {
 			entries.removeAt(entries.lastIndex)
 		}

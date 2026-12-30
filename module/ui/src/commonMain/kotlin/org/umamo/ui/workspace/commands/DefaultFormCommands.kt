@@ -10,10 +10,9 @@ import org.umamo.ui.transform.resetSelectedToUvShape
 import org.umamo.ui.transform.setShownFormsAsDefault
 
 /**
- * Default form commands: making the shape shown the one a mesh or a lattice goes back to, going back to it, and going
- * back to the shape of a mesh's UVs.
+ * Commands that set or reset a mesh or lattice's default form, or reset a mesh to its UV shape.
  *
- * All of them act on what the session has selected or open, so none needs an area to run in.
+ * All act on the session's selection or open target without requiring an area.
  *
  * @param EditorSession?      editorSession The open document's session, or null (every command then no-ops).
  * @param SessionAvailability availability  The shared document-scoped availability tiers.

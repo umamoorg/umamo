@@ -12,7 +12,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 /**
- * Layer-1 typed-section decode: every present section re-encodes to its exact on-disk element
+ * Verifies that every present layer-1 typed section re-encodes to its exact on-disk element
  * region (lossless decode), plus structural invariants that tie sections to CountInfo and to each
  * other (the deformer head columns, and the unified keyform binding against its per-type columns).
  * Skips gracefully without samples.

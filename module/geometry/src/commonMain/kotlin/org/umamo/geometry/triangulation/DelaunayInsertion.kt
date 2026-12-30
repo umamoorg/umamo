@@ -81,7 +81,7 @@ internal fun buildDelaunay(
 internal class DelaunayInserter(private val triangulation: HalfEdgeTriangulation) {
 	private val pending = IntStack()
 
-	/** The triangle the next walk starts from: one at the last inserted vertex, so Hilbert order keeps walks short. */
+	/** Triangle at the last inserted vertex where the next walk starts, keeping Hilbert-ordered walks short. */
 	private var walkStart: Int = 0
 
 	/** What the last [locate] found: one of the LOCATED_* kinds. */

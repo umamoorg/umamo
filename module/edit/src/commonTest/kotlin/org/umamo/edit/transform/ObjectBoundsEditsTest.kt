@@ -72,10 +72,10 @@ class ObjectBoundsEditsTest {
 	fun movingLandsTheBoundsCenterExactlyOnTheRequestedPoint() {
 		val moved = movedToBoundsCenter(quadPositions, -100f, 250f)
 		val bounds = meshBounds(moved)
-		// The whole contract of the Position row: what you type is what the readout becomes.
+		// What you type in the Position row is what the readout becomes.
 		assertEquals(-100f, bounds.centerX)
 		assertEquals(250f, bounds.centerY)
-		// Rigid: the extents are untouched.
+		// Moving is rigid, so the extents are untouched.
 		assertEquals(40f, bounds.width)
 		assertEquals(20f, bounds.height)
 	}
@@ -106,7 +106,7 @@ class ObjectBoundsEditsTest {
 
 	@Test
 	fun aDegenerateAxisIsLeftAloneRatherThanScaledByInfinity() {
-		// Every vertex on one horizontal line: height is 0, so no factor exists for it.
+		// With every vertex on one horizontal line, height is 0, so no factor exists for it.
 		val flat = floatArrayOf(0f, 7f, 10f, 7f, 20f, 7f)
 		val resized = resizedAboutBoundsCenter(flat, 40f, 100f)
 		val bounds = meshBounds(resized)

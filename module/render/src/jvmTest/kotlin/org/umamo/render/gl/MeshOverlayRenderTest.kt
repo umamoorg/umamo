@@ -258,7 +258,7 @@ class MeshOverlayRenderTest {
 				live.renderer.setMeshOverlay(unmarked)
 				val plain = live.render()
 
-				// Left of the art's corner: the dot reaches 4 pixels out, and the ring goes from 6.4 to 8.8.
+				// Left of the art's corner, the dot reaches 4 pixels out and the ring goes from 6.4 to 8.8.
 				assertEquals(plain.at(13, 40), frame.at(13, 40), "$selectMode: a marked vertex of role $role keeps its dot")
 				assertEquals(reference.at(10, 40), frame.at(10, 40), "$selectMode: the gap around it shows what is behind")
 				assertClose(channelsOf(warning), frame.at(8, 40), 2, "$selectMode: the ring around the gap")
@@ -346,7 +346,7 @@ class MeshOverlayRenderTest {
 		assertEquals(listOf(255, 0, 0, 255), atScaleOne.at(16, 37), "three pixels above the corner is inside the dot")
 		assertEquals(reference.at(16, 34), atScaleOne.at(16, 34), "six pixels above it is past the dot and its fade")
 
-		// A supersampled frame: twice the pixels through a camera at twice the zoom, as the engine renders
+		// A supersampled frame has twice the pixels through a camera at twice the zoom, as the engine renders
 		// it, so the corner lands at (32, 80) and the dot must reach eight framebuffer pixels to keep its
 		// on-screen size: six pixels above the corner is now inside it.
 		val doubled = viewportSize * 2
@@ -496,7 +496,7 @@ class MeshOverlayRenderTest {
 	}
 
 	/**
-	 * The one-quad model: an untextured band keyed with a zero-delta cell, so it draws its fallback color.
+	 * Builds a one-quad model with an untextured band keyed with a zero-delta cell, so it draws its fallback color.
 	 *
 	 * @return PuppetModel The model.
 	 */

@@ -50,7 +50,7 @@ import org.umamo.ui.workspace.KeyformHover
 import org.umamo.ui.workspace.LocalKeyableHover
 
 /**
- * A parameter section's header: its name and the chevron that folds the section away.
+ * A parameter section's header showing its name and the chevron that folds the section away.
  *
  * @param String   name      The parameter's display name (user data - never translated).
  * @param Boolean  collapsed Whether the section is folded.

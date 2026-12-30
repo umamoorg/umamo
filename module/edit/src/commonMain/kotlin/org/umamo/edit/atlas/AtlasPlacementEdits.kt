@@ -37,7 +37,7 @@ fun PuppetModel.withAtlasPlacement(tileId: AtlasTileId, placement: AtlasPlacemen
  * This model with several tiles placed anew in one pass - [withAtlasPlacement] over a whole gesture's
  * worth of tiles, every drawable over each moved tile re-mapped so it keeps sampling the same pixels.
  *
- * All or nothing: a tile that cannot be placed anywhere in the map returns [this] untouched rather than
+ * Applies all or nothing, so a tile that cannot be placed anywhere in the map returns [this] untouched rather than
  * moving the tiles that precede the fault.  The page inventory never changes here - that is
  * [withAtlasRepack]'s op.
  *
@@ -217,7 +217,7 @@ internal fun List<Drawable>.remappedOver(remapByTile: Map<AtlasTileId, AtlasTile
 }
 
 /**
- * This model repacked: the page inventory replaced by [pages], every tile's placement restated from
+ * Returns this model repacked, with the page inventory replaced by [pages], every tile's placement restated from
  * [placementsByTile], and every bound drawable's texture coordinates re-derived, in one pass.  The result's
  * coordinates address its pages, those of a document whose coordinates addressed the art until now included.
  *

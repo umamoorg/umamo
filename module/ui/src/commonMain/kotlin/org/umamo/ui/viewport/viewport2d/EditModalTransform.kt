@@ -93,7 +93,7 @@ internal class EditModalTransform(
 	livePreview: LiveMeshPreview? = null,
 	private val pushPosePreview: (DeformerFormOverrides) -> Unit = {},
 ) : ModalTransformTarget {
-	/** The preview this transform writes: the window's, else a private slot nothing reads. */
+	/** The preview this transform writes, using the window's or else a private slot nothing reads. */
 	private val livePreview: LiveMeshPreview = livePreview ?: LiveMeshPreview()
 
 	/**
@@ -103,17 +103,14 @@ internal class EditModalTransform(
 	 */
 	override val gesture = ModalGestureState<EditGesture, MeshRestPositions>()
 
-	// The Vertex Slide's most recent landing (edge + factor), written as a drive publishes and read by the
-	// confirm's strip registration.  Plain state, like ModalGestureState.lastParameters: nothing composed or
-	// drawn reads it, and every reader checks the capture first, so a landing left from an earlier slide is
-	// never read.
+	// The Vertex Slide's most recent landing (edge + factor), read when confirming to register the strip row.
+	// Every reader checks the active capture first, so a stale landing is ignored.
 	private var slideLanding: SlideLanding? = null
 
-	// The primary-modifier wheel's travel toward the next depth step: a notch can arrive split across events, and a
-	// trackpad or high-resolution wheel sends fractions, so the travel gathers here and each whole notch steps once.
+	// Accumulates fractional wheel steps from trackpads or split events until a whole notch is reached.
 	private var pendingDepthSteps = 0f
 
-	// The request the published preview answers: the confirm names the vertices it moved, which a radius
+	// The request the published preview answers.  The confirm names the vertices it moved, which a radius
 	// or falloff change since may have changed on the capture itself.
 	private var publishedRequest: MeshDriveRequest? = null
 
@@ -121,8 +118,8 @@ internal class EditModalTransform(
 	private var publishedResult: MeshDriveResult? = null
 
 	/**
-	 * The drive: requests resolved per pointer event, the meshes computed off the UI thread in parallel, the
-	 * result published back on it.  The overlay runs it (ModalDriveEffect); with no worker running, a
+	 * Drive worker that resolves requests per pointer event, computes meshes off the UI thread in parallel, and
+	 * publishes results back on it.  The overlay runs it (ModalDriveEffect); with no worker running, a
 	 * request computes inline.
 	 */
 	val drive =
@@ -161,8 +158,7 @@ internal class EditModalTransform(
 				ModalCaptureSource(geometry.owner, captured.world, geometry.topology, coveredIndices)
 			}
 
-		// The Active-Element anchor the builder cannot resolve itself: the active element's own covered
-		// median.  Null falls back to the shared covered median inside the builder.
+		// Null falls back to the shared covered median inside the builder.
 		val activeAnchor = activeElementMedian(selection, geometries.map { geometry -> geometry.gizmo })
 		val cursorAnchor = session.cursor2dOrWorldOrigin().let { cursor -> cursor.worldX to cursor.worldZ }
 		val transform =
@@ -184,9 +180,7 @@ internal class EditModalTransform(
 			return
 		}
 
-		// Proportional editing weights the unselected vertices near the selection; Vertex Slide is
-		// positions-only single-vertex math, so it never takes weights - and a suppressed latch (the
-		// duplicate / rip auto-grab) opts out the same way.
+		// Vertex Slide and suppressed latches (duplicate / rip auto-grab) never take proportional weights.
 		val proportionalState =
 			if (session.meshOperatorTakesProportional(kind)) {
 				session.proportionalEdit.value
@@ -337,8 +331,8 @@ internal class EditModalTransform(
 				registerSlideAdjustment(session, areaId, transform, gestureData.geometryByOwner, gestureData.stage, slide.owner, slide.activeVertex, landing.neighborIndex, landing.factor)
 			}
 		} else if (parameters != null) {
-			// Suppressed latches take no weights, so offer no proportional rows.  Other transforms
-			// offer them whether proportional editing is on or off so it can be toggled post-commit.
+			// Suppressed latches take no weights, so omit proportional rows.  Other transforms always offer them
+			// so proportional editing can be toggled post-commit.
 			val proportional =
 				if (session.meshOperatorTakesProportional(transform.operatorKind)) {
 					val state = session.proportionalEdit.value
@@ -475,9 +469,8 @@ internal class EditModalTransform(
 	}
 
 	/**
-	 * Lands one drive on the UI thread: the state the confirm reads, the live preview, and the folded model pushed
-	 * to the renderer - folded again onto the session's model when a commit replaced the one the request folded onto
-	 * (a snap mid-drag), so the preview always shows the current model.
+	 * Lands one drive on the UI thread, re-folding onto the session's current model if a commit replaced [request.baseModel]
+	 * mid-drag.
 	 *
 	 * @param MeshDriveRequest request The request.
 	 * @param MeshDriveResult  result  Its result.

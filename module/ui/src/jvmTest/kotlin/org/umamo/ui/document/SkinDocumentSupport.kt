@@ -8,7 +8,7 @@ import org.umamo.runtime.model.PuppetModel
 import kotlin.test.assertIs
 
 /*
- * What the tests of skinned documents share: reading a CMO3 or a MOC3 through the app's loaders, picking out the skinned
+ * Shared helpers for skinned document tests, reading a CMO3 or a MOC3 through the app's loaders, picking out the skinned
  * drawables, and putting a session's puppet in the shape a file gives one back in, so the two compare.
  */
 

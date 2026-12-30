@@ -374,7 +374,7 @@ internal object Cmo3PageCropWeb {
 	)
 
 	/**
-	 * The crop web for one page: a stand-in layered image whose frame is the page itself, one layer
+	 * Builds a stand-in layered image whose frame is the page itself, one layer
 	 * and model image per distinct (patch, mesh) crop, an entry per crop on the page's atlas, and a
 	 * binding per drawable.  The MOC3-origin path: the only raw material a bake leaves is the page,
 	 * so each drawable's patch is sliced back out of it (see the file comment).
@@ -499,7 +499,7 @@ internal object Cmo3PageCropWeb {
 	}
 
 	/**
-	 * Mints one patch web: the drawable's crop, masked to its mesh and trimmed to its opaque bounds, as a
+	 * Mints one patch web with the drawable's crop, masked to its mesh and trimmed to its opaque bounds, as a
 	 * layer of the page's stand-in document, with its model image and its entry on the page's atlas.
 	 *
 	 * @param Cmo3ImageChainBuilder.DrawableRegion region       The drawable whose patch this is.

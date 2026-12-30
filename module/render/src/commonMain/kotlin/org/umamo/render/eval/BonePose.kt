@@ -54,7 +54,7 @@ class BonePose internal constructor(
 	/** How long one unit of the bone's own space is drawn in the world. */
 	val drawnScale: Float get() = hypot(axisWorldX, axisWorldZ)
 
-	/** The rendered origin in the parent's space: the grid pivot's with the blend shapes added. */
+	/** The rendered origin in the parent's space (the grid pivot's with the blend shapes added). */
 	private val renderedOriginX: Float get() = gridPivot.originX + (blend?.originX ?: 0f)
 
 	/** The rendered origin's y in the parent's space. */
@@ -173,7 +173,7 @@ class BonePose internal constructor(
 }
 
 /**
- * A change of a bone's rest: what [BonePose.restLandedAt] found.
+ * A change of a bone's rest returned by [BonePose.restLandedAt].
  *
  * @property Float originDeltaX   How far every pivot's origin moves along x, in the bone's parent space.
  * @property Float originDeltaY   How far it moves along y.

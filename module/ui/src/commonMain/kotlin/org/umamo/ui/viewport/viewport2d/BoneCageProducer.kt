@@ -26,7 +26,7 @@ import org.umamo.ui.viewport.gizmo.overlaySelectModeOf
 import org.umamo.ui.viewport.gizmo.reusedOverlay
 
 /*
- * Direct bone cage for the 2D viewport: draws each edited bone as a kite at its rest pose or active drag positions.
+ * Draws each edited bone as a kite at its rest pose or active drag positions in the 2D viewport.
  * Head and tail follow mesh vertex selection rules; the kite body highlights when both endpoints are selected.
  */
 

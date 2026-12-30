@@ -164,7 +164,7 @@ sealed interface DrawableChange : Change {
 	/**
 	 * Sets a drawable's static draw order - the value its draw-order channel falls back to when unkeyed.
 	 *
-	 * Does NOT re-derive the render root: unlike a part's draw order, a drawable's is resolved per pose at
+	 * Does NOT re-derive the render root because, unlike a part's draw order, a drawable's is resolved per pose at
 	 * render time (DeformPrepare reads it as the channel's static), so the derived group tree is unaffected.
 	 *
 	 * @property DrawableId id        The retargeted drawable.

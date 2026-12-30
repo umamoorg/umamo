@@ -251,7 +251,7 @@ class PropertyScalarEditsTest {
 		// The composite is stored on the part independent of the mode.
 		val withComposite = base.withPartComposite(partId, custom)
 		assertEquals(custom, withComposite.parts.first().composite)
-		// Only applied while Isolated: activeComposite is null until the mode is Isolated.
+		// Only applied while Isolated because activeComposite is null until the mode is Isolated.
 		assertEquals(null, withComposite.parts.first().activeComposite)
 
 		val isolated = withComposite.withPartGroupMode(partId, PartGroupMode.Isolated)

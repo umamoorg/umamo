@@ -46,18 +46,14 @@ object Cmo3Import {
 		importModelSource(modelSource, compactChannels, liftSkinning).puppet
 
 	/**
-	 * Builds a [PuppetModel] from a CMO3 `CModelSource` root together with the atlas ingest the model was
-	 * read from, for a caller that also needs the ingest's per-tile pixel resources (the document loader's
-	 * byte supplier).  One walk of the layered-art web serves both, so the model's tile ids and the
-	 * supplier's keys cannot come from two runs that disagree.
+	 * Builds a [PuppetModel] from a CMO3 `CModelSource` root together with the atlas ingest it was
+	 * read from, so callers needing per-tile pixel resources share one walk and matching tile ids.
 	 *
 	 * @param CModelSource modelSource     The parsed model root.
-	 * @param Boolean      compactChannels Whether to run the post-import channel compaction; see [fromModelSource].
-	 * @param Boolean      liftSkinning    Whether to merge each chain the editor's Skinning command left (segment meshes
-	 *                                     welded by glue, docs/format/CMO3.md §3 Skinning Chains) into one drawable with bone weights.  Off imports the
-	 *                                     segments and their glue as the file stores them, which the result holds either way, beside the records of
-	 *                                     what was merged: an export writes a session's skins back onto them.
-	 * @return Cmo3ImportedDocument The puppet plus the atlas ingest it carries, and what the lift did when asked.
+	 * @param Boolean      compactChannels Whether to run post-import channel compaction; see [fromModelSource].
+	 * @param Boolean      liftSkinning    Whether to merge skinning chains (docs/format/CMO3.md §3 Skinning Chains)
+	 *                                     into skinned drawables.  Off imports the segments and glue verbatim.
+	 * @return Cmo3ImportedDocument The puppet, the atlas ingest, and any lift results.
 	 */
 	fun importModelSource(modelSource: CModelSource, compactChannels: Boolean = true, liftSkinning: Boolean = false): Cmo3ImportedDocument {
 		// Pass 1 - GUID uuid → runtime id, per category: the context's indexes.

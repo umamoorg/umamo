@@ -244,7 +244,7 @@ private fun MenuPanel(
 }
 
 /**
- * The pinned search box: the kit [SearchField] at the panel's width less the row inset, focused as
+ * The pinned search box, rendering the kit [SearchField] at the panel's width less the row inset, focused as
  * soon as it composes so the menu opens ready to type into.  Compose hands focus back to whatever held it
  * before the popup opened.
  *
@@ -266,7 +266,7 @@ private fun MenuSearchRow(item: MenuItem.Search) {
 }
 
 /**
- * A section heading: the same muted caption a filter panel heads its groups with, so a menu's file
+ * A section heading using the same muted caption a filter panel heads its groups with, so a menu's file
  * names and a panel's section titles read as one thing.  Inert, and outside the icon column.
  *
  * @param MenuItem.Heading item The heading entry.

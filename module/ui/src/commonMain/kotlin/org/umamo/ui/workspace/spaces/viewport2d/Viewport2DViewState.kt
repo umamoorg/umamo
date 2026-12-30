@@ -30,7 +30,7 @@ internal class Viewport2DViewState : PersistentSpaceState {
 	/** Which overlays this area shows. */
 	val overlays = ViewportOverlayState(OverlaySurface.Viewport2D)
 
-	/** Whether the area shows its tool toolbar: its own choice, else the application's default. */
+	/** Whether the area shows its tool toolbar, using its own choice or the application's default. */
 	val toolbar = ChromeVisibility()
 
 	/** The area's sidebar: whether it is open, its width, the tab it shows, and the panels folded in it. */

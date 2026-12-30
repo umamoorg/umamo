@@ -10,7 +10,7 @@ import org.umamo.runtime.model.PuppetModel
 import org.umamo.runtime.model.RotationPivotForm
 
 /**
- * The rig the Pose-mode bone tests share: the lattice rig ([PoseLatticeTestRig]) with three bones added.  The spine
+ * Shared rig for the Pose-mode bone tests, extending [PoseLatticeTestRig] with three bones added.  The spine
  * swings from -30 to 30 degrees across P, the tip hangs under it, and the late bone is keyed only above the default,
  * so the rest pose hides it.  Every pivot sits at (10, 20) in its parent's space at a scale of 1.
  */

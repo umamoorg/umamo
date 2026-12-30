@@ -73,7 +73,7 @@ internal fun warpDifferenceJacobian(
 internal fun cellOrdinal(grid: Float, cellCount: Int): Int = grid.toInt().coerceAtMost(cellCount - 1)
 
 /**
- * In-grid warp transform: maps a child point `(u, v)` inside the lattice `[0,1)²` to world via the
+ * Maps a child point `(u, v)` inside the lattice `[0,1)²` to world via the
  * deformed control points [controlPoints], writing nothing when `(u, v)` is outside the grid.
  *
  * @param FloatArray controlPoints Control points, `(cols+1)*(rows+1)` interleaved x,y.
@@ -254,7 +254,7 @@ private fun latticeCellPoint(
 }
 
 /**
- * Out-of-grid warp extrapolation: a pure affine far outside the lattice, edge-blended near the border
+ * Extrapolates a point outside the lattice using a pure affine far from the grid, edge-blended near the border
  * (mode-independent).  Assumes `(u, v)` is outside `[0,1)²` (call only after [warpInGrid] returned
  * false).
  *

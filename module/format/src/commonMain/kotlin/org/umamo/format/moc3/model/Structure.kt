@@ -39,7 +39,7 @@ public data class GlueVertexPair(
 )
 
 /**
- * A glue: seam-welds two art meshes' shared vertices.  [intensityKeyforms] modulate the weld strength
+ * A glue seam-welds two art meshes' shared vertices.  [intensityKeyforms] modulate the weld strength
  * over [keyformBindingIndex]'s grid (a single value when static).
  */
 public data class Glue(

@@ -42,7 +42,7 @@ internal const val UV_EDITOR_VIEW_STATE_KEY = "uv"
  * case rather than by widening the existing ones.
  */
 internal sealed class UvTextureSelection {
-	/** The auto-follow default: the shown page tracks the session's active drawable. */
+	/** Auto-follow default where the shown page tracks the session's active drawable. */
 	data object FollowSelection : UvTextureSelection()
 
 	/** The space keeps showing atlas page [pageIndex] regardless of the selection. */
@@ -58,15 +58,11 @@ internal sealed class UvTextureSelection {
 }
 
 /**
- * The UV editor's per-area view state, shared between its area-header controls and its body (they
- * render as sibling subtrees, so this lives on the hosting AreaScope via spaceState rather than in a
- * body-local remember): the texture selection and the area's overlay visibility.  Two UV editors each get
- * their own instance, and the instance lives as long as the open document does; a saved document carries it
- * (UMA §7.3).
+ * Per-area UV editor view state shared between header and body via `AreaScope.spaceState`.
+ * Persists texture selection, overlays, and sidebar state (UMA §7.3).
  *
- * A pin can name a page the document does not have - a repack that shrank the atlas, a file saved by another
- * version.  Resolution treats such a pin as Follow Selection (resolveUvEditorPage) without clearing what is
- * stored here, so a later repack that brings the page back finds the pin still set.
+ * An out-of-range pinned page resolves as [UvTextureSelection.FollowSelection] without clearing the
+ * stored pin, so a later repack that restores the page keeps it.
  */
 internal class UvEditorViewState : PersistentSpaceState {
 	/** The area's texture selection: follow the session, a pinned atlas page, or the source-layer view. */
@@ -120,7 +116,7 @@ internal class UvEditorViewState : PersistentSpaceState {
 }
 
 /**
- * The UV editor's resolved page context: the shown page and its texel dimensions.
+ * The UV editor's resolved page context, holding the shown page and its texel dimensions.
  *
  * @property Int? pageIndex  The shown atlas page's index, or null for an untextured drawable or absent textures.
  * @property Int  pageWidth  The page width in texels (1 for the untextured fallback).
@@ -133,21 +129,16 @@ internal data class UvEditorPage(
 )
 
 /**
- * Resolves which atlas page the UV editor shows: a pinned page the textures can satisfy, even an empty
- * one, else the page of the drawable the session is working on, so the space is never blank over a
- * document with meshed art.
- *
- * Untextured fallback: a 1x1 "page" turns the display mapping into the flipped unit square, so the
- * wireframe still shows (over the grid) for a drawable with no atlas entry.  Must equal the
- * service's pageContentBounds dimensions (and the unit surface the renderer bounds the grid by), so
- * the wireframes, the gizmo chrome, and the GL page frame at the same camera align.
+ * Resolves the atlas page to display: a valid pinned page, else the active drawable's page, falling
+ * back to the first meshed drawable.  Untextured drawables use a 1x1 unit square to match the
+ * renderer's page bounds.
  *
  * @param PuppetModel        model            The session's committed model.
  * @param MeshSelection      meshSelection    The mesh-element selection (its active drawable wins).
- * @param Selection          objectSelection  The object selection (its active drawable is the second choice).
- * @param PuppetTextures?    textures         The decoded atlas pages, or null before textures load.
- * @param UvTextureSelection textureSelection The area's texture selection (a valid pin wins the chain).
- * @return UvEditorPage? The resolved page context, or null with no meshed drawable to show.
+ * @param Selection          objectSelection  The object selection (its active drawable is second choice).
+ * @param PuppetTextures?    textures         Decoded atlas pages, or null before textures load.
+ * @param UvTextureSelection textureSelection The area's texture selection.
+ * @return UvEditorPage? The resolved page context, or null when no meshed drawable exists.
  */
 internal fun resolveUvEditorPage(
 	model: PuppetModel,
@@ -223,7 +214,7 @@ internal fun resolveUvEditorLayer(
 	}
 
 	val activeDrawable = activeUvDrawable(model, meshSelection, objectSelection) ?: return null
-	// The tile the drawable itself names: a session-created duplicate copies the field along with the
+	// Use the tile the drawable itself names; a session-created duplicate copies the field along with the
 	// rest of the drawable, so it finds its art natively rather than through its source.
 	val entry = activeDrawable.atlasTileId?.let { tileId -> model.atlas.tileById[tileId] } ?: return null
 
@@ -235,7 +226,7 @@ internal fun resolveUvEditorLayer(
 }
 
 /**
- * The drawable the UV editor's view follows: the Edit-mode active mesh, else the object selection's
+ * Returns the drawable the UV editor's view follows, preferring the Edit-mode active mesh, else the object selection's
  * active drawable, else the first meshed drawable so the space is never blank.
  *
  * @param PuppetModel   model           The session's committed model.
@@ -271,16 +262,11 @@ internal fun shownLayerDrawables(
 	shownSurfaceDrawables(model, mode, meshSelection) { drawable -> drawable.atlasTileId?.raw == layerKey }
 
 /**
- * Each shown drawable's mapping IN THE SHOWN SURFACE'S OWN FRAME: the stored coordinates over a page, the
- * stored ones recovered through the drawable's placement over a source layer, and absent rather than mapped
- * to a wrong place where that recovery is degenerate.  One map feeds both the overlays' display projection
- * and the island pick's alpha gate, so the two never disagree about where a mesh is.
- *
- * This is the one-shot form; an area keeps a [UvGizmoGeometryCache], which computes the same per mesh and
- * keeps it.
+ * Maps each shown drawable's UVs into the shown surface's frame (stored UVs for a page, recovered
+ * placement UVs for a source layer).  Shared between display projection and hit-test alpha gating.
  *
  * @param List<Drawable> shownDrawables The drawables drawn over the shown surface.
- * @param PuppetModel    model          The puppet, for the atlas the layer mapping derives from.
+ * @param PuppetModel    model          The puppet, for atlas placement lookups.
  * @param UvEditorLayer? layerView      The shown layer, or null when a page is shown.
  * @return Map<DrawableId, FloatArray> Each drawable's mapping in the shown surface's frame.
  */
@@ -352,23 +338,14 @@ internal fun shownUvDrawables(
 	}
 
 /**
- * The meshes drawn over whichever surface the UV editor is showing.
- *
- * The Edit / Object split is the whole rule and it belongs to the EDITOR, not to the surface: Edit
- * mode shows the session's edited meshes, because those are the ones an operator can act on - showing
- * more would offer the user vertices that refuse to move - and Object mode shows every visible mesh,
- * because those are the click targets.  Only [drawsOverSurface] differs between a page and a source
- * layer, which is what keeps the two views from drifting apart on the rule they share.
- *
- * Meshes without an editable UV array (empty or malformed) are excluded everywhere.  Visibility
- * follows the Parts-panel eyeball cascade in Object mode, matching what the viewport can render and
- * therefore pick; a hidden island neither draws nor picks.
+ * Filters drawables to show over a surface: edited meshes in Edit mode, visible meshes in Object
+ * mode, excluding empty or malformed UVs.
  *
  * @param PuppetModel   model            The session's committed model.
- * @param EditorMode    mode             The session mode selecting the Edit / Object candidate rule.
+ * @param EditorMode    mode             The session mode selecting the candidate rule.
  * @param MeshSelection meshSelection    The mesh-element selection (Edit mode's candidate set).
  * @param Function      drawsOverSurface Whether a drawable's mapping addresses the shown surface.
- * @return List<Drawable> The drawables whose mappings draw over it, in model order.
+ * @return List<Drawable> Matching drawables in model order.
  */
 internal fun shownSurfaceDrawables(
 	model: PuppetModel,

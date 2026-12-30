@@ -66,7 +66,7 @@ private class TooltipDwell {
 	private var wait: Job? = null
 
 	/**
-	 * Takes the pointer resting over the content: the card is placed beside it, and the wait to show the card starts
+	 * Takes the pointer resting over the content, places the card beside it, and starts the wait to show the card
 	 * unless one runs, the card already shows, or a button is held.
 	 *
 	 * @param Offset         position   The pointer, relative to the content.
@@ -134,7 +134,7 @@ private fun rememberCursorClearPlacement(cursorPosition: Offset): PopupPositionP
 }
 
 /**
- * Desktop tooltip: the label shows beside the cursor, clear of it, once the pointer has rested over the content, and
+ * Shows the tooltip label beside the cursor, clear of it, once the pointer has rested over the content, and
  * goes when the pointer leaves the content, presses, or comes to rest on the card itself.  A blank label attaches
  * nothing (the content is wrapped only to carry [modifier]), so callers can pass an unconditional description.
  *

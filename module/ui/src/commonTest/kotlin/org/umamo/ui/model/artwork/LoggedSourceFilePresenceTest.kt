@@ -8,9 +8,8 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 
 /**
- * The presence probe's log: one line the first time a path is asked about, one more whenever the
- * answer changes, and nothing for the same answer again - the Sources space and the watcher ask
- * constantly, and a diagnosis needs the path once, not once a second.
+ * Verifies that [LoggedSourceFilePresence] logs each path on its first probe and on subsequent
+ * state changes, staying silent for repeated identical answers.
  */
 class LoggedSourceFilePresenceTest {
 	@Test

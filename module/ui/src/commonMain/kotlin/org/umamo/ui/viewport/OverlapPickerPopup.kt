@@ -50,13 +50,12 @@ import org.umamo.ui.theme.UmamoIcon
 import org.umamo.ui.theme.drawIcon
 
 /**
- * One row of the overlap picker: a target to select, its display label, and what its leading slot shows - a
- * drawable's layer-art thumbnail, or the icon of a deformer's kind, or nothing (an untextured drawable).
+ * One row of the overlap picker: a selectable target, label, and optional thumbnail or deformer icon.
  *
- * @property SelectionTarget target    What this row selects.
- * @property String          label     The display label (the Outliner shows the same).
- * @property ImageBitmap?    thumbnail A layer-art thumbnail for the leading slot, or null.
- * @property UmamoIcon?      icon      An icon for the leading slot when there is no thumbnail, or null.
+ * @property SelectionTarget target    The target to select.
+ * @property String          label     The display label.
+ * @property ImageBitmap?    thumbnail Layer-art thumbnail, or null.
+ * @property UmamoIcon?      icon      Fallback icon when there is no thumbnail, or null.
  */
 data class OverlapEntry(
 	val target: SelectionTarget,
@@ -66,18 +65,13 @@ data class OverlapEntry(
 )
 
 /**
- * A command-palette-styled popup for choosing among the art meshes and warp lattices stacked under the cursor,
- * when a single click is ambiguous.  It lists [entries] in the stack's order under exactly one highlight state
- * (Blender-style, no separate hover) that the pointer and the arrow keys both drive.  The popup never touches the
- * selection state; it reports the chosen target through [onPick] and closure through [onDismiss].
+ * Popup listing stacked art meshes and deformers under the cursor with a single keyboard/pointer highlight.
  *
- * @param IntOffset anchor       The cursor position to anchor the popup at, local to the popup's
- *                               parent layout node (AtPointPositionProvider offsets from the
- *                               parent's bounds, clamped into the window).
- * @param List      entries      The candidates, in the stack's order.
- * @param Int       defaultIndex The pre-highlighted row (what a plain click there would take).
+ * @param IntOffset anchor       Cursor position local to the popup's parent layout node.
+ * @param List      entries      Candidates in stack order.
+ * @param Int       defaultIndex Initially highlighted row index.
  * @param Function  onPick       Called with the chosen target.
- * @param Function  onDismiss    Called to close without choosing.
+ * @param Function  onDismiss    Called when dismissed without choosing.
  */
 @Composable
 fun OverlapPickerPopup(
@@ -95,8 +89,7 @@ fun OverlapPickerPopup(
 	val typography = LocalUmamoTypography.current
 	var highlighted by remember(entries) { mutableStateOf(defaultIndex.coerceIn(0, entries.size - 1)) }
 	val focusRequester = remember { FocusRequester() }
-	// Grab focus on open so the navigation keys reach onPreviewKeyEvent (the popup has no text field to
-	// hold focus, unlike the command palette).
+	// Grab focus on open so navigation keys reach onPreviewKeyEvent (no text field holds focus).
 	LaunchedEffect(Unit) {
 		focusRequester.requestFocus()
 	}
@@ -163,10 +156,7 @@ fun OverlapPickerPopup(
 										while (true) {
 											val event = awaitPointerEvent()
 
-											// Move only, deliberately not Enter: the popup opens under a
-											// stationary cursor, and a synthesized hover on open would stomp
-											// the pre-highlighted centrality winner.  Real movement over a row
-											// steals the single highlight the arrow keys also drive.
+											// Move only, not Enter: a synthesized hover on open would override defaultIndex.
 											if (event.type == PointerEventType.Move) {
 												highlighted = index
 											}
@@ -177,9 +167,7 @@ fun OverlapPickerPopup(
 								.padding(horizontal = 12.dp, vertical = 8.dp),
 						verticalAlignment = Alignment.CenterVertically,
 					) {
-						// Leading layer-art thumbnail.  A checker backdrop sits behind it so transparent art reads as
-						// a clear silhouette; a deformer shows its kind's icon in the same slot, and an untextured
-						// drawable leaves the slot empty so label-only rows align.
+						// Show deformer icon when no thumbnail exists; otherwise keep ThumbnailSlot for alignment.
 						val icon = entry.icon
 
 						if (entry.thumbnail == null && icon != null) {

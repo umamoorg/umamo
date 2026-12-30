@@ -24,7 +24,7 @@ internal const val CHECK_FOR_UPDATES_KEY = "app.checkForUpdates"
 /** When GitHub last answered an update check, in milliseconds since the epoch. */
 internal const val LAST_UPDATE_CHECK_KEY = "app.lastUpdateCheck"
 
-/** The release the rigger chose to skip: the check at launch says nothing of it, or of anything older. */
+/** The release the rigger chose to skip, ignored by the check at launch along with anything older. */
 internal const val SKIPPED_UPDATE_VERSION_KEY = "app.skippedUpdateVersion"
 
 /** How long the check at launch waits after an answer before asking GitHub again: once a day. */

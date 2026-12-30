@@ -44,7 +44,7 @@ import org.umamo.ui.workspace.spaces.parameters.panelBoundsOf
 import org.umamo.ui.workspace.spaces.parameters.panelFixtureModel
 
 /*
- * What the outliner's composition tests share: a rig with every row kind the tree draws, a mount beside the
+ * Shared helpers for the outliner's composition tests — a rig with every row kind the tree draws, a mount beside the
  * Parameters panel in that panel's miniature shell (the outliner gets the shell's relation pick, thumbnail
  * provider, and object commands there), and the geometry that finds a row and the slots on it.
  *
@@ -115,7 +115,7 @@ internal object OutlinerRowKeys {
 }
 
 /**
- * The outliner rig: the panel rig with the parts, drawables, and deformers above in place of its one
+ * Returns the panel rig with the parts, drawables, and deformers above in place of its one
  * loose drawable.
  *
  * @return PuppetModel The rig.
@@ -145,7 +145,7 @@ internal fun outlinerFixtureModel(): PuppetModel =
 	)
 
 /**
- * A drawable with no mesh and no keys: the outliner reads only its name and its two flags.
+ * Creates a drawable with no mesh and no keys, since the outliner reads only its name and its two flags.
  *
  * @param DrawableId id         The drawable's id.
  * @param String     name       Its display name.

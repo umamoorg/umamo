@@ -20,11 +20,7 @@ import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 
 /**
- * Unit-tests [DrawableThumbnailer], the shared crop-and-downsample used by both the overlap picker and the
- * Outliner hover preview.  Corpus-free: a hand-built 4x4 atlas with distinct corner pixels and a drawable
- * whose UVs cover the left half, so the cropped thumbnail is a known 2x4 1:1 copy whose pixels can be
- * asserted exactly.  No GL - the bitmap is read back via toPixelMap (common Compose API).  If the ui android target ever
- * enables host tests, the Bitmap-backed rgbaToImageBitmap actual will need Robolectric.
+ * Unit-tests [DrawableThumbnailer] using a synthetic 4x4 atlas and `toPixelMap` (no GL required).
  */
 class DrawableThumbnailerTest {
 	/** Packs an opaque RGBA pixel into a 4x4 atlas buffer at (x, y), top row first. */
@@ -65,7 +61,7 @@ class DrawableThumbnailerTest {
 			geometryGrid = null,
 		)
 
-	/** A flat model: every [drawables] entry sits at the organizational root (no owning part). */
+	/** Builds a flat model where every [drawables] entry sits at the organizational root (no owning part). */
 	private fun flatModel(drawables: List<Drawable>): PuppetModel =
 		PuppetModel(
 			parameters = emptyList(),
@@ -90,7 +86,7 @@ class DrawableThumbnailerTest {
 		)
 	}
 
-	/** A 4x4 atlas: the left two columns red, the right two green, so a left-UV crop reads red and a right-UV crop green. */
+	/** Builds a 4x4 atlas with the left two columns red and the right two green, so a left-UV crop reads red and a right-UV crop green. */
 	private fun atlasLeftRedRightGreen(): DecodedImage {
 		val width = 4
 		val height = 4
@@ -176,8 +172,7 @@ class DrawableThumbnailerTest {
 
 	@Test
 	fun setTexturesEvictsEveryServedCrop() {
-		// Same drawable, same UVs; only the PIXELS move (a repack recomposes the page).  A served crop
-		// must not survive the swap.
+		// Same drawable and UVs, only the pixels move (a repack recomposes the page); no stale crop may survive.
 		val meshed = drawable("mesh", floatArrayOf(0f, 0f, 0.5f, 0f, 0.5f, 1f, 0f, 1f))
 		val redLeft = PuppetTextures(listOf(atlasLeftRedRightGreen()), mapOf("mesh" to 0), premultipliedAlpha = false)
 		val thumbnailer = DrawableThumbnailer(flatModel(listOf(meshed)), redLeft)
@@ -243,8 +238,7 @@ class DrawableThumbnailerTest {
 
 	@Test
 	fun stacksPartMembersTopToBottomByModelY() {
-		// Two stacked layers under one part: 'upper' at the smaller model Y (red), 'lower' below it (green).
-		// Rest-pose Y is top-down, so the smaller-Y layer must land at the TOP of the composite (no Y flip).
+		// Rest-pose Y is top-down, so the smaller-Y layer lands at the top of the composite.
 		val upper =
 			drawable(
 				id = "a",

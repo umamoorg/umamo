@@ -20,63 +20,35 @@ import org.umamo.ui.workspace.editorstate.stringListOf
 internal const val PARAMETERS_VIEW_STATE_KEY = "parameters"
 
 /**
- * The parameters panel's view state, parked on the hosting AreaScope via spaceState.  Two parameters areas
- * each get their own instance, and the instance lives as long as the open document does.  A saved document
- * carries the group folds, the open range editors, and the selection filter (UMA §7.3); the search query
- * and the two in-place rename slots are gestures in flight and are not.
+ * Per-area parameters panel view state parked on `AreaScope.spaceState`.  Persists folds, open range
+ * editors, and the selection filter (UMA §7.3), excluding transient search and inline-rename state.
  */
 internal class ParametersViewState : PersistentSpaceState {
-	/**
-	 * The name / id search query; blank shows every parameter the other filters leave.  Deliberately not
-	 * carried by a saved document, for the reason [org.umamo.ui.workspace.spaces.outliner.OutlinerViewState.query] is not: a file that reopened
-	 * to last week's filtered list reads as a broken panel.
-	 */
+	/** Name or id search query (not persisted). */
 	var query by mutableStateOf("")
 
-	/**
-	 * Whether a search is running.  While one is, every group renders open and a press on a group header
-	 * folds nothing.
-	 */
+	/** Whether a search is running; forces all groups open and disables header folding. */
 	val searching: Boolean get() = query.isNotBlank()
 
 	/**
-	 * Parameter islands whose range editor is open, keyed by the island's primary parameter id (a pad
-	 * keys on its horizontal member, so the state survives the param <-> pair row-identity change on
-	 * link / unlink).  Multiple islands may be open at once, so range editors on different parameters
-	 * never contend for one shared slot.
+	 * Islands with an open range editor, keyed by primary parameter id (horizontal member for a pad)
+	 * so state survives link/unlink row-identity changes.
 	 */
 	val openRangeEditors = mutableStateMapOf<ParameterId, Boolean>()
 
 	/**
-	 * Which parameter groups are expanded, keyed by group id; an absent entry falls back to the group's
-	 * imported initiallyOpen.  Parked here rather than in a remember(puppet) so it survives every model
-	 * edit - a link, an undo, a rename each mint a new PuppetModel instance that would otherwise reset it
-	 * and collapse an open group.  A newly created group has no entry and is minted initiallyOpen = true,
-	 * so it defaults open.
+	 * Group expansion state keyed by group id; absent entries fall back to `initiallyOpen`.
+	 * Stored here so folds survive model edits that mint a new [org.umamo.runtime.model.PuppetModel].
 	 */
 	val expandedGroups = mutableStateMapOf<ParameterGroupId, Boolean>()
 
-	/**
-	 * The group whose header is being renamed in place, or null.  Parked here (not remember(puppet), not
-	 * body-local) because the New Group header button - a sibling subtree - opens rename on the group it
-	 * just created, and a rename commit mints a new PuppetModel that must not yank this out mid-edit.
-	 */
+	/** Group currently being renamed inline, or null. */
 	var renamingGroupId: ParameterGroupId? by mutableStateOf(null)
 
-	/**
-	 * The parameter whose name is being renamed in place, or null.  Parked here for the same reasons as
-	 * [renamingGroupId]: the Add Parameter header button (a sibling subtree) opens rename on the parameter
-	 * it just created, and every rename / create commit mints a new PuppetModel that must not yank the
-	 * in-place editor out mid-edit.  At most one of this and [renamingGroupId] is non-null at a time.
-	 */
+	/** Parameter currently being renamed inline, or null (mutually exclusive with [renamingGroupId]). */
 	var renamingParameterId: ParameterId? by mutableStateOf(null)
 
-	/**
-	 * When true, the panel shows only the parameters that affect the current selection (a drawable's own
-	 * keyform axes plus every parent deformer up its chain; a deformer's own plus its ancestors'; a part's
-	 * draw-order axes plus its member drawables' effective sets).  Off by default.  With nothing selected the
-	 * filter is inert (the whole list shows), so the panel is never mysteriously empty.
-	 */
+	/** When true, restricts the list to parameters affecting the current selection (inert when empty). */
 	var showOnlySelected: Boolean by mutableStateOf(false)
 
 	/**

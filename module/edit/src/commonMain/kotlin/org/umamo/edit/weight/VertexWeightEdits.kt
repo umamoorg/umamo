@@ -26,7 +26,7 @@ import org.umamo.runtime.model.PuppetModel
 data class WeightVertex(val drawableId: DrawableId, val vertexIndex: Int)
 
 /**
- * The vertex whose weights a panel lists: a selection's active element, where that is a vertex of a drawable with a
+ * Returns the vertex whose weights a panel lists, which is a selection's active element when that is a vertex of a drawable with a
  * vertex group.  Outside vertex select mode the active element is an edge or a face, and there is none.
  *
  * @param PuppetModel   model     The model.

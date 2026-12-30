@@ -132,7 +132,7 @@ internal fun shouldDeferResizeRender(slot: AreaSlot, nowNanos: Long): Boolean {
 }
 
 /**
- * Scale for this render: interactive scale while resizing, settle scale once still.
+ * Returns the interactive scale while resizing, or the settle scale once still.
  *
  * @param AreaSlot slot             The area being rendered.
  * @param Long     nowNanos         The pass's monotonic timestamp.

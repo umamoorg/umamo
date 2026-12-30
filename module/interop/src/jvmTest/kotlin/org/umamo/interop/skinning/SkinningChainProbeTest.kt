@@ -216,7 +216,7 @@ class SkinningChainProbeTest {
 	}
 
 	/**
-	 * The figures measured for a file: its row in the table, zero for the fixtures and the
+	 * Returns the figures measured for a file: its row in the table, zero for the fixtures and the
 	 * glue-free models, and null for a file it never saw.
 	 *
 	 * @param String name The file name without its extension.
@@ -240,7 +240,8 @@ class SkinningChainProbeTest {
 		)
 
 	/**
-	 * Counts a chain's carrier pairs: pairs where one of the two copies is drawn by no triangle of its segment.
+	 * Counts a chain's carrier pairs, where one of the two copies is drawn by no triangle of its
+	 * segment.
 	 *
 	 * @param SkinningChain chain The chain.
 	 * @return Int The carrier pairs.

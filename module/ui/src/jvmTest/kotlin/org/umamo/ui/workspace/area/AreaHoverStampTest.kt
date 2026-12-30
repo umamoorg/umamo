@@ -34,19 +34,13 @@ import kotlin.test.assertEquals
 import kotlin.test.assertNull
 
 /**
- * The area tree's hovered-surface stamping, driven with real pointer input against a real composition.
- *
- * None of this is reachable from a pure test: the stamp is a pointer-input node, and every property that
- * makes it trustworthy - that it covers every kind, that it follows a Change Editor Type, that a drag does
- * not stamp the area it passes over, that a dying area stops claiming the pointer - is a property of
- * Compose's dispatch rather than of any function we wrote.  The routing tests in commonTest assert what
- * the shell does with an answer; these assert the answer is right.
+ * Verifies the area tree's hovered-surface stamping under real pointer input and Compose dispatch:
+ * full kind coverage, space switches, drag isolation, and disposal cleanup.
  */
 class AreaHoverStampTest {
 	/**
-	 * A registry with every real kind's title and icon but an empty body, so a leaf composes with no
-	 * puppet, no renderer, and no space state.  The stamp is on the leaf, not the space, so the real
-	 * bodies are irrelevant to what is being measured here.
+	 * Returns a registry preserving every real space kind's metadata with an empty body so leaves
+	 * compose without a puppet or renderer.
 	 *
 	 * @return SpaceRegistry The stub registry.
 	 */
@@ -101,9 +95,7 @@ class AreaHoverStampTest {
 	}
 
 	/**
-	 * Only a work surface stamps the strip host: the operation settings strip exists in the 2D viewport
-	 * and the UV editor alone, so a panel touched last must never become where a strip appears.  Swept
-	 * over the enum like the stamp itself, so a kind added later is classified by construction.
+	 * Only work surfaces hosting an operation settings strip stamp `lastTouchedStripHost`; panels do not.
 	 */
 	@Test
 	fun onlyWorkSurfacesStampTheStripHost() {
@@ -117,13 +109,7 @@ class AreaHoverStampTest {
 		}
 	}
 
-	/**
-	 * Every space kind stamps its own area.
-	 *
-	 * Swept over the whole enum because the stamp lives on the leaf so that coverage is not something a
-	 * space author has to remember - a kind added later is covered by construction, and this fails if
-	 * that ever stops being true.
-	 */
+	/** Every [SpaceKind] stamps its own area because the stamp lives on the leaf. */
 	@Test
 	fun everySpaceKindStampsItsOwnArea() {
 		for (kind in SpaceKind.entries) {
@@ -135,13 +121,7 @@ class AreaHoverStampTest {
 		}
 	}
 
-	/**
-	 * The area HEADER stamps too, not only the body.
-	 *
-	 * The outliner's search field lives in its header, so using it has to read as "the pointer is on the
-	 * outliner" - otherwise the tracker keeps naming whichever viewport the pointer visited before, and a
-	 * key pressed afterwards acts there.
-	 */
+	/** The area header stamps the area too, so interacting with header controls updates the last-touched space. */
 	@Test
 	fun theHeaderStampsAsWellAsTheBody() {
 		// The header band is the leaf's top 28dp; 8px in is inside it and clear of the body.
@@ -166,11 +146,8 @@ class AreaHoverStampTest {
 	}
 
 	/**
-	 * The stamp follows a Change Editor Type.
-	 *
-	 * SwitchSpace rewrites the leaf's kind while leaving its id alone, and the tree keys leaf composition
-	 * on that id - so the leaf survives the change.  A pointer-input block keyed on the id alone would
-	 * capture the original kind and keep reporting it forever; this is that bug's regression test.
+	 * Switching a leaf's space kind updates its stamp even though the leaf keeps the same id and
+	 * pointer-input node survives composition.
 	 */
 	@OptIn(ExperimentalTestApi::class)
 	@Test
@@ -206,12 +183,8 @@ class AreaHoverStampTest {
 		}
 
 	/**
-	 * Switching a work surface to a panel releases its strip-host claim at once, with no pointer event
-	 * over the area: a document-wide command fired elsewhere right after the switch would otherwise be
-	 * routed to an area whose host refuses a non-hosting kind, and its strip would show nowhere.  The
-	 * general stamp stays, since the area still exists, and takes the new kind on the same switch - a
-	 * key pressed before the pointer moves acts in the space the area hosts now, and the status bar and
-	 * the palette read that space too.
+	 * Switching a work surface to a panel releases its strip-host claim immediately and updates the
+	 * general stamp without waiting for a pointer event.
 	 */
 	@OptIn(ExperimentalTestApi::class)
 	@Test
@@ -248,11 +221,8 @@ class AreaHoverStampTest {
 		}
 
 	/**
-	 * A drag that starts in one area and crosses into another does not restamp.
-	 *
-	 * Compose hit-tests only unpressed pointers; a pressed one keeps the path captured at press.  The whole
-	 * design leans on that - an area-join drag or a modal transform crossing a neighbour must not hand the
-	 * neighbour the pointer - and it would fail silently, so it is pinned rather than assumed.
+	 * A drag that begins in one area and crosses into another does not restamp, relying on Compose
+	 * retaining the press-time pointer path.
 	 */
 	@OptIn(ExperimentalTestApi::class)
 	@Test
@@ -276,8 +246,7 @@ class AreaHoverStampTest {
 					}
 				}
 			}
-			// 300f is squarely inside the RIGHT leaf (the pair is 400px wide, split at 200f), so the drag
-			// genuinely crosses the boundary rather than wandering off the pair entirely.
+			// 300f is inside the right leaf (the pair is 400px wide, split at 200f).
 			onNodeWithTag("pair").performMouseInput {
 				moveTo(Offset(100f, 200f))
 				press()
@@ -300,13 +269,7 @@ class AreaHoverStampTest {
 			)
 		}
 
-	/**
-	 * A disposed area stops claiming the pointer.
-	 *
-	 * Unlike leaving an area, a closed or joined one is gone - keeping its id would leave every downstream
-	 * lookup resolving against something that no longer exists.  The other per-area registries all evict on
-	 * dispose; this one does too.
-	 */
+	/** A disposed area clears its stamp so closed or joined areas stop claiming the pointer. */
 	@OptIn(ExperimentalTestApi::class)
 	@Test
 	fun aDisposedAreaReleasesTheStamp() =

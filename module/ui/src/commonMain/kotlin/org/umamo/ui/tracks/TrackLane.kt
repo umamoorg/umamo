@@ -31,7 +31,7 @@ import org.umamo.ui.kit.menu.contextMenuGesture
 import org.umamo.ui.theme.LocalUmamoColors
 
 /**
- * One row's track lane: its marks positioned along the axis, over the playhead.
+ * One row's track lane, positioning its marks along the axis over the playhead.
  *
  * @param TrackRow           row                   The row the lane belongs to.
  * @param List<TrackKeyMark> marks                 The marks to draw (a collapsed group draws its subtree's).

@@ -18,9 +18,8 @@ import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 /**
- * Pins the repack's abort rule: a BOUND tile the pack cannot carry refuses the whole repack - a
- * skipped tile, undecodable art, a degenerate placement, or a placement naming a missing page - while
- * an unbound tile never refuses (nothing samples it, so nothing can be stranded).
+ * Pins the repack abort rule that a bound tile the pack cannot carry (skipped, undecodable, degenerate
+ * placement, or missing page) refuses the repack, while an unbound tile does not.
  */
 class AtlasRepackFlowTest {
 	private val boundId = AtlasTileId("bound")
@@ -114,7 +113,7 @@ class AtlasRepackFlowTest {
 			repackRefusals(danglingPage, emptyList(), emptySet()).single().reason,
 		)
 
-		// A bound but UNPLACED tile has an identity mapping, which always inverts.
+		// A bound but unplaced tile has an identity mapping, which always inverts.
 		val unplaced =
 			modelWith(
 				AtlasTile(boundId, "Bound Art", 16, 16, placement = null),
@@ -124,9 +123,8 @@ class AtlasRepackFlowTest {
 	}
 
 	/**
-	 * The three ways one decoded input is handed to the packer: every tile free, the pinned tiles
-	 * fixed, or EVERY placed tile fixed (art added to an open document packs into the gaps).  The
-	 * fixed forms are the packer's, keyed by tile, and a free item stays the same instance.
+	 * Verifies how [RepackPackInput.itemsFor] fixes tiles: none free, pinned tiles fixed, or all
+	 * placed tiles fixed, reusing the same item instance for free entries.
 	 */
 	@Test
 	fun theInputHandsThePackerFreePinnedOrEveryPlacedTileFixed() {

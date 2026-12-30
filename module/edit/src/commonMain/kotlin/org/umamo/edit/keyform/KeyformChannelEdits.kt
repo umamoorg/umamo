@@ -45,7 +45,7 @@ import org.umamo.runtime.model.withDerivedRenderRoot
 /**
  * This owner's STATIC value for [channel] - what the channel reads when it has no track.
  *
- * The seed value for a first bind: binding replicates the entity's present look across the new axis, so
+ * Serves as the seed value for a first bind; binding replicates the entity's present look across the new axis, so
  * that binding alone never changes the render, only the capture that follows does.
  *
  * @param KeyformOwner owner   The entity to read.
@@ -253,7 +253,7 @@ fun PuppetModel.withChannelKeyRemoved(target: KeyableTarget, parameter: Paramete
 		return this
 	}
 
-	// One removal body: the pose-addressed remove is the ordinal-addressed one after resolving the key,
+	// Share one removal body by resolving the key and delegating to the ordinal-addressed remove,
 	// so the collapse-below-two-keys rule cannot fork between the two paths.
 	return withChannelKeyRemovedAt(target, parameter, keyIndex)
 }
@@ -272,7 +272,7 @@ fun PuppetModel.withChannelKeyRemoved(target: KeyableTarget, parameter: Paramete
 fun PuppetModel.channelValueAt(target: KeyableTarget, pose: Pose): ChannelValue? {
 	val grids = channelGridsOf(target.owner) ?: return null
 	val staticValue = staticValueOf(target.owner, target.channel) ?: return null
-	// No defaults map: this runs per keyable row per recomposition, a track has at most a few axes, and
+	// Avoid building a defaults map because this runs per keyable row per recomposition, a track has at most a few axes, and
 	// the pose usually answers - the per-miss linear scan beats an every-call full-map build.
 	val poseValue: (ParameterId) -> Float = { id -> pose[id] ?: parameters.firstOrNull { it.id == id }?.default ?: 0f }
 
@@ -286,7 +286,7 @@ fun PuppetModel.channelValueAt(target: KeyableTarget, pose: Pose): ChannelValue?
 /**
  * This model with key [keyIndex] on [target]'s channel moved to [toValue].
  *
- * The sheet's drag gesture: the key keeps whatever it holds and only changes where on the parameter it
+ * Backs the sheet's drag gesture, keeping whatever the key holds and changing only where on the parameter it
  * applies.  Identified by ORDINAL, not by its current value - keys a hair apart are legal, and resolving a
  * value back to a key picks whichever is nearer, which silently moves the wrong one.
  *

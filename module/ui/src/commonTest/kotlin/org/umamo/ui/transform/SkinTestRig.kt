@@ -23,7 +23,7 @@ import org.umamo.runtime.model.WarpLatticeForm
 import kotlin.test.assertNotNull
 
 /**
- * Shared test rig for skinning tests: a four-vertex strip under a leaning cage, weighted to an upper and lower bone.
+ * Shared test rig for skinning tests with a four-vertex strip under a leaning cage, weighted to an upper and lower bone.
  *
  * Includes non-zero keyforms, distinct rest offsets at vertex 2, and a two-deformer export limit.
  * Unskinned share drawables ([parentShare], [upperShare], [lowerShare]) serve as the reference oracle.

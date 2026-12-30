@@ -174,7 +174,7 @@ internal class DocumentOpenController(
 				return@confirmIfDirty
 			}
 
-			// What the rigger agreed to replace: an edit made while the file loads is not covered by that answer.
+			// Snapshot what the rigger agreed to replace so an edit made while the file loads is not covered by that answer.
 			val confirmedSession = services.current().session
 			val confirmedModel = confirmedSession?.model?.value
 			val options = services.configuredArtworkImportOptions()

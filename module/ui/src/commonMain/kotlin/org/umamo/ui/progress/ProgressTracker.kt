@@ -101,7 +101,7 @@ class ProgressTracker {
 }
 
 /**
- * One running task's handle: what reports its steps and ends it.  Safe to call from any thread.
+ * Handle for one running task, used to report its steps and end it.  Safe to call from any thread.
  *
  * @property ProgressTracker tracker The tracker the task runs in.
  * @property Long            id      The task.
@@ -117,7 +117,7 @@ class ProgressHandle internal constructor(private val tracker: ProgressTracker, 
 	}
 
 	/**
-	 * Moves the task on to its next stage: a new label, its steps counted afresh.
+	 * Moves the task on to its next stage with a new label and its steps counted afresh.
 	 *
 	 * @param String       labelKey  What it is doing now, one of [ProgressLabels].
 	 * @param List<String> arguments The label's arguments.

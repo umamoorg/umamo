@@ -130,13 +130,13 @@ data class MeshSelection(
 	/** Bones with both head and tail selected, in session order. */
 	val wholeBoneIds: List<DeformerId> get() = boneIds.filter { boneId -> elementsOf(ElementOwner.Bone(boneId)).containsAll(WHOLE_BONE) }
 
-	/** Whether the session edits meshes alone: it holds owners, and every one is a drawable's mesh. */
+	/** Whether the session holds owners and every one is a drawable's mesh. */
 	val editsMeshes: Boolean get() = owners.isNotEmpty() && owners.all { owner -> owner is ElementOwner.Drawable }
 
-	/** Whether the session edits lattices alone: it holds owners, and every one is a warp's lattice. */
+	/** Whether the session holds owners and every one is a warp's lattice. */
 	val editsLattices: Boolean get() = owners.isNotEmpty() && owners.all { owner -> owner is ElementOwner.Deformer }
 
-	/** Whether the session edits bones alone: it holds owners, and every one is a bone, each a head and a tail. */
+	/** Whether the session holds owners and every one is a bone (each a head and a tail). */
 	val editsBones: Boolean get() = owners.isNotEmpty() && owners.all { owner -> owner is ElementOwner.Bone }
 
 	/**
@@ -220,7 +220,7 @@ data class MeshSelection(
 
 	companion object {
 		/**
-		 * An empty Edit session over the given owners: nothing selected, the first (or given) owner active.
+		 * Creates an empty Edit session over the given owners with nothing selected and the first (or given) owner active.
 		 *
 		 * @param List<ElementOwner> owners      The session owners, in selection order.
 		 * @param ElementOwner?      activeOwner The active owner; defaults to the first.
@@ -672,7 +672,7 @@ object MeshSelectionOps {
 	fun fitsWithinMeshes(selection: MeshSelection, topologyOf: (ElementOwner) -> ElementTopology?): Boolean {
 		for ((owner, elements) in selection.elementsByOwner) {
 			val topology = topologyOf(owner) ?: return false
-			// Built lazily: vertex- and face-only selections never pay for the edge scan.
+			// Built lazily so vertex- and face-only selections never pay for the edge scan.
 			val meshEdges by lazy { topology.edges.toSet() }
 
 			for (element in elements) {

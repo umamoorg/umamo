@@ -27,7 +27,7 @@ internal enum class StoreFill {
 	/** The mesh's own deform, captured into the store by pass 1. */
 	Deform,
 
-	/** The mesh's skin: its positions under its parent and its influences, summed by weight. */
+	/** The mesh's skin positions under its parent and its influences, summed by weight. */
 	Skin,
 }
 

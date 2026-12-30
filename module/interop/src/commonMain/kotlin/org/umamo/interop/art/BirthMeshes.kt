@@ -101,7 +101,7 @@ class BirthResolution(val outcomes: Map<DrawableId, BirthOutcome>) {
 }
 
 /**
- * Meshes pending births: the mesh one fitted answer stands for, and a plain loop over many for the
+ * Converts fitted answers into placed meshes and runs a plain loop over pending births for
  * callers with no threads to spread them over.
  */
 object BirthMesher {

@@ -32,7 +32,7 @@ fun TabRow(modifier: Modifier = Modifier, content: @Composable RowScope.() -> Un
 }
 
 /**
- * One tab: a clickable cell that takes the panel color when [selected] and a hover highlight otherwise.
+ * A clickable tab cell that takes the panel color when [selected] and a hover highlight otherwise.
  *
  * @param Boolean  selected Whether this tab is active.
  * @param Function onClick  Selection callback.

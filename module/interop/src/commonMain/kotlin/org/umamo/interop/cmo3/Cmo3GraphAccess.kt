@@ -50,7 +50,7 @@ internal fun uuidOf(value: Any?): String? = (value as? Guid)?.uuid?.takeIf { it.
 internal fun idStrOf(value: Any?): String? = (value as? Id)?.idstr?.takeIf { it.isNotEmpty() }
 
 /**
- * The display name of a CMO3 object: its own name, or a fallback when it has none.  The editor writes the
+ * The display name of a CMO3 object, using its own name or a fallback when it has none.  The editor writes the
  * name of an object the rigger never named as an empty string as readily as it leaves the name out, so
  * an empty or blank name counts as none.
  *
@@ -72,7 +72,7 @@ internal fun editableMeshOf(source: CArtMeshSource): GEditableMesh2? =
 	elementsOf(source._extensions).filterIsInstance<CEditableMeshExtension>().firstOrNull()?.editableMesh as? GEditableMesh2
 
 /**
- * A keyform grid's axes: one binding per parameter, each holding that parameter's key values.
+ * A keyform grid's axes, with one binding per parameter holding that parameter's key values.
  *
  * CMO3: KeyformGridSource field keyformBindings, a list of KeyformBindingSource.
  *
@@ -82,7 +82,7 @@ internal fun editableMeshOf(source: CArtMeshSource): GEditableMesh2? =
 internal fun gridBindingsOf(grid: KeyformGridSource): List<KeyformBindingSource> = elementsOf(grid.keyformBindings).filterIsInstance<KeyformBindingSource>()
 
 /**
- * A keyform grid's cells: each one a coordinate and a reference to the form at it.
+ * A keyform grid's cells, each a coordinate and a reference to the form at it.
  *
  * CMO3: KeyformGridSource field keyformsOnGrid, a list of KeyformOnGrid.
  *
@@ -92,7 +92,7 @@ internal fun gridBindingsOf(grid: KeyformGridSource): List<KeyformBindingSource>
 internal fun gridCellsOf(grid: KeyformGridSource): List<KeyformOnGrid> = elementsOf(grid.keyformsOnGrid).filterIsInstance<KeyformOnGrid>()
 
 /**
- * A grid cell's coordinate: one key per bound parameter, naming the binding and the key's index in it.
+ * A grid cell's coordinate, with one key per bound parameter naming the binding and the key's index in it.
  *
  * CMO3: KeyformOnGrid field accessKey -> KeyformGridAccessKey field _keyOnParameterList, a list of
  * KeyOnParameter.

@@ -40,10 +40,10 @@ import org.umamo.ui.progress.ProgressTracker
 import org.umamo.ui.progress.track
 
 /*
- * Repacking the atlas: the repack command and the pack steps every artwork operation shares - the pack
- * input, the refusal rules, the lowering onto the model, the log (this file) - and the rows the repack
- * shows on the operation strip (AtlasRepackOptions.kt).  org.umamo.ui.model.artwork imports this
- * package; nothing here imports it back.
+ * The repack command and the pack steps every artwork operation shares - the pack input, the refusal
+ * rules, the lowering onto the model, and the log (this file) - along with the rows the repack shows
+ * on the operation strip (AtlasRepackOptions.kt).  org.umamo.ui.model.artwork imports this package;
+ * nothing here imports it back.
  */
 
 /** The maximum page size a repack packs against when the document has no pages to take one from. */
@@ -89,7 +89,7 @@ class AtlasRepackRefusal(
 )
 
 /**
- * The repack abort report: every BOUND tile the pack could not carry.  A repack is all or nothing -
+ * Every BOUND tile the pack could not carry.  A repack is all or nothing -
  * a tile with drawables that came out of the pack unplaced would leave those drawables without a
  * page, so one refusal aborts the whole operation and this names each one.
  *
@@ -100,16 +100,12 @@ class AtlasRepackReport(
 )
 
 /**
- * What one repack feeds the packer.
- *
- * The items are every tile as a FREE item; the placed tiles' placements sit beside them in the
- * packer's fixed form so one decoded input serves a pack that keeps the pins, a pack that ignores
- * them, and a pack that holds EVERY placed tile still (art added to an open document packs into the
- * gaps) - the strip's Keep Pinned Tiles row flips between the first two without re-decoding.
+ * Decoded repack input shared across strip re-packs without re-decoding.  Items are stored free,
+ * with fixed placements held separately for pinned-only or all-placed packing modes.
  *
  * @property List items              The tiles' pixels plus their mesh reserves, all free.
  * @property Map  fixedByKey         The pinned placed tiles' placements as the packer's fixed form, by key.
- * @property Map  placedByKey        EVERY placed tile's placement as the packer's fixed form, by key.
+ * @property Map  placedByKey        Every placed tile's placement as the packer's fixed form, by key.
  * @property Set  undecodableTileIds Tiles whose art would not decode or disagrees with its tile.
  * @property Map  reserveByTile      The mesh reserves the items were built with, kept so the commit
  *                                   can tell whether a mesh edit during the pack staled them.
@@ -122,10 +118,10 @@ internal class RepackPackInput(
 	val reserveByTile: Map<AtlasTileId, AtlasPackReserve>,
 ) {
 	/**
-	 * The items to pack: every placed tile fixed where it is when [fixPlaced], else the pinned tiles
-	 * fixed when [keepPinned], else every tile free - except the tiles in [freeKeys], which are always
-	 * free (tiles that must find a new spot while the rest hold still).  Items hold their pixels by
-	 * reference, so the fixed copies cost nothing.
+	 * Returns the items to pack, with every placed tile fixed where it is when [fixPlaced], else the
+	 * pinned tiles fixed when [keepPinned], else every tile free - except the tiles in [freeKeys], which
+	 * are always free (tiles that must find a new spot while the rest hold still).  Items hold their
+	 * pixels by reference, so the fixed copies cost nothing.
 	 *
 	 * @param Boolean     keepPinned Whether the pinned tiles stay put.
 	 * @param Boolean     fixPlaced  Whether every placed tile stays put, pinned or not.
@@ -156,14 +152,10 @@ internal class RepackPackInput(
 }
 
 /**
- * Builds the pack input for [model]: every tile that is used OR already packed, with its pixels and
- * its mesh reserve.
+ * Builds the pack input for [model]: every tile that is bound or already placed, with its pixels and
+ * mesh reserve.  Shared by the live repack and the corpus gate.
  *
- * A placed tile nobody samples keeps its spot on the pages (the file's own image entries describe it
- * there), while never-packed unbound art stays out.  One function shared by the live repack and the
- * corpus gate, so what the gate proves disjoint is exactly what the command packs.
- *
- * Thread-safe given a thread-safe [decodeRaster]; the live flow runs it on the default dispatcher.
+ * Thread-safe given a thread-safe [decodeRaster].
  *
  * @param PuppetModel model        The model to pack.
  * @param Function    decodeRaster Yields a tile's decoded pixels, or null.
@@ -208,10 +200,8 @@ internal fun buildRepackPackInput(
 }
 
 /**
- * The refusals a pack outcome implies for [model]: bound tiles the packer skipped, bound tiles whose
- * art would not decode, and bound tiles whose CURRENT placement has no invertible mapping (the UV
- * re-derivation reads through it, so a degenerate one strands the coordinates).  Unbound tiles never
- * refuse - with no drawables over them there is nothing to strand.
+ * Refusals implied for [model]: bound tiles that were skipped, undecodable, or have a non-invertible
+ * current placement.  Unbound tiles never refuse.
  *
  * @param PuppetModel model              The model the repack would apply to.
  * @param List        packSkips          What the packer left out, keyed by tile id.
@@ -302,7 +292,7 @@ class AtlasRepackHost(
 fun repackPageSizeOf(model: PuppetModel): Int = model.atlas.pages.maxOfOrNull { page -> maxOf(page.width, page.height) } ?: DEFAULT_REPACK_PAGE_SIZE
 
 /**
- * One pack before anything is committed: the decoded input and what the packer made of it.  Shared
+ * The decoded input and packer output for one pack before anything is committed.  Shared
  * by the repack command, the pack an artwork import runs at open, and the pack-around that lands new
  * tiles in an open document, so all of them pack the same way.
  *
@@ -342,7 +332,7 @@ internal fun packAtlasOf(
 }
 
 /**
- * What one pack produced for the model: the new pages and every tile's lowered placement.
+ * The new pages and every tile's lowered placement produced by one pack for the model.
  *
  * @property List pages            The new page inventory.
  * @property Map  placementsByTile Every tile's new placement, null for one packed out.
@@ -410,15 +400,9 @@ internal fun logPack(packResult: AtlasPackResult, lowered: LoweredPack, options:
 }
 
 /**
- * Repacks the document's atlas as ONE undo step, registered on the operation settings strip so an
- * adjustment re-packs the same decoded input over the repack's own step ([adjustAtlasRepack]).
- *
- * All or nothing: any bound tile the pack cannot carry aborts the whole repack into the host's
- * report, a modal surface because a lost tile must not be a passing toast.  Unbound tiles are packed
- * out instead, since art nobody samples does not spend page space.
- *
- * Runs on the UI thread; the decode and pack hop to the default dispatcher.  The commit applies to the
- * model current at completion, so non-mesh edits made while packing survive.
+ * Repacks the document's atlas as one undo step and registers it on the operation settings strip
+ * ([adjustAtlasRepack]).  Aborts with a report if any bound tile cannot be packed; unbound tiles are
+ * packed out.  Decodes and packs off the UI thread.
  *
  * @param AtlasRepackHost  host       The session, art, resolver, scope, and shell callbacks.
  * @param AtlasPackOptions options    The options to pack with (the strip's rows start from them).
@@ -440,7 +424,7 @@ suspend fun runAtlasRepack(
 		return
 	}
 
-	// Only a BOUND failure refuses the repack; a placed-unbound tile that cannot come along packs out
+	// Only a bound failure refuses the repack; a placed-unbound tile that cannot come along packs out
 	// instead, logged in the lowering.
 	val packed =
 		host.progress.track(ProgressLabels.ATLAS_PACKING) {
@@ -499,8 +483,8 @@ suspend fun runAtlasRepack(
 		return
 	}
 
-	// Pre-warm BEFORE the resolver's collector resumes (it is queued behind this dispatch), so the
-	// commit resolves its pages by cache hit instead of composing the same pages a second time.
+	// Pre-warm before the resolver's collector resumes so the commit resolves pages by cache hit
+	// instead of composing them a second time.
 	host.sessionAtlasPages?.prewarm(committed.atlas, generatedPuppetTextures(packResult.pages, committed, host.premultipliedAlpha))
 	host.rememberOptions(options, keepPinned)
 	logPack(packResult, lowered, options)
@@ -558,9 +542,8 @@ internal fun atlasRepackLauncher(
 }
 
 /**
- * Re-packs for an adjustment of the strip: the SAME decoded [packInput] packs again under the record's
- * parameters, and the result lands over the repack's own step unless the record was cleared while the
- * pack ran ([EditorSession.amendLastCommit]).
+ * Re-packs the same decoded [packInput] under [record]'s adjusted strip parameters, landing via
+ * [EditorSession.amendLastCommit] unless superseded.
  *
  * @param AtlasRepackHost     host      The session, resolver, and shell callbacks the first run had.
  * @param AdjustableOperation record    The record with the adjusted parameters.
@@ -629,13 +612,8 @@ class PackedAtOpen(
 )
 
 /**
- * Packs an UNPACKED model's atlas as an artwork import opens it: every tile unplaced, every drawable's
- * coordinates addressing its own art, which is exactly the state the repack's re-derivation moves onto
- * pages through the identity mapping.
- *
- * Unlike the repack command, a refusal is not fatal: a document is still worth opening with one layer
- * unpacked, so a tile the pack cannot carry stays unplaced (the source-layer display still draws it) and
- * is reported, never dropped.
+ * Packs an unpacked model's atlas during artwork import.  Unlike the repack command, tiles that
+ * cannot be packed remain unplaced and are reported in [PackedAtOpen.refusals].
  *
  * @param PuppetModel model        The unpacked model.
  * @param Function    decodeRaster Yields a tile's decoded pixels, or null.

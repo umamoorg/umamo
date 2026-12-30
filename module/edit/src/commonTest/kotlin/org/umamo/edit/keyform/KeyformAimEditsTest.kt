@@ -171,7 +171,7 @@ class KeyformAimEditsTest {
 			"the selection follows its own key past the one just inserted below it",
 		)
 
-		// And back out again: the removal renumbers the other way.
+		// Stepping back out renumbers the other way on removal.
 		editorSession.removeKeyOnTrack(track, angleX, KeyformAim.Position(0f, keyIndex = 1), row)
 
 		assertEquals(listOf(-1f, 1f), editorSession.keysOn(angleX))

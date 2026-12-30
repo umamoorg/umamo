@@ -132,7 +132,7 @@ object TransformParameterKeys {
 	const val FALLOFF_CHOICE_PREFIX = "transform.falloff."
 
 	/**
-	 * The proportional rows: an adjustment that set one of them is the rigger setting proportional editing, which
+	 * Keys for the proportional rows.  An adjustment that set one of them is the rigger setting proportional editing, which
 	 * the session then takes up.  A transform whose rows did not start from the session's own state (a value typed
 	 * in a panel registers them off) writes back only on these, so moving a Move row never switches it off.
 	 */
@@ -150,12 +150,12 @@ object TransformParameterKeys {
  */
 enum class TransformRowSpace {
 	/**
-	 * World units in a 2D viewport: positions' y runs up and is world Z (right-handed, Y into the screen, Z up).
+	 * World units in a 2D viewport, where positions' y runs up and is world Z (right-handed, Y into the screen, Z up).
 	 */
 	World,
 
 	/**
-	 * Display texels in the UV editor: the vertical row reads y down, and the angle sign flips to match.
+	 * Display texels in the UV editor, where the vertical row reads y down and the angle sign flips to match.
 	 */
 	UvDisplay,
 }
@@ -402,7 +402,7 @@ fun rederiveProportionalHalos(transform: ModalTransformCapture, parameters: List
 }
 
 /**
- * The strip's one row for a Vertex Slide: how far along its edge the vertex landed.
+ * Builds the strip's Factor row for a Vertex Slide, recording how far along its edge the vertex landed.
  *
  * @param Float factor The landed factor in [0, 1].
  * @return List The Factor row.
@@ -411,7 +411,7 @@ fun slideParameters(factor: Float): List<OperatorParameter> =
 	listOf(OperatorParameter.FloatParameter(TransformParameterKeys.SLIDE_FACTOR, TransformParameterKeys.SLIDE_FACTOR, factor, 0f, 1f, SLIDE_FACTOR_STEP))
 
 /**
- * The stable key of a falloff curve: its name in lower camel case (smooth, inverseSquare), the one spelling
+ * The stable key of a falloff curve, spelled in lower camel case (smooth, inverseSquare) as
  * the Falloff row stores and the mesh.proportional.falloff command ids end with.
  */
 val ProportionalFalloff.choiceKey: String
@@ -551,7 +551,7 @@ private fun TransformRowSpace.rowVertical(value: Float): Float =
 	}
 
 /**
- * The angle row for a gesture rotation: degrees, with the page space's sign flip.
+ * Converts a gesture rotation into degrees for the angle row, applying the page space's sign flip.
  *
  * @param Float rotationRadians The gesture's rotation, in radians.
  * @return Float The angle the row shows, in degrees.
@@ -559,7 +559,7 @@ private fun TransformRowSpace.rowVertical(value: Float): Float =
 private fun TransformRowSpace.rowDegrees(rotationRadians: Float): Float = rowVertical((rotationRadians * 180.0 / PI).toFloat())
 
 /**
- * The gesture rotation an angle row means: the inverse of [rowDegrees].
+ * Converts an angle row's degrees back into a gesture rotation, inverting [rowDegrees].
  *
  * @param Float degrees The angle a row shows, in degrees.
  * @return Float The gesture rotation, in radians.

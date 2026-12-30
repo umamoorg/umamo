@@ -328,7 +328,7 @@ internal class GlRenderPassEncoder(private val emptyVao: Int, private val target
 	}
 
 	/**
-	 * One overlay draw: the store on the position unit, the uniforms, then the instanced draw over the
+	 * Executes one overlay draw by binding the store on the position unit, setting uniforms, and issuing the instanced draw over the
 	 * domain's VAO - or, for an active draw, one un-instanced primitive whose instance-0 attributes the
 	 * shader reads and ignores.  A domain the mesh lacks (VAO 0) draws nothing.
 	 *
@@ -536,7 +536,7 @@ private fun marshalDeformUniforms(
 	GL20.glUniform1i(locations.cornerCount, cornerCount)
 	GL20.glUniform1iv(locations.cornerCell, cornerCellScratch)
 	GL20.glUniform1fv(locations.cornerWeight, cornerWeightScratch)
-	// Blend-shape columns: skip the array uploads entirely for the zero-blend common case.
+	// Skip the blend-shape array uploads entirely for the zero-blend common case.
 	val blendCount = minOf(MAX_BLEND_CORNERS, deform.blendCount)
 	GL20.glUniform1i(locations.blendCount, blendCount)
 

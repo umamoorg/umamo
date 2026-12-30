@@ -16,12 +16,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 
 /**
- * A Header chip holds its size when its parent runs out of room.
- *
- * The failure this guards is silent on screen and was live: Modifier.size coerces to the incoming
- * constraints, so a starved parent measured the chip's 16.dp glyph and 12.dp chevron at zero and the chip
- * rendered as an empty padding box - present, clickable, and completely unreadable.  Being pushed off the
- * edge is legible; shrinking to nothing is not.
+ * Tests that [DropdownChip] retains its width when its parent constrains it below its natural size.
  */
 class DropdownChipSizingTest {
 	/** A chip in a roomy parent and one in a 24.dp parent measure the same. */
@@ -31,7 +26,7 @@ class DropdownChipSizingTest {
 		assertEquals(chipWidth(parentWidth = 400.dp), chipWidth(parentWidth = 24.dp))
 	}
 
-	/** The squeeze also has to survive a parent with literally no room at all. */
+	/** A chip keeps its width even inside a zero-width parent. */
 	@OptIn(ExperimentalTestApi::class)
 	@Test
 	fun aHeaderChipKeepsItsWidthWithNoRoomAtAll() {
@@ -39,14 +34,10 @@ class DropdownChipSizingTest {
 	}
 
 	/**
-	 * Composes one labelled Header chip inside a fixed-width parent and returns the width of its painted
-	 * face.
+	 * Composes a labelled [DropdownChip] inside a fixed-width parent and measures its painted face
+	 * from the unmerged semantics node rather than the constrained outer anchor box.
 	 *
-	 * Read off the chip's semantics node, which rides the same modifier chain as its border and fill -
-	 * that is the node whose width IS what the user sees.  The chip's outer anchor box reports the
-	 * parent's clamp instead, which is the very measurement the fix stops the face from inheriting.
-	 *
-	 * @param Dp parentWidth The width of the box the chip is squeezed into.
+	 * @param Dp parentWidth The width of the box the chip is placed in.
 	 * @return Dp The chip face's measured width.
 	 */
 	@OptIn(ExperimentalTestApi::class)

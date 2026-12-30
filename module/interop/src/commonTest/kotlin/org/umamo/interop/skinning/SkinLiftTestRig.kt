@@ -35,7 +35,7 @@ import org.umamo.runtime.model.RotationPivotForm
  *   v4 - v5     the original holds all six in reverse, v5 first
  */
 
-/** The original's parent: a bone above both of the chain's bones. */
+/** The original's parent, a bone above both of the chain's bones. */
 val RIG_HEAD = DeformerId("Head")
 
 /** The root segment's bone. */
@@ -104,7 +104,7 @@ fun rigValues(values: FloatArray, vertices: IntArray): FloatArray = FloatArray(v
 fun rigShifted(shift: Float): FloatArray = FloatArray(RIG_CANVAS.size) { componentIndex -> if (componentIndex % 2 == 0) RIG_CANVAS[componentIndex] + shift else RIG_CANVAS[componentIndex] }
 
 /**
- * The strip's UVs: each vertex's canvas position scaled into the unit square.
+ * Returns the strip's UVs by scaling each vertex's canvas position into the unit square.
  *
  * @return FloatArray Per strip vertex, interleaved u then v.
  */
@@ -185,7 +185,7 @@ fun rigMesh(
 }
 
 /**
- * The rig: the strip as two segments and a glue, with its hidden original.
+ * Builds the test rig with the strip as two segments, a glue, and its hidden original.
  *
  * The tip segment is listed first among the drawables, so it draws behind the root segment.
  *
@@ -310,8 +310,8 @@ fun rigGraphMesh(puppet: PuppetModel, id: DrawableId, stripVertices: IntArray): 
 }
 
 /**
- * The rig as the detector would survey it: its two segments, their glue with pairs still keyed by UID, and the
- * hidden original.
+ * Builds the rig as the detector would survey it, with its two segments, their glue with pairs
+ * still keyed by UID, and the hidden original.
  *
  * @param PuppetModel puppet           The rig, or a changed copy of it.
  * @param IntArray    originalVertices The strip vertex each of the original's vertices is, as the graph has it.

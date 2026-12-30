@@ -117,7 +117,7 @@ private fun DrawScope.drawJoinHighlight(
 }
 
 /**
- * Draws the dock preview: a wash over the vacated [source] and an emphasized full-span strip on [edge].
+ * Draws the dock preview as a wash over the vacated [source] and an emphasized full-span strip on [edge].
  *
  * @param Rect         source       The area being relocated (its slot is vacated).
  * @param DockEdge     edge         The workspace edge the source docks against.

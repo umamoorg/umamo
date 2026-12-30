@@ -34,7 +34,7 @@ import org.umamo.ui.workspace.sidebar.LocalAreaSidebarHub
 import org.umamo.ui.workspace.sidebar.SidebarDrawer
 
 /*
- * The 2D viewport space: the body (this file), its header controls, and the toolbar floating over the
+ * The 2D viewport space comprises the body (this file), its header controls, and the toolbar floating over the
  * surface (ViewportToolbarOverlay.kt).  The sidebar is the shared work-surface drawer of
  * org.umamo.ui.workspace.sidebar, and the surface itself is injected through ViewportHost and built in
  * org.umamo.ui.viewport.viewport2d.

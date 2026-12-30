@@ -34,7 +34,7 @@ internal fun selectionAfterAdditiveClick(current: Set<TrackKeyRef>, clicked: Set
 	if (clicked.isNotEmpty() && clicked.all { key -> key in current }) current - clicked else current + clicked
 
 /**
- * The keys a mark stands for: every key stacked under a folded group's summary mark, or the one key a plain
+ * Returns the keys a mark stands for, either every key stacked under a folded group's summary mark or the one key a plain
  * mark names.
  *
  * @param ParameterId parameterId The section's parameter, which is part of a key's identity.

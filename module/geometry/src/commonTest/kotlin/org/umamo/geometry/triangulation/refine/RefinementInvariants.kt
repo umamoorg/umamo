@@ -134,7 +134,7 @@ internal fun smallestAngleDegrees(points: DoubleArray, triangles: IntArray, tria
 }
 
 /**
- * A star-shaped polygon around the origin: angles in order with jitter, radii in a band.
+ * Builds a star-shaped polygon around the origin with jittered ordered angles and radii within a band.
  *
  * @param Random random        The source.
  * @param Int    vertexCount   The number of vertices.

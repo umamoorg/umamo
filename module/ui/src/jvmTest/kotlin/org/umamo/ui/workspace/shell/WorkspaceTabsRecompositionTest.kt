@@ -32,7 +32,7 @@ class WorkspaceTabsRecompositionTest {
 	private fun countingStripRuns(body: ComposeUiTest.(ComposableRunCounter) -> Unit) = countingGizmoRuns(packagePrefix = SHELL_PACKAGE_PREFIX, fixtureFunction = FIXTURE_CLASS, body = body)
 
 	/**
-	 * Picks Alpha up: presses it, holds past the reorder gate, and nudges it, leaving the button down.
+	 * Presses Alpha, holds past the reorder gate, and nudges it, leaving the button down.
 	 *
 	 * @param ComposeUiTest test The running UI test.
 	 */

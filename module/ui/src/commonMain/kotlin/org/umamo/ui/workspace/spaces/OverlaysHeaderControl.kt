@@ -60,7 +60,7 @@ private val OPACITY_PERCENT_RANGE = 0..100
 private const val OPACITY_PERCENT_STEP = 5
 
 /**
- * Two-part overlays header control: the icon toggles Show Overlays, and the chevron opens a popover for
+ * Two-part overlays header control where the icon toggles Show Overlays and the chevron opens a popover for
  * per-overlay rows and fields.  Both write the area's [ViewportOverlayState] directly.  Rows stay enabled
  * while the master toggle is off so overlays can be configured beforehand.
  *

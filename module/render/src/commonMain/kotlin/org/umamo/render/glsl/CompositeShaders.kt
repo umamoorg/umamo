@@ -5,7 +5,7 @@ package org.umamo.render.glsl
 // Level 1, Porter-Duff, and X Render conjoint/disjoint formulas.
 
 /**
- * The composite vertex shader: an attribute-less full-screen triangle from `gl_VertexID`
+ * An attribute-less full-screen triangle vertex shader built from `gl_VertexID`
  * (draw 3 vertices with an empty VAO, like the grid backdrop).
  *
  * @param GlslDialect dialect The target flavor.
@@ -19,7 +19,7 @@ internal fun compositeVertexShader(dialect: GlslDialect): String =
 		"}\n"
 
 /**
- * The composite fragment shader: blends the rendered layer over the destination snapshot entirely
+ * Blends the rendered layer over the destination snapshot entirely
  * in-shader, writing premultiplied with blending DISABLED.
  *
  * The colorMode/alphaMode ints are the MOC3 packed halves (colorMode 0-17, alphaMode 0-4).  The legacy

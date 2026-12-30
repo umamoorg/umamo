@@ -20,7 +20,7 @@ import org.umamo.runtime.model.DeformerId
 import org.umamo.runtime.model.PartId
 
 /**
- * The field pass for deformers: each changed deformer's name, lock, parent deformer, part, base
+ * Lowers each changed deformer's name, lock, parent deformer, part, base
  * angle, bone length, and quad transform, with its geometry, channels, and blend shapes handed to the
  * keyform lowering.
  */
@@ -227,7 +227,7 @@ internal class Cmo3DeformerLowering(
 	}
 
 	/**
-	 * Moves a deformer to another part: rewrites its parentGuid and moves its guid between the
+	 * Moves a deformer to another part by rewriting its parentGuid and moving its guid between the
 	 * parts' _childGuids lists (deformers live in the parts-panel child order even though the
 	 * runtime routes them out of the org tree).  Runs before any CHILDREN rebuild, so the rebuild's
 	 * anchor pass sees the deformer already in its new list.

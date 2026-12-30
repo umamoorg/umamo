@@ -28,7 +28,7 @@ import kotlin.test.assertNotSame
 import kotlin.test.assertTrue
 
 /**
- * Export gate for lattice resizing: subdivides the corpus warp with the most children, resizes a second
+ * Subdivides the corpus warp with the most children, resizes a second
  * unrelated warp by +1, checks rest positions, and verifies CMO3 and UMA round trips at rest and parameter
  * extremes.  Writes CMO3 to build/lattice-resize for Cmo3ShapeGateTest and the official Cubism Editor.
  *
@@ -78,7 +78,7 @@ class LatticeResizeExportGateTest {
 			println("[lattice-resize]   the children's art moved at most $restDrift px at rest")
 			assertTrue(restDrift <= 0.1f, "the children rest where they rested (moved $restDrift px)")
 
-			// The CMO3: written for the shape gate and the official editor, then reopened.
+			// Write the CMO3 for the shape gate and the official editor, then reopen it.
 			val prepared = prepareCmo3Export(document, exportedModelFor(document, session), document.textures, "gate", 0L, 0)
 			println("[lattice-resize]   export report: ${prepared.report.notices.map { notice -> notice::class.simpleName }}")
 			assertTrue(prepared.report.isEmpty, "the export carries the resizes whole: ${prepared.report.notices}")
@@ -90,7 +90,7 @@ class LatticeResizeExportGateTest {
 			val reopened = assertIs<Cmo3Document>(assertIs<DocumentLoad.Loaded>(loadDocument(exportedBytes, "gate.cmo3", "/art/gate.cmo3")).document).puppet
 			assertSameRig(after, reopened, listOf(subdivided.id, resized.id), children, "the CMO3")
 
-			// The UMA: saved and reopened.
+			// Save and reopen the UMA.
 			val umaFile = File(temporaryFolder.root, "resized.uma")
 			val written = writeUmaDocument(document, UmaModel.create(umamoWriterInfo()), after, AtlasPageBinding(after.atlas, document.textures), JsonObject(emptyMap()), PlatformFile(umaFile))
 			assertIs<UmaWriteOutcome.Written>(written, "the save succeeds: ${(written as? UmaWriteOutcome.Failed)?.reason}")

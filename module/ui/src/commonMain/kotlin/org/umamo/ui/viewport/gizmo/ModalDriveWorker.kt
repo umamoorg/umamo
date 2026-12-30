@@ -13,7 +13,7 @@ import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
 
 /*
- * Off-UI-thread modal drive worker: pointer events submit requests on the UI thread, the worker computes the
+ * Runs modal drive computation off the UI thread.  Pointer events submit requests on the UI thread, the worker computes the
  * latest request on a background dispatcher, and results publish back on the UI thread.
  */
 
@@ -45,7 +45,7 @@ internal fun ModalDriveEffect(worker: ModalDriveWorker<*, *>) {
 }
 
 /**
- * Runs one modal transform's drive: latest-request-wins off-thread compute with epoch-gated UI-thread publish.
+ * Runs one modal transform's drive using latest-request-wins off-thread compute with epoch-gated UI-thread publish.
  * Call [settle] before committing to flush the latest request synchronously.  When no worker is attached,
  * [submit] computes and publishes inline.
  *
@@ -85,7 +85,7 @@ internal class ModalDriveWorker<TRequest : Any, TResult : Any>(
 		get() = latest != null && latestEpoch == gesture.epoch && doneSequence < submittedSequence
 
 	/**
-	 * Submits a request: the worker's next compute when one is attached, else computed and published here.
+	 * Submits a request to the attached worker, or computes and publishes it inline when detached.
 	 * Never suspends, so a pointer handler can call it.
 	 *
 	 * @param TRequest request The request, resolved on the UI thread.
@@ -105,7 +105,7 @@ internal class ModalDriveWorker<TRequest : Any, TResult : Any>(
 	}
 
 	/**
-	 * Brings the latest request up to date: computes and publishes it here when it has not published yet in
+	 * Computes and publishes the latest request inline when it has not published yet in
 	 * the current gesture, and does nothing otherwise.  A worker finishing that request (or an older one)
 	 * afterwards publishes nothing.
 	 */
@@ -120,7 +120,7 @@ internal class ModalDriveWorker<TRequest : Any, TResult : Any>(
 	}
 
 	/**
-	 * The worker loop: takes the latest submitted request, computes it on [dispatcher], and publishes it when
+	 * Takes the latest submitted request, computes it on [dispatcher], and publishes it when
 	 * it is still current.  Runs on the caller's (UI) dispatcher between computes, so every check and every
 	 * publish is a UI-thread task; returns only by cancellation.
 	 *
@@ -148,7 +148,7 @@ internal class ModalDriveWorker<TRequest : Any, TResult : Any>(
 	}
 
 	/**
-	 * Whether a ticket may still publish: submitted in the current gesture, and newer than what published.
+	 * Whether a ticket was submitted in the current gesture and is newer than the last published result.
 	 *
 	 * @param Ticket ticket The ticket.
 	 * @return Boolean True when it may.

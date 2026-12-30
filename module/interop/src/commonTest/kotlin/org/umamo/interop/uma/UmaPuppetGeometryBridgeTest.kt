@@ -188,7 +188,7 @@ class UmaPuppetGeometryBridgeTest {
 						blendMode = BlendMode.Normal,
 						maskedBy = emptyList(),
 						mesh = DrawableMesh.withLocalEqualToCanvas(quad.positions.copyOf(), quad.uvs.copyOf(), quad.indices.copyOf()),
-						// A sparse grid: one of the six cells is missing, and the others keep their order.
+						// A sparse grid with one of the six cells missing while the others keep their order.
 						geometryGrid = KeyformGrid(axes, denseCells.filterIndexed { cellIndex, _ -> cellIndex != 4 }.reversed()),
 					),
 				),

@@ -10,7 +10,7 @@ import org.umamo.ui.viewport.gizmo.slideFactorAlongEdge
 import org.umamo.ui.viewport.gizmo.worldToScreen
 
 /**
- * The Vertex Slide gesture's frozen context: the active vertex and its incident neighbor candidates.
+ * The Vertex Slide gesture's frozen context, holding the active vertex and its incident neighbor candidates.
  * Only the candidates freeze at latch - the best edge is re-picked from the live pointer every move,
  * so the slide follows the pointer across the vertex's fan instead of locking to the first edge.
  *
@@ -47,7 +47,7 @@ internal fun slideContextFor(selection: MeshSelection, geometries: List<EditOwne
 }
 
 /**
- * Where one pointer frame lands the slide: the incident edge whose far endpoint sits nearest the
+ * Where one pointer frame lands the slide, choosing the incident edge whose far endpoint sits nearest the
  * (virtual) pointer on screen, and the factor the pointer projects to along it.  Re-picked every frame,
  * so the slide hops between the active vertex's edges as the pointer travels.
  *

@@ -80,7 +80,7 @@ class PoseLatticeGestureTest {
 	/** Forty pixels right of [gestureStart]: ten world units at the rig's zoom. */
 	private val tenUnitsRight = LATTICE_RIG_TEN_UNITS_RIGHT
 
-	/** The pose the cases shape at: between the rig's two keys. */
+	/** The pose between the rig's two keys that the cases shape at. */
 	private val pose = mapOf(LATTICE_RIG_PARAMETER to 0.5f)
 
 	/**

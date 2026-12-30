@@ -25,7 +25,7 @@ sealed interface ElementOwner {
 	data class Deformer(val id: DeformerId) : ElementOwner
 
 	/**
-	 * A bone: a rotation deformer, moved by its head and its tail.  A case of its own, so nothing that means a
+	 * A bone representing a rotation deformer moved by its head and its tail.  A case of its own, so nothing that means a
 	 * lattice takes a bone for one.
 	 *
 	 * @property DeformerId id The rotation deformer.

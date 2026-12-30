@@ -17,7 +17,7 @@ import org.umamo.ui.viewport.ViewportZoomBadge
 import kotlin.math.roundToInt
 
 /**
- * The viewport HUD layer: informational chrome drawn over every other overlay - the modal-operator
+ * Informational chrome drawn over every other overlay - the modal-operator
  * status badge, the active-mesh info chip, and the zoom readout.  Draw-only - it installs no pointer
  * input, so it can sit topmost without stealing gestures from the gizmo overlays.
  *

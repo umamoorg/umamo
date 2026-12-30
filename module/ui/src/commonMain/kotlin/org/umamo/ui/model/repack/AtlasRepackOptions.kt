@@ -36,11 +36,9 @@ internal object RepackParameterKeys {
 }
 
 /**
- * The strip's rows for [options], in display order.
- *
- * The page size is a choice over the common sizes, plus the document's own, because a free integer
- * would invite sizes no GPU wants; it is the MAXIMUM page size, which Shrink Pages may settle below.
- * The extrusion's range follows the gutter because the packer refuses an extrusion wider than it.
+ * The strip's rows for [options], in display order.  Page size is a choice (plus the document's own
+ * size) representing the maximum page size that Shrink Pages may settle below; extrusion is bounded
+ * by the gutter.
  *
  * @param AtlasPackOptions options    The options the rows show.
  * @param Boolean          keepPinned Whether the pinned tiles stay where they are.
@@ -102,18 +100,9 @@ internal fun repackOptionsOf(parameters: List<OperatorParameter>, fallback: Atla
 internal fun repackKeepPinnedOf(parameters: List<OperatorParameter>): Boolean = parameters.booleanValue(RepackParameterKeys.KEEP_PINNED, true)
 
 /**
- * The repack's session memory: the options the last pack ran with, held for the life of the window
- * and deliberately never persisted to settings - the pattern the MOC3 export options use.
- *
- * Two lifetimes in one object.  The spacing, rotation, keep-pinned, page-shape, and threshold choices
- * stick across documents - a rigger who packs with rotation wants that for the next model too.  The page
- * size sticks only within one session: it is a property of one document's pages (its default is the
- * document's own side), so carrying it onto a different document would silently pack that one at
- * the previous model's size.  The session is remembered by hash code, never by reference, so this
- * object retains nothing of a closed document.
- *
- * A plain class rather than Compose state on purpose: the repack copies the returned value into its
- * record, so nothing observes this between packs and it stays unit-testable.
+ * In-window memory of the last repack options (never persisted).  Spacing, rotation, keep-pinned,
+ * page-shape, and threshold carry across documents; page size sticks only within the same session
+ * (tracked by hash code to avoid retaining closed documents).
  */
 class AtlasRepackSessionOptions {
 	private var remembered: AtlasPackOptions? = null

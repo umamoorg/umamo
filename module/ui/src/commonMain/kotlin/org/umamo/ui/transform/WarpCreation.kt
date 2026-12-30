@@ -38,7 +38,7 @@ import org.umamo.runtime.model.partByDrawable
 import kotlin.math.ceil
 
 /*
- * Add Warp Deformer: wraps the selection in a new single-keyform warp and re-parents it in place.  Lives in
+ * Wraps the selection in a new single-keyform warp and re-parents it in place.  Lives in
  * :ui because mapping into parent space and rehoming require :render's evaluator.
  */
 

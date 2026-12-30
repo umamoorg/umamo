@@ -100,7 +100,8 @@ internal fun importParts(
 	val partPanelIndexCache = HashMap<Int, Int>()
 
 	/**
-	 * The parts-panel position of a part: the smallest panel index among the drawables anywhere under it.
+	 * Returns a part's parts-panel position, the smallest panel index among the drawables anywhere
+	 * under it.
 	 *
 	 * @param Int partIndex The part's file index.
 	 * @return Int The panel index, or `Int.MAX_VALUE` when no drawable under the part has one.

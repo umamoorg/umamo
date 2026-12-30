@@ -34,7 +34,7 @@ import kotlin.test.assertSame
 import kotlin.test.assertTrue
 
 /**
- * Tests Reset to UV Shape: that the selected vertices go back to the layout of the mesh's UVs, placed where it fits the
+ * Tests that Reset to UV Shape returns selected vertices to the layout of the mesh's UVs, placed where it fits the
  * default form best, under every kind of parent and under a skin.
  *
  * Every mesh has four vertices, whose UVs are the shape it is drawn in put through one affine, so where the layout belongs
@@ -43,7 +43,7 @@ import kotlin.test.assertTrue
 class ResetToUvShapeTest {
 	private val tolerance = 1e-2f
 
-	/** World space to the UV square: turned, scaled unevenly, and with the page's v running down. */
+	/** World space to the UV square, turned, scaled unevenly, and with the page's v running down. */
 	private val worldToUv = composeAffine(rotationAboutAffine(0.5f, 0.5f, 0.6f), floatArrayOf(0.002f, 0f, 0.1f, 0f, -0.003f, 0.2f))
 
 	private fun PuppetModel.withMesh(id: DrawableId, change: (DrawableMesh) -> DrawableMesh): PuppetModel =

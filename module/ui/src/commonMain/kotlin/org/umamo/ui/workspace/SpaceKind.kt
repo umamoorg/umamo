@@ -35,7 +35,7 @@ enum class SpaceKind(val key: String) {
 	Parameters("parameters"),
 
 	/**
-	 * The keyform sheet: per-(item, channel) tracks over the targeted parameter's range.  The
+	 * The keyform sheet showing per-(item, channel) tracks over the targeted parameter's range.  The
 	 * `dopesheet` key is reserved for the time-based animation editor.
 	 */
 	KeyformSheet("keyformsheet"),

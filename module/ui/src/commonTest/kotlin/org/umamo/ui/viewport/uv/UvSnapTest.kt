@@ -23,14 +23,9 @@ import kotlin.test.assertNull
 import kotlin.test.assertSame
 
 /**
- * Verifies the UV snap executor ([handleUvSnapRequest]) end to end at the model level: each of the
- * seven operations transforms the selected texture coordinates (or moves the UV cursor) as the UV snap
- * pie promises, over the texel display space the UV editor works in.  A 100x100 page and a grid of 100
- * texels over 10 subdivisions are used unless a test names another grid, so the display coordinate of a uv is
- * u * 100 across and (1 - v) * 100 down (the v-flip), the pixel step is one texel, and the grid step is ten.
- *
- * The single triangle's three vertices sit at display (12.3, 45.7), (34.6, 45.7), (12.3, 78.2) - chosen
- * so no round lands on a tie and every expected target is exact to four decimals.
+ * Verifies [handleUvSnapRequest] across all seven UV snap operations on a 100x100 display page
+ * (default grid: 100 texels, 10 subdivisions).  Triangle vertices sit at display `(12.3, 45.7)`,
+ * `(34.6, 45.7)`, and `(12.3, 78.2)` to avoid rounding ties.
  */
 class UvSnapTest {
 	private val pageWidth = 100
@@ -136,7 +131,7 @@ class UvSnapTest {
 		assertUvsEqual(listOf(0.10f, 0.55f, 0.35f, 0.55f, 0.10f, 0.20f), currentUvs(session), "each vertex snaps to the finer line")
 	}
 
-	/** Selection to Cursor piles every covered vertex onto the UV cursor (Blender parity). */
+	/** Selection to Cursor collapses every covered vertex onto the UV cursor. */
 	@Test
 	fun selectionToCursorCollapsesOntoTheCursor() {
 		val session = snapSession()

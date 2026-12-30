@@ -18,13 +18,7 @@ import org.umamo.ui.kit.field.KeyedFieldState
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
-/**
- * Pins the keyed-field tint states.
- *
- * These are what stop manual keying from silently discarding work: BetweenKeys warns that an edit here
- * needs an explicit key, and ModifiedUnkeyed says that has already happened.  A Cubism migrant has never
- * needed either signal - Cubism auto-keys - so getting them wrong is precisely the friction they hit.
- */
+/** Pins the keyed-field tint states that signal whether an edit sits on a key, between keys, or unkeyed. */
 class KeyedFieldStateTest {
 	private val angleX = ParameterId("ParamAngleX")
 	private val angleY = ParameterId("ParamAngleY")
@@ -41,7 +35,7 @@ class KeyedFieldStateTest {
 			),
 		)
 
-	/** Opacity keyed on BOTH parameters, keys at -30 / 0 / 30 on each - a linked pad's shape. */
+	/** Opacity keyed on both parameters at -30 / 0 / 30 each. */
 	private fun twoAxisOpacityTrack(): KeyformGrid<ChannelValue> =
 		KeyformGrid(
 			listOf(KeyformAxis(angleX, floatArrayOf(-30f, 0f, 30f)), KeyformAxis(angleY, floatArrayOf(-30f, 0f, 30f))),
@@ -96,14 +90,7 @@ class KeyedFieldStateTest {
 		assertEquals(KeyedFieldState.None, stateAt(ChannelGrids.Empty, mapOf(angleX to 0f)))
 	}
 
-	/**
-	 * The state follows the TRACK's own axes, not whatever parameter is targeted.
-	 *
-	 * This is the difference between the tint answering "is the value under this field stored" and answering
-	 * "is it stored on the axis you happen to have clicked".  A rigger reads it as the first; the second
-	 * would paint a keyed opacity as unstored whenever the target was the other half of a linked pad.  The
-	 * targeted parameter is not even an input here, so a pose sitting on a key reads as on-key regardless.
-	 */
+	/** The state follows the track's own axes, ignoring unrelated pose parameters. */
 	@Test
 	fun theStateFollowsTheTracksOwnAxes() {
 		val grids = ChannelGrids(mapOf(FormChannel.OPACITY to opacityTrack()))
@@ -123,24 +110,14 @@ class KeyedFieldStateTest {
 		assertEquals(KeyedFieldState.OnKey, stateAt(grids, mapOf(angleX to 30f)))
 	}
 
-	/**
-	 * A parameter absent from the pose resolves at its DEFAULT, which is what the evaluator does too.
-	 *
-	 * A pose map need not list every parameter, and treating a missing one as zero would report a state for
-	 * a pose the viewport is not showing.
-	 */
+	/** A parameter absent from the pose resolves at its default, matching the evaluator. */
 	@Test
 	fun aMissingPoseValueResolvesAtTheParameterDefault() {
 		val grids = ChannelGrids(mapOf(FormChannel.OPACITY to opacityTrack()))
 		assertEquals(KeyedFieldState.OnKey, stateAt(grids, emptyMap()), "the default, 0, is a key")
 	}
 
-	/**
-	 * A MULTI-axis track is on-key only when the pose sits on a key of every axis.
-	 *
-	 * That is exactly when a capture overwrites the cell it lands on rather than inserting a slice, so it is
-	 * the only reading under which OnKey's promise - "editing writes that key" - is true.
-	 */
+	/** A multi-axis track is on-key only when every axis sits on a key. */
 	@Test
 	fun aMultiAxisTrackNeedsEveryAxisOnAKey() {
 		val grids = ChannelGrids(mapOf(FormChannel.OPACITY to twoAxisOpacityTrack()))
@@ -152,12 +129,7 @@ class KeyedFieldStateTest {
 		)
 	}
 
-	/**
-	 * Within the evaluator's snap tolerance still counts as on-key.
-	 *
-	 * An exact compare would flicker to "between" a hair either side of a key, disagreeing with the key the
-	 * pose actually resolved to - the tint has to match what is being rendered, not a stricter idea of it.
-	 */
+	/** Within the evaluator's snap tolerance still counts as on-key, matching what is rendered. */
 	@Test
 	fun withinTheSnapToleranceIsStillOnKey() {
 		val grids = ChannelGrids(mapOf(FormChannel.OPACITY to opacityTrack()))
@@ -186,14 +158,7 @@ class KeyedFieldStateTest {
 		assertEquals(KeyedFieldState.ModifiedUnkeyed, stateAt(grids, mapOf(angleX to 15f), pending), "and between keys")
 	}
 
-	/**
-	 * An UNTRACKED channel is never tinted, pending edit or not.
-	 *
-	 * A field being scrubbed writes the pending buffer on every frame regardless of whether the channel is
-	 * keyed (that is what makes the viewport follow the pointer), so reading the pending map before checking
-	 * for a track would paint the orange "edited and not keyed" warning across every ordinary drag.  Nothing is
-	 * uncommitted here: the release writes the owner's static as a plain undoable edit.
-	 */
+	/** An untracked channel is never tinted, even while a scrub writes to the pending buffer. */
 	@Test
 	fun anUntrackedChannelIsNeverTintedEvenMidScrub() {
 		val pending = mapOf(target to ChannelValue.Scalar(0.9f))

@@ -65,7 +65,7 @@ class Moc3Cmo3ParityTest {
 		assertEquals(fromCmo3.worldOriginX, fromMoc3.worldOriginX, "world origin x")
 		assertEquals(fromCmo3.worldOriginZ, fromMoc3.worldOriginZ, "world origin y")
 
-		// Parameters: identical axes (the bake preserves every parameter).
+		// Parameters must have identical axes (the bake preserves every parameter).
 		val cmo3Parameters = fromCmo3.parameters.associateBy { it.id }
 
 		for (mocParameter in fromMoc3.parameters) {
@@ -84,8 +84,8 @@ class Moc3Cmo3ParityTest {
 		println("[Umamo][parity] drawables cmo3=${cmo3Drawables.size} moc3=${moc3Drawables.size} shared=${sharedIds.size}")
 		assertTrue(sharedIds.size >= moc3Drawables.size, "every moc3 drawable should exist in the cmo3")
 
-		// Keyform-space tolerance per drawable: warp children live on the unit lattice, everything else
-		// in canvas pixels.
+		// Per-drawable keyform-space tolerance.  Warp children live on the unit lattice, while everything else
+		// lives in canvas pixels.
 		val moc3DeformerById = fromMoc3.deformers.associateBy { it.id }
 
 		fun keyformTolerance(parentDeformerId: DeformerId?): Float =
@@ -471,7 +471,7 @@ class Moc3Cmo3ParityTest {
 	}
 
 	/**
-	 * A diagnostic suffix for a UV mismatch: reports whether flipping V (v -> 1 - v) would make the
+	 * Returns a diagnostic suffix for a UV mismatch, reporting whether flipping V (v -> 1 - v) would make the
 	 * arrays agree, so a failed assertion names the orientation problem directly.
 	 *
 	 * @param FloatArray cmo3Uvs The CMO3 UVs.

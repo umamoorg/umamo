@@ -16,18 +16,11 @@ import org.umamo.ui.graphics.rgbaToImageBitmap
 private const val TILE_PREVIEW_EDGE = 128
 
 /**
- * Small previews of a document's source art, one per atlas tile: the art a layer was read as, before any
- * packing, for the Sources space's hover.
+ * Small previews of a document's unpacked source-art tiles from [SourceArtRasters], used by the
+ * Sources space hover.  Fitted via premultiplied area averaging (matching CMO3 layer icons) and
+ * cached while the store returns the same raster instance.
  *
- * The pixels come from the document's [SourceArtRasters], not from the atlas pages: a page crop would show
- * the art packed, possibly quarter-turned, and cut to one drawable's mesh, where a layer's preview should
- * show the layer.  Each is fitted into a transparent square by the premultiplied area average every CMO3
- * layer icon is drawn with, so an edge stays clean at any reduction.
- *
- * A preview is valid only while the store hands back the same raster instance for its tile.
- *
- * CALLER-CONFINED like [SourceArtRasters.rasterFor], which it calls: every call must come from the UI
- * thread.  Sharing that store's decode means a later UV editor view of the same layer decodes nothing.
+ * UI-thread only, like [SourceArtRasters.rasterFor].
  *
  * @property SourceArtRasters rasters The document's source-art pixels.
  */

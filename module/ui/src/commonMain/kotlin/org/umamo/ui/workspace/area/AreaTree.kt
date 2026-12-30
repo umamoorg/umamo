@@ -25,7 +25,7 @@ import org.umamo.ui.workspace.layout.SplitNode
 import org.umamo.ui.workspace.layout.SplitOrientation
 
 /*
- * The area tree on screen: the recursive renderer (this file), one leaf with its header (AreaLeaf.kt,
+ * The recursive renderer for the area tree (this file), one leaf with its header (AreaLeaf.kt,
  * AreaHeader.kt), the draggable divider and its drag session (Splitter.kt, SplitterDragSession.kt,
  * SplitterDragCancel.kt), and the corner drag that joins, docks, and splits areas
  * (AreaDragController.kt, AreaDragOverlay.kt).  Everything here renders or gestures over the model in

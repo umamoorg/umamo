@@ -140,7 +140,7 @@ public class StatementIfBracesRule :
 	}
 
 	/**
-	 * Tells whether an `if` chain is a statement: one whose value provably goes unused.
+	 * Tells whether an `if` chain is a statement whose value provably goes unused.
 	 *
 	 * @param ASTNode chainRoot The IF that opens the chain.
 	 * @return Boolean True when the chain has no final `else`, or stands where no value is read.

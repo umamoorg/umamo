@@ -17,10 +17,8 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 /**
- * Unit-tests [buildOutlinerTree]: the unified Blender-style tree (root → Deformers hierarchy +
- * the org tree's interleaved parts / drawables).  Corpus-free - a hand-built rig exercises deformer
- * nesting, the interleaved child order read straight off the org tree, the dim rules, and the synthetic
- * rows' null selection targets.
+ * Tests [buildOutlinerTree] with a hand-built rig covering deformer nesting, interleaved org-tree
+ * order, dim rules, filtering, search, and range selection.
  */
 class OutlinerTreeTest {
 	private fun part(id: String, name: String, children: List<OrgChild> = emptyList(), visible: Boolean = true, sketch: Boolean = false) =

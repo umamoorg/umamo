@@ -5,7 +5,7 @@ import org.umamo.ui.action.CommandMenuRow
 import org.umamo.ui.action.CommandSection
 
 /*
- * The context menus of the relation fields: their rows as the registry lists them, each aimed at the field's slot,
+ * Context menus for the relation fields, listing rows from the registry aimed at the field's slot,
  * so the tables decide what each row does and when it grays, and the field only says which slot it is.
  */
 

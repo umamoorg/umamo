@@ -86,14 +86,12 @@ internal class LatticeShift(
 }
 
 /**
- * Shifts every form of each warp of [warpIds] at rest, parents first so a warp inside another is measured where the
- * outer one's shift leaves it, and keeps each one's children in place.
+ * Shifts every form of each warp in [warpIds] at rest, parents first, and keeps children in place where possible.
  *
- * @param PuppetModel            model   The model the lattices are in.
- * @param Collection<DeformerId> warpIds The warps.
- * @param Function               shiftOf A warp's shift from the warp and its rest lattice as they are when it is reached, or
- *                                       null to leave it alone.
- * @return LatticeReshape The reshaped model and the children it could not keep in place.
+ * @param PuppetModel            model   The document model.
+ * @param Collection<DeformerId> warpIds The warps to shift.
+ * @param Function               shiftOf Computes a warp's shift from its current lattice, or null to skip.
+ * @return LatticeReshape The reshaped model and unconverted children.
  */
 internal fun latticesShifted(
 	model: PuppetModel,

@@ -12,7 +12,7 @@ import kotlin.test.Test
 import kotlin.test.assertTrue
 
 /**
- * Corpus end-to-end test for glue: verifies that glued seam pairs weld within 1 px at a non-default
+ * Verifies that glued seam pairs on a corpus model weld within 1 px at a non-default
  * pose.  Gated on `-Dcmo3.sample`; self-skips without it.
  */
 class GlueCorpusTest {

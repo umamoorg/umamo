@@ -87,7 +87,7 @@ internal fun ShellModalOverlays(
 			onDismiss = { overlays.pendingExportOptions = null },
 		)
 	}
-	// Repack refusal report: lists tiles that prevented the repack from running at all.
+	// Repack refusal report listing tiles that prevented the repack from running at all.
 	overlays.repackReport?.let { report ->
 		key(report) {
 			MessageDialog(
@@ -152,7 +152,7 @@ internal fun ShellModalOverlays(
 }
 
 /**
- * Builds the repack refusal alert's text: the localized header, then one line per refused tile.
+ * Builds the repack refusal alert's text from the localized header followed by one line per refused tile.
  *
  * The tile names are document data, shown verbatim; only the reasons are localized.
  *

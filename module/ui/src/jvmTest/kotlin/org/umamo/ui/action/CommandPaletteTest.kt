@@ -26,7 +26,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 /**
- * The command palette's rows: each leads with its command's glyph in a slot every row keeps, so a command with no
+ * Verifies that each command palette row leads with its command's glyph in a shared slot, so a command with no
  * glyph drawn shows a blank there and every label starts in one column.
  */
 @OptIn(ExperimentalTestApi::class)
@@ -134,7 +134,7 @@ class CommandPaletteTest {
 		/** The width of the box the palette is mounted in, in pixels. */
 		const val BOX_WIDTH = 800
 
-		/** The palette card's left edge: the card is 480 wide and centered. */
+		/** The palette card's left edge (the card is 480 wide and centered). */
 		const val CARD_LEFT = (BOX_WIDTH - 480) / 2f
 
 		/** The glyph slot's width, in pixels at density 1. */

@@ -61,7 +61,7 @@ class DeltaPrecisionProfileProbe {
 	private fun threadAllocatedBytes(): Long = (ManagementFactory.getThreadMXBean() as ThreadMXBean).getThreadAllocatedBytes(Thread.currentThread().threadId())
 
 	/**
-	 * The heap one primitive array occupies: a 16-byte header and its components, padded to 8 bytes.
+	 * Returns the heap one primitive array occupies (a 16-byte header and its components, padded to 8 bytes).
 	 *
 	 * @param Int componentCount The component count.
 	 * @param Int componentBytes The bytes per component.

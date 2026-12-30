@@ -30,7 +30,7 @@ internal class WorkspaceLayoutFiles(
 	private val commitPendingLayout: () -> Unit,
 ) {
 	/**
-	 * The text Export All Workspaces writes: the whole persisted layout, pretty-printed, as of now.
+	 * Returns the text Export All Workspaces writes, containing the whole persisted layout pretty-printed as of now.
 	 *
 	 * @return String? The layout JSON, or null when no layout has been saved yet.
 	 */
@@ -41,7 +41,7 @@ internal class WorkspaceLayoutFiles(
 	}
 
 	/**
-	 * The workspace Export This Workspace writes: the persisted layout's active one, as of now.
+	 * Returns the active workspace from the persisted layout as of now for Export This Workspace.
 	 *
 	 * @return Workspace? The active workspace, or null when no layout has been saved yet.
 	 */

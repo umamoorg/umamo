@@ -129,7 +129,7 @@ class GeneratedMeshCmo3ExportGateTest {
 			assertLandings(base, after, generated.generatedIds, decode, effectiveThreshold, options.settings.deformationTolerance)
 			reportSplitPieces(base, after, generated.generatedIds, decode, effectiveThreshold)
 
-			// The export: written for the shape gate and the official editor, read back, and reopened.
+			// Write the export for the shape gate and the official editor, read it back, and reopen it.
 			withTimeout(120_000) {
 				while (sessionAtlasPages.binding.value.atlas !== after.atlas) {
 					yield()
@@ -641,7 +641,7 @@ class GeneratedMeshCmo3ExportGateTest {
 	}
 
 	/**
-	 * Whether an art pixel is art: its alpha reaches the threshold.
+	 * Whether an art pixel's alpha reaches the threshold.
 	 *
 	 * @param Int column    The pixel's column.
 	 * @param Int row       The pixel's row.

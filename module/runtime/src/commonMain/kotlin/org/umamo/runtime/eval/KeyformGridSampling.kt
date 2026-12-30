@@ -32,7 +32,7 @@ internal const val EPS_SPAN = 0.0015f
 private const val MAX_CORNERS = 16
 
 /**
- * One axis's bracket of a parameter value: the lower key [index] and the [fraction] toward `index+1`
+ * Brackets a parameter value on one axis with its lower key [index] and the [fraction] toward `index+1`
  * (0 when snapped exactly onto a key).
  */
 public data class AxisBracket(val index: Int, val fraction: Float)

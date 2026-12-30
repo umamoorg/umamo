@@ -14,7 +14,7 @@ import kotlin.test.assertNull
 import kotlin.test.assertSame
 
 /**
- * The Sources space's tile previews: fitted into their square, cached per tile, and refitted when the
+ * Tests the Sources space's tile previews, verifying they are fitted into their square, cached per tile, and refitted when the
  * store's pixels for a tile change under the same id.
  */
 class SourceTileThumbnailsTest {

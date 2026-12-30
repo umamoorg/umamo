@@ -27,13 +27,8 @@ private val TOOLBAR_BUTTON_SIZE = 28.dp
 private val TOOLBAR_GLYPH_SIZE = 18.dp
 
 /**
- * The viewport's floating left tool toolbar (Blender's toolbar, reduced to a strip): the viewport tool family as
- * the registry lists it, the select tools then the modal transforms.  Each button is its command's - the glyph, the
- * label, lit while the tool is armed or in flight, and grayed with no open document - so the buttons, shortcuts,
- * pies, and palette all share one behavior, and the strip still renders, disabled, before the first file opens.
- *
- * The caller gates the strip's visibility and mounts it in a [org.umamo.ui.kit.PointerShield], keeping
- * this composable a pure strip.
+ * The viewport's floating left tool toolbar, displaying the [CommandFamily.ViewportTool] commands.
+ * The caller gates visibility and wraps the strip in a `PointerShield`.
  *
  * @param Modifier modifier The layout modifier.
  */
@@ -43,7 +38,7 @@ internal fun ViewportToolbarOverlay(modifier: Modifier = Modifier) {
 	val session = LocalEditorSession.current
 	val colors = LocalUmamoColors.current
 	val shapes = LocalUmamoShapes.current
-	// Each change recomposes the strip, whose buttons then ask their commands which tool is armed or in flight.
+	// Recompose when tool state changes so command buttons refresh their active state.
 	ObserveForCommands(
 		session?.activeSelectTool?.collectAsState()?.value,
 		session?.activeMeshOperator?.collectAsState()?.value,

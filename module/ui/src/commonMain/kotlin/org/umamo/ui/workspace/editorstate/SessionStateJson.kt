@@ -33,10 +33,9 @@ import org.umamo.runtime.model.PartId
 import org.umamo.runtime.model.PuppetModel
 
 /*
- * The editor entry's session block (docs/format/UMA.md §7.4): the pose and the session state a document was
- * saved with.  Read tolerantly and written with every known member named, like the area blocks (§7.1, §7.5).
- * Nothing here validates an id against the model - the session does that when it opens (SessionViewState.fittedTo)
- * and the loader clamps the pose - so this file stays a plain mapping between the tree and the data.
+ * Serialization for the editor entry's session block (docs/format/UMA.md §7.4).  Read tolerantly and
+ * written with every known member named (UMA §7.1, §7.5).  Ids are validated and pose values clamped
+ * later when the session opens (SessionViewState.fittedTo).
  */
 
 /** The root member holding the session block (UMA §7.2). */
@@ -158,11 +157,11 @@ fun sessionStateJson(viewState: SessionViewState, pose: Pose, model: PuppetModel
 	}
 
 /**
- * One drawable's entry in the session block's `weights.groups` (UMA §7.4), or null when nothing remembered for it
- * names a group it has: an active group it lacks and a lock of one it lacks are left out.
+ * Serializes a drawable's entry for `weights.groups` (UMA §7.4), or null if no remembered active group
+ * or lock matches a group the drawable has.
  *
  * @param Drawable          drawable The drawable.
- * @param VertexGroupState? state    What the weight tools remember for it, or null for nothing.
+ * @param VertexGroupState? state    Remembered weight-tool state, or null.
  * @return JsonObject? The entry, or null.
  */
 private fun vertexGroupsJsonOrNull(drawable: Drawable, state: VertexGroupState?): JsonObject? {
@@ -239,12 +238,11 @@ fun sessionViewStateOf(tree: JsonObject?): SessionViewState? {
 }
 
 /**
- * What the weight tools remembered per drawable, from the session block's `weights.groups` (UMA §7.4): an entry that
- * is not an object or names no drawable is skipped (UMA §7.1), an active group of no known form reads as none chosen,
- * and a later entry for the same drawable wins.
+ * Parses per-drawable weight-tool state from `weights.groups` (UMA §7.4).  Invalid entries are skipped
+ * (UMA §7.1) and later entries for the same drawable win.
  *
- * @param JsonObject weights The `weights` member as the file held it.
- * @return Map The remembered groups, empty when the file saved none.
+ * @param JsonObject weights The `weights` member from the file.
+ * @return Map The remembered groups, empty if none were saved.
  */
 private fun vertexGroupsOf(weights: JsonObject): Map<DrawableId, VertexGroupState> {
 	val entries = weights["groups"] as? JsonArray ?: return emptyMap()
@@ -267,12 +265,11 @@ private fun vertexGroupsOf(weights: JsonObject): Map<DrawableId, VertexGroupStat
 }
 
 /**
- * The controls a document's parameters were set to show, by parameter id: an entry that is not an object, names no
- * parameter, or names a control this reader does not know is skipped (UMA §7.1), and a later entry for the same id
- * wins, as in the pose.
+ * Parses per-parameter control overrides.  Invalid or unknown entries are skipped (UMA §7.1) and later
+ * entries for the same parameter win.
  *
- * @param JsonObject tree The session block as the file held it.
- * @return Map The controls, empty when the file saved none.
+ * @param JsonObject tree The session block from the file.
+ * @return Map The controls, empty if none were saved.
  */
 private fun parameterControlsOf(tree: JsonObject): Map<ParameterId, ParameterControl> {
 	val entries = tree["parameterControls"] as? JsonArray ?: return emptyMap()
@@ -289,12 +286,11 @@ private fun parameterControlsOf(tree: JsonObject): Map<ParameterId, ParameterCon
 }
 
 /**
- * The controller slot each of a document's parameters follows, by parameter id: an entry that is not an object, names
- * no parameter, or holds no whole slot number from 1 to [CONTROLLER_SLOT_COUNT] is skipped (UMA §7.1), and a later
- * entry for the same id wins.
+ * Parses per-parameter controller slot assignments in 1..[CONTROLLER_SLOT_COUNT].  Invalid entries are
+ * skipped (UMA §7.1) and later entries for the same parameter win.
  *
- * @param JsonObject tree The session block as the file held it.
- * @return Map The slots, empty when the file saved none.
+ * @param JsonObject tree The session block from the file.
+ * @return Map The slots, empty if none were saved.
  */
 private fun controllerSlotsOf(tree: JsonObject): Map<ParameterId, Int> {
 	val entries = tree["controllerSlots"] as? JsonArray ?: return emptyMap()
@@ -312,11 +308,10 @@ private fun controllerSlotsOf(tree: JsonObject): Map<ParameterId, Int> {
 }
 
 /**
- * The pose a document was saved with, by parameter id: only what the file listed, unclamped and unchecked against
- * any model - the loader does both as it builds the live parameters.
+ * Parses the saved pose by parameter id without clamping or validating against a model.
  *
- * @param JsonObject? tree The session block as the file held it, or null.
- * @return Map The saved values, empty when the file saved none.
+ * @param JsonObject? tree The session block from the file, or null.
+ * @return Map The saved values, empty if none were saved.
  */
 fun savedPoseOf(tree: JsonObject?): Map<ParameterId, Float> {
 	val entries = tree?.get("pose") as? JsonArray ?: return emptyMap()

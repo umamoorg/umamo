@@ -24,7 +24,7 @@ import org.umamo.ui.resources.*
 import org.umamo.ui.viewport.uv.LocalUvSidebarSurface
 
 /**
- * UV editor's Item tab in Object mode: shows and edits the shown drawable's tile placement on its page.
+ * Shows and edits the shown drawable's tile placement on its page in the UV editor's Item tab (Object mode).
  *
  * @param SidebarContext context The sidebar's context.
  */
@@ -135,7 +135,7 @@ internal fun UvPlacementPanel(context: SidebarContext) {
 }
 
 /**
- * One labelled placement number: a field that shows a scrub's draft and commits once, on release.
+ * One labelled placement number field that shows a scrub's draft and commits once, on release.
  *
  * @param StringResource label       The row's label.
  * @param StringResource description What the number measures, for its tooltip.

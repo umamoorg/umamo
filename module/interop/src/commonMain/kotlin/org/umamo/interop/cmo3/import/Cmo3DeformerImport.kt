@@ -17,8 +17,8 @@ import org.umamo.runtime.model.RotationForm
 import org.umamo.runtime.model.WarpForm
 
 /*
- * The deformer producer of the CMO3 import: warp and rotation deformers with their keyform grids and
- * blend shapes.
+ * Produces warp and rotation deformers with their keyform grids and blend shapes during CMO3
+ * import.
  */
 
 /**
@@ -90,7 +90,7 @@ internal fun importDeformers(context: Cmo3ImportContext): List<Deformer> =
 	}
 
 /**
- * Warp cell payload: the form's absolute FFD control-point positions plus its render channels.
+ * Reads a warp cell's absolute FFD control-point positions and render channels.
  *
  * The channels live on the shared `ACDeformerForm` base, so warp and rotation read them the same
  * way.  They cascade onto every drawable under the deformer - see `DeformerCascade`.
@@ -112,7 +112,7 @@ private fun warpForm(form: Any): WarpForm? {
 }
 
 /**
- * Rotation cell payload: the form's absolute pivot transform plus its render channels.
+ * Reads a rotation cell's absolute pivot transform and render channels.
  *
  * @param Any form The form object (expected CRotationDeformerForm).
  * @return RotationForm? The transform, or null if absent.

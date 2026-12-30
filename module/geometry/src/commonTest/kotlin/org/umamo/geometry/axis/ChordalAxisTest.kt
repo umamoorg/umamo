@@ -9,7 +9,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 /**
- * The chordal axis: a strip is one branch from tip to tip whose chords run across it, a three-armed
+ * Verifies that a strip yields one branch from tip to tip whose chords run across it, a three-armed
  * star meets at one junction, a band around a hole is one closed loop, each side of a branch runs along
  * one stretch of the boundary, and the result is a function of the input alone.
  */

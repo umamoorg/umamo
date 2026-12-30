@@ -12,6 +12,6 @@ internal object HistorySettings {
 	/** Fallback for a missing or unparseable value; kept in sync with defaultSettings.json. */
 	const val HISTORY_LIMIT_DEFAULT = DEFAULT_HISTORY_LIMIT
 
-	/** Commit clamp: at least one retained step (the live state), up to 1000. */
+	/** Clamps committed history to at least one retained step (the live state) and up to 1000. */
 	val HISTORY_LIMIT_RANGE = 1..1000
 }

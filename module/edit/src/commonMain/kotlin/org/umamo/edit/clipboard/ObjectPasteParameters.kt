@@ -10,7 +10,7 @@ import org.umamo.edit.choiceValue
 
 /** Parameter keys for object-paste settings rows. */
 object ObjectPasteParameterKeys {
-	/** Matching Parameters row: how to handle parameters present in both documents. */
+	/** Matching Parameters row key, selecting how to handle parameters present in both documents. */
 	const val MATCHING = "pasteObjects.matching"
 
 	/** Label-key prefix for Matching Parameters choices; followed by [MatchingParameters.choiceKey]. */

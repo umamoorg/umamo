@@ -27,7 +27,7 @@ interface SessionLogLocks {
 	fun isHeldElsewhere(path: Path): Boolean
 
 	companion object {
-		/** No marks at all: pruning leaves a log only when the file system refuses to delete it. */
+		/** Places no marks, so pruning leaves a log only when the file system refuses to delete it. */
 		val None: SessionLogLocks =
 			object : SessionLogLocks {
 				override fun holdForSession(path: Path): (() -> Unit)? = null

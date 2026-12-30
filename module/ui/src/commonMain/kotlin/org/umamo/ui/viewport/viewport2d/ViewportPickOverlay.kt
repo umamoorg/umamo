@@ -26,10 +26,8 @@ import org.umamo.ui.workspace.LocalRelationPick
 import org.umamo.ui.workspace.PickKind
 
 /**
- * The relation-pick overlay: while a Properties field's eyedropper is armed, this layer covers the whole
- * viewport and turns the next click into the picked entity, publishing what the pointer is over as it moves.
- * Mounted ABOVE the Object gizmo - that overlay owns the primary button in Object mode and would otherwise
- * change the selection before the pick ever saw the click.
+ * While a Properties field's eyedropper is armed, this layer captures the next click
+ * as the picked entity and publishes hover state.  Mounted above the Object gizmo so picks never change selection.
  *
  * @param String                areaId           The viewport area this overlay covers.
  * @param PuppetViewportService service          The render service (the deformer and art hit tests, and the hover).
@@ -169,8 +167,7 @@ fun ViewportPickOverlay(
 								continue
 							}
 
-							// Consume every primary press, hit or miss: the gizmo beneath must never see it, or a missed
-							// pick would change the selection.  A miss leaves the pick armed to try again.
+							// Consume every primary press, hit or miss, so the gizmo beneath cannot change the selection.
 							change.consume()
 
 							if (event.keyboardModifiers.isAltPressed) {

@@ -26,11 +26,9 @@ import kotlin.test.assertSame
 import kotlin.test.assertTrue
 
 /**
- * Pins the batch mesh folds against the per-drawable ones they replace in the commits and the modal drive:
- * the same model content as folding entry by entry, every untouched drawable shared, the same instance back
- * on every no-op (which is how a session tells a no-op commit from an edit), and only the first drawable of
- * a duplicated id touched, as the per-drawable fold's first-match lookup does.  A rest shape that carries a
- * skin's member rests moves them with the mesh.
+ * Verifies batch mesh folds against per-drawable folds: matching results, sharing untouched
+ * drawables, returning the same model instance on no-ops, and touching only the first duplicate id.
+ * A rest shape that carries a skin's member rests moves them with the mesh.
  */
 class MeshArrayEditsTest {
 	private val first = DrawableId("first")
@@ -221,9 +219,8 @@ class MeshArrayEditsTest {
 	}
 
 	/**
-	 * withMeshPositions sets the canvas mesh and the keyform-space base apart: an array the rest shape
-	 * passes back unchanged keeps its instance, so a canvas-only edit leaves the base (and with it every
-	 * rebuilt keyform) alone, and a size mismatch on either array is a no-op.
+	 * withMeshPositions keeps canvas positions and keyform-space localPositions independent, and
+	 * rejects length mismatches on either array as no-ops.
 	 */
 	@Test
 	fun withMeshPositionsSetsTheCanvasMeshAndTheBaseApart() {
@@ -268,9 +265,8 @@ class MeshArrayEditsTest {
 	}
 
 	/**
-	 * Entering Edit with several meshed drawables selected seeds them all into the session (multi-mesh
-	 * edit), with the object selection's active drawable as the active mesh; a commit moving vertices
-	 * on two meshes is one undo step that restores both.
+	 * Entering Edit with several meshed drawables selected seeds them all with the active drawable
+	 * as the active mesh; committing moves across both is one undo step.
 	 */
 	@Test
 	fun multiMeshEditSessionSeedsAndCommitsAcrossMeshes() {

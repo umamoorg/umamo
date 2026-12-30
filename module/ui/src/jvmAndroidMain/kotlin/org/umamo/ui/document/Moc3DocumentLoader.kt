@@ -181,7 +181,7 @@ internal fun buildMoc3Document(
 				return DocumentLoad.Failed(DocumentOpenFailure(DocumentOpenError.MissingTexture, name))
 			}
 
-	// Pass-through sidecars: read now, re-emitted verbatim by a MOC3 export.  Every one is optional -
+	// Pass-through sidecars are read now and re-emitted verbatim by a MOC3 export.  Every one is optional -
 	// an unreadable physics file degrades the export's fidelity, never the open.
 	val sidecars = readPassThroughSidecars(manifest, readRelative)
 

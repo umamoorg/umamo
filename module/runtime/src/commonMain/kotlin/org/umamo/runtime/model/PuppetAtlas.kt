@@ -1,7 +1,7 @@
 package org.umamo.runtime.model
 
 /*
- * The document's atlas: the pages it packs onto and the tiles packed onto them.
+ * Defines the document's atlas pages and the tiles packed onto them.
  *
  * This is the source-to-atlas indirection made explicit.  A drawable's uvs address a page, but what
  * they MEAN is a position in its source art, and the placement is the only thing that connects the
@@ -29,7 +29,7 @@ data class AtlasPage(
 )
 
 /**
- * One piece of source art the atlas packs: its identity, its size, and where it landed.
+ * One piece of source art the atlas packs, with its identity, size, and placement.
  *
  * A tile is per ARTWORK, not per drawable - several drawables can sample one piece of art, and they all
  * move together when it is repacked, which is why the placement lives here and not on the drawable.
@@ -71,7 +71,7 @@ data class AtlasTile(
 )
 
 /**
- * The id this tile's lineage started from: the id before any `~<n>` revision suffix, or the id itself
+ * The id before any `~<n>` revision suffix, or the id itself
  * for a tile born at import.  Readable from the id alone, so a consumer holding only the id (the CMO3
  * export's model-image web) needs no tile lookup.
  */
@@ -151,13 +151,13 @@ data class AtlasComposition(
 	}
 
 	companion object {
-		/** The policy of an atlas nothing has repacked: the packer's defaults. */
+		/** The packer's default policy, used for an atlas nothing has repacked. */
 		val Default: AtlasComposition = AtlasComposition()
 	}
 }
 
 /**
- * A document's whole atlas: its pages and the tiles packed onto them.
+ * A document's atlas pages and the tiles packed onto them.
  *
  * Empty for a document with no source art at all - a MOC3-origin rig, whose pages are the packed
  * endpoint of someone else's pipeline and whose tiles were never separable.

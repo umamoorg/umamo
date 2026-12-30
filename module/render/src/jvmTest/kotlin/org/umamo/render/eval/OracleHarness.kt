@@ -264,7 +264,7 @@ internal fun corpusTwins(): List<Triple<String, File, File>> {
 }
 
 /**
- * The corpus's MOC3 files: every moc under `moc3.samples`, outside any `work/` directory, by name.
+ * Returns every moc under `moc3.samples` outside any `work/` directory, sorted by name.
  *
  * @return List<File> The files; empty when the property is unset.
  */

@@ -21,7 +21,7 @@ import java.io.File
 import java.util.Locale
 
 /*
- * Input routing shared by every subcommand: read a file, detect its format through the same
+ * Routes input for every subcommand by reading a file, detecting its format through the same
  * FormatRegistry the app uses, and (for moc3) discover the sibling family files through the
  * model3.json manifest.
  */

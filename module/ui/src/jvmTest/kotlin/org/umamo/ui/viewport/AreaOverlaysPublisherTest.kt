@@ -23,7 +23,7 @@ import kotlin.test.assertTrue
 @OptIn(ExperimentalTestApi::class)
 class AreaOverlaysPublisherTest {
 	/**
-	 * What a default 2D area asks for: everything but the wireframe, the weights, the bone envelopes, and every deformer,
+	 * What a default 2D area asks for, excluding the wireframe, the weights, the bone envelopes, and every deformer,
 	 * whose rows are off by default.
 	 */
 	private val viewportDefaults =

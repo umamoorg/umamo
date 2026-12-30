@@ -286,7 +286,7 @@ class UmaPuppetShapeTest {
 		assertFailsWith<UmaWriteException>("two influences of one deformer") {
 			UmaModel.create(TEST_WRITER).withPuppet(UmaPuppet(drawables = listOf(UmaDrawable("A", "A", mesh = mesh, skin = UmaSkin(listOf(influence, UmaSkinInfluence("Bone", intArrayOf(1), floatArrayOf(0.5f), FloatArray(2))))))))
 		}
-		// The premise: the same skin with the second influence on another deformer saves.
+		// As a baseline, the same skin with the second influence on another deformer saves.
 		UmaModel.create(TEST_WRITER).withPuppet(UmaPuppet(drawables = listOf(UmaDrawable("A", "A", mesh = mesh, skin = UmaSkin(listOf(influence, UmaSkinInfluence("Other", intArrayOf(1), floatArrayOf(0.5f), FloatArray(2))))))))
 	}
 

@@ -94,7 +94,7 @@ fun TrackSheetMarqueeOverlay(
 						while (true) {
 							val event = awaitPointerEvent()
 							val change = event.changes.firstOrNull() ?: continue
-							// Always armed: the overlay composes only while it is.
+							// Always armed, as the overlay composes only while it is.
 							flow.handleEvent(event, change, armed = true, Unit)
 						}
 					}
@@ -116,7 +116,7 @@ fun TrackSheetMarqueeOverlay(
 }
 
 /**
- * The marquee's side of the box gesture: the band's two corners, held as snapshot state so the draw pass
+ * The marquee's side of the box gesture, holding the band's two corners as snapshot state so the draw pass
  * follows the drag, and what a landed box and a disarm mean to the sheet's owner.
  *
  * @param Function onLand       Receives the enclosed region, in window coordinates, and whether Shift added.
@@ -164,7 +164,7 @@ private class TrackMarqueeBand(
 	}
 
 	override fun click(event: PointerEvent, change: PointerInputChange) {
-		// Unreachable: the overlay composes only while armed, and an armed click only disarms.
+		// Unreachable because the overlay composes only while armed, and an armed click only disarms.
 	}
 
 	override fun disarm() {

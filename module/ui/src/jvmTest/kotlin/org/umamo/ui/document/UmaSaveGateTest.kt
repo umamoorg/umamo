@@ -81,7 +81,7 @@ class UmaSaveGateTest {
 	private suspend fun open(file: File): PuppetDocument = assertIs<PuppetDocument>(assertIs<DocumentLoad.Loaded>(loadDocument(PlatformFile(file))).document)
 
 	/**
-	 * The one edit every case makes: the first part hidden, which the puppet entry carries.
+	 * Hides the first part, the one edit every case makes, which the puppet entry carries.
 	 *
 	 * @param EditorSession session The session.
 	 * @return PartId The part hidden.
@@ -393,7 +393,7 @@ class UmaSaveGateTest {
 		}
 }
 
-/** A stand-in for a space's view state: one fold list, written and restored the way the real ones are. */
+/** A stand-in for a space's view state holding one fold list, written and restored the way the real ones are. */
 private class FoldProbe : PersistentSpaceState {
 	var opened: List<String> = emptyList()
 

@@ -32,12 +32,9 @@ import org.umamo.runtime.model.latticeDepthOf
 import org.umamo.runtime.model.valuesFor
 
 /*
- * To Shape as a Pose-mode lattice edit: the selected points captured in world space at the pose, bent round a cylinder
- * or a sphere (the :edit math), and landed the way a snap lands - each owner's outcome folded by the drive's own fold,
- * the lattices held pending at the pose with the depth the bend gave them.  The step registers on the operation strip
- * with its Start From, Shape, Axis, Degrees, and Factor rows, whose reruns rebend the same frozen capture, so either
- * command can become the other after the fact.  Each run hands the depth rotation the depth of the shape's center and
- * the Unchanged surface, so the next R about the same pivot turns that shape.
+ * Pose-mode To Shape lattice edit bends selected world points around a cylinder or sphere (using :edit's
+ * shaping math), lands them through the drive fold as pending pose forms, and registers an adjustable
+ * operation on the strip.
  */
 
 /**
@@ -242,7 +239,7 @@ internal fun toShapeCaptureOf(
 }
 
 /**
- * One starting shape of a To Shape: the points the session's selection covers across [geometries], wrapped in pieces by
+ * Builds one starting shape of a To Shape from the points the session's selection covers across [geometries], wrapped in pieces by
  * the session's pivot mode as a Rotate would turn them.
  *
  * @param EditorSession                      session         The session: its selection, pivot mode, and 2D cursor.
@@ -293,18 +290,15 @@ private fun toShapeStartOf(
 }
 
 /**
- * Runs a To Shape over the selected points as one undo step, registered on the operation strip in [areaId] with its
- * Start From, Shape, Axis, Degrees, and Factor rows, and hands the depth rotation the depth of the shape's center over the
- * Unchanged surface.  It runs in Pose mode alone, never while a modal operator holds the session; a selection that
- * covers nothing or that no shape would bend posts a near-cursor notice and records nothing.  If the retained strip
- * settings bend nothing, the run opens the strip without recording an undo step.
+ * Runs To Shape over the selected points in Pose mode as one undo step and registers it on the operation
+ * strip in [areaId].
  *
- * @param EditorSession                      session         The session owning the selection and the commits.
+ * @param EditorSession                      session         The editor session.
  * @param List<OwnerWorldGeometry>           geometries      The session owners' live world geometry.
- * @param Map<ElementOwner, ElementTopology> topologyByOwner Each owner's vertices, edges, and faces.
+ * @param Map<ElementOwner, ElementTopology> topologyByOwner Each owner's topology.
  * @param ElementEditStage                   stage           Where [geometries] were captured.
- * @param TargetShape                        shape           The surface the command named.
- * @param String                             areaId          The viewport that executes, where the strip shows.
+ * @param TargetShape                        shape           The target surface shape.
+ * @param String                             areaId          The area hosting the strip.
  * @return AdjustableOperation? The registered record, or null when nothing was recorded.
  */
 internal fun runToShape(
@@ -339,19 +333,15 @@ internal fun runToShape(
 }
 
 /**
- * Registers the To Shape that just ran as the session's adjustable operation: its rows start at [settings], and each
- * adjustment rebends the RETAINED [capture] over the record's base, landing over the same step and handing the depth
- * rotation the adjusted shape.
+ * Registers a To Shape operation on the strip so row edits replay the retained [capture] over the record's base.
  *
- * @param EditorSession      session             The session the To Shape ran in.
- * @param String             areaId              The viewport it ran in (where the strip shows).
+ * @param EditorSession      session             The editor session.
+ * @param String             areaId              The area hosting the strip.
  * @param ToShapeCapture     capture             The frozen capture.
- * @param ToShapeSettings    settings            The shape it landed with.
- * @param DepthRotationSetup depthRotationBefore The depth rotation's setup before the To Shape ran, which an adjustment
- *                                               that bends nothing puts back.
- * @param Boolean            landed              Whether the To Shape recorded an undo step; if false, the first non-empty
- *                                               adjustment creates one.
- * @return AdjustableOperation? The record, or null when the session refused the registration.
+ * @param ToShapeSettings    settings            The initial settings.
+ * @param DepthRotationSetup depthRotationBefore Prior depth-rotation setup restored when an adjustment is a no-op.
+ * @param Boolean            landed              Whether an undo step was recorded.
+ * @return AdjustableOperation? The record, or null when registration was refused.
  */
 internal fun registerToShapeAdjustment(
 	session: EditorSession,

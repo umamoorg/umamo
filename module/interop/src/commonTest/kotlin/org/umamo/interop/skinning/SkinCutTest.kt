@@ -60,7 +60,7 @@ class SkinCutTest {
 	 */
 	private fun cutOf(drawable: Drawable): SkinCut? = skinCutOf(stripPuppet(), drawable)
 
-	/** The rig's own chain as weights: v2 and v3 shared between the two bones. */
+	/** The rig's own chain as weights, with v2 and v3 shared between the two bones. */
 	private val chained =
 		arrayOf(
 			influence(RIG_BONE_ROOT, intArrayOf(0, 1, 2, 3), floatArrayOf(1f, 1f, 0.75f, 0.5f), 100f),
@@ -176,7 +176,7 @@ class SkinCutTest {
 			)
 
 		assertContentEquals(rigValues(rigShifted(200f), intArrayOf(3, 4, 5)), cut.shares[1].restPositions)
-		// Its keyed offset is none: the influence never keyed the vertex.
+		// Its keyed offset is none because the influence never keyed the vertex.
 		assertContentEquals(floatArrayOf(0f, 0f), assertNotNull(cut.shares[1].offsetGrid).cells[2].form.positionDeltas.copyOfRange(0, 2))
 	}
 

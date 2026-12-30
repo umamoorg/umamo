@@ -22,7 +22,7 @@ class GluePair(
 class GlueForm(val intensity: Float)
 
 /**
- * A glue affecter: seam-welds two art meshes' shared-edge vertices so they move together.
+ * Seam-welds two art meshes' shared-edge vertices so they move together.
  *
  * Runs after both meshes are deformed: for each [GluePair], each side moves toward the other by
  * `weight * intensity` from the pre-blend positions (`A' = A + (B-A)*wA*i`, `B' = B + (A-B)*wB*i`).

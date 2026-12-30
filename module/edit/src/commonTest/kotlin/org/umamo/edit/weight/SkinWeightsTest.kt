@@ -115,7 +115,7 @@ class SkinWeightsTest {
 		assertSound(raised)
 	}
 
-	/** Under either setting: the locked half stays, the wanted weight is held to what it leaves, and the unlocked rest gives way. */
+	/** Under either setting, the locked half stays, the wanted weight is held to what it leaves, and the unlocked rest gives way. */
 	@Test
 	fun aLockedWeightNeverGivesWay() {
 		val skin =

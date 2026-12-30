@@ -18,7 +18,7 @@ sealed interface RenderPlanNode
 class RenderPlanDrawable(val id: DrawableId) : RenderPlanNode
 
 /**
- * An isolated part's subtree: render [children] (back-to-front) into a layer, then composite that
+ * An isolated part's subtree.  Renders [children] (back-to-front) into a layer, then composites that
  * layer back as one unit using [composite]'s blend modes/masks and the pose's blended channels
  * (PoseDeformInputs.partCompositeStates keyed by [partId]).
  */

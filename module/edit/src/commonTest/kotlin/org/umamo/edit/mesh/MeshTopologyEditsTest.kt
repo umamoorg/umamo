@@ -41,7 +41,7 @@ import kotlin.test.assertTrue
 class MeshTopologyEditsTest {
 	private val paramA = ParameterId("A")
 
-	// The strip: a unit-ish quad of two triangles sharing edge (1, 2).
+	// A unit-ish quad strip of two triangles sharing edge (1, 2).
 	// v0 (0,0), v1 (2,0), v2 (0,2), v3 (2,2).
 	private val stripPositions = floatArrayOf(0f, 0f, 2f, 0f, 0f, 2f, 2f, 2f)
 	private val stripUvs = floatArrayOf(0f, 0f, 1f, 0f, 0f, 1f, 1f, 1f)
@@ -295,7 +295,7 @@ class MeshTopologyEditsTest {
 		assertEquals(5, thrice.drawables.size)
 	}
 
-	/** Object-mode duplicate: a unique _001 id, org-tree insertion after the source, and no glue to a mesh that was not copied. */
+	/** Verifies Object-mode duplicate creates a unique _001 id, inserts after the source in the org tree, and drops glue to uncopied meshes. */
 	@Test
 	fun aDuplicatedDrawableGoesRightAfterItsSource() {
 		val (edited, copyId) = duplicated(model(), DrawableId("d"))

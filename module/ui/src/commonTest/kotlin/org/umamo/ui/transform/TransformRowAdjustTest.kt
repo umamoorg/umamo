@@ -30,13 +30,8 @@ import kotlin.test.assertNull
 import kotlin.test.assertSame
 
 /**
- * The Transform rows' commits register the operation strip the way the viewport's G / S do: a Position
- * edit as a Grab with Move X / Move Z rows, a Size edit as a Scale with Scale X / Scale Z rows, each
- * adjustable from the step's base with the step amended in place.
- *
- * The pivot pin is the case worth having: the default capture scales about the vertex MEAN, which on an
- * asymmetric mesh sits off the bounds center the panel scales about, so adjusting Scale X would have moved
- * the Position readout.
+ * Verifies that Transform row commits register adjustable Grab/Scale steps with the strip,
+ * scaling about the bounds center rather than the vertex mean.
  */
 class TransformRowAdjustTest {
 	private val drawableId = DrawableId("d")

@@ -260,7 +260,7 @@ class ArtworkEditsTest {
 		session.setLayerIgnored(SourceLayerRef(fileId, "lyid:1", stableKey = true), ignored = false)
 		assertEquals(false, session.canUndo.value, "a mark already as asked pushes nothing")
 
-		// Delete Art: the orphan tile leaves; under the setting its layer is marked in the same step.
+		// Delete Art removes the orphan tile, and under the setting marks its layer in the same step.
 		val orphan = AtlasTile(AtlasTileId("art-0/lyid:2"), "L2", 4, 4, source = SourceLayerRef(fileId, "lyid:2", true))
 		val withOrphan =
 			base.copy(

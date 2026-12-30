@@ -28,7 +28,7 @@ import org.umamo.runtime.model.looseEdgesOf
 import org.umamo.runtime.model.storedToArtAffineForTile
 
 /*
- * The drawable producer of the CMO3 import: art meshes with their canvas geometry, keyform grids, blend
+ * Produces the CMO3 import's drawables as art meshes with their canvas geometry, keyform grids, blend
  * shapes, and atlas tile.
  */
 
@@ -125,7 +125,7 @@ private fun meshOf(source: CArtMeshSource, textureFrames: Cmo3TextureFrames, sto
 }
 
 /**
- * Mesh cell payload: the form's absolute positions converted to deltas vs the keyform-space [base].
+ * A mesh cell's form with its absolute positions converted to deltas vs the keyform-space [base].
  *
  * @param Any         form The form object (expected CArtMeshForm).
  * @param FloatArray? base The mesh's keyform-space base (DrawableMesh.localPositions).

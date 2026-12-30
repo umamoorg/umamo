@@ -30,7 +30,7 @@ import org.umamo.ui.workspace.SpaceScope
 import org.umamo.ui.workspace.spaces.keyformsheet.KeyformSheetViews
 
 /*
- * Keyform-authoring command table: insert/delete on hovered keyables or posed warps, the key-type pie,
+ * Keyform-authoring commands for insert/delete on hovered keyables or posed warps, the key-type pie,
  * Clear Pose Edits, and keyform-sheet selection and view commands.
  *
  * Targets resolve at dispatch time and delegate editing rules to :edit (KeyformAimEdits.kt).

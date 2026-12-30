@@ -3,7 +3,7 @@ package org.umamo.render.device
 import org.umamo.format.raster.RasterImage
 
 /**
- * The GPU backend seam: one implementation per graphics API, used from the render thread only.
+ * The GPU backend seam, with one implementation per graphics API, used from the render thread only.
  *
  * Frame drawing is recorded via [beginFrame] / [FrameEncoder].  Resource management, [resolve],
  * read-back, and queries are self-contained operations called outside any frame.

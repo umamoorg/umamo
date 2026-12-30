@@ -7,8 +7,8 @@ import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 /**
- * Corpus-gated end-to-end JPEG decode: every `.jpg`/`.jpeg` under `test/corpus/` (or the single file
- * named by `-Djpeg.sample=/path/to.jpg`) must decode to a correctly sized RGBA buffer.  The corpus is
+ * Verifies that every `.jpg`/`.jpeg` under `test/corpus/` (or the single file
+ * named by `-Djpeg.sample=/path/to.jpg`) decodes to a correctly sized RGBA buffer.  The corpus is
  * not committed, so this self-skips when absent; the committed [JpegDecodeTest] fixtures carry the
  * per-feature regression coverage.  Progressive JPEGs are out of scope, so pick baseline samples.
  */

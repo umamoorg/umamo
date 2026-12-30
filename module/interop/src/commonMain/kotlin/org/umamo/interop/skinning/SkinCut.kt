@@ -64,7 +64,8 @@ internal class CutShare(
 internal class SkinCut(val shares: List<CutShare>, val triangleOwner: IntArray, val edgeOwner: IntArray, val isLimited: Boolean)
 
 /**
- * Where a share's hold on the mesh comes from: an influence of the skin, or the drawable's own parent.
+ * Identifies whether a share's hold on the mesh comes from an influence of the skin or the
+ * drawable's own parent.
  *
  * @property DeformerId?    deformerId The deformer.
  * @property SkinInfluence? influence  The influence, or null for the parent.

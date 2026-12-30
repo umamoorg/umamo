@@ -5,7 +5,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 
 /**
- * The blend-mode picker order: every mode present exactly once, Normal first, the two "(Legacy)"
+ * Verifies the blend-mode picker order keeps every mode present exactly once, Normal first, the two "(Legacy)"
  * premultiplied modes sunk to the bottom, and the 5.3 modes keeping their canonical order ahead of
  * them.  Guards against the enum/format order (BlendMode.entries) leaking into the UI unchanged.
  */

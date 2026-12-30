@@ -139,8 +139,8 @@ internal fun portNameOf(info: MidiDevice.Info, onMacOs: Boolean): String =
 	}
 
 /**
- * The id of each port in a listing: its name and its place among the ports of that name, counted from 1
- * (`nanoKONTROL2#1`).  A port keeps its id while ports of other names come and go.
+ * Returns the id of each port in a listing, formatted as its name and its place among the ports of that
+ * name, counted from 1 (`nanoKONTROL2#1`).  A port keeps its id while ports of other names come and go.
  *
  * @param List<String> names The ports' names, in the listing's order.
  * @return List<String> Their ids, in the same order.

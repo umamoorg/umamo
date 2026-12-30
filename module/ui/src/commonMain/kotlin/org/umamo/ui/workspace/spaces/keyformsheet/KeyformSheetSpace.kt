@@ -87,7 +87,7 @@ private val UNTARGETED_AXIS = TrackAxis(-1f, 1f)
 private const val UNTARGETED_TICK_COUNT = 2
 
 /**
- * Keyform sheet space: displays one section per targeted parameter, stacked in a shared scroll view.
+ * Displays one section per targeted parameter, stacked in a shared scroll view.
  *
  * @param AreaScope scope Hosting area scope.
  */

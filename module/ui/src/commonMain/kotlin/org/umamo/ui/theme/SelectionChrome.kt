@@ -17,14 +17,12 @@ private val ANTS_DASH = 5.dp
 // The affordance line width, shared so the crosshair, box, and circle read identically.
 private val ANTS_STROKE = 1.dp
 
-// The selection region's fill alpha: mostly transparent, just enough to read the enclosed area over busy art.
+// Mostly transparent fill alpha, just enough to read the enclosed selection region over busy art.
 private const val SELECTION_FILL_ALPHA = 0.12f
 
 /**
- * The two-tone "marching ants" palette for the editor's region-selection affordances (crosshair guides,
- * box, and circle), read once from the theme so they share one look.  The two dash tones are opposite in
- * luminance (light plus dark), so the alternating outline stays legible over any viewport background -
- * grid, bright art, or dark art - where a single-color dash washes out.
+ * Two-tone "marching ants" palette for region-selection affordances (crosshair guides, box, and circle).
+ * Contrasting dash tones stay legible over any viewport background.
  *
  * @property Color primary   The first dash tone (the theme marquee).
  * @property Color secondary The contrasting dash tone that fills the primary's gaps.
@@ -62,10 +60,8 @@ private inline fun strokeMarchingAnts(style: SelectionOverlayStyle, dashPx: Floa
 }
 
 /**
- * Draws Blender's full-area crosshair guides for an armed region gesture (viewport Box-select and Zoom
- * Region, and the keyform sheet's box select): a horizontal and a vertical marching-ants line spanning the
- * area through [cursor].  The caller clips to the area bounds, so the lines stop at the area edge rather
- * than bleeding across panels.
+ * Draws full-area crosshair guides for an armed region gesture (box-select and zoom region): horizontal
+ * and vertical marching-ants lines through [cursor], clipped by the caller to the area bounds.
  *
  * @param Offset                cursor The pointer position in area-local pixels.
  * @param Size                  size   The area size in pixels.
@@ -80,7 +76,7 @@ fun DrawScope.drawCrosshairGuides(cursor: Offset, size: Size, style: SelectionOv
 }
 
 /**
- * Draws a rubber-band selection / zoom box: a mostly-transparent fill plus a two-tone marching-ants border.
+ * Draws a rubber-band selection / zoom box with a mostly-transparent fill and a two-tone marching-ants border.
  * The single shared style for the non-armed and armed Box-select and for the Zoom Region gesture.
  *
  * @param Offset                topLeft The box top-left in area-local pixels.
@@ -96,7 +92,7 @@ fun DrawScope.drawSelectionBox(topLeft: Offset, size: Size, style: SelectionOver
 }
 
 /**
- * Draws the Circle-select brush: a mostly-transparent fill disc plus a two-tone marching-ants outline,
+ * Draws the Circle-select brush with a mostly-transparent fill disc and a two-tone marching-ants outline,
  * matching the box and crosshair style.
  *
  * @param Offset                center The brush center in area-local pixels.
@@ -112,11 +108,7 @@ fun DrawScope.drawSelectionCircle(center: Offset, radius: Float, style: Selectio
 }
 
 /**
- * Draws a rubber band between two corners, in either drag direction, or nothing when either is null.
- *
- * The convenience over [drawSelectionBox] for the common case: a gesture holds its two corners as the
- * points the pointer visited, and normalizing them at every call site is how one of them ends up drawing a
- * zero-size box on an up-left drag.
+ * Draws a rubber band between two corners in either drag direction, or nothing when either is null.
  *
  * @param Offset?               start The corner the drag began at, or null when no drag is in flight.
  * @param Offset?               end   The corner the pointer is at now, or null.

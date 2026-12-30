@@ -17,7 +17,7 @@ class FitArtMeshTest {
 
 	@Test
 	fun artNoBudgetUnderTheCapFitsIsMeshedWithItsHolesFilled() {
-		// Five outline rings with the holes: at least thirty vertices.
+		// Five outline rings with the holes produce at least thirty vertices.
 		val webbed = webbedSquare()
 		val settings = ArtMeshPreset.Standard.settings.copy(vertexBudget = 16)
 		assertNull(generateArtMesh(webbed, settings.copy(vertexBudget = 24)).mesh, "no budget up to the cap fits the holes")

@@ -71,7 +71,7 @@ class ParameterGroupEditsTest {
 		assertEquals(ParameterGroupId("ParamGroup3"), existing.freshParameterGroupId())
 	}
 
-	/** Delete unwraps: children splice to the root at the group's position; parameters and links untouched. */
+	/** Verifies delete unwraps by splicing children to the root at the group's position while leaving parameters and links untouched. */
 	@Test
 	fun deleteSplicesChildrenToRootAtPosition() {
 		val links = listOf(ParameterLink(angleX, angleY))

@@ -149,7 +149,7 @@ internal fun runMesh(arguments: List<String>): Int {
 }
 
 /**
- * Builds the settings: a preset, then any per-setting overrides and --fill-holes.
+ * Builds settings from a preset plus any per-setting overrides and --fill-holes.
  *
  * @param CliArguments parsed The command line.
  * @return ArtMeshSettings The settings.

@@ -42,7 +42,7 @@ public object Moc3 : FormatCodec<MocDocument> {
 	override fun matches(candidateBytes: ByteArray): Boolean = MocCodec.isMoc3(candidateBytes)
 
 	/**
-	 * Cheap version probe: reads the version byte without parsing the section table.
+	 * Reads the version byte without parsing the section table.
 	 *
 	 * @param ByteArray bytes The complete file contents.
 	 * @return FormatVersion? The `.moc3` version, or null when the magic or byte is unrecognized.

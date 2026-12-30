@@ -90,7 +90,7 @@ class EditorSession private constructor(
 	private val history = HistoryCore(openingSnapshot, initialHistoryLimit)
 	internal val elementMemory = MeshElementMemory()
 
-	// The mode Edit's toggle returns to: the mode Edit was entered from (Blender's Tab).  Session-side memory
+	// The mode Edit was entered from, where Edit's toggle returns (Blender's Tab).  Session-side memory
 	// like the element memory, not snapshot state, so undo never rewrites it, and never saved, so a document
 	// reopened in Edit mode returns to Object.
 	private var editReturnMode: EditorMode = EditorMode.Object
@@ -187,7 +187,7 @@ class EditorSession private constructor(
 	/**
 	 * The keyform sheet's selected keys - what its Delete and nudge commands act on.
 	 *
-	 * Shell-wide rather than per-sheet: it is snapshotted, and undo restores session state.  Two open sheets
+	 * It is shell-wide rather than per-sheet, snapshotted so undo restores session state.  Two open sheets
 	 * therefore share one selection, which is the same call [parameterSelection] made and for the same
 	 * reason - a second sheet showing a different answer to "what is selected" is worse than agreement.
 	 */
@@ -245,7 +245,7 @@ class EditorSession private constructor(
 
 	private val mutableChanges = MutableSharedFlow<Change>(extraBufferCapacity = 64)
 
-	/** The change-event bus: every recorded step, and every amend of one, emits here. */
+	/** The change-event bus where every recorded step, and every amend of one, emits. */
 	val changes: SharedFlow<Change> = mutableChanges.asSharedFlow()
 
 	/** True when the document model differs from the last-saved state (drives the title/status marker). */
@@ -357,7 +357,7 @@ class EditorSession private constructor(
 
 	/**
 	 * Records one undo step whose state is the live state with the given fields replaced, and publishes it.
-	 * The one path every step takes: a member that pushes a step calls this rather than writing the flows
+	 * This is the one path every step takes; a member that pushes a step calls it rather than writing the flows
 	 * itself, and an operation in another file reaches the history only through here.
 	 *
 	 * Every field defaults to the LIVE value, never to an empty one, so a field added later is carried unchanged
@@ -764,7 +764,7 @@ class EditorSession private constructor(
 	/**
 	 * Records [value] as an unkeyed edit of [target] - a value the user typed that is not stored anywhere yet.
 	 *
-	 * Transient by construction: no history step, no model change.  The next pose move discards it, which is
+	 * Transient by construction, with no history step and no model change.  The next pose move discards it, which is
 	 * the behavior rather than a limitation - the value was chosen FOR this pose, so carrying it to another
 	 * would be applying an edit somewhere it was never meant.
 	 *
@@ -792,7 +792,7 @@ class EditorSession private constructor(
 		// preview frame there, so a live-map comparison makes the release of every drag look like a no-op and
 		// records nothing - the one case this exists for.
 		if (history.current.pendingChannelEdits[target] == value) {
-			// Still published: the guard says this step would record nothing new, not that the value is live.
+			// Still published, because the guard says this step would record nothing new, not that the value is live.
 			// The two diverge whenever something retired the pending edit without recording that it did - a
 			// scrub previews through clearPendingChannelEdits and then ends where it began - and returning
 			// outright would leave the re-typed value out of the viewport and the field untinted.
@@ -868,7 +868,7 @@ class EditorSession private constructor(
 	/**
 	 * Discards the pending unkeyed edit of [target] alone.
 	 *
-	 * The keyform-insert path: the capture consumed this one value, and the pose did not move, so every
+	 * Used by the keyform-insert path, where the capture consumed this one value and the pose did not move, so every
 	 * other target's pending value is still the value its user chose for the current pose.
 	 *
 	 * @param KeyableTarget target The property whose pending edit was consumed.
@@ -1099,7 +1099,7 @@ class EditorSession private constructor(
 		// the flow: comparing there makes a confirm look like a no-op in precisely the case it exists for -
 		// the one where the edit it followed recorded nothing and the staged selection reached no snapshot.
 		if (keySelection == history.current.keySelection) {
-			// Published rather than merely dropped: this step records nothing new, which is not the same as
+			// Published rather than merely dropped, because this step records nothing new, which is not the same as
 			// the live flow already holding it (a restore or an abandoned stage can leave it elsewhere).
 			mutableKeySelection.value = keySelection
 
@@ -1153,7 +1153,7 @@ class EditorSession private constructor(
 	}
 
 	/**
-	 * Where the 2D cursor is: its placed point, or the world origin while it is unplaced.  An unplaced
+	 * Returns the 2D cursor's placed point, or the world origin while it is unplaced.  An unplaced
 	 * cursor is not drawn, but everything that uses it as a point - the transform pivot in
 	 * [TransformPivotMode.Cursor] and the snap commands - treats it as resting on the world axes, the way
 	 * Blender's 3D cursor starts at the origin.  Resolved on read, so the persisted cursor stays unplaced.

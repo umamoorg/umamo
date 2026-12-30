@@ -189,7 +189,7 @@ class ClickedChromeKeyboardTest {
 			assertEquals(2, harness.shortcutRuns, "the chord has to reach the keymap after the button went away")
 		}
 
-	/** A tab that goes away with its click: the shortcuts still work. */
+	/** Shortcuts still work after clicking a tab that removes itself. */
 	@Test
 	fun aTabLeavesTheKeyboardWithTheRoot() =
 		runComposeUiTest {

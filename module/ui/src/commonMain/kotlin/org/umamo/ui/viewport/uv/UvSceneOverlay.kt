@@ -136,7 +136,7 @@ private class UvSceneInputs(
 )
 
 /**
- * One publish: the content with its overlay and the extent beside it.
+ * One published frame pairing the content (with its overlay) and its extent.
  *
  * @property UvSceneContent content      The surface with the overlay laid on it.
  * @property ContentBounds? islandExtent The shown meshes' display-space bounds, or null for none.
@@ -172,7 +172,7 @@ internal class UvEditOverlayProducer {
 	private var lastDirect: DirectMeshOverlay? = null
 
 	/**
-	 * The overlay for one state: null outside Edit mode or when the scene shows none of the session's
+	 * The overlay for one state, or null outside Edit mode or when the scene shows none of the session's
 	 * meshes.
 	 *
 	 * @param EditorMode       mode      The editor mode.

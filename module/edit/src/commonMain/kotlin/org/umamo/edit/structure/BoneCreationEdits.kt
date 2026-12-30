@@ -14,10 +14,10 @@ import org.umamo.edit.choiceValue
 
 /** The parameter keys Add Bone's rows carry. */
 object BoneCreationParameterKeys {
-	/** The Head At row: where the new bone's head goes. */
+	/** Key for the Head At row (where the new bone's head goes). */
 	const val HEAD_AT = "addBone.headAt"
 
-	/** The Add Parameter row: whether an angle parameter is made with the bone. */
+	/** Key for the Add Parameter row (whether an angle parameter is made with the bone). */
 	const val ADD_PARAMETER = "addBone.parameter"
 
 	/** The label-key prefix of the Head At row's choices; the choice's [BoneHeadAt.choiceKey] follows it. */

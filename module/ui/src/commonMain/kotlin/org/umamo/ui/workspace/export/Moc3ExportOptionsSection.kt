@@ -117,7 +117,7 @@ internal fun Moc3ExportOptionsPane(
 }
 
 /**
- * Formats a canvas dimension in model units: two decimals, trimmed when whole.
+ * Formats a canvas dimension in model units with two decimals, trimmed when whole.
  *
  * @param Float value The dimension in units.
  * @return String The display form.

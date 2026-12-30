@@ -63,7 +63,7 @@ class KeyformBundleCell(
 )
 
 /**
- * A dense bundled grid: the union axes and every cell of their cross product.
+ * A dense bundled grid containing the union axes and every cell of their cross product.
  *
  * @property List axes            The union axes, geometry axes first.
  * @property List cells           Every cell, in first-axis-fastest order.

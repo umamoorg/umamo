@@ -10,7 +10,7 @@ import org.umamo.runtime.model.ParameterId
 import kotlin.math.abs
 
 /*
- * The keyform-grid authoring algebra: bind an entity to a parameter, insert / remove a key, write a cell,
+ * Keyform-grid authoring operations to bind an entity to a parameter, insert or remove a key, write a cell,
  * capture a form at the current pose, and refine a grid onto a wider key set for export.
  *
  * Two invariants run through all of it, both forced by how the evaluator brackets a pose (see
@@ -150,7 +150,7 @@ private fun <TForm> KeyformGrid<TForm>.withKeyInserted(
 		return this
 	}
 
-	// The insert position in the NEW key array: the count of existing keys below the new value.
+	// The insert position in the NEW key array is the count of existing keys below the new value.
 	val insertPosition = oldKeys.count { existing -> existing < keyValue }
 	val isBelowSpan = insertPosition == 0
 	val isAboveSpan = insertPosition == oldKeys.size
@@ -178,7 +178,7 @@ private fun <TForm> KeyformGrid<TForm>.withKeyInserted(
 	val newAxes = axes.toMutableList()
 	newAxes[axisIndex] = KeyformAxis(parameterId, newKeys)
 
-	// The source slices for the new one: the two it sits between, or the single nearest end when extending.
+	// The source slices for the new one are the two it sits between, or the single nearest end when extending.
 	val lowerSourceKeyIndex = if (isBelowSpan) 0 else insertPosition - 1
 	val upperSourceKeyIndex = if (isAboveSpan) oldKeys.size - 1 else insertPosition
 	val blendFraction =
@@ -532,7 +532,7 @@ fun <TForm> KeyformGrid<TForm>.withKeyRemoved(
 /**
  * This grid with the cell at [coordinate] holding [form], appending the cell when it is absent.
  *
- * The write half of a capture: the shape work is already done by the time this runs, so it never changes
+ * Acts as the write half of a capture; the shape work is already done by the time this runs, so it never changes
  * the axes.  A coordinate whose length does not match the axis count is refused.
  *
  * @param IntArray coordinate The target cell's key index per axis.

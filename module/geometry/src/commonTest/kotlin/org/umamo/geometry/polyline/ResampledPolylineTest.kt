@@ -10,9 +10,9 @@ import kotlin.test.assertFailsWith
 import kotlin.test.assertTrue
 
 /**
- * Arc-length resampling: even spacing per span with the interval rounded to divide it, keypoints
- * copied exactly, at least one piece per span, rings without keypoints, open polylines keeping both
- * ends, samples lying on the original polyline, and input validation.
+ * Tests arc-length resampling, covering even spacing per span with the interval rounded to divide it,
+ * exact keypoint copying, at least one piece per span, rings without keypoints, open polylines keeping
+ * both ends, samples lying on the original polyline, and input validation.
  */
 class ResampledPolylineTest {
 	@Test

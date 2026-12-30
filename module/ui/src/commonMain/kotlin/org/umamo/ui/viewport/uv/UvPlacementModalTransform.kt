@@ -48,7 +48,7 @@ internal class UvPlacementModalTransform(
 			publish = { request, result -> publishDrive(request, result) },
 		)
 
-	/** Takes the last landing's ghost down: its atlas is no longer committed, or the overlay is leaving. */
+	/** Takes the last landing's ghost down when its atlas is no longer committed or the overlay is leaving. */
 	fun dismissGhost() {
 		sceneState.value.ghost = null
 	}

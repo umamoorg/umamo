@@ -8,7 +8,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 
 /**
- * Pins dropdown placement geometry: drops below its anchor when it fits, flips above when overflowing
+ * Verifies that dropdown placement drops below its anchor when it fits, flips above when overflowing
  * the bottom edge, and clamps horizontally and vertically when it fits neither way.
  */
 class MenuPositionTest {

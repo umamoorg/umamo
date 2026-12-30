@@ -585,7 +585,7 @@ class UvSceneRenderStructureTest {
 	}
 
 	/**
-	 * A model with nothing in it: a UV scene draws no drawable.
+	 * An empty model, so a UV scene draws no drawable.
 	 *
 	 * @return PuppetModel The model.
 	 */

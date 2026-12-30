@@ -48,7 +48,7 @@ internal class ZipEntry(
 }
 
 /**
- * A parsed ZIP archive over its bytes: the central directory read eagerly, each entry's payload only on
+ * A parsed ZIP archive over its bytes, with the central directory read eagerly and each entry's payload read only on
  * request.
  *
  * Lazy payloads are what copy-through needs - a writer can carry an entry it never inflates

@@ -425,8 +425,8 @@ private fun importMismatchOf(segment: GraphMesh, drawable: Drawable?): String? {
 }
 
 /**
- * The sharing invariants: every segment samples one image, a vertex sits in at most two segments, two segments that
- * share one are joined by a glue, and its copies agree.
+ * Checks the sharing invariants: every segment samples one image, a vertex sits in at most two
+ * segments, two segments that share one are joined by a glue, and its copies agree.
  *
  * @param SkinningChain chain      The chain.
  * @param Map           membership Each UID's segments.
@@ -479,7 +479,7 @@ private fun sharingViolations(chain: SkinningChain, membership: Map<Int, List<In
 }
 
 /**
- * The partition invariant: no triangle is drawn by two segments.
+ * Checks that no triangle is drawn by two segments.
  *
  * @param SkinningChain chain The chain.
  * @return List<ChainViolation> The violations.
@@ -502,8 +502,8 @@ private fun partitionViolations(chain: SkinningChain): List<ChainViolation> {
 }
 
 /**
- * The pairing and unity invariants: each glue pairs exactly what its segments share, once per copy, with
- * weights summing to 1.
+ * Checks that each glue pairs exactly what its segments share, once per copy, with weights summing
+ * to 1.
  *
  * @param SkinningChain chain The chain.
  * @return List<ChainViolation> The violations.
@@ -569,7 +569,8 @@ internal fun intensityViolations(glues: List<Glue>): List<ChainViolation> {
 }
 
 /**
- * What one drawable can hold only once: every segment must match the first.
+ * Checks properties that one drawable can hold only once, which every segment must match against
+ * the first.
  *
  * @param List<Drawable> segments The segments as imported.
  * @param PuppetModel    puppet   The puppet.
@@ -582,7 +583,8 @@ internal fun agreementViolations(segments: List<Drawable>, puppet: PuppetModel):
 	val root = segments.first()
 
 	/**
-	 * The parameter range a segment shows over: its keyed span on each axis it keys, the full range elsewhere.
+	 * Returns the parameter range a segment shows over, using its keyed span on each axis it keys
+	 * and the full range elsewhere.
 	 *
 	 * @param Drawable         drawable   The segment.
 	 * @param Set<ParameterId> parameters The parameters any segment keys.

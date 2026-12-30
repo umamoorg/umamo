@@ -133,7 +133,7 @@ fun scrubValue(
 ): Float = bringIntoRange(startValue + deltaPx * valuePerPixel)
 
 /**
- * A chevron step sized to a range: a tenth of [span], rounded down to 1, 2, or 5 times a power of ten, so a press moves
+ * Computes a chevron step as a tenth of [span], rounded down to 1, 2, or 5 times a power of ten, so a press moves
  * a readable amount on any range.  Never less than one place of [decimals], which is the least a commit keeps.
  *
  * @param Float span     The width of the field's range.

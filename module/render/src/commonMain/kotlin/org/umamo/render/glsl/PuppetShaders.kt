@@ -4,7 +4,7 @@ package org.umamo.render.glsl
 // with the dialect header prepended.
 
 /**
- * Live-render vertex shader: deforms via [DEFORM_GLSL]'s `deformWorld`, then projects.
+ * Live-render vertex shader that deforms via [DEFORM_GLSL]'s `deformWorld`, then projects.
  * Shared with the pass-1 capture shader and GPU-vs-CPU validation tests.
  *
  * @param GlslDialect dialect The target flavor.
@@ -63,7 +63,7 @@ internal fun puppetStoreVertexShader(dialect: GlslDialect): String =
 		"}\n"
 
 /**
- * Shared puppet fragment shader: samples the atlas (or flat color), applies the clip mask and
+ * Shared puppet fragment shader that samples the atlas (or flat color), applies the clip mask and
  * selection highlight, and writes premultiplied alpha (`rgb * alpha, alpha`).
  *
  * Linear textures are filtered in premultiplied space via four `texelFetch` taps, then divided back
@@ -177,7 +177,7 @@ private fun artAlphaGlsl(): String =
 	""".trimIndent() + "\n"
 
 /**
- * The UV scene's image-quad vertex shader: an atlas page or a source-layer image, and the placement drag's
+ * The UV scene's image-quad vertex shader, used for an atlas page, a source-layer image, and the placement drag's
  * scrims and crops over it.
  *
  * The quad is placed straight into the already-Y-up display / texel space, with NO Y negation (unlike

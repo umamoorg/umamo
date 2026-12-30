@@ -24,16 +24,10 @@ typealias SourceFilePresence = suspend (path: String) -> Boolean?
 val LocalSourceFilePresence = staticCompositionLocalOf<SourceFilePresence?> { null }
 
 /**
- * The presence probe with a log line the first time a path is asked about and whenever its answer
- * changes - found, missing, or unknowable - so a document whose recorded path is wrong shows the
- * exact path being checked.  The Sources space asks on every refresh and the watcher on every change it
- * settles, so only a change earns a line.  Shared across documents for the app's life, like the probe
- * itself.
+ * Wraps a presence probe to log each path once and whenever its answer changes.
+ * Only [answers] leaves the caller's context.
  *
- * Only [answers] leaves the caller's context: the last answers are read and written, and the line logged,
- * where the caller asked from.
- *
- * @property SourceFilePresence answers The probe the answers come from.
+ * @property SourceFilePresence answers The underlying probe.
  */
 internal class LoggedSourceFilePresence(
 	private val answers: SourceFilePresence,

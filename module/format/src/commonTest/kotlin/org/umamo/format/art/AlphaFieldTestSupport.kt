@@ -26,7 +26,7 @@ internal fun rasterOfMask(width: Int, height: Int, opaque: (Int, Int) -> Boolean
 }
 
 /**
- * A random blob raster: a few filled discs and specks, so there are islands, holes, and saddles.
+ * Builds a random blob raster with a few filled discs and specks, so there are islands, holes, and saddles.
  *
  * @param Random random The source.
  * @param Int    width  The raster width.

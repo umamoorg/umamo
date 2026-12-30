@@ -129,9 +129,8 @@ class ParameterObjectBindingTest {
 	}
 
 	/**
-	 * A blend-shape binding is an object -> parameter edge like a keyform axis: an object whose ONLY
-	 * link to a parameter is a blend shape still lists it.  Limit-curve constraint parameters are NOT
-	 * edges - a limit gates the binding's weight, it does not key the object.
+	 * Blend-shape bindings count as object-to-parameter edges; limit-curve constraint parameters
+	 * only gate the binding's weight and are excluded.
 	 */
 	@Test
 	fun blendShapeBindingsAreEdgesButLimitConstraintsAreNot() {
@@ -168,11 +167,7 @@ class ParameterObjectBindingTest {
 		assertEquals(setOf(shrink, angleY), deformerResult, "deformer: own axis + own blend driver; limit param excluded")
 	}
 
-	/**
-	 * A glue's intensity track affects the drawables it welds: scrubbing its parameter visibly moves
-	 * their vertices, so selecting either welded mesh must keep that parameter in the filtered list.
-	 * Glues were the one owner this walk missed.
-	 */
+	/** A glue's intensity parameter counts for both welded drawables and shows on slider marks. */
 	@Test
 	fun glueIntensityCountsForItsWeldedDrawables() {
 		val meshA = drawable("a", parentDeformerId = null, ownParamId = null)

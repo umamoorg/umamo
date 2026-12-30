@@ -11,8 +11,8 @@ import kotlin.test.assertTrue
 import kotlin.test.fail
 
 /**
- * The reconciliation gate: deconstruct the real main.xml into a ModelGraph (root object + shared
- * pool + PIs + root attrs) and re-emit it byte-identical.  With an empty registry everything is
+ * Deconstructs the real main.xml into a ModelGraph (root object + shared
+ * pool + PIs + root attrs) and re-emits it byte-identical.  With an empty registry everything is
  * verbatim, proving the read/write reconstruction preserves shared ids/order, PIs, and structure.
  * Skips when the sample is unavailable.
  */
@@ -46,7 +46,7 @@ class ReconciliationTest {
 		assertByteIdentical(mainXml, reemitted)
 	}
 
-	/** Memory-safe byte comparison: reports the first divergence without building a 24 MB message. */
+	/** Compares two byte arrays without building a 24 MB message, reporting the first divergence. */
 	private fun assertByteIdentical(expected: ByteArray, actual: ByteArray) {
 		val limit = minOf(expected.size, actual.size)
 		var firstDiff = -1

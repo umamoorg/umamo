@@ -47,10 +47,8 @@ import kotlin.test.assertNull
 import java.awt.datatransfer.Clipboard as AwtClipboard
 
 /**
- * Copies an alert's text the two ways a rigger would - selecting it and pressing the copy chord, and the kit's
- * text menu - under the shell's real modal ladder, which swallows every other key while the alert is up.  The
- * alert's command (`java -XX:MaxRAMPercentage=50 -jar …`) is the text most worth copying, and the ladder is what
- * could silently eat the chord before the text ever sees it.
+ * Verifies copying alert text via both the copy chord and the context menu under the shell's modal
+ * key ladder.
  */
 @OptIn(ExperimentalTestApi::class, ExperimentalComposeUiApi::class)
 class AlertTextCopyTest {
@@ -76,7 +74,7 @@ class AlertTextCopyTest {
 		fun text(): String? = entry?.asAwtTransferable?.getTransferData(DataFlavor.stringFlavor) as? String
 	}
 
-	/** The clipboard the kit's text menu writes: the older API, recorded. */
+	/** Recording stub for the older clipboard API that the kit's text menu writes. */
 	@Suppress("DEPRECATION")
 	private class RecordingClipboardManager : ClipboardManager {
 		var copied: String? = null
@@ -141,9 +139,7 @@ class AlertTextCopyTest {
 			val fired = ArrayList<String>()
 			mount(this, overlays, clipboard, RecordingClipboardManager(), fired)
 
-			// A drag from the first character to the last selects the whole message, which wraps onto two lines,
-			// and a press inside the card is not a scrim click.  The pointer moves onto the text first: a press
-			// where it starts, the window's corner, is the scrim.
+			// Move onto the text before pressing so the press does not land on the scrim corner.
 			onNodeWithText(message).performMouseInput {
 				moveTo(topLeft + Offset(1f, 1f))
 				press()

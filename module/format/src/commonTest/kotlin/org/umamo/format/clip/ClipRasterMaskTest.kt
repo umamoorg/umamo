@@ -15,7 +15,7 @@ class ClipRasterMaskTest {
 	private val tileSide = 256
 	private val tilePixels = tileSide * tileSide
 
-	// The one stored mask tile's uniform value: half revealed.
+	// Uniform value of the one stored mask tile (half revealed).
 	private val storedMaskValue = 128
 
 	/**

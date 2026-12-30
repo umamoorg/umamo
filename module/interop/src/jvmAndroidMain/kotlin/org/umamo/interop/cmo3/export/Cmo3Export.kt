@@ -97,7 +97,7 @@ object Cmo3Export {
 	 * The fresh-graph synthesis path reuses this same reconcile over a blank target graph, whose
 	 * empty baseline lowers everything as created.
 	 *
-	 * @param PuppetModel  edited                  The session's current model (EditorSession.model.value - NOT the
+	 * @param PuppetModel  edited                  The session's current model (EditorSession.model.value - not the
 	 *                                             document's original import, which edits never update), with its skins.
 	 * @param Cmo3Model    target                  The model whose graph and archive receive the edits, mutated in place
 	 *                                             and left half-reconciled when a pass fails - a fresh read of a
@@ -174,7 +174,7 @@ object Cmo3Export {
 		inexactSkins.forEach(notices::add)
 
 		// The atlas-web reconcile runs before the graph lowering so the stale-page notices know
-		// whether the stored pages already show the new packing.  Strictly diff-gated by the CALLER:
+		// whether the stored pages already show the new packing.  Strictly diff-gated by the caller:
 		// an unedited document passes no pages, and the graph and archive are then never touched.
 		val webResult = Cmo3AtlasWebLowering(context).reconcile(recomposedPages)
 
@@ -312,7 +312,7 @@ object Cmo3Export {
 	private data class GlueKey(val meshA: DrawableId, val meshB: DrawableId, val ordinal: Int)
 
 	/**
-	 * Structural pass: creates identity shells for additions and removes deleted sources in dependency order.
+	 * Creates identity shells for additions and removes deleted sources in dependency order.
 	 *
 	 * @param Cmo3ExportContext context  Export context.
 	 * @param PuppetDiff        diff     Diff against baseline.
@@ -578,7 +578,7 @@ object Cmo3Export {
 		}
 
 	/**
-	 * Field pass: writes every diffed field over a fresh index reflecting structural changes.
+	 * Writes every diffed field over a fresh index reflecting structural changes.
 	 *
 	 * Assignments targeting elements or attributes absent from the source document must pair with
 	 * editor ensure calls in generated-model order so the writer emits them.

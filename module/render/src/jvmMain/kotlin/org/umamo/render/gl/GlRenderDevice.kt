@@ -223,7 +223,7 @@ class GlRenderDevice : RenderDevice {
 			)
 			GL30.glFramebufferTexture2D(GL30.GL_FRAMEBUFFER, GL30.GL_COLOR_ATTACHMENT0, GL11.GL_TEXTURE_2D, colorTexture, 0)
 		} else {
-			// A write-only surface: cheaper, but cannot be sampled or read back directly.
+			// A write-only surface; cheaper, but cannot be sampled or read back directly.
 			colorRenderbuffer = GL30.glGenRenderbuffers()
 			GL30.glBindRenderbuffer(GL30.GL_RENDERBUFFER, colorRenderbuffer)
 			GL30.glRenderbufferStorage(GL30.GL_RENDERBUFFER, internalFormatOf(spec.format), spec.width, spec.height)

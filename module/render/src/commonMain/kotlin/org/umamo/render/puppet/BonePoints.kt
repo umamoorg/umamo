@@ -22,7 +22,7 @@ private val KITE_TRIANGLES = intArrayOf(0, 2, 3, 2, 1, 3)
 private val NO_EDGES = IntArray(0)
 
 /**
- * One bone as the current pose draws it: an octahedral kite from head to tail, transformed with the bone.
+ * One bone as the current pose draws it, as an octahedral kite from head to tail transformed with the bone.
  *
  * @property FloatArray world Kite points, interleaved x, z: head, tail, and two shoulders (or head alone for zero length).
  */
@@ -50,7 +50,7 @@ class BonePoints(
 }
 
 /**
- * A bone from its baked world: the kite of a bone of [length], each point put through the rotation's transform and
+ * Builds a bone's kite of [length] from its baked world, putting each point through the rotation's transform and
  * into world space, where the cascade's y is negated.  [earlier] is handed back when its points did not move.
  *
  * @param RotationWorld world   The rotation's baked world.

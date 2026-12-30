@@ -74,15 +74,12 @@ internal fun computeCursorWrap(local: Offset, size: IntSize, margin: Float, inse
 internal fun CursorWrapState.resolveArrival(position: Offset, size: IntSize): Offset? = resolveArrival(position, min(size.width, size.height) / 2f)
 
 /**
- * Teleports the cursor to the opposite edge when [position] reaches a viewport edge (Blender-style), folding the
- * jump into the wrap offset so the virtual pointer stays continuous.  Opposite-edge rather than toward-pivot is what
- * lets a shrink fire wraps and reach the pivot again.
+ * Wraps the cursor to the opposite edge during a modal gesture, folding the jump into the virtual pointer offset.
  *
- * @param Offset  position         The current pointer position in area-local pixels.
- * @param IntSize size             The area size in pixels.
- * @param Offset? areaScreenOrigin The area's top-left in absolute screen pixels, or null before first layout (no
- *                                 wrap can happen without it).
- * @return Offset? The landed area-local position (the caller's new pointer), or null when no wrap happened.
+ * @param Offset  position         Current pointer position in area-local pixels.
+ * @param IntSize size             Area size in pixels.
+ * @param Offset? areaScreenOrigin Area top-left in screen pixels, or null before first layout.
+ * @return Offset? The wrapped area-local position, or null when no wrap occurred.
  */
 internal fun CursorWrapState.maybeWrap(position: Offset, size: IntSize, areaScreenOrigin: Offset?): Offset? {
 	val wrapTarget = computeCursorWrap(position, size, WRAP_MARGIN_PX, WRAP_INSET_PX) ?: return null

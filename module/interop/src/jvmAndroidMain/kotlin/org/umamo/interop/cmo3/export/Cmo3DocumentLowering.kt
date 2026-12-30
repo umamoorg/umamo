@@ -26,7 +26,7 @@ import java.util.Collections
 import java.util.IdentityHashMap
 
 /**
- * The field pass for the document: the runtime target, the parameter order and links, the two
+ * Lowers document-level changes, including the runtime target, the parameter order and links, the two
  * panel trees' roots, the source files, the source-layer display, and the canvas.
  */
 internal class Cmo3DocumentLowering(

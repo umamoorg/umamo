@@ -86,9 +86,9 @@ class AreaScope(
 		} as StateT
 
 	/**
-	 * This area's block for a save: one member per persistent state the area has shown, in the spec's order
-	 * (UMA §7.5).  A space the area never showed has no state here and so is not named, which leaves its member
-	 * as the file had it.
+	 * Builds this area's save block with one member per persistent state the area has shown, in the spec's
+	 * order (UMA §7.5).  A space the area never showed has no state here and so is not named, which leaves
+	 * its member as the file had it.
 	 *
 	 * @return JsonObject The block's members.
 	 */

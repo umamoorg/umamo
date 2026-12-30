@@ -14,8 +14,8 @@ import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 /**
- * The reload policy under a test clock: settling, the hash check that drops a no-op save, the idle
- * gate, the three modes, a missing and returning file, the open-time staleness check, and how a
+ * Tests the reload policy under a test clock, covering settling, the hash check that drops a no-op save,
+ * the idle gate, the three modes, a missing and returning file, the open-time staleness check, and how a
  * finished reload feeds back.  The watcher is a fake that fires on demand; the disk is a map.
  */
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -60,7 +60,7 @@ class SourceWatchCoordinatorTest {
 		}
 	}
 
-	/** The disk: a hash per path, or null for a file that cannot be read; absent means missing. */
+	/** A fake disk holding a hash per path, or null for a file that cannot be read; absent means missing. */
 	private class Disk {
 		val hashByPath = HashMap<String, String?>()
 		val modifiedAtByPath = HashMap<String, Long>()

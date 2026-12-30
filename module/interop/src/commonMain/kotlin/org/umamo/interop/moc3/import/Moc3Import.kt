@@ -13,12 +13,8 @@ import org.umamo.runtime.model.partByDrawable
 /**
  * Converts a decoded [MocDocument] and optional cdi3 display info into a [PuppetModel].
  *
- * Orchestrates the per-concern producers over a shared [Moc3ImportContext].  Root-space coordinates
- * map from model units to canvas pixels via CanvasInfo; warp-lattice and rotation-local spaces match
- * the runtime convention verbatim.  Deformer display names are absent from MOC3 and fall back to the
- * id (with the sole affected drawable appended when unambiguous).  Blend-shape deltas are converted
- * into absolute referenced forms using the default-pose grid reference.  Offscreens ingest into their
- * owner part's [org.umamo.runtime.model.PartComposite] as an Isolated part.
+ * Orchestrates the per-concern producers over a shared [Moc3ImportContext].  Offscreens ingest into
+ * their owner part's `PartComposite` as an Isolated part.
  *
  * @see <a href="https://docs.umamo.org/format/MOC3.md">MOC3.md §5</a>
  */

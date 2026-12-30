@@ -46,7 +46,7 @@ data class FrameOverlays(
 	val zeroWeights: ZeroWeights = ZeroWeights.Active,
 	val weightWarnings: Boolean = true,
 ) {
-	/** Whether any wireframe draws: it is shown, and not faded out whole. */
+	/** Whether any wireframe is shown and not faded out whole. */
 	val drawsWireframe: Boolean
 		get() = wireframe && wireframeOpacity > 0f
 

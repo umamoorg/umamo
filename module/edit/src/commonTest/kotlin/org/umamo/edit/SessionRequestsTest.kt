@@ -9,7 +9,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 
 /**
- * The request buses as reached on the session: every request lands on its own flow carrying the payload the
+ * Verifies the request buses as reached on the session, where every request lands on its own flow carrying the payload the
  * command handed in, with the dispatch-time area riding along where the request carries one.  The session
  * reaches the bus by delegation, so these pin the wiring the overlay collectors depend on.  Each test
  * subscribes before it requests: a SharedFlow with no replay drops a tryEmit nobody is collecting.

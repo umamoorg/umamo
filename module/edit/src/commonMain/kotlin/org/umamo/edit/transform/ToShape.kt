@@ -14,7 +14,7 @@ import kotlin.math.sin
 import kotlin.math.sqrt
 
 /*
- * To Shape: bends selected points as a flat sheet around a cylinder or sphere using arc-length projection (x = R sin(s / R))
+ * Bends selected points as a flat sheet around a cylinder or sphere using arc-length projection (x = R sin(s / R))
  * and records depth R (1 - cos(s / R)) behind the art plane, matching the geometry DepthRotation.kt turns.
  */
 
@@ -342,7 +342,7 @@ private fun shapeVerticesInPlace(
 	for (vertexIndex in indices) {
 		val offsetX = positions[vertexIndex * 2] - extent.pivotX
 		val offsetZ = positions[vertexIndex * 2 + 1] - extent.pivotZ
-		// The flat sheet's own depth: a radius of 0 bends nothing, so the sheet lies on the art plane.
+		// Default to the flat sheet's depth, since a radius of 0 bends nothing and leaves the sheet on the art plane.
 		var shapedDepth = 0f
 
 		if (radius > 0f) {

@@ -40,16 +40,12 @@ import kotlin.math.roundToInt
 private val ACTIVE_MESH_INFO_MAX_WIDTH = 260.dp
 
 /**
- * The top-left active-object info chip shared by the 2D viewport and the UV editor: which drawable
- * element clicks and operators land on, or in the 2D viewport which deformer (a lattice being shaped or posed, or
- * the active bone), with its part and its innermost parent deformer.  With none resolved the chip renders nothing,
- * so the hosts need no gate of their own.  Every name is user data, rendered verbatim (never localized) and capped
- * at [ACTIVE_MESH_INFO_MAX_WIDTH] with an ellipsis - draw-only per the HUD contract, so no tooltip carries the full
- * name.
+ * The top-left active-object info chip shared by the 2D viewport and the UV editor, displaying part, name,
+ * and parent deformer verbatim (never localized) capped at [ACTIVE_MESH_INFO_MAX_WIDTH].
  *
- * @param EditorSession session        The session whose mode, selections, and model resolve the active object.
- * @param Modifier      modifier       The layout modifier (the host passes a stack fill).
- * @param Boolean       showsDeformers Whether an active deformer has a chip: the 2D viewport, which draws the deformers.
+ * @param EditorSession session        The editor session.
+ * @param Modifier      modifier       The layout modifier.
+ * @param Boolean       showsDeformers Whether to show a chip for active deformers.
  */
 @Composable
 internal fun ActiveMeshInfoLabel(
@@ -132,12 +128,11 @@ internal fun ActiveMeshInfoLabel(
 private fun infoRowOf(partName: String?, name: String): String = if (partName != null) "$partName | $name" else name
 
 /**
- * The bottom-left zoom readout shared by the 2D viewport and the UV editor.  Reads the LIVE service
- * camera, never the displayed frame's - the raster lands a few frames behind the wheel, and a readout
- * lagging the gesture reads as broken.  Renders nothing until the area's first fit publishes a camera.
+ * The bottom-left zoom readout shared by the 2D viewport and the UV editor.  Reads the live service camera
+ * rather than the displayed frame's so the readout tracks scroll wheel gestures without lag.
  *
- * @param ViewportCamera? camera   The area's live service camera, or null before the first fit.
- * @param Modifier        modifier The layout modifier (the host passes a stack fill).
+ * @param ViewportCamera? camera   The live service camera, or null before the first fit.
+ * @param Modifier        modifier The layout modifier.
  */
 @Composable
 internal fun ViewportZoomBadge(
@@ -182,18 +177,15 @@ internal fun MeshOperatorKind.labelResource(): StringResource =
 	}
 
 /**
- * The modal status badge (top center): the operator's name, the axis lock, and optionally the
- * proportional-editing segment - so the gesture's state reads without glancing at the status bar.
- * Shared by the two HUD assemblies, [org.umamo.ui.viewport.viewport2d.ViewportHudOverlay] and
- * [org.umamo.ui.viewport.uv.UvHudOverlay]; the assembly decides whether the proportional segment applies
- * and in which units the radius reads (world px in the viewport, texels in UV).
+ * The top-center modal status badge showing the active operator name, axis lock, and optional proportional
+ * editing state.
  *
- * @param MeshOperatorKind         operatorKind       The live operator.
+ * @param MeshOperatorKind         operatorKind       The active operator.
  * @param TransformAxisConstraint? axisConstraint     The axis lock, or null when unconstrained.
- * @param ProportionalEditState?   proportionalState  The proportional segment's state, or null to hide it.
- * @param Int?                     proportionalRadius The rounded influence radius in the caller's units, or null to hide.
- * @param String                   detail             Text the assembly appends after the segments (the placement readout), or empty.
- * @param Modifier                 modifier           The layout modifier (the host passes a stack fill).
+ * @param ProportionalEditState?   proportionalState  The proportional state, or null to hide it.
+ * @param Int?                     proportionalRadius The rounded influence radius in caller units, or null to hide.
+ * @param String                   detail             Optional trailing text appended after the segments.
+ * @param Modifier                 modifier           The layout modifier.
  */
 @Composable
 internal fun ModalOperatorBadge(

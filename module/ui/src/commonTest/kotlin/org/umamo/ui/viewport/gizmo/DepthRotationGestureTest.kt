@@ -19,7 +19,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertNotEquals
 
 /**
- * Pins the depth rotation's gesture side: a locked Rotate frame resolves to a turn about the locked axis by the pointer's
+ * Verifies the depth rotation's gesture side, where a locked Rotate frame resolves to a turn about the locked axis by the pointer's
  * travel (a quarter turn per half the area's shorter side), with the frame's pivot depth and surface; the in-plane
  * accumulator keeps advancing under a lock; and [applyOperator] runs the depth rotation per pivot group and halo.
  */

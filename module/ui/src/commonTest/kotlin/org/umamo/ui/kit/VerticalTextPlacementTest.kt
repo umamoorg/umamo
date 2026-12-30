@@ -26,7 +26,7 @@ private val ROTATED_ELLIPSIS_METRICS = EllipsisMetrics(length = 9f, crossExtent 
 private val UPRIGHT_ELLIPSIS_METRICS = EllipsisMetrics(length = UPRIGHT_EM, crossExtent = UPRIGHT_EM)
 
 /**
- * The geometry behind vertical labels: which way each character stands, how a label breaks into clusters and
+ * Tests the geometry behind vertical labels, including which way each character stands, how a label breaks into clusters and
  * measured segments, and where the segments land when the label fits and when it is cut short.
  */
 class VerticalTextPlacementTest {

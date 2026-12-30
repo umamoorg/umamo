@@ -8,7 +8,7 @@ package org.umamo.interop.art.mesh
  * @property ArtMeshSettings settings The settings the preset stands for.
  */
 public enum class ArtMeshPreset(public val key: String, public val settings: ArtMeshSettings) {
-	/** The everyday density: parts that bend a moderate amount. */
+	/** The everyday density for parts that bend a moderate amount. */
 	Standard(
 		"standard",
 		ArtMeshSettings(
@@ -24,7 +24,7 @@ public enum class ArtMeshPreset(public val key: String, public val settings: Art
 		),
 	),
 
-	/** Denser: parts that bend a lot (hair, mouths, cloth). */
+	/** Denser mesh for parts that bend a lot (hair, mouths, cloth). */
 	Fine(
 		"fine",
 		ArtMeshSettings(
@@ -40,7 +40,7 @@ public enum class ArtMeshPreset(public val key: String, public val settings: Art
 		),
 	),
 
-	/** Sparser: parts that barely bend (accessories, rigid props). */
+	/** Sparser mesh for parts that barely bend (accessories, rigid props). */
 	Coarse(
 		"coarse",
 		ArtMeshSettings(

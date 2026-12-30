@@ -9,7 +9,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 /**
- * Pins tooltip cursor placement: the card sits after the cursor when it fits and flips to the opposite
+ * Pins tooltip cursor placement so the card sits after the cursor when it fits and flips to the opposite
  * side on any axis that would cross the window margin, keeping clear of the pointer hotspot.
  */
 class CursorClearPositionTest {
@@ -80,7 +80,7 @@ class CursorClearPositionTest {
 	@Test
 	fun prefersTheLeftSideInRightToLeftLayouts() {
 		assertEquals(IntOffset(96, 216), positionOf(IntOffset(300, 200), IntSize(200, 40), LayoutDirection.Rtl))
-		// No room on the left: the card takes the right side after all.
+		// With no room on the left, the card takes the right side after all.
 		assertEquals(IntOffset(116, 216), positionOf(IntOffset(100, 200), IntSize(200, 40), LayoutDirection.Rtl))
 	}
 

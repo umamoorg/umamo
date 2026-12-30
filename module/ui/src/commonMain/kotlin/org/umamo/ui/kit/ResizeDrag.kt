@@ -15,7 +15,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 
 /**
- * Makes this element a resize grip: dragging it along [orientation] changes a size by the distance dragged, held
+ * Makes this element a resize grip so dragging it along [orientation] changes a size by the distance dragged, held
  * between [min] and [max].
  *
  * With [collapseBelow] set, the grip can also fold what it sizes away: once the size the pointer asks for,

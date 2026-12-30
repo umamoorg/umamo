@@ -37,10 +37,10 @@ import kotlin.test.assertTrue
 class PlacedArtworkFlowTest {
 	private val options = SourceArtImportOptions(alphaThreshold = 1, birthMeshMargin = 2)
 
-	/** The first file: the whole 64 x 64 canvas, one layer at (10, 10). */
+	/** First file covering the whole 64 x 64 canvas with one layer at (10, 10). */
 	private val hostLayer = InMemoryLayer("lyid:1", "Host", 0, LayerBounds(10, 10, 8, 8), solidRaster(8, 8, 1))
 
-	/** The second file: a 16 x 16 canvas with one 4 x 4 layer at (2, 2) in its own frame. */
+	/** Second file with a 16 x 16 canvas and one 4 x 4 layer at (2, 2) in its own frame. */
 	private val patchLayer = InMemoryLayer("lyid:9", "Patch", 0, LayerBounds(2, 2, 4, 4), solidRaster(4, 4, 5))
 	private val patchArt = InMemoryArt(listOf(patchLayer), widthPx = 16, heightPx = 16)
 

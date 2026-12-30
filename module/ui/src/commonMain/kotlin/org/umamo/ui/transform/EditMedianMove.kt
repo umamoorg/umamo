@@ -17,10 +17,8 @@ import org.umamo.runtime.model.ElementOwner
 import org.umamo.runtime.model.PuppetModel
 
 /*
- * A typed or scrubbed Vertex / Median value as an Edit- or Pose-mode move: a Grab of every covered vertex or lattice
- * point, captured, driven, committed, and registered on the operation settings strip exactly as a viewport Grab is,
- * so the step, its label, and every later strip adjustment are the viewport's own.  A typed depth is the same Grab
- * moving the lattice points in depth.
+ * Executes typed or scrubbed Vertex/Median panel edits as Edit- or Pose-mode Grab drives, registered
+ * on the operation settings strip identically to viewport Grabs.
  */
 
 /** A coordinate of the covered median the panel types on: a world axis, or the depth a lattice's points carry. */
@@ -44,18 +42,12 @@ internal val WorldAxis.medianCoordinate: MedianCoordinate
 		}
 
 /**
- * The covered vertices captured for a move of their median: a Grab capture over every covered vertex with no
- * proportional weights and every other owner in the edit as a bystander, each owner's captured geometry (a mesh's,
- * which it inverts through, or a lattice's), and the median the move measures from.
- *
- * Built for one write and reused only until something commits: the operation strip keeps the capture of the step
- * it registers and re-derives its halos on adjustment, so a later write must capture afresh.
+ * Captured vertices and Grab state for moving the covered median.  Built for one write; capture afresh after commit.
  *
  * @property ModalTransformCapture                 transform       The Grab capture.
- * @property Map<ElementOwner, OwnerWorldGeometry> geometryByOwner Each captured owner's geometry, a bystander's
- *                                                                 included.
+ * @property Map<ElementOwner, OwnerWorldGeometry> geometryByOwner Each captured owner's geometry, including bystanders.
  * @property WorldMedian                           median          The covered median as captured.
- * @property ElementEditStage                      stage           Where the geometry was captured, and so how a moved lattice lands.
+ * @property ElementEditStage                      stage           The capture stage controlling how lattice edits land.
  */
 internal class CoveredMedianMove(
 	val transform: ModalTransformCapture,
@@ -64,13 +56,11 @@ internal class CoveredMedianMove(
 	val stage: ElementEditStage,
 ) {
 	/**
-	 * The Grab that puts the median's [coordinate] on [worldValue]: the difference on that coordinate, and exactly
-	 * none on the others, so a value typed on one never nudges another by a rounding step.
+	 * Returns Grab parameters placing the median's [coordinate] at [worldValue].
 	 *
-	 * @param MedianCoordinate coordinate The coordinate typed on.
-	 * @param Float            worldValue The world coordinate (or depth, in world px) the median should land on.
-	 * @return TransformGestureParameters? The Grab, or null when the median is already there or a depth is typed over
-	 *                                     vertices that carry none.
+	 * @param MedianCoordinate coordinate The coordinate to move.
+	 * @param Float            worldValue The target world coordinate (or depth in world px).
+	 * @return TransformGestureParameters? The Grab, or null if already there or depth is unavailable.
 	 */
 	fun parametersFor(coordinate: MedianCoordinate, worldValue: Float): TransformGestureParameters? {
 		val delta =
@@ -113,16 +103,12 @@ internal class CoveredMedianMove(
 }
 
 /**
- * Captures the vertices [selection] covers across [geometries] for a move of their median.  The pivot is the median
- * point with no anchors: a Grab ignores the pivot, and Individual Origins would only build connectivity islands for
- * nothing.  Every owner in the edit is offered, each with its topology, the way the viewport's Grab offers them, so
- * turning proportional editing on from the strip afterward reaches the same meshes and lattices that Grab's would.
+ * Captures the vertices [selection] covers across [geometries] for a median move.
  *
  * @param MeshSelection                      selection       The mesh selection.
- * @param List<OwnerWorldGeometry>           geometries      Every owner in the edit, as captured from the committed model.
- * @param Map<ElementOwner, ElementTopology> topologyByOwner Each owner's topology, as captured with its geometry; an
- *                                                           owner without one is not offered.
- * @param ElementEditStage                   stage           Where they were captured.
+ * @param List<OwnerWorldGeometry>           geometries      Every owner in the edit from the committed model.
+ * @param Map<ElementOwner, ElementTopology> topologyByOwner Each owner's topology; owners without one are skipped.
+ * @param ElementEditStage                   stage           The capture stage.
  * @return CoveredMedianMove? The move, or null when nothing is covered.
  */
 internal fun coveredMedianMove(
@@ -152,15 +138,12 @@ internal fun coveredMedianMove(
 }
 
 /**
- * What a scrub of the median shows for one frame, without committing anything: the meshes folded into the model,
- * and the lattices' moved points - which the 2D viewport's cage draws while the art stays put at rest - with their
- * pending forms at the pose, which the art follows.
+ * Computes an unrecorded scrub preview moving the median's [coordinate] to [worldValue].
  *
  * @param CoveredMedianMove move       The captured move.
- * @param MedianCoordinate  coordinate The coordinate scrubbed.
- * @param Float             worldValue The world coordinate (or depth) the median would land on.
- * @return MeshDriveResult? The previewed drive, or null when it would change nothing or a modal transform owns the
- *                          meshes.
+ * @param MedianCoordinate  coordinate The scrubbed coordinate.
+ * @param Float             worldValue The target world coordinate (or depth).
+ * @return MeshDriveResult? The previewed drive, or null when unchanged or a modal transform is active.
  */
 internal fun EditorSession.previewCoveredMedianMove(move: CoveredMedianMove, coordinate: MedianCoordinate, worldValue: Float): MeshDriveResult? {
 	if (activeMeshOperator.value != null) {
@@ -173,13 +156,13 @@ internal fun EditorSession.previewCoveredMedianMove(move: CoveredMedianMove, coo
 }
 
 /**
- * Moves the covered vertices so their median's [coordinate] lands on [worldValue], as one undo step
- * registered on the operation strip in [areaId] as a Grab whose proportional rows start off and stay adjustable.
+ * Moves the covered median's [coordinate] to [worldValue] as one undo step and registers it on the operation
+ * strip in [areaId].
  *
  * @param CoveredMedianMove move       The captured move.
- * @param MedianCoordinate  coordinate The coordinate typed on.
- * @param Float             worldValue The world coordinate (or depth) the median should land on.
- * @param String            areaId     The area the strip shows in.
+ * @param MedianCoordinate  coordinate The edited coordinate.
+ * @param Float             worldValue The target world coordinate (or depth).
+ * @param String            areaId     The area hosting the strip.
  */
 internal fun EditorSession.moveCoveredMedianAdjustable(move: CoveredMedianMove, coordinate: MedianCoordinate, worldValue: Float, areaId: String) {
 	if (activeMeshOperator.value != null) {

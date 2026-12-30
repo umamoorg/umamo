@@ -163,10 +163,10 @@ private enum class MidiCaptureKind {
 	/** A press (a pad, a key, a controller rising through its middle): what a command run by a press binds to. */
 	Press,
 
-	/** Any message of a knob or slider: what a command a control drives binds to. */
+	/** Any message of a knob or slider, which commands driven by a control bind to. */
 	Continuous,
 
-	/** Either: the search's recording, which looks up whatever the rigger touched. */
+	/** Either kind, used by the search's recording to look up whatever the rigger touched. */
 	Either,
 }
 
@@ -204,7 +204,7 @@ internal fun KeymapPresetSettingRow(onSelect: () -> Unit = {}, quick: Boolean = 
 }
 
 /**
- * The keybindings editor: preset picker, search, and per-command chord/MIDI rebinding backed by
+ * The keybindings editor with preset picker, search, and per-command chord/MIDI rebinding backed by
  * `input.keybinding.preset`, `.overrides`, and `.midi`.  Only bindable commands appear ([bindableCommands]).
  *
  * @param PreferencesFolds folds The window's fold state, which each category card persists into.
@@ -455,7 +455,7 @@ private fun removeBind(settings: Settings, commandId: String, bind: CommandBind)
 }
 
 /**
- * A bind as its chip shows it: the chord's accelerator text, or the control's name.
+ * Formats a bind for display on its chip as either the chord's accelerator text or the control's name.
  *
  * @param CommandBind bind The chord or control.
  * @return String The localized label.
@@ -495,7 +495,7 @@ private fun MidiCaptureEffect(kind: MidiCaptureKind?, onCaptured: (CommandBind) 
 
 	LaunchedEffect(midiInput, kind) {
 		val waitingFor = kind ?: return@LaunchedEffect
-		// A fresh reader per capture: a controller resting at or above 64 when the capture arms presses with its
+		// Use a fresh reader per capture so a controller resting at or above 64 when the capture arms presses with its
 		// first message, which is the control the rigger just touched.
 		val presses = MidiPresses()
 
@@ -711,7 +711,7 @@ private fun KeybindingBindRow(
 }
 
 /**
- * A controller slot row's encoding column: how the knob bound there reports itself, as a dropdown whose tooltip says
+ * Renders a controller slot row's encoding column as a dropdown showing how the bound knob reports itself, with a tooltip saying
  * what the picked mode reads.  Beside a chip with no mode to pick (an empty slot, a pitch bend) it leaves room of the
  * same width, so the slot rows' chips line up.  The mode is the knob's, so a pick holds wherever the knob is bound.
  *
@@ -814,7 +814,7 @@ private fun rememberChordCaptureSink(
 }
 
 /**
- * The clickable bind chip: shows its chord or MIDI control (or "unbound"), and while capturing reads as armed until the
+ * Clickable bind chip that shows its chord or MIDI control (or "unbound"), and while capturing reads as armed until the
  * page's key sink ([rememberChordCaptureSink]) takes the next key combination, or [MidiCaptureEffect] the next MIDI
  * control, for its place.
  *

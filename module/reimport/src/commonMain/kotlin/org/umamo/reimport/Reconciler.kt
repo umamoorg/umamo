@@ -26,7 +26,7 @@ interface Reconciler {
 }
 
 /**
- * The result of a reconcile pass: every binding's outcome, plus a convenience view of the items a
+ * Result of a reconcile pass, holding every binding's outcome plus a convenience view of the items a
  * human must adjudicate before anything is applied.
  */
 data class ReconcileReport(

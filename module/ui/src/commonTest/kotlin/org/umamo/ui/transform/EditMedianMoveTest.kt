@@ -26,10 +26,8 @@ import kotlin.test.assertTrue
 private const val STRIP_AREA = "area-1"
 
 /**
- * A typed Vertex / Median value as an Edit-mode move: the covered vertices of every mesh in the edit move rigidly
- * so their median lands on it, as one move step the operation strip adjusts the way it adjusts a viewport Grab,
- * without the side effect of switching proportional editing off.  The rig's quad has vertices 0 and 1 at world
- * (0, 0) and (20, 0), the triangle's vertex 0 is at (40, 0), and with those three covered the median is (20, 0).
+ * Verifies that typed Vertex / Median moves shift covered vertices rigidly as one adjustable Grab step
+ * without altering proportional editing state.
  */
 class EditMedianMoveTest {
 	/**

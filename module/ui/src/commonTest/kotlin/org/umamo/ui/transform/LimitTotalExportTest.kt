@@ -77,8 +77,8 @@ class LimitTotalExportTest {
 	}
 
 	/**
-	 * A skin at random over some deformers: each vertex under any number of them, some at weight 0, the parent keeping
-	 * what is left.
+	 * Builds a random skin over [deformers], assigning each vertex any number of them (some at weight 0) with the
+	 * parent keeping what is left.
 	 *
 	 * @param Random           random    The source.
 	 * @param List<DeformerId> deformers The deformers.

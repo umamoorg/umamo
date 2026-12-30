@@ -9,7 +9,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
-// Tests for the proportional-editing math: the falloff curves and the influence maps.
+// Tests for the proportional-editing math covering the falloff curves and the influence maps.
 
 class ProportionalEditingTest {
 	private val allFalloffs = ProportionalFalloff.entries

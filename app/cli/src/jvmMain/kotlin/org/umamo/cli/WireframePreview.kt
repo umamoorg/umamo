@@ -25,7 +25,7 @@ private const val CANVAS_MARGIN = 2
 /** Interior edges. */
 private val INTERIOR_COLOR = intArrayOf(40, 150, 255)
 
-/** Boundary edges: the outline. */
+/** Boundary edges forming the outline. */
 private val BOUNDARY_COLOR = intArrayOf(255, 0, 170)
 
 /** Vertices. */

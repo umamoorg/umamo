@@ -108,7 +108,7 @@ class UmaDocumentLoadTest {
 		val written = Uma.write(UmaDocumentBridge.documentOf(UmaModel.create(umamoWriterInfo()), puppet, UmaPixelSource({ tilePng }, UmaRenderPagePixels.Derived, null)))
 		val bytes =
 			rewritten(written) { manifest ->
-				// The sources record: raise its version and the floor a reader must meet above this version's.
+				// Raise the sources record's version and the floor a reader must meet above this version's.
 				val sourcesRecord = Regex("(\"kind\":\\s*\"sources\",\\s*\"version\":\\s*)1(,\\s*\"minVersion\":\\s*)1")
 				val patched = sourcesRecord.replace(manifest) { match -> "${match.groupValues[1]}2${match.groupValues[2]}2" }
 				check(patched != manifest) { "the sources record was not found: $manifest" }

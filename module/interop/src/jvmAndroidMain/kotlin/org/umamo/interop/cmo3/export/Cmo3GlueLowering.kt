@@ -9,8 +9,8 @@ import org.umamo.interop.GlueField
 import org.umamo.interop.cmo3.uuidOf
 
 /**
- * The field pass for glues: each changed glue's name, its vertex pairs, re-bound by the topology
- * lowering, and its keyed channels, handed to the keyform lowering.
+ * Lowers each changed glue's name, its vertex pairs (re-bound by the topology lowering), and its
+ * keyed channels (handed to the keyform lowering).
  */
 internal class Cmo3GlueLowering(
 	context: Cmo3ExportContext,

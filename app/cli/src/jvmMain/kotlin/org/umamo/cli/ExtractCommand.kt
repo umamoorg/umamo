@@ -4,7 +4,7 @@ import java.io.File
 import java.util.Locale
 
 /*
- * The extract subcommand: unpack a cmo3's CAFF archive into loose files - the plaintext main.xml
+ * The extract subcommand unpacks a cmo3's CAFF archive into loose files - the plaintext main.xml
  * plus every embedded layer PNG.
  */
 

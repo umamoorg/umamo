@@ -50,13 +50,7 @@ class ViewportAreaRegistryTest {
 		assertNull(slot.uvContent, "and has no UV surface to draw")
 	}
 
-	/**
-	 * Retargeting a UV area replaces its whole surface, kind and payload together.
-	 *
-	 * A page and a layer are addressed differently - one by index into the document's uploaded pages,
-	 * one by pixels the engine has never seen - so a switch that carried over half of the old choice
-	 * would draw one surface while the freshness test spoke for the other.
-	 */
+	/** Retargeting a UV area replaces both kind and payload. */
 	@Test
 	fun retargetingReplacesTheWholeSurface() {
 		val registry = ViewportAreaRegistry()
@@ -72,11 +66,7 @@ class ViewportAreaRegistryTest {
 		assertEquals(UvSceneContent.AtlasPage(2), slot.uvContent, "and switching back replaces it whole again")
 	}
 
-	/**
-	 * Retargeting never turns a puppet area into a UV one.
-	 *
-	 * The puppet / UV split is fixed at registration; only the surface within the UV family moves.
-	 */
+	/** Retargeting never turns a puppet area into a UV area; that split is fixed at registration. */
 	@Test
 	fun retargetingIgnoresAPuppetArea() {
 		val registry = ViewportAreaRegistry()
@@ -87,7 +77,7 @@ class ViewportAreaRegistryTest {
 		assertNull(slot.uvContent, "and takes on no UV surface")
 	}
 
-	/** An unregistered area is a no-op rather than a crash, since requests can outlive their area. */
+	/** An unregistered area is a no-op since requests can outlive their area. */
 	@Test
 	fun retargetingAnUnknownAreaDoesNothing() {
 		val registry = ViewportAreaRegistry()
@@ -123,7 +113,7 @@ class ViewportAreaRegistryTest {
 		val slot = registry.areas.getValue("area")
 		val pageCamera = registry.establishCamera(slot, "area", 800, 600) { _, _ -> pageBounds }
 
-		// The space switch: the viewport registers while the UV editor still holds the area, then the editor lets go.
+		// During a space switch, the viewport registers while the UV editor still holds the area, then the editor lets go.
 		registry.register("area")
 		registry.unregister("area")
 
@@ -135,7 +125,7 @@ class ViewportAreaRegistryTest {
 		val puppetCamera = registry.establishCamera(slot, "area", 800, 600) { _, _ -> puppetBounds }
 		assertEquals(ViewportCamera.fit(puppetBounds, 800, 600), puppetCamera, "the puppet is fitted, not framed by the page's camera")
 
-		// And back: each surface kept its own view for the area.
+		// Switching back restores each surface's own view for the area.
 		registry.registerUvScene("area", UvSceneContent.AtlasPage(0), null)
 		registry.unregister("area")
 		assertEquals(RenderScene.UvScene, slot.scene)
@@ -294,8 +284,8 @@ class ViewportAreaRegistryTest {
 	}
 
 	/**
-	 * An area put away by a workspace tab switch and brought back showing another surface - its selection moved
-	 * while it was away - opens on that surface's view, or a fit, never on the last view it had of the old one.
+	 * An area returning from a workspace tab switch showing another surface opens on that surface's
+	 * view or a fit, never on the previous surface's view.
 	 */
 	@Test
 	fun aReturningAreaOnAnotherSurfaceTakesThatSurfacesView() {
@@ -401,10 +391,7 @@ class ViewportAreaRegistryTest {
 		assertEquals(options, registry.areaOverlays("puppet"), "and read back")
 	}
 
-	/**
-	 * An area's lattice hover rides its overlays, so freshness sees it by value: it lands on that area alone, the same
-	 * warp again stores nothing new, and a later push of the area's options keeps it until the hover changes.
-	 */
+	/** Lattice hover rides the area's overlays, so freshness sees it by value and pushes preserve it. */
 	@Test
 	fun theLatticeHoverRidesTheAreasOverlaysAndOutlivesAPush() {
 		val registry = ViewportAreaRegistry()

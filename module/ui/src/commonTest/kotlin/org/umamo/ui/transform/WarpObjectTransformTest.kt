@@ -165,7 +165,7 @@ class WarpObjectTransformTest {
 			if (componentIndex % 2 == 0) affine[0] * x + affine[1] * z + affine[2] else affine[3] * x + affine[4] * z + affine[5]
 		}
 
-	/** Every pose the exactness checks sweep: the angle across and off its keys, with and without the blend shape. */
+	/** Every pose the exactness checks sweep, across and off the angle's keys, with and without the blend shape. */
 	private val poses: List<Map<ParameterId, Float>> =
 		listOf(-1f, -0.4f, 0f, 0.7f, 1f).flatMap { angleValue -> listOf(0f, 0.5f, 1f).map { blendValue -> mapOf(angle to angleValue, blend to blendValue) } }
 

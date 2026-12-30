@@ -47,9 +47,9 @@ import org.umamo.runtime.model.WarpLatticeForm
 import org.umamo.runtime.model.deltaReaching
 
 /*
- * Keyform half of the CMO3 export reconcile: re-bundles Umamo's split geometry grid, per-channel
- * tracks, and statics into CMO3 keyform cells via the shared [buildKeyformBundle].  Uses
- * [OutOfSpanPolicy.RejectOwner] so owners with out-of-span tracks are left untouched and reported.
+ * Re-bundles Umamo's split geometry grid, per-channel tracks, and statics into CMO3 keyform cells
+ * via the shared [buildKeyformBundle].  Uses [OutOfSpanPolicy.RejectOwner] so owners with
+ * out-of-span tracks are left untouched and reported.
  *
  * Surviving bindings, forms, and set objects are mutated in place so untouched values replay
  * byte-identically; fresh objects are created only for new cells or axes.

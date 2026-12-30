@@ -52,7 +52,7 @@ internal fun UvCursorOverlay(
 	}
 
 	val (cursorDisplayX, cursorDisplayY) = frame.displayAt(cursorToDraw.u, cursorToDraw.v)
-	// Named for accessibility and for tests: a draw-only canvas is otherwise invisible to the semantics tree.
+	// Named for accessibility and tests, as a draw-only canvas is otherwise invisible to the semantics tree.
 	Canvas(modifier = modifier.fillMaxSize().semantics { contentDescription = cursorLabel }) {
 		drawCursorMarker(
 			center = worldToScreen(cursorDisplayX, cursorDisplayY, camera, IntSize(widthPx, heightPx)),

@@ -3,7 +3,7 @@ package org.umamo.render.glsl
 // Canvas backdrop GLSL (world-aligned grid and origin axis lines), shared by desktop GL and Android GLES.
 
 /**
- * The full-screen pass's vertex shader: one oversized triangle covering the viewport.
+ * The full-screen pass's vertex shader, drawing one oversized triangle covering the viewport.
  *
  * No vertex buffer - the three corners are derived from `gl_VertexID`, so no attributes are needed (and
  * on a core profile, only an empty VAO).
@@ -114,7 +114,7 @@ internal fun axisVertexShader(dialect: GlslDialect): String =
 		""".trimIndent()
 
 /**
- * The axis line's fragment shader: a flat, opaque line color.
+ * The axis line's fragment shader, outputting a flat, opaque line color.
  *
  * @param GlslDialect dialect The target flavor.
  * @return String The ready-to-compile source.

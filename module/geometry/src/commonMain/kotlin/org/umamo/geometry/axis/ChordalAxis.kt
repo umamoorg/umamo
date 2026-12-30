@@ -43,7 +43,7 @@ public enum class AxisEnd {
  * One branch of a chordal axis: its chords in order across one limb of the shape, each from side A to
  * side B, and the sleeves between them.
  *
- * A plain class: it holds arrays.
+ * A plain class rather than a data class because it holds arrays.
  *
  * @property IntArray sideA    Per chord, its end on side A (an input point index).
  * @property IntArray sideB    Per chord, its end on side B.

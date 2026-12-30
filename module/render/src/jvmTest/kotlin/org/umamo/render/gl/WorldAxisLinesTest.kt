@@ -76,14 +76,14 @@ class WorldAxisLinesTest {
 		renderer.setCamera(ViewportCamera(0f, 0f, 1f))
 		renderer.setPose(emptyMap())
 
-		// Default: axes off - the frame must contain no axis-colored pixels (render-diff tests rely on this).
+		// By default axes are off, so the frame must contain no axis-colored pixels (render-diff tests rely on this).
 		GL30.glBindFramebuffer(GL30.GL_FRAMEBUFFER, framebuffer)
 		renderer.render(target, viewportSize, viewportSize)
 		val framePlain = readPixels(viewportSize, viewportSize)
 		assertEquals(0, maxRedRunInCenterRows(framePlain), "no X axis pixels while the flag is off")
 		assertEquals(0, maxBlueRunInCenterColumns(framePlain), "no Z axis pixels while the flag is off")
 
-		// Asked for by the frame: a red row and a blue column cross at the center.
+		// When requested by the frame, a red row and a blue column cross at the center.
 		GL30.glBindFramebuffer(GL30.GL_FRAMEBUFFER, framebuffer)
 		renderer.render(target, viewportSize, viewportSize, overlays = FrameOverlays(axes = true))
 		val frameAxes = readPixels(viewportSize, viewportSize)

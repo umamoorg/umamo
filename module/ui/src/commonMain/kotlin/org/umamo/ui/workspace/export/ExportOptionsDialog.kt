@@ -48,7 +48,7 @@ internal fun ExportOptionsDialog(
 }
 
 /**
- * Shared dialog chrome: scrim, centered card, title, option rows, and Cancel / Export buttons.
+ * Shared dialog chrome with a scrim, centered card, title, option rows, and Cancel / Export buttons.
  *
  * @param String   title         The already-localized dialog title.
  * @param Function onCancel      Called on Cancel, the scrim, or Escape's dismissal path.
@@ -98,7 +98,7 @@ internal fun ExportOptionsCard(
 }
 
 /**
- * A section heading within the options card: a muted label over a divider.
+ * A section heading within the options card, drawn as a muted label over a divider.
  *
  * @param String label The already-localized section name.
  */

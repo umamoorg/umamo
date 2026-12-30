@@ -41,7 +41,7 @@ import org.umamo.ui.model.repack.AtlasRepackRefusal
 import org.umamo.ui.model.repack.AtlasRepackReport
 
 /*
- * Match Automatically and Replace Artwork: resolve bindings whose keys are missing from the source
+ * Match Automatically and Replace Artwork resolve bindings whose keys are missing from the source
  * file.  Match scores unresolved bindings against unbound layers (and untouched fresh drawables) and
  * rebinds confident matches; Replace repoints a source record at a new file, reloading by key and
  * matching the rest.  Both publish remaining suggestions for the Sources space's review chips.
@@ -64,11 +64,8 @@ typealias SourceSuggestions = Map<Pair<ArtSourceId, String>, LayerMatch>
  * @property List                   entries   The present files, each with its art.
  * @property Float                  threshold The confidence at or above which a match is applied, 0..1.
  * @property SourceArtImportOptions options   The threshold and margin every re-born quad uses.
- * @property SourceSuggestions      standing  The proposals published for the review chips as they
- *                                            stand: a lost binding the read files offer no unbound candidate for falls back to its standing
- *                                            proposal when that names a layer bound only to fresh, untouched drawables (a reload minted them
- *                                            for the re-created layer), and taking it retires those drawables - so a Match after a reload
- *                                            merges at the bar the way Accept on the row does.
+ * @property SourceSuggestions      standing  Published proposals for review chips.  Used as a fallback when no unbound
+ *                                            candidate exists and the proposed layer is held only by untouched fresh drawables.
  */
 class MatchArtworkRequest(
 	val entries: List<ReloadEntry>,
@@ -165,7 +162,7 @@ private sealed interface MatchOutcome {
 }
 
 /**
- * The strip rows a match registers: the threshold as a percentage beside the import rows.
+ * Builds the strip rows a match registers, with the threshold as a percentage beside the import rows.
  *
  * @param Float                  threshold The confidence bar, 0..1.
  * @param SourceArtImportOptions options   The import options the rows carry.
@@ -331,9 +328,7 @@ private fun matchOutcome(
 }
 
 /**
- * The log entries for the tiles a match plan rebound, named from the model before the step.  An accepted tile
- * the plan could not pull is left out, since its match stayed a suggestion for its row.  A match plan records
- * its tiles as Matched rather than Rebound, so the scores come from the suggestions rather than the plan's report.
+ * Builds log entries for tiles a match plan actually replaced, using scores from [suggestions].
  *
  * @param List        accepted    Each accepted tile and the key of the layer it was to take.
  * @param Set         replaced    The tiles the plan replaced.

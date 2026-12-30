@@ -59,7 +59,7 @@ class AngleMeasureTest {
 
 	@Test
 	fun theLensHoldsWhatSeesTheSegmentWiderThanItsAngle() {
-		// A 30-degree target: the 120-degree lens.
+		// A 30-degree target gives the 120-degree lens.
 		val cosineSquared = lensCosineSquared(sineSquaredOfDegrees(30.0))
 		assertEquals(0.25, cosineSquared, 1e-15)
 

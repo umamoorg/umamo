@@ -7,7 +7,7 @@ import kotlin.math.floor
 import kotlin.math.sqrt
 
 /*
- * Interior point generation: inner rings inset from the art edge and a hexagonal lattice filling the
+ * Generates interior points from inner rings inset from the art edge and a hexagonal lattice filling the
  * remaining interior, kept clear of the outline, each other, and pins.
  */
 

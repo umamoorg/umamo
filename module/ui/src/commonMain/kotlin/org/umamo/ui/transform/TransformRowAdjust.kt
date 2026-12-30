@@ -10,15 +10,8 @@ import org.umamo.runtime.model.DeformerId
 import org.umamo.runtime.model.DrawableId
 
 /*
- * The Transform rows' commits with their operation-strip registration: a Position edit is a Grab and a
- * Size edit a Scale of one drawable or warp, so each registers the rows the viewport's G / S register (Move X /
- * Move Z, Scale X / Scale Z) over the same rerun, and the strip adjusts it the same way.
- *
- * Registered only when the commit changed the model, the gate the object gizmo keeps: the session pairs
- * a registration with its LAST push, so an edit that recorded nothing after an unregistered push (a
- * selection step) would otherwise register against that other step's base.  A refused or no-op plan
- * returns no geometry and never reaches the gate; the gate covers the fold's own ruling, which the
- * setters cannot see.
+ * Transform-panel commits paired with operation-strip registration (Position as Grab, Size as Scale).
+ * Registers only when the model instance changes so a no-op fold never binds to an unrelated prior undo step.
  */
 
 /**
@@ -99,7 +92,7 @@ private fun EditorSession.adjustWorldBounds(
 }
 
 /**
- * A Grab's parameters: the delta from [bounds]' center to ([centerX], [centerZ]).
+ * The Grab delta from [bounds]' center to ([centerX], [centerZ]).
  *
  * @param MeshBounds bounds  The bounds before the move.
  * @param Float      centerX The world x the center moved to.
@@ -110,7 +103,7 @@ private fun centeringParameters(bounds: MeshBounds, centerX: Float, centerZ: Flo
 	TransformGestureParameters(centerX - bounds.centerX, centerZ - bounds.centerY, 1f, 1f, 0f)
 
 /**
- * A Scale's parameters: the factors that take [bounds] to ([width], [height]) ([boundsScaleFactors]).
+ * The Scale factors that take [bounds] to ([width], [height]) ([boundsScaleFactors]).
  *
  * @param MeshBounds bounds The bounds before the resize.
  * @param Float      width  The world x extent it resized to.

@@ -12,8 +12,8 @@ import kotlin.test.assertEquals
 import kotlin.test.assertSame
 
 /**
- * The icon builders: a drawable's patch is its uv box on the art, and an icon is a CImageIcon over
- * a square PNG entry holding the fit.
+ * Tests that a drawable's patch is its uv box on the art, and an icon is a CImageIcon over a square
+ * PNG entry holding the fit.
  */
 class Cmo3IconsTest {
 	private fun gradient(width: Int, height: Int): RasterImage = RasterImage(width, height, ByteArray(width * height * 4) { index -> (index * 3 + 1).toByte() })

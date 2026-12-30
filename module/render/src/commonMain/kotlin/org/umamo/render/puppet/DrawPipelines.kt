@@ -104,7 +104,7 @@ internal class DrawPipelines(
 	}
 
 	/**
-	 * One overlay pipeline: every overlay domain blends Normal over the art, premultiplied in-shader,
+	 * Creates an overlay pipeline.  Every overlay domain blends Normal over the art, premultiplied in-shader,
 	 * and culls nothing.
 	 *
 	 * @param PipelinePurpose purpose The overlay domain.

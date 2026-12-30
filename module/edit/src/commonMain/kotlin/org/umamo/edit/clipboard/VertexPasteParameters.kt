@@ -10,7 +10,7 @@ import org.umamo.edit.choiceValue
 
 /** Parameter keys for vertex-paste settings rows. */
 object VertexPasteParameterKeys {
-	/** Existing Mesh row: whether pasted vertices append to or replace the target mesh. */
+	/** Key for the Existing Mesh row, controlling whether pasted vertices append to or replace the target mesh. */
 	const val EXISTING_MESH = "pasteVertices.existingMesh"
 
 	/** Label-key prefix for Existing Mesh choices; followed by [ExistingMesh.choiceKey]. */

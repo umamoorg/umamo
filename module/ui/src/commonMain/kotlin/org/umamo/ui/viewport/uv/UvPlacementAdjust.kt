@@ -18,15 +18,8 @@ import org.umamo.runtime.model.AtlasTileId
 import kotlin.math.PI
 
 /*
- * The placement gesture's face on the operation settings strip: the numbers a Grab / Rotate / Scale
- * committed as the strip's typed rows, the gesture parameters those rows mean, and the registration
- * whose rerun re-evaluates the SAME frozen gesture (movers, bystanders, pivots, the page's paint)
- * from the base snapshot and lands over the gesture's own history step.
- *
- * There is no axis-constraint row.  A lock only zeroes one Grab component or pins one Scale factor
- * at 1, so the per-component rows already say everything the lock said, and the evaluation reads a
- * non-uniform Scale as the tile-axis scale a locked gesture produces.  The rows are built from the
- * drag's own readout, so the strip shows exactly the numbers the HUD showed at confirm.
+ * Operation-strip representation and replay registration for UV placement gestures (Grab/Rotate/Scale).
+ * Omits an axis-constraint row because per-component deltas and scale factors already encode it.
  */
 
 /** The parameter keys the placement gesture's rows carry (the strip maps them to labels). */

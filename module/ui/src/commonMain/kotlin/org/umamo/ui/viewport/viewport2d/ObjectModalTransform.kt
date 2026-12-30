@@ -107,7 +107,7 @@ internal class ObjectModalTransform(
 	private var posedPivots: Map<DeformerId, RotationPivotForm> = emptyMap()
 
 	/**
-	 * The drive: requests resolved per pointer event, the drawables computed off the UI thread in parallel and
+	 * Drive worker whose requests are resolved per pointer event, with drawables computed off the UI thread in parallel and
 	 * the warps and bones moved beside them, the result published back on it.  The overlay runs it
 	 * (ModalDriveEffect); with no worker running, a request computes inline.
 	 */

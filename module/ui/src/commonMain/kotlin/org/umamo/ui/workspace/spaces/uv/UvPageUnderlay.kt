@@ -11,14 +11,10 @@ import org.umamo.ui.theme.LocalUmamoColors
 import org.umamo.ui.viewport.RenderedFrame
 
 /**
- * The UV editor's underlay: the area's frame as the GL engine rendered it, drawn over the whole area - or
- * the plain viewport backdrop color for the moment before the first GL frame lands.
- *
- * The frame is the whole scene, the shown surface with its surround, border, and mesh overlay alike, so
- * this composable draws nothing of its own over it.
+ * Draws the GL-rendered UV frame over the area, or the viewport backdrop color before the first frame.
  *
  * @param RenderedFrame? rendered The displayed GL frame, or null before the first frame.
- * @param Modifier       modifier The layout modifier (the host passes a stack fill).
+ * @param Modifier       modifier The layout modifier.
  */
 @Composable
 internal fun UvPageUnderlay(

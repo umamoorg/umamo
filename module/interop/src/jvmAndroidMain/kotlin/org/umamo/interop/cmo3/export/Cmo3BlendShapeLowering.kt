@@ -14,7 +14,7 @@ import org.umamo.interop.cmo3.uuidOf
 import org.umamo.runtime.model.BlendShapeBinding
 
 /**
- * The blend shapes of a keyed owner: its morph-target set (KeyFormMorphTargetSet and its weight
+ * Handles a keyed owner's morph-target set (KeyFormMorphTargetSet and its weight
  * constraints) rebuilt from the edited bindings, or the forms the set already references when they
  * did not change.
  */

@@ -25,38 +25,25 @@ import org.umamo.runtime.model.DeformerId
 import org.umamo.runtime.model.ElementOwner
 
 /*
- * The modal transforms' registrations on the operation settings strip - the half that needs geometry.
- * The rows and what they mean live in :edit (TransformAdjust.kt, next to the merge's); what stays in :ui
- * is the rerun each gesture needs, because a rerun replays the RETAINED capture through the viewport's
- * frozen world geometry (OwnerWorldGeometry, which needs :render's evaluator and so cannot sit in
- * :edit), applies the shared operator math (:edit's TransformOperators.kt), and lands a lattice's points at the
- * stage they were captured at, as the confirm did.  These are the 2D viewport's gestures: the Edit- and Pose-mode
- * element transform, the vertex slide, and the Object-mode transform.  The UV editor's texture-coordinate transform
- * has the same shape over its own frozen frame, which needs no evaluator, so its registration is in :edit
- * (UvTransformAdjust.kt).
+ * Operation-strip registrations for 2D modal transforms (Edit/Pose element transforms, vertex slide,
+ * and Object transforms).  Lives in :ui because reruns replay frozen OwnerWorldGeometry, which
+ * requires :render's evaluator; row definitions stay in :edit (TransformAdjust.kt).
  */
 
 /**
- * Registers the Edit- or Pose-mode element transform that just committed as the session's adjustable operation,
- * whose rerun replays the RETAINED [transform] under the edited rows over the gesture's own step.  Call it right
- * after the commit and before the operator clears (its teardown drops the capture the caller still holds).
- * Synchronous: an evaluation is the per-pointer-frame cost.
+ * Registers a committed Edit- or Pose-mode element transform on the operation strip.  Call immediately after
+ * commit and before the operator clears its capture.
  *
- * @param EditorSession              session         The session the gesture committed into.
- * @param String                     areaId          The viewport the gesture ran in (where the strip shows).
+ * @param EditorSession              session         The editor session.
+ * @param String                     areaId          The area hosting the strip.
  * @param ModalTransformCapture      transform       The frozen capture.
- * @param Map                        geometryByOwner Each captured owner's world geometry, a bystander's
- *                                                   included.
- * @param ElementEditStage           stage           Where the geometry was captured.
- * @param TransformGestureParameters parameters      The numbers the gesture landed with.
- * @param ProportionalRows?          proportional    The proportional rows, or null when the gesture took no weights.
- * @param Boolean                    rotatesInDepth  True when the gesture could rotate in depth (a Pose-mode Rotate), which
- *                                                   adds the depth rows.
- * @param Function                   onProportional  Receives the adjusted record and its proportional state
- *                                                   (null for off) after each landed adjustment, so the next gesture can start from it and a caller can write
- *                                                   back only the rows the rigger set; unused when [proportional] is null.
- * @return AdjustableOperation? The record, or null when the session refused the registration or the
- *                              operator has no rows.
+ * @param Map                        geometryByOwner Each captured owner's world geometry, including bystanders.
+ * @param ElementEditStage           stage           The capture stage.
+ * @param TransformGestureParameters parameters      The committed gesture parameters.
+ * @param ProportionalRows?          proportional    The proportional rows, or null when unused.
+ * @param Boolean                    rotatesInDepth  True when the gesture can rotate in depth (Pose-mode Rotate).
+ * @param Function                   onProportional  Receives the adjusted record and proportional state after each landed adjustment.
+ * @return AdjustableOperation? The record, or null when refused or when the operator has no rows.
  */
 internal fun registerMeshTransformAdjustment(
 	session: EditorSession,
@@ -99,21 +86,18 @@ internal fun registerMeshTransformAdjustment(
 }
 
 /**
- * Registers the Vertex Slide that just committed as the session's adjustable operation, with its
- * one Factor row.  The rerun slides the same vertex along the same frozen edge by the row's factor
- * from the record's base, through the drive's own compute - a lattice's point along its grid line, landed at
- * [stage]; the capture's other owners stay where the base has them.
+ * Registers a committed Vertex Slide on the operation strip with its Factor row.
  *
- * @param EditorSession         session         The session the gesture committed into.
- * @param String                areaId          The viewport the gesture ran in.
+ * @param EditorSession         session         The editor session.
+ * @param String                areaId          The area hosting the strip.
  * @param ModalTransformCapture transform       The frozen capture.
- * @param Map                   geometryByOwner Each captured owner's world geometry, a bystander's included.
- * @param ElementEditStage      stage           Where the geometry was captured.
- * @param ElementOwner          owner           The mesh or lattice the sliding vertex lives in.
- * @param Int                   vertexIndex     The sliding vertex.
- * @param Int                   neighborIndex   The edge's far endpoint the slide landed toward.
- * @param Float                 factor          The landed factor.
- * @return AdjustableOperation? The record, or null when the session refused the registration.
+ * @param Map                   geometryByOwner Each captured owner's world geometry, including bystanders.
+ * @param ElementEditStage      stage           The capture stage.
+ * @param ElementOwner          owner           The mesh or lattice containing the sliding vertex.
+ * @param Int                   vertexIndex     The sliding vertex index.
+ * @param Int                   neighborIndex   The edge endpoint slid toward.
+ * @param Float                 factor          The committed slide factor.
+ * @return AdjustableOperation? The record, or null when registration was refused.
  */
 internal fun registerSlideAdjustment(
 	session: EditorSession,
@@ -135,21 +119,15 @@ internal fun registerSlideAdjustment(
 	}
 
 /**
- * Registers the Object-mode transform that just committed as the session's adjustable operation: the mesh
- * registration without proportional rows, each whole drawable inverted through its frozen geometry over every
- * vertex, and each warp and each bone in the capture moved as a whole by the adjusted numbers (the Object drive's own
- * landing).  A bone's scale is one number, and what is selected beside it scales as it does, so a Scale that moved one
- * shows its factors as one number ([transformParameters]).
+ * Registers a committed Object-mode transform on the operation strip.
  *
- * @param EditorSession              session         The session the gesture committed into.
- * @param String?                    areaId          The viewport the gesture ran in, or the area a panel-driven
- *                                                   transform's strip should show in (null shows it nowhere).
+ * @param EditorSession              session         The editor session.
+ * @param String?                    areaId          The area hosting the strip, or null to hide it.
  * @param ModalTransformCapture      transform       The frozen capture.
  * @param Map                        geometryByOwner Each moving drawable's frozen world geometry.
- * @param TransformGestureParameters parameters      The numbers the gesture landed with.
- * @param Map<DeformerId, BonePose>  bonePoses       Each moving bone as the default pose drew it when the gesture began.
- * @return AdjustableOperation? The record, or null when the session refused the registration or the
- *                              operator has no rows.
+ * @param TransformGestureParameters parameters      The committed gesture parameters.
+ * @param Map<DeformerId, BonePose>  bonePoses       Initial default poses for any moving bones.
+ * @return AdjustableOperation? The record, or null when refused or when the operator has no rows.
  */
 internal fun registerObjectTransformAdjustment(
 	session: EditorSession,
@@ -182,18 +160,14 @@ internal fun registerObjectTransformAdjustment(
 }
 
 /**
- * Registers the Pose-mode transform of whole bones that just committed as the session's adjustable operation: each
- * bone posed again from where the gesture found it by the adjusted numbers (the drive's own landing), laid over the
- * pending forms the step started from.  A bone's scale is one number, so a Scale shows its factors as one number
- * ([transformParameters]).
+ * Registers a committed Pose-mode bone transform on the operation strip.
  *
- * @param EditorSession              session    The session the gesture committed into.
- * @param String?                    areaId     The viewport the gesture ran in.
+ * @param EditorSession              session    The editor session.
+ * @param String?                    areaId     The area hosting the strip, or null to hide it.
  * @param ModalTransformCapture      transform  The frozen capture.
- * @param Map<DeformerId, BonePose>  poseById   Each posed bone as the gesture found it.
- * @param TransformGestureParameters parameters The numbers the gesture landed with.
- * @return AdjustableOperation? The record, or null when the session refused the registration or the
- *                              operator has no rows.
+ * @param Map<DeformerId, BonePose>  poseById   Initial poses for each posed bone.
+ * @param TransformGestureParameters parameters The committed gesture parameters.
+ * @return AdjustableOperation? The record, or null when refused or when the operator has no rows.
  */
 internal fun registerBonePoseAdjustment(
 	session: EditorSession,
@@ -217,17 +191,15 @@ internal fun registerBonePoseAdjustment(
 }
 
 /**
- * Registers a world transform of ONE drawable or warp that committed outside any gesture - the Properties panel's
- * Position and Size rows - as the session's adjustable operation, with the rows the viewport's Object-mode G / S
- * register and the same rerun.  Pinned to the owner's bounds center (a cursor pivot there), so an adjusted Size row
- * scales about the point the panel scaled about rather than the vertex centroid.
+ * Registers a panel-committed world transform of one drawable or warp on the operation strip, pivoted at its
+ * bounds center.
  *
- * @param EditorSession              session    The session the transform committed into.
- * @param String?                    areaId     The area the strip should show in, or null for nowhere.
+ * @param EditorSession              session    The editor session.
+ * @param String?                    areaId     The area hosting the strip, or null to hide it.
  * @param OwnerWorldGeometry         geometry   The frozen geometry the commit was planned against.
  * @param MeshOperatorKind           kind       Grab for a move, Scale for a resize.
- * @param TransformGestureParameters parameters The numbers the commit landed with, in world space.
- * @return AdjustableOperation? The record, or null when the session refused the registration.
+ * @param TransformGestureParameters parameters The committed world-space parameters.
+ * @return AdjustableOperation? The record, or null when registration was refused.
  */
 internal fun registerWorldAdjustment(
 	session: EditorSession,

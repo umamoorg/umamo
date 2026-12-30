@@ -17,7 +17,7 @@ import org.umamo.runtime.model.depthAt
  */
 
 /**
- * One owner's covered vertices: the vertices its selected elements span, with the world geometry they were
+ * The vertices an owner's selected elements span, paired with the world geometry they were
  * captured in.
  *
  * @property OwnerWorldGeometry geometry The owner's captured geometry: a mesh's or a lattice's.

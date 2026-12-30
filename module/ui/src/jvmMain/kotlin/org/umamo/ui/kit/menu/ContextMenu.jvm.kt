@@ -8,12 +8,8 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.unit.IntOffset
 
 /**
- * Desktop context-menu trigger: a secondary (right) mouse-button press, consumed so it does not also
- * reach the content beneath.
- *
- * An already-consumed press is skipped, so a nested context menu wins over an enclosing one: the inner
- * area consumes the press in the main pass before the outer area sees it (a row's menu suppresses the
- * whole panel's area menu).
+ * Desktop context-menu trigger on the main pass.  Skips already-consumed presses so an inner
+ * context menu suppresses an enclosing one.
  *
  * @param Function onContextMenu Called with the press point in local coordinates.
  * @return Modifier The modifier with the secondary-click detector attached.
@@ -22,12 +18,8 @@ internal actual fun Modifier.contextMenuGesture(onContextMenu: (IntOffset) -> Un
 	secondaryClickGesture(PointerEventPass.Main, onContextMenu)
 
 /**
- * Desktop text-field context-menu trigger: the same secondary-click detector on the INITIAL pass.
- *
- * The initial pass runs outermost-first, which is the whole point: the text-field primitive's own menu
- * handler sits on an inner node and watches the main pass, so watching a pass earlier and consuming there is
- * what lets the kit's menu replace it rather than lose to it.  Consuming a secondary press costs the field
- * nothing - it uses the primary button for caret placement and selection.
+ * Desktop text-field context-menu trigger on the initial pass so the kit menu consumes the
+ * secondary press before the text-field primitive's main-pass handler sees it.
  *
  * @param Function onContextMenu Called with the press point in local coordinates.
  * @return Modifier The modifier with the detector attached.

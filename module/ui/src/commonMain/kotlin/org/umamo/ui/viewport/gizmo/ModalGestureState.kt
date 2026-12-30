@@ -9,14 +9,9 @@ import org.umamo.runtime.model.DrawableId
 import org.umamo.ui.kit.CursorWrapState
 
 /**
- * The per-area modal-gesture bookkeeping every gizmo overlay carries, bundled so the begin / end lifecycle
- * and its reset live in one place rather than in each overlay.  It is created once per area with
- * `remember(areaId) { ModalGestureState() }`, and its state-backed fields stay observable to the draw pass
- * and the HUD.
+ * Per-area modal gesture state shared by gizmo overlays, created once per area.
  *
- * [TCapture] is the overlay's own capture type (each overlay holds extra per-mesh data the shared
- * [org.umamo.edit.transform.ModalTransformCapture] does not), and [TPreview] what its preview holds per
- * drawable: a viewport gesture's rest shape, a UV gesture's coordinates.
+ * [TCapture] is the overlay's capture type and [TPreview] is its per-drawable preview value.
  */
 internal class ModalGestureState<TCapture, TPreview> {
 	/** The most recent pointer position in area-local pixels, tracked for the geometry-dependent effects. */
@@ -26,7 +21,7 @@ internal class ModalGestureState<TCapture, TPreview> {
 	var capture by mutableStateOf<TCapture?>(null)
 
 	/**
-	 * The live preview the drive last published: the new rest shape (or UVs) per drawable, or null before the
+	 * The live preview the drive last published, holding the new rest shape (or UVs) per drawable, or null before the
 	 * first publish.  A drive computes off the UI thread (ModalDriveWorker), so this trails [lastPointer] by
 	 * up to one compute; a confirm settles it first.
 	 */
@@ -43,7 +38,7 @@ internal class ModalGestureState<TCapture, TPreview> {
 	var lastParameters: TransformGestureParameters? = null
 
 	/**
-	 * Which gesture this is: bumped as a gesture begins and as it ends, so a drive result computed for an
+	 * The current gesture counter, bumped as a gesture begins and as it ends, so a drive result computed for an
 	 * earlier gesture, or one that landed after this one ended, is never published (ModalDriveWorker).
 	 * Plain state, UI thread only.
 	 */
@@ -60,7 +55,7 @@ internal class ModalGestureState<TCapture, TPreview> {
 	val modalController = ModalTransformController(cursorWrap)
 
 	/**
-	 * Latches a fresh capture: starts a new gesture epoch, records the capture, sets the gesture origin, clears
+	 * Latches a fresh capture by starting a new gesture epoch, recording the capture, setting the gesture origin, clearing
 	 * any stale preview, and resets the cursor wrap.
 	 *
 	 * @param TCapture fresh   The capture frozen at latch.

@@ -29,21 +29,17 @@ import org.umamo.ui.workspace.spaces.SnapDropdown
 import org.umamo.ui.workspace.spaces.SnapMenuKind
 
 /**
- * The UV editor's space-specific header strip: the texture selector and the layer picker, then the edit
- * controls the 2D viewport's header also mounts, so the two surfaces stay one behavior.
+ * Adds the texture selector, layer picker, and shared edit controls to the UV editor area header.
  *
- * The shared controls drive the SHARED session state (the selection and its select mode are one, Blender's
- * UV sync selection): switching to face mode here switches the viewport too, by design.  The texture
- * selector, the proportional size row, and the overlays control instead read and write the area's own
- * [UvEditorViewState], so two UV editors pin independently.
+ * Edit-mode controls drive the shared session selection, while the texture selector, proportional
+ * size, and overlays read and write the area's own [UvEditorViewState].
  *
  * @param AreaScope scope The hosting area's scope carrying the shared view state.
  */
 internal fun OverflowRowScope.uvEditorHeaderControls(scope: AreaScope) {
 	val viewState = scope.spaceState(UV_EDITOR_VIEW_STATE_KEY) { UvEditorViewState() }
 	item("textureSelector") {
-		// The vanish gate: without a document there are no pages to choose, and the space body is a
-		// placeholder anyway - an item that renders nothing measures zero.
+		// Gate on documentIsOpen so empty items collapse the strip when no document is loaded.
 		if (documentIsOpen()) {
 			UvTextureSelectorDropdown(viewState)
 		}
@@ -69,10 +65,8 @@ internal fun OverflowRowScope.uvEditorHeaderControls(scope: AreaScope) {
 }
 
 /**
- * The texture selector: a label chip naming what the space shows, opening a menu of Follow Selection, the
- * source-layer view, and the atlas pages.  Choosing a row writes the area's [UvEditorViewState] directly:
- * a per-area view choice, not a session operation, so no registry dispatch (the uv.page.* palette commands
- * are the separate, hovered-area-routed path onto the same state).
+ * Dropdown choosing between Follow Selection, the source-layer view, and individual atlas pages.
+ * Writes [UvEditorViewState] directly as per-area view state.
  *
  * @param UvEditorViewState viewState The area's shared texture-selection state.
  */
@@ -83,8 +77,7 @@ private fun UvTextureSelectorDropdown(viewState: UvEditorViewState) {
 	val atlases = textures?.atlases.orEmpty()
 	val hasSourceArt = model.atlas.tiles.isNotEmpty()
 	val storedSelection = viewState.textureSelection
-	// The face names what the body actually resolves: a pin the current textures cannot satisfy, or a
-	// layer view this document has no artwork for, both fall back to following the selection.
+	// Resolve against available pages and artwork so the chip always displays the active view.
 	val effectiveSelection =
 		when {
 			storedSelection is UvTextureSelection.PinnedPage && storedSelection.pageIndex in atlases.indices -> storedSelection
@@ -97,9 +90,7 @@ private fun UvTextureSelectorDropdown(viewState: UvEditorViewState) {
 			UvTextureSelection.SourceLayer -> stringResource(Res.string.uv_texture_selector_layer)
 			UvTextureSelection.FollowSelection -> stringResource(Res.string.uv_texture_selector_follow)
 		}
-	// The inventory rows' meshed-drawable counts.  Each drawable resolves its page through
-	// atlasPageIndexFor (the textureSourceId indirection); inverting the raw-id atlas map instead
-	// would miss session-created duplicates sharing a source.
+	// Resolve through atlasPageIndexFor so session-created duplicates sharing a source are counted.
 	val meshedCountByPage =
 		remember(model, textures) {
 			val counts = IntArray(atlases.size)
@@ -119,9 +110,7 @@ private fun UvTextureSelectorDropdown(viewState: UvEditorViewState) {
 			counts
 		}
 	var expanded by remember { mutableStateOf(false) }
-	// Follow Selection first, then the source-layer row when there is artwork behind it, then one row
-	// per page; with neither the menu is the Follow row alone.  The menu's own dismiss closes the popup,
-	// so onSelect need not toggle `expanded`.
+	// Menu dismiss closes the popup automatically, so onSelect does not need to toggle expanded.
 	val followRow =
 		MenuItem.Action(
 			label = stringResource(Res.string.uv_texture_selector_follow),
@@ -166,12 +155,11 @@ private fun UvTextureSelectorDropdown(viewState: UvEditorViewState) {
 }
 
 /**
- * The UV editor's Proportional Size row: the radius of the surface the area shows, in texels, seeded from
- * the surface's size before any gesture has resized it - the number a gesture would start from - and
- * clamped as the mid-gesture wheel clamps it.
+ * Builds the Proportional Size field for the area's current surface in texels, seeded from surface
+ * size before any gesture resizes it.
  *
  * @param UvProportionalRadii radii The area's per-surface radii.
- * @return ProportionalSizeField? The row, or null while the area shows no surface.
+ * @return ProportionalSizeField? The field, or null when no surface is shown.
  */
 @Composable
 private fun uvProportionalSizeField(radii: UvProportionalRadii): ProportionalSizeField? {

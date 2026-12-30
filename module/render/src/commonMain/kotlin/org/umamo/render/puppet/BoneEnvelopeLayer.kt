@@ -22,10 +22,10 @@ import kotlin.math.sin
 /** How many straight lines each rounded end of an envelope is drawn with. */
 private const val END_LINE_COUNT = 32
 
-/** The points of one outline: both rounded ends, with the straight sides running between them. */
+/** The point count for one outline, covering both rounded ends and the straight sides between them. */
 private const val OUTLINE_POINT_COUNT = 2 * (END_LINE_COUNT + 1)
 
-/** The points of an envelope: the outline of the full weight, then the outline of the falloff. */
+/** The point count for an envelope, combining the full-weight outline and the falloff outline. */
 internal const val ENVELOPE_POINT_COUNT: Int = 2 * OUTLINE_POINT_COUNT
 
 /** A half turn as cosine and sine pairs, one per point of a rounded end. */
@@ -51,13 +51,13 @@ private val ENVELOPE_TRIANGLES: IntArray =
 
 /** Which frames draw an envelope, and at what alpha. */
 enum class BoneEnvelopeRole {
-	/** One of a bone drawn over the art: in a frame that shows envelopes, faded as its deformers are. */
+	/** A bone drawn over the art, faded as its deformers are in frames that show envelopes. */
 	Shown,
 
-	/** One of a bone being edited: in a frame that shows envelopes, at the palette's alpha, as the Edit cage draws. */
+	/** A bone being edited, drawn at the palette's alpha (like the Edit cage) in frames that show envelopes. */
 	Edited,
 
-	/** One whose sizes are being changed: in every frame that draws the mesh overlay, at the palette's alpha. */
+	/** A bone whose sizes are being changed, drawn at the palette's alpha in every frame that draws the mesh overlay. */
 	Dragged,
 }
 

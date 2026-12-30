@@ -43,7 +43,7 @@ class PollingSourceWatcherTest {
 			advanceTimeBy(300)
 			assertEquals(1, deliveries.size, "a sibling file is nobody's change")
 
-			// The save an art program performs: a temporary file renamed over the watched one.
+			// Mimics the save an art program performs by renaming a temporary file over the watched one.
 			val temporary = directory / "art.psd.tmp"
 			fileSystem.write(temporary) { writeUtf8("333") }
 			fileSystem.atomicMove(temporary, watched)
@@ -58,7 +58,7 @@ class PollingSourceWatcherTest {
 			advanceTimeBy(100)
 			assertEquals(4, deliveries.size, "a return is a change")
 
-			// Closed: silence, and the poll loop is gone.
+			// Once closed, no further events arrive and the poll loop stops.
 			handle.close()
 			fileSystem.write(watched) { writeUtf8("55555") }
 			advanceTimeBy(300)

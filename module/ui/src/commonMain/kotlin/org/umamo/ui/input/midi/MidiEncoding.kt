@@ -9,7 +9,7 @@ private const val LOW_SIX_BITS = 0x3F
 /** The value a binary-offset count of zero is sent as. */
 private const val BINARY_OFFSET_ZERO = 64
 
-/** How many 7-bit values there are: a two's complement count with bit 6 set is its value less this. */
+/** The count of 7-bit values.  A two's complement count with bit 6 set is its value less this. */
 private const val SEVEN_BIT_VALUES = 128
 
 /**

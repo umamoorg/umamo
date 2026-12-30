@@ -6,7 +6,7 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 /**
- * Pins how the update check orders versions: by number, not as text, with a `-dev` build before the release it
+ * Pins how the update check orders versions by number rather than as text, with a `-dev` build before the release it
  * precedes - the order RELEASING.md's version rule gives master and the tags.
  */
 class ReleaseVersionTest {

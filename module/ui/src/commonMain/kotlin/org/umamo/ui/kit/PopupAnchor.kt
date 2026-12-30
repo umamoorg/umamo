@@ -23,7 +23,7 @@ private class AnchorPress {
 }
 
 /**
- * Toggle click modifier for a popup anchor: a press while the popup is open closes it, and only a press while
+ * Toggle click modifier for a popup anchor where a press while the popup is open closes it, and only a press while
  * closed runs [onClick].
  *
  * @param Boolean                   expanded          Whether the anchor's popup is showing.

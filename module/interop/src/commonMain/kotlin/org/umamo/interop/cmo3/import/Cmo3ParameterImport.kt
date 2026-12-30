@@ -15,7 +15,7 @@ import org.umamo.runtime.model.ParameterLink
 import org.umamo.runtime.model.ParameterNode
 
 /*
- * The parameter producers of the CMO3 import: the parameters themselves, their combined pairs, and the
+ * Produces the CMO3 import's parameters, their combined pairs, and the
  * parameter panel's group tree.
  */
 

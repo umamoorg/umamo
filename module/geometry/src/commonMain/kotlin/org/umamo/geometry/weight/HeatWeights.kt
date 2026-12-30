@@ -101,7 +101,7 @@ internal fun PlanarTriangleMesh.heatWeights(segments: List<WeightSegment>, maxim
 }
 
 /**
- * Solutions as weights: each held to 0 and up, and every vertex's scaled to sum to 1.  A triangle with an angle past a
+ * Converts solutions to weights, clamping each to 0 or above and scaling every vertex's weights to sum to 1.  A triangle with an angle past a
  * right one can take a solution a little below 0.
  *
  * @param List<DoubleArray> solutions Per segment, its solution at every vertex.
@@ -222,7 +222,7 @@ private class HeatSurface(mesh: PlanarTriangleMesh) {
 private class HeatSources(val strength: DoubleArray, val shares: List<DoubleArray>, val islandsOutOfSight: Int)
 
 /**
- * Finds what heats each vertex of a mesh: the nearest segment it sees.  A vertex that sees none is heated by nothing
+ * Finds the nearest segment visible to each vertex to determine what heats it.  A vertex that sees none is heated by nothing
  * and takes its weights from its neighbors, unless its whole piece of the mesh sees none, where every vertex takes the
  * nearest segment regardless.
  *

@@ -1,7 +1,7 @@
 package org.umamo.ui.viewport
 
 /**
- * A work-surface area's grid geometry: major spacing and subdivisions per major cell, used for drawing and
+ * A work-surface area's grid geometry, defining major spacing and subdivisions per major cell for drawing and
  * grid snapping (docs/format/UMA.md § 7.3 gridGeometry).  Scale is in world units on a 2D viewport and texels
  * on a UV editor.
  *
@@ -13,7 +13,7 @@ data class GridConfig(
 	val subdivisions: Int = ViewportSettings.GRID_SUBDIVISIONS_DEFAULT,
 ) {
 	/**
-	 * The grid snap increment in the scale's unit: the finest visible spacing (major / subdivisions), so
+	 * The grid snap increment in the scale's unit, equal to the finest visible spacing (major / subdivisions), so
 	 * Selection- and Cursor-to-Grid round to the minor grid lines the backdrop draws.  Subdivisions is
 	 * clamped to at least 1 so the step is always a positive, finite value.
 	 */

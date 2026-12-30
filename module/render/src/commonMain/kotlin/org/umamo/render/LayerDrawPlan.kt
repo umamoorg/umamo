@@ -43,7 +43,7 @@ class LayerDrawPlan(
 		drawsByDrawableId.filterValues { draw -> draw.layerKey in layerKeys }.keys
 
 	companion object {
-		/** The empty plan: display from the atlas. */
+		/** An empty plan that displays from the atlas. */
 		val EMPTY: LayerDrawPlan = LayerDrawPlan(emptyMap(), emptyMap())
 	}
 }

@@ -188,7 +188,7 @@ class GpuSkinValidationTest {
 	}
 
 	/**
-	 * How far two boxes sit apart: the largest gap between their matching edges, in world units.
+	 * Returns the largest gap between two boxes' matching edges, in world units.
 	 *
 	 * @param FloatArray first  One box.
 	 * @param FloatArray second The other.

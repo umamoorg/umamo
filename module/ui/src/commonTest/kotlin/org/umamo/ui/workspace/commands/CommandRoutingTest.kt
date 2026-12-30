@@ -27,7 +27,7 @@ class CommandRoutingTest {
 	private fun routing(hovered: HoveredSurface?): CommandRouting = CommandRouting { hovered }
 
 	/**
-	 * The strip placement rule: a hovered work surface wins, a hovered panel yields to the last work
+	 * Verifies that a hovered work surface wins strip placement, a hovered panel yields to the last work
 	 * surface touched, an untouched shell yields to the workspace's first work surface, and with none of
 	 * those the strip has no area (it shows nowhere).
 	 */

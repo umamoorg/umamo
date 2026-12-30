@@ -15,7 +15,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertNotEquals
 
 /**
- * Corpus end-to-end test for draw order: bumps the backmost drawable's keyform draw order in memory
+ * Corpus end-to-end test that bumps the backmost drawable's keyform draw order in memory
  * and asserts the import, eval, and [paintOrder] pipeline moves it to the front.
  * Gated on `-Dcmo3.sample`; self-skips without it.
  */

@@ -24,7 +24,7 @@ import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
 
 /**
- * Default forms through the MOC3 export: the file has none, so they change no byte of it and raise no notice.
+ * Verifies default forms through the MOC3 export; since the file has none, they change no byte of it and raise no notice.
  */
 class Moc3DefaultFormExportTest {
 	private val turn = ParameterId("Turn")

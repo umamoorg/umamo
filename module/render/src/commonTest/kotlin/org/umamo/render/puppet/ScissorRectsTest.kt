@@ -39,7 +39,7 @@ class ScissorRectsTest {
 	/** The pad is a constant on-screen size, so a supersampled render pads by as many framebuffer pixels more. */
 	@Test
 	fun thePadScalesWithThePixelScale() {
-		// The same view at 2x: every pixel edge doubles, and so does the pad.
+		// At 2x scale, every pixel edge and the pad double.
 		val rect = scissorRectOf(PosedAabb(-16f, -30f, 16f, -8f), affineOf(zoom = 2f, viewportSize = 128), 128, 128, pixelScale = 2f)
 
 		assertEquals(ScissorRect(x = 28, y = 76, width = 72, height = 52), rect)
