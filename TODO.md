@@ -421,3 +421,20 @@ the tile.  Each is its own design question.
 **The Parameters panel's half (your call, 2026-11-22: not sure yet).** `ParameterMenus.kt` builds command rows two ways.  The Control submenus come from the registry through `rememberCommandMenuFor`; Toggle Repeat comes from `ToggleRepeatEntry`, a hand-rolled row factory that holds the command, its title, the registry, and the keymap.  A slider row's Toggle Repeat could be one more row of the same arrangement (`CommandMenuRow.Single("parameter.toggleRepeat")` beside `Family(ParameterControl)`), which would leave `ToggleRepeatEntry` for the pad's per-axis labels alone.  It would revisit the REPEAT-3 choice of `commandMenuItem` rows for Toggle Repeat.  Separately, `rowMenus` travels down the row composables beside `createMenuItems`; both are the panel's share of every row's menu and could be one holder.
 
 **Fix options.** (1) Give `CommandMenuRow.Members` and `Family` a flag for "takes the menu's argument", drop the row-level `argument`, and move the three other surfaces to `rememberCommandMenuFor`, hoisting the workspace tabs' menu out of the per-tab loop.  (2) Leave the two forms as they are and only fold the slider's Toggle Repeat into the arrangement.
+
+## Delete does not follow the pointer (deferred 2026-12-31)
+
+**What.** Two commands delete, and neither one asks where the pointer is the way Cut, Copy, and Paste do.
+
+- `object.delete` (X in all three presets) deletes the selected objects wherever the pointer is.  Over the keyform sheet it still deletes from the puppet.
+- `keyform.deleteSelectedKeys` (Delete in the default and Blender presets, unbound in Cubism) deletes the selected keys.  With the pointer off the sheet it falls back to the only open sheet, or to the only one with keys selected (`KeyformSheetViews.resolveForSelection`).  Over the Outliner it still deletes keys.
+
+**The sheet's right-click Delete also varies.** All three entries read the same and run different things: `keyform.delete` on one key (shows Alt+I), `keyform.deleteSelectedKeys` on a selection (shows Delete), and an inline handler on a folded group's mark (shows nothing).  They are in `laneMenuItemsFor`, `KeyformSheetMenus.kt`.
+
+**Fix option.** One `edit.delete` beside `edit.cut`, routed the same way (`keysFor` in `ClipboardCommands.kt`): over a sheet it deletes that sheet's selected keys, anywhere else the selected objects.  X and Delete both bind to it in every preset, and both context menus build their Delete from it, given the clicked keys or objects.  That also settles the shortcut the sheet's menu shows.
+
+**To decide first.**
+1. Over a sheet with no keys selected: do nothing, as Cut does, or delete the selected objects.
+2. Parts: X skips them today, while Delete on a part's Outliner row ungroups it.
+3. Edit mode: neither command deletes vertices, so X does nothing there.
+4. The arrow keys that nudge selected keys use the same fallback as Delete.  Home and Box Select already ask where the pointer is.

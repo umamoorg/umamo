@@ -316,11 +316,17 @@ internal fun EmptySectionNotice(message: String, labelColumnWidth: Dp) {
 }
 
 /**
- * Returns the empty-section message, distinguishing filtered-out rows from unkeyed parameters.
+ * Returns the empty-section message, distinguishing rows a search or the filters left out from unkeyed parameters.
  *
- * @param Boolean hiddenByFilter True when filters dropped rows that would otherwise be shown.
+ * @param KeyformSheetProjection projection The section's tracks, of which there are none.
  * @return String Localized notice.
  */
 @Composable
-internal fun emptySectionMessage(hiddenByFilter: Boolean): String =
-	stringResource(if (hiddenByFilter) Res.string.keyform_sheet_all_filtered else Res.string.keyform_sheet_no_tracks)
+internal fun emptySectionMessage(projection: KeyformSheetProjection): String =
+	stringResource(
+		when {
+			projection.hiddenBySearch -> Res.string.keyform_sheet_no_matches
+			projection.hiddenByFilter -> Res.string.keyform_sheet_all_filtered
+			else -> Res.string.keyform_sheet_no_tracks
+		},
+	)

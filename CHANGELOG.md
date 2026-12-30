@@ -27,6 +27,7 @@ Umamo is early alpha.
 * Keyform Sheet: Cut(Ctrl+X), Copy(Ctrl+C), and Paste(Ctrl+V) for keys.
 * Keyform Sheet: The ruler is now always shown and can be dragged to move the playhead.
 * Keyform Sheet: Pasting keys now scrolls the sheet to them.
+* Keyform Sheet: New search field in the header to filter by object or track name.
 * Keymap: The Cubism preset now has Shift+D for Duplicate.
 * MIDI: MIDI controllers can now be used as an input device.  This is off by default and can be turned on in Settings -> MIDI.
 * MIDI: Buttons and pads can be bound to commands in the Keybindings settings alongside keyboard shortcuts.

@@ -2157,6 +2157,7 @@
 	<string name="keyform_choose_parameter_remove">Remove key from which parameter?</string>
 	<string name="keyform_sheet_select_owner">Select %1$s</string>
 	<string name="keyform_sheet_all_filtered">All tracks hidden by filters.</string>
+	<string name="keyform_sheet_no_matches">No matching tracks.</string>
 	<string name="keyform_sheet_filter_geometry">Deformation Tracks</string>
 	<string name="keyform_sheet_filter_channels">Property Tracks</string>
 	<string name="keyform_sheet_filter_blend_shapes">Blend Shape Tracks</string>

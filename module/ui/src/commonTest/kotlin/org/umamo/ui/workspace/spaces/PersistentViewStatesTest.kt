@@ -132,6 +132,7 @@ class PersistentViewStatesTest {
 		saved.showBlendShapes = false
 		saved.window = TrackWindow(0.25f, 0.75f)
 		saved.labelColumnWidth = 240.dp
+		saved.query = "eye"
 		saved.boxSelectArmed = true
 
 		val reopened = KeyformSheetViewState().also { state -> state.restore(saved.toJson()) }
@@ -143,6 +144,7 @@ class PersistentViewStatesTest {
 		assertFalse(reopened.showBlendShapes)
 		assertEquals(TrackWindow(0.25f, 0.75f), reopened.window)
 		assertEquals(240.dp, reopened.labelColumnWidth)
+		assertEquals("", reopened.query, "a search is not saved")
 		assertFalse(reopened.boxSelectArmed, "a gesture in flight is not saved")
 	}
 

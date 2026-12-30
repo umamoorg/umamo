@@ -259,6 +259,41 @@ class KeyformSheetRowsTest {
 		assertTrue(keyformSheetRows(glueOnly, angleX, labels(), KeyformTrackFilter(channels = false)).hiddenByFilter)
 	}
 
+	/** A search keeps every track of an owner it names, and only the named tracks of any other. */
+	@Test
+	fun aSearchKeepsNamedOwnersWholeAndNamedTracksAlone() {
+		val eye = drawableWithEveryTrackKind().copy(id = DrawableId("eye"), name = "Eye")
+		val puppet = model(drawables = listOf(eye, channelKeyedDrawable("mouth")))
+		val rowKeysFor = { query: String -> allRows(keyformSheetRows(puppet, angleX, labels(), KeyformTrackFilter(query = query)).rows).map { row -> row.key } }
+		val everything = allRows(keyformSheetRows(puppet, angleX, labels()).rows).map { row -> row.key }
+
+		assertEquals(everything.filter { rowKey -> rowKey.startsWith("drawable:eye") }, rowKeysFor(" eYe "), "case and the spaces around it do not count")
+		assertEquals(listOf("drawable:eye", "drawable:eye/OPACITY", "drawable:mouth", "drawable:mouth/OPACITY"), rowKeysFor("opacity"))
+		assertEquals(listOf("drawable:mouth", "drawable:mouth/DRAW_ORDER"), rowKeysFor("draw_order"), "an owner with no such track is not listed")
+		assertEquals(everything, rowKeysFor("  "))
+	}
+
+	/** A track a search hides has no binding or summary mark left, so no edit can reach its keys. */
+	@Test
+	fun aTrackASearchHidesCannotBeEdited() {
+		val projection = keyformSheetRows(model(drawables = listOf(channelKeyedDrawable("mouth"))), angleX, labels(), KeyformTrackFilter(query = "opacity"))
+
+		assertEquals(setOf("drawable:mouth/OPACITY"), projection.tracksByRowKey.keys)
+		assertEquals(listOf(TrackKeyRef(angleX, "drawable:mouth/OPACITY", 0)), projection.summaryMembers("drawable:mouth", 0))
+	}
+
+	/** `hiddenBySearch` is true only when the search text left something out that the kind filter lists. */
+	@Test
+	fun theProjectionReportsWhetherTheSearchDroppedAnything() {
+		val puppet = model(glues = listOf(glue("a", "b")))
+		val projectionFor = { filter: KeyformTrackFilter -> keyformSheetRows(puppet, angleX, labels(), filter) }
+
+		assertFalse(projectionFor(KeyformTrackFilter.All).hiddenBySearch)
+		assertFalse(projectionFor(KeyformTrackFilter(query = "glue_intensity")).hiddenBySearch, "it names the only track")
+		assertTrue(projectionFor(KeyformTrackFilter(query = "nose")).let { projection -> projection.hiddenBySearch && projection.rows.isEmpty() })
+		assertTrue(projectionFor(KeyformTrackFilter(channels = false, query = "nose")).let { projection -> projection.hiddenByFilter && !projection.hiddenBySearch }, "the filter left it nothing to search")
+	}
+
 	/** Group rows populate `ownerByRowKey` alongside `ownerKindByRowKey`. */
 	@Test
 	fun groupRowsCarryTheirOwner() {

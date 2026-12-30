@@ -497,6 +497,7 @@ private fun keyedTriangle(id: DrawableId, axes: List<KeyformAxis>): Drawable {
  * @property String selectPart             The keyform sheet's label entry that selects a part.
  * @property String sheetNoTracks          The keyform sheet's notice for a parameter nothing is keyed on.
  * @property String sheetAllFiltered       The keyform sheet's notice for tracks the filters hide.
+ * @property String sheetNoMatches         The keyform sheet's notice for a search that matches no track.
  * @property String outlinerRoot           The outliner's puppet root row.
  * @property String outlinerDeformers      The outliner's deformer-hierarchy row.
  * @property String expand                 The accessible name of a closed branch's chevron in the outliner.
@@ -582,6 +583,7 @@ internal class PanelText(
 	val selectPart: String,
 	val sheetNoTracks: String,
 	val sheetAllFiltered: String,
+	val sheetNoMatches: String,
 	val outlinerRoot: String,
 	val outlinerDeformers: String,
 	val expand: String,
@@ -962,6 +964,7 @@ internal fun ComposeUiTest.mountParametersPanel(harness: ParametersPanelHarness)
 				selectPart = stringResource(Res.string.keyform_sheet_select_owner, stringResource(Res.string.owner_kind_part)),
 				sheetNoTracks = stringResource(Res.string.keyform_sheet_no_tracks),
 				sheetAllFiltered = stringResource(Res.string.keyform_sheet_all_filtered),
+				sheetNoMatches = stringResource(Res.string.keyform_sheet_no_matches),
 				outlinerRoot = stringResource(Res.string.outliner_root),
 				outlinerDeformers = stringResource(Res.string.outliner_deformers),
 				expand = stringResource(Res.string.common_expand),

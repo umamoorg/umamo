@@ -249,6 +249,25 @@ class KeyformSheetPasteRevealTest {
 			assertEquals(0.5f, harness.sheetViewState.window.start, 1e-4f)
 		}
 
+	/** During a search the pasted keys are shown already open, and the folds under it stay as they were. */
+	@Test
+	fun aPasteDuringASearchShowsTheKeysAndLeavesTheFolds() =
+		runComposeUiTest {
+			val harness = mountWithCopied(opacity, height = 100.dp)
+			runOnIdle {
+				harness.sheetViewState.expandedKeys = emptySet()
+				// In the names of the drawable and the part alike, so every track is listed.
+				harness.sheetViewState.query = "a"
+			}
+			waitForIdle()
+			assertFalse(showsAllOf(harness, SheetRows.OPACITY), "probe: the track is out of view")
+
+			paste(harness)
+
+			assertTrue(showsAllOf(harness, SheetRows.OPACITY))
+			assertEquals(emptySet(), harness.sheetViewState.expandedKeys)
+		}
+
 	// With nothing to show.
 
 	/** Pasted keys hidden by active filters do not scroll, expand, or pan the sheet. */

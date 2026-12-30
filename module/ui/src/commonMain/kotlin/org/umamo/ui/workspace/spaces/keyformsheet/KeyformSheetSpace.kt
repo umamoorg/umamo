@@ -62,7 +62,7 @@ import org.umamo.ui.workspace.AreaScope
 /*
  * The keyform sheet space.  This file is the body's entry point; the rest of the package, by role:
  *
- *   KeyformSheetHeaderControls.kt   the area header's controls: the track-kind filter
+ *   KeyformSheetHeaderControls.kt   the area header's controls: the search field and the track-kind filter
  *   KeyformSheetViewState.kt        the view state the header and the body share
  *   KeyformSheetSection.kt          one parameter's section: its header, its ruler and tracks, and the empty notice
  *   KeyformSheetMenus.kt            the entries of the lane and row label context menus
@@ -177,8 +177,8 @@ internal fun KeyformSheetSpace(scope: AreaScope) {
 			// from the row tree so an owner left with nothing loses its group row too, and so a summary mark
 			// never stands for a key the sheet is not showing.
 			val filter =
-				remember(viewState.showGeometry, viewState.showChannels, viewState.showBlendShapes) {
-					KeyformTrackFilter(viewState.showGeometry, viewState.showChannels, viewState.showBlendShapes)
+				remember(viewState.showGeometry, viewState.showChannels, viewState.showBlendShapes, viewState.query) {
+					KeyformTrackFilter(viewState.showGeometry, viewState.showChannels, viewState.showBlendShapes, viewState.query)
 				}
 			val projections =
 				remember(puppet, targetedParameters, labels, filter, heldTracks, sessionPose) {
@@ -191,8 +191,8 @@ internal fun KeyformSheetSpace(scope: AreaScope) {
 				}
 
 			// Not before a parameter is targeted: with no sections there are no groups, and a seed of none would leave
-			// every group folded once there are.
-			if (!viewState.seeded && projections.isNotEmpty()) {
+			// every group folded once there are.  Nor during a search, which lists only the groups it matches.
+			if (!viewState.seeded && !viewState.searching && projections.isNotEmpty()) {
 				// Seed inside SideEffect so abandoned compositions do not set seeded=true without expanding rows.
 				val seedKeys = projections.flatMap { (_, projection) -> projection.groupRowKeys }.toSet()
 				SideEffect {
@@ -204,10 +204,15 @@ internal fun KeyformSheetSpace(scope: AreaScope) {
 			}
 
 			// A group that comes to hold an edit opens so its row's ring shows (a group row carries none).  Only a
-			// newly held group opens: one the rigger folds while it holds stays folded.
+			// newly held group opens: one the rigger folds while it holds stays folded.  A search is waited out, since a
+			// group it stops hiding is not newly held.
 			val heldGroupKeys = projections.flatMap { (_, projection) -> projection.heldGroupRowKeys }.toSet()
 			var openedHeldGroups by remember(viewState) { mutableStateOf(emptySet<String>()) }
-			LaunchedEffect(heldGroupKeys) {
+			LaunchedEffect(heldGroupKeys, viewState.searching) {
+				if (viewState.searching) {
+					return@LaunchedEffect
+				}
+
 				val newlyHeld = heldGroupKeys - openedHeldGroups
 				openedHeldGroups = heldGroupKeys
 
@@ -215,6 +220,11 @@ internal fun KeyformSheetSpace(scope: AreaScope) {
 					viewState.expandedKeys += newlyHeld
 				}
 			}
+
+			val openGroupKeys =
+				remember(projections, viewState.searching, viewState.expandedKeys) {
+					viewState.openGroupsIn(projections.map { (_, projection) -> projection })
+				}
 
 			// Dragging one mark of a multi-key selection drags the whole selection, which means resolving refs
 			// from EVERY section.  The section that owns the gesture sees only its own projection, so the drag
@@ -247,21 +257,14 @@ internal fun KeyformSheetSpace(scope: AreaScope) {
 
 				for ((parameter, projection) in projections) {
 					key(parameter.id) {
-						val collapsed = parameter.id in viewState.collapsedParameters
+						val collapsed = parameter.id in viewState.foldedSections
 						// The section header names which parameter the ruler below belongs to, and folds it
 						// away.  Shown even for a single section: without it the sheet is a set of numbers with
 						// no stated domain.
 						SectionHeader(
 							name = parameter.name,
 							collapsed = collapsed,
-							onToggle = {
-								viewState.collapsedParameters =
-									if (collapsed) {
-										viewState.collapsedParameters - parameter.id
-									} else {
-										viewState.collapsedParameters + parameter.id
-									}
-							},
+							onToggle = { viewState.toggleSection(parameter.id) },
 						)
 
 						// Folded, the header stands alone, so a linked pad's other axis is one click away.
@@ -273,15 +276,8 @@ internal fun KeyformSheetSpace(scope: AreaScope) {
 								selectedKeys = selectedKeys,
 								window = viewState.window,
 								labelColumnWidth = viewState.labelColumnWidth,
-								expandedKeys = viewState.expandedKeys,
-								onToggleExpanded = { row ->
-									viewState.expandedKeys =
-										if (row.key in viewState.expandedKeys) {
-											viewState.expandedKeys - row.key
-										} else {
-											viewState.expandedKeys + row.key
-										}
-								},
+								expandedKeys = openGroupKeys,
+								onToggleExpanded = { row -> viewState.toggleGroup(row.key) },
 								onSelectedKeysChange = setSelectedKeys,
 								onStageSelectedKeys = stageSelectedKeys,
 								onDragSelectedKeys = dragSelectedKeys,
@@ -299,7 +295,7 @@ internal fun KeyformSheetSpace(scope: AreaScope) {
 							)
 
 							if (projection.rows.isEmpty()) {
-								EmptySectionNotice(emptySectionMessage(projection.hiddenByFilter), viewState.labelColumnWidth)
+								EmptySectionNotice(emptySectionMessage(projection), viewState.labelColumnWidth)
 							}
 						}
 					}
@@ -321,8 +317,8 @@ internal fun KeyformSheetSpace(scope: AreaScope) {
 							viewState.laneBounds,
 							markRadiusPx,
 							viewState.window,
-							viewState.expandedKeys,
-							viewState.collapsedParameters,
+							openGroupKeys,
+							viewState.foldedSections,
 						)
 					setSelectedKeys(if (additive) selectedKeys + enclosed else enclosed)
 				},

@@ -73,14 +73,19 @@ internal fun keysBySection(keys: Set<TrackKeyRef>, projections: List<Pair<Parame
 	}
 
 /**
- * Opens the sections and groups that [found] is in, and pans a zoomed sheet to the keys.
+ * Opens the sections and groups that [found] is in, and pans a zoomed sheet to the keys.  During a search they are
+ * open already, and their folds are left alone.
  *
  * @param List<KeysInSection> found Where the keys are, in one section or more.
  */
 internal fun KeyformSheetViewState.openTo(found: List<KeysInSection>) {
 	val fractions = found.flatMap { section -> section.fractions }
-	collapsedParameters = collapsedParameters - found.map { section -> section.parameterId }.toSet()
-	expandedKeys = expandedKeys + found.flatMap { section -> section.groupRowKeys }
+
+	if (!searching) {
+		collapsedParameters = collapsedParameters - found.map { section -> section.parameterId }.toSet()
+		expandedKeys = expandedKeys + found.flatMap { section -> section.groupRowKeys }
+	}
+
 	window = window.pannedToShow(fractions.min(), fractions.max())
 }
 
@@ -137,7 +142,7 @@ internal fun rememberKeyReveal(
 			withFrameNanos {}
 			withFrameNanos {}
 
-			val tracks = currentDensity.value.partToShow(section, viewState.expandedKeys, scrollState.viewportSize)
+			val tracks = currentDensity.value.partToShow(section, viewState.openGroupsIn(listOf(section.projection)), scrollState.viewportSize)
 			sections[section.parameterId]?.bringIntoView(tracks)
 		}
 	}

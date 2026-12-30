@@ -35,7 +35,7 @@ internal const val KEYFORM_SHEET_VIEW_STATE_KEY = "keyformSheet"
 internal data class SheetLane(val parameterId: ParameterId, val rowKey: String)
 
 /**
- * Per-area view state for a keyform sheet (column width, fold state, filters, and zoom window).
+ * Per-area view state for a keyform sheet (column width, fold state, search, filters, and zoom window).
  * Key selection lives on [org.umamo.edit.EditorSession.keySelection] so undo can restore it.
  */
 internal class KeyformSheetViewState : PersistentSpaceState {
@@ -78,6 +78,15 @@ internal class KeyformSheetViewState : PersistentSpaceState {
 	 */
 	val laneBounds: MutableMap<SheetLane, Rect> = mutableMapOf()
 
+	/** The name-search query; blank lists every track. */
+	var query: String by mutableStateOf("")
+
+	/** Whether a search is on.  It shows every section and group open, and leaves the folds as they were. */
+	val searching: Boolean get() = query.isNotBlank()
+
+	/** The parameter sections shown folded: [collapsedParameters], or none during a search. */
+	val foldedSections: Set<ParameterId> get() = if (searching) emptySet() else collapsedParameters
+
 	/** Whether GEOMETRY tracks are listed. */
 	var showGeometry: Boolean by mutableStateOf(true)
 
@@ -91,8 +100,43 @@ internal class KeyformSheetViewState : PersistentSpaceState {
 	val isUnfiltered: Boolean get() = showGeometry && showChannels && showBlendShapes
 
 	/**
+	 * The group rows of [projections] shown open: [expandedKeys], or every one of them during a search.
+	 *
+	 * @param List<KeyformSheetProjection> projections The sections' tracks.
+	 * @return Set<String> The open group row keys.
+	 */
+	fun openGroupsIn(projections: List<KeyformSheetProjection>): Set<String> =
+		if (searching) projections.flatMap { projection -> projection.groupRowKeys }.toSet() else expandedKeys
+
+	/**
+	 * Toggles the fold of the group row [rowKey]; ignored while searching so hidden folds are not recorded.
+	 *
+	 * @param String rowKey The group row's key.
+	 */
+	fun toggleGroup(rowKey: String) {
+		if (searching) {
+			return
+		}
+
+		expandedKeys = if (rowKey in expandedKeys) expandedKeys - rowKey else expandedKeys + rowKey
+	}
+
+	/**
+	 * Toggles the fold of [parameterId]'s section; ignored while searching, as [toggleGroup] is.
+	 *
+	 * @param ParameterId parameterId The section's parameter.
+	 */
+	fun toggleSection(parameterId: ParameterId) {
+		if (searching) {
+			return
+		}
+
+		collapsedParameters = if (parameterId in collapsedParameters) collapsedParameters - parameterId else collapsedParameters + parameterId
+	}
+
+	/**
 	 * The keyform sheet's member of its area block.  The marquee arm, the drag preview, the held pointer, and
-	 * the lane bounds are a gesture in flight and layout bookkeeping, so they are not written.
+	 * the lane bounds are a gesture in flight and layout bookkeeping, so they are not written, and neither is the search.
 	 *
 	 * @return JsonObject The member, every known key named.
 	 */
