@@ -40,6 +40,7 @@ import org.umamo.ui.workspace.operationstrip.OperationStripState
 import org.umamo.ui.workspace.rowdrag.RowDragCancelController
 import org.umamo.ui.workspace.sidebar.AreaSidebarHub
 import org.umamo.ui.workspace.spaces.keyformsheet.KeyformSheetViews
+import org.umamo.ui.workspace.spaces.outliner.OutlinerFoldHub
 import kotlin.test.assertEquals
 
 /*
@@ -233,7 +234,7 @@ private fun shellCommandTableFunctions(session: EditorSession? = null): List<Lis
 		modeCommands(handles, handles),
 		historyCommands(session, availability, OperationStripState()),
 		clipboardCommands(session, availability, EditorClipboard(), ScrubCancelController(), routing, sheets, null, null),
-		objectCommands(session, handles, availability),
+		objectCommands(session, handles, routing, OutlinerFoldHub(), availability),
 		relationCommands(session, RelationPickController(), routing, availability),
 		parameterCommands(session, availability),
 		transformCommands(session, routing, availability),

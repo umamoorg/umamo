@@ -18,6 +18,7 @@ class CommandSpacesTableTest {
 	fun theScopedCommandsAreExactlyThese() {
 		val viewport = setOf(SpaceKind.Viewport2D)
 		val uvEditor = setOf(SpaceKind.UvEditor)
+		val outliner = setOf(SpaceKind.Outliner)
 		val workSurfaces = setOf(SpaceKind.Viewport2D, SpaceKind.UvEditor)
 		val workSurfacesAndSheet = setOf(SpaceKind.Viewport2D, SpaceKind.UvEditor, SpaceKind.KeyformSheet)
 		val keyableSurfaces = setOf(SpaceKind.KeyformSheet, SpaceKind.Properties, SpaceKind.Viewport2D)
@@ -89,6 +90,8 @@ class CommandSpacesTableTest {
 				"keyform.insert" to keyableSurfaces,
 				"keyform.delete" to keyableSurfaces,
 				"keyform.insertPie" to viewport,
+				"outliner.expandHierarchy" to outliner,
+				"outliner.collapseHierarchy" to outliner,
 			)
 		val actual =
 			everyCommandTable()

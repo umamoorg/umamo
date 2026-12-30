@@ -116,19 +116,19 @@ internal fun boneCreationOf(
 }
 
 /**
- * Creates a bone over the session's selection as one undo step ([boneCreationOf]), born as the rigger last set one on the
- * strip, selects it, and registers it on the operation strip in [areaId].  A rerun rebuilds it from the step's base with
- * the adjusted rows, around the 2D cursor as it stood when the bone was created.
+ * Creates a bone over [chosen] as one undo step ([boneCreationOf]), born as the rigger last set one on the strip,
+ * selects it, and registers it on the operation strip in [areaId].  A rerun rebuilds it from the step's base with the
+ * adjusted rows, over the same objects and around the 2D cursor as it stood when the bone was created.
  *
- * @param String? areaId The area the strip should show in, or null for nowhere.
+ * @param String?   areaId The area the strip should show in, or null for nowhere.
+ * @param Selection chosen The objects to go under the bone, which joins the active one's part.
  */
-internal fun EditorSession.createBoneAdjustable(areaId: String?) {
+internal fun EditorSession.createBoneAdjustable(areaId: String?, chosen: Selection = selection.value) {
 	if (mode.value != EditorMode.Object) {
 		return
 	}
 
 	val birth = adjustedRows(AdjustableOperationKind.AddBone).boneBirth(BoneBirth())
-	val chosen = selection.value
 	val cursorWorld = cursor2dOrWorldOrigin().let { cursor -> floatArrayOf(cursor.worldX, cursor.worldZ) }
 	// Preserve ids reserved by control picks or controller slots.
 	val claimed = claimedParameterIds
@@ -142,9 +142,8 @@ internal fun EditorSession.createBoneAdjustable(areaId: String?) {
 	reportRehome(before, creation.rehome, "created ${creation.boneId.raw}")
 	registerAdjustableOperation(AdjustableOperationKind.AddBone, model.value, areaId, boneCreationParameters(birth)) { record ->
 		val base = record.baseSnapshot.model
-		val baseSelection: Selection = record.baseSnapshot.selection
 		val rerunBirth = record.parameters.boneBirth(birth)
-		val rerun = boneCreationOf(base, baseSelection.targets, baseSelection.active, cursorWorld, rerunBirth, claimed) ?: return@registerAdjustableOperation
+		val rerun = boneCreationOf(base, chosen.targets, chosen.active, cursorWorld, rerunBirth, claimed) ?: return@registerAdjustableOperation
 
 		if (amendLastCommit(record, rerun.model)) {
 			reportRehome(base, rerun.rehome, "created ${rerun.boneId.raw}")

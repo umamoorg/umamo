@@ -426,6 +426,31 @@ class CommandMenuTest {
 	}
 
 	/**
+	 * A menu opened on one item of a list shows its commands' chords, a submenu's rows included, so that it looks the
+	 * same on every item.  Only a row aimed by the menu itself goes without.
+	 */
+	@Test
+	fun aMenuOpenedOnAnItemShowsItsChords() {
+		val save = Command("file.save", title = null, group = CommandFamily.MergeTarget, groupLabel = Res.string.menu_file_save, handler = {})
+		val open = Command("file.open", title = null, group = CommandFamily.ParameterControl, groupLabel = Res.string.menu_file_open, handler = {})
+		val keymap = defaultKeymap()
+		val rows =
+			listOf(
+				CommandMenuRow.Members(CommandFamily.MergeTarget),
+				CommandMenuRow.Family(CommandFamily.ParameterControl),
+				CommandMenuRow.Members(CommandFamily.MergeTarget, argument = "its own"),
+			)
+		val menu = commandMenuForBuilderOf(rows, registryOf(save, open), keymap)
+		val shortcutsOf = { argument: Any? ->
+			menu(argument).flatMap { row -> if (row is MenuItem.Submenu) row.items else listOf(row) }.map { row -> (row as MenuItem.Action).shortcut }
+		}
+		val chordOf = { commandId: String -> formatAccelerator(keymap.chordFor(commandId)!!) }
+
+		assertEquals(listOf(chordOf("file.save"), chordOf("file.open"), null), shortcutsOf("opened on"))
+		assertEquals(shortcutsOf(null), shortcutsOf("opened on"))
+	}
+
+	/**
 	 * A row that names an argument of its own keeps it when the menu is opened with another: the argument nearest a
 	 * row is the one it runs with, so a menu can aim some rows itself and leave the rest to what it is opened on.
 	 */

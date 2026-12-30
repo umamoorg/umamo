@@ -20,6 +20,7 @@ import org.umamo.ui.kit.field.NumberField
 import org.umamo.ui.kit.field.PropertyCheckboxRow
 import org.umamo.ui.kit.field.PropertyFieldRow
 import org.umamo.ui.kit.field.SelectField
+import org.umamo.ui.kit.menu.PieMenuNumbering
 import org.umamo.ui.l10n.FALLBACK_LOCALE_TAG
 import org.umamo.ui.l10n.LOCALE_SETTINGS_KEY
 import org.umamo.ui.l10n.UI_LANGUAGE_ENDONYMS
@@ -61,11 +62,15 @@ import org.umamo.ui.resources.settings_interface_history_steps
 import org.umamo.ui.resources.settings_interface_history_steps_description
 import org.umamo.ui.resources.settings_interface_language
 import org.umamo.ui.resources.settings_interface_language_description
+import org.umamo.ui.resources.settings_interface_pie_menu_numbering
+import org.umamo.ui.resources.settings_interface_pie_menu_numbering_description
 import org.umamo.ui.resources.settings_interface_repeat_control
 import org.umamo.ui.resources.settings_interface_repeat_control_description
 import org.umamo.ui.resources.settings_interface_theme
 import org.umamo.ui.resources.settings_interface_theme_description
 import org.umamo.ui.resources.settings_pen_coming_soon
+import org.umamo.ui.resources.settings_pie_menu_numbering_cardinal
+import org.umamo.ui.resources.settings_pie_menu_numbering_sequential
 import org.umamo.ui.resources.settings_repeat_control_dial
 import org.umamo.ui.resources.settings_repeat_control_slider
 import org.umamo.ui.resources.settings_theme_dark
@@ -93,6 +98,8 @@ import org.umamo.ui.resources.settings_viewport_zoom_step
 import org.umamo.ui.resources.settings_viewport_zoom_step_coarse
 import org.umamo.ui.resources.settings_viewport_zoom_step_coarse_description
 import org.umamo.ui.resources.settings_viewport_zoom_step_description
+import org.umamo.ui.resources.settings_viewport_zoom_step_scales
+import org.umamo.ui.resources.settings_viewport_zoom_step_scales_description
 import org.umamo.ui.resources.unit_percent
 import org.umamo.ui.theme.LocalUmamoColors
 import org.umamo.ui.theme.LocalUmamoIcons
@@ -150,6 +157,12 @@ internal fun InterfaceSection(folds: PreferencesFolds) {
 			RepeatControlSetting.Dial.key to stringResource(Res.string.settings_repeat_control_dial),
 			RepeatControlSetting.Slider.key to stringResource(Res.string.settings_repeat_control_slider),
 		)
+	var pieMenuNumberingKey by rememberStringSetting(PieMenuSettings.NUMBERING_KEY, PieMenuSettings.NUMBERING_DEFAULT.key)
+	val pieMenuNumberingLabels =
+		linkedMapOf(
+			PieMenuNumbering.Sequential.key to stringResource(Res.string.settings_pie_menu_numbering_sequential),
+			PieMenuNumbering.Cardinal.key to stringResource(Res.string.settings_pie_menu_numbering_cardinal),
+		)
 
 	SettingsCard(folds, PreferencesSection.InterfaceDisplay) {
 		ThemeSettingRow()
@@ -178,6 +191,18 @@ internal fun InterfaceSection(folds: PreferencesFolds) {
 				options = repeatControlLabels.keys.toList(),
 				label = { value -> repeatControlLabels[value] ?: value },
 				onSelect = { value -> repeatControlKey = value },
+				modifier = Modifier.fillMaxWidth(),
+			)
+		}
+		PropertyFieldRow(
+			label = stringResource(Res.string.settings_interface_pie_menu_numbering),
+			description = stringResource(Res.string.settings_interface_pie_menu_numbering_description),
+		) {
+			SelectField(
+				selected = PieMenuSettings.numberingFromKey(pieMenuNumberingKey).key,
+				options = pieMenuNumberingLabels.keys.toList(),
+				label = { value -> pieMenuNumberingLabels[value] ?: value },
+				onSelect = { value -> pieMenuNumberingKey = value },
 				modifier = Modifier.fillMaxWidth(),
 			)
 		}
@@ -461,6 +486,7 @@ private fun ColorRows(group: ViewportColorGroup) {
 internal fun ViewportSection(folds: PreferencesFolds) {
 	var zoomStep by rememberDoubleSetting(ViewportSettings.ZOOM_STEP_KEY, ViewportSettings.ZOOM_STEP_DEFAULT)
 	var zoomStepCoarse by rememberDoubleSetting(ViewportSettings.ZOOM_STEP_COARSE_KEY, ViewportSettings.ZOOM_STEP_COARSE_DEFAULT)
+	var zoomStepScales by rememberBooleanSetting(ViewportSettings.ZOOM_STEP_SCALES_KEY, ViewportSettings.ZOOM_STEP_SCALES_DEFAULT)
 	var gridScale by rememberDoubleSetting(ViewportSettings.GRID_SCALE_KEY, ViewportSettings.GRID_SCALE_DEFAULT)
 	var gridSubdivisions by rememberIntSetting(ViewportSettings.GRID_SUBDIVISIONS_KEY, ViewportSettings.GRID_SUBDIVISIONS_DEFAULT)
 	var uvGridScale by rememberDoubleSetting(ViewportSettings.UV_GRID_SCALE_KEY, ViewportSettings.UV_GRID_SCALE_DEFAULT)
@@ -497,6 +523,12 @@ internal fun ViewportSection(folds: PreferencesFolds) {
 				modifier = Modifier.fillMaxWidth(),
 			)
 		}
+		PropertyCheckboxRow(
+			checked = zoomStepScales,
+			onCheckedChange = { checked -> zoomStepScales = checked },
+			label = stringResource(Res.string.settings_viewport_zoom_step_scales),
+			description = stringResource(Res.string.settings_viewport_zoom_step_scales_description),
+		)
 	}
 	SettingsCard(folds, PreferencesSection.ViewportGrids) {
 		GridSettingStack(

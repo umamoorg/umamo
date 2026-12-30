@@ -64,9 +64,6 @@
 ## Performance
 * Investigate wireframe overlay performance and see if it can be improved.
 
-## Inconsistencies
-* Lattice is in the pose key pie menu instead of warp deformer.  I need to decide how to standardize this terminology.
-
 ## Viewport
 * Reorganize context menu.  It's crowded.
 
@@ -79,9 +76,6 @@
 
 ## Operation Strip
 * Scale Objects, Move Objects, Rotate Objects - Should live update when scrubbing.
-
-## Outliner and Other Areas
-* When right clicking on a row that will take the action, it should highlight it.  For example, if I right click on a drawable that is not the current selection, it should become temporarily highlighted so that it is obvious that I'm adding a bone to that drawable.
 
 ## Colors
 * Change viewport.deformer.latticePending to not be so close to the selection orange.
@@ -105,11 +99,7 @@
 ## Deleted References (Unused Data)
 * Add a Blender like unused data to inspect and clean up dead references.
 
-## Object/Edit Mode Switch
-* When there is no drawable selected, a default is found to select.  However, this does not update the selection and leaves the Properties and Outliner panels in a bad state.  The Properties shows nothing and Outliner has nothing selected.
-
 ## Keyform Sheet
-* Search in header.
 * Option to isolate a single track of the keyform sheet to allow scrubbing only that track.  This would allow debugging an individual keyform to determine if the problem is coming from the entire parameter or just that keyform.
 
 ## Depth Inspector
@@ -123,9 +113,9 @@
 	* Lattice vertices should be colored by their current Y+/- position.
 	* Option to show drawable meshes in 3D shape with a header control to toggle it.
 
-## Outliner
-* Expand/Collapse Hierarchy (May apply to other list based areas as well.)
-* Delete on context menu is missing the X accelerator indicator.
+## Sources
+* Expand/Collapse Hierarchy
+* Using the wrong chevron, it should be the same as the Outliner.
 
 ## Tools, Shortcuts, and Gizmos
 * Improvements
@@ -152,8 +142,6 @@
 ## Overlay Toggles
 * When entering pose or edit mode with both a mesh and deformer selected it shows only the type of the active selection.  Having the other types show as a wireframe by default would be useful for visual inspection.
 	* Investigate making the wireframe overlay scoped to selected in the overlay options.  This might not be the best way to implemented and/or over complicated.
-* Improvements
-	* Make bones on by default.
 
 ## Object and Mesh Editing
 * Improvements
@@ -184,9 +172,6 @@
 ## Mesh and UV Editor Gizmos
 * Improvements
 	* Hold CTRL to enable snapping for rotation and grid placement.
-
-## Pie Menu
-* Restore the cardinal(number pad) layout of the pie menu number and make it a user interface setting.  Sequential and Cardinal.
 
 ## Shortcuts
 https://hollisbrown.github.io/blendershortcuts/ - I should make a page like this demonstrating the shortcuts for Umamo.
@@ -236,9 +221,6 @@ See format planning document: docs/plan/uma-format.md
 	* Font size and icon sizes don't line up resulting in the font being 1px offset.(Lots of manual tweaking is required.)
 * Merge pie menu icons.
 * Zoom increment needs to scale up logarithmically as the zoom increases.  We can make it a setting have it turned on by default.
-* Menu - New Items
-	* Edit
-		* Cut/Copy/Paste
 * Menu - Standardize short/context names for menus.  For example, Rename Workspace has the short Rename in the menu since it is contextually under the Workspace menu.
 
 ## Pie/Context Menu
@@ -256,9 +238,6 @@ See format planning document: docs/plan/uma-format.md
 
 ## Settings
 * Keybinding - input.keybinding (Includes keyboard, mouse, and pen buttons.)
-	* Search field for bindings.
-	* Dim or use a different color for "Unbound".
-	* Multiple binds for the same shortcut.  The command palette has two bindings in the default preset, but no way to edit them.
 	* Z/X axis lock and other context dependent keys need to be exposed in the key map along with indicating their context.
 * Pen Binding (JPen, Wacom) - input.pen (Includes pen, pressure, and things related to the radial menu.)
 * Quick Setup
@@ -284,7 +263,7 @@ See format planning document: docs/plan/uma-format.md
 * One time, permanently dismissable message dialog informing users to not edit MOC3 files without permission from the author.
 
 ## Build and Distribute
-* Eventually get installers, signing, and automatic updates setup.
+* Finish anything related to installers and signing.
 
 ## MacOS
 * Zoom with the touchpad on my 2014 Macbook Pro is glitchy.  It will jump around and even go the wrong direction.
@@ -426,3 +405,20 @@ the tile.  Each is its own design question.
 **The Parameters panel's half (your call, 2026-11-22: not sure yet).** `ParameterMenus.kt` builds command rows two ways.  The Control submenus come from the registry through `rememberCommandMenuFor`; Toggle Repeat comes from `ToggleRepeatEntry`, a hand-rolled row factory that holds the command, its title, the registry, and the keymap.  A slider row's Toggle Repeat could be one more row of the same arrangement (`CommandMenuRow.Single("parameter.toggleRepeat")` beside `Family(ParameterControl)`), which would leave `ToggleRepeatEntry` for the pad's per-axis labels alone.  It would revisit the REPEAT-3 choice of `commandMenuItem` rows for Toggle Repeat.  Separately, `rowMenus` travels down the row composables beside `createMenuItems`; both are the panel's share of every row's menu and could be one holder.
 
 **Fix options.** (1) Give `CommandMenuRow.Members` and `Family` a flag for "takes the menu's argument", drop the row-level `argument`, and move the three other surfaces to `rememberCommandMenuFor`, hoisting the workspace tabs' menu out of the per-tab loop.  (2) Leave the two forms as they are and only fold the slider's Toggle Repeat into the arrangement.
+
+## Delete does not follow the pointer (deferred 2026-12-31)
+
+**What.** Two commands delete, and neither one asks where the pointer is the way Cut, Copy, and Paste do.
+
+- `object.delete` (X in all three presets) deletes the selected objects wherever the pointer is.  Over the keyform sheet it still deletes from the puppet.
+- `keyform.deleteSelectedKeys` (Delete in the default and Blender presets, unbound in Cubism) deletes the selected keys.  With the pointer off the sheet it falls back to the only open sheet, or to the only one with keys selected (`KeyformSheetViews.resolveForSelection`).  Over the Outliner it still deletes keys.
+
+**The sheet's right-click Delete also varies.** All three entries read the same and run different things: `keyform.delete` on one key (shows Alt+I), `keyform.deleteSelectedKeys` on a selection (shows Delete), and an inline handler on a folded group's mark (shows nothing).  They are in `laneMenuItemsFor`, `KeyformSheetMenus.kt`.
+
+**Fix option.** One `edit.delete` beside `edit.cut`, routed the same way (`keysFor` in `ClipboardCommands.kt`): over a sheet it deletes that sheet's selected keys, anywhere else the selected objects.  X and Delete both bind to it in every preset, and both context menus build their Delete from it, given the clicked keys or objects.  That also settles the shortcut the sheet's menu shows.
+
+**To decide first.**
+1. Over a sheet with no keys selected: do nothing, as Cut does, or delete the selected objects.
+2. Parts: X skips them today, while Delete on a part's Outliner row ungroups it.
+3. Edit mode: neither command deletes vertices, so X does nothing there.
+4. The arrow keys that nudge selected keys use the same fallback as Delete.  Home and Box Select already ask where the pointer is.

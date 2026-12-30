@@ -54,6 +54,7 @@ import org.umamo.ui.resources.cmd_copy
 import org.umamo.ui.resources.cmd_cut
 import org.umamo.ui.resources.cmd_form_reset_to_default_row
 import org.umamo.ui.resources.cmd_form_set_default_row
+import org.umamo.ui.resources.cmd_keyform_insert_lattice
 import org.umamo.ui.resources.cmd_mesh_reset_to_uv_shape
 import org.umamo.ui.resources.cmd_object_bind_automatic_row
 import org.umamo.ui.resources.cmd_object_bind_empty_row
@@ -70,6 +71,7 @@ import org.umamo.ui.resources.menu_default_form
 import org.umamo.ui.resources.menu_parent
 import org.umamo.ui.resources.menu_weights
 import org.umamo.ui.resources.owner_kind_rotation_deformer
+import org.umamo.ui.resources.owner_kind_warp_deformer
 import org.umamo.ui.resources.pie_title_add
 import org.umamo.ui.viewport.viewport2d.LATTICE_RIG_BODY
 import org.umamo.ui.viewport.viewport2d.LATTICE_RIG_PARAMETER
@@ -342,21 +344,26 @@ class ViewportContextMenuTest {
 	@Test
 	fun aPiesFamilyComesInUnderItsOpenersTitle() =
 		runComposeUiTest {
-			mount(posedBody())
+			var warpDeformer = ""
+			var paletteTitle = ""
+			mount(posedBody()) {
+				warpDeformer = stringResource(Res.string.owner_kind_warp_deformer)
+				paletteTitle = stringResource(Res.string.cmd_keyform_insert_lattice)
+			}
 
 			rightClickTheSurface()
 			assertEquals(1, rowsReading("Insert Key"), "only the key command reads this; the key-type pie's title is no row")
 			hoverMenuRow("Insert Key by Type")
 
 			// Scoped to popups because the keyform sheet also displays a "Bone" label.
-			for (keyType in listOf("Lattice", "Bone", "Opacity", "Colors", "All")) {
+			for (keyType in listOf(warpDeformer, "Bone", "Opacity", "Colors", "All")) {
 				assertEquals(1, menuRowsReading(keyType), keyType)
 			}
 
-			assertEquals(1, menuRowsReading("Lattice", pickable = true), "a posed warp has a lattice to key")
+			assertEquals(1, menuRowsReading(warpDeformer, pickable = true), "a posed warp has a lattice to key")
 			assertEquals(0, menuRowsReading("Bone", pickable = true), "and no bone")
 
-			assertEquals(0, rowsReading("Insert Lattice Key"), "the rows show no palette title")
+			assertEquals(0, rowsReading(paletteTitle), "the rows show no palette title")
 		}
 
 	/** Every mode's menu holds the Default Form submenu, with the resets grayed where they have no points to put back. */

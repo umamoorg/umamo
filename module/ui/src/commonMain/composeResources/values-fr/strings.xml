@@ -613,7 +613,7 @@
 	<string name="outliner_menu_visibility">Changer la Visibilité</string>
 	<string name="outliner_menu_selectable">Changer la Sélectionnabilité</string>
 	<string name="outliner_menu_rename">Renommer</string>
-	<string name="outliner_menu_delete">Supprimer</string>
+	<string name="cmd_object_delete">Supprimer</string>
 	<string name="outliner_menu_delete_hierarchy">Supprimer la Hiérarchie</string>
 
 	<string name="status_parts">Parties : %1$d</string>
@@ -955,7 +955,6 @@
 	<string name="pie_title_uv_snap">Aimantage UV</string>
 	<string name="pie_title_merge">Assembler</string>
 	<string name="pie_title_insert_key">Insérer une clé</string>
-	<string name="pie_insert_key_lattice">Treillis</string>
 	<string name="pie_insert_key_opacity">Opacité</string>
 	<string name="pie_insert_key_colors">Couleurs</string>
 	<string name="pie_insert_key_all">Tout</string>

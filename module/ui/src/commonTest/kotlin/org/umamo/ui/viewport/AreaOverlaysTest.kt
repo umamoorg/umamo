@@ -19,11 +19,11 @@ class AreaOverlaysTest {
 	private val applicationGrid = GridConfig(100f, 10)
 
 	/**
-	 * The default 2D area overlays, enabling everything except the wireframe, the weights, the bone envelopes, and every deformer,
-	 * whose rows are off by default.
+	 * The default 2D area overlays, enabling everything except the wireframe, the weights, the bone envelopes, and the
+	 * warp deformers, whose rows are off by default.
 	 */
 	private val viewportDefaults =
-		FrameOverlays(gridLines = true, axes = true, meshOverlay = true, wireframe = false, allLattices = false, allBones = false, boneEnvelopes = false, weights = false)
+		FrameOverlays(gridLines = true, axes = true, meshOverlay = true, wireframe = false, allLattices = false, allBones = true, boneEnvelopes = false, weights = false)
 
 	/** A default 2D state asks for everything but the rows that start off, on the application's grid. */
 	@Test
@@ -50,9 +50,9 @@ class AreaOverlaysTest {
 		state[OverlayToggle.Warps] = true
 		assertEquals(viewportDefaults.copy(allLattices = true), areaOverlaysFor(state, GridConfig(50f, 4)).frame)
 		state[OverlayToggle.Warps] = false
-		state[OverlayToggle.Bones] = true
-		assertEquals(viewportDefaults.copy(allBones = true), areaOverlaysFor(state, GridConfig(50f, 4)).frame)
 		state[OverlayToggle.Bones] = false
+		assertEquals(viewportDefaults.copy(allBones = false), areaOverlaysFor(state, GridConfig(50f, 4)).frame)
+		state[OverlayToggle.Bones] = true
 		state[OverlayToggle.BoneEnvelopes] = true
 		assertEquals(viewportDefaults.copy(boneEnvelopes = true), areaOverlaysFor(state, GridConfig(50f, 4)).frame)
 		state[OverlayToggle.BoneEnvelopes] = false
@@ -186,10 +186,11 @@ class AreaOverlaysTest {
 	@Test
 	fun eachDeformerRowDrawsItsOwnKind() {
 		val state = ViewportOverlayState(OverlaySurface.Viewport2D)
-		assertFalse(areaOverlaysFor(state, applicationGrid).frame.allLattices, "both rows start off")
-		assertFalse(areaOverlaysFor(state, applicationGrid).frame.allBones)
+		assertFalse(areaOverlaysFor(state, applicationGrid).frame.allLattices, "the warps' row starts off")
+		assertTrue(areaOverlaysFor(state, applicationGrid).frame.allBones, "and the bones' row starts on")
 
 		state[OverlayToggle.Warps] = true
+		state[OverlayToggle.Bones] = false
 		val warps = areaOverlaysFor(state, applicationGrid).frame
 		assertTrue(warps.allLattices)
 		assertFalse(warps.allBones, "the warps' row draws no idle bone")

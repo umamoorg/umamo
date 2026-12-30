@@ -73,6 +73,20 @@ internal class OutlinerViewState : PersistentSpaceState {
 	}
 
 	/**
+	 * Opens or closes every branch of [nodeIds]; ignored while searching, as [toggleFold] is.
+	 *
+	 * @param Collection<String> nodeIds The outliner node ids.
+	 * @param Boolean            open    Whether they open.
+	 */
+	fun setFolds(nodeIds: Collection<String>, open: Boolean) {
+		if (searching) {
+			return
+		}
+
+		nodeIds.forEach { nodeId -> expanded[nodeId] = open }
+	}
+
+	/**
 	 * Opens [nodeId] if closed without inserting a redundant entry when already open.  Writes even
 	 * during a search so reveals and drops persist after the search clears.
 	 *

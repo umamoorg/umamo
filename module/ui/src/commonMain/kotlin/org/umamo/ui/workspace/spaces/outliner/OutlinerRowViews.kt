@@ -18,8 +18,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
@@ -50,7 +52,6 @@ import org.umamo.edit.structure.toggleVisibilitySubtree
 import org.umamo.ui.action.LocalCommands
 import org.umamo.ui.kit.Text
 import org.umamo.ui.kit.menu.ContextMenuArea
-import org.umamo.ui.kit.menu.MenuItem
 import org.umamo.ui.kit.singleOrDoubleClick
 import org.umamo.ui.kit.textentry.InlineRenameField
 import org.umamo.ui.theme.LocalUmamoColors
@@ -68,7 +69,7 @@ import org.umamo.ui.workspace.spaces.ReportRowHover
 import org.umamo.ui.workspace.spaces.RowHoverPreviewState
 
 /**
- * Renders an outliner tree row with a context menu attached for real (non-synthetic) rows.
+ * Renders an outliner tree row with its context menu, which on a synthetic row only folds.
  *
  * @param OutlinerRow                        row                  Row node and depth.
  * @param Function                           rowIndex             Visible row index, read during draw for guide dash phase.
@@ -81,7 +82,8 @@ import org.umamo.ui.workspace.spaces.RowHoverPreviewState
  * @param Boolean                            showSelectableColumn Whether the selectability column is visible.
  * @param Boolean                            showVisibilityColumn Whether the visibility column is visible.
  * @param OutlinerLabels                     labels               Pre-resolved outliner labels.
- * @param Function                           clipboardMenu        Builds clipboard rows for the menu argument.
+ * @param OutlinerCommandMenus               commandMenus         Builders of the menu entries read from the command registry.
+ * @param String                             areaId               The hosting area, which the menu's fold entries act in.
  * @param OutlinerViewState                  viewState            Area view state.
  * @param EditorSession?                     session              Editing session, or null.
  * @param Function                           onSelect             Selection click callback.
@@ -105,7 +107,8 @@ internal fun OutlinerRowView(
 	showSelectableColumn: Boolean,
 	showVisibilityColumn: Boolean,
 	labels: OutlinerLabels,
-	clipboardMenu: (argument: Any?) -> List<MenuItem>,
+	commandMenus: OutlinerCommandMenus,
+	areaId: String,
 	viewState: OutlinerViewState,
 	session: EditorSession?,
 	onSelect: (toggle: Boolean, extend: Boolean) -> Unit,
@@ -151,6 +154,7 @@ internal fun OutlinerRowView(
 
 		onRenameEnd()
 	}
+	var menuOpen by remember { mutableStateOf(false) }
 	val body =
 		@Composable {
 			OutlinerRowBody(
@@ -160,6 +164,7 @@ internal fun OutlinerRowView(
 				selected = selected,
 				ancestorOfSelection = ancestorOfSelection,
 				matched = matched,
+				menuOpen = menuOpen,
 				expanded = expanded,
 				labels = labels,
 				onToggle = onToggle,
@@ -180,7 +185,11 @@ internal fun OutlinerRowView(
 		}
 
 	if (target == null) {
-		body()
+		ContextMenuArea(
+			itemsOnOpen = { commandMenus.folds(OutlinerFoldRequest(areaId, setOf(node.id))) },
+			onOpenChange = { open -> menuOpen = open },
+			content = body,
+		)
 	} else {
 		// Select Hierarchy dispatches through the registry with what the menu acts on as the argument, so the
 		// palette and a future binding share it.
@@ -192,18 +201,20 @@ internal fun OutlinerRowView(
 
 				outlinerRowMenuItems(
 					objects,
+					areaId,
 					labels,
 					commands,
-					clipboardMenu,
+					commandMenus,
 					inObjectMode = session?.mode?.value == EditorMode.Object,
 					// A menu action has no Shift context, so what is under the objects keeps its own state.
 					onToggleVisibility = { session?.toggleVisibility(target, objects.targets) },
 					onToggleSelectable = { session?.toggleSelectable(target, objects.targets) },
 					onStartRename = startRename,
 					// Undo handles accidental deletes, so delete applies without a confirmation dialog.
-					onRequestDelete = { cascade -> session?.deleteTargetsKeepingRest(objects.targets, cascade) },
+					onDeleteHierarchy = { session?.deleteTargetsKeepingRest(objects.targets, cascade = true) },
 				)
 			},
+			onOpenChange = { open -> menuOpen = open },
 			content = body,
 		)
 	}
@@ -219,6 +230,7 @@ internal fun OutlinerRowView(
  * @param Boolean                            selected             Whether the node is selected.
  * @param Boolean                            ancestorOfSelection  Whether this part contains a selected descendant.
  * @param Boolean                            matched              Whether the node matches the active search query.
+ * @param Boolean                            menuOpen             Whether the row's context menu is open.
  * @param Boolean                            expanded             Whether the node is expanded.
  * @param OutlinerLabels                     labels               Pre-resolved outliner labels.
  * @param Function                           onToggle             Toggles expand state.
@@ -244,6 +256,7 @@ private fun OutlinerRowBody(
 	selected: Boolean,
 	ancestorOfSelection: Boolean,
 	matched: Boolean,
+	menuOpen: Boolean,
 	expanded: Boolean,
 	labels: OutlinerLabels,
 	onToggle: () -> Unit,
@@ -313,17 +326,22 @@ private fun OutlinerRowBody(
 	val background =
 		when {
 			selected -> colors.selection.copy(alpha = 0.75f)
-			hovered -> colors.rowHover
+			hovered || menuOpen -> colors.rowHover
 			ancestorOfSelection -> colors.selectionAncestorBackground
 			matched -> colors.searchMatchBackground
 			else -> Color.Transparent
 		}
 	val borderColor =
 		when {
-			selected -> colors.selection
+			// The outline alone, without the fill, tells the row a menu is open on from the ones that are selected.
+			selected || menuOpen -> colors.selection
+
 			hovered -> colors.rowHover
+
 			ancestorOfSelection -> colors.accent
+
 			matched -> colors.accent
+
 			else -> Color.Transparent
 		}
 	val labelColor =

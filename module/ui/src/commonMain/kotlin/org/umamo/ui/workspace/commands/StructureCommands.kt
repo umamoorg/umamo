@@ -3,18 +3,21 @@ package org.umamo.ui.workspace.commands
 import org.jetbrains.compose.resources.StringResource
 import org.umamo.edit.EditorSession
 import org.umamo.edit.PieMenuKind
+import org.umamo.edit.Selection
 import org.umamo.edit.structure.clearParentTargets
 import org.umamo.edit.structure.deletionTargets
 import org.umamo.edit.structure.setParentTargets
 import org.umamo.edit.weight.BindMethod
 import org.umamo.edit.weight.bindTargets
 import org.umamo.ui.action.Command
+import org.umamo.ui.action.CommandArgumentAvailability
 import org.umamo.ui.action.CommandAvailability
 import org.umamo.ui.action.CommandSection
 import org.umamo.ui.action.CommandTable
 import org.umamo.ui.resources.*
 import org.umamo.ui.transform.bindSelectionToBones
 import org.umamo.ui.transform.deleteSelectionKeepingRest
+import org.umamo.ui.transform.deleteTargetsKeepingRest
 import org.umamo.ui.transform.setParentKeepingRest
 
 /**
@@ -62,9 +65,15 @@ internal fun structureCommands(
 		Command(
 			"object.delete",
 			title = Res.string.cmd_object_delete,
-			availability = CommandAvailability { editorSession?.deletionTargets() != null },
-		) {
-			editorSession?.deleteSelectionKeepingRest()
+			// The chord deletes the selection, in Object mode and never a part.  A list row names what it deletes, so it
+			// deletes in any mode, and a part it names is ungrouped.
+			availableFor = CommandArgumentAvailability { argument -> if (argument is Selection) !argument.isEmpty else editorSession?.deletionTargets() != null },
+		) { argument ->
+			if (argument is Selection) {
+				editorSession?.deleteTargetsKeepingRest(argument.targets, cascade = false)
+			} else {
+				editorSession?.deleteSelectionKeepingRest()
+			}
 		},
 		// Art selected with a bone can go under it or be bound to it, so the pie offers both.  For any other selection this
 		// is Set Parent.

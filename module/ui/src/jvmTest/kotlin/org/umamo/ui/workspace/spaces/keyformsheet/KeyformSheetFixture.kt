@@ -162,13 +162,18 @@ internal fun sharedTrackModel(): PuppetModel {
 /**
  * Mounts the Parameters panel and keyform sheet over [model] with [targets] selected.
  *
- * @param List<ParameterId> targets Targeted parameters (first is active).
- * @param PuppetModel       model   Fixture model.
+ * @param List<ParameterId>   targets Targeted parameters (first is active).
+ * @param PuppetModel         model   Fixture model.
+ * @param Map<String, String> chords  Command ids by the chord bound to each.
  * @return ParametersPanelHarness Mounted harness.
  */
 @OptIn(ExperimentalTestApi::class)
-internal fun ComposeUiTest.mountSheet(targets: List<ParameterId>, model: PuppetModel = sheetFixtureModel()): ParametersPanelHarness {
-	val harness = ParametersPanelHarness(showKeyformSheet = true, model = model)
+internal fun ComposeUiTest.mountSheet(
+	targets: List<ParameterId>,
+	model: PuppetModel = sheetFixtureModel(),
+	chords: Map<String, String> = emptyMap(),
+): ParametersPanelHarness {
+	val harness = ParametersPanelHarness(showKeyformSheet = true, model = model, chords = chords)
 	harness.panelSize = DpSize(PANEL_WIDTH, PANEL_HEIGHT_SCROLLING)
 	mountParametersPanel(harness)
 	runOnIdle { harness.session.setParameterSelection(ParameterSelection(targets.toSet(), targets.firstOrNull())) }

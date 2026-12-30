@@ -153,7 +153,7 @@ internal fun keyformCommands(
 		poseKeyCommand(
 			id = "keyform.insert.lattice",
 			title = Res.string.cmd_keyform_insert_lattice,
-			label = Res.string.pie_insert_key_lattice,
+			label = Res.string.owner_kind_warp_deformer,
 			kind = PoseKeyKind.Lattice,
 			available = availability.posingLattices,
 			icon = LocalUmamoIcons.warpDeformer,

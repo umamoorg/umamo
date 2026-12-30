@@ -12,6 +12,7 @@ import org.umamo.runtime.model.KeyformTrackRef
 import org.umamo.runtime.model.Parameter
 import org.umamo.runtime.model.ParameterId
 import org.umamo.runtime.model.PuppetModel
+import org.umamo.ui.kit.container.matchesQuery
 import org.umamo.ui.tracks.TrackKeyMark
 import org.umamo.ui.tracks.TrackKeyShape
 import org.umamo.ui.tracks.TrackRow
@@ -33,18 +34,29 @@ enum class KeyformOwnerKind {
 }
 
 /**
- * Track kinds included in the projection.  Applied during projection build so hidden tracks
+ * Track kinds and names included in the projection.  Applied during projection build so hidden tracks
  * drop empty group rows and are excluded from summary marks.
  *
  * @property Boolean geometry    Include geometry tracks.
  * @property Boolean channels    Include channel tracks.
  * @property Boolean blendShapes Include blend-shape tracks.
+ * @property String  query       The search text; an owner whose name contains it keeps every track, any other only the
+ *                               tracks whose label does.  Blank includes every name.
  */
 class KeyformTrackFilter(
 	val geometry: Boolean = true,
 	val channels: Boolean = true,
 	val blendShapes: Boolean = true,
+	val query: String = "",
 ) {
+	/**
+	 * Whether the search text is in [label].
+	 *
+	 * @param String label An owner's name or a track's label.
+	 * @return Boolean True when it is, or when there is no search text.
+	 */
+	fun matches(label: String): Boolean = matchesQuery(listOf(label), query)
+
 	companion object {
 		/** Everything shown - the default, and what an unfiltered sheet uses. */
 		val All: KeyformTrackFilter = KeyformTrackFilter()
@@ -77,7 +89,8 @@ class KeyformTrackLabels(
  * @property Map     ownerByRowKey [KeyformOwner] per group row key.
  * @property Set     groupRowKeys           All group row keys.
  * @property Map     summaryMembersByRowKey Child keys represented by each group row's summary mark ordinals.
- * @property Boolean hiddenByFilter         True when the active filter hid at least one row.
+ * @property Boolean hiddenByFilter         True when the track-kind filter hid at least one row.
+ * @property Boolean hiddenBySearch         True when the search text hid at least one row.
  * @property Set     heldGroupRowKeys       Group row keys containing at least one track with an unkeyed edit.
  */
 data class KeyformSheetProjection(
@@ -88,6 +101,7 @@ data class KeyformSheetProjection(
 	val groupRowKeys: Set<String>,
 	val summaryMembersByRowKey: Map<String, List<List<TrackKeyRef>>>,
 	val hiddenByFilter: Boolean = false,
+	val hiddenBySearch: Boolean = false,
 	val heldGroupRowKeys: Set<String> = emptySet(),
 ) {
 	/**
@@ -107,7 +121,7 @@ data class KeyformSheetProjection(
  * @param PuppetModel          puppet      Rig model.
  * @param ParameterId          parameterId Parameter to project.
  * @param KeyformTrackLabels   labels      Pre-resolved chrome labels.
- * @param KeyformTrackFilter   filter      Track-kind filter.
+ * @param KeyformTrackFilter   filter      Track-kind and name filter.
  * @param Set<KeyformTrackRef> heldTracks  Tracks holding unkeyed edits; listed with a pending mark at [poseValue].
  * @param Float?               poseValue   Current pose value on [parameterId].
  * @return KeyformSheetProjection Rows and bindings for the parameter.
@@ -208,7 +222,7 @@ private class BoneWeightTrack(val deformerKey: String, val deformerName: String,
  *
  * @property KeyformTrackLabels   labels      Pre-resolved chrome labels.
  * @property ParameterId          parameterId Parameter being projected.
- * @property KeyformTrackFilter   filter      Track-kind filter.
+ * @property KeyformTrackFilter   filter      Track-kind and name filter.
  * @property Set<KeyformTrackRef> heldTracks  Tracks holding unkeyed edits.
  * @property Float?               poseValue   Current pose value for pending marks.
  */
@@ -224,6 +238,7 @@ private class ProjectionBuilder(
 	private val ownerKinds = HashMap<String, KeyformOwnerKind>()
 	private val owners = HashMap<String, KeyformOwner>()
 	private var hiddenByFilter = false
+	private var hiddenBySearch = false
 
 	/**
 	 * Adds one owner's group row and its tracks, or nothing at all when it keys nothing on the parameter and
@@ -331,7 +346,14 @@ private class ProjectionBuilder(
 			)
 		}
 
-		if (children.isEmpty()) {
+		val (shown, unmatched) = if (filter.matches(ownerName)) children to emptyList() else children.partition { child -> filter.matches(child.label) }
+
+		if (unmatched.isNotEmpty()) {
+			hiddenBySearch = true
+			unmatched.forEach { child -> tracks.remove(child.key) }
+		}
+
+		if (shown.isEmpty()) {
 			return
 		}
 
@@ -341,7 +363,7 @@ private class ProjectionBuilder(
 				label = ownerName,
 				detail = labels.ownerKindName(ownerKind),
 				tone = TrackRowTone.Group,
-				children = children,
+				children = shown,
 			),
 		)
 		ownerKinds[ownerKey] = ownerKind
@@ -386,6 +408,7 @@ private class ProjectionBuilder(
 			groupRowKeys = rows.map { row -> row.key }.toSet(),
 			summaryMembersByRowKey = rows.associate { row -> row.key to summaryMembersOf(row) },
 			hiddenByFilter = hiddenByFilter,
+			hiddenBySearch = hiddenBySearch,
 			heldGroupRowKeys = rows.filter { row -> row.children.any { child -> child.pendingAt != null } }.map { row -> row.key }.toSet(),
 		)
 }

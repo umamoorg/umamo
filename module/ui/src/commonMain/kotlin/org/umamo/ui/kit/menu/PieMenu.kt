@@ -40,10 +40,9 @@ import kotlin.math.cos
 import kotlin.math.roundToInt
 import kotlin.math.sin
 
-// The slot of each of up to eight pie entries, clockwise from West: W, NW, N, NE, E, SE, S, SW.  The entries'
-// numbers run round the ring in the order they are read, so the digit that picks an entry says where it sits, and
-// a pie with fewer than eight fills the same slots from West and leaves the rest of the ring open.  Angles are
-// radians in screen space (y down).
+// The slot of each of up to eight pie entries, clockwise from West: W, NW, N, NE, E, SE, S, SW.  A pie with fewer
+// than eight fills the same slots from West and leaves the rest of the ring open, so a slot keeps its digit
+// (PieMenuNumbering) in every pie.  Angles are radians in screen space (y down).
 private val PIE_SLOT_ANGLES =
 	floatArrayOf(
 		PI.toFloat(), // W
@@ -151,13 +150,14 @@ internal fun clampPieCenterAxis(requested: Float, extentMin: Float, extentMax: F
 
 /**
  * A radial pie menu centered at [center] with up to eight entries selected by pointer direction.
- * Handles pointer input only; Escape and 1..N digit shortcuts are routed by the shell.  The effective
+ * Handles pointer input only; Escape and the digit shortcuts are routed by the shell.  The effective
  * center is clamped inside this layout so drawing and direction picking share the same origin.
  *
  * @param List<PieMenuEntry> entries   The entries, in slot order: clockwise from West (W, NW, N, NE, E, SE, S, SW).
  * @param Offset             center    The requested pie center in local pixels, clamped inside the overlay.
  * @param Function           onDismiss Called after an invocation or a dismissing click.
  * @param StringResource?    title     The pie's name, rendered at the center (null for none).
+ * @param PieMenuNumbering   numbering Which digit each entry shows; the shell picks by the same one.
  * @param Modifier           modifier  The layout modifier (the host passes a stack fill).
  */
 @Composable
@@ -166,6 +166,7 @@ fun PieMenuOverlay(
 	center: Offset,
 	onDismiss: () -> Unit,
 	title: StringResource? = null,
+	numbering: PieMenuNumbering = PieMenuNumbering.Sequential,
 	modifier: Modifier = Modifier,
 ) {
 	val commands = LocalCommands.current
@@ -317,9 +318,9 @@ fun PieMenuOverlay(
 								color = if (slotIndex == hoveredSlot && entry.enabled) colors.text else colors.textMuted,
 							)
 							Spacer(modifier = Modifier.width(PIE_ICON_SIZE))
-							// The instant digit shortcut (the shell's pie key branch maps 1..N to the entry order).
+							// The instant digit shortcut (the shell's pie key branch maps the digit back to this slot).
 							Text(
-								text = "${slotIndex + 1}",
+								text = "${numbering.digitAt(slotIndex)}",
 								style = LocalUmamoTypography.current.labelSmall,
 								color = colors.textMuted,
 							)

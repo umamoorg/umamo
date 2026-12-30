@@ -24,8 +24,8 @@ sealed interface CommandMenuRow {
 	 * A family's or section's rows inlined using each row's group label.
 	 *
 	 * @property CommandListing group    The family or section.
-	 * @property Any?           argument Optional argument passed to every row, overriding the menu-open argument;
-	 *                                   suppresses accelerators since chords run with no argument.
+	 * @property Any?           argument Optional argument passed to every row, overriding the menu-open argument.  The
+	 *                                   rows then show no accelerator, since a chord would run on something else.
 	 */
 	data class Members(val group: CommandListing, val argument: Any? = null) : CommandMenuRow
 
@@ -55,12 +55,19 @@ private sealed interface ResolvedRow {
 	/**
 	 * A command under its label.
 	 *
-	 * @property Command command   The command the row stands for.
-	 * @property String  label     The resolved label.
-	 * @property Any?    argument  What the row runs the command with, or null for none.
-	 * @property Boolean checkList Whether the row sits in a check-list family, and so carries a tick slot.
+	 * @property Command command    The command the row stands for.
+	 * @property String  label      The resolved label.
+	 * @property Any?    argument   What the row runs the command with, or null for none.
+	 * @property Boolean checkList  Whether the row sits in a check-list family, and so carries a tick slot.
+	 * @property Boolean showsChord Whether the row shows its command's chord.
 	 */
-	data class Of(val command: Command, val label: String, val argument: Any? = null, val checkList: Boolean = false) : ResolvedRow
+	data class Of(
+		val command: Command,
+		val label: String,
+		val argument: Any? = null,
+		val checkList: Boolean = false,
+		val showsChord: Boolean = true,
+	) : ResolvedRow
 
 	/**
 	 * A family as a submenu.
@@ -107,7 +114,8 @@ internal fun rememberCommandMenu(rows: List<CommandMenuRow>): () -> List<MenuIte
 
 /**
  * Builds a lazy menu provider for [rows] that applies an optional target argument when opened to rows without
- * an argument of their own.
+ * an argument of their own.  Those rows show their chords whatever the menu is opened on, so that it looks the same
+ * on every item of a list.
  *
  * @param List<CommandMenuRow> rows The menu's rows.
  * @return Function Builder taking an optional argument and returning menu items evaluated when called.
@@ -118,7 +126,7 @@ internal fun rememberCommandMenuFor(rows: List<CommandMenuRow>): (argument: Any?
 	val keymap = LocalKeymap.current
 	val resolved = arrangedRows(rows, commands)
 
-	return remember(resolved, commands, keymap) { { argument -> aimedAt(argument, resolved).map { row -> menuItemOf(row, commands, keymap) } } }
+	return remember(resolved, commands, keymap) { { argument -> aimedAt(argument, resolved, showsChord = true).map { row -> menuItemOf(row, commands, keymap) } } }
 }
 
 /**
@@ -153,7 +161,7 @@ private fun arrangedRow(row: CommandMenuRow, commands: CommandRegistry): List<Re
 					is CommandSection -> listingRows(group, commands)
 				}
 
-			aimedAt(row.argument, members)
+			aimedAt(row.argument, members, showsChord = false)
 		}
 
 		is CommandMenuRow.Family -> {
@@ -191,19 +199,20 @@ private fun arrangedRow(row: CommandMenuRow, commands: CommandRegistry): List<Re
  * [rows] with every command row, at any depth, that names no argument yet set to run its command with [argument].
  * A row that already names one keeps it, because the argument nearest a row is the one it runs with.
  *
- * @param Any?              argument The argument, or null to leave every row as it is.
- * @param List<ResolvedRow> rows     The rows.
+ * @param Any?              argument   The argument, or null to leave every row as it is.
+ * @param List<ResolvedRow> rows       The rows.
+ * @param Boolean           showsChord Whether a row given the argument still shows its command's chord.
  * @return List<ResolvedRow> The rows, each command row carrying an argument where one is named for it.
  */
-private fun aimedAt(argument: Any?, rows: List<ResolvedRow>): List<ResolvedRow> {
+private fun aimedAt(argument: Any?, rows: List<ResolvedRow>, showsChord: Boolean): List<ResolvedRow> {
 	if (argument == null) {
 		return rows
 	}
 
 	return rows.map { row ->
 		when (row) {
-			is ResolvedRow.Of -> if (row.argument == null) row.copy(argument = argument) else row
-			is ResolvedRow.Submenu -> row.copy(rows = aimedAt(argument, row.rows))
+			is ResolvedRow.Of -> if (row.argument == null) row.copy(argument = argument, showsChord = showsChord) else row
+			is ResolvedRow.Submenu -> row.copy(rows = aimedAt(argument, row.rows, showsChord))
 			ResolvedRow.Rule -> row
 		}
 	}
@@ -337,7 +346,7 @@ private fun menuItemOf(
 ): MenuItem =
 	when (row) {
 		is ResolvedRow.Of -> {
-			menuItemFor(row.command, row.label, commands, keymap, row.argument, row.checkList) { dispatch -> dispatch() }
+			menuItemFor(row.command, row.label, commands, keymap, row.argument, row.checkList, row.showsChord) { dispatch -> dispatch() }
 		}
 
 		is ResolvedRow.Submenu -> {
@@ -370,19 +379,20 @@ internal fun commandMenuItem(
 	keymap: Keymap,
 	argument: Any? = null,
 	around: (dispatch: () -> Unit) -> Unit = { dispatch -> dispatch() },
-): MenuItem = menuItemFor(command, label, commands, keymap, argument, checkList = false, around)
+): MenuItem = menuItemFor(command, label, commands, keymap, argument, checkList = false, showsChord = argument == null, around)
 
 /**
  * The menu entry for [command], in a check list or out of one.  In a check list the row is a choice row, ticked
  * while its command is the one in effect for the argument it runs with.
  *
- * @param Command         command   The command the entry stands for.
- * @param String          label     The entry's label, already resolved.
- * @param CommandRegistry commands  The registry the entry dispatches through.
- * @param Keymap          keymap    The keymap the accelerator is read from.
- * @param Any?            argument  What the entry runs the command with, or null for none.
- * @param Boolean         checkList Whether the entry is a row of a check-list family's menu.
- * @param Function        around    Runs the dispatch it is handed.
+ * @param Command         command    The command the entry stands for.
+ * @param String          label      The entry's label, already resolved.
+ * @param CommandRegistry commands   The registry the entry dispatches through.
+ * @param Keymap          keymap     The keymap the accelerator is read from.
+ * @param Any?            argument   What the entry runs the command with, or null for none.
+ * @param Boolean         checkList  Whether the entry is a row of a check-list family's menu.
+ * @param Boolean         showsChord Whether the entry shows the command's chord.
+ * @param Function        around     Runs the dispatch it is handed.
  * @return MenuItem The entry, grayed when the command does not apply as this is called.
  */
 private fun menuItemFor(
@@ -392,6 +402,7 @@ private fun menuItemFor(
 	keymap: Keymap,
 	argument: Any?,
 	checkList: Boolean,
+	showsChord: Boolean,
 	around: (dispatch: () -> Unit) -> Unit,
 ): MenuItem {
 	val available = command.isAvailable(argument)
@@ -406,7 +417,7 @@ private fun menuItemFor(
 	return MenuItem.Action(
 		label = label,
 		onSelect = { around { commands.invoke(command.id, argument) } },
-		shortcut = if (argument == null) keymap.chordFor(command.id)?.let { chord -> formatAccelerator(chord) } else null,
+		shortcut = if (showsChord) keymap.chordFor(command.id)?.let { chord -> formatAccelerator(chord) } else null,
 		enabled = available,
 		icon = command.icon,
 		checked = if (checkList) command.isOn(argument) else null,

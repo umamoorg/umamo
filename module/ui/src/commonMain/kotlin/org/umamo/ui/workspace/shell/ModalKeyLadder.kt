@@ -143,7 +143,7 @@ internal fun handleModalKeyLadder(stroke: ShellKeyStroke, state: ShellModalState
 				true
 			}
 
-			// Open pie menu consumes all keys; 1..N invokes the corresponding entry.
+			// Open pie menu consumes all keys; a digit invokes the entry that shows it.
 			editorSession?.activePieMenu?.value != null && stroke.isDown -> {
 				val openPie = editorSession.activePieMenu.value
 
@@ -160,9 +160,10 @@ internal fun handleModalKeyLadder(stroke: ShellKeyStroke, state: ShellModalState
 							Key.Six, Key.NumPad6 -> 6
 							Key.Seven, Key.NumPad7 -> 7
 							Key.Eight, Key.NumPad8 -> 8
+							Key.Nine, Key.NumPad9 -> 9
 							else -> 0
 						}
-					val entry = if (digit > 0) pieMenuEntriesFor(openPie, commandRegistry).getOrNull(digit - 1) else null
+					val entry = pieMenuEntriesFor(openPie, commandRegistry).getOrNull(pieMenuNumbering.slotOf(digit))
 
 					if (entry != null && entry.enabled) {
 						// Invoke-then-close, matching the pointer pick's order.

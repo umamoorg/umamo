@@ -5,6 +5,7 @@ import org.umamo.ui.action.CommandRegistry
 import org.umamo.ui.action.Keymap
 import org.umamo.ui.kit.field.ScrubCancelController
 import org.umamo.ui.kit.menu.MenuBarController
+import org.umamo.ui.kit.menu.PieMenuNumbering
 import org.umamo.ui.kit.textentry.InlineEditController
 import org.umamo.ui.kit.textentry.KeyCaptureController
 import org.umamo.ui.model.SelectionHandle
@@ -33,6 +34,7 @@ import org.umamo.ui.workspace.spaces.keyformsheet.KeyformSheetViews
  * @property KeyformSheetViews            keyformSheets        Open keyform sheets registry.
  * @property CommandRegistry              commandRegistry      Registry for pie picks and keymap fallthrough.
  * @property Keymap                       keymap               Active keymap for fallthrough dispatch.
+ * @property PieMenuNumbering             pieMenuNumbering     Which digit picks each choice of the open pie.
  */
 internal class ShellModalState(
 	val overlays: ShellOverlayState = ShellOverlayState(),
@@ -49,4 +51,5 @@ internal class ShellModalState(
 	val keyformSheets: KeyformSheetViews = KeyformSheetViews(),
 	val commandRegistry: CommandRegistry = CommandRegistry(),
 	val keymap: Keymap = Keymap(emptyMap()),
+	val pieMenuNumbering: PieMenuNumbering = PieMenuNumbering.Sequential,
 )

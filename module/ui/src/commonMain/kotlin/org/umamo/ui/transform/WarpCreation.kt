@@ -142,12 +142,13 @@ internal fun warpCreationOf(model: PuppetModel, targets: Collection<SelectionTar
 }
 
 /**
- * Creates a warp around the session's selection as one undo step, selects it, and registers it on the
- * operation strip.
+ * Creates a warp around [chosen] as one undo step, selects it, and registers it on the operation strip, whose reruns
+ * wrap the same objects.
  *
- * @param String? areaId The area the strip should show in, or null for nowhere.
+ * @param String?   areaId The area the strip should show in, or null for nowhere.
+ * @param Selection chosen The objects to wrap; the warp joins the active one's part.
  */
-internal fun EditorSession.createWarpAdjustable(areaId: String?) {
+internal fun EditorSession.createWarpAdjustable(areaId: String?, chosen: Selection = selection.value) {
 	if (mode.value != EditorMode.Object) {
 		return
 	}
@@ -164,7 +165,6 @@ internal fun EditorSession.createWarpAdjustable(areaId: String?) {
 					columns = lastSet.intValue(WarpCreationParameterKeys.COLUMNS, WARP_BIRTH_DIVISIONS),
 				),
 		)
-	val chosen = selection.value
 	val creation = warpCreationOf(model.value, chosen.targets, chosen.active, birth) ?: return
 	val before = model.value
 
@@ -175,7 +175,6 @@ internal fun EditorSession.createWarpAdjustable(areaId: String?) {
 	reportRehome(before, creation.rehome, "created ${creation.warpId.raw}")
 	registerAdjustableOperation(AdjustableOperationKind.AddWarp, model.value, areaId, warpCreationParameters(creation.size.rows, creation.size.columns, birth.marginPercent, if (quadAllowed) birth.quad else null)) { record ->
 		val base = record.baseSnapshot.model
-		val baseSelection: Selection = record.baseSnapshot.selection
 		val rerunBirth =
 			WarpBirth(
 				rows = record.parameters.intValue(WarpCreationParameterKeys.ROWS, creation.size.rows),
@@ -183,7 +182,7 @@ internal fun EditorSession.createWarpAdjustable(areaId: String?) {
 				marginPercent = record.parameters.floatValue(WarpCreationParameterKeys.MARGIN, birth.marginPercent),
 				quad = quadAllowed && record.parameters.booleanValue(WarpCreationParameterKeys.QUAD, birth.quad),
 			)
-		val rerun = warpCreationOf(base, baseSelection.targets, baseSelection.active, rerunBirth) ?: return@registerAdjustableOperation
+		val rerun = warpCreationOf(base, chosen.targets, chosen.active, rerunBirth) ?: return@registerAdjustableOperation
 
 		if (amendLastCommit(record, rerun.model)) {
 			reportRehome(base, rerun.rehome, "created ${rerun.warpId.raw}")
@@ -192,16 +191,17 @@ internal fun EditorSession.createWarpAdjustable(areaId: String?) {
 }
 
 /**
- * Whether the session's selection has anything Add Warp Deformer would wrap, in Object mode.
+ * Whether [chosen] has anything Add Warp Deformer would wrap, in Object mode.
  *
+ * @param Selection chosen The objects a warp would wrap.
  * @return Boolean True when a warp can be created.
  */
-internal fun EditorSession.canCreateWarp(): Boolean {
+internal fun EditorSession.canCreateWarp(chosen: Selection = selection.value): Boolean {
 	if (mode.value != EditorMode.Object) {
 		return false
 	}
 
-	val (drawables, deformers) = wrappableTargets(model.value, selection.value.targets)
+	val (drawables, deformers) = wrappableTargets(model.value, chosen.targets)
 
 	return drawables.isNotEmpty() || deformers.isNotEmpty()
 }

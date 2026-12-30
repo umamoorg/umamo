@@ -53,21 +53,20 @@ data class ViewportCamera(val centerX: Float, val centerY: Float, val zoom: Floa
 		copy(centerX = centerX - deltaXpx / zoom, centerY = centerY + deltaYpx / zoom)
 
 	/**
-	 * Cursor-anchored zoom by [deltaPercent] percentage points (the wheel zoom): the world point under
-	 * the cursor stays pinned to that same pixel, and the result snaps to the [stepPercent] grid so clean
-	 * values (… 100%, 50%, 25% …) are reachable instead of drifting off the fit-derived ratio.  The recenter
-	 * uses the snapped, clamped zoom so the pin holds exactly even at the limits.
+	 * Zooms one step about the cursor (the wheel zoom), keeping the world point under the cursor on that same pixel.
 	 *
-	 * @param Float deltaPercent   Percentage points to add (negative zooms out).
-	 * @param Float stepPercent    The grid the result snaps to (e.g. 1 or 5).
-	 * @param Float cursorXpx      Cursor X in pixels from the left.
-	 * @param Float cursorYpx      Cursor Y in pixels from the top.
-	 * @param Int   viewportWidth  Viewport width in pixels.
-	 * @param Int   viewportHeight Viewport height in pixels.
+	 * @param Boolean zoomIn         True to zoom in, false to zoom out.
+	 * @param Float   stepPercent    The step in percentage points (e.g. 1 or 5).
+	 * @param Boolean stepScales     Whether the step grows with the zoom ([steppedZoom]).
+	 * @param Float   cursorXpx      Cursor X in pixels from the left.
+	 * @param Float   cursorYpx      Cursor Y in pixels from the top.
+	 * @param Int     viewportWidth  Viewport width in pixels.
+	 * @param Int     viewportHeight Viewport height in pixels.
 	 * @return ViewportCamera The zoomed camera.
 	 */
-	fun zoomAtCursorByPercent(deltaPercent: Float, stepPercent: Float, cursorXpx: Float, cursorYpx: Float, viewportWidth: Int, viewportHeight: Int): ViewportCamera {
-		val newZoom = snappedZoom(deltaPercent, stepPercent)
+	fun zoomAtCursor(zoomIn: Boolean, stepPercent: Float, stepScales: Boolean, cursorXpx: Float, cursorYpx: Float, viewportWidth: Int, viewportHeight: Int): ViewportCamera {
+		// Recentering on the snapped, clamped zoom is what holds the pin exactly, even at the limits.
+		val newZoom = steppedZoom(zoomIn, stepPercent, stepScales)
 		val halfWidth = viewportWidth / 2f
 		val halfHeight = viewportHeight / 2f
 		val worldX = centerX + (cursorXpx - halfWidth) / zoom
@@ -81,30 +80,72 @@ data class ViewportCamera(val centerX: Float, val centerY: Float, val zoom: Floa
 	}
 
 	/**
-	 * Centered zoom by [deltaPercent] percentage points (the keyboard zoom-in/out), snapping to the
-	 * [stepPercent] grid and leaving the centered world point fixed.
+	 * Zooms one step about the viewport center (the keyboard zoom), keeping the centered world point fixed.
 	 *
-	 * @param Float deltaPercent Percentage points to add (negative zooms out).
-	 * @param Float stepPercent  The grid the result snaps to.
+	 * @param Boolean zoomIn      True to zoom in, false to zoom out.
+	 * @param Float   stepPercent The step in percentage points.
+	 * @param Boolean stepScales  Whether the step grows with the zoom ([steppedZoom]).
 	 * @return ViewportCamera The zoomed camera.
 	 */
-	fun zoomedByPercent(deltaPercent: Float, stepPercent: Float): ViewportCamera = copy(zoom = snappedZoom(deltaPercent, stepPercent))
+	fun zoomCentered(zoomIn: Boolean, stepPercent: Float, stepScales: Boolean): ViewportCamera = copy(zoom = steppedZoom(zoomIn, stepPercent, stepScales))
 
 	/**
-	 * The zoom scale after adding [deltaPercent] points to the current zoom-percentage and snapping to the
-	 * [stepPercent] grid, clamped to the limits.  Snapping to the grid is what makes round percentages
-	 * land exactly: from a 41.3% fit, +1%-steps pass through 42, 43, … 100, and +5%-steps through 45, 50, …
+	 * The zoom one step in or out from here, clamped to the limits.  A step snaps to a grid of its own size, so round
+	 * percentages are reached from any fit: from 41.3%, 1% steps pass through 42, 43, and so on.
 	 *
-	 * @param Float deltaPercent Percentage points to add.
-	 * @param Float stepPercent  The grid to snap to.
+	 * With [stepScales] the step doubles at 50% and again at each doubling of the zoom.  25%, 50%, 100%, and every
+	 * doubling after are always landed on, even when the step does not divide the range between them.
+	 *
+	 * @param Boolean zoomIn      True to zoom in, false to zoom out.
+	 * @param Float   stepPercent The step in percentage points, the smallest one when it scales.
+	 * @param Boolean stepScales  Whether the step grows with the zoom.
 	 * @return Float The new zoom scale (screen px per world unit).
 	 */
-	private fun snappedZoom(deltaPercent: Float, stepPercent: Float): Float {
-		val targetPercent = zoom * 100f + deltaPercent
-		val snappedPercent = (targetPercent / stepPercent).roundToInt() * stepPercent
+	private fun steppedZoom(zoomIn: Boolean, stepPercent: Float, stepScales: Boolean): Float {
+		val percent = zoom * 100f
+		val band = if (stepScales) zoomBandAt(percent, zoomIn, stepPercent) else ZoomBand(0f, MAX_PERCENT, stepPercent)
+		val stepCount = ((percent - band.fromPercent) / band.stepPercent + if (zoomIn) 1f else -1f).roundToInt()
+		val landedPercent = (band.fromPercent + stepCount * band.stepPercent).coerceIn(band.fromPercent, band.toPercent)
 
-		return (snappedPercent / 100f).coerceIn(MIN_ZOOM, MAX_ZOOM)
+		return (landedPercent / 100f).coerceIn(MIN_ZOOM, MAX_ZOOM)
 	}
+
+	/**
+	 * The band a scaling step moves through from [percent].  An edge belongs to the band being zoomed into, so a step
+	 * out of 100% is the one that led up to it.
+	 *
+	 * @param Float   percent     The zoom in percent.
+	 * @param Boolean zoomIn      True to zoom in, false to zoom out.
+	 * @param Float   stepPercent The smallest step in percentage points.
+	 * @return ZoomBand The band.
+	 */
+	private fun zoomBandAt(percent: Float, zoomIn: Boolean, stepPercent: Float): ZoomBand {
+		var band = ZoomBand(0f, FIRST_BAND_EDGE_PERCENT, stepPercent)
+
+		while (band.toPercent < MAX_PERCENT) {
+			// A zoom a rounding error short of an edge counts as on it, or a whole step would go into reaching it.
+			val slack = band.toPercent * BAND_EDGE_SLACK
+			val isPastBand = if (zoomIn) percent >= band.toPercent - slack else percent > band.toPercent + slack
+
+			if (!isPastBand) {
+				break
+			}
+
+			val edge = band.toPercent
+			band = ZoomBand(edge, edge * 2f, if (edge >= STEP_GROWTH_START_PERCENT) band.stepPercent * 2f else band.stepPercent)
+		}
+
+		return band
+	}
+
+	/**
+	 * A range of zoom that is stepped through evenly, from its lower edge up.
+	 *
+	 * @property Float fromPercent The lower edge.
+	 * @property Float toPercent   The upper edge, landed on even when the steps do not divide the band.
+	 * @property Float stepPercent The step within it.
+	 */
+	private class ZoomBand(val fromPercent: Float, val toPercent: Float, val stepPercent: Float)
 
 	/**
 	 * Returns the camera at true 1:1 (zoom 1) about the current center - the "actual size" / 100% view.
@@ -147,6 +188,18 @@ data class ViewportCamera(val centerX: Float, val centerY: Float, val zoom: Floa
 		/** Hard zoom floor / ceiling, so a stray wheel spin can't lose or explode the model. */
 		const val MIN_ZOOM: Float = 0.02f
 		const val MAX_ZOOM: Float = 64f
+
+		/** [MAX_ZOOM] in percent, the top edge of the last band. */
+		private const val MAX_PERCENT: Float = MAX_ZOOM * 100f
+
+		/** The first percentage a scaling step always lands on; each doubling of it is another. */
+		private const val FIRST_BAND_EDGE_PERCENT: Float = 25f
+
+		/** The percentage from which a scaling step grows. */
+		private const val STEP_GROWTH_START_PERCENT: Float = 50f
+
+		/** How close to a band's edge counts as on it, as a share of the edge. */
+		private const val BAND_EDGE_SLACK: Float = 1e-4f
 
 		/** Fraction of the viewport a fit leaves the content occupying, so it isn't edge-to-edge. */
 		const val FIT_MARGIN: Float = 0.9f

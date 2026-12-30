@@ -827,7 +827,6 @@
 	<string name="outliner_menu_visibility">Toggle Visibility</string>
 	<string name="outliner_menu_selectable">Toggle Selectability</string>
 	<string name="outliner_menu_rename">Rename</string>
-	<string name="outliner_menu_delete">Delete</string>
 	<string name="outliner_menu_delete_hierarchy">Delete Hierarchy</string>
 
 	<!-- Inspector puppet summary (a basic read-only view until per-entity selection lands). -->
@@ -961,12 +960,14 @@
 	<string name="cmd_uv_snap_cursor_selected">Cursor to Selected</string>
 	<string name="cmd_uv_snap_cursor_grid">Cursor to Grid</string>
 
-	<!-- Selection / navigation tools: Select Linked, Frame Selected, the Alt+Q mesh switch, Select Hierarchy. -->
+	<!-- Selection / navigation tools: Select Linked, Frame Selected, the Alt+Q mesh switch, and what the Outliner does with a hierarchy. -->
 	<string name="cmd_mesh_select_linked_cursor">Select Linked under Cursor</string>
 	<string name="cmd_mesh_select_linked">Select Linked</string>
 	<string name="cmd_view_frame_selected">Frame Selected</string>
 	<string name="cmd_switch_object_under_cursor">Switch Editing Object</string>
 	<string name="cmd_outliner_select_hierarchy">Select Hierarchy</string>
+	<string name="cmd_outliner_expand_hierarchy">Expand Hierarchy</string>
+	<string name="cmd_outliner_collapse_hierarchy">Collapse Hierarchy</string>
 	<string name="cmd_relation_select">Select</string>
 	<string name="cmd_relation_clear">Clear</string>
 	<string name="cmd_relation_pick">Pick</string>
@@ -1422,7 +1423,6 @@
 	<string name="pie_title_add">Add</string>
 	<string name="pie_title_vertex_groups">Vertex Groups</string>
 	<string name="pie_title_insert_key">Insert Key</string>
-	<string name="pie_insert_key_lattice">Lattice</string>
 	<string name="pie_insert_key_bone">Bone</string>
 	<string name="pie_insert_key_opacity">Opacity</string>
 	<string name="pie_insert_key_colors">Colors</string>
@@ -1970,6 +1970,11 @@
 	<string name="settings_interface_repeat_control_description">The control type the Parameters area shows for repeating parameters.  By default repeating parameters will show a circular dial.  Setting this to Slider and Pad will always show a slider or 2D pad for repeating parameters.</string>
 	<string name="settings_repeat_control_dial">Dial</string>
 	<string name="settings_repeat_control_slider">Slider and Pad</string>
+	<!-- interface.pieMenu.numbering: the digit each pie menu choice shows and is picked by. -->
+	<string name="settings_interface_pie_menu_numbering">Pie Menu Numbers</string>
+	<string name="settings_interface_pie_menu_numbering_description">Which number picks each pie menu choice.  Sequential counts clockwise from the left.  Cardinal matches the number pad.</string>
+	<string name="settings_pie_menu_numbering_sequential">Sequential</string>
+	<string name="settings_pie_menu_numbering_cardinal">Cardinal</string>
 	<!-- app.checkForUpdates, in Preferences and Quick Setup: the row's heading, then its checkbox. -->
 	<string name="settings_check_for_updates_heading">Check for Updates</string>
 	<string name="settings_check_for_updates_at_startup">At Startup</string>
@@ -2095,6 +2100,8 @@
 	<string name="settings_viewport_zoom_step_description">How far one notch of the mouse wheel zooms, in percent.</string>
 	<string name="settings_viewport_zoom_step_coarse">Coarse Zoom Step</string>
 	<string name="settings_viewport_zoom_step_coarse_description">How far one notch zooms while Shift is held, in percent.</string>
+	<string name="settings_viewport_zoom_step_scales">Scale Steps with Zoom</string>
+	<string name="settings_viewport_zoom_step_scales_description">The zoom change percentage will scale with the zoom percentage.</string>
 	<string name="settings_viewport_grid_scale">Grid Scale</string>
 	<string name="settings_viewport_grid_scale_description">The default spacing of the viewport's major grid lines, in world units.</string>
 	<string name="settings_viewport_grid_subdivisions">Grid Subdivisions</string>
@@ -2156,6 +2163,7 @@
 	<string name="keyform_choose_parameter_remove">Remove key from which parameter?</string>
 	<string name="keyform_sheet_select_owner">Select %1$s</string>
 	<string name="keyform_sheet_all_filtered">All tracks hidden by filters.</string>
+	<string name="keyform_sheet_no_matches">No matching tracks.</string>
 	<string name="keyform_sheet_filter_geometry">Deformation Tracks</string>
 	<string name="keyform_sheet_filter_channels">Property Tracks</string>
 	<string name="keyform_sheet_filter_blend_shapes">Blend Shape Tracks</string>
@@ -2181,7 +2189,7 @@
 	<string name="cmd_keyform_delete_keys">Delete Keys</string>
 	<string name="cmd_keyform_delete">Delete Key</string>
 	<string name="cmd_keyform_insert_pie">Insert Key by Type</string>
-	<string name="cmd_keyform_insert_lattice">Insert Lattice Key</string>
+	<string name="cmd_keyform_insert_lattice">Insert Warp Deformer Key</string>
 	<string name="cmd_keyform_insert_opacity">Insert Opacity Key</string>
 	<string name="cmd_keyform_insert_colors">Insert Color Keys</string>
 	<string name="cmd_keyform_insert_all">Insert All Keys</string>

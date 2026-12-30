@@ -14,6 +14,7 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -27,7 +28,6 @@ import androidx.compose.ui.text.rememberTextMeasurer
 import kotlinx.coroutines.flow.first
 import org.umamo.edit.Selection
 import org.umamo.edit.SelectionTarget
-import org.umamo.ui.action.rememberCommandMenuFor
 import org.umamo.ui.kit.VerticalScrollbarOverlay
 import org.umamo.ui.model.LocalDrawableThumbnails
 import org.umamo.ui.model.LocalEditorSession
@@ -57,6 +57,7 @@ import org.umamo.ui.workspace.spaces.zebraFill
  *   OutlinerRowDrag.kt          the drop insertion line and the drop dispatch
  *   OutlinerRowMetrics.kt       the measurements every row shares, and the one width the rows are fixed to
  *   OutlinerMenus.kt            the entries of a row's context menu
+ *   OutlinerFolds.kt            the folding of whole hierarchies, which the shell's commands reach by area
  *   OutlinerLabels.kt           the localized chrome
  *
  * and, holding no composable so commonTest pins them directly:
@@ -108,11 +109,18 @@ fun OutlinerSpace(scope: AreaScope, modifier: Modifier = Modifier) {
 	// falling through to the shell's clear-selection branch.
 	dragController.parkCancelOnSeam()
 	val labels = outlinerLabels()
-	val clipboardMenu = rememberCommandMenuFor(CLIPBOARD_ROWS)
+	val commandMenus = rememberOutlinerCommandMenus()
 	val tree = remember(puppet, labels.root, labels.deformers) { buildOutlinerTree(puppet, labels.root, labels.deformers) }
 	// Search / filter state shared with the area-header controls (outlinerHeaderControls) through the
 	// hosting AreaScope - the header slot is a sibling subtree, so a body-local remember cannot reach it.
 	val viewState = scope.spaceState(OUTLINER_VIEW_STATE_KEY) { OutlinerViewState() }
+	// Registered for the area's lifetime, so the fold commands reach this outliner by its area id.
+	val foldHub = LocalOutlinerFoldHub.current
+	val currentTree = rememberUpdatedState(tree)
+	DisposableEffect(scope.areaId, foldHub, viewState) {
+		foldHub?.register(scope.areaId, OutlinerFolds(viewState) { currentTree.value })
+		onDispose { foldHub?.unregister(scope.areaId) }
+	}
 	// Expand state keyed by stable node id, on the view state so a saved document carries it (UMA §7.3).
 	// Default collapsed - only the root opens.
 	val expanded = viewState.expanded
@@ -237,7 +245,8 @@ fun OutlinerSpace(scope: AreaScope, modifier: Modifier = Modifier) {
 							showSelectableColumn = viewState.showSelectableColumn,
 							showVisibilityColumn = viewState.showVisibilityColumn,
 							labels = labels,
-							clipboardMenu = clipboardMenu,
+							commandMenus = commandMenus,
+							areaId = scope.areaId,
 							viewState = viewState,
 							session = editorSession,
 							onSelect = { toggle, extend ->

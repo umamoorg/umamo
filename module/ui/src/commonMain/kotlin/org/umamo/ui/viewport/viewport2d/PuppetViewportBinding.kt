@@ -435,6 +435,8 @@ fun rememberPuppetViewportHost(
 					settings.getDouble(ViewportSettings.ZOOM_STEP_COARSE_KEY)
 						?: ViewportSettings.ZOOM_STEP_COARSE_DEFAULT
 				).toFloat()
+			service.zoomStepScales =
+				settings.getBoolean(ViewportSettings.ZOOM_STEP_SCALES_KEY) ?: ViewportSettings.ZOOM_STEP_SCALES_DEFAULT
 			service.supersampleEnabled =
 				settings.getBoolean(ViewportSettings.SUPERSAMPLE_KEY) ?: ViewportSettings.SUPERSAMPLE_DEFAULT
 			service.supersampleWhileResizing =

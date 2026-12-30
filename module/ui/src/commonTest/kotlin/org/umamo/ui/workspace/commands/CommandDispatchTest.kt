@@ -76,6 +76,7 @@ import org.umamo.ui.workspace.sidebar.AreaSidebarHub
 import org.umamo.ui.workspace.sidebar.SidebarState
 import org.umamo.ui.workspace.spaces.keyformsheet.KeyformSheetSurface
 import org.umamo.ui.workspace.spaces.keyformsheet.KeyformSheetViews
+import org.umamo.ui.workspace.spaces.outliner.OutlinerFoldHub
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -191,7 +192,7 @@ class CommandDispatchTest {
 		for (mode in EditorMode.entries) {
 			val session = session(mode)
 			assertEquals(mode, session.mode.value, "the session must really be in $mode mode")
-			val availableById = objectCommands(session, null, SessionAvailability(session)).associate { command -> command.id to command.availability.isAvailable() }
+			val availableById = objectCommands(session, null, routing(null), OutlinerFoldHub(), SessionAvailability(session)).associate { command -> command.id to command.availability.isAvailable() }
 
 			for (id in listOf("object.hideUnselected", "object.unhideAll")) {
 				assertEquals(mode == EditorMode.Object, availableById.getValue(id), "$id in $mode mode")
@@ -203,7 +204,7 @@ class CommandDispatchTest {
 		session.toggleVisibility(drawable)
 		assertFalse(session.model.value.drawables.first().isVisible)
 
-		objectCommands(session, null, SessionAvailability(session)).run("object.unhideAll")
+		objectCommands(session, null, routing(null), OutlinerFoldHub(), SessionAvailability(session)).run("object.unhideAll")
 
 		assertTrue(session.model.value.drawables.first().isVisible)
 	}
@@ -222,7 +223,7 @@ class CommandDispatchTest {
 				override fun set(selection: Selection) = session.setSelection(selection)
 			}
 
-		objectCommands(session, handle, SessionAvailability(session)).run("object.toggleVisibility")
+		objectCommands(session, handle, routing(null), OutlinerFoldHub(), SessionAvailability(session)).run("object.toggleVisibility")
 
 		assertFalse(session.model.value.deformers.single().isVisible)
 		assertFalse(session.model.value.drawables.single().isVisible)
@@ -895,6 +896,28 @@ class CommandDispatchTest {
 		assertEquals(bone.id, deformersAlone.model.value.deformers.first { deformer -> deformer.id == warp.id }.parent)
 	}
 
+	/** Given the objects of a list row, Delete takes those in any mode and ungroups a part, whatever is selected. */
+	@Test
+	fun deleteTakesTheObjectsItIsGiven() {
+		val session = session(EditorMode.Object)
+		val delete = structureCommands(session, routing(HoveredSurface(viewportArea, SpaceKind.Viewport2D))).first { command -> command.id == "object.delete" }
+		val art = SelectionTarget.Drawable(DrawableId("a"))
+		val warp = SelectionTarget.Deformer(DeformerId("w"))
+		session.setSelection(Selection(setOf(art), art))
+		session.setMode(EditorMode.Edit)
+		assertEquals(EditorMode.Edit, session.mode.value)
+		val stepsBefore = session.historyView.value.steps.size
+
+		assertFalse(delete.isAvailable(), "the chord deletes no object in Edit mode")
+		assertFalse(delete.isAvailable(Selection()), "there is nothing to delete")
+		assertTrue(delete.isAvailable(Selection(setOf(warp), warp)))
+		delete.handler.run(Selection(setOf(warp), warp))
+
+		assertTrue(session.model.value.deformers.isEmpty())
+		assertEquals(listOf(DrawableId("a")), session.model.value.drawables.map { drawable -> drawable.id }, "the selection is left alone")
+		assertEquals(stepsBefore + 1, session.historyView.value.steps.size, "one step")
+	}
+
 	/** Set Parent, Clear Parent, and Delete track Object-mode selection state. */
 	@Test
 	fun theStructureCommandsFollowTheObjectSelection() {
@@ -1120,18 +1143,18 @@ class CommandDispatchTest {
 
 		overUv.run("view.overlay.warps")
 		overUv.run("view.overlay.bones")
-		assertFalse(uvOverlays[OverlayToggle.Warps] || uvOverlays[OverlayToggle.Bones], "a UV editor shows no deformer, so nothing flips")
-		assertFalse(viewportOverlays[OverlayToggle.Warps] || viewportOverlays[OverlayToggle.Bones], "and the 2D area's rows stay off")
+		assertTrue(uvOverlays.isAtDefaults, "a UV editor shows no deformer, so nothing flips")
+		assertTrue(viewportOverlays.isAtDefaults, "and the 2D area's rows stay as they were")
 
 		val overViewport = overlayCommands(hub, routing(HoveredSurface(viewportArea, SpaceKind.Viewport2D)), viewportPresent = true)
 		overViewport.run("view.overlay.bones")
-		assertTrue(viewportOverlays[OverlayToggle.Bones], "over the 2D viewport the bones flip on")
+		assertFalse(viewportOverlays[OverlayToggle.Bones], "over the 2D viewport the bones flip off")
 		assertFalse(viewportOverlays[OverlayToggle.Warps], "and the warps stay off")
 		overViewport.run("view.overlay.warps")
-		assertTrue(viewportOverlays[OverlayToggle.Warps] && viewportOverlays[OverlayToggle.Bones], "the warps flip on beside them")
+		assertTrue(viewportOverlays[OverlayToggle.Warps], "the warps flip on")
+		assertFalse(viewportOverlays[OverlayToggle.Bones], "and the bones stay off")
 		overViewport.run("view.overlay.bones")
-		assertFalse(viewportOverlays[OverlayToggle.Bones])
-		assertTrue(viewportOverlays[OverlayToggle.Warps], "and each flips off alone")
+		assertTrue(viewportOverlays[OverlayToggle.Warps] && viewportOverlays[OverlayToggle.Bones], "both can be on at once")
 	}
 
 	/** Sidebar tab commands cycle the hovered area's tabs with wraparound. */

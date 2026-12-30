@@ -7,6 +7,7 @@ package org.umamo.ui.viewport
 internal object ViewportSettings {
 	const val ZOOM_STEP_KEY = "viewport.zoomStepPercent"
 	const val ZOOM_STEP_COARSE_KEY = "viewport.zoomStepCoarsePercent"
+	const val ZOOM_STEP_SCALES_KEY = "viewport.zoomStepScales"
 	const val GRID_SCALE_KEY = "viewport.grid.scale"
 	const val GRID_SUBDIVISIONS_KEY = "viewport.grid.subdivisions"
 	const val UV_GRID_SCALE_KEY = "viewport.uvGrid.scale"
@@ -18,6 +19,9 @@ internal object ViewportSettings {
 
 	const val ZOOM_STEP_DEFAULT = 1.0
 	const val ZOOM_STEP_COARSE_DEFAULT = 5.0
+
+	/** Both steps grow with the zoom; off keeps them the same at every zoom. */
+	const val ZOOM_STEP_SCALES_DEFAULT = true
 
 	/** Default supersampling state; off renders at 1x. */
 	const val SUPERSAMPLE_DEFAULT = true

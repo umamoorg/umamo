@@ -838,7 +838,7 @@ private fun BindChip(
 			bind != null -> bindLabel(bind)
 			else -> stringResource(Res.string.settings_keybindings_unbound)
 		}
-	ChordChipFace(label = label, armed = capturing, modifier = modifier, onClick = if (capturing) null else onStartCapture)
+	ChordChipFace(label = label, armed = capturing, modifier = modifier, muted = bind == null, onClick = if (capturing) null else onStartCapture)
 }
 
 /**
@@ -848,10 +848,11 @@ private fun BindChip(
  * @param String    label    The text the face shows.
  * @param Boolean   armed    Whether it is waiting for a chord or a MIDI control.
  * @param Modifier  modifier Layout modifier for the face.
+ * @param Boolean   muted    Whether the label is dimmed while the face is not armed, as an empty slot's is.
  * @param Function? onClick  What a click does, or null for a face that only swallows the press.
  */
 @Composable
-private fun ChordChipFace(label: String, armed: Boolean, modifier: Modifier = Modifier, onClick: (() -> Unit)? = null) {
+private fun ChordChipFace(label: String, armed: Boolean, modifier: Modifier = Modifier, muted: Boolean = false, onClick: (() -> Unit)? = null) {
 	val colors = LocalUmamoColors.current
 	val typography = LocalUmamoTypography.current
 	val shapes = LocalUmamoShapes.current
@@ -871,7 +872,12 @@ private fun ChordChipFace(label: String, armed: Boolean, modifier: Modifier = Mo
 		Text(
 			text = label,
 			style = typography.labelMedium,
-			color = if (armed) colors.accentText else colors.text,
+			color =
+				when {
+					armed -> colors.accentText
+					muted -> colors.textMuted
+					else -> colors.text
+				},
 			maxLines = 1,
 			overflow = TextOverflow.Ellipsis,
 		)

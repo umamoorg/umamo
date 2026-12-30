@@ -27,6 +27,7 @@ Umamo is early alpha.
 * Keyform Sheet: Cut(Ctrl+X), Copy(Ctrl+C), and Paste(Ctrl+V) for keys.
 * Keyform Sheet: The ruler is now always shown and can be dragged to move the playhead.
 * Keyform Sheet: Pasting keys now scrolls the sheet to them.
+* Keyform Sheet: New search field in the header to filter by object or track name.
 * Keymap: The Cubism preset now has Shift+D for Duplicate.
 * MIDI: MIDI controllers can now be used as an input device.  This is off by default and can be turned on in Settings -> MIDI.
 * MIDI: Buttons and pads can be bound to commands in the Keybindings settings alongside keyboard shortcuts.
@@ -38,12 +39,15 @@ Umamo is early alpha.
 * Operation Strip: Added an option for faces pasted into another mesh to be added or to replace.
 * Operation Strip: To Shape now has a "Start From" option to have the shape operation start from the default form or the current shape.
 * Operation Strip: Pasted keys can be moved to their original values, scaled to the range of the parameter, or replace the keys between them.
+* Outliner: New Expand Hierarchy and Collapse Hierarchy commands context menu.
 * Properties: The position, length, angle, and scale of a bone can now be edited.  These were read-only for rotation deformers.
 * Properties: New Vertex Groups section for drawables and Envelope section for bones on the Data tab.
 * Settings: New settings:
 	* Colors: Bone section under Deformers with idle, selected, active, unkeyed, hovered, and envelope colors.
 	* Colors: Zero Weights color under Mesh Editing.
-	* MIDI: Enable MIDI input, choose which devices to listen to, and set the encoder step.
+	* Interface: Restored number pad ordinal number for pie menus with a new option to choose between sequential or ordinal.
+	* MIDI: New MIDI controller input settings.
+	* Viewport: Scale Steps with Zoom: Scale the zoom percentage based on the current zoom level.
 * Sidebar: New Vertex Weights panel to edit, copy, and normalize the weights of the active vertex in Edit Mode.
 * UI: Viewport Overlays has new Bones, Bone Envelopes, Vertex Group Weights, and Weight Limit Warnings toggles.
 * Vertex Weights: Drawables can now be weighted to multiple bones and warp deformers.
@@ -66,6 +70,7 @@ Umamo is early alpha.
 * Object Mode: Selection to Cursor, Selection to Active, and Selection to Grid now move every selected object to its own target, including objects inside of another selected object.
 * Operation Strip: Add Warp Deformer, Subdivide Lattice, and To Shape now start from the last used settings.
 * Outliner: The menu of a selected row now acts on every selected row instead of only the one clicked.  This applies to Select Hierarchy, Toggle Visibility, Toggle Selectability, Delete, and Delete Hierarchy.
+* Outliner: When opening a context menu on a row it now outlines it.
 * Outliner: The Armature row is now named Deformers.  Armature is being reused for a future bone only skeleton feature.
 * Parameters: Long parameter names now stay on one line and end in an ellipsis.
 * Pose Mode: Opacity, Colors, and All in the Insert Key by Type(K) pie menu have moved over by one to make room for Bone.
@@ -93,6 +98,7 @@ Umamo is early alpha.
 * Keyform Sheet: Deleting every key on one parameter of an object keyed on two or more now leaves it as it is at the default value of that parameter.
 * Keyform Sheet: The playhead now follows a change to the default value of a parameter that has not been moved yet.
 * Object Mode: Rotating and scaling around the Active Element now works when the active object is inside of another selected object.
+* Outliner: Add Bone and Add Warp Deformer will now act on the clicked row or the selection.
 * Outliner: Dragging a warp deformer under a scaled rotation deformer no longer resizes the rotation deformers inside of it.
 * Outliner: Undo and redo no longer scroll the list when the selected row is already in view.
 * Parameters: Undoing the first change to a newly added parameter now moves its slider back.

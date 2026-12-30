@@ -62,6 +62,50 @@ internal data class OutlinerNode(
 )
 
 /**
+ * The stable node id of the row that stands for [target] (UMA § 7.3 `expanded`).
+ *
+ * @param SelectionTarget target The part, drawable, or deformer.
+ * @return String The node id.
+ */
+internal fun outlinerNodeId(target: SelectionTarget): String =
+	when (target) {
+		is SelectionTarget.Drawable -> "drawable:${target.id.raw}"
+		is SelectionTarget.Part -> "part:${target.id.raw}"
+		is SelectionTarget.Deformer -> "deformer:${target.id.raw}"
+	}
+
+/**
+ * The ids of every node that has children, at or under any of [nodeIds].
+ *
+ * @param OutlinerNode root    The tree.
+ * @param Set<String>  nodeIds The nodes whose hierarchies are looked through.
+ * @return List<String> The branches' ids; empty when none of the nodes holds anything.
+ */
+internal fun branchIdsUnder(root: OutlinerNode, nodeIds: Set<String>): List<String> {
+	val branchIds = ArrayList<String>()
+
+	/**
+	 * Adds [node]'s id when it is a branch inside one of the hierarchies, then looks through its children.
+	 *
+	 * @param OutlinerNode node   The node.
+	 * @param Boolean      within Whether one of its ancestors is among the nodes asked for.
+	 */
+	fun visit(node: OutlinerNode, within: Boolean) {
+		val inside = within || node.id in nodeIds
+
+		if (inside && node.children.isNotEmpty()) {
+			branchIds.add(node.id)
+		}
+
+		node.children.forEach { child -> visit(child, inside) }
+	}
+
+	visit(root, within = false)
+
+	return branchIds
+}
+
+/**
  * Builds the outliner tree from [puppet]: a root holding the Deformers hierarchy followed by the
  * top-level org tree in order.  Dangling ids are dropped.
  *
@@ -84,7 +128,7 @@ internal fun buildOutlinerTree(puppet: PuppetModel, rootLabel: String = "Puppet"
 	 */
 	fun drawableNode(drawable: Drawable): OutlinerNode =
 		OutlinerNode(
-			id = "drawable:${drawable.id.raw}",
+			id = outlinerNodeId(SelectionTarget.Drawable(drawable.id)),
 			label = drawable.name,
 			icon = OutlinerIcon.Drawable,
 			dimmed = !drawable.isVisible,
@@ -104,7 +148,7 @@ internal fun buildOutlinerTree(puppet: PuppetModel, rootLabel: String = "Puppet"
 	 */
 	fun partNode(part: Part): OutlinerNode =
 		OutlinerNode(
-			id = "part:${part.id.raw}",
+			id = outlinerNodeId(SelectionTarget.Part(part.id)),
 			label = part.name,
 			icon = OutlinerIcon.Part,
 			dimmed = !part.isVisible || part.isSketch,
@@ -253,7 +297,7 @@ private fun buildDeformersNode(puppet: PuppetModel, deformersLabel: String): Out
 			}
 
 		return OutlinerNode(
-			id = "deformer:${deformer.id.raw}",
+			id = outlinerNodeId(SelectionTarget.Deformer(deformer.id)),
 			label = deformer.name,
 			icon = icon,
 			dimmed = !deformer.isVisible,
