@@ -389,7 +389,7 @@ class ViewportChromePointerIsolationTest {
 			assertEquals(0, grabs, "the button under the click dispatches nothing")
 		}
 
-	/** With Circle select or a brush armed here, the toolbar runs its commands and the chrome keeps the wheel. */
+	/** With Circle Select or a brush armed in this area, the toolbar runs its commands and the chrome retains wheel events. */
 	@OptIn(ExperimentalTestApi::class)
 	@Test
 	fun anArmedToolLeavesTheChromeUsable() {

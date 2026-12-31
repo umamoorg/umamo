@@ -168,9 +168,8 @@ internal fun viewportPickStack(service: PuppetViewportService, areaId: String, p
 internal fun Selection.selectedDrawableIds(): Set<DrawableId> = targets.mapNotNull { target -> (target as? SelectionTarget.Drawable)?.id }.toSet()
 
 /**
- * Adds the selectable objects whose world anchor a Circle-select stroke's dabs cover to (or removes them from) the
- * working selection, dab by dab, so the last object the brush reaches becomes the active one.  Dabs that cover nothing
- * return [working] itself.
+ * Adds or removes selectable objects whose world anchor falls within [dabs], applied in order so the last hit becomes
+ * active.  Returns [working] unchanged if no dab hits anything.
  *
  * @param Selection                        working The stroke's working selection.
  * @param Boolean                          erasing True when the stroke removes what it paints.

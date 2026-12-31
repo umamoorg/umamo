@@ -87,27 +87,24 @@ import org.umamo.ui.workspace.RelationPickController
 import org.umamo.ui.workspace.ViewportHost
 
 /*
- * The 2D viewport surface, in world space: the host that binds an area to the render service (this
- * file), the overlays it stacks over the posed puppet (the Edit and Object gizmos, the relation pick, the
- * 2D cursor, the HUD), and what those overlays run - the session-request handlers, the operation-strip
- * registrations, and the area's camera.  The UV editor's counterparts are in uv.  The two surfaces never
- * import each other: what both need is in gizmo or at the viewport root.
+ * World-space 2D viewport surface: binds an area to the render service (this file) and stacks the
+ * Edit/Object gizmos, relation pick, 2D cursor, and HUD over the rendered puppet.  UV-editor
+ * counterparts live in `uv`; shared code lives in `gizmo` or the viewport root.
  */
 
-/** How many layers one fill pass decodes before handing them over, so visible art lands early. */
+/** Number of source layers decoded per batch before handing them to the renderer. */
 private const val SOURCE_LAYER_FILL_CHUNK = 8
 
 /**
- * The viewport host plus its render service and preview seams, returned together so the app can inject
- * the host into the editor shell and provide the service / thumbnails / render-sync into their locals.
- * The per-area camera controllers are not carried here: each viewport / UV leaf registers its own
- * into the shared AreaCameraHub, and the view commands resolve the hovered area through that hub.
+ * Bundle of the viewport host, render service, and preview seams provided by the app shell.
+ *
+ * Per-area camera controllers are registered individually into the shared `AreaCameraHub` rather
+ * than carried here.
  *
  * @property ViewportHost              host       The Viewport2D host injected into the editor shell.
- * @property DrawableThumbnailProvider thumbnails Art-mesh previews for the Outliner hover (LocalDrawableThumbnails).
- * @property PuppetRenderSync          renderSync Streams transient preview models to the renderer (LocalPuppetRenderSync).
- * @property PuppetViewportService     service    The render service itself (LocalPuppetViewportService), so the UV
- *                                                editor can register a UV-editor area and drive its camera through the same engine.
+ * @property DrawableThumbnailProvider thumbnails Art-mesh previews for Outliner hover (`LocalDrawableThumbnails`).
+ * @property PuppetRenderSync          renderSync Streams transient preview models to the renderer (`LocalPuppetRenderSync`).
+ * @property PuppetViewportService     service    The shared render service (`LocalPuppetViewportService`).
  */
 class PuppetViewportBinding(
 	val host: ViewportHost,
@@ -117,9 +114,8 @@ class PuppetViewportBinding(
 )
 
 /**
- * Tracks how much of the puppet lacks source artwork across a display-mode session (drawables
- * with no recoverable art in the plan, or layers that fail to decode).  Residency omissions for
- * budget are excluded.
+ * Tracks drawables lacking usable source artwork during a display-mode session (unmapped drawables
+ * or layers that fail to decode).  Budget-driven residency omissions are excluded.
  */
 private class SourceArtworkGaps {
 	private var plan: LayerDrawPlan = LayerDrawPlan.EMPTY
@@ -128,7 +124,7 @@ private class SourceArtworkGaps {
 	private var reportedUnavailable = false
 
 	/**
-	 * Starts over against a new mapping.
+	 * Resets gap tracking for a new layer mapping.
 	 *
 	 * @param LayerDrawPlan plan The new layer mapping.
 	 */
@@ -140,15 +136,15 @@ private class SourceArtworkGaps {
 	}
 
 	/**
-	 * Records layers that would not decode.
+	 * Records layers that failed to decode.
 	 *
-	 * @param Set<String> layerKeys The layers that failed.
-	 * @return Boolean True when this added something not already known.
+	 * @param Set<String> layerKeys The undecodable layer keys.
+	 * @return Boolean True if any new key was added.
 	 */
 	fun addUndecodable(layerKeys: Set<String>): Boolean = undecodable.addAll(layerKeys)
 
 	/**
-	 * Tells the rigger once per increase, so a chunked fill does not repeat itself.
+	 * Emits a notice when the count of missing-artwork drawables increases.
 	 *
 	 * @param EditorSession session The session carrying the notice.
 	 */
@@ -160,21 +156,14 @@ private class SourceArtworkGaps {
 		}
 
 		reportedCount = total
-		// A partly-recoverable document displays from a mix, which must not read as a clean switch.  The
-		// count goes to the log because the notice carries no arguments; the message's job is only to stop
-		// the mix from being silent.
+		// Log the exact count because the notice has no format arguments; it only flags the mixed fallback.
 		UmamoLog.warn("source-artwork display: $total drawable(s) have no usable artwork and stay on the atlas")
 		session.emitNotice("notice.display.partialSourceArtwork", NoticePlacement.NearCursor)
 	}
 
 	/**
-	 * Tells the rigger when the requested display mode cannot engage AT ALL, once per mapping.
-	 *
-	 * The renderer's own gate is all or nothing: it engages only when every displayable layer is
-	 * resident, and displayable means the plan maps it and it decodes.  So "nothing displayable" -
-	 * an empty mapping, or every mapped layer undecodable - leaves the mode requested but silently
-	 * never engaging, with the toggle set and the puppet unchanged.  This is that condition computed
-	 * from the producer's own state, mirroring the renderer's wanted-set test exactly.
+	 * Emits a notice once per mapping when no mapped layer is displayable, mirroring the
+	 * renderer's all-or-nothing activation gate.
 	 *
 	 * @param EditorSession session The session carrying the notice.
 	 */
@@ -196,45 +185,38 @@ private class SourceArtworkGaps {
 }
 
 /**
- * The viewport's selection tint, pairing the drawables it tints with the active one tinted apart, only in Object
- * mode.  In Edit mode the highlight would fight the mesh gizmo overlay, and Pose mode acts on deformers, so a tinted
- * drawable would read as something it poses.  Derived from the mode rather than stashed, so leaving either mode
- * restores the tint with the selection never touched.
+ * Resolves the drawables to tint and the active drawable id for Object mode only.
+ *
+ * Suppressed in Edit and Pose modes so the tint does not conflict with the mesh gizmo or imply
+ * that deformer edits act on drawables.
  *
  * @param Selection  selection        The committed object selection.
- * @param EditorMode mode             The editor mode.
- * @param Selection? previewSelection What an in-flight object circle stroke has painted, or null.
- * @return Pair<Set<DrawableId>, DrawableId?> The tinted drawables and the active one, or null for none.
+ * @param EditorMode mode             The current editor mode.
+ * @param Selection? previewSelection Transient selection from an active circle stroke, or null.
+ * @return Pair<Set<DrawableId>, DrawableId?> Tinted drawables paired with the active drawable id, or null.
  */
 internal fun selectionTintOf(selection: Selection, mode: EditorMode, previewSelection: Selection?): Pair<Set<DrawableId>, DrawableId?> {
 	if (mode != EditorMode.Object) {
 		return emptySet<DrawableId>() to null
 	}
 
-	// The shown selection's drawables tint, its active (last-selected) drawable apart.  A part or deformer active
-	// target yields no active, and a live stroke has none yet, so every drawable then tints plain.
+	// Non-drawable active targets and live strokes yield null, tinting all selected drawables uniformly.
 	val shown = shownSelection(selection, previewSelection)
 
 	return shown.selectedDrawableIds() to (shown.active as? SelectionTarget.Drawable)?.id
 }
 
 /**
- * Builds a [PuppetViewportBinding] backed by a [PuppetViewportService]: the puppet renders on the engine's own
- * thread and shows as a Compose `Image` with a per-area pan/zoom camera, so the gizmos and the HUD layer over it as
- * ordinary Compose content.  The service is created through [serviceFactory] and owned for the life of this
- * composition (one document).
+ * Creates a [PuppetViewportBinding] backed by a [PuppetViewportService] owned by this composition.
  *
- * @param PuppetModel                  puppet         The rig to render (the document's model at open; the service builds from it).
- * @param AtlasPageBinding             atlasPages     The session's effective atlas pages, paired with their atlas value;
- *                                                    re-published into the live service when a repack (or its undo) swaps them.
- * @param SourceArtRasters             artRasters     The document's source artwork pixels, for the source-artwork display.
- * @param LiveParams                   liveParams     The shared parameter hand-off.
- * @param EditorSession                session        The per-document session (its selection drives picking + tint, its model
- *                                                    drives the visibility re-render).
- * @param PuppetViewportServiceFactory serviceFactory Creates (and starts) the platform render service.
- * @param Map                          initialCameras The cameras the document was saved with, by area and surface (docs/format/UMA.md § 7.3);
- *                                                    read once, as the service is built.
- * @return PuppetViewportBinding The host, the render service, and the preview seams the shell and app wire up.
+ * @param PuppetModel                  puppet         Initial document model used to build the service.
+ * @param AtlasPageBinding             atlasPages     Effective atlas pages; re-published when repacks or undo swap them.
+ * @param SourceArtRasters             artRasters     Source artwork pixels for source-artwork display mode.
+ * @param LiveParams                   liveParams     Shared parameter hand-off.
+ * @param EditorSession                session        Document session driving selection, tint, and visibility.
+ * @param PuppetViewportServiceFactory serviceFactory Creates and starts the platform render service.
+ * @param Map                          initialCameras Saved cameras by area and surface (docs/format/UMA.md § 7.3), read once at creation.
+ * @return PuppetViewportBinding The host, render service, thumbnails, and preview sync seam.
  */
 @Composable
 fun rememberPuppetViewportHost(
@@ -246,27 +228,21 @@ fun rememberPuppetViewportHost(
 	serviceFactory: PuppetViewportServiceFactory,
 	initialCameras: Map<AreaCameraKey, ViewportCamera> = emptyMap(),
 ): PuppetViewportBinding {
-	// The page set is deliberately NOT a key: the session swaps pages mid-document (a repack, or its
-	// undo), and that flows into the LIVE service below - re-keying here would tear down the whole GL
-	// engine and every per-area camera for what is a texture upload.
+	// Omit atlasPages from the remember key: repacks and undo swap textures into the live service below
+	// without tearing down the GL engine or per-area cameras.
 	val service =
 		remember(puppet, liveParams) {
-			// Seeded here, inside the remember, so the cameras are in place before any area below registers.
+			// Seed cameras before any area registers below.
 			serviceFactory(puppet, atlasPages.textures, liveParams).also { created -> created.seedCameras(initialCameras) }
 		}
 	DisposableEffect(service) {
 		onDispose { service.dispose() }
 	}
-	// The effective pages, following the session's atlas resolution.  The first fire re-publishes the
-	// construction pair, which the renderer recognizes by identity and skips.
+	// First emission re-publishes the construction pair, which the renderer skips by identity.
 	LaunchedEffect(service, atlasPages) {
 		service.setAtlasPages(atlasPages)
 	}
-	// Bridge the session's selection to the render thread: push the selected drawable ids (the only kind the
-	// viewport tints) plus the active (last-selected) one, so it re-renders the tint with the active drawable
-	// distinguished from the rest of a multi-selection.  The session is the source of truth, so this also
-	// follows an undo/redo that changes the selection.  Mirrors how settings/liveparams reach the render thread.
-	// What tints in which mode is selectionTintOf's rule.
+	// Bridge session selection and mode to the render thread for drawable tinting.
 	LaunchedEffect(service, session) {
 		combine(session.selection, session.mode, session.previewSelection, ::selectionTintOf)
 			.distinctUntilChanged()
@@ -275,34 +251,22 @@ fun rememberPuppetViewportHost(
 				service.setActiveSelection(activeDrawableId)
 			}
 	}
-	// Bridge the session's model to the render thread on every committed edit or undo/redo: push the whole
-	// model (so a layer reorder re-sorts the draw order) and the resolved Parts-panel visibility cascade (so
-	// an eyeball toggle hides / re-shows art).  Edit mode renders the same model as Object mode — the gizmo
-	// overlay projects itself onto the real deformed geometry, so there is no edit-view transform here.
+	// Bridge model edits and Parts-panel visibility to the render thread.
 	LaunchedEffect(service, session) {
 		session.model.collect { model ->
 			service.setModel(model)
 			service.setShownDrawables(model.visibleDrawableIds())
 		}
 	}
-	// The mesh overlay the renderer draws over the art in every 2D area - the Edit cage, with the weights of the
-	// active vertex groups, the marks of what an export would take from them, and the wireframe of the shown meshes
-	// while some area shows each: derived off the UI thread from the mode, the mesh selection (or a live brush
-	// stroke), the model, the active vertex groups, and the areas' demand, and published only when what it shows
-	// changes - a Grab's preview pushes and its confirm move positions, which the overlay does not carry.  The sizes
-	// reach the running derive as a flow rather than as an effect key, so a density change never restarts it
-	// mid-derive; the demand is keyed on the service, as the areas that fill it are.
+	// Sizes flow into the derivation instead of keying the effect, avoiding restarts on density changes.
 	val meshOverlaySizes = rememberUpdatedState(editMeshOverlaySizes(LocalDensity.current))
 	val overlayDemand = remember(service) { OverlayDemand() }
-	// The model a gesture or a field's scrub is previewing.  The render sync below writes it and hands it to the
-	// composition, where a UV area and the sidebar's weights follow it; the weights drawn over the art follow it here.
+	// Live preview model written by renderSync so UV areas, sidebar weights, and art overlays stay in sync.
 	val previewedModel = remember(service, session) { mutableStateOf<PuppetModel?>(null) }
 	LaunchedEffect(service, session) {
 		publishMeshOverlay(service, session, snapshotFlow { meshOverlaySizes.value }, overlayDemand, snapshotFlow { previewedModel.value })
 	}
-	// What an edit in flight previews on the lattices and bones it changes, off the window's live mesh preview.  The
-	// shell provides that to what it composes and the host is built outside the shell, so the host learns it through its
-	// areas.
+	// The host is created outside the shell, so active area leaves publish the shell's LiveMeshPreview here.
 	val livePreviewLink = remember(service) { mutableStateOf<LiveMeshPreview?>(null) }
 	val cageDrags =
 		remember(livePreviewLink) {
@@ -312,18 +276,12 @@ fun rememberPuppetViewportHost(
 				}
 			}
 		}
-	// The deformers every 2D area draws over the art in Object and Pose mode: which warps' lattices and which bones,
-	// in which role, and the bones' envelopes while some area shows them or one is being changed.  The renderer reads
-	// their shapes off the pose it draws, so a pose change publishes nothing.
 	val deformerSizes = rememberUpdatedState(deformerOverlaySizes(LocalDensity.current))
 	val relationPickLink = remember(service) { mutableStateOf<RelationPickController?>(null) }
 	LaunchedEffect(service, session) {
 		publishDeformerOverlay(service, session, snapshotFlow { deformerSizes.value }, snapshotFlow { relationPickLink.value?.request }, overlayDemand, cageDrags)
 	}
-	// The cage of the warps an Edit or Pose session shapes, or of the bones an Edit session edits, drawn from
-	// positions of its own: the lattice or bone as the shown pose draws it, or the points a rest drag has moved (the
-	// art stays put) or the forms a posed drag previews (the art follows).  The pose is the hand-off's, so a scrub
-	// carries the cage along frame by frame.
+	// Publish the edited warp/bone cage driven by liveParams so parameter scrubs move it each frame.
 	LaunchedEffect(service, session) {
 		publishLatticeCage(
 			service,
@@ -333,32 +291,15 @@ fun rememberPuppetViewportHost(
 			snapshotFlow { liveParams.observed },
 		)
 	}
-	// How many drawables have no usable artwork: the mapping failures the plan knows up front, plus the
-	// ones whose layer turned out not to decode, which only a decode can discover.  Never residency -
-	// the renderer keeps every mapped layer or engages nothing, so there is no third case to confuse it
-	// with.
 	val artworkGaps = remember(service, artRasters) { SourceArtworkGaps() }
 
-	// Source-artwork display, end to end: work out the mapping, then stream the pixels in behind it.
-	//
-	// The mapping is cheap (it decodes nothing) so it is built for the whole document and published
-	// whole, and rebuilt whenever the mode flips or the drawable set changes - a duplicate needs its own
-	// mapping.  The pixels then follow in chunks, each handed over and released before the next is
-	// decoded, so the heap holds one chunk rather than the document's whole artwork; a rig whose layers
-	// would be a gigabyte decoded streams in a few tens of megabytes.
-	//
-	// The renderer engages nothing until the last chunk lands, so this is a fill, not a fade-in: the
-	// puppet shows its atlas throughout and then flips whole.  That is the mode's contract - it exists
-	// to inspect the artwork, and a puppet drawn half from each would say nothing trustworthy about it.
-	//
-	// `delivered` is what makes a mapping rebuild cheap: the renderer keeps every layer the new plan
-	// still maps, so only genuinely new ones need decoding.  collectLatest abandons an in-flight stream
-	// when the mapping changes under it.
+	// Build the source-artwork plan up front, then stream layer rasters in bounded chunks so heap usage
+	// stays small.  The renderer keeps showing the atlas until every mapped layer lands; `delivered`
+	// avoids re-decoding layers retained across plan rebuilds, and collectLatest cancels stale streams.
 	LaunchedEffect(service, artRasters) {
 		val delivered = HashSet<String>()
 		session.model
-			// The ATLAS is part of the key, not just the drawable set: a placement is model state a repack
-			// authors, and a plan built before it moved would keep sampling the art at its old spot.
+			// Include atlas in the key so repacks rebuild the plan with updated tile placements.
 			.map { model -> Triple(model.rendersFromSourceLayers, model.atlas, model.drawables.map { drawable -> drawable.id }) }
 			.distinctUntilChanged()
 			.collectLatest { (fromSourceLayers, atlas, _) ->
@@ -368,7 +309,6 @@ fun rememberPuppetViewportHost(
 					service.setSourceLayerPlan(LayerDrawPlan.EMPTY)
 
 					if (fromSourceLayers) {
-						// Requested with nothing to show: the toggle is set and nothing on screen moves.
 						artworkGaps.reportUnavailableIfUnengaged(session)
 					}
 
@@ -406,20 +346,13 @@ fun rememberPuppetViewportHost(
 					}
 				}
 
-				// The fill is complete, so the displayable set is final: a mapping whose every layer
-				// proved undecodable (or that mapped nothing) has left the renderer unengaged for good.
 				artworkGaps.reportUnavailableIfUnengaged(session)
 			}
 	}
-	// Pending Pose-mode lattices and pivots reach the renderer as the pose does (MirrorSessionIntoLiveParams), and are
-	// suppressed in Edit mode for the same reason: each stands in for its deformer's grid blend at the pose, so the
-	// art follows the shape a key would capture.
+	// Push pending Pose-mode deformer overrides (suppressed in Edit mode by shownPendingDeformerForms).
 	LaunchedEffect(service, session) {
 		session.shownPendingDeformerForms.collect { shown -> service.setPoseOverrides(shown) }
 	}
-	// Feed the zoom-increment, supersampling, and selection-highlight settings into the service and keep them live
-	// as settings change; the keys and defaults are shared with the preferences window through ViewportSettings and
-	// ViewportColorSetting.
 	val settings = LocalSettings.current
 	LaunchedEffect(service, settings, session) {
 		/** Pushes the current viewport settings into the render service. */
@@ -438,7 +371,7 @@ fun rememberPuppetViewportHost(
 			service.supersampleWhileResizing =
 				settings.getBoolean(ViewportSettings.SUPERSAMPLE_WHILE_RESIZING_KEY)
 					?: ViewportSettings.SUPERSAMPLE_WHILE_RESIZING_DEFAULT
-			// The highlight mix has no alpha term, so a highlight's alpha is left out.
+			// The highlight mix has no alpha term.
 			val highlight = settings.viewportColor(ViewportColorSetting.SelectionHighlight)
 			service.setSelectionHighlightColor(highlight.red, highlight.green, highlight.blue)
 			val activeHighlight = settings.viewportColor(ViewportColorSetting.ActiveSelectionHighlight)
@@ -451,11 +384,7 @@ fun rememberPuppetViewportHost(
 			}
 		}
 	}
-	// Feed the themed grid-backdrop colors into the service and keep them live: LocalUmamoColors already
-	// resolves the active scheme (including "system"), so a theme switch recomposes with new colors and this
-	// effect re-pushes them, re-tinting the viewport backdrop.  Compose Color components are 0..1 sRGB, exactly
-	// what the grid shader mixes.  A UV area's scene also paints the panel color around its surface and the
-	// panel border, 1 dp wide, just outside the surface's edge; the 2D grid ignores both.
+	// Keep themed grid colors live.  `surround` and `frame` apply only to the UV scene; the 2D grid ignores them.
 	val gridPalette = LocalUmamoColors.current
 	val surfaceFrameWidthPx = with(LocalDensity.current) { 1.dp.toPx() }
 	LaunchedEffect(service, gridPalette, surfaceFrameWidthPx) {
@@ -479,8 +408,6 @@ fun rememberPuppetViewportHost(
 				frameWidthPx = surfaceFrameWidthPx,
 			)
 	}
-	// The mesh overlay's colors, from the user's over-art color settings (ViewportColorSetting), live: an edit in
-	// the preferences recomposes this with a new palette and the effect re-pushes it.
 	val meshOverlayPalette = rememberMeshOverlayPalette()
 	LaunchedEffect(service, meshOverlayPalette) {
 		service.setMeshOverlayPalette(meshOverlayPalette)
@@ -489,13 +416,8 @@ fun rememberPuppetViewportHost(
 	return remember(service, session) {
 		val host =
 			ViewportHost { areaId, modifier ->
-				// Keyed on the service too: an area's registration belongs to one service instance, and
-				// a slot remembered across a service swap would keep collecting the disposed engine's
-				// flows and never register with the live one.
+				// Key on service so a service swap re-registers instead of collecting the disposed engine's flows.
 				val imageFlow = remember(areaId, service) { service.register(areaId) }
-				// The area's render options - its grid geometry and which overlays its frames draw - follow
-				// the overlay state the body provides through the local; a standalone shell provides none.
-				// The same state says which overlays the document has to derive for this area to draw.
 				val overlayState = LocalAreaOverlays.current
 				AreaOverlaysPublisher(service, areaId, overlayState)
 				OverlayDemandPublisher(overlayDemand, areaId, overlayState)
@@ -509,11 +431,8 @@ fun rememberPuppetViewportHost(
 				DisposableEffect(areaId, service) {
 					onDispose { service.unregister(areaId) }
 				}
-				// A leaf can leave composition MID-GESTURE (a corner-join, a
-				// space switch via the header dropdown, a workspace tab switch), which cancels the
-				// overlay's latch effect WITHOUT running its teardown branch - stranding the renderer
-				// on the un-committed preview and orphaning the latch.  Release everything this area
-				// holds, and when that was a modal operator resync the raster to the committed model.
+				// Leaving composition mid-gesture (join, space switch, tab switch) skips overlay teardown;
+				// release the area here and resync if a modal operator was active.
 				DisposableEffect(areaId, session) {
 					onDispose {
 						if (session.releaseArea(areaId)) {
@@ -523,21 +442,14 @@ fun rememberPuppetViewportHost(
 				}
 				val image by imageFlow.collectAsState()
 				val camera by cameraFlow.collectAsState()
-				// Keyed on the cursor, not remembered bare: this composable recomposes per rendered frame
-				// (image), so the lookup is worth caching, but a keyless remember would serve stale art
-				// forever once the cursor set changed (a per-theme override).
+				// Key on the cursor so theme overrides update the cached icon without per-frame lookups.
 				val panCursor = LocalUmamoCursors.nsewScroll
 				val grabCursor = remember(panCursor) { umamoPointerIcon(panCursor) }
-				// Not the plain pointer between pans: this node is the viewport's innermost hover icon, so
-				// the shell's busy pointer shows over the canvas only through it.
+				// Innermost hover icon so shell busy pointers stay visible over the canvas.
 				val restingCursor = LocalRestingPointerIcon.current
 				var panning by remember(areaId) { mutableStateOf(false) }
 				var overlap by remember(areaId) { mutableStateOf<OverlapState?>(null) }
-				// Where the pointer last was in this area, tracked at the HOST rather than inside a gizmo
-				// overlay.  A pointer-addressed command (Alt+Q switch-object, rip, select-linked) has to
-				// know where the cursor is, and a gizmo overlay holding that knowledge would not mount
-				// in the very states those commands exist to escape - Edit mode with every selected
-				// drawable behind a hidden ancestor, say.  Tracked here, it survives them.
+				// Tracked on the host so pointer-addressed commands still have coordinates when gizmo overlays do not mount.
 				val areaPointer = remember(areaId) { mutableStateOf(Offset.Zero) }
 				BoxWithConstraints(modifier = modifier.fillMaxSize()) {
 					val widthPx = constraints.maxWidth
@@ -575,19 +487,11 @@ fun rememberPuppetViewportHost(
 								onDismiss = { overlap = null },
 							)
 						}
-						// Alt+Q over a stack: picking a row switches the edited mesh, the posed lattice, or onto a
-						// bone (never the object selection alone - that follows inside the switch).  Both gizmos
-						// ask through it, the element gizmo over what it edits and the whole-object one while bones
-						// are posed.
+						// Alt+Q overlap picker switches the active edited owner (mesh, lattice, or bone).
 						val requestSwitchOverlap: (Offset, List<ObjectPickCandidate>) -> Unit = { position, candidates ->
 							overlap = overlapStateFrom(service, session.model.value, position, candidates) { target -> session.switchOwnerTo(target) }
 						}
-						// The element gizmo of Edit and Pose mode over the puppet image: the element selection, the
-						// modal transforms, and their chrome; the mesh or cage itself is in the image (the overlays
-						// published above).  It self-gates on a mode that edits elements with something in the
-						// session, so it is inert (and passes input through) otherwise.  It projects with the DISPLAYED
-						// frame's camera, not the live one: the raster lands a few frames behind, and the frame's
-						// camera keeps the chrome glued to it during pan and zoom.
+						// Element gizmo (Edit/Pose).  Projects with image?.camera to stay locked to the displayed frame.
 						ViewportEditGizmoOverlay(
 							areaId = areaId,
 							service = service,
@@ -598,11 +502,7 @@ fun rememberPuppetViewportHost(
 							areaPointer = areaPointer,
 							onOverlapRequest = requestSwitchOverlap,
 						)
-						// The whole-object gizmo, the exclusive sibling of the element gizmo (each self-gates).  It
-						// owns the whole primary-button surface wherever whole objects are selected - Object mode,
-						// and Pose mode while bones are posed: the click pick (including the Alt overlap popup), the
-						// un-armed box drag, the armed box / circle tools, and G / S / R.  Same
-						// frame-camera projection as the element gizmo so the affordance stays glued to the art.
+						// Object gizmo (sibling of the element gizmo; both self-gate).  Projects with image?.camera.
 						ViewportObjectGizmoOverlay(
 							areaId = areaId,
 							service = service,
@@ -619,9 +519,7 @@ fun rememberPuppetViewportHost(
 							},
 							onSwitchOverlapRequest = requestSwitchOverlap,
 						)
-						// The Zoom Region overlay sits on top of the gizmo so it captures the drag in Edit mode
-						// too; it self-gates on the session's armed-area flag, so it is inert (and passes input
-						// through) in every other area and whenever Zoom Region is not armed.
+						// Mounted above the gizmos so an armed Zoom Region drag captures input in Edit mode too.
 						ViewportRegionOverlay(
 							areaId = areaId,
 							service = service,
@@ -630,10 +528,7 @@ fun rememberPuppetViewportHost(
 							widthPx = widthPx,
 							heightPx = heightPx,
 						)
-						// The relation-pick overlay sits above the gizmos so an armed eyedropper claims the
-						// click before Object mode's pick would change the selection.  It self-gates on the
-						// shell's pick slot, so it is inert (and passes input through) whenever none is armed.
-						// Its Alt stack opens the same popup, whose row binds the pick and selects nothing.
+						// Mounted above the gizmos so an armed eyedropper claims clicks before Object-mode picking.
 						ViewportPickOverlay(
 							areaId = areaId,
 							service = service,
@@ -644,22 +539,14 @@ fun rememberPuppetViewportHost(
 									}
 							},
 						)
-						// The 2D cursor marker is a world-anchored control marker (not HUD chrome), so it
-						// draws in its own layer above the gizmo chrome and below the HUD text.  Locked to
-						// the frame camera like every world-anchored overlay drawing.
+						// World-anchored marker locked to the frame camera.
 						Cursor2dOverlay(
 							session = session,
 							camera = image?.camera,
 							widthPx = widthPx,
 							heightPx = heightPx,
 						)
-						// The HUD layer draws topmost (the modal-op status badge, the active-mesh info chip,
-						// and the zoom readout).  It installs no pointer input, so it never steals a gesture
-						// from the overlays below.  The zoom readout takes the LIVE camera - the wheel
-						// updates it immediately, where the frame camera lags the raster.  The near-cursor
-						// notices and the radial pie menus render at the SHELL level
-						// (ShellCursorOverlays.kt): one instance above the whole area tree, escaping this
-						// viewport's clipped bounds.
+						// Topmost non-interactive HUD; uses liveCamera so the zoom readout updates immediately on wheel input.
 						ViewportHudOverlay(
 							areaId = areaId,
 							session = session,
@@ -668,15 +555,9 @@ fun rememberPuppetViewportHost(
 					}
 				}
 			}
-		// The render-sync seam the UV editor's modal previews stream through: preview pushes go straight
-		// to the render thread (transient, like the Edit overlay's own setModel calls), and resync
-		// restores the session's committed model after a cancel / teardown.
-		// Created once per service/session with the host above, so its preview state lives as long as the
-		// handle every surface reads it through.
+		// Render-sync seam for UV-editor modal previews; resync restores the committed model on cancel/teardown.
 		val renderSync =
 			object : PuppetRenderSync {
-				// Published to the composition as well as the render thread, so a UV area that is not the
-				// one being dragged in follows the gesture instead of waiting for the commit.
 				override val preview: State<PuppetModel?> get() = previewedModel
 
 				override fun previewModel(model: PuppetModel) {
@@ -689,8 +570,7 @@ fun rememberPuppetViewportHost(
 				}
 
 				override fun resync() {
-					// Cleared before the renderer is restored: a surface reading the preview must never be
-					// left holding one the renderer has already dropped.
+					// Clear before restoring the renderer so readers never observe a dropped preview.
 					previewedModel.value = null
 					service.resyncAfterElementGesture(session)
 				}

@@ -542,6 +542,14 @@
 	<string name="cmd_brush_last">Last Used Brush</string>
 	<string name="cmd_brush_pie">Brushes</string>
 	<string name="cmd_brush_grab">Grab Brush</string>
+	<string name="cmd_brush_falloff_smooth">Brush Falloff: Smooth</string>
+	<string name="cmd_brush_falloff_sphere">Brush Falloff: Sphere</string>
+	<string name="cmd_brush_falloff_root">Brush Falloff: Root</string>
+	<string name="cmd_brush_falloff_inverse_square">Brush Falloff: Inverse Square</string>
+	<string name="cmd_brush_falloff_sharp">Brush Falloff: Sharp</string>
+	<string name="cmd_brush_falloff_linear">Brush Falloff: Linear</string>
+	<string name="cmd_brush_falloff_constant">Brush Falloff: Constant</string>
+	<string name="cmd_brush_falloff_random">Brush Falloff: Random</string>
 	<!-- One pair of keys for the radius of whichever is in use, Circle Select or a brush. -->
 	<string name="cmd_mesh_circle_grow">Grow Tool Radius</string>
 	<string name="cmd_mesh_circle_shrink">Shrink Tool Radius</string>
@@ -939,6 +947,10 @@
 	<string name="hud_about_x">About X</string>
 	<string name="hud_about_z">About Z</string>
 	<string name="hud_pivot_depth">Depth %1$d px · %2$s</string>
+	<!-- The badge at the top of a viewport with a brush armed: the brush's name, its size, and its strength from 0.00 to 1.00. -->
+	<string name="hud_brush">%1$s  Size %2$d px  Strength %3$s</string>
+	<!-- The same badge with Circle Select armed: the tool's name and its size. -->
+	<string name="hud_circle_select">%1$s  Size %2$d px</string>
 
 	<!-- Transform pivot modes (the Period pie) and the Shift+S snap operations. -->
 	<string name="cmd_transform_pivot_pie">Pivot Point</string>
@@ -1459,7 +1471,13 @@
 	<string name="sidebar_tab_view">View</string>
 	<string name="sidebar_panel_active_tool">Active Tool</string>
 	<string name="sidebar_panel_vertex_weights">Vertex Weights</string>
-	<string name="sidebar_tool_settings_hint">Tool settings will appear here.</string>
+	<string name="sidebar_tool_settings_hint">No tool selected.</string>
+	<!-- The armed tool's settings in the Tool tab.  A brush's other rows share the labels and descriptions of a stroke's
+	     rows on the operation settings strip, and Circle Select's size shares the brush's label. -->
+	<string name="brush_settings_size_description">The radius of the brush in screen pixels.</string>
+	<string name="circle_select_settings_size_description">The radius of the circle in screen pixels.</string>
+	<string name="brush_settings_selected">Selected Only</string>
+	<string name="brush_settings_selected_description">Limits the brush to selected elements.</string>
 	<string name="sidebar_item_nothing_selected">Nothing selected.</string>
 	<string name="sidebar_cursor_x_description">The 2D cursor's horizontal position, measured from the world axes.</string>
 	<string name="sidebar_cursor_z_description">The 2D cursor's vertical position, measured up from the world axes.</string>

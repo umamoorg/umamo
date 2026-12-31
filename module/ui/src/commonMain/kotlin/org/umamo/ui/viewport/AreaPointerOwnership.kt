@@ -7,12 +7,12 @@ import org.umamo.edit.EditorSession
 import org.umamo.edit.areaPointerUse
 
 /**
- * What the pointer still does for the area's view and chrome (see [areaPointerUse]), as composition state, so chrome
- * that steps aside for a gesture recomposes the moment one starts or ends.
+ * Returns the current [AreaPointerUse] for [areaId] as composition state so chrome recomposes when
+ * a gesture starts or ends.
  *
  * @param EditorSession? session The session whose tool latches are read, or null with no document open.
- * @param String         areaId  The area asking.
- * @return AreaPointerUse What the pointer still does there; everything with no session.
+ * @param String         areaId  The queried area id.
+ * @return AreaPointerUse Pointer availability in [areaId], or [AreaPointerUse.Free] with no session.
  */
 @Composable
 internal fun rememberAreaPointerUse(session: EditorSession?, areaId: String): AreaPointerUse {
@@ -41,8 +41,8 @@ internal fun rememberAreaPointerUse(session: EditorSession?, areaId: String): Ar
 
 /**
  * Whether any gesture is live anywhere in the window.  Context menus stay closed while true so a right press
- * belongs to the active gesture.  An armed brush with no stroke does not count, since a right press then opens the
- * menu.
+ * belongs to the active gesture.  An armed brush with no active stroke does not count, leaving
+ * right-click free for the context menu.
  *
  * @param EditorSession? session The session whose latches are read, or null with no document open.
  * @return Boolean True when a gesture is live; false with no session.

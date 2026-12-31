@@ -50,7 +50,7 @@ internal fun topologyCommands(
 		) {
 			val areaId = routing.viewportArea()
 
-			// An armed brush holds the grab back, and the copies would be left lying on their originals.
+			// Skip duplicating while a brush is armed in the viewport, since the brush suppresses auto-grab and leaves copies on their originals.
 			if (editorSession != null && (areaId == null || !editorSession.brushArmedIn(areaId))) {
 				// Duplicating is a model edit and runs anywhere; auto-grab attaches only when the pointer is over a viewport.
 				if (editorSession.mode.value == EditorMode.Edit) {
@@ -122,7 +122,7 @@ internal fun topologyCommands(
 				},
 			spaces = SpaceScope.Viewport2D,
 		) {
-			// As with Duplicate, a rip whose grab a brush holds back would leave the copies on their originals.
+			// Omit the viewport while a brush is armed there, since suppressing auto-grab would leave ripped copies on their originals.
 			editorSession?.requestRip(routing.viewportArea()?.takeUnless { areaId -> editorSession.brushArmedIn(areaId) })
 		},
 		Command(

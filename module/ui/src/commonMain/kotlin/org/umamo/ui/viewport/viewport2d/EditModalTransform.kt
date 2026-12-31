@@ -95,7 +95,7 @@ internal class EditModalTransform(
 	/** The preview this transform writes, using the window's or else a private slot nothing reads. */
 	private val livePreview: LiveMeshPreview = livePreview ?: LiveMeshPreview()
 
-	/** Where a drive's result shows before it lands. */
+	/** Displays uncommitted drive results. */
 	private val drivePreview = MeshDrivePreview(session, this.livePreview, pushPreview, pushPosePreview)
 
 	/**

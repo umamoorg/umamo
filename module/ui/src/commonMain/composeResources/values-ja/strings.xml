@@ -421,6 +421,14 @@
 	<string name="cmd_brush_last">最後に使ったブラシ</string>
 	<string name="cmd_brush_pie">ブラシ</string>
 	<string name="cmd_brush_grab">グラブブラシ</string>
+	<string name="cmd_brush_falloff_smooth">ブラシの減衰: スムーズ</string>
+	<string name="cmd_brush_falloff_sphere">ブラシの減衰: 球状</string>
+	<string name="cmd_brush_falloff_root">ブラシの減衰: ルート</string>
+	<string name="cmd_brush_falloff_inverse_square">ブラシの減衰: 逆二乗</string>
+	<string name="cmd_brush_falloff_sharp">ブラシの減衰: シャープ</string>
+	<string name="cmd_brush_falloff_linear">ブラシの減衰: リニア</string>
+	<string name="cmd_brush_falloff_constant">ブラシの減衰: 一定</string>
+	<string name="cmd_brush_falloff_random">ブラシの減衰: ランダム</string>
 	<string name="cmd_mesh_circle_grow">ツールの半径を拡大</string>
 	<string name="cmd_mesh_circle_shrink">ツールの半径を縮小</string>
 	<string name="cmd_uv_mirror_u">UV を左右反転</string>
@@ -786,6 +794,8 @@
 	<string name="hud_about_x">X軸まわり</string>
 	<string name="hud_about_z">Z軸まわり</string>
 	<string name="hud_pivot_depth">奥行き %1$d px · %2$s</string>
+	<string name="hud_brush">%1$s  サイズ %2$d px  強さ %3$s</string>
+	<string name="hud_circle_select">%1$s  サイズ %2$d px</string>
 
 	<string name="cmd_transform_pivot_pie">ピボットポイント</string>
 	<string name="cmd_transform_pivot_median">中点</string>
@@ -1247,7 +1257,11 @@
 	<string name="sidebar_tab_view">ビュー</string>
 	<string name="sidebar_panel_active_tool">アクティブツール</string>
 	<string name="sidebar_panel_vertex_weights">頂点ウェイト</string>
-	<string name="sidebar_tool_settings_hint">ツールの設定はここに表示されます。</string>
+	<string name="sidebar_tool_settings_hint">ツールが選択されていません。</string>
+	<string name="brush_settings_size_description">ブラシの半径（画面上のピクセル）。</string>
+	<string name="circle_select_settings_size_description">円の半径（画面上のピクセル）。</string>
+	<string name="brush_settings_selected">選択のみ</string>
+	<string name="brush_settings_selected_description">ブラシの対象を、選択している要素に限ります。</string>
 	<string name="sidebar_item_nothing_selected">何も選択されていません。</string>
 	<string name="sidebar_cursor_x_description">2Dカーソルの水平方向の位置（ワールド軸からの距離）。</string>
 	<string name="sidebar_cursor_z_description">2Dカーソルの垂直方向の位置（ワールド軸から上が正）。</string>

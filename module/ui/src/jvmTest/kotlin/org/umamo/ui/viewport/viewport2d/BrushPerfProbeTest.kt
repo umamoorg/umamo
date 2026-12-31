@@ -52,14 +52,14 @@ private const val BRUSH_PROBE_TAG = "[brush-perf]"
 private const val PROBE_AREA = "brush-perf"
 
 /**
- * Print-only timing of the brush math and of Circle select on `moc3.perfSample` (modelF by default) with every mesh in reach, brushed where its
- * points lie thickest.  Skips without the corpus; run with `--info` or read `build/test-results` for the rows.
+ * Print-only timing probe for brush evaluation and Circle select on `moc3.perfSample` (modelF by default), centered on the
+ * densest vertex cluster.  Skips without the corpus; run with `--info` or read `build/test-results` for the rows.
  */
 class BrushPerfProbeTest {
 	private val rounds = 40
 	private val sample: File? = System.getProperty("moc3.perfSample")?.let(::File)?.takeIf { it.isFile }
 
-	/** Times what one pointer event of a Grab and of a Push stroke costs, at the starting size and at a large one. */
+	/** Times a single pointer event for Grab and Push strokes at default and large radii. */
 	@Test
 	fun probeOneEventOfAStroke() {
 		val model = restModel()
@@ -113,7 +113,7 @@ class BrushPerfProbeTest {
 		timed("dabs of a stroke of 10,000 samples") { long.dabs() }
 	}
 
-	/** Times a whole Grab stroke in Edit mode over every mesh, per pointer event, beside the G it matches. */
+	/** Times a Grab brush stroke across all meshes alongside an equivalent proportional Grab operator. */
 	@Test
 	fun probeAGrabStrokeBesideAGrab() {
 		val session = EditorSession(restModel())
@@ -165,7 +165,7 @@ class BrushPerfProbeTest {
 		}
 	}
 
-	/** The point nearest to a place, with the owner it is in. */
+	/** Finds the vertex nearest to `(x, y)` and its owning element container. */
 	private fun nearestPoint(captured: EditGeometryCapture, x: Float, y: Float): Pair<ElementOwner, Int>? =
 		captured.geometries
 			.flatMap { owner -> List(owner.worldPosed.size / 2) { vertexIndex -> Triple(owner.owner, vertexIndex, hypot(owner.worldPosed[2 * vertexIndex] - x, owner.worldPosed[2 * vertexIndex + 1] - y)) } }
@@ -173,7 +173,7 @@ class BrushPerfProbeTest {
 			.minByOrNull { (_, _, distance) -> distance }
 			?.let { (owner, vertexIndex) -> owner to vertexIndex }
 
-	/** Times what one pointer event of a Circle select stroke costs from an empty selection, per element domain. */
+	/** Times a single Circle select stroke event from an empty selection for each element domain. */
 	@Test
 	fun probeOneEventOfACircleStroke() {
 		val model = restModel()
@@ -205,7 +205,7 @@ class BrushPerfProbeTest {
 		return restMeshesToCanvasSpace(Moc3Import.fromMocDocument(Moc3.read(mocFile.readBytes()), null))
 	}
 
-	/** The place, among a spread of the meshes' own points, with the most points within the radius. */
+	/** Returns the sampled vertex position with the most vertices inside [radius]. */
 	private fun thickestPlace(meshes: List<BrushMesh>, radius: Float): Pair<Float, Float> {
 		val places = meshes.map { mesh -> mesh.positions[0] to mesh.positions[1] }.filter { (x, y) -> x.isFinite() && y.isFinite() }
 
@@ -220,7 +220,7 @@ class BrushPerfProbeTest {
 		return ViewportCamera.fit(ContentBounds(xs.min(), zs.min(), xs.max() - xs.min(), zs.max() - zs.min()), 1600, 900).zoom
 	}
 
-	/** Runs [block] often enough to warm it up and prints the least, the middle, and the most it took. */
+	/** Runs [block] for [rounds] iterations and prints min, median, and max durations. */
 	private fun timed(label: String, block: () -> Any?) {
 		val times =
 			List(rounds) {

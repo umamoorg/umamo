@@ -405,7 +405,7 @@ class EditorSession private constructor(
 	 * @param EditorSnapshot snapshot The state to publish.
 	 */
 	private fun publish(snapshot: EditorSnapshot) {
-		// Before the flows change, so nothing watching them sees a brush armed where it cannot edit.
+		// Clear before updating the flows so observers never see a brush armed on an unbrushable selection.
 		if (!snapshot.mode.takesBrush(snapshot.meshSelection)) {
 			latches.clearBrush()
 		}

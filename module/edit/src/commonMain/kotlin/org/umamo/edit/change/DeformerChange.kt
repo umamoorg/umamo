@@ -81,7 +81,7 @@ sealed interface DeformerChange : Change {
 		override val undoability: Undoability = Undoability.Undoable
 		override val labelKey: String =
 			when (kind) {
-				// Bones have no Vertex Slide, To Shape, or form to reset to, and take no brush; label them as a plain move if passed.
+				// Bones lack Vertex Slide, To Shape, resets, and brushes; label them as a plain move if passed.
 				ElementEditKind.Grab,
 				ElementEditKind.VertexSlide,
 				ElementEditKind.ToShape,

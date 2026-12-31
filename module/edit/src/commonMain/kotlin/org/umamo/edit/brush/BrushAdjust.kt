@@ -8,14 +8,14 @@ import org.umamo.edit.transform.falloffRow
 import org.umamo.edit.transform.falloffValue
 
 /*
- * The rows a brush's stroke shows on the operation settings strip, and the stroke those rows describe.  They belong to
- * the one stroke: the brush keeps the settings it has.
+ * Operation-settings strip parameters for a brush stroke, and reconstruction of the adjusted stroke from them.
+ * Adjustments apply to that stroke alone without modifying the brush's own settings.
  */
 
-/** The Strength row's scrub step. */
+/** Scrub step for the Strength parameter. */
 private const val STRENGTH_STEP = 0.01f
 
-/** The keys of a stroke's rows on the operation settings strip. */
+/** Parameter keys for brush stroke rows on the operation settings strip. */
 object BrushParameterKeys {
 	const val SIZE = "brush.size"
 	const val STRENGTH = "brush.strength"
@@ -24,11 +24,11 @@ object BrushParameterKeys {
 }
 
 /**
- * A Grab stroke's rows, holding what it was painted with.
+ * Builds the operation-strip rows for a Grab stroke using the settings it was painted with.
  *
- * @param Float                    size      The size the brush had last, in screen pixels.
- * @param ClosedFloatingPointRange sizeRange The sizes a brush can have.
- * @return List<OperatorParameter> The rows, in display order.
+ * @param Float                    size      The brush radius in screen pixels when the stroke ran.
+ * @param ClosedFloatingPointRange sizeRange Allowed brush radius range in screen pixels.
+ * @return List<OperatorParameter> Parameter rows in display order.
  */
 fun BrushStroke.grabRows(size: Float, sizeRange: ClosedFloatingPointRange<Float>): List<OperatorParameter> =
 	listOf(
@@ -39,12 +39,12 @@ fun BrushStroke.grabRows(size: Float, sizeRange: ClosedFloatingPointRange<Float>
 	)
 
 /**
- * This Grab stroke as its rows have it now.  The Grab brush measures its reach once, with the size it had last, so that
- * is the size the row replaces.
+ * Returns this Grab stroke updated from edited strip rows.  Grab computes coverage once from the final sample's radius,
+ * so the Size row replaces that radius.
  *
- * @param List<OperatorParameter> rows          The stroke's rows ([grabRows]), possibly edited.
- * @param Float                   pixelsPerUnit How many screen pixels a unit of the stroke's space was while it was painted.
- * @return BrushStroke The stroke.
+ * @param List<OperatorParameter> rows          The stroke's parameter rows ([grabRows]), possibly edited.
+ * @param Float                   pixelsPerUnit Screen pixels per stroke-space unit when the stroke was painted.
+ * @return BrushStroke The adjusted stroke.
  */
 fun BrushStroke.adjustedGrab(rows: List<OperatorParameter>, pixelsPerUnit: Float): BrushStroke {
 	val now = samples.last()

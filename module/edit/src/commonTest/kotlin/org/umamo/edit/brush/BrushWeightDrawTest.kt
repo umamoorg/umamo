@@ -23,16 +23,15 @@ import kotlin.test.assertNotEquals
 import kotlin.test.assertSame
 import kotlin.test.assertTrue
 
-// Tests that a brush over weights fits the same stroke and coverage as one over positions.  The Draw brush here exists
-// only for them: each point takes its strongest dab, and is blended that far from its weight at the press toward the
-// brush's.
+// Tests that weight painting shares the same stroke and coverage model as position brushes.  The local Draw helper
+// records each vertex's maximum dab strength and blends from the initial press weight toward the target weight.
 
 class BrushWeightDrawTest {
-	/** The weight rig's strip laid out: points 0 and 1 at x 0, 2 and 3 at x 10, 4 and 5 at x 20, the odd ones 10 above. */
+	/** Weight rig strip: columns at x = 0, 10, 20 with bottom vertices (0, 2, 4) at y = 0 and top vertices (1, 3, 5) at y = 10. */
 	private fun strip(canMove: BooleanArray? = null): BrushMesh =
 		BrushMesh(floatArrayOf(0f, 0f, 0f, 10f, 10f, 0f, 10f, 10f, 20f, 0f, 20f, 10f), ElementTopology.ofTriangles(WEIGHT_RIG_VERTEX_COUNT, intArrayOf(0, 1, 2, 1, 3, 2, 2, 3, 4, 3, 5, 4)), canMove)
 
-	/** Every point half on the upper bone, with the first four a quarter on the side bone, and none on the lower. */
+	/** Skin binding with weight 0.5 on upper for all vertices, 0.25 on side for vertices 0..3, and none on lower. */
 	private val skin: SkinBinding =
 		SkinBinding(
 			listOf(
@@ -44,7 +43,7 @@ class BrushWeightDrawTest {
 
 	private fun strokeThrough(vararg places: Pair<Float, Float>, falloff: ProportionalFalloff = ProportionalFalloff.Smooth): BrushStroke = BrushStroke(places.map { (x, y) -> BrushSample(x, y, 10f) }, 1f, falloff)
 
-	/** The strongest any of the dabs is on each point of the mesh, no less than [before] had it. */
+	/** Returns the per-vertex maximum strength across [dabs], clamped below by [before]. */
 	private fun BrushStroke.strongest(mesh: BrushMesh, dabs: List<BrushDab> = dabs(), before: FloatArray = FloatArray(mesh.positions.size / 2)): FloatArray {
 		val strongest = before.copyOf()
 		val piece = if (connectedOnly) nearestPiece(listOf(mesh), samples.first().x, samples.first().y) else null
@@ -60,7 +59,7 @@ class BrushWeightDrawTest {
 		return strongest
 	}
 
-	/** The skin with the brush's weight drawn onto one deformer, from the weights the skin has at the press. */
+	/** Returns a skin binding blending [deformerId] toward [weight] by each vertex's [strongest] strength. */
 	private fun SkinBinding.drawn(deformerId: DeformerId, weight: Float, strongest: FloatArray, rules: WeightEditRules): SkinBinding {
 		val joinRests = FloatArray(WEIGHT_RIG_VERTEX_COUNT * 2) { slot -> weightRigRest(slot / 2, 300f)[slot % 2] }
 		val reached = strongest.indices.filter { vertexIndex -> strongest[vertexIndex] > 0f }.toIntArray()
@@ -79,7 +78,7 @@ class BrushWeightDrawTest {
 
 	@Test
 	fun aPointGoesAsFarAsItsStrongestDab() {
-		// Along the bottom row from between the first two columns: the dab at 10 is on point 2, and point 0 is nearest to the press.
+		// Bottom-row stroke from x = 4 to 10: the final dab hits vertex 2 directly, and vertex 0 receives partial falloff from the press.
 		val stroke = strokeThrough(4f to 0f, 10f to 0f, falloff = ProportionalFalloff.Linear)
 		val drawn = skin.drawn(WEIGHT_RIG_UPPER, 1f, stroke.strongest(strip()), parentTakesTheRest)
 
@@ -128,7 +127,7 @@ class BrushWeightDrawTest {
 
 	@Test
 	fun goingBackOverTheSameDabsAddsNothing() {
-		// 20 is ten whole steps, so the way back puts its dabs where the way there did.
+		// Distance 20 is an exact multiple of the dab spacing (2), so the return pass lands on the same dab positions.
 		val there = strokeThrough(0f to 1f, 20f to 1f)
 		val andBack = strokeThrough(0f to 1f, 20f to 1f, 0f to 1f)
 
@@ -142,20 +141,20 @@ class BrushWeightDrawTest {
 
 	@Test
 	fun goingBackBetweenTheDabsAddsNoMoreThanTheirSpacingAllows() {
-		// Points close together around a path of fifteen and a quarter steps.  The way back finishes the last step
-		// first, which puts its dabs halfway between the ones there.
+		// Dense grid around a 15.25-step path: the return pass completes the remaining 0.75 step first, placing its dabs
+		// midway between the outbound dabs.
 		val columns = 81
 		val positions = FloatArray(columns * 44 * 2) { slot -> if (slot % 2 == 0) 5f + (slot / 2 % columns) * 0.25f else (slot / 2 / columns) * 0.25f }
 		val points = BrushMesh(positions, ElementTopology.unconnected(positions.size / 2))
 		val mostByFalloff = LinkedHashMap<ProportionalFalloff, Float>()
 
-		// Constant is left out: it gives all or nothing, so only which points lie just inside the edge can differ.
+		// Exclude Constant falloff because its step function varies only at the boundary.
 		for (falloff in ProportionalFalloff.entries - ProportionalFalloff.Constant) {
 			val there = strokeThrough(0f to 0f, 30.5f to 0f, falloff = falloff).strongest(points)
 			val andBack = strokeThrough(0f to 0f, 30.5f to 0f, 0f to 0f, falloff = falloff).strongest(points)
 			val added = there.indices.map { vertexIndex -> andBack[vertexIndex] - there[vertexIndex] }
 
-			// A point is at most half a step, a tenth of the radius, along the path from its nearest dab.
+			// Any vertex lies within half a step (0.1 * radius) of its nearest dab along the path.
 			val spacingAllows = (0..1000).maxOf { step -> (step / 1000f).let { away -> proportionalWeight(falloff, away, 1) - proportionalWeight(falloff, sqrt(away * away + 0.01f), 1) } }
 
 			assertTrue(added.min() >= 0f, "$falloff never takes any back")
@@ -197,7 +196,7 @@ class BrushWeightDrawTest {
 		val stroke = strokeThrough(0f to 0f, 20f to 0f, falloff = ProportionalFalloff.Constant)
 		assertContentEquals(floatArrayOf(1f, 0f, 0f, 0f, 1f, 0f), stroke.strongest(strip(canMove = BooleanArray(6) { vertexIndex -> vertexIndex != 2 })))
 
-		// The same points with no edge between the first column and the rest.
+		// Same vertex coordinates with no edges connecting the first column to the rest of the strip.
 		val apart = BrushMesh(strip().positions, ElementTopology(6, intArrayOf(2, 3, 4, 3, 5, 4), 3, intArrayOf(0, 1)))
 		assertContentEquals(floatArrayOf(1f, 0f, 0f, 0f, 0f, 0f), stroke.copy(connectedOnly = true).strongest(apart))
 		assertNotEquals(stroke.strongest(apart).toList(), stroke.copy(connectedOnly = true).strongest(apart).toList())

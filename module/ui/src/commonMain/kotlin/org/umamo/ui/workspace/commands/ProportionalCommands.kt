@@ -10,7 +10,7 @@ import org.umamo.ui.action.CommandState
 import org.umamo.ui.action.CommandTable
 import org.umamo.ui.resources.*
 import org.umamo.ui.theme.LocalUmamoIcons
-import org.umamo.ui.theme.UmamoIcon
+import org.umamo.ui.viewport.falloffIcon
 import org.umamo.ui.viewport.falloffLabelResource
 
 /** The localized palette title for each proportional-editing falloff curve. */
@@ -25,24 +25,6 @@ private val FALLOFF_TITLES: Map<ProportionalFalloff, StringResource> =
 		ProportionalFalloff.Constant to Res.string.cmd_mesh_proportional_falloff_constant,
 		ProportionalFalloff.Random to Res.string.cmd_mesh_proportional_falloff_random,
 	)
-
-/**
- * Returns the glyph for a proportional-editing falloff curve.
- *
- * @param ProportionalFalloff falloff The falloff curve.
- * @return UmamoIcon The curve's glyph.
- */
-private fun falloffIcon(falloff: ProportionalFalloff): UmamoIcon =
-	when (falloff) {
-		ProportionalFalloff.Smooth -> LocalUmamoIcons.falloffSmooth
-		ProportionalFalloff.Sphere -> LocalUmamoIcons.falloffSphere
-		ProportionalFalloff.Root -> LocalUmamoIcons.falloffRoot
-		ProportionalFalloff.InverseSquare -> LocalUmamoIcons.falloffInverseSquare
-		ProportionalFalloff.Sharp -> LocalUmamoIcons.falloffSharp
-		ProportionalFalloff.Linear -> LocalUmamoIcons.falloffLinear
-		ProportionalFalloff.Constant -> LocalUmamoIcons.falloffConstant
-		ProportionalFalloff.Random -> LocalUmamoIcons.falloffRandom
-	}
 
 /**
  * Payload for mesh.proportional.connectedToggle to set the flag silently from inside the open panel,

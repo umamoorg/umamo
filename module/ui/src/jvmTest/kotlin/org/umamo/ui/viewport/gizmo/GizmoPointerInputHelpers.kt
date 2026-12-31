@@ -95,7 +95,7 @@ internal fun ComposeUiTest.dragIn(areaId: String, from: Offset, through: List<Of
  *
  * @param String      areaId The area the pointer is in.
  * @param Float       steps  The scroll in wheel steps; negative is wheel-up.
- * @param ScrollWheel wheel  The direction it is reported in; the desktop reports a turn with Shift held as horizontal.
+ * @param ScrollWheel wheel  The scroll axis; the desktop reports Shift+wheel as horizontal.
  */
 @OptIn(ExperimentalTestApi::class)
 internal fun ComposeUiTest.scrollIn(areaId: String, steps: Float, wheel: ScrollWheel = ScrollWheel.Vertical) {
@@ -107,10 +107,10 @@ internal fun ComposeUiTest.scrollIn(areaId: String, steps: Float, wheel: ScrollW
 }
 
 /**
- * Turns the wheel in an area with Shift held, which the platform reports as a sideways turn.
+ * Scrolls the wheel in an area with Shift held, which the desktop reports as a horizontal scroll.
  *
  * @param String areaId The area.
- * @param Float  steps  The notches; below zero away from the hand.
+ * @param Float  steps  The scroll in wheel steps; negative scrolls away from the user.
  */
 @OptIn(ExperimentalTestApi::class)
 internal fun ComposeUiTest.shiftScrollIn(areaId: String, steps: Float) {
@@ -150,7 +150,7 @@ internal fun ComposeUiTest.releaseIn(areaId: String, button: MouseButton = Mouse
 }
 
 /**
- * What one area shows.
+ * Captures the rendered pixels of one area.
  *
  * @param String areaId The area.
  * @return IntArray ARGB per pixel, row by row.

@@ -9,13 +9,13 @@ import org.umamo.ui.transform.MeshDriveResult
 import org.umamo.ui.viewport.LiveMeshPreview
 
 /**
- * Shows what a drive has made of the elements before it lands: the art through the renderer, and the rest through the
- * window's live mesh preview.  The modal transforms and the brushes share it.
+ * Displays uncommitted element-drive results: mesh updates through the renderer and cages/bones through [livePreview].
+ * Shared by modal transforms and brush strokes.
  *
- * @param EditorSession   session         The session whose current model an update is shown over.
- * @param LiveMeshPreview livePreview     The preview the panels and the cages read.
+ * @param EditorSession   session         The session whose current model receives preview updates.
+ * @param LiveMeshPreview livePreview     Live preview read by panels and cage overlays.
  * @param Function        pushPreview     Pushes a folded preview model to the renderer.
- * @param Function        pushPosePreview Pushes a posed drag's pending forms to the renderer, which the art follows.
+ * @param Function        pushPosePreview Pushes pending deformer form overrides to the renderer.
  */
 internal class MeshDrivePreview(
 	private val session: EditorSession,
@@ -23,17 +23,15 @@ internal class MeshDrivePreview(
 	private val pushPreview: (PuppetModel) -> Unit,
 	private val pushPosePreview: (DeformerFormOverrides) -> Unit,
 ) {
-	// Whether the renderer has been given a moved mesh or a posed form since the last clear.  A drive that moves
-	// nothing any more, as a brush made smaller may, then has to take it back.
+	// Tracks whether the renderer currently displays preview meshes or posed forms, so an empty drive can clear them.
 	private var showsMeshes = false
 	private var showsForms = false
 
 	/**
-	 * Shows one drive's result in place of the one before it, folding the meshes again when a commit has replaced the
-	 * model the drive started from.
+	 * Replaces the displayed preview with [result], re-folding onto the current model if a commit replaced [request]'s base model.
 	 *
-	 * @param MeshDriveRequest request The request.
-	 * @param MeshDriveResult  result  Its result.
+	 * @param MeshDriveRequest request The drive request.
+	 * @param MeshDriveResult  result  The computed drive result.
 	 */
 	fun show(request: MeshDriveRequest, result: MeshDriveResult) {
 		livePreview.restByDrawable = result.preview
@@ -53,7 +51,7 @@ internal class MeshDrivePreview(
 		}
 	}
 
-	/** Clears the live mesh preview.  The renderer goes back to what is committed with the resync that ends a gesture. */
+	/** Clears [livePreview] and resets renderer preview tracking; the ending gesture resync restores the committed model. */
 	fun clear() {
 		livePreview.restByDrawable = null
 		livePreview.clearLattices()

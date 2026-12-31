@@ -9,8 +9,8 @@ import org.umamo.runtime.model.latticeDepthsEqual
 private const val OUTLINE_DOT_COUNT = 4
 
 /**
- * The four sides between a slim outline's dotted corners, which its points list first and around the ring.  Each side
- * is numbered by the corner it starts at.
+ * The four edges connecting a slim outline's dotted corners, ordered around the ring.  Each side is indexed by its
+ * starting corner.
  */
 private val OUTLINE_CORNER_SIDES = intArrayOf(0, 1, 1, 2, 2, 3, 3, 0)
 
@@ -20,7 +20,7 @@ private val OUTLINE_CORNER_SIDES = intArrayOf(0, 1, 1, 2, 2, 3, 3, 0)
  *
  * @property WarpLatticeLayout layout The lattice's points, grid lines, and cells.
  * @property FloatArray        world  The control points, interleaved x, z, in the layout's point order.
- * @property LatticeDepth      depth  How deep each control point sits, which only the spacing of the dots reads.
+ * @property LatticeDepth      depth  Per-point depth values, read only when computing dot spacing.
  */
 class LatticePoints(
 	val layout: WarpLatticeLayout,
@@ -62,10 +62,10 @@ class LatticePoints(
 	}
 
 	/**
-	 * How far apart the outline's four corners sit, going along the border.  A lattice wrapped into a closed shape
-	 * brings two corners to the same place, and the straight distance between them would shrink their dots to nothing.
+	 * Returns the median perimeter distance between the outline's four corners.  Measuring along the border avoids
+	 * collapsing dot spacing to zero when a closed lattice places two corners at the same coordinates.
 	 *
-	 * @return Float The spacing.
+	 * @return Float The corner spacing.
 	 */
 	private fun cornerSpacing(): Float {
 		val indices = layout.outlinePointIndices
@@ -76,7 +76,7 @@ class LatticePoints(
 		for (edgeStart in edges.indices step 2) {
 			val slot = edges[edgeStart]
 
-			// The edges run around the ring, so a side goes on until one starts at the next corner.
+			// Edges walk the ring in order, so a side continues until an edge begins at the next corner.
 			if (slot < OUTLINE_DOT_COUNT) {
 				side = slot
 			}
@@ -99,8 +99,8 @@ class LatticePoints(
 
 /**
  * Builds a warp's lattice from its baked world using the world control points ([WarpWorld.worldControlPoints]) over the layout
- * its size gives.  [earlier] is handed back when its points moved neither on the art plane nor in depth, and its
- * layout is kept when the size did not change.
+ * its size gives.  [earlier] is reused when neither its planar coordinates nor its depth changed, and its layout is
+ * reused when the dimensions are unchanged.
  *
  * @param WarpWorld      world   The warp's baked world.
  * @param LatticePoints? earlier The lattice the previous pose produced for this warp, or null.

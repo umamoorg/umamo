@@ -319,7 +319,8 @@ internal class ToolLatches : SessionToolLatches {
 	}
 
 	/**
-	 * Arms a brush in place of any other, ending whatever tool is running (preconditions checked by the caller).
+	 * Arms a brush, replacing any previously armed brush and clearing transient tools (preconditions checked by the
+	 * caller).
 	 *
 	 * @param BrushKind brush  The brush to arm.
 	 * @param String    areaId The arming viewport's area id (only its overlay paints).
@@ -329,7 +330,7 @@ internal class ToolLatches : SessionToolLatches {
 		mutableArmedBrush.value = ArmedBrush(brush, areaId)
 	}
 
-	/** Puts the armed brush down. */
+	/** Disarms the current brush. */
 	override fun clearBrush() {
 		mutableArmedBrush.value = null
 	}
@@ -421,9 +422,9 @@ internal class ToolLatches : SessionToolLatches {
 	}
 
 	/**
-	 * Publishes whether a brush stroke is held, and the viewport gesture with it.
+	 * Publishes whether a brush stroke is in progress, updating [viewportGestureActive] alongside it.
 	 *
-	 * @param Boolean running True while the stroke owns the pointer.
+	 * @param Boolean running True while the stroke owns pointer input.
 	 */
 	override fun setBrushStrokeRunning(running: Boolean) {
 		mutableBrushStrokeRunning.value = running

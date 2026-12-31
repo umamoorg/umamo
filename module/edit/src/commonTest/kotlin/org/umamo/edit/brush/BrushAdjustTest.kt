@@ -8,13 +8,13 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 
 /**
- * A Grab stroke's rows hold what it was painted with, and give the same stroke back until one is edited.
+ * Tests that a Grab stroke's operator rows reflect its original parameters and round-trip identically until edited.
  */
 class BrushAdjustTest {
-	/** A zoom that no size divides evenly. */
+	/** Non-round zoom factor used to catch floating-point drift on round-trip. */
 	private val zoom = 3.7f
 
-	/** A stroke that began at 40 pixels and ended at 56. */
+	/** Sample stroke starting at 40 px radius and ending at 56 px. */
 	private val stroke =
 		BrushStroke(
 			samples = listOf(BrushSample(1f, 2f, 40f / zoom), BrushSample(5f, 2f, 40f / zoom), BrushSample(5f, 9f, 56f / zoom)),
@@ -25,7 +25,7 @@ class BrushAdjustTest {
 
 	private val rows = stroke.grabRows(56f, 5f..500f)
 
-	/** The rows with the one at [key] changed. */
+	/** Returns [rows] with the parameter at [key] updated by [change]. */
 	private inline fun <reified Row : OperatorParameter> edited(key: String, change: (Row) -> Row): List<OperatorParameter> = rows.withParameter(key, change(rows.first { row -> row.key == key } as Row))
 
 	@Test
@@ -37,7 +37,7 @@ class BrushAdjustTest {
 		assertEquals(true, (rows[3] as OperatorParameter.BooleanParameter).value)
 	}
 
-	/** To the last bit, since a point right at the ring's edge would otherwise come or go when another row is edited. */
+	/** Round-trip must be bit-exact so vertices on the brush boundary do not flicker when another row is edited. */
 	@Test
 	fun uneditedRowsGiveTheSameStroke() {
 		assertEquals(stroke, stroke.adjustedGrab(rows, zoom))

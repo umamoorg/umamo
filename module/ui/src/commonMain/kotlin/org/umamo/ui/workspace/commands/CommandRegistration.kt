@@ -92,8 +92,11 @@ internal class SessionAvailability(private val session: EditorSession?) {
 	/** Applies when editing mesh or lattice elements (excluding bones). */
 	val editingMeshesOrLattices = CommandAvailability { session?.let { live -> live.mode.value.editsElements && !live.selectsObjects && !live.meshSelection.value.editsBones } == true }
 
-	/** Applies while a brush has something to edit ([takesBrush]). */
+	/** Applies when the current mode and selection accept a brush ([takesBrush]). */
 	val takesBrush = CommandAvailability { session?.let { live -> live.mode.value.takesBrush(live.meshSelection.value) } == true }
+
+	/** Applies while a brush is armed in any viewport. */
+	val brushArmed = CommandAvailability { session?.armedBrush?.value != null }
 
 	/** Applies in Edit mode over meshes, whose vertices have UVs. */
 	val editingMeshes = CommandAvailability { session?.let { live -> live.mode.value == EditorMode.Edit && live.meshSelection.value.editsMeshes } == true }
@@ -139,7 +142,7 @@ internal class SessionAvailability(private val session: EditorSession?) {
 	/** Applies in Pose mode while posing whole bones. */
 	val posingBones = CommandAvailability { session?.let { live -> live.mode.value == EditorMode.Pose && live.selectsObjects } == true }
 
-	/** Applies while a tool with a radius is up: Circle select or a brush. */
+	/** Applies while a radius-based tool (Circle select or a brush) is active. */
 	val roundToolUp = CommandAvailability { session?.let { live -> live.activeSelectTool.value is ActiveSelectTool.Circle || live.armedBrush.value != null } == true }
 
 	/**

@@ -68,7 +68,7 @@ class StatusHintTableTest {
 		val inObjectModeOnly = SuggestedIn(noDocument = false, objectMode = true, editMode = false, poseMode = false)
 		val inElementModes = SuggestedIn(noDocument = false, objectMode = false, editMode = true, poseMode = true)
 		val outsideEditMode = SuggestedIn(noDocument = false, objectMode = true, editMode = false, poseMode = true)
-		// Pose mode takes a brush too, over a lattice, where the bar has no room left to say so.
+		// Pose mode also accepts brushes on lattices, but the status bar omits the hint due to limited space.
 		val inEditModeOnly = SuggestedIn(noDocument = false, objectMode = false, editMode = true, poseMode = false)
 		val inPoseModeOnly = SuggestedIn(noDocument = false, objectMode = false, editMode = false, poseMode = true)
 		val withADocument = SuggestedIn(noDocument = false, objectMode = true, editMode = true, poseMode = true)

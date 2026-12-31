@@ -20,7 +20,7 @@ import org.umamo.runtime.eval.poseValueLookup
 
 /*
  * Guards between a command and a tool latch, providing entry points for modal mesh, object, and UV operators, the
- * Box / Circle select tools, and the brushes.  Each checks mode, selection, and (for Object-mode transforms) pose
+ * Box / Circle select tools, and sculpting brushes.  Each checks mode, selection, and (for Object-mode transforms) pose
  * state before latching, emitting a near-cursor notice on user-facing refusals.
  */
 
@@ -216,7 +216,7 @@ fun EditorSession.beginCircleSelect(areaId: String) {
 }
 
 /**
- * Arms Box select in [areaId], or puts it down when it is already armed there.
+ * Arms Box select in [areaId], or disarms it if already armed there.
  *
  * @param String areaId The viewport or UV editor area the pointer is over.
  */
@@ -229,7 +229,7 @@ fun EditorSession.toggleBoxSelect(areaId: String) {
 }
 
 /**
- * Arms Circle select in [areaId], or puts it down when it is already armed there.
+ * Arms Circle select in [areaId], or disarms it if already armed there.
  *
  * @param String areaId The viewport or UV editor area the pointer is over.
  */
@@ -244,8 +244,7 @@ fun EditorSession.toggleCircleSelect(areaId: String) {
 }
 
 /**
- * Puts the armed Box or Circle select tool down.  A drag it still holds ends first, so the release that follows cannot
- * commit it: a circle stroke keeps what it painted, and a box is abandoned.
+ * Disarms the Box or Circle select tool, cancelling any active drag first so pointer release cannot commit it.
  */
 fun EditorSession.putDownSelectTool() {
 	requestMeshGestureCancel()
@@ -253,7 +252,8 @@ fun EditorSession.putDownSelectTool() {
 }
 
 /**
- * Arms [brush] in [areaId] in place of any other brush.  No-ops where a brush has nothing to edit ([takesBrush]).
+ * Arms [brush] in [areaId], replacing any previously armed brush.  No-ops when the current selection does not support
+ * brushes ([takesBrush]).
  *
  * @param BrushKind brush  The brush to arm.
  * @param String    areaId The arming viewport's area id (only its overlay paints).
@@ -267,7 +267,7 @@ fun EditorSession.beginBrush(brush: BrushKind, areaId: String) {
 }
 
 /**
- * Arms [brush] in [areaId], or puts it down when it is already armed there.
+ * Arms [brush] in [areaId], or disarms it if already armed there.
  *
  * @param BrushKind brush  The brush.
  * @param String    areaId The viewport the pointer is over.
@@ -281,7 +281,7 @@ fun EditorSession.toggleBrush(brush: BrushKind, areaId: String) {
 }
 
 /**
- * Whether a brush is armed in [areaId], which holds back the transforms there and the edits that start one.
+ * Whether a brush is armed in [areaId], suppressing transform operators and edits that start one in that viewport.
  *
  * @param String areaId The viewport's area id.
  * @return Boolean True when a brush is armed in that viewport.

@@ -33,7 +33,7 @@ import org.umamo.ui.viewport.gizmo.drawSelectToolAffordances
  * @param ActiveSelectTool?                                 ownedSelectTool  The select tool armed in this area, or null.
  * @param BrushKind?                                        shownBrush       The brush this area shows at the pointer, or null.
  * @param BrushStrokeController                             brushStroke      The area's brush strokes.
- * @param BrushSettingsStore                                brushSettings    The application's brush settings, for the ring's size.
+ * @param BrushSettingsStore                                brushSettings    The application's brush settings, for the ring's size and strength.
  * @param ActiveOperator?                                   hudOperator      The latched mesh operator, whichever area owns it.
  * @param State                                             axisConstraint   The session's axis constraint.
  * @param State                                             proportionalEdit The session's proportional editing state.
@@ -74,7 +74,7 @@ internal fun DrawScope.drawEditGizmoChrome(
 	)
 
 	if (shownBrush != null) {
-		drawBrushAffordance(brushSettings[shownBrush].size, brushStroke.isRunning, gesture, style, LocalUmamoCursors.crosshair)
+		drawBrushAffordance(brushSettings[shownBrush], brushStroke.isRunning, gesture, style, LocalUmamoCursors.crosshair)
 	}
 
 	// Only the initiating area draws modal chrome; capture presence gates ownership.

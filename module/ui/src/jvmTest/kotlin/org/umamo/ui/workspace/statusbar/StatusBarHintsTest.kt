@@ -36,7 +36,7 @@ import org.umamo.ui.workspace.commands.shellCommandTables
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
-/** The status bar's shortcut suggestions as they follow what is being edited. */
+/** Tests that the status bar's shortcut suggestions follow the active edit owner. */
 @OptIn(ExperimentalTestApi::class)
 class StatusBarHintsTest {
 	/**
@@ -47,7 +47,7 @@ class StatusBarHintsTest {
 	 */
 	private fun ComposeUiTest.suggests(label: String): Boolean = onAllNodesWithText(label, substring = true, useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty()
 
-	/** Moving Edit mode from a mesh to a bone takes the brush off the bar and puts Extrude on it, with the mode unchanged. */
+	/** Switching Edit mode from a mesh to a bone replaces the brush hint with Extrude without leaving Edit mode. */
 	@Test
 	fun theSuggestionsFollowWhatIsBeingEdited() =
 		runComposeUiTest {

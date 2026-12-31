@@ -204,8 +204,7 @@ internal class LatticeCageProducer {
 	 * @param MeshOverlaySizes              sizes          The overlay sizes.
 	 * @param Map<ElementOwner, FloatArray> positionsById  Each entry's cage positions.
 	 * @param Map<ElementOwner, IntArray>   trianglesById  Each entry's triangles.
-	 * @param Map<ElementOwner, Float>      dotSpacingById How far apart each entry's points sit, measured off the same
-	 *                                                     world points as its positions, and their depth.
+	 * @param Map<ElementOwner, Float>      dotSpacingById Point spacing per entry, measured from its world positions and depth.
 	 * @return DirectMeshOverlay? The cage, or null for none.
 	 */
 	private fun cageOf(
@@ -328,12 +327,12 @@ internal class LatticeCageProducer {
 	}
 
 	/**
-	 * How far apart a lattice's points sit, depth included, for its dots to shrink to at low zoom.
+	 * Computes a lattice's point spacing (including depth) for shrinking cage dots at low zoom.
 	 *
 	 * @param FloatArray   world    The lattice's world points, interleaved x, z.
-	 * @param LatticeDepth depth    How deep each point sits.
+	 * @param LatticeDepth depth    Per-point depth values.
 	 * @param CageTopology topology The lattice's topology.
-	 * @return Float The spacing.
+	 * @return Float The computed spacing.
 	 */
 	private fun dotSpacingOf(world: FloatArray, depth: LatticeDepth, topology: CageTopology): Float = pointSpacing(world, topology.layout.edgeEndpoints, topology.pointCount, depth)
 

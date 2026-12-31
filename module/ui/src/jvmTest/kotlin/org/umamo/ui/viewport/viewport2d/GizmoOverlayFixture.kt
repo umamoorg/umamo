@@ -63,7 +63,7 @@ import kotlin.test.assertEquals
  * on Exit as well as Move, and moving within WRAP_MARGIN_PX of an edge would warp the real cursor.
  */
 
-/** A brush that moves everything under it all the way, forty pixels (ten world units) around the pointer. */
+/** A constant-falloff brush at full strength with a 40 px (10 world unit) radius. */
 internal val EVEN_BRUSH = BrushSettings(size = 40f, strength = 1f, falloff = ProportionalFalloff.Constant)
 
 /** What the fixture holds for a case to inspect. */
@@ -101,7 +101,7 @@ internal class GizmoOverlayFixture(
 	 */
 	val switchOverlapRequests = ArrayList<Triple<String, Offset, List<ObjectPickCandidate>>>()
 
-	/** The camera of both areas. */
+	/** The shared camera for both areas. */
 	val camera = mutableStateOf(RIG_CAMERA)
 
 	/** The relation-pick slot the pick overlays read, as the shell provides one per window. */

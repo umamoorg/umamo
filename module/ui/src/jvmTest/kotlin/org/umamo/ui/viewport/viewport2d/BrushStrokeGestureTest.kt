@@ -63,12 +63,23 @@ class BrushStrokeGestureTest {
 	/** Halfway between the quad's vertex 1 and the triangle's vertex 0, ten units from each. */
 	private val betweenTheMeshes = Offset(280f, 110f)
 
+	/** Pointer position inside the quad and away from its edges for ring-rendering checks. */
+	private val ringCenter = Offset(200f, 150f)
+
 	/** Where the quad and the triangle start. */
 	private val quadAtRest = listOf(0f, 0f, 20f, 0f, 20f, 20f, 0f, 20f)
 	private val otherAtRest = listOf(40f, 0f, 60f, 0f, 40f, 20f)
 
 	/** How many steps the session's history holds. */
 	private fun stepsOf(session: EditorSession): Int = session.historyView.value.steps.size
+
+	/** Whether [pixels] differ from the [bare] viewport anywhere near the rightmost point of a ring of [radius] around [ringCenter]. */
+	private fun ringAt(pixels: IntArray, bare: IntArray, radius: Int): Boolean =
+		(radius - 2..radius + 3).any { offset ->
+			val pixel = ringCenter.y.toInt() * RIG_AREA_WIDTH + ringCenter.x.toInt() + offset
+
+			pixels[pixel] != bare[pixel]
+		}
 
 	/** One stroke moves what was under the ring of every mesh being edited, in one step that an undo takes back. */
 	@Test
@@ -96,7 +107,7 @@ class BrushStrokeGestureTest {
 			assertEquals(otherAtRest, rigPositionsOf(session, RIG_OTHER))
 		}
 
-	/** A stroke gives what a proportional Grab from the same place does, on a mesh inside a warp. */
+	/** A Grab brush stroke matches a proportional Grab from the same point on a warped mesh. */
 	@Test
 	fun aStrokeMatchesAProportionalGrab() {
 		val from = Offset(200f, 150f)
@@ -149,7 +160,7 @@ class BrushStrokeGestureTest {
 			assertEquals(listOf(0f, 0f, 20f, 10f, 20f, 20f, 0f, 30f), rigPositionsOf(session, RIG_QUAD))
 		}
 
-	/** A stroke that reaches nothing, a click, a stroke that ends where it began, and one of no strength record no step. */
+	/** Empty, zero-distance, click-only, and zero-strength strokes record no undo step. */
 	@Test
 	fun aStrokeThatChangesNothingRecordsNoStep() {
 		val strokes =
@@ -176,7 +187,7 @@ class BrushStrokeGestureTest {
 		}
 	}
 
-	/** However a stroke is dropped, the model and the renderer are as they were, and what is still held does nothing. */
+	/** Canceling or interrupting a stroke restores model and renderer state and ignores trailing drag events. */
 	@Test
 	fun aDroppedStrokeLeavesNothingBehind() {
 		val endings =
@@ -246,7 +257,7 @@ class BrushStrokeGestureTest {
 			assertEquals(ArmedBrush(BrushKind.Grab, LEFT_AREA), session.armedBrush.value)
 		}
 
-	/** A release while a drive is held lands where the release was, and the held drive shows nothing over it. */
+	/** Releasing while a drive is queued commits at the release position and discards the stale queued result. */
 	@Test
 	fun aReleaseLandsTheStrokeWhereItEnded() =
 		runComposeUiTest {
@@ -266,7 +277,7 @@ class BrushStrokeGestureTest {
 			assertSame(session.model.value, fixture.service.pushedModels.last())
 		}
 
-	/** The wheel changes the brush's size before a stroke, and Shift+Wheel is still the view's zoom. */
+	/** Plain wheel resizes the armed brush before a stroke while Shift+wheel zooms the viewport. */
 	@Test
 	fun theWheelResizesTheBrushAndShiftZooms() =
 		runComposeUiTest {
@@ -280,17 +291,43 @@ class BrushStrokeGestureTest {
 
 			shiftScrollIn(LEFT_AREA, -1f)
 			assertEquals(listOf(LEFT_AREA), fixture.service.zoomRequests)
-			withKeyHeld(LEFT_AREA, Key.CtrlLeft) { scrollIn(LEFT_AREA, -1f) }
-			assertEquals(listOf(LEFT_AREA), fixture.service.zoomRequests)
-			assertEquals(40f + ViewportSettings.BRUSH_SIZE_STEP, fixture.brushSettings[BrushKind.Grab].size)
 
 			moveIn(RIGHT_AREA, listOf(onVertexOne))
 			scrollIn(RIGHT_AREA, -1f)
 			assertEquals(listOf(LEFT_AREA, RIGHT_AREA), fixture.service.zoomRequests, "the other viewport's wheel still zooms")
 		}
 
+	/** Ctrl+wheel adjusts brush strength within [0, 1] without changing brush size or viewport zoom. */
+	@Test
+	fun ctrlAndTheWheelSetTheStrength() =
+		runComposeUiTest {
+			val fixture = mountBrushing(gizmoEditSession())
+			val session = fixture.session
+
+			/** Turns the wheel [notches] down with Ctrl held, or up below zero, and reads the strength it leaves. */
+			fun strengthAfter(notches: Float): Float {
+				withKeyHeld(LEFT_AREA, Key.CtrlLeft) { scrollIn(LEFT_AREA, notches) }
+
+				return fixture.brushSettings[BrushKind.Grab].strength
+			}
+			moveIn(LEFT_AREA, listOf(onVertexOne))
+			assertEquals(1f, strengthAfter(-1f), "it is at its full strength already")
+			assertEquals(0.5f, strengthAfter(10f))
+			dragIn(LEFT_AREA, onVertexOne, listOf(tenUnitsDown))
+			assertEquals(5f, rigPositionsOf(session, RIG_QUAD)[3], 1e-4f, "the next stroke is half as strong")
+
+			val stepsBefore = stepsOf(session)
+			assertEquals(0f, strengthAfter(30f))
+			dragIn(LEFT_AREA, tenUnitsDown, listOf(onVertexOne))
+			assertEquals(stepsBefore, stepsOf(session), "a brush of no strength records no step")
+
+			assertEquals(0.05f, strengthAfter(-1f))
+			assertEquals(EVEN_BRUSH.copy(strength = 0.05f), fixture.brushSettings[BrushKind.Grab], "nothing else of the brush changed")
+			assertTrue(fixture.service.zoomRequests.isEmpty())
+		}
+
 	/**
-	 * A size changed during a stroke, by the wheel with Shift or without or by anything else, counts at once from the press:
+	 * A size changed during a stroke, by the wheel with Shift, with Ctrl, or without or by anything else, counts at once from the press:
 	 * the stroke starts 30 px beside the quad's corner.
 	 */
 	@Test
@@ -299,6 +336,7 @@ class BrushStrokeGestureTest {
 			listOf<Pair<String, ComposeUiTest.(GizmoOverlayFixture, Float) -> Unit>>(
 				"the wheel" to { _, notches -> scrollIn(LEFT_AREA, -notches) },
 				"the wheel with Shift" to { _, notches -> shiftScrollIn(LEFT_AREA, -notches) },
+				"the wheel with Ctrl" to { _, notches -> withKeyHeld(LEFT_AREA, Key.CtrlLeft) { scrollIn(LEFT_AREA, -notches) } },
 				"the settings" to { fixture, notches ->
 					fixture.brushSettings.stepBrushSize(BrushKind.Grab, notches)
 					waitForIdle()
@@ -325,6 +363,7 @@ class BrushStrokeGestureTest {
 
 				assertEquals(listOf(0f, 0f, 20f, 10f, 20f, 20f, 0f, 20f), rigPositionsOf(session, RIG_QUAD), name)
 				assertTrue(fixture.service.zoomRequests.isEmpty(), "$name: a held stroke keeps the wheel to itself")
+				assertEquals(EVEN_BRUSH.strength, fixture.brushSettings[BrushKind.Grab].strength, "$name: and it is the size's alone")
 			}
 		}
 	}
@@ -388,7 +427,7 @@ class BrushStrokeGestureTest {
 			assertEquals(ArmedBrush(BrushKind.Grab, LEFT_AREA), session.armedBrush.value)
 		}
 
-	/** The session is idle until a stroke is held, so a changed artwork file still reloads while a brush is only armed. */
+	/** The session stays quiescent while a brush is only armed, becoming busy only during an active stroke. */
 	@Test
 	fun onlyAHeldStrokeKeepsTheSessionBusy() =
 		runComposeUiTest {
@@ -403,28 +442,24 @@ class BrushStrokeGestureTest {
 			assertTrue(session.isQuiescent)
 		}
 
-	/** The ring is drawn at the pointer in the brush's viewport alone, follows its size, and gives way to Circle select's. */
+	/** The brush ring renders only in its armed viewport, tracks radius, and yields to Circle select. */
 	@Test
 	fun theRingShowsTheBrushAtThePointer() =
 		runComposeUiTest {
 			val fixture = mountBrushing(gizmoEditSession())
 			val session = fixture.session
 			val bare = captureArea(LEFT_AREA)
-			moveIn(LEFT_AREA, listOf(Offset(200f, 150f)))
+			moveIn(LEFT_AREA, listOf(ringCenter))
 			val shown = captureArea(LEFT_AREA)
 			assertFalse(bare.contentEquals(shown), "nothing is drawn before the pointer is over the viewport")
 			assertContentEquals(bare, captureArea(RIGHT_AREA))
-
-			/** Whether [pixels] differ from the bare viewport anywhere near the ring's rightmost point at [radius]. */
-			fun ringAt(pixels: IntArray, radius: Int): Boolean =
-				(radius - 2..radius + 3).any { offset -> (150 * RIG_AREA_WIDTH + 200 + offset).let { pixel -> pixels[pixel] != bare[pixel] } }
-			assertTrue(ringAt(shown, 40))
-			assertFalse(ringAt(shown, 25), "the ring is not filled")
+			assertTrue(ringAt(shown, bare, 40))
+			assertFalse(ringAt(shown, bare, 25), "the ring is not filled")
 
 			scrollIn(LEFT_AREA, -2f)
 			val larger = captureArea(LEFT_AREA)
-			assertTrue(ringAt(larger, 56))
-			assertFalse(ringAt(larger, 40))
+			assertTrue(ringAt(larger, bare, 56))
+			assertFalse(ringAt(larger, bare, 40))
 			scrollIn(LEFT_AREA, 2f)
 			assertContentEquals(shown, captureArea(LEFT_AREA))
 
@@ -434,6 +469,39 @@ class BrushStrokeGestureTest {
 			session.clearBrush()
 			waitForIdle()
 			assertContentEquals(captureArea(LEFT_AREA), underCircle, "Circle select's ring alone")
+		}
+
+	/** An inner ring scales with brush strength and is omitted at 0 and 1. */
+	@Test
+	fun theInnerRingShowsTheStrength() =
+		runComposeUiTest {
+			mountBrushing(gizmoEditSession())
+			val bare = captureArea(LEFT_AREA)
+			moveIn(LEFT_AREA, listOf(ringCenter))
+			val atFull = captureArea(LEFT_AREA)
+
+			/** Turns the wheel [notches] down with Ctrl held, or up below zero, and takes the viewport. */
+			fun afterStrengthTurn(notches: Float): IntArray {
+				withKeyHeld(LEFT_AREA, Key.CtrlLeft) { scrollIn(LEFT_AREA, notches) }
+
+				return captureArea(LEFT_AREA)
+			}
+
+			/** Asserts which of the radii this case uses have a ring in [pixels]. */
+			fun assertRings(pixels: IntArray, vararg radii: Int) = assertEquals(radii.toList(), listOf(20, 28, 40, 56).filter { radius -> ringAt(pixels, bare, radius) })
+			assertRings(atFull, 40)
+
+			val atHalf = afterStrengthTurn(10f)
+			assertRings(atHalf, 20, 40)
+
+			scrollIn(LEFT_AREA, -2f)
+			assertRings(captureArea(LEFT_AREA), 28, 56)
+			scrollIn(LEFT_AREA, 2f)
+			assertContentEquals(atHalf, captureArea(LEFT_AREA))
+
+			assertRings(afterStrengthTurn(-4f), 28, 40)
+			assertContentEquals(atFull, afterStrengthTurn(20f), "no strength")
+			assertContentEquals(atFull, afterStrengthTurn(-20f), "full strength")
 		}
 
 	/** The history names a stroke by its brush, whether it reshaped a mesh, a lattice, or a pose. */

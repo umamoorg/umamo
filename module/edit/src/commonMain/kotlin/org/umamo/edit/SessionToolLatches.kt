@@ -38,8 +38,8 @@ interface SessionToolLatches {
 
 	/**
 	 * Whether no transient gesture, modal operator, armed select tool, or pie menu is active.  Used to
-	 * defer watched-file reloads until the user finishes dragging.  An armed brush does not count, since it stays
-	 * armed for as long as the user works with it.
+	 * defer watched-file reloads until the user finishes dragging.  An armed brush does not prevent quiescence because
+	 * it persists across strokes.
 	 */
 	val isQuiescent: Boolean
 
@@ -89,14 +89,14 @@ interface SessionToolLatches {
 	fun setViewportGestureActive(active: Boolean)
 
 	/**
-	 * True while a stroke of the armed brush is held, which is a viewport gesture too ([viewportGestureActive]).
+	 * True while an armed brush stroke is in progress; implies [viewportGestureActive].
 	 */
 	val brushStrokeRunning: StateFlow<Boolean>
 
 	/**
-	 * Publishes whether a stroke of the armed brush is held, and [viewportGestureActive] with it.
+	 * Publishes whether a brush stroke is in progress, updating [viewportGestureActive] alongside it.
 	 *
-	 * @param Boolean running True while the stroke owns the pointer.
+	 * @param Boolean running True while the stroke owns pointer input.
 	 */
 	fun setBrushStrokeRunning(running: Boolean)
 
@@ -106,13 +106,12 @@ interface SessionToolLatches {
 	val activeSelectTool: StateFlow<ActiveSelectTool?>
 
 	/**
-	 * The brush armed in a viewport, or null.  It stays armed while other tools run and through an undo, until it is
-	 * put down ([clearBrush]), its viewport closes ([releaseArea]), or the session leaves what a brush can edit
-	 * ([takesBrush]).
+	 * The brush armed in a viewport, or null.  Persists across other tools and undo until disarmed ([clearBrush]), its
+	 * viewport closes ([releaseArea]), or the session leaves an editable selection ([takesBrush]).
 	 */
 	val armedBrush: StateFlow<ArmedBrush?>
 
-	/** Puts the armed brush down. */
+	/** Disarms the current brush. */
 	fun clearBrush()
 
 	/**

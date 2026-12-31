@@ -11,11 +11,11 @@ import org.umamo.edit.EditorSession
 import org.umamo.edit.areaPointerUse
 
 /**
- * The wheel's turn in notches, negative for wheel-up.  The desktop reports a turn with Shift held as sideways movement,
- * so that is read as the wheel too, but only with Shift held.
+ * Returns the scroll wheel delta in notches, negative for wheel-up.  On desktop, Shift+scroll is
+ * reported on the horizontal axis, so `scrollDelta.x` is used when vertical delta is zero and Shift is held.
  *
  * @param PointerInputChange change The scroll event's change.
- * @return Float The notches turned, or 0 when the wheel did not turn.
+ * @return Float The wheel delta in notches, or 0 if there was no wheel movement.
  */
 internal fun PointerEvent.wheelSteps(change: PointerInputChange): Float =
 	if (change.scrollDelta.y == 0f && keyboardModifiers.isShiftPressed) {
@@ -25,17 +25,15 @@ internal fun PointerEvent.wheelSteps(change: PointerInputChange): Float =
 	}
 
 /**
- * The navigation loop beneath the overlays of a viewport or a UV editor: a middle drag pans, and the wheel zooms toward
- * the pointer (Shift for the coarse step).  Picking is not handled here, since the overlays above own the primary
- * button.
+ * Runs pan (middle-drag) and zoom-at-cursor (scroll wheel, Shift for coarse step) navigation beneath
+ * a viewport or UV editor overlay.  Overlays handle primary-button picking.
  *
- * @param PuppetViewportService service    The render service whose camera for the area this drives.
- * @param String                areaId     The area navigated.
- * @param EditorSession         session    The session whose gestures and armed tools take the pointer from this loop.
- * @param Function              setPanning Told as a pan starts and ends, for the grab cursor; by default nothing is.
- * @note This loop stamps nothing about where the pointer is.  Every workspace leaf carries that (see
- *       stampsHoveredSurface), and commands resolve their area from it at dispatch.  A second answer from here would
- *       disagree with that one the moment the pointer moved to another space.
+ * @param PuppetViewportService service    The render service owning the area's camera.
+ * @param String                areaId     The navigated area id.
+ * @param EditorSession         session    The session queried for active gestures and armed tools.
+ * @param Function              setPanning Invoked when panning starts and ends (for example, to update the cursor).
+ * @note Does not record pointer-hover state; workspace leaves own that (see `stampsHoveredSurface`) so
+ *       command routing has a single source of truth.
  */
 internal suspend fun PointerInputScope.areaNavigationLoop(
 	service: PuppetViewportService,
@@ -49,8 +47,7 @@ internal suspend fun PointerInputScope.areaNavigationLoop(
 		while (true) {
 			val event = awaitPointerEvent()
 			val change = event.changes.firstOrNull() ?: continue
-			// This loop does not check isConsumed, so what an overlay takes has to be asked of the session: otherwise a
-			// circle's middle-drag erase would also pan, and its wheel resize would also zoom.
+			// This loop ignores isConsumed, so query the session for pointer ownership to avoid panning/zooming during tool drags or wheel resizing.
 			val pointerUse = session.areaPointerUse(areaId)
 
 			if (event.type == PointerEventType.Scroll) {

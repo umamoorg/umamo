@@ -1,8 +1,11 @@
 package org.umamo.ui.workspace.commands
 
+import org.jetbrains.compose.resources.StringResource
 import org.umamo.edit.BrushKind
 import org.umamo.edit.EditorSession
 import org.umamo.edit.PieMenuKind
+import org.umamo.edit.ProportionalFalloff
+import org.umamo.edit.transform.choiceKey
 import org.umamo.edit.transform.toggleBrush
 import org.umamo.ui.action.Command
 import org.umamo.ui.action.CommandFamily
@@ -12,15 +15,30 @@ import org.umamo.ui.action.CommandTable
 import org.umamo.ui.resources.*
 import org.umamo.ui.theme.LocalUmamoIcons
 import org.umamo.ui.viewport.BrushSettingsStore
+import org.umamo.ui.viewport.falloffIcon
+import org.umamo.ui.viewport.falloffLabelResource
 import org.umamo.ui.workspace.SpaceScope
 
+/** Localized palette titles for each brush falloff curve. */
+private val BRUSH_FALLOFF_TITLES: Map<ProportionalFalloff, StringResource> =
+	mapOf(
+		ProportionalFalloff.Smooth to Res.string.cmd_brush_falloff_smooth,
+		ProportionalFalloff.Sphere to Res.string.cmd_brush_falloff_sphere,
+		ProportionalFalloff.Root to Res.string.cmd_brush_falloff_root,
+		ProportionalFalloff.InverseSquare to Res.string.cmd_brush_falloff_inverse_square,
+		ProportionalFalloff.Sharp to Res.string.cmd_brush_falloff_sharp,
+		ProportionalFalloff.Linear to Res.string.cmd_brush_falloff_linear,
+		ProportionalFalloff.Constant to Res.string.cmd_brush_falloff_constant,
+		ProportionalFalloff.Random to Res.string.cmd_brush_falloff_random,
+	)
+
 /**
- * The commands that arm the brushes and put them down.
+ * Registers commands for toggling brushes and choosing the armed brush's falloff curve.
  *
- * @param EditorSession?      editorSession The open document's session, or null (every command then no-ops).
- * @param CommandRouting      routing       Resolves which viewport the pointer means at dispatch time.
- * @param BrushSettingsStore  brushSettings The application's brush settings, for the brush used last.
- * @param SessionAvailability availability  The shared document-scoped availability tiers.
+ * @param EditorSession?      editorSession Open document's session, or null (commands then no-op).
+ * @param CommandRouting      routing       Resolves the target viewport at dispatch time.
+ * @param BrushSettingsStore  brushSettings Application brush settings for the last-used brush and per-brush falloff.
+ * @param SessionAvailability availability  Shared document-scoped availability tiers.
  * @return List<Command> The commands to register.
  */
 internal fun brushCommands(
@@ -28,8 +46,24 @@ internal fun brushCommands(
 	routing: CommandRouting,
 	brushSettings: BrushSettingsStore,
 	availability: SessionAvailability,
-): List<Command> =
-	commandTable(
+): List<Command> {
+	val falloffs =
+		ProportionalFalloff.entries.map { falloff ->
+			Command(
+				"brush.falloff.${falloff.choiceKey}",
+				title = BRUSH_FALLOFF_TITLES.getValue(falloff),
+				availability = availability.brushArmed,
+				spaces = SpaceScope.Viewport2D,
+				group = CommandFamily.BrushFalloff,
+				groupLabel = falloffLabelResource(falloff),
+				icon = falloffIcon(falloff),
+				state = CommandState { editorSession?.armedBrush?.value?.let { armed -> brushSettings[armed.brush].falloff } == falloff },
+			) {
+				editorSession?.armedBrush?.value?.let { armed -> brushSettings.update(armed.brush) { settings -> settings.copy(falloff = falloff) } }
+			}
+		}
+
+	return commandTable(
 		CommandTable.Brush,
 		Command(
 			"brush.last",
@@ -49,13 +83,13 @@ internal fun brushCommands(
 			availability = availability.takesBrush,
 			spaces = SpaceScope.Viewport2D,
 		) {
-			// A brush is armed in the viewport under the pointer, so the pie opens only where its choices can be.
+			// A brush arms in the hovered viewport, so open the pie menu only when a viewport is under the pointer.
 			if (routing.viewportArea() != null) {
 				editorSession?.openPieMenu(PieMenuKind.Brush)
 			}
 		},
-		// The toolbar's brush buttons and the pie's choices: each is lit while it is armed, and puts the brush down when
-		// run again where it is armed.
+		// Shared by the toolbar buttons and pie menu: highlighted while armed, and disarms when run again in the
+		// same viewport.
 		Command(
 			"brush.grab",
 			title = Res.string.cmd_brush_grab,
@@ -67,4 +101,6 @@ internal fun brushCommands(
 		) {
 			routing.viewportArea()?.let { areaId -> editorSession?.toggleBrush(BrushKind.Grab, areaId) }
 		},
+		*falloffs.toTypedArray(),
 	)
+}

@@ -36,7 +36,7 @@ class ObjectGizmoSelectionTest {
 	 */
 	private fun dab(working: Selection, erasing: Boolean, x: Float, z: Float): Selection = circleStrokeSelection(working, erasing, listOf(dabAt(x, z)), centroids, model)
 
-	/** A dab at a place in world space, 5 units in radius. */
+	/** A dab at the given world-space coordinates with radius 5. */
 	private fun dabAt(x: Float, z: Float): BrushDab = BrushDab(x, z, radius = 5f, pressure = 1f, fromX = x, fromY = z)
 
 	/** A dab adds what it covers and makes the last of it active. */
@@ -48,7 +48,7 @@ class ObjectGizmoSelectionTest {
 		assertEquals(quad, painted.active)
 	}
 
-	/** Of several dabs painted at once the last to cover something decides the active object, as one at a time would. */
+	/** In a multi-dab stroke, the last dab covering a target determines the active object, matching sequential single dabs. */
 	@Test
 	fun theLastObjectReachedIsActive() {
 		val overOther = dabAt(140f / 3f, -20f / 3f)

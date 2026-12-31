@@ -21,20 +21,24 @@ import org.umamo.edit.BrushKind
 import org.umamo.edit.EditorSession
 import org.umamo.settings.Settings
 import org.umamo.ui.LocalSettings
+import org.umamo.ui.kit.field.roundToDecimals
 import kotlin.time.Duration.Companion.milliseconds
 
-/** How long after the last change the settings are written, so that turning the wheel writes the file once. */
+/** Debounce delay before persisting brush setting changes, avoiding repeated writes during wheel scrolling. */
 internal const val BRUSH_SETTINGS_WRITE_DELAY_MS = 400L
+
+/** Decimal places retained when stepping strength so small increments stay exact. */
+private const val STEPPED_STRENGTH_DECIMALS = 4
 
 /** The application's [BrushSettingsStore]. */
 internal val LocalBrushSettings = staticCompositionLocalOf<BrushSettingsStore> { error("LocalBrushSettings not provided") }
 
 /**
- * The settings of every brush and the size of Circle select, changed in memory at once and written to the application
- * settings a moment later.  Held at application scope, since the shell is rebuilt for every document that opens.
+ * In-memory store for per-brush settings and Circle select radius with debounced persistence to
+ * application settings.  Scoped to the application because the editor shell is recreated per document.
  *
  * @param Settings       settings The application settings.
- * @param CoroutineScope scope    The scope the delayed write runs in.
+ * @param CoroutineScope scope    Coroutine scope used for debounced writes.
  */
 @Stable
 internal class BrushSettingsStore(private val settings: Settings, private val scope: CoroutineScope) {
@@ -42,37 +46,37 @@ internal class BrushSettingsStore(private val settings: Settings, private val sc
 	private var written: Map<BrushKind, BrushSettings> = current
 	private var delayedWrite: Job? = null
 
-	/** The radius of Circle select's ring in screen pixels. */
+	/** Circle select ring radius in screen pixels. */
 	var circleSelectSize: Float by mutableStateOf(circleSelectSizeOf(settings))
 		private set
 	private var writtenCircleSelectSize: Float = circleSelectSize
 
-	/** The brush armed last, in any document.  Not written to the settings, so the application starts at Grab. */
+	/** Most recently armed brush across documents.  Not persisted; startup defaults to Grab. */
 	var lastBrush: BrushKind = BrushKind.Grab
 		private set
 
 	/**
-	 * The settings [brush] paints with now.
+	 * Returns the current settings for [brush].
 	 *
 	 * @param BrushKind brush The brush.
-	 * @return BrushSettings Its settings.
+	 * @return BrushSettings Its current settings.
 	 */
 	operator fun get(brush: BrushKind): BrushSettings = current.getValue(brush)
 
 	/**
-	 * Keeps the brush that is armed as the one used last.
+	 * Records [brush] as the most recently armed brush.
 	 *
-	 * @param BrushKind brush The brush.
+	 * @param BrushKind brush The newly armed brush.
 	 */
 	fun noteArmed(brush: BrushKind) {
 		lastBrush = brush
 	}
 
 	/**
-	 * Changes [brush]'s settings, held to their ranges.
+	 * Updates [brush]'s settings using [change], clamping the result to valid ranges.
 	 *
-	 * @param BrushKind brush  The brush.
-	 * @param Function  change Makes the new settings from the present ones.
+	 * @param BrushKind brush  The brush to update.
+	 * @param Function  change Transforms the current settings into the new settings.
 	 */
 	fun update(brush: BrushKind, change: (BrushSettings) -> BrushSettings) {
 		val before = get(brush)
@@ -87,22 +91,36 @@ internal class BrushSettingsStore(private val settings: Settings, private val sc
 	}
 
 	/**
-	 * Makes [brush]'s ring larger or smaller, within the range of a brush's size.
+	 * Steps [brush]'s ring radius by [steps] increments, clamped to the valid size range.
 	 *
-	 * @param BrushKind brush The brush.
-	 * @param Float     steps How many wheel notches or key presses, below zero for smaller.
+	 * @param BrushKind brush The brush to update.
+	 * @param Float     steps Number of wheel notches or key presses (negative to shrink).
 	 */
 	fun stepBrushSize(brush: BrushKind, steps: Float) {
 		update(brush) { settings -> settings.copy(size = settings.size + steps * ViewportSettings.BRUSH_SIZE_STEP) }
 	}
 
 	/**
-	 * Makes Circle select's ring larger or smaller, within the range of a brush's size.
+	 * Steps [brush]'s strength by [steps] increments, clamped to the valid strength range.
 	 *
-	 * @param Float steps How many wheel notches or key presses, below zero for smaller.
+	 * @param BrushKind brush The brush to update.
+	 * @param Float     steps Number of wheel notches (negative to decrease).
 	 */
-	fun stepCircleSelectSize(steps: Float) {
-		val after = (circleSelectSize + steps * ViewportSettings.BRUSH_SIZE_STEP).coerceIn(ViewportSettings.BRUSH_SIZE_RANGE)
+	fun stepBrushStrength(brush: BrushKind, steps: Float) {
+		update(brush) { settings ->
+			val stepped = (settings.strength + steps * ViewportSettings.BRUSH_STRENGTH_STEP).coerceIn(ViewportSettings.BRUSH_STRENGTH_RANGE)
+
+			settings.copy(strength = roundToDecimals(stepped, STEPPED_STRENGTH_DECIMALS))
+		}
+	}
+
+	/**
+	 * Sets the Circle select ring radius, clamped to the valid size range.
+	 *
+	 * @param Float size The new radius in screen pixels.
+	 */
+	fun updateCircleSelectSize(size: Float) {
+		val after = size.coerceIn(ViewportSettings.BRUSH_SIZE_RANGE)
 
 		if (after != circleSelectSize) {
 			circleSelectSize = after
@@ -110,7 +128,16 @@ internal class BrushSettingsStore(private val settings: Settings, private val sc
 		}
 	}
 
-	/** Writes what has changed a moment from now, and not before if more changes until then. */
+	/**
+	 * Steps the Circle select ring radius by [steps] increments, clamped to the valid size range.
+	 *
+	 * @param Float steps Number of wheel notches or key presses (negative to shrink).
+	 */
+	fun stepCircleSelectSize(steps: Float) {
+		updateCircleSelectSize(circleSelectSize + steps * ViewportSettings.BRUSH_SIZE_STEP)
+	}
+
+	/** Schedules a debounced flush, resetting the timer on each call. */
 	private fun writeSoon() {
 		delayedWrite?.cancel()
 		delayedWrite =
@@ -120,13 +147,13 @@ internal class BrushSettingsStore(private val settings: Settings, private val sc
 			}
 	}
 
-	/** Writes what has changed since the last write now, in place of the delayed write. */
+	/** Cancels any pending debounced write and flushes changes immediately. */
 	fun writeNow() {
 		delayedWrite?.cancel()
 		writeChanges()
 	}
 
-	/** Writes every value that differs from the one last read or written. */
+	/** Persists all values that differ from the last read or written snapshot. */
 	private fun writeChanges() {
 		for ((brush, settingsNow) in current) {
 			writeBrushSettings(settings, brush, before = written.getValue(brush), after = settingsNow)
@@ -142,11 +169,11 @@ internal class BrushSettingsStore(private val settings: Settings, private val sc
 }
 
 /**
- * The application's brush settings, written at once when [session]'s armed brush or select tool is put down or changed
- * for another, and when this leaves the composition.  It also follows which brush was armed last.
+ * Remembers the application-scoped [BrushSettingsStore], flushing pending writes when the armed brush
+ * or select tool changes in [session] or when leaving composition.  Also tracks the last armed brush.
  *
- * @param EditorSession? session The open document's session, or null with no document.
- * @return BrushSettingsStore The store, the same one for every document.
+ * @param EditorSession? session The open document's session, or null when no document is open.
+ * @return BrushSettingsStore The shared store instance.
  */
 @Composable
 internal fun rememberBrushSettingsStore(session: EditorSession?): BrushSettingsStore {

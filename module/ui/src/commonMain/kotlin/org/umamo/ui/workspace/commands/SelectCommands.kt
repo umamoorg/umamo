@@ -91,7 +91,7 @@ private class SelectableKindCommands(
  * @param EditorSession?      editorSession Open document's session, or null.
  * @param CommandRouting      routing       Resolves the hovered area at dispatch time.
  * @param KeyformSheetViews   keyformSheets Shell registry of open keyform sheets.
- * @param BrushSettingsStore  brushSettings The application's brush settings, for the size of the circle and the brushes.
+ * @param BrushSettingsStore  brushSettings Application brush settings for Circle select and brush sizes.
  * @param SessionAvailability availability  Shared document-scoped availability tiers.
  * @return List<Command> The commands to register.
  */
@@ -132,9 +132,9 @@ internal fun selectCommands(
 		}
 
 	/**
-	 * Resizes the round tool in use: Circle select while it is up, over a brush too, else the armed brush.
+	 * Resizes the active radius-based tool, preferring Circle select over an armed brush.
 	 *
-	 * @param Float steps How many steps, below zero for smaller.
+	 * @param Float steps Number of resize steps; negative shrinks the radius.
 	 */
 	fun stepToolSize(steps: Float) {
 		if (editorSession?.activeSelectTool?.value is ActiveSelectTool.Circle) {
@@ -221,8 +221,8 @@ internal fun selectCommands(
 		// for the same chord: a hovered keyform sheet arms its own marquee, a hovered viewport (or UV
 		// editor in Edit mode) arms the session's tool, and anything else arms nothing.  Resolved at
 		// dispatch time like every other hovered-surface command.
-		// With Circle below, the toolbar's select tools: each wears its tool glyph, is lit while it is armed, and puts
-		// the tool down when run again where it is armed.
+		// With Circle below, the toolbar's select tools: each wears its tool glyph, stays highlighted while armed,
+		// and disarms when run again in the same viewport.
 		Command(
 			"mesh.boxSelect",
 			title = Res.string.cmd_mesh_box_select,
@@ -259,8 +259,7 @@ internal fun selectCommands(
 		) {
 			routing.selectToolArea(editorSession)?.let { areaId -> editorSession?.toggleCircleSelect(areaId) }
 		},
-		// One pair for Circle and the brushes, since a key holds one command.  It applies only while one of them is up,
-		// so it hides from the palette otherwise.
+		// Shared between Circle select and brushes so a single chord resizes whichever is active; hidden otherwise.
 		Command(
 			"mesh.circleSelect.grow",
 			title = Res.string.cmd_mesh_circle_grow,
