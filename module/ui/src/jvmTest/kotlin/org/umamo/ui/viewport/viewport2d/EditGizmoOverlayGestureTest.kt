@@ -75,6 +75,25 @@ class EditGizmoOverlayGestureTest {
 			assertEquals(1, fixture.service.pushedModels.count { pushed -> pushed === session.model.value }, "exactly one resync")
 		}
 
+	/**
+	 * A Grab begun with the pointer off the area, as from a toolbar button, measures from where the pointer comes back
+	 * rather than from where it left.
+	 */
+	@Test
+	fun aGrabBegunOffTheAreaStartsWhereThePointerArrives() =
+		runComposeUiTest {
+			val session = mountGizmoOverlays(gizmoEditSession(elements = listOf(MeshElement.Vertex(0)))).session
+			moveIn(LEFT_AREA, listOf(Offset(60f, 40f)))
+			moveIn(RIGHT_AREA, listOf(gestureStart))
+
+			session.beginMeshOperator(MeshOperatorKind.Grab, LEFT_AREA)
+			waitForIdle()
+			moveIn(LEFT_AREA, listOf(gestureStart, tenUnitsRight))
+			clickIn(LEFT_AREA, tenUnitsRight)
+
+			assertEquals(listOf(10f, 0f, 20f, 0f, 20f, 20f, 0f, 20f), rigPositionsOf(session, RIG_QUAD), "vertex 0 moved ten units right")
+		}
+
 	/** Enter confirms through the session's request, the same commit as a click. */
 	@Test
 	fun enterConfirmsTheGrab() =

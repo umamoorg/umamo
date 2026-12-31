@@ -15,7 +15,7 @@ import org.umamo.ui.workspace.sidebar.SidebarState
  *
  * Areas without an explicit override fall back to [defaults] read at dispatch time.
  *
- * @param AreaToolbarHub areaToolbars The 2D viewports' per-area toolbar visibility.
+ * @param AreaToolbarHub areaToolbars The work surfaces' per-area toolbar visibility.
  * @param AreaSidebarHub areaSidebars The work surfaces' per-area sidebar state.
  * @param CommandRouting routing      Resolves which area the pointer means at dispatch time.
  * @param Function       defaults     The application's chrome defaults, read when a command runs.
@@ -46,7 +46,7 @@ internal fun viewportChromeCommands(
 		Command(
 			"view.toggleToolbar",
 			title = Res.string.cmd_view_toggle_toolbar,
-			spaces = SpaceScope.Viewport2D,
+			spaces = SpaceScope.WorkSurfaces,
 		) {
 			hoveredToolbar()?.toggle(defaults().showToolbar)
 		},

@@ -100,6 +100,27 @@ class UvObjectGizmoOverlayGestureTest {
 			assertNull(fixture.placementDragStatusByArea.getValue(LEFT_AREA).value, "the readout cleared")
 		}
 
+	/**
+	 * A Grab whose capture landed with the pointer off the area, as after a toolbar button, measures from where the
+	 * pointer comes back.
+	 */
+	@Test
+	fun aGrabBegunOffTheAreaStartsWhereThePointerArrives() =
+		runComposeUiTest {
+			val fixture = mountPlaced()
+			val session = fixture.session
+			moveIn(LEFT_AREA, listOf(Offset(60f, 40f)))
+			moveIn(RIGHT_AREA, listOf(UV_RIG_GESTURE_START))
+
+			session.beginUvOperator(MeshOperatorKind.Grab, LEFT_AREA)
+			waitForIdle()
+			awaitPlacementCapture(fixture, LEFT_AREA, UV_RIG_GESTURE_START)
+			moveIn(LEFT_AREA, listOf(UV_RIG_TEN_TEXELS_RIGHT))
+			clickIn(LEFT_AREA, UV_RIG_TEN_TEXELS_RIGHT)
+
+			assertEquals(uvRigTilePlacement(110f), uvRigPlacementOf(session, UV_RIG_QUAD_TILE), "the tile moved ten page pixels")
+		}
+
 	/** Enter confirms through the session's request, the same commit as a click. */
 	@Test
 	fun enterConfirmsThePlacement() =

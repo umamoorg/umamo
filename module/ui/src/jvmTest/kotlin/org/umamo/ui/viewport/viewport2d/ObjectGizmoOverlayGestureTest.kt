@@ -9,6 +9,7 @@ import org.umamo.edit.MeshOperatorKind
 import org.umamo.edit.TransformAxisConstraint
 import org.umamo.edit.transform.beginObjectOperator
 import org.umamo.ui.viewport.gizmo.LEFT_AREA
+import org.umamo.ui.viewport.gizmo.RIGHT_AREA
 import org.umamo.ui.viewport.gizmo.clickIn
 import org.umamo.ui.viewport.gizmo.moveIn
 import kotlin.test.Test
@@ -51,6 +52,22 @@ class ObjectGizmoOverlayGestureTest {
 			assertEquals(LEFT_AREA, assertNotNull(session.adjustableOperation.value).areaId)
 			assertSame(session.model.value, fixture.service.pushedModels.last(), "the teardown resynced the renderer")
 			assertEquals(1, fixture.service.pushedModels.count { pushed -> pushed === session.model.value }, "exactly one resync")
+		}
+
+	/** A Grab begun with the pointer off the area, as from a toolbar button, measures from where the pointer comes back. */
+	@Test
+	fun aGrabBegunOffTheAreaStartsWhereThePointerArrives() =
+		runComposeUiTest {
+			val session = mountGizmoOverlays(gizmoObjectSession()).session
+			moveIn(LEFT_AREA, listOf(Offset(60f, 40f)))
+			moveIn(RIGHT_AREA, listOf(gestureStart))
+
+			session.beginObjectOperator(MeshOperatorKind.Grab, LEFT_AREA)
+			waitForIdle()
+			moveIn(LEFT_AREA, listOf(gestureStart, tenUnitsRight))
+			clickIn(LEFT_AREA, tenUnitsRight)
+
+			assertEquals(listOf(10f, 0f, 30f, 0f, 30f, 20f, 10f, 20f), rigPositionsOf(session, RIG_QUAD), "the whole quad moved ten units right")
 		}
 
 	/** A right-click cancels: nothing commits, and the renderer goes back to the committed model. */

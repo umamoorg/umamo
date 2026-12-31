@@ -112,6 +112,7 @@ internal class ModalTransformController(
 		areaScreenOrigin: Offset?,
 	): Offset {
 		var pointer = change.position
+		target.gesture.startAtArrival(pointer)
 
 		when (event.type) {
 			PointerEventType.Move, PointerEventType.Exit -> {

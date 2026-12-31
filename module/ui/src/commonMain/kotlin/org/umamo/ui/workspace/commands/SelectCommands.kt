@@ -221,19 +221,21 @@ internal fun selectCommands(
 		// for the same chord: a hovered keyform sheet arms its own marquee, a hovered viewport (or UV
 		// editor in Edit mode) arms the session's tool, and anything else arms nothing.  Resolved at
 		// dispatch time like every other hovered-surface command.
-		// With Circle below, the toolbar's select tools: each wears its tool glyph, stays highlighted while armed,
-		// and disarms when run again in the same viewport.
+		// With Circle below, the toolbar's select tools: each wears its tool glyph, stays highlighted while armed
+		// in the toolbar's own area, and disarms when run again there.
 		Command(
 			"mesh.boxSelect",
 			title = Res.string.cmd_mesh_box_select,
 			availability = availability.hasDocument,
+			availableFor = availability.selectToolsWorkThere,
 			spaces = SpaceScope.WorkSurfacesAndSheet,
 			group = CommandSection.ToolSelect,
 			icon = LocalUmamoIcons.toolBoxSelect,
-			state = CommandState { editorSession?.activeSelectTool?.value is ActiveSelectTool.BoxArmed },
-		) {
+			stateFor = { argument -> editorSession?.activeSelectTool?.value.let { tool -> tool is ActiveSelectTool.BoxArmed && isActiveFor(argument, tool.areaId) } },
+		) { argument ->
+			val target = routing.aimedAt(argument)
 			// Only target a sheet when the pointer is over one; fallback lookup would hijack Box Select in viewports.
-			val hoveredSheetArea = routing.areaOf(SpaceKind.KeyformSheet)
+			val hoveredSheetArea = target.areaOf(SpaceKind.KeyformSheet)
 
 			if (hoveredSheetArea != null) {
 				val sheet = keyformSheets.resolve(hoveredSheetArea)
@@ -244,7 +246,7 @@ internal fun selectCommands(
 					sheet?.armBoxSelect()
 				}
 			} else {
-				routing.selectToolArea(editorSession)?.let { areaId -> editorSession?.toggleBoxSelect(areaId) }
+				target.selectToolArea(editorSession)?.let { areaId -> editorSession?.toggleBoxSelect(areaId) }
 			}
 		},
 		// Keyform sheets have no circle brush, so selectToolArea handles only viewports and Edit-mode UV editors.
@@ -252,12 +254,13 @@ internal fun selectCommands(
 			"mesh.circleSelect",
 			title = Res.string.cmd_mesh_circle_select,
 			availability = availability.hasDocument,
+			availableFor = availability.selectToolsWorkThere,
 			spaces = SpaceScope.WorkSurfaces,
 			group = CommandSection.ToolSelect,
 			icon = LocalUmamoIcons.toolCircleSelect,
-			state = CommandState { editorSession?.activeSelectTool?.value is ActiveSelectTool.Circle },
-		) {
-			routing.selectToolArea(editorSession)?.let { areaId -> editorSession?.toggleCircleSelect(areaId) }
+			stateFor = { argument -> editorSession?.activeSelectTool?.value.let { tool -> tool is ActiveSelectTool.Circle && isActiveFor(argument, tool.areaId) } },
+		) { argument ->
+			routing.aimedAt(argument).selectToolArea(editorSession)?.let { areaId -> editorSession?.toggleCircleSelect(areaId) }
 		},
 		// Shared between Circle select and brushes so a single chord resizes whichever is active; hidden otherwise.
 		Command(

@@ -62,6 +62,20 @@ internal class CommandRouting(
 	constructor(hoveredSurface: () -> HoveredSurface?) : this(hoveredSurface, { null }, { null })
 
 	/**
+	 * Returns a routing over the surface a toolbar button passed as its command's [argument], so the button acts in its
+	 * own area wherever the pointer is.  Any other argument leaves the routing on the hovered surface.
+	 *
+	 * @param Any? argument What the command was run with.
+	 * @return CommandRouting The routing for this run of the command.
+	 */
+	fun aimedAt(argument: Any?): CommandRouting =
+		if (argument is HoveredSurface) {
+			CommandRouting({ argument }, lastTouchedStripHost, defaultStripHost, lastTouchedViewport)
+		} else {
+			this
+		}
+
+	/**
 	 * Returns the work-surface area where a document-wide operation's settings strip should appear.
 	 *
 	 * @return String? The area to show the strip in, or null when the workspace has no work surface.

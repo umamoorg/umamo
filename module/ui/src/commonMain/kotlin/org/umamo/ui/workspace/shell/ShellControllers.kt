@@ -172,8 +172,8 @@ internal class ShellControllers(
 	val areaOverlays = AreaOverlayHub()
 
 	/**
-	 * The 2D viewports' per-area toolbar visibility, registered by each viewport for its lifetime; the toolbar
-	 * toggle resolves the hovered area here at dispatch time.
+	 * The work surfaces' per-area toolbar visibility, registered by each 2D viewport and UV editor for its lifetime;
+	 * the toolbar toggle resolves the hovered area here at dispatch time.
 	 */
 	val areaToolbars = AreaToolbarHub()
 

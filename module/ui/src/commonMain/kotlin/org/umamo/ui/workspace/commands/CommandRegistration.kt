@@ -13,10 +13,13 @@ import org.umamo.edit.selectsObjects
 import org.umamo.edit.selectsObjectsOf
 import org.umamo.edit.takesBrush
 import org.umamo.ui.action.Command
+import org.umamo.ui.action.CommandArgumentAvailability
 import org.umamo.ui.action.CommandAvailability
 import org.umamo.ui.action.CommandRegistry
 import org.umamo.ui.action.CommandTable
 import org.umamo.ui.kit.field.ScrubCancelController
+import org.umamo.ui.workspace.HoveredSurface
+import org.umamo.ui.workspace.SpaceKind
 
 /*
  * Shared registration helpers and availability tiers for command tables in this package.
@@ -67,6 +70,16 @@ internal fun gestureRuns(session: EditorSession?, scrubCancel: ScrubCancelContro
 internal fun selectionFor(argument: Any?, session: EditorSession): Selection = argument as? Selection ?: session.selection.value
 
 /**
+ * Whether a tool armed or running in [areaId] is the one to show as active for [argument]: a toolbar button's own surface
+ * matches its area alone, and anything else matches every area.
+ *
+ * @param Any?   argument Command invocation argument.
+ * @param String areaId   The area the tool is armed or running in.
+ * @return Boolean True when the tool counts as active.
+ */
+internal fun isActiveFor(argument: Any?, areaId: String): Boolean = argument !is HoveredSurface || argument.areaId == areaId
+
+/**
  * Shared availability tiers for document-scoped command groups.
  *
  * Each lambda reads live session state when queried.
@@ -76,6 +89,12 @@ internal fun selectionFor(argument: Any?, session: EditorSession): Selection = a
 internal class SessionAvailability(private val session: EditorSession?) {
 	/** Applies whenever a document is open. */
 	val hasDocument = CommandAvailability { session != null }
+
+	/** Applies to a toolbar button wherever the transforms work: everywhere but a UV editor in Pose mode, which is view-only there. */
+	val transformsWorkThere = CommandArgumentAvailability { argument -> !isUvEditor(argument) || session?.mode?.value != EditorMode.Pose }
+
+	/** Applies to a toolbar button wherever Box and Circle select arm: everywhere but a UV editor outside Edit mode. */
+	val selectToolsWorkThere = CommandArgumentAvailability { argument -> !isUvEditor(argument) || session?.mode?.value == EditorMode.Edit }
 
 	/** Applies while the pose can move (outside Edit mode). */
 	val poseUnpinned = CommandAvailability { session != null && !session.posePinned }
@@ -175,4 +194,12 @@ internal class SessionAvailability(private val session: EditorSession?) {
 
 	/** Applies when redo history is non-empty. */
 	val canRedo = CommandAvailability { session?.canRedo?.value == true }
+
+	/**
+	 * Whether [argument] is the surface of a UV editor's toolbar button.
+	 *
+	 * @param Any? argument Command invocation argument.
+	 * @return Boolean True for a UV editor's surface.
+	 */
+	private fun isUvEditor(argument: Any?): Boolean = (argument as? HoveredSurface)?.kind == SpaceKind.UvEditor
 }

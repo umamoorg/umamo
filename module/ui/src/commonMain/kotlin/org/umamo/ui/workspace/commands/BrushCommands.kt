@@ -82,9 +82,9 @@ internal fun brushCommands(
 			spaces = SpaceScope.Viewport2D,
 			group = CommandFamily.Brush,
 			icon = icon,
-			state = CommandState { editorSession?.armedBrush?.value?.brush == brush },
-		) {
-			routing.viewportArea()?.let { areaId -> editorSession?.toggleBrush(brush, areaId) }
+			stateFor = { argument -> editorSession?.armedBrush?.value?.let { armed -> armed.brush == brush && isActiveFor(argument, armed.areaId) } == true },
+		) { argument ->
+			routing.aimedAt(argument).viewportArea()?.let { areaId -> editorSession?.toggleBrush(brush, areaId) }
 		}
 
 	return commandTable(

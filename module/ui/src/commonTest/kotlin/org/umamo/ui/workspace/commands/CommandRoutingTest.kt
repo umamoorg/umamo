@@ -225,6 +225,23 @@ class CommandRoutingTest {
 		assertNull(routing(null).transformTarget(), "nothing hovered is nowhere to run it")
 	}
 
+	/** A toolbar button's surface stands in for the hovered one, and the last-touched fallbacks stay as they were. */
+	@Test
+	fun aButtonsSurfaceStandsInForTheHoveredOne() {
+		val lastWorkSurface = HoveredSurface("viewport-2", SpaceKind.Viewport2D)
+		val routing = CommandRouting({ HoveredSurface(viewportArea, SpaceKind.Viewport2D) }, { lastWorkSurface })
+
+		val aimed = routing.aimedAt(HoveredSurface(uvArea, SpaceKind.UvEditor))
+		assertEquals(TransformTarget.Uv(uvArea), aimed.transformTarget())
+		assertEquals(uvArea, aimed.selectToolArea(session(EditorMode.Edit)))
+		assertNull(aimed.viewportArea(), "a UV editor's button never reaches the viewport under the pointer")
+		assertEquals("viewport-2", routing.aimedAt(HoveredSurface(sheetArea, SpaceKind.KeyformSheet)).operationStripArea())
+
+		for (argument in listOf(null, "anything else")) {
+			assertEquals(TransformTarget.Viewport(viewportArea), routing.aimedAt(argument).transformTarget(), "$argument leaves the hovered surface")
+		}
+	}
+
 	/**
 	 * The resolver is read on every call rather than captured once.
 	 */

@@ -83,9 +83,8 @@ private const val AREA_ID = "area-1"
  * stack's points are found from its nodes (the rail's Item tab places the stack; the card reads "Nothing
  * selected.", since no selection handle is provided), and everything around the card and the tabs is the
  * surface's.
- * The toolbar is centered on the left edge behind the caller's 6 dp margin: a Column at x 6..40, y 123..277
- * holding five 28 dp buttons 2 dp apart inside 3 dp of padding, so its top padding is y 123..126 and the
- * first gap y 154..156.
+ * The toolbar is centered on the left edge behind a 6 dp margin: a Column at x 6..40, y 63..337 holding nine
+ * 28 dp buttons 2 dp apart inside 3 dp of padding, so its top padding is y 63..66 and the first gap y 94..96.
  */
 
 /** A point on the open surface, clear of every piece of chrome. */
@@ -95,15 +94,15 @@ private val OPEN_SURFACE = Offset(300f, 200f)
 private const val CARD_TEXT = "Nothing selected."
 
 /** A point in the toolbar's top padding. */
-private val TOOLBAR_TOP_PADDING = Offset(23f, 124.5f)
+private val TOOLBAR_TOP_PADDING = Offset(23f, 64.5f)
 
 /** A point in the gap between the toolbar's first two buttons. */
-private val TOOLBAR_GAP = Offset(23f, 155f)
+private val TOOLBAR_GAP = Offset(23f, 95f)
 
 /** A point in the toolbar's start padding. */
 private val TOOLBAR_START_PADDING = Offset(7.5f, 200f)
 
-/** A point in the caller's margin to the left of the toolbar, which the toolbar does not own. */
+/** A point in the margin to the left of the toolbar, which belongs to the surface. */
 private val TOOLBAR_MARGIN = Offset(3f, 200f)
 
 /**
@@ -320,7 +319,7 @@ class ViewportChromePointerIsolationTest {
 			assertEquals(0, host.scrolls, "no wheel turn inside the toolbar's outline reaches the surface")
 		}
 
-	/** Clicks in the caller's margin outside the toolbar reach the surface. */
+	/** Clicks in the margin outside the toolbar reach the surface. */
 	@OptIn(ExperimentalTestApi::class)
 	@Test
 	fun theToolbarMarginStaysTransparent() =
