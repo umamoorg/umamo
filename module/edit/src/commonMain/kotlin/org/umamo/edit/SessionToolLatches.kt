@@ -38,7 +38,8 @@ interface SessionToolLatches {
 
 	/**
 	 * Whether no transient gesture, modal operator, armed select tool, or pie menu is active.  Used to
-	 * defer watched-file reloads until the user finishes dragging.
+	 * defer watched-file reloads until the user finishes dragging.  An armed brush does not count, since it stays
+	 * armed for as long as the user works with it.
 	 */
 	val isQuiescent: Boolean
 
@@ -91,6 +92,16 @@ interface SessionToolLatches {
 	 * The currently armed selection tool (Box or Circle), or null.
 	 */
 	val activeSelectTool: StateFlow<ActiveSelectTool?>
+
+	/**
+	 * The brush armed in a viewport, or null.  It stays armed while other tools run and through an undo, until it is
+	 * put down ([clearBrush]), its viewport closes ([releaseArea]), or the session leaves what a brush can edit
+	 * ([takesBrush]).
+	 */
+	val armedBrush: StateFlow<ArmedBrush?>
+
+	/** Puts the armed brush down. */
+	fun clearBrush()
 
 	/**
 	 * The viewport area id whose Zoom Region gesture (Shift+B) is armed, or null.  Mode-agnostic.

@@ -11,6 +11,7 @@ import org.umamo.edit.AdjustableOperationKind
 import org.umamo.edit.BONE_TAIL_VERTEX
 import org.umamo.edit.BoneBirth
 import org.umamo.edit.BoneHeadAt
+import org.umamo.edit.BrushKind
 import org.umamo.edit.Cursor2d
 import org.umamo.edit.EditorMode
 import org.umamo.edit.EditorSession
@@ -27,7 +28,9 @@ import org.umamo.edit.mesh.extrudeBones
 import org.umamo.edit.selectAllMeshElements
 import org.umamo.edit.structure.boneCreationParameters
 import org.umamo.edit.structure.toggleVisibility
+import org.umamo.edit.transform.beginBrush
 import org.umamo.edit.transform.beginMeshOperator
+import org.umamo.edit.transform.brushArmedIn
 import org.umamo.edit.weight.BindMethod
 import org.umamo.edit.weight.WeightParameterKeys
 import org.umamo.runtime.model.AtlasTile
@@ -365,6 +368,63 @@ class CommandDispatchTest {
 		assertEquals(ActiveOperator(MeshOperatorKind.Grab, viewportArea), session.activeMeshOperator.value)
 		assertTrue(session.activeMeshOperatorPlacesNewVertices, "and the grab puts them in place")
 	}
+
+	/**
+	 * With a brush armed in the hovered viewport, Duplicate, Rip, and the transforms change nothing and say nothing.
+	 */
+	@Test
+	fun anArmedBrushHoldsBackTheCommandsThatStartATransform() =
+		runTest {
+			val session = session(EditorMode.Edit).withFirstPointActive()
+			session.beginBrush(BrushKind.Grab, viewportArea)
+			assertTrue(session.brushArmedIn(viewportArea), "precondition: the brush is armed")
+			val rips = mutableListOf<String?>()
+			backgroundScope.launch { session.ripRequests.collect { areaId -> rips += areaId } }
+			runCurrent()
+			val before = session.model.value
+			val stepCount = session.historyView.value.steps.size
+			val overTheBrush = routing(HoveredSurface(viewportArea, SpaceKind.Viewport2D))
+			val topology = topologyCommands(session, overTheBrush, SessionAvailability(session))
+			val transform = transformCommands(session, overTheBrush, SessionAvailability(session))
+
+			for ((commands, id) in listOf(topology to "mesh.duplicate", topology to "mesh.rip", topology to "mesh.vertexSlide", transform to "mesh.grab", transform to "mesh.scale", transform to "mesh.rotate")) {
+				commands.run(id)
+				runCurrent()
+
+				assertSame(before, session.model.value, "$id changes no geometry")
+				assertNull(session.activeMeshOperator.value, "$id starts no transform")
+				assertNull(session.notice.value, "$id posts no notice")
+			}
+
+			assertEquals(stepCount, session.historyView.value.steps.size, "no step was recorded")
+			assertTrue(rips.all { areaId -> areaId == null }, "no viewport was asked to rip")
+			assertTrue(session.brushArmedIn(viewportArea), "and the brush is still armed")
+		}
+
+	/** A brush armed in one viewport leaves Duplicate and Rip working in another, and stays armed. */
+	@Test
+	fun anArmedBrushLeavesAnotherViewportsCommandsAlone() =
+		runTest {
+			val otherArea = "viewport-2"
+			val session = session(EditorMode.Edit).withFirstPointActive()
+			session.beginBrush(BrushKind.Grab, viewportArea)
+			val rips = mutableListOf<String?>()
+			backgroundScope.launch { session.ripRequests.collect { areaId -> rips += areaId } }
+			runCurrent()
+			val commands = topologyCommands(session, routing(HoveredSurface(otherArea, SpaceKind.Viewport2D)), SessionAvailability(session))
+
+			commands.run("mesh.rip")
+			runCurrent()
+			assertEquals(listOf<String?>(otherArea), rips)
+
+			session.selectAllMeshElements()
+			val before = session.model.value
+			commands.run("mesh.duplicate")
+
+			assertTrue(session.model.value !== before, "the copies were made")
+			assertEquals(ActiveOperator(MeshOperatorKind.Grab, otherArea), session.activeMeshOperator.value)
+			assertTrue(session.brushArmedIn(viewportArea))
+		}
 
 	/** Duplicate grabs nothing when no elements are copied; partial bone selection emits a notice. */
 	@Test

@@ -33,6 +33,11 @@ internal class ToolLatches : SessionToolLatches {
 	/** The armed Box / Circle select tool, or null (see [SessionToolLatches.activeSelectTool]). */
 	override val activeSelectTool: StateFlow<ActiveSelectTool?> = mutableActiveSelectTool.asStateFlow()
 
+	private val mutableArmedBrush = MutableStateFlow<ArmedBrush?>(null)
+
+	/** The brush armed in a viewport, or null (see [SessionToolLatches.armedBrush]). */
+	override val armedBrush: StateFlow<ArmedBrush?> = mutableArmedBrush.asStateFlow()
+
 	private val mutableZoomRegionArmedArea = MutableStateFlow<String?>(null)
 
 	/** The area id whose Zoom Region gesture is armed, or null (see [SessionToolLatches.zoomRegionArmedArea]). */
@@ -348,6 +353,22 @@ internal class ToolLatches : SessionToolLatches {
 	}
 
 	/**
+	 * Arms a brush in place of any other, ending whatever tool is running (preconditions checked by the caller).
+	 *
+	 * @param BrushKind brush  The brush to arm.
+	 * @param String    areaId The arming viewport's area id (only its overlay paints).
+	 */
+	fun armBrush(brush: BrushKind, areaId: String) {
+		clearTransient(clearZoomRegion = true)
+		mutableArmedBrush.value = ArmedBrush(brush, areaId)
+	}
+
+	/** Puts the armed brush down. */
+	override fun clearBrush() {
+		mutableArmedBrush.value = null
+	}
+
+	/**
 	 * Arms the Zoom Region gesture for [areaId], clearing any latched tool so two overlays never
 	 * capture at once.
 	 *
@@ -394,6 +415,10 @@ internal class ToolLatches : SessionToolLatches {
 
 		if (mutableZoomRegionArmedArea.value == areaId) {
 			disarmZoomRegion()
+		}
+
+		if (mutableArmedBrush.value?.areaId == areaId) {
+			clearBrush()
 		}
 
 		return releasedOperator

@@ -16,6 +16,7 @@ import org.umamo.edit.mesh.mergeSelectedVertices
 import org.umamo.edit.structure.duplicateSelectedObjects
 import org.umamo.edit.transform.beginMeshOperator
 import org.umamo.edit.transform.beginObjectOperator
+import org.umamo.edit.transform.brushArmedIn
 import org.umamo.edit.transformableTargets
 import org.umamo.ui.action.Command
 import org.umamo.ui.action.CommandAvailability
@@ -47,19 +48,22 @@ internal fun topologyCommands(
 			// Whole objects are copied outside Edit mode; inside it, what the session edits decides.
 			availability = CommandAvailability { editorSession?.let { live -> live.mode.value != EditorMode.Edit || live.meshSelection.value.allows(TopologyEdit.Duplicate) } == true },
 		) {
-			if (editorSession != null) {
+			val areaId = routing.viewportArea()
+
+			// An armed brush holds the grab back, and the copies would be left lying on their originals.
+			if (editorSession != null && (areaId == null || !editorSession.brushArmedIn(areaId))) {
 				// Duplicating is a model edit and runs anywhere; auto-grab attaches only when the pointer is over a viewport.
 				if (editorSession.mode.value == EditorMode.Edit) {
 					// Only auto-grab when duplicates were created.  The grab places the copies, so the originals stay put
 					// under proportional editing and Reset to Default keeps the copies where they land.
 					if (editorSession.duplicateSelectedElements()) {
-						routing.viewportArea()?.let { areaId ->
-							editorSession.beginMeshOperator(MeshOperatorKind.Grab, areaId, placesNewVertices = true)
+						areaId?.let { hoveredArea ->
+							editorSession.beginMeshOperator(MeshOperatorKind.Grab, hoveredArea, placesNewVertices = true)
 						}
 					}
 				} else if (editorSession.duplicateSelectedObjects().isNotEmpty() && transformableTargets(editorSession.selection.value, editorSession.model.value) != null) {
 					// Skip auto-grab when the duplicated targets contain nothing movable.
-					routing.viewportArea()?.let { areaId -> editorSession.beginObjectOperator(MeshOperatorKind.Grab, areaId) }
+					areaId?.let { hoveredArea -> editorSession.beginObjectOperator(MeshOperatorKind.Grab, hoveredArea) }
 				}
 			}
 		},
@@ -117,7 +121,10 @@ internal fun topologyCommands(
 						editorSession.meshSelection.value.let { selection -> selection.allows(TopologyEdit.Rip) && selection.selectMode != MeshSelectMode.Face }
 				},
 			spaces = SpaceScope.Viewport2D,
-		) { editorSession?.requestRip(routing.viewportArea()) },
+		) {
+			// As with Duplicate, a rip whose grab a brush holds back would leave the copies on their originals.
+			editorSession?.requestRip(routing.viewportArea()?.takeUnless { areaId -> editorSession.brushArmedIn(areaId) })
+		},
 		Command(
 			"mesh.connect",
 			title = Res.string.cmd_mesh_connect,
