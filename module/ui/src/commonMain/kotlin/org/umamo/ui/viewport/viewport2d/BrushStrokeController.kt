@@ -21,17 +21,21 @@ import org.umamo.edit.MeshTopology
 import org.umamo.edit.brush.BrushMesh
 import org.umamo.edit.brush.BrushSample
 import org.umamo.edit.brush.BrushStroke
-import org.umamo.edit.brush.grabInfluences
 import org.umamo.edit.brush.grabParameters
+import org.umamo.edit.brush.grabRows
 import org.umamo.edit.mesh.MeshRestPositions
 import org.umamo.render.ViewportCamera
 import org.umamo.ui.transform.MeshDriveJob
 import org.umamo.ui.transform.MeshDriveRequest
 import org.umamo.ui.transform.MeshDriveResult
+import org.umamo.ui.transform.OwnerWorldGeometry
 import org.umamo.ui.transform.commitDrive
 import org.umamo.ui.transform.computeMeshDrive
+import org.umamo.ui.transform.grabDriveJobs
+import org.umamo.ui.transform.registerGrabStrokeAdjustment
 import org.umamo.ui.viewport.BrushSettings
 import org.umamo.ui.viewport.BrushSettingsStore
+import org.umamo.ui.viewport.ViewportSettings
 import org.umamo.ui.viewport.gizmo.ModalDriveWorker
 import org.umamo.ui.viewport.gizmo.ModalGestureState
 import org.umamo.ui.viewport.gizmo.screenToWorld
@@ -53,8 +57,11 @@ internal class BrushGesture(
 	var stroke: BrushStroke,
 	var camera: ViewportCamera,
 ) {
+	/** The world geometry of each of [meshes]. */
+	val geometries: List<OwnerWorldGeometry> = captured.geometries.map { owner -> owner.worldGeometry }
+
 	/** The owners in reach and how strongly the brush carries each of their points, measured with the size it has now. */
-	var jobs: List<MeshDriveJob> = grabJobs()
+	var jobs: List<MeshDriveJob> = grabDriveJobs(stroke, meshes, geometries)
 		private set
 
 	/** Whether the pointer is somewhere else than it was pressed. */
@@ -72,35 +79,19 @@ internal class BrushGesture(
 
 		// What the brush carries was under it at the press, so only a new size changes it.
 		if (isResized) {
-			jobs = grabJobs()
+			jobs = grabDriveJobs(stroke, meshes, geometries)
 		}
 	}
-
-	/**
-	 * One drive job per owner the brush carries any of.
-	 *
-	 * @return List<MeshDriveJob> The jobs, in the captured owners' order.
-	 */
-	private fun grabJobs(): List<MeshDriveJob> =
-		stroke.grabInfluences(meshes).mapIndexedNotNull { ownerIndex, influences ->
-			// A point right at the ring's edge is under the brush and does not move.
-			val moving = influences.filterValues { influence -> influence.weight > 0f }
-
-			if (moving.isEmpty()) {
-				null
-			} else {
-				val geometry = captured.geometries[ownerIndex].worldGeometry
-				MeshDriveJob(geometry.owner, geometry.world, groups = emptyList(), influence = moving, movedIndices = moving.keys, geometry = geometry)
-			}
-		}
 }
 
 /**
  * The strokes of the brush armed in one viewport, over the meshes or lattices being edited: it follows the pointer from
- * the press, previews what the brush has done so far through [drive], and lands it as one undo step at the release.
+ * the press, previews what the brush has done so far through [drive], and lands it at the release as one undo step the
+ * operation strip can adjust.
  *
  * One instance per area, created with `remember(areaId)`, since the pointer loop keeps the one it started with.
  *
+ * @param String             areaId         The viewport area the overlay covers.
  * @param EditorSession      session        The session owning the model, the selection, and the armed brush.
  * @param BrushSettingsStore brushSettings  The application's brush settings.
  * @param MeshDrivePreview   preview        Where the stroke shows before it lands.
@@ -109,6 +100,7 @@ internal class BrushGesture(
  * @param Function           resync         Puts the renderer back on what is committed, once a stroke has ended.
  */
 internal class BrushStrokeController(
+	private val areaId: String,
 	private val session: EditorSession,
 	private val brushSettings: BrushSettingsStore,
 	private val preview: MeshDrivePreview,
@@ -334,7 +326,13 @@ internal class BrushStrokeController(
 
 		if (request != null && result != null && request.jobs.isNotEmpty() && stroke.hasMoved) {
 			val movedIndicesByDrawable = request.jobs.mapNotNull { job -> job.drawableId?.let { drawableId -> drawableId to job.movedIndices.toList() } }.toMap()
-			session.commitDrive(result.foldedOnto(session.model.value), stroke.captured.stage, ElementEditKind.GrabBrush, movedIndicesByDrawable)
+			val stage = stroke.captured.stage
+
+			if (session.commitDrive(result.foldedOnto(session.model.value), stage, ElementEditKind.GrabBrush, movedIndicesByDrawable)) {
+				// The release took a sample of its own, so the stroke ended with the size and the zoom of now.
+				val rows = stroke.stroke.grabRows(brushSettings[stroke.brush].size, ViewportSettings.BRUSH_SIZE_RANGE)
+				registerGrabStrokeAdjustment(session, areaId, rows, stroke.stroke, stroke.camera.zoom, stroke.meshes, stroke.geometries, stage)
+			}
 		}
 
 		// With the step landed, ending is the same as dropping: the renderer goes to what is committed.

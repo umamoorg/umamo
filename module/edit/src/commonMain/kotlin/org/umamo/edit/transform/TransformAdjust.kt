@@ -374,11 +374,9 @@ fun proportionalRowsOf(parameters: List<OperatorParameter>): ProportionalRows? {
 		return null
 	}
 
-	val falloffKey = parameters.choiceValue(TransformParameterKeys.FALLOFF, ProportionalFalloff.Smooth.choiceKey)
-
 	return ProportionalRows(
 		enabled = parameters.booleanValue(TransformParameterKeys.PROPORTIONAL, false),
-		falloff = ProportionalFalloff.entries.firstOrNull { falloff -> falloff.choiceKey == falloffKey } ?: ProportionalFalloff.Smooth,
+		falloff = parameters.falloffValue(TransformParameterKeys.FALLOFF),
 		radius = parameters.floatValue(TransformParameterKeys.PROPORTIONAL_SIZE, MIN_PROPORTIONAL_RADIUS_WORLD),
 		connectedOnly = parameters.booleanValue(TransformParameterKeys.CONNECTED_ONLY, false),
 	)
@@ -416,6 +414,33 @@ fun slideParameters(factor: Float): List<OperatorParameter> =
  */
 val ProportionalFalloff.choiceKey: String
 	get() = name.replaceFirstChar { first -> first.lowercaseChar() }
+
+/**
+ * A Falloff row, offering every curve.
+ *
+ * @param String              key     The row's parameter key.
+ * @param ProportionalFalloff falloff The curve it holds.
+ * @return OperatorParameter The row.
+ */
+internal fun falloffRow(key: String, falloff: ProportionalFalloff): OperatorParameter =
+	OperatorParameter.ChoiceParameter(
+		key,
+		key,
+		falloff.choiceKey,
+		ProportionalFalloff.entries.map { curve -> ParameterChoice(curve.choiceKey, TransformParameterKeys.FALLOFF_CHOICE_PREFIX + curve.choiceKey) },
+	)
+
+/**
+ * The curve a [falloffRow] holds, falling back to Smooth when the rows have none.
+ *
+ * @param String key The row's parameter key.
+ * @return ProportionalFalloff The curve.
+ */
+internal fun List<OperatorParameter>.falloffValue(key: String): ProportionalFalloff {
+	val choice = choiceValue(key, ProportionalFalloff.Smooth.choiceKey)
+
+	return ProportionalFalloff.entries.firstOrNull { falloff -> falloff.choiceKey == choice } ?: ProportionalFalloff.Smooth
+}
 
 /**
  * The rotation axis a stored key names, falling back to Y (the in-plane turn) for a key no axis has.
@@ -472,12 +497,7 @@ private fun depthRotationParameters(parameters: TransformGestureParameters): Lis
 private fun proportionalParameters(proportional: ProportionalRows): List<OperatorParameter> =
 	listOf(
 		OperatorParameter.BooleanParameter(TransformParameterKeys.PROPORTIONAL, TransformParameterKeys.PROPORTIONAL, proportional.enabled),
-		OperatorParameter.ChoiceParameter(
-			TransformParameterKeys.FALLOFF,
-			TransformParameterKeys.FALLOFF,
-			proportional.falloff.choiceKey,
-			ProportionalFalloff.entries.map { falloff -> ParameterChoice(falloff.choiceKey, TransformParameterKeys.FALLOFF_CHOICE_PREFIX + falloff.choiceKey) },
-		),
+		falloffRow(TransformParameterKeys.FALLOFF, proportional.falloff),
 		OperatorParameter.FloatParameter(
 			TransformParameterKeys.PROPORTIONAL_SIZE,
 			TransformParameterKeys.PROPORTIONAL_SIZE,

@@ -1627,6 +1627,10 @@
 	<string name="transform_options_proportional_size">Proportional Size</string>
 	<string name="transform_options_connected">Connected Only</string>
 	<string name="transform_options_slide_factor">Factor</string>
+	<!-- A brush stroke's rows on the operation settings strip.  Its Falloff and Connected Only are the transform rows'
+	     labels above, with descriptions of their own. -->
+	<string name="brush_options_size">Size</string>
+	<string name="brush_options_strength">Strength</string>
 	<!-- A Pose-mode Rotate's depth rows and their choices. -->
 	<string name="transform_options_axis">Axis</string>
 	<string name="transform_options_pivot_depth">Depth</string>
@@ -1819,6 +1823,10 @@
 	<string name="transform_options_connected_description">Limits the proportional influence to vertices that are connected to the selected meshes.</string>
 	<string name="transform_options_slide_factor_description">The fractional percentage distance along the edge that the vertex rests.</string>
 	<string name="transform_options_envelope_factor_description">How much the envelope's radius or falloff is scaled.  1 leaves it unchanged.</string>
+	<string name="brush_options_size_description">The radius of the brush in pixels relative to the zoom level when the stroke was made.</string>
+	<string name="brush_options_strength_description">How strongly the brush affects what is under it, from not at all (0) to fully (1).</string>
+	<string name="brush_options_falloff_description">The curve the brush's effect follows as it fades out from its middle to its edge.</string>
+	<string name="brush_options_connected_description">Limits the brush to points that are connected, inside the brush, to the one nearest to where the stroke began.</string>
 	<string name="transform_options_axis_description">The rotational axis that the selection pivots around.</string>
 	<string name="transform_options_pivot_depth_description">How far forwards or backwards along the Y axis the pivot is moved.</string>
 	<string name="transform_options_depth_surface_description">The shape of the 3D surface applied to the lattice.</string>

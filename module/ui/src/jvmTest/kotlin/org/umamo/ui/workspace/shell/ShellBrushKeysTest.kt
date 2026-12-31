@@ -12,14 +12,23 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.MouseButton
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.SemanticsNodeInteraction
+import androidx.compose.ui.test.click
+import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isFocused
 import androidx.compose.ui.test.isPopup
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.performMouseInput
+import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.pressKey
 import androidx.compose.ui.test.v2.runComposeUiTest
 import kotlinx.coroutines.runBlocking
+import org.jetbrains.compose.resources.getString
 import org.umamo.edit.BrushKind
 import org.umamo.edit.EditorMode
 import org.umamo.edit.EditorSession
@@ -30,17 +39,24 @@ import org.umamo.ui.action.CommandRegistry
 import org.umamo.ui.defaultSettingsJson
 import org.umamo.ui.model.LocalEditorSession
 import org.umamo.ui.model.LocalPuppet
+import org.umamo.ui.resources.Res
+import org.umamo.ui.resources.brush_options_strength
+import org.umamo.ui.resources.history_brush_grab
 import org.umamo.ui.viewport.BrushSettings
 import org.umamo.ui.viewport.LocalBrushSettings
 import org.umamo.ui.viewport.StubPuppetViewportService
 import org.umamo.ui.viewport.bundledBrushSettings
 import org.umamo.ui.viewport.viewport2d.RIG_CAMERA
+import org.umamo.ui.viewport.viewport2d.RIG_QUAD
 import org.umamo.ui.viewport.viewport2d.ViewportEditGizmoOverlay
 import org.umamo.ui.viewport.viewport2d.gizmoEditSession
+import org.umamo.ui.viewport.viewport2d.rigPositionsOf
 import org.umamo.ui.workspace.ViewportHost
 import org.umamo.ui.workspace.commands.inMemorySettings
+import org.umamo.ui.workspace.spaces.parameters.GESTURE_GAP_MILLIS
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNotEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertSame
@@ -49,7 +65,7 @@ import kotlin.test.assertTrue
 /** The brushed viewport's test tag. */
 private const val BRUSHED_VIEWPORT = "brushedViewport"
 
-/** Escape, Enter, and the right button over an armed brush, as they reach it through the whole shell. */
+/** Escape, Enter, the right button, and the operation strip with a brush armed, through the whole shell. */
 @OptIn(ExperimentalTestApi::class)
 class ShellBrushKeysTest {
 	/** A viewport of the shell with the Edit overlay in it and nothing drawn beneath. */
@@ -118,6 +134,15 @@ class ShellBrushKeysTest {
 		waitForIdle()
 	}
 
+	/** Clicks [node], long enough after the last press not to be its double-click. */
+	private fun ComposeUiTest.clickOn(node: SemanticsNodeInteraction) {
+		node.performMouseInput {
+			advanceEventTime(GESTURE_GAP_MILLIS)
+			click()
+		}
+		waitForIdle()
+	}
+
 	/** Escape drops a held stroke with the brush still armed, and the next Escape puts the brush down. */
 	@Test
 	fun escapeDropsTheStrokeAndThenTheBrush() =
@@ -143,6 +168,34 @@ class ShellBrushKeysTest {
 	fun enterPutsTheBrushDown() =
 		runComposeUiTest {
 			val session = mountArmed()
+			typeKey(Key.Enter)
+			assertNull(session.armedBrush.value)
+		}
+
+	/**
+	 * The strip a stroke leaves takes clicks and typing while the brush is still armed: Enter confirms the field and
+	 * leaves the brush up, and the next Enter puts it down.
+	 */
+	@Test
+	fun theStripIsEditedWithTheBrushStillArmed() =
+		runComposeUiTest {
+			val session = mountArmed()
+			val pointsBefore = rigPositionsOf(session, RIG_QUAD)
+			beginStroke(session)
+			onNodeWithTag(BRUSHED_VIEWPORT).performMouseInput { release() }
+			waitForIdle()
+			val moved = rigPositionsOf(session, RIG_QUAD)[0] - pointsBefore[0]
+			assertNotEquals(0f, moved, "fixture: the stroke moved the quad")
+
+			clickOn(onNodeWithText(getString(Res.string.history_brush_grab)))
+			val strengthRow = onNodeWithText(getString(Res.string.brush_options_strength)).fetchSemanticsNode().boundsInRoot
+			clickOn(onNode(hasText("1.00") and SemanticsMatcher("on the Strength row") { node -> node.boundsInRoot.center.y in strengthRow.top..strengthRow.bottom }))
+			onNode(hasSetTextAction() and isFocused()).performTextReplacement("0.5")
+			typeKey(Key.Enter)
+
+			assertEquals(moved / 2f, rigPositionsOf(session, RIG_QUAD)[0] - pointsBefore[0], 1e-3f)
+			assertNotNull(session.armedBrush.value)
+
 			typeKey(Key.Enter)
 			assertNull(session.armedBrush.value)
 		}

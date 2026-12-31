@@ -178,6 +178,7 @@ fun ViewportEditGizmoOverlay(
 	val brushStroke =
 		remember(areaId) {
 			BrushStrokeController(
+				areaId = areaId,
 				session = session,
 				brushSettings = brushSettings,
 				preview = MeshDrivePreview(session, livePreview ?: LiveMeshPreview(), service::setModel, service::setPosePreview),

@@ -4,6 +4,9 @@ import org.umamo.edit.AdjustableOperation
 import org.umamo.edit.EditorSession
 import org.umamo.edit.ElementEditKind
 import org.umamo.edit.MeshOperatorKind
+import org.umamo.edit.brush.BrushMesh
+import org.umamo.edit.brush.BrushStroke
+import org.umamo.edit.brush.grabInfluences
 import org.umamo.edit.change.MeshChange
 import org.umamo.edit.mesh.MeshRestPositions
 import org.umamo.edit.mesh.commitMeshPositions
@@ -22,6 +25,7 @@ import org.umamo.edit.transform.slideDepthByFactor
 import org.umamo.edit.transform.slideVertexByFactor
 import org.umamo.runtime.model.BoneEnvelope
 import org.umamo.runtime.model.Deformer
+import org.umamo.runtime.model.DeformerFormOverrides
 import org.umamo.runtime.model.DeformerId
 import org.umamo.runtime.model.DrawableId
 import org.umamo.runtime.model.ElementOwner
@@ -182,7 +186,8 @@ internal fun EditorSession.commitDrive(
 }
 
 /**
- * Lands an operation strip rerun's drive over the adjusted operation's own step.  The amend twin of [commitDrive].
+ * Lands an operation strip rerun's drive over the adjusted operation's own step.  The amend twin of [commitDrive].  A
+ * rerun that moves nothing leaves the step holding what was there before the operation.
  *
  * @param AdjustableOperation record The record the rerun was given.
  * @param MeshDriveResult     result The rerun's drive.
@@ -196,7 +201,12 @@ internal fun EditorSession.amendDrive(
 ): Boolean =
 	result.latticeLanding(stage)?.let { landing -> amendLatticeLanding(record, landing) }
 		?: result.boneRestEdit()?.let { edit -> amendBoneRestEdit(record, edit) }
-		?: amendLastCommit(record, result.folded)
+		?: when (stage) {
+			ElementEditStage.Rest -> amendLastCommit(record, result.folded)
+
+			// Amending the model would keep the pending lattice of the run before.
+			is ElementEditStage.Posed -> amendLastPendingDeformerForms(record, DeformerFormOverrides.Empty)
+		}
 
 /**
  * One job's share of a drive's result: a mesh's new rest shape, a lattice's moved world points, a bone's moved head
@@ -257,6 +267,27 @@ internal fun meshDriveJobs(
 		val moved = if (wholeMeshes) entry.coveredIndices else entry.movedIndices
 
 		if (moved.isEmpty()) null else MeshDriveJob(entry.owner, entry.positions, entry.groups, influence, moved, geometry, wholeMeshes, transform.placesNewVertices)
+	}
+
+/**
+ * Builds one drive job per owner a Grab stroke carries any of, with how strongly it carries each point.
+ *
+ * @param BrushStroke              stroke     The stroke.
+ * @param List<BrushMesh>          meshes     What it can reach, as it was at the press.
+ * @param List<OwnerWorldGeometry> geometries The world geometry of each of [meshes], in the same order.
+ * @return List<MeshDriveJob> The jobs in that order, empty when the stroke reaches nothing.
+ */
+internal fun grabDriveJobs(stroke: BrushStroke, meshes: List<BrushMesh>, geometries: List<OwnerWorldGeometry>): List<MeshDriveJob> =
+	stroke.grabInfluences(meshes).mapIndexedNotNull { ownerIndex, influences ->
+		// A point right at the ring's edge is under the brush and does not move.
+		val moving = influences.filterValues { influence -> influence.weight > 0f }
+
+		if (moving.isEmpty()) {
+			null
+		} else {
+			val geometry = geometries[ownerIndex]
+			MeshDriveJob(geometry.owner, geometry.world, groups = emptyList(), influence = moving, movedIndices = moving.keys, geometry = geometry)
+		}
 	}
 
 /**

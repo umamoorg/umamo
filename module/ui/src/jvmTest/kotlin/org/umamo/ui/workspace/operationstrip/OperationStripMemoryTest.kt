@@ -254,6 +254,7 @@ class OperationStripMemoryTest {
 			}
 
 			AdjustableOperationKind.TransformElements,
+			AdjustableOperationKind.BrushStroke,
 			AdjustableOperationKind.SlideVertex,
 			AdjustableOperationKind.TransformObjects,
 			AdjustableOperationKind.PoseBones,

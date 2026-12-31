@@ -101,6 +101,9 @@ internal class GizmoOverlayFixture(
 	 */
 	val switchOverlapRequests = ArrayList<Triple<String, Offset, List<ObjectPickCandidate>>>()
 
+	/** The camera of both areas. */
+	val camera = mutableStateOf(RIG_CAMERA)
+
 	/** The relation-pick slot the pick overlays read, as the shell provides one per window. */
 	val relationPick = RelationPickController()
 
@@ -157,7 +160,7 @@ internal fun ComposeUiTest.mountGizmoOverlays(session: EditorSession, overlays: 
 											areaId = areaId,
 											service = fixture.service,
 											session = session,
-											camera = RIG_CAMERA,
+											camera = fixture.camera.value,
 											widthPx = RIG_AREA_WIDTH,
 											heightPx = RIG_AREA_HEIGHT,
 											areaPointer = areaPointer,
@@ -167,7 +170,7 @@ internal fun ComposeUiTest.mountGizmoOverlays(session: EditorSession, overlays: 
 											areaId = areaId,
 											service = fixture.service,
 											session = session,
-											camera = RIG_CAMERA,
+											camera = fixture.camera.value,
 											widthPx = RIG_AREA_WIDTH,
 											heightPx = RIG_AREA_HEIGHT,
 											areaPointer = areaPointer,
@@ -179,7 +182,7 @@ internal fun ComposeUiTest.mountGizmoOverlays(session: EditorSession, overlays: 
 											areaId = areaId,
 											service = fixture.service,
 											session = session,
-											camera = RIG_CAMERA,
+											camera = fixture.camera.value,
 											widthPx = RIG_AREA_WIDTH,
 											heightPx = RIG_AREA_HEIGHT,
 										)
