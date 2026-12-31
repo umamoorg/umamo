@@ -145,6 +145,7 @@ class UvEditorSidebarTest {
 			}
 			waitForIdle()
 			onNodeWithText("Tool").assertIsSelected()
+			onNodeWithText("40.00").assertExists("the tab shows the circle's size, which the wheel over the drawer left alone")
 			assertIs<ActiveSelectTool.Circle>(session.activeSelectTool.value, "and the circle is still armed")
 
 			onNodeWithTag(AREA_TAG).performMouseInput {

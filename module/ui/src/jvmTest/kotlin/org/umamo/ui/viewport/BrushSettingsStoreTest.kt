@@ -269,6 +269,28 @@ class BrushSettingsStoreTest {
 			assertEquals(BrushKind.entries.associateWith { brush -> store[brush] }, BrushKind.entries.associateWith { brush -> restarted[brush] }, "the brushes keep theirs")
 		}
 
+	/** A size entered for Circle select is held to its range and written once, and one it has already is not a change. */
+	@Test
+	fun aSizeEnteredForCircleSelectIsHeldToItsRange() =
+		runTest {
+			val settings = loadSettings()
+			val store = storeOver(settings)
+			store.updateCircleSelectSize(9000f)
+			assertEquals(500f, store.circleSelectSize)
+			store.updateCircleSelectSize(-1f)
+			assertEquals(5f, store.circleSelectSize)
+			store.updateCircleSelectSize(64.5f)
+			advanceTimeBy(BRUSH_SETTINGS_WRITE_DELAY_MS + 1)
+			runCurrent()
+			assertEquals(1, storage.writes)
+			assertEquals(64.5, settings.getDouble("viewport.circleSelect.size"))
+
+			store.updateCircleSelectSize(64.5f)
+			advanceTimeBy(BRUSH_SETTINGS_WRITE_DELAY_MS + 1)
+			runCurrent()
+			assertEquals(1, storage.writes)
+		}
+
 	/** Every value of every brush is the same after a restart. */
 	@Test
 	fun everyValueSurvivesARestart() =

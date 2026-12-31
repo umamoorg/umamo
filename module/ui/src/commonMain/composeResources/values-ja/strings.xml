@@ -1258,6 +1258,7 @@
 	<string name="sidebar_panel_vertex_weights">頂点ウェイト</string>
 	<string name="sidebar_tool_settings_hint">ツールが選択されていません。</string>
 	<string name="brush_settings_size_description">ブラシの半径（画面上のピクセル）。</string>
+	<string name="circle_select_settings_size_description">円の半径（画面上のピクセル）。</string>
 	<string name="brush_settings_selected">選択のみ</string>
 	<string name="brush_settings_selected_description">ブラシの対象を、選択している要素に限ります。</string>
 	<string name="sidebar_item_nothing_selected">何も選択されていません。</string>

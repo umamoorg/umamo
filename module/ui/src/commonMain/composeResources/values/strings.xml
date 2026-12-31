@@ -1470,9 +1470,10 @@
 	<string name="sidebar_panel_active_tool">Active Tool</string>
 	<string name="sidebar_panel_vertex_weights">Vertex Weights</string>
 	<string name="sidebar_tool_settings_hint">No tool selected.</string>
-	<!-- The armed brush's settings in the Tool tab.  Its other rows share the labels and descriptions of a stroke's rows on
-	     the operation settings strip. -->
+	<!-- The armed tool's settings in the Tool tab.  A brush's other rows share the labels and descriptions of a stroke's
+	     rows on the operation settings strip, and Circle Select's size shares the brush's label. -->
 	<string name="brush_settings_size_description">The radius of the brush in screen pixels.</string>
+	<string name="circle_select_settings_size_description">The radius of the circle in screen pixels.</string>
 	<string name="brush_settings_selected">Selected Only</string>
 	<string name="brush_settings_selected_description">Limits the brush to selected elements.</string>
 	<string name="sidebar_item_nothing_selected">Nothing selected.</string>

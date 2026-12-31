@@ -64,7 +64,7 @@ import kotlin.test.assertEquals
 /** The area the sidebar is in. */
 private const val AREA_ID = "viewport-1"
 
-/** Pins the Tool tab's Active Tool panel with a brush armed: its settings, and what takes the panel from it. */
+/** Pins the Tool tab's Active Tool panel: the settings of the armed brush and of Circle select, and which tool has the panel. */
 @OptIn(ExperimentalTestApi::class)
 class ActiveToolPanelTest {
 	/** The Grab brush's settings before a case changes any, each a value no other brush has. */
@@ -239,6 +239,32 @@ class ActiveToolPanelTest {
 				assertShown(Res.string.cmd_brush_grab, true)
 				assertShown(Res.string.brush_options_strength, true)
 			}
+		}
+
+	/** Circle select's row shows the size of its ring in the area it is armed in, and changes that and no brush. */
+	@Test
+	fun circleSelectShowsItsSize() =
+		runComposeUiTest {
+			val session = gizmoEditSession()
+			session.beginCircleSelect(AREA_ID)
+			mount(session)
+			val brushesAtFirst = BrushKind.entries.map { brush -> brushSettings[brush] }
+			assertShown(Res.string.cmd_mesh_circle_select, true)
+			assertShown(Res.string.brush_options_size, true)
+
+			typeInto("40.00", "64.5")
+			confirm()
+			assertEquals(64.5f, brushSettings.circleSelectSize)
+
+			after { brushSettings.stepCircleSelectSize(1f) }
+			typeInto("72.50", "9000")
+			confirm()
+			assertEquals(500f, brushSettings.circleSelectSize, "a size past the range is the end of it")
+			assertEquals(brushesAtFirst, BrushKind.entries.map { brush -> brushSettings[brush] })
+
+			after { session.beginCircleSelect("viewport-2") }
+			assertShown(Res.string.sidebar_tool_settings_hint, true)
+			assertShown(Res.string.brush_options_size, false)
 		}
 
 	/** A strength being typed for one brush is not given to the next one armed. */

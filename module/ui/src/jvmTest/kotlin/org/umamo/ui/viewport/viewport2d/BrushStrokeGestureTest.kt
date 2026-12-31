@@ -63,12 +63,23 @@ class BrushStrokeGestureTest {
 	/** Halfway between the quad's vertex 1 and the triangle's vertex 0, ten units from each. */
 	private val betweenTheMeshes = Offset(280f, 110f)
 
+	/** Where the pointer rests while the brush's rings are looked at, inside the quad and off its edges. */
+	private val ringCenter = Offset(200f, 150f)
+
 	/** Where the quad and the triangle start. */
 	private val quadAtRest = listOf(0f, 0f, 20f, 0f, 20f, 20f, 0f, 20f)
 	private val otherAtRest = listOf(40f, 0f, 60f, 0f, 40f, 20f)
 
 	/** How many steps the session's history holds. */
 	private fun stepsOf(session: EditorSession): Int = session.historyView.value.steps.size
+
+	/** Whether [pixels] differ from the [bare] viewport anywhere near the rightmost point of a ring of [radius] around [ringCenter]. */
+	private fun ringAt(pixels: IntArray, bare: IntArray, radius: Int): Boolean =
+		(radius - 2..radius + 3).any { offset ->
+			val pixel = ringCenter.y.toInt() * RIG_AREA_WIDTH + ringCenter.x.toInt() + offset
+
+			pixels[pixel] != bare[pixel]
+		}
 
 	/** One stroke moves what was under the ring of every mesh being edited, in one step that an undo takes back. */
 	@Test
@@ -438,21 +449,17 @@ class BrushStrokeGestureTest {
 			val fixture = mountBrushing(gizmoEditSession())
 			val session = fixture.session
 			val bare = captureArea(LEFT_AREA)
-			moveIn(LEFT_AREA, listOf(Offset(200f, 150f)))
+			moveIn(LEFT_AREA, listOf(ringCenter))
 			val shown = captureArea(LEFT_AREA)
 			assertFalse(bare.contentEquals(shown), "nothing is drawn before the pointer is over the viewport")
 			assertContentEquals(bare, captureArea(RIGHT_AREA))
-
-			/** Whether [pixels] differ from the bare viewport anywhere near the ring's rightmost point at [radius]. */
-			fun ringAt(pixels: IntArray, radius: Int): Boolean =
-				(radius - 2..radius + 3).any { offset -> (150 * RIG_AREA_WIDTH + 200 + offset).let { pixel -> pixels[pixel] != bare[pixel] } }
-			assertTrue(ringAt(shown, 40))
-			assertFalse(ringAt(shown, 25), "the ring is not filled")
+			assertTrue(ringAt(shown, bare, 40))
+			assertFalse(ringAt(shown, bare, 25), "the ring is not filled")
 
 			scrollIn(LEFT_AREA, -2f)
 			val larger = captureArea(LEFT_AREA)
-			assertTrue(ringAt(larger, 56))
-			assertFalse(ringAt(larger, 40))
+			assertTrue(ringAt(larger, bare, 56))
+			assertFalse(ringAt(larger, bare, 40))
 			scrollIn(LEFT_AREA, 2f)
 			assertContentEquals(shown, captureArea(LEFT_AREA))
 
@@ -462,6 +469,39 @@ class BrushStrokeGestureTest {
 			session.clearBrush()
 			waitForIdle()
 			assertContentEquals(captureArea(LEFT_AREA), underCircle, "Circle select's ring alone")
+		}
+
+	/** A ring inside the brush's shows its strength as a part of its size, and there is none at full strength or at none. */
+	@Test
+	fun theInnerRingShowsTheStrength() =
+		runComposeUiTest {
+			mountBrushing(gizmoEditSession())
+			val bare = captureArea(LEFT_AREA)
+			moveIn(LEFT_AREA, listOf(ringCenter))
+			val atFull = captureArea(LEFT_AREA)
+
+			/** Turns the wheel [notches] down with Ctrl held, or up below zero, and takes the viewport. */
+			fun afterStrengthTurn(notches: Float): IntArray {
+				withKeyHeld(LEFT_AREA, Key.CtrlLeft) { scrollIn(LEFT_AREA, notches) }
+
+				return captureArea(LEFT_AREA)
+			}
+
+			/** Asserts which of the radii this case uses have a ring in [pixels]. */
+			fun assertRings(pixels: IntArray, vararg radii: Int) = assertEquals(radii.toList(), listOf(20, 28, 40, 56).filter { radius -> ringAt(pixels, bare, radius) })
+			assertRings(atFull, 40)
+
+			val atHalf = afterStrengthTurn(10f)
+			assertRings(atHalf, 20, 40)
+
+			scrollIn(LEFT_AREA, -2f)
+			assertRings(captureArea(LEFT_AREA), 28, 56)
+			scrollIn(LEFT_AREA, 2f)
+			assertContentEquals(atHalf, captureArea(LEFT_AREA))
+
+			assertRings(afterStrengthTurn(-4f), 28, 40)
+			assertContentEquals(atFull, afterStrengthTurn(20f), "no strength")
+			assertContentEquals(atFull, afterStrengthTurn(-20f), "full strength")
 		}
 
 	/** The history names a stroke by its brush, whether it reshaped a mesh, a lattice, or a pose. */

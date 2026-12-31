@@ -36,6 +36,7 @@ import org.umamo.edit.EditorMode
 import org.umamo.edit.EditorSession
 import org.umamo.edit.ProportionalFalloff
 import org.umamo.edit.transform.beginBrush
+import org.umamo.edit.transform.beginCircleSelect
 import org.umamo.ui.LocalSettings
 import org.umamo.ui.action.CommandRegistry
 import org.umamo.ui.defaultSettingsJson
@@ -74,7 +75,10 @@ import kotlin.test.assertTrue
 /** The brushed viewport's test tag. */
 private const val BRUSHED_VIEWPORT = "brushedViewport"
 
-/** The keys, the toolbar button, the right button, and the operation strip with a brush armed, through the whole shell. */
+/**
+ * The keys, the toolbar button, the right button, and the operation strip with a brush armed, and the Tool tab with one or
+ * with Circle select, through the whole shell.
+ */
 @OptIn(ExperimentalTestApi::class)
 class ShellBrushKeysTest {
 	/** A viewport of the shell with the Edit overlay in it and nothing drawn beneath. */
@@ -308,6 +312,24 @@ class ShellBrushKeysTest {
 
 			typeKey(Key.Enter)
 			assertNull(session.armedBrush.value)
+		}
+
+	/** Enter confirms a size typed for Circle select in the Tool tab and leaves the tool up, and the next Enter puts it down. */
+	@Test
+	fun aCircleSizeIsTypedInTheToolTabWithTheCircleStillArmed() =
+		runComposeUiTest {
+			val (session, host) = mountShell()
+			session.beginCircleSelect(assertNotNull(host.areaId, "fixture: the shell shows a viewport"))
+			waitForIdle()
+			clickOn(onNodeWithText(getString(Res.string.sidebar_tab_tool)))
+			clickOn(onNodeWithText("40.00"))
+			onNode(hasSetTextAction() and isFocused()).performTextReplacement("64.5")
+			typeKey(Key.Enter)
+			assertEquals(64.5f, brushSettings.circleSelectSize)
+			assertNotNull(session.activeSelectTool.value)
+
+			typeKey(Key.Enter)
+			assertNull(session.activeSelectTool.value)
 		}
 
 	/** A right-click drops a held stroke and opens no menu, and one with no stroke held opens it. */

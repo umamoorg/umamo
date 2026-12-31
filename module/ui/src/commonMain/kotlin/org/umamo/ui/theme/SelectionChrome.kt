@@ -20,6 +20,9 @@ private val ANTS_STROKE = 1.dp
 // Mostly transparent fill alpha, just enough to read the enclosed selection region over busy art.
 private const val SELECTION_FILL_ALPHA = 0.12f
 
+// How much of the size ring's opacity the strength ring inside it has, so that the size is what reads first.
+private const val STRENGTH_RING_OPACITY = 0.5f
+
 /**
  * Two-tone "marching ants" palette for region-selection affordances (crosshair guides, box, and circle).
  * Contrasting dash tones stay legible over any viewport background.
@@ -108,18 +111,37 @@ fun DrawScope.drawSelectionCircle(center: Offset, radius: Float, style: Selectio
 }
 
 /**
- * Draws an armed brush's ring as an unbroken two-tone line with nothing inside, so that it is told apart from Circle
- * select's and leaves the art under it clear.
+ * Draws an armed brush's ring, with a fainter one inside it for the brush's strength: the weaker the brush, the smaller
+ * the inner ring.  Both are unbroken lines with no fill, so that they are told apart from Circle select's and leave the
+ * art under them clear.
  *
- * @param Offset                center The brush center in area-local pixels.
- * @param Float                 radius The brush radius in pixels.
- * @param SelectionOverlayStyle style  The shared two-tone style.
+ * @param Offset                center   The brush center in area-local pixels.
+ * @param Float                 radius   The brush radius in pixels.
+ * @param Float                 strength The brush's strength, from 0 to 1.
+ * @param SelectionOverlayStyle style    The shared two-tone style.
  */
-fun DrawScope.drawBrushRing(center: Offset, radius: Float, style: SelectionOverlayStyle) {
+fun DrawScope.drawBrushRing(center: Offset, radius: Float, strength: Float, style: SelectionOverlayStyle) {
+	drawTwoToneRing(center, radius, style, opacity = 1f)
+
+	// At full strength the two would be one line, and at none the inner one would be a dot under the crosshair.
+	if (strength > 0f && strength < 1f) {
+		drawTwoToneRing(center, radius * strength, style, opacity = STRENGTH_RING_OPACITY)
+	}
+}
+
+/**
+ * Draws an unbroken ring in both tones, the second just outside the first, so that it stays readable over art of the
+ * first one's color.
+ *
+ * @param Offset                center  The ring's center in area-local pixels.
+ * @param Float                 radius  The ring's radius in pixels.
+ * @param SelectionOverlayStyle style   The shared two-tone style.
+ * @param Float                 opacity The part of each tone's own opacity to draw it at.
+ */
+private fun DrawScope.drawTwoToneRing(center: Offset, radius: Float, style: SelectionOverlayStyle, opacity: Float) {
 	val strokeWidth = ANTS_STROKE.toPx()
-	drawCircle(color = style.primary, radius = radius, center = center, style = Stroke(width = strokeWidth))
-	// The second tone just outside the first keeps the ring readable over art of the first one's color.
-	drawCircle(color = style.secondary, radius = radius + strokeWidth, center = center, style = Stroke(width = strokeWidth))
+	drawCircle(color = style.primary, radius = radius, center = center, alpha = opacity, style = Stroke(width = strokeWidth))
+	drawCircle(color = style.secondary, radius = radius + strokeWidth, center = center, alpha = opacity, style = Stroke(width = strokeWidth))
 }
 
 /**

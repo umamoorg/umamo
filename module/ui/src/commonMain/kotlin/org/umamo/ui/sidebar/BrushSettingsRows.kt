@@ -36,15 +36,11 @@ internal fun BrushSettingsRows(brush: BrushKind) {
 	val brushSettings = LocalBrushSettings.current
 	val settings = brushSettings[brush]
 
-	PropertyFieldRow(label = stringResource(Res.string.brush_options_size), description = stringResource(Res.string.brush_settings_size_description)) {
-		NumberField(
-			value = settings.size,
-			onValueChange = { size -> brushSettings.update(brush) { present -> present.copy(size = size) } },
-			range = ViewportSettings.BRUSH_SIZE_RANGE,
-			unitSuffix = stringResource(Res.string.unit_pixels),
-			modifier = Modifier.fillMaxWidth(),
-		)
-	}
+	SizeRow(
+		size = settings.size,
+		description = stringResource(Res.string.brush_settings_size_description),
+		onSizeChange = { size -> brushSettings.update(brush) { present -> present.copy(size = size) } },
+	)
 	PropertyFieldRow(label = stringResource(Res.string.brush_options_strength), description = stringResource(Res.string.brush_options_strength_description)) {
 		NumberField(
 			value = settings.strength,
@@ -76,6 +72,37 @@ internal fun BrushSettingsRows(brush: BrushKind) {
 			checked = settings.connectedOnly,
 			onCheckedChange = { connectedOnly -> brushSettings.update(brush) { present -> present.copy(connectedOnly = connectedOnly) } },
 			label = stringResource(Res.string.transform_options_connected),
+		)
+	}
+}
+
+/** The settings of Circle select while it is armed: the size of its ring. */
+@Composable
+internal fun CircleSelectSettingsRows() {
+	val brushSettings = LocalBrushSettings.current
+	SizeRow(
+		size = brushSettings.circleSelectSize,
+		description = stringResource(Res.string.circle_select_settings_size_description),
+		onSizeChange = brushSettings::updateCircleSelectSize,
+	)
+}
+
+/**
+ * The size of the ring a tool has at the pointer.
+ *
+ * @param Float    size         The ring's radius in screen pixels.
+ * @param String   description  The row's localized description.
+ * @param Function onSizeChange Takes the size entered.
+ */
+@Composable
+private fun SizeRow(size: Float, description: String, onSizeChange: (Float) -> Unit) {
+	PropertyFieldRow(label = stringResource(Res.string.brush_options_size), description = description) {
+		NumberField(
+			value = size,
+			onValueChange = onSizeChange,
+			range = ViewportSettings.BRUSH_SIZE_RANGE,
+			unitSuffix = stringResource(Res.string.unit_pixels),
+			modifier = Modifier.fillMaxWidth(),
 		)
 	}
 }

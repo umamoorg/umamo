@@ -24,6 +24,7 @@ import org.umamo.ui.theme.drawCrosshairGuides
 import org.umamo.ui.theme.drawCursor
 import org.umamo.ui.theme.drawIcon
 import org.umamo.ui.theme.drawSelectionCircle
+import org.umamo.ui.viewport.BrushSettings
 
 // Shared, geometry-agnostic chrome drawn identically across the 2D viewport and UV editor gizmo overlays.
 
@@ -181,21 +182,21 @@ internal fun DrawScope.drawSelectToolAffordances(
 }
 
 /**
- * Draws an armed brush at the pointer: its ring, and the drawn crosshair that stands in for the OS cursor hidden while a
+ * Draws an armed brush at the pointer: its rings, and the drawn crosshair that stands in for the OS cursor hidden while a
  * brush is armed.  With no stroke held it shows only while the pointer is over the overlay, as the select tools do.
  *
- * @param Float                   size            The radius of the brush's ring in pixels.
+ * @param BrushSettings           settings        The brush's settings, for its size and strength.
  * @param Boolean                 strokeHeld      Whether a stroke is held.
  * @param ModalGestureState<*, *> gesture         The area's gesture state, for the pointer.
  * @param SelectionOverlayStyle   style           The shared two-tone style.
  * @param UmamoCursor             crosshairCursor The drawn stand-in for the hidden OS cursor.
  */
-internal fun DrawScope.drawBrushAffordance(size: Float, strokeHeld: Boolean, gesture: ModalGestureState<*, *>, style: SelectionOverlayStyle, crosshairCursor: UmamoCursor) {
+internal fun DrawScope.drawBrushAffordance(settings: BrushSettings, strokeHeld: Boolean, gesture: ModalGestureState<*, *>, style: SelectionOverlayStyle, crosshairCursor: UmamoCursor) {
 	if (!(gesture.pointerInside || strokeHeld)) {
 		return
 	}
 
-	drawBrushRing(gesture.lastPointer, size, style)
+	drawBrushRing(gesture.lastPointer, settings.size, settings.strength, style)
 	drawCursor(crosshairCursor, gesture.lastPointer)
 }
 

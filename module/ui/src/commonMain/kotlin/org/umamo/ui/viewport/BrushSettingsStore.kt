@@ -115,17 +115,26 @@ internal class BrushSettingsStore(private val settings: Settings, private val sc
 	}
 
 	/**
-	 * Makes Circle select's ring larger or smaller, within the range of a brush's size.
+	 * Changes the size of Circle select's ring, held to the range of a brush's size.
 	 *
-	 * @param Float steps How many wheel notches or key presses, below zero for smaller.
+	 * @param Float size The new radius in screen pixels.
 	 */
-	fun stepCircleSelectSize(steps: Float) {
-		val after = (circleSelectSize + steps * ViewportSettings.BRUSH_SIZE_STEP).coerceIn(ViewportSettings.BRUSH_SIZE_RANGE)
+	fun updateCircleSelectSize(size: Float) {
+		val after = size.coerceIn(ViewportSettings.BRUSH_SIZE_RANGE)
 
 		if (after != circleSelectSize) {
 			circleSelectSize = after
 			writeSoon()
 		}
+	}
+
+	/**
+	 * Makes Circle select's ring larger or smaller, within the range of a brush's size.
+	 *
+	 * @param Float steps How many wheel notches or key presses, below zero for smaller.
+	 */
+	fun stepCircleSelectSize(steps: Float) {
+		updateCircleSelectSize(circleSelectSize + steps * ViewportSettings.BRUSH_SIZE_STEP)
 	}
 
 	/** Writes what has changed a moment from now, and not before if more changes until then. */

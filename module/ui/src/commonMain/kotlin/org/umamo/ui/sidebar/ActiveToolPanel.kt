@@ -29,6 +29,7 @@ internal fun ActiveToolPanel(context: SidebarContext) {
 	val uvOperator = session?.activeUvOperator?.collectAsState()?.value
 	val objectOperator = session?.activeObjectOperator?.collectAsState()?.value
 	val zoomRegionArea = session?.zoomRegionArmedArea?.collectAsState()?.value
+	val circleHere = selectTool is ActiveSelectTool.Circle && selectTool.areaId == context.areaId
 	val armedHere = session?.armedBrush?.collectAsState()?.value?.takeIf { armed -> armed.areaId == context.areaId }
 	val toolName =
 		when {
@@ -36,13 +37,17 @@ internal fun ActiveToolPanel(context: SidebarContext) {
 			uvOperator != null && uvOperator.areaId == context.areaId -> stringResource(uvOperator.kind.labelResource())
 			objectOperator != null && objectOperator.areaId == context.areaId -> stringResource(objectOperator.kind.labelResource())
 			selectTool is ActiveSelectTool.BoxArmed && selectTool.areaId == context.areaId -> stringResource(Res.string.cmd_mesh_box_select)
-			selectTool is ActiveSelectTool.Circle && selectTool.areaId == context.areaId -> stringResource(Res.string.cmd_mesh_circle_select)
+			circleHere -> stringResource(Res.string.cmd_mesh_circle_select)
 			zoomRegionArea == context.areaId -> stringResource(Res.string.cmd_view_zoom_region)
 			else -> null
 		}
 
 	if (toolName != null) {
 		ToolName(toolName)
+
+		if (circleHere) {
+			CircleSelectSettingsRows()
+		}
 
 		return
 	}
