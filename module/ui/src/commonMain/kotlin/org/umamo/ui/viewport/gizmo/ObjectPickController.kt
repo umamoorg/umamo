@@ -112,8 +112,8 @@ internal fun selectableDeformerTargets(ids: Iterable<DeformerId>, model: PuppetM
  * [paintDabs] has no default so a new surface cannot accidentally turn the circle tool into a no-op.
  *
  * @param EditorSession      session       The session owning the object selection and armed tool.
- * @param BrushSettingsStore brushSettings The application's brush settings, for the circle's size.
- * @param Function           paintDabs     Applies some of a stroke's dabs (working, erasing, dabs).
+ * @param BrushSettingsStore brushSettings Application brush settings supplying the circle radius.
+ * @param Function           paintDabs     Applies a batch of circle-stroke dabs (working, erasing, dabs).
  * @param Function           applyBox      Applies a finished box drag (start, end, additive, camera, size).
  * @param Function           onStrokeBegin Runs before the first dab of a stroke.
  * @param Function           previewStroke Publishes the live stroke, and null when it ends.

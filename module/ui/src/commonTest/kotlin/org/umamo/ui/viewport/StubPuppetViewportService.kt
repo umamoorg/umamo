@@ -109,7 +109,7 @@ internal class StubPuppetViewportService : PuppetViewportService {
 	/** The area of every wheel zoom a navigation loop asked for, in order. */
 	val zoomRequests = ArrayList<String>()
 
-	/** The area of every wheel zoom among [zoomRequests] asked for by the coarse step, in order. */
+	/** Areas from [zoomRequests] that used the coarse wheel zoom step, in order. */
 	val coarseZoomRequests = ArrayList<String>()
 
 	override var zoomStepPercent: Float = 0f

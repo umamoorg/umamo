@@ -250,7 +250,7 @@ class OperationStripPointerTest {
 			assertTrue(strip.expanded, "the header under the click folded nothing")
 		}
 
-	/** With Circle select armed here the strip stays usable, until a stroke is held. */
+	/** With Circle Select armed in this area, the strip stays usable until a stroke is held. */
 	@Test
 	fun anArmedCircleLeavesTheStripUsable() =
 		runComposeUiTest {

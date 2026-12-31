@@ -9,6 +9,7 @@ import org.umamo.edit.transform.beginBrush
 import org.umamo.edit.transform.beginCircleSelect
 import org.umamo.edit.transform.beginMeshOperator
 import org.umamo.edit.transform.brushArmedIn
+import org.umamo.edit.transform.toggleBrush
 import org.umamo.runtime.model.ElementOwner
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -18,24 +19,24 @@ import kotlin.test.assertNull
 import kotlin.test.assertSame
 import kotlin.test.assertTrue
 
-/** The viewport the brush is armed in. */
+/** Viewport where the brush is armed. */
 private const val BRUSH_AREA = "area-brush"
 
-/** Another viewport, with no brush. */
+/** Secondary viewport with no armed brush. */
 private const val OTHER_AREA = "area-other"
 
 /**
- * Tests how long an armed brush stays armed: over other tools, undo, and a switch of what is edited, until it is put
- * down, its viewport closes, or the session leaves what a brush can edit.
+ * Tests armed brush lifetime across other tools, undo/redo, and target switches until disarmed, its viewport closes,
+ * or the session leaves a brushable target.
  */
 class ArmedBrushTest {
 	private val grabBrush = ArmedBrush(BrushKind.Grab, BRUSH_AREA)
 
 	/**
-	 * A session over the lattice rig editing [target] in Edit mode, with everything selected.
+	 * Creates an Edit-mode session over the lattice rig with [target] active and all elements selected.
 	 *
-	 * @param SelectionTarget target What to edit.
-	 * @return EditorSession The session.
+	 * @param SelectionTarget target The target to edit.
+	 * @return EditorSession The configured session.
 	 */
 	private fun editing(target: SelectionTarget): EditorSession {
 		val session = EditorSession(PoseLatticeTestRig.model())
@@ -48,9 +49,9 @@ class ArmedBrushTest {
 	}
 
 	/**
-	 * A session editing the rig's mesh with the Grab brush armed.
+	 * Creates a session editing the rig's mesh with the Grab brush armed.
 	 *
-	 * @return EditorSession The session.
+	 * @return EditorSession The configured session.
 	 */
 	private fun brushing(): EditorSession {
 		val session = editing(SelectionTarget.Drawable(art))
@@ -97,6 +98,43 @@ class ArmedBrushTest {
 		session.armZoomRegion(BRUSH_AREA)
 		session.beginBrush(BrushKind.Push, BRUSH_AREA)
 		assertNull(session.zoomRegionArmedArea.value)
+	}
+
+	@Test
+	fun aBrushArmedAgainIsPutDownWhereItIsArmed() {
+		val session = editing(SelectionTarget.Drawable(art))
+
+		session.toggleBrush(BrushKind.Grab, BRUSH_AREA)
+		assertEquals(grabBrush, session.armedBrush.value)
+
+		session.toggleBrush(BrushKind.Grab, OTHER_AREA)
+		assertEquals(ArmedBrush(BrushKind.Grab, OTHER_AREA), session.armedBrush.value, "over another viewport it moves there")
+
+		session.toggleBrush(BrushKind.Push, OTHER_AREA)
+		assertEquals(ArmedBrush(BrushKind.Push, OTHER_AREA), session.armedBrush.value, "another brush takes its place")
+
+		session.toggleBrush(BrushKind.Push, OTHER_AREA)
+		assertNull(session.armedBrush.value)
+	}
+
+	@Test
+	fun aHeldStrokeIsAViewportGesture() {
+		val session = brushing()
+
+		session.setBrushStrokeRunning(true)
+		assertTrue(session.brushStrokeRunning.value)
+		assertTrue(session.viewportGestureActive.value)
+		assertFalse(session.isQuiescent)
+
+		session.setBrushStrokeRunning(false)
+		assertFalse(session.brushStrokeRunning.value)
+		assertFalse(session.viewportGestureActive.value)
+
+		session.setBrushStrokeRunning(true)
+		session.toggleEditMode()
+		assertEquals(EditorMode.Object, session.mode.value)
+		assertFalse(session.brushStrokeRunning.value, "leaving the mode ends the stroke")
+		assertFalse(session.viewportGestureActive.value)
 	}
 
 	@Test

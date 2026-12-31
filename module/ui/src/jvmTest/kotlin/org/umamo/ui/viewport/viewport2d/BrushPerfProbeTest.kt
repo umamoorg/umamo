@@ -2,10 +2,16 @@ package org.umamo.ui.viewport.viewport2d
 
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
+import org.umamo.edit.BrushKind
+import org.umamo.edit.EditorMode
+import org.umamo.edit.EditorSession
 import org.umamo.edit.ElementTopology
+import org.umamo.edit.MeshElement
 import org.umamo.edit.MeshOperatorKind
 import org.umamo.edit.MeshSelectMode
 import org.umamo.edit.MeshSelection
+import org.umamo.edit.MeshSelectionOps
+import org.umamo.edit.ProportionalEditState
 import org.umamo.edit.ProportionalFalloff
 import org.umamo.edit.brush.BrushMesh
 import org.umamo.edit.brush.BrushSample
@@ -16,7 +22,9 @@ import org.umamo.edit.brush.grabParameters
 import org.umamo.edit.brush.nearestPiece
 import org.umamo.edit.brush.pushed
 import org.umamo.edit.brush.unfinishedStep
+import org.umamo.edit.selectAllObjects
 import org.umamo.edit.transform.applyOperator
+import org.umamo.edit.transform.beginMeshOperator
 import org.umamo.format.moc3.Moc3
 import org.umamo.interop.moc3.import.Moc3Import
 import org.umamo.render.ContentBounds
@@ -25,26 +33,33 @@ import org.umamo.render.restMeshesToCanvasSpace
 import org.umamo.runtime.model.ElementOwner
 import org.umamo.runtime.model.PuppetModel
 import org.umamo.testkit.skipTest
+import org.umamo.ui.transform.MeshDriveRequest
 import org.umamo.ui.transform.captureDrawableWorlds
+import org.umamo.ui.transform.computeMeshDrive
+import org.umamo.ui.transform.meshDriveJobs
 import org.umamo.ui.viewport.gizmo.GizmoMeshGeometry
 import org.umamo.ui.viewport.gizmo.circleSelection
 import org.umamo.ui.viewport.gizmo.mapInBalancedChunks
 import java.io.File
+import kotlin.math.hypot
 import kotlin.math.sqrt
 import kotlin.test.Test
 
 /** Output prefix for grepping probe rows from test logs. */
 private const val BRUSH_PROBE_TAG = "[brush-perf]"
 
+/** The viewport the probe transforms in. */
+private const val PROBE_AREA = "brush-perf"
+
 /**
- * Print-only timing of the brush math and of Circle select on `moc3.perfSample` (modelF by default) with every mesh in reach, brushed where its
- * points lie thickest.  Skips without the corpus; run with `--info` or read `build/test-results` for the rows.
+ * Print-only timing probe for brush evaluation and Circle select on `moc3.perfSample` (modelF by default), centered on the
+ * densest vertex cluster.  Skips without the corpus; run with `--info` or read `build/test-results` for the rows.
  */
 class BrushPerfProbeTest {
 	private val rounds = 40
 	private val sample: File? = System.getProperty("moc3.perfSample")?.let(::File)?.takeIf { it.isFile }
 
-	/** Times what one pointer event of a Grab and of a Push stroke costs, at the starting size and at a large one. */
+	/** Times a single pointer event for Grab and Push strokes at default and large radii. */
 	@Test
 	fun probeOneEventOfAStroke() {
 		val model = restModel()
@@ -98,7 +113,67 @@ class BrushPerfProbeTest {
 		timed("dabs of a stroke of 10,000 samples") { long.dabs() }
 	}
 
-	/** Times what one pointer event of a Circle select stroke costs from an empty selection, per element domain. */
+	/** Times a Grab brush stroke across all meshes alongside an equivalent proportional Grab operator. */
+	@Test
+	fun probeAGrabStrokeBesideAGrab() {
+		val session = EditorSession(restModel())
+		session.selectAllObjects()
+		session.setMode(EditorMode.Edit)
+		check(session.mode.value == EditorMode.Edit) { "the sample's meshes must be editable" }
+		val model = session.model.value
+		timed("capture, every mesh, at a press before the overlay has recomposed") { captureEditGeometry(session) }
+		val captured = captureEditGeometry(session)
+		val meshes = captured.geometries.map { owner -> BrushMesh(owner.worldPosed, owner.topology) }
+		val worldPerPixel = 1f / fitZoom(meshes)
+		val camera = ViewportCamera(0f, 0f, 1f / worldPerPixel)
+
+		for (radiusPx in listOf(40f, 200f)) {
+			val radius = radiusPx * worldPerPixel
+			val (x, y) = thickestPlace(meshes, radius)
+			val press = BrushSample(x, y, radius)
+
+			/** A stroke held at its press, with its influences measured. */
+			fun begun(): BrushGesture = BrushGesture(BrushKind.Grab, captured, meshes, BrushStroke(listOf(press), 1f, ProportionalFalloff.Smooth), camera)
+			timed("$radiusPx px, the press, geometry at hand") { begun() }
+			val stroke = begun()
+			var isLarger = false
+			timed("$radiusPx px, a new size, UI thread") {
+				isLarger = !isLarger
+				stroke.follow(press.copy(radius = if (isLarger) radius * 1.05f else radius))
+			}
+			val held = begun()
+			held.follow(press.copy(x = x + radius))
+			val brushed = MeshDriveRequest(MeshOperatorKind.Grab, held.stroke.grabParameters(), held.jobs, null, model)
+			report("$radiusPx px: ${held.jobs.sumOf { job -> job.movedIndices.size }} points in ${held.jobs.size} meshes")
+			timed("$radiusPx px, Grab brush, compute and fold, in place (a release)") { computeMeshDrive(brushed) }
+			timed("$radiusPx px, Grab brush, compute and fold, the worker") { runBlocking(Dispatchers.Default) { computeMeshDriveParallel(brushed) } }
+
+			val nearest = checkNotNull(nearestPoint(captured, x, y))
+			session.setMeshSelection(MeshSelectionOps.add(MeshSelectionOps.clear(session.meshSelection.value), nearest.first, MeshElement.Vertex(nearest.second)))
+			session.setProportionalEdit(ProportionalEditState(ProportionalFalloff.Smooth, radius))
+			val transform = EditModalTransform(PROBE_AREA, session, {})
+			session.beginMeshOperator(MeshOperatorKind.Grab, PROBE_AREA)
+			timed("$radiusPx px, G with proportional editing, its start") { transform.begin(MeshOperatorKind.Grab, captured.geometries, session.meshSelection.value, captured.stage) }
+			val capture = checkNotNull(transform.gesture.capture)
+			val jobs = meshDriveJobs(capture.transform, capture.geometryByOwner, wholeMeshes = false)
+			val grabbed = MeshDriveRequest(MeshOperatorKind.Grab, held.stroke.grabParameters(), jobs, null, model)
+			report("$radiusPx px: G moves ${jobs.sumOf { job -> job.movedIndices.size }} points in ${jobs.size} meshes")
+			timed("$radiusPx px, G, compute and fold, in place") { computeMeshDrive(grabbed) }
+			timed("$radiusPx px, G, compute and fold, the worker") { runBlocking(Dispatchers.Default) { computeMeshDriveParallel(grabbed) } }
+			session.clearMeshOperator()
+			transform.end()
+		}
+	}
+
+	/** Finds the vertex nearest to `(x, y)` and its owning element container. */
+	private fun nearestPoint(captured: EditGeometryCapture, x: Float, y: Float): Pair<ElementOwner, Int>? =
+		captured.geometries
+			.flatMap { owner -> List(owner.worldPosed.size / 2) { vertexIndex -> Triple(owner.owner, vertexIndex, hypot(owner.worldPosed[2 * vertexIndex] - x, owner.worldPosed[2 * vertexIndex + 1] - y)) } }
+			.filter { (_, _, distance) -> distance.isFinite() }
+			.minByOrNull { (_, _, distance) -> distance }
+			?.let { (owner, vertexIndex) -> owner to vertexIndex }
+
+	/** Times a single Circle select stroke event from an empty selection for each element domain. */
 	@Test
 	fun probeOneEventOfACircleStroke() {
 		val model = restModel()
@@ -130,7 +205,7 @@ class BrushPerfProbeTest {
 		return restMeshesToCanvasSpace(Moc3Import.fromMocDocument(Moc3.read(mocFile.readBytes()), null))
 	}
 
-	/** The place, among a spread of the meshes' own points, with the most points within the radius. */
+	/** Returns the sampled vertex position with the most vertices inside [radius]. */
 	private fun thickestPlace(meshes: List<BrushMesh>, radius: Float): Pair<Float, Float> {
 		val places = meshes.map { mesh -> mesh.positions[0] to mesh.positions[1] }.filter { (x, y) -> x.isFinite() && y.isFinite() }
 
@@ -145,7 +220,7 @@ class BrushPerfProbeTest {
 		return ViewportCamera.fit(ContentBounds(xs.min(), zs.min(), xs.max() - xs.min(), zs.max() - zs.min()), 1600, 900).zoom
 	}
 
-	/** Runs [block] often enough to warm it up and prints the least, the middle, and the most it took. */
+	/** Runs [block] for [rounds] iterations and prints min, median, and max durations. */
 	private fun timed(label: String, block: () -> Any?) {
 		val times =
 			List(rounds) {

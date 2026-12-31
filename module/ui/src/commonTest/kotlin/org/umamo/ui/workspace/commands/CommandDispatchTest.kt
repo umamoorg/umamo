@@ -8,6 +8,7 @@ import org.umamo.edit.ActiveMeshElement
 import org.umamo.edit.ActiveOperator
 import org.umamo.edit.ActiveSelectTool
 import org.umamo.edit.AdjustableOperationKind
+import org.umamo.edit.ArmedBrush
 import org.umamo.edit.BONE_TAIL_VERTEX
 import org.umamo.edit.BoneBirth
 import org.umamo.edit.BoneHeadAt
@@ -19,6 +20,7 @@ import org.umamo.edit.MeshElement
 import org.umamo.edit.MeshOperatorKind
 import org.umamo.edit.OperatorParameter
 import org.umamo.edit.PieMenuKind
+import org.umamo.edit.ProportionalFalloff
 import org.umamo.edit.Selection
 import org.umamo.edit.SelectionTarget
 import org.umamo.edit.SnapKind
@@ -54,6 +56,7 @@ import org.umamo.runtime.model.PuppetAtlas
 import org.umamo.runtime.model.PuppetModel
 import org.umamo.runtime.model.RotationPivotForm
 import org.umamo.ui.action.Command
+import org.umamo.ui.action.CommandFamily
 import org.umamo.ui.action.CommandRegistry
 import org.umamo.ui.model.SelectionHandle
 import org.umamo.ui.viewport.CameraController
@@ -86,6 +89,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertIs
+import kotlin.test.assertNotEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertSame
@@ -317,7 +321,7 @@ class CommandDispatchTest {
 		assertEquals(viewportArea, (session.activeSelectTool.value as? ActiveSelectTool.Circle)?.areaId)
 	}
 
-	/** Run again over the area it is armed in, a select tool is put down; over another area it moves there. */
+	/** Running a select tool again in the same area disarms it; running it in another area moves it there. */
 	@Test
 	fun aSelectToolRunAgainIsPutDownWhereItIsArmed() {
 		val surfaces = listOf(HoveredSurface(viewportArea, SpaceKind.Viewport2D), HoveredSurface(uvArea, SpaceKind.UvEditor))
@@ -343,7 +347,131 @@ class CommandDispatchTest {
 		}
 	}
 
-	/** Grow and Shrink change the circle's size by a wheel notch, and only while the circle is armed. */
+	/** Toggles the Grab brush in the hovered viewport and ignores non-viewport spaces. */
+	@Test
+	fun theGrabBrushIsArmedAndPutDownInTheViewportUnderThePointer() {
+		val session = session(EditorMode.Edit)
+		var hovered = HoveredSurface(viewportArea, SpaceKind.Viewport2D)
+		val grab = brushCommands(session, CommandRouting { hovered }, bundledBrushSettings(), SessionAvailability(session)).single { command -> command.id == "brush.grab" }
+		assertEquals(false, grab.state?.isOn())
+
+		grab.handler.run(null)
+		assertEquals(ArmedBrush(BrushKind.Grab, viewportArea), session.armedBrush.value)
+		assertEquals(true, grab.state?.isOn())
+
+		for (elsewhere in listOf(HoveredSurface(uvArea, SpaceKind.UvEditor), HoveredSurface(sheetArea, SpaceKind.KeyformSheet))) {
+			hovered = elsewhere
+			grab.handler.run(null)
+			assertEquals(ArmedBrush(BrushKind.Grab, viewportArea), session.armedBrush.value, "over ${elsewhere.kind}")
+		}
+
+		hovered = HoveredSurface("other-area", SpaceKind.Viewport2D)
+		grab.handler.run(null)
+		assertEquals(ArmedBrush(BrushKind.Grab, "other-area"), session.armedBrush.value)
+		grab.handler.run(null)
+		assertNull(session.armedBrush.value)
+	}
+
+	/** A falloff command updates the armed brush's curve regardless of pointer location, and is disabled when no brush is armed. */
+	@Test
+	fun aBrushFalloffIsPickedForTheArmedBrushAlone() {
+		val session = session(EditorMode.Edit)
+		val brushSettings = bundledBrushSettings()
+		val byBrush = { BrushKind.entries.associateWith { brush -> brushSettings[brush] } }
+		val atFirst = byBrush()
+		val sharp =
+			brushCommands(session, CommandRouting { HoveredSurface(sheetArea, SpaceKind.KeyformSheet) }, brushSettings, SessionAvailability(session))
+				.single { command -> command.id == "brush.falloff.sharp" }
+		assertEquals(false, sharp.isAvailable())
+		sharp.handler.run(null)
+		assertEquals(atFirst, byBrush())
+
+		session.beginBrush(BrushKind.Pinch, viewportArea)
+		assertEquals(true, sharp.isAvailable())
+		assertEquals(false, sharp.isOn())
+		sharp.handler.run(null)
+		assertEquals(true, sharp.isOn())
+		assertEquals(atFirst + (BrushKind.Pinch to atFirst.getValue(BrushKind.Pinch).copy(falloff = ProportionalFalloff.Sharp)), byBrush())
+		assertNotEquals(ProportionalFalloff.Sharp, session.proportionalSettings.value.falloff, "proportional editing keeps its own")
+
+		session.beginBrush(BrushKind.Grab, viewportArea)
+		assertEquals(false, sharp.isOn(), "read for the brush in hand")
+	}
+
+	/** The last brush defaults to Grab; invoking it arms the last-used brush, disarms the active brush, or moves it to another viewport. */
+	@Test
+	fun theLastBrushIsArmedPutDownAndMoved() {
+		val session = session(EditorMode.Edit)
+		val brushSettings = bundledBrushSettings()
+		var hovered = HoveredSurface(viewportArea, SpaceKind.Viewport2D)
+		val last = brushCommands(session, CommandRouting { hovered }, brushSettings, SessionAvailability(session)).single { command -> command.id == "brush.last" }
+
+		last.handler.run(null)
+		assertEquals(ArmedBrush(BrushKind.Grab, viewportArea), session.armedBrush.value)
+		last.handler.run(null)
+		assertNull(session.armedBrush.value)
+
+		brushSettings.noteArmed(BrushKind.Smooth)
+		last.handler.run(null)
+		assertEquals(ArmedBrush(BrushKind.Smooth, viewportArea), session.armedBrush.value)
+
+		session.beginBrush(BrushKind.Pinch, viewportArea)
+		hovered = HoveredSurface("other-area", SpaceKind.Viewport2D)
+		last.handler.run(null)
+		assertEquals(ArmedBrush(BrushKind.Pinch, "other-area"), session.armedBrush.value, "the brush in hand, not the one before it")
+		last.handler.run(null)
+		assertNull(session.armedBrush.value)
+
+		hovered = HoveredSurface(uvArea, SpaceKind.UvEditor)
+		last.handler.run(null)
+		assertNull(session.armedBrush.value, "over the UV editor")
+	}
+
+	/** The brush pie opens only over a viewport. */
+	@Test
+	fun theBrushPieOpensOverAViewport() {
+		val session = session(EditorMode.Edit)
+		var hovered = HoveredSurface(uvArea, SpaceKind.UvEditor)
+		val pie = brushCommands(session, CommandRouting { hovered }, bundledBrushSettings(), SessionAvailability(session)).single { command -> command.id == "brush.pie" }
+
+		pie.handler.run(null)
+		assertNull(session.activePieMenu.value)
+
+		hovered = HoveredSurface(viewportArea, SpaceKind.Viewport2D)
+		pie.handler.run(null)
+		assertEquals(PieMenuKind.Brush, session.activePieMenu.value)
+	}
+
+	/** Brush commands are available for meshes and lattices, and disabled in Object mode, for bones, or with no open document. */
+	@Test
+	fun theBrushCommandsApplyWhereThereArePointsToBrush() {
+		/** Asserts that all brush-arming commands share the same availability for [session] and returns it. */
+		fun apply(session: EditorSession?): Boolean =
+			brushCommands(session, routing(null), bundledBrushSettings(), SessionAvailability(session))
+				.filter { command -> command.group != CommandFamily.BrushFalloff }
+				.map { command -> command.isAvailable() }
+				.distinct()
+				.single()
+
+		/** Whether brush-arming commands are available in [mode] with [selected] selected. */
+		fun applies(mode: EditorMode, selected: SelectionTarget): Boolean {
+			val session = latticeRigSession(listOf(selected))
+			session.setMode(mode)
+			assertEquals(mode, session.mode.value, "fixture: the mode is entered")
+
+			return apply(session)
+		}
+
+		assertTrue(applies(EditorMode.Edit, SelectionTarget.Drawable(LATTICE_RIG_ART)))
+		assertTrue(applies(EditorMode.Edit, SelectionTarget.Deformer(LATTICE_RIG_BODY)))
+		assertTrue(applies(EditorMode.Pose, SelectionTarget.Deformer(LATTICE_RIG_BODY)))
+		assertFalse(applies(EditorMode.Object, SelectionTarget.Drawable(LATTICE_RIG_ART)))
+		assertFalse(applies(EditorMode.Edit, SelectionTarget.Deformer(LATTICE_RIG_TURN)))
+		assertFalse(applies(EditorMode.Pose, SelectionTarget.Deformer(LATTICE_RIG_TURN)))
+		assertFalse(apply(null))
+	}
+
+	/** Grow and Shrink adjust the circle select radius by one step only while circle select is armed. */
 	@Test
 	fun growAndShrinkResizeTheCircle() {
 		val session = session(EditorMode.Edit)
@@ -362,7 +490,30 @@ class CommandDispatchTest {
 		assertEquals(starting + ViewportSettings.BRUSH_SIZE_STEP, brushSettings.circleSelectSize)
 	}
 
-	/** Each select tool replaces the other in the same area rather than putting it down. */
+	/** Grow and Shrink resize the armed brush, or circle select when it is active over a brush. */
+	@Test
+	fun growAndShrinkResizeTheArmedBrush() {
+		val session = session(EditorMode.Edit)
+		val brushSettings = bundledBrushSettings()
+		val starting = brushSettings[BrushKind.Grab].size
+		val startingCircle = brushSettings.circleSelectSize
+		val registry = CommandRegistry()
+		registry.registerAll(selectCommands(session, routing(HoveredSurface(viewportArea, SpaceKind.Viewport2D)), KeyformSheetViews(), brushSettings, SessionAvailability(session)))
+
+		session.beginBrush(BrushKind.Grab, viewportArea)
+		registry.invoke("mesh.circleSelect.grow")
+		registry.invoke("mesh.circleSelect.grow")
+		registry.invoke("mesh.circleSelect.shrink")
+		val grown = starting + ViewportSettings.BRUSH_SIZE_STEP
+		assertEquals(grown to startingCircle, brushSettings[BrushKind.Grab].size to brushSettings.circleSelectSize)
+		assertEquals(starting, brushSettings[BrushKind.Push].size, "a brush that is not armed keeps its size")
+
+		registry.invoke("mesh.circleSelect")
+		registry.invoke("mesh.circleSelect.shrink")
+		assertEquals(grown to startingCircle - ViewportSettings.BRUSH_SIZE_STEP, brushSettings[BrushKind.Grab].size to brushSettings.circleSelectSize)
+	}
+
+	/** Switching select tools in the same area replaces the active tool instead of disarming it. */
 	@Test
 	fun oneSelectToolReplacesTheOther() {
 		val session = session(EditorMode.Edit)
@@ -376,7 +527,7 @@ class CommandDispatchTest {
 		assertIs<ActiveSelectTool.BoxArmed>(session.activeSelectTool.value)
 	}
 
-	/** Box Select run again over a keyform sheet puts that sheet's marquee down. */
+	/** Running Box Select again over a keyform sheet disarms its marquee. */
 	@Test
 	fun boxSelectRunAgainOverASheetPutsItDown() {
 		val session = session(EditorMode.Edit)
@@ -447,9 +598,7 @@ class CommandDispatchTest {
 		assertTrue(session.activeMeshOperatorPlacesNewVertices, "and the grab puts them in place")
 	}
 
-	/**
-	 * With a brush armed in the hovered viewport, Duplicate, Rip, and the transforms change nothing and say nothing.
-	 */
+	/** With a brush armed in the hovered viewport, Duplicate, Rip, and transform commands are no-ops and emit no notice. */
 	@Test
 	fun anArmedBrushHoldsBackTheCommandsThatStartATransform() =
 		runTest {
@@ -479,7 +628,7 @@ class CommandDispatchTest {
 			assertTrue(session.brushArmedIn(viewportArea), "and the brush is still armed")
 		}
 
-	/** A brush armed in one viewport leaves Duplicate and Rip working in another, and stays armed. */
+	/** A brush armed in one viewport does not block Duplicate or Rip in another viewport and remains armed. */
 	@Test
 	fun anArmedBrushLeavesAnotherViewportsCommandsAlone() =
 		runTest {

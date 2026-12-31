@@ -97,6 +97,7 @@ enum class PieMenuKind {
 	Add,
 	Parent,
 	VertexGroups,
+	Brush,
 }
 
 /**

@@ -112,7 +112,7 @@ class MeshGizmoGeometryTest {
 		assertEquals(setOf<MeshElement>(MeshElement.Vertex(0), MeshElement.Vertex(1)), boxed, "a box takes it with the rest")
 	}
 
-	/** One dab of a circle at a place in world space. */
+	/** A single circular dab at the given world-space coordinates. */
 	private fun dabAt(x: Float, z: Float, radius: Float): List<BrushDab> = listOf(BrushDab(x, z, radius, pressure = 1f, fromX = x, fromY = z))
 
 	@Test
@@ -127,7 +127,7 @@ class MeshGizmoGeometryTest {
 		assertEquals(emptySet(), painted.elementsOf(hidden.owner), "and a brush over it paints nothing")
 	}
 
-	/** A brush over a whole mesh whose back is hidden leaves its back edges and faces out as well. */
+	/** A brush covering a mesh with hidden back faces skips its back-facing edges and faces. */
 	@Test
 	fun hiddenBackEdgesAndFacesAreNeverPainted() {
 		val topology = ElementTopology.ofTriangles(quadPositions.size / 2, quadIndices)

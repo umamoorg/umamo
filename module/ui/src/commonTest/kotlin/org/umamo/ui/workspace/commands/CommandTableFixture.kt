@@ -154,7 +154,7 @@ private class SessionHandles(private val session: EditorSession) : SelectionHand
 /**
  * Loads [Settings] over an in-memory filesystem.
  *
- * @param String defaultsJson The bundled defaults, or none of them.
+ * @param String defaultsJson The bundled defaults JSON, or an empty object.
  * @return Settings Ephemeral settings instance.
  */
 internal fun inMemorySettings(defaultsJson: String = "{}"): Settings {
@@ -241,6 +241,7 @@ private fun shellCommandTableFunctions(session: EditorSession? = null): List<Lis
 		parameterCommands(session, availability),
 		transformCommands(session, routing, availability),
 		selectCommands(session, routing, sheets, bundledBrushSettings(), availability),
+		brushCommands(session, routing, bundledBrushSettings(), availability),
 		snapCommands(session, routing, availability, AreaOverlayHub()),
 		uvCommands(session, routing, availability),
 		topologyCommands(session, routing, availability),

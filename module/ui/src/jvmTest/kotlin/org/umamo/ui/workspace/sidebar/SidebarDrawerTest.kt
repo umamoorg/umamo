@@ -198,7 +198,7 @@ class SidebarDrawerTest {
 			waitForIdle()
 			onNodeWithText("Tool").assertIsSelected()
 			onNodeWithText("Active Tool").assertExists()
-			onNodeWithText("Tool settings will appear here.").assertExists()
+			onNodeWithText("No tool selected.").assertExists()
 			onNodeWithText("Transform").assertDoesNotExist()
 		}
 
@@ -283,7 +283,7 @@ class SidebarDrawerTest {
 			mountDrawer(state = state, session = session)
 			runOnIdle { session.beginBoxSelect("area-2") }
 			waitForIdle()
-			onNodeWithText("Tool settings will appear here.").assertExists()
+			onNodeWithText("No tool selected.").assertExists()
 			runOnIdle { session.beginBoxSelect(AREA_ID) }
 			waitForIdle()
 			onNodeWithText("Box Select").assertExists()

@@ -39,6 +39,7 @@ import org.umamo.ui.workspace.commands.SessionAvailability
 import org.umamo.ui.workspace.commands.addCommands
 import org.umamo.ui.workspace.commands.atlasCommands
 import org.umamo.ui.workspace.commands.boneCommands
+import org.umamo.ui.workspace.commands.brushCommands
 import org.umamo.ui.workspace.commands.chromeCommands
 import org.umamo.ui.workspace.commands.clipboardCommands
 import org.umamo.ui.workspace.commands.controllerSlotCommands
@@ -250,6 +251,7 @@ internal fun RegisterShellCommands(
 					addAll(parameterCommands(editorSession, availability))
 					addAll(transformCommands(editorSession, routing, availability))
 					addAll(selectCommands(editorSession, routing, keyformSheetViews, brushSettings, availability))
+					addAll(brushCommands(editorSession, routing, brushSettings, availability))
 					addAll(snapCommands(editorSession, routing, availability, areaOverlays))
 					addAll(uvCommands(editorSession, routing, availability))
 					addAll(topologyCommands(editorSession, routing, availability))

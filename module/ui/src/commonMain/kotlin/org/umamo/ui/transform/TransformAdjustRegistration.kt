@@ -4,8 +4,13 @@ import org.umamo.edit.AdjustableOperation
 import org.umamo.edit.AdjustableOperationKind
 import org.umamo.edit.EditorSession
 import org.umamo.edit.MeshOperatorKind
+import org.umamo.edit.OperatorParameter
 import org.umamo.edit.ProportionalEditState
 import org.umamo.edit.TransformPivotMode
+import org.umamo.edit.brush.BrushMesh
+import org.umamo.edit.brush.BrushStroke
+import org.umamo.edit.brush.adjustedGrab
+import org.umamo.edit.brush.grabParameters
 import org.umamo.edit.floatValue
 import org.umamo.edit.transform.IndividualOriginScope
 import org.umamo.edit.transform.ModalTransformCapture
@@ -26,8 +31,8 @@ import org.umamo.runtime.model.ElementOwner
 
 /*
  * Operation-strip registrations for 2D modal transforms (Edit/Pose element transforms, vertex slide,
- * and Object transforms).  Lives in :ui because reruns replay frozen OwnerWorldGeometry, which
- * requires :render's evaluator; row definitions stay in :edit (TransformAdjust.kt).
+ * and Object transforms) and brush strokes.  Lives in :ui because reruns replay frozen OwnerWorldGeometry, which
+ * requires :render's evaluator; row definitions stay in :edit (TransformAdjust.kt and BrushAdjust.kt).
  */
 
 /**
@@ -84,6 +89,35 @@ internal fun registerMeshTransformAdjustment(
 		}
 	}
 }
+
+/**
+ * Registers a committed Grab stroke on the operation strip.
+ *
+ * @param EditorSession            session       The editor session.
+ * @param String                   areaId        The area hosting the strip.
+ * @param List<OperatorParameter>  rows          The operation-strip parameter rows.
+ * @param BrushStroke              stroke        The committed Grab stroke.
+ * @param Float                    pixelsPerUnit Screen pixels per world unit when the stroke was painted.
+ * @param List<BrushMesh>          meshes        Candidate meshes captured at pointer press.
+ * @param List<OwnerWorldGeometry> geometries    World geometry corresponding to [meshes] by index.
+ * @param ElementEditStage         stage         The capture stage.
+ * @return AdjustableOperation? The registered operation record, or null when registration was refused.
+ */
+internal fun registerGrabStrokeAdjustment(
+	session: EditorSession,
+	areaId: String,
+	rows: List<OperatorParameter>,
+	stroke: BrushStroke,
+	pixelsPerUnit: Float,
+	meshes: List<BrushMesh>,
+	geometries: List<OwnerWorldGeometry>,
+	stage: ElementEditStage,
+): AdjustableOperation? =
+	session.registerAdjustableOperation(AdjustableOperationKind.BrushStroke, session.model.value, areaId, rows) { record ->
+		val adjusted = stroke.adjustedGrab(record.parameters, pixelsPerUnit)
+		val request = MeshDriveRequest(MeshOperatorKind.Grab, adjusted.grabParameters(), grabDriveJobs(adjusted, meshes, geometries), slide = null, record.baseSnapshot.model, stage)
+		session.amendDrive(record, computeMeshDrive(request), stage)
+	}
 
 /**
  * Registers a committed Vertex Slide on the operation strip with its Factor row.

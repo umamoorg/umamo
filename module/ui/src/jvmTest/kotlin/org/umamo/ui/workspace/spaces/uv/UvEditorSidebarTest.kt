@@ -126,7 +126,7 @@ class UvEditorSidebarTest {
 			assertEquals(listOf(UV_AREA), service.zoomRequests, "the surface beside it still zooms")
 		}
 
-	/** With Circle select armed here the drawer still keeps the wheel, and over the surface only Shift+Wheel zooms. */
+	/** With Circle Select armed in this area, the drawer retains wheel events and only Shift+Wheel zooms over the surface. */
 	@Test
 	fun anArmedCircleLeavesTheDrawerUsableAndTheCoarseZoom() =
 		runComposeUiTest {
@@ -145,6 +145,7 @@ class UvEditorSidebarTest {
 			}
 			waitForIdle()
 			onNodeWithText("Tool").assertIsSelected()
+			onNodeWithText("40.00").assertExists("the tab shows the circle's size, which the wheel over the drawer left alone")
 			assertIs<ActiveSelectTool.Circle>(session.activeSelectTool.value, "and the circle is still armed")
 
 			onNodeWithTag(AREA_TAG).performMouseInput {

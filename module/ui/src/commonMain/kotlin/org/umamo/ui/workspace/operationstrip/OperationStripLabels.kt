@@ -7,6 +7,7 @@ import org.umamo.edit.BoneHeadAt
 import org.umamo.edit.ParameterUnit
 import org.umamo.edit.ProportionalFalloff
 import org.umamo.edit.TargetShape
+import org.umamo.edit.brush.BrushParameterKeys
 import org.umamo.edit.clipboard.ExistingMesh
 import org.umamo.edit.clipboard.KeyPasteMerge
 import org.umamo.edit.clipboard.KeyPasteParameterKeys
@@ -121,6 +122,14 @@ internal fun operatorParameterLabel(labelKey: String): String =
 		TransformParameterKeys.PROPORTIONAL_SIZE -> stringResource(Res.string.transform_options_proportional_size)
 
 		TransformParameterKeys.CONNECTED_ONLY -> stringResource(Res.string.transform_options_connected)
+
+		BrushParameterKeys.SIZE -> stringResource(Res.string.brush_options_size)
+
+		BrushParameterKeys.STRENGTH -> stringResource(Res.string.brush_options_strength)
+
+		BrushParameterKeys.FALLOFF -> stringResource(Res.string.transform_options_falloff)
+
+		BrushParameterKeys.CONNECTED_ONLY -> stringResource(Res.string.transform_options_connected)
 
 		TransformParameterKeys.SLIDE_FACTOR -> stringResource(Res.string.transform_options_slide_factor)
 
@@ -282,6 +291,10 @@ internal fun operatorParameterDescriptionRes(labelKey: String): StringResource? 
 		TransformParameterKeys.FALLOFF -> Res.string.transform_options_falloff_description
 		TransformParameterKeys.PROPORTIONAL_SIZE -> Res.string.transform_options_proportional_size_description
 		TransformParameterKeys.CONNECTED_ONLY -> Res.string.transform_options_connected_description
+		BrushParameterKeys.SIZE -> Res.string.brush_options_size_description
+		BrushParameterKeys.STRENGTH -> Res.string.brush_options_strength_description
+		BrushParameterKeys.FALLOFF -> Res.string.brush_options_falloff_description
+		BrushParameterKeys.CONNECTED_ONLY -> Res.string.brush_options_connected_description
 		TransformParameterKeys.SLIDE_FACTOR -> Res.string.transform_options_slide_factor_description
 		TransformParameterKeys.ENVELOPE_FACTOR -> Res.string.transform_options_envelope_factor_description
 		TransformParameterKeys.AXIS -> Res.string.transform_options_axis_description

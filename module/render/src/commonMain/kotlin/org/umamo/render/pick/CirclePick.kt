@@ -4,26 +4,26 @@ import kotlin.math.max
 import kotlin.math.min
 
 /*
- * What a brush painting with circles touches, over interleaved (x, y) positions in the circles' own space.  A camera
- * only pans, scales, and mirrors, so a circle on screen is one in the world too and nothing has to be projected.
+ * Hit tests for circle brushes over interleaved (x, y) positions in the circles' coordinate space.  Because the camera
+ * only pans, scales, and mirrors, a screen-space circle maps directly to a world-space circle without projection.
  *
  * Results are plain ordinals, as in ScreenSpacePick.kt.
  */
 
-/** The values that describe one circle: x, y, and radius. */
+/** Number of float values per circle: x, y, and radius. */
 private const val VALUES_PER_CIRCLE = 3
 
-/** The values that describe one box: low x, low y, high x, and high y. */
+/** Number of float values per bounding box: min x, min y, max x, and max y. */
 private const val VALUES_PER_BOX = 4
 
-/** How many circles in a row share a box, so that something far from all of them is ruled out in one test. */
+/** Number of consecutive circles grouped under one bounding box for coarse rejection. */
 private const val CIRCLES_PER_BOX = 8
 
 /**
- * The area several circles cover together.  Their order makes no difference to what is covered, only to how quickly it is
- * found: circles next to each other in the list should lie next to each other, as they do along a brush stroke.
+ * Union of one or more circles for hit testing.  Circle order does not affect coverage, only bounding-box culling
+ * efficiency: adjacent entries should be spatially close, as along a brush stroke.
  *
- * @param FloatArray circles The circles, as x, y, and radius each.
+ * @param FloatArray circles Packed circle triples `(x, y, radius)`.
  */
 class CircleRegion(private val circles: FloatArray) {
 	private val circleCount = circles.size / VALUES_PER_CIRCLE
@@ -60,11 +60,11 @@ class CircleRegion(private val circles: FloatArray) {
 	}
 
 	/**
-	 * Whether a point lies in a circle, its edge included.
+	 * Returns whether the point lies inside or on the boundary of any circle.
 	 *
-	 * @param Float x The point's x.
-	 * @param Float y The point's y.
-	 * @return Boolean True when one of the circles holds it.
+	 * @param Float x The point x coordinate.
+	 * @param Float y The point y coordinate.
+	 * @return Boolean True if any circle covers the point.
 	 */
 	fun contains(x: Float, y: Float): Boolean =
 		anyCircle(x, y, x, y) { centerX, centerY, radius ->
@@ -74,13 +74,13 @@ class CircleRegion(private val circles: FloatArray) {
 		}
 
 	/**
-	 * Whether any part of a segment lies in a circle, its edge included.
+	 * Returns whether any part of a line segment lies inside or on the boundary of any circle.
 	 *
-	 * @param Float startX The segment's start x.
-	 * @param Float startY The segment's start y.
-	 * @param Float endX   The segment's end x.
-	 * @param Float endY   The segment's end y.
-	 * @return Boolean True when one of the circles touches it.
+	 * @param Float startX The segment start x coordinate.
+	 * @param Float startY The segment start y coordinate.
+	 * @param Float endX   The segment end x coordinate.
+	 * @param Float endY   The segment end y coordinate.
+	 * @return Boolean True if any circle intersects the segment.
 	 */
 	fun touches(startX: Float, startY: Float, endX: Float, endY: Float): Boolean =
 		anyCircle(min(startX, endX), min(startY, endY), max(startX, endX), max(startY, endY)) { centerX, centerY, radius ->
@@ -88,14 +88,14 @@ class CircleRegion(private val circles: FloatArray) {
 		}
 
 	/**
-	 * Whether [isHit] holds for a circle that could reach the given box.
+	 * Returns whether [isHit] succeeds for any circle whose bounding box overlaps the given rectangle.
 	 *
-	 * @param Float    lowX  The box's low x.
-	 * @param Float    lowY  The box's low y.
-	 * @param Float    highX The box's high x.
-	 * @param Float    highY The box's high y.
-	 * @param Function isHit The exact test of one circle (x, y, radius).
-	 * @return Boolean True when it holds for one.
+	 * @param Float    lowX  The minimum x bound.
+	 * @param Float    lowY  The minimum y bound.
+	 * @param Float    highX The maximum x bound.
+	 * @param Float    highY The maximum y bound.
+	 * @param Function isHit Exact hit predicate receiving a circle's `(x, y, radius)`.
+	 * @return Boolean True if any candidate circle matches [isHit].
 	 */
 	private inline fun anyCircle(lowX: Float, lowY: Float, highX: Float, highY: Float, isHit: (Float, Float, Float) -> Boolean): Boolean {
 		if (!(highX >= minX && lowX <= maxX && highY >= minY && lowY <= maxY)) {
@@ -121,10 +121,10 @@ class CircleRegion(private val circles: FloatArray) {
 }
 
 /**
- * Returns the vertices [region] covers.
+ * Returns the indices of vertices covered by [region].
  *
  * @param FloatArray   positions The interleaved (x, y) positions.
- * @param CircleRegion region    The painted circles.
+ * @param CircleRegion region    The circle region to test against.
  * @return Set<Int> The covered vertex indices.
  */
 fun verticesInCircles(positions: FloatArray, region: CircleRegion): Set<Int> {
@@ -140,12 +140,12 @@ fun verticesInCircles(positions: FloatArray, region: CircleRegion): Set<Int> {
 }
 
 /**
- * Returns the ordinals of the edges [region] touches anywhere along their length.
+ * Returns the ordinals of edges that [region] intersects anywhere along their length.
  *
  * @param FloatArray   positions     The interleaved (x, y) positions.
  * @param IntArray     edgeEndpoints The edges as interleaved endpoint vertex indices (two per edge).
- * @param CircleRegion region        The painted circles.
- * @return Set<Int> The touched edges' ordinals.
+ * @param CircleRegion region        The circle region to test against.
+ * @return Set<Int> The intersected edge ordinals.
  */
 fun edgesInCircles(positions: FloatArray, edgeEndpoints: IntArray, region: CircleRegion): Set<Int> {
 	val vertexCount = positions.size / 2
@@ -168,13 +168,13 @@ fun edgesInCircles(positions: FloatArray, edgeEndpoints: IntArray, region: Circl
 }
 
 /**
- * Returns the ordinals of the faces whose center, the mean of their corners, [region] covers.
+ * Returns the ordinals of faces whose corner centroid is covered by [region].
  *
  * @param FloatArray   positions      The interleaved (x, y) positions.
- * @param IntArray     faceCorners [cornersPerFace] vertex indices per face, around the face.
- * @param Int          cornersPerFace The corners per face.
- * @param CircleRegion region         The painted circles.
- * @return Set<Int> The covered faces' ordinals.
+ * @param IntArray     faceCorners    Interleaved vertex indices per face, [cornersPerFace] per face in ring order.
+ * @param Int          cornersPerFace The number of corners per face.
+ * @param CircleRegion region         The circle region to test against.
+ * @return Set<Int> The covered face ordinals.
  */
 fun facesInCircles(positions: FloatArray, faceCorners: IntArray, cornersPerFace: Int, region: CircleRegion): Set<Int> {
 	val vertexCount = positions.size / 2

@@ -35,7 +35,7 @@ import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertSame
 
-/** The brushes' settings: what they start at, what is read from the user's file, and when a change is written. */
+/** Tests brush settings defaults, deserialization fallback, clamping, and debounced persistence. */
 @OptIn(ExperimentalCoroutinesApi::class, ExperimentalTestApi::class)
 class BrushSettingsStoreTest {
 	private val configDirectory: Path = "/config".toPath()
@@ -53,7 +53,7 @@ class BrushSettingsStoreTest {
 			}
 		}
 
-	/** The settings as a start of the application reads them, over the bundled defaults and [userJson] when given. */
+	/** Loads settings from bundled defaults with optional [userJson] overrides. */
 	private fun loadSettings(userJson: String? = null): Settings {
 		if (userJson != null) {
 			fileSystem.write(configDirectory / "settings.json") { writeUtf8(userJson) }
@@ -62,10 +62,10 @@ class BrushSettingsStoreTest {
 		return Settings.load(storage, runBlocking { defaultSettingsJson() })
 	}
 
-	/** The store over [settings], its delayed write on this test's virtual clock. */
+	/** Creates a store backed by [settings] using this test's virtual clock for debounced writes. */
 	private fun TestScope.storeOver(settings: Settings): BrushSettingsStore = BrushSettingsStore(settings, backgroundScope)
 
-	/** Mounts the application's store over [settings] for [session], and takes it away while [mounted] says so. */
+	/** Mounts the remembered store over [settings] for [session] while [mounted] returns true. */
 	private fun ComposeUiTest.mountStore(settings: Settings, session: () -> EditorSession?, mounted: () -> Boolean): () -> BrushSettingsStore {
 		var store: BrushSettingsStore? = null
 		mainClock.autoAdvance = false
@@ -95,7 +95,7 @@ class BrushSettingsStoreTest {
 			)
 		}
 
-	/** A value that cannot be used reads as the bundled one, and leaves its usable neighbors alone. */
+	/** Invalid values fall back to bundled defaults without discarding valid sibling fields. */
 	@Test
 	fun anUnusableValueReadsAsTheBundledOne() =
 		runTest {
@@ -117,7 +117,7 @@ class BrushSettingsStoreTest {
 			assertEquals(BrushSettings(40f, 0.5f, ProportionalFalloff.Smooth), store[BrushKind.Pinch])
 		}
 
-	/** Turning the wheel changes the size at once and writes the file once, after it stops. */
+	/** Rapid size updates apply immediately and coalesce into a single write after the debounce delay. */
 	@Test
 	fun manyChangesInARowAreOneWrite() =
 		runTest {
@@ -139,7 +139,7 @@ class BrushSettingsStoreTest {
 			assertEquals(200.0, settings.getDouble("viewport.brush.grab.size"))
 		}
 
-	/** Only what changed is written, and the user's file keeps no copy of the rest. */
+	/** Only modified settings are persisted to the user file. */
 	@Test
 	fun onlyChangedValuesAreWritten() =
 		runTest {
@@ -167,7 +167,7 @@ class BrushSettingsStoreTest {
 			assertEquals(2, storage.writes, "nor is a setting the brush does not have")
 		}
 
-	/** A size or strength past its range stops at the end of it. */
+	/** Out-of-range size and strength values clamp to their bounds. */
 	@Test
 	fun aChangeStopsAtTheRange() =
 		runTest {
@@ -179,7 +179,53 @@ class BrushSettingsStoreTest {
 			assertEquals(5f to 0f, store[BrushKind.Grab].size to store[BrushKind.Grab].strength)
 		}
 
-	/** Circle select starts at 40 px, a size it cannot have reads as that, and a usable one is kept. */
+	/** Stepping a brush's size adjusts it by 8 px within range without affecting other brushes or Circle select. */
+	@Test
+	fun aBrushIsResizedByTheStep() =
+		runTest {
+			val store = storeOver(loadSettings())
+			store.stepBrushSize(BrushKind.Grab, 2f)
+			assertEquals(56f, store[BrushKind.Grab].size)
+			store.stepBrushSize(BrushKind.Grab, -0.5f)
+			assertEquals(52f, store[BrushKind.Grab].size)
+			assertEquals(40f to 40f, store[BrushKind.Push].size to store.circleSelectSize)
+
+			store.stepBrushSize(BrushKind.Grab, 100f)
+			assertEquals(500f, store[BrushKind.Grab].size)
+			store.stepBrushSize(BrushKind.Grab, -100f)
+			assertEquals(5f, store[BrushKind.Grab].size)
+		}
+
+	/** Stepping strength moves in 0.05 increments clamped to [0, 1], accumulates fractional steps, and coalesces writes. */
+	@Test
+	fun aBrushsStrengthIsSteppedExactly() =
+		runTest {
+			val settings = loadSettings()
+			val store = storeOver(settings)
+			val atFirst = store[BrushKind.Grab]
+
+			repeat(19) { store.stepBrushStrength(BrushKind.Grab, -1f) }
+			assertEquals(0.05f, store[BrushKind.Grab].strength)
+			store.stepBrushStrength(BrushKind.Grab, -1f)
+			assertEquals(0f, store[BrushKind.Grab].strength)
+			store.stepBrushStrength(BrushKind.Grab, -1f)
+			assertEquals(atFirst.copy(strength = 0f), store[BrushKind.Grab])
+
+			repeat(100) { store.stepBrushStrength(BrushKind.Grab, 0.1f) }
+			assertEquals(0.5f, store[BrushKind.Grab].strength, "a touchpad's tenths of a notch")
+			repeat(11) { store.stepBrushStrength(BrushKind.Grab, 1f) }
+			assertEquals(atFirst, store[BrushKind.Grab])
+
+			store.stepBrushStrength(BrushKind.Grab, -5f)
+			assertEquals(0.5f, store[BrushKind.Smooth].strength, "the other brushes keep theirs")
+			assertEquals(0, storage.writes, "nothing is written while it turns")
+			advanceTimeBy(BRUSH_SETTINGS_WRITE_DELAY_MS + 1)
+			runCurrent()
+			assertEquals(1, storage.writes)
+			assertEquals(0.75, settings.getDouble("viewport.brush.grab.strength"))
+		}
+
+	/** Circle select defaults to 40 px, rejects invalid persisted values, and preserves valid ones. */
 	@Test
 	fun circleSelectReadsItsSize() =
 		runTest {
@@ -192,7 +238,7 @@ class BrushSettingsStoreTest {
 			assertEquals(80f, storeOver(loadSettings("""{"viewport":{"circleSelect":{"size":80}}}""")).circleSelectSize)
 		}
 
-	/** Circle select grows and shrinks 8 px a step, from 5 to 500, in one write, and starts again at the size it had. */
+	/** Circle select steps by 8 px within [5, 500], coalesces writes, and persists across restarts. */
 	@Test
 	fun circleSelectKeepsItsSize() =
 		runTest {
@@ -223,6 +269,28 @@ class BrushSettingsStoreTest {
 			assertEquals(BrushKind.entries.associateWith { brush -> store[brush] }, BrushKind.entries.associateWith { brush -> restarted[brush] }, "the brushes keep theirs")
 		}
 
+	/** Directly setting Circle select's size clamps to range, writes once, and ignores no-op updates. */
+	@Test
+	fun aSizeEnteredForCircleSelectIsHeldToItsRange() =
+		runTest {
+			val settings = loadSettings()
+			val store = storeOver(settings)
+			store.updateCircleSelectSize(9000f)
+			assertEquals(500f, store.circleSelectSize)
+			store.updateCircleSelectSize(-1f)
+			assertEquals(5f, store.circleSelectSize)
+			store.updateCircleSelectSize(64.5f)
+			advanceTimeBy(BRUSH_SETTINGS_WRITE_DELAY_MS + 1)
+			runCurrent()
+			assertEquals(1, storage.writes)
+			assertEquals(64.5, settings.getDouble("viewport.circleSelect.size"))
+
+			store.updateCircleSelectSize(64.5f)
+			advanceTimeBy(BRUSH_SETTINGS_WRITE_DELAY_MS + 1)
+			runCurrent()
+			assertEquals(1, storage.writes)
+		}
+
 	/** Every value of every brush is the same after a restart. */
 	@Test
 	fun everyValueSurvivesARestart() =
@@ -249,7 +317,7 @@ class BrushSettingsStoreTest {
 			assertEquals(changed, BrushKind.entries.associateWith { brush -> restarted[brush] })
 		}
 
-	/** Putting a brush down or taking up another writes at once, without the delay. */
+	/** Disarming, switching brushes, or leaving Edit mode flushes pending writes immediately. */
 	@Test
 	fun puttingABrushDownWritesAtOnce() {
 		val changes =
@@ -277,7 +345,29 @@ class BrushSettingsStoreTest {
 		}
 	}
 
-	/** Putting Circle select down or taking up Box select writes its size at once. */
+	/** Tracks the most recently armed brush across disarming and document switches. */
+	@Test
+	fun theLastBrushIsTheOneArmedLast() =
+		runComposeUiTest {
+			var session by mutableStateOf(gizmoEditSession())
+			val store = mountStore(loadSettings(), session = { session }, mounted = { true })
+			mainClock.advanceTimeByFrame()
+			assertEquals(BrushKind.Grab, store().lastBrush)
+
+			session.beginBrush(BrushKind.Smooth, AREA_ID)
+			mainClock.advanceTimeByFrame()
+			assertEquals(BrushKind.Smooth, store().lastBrush)
+
+			session.clearBrush()
+			mainClock.advanceTimeByFrame()
+			assertEquals(BrushKind.Smooth, store().lastBrush)
+
+			session = gizmoEditSession()
+			mainClock.advanceTimeByFrame()
+			assertEquals(BrushKind.Smooth, store().lastBrush)
+		}
+
+	/** Disarming Circle select or switching to Box select flushes its size immediately. */
 	@Test
 	fun puttingCircleSelectDownWritesAtOnce() {
 		val changes =
@@ -304,7 +394,7 @@ class BrushSettingsStoreTest {
 		}
 	}
 
-	/** Opening another document right after a change loses nothing, since the store is not the document's. */
+	/** Switching documents preserves pending and committed brush settings. */
 	@Test
 	fun aChangeOutlivesItsDocument() =
 		runComposeUiTest {
@@ -322,7 +412,7 @@ class BrushSettingsStoreTest {
 			assertEquals(88.0, settings.getDouble("viewport.brush.grab.size"))
 		}
 
-	/** Closing the application writes a change that was still waiting. */
+	/** Leaving composition flushes pending brush settings writes immediately. */
 	@Test
 	fun leavingTheCompositionWritesAtOnce() =
 		runComposeUiTest {

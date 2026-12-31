@@ -418,8 +418,19 @@
 	<string name="cmd_mesh_select_mode_face">面選択モード</string>
 	<string name="cmd_mesh_box_select">ボックス選択</string>
 	<string name="cmd_mesh_circle_select">サークル選択</string>
-	<string name="cmd_mesh_circle_grow">サークル半径を拡大</string>
-	<string name="cmd_mesh_circle_shrink">サークル半径を縮小</string>
+	<string name="cmd_brush_last">最後に使ったブラシ</string>
+	<string name="cmd_brush_pie">ブラシ</string>
+	<string name="cmd_brush_grab">グラブブラシ</string>
+	<string name="cmd_brush_falloff_smooth">ブラシの減衰: スムーズ</string>
+	<string name="cmd_brush_falloff_sphere">ブラシの減衰: 球状</string>
+	<string name="cmd_brush_falloff_root">ブラシの減衰: ルート</string>
+	<string name="cmd_brush_falloff_inverse_square">ブラシの減衰: 逆二乗</string>
+	<string name="cmd_brush_falloff_sharp">ブラシの減衰: シャープ</string>
+	<string name="cmd_brush_falloff_linear">ブラシの減衰: リニア</string>
+	<string name="cmd_brush_falloff_constant">ブラシの減衰: 一定</string>
+	<string name="cmd_brush_falloff_random">ブラシの減衰: ランダム</string>
+	<string name="cmd_mesh_circle_grow">ツールの半径を拡大</string>
+	<string name="cmd_mesh_circle_shrink">ツールの半径を縮小</string>
 	<string name="cmd_uv_mirror_u">UV を左右反転</string>
 	<string name="cmd_uv_mirror_v">UV を上下反転</string>
 
@@ -538,6 +549,7 @@
 	<string name="history_bone_move">ボーンの点を移動</string>
 	<string name="history_bone_scale">ボーンの点を拡縮</string>
 	<string name="history_bone_rotate">ボーンの点を回転</string>
+	<string name="history_brush_grab">グラブブラシ</string>
 	<string name="history_bone_extrude">ボーンを押し出し</string>
 	<string name="history_bone_flip_names">ボーン名を左右反転</string>
 	<string name="history_bone_auto_name_sides">ボーン名に左右を自動設定</string>
@@ -710,6 +722,7 @@
 	<string name="status_bind_edit_mode">編集モード</string>
 	<string name="status_bind_visibility">表示切替</string>
 	<string name="status_bind_grab">移動</string>
+	<string name="status_bind_brush">ブラシ</string>
 	<string name="status_bind_scale">拡大縮小</string>
 	<string name="status_bind_extrude">押し出し</string>
 	<string name="status_bind_envelope_radius">エンベロープの半径</string>
@@ -781,6 +794,8 @@
 	<string name="hud_about_x">X軸まわり</string>
 	<string name="hud_about_z">Z軸まわり</string>
 	<string name="hud_pivot_depth">奥行き %1$d px · %2$s</string>
+	<string name="hud_brush">%1$s  サイズ %2$d px  強さ %3$s</string>
+	<string name="hud_circle_select">%1$s  サイズ %2$d px</string>
 
 	<string name="cmd_transform_pivot_pie">ピボットポイント</string>
 	<string name="cmd_transform_pivot_median">中点</string>
@@ -1215,6 +1230,7 @@
 	<string name="pie_title_add">追加</string>
 	<string name="pie_title_vertex_groups">頂点グループ</string>
 	<string name="pie_title_insert_key">キー挿入</string>
+	<string name="pie_title_brush">ブラシ</string>
 	<string name="pie_insert_key_bone">ボーン</string>
 	<string name="pie_insert_key_opacity">不透明度</string>
 	<string name="pie_insert_key_colors">カラー</string>
@@ -1241,7 +1257,11 @@
 	<string name="sidebar_tab_view">ビュー</string>
 	<string name="sidebar_panel_active_tool">アクティブツール</string>
 	<string name="sidebar_panel_vertex_weights">頂点ウェイト</string>
-	<string name="sidebar_tool_settings_hint">ツールの設定はここに表示されます。</string>
+	<string name="sidebar_tool_settings_hint">ツールが選択されていません。</string>
+	<string name="brush_settings_size_description">ブラシの半径（画面上のピクセル）。</string>
+	<string name="circle_select_settings_size_description">円の半径（画面上のピクセル）。</string>
+	<string name="brush_settings_selected">選択のみ</string>
+	<string name="brush_settings_selected_description">ブラシの対象を、選択している要素に限ります。</string>
 	<string name="sidebar_item_nothing_selected">何も選択されていません。</string>
 	<string name="sidebar_cursor_x_description">2Dカーソルの水平方向の位置（ワールド軸からの距離）。</string>
 	<string name="sidebar_cursor_z_description">2Dカーソルの垂直方向の位置（ワールド軸から上が正）。</string>
@@ -1407,6 +1427,10 @@
 	<string name="transform_options_proportional_size">プロポーショナルサイズ</string>
 	<string name="transform_options_connected">接続のみ</string>
 	<string name="transform_options_slide_factor">係数</string>
+	<!-- A brush stroke's rows on the operation settings strip.  Its Falloff and Connected Only are the transform rows'
+	     labels above, with descriptions of their own. -->
+	<string name="brush_options_size">サイズ</string>
+	<string name="brush_options_strength">強さ</string>
 	<string name="transform_options_axis">軸</string>
 	<string name="transform_options_pivot_depth">奥行き</string>
 	<string name="transform_options_depth_surface">面</string>
@@ -1594,6 +1618,10 @@
 	<string name="transform_options_connected_description">プロポーショナル編集の影響を、選択したメッシュにだけつながっている頂点に限ります。</string>
 	<string name="transform_options_slide_factor_description">頂点が辺に沿ってどこに位置するかを、距離のパーセントで表した値。</string>
 	<string name="transform_options_envelope_factor_description">エンベロープの半径または減衰を拡大縮小した倍率。1 では変化しません。</string>
+	<string name="brush_options_size_description">ストロークを描いたときのズームでのブラシの半径（ピクセル）。</string>
+	<string name="brush_options_strength_description">ブラシがその下にあるものに及ぼす効果の強さ。0 では何も変わらず、1 で最大になります。</string>
+	<string name="brush_options_falloff_description">ブラシの効果が、中心から端に向かって弱まっていく曲線。</string>
+	<string name="brush_options_connected_description">ブラシの対象を、ストロークを始めた位置に最も近い点と、ブラシの内側でつながっている点に限ります。</string>
 	<string name="transform_options_axis_description">選択がピボットを中心に回転する軸。</string>
 	<string name="transform_options_pivot_depth_description">ピボットを Y 軸に沿って前方または後方へ動かした距離。</string>
 	<string name="transform_options_depth_surface_description">格子に適用する 3D 面の形状。</string>

@@ -81,10 +81,9 @@ import org.umamo.ui.workspace.sidebar.SidebarDrawer
 import org.umamo.ui.workspace.spaces.PlaceholderSpace
 
 /*
- * The UV editor space: the body (this file), its header controls with the layer picker
- * (UvLayerPickerChip.kt), the raster drawn under the overlays (UvPageUnderlay.kt), and the view state
- * with its page and layer resolution (UvEditorViewState.kt).  The overlays and gestures the body mounts
- * are org.umamo.ui.viewport.uv.
+ * UV editor space: body (this file), header controls (`UvLayerPickerChip.kt`), underlay raster
+ * (`UvPageUnderlay.kt`), and view state (`UvEditorViewState.kt`).  Overlays and gestures live in
+ * `org.umamo.ui.viewport.uv`.
  */
 
 /**
@@ -204,11 +203,8 @@ internal fun UvEditorSpace(scope: AreaScope) {
 			layerFrame ?: atlasPageEditFrame(displayWidth, displayHeight)
 		}
 
-	// Object-mode island pick surface combining the model's rest-pose front rank with the CPU pick adapters
-	// over the shown islands and the shown image's decoded pixels (UvIslandPickController.kt).  The
-	// image is the atlas page or the source layer's artwork, and the alpha gate follows it - over
-	// overlapping islands, the one with opaque art under the click on the surface actually being
-	// looked at wins, and a click where no island is opaque falls back to the mesh itself.
+	// Combine rest-pose front rank with CPU pick adapters so overlapping islands resolve by opaque alpha
+	// on the displayed image, falling back to mesh bounds when no island is opaque.
 	val frontRank = remember(model) { restFrontRank(model) }
 	val shownImage =
 		if (layerView != null) {
@@ -237,10 +233,7 @@ internal fun UvEditorSpace(scope: AreaScope) {
 	val cameraFlow = remember(scope.areaId, service) { service.cameraFlow(scope.areaId) }
 	val circleStrokeState = remember(scope.areaId) { mutableStateOf<MeshSelection?>(null) }
 	val placementSceneState = remember(scope.areaId) { UvPlacementSceneState() }
-	// The scene the engine draws, with the surface and its extent plus the Edit-mode wireframe of the shown
-	// session meshes, or in Object mode the shown islands and the placement preview, laid on it - derived off
-	// the UI thread and published as the area's content whenever it changes (UvSceneOverlay.kt).  The
-	// geometry follows the preview model, so every UV area showing a dragged mesh follows the drag.
+	// Published off the UI thread so edits and preview drags update every UV area showing the mesh.
 	val scrim = LocalUmamoColors.current.overlayScrim
 	val scrimColor = remember(scrim) { OverlayColor(scrim.red, scrim.green, scrim.blue, scrim.alpha) }
 	val shownScene =
@@ -265,10 +258,8 @@ internal fun UvEditorSpace(scope: AreaScope) {
 	}
 	val image by imageFlow.collectAsState()
 	val liveCamera by cameraFlow.collectAsState()
-	// The UV editor's proportional influence radius, in display (texel) units, kept per surface on the area's
-	// view state (UvProportionalRadii).  Resolved here, by the overlay stack's host, because two sibling
-	// overlays need it: UvEditGizmoOverlay's gesture machinery seeds and resizes it, UvHudOverlay's status badge
-	// reads it.  The header's Proportional Size row reaches the same radius through the shown surface.
+	// Per-surface proportional radius in display texels, hoisted here because both UvEditGizmoOverlay
+	// and UvHudOverlay share it.
 	val radiusSurface = UvRadiusSurfaceKey(displayWidth, displayHeight, layerView?.layerKey)
 	val proportionalRadiusDisplay = rememberUvProportionalRadius(viewState.proportionalRadii, radiusSurface)
 	DisposableEffect(viewState.proportionalRadii, radiusSurface) {
@@ -276,20 +267,12 @@ internal fun UvEditorSpace(scope: AreaScope) {
 		onDispose { viewState.proportionalRadii.shownSurface = null }
 	}
 
-	// Where the pointer last was in this area, for the pointer-addressed requests the Edit overlay answers
-	// (Select Linked): tracked here, by the host, so it stays current while the overlay's own pointer loop is
-	// not mounted.  Area-local, like the 2D viewport's.
+	// Tracked on the host so pointer-addressed requests stay valid while the Edit overlay is unmounted.
 	val areaPointer = remember(scope.areaId) { mutableStateOf(Offset.Zero) }
 
-	// The overlap-picker popup's host state (the 2D viewport's pattern): the Object overlay's Alt
-	// pick requests it through overlapStateFrom, the popup mounted in the content stack resolves or
-	// dismisses it.  Area-local, like the anchor it carries.
 	var overlap by remember(scope.areaId) { mutableStateOf<OverlapState?>(null) }
 
-	// The placement gesture's page: Object-mode G / S / R over the shown page's placements needs the
-	// page's texel size and the source art the pages recompose from.  Null over a source layer (a
-	// placement has no page to move on there) and while the document retains no art; the Object
-	// overlay then drops a latch with its own notice.
+	// Null over source layers or when the document retains no source art.
 	val placementSurface =
 		remember(layerView, pageIndex, displayWidth, displayHeight, artRasters, shownImage) {
 			if (layerView == null && pageIndex != null && artRasters != null) {
@@ -298,8 +281,7 @@ internal fun UvEditorSpace(scope: AreaScope) {
 				null
 			}
 		}
-	// The drag's live readout, host-owned because two sibling overlays meet on it: the Object overlay
-	// writes it per pointer frame and UvHudOverlay's badge reads it.
+	// Hoisted because UvObjectGizmoOverlay writes it and UvHudOverlay reads it.
 	val placementDragStatus = remember(scope.areaId) { mutableStateOf<PlacementDragStatus?>(null) }
 
 	// Release any gesture latched from this area when it is disposed.
@@ -326,9 +308,7 @@ internal fun UvEditorSpace(scope: AreaScope) {
 		onDispose { areaCameraHub?.unregister(scope.areaId) }
 	}
 
-	// Register the area's overlay and sidebar state for its lifetime, so the shell's view.overlay.* commands and N
-	// act on THIS UV editor when the pointer last touched it - the same hubs the 2D viewport registers into.  Only
-	// once a surface is shown: with none (no renderer, nothing to show) no drawer mounts for N to open either.
+	// Registered only once a surface is shown so shell overlay commands and N target this area.
 	val overlayHub = LocalAreaOverlayHub.current
 	val sidebarHub = LocalAreaSidebarHub.current
 	DisposableEffect(scope.areaId, overlayHub, sidebarHub) {
@@ -340,20 +320,13 @@ internal fun UvEditorSpace(scope: AreaScope) {
 		}
 	}
 
-	// What the sidebar's UV panels read of the shown surface.  Remembered on its parts, which change with a drag's
-	// every previewed frame, so the panels re-read the geometry then and only then.
 	val sidebarSurface =
 		remember(editFrame, geometries, proportionalRadiusDisplay, placementSurface, placementSceneState) {
 			UvSidebarSurface(editFrame, geometries, proportionalRadiusDisplay, placementSurface, placementSceneState)
 		}
-	// The chrome steps aside while a gesture runs in this area, as the 2D viewport's does.
 	val passPointerThrough = !rememberAreaPointerUse(session, scope.areaId).chromeTakesPointer
 
-	// Right-click anywhere in the UV viewport for its own contextual menu of UV operations.  A
-	// context menu is contextual - this holds ONLY UV ops, not area actions.  Nested in the content below,
-	// it overrides the AreaLeaf area menu within the viewport (the same precedence the outliner's row menu
-	// has over the area menu); the area context stays on the header.  Each row is read from its command as
-	// the menu opens, so the mirrors gray outside Edit mode and the generate rows with their own gates.
+	// Overrides the AreaLeaf area menu within the viewport; area actions stay on the header.
 	val uvContextMenu = rememberCommandMenu(UV_CONTEXT_ROWS)
 
 	val uiColors = LocalUmamoColors.current
@@ -369,28 +342,17 @@ internal fun UvEditorSpace(scope: AreaScope) {
 					Modifier
 						.fillMaxSize()
 						.background(uiColors.panelBackground)
-						// Promote the UV editor's overlay drawing to its own cached layer so a sibling
-						// repaint - the 2D viewport's own pan / zoom, a parameter scrub - composites this cached
-						// content instead of re-rasterizing the overlays it holds.  Only a real UV change
-						// re-records it.
+						// Cache overlay drawing in its own layer so sibling repaints do not re-rasterize it.
 						.graphicsLayer()
 						.clipToBounds()
 						.tracksAreaPointer(scope.areaId, areaPointer)
-						// Navigation lives on the PARENT box, not the drawing canvas.  In Edit mode the gizmo
-						// overlay is a child on top; as the parent, this loop sees the Main pass after the overlay,
-						// so pan / zoom work in both modes - the 2D viewport's setup.
+						// Placed on the parent so pan and zoom still receive events after child overlays run.
 						.pointerInput(session, scope.areaId) {
 							areaNavigationLoop(service, scope.areaId, session)
 						},
 			) {
-				// The stack's overlays read the area's overlay visibility through LocalAreaOverlays, as the 2D
-				// viewport's do: the cursor marker and the HUD chips gate themselves on it.
 				CompositionLocalProvider(LocalAreaOverlays provides viewState.overlays) {
-					// The GL-rendered underlay frame - the surface with its surround, border, and wireframe -
-					// or the backdrop color before the first frame (UvPageUnderlay.kt).
 					UvPageUnderlay(rendered = image)
-					// The overlap picker for an ambiguous Alt click over stacked islands (the popup is its
-					// own window; the anchor stays area-local).
 					overlap?.let { state ->
 						OverlapPickerPopup(
 							anchor = state.anchor,
@@ -403,19 +365,8 @@ internal fun UvEditorSpace(scope: AreaScope) {
 							onDismiss = { overlap = null },
 						)
 					}
-					// The mode-exclusive sibling overlays, each self-gated on the session's mode (the
-					// viewport pair's convention, so both mount unconditionally): Object mode's island
-					// selection surface (click / box / Alt-stack picking, the placement gesture, and
-					// Shift+RightClick cursor placement over the session's object selection), then Edit
-					// mode's interaction core (element selection, box select, and the modal G / S / R
-					// operators with live GPU preview).  Both are locked to the frame camera
-					// (image?.camera) for the same pan / zoom glue as the 2D viewport's overlays;
-					// unconsumed input falls through to the navigation loop and the context menu.
-					//
-					// The SAME pair serves a page and a source layer.  What differs between the two views is
-					// carried entirely by the frame and the pick they are handed - the surface's texel size,
-					// the conversion back to the stored coordinates, and which image the alpha gate reads -
-					// so neither overlay knows which surface it is drawing over.
+					// Mode-exclusive sibling overlays (both self-gate).  The same pair handles atlas pages
+					// and source layers via `editFrame` and `islandPick`, locked to image?.camera.
 					UvObjectGizmoOverlay(
 						areaId = scope.areaId,
 						session = session,
@@ -429,7 +380,6 @@ internal fun UvEditorSpace(scope: AreaScope) {
 						placementDragStatusState = placementDragStatus,
 						placementSceneState = placementSceneState,
 						onOverlapRequest = { position, candidates ->
-							// The Object-mode Alt pick over a stack: picking a row replaces the object selection.
 							overlap =
 								overlapStateFrom(service, session.model.value, position, candidates) { picked ->
 									session.setSelection(SelectionOps.replace(picked))
@@ -448,11 +398,7 @@ internal fun UvEditorSpace(scope: AreaScope) {
 						proportionalRadiusDisplayState = proportionalRadiusDisplay,
 						circleStrokeState = circleStrokeState,
 					)
-					// Zoom Region (Shift+B): mode-agnostic and self-gated on the armed area, so it composes nothing
-					// until armed.  Mounted above the gizmo overlays so an armed drag is captured over them; on
-					// release it calls the area-generic service.zoomToRegion for this UV editor area.  Takes
-					// the LIVE camera like the 2D viewport's mount - the overlay reads it only as its
-					// area-initialized gate, never for projection.
+					// Mounted above the gizmos so an armed Zoom Region drag captures input; reads liveCamera only as an init gate.
 					ViewportRegionOverlay(
 						areaId = scope.areaId,
 						service = service,
@@ -461,13 +407,7 @@ internal fun UvEditorSpace(scope: AreaScope) {
 						widthPx = widthPx,
 						heightPx = heightPx,
 					)
-					// The UV cursor marker is a texture-space control marker (not HUD chrome), present in
-					// both modes like the viewport's 2D cursor, drawn above the gizmo chrome and below the
-					// HUD text.  Locked to the frame camera for the same pan / zoom glue as the wireframes.
-					// Present in the layer view too: the cursor is stored in ATLAS coordinates, so it converts
-					// through the shown surface's frame to be drawn and converts back when placed - one shared
-					// control seen in whichever space the user is working in, rather than two cursors to keep
-					// in sync.
+					// Shared atlas-space cursor converted through editFrame so both views show the same point.
 					UvCursorOverlay(
 						session = session,
 						frame = editFrame,
@@ -475,13 +415,7 @@ internal fun UvEditorSpace(scope: AreaScope) {
 						widthPx = widthPx,
 						heightPx = heightPx,
 					)
-					// The HUD layer draws topmost, informational chrome only (draw-only, no pointer input, so
-					// nothing below loses a gesture): the modal-op status badge, the active-mesh info chip,
-					// and the zoom readout.  The chip uses the SAME mode-dependent resolution as the 2D
-					// viewport - deliberately not this space's first-meshed page fallback - so the two
-					// surfaces annotate the same mesh and the chip stays absent while nothing is selected.
-					// Under a pinned page that mesh may live on ANOTHER page: the chip still names it, on
-					// purpose - it annotates the session's active mesh, not this page's contents.
+					// Topmost non-interactive HUD.  Annotates the session's active mesh even when it lives on another page.
 					UvHudOverlay(
 						areaId = scope.areaId,
 						session = session,
@@ -493,10 +427,7 @@ internal fun UvEditorSpace(scope: AreaScope) {
 			}
 		}
 
-		// The sidebar (N) over the area's right edge: a sibling of the surface, outside its graphics layer and clip,
-		// so over its cards and tabs its shields keep clicks and wheel turns from the navigation loop and a
-		// right-click opens the area's own menu rather than the UV operations; around them the surface keeps the
-		// pointer.  The UV panels read the shown surface through the local.
+		// Sibling outside the surface clip and graphics layer so drawer clicks stay isolated from navigation.
 		CompositionLocalProvider(LocalUvSidebarSurface provides sidebarSurface) {
 			SidebarDrawer(
 				areaId = scope.areaId,

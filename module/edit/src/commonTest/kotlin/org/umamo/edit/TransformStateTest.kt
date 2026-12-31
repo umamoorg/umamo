@@ -441,7 +441,7 @@ class TransformStateTest {
 		assertEquals(ActiveOperator(MeshOperatorKind.Grab, "area-a"), session.activeMeshOperator.value)
 	}
 
-	/** The armed select tools carry their arming area, and arming one again elsewhere moves it. */
+	/** Armed select tools record their arming area, and re-arming in another area moves them. */
 	@Test
 	fun selectToolsCarryTheArmingArea() {
 		val session = meshedSession()

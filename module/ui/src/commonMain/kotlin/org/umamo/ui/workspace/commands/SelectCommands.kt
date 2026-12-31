@@ -91,7 +91,7 @@ private class SelectableKindCommands(
  * @param EditorSession?      editorSession Open document's session, or null.
  * @param CommandRouting      routing       Resolves the hovered area at dispatch time.
  * @param KeyformSheetViews   keyformSheets Shell registry of open keyform sheets.
- * @param BrushSettingsStore  brushSettings The application's brush settings, for the circle's size.
+ * @param BrushSettingsStore  brushSettings Application brush settings for Circle select and brush sizes.
  * @param SessionAvailability availability  Shared document-scoped availability tiers.
  * @return List<Command> The commands to register.
  */
@@ -130,6 +130,19 @@ internal fun selectCommands(
 				editorSession?.invertObjectSelectionOfKind(pair.kind)
 			}
 		}
+
+	/**
+	 * Resizes the active radius-based tool, preferring Circle select over an armed brush.
+	 *
+	 * @param Float steps Number of resize steps; negative shrinks the radius.
+	 */
+	fun stepToolSize(steps: Float) {
+		if (editorSession?.activeSelectTool?.value is ActiveSelectTool.Circle) {
+			brushSettings.stepCircleSelectSize(steps)
+		} else {
+			editorSession?.armedBrush?.value?.let { armed -> brushSettings.stepBrushSize(armed.brush, steps) }
+		}
+	}
 
 	return commandTable(
 		CommandTable.Select,
@@ -203,14 +216,13 @@ internal fun selectCommands(
 		*invertOfKind.toTypedArray(),
 		// Box (Blender B) and Circle (Blender C) select tools latch on the session; the arming surface's
 		// overlay drives the gesture (every mode in the viewport; Edit mode in the UV editor, whose
-		// overlay only composes there).  The circle grow / shrink commands (numpad +/-) apply only
-		// while a Circle brush is live, so they hide from the palette otherwise.
+		// overlay only composes there).
 		// ONE Box Select that acts on whatever is under the pointer, rather than a second command fighting
 		// for the same chord: a hovered keyform sheet arms its own marquee, a hovered viewport (or UV
 		// editor in Edit mode) arms the session's tool, and anything else arms nothing.  Resolved at
 		// dispatch time like every other hovered-surface command.
-		// With Circle below, the toolbar's select tools: each wears its tool glyph, is lit while it is armed, and puts
-		// the tool down when run again where it is armed.
+		// With Circle below, the toolbar's select tools: each wears its tool glyph, stays highlighted while armed,
+		// and disarms when run again in the same viewport.
 		Command(
 			"mesh.boxSelect",
 			title = Res.string.cmd_mesh_box_select,
@@ -247,19 +259,20 @@ internal fun selectCommands(
 		) {
 			routing.selectToolArea(editorSession)?.let { areaId -> editorSession?.toggleCircleSelect(areaId) }
 		},
+		// Shared between Circle select and brushes so a single chord resizes whichever is active; hidden otherwise.
 		Command(
 			"mesh.circleSelect.grow",
 			title = Res.string.cmd_mesh_circle_grow,
-			availability = availability.circleToolLive,
+			availability = availability.roundToolUp,
 		) {
-			brushSettings.stepCircleSelectSize(1f)
+			stepToolSize(1f)
 		},
 		Command(
 			"mesh.circleSelect.shrink",
 			title = Res.string.cmd_mesh_circle_shrink,
-			availability = availability.circleToolLive,
+			availability = availability.roundToolUp,
 		) {
-			brushSettings.stepCircleSelectSize(-1f)
+			stepToolSize(-1f)
 		},
 		// Resolve the target area at dispatch so each overlay collector filters strictly to its own area id.
 		Command(

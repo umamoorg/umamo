@@ -165,7 +165,7 @@ internal class ModalTransformController(
  *
  * @return Boolean True when the primary modifier is held.
  */
-private fun PointerKeyboardModifiers.holdsPrimary(): Boolean = if (controlIsDistinctFromPrimary()) isMetaPressed else isCtrlPressed
+internal fun PointerKeyboardModifiers.holdsPrimary(): Boolean = if (controlIsDistinctFromPrimary()) isMetaPressed else isCtrlPressed
 
 /**
  * Collects Enter-confirm requests and calls [confirm] only when [isGestureActiveHere] holds so split

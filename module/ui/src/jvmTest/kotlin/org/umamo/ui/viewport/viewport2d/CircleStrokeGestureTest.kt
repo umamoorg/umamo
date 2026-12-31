@@ -28,7 +28,7 @@ import kotlin.test.assertFalse
 /** Circle select's stroke over mesh elements: everything the ring passes over is painted, however far one move goes. */
 @OptIn(ExperimentalTestApi::class)
 class CircleStrokeGestureTest {
-	/** What is selected of the quad after a press left of it and one move to its right, both out of the ring's reach. */
+	/** Returns quad elements selected by a single horizontal sweep from left to right of the quad. */
 	private fun sweptIn(mode: MeshSelectMode, screenY: Float, button: MouseButton = MouseButton.Primary): Set<MeshElement> {
 		var swept: Set<MeshElement> = emptySet()
 		runComposeUiTest {
@@ -50,10 +50,7 @@ class CircleStrokeGestureTest {
 		return swept
 	}
 
-	/**
-	 * The quad's points selected by a stroke of two moves along [screenY], with the wheel turned between them where the
-	 * pointer is below the quad's middle.
-	 */
+	/** Returns quad vertices selected by a two-segment horizontal stroke with a wheel resize at the midpoint. */
 	private fun strokeResizedHalfway(screenY: Float, turnTheWheel: ComposeUiTest.() -> Unit): Set<MeshElement> {
 		var painted: Set<MeshElement> = emptySet()
 		runComposeUiTest {
@@ -71,7 +68,7 @@ class CircleStrokeGestureTest {
 		return painted
 	}
 
-	/** One move that jumps over points, edges, or faces selects them all, as many short ones would. */
+	/** A single move sweeping over vertices, edges, or faces selects them all. */
 	@Test
 	fun oneMoveSelectsEverythingItPassesOver() {
 		assertEquals(setOf<MeshElement>(MeshElement.Vertex(2), MeshElement.Vertex(3)), sweptIn(MeshSelectMode.Vertex, screenY = 190f))
@@ -83,7 +80,7 @@ class CircleStrokeGestureTest {
 		assertEquals(setOf<MeshElement>(MeshElement.Face(0), MeshElement.Face(1)), sweptIn(MeshSelectMode.Face, screenY = 150f))
 	}
 
-	/** What the ring touches where the pointer stops is taken, though the stroke's last even step fell short of it. */
+	/** Elements under the ring at the final pointer position are selected even past the last dab interval. */
 	@Test
 	fun theRingTakesWhatItStopsOver() =
 		runComposeUiTest {
@@ -97,7 +94,7 @@ class CircleStrokeGestureTest {
 			assertEquals(setOf<MeshElement>(MeshElement.Vertex(3)), session.meshSelection.value.elementsOf(RIG_QUAD))
 		}
 
-	/** The ring is drawn at the new size as the wheel turns, with the pointer resting. */
+	/** The ring updates immediately when resized by the wheel while the pointer is stationary. */
 	@Test
 	fun theRingFollowsItsSize() =
 		runComposeUiTest {
@@ -113,7 +110,7 @@ class CircleStrokeGestureTest {
 			assertContentEquals(before, captureArea(LEFT_AREA), "and back")
 		}
 
-	/** The middle button takes away everything one move passes over in the same way. */
+	/** Middle-button sweeping erases all vertices, edges, or faces it crosses. */
 	@Test
 	fun oneMoveErasesEverythingItPassesOver() {
 		assertEquals(setOf<MeshElement>(MeshElement.Vertex(0), MeshElement.Vertex(1)), sweptIn(MeshSelectMode.Vertex, screenY = 190f, MouseButton.Tertiary))
@@ -121,10 +118,7 @@ class CircleStrokeGestureTest {
 		assertEquals(emptySet(), sweptIn(MeshSelectMode.Face, screenY = 150f, MouseButton.Tertiary))
 	}
 
-	/**
-	 * A size changed during a stroke counts from where the pointer was, with Shift held or not: the stroke passes 50 px
-	 * below the quad's corners, or 30, and only the second half has the new size.
-	 */
+	/** Resizing mid-stroke applies from the resize point onward, with or without Shift. */
 	@Test
 	fun aNewSizeCountsFromWhereItWasMade() {
 		val turns = listOf<Pair<String, ComposeUiTest.(Float) -> Unit>>("plain" to { steps -> scrollIn(LEFT_AREA, steps) }, "with Shift" to { steps -> shiftScrollIn(LEFT_AREA, steps) })

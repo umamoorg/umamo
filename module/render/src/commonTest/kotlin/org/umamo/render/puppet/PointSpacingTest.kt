@@ -1,5 +1,6 @@
 package org.umamo.render.puppet
 
+import org.umamo.runtime.model.LatticeDepth
 import org.umamo.runtime.model.WarpLatticeLayout
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -45,6 +46,20 @@ class PointSpacingTest {
 
 		points[2] = 0f
 		assertEquals(10f, pointSpacing(points, chain, 6), 1e-4f, "nor are the two points pulled onto each other")
+	}
+
+	/** A 1×4 lattice with points 10 units apart, rotated about its first column. */
+	@Test
+	fun aFoldInDepthKeepsTheSpacing() {
+		val layout = WarpLatticeLayout(1, 4)
+		val folded = gridPoints(layout, columnGap = 0f, rowGap = 10f)
+		val foldedDepth = LatticeDepth.PerPoint(FloatArray(layout.pointCount) { pointIndex -> (pointIndex % layout.pointsPerRow) * 10f })
+		assertEquals(10f, pointSpacing(folded, layout.edgeEndpoints, layout.pointCount, foldedDepth), 1e-4f, "every column draws on the first and sits 10 behind the one before it")
+		assertEquals(0f, pointSpacing(folded, layout.edgeEndpoints, layout.pointCount), 1e-4f, "with no depth to tell them apart they are in one place")
+
+		val turned = gridPoints(layout, columnGap = 6f, rowGap = 10f)
+		val turnedDepth = LatticeDepth.PerPoint(FloatArray(layout.pointCount) { pointIndex -> (pointIndex % layout.pointsPerRow) * 8f })
+		assertEquals(10f, pointSpacing(turned, layout.edgeEndpoints, layout.pointCount, turnedDepth), 1e-4f, "part of the way round, the 6 across and the 8 back are 10 along the lattice")
 	}
 
 	@Test

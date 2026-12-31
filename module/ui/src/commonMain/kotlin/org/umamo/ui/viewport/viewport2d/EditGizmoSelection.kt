@@ -49,7 +49,7 @@ internal fun ViewportOverlayState?.backFacingPick(): BackFacingPick =
  * @param EditorSession                  session        The session owning the mesh selection and the armed tool.
  * @param BrushSettingsStore             brushSettings  The application's brush settings.
  * @param State<List<EditOwnerGeometry>> geometries     The session owners' live geometry.
- * @param Function                       backFacingPick How the area picks what faces away, read when a box lands or a brush paints.
+ * @param Function                       backFacingPick Area back-facing pick policy, read when a box select or brush stroke runs.
  * @return MarqueeSelectController<MeshSelection> The marquee.
  */
 internal fun editMarquee(

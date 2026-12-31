@@ -539,8 +539,20 @@
 	<string name="cmd_mesh_select_mode_face">Face Select Mode</string>
 	<string name="cmd_mesh_box_select">Box Select</string>
 	<string name="cmd_mesh_circle_select">Circle Select</string>
-	<string name="cmd_mesh_circle_grow">Grow Circle Radius</string>
-	<string name="cmd_mesh_circle_shrink">Shrink Circle Radius</string>
+	<string name="cmd_brush_last">Last Used Brush</string>
+	<string name="cmd_brush_pie">Brushes</string>
+	<string name="cmd_brush_grab">Grab Brush</string>
+	<string name="cmd_brush_falloff_smooth">Brush Falloff: Smooth</string>
+	<string name="cmd_brush_falloff_sphere">Brush Falloff: Sphere</string>
+	<string name="cmd_brush_falloff_root">Brush Falloff: Root</string>
+	<string name="cmd_brush_falloff_inverse_square">Brush Falloff: Inverse Square</string>
+	<string name="cmd_brush_falloff_sharp">Brush Falloff: Sharp</string>
+	<string name="cmd_brush_falloff_linear">Brush Falloff: Linear</string>
+	<string name="cmd_brush_falloff_constant">Brush Falloff: Constant</string>
+	<string name="cmd_brush_falloff_random">Brush Falloff: Random</string>
+	<!-- One pair of keys for the radius of whichever is in use, Circle Select or a brush. -->
+	<string name="cmd_mesh_circle_grow">Grow Tool Radius</string>
+	<string name="cmd_mesh_circle_shrink">Shrink Tool Radius</string>
 	<string name="cmd_uv_mirror_u">Mirror UVs Horizontally</string>
 	<string name="cmd_uv_mirror_v">Mirror UVs Vertically</string>
 
@@ -670,6 +682,7 @@
 	<string name="history_bone_move">Move Bone Points</string>
 	<string name="history_bone_scale">Scale Bone Points</string>
 	<string name="history_bone_rotate">Rotate Bone Points</string>
+	<string name="history_brush_grab">Grab Brush</string>
 	<string name="history_bone_extrude">Extrude Bone</string>
 	<string name="history_bone_flip_names">Flip Bone Names</string>
 	<string name="history_bone_auto_name_sides">Auto-Name Bones Left/Right</string>
@@ -846,6 +859,7 @@
 	<string name="status_bind_edit_mode">Edit Mode</string>
 	<string name="status_bind_visibility">Visibility</string>
 	<string name="status_bind_grab">Grab</string>
+	<string name="status_bind_brush">Brush</string>
 	<string name="status_bind_scale">Scale</string>
 	<string name="status_bind_extrude">Extrude</string>
 	<string name="status_bind_envelope_radius">Envelope Radius</string>
@@ -933,6 +947,10 @@
 	<string name="hud_about_x">About X</string>
 	<string name="hud_about_z">About Z</string>
 	<string name="hud_pivot_depth">Depth %1$d px · %2$s</string>
+	<!-- The badge at the top of a viewport with a brush armed: the brush's name, its size, and its strength from 0.00 to 1.00. -->
+	<string name="hud_brush">%1$s  Size %2$d px  Strength %3$s</string>
+	<!-- The same badge with Circle Select armed: the tool's name and its size. -->
+	<string name="hud_circle_select">%1$s  Size %2$d px</string>
 
 	<!-- Transform pivot modes (the Period pie) and the Shift+S snap operations. -->
 	<string name="cmd_transform_pivot_pie">Pivot Point</string>
@@ -1423,6 +1441,7 @@
 	<string name="pie_title_add">Add</string>
 	<string name="pie_title_vertex_groups">Vertex Groups</string>
 	<string name="pie_title_insert_key">Insert Key</string>
+	<string name="pie_title_brush">Brushes</string>
 	<string name="pie_insert_key_bone">Bone</string>
 	<string name="pie_insert_key_opacity">Opacity</string>
 	<string name="pie_insert_key_colors">Colors</string>
@@ -1452,7 +1471,13 @@
 	<string name="sidebar_tab_view">View</string>
 	<string name="sidebar_panel_active_tool">Active Tool</string>
 	<string name="sidebar_panel_vertex_weights">Vertex Weights</string>
-	<string name="sidebar_tool_settings_hint">Tool settings will appear here.</string>
+	<string name="sidebar_tool_settings_hint">No tool selected.</string>
+	<!-- The armed tool's settings in the Tool tab.  A brush's other rows share the labels and descriptions of a stroke's
+	     rows on the operation settings strip, and Circle Select's size shares the brush's label. -->
+	<string name="brush_settings_size_description">The radius of the brush in screen pixels.</string>
+	<string name="circle_select_settings_size_description">The radius of the circle in screen pixels.</string>
+	<string name="brush_settings_selected">Selected Only</string>
+	<string name="brush_settings_selected_description">Limits the brush to selected elements.</string>
 	<string name="sidebar_item_nothing_selected">Nothing selected.</string>
 	<string name="sidebar_cursor_x_description">The 2D cursor's horizontal position, measured from the world axes.</string>
 	<string name="sidebar_cursor_z_description">The 2D cursor's vertical position, measured up from the world axes.</string>
@@ -1625,6 +1650,10 @@
 	<string name="transform_options_proportional_size">Proportional Size</string>
 	<string name="transform_options_connected">Connected Only</string>
 	<string name="transform_options_slide_factor">Factor</string>
+	<!-- A brush stroke's rows on the operation settings strip.  Its Falloff and Connected Only are the transform rows'
+	     labels above, with descriptions of their own. -->
+	<string name="brush_options_size">Size</string>
+	<string name="brush_options_strength">Strength</string>
 	<!-- A Pose-mode Rotate's depth rows and their choices. -->
 	<string name="transform_options_axis">Axis</string>
 	<string name="transform_options_pivot_depth">Depth</string>
@@ -1817,6 +1846,10 @@
 	<string name="transform_options_connected_description">Limits the proportional influence to vertices that are connected to the selected meshes.</string>
 	<string name="transform_options_slide_factor_description">The fractional percentage distance along the edge that the vertex rests.</string>
 	<string name="transform_options_envelope_factor_description">How much the envelope's radius or falloff is scaled.  1 leaves it unchanged.</string>
+	<string name="brush_options_size_description">The radius of the brush in pixels relative to the zoom level when the stroke was made.</string>
+	<string name="brush_options_strength_description">How strongly the brush affects what is under it, from not at all (0) to fully (1).</string>
+	<string name="brush_options_falloff_description">The curve the brush's effect follows as it fades out from its middle to its edge.</string>
+	<string name="brush_options_connected_description">Limits the brush to points that are connected, inside the brush, to the one nearest to where the stroke began.</string>
 	<string name="transform_options_axis_description">The rotational axis that the selection pivots around.</string>
 	<string name="transform_options_pivot_depth_description">How far forwards or backwards along the Y axis the pivot is moved.</string>
 	<string name="transform_options_depth_surface_description">The shape of the 3D surface applied to the lattice.</string>

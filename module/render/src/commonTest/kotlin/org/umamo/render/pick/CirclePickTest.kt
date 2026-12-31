@@ -6,14 +6,14 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
-/** Verifies what a brush of one circle or many touches: points by distance, edges anywhere along them, faces by their center. */
+/** Verifies [CircleRegion] hit testing: vertices by distance, edges by segment intersection, and faces by centroid. */
 class CirclePickTest {
-	// A square of side 10 as two triangles, and its five edges in the order the assertions name them.
+	// A 10×10 square as two triangles, with its five edges listed in the order asserted below.
 	private val positions = floatArrayOf(0f, 0f, 10f, 0f, 0f, 10f, 10f, 10f)
 	private val triangleIndices = intArrayOf(0, 1, 2, 1, 3, 2)
 	private val edgeEndpoints = intArrayOf(0, 1, 1, 2, 0, 2, 1, 3, 2, 3)
 
-	/** One circle covers points by distance, edges by overlap, and faces by their center. */
+	/** A single circle covers vertices by distance, edges by segment overlap, and faces by centroid. */
 	@Test
 	fun oneCirclePerDomain() {
 		val atVertexOne = CircleRegion(floatArrayOf(10f, 0f, 6f))
@@ -25,7 +25,7 @@ class CirclePickTest {
 		assertEquals(emptySet(), verticesInCircles(positions, CircleRegion(floatArrayOf(-150f, 100f, 10f))))
 	}
 
-	/** The rim belongs to the circle, and no circles cover nothing. */
+	/** Boundaries are inclusive, and an empty region matches nothing. */
 	@Test
 	fun theRimIsCoveredAndNothingIsNot() {
 		assertTrue(CircleRegion(floatArrayOf(0f, 0f, 5f)).contains(3f, 4f))
@@ -35,7 +35,7 @@ class CirclePickTest {
 		assertFalse(CircleRegion(floatArrayOf()).touches(-1f, 0f, 1f, 0f))
 	}
 
-	/** An edge or a face that names a missing vertex, and a point that is nowhere, are skipped. */
+	/** Edges and faces referencing out-of-bounds vertices, and NaN coordinates, are skipped. */
 	@Test
 	fun brokenElementsAreSkipped() {
 		val everything = CircleRegion(floatArrayOf(5f, 5f, 100f))
@@ -44,7 +44,7 @@ class CirclePickTest {
 		assertEquals(setOf(1), verticesInCircles(floatArrayOf(Float.NaN, 0f, 1f, 1f), everything))
 	}
 
-	/** Many circles touch exactly what each of them touches alone, along a stroke and scattered alike. */
+	/** A multi-circle region matches the brute-force union across both strokes and scattered circles. */
 	@Test
 	fun manyCirclesTouchWhatEachTouchesAlone() {
 		val random = Random(20)
@@ -67,7 +67,7 @@ class CirclePickTest {
 				}
 			val region = CircleRegion(circles.flatMap { circle -> circle.toList() }.toFloatArray())
 
-			// Measured from every circle in turn, with none of the region's shortcuts.
+			// Brute-force check against every circle directly, bypassing bounding-box culling.
 			fun covered(x: Float, y: Float): Boolean = circles.any { (centerX, centerY, radius) -> (x - centerX) * (x - centerX) + (y - centerY) * (y - centerY) <= radius * radius }
 
 			fun touched(from: Int, to: Int): Boolean =

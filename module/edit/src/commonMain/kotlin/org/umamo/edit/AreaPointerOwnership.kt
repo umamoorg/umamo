@@ -1,14 +1,14 @@
 package org.umamo.edit
 
 /**
- * What the pointer still does for the view and the chrome of one viewport or UV editor, given the gesture that runs or
- * the tool that is armed there.
+ * How pointer events route to view navigation and floating chrome for a viewport or UV editor, given the active gesture
+ * or armed tool.
  *
- * @property Boolean middleDragPans     Whether a middle drag pans the view.
- * @property Boolean wheelZooms         Whether the wheel alone zooms the view.
- * @property Boolean shiftWheelZooms    Whether the wheel with Shift held zooms the view by its coarse step.
- * @property Boolean chromeTakesPointer Whether the toolbar, the sidebar, and the operation strip take the pointer over
- *                                      them.  Otherwise it goes through to the gesture beneath.
+ * @property Boolean middleDragPans     Whether middle-drag pans the view.
+ * @property Boolean wheelZooms         Whether the unmodified scroll wheel zooms the view.
+ * @property Boolean shiftWheelZooms    Whether Shift+wheel zooms the view by its coarse step.
+ * @property Boolean chromeTakesPointer Whether the toolbar, sidebar, and operation strip consume pointer events over
+ *                                      them.  Otherwise events pass through to the active gesture.
  */
 enum class AreaPointerUse(
 	val middleDragPans: Boolean,
@@ -16,29 +16,29 @@ enum class AreaPointerUse(
 	val shiftWheelZooms: Boolean,
 	val chromeTakesPointer: Boolean,
 ) {
-	/** Nothing runs or is armed in the area. */
+	/** No gesture is running and no tool is armed in this area. */
 	Free(middleDragPans = true, wheelZooms = true, shiftWheelZooms = true, chromeTakesPointer = true),
 
-	/** A brush is armed, which takes the wheel for its size. */
+	/** A brush is armed and consumes the scroll wheel to adjust its radius. */
 	BrushArmed(middleDragPans = true, wheelZooms = false, shiftWheelZooms = true, chromeTakesPointer = true),
 
-	/** Box or Circle select is armed with no drag held. */
+	/** Box or Circle select is armed with no active drag. */
 	SelectToolArmed(middleDragPans = false, wheelZooms = false, shiftWheelZooms = true, chromeTakesPointer = true),
 
-	/** A gesture runs, and can go on and finish anywhere in the area. */
+	/** A gesture is active and owns pointer events anywhere in the area until completion. */
 	GestureRunning(middleDragPans = false, wheelZooms = false, shiftWheelZooms = false, chromeTakesPointer = false),
 }
 
 /**
- * Decides what the pointer still does for the view and the chrome of [areaId].
+ * Determines how pointer events route for [areaId].
  *
- * @param String  areaId                The area asking.
- * @param String? operatorAreaId        The area of the running modal operator, or null.
+ * @param String  areaId                The target area id.
+ * @param String? operatorAreaId        The area of the active modal operator, or null.
  * @param String? selectToolAreaId      The area of the armed select tool, or null.
- * @param Boolean viewportGestureActive Whether a drag is held, which names no area and so counts in all of them.
- * @param String? zoomRegionArmedAreaId The area Zoom Region is armed in, or null.
- * @param String? brushAreaId           The area of the armed brush, or null.
- * @return AreaPointerUse What the pointer still does there.
+ * @param Boolean viewportGestureActive Whether a drag gesture is active (unscoped to an area id, so it applies to all areas).
+ * @param String? zoomRegionArmedAreaId The area where Zoom Region is armed, or null.
+ * @param String? brushAreaId           The area where a brush is armed, or null.
+ * @return AreaPointerUse The pointer routing policy for [areaId].
  */
 fun areaPointerUse(
 	areaId: String,
@@ -53,17 +53,17 @@ fun areaPointerUse(
 
 		selectToolAreaId == areaId -> AreaPointerUse.SelectToolArmed
 
-		// A brush cannot paint while an operator or a select tool is up in another area, so its wheel zooms again.
+		// A brush cannot paint while an operator or select tool is active in another area, so the wheel reverts to zoom.
 		brushAreaId == areaId && operatorAreaId == null && selectToolAreaId == null -> AreaPointerUse.BrushArmed
 
 		else -> AreaPointerUse.Free
 	}
 
 /**
- * Reads what the pointer still does for the view and the chrome of [areaId] from the session's latches.
+ * Determines how pointer events route for [areaId] from the session's tool latches.
  *
- * @param String areaId The area asking.
- * @return AreaPointerUse What the pointer still does there.
+ * @param String areaId The target area id.
+ * @return AreaPointerUse The pointer routing policy for [areaId].
  */
 fun SessionToolLatches.areaPointerUse(areaId: String): AreaPointerUse =
 	areaPointerUse(
