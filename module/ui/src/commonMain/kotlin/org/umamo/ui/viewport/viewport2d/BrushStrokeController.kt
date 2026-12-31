@@ -12,25 +12,21 @@ import androidx.compose.ui.input.pointer.isTertiaryPressed
 import androidx.compose.ui.unit.IntSize
 import org.umamo.edit.BrushKind
 import org.umamo.edit.EditorSession
-import org.umamo.edit.ElementEditKind
-import org.umamo.edit.MeshOperatorKind
 import org.umamo.edit.MeshSelection
 import org.umamo.edit.MeshTopology
 import org.umamo.edit.brush.BrushMesh
 import org.umamo.edit.brush.BrushSample
 import org.umamo.edit.brush.BrushStroke
-import org.umamo.edit.brush.grabParameters
-import org.umamo.edit.brush.grabRows
+import org.umamo.edit.brush.strokeRows
+import org.umamo.edit.editKind
 import org.umamo.edit.mesh.MeshRestPositions
 import org.umamo.render.ViewportCamera
-import org.umamo.ui.transform.MeshDriveJob
-import org.umamo.ui.transform.MeshDriveRequest
-import org.umamo.ui.transform.MeshDriveResult
-import org.umamo.ui.transform.OwnerWorldGeometry
+import org.umamo.runtime.model.drawableId
+import org.umamo.ui.transform.BrushDriveRequest
+import org.umamo.ui.transform.BrushDriveResult
 import org.umamo.ui.transform.commitDrive
-import org.umamo.ui.transform.computeMeshDrive
-import org.umamo.ui.transform.grabDriveJobs
-import org.umamo.ui.transform.registerGrabStrokeAdjustment
+import org.umamo.ui.transform.computeBrushDrive
+import org.umamo.ui.transform.registerBrushStrokeAdjustment
 import org.umamo.ui.viewport.BrushSettings
 import org.umamo.ui.viewport.BrushSettingsStore
 import org.umamo.ui.viewport.ViewportSettings
@@ -39,49 +35,6 @@ import org.umamo.ui.viewport.gizmo.ModalGestureState
 import org.umamo.ui.viewport.gizmo.holdsPrimary
 import org.umamo.ui.viewport.gizmo.screenToWorld
 import org.umamo.ui.viewport.wheelSteps
-
-/**
- * An in-flight brush stroke from pointer press to release or cancel.
- *
- * @property BrushKind           brush    The active brush.
- * @property EditGeometryCapture captured The session geometry captured at pointer press.
- * @property List<BrushMesh>     meshes   Brush-ready meshes derived from [captured], parallel to its owners.
- * @property BrushStroke         stroke   Pointer path accumulated so far, with settings captured at press.
- * @property ViewportCamera      camera   Camera from the most recent pointer event, used for non-pointer resize updates.
- */
-internal class BrushGesture(
-	val brush: BrushKind,
-	val captured: EditGeometryCapture,
-	val meshes: List<BrushMesh>,
-	var stroke: BrushStroke,
-	var camera: ViewportCamera,
-) {
-	/** World geometry for each owner in [meshes]. */
-	val geometries: List<OwnerWorldGeometry> = captured.geometries.map { owner -> owner.worldGeometry }
-
-	/** Owners within reach and per-point brush weights, computed with the current radius. */
-	var jobs: List<MeshDriveJob> = grabDriveJobs(stroke, meshes, geometries)
-		private set
-
-	/** Whether the latest sample differs from the press position. */
-	val hasMoved: Boolean
-		get() = stroke.samples.first().let { press -> stroke.samples.last().let { now -> now.x != press.x || now.y != press.y } }
-
-	/**
-	 * Appends a sample to the stroke.
-	 *
-	 * @param BrushSample next The updated pointer position and brush radius.
-	 */
-	fun follow(next: BrushSample) {
-		val isResized = next.radius != stroke.samples.last().radius
-		stroke = stroke.copy(samples = stroke.samples + next)
-
-		// Affected points are anchored at the press position, so only a radius change recomputes weights.
-		if (isResized) {
-			jobs = grabDriveJobs(stroke, meshes, geometries)
-		}
-	}
-}
 
 /**
  * Manages armed brush strokes for one viewport area over editable meshes and lattices, previewing
@@ -109,19 +62,18 @@ internal class BrushStrokeController(
 	private val gesture = ModalGestureState<BrushGesture, MeshRestPositions>()
 
 	// Last published drive result, committed on release.
-	private var publishedRequest: MeshDriveRequest? = null
-	private var publishedResult: MeshDriveResult? = null
+	private var published: BrushDriveResult? = null
 
 	/** Background worker that computes stroke deformations off the UI thread, driven by `ModalDriveEffect`. */
 	val drive =
-		ModalDriveWorker<MeshDriveRequest, MeshDriveResult>(
+		ModalDriveWorker<BrushDriveRequest, BrushDriveResult>(
 			gesture = gesture,
-			computeSequential = ::computeMeshDrive,
-			computeOffThread = { request -> computeMeshDriveParallel(request) },
+			computeSequential = ::computeBrushDrive,
+			computeOffThread = { request -> computeBrushDriveParallel(request) },
 			publish = { request, result ->
-				publishedRequest = request
-				publishedResult = result
-				preview.show(request, result)
+				published = result
+				gesture.capture?.advanceTo(result)
+				preview.show(request.baseModel, result.drive)
 			},
 		)
 
@@ -223,8 +175,7 @@ internal class BrushStrokeController(
 			return
 		}
 
-		publishedRequest = null
-		publishedResult = null
+		published = null
 		preview.clear()
 		session.setBrushStrokeRunning(false)
 		resync()
@@ -240,10 +191,10 @@ internal class BrushStrokeController(
 	 */
 	private fun begin(brush: BrushKind, position: Offset, camera: ViewportCamera, size: IntSize) {
 		when (brush) {
-			BrushKind.Grab -> {}
+			BrushKind.Grab, BrushKind.Push -> {}
 
-			// These have no command yet, so none of them can be armed.
-			BrushKind.Push, BrushKind.Smooth, BrushKind.Pinch -> {
+			// These have no command yet, so neither can be armed.
+			BrushKind.Smooth, BrushKind.Pinch -> {
 				return
 			}
 		}
@@ -253,7 +204,10 @@ internal class BrushStrokeController(
 		val settings = brushSettings[brush]
 		val meshes = captured.geometries.map { owner -> BrushMesh(owner.worldPosed, owner.topology, movablePoints(owner, settings, session.meshSelection.value)) }
 		val stroke = BrushStroke(listOf(sampleAt(brush, position, camera, size)), settings.strength, settings.falloff, settings.connectedOnly)
-		gesture.begin(BrushGesture(brush, captured, meshes, stroke, camera), position)
+		gesture.begin(
+			if (brush == BrushKind.Grab) GrabGesture(captured, meshes, stroke, settings.size, camera) else DabGesture(brush, captured, meshes, stroke, settings.size, camera),
+			position,
+		)
 		session.setBrushStrokeRunning(true)
 	}
 
@@ -307,29 +261,27 @@ internal class BrushStrokeController(
 			return
 		}
 
-		stroke.follow(next)
-		drive.submit(MeshDriveRequest(MeshOperatorKind.Grab, stroke.stroke.grabParameters(), stroke.jobs, slide = null, session.model.value, stroke.captured.stage))
+		stroke.follow(next, brushSettings[stroke.brush].size)
+		drive.submit(stroke.request(session.model.value))
 	}
 
 	/**
-	 * Finishes [stroke] and commits its result as one undo step if it affected any points and moved.
+	 * Finishes [stroke] and commits its result as one undo step if it left any point somewhere else.
 	 *
 	 * @param BrushGesture stroke The active stroke.
 	 */
 	private fun finish(stroke: BrushGesture) {
 		drive.settle()
 
-		val request = publishedRequest
-		val result = publishedResult
+		val result = published
 
-		if (request != null && result != null && request.jobs.isNotEmpty() && stroke.hasMoved) {
-			val movedIndicesByDrawable = request.jobs.mapNotNull { job -> job.drawableId?.let { drawableId -> drawableId to job.movedIndices.toList() } }.toMap()
+		if (result != null && result.movedByOwner.isNotEmpty()) {
+			val movedIndicesByDrawable = result.movedByOwner.entries.mapNotNull { (owner, moved) -> owner.drawableId?.let { drawableId -> drawableId to moved.toList() } }.toMap()
 			val stage = stroke.captured.stage
 
-			if (session.commitDrive(result.foldedOnto(session.model.value), stage, ElementEditKind.GrabBrush, movedIndicesByDrawable)) {
-				// Capture the current brush size and zoom for the post-stroke adjustment strip.
-				val rows = stroke.stroke.grabRows(brushSettings[stroke.brush].size, ViewportSettings.BRUSH_SIZE_RANGE)
-				registerGrabStrokeAdjustment(session, areaId, rows, stroke.stroke, stroke.camera.zoom, stroke.meshes, stroke.geometries, stage)
+			if (session.commitDrive(result.drive.foldedOnto(session.model.value), stage, stroke.brush.editKind, movedIndicesByDrawable)) {
+				val rows = stroke.stroke.strokeRows(stroke.shownSize, ViewportSettings.BRUSH_SIZE_RANGE)
+				registerBrushStrokeAdjustment(session, areaId, rows, stroke.brush, stroke.stroke, stroke.shownZoom, stroke.meshes, stroke.geometries, stage)
 			}
 		}
 

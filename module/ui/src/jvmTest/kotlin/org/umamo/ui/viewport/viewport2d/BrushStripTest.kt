@@ -7,17 +7,12 @@ import androidx.compose.ui.test.v2.runComposeUiTest
 import org.umamo.edit.AdjustableOperation
 import org.umamo.edit.AdjustableOperationKind
 import org.umamo.edit.BrushKind
-import org.umamo.edit.EditorMode
 import org.umamo.edit.EditorSession
 import org.umamo.edit.OperatorParameter
 import org.umamo.edit.ProportionalFalloff
-import org.umamo.edit.Selection
-import org.umamo.edit.SelectionTarget
 import org.umamo.edit.brush.BrushParameterKeys
-import org.umamo.edit.change.ParameterChange
 import org.umamo.edit.transform.choiceKey
 import org.umamo.edit.withParameter
-import org.umamo.render.eval.warpLatticeAt
 import org.umamo.ui.viewport.BrushSettings
 import org.umamo.ui.viewport.ViewportSettings
 import org.umamo.ui.viewport.gizmo.LEFT_AREA
@@ -36,60 +31,21 @@ import kotlin.test.assertSame
 import kotlin.test.assertTrue
 
 /**
- * The operation strip after a Grab stroke: each row reruns the stroke as if it had been painted that way, over meshes,
- * lattices at rest, and posed lattices.
- *
- * Every case has two owners in reach of the press, the nearer one eight units away and the other twelve.
+ * The operation strip after a stroke: each row reruns the stroke as if it had been painted that way, over every kind of
+ * owner a brush works on ([EVERY_BRUSHED_OWNERS]).
  */
 @OptIn(ExperimentalTestApi::class)
 class BrushStripTest {
 	/** Large enough to reach both owners. */
 	private val painted = BrushSettings(size = 100f, strength = 1f, falloff = ProportionalFalloff.Smooth)
 
-	/** One kind of owner a stroke is made over. */
-	private class Edited(val name: String, val press: Offset, val session: () -> EditorSession, val points: (EditorSession) -> List<Float>)
+	/** The brushes whose strokes can be adjusted. */
+	private val brushes = listOf(BrushKind.Grab, BrushKind.Push)
 
-	private val everyKind =
-		listOf(
-			Edited(
-				name = "meshes",
-				press = rigScreenOf(28f, 0f),
-				session = { gizmoEditSession(editing = listOf(RIG_QUAD, RIG_OTHER)) },
-				points = { session -> rigPositionsOf(session, RIG_QUAD) + rigPositionsOf(session, RIG_OTHER) },
-			),
-			Edited("lattices at rest", rigScreenOf(48f, 0f), { warpSession(EditorMode.Edit) }, ::latticePointsOf),
-			Edited("posed lattices", rigScreenOf(48f, 0f), { warpSession(EditorMode.Pose) }, ::latticePointsOf),
-		)
-
-	/** A session over the body and the guide warp's lattices, at a pose between keys in Pose mode. */
-	private fun warpSession(mode: EditorMode): EditorSession {
-		val targets = listOf(SelectionTarget.Deformer(LATTICE_RIG_GUIDE), SelectionTarget.Deformer(LATTICE_RIG_BODY))
-		val session = latticeRigSession()
-		session.setSelection(Selection(targets.toSet(), targets.last()))
-
-		if (mode == EditorMode.Pose) {
-			session.commitPose(ParameterChange.SetValue(listOf(LATTICE_RIG_PARAMETER)), session.pose.value + (LATTICE_RIG_PARAMETER to 0.5f))
-		}
-
-		session.setMode(mode)
-		assertEquals(2, session.meshSelection.value.owners.size, "fixture: both lattices are edited in $mode mode")
-
-		return session
-	}
-
-	/** Both warps' points in world space, where the session edits them. */
-	private fun latticePointsOf(session: EditorSession): List<Float> =
-		listOf(LATTICE_RIG_BODY, LATTICE_RIG_GUIDE).flatMap { deformerId ->
-			val lattice =
-				when (session.mode.value) {
-					EditorMode.Pose -> warpLatticeAt(session.model.value, session.pose.value, deformerId, session.pendingDeformerForms.value)
-					else -> warpLatticeAt(session.model.value, emptyMap(), deformerId)
-				}
-			assertNotNull(lattice).world.toList()
-		}
+	private val everyBrushAndKind = brushes.flatMap { brush -> EVERY_BRUSHED_OWNERS.map { edited -> brush to edited } }
 
 	/** A stroke ten units down from the kind's press. */
-	private fun ComposeUiTest.strokeOver(edited: Edited) {
+	private fun ComposeUiTest.strokeOver(edited: BrushedOwners) {
 		dragIn(LEFT_AREA, edited.press, listOf(edited.press + Offset(0f, 40f)))
 	}
 
@@ -136,14 +92,14 @@ class BrushStripTest {
 				Triple(BrushParameterKeys.CONNECTED_ONLY, true, painted.copy(connectedOnly = true)),
 			)
 
-		for (edited in everyKind) {
+		for ((brush, edited) in everyBrushAndKind) {
 			runComposeUiTest {
-				val fixture = mountBrushing(edited.session(), painted)
+				val fixture = mountBrushing(edited.session(), painted, brush = brush)
 				val session = fixture.session
 				val before = edited.points(session)
 
 				for ((key, value, settings) in changes) {
-					val name = "${edited.name}, $key $value"
+					val name = "$brush over ${edited.name}, $key $value"
 					strokeOver(edited)
 					val asPainted = edited.points(session)
 					val steps = session.historyView.value.steps.size
@@ -152,16 +108,16 @@ class BrushStripTest {
 					val adjusted = edited.points(session)
 					assertNotEquals(asPainted, adjusted, "$name: fixture: the row matters here")
 					assertEquals(steps, session.historyView.value.steps.size, "$name: the same step")
-					assertEquals(painted, fixture.brushSettings[BrushKind.Grab], "$name: the brush keeps its settings")
+					assertEquals(painted, fixture.brushSettings[brush], "$name: the brush keeps its settings")
 					session.undo()
 					waitForIdle()
 					assertPoints(before, edited.points(session), "$name: one undo takes it all back")
 
-					fixture.brushSettings.update(BrushKind.Grab) { settings }
+					fixture.brushSettings.update(brush) { settings }
 					strokeOver(edited)
 					assertPoints(edited.points(session), adjusted, name)
 					session.undo()
-					fixture.brushSettings.update(BrushKind.Grab) { painted }
+					fixture.brushSettings.update(brush) { painted }
 					waitForIdle()
 				}
 			}
@@ -171,20 +127,20 @@ class BrushStripTest {
 	/** Adjusting a stroke to zero reach or zero strength reverts it, and restoring the values reapplies it in place. */
 	@Test
 	fun aStrokeAdjustedToNothingComesBack() {
-		for (edited in everyKind) {
+		for ((brush, edited) in everyBrushAndKind) {
 			runComposeUiTest {
-				val fixture = mountBrushing(edited.session(), painted)
+				val fixture = mountBrushing(edited.session(), painted, brush = brush)
 				val session = fixture.session
 				strokeOver(edited)
 				val before = edited.points(session)
 				val pendingBefore = session.pendingDeformerForms.value
 				strokeOver(edited)
 				val after = edited.points(session)
-				assertNotEquals(before, after, "${edited.name}: fixture: the second stroke moves them on")
+				assertNotEquals(before, after, "$brush over ${edited.name}: fixture: the second stroke moves them on")
 				val steps = session.historyView.value.steps.size
 
 				for ((key, nothing, asPainted) in listOf(Triple(BrushParameterKeys.SIZE, 5f, 100f), Triple(BrushParameterKeys.STRENGTH, 0f, 1f))) {
-					val name = "${edited.name}, $key"
+					val name = "$brush over ${edited.name}, $key"
 					session.setRow(key, nothing)
 					waitForIdle()
 					assertPoints(before, edited.points(session), "$name: only the first stroke is left")
@@ -200,43 +156,60 @@ class BrushStripTest {
 
 	/** The Size row stays in pixels at the stroke's capture zoom regardless of later camera zoom changes. */
 	@Test
-	fun aZoomAfterwardChangesNothingAboutTheSize() =
-		runComposeUiTest {
-			val edited = everyKind.first()
-			val fixture = mountBrushing(edited.session(), painted)
-			val session = fixture.session
-			strokeOver(edited)
-			session.setRow(BrushParameterKeys.SIZE, 70f)
-			val adjusted = edited.points(session)
-			session.setRow(BrushParameterKeys.SIZE, 100f)
-			fixture.camera.value = RIG_CAMERA.copy(zoom = RIG_CAMERA.zoom * 2f)
-			waitForIdle()
+	fun aZoomAfterwardChangesNothingAboutTheSize() {
+		for (brush in brushes) {
+			runComposeUiTest {
+				val edited = EVERY_BRUSHED_OWNERS.first()
+				val fixture = mountBrushing(edited.session(), painted, brush = brush)
+				val session = fixture.session
+				strokeOver(edited)
+				session.setRow(BrushParameterKeys.SIZE, 70f)
+				val adjusted = edited.points(session)
+				session.setRow(BrushParameterKeys.SIZE, 100f)
+				fixture.camera.value = RIG_CAMERA.copy(zoom = RIG_CAMERA.zoom * 2f)
+				waitForIdle()
 
-			assertEquals(100f, sizeOn(session))
-			session.setRow(BrushParameterKeys.SIZE, 70f)
-			assertPoints(adjusted, edited.points(session), "70 pixels reach as far as before the zoom")
+				assertEquals(100f, sizeOn(session), "$brush")
+				session.setRow(BrushParameterKeys.SIZE, 70f)
+				assertPoints(adjusted, edited.points(session), "$brush: 70 pixels reach as far as before the zoom")
+			}
 		}
+	}
 
-	/** A size changed during the stroke is the one the strip shows, in the area the stroke was made in. */
+	/**
+	 * After a size changed during the stroke, the strip shows the one it ended with for Grab, which measures its reach
+	 * once, and the one at the press for Push.  Either way an edit that puts the shown size back changes nothing.
+	 */
 	@Test
-	fun theStripShowsTheSizeTheStrokeEndedWith() =
-		runComposeUiTest {
-			val edited = everyKind.first()
-			val session = mountBrushing(edited.session(), painted).session
-			pressIn(LEFT_AREA, edited.press)
-			moveIn(LEFT_AREA, listOf(edited.press + Offset(0f, 40f)))
-			scrollIn(LEFT_AREA, 2f)
-			releaseIn(LEFT_AREA)
+	fun theStripShowsTheSizeTheBrushGoesBy() {
+		val shown = mapOf(BrushKind.Grab to 100f - 2 * ViewportSettings.BRUSH_SIZE_STEP, BrushKind.Push to 100f)
 
-			assertEquals(100f - 2 * ViewportSettings.BRUSH_SIZE_STEP, sizeOn(session))
-			assertEquals(LEFT_AREA, recordOf(session).areaId)
+		for ((brush, size) in shown) {
+			runComposeUiTest {
+				val edited = EVERY_BRUSHED_OWNERS.first()
+				val session = mountBrushing(edited.session(), painted, brush = brush).session
+				pressIn(LEFT_AREA, edited.press)
+				moveIn(LEFT_AREA, listOf(edited.press + Offset(0f, 20f)))
+				scrollIn(LEFT_AREA, 2f)
+				moveIn(LEFT_AREA, listOf(edited.press + Offset(0f, 40f)))
+				releaseIn(LEFT_AREA)
+				val asPainted = edited.points(session)
+
+				assertEquals(size, sizeOn(session), "$brush")
+				assertEquals(LEFT_AREA, recordOf(session).areaId)
+				session.setRow(BrushParameterKeys.SIZE, 60f)
+				assertNotEquals(asPainted, edited.points(session), "$brush: fixture: the size matters")
+				session.setRow(BrushParameterKeys.SIZE, size)
+				assertEquals(asPainted, edited.points(session), "$brush")
+			}
 		}
+	}
 
 	/** A no-op stroke leaves the adjustable-operation strip unchanged. */
 	@Test
 	fun aStrokeWithNoStepLeavesTheStripAlone() =
 		runComposeUiTest {
-			val edited = everyKind.first()
+			val edited = EVERY_BRUSHED_OWNERS.first()
 			val session = mountBrushing(edited.session(), painted.copy(size = 40f)).session
 			dragIn(LEFT_AREA, Offset(330f, 270f), listOf(Offset(300f, 250f)))
 			assertNull(session.adjustableOperation.value)

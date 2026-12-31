@@ -1,5 +1,6 @@
 package org.umamo.edit.brush
 
+import org.umamo.edit.BrushKind
 import org.umamo.edit.ElementTopology
 import org.umamo.edit.MeshOperatorKind
 import org.umamo.edit.ProportionalFalloff
@@ -242,5 +243,24 @@ class BrushMovesTest {
 
 		val held = BrushStroke(listOf(BrushSample(0f, 0f, 10f), BrushSample(1f, 0f, 10f, isHeld = true)), 1f, ProportionalFalloff.Smooth)
 		assertNull(held.unfinishedStep(held.dabs()), "a held dab is where the pointer is")
+	}
+
+	/** One mesh at a time, wherever it is in the stroke's list, Push gives what it gives over all of them. */
+	@Test
+	fun aMeshOnItsOwnIsWhatItIsAmongTheOthers() {
+		for (connectedOnly in listOf(false, true)) {
+			val stroke = BrushStroke(randomPath(5), 1f, ProportionalFalloff.Smooth, connectedOnly)
+			val press = stroke.samples.first()
+			val piece = if (connectedOnly) assertNotNull(nearestPiece(randomMeshes, press.x, press.y)) else null
+			val together = stroke.pushed(randomMeshes, stroke.dabs(), piece)
+
+			for ((meshIndex, mesh) in randomMeshes.withIndex()) {
+				if (piece == null || piece.meshIndex == meshIndex) {
+					assertContentEquals(together[meshIndex].positions, stroke.meshAfter(BrushKind.Push, mesh, stroke.dabs(), piece).positions, "mesh $meshIndex, connected $connectedOnly")
+				}
+			}
+
+			assertTrue(together.indices.any { meshIndex -> together[meshIndex] !== randomMeshes[meshIndex] }, "fixture: the stroke moves something")
+		}
 	}
 }

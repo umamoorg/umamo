@@ -23,6 +23,7 @@ import org.umamo.edit.transform.beginMeshOperator
 import org.umamo.runtime.model.DrawableId
 import org.umamo.ui.resources.Res
 import org.umamo.ui.resources.history_brush_grab
+import org.umamo.ui.resources.history_brush_push
 import org.umamo.ui.viewport.BrushSettings
 import org.umamo.ui.viewport.ViewportSettings
 import org.umamo.ui.viewport.gizmo.LEFT_AREA
@@ -508,15 +509,15 @@ class BrushStrokeGestureTest {
 	@Test
 	fun theHistoryNamesTheBrush() =
 		runComposeUiTest {
-			var named = emptyList<String>()
-			var expected = ""
+			var named = emptyMap<String, List<String>>()
+			var expected = emptyMap<String, List<String>>()
 			setContent {
-				named = listOf("change.mesh.grabBrush", "change.lattice.grabBrush", "change.pose.grabBrush").map { labelKey -> changeLabel(labelKey) }
-				expected = stringResource(Res.string.history_brush_grab)
+				named = listOf("grabBrush", "pushBrush").associateWith { brush -> listOf("mesh", "lattice", "pose").map { owner -> changeLabel("change.$owner.$brush") } }
+				expected = mapOf("grabBrush" to List(3) { stringResource(Res.string.history_brush_grab) }, "pushBrush" to List(3) { stringResource(Res.string.history_brush_push) })
 			}
 			waitForIdle()
 
-			assertEquals(List(3) { expected }, named)
+			assertEquals(expected, named)
 		}
 
 	private companion object {

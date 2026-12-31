@@ -18,7 +18,7 @@ class TransformChangeLabelTest {
 	private val drawableIds = listOf(DrawableId("a"))
 	private val vertexIndices = mapOf(DrawableId("a") to listOf(0, 1))
 
-	/** Edit mode names all four of its operators, Vertex Slide included, To Shape, both resets, and the Grab brush. */
+	/** Edit mode names all four of its operators, Vertex Slide included, To Shape, both resets, and the brushes. */
 	@Test
 	fun meshTransformLabelsPerOperator() {
 		assertEquals("change.mesh.move", MeshChange.TransformVertices(vertexIndices, ElementEditKind.Grab).labelKey)
@@ -29,6 +29,7 @@ class TransformChangeLabelTest {
 		assertEquals("change.mesh.resetToDefault", MeshChange.TransformVertices(vertexIndices, ElementEditKind.ResetToDefault).labelKey)
 		assertEquals("change.mesh.resetToUvShape", MeshChange.TransformVertices(vertexIndices, ElementEditKind.ResetToUvShape).labelKey)
 		assertEquals("change.mesh.grabBrush", MeshChange.TransformVertices(vertexIndices, ElementEditKind.GrabBrush).labelKey)
+		assertEquals("change.mesh.pushBrush", MeshChange.TransformVertices(vertexIndices, ElementEditKind.PushBrush).labelKey)
 	}
 
 	/** A rest reshape and a posed lattice name every edit kind, each in its own namespace. */
@@ -49,6 +50,8 @@ class TransformChangeLabelTest {
 		assertEquals("change.pose.resetToDefault", DeformerChange.PoseLattice(deformerIds, ElementEditKind.ResetToDefault).labelKey)
 		assertEquals("change.lattice.grabBrush", DeformerChange.ReshapeLattice(deformerIds, ElementEditKind.GrabBrush).labelKey)
 		assertEquals("change.pose.grabBrush", DeformerChange.PoseLattice(deformerIds, ElementEditKind.GrabBrush).labelKey)
+		assertEquals("change.lattice.pushBrush", DeformerChange.ReshapeLattice(deformerIds, ElementEditKind.PushBrush).labelKey)
+		assertEquals("change.pose.pushBrush", DeformerChange.PoseLattice(deformerIds, ElementEditKind.PushBrush).labelKey)
 	}
 
 	/** Every modal operator files its step under the edit kind of the same name, and the scale of an envelope reads as a Scale. */

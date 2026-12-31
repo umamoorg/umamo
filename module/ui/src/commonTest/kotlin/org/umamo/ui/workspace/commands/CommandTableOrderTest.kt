@@ -222,6 +222,7 @@ class CommandTableOrderTest {
 				"brush.last",
 				"brush.pie",
 				"brush.grab",
+				"brush.push",
 				"brush.falloff.smooth",
 				"brush.falloff.sphere",
 				"brush.falloff.root",

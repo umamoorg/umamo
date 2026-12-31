@@ -542,6 +542,7 @@
 	<string name="cmd_brush_last">Last Used Brush</string>
 	<string name="cmd_brush_pie">Brushes</string>
 	<string name="cmd_brush_grab">Grab Brush</string>
+	<string name="cmd_brush_push">Push Brush</string>
 	<string name="cmd_brush_falloff_smooth">Brush Falloff: Smooth</string>
 	<string name="cmd_brush_falloff_sphere">Brush Falloff: Sphere</string>
 	<string name="cmd_brush_falloff_root">Brush Falloff: Root</string>
@@ -683,6 +684,7 @@
 	<string name="history_bone_scale">Scale Bone Points</string>
 	<string name="history_bone_rotate">Rotate Bone Points</string>
 	<string name="history_brush_grab">Grab Brush</string>
+	<string name="history_brush_push">Push Brush</string>
 	<string name="history_bone_extrude">Extrude Bone</string>
 	<string name="history_bone_flip_names">Flip Bone Names</string>
 	<string name="history_bone_auto_name_sides">Auto-Name Bones Left/Right</string>

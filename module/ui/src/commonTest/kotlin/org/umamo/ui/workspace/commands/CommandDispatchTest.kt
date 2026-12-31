@@ -347,29 +347,31 @@ class CommandDispatchTest {
 		}
 	}
 
-	/** Toggles the Grab brush in the hovered viewport and ignores non-viewport spaces. */
+	/** Toggles each brush in the hovered viewport and ignores non-viewport spaces. */
 	@Test
-	fun theGrabBrushIsArmedAndPutDownInTheViewportUnderThePointer() {
-		val session = session(EditorMode.Edit)
-		var hovered = HoveredSurface(viewportArea, SpaceKind.Viewport2D)
-		val grab = brushCommands(session, CommandRouting { hovered }, bundledBrushSettings(), SessionAvailability(session)).single { command -> command.id == "brush.grab" }
-		assertEquals(false, grab.state?.isOn())
+	fun aBrushIsArmedAndPutDownInTheViewportUnderThePointer() {
+		for ((commandId, brush) in listOf("brush.grab" to BrushKind.Grab, "brush.push" to BrushKind.Push)) {
+			val session = session(EditorMode.Edit)
+			var hovered = HoveredSurface(viewportArea, SpaceKind.Viewport2D)
+			val command = brushCommands(session, CommandRouting { hovered }, bundledBrushSettings(), SessionAvailability(session)).single { command -> command.id == commandId }
+			assertEquals(false, command.state?.isOn(), commandId)
 
-		grab.handler.run(null)
-		assertEquals(ArmedBrush(BrushKind.Grab, viewportArea), session.armedBrush.value)
-		assertEquals(true, grab.state?.isOn())
+			command.handler.run(null)
+			assertEquals(ArmedBrush(brush, viewportArea), session.armedBrush.value)
+			assertEquals(true, command.state?.isOn(), commandId)
 
-		for (elsewhere in listOf(HoveredSurface(uvArea, SpaceKind.UvEditor), HoveredSurface(sheetArea, SpaceKind.KeyformSheet))) {
-			hovered = elsewhere
-			grab.handler.run(null)
-			assertEquals(ArmedBrush(BrushKind.Grab, viewportArea), session.armedBrush.value, "over ${elsewhere.kind}")
+			for (elsewhere in listOf(HoveredSurface(uvArea, SpaceKind.UvEditor), HoveredSurface(sheetArea, SpaceKind.KeyformSheet))) {
+				hovered = elsewhere
+				command.handler.run(null)
+				assertEquals(ArmedBrush(brush, viewportArea), session.armedBrush.value, "over ${elsewhere.kind}")
+			}
+
+			hovered = HoveredSurface("other-area", SpaceKind.Viewport2D)
+			command.handler.run(null)
+			assertEquals(ArmedBrush(brush, "other-area"), session.armedBrush.value)
+			command.handler.run(null)
+			assertNull(session.armedBrush.value, commandId)
 		}
-
-		hovered = HoveredSurface("other-area", SpaceKind.Viewport2D)
-		grab.handler.run(null)
-		assertEquals(ArmedBrush(BrushKind.Grab, "other-area"), session.armedBrush.value)
-		grab.handler.run(null)
-		assertNull(session.armedBrush.value)
 	}
 
 	/** A falloff command updates the armed brush's curve regardless of pointer location, and is disabled when no brush is armed. */

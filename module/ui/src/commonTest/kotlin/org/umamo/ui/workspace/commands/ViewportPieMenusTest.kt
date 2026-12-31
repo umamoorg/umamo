@@ -78,7 +78,7 @@ class ViewportPieMenusTest {
 				PieMenuKind.Add to listOf("deformer.addBone", "deformer.addWarp"),
 				PieMenuKind.Parent to listOf("object.setParent", "object.bindAutomatic", "object.bindEnvelope", "object.bindEmpty"),
 				PieMenuKind.VertexGroups to listOf("vertexGroup.assign", "vertexGroup.removeFrom", "vertexGroup.select", "vertexGroup.deselect", "vertexGroup.removeFromAll"),
-				PieMenuKind.Brush to listOf("brush.grab"),
+				PieMenuKind.Brush to listOf("brush.grab", "brush.push"),
 			)
 		assertEquals(PieMenuKind.entries.toSet(), rings.keys, "every pie's ring is pinned here")
 

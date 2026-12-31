@@ -479,6 +479,6 @@ internal class EditModalTransform(
 		publishedRequest = request
 		publishedResult = result
 		gesture.preview = result.preview
-		drivePreview.show(request, result)
+		drivePreview.show(request.baseModel, result)
 	}
 }

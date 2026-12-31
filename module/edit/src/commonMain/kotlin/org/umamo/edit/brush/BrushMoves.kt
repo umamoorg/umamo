@@ -1,5 +1,6 @@
 package org.umamo.edit.brush
 
+import org.umamo.edit.BrushKind
 import org.umamo.edit.transform.ProportionalInfluence
 import org.umamo.edit.transform.TransformGestureParameters
 
@@ -63,6 +64,27 @@ fun BrushStroke.unfinishedStep(dabs: List<BrushDab>): BrushDab? {
 	val now = samples.last()
 
 	return if (last.x == now.x && last.y == now.y) null else BrushDab(now.x, now.y, now.radius, now.pressure, last.x, last.y)
+}
+
+/**
+ * Returns one mesh after applying [brush]'s [dabs] in order, for brushes whose strokes build up dab by dab.
+ *
+ * Applying dabs incrementally produces the exact same result as applying them all at once.
+ *
+ * @param BrushKind      brush  The brush.
+ * @param BrushMesh      before The mesh to apply them to (not mutated).
+ * @param List<BrushDab> dabs   Dabs to apply in order.
+ * @param BrushPiece?    piece  When Connected Only is enabled, this mesh's component from [nearestPiece], or null otherwise.
+ * @return BrushMesh The mesh afterward, which is [before] itself when no dab reached it.
+ */
+fun BrushStroke.meshAfter(brush: BrushKind, before: BrushMesh, dabs: List<BrushDab>, piece: BrushPiece? = null): BrushMesh {
+	// The mesh is alone in the list handed on, whichever place it has in the stroke's own.
+	val ownPiece = piece?.let { component -> BrushPiece(0, component.contains) }
+
+	return when (brush) {
+		BrushKind.Push -> pushed(listOf(before), dabs, ownPiece).single()
+		BrushKind.Grab, BrushKind.Smooth, BrushKind.Pinch -> error("$brush does not build up dab by dab")
+	}
 }
 
 /**

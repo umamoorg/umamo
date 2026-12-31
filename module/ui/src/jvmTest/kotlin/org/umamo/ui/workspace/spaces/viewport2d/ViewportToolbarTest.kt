@@ -160,7 +160,7 @@ class ViewportToolbarTest {
 
 			waitForIdle()
 
-			assertEquals(listOf("mesh.boxSelect", "mesh.circleSelect", "mesh.grab", "mesh.rotate", "mesh.scale", "brush.grab"), dispatched)
+			assertEquals(listOf("mesh.boxSelect", "mesh.circleSelect", "mesh.grab", "mesh.rotate", "mesh.scale", "brush.grab", "brush.push"), dispatched)
 		}
 
 	/** With no open document the strip still shows its tools, grayed: the chrome reads the same before the first file opens. */
@@ -176,6 +176,6 @@ class ViewportToolbarTest {
 
 	private companion object {
 		/** The tools' accessible names, their commands' titles, in the strip's order. */
-		val TOOLS = listOf("Box Select", "Circle Select", "Grab Vertices", "Rotate Vertices", "Scale Vertices", "Grab Brush")
+		val TOOLS = listOf("Box Select", "Circle Select", "Grab Vertices", "Rotate Vertices", "Scale Vertices", "Grab Brush", "Push Brush")
 	}
 }
