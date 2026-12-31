@@ -16,6 +16,7 @@ import org.umamo.render.puppet.OVERLAY_FLAG_BACK
 import org.umamo.render.puppet.OVERLAY_FLAG_SELECTED
 import org.umamo.render.puppet.overlayFlagIsBack
 import org.umamo.runtime.model.DeformerFormOverrides
+import org.umamo.runtime.model.DeformerId
 import org.umamo.runtime.model.ElementOwner
 import org.umamo.runtime.model.LatticeDepth
 import org.umamo.runtime.model.WarpLatticeForm
@@ -136,6 +137,32 @@ class LatticeCageProducerTest {
 		assertSame(flatMirror.positionsByOwner.getValue(owner), back.positionsByOwner.getValue(owner), "a depth-only change keeps the positions")
 		assertEquals(flatMirror.dotSpacingByOwner.getValue(owner), back.dotSpacingByOwner.getValue(owner), "and the spacing measured off them")
 		assertTrue(back.dotSpacingByOwner.getValue(owner) > 0f)
+	}
+
+	/** The body lattice's right column drawn on its left, 40 behind it, so only depth tells the two apart. */
+	@Test
+	fun aLatticeFoldedInDepthKeepsItsDotSpacing() {
+		val session = latticeRigSession(listOf(SelectionTarget.Deformer(LATTICE_RIG_BODY)))
+		session.setMode(EditorMode.Pose)
+		val pose = mapOf(LATTICE_RIG_PARAMETER to 0.5f)
+		val producer = LatticeCageProducer()
+		val foldedPoints = floatArrayOf(0f, 0f, 0f, 0f, 0f, 40f, 0f, 40f)
+		val cageAt = { form: WarpLatticeForm ->
+			assertNotNull(producer.produce(session.mode.value, session.meshSelection.value, session.model.value, sizes, null, pose, DeformerFormOverrides(lattices = mapOf(LATTICE_RIG_BODY to form))))
+		}
+
+		val folded = cageAt(WarpLatticeForm(foldedPoints, LatticeDepth.PerPoint(floatArrayOf(0f, 40f, 0f, 40f))))
+		assertEquals(40f, folded.dotSpacingByOwner.getValue(owner), 1e-4f, "as far apart as the lattice laid flat")
+
+		val nearer = cageAt(WarpLatticeForm(foldedPoints, LatticeDepth.PerPoint(floatArrayOf(0f, 25f, 0f, 25f))))
+		assertSame(folded.positionsByOwner.getValue(owner), nearer.positionsByOwner.getValue(owner), "a depth-only change keeps the positions")
+		assertEquals(25f, nearer.dotSpacingByOwner.getValue(owner), 1e-4f, "and measures the spacing again")
+
+		val dragged = floatArrayOf(0f, 0f, 0f, 0f, 0f, -40f, 0f, -40f)
+		session.setMode(EditorMode.Edit)
+		val depth = mapOf<DeformerId, LatticeDepth>(LATTICE_RIG_BODY to LatticeDepth.PerPoint(floatArrayOf(0f, 40f, 0f, 40f)))
+		val moving = assertNotNull(producer.produce(session.mode.value, session.meshSelection.value, session.model.value, sizes, CageDragPreview(mapOf(LATTICE_RIG_BODY to dragged), null, depth)))
+		assertEquals(40f, moving.dotSpacingByOwner.getValue(owner), 1e-4f, "a drag reads the depth it previews")
 	}
 
 	@Test

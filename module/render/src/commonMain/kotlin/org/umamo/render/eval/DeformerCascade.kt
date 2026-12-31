@@ -120,6 +120,7 @@ internal fun screenCompose(a: Float, b: Float): Float = a + b - a * b
  * A warp deformer's world transform: its baked world control points + lattice mode.  The control-point
  * fields are `internal` (not `private`) so the GPU renderer in this module can upload them as the
  * shader's lattice uniforms - the same baked data the CPU `apply` walks via [warpApply].
+ * [depth] is how deep each control point sits, which places nothing: only the lattice's own overlay reads it.
  */
 internal class WarpWorld(
 	internal val controlPoints: FloatArray,
@@ -130,6 +131,7 @@ internal class WarpWorld(
 	override val accumulatedOpacity: Float = 1f,
 	override val accumulatedMultiplyColor: ColorRgb = ColorRgb.MultiplyIdentity,
 	override val accumulatedScreenColor: ColorRgb = ColorRgb.ScreenIdentity,
+	internal val depth: LatticeDepth = LatticeDepth.Flat,
 ) : DeformerWorld {
 	/**
 	 * Warp-transforms `(x, y)` through the baked lattice.
@@ -389,7 +391,8 @@ private fun buildWarpWorld(
 	channelOverrides: Map<KeyableTarget, ChannelValue>,
 	latticeOverride: WarpLatticeForm?,
 ): DeformerWorld? {
-	val controlPoints = warpGridLattice(warp, paramValue, latticeOverride) ?: return null
+	val gridForm = warpGridForm(warp, paramValue, latticeOverride) ?: return null
+	val controlPoints = gridForm.controlPoints
 	addWarpBlendDeltas(warp, paramValue, defaultValue, controlPoints)
 	val pointCount = controlPoints.size / 2
 	// Blend render channels rather than snapping, so opacity and tints fade smoothly.
@@ -447,6 +450,7 @@ private fun buildWarpWorld(
 		channels.opacity,
 		channels.multiplyColor,
 		channels.screenColor,
+		gridForm.depth,
 	)
 }
 
