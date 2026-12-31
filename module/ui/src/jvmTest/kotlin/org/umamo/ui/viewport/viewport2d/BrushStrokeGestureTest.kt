@@ -24,6 +24,7 @@ import org.umamo.runtime.model.DrawableId
 import org.umamo.ui.resources.Res
 import org.umamo.ui.resources.history_brush_grab
 import org.umamo.ui.resources.history_brush_push
+import org.umamo.ui.resources.history_brush_smooth
 import org.umamo.ui.viewport.BrushSettings
 import org.umamo.ui.viewport.ViewportSettings
 import org.umamo.ui.viewport.gizmo.LEFT_AREA
@@ -512,8 +513,10 @@ class BrushStrokeGestureTest {
 			var named = emptyMap<String, List<String>>()
 			var expected = emptyMap<String, List<String>>()
 			setContent {
-				named = listOf("grabBrush", "pushBrush").associateWith { brush -> listOf("mesh", "lattice", "pose").map { owner -> changeLabel("change.$owner.$brush") } }
-				expected = mapOf("grabBrush" to List(3) { stringResource(Res.string.history_brush_grab) }, "pushBrush" to List(3) { stringResource(Res.string.history_brush_push) })
+				named = listOf("grabBrush", "pushBrush", "smoothBrush").associateWith { brush -> listOf("mesh", "lattice", "pose").map { owner -> changeLabel("change.$owner.$brush") } }
+				expected =
+					mapOf("grabBrush" to Res.string.history_brush_grab, "pushBrush" to Res.string.history_brush_push, "smoothBrush" to Res.string.history_brush_smooth)
+						.mapValues { (_, name) -> List(3) { stringResource(name) } }
 			}
 			waitForIdle()
 

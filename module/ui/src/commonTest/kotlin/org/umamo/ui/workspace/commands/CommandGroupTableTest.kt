@@ -365,7 +365,7 @@ class CommandGroupTableTest {
 		val lit = { registry.inGroup(CommandFamily.ViewportTool).filter { command -> command.isOn() }.map { command -> command.id } }
 
 		assertEquals(
-			listOf("mesh.boxSelect", "mesh.circleSelect", "mesh.grab", "mesh.rotate", "mesh.scale", "brush.grab", "brush.push"),
+			listOf("mesh.boxSelect", "mesh.circleSelect", "mesh.grab", "mesh.rotate", "mesh.scale", "brush.grab", "brush.push", "brush.smooth"),
 			registry.inGroup(CommandFamily.ViewportTool).map { command -> command.id },
 		)
 		assertEquals(emptyList(), lit(), "nothing is armed")
@@ -389,6 +389,9 @@ class CommandGroupTableTest {
 
 		session.beginBrush(BrushKind.Push, "area")
 		assertEquals(listOf("brush.push"), lit())
+
+		session.beginBrush(BrushKind.Smooth, "area")
+		assertEquals(listOf("brush.smooth"), lit())
 	}
 
 	/** The proportional editing toggle reflects live session state. */

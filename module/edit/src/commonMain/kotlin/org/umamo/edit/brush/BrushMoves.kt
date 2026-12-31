@@ -7,8 +7,8 @@ import org.umamo.edit.transform.TransformGestureParameters
 /*
  * Evaluates sculpting brushes that displace vertices from a [BrushStroke].
  *
- * Grab carries the vertices inside the brush at pointer press, so only the first and last samples matter.  Push
- * displaces vertices it passes over, so its result depends on the full path and is accumulated dab by dab.
+ * Grab carries the vertices inside the brush at pointer press, so only the first and last samples matter.  Every other
+ * brush works on the vertices it passes over, so its result depends on the full path and is accumulated dab by dab.
  */
 
 /**
@@ -51,7 +51,8 @@ fun BrushStroke.grabParameters(): TransformGestureParameters {
 
 /**
  * Returns the residual segment from the last dab to the current pointer position, too short to emit a dab of its own.
- * Applying it keeps the displaced art aligned with the pointer.
+ * Applying it keeps the displaced art aligned with the pointer.  Only a brush that carries points along needs it
+ * ([BrushKind.worksInPlace]).
  *
  * It is applied transiently on top of finished dabs and never stored; subsequent samples replace it or promote it to a
  * dab.
@@ -83,7 +84,8 @@ fun BrushStroke.meshAfter(brush: BrushKind, before: BrushMesh, dabs: List<BrushD
 
 	return when (brush) {
 		BrushKind.Push -> pushed(listOf(before), dabs, ownPiece).single()
-		BrushKind.Grab, BrushKind.Smooth, BrushKind.Pinch -> error("$brush does not build up dab by dab")
+		BrushKind.Smooth -> smoothed(before, dabs, ownPiece)
+		BrushKind.Grab, BrushKind.Pinch -> error("$brush does not build up dab by dab")
 	}
 }
 
@@ -112,7 +114,7 @@ fun BrushStroke.pushed(before: List<BrushMesh>, dabs: List<BrushDab>, piece: Bru
 
 		for (coverage in brushCoverage(after, fromX, fromY, radius, falloff, piece)) {
 			if (after[coverage.meshIndex] === before[coverage.meshIndex]) {
-				after[coverage.meshIndex] = before[coverage.meshIndex].let { mesh -> BrushMesh(mesh.positions.copyOf(), mesh.topology, mesh.canMove) }
+				after[coverage.meshIndex] = before[coverage.meshIndex].copy()
 			}
 
 			val moving = after[coverage.meshIndex]

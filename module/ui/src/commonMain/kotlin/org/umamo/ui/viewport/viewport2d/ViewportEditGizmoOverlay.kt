@@ -190,6 +190,9 @@ fun ViewportEditGizmoOverlay(
 	LaunchedEffect(brushStroke) {
 		brushStroke.followSizeChanges()
 	}
+	LaunchedEffect(brushStroke) {
+		brushStroke.repeatWhileHeld()
+	}
 	val shownBrush = rememberShownBrush(session, areaId)
 
 	// Abandon any in-flight modal operator or select gesture and clear deformer hover if unmounted mid-gesture.

@@ -54,6 +54,12 @@ class ElementTopology(
 	 */
 	val edgeEndpoints: IntArray by lazy(LazyThreadSafetyMode.PUBLICATION) { ringEdgeEndpoints(faceCorners, cornersPerFace) + looseEdges }
 
+	/**
+	 * The faces' sides that only one face has, as endpoint pairs, low endpoint first: the outline around the faces and
+	 * around every hole in them.  [looseEdges] are no face's sides, so none of them is here.
+	 */
+	val outlineEdges: IntArray by lazy(LazyThreadSafetyMode.PUBLICATION) { singleFaceSides(faceCorners, cornersPerFace) }
+
 	/** The unique edges, in the order of [edgeEndpoints], so an edge's ordinal means the same in both. */
 	val edges: List<MeshElement.Edge> by lazy(LazyThreadSafetyMode.PUBLICATION) { edgesOf(edgeEndpoints) }
 
@@ -211,18 +217,58 @@ class ElementTopology(
 			var written = 0
 
 			forEachRingEdge(faceCorners, cornersPerFace) { from, to ->
-				val low = minOf(from, to)
-				val high = maxOf(from, to)
-
-				if (seen.add((low.toLong() shl 32) or high.toLong())) {
-					endpoints[written] = low
-					endpoints[written + 1] = high
+				if (seen.add(sideKey(from, to))) {
+					endpoints[written] = minOf(from, to)
+					endpoints[written + 1] = maxOf(from, to)
 					written += 2
 				}
 			}
 
 			return endpoints.copyOf(written)
 		}
+
+		/**
+		 * The sides of a set of face rings that belong to one face alone, as endpoint pairs, low endpoint first, in
+		 * first-encounter order.
+		 *
+		 * @param IntArray faceCorners    The faces' corners, around each face.
+		 * @param Int      cornersPerFace The corners per face.
+		 * @return IntArray Two endpoints per side.
+		 */
+		private fun singleFaceSides(faceCorners: IntArray, cornersPerFace: Int): IntArray {
+			val seen = HashSet<Long>(faceCorners.size)
+			val shared = HashSet<Long>(faceCorners.size)
+
+			forEachRingEdge(faceCorners, cornersPerFace) { from, to ->
+				val side = sideKey(from, to)
+
+				if (!seen.add(side)) {
+					shared.add(side)
+				}
+			}
+
+			val endpoints = IntArray((seen.size - shared.size) * 2)
+			var written = 0
+
+			forEachRingEdge(faceCorners, cornersPerFace) { from, to ->
+				if (sideKey(from, to) !in shared) {
+					endpoints[written] = minOf(from, to)
+					endpoints[written + 1] = maxOf(from, to)
+					written += 2
+				}
+			}
+
+			return endpoints
+		}
+
+		/**
+		 * Packs a side's two corners into one value that is the same in either direction.
+		 *
+		 * @param Int from One corner.
+		 * @param Int to   The other corner.
+		 * @return Long The key.
+		 */
+		private fun sideKey(from: Int, to: Int): Long = (minOf(from, to).toLong() shl 32) or maxOf(from, to).toLong()
 
 		/**
 		 * Runs [visit] over every face's sides in face order: each pair of consecutive corners, the last back to the

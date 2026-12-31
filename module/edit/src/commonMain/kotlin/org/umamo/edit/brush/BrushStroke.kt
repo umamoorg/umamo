@@ -62,12 +62,15 @@ data class BrushDab(
  * @property Float               strength      Brush strength in [0, 1].
  * @property ProportionalFalloff falloff       Falloff curve from center to edge.
  * @property Boolean             connectedOnly Whether to restrict reach to vertices connected by edges to the nearest vertex.
+ * @property Boolean             lockBorders   Whether vertices on the outline hold still.  Only a brush that can lock
+ *                                             borders reads it.
  */
 data class BrushStroke(
 	val samples: List<BrushSample>,
 	val strength: Float,
 	val falloff: ProportionalFalloff,
 	val connectedOnly: Boolean = false,
+	val lockBorders: Boolean = false,
 ) {
 	init {
 		require(samples.isNotEmpty()) { "a stroke starts with a press" }

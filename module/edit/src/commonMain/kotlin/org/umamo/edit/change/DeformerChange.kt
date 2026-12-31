@@ -70,6 +70,8 @@ sealed interface DeformerChange : Change {
 				ElementEditKind.GrabBrush -> "change.lattice.grabBrush"
 
 				ElementEditKind.PushBrush -> "change.lattice.pushBrush"
+
+				ElementEditKind.SmoothBrush -> "change.lattice.smoothBrush"
 			}
 	}
 
@@ -91,6 +93,7 @@ sealed interface DeformerChange : Change {
 				ElementEditKind.ResetToUvShape,
 				ElementEditKind.GrabBrush,
 				ElementEditKind.PushBrush,
+				ElementEditKind.SmoothBrush,
 				-> "change.bone.move"
 
 				ElementEditKind.Scale -> "change.bone.scale"
@@ -201,6 +204,8 @@ sealed interface DeformerChange : Change {
 				ElementEditKind.GrabBrush -> "change.pose.grabBrush"
 
 				ElementEditKind.PushBrush -> "change.pose.pushBrush"
+
+				ElementEditKind.SmoothBrush -> "change.pose.smoothBrush"
 			}
 	}
 

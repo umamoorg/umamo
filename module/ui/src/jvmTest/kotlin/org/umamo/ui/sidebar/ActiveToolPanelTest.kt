@@ -34,6 +34,7 @@ import org.umamo.edit.transform.beginCircleSelect
 import org.umamo.ui.action.CommandRegistry
 import org.umamo.ui.action.LocalCommands
 import org.umamo.ui.resources.Res
+import org.umamo.ui.resources.brush_options_lock_borders
 import org.umamo.ui.resources.brush_options_size
 import org.umamo.ui.resources.brush_options_strength
 import org.umamo.ui.resources.brush_settings_selected
@@ -152,6 +153,26 @@ class ActiveToolPanelTest {
 			waitForIdle()
 			assertEquals(grabAtFirst.copy(size = 64.5f, strength = 0.25f, selectedOnly = true, connectedOnly = true), brushSettings[BrushKind.Grab])
 			assertEquals(othersAtFirst, brushSettings.ofTheOthers())
+		}
+
+	/** Lock Borders is there for the Smooth brush alone, and sets it for that one. */
+	@Test
+	fun onlySmoothHasLockBorders() =
+		runComposeUiTest {
+			val session = mountArmed()
+			val smoothAtFirst = brushSettings[BrushKind.Smooth]
+			val othersAtFirst = (BrushKind.entries - BrushKind.Smooth).associateWith { brush -> brushSettings[brush] }
+
+			for (brush in BrushKind.entries) {
+				after { session.beginBrush(brush, AREA_ID) }
+				assertShown(Res.string.brush_options_lock_borders, brush == BrushKind.Smooth)
+			}
+
+			after { session.beginBrush(BrushKind.Smooth, AREA_ID) }
+			onNodeWithText(getString(Res.string.brush_options_lock_borders)).performClick()
+			waitForIdle()
+			assertEquals(smoothAtFirst.copy(lockBorders = true), brushSettings[BrushKind.Smooth])
+			assertEquals(othersAtFirst, othersAtFirst.mapValues { (brush, _) -> brushSettings[brush] })
 		}
 
 	/** Out-of-range typed values clamp to the row's bounds. */

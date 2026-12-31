@@ -10,6 +10,8 @@ import androidx.compose.ui.input.pointer.isSecondaryPressed
 import androidx.compose.ui.input.pointer.isShiftPressed
 import androidx.compose.ui.input.pointer.isTertiaryPressed
 import androidx.compose.ui.unit.IntSize
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.collectLatest
 import org.umamo.edit.BrushKind
 import org.umamo.edit.EditorSession
 import org.umamo.edit.MeshSelection
@@ -20,6 +22,7 @@ import org.umamo.edit.brush.BrushStroke
 import org.umamo.edit.brush.strokeRows
 import org.umamo.edit.editKind
 import org.umamo.edit.mesh.MeshRestPositions
+import org.umamo.edit.worksInPlace
 import org.umamo.render.ViewportCamera
 import org.umamo.runtime.model.drawableId
 import org.umamo.ui.transform.BrushDriveRequest
@@ -35,6 +38,10 @@ import org.umamo.ui.viewport.gizmo.ModalGestureState
 import org.umamo.ui.viewport.gizmo.holdsPrimary
 import org.umamo.ui.viewport.gizmo.screenToWorld
 import org.umamo.ui.viewport.wheelSteps
+import kotlin.time.Duration.Companion.milliseconds
+
+/** How often a stroke held still lays down another dab, in milliseconds. */
+private const val HELD_DAB_INTERVAL_MILLIS = 50L
 
 /**
  * Manages armed brush strokes for one viewport area over editable meshes and lattices, previewing
@@ -161,12 +168,45 @@ internal class BrushStrokeController(
 	/** Updates the active stroke with the brush's current radius if it has changed. */
 	private fun followSize() {
 		val stroke = gesture.capture ?: return
-		follow(stroke, stroke.stroke.samples.last().copy(radius = brushSettings[stroke.brush].size / stroke.camera.zoom), stroke.camera)
+		follow(stroke, stroke.stroke.samples.last().copy(radius = brushSettings[stroke.brush].size / stroke.camera.zoom, isHeld = false), stroke.camera)
 	}
 
 	/** Observes non-pointer brush radius changes (such as keyboard shortcuts) while the overlay is mounted. */
 	suspend fun followSizeChanges() {
 		snapshotFlow { gesture.capture?.let { stroke -> brushSettings[stroke.brush].size } }.collect { followSize() }
+	}
+
+	/**
+	 * Keeps a brush that works in place going while the pointer is held still during a stroke.  Runs while the overlay is
+	 * mounted.
+	 */
+	suspend fun repeatWhileHeld() {
+		snapshotFlow { gesture.capture }.collectLatest { stroke ->
+			if (stroke == null || !stroke.brush.worksInPlace) {
+				return@collectLatest
+			}
+
+			var lastCount = 0
+
+			while (true) {
+				delay(HELD_DAB_INTERVAL_MILLIS.milliseconds)
+
+				// A stroke can end before this flow hears of it.
+				if (gesture.capture !== stroke) {
+					return@collectLatest
+				}
+
+				val dabCount = stroke.stroke.dabs().size
+
+				// Travel lays down dabs of its own, so a held one is only due when there was none since the last check.
+				if (dabCount == lastCount) {
+					follow(stroke, stroke.stroke.samples.last().copy(isHeld = true), stroke.camera)
+					lastCount = dabCount + 1
+				} else {
+					lastCount = dabCount
+				}
+			}
+		}
 	}
 
 	/** Cancels the active stroke and clears its preview; no-op when no stroke is active. */
@@ -191,10 +231,10 @@ internal class BrushStrokeController(
 	 */
 	private fun begin(brush: BrushKind, position: Offset, camera: ViewportCamera, size: IntSize) {
 		when (brush) {
-			BrushKind.Grab, BrushKind.Push -> {}
+			BrushKind.Grab, BrushKind.Push, BrushKind.Smooth -> {}
 
-			// These have no command yet, so neither can be armed.
-			BrushKind.Smooth, BrushKind.Pinch -> {
+			// It has no command yet, so it cannot be armed.
+			BrushKind.Pinch -> {
 				return
 			}
 		}
@@ -203,12 +243,15 @@ internal class BrushStrokeController(
 		val captured = geometry().takeIf { composed -> composed.isCurrentFor(session) } ?: captureEditGeometry(session)
 		val settings = brushSettings[brush]
 		val meshes = captured.geometries.map { owner -> BrushMesh(owner.worldPosed, owner.topology, movablePoints(owner, settings, session.meshSelection.value)) }
-		val stroke = BrushStroke(listOf(sampleAt(brush, position, camera, size)), settings.strength, settings.falloff, settings.connectedOnly)
-		gesture.begin(
-			if (brush == BrushKind.Grab) GrabGesture(captured, meshes, stroke, settings.size, camera) else DabGesture(brush, captured, meshes, stroke, settings.size, camera),
-			position,
-		)
+		val stroke = BrushStroke(listOf(sampleAt(brush, position, camera, size)), settings.strength, settings.falloff, settings.connectedOnly, settings.lockBorders)
+		val begun = if (brush == BrushKind.Grab) GrabGesture(captured, meshes, stroke, settings.size, camera) else DabGesture(brush, captured, meshes, stroke, settings.size, camera)
+		gesture.begin(begun, position)
 		session.setBrushStrokeRunning(true)
+
+		// The press is a dab of its own, which a brush that works in place already shows.
+		if (brush.worksInPlace) {
+			drive.submit(begun.request(session.model.value))
+		}
 	}
 
 	/**
@@ -257,7 +300,8 @@ internal class BrushStrokeController(
 	private fun follow(stroke: BrushGesture, next: BrushSample, camera: ViewportCamera) {
 		stroke.camera = camera
 
-		if (next == stroke.stroke.samples.last()) {
+		// A held sample always counts, since it lays down a dab where the pointer already is.
+		if (!next.isHeld && next == stroke.stroke.samples.last().copy(isHeld = false)) {
 			return
 		}
 
@@ -280,7 +324,7 @@ internal class BrushStrokeController(
 			val stage = stroke.captured.stage
 
 			if (session.commitDrive(result.drive.foldedOnto(session.model.value), stage, stroke.brush.editKind, movedIndicesByDrawable)) {
-				val rows = stroke.stroke.strokeRows(stroke.shownSize, ViewportSettings.BRUSH_SIZE_RANGE)
+				val rows = stroke.stroke.strokeRows(stroke.brush, stroke.shownSize, ViewportSettings.BRUSH_SIZE_RANGE)
 				registerBrushStrokeAdjustment(session, areaId, rows, stroke.brush, stroke.stroke, stroke.shownZoom, stroke.meshes, stroke.geometries, stage)
 			}
 		}

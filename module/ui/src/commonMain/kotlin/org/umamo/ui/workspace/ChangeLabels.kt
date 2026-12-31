@@ -77,6 +77,7 @@ internal fun changeLabel(labelKey: String?): String =
 		"change.pose.resetToDefault" -> stringResource(Res.string.history_pose_reset_to_default)
 		"change.mesh.grabBrush", "change.lattice.grabBrush", "change.pose.grabBrush" -> stringResource(Res.string.history_brush_grab)
 		"change.mesh.pushBrush", "change.lattice.pushBrush", "change.pose.pushBrush" -> stringResource(Res.string.history_brush_push)
+		"change.mesh.smoothBrush", "change.lattice.smoothBrush", "change.pose.smoothBrush" -> stringResource(Res.string.history_brush_smooth)
 		"change.bone.move" -> stringResource(Res.string.history_bone_move)
 		"change.bone.scale" -> stringResource(Res.string.history_bone_scale)
 		"change.bone.rotate" -> stringResource(Res.string.history_bone_rotate)

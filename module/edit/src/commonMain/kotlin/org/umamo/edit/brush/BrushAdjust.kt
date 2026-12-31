@@ -4,6 +4,7 @@ import org.umamo.edit.BrushKind
 import org.umamo.edit.OperatorParameter
 import org.umamo.edit.ParameterUnit
 import org.umamo.edit.booleanValue
+import org.umamo.edit.canLockBorders
 import org.umamo.edit.floatValue
 import org.umamo.edit.transform.falloffRow
 import org.umamo.edit.transform.falloffValue
@@ -22,6 +23,7 @@ object BrushParameterKeys {
 	const val STRENGTH = "brush.strength"
 	const val FALLOFF = "brush.falloff"
 	const val CONNECTED_ONLY = "brush.connectedOnly"
+	const val LOCK_BORDERS = "brush.lockBorders"
 }
 
 /**
@@ -36,17 +38,19 @@ private fun BrushStroke.sizedSample(brush: BrushKind): BrushSample = if (brush =
 /**
  * Builds the operation-strip rows for a stroke using the settings it was painted with.
  *
+ * @param BrushKind                brush     The brush the stroke was painted with.
  * @param Float                    size      The brush radius in screen pixels: at the release for Grab, and at the press
  *                                           for every other brush.
  * @param ClosedFloatingPointRange sizeRange Allowed brush radius range in screen pixels.
  * @return List<OperatorParameter> Parameter rows in display order.
  */
-fun BrushStroke.strokeRows(size: Float, sizeRange: ClosedFloatingPointRange<Float>): List<OperatorParameter> =
-	listOf(
+fun BrushStroke.strokeRows(brush: BrushKind, size: Float, sizeRange: ClosedFloatingPointRange<Float>): List<OperatorParameter> =
+	listOfNotNull(
 		OperatorParameter.FloatParameter(BrushParameterKeys.SIZE, BrushParameterKeys.SIZE, size, sizeRange.start, sizeRange.endInclusive, unit = ParameterUnit.Pixels),
 		OperatorParameter.FloatParameter(BrushParameterKeys.STRENGTH, BrushParameterKeys.STRENGTH, strength, 0f, 1f, STRENGTH_STEP),
 		falloffRow(BrushParameterKeys.FALLOFF, falloff),
 		OperatorParameter.BooleanParameter(BrushParameterKeys.CONNECTED_ONLY, BrushParameterKeys.CONNECTED_ONLY, connectedOnly),
+		if (brush.canLockBorders) OperatorParameter.BooleanParameter(BrushParameterKeys.LOCK_BORDERS, BrushParameterKeys.LOCK_BORDERS, lockBorders) else null,
 	)
 
 /**
@@ -66,6 +70,7 @@ fun BrushStroke.adjusted(brush: BrushKind, rows: List<OperatorParameter>, pixels
 		strength = rows.floatValue(BrushParameterKeys.STRENGTH, strength),
 		falloff = rows.falloffValue(BrushParameterKeys.FALLOFF),
 		connectedOnly = rows.booleanValue(BrushParameterKeys.CONNECTED_ONLY, connectedOnly),
+		lockBorders = rows.booleanValue(BrushParameterKeys.LOCK_BORDERS, lockBorders),
 	)
 }
 

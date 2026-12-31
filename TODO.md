@@ -58,6 +58,11 @@
 	* What is the point of base angle if it changes angle in synchronization with it?
 	* Subdivide Bone
 
+## Brush Icons
+* Maybe Blender's smear for push?  Is smear the same as push?
+* Ripple is a placeholder for smooth.
+* Blender has a push icon.
+
 ## Bugs
 * Saving an UMA while in edit mode with multiple selections will resulting in only the active selection being selected when reopening.
 * Infinitely small bones(Head and tail are on top of each other) act like they are being hovered across the entire canvas.

@@ -10,6 +10,7 @@ import org.umamo.edit.brush.grabParameters
 import org.umamo.edit.brush.meshAfter
 import org.umamo.edit.brush.nearestPiece
 import org.umamo.edit.brush.unfinishedStep
+import org.umamo.edit.worksInPlace
 import org.umamo.runtime.model.ElementOwner
 import org.umamo.runtime.model.PuppetModel
 import org.umamo.runtime.model.deformerId
@@ -124,8 +125,11 @@ internal class PendingDabs(request: BrushDriveRequest.Dabs) {
 	/** The finished dabs not yet applied. */
 	val added: List<BrushDab> = all.subList(request.progress.dabCount, all.size)
 
-	/** The rest of the way to the pointer, shown and landed but never carried over to the next request. */
-	val unfinished: BrushDab? = request.stroke.unfinishedStep(all)
+	/**
+	 * The rest of the way to the pointer, shown and landed but never carried over to the next request.  Null for a brush
+	 * that works in place, whose dabs say all there is to do.
+	 */
+	val unfinished: BrushDab? = if (request.brush.worksInPlace) null else request.stroke.unfinishedStep(all)
 }
 
 /**

@@ -5,6 +5,7 @@ import kotlinx.serialization.json.booleanOrNull
 import kotlinx.serialization.json.doubleOrNull
 import org.umamo.edit.BrushKind
 import org.umamo.edit.ProportionalFalloff
+import org.umamo.edit.canLockBorders
 import org.umamo.settings.Settings
 
 private const val SIZE = "size"
@@ -44,14 +45,6 @@ internal data class BrushSettings(
 			strength = strength.coerceIn(ViewportSettings.BRUSH_STRENGTH_RANGE),
 		)
 }
-
-/** Whether the brush has a Lock Borders setting. */
-internal val BrushKind.canLockBorders: Boolean
-	get() =
-		when (this) {
-			BrushKind.Smooth -> true
-			BrushKind.Grab, BrushKind.Push, BrushKind.Pinch -> false
-		}
 
 /**
  * Reads [brush]'s settings, falling back to the bundled default for any out-of-range or invalid user value.

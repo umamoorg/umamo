@@ -40,7 +40,7 @@ class BrushStripTest {
 	private val painted = BrushSettings(size = 100f, strength = 1f, falloff = ProportionalFalloff.Smooth)
 
 	/** The brushes whose strokes can be adjusted. */
-	private val brushes = listOf(BrushKind.Grab, BrushKind.Push)
+	private val brushes = listOf(BrushKind.Grab, BrushKind.Push, BrushKind.Smooth)
 
 	private val everyBrushAndKind = brushes.flatMap { brush -> EVERY_BRUSHED_OWNERS.map { edited -> brush to edited } }
 
@@ -178,11 +178,11 @@ class BrushStripTest {
 
 	/**
 	 * After a size changed during the stroke, the strip shows the one it ended with for Grab, which measures its reach
-	 * once, and the one at the press for Push.  Either way an edit that puts the shown size back changes nothing.
+	 * once, and the one at the press for the brushes that build up.  Either way an edit that puts the shown size back changes nothing.
 	 */
 	@Test
 	fun theStripShowsTheSizeTheBrushGoesBy() {
-		val shown = mapOf(BrushKind.Grab to 100f - 2 * ViewportSettings.BRUSH_SIZE_STEP, BrushKind.Push to 100f)
+		val shown = mapOf(BrushKind.Grab to 100f - 2 * ViewportSettings.BRUSH_SIZE_STEP, BrushKind.Push to 100f, BrushKind.Smooth to 100f)
 
 		for ((brush, size) in shown) {
 			runComposeUiTest {
@@ -201,6 +201,28 @@ class BrushStripTest {
 				assertNotEquals(asPainted, edited.points(session), "$brush: fixture: the size matters")
 				session.setRow(BrushParameterKeys.SIZE, size)
 				assertEquals(asPainted, edited.points(session), "$brush")
+			}
+		}
+	}
+
+	/** Lock Borders on the strip takes back what the stroke did to the outline, and off again it is as it was painted. */
+	@Test
+	fun lockBordersCanBeSetAfterward() {
+		for (edited in EVERY_BRUSHED_OWNERS) {
+			runComposeUiTest {
+				// Too small to reach the point in the middle of either lattice.
+				val session = mountBrushing(edited.session(), painted.copy(size = 70f), brush = BrushKind.Smooth).session
+				val before = edited.points(session)
+				strokeOver(edited)
+				val asPainted = edited.points(session)
+				assertNotEquals(before, asPainted, "${edited.name}: fixture: the stroke moves something")
+
+				session.setRow(BrushParameterKeys.LOCK_BORDERS, true)
+				waitForIdle()
+				assertPoints(before, edited.points(session), "${edited.name}: nothing is left of it")
+				session.setRow(BrushParameterKeys.LOCK_BORDERS, false)
+				waitForIdle()
+				assertPoints(asPainted, edited.points(session), edited.name)
 			}
 		}
 	}

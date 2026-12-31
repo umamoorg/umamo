@@ -543,6 +543,7 @@
 	<string name="cmd_brush_pie">Brushes</string>
 	<string name="cmd_brush_grab">Grab Brush</string>
 	<string name="cmd_brush_push">Push Brush</string>
+	<string name="cmd_brush_smooth">Smooth Brush</string>
 	<string name="cmd_brush_falloff_smooth">Brush Falloff: Smooth</string>
 	<string name="cmd_brush_falloff_sphere">Brush Falloff: Sphere</string>
 	<string name="cmd_brush_falloff_root">Brush Falloff: Root</string>
@@ -685,6 +686,7 @@
 	<string name="history_bone_rotate">Rotate Bone Points</string>
 	<string name="history_brush_grab">Grab Brush</string>
 	<string name="history_brush_push">Push Brush</string>
+	<string name="history_brush_smooth">Smooth Brush</string>
 	<string name="history_bone_extrude">Extrude Bone</string>
 	<string name="history_bone_flip_names">Flip Bone Names</string>
 	<string name="history_bone_auto_name_sides">Auto-Name Bones Left/Right</string>
@@ -1656,6 +1658,7 @@
 	     labels above, with descriptions of their own. -->
 	<string name="brush_options_size">Size</string>
 	<string name="brush_options_strength">Strength</string>
+	<string name="brush_options_lock_borders">Lock Borders</string>
 	<!-- A Pose-mode Rotate's depth rows and their choices. -->
 	<string name="transform_options_axis">Axis</string>
 	<string name="transform_options_pivot_depth">Depth</string>
@@ -1852,6 +1855,7 @@
 	<string name="brush_options_strength_description">How strongly the brush affects what is under it, from not at all (0) to fully (1).</string>
 	<string name="brush_options_falloff_description">The curve the brush's effect follows as it fades out from its middle to its edge.</string>
 	<string name="brush_options_connected_description">Limits the brush to points that are connected, inside the brush, to the one nearest to where the stroke began.</string>
+	<string name="brush_options_lock_borders_description">Prevents the outline of the mesh or lattice from moving.</string>
 	<string name="transform_options_axis_description">The rotational axis that the selection pivots around.</string>
 	<string name="transform_options_pivot_depth_description">How far forwards or backwards along the Y axis the pivot is moved.</string>
 	<string name="transform_options_depth_surface_description">The shape of the 3D surface applied to the lattice.</string>

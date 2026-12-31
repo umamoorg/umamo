@@ -122,7 +122,7 @@ class MeshDriveParallelTest {
 		}
 	}
 
-	/** A brush's parallel drive matches the sequential one, for the brush that measures its reach once and for one that builds up. */
+	/** A brush's parallel drive matches the sequential one, for the brush that measures its reach once and for those that build up. */
 	@Test
 	fun theParallelBrushDriveMatchesTheSequentialOne() {
 		val session = EditorSession(manyMeshModel(48))
@@ -134,7 +134,7 @@ class MeshDriveParallelTest {
 		val geometries = captured.geometries.map { owner -> owner.worldGeometry }
 		val samples = List(30) { sampleIndex -> BrushSample(sampleIndex * 40f, if (sampleIndex % 2 == 0) 0f else -12f, 90f) }
 
-		for (brush in listOf(BrushKind.Grab, BrushKind.Push)) {
+		for (brush in listOf(BrushKind.Grab, BrushKind.Push, BrushKind.Smooth)) {
 			val request = wholeStrokeRequest(brush, BrushStroke(samples, 0.8f, ProportionalFalloff.Smooth), meshes, geometries, session.model.value, captured.stage)
 			val sequential = computeBrushDrive(request)
 			val parallel = runBlocking { withContext(Dispatchers.Default) { computeBrushDriveParallel(request, minChunkWeight = 1) } }

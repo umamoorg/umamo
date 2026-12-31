@@ -13,6 +13,7 @@ enum class ElementEditKind {
 	ResetToUvShape,
 	GrabBrush,
 	PushBrush,
+	SmoothBrush,
 }
 
 /**
@@ -35,5 +36,6 @@ val BrushKind.editKind: ElementEditKind
 		when (this) {
 			BrushKind.Grab -> ElementEditKind.GrabBrush
 			BrushKind.Push -> ElementEditKind.PushBrush
-			BrushKind.Smooth, BrushKind.Pinch -> error("$this makes no strokes")
+			BrushKind.Smooth -> ElementEditKind.SmoothBrush
+			BrushKind.Pinch -> error("$this makes no strokes")
 		}
