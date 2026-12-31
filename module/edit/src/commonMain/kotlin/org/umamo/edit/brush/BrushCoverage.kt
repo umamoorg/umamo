@@ -52,7 +52,7 @@ internal class BrushMeshBounds {
 /**
  * One mesh or lattice a stroke can reach.
  *
- * @property FloatArray      positions The interleaved (x, y) positions, in the space the stroke is in.  Never changed.
+ * @property FloatArray      positions The interleaved (x, y) positions, in the space the stroke is in.  Fixed once the mesh is handed over.
  * @property ElementTopology topology  The edges between the points, sized to [positions].
  * @property BooleanArray?   canMove   Whether each point may move, or null when all may.
  */

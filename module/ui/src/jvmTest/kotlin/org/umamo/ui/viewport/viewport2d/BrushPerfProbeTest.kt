@@ -1,0 +1,130 @@
+package org.umamo.ui.viewport.viewport2d
+
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.runBlocking
+import org.umamo.edit.ElementTopology
+import org.umamo.edit.MeshOperatorKind
+import org.umamo.edit.ProportionalFalloff
+import org.umamo.edit.brush.BrushMesh
+import org.umamo.edit.brush.BrushSample
+import org.umamo.edit.brush.BrushStroke
+import org.umamo.edit.brush.brushCoverage
+import org.umamo.edit.brush.grabInfluences
+import org.umamo.edit.brush.grabParameters
+import org.umamo.edit.brush.nearestPiece
+import org.umamo.edit.brush.pushed
+import org.umamo.edit.brush.unfinishedStep
+import org.umamo.edit.transform.applyOperator
+import org.umamo.format.moc3.Moc3
+import org.umamo.interop.moc3.import.Moc3Import
+import org.umamo.render.ContentBounds
+import org.umamo.render.ViewportCamera
+import org.umamo.render.restMeshesToCanvasSpace
+import org.umamo.testkit.skipTest
+import org.umamo.ui.transform.captureDrawableWorlds
+import org.umamo.ui.viewport.gizmo.mapInBalancedChunks
+import java.io.File
+import kotlin.test.Test
+
+/** Output prefix for grepping probe rows from test logs. */
+private const val BRUSH_PROBE_TAG = "[brush-perf]"
+
+/**
+ * Print-only timing of the brush math on `moc3.perfSample` (modelF by default) with every mesh in reach, brushed where its
+ * points lie thickest.  Skips without the corpus; run with `--info` or read `build/test-results` for the rows.
+ */
+class BrushPerfProbeTest {
+	private val rounds = 40
+	private val sample: File? = System.getProperty("moc3.perfSample")?.let(::File)?.takeIf { it.isFile }
+
+	/** Times what one pointer event of a Grab and of a Push stroke costs, at the starting size and at a large one. */
+	@Test
+	fun probeOneEventOfAStroke() {
+		val mocFile = sample
+
+		if (mocFile == null) {
+			skipTest("moc3.perfSample not present; skipping perf probe")
+		}
+
+		val model = restMeshesToCanvasSpace(Moc3Import.fromMocDocument(Moc3.read(mocFile.readBytes()), null))
+		val worlds = captureDrawableWorlds(model, emptyMap(), model.drawables.map { drawable -> drawable.id })
+		val meshByDrawable = model.drawables.associate { drawable -> drawable.id to drawable.mesh }
+		val topologies = worlds.map { capture -> ElementTopology.ofMesh(meshByDrawable.getValue(capture.drawableId)!!) }
+
+		fun build(): List<BrushMesh> = worlds.mapIndexed { meshIndex, capture -> BrushMesh(capture.world, topologies[meshIndex]) }
+		val meshes = build()
+		val worldPerPixel = 1f / fitZoom(meshes)
+		report("${mocFile.name}: ${meshes.size} meshes, ${meshes.sumOf { mesh -> mesh.positions.size / 2 }} points, one pixel is $worldPerPixel world units")
+		timed("meshes for a stroke, at the press") { build() }
+
+		for (radiusPx in listOf(40f, 200f)) {
+			val radius = radiusPx * worldPerPixel
+			val (x, y) = thickestPlace(meshes, radius)
+			val reached = brushCoverage(meshes, x, y, radius, ProportionalFalloff.Smooth)
+			report("$radiusPx px: ${reached.sumOf { coverage -> coverage.vertexIndices.size }} points in ${reached.size} meshes under the brush")
+			timed("$radiusPx px, nearest piece, at the press") { nearestPiece(meshes, x, y) }
+
+			val press = BrushSample(x, y, radius)
+
+			for (connectedOnly in listOf(false, true)) {
+				val suffix = if (connectedOnly) ", Connected Only" else ""
+				val grab = BrushStroke(listOf(press, BrushSample(x + radius, y, radius)), 1f, ProportionalFalloff.Smooth, connectedOnly)
+				timed("$radiusPx px, Grab, one event$suffix") {
+					grab.grabInfluences(meshes).mapIndexed { meshIndex, influences -> if (influences.isEmpty()) null else applyOperator(MeshOperatorKind.Grab, meshes[meshIndex].positions, emptyList(), grab.grabParameters(), influences) }
+				}
+
+				val piece = if (connectedOnly) nearestPiece(meshes, x, y) else null
+
+				for (movePx in listOf(20f, 500f)) {
+					val push = BrushStroke(listOf(press, BrushSample(x + movePx * worldPerPixel, y, radius)), 1f, ProportionalFalloff.Smooth, connectedOnly)
+					timed("$radiusPx px, Push, one event of $movePx px, ${push.dabs().size} dabs$suffix") {
+						val dabs = push.dabs()
+						push.pushed(meshes, dabs + listOfNotNull(push.unfinishedStep(dabs)), piece)
+					}
+
+					if (!connectedOnly) {
+						timed("$radiusPx px, Push, one event of $movePx px, in parallel") {
+							val dabs = push.dabs()
+							val steps = dabs + listOfNotNull(push.unfinishedStep(dabs))
+							runBlocking(Dispatchers.Default) { mapInBalancedChunks(meshes, { mesh -> mesh.positions.size / 2 }) { mesh -> push.pushed(listOf(mesh), steps).single() } }
+						}
+					}
+				}
+			}
+		}
+
+		val long = BrushStroke(List(10_000) { sampleIndex -> BrushSample(sampleIndex * 0.5f, 0f, 40f) }, 1f, ProportionalFalloff.Smooth)
+		timed("dabs of a stroke of 10,000 samples") { long.dabs() }
+	}
+
+	/** The place, among a spread of the meshes' own points, with the most points within the radius. */
+	private fun thickestPlace(meshes: List<BrushMesh>, radius: Float): Pair<Float, Float> {
+		val places = meshes.map { mesh -> mesh.positions[0] to mesh.positions[1] }.filter { (x, y) -> x.isFinite() && y.isFinite() }
+
+		return places.maxBy { (x, y) -> brushCoverage(meshes, x, y, radius, ProportionalFalloff.Constant).sumOf { coverage -> coverage.vertexIndices.size } }
+	}
+
+	/** The zoom that fits every mesh in a 1600 by 900 viewport. */
+	private fun fitZoom(meshes: List<BrushMesh>): Float {
+		val xs = meshes.flatMap { mesh -> mesh.positions.filterIndexed { slot, _ -> slot % 2 == 0 } }.filter { x -> x.isFinite() }
+		val zs = meshes.flatMap { mesh -> mesh.positions.filterIndexed { slot, _ -> slot % 2 == 1 } }.filter { z -> z.isFinite() }
+
+		return ViewportCamera.fit(ContentBounds(xs.min(), zs.min(), xs.max() - xs.min(), zs.max() - zs.min()), 1600, 900).zoom
+	}
+
+	/** Runs [block] often enough to warm it up and prints the least, the middle, and the most it took. */
+	private fun timed(label: String, block: () -> Any?) {
+		val times =
+			List(rounds) {
+				val start = System.nanoTime()
+				block()
+				System.nanoTime() - start
+			}.sorted()
+		report("%-72s min %7.2f ms  median %7.2f ms  max %7.2f ms".format(label, times.first() / 1e6, times[times.size / 2] / 1e6, times.last() / 1e6))
+	}
+
+	/** Prints one tagged line. */
+	private fun report(line: String) {
+		println("$BRUSH_PROBE_TAG $line")
+	}
+}
