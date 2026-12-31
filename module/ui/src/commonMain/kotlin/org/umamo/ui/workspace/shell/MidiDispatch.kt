@@ -108,7 +108,7 @@ internal class MidiDispatch(
 		val commandId = state.keymap.commandForMidi(event.control) ?: return false
 		val command = state.commandRegistry[commandId] ?: return false
 
-		if (shellHoldsInput(state)) {
+		if (shellHoldsInput(state) || strokeHoldsCommand(state, commandId)) {
 			return false
 		}
 

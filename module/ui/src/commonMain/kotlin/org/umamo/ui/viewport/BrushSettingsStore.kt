@@ -14,6 +14,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.merge
+import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.launch
 import kotlinx.serialization.json.JsonPrimitive
 import org.umamo.edit.BrushKind
@@ -46,6 +47,10 @@ internal class BrushSettingsStore(private val settings: Settings, private val sc
 		private set
 	private var writtenCircleSelectSize: Float = circleSelectSize
 
+	/** The brush armed last, in any document.  Not written to the settings, so the application starts at Grab. */
+	var lastBrush: BrushKind = BrushKind.Grab
+		private set
+
 	/**
 	 * The settings [brush] paints with now.
 	 *
@@ -53,6 +58,15 @@ internal class BrushSettingsStore(private val settings: Settings, private val sc
 	 * @return BrushSettings Its settings.
 	 */
 	operator fun get(brush: BrushKind): BrushSettings = current.getValue(brush)
+
+	/**
+	 * Keeps the brush that is armed as the one used last.
+	 *
+	 * @param BrushKind brush The brush.
+	 */
+	fun noteArmed(brush: BrushKind) {
+		lastBrush = brush
+	}
 
 	/**
 	 * Changes [brush]'s settings, held to their ranges.
@@ -129,7 +143,7 @@ internal class BrushSettingsStore(private val settings: Settings, private val sc
 
 /**
  * The application's brush settings, written at once when [session]'s armed brush or select tool is put down or changed
- * for another, and when this leaves the composition.
+ * for another, and when this leaves the composition.  It also follows which brush was armed last.
  *
  * @param EditorSession? session The open document's session, or null with no document.
  * @return BrushSettingsStore The store, the same one for every document.
@@ -140,7 +154,10 @@ internal fun rememberBrushSettingsStore(session: EditorSession?): BrushSettingsS
 	val scope = rememberCoroutineScope()
 	val store = remember(settings) { BrushSettingsStore(settings, scope) }
 	LaunchedEffect(store, session) {
-		session?.let { open -> merge(open.armedBrush, open.activeSelectTool).collect { store.writeNow() } }
+		session?.let { open ->
+			val armings = open.armedBrush.onEach { armed -> armed?.let { store.noteArmed(armed.brush) } }
+			merge(armings, open.activeSelectTool).collect { store.writeNow() }
+		}
 	}
 	DisposableEffect(store) {
 		onDispose { store.writeNow() }

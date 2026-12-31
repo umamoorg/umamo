@@ -373,6 +373,20 @@ class KeymapTest {
 		}
 	}
 
+	/** D is the brush used last, Alt+D the brush pie, and numpad + and - the tool's size in every preset.  No brush has a key of its own. */
+	@Test
+	fun theBrushKeysAreBoundInEveryPreset() {
+		for (presetId in KEYMAP_PRESET_IDS) {
+			val keymap = Keymap.fromSpecs(keymapPresetSpecs(presetId))
+
+			assertEquals(KeyChord(keyName = "KeyD"), keymap.chordFor("brush.last"), "D in $presetId")
+			assertEquals(KeyChord(keyName = "KeyD", alt = true), keymap.chordFor("brush.pie"), "Alt+D in $presetId")
+			assertEquals(KeyChord(keyName = "NumpadAdd"), keymap.chordFor("mesh.circleSelect.grow"), "numpad + in $presetId")
+			assertEquals(KeyChord(keyName = "NumpadSubtract"), keymap.chordFor("mesh.circleSelect.shrink"), "numpad - in $presetId")
+			assertNull(keymap.chordFor("brush.grab"), presetId)
+		}
+	}
+
 	/** Cut, Copy, and Paste use Ctrl+X, Ctrl+C, and Ctrl+V in every preset. */
 	@Test
 	fun theClipboardIsOnCtrlXAndCtrlCAndCtrlVInEveryPreset() {

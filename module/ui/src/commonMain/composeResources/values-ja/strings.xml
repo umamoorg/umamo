@@ -418,9 +418,11 @@
 	<string name="cmd_mesh_select_mode_face">面選択モード</string>
 	<string name="cmd_mesh_box_select">ボックス選択</string>
 	<string name="cmd_mesh_circle_select">サークル選択</string>
+	<string name="cmd_brush_last">最後に使ったブラシ</string>
+	<string name="cmd_brush_pie">ブラシ</string>
 	<string name="cmd_brush_grab">グラブブラシ</string>
-	<string name="cmd_mesh_circle_grow">サークル半径を拡大</string>
-	<string name="cmd_mesh_circle_shrink">サークル半径を縮小</string>
+	<string name="cmd_mesh_circle_grow">ツールの半径を拡大</string>
+	<string name="cmd_mesh_circle_shrink">ツールの半径を縮小</string>
 	<string name="cmd_uv_mirror_u">UV を左右反転</string>
 	<string name="cmd_uv_mirror_v">UV を上下反転</string>
 
@@ -712,6 +714,7 @@
 	<string name="status_bind_edit_mode">編集モード</string>
 	<string name="status_bind_visibility">表示切替</string>
 	<string name="status_bind_grab">移動</string>
+	<string name="status_bind_brush">ブラシ</string>
 	<string name="status_bind_scale">拡大縮小</string>
 	<string name="status_bind_extrude">押し出し</string>
 	<string name="status_bind_envelope_radius">エンベロープの半径</string>
@@ -1217,6 +1220,7 @@
 	<string name="pie_title_add">追加</string>
 	<string name="pie_title_vertex_groups">頂点グループ</string>
 	<string name="pie_title_insert_key">キー挿入</string>
+	<string name="pie_title_brush">ブラシ</string>
 	<string name="pie_insert_key_bone">ボーン</string>
 	<string name="pie_insert_key_opacity">不透明度</string>
 	<string name="pie_insert_key_colors">カラー</string>

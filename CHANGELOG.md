@@ -15,6 +15,8 @@ Umamo is early alpha.
 * Bones: Envelopes set the area around a bone that Bind with Envelope Weights gives weight to.  Alt+S scales the radius and Ctrl+Alt+S scales the falloff in Edit Mode.
 * Bones: Object Mode can now grab, rotate, scale, and duplicate whole bones.
 * Bones: Pose Mode can now grab, rotate, and scale bones and key them to parameters.  Insert Key by Type(K) has a new Bone choice.
+* Brushes: New Grab Brush that works similar to the Grab command with proportional editing turned on.
+* Brushes: Last Used Brush(D) to pick up the last used brush and Brushes(Alt+D) to open a pie menu to select a brush.
 * Clipboard: Copied objects, keys, and vertices can be pasted in another Umamo instance or after a system restart.
 * Default Forms: Drawable meshes and warp deformer lattices now store a default form that can be set and then reset back to.
 * Default Forms: Drawables meshes can also be reset to the UV mesh shape.

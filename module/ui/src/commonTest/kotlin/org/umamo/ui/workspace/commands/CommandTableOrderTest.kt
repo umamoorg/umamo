@@ -165,7 +165,7 @@ class CommandTableOrderTest {
 				objectCommands(null, null, routing, OutlinerFoldHub(), availability) +
 				transformCommands(null, routing, availability) +
 				selectCommands(null, routing, sheets, bundledBrushSettings(), availability) +
-				brushCommands(null, routing, availability) +
+				brushCommands(null, routing, bundledBrushSettings(), availability) +
 				snapCommands(null, routing, availability, AreaOverlayHub()) +
 				uvCommands(null, routing, availability) +
 				topologyCommands(null, routing, availability) +
@@ -219,6 +219,8 @@ class CommandTableOrderTest {
 				"mesh.selectLinkedAtCursor",
 				"mesh.selectLinked",
 				"edit.switchObjectUnderCursor",
+				"brush.last",
+				"brush.pie",
 				"brush.grab",
 				"transform.pivotPie",
 				"transform.pivot.median",

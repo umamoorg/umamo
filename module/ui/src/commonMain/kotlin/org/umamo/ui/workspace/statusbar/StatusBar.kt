@@ -38,6 +38,7 @@ import org.umamo.ui.kit.Text
 import org.umamo.ui.model.LocalEditorSession
 import org.umamo.ui.model.LocalPuppet
 import org.umamo.ui.model.LocalSelection
+import org.umamo.ui.model.rememberEditedOwners
 import org.umamo.ui.progress.LocalProgressTracker
 import org.umamo.ui.resources.*
 import org.umamo.ui.theme.LocalUmamoColors
@@ -167,10 +168,11 @@ private fun ContextBindsZone() {
 	// The table is a plain map, so the revision is what re-reads it: a document swap lands its commands
 	// from effects AFTER the composition the swap caused, and only the bump brings this zone back.
 	val registered = remember(commands.revision) { commands.all() }
+	val editedOwners = rememberEditedOwners(session)
 	// Availability is a live query the snapshot system cannot see, so these keys ARE the contract: a
 	// hinted command's availability and its hint's suggestedWhen may depend on the registered table (and
-	// so the document), the mode, and nothing else - which is what CommandHint asks of them.
-	val hints = remember(registered, keymap, hoveredKind, editorMode) { statusHintsFor(registered, keymap, hoveredKind) }
+	// so the document), the mode, what is being edited, and nothing else - which is what CommandHint asks of them.
+	val hints = remember(registered, keymap, hoveredKind, editorMode, editedOwners) { statusHintsFor(registered, keymap, hoveredKind) }
 	val entries =
 		if (operatorActive) {
 			buildList {

@@ -6,9 +6,7 @@ import org.umamo.edit.TransformAxisConstraint
 import org.umamo.edit.editsElements
 import org.umamo.edit.selectsObjects
 import org.umamo.edit.transform.putDownSelectTool
-import org.umamo.ui.action.CommandRegistry
 import org.umamo.ui.action.KeyChord
-import org.umamo.ui.action.Keymap
 import org.umamo.ui.action.keyName
 import org.umamo.ui.workspace.commands.gestureRuns
 import org.umamo.ui.workspace.commands.pieMenuEntriesFor
@@ -17,6 +15,9 @@ import org.umamo.ui.workspace.commands.pieMenuEntriesFor
  * Shell modal key precedence run in the root's onPreviewKeyEvent before keymap dispatch.
  * Arms are ordered by UI stacking; ModalKeyLadderTest pins this order.
  */
+
+/** The commands that run during a brush stroke, which change nothing but the size of the brush. */
+private val COMMANDS_DURING_A_STROKE = setOf("mesh.circleSelect.grow", "mesh.circleSelect.shrink")
 
 /**
  * Routes a key event through the shell's modal precedence, falling through to the keymap when unclaimed.
@@ -132,6 +133,17 @@ internal fun handleModalKeyLadder(stroke: ShellKeyStroke, state: ShellModalState
 				}
 			}
 
+			// A held brush stroke takes every key: Escape drops it, and only the brush's size can change under it.
+			stroke.isDown && editorSession?.brushStrokeRunning?.value == true -> {
+				if (isEscapeDown) {
+					editorSession.requestMeshGestureCancel()
+				} else {
+					handleShellKey(stroke, state)
+				}
+
+				true
+			}
+
 			// Cancel an active modal operator (mesh, object, or UV) before any selection clear.
 			isEscapeDown && editorSession?.activeOperator != null -> {
 				editorSession.clearActiveOperator()
@@ -244,7 +256,7 @@ internal fun handleModalKeyLadder(stroke: ShellKeyStroke, state: ShellModalState
 				true
 			}
 
-			// Put an armed brush down.  A stroke, or whatever else runs over the brush, has taken Escape above.
+			// Put an armed brush down.  Whatever else runs over the brush has taken Escape above.
 			(isEscapeDown || isEnterDown) && editorSession?.armedBrush?.value != null && !editorSession.viewportGestureActive.value -> {
 				editorSession.clearBrush()
 				true
@@ -265,7 +277,7 @@ internal fun handleModalKeyLadder(stroke: ShellKeyStroke, state: ShellModalState
 			}
 
 			else -> {
-				handleShellKey(stroke, keymap, commandRegistry)
+				handleShellKey(stroke, state)
 			}
 		}
 	}
@@ -289,6 +301,16 @@ internal fun shellHoldsInput(state: ShellModalState): Boolean =
 	}
 
 /**
+ * Returns true when a held brush stroke keeps a command from running, so that nothing edits what it is painting over.
+ *
+ * @param ShellModalState state     Modal state consulted by the ladder.
+ * @param String          commandId The command a key or a controller asks for.
+ * @return Boolean True when the command has to wait for the release.
+ */
+internal fun strokeHoldsCommand(state: ShellModalState, commandId: String): Boolean =
+	state.editorSession?.brushStrokeRunning?.value == true && commandId !in COMMANDS_DURING_A_STROKE
+
+/**
  * Returns true when a gesture capturing the initial pose is active (modal transform, select drag, or scrub).
  *
  * @param ShellModalState state Modal state consulted by the ladder.
@@ -297,14 +319,14 @@ internal fun shellHoldsInput(state: ShellModalState): Boolean =
 internal fun gestureHoldsPose(state: ShellModalState): Boolean = gestureRuns(state.editorSession, state.scrubCancel)
 
 /**
- * Translates a key press into a [KeyChord] and invokes its bound command through [registry].
+ * Translates a key press into a [KeyChord] and invokes its bound command, unless a held brush stroke keeps it from
+ * running ([strokeHoldsCommand]).
  *
- * @param ShellKeyStroke  stroke   Decoded key press.
- * @param Keymap          keymap   Active keymap.
- * @param CommandRegistry registry Command registry to dispatch into.
+ * @param ShellKeyStroke  stroke Decoded key press.
+ * @param ShellModalState state  The keymap to look in and the registry to dispatch into.
  * @return Boolean True when a bound command ran.
  */
-private fun handleShellKey(stroke: ShellKeyStroke, keymap: Keymap, registry: CommandRegistry): Boolean {
+private fun handleShellKey(stroke: ShellKeyStroke, state: ShellModalState): Boolean {
 	if (!stroke.isDown) {
 		return false
 	}
@@ -318,9 +340,9 @@ private fun handleShellKey(stroke: ShellKeyStroke, keymap: Keymap, registry: Com
 			alt = stroke.alt,
 			controlKey = stroke.controlKey,
 		)
-	val commandId = keymap.commandForPress(chord) ?: return false
+	val commandId = state.keymap.commandForPress(chord) ?: return false
 
-	return registry.invoke(commandId)
+	return !strokeHoldsCommand(state, commandId) && state.commandRegistry.invoke(commandId)
 }
 
 /**

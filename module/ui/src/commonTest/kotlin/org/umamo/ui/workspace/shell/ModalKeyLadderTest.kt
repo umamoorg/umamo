@@ -1137,17 +1137,67 @@ class ModalKeyLadderTest {
 		assertNotNull(session.armedBrush.value, "and so has the drag of a panel")
 	}
 
-	/** Enter during a stroke leaves the brush armed. */
+	/**
+	 * A held stroke takes every key press and runs only what resizes the brush.  Escape asks for the stroke to be
+	 * dropped, and with no stroke held each key does what it is bound to.
+	 */
 	@Test
-	fun enterDuringAStrokeLeavesTheBrushArmed() {
+	fun aHeldStrokeTakesEveryKeyAndRunsOnlyTheBrushSize() =
+		runTest {
+			val bound =
+				mapOf(
+					Key.Delete to "object.delete",
+					Key.Tab to "mode.toggleEdit",
+					Key.D to "brush.last",
+					Key.NumPadAdd to "mesh.circleSelect.grow",
+					Key.NumPadSubtract to "mesh.circleSelect.shrink",
+				)
+			val ran = mutableListOf<String>()
+			val registry = CommandRegistry().apply { bound.values.forEach { commandId -> register(Command(commandId, title = Res.string.cmd_mesh_grab) { ran.add(commandId) }) } }
+			val session = session(EditorMode.Edit)
+			session.beginBrush(BrushKind.Grab, areaId)
+			val state = ShellModalState(editorSession = session, commandRegistry = registry, keymap = Keymap(bound.map { (key, commandId) -> KeyChord(assertNotNull(keyName(key))) to commandId }.toMap()))
+			var cancels = 0
+			val collector = launch { session.meshGestureCancelRequests.collect { cancels++ } }
+			@OptIn(ExperimentalCoroutinesApi::class)
+			runCurrent()
+
+			session.setBrushStrokeRunning(true)
+
+			for (key in bound.keys + Key.Enter + Key.Q) {
+				assertTrue(press(key, state), "$key is taken")
+			}
+
+			assertEquals(listOf("mesh.circleSelect.grow", "mesh.circleSelect.shrink"), ran)
+			assertNotNull(session.armedBrush.value, "Enter leaves the brush armed")
+			@OptIn(ExperimentalCoroutinesApi::class)
+			runCurrent()
+			assertEquals(0, cancels)
+
+			assertTrue(escape(state))
+			@OptIn(ExperimentalCoroutinesApi::class)
+			runCurrent()
+			assertEquals(1, cancels)
+			assertNotNull(session.armedBrush.value, "Escape drops the stroke alone")
+
+			session.setBrushStrokeRunning(false)
+			ran.clear()
+			bound.keys.forEach { key -> press(key, state) }
+			assertEquals(bound.values.toList(), ran, "with no stroke held")
+			collector.cancel()
+		}
+
+	/** A dialog that comes up during a stroke still has the keys. */
+	@Test
+	fun aDialogOutranksAHeldStroke() {
 		val session = session(EditorMode.Edit)
 		session.beginBrush(BrushKind.Grab, areaId)
 		session.setBrushStrokeRunning(true)
+		val overlays = ShellOverlayState().apply { pendingAlert = AlertRequest(Res.string.cmd_mesh_grab) }
 
-		enter(ShellModalState(editorSession = session))
+		assertTrue(escape(ShellModalState(overlays = overlays, editorSession = session)))
 
-		assertNotNull(session.armedBrush.value)
-		assertTrue(session.brushStrokeRunning.value)
+		assertNull(overlays.pendingAlert)
 	}
 
 	@Test

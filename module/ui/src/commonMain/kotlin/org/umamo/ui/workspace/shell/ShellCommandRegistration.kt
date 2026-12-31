@@ -251,7 +251,7 @@ internal fun RegisterShellCommands(
 					addAll(parameterCommands(editorSession, availability))
 					addAll(transformCommands(editorSession, routing, availability))
 					addAll(selectCommands(editorSession, routing, keyformSheetViews, brushSettings, availability))
-					addAll(brushCommands(editorSession, routing, availability))
+					addAll(brushCommands(editorSession, routing, brushSettings, availability))
 					addAll(snapCommands(editorSession, routing, availability, areaOverlays))
 					addAll(uvCommands(editorSession, routing, availability))
 					addAll(topologyCommands(editorSession, routing, availability))

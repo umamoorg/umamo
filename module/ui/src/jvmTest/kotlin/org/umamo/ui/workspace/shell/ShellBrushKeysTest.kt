@@ -19,6 +19,7 @@ import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isFocused
 import androidx.compose.ui.test.isPopup
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
@@ -29,6 +30,7 @@ import androidx.compose.ui.test.pressKey
 import androidx.compose.ui.test.v2.runComposeUiTest
 import kotlinx.coroutines.runBlocking
 import org.jetbrains.compose.resources.getString
+import org.umamo.edit.ArmedBrush
 import org.umamo.edit.BrushKind
 import org.umamo.edit.EditorMode
 import org.umamo.edit.EditorSession
@@ -37,14 +39,19 @@ import org.umamo.edit.transform.beginBrush
 import org.umamo.ui.LocalSettings
 import org.umamo.ui.action.CommandRegistry
 import org.umamo.ui.defaultSettingsJson
+import org.umamo.ui.model.LocalEditorMode
 import org.umamo.ui.model.LocalEditorSession
 import org.umamo.ui.model.LocalPuppet
+import org.umamo.ui.model.LocalSelection
+import org.umamo.ui.model.rememberSessionEditorState
 import org.umamo.ui.resources.Res
 import org.umamo.ui.resources.brush_options_strength
+import org.umamo.ui.resources.cmd_brush_grab
 import org.umamo.ui.resources.history_brush_grab
 import org.umamo.ui.viewport.BrushSettings
 import org.umamo.ui.viewport.LocalBrushSettings
 import org.umamo.ui.viewport.StubPuppetViewportService
+import org.umamo.ui.viewport.ViewportSettings
 import org.umamo.ui.viewport.bundledBrushSettings
 import org.umamo.ui.viewport.viewport2d.RIG_CAMERA
 import org.umamo.ui.viewport.viewport2d.RIG_QUAD
@@ -58,6 +65,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotEquals
 import kotlin.test.assertNotNull
+import kotlin.test.assertNotSame
 import kotlin.test.assertNull
 import kotlin.test.assertSame
 import kotlin.test.assertTrue
@@ -65,7 +73,7 @@ import kotlin.test.assertTrue
 /** The brushed viewport's test tag. */
 private const val BRUSHED_VIEWPORT = "brushedViewport"
 
-/** Escape, Enter, the right button, and the operation strip with a brush armed, through the whole shell. */
+/** The keys, the toolbar button, the right button, and the operation strip with a brush armed, through the whole shell. */
 @OptIn(ExperimentalTestApi::class)
 class ShellBrushKeysTest {
 	/** A viewport of the shell with the Edit overlay in it and nothing drawn beneath. */
@@ -92,24 +100,36 @@ class ShellBrushKeysTest {
 		}
 	}
 
-	/** Mounts the shell over an Edit-mode session with a Grab brush armed that covers the whole quad. */
-	private fun ComposeUiTest.mountArmed(): EditorSession {
+	/** The brush settings of the shell that is mounted, with a Grab brush that covers the whole quad. */
+	private val brushSettings =
+		bundledBrushSettings().also { store -> store.update(BrushKind.Grab) { BrushSettings(size = 100f, strength = 1f, falloff = ProportionalFalloff.Constant) } }
+
+	/** Mounts the shell over an Edit-mode session with no brush armed. */
+	private fun ComposeUiTest.mountShell(): Pair<EditorSession, OverlayViewportHost> {
 		val session = gizmoEditSession()
 		val host = OverlayViewportHost(session)
 		val settings = inMemorySettings(runBlocking { defaultSettingsJson() })
-		val brushSettings = bundledBrushSettings()
-		brushSettings.update(BrushKind.Grab) { BrushSettings(size = 100f, strength = 1f, falloff = ProportionalFalloff.Constant) }
 		setContent {
+			val editorState = rememberSessionEditorState(session)
 			CompositionLocalProvider(
 				LocalSettings provides settings,
 				LocalBrushSettings provides brushSettings,
 				LocalEditorSession provides session,
+				LocalSelection provides editorState,
+				LocalEditorMode provides editorState,
 				LocalPuppet provides session.model.value,
 			) {
 				EditorShell(viewportHost = host, commandRegistry = CommandRegistry())
 			}
 		}
 		waitForIdle()
+
+		return session to host
+	}
+
+	/** Mounts the shell over an Edit-mode session with the Grab brush armed. */
+	private fun ComposeUiTest.mountArmed(): EditorSession {
+		val (session, host) = mountShell()
 		session.beginBrush(BrushKind.Grab, assertNotNull(host.areaId, "fixture: the shell shows a viewport"))
 		waitForIdle()
 		assertNotNull(session.armedBrush.value, "fixture: the brush is armed")
@@ -161,6 +181,62 @@ class ShellBrushKeysTest {
 			typeKey(Key.Escape)
 			assertNull(session.armedBrush.value)
 			assertEquals(EditorMode.Edit, session.mode.value)
+		}
+
+	/** D over the viewport arms the brush there, and D again puts it down. */
+	@Test
+	fun theLastBrushKeyArmsAndPutsDown() =
+		runComposeUiTest {
+			val (session, host) = mountShell()
+			onNodeWithTag(BRUSHED_VIEWPORT).performMouseInput { moveTo(center) }
+
+			typeKey(Key.D)
+			assertEquals(ArmedBrush(BrushKind.Grab, assertNotNull(host.areaId)), session.armedBrush.value)
+
+			typeKey(Key.D)
+			assertNull(session.armedBrush.value)
+		}
+
+	/** The toolbar's button arms the brush and, lit, puts it down. */
+	@Test
+	fun theToolbarButtonArmsAndPutsDown() =
+		runComposeUiTest {
+			val (session, host) = mountShell()
+			val button = onNodeWithContentDescription(getString(Res.string.cmd_brush_grab))
+
+			clickOn(button)
+			assertEquals(ArmedBrush(BrushKind.Grab, assertNotNull(host.areaId)), session.armedBrush.value)
+
+			clickOn(button)
+			assertNull(session.armedBrush.value)
+		}
+
+	/** During a stroke the numpad keys resize the brush, and Tab and D leave the mode, the brush, and the stroke alone. */
+	@Test
+	fun aHeldStrokeLeavesOnlyTheSizeKeysWorking() =
+		runComposeUiTest {
+			val session = mountArmed()
+			val modelBefore = session.model.value
+			val sizeBefore = brushSettings[BrushKind.Grab].size
+			beginStroke(session)
+
+			typeKey(Key.NumPadAdd)
+			assertEquals(sizeBefore + ViewportSettings.BRUSH_SIZE_STEP, brushSettings[BrushKind.Grab].size)
+
+			for (key in listOf(Key.Tab, Key.D, Key.X, Key.Enter)) {
+				typeKey(key)
+				assertEquals(EditorMode.Edit, session.mode.value, "$key")
+				assertNotNull(session.armedBrush.value, "$key")
+				assertTrue(session.brushStrokeRunning.value, "$key")
+				assertSame(modelBefore, session.model.value, "$key")
+			}
+
+			onNodeWithTag(BRUSHED_VIEWPORT).performMouseInput { release() }
+			waitForIdle()
+			assertNotSame(modelBefore, session.model.value, "the stroke lands")
+
+			typeKey(Key.Tab)
+			assertEquals(EditorMode.Object, session.mode.value, "and Tab works again")
 		}
 
 	/** Enter puts an armed brush down as Escape does. */

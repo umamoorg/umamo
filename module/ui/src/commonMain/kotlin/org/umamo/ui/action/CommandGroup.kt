@@ -202,8 +202,11 @@ enum class CommandFamily(
 	/** The element select modes, one member per mesh domain. */
 	SelectMode(Res.string.status_select_mode),
 
-	/** The viewport toolbar's tools, containing the select tools and the modal transforms. */
+	/** The viewport toolbar's tools, containing the select tools, the modal transforms, and the brushes. */
 	ViewportTool(Res.string.group_viewport_tools),
+
+	/** The brushes, one member per brush. */
+	Brush(Res.string.pie_title_brush, { CommandSection.ToolBrush }),
 
 	/** The proportional-editing falloff curves, one member per curve. */
 	ProportionalFalloff(Res.string.header_proportional_falloff),
@@ -301,6 +304,9 @@ enum class CommandSection(override val parent: CommandFamily, val ruled: Boolean
 
 	/** The modal transforms: Grab, Rotate, and Scale. */
 	ToolTransform(CommandFamily.ViewportTool, ruled = false),
+
+	/** The brushes. */
+	ToolBrush(CommandFamily.ViewportTool, ruled = false),
 
 	/** The world-space snaps that move the 2D cursor. */
 	SnapCursor(CommandFamily.Snap),

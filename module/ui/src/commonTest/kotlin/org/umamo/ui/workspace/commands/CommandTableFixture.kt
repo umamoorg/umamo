@@ -241,7 +241,7 @@ private fun shellCommandTableFunctions(session: EditorSession? = null): List<Lis
 		parameterCommands(session, availability),
 		transformCommands(session, routing, availability),
 		selectCommands(session, routing, sheets, bundledBrushSettings(), availability),
-		brushCommands(session, routing, availability),
+		brushCommands(session, routing, bundledBrushSettings(), availability),
 		snapCommands(session, routing, availability, AreaOverlayHub()),
 		uvCommands(session, routing, availability),
 		topologyCommands(session, routing, availability),

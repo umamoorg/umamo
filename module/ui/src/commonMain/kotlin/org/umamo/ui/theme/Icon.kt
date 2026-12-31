@@ -99,17 +99,19 @@ val LocalUmamoIcons =
 		gripVertical = simpleIcon("M8 5a1 1 0 1 0 2 0a1 1 0 1 0 -2 0 M8 12a1 1 0 1 0 2 0a1 1 0 1 0 -2 0 M8 19a1 1 0 1 0 2 0a1 1 0 1 0 -2 0 M14 5a1 1 0 1 0 2 0a1 1 0 1 0 -2 0 M14 12a1 1 0 1 0 2 0a1 1 0 1 0 -2 0 M14 19a1 1 0 1 0 2 0a1 1 0 1 0 -2 0"),
 		// Tabler "grip-horizontal" (viewBox 0 0 24 24, stroked).
 		gripHorizontal = simpleIcon("M4 9a1 1 0 1 0 2 0a1 1 0 1 0 -2 0 M4 15a1 1 0 1 0 2 0a1 1 0 1 0 -2 0 M11 9a1 1 0 1 0 2 0a1 1 0 1 0 -2 0 M11 15a1 1 0 1 0 2 0a1 1 0 1 0 -2 0 M18 9a1 1 0 1 0 2 0a1 1 0 1 0 -2 0 M18 15a1 1 0 1 0 2 0a1 1 0 1 0 -2 0"),
-		// Tabler "marquee-2" (viewBox 0 0 24 24, stroked) - the Box Select tool.
+		// Tabler "marquee-2" (viewBox 0 0 24 24, stroked).
 		toolBoxSelect = simpleIcon("M4 6v-1a1 1 0 0 1 1 -1h1m5 0h2m5 0h1a1 1 0 0 1 1 1v1m0 5v2m0 5v1a1 1 0 0 1 -1 1h-1m-5 0h-2m-5 0h-1a1 1 0 0 1 -1 -1v-1m0 -5v-2"),
-		// Tabler "circle-dashed" (viewBox 0 0 24 24, stroked) - the Circle Select brush.
+		// Tabler "circle-dashed" (viewBox 0 0 24 24, stroked).
 		toolCircleSelect = simpleIcon("M8.56 3.69a9 9 0 0 0 -2.92 1.95 M3.69 8.56a9 9 0 0 0 -.69 3.44 M3.69 15.44a9 9 0 0 0 1.95 2.92 M8.56 20.31a9 9 0 0 0 3.44 .69 M15.44 20.31a9 9 0 0 0 2.92 -1.95 M20.31 15.44a9 9 0 0 0 .69 -3.44 M20.31 8.56a9 9 0 0 0 -1.95 -2.92 M15.44 3.69a9 9 0 0 0 -3.44 -.69"),
-		// Tabler "arrows-move" (viewBox 0 0 24 24, stroked) - the Grab (move) operator.
+		// Tabler "arrows-move" (viewBox 0 0 24 24, stroked).
 		toolGrab = simpleIcon("M18 9l3 3l-3 3 M15 12h6 M6 9l-3 3l3 3 M3 12h6 M9 18l3 3l3 -3 M12 15v6 M9 6l3 -3l3 3 M12 3v6"),
-		// Tabler "rotate-clockwise" (viewBox 0 0 24 24, stroked) - the Rotate operator.
+		// Tabler "hand-grab" (viewBox 0 0 24 24, stroked).
+		toolGrabBrush = simpleIcon("M8 11v-3.5a1.5 1.5 0 0 1 3 0v2.5 M11 9.5v-3a1.5 1.5 0 0 1 3 0v3.5 M14 7.5a1.5 1.5 0 0 1 3 0v2.5 M17 9.5a1.5 1.5 0 0 1 3 0v4.5a6 6 0 0 1 -6 6h-2h.208a6 6 0 0 1 -5.012 -2.7l-.196 -.3c-.312 -.479 -1.407 -2.388 -3.286 -5.728a1.5 1.5 0 0 1 .536 -2.022a1.867 1.867 0 0 1 2.28 .28l1.47 1.47"),
+		// Tabler "rotate-clockwise" (viewBox 0 0 24 24, stroked).
 		toolRotate = simpleIcon("M4.05 11a8 8 0 1 1 .5 4m-.5 5v-5h5"),
-		// Tabler "arrows-diagonal" (viewBox 0 0 24 24, stroked) - the Scale operator.
+		// Tabler "arrows-diagonal" (viewBox 0 0 24 24, stroked).
 		toolScale = simpleIcon("M16 4l4 0l0 4 M14 10l6 -6 M8 20l-4 0l0 -4 M4 20l6 -6"),
-		// Tabler "magnet" (viewBox 0 0 24 24, stroked) - the snap operations.
+		// Tabler "magnet" (viewBox 0 0 24 24, stroked).
 		snap = simpleIcon("M4 13v-8a2 2 0 0 1 2 -2h1a2 2 0 0 1 2 2v8a2 2 0 0 0 6 0v-8a2 2 0 0 1 2 -2h1a2 2 0 0 1 2 2v8a8 8 0 0 1 -16 0 M4 8l5 0 M15 8l4 0"),
 		// Tabler "terminal" (viewBox 0 0 24 24, stroked).
 		logsTerminal = simpleIcon("M5 7l5 5l-5 5 M12 19l7 0"),
@@ -544,6 +546,7 @@ data class UmamoIcons(
 	val toolBoxSelect: UmamoIcon,
 	val toolCircleSelect: UmamoIcon,
 	val toolGrab: UmamoIcon,
+	val toolGrabBrush: UmamoIcon,
 	val toolRotate: UmamoIcon,
 	val toolScale: UmamoIcon,
 	val snap: UmamoIcon,

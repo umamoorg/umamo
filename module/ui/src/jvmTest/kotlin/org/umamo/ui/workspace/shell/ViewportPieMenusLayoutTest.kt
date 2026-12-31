@@ -58,7 +58,7 @@ class ViewportPieMenusLayoutTest {
 			for (pieKind in PieMenuKind.entries) {
 				kind = pieKind
 				waitForIdle()
-				assertTrue(labels.size >= 2, "$pieKind: a ring of ${labels.size} chips lays nothing out against anything")
+				assertTrue(labels.isNotEmpty(), "$pieKind: a ring with no chip lays nothing out against the title")
 				val titleBounds = boundsOf(title)
 				val chipSpans = labels.mapIndexed { slotIndex, label -> spanning(boundsOf("${slotIndex + 1}"), boundsOf(label)) }
 

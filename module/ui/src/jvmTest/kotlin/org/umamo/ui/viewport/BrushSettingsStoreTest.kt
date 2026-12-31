@@ -294,6 +294,28 @@ class BrushSettingsStoreTest {
 		}
 	}
 
+	/** The brush used last is the one armed last, kept when it is put down and when another document opens. */
+	@Test
+	fun theLastBrushIsTheOneArmedLast() =
+		runComposeUiTest {
+			var session by mutableStateOf(gizmoEditSession())
+			val store = mountStore(loadSettings(), session = { session }, mounted = { true })
+			mainClock.advanceTimeByFrame()
+			assertEquals(BrushKind.Grab, store().lastBrush)
+
+			session.beginBrush(BrushKind.Smooth, AREA_ID)
+			mainClock.advanceTimeByFrame()
+			assertEquals(BrushKind.Smooth, store().lastBrush)
+
+			session.clearBrush()
+			mainClock.advanceTimeByFrame()
+			assertEquals(BrushKind.Smooth, store().lastBrush)
+
+			session = gizmoEditSession()
+			mainClock.advanceTimeByFrame()
+			assertEquals(BrushKind.Smooth, store().lastBrush)
+		}
+
 	/** Putting Circle select down or taking up Box select writes its size at once. */
 	@Test
 	fun puttingCircleSelectDownWritesAtOnce() {

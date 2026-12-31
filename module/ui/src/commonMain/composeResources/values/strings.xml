@@ -539,9 +539,12 @@
 	<string name="cmd_mesh_select_mode_face">Face Select Mode</string>
 	<string name="cmd_mesh_box_select">Box Select</string>
 	<string name="cmd_mesh_circle_select">Circle Select</string>
+	<string name="cmd_brush_last">Last Used Brush</string>
+	<string name="cmd_brush_pie">Brushes</string>
 	<string name="cmd_brush_grab">Grab Brush</string>
-	<string name="cmd_mesh_circle_grow">Grow Circle Radius</string>
-	<string name="cmd_mesh_circle_shrink">Shrink Circle Radius</string>
+	<!-- One pair of keys for the radius of whichever is in use, Circle Select or a brush. -->
+	<string name="cmd_mesh_circle_grow">Grow Tool Radius</string>
+	<string name="cmd_mesh_circle_shrink">Shrink Tool Radius</string>
 	<string name="cmd_uv_mirror_u">Mirror UVs Horizontally</string>
 	<string name="cmd_uv_mirror_v">Mirror UVs Vertically</string>
 
@@ -848,6 +851,7 @@
 	<string name="status_bind_edit_mode">Edit Mode</string>
 	<string name="status_bind_visibility">Visibility</string>
 	<string name="status_bind_grab">Grab</string>
+	<string name="status_bind_brush">Brush</string>
 	<string name="status_bind_scale">Scale</string>
 	<string name="status_bind_extrude">Extrude</string>
 	<string name="status_bind_envelope_radius">Envelope Radius</string>
@@ -1425,6 +1429,7 @@
 	<string name="pie_title_add">Add</string>
 	<string name="pie_title_vertex_groups">Vertex Groups</string>
 	<string name="pie_title_insert_key">Insert Key</string>
+	<string name="pie_title_brush">Brushes</string>
 	<string name="pie_insert_key_bone">Bone</string>
 	<string name="pie_insert_key_opacity">Opacity</string>
 	<string name="pie_insert_key_colors">Colors</string>

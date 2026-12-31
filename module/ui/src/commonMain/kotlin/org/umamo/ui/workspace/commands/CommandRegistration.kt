@@ -139,8 +139,8 @@ internal class SessionAvailability(private val session: EditorSession?) {
 	/** Applies in Pose mode while posing whole bones. */
 	val posingBones = CommandAvailability { session?.let { live -> live.mode.value == EditorMode.Pose && live.selectsObjects } == true }
 
-	/** Applies while a Circle-select brush is active. */
-	val circleToolLive = CommandAvailability { session?.activeSelectTool?.value is ActiveSelectTool.Circle }
+	/** Applies while a tool with a radius is up: Circle select or a brush. */
+	val roundToolUp = CommandAvailability { session?.let { live -> live.activeSelectTool.value is ActiveSelectTool.Circle || live.armedBrush.value != null } == true }
 
 	/**
 	 * Applies when the atlas has packable tiles and stored UVs address atlas pages.

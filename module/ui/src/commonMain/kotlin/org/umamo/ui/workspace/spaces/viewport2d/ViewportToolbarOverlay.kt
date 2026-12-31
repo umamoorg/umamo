@@ -17,6 +17,7 @@ import org.umamo.ui.action.LocalCommands
 import org.umamo.ui.action.ObserveForCommands
 import org.umamo.ui.kit.button.IconButtonAppearance
 import org.umamo.ui.model.LocalEditorSession
+import org.umamo.ui.model.rememberEditedOwners
 import org.umamo.ui.theme.LocalUmamoColors
 import org.umamo.ui.theme.LocalUmamoShapes
 
@@ -38,11 +39,14 @@ internal fun ViewportToolbarOverlay(modifier: Modifier = Modifier) {
 	val session = LocalEditorSession.current
 	val colors = LocalUmamoColors.current
 	val shapes = LocalUmamoShapes.current
-	// Recompose when tool state changes so command buttons refresh their active state.
+	// Which tool is up lights a button, and what is being edited grays the brushes.
 	ObserveForCommands(
 		session?.activeSelectTool?.collectAsState()?.value,
 		session?.activeMeshOperator?.collectAsState()?.value,
 		session?.activeObjectOperator?.collectAsState()?.value,
+		session?.armedBrush?.collectAsState()?.value,
+		session?.mode?.collectAsState()?.value,
+		rememberEditedOwners(session),
 	)
 	Column(
 		modifier =

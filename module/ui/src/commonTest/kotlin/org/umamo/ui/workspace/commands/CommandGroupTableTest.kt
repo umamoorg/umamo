@@ -1,5 +1,6 @@
 package org.umamo.ui.workspace.commands
 
+import org.umamo.edit.BrushKind
 import org.umamo.edit.EditorMode
 import org.umamo.edit.MeshOperatorKind
 import org.umamo.edit.MeshSelectMode
@@ -7,6 +8,7 @@ import org.umamo.edit.ProportionalFalloff
 import org.umamo.edit.TransformPivotMode
 import org.umamo.edit.setMeshSelectMode
 import org.umamo.edit.transform.beginBoxSelect
+import org.umamo.edit.transform.beginBrush
 import org.umamo.edit.transform.beginCircleSelect
 import org.umamo.edit.transform.beginObjectOperator
 import org.umamo.edit.transform.choiceKey
@@ -82,7 +84,7 @@ class CommandGroupTableTest {
 					listOf(CommandSection.WorkspaceSwitch, CommandSection.WorkspaceManage, CommandSection.WorkspaceTab, CommandSection.WorkspaceFiles),
 				CommandFamily.Help to
 					listOf(CommandSection.HelpLinks, CommandSection.HelpSetup, CommandSection.HelpUpdates, CommandSection.HelpLogs, CommandSection.HelpAbout),
-				CommandFamily.ViewportTool to listOf(CommandSection.ToolSelect, CommandSection.ToolTransform),
+				CommandFamily.ViewportTool to listOf(CommandSection.ToolSelect, CommandSection.ToolTransform, CommandSection.ToolBrush),
 				CommandFamily.Snap to listOf(CommandSection.SnapCursor, CommandSection.SnapSelection),
 				CommandFamily.UvSnap to listOf(CommandSection.UvSnapSelection, CommandSection.UvSnapCursor),
 				CommandFamily.Parent to listOf(CommandSection.ParentSet, CommandSection.ParentClear),
@@ -119,7 +121,7 @@ class CommandGroupTableTest {
 	@Test
 	fun theSectionsThatJoinTheBlockBeforeThemAreExactlyThese() {
 		assertEquals(
-			listOf(CommandSection.ImportPuppet, CommandSection.ExportImage, CommandSection.HelpUpdates, CommandSection.HelpLogs, CommandSection.ToolTransform),
+			listOf(CommandSection.ImportPuppet, CommandSection.ExportImage, CommandSection.HelpUpdates, CommandSection.HelpLogs, CommandSection.ToolTransform, CommandSection.ToolBrush),
 			CommandSection.entries.filter { section -> !section.ruled },
 		)
 	}
@@ -133,6 +135,7 @@ class CommandGroupTableTest {
 				CommandFamily.FileExport to CommandSection.FileDocument,
 				CommandFamily.SelectAllOfKind to CommandSection.SelectByKind,
 				CommandFamily.InvertSelectionOfKind to CommandSection.SelectByKind,
+				CommandFamily.Brush to CommandSection.ToolBrush,
 			),
 			CommandFamily.entries.filter { family -> family.parent != null }.associateWith { family -> family.parent },
 		)
@@ -356,7 +359,7 @@ class CommandGroupTableTest {
 		val lit = { registry.inGroup(CommandFamily.ViewportTool).filter { command -> command.isOn() }.map { command -> command.id } }
 
 		assertEquals(
-			listOf("mesh.boxSelect", "mesh.circleSelect", "mesh.grab", "mesh.rotate", "mesh.scale"),
+			listOf("mesh.boxSelect", "mesh.circleSelect", "mesh.grab", "mesh.rotate", "mesh.scale", "brush.grab"),
 			registry.inGroup(CommandFamily.ViewportTool).map { command -> command.id },
 		)
 		assertEquals(emptyList(), lit(), "nothing is armed")
@@ -373,6 +376,10 @@ class CommandGroupTableTest {
 
 		session.clearObjectOperator()
 		assertEquals(emptyList(), lit())
+
+		session.setMode(EditorMode.Edit)
+		session.beginBrush(BrushKind.Grab, "area")
+		assertEquals(listOf("brush.grab"), lit())
 	}
 
 	/** The proportional editing toggle reflects live session state. */

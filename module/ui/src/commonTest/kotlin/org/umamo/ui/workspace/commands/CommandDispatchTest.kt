@@ -349,7 +349,7 @@ class CommandDispatchTest {
 	fun theGrabBrushIsArmedAndPutDownInTheViewportUnderThePointer() {
 		val session = session(EditorMode.Edit)
 		var hovered = HoveredSurface(viewportArea, SpaceKind.Viewport2D)
-		val grab = brushCommands(session, CommandRouting { hovered }, SessionAvailability(session)).single { command -> command.id == "brush.grab" }
+		val grab = brushCommands(session, CommandRouting { hovered }, bundledBrushSettings(), SessionAvailability(session)).single { command -> command.id == "brush.grab" }
 		assertEquals(false, grab.state?.isOn())
 
 		grab.handler.run(null)
@@ -369,16 +369,64 @@ class CommandDispatchTest {
 		assertNull(session.armedBrush.value)
 	}
 
-	/** A brush is on offer over meshes and lattices, and not in Object mode, on bones, or with no document. */
+	/** The last brush is Grab until another is armed, and D arms it, puts down whichever is armed, and moves it to another viewport. */
 	@Test
-	fun theGrabBrushAppliesWhereThereArePointsToBrush() {
-		/** Whether the brush applies in [mode] with [selected] selected. */
+	fun theLastBrushIsArmedPutDownAndMoved() {
+		val session = session(EditorMode.Edit)
+		val brushSettings = bundledBrushSettings()
+		var hovered = HoveredSurface(viewportArea, SpaceKind.Viewport2D)
+		val last = brushCommands(session, CommandRouting { hovered }, brushSettings, SessionAvailability(session)).single { command -> command.id == "brush.last" }
+
+		last.handler.run(null)
+		assertEquals(ArmedBrush(BrushKind.Grab, viewportArea), session.armedBrush.value)
+		last.handler.run(null)
+		assertNull(session.armedBrush.value)
+
+		brushSettings.noteArmed(BrushKind.Smooth)
+		last.handler.run(null)
+		assertEquals(ArmedBrush(BrushKind.Smooth, viewportArea), session.armedBrush.value)
+
+		session.beginBrush(BrushKind.Pinch, viewportArea)
+		hovered = HoveredSurface("other-area", SpaceKind.Viewport2D)
+		last.handler.run(null)
+		assertEquals(ArmedBrush(BrushKind.Pinch, "other-area"), session.armedBrush.value, "the brush in hand, not the one before it")
+		last.handler.run(null)
+		assertNull(session.armedBrush.value)
+
+		hovered = HoveredSurface(uvArea, SpaceKind.UvEditor)
+		last.handler.run(null)
+		assertNull(session.armedBrush.value, "over the UV editor")
+	}
+
+	/** The brush pie opens over a viewport alone. */
+	@Test
+	fun theBrushPieOpensOverAViewport() {
+		val session = session(EditorMode.Edit)
+		var hovered = HoveredSurface(uvArea, SpaceKind.UvEditor)
+		val pie = brushCommands(session, CommandRouting { hovered }, bundledBrushSettings(), SessionAvailability(session)).single { command -> command.id == "brush.pie" }
+
+		pie.handler.run(null)
+		assertNull(session.activePieMenu.value)
+
+		hovered = HoveredSurface(viewportArea, SpaceKind.Viewport2D)
+		pie.handler.run(null)
+		assertEquals(PieMenuKind.Brush, session.activePieMenu.value)
+	}
+
+	/** The brushes are on offer over meshes and lattices, and not in Object mode, on bones, or with no document. */
+	@Test
+	fun theBrushCommandsApplyWhereThereArePointsToBrush() {
+		/** Whether the brush commands apply, all of them or none, with [session] open. */
+		fun apply(session: EditorSession?): Boolean =
+			brushCommands(session, routing(null), bundledBrushSettings(), SessionAvailability(session)).map { command -> command.isAvailable() }.distinct().single()
+
+		/** Whether they apply in [mode] with [selected] selected. */
 		fun applies(mode: EditorMode, selected: SelectionTarget): Boolean {
 			val session = latticeRigSession(listOf(selected))
 			session.setMode(mode)
 			assertEquals(mode, session.mode.value, "fixture: the mode is entered")
 
-			return brushCommands(session, routing(null), SessionAvailability(session)).single().isAvailable()
+			return apply(session)
 		}
 
 		assertTrue(applies(EditorMode.Edit, SelectionTarget.Drawable(LATTICE_RIG_ART)))
@@ -387,7 +435,7 @@ class CommandDispatchTest {
 		assertFalse(applies(EditorMode.Object, SelectionTarget.Drawable(LATTICE_RIG_ART)))
 		assertFalse(applies(EditorMode.Edit, SelectionTarget.Deformer(LATTICE_RIG_TURN)))
 		assertFalse(applies(EditorMode.Pose, SelectionTarget.Deformer(LATTICE_RIG_TURN)))
-		assertFalse(brushCommands(null, routing(null), SessionAvailability(null)).single().isAvailable())
+		assertFalse(apply(null))
 	}
 
 	/** Grow and Shrink change the circle's size by a wheel notch, and only while the circle is armed. */
@@ -407,6 +455,29 @@ class CommandDispatchTest {
 		registry.invoke("mesh.circleSelect.grow")
 		registry.invoke("mesh.circleSelect.shrink")
 		assertEquals(starting + ViewportSettings.BRUSH_SIZE_STEP, brushSettings.circleSelectSize)
+	}
+
+	/** With a brush armed Grow and Shrink change its size, and with Circle up over it the circle's. */
+	@Test
+	fun growAndShrinkResizeTheArmedBrush() {
+		val session = session(EditorMode.Edit)
+		val brushSettings = bundledBrushSettings()
+		val starting = brushSettings[BrushKind.Grab].size
+		val startingCircle = brushSettings.circleSelectSize
+		val registry = CommandRegistry()
+		registry.registerAll(selectCommands(session, routing(HoveredSurface(viewportArea, SpaceKind.Viewport2D)), KeyformSheetViews(), brushSettings, SessionAvailability(session)))
+
+		session.beginBrush(BrushKind.Grab, viewportArea)
+		registry.invoke("mesh.circleSelect.grow")
+		registry.invoke("mesh.circleSelect.grow")
+		registry.invoke("mesh.circleSelect.shrink")
+		val grown = starting + ViewportSettings.BRUSH_SIZE_STEP
+		assertEquals(grown to startingCircle, brushSettings[BrushKind.Grab].size to brushSettings.circleSelectSize)
+		assertEquals(starting, brushSettings[BrushKind.Push].size, "a brush that is not armed keeps its size")
+
+		registry.invoke("mesh.circleSelect")
+		registry.invoke("mesh.circleSelect.shrink")
+		assertEquals(grown to startingCircle - ViewportSettings.BRUSH_SIZE_STEP, brushSettings[BrushKind.Grab].size to brushSettings.circleSelectSize)
 	}
 
 	/** Each select tool replaces the other in the same area rather than putting it down. */
