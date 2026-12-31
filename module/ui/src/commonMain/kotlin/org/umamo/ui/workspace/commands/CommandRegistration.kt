@@ -9,6 +9,7 @@ import org.umamo.edit.Selection
 import org.umamo.edit.TopologyEdit
 import org.umamo.edit.editsElements
 import org.umamo.edit.editsKeys
+import org.umamo.edit.editsUvs
 import org.umamo.edit.selectsObjects
 import org.umamo.edit.selectsObjectsOf
 import org.umamo.edit.takesBrush
@@ -90,11 +91,8 @@ internal class SessionAvailability(private val session: EditorSession?) {
 	/** Applies whenever a document is open. */
 	val hasDocument = CommandAvailability { session != null }
 
-	/** Applies to a toolbar button wherever the transforms work: everywhere but a UV editor in Pose mode, which is view-only there. */
-	val transformsWorkThere = CommandArgumentAvailability { argument -> !isUvEditor(argument) || session?.mode?.value != EditorMode.Pose }
-
-	/** Applies to a toolbar button wherever Box and Circle select arm: everywhere but a UV editor outside Edit mode. */
-	val selectToolsWorkThere = CommandArgumentAvailability { argument -> !isUvEditor(argument) || session?.mode?.value == EditorMode.Edit }
+	/** Applies to a toolbar button wherever the transforms and the select tools work: everywhere but a UV editor in a mode that edits no UVs. */
+	val toolsWorkThere = CommandArgumentAvailability { argument -> !isUvEditor(argument) || session?.mode?.value?.editsUvs == true }
 
 	/** Applies while the pose can move (outside Edit mode). */
 	val poseUnpinned = CommandAvailability { session != null && !session.posePinned }

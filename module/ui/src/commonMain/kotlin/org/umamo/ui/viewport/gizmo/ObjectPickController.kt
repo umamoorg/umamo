@@ -88,6 +88,38 @@ internal fun resolveObjectBoxSelection(
 	}
 
 /**
+ * Adds or removes the selectable objects a circle stroke's [dabs] cover, applied in order so the last object reached
+ * becomes active: the one rule for every surface that paints whole objects.  Returns [working] unchanged if no dab
+ * covers anything.
+ *
+ * @param Selection      working   The stroke's working selection.
+ * @param Boolean        erasing   True when the stroke removes what it paints.
+ * @param List<BrushDab> dabs      The dabs, in order.
+ * @param PuppetModel    model     The model the selectable filter reads.
+ * @param Function       coveredBy The objects one dab covers, unfiltered.
+ * @return Selection The painted working selection.
+ */
+internal fun paintObjects(
+	working: Selection,
+	erasing: Boolean,
+	dabs: List<BrushDab>,
+	model: PuppetModel,
+	coveredBy: (BrushDab) -> Collection<SelectionTarget>,
+): Selection =
+	dabs.fold(working) { painted, dab ->
+		val covered = coveredBy(dab).filter { target -> model.selectableOf(target) }
+
+		if (covered.isEmpty()) {
+			painted
+		} else if (erasing) {
+			val remaining = painted.targets - covered.toSet()
+			Selection(remaining, painted.active?.takeIf { it in remaining } ?: remaining.lastOrNull())
+		} else {
+			Selection(painted.targets + covered, covered.last())
+		}
+	}
+
+/**
  * Returns the selectable drawables among [ids] as selection targets, preserving order.
  *
  * @param Iterable<DrawableId> ids   The drawables a region enclosed.

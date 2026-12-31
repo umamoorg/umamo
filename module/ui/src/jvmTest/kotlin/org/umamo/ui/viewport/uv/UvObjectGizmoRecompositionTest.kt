@@ -7,16 +7,20 @@ import org.umamo.edit.MeshOperatorKind
 import org.umamo.edit.Selection
 import org.umamo.edit.SelectionTarget
 import org.umamo.edit.TransformAxisConstraint
+import org.umamo.edit.transform.beginCircleSelect
 import org.umamo.edit.transform.beginUvOperator
 import org.umamo.ui.viewport.gizmo.LEFT_AREA
 import org.umamo.ui.viewport.gizmo.assertNothingRan
 import org.umamo.ui.viewport.gizmo.moveIn
+import org.umamo.ui.viewport.gizmo.pressIn
+import org.umamo.ui.viewport.gizmo.releaseIn
 import kotlin.test.Test
+import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
 
 /**
- * Tests what recomposes the UV editor's Object-mode overlay.  Hovering, driving a placement, changing
- * object selection, and toggling an axis constraint mid-placement run no composable.
+ * Tests what recomposes the UV editor's Object-mode overlay.  Hovering, painting with the Circle tool, driving a
+ * placement, changing object selection, and toggling an axis constraint mid-placement run no composable.
  */
 @OptIn(ExperimentalTestApi::class, InternalComposeTracingApi::class)
 class UvObjectGizmoRecompositionTest {
@@ -30,6 +34,26 @@ class UvObjectGizmoRecompositionTest {
 			moveIn(LEFT_AREA, listOf(Offset(200f, 150f), Offset(210f, 150f), Offset(220f, 160f)))
 
 			assertNothingRan(counter, "a hover")
+		}
+
+	/** With the Circle tool armed, moving its ring and painting a stroke run nothing. */
+	@Test
+	fun aCircleStrokeRunsNothing() =
+		countingUvGizmoRuns { counter ->
+			val fixture = mountUvGizmoOverlays(uvObjectSession(emptyList(), uvRigPlacedModel()), uvRigPlacementSurface())
+			fixture.session.beginCircleSelect(LEFT_AREA)
+			waitForIdle()
+			counter.reset()
+
+			moveIn(LEFT_AREA, listOf(Offset(60f, 60f), Offset(140f, 90f)))
+			assertNothingRan(counter, "moving the ring")
+
+			pressIn(LEFT_AREA, Offset(150f, 100f))
+			moveIn(LEFT_AREA, listOf(Offset(240f, 150f), Offset(330f, 200f)))
+			releaseIn(LEFT_AREA)
+
+			assertEquals(2, fixture.session.selection.value.targets.size, "the stroke did paint")
+			assertNothingRan(counter, "a circle stroke")
 		}
 
 	/** Driving a placement updates the host's readout and placement scene and runs no composable. */

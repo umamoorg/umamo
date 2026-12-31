@@ -30,6 +30,12 @@ val EditorMode.pinsPose: Boolean get() = this == EditorMode.Edit
 val EditorMode.editsElements: Boolean get() = this != EditorMode.Object
 
 /**
+ * True when the UV editor's tools work in this mode: every mode but Pose, where the UV editor is view-only because posing
+ * does not change the texture.
+ */
+val EditorMode.editsUvs: Boolean get() = this != EditorMode.Pose
+
+/**
  * The sole object kind selectable whole in this mode, or null if unrestricted.  In Pose mode warps are
  * posed via their lattice points, so only bones are selected whole.
  */

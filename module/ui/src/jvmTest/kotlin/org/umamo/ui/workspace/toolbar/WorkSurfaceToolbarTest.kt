@@ -200,13 +200,13 @@ class WorkSurfaceToolbarTest {
 			assertEquals(TOOLS.take(5), enabledTools(), "the select tools and the transforms")
 		}
 
-	/** The UV editor grays what its mode does not work with: the select tools outside Edit mode, and all of it in Pose mode. */
+	/** The UV editor offers the transforms and the select tools in Object and Edit mode, and nothing in Pose mode. */
 	@Test
 	fun theUvEditorsToolsFollowTheMode() =
 		runComposeUiTest {
 			val session = commandFixtureSession(EditorMode.Object)
 			mountToolbar(session, listOf(UV_EDITOR))
-			assertEquals(listOf("Grab Vertices", "Rotate Vertices", "Scale Vertices"), enabledTools())
+			assertEquals(TOOLS.take(5), enabledTools())
 
 			runOnIdle { session.setMode(EditorMode.Pose) }
 			waitForIdle()

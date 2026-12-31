@@ -54,7 +54,7 @@ enum class SelectableKind {
 /**
  * The selection the viewport shows: [stroke] while a circle stroke is painting, with no active item yet, so what the
  * brush paints lights up plain before the stroke commits, and the committed [selection] otherwise.  The one rule the
- * art's tint and the lattices' and bones' highlights both follow.
+ * art's tint, the lattices' and bones' highlights, and the UV editor's islands all follow.
  *
  * @param Selection  selection The committed object selection.
  * @param Selection? stroke    What an in-flight circle stroke has painted ([SessionToolLatches.previewSelection]), or

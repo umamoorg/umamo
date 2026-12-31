@@ -56,6 +56,7 @@ Umamo is early alpha.
 * Sidebar: New Vertex Weights panel to edit, copy, and normalize the weights of the active vertex in Edit Mode.
 * UI: Viewport Overlays has new Bones, Bone Envelopes, Vertex Group Weights, and Weight Limit Warnings toggles.
 * UV Editor: The toolbar is now available in the UV Editor as well.
+* UV Editor: Box Select and Circle Select now work in Object Mode.
 * Vertex Weights: Drawables can now be weighted to multiple bones and warp deformers.
 * Vertex Weights: Selecting drawables and bones then using Parent(Ctrl+P) binds them with automatic weights, envelope weights, or empty groups.
 * Vertex Weights: Vertex groups can be edited by hand in Edit Mode from the Properties panel or the Vertex Groups(Ctrl+G) pie menu.  Groups can be locked and weights can be normalized automatically.

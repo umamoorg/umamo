@@ -16,8 +16,8 @@ import kotlin.test.assertEquals
 import kotlin.test.assertNull
 
 /**
- * Tests [CommandRouting], including intentional asymmetries such as UV editors blocking select tools
- * outside Edit mode while still accepting transform targets.
+ * Tests [CommandRouting], including intentional asymmetries such as UV editors blocking select tools in Pose
+ * mode while still accepting transform targets.
  */
 class CommandRoutingTest {
 	private val viewportArea = "viewport-1"
@@ -168,26 +168,21 @@ class CommandRoutingTest {
 		assertNull(overOutliner.areaOf(SpaceKind.KeyformSheet))
 	}
 
-	/** A hovered UV editor in Edit mode arms the select tool in itself, not in the pointer's old viewport. */
-	@Test
-	fun selectToolArmsInAHoveredUvEditorInEditMode() {
-		assertEquals(uvArea, routing(HoveredSurface(uvArea, SpaceKind.UvEditor)).selectToolArea(session(EditorMode.Edit)))
-	}
-
 	/**
-	 * Outside Edit mode, a hovered UV editor refuses select tools without falling back to a viewport.
+	 * A hovered UV editor arms the select tools in itself in the modes that edit UVs, and in Pose mode refuses them
+	 * without falling back to a viewport.
 	 */
 	@Test
-	fun selectToolRefusesAHoveredUvEditorOutsideEditMode() {
+	fun selectToolArmsInAHoveredUvEditorOutsidePoseMode() {
 		val routing = routing(HoveredSurface(uvArea, SpaceKind.UvEditor))
-		assertNull(routing.selectToolArea(session(EditorMode.Object)), "Object mode over a UV editor arms nothing")
+		assertEquals(uvArea, routing.selectToolArea(commandFixtureSession(EditorMode.Object)))
+		assertEquals(uvArea, routing.selectToolArea(commandFixtureSession(EditorMode.Edit)))
+		assertNull(routing.selectToolArea(commandFixtureSession(EditorMode.Pose)), "the UV editor is view-only in Pose mode")
 		assertNull(routing.selectToolArea(null), "no document arms nothing")
-		// Verify the same routing arms in Edit mode.
-		assertEquals(uvArea, routing.selectToolArea(session(EditorMode.Edit)))
 	}
 
 	/**
-	 * Select tools arm only in a hovered viewport (or UV editor in Edit mode), with no fallback.
+	 * Select tools arm only in a hovered viewport or UV editor, with no fallback.
 	 */
 	@Test
 	fun selectToolArmsOnlyInAHoveredViewport() {
@@ -199,10 +194,10 @@ class CommandRoutingTest {
 	}
 
 	/**
-	 * Transforms over a hovered UV editor target it in either mode; beginUvOperator enforces the Edit-mode check.
+	 * Transforms over a hovered UV editor target it in every mode; beginUvOperator refuses Pose mode.
 	 */
 	@Test
-	fun transformTargetsAHoveredUvEditorInEitherMode() {
+	fun transformTargetsAHoveredUvEditorInEveryMode() {
 		assertEquals(TransformTarget.Uv(uvArea), routing(HoveredSurface(uvArea, SpaceKind.UvEditor)).transformTarget())
 	}
 

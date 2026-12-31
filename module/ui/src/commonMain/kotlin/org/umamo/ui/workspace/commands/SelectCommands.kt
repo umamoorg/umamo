@@ -215,19 +215,19 @@ internal fun selectCommands(
 		*selectAllOfKind.toTypedArray(),
 		*invertOfKind.toTypedArray(),
 		// Box (Blender B) and Circle (Blender C) select tools latch on the session; the arming surface's
-		// overlay drives the gesture (every mode in the viewport; Edit mode in the UV editor, whose
-		// overlay only composes there).
+		// overlay drives the gesture (every mode in the viewport; every mode but Pose in the UV editor, which
+		// is view-only there).
 		// ONE Box Select that acts on whatever is under the pointer, rather than a second command fighting
-		// for the same chord: a hovered keyform sheet arms its own marquee, a hovered viewport (or UV
-		// editor in Edit mode) arms the session's tool, and anything else arms nothing.  Resolved at
-		// dispatch time like every other hovered-surface command.
+		// for the same chord: a hovered keyform sheet arms its own marquee, a hovered viewport or UV editor
+		// arms the session's tool, and anything else arms nothing.  Resolved at dispatch time like every
+		// other hovered-surface command.
 		// With Circle below, the toolbar's select tools: each wears its tool glyph, stays highlighted while armed
 		// in the toolbar's own area, and disarms when run again there.
 		Command(
 			"mesh.boxSelect",
 			title = Res.string.cmd_mesh_box_select,
 			availability = availability.hasDocument,
-			availableFor = availability.selectToolsWorkThere,
+			availableFor = availability.toolsWorkThere,
 			spaces = SpaceScope.WorkSurfacesAndSheet,
 			group = CommandSection.ToolSelect,
 			icon = LocalUmamoIcons.toolBoxSelect,
@@ -249,12 +249,12 @@ internal fun selectCommands(
 				target.selectToolArea(editorSession)?.let { areaId -> editorSession?.toggleBoxSelect(areaId) }
 			}
 		},
-		// Keyform sheets have no circle brush, so selectToolArea handles only viewports and Edit-mode UV editors.
+		// Keyform sheets have no circle brush, so selectToolArea handles only viewports and UV editors.
 		Command(
 			"mesh.circleSelect",
 			title = Res.string.cmd_mesh_circle_select,
 			availability = availability.hasDocument,
-			availableFor = availability.selectToolsWorkThere,
+			availableFor = availability.toolsWorkThere,
 			spaces = SpaceScope.WorkSurfaces,
 			group = CommandSection.ToolSelect,
 			icon = LocalUmamoIcons.toolCircleSelect,
