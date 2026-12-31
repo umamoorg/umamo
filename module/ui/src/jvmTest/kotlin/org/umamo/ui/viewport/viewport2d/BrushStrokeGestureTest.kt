@@ -280,17 +280,43 @@ class BrushStrokeGestureTest {
 
 			shiftScrollIn(LEFT_AREA, -1f)
 			assertEquals(listOf(LEFT_AREA), fixture.service.zoomRequests)
-			withKeyHeld(LEFT_AREA, Key.CtrlLeft) { scrollIn(LEFT_AREA, -1f) }
-			assertEquals(listOf(LEFT_AREA), fixture.service.zoomRequests)
-			assertEquals(40f + ViewportSettings.BRUSH_SIZE_STEP, fixture.brushSettings[BrushKind.Grab].size)
 
 			moveIn(RIGHT_AREA, listOf(onVertexOne))
 			scrollIn(RIGHT_AREA, -1f)
 			assertEquals(listOf(LEFT_AREA, RIGHT_AREA), fixture.service.zoomRequests, "the other viewport's wheel still zooms")
 		}
 
+	/** Ctrl+Wheel makes the brush weaker or stronger, from nothing to full, and changes neither its size nor the view. */
+	@Test
+	fun ctrlAndTheWheelSetTheStrength() =
+		runComposeUiTest {
+			val fixture = mountBrushing(gizmoEditSession())
+			val session = fixture.session
+
+			/** Turns the wheel [notches] down with Ctrl held, or up below zero, and reads the strength it leaves. */
+			fun strengthAfter(notches: Float): Float {
+				withKeyHeld(LEFT_AREA, Key.CtrlLeft) { scrollIn(LEFT_AREA, notches) }
+
+				return fixture.brushSettings[BrushKind.Grab].strength
+			}
+			moveIn(LEFT_AREA, listOf(onVertexOne))
+			assertEquals(1f, strengthAfter(-1f), "it is at its full strength already")
+			assertEquals(0.5f, strengthAfter(10f))
+			dragIn(LEFT_AREA, onVertexOne, listOf(tenUnitsDown))
+			assertEquals(5f, rigPositionsOf(session, RIG_QUAD)[3], 1e-4f, "the next stroke is half as strong")
+
+			val stepsBefore = stepsOf(session)
+			assertEquals(0f, strengthAfter(30f))
+			dragIn(LEFT_AREA, tenUnitsDown, listOf(onVertexOne))
+			assertEquals(stepsBefore, stepsOf(session), "a brush of no strength records no step")
+
+			assertEquals(0.05f, strengthAfter(-1f))
+			assertEquals(EVEN_BRUSH.copy(strength = 0.05f), fixture.brushSettings[BrushKind.Grab], "nothing else of the brush changed")
+			assertTrue(fixture.service.zoomRequests.isEmpty())
+		}
+
 	/**
-	 * A size changed during a stroke, by the wheel with Shift or without or by anything else, counts at once from the press:
+	 * A size changed during a stroke, by the wheel with Shift, with Ctrl, or without or by anything else, counts at once from the press:
 	 * the stroke starts 30 px beside the quad's corner.
 	 */
 	@Test
@@ -299,6 +325,7 @@ class BrushStrokeGestureTest {
 			listOf<Pair<String, ComposeUiTest.(GizmoOverlayFixture, Float) -> Unit>>(
 				"the wheel" to { _, notches -> scrollIn(LEFT_AREA, -notches) },
 				"the wheel with Shift" to { _, notches -> shiftScrollIn(LEFT_AREA, -notches) },
+				"the wheel with Ctrl" to { _, notches -> withKeyHeld(LEFT_AREA, Key.CtrlLeft) { scrollIn(LEFT_AREA, -notches) } },
 				"the settings" to { fixture, notches ->
 					fixture.brushSettings.stepBrushSize(BrushKind.Grab, notches)
 					waitForIdle()
@@ -325,6 +352,7 @@ class BrushStrokeGestureTest {
 
 				assertEquals(listOf(0f, 0f, 20f, 10f, 20f, 20f, 0f, 20f), rigPositionsOf(session, RIG_QUAD), name)
 				assertTrue(fixture.service.zoomRequests.isEmpty(), "$name: a held stroke keeps the wheel to itself")
+				assertEquals(EVEN_BRUSH.strength, fixture.brushSettings[BrushKind.Grab].strength, "$name: and it is the size's alone")
 			}
 		}
 	}

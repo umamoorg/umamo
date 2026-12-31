@@ -50,6 +50,7 @@ import org.umamo.ui.viewport.resyncAfterElementGesture
  *   - VertexSlide.kt: the slide's frozen candidates and the per-frame edge pick.
  *   - EditGizmoRequests.kt: the area-gated collectors for Select Linked, Alt+Q, Rip, and the snaps.
  *   - BrushStrokeController.kt: the strokes of the armed brush, from the press to the step they land as.
+ *   - ShownBrush.kt: whether that brush shows here, for its ring and for the badge in the HUD.
  *   - MeshDrivePreview.kt: where a transform or a stroke shows before it lands.
  *   - EditGizmoPointerInput.kt: the pointer loop (modal transform, circle tool, armed brush, idle selection).
  *   - DeformerHover.kt: the lattice or bone the pointer is over in Pose mode, drawn in the hover color (shared
@@ -105,9 +106,6 @@ fun ViewportEditGizmoOverlay(
 	val model by session.model.collectAsState()
 	val activeOperator by session.activeMeshOperator.collectAsState()
 	val activeSelectTool by session.activeSelectTool.collectAsState()
-	val activeUvOperator by session.activeUvOperator.collectAsState()
-	val zoomRegionArmedArea by session.zoomRegionArmedArea.collectAsState()
-	val armedBrush by session.armedBrush.collectAsState()
 	// Held as State, not read here: the chrome reads them only while drawing a gesture this area owns.
 	val axisConstraintState = session.axisConstraint.collectAsState()
 	val proportionalEditState = session.proportionalEdit.collectAsState()
@@ -191,11 +189,7 @@ fun ViewportEditGizmoOverlay(
 	LaunchedEffect(brushStroke) {
 		brushStroke.followSizeChanges()
 	}
-	// While another tool has the pointer, the brush stays armed and shows nothing.
-	val shownBrush =
-		armedBrush
-			?.takeIf { armed -> armed.areaId == areaId && activeOperator == null && activeUvOperator == null && activeSelectTool == null && zoomRegionArmedArea != areaId }
-			?.brush
+	val shownBrush = rememberShownBrush(session, areaId)
 
 	// Abandon any in-flight modal operator or select gesture and clear deformer hover if unmounted mid-gesture.
 	DisposableEffect(modalTransform) {

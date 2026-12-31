@@ -653,7 +653,7 @@ fun rememberPuppetViewportHost(
 							widthPx = widthPx,
 							heightPx = heightPx,
 						)
-						// The HUD layer draws topmost (the modal-op status badge, the active-mesh info chip,
+						// The HUD layer draws topmost (the modal-op or brush badge, the active-mesh info chip,
 						// and the zoom readout).  It installs no pointer input, so it never steals a gesture
 						// from the overlays below.  The zoom readout takes the LIVE camera - the wheel
 						// updates it immediately, where the frame camera lags the raster.  The near-cursor

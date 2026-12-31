@@ -21,10 +21,14 @@ import org.umamo.edit.BrushKind
 import org.umamo.edit.EditorSession
 import org.umamo.settings.Settings
 import org.umamo.ui.LocalSettings
+import org.umamo.ui.kit.field.roundToDecimals
 import kotlin.time.Duration.Companion.milliseconds
 
 /** How long after the last change the settings are written, so that turning the wheel writes the file once. */
 internal const val BRUSH_SETTINGS_WRITE_DELAY_MS = 400L
+
+/** The decimals a stepped strength keeps: enough for a touchpad's small steps, and few enough that the steps add up exactly. */
+private const val STEPPED_STRENGTH_DECIMALS = 4
 
 /** The application's [BrushSettingsStore]. */
 internal val LocalBrushSettings = staticCompositionLocalOf<BrushSettingsStore> { error("LocalBrushSettings not provided") }
@@ -94,6 +98,20 @@ internal class BrushSettingsStore(private val settings: Settings, private val sc
 	 */
 	fun stepBrushSize(brush: BrushKind, steps: Float) {
 		update(brush) { settings -> settings.copy(size = settings.size + steps * ViewportSettings.BRUSH_SIZE_STEP) }
+	}
+
+	/**
+	 * Makes [brush] stronger or weaker, within the range of a brush's strength.
+	 *
+	 * @param BrushKind brush The brush.
+	 * @param Float     steps How many wheel notches, below zero for weaker.
+	 */
+	fun stepBrushStrength(brush: BrushKind, steps: Float) {
+		update(brush) { settings ->
+			val stepped = (settings.strength + steps * ViewportSettings.BRUSH_STRENGTH_STEP).coerceIn(ViewportSettings.BRUSH_STRENGTH_RANGE)
+
+			settings.copy(strength = roundToDecimals(stepped, STEPPED_STRENGTH_DECIMALS))
+		}
 	}
 
 	/**

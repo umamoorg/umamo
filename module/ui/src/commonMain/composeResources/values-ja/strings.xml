@@ -794,6 +794,7 @@
 	<string name="hud_about_x">X軸まわり</string>
 	<string name="hud_about_z">Z軸まわり</string>
 	<string name="hud_pivot_depth">奥行き %1$d px · %2$s</string>
+	<string name="hud_brush">%1$s  サイズ %2$d px  強さ %3$s</string>
 
 	<string name="cmd_transform_pivot_pie">ピボットポイント</string>
 	<string name="cmd_transform_pivot_median">中点</string>
@@ -1256,9 +1257,9 @@
 	<string name="sidebar_panel_active_tool">アクティブツール</string>
 	<string name="sidebar_panel_vertex_weights">頂点ウェイト</string>
 	<string name="sidebar_tool_settings_hint">ツールが選択されていません。</string>
-	<string name="brush_settings_size_description">ブラシの半径（画面上のピクセル）。ビューをズームしても変わりません。</string>
+	<string name="brush_settings_size_description">ブラシの半径（画面上のピクセル）。</string>
 	<string name="brush_settings_selected">選択のみ</string>
-	<string name="brush_settings_selected_description">ブラシの対象を、選択している点に限ります。</string>
+	<string name="brush_settings_selected_description">ブラシの対象を、選択している要素に限ります。</string>
 	<string name="sidebar_item_nothing_selected">何も選択されていません。</string>
 	<string name="sidebar_cursor_x_description">2Dカーソルの水平方向の位置（ワールド軸からの距離）。</string>
 	<string name="sidebar_cursor_z_description">2Dカーソルの垂直方向の位置（ワールド軸から上が正）。</string>

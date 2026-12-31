@@ -17,6 +17,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
+import org.umamo.edit.BrushKind
 import org.umamo.edit.DepthSurface
 import org.umamo.edit.EditorMode
 import org.umamo.edit.EditorSession
@@ -29,7 +30,11 @@ import org.umamo.edit.selectsObjects
 import org.umamo.edit.toSelectionTarget
 import org.umamo.render.ViewportCamera
 import org.umamo.runtime.model.partNameByDrawable
+import org.umamo.ui.action.CommandFamily
+import org.umamo.ui.action.LocalCommands
+import org.umamo.ui.action.titleInEffect
 import org.umamo.ui.kit.Text
+import org.umamo.ui.kit.field.formatDecimals
 import org.umamo.ui.resources.*
 import org.umamo.ui.theme.LocalUmamoColors
 import org.umamo.ui.theme.LocalUmamoTypography
@@ -38,6 +43,9 @@ import kotlin.math.roundToInt
 
 /** How wide each active-mesh info row may get before it ellipsizes, so one long name cannot cover the art. */
 private val ACTIVE_MESH_INFO_MAX_WIDTH = 260.dp
+
+/** The decimals [BrushBadge] shows a strength with, as the strength fields do. */
+private const val BRUSH_BADGE_STRENGTH_DECIMALS = 2
 
 /**
  * The top-left active-object info chip shared by the 2D viewport and the UV editor, displaying part, name,
@@ -196,7 +204,6 @@ internal fun ModalOperatorBadge(
 	detail: String = "",
 	modifier: Modifier = Modifier,
 ) {
-	val hudColors = LocalUmamoColors.current
 	val operatorLabel = stringResource(operatorKind.labelResource())
 	// A locked Rotate rotates about its axis in depth; a locked Grab or Scale runs along it.
 	val rotatesAbout = operatorKind == MeshOperatorKind.Rotate
@@ -213,9 +220,38 @@ internal fun ModalOperatorBadge(
 		} else {
 			""
 		}
+	ToolStatusChip(text = operatorLabel + axisSuffix + proportionalSuffix + detail, modifier = modifier)
+}
+
+/**
+ * The top-center badge of a viewport a brush is armed in, showing the brush's name, size, and strength.
+ *
+ * @param BrushKind brush    The armed brush.
+ * @param Modifier  modifier The layout modifier.
+ */
+@Composable
+internal fun BrushBadge(brush: BrushKind, modifier: Modifier = Modifier) {
+	val brushName = LocalCommands.current.titleInEffect(CommandFamily.Brush) ?: return
+	// Read here and not by the caller, so that turning the wheel recomposes the badge alone.
+	val settings = LocalBrushSettings.current[brush]
+	ToolStatusChip(
+		text = stringResource(Res.string.hud_brush, brushName, settings.size.roundToInt(), formatDecimals(settings.strength, BRUSH_BADGE_STRENGTH_DECIMALS)),
+		modifier = modifier,
+	)
+}
+
+/**
+ * The chip at the top center of a viewport or a UV editor that says what the tool in use is doing.
+ *
+ * @param String   text     The localized text.
+ * @param Modifier modifier The layout modifier.
+ */
+@Composable
+private fun ToolStatusChip(text: String, modifier: Modifier) {
+	val hudColors = LocalUmamoColors.current
 	Box(modifier = modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
 		Text(
-			text = operatorLabel + axisSuffix + proportionalSuffix + detail,
+			text = text,
 			style = LocalUmamoTypography.current.labelMedium,
 			color = hudColors.viewportBadgeText,
 			modifier =

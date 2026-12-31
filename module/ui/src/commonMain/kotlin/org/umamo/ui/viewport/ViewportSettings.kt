@@ -62,6 +62,9 @@ internal object ViewportSettings {
 	/** The commit clamp for a brush's strength, from no effect to its full effect. */
 	val BRUSH_STRENGTH_RANGE = 0f..1f
 
+	/** How much one wheel notch changes a brush's strength. */
+	const val BRUSH_STRENGTH_STEP = 0.05f
+
 	/**
 	 * The key of the application grid scale a surface follows: the 2D viewport's world-unit pair or the UV
 	 * editor's texel pair.

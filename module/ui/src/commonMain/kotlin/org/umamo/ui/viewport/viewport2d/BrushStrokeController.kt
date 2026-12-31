@@ -5,8 +5,6 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.input.pointer.PointerEvent
 import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.input.pointer.PointerInputChange
-import androidx.compose.ui.input.pointer.isCtrlPressed
-import androidx.compose.ui.input.pointer.isMetaPressed
 import androidx.compose.ui.input.pointer.isPrimaryPressed
 import androidx.compose.ui.input.pointer.isSecondaryPressed
 import androidx.compose.ui.input.pointer.isShiftPressed
@@ -38,6 +36,7 @@ import org.umamo.ui.viewport.BrushSettingsStore
 import org.umamo.ui.viewport.ViewportSettings
 import org.umamo.ui.viewport.gizmo.ModalDriveWorker
 import org.umamo.ui.viewport.gizmo.ModalGestureState
+import org.umamo.ui.viewport.gizmo.holdsPrimary
 import org.umamo.ui.viewport.gizmo.screenToWorld
 import org.umamo.ui.viewport.wheelSteps
 
@@ -187,10 +186,14 @@ internal class BrushStrokeController(
 					return false
 				}
 
-				// With no stroke held, the wheel with Ctrl or Cmd is not the size's.
-				if (stroke != null || !(modifiers.isCtrlPressed || modifiers.isMetaPressed)) {
-					// Wheel up (negative) grows the brush.
-					brushSettings.stepBrushSize(stroke?.brush ?: brush, -event.wheelSteps(change))
+				// Wheel up (negative) makes the brush stronger or larger.
+				val steps = -event.wheelSteps(change)
+
+				// A stroke keeps the strength it began with, so every turn during one resizes.
+				if (stroke == null && modifiers.holdsPrimary()) {
+					brushSettings.stepBrushStrength(brush, steps)
+				} else {
+					brushSettings.stepBrushSize(stroke?.brush ?: brush, steps)
 					followSize()
 				}
 			}

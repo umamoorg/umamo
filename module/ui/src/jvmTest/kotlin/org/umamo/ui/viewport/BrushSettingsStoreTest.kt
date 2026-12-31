@@ -196,6 +196,35 @@ class BrushSettingsStoreTest {
 			assertEquals(5f, store[BrushKind.Grab].size)
 		}
 
+	/** A brush's strength goes 0.05 a step to exactly 0 and 1, small steps add up, and the turning is written once. */
+	@Test
+	fun aBrushsStrengthIsSteppedExactly() =
+		runTest {
+			val settings = loadSettings()
+			val store = storeOver(settings)
+			val atFirst = store[BrushKind.Grab]
+
+			repeat(19) { store.stepBrushStrength(BrushKind.Grab, -1f) }
+			assertEquals(0.05f, store[BrushKind.Grab].strength)
+			store.stepBrushStrength(BrushKind.Grab, -1f)
+			assertEquals(0f, store[BrushKind.Grab].strength)
+			store.stepBrushStrength(BrushKind.Grab, -1f)
+			assertEquals(atFirst.copy(strength = 0f), store[BrushKind.Grab])
+
+			repeat(100) { store.stepBrushStrength(BrushKind.Grab, 0.1f) }
+			assertEquals(0.5f, store[BrushKind.Grab].strength, "a touchpad's tenths of a notch")
+			repeat(11) { store.stepBrushStrength(BrushKind.Grab, 1f) }
+			assertEquals(atFirst, store[BrushKind.Grab])
+
+			store.stepBrushStrength(BrushKind.Grab, -5f)
+			assertEquals(0.5f, store[BrushKind.Smooth].strength, "the other brushes keep theirs")
+			assertEquals(0, storage.writes, "nothing is written while it turns")
+			advanceTimeBy(BRUSH_SETTINGS_WRITE_DELAY_MS + 1)
+			runCurrent()
+			assertEquals(1, storage.writes)
+			assertEquals(0.75, settings.getDouble("viewport.brush.grab.strength"))
+		}
+
 	/** Circle select starts at 40 px, a size it cannot have reads as that, and a usable one is kept. */
 	@Test
 	fun circleSelectReadsItsSize() =
