@@ -13,6 +13,7 @@ import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import org.umamo.ui.kit.StackPosition
 import org.umamo.ui.kit.button.Button
+import org.umamo.ui.kit.button.ButtonGroupItem
 import org.umamo.ui.kit.button.IconButton
 import org.umamo.ui.kit.button.IconButtonAppearance
 import org.umamo.ui.kit.button.SEGMENT_GAP
@@ -162,3 +163,33 @@ internal fun CommandIconButton(
 		enabled = command.isAvailable(),
 	)
 }
+
+/**
+ * A command family as button-group segments, in the family's order: each wears its command's glyph, is lit while its
+ * command is the one in effect, and dispatches it when picked.  A segment is its glyph, so a member with none drawn
+ * has no segment.
+ *
+ * @param CommandFamily   family   The family the segments stand for.
+ * @param CommandRegistry commands The registry the family is listed from and its segments dispatch through.
+ * @param Boolean         labeled  Whether a segment shows its member's label beside the glyph, as an option list does.
+ * @return List<ButtonGroupItem> The segments.
+ */
+@Composable
+internal fun familyButtons(
+	family: CommandFamily,
+	commands: CommandRegistry,
+	labeled: Boolean,
+): List<ButtonGroupItem> =
+	commands.inGroup(family).mapNotNull { member ->
+		member.icon?.let { icon ->
+			val label = member.rowLabelText() ?: member.id
+
+			ButtonGroupItem(
+				icon = icon,
+				selected = member.isOn(),
+				onClick = { commands.invoke(member.id) },
+				contentDescription = label,
+				label = label.takeIf { labeled },
+			)
+		}
+	}

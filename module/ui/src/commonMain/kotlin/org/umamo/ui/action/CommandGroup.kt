@@ -211,6 +211,9 @@ enum class CommandFamily(
 	/** The proportional-editing falloff curves, one member per curve. */
 	ProportionalFalloff(Res.string.header_proportional_falloff),
 
+	/** The armed brush's falloff curves, one member per curve. */
+	BrushFalloff(Res.string.transform_options_falloff),
+
 	/** The editor modes, one member per mode. */
 	EditorMode(Res.string.group_editor_mode),
 

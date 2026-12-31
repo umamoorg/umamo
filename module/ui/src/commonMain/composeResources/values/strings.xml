@@ -542,6 +542,14 @@
 	<string name="cmd_brush_last">Last Used Brush</string>
 	<string name="cmd_brush_pie">Brushes</string>
 	<string name="cmd_brush_grab">Grab Brush</string>
+	<string name="cmd_brush_falloff_smooth">Brush Falloff: Smooth</string>
+	<string name="cmd_brush_falloff_sphere">Brush Falloff: Sphere</string>
+	<string name="cmd_brush_falloff_root">Brush Falloff: Root</string>
+	<string name="cmd_brush_falloff_inverse_square">Brush Falloff: Inverse Square</string>
+	<string name="cmd_brush_falloff_sharp">Brush Falloff: Sharp</string>
+	<string name="cmd_brush_falloff_linear">Brush Falloff: Linear</string>
+	<string name="cmd_brush_falloff_constant">Brush Falloff: Constant</string>
+	<string name="cmd_brush_falloff_random">Brush Falloff: Random</string>
 	<!-- One pair of keys for the radius of whichever is in use, Circle Select or a brush. -->
 	<string name="cmd_mesh_circle_grow">Grow Tool Radius</string>
 	<string name="cmd_mesh_circle_shrink">Shrink Tool Radius</string>
@@ -1459,7 +1467,12 @@
 	<string name="sidebar_tab_view">View</string>
 	<string name="sidebar_panel_active_tool">Active Tool</string>
 	<string name="sidebar_panel_vertex_weights">Vertex Weights</string>
-	<string name="sidebar_tool_settings_hint">Tool settings will appear here.</string>
+	<string name="sidebar_tool_settings_hint">No tool selected.</string>
+	<!-- The armed brush's settings in the Tool tab.  Its other rows share the labels and descriptions of a stroke's rows on
+	     the operation settings strip. -->
+	<string name="brush_settings_size_description">The radius of the brush in screen pixels.</string>
+	<string name="brush_settings_selected">Selected Only</string>
+	<string name="brush_settings_selected_description">Limits the brush to selected elements.</string>
 	<string name="sidebar_item_nothing_selected">Nothing selected.</string>
 	<string name="sidebar_cursor_x_description">The 2D cursor's horizontal position, measured from the world axes.</string>
 	<string name="sidebar_cursor_z_description">The 2D cursor's vertical position, measured up from the world axes.</string>

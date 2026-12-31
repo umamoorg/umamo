@@ -29,6 +29,7 @@ import org.umamo.ui.resources.menu_select_kind_rotations
 import org.umamo.ui.resources.menu_select_kind_warps
 import org.umamo.ui.resources.menu_uv_mirror_x
 import org.umamo.ui.resources.menu_uv_mirror_y
+import org.umamo.ui.viewport.bundledBrushSettings
 import org.umamo.ui.viewport.falloffLabelResource
 import org.umamo.ui.workspace.AreaOverlayHub
 import kotlin.test.Test
@@ -263,6 +264,10 @@ class CommandGroupTableTest {
 		assertEquals(listOf("mesh.selectMode.face"), inEffect(CommandFamily.SelectMode), "read live, never sampled at registration")
 		assertEquals(listOf("transform.pivot.cursor"), inEffect(CommandFamily.PivotMode))
 		assertEquals(listOf("mesh.proportional.falloff.sharp"), inEffect(CommandFamily.ProportionalFalloff))
+
+		assertEquals(emptyList(), inEffect(CommandFamily.BrushFalloff), "no brush is armed")
+		session.beginBrush(BrushKind.Grab, "area")
+		assertEquals(listOf("brush.falloff.${bundledBrushSettings()[BrushKind.Grab].falloff.choiceKey}"), inEffect(CommandFamily.BrushFalloff))
 	}
 
 	/** Without an open document, pivot and mode report initial defaults; select mode and falloff report none. */
@@ -275,6 +280,7 @@ class CommandGroupTableTest {
 		assertEquals(listOf("mode.object"), inEffect(CommandFamily.EditorMode))
 		assertEquals(emptyList(), inEffect(CommandFamily.SelectMode))
 		assertEquals(emptyList(), inEffect(CommandFamily.ProportionalFalloff))
+		assertEquals(emptyList(), inEffect(CommandFamily.BrushFalloff))
 	}
 
 	/** Keybindings list includes titled commands callable from a chord or value input. */
@@ -337,7 +343,7 @@ class CommandGroupTableTest {
 	fun theFamiliesShownAsButtonsHaveAGlyphPerMember() {
 		val registry = registryOverEveryTable()
 
-		for (family in listOf(CommandFamily.SelectMode, CommandFamily.PivotMode, CommandFamily.ProportionalFalloff, CommandFamily.EditorMode, CommandFamily.ViewportTool)) {
+		for (family in listOf(CommandFamily.SelectMode, CommandFamily.PivotMode, CommandFamily.ProportionalFalloff, CommandFamily.BrushFalloff, CommandFamily.EditorMode, CommandFamily.ViewportTool)) {
 			assertEquals(emptyList(), registry.inGroup(family).filter { command -> command.icon == null }.map { command -> command.id }, "$family")
 		}
 	}
@@ -399,13 +405,15 @@ class CommandGroupTableTest {
 		assertFalse(everyCommandTable().first { command -> command.id == "mesh.proportional.toggle" }.isOn(), "and off with no document")
 	}
 
-	/** Falloff family entries match [ProportionalFalloff.entries] order and short labels. */
+	/** Each falloff family's entries match [ProportionalFalloff.entries] order and short labels. */
 	@Test
-	fun theFalloffFamilyListsEveryCurveUnderItsShortName() {
-		val curves = registryOverEveryTable().inGroup(CommandFamily.ProportionalFalloff)
+	fun theFalloffFamiliesListEveryCurveUnderItsShortName() {
+		for ((family, idPrefix) in listOf(CommandFamily.ProportionalFalloff to "mesh.proportional.falloff.", CommandFamily.BrushFalloff to "brush.falloff.")) {
+			val curves = registryOverEveryTable().inGroup(family)
 
-		assertEquals(ProportionalFalloff.entries.map { falloff -> "mesh.proportional.falloff.${falloff.choiceKey}" }, curves.map { command -> command.id })
-		assertEquals(ProportionalFalloff.entries.map { falloff -> falloffLabelResource(falloff) }, curves.map { command -> command.rowLabel })
-		assertTrue(curves.all { command -> command.title != command.rowLabel }, "the palette title still says Proportional Falloff")
+			assertEquals(ProportionalFalloff.entries.map { falloff -> idPrefix + falloff.choiceKey }, curves.map { command -> command.id })
+			assertEquals(ProportionalFalloff.entries.map { falloff -> falloffLabelResource(falloff) }, curves.map { command -> command.rowLabel })
+			assertTrue(curves.all { command -> command.title != command.rowLabel }, "the palette title still says whose falloff it is: $family")
+		}
 	}
 }

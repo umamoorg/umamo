@@ -48,6 +48,7 @@ import org.umamo.ui.resources.Res
 import org.umamo.ui.resources.brush_options_strength
 import org.umamo.ui.resources.cmd_brush_grab
 import org.umamo.ui.resources.history_brush_grab
+import org.umamo.ui.resources.sidebar_tab_tool
 import org.umamo.ui.viewport.BrushSettings
 import org.umamo.ui.viewport.LocalBrushSettings
 import org.umamo.ui.viewport.StubPuppetViewportService
@@ -271,6 +272,39 @@ class ShellBrushKeysTest {
 
 			assertEquals(moved / 2f, rigPositionsOf(session, RIG_QUAD)[0] - pointsBefore[0], 1e-3f)
 			assertNotNull(session.armedBrush.value)
+
+			typeKey(Key.Enter)
+			assertNull(session.armedBrush.value)
+		}
+
+	/**
+	 * A strength typed in the Tool tab with the brush armed is the next stroke's: Enter confirms the field and leaves the
+	 * brush up, and the stroke moves the art half as far as one at full strength.
+	 */
+	@Test
+	fun aStrengthTypedInTheToolTabIsTheNextStrokes() =
+		runComposeUiTest {
+			val session = mountArmed()
+			val left = { rigPositionsOf(session, RIG_QUAD)[0] }
+			val leftAtFirst = left()
+			beginStroke(session)
+			onNodeWithTag(BRUSHED_VIEWPORT).performMouseInput { release() }
+			waitForIdle()
+			val movedAtFull = left() - leftAtFirst
+			assertNotEquals(0f, movedAtFull, "fixture: the stroke moved the quad")
+
+			clickOn(onNodeWithText(getString(Res.string.sidebar_tab_tool)))
+			clickOn(onNodeWithText("1.00"))
+			onNode(hasSetTextAction() and isFocused()).performTextReplacement("0.5")
+			typeKey(Key.Enter)
+			assertEquals(0.5f, brushSettings[BrushKind.Grab].strength)
+			assertNotNull(session.armedBrush.value)
+
+			val leftBefore = left()
+			beginStroke(session)
+			onNodeWithTag(BRUSHED_VIEWPORT).performMouseInput { release() }
+			waitForIdle()
+			assertEquals(movedAtFull / 2f, left() - leftBefore, 1e-3f)
 
 			typeKey(Key.Enter)
 			assertNull(session.armedBrush.value)

@@ -95,6 +95,9 @@ internal class SessionAvailability(private val session: EditorSession?) {
 	/** Applies while a brush has something to edit ([takesBrush]). */
 	val takesBrush = CommandAvailability { session?.let { live -> live.mode.value.takesBrush(live.meshSelection.value) } == true }
 
+	/** Applies while a brush is armed, in whichever viewport. */
+	val brushArmed = CommandAvailability { session?.armedBrush?.value != null }
+
 	/** Applies in Edit mode over meshes, whose vertices have UVs. */
 	val editingMeshes = CommandAvailability { session?.let { live -> live.mode.value == EditorMode.Edit && live.meshSelection.value.editsMeshes } == true }
 

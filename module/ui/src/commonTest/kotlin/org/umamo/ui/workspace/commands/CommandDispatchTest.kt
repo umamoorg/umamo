@@ -20,6 +20,7 @@ import org.umamo.edit.MeshElement
 import org.umamo.edit.MeshOperatorKind
 import org.umamo.edit.OperatorParameter
 import org.umamo.edit.PieMenuKind
+import org.umamo.edit.ProportionalFalloff
 import org.umamo.edit.Selection
 import org.umamo.edit.SelectionTarget
 import org.umamo.edit.SnapKind
@@ -55,6 +56,7 @@ import org.umamo.runtime.model.PuppetAtlas
 import org.umamo.runtime.model.PuppetModel
 import org.umamo.runtime.model.RotationPivotForm
 import org.umamo.ui.action.Command
+import org.umamo.ui.action.CommandFamily
 import org.umamo.ui.action.CommandRegistry
 import org.umamo.ui.model.SelectionHandle
 import org.umamo.ui.viewport.CameraController
@@ -87,6 +89,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertIs
+import kotlin.test.assertNotEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertSame
@@ -369,6 +372,32 @@ class CommandDispatchTest {
 		assertNull(session.armedBrush.value)
 	}
 
+	/** A brush's falloff command gives the armed brush its curve wherever the pointer is, and with none armed it is grayed and changes nothing. */
+	@Test
+	fun aBrushFalloffIsPickedForTheArmedBrushAlone() {
+		val session = session(EditorMode.Edit)
+		val brushSettings = bundledBrushSettings()
+		val byBrush = { BrushKind.entries.associateWith { brush -> brushSettings[brush] } }
+		val atFirst = byBrush()
+		val sharp =
+			brushCommands(session, CommandRouting { HoveredSurface(sheetArea, SpaceKind.KeyformSheet) }, brushSettings, SessionAvailability(session))
+				.single { command -> command.id == "brush.falloff.sharp" }
+		assertEquals(false, sharp.isAvailable())
+		sharp.handler.run(null)
+		assertEquals(atFirst, byBrush())
+
+		session.beginBrush(BrushKind.Pinch, viewportArea)
+		assertEquals(true, sharp.isAvailable())
+		assertEquals(false, sharp.isOn())
+		sharp.handler.run(null)
+		assertEquals(true, sharp.isOn())
+		assertEquals(atFirst + (BrushKind.Pinch to atFirst.getValue(BrushKind.Pinch).copy(falloff = ProportionalFalloff.Sharp)), byBrush())
+		assertNotEquals(ProportionalFalloff.Sharp, session.proportionalSettings.value.falloff, "proportional editing keeps its own")
+
+		session.beginBrush(BrushKind.Grab, viewportArea)
+		assertEquals(false, sharp.isOn(), "read for the brush in hand")
+	}
+
 	/** The last brush is Grab until another is armed, and D arms it, puts down whichever is armed, and moves it to another viewport. */
 	@Test
 	fun theLastBrushIsArmedPutDownAndMoved() {
@@ -416,9 +445,13 @@ class CommandDispatchTest {
 	/** The brushes are on offer over meshes and lattices, and not in Object mode, on bones, or with no document. */
 	@Test
 	fun theBrushCommandsApplyWhereThereArePointsToBrush() {
-		/** Whether the brush commands apply, all of them or none, with [session] open. */
+		/** Whether the commands that arm a brush apply, all of them or none, with [session] open. */
 		fun apply(session: EditorSession?): Boolean =
-			brushCommands(session, routing(null), bundledBrushSettings(), SessionAvailability(session)).map { command -> command.isAvailable() }.distinct().single()
+			brushCommands(session, routing(null), bundledBrushSettings(), SessionAvailability(session))
+				.filter { command -> command.group != CommandFamily.BrushFalloff }
+				.map { command -> command.isAvailable() }
+				.distinct()
+				.single()
 
 		/** Whether they apply in [mode] with [selected] selected. */
 		fun applies(mode: EditorMode, selected: SelectionTarget): Boolean {

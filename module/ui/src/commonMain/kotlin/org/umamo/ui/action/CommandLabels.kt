@@ -18,3 +18,13 @@ fun Command.titleText(): String? = title?.let { resource -> stringResource(resou
  */
 @Composable
 fun Command.rowLabelText(): String? = rowLabel?.let { resource -> stringResource(resource, *labelArguments.toTypedArray()) }
+
+/**
+ * The title of [family]'s command in effect, which for the brushes is the name of the brush that is armed.  The caller
+ * observes the state that decides which one is.
+ *
+ * @param CommandFamily family The family to look in.
+ * @return String? The localized title, or null while none of the family's commands is in effect.
+ */
+@Composable
+internal fun CommandRegistry.titleInEffect(family: CommandFamily): String? = inGroup(family).firstOrNull { command -> command.isOn() }?.titleText()
