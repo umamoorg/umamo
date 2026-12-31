@@ -153,20 +153,6 @@ interface SessionToolLatches {
 	/** Clears the active modal UV operator (the overlay calls this on confirm or cancel). */
 	fun clearUvOperator()
 
-	/**
-	 * Sets the Circle-select brush radius (clamped) and remembers it for the next arm.  Updates a live
-	 * Circle tool in place so the overlay redraws.
-	 *
-	 * @param Float radiusPx The requested radius in viewport pixels.
-	 */
-	fun setCircleRadius(radiusPx: Float)
-
-	/** Grows the Circle-select radius by one step (numpad +); a no-op unless a Circle tool is live. */
-	fun growCircleRadius()
-
-	/** Shrinks the Circle-select radius by one step (numpad -); a no-op unless a Circle tool is live. */
-	fun shrinkCircleRadius()
-
 	/** Clears any armed Box / Circle select tool (the overlay calls this on completion, Esc, or RMB). */
 	fun clearSelectTool()
 

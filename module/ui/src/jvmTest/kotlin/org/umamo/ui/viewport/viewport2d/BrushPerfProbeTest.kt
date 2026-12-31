@@ -4,6 +4,8 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
 import org.umamo.edit.ElementTopology
 import org.umamo.edit.MeshOperatorKind
+import org.umamo.edit.MeshSelectMode
+import org.umamo.edit.MeshSelection
 import org.umamo.edit.ProportionalFalloff
 import org.umamo.edit.brush.BrushMesh
 import org.umamo.edit.brush.BrushSample
@@ -20,17 +22,22 @@ import org.umamo.interop.moc3.import.Moc3Import
 import org.umamo.render.ContentBounds
 import org.umamo.render.ViewportCamera
 import org.umamo.render.restMeshesToCanvasSpace
+import org.umamo.runtime.model.ElementOwner
+import org.umamo.runtime.model.PuppetModel
 import org.umamo.testkit.skipTest
 import org.umamo.ui.transform.captureDrawableWorlds
+import org.umamo.ui.viewport.gizmo.GizmoMeshGeometry
+import org.umamo.ui.viewport.gizmo.circleSelection
 import org.umamo.ui.viewport.gizmo.mapInBalancedChunks
 import java.io.File
+import kotlin.math.sqrt
 import kotlin.test.Test
 
 /** Output prefix for grepping probe rows from test logs. */
 private const val BRUSH_PROBE_TAG = "[brush-perf]"
 
 /**
- * Print-only timing of the brush math on `moc3.perfSample` (modelF by default) with every mesh in reach, brushed where its
+ * Print-only timing of the brush math and of Circle select on `moc3.perfSample` (modelF by default) with every mesh in reach, brushed where its
  * points lie thickest.  Skips without the corpus; run with `--info` or read `build/test-results` for the rows.
  */
 class BrushPerfProbeTest {
@@ -40,13 +47,7 @@ class BrushPerfProbeTest {
 	/** Times what one pointer event of a Grab and of a Push stroke costs, at the starting size and at a large one. */
 	@Test
 	fun probeOneEventOfAStroke() {
-		val mocFile = sample
-
-		if (mocFile == null) {
-			skipTest("moc3.perfSample not present; skipping perf probe")
-		}
-
-		val model = restMeshesToCanvasSpace(Moc3Import.fromMocDocument(Moc3.read(mocFile.readBytes()), null))
+		val model = restModel()
 		val worlds = captureDrawableWorlds(model, emptyMap(), model.drawables.map { drawable -> drawable.id })
 		val meshByDrawable = model.drawables.associate { drawable -> drawable.id to drawable.mesh }
 		val topologies = worlds.map { capture -> ElementTopology.ofMesh(meshByDrawable.getValue(capture.drawableId)!!) }
@@ -54,7 +55,7 @@ class BrushPerfProbeTest {
 		fun build(): List<BrushMesh> = worlds.mapIndexed { meshIndex, capture -> BrushMesh(capture.world, topologies[meshIndex]) }
 		val meshes = build()
 		val worldPerPixel = 1f / fitZoom(meshes)
-		report("${mocFile.name}: ${meshes.size} meshes, ${meshes.sumOf { mesh -> mesh.positions.size / 2 }} points, one pixel is $worldPerPixel world units")
+		report("${sample?.name}: ${meshes.size} meshes, ${meshes.sumOf { mesh -> mesh.positions.size / 2 }} points, one pixel is $worldPerPixel world units")
 		timed("meshes for a stroke, at the press") { build() }
 
 		for (radiusPx in listOf(40f, 200f)) {
@@ -95,6 +96,38 @@ class BrushPerfProbeTest {
 
 		val long = BrushStroke(List(10_000) { sampleIndex -> BrushSample(sampleIndex * 0.5f, 0f, 40f) }, 1f, ProportionalFalloff.Smooth)
 		timed("dabs of a stroke of 10,000 samples") { long.dabs() }
+	}
+
+	/** Times what one pointer event of a Circle select stroke costs from an empty selection, per element domain. */
+	@Test
+	fun probeOneEventOfACircleStroke() {
+		val model = restModel()
+		val meshByDrawable = model.drawables.associate { drawable -> drawable.id to drawable.mesh }
+		val geometries =
+			captureDrawableWorlds(model, emptyMap(), model.drawables.map { drawable -> drawable.id })
+				.map { capture -> GizmoMeshGeometry(ElementOwner.Drawable(capture.drawableId), ElementTopology.ofMesh(meshByDrawable.getValue(capture.drawableId)!!), capture.world) }
+		val meshes = geometries.map { geometry -> BrushMesh(geometry.positions, geometry.topology) }
+		val worldPerPixel = 1f / fitZoom(meshes)
+		val (x, y) = thickestPlace(meshes, 40f * worldPerPixel)
+
+		for (selectMode in MeshSelectMode.entries) {
+			val seed = MeshSelection(owners = geometries.map { geometry -> geometry.owner }, selectMode = selectMode)
+
+			for ((radiusPx, movePx) in listOf(40f to 0f, 40f to 20f, 40f to 500f, 5f to 0f, 5f to 500f)) {
+				val press = BrushSample(x, y, radiusPx * worldPerPixel)
+				// On the diagonal, where the box around the whole move holds the most it does not touch.
+				val offset = movePx * worldPerPixel / sqrt(2f)
+				val dabs = BrushStroke(listOf(press, press.copy(x = x + offset, y = y + offset)), 1f, ProportionalFalloff.Constant).dabs()
+				timed("$radiusPx px, Circle, $selectMode, one event of $movePx px, ${dabs.size} dabs, ${circleSelection(seed, false, dabs, geometries).size} hit") { circleSelection(seed, false, dabs, geometries) }
+			}
+		}
+	}
+
+	/** The sample model with its meshes at rest in canvas space, or a skip when it is not there. */
+	private fun restModel(): PuppetModel {
+		val mocFile = sample ?: skipTest("moc3.perfSample not present; skipping perf probe")
+
+		return restMeshesToCanvasSpace(Moc3Import.fromMocDocument(Moc3.read(mocFile.readBytes()), null))
 	}
 
 	/** The place, among a spread of the meshes' own points, with the most points within the radius. */

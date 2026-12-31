@@ -8,7 +8,7 @@ import kotlin.test.assertTrue
 
 /**
  * Verifies screen-space projection, nearest-within-radius vertex and edge hit tests, centroid
- * tie-breaking for overlapping faces, and box/circle enclosure rules.
+ * tie-breaking for overlapping faces, and box enclosure rules.
  */
 class ScreenSpacePickTest {
 	private val viewportWidth = 400
@@ -112,22 +112,9 @@ class ScreenSpacePickTest {
 		assertEquals(setOf(0), facesInBox(positions, triangleIndices, 3, 202f, 145f, 205f, 148f, camera, viewportWidth, viewportHeight))
 	}
 
-	/** The circle brush encloses vertices by distance, edges by segment overlap, faces by centroid. */
-	@Test
-	fun circleRulesPerDomain() {
-		// A 6 px brush at v1's projection: only v1 within reach.
-		assertEquals(setOf(1), verticesInCircle(positions, 210f, 150f, 6f, camera, viewportWidth, viewportHeight))
-		// The same brush touches every edge incident to v1 (ordinals 0: 0-1, 1: 1-2, 3: 1-3).
-		assertEquals(setOf(0, 1, 3), edgesInCircle(positions, edgeEndpoints, 210f, 150f, 6f, camera, viewportWidth, viewportHeight))
-		// A 3 px brush at triangle 0's centroid paints face 0 only.
-		assertEquals(setOf(0), facesInCircle(positions, triangleIndices, 3, 203.3f, 146.7f, 3f, camera, viewportWidth, viewportHeight))
-		// A brush over empty canvas paints nothing.
-		assertEquals(emptySet(), verticesInCircle(positions, 50f, 50f, 10f, camera, viewportWidth, viewportHeight))
-	}
-
 	/**
 	 * A four-corner face (a lattice cell) hits anywhere inside its ring, on both sides of where a diagonal would
-	 * run, and boxes and brushes by the mean of its four corners.
+	 * run, and is boxed by the mean of its four corners.
 	 */
 	@Test
 	fun aQuadFaceHitsAcrossItsWholeRingAndCentersOnItsCorners() {
@@ -140,6 +127,5 @@ class ScreenSpacePickTest {
 		// The center, world (5, 5), sits at screen (205, 145).
 		assertEquals(setOf(0), facesInBox(positions, quadRing, 4, 204f, 144f, 206f, 146f, camera, viewportWidth, viewportHeight))
 		assertEquals(emptySet(), facesInBox(positions, quadRing, 4, 201f, 141f, 203f, 143f, camera, viewportWidth, viewportHeight), "a corner of the cell is not its center")
-		assertEquals(setOf(0), facesInCircle(positions, quadRing, 4, 205f, 145f, 1f, camera, viewportWidth, viewportHeight))
 	}
 }

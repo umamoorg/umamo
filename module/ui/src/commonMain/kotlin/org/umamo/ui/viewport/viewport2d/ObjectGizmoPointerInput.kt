@@ -84,7 +84,7 @@ internal suspend fun PointerInputScope.objectGizmoPointerLoop(
 				gesture.lastPointer = gesture.modalController.handleEvent(event, change, modalTransform, activeCamera, size, gesture.areaScreenOrigin)
 			} else if (latchedTool is ActiveSelectTool.Circle) {
 				// Circle select consumes all events while painting or erasing.
-				marquee.handleCircleEvent(event, change, latchedTool.radiusPx, activeCamera, size)
+				marquee.handleCircleEvent(event, change, activeCamera, size)
 			} else {
 				// Click pick and box select; middle-drag pan and wheel zoom fall through.
 				// Track deformer hover first so the target highlights before click.

@@ -143,7 +143,7 @@ internal fun DrawScope.drawModalTransformHud(
  *
  * @param ActiveSelectTool?          tool            The armed select tool, or null.
  * @param ModalGestureState<*, *>    gesture         The area's gesture state, for the pointer.
- * @param MarqueeSelectController<*> marquee         The area's box / circle machinery, for the drag it holds.
+ * @param MarqueeSelectController<*> marquee         The area's box / circle machinery, for the drag it holds and the circle's size.
  * @param Size                       viewport        The viewport size in pixels.
  * @param SelectionOverlayStyle      style           The shared two-tone marching-ants style.
  * @param UmamoCursor                crosshairCursor The drawn stand-in for the hidden OS cursor.
@@ -173,7 +173,7 @@ internal fun DrawScope.drawSelectToolAffordances(
 		}
 
 		is ActiveSelectTool.Circle -> {
-			drawSelectionCircle(pointer, tool.radiusPx, style)
+			drawSelectionCircle(pointer, marquee.circleSize, style)
 			drawCursor(crosshairCursor, pointer)
 		}
 	}

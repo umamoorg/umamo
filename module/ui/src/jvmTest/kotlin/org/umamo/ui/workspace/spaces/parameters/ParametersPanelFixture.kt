@@ -115,6 +115,7 @@ import org.umamo.ui.theme.UmamoTheme
 import org.umamo.ui.viewport.LiveParams
 import org.umamo.ui.viewport.LiveParamsAdapter
 import org.umamo.ui.viewport.MirrorSessionIntoLiveParams
+import org.umamo.ui.viewport.bundledBrushSettings
 import org.umamo.ui.viewport.initialLiveParams
 import org.umamo.ui.workspace.AreaScope
 import org.umamo.ui.workspace.HoveredSurface
@@ -880,7 +881,7 @@ internal fun ComposeUiTest.mountParametersPanel(harness: ParametersPanelHarness)
 		val availability = SessionAvailability(harness.session)
 		harness.registry.registerAll(
 			keyformCommands(harness.session, { harness.keyableHover.hovered }, routing, harness.keyformSheetViews, availability) +
-				selectCommands(harness.session, routing, harness.keyformSheetViews, availability),
+				selectCommands(harness.session, routing, harness.keyformSheetViews, bundledBrushSettings(), availability),
 		)
 	}
 

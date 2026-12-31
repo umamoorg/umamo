@@ -201,7 +201,7 @@ fun EditorSession.beginBoxSelect(areaId: String) {
 }
 
 /**
- * Arms the Circle-select tool at the remembered radius in [areaId].  No-ops in Edit mode when the session
+ * Arms the Circle-select tool in [areaId].  No-ops in Edit mode when the session
  * has no owner.
  *
  * @param String areaId The arming viewport's area id (only its overlay drives the brush).

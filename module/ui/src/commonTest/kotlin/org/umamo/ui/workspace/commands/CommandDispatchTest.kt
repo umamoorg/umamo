@@ -61,6 +61,8 @@ import org.umamo.ui.viewport.GridConfig
 import org.umamo.ui.viewport.OverlaySurface
 import org.umamo.ui.viewport.OverlayToggle
 import org.umamo.ui.viewport.ViewportOverlayState
+import org.umamo.ui.viewport.ViewportSettings
+import org.umamo.ui.viewport.bundledBrushSettings
 import org.umamo.ui.viewport.viewport2d.LATTICE_RIG_ART
 import org.umamo.ui.viewport.viewport2d.LATTICE_RIG_BODY
 import org.umamo.ui.viewport.viewport2d.LATTICE_RIG_TURN
@@ -267,7 +269,7 @@ class CommandDispatchTest {
 		val sheet = RecordingSheet()
 		sheets.register(sheetArea, sheet.surface)
 		val commands =
-			selectCommands(session, routing(HoveredSurface(viewportArea, SpaceKind.Viewport2D)), sheets, SessionAvailability(session))
+			selectCommands(session, routing(HoveredSurface(viewportArea, SpaceKind.Viewport2D)), sheets, bundledBrushSettings(), SessionAvailability(session))
 
 		commands.run("mesh.boxSelect")
 
@@ -283,7 +285,7 @@ class CommandDispatchTest {
 		val sheet = RecordingSheet()
 		sheets.register(sheetArea, sheet.surface)
 		val commands =
-			selectCommands(session, routing(HoveredSurface(sheetArea, SpaceKind.KeyformSheet)), sheets, SessionAvailability(session))
+			selectCommands(session, routing(HoveredSurface(sheetArea, SpaceKind.KeyformSheet)), sheets, bundledBrushSettings(), SessionAvailability(session))
 
 		commands.run("mesh.boxSelect")
 
@@ -296,7 +298,7 @@ class CommandDispatchTest {
 	fun circleSelectOverASheetArmsNothing() {
 		val session = session(EditorMode.Edit)
 		val commands =
-			selectCommands(session, routing(HoveredSurface(sheetArea, SpaceKind.KeyformSheet)), KeyformSheetViews(), SessionAvailability(session))
+			selectCommands(session, routing(HoveredSurface(sheetArea, SpaceKind.KeyformSheet)), KeyformSheetViews(), bundledBrushSettings(), SessionAvailability(session))
 
 		commands.run("mesh.circleSelect")
 
@@ -308,7 +310,7 @@ class CommandDispatchTest {
 	fun circleSelectOverAViewportArmsThere() {
 		val session = session(EditorMode.Edit)
 		val commands =
-			selectCommands(session, routing(HoveredSurface(viewportArea, SpaceKind.Viewport2D)), KeyformSheetViews(), SessionAvailability(session))
+			selectCommands(session, routing(HoveredSurface(viewportArea, SpaceKind.Viewport2D)), KeyformSheetViews(), bundledBrushSettings(), SessionAvailability(session))
 
 		commands.run("mesh.circleSelect")
 
@@ -324,7 +326,7 @@ class CommandDispatchTest {
 			for (surface in surfaces) {
 				val session = session(EditorMode.Edit)
 				var hovered = surface
-				val commands = selectCommands(session, CommandRouting { hovered }, KeyformSheetViews(), SessionAvailability(session))
+				val commands = selectCommands(session, CommandRouting { hovered }, KeyformSheetViews(), bundledBrushSettings(), SessionAvailability(session))
 
 				commands.run(id)
 				val tool = assertNotNull(session.activeSelectTool.value, "$id arms over ${surface.kind}")
@@ -341,11 +343,30 @@ class CommandDispatchTest {
 		}
 	}
 
+	/** Grow and Shrink change the circle's size by a wheel notch, and only while the circle is armed. */
+	@Test
+	fun growAndShrinkResizeTheCircle() {
+		val session = session(EditorMode.Edit)
+		val brushSettings = bundledBrushSettings()
+		val starting = brushSettings.circleSelectSize
+		val registry = CommandRegistry()
+		registry.registerAll(selectCommands(session, routing(HoveredSurface(viewportArea, SpaceKind.Viewport2D)), KeyformSheetViews(), brushSettings, SessionAvailability(session)))
+
+		registry.invoke("mesh.circleSelect.grow")
+		assertEquals(starting, brushSettings.circleSelectSize, "with nothing armed")
+
+		registry.invoke("mesh.circleSelect")
+		registry.invoke("mesh.circleSelect.grow")
+		registry.invoke("mesh.circleSelect.grow")
+		registry.invoke("mesh.circleSelect.shrink")
+		assertEquals(starting + ViewportSettings.BRUSH_SIZE_STEP, brushSettings.circleSelectSize)
+	}
+
 	/** Each select tool replaces the other in the same area rather than putting it down. */
 	@Test
 	fun oneSelectToolReplacesTheOther() {
 		val session = session(EditorMode.Edit)
-		val commands = selectCommands(session, routing(HoveredSurface(viewportArea, SpaceKind.Viewport2D)), KeyformSheetViews(), SessionAvailability(session))
+		val commands = selectCommands(session, routing(HoveredSurface(viewportArea, SpaceKind.Viewport2D)), KeyformSheetViews(), bundledBrushSettings(), SessionAvailability(session))
 
 		commands.run("mesh.boxSelect")
 		commands.run("mesh.circleSelect")
@@ -362,7 +383,7 @@ class CommandDispatchTest {
 		val sheets = KeyformSheetViews()
 		val sheet = RecordingSheet()
 		sheets.register(sheetArea, sheet.surface)
-		val commands = selectCommands(session, routing(HoveredSurface(sheetArea, SpaceKind.KeyformSheet)), sheets, SessionAvailability(session))
+		val commands = selectCommands(session, routing(HoveredSurface(sheetArea, SpaceKind.KeyformSheet)), sheets, bundledBrushSettings(), SessionAvailability(session))
 
 		commands.run("mesh.boxSelect")
 		assertTrue(sheet.armed)
@@ -731,6 +752,7 @@ class CommandDispatchTest {
 				session,
 				routing(HoveredSurface("properties-1", SpaceKind.Properties)),
 				KeyformSheetViews(),
+				bundledBrushSettings(),
 				SessionAvailability(session),
 			)
 
@@ -1364,7 +1386,7 @@ class CommandDispatchTest {
 					rootPartId = null,
 				),
 			)
-		val commands = selectCommands(session, routing(HoveredSurface(viewportArea, SpaceKind.Viewport2D)), KeyformSheetViews(), SessionAvailability(session))
+		val commands = selectCommands(session, routing(HoveredSurface(viewportArea, SpaceKind.Viewport2D)), KeyformSheetViews(), bundledBrushSettings(), SessionAvailability(session))
 
 		fun applies(id: String): Boolean = commands.first { command -> command.id == id }.availability.isAvailable()
 
@@ -1411,7 +1433,7 @@ class CommandDispatchTest {
 		val availability = SessionAvailability(session)
 		val commands =
 			transformCommands(session, overViewport, availability) +
-				selectCommands(session, overViewport, KeyformSheetViews(), availability) +
+				selectCommands(session, overViewport, KeyformSheetViews(), bundledBrushSettings(), availability) +
 				proportionalCommands(session, availability) +
 				keyformCommands(session, { null }, overViewport, KeyformSheetViews(), availability)
 

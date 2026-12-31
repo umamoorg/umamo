@@ -20,7 +20,9 @@ import org.umamo.edit.BrushKind
 import org.umamo.edit.EditorMode
 import org.umamo.edit.EditorSession
 import org.umamo.edit.ProportionalFalloff
+import org.umamo.edit.transform.beginBoxSelect
 import org.umamo.edit.transform.beginBrush
+import org.umamo.edit.transform.beginCircleSelect
 import org.umamo.settings.Settings
 import org.umamo.storage.AppStorage
 import org.umamo.storage.OkioAppStorage
@@ -177,6 +179,50 @@ class BrushSettingsStoreTest {
 			assertEquals(5f to 0f, store[BrushKind.Grab].size to store[BrushKind.Grab].strength)
 		}
 
+	/** Circle select starts at 40 px, a size it cannot have reads as that, and a usable one is kept. */
+	@Test
+	fun circleSelectReadsItsSize() =
+		runTest {
+			assertEquals(40f, storeOver(loadSettings()).circleSelectSize)
+
+			for (unusable in listOf("4", "501", "\"80\"", "true", "[80]")) {
+				assertEquals(40f, storeOver(loadSettings("""{"viewport":{"circleSelect":{"size":$unusable}}}""")).circleSelectSize, unusable)
+			}
+
+			assertEquals(80f, storeOver(loadSettings("""{"viewport":{"circleSelect":{"size":80}}}""")).circleSelectSize)
+		}
+
+	/** Circle select grows and shrinks 8 px a step, from 5 to 500, in one write, and starts again at the size it had. */
+	@Test
+	fun circleSelectKeepsItsSize() =
+		runTest {
+			val store = storeOver(loadSettings())
+			store.stepCircleSelectSize(100f)
+			assertEquals(500f, store.circleSelectSize)
+			store.stepCircleSelectSize(-100f)
+			assertEquals(5f, store.circleSelectSize)
+
+			repeat(20) {
+				store.stepCircleSelectSize(1f)
+				advanceTimeBy(BRUSH_SETTINGS_WRITE_DELAY_MS - 1)
+				runCurrent()
+			}
+
+			store.stepCircleSelectSize(-0.5f)
+			assertEquals(161f, store.circleSelectSize)
+			assertEquals(0, storage.writes, "nothing is written while it turns")
+
+			advanceTimeBy(BRUSH_SETTINGS_WRITE_DELAY_MS)
+			runCurrent()
+			assertEquals(1, storage.writes)
+			store.writeNow()
+			assertEquals(1, storage.writes, "and nothing is written twice")
+
+			val restarted = storeOver(loadSettings())
+			assertEquals(161f, restarted.circleSelectSize)
+			assertEquals(BrushKind.entries.associateWith { brush -> store[brush] }, BrushKind.entries.associateWith { brush -> restarted[brush] }, "the brushes keep theirs")
+		}
+
 	/** Every value of every brush is the same after a restart. */
 	@Test
 	fun everyValueSurvivesARestart() =
@@ -221,6 +267,33 @@ class BrushSettingsStoreTest {
 				val store = mountStore(settings, session = { session }, mounted = { true })
 				val before = storage.writes
 				store().update(BrushKind.Grab) { brush -> brush.copy(size = brush.size + 8f) }
+				mainClock.advanceTimeByFrame()
+				assertEquals(before, storage.writes, "$name: fixture: the write must still wait")
+
+				change(session)
+				mainClock.advanceTimeByFrame()
+				assertEquals(before + 1, storage.writes, name)
+			}
+		}
+	}
+
+	/** Putting Circle select down or taking up Box select writes its size at once. */
+	@Test
+	fun puttingCircleSelectDownWritesAtOnce() {
+		val changes =
+			listOf<Pair<String, (EditorSession) -> Unit>>(
+				"put down" to { session -> session.clearSelectTool() },
+				"changed for another" to { session -> session.beginBoxSelect(AREA_ID) },
+			)
+
+		for ((name, change) in changes) {
+			runComposeUiTest {
+				val settings = loadSettings()
+				val session = gizmoEditSession()
+				session.beginCircleSelect(AREA_ID)
+				val store = mountStore(settings, session = { session }, mounted = { true })
+				val before = storage.writes
+				store().stepCircleSelectSize(1f)
 				mainClock.advanceTimeByFrame()
 				assertEquals(before, storage.writes, "$name: fixture: the write must still wait")
 

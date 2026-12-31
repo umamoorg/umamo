@@ -8,6 +8,7 @@ import org.umamo.edit.Selection
 import org.umamo.edit.SelectionTarget
 import org.umamo.edit.transform.UvEditFrame
 import org.umamo.render.ViewportCamera
+import org.umamo.ui.viewport.BrushSettingsStore
 import org.umamo.ui.viewport.ObjectPickCandidate
 import org.umamo.ui.viewport.asObjectPickCandidates
 import org.umamo.ui.viewport.gizmo.GizmoMeshGeometry
@@ -19,17 +20,23 @@ import org.umamo.ui.viewport.gizmo.screenToWorld
 import org.umamo.ui.viewport.gizmo.selectableDrawableTargets
 
 /**
- * The UV Object overlay's marquee over whole islands.  Circle stamp is a no-op because B/C select tools
+ * The UV Object overlay's marquee over whole islands.  Its circle paints nothing because B/C select tools
  * cannot arm over a UV area in Object mode.
  *
- * @param EditorSession                  session    The session owning the object selection.
- * @param State<List<GizmoMeshGeometry>> geometries The shown islands' display geometry.
+ * @param EditorSession                  session       The session owning the object selection.
+ * @param BrushSettingsStore             brushSettings The application's brush settings.
+ * @param State<List<GizmoMeshGeometry>> geometries    The shown islands' display geometry.
  * @return MarqueeSelectController<Selection> The marquee.
  */
-internal fun uvObjectMarquee(session: EditorSession, geometries: State<List<GizmoMeshGeometry>>): MarqueeSelectController<Selection> =
+internal fun uvObjectMarquee(
+	session: EditorSession,
+	brushSettings: BrushSettingsStore,
+	geometries: State<List<GizmoMeshGeometry>>,
+): MarqueeSelectController<Selection> =
 	objectMarquee(
 		session = session,
-		stampStroke = { working, _, _, _, _, _ -> working },
+		brushSettings = brushSettings,
+		paintDabs = { working, _, _ -> working },
 		applyBox = { start, end, additive, boxCamera, boxSize ->
 			val enclosed = selectableDrawableTargets(uvIslandsInBox(geometries.value, start, end, boxCamera, boxSize), session.model.value)
 			session.setSelection(resolveObjectBoxSelection(session.selection.value, enclosed, additive))

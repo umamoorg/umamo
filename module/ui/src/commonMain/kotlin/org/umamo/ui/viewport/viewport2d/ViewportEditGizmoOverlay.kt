@@ -29,13 +29,13 @@ import org.umamo.ui.theme.selectionOverlayStyle
 import org.umamo.ui.transform.elementEditStageOf
 import org.umamo.ui.transform.rememberElementEditStage
 import org.umamo.ui.viewport.LocalAreaOverlays
+import org.umamo.ui.viewport.LocalBrushSettings
 import org.umamo.ui.viewport.LocalLiveMeshPreview
 import org.umamo.ui.viewport.ObjectPickCandidate
 import org.umamo.ui.viewport.PuppetViewportService
 import org.umamo.ui.viewport.gizmo.ModalDriveEffect
 import org.umamo.ui.viewport.gizmo.collectAxisLockChanges
 import org.umamo.ui.viewport.gizmo.collectModalConfirmRequests
-import org.umamo.ui.viewport.gizmo.selectToolKind
 import org.umamo.ui.viewport.resyncAfterElementGesture
 
 /*
@@ -108,6 +108,7 @@ fun ViewportEditGizmoOverlay(
 	// Theme-level overlay chrome (the marquee) comes from the palette; the mesh colors are settings-backed
 	// and reach the renderer through the viewport binding.
 	val overlayColors = LocalUmamoColors.current
+	val brushSettings = LocalBrushSettings.current
 
 	val sessionOwners = meshSelection.owners
 
@@ -148,7 +149,7 @@ fun ViewportEditGizmoOverlay(
 	// The marquee (box + circle) machinery over mesh elements, one per area (see editMarquee), and the element pick
 	// and box select, armed or not(see MeshPickController).
 	val liveOverlays = rememberUpdatedState(overlays)
-	val marquee = remember(areaId) { editMarquee(session, liveGeometryState) { liveOverlays.value.backFacingPick() } }
+	val marquee = remember(areaId) { editMarquee(session, brushSettings, liveGeometryState) { liveOverlays.value.backFacingPick() } }
 	val meshPick = remember(areaId) { editMeshPick(session, marquee, liveGeometryState) { liveOverlays.value.backFacingPick() } }
 
 	// The lattice or bone the pointer is over in Pose mode, drawn in the hover color in this area alone, one per
@@ -179,10 +180,9 @@ fun ViewportEditGizmoOverlay(
 		}
 	}
 
-	// Cancel in-flight gestures on tool switches or leaving Edit when the area-owned tool kind changes.
-	// Keyed on kind so resizing a circle brush does not wipe the stroke mid-paint.
+	// Cancel in-flight gestures on tool switches or leaving Edit when the area-owned tool changes.
 	val ownedSelectTool = activeSelectTool?.takeIf { it.areaId == areaId }
-	LaunchedEffect(selectToolKind(ownedSelectTool)) {
+	LaunchedEffect(ownedSelectTool) {
 		marquee.cancel()
 		meshPick.cancel()
 	}

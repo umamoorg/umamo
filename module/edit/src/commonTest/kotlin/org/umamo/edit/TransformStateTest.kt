@@ -441,7 +441,7 @@ class TransformStateTest {
 		assertEquals(ActiveOperator(MeshOperatorKind.Grab, "area-a"), session.activeMeshOperator.value)
 	}
 
-	/** The armed select tools carry their arming area; a resize keeps it, a re-arm moves it. */
+	/** The armed select tools carry their arming area, and arming one again elsewhere moves it. */
 	@Test
 	fun selectToolsCarryTheArmingArea() {
 		val session = meshedSession()
@@ -449,18 +449,10 @@ class TransformStateTest {
 		assertEquals(ActiveSelectTool.BoxArmed("area-a"), session.activeSelectTool.value)
 
 		session.beginCircleSelect("area-a")
-		val armed = session.activeSelectTool.value as ActiveSelectTool.Circle
-		assertEquals("area-a", armed.areaId)
+		assertEquals(ActiveSelectTool.Circle("area-a"), session.activeSelectTool.value)
 
-		session.setCircleRadius(armed.radiusPx + 10f)
-		val resized = session.activeSelectTool.value as ActiveSelectTool.Circle
-		assertEquals("area-a", resized.areaId, "a resize keeps the brush in its arming area")
-
-		// Re-arming from another viewport moves the tool there, restoring the remembered radius.
 		session.beginCircleSelect("area-b")
-		val rearmed = session.activeSelectTool.value as ActiveSelectTool.Circle
-		assertEquals("area-b", rearmed.areaId)
-		assertEquals(resized.radiusPx, rearmed.radiusPx, "the remembered radius survives the re-arm")
+		assertEquals(ActiveSelectTool.Circle("area-b"), session.activeSelectTool.value)
 	}
 
 	/** Mutual exclusion crosses areas: a latch in one viewport drops a tool armed in another. */

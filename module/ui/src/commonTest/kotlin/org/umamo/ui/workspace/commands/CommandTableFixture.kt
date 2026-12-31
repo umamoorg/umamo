@@ -25,6 +25,7 @@ import org.umamo.ui.kit.field.ScrubCancelController
 import org.umamo.ui.model.EditorModeHandle
 import org.umamo.ui.model.SelectionHandle
 import org.umamo.ui.model.clipboard.EditorClipboard
+import org.umamo.ui.viewport.bundledBrushSettings
 import org.umamo.ui.workspace.AreaCameraHub
 import org.umamo.ui.workspace.AreaOverlayHub
 import org.umamo.ui.workspace.AreaToolbarHub
@@ -153,14 +154,15 @@ private class SessionHandles(private val session: EditorSession) : SelectionHand
 /**
  * Loads [Settings] over an in-memory filesystem.
  *
+ * @param String defaultsJson The bundled defaults, or none of them.
  * @return Settings Ephemeral settings instance.
  */
-internal fun inMemorySettings(): Settings {
+internal fun inMemorySettings(defaultsJson: String = "{}"): Settings {
 	val configDirectory = "/config".toPath()
 	val fileSystem = FakeFileSystem()
 	fileSystem.createDirectories(configDirectory)
 
-	return Settings.load(OkioAppStorage(fileSystem, configDirectory, "/data".toPath(), "/cache".toPath()), "{}")
+	return Settings.load(OkioAppStorage(fileSystem, configDirectory, "/data".toPath(), "/cache".toPath()), defaultsJson)
 }
 
 /**
@@ -238,7 +240,7 @@ private fun shellCommandTableFunctions(session: EditorSession? = null): List<Lis
 		relationCommands(session, RelationPickController(), routing, availability),
 		parameterCommands(session, availability),
 		transformCommands(session, routing, availability),
-		selectCommands(session, routing, sheets, availability),
+		selectCommands(session, routing, sheets, bundledBrushSettings(), availability),
 		snapCommands(session, routing, availability, AreaOverlayHub()),
 		uvCommands(session, routing, availability),
 		topologyCommands(session, routing, availability),

@@ -73,9 +73,6 @@ internal class ToolLatches : SessionToolLatches {
 	/** The keyform edit waiting on an axis, or null (see [SessionToolLatches.pendingParameterChoice]). */
 	override val pendingParameterChoice: StateFlow<ParameterChoiceRequest?> = mutablePendingParameterChoice.asStateFlow()
 
-	// Remembered Circle-select brush radius across re-entry (transient, outside EditorSnapshot).
-	private var lastCircleRadiusPx: Float = DEFAULT_CIRCLE_RADIUS_PX
-
 	/**
 	 * True while the active mesh operator was latched with proportional editing suppressed - the
 	 * duplicate / rip auto-grabs, which place fresh copies and must never drag bystander vertices.
@@ -302,49 +299,13 @@ internal class ToolLatches : SessionToolLatches {
 	}
 
 	/**
-	 * Arms the Circle-select tool at the remembered radius (preconditions checked by the caller).
+	 * Arms the Circle-select tool (preconditions checked by the caller).
 	 *
 	 * @param String areaId The arming viewport's area id (only its overlay drives the brush).
 	 */
 	fun armCircleSelect(areaId: String) {
 		clearTransient(clearZoomRegion = true)
-		mutableActiveSelectTool.value = ActiveSelectTool.Circle(lastCircleRadiusPx, areaId)
-	}
-
-	/**
-	 * Sets the Circle-select brush radius (clamped), remembering it for the next arm.  When a Circle
-	 * tool is live its radius updates in place so the overlay redraws; otherwise only the remembered
-	 * value moves.
-	 *
-	 * @param Float radiusPx The requested radius in viewport pixels.
-	 */
-	override fun setCircleRadius(radiusPx: Float) {
-		val clamped = radiusPx.coerceIn(MIN_CIRCLE_RADIUS_PX, MAX_CIRCLE_RADIUS_PX)
-		lastCircleRadiusPx = clamped
-		val current = mutableActiveSelectTool.value
-
-		if (current is ActiveSelectTool.Circle) {
-			// A resize keeps the brush in its arming area - only re-arming moves the tool.
-			mutableActiveSelectTool.value = ActiveSelectTool.Circle(clamped, current.areaId)
-		}
-	}
-
-	/** Grows the Circle-select radius by one step; a no-op unless a Circle tool is live. */
-	override fun growCircleRadius() {
-		val current = mutableActiveSelectTool.value
-
-		if (current is ActiveSelectTool.Circle) {
-			setCircleRadius(current.radiusPx + CIRCLE_RADIUS_STEP_PX)
-		}
-	}
-
-	/** Shrinks the Circle-select radius by one step; a no-op unless a Circle tool is live. */
-	override fun shrinkCircleRadius() {
-		val current = mutableActiveSelectTool.value
-
-		if (current is ActiveSelectTool.Circle) {
-			setCircleRadius(current.radiusPx - CIRCLE_RADIUS_STEP_PX)
-		}
+		mutableActiveSelectTool.value = ActiveSelectTool.Circle(areaId)
 	}
 
 	/** Clears any armed Box / Circle select tool. */

@@ -23,6 +23,7 @@ import org.umamo.ui.action.CommandState
 import org.umamo.ui.action.CommandTable
 import org.umamo.ui.resources.*
 import org.umamo.ui.theme.LocalUmamoIcons
+import org.umamo.ui.viewport.BrushSettingsStore
 import org.umamo.ui.workspace.SpaceKind
 import org.umamo.ui.workspace.SpaceScope
 import org.umamo.ui.workspace.spaces.keyformsheet.KeyformSheetViews
@@ -90,6 +91,7 @@ private class SelectableKindCommands(
  * @param EditorSession?      editorSession Open document's session, or null.
  * @param CommandRouting      routing       Resolves the hovered area at dispatch time.
  * @param KeyformSheetViews   keyformSheets Shell registry of open keyform sheets.
+ * @param BrushSettingsStore  brushSettings The application's brush settings, for the circle's size.
  * @param SessionAvailability availability  Shared document-scoped availability tiers.
  * @return List<Command> The commands to register.
  */
@@ -97,6 +99,7 @@ internal fun selectCommands(
 	editorSession: EditorSession?,
 	routing: CommandRouting,
 	keyformSheets: KeyformSheetViews,
+	brushSettings: BrushSettingsStore,
 	availability: SessionAvailability,
 ): List<Command> {
 	// Select All of Type and Invert Selection of Type filter the OBJECT selection, so each applies where the session
@@ -249,14 +252,14 @@ internal fun selectCommands(
 			title = Res.string.cmd_mesh_circle_grow,
 			availability = availability.circleToolLive,
 		) {
-			editorSession?.growCircleRadius()
+			brushSettings.stepCircleSelectSize(1f)
 		},
 		Command(
 			"mesh.circleSelect.shrink",
 			title = Res.string.cmd_mesh_circle_shrink,
 			availability = availability.circleToolLive,
 		) {
-			editorSession?.shrinkCircleRadius()
+			brushSettings.stepCircleSelectSize(-1f)
 		},
 		// Resolve the target area at dispatch so each overlay collector filters strictly to its own area id.
 		Command(

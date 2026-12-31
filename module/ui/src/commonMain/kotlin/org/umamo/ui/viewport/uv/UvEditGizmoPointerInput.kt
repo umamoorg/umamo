@@ -71,7 +71,7 @@ internal suspend fun PointerInputScope.uvEditGizmoPointerLoop(
 			if (latchedUvOperator != null) {
 				gesture.lastPointer = gesture.modalController.handleEvent(event, change, modalTransform, activeCamera, size, gesture.areaScreenOrigin)
 			} else if (latchedTool is ActiveSelectTool.Circle) {
-				marquee.handleCircleEvent(event, change, latchedTool.radiusPx, activeCamera, size)
+				marquee.handleCircleEvent(event, change, activeCamera, size)
 			} else {
 				// Only primary and right-click events are consumed; middle-drag pan and wheel zoom fall through.
 				meshPick.handleEvent(event, change, latchedTool is ActiveSelectTool.BoxArmed, activeCamera, size)

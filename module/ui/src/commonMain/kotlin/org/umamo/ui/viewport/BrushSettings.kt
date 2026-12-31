@@ -62,46 +62,55 @@ internal val BrushKind.canLockBorders: Boolean
  */
 internal fun brushSettingsOf(settings: Settings, brush: BrushKind): BrushSettings {
 	/**
-	 * Reads one value, the user's if it can be used and the bundled one if not.
-	 *
-	 * @param String   setting The setting's own name.
-	 * @param Function parse   Turns the stored value into the setting's, or null when it cannot be used.
-	 * @return T The value.
-	 */
-	fun <T : Any> read(setting: String, parse: (JsonPrimitive) -> T?): T {
-		val key = ViewportSettings.brushKey(brush, setting)
-		val usable = listOf(settings.get(key), settings.getDefault(key)).firstNotNullOfOrNull { stored -> (stored as? JsonPrimitive)?.let(parse) }
-
-		return usable ?: error("defaultSettings.json has no usable value for $key")
-	}
-
-	/**
-	 * Reads one number.
-	 *
-	 * @param String                   setting The setting's own name.
-	 * @param ClosedFloatingPointRange range   The values that can be used.
-	 * @return Float The number.
-	 */
-	fun readNumber(setting: String, range: ClosedFloatingPointRange<Float>): Float =
-		read(setting) { stored -> stored.takeUnless { it.isString }?.doubleOrNull?.toFloat()?.takeIf { number -> number in range } }
-
-	/**
 	 * Reads one switch.
 	 *
 	 * @param String setting The setting's own name.
 	 * @return Boolean Whether it is on.
 	 */
-	fun readSwitch(setting: String): Boolean = read(setting) { stored -> stored.takeUnless { it.isString }?.booleanOrNull }
+	fun readSwitch(setting: String): Boolean = readUsable(settings, ViewportSettings.brushKey(brush, setting)) { stored -> stored.takeUnless { it.isString }?.booleanOrNull }
 
 	return BrushSettings(
-		size = readNumber(SIZE, ViewportSettings.BRUSH_SIZE_RANGE),
-		strength = readNumber(STRENGTH, ViewportSettings.BRUSH_STRENGTH_RANGE),
-		falloff = read(FALLOFF) { stored -> falloffNamed(stored.content) },
+		size = readNumber(settings, ViewportSettings.brushKey(brush, SIZE), ViewportSettings.BRUSH_SIZE_RANGE),
+		strength = readNumber(settings, ViewportSettings.brushKey(brush, STRENGTH), ViewportSettings.BRUSH_STRENGTH_RANGE),
+		falloff = readUsable(settings, ViewportSettings.brushKey(brush, FALLOFF)) { stored -> falloffNamed(stored.content) },
 		selectedOnly = readSwitch(SELECTED_ONLY),
 		connectedOnly = readSwitch(CONNECTED_ONLY),
 		lockBorders = brush.canLockBorders && readSwitch(LOCK_BORDERS),
 	)
 }
+
+/**
+ * Reads the size of Circle select's ring, by the same rule as a brush's.
+ *
+ * @param Settings settings The application settings.
+ * @return Float The radius in screen pixels.
+ */
+internal fun circleSelectSizeOf(settings: Settings): Float = readNumber(settings, ViewportSettings.CIRCLE_SELECT_SIZE_KEY, ViewportSettings.BRUSH_SIZE_RANGE)
+
+/**
+ * Reads one value, the user's if it can be used and the bundled one if not.
+ *
+ * @param Settings settings The application settings.
+ * @param String   key      The setting's key.
+ * @param Function parse    Turns the stored value into the setting's, or null when it cannot be used.
+ * @return T The value.
+ */
+private fun <T : Any> readUsable(settings: Settings, key: String, parse: (JsonPrimitive) -> T?): T {
+	val usable = listOf(settings.get(key), settings.getDefault(key)).firstNotNullOfOrNull { stored -> (stored as? JsonPrimitive)?.let(parse) }
+
+	return usable ?: error("defaultSettings.json has no usable value for $key")
+}
+
+/**
+ * Reads one number.
+ *
+ * @param Settings                 settings The application settings.
+ * @param String                   key      The setting's key.
+ * @param ClosedFloatingPointRange range    The values that can be used.
+ * @return Float The number.
+ */
+private fun readNumber(settings: Settings, key: String, range: ClosedFloatingPointRange<Float>): Float =
+	readUsable(settings, key) { stored -> stored.takeUnless { it.isString }?.doubleOrNull?.toFloat()?.takeIf { number -> number in range } }
 
 /**
  * Writes what differs between two versions of [brush]'s settings, so a value nobody changed keeps following the bundled

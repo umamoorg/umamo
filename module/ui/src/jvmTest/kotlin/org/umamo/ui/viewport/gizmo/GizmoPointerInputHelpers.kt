@@ -107,6 +107,17 @@ internal fun ComposeUiTest.scrollIn(areaId: String, steps: Float, wheel: ScrollW
 }
 
 /**
+ * Turns the wheel in an area with Shift held, which the platform reports as a sideways turn.
+ *
+ * @param String areaId The area.
+ * @param Float  steps  The notches; below zero away from the hand.
+ */
+@OptIn(ExperimentalTestApi::class)
+internal fun ComposeUiTest.shiftScrollIn(areaId: String, steps: Float) {
+	withKeyHeld(areaId, Key.ShiftLeft) { scrollIn(areaId, steps, ScrollWheel.Horizontal) }
+}
+
+/**
  * Presses a button at a point in an area and holds it.
  *
  * @param String      areaId The area.

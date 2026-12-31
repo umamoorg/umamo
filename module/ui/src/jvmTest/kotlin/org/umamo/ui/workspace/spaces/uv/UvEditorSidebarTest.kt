@@ -29,7 +29,9 @@ import org.umamo.ui.model.LocalPuppetViewportService
 import org.umamo.ui.sidebar.ProvideSidebarLocals
 import org.umamo.ui.sidebar.builtInSidebarRegistry
 import org.umamo.ui.theme.UmamoTheme
+import org.umamo.ui.viewport.LocalBrushSettings
 import org.umamo.ui.viewport.StubPuppetViewportService
+import org.umamo.ui.viewport.bundledBrushSettings
 import org.umamo.ui.viewport.uv.uvEditSession
 import org.umamo.ui.workspace.AreaScope
 import org.umamo.ui.workspace.commands.inMemorySettings
@@ -70,6 +72,7 @@ class UvEditorSidebarTest {
 					registry,
 					LocalDensity provides Density(1f),
 					LocalSettings provides settings,
+					LocalBrushSettings provides bundledBrushSettings(),
 					LocalPuppetViewportService provides service,
 					LocalAreaSidebarHub provides hub,
 				) {

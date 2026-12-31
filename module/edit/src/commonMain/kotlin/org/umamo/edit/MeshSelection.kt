@@ -403,7 +403,7 @@ object MeshSelectionOps {
 	 * Applies a box (rubber-band) selection across the session meshes: replaces every mesh's element set
 	 * with its entry in [elementsByOwner], or unions them in when [additive].  An additive union that adds
 	 * nothing to a mesh keeps that mesh's set instance, so a consumer keyed on the set's identity (the GPU
-	 * mesh overlay) sees the mesh as untouched; a brush stroke passes every session mesh on every stamp.
+	 * mesh overlay) sees the mesh as untouched; a brush stroke passes every session mesh on every move.
 	 *
 	 * @param MeshSelection                       selection       The selection to modify.
 	 * @param Map<ElementOwner, Set<MeshElement>> elementsByOwner The enclosed elements per session owner.

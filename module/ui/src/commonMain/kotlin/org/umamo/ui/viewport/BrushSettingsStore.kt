@@ -13,7 +13,9 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.merge
 import kotlinx.coroutines.launch
+import kotlinx.serialization.json.JsonPrimitive
 import org.umamo.edit.BrushKind
 import org.umamo.edit.EditorSession
 import org.umamo.settings.Settings
@@ -27,8 +29,8 @@ internal const val BRUSH_SETTINGS_WRITE_DELAY_MS = 400L
 internal val LocalBrushSettings = staticCompositionLocalOf<BrushSettingsStore> { error("LocalBrushSettings not provided") }
 
 /**
- * The settings of every brush, changed in memory at once and written to the application settings a moment later.  Held
- * at application scope, since the shell is rebuilt for every document that opens.
+ * The settings of every brush and the size of Circle select, changed in memory at once and written to the application
+ * settings a moment later.  Held at application scope, since the shell is rebuilt for every document that opens.
  *
  * @param Settings       settings The application settings.
  * @param CoroutineScope scope    The scope the delayed write runs in.
@@ -38,6 +40,11 @@ internal class BrushSettingsStore(private val settings: Settings, private val sc
 	private var current: Map<BrushKind, BrushSettings> by mutableStateOf(BrushKind.entries.associateWith { brush -> brushSettingsOf(settings, brush) })
 	private var written: Map<BrushKind, BrushSettings> = current
 	private var delayedWrite: Job? = null
+
+	/** The radius of Circle select's ring in screen pixels. */
+	var circleSelectSize: Float by mutableStateOf(circleSelectSizeOf(settings))
+		private set
+	private var writtenCircleSelectSize: Float = circleSelectSize
 
 	/**
 	 * The settings [brush] paints with now.
@@ -62,6 +69,25 @@ internal class BrushSettingsStore(private val settings: Settings, private val sc
 		}
 
 		current = current + (brush to after)
+		writeSoon()
+	}
+
+	/**
+	 * Makes Circle select's ring larger or smaller, within the range of a brush's size.
+	 *
+	 * @param Float steps How many wheel notches or key presses, below zero for smaller.
+	 */
+	fun stepCircleSelectSize(steps: Float) {
+		val after = (circleSelectSize + steps * ViewportSettings.BRUSH_SIZE_STEP).coerceIn(ViewportSettings.BRUSH_SIZE_RANGE)
+
+		if (after != circleSelectSize) {
+			circleSelectSize = after
+			writeSoon()
+		}
+	}
+
+	/** Writes what has changed a moment from now, and not before if more changes until then. */
+	private fun writeSoon() {
 		delayedWrite?.cancel()
 		delayedWrite =
 			scope.launch {
@@ -83,12 +109,17 @@ internal class BrushSettingsStore(private val settings: Settings, private val sc
 		}
 
 		written = current
+
+		if (circleSelectSize != writtenCircleSelectSize) {
+			settings.set(ViewportSettings.CIRCLE_SELECT_SIZE_KEY, JsonPrimitive(circleSelectSize))
+			writtenCircleSelectSize = circleSelectSize
+		}
 	}
 }
 
 /**
- * The application's brush settings, written at once when [session]'s armed brush is put down or changed for another,
- * and when this leaves the composition.
+ * The application's brush settings, written at once when [session]'s armed brush or select tool is put down or changed
+ * for another, and when this leaves the composition.
  *
  * @param EditorSession? session The open document's session, or null with no document.
  * @return BrushSettingsStore The store, the same one for every document.
@@ -99,7 +130,7 @@ internal fun rememberBrushSettingsStore(session: EditorSession?): BrushSettingsS
 	val scope = rememberCoroutineScope()
 	val store = remember(settings) { BrushSettingsStore(settings, scope) }
 	LaunchedEffect(store, session) {
-		session?.armedBrush?.collect { store.writeNow() }
+		session?.let { open -> merge(open.armedBrush, open.activeSelectTool).collect { store.writeNow() } }
 	}
 	DisposableEffect(store) {
 		onDispose { store.writeNow() }

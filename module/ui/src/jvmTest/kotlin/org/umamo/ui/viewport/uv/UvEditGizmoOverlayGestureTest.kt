@@ -298,6 +298,21 @@ class UvEditGizmoOverlayGestureTest {
 			assertNull(fixture.circleStrokeByArea.getValue(LEFT_AREA).value, "the release commits the stroke and clears the state")
 		}
 
+	/** One move that jumps over points selects them, as in the viewport. */
+	@Test
+	fun oneMoveSelectsEverythingItPassesOver() =
+		runComposeUiTest {
+			val session = mountUvGizmoOverlays(uvEditSession()).session
+			session.beginCircleSelect(LEFT_AREA)
+			waitForIdle()
+
+			pressIn(LEFT_AREA, uvRigScreenOf(75f, 120f))
+			moveIn(LEFT_AREA, listOf(uvRigScreenOf(145f, 120f)))
+			releaseIn(LEFT_AREA)
+
+			assertEquals(setOf<MeshElement>(MeshElement.Vertex(2), MeshElement.Vertex(3)), session.meshSelection.value.elementsOf(UV_RIG_QUAD))
+		}
+
 	/** Shift+RightClick places the UV cursor through the shown surface's frame, in stored coordinates. */
 	@Test
 	fun aShiftRightClickPlacesTheCursorThroughTheFrame() =

@@ -9,8 +9,13 @@ import org.umamo.edit.MeshSelectMode
 import org.umamo.edit.MeshSelection
 import org.umamo.edit.MeshSelectionOps
 import org.umamo.edit.MeshTopology
+import org.umamo.edit.brush.BrushDab
 import org.umamo.render.ViewportCamera
+import org.umamo.render.pick.CircleRegion
 import org.umamo.render.pick.distanceToSegment
+import org.umamo.render.pick.edgesInCircles
+import org.umamo.render.pick.facesInCircles
+import org.umamo.render.pick.verticesInCircles
 import org.umamo.runtime.model.DrawableId
 import org.umamo.runtime.model.ElementOwner
 import org.umamo.runtime.model.drawableId
@@ -247,45 +252,39 @@ internal fun elementsInBox(
 	}
 
 /**
- * Computes the Circle-select result for one brush stamp: enclose the elements of [working]'s select mode
- * within [radiusPx] of [center] (screen space) on EVERY mesh, less the back-facing ones the area hides, and either
- * add them (a paint stroke) or remove them (an erase stroke).
+ * Computes what a Circle-select stroke has after some more of its dabs: the elements of [working]'s select mode that the
+ * dabs touch on EVERY mesh, less the back-facing ones the area hides, added (a paint stroke) or removed (an erase
+ * stroke).
  *
  * @param MeshSelection           working    The stroke's accumulating selection (seeded from the committed selection).
- * @param Boolean                 erasing    True to remove the enclosed elements, false to add them.
- * @param Offset                  center     The brush center in screen pixels.
- * @param Float                   radiusPx   The brush radius in screen pixels.
+ * @param Boolean                 erasing    True to remove the touched elements, false to add them.
+ * @param List<BrushDab>          dabs       The dabs, in the geometry's space.
  * @param List<GizmoMeshGeometry> geometries The meshes' gizmo geometry.
- * @param ViewportCamera          camera     The area camera.
- * @param IntSize                 size       The area size in pixels.
  * @return MeshSelection The updated working selection.
  */
 internal fun circleSelection(
 	working: MeshSelection,
 	erasing: Boolean,
-	center: Offset,
-	radiusPx: Float,
+	dabs: List<BrushDab>,
 	geometries: List<GizmoMeshGeometry>,
-	camera: ViewportCamera,
-	size: IntSize,
 ): MeshSelection {
+	val region = circleRegionOf(dabs)
 	val insideByOwner =
 		geometries.associate { geometry ->
+			val topology = geometry.topology
 			val hidden = geometry.hiddenIn(working.selectMode)
 			val inside: Set<MeshElement> =
 				when (working.selectMode) {
 					MeshSelectMode.Vertex -> {
-						verticesInCircle(geometry.positions, center, radiusPx, camera, size, hidden)
-							.map { vertexIndex -> MeshElement.Vertex(vertexIndex) }
-							.toSet<MeshElement>()
+						verticesInCircles(geometry.positions, region).withoutExcluded(hidden).mapTo(HashSet()) { vertexIndex -> MeshElement.Vertex(vertexIndex) }
 					}
 
 					MeshSelectMode.Edge -> {
-						edgesInCircle(geometry.positions, geometry.edges, center, radiusPx, camera, size, hidden)
+						edgesInCircles(geometry.positions, topology.edgeEndpoints, region).withoutExcluded(hidden).mapTo(HashSet()) { edgeOrdinal -> topology.edges[edgeOrdinal] }
 					}
 
 					MeshSelectMode.Face -> {
-						facesInCircle(geometry.positions, geometry.topology, center, radiusPx, camera, size, hidden)
+						facesInCircles(geometry.positions, topology.faceCorners, topology.cornersPerFace, region).withoutExcluded(hidden).mapTo(HashSet()) { faceOrdinal -> MeshElement.Face(faceOrdinal) }
 					}
 				}
 			geometry.owner to inside
@@ -296,6 +295,24 @@ internal fun circleSelection(
 	} else {
 		MeshSelectionOps.box(working, insideByOwner, additive = true)
 	}
+}
+
+/**
+ * The area a brush covers with [dabs].
+ *
+ * @param List<BrushDab> dabs The dabs.
+ * @return CircleRegion Their circles.
+ */
+private fun circleRegionOf(dabs: List<BrushDab>): CircleRegion {
+	val circles = FloatArray(dabs.size * 3)
+
+	dabs.forEachIndexed { dabIndex, dab ->
+		circles[dabIndex * 3] = dab.x
+		circles[dabIndex * 3 + 1] = dab.y
+		circles[dabIndex * 3 + 2] = dab.radius
+	}
+
+	return CircleRegion(circles)
 }
 
 /**

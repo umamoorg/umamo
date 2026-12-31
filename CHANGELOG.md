@@ -80,6 +80,7 @@ Umamo is early alpha.
 * UI: Pressing the shortcut or toolbar button for Box Select or Circle Select now picks up and puts down those brushes.
 * UI: The Toolbar, Sidebar, and Operation Strip can now be used while Box Select or Circle Select are active.
 * UI: Shift+Wheel now zooms while Box Select or Circle Select are active.
+* UI: Circle Select now remembers its size in new documents and after a restart.
 * UI: The Deformers viewport overlay is now named Warp Deformers.
 * UI: The vertex dots on meshes and lattices now shrink when zoomed out so that they no longer cover up the lines.
 
@@ -110,6 +111,7 @@ Umamo is early alpha.
 * Sources: Reloading, relinking, or importing artwork after undoing the same action earlier no longer writes an UMA file with the first instance of the artwork from before the undo.
 * Sources: When reloading after deleting artwork now properly saves the deleted version instead.
 * Sources: Importing or reloading artwork in a CMO3 whose artwork was never packed no longer garbles the texture atlas and the MOC3 export.
+* UI: Circle Select could skip objects and elements when moving too fast, especially on slower computers.
 * UI: Clicking into a number field and leaving it without typing anything no longer rounds the value.
 * UI: Edits made while quitting waits for an export to finish are no longer lost without asking to save them.
 * UI: Remove buttons in the Masked By list are no longer covered by the scrollbar.

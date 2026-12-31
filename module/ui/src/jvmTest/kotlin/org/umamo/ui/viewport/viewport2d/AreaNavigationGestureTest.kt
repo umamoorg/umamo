@@ -5,12 +5,8 @@ import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.MouseButton
-import androidx.compose.ui.test.ScrollWheel
 import androidx.compose.ui.test.v2.runComposeUiTest
-import org.umamo.edit.ActiveSelectTool
 import org.umamo.edit.BrushKind
-import org.umamo.edit.CIRCLE_RADIUS_STEP_PX
-import org.umamo.edit.DEFAULT_CIRCLE_RADIUS_PX
 import org.umamo.edit.EditorSession
 import org.umamo.edit.MeshElement
 import org.umamo.edit.MeshOperatorKind
@@ -20,6 +16,7 @@ import org.umamo.edit.transform.beginCircleSelect
 import org.umamo.edit.transform.beginMeshOperator
 import org.umamo.edit.transform.toggleBoxSelect
 import org.umamo.edit.transform.toggleCircleSelect
+import org.umamo.ui.viewport.ViewportSettings
 import org.umamo.ui.viewport.gizmo.LEFT_AREA
 import org.umamo.ui.viewport.gizmo.RIGHT_AREA
 import org.umamo.ui.viewport.gizmo.captureArea
@@ -27,14 +24,17 @@ import org.umamo.ui.viewport.gizmo.moveIn
 import org.umamo.ui.viewport.gizmo.pressIn
 import org.umamo.ui.viewport.gizmo.releaseIn
 import org.umamo.ui.viewport.gizmo.scrollIn
+import org.umamo.ui.viewport.gizmo.shiftScrollIn
 import org.umamo.ui.viewport.gizmo.withKeyHeld
 import kotlin.test.Test
 import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
-import kotlin.test.assertIs
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+
+/** The circle's size before anything changes it. */
+private const val STARTING_SIZE = 40f
 
 /** Every input reaches the view. */
 private val FREE_VIEW = ViewAnswer(panned = true, zoomed = true, zoomedCoarsely = true)
@@ -71,15 +71,6 @@ class AreaNavigationGestureTest {
 	private fun editSession(): EditorSession = gizmoEditSession(elements = listOf(MeshElement.Vertex(0)))
 
 	/**
-	 * Turns the wheel one notch in the left area with Shift held, the way the desktop reports it: sideways.
-	 *
-	 * @param Float steps The turn in wheel steps; negative is wheel-up.
-	 */
-	private fun ComposeUiTest.shiftWheel(steps: Float) {
-		withKeyHeld(LEFT_AREA, Key.ShiftLeft) { scrollIn(LEFT_AREA, steps, ScrollWheel.Horizontal) }
-	}
-
-	/**
 	 * Turns the wheel in the left area without and with Shift, where the pointer already is.
 	 *
 	 * @param GizmoOverlayFixture fixture The mounted overlays.
@@ -92,7 +83,7 @@ class AreaNavigationGestureTest {
 		scrollIn(LEFT_AREA, 1f)
 		val zoomed = service.zoomRequests.isNotEmpty()
 		assertTrue(service.coarseZoomRequests.isEmpty(), "a plain turn is never the coarse step")
-		shiftWheel(1f)
+		shiftScrollIn(LEFT_AREA, 1f)
 
 		return zoomed to service.coarseZoomRequests.isNotEmpty()
 	}
@@ -113,14 +104,6 @@ class AreaNavigationGestureTest {
 
 		return ViewAnswer(panned, zoomed, zoomedCoarsely)
 	}
-
-	/**
-	 * The live circle's radius.
-	 *
-	 * @param EditorSession session The session.
-	 * @return Float The radius in pixels.
-	 */
-	private fun circleRadius(session: EditorSession): Float = assertIs<ActiveSelectTool.Circle>(session.activeSelectTool.value).radiusPx
 
 	@Test
 	fun withNothingArmedTheViewGetsEverything() =
@@ -147,7 +130,7 @@ class AreaNavigationGestureTest {
 				waitForIdle()
 
 				assertEquals(ViewAnswer(panned = false, zoomed = false, zoomedCoarsely = true), answerOf(fixture), "in ${fixture.session.mode.value} mode")
-				assertEquals(DEFAULT_CIRCLE_RADIUS_PX - CIRCLE_RADIUS_STEP_PX, circleRadius(fixture.session), "the plain turn alone resized it")
+				assertEquals(STARTING_SIZE - ViewportSettings.BRUSH_SIZE_STEP, fixture.brushSettings.circleSelectSize, "the plain turn alone resized it")
 			}
 		}
 	}
@@ -161,10 +144,10 @@ class AreaNavigationGestureTest {
 			pressIn(LEFT_AREA, center)
 
 			assertEquals(false to false, turnTheWheel(fixture), "the view stays put under a stroke")
-			assertEquals(DEFAULT_CIRCLE_RADIUS_PX - 2 * CIRCLE_RADIUS_STEP_PX, circleRadius(fixture.session), "both turns resized it")
+			assertEquals(STARTING_SIZE - 2 * ViewportSettings.BRUSH_SIZE_STEP, fixture.brushSettings.circleSelectSize, "both turns resized it")
 
 			releaseIn(LEFT_AREA)
-			shiftWheel(-1f)
+			shiftScrollIn(LEFT_AREA, -1f)
 			assertEquals(listOf(LEFT_AREA), fixture.service.coarseZoomRequests, "after the release Shift+Wheel zooms again")
 		}
 
@@ -215,7 +198,7 @@ class AreaNavigationGestureTest {
 			waitForIdle()
 
 			assertEquals(FREE_VIEW, answerOf(fixture), "even with a brush armed here")
-			assertEquals(DEFAULT_CIRCLE_RADIUS_PX, circleRadius(fixture.session), "and the other area's circle keeps its size")
+			assertEquals(STARTING_SIZE, fixture.brushSettings.circleSelectSize, "and the other area's circle keeps its size")
 		}
 
 	/** A tool armed during a pan ends it, and one put down again before the release starts it anew. */

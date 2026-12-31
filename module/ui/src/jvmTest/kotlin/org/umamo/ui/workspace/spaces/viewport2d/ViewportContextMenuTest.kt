@@ -73,6 +73,8 @@ import org.umamo.ui.resources.menu_weights
 import org.umamo.ui.resources.owner_kind_rotation_deformer
 import org.umamo.ui.resources.owner_kind_warp_deformer
 import org.umamo.ui.resources.pie_title_add
+import org.umamo.ui.viewport.LocalBrushSettings
+import org.umamo.ui.viewport.bundledBrushSettings
 import org.umamo.ui.viewport.viewport2d.LATTICE_RIG_BODY
 import org.umamo.ui.viewport.viewport2d.LATTICE_RIG_PARAMETER
 import org.umamo.ui.viewport.viewport2d.latticeRigSession
@@ -136,6 +138,7 @@ class ViewportContextMenuTest {
 		setContent {
 			CompositionLocalProvider(
 				LocalSettings provides settings,
+				LocalBrushSettings provides bundledBrushSettings(),
 				LocalEditorSession provides session,
 				LocalPuppet provides session.model.value,
 			) {

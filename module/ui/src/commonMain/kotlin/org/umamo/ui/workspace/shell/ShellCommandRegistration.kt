@@ -30,6 +30,7 @@ import org.umamo.ui.model.repack.AtlasRepackHost
 import org.umamo.ui.model.repack.atlasRepackLauncher
 import org.umamo.ui.progress.LocalProgressTracker
 import org.umamo.ui.settings.MESH_GENERATION_PRESET_KEY
+import org.umamo.ui.viewport.LocalBrushSettings
 import org.umamo.ui.workspace.KeyformHover
 import org.umamo.ui.workspace.LocalViewportChrome
 import org.umamo.ui.workspace.RelationPickController
@@ -235,6 +236,7 @@ internal fun RegisterShellCommands(
 		} else {
 			null
 		}
+	val brushSettings = LocalBrushSettings.current
 	// The clipboard commands and the controller slots capture the pose hand-off in addition to the session.
 	val liveParams = LocalLiveParams.current
 	DisposableEffect(commandRegistry, editorSession, selection, liveParams) {
@@ -247,7 +249,7 @@ internal fun RegisterShellCommands(
 					addAll(relationCommands(editorSession, controllers.relationPick, routing, availability))
 					addAll(parameterCommands(editorSession, availability))
 					addAll(transformCommands(editorSession, routing, availability))
-					addAll(selectCommands(editorSession, routing, keyformSheetViews, availability))
+					addAll(selectCommands(editorSession, routing, keyformSheetViews, brushSettings, availability))
 					addAll(snapCommands(editorSession, routing, availability, areaOverlays))
 					addAll(uvCommands(editorSession, routing, availability))
 					addAll(topologyCommands(editorSession, routing, availability))

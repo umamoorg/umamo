@@ -54,6 +54,9 @@
 			"supersample": true,
 			"supersampleWhileResizing": true
 		},
+		"circleSelect": {
+			"size": 40.0
+		},
 		"brush": {
 			"grab": {
 				"size": 40.0,

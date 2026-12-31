@@ -28,6 +28,7 @@ import org.umamo.ui.theme.LocalUmamoColors
 import org.umamo.ui.theme.hiddenPointerIcon
 import org.umamo.ui.theme.selectionOverlayStyle
 import org.umamo.ui.viewport.LocalAreaOverlays
+import org.umamo.ui.viewport.LocalBrushSettings
 import org.umamo.ui.viewport.ObjectPickCandidate
 import org.umamo.ui.viewport.ViewportColorSetting
 import org.umamo.ui.viewport.gizmo.GizmoMeshGeometry
@@ -94,6 +95,7 @@ internal fun UvObjectGizmoOverlay(
 	val sessionAtlasPages = LocalSessionAtlasPages.current
 	val warningColor = rememberViewportColor(ViewportColorSetting.Warning)
 	val overlayColors = LocalUmamoColors.current
+	val brushSettings = LocalBrushSettings.current
 	val overlayStyle = selectionOverlayStyle(overlayColors)
 
 	// Live values the areaId-keyed pointer loop, the per-area holders, and the latch effect read, so a
@@ -132,7 +134,7 @@ internal fun UvObjectGizmoOverlay(
 	}
 
 	// The box machinery over whole islands, one per area (see uvObjectMarquee).
-	val marquee = remember(areaId) { uvObjectMarquee(session, liveGeometries) }
+	val marquee = remember(areaId) { uvObjectMarquee(session, brushSettings, liveGeometries) }
 
 	// The idle click-pick / un-armed box flow bound to the island domain, one per area (see uvObjectPick).
 	val objectPick =

@@ -4,8 +4,8 @@ import org.umamo.edit.BrushKind
 
 /**
  * Settings keys and fallback defaults for viewport interaction, chrome visibility, grids, and rendering
- * toggles.  Overlay colors live in [ViewportColorSetting].  Defaults mirror `defaultSettings.json`.  A brush's have no
- * copy here: [brushSettingsOf] reads the bundled ones.
+ * toggles.  Overlay colors live in [ViewportColorSetting].  Defaults mirror `defaultSettings.json`.  A brush's and
+ * Circle select's have no copy here: [brushSettingsOf] and [circleSelectSizeOf] read the bundled ones.
  */
 internal object ViewportSettings {
 	const val ZOOM_STEP_KEY = "viewport.zoomStepPercent"
@@ -17,6 +17,7 @@ internal object ViewportSettings {
 	const val UV_GRID_SUBDIVISIONS_KEY = "viewport.uvGrid.subdivisions"
 	const val SUPERSAMPLE_KEY = "viewport.rendering.supersample"
 	const val SUPERSAMPLE_WHILE_RESIZING_KEY = "viewport.rendering.supersampleWhileResizing"
+	const val CIRCLE_SELECT_SIZE_KEY = "viewport.circleSelect.size"
 	const val SHOW_TOOLBAR_KEY = "viewport.showToolbar"
 	const val SHOW_SIDEBAR_KEY = "viewport.showSidebar"
 
@@ -52,8 +53,11 @@ internal object ViewportSettings {
 	/** The commit clamp for the grid subdivision count: 1 (no minor lines) up to 100 per major cell. */
 	val GRID_SUBDIVISIONS_RANGE = 1..100
 
-	/** The commit clamp for a brush's size: the radius of its ring, in screen pixels. */
+	/** The commit clamp for a brush's size and Circle select's: the radius of the ring, in screen pixels. */
 	val BRUSH_SIZE_RANGE = 5f..500f
+
+	/** How much one wheel notch or key press changes the size, in screen pixels. */
+	const val BRUSH_SIZE_STEP = 8f
 
 	/** The commit clamp for a brush's strength, from no effect to its full effect. */
 	val BRUSH_STRENGTH_RANGE = 0f..1f

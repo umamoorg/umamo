@@ -3,6 +3,7 @@ package org.umamo.ui.viewport.viewport2d
 import androidx.compose.ui.geometry.Offset
 import org.umamo.edit.Selection
 import org.umamo.edit.SelectionTarget
+import org.umamo.edit.brush.BrushDab
 import org.umamo.edit.structure.toggleSelectable
 import org.umamo.runtime.model.DrawableId
 import kotlin.test.Test
@@ -10,7 +11,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertSame
 
 /**
- * Pins the Object overlay's region selection over drawable centroids ([circleStampSelection],
+ * Pins the Object overlay's region selection over drawable centroids ([circleStrokeSelection],
  * [boxSelection]) and the one anchor holder they read ([ObjectSelectionAnchors]).  The rig's quad centroid
  * sits at screen (200, 150) and the other drawable's at about (346.7, 136.7).
  */
@@ -25,49 +26,63 @@ class ObjectGizmoSelectionTest {
 	private val model = gizmoRigModel()
 
 	/**
-	 * One stamp over the rig.
+	 * One dab over the rig.
 	 *
 	 * @param Selection working The working selection.
-	 * @param Boolean   erasing Whether the stamp erases.
-	 * @param Offset    center  The brush center on screen.
+	 * @param Boolean   erasing Whether the dab erases.
+	 * @param Float     x       The brush center's x in world space.
+	 * @param Float     z       The brush center's z in world space.
 	 * @return Selection The painted selection.
 	 */
-	private fun stamp(working: Selection, erasing: Boolean, center: Offset): Selection =
-		circleStampSelection(working, erasing, center, 20f, RIG_CAMERA, RIG_AREA_SIZE, centroids, model)
+	private fun dab(working: Selection, erasing: Boolean, x: Float, z: Float): Selection = circleStrokeSelection(working, erasing, listOf(dabAt(x, z)), centroids, model)
 
-	/** A stamp adds what it encloses and makes the last of it active. */
+	/** A dab at a place in world space, 5 units in radius. */
+	private fun dabAt(x: Float, z: Float): BrushDab = BrushDab(x, z, radius = 5f, pressure = 1f, fromX = x, fromY = z)
+
+	/** A dab adds what it covers and makes the last of it active. */
 	@Test
-	fun aStampAddsWhatItEncloses() {
-		val painted = stamp(Selection(setOf(other), other), erasing = false, center = rigScreenOf(10f, -10f))
+	fun aDabAddsWhatItCovers() {
+		val painted = dab(Selection(setOf(other), other), erasing = false, x = 10f, z = -10f)
 
 		assertEquals(setOf(other, quad), painted.targets)
 		assertEquals(quad, painted.active)
 	}
 
-	/** An erasing stamp removes; when it removes the active target, the last one left becomes active. */
+	/** Of several dabs painted at once the last to cover something decides the active object, as one at a time would. */
 	@Test
-	fun anErasingStampRemovesAndMovesTheActive() {
-		val painted = stamp(Selection(setOf(other, quad), quad), erasing = true, center = rigScreenOf(10f, -10f))
+	fun theLastObjectReachedIsActive() {
+		val overOther = dabAt(140f / 3f, -20f / 3f)
+		val overQuad = dabAt(10f, -10f)
+		val pastQuad = dabAt(-35f, 22f)
+
+		assertEquals(quad, circleStrokeSelection(Selection(), false, listOf(overOther, overQuad, pastQuad), centroids, model).active)
+		assertEquals(other, circleStrokeSelection(Selection(), false, listOf(pastQuad, overQuad, overOther), centroids, model).active)
+	}
+
+	/** An erasing dab removes; when it removes the active target, the last one left becomes active. */
+	@Test
+	fun anErasingDabRemovesAndMovesTheActive() {
+		val painted = dab(Selection(setOf(other, quad), quad), erasing = true, x = 10f, z = -10f)
 
 		assertEquals(setOf(other), painted.targets)
 		assertEquals(other, painted.active)
 	}
 
-	/** A stamp that encloses nothing returns the working selection itself. */
+	/** A dab that covers nothing returns the working selection itself. */
 	@Test
-	fun anEmptyStampReturnsTheWorkingSelection() {
+	fun anEmptyDabReturnsTheWorkingSelection() {
 		val working = Selection(setOf(quad), quad)
 
-		assertSame(working, stamp(working, erasing = false, center = Offset(20f, 20f)))
+		assertSame(working, dab(working, erasing = false, x = -35f, z = 22f))
 	}
 
 	/** A drawable that cannot be selected is never painted. */
 	@Test
-	fun aStampSkipsAnUnselectableDrawable() {
+	fun aDabSkipsAnUnselectableDrawable() {
 		val session = gizmoObjectSession(emptyList())
 		session.toggleSelectable(quad)
 
-		val painted = circleStampSelection(Selection(), false, rigScreenOf(10f, -10f), 20f, RIG_CAMERA, RIG_AREA_SIZE, centroids, session.model.value)
+		val painted = circleStrokeSelection(Selection(), false, listOf(dabAt(10f, -10f)), centroids, session.model.value)
 
 		assertEquals(emptySet(), painted.targets)
 	}
