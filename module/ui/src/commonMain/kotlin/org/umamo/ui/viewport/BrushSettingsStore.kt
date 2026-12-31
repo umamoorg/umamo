@@ -73,6 +73,16 @@ internal class BrushSettingsStore(private val settings: Settings, private val sc
 	}
 
 	/**
+	 * Makes [brush]'s ring larger or smaller, within the range of a brush's size.
+	 *
+	 * @param BrushKind brush The brush.
+	 * @param Float     steps How many wheel notches or key presses, below zero for smaller.
+	 */
+	fun stepBrushSize(brush: BrushKind, steps: Float) {
+		update(brush) { settings -> settings.copy(size = settings.size + steps * ViewportSettings.BRUSH_SIZE_STEP) }
+	}
+
+	/**
 	 * Makes Circle select's ring larger or smaller, within the range of a brush's size.
 	 *
 	 * @param Float steps How many wheel notches or key presses, below zero for smaller.

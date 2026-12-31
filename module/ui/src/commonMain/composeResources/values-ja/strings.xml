@@ -418,6 +418,7 @@
 	<string name="cmd_mesh_select_mode_face">面選択モード</string>
 	<string name="cmd_mesh_box_select">ボックス選択</string>
 	<string name="cmd_mesh_circle_select">サークル選択</string>
+	<string name="cmd_brush_grab">グラブブラシ</string>
 	<string name="cmd_mesh_circle_grow">サークル半径を拡大</string>
 	<string name="cmd_mesh_circle_shrink">サークル半径を縮小</string>
 	<string name="cmd_uv_mirror_u">UV を左右反転</string>
@@ -538,6 +539,7 @@
 	<string name="history_bone_move">ボーンの点を移動</string>
 	<string name="history_bone_scale">ボーンの点を拡縮</string>
 	<string name="history_bone_rotate">ボーンの点を回転</string>
+	<string name="history_brush_grab">グラブブラシ</string>
 	<string name="history_bone_extrude">ボーンを押し出し</string>
 	<string name="history_bone_flip_names">ボーン名を左右反転</string>
 	<string name="history_bone_auto_name_sides">ボーン名に左右を自動設定</string>

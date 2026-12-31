@@ -62,6 +62,7 @@ enum class CommandTable(val keymapCategory: KeymapCategory) : CommandGroup {
 	Add(KeymapCategory.Deformers),
 	Atlas(KeymapCategory.Artwork),
 	Bone(KeymapCategory.Deformers),
+	Brush(KeymapCategory.Transform),
 	Chrome(KeymapCategory.Help),
 	Clipboard(KeymapCategory.Edit),
 	ControllerSlot(KeymapCategory.ControllerSlots),
@@ -112,7 +113,7 @@ enum class CommandTable(val keymapCategory: KeymapCategory) : CommandGroup {
 				// The window, the view, and what a viewport shows: nothing of the document.
 				Chrome, Log, Overlay, Sidebar, Update, View, ViewportChrome, Workspace -> true
 
-				Add, Atlas, Bone, Clipboard, ControllerSlot, DefaultForm, Display, Document, File, Keyform, Lattice, MeshGeneration, Mode, Object, Parameter, Proportional, Relation, Select, Snap, Structure, Topology, Uv, VertexGroups -> false
+				Add, Atlas, Bone, Brush, Clipboard, ControllerSlot, DefaultForm, Display, Document, File, Keyform, Lattice, MeshGeneration, Mode, Object, Parameter, Proportional, Relation, Select, Snap, Structure, Topology, Uv, VertexGroups -> false
 			}
 }
 

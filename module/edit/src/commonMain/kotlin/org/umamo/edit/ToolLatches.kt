@@ -50,8 +50,13 @@ internal class ToolLatches : SessionToolLatches {
 
 	private val mutableViewportGestureActive = MutableStateFlow(false)
 
-	/** True while a select drag is held (see [SessionToolLatches.viewportGestureActive]). */
+	/** True while a select drag or a brush stroke is held (see [SessionToolLatches.viewportGestureActive]). */
 	override val viewportGestureActive: StateFlow<Boolean> = mutableViewportGestureActive.asStateFlow()
+
+	private val mutableBrushStrokeRunning = MutableStateFlow(false)
+
+	/** True while a brush stroke is held (see [SessionToolLatches.brushStrokeRunning]). */
+	override val brushStrokeRunning: StateFlow<Boolean> = mutableBrushStrokeRunning.asStateFlow()
 
 	private val mutablePreviewSelection = MutableStateFlow<Selection?>(null)
 
@@ -150,7 +155,7 @@ internal class ToolLatches : SessionToolLatches {
 		}
 
 		if (clearViewportGesture) {
-			mutableViewportGestureActive.value = false
+			setBrushStrokeRunning(false)
 		}
 
 		unmoved?.takeBack?.invoke()
@@ -413,6 +418,16 @@ internal class ToolLatches : SessionToolLatches {
 	 */
 	override fun setViewportGestureActive(active: Boolean) {
 		mutableViewportGestureActive.value = active
+	}
+
+	/**
+	 * Publishes whether a brush stroke is held, and the viewport gesture with it.
+	 *
+	 * @param Boolean running True while the stroke owns the pointer.
+	 */
+	override fun setBrushStrokeRunning(running: Boolean) {
+		mutableBrushStrokeRunning.value = running
+		setViewportGestureActive(running)
 	}
 
 	/**

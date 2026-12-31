@@ -76,7 +76,7 @@ interface SessionToolLatches {
 	fun setMeshPreviewSelection(selection: MeshSelection?)
 
 	/**
-	 * True while a box or circle select drag is held in a viewport or UV area, so navigation does not
+	 * True while a box or circle select drag or a brush stroke is held in a viewport or UV area, so navigation does not
 	 * pan, Escape cancels the gesture, and undo/redo wait for release.
 	 */
 	val viewportGestureActive: StateFlow<Boolean>
@@ -87,6 +87,18 @@ interface SessionToolLatches {
 	 * @param Boolean active True while the overlay's select drag owns the pointer.
 	 */
 	fun setViewportGestureActive(active: Boolean)
+
+	/**
+	 * True while a stroke of the armed brush is held, which is a viewport gesture too ([viewportGestureActive]).
+	 */
+	val brushStrokeRunning: StateFlow<Boolean>
+
+	/**
+	 * Publishes whether a stroke of the armed brush is held, and [viewportGestureActive] with it.
+	 *
+	 * @param Boolean running True while the stroke owns the pointer.
+	 */
+	fun setBrushStrokeRunning(running: Boolean)
 
 	/**
 	 * The currently armed selection tool (Box or Circle), or null.

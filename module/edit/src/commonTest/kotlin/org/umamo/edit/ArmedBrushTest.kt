@@ -9,6 +9,7 @@ import org.umamo.edit.transform.beginBrush
 import org.umamo.edit.transform.beginCircleSelect
 import org.umamo.edit.transform.beginMeshOperator
 import org.umamo.edit.transform.brushArmedIn
+import org.umamo.edit.transform.toggleBrush
 import org.umamo.runtime.model.ElementOwner
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -97,6 +98,43 @@ class ArmedBrushTest {
 		session.armZoomRegion(BRUSH_AREA)
 		session.beginBrush(BrushKind.Push, BRUSH_AREA)
 		assertNull(session.zoomRegionArmedArea.value)
+	}
+
+	@Test
+	fun aBrushArmedAgainIsPutDownWhereItIsArmed() {
+		val session = editing(SelectionTarget.Drawable(art))
+
+		session.toggleBrush(BrushKind.Grab, BRUSH_AREA)
+		assertEquals(grabBrush, session.armedBrush.value)
+
+		session.toggleBrush(BrushKind.Grab, OTHER_AREA)
+		assertEquals(ArmedBrush(BrushKind.Grab, OTHER_AREA), session.armedBrush.value, "over another viewport it moves there")
+
+		session.toggleBrush(BrushKind.Push, OTHER_AREA)
+		assertEquals(ArmedBrush(BrushKind.Push, OTHER_AREA), session.armedBrush.value, "another brush takes its place")
+
+		session.toggleBrush(BrushKind.Push, OTHER_AREA)
+		assertNull(session.armedBrush.value)
+	}
+
+	@Test
+	fun aHeldStrokeIsAViewportGesture() {
+		val session = brushing()
+
+		session.setBrushStrokeRunning(true)
+		assertTrue(session.brushStrokeRunning.value)
+		assertTrue(session.viewportGestureActive.value)
+		assertFalse(session.isQuiescent)
+
+		session.setBrushStrokeRunning(false)
+		assertFalse(session.brushStrokeRunning.value)
+		assertFalse(session.viewportGestureActive.value)
+
+		session.setBrushStrokeRunning(true)
+		session.toggleEditMode()
+		assertEquals(EditorMode.Object, session.mode.value)
+		assertFalse(session.brushStrokeRunning.value, "leaving the mode ends the stroke")
+		assertFalse(session.viewportGestureActive.value)
 	}
 
 	@Test

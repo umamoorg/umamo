@@ -60,6 +60,7 @@ class CommandSpacesTableTest {
 				"mesh.toShape.sphere" to viewport,
 				"mesh.boxSelect" to workSurfacesAndSheet,
 				"mesh.circleSelect" to workSurfaces,
+				"brush.grab" to viewport,
 				"mesh.selectLinkedAtCursor" to workSurfaces,
 				"mesh.selectLinked" to workSurfaces,
 				"edit.switchObjectUnderCursor" to viewport,

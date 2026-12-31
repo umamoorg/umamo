@@ -28,6 +28,7 @@ import org.umamo.ui.theme.hiddenPointerIcon
 import org.umamo.ui.theme.selectionOverlayStyle
 import org.umamo.ui.transform.elementEditStageOf
 import org.umamo.ui.transform.rememberElementEditStage
+import org.umamo.ui.viewport.LiveMeshPreview
 import org.umamo.ui.viewport.LocalAreaOverlays
 import org.umamo.ui.viewport.LocalBrushSettings
 import org.umamo.ui.viewport.LocalLiveMeshPreview
@@ -48,7 +49,9 @@ import org.umamo.ui.viewport.resyncAfterElementGesture
  *     confirm, cancel, the wheel) - the ModalTransformTarget the pointer loop hands a gesture's events to.
  *   - VertexSlide.kt: the slide's frozen candidates and the per-frame edge pick.
  *   - EditGizmoRequests.kt: the area-gated collectors for Select Linked, Alt+Q, Rip, and the snaps.
- *   - EditGizmoPointerInput.kt: the pointer loop (modal transform, circle brush, idle selection).
+ *   - BrushStrokeController.kt: the strokes of the armed brush, from the press to the step they land as.
+ *   - MeshDrivePreview.kt: where a transform or a stroke shows before it lands.
+ *   - EditGizmoPointerInput.kt: the pointer loop (modal transform, circle tool, armed brush, idle selection).
  *   - DeformerHover.kt: the lattice or bone the pointer is over in Pose mode, drawn in the hover color (shared
  *     with the Object overlay).
  *   - EditGizmoSelection.kt: the marquee and the element pick over mesh elements.
@@ -102,6 +105,9 @@ fun ViewportEditGizmoOverlay(
 	val model by session.model.collectAsState()
 	val activeOperator by session.activeMeshOperator.collectAsState()
 	val activeSelectTool by session.activeSelectTool.collectAsState()
+	val activeUvOperator by session.activeUvOperator.collectAsState()
+	val zoomRegionArmedArea by session.zoomRegionArmedArea.collectAsState()
+	val armedBrush by session.armedBrush.collectAsState()
 	// Held as State, not read here: the chrome reads them only while drawing a gesture this area owns.
 	val axisConstraintState = session.axisConstraint.collectAsState()
 	val proportionalEditState = session.proportionalEdit.collectAsState()
@@ -134,6 +140,7 @@ fun ViewportEditGizmoOverlay(
 	val liveSize = rememberUpdatedState(IntSize(widthPx, heightPx))
 	val liveGeometryState = rememberUpdatedState(liveGeometry)
 	val liveStage = rememberUpdatedState(stage)
+	val liveCapture = rememberUpdatedState(EditGeometryCapture(model, sessionOwners, stage, liveGeometry))
 
 	// Mounted above the empty-geometry return so pointer-addressed commands (such as Alt+Q) still respond when
 	// all selected drawables sit behind a hidden ancestor.
@@ -167,6 +174,27 @@ fun ViewportEditGizmoOverlay(
 	// result publishes back on the UI thread (see ModalDriveWorker).
 	ModalDriveEffect(modalTransform.drive)
 
+	// The strokes of a brush armed here, one per area for the same reason, with a worker of their own.
+	val brushStroke =
+		remember(areaId) {
+			BrushStrokeController(
+				session = session,
+				brushSettings = brushSettings,
+				preview = MeshDrivePreview(session, livePreview ?: LiveMeshPreview(), service::setModel, service::setPosePreview),
+				geometry = { liveCapture.value },
+				resync = { service.resyncAfterElementGesture(session) },
+			)
+		}
+	ModalDriveEffect(brushStroke.drive)
+	LaunchedEffect(brushStroke) {
+		brushStroke.followSizeChanges()
+	}
+	// While another tool has the pointer, the brush stays armed and shows nothing.
+	val shownBrush =
+		armedBrush
+			?.takeIf { armed -> armed.areaId == areaId && activeOperator == null && activeUvOperator == null && activeSelectTool == null && zoomRegionArmedArea != areaId }
+			?.brush
+
 	// Abandon any in-flight modal operator or select gesture and clear deformer hover if unmounted mid-gesture.
 	DisposableEffect(modalTransform) {
 		onDispose {
@@ -176,6 +204,7 @@ fun ViewportEditGizmoOverlay(
 
 			marquee.discard()
 			meshPick.cancel()
+			brushStroke.cancel()
 			deformerHover.clear()
 		}
 	}
@@ -195,6 +224,23 @@ fun ViewportEditGizmoOverlay(
 		session.meshGestureCancelRequests.collect {
 			marquee.cancel()
 			meshPick.cancel()
+			brushStroke.cancel()
+		}
+	}
+
+	// A brush put down, or a tool begun over it, drops the held stroke at once rather than at the next pointer event.
+	LaunchedEffect(shownBrush) {
+		if (shownBrush == null) {
+			brushStroke.cancel()
+		}
+	}
+
+	// So does the session ending every gesture itself, as a mode switch does.
+	LaunchedEffect(brushStroke) {
+		session.brushStrokeRunning.collect { isRunning ->
+			if (!isRunning) {
+				brushStroke.cancel()
+			}
 		}
 	}
 
@@ -262,16 +308,16 @@ fun ViewportEditGizmoOverlay(
 					.fillMaxSize()
 					.graphicsLayer()
 					.pointerInput(areaId) {
-						editGizmoPointerLoop(areaId, session, modalTransform, marquee, meshPick, deformerHover, liveCamera, liveSize)
+						editGizmoPointerLoop(areaId, session, modalTransform, marquee, meshPick, brushStroke, deformerHover, liveCamera, liveSize)
 					}
-					// While THIS AREA'S modal transform runs or its select tool is armed, hide the OS cursor so
+					// While THIS AREA'S modal transform runs or its select tool or brush is armed, hide the OS cursor so
 					// only the overlay's drawn cursor (double-arrow, crosshair, or brush circle) shows; plain idle
 					// Edit mode adds no icon, leaving the navigation layer's cursor to show through.  A gesture
 					// owned by another viewport leaves this area's cursor alone.
 					// The hidden cursor joins AFTER the pointer input, below the loop's node: armed above it, it would re-route
 					// the hit path, and Compose delivers the next event to the loop down both the old and the new path.
 					.then(
-						if (activeOperator?.areaId == areaId || ownedSelectTool != null) {
+						if (activeOperator?.areaId == areaId || ownedSelectTool != null || shownBrush != null) {
 							Modifier.pointerHoverIcon(hiddenPointerIcon(), overrideDescendants = true)
 						} else {
 							Modifier
@@ -282,6 +328,9 @@ fun ViewportEditGizmoOverlay(
 				marquee = marquee,
 				gesture = gesture,
 				ownedSelectTool = ownedSelectTool,
+				shownBrush = shownBrush,
+				brushStroke = brushStroke,
+				brushSettings = brushSettings,
 				hudOperator = activeOperator,
 				axisConstraint = axisConstraintState,
 				proportionalEdit = proportionalEditState,

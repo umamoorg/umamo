@@ -11,6 +11,7 @@ import org.umamo.edit.editsElements
 import org.umamo.edit.editsKeys
 import org.umamo.edit.selectsObjects
 import org.umamo.edit.selectsObjectsOf
+import org.umamo.edit.takesBrush
 import org.umamo.ui.action.Command
 import org.umamo.ui.action.CommandAvailability
 import org.umamo.ui.action.CommandRegistry
@@ -90,6 +91,9 @@ internal class SessionAvailability(private val session: EditorSession?) {
 
 	/** Applies when editing mesh or lattice elements (excluding bones). */
 	val editingMeshesOrLattices = CommandAvailability { session?.let { live -> live.mode.value.editsElements && !live.selectsObjects && !live.meshSelection.value.editsBones } == true }
+
+	/** Applies while a brush has something to edit ([takesBrush]). */
+	val takesBrush = CommandAvailability { session?.let { live -> live.mode.value.takesBrush(live.meshSelection.value) } == true }
 
 	/** Applies in Edit mode over meshes, whose vertices have UVs. */
 	val editingMeshes = CommandAvailability { session?.let { live -> live.mode.value == EditorMode.Edit && live.meshSelection.value.editsMeshes } == true }

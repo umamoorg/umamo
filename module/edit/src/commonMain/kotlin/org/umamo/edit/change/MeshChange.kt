@@ -32,6 +32,7 @@ sealed interface MeshChange : Change {
 				ElementEditKind.ToShape -> "change.mesh.toShape"
 				ElementEditKind.ResetToDefault -> "change.mesh.resetToDefault"
 				ElementEditKind.ResetToUvShape -> "change.mesh.resetToUvShape"
+				ElementEditKind.GrabBrush -> "change.mesh.grabBrush"
 			}
 	}
 

@@ -66,6 +66,8 @@ sealed interface DeformerChange : Change {
 				ElementEditKind.ToShape -> "change.lattice.toShape"
 
 				ElementEditKind.ResetToDefault -> "change.lattice.resetToDefault"
+
+				ElementEditKind.GrabBrush -> "change.lattice.grabBrush"
 			}
 	}
 
@@ -79,8 +81,14 @@ sealed interface DeformerChange : Change {
 		override val undoability: Undoability = Undoability.Undoable
 		override val labelKey: String =
 			when (kind) {
-				// Bones have no Vertex Slide, To Shape, or form to reset to; label them as a plain move if passed.
-				ElementEditKind.Grab, ElementEditKind.VertexSlide, ElementEditKind.ToShape, ElementEditKind.ResetToDefault, ElementEditKind.ResetToUvShape -> "change.bone.move"
+				// Bones have no Vertex Slide, To Shape, or form to reset to, and take no brush; label them as a plain move if passed.
+				ElementEditKind.Grab,
+				ElementEditKind.VertexSlide,
+				ElementEditKind.ToShape,
+				ElementEditKind.ResetToDefault,
+				ElementEditKind.ResetToUvShape,
+				ElementEditKind.GrabBrush,
+				-> "change.bone.move"
 
 				ElementEditKind.Scale -> "change.bone.scale"
 
@@ -186,6 +194,8 @@ sealed interface DeformerChange : Change {
 				ElementEditKind.ToShape -> "change.pose.toShape"
 
 				ElementEditKind.ResetToDefault -> "change.pose.resetToDefault"
+
+				ElementEditKind.GrabBrush -> "change.pose.grabBrush"
 			}
 	}
 

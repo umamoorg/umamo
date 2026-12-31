@@ -6,6 +6,7 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
+import org.umamo.edit.BrushKind
 import org.umamo.edit.DepthSurface
 import org.umamo.edit.EditorMode
 import org.umamo.edit.EditorSession
@@ -17,6 +18,7 @@ import org.umamo.edit.TransformAxisConstraint
 import org.umamo.edit.selectAllMeshElements
 import org.umamo.edit.selectsObjects
 import org.umamo.edit.transform.beginBoxSelect
+import org.umamo.edit.transform.beginBrush
 import org.umamo.edit.transform.beginMeshOperator
 import org.umamo.edit.transform.beginObjectOperator
 import org.umamo.edit.transform.beginUvOperator
@@ -1080,6 +1082,73 @@ class ModalKeyLadderTest {
 				collector.cancel()
 			}
 		}
+
+	/** Escape and Enter put an armed brush down, leaving the selection and the mode as they are. */
+	@Test
+	fun anArmedBrushTakesEscapeAndEnter() {
+		for (key in listOf(Key.Escape, Key.Enter, Key.NumPadEnter)) {
+			val session = session(EditorMode.Edit)
+			session.selectAllMeshElements()
+			val selection = session.meshSelection.value
+			session.beginBrush(BrushKind.Grab, areaId)
+			assertNotNull(session.armedBrush.value, "fixture: the brush must be armed")
+
+			assertTrue(press(key, ShellModalState(editorSession = session)), "$key")
+
+			assertNull(session.armedBrush.value, "$key")
+			assertEquals(EditorMode.Edit, session.mode.value, "$key")
+			assertEquals(selection, session.meshSelection.value, "$key")
+		}
+	}
+
+	/** What runs over an armed brush ends first: a stroke, a select tool, Zoom Region, and the drag of a panel. */
+	@Test
+	fun escapeEndsWhatRunsOverABrushBeforeTheBrush() {
+		val running =
+			listOf<Pair<String, (EditorSession) -> Unit>>(
+				"a select tool" to { session -> session.beginBoxSelect(areaId) },
+				"Zoom Region" to { session -> session.armZoomRegion(areaId) },
+			)
+
+		for ((name, start) in running) {
+			val session = session(EditorMode.Edit)
+			session.beginBrush(BrushKind.Grab, areaId)
+			start(session)
+			val state = ShellModalState(editorSession = session)
+
+			assertTrue(escape(state), name)
+			assertNotNull(session.armedBrush.value, "$name ends and the brush stays")
+			assertNull(session.activeSelectTool.value, name)
+			assertNull(session.zoomRegionArmedArea.value, name)
+
+			assertTrue(escape(state), name)
+			assertNull(session.armedBrush.value, "$name: the next Escape puts the brush down")
+		}
+
+		val session = session(EditorMode.Edit)
+		session.beginBrush(BrushKind.Grab, areaId)
+		session.setBrushStrokeRunning(true)
+		assertTrue(escape(ShellModalState(editorSession = session)))
+		assertNotNull(session.armedBrush.value, "a stroke has Escape while it is held")
+		session.setBrushStrokeRunning(false)
+
+		val rowDrag = RecordingRowDrag()
+		assertTrue(escape(ShellModalState(editorSession = session, rowDragCancel = rowDrag.controller)))
+		assertNotNull(session.armedBrush.value, "and so has the drag of a panel")
+	}
+
+	/** Enter during a stroke leaves the brush armed. */
+	@Test
+	fun enterDuringAStrokeLeavesTheBrushArmed() {
+		val session = session(EditorMode.Edit)
+		session.beginBrush(BrushKind.Grab, areaId)
+		session.setBrushStrokeRunning(true)
+
+		enter(ShellModalState(editorSession = session))
+
+		assertNotNull(session.armedBrush.value)
+		assertTrue(session.brushStrokeRunning.value)
+	}
 
 	@Test
 	fun anArmedSheetMarqueeTakesEscape() {

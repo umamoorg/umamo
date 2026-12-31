@@ -8,6 +8,7 @@ import org.umamo.edit.ActiveMeshElement
 import org.umamo.edit.ActiveOperator
 import org.umamo.edit.ActiveSelectTool
 import org.umamo.edit.AdjustableOperationKind
+import org.umamo.edit.ArmedBrush
 import org.umamo.edit.BONE_TAIL_VERTEX
 import org.umamo.edit.BoneBirth
 import org.umamo.edit.BoneHeadAt
@@ -341,6 +342,52 @@ class CommandDispatchTest {
 				assertNull(session.activeSelectTool.value, "$id run again puts it down")
 			}
 		}
+	}
+
+	/** The Grab brush is armed in the viewport under the pointer and put down there, and over anything else nothing happens. */
+	@Test
+	fun theGrabBrushIsArmedAndPutDownInTheViewportUnderThePointer() {
+		val session = session(EditorMode.Edit)
+		var hovered = HoveredSurface(viewportArea, SpaceKind.Viewport2D)
+		val grab = brushCommands(session, CommandRouting { hovered }, SessionAvailability(session)).single { command -> command.id == "brush.grab" }
+		assertEquals(false, grab.state?.isOn())
+
+		grab.handler.run(null)
+		assertEquals(ArmedBrush(BrushKind.Grab, viewportArea), session.armedBrush.value)
+		assertEquals(true, grab.state?.isOn())
+
+		for (elsewhere in listOf(HoveredSurface(uvArea, SpaceKind.UvEditor), HoveredSurface(sheetArea, SpaceKind.KeyformSheet))) {
+			hovered = elsewhere
+			grab.handler.run(null)
+			assertEquals(ArmedBrush(BrushKind.Grab, viewportArea), session.armedBrush.value, "over ${elsewhere.kind}")
+		}
+
+		hovered = HoveredSurface("other-area", SpaceKind.Viewport2D)
+		grab.handler.run(null)
+		assertEquals(ArmedBrush(BrushKind.Grab, "other-area"), session.armedBrush.value)
+		grab.handler.run(null)
+		assertNull(session.armedBrush.value)
+	}
+
+	/** A brush is on offer over meshes and lattices, and not in Object mode, on bones, or with no document. */
+	@Test
+	fun theGrabBrushAppliesWhereThereArePointsToBrush() {
+		/** Whether the brush applies in [mode] with [selected] selected. */
+		fun applies(mode: EditorMode, selected: SelectionTarget): Boolean {
+			val session = latticeRigSession(listOf(selected))
+			session.setMode(mode)
+			assertEquals(mode, session.mode.value, "fixture: the mode is entered")
+
+			return brushCommands(session, routing(null), SessionAvailability(session)).single().isAvailable()
+		}
+
+		assertTrue(applies(EditorMode.Edit, SelectionTarget.Drawable(LATTICE_RIG_ART)))
+		assertTrue(applies(EditorMode.Edit, SelectionTarget.Deformer(LATTICE_RIG_BODY)))
+		assertTrue(applies(EditorMode.Pose, SelectionTarget.Deformer(LATTICE_RIG_BODY)))
+		assertFalse(applies(EditorMode.Object, SelectionTarget.Drawable(LATTICE_RIG_ART)))
+		assertFalse(applies(EditorMode.Edit, SelectionTarget.Deformer(LATTICE_RIG_TURN)))
+		assertFalse(applies(EditorMode.Pose, SelectionTarget.Deformer(LATTICE_RIG_TURN)))
+		assertFalse(brushCommands(null, routing(null), SessionAvailability(null)).single().isAvailable())
 	}
 
 	/** Grow and Shrink change the circle's size by a wheel notch, and only while the circle is armed. */

@@ -179,6 +179,23 @@ class BrushSettingsStoreTest {
 			assertEquals(5f to 0f, store[BrushKind.Grab].size to store[BrushKind.Grab].strength)
 		}
 
+	/** A brush grows and shrinks 8 px a step within its range, and the other brushes and Circle select keep their size. */
+	@Test
+	fun aBrushIsResizedByTheStep() =
+		runTest {
+			val store = storeOver(loadSettings())
+			store.stepBrushSize(BrushKind.Grab, 2f)
+			assertEquals(56f, store[BrushKind.Grab].size)
+			store.stepBrushSize(BrushKind.Grab, -0.5f)
+			assertEquals(52f, store[BrushKind.Grab].size)
+			assertEquals(40f to 40f, store[BrushKind.Push].size to store.circleSelectSize)
+
+			store.stepBrushSize(BrushKind.Grab, 100f)
+			assertEquals(500f, store[BrushKind.Grab].size)
+			store.stepBrushSize(BrushKind.Grab, -100f)
+			assertEquals(5f, store[BrushKind.Grab].size)
+		}
+
 	/** Circle select starts at 40 px, a size it cannot have reads as that, and a usable one is kept. */
 	@Test
 	fun circleSelectReadsItsSize() =

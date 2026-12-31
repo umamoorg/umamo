@@ -108,6 +108,21 @@ fun DrawScope.drawSelectionCircle(center: Offset, radius: Float, style: Selectio
 }
 
 /**
+ * Draws an armed brush's ring as an unbroken two-tone line with nothing inside, so that it is told apart from Circle
+ * select's and leaves the art under it clear.
+ *
+ * @param Offset                center The brush center in area-local pixels.
+ * @param Float                 radius The brush radius in pixels.
+ * @param SelectionOverlayStyle style  The shared two-tone style.
+ */
+fun DrawScope.drawBrushRing(center: Offset, radius: Float, style: SelectionOverlayStyle) {
+	val strokeWidth = ANTS_STROKE.toPx()
+	drawCircle(color = style.primary, radius = radius, center = center, style = Stroke(width = strokeWidth))
+	// The second tone just outside the first keeps the ring readable over art of the first one's color.
+	drawCircle(color = style.secondary, radius = radius + strokeWidth, center = center, style = Stroke(width = strokeWidth))
+}
+
+/**
  * Draws a rubber band between two corners in either drag direction, or nothing when either is null.
  *
  * @param Offset?               start The corner the drag began at, or null when no drag is in flight.

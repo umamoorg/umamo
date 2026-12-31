@@ -2,6 +2,7 @@ package org.umamo.ui.viewport.viewport2d
 
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
+import org.umamo.edit.EditorSession
 import org.umamo.edit.ElementTopology
 import org.umamo.edit.MeshElement
 import org.umamo.edit.MeshTopology
@@ -24,6 +25,7 @@ import org.umamo.ui.transform.OwnerWorldGeometry
 import org.umamo.ui.transform.captureBoneWorlds
 import org.umamo.ui.transform.captureEditModeMeshes
 import org.umamo.ui.transform.captureLatticeWorlds
+import org.umamo.ui.transform.elementEditStage
 import org.umamo.ui.viewport.gizmo.BackFacingElements
 import org.umamo.ui.viewport.gizmo.GizmoMeshGeometry
 
@@ -171,6 +173,48 @@ internal class EditBoneGeometry(
 	override val worldPosed: FloatArray get() = worldGeometry.world
 
 	override val gizmo = GizmoMeshGeometry(owner, topology, worldGeometry.world)
+}
+
+/**
+ * The session owners' geometry and what it was captured from, so a reader can tell whether it is still that of the
+ * session.  Composition holds one, which is a step old from a commit until the overlay recomposes.
+ *
+ * @property PuppetModel             model      The model.
+ * @property List<ElementOwner>      owners     The session's owners.
+ * @property ElementEditStage        stage      Where the session edited.
+ * @property List<EditOwnerGeometry> geometries The geometry of each owner that is drawn there ([editOwnerGeometries]).
+ */
+internal class EditGeometryCapture(
+	val model: PuppetModel,
+	val owners: List<ElementOwner>,
+	val stage: ElementEditStage,
+	val geometries: List<EditOwnerGeometry>,
+) {
+	/**
+	 * Whether [session] still edits the same owners of the same model in the same place.
+	 *
+	 * @param EditorSession session The session.
+	 * @return Boolean True when the geometry is the session's now.
+	 */
+	fun isCurrentFor(session: EditorSession): Boolean {
+		val stageNow = session.elementEditStage()
+
+		return model === session.model.value && owners == session.meshSelection.value.owners && stage.pose == stageNow.pose && stage.formOverrides == stageNow.formOverrides
+	}
+}
+
+/**
+ * Captures the geometry of what [session] edits now.
+ *
+ * @param EditorSession session The session.
+ * @return EditGeometryCapture The capture.
+ */
+internal fun captureEditGeometry(session: EditorSession): EditGeometryCapture {
+	val model = session.model.value
+	val owners = session.meshSelection.value.owners
+	val stage = session.elementEditStage()
+
+	return EditGeometryCapture(model, owners, stage, editOwnerGeometries(model, owners, stage))
 }
 
 /**

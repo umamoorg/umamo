@@ -539,6 +539,7 @@
 	<string name="cmd_mesh_select_mode_face">Face Select Mode</string>
 	<string name="cmd_mesh_box_select">Box Select</string>
 	<string name="cmd_mesh_circle_select">Circle Select</string>
+	<string name="cmd_brush_grab">Grab Brush</string>
 	<string name="cmd_mesh_circle_grow">Grow Circle Radius</string>
 	<string name="cmd_mesh_circle_shrink">Shrink Circle Radius</string>
 	<string name="cmd_uv_mirror_u">Mirror UVs Horizontally</string>
@@ -670,6 +671,7 @@
 	<string name="history_bone_move">Move Bone Points</string>
 	<string name="history_bone_scale">Scale Bone Points</string>
 	<string name="history_bone_rotate">Rotate Bone Points</string>
+	<string name="history_brush_grab">Grab Brush</string>
 	<string name="history_bone_extrude">Extrude Bone</string>
 	<string name="history_bone_flip_names">Flip Bone Names</string>
 	<string name="history_bone_auto_name_sides">Auto-Name Bones Left/Right</string>

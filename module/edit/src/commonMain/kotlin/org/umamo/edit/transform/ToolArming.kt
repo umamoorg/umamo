@@ -1,6 +1,7 @@
 package org.umamo.edit.transform
 
 import org.umamo.edit.ActiveSelectTool
+import org.umamo.edit.ArmedBrush
 import org.umamo.edit.BrushKind
 import org.umamo.edit.EditorMode
 import org.umamo.edit.EditorSession
@@ -263,6 +264,20 @@ fun EditorSession.beginBrush(brush: BrushKind, areaId: String) {
 	}
 
 	latches.armBrush(brush, areaId)
+}
+
+/**
+ * Arms [brush] in [areaId], or puts it down when it is already armed there.
+ *
+ * @param BrushKind brush  The brush.
+ * @param String    areaId The viewport the pointer is over.
+ */
+fun EditorSession.toggleBrush(brush: BrushKind, areaId: String) {
+	if (armedBrush.value == ArmedBrush(brush, areaId)) {
+		clearBrush()
+	} else {
+		beginBrush(brush, areaId)
+	}
 }
 
 /**

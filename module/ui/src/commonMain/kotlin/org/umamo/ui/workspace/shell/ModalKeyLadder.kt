@@ -244,6 +244,12 @@ internal fun handleModalKeyLadder(stroke: ShellKeyStroke, state: ShellModalState
 				true
 			}
 
+			// Put an armed brush down.  A stroke, or whatever else runs over the brush, has taken Escape above.
+			(isEscapeDown || isEnterDown) && editorSession?.armedBrush?.value != null && !editorSession.viewportGestureActive.value -> {
+				editorSession.clearBrush()
+				true
+			}
+
 			// In element modes, Escape cancels an in-flight drag and leaves selection intact.
 			isEscapeDown && editorSession != null && !editorSession.selectsObjects -> {
 				editorSession.requestMeshGestureCancel()
