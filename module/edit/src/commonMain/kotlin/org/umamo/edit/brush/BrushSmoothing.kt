@@ -121,54 +121,24 @@ private fun latticeCorners(topology: ElementTopology): Set<Int> {
  * @param BrushPiece?    piece  When Connected Only is enabled, this mesh's component, or null otherwise.
  * @return BrushMesh The mesh afterward, which is [before] itself when nothing moved.
  */
-internal fun BrushStroke.smoothed(before: BrushMesh, dabs: List<BrushDab>, piece: BrushPiece? = null): BrushMesh {
-	var after = before
+internal fun BrushStroke.smoothed(before: BrushMesh, dabs: List<BrushDab>, piece: BrushPiece? = null): BrushMesh =
+	drawnToward(before, dabs, piece, SMOOTH_SHARE_PER_DAB) { mesh, _, pointIndex, way ->
+		var count = 0
 
-	for ((x1, y1, radius) in dabs) {
-		val coverage = brushCoverage(listOf(after), x1, y1, radius, falloff, piece).singleOrNull() ?: continue
-		// All the new positions come first: every point averages where its neighbors were before this dab.
-		val smoothed = FloatArray(coverage.vertexIndices.size * 2)
-		var hasMoved = false
+		for (neighbor in mesh.smoothingNeighbors.of(pointIndex, lockBorders)) {
+			val offsetX = mesh.positions[neighbor * 2].toDouble() - mesh.positions[pointIndex * 2]
+			val offsetY = mesh.positions[neighbor * 2 + 1].toDouble() - mesh.positions[pointIndex * 2 + 1]
 
-		for ((slot, pointIndex) in coverage.vertexIndices.withIndex()) {
-			val x = after.positions[pointIndex * 2]
-			val y = after.positions[pointIndex * 2 + 1]
-			var sumX = 0.0
-			var sumY = 0.0
-			var count = 0
-
-			for (neighbor in after.smoothingNeighbors.of(pointIndex, lockBorders)) {
-				val offsetX = after.positions[neighbor * 2].toDouble() - x
-				val offsetY = after.positions[neighbor * 2 + 1].toDouble() - y
-
-				// A neighbor whose position could not be worked out has no say.
-				if (offsetX.isFinite() && offsetY.isFinite()) {
-					sumX += offsetX
-					sumY += offsetY
-					count++
-				}
+			// A neighbor whose position could not be worked out has no say.
+			if (offsetX.isFinite() && offsetY.isFinite()) {
+				way[0] += offsetX
+				way[1] += offsetY
+				count++
 			}
-
-			val share = coverage.strengths[slot].toDouble() * strength * SMOOTH_SHARE_PER_DAB / maxOf(count, 1)
-			smoothed[slot * 2] = (x + sumX * share).toFloat()
-			smoothed[slot * 2 + 1] = (y + sumY * share).toFloat()
-			hasMoved = hasMoved || smoothed[slot * 2] != x || smoothed[slot * 2 + 1] != y
 		}
 
-		if (!hasMoved) {
-			continue
-		}
-
-		if (after === before) {
-			after = before.copy()
-		}
-
-		for ((slot, pointIndex) in coverage.vertexIndices.withIndex()) {
-			after.positions[pointIndex * 2] = smoothed[slot * 2]
-			after.positions[pointIndex * 2 + 1] = smoothed[slot * 2 + 1]
-			after.bounds.include(smoothed[slot * 2], smoothed[slot * 2 + 1])
+		if (count > 0) {
+			way[0] /= count.toDouble()
+			way[1] /= count.toDouble()
 		}
 	}
-
-	return after
-}

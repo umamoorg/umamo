@@ -23,6 +23,7 @@ import org.umamo.edit.transform.beginMeshOperator
 import org.umamo.runtime.model.DrawableId
 import org.umamo.ui.resources.Res
 import org.umamo.ui.resources.history_brush_grab
+import org.umamo.ui.resources.history_brush_pinch
 import org.umamo.ui.resources.history_brush_push
 import org.umamo.ui.resources.history_brush_smooth
 import org.umamo.ui.viewport.BrushSettings
@@ -513,9 +514,9 @@ class BrushStrokeGestureTest {
 			var named = emptyMap<String, List<String>>()
 			var expected = emptyMap<String, List<String>>()
 			setContent {
-				named = listOf("grabBrush", "pushBrush", "smoothBrush").associateWith { brush -> listOf("mesh", "lattice", "pose").map { owner -> changeLabel("change.$owner.$brush") } }
+				named = listOf("grabBrush", "pushBrush", "smoothBrush", "pinchBrush").associateWith { brush -> listOf("mesh", "lattice", "pose").map { owner -> changeLabel("change.$owner.$brush") } }
 				expected =
-					mapOf("grabBrush" to Res.string.history_brush_grab, "pushBrush" to Res.string.history_brush_push, "smoothBrush" to Res.string.history_brush_smooth)
+					mapOf("grabBrush" to Res.string.history_brush_grab, "pushBrush" to Res.string.history_brush_push, "smoothBrush" to Res.string.history_brush_smooth, "pinchBrush" to Res.string.history_brush_pinch)
 						.mapValues { (_, name) -> List(3) { stringResource(name) } }
 			}
 			waitForIdle()

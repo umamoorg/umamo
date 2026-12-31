@@ -134,7 +134,7 @@ class MeshDriveParallelTest {
 		val geometries = captured.geometries.map { owner -> owner.worldGeometry }
 		val samples = List(30) { sampleIndex -> BrushSample(sampleIndex * 40f, if (sampleIndex % 2 == 0) 0f else -12f, 90f) }
 
-		for (brush in listOf(BrushKind.Grab, BrushKind.Push, BrushKind.Smooth)) {
+		for (brush in BrushKind.entries) {
 			val request = wholeStrokeRequest(brush, BrushStroke(samples, 0.8f, ProportionalFalloff.Smooth), meshes, geometries, session.model.value, captured.stage)
 			val sequential = computeBrushDrive(request)
 			val parallel = runBlocking { withContext(Dispatchers.Default) { computeBrushDriveParallel(request, minChunkWeight = 1) } }

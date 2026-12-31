@@ -20,6 +20,7 @@ import org.umamo.edit.brush.nearestPiece
 import org.umamo.edit.brush.unfinishedStep
 import org.umamo.edit.worksInPlace
 import org.umamo.ui.viewport.BrushSettings
+import org.umamo.ui.viewport.ViewportSettings
 import org.umamo.ui.viewport.gizmo.LEFT_AREA
 import org.umamo.ui.viewport.gizmo.clickIn
 import org.umamo.ui.viewport.gizmo.dragIn
@@ -29,6 +30,7 @@ import org.umamo.ui.viewport.gizmo.pressIn
 import org.umamo.ui.viewport.gizmo.releaseIn
 import org.umamo.ui.viewport.gizmo.screenToWorld
 import org.umamo.ui.viewport.gizmo.scrollIn
+import org.umamo.ui.viewport.gizmo.withKeyHeld
 import kotlin.math.abs
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -48,7 +50,9 @@ class DabBrushStrokeTest {
 	private val painted = BrushSettings(size = 80f, strength = 0.8f, falloff = ProportionalFalloff.Smooth)
 
 	/** The brushes, with the last part of their history keys. */
-	private val brushes = mapOf(BrushKind.Push to "pushBrush", BrushKind.Smooth to "smoothBrush")
+	private val brushes = mapOf(BrushKind.Push to "pushBrush", BrushKind.Smooth to "smoothBrush", BrushKind.Pinch to "pinchBrush")
+
+	private val brushesInPlace = brushes.keys.filter { brush -> brush.worksInPlace }
 
 	/** Where a stroke goes after its press, from there. */
 	private val path = listOf(Offset(-10f, 14f), Offset(-40f, 30f), Offset(-60f, 10f), Offset(-20f, 50f), Offset(15f, 71f))
@@ -263,21 +267,22 @@ class DabBrushStrokeTest {
 		}
 	}
 
-	/** A click with Smooth is one dab, shown at the press and landed as a step at the release. */
+	/** A click with Smooth or Pinch is one dab, shown at the press and landed as a step at the release. */
 	@Test
-	fun aClickWithSmoothIsOneDab() {
-		for (edited in EVERY_BRUSHED_OWNERS) {
+	fun aClickWithABrushThatWorksInPlaceIsOneDab() {
+		for ((brush, edited) in brushesInPlace.flatMap { brush -> EVERY_BRUSHED_OWNERS.map { edited -> brush to edited } }) {
 			runComposeUiTest {
-				val fixture = mountBrushing(edited.session(), painted, brush = BrushKind.Smooth)
+				val name = "$brush over ${edited.name}"
+				val fixture = mountBrushing(edited.session(), painted, brush = brush)
 				val session = fixture.session
 				val pressed = captureEditGeometry(session)
 				val stepsBefore = session.historyView.value.steps.size
 				pressIn(LEFT_AREA, edited.press)
-				assertTrue(fixture.isShowingAStroke(), "${edited.name}: the press shows it")
+				assertTrue(fixture.isShowingAStroke(), "$name: the press shows it")
 				releaseIn(LEFT_AREA)
 
-				assertPoints(atOnce(BrushKind.Smooth, pressed, heldStroke(edited.press, heldCount = 0)), worldPointsOf(session), edited.name)
-				assertEquals(stepsBefore + 1, session.historyView.value.steps.size, edited.name)
+				assertPoints(atOnce(brush, pressed, heldStroke(edited.press, heldCount = 0)), worldPointsOf(session), name)
+				assertEquals(stepsBefore + 1, session.historyView.value.steps.size, name)
 			}
 		}
 	}
@@ -289,29 +294,30 @@ class DabBrushStrokeTest {
 		return BrushStroke(listOf(press) + List(heldCount) { press.copy(isHeld = true) }, painted.strength, painted.falloff)
 	}
 
-	/** How many held dabs of Smooth at [position] make [landed] of the [pressed] owners, of up to forty. */
-	private fun heldCountsThatGive(landed: List<Float>, pressed: EditGeometryCapture, position: Offset): List<Int> =
-		(0..40).filter { heldCount -> atOnce(BrushKind.Smooth, pressed, heldStroke(position, heldCount)).zip(landed).all { (expected, actual) -> abs(expected - actual) <= 1e-4f } }
+	/** How many held dabs of [brush] at [position] make [landed] of the [pressed] owners, of up to forty. */
+	private fun heldCountsThatGive(brush: BrushKind, landed: List<Float>, pressed: EditGeometryCapture, position: Offset): List<Int> =
+		(0..40).filter { heldCount -> atOnce(brush, pressed, heldStroke(position, heldCount)).zip(landed).all { (expected, actual) -> abs(expected - actual) <= 1e-4f } }
 
-	/** Held where it was pressed, Smooth puts down a dab every 50 ms, and none after the release or once the stroke is dropped. */
+	/** Held where it was pressed, Smooth or Pinch puts down a dab every 50 ms, and none after the release or once the stroke is dropped. */
 	@Test
-	fun holdingStillGoesOnSmoothing() {
-		for (edited in EVERY_BRUSHED_OWNERS) {
+	fun holdingStillGoesOn() {
+		for ((brush, edited) in brushesInPlace.flatMap { brush -> EVERY_BRUSHED_OWNERS.map { edited -> brush to edited } }) {
 			runComposeUiTest {
-				val session = mountBrushing(edited.session(), painted, brush = BrushKind.Smooth).session
+				val name = "$brush over ${edited.name}"
+				val session = mountBrushing(edited.session(), painted, brush = brush).session
 				val pressed = captureEditGeometry(session)
 				pressIn(LEFT_AREA, edited.press)
 				mainClock.advanceTimeBy(1000L)
 				releaseIn(LEFT_AREA)
 
 				val landed = worldPointsOf(session)
-				val heldCounts = heldCountsThatGive(landed, pressed, edited.press)
-				assertTrue(heldCounts.isNotEmpty() && heldCounts.all { heldCount -> heldCount in 17..21 }, "${edited.name}: a second is about nineteen dabs more, got $heldCounts")
+				val heldCounts = heldCountsThatGive(brush, landed, pressed, edited.press)
+				assertTrue(heldCounts.isNotEmpty() && heldCounts.all { heldCount -> heldCount in 17..21 }, "$name: a second is about nineteen dabs more, got $heldCounts")
 
 				val steps = session.historyView.value.steps.size
 				mainClock.advanceTimeBy(1000L)
 				waitForIdle()
-				assertEquals(landed, worldPointsOf(session), "${edited.name}: after the release")
+				assertEquals(landed, worldPointsOf(session), "$name: after the release")
 
 				pressIn(LEFT_AREA, edited.press)
 				mainClock.advanceTimeBy(300L)
@@ -319,8 +325,8 @@ class DabBrushStrokeTest {
 				waitForIdle()
 				mainClock.advanceTimeBy(300L)
 				releaseIn(LEFT_AREA)
-				assertEquals(landed, worldPointsOf(session), "${edited.name}: a dropped stroke")
-				assertEquals(steps, session.historyView.value.steps.size, "${edited.name}: a dropped stroke")
+				assertEquals(landed, worldPointsOf(session), "$name: a dropped stroke")
+				assertEquals(steps, session.historyView.value.steps.size, "$name: a dropped stroke")
 			}
 		}
 	}
@@ -363,8 +369,78 @@ class DabBrushStrokeTest {
 			waitForIdle()
 			assertTrue(fixture.brushSettings[BrushKind.Smooth].size > painted.size, "fixture: the wheel resizes")
 
-			val heldCounts = heldCountsThatGive(worldPointsOf(fixture.session), pressed, edited.press)
+			val heldCounts = heldCountsThatGive(BrushKind.Smooth, worldPointsOf(fixture.session), pressed, edited.press)
 			assertTrue(heldCounts.isNotEmpty() && heldCounts.all { heldCount -> heldCount in 2..4 }, "only dabs of the size before the wheel, got $heldCounts")
+		}
+
+	/** The primary key at the press inverts a Pinch stroke to its release, and pressed or let go partway it changes nothing. */
+	@Test
+	fun thePrimaryKeyAtThePressInvertsPinch() {
+		val holdings = listOf(Triple("held throughout", true, true), Triple("let go partway", true, false), Triple("pressed partway", false, true), Triple("not held", false, false))
+
+		for (edited in EVERY_BRUSHED_OWNERS) {
+			for ((holding, isHeldFirst, isHeldLast) in holdings) {
+				runComposeUiTest {
+					val name = "$holding over ${edited.name}"
+					val session = mountBrushing(edited.session(), painted, brush = BrushKind.Pinch).session
+					val pressed = captureEditGeometry(session)
+					mainClock.autoAdvance = false
+					val stops = listOf(edited.press) + path.take(2).map { step -> edited.press + step }
+					val heldIf = { isHeld: Boolean, action: () -> Unit -> if (isHeld) withKeyHeld(LEFT_AREA, primaryKey, action) else action() }
+					heldIf(isHeldFirst) {
+						pressIn(LEFT_AREA, stops[0])
+						moveIn(LEFT_AREA, listOf(stops[1]))
+					}
+					heldIf(isHeldLast) {
+						moveIn(LEFT_AREA, listOf(stops[2]))
+						releaseIn(LEFT_AREA)
+					}
+
+					val stroke = BrushStroke(stops.map { stop -> sampleAt(stop, painted.size) }, painted.strength, painted.falloff, isInverted = isHeldFirst)
+					assertNotEquals(atOnce(BrushKind.Pinch, pressed, stroke), atOnce(BrushKind.Pinch, pressed, stroke.copy(isInverted = !isHeldFirst)), "$name: fixture: the direction matters")
+					assertPoints(atOnce(BrushKind.Pinch, pressed, stroke), worldPointsOf(session), name)
+				}
+			}
+		}
+	}
+
+	/** The primary key at the press makes no difference to a brush other than Pinch. */
+	@Test
+	fun thePrimaryKeyDoesNothingForTheOtherBrushes() {
+		for (brush in BrushKind.entries - BrushKind.Pinch) {
+			val landed =
+				listOf(false, true).map { isHeld ->
+					var points = emptyList<Float>()
+					runComposeUiTest {
+						val edited = EVERY_BRUSHED_OWNERS.first()
+						val session = mountBrushing(edited.session(), painted, brush = brush).session
+						mainClock.autoAdvance = false
+						val drag = { dragIn(LEFT_AREA, edited.press, listOf(edited.press + path[1])) }
+
+						if (isHeld) {
+							withKeyHeld(LEFT_AREA, primaryKey, drag)
+						} else {
+							drag()
+						}
+
+						points = edited.points(session)
+					}
+					points
+				}
+
+			assertEquals(landed[0], landed[1], "$brush")
+		}
+	}
+
+	/** Before a stroke, the primary key and the wheel still set Pinch's strength. */
+	@Test
+	fun theWheelStillSetsPinchsStrength() =
+		runComposeUiTest {
+			val fixture = mountBrushing(EVERY_BRUSHED_OWNERS.first().session(), painted, brush = BrushKind.Pinch)
+			withKeyHeld(LEFT_AREA, primaryKey) { scrollIn(LEFT_AREA, 1f) }
+
+			assertEquals(painted.strength - ViewportSettings.BRUSH_STRENGTH_STEP, fixture.brushSettings[BrushKind.Pinch].strength, 1e-4f)
+			assertEquals(painted.size, fixture.brushSettings[BrushKind.Pinch].size)
 		}
 
 	/** With Lock Borders, what a stroke of Smooth moves is inside the outline, which a mesh of four or three points has nothing of. */

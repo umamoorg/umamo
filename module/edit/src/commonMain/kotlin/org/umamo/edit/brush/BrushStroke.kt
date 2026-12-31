@@ -64,6 +64,8 @@ data class BrushDab(
  * @property Boolean             connectedOnly Whether to restrict reach to vertices connected by edges to the nearest vertex.
  * @property Boolean             lockBorders   Whether vertices on the outline hold still.  Only a brush that can lock
  *                                             borders reads it.
+ * @property Boolean             isInverted    Whether the brush does the opposite of what it does otherwise.  Only Pinch
+ *                                             reads it.
  */
 data class BrushStroke(
 	val samples: List<BrushSample>,
@@ -71,6 +73,7 @@ data class BrushStroke(
 	val falloff: ProportionalFalloff,
 	val connectedOnly: Boolean = false,
 	val lockBorders: Boolean = false,
+	val isInverted: Boolean = false,
 ) {
 	init {
 		require(samples.isNotEmpty()) { "a stroke starts with a press" }

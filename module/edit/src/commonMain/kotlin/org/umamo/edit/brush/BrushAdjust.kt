@@ -65,7 +65,7 @@ fun BrushStroke.adjusted(brush: BrushKind, rows: List<OperatorParameter>, pixels
 	val sized = sizedSample(brush)
 	val radius = rows.floatValue(BrushParameterKeys.SIZE, sized.radius * pixelsPerUnit) / pixelsPerUnit
 
-	return BrushStroke(
+	return copy(
 		samples = if (brush == BrushKind.Grab) samples.dropLast(1) + sized.copy(radius = radius) else resized(radius / sized.radius, rows, pixelsPerUnit),
 		strength = rows.floatValue(BrushParameterKeys.STRENGTH, strength),
 		falloff = rows.falloffValue(BrushParameterKeys.FALLOFF),

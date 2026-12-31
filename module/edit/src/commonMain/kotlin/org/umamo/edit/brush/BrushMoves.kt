@@ -11,6 +11,9 @@ import org.umamo.edit.transform.TransformGestureParameters
  * brush works on the vertices it passes over, so its result depends on the full path and is accumulated dab by dab.
  */
 
+/** Share of its way to the brush's middle that one Pinch dab moves a point at full strength. */
+private const val PINCH_SHARE_PER_DAB = 0.1
+
 /**
  * Computes per-vertex Grab influences measured at the press position using the current brush radius.
  *
@@ -85,7 +88,8 @@ fun BrushStroke.meshAfter(brush: BrushKind, before: BrushMesh, dabs: List<BrushD
 	return when (brush) {
 		BrushKind.Push -> pushed(listOf(before), dabs, ownPiece).single()
 		BrushKind.Smooth -> smoothed(before, dabs, ownPiece)
-		BrushKind.Grab, BrushKind.Pinch -> error("$brush does not build up dab by dab")
+		BrushKind.Pinch -> pinched(before, dabs, ownPiece)
+		BrushKind.Grab -> error("$brush does not build up dab by dab")
 	}
 }
 
@@ -125,6 +129,80 @@ fun BrushStroke.pushed(before: List<BrushMesh>, dabs: List<BrushDab>, piece: Bru
 				moving.positions[vertexIndex * 2 + 1] += stepY * share
 				moving.bounds.include(moving.positions[vertexIndex * 2], moving.positions[vertexIndex * 2 + 1])
 			}
+		}
+	}
+
+	return after
+}
+
+/**
+ * Returns one mesh after applying Pinch [dabs] in order.  Each dab draws the points under it toward its middle, or away
+ * from it in an inverted stroke.  A dab goes a share of the way, so no point can overshoot the middle.
+ *
+ * Applying dabs incrementally produces the exact same result as applying them all at once.
+ *
+ * @param BrushMesh      before The mesh to apply them to (not mutated).
+ * @param List<BrushDab> dabs   Dabs to apply in order.
+ * @param BrushPiece?    piece  When Connected Only is enabled, this mesh's component, or null otherwise.
+ * @return BrushMesh The mesh afterward, which is [before] itself when nothing moved.
+ */
+private fun BrushStroke.pinched(before: BrushMesh, dabs: List<BrushDab>, piece: BrushPiece?): BrushMesh =
+	drawnToward(before, dabs, piece, if (isInverted) -PINCH_SHARE_PER_DAB else PINCH_SHARE_PER_DAB) { mesh, dab, pointIndex, way ->
+		way[0] = dab.x.toDouble() - mesh.positions[pointIndex * 2]
+		way[1] = dab.y.toDouble() - mesh.positions[pointIndex * 2 + 1]
+	}
+
+/**
+ * Returns one mesh after [dabs] that each move every point under them a share of the way to a place of its own.
+ *
+ * @param BrushMesh      before      The mesh to apply them to (not mutated).
+ * @param List<BrushDab> dabs        Dabs to apply in order.
+ * @param BrushPiece?    piece       When Connected Only is enabled, this mesh's component, or null otherwise.
+ * @param Double         sharePerDab Share of the way that one dab moves a point at full strength.  Below zero, points move
+ *                                   away from their places.
+ * @param Function       writeWay    Called with the mesh, the dab, a point's index, and two zeros to put the way from the
+ *                                   point to its place over.
+ * @return BrushMesh The mesh afterward, which is [before] itself when nothing moved.
+ */
+internal inline fun BrushStroke.drawnToward(
+	before: BrushMesh,
+	dabs: List<BrushDab>,
+	piece: BrushPiece?,
+	sharePerDab: Double,
+	writeWay: (BrushMesh, BrushDab, Int, DoubleArray) -> Unit,
+): BrushMesh {
+	var after = before
+	val way = DoubleArray(2)
+
+	for (dab in dabs) {
+		val coverage = brushCoverage(listOf(after), dab.x, dab.y, dab.radius, falloff, piece).singleOrNull() ?: continue
+		// All the new positions come first, so every point sees where the others were before this dab.
+		val drawn = FloatArray(coverage.vertexIndices.size * 2)
+		var hasMoved = false
+
+		for ((slot, pointIndex) in coverage.vertexIndices.withIndex()) {
+			val x = after.positions[pointIndex * 2]
+			val y = after.positions[pointIndex * 2 + 1]
+			val share = coverage.strengths[slot].toDouble() * strength * sharePerDab
+			way.fill(0.0)
+			writeWay(after, dab, pointIndex, way)
+			drawn[slot * 2] = (x + way[0] * share).toFloat()
+			drawn[slot * 2 + 1] = (y + way[1] * share).toFloat()
+			hasMoved = hasMoved || drawn[slot * 2] != x || drawn[slot * 2 + 1] != y
+		}
+
+		if (!hasMoved) {
+			continue
+		}
+
+		if (after === before) {
+			after = before.copy()
+		}
+
+		for ((slot, pointIndex) in coverage.vertexIndices.withIndex()) {
+			after.positions[pointIndex * 2] = drawn[slot * 2]
+			after.positions[pointIndex * 2 + 1] = drawn[slot * 2 + 1]
+			after.bounds.include(drawn[slot * 2], drawn[slot * 2 + 1])
 		}
 	}
 

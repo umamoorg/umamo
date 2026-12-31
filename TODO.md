@@ -59,9 +59,7 @@
 	* Subdivide Bone
 
 ## Brush Icons
-* Maybe Blender's smear for push?  Is smear the same as push?
 * Ripple is a placeholder for smooth.
-* Blender has a push icon.
 
 ## Bugs
 * Saving an UMA while in edit mode with multiple selections will resulting in only the active selection being selected when reopening.

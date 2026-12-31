@@ -175,7 +175,7 @@ class BrushPerfProbeTest {
 		session.setMode(EditorMode.Edit)
 		val model = session.model.value
 
-		for ((brush, radiusPx) in listOf(BrushKind.Push, BrushKind.Smooth).flatMap { brush -> listOf(10f, 40f, 200f).map { radiusPx -> brush to radiusPx } }) {
+		for ((brush, radiusPx) in (BrushKind.entries - BrushKind.Grab).flatMap { brush -> listOf(10f, 40f, 200f).map { radiusPx -> brush to radiusPx } }) {
 			// Captured anew, so the first event works out everything a fresh press does.
 			val captured = captureEditGeometry(session)
 			val meshes = captured.geometries.map { owner -> BrushMesh(owner.worldPosed, owner.topology) }

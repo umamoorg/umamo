@@ -58,6 +58,17 @@ class BrushAdjustTest {
 		}
 	}
 
+	/** An inverted stroke stays one whichever row is changed, and no row says so. */
+	@Test
+	fun anInvertedStrokeStaysInverted() {
+		val inverted = stroke.copy(isInverted = true)
+		val shown = inverted.strokeRows(BrushKind.Pinch, 40f, 5f..500f)
+		val strength = shown.first { row -> row.key == BrushParameterKeys.STRENGTH } as OperatorParameter.FloatParameter
+
+		assertEquals(stroke.strokeRows(BrushKind.Pinch, 40f, 5f..500f), shown)
+		assertEquals(inverted.copy(strength = 0.2f), inverted.adjusted(BrushKind.Pinch, shown.withParameter(strength.key, strength.copy(value = 0.2f)), zoom))
+	}
+
 	/** Round-trip must be bit-exact so vertices on the brush boundary do not flicker when another row is edited. */
 	@Test
 	fun uneditedRowsGiveTheSameStroke() {

@@ -423,6 +423,7 @@
 	<string name="cmd_brush_grab">グラブブラシ</string>
 	<string name="cmd_brush_push">プッシュブラシ</string>
 	<string name="cmd_brush_smooth">スムーズブラシ</string>
+	<string name="cmd_brush_pinch">ピンチブラシ</string>
 	<string name="cmd_brush_falloff_smooth">ブラシの減衰: スムーズ</string>
 	<string name="cmd_brush_falloff_sphere">ブラシの減衰: 球状</string>
 	<string name="cmd_brush_falloff_root">ブラシの減衰: ルート</string>
@@ -554,6 +555,7 @@
 	<string name="history_brush_grab">グラブブラシ</string>
 	<string name="history_brush_push">プッシュブラシ</string>
 	<string name="history_brush_smooth">スムーズブラシ</string>
+	<string name="history_brush_pinch">ピンチブラシ</string>
 	<string name="history_bone_extrude">ボーンを押し出し</string>
 	<string name="history_bone_flip_names">ボーン名を左右反転</string>
 	<string name="history_bone_auto_name_sides">ボーン名に左右を自動設定</string>
@@ -1627,7 +1629,7 @@
 	<string name="brush_options_strength_description">ブラシがその下にあるものに及ぼす効果の強さ。0 では何も変わらず、1 で最大になります。</string>
 	<string name="brush_options_falloff_description">ブラシの効果が、中心から端に向かって弱まっていく曲線。</string>
 	<string name="brush_options_connected_description">ブラシの対象を、ストロークを始めた位置に最も近い点と、ブラシの内側でつながっている点に限ります。</string>
-	<string name="brush_options_lock_borders_description">メッシュやラティスの輪郭と、穴のまわりにある点を動かさないようにします。</string>
+	<string name="brush_options_lock_borders_description">メッシュやラティスの輪郭が動かないようにし、ブラシの効果を内側だけに限ります。</string>
 	<string name="transform_options_axis_description">選択がピボットを中心に回転する軸。</string>
 	<string name="transform_options_pivot_depth_description">ピボットを Y 軸に沿って前方または後方へ動かした距離。</string>
 	<string name="transform_options_depth_surface_description">格子に適用する 3D 面の形状。</string>

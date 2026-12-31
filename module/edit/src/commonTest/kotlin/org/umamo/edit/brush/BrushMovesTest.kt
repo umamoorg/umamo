@@ -16,7 +16,7 @@ import kotlin.test.assertNull
 import kotlin.test.assertSame
 import kotlin.test.assertTrue
 
-// Tests Grab and Push brush deformation behavior.
+// Tests Grab, Push, and Pinch brush deformation behavior.
 
 class BrushMovesTest {
 	/** Unconnected point mesh at the given coordinates. */
@@ -243,6 +243,117 @@ class BrushMovesTest {
 
 		val held = BrushStroke(listOf(BrushSample(0f, 0f, 10f), BrushSample(1f, 0f, 10f, isHeld = true)), 1f, ProportionalFalloff.Smooth)
 		assertNull(held.unfinishedStep(held.dabs()), "a held dab is where the pointer is")
+	}
+
+	/** A stroke pressed at the origin with [dabCount] dabs there, of radius 10. */
+	private fun pinchHeld(dabCount: Int = 1, strength: Float = 1f, isInverted: Boolean = false, falloff: ProportionalFalloff = ProportionalFalloff.Linear): BrushStroke =
+		BrushStroke(List(dabCount) { dabIndex -> BrushSample(0f, 0f, 10f, isHeld = dabIndex > 0) }, strength, falloff, isInverted = isInverted)
+
+	/** Applies the whole Pinch stroke at once to one mesh. */
+	private fun BrushStroke.pinchedWhole(mesh: BrushMesh): FloatArray {
+		val piece = if (connectedOnly) samples.first().let { press -> nearestPiece(listOf(mesh), press.x, press.y) } else null
+
+		return meshAfter(BrushKind.Pinch, mesh, dabs(), piece).positions
+	}
+
+	private fun assertPositions(expected: List<Float>, actual: FloatArray, message: String) {
+		assertEquals(expected.size, actual.size, message)
+
+		for ((slot, value) in expected.withIndex()) {
+			assertEquals(value, actual[slot], 1e-5f, "$message, slot $slot")
+		}
+	}
+
+	@Test
+	fun pinchDrawsPointsAShareOfTheWayToTheMiddle() {
+		// Linear falloff over radius 10 gives 1, 0.5, 0.5, and nothing at the edge and past it.
+		val mesh = points(0f, 0f, 5f, 0f, 3f, -4f, 10f, 0f, 0f, 12f)
+
+		assertPositions(listOf(0f, 0f, 4.75f, 0f, 2.85f, -3.8f, 10f, 0f, 0f, 12f), pinchHeld().pinchedWhole(mesh), "a tenth of the way, by falloff")
+		assertPositions(listOf(0f, 0f, 4.875f, 0f, 2.925f, -3.9f, 10f, 0f, 0f, 12f), pinchHeld(strength = 0.5f).pinchedWhole(mesh), "half the strength, half as far")
+		assertPositions(listOf(0f, 0f, 5.25f, 0f, 3.15f, -4.2f, 10f, 0f, 0f, 12f), pinchHeld(isInverted = true).pinchedWhole(mesh), "inverted, as far the other way")
+	}
+
+	@Test
+	fun pinchLeavesAMeshItDoesNotMoveAsItIs() {
+		val mesh = points(0f, 0f, 50f, 0f)
+
+		for (isInverted in listOf(false, true)) {
+			assertSame(mesh, pinchHeld(5, isInverted = isInverted).meshAfter(BrushKind.Pinch, mesh, pinchHeld(5).dabs()), "a point in the middle has nowhere to go")
+			assertSame(mesh, pinchHeld(strength = 0f, isInverted = isInverted).meshAfter(BrushKind.Pinch, mesh, pinchHeld().dabs()))
+		}
+	}
+
+	/**
+	 * However long it is held, points close in on the middle without passing it, and spread out no farther than a dab past the
+	 * edge.  They keep their order as well, except where an inverted brush ends at once: past its edge one point can stop
+	 * short of where the next one lands.
+	 */
+	@Test
+	fun aLongPinchKeepsPointsInOrder() {
+		val mesh = points(-9f, 0f, -4f, 0f, -1f, 0f, 2f, 0f, 6f, 0f, 9.5f, 0f)
+
+		for (falloff in listOf(ProportionalFalloff.Smooth, ProportionalFalloff.Linear, ProportionalFalloff.Sharp, ProportionalFalloff.Constant)) {
+			for (isInverted in listOf(false, true)) {
+				val after = pinchHeld(200, isInverted = isInverted, falloff = falloff).pinchedWhole(mesh).filterIndexed { slot, _ -> slot % 2 == 0 }
+				val name = "$falloff, inverted $isInverted: $after"
+
+				if (falloff != ProportionalFalloff.Constant || !isInverted) {
+					assertEquals(after.sorted(), after, name)
+				}
+
+				assertTrue(after.take(3).all { x -> x <= 0f } && after.drop(3).all { x -> x >= 0f }, name)
+				assertTrue(after.all { x -> x in -11.1f..11.1f }, name)
+			}
+		}
+	}
+
+	@Test
+	fun aPassOfPinchGathersPointsTowardItsPath() {
+		val mesh = points(30f, 5f, 30f, -5f, 30f, 0f)
+		val path = strokeThrough(0f to 0f, 60f to 0f, strength = 0.5f)
+		val gathered = path.pinchedWhole(mesh)
+		val spread = path.copy(isInverted = true).pinchedWhole(mesh)
+
+		assertTrue(gathered[1] in 4f..4.8f && gathered[3] in -4.8f..-4f, "got ${gathered[1]} and ${gathered[3]}")
+		assertTrue(spread[1] in 5.2f..6f && spread[3] in -6f..-5.2f, "got ${spread[1]} and ${spread[3]}")
+		assertEquals(listOf(0f, 0f), listOf(gathered[5], spread[5]), "a point on the path stays on it")
+	}
+
+	@Test
+	fun pinchMovesOnlyWhatItMay() {
+		val held = points(5f, 0f, 0f, 5f, canMove = booleanArrayOf(false, true))
+		val twoPieces = BrushMesh(floatArrayOf(1f, 0f, 4f, 0f, 1f, 3f, 4f, 3f), ElementTopology(4, IntArray(0), 3, intArrayOf(0, 1, 2, 3)))
+		val connected = pinchHeld().copy(connectedOnly = true).pinchedWhole(twoPieces)
+
+		assertPositions(listOf(5f, 0f, 0f, 4.75f), pinchHeld().pinchedWhole(held), "the first may not move")
+		assertTrue(connected[0] < 1f && connected[2] < 4f, "the piece under the press is gathered")
+		assertEquals(listOf(1f, 3f, 4f, 3f), connected.drop(4), "the other piece stays")
+	}
+
+	@Test
+	fun aStrokePinchedEventByEventIsTheSameAsAtOnce() {
+		for (seed in 0 until 8) {
+			val samples = randomPath(seed)
+			val mesh = randomMeshes[seed % randomMeshes.size]
+			var finished = mesh
+			var dabCount = 0
+
+			for (sampleCount in 1..samples.size) {
+				val stroke = BrushStroke(samples.take(sampleCount), 0.8f, ProportionalFalloff.Smooth, isInverted = seed % 2 == 0)
+				val dabs = stroke.dabs()
+
+				// Some events are skipped, as the drive worker does when a newer one arrives.
+				if (sampleCount % 3 != 0) {
+					finished = stroke.meshAfter(BrushKind.Pinch, finished, dabs.drop(dabCount))
+					dabCount = dabs.size
+				}
+
+				assertContentEquals(stroke.pinchedWhole(mesh), stroke.meshAfter(BrushKind.Pinch, finished, dabs.drop(dabCount)).positions, "seed $seed, $sampleCount samples")
+			}
+
+			assertNotSame(mesh, finished, "fixture: seed $seed moved something")
+		}
 	}
 
 	/** One mesh at a time, wherever it is in the stroke's list, Push gives what it gives over all of them. */

@@ -21,6 +21,7 @@ import org.umamo.ui.viewport.gizmo.moveIn
 import org.umamo.ui.viewport.gizmo.pressIn
 import org.umamo.ui.viewport.gizmo.releaseIn
 import org.umamo.ui.viewport.gizmo.scrollIn
+import org.umamo.ui.viewport.gizmo.withKeyHeld
 import kotlin.math.abs
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -39,10 +40,7 @@ class BrushStripTest {
 	/** Large enough to reach both owners. */
 	private val painted = BrushSettings(size = 100f, strength = 1f, falloff = ProportionalFalloff.Smooth)
 
-	/** The brushes whose strokes can be adjusted. */
-	private val brushes = listOf(BrushKind.Grab, BrushKind.Push, BrushKind.Smooth)
-
-	private val everyBrushAndKind = brushes.flatMap { brush -> EVERY_BRUSHED_OWNERS.map { edited -> brush to edited } }
+	private val everyBrushAndKind = BrushKind.entries.flatMap { brush -> EVERY_BRUSHED_OWNERS.map { edited -> brush to edited } }
 
 	/** A stroke ten units down from the kind's press. */
 	private fun ComposeUiTest.strokeOver(edited: BrushedOwners) {
@@ -157,7 +155,7 @@ class BrushStripTest {
 	/** The Size row stays in pixels at the stroke's capture zoom regardless of later camera zoom changes. */
 	@Test
 	fun aZoomAfterwardChangesNothingAboutTheSize() {
-		for (brush in brushes) {
+		for (brush in BrushKind.entries) {
 			runComposeUiTest {
 				val edited = EVERY_BRUSHED_OWNERS.first()
 				val fixture = mountBrushing(edited.session(), painted, brush = brush)
@@ -182,7 +180,7 @@ class BrushStripTest {
 	 */
 	@Test
 	fun theStripShowsTheSizeTheBrushGoesBy() {
-		val shown = mapOf(BrushKind.Grab to 100f - 2 * ViewportSettings.BRUSH_SIZE_STEP, BrushKind.Push to 100f, BrushKind.Smooth to 100f)
+		val shown = BrushKind.entries.associateWith { brush -> if (brush == BrushKind.Grab) 100f - 2 * ViewportSettings.BRUSH_SIZE_STEP else 100f }
 
 		for ((brush, size) in shown) {
 			runComposeUiTest {
@@ -223,6 +221,30 @@ class BrushStripTest {
 				session.setRow(BrushParameterKeys.LOCK_BORDERS, false)
 				waitForIdle()
 				assertPoints(asPainted, edited.points(session), edited.name)
+			}
+		}
+	}
+
+	/** A changed row runs an inverted Pinch again as the inverted stroke it was. */
+	@Test
+	fun anInvertedPinchStaysInvertedOnTheStrip() {
+		for (edited in EVERY_BRUSHED_OWNERS) {
+			runComposeUiTest {
+				val fixture = mountBrushing(edited.session(), painted, brush = BrushKind.Pinch)
+				val session = fixture.session
+				withKeyHeld(LEFT_AREA, primaryKey) { strokeOver(edited) }
+				session.setRow(BrushParameterKeys.STRENGTH, 0.5f)
+				waitForIdle()
+				val adjusted = edited.points(session)
+				session.undo()
+				waitForIdle()
+
+				fixture.brushSettings.update(BrushKind.Pinch) { painted.copy(strength = 0.5f) }
+				strokeOver(edited)
+				assertNotEquals(edited.points(session), adjusted, "${edited.name}: fixture: the other way round it is another shape")
+				session.undo()
+				withKeyHeld(LEFT_AREA, primaryKey) { strokeOver(edited) }
+				assertPoints(edited.points(session), adjusted, edited.name)
 			}
 		}
 	}

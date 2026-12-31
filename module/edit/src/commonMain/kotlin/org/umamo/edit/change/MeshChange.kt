@@ -35,6 +35,7 @@ sealed interface MeshChange : Change {
 				ElementEditKind.GrabBrush -> "change.mesh.grabBrush"
 				ElementEditKind.PushBrush -> "change.mesh.pushBrush"
 				ElementEditKind.SmoothBrush -> "change.mesh.smoothBrush"
+				ElementEditKind.PinchBrush -> "change.mesh.pinchBrush"
 			}
 	}
 

@@ -1,6 +1,7 @@
 package org.umamo.ui.viewport.viewport2d
 
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.input.key.Key
 import org.umamo.edit.EditorMode
 import org.umamo.edit.EditorSession
 import org.umamo.edit.Selection
@@ -12,6 +13,7 @@ import org.umamo.runtime.model.KeyformCell
 import org.umamo.runtime.model.KeyformGrid
 import org.umamo.runtime.model.PuppetModel
 import org.umamo.runtime.model.WarpLatticeForm
+import org.umamo.ui.action.controlIsDistinctFromPrimary
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
 
@@ -20,6 +22,9 @@ import kotlin.test.assertNotNull
  * posed lattices.  Each kind has two owners in reach of its press, the nearer one less than nine units away and the other
  * twelve.
  */
+
+/** The key that inverts a stroke on the platform the case runs on. */
+internal val primaryKey: Key = if (controlIsDistinctFromPrimary()) Key.MetaLeft else Key.CtrlLeft
 
 /** How far down the middle row of the lattices is bent. */
 private const val MIDDLE_ROW_BEND = 3f

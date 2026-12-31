@@ -108,7 +108,7 @@ internal class BrushStrokeController(
 						return false
 					}
 
-					begin(brush, change.position, camera, size)
+					begin(brush, change.position, camera, size, isInverted = event.keyboardModifiers.holdsPrimary())
 				} else if (event.buttons.isSecondaryPressed) {
 					cancel()
 				}
@@ -224,26 +224,18 @@ internal class BrushStrokeController(
 	/**
 	 * Starts a stroke over the currently editable owners.
 	 *
-	 * @param BrushKind      brush    The brush.
-	 * @param Offset         position The press in area-local pixels.
-	 * @param ViewportCamera camera   The area camera.
-	 * @param IntSize        size     The area size in pixels.
+	 * @param BrushKind      brush      The brush.
+	 * @param Offset         position   The press in area-local pixels.
+	 * @param ViewportCamera camera     The area camera.
+	 * @param IntSize        size       The area size in pixels.
+	 * @param Boolean        isInverted Whether the stroke is inverted, which holds until its release.
 	 */
-	private fun begin(brush: BrushKind, position: Offset, camera: ViewportCamera, size: IntSize) {
-		when (brush) {
-			BrushKind.Grab, BrushKind.Push, BrushKind.Smooth -> {}
-
-			// It has no command yet, so it cannot be armed.
-			BrushKind.Pinch -> {
-				return
-			}
-		}
-
+	private fun begin(brush: BrushKind, position: Offset, camera: ViewportCamera, size: IntSize, isInverted: Boolean) {
 		// A press can arrive before recomposition reflects the previous stroke; using stale geometry would revert it.
 		val captured = geometry().takeIf { composed -> composed.isCurrentFor(session) } ?: captureEditGeometry(session)
 		val settings = brushSettings[brush]
 		val meshes = captured.geometries.map { owner -> BrushMesh(owner.worldPosed, owner.topology, movablePoints(owner, settings, session.meshSelection.value)) }
-		val stroke = BrushStroke(listOf(sampleAt(brush, position, camera, size)), settings.strength, settings.falloff, settings.connectedOnly, settings.lockBorders)
+		val stroke = BrushStroke(listOf(sampleAt(brush, position, camera, size)), settings.strength, settings.falloff, settings.connectedOnly, settings.lockBorders, isInverted)
 		val begun = if (brush == BrushKind.Grab) GrabGesture(captured, meshes, stroke, settings.size, camera) else DabGesture(brush, captured, meshes, stroke, settings.size, camera)
 		gesture.begin(begun, position)
 		session.setBrushStrokeRunning(true)
