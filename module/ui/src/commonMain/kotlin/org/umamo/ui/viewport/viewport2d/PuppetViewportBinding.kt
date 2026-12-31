@@ -18,10 +18,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.input.pointer.PointerEventType
-import androidx.compose.ui.input.pointer.PointerInputScope
-import androidx.compose.ui.input.pointer.isShiftPressed
-import androidx.compose.ui.input.pointer.isTertiaryPressed
 import androidx.compose.ui.input.pointer.pointerHoverIcon
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
@@ -39,7 +35,6 @@ import org.umamo.edit.NoticePlacement
 import org.umamo.edit.Selection
 import org.umamo.edit.SelectionOps
 import org.umamo.edit.SelectionTarget
-import org.umamo.edit.gestureOwnsAreaPointer
 import org.umamo.edit.shownPendingDeformerForms
 import org.umamo.edit.shownSelection
 import org.umamo.edit.switchOwnerTo
@@ -80,6 +75,7 @@ import org.umamo.ui.viewport.PuppetViewportServiceFactory
 import org.umamo.ui.viewport.ViewportColorSetting
 import org.umamo.ui.viewport.ViewportRegionOverlay
 import org.umamo.ui.viewport.ViewportSettings
+import org.umamo.ui.viewport.areaNavigationLoop
 import org.umamo.ui.viewport.gizmo.editMeshOverlaySizes
 import org.umamo.ui.viewport.overlapStateFrom
 import org.umamo.ui.viewport.rememberMeshOverlayPalette
@@ -556,7 +552,7 @@ fun rememberPuppetViewportHost(
 								.pointerHoverIcon(if (panning) grabCursor else restingCursor)
 								.tracksAreaPointer(areaId, areaPointer)
 								.pointerInput(areaId) {
-									viewportNavigation(service, areaId, session) { panning = it }
+									areaNavigationLoop(service, areaId, session) { panning = it }
 								},
 					) {
 						image?.let { rendered ->
@@ -705,102 +701,5 @@ fun rememberPuppetViewportHost(
 			renderSync,
 			service,
 		)
-	}
-}
-
-/**
- * The viewport pointer loop, where middle-mouse drag pans (grab) and the wheel zooms toward the cursor (Shift for
- * the coarse step).  Picking is NOT handled here - the mode's gizmo overlay above owns the primary button.
- *
- * @param PuppetViewportService service    The render service to drive.
- * @param String                areaId     The area this viewport hosts.
- * @param EditorSession         session    The session whose armed tools gate this layer.
- * @param Function              setPanning Reports whether a middle-mouse pan is in progress (drives the grab cursor).
- * @note This loop stamps NOTHING about where the pointer is.  Every workspace leaf carries that (see
- *       stampsHoveredSurface), and commands resolve their area from it at dispatch; a viewport-only second
- *       answer here would disagree with that one the moment the pointer moved to another space, so there is
- *       deliberately none.
- */
-private suspend fun PointerInputScope.viewportNavigation(
-	service: PuppetViewportService,
-	areaId: String,
-	session: EditorSession,
-	setPanning: (Boolean) -> Unit,
-) {
-	awaitPointerEventScope {
-		var panAnchor: Offset? = null
-
-		while (true) {
-			val event = awaitPointerEvent()
-			val change = event.changes.firstOrNull() ?: continue
-
-			// THIS AREA'S modal operator (G / S / R), armed Box / Circle select tool, or armed Zoom Region
-			// - or an in-flight un-armed box drag (area-less: pointer capture pins its events to the
-			// dragging overlay) - owns the pointer: the overlay above consumes the event, but this
-			// navigation layer does not check isConsumed, so it must skip pan / zoom explicitly -
-			// otherwise a Circle MMB-erase would also pan, its wheel-resize would also zoom, and an
-			// object G / S / R grab would pan.  A gesture latched in ANOTHER area does not block: its
-			// events never reach here, so this area keeps panning and zooming during it (Blender
-			// parity).
-			if (session.gestureOwnsAreaPointer(areaId)) {
-				continue
-			}
-
-			when (event.type) {
-				PointerEventType.Scroll -> {
-					val shiftHeld = event.keyboardModifiers.isShiftPressed
-					// AWT reroutes Shift+wheel into a horizontal scroll (the delta arrives in x with y
-					// zero), so the coarse step's own modifier would hide the wheel motion - read the x
-					// delta when Shift is held.  Sign convention matches y (wheel up = negative).
-					val scrollSteps =
-						if (change.scrollDelta.y != 0f) {
-							change.scrollDelta.y
-						} else if (shiftHeld) {
-							change.scrollDelta.x
-						} else {
-							0f
-						}
-
-					if (scrollSteps != 0f) {
-						// One step per notch (wheel up = negative = zoom in); Shift selects the coarse step.
-						service.zoomAtCursor(
-							areaId,
-							zoomIn = scrollSteps < 0f,
-							coarse = shiftHeld,
-							cursorXpx = change.position.x,
-							cursorYpx = change.position.y,
-						)
-						change.consume()
-					}
-				}
-
-				else -> {
-					if (event.buttons.isTertiaryPressed) {
-						if (panAnchor == null) {
-							setPanning(true)
-						}
-
-						val anchor = panAnchor
-
-						if (anchor != null) {
-							val delta = change.position - anchor
-
-							if (delta != Offset.Zero) {
-								service.pan(areaId, delta.x, delta.y)
-							}
-						}
-
-						panAnchor = change.position
-						change.consume()
-					} else {
-						if (panAnchor != null) {
-							setPanning(false)
-						}
-
-						panAnchor = null
-					}
-				}
-			}
-		}
 	}
 }

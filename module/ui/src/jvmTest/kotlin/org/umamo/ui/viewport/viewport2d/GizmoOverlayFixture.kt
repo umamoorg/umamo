@@ -12,6 +12,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.ComposeUiTest
@@ -31,6 +32,7 @@ import org.umamo.ui.viewport.LocalLiveMeshPreview
 import org.umamo.ui.viewport.ObjectPickCandidate
 import org.umamo.ui.viewport.StubPuppetViewportService
 import org.umamo.ui.viewport.ViewportRegionOverlay
+import org.umamo.ui.viewport.areaNavigationLoop
 import org.umamo.ui.viewport.gizmo.HeldDriveDispatcher
 import org.umamo.ui.viewport.gizmo.LEFT_AREA
 import org.umamo.ui.viewport.gizmo.LocalModalDriveDispatcher
@@ -127,7 +129,9 @@ internal fun ComposeUiTest.mountGizmoOverlays(session: EditorSession, beside: (@
 										Modifier
 											.size(RIG_AREA_WIDTH.dp, RIG_AREA_HEIGHT.dp)
 											.testTag(gizmoAreaTag(areaId))
-											.tracksAreaPointer(areaId, areaPointer),
+											.tracksAreaPointer(areaId, areaPointer)
+											// Beneath the overlays, as the binding mounts it.
+											.pointerInput(areaId) { areaNavigationLoop(fixture.service, areaId, session) },
 								) {
 									if (areaId in fixture.mountedAreas.value) {
 										ViewportEditGizmoOverlay(

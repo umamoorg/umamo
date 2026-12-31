@@ -28,8 +28,11 @@ import androidx.compose.ui.test.v2.runComposeUiTest
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.DpRect
 import androidx.compose.ui.unit.dp
+import org.umamo.edit.BrushKind
 import org.umamo.edit.EditorMode
 import org.umamo.edit.EditorSession
+import org.umamo.edit.transform.beginBrush
+import org.umamo.edit.transform.beginCircleSelect
 import org.umamo.ui.LocalSettings
 import org.umamo.ui.action.Command
 import org.umamo.ui.action.CommandRegistry
@@ -63,6 +66,7 @@ import org.umamo.ui.workspace.sidebar.SIDEBAR_DEFAULT_WIDTH
 import org.umamo.ui.workspace.sidebar.SIDEBAR_TAB_GAP
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertTrue
 
 /** The test tag on the box the 2D viewport body is mounted in. */
 private const val BODY_TAG = "viewportBody"
@@ -384,6 +388,42 @@ class ViewportChromePointerIsolationTest {
 			assertEquals(1, host.presses, "the armed Zoom Region receives the click over the button")
 			assertEquals(0, grabs, "the button under the click dispatches nothing")
 		}
+
+	/** With Circle select or a brush armed here, the toolbar runs its commands and the chrome keeps the wheel. */
+	@OptIn(ExperimentalTestApi::class)
+	@Test
+	fun anArmedToolLeavesTheChromeUsable() {
+		for (arm in listOf<(EditorSession) -> Unit>({ session -> session.beginCircleSelect(AREA_ID) }, { session -> session.beginBrush(BrushKind.Grab, AREA_ID) })) {
+			runComposeUiTest {
+				val host = RecordingViewportHost()
+				val session = commandFixtureSession(EditorMode.Edit)
+				var grabs = 0
+				val commands = CommandRegistry().also { registry -> registry.registerAll(shellCommandTables(session)) }
+				commands.register(checkNotNull(commands["mesh.grab"]).copy(handler = { grabs++ }))
+				arm(session)
+				val armed = "${session.activeSelectTool.value} and ${session.armedBrush.value}"
+				assertTrue(session.activeSelectTool.value != null || session.armedBrush.value != null, "precondition: a tool is armed")
+				mountBody(host, session, commands)
+				val itemTab = onNodeWithText("Item").getUnclippedBoundsInRoot().center()
+
+				clickAt(onNodeWithContentDescription("Grab Vertices").getUnclippedBoundsInRoot().center())
+				scrollAt(TOOLBAR_GAP)
+				scrollAt(itemTab)
+				assertEquals(1, grabs, "the toolbar button ran its command with $armed")
+				assertEquals(0, host.presses, "and the click stayed with it")
+				assertEquals(0, host.scrolls, "the wheel stayed with the toolbar and the sidebar")
+
+				// A held stroke takes the pointer over the chrome until it is released.
+				session.setViewportGestureActive(true)
+				waitForIdle()
+				clickAt(onNodeWithContentDescription("Grab Vertices").getUnclippedBoundsInRoot().center())
+				scrollAt(itemTab)
+				assertEquals(1, grabs, "the button is inert under a stroke")
+				assertEquals(1, host.presses, "the click went through to the stroke")
+				assertEquals(1, host.scrolls, "and so did the wheel")
+			}
+		}
+	}
 
 	/** A gesture owned by another area leaves this area's chrome blocking. */
 	@OptIn(ExperimentalTestApi::class)

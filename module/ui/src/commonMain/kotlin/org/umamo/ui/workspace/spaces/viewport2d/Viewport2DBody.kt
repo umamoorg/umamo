@@ -21,7 +21,7 @@ import org.umamo.ui.theme.LocalUmamoShapes
 import org.umamo.ui.viewport.ApplicationGridMirror
 import org.umamo.ui.viewport.LocalAreaOverlays
 import org.umamo.ui.viewport.rememberAnyGestureLive
-import org.umamo.ui.viewport.rememberGestureOwnsAreaPointer
+import org.umamo.ui.viewport.rememberAreaPointerUse
 import org.umamo.ui.viewport.viewport2d.ViewportSpaceCamera
 import org.umamo.ui.workspace.AreaScope
 import org.umamo.ui.workspace.LocalAreaCameraHub
@@ -84,7 +84,7 @@ internal fun Viewport2DBody(scope: AreaScope) {
 	// Kept here so grid popover fields and snap commands work even without a renderer.
 	ApplicationGridMirror(viewState.overlays)
 	// Let active viewport gestures keep tracking the pointer when crossing over floating chrome.
-	val gestureOwnsPointer = rememberGestureOwnsAreaPointer(session, scope.areaId)
+	val passPointerThrough = !rememberAreaPointerUse(session, scope.areaId).chromeTakesPointer
 	val contextMenu = rememberViewportContextMenu(session)
 	val anyGestureLive = rememberAnyGestureLive(session)
 	// Pass overlay visibility via local because the host seam accepts only the area id.
@@ -101,7 +101,7 @@ internal fun Viewport2DBody(scope: AreaScope) {
 			if (viewState.toolbar.isShown(chrome.showToolbar)) {
 				// Clipped to the strip's outline after the margin, so only the strip itself keeps the pointer.
 				PointerShield(
-					passPointerThrough = gestureOwnsPointer,
+					passPointerThrough = passPointerThrough,
 					modifier =
 						Modifier
 							.align(Alignment.CenterStart)
@@ -116,7 +116,7 @@ internal fun Viewport2DBody(scope: AreaScope) {
 				areaId = scope.areaId,
 				space = SpaceKind.Viewport2D,
 				state = viewState.sidebar,
-				passPointerThrough = gestureOwnsPointer,
+				passPointerThrough = passPointerThrough,
 				modifier = Modifier.align(Alignment.CenterEnd),
 			)
 		}

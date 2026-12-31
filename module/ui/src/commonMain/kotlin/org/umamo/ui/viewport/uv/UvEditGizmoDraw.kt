@@ -53,8 +53,8 @@ internal fun DrawScope.drawUvEditGizmoChrome(
 	// Only the arming area draws select-tool affordances since the latch is session-global.
 	drawSelectToolAffordances(
 		tool = ownedSelectTool,
-		pointer = gesture.lastPointer,
-		boxDragInFlight = marquee.boxStart != null,
+		gesture = gesture,
+		marquee = marquee,
 		viewport = Size(size.width.toFloat(), size.height.toFloat()),
 		style = style,
 		crosshairCursor = LocalUmamoCursors.crosshair,

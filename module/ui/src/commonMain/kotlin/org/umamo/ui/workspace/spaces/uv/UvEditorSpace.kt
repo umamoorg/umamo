@@ -20,10 +20,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.input.pointer.PointerEventType
-import androidx.compose.ui.input.pointer.PointerInputScope
-import androidx.compose.ui.input.pointer.isShiftPressed
-import androidx.compose.ui.input.pointer.isTertiaryPressed
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import org.jetbrains.compose.resources.stringResource
@@ -32,7 +28,6 @@ import org.umamo.edit.EditorSession
 import org.umamo.edit.MeshSelection
 import org.umamo.edit.SelectionOps
 import org.umamo.edit.SelectionTarget
-import org.umamo.edit.gestureOwnsAreaPointer
 import org.umamo.edit.transform.atlasPageEditFrame
 import org.umamo.edit.transform.sourceLayerEditFrame
 import org.umamo.render.puppet.OverlayColor
@@ -58,9 +53,10 @@ import org.umamo.ui.viewport.OverlapState
 import org.umamo.ui.viewport.PuppetViewportService
 import org.umamo.ui.viewport.UvSceneContent
 import org.umamo.ui.viewport.ViewportRegionOverlay
+import org.umamo.ui.viewport.areaNavigationLoop
 import org.umamo.ui.viewport.gizmo.editMeshOverlaySizes
 import org.umamo.ui.viewport.overlapStateFrom
-import org.umamo.ui.viewport.rememberGestureOwnsAreaPointer
+import org.umamo.ui.viewport.rememberAreaPointerUse
 import org.umamo.ui.viewport.tracksAreaPointer
 import org.umamo.ui.viewport.uv.LocalUvSidebarSurface
 import org.umamo.ui.viewport.uv.PlacementDragStatus
@@ -350,8 +346,8 @@ internal fun UvEditorSpace(scope: AreaScope) {
 		remember(editFrame, geometries, proportionalRadiusDisplay, placementSurface, placementSceneState) {
 			UvSidebarSurface(editFrame, geometries, proportionalRadiusDisplay, placementSurface, placementSceneState)
 		}
-	// The chrome steps aside while a gesture of this area owns the pointer, as the 2D viewport's does.
-	val gestureOwnsPointer = rememberGestureOwnsAreaPointer(session, scope.areaId)
+	// The chrome steps aside while a gesture runs in this area, as the 2D viewport's does.
+	val passPointerThrough = !rememberAreaPointerUse(session, scope.areaId).chromeTakesPointer
 
 	// Right-click anywhere in the UV viewport for its own contextual menu of UV operations.  A
 	// context menu is contextual - this holds ONLY UV ops, not area actions.  Nested in the content below,
@@ -384,7 +380,7 @@ internal fun UvEditorSpace(scope: AreaScope) {
 						// overlay is a child on top; as the parent, this loop sees the Main pass after the overlay,
 						// so pan / zoom work in both modes - the 2D viewport's setup.
 						.pointerInput(session, scope.areaId) {
-							uvEditorNavigation(session = session, service = service, areaId = scope.areaId)
+							areaNavigationLoop(service, scope.areaId, session)
 						},
 			) {
 				// The stack's overlays read the area's overlay visibility through LocalAreaOverlays, as the 2D
@@ -506,83 +502,9 @@ internal fun UvEditorSpace(scope: AreaScope) {
 				areaId = scope.areaId,
 				space = SpaceKind.UvEditor,
 				state = viewState.sidebar,
-				passPointerThrough = gestureOwnsPointer,
+				passPointerThrough = passPointerThrough,
 				modifier = Modifier.align(Alignment.CenterEnd),
 			)
-		}
-	}
-}
-
-/**
- * UV editor navigation loop, where middle-mouse drag pans and scroll wheel zooms toward the cursor
- * (Shift for coarse steps).  Stands aside while a gesture in [areaId] owns the pointer.
- *
- * @param EditorSession         session The session whose latches gate this layer.
- * @param PuppetViewportService service The render service whose per-area camera this drives.
- * @param String                areaId  The UV editor area this loop serves.
- */
-private suspend fun PointerInputScope.uvEditorNavigation(
-	session: EditorSession,
-	service: PuppetViewportService,
-	areaId: String,
-) {
-	awaitPointerEventScope {
-		var panAnchor: Offset? = null
-
-		while (true) {
-			val event = awaitPointerEvent()
-			val change = event.changes.firstOrNull() ?: continue
-
-			if (session.gestureOwnsAreaPointer(areaId)) {
-				continue
-			}
-
-			when (event.type) {
-				PointerEventType.Scroll -> {
-					val shiftHeld = event.keyboardModifiers.isShiftPressed
-					// AWT reroutes Shift+wheel into a horizontal scroll (delta arrives in x with y zero), so
-					// read the x delta when Shift is held.  Sign convention matches y (wheel up = negative).
-					val scrollSteps =
-						if (change.scrollDelta.y != 0f) {
-							change.scrollDelta.y
-						} else if (shiftHeld) {
-							change.scrollDelta.x
-						} else {
-							0f
-						}
-
-					if (scrollSteps != 0f) {
-						// One step per notch (wheel up = negative = zoom in); Shift selects the coarse step.
-						service.zoomAtCursor(
-							areaId,
-							zoomIn = scrollSteps < 0f,
-							coarse = shiftHeld,
-							cursorXpx = change.position.x,
-							cursorYpx = change.position.y,
-						)
-						change.consume()
-					}
-				}
-
-				else -> {
-					if (event.buttons.isTertiaryPressed) {
-						val anchor = panAnchor
-
-						if (anchor != null) {
-							val delta = change.position - anchor
-
-							if (delta != Offset.Zero) {
-								service.pan(areaId, delta.x, delta.y)
-							}
-						}
-
-						panAnchor = change.position
-						change.consume()
-					} else {
-						panAnchor = null
-					}
-				}
-			}
 		}
 	}
 }

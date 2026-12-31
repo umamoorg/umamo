@@ -13,8 +13,8 @@ import org.umamo.edit.selectAllObjects
 import org.umamo.edit.selectAllObjectsOfKind
 import org.umamo.edit.selectsObjects
 import org.umamo.edit.setMeshSelectMode
-import org.umamo.edit.transform.beginBoxSelect
-import org.umamo.edit.transform.beginCircleSelect
+import org.umamo.edit.transform.toggleBoxSelect
+import org.umamo.edit.transform.toggleCircleSelect
 import org.umamo.ui.action.Command
 import org.umamo.ui.action.CommandFamily
 import org.umamo.ui.action.CommandHint
@@ -206,7 +206,8 @@ internal fun selectCommands(
 		// for the same chord: a hovered keyform sheet arms its own marquee, a hovered viewport (or UV
 		// editor in Edit mode) arms the session's tool, and anything else arms nothing.  Resolved at
 		// dispatch time like every other hovered-surface command.
-		// With Circle below, the toolbar's select tools: each wears its tool glyph and is lit while it is armed.
+		// With Circle below, the toolbar's select tools: each wears its tool glyph, is lit while it is armed, and puts
+		// the tool down when run again where it is armed.
 		Command(
 			"mesh.boxSelect",
 			title = Res.string.cmd_mesh_box_select,
@@ -220,9 +221,15 @@ internal fun selectCommands(
 			val hoveredSheetArea = routing.areaOf(SpaceKind.KeyformSheet)
 
 			if (hoveredSheetArea != null) {
-				keyformSheets.resolve(hoveredSheetArea)?.armBoxSelect?.invoke()
+				val sheet = keyformSheets.resolve(hoveredSheetArea)
+
+				if (sheet?.boxSelectArmed() == true) {
+					sheet.disarmBoxSelect()
+				} else {
+					sheet?.armBoxSelect()
+				}
 			} else {
-				routing.selectToolArea(editorSession)?.let { areaId -> editorSession?.beginBoxSelect(areaId) }
+				routing.selectToolArea(editorSession)?.let { areaId -> editorSession?.toggleBoxSelect(areaId) }
 			}
 		},
 		// Keyform sheets have no circle brush, so selectToolArea handles only viewports and Edit-mode UV editors.
@@ -235,7 +242,7 @@ internal fun selectCommands(
 			icon = LocalUmamoIcons.toolCircleSelect,
 			state = CommandState { editorSession?.activeSelectTool?.value is ActiveSelectTool.Circle },
 		) {
-			routing.selectToolArea(editorSession)?.let { areaId -> editorSession?.beginCircleSelect(areaId) }
+			routing.selectToolArea(editorSession)?.let { areaId -> editorSession?.toggleCircleSelect(areaId) }
 		},
 		Command(
 			"mesh.circleSelect.grow",

@@ -83,6 +83,7 @@ import org.umamo.ui.workspace.spaces.outliner.OutlinerFoldHub
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertIs
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertSame
@@ -312,6 +313,62 @@ class CommandDispatchTest {
 		commands.run("mesh.circleSelect")
 
 		assertEquals(viewportArea, (session.activeSelectTool.value as? ActiveSelectTool.Circle)?.areaId)
+	}
+
+	/** Run again over the area it is armed in, a select tool is put down; over another area it moves there. */
+	@Test
+	fun aSelectToolRunAgainIsPutDownWhereItIsArmed() {
+		val surfaces = listOf(HoveredSurface(viewportArea, SpaceKind.Viewport2D), HoveredSurface(uvArea, SpaceKind.UvEditor))
+
+		for (id in listOf("mesh.boxSelect", "mesh.circleSelect")) {
+			for (surface in surfaces) {
+				val session = session(EditorMode.Edit)
+				var hovered = surface
+				val commands = selectCommands(session, CommandRouting { hovered }, KeyformSheetViews(), SessionAvailability(session))
+
+				commands.run(id)
+				val tool = assertNotNull(session.activeSelectTool.value, "$id arms over ${surface.kind}")
+				assertEquals(surface.areaId, tool.areaId)
+
+				hovered = HoveredSurface("other-area", SpaceKind.Viewport2D)
+				commands.run(id)
+				assertEquals("other-area", session.activeSelectTool.value?.areaId, "$id over another area moves there")
+				assertEquals(tool::class, session.activeSelectTool.value?.let { moved -> moved::class })
+
+				commands.run(id)
+				assertNull(session.activeSelectTool.value, "$id run again puts it down")
+			}
+		}
+	}
+
+	/** Each select tool replaces the other in the same area rather than putting it down. */
+	@Test
+	fun oneSelectToolReplacesTheOther() {
+		val session = session(EditorMode.Edit)
+		val commands = selectCommands(session, routing(HoveredSurface(viewportArea, SpaceKind.Viewport2D)), KeyformSheetViews(), SessionAvailability(session))
+
+		commands.run("mesh.boxSelect")
+		commands.run("mesh.circleSelect")
+		assertIs<ActiveSelectTool.Circle>(session.activeSelectTool.value)
+
+		commands.run("mesh.boxSelect")
+		assertIs<ActiveSelectTool.BoxArmed>(session.activeSelectTool.value)
+	}
+
+	/** Box Select run again over a keyform sheet puts that sheet's marquee down. */
+	@Test
+	fun boxSelectRunAgainOverASheetPutsItDown() {
+		val session = session(EditorMode.Edit)
+		val sheets = KeyformSheetViews()
+		val sheet = RecordingSheet()
+		sheets.register(sheetArea, sheet.surface)
+		val commands = selectCommands(session, routing(HoveredSurface(sheetArea, SpaceKind.KeyformSheet)), sheets, SessionAvailability(session))
+
+		commands.run("mesh.boxSelect")
+		assertTrue(sheet.armed)
+
+		commands.run("mesh.boxSelect")
+		assertFalse(sheet.armed)
 	}
 
 	/** Shift+D in Object mode duplicates off-viewport but skips the auto-grab. */

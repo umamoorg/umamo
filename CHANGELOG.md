@@ -76,6 +76,10 @@ Umamo is early alpha.
 * Pose Mode: Opacity, Colors, and All in the Insert Key by Type(K) pie menu have moved over by one to make room for Bone.
 * Properties, Sidebar: The Transform values now update live while scrubbing a parameter or dragging an object.
 * UI: Circle Select now highlights warp deformers while painting over them instead of only after releasing.
+* UI: The new Brush Tool backend introduces the concept of picking up and putting down brushes.  This has a slight mechanic change for Box Select and Circle Select to standardize functionality.
+* UI: Pressing the shortcut or toolbar button for Box Select or Circle Select now picks up and puts down those brushes.
+* UI: The Toolbar, Sidebar, and Operation Strip can now be used while Box Select or Circle Select are active.
+* UI: Shift+Wheel now zooms while Box Select or Circle Select are active.
 * UI: The Deformers viewport overlay is now named Warp Deformers.
 * UI: The vertex dots on meshes and lattices now shrink when zoomed out so that they no longer cover up the lines.
 

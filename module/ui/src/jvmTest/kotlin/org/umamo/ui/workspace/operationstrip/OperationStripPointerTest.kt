@@ -23,6 +23,7 @@ import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.DpRect
 import androidx.compose.ui.unit.dp
 import org.umamo.edit.EditorSession
+import org.umamo.edit.transform.beginCircleSelect
 import org.umamo.runtime.model.BlendMode
 import org.umamo.runtime.model.Drawable
 import org.umamo.runtime.model.DrawableId
@@ -247,6 +248,28 @@ class OperationStripPointerTest {
 			clickAt(onNodeWithText(heading).getUnclippedBoundsInRoot().center())
 			assertEquals(2, recorder.presses, "the armed Zoom Region receives the click over the header")
 			assertTrue(strip.expanded, "the header under the click folded nothing")
+		}
+
+	/** With Circle select armed here the strip stays usable, until a stroke is held. */
+	@Test
+	fun anArmedCircleLeavesTheStripUsable() =
+		runComposeUiTest {
+			val recorder = PressRecorder()
+			val session = sessionAfterASizeEdit()
+			session.beginCircleSelect(AREA_ID)
+			assertNotNull(session.activeSelectTool.value, "precondition: the circle is armed")
+			val strip = OperationStripState().also { state -> state.expanded = true }
+			val heading = mountHost(session, strip, recorder)
+
+			clickAt(onNodeWithText(heading).getUnclippedBoundsInRoot().center())
+			assertFalse(strip.expanded, "the header folded the strip")
+			assertEquals(0, recorder.presses, "and the click stayed with it")
+
+			session.setViewportGestureActive(true)
+			waitForIdle()
+			clickAt(onNodeWithText(heading).getUnclippedBoundsInRoot().center())
+			assertFalse(strip.expanded, "under a stroke the header does nothing")
+			assertEquals(1, recorder.presses, "and the click goes through")
 		}
 
 	/** A gesture owned by another area leaves this area's strip blocking. */

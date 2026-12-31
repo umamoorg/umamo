@@ -26,6 +26,7 @@ import org.umamo.edit.transform.beginUvOperator
 import org.umamo.edit.withParameter
 import org.umamo.ui.viewport.gizmo.LEFT_AREA
 import org.umamo.ui.viewport.gizmo.RIGHT_AREA
+import org.umamo.ui.viewport.gizmo.captureArea
 import org.umamo.ui.viewport.gizmo.clickIn
 import org.umamo.ui.viewport.gizmo.dragIn
 import org.umamo.ui.viewport.gizmo.moveIn
@@ -34,7 +35,9 @@ import org.umamo.ui.viewport.gizmo.releaseIn
 import org.umamo.ui.viewport.gizmo.scrollIn
 import org.umamo.ui.viewport.gizmo.withKeyHeld
 import kotlin.test.Test
+import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
@@ -255,6 +258,23 @@ class UvEditGizmoOverlayGestureTest {
 			clickIn(LEFT_AREA, uvRigScreenOf(120f, 120f))
 
 			assertEquals(setOf<MeshElement>(MeshElement.Vertex(2)), session.meshSelection.value.elementsOf(UV_RIG_QUAD))
+		}
+
+	/** The armed Circle's ring shows while the pointer is over the overlay and goes as it leaves. */
+	@Test
+	fun theCirclesRingGoesWithThePointer() =
+		runComposeUiTest {
+			val fixture = mountUvGizmoOverlays(uvEditSession())
+			moveIn(RIGHT_AREA, listOf(UV_RIG_GESTURE_START))
+			val untouched = captureArea(LEFT_AREA)
+			fixture.session.beginCircleSelect(LEFT_AREA)
+			waitForIdle()
+
+			moveIn(LEFT_AREA, listOf(UV_RIG_GESTURE_START))
+			assertFalse(untouched.contentEquals(captureArea(LEFT_AREA)), "it shows under the pointer")
+
+			moveIn(RIGHT_AREA, listOf(UV_RIG_GESTURE_START))
+			assertContentEquals(untouched, captureArea(LEFT_AREA), "it goes as the pointer leaves")
 		}
 
 	/** The armed Circle tool paints what the brush passes over, and publishes no mesh preview for the 2D renderer. */

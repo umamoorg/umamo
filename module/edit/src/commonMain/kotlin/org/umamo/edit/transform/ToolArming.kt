@@ -1,5 +1,6 @@
 package org.umamo.edit.transform
 
+import org.umamo.edit.ActiveSelectTool
 import org.umamo.edit.BrushKind
 import org.umamo.edit.EditorMode
 import org.umamo.edit.EditorSession
@@ -211,6 +212,43 @@ fun EditorSession.beginCircleSelect(areaId: String) {
 	}
 
 	latches.armCircleSelect(areaId)
+}
+
+/**
+ * Arms Box select in [areaId], or puts it down when it is already armed there.
+ *
+ * @param String areaId The viewport or UV editor area the pointer is over.
+ */
+fun EditorSession.toggleBoxSelect(areaId: String) {
+	if (activeSelectTool.value == ActiveSelectTool.BoxArmed(areaId)) {
+		putDownSelectTool()
+	} else {
+		beginBoxSelect(areaId)
+	}
+}
+
+/**
+ * Arms Circle select in [areaId], or puts it down when it is already armed there.
+ *
+ * @param String areaId The viewport or UV editor area the pointer is over.
+ */
+fun EditorSession.toggleCircleSelect(areaId: String) {
+	val tool = activeSelectTool.value
+
+	if (tool is ActiveSelectTool.Circle && tool.areaId == areaId) {
+		putDownSelectTool()
+	} else {
+		beginCircleSelect(areaId)
+	}
+}
+
+/**
+ * Puts the armed Box or Circle select tool down.  A drag it still holds ends first, so the release that follows cannot
+ * commit it: a circle stroke keeps what it painted, and a box is abandoned.
+ */
+fun EditorSession.putDownSelectTool() {
+	requestMeshGestureCancel()
+	clearSelectTool()
 }
 
 /**

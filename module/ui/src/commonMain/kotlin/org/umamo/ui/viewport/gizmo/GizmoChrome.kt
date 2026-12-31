@@ -138,27 +138,34 @@ internal fun DrawScope.drawModalTransformHud(
 
 /**
  * Draws the armed select-tool affordances (Blender B / C) shared by the gizmo overlays, including the
- * drawn crosshair that stands in for the OS cursor hidden while a select tool is armed.
+ * drawn crosshair that stands in for the OS cursor hidden while a select tool is armed.  With no drag held they show
+ * only while the pointer is over the overlay, so none is left behind at the edge of a toolbar or panel.
  *
- * @param ActiveSelectTool?     tool            The armed select tool, or null.
- * @param Offset                pointer         The pointer position in area-local pixels.
- * @param Boolean               boxDragInFlight True while a box rubber-band is being dragged (the crosshair guides
- *                                              hide during the drag - the rubber-band itself is the affordance).
- * @param Size                  viewport        The viewport size in pixels.
- * @param SelectionOverlayStyle style           The shared two-tone marching-ants style.
- * @param UmamoCursor           crosshairCursor The drawn stand-in for the hidden OS cursor.
+ * @param ActiveSelectTool?          tool            The armed select tool, or null.
+ * @param ModalGestureState<*, *>    gesture         The area's gesture state, for the pointer.
+ * @param MarqueeSelectController<*> marquee         The area's box / circle machinery, for the drag it holds.
+ * @param Size                       viewport        The viewport size in pixels.
+ * @param SelectionOverlayStyle      style           The shared two-tone marching-ants style.
+ * @param UmamoCursor                crosshairCursor The drawn stand-in for the hidden OS cursor.
  */
 internal fun DrawScope.drawSelectToolAffordances(
 	tool: ActiveSelectTool?,
-	pointer: Offset,
-	boxDragInFlight: Boolean,
+	gesture: ModalGestureState<*, *>,
+	marquee: MarqueeSelectController<*>,
 	viewport: Size,
 	style: SelectionOverlayStyle,
 	crosshairCursor: UmamoCursor,
 ) {
+	if (tool == null || !(gesture.pointerInside || marquee.isDragging)) {
+		return
+	}
+
+	val pointer = gesture.lastPointer
+
 	when (tool) {
 		is ActiveSelectTool.BoxArmed -> {
-			if (!boxDragInFlight) {
+			// The rubber-band takes the guides' place once a box is dragged.
+			if (marquee.boxStart == null) {
 				drawCrosshairGuides(pointer, viewport, style)
 			}
 
@@ -169,8 +176,6 @@ internal fun DrawScope.drawSelectToolAffordances(
 			drawSelectionCircle(pointer, tool.radiusPx, style)
 			drawCursor(crosshairCursor, pointer)
 		}
-
-		null -> {}
 	}
 }
 

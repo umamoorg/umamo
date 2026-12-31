@@ -57,8 +57,8 @@ internal fun DrawScope.drawEditGizmoChrome(
 	// Armed select-tool affordances; only the arming area draws them.
 	drawSelectToolAffordances(
 		tool = ownedSelectTool,
-		pointer = gesture.lastPointer,
-		boxDragInFlight = marquee.boxStart != null,
+		gesture = gesture,
+		marquee = marquee,
 		viewport = viewport,
 		style = style,
 		crosshairCursor = LocalUmamoCursors.crosshair,

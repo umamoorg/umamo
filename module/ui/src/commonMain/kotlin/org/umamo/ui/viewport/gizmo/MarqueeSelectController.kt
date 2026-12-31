@@ -14,6 +14,7 @@ import androidx.compose.ui.input.pointer.isTertiaryPressed
 import androidx.compose.ui.unit.IntSize
 import org.umamo.edit.CIRCLE_RADIUS_STEP_PX
 import org.umamo.render.ViewportCamera
+import org.umamo.ui.viewport.wheelSteps
 
 /**
  * Generic marquee (box and circle) selection controller shared across gizmo overlays.
@@ -57,9 +58,13 @@ internal class MarqueeSelectController<StrokeSelection>(
 	var boxCurrent: Offset? by mutableStateOf(null)
 		private set
 
+	/** Whether a stroke or a box drag is held. */
+	val isDragging: Boolean get() = circleStroke != null || boxStart != null
+
 	/**
 	 * Handles one pointer event of the live Circle-select tool, whose stroke commits once on release as
-	 * one undo step.  Every event is consumed so the tool owns the pointer.
+	 * one undo step.  Every event is consumed so the tool owns the pointer, except a wheel turn with Shift held and no
+	 * stroke running, which is left for the view to zoom.
 	 *
 	 * @param PointerEvent       event    The full pointer event (buttons and modifiers).
 	 * @param PointerInputChange change   The event's first change (position and consumption).
@@ -68,6 +73,10 @@ internal class MarqueeSelectController<StrokeSelection>(
 	 * @param IntSize            size     The area size in pixels.
 	 */
 	fun handleCircleEvent(event: PointerEvent, change: PointerInputChange, radiusPx: Float, camera: ViewportCamera, size: IntSize) {
+		if (event.type == PointerEventType.Scroll && event.keyboardModifiers.isShiftPressed && circleStroke == null) {
+			return
+		}
+
 		when (event.type) {
 			PointerEventType.Press -> {
 				if (event.buttons.isSecondaryPressed) {
@@ -103,11 +112,11 @@ internal class MarqueeSelectController<StrokeSelection>(
 			}
 
 			PointerEventType.Scroll -> {
-				val steps = change.scrollDelta.y
+				val wheelSteps = event.wheelSteps(change)
 
-				if (steps != 0f) {
-					// Wheel up (negative y) grows the brush; the session clamps the radius.
-					setCircleRadius(radiusPx - steps * CIRCLE_RADIUS_STEP_PX)
+				if (wheelSteps != 0f) {
+					// Wheel up (negative) grows the brush; the session clamps the radius.
+					setCircleRadius(radiusPx - wheelSteps * CIRCLE_RADIUS_STEP_PX)
 				}
 			}
 

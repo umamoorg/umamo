@@ -5,6 +5,7 @@ import org.umamo.edit.SelectionOps
 import org.umamo.edit.TransformAxisConstraint
 import org.umamo.edit.editsElements
 import org.umamo.edit.selectsObjects
+import org.umamo.edit.transform.putDownSelectTool
 import org.umamo.ui.action.CommandRegistry
 import org.umamo.ui.action.KeyChord
 import org.umamo.ui.action.Keymap
@@ -197,8 +198,7 @@ internal fun handleModalKeyLadder(stroke: ShellKeyStroke, state: ShellModalState
 
 			// Cancel any in-flight gesture before disarming so a queued pointer release cannot commit.
 			(isEscapeDown || isEnterDown) && editorSession?.activeSelectTool?.value != null -> {
-				editorSession.requestMeshGestureCancel()
-				editorSession.clearSelectTool()
+				editorSession.putDownSelectTool()
 				true
 			}
 

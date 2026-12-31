@@ -41,7 +41,7 @@ internal suspend fun PointerInputScope.editGizmoPointerLoop(
 		while (true) {
 			val event = awaitPointerEvent()
 			val change = event.changes.firstOrNull() ?: continue
-			gesture.lastPointer = change.position
+			gesture.trackPointer(event, change, this.size)
 			val latchedOperator = session.activeMeshOperator.value
 			val latchedTool = session.activeSelectTool.value
 

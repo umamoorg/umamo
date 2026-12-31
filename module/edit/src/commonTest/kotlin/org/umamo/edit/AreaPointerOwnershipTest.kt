@@ -2,99 +2,166 @@ package org.umamo.edit
 
 import org.umamo.edit.SessionTestModels.meshModel
 import org.umamo.edit.transform.beginBoxSelect
+import org.umamo.edit.transform.beginBrush
+import org.umamo.edit.transform.beginCircleSelect
 import org.umamo.edit.transform.beginMeshOperator
 import org.umamo.runtime.model.DrawableId
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.test.assertFalse
-import kotlin.test.assertNotNull
-import kotlin.test.assertTrue
 
-/** The area a gesture is latched in. */
+/** The area a gesture runs or a tool is armed in. */
 private const val LEFT_AREA = "area-left"
 
-/** A bystander area. */
+/** Another area. */
 private const val RIGHT_AREA = "area-right"
 
 /**
- * Tests for AreaPointerOwnership.kt: a gesture latched in an area owns that area's pointer and no other's, and a held
- * select drag, which names no area, owns every area's.
+ * Tests for AreaPointerOwnership.kt: what a middle drag, the wheel, and the chrome still get in the area a gesture runs
+ * or a tool is armed in, and that other areas keep all of it.
  */
 class AreaPointerOwnershipTest {
-	/** With nothing latched, no area's pointer is owned. */
-	@Test
-	fun anIdleSessionOwnsNoPointer() {
+	/**
+	 * A session editing the fixture mesh with one vertex selected, which every tool can be armed over.
+	 *
+	 * @return EditorSession The session.
+	 */
+	private fun editing(): EditorSession {
 		val session = EditorSession(meshModel())
-
-		assertFalse(session.gestureOwnsAreaPointer(LEFT_AREA))
-		assertFalse(session.gestureOwnsAreaPointer(RIGHT_AREA))
-	}
-
-	/** A modal operator owns the pointer of the area it latched in, and releases it when it clears. */
-	@Test
-	fun aModalOperatorOwnsItsOwnArea() {
-		val session = EditorSession(meshModel())
+		val target = SelectionTarget.Drawable(DrawableId("d"))
+		session.setSelection(Selection(setOf(target), target))
 		session.setMode(EditorMode.Edit)
 		session.setMeshSelection(MeshSelectionOps.replace(session.meshSelection.value, DrawableId("d"), MeshElement.Vertex(0)))
-		session.beginMeshOperator(MeshOperatorKind.Grab, LEFT_AREA)
-		assertEquals(LEFT_AREA, assertNotNull(session.activeMeshOperator.value, "precondition: the operator latched").areaId)
 
-		assertTrue(session.gestureOwnsAreaPointer(LEFT_AREA))
-		assertFalse(session.gestureOwnsAreaPointer(RIGHT_AREA), "a bystander area keeps its pointer")
+		return session
+	}
+
+	/**
+	 * Asserts what the pointer still does in one area.
+	 *
+	 * @param EditorSession  session  The session.
+	 * @param String         areaId   The area.
+	 * @param AreaPointerUse expected What it should do there.
+	 * @param String         state    The state the session is in, for the failure message.
+	 */
+	private fun assertPointerUse(session: EditorSession, areaId: String, expected: AreaPointerUse, state: String) {
+		assertEquals(expected, session.areaPointerUse(areaId), "$state, asked from $areaId")
+	}
+
+	@Test
+	fun eachUseGivesTheViewAndTheChromeTheirShare() {
+		/**
+		 * The four answers of one use, in the order middle drag, wheel, Shift+Wheel, chrome.
+		 *
+		 * @param AreaPointerUse use The use.
+		 * @return List<Boolean> The answers.
+		 */
+		fun answersOf(use: AreaPointerUse): List<Boolean> = listOf(use.middleDragPans, use.wheelZooms, use.shiftWheelZooms, use.chromeTakesPointer)
+
+		assertEquals(listOf(true, true, true, true), answersOf(AreaPointerUse.Free))
+		assertEquals(listOf(true, false, true, true), answersOf(AreaPointerUse.BrushArmed), "the wheel is the brush's")
+		assertEquals(listOf(false, false, true, true), answersOf(AreaPointerUse.SelectToolArmed), "a middle drag erases with the circle")
+		assertEquals(listOf(false, false, false, false), answersOf(AreaPointerUse.GestureRunning))
+	}
+
+	@Test
+	fun anIdleSessionLeavesThePointerFree() {
+		val session = editing()
+
+		assertPointerUse(session, LEFT_AREA, AreaPointerUse.Free, "nothing armed")
+	}
+
+	@Test
+	fun anArmedBrushTakesTheWheelOfItsOwnArea() {
+		val session = editing()
+		session.beginBrush(BrushKind.Grab, LEFT_AREA)
+
+		assertPointerUse(session, LEFT_AREA, AreaPointerUse.BrushArmed, "a brush armed")
+		assertPointerUse(session, RIGHT_AREA, AreaPointerUse.Free, "a brush armed")
+
+		session.clearBrush()
+		assertPointerUse(session, LEFT_AREA, AreaPointerUse.Free, "the brush put down")
+	}
+
+	@Test
+	fun anArmedSelectToolHoldsItsOwnAreasMiddleDragAndWheel() {
+		for (arm in listOf<(EditorSession) -> Unit>({ session -> session.beginBoxSelect(LEFT_AREA) }, { session -> session.beginCircleSelect(LEFT_AREA) })) {
+			val session = editing()
+			arm(session)
+			val tool = session.activeSelectTool.value.toString()
+
+			assertPointerUse(session, LEFT_AREA, AreaPointerUse.SelectToolArmed, tool)
+			assertPointerUse(session, RIGHT_AREA, AreaPointerUse.Free, tool)
+
+			session.clearSelectTool()
+			assertPointerUse(session, LEFT_AREA, AreaPointerUse.Free, "$tool put down")
+		}
+	}
+
+	@Test
+	fun aRunningTransformHoldsAllOfItsOwnArea() {
+		val session = editing()
+		session.beginMeshOperator(MeshOperatorKind.Grab, LEFT_AREA)
+
+		assertPointerUse(session, LEFT_AREA, AreaPointerUse.GestureRunning, "a grab")
+		assertPointerUse(session, RIGHT_AREA, AreaPointerUse.Free, "a grab")
 
 		session.clearMeshOperator()
-		assertFalse(session.gestureOwnsAreaPointer(LEFT_AREA))
+		assertPointerUse(session, LEFT_AREA, AreaPointerUse.Free, "the grab ended")
 	}
 
-	/** An armed select tool owns the pointer of the area it was armed in. */
 	@Test
-	fun anArmedSelectToolOwnsItsOwnArea() {
-		val session = EditorSession(meshModel())
-		session.beginBoxSelect(LEFT_AREA)
-		assertEquals(LEFT_AREA, assertNotNull(session.activeSelectTool.value, "precondition: the tool armed").areaId)
-
-		assertTrue(session.gestureOwnsAreaPointer(LEFT_AREA))
-		assertFalse(session.gestureOwnsAreaPointer(RIGHT_AREA), "a bystander area keeps its pointer")
-
-		session.clearSelectTool()
-		assertFalse(session.gestureOwnsAreaPointer(LEFT_AREA))
-	}
-
-	/** An armed Zoom Region owns the pointer of the area it was armed for. */
-	@Test
-	fun anArmedZoomRegionOwnsItsOwnArea() {
-		val session = EditorSession(meshModel())
+	fun anArmedZoomRegionHoldsAllOfItsOwnArea() {
+		val session = editing()
 		session.armZoomRegion(LEFT_AREA)
 
-		assertTrue(session.gestureOwnsAreaPointer(LEFT_AREA))
-		assertFalse(session.gestureOwnsAreaPointer(RIGHT_AREA), "a bystander area keeps its pointer")
+		assertPointerUse(session, LEFT_AREA, AreaPointerUse.GestureRunning, "Zoom Region armed")
+		assertPointerUse(session, RIGHT_AREA, AreaPointerUse.Free, "Zoom Region armed")
+	}
+
+	/** A held drag names no area, so it holds every area's pointer, whatever tool it belongs to. */
+	@Test
+	fun aHeldDragHoldsEveryArea() {
+		val tools = listOf<Pair<String, (EditorSession) -> Unit>>("no tool" to {}, "a circle" to { session -> session.beginCircleSelect(LEFT_AREA) }, "a brush" to { session -> session.beginBrush(BrushKind.Grab, LEFT_AREA) })
+
+		for ((name, arm) in tools) {
+			val session = editing()
+			arm(session)
+			session.setViewportGestureActive(true)
+
+			assertPointerUse(session, LEFT_AREA, AreaPointerUse.GestureRunning, "$name with a drag held")
+			assertPointerUse(session, RIGHT_AREA, AreaPointerUse.GestureRunning, "$name with a drag held")
+		}
+	}
+
+	/** A tool over an armed brush has its own rules while it is up, and the brush has its own again after. */
+	@Test
+	fun aToolOverAnArmedBrushGoesFirst() {
+		val session = editing()
+		session.beginBrush(BrushKind.Grab, LEFT_AREA)
+
+		session.beginBoxSelect(LEFT_AREA)
+		assertPointerUse(session, LEFT_AREA, AreaPointerUse.SelectToolArmed, "a box over a brush")
+
+		session.armZoomRegion(LEFT_AREA)
+		assertPointerUse(session, LEFT_AREA, AreaPointerUse.GestureRunning, "Zoom Region over a brush")
 
 		session.disarmZoomRegion()
-		assertFalse(session.gestureOwnsAreaPointer(LEFT_AREA))
+		assertPointerUse(session, LEFT_AREA, AreaPointerUse.BrushArmed, "the brush again")
 	}
 
-	/** A held select drag names no area, so it owns every area's pointer until it is released. */
+	/** While a tool or a transform is up in another area the brush cannot paint, so its area zooms as others do. */
 	@Test
-	fun aHeldSelectDragOwnsEveryArea() {
-		val session = EditorSession(meshModel())
-		session.setViewportGestureActive(true)
+	fun aToolInAnotherAreaFreesTheBrushsWheel() {
+		val session = editing()
+		session.beginBrush(BrushKind.Grab, LEFT_AREA)
 
-		assertTrue(session.gestureOwnsAreaPointer(LEFT_AREA))
-		assertTrue(session.gestureOwnsAreaPointer(RIGHT_AREA))
+		session.beginCircleSelect(RIGHT_AREA)
+		assertPointerUse(session, LEFT_AREA, AreaPointerUse.Free, "a circle in the other area")
 
-		session.setViewportGestureActive(false)
-		assertFalse(session.gestureOwnsAreaPointer(LEFT_AREA))
-	}
+		session.beginMeshOperator(MeshOperatorKind.Grab, RIGHT_AREA)
+		assertPointerUse(session, LEFT_AREA, AreaPointerUse.Free, "a grab in the other area")
 
-	/** The rule itself matches each latch against the asking area alone. */
-	@Test
-	fun theRuleMatchesEachLatchAgainstTheAskingArea() {
-		assertTrue(gestureOwnsAreaPointer(LEFT_AREA, operatorAreaId = LEFT_AREA, selectToolAreaId = null, viewportGestureActive = false, zoomRegionArmedAreaId = null))
-		assertTrue(gestureOwnsAreaPointer(LEFT_AREA, operatorAreaId = null, selectToolAreaId = LEFT_AREA, viewportGestureActive = false, zoomRegionArmedAreaId = null))
-		assertTrue(gestureOwnsAreaPointer(LEFT_AREA, operatorAreaId = null, selectToolAreaId = null, viewportGestureActive = false, zoomRegionArmedAreaId = LEFT_AREA))
-		assertFalse(
-			gestureOwnsAreaPointer(LEFT_AREA, operatorAreaId = RIGHT_AREA, selectToolAreaId = RIGHT_AREA, viewportGestureActive = false, zoomRegionArmedAreaId = RIGHT_AREA),
-			"latches held by another area leave this one alone",
-		)
+		session.clearMeshOperator()
+		assertPointerUse(session, LEFT_AREA, AreaPointerUse.BrushArmed, "the brush again")
 	}
 }
