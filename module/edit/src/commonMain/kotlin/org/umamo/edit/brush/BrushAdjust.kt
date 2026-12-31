@@ -2,10 +2,13 @@ package org.umamo.edit.brush
 
 import org.umamo.edit.BrushKind
 import org.umamo.edit.OperatorParameter
+import org.umamo.edit.ParameterChoice
 import org.umamo.edit.ParameterUnit
 import org.umamo.edit.booleanValue
 import org.umamo.edit.canLockBorders
+import org.umamo.edit.choiceValue
 import org.umamo.edit.floatValue
+import org.umamo.edit.hasRelaxMethods
 import org.umamo.edit.transform.falloffRow
 import org.umamo.edit.transform.falloffValue
 
@@ -24,6 +27,10 @@ object BrushParameterKeys {
 	const val FALLOFF = "brush.falloff"
 	const val CONNECTED_ONLY = "brush.connectedOnly"
 	const val LOCK_BORDERS = "brush.lockBorders"
+	const val RELAX_METHOD = "brush.relaxMethod"
+
+	/** Prefix of the Method row's choice labels, before a [RelaxMethod]'s [choiceKey]. */
+	const val RELAX_METHOD_CHOICE_PREFIX = "brush.relaxMethod."
 }
 
 /**
@@ -48,9 +55,24 @@ fun BrushStroke.strokeRows(brush: BrushKind, size: Float, sizeRange: ClosedFloat
 	listOfNotNull(
 		OperatorParameter.FloatParameter(BrushParameterKeys.SIZE, BrushParameterKeys.SIZE, size, sizeRange.start, sizeRange.endInclusive, unit = ParameterUnit.Pixels),
 		OperatorParameter.FloatParameter(BrushParameterKeys.STRENGTH, BrushParameterKeys.STRENGTH, strength, 0f, 1f, STRENGTH_STEP),
+		if (brush.hasRelaxMethods) relaxMethodRow(relaxMethod) else null,
 		falloffRow(BrushParameterKeys.FALLOFF, falloff),
 		OperatorParameter.BooleanParameter(BrushParameterKeys.CONNECTED_ONLY, BrushParameterKeys.CONNECTED_ONLY, connectedOnly),
 		if (brush.canLockBorders) OperatorParameter.BooleanParameter(BrushParameterKeys.LOCK_BORDERS, BrushParameterKeys.LOCK_BORDERS, lockBorders) else null,
+	)
+
+/**
+ * Creates the Method row.
+ *
+ * @param RelaxMethod selected The method the stroke was painted with.
+ * @return OperatorParameter The choice parameter.
+ */
+private fun relaxMethodRow(selected: RelaxMethod): OperatorParameter =
+	OperatorParameter.ChoiceParameter(
+		BrushParameterKeys.RELAX_METHOD,
+		BrushParameterKeys.RELAX_METHOD,
+		selected.choiceKey,
+		RelaxMethod.entries.map { method -> ParameterChoice(method.choiceKey, BrushParameterKeys.RELAX_METHOD_CHOICE_PREFIX + method.choiceKey) },
 	)
 
 /**
@@ -71,6 +93,7 @@ fun BrushStroke.adjusted(brush: BrushKind, rows: List<OperatorParameter>, pixels
 		falloff = rows.falloffValue(BrushParameterKeys.FALLOFF),
 		connectedOnly = rows.booleanValue(BrushParameterKeys.CONNECTED_ONLY, connectedOnly),
 		lockBorders = rows.booleanValue(BrushParameterKeys.LOCK_BORDERS, lockBorders),
+		relaxMethod = relaxMethodOf(rows.choiceValue(BrushParameterKeys.RELAX_METHOD, relaxMethod.choiceKey)) ?: relaxMethod,
 	)
 }
 

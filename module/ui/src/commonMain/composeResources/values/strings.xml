@@ -1661,6 +1661,10 @@
 	<string name="brush_options_size">Size</string>
 	<string name="brush_options_strength">Strength</string>
 	<string name="brush_options_lock_borders">Lock Borders</string>
+	<string name="brush_options_method">Method</string>
+	<string name="brush_method_laplacian">Laplacian</string>
+	<string name="brush_method_hc">HC</string>
+	<string name="brush_method_geometry">Geometry</string>
 	<!-- A Pose-mode Rotate's depth rows and their choices. -->
 	<string name="transform_options_axis">Axis</string>
 	<string name="transform_options_pivot_depth">Depth</string>
@@ -1858,6 +1862,7 @@
 	<string name="brush_options_falloff_description">The curve the brush's effect follows as it fades out from its middle to its edge.</string>
 	<string name="brush_options_connected_description">Limits the brush to points that are connected, inside the brush, to the one nearest to where the stroke began.</string>
 	<string name="brush_options_lock_borders_description">Prevents the outline of the mesh or lattice from moving so that the brush affects the inside only.</string>
+	<string name="brush_options_method_description">Method to use for relaxing the mesh.  Laplacian evens out their spacing, HC smooths without shrinking the mesh, and Geometry undoes stretching by comparing against the default form or UV.</string>
 	<string name="transform_options_axis_description">The rotational axis that the selection pivots around.</string>
 	<string name="transform_options_pivot_depth_description">How far forwards or backwards along the Y axis the pivot is moved.</string>
 	<string name="transform_options_depth_surface_description">The shape of the 3D surface applied to the lattice.</string>

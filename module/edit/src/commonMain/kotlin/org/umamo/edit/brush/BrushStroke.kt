@@ -66,6 +66,7 @@ data class BrushDab(
  *                                             borders reads it.
  * @property Boolean             isInverted    Whether the brush does the opposite of what it does otherwise.  Only Pinch
  *                                             reads it.
+ * @property RelaxMethod         relaxMethod   How Relax chooses where a point goes.  No other brush reads it.
  */
 data class BrushStroke(
 	val samples: List<BrushSample>,
@@ -74,6 +75,7 @@ data class BrushStroke(
 	val connectedOnly: Boolean = false,
 	val lockBorders: Boolean = false,
 	val isInverted: Boolean = false,
+	val relaxMethod: RelaxMethod = RelaxMethod.Laplacian,
 ) {
 	init {
 		require(samples.isNotEmpty()) { "a stroke starts with a press" }

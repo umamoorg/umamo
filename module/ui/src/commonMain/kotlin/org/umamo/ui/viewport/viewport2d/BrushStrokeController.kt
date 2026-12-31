@@ -23,6 +23,7 @@ import org.umamo.edit.brush.strokeRows
 import org.umamo.edit.editKind
 import org.umamo.edit.mesh.MeshRestPositions
 import org.umamo.edit.worksInPlace
+import org.umamo.render.PuppetTextures
 import org.umamo.render.ViewportCamera
 import org.umamo.runtime.model.drawableId
 import org.umamo.ui.transform.BrushDriveRequest
@@ -30,6 +31,7 @@ import org.umamo.ui.transform.BrushDriveResult
 import org.umamo.ui.transform.commitDrive
 import org.umamo.ui.transform.computeBrushDrive
 import org.umamo.ui.transform.registerBrushStrokeAdjustment
+import org.umamo.ui.transform.relaxFollowedShape
 import org.umamo.ui.viewport.BrushSettings
 import org.umamo.ui.viewport.BrushSettingsStore
 import org.umamo.ui.viewport.ViewportSettings
@@ -54,6 +56,7 @@ private const val HELD_DAB_INTERVAL_MILLIS = 50L
  * @param BrushSettingsStore brushSettings  The application's brush settings.
  * @param MeshDrivePreview   preview        Target for uncommitted stroke previews.
  * @param Function           geometry       Returns the session geometry as last composed by the overlay.
+ * @param Function           textures       Returns the document's decoded atlas pages, or null when there are none.
  * @param Function           backFacingPick Returns the area's back-facing pick policy, read at each press.
  * @param Function           resync         Restores the renderer to the committed model after a stroke ends.
  */
@@ -63,6 +66,7 @@ internal class BrushStrokeController(
 	private val brushSettings: BrushSettingsStore,
 	private val preview: MeshDrivePreview,
 	private val geometry: () -> EditGeometryCapture,
+	private val textures: () -> PuppetTextures?,
 	private val backFacingPick: () -> BackFacingPick,
 	private val resync: () -> Unit,
 ) {
@@ -234,8 +238,12 @@ internal class BrushStrokeController(
 		// A press can arrive before recomposition reflects the previous stroke; using stale geometry would revert it.
 		val captured = geometry().takeIf { composed -> composed.isCurrentFor(session) } ?: captureEditGeometry(session)
 		val settings = brushSettings[brush]
-		val meshes = captured.geometries.map { owner -> BrushMesh(owner.worldPosed, owner.topology, movablePoints(owner, settings, session.meshSelection.value)) }
-		val stroke = BrushStroke(listOf(sampleAt(brush, position, camera, size)), settings.strength, settings.falloff, settings.connectedOnly, settings.lockBorders, isInverted)
+		val textures = textures()
+		val meshes =
+			captured.geometries.map { owner ->
+				BrushMesh(owner.worldPosed, owner.topology, movablePoints(owner, settings, session.meshSelection.value)) { relaxFollowedShape(captured.model, owner.worldGeometry, captured.stage, textures) }
+			}
+		val stroke = BrushStroke(listOf(sampleAt(brush, position, camera, size)), settings.strength, settings.falloff, settings.connectedOnly, settings.lockBorders, isInverted, settings.relaxMethod)
 		val begun = if (brush == BrushKind.Grab) GrabGesture(captured, meshes, stroke, settings.size, camera) else DabGesture(brush, captured, meshes, stroke, settings.size, camera)
 		gesture.begin(begun, position)
 		session.setBrushStrokeRunning(true)

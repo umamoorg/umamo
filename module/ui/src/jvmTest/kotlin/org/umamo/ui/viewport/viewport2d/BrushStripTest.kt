@@ -11,6 +11,9 @@ import org.umamo.edit.EditorSession
 import org.umamo.edit.OperatorParameter
 import org.umamo.edit.ProportionalFalloff
 import org.umamo.edit.brush.BrushParameterKeys
+import org.umamo.edit.brush.RelaxMethod
+import org.umamo.edit.brush.choiceKey
+import org.umamo.edit.hasRelaxMethods
 import org.umamo.edit.transform.choiceKey
 import org.umamo.edit.withParameter
 import org.umamo.ui.viewport.BrushSettings
@@ -89,6 +92,7 @@ class BrushStripTest {
 				Triple(BrushParameterKeys.FALLOFF, ProportionalFalloff.Sharp.choiceKey, painted.copy(falloff = ProportionalFalloff.Sharp)),
 				Triple(BrushParameterKeys.CONNECTED_ONLY, true, painted.copy(connectedOnly = true)),
 			)
+		val relaxMethodChanges = (RelaxMethod.entries - painted.relaxMethod).map { method -> Triple(BrushParameterKeys.RELAX_METHOD, method.choiceKey, painted.copy(relaxMethod = method)) }
 
 		for ((brush, edited) in everyBrushAndKind) {
 			runComposeUiTest {
@@ -96,7 +100,7 @@ class BrushStripTest {
 				val session = fixture.session
 				val before = edited.points(session)
 
-				for ((key, value, settings) in changes) {
+				for ((key, value, settings) in if (brush.hasRelaxMethods) changes + relaxMethodChanges else changes) {
 					val name = "$brush over ${edited.name}, $key $value"
 					strokeOver(edited)
 					val asPainted = edited.points(session)

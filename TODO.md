@@ -58,8 +58,8 @@
 	* What is the point of base angle if it changes angle in synchronization with it?
 	* Subdivide Bone
 
-## Brush Icons
-* Ripple is a placeholder for smooth.
+## Brushes
+* Remove inversion for pinch brush.
 
 ## Bugs
 * Saving an UMA while in edit mode with multiple selections will resulting in only the active selection being selected when reopening.

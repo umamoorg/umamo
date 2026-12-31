@@ -23,6 +23,14 @@ val BrushKind.canLockBorders: Boolean
 			BrushKind.Grab, BrushKind.Push, BrushKind.Pinch -> false
 		}
 
+/** Whether the brush has a Method setting. */
+val BrushKind.hasRelaxMethods: Boolean
+	get() =
+		when (this) {
+			BrushKind.Relax -> true
+			BrushKind.Grab, BrushKind.Push, BrushKind.Pinch -> false
+		}
+
 /**
  * Whether every dab does its work where it lands, so that a click already changes something and holding still goes on
  * with it.  The other brushes carry points along with the pointer and do nothing until it moves.

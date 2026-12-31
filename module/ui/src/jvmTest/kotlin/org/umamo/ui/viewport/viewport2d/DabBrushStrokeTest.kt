@@ -12,13 +12,20 @@ import org.umamo.edit.BrushKind
 import org.umamo.edit.EditorSession
 import org.umamo.edit.MeshElement
 import org.umamo.edit.ProportionalFalloff
-import org.umamo.edit.brush.BrushMesh
 import org.umamo.edit.brush.BrushSample
 import org.umamo.edit.brush.BrushStroke
+import org.umamo.edit.brush.RelaxMethod
 import org.umamo.edit.brush.meshAfter
 import org.umamo.edit.brush.nearestPiece
 import org.umamo.edit.brush.unfinishedStep
+import org.umamo.edit.hasRelaxMethods
 import org.umamo.edit.worksInPlace
+import org.umamo.render.DecodedImage
+import org.umamo.render.PuppetTextures
+import org.umamo.runtime.model.AtlasTile
+import org.umamo.runtime.model.AtlasTileId
+import org.umamo.runtime.model.DrawableMesh
+import org.umamo.runtime.model.PuppetAtlas
 import org.umamo.ui.viewport.BrushSettings
 import org.umamo.ui.viewport.ViewportSettings
 import org.umamo.ui.viewport.gizmo.LEFT_AREA
@@ -52,6 +59,9 @@ class DabBrushStrokeTest {
 	/** The brushes, with the last part of their history keys. */
 	private val brushes = mapOf(BrushKind.Push to "pushBrush", BrushKind.Relax to "relaxBrush", BrushKind.Pinch to "pinchBrush")
 
+	/** The brushes with every method each of them has. */
+	private val brushesAndMethods = brushes.keys.flatMap { brush -> (if (brush.hasRelaxMethods) RelaxMethod.entries else listOf(RelaxMethod.Laplacian)).map { method -> brush to method } }
+
 	private val brushesInPlace = brushes.keys.filter { brush -> brush.worksInPlace }
 
 	/** Where a stroke goes after its press, from there. */
@@ -74,7 +84,7 @@ class DabBrushStrokeTest {
 
 	/** What [brush]'s math alone makes of the [pressed] owners when a stroke is run at once. */
 	private fun atOnce(brush: BrushKind, pressed: EditGeometryCapture, stroke: BrushStroke): List<Float> {
-		val meshes = pressed.geometries.map { owner -> BrushMesh(owner.worldPosed, owner.topology) }
+		val meshes = brushMeshesOf(pressed)
 		val press = stroke.samples.first()
 		val piece = if (stroke.connectedOnly) assertNotNull(nearestPiece(meshes, press.x, press.y)) else null
 		val dabs = stroke.dabs()
@@ -110,13 +120,13 @@ class DabBrushStrokeTest {
 	/** A stroke resized partway lands as its whole path, whichever of its events were computed. */
 	@Test
 	fun whatLandsIsTheWholePath() {
-		for (brush in brushes.keys) {
+		for ((brush, method) in brushesAndMethods) {
 			for (edited in EVERY_BRUSHED_OWNERS) {
 				for (computed in Computed.entries) {
 					for (connectedOnly in listOf(false, true)) {
 						runComposeUiTest {
-							val name = "$brush over ${edited.name}, $computed, connected $connectedOnly"
-							val fixture = mountBrushing(edited.session(), painted.copy(connectedOnly = connectedOnly), brush = brush)
+							val name = "$brush over ${edited.name}, $method, $computed, connected $connectedOnly"
+							val fixture = mountBrushing(edited.session(), painted.copy(connectedOnly = connectedOnly, relaxMethod = method), brush = brush)
 							val session = fixture.session
 							val pressed = captureEditGeometry(session)
 							// With the clock stopped, a brush that works in place puts down no dabs for the time the case takes.
@@ -156,7 +166,7 @@ class DabBrushStrokeTest {
 								listOf(sampleAt(edited.press, painted.size)) +
 									path.take(3).map { step -> sampleAt(edited.press + step, painted.size) } +
 									path.drop(2).map { step -> sampleAt(edited.press + step, largerSize) }
-							val expected = atOnce(brush, pressed, BrushStroke(samples, painted.strength, painted.falloff, connectedOnly))
+							val expected = atOnce(brush, pressed, BrushStroke(samples, painted.strength, painted.falloff, connectedOnly, relaxMethod = method))
 							assertNotEquals(pressed.geometries.flatMap { owner -> owner.worldPosed.toList() }, expected, "$name: fixture: the stroke moves something")
 							assertPoints(expected, worldPointsOf(session), name)
 
@@ -458,6 +468,47 @@ class DabBrushStrokeTest {
 		}
 	}
 
+	/** Held over art stretched in its middle, the Geometry method brings the middle back to where the UVs have it, whether the art is a layer or a page. */
+	@Test
+	fun geometryUndoesStretchingByTheUvs() {
+		// Nine points of a 40 by 40 px layer, the middle one off center, on a page of 160 by 80 px.
+		val layout = floatArrayOf(0f, 0f, 20f, 0f, 40f, 0f, 0f, 20f, 12f, 25f, 40f, 20f, 0f, 40f, 20f, 40f, 40f, 40f)
+		val stretched = layout.copyOf().also { positions -> floatArrayOf(28f, 13f).copyInto(positions, 8) }
+		val triangles = intArrayOf(0, 1, 4, 0, 4, 3, 1, 2, 5, 1, 5, 4, 3, 4, 7, 3, 7, 6, 4, 5, 8, 4, 8, 7)
+		val uvsOver = { width: Float, height: Float -> FloatArray(18) { slot -> layout[slot] / if (slot % 2 == 0) width else height } }
+		val tileId = AtlasTileId("art")
+		val page = PuppetTextures(listOf(DecodedImage(ByteArray(0), 160, 80)), mapOf(RIG_QUAD.raw to 0), premultipliedAlpha = false)
+		val arts =
+			listOf(
+				Triple("a layer", uvsOver(40f, 40f), PuppetAtlas(tiles = listOf(AtlasTile(tileId, "art", 40, 40)), storedUvsAddressPages = false) to null),
+				Triple("a page", uvsOver(160f, 80f), PuppetAtlas.Empty to page),
+			)
+
+		for ((art, uvs, source) in arts) {
+			val (atlas, textures) = source
+			runComposeUiTest {
+				val rig = gizmoRigModel()
+				val model =
+					rig.copy(
+						atlas = atlas,
+						drawables =
+							rig.drawables.map { drawable ->
+								if (drawable.id == RIG_QUAD) drawable.copy(mesh = DrawableMesh.withLocalEqualToCanvas(stretched, uvs, triangles), atlasTileId = if (atlas.isEmpty) null else tileId) else drawable
+							},
+					)
+				val settings = BrushSettings(size = 300f, strength = 1f, falloff = ProportionalFalloff.Constant, lockBorders = true, relaxMethod = RelaxMethod.Geometry)
+				val fixture = mountBrushing(gizmoEditSession(model = model), settings, brush = BrushKind.Relax)
+				fixture.textures.value = textures
+				waitForIdle()
+				pressIn(LEFT_AREA, rigScreenOf(20f, -20f))
+				mainClock.advanceTimeBy(2000L)
+				releaseIn(LEFT_AREA)
+
+				assertPoints(layout.toList(), rigPositionsOf(fixture.session, RIG_QUAD), art)
+			}
+		}
+	}
+
 	/** A canceled stroke leaves the points, the preview, and the history as they were, and the next one starts from there. */
 	@Test
 	fun aDroppedStrokeLeavesNothingBehind() {
@@ -509,13 +560,13 @@ class DabBrushStrokeTest {
 	/** Two strokes in a row add up, each from what the one before it left. */
 	@Test
 	fun aSecondStrokeGoesOnFromTheFirst() {
-		for (brush in brushes.keys) {
+		for ((brush, method) in brushesAndMethods) {
 			for (edited in EVERY_BRUSHED_OWNERS) {
 				runComposeUiTest {
-					val name = "$brush over ${edited.name}"
-					val session = mountBrushing(edited.session(), painted, brush = brush).session
+					val name = "$brush over ${edited.name}, $method"
+					val session = mountBrushing(edited.session(), painted.copy(relaxMethod = method), brush = brush).session
 					val end = edited.press + path[1]
-					val stroke = BrushStroke(listOf(sampleAt(edited.press, painted.size), sampleAt(end, painted.size)), painted.strength, painted.falloff)
+					val stroke = BrushStroke(listOf(sampleAt(edited.press, painted.size), sampleAt(end, painted.size)), painted.strength, painted.falloff, relaxMethod = method)
 					dragIn(LEFT_AREA, edited.press, listOf(end))
 					val afterTheFirst = captureEditGeometry(session)
 					dragIn(LEFT_AREA, edited.press, listOf(end))

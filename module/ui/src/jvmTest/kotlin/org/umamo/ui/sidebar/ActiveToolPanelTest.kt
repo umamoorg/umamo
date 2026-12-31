@@ -28,13 +28,18 @@ import org.jetbrains.compose.resources.getString
 import org.umamo.edit.BrushKind
 import org.umamo.edit.EditorSession
 import org.umamo.edit.ProportionalFalloff
+import org.umamo.edit.brush.RelaxMethod
 import org.umamo.edit.transform.beginBoxSelect
 import org.umamo.edit.transform.beginBrush
 import org.umamo.edit.transform.beginCircleSelect
 import org.umamo.ui.action.CommandRegistry
 import org.umamo.ui.action.LocalCommands
 import org.umamo.ui.resources.Res
+import org.umamo.ui.resources.brush_method_geometry
+import org.umamo.ui.resources.brush_method_hc
+import org.umamo.ui.resources.brush_method_laplacian
 import org.umamo.ui.resources.brush_options_lock_borders
+import org.umamo.ui.resources.brush_options_method
 import org.umamo.ui.resources.brush_options_size
 import org.umamo.ui.resources.brush_options_strength
 import org.umamo.ui.resources.brush_settings_selected
@@ -172,6 +177,33 @@ class ActiveToolPanelTest {
 			onNodeWithText(getString(Res.string.brush_options_lock_borders)).performClick()
 			waitForIdle()
 			assertEquals(relaxAtFirst.copy(lockBorders = true), brushSettings[BrushKind.Relax])
+			assertEquals(othersAtFirst, othersAtFirst.mapValues { (brush, _) -> brushSettings[brush] })
+		}
+
+	/** Method is there for the Relax brush alone, and sets it for that one. */
+	@Test
+	fun onlyRelaxHasAMethod() =
+		runComposeUiTest {
+			val session = mountArmed()
+			val relaxAtFirst = brushSettings[BrushKind.Relax]
+			val othersAtFirst = (BrushKind.entries - BrushKind.Relax).associateWith { brush -> brushSettings[brush] }
+
+			for (brush in BrushKind.entries) {
+				after { session.beginBrush(brush, AREA_ID) }
+				assertShown(Res.string.brush_options_method, brush == BrushKind.Relax)
+			}
+
+			after { session.beginBrush(BrushKind.Relax, AREA_ID) }
+			val names = listOf(Res.string.brush_method_laplacian, Res.string.brush_method_hc, Res.string.brush_method_geometry)
+
+			for ((methodIndex, method) in RelaxMethod.entries.withIndex().drop(1)) {
+				onNodeWithText(getString(names[methodIndex - 1])).performClick()
+				waitForIdle()
+				onNodeWithText(getString(names[methodIndex])).performClick()
+				waitForIdle()
+				assertEquals(relaxAtFirst.copy(relaxMethod = method), brushSettings[BrushKind.Relax])
+			}
+
 			assertEquals(othersAtFirst, othersAtFirst.mapValues { (brush, _) -> brushSettings[brush] })
 		}
 

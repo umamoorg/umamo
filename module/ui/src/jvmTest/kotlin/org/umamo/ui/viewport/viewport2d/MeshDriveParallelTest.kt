@@ -10,9 +10,9 @@ import org.umamo.edit.MeshOperatorKind
 import org.umamo.edit.ProportionalFalloff
 import org.umamo.edit.Selection
 import org.umamo.edit.SelectionTarget
-import org.umamo.edit.brush.BrushMesh
 import org.umamo.edit.brush.BrushSample
 import org.umamo.edit.brush.BrushStroke
+import org.umamo.edit.brush.RelaxMethod
 import org.umamo.edit.selectAllObjects
 import org.umamo.edit.transform.TransformGestureParameters
 import org.umamo.edit.transform.beginObjectOperator
@@ -130,12 +130,12 @@ class MeshDriveParallelTest {
 		session.setMode(EditorMode.Edit)
 		val captured = captureEditGeometry(session)
 		assertEquals(48, captured.geometries.size, "fixture: every mesh is edited")
-		val meshes = captured.geometries.map { owner -> BrushMesh(owner.worldPosed, owner.topology) }
+		val meshes = brushMeshesOf(captured)
 		val geometries = captured.geometries.map { owner -> owner.worldGeometry }
 		val samples = List(30) { sampleIndex -> BrushSample(sampleIndex * 40f, if (sampleIndex % 2 == 0) 0f else -12f, 90f) }
 
-		for (brush in BrushKind.entries) {
-			val request = wholeStrokeRequest(brush, BrushStroke(samples, 0.8f, ProportionalFalloff.Smooth), meshes, geometries, session.model.value, captured.stage)
+		for ((brush, method) in BrushKind.entries.map { brush -> brush to RelaxMethod.Laplacian } + listOf(BrushKind.Relax to RelaxMethod.Hc, BrushKind.Relax to RelaxMethod.Geometry)) {
+			val request = wholeStrokeRequest(brush, BrushStroke(samples, 0.8f, ProportionalFalloff.Smooth, relaxMethod = method), meshes, geometries, session.model.value, captured.stage)
 			val sequential = computeBrushDrive(request)
 			val parallel = runBlocking { withContext(Dispatchers.Default) { computeBrushDriveParallel(request, minChunkWeight = 1) } }
 			assertTrue(sequential.movedByOwner.size > 2, "$brush: fixture: the stroke reaches several meshes")

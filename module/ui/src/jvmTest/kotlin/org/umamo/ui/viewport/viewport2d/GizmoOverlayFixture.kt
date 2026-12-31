@@ -24,10 +24,12 @@ import org.umamo.edit.BrushKind
 import org.umamo.edit.EditorSession
 import org.umamo.edit.ProportionalFalloff
 import org.umamo.edit.transform.beginBrush
+import org.umamo.render.PuppetTextures
 import org.umamo.settings.Settings
 import org.umamo.ui.LocalSettings
 import org.umamo.ui.model.LocalLiveParams
 import org.umamo.ui.model.LocalPuppet
+import org.umamo.ui.model.LocalPuppetTextures
 import org.umamo.ui.theme.UmamoTheme
 import org.umamo.ui.viewport.BrushSettings
 import org.umamo.ui.viewport.LiveMeshPreview
@@ -76,6 +78,9 @@ internal class GizmoOverlayFixture(
 
 	/** The settings the gizmo colors read. */
 	val settings: Settings = inMemorySettings()
+
+	/** The document's atlas pages, which the rig has none of by itself. */
+	val textures = mutableStateOf<PuppetTextures?>(null)
 
 	/** The brush settings, which hold the circle's size. */
 	val brushSettings = bundledBrushSettings()
@@ -136,6 +141,7 @@ internal fun ComposeUiTest.mountGizmoOverlays(session: EditorSession, overlays: 
 			LocalLiveMeshPreview provides fixture.livePreview,
 			LocalLiveParams provides fixture.liveParamsHandle,
 			LocalRelationPick provides fixture.relationPick,
+			LocalPuppetTextures provides fixture.textures.value,
 		) {
 			UmamoTheme {
 				// The model as the document publishes it, per commit, for the overlays that read the local.

@@ -23,6 +23,7 @@ import androidx.compose.ui.unit.IntSize
 import org.umamo.edit.EditorSession
 import org.umamo.edit.editsElements
 import org.umamo.render.ViewportCamera
+import org.umamo.ui.model.LocalPuppetTextures
 import org.umamo.ui.theme.LocalUmamoColors
 import org.umamo.ui.theme.hiddenPointerIcon
 import org.umamo.ui.theme.selectionOverlayStyle
@@ -140,6 +141,7 @@ fun ViewportEditGizmoOverlay(
 	val liveGeometryState = rememberUpdatedState(liveGeometry)
 	val liveStage = rememberUpdatedState(stage)
 	val liveCapture = rememberUpdatedState(EditGeometryCapture(model, sessionOwners, stage, liveGeometry))
+	val liveTextures = rememberUpdatedState(LocalPuppetTextures.current)
 
 	// Mounted above the empty-geometry return so pointer-addressed commands (such as Alt+Q) still respond when
 	// all selected drawables sit behind a hidden ancestor.
@@ -182,6 +184,7 @@ fun ViewportEditGizmoOverlay(
 				brushSettings = brushSettings,
 				preview = MeshDrivePreview(session, livePreview ?: LiveMeshPreview(), service::setModel, service::setPosePreview),
 				geometry = { liveCapture.value },
+				textures = { liveTextures.value },
 				backFacingPick = { liveOverlays.value.backFacingPick() },
 				resync = { service.resyncAfterElementGesture(session) },
 			)

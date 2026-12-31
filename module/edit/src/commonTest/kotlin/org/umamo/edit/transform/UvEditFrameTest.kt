@@ -55,6 +55,18 @@ class UvEditFrameTest {
 		}
 	}
 
+	/** A whole array of stored coordinates falls where each of its points does. */
+	@Test
+	fun aWholeArrayIsShownWhereItsPointsAre() {
+		val layerFrame = assertNotNull(sourceLayerEditFrame(packedBinding(rotationDegrees = 37.5f, scaleX = 0.86f, scaleY = 0.86f), 576, 646))
+		val storedUvs = floatArrayOf(0.1f, 0.2f, 0.75f, 0.4f, 1.2f, -0.3f)
+
+		for (frame in listOf(layerFrame, atlasPageEditFrame(pageWidth = 64, pageHeight = 32))) {
+			val expected = storedUvs.toList().chunked(2).flatMap { (u, v) -> frame.displayAt(u, v).toList() }
+			assertEquals(expected, frame.displayPositions(storedUvs).toList())
+		}
+	}
+
 	/** An unpacked drawable's art is its stored frame, so it takes the page view's own no-conversion path. */
 	@Test
 	fun unpackedLayerFrameIsTheStoredFrame() {

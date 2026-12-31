@@ -78,7 +78,8 @@
 				"falloff": "smooth",
 				"selectedOnly": false,
 				"connectedOnly": false,
-				"lockBorders": false
+				"lockBorders": false,
+				"method": "laplacian"
 			},
 			"pinch": {
 				"size": 40.0,

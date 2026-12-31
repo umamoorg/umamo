@@ -58,6 +58,32 @@ class BrushAdjustTest {
 		}
 	}
 
+	/** Method is a row of Relax's strokes, and no other brush shows it or loses anything for want of it. */
+	@Test
+	fun onlyRelaxHasAMethodRow() {
+		for (brush in BrushKind.entries) {
+			for (method in RelaxMethod.entries) {
+				val painted = stroke.copy(relaxMethod = method)
+				val shown = painted.strokeRows(brush, if (brush == BrushKind.Grab) 56f else 40f, 5f..500f)
+				val row = shown.firstOrNull { row -> row.key == BrushParameterKeys.RELAX_METHOD } as OperatorParameter.ChoiceParameter?
+
+				assertEquals(if (brush == BrushKind.Relax) method.choiceKey else null, row?.value, "$brush")
+				assertEquals(painted, painted.adjusted(brush, shown, zoom), "$brush, unedited")
+
+				for (other in if (row == null) emptyList() else RelaxMethod.entries) {
+					assertEquals(painted.copy(relaxMethod = other), painted.adjusted(brush, shown.withParameter(row!!.key, row.copy(value = other.choiceKey)), zoom))
+				}
+			}
+		}
+	}
+
+	@Test
+	fun aMethodIsFoundByItsKeyAlone() {
+		assertEquals(listOf("laplacian", "hc", "geometry"), RelaxMethod.entries.map { method -> method.choiceKey })
+		assertEquals(RelaxMethod.entries.toList(), RelaxMethod.entries.map { method -> relaxMethodOf(method.choiceKey) })
+		assertEquals(null, relaxMethodOf("Laplacian"))
+	}
+
 	/** An inverted stroke stays one whichever row is changed, and no row says so. */
 	@Test
 	fun anInvertedStrokeStaysInverted() {

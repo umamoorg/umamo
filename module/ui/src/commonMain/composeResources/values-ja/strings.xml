@@ -1438,6 +1438,10 @@
 	<string name="brush_options_size">サイズ</string>
 	<string name="brush_options_strength">強さ</string>
 	<string name="brush_options_lock_borders">境界を固定</string>
+	<string name="brush_options_method">方式</string>
+	<string name="brush_method_laplacian">ラプラシアン</string>
+	<string name="brush_method_hc">HC</string>
+	<string name="brush_method_geometry">ジオメトリ</string>
 	<string name="transform_options_axis">軸</string>
 	<string name="transform_options_pivot_depth">奥行き</string>
 	<string name="transform_options_depth_surface">面</string>
@@ -1630,6 +1634,7 @@
 	<string name="brush_options_falloff_description">ブラシの効果が、中心から端に向かって弱まっていく曲線。</string>
 	<string name="brush_options_connected_description">ブラシの対象を、ストロークを始めた位置に最も近い点と、ブラシの内側でつながっている点に限ります。</string>
 	<string name="brush_options_lock_borders_description">メッシュやラティスの輪郭が動かないようにし、ブラシの効果を内側だけに限ります。</string>
+	<string name="brush_options_method_description">点の移動先の決め方。「ラプラシアン」は点の間隔を均等にし、「HC」はメッシュを縮めずに滑らかにし、「ジオメトリ」はメッシュを UV と、ラティスをデフォルト形状と比べて、伸びや歪みを元に戻します。</string>
 	<string name="transform_options_axis_description">選択がピボットを中心に回転する軸。</string>
 	<string name="transform_options_pivot_depth_description">ピボットを Y 軸に沿って前方または後方へ動かした距離。</string>
 	<string name="transform_options_depth_surface_description">格子に適用する 3D 面の形状。</string>

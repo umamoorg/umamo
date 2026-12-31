@@ -27,6 +27,7 @@ import org.umamo.edit.ProportionalEditState
 import org.umamo.edit.ProportionalFalloff
 import org.umamo.edit.SelectionTarget
 import org.umamo.edit.TransformAxisConstraint
+import org.umamo.edit.brush.RelaxMethod
 import org.umamo.edit.selectsObjects
 import org.umamo.edit.toSelectionTarget
 import org.umamo.render.ViewportCamera
@@ -310,6 +311,20 @@ internal fun falloffLabelResource(falloff: ProportionalFalloff): StringResource 
  */
 @Composable
 internal fun falloffLabel(falloff: ProportionalFalloff): String = stringResource(falloffLabelResource(falloff))
+
+/**
+ * The localized name of one of the Relax brush's methods, for the Tool tab and the operation strip.
+ *
+ * @param RelaxMethod method The method.
+ * @return String The localized method name.
+ */
+@Composable
+internal fun relaxMethodLabel(method: RelaxMethod): String =
+	when (method) {
+		RelaxMethod.Laplacian -> stringResource(Res.string.brush_method_laplacian)
+		RelaxMethod.Hc -> stringResource(Res.string.brush_method_hc)
+		RelaxMethod.Geometry -> stringResource(Res.string.brush_method_geometry)
+	}
 
 /**
  * The localized name of a depth surface, for the depth inset's readout and the operation strip's Surface row.
