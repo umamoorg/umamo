@@ -209,7 +209,7 @@ class BrushStripTest {
 		for (edited in EVERY_BRUSHED_OWNERS) {
 			runComposeUiTest {
 				// Too small to reach the point in the middle of either lattice.
-				val session = mountBrushing(edited.session(), painted.copy(size = 70f), brush = BrushKind.Smooth).session
+				val session = mountBrushing(edited.session(), painted.copy(size = 70f), brush = BrushKind.Relax).session
 				val before = edited.points(session)
 				strokeOver(edited)
 				val asPainted = edited.points(session)

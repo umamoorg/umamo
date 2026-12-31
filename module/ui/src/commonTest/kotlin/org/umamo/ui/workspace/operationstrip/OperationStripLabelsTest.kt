@@ -69,7 +69,7 @@ class OperationStripLabelsTest {
 
 			addAll(addArtworkParameters(SourceArtImportOptions(), placed = true))
 			addAll(matchArtworkParameters(0.8f, SourceArtImportOptions()))
-			addAll(BrushStroke(listOf(BrushSample(0f, 0f, 10f)), 1f, ProportionalFalloff.Smooth).strokeRows(BrushKind.Smooth, 40f, 5f..500f))
+			addAll(BrushStroke(listOf(BrushSample(0f, 0f, 10f)), 1f, ProportionalFalloff.Smooth).strokeRows(BrushKind.Relax, 40f, 5f..500f))
 			addAll(slideParameters(0.5f))
 			addAll(transformParameters(MeshOperatorKind.EnvelopeRadius, TransformGestureParameters.IDENTITY, TransformRowSpace.World, proportional = null))
 			addAll(toShapeParameters(ToShapeSettings(TargetShape.Cylinder)))

@@ -114,7 +114,7 @@ internal fun brushCommands(
 		},
 		armingCommand("brush.grab", BrushKind.Grab, Res.string.cmd_brush_grab, LocalUmamoIcons.toolGrabBrush),
 		armingCommand("brush.push", BrushKind.Push, Res.string.cmd_brush_push, LocalUmamoIcons.toolPushBrush),
-		armingCommand("brush.smooth", BrushKind.Smooth, Res.string.cmd_brush_smooth, LocalUmamoIcons.toolSmoothBrush),
+		armingCommand("brush.relax", BrushKind.Relax, Res.string.cmd_brush_relax, LocalUmamoIcons.toolRelaxBrush),
 		armingCommand("brush.pinch", BrushKind.Pinch, Res.string.cmd_brush_pinch, LocalUmamoIcons.toolPinchBrush),
 		*falloffs.toTypedArray(),
 	)

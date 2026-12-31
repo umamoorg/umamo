@@ -365,7 +365,7 @@ class CommandGroupTableTest {
 		val lit = { registry.inGroup(CommandFamily.Tool).filter { command -> command.isOn() }.map { command -> command.id } }
 
 		assertEquals(
-			listOf("mesh.boxSelect", "mesh.circleSelect", "mesh.grab", "mesh.rotate", "mesh.scale", "brush.grab", "brush.push", "brush.smooth", "brush.pinch"),
+			listOf("mesh.boxSelect", "mesh.circleSelect", "mesh.grab", "mesh.rotate", "mesh.scale", "brush.grab", "brush.push", "brush.relax", "brush.pinch"),
 			registry.inGroup(CommandFamily.Tool).map { command -> command.id },
 		)
 		assertEquals(emptyList(), lit(), "nothing is armed")
@@ -390,8 +390,8 @@ class CommandGroupTableTest {
 		session.beginBrush(BrushKind.Push, "area")
 		assertEquals(listOf("brush.push"), lit())
 
-		session.beginBrush(BrushKind.Smooth, "area")
-		assertEquals(listOf("brush.smooth"), lit())
+		session.beginBrush(BrushKind.Relax, "area")
+		assertEquals(listOf("brush.relax"), lit())
 
 		session.beginBrush(BrushKind.Pinch, "area")
 		assertEquals(listOf("brush.pinch"), lit())

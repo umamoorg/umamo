@@ -14,8 +14,8 @@ import kotlin.test.assertNotSame
 import kotlin.test.assertSame
 import kotlin.test.assertTrue
 
-/** What each point is averaged with under the Smooth brush, and what its dabs make of a mesh or lattice. */
-class BrushSmoothingTest {
+/** What each point is averaged with under the Relax brush, and what its dabs make of a mesh or lattice. */
+class BrushRelaxingTest {
 	/** A square of points 10 apart, [side] of them each way, row by row. */
 	private fun gridPositions(side: Int): FloatArray = FloatArray(side * side * 2) { slot -> (if (slot % 2 == 0) slot / 2 % side else slot / 2 / side) * 10f }
 
@@ -32,7 +32,7 @@ class BrushSmoothingTest {
 	private fun evenStroke(dabCount: Int = 1, strength: Float = 1f, lockBorders: Boolean = false, x: Float = 0f, y: Float = 0f): BrushStroke =
 		BrushStroke(List(dabCount) { dabIndex -> BrushSample(x, y, 1000f, isHeld = dabIndex > 0) }, strength, ProportionalFalloff.Constant, lockBorders = lockBorders)
 
-	private fun BrushStroke.smoothedWhole(mesh: BrushMesh): BrushMesh = meshAfter(BrushKind.Smooth, mesh, dabs())
+	private fun BrushStroke.relaxedWhole(mesh: BrushMesh): BrushMesh = meshAfter(BrushKind.Relax, mesh, dabs())
 
 	private fun FloatArray.point(pointIndex: Int): Pair<Float, Float> = this[pointIndex * 2] to this[pointIndex * 2 + 1]
 
@@ -67,7 +67,7 @@ class BrushSmoothingTest {
 	@Test
 	fun eachPointOfAMeshGoesHalfWayToTheAverageOfItsOwnNeighbors() {
 		val before = meshWithStrand.positions
-		val after = evenStroke().smoothedWhole(meshWithStrand).positions
+		val after = evenStroke().relaxedWhole(meshWithStrand).positions
 
 		assertPoint(halfwayToAverage(before, 4, 0, 1, 3, 5, 7, 8), after.point(4), "inside, by its face sides")
 		assertPoint(halfwayToAverage(before, 1, 0, 2), after.point(1), "on the outline, along it")
@@ -81,7 +81,7 @@ class BrushSmoothingTest {
 	@Test
 	fun lockBordersHoldsTheOutlineAndNothingElse() {
 		val before = meshWithStrand.positions
-		val after = evenStroke(lockBorders = true).smoothedWhole(meshWithStrand).positions
+		val after = evenStroke(lockBorders = true).relaxedWhole(meshWithStrand).positions
 
 		for (pointIndex in listOf(0, 1, 2, 3, 5, 6, 7, 8, 10, 11)) {
 			assertEquals(before.point(pointIndex), after.point(pointIndex), "point $pointIndex")
@@ -96,16 +96,16 @@ class BrushSmoothingTest {
 		// The middle cell of three by three is open, between points 5, 6, 9, and 10.
 		val mesh = BrushMesh(shaken(gridPositions(4)), ElementTopology.ofTriangles(16, gridTriangles(4, holes = setOf(4))))
 
-		assertPoint(halfwayToAverage(mesh.positions, 5, 6, 9), evenStroke().smoothedWhole(mesh).positions.point(5), "along the hole")
-		assertSame(mesh, evenStroke(lockBorders = true).smoothedWhole(mesh), "every point is on one outline or the other")
+		assertPoint(halfwayToAverage(mesh.positions, 5, 6, 9), evenStroke().relaxedWhole(mesh).positions.point(5), "along the hole")
+		assertSame(mesh, evenStroke(lockBorders = true).relaxedWhole(mesh), "every point is on one outline or the other")
 	}
 
 	@Test
 	fun aLatticeKeepsItsCorners() {
 		val mesh = BrushMesh(shaken(gridPositions(4)), ElementTopology.ofLattice(WarpLatticeLayout(3, 3)))
 		val before = mesh.positions
-		val after = evenStroke().smoothedWhole(mesh).positions
-		val locked = evenStroke(lockBorders = true).smoothedWhole(mesh).positions
+		val after = evenStroke().relaxedWhole(mesh).positions
+		val locked = evenStroke(lockBorders = true).relaxedWhole(mesh).positions
 
 		for (corner in listOf(0, 3, 12, 15)) {
 			assertEquals(before.point(corner), after.point(corner), "corner $corner")
@@ -125,7 +125,7 @@ class BrushSmoothingTest {
 			val mesh = BrushMesh(positions, ElementTopology.ofLattice(WarpLatticeLayout(8, 8)))
 			val stroke = BrushStroke(List(20) { sampleIndex -> BrushSample(origin + step * sampleIndex * 0.4f, origin, step * 3f) }, 1f, ProportionalFalloff.Smooth)
 
-			assertSame(mesh, stroke.smoothedWhole(mesh), "cells of $step from $origin")
+			assertSame(mesh, stroke.relaxedWhole(mesh), "cells of $step from $origin")
 		}
 	}
 
@@ -143,7 +143,7 @@ class BrushSmoothingTest {
 				}
 			}
 		val strand = BrushMesh(positions, ElementTopology(side, IntArray(0), 3, IntArray((side - 1) * 2) { slot -> (slot + 1) / 2 }))
-		val heights = { dabCount: Int -> evenStroke(dabCount).smoothedWhole(strand).positions.toList().chunked(2).drop(1).dropLast(1).map { (_, y) -> y } }
+		val heights = { dabCount: Int -> evenStroke(dabCount).relaxedWhole(strand).positions.toList().chunked(2).drop(1).dropLast(1).map { (_, y) -> y } }
 
 		assertTrue(heights(1).drop(1).dropLast(1).all { height -> abs(height - 4f) < 1e-4f }, "one dab levels it, got ${heights(1)}")
 
@@ -156,9 +156,9 @@ class BrushSmoothingTest {
 	fun aPointThatMayNotMoveStillPulls() {
 		val free = BrushMesh(meshWithStrand.positions, meshWithStrand.topology)
 		val held = BrushMesh(meshWithStrand.positions, meshWithStrand.topology, BooleanArray(12) { pointIndex -> pointIndex == 4 })
-		val after = evenStroke().smoothedWhole(held).positions
+		val after = evenStroke().relaxedWhole(held).positions
 
-		assertEquals(evenStroke().smoothedWhole(free).positions.point(4), after.point(4), "the free point goes where it would among free ones")
+		assertEquals(evenStroke().relaxedWhole(free).positions.point(4), after.point(4), "the free point goes where it would among free ones")
 		assertEquals(listOf(4), (0 until 12).filter { pointIndex -> after.point(pointIndex) != held.positions.point(pointIndex) })
 	}
 
@@ -169,7 +169,7 @@ class BrushSmoothingTest {
 		val positions = FloatArray(length * 4) { slot -> if (slot % 2 == 0) slot / 2 % length * 10f else slot / 2 / length * 6f }
 		val triangles = (0 until length - 1).flatMap { column -> listOf(column, column + 1, column + length + 1, column, column + length + 1, column + length) }.toIntArray()
 		val strip = BrushMesh(positions, ElementTopology.ofTriangles(length * 2, triangles))
-		val after = BrushStroke(List(12) { sampleIndex -> BrushSample(40f + sampleIndex * 3f, 3f, 20f) }, 1f, ProportionalFalloff.Smooth).smoothedWhole(strip).positions
+		val after = BrushStroke(List(12) { sampleIndex -> BrushSample(40f + sampleIndex * 3f, 3f, 20f) }, 1f, ProportionalFalloff.Smooth).relaxedWhole(strip).positions
 
 		for (column in 1 until length - 1) {
 			assertEquals(6f, after[(column + length) * 2 + 1] - after[column * 2 + 1], 1e-4f, "at column $column")
@@ -179,20 +179,20 @@ class BrushSmoothingTest {
 	@Test
 	fun strengthAndFalloffScaleTheMove() {
 		val before = meshWithStrand.positions
-		val full = evenStroke().smoothedWhole(meshWithStrand).positions
-		val quarter = evenStroke(strength = 0.25f).smoothedWhole(meshWithStrand).positions
-		val fading = BrushStroke(listOf(BrushSample(before[8], before[9] + 25f, 100f)), 1f, ProportionalFalloff.Linear).smoothedWhole(meshWithStrand).positions
+		val full = evenStroke().relaxedWhole(meshWithStrand).positions
+		val quarter = evenStroke(strength = 0.25f).relaxedWhole(meshWithStrand).positions
+		val fading = BrushStroke(listOf(BrushSample(before[8], before[9] + 25f, 100f)), 1f, ProportionalFalloff.Linear).relaxedWhole(meshWithStrand).positions
 
 		assertEquals((full[8] - before[8]) * 0.25f, quarter[8] - before[8], 1e-4f)
 		assertEquals((full[9] - before[9]) * 0.75f, fading[9] - before[9], 1e-4f, "a quarter of the radius out")
-		assertSame(meshWithStrand, evenStroke(strength = 0f).smoothedWhole(meshWithStrand), "no strength moves nothing")
+		assertSame(meshWithStrand, evenStroke(strength = 0f).relaxedWhole(meshWithStrand), "no strength moves nothing")
 	}
 
 	@Test
 	fun aNeighborWithoutAPlaceIsPassedOver() {
 		val positions = meshWithStrand.positions.copyOf().also { broken -> broken[0] = Float.NaN }
 		val mesh = BrushMesh(positions, meshWithStrand.topology)
-		val after = evenStroke().smoothedWhole(mesh).positions
+		val after = evenStroke().relaxedWhole(mesh).positions
 
 		assertPoint(halfwayToAverage(positions, 4, 1, 3, 5, 7, 8), after.point(4), "inside")
 		assertPoint(halfwayToAverage(positions, 1, 2), after.point(1), "on the outline")
@@ -204,7 +204,7 @@ class BrushSmoothingTest {
 	fun brokenTrianglesAreHarmless() {
 		val mesh = BrushMesh(floatArrayOf(0f, 0f, 10f, 0f, 10f, 10f, 0f, 12f), ElementTopology.ofTriangles(4, intArrayOf(0, 1, 2, 0, 2, 3, 0, 2, 3, 1, 1, 2, 2, 3, 9)))
 
-		assertTrue(evenStroke(5).smoothedWhole(mesh).positions.all { value -> value.isFinite() })
+		assertTrue(evenStroke(5).relaxedWhole(mesh).positions.all { value -> value.isFinite() })
 	}
 
 	@Test
@@ -212,7 +212,7 @@ class BrushSmoothingTest {
 		val twoStrands = BrushMesh(floatArrayOf(0f, 0f, 10f, 6f, 20f, 0f, 0f, 30f, 10f, 36f, 20f, 30f), ElementTopology(6, IntArray(0), 3, intArrayOf(0, 1, 1, 2, 3, 4, 4, 5)))
 		val stroke = evenStroke().copy(connectedOnly = true)
 		val piece = nearestPiece(listOf(twoStrands), 0f, 0f)
-		val after = stroke.meshAfter(BrushKind.Smooth, twoStrands, stroke.dabs(), piece).positions
+		val after = stroke.meshAfter(BrushKind.Relax, twoStrands, stroke.dabs(), piece).positions
 
 		assertEquals(10f to 3f, after.point(1))
 		assertContentEquals(twoStrands.positions.copyOfRange(6, 12), after.copyOfRange(6, 12))
@@ -234,11 +234,11 @@ class BrushSmoothingTest {
 
 				// Some events are skipped, as the drive worker does when a newer one arrives.
 				if (sampleCount % 3 != 0) {
-					finished = stroke.meshAfter(BrushKind.Smooth, finished, dabs.drop(dabCount))
+					finished = stroke.meshAfter(BrushKind.Relax, finished, dabs.drop(dabCount))
 					dabCount = dabs.size
 				}
 
-				assertContentEquals(stroke.smoothedWhole(mesh).positions, stroke.meshAfter(BrushKind.Smooth, finished, dabs.drop(dabCount)).positions, "seed $seed, $sampleCount samples")
+				assertContentEquals(stroke.relaxedWhole(mesh).positions, stroke.meshAfter(BrushKind.Relax, finished, dabs.drop(dabCount)).positions, "seed $seed, $sampleCount samples")
 			}
 
 			assertNotEquals(mesh.positions.toList(), finished.positions.toList(), "fixture: seed $seed moved something")
@@ -248,13 +248,13 @@ class BrushSmoothingTest {
 	@Test
 	fun whatItWasGivenStaysAsItWas() {
 		val given = meshWithStrand.positions.copyOf()
-		val after = evenStroke(3).smoothedWhole(meshWithStrand)
+		val after = evenStroke(3).relaxedWhole(meshWithStrand)
 		val farAway = BrushStroke(listOf(BrushSample(900f, 900f, 10f)), 1f, ProportionalFalloff.Smooth)
 
 		assertContentEquals(given, meshWithStrand.positions)
 		assertNotSame(meshWithStrand, after)
 		assertSame(meshWithStrand.topology, after.topology)
-		assertSame(meshWithStrand.smoothingNeighbors, after.smoothingNeighbors, "a stroke works its neighbors out once")
-		assertSame(meshWithStrand, farAway.smoothedWhole(meshWithStrand))
+		assertSame(meshWithStrand.relaxNeighbors, after.relaxNeighbors, "a stroke works its neighbors out once")
+		assertSame(meshWithStrand, farAway.relaxedWhole(meshWithStrand))
 	}
 }

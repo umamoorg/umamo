@@ -64,7 +64,7 @@ class CommandSpacesTableTest {
 				"brush.pie" to viewport,
 				"brush.grab" to viewport,
 				"brush.push" to viewport,
-				"brush.smooth" to viewport,
+				"brush.relax" to viewport,
 				"brush.pinch" to viewport,
 				"brush.falloff.smooth" to viewport,
 				"brush.falloff.sphere" to viewport,

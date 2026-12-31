@@ -422,7 +422,7 @@
 	<string name="cmd_brush_pie">ブラシ</string>
 	<string name="cmd_brush_grab">グラブブラシ</string>
 	<string name="cmd_brush_push">プッシュブラシ</string>
-	<string name="cmd_brush_smooth">スムーズブラシ</string>
+	<string name="cmd_brush_relax">リラックスブラシ</string>
 	<string name="cmd_brush_pinch">ピンチブラシ</string>
 	<string name="cmd_brush_falloff_smooth">ブラシの減衰: スムーズ</string>
 	<string name="cmd_brush_falloff_sphere">ブラシの減衰: 球状</string>
@@ -554,7 +554,7 @@
 	<string name="history_bone_rotate">ボーンの点を回転</string>
 	<string name="history_brush_grab">グラブブラシ</string>
 	<string name="history_brush_push">プッシュブラシ</string>
-	<string name="history_brush_smooth">スムーズブラシ</string>
+	<string name="history_brush_relax">リラックスブラシ</string>
 	<string name="history_brush_pinch">ピンチブラシ</string>
 	<string name="history_bone_extrude">ボーンを押し出し</string>
 	<string name="history_bone_flip_names">ボーン名を左右反転</string>

@@ -166,7 +166,7 @@ internal fun wholeStrokeRequest(
 ): BrushDriveRequest =
 	when (brush) {
 		BrushKind.Grab -> grabRequest(stroke, grabDriveJobs(stroke, meshes, geometries), baseModel, stage)
-		BrushKind.Push, BrushKind.Smooth, BrushKind.Pinch -> BrushDriveRequest.Dabs(brush, stroke, DabProgress.atPress(stroke, meshes, geometries), baseModel, stage)
+		BrushKind.Push, BrushKind.Relax, BrushKind.Pinch -> BrushDriveRequest.Dabs(brush, stroke, DabProgress.atPress(stroke, meshes, geometries), baseModel, stage)
 	}
 
 /**

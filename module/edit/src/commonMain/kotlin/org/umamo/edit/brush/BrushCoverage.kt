@@ -60,13 +60,13 @@ class BrushMesh private constructor(
 	val positions: FloatArray,
 	val topology: ElementTopology,
 	val canMove: BooleanArray?,
-	private val sharedNeighbors: Lazy<SmoothingNeighbors>,
+	private val sharedNeighbors: Lazy<RelaxNeighbors>,
 ) {
 	constructor(positions: FloatArray, topology: ElementTopology, canMove: BooleanArray? = null) :
-		this(positions, topology, canMove, lazy(LazyThreadSafetyMode.PUBLICATION) { SmoothingNeighbors(topology) })
+		this(positions, topology, canMove, lazy(LazyThreadSafetyMode.PUBLICATION) { RelaxNeighbors(topology) })
 
-	/** The neighbors the Smooth brush averages.  Every [copy] shares them, so a stroke works them out once. */
-	internal val smoothingNeighbors: SmoothingNeighbors get() = sharedNeighbors.value
+	/** The neighbors the Relax brush averages.  Every [copy] shares them, so a stroke works them out once. */
+	internal val relaxNeighbors: RelaxNeighbors get() = sharedNeighbors.value
 
 	internal val bounds: BrushMeshBounds = BrushMeshBounds()
 

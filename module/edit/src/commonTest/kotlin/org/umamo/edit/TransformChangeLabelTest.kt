@@ -30,7 +30,7 @@ class TransformChangeLabelTest {
 		assertEquals("change.mesh.resetToUvShape", MeshChange.TransformVertices(vertexIndices, ElementEditKind.ResetToUvShape).labelKey)
 		assertEquals("change.mesh.grabBrush", MeshChange.TransformVertices(vertexIndices, ElementEditKind.GrabBrush).labelKey)
 		assertEquals("change.mesh.pushBrush", MeshChange.TransformVertices(vertexIndices, ElementEditKind.PushBrush).labelKey)
-		assertEquals("change.mesh.smoothBrush", MeshChange.TransformVertices(vertexIndices, ElementEditKind.SmoothBrush).labelKey)
+		assertEquals("change.mesh.relaxBrush", MeshChange.TransformVertices(vertexIndices, ElementEditKind.RelaxBrush).labelKey)
 		assertEquals("change.mesh.pinchBrush", MeshChange.TransformVertices(vertexIndices, ElementEditKind.PinchBrush).labelKey)
 	}
 
@@ -54,10 +54,10 @@ class TransformChangeLabelTest {
 		assertEquals("change.pose.grabBrush", DeformerChange.PoseLattice(deformerIds, ElementEditKind.GrabBrush).labelKey)
 		assertEquals("change.lattice.pushBrush", DeformerChange.ReshapeLattice(deformerIds, ElementEditKind.PushBrush).labelKey)
 		assertEquals("change.pose.pushBrush", DeformerChange.PoseLattice(deformerIds, ElementEditKind.PushBrush).labelKey)
-		assertEquals("change.lattice.smoothBrush", DeformerChange.ReshapeLattice(deformerIds, ElementEditKind.SmoothBrush).labelKey)
+		assertEquals("change.lattice.relaxBrush", DeformerChange.ReshapeLattice(deformerIds, ElementEditKind.RelaxBrush).labelKey)
 		assertEquals("change.lattice.pinchBrush", DeformerChange.ReshapeLattice(deformerIds, ElementEditKind.PinchBrush).labelKey)
 		assertEquals("change.pose.pinchBrush", DeformerChange.PoseLattice(deformerIds, ElementEditKind.PinchBrush).labelKey)
-		assertEquals("change.pose.smoothBrush", DeformerChange.PoseLattice(deformerIds, ElementEditKind.SmoothBrush).labelKey)
+		assertEquals("change.pose.relaxBrush", DeformerChange.PoseLattice(deformerIds, ElementEditKind.RelaxBrush).labelKey)
 	}
 
 	/** Every modal operator files its step under the edit kind of the same name, and the scale of an envelope reads as a Scale. */

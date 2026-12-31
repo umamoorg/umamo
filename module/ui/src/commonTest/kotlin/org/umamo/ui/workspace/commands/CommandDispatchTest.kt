@@ -386,7 +386,7 @@ class CommandDispatchTest {
 	/** Toggles each brush in the hovered viewport and ignores non-viewport spaces. */
 	@Test
 	fun aBrushIsArmedAndPutDownInTheViewportUnderThePointer() {
-		for ((commandId, brush) in listOf("brush.grab" to BrushKind.Grab, "brush.push" to BrushKind.Push, "brush.smooth" to BrushKind.Smooth, "brush.pinch" to BrushKind.Pinch)) {
+		for ((commandId, brush) in listOf("brush.grab" to BrushKind.Grab, "brush.push" to BrushKind.Push, "brush.relax" to BrushKind.Relax, "brush.pinch" to BrushKind.Pinch)) {
 			val session = session(EditorMode.Edit)
 			var hovered = HoveredSurface(viewportArea, SpaceKind.Viewport2D)
 			val command = brushCommands(session, CommandRouting { hovered }, bundledBrushSettings(), SessionAvailability(session)).single { command -> command.id == commandId }
@@ -449,9 +449,9 @@ class CommandDispatchTest {
 		last.handler.run(null)
 		assertNull(session.armedBrush.value)
 
-		brushSettings.noteArmed(BrushKind.Smooth)
+		brushSettings.noteArmed(BrushKind.Relax)
 		last.handler.run(null)
-		assertEquals(ArmedBrush(BrushKind.Smooth, viewportArea), session.armedBrush.value)
+		assertEquals(ArmedBrush(BrushKind.Relax, viewportArea), session.armedBrush.value)
 
 		session.beginBrush(BrushKind.Pinch, viewportArea)
 		hovered = HoveredSurface("other-area", SpaceKind.Viewport2D)

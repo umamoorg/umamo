@@ -17,7 +17,7 @@ Umamo is early alpha.
 * Bones: Pose Mode can now grab, rotate, and scale bones and key them to parameters.  Insert Key by Type(K) has a new Bone choice.
 * Brushes: New Grab Brush that works similar to the Grab command with proportional editing turned on.
 * Brushes: New Push Brush that pushes elements in line with the brush stroke.
-* Brushes: New Smooth Brush that straightens out the elements.
+* Brushes: New Relax Brush that straightens out the elements.
 * Brushes: New Pinch Brush that pulls elements towards the middle like a singularity.
 * Brushes: Last Used Brush(D) to pick up the last used brush and Brushes(Alt+D) to open a pie menu to select a brush.
 * Clipboard: Copied objects, keys, and vertices can be pasted in another Umamo instance or after a system restart.

@@ -87,7 +87,7 @@ fun BrushStroke.meshAfter(brush: BrushKind, before: BrushMesh, dabs: List<BrushD
 
 	return when (brush) {
 		BrushKind.Push -> pushed(listOf(before), dabs, ownPiece).single()
-		BrushKind.Smooth -> smoothed(before, dabs, ownPiece)
+		BrushKind.Relax -> relaxed(before, dabs, ownPiece)
 		BrushKind.Pinch -> pinched(before, dabs, ownPiece)
 		BrushKind.Grab -> error("$brush does not build up dab by dab")
 	}

@@ -86,8 +86,8 @@ class ArmedBrushTest {
 	fun armingABrushReplacesTheOneArmedAndEndsTheRunningTool() {
 		val session = brushing()
 
-		session.beginBrush(BrushKind.Smooth, OTHER_AREA)
-		assertEquals(ArmedBrush(BrushKind.Smooth, OTHER_AREA), session.armedBrush.value)
+		session.beginBrush(BrushKind.Relax, OTHER_AREA)
+		assertEquals(ArmedBrush(BrushKind.Relax, OTHER_AREA), session.armedBrush.value)
 		assertFalse(session.brushArmedIn(BRUSH_AREA))
 		assertTrue(session.brushArmedIn(OTHER_AREA))
 

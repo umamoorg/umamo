@@ -39,16 +39,16 @@ class BrushAdjustTest {
 		assertEquals(true, (rows[3] as OperatorParameter.BooleanParameter).value)
 	}
 
-	/** Lock Borders is a row of Smooth's strokes, and no other brush shows it or loses anything for want of it. */
+	/** Lock Borders is a row of Relax's strokes, and no other brush shows it or loses anything for want of it. */
 	@Test
-	fun onlySmoothHasALockBordersRow() {
+	fun onlyRelaxHasALockBordersRow() {
 		for (brush in BrushKind.entries) {
 			for (lockBorders in listOf(false, true)) {
 				val painted = stroke.copy(lockBorders = lockBorders)
 				val shown = painted.strokeRows(brush, 40f, 5f..500f)
 				val row = shown.firstOrNull { row -> row.key == BrushParameterKeys.LOCK_BORDERS } as OperatorParameter.BooleanParameter?
 
-				assertEquals(if (brush == BrushKind.Smooth) lockBorders else null, row?.value, "$brush")
+				assertEquals(if (brush == BrushKind.Relax) lockBorders else null, row?.value, "$brush")
 				assertEquals(painted, painted.adjusted(brush, painted.strokeRows(brush, if (brush == BrushKind.Grab) 56f else 40f, 5f..500f), zoom), "$brush, unedited")
 
 				if (row != null) {

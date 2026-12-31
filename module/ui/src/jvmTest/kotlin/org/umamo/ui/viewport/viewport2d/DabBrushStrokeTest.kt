@@ -50,7 +50,7 @@ class DabBrushStrokeTest {
 	private val painted = BrushSettings(size = 80f, strength = 0.8f, falloff = ProportionalFalloff.Smooth)
 
 	/** The brushes, with the last part of their history keys. */
-	private val brushes = mapOf(BrushKind.Push to "pushBrush", BrushKind.Smooth to "smoothBrush", BrushKind.Pinch to "pinchBrush")
+	private val brushes = mapOf(BrushKind.Push to "pushBrush", BrushKind.Relax to "relaxBrush", BrushKind.Pinch to "pinchBrush")
 
 	private val brushesInPlace = brushes.keys.filter { brush -> brush.worksInPlace }
 
@@ -267,7 +267,7 @@ class DabBrushStrokeTest {
 		}
 	}
 
-	/** A click with Smooth or Pinch is one dab, shown at the press and landed as a step at the release. */
+	/** A click with Relax or Pinch is one dab, shown at the press and landed as a step at the release. */
 	@Test
 	fun aClickWithABrushThatWorksInPlaceIsOneDab() {
 		for ((brush, edited) in brushesInPlace.flatMap { brush -> EVERY_BRUSHED_OWNERS.map { edited -> brush to edited } }) {
@@ -298,7 +298,7 @@ class DabBrushStrokeTest {
 	private fun heldCountsThatGive(brush: BrushKind, landed: List<Float>, pressed: EditGeometryCapture, position: Offset): List<Int> =
 		(0..40).filter { heldCount -> atOnce(brush, pressed, heldStroke(position, heldCount)).zip(landed).all { (expected, actual) -> abs(expected - actual) <= 1e-4f } }
 
-	/** Held where it was pressed, Smooth or Pinch puts down a dab every 50 ms, and none after the release or once the stroke is dropped. */
+	/** Held where it was pressed, Relax or Pinch puts down a dab every 50 ms, and none after the release or once the stroke is dropped. */
 	@Test
 	fun holdingStillGoesOn() {
 		for ((brush, edited) in brushesInPlace.flatMap { brush -> EVERY_BRUSHED_OWNERS.map { edited -> brush to edited } }) {
@@ -356,7 +356,7 @@ class DabBrushStrokeTest {
 	fun aNewSizeWhileHeldIsNoDab() =
 		runComposeUiTest {
 			val edited = EVERY_BRUSHED_OWNERS.first()
-			val fixture = mountBrushing(edited.session(), painted, brush = BrushKind.Smooth)
+			val fixture = mountBrushing(edited.session(), painted, brush = BrushKind.Relax)
 			val pressed = captureEditGeometry(fixture.session)
 			pressIn(LEFT_AREA, edited.press)
 			// Right after a held dab, so the next one is not due before the release.
@@ -367,9 +367,9 @@ class DabBrushStrokeTest {
 				release()
 			}
 			waitForIdle()
-			assertTrue(fixture.brushSettings[BrushKind.Smooth].size > painted.size, "fixture: the wheel resizes")
+			assertTrue(fixture.brushSettings[BrushKind.Relax].size > painted.size, "fixture: the wheel resizes")
 
-			val heldCounts = heldCountsThatGive(BrushKind.Smooth, worldPointsOf(fixture.session), pressed, edited.press)
+			val heldCounts = heldCountsThatGive(BrushKind.Relax, worldPointsOf(fixture.session), pressed, edited.press)
 			assertTrue(heldCounts.isNotEmpty() && heldCounts.all { heldCount -> heldCount in 2..4 }, "only dabs of the size before the wheel, got $heldCounts")
 		}
 
@@ -443,12 +443,12 @@ class DabBrushStrokeTest {
 			assertEquals(painted.size, fixture.brushSettings[BrushKind.Pinch].size)
 		}
 
-	/** With Lock Borders, what a stroke of Smooth moves is inside the outline, which a mesh of four or three points has nothing of. */
+	/** With Lock Borders, what a stroke of Relax moves is inside the outline, which a mesh of four or three points has nothing of. */
 	@Test
 	fun lockBordersHoldsTheOutline() {
 		for ((edited, movable) in EVERY_BRUSHED_OWNERS.zip(listOf(emptySet(), setOf(4, 13), setOf(4, 13)))) {
 			runComposeUiTest {
-				val session = mountBrushing(edited.session(), painted.copy(size = 300f, lockBorders = true), brush = BrushKind.Smooth).session
+				val session = mountBrushing(edited.session(), painted.copy(size = 300f, lockBorders = true), brush = BrushKind.Relax).session
 				val before = edited.points(session).chunked(2)
 				dragIn(LEFT_AREA, edited.press, path.map { step -> edited.press + step })
 				val after = edited.points(session).chunked(2)

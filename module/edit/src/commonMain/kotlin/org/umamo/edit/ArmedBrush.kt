@@ -8,8 +8,8 @@ enum class BrushKind {
 	/** Pushes points along the stroke direction as the brush moves over them. */
 	Push,
 
-	/** Relaxes point spacing inside the brush radius. */
-	Smooth,
+	/** Evens out the spacing of the points inside the brush radius. */
+	Relax,
 
 	/** Pulls points toward the brush center. */
 	Pinch,
@@ -19,7 +19,7 @@ enum class BrushKind {
 val BrushKind.canLockBorders: Boolean
 	get() =
 		when (this) {
-			BrushKind.Smooth -> true
+			BrushKind.Relax -> true
 			BrushKind.Grab, BrushKind.Push, BrushKind.Pinch -> false
 		}
 
@@ -30,7 +30,7 @@ val BrushKind.canLockBorders: Boolean
 val BrushKind.worksInPlace: Boolean
 	get() =
 		when (this) {
-			BrushKind.Smooth, BrushKind.Pinch -> true
+			BrushKind.Relax, BrushKind.Pinch -> true
 			BrushKind.Grab, BrushKind.Push -> false
 		}
 

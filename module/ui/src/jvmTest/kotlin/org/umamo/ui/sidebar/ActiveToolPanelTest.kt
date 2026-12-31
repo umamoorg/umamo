@@ -155,23 +155,23 @@ class ActiveToolPanelTest {
 			assertEquals(othersAtFirst, brushSettings.ofTheOthers())
 		}
 
-	/** Lock Borders is there for the Smooth brush alone, and sets it for that one. */
+	/** Lock Borders is there for the Relax brush alone, and sets it for that one. */
 	@Test
-	fun onlySmoothHasLockBorders() =
+	fun onlyRelaxHasLockBorders() =
 		runComposeUiTest {
 			val session = mountArmed()
-			val smoothAtFirst = brushSettings[BrushKind.Smooth]
-			val othersAtFirst = (BrushKind.entries - BrushKind.Smooth).associateWith { brush -> brushSettings[brush] }
+			val relaxAtFirst = brushSettings[BrushKind.Relax]
+			val othersAtFirst = (BrushKind.entries - BrushKind.Relax).associateWith { brush -> brushSettings[brush] }
 
 			for (brush in BrushKind.entries) {
 				after { session.beginBrush(brush, AREA_ID) }
-				assertShown(Res.string.brush_options_lock_borders, brush == BrushKind.Smooth)
+				assertShown(Res.string.brush_options_lock_borders, brush == BrushKind.Relax)
 			}
 
-			after { session.beginBrush(BrushKind.Smooth, AREA_ID) }
+			after { session.beginBrush(BrushKind.Relax, AREA_ID) }
 			onNodeWithText(getString(Res.string.brush_options_lock_borders)).performClick()
 			waitForIdle()
-			assertEquals(smoothAtFirst.copy(lockBorders = true), brushSettings[BrushKind.Smooth])
+			assertEquals(relaxAtFirst.copy(lockBorders = true), brushSettings[BrushKind.Relax])
 			assertEquals(othersAtFirst, othersAtFirst.mapValues { (brush, _) -> brushSettings[brush] })
 		}
 
@@ -293,11 +293,11 @@ class ActiveToolPanelTest {
 	fun aHalfTypedValueStaysWithItsBrush() =
 		runComposeUiTest {
 			val session = mountArmed()
-			val smoothAtFirst = brushSettings[BrushKind.Smooth]
+			val relaxAtFirst = brushSettings[BrushKind.Relax]
 			typeInto("0.80", "0.1")
 
-			after { session.beginBrush(BrushKind.Smooth, AREA_ID) }
-			assertEquals(smoothAtFirst, brushSettings[BrushKind.Smooth])
+			after { session.beginBrush(BrushKind.Relax, AREA_ID) }
+			assertEquals(relaxAtFirst, brushSettings[BrushKind.Relax])
 			onAllNodes(hasSetTextAction()).assertCountEquals(0)
 		}
 }

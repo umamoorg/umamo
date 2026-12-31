@@ -277,7 +277,7 @@ class WorkSurfaceToolbarTest {
 			waitForIdle()
 
 			assertEquals(
-				listOf("mesh.boxSelect", "mesh.circleSelect", "mesh.grab", "mesh.rotate", "mesh.scale", "brush.grab", "brush.push", "brush.smooth", "brush.pinch").map { commandId -> "$commandId($VIEWPORT)" },
+				listOf("mesh.boxSelect", "mesh.circleSelect", "mesh.grab", "mesh.rotate", "mesh.scale", "brush.grab", "brush.push", "brush.relax", "brush.pinch").map { commandId -> "$commandId($VIEWPORT)" },
 				dispatched,
 			)
 		}
@@ -295,6 +295,6 @@ class WorkSurfaceToolbarTest {
 
 	private companion object {
 		/** The tools' accessible names, their commands' titles, in the strip's order. */
-		val TOOLS = listOf("Box Select", "Circle Select", "Grab Vertices", "Rotate Vertices", "Scale Vertices", "Grab Brush", "Push Brush", "Smooth Brush", "Pinch Brush")
+		val TOOLS = listOf("Box Select", "Circle Select", "Grab Vertices", "Rotate Vertices", "Scale Vertices", "Grab Brush", "Push Brush", "Relax Brush", "Pinch Brush")
 	}
 }

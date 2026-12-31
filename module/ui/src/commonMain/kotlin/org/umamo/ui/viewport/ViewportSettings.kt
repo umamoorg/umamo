@@ -102,7 +102,7 @@ internal object ViewportSettings {
 			when (brush) {
 				BrushKind.Grab -> "grab"
 				BrushKind.Push -> "push"
-				BrushKind.Smooth -> "smooth"
+				BrushKind.Relax -> "relax"
 				BrushKind.Pinch -> "pinch"
 			}
 

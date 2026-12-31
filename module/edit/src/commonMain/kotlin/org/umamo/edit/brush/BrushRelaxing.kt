@@ -3,14 +3,14 @@ package org.umamo.edit.brush
 import org.umamo.edit.ElementTopology
 
 /*
- * Evaluates the Smooth brush, which moves the points under each dab toward the average of their neighbors.
+ * Evaluates the Relax brush, which moves the points under each dab toward the average of their neighbors.
  */
 
 /**
  * Share of the way to its neighbors' average that one dab moves a point at full strength.  Any more and neighboring
  * points swap sides with every dab instead of settling.
  */
-private const val SMOOTH_SHARE_PER_DAB = 0.5
+private const val RELAX_SHARE_PER_DAB = 0.5
 
 /** Corners of one lattice cell, which tells a lattice's topology from a mesh's. */
 private const val LATTICE_CELL_CORNERS = 4
@@ -25,7 +25,7 @@ private val HOLDS_STILL = IntArray(0)
  *
  * @param ElementTopology topology The topology to read.
  */
-internal class SmoothingNeighbors(topology: ElementTopology) {
+internal class RelaxNeighbors(topology: ElementTopology) {
 	private val isOnOutline: BooleanArray
 	private val neighbors: List<IntArray>
 
@@ -112,7 +112,7 @@ private fun latticeCorners(topology: ElementTopology): Set<Int> {
 }
 
 /**
- * Returns one mesh after applying Smooth [dabs] in order.
+ * Returns one mesh after applying Relax [dabs] in order.
  *
  * Applying dabs incrementally produces the exact same result as applying them all at once.
  *
@@ -121,11 +121,11 @@ private fun latticeCorners(topology: ElementTopology): Set<Int> {
  * @param BrushPiece?    piece  When Connected Only is enabled, this mesh's component, or null otherwise.
  * @return BrushMesh The mesh afterward, which is [before] itself when nothing moved.
  */
-internal fun BrushStroke.smoothed(before: BrushMesh, dabs: List<BrushDab>, piece: BrushPiece? = null): BrushMesh =
-	drawnToward(before, dabs, piece, SMOOTH_SHARE_PER_DAB) { mesh, _, pointIndex, way ->
+internal fun BrushStroke.relaxed(before: BrushMesh, dabs: List<BrushDab>, piece: BrushPiece? = null): BrushMesh =
+	drawnToward(before, dabs, piece, RELAX_SHARE_PER_DAB) { mesh, _, pointIndex, way ->
 		var count = 0
 
-		for (neighbor in mesh.smoothingNeighbors.of(pointIndex, lockBorders)) {
+		for (neighbor in mesh.relaxNeighbors.of(pointIndex, lockBorders)) {
 			val offsetX = mesh.positions[neighbor * 2].toDouble() - mesh.positions[pointIndex * 2]
 			val offsetY = mesh.positions[neighbor * 2 + 1].toDouble() - mesh.positions[pointIndex * 2 + 1]
 
