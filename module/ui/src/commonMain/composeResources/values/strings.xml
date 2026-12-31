@@ -1855,7 +1855,7 @@
 	<string name="brush_options_strength_description">How strongly the brush affects what is under it, from not at all (0) to fully (1).</string>
 	<string name="brush_options_falloff_description">The curve the brush's effect follows as it fades out from its middle to its edge.</string>
 	<string name="brush_options_connected_description">Limits the brush to points that are connected, inside the brush, to the one nearest to where the stroke began.</string>
-	<string name="brush_options_lock_borders_description">Prevents the outline of the mesh or lattice from moving.</string>
+	<string name="brush_options_lock_borders_description">Prevents the outline of the mesh or lattice from moving so that the brush affects the inside only.</string>
 	<string name="transform_options_axis_description">The rotational axis that the selection pivots around.</string>
 	<string name="transform_options_pivot_depth_description">How far forwards or backwards along the Y axis the pivot is moved.</string>
 	<string name="transform_options_depth_surface_description">The shape of the 3D surface applied to the lattice.</string>
