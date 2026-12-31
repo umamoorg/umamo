@@ -1,8 +1,11 @@
 package org.umamo.ui.viewport
 
+import org.umamo.edit.BrushKind
+
 /**
  * Settings keys and fallback defaults for viewport interaction, chrome visibility, grids, and rendering
- * toggles.  Overlay colors live in [ViewportColorSetting].  Defaults mirror `defaultSettings.json`.
+ * toggles.  Overlay colors live in [ViewportColorSetting].  Defaults mirror `defaultSettings.json`.  A brush's have no
+ * copy here: [brushSettingsOf] reads the bundled ones.
  */
 internal object ViewportSettings {
 	const val ZOOM_STEP_KEY = "viewport.zoomStepPercent"
@@ -49,6 +52,12 @@ internal object ViewportSettings {
 	/** The commit clamp for the grid subdivision count: 1 (no minor lines) up to 100 per major cell. */
 	val GRID_SUBDIVISIONS_RANGE = 1..100
 
+	/** The commit clamp for a brush's size: the radius of its ring, in screen pixels. */
+	val BRUSH_SIZE_RANGE = 5f..500f
+
+	/** The commit clamp for a brush's strength, from no effect to its full effect. */
+	val BRUSH_STRENGTH_RANGE = 0f..1f
+
 	/**
 	 * The key of the application grid scale a surface follows: the 2D viewport's world-unit pair or the UV
 	 * editor's texel pair.
@@ -73,4 +82,23 @@ internal object ViewportSettings {
 			OverlaySurface.Viewport2D -> GRID_SUBDIVISIONS_KEY
 			OverlaySurface.UvEditor -> UV_GRID_SUBDIVISIONS_KEY
 		}
+
+	/**
+	 * The key one of [brush]'s settings is stored under.
+	 *
+	 * @param BrushKind brush   The brush.
+	 * @param String    setting The setting's own name, such as `size`.
+	 * @return String The settings key.
+	 */
+	fun brushKey(brush: BrushKind, setting: String): String {
+		val brushName =
+			when (brush) {
+				BrushKind.Grab -> "grab"
+				BrushKind.Push -> "push"
+				BrushKind.Smooth -> "smooth"
+				BrushKind.Pinch -> "pinch"
+			}
+
+		return "viewport.brush.$brushName.$setting"
+	}
 }

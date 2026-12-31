@@ -4,6 +4,7 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
+import kotlinx.serialization.json.JsonPrimitive
 import okio.Path
 import okio.Path.Companion.toPath
 import okio.fakefilesystem.FakeFileSystem
@@ -56,6 +57,18 @@ class SettingsTest {
 		assertEquals(0.5, settings.getDouble("a.ratio"))
 		assertEquals("x", settings.getString("a.name"))
 		assertNull(settings.getInt("a.name")) // wrong type → null, not a throw
+	}
+
+	/** The bundled value stays readable under a user override, before and after a write. */
+	@Test
+	fun getDefaultReadsPastTheUserLayer() {
+		val (_, storage) = storageWith(userJson = """{"interface":{"theme":"light"},"own":1}""")
+		val settings = Settings.load(storage, """{"interface":{"theme":"dark","fontSize":12}}""")
+		settings.setInt("interface.fontSize", 16)
+
+		assertEquals(JsonPrimitive("dark"), settings.getDefault("interface.theme"))
+		assertEquals(JsonPrimitive(12), settings.getDefault("interface.fontSize"))
+		assertNull(settings.getDefault("own"), "a key only the user's file has")
 	}
 
 	@Test
