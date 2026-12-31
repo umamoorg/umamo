@@ -65,7 +65,7 @@ fun ViewportHudOverlay(
 
 	CircleSelectBadge(session = session, areaId = areaId, modifier = modifier)
 
-	// The armed brush has the badge's place whenever no other tool does, a running stroke included.
+	// Show the armed brush badge whenever no other tool claims the badge slot, including during an active stroke.
 	rememberShownBrush(session, areaId)?.let { brush -> BrushBadge(brush = brush, modifier = modifier) }
 
 	// The depth rotation's inset (bottom right): the initiating area's Rotate rotating in depth about a locked axis.  The

@@ -8,12 +8,12 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertTrue
 
-// Tests for the dabs a recorded stroke puts down.
+// Tests dab generation along recorded brush strokes.
 
 class BrushStrokeTest {
 	private fun strokeOf(samples: List<BrushSample>): BrushStroke = BrushStroke(samples, strength = 1f, falloff = ProportionalFalloff.Smooth)
 
-	/** A straight path from (0, 0) to (103, 0), its radius growing from 10 to 20 and its pressure falling from 1 to 0.5. */
+	/** Straight path from (0, 0) to (103, 0) with radius ramping from 10 to 20 and pressure falling from 1 to 0.5. */
 	private fun straightPath(sampleCount: Int): List<BrushSample> =
 		List(sampleCount) { sampleIndex ->
 			val share = sampleIndex / (sampleCount - 1f)
@@ -27,7 +27,7 @@ class BrushStrokeTest {
 
 	@Test
 	fun dabsAreAFifthOfTheRadiusApart() {
-		// A radius of 10 puts them 2 apart, so a path of 9 has four after the press and leaves 1 over.
+		// Radius 10 yields spacing 2, so a length-9 path produces four dabs after the press with 1 unit remaining.
 		val dabs = strokeOf(listOf(BrushSample(0f, 0f, 10f), BrushSample(0f, 9f, 10f))).dabs()
 
 		assertEquals(5, dabs.size)
@@ -40,7 +40,7 @@ class BrushStrokeTest {
 
 	@Test
 	fun spacingCarriesOverABendAndAnUnfinishedStep() {
-		// 3 along x, then 3.5 along y: the dabs at 2 and 4 sit on either side of the corner, and 6 is the last that fits.
+		// 3 units along x then 3.5 along y: dabs at distance 2 and 4 straddle the corner, and 6 is the last that fits.
 		val dabs = strokeOf(listOf(BrushSample(0f, 0f, 10f), BrushSample(3f, 0f, 10f), BrushSample(3f, 3.5f, 10f))).dabs()
 
 		assertEquals(4, dabs.size)
@@ -95,11 +95,11 @@ class BrushStrokeTest {
 
 	@Test
 	fun aNewSizePartwayChangesTheSpacingFromThere() {
-		// The wheel records the same position with a new radius, which puts down no dab of its own.
+		// A wheel resize records the same position with a new radius without emitting a dab.
 		val samples = listOf(BrushSample(0f, 0f, 10f), BrushSample(5f, 0f, 10f), BrushSample(5f, 0f, 40f), BrushSample(31f, 0f, 40f))
 		val dabs = strokeOf(samples).dabs()
 
-		// The step under way when the size changed ends at the old spacing, at 6, and the ones after it are 8 long.
+		// The step in progress finishes at the previous spacing (x = 6), and subsequent steps use the new spacing (8).
 		val expected = listOf(0f, 2f, 4f, 6f, 14f, 22f, 30f)
 		assertEquals(expected.size, dabs.size)
 
@@ -122,7 +122,7 @@ class BrushStrokeTest {
 		assertEquals(1f to 0f, held[1].x to held[1].y)
 		assertEquals(held[1].x to held[1].y, held[2].fromX to held[2].fromY, "the second did not move")
 
-		// The path starts over from a held dab: the next is a whole spacing on, not what was left before it.
+		// A held dab resets the remaining distance, so the next dab sits a full spacing ahead.
 		val movedOn = strokeOf(listOf(press, partway, partway.copy(isHeld = true), BrushSample(3.5f, 0f, 10f))).dabs()
 		assertEquals(3, movedOn.size)
 		assertEquals(3f, movedOn.last().x, 1e-5f)
@@ -130,7 +130,7 @@ class BrushStrokeTest {
 
 	@Test
 	fun dabsAreNeverFurtherApartThanTheirSpacing() {
-		// A path that turns at every sample, so the straight distance between two dabs is at most the spacing along it.
+		// Zigzag path where Euclidean distance between consecutive dabs never exceeds the arc-length spacing.
 		val samples = List(300) { sampleIndex -> BrushSample(sampleIndex * 1.7f, (sampleIndex % 7) * 0.9f, 12f) }
 		val dabs = strokeOf(samples).dabs()
 

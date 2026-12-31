@@ -416,11 +416,11 @@ val ProportionalFalloff.choiceKey: String
 	get() = name.replaceFirstChar { first -> first.lowercaseChar() }
 
 /**
- * A Falloff row, offering every curve.
+ * Creates a Falloff choice parameter listing every curve.
  *
- * @param String              key     The row's parameter key.
- * @param ProportionalFalloff falloff The curve it holds.
- * @return OperatorParameter The row.
+ * @param String              key     The parameter key.
+ * @param ProportionalFalloff falloff The selected curve.
+ * @return OperatorParameter The choice parameter.
  */
 internal fun falloffRow(key: String, falloff: ProportionalFalloff): OperatorParameter =
 	OperatorParameter.ChoiceParameter(
@@ -431,9 +431,9 @@ internal fun falloffRow(key: String, falloff: ProportionalFalloff): OperatorPara
 	)
 
 /**
- * The curve a [falloffRow] holds, falling back to Smooth when the rows have none.
+ * Reads the falloff curve stored in a [falloffRow], defaulting to [ProportionalFalloff.Smooth] when absent.
  *
- * @param String key The row's parameter key.
+ * @param String key The parameter key.
  * @return ProportionalFalloff The curve.
  */
 internal fun List<OperatorParameter>.falloffValue(key: String): ProportionalFalloff {

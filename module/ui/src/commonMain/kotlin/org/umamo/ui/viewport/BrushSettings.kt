@@ -15,15 +15,15 @@ private const val CONNECTED_ONLY = "connectedOnly"
 private const val LOCK_BORDERS = "lockBorders"
 
 /**
- * How one brush paints.  Every brush has its own, kept in the application settings.
+ * Per-brush sculpting parameters persisted in application settings.
  *
- * @property Float               size          The radius of the brush's ring in screen pixels.
- * @property Float               strength      How much of its full effect the brush has, from 0 to 1.
- * @property ProportionalFalloff falloff       How the effect fades from the middle of the brush to its ring.
- * @property Boolean             selectedOnly  Whether only selected points are moved.
- * @property Boolean             connectedOnly Whether only points joined to the one nearest the pointer are moved.
- * @property Boolean             lockBorders   Whether points on the border of a mesh or lattice stay in place.  Only a
- *                                             brush that [canLockBorders] has this setting.
+ * @property Float               size          Brush ring radius in screen pixels.
+ * @property Float               strength      Effect strength, from 0 to 1.
+ * @property ProportionalFalloff falloff       Falloff curve from brush center to ring edge.
+ * @property Boolean             selectedOnly  Whether to affect only selected points.
+ * @property Boolean             connectedOnly Whether to affect only points connected to the nearest vertex.
+ * @property Boolean             lockBorders   Whether to pin mesh or lattice border points.  Only used when
+ *                                             [canLockBorders] is true.
  */
 internal data class BrushSettings(
 	val size: Float,
@@ -34,9 +34,9 @@ internal data class BrushSettings(
 	val lockBorders: Boolean = false,
 ) {
 	/**
-	 * These settings with the size and the strength held to their ranges.
+	 * Returns a copy with [size] and [strength] clamped to their valid ranges.
 	 *
-	 * @return BrushSettings The settings in range.
+	 * @return BrushSettings The clamped settings.
 	 */
 	fun inRange(): BrushSettings =
 		copy(
@@ -54,18 +54,18 @@ internal val BrushKind.canLockBorders: Boolean
 		}
 
 /**
- * Reads [brush]'s settings.  A value the user's file has out of range or of the wrong type reads as the bundled one.
+ * Reads [brush]'s settings, falling back to the bundled default for any out-of-range or invalid user value.
  *
  * @param Settings  settings The application settings.
- * @param BrushKind brush    The brush.
- * @return BrushSettings Its settings.
+ * @param BrushKind brush    The brush to read.
+ * @return BrushSettings The resolved brush settings.
  */
 internal fun brushSettingsOf(settings: Settings, brush: BrushKind): BrushSettings {
 	/**
-	 * Reads one switch.
+	 * Reads a boolean setting by its short name.
 	 *
-	 * @param String setting The setting's own name.
-	 * @return Boolean Whether it is on.
+	 * @param String setting The setting's short name.
+	 * @return Boolean The resolved boolean value.
 	 */
 	fun readSwitch(setting: String): Boolean = readUsable(settings, ViewportSettings.brushKey(brush, setting)) { stored -> stored.takeUnless { it.isString }?.booleanOrNull }
 
@@ -80,20 +80,20 @@ internal fun brushSettingsOf(settings: Settings, brush: BrushKind): BrushSetting
 }
 
 /**
- * Reads the size of Circle select's ring, by the same rule as a brush's.
+ * Reads the Circle select ring radius, falling back to the bundled default if invalid.
  *
  * @param Settings settings The application settings.
- * @return Float The radius in screen pixels.
+ * @return Float The ring radius in screen pixels.
  */
 internal fun circleSelectSizeOf(settings: Settings): Float = readNumber(settings, ViewportSettings.CIRCLE_SELECT_SIZE_KEY, ViewportSettings.BRUSH_SIZE_RANGE)
 
 /**
- * Reads one value, the user's if it can be used and the bundled one if not.
+ * Reads a setting value, preferring the user layer and falling back to the bundled default when missing or invalid.
  *
  * @param Settings settings The application settings.
- * @param String   key      The setting's key.
- * @param Function parse    Turns the stored value into the setting's, or null when it cannot be used.
- * @return T The value.
+ * @param String   key      The settings key.
+ * @param Function parse    Parses a JSON primitive into the setting value, or returns null if invalid.
+ * @return T The resolved value.
  */
 private fun <T : Any> readUsable(settings: Settings, key: String, parse: (JsonPrimitive) -> T?): T {
 	val usable = listOf(settings.get(key), settings.getDefault(key)).firstNotNullOfOrNull { stored -> (stored as? JsonPrimitive)?.let(parse) }
@@ -102,24 +102,24 @@ private fun <T : Any> readUsable(settings: Settings, key: String, parse: (JsonPr
 }
 
 /**
- * Reads one number.
+ * Reads a float setting clamped to [range].
  *
  * @param Settings                 settings The application settings.
- * @param String                   key      The setting's key.
- * @param ClosedFloatingPointRange range    The values that can be used.
- * @return Float The number.
+ * @param String                   key      The settings key.
+ * @param ClosedFloatingPointRange range    The valid value range.
+ * @return Float The resolved value.
  */
 private fun readNumber(settings: Settings, key: String, range: ClosedFloatingPointRange<Float>): Float =
 	readUsable(settings, key) { stored -> stored.takeUnless { it.isString }?.doubleOrNull?.toFloat()?.takeIf { number -> number in range } }
 
 /**
- * Writes what differs between two versions of [brush]'s settings, so a value nobody changed keeps following the bundled
- * one.
+ * Writes only the settings that changed between [before] and [after] so untouched keys continue to
+ * inherit bundled defaults.
  *
  * @param Settings      settings The application settings.
- * @param BrushKind     brush    The brush.
- * @param BrushSettings before   The settings as last read or written.
- * @param BrushSettings after    The settings to store.
+ * @param BrushKind     brush    The brush being updated.
+ * @param BrushSettings before   The previously read or written settings.
+ * @param BrushSettings after    The new settings to persist.
  */
 internal fun writeBrushSettings(settings: Settings, brush: BrushKind, before: BrushSettings, after: BrushSettings) {
 	val storedBefore = storedValuesOf(brush, before)
@@ -132,11 +132,11 @@ internal fun writeBrushSettings(settings: Settings, brush: BrushKind, before: Br
 }
 
 /**
- * [brush]'s settings as they are stored, by each setting's own name.
+ * Serializes [brush]'s settings into JSON primitives keyed by short setting name.
  *
  * @param BrushKind     brush  The brush.
- * @param BrushSettings values Its settings.
- * @return Map The stored values.
+ * @param BrushSettings values The settings to serialize.
+ * @return Map Map of short setting names to JSON primitives.
  */
 private fun storedValuesOf(brush: BrushKind, values: BrushSettings): Map<String, JsonPrimitive> =
 	buildMap {

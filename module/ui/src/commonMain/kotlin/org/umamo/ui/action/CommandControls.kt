@@ -165,14 +165,13 @@ internal fun CommandIconButton(
 }
 
 /**
- * A command family as button-group segments, in the family's order: each wears its command's glyph, is lit while its
- * command is the one in effect, and dispatches it when picked.  A segment is its glyph, so a member with none drawn
- * has no segment.
+ * Builds button-group items for [family] in member order, skipping members without an icon.
+ * Each item selects when its command is active and invokes it on click.
  *
- * @param CommandFamily   family   The family the segments stand for.
- * @param CommandRegistry commands The registry the family is listed from and its segments dispatch through.
- * @param Boolean         labeled  Whether a segment shows its member's label beside the glyph, as an option list does.
- * @return List<ButtonGroupItem> The segments.
+ * @param CommandFamily   family   The command family to list.
+ * @param CommandRegistry commands The registry supplying members and dispatch.
+ * @param Boolean         labeled  Whether to show each command's label beside its icon.
+ * @return List<ButtonGroupItem> The button-group items.
  */
 @Composable
 internal fun familyButtons(

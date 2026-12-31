@@ -151,7 +151,7 @@ class MidiDispatchTest {
 			assertEquals(listOf("button.command"), ran)
 		}
 
-	/** During a brush stroke a press runs nothing but the commands that resize the brush. */
+	/** During an active brush stroke, MIDI presses run only brush-resize commands. */
 	@Test
 	fun aHeldBrushStrokeKeepsPressesBack() =
 		runTest {

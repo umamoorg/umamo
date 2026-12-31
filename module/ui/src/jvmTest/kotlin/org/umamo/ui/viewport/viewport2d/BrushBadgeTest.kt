@@ -46,7 +46,7 @@ import org.umamo.ui.workspace.commands.registerAll
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
-/** The badge at the top of the viewport a brush or Circle select is armed in: what it says, and when it is there. */
+/** Tests the active brush and Circle select HUD badge text, area scoping, and overlay visibility. */
 @OptIn(ExperimentalTestApi::class)
 class BrushBadgeTest {
 	private val brushSettings = bundledBrushSettings()
@@ -86,13 +86,13 @@ class BrushBadgeTest {
 		return onAllNodes(hasText(text) and hasAnyAncestor(hasTestTag(gizmoAreaTag(areaId)))).fetchSemanticsNodes().size
 	}
 
-	/** Runs [change] and lets the HUD follow it. */
+	/** Runs [change] and waits for the HUD to update. */
 	private fun ComposeUiTest.after(change: () -> Unit) {
 		runOnIdle { change() }
 		waitForIdle()
 	}
 
-	/** The badge names the brush in its own viewport alone, follows its size and strength, and goes when it is put down. */
+	/** The brush badge appears only in its armed viewport, tracks size and strength, and hides when disarmed. */
 	@Test
 	fun theBadgeNamesTheBrushAndFollowsItsSettings() =
 		runComposeUiTest {
@@ -120,7 +120,7 @@ class BrushBadgeTest {
 			assertEquals(0, badgesIn(RIGHT_AREA, size = 50, strength = "0.85"))
 		}
 
-	/** Another tool over the brush takes the badge away with the ring, and it is back when the tool is done. */
+	/** An active overlay tool hides the brush badge until the tool is cleared. */
 	@Test
 	fun theBadgeGivesWayToAnotherTool() =
 		runComposeUiTest {
@@ -141,7 +141,7 @@ class BrushBadgeTest {
 			}
 		}
 
-	/** Circle select has a badge with its own size in its own viewport, in Object mode too, and none once it is put down. */
+	/** The Circle select badge shows its radius in its armed viewport (including Object mode) and hides when disarmed. */
 	@Test
 	fun circleSelectsBadgeFollowsItsSize() =
 		runComposeUiTest {
@@ -166,7 +166,7 @@ class BrushBadgeTest {
 			assertEquals(1, circleBadgesIn(LEFT_AREA, size = 50))
 		}
 
-	/** The badge is feedback on a tool in use, so it shows with General Information, or every overlay, turned off. */
+	/** Tool badges remain visible even when General Information or all overlays are disabled. */
 	@Test
 	fun theBadgeShowsWithTheInformationTurnedOff() {
 		val infoOff = ViewportOverlayState(OverlaySurface.Viewport2D).also { state -> state[OverlayToggle.Info] = false }

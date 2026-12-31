@@ -63,7 +63,7 @@ class BrushStrokeGestureTest {
 	/** Halfway between the quad's vertex 1 and the triangle's vertex 0, ten units from each. */
 	private val betweenTheMeshes = Offset(280f, 110f)
 
-	/** Where the pointer rests while the brush's rings are looked at, inside the quad and off its edges. */
+	/** Pointer position inside the quad and away from its edges for ring-rendering checks. */
 	private val ringCenter = Offset(200f, 150f)
 
 	/** Where the quad and the triangle start. */
@@ -107,7 +107,7 @@ class BrushStrokeGestureTest {
 			assertEquals(otherAtRest, rigPositionsOf(session, RIG_OTHER))
 		}
 
-	/** A stroke gives what a proportional Grab from the same place does, on a mesh inside a warp. */
+	/** A Grab brush stroke matches a proportional Grab from the same point on a warped mesh. */
 	@Test
 	fun aStrokeMatchesAProportionalGrab() {
 		val from = Offset(200f, 150f)
@@ -160,7 +160,7 @@ class BrushStrokeGestureTest {
 			assertEquals(listOf(0f, 0f, 20f, 10f, 20f, 20f, 0f, 30f), rigPositionsOf(session, RIG_QUAD))
 		}
 
-	/** A stroke that reaches nothing, a click, a stroke that ends where it began, and one of no strength record no step. */
+	/** Empty, zero-distance, click-only, and zero-strength strokes record no undo step. */
 	@Test
 	fun aStrokeThatChangesNothingRecordsNoStep() {
 		val strokes =
@@ -187,7 +187,7 @@ class BrushStrokeGestureTest {
 		}
 	}
 
-	/** However a stroke is dropped, the model and the renderer are as they were, and what is still held does nothing. */
+	/** Canceling or interrupting a stroke restores model and renderer state and ignores trailing drag events. */
 	@Test
 	fun aDroppedStrokeLeavesNothingBehind() {
 		val endings =
@@ -257,7 +257,7 @@ class BrushStrokeGestureTest {
 			assertEquals(ArmedBrush(BrushKind.Grab, LEFT_AREA), session.armedBrush.value)
 		}
 
-	/** A release while a drive is held lands where the release was, and the held drive shows nothing over it. */
+	/** Releasing while a drive is queued commits at the release position and discards the stale queued result. */
 	@Test
 	fun aReleaseLandsTheStrokeWhereItEnded() =
 		runComposeUiTest {
@@ -277,7 +277,7 @@ class BrushStrokeGestureTest {
 			assertSame(session.model.value, fixture.service.pushedModels.last())
 		}
 
-	/** The wheel changes the brush's size before a stroke, and Shift+Wheel is still the view's zoom. */
+	/** Plain wheel resizes the armed brush before a stroke while Shift+wheel zooms the viewport. */
 	@Test
 	fun theWheelResizesTheBrushAndShiftZooms() =
 		runComposeUiTest {
@@ -297,7 +297,7 @@ class BrushStrokeGestureTest {
 			assertEquals(listOf(LEFT_AREA, RIGHT_AREA), fixture.service.zoomRequests, "the other viewport's wheel still zooms")
 		}
 
-	/** Ctrl+Wheel makes the brush weaker or stronger, from nothing to full, and changes neither its size nor the view. */
+	/** Ctrl+wheel adjusts brush strength within [0, 1] without changing brush size or viewport zoom. */
 	@Test
 	fun ctrlAndTheWheelSetTheStrength() =
 		runComposeUiTest {
@@ -427,7 +427,7 @@ class BrushStrokeGestureTest {
 			assertEquals(ArmedBrush(BrushKind.Grab, LEFT_AREA), session.armedBrush.value)
 		}
 
-	/** The session is idle until a stroke is held, so a changed artwork file still reloads while a brush is only armed. */
+	/** The session stays quiescent while a brush is only armed, becoming busy only during an active stroke. */
 	@Test
 	fun onlyAHeldStrokeKeepsTheSessionBusy() =
 		runComposeUiTest {
@@ -442,7 +442,7 @@ class BrushStrokeGestureTest {
 			assertTrue(session.isQuiescent)
 		}
 
-	/** The ring is drawn at the pointer in the brush's viewport alone, follows its size, and gives way to Circle select's. */
+	/** The brush ring renders only in its armed viewport, tracks radius, and yields to Circle select. */
 	@Test
 	fun theRingShowsTheBrushAtThePointer() =
 		runComposeUiTest {
@@ -471,7 +471,7 @@ class BrushStrokeGestureTest {
 			assertContentEquals(captureArea(LEFT_AREA), underCircle, "Circle select's ring alone")
 		}
 
-	/** A ring inside the brush's shows its strength as a part of its size, and there is none at full strength or at none. */
+	/** An inner ring scales with brush strength and is omitted at 0 and 1. */
 	@Test
 	fun theInnerRingShowsTheStrength() =
 		runComposeUiTest {

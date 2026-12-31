@@ -39,7 +39,7 @@ internal fun ViewportToolbarOverlay(modifier: Modifier = Modifier) {
 	val session = LocalEditorSession.current
 	val colors = LocalUmamoColors.current
 	val shapes = LocalUmamoShapes.current
-	// Which tool is up lights a button, and what is being edited grays the brushes.
+	// Recompose when tool, mode, or edited-owner state changes so active highlights and brush availability refresh.
 	ObserveForCommands(
 		session?.activeSelectTool?.collectAsState()?.value,
 		session?.activeMeshOperator?.collectAsState()?.value,

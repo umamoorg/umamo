@@ -16,8 +16,8 @@ import org.umamo.ui.theme.LocalUmamoTypography
 import org.umamo.ui.viewport.labelResource
 
 /**
- * The Tool tab's Active Tool panel, showing the transform running or the tool armed in this sidebar's area, with a
- * brush's settings under its name, or a note while there is none.
+ * Renders the Tool tab's Active Tool panel for the active transform or armed tool in this
+ * sidebar's area, including brush settings when a brush is armed, or a hint when idle.
  *
  * @param SidebarContext context The sidebar's context.
  */
@@ -52,7 +52,7 @@ internal fun ActiveToolPanel(context: SidebarContext) {
 		return
 	}
 
-	// A brush stays armed under the tools above, and has the panel again when they are done.
+	// An armed brush persists beneath temporary tools and reclaims the panel once they finish.
 	if (armedHere == null) {
 		MutedNote(Res.string.sidebar_tool_settings_hint)
 
@@ -61,16 +61,16 @@ internal fun ActiveToolPanel(context: SidebarContext) {
 
 	LocalCommands.current.titleInEffect(CommandFamily.Brush)?.let { brushName -> ToolName(brushName) }
 
-	// Keyed on the brush, so a value half typed for one is never given to the next.
+	// Keyed by brush so a partially typed field value does not leak across brush switches.
 	key(armedHere.brush) {
 		BrushSettingsRows(armedHere.brush)
 	}
 }
 
 /**
- * The name of the tool the panel is about.
+ * Displays the heading for the active tool.
  *
- * @param String name The localized name.
+ * @param String name The localized tool name.
  */
 @Composable
 private fun ToolName(name: String) {

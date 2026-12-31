@@ -47,10 +47,10 @@ class Settings private constructor(
 	fun get(key: String): JsonElement? = valueAt(merged, key)
 
 	/**
-	 * Resolves a dotted [key] to its bundled value, for a reader that cannot use what the user's file holds.
+	 * Resolves a dotted [key] to its bundled default value, ignoring user overrides.
 	 *
 	 * @param String key Dotted key, e.g. `"viewport.brush.grab.size"`.
-	 * @return JsonElement? The bundled value whatever the user has set, or null if the defaults have none.
+	 * @return JsonElement? The default value, or null if absent.
 	 */
 	fun getDefault(key: String): JsonElement? = valueAt(defaults, key)
 

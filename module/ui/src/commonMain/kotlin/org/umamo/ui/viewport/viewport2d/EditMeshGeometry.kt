@@ -66,7 +66,7 @@ internal enum class BackFacingPick {
 	/** Treated as any other element, so the area draws them like the rest. */
 	Plain,
 
-	/** Passed over for any other element within reach, and left alone by an armed brush: the area dims them. */
+	/** Passed over for front-facing elements within reach and ignored by armed brushes; dimmed by the area. */
 	FrontFirst,
 
 	/** Never picked, boxed, or painted: the area dims them to nothing. */
@@ -176,13 +176,13 @@ internal class EditBoneGeometry(
 }
 
 /**
- * The session owners' geometry and what it was captured from, so a reader can tell whether it is still that of the
- * session.  Composition holds one, which is a step old from a commit until the overlay recomposes.
+ * Snapshot of the session owners' geometry and the state it was captured from, allowing callers to detect
+ * staleness between a commit and the next recomposition.
  *
- * @property PuppetModel             model      The model.
- * @property List<ElementOwner>      owners     The session's owners.
- * @property ElementEditStage        stage      Where the session edited.
- * @property List<EditOwnerGeometry> geometries The geometry of each owner that is drawn there ([editOwnerGeometries]).
+ * @property PuppetModel             model      The captured model.
+ * @property List<ElementOwner>      owners     The captured session owners.
+ * @property ElementEditStage        stage      The edit stage at capture time.
+ * @property List<EditOwnerGeometry> geometries Geometry for each owner drawn at [stage] ([editOwnerGeometries]).
  */
 internal class EditGeometryCapture(
 	val model: PuppetModel,
@@ -191,10 +191,10 @@ internal class EditGeometryCapture(
 	val geometries: List<EditOwnerGeometry>,
 ) {
 	/**
-	 * Whether [session] still edits the same owners of the same model in the same place.
+	 * Whether this capture still matches [session]'s current model, owners, and edit stage.
 	 *
-	 * @param EditorSession session The session.
-	 * @return Boolean True when the geometry is the session's now.
+	 * @param EditorSession session The session to check against.
+	 * @return Boolean True if this capture is still current.
 	 */
 	fun isCurrentFor(session: EditorSession): Boolean {
 		val stageNow = session.elementEditStage()
@@ -204,10 +204,10 @@ internal class EditGeometryCapture(
 }
 
 /**
- * Captures the geometry of what [session] edits now.
+ * Captures the current editable owner geometry for [session].
  *
- * @param EditorSession session The session.
- * @return EditGeometryCapture The capture.
+ * @param EditorSession session The session to capture from.
+ * @return EditGeometryCapture The captured geometry snapshot.
  */
 internal fun captureEditGeometry(session: EditorSession): EditGeometryCapture {
 	val model = session.model.value

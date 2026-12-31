@@ -22,11 +22,11 @@ import org.umamo.ui.theme.LocalUmamoTypography
 import org.umamo.ui.viewport.LocalBrushSettings
 import org.umamo.ui.viewport.ViewportSettings
 
-/** The change of one chevron press or scrub notch on the Strength row. */
+/** Step size for one chevron press or scrub notch on the Strength field. */
 private const val STRENGTH_ROW_STEP = 0.01f
 
 /**
- * The settings of the brush that is armed, each of them that brush's own and in effect from the next stroke.
+ * Renders per-brush settings rows for [brush]; changes apply starting with the next stroke.
  *
  * @param BrushKind brush The armed brush.
  */
@@ -53,13 +53,13 @@ internal fun BrushSettingsRows(brush: BrushKind) {
 	Tooltip(text = stringResource(Res.string.brush_options_falloff_description)) {
 		Text(text = stringResource(Res.string.transform_options_falloff), style = LocalUmamoTypography.current.bodySmall, color = LocalUmamoColors.current.text)
 	}
-	// Keyed on the falloff for its changes alone: each rebuilds the curves, whose commands say which is current.
+	// Keyed on falloff so curve button items rebuild only when the selected falloff changes.
 	ButtonGroup(
 		items = key(settings.falloff) { familyButtons(CommandFamily.BrushFalloff, commands, labeled = true) },
 		modifier = Modifier.fillMaxWidth(),
 		axis = StackAxis.Vertical,
 	)
-	// The width of the panel for each, since half of it has no room for their labels.
+	// Each checkbox spans the full panel width because a split row leaves too little room for labels.
 	Tooltip(text = stringResource(Res.string.brush_settings_selected_description)) {
 		Checkbox(
 			checked = settings.selectedOnly,
@@ -76,7 +76,7 @@ internal fun BrushSettingsRows(brush: BrushKind) {
 	}
 }
 
-/** The settings of Circle select while it is armed: the size of its ring. */
+/** Renders the ring radius setting row for Circle select. */
 @Composable
 internal fun CircleSelectSettingsRows() {
 	val brushSettings = LocalBrushSettings.current
@@ -88,11 +88,11 @@ internal fun CircleSelectSettingsRows() {
 }
 
 /**
- * The size of the ring a tool has at the pointer.
+ * Renders a radius field row for pointer-ring tools.
  *
- * @param Float    size         The ring's radius in screen pixels.
+ * @param Float    size         The ring radius in screen pixels.
  * @param String   description  The row's localized description.
- * @param Function onSizeChange Takes the size entered.
+ * @param Function onSizeChange Invoked with the new radius.
  */
 @Composable
 private fun SizeRow(size: Float, description: String, onSizeChange: (Float) -> Unit) {

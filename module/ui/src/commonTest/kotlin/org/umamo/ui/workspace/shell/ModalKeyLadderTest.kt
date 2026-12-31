@@ -1083,7 +1083,7 @@ class ModalKeyLadderTest {
 			}
 		}
 
-	/** Escape and Enter put an armed brush down, leaving the selection and the mode as they are. */
+	/** Escape and Enter disarm an active brush without changing the mode or selection. */
 	@Test
 	fun anArmedBrushTakesEscapeAndEnter() {
 		for (key in listOf(Key.Escape, Key.Enter, Key.NumPadEnter)) {
@@ -1101,7 +1101,7 @@ class ModalKeyLadderTest {
 		}
 	}
 
-	/** What runs over an armed brush ends first: a stroke, a select tool, Zoom Region, and the drag of a panel. */
+	/** Active overlays take Escape before an armed brush: stroke, select tool, Zoom Region, and panel row drag. */
 	@Test
 	fun escapeEndsWhatRunsOverABrushBeforeTheBrush() {
 		val running =
@@ -1138,8 +1138,8 @@ class ModalKeyLadderTest {
 	}
 
 	/**
-	 * A held stroke takes every key press and runs only what resizes the brush.  Escape asks for the stroke to be
-	 * dropped, and with no stroke held each key does what it is bound to.
+	 * An active stroke consumes every key press and runs only brush-resize commands.  Escape requests stroke
+	 * cancellation; once the stroke ends, keys dispatch normally.
 	 */
 	@Test
 	fun aHeldStrokeTakesEveryKeyAndRunsOnlyTheBrushSize() =
@@ -1187,7 +1187,7 @@ class ModalKeyLadderTest {
 			collector.cancel()
 		}
 
-	/** A dialog that comes up during a stroke still has the keys. */
+	/** A dialog shown during an active stroke still takes precedence for key events. */
 	@Test
 	fun aDialogOutranksAHeldStroke() {
 		val session = session(EditorMode.Edit)

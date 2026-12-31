@@ -204,7 +204,7 @@ internal fun EditorSession.amendDrive(
 		?: when (stage) {
 			ElementEditStage.Rest -> amendLastCommit(record, result.folded)
 
-			// Amending the model would keep the pending lattice of the run before.
+			// Amending the model alone would leave the previous rerun's pending lattice in place.
 			is ElementEditStage.Posed -> amendLastPendingDeformerForms(record, DeformerFormOverrides.Empty)
 		}
 
@@ -270,16 +270,16 @@ internal fun meshDriveJobs(
 	}
 
 /**
- * Builds one drive job per owner a Grab stroke carries any of, with how strongly it carries each point.
+ * Builds one [MeshDriveJob] per owner affected by a Grab stroke, carrying each point's brush influence.
  *
- * @param BrushStroke              stroke     The stroke.
- * @param List<BrushMesh>          meshes     What it can reach, as it was at the press.
- * @param List<OwnerWorldGeometry> geometries The world geometry of each of [meshes], in the same order.
- * @return List<MeshDriveJob> The jobs in that order, empty when the stroke reaches nothing.
+ * @param BrushStroke              stroke     The Grab stroke.
+ * @param List<BrushMesh>          meshes     Candidate meshes captured at pointer press.
+ * @param List<OwnerWorldGeometry> geometries World geometry corresponding to [meshes] by index.
+ * @return List<MeshDriveJob> Drive jobs for affected owners, or empty if no points move.
  */
 internal fun grabDriveJobs(stroke: BrushStroke, meshes: List<BrushMesh>, geometries: List<OwnerWorldGeometry>): List<MeshDriveJob> =
 	stroke.grabInfluences(meshes).mapIndexedNotNull { ownerIndex, influences ->
-		// A point right at the ring's edge is under the brush and does not move.
+		// Exclude points on the exact boundary of the ring whose falloff weight is zero.
 		val moving = influences.filterValues { influence -> influence.weight > 0f }
 
 		if (moving.isEmpty()) {

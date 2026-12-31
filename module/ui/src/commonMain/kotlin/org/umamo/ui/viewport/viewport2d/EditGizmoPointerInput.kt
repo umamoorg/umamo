@@ -84,7 +84,7 @@ internal suspend fun PointerInputScope.editGizmoPointerLoop(
 
 			val armedBrush = session.armedBrush.value?.takeIf { armed -> armed.areaId == areaId && latchedOperator == null && latchedTool == null }
 
-			// A tool armed mid-stroke, or the brush put down, ends the stroke the same way.
+			// Cancel any active stroke if the brush is disarmed or another tool takes over.
 			if (armedBrush == null) {
 				brushStroke.cancel()
 			}
@@ -96,7 +96,7 @@ internal suspend fun PointerInputScope.editGizmoPointerLoop(
 				// Circle select consumes all events while painting or erasing.
 				marquee.handleCircleEvent(event, change, activeCamera, size)
 			} else if (armedBrush != null) {
-				// The brush leaves a right-click for the menu or the cursor, and navigation its middle drag and Shift+Wheel.
+				// Unhandled right-clicks, middle-drags, and Shift+Wheel fall through for context actions and navigation.
 				deformerHover.clear()
 
 				if (!brushStroke.handleEvent(armedBrush.brush, event, change, activeCamera, size)) {

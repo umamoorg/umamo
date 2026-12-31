@@ -19,7 +19,7 @@ import org.umamo.ui.viewport.falloffIcon
 import org.umamo.ui.viewport.falloffLabelResource
 import org.umamo.ui.workspace.SpaceScope
 
-/** The localized palette title for each of a brush's falloff curves. */
+/** Localized palette titles for each brush falloff curve. */
 private val BRUSH_FALLOFF_TITLES: Map<ProportionalFalloff, StringResource> =
 	mapOf(
 		ProportionalFalloff.Smooth to Res.string.cmd_brush_falloff_smooth,
@@ -33,12 +33,12 @@ private val BRUSH_FALLOFF_TITLES: Map<ProportionalFalloff, StringResource> =
 	)
 
 /**
- * The commands that arm the brushes, put them down, and pick the armed one's falloff.
+ * Registers commands for toggling brushes and choosing the armed brush's falloff curve.
  *
- * @param EditorSession?      editorSession The open document's session, or null (every command then no-ops).
- * @param CommandRouting      routing       Resolves which viewport the pointer means at dispatch time.
- * @param BrushSettingsStore  brushSettings The application's brush settings, for the brush used last and each brush's falloff.
- * @param SessionAvailability availability  The shared document-scoped availability tiers.
+ * @param EditorSession?      editorSession Open document's session, or null (commands then no-op).
+ * @param CommandRouting      routing       Resolves the target viewport at dispatch time.
+ * @param BrushSettingsStore  brushSettings Application brush settings for the last-used brush and per-brush falloff.
+ * @param SessionAvailability availability  Shared document-scoped availability tiers.
  * @return List<Command> The commands to register.
  */
 internal fun brushCommands(
@@ -83,13 +83,13 @@ internal fun brushCommands(
 			availability = availability.takesBrush,
 			spaces = SpaceScope.Viewport2D,
 		) {
-			// A brush is armed in the viewport under the pointer, so the pie opens only where its choices can be.
+			// A brush arms in the hovered viewport, so open the pie menu only when a viewport is under the pointer.
 			if (routing.viewportArea() != null) {
 				editorSession?.openPieMenu(PieMenuKind.Brush)
 			}
 		},
-		// The toolbar's brush buttons and the pie's choices: each is lit while it is armed, and puts the brush down when
-		// run again where it is armed.
+		// Shared by the toolbar buttons and pie menu: highlighted while armed, and disarms when run again in the
+		// same viewport.
 		Command(
 			"brush.grab",
 			title = Res.string.cmd_brush_grab,

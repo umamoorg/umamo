@@ -16,7 +16,7 @@ import org.umamo.ui.workspace.commands.pieMenuEntriesFor
  * Arms are ordered by UI stacking; ModalKeyLadderTest pins this order.
  */
 
-/** The commands that run during a brush stroke, which change nothing but the size of the brush. */
+/** Commands permitted during an active brush stroke (radius adjustments only). */
 private val COMMANDS_DURING_A_STROKE = setOf("mesh.circleSelect.grow", "mesh.circleSelect.shrink")
 
 /**
@@ -133,7 +133,7 @@ internal fun handleModalKeyLadder(stroke: ShellKeyStroke, state: ShellModalState
 				}
 			}
 
-			// A held brush stroke takes every key: Escape drops it, and only the brush's size can change under it.
+			// An active brush stroke captures all key events: Escape cancels it, and only brush-size commands run.
 			stroke.isDown && editorSession?.brushStrokeRunning?.value == true -> {
 				if (isEscapeDown) {
 					editorSession.requestMeshGestureCancel()
@@ -256,7 +256,7 @@ internal fun handleModalKeyLadder(stroke: ShellKeyStroke, state: ShellModalState
 				true
 			}
 
-			// Put an armed brush down.  Whatever else runs over the brush has taken Escape above.
+			// Disarm the active brush; higher-precedence overlays and strokes have already handled Escape above.
 			(isEscapeDown || isEnterDown) && editorSession?.armedBrush?.value != null && !editorSession.viewportGestureActive.value -> {
 				editorSession.clearBrush()
 				true
@@ -301,11 +301,11 @@ internal fun shellHoldsInput(state: ShellModalState): Boolean =
 	}
 
 /**
- * Returns true when a held brush stroke keeps a command from running, so that nothing edits what it is painting over.
+ * Returns true when an active brush stroke blocks [commandId] from mutating state mid-stroke.
  *
  * @param ShellModalState state     Modal state consulted by the ladder.
- * @param String          commandId The command a key or a controller asks for.
- * @return Boolean True when the command has to wait for the release.
+ * @param String          commandId Command requested by a key or controller input.
+ * @return Boolean True when the command is blocked until the stroke ends.
  */
 internal fun strokeHoldsCommand(state: ShellModalState, commandId: String): Boolean =
 	state.editorSession?.brushStrokeRunning?.value == true && commandId !in COMMANDS_DURING_A_STROKE
@@ -319,11 +319,10 @@ internal fun strokeHoldsCommand(state: ShellModalState, commandId: String): Bool
 internal fun gestureHoldsPose(state: ShellModalState): Boolean = gestureRuns(state.editorSession, state.scrubCancel)
 
 /**
- * Translates a key press into a [KeyChord] and invokes its bound command, unless a held brush stroke keeps it from
- * running ([strokeHoldsCommand]).
+ * Translates a key press into a [KeyChord] and invokes its bound command unless blocked by [strokeHoldsCommand].
  *
  * @param ShellKeyStroke  stroke Decoded key press.
- * @param ShellModalState state  The keymap to look in and the registry to dispatch into.
+ * @param ShellModalState state  Modal state supplying the keymap and command registry.
  * @return Boolean True when a bound command ran.
  */
 private fun handleShellKey(stroke: ShellKeyStroke, state: ShellModalState): Boolean {

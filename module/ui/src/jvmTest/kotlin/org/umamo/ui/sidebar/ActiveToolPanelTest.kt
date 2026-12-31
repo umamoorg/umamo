@@ -67,7 +67,7 @@ private const val AREA_ID = "viewport-1"
 /** Pins the Tool tab's Active Tool panel: the settings of the armed brush and of Circle select, and which tool has the panel. */
 @OptIn(ExperimentalTestApi::class)
 class ActiveToolPanelTest {
-	/** The Grab brush's settings before a case changes any, each a value no other brush has. */
+	/** Initial Grab brush settings, chosen so every field differs from the other brushes. */
 	private val grabAtFirst = BrushSettings(size = 120f, strength = 0.8f, falloff = ProportionalFalloff.Smooth)
 
 	private val brushSettings = bundledBrushSettings().also { store -> store.update(BrushKind.Grab) { grabAtFirst } }
@@ -99,7 +99,7 @@ class ActiveToolPanelTest {
 		return session
 	}
 
-	/** Opens the field showing [text] and replaces what it holds. */
+	/** Opens the field displaying [text] and replaces its value. */
 	private fun ComposeUiTest.typeInto(text: String, typed: String) {
 		onNodeWithText(text).performMouseInput { click() }
 		waitForIdle()
@@ -107,13 +107,13 @@ class ActiveToolPanelTest {
 		waitForIdle()
 	}
 
-	/** Confirms the field being typed in. */
+	/** Confirms the focused text field with Enter. */
 	private fun ComposeUiTest.confirm() {
 		onNode(hasSetTextAction() and isFocused()).performKeyInput { pressKey(Key.Enter) }
 		waitForIdle()
 	}
 
-	/** Runs [change] on the session and lets the panel follow it. */
+	/** Runs [change] on the session and waits for the panel to update. */
 	private fun ComposeUiTest.after(change: () -> Unit) {
 		runOnIdle { change() }
 		waitForIdle()
@@ -124,10 +124,10 @@ class ActiveToolPanelTest {
 		onAllNodesWithText(getString(text)).assertCountEquals(if (shown) 1 else 0)
 	}
 
-	/** The settings of the brushes that are not armed. */
+	/** Settings for all brushes other than Grab. */
 	private fun BrushSettingsStore.ofTheOthers(): List<BrushSettings> = BrushKind.entries.filter { brush -> brush != BrushKind.Grab }.map { brush -> this[brush] }
 
-	/** The rows show the armed brush's settings under its name, and each changes that brush and no other. */
+	/** Each row edits the armed brush's settings without affecting other brushes. */
 	@Test
 	fun eachRowChangesTheArmedBrushAlone() =
 		runComposeUiTest {
@@ -154,7 +154,7 @@ class ActiveToolPanelTest {
 			assertEquals(othersAtFirst, brushSettings.ofTheOthers())
 		}
 
-	/** A typed value out of a row's range comes back as the nearer end of it. */
+	/** Out-of-range typed values clamp to the row's bounds. */
 	@Test
 	fun aTypedValueIsHeldToTheRange() =
 		runComposeUiTest {
@@ -166,7 +166,7 @@ class ActiveToolPanelTest {
 			assertEquals(grabAtFirst.copy(size = 500f, strength = 1f), brushSettings[BrushKind.Grab])
 		}
 
-	/** The size row follows the wheel and the size keys, which change the brush outside the panel. */
+	/** The size row reflects external changes from the wheel or size shortcuts. */
 	@Test
 	fun theRowsFollowAChangeMadeElsewhere() =
 		runComposeUiTest {
@@ -175,7 +175,7 @@ class ActiveToolPanelTest {
 			onNodeWithText("128.00").assertExists()
 		}
 
-	/** A falloff button gives the brush its curve and lights up, and proportional editing keeps its own. */
+	/** Selecting a falloff updates only the armed brush and leaves proportional editing unchanged. */
 	@Test
 	fun aFalloffButtonIsTheBrushsAlone() =
 		runComposeUiTest {
@@ -196,7 +196,7 @@ class ActiveToolPanelTest {
 			smooth.assertIsNotSelected()
 		}
 
-	/** A brush armed in another viewport leaves this one's sidebar with its note, and so does putting the brush down. */
+	/** Only the area where the brush is armed shows its settings; other areas and disarmed state show the hint. */
 	@Test
 	fun onlyTheAreaTheBrushIsArmedInShowsItsSettings() =
 		runComposeUiTest {
@@ -216,7 +216,7 @@ class ActiveToolPanelTest {
 			assertShown(Res.string.brush_options_size, false)
 		}
 
-	/** A tool over the brush has the panel until it is done, and the brush has it again after. */
+	/** An active overlay tool temporarily replaces the brush settings in the panel. */
 	@Test
 	fun aToolOverTheBrushTakesThePanelUntilItIsDone() =
 		runComposeUiTest {
@@ -241,7 +241,7 @@ class ActiveToolPanelTest {
 			}
 		}
 
-	/** Circle select's row shows the size of its ring in the area it is armed in, and changes that and no brush. */
+	/** Circle select's size row edits only its own radius in its armed area. */
 	@Test
 	fun circleSelectShowsItsSize() =
 		runComposeUiTest {
@@ -267,7 +267,7 @@ class ActiveToolPanelTest {
 			assertShown(Res.string.brush_options_size, false)
 		}
 
-	/** A strength being typed for one brush is not given to the next one armed. */
+	/** An uncommitted typed value does not leak to the next armed brush. */
 	@Test
 	fun aHalfTypedValueStaysWithItsBrush() =
 		runComposeUiTest {

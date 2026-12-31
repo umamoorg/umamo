@@ -104,7 +104,7 @@ class ViewportToolbarTest {
 			assertEquals(listOf("Rotate Vertices"), litTools())
 		}
 
-	/** A brush is lit while it is armed, over the select tool that runs over it too. */
+	/** An armed brush stays highlighted even while a select tool is active on top of it. */
 	@Test
 	fun theArmedBrushIsLit() =
 		runComposeUiTest {
@@ -128,7 +128,7 @@ class ViewportToolbarTest {
 			assertEquals(emptyList(), litTools())
 		}
 
-	/** The brushes are grayed where there is nothing to brush, as the mode and what is being edited change. */
+	/** Brushes are disabled when there is nothing to brush, across mode and edit-owner changes. */
 	@Test
 	fun theBrushesAreGrayedWhereThereIsNothingToBrush() =
 		runComposeUiTest {

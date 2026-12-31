@@ -19,24 +19,24 @@ import kotlin.test.assertNull
 import kotlin.test.assertSame
 import kotlin.test.assertTrue
 
-/** The viewport the brush is armed in. */
+/** Viewport where the brush is armed. */
 private const val BRUSH_AREA = "area-brush"
 
-/** Another viewport, with no brush. */
+/** Secondary viewport with no armed brush. */
 private const val OTHER_AREA = "area-other"
 
 /**
- * Tests how long an armed brush stays armed: over other tools, undo, and a switch of what is edited, until it is put
- * down, its viewport closes, or the session leaves what a brush can edit.
+ * Tests armed brush lifetime across other tools, undo/redo, and target switches until disarmed, its viewport closes,
+ * or the session leaves a brushable target.
  */
 class ArmedBrushTest {
 	private val grabBrush = ArmedBrush(BrushKind.Grab, BRUSH_AREA)
 
 	/**
-	 * A session over the lattice rig editing [target] in Edit mode, with everything selected.
+	 * Creates an Edit-mode session over the lattice rig with [target] active and all elements selected.
 	 *
-	 * @param SelectionTarget target What to edit.
-	 * @return EditorSession The session.
+	 * @param SelectionTarget target The target to edit.
+	 * @return EditorSession The configured session.
 	 */
 	private fun editing(target: SelectionTarget): EditorSession {
 		val session = EditorSession(PoseLatticeTestRig.model())
@@ -49,9 +49,9 @@ class ArmedBrushTest {
 	}
 
 	/**
-	 * A session editing the rig's mesh with the Grab brush armed.
+	 * Creates a session editing the rig's mesh with the Grab brush armed.
 	 *
-	 * @return EditorSession The session.
+	 * @return EditorSession The configured session.
 	 */
 	private fun brushing(): EditorSession {
 		val session = editing(SelectionTarget.Drawable(art))

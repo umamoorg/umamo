@@ -8,26 +8,26 @@ import kotlin.math.min
 /**
  * Median nearest-edge distance over the first [pointCount] dotted points, used to shrink overlay dots at low zoom.
  *
- * [depth] counts toward each distance, so a lattice folded or turned in depth keeps its spacing where its points
- * draw on top of each other, and only the zoom shrinks its dots.
+ * [depth] is included in each distance so a lattice folded or rotated in depth keeps its spacing even when points
+ * overlap in projection, leaving only zoom to shrink its dots.
  *
- * @param FloatArray   positions     The points, interleaved; any after the first [pointCount] are not read.
- * @param IntArray     edgeEndpoints The edges as index pairs into [positions].  An edge that reaches a point past the
- *                                   first [pointCount] is not read.
- * @param Int          pointCount    How many points, from the first, are dotted.
- * @param LatticeDepth depth         How deep each point sits, in the units of [positions]; flat for a mesh.
+ * @param FloatArray   positions     The points, interleaved; any after the first [pointCount] are ignored.
+ * @param IntArray     edgeEndpoints The edges as index pairs into [positions].  Edges referencing indices past
+ *                                   [pointCount] are ignored.
+ * @param Int          pointCount    Number of leading points that are dotted.
+ * @param LatticeDepth depth         Per-point depth in the units of [positions]; flat for a mesh.
  * @return Float The spacing; infinite when no edge joins two of the points.
  */
 fun pointSpacing(positions: FloatArray, edgeEndpoints: IntArray, pointCount: Int, depth: LatticeDepth = LatticeDepth.Flat): Float =
 	medianNearestGap(edgeEndpoints, pointCount) { first, second -> pointGap(positions, depth, first, second) }
 
 /**
- * The distance between two points, their depth included.
+ * Returns the Euclidean distance between two points, including depth.
  *
- * @param FloatArray   positions The points, interleaved.
- * @param LatticeDepth depth     How deep each point sits, in the units of [positions].
- * @param Int          first     The first point's index.
- * @param Int          second    The second point's index.
+ * @param FloatArray   positions The interleaved point positions.
+ * @param LatticeDepth depth     Per-point depth in the units of [positions].
+ * @param Int          first     The first point index.
+ * @param Int          second    The second point index.
  * @return Float The distance.
  */
 internal fun pointGap(positions: FloatArray, depth: LatticeDepth, first: Int, second: Int): Float {
@@ -37,13 +37,12 @@ internal fun pointGap(positions: FloatArray, depth: LatticeDepth, first: Int, se
 }
 
 /**
- * The median, over the first [pointCount] points, of the gap to the nearest point an edge joins each to.
+ * Returns the median nearest-neighbor edge distance across the first [pointCount] points.
  *
- * @param IntArray edgeEndpoints The edges as index pairs.  An edge that reaches a point past the first [pointCount] is
- *                               not read.
- * @param Int      pointCount    How many points, from the first, are measured.
- * @param Function gapOf         The gap along the edge between the two point indices it is given, in the edge's order.
- * @return Float The median gap; infinite when no edge joins two of the points.
+ * @param IntArray edgeEndpoints The edges as index pairs.  Edges referencing indices past [pointCount] are ignored.
+ * @param Int      pointCount    Number of leading points to measure.
+ * @param Function gapOf         Computes the edge length between the two given point indices, in edge order.
+ * @return Float The median distance; infinite when no edge joins two of the points.
  */
 internal inline fun medianNearestGap(edgeEndpoints: IntArray, pointCount: Int, gapOf: (Int, Int) -> Float): Float {
 	val nearestGaps = FloatArray(pointCount) { Float.POSITIVE_INFINITY }

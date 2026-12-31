@@ -260,7 +260,7 @@ class UvEditGizmoOverlayGestureTest {
 			assertEquals(setOf<MeshElement>(MeshElement.Vertex(2)), session.meshSelection.value.elementsOf(UV_RIG_QUAD))
 		}
 
-	/** The armed Circle's ring shows while the pointer is over the overlay and goes as it leaves. */
+	/** The armed Circle Select ring shows while the pointer is over the overlay and hides when it leaves. */
 	@Test
 	fun theCirclesRingGoesWithThePointer() =
 		runComposeUiTest {
@@ -298,7 +298,7 @@ class UvEditGizmoOverlayGestureTest {
 			assertNull(fixture.circleStrokeByArea.getValue(LEFT_AREA).value, "the release commits the stroke and clears the state")
 		}
 
-	/** One move that jumps over points selects them, as in the viewport. */
+	/** A single move sweeping over vertices selects them, matching the 2D viewport. */
 	@Test
 	fun oneMoveSelectsEverythingItPassesOver() =
 		runComposeUiTest {

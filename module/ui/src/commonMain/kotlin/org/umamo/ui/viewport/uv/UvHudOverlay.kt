@@ -18,9 +18,9 @@ import org.umamo.ui.viewport.ViewportZoomBadge
 import kotlin.math.roundToInt
 
 /**
- * The UV editor's HUD layer, the sibling assembly of [org.umamo.ui.viewport.viewport2d.ViewportHudOverlay]: the status badge of the
- * modal operator or Circle select, the active-mesh info chip, and the zoom readout.  Draw-only: it installs no pointer
- * input, so the host mounts it last and nothing below loses a gesture.
+ * The UV editor's HUD layer, the sibling assembly of [org.umamo.ui.viewport.viewport2d.ViewportHudOverlay]: the
+ * modal-operator and Circle-select status badges, the active-mesh info chip, and the zoom readout.  Draw-only: it
+ * installs no pointer input, so the host mounts it last and nothing below loses a gesture.
  *
  * The operator badge's proportional segment reads the UV editor's texel radius, not the session's world radius; the
  * host owns that state, so it is passed in rather than collected here.

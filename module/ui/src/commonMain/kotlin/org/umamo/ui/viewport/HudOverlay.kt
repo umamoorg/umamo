@@ -45,7 +45,7 @@ import kotlin.math.roundToInt
 /** How wide each active-mesh info row may get before it ellipsizes, so one long name cannot cover the art. */
 private val ACTIVE_MESH_INFO_MAX_WIDTH = 260.dp
 
-/** The decimals [BrushBadge] shows a strength with, as the strength fields do. */
+/** Decimal places used when formatting strength in [BrushBadge], matching the strength field. */
 private const val BRUSH_BADGE_STRENGTH_DECIMALS = 2
 
 /**
@@ -225,7 +225,7 @@ internal fun ModalOperatorBadge(
 }
 
 /**
- * The top-center badge of a viewport a brush is armed in, showing the brush's name, size, and strength.
+ * Displays the top-center HUD badge for an armed brush, showing its name, radius, and strength.
  *
  * @param BrushKind brush    The armed brush.
  * @param Modifier  modifier The layout modifier.
@@ -233,7 +233,7 @@ internal fun ModalOperatorBadge(
 @Composable
 internal fun BrushBadge(brush: BrushKind, modifier: Modifier = Modifier) {
 	val brushName = LocalCommands.current.titleInEffect(CommandFamily.Brush) ?: return
-	// Read here and not by the caller, so that turning the wheel recomposes the badge alone.
+	// Read brush settings here so scrolling the wheel recomposes only this badge.
 	val settings = LocalBrushSettings.current[brush]
 	ToolStatusChip(
 		text = stringResource(Res.string.hud_brush, brushName, settings.size.roundToInt(), formatDecimals(settings.strength, BRUSH_BADGE_STRENGTH_DECIMALS)),
@@ -242,11 +242,10 @@ internal fun BrushBadge(brush: BrushKind, modifier: Modifier = Modifier) {
 }
 
 /**
- * The top-center badge of the viewport or UV editor Circle select is armed in, showing its name and the size of its
- * ring.  Every other area shows nothing.
+ * Displays the top-center HUD badge showing Circle select's name and radius in the area where it is armed.
  *
- * @param EditorSession session  The session the tool is armed in.
- * @param String        areaId   The area this badge is over.
+ * @param EditorSession session  The session holding the active select tool.
+ * @param String        areaId   The area hosting this badge.
  * @param Modifier      modifier The layout modifier.
  */
 @Composable
@@ -262,9 +261,9 @@ internal fun CircleSelectBadge(session: EditorSession, areaId: String, modifier:
 }
 
 /**
- * The chip at the top center of a viewport or a UV editor that says what the tool in use is doing.
+ * Renders a top-center status chip describing the active tool in a viewport or UV editor.
  *
- * @param String   text     The localized text.
+ * @param String   text     The localized status text.
  * @param Modifier modifier The layout modifier.
  */
 @Composable

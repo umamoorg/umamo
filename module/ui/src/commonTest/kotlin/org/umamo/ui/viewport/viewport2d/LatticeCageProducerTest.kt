@@ -139,7 +139,7 @@ class LatticeCageProducerTest {
 		assertTrue(back.dotSpacingByOwner.getValue(owner) > 0f)
 	}
 
-	/** The body lattice's right column drawn on its left, 40 behind it, so only depth tells the two apart. */
+	/** Right column coincides with the left in x/z at depth 40, so only depth separates them. */
 	@Test
 	fun aLatticeFoldedInDepthKeepsItsDotSpacing() {
 		val session = latticeRigSession(listOf(SelectionTarget.Deformer(LATTICE_RIG_BODY)))

@@ -76,14 +76,14 @@ import kotlin.test.assertTrue
 private const val BRUSHED_VIEWPORT = "brushedViewport"
 
 /**
- * The keys, the toolbar button, the right button, and the operation strip with a brush armed, and the Tool tab with one or
- * with Circle select, through the whole shell.
+ * Tests brush shortcuts, toolbar toggle, right-click handling, the operation strip, and Tool tab inputs
+ * through the full shell.
  */
 @OptIn(ExperimentalTestApi::class)
 class ShellBrushKeysTest {
-	/** A viewport of the shell with the Edit overlay in it and nothing drawn beneath. */
+	/** Shell viewport host that renders only the Edit overlay. */
 	private class OverlayViewportHost(private val session: EditorSession) : ViewportHost {
-		/** The area the shell shows the viewport in. */
+		/** Area ID assigned by the shell to this viewport. */
 		var areaId: String? = null
 		private val service = StubPuppetViewportService()
 
@@ -105,7 +105,7 @@ class ShellBrushKeysTest {
 		}
 	}
 
-	/** The brush settings of the shell that is mounted, with a Grab brush that covers the whole quad. */
+	/** Brush settings for the mounted shell, configured with a Grab brush covering the entire quad. */
 	private val brushSettings =
 		bundledBrushSettings().also { store -> store.update(BrushKind.Grab) { BrushSettings(size = 100f, strength = 1f, falloff = ProportionalFalloff.Constant) } }
 
@@ -142,7 +142,7 @@ class ShellBrushKeysTest {
 		return session
 	}
 
-	/** Presses the primary button at the viewport's middle, where the quad is, and drags. */
+	/** Presses the primary button at the viewport center (over the quad) and drags. */
 	private fun ComposeUiTest.beginStroke(session: EditorSession) {
 		onNodeWithTag(BRUSHED_VIEWPORT).performMouseInput {
 			moveTo(center)
@@ -153,13 +153,13 @@ class ShellBrushKeysTest {
 		assertTrue(session.brushStrokeRunning.value, "fixture: the stroke is held")
 	}
 
-	/** Presses and releases a key wherever the keyboard is. */
+	/** Presses and releases [key] at the root node. */
 	private fun ComposeUiTest.typeKey(key: Key) {
 		onRoot().performKeyInput { pressKey(key) }
 		waitForIdle()
 	}
 
-	/** Clicks [node], long enough after the last press not to be its double-click. */
+	/** Clicks [node] after waiting past the double-click interval. */
 	private fun ComposeUiTest.clickOn(node: SemanticsNodeInteraction) {
 		node.performMouseInput {
 			advanceEventTime(GESTURE_GAP_MILLIS)
@@ -168,7 +168,7 @@ class ShellBrushKeysTest {
 		waitForIdle()
 	}
 
-	/** Escape drops a held stroke with the brush still armed, and the next Escape puts the brush down. */
+	/** Escape cancels a held stroke while keeping the brush armed; a second Escape disarms the brush. */
 	@Test
 	fun escapeDropsTheStrokeAndThenTheBrush() =
 		runComposeUiTest {
@@ -188,7 +188,7 @@ class ShellBrushKeysTest {
 			assertEquals(EditorMode.Edit, session.mode.value)
 		}
 
-	/** D over the viewport arms the brush there, and D again puts it down. */
+	/** Pressing D over the viewport arms the last brush for that area, and pressing D again disarms it. */
 	@Test
 	fun theLastBrushKeyArmsAndPutsDown() =
 		runComposeUiTest {
@@ -202,7 +202,7 @@ class ShellBrushKeysTest {
 			assertNull(session.armedBrush.value)
 		}
 
-	/** The toolbar's button arms the brush and, lit, puts it down. */
+	/** The toolbar button toggles the armed state of the Grab brush. */
 	@Test
 	fun theToolbarButtonArmsAndPutsDown() =
 		runComposeUiTest {
@@ -216,7 +216,7 @@ class ShellBrushKeysTest {
 			assertNull(session.armedBrush.value)
 		}
 
-	/** During a stroke the numpad keys resize the brush, and Tab and D leave the mode, the brush, and the stroke alone. */
+	/** During a held stroke, numpad keys resize the brush while Tab, D, X, and Enter leave the mode, brush, and stroke unchanged. */
 	@Test
 	fun aHeldStrokeLeavesOnlyTheSizeKeysWorking() =
 		runComposeUiTest {
@@ -244,7 +244,7 @@ class ShellBrushKeysTest {
 			assertEquals(EditorMode.Object, session.mode.value, "and Tab works again")
 		}
 
-	/** Enter puts an armed brush down as Escape does. */
+	/** Enter disarms an armed brush, matching Escape. */
 	@Test
 	fun enterPutsTheBrushDown() =
 		runComposeUiTest {
@@ -254,8 +254,8 @@ class ShellBrushKeysTest {
 		}
 
 	/**
-	 * The strip a stroke leaves takes clicks and typing while the brush is still armed: Enter confirms the field and
-	 * leaves the brush up, and the next Enter puts it down.
+	 * The operation strip stays interactive while a brush is armed: Enter commits the edited field without
+	 * disarming the brush, and a second Enter disarms it.
 	 */
 	@Test
 	fun theStripIsEditedWithTheBrushStillArmed() =
@@ -282,8 +282,8 @@ class ShellBrushKeysTest {
 		}
 
 	/**
-	 * A strength typed in the Tool tab with the brush armed is the next stroke's: Enter confirms the field and leaves the
-	 * brush up, and the stroke moves the art half as far as one at full strength.
+	 * A strength typed in the Tool tab while a brush is armed applies to the next stroke: Enter commits the
+	 * field without disarming the brush, and the next stroke moves the quad proportionally.
 	 */
 	@Test
 	fun aStrengthTypedInTheToolTabIsTheNextStrokes() =
@@ -314,7 +314,7 @@ class ShellBrushKeysTest {
 			assertNull(session.armedBrush.value)
 		}
 
-	/** Enter confirms a size typed for Circle select in the Tool tab and leaves the tool up, and the next Enter puts it down. */
+	/** Enter commits a Circle Select size typed in the Tool tab without disarming the tool, and a second Enter disarms it. */
 	@Test
 	fun aCircleSizeIsTypedInTheToolTabWithTheCircleStillArmed() =
 		runComposeUiTest {
@@ -332,7 +332,7 @@ class ShellBrushKeysTest {
 			assertNull(session.activeSelectTool.value)
 		}
 
-	/** A right-click drops a held stroke and opens no menu, and one with no stroke held opens it. */
+	/** Right-clicking cancels a held stroke without opening the context menu; with no stroke held, it opens the menu. */
 	@Test
 	fun aRightClickDropsTheStrokeAndOtherwiseOpensTheMenu() =
 		runComposeUiTest {

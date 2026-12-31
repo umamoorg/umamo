@@ -33,7 +33,7 @@ import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
-/** The circle's size before anything changes it. */
+/** Default Circle select radius in pixels. */
 private const val STARTING_SIZE = 40f
 
 /** Every input reaches the view. */
@@ -43,7 +43,7 @@ private val FREE_VIEW = ViewAnswer(panned = true, zoomed = true, zoomedCoarsely 
 private val HELD_VIEW = ViewAnswer(panned = false, zoomed = false, zoomedCoarsely = false)
 
 /**
- * How the view answered one middle drag, one plain wheel turn, and one wheel turn with Shift held.
+ * Which navigation events reached the viewport service during a probe sequence.
  *
  * @property Boolean panned         Whether the middle drag panned.
  * @property Boolean zoomed         Whether the plain turn zoomed.
@@ -52,15 +52,14 @@ private val HELD_VIEW = ViewAnswer(panned = false, zoomed = false, zoomedCoarsel
 private data class ViewAnswer(val panned: Boolean, val zoomed: Boolean, val zoomedCoarsely: Boolean)
 
 /**
- * Tests which pointer input still pans and zooms a viewport while its overlays run a gesture or have a tool armed, and
- * how Box and Circle select are put down and drawn.
+ * Tests viewport pan/zoom routing while overlay tools or gestures are active, plus Box and Circle select lifecycle.
  */
 @OptIn(ExperimentalTestApi::class)
 class AreaNavigationGestureTest {
-	/** The middle of the area, over the quad. */
+	/** The center of the area, over the quad. */
 	private val center = Offset(200f, 150f)
 
-	/** A point beside [center]. */
+	/** A point slightly offset from [center]. */
 	private val besideCenter = Offset(210f, 150f)
 
 	/**
@@ -71,7 +70,7 @@ class AreaNavigationGestureTest {
 	private fun editSession(): EditorSession = gizmoEditSession(elements = listOf(MeshElement.Vertex(0)))
 
 	/**
-	 * Turns the wheel in the left area without and with Shift, where the pointer already is.
+	 * Scrolls the wheel in the left area without and with Shift at the current pointer position.
 	 *
 	 * @param GizmoOverlayFixture fixture The mounted overlays.
 	 * @return Pair<Boolean, Boolean> Whether the plain turn zoomed, and whether the one with Shift zoomed coarsely.
@@ -120,7 +119,7 @@ class AreaNavigationGestureTest {
 			assertEquals(ViewAnswer(panned = true, zoomed = false, zoomedCoarsely = true), answerOf(fixture))
 		}
 
-	/** In Edit and in Object mode the wheel resizes the idle circle, and with Shift held it zooms and leaves the size. */
+	/** In both Edit and Object modes, plain wheel resizes the idle circle while Shift+wheel zooms. */
 	@Test
 	fun anArmedCircleLeavesTheCoarseZoom() {
 		for (openSession in listOf(::editSession, { gizmoObjectSession() })) {
@@ -201,7 +200,7 @@ class AreaNavigationGestureTest {
 			assertEquals(STARTING_SIZE, fixture.brushSettings.circleSelectSize, "and the other area's circle keeps its size")
 		}
 
-	/** A tool armed during a pan ends it, and one put down again before the release starts it anew. */
+	/** Arming a tool cancels an active pan; disarming before release starts a fresh pan from the current pointer position. */
 	@Test
 	fun aToolArmedDuringAPanEndsIt() =
 		runComposeUiTest {
@@ -212,7 +211,7 @@ class AreaNavigationGestureTest {
 			moveIn(LEFT_AREA, listOf(besideCenter))
 			assertTrue(fixture.service.panRequests.isEmpty(), "the held drag no longer moves the view")
 
-			// Put down with the button still held, the pan starts again from where the pointer is now.
+			// Once disarmed while the button is still held, panning restarts from the current pointer position.
 			fixture.session.clearSelectTool()
 			waitForIdle()
 			moveIn(LEFT_AREA, listOf(Offset(230f, 150f)))
@@ -223,7 +222,7 @@ class AreaNavigationGestureTest {
 			releaseIn(LEFT_AREA, MouseButton.Tertiary)
 		}
 
-	/** Putting Circle down during a stroke keeps what it painted, and the release after it adds nothing. */
+	/** Disarming Circle select mid-stroke commits its painted selection and ignores the subsequent release. */
 	@Test
 	fun puttingCircleDownDuringAStrokeKeepsItsPaint() =
 		runComposeUiTest {
@@ -244,7 +243,7 @@ class AreaNavigationGestureTest {
 			assertTrue(session.isQuiescent)
 		}
 
-	/** Putting Box down during its drag abandons the box, and the release after it selects nothing. */
+	/** Disarming Box select mid-drag cancels the box without modifying selection or history. */
 	@Test
 	fun puttingBoxDownDuringItsDragAbandonsIt() =
 		runComposeUiTest {
@@ -266,7 +265,7 @@ class AreaNavigationGestureTest {
 			assertTrue(session.isQuiescent)
 		}
 
-	/** The ring and the crosshair show while the pointer is over the overlay or a drag is held, and at no other time. */
+	/** Tool cursor overlays show only while the pointer is inside the area or a drag is held. */
 	@Test
 	fun theToolsRingGoesWithThePointer() {
 		for (openSession in listOf(::editSession, { gizmoObjectSession() })) {

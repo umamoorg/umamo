@@ -120,7 +120,7 @@ internal fun screenCompose(a: Float, b: Float): Float = a + b - a * b
  * A warp deformer's world transform: its baked world control points + lattice mode.  The control-point
  * fields are `internal` (not `private`) so the GPU renderer in this module can upload them as the
  * shader's lattice uniforms - the same baked data the CPU `apply` walks via [warpApply].
- * [depth] is how deep each control point sits, which places nothing: only the lattice's own overlay reads it.
+ * [depth] stores each control point's depth; it does not affect placement and is read only by the lattice overlay.
  */
 internal class WarpWorld(
 	internal val controlPoints: FloatArray,

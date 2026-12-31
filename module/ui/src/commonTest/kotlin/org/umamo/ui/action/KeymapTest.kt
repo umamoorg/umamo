@@ -373,7 +373,7 @@ class KeymapTest {
 		}
 	}
 
-	/** D is the brush used last, Alt+D the brush pie, and numpad + and - the tool's size in every preset.  No brush has a key of its own. */
+	/** D selects the last-used brush, Alt+D opens the brush pie, and numpad + / - resize the active tool in every preset.  No individual brush has its own binding. */
 	@Test
 	fun theBrushKeysAreBoundInEveryPreset() {
 		for (presetId in KEYMAP_PRESET_IDS) {

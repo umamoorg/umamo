@@ -56,8 +56,7 @@ class UvOverlayGatingTest {
 		}
 
 	/**
-	 * Circle select's badge is feedback on a tool in use, so it shows with the info row or the master off.  It is in the
-	 * tool's own area alone, follows its size, and goes when it is put down.
+	 * Circle select's badge shows even with Info or all overlays off, only in its armed area, tracks size, and hides when disarmed.
 	 */
 	@Test
 	fun circleSelectsBadgeShowsWhateverTheOverlays() =

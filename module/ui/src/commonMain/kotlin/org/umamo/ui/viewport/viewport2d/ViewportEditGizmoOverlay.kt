@@ -49,9 +49,9 @@ import org.umamo.ui.viewport.resyncAfterElementGesture
  *     confirm, cancel, the wheel) - the ModalTransformTarget the pointer loop hands a gesture's events to.
  *   - VertexSlide.kt: the slide's frozen candidates and the per-frame edge pick.
  *   - EditGizmoRequests.kt: the area-gated collectors for Select Linked, Alt+Q, Rip, and the snaps.
- *   - BrushStrokeController.kt: the strokes of the armed brush, from the press to the step they land as.
- *   - ShownBrush.kt: whether that brush shows here, for its ring and for the badge in the HUD.
- *   - MeshDrivePreview.kt: where a transform or a stroke shows before it lands.
+ *   - BrushStrokeController.kt: armed brush stroke lifecycle, from press to undo-step commit.
+ *   - ShownBrush.kt: determines which brush this area displays (cursor ring and HUD badge).
+ *   - MeshDrivePreview.kt: displays uncommitted transform and brush-stroke previews.
  *   - EditGizmoPointerInput.kt: the pointer loop (modal transform, circle tool, armed brush, idle selection).
  *   - DeformerHover.kt: the lattice or bone the pointer is over in Pose mode, drawn in the hover color (shared
  *     with the Object overlay).
@@ -172,7 +172,7 @@ fun ViewportEditGizmoOverlay(
 	// result publishes back on the UI thread (see ModalDriveWorker).
 	ModalDriveEffect(modalTransform.drive)
 
-	// The strokes of a brush armed here, one per area for the same reason, with a worker of their own.
+	// Per-area brush stroke controller with its own background drive worker.
 	val brushStroke =
 		remember(areaId) {
 			BrushStrokeController(
@@ -224,14 +224,14 @@ fun ViewportEditGizmoOverlay(
 		}
 	}
 
-	// A brush put down, or a tool begun over it, drops the held stroke at once rather than at the next pointer event.
+	// Cancel the active stroke immediately when the brush is disarmed or superseded by another tool.
 	LaunchedEffect(shownBrush) {
 		if (shownBrush == null) {
 			brushStroke.cancel()
 		}
 	}
 
-	// So does the session ending every gesture itself, as a mode switch does.
+	// Cancel the active stroke when the session ends running gestures (e.g. on a mode switch).
 	LaunchedEffect(brushStroke) {
 		session.brushStrokeRunning.collect { isRunning ->
 			if (!isRunning) {

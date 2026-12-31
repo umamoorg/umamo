@@ -24,8 +24,8 @@ internal class ModalGestureState<TCapture, TPreview> {
 	var lastPointer by mutableStateOf(Offset.Zero)
 
 	/**
-	 * Whether the pointer is over the overlay, and not outside the area or on chrome that lies over it.  A held drag
-	 * keeps sending its moves to the overlay from outside, and those leave this false.
+	 * Whether the pointer is currently inside the overlay bounds (excluding overlaid chrome).  Drag move events
+	 * delivered from outside the bounds leave this false.
 	 */
 	var pointerInside by mutableStateOf(false)
 		private set
@@ -68,7 +68,7 @@ internal class ModalGestureState<TCapture, TPreview> {
 	val modalController = ModalTransformController(cursorWrap)
 
 	/**
-	 * Records where one pointer event of the overlay left the pointer.
+	 * Updates [lastPointer] and [pointerInside] from an overlay pointer event.
 	 *
 	 * @param PointerEvent       event  The pointer event.
 	 * @param PointerInputChange change The event's first change.

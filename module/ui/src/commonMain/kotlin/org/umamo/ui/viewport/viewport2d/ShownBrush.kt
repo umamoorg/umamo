@@ -7,12 +7,11 @@ import org.umamo.edit.BrushKind
 import org.umamo.edit.EditorSession
 
 /**
- * The brush a viewport shows, as its ring and in the badge at the top: the one armed there, or none while another tool
- * has the pointer, under which the brush stays armed.
+ * Returns the brush displayed by [areaId] (cursor ring and HUD badge), or null if another tool currently owns the pointer.
  *
- * @param EditorSession session The session the brush is armed in.
- * @param String        areaId  The viewport.
- * @return BrushKind? The brush, or null when none is shown.
+ * @param EditorSession session The session holding the armed brush.
+ * @param String        areaId  The viewport area id.
+ * @return BrushKind? The visible brush, or null when hidden or unarmed.
  */
 @Composable
 internal fun rememberShownBrush(session: EditorSession, areaId: String): BrushKind? {

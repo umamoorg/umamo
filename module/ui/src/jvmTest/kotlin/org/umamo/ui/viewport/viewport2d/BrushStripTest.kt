@@ -168,7 +168,7 @@ class BrushStripTest {
 		}
 	}
 
-	/** A stroke made too small to reach anything, or given no strength, leaves what was there before it, and comes back whole. */
+	/** Adjusting a stroke to zero reach or zero strength reverts it, and restoring the values reapplies it in place. */
 	@Test
 	fun aStrokeAdjustedToNothingComesBack() {
 		for (edited in everyKind) {
@@ -198,7 +198,7 @@ class BrushStripTest {
 		}
 	}
 
-	/** The Size row counts pixels at the zoom the stroke was painted at, whatever the view shows now. */
+	/** The Size row stays in pixels at the stroke's capture zoom regardless of later camera zoom changes. */
 	@Test
 	fun aZoomAfterwardChangesNothingAboutTheSize() =
 		runComposeUiTest {
@@ -232,7 +232,7 @@ class BrushStripTest {
 			assertEquals(LEFT_AREA, recordOf(session).areaId)
 		}
 
-	/** A stroke with no step puts nothing on the strip, and leaves what is there adjustable. */
+	/** A no-op stroke leaves the adjustable-operation strip unchanged. */
 	@Test
 	fun aStrokeWithNoStepLeavesTheStripAlone() =
 		runComposeUiTest {

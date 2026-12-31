@@ -24,9 +24,9 @@ import org.umamo.ui.viewport.wheelSteps
 /**
  * Generic marquee (box and circle) selection controller shared across gizmo overlays.
  *
- * @param BrushSettingsStore brushSettings    The application's brush settings, which hold the circle's size.
+ * @param BrushSettingsStore brushSettings    Application brush settings holding the circle radius.
  * @param Function           seedStroke       Returns the starting selection for a new stroke.
- * @param Function           paintDabs        Applies some of a circle stroke's dabs, in world space (working, erasing, dabs).
+ * @param Function           paintDabs        Applies a batch of circle-stroke dabs in world space (working, erasing, dabs).
  * @param Function           commitStroke     Commits the completed stroke as one undo step.
  * @param Function           applyBox         Applies a completed box drag (start, end, additive, camera, size).
  * @param Function           clearTool        Exits the armed select tool.
@@ -52,10 +52,10 @@ internal class MarqueeSelectController<StrokeSelection>(
 	var circleStroke: StrokeSelection? by mutableStateOf(null)
 		private set
 
-	// The path of the in-flight stroke since its last press, or null when no stroke is in flight.
+	// Path of the active stroke since its most recent press, or null when idle.
 	private var circlePath: BrushStroke? = null
 
-	// How many of the path's dabs are in the stroke already.
+	// Number of path dabs already applied to circleStroke.
 	private var dabsPainted: Int = 0
 
 	// Whether the in-flight stroke erases (a middle or Shift+primary drag) rather than adds.
@@ -72,13 +72,13 @@ internal class MarqueeSelectController<StrokeSelection>(
 	/** The radius of the circle in screen pixels. */
 	val circleSize: Float get() = brushSettings.circleSelectSize
 
-	/** Whether a stroke or a box drag is held. */
+	/** Whether a circle stroke or box drag is active. */
 	val isDragging: Boolean get() = circleStroke != null || boxStart != null
 
 	/**
 	 * Handles one pointer event of the live Circle-select tool, whose stroke commits once on release as
-	 * one undo step.  Every event is consumed so the tool owns the pointer, except a wheel turn with Shift held and no
-	 * stroke running, which is left for the view to zoom.
+	 * one undo step.  Every event is consumed so the tool owns the pointer, except Shift+scroll when no stroke is
+	 * active, which passes through to zoom the view.
 	 *
 	 * @param PointerEvent       event  The full pointer event (buttons and modifiers).
 	 * @param PointerInputChange change The event's first change (position and consumption).
@@ -188,12 +188,12 @@ internal class MarqueeSelectController<StrokeSelection>(
 	}
 
 	/**
-	 * The pointer's place and the circle's size in world units, through the camera this event saw.
+	 * Converts the pointer position and circle radius to world units using [camera].
 	 *
-	 * @param Offset         position The pointer in area-local pixels.
+	 * @param Offset         position Pointer position in area-local pixels.
 	 * @param ViewportCamera camera   The area camera.
 	 * @param IntSize        size     The area size in pixels.
-	 * @return BrushSample The sample.
+	 * @return BrushSample The world-space brush sample.
 	 */
 	private fun sampleAt(position: Offset, camera: ViewportCamera, size: IntSize): BrushSample {
 		val (worldX, worldZ) = screenToWorld(position.x, position.y, camera, size)
@@ -202,10 +202,10 @@ internal class MarqueeSelectController<StrokeSelection>(
 	}
 
 	/**
-	 * Begins a stroke, or goes on with the one in flight from another place when a second button is pressed.
+	 * Begins a stroke, or continues the active stroke from [press] when another button is pressed.
 	 *
 	 * @param Boolean     erasing True when the path removes elements.
-	 * @param BrushSample press   Where the button went down.
+	 * @param BrushSample press   World-space sample at the press position.
 	 */
 	private fun beginPath(erasing: Boolean, press: BrushSample) {
 		onStrokeBegin()
@@ -220,25 +220,24 @@ internal class MarqueeSelectController<StrokeSelection>(
 	}
 
 	/**
-	 * Paints the way from the path's last place to [next].
+	 * Extends the stroke from the previous sample to [next].
 	 *
-	 * @param BrushStroke path The path so far.
-	 * @param BrushSample next Where the pointer is now.
+	 * @param BrushStroke path Accumulated stroke path.
+	 * @param BrushSample next World-space sample at the current pointer position.
 	 */
 	private fun followPath(path: BrushStroke, next: BrushSample) {
 		val stroke = circleStroke ?: return
 		val last = path.samples.last()
-		// A new size counts from where the pointer was when it changed.  Without a sample there, it would come in
-		// gradually over the whole move.
+		// Anchor a radius change at the previous position so it does not interpolate across the whole segment.
 		val resized = if (last.radius == next.radius) emptyList() else listOf(last.copy(radius = next.radius))
 		paintPath(stroke, path.copy(samples = path.samples + resized + next))
 	}
 
 	/**
-	 * Paints the part of [path] that [stroke] does not have yet, up to where the pointer is.
+	 * Applies the unpainted tail of [path] onto [stroke], including any partial step at the tip.
 	 *
-	 * @param StrokeSelection stroke What is painted so far.
-	 * @param BrushStroke     path   The path up to the pointer.
+	 * @param StrokeSelection stroke Current accumulated selection.
+	 * @param BrushStroke     path   Stroke path up to the current pointer position.
 	 */
 	private fun paintPath(stroke: StrokeSelection, path: BrushStroke) {
 		val dabs = path.dabs()

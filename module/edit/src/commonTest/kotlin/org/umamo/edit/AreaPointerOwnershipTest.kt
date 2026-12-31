@@ -9,21 +9,21 @@ import org.umamo.runtime.model.DrawableId
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
-/** The area a gesture runs or a tool is armed in. */
+/** Area where a gesture runs or a tool is armed. */
 private const val LEFT_AREA = "area-left"
 
-/** Another area. */
+/** Secondary area with no active gesture or tool. */
 private const val RIGHT_AREA = "area-right"
 
 /**
- * Tests for AreaPointerOwnership.kt: what a middle drag, the wheel, and the chrome still get in the area a gesture runs
- * or a tool is armed in, and that other areas keep all of it.
+ * Tests for AreaPointerOwnership.kt: verifies middle-drag, wheel, and chrome pointer routing in the active area and
+ * confirms other areas stay unaffected.
  */
 class AreaPointerOwnershipTest {
 	/**
-	 * A session editing the fixture mesh with one vertex selected, which every tool can be armed over.
+	 * Creates a session editing the fixture mesh with one vertex selected so every tool can be armed.
 	 *
-	 * @return EditorSession The session.
+	 * @return EditorSession The configured session.
 	 */
 	private fun editing(): EditorSession {
 		val session = EditorSession(meshModel())
@@ -36,12 +36,12 @@ class AreaPointerOwnershipTest {
 	}
 
 	/**
-	 * Asserts what the pointer still does in one area.
+	 * Asserts the expected [AreaPointerUse] for [areaId].
 	 *
-	 * @param EditorSession  session  The session.
-	 * @param String         areaId   The area.
-	 * @param AreaPointerUse expected What it should do there.
-	 * @param String         state    The state the session is in, for the failure message.
+	 * @param EditorSession  session  The session under test.
+	 * @param String         areaId   The area identifier to query.
+	 * @param AreaPointerUse expected The expected pointer routing mode.
+	 * @param String         state    Description of the session state for the failure message.
 	 */
 	private fun assertPointerUse(session: EditorSession, areaId: String, expected: AreaPointerUse, state: String) {
 		assertEquals(expected, session.areaPointerUse(areaId), "$state, asked from $areaId")
@@ -50,10 +50,10 @@ class AreaPointerOwnershipTest {
 	@Test
 	fun eachUseGivesTheViewAndTheChromeTheirShare() {
 		/**
-		 * The four answers of one use, in the order middle drag, wheel, Shift+Wheel, chrome.
+		 * Returns the four routing flags for [use] in order: middle drag, wheel, Shift+Wheel, chrome.
 		 *
-		 * @param AreaPointerUse use The use.
-		 * @return List<Boolean> The answers.
+		 * @param AreaPointerUse use The pointer use mode.
+		 * @return List<Boolean> The four flag values.
 		 */
 		fun answersOf(use: AreaPointerUse): List<Boolean> = listOf(use.middleDragPans, use.wheelZooms, use.shiftWheelZooms, use.chromeTakesPointer)
 
@@ -118,7 +118,7 @@ class AreaPointerOwnershipTest {
 		assertPointerUse(session, RIGHT_AREA, AreaPointerUse.Free, "Zoom Region armed")
 	}
 
-	/** A held drag names no area, so it holds every area's pointer, whatever tool it belongs to. */
+	/** A held drag is not scoped to an area, so it captures every area's pointer regardless of the active tool. */
 	@Test
 	fun aHeldDragHoldsEveryArea() {
 		val tools = listOf<Pair<String, (EditorSession) -> Unit>>("no tool" to {}, "a circle" to { session -> session.beginCircleSelect(LEFT_AREA) }, "a brush" to { session -> session.beginBrush(BrushKind.Grab, LEFT_AREA) })
@@ -133,7 +133,7 @@ class AreaPointerOwnershipTest {
 		}
 	}
 
-	/** A tool over an armed brush has its own rules while it is up, and the brush has its own again after. */
+	/** A tool active over an armed brush overrides the brush's pointer rules until dismissed. */
 	@Test
 	fun aToolOverAnArmedBrushGoesFirst() {
 		val session = editing()
@@ -149,7 +149,7 @@ class AreaPointerOwnershipTest {
 		assertPointerUse(session, LEFT_AREA, AreaPointerUse.BrushArmed, "the brush again")
 	}
 
-	/** While a tool or a transform is up in another area the brush cannot paint, so its area zooms as others do. */
+	/** While a tool or transform is active in another area, the armed brush yields the wheel so its area zooms normally. */
 	@Test
 	fun aToolInAnotherAreaFreesTheBrushsWheel() {
 		val session = editing()

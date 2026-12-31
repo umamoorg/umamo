@@ -1,25 +1,25 @@
 package org.umamo.edit
 
-/** The brushes that move mesh and lattice points under the pointer. */
+/** Sculpting brushes that deform mesh and lattice points under the pointer. */
 enum class BrushKind {
-	/** Drags the points that were under the brush at the press. */
+	/** Drags points that were inside the brush radius at pointer press. */
 	Grab,
 
-	/** Pushes points along the stroke as the brush passes over them. */
+	/** Pushes points along the stroke direction as the brush moves over them. */
 	Push,
 
-	/** Evens out the spacing of the points under the brush. */
+	/** Relaxes point spacing inside the brush radius. */
 	Smooth,
 
-	/** Draws points toward the middle of the brush. */
+	/** Pulls points toward the brush center. */
 	Pinch,
 }
 
 /**
- * A brush picked over one viewport, which stays armed from stroke to stroke.  Unlike an [ActiveSelectTool] it is still
- * armed after another tool runs and after an undo.
+ * A brush armed in a specific viewport.  Unlike [ActiveSelectTool], it stays armed after another tool runs and after
+ * an undo.
  *
- * @property BrushKind brush  The brush.
- * @property String    areaId The viewport it was picked over, the only one it paints in.
+ * @property BrushKind brush  The armed brush kind.
+ * @property String    areaId The area id of the viewport where this brush is active.
  */
 data class ArmedBrush(val brush: BrushKind, val areaId: String)

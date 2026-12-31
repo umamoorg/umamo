@@ -20,7 +20,7 @@ import org.umamo.ui.viewport.BrushSettingsStore
  * Creates a [MarqueeSelectController] bound to the mesh-element selection domain.
  *
  * @param EditorSession      session       The editor session.
- * @param BrushSettingsStore brushSettings The application's brush settings, for the circle's size.
+ * @param BrushSettingsStore brushSettings Application brush settings supplying the circle radius.
  * @param Function           geometries    Shown meshes' gizmo geometry, read per call.
  * @param Function           previewStroke Publishes live circle strokes and null when ended.
  * @return MarqueeSelectController<MeshSelection> The marquee controller.

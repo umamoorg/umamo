@@ -7,8 +7,7 @@ import org.umamo.ui.defaultSettingsJson
 import org.umamo.ui.workspace.commands.inMemorySettings
 
 /**
- * The application's brush settings at their bundled values, for a case that is not about storing them: its scope is
- * over, so no change is ever written.
+ * Returns a [BrushSettingsStore] seeded with the bundled defaults on a cancelled scope so writes are never persisted.
  *
  * @return BrushSettingsStore The store.
  */

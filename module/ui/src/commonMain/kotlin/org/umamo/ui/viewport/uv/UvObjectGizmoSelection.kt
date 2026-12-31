@@ -20,11 +20,11 @@ import org.umamo.ui.viewport.gizmo.screenToWorld
 import org.umamo.ui.viewport.gizmo.selectableDrawableTargets
 
 /**
- * The UV Object overlay's marquee over whole islands.  Its circle paints nothing because B/C select tools
+ * The UV Object overlay's marquee over whole islands.  Circle painting is a no-op because B/C select tools
  * cannot arm over a UV area in Object mode.
  *
  * @param EditorSession                  session       The session owning the object selection.
- * @param BrushSettingsStore             brushSettings The application's brush settings.
+ * @param BrushSettingsStore             brushSettings Application brush settings.
  * @param State<List<GizmoMeshGeometry>> geometries    The shown islands' display geometry.
  * @return MarqueeSelectController<Selection> The marquee.
  */

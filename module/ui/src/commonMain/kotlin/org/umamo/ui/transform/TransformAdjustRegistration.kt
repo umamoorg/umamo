@@ -31,7 +31,7 @@ import org.umamo.runtime.model.ElementOwner
 
 /*
  * Operation-strip registrations for 2D modal transforms (Edit/Pose element transforms, vertex slide,
- * and Object transforms) and the brushes' strokes.  Lives in :ui because reruns replay frozen OwnerWorldGeometry, which
+ * and Object transforms) and brush strokes.  Lives in :ui because reruns replay frozen OwnerWorldGeometry, which
  * requires :render's evaluator; row definitions stay in :edit (TransformAdjust.kt and BrushAdjust.kt).
  */
 
@@ -95,13 +95,13 @@ internal fun registerMeshTransformAdjustment(
  *
  * @param EditorSession            session       The editor session.
  * @param String                   areaId        The area hosting the strip.
- * @param List<OperatorParameter>  rows          The stroke's rows.
- * @param BrushStroke              stroke        The stroke as it was painted.
- * @param Float                    pixelsPerUnit How many screen pixels a world unit was while it was painted.
- * @param List<BrushMesh>          meshes        What it could reach, as it was at the press.
- * @param List<OwnerWorldGeometry> geometries    The world geometry of each of [meshes], in the same order.
+ * @param List<OperatorParameter>  rows          The operation-strip parameter rows.
+ * @param BrushStroke              stroke        The committed Grab stroke.
+ * @param Float                    pixelsPerUnit Screen pixels per world unit when the stroke was painted.
+ * @param List<BrushMesh>          meshes        Candidate meshes captured at pointer press.
+ * @param List<OwnerWorldGeometry> geometries    World geometry corresponding to [meshes] by index.
  * @param ElementEditStage         stage         The capture stage.
- * @return AdjustableOperation? The record, or null when registration was refused.
+ * @return AdjustableOperation? The registered operation record, or null when registration was refused.
  */
 internal fun registerGrabStrokeAdjustment(
 	session: EditorSession,

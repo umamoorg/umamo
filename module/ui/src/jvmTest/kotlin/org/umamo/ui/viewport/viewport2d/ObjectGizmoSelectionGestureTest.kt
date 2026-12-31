@@ -314,7 +314,7 @@ class ObjectGizmoSelectionGestureTest {
 			assertEquals(setOf(RIG_OTHER), selectedIn(session), "a stroke over both")
 		}
 
-	/** One move that jumps over an object selects it, and erasing takes it away again. */
+	/** A single move sweeping over an object selects it, and Shift+drag erases it. */
 	@Test
 	fun oneMoveTakesTheObjectItPassesOver() =
 		runComposeUiTest {

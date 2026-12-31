@@ -48,7 +48,7 @@ class PointSpacingTest {
 		assertEquals(10f, pointSpacing(points, chain, 6), 1e-4f, "nor are the two points pulled onto each other")
 	}
 
-	/** A lattice of one row and four columns, its points 10 apart, turned about its first column. */
+	/** A 1×4 lattice with points 10 units apart, rotated about its first column. */
 	@Test
 	fun aFoldInDepthKeepsTheSpacing() {
 		val layout = WarpLatticeLayout(1, 4)

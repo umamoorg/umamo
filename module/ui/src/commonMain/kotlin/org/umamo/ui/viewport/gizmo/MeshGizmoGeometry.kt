@@ -252,13 +252,12 @@ internal fun elementsInBox(
 	}
 
 /**
- * Computes what a Circle-select stroke has after some more of its dabs: the elements of [working]'s select mode that the
- * dabs touch on EVERY mesh, less the back-facing ones the area hides, added (a paint stroke) or removed (an erase
- * stroke).
+ * Updates a Circle-select stroke with a batch of world-space dabs, adding or removing touched elements of
+ * [working]'s select mode on every mesh while excluding hidden back-facing elements.
  *
  * @param MeshSelection           working    The stroke's accumulating selection (seeded from the committed selection).
  * @param Boolean                 erasing    True to remove the touched elements, false to add them.
- * @param List<BrushDab>          dabs       The dabs, in the geometry's space.
+ * @param List<BrushDab>          dabs       Dabs in geometry space.
  * @param List<GizmoMeshGeometry> geometries The meshes' gizmo geometry.
  * @return MeshSelection The updated working selection.
  */
@@ -298,10 +297,10 @@ internal fun circleSelection(
 }
 
 /**
- * The area a brush covers with [dabs].
+ * Packs [dabs] into a flat [CircleRegion] (x, y, radius per dab).
  *
  * @param List<BrushDab> dabs The dabs.
- * @return CircleRegion Their circles.
+ * @return CircleRegion The packed circle region.
  */
 private fun circleRegionOf(dabs: List<BrushDab>): CircleRegion {
 	val circles = FloatArray(dabs.size * 3)

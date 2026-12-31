@@ -114,7 +114,7 @@ class ScreenSpacePickTest {
 
 	/**
 	 * A four-corner face (a lattice cell) hits anywhere inside its ring, on both sides of where a diagonal would
-	 * run, and is boxed by the mean of its four corners.
+	 * run, and box selection uses the centroid of its four corners.
 	 */
 	@Test
 	fun aQuadFaceHitsAcrossItsWholeRingAndCentersOnItsCorners() {

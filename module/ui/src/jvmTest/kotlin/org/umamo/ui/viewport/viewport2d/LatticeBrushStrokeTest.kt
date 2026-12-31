@@ -163,7 +163,7 @@ class LatticeBrushStrokeTest {
 			assertTrue(session.pendingDeformerForms.value.isEmpty, "undo takes the shape back")
 		}
 
-	/** A dropped stroke leaves the lattice as the stroke before it did, pending or not. */
+	/** Canceling a stroke leaves the lattice and pending overrides unchanged from the prior stroke. */
 	@Test
 	fun aDroppedStrokeKeepsTheOneBefore() {
 		val endings =
@@ -229,10 +229,7 @@ class LatticeBrushStrokeTest {
 		}
 	}
 
-	/**
-	 * On a lattice folded over itself, a stroke moves the back only where the area draws it like the front, and either way
-	 * leaves every point as deep as it was.
-	 */
+	/** On a folded lattice, a stroke moves back-facing points only when they are not dimmed, and always preserves vertex depths. */
 	@Test
 	fun aStrokeLeavesADimmedBackAlone() {
 		val aboveTheFold = rigScreenOf(0f, 0f)
@@ -269,7 +266,7 @@ class LatticeBrushStrokeTest {
 		}
 	}
 
-	/** Selected Only and the dimmed back both hold: a selected point that faces away stays, and so does a front one left out. */
+	/** Selected Only and back-facing dimming compose: selected back-facing points and unselected front-facing points both stay put. */
 	@Test
 	fun selectedOnlyDoesNotReachADimmedBack() =
 		runComposeUiTest {

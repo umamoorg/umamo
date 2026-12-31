@@ -170,7 +170,7 @@ class LatticeLayerTest {
 		assertEquals(10f, assertNotNull(layer.dotSpacingByOwner[ElementOwner.Deformer(LATTICE_RIG_RANGED)]), 1e-4f, "and the selected one's grid spacing")
 	}
 
-	/** The outer lattice's columns all drawn on its first, each 30 behind the one before it. */
+	/** Outer lattice columns collapsed onto the first column, each offset 30 units in depth behind the previous one. */
 	@Test
 	fun aLatticeFoldedInDepthKeepsTheSpacingOfBothShapes() {
 		val model = latticeRigModel()
@@ -187,7 +187,7 @@ class LatticeLayerTest {
 		assertEquals(0f, assertNotNull(assertNotNull(flattened[LATTICE_RIG_OUTER]).full.dotSpacing), 1e-4f, "a change of depth alone measures again")
 	}
 
-	/** Four columns around a square 30 a side, so the last column lands on the first and each pair of corners meets. */
+	/** Four columns wrapped around a 30-unit square so the last column meets the first and adjacent corners coincide. */
 	@Test
 	fun aLatticeWrappedClosedKeepsItsCornersApart() {
 		val layout = WarpLatticeLayout(1, 4)
