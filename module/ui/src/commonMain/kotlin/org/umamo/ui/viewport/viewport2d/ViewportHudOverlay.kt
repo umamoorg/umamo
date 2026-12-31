@@ -9,6 +9,7 @@ import org.umamo.render.ViewportCamera
 import org.umamo.ui.resources.*
 import org.umamo.ui.viewport.ActiveMeshInfoLabel
 import org.umamo.ui.viewport.BrushBadge
+import org.umamo.ui.viewport.CircleSelectBadge
 import org.umamo.ui.viewport.GridConfig
 import org.umamo.ui.viewport.LocalAreaOverlays
 import org.umamo.ui.viewport.ModalOperatorBadge
@@ -18,9 +19,9 @@ import org.umamo.ui.viewport.ViewportZoomBadge
 import kotlin.math.roundToInt
 
 /**
- * Informational chrome drawn over every other overlay - the status badge of the
- * modal operator or the armed brush, the active-mesh info chip, and the zoom readout.  Draw-only - it installs no pointer
- * input, so it can sit topmost without stealing gestures from the gizmo overlays.
+ * Informational chrome drawn over every other overlay - the status badge of the modal operator, Circle select, or the
+ * armed brush, the active-mesh info chip, and the zoom readout.  Draw-only - it installs no pointer input, so it can sit
+ * topmost without stealing gestures from the gizmo overlays.
  *
  * The zoom readout reads the live [liveCamera]: the wheel updates it immediately, where the frame
  * camera lags the raster by a few frames.
@@ -62,7 +63,9 @@ fun ViewportHudOverlay(
 		)
 	}
 
-	// The armed brush has the badge's place whenever no operator does, a running stroke included.
+	CircleSelectBadge(session = session, areaId = areaId, modifier = modifier)
+
+	// The armed brush has the badge's place whenever no other tool does, a running stroke included.
 	rememberShownBrush(session, areaId)?.let { brush -> BrushBadge(brush = brush, modifier = modifier) }
 
 	// The depth rotation's inset (bottom right): the initiating area's Rotate rotating in depth about a locked axis.  The

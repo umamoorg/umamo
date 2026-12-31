@@ -15,6 +15,7 @@ import androidx.compose.ui.test.v2.runComposeUiTest
 import androidx.compose.ui.unit.dp
 import org.jetbrains.compose.resources.getString
 import org.umamo.edit.BrushKind
+import org.umamo.edit.EditorMode
 import org.umamo.edit.EditorSession
 import org.umamo.edit.transform.beginBoxSelect
 import org.umamo.edit.transform.beginBrush
@@ -23,7 +24,9 @@ import org.umamo.ui.action.CommandRegistry
 import org.umamo.ui.action.LocalCommands
 import org.umamo.ui.resources.Res
 import org.umamo.ui.resources.cmd_brush_grab
+import org.umamo.ui.resources.cmd_mesh_circle_select
 import org.umamo.ui.resources.hud_brush
+import org.umamo.ui.resources.hud_circle_select
 import org.umamo.ui.theme.UmamoTheme
 import org.umamo.ui.viewport.LocalAreaOverlays
 import org.umamo.ui.viewport.LocalBrushSettings
@@ -43,7 +46,7 @@ import org.umamo.ui.workspace.commands.registerAll
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
-/** The badge at the top of the viewport a brush is armed in: what it says, and when it is there. */
+/** The badge at the top of the viewport a brush or Circle select is armed in: what it says, and when it is there. */
 @OptIn(ExperimentalTestApi::class)
 class BrushBadgeTest {
 	private val brushSettings = bundledBrushSettings()
@@ -72,6 +75,13 @@ class BrushBadgeTest {
 	/** How many badges [areaId]'s viewport shows for a Grab brush of [size] pixels and [strength]. */
 	private suspend fun ComposeUiTest.badgesIn(areaId: String, size: Int = 40, strength: String = "1.00"): Int {
 		val text = getString(Res.string.hud_brush, getString(Res.string.cmd_brush_grab), size, strength)
+
+		return onAllNodes(hasText(text) and hasAnyAncestor(hasTestTag(gizmoAreaTag(areaId)))).fetchSemanticsNodes().size
+	}
+
+	/** How many badges [areaId]'s viewport shows for Circle select with a ring of [size] pixels. */
+	private suspend fun ComposeUiTest.circleBadgesIn(areaId: String, size: Int = 40): Int {
+		val text = getString(Res.string.hud_circle_select, getString(Res.string.cmd_mesh_circle_select), size)
 
 		return onAllNodes(hasText(text) and hasAnyAncestor(hasTestTag(gizmoAreaTag(areaId)))).fetchSemanticsNodes().size
 	}
@@ -131,6 +141,31 @@ class BrushBadgeTest {
 			}
 		}
 
+	/** Circle select has a badge with its own size in its own viewport, in Object mode too, and none once it is put down. */
+	@Test
+	fun circleSelectsBadgeFollowsItsSize() =
+		runComposeUiTest {
+			val session = gizmoEditSession()
+			mountArmed(session)
+			assertEquals(0, circleBadgesIn(LEFT_AREA))
+
+			after { session.beginCircleSelect(LEFT_AREA) }
+			assertEquals(1 to 0, circleBadgesIn(LEFT_AREA) to circleBadgesIn(RIGHT_AREA))
+			after { brushSettings.stepCircleSelectSize(1.2f) }
+			assertEquals(1, circleBadgesIn(LEFT_AREA, size = 50))
+
+			after { session.beginCircleSelect(RIGHT_AREA) }
+			assertEquals(0 to 1, circleBadgesIn(LEFT_AREA, size = 50) to circleBadgesIn(RIGHT_AREA, size = 50))
+			after { session.clearSelectTool() }
+			assertEquals(0, circleBadgesIn(RIGHT_AREA, size = 50))
+
+			after {
+				session.setMode(EditorMode.Object)
+				session.beginCircleSelect(LEFT_AREA)
+			}
+			assertEquals(1, circleBadgesIn(LEFT_AREA, size = 50))
+		}
+
 	/** The badge is feedback on a tool in use, so it shows with General Information, or every overlay, turned off. */
 	@Test
 	fun theBadgeShowsWithTheInformationTurnedOff() {
@@ -139,8 +174,11 @@ class BrushBadgeTest {
 
 		for (overlays in listOf(infoOff, masterOff)) {
 			runComposeUiTest {
-				mountArmed(gizmoEditSession(), overlays)
+				val session = gizmoEditSession()
+				mountArmed(session, overlays)
 				assertEquals(1, badgesIn(LEFT_AREA))
+				after { session.beginCircleSelect(LEFT_AREA) }
+				assertEquals(1, circleBadgesIn(LEFT_AREA))
 			}
 		}
 	}

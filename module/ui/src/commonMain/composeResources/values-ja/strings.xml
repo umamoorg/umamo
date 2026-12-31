@@ -795,6 +795,7 @@
 	<string name="hud_about_z">Z軸まわり</string>
 	<string name="hud_pivot_depth">奥行き %1$d px · %2$s</string>
 	<string name="hud_brush">%1$s  サイズ %2$d px  強さ %3$s</string>
+	<string name="hud_circle_select">%1$s  サイズ %2$d px</string>
 
 	<string name="cmd_transform_pivot_pie">ピボットポイント</string>
 	<string name="cmd_transform_pivot_median">中点</string>

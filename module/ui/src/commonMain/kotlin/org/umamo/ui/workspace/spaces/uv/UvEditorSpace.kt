@@ -476,7 +476,7 @@ internal fun UvEditorSpace(scope: AreaScope) {
 						heightPx = heightPx,
 					)
 					// The HUD layer draws topmost, informational chrome only (draw-only, no pointer input, so
-					// nothing below loses a gesture): the modal-op status badge, the active-mesh info chip,
+					// nothing below loses a gesture): the badge of the tool in use, the active-mesh info chip,
 					// and the zoom readout.  The chip uses the SAME mode-dependent resolution as the 2D
 					// viewport - deliberately not this space's first-meshed page fallback - so the two
 					// surfaces annotate the same mesh and the chip stays absent while nothing is selected.

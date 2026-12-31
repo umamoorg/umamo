@@ -2,18 +2,26 @@ package org.umamo.ui.viewport.uv
 
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.v2.runComposeUiTest
+import org.jetbrains.compose.resources.getString
 import org.umamo.edit.EditorSession
 import org.umamo.edit.transform.atlasPageEditFrame
+import org.umamo.edit.transform.beginCircleSelect
 import org.umamo.render.ViewportCamera
 import org.umamo.runtime.model.PuppetModel
+import org.umamo.ui.resources.Res
+import org.umamo.ui.resources.cmd_mesh_circle_select
+import org.umamo.ui.resources.hud_circle_select
 import org.umamo.ui.theme.UmamoTheme
 import org.umamo.ui.viewport.LocalAreaOverlays
+import org.umamo.ui.viewport.LocalBrushSettings
 import org.umamo.ui.viewport.OverlaySurface
 import org.umamo.ui.viewport.OverlayToggle
 import org.umamo.ui.viewport.ViewportOverlayState
+import org.umamo.ui.viewport.bundledBrushSettings
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
@@ -45,6 +53,45 @@ class UvOverlayGatingTest {
 			waitForIdle()
 
 			assertEquals(2, onAllNodesWithText(ZOOM_READOUT, useUnmergedTree = true).fetchSemanticsNodes().size)
+		}
+
+	/**
+	 * Circle select's badge is feedback on a tool in use, so it shows with the info row or the master off.  It is in the
+	 * tool's own area alone, follows its size, and goes when it is put down.
+	 */
+	@Test
+	fun circleSelectsBadgeShowsWhateverTheOverlays() =
+		runComposeUiTest {
+			val session = emptySession()
+			val brushSettings = bundledBrushSettings()
+			session.beginCircleSelect("area")
+			val infoOff = ViewportOverlayState(OverlaySurface.UvEditor).also { state -> state[OverlayToggle.Info] = false }
+			val masterOff = ViewportOverlayState(OverlaySurface.UvEditor).also { state -> state.showOverlays = false }
+			setContent {
+				UmamoTheme {
+					CompositionLocalProvider(LocalBrushSettings provides brushSettings) {
+						UvHudOverlay(areaId = "other", session = session, liveCamera = null, proportionalRadiusDisplay = null, placementDragStatus = null)
+
+						for (state in listOf(infoOff, masterOff)) {
+							CompositionLocalProvider(LocalAreaOverlays provides state) {
+								UvHudOverlay(areaId = "area", session = session, liveCamera = null, proportionalRadiusDisplay = null, placementDragStatus = null)
+							}
+						}
+					}
+				}
+			}
+			waitForIdle()
+
+			val badge: suspend (Int) -> String = { size -> getString(Res.string.hud_circle_select, getString(Res.string.cmd_mesh_circle_select), size) }
+			onAllNodesWithText(badge(40)).assertCountEquals(2)
+
+			brushSettings.stepCircleSelectSize(1f)
+			waitForIdle()
+			onAllNodesWithText(badge(48)).assertCountEquals(2)
+
+			session.clearSelectTool()
+			waitForIdle()
+			onAllNodesWithText(badge(48)).assertCountEquals(0)
 		}
 
 	/** The UV cursor marker shows with no state and with a default state, and hides under its row or the master. */

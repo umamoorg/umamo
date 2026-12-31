@@ -10,6 +10,7 @@ import org.umamo.edit.MeshOperatorKind
 import org.umamo.render.ViewportCamera
 import org.umamo.ui.resources.*
 import org.umamo.ui.viewport.ActiveMeshInfoLabel
+import org.umamo.ui.viewport.CircleSelectBadge
 import org.umamo.ui.viewport.LocalAreaOverlays
 import org.umamo.ui.viewport.ModalOperatorBadge
 import org.umamo.ui.viewport.OverlayToggle
@@ -17,11 +18,11 @@ import org.umamo.ui.viewport.ViewportZoomBadge
 import kotlin.math.roundToInt
 
 /**
- * The UV editor's HUD layer, the sibling assembly of [org.umamo.ui.viewport.viewport2d.ViewportHudOverlay]: the modal-operator status
- * badge, the active-mesh info chip, and the zoom readout.  Draw-only: it installs no pointer input, so the
- * host mounts it last and nothing below loses a gesture.
+ * The UV editor's HUD layer, the sibling assembly of [org.umamo.ui.viewport.viewport2d.ViewportHudOverlay]: the status badge of the
+ * modal operator or Circle select, the active-mesh info chip, and the zoom readout.  Draw-only: it installs no pointer
+ * input, so the host mounts it last and nothing below loses a gesture.
  *
- * The badge's proportional segment reads the UV editor's texel radius, not the session's world radius; the
+ * The operator badge's proportional segment reads the UV editor's texel radius, not the session's world radius; the
  * host owns that state, so it is passed in rather than collected here.
  *
  * @param String               areaId                    This UV editor's area id (gates the badge to the initiating area).
@@ -59,8 +60,10 @@ internal fun UvHudOverlay(
 		)
 	}
 
-	// The info chips are what the area's General Information overlay toggle covers; the operator badge
-	// above is feedback and always shows.
+	CircleSelectBadge(session = session, areaId = areaId, modifier = modifier)
+
+	// The info chips are what the area's General Information overlay toggle covers; the badges above are
+	// feedback and always show.
 	if (LocalAreaOverlays.current?.shows(OverlayToggle.Info) != false) {
 		ActiveMeshInfoLabel(session = session, modifier = modifier)
 		ViewportZoomBadge(camera = liveCamera, modifier = modifier)

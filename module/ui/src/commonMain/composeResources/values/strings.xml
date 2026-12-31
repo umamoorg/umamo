@@ -949,6 +949,8 @@
 	<string name="hud_pivot_depth">Depth %1$d px · %2$s</string>
 	<!-- The badge at the top of a viewport with a brush armed: the brush's name, its size, and its strength from 0.00 to 1.00. -->
 	<string name="hud_brush">%1$s  Size %2$d px  Strength %3$s</string>
+	<!-- The same badge with Circle Select armed: the tool's name and its size. -->
+	<string name="hud_circle_select">%1$s  Size %2$d px</string>
 
 	<!-- Transform pivot modes (the Period pie) and the Shift+S snap operations. -->
 	<string name="cmd_transform_pivot_pie">Pivot Point</string>

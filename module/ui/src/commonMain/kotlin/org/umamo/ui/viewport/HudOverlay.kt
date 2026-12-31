@@ -17,6 +17,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
+import org.umamo.edit.ActiveSelectTool
 import org.umamo.edit.BrushKind
 import org.umamo.edit.DepthSurface
 import org.umamo.edit.EditorMode
@@ -238,6 +239,26 @@ internal fun BrushBadge(brush: BrushKind, modifier: Modifier = Modifier) {
 		text = stringResource(Res.string.hud_brush, brushName, settings.size.roundToInt(), formatDecimals(settings.strength, BRUSH_BADGE_STRENGTH_DECIMALS)),
 		modifier = modifier,
 	)
+}
+
+/**
+ * The top-center badge of the viewport or UV editor Circle select is armed in, showing its name and the size of its
+ * ring.  Every other area shows nothing.
+ *
+ * @param EditorSession session  The session the tool is armed in.
+ * @param String        areaId   The area this badge is over.
+ * @param Modifier      modifier The layout modifier.
+ */
+@Composable
+internal fun CircleSelectBadge(session: EditorSession, areaId: String, modifier: Modifier = Modifier) {
+	val selectTool by session.activeSelectTool.collectAsState()
+
+	if ((selectTool as? ActiveSelectTool.Circle)?.areaId != areaId) {
+		return
+	}
+
+	val size = LocalBrushSettings.current.circleSelectSize
+	ToolStatusChip(text = stringResource(Res.string.hud_circle_select, stringResource(Res.string.cmd_mesh_circle_select), size.roundToInt()), modifier = modifier)
 }
 
 /**
