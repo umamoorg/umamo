@@ -101,17 +101,19 @@ internal class BrushGesture(
  *
  * One instance per area, created with `remember(areaId)`, since the pointer loop keeps the one it started with.
  *
- * @param EditorSession      session       The session owning the model, the selection, and the armed brush.
- * @param BrushSettingsStore brushSettings The application's brush settings.
- * @param MeshDrivePreview   preview       Where the stroke shows before it lands.
- * @param Function           geometry      The session's geometry as the overlay last composed it.
- * @param Function           resync        Puts the renderer back on what is committed, once a stroke has ended.
+ * @param EditorSession      session        The session owning the model, the selection, and the armed brush.
+ * @param BrushSettingsStore brushSettings  The application's brush settings.
+ * @param MeshDrivePreview   preview        Where the stroke shows before it lands.
+ * @param Function           geometry       The session's geometry as the overlay last composed it.
+ * @param Function           backFacingPick How the area picks what faces away, read at each press.
+ * @param Function           resync         Puts the renderer back on what is committed, once a stroke has ended.
  */
 internal class BrushStrokeController(
 	private val session: EditorSession,
 	private val brushSettings: BrushSettingsStore,
 	private val preview: MeshDrivePreview,
 	private val geometry: () -> EditGeometryCapture,
+	private val backFacingPick: () -> BackFacingPick,
 	private val resync: () -> Unit,
 ) {
 	private val gesture = ModalGestureState<BrushGesture, MeshRestPositions>()
@@ -264,7 +266,8 @@ internal class BrushStrokeController(
 	}
 
 	/**
-	 * Which of an owner's points the brush may move.
+	 * Which of an owner's points the brush may move: the selected ones where the brush keeps to those, less what faces away
+	 * wherever the area dims it, so a stroke over a wrapped lattice bends its near side alone.
 	 *
 	 * @param EditOwnerGeometry owner     The owner.
 	 * @param BrushSettings     settings  The brush's settings.
@@ -272,17 +275,16 @@ internal class BrushStrokeController(
 	 * @return BooleanArray? Whether each point may move, or null when all may.
 	 */
 	private fun movablePoints(owner: EditOwnerGeometry, settings: BrushSettings, selection: MeshSelection): BooleanArray? {
-		if (!settings.selectedOnly) {
+		val facesAway = owner.gizmoFor(backFacingPick()).backFacing?.vertices
+
+		if (!settings.selectedOnly && facesAway == null) {
 			return null
 		}
 
-		val canMove = BooleanArray(owner.worldPosed.size / 2)
+		val pointCount = owner.worldPosed.size / 2
+		val selected = if (settings.selectedOnly) MeshTopology.coveredVertexIndicesWithin(selection.elementsOf(owner.owner), owner.topology, pointCount) else null
 
-		for (vertexIndex in MeshTopology.coveredVertexIndicesWithin(selection.elementsOf(owner.owner), owner.topology, canMove.size)) {
-			canMove[vertexIndex] = true
-		}
-
-		return canMove
+		return BooleanArray(pointCount) { pointIndex -> (selected == null || pointIndex in selected) && facesAway?.get(pointIndex) != true }
 	}
 
 	/**

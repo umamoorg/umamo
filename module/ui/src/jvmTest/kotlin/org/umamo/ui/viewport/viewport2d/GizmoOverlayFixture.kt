@@ -19,19 +19,26 @@ import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
+import org.umamo.edit.ArmedBrush
+import org.umamo.edit.BrushKind
 import org.umamo.edit.EditorSession
+import org.umamo.edit.ProportionalFalloff
+import org.umamo.edit.transform.beginBrush
 import org.umamo.settings.Settings
 import org.umamo.ui.LocalSettings
 import org.umamo.ui.model.LocalLiveParams
 import org.umamo.ui.model.LocalPuppet
 import org.umamo.ui.theme.UmamoTheme
+import org.umamo.ui.viewport.BrushSettings
 import org.umamo.ui.viewport.LiveMeshPreview
 import org.umamo.ui.viewport.LiveParams
 import org.umamo.ui.viewport.LiveParamsAdapter
+import org.umamo.ui.viewport.LocalAreaOverlays
 import org.umamo.ui.viewport.LocalBrushSettings
 import org.umamo.ui.viewport.LocalLiveMeshPreview
 import org.umamo.ui.viewport.ObjectPickCandidate
 import org.umamo.ui.viewport.StubPuppetViewportService
+import org.umamo.ui.viewport.ViewportOverlayState
 import org.umamo.ui.viewport.ViewportRegionOverlay
 import org.umamo.ui.viewport.areaNavigationLoop
 import org.umamo.ui.viewport.bundledBrushSettings
@@ -44,6 +51,7 @@ import org.umamo.ui.viewport.tracksAreaPointer
 import org.umamo.ui.workspace.LocalRelationPick
 import org.umamo.ui.workspace.RelationPickController
 import org.umamo.ui.workspace.commands.inMemorySettings
+import kotlin.test.assertEquals
 
 /*
  * Mounts the viewport gizmo overlays (plus Zoom Region and relation-pick overlays) side by side
@@ -54,6 +62,9 @@ import org.umamo.ui.workspace.commands.inMemorySettings
  * Pointer moves stay well inside an area and never cross into the other: a modal overlay drives
  * on Exit as well as Move, and moving within WRAP_MARGIN_PX of an edge would warp the real cursor.
  */
+
+/** A brush that moves everything under it all the way, forty pixels (ten world units) around the pointer. */
+internal val EVEN_BRUSH = BrushSettings(size = 40f, strength = 1f, falloff = ProportionalFalloff.Constant)
 
 /** What the fixture holds for a case to inspect. */
 internal class GizmoOverlayFixture(
@@ -104,18 +115,20 @@ internal class GizmoOverlayFixture(
 /**
  * Mounts the Edit and Object gizmo overlays in the two areas over [session].
  *
- * @param EditorSession session The session to run the overlays over.
- * @param Function?     beside  A surface to mount to the right of the two areas, under the same locals, for a case
- *                              that watches the overlays from outside them; null for none.
+ * @param EditorSession         session  The session to run the overlays over.
+ * @param ViewportOverlayState? overlays What both areas show, for a case about an overlay setting; null for the defaults.
+ * @param Function?             beside   A surface to mount to the right of the two areas, under the same locals, for a case
+ *                                       that watches the overlays from outside them; null for none.
  * @return GizmoOverlayFixture What the case inspects.
  */
 @OptIn(ExperimentalTestApi::class)
-internal fun ComposeUiTest.mountGizmoOverlays(session: EditorSession, beside: (@Composable () -> Unit)? = null): GizmoOverlayFixture {
+internal fun ComposeUiTest.mountGizmoOverlays(session: EditorSession, overlays: ViewportOverlayState? = null, beside: (@Composable () -> Unit)? = null): GizmoOverlayFixture {
 	val fixture = GizmoOverlayFixture(session)
 	setContent {
 		CompositionLocalProvider(
 			LocalSettings provides fixture.settings,
 			LocalBrushSettings provides fixture.brushSettings,
+			LocalAreaOverlays provides overlays,
 			LocalModalDriveDispatcher provides fixture.driveDispatcher,
 			LocalLiveMeshPreview provides fixture.livePreview,
 			LocalLiveParams provides fixture.liveParamsHandle,
@@ -188,6 +201,25 @@ internal fun ComposeUiTest.mountGizmoOverlays(session: EditorSession, beside: (@
 		}
 	}
 	waitForIdle()
+
+	return fixture
+}
+
+/**
+ * Mounts the overlays with the Grab brush armed in the left area.
+ *
+ * @param EditorSession         session  The session, in a mode that takes a brush.
+ * @param BrushSettings         settings The brush's settings.
+ * @param ViewportOverlayState? overlays What both areas show; null for the defaults.
+ * @return GizmoOverlayFixture What the case inspects.
+ */
+@OptIn(ExperimentalTestApi::class)
+internal fun ComposeUiTest.mountBrushing(session: EditorSession, settings: BrushSettings = EVEN_BRUSH, overlays: ViewportOverlayState? = null): GizmoOverlayFixture {
+	val fixture = mountGizmoOverlays(session, overlays)
+	fixture.brushSettings.update(BrushKind.Grab) { settings }
+	session.beginBrush(BrushKind.Grab, LEFT_AREA)
+	waitForIdle()
+	assertEquals(ArmedBrush(BrushKind.Grab, LEFT_AREA), session.armedBrush.value, "fixture: the brush is armed")
 
 	return fixture
 }

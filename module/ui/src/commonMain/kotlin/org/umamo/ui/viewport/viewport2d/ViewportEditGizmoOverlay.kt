@@ -182,6 +182,7 @@ fun ViewportEditGizmoOverlay(
 				brushSettings = brushSettings,
 				preview = MeshDrivePreview(session, livePreview ?: LiveMeshPreview(), service::setModel, service::setPosePreview),
 				geometry = { liveCapture.value },
+				backFacingPick = { liveOverlays.value.backFacingPick() },
 				resync = { service.resyncAfterElementGesture(session) },
 			)
 		}

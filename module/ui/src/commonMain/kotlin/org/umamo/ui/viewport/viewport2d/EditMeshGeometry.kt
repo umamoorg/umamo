@@ -66,7 +66,7 @@ internal enum class BackFacingPick {
 	/** Treated as any other element, so the area draws them like the rest. */
 	Plain,
 
-	/** Passed over for any other element within reach: the area dims them. */
+	/** Passed over for any other element within reach, and left alone by an armed brush: the area dims them. */
 	FrontFirst,
 
 	/** Never picked, boxed, or painted: the area dims them to nothing. */

@@ -18,12 +18,9 @@ import org.umamo.edit.MeshOperatorKind
 import org.umamo.edit.ProportionalEditState
 import org.umamo.edit.ProportionalFalloff
 import org.umamo.edit.SelectionTarget
-import org.umamo.edit.transform.beginBrush
 import org.umamo.edit.transform.beginCircleSelect
 import org.umamo.edit.transform.beginMeshOperator
 import org.umamo.runtime.model.DrawableId
-import org.umamo.runtime.model.DrawableMesh
-import org.umamo.runtime.model.PuppetModel
 import org.umamo.ui.resources.Res
 import org.umamo.ui.resources.history_brush_grab
 import org.umamo.ui.viewport.BrushSettings
@@ -70,20 +67,6 @@ class BrushStrokeGestureTest {
 	private val quadAtRest = listOf(0f, 0f, 20f, 0f, 20f, 20f, 0f, 20f)
 	private val otherAtRest = listOf(40f, 0f, 60f, 0f, 40f, 20f)
 
-	/** A brush that moves everything under it all the way. */
-	private val even = BrushSettings(size = 40f, strength = 1f, falloff = ProportionalFalloff.Constant)
-
-	/** Mounts the overlays over [session] with the Grab brush armed in the left area at [settings]. */
-	private fun ComposeUiTest.mountBrushing(session: EditorSession = gizmoEditSession(), settings: BrushSettings = even): GizmoOverlayFixture {
-		val fixture = mountGizmoOverlays(session)
-		fixture.brushSettings.update(BrushKind.Grab) { settings }
-		session.beginBrush(BrushKind.Grab, LEFT_AREA)
-		waitForIdle()
-		assertEquals(ArmedBrush(BrushKind.Grab, LEFT_AREA), session.armedBrush.value, "fixture: the brush is armed")
-
-		return fixture
-	}
-
 	/** How many steps the session's history holds. */
 	private fun stepsOf(session: EditorSession): Int = session.historyView.value.steps.size
 
@@ -91,7 +74,7 @@ class BrushStrokeGestureTest {
 	@Test
 	fun oneStrokeMovesTheMeshesUnderTheRingInOneStep() =
 		runComposeUiTest {
-			val fixture = mountBrushing(gizmoEditSession(editing = listOf(RIG_QUAD, RIG_OTHER)), even.copy(size = 60f))
+			val fixture = mountBrushing(gizmoEditSession(editing = listOf(RIG_QUAD, RIG_OTHER)), EVEN_BRUSH.copy(size = 60f))
 			val session = fixture.session
 			val stepsBefore = stepsOf(session)
 
@@ -122,7 +105,7 @@ class BrushStrokeGestureTest {
 		var brushed = emptyList<Float>()
 
 		runComposeUiTest {
-			val session = mountGizmoOverlays(gizmoEditSession(editing = listOf(LATTICE_RIG_ART), elements = listOf(MeshElement.Vertex(0)), model = artInsideTheBody())).session
+			val session = mountGizmoOverlays(gizmoEditSession(editing = listOf(LATTICE_RIG_ART), elements = listOf(MeshElement.Vertex(0)), model = latticeRigModelWithArtInBody())).session
 			session.setProportionalEdit(ProportionalEditState(ProportionalFalloff.Smooth, 25f))
 			moveIn(LEFT_AREA, listOf(from))
 			session.beginMeshOperator(MeshOperatorKind.Grab, LEFT_AREA)
@@ -133,7 +116,7 @@ class BrushStrokeGestureTest {
 		}
 
 		runComposeUiTest {
-			val session = mountBrushing(gizmoEditSession(editing = listOf(LATTICE_RIG_ART), model = artInsideTheBody()), BrushSettings(100f, 1f, ProportionalFalloff.Smooth)).session
+			val session = mountBrushing(gizmoEditSession(editing = listOf(LATTICE_RIG_ART), model = latticeRigModelWithArtInBody()), BrushSettings(100f, 1f, ProportionalFalloff.Smooth)).session
 			dragIn(LEFT_AREA, from, listOf(to))
 			brushed = localPositionsOf(session, LATTICE_RIG_ART)
 		}
@@ -151,7 +134,7 @@ class BrushStrokeGestureTest {
 	@Test
 	fun twoStrokesWithNoFrameBetweenThemBothCount() =
 		runComposeUiTest {
-			val session = mountBrushing().session
+			val session = mountBrushing(gizmoEditSession()).session
 			mainClock.autoAdvance = false
 			onNodeWithTag(gizmoAreaTag(LEFT_AREA)).performMouseInput {
 				for ((from, to) in listOf(onVertexOne to tenUnitsDown, Offset(160f, 190f) to Offset(160f, 230f))) {
@@ -171,15 +154,15 @@ class BrushStrokeGestureTest {
 	fun aStrokeThatChangesNothingRecordsNoStep() {
 		val strokes =
 			listOf<Triple<String, BrushSettings, ComposeUiTest.() -> Unit>>(
-				Triple("over nothing", even) { dragIn(LEFT_AREA, Offset(330f, 250f), listOf(Offset(300f, 230f))) },
-				Triple("a click", even) { clickIn(LEFT_AREA, onVertexOne) },
-				Triple("there and back", even) { dragIn(LEFT_AREA, onVertexOne, listOf(tenUnitsDown, onVertexOne)) },
-				Triple("no strength", even.copy(strength = 0f)) { dragIn(LEFT_AREA, onVertexOne, listOf(tenUnitsDown)) },
+				Triple("over nothing", EVEN_BRUSH) { dragIn(LEFT_AREA, Offset(330f, 250f), listOf(Offset(300f, 230f))) },
+				Triple("a click", EVEN_BRUSH) { clickIn(LEFT_AREA, onVertexOne) },
+				Triple("there and back", EVEN_BRUSH) { dragIn(LEFT_AREA, onVertexOne, listOf(tenUnitsDown, onVertexOne)) },
+				Triple("no strength", EVEN_BRUSH.copy(strength = 0f)) { dragIn(LEFT_AREA, onVertexOne, listOf(tenUnitsDown)) },
 			)
 
 		for ((name, settings, stroke) in strokes) {
 			runComposeUiTest {
-				val fixture = mountBrushing(settings = settings)
+				val fixture = mountBrushing(gizmoEditSession(), settings)
 				val session = fixture.session
 				val modelBefore = session.model.value
 				val stepsBefore = stepsOf(session)
@@ -211,7 +194,7 @@ class BrushStrokeGestureTest {
 
 		for ((name, staysArmed, end) in endings) {
 			runComposeUiTest {
-				val fixture = mountBrushing()
+				val fixture = mountBrushing(gizmoEditSession())
 				val session = fixture.session
 				val modelBefore = session.model.value
 				pressIn(LEFT_AREA, onVertexOne)
@@ -267,7 +250,7 @@ class BrushStrokeGestureTest {
 	@Test
 	fun aReleaseLandsTheStrokeWhereItEnded() =
 		runComposeUiTest {
-			val fixture = mountBrushing()
+			val fixture = mountBrushing(gizmoEditSession())
 			val session = fixture.session
 			pressIn(LEFT_AREA, onVertexOne)
 			moveIn(LEFT_AREA, listOf(onVertexOne + Offset(0f, 20f)))
@@ -287,7 +270,7 @@ class BrushStrokeGestureTest {
 	@Test
 	fun theWheelResizesTheBrushAndShiftZooms() =
 		runComposeUiTest {
-			val fixture = mountBrushing()
+			val fixture = mountBrushing(gizmoEditSession())
 			moveIn(LEFT_AREA, listOf(onVertexOne))
 			scrollIn(LEFT_AREA, -2f)
 			assertEquals(40f + 2 * ViewportSettings.BRUSH_SIZE_STEP, fixture.brushSettings[BrushKind.Grab].size)
@@ -324,7 +307,7 @@ class BrushStrokeGestureTest {
 
 		for ((name, change) in changes) {
 			runComposeUiTest {
-				val fixture = mountBrushing(settings = even.copy(size = 24f))
+				val fixture = mountBrushing(gizmoEditSession(), EVEN_BRUSH.copy(size = 24f))
 				val session = fixture.session
 
 				/** The height the stroke shows vertex 1 at. */
@@ -349,7 +332,7 @@ class BrushStrokeGestureTest {
 	/** Selected Only moves the selected points alone, and nothing when none is selected. */
 	@Test
 	fun selectedOnlyMovesTheSelectedPoints() {
-		val whole = even.copy(size = 200f)
+		val whole = EVEN_BRUSH.copy(size = 200f)
 
 		for ((elements, expected) in listOf(listOf(MeshElement.Vertex(2)) to listOf(0f, 0f, 20f, 0f, 20f, 30f, 0f, 20f), emptyList<MeshElement>() to quadAtRest)) {
 			runComposeUiTest {
@@ -364,7 +347,7 @@ class BrushStrokeGestureTest {
 	@Test
 	fun connectedOnlyMovesTheNearestPiece() =
 		runComposeUiTest {
-			val session = mountBrushing(gizmoEditSession(editing = listOf(RIG_QUAD, RIG_OTHER)), even.copy(size = 60f, connectedOnly = true)).session
+			val session = mountBrushing(gizmoEditSession(editing = listOf(RIG_QUAD, RIG_OTHER)), EVEN_BRUSH.copy(size = 60f, connectedOnly = true)).session
 			val nearerTheTriangle = betweenTheMeshes + Offset(10f, 0f)
 			dragIn(LEFT_AREA, nearerTheTriangle, listOf(nearerTheTriangle + Offset(0f, 40f)))
 
@@ -390,7 +373,7 @@ class BrushStrokeGestureTest {
 	@Test
 	fun theCursorAndTheViewStayInReach() =
 		runComposeUiTest {
-			val fixture = mountBrushing()
+			val fixture = mountBrushing(gizmoEditSession())
 			val session = fixture.session
 			withKeyHeld(LEFT_AREA, Key.ShiftLeft) { clickIn(LEFT_AREA, onVertexOne, MouseButton.Secondary) }
 			val cursor = assertNotNull(session.cursor2d.value)
@@ -409,7 +392,7 @@ class BrushStrokeGestureTest {
 	@Test
 	fun onlyAHeldStrokeKeepsTheSessionBusy() =
 		runComposeUiTest {
-			val session = mountBrushing().session
+			val session = mountBrushing(gizmoEditSession()).session
 			moveIn(LEFT_AREA, listOf(onVertexOne))
 			assertTrue(session.isQuiescent)
 
@@ -424,7 +407,7 @@ class BrushStrokeGestureTest {
 	@Test
 	fun theRingShowsTheBrushAtThePointer() =
 		runComposeUiTest {
-			val fixture = mountBrushing()
+			val fixture = mountBrushing(gizmoEditSession())
 			val session = fixture.session
 			val bare = captureArea(LEFT_AREA)
 			moveIn(LEFT_AREA, listOf(Offset(200f, 150f)))
@@ -469,20 +452,6 @@ class BrushStrokeGestureTest {
 		}
 
 	private companion object {
-		/** The lattice rig with its art inside the body warp: a square from (10, 10) to (30, 30). */
-		fun artInsideTheBody(): PuppetModel {
-			val rig = latticeRigModel()
-			val canvas = floatArrayOf(10f, 10f, 30f, 10f, 30f, 30f, 10f, 30f)
-			val inWarp = FloatArray(canvas.size) { slot -> canvas[slot] / 40f }
-
-			return rig.copy(
-				drawables =
-					rig.drawables.map { drawable ->
-						drawable.copy(parentDeformerId = LATTICE_RIG_BODY, mesh = DrawableMesh(canvas, inWarp, FloatArray(canvas.size), intArrayOf(0, 1, 2, 0, 2, 3)))
-					},
-			)
-		}
-
 		/** A drawable's points in its parent's space. */
 		fun localPositionsOf(session: EditorSession, drawableId: DrawableId): List<Float> =
 			session.model.value.drawables.first { drawable -> drawable.id == drawableId }.mesh!!.localPositions.toList()
