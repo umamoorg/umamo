@@ -2,6 +2,7 @@ package org.umamo.ui.viewport.viewport2d
 
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
+import org.umamo.edit.EditorSession
 import org.umamo.edit.ElementTopology
 import org.umamo.edit.MeshElement
 import org.umamo.edit.MeshTopology
@@ -24,6 +25,7 @@ import org.umamo.ui.transform.OwnerWorldGeometry
 import org.umamo.ui.transform.captureBoneWorlds
 import org.umamo.ui.transform.captureEditModeMeshes
 import org.umamo.ui.transform.captureLatticeWorlds
+import org.umamo.ui.transform.elementEditStage
 import org.umamo.ui.viewport.gizmo.BackFacingElements
 import org.umamo.ui.viewport.gizmo.GizmoMeshGeometry
 
@@ -64,7 +66,7 @@ internal enum class BackFacingPick {
 	/** Treated as any other element, so the area draws them like the rest. */
 	Plain,
 
-	/** Passed over for any other element within reach: the area dims them. */
+	/** Passed over for front-facing elements within reach and ignored by armed brushes; dimmed by the area. */
 	FrontFirst,
 
 	/** Never picked, boxed, or painted: the area dims them to nothing. */
@@ -171,6 +173,48 @@ internal class EditBoneGeometry(
 	override val worldPosed: FloatArray get() = worldGeometry.world
 
 	override val gizmo = GizmoMeshGeometry(owner, topology, worldGeometry.world)
+}
+
+/**
+ * Snapshot of the session owners' geometry and the state it was captured from, allowing callers to detect
+ * staleness between a commit and the next recomposition.
+ *
+ * @property PuppetModel             model      The captured model.
+ * @property List<ElementOwner>      owners     The captured session owners.
+ * @property ElementEditStage        stage      The edit stage at capture time.
+ * @property List<EditOwnerGeometry> geometries Geometry for each owner drawn at [stage] ([editOwnerGeometries]).
+ */
+internal class EditGeometryCapture(
+	val model: PuppetModel,
+	val owners: List<ElementOwner>,
+	val stage: ElementEditStage,
+	val geometries: List<EditOwnerGeometry>,
+) {
+	/**
+	 * Whether this capture still matches [session]'s current model, owners, and edit stage.
+	 *
+	 * @param EditorSession session The session to check against.
+	 * @return Boolean True if this capture is still current.
+	 */
+	fun isCurrentFor(session: EditorSession): Boolean {
+		val stageNow = session.elementEditStage()
+
+		return model === session.model.value && owners == session.meshSelection.value.owners && stage.pose == stageNow.pose && stage.formOverrides == stageNow.formOverrides
+	}
+}
+
+/**
+ * Captures the current editable owner geometry for [session].
+ *
+ * @param EditorSession session The session to capture from.
+ * @return EditGeometryCapture The captured geometry snapshot.
+ */
+internal fun captureEditGeometry(session: EditorSession): EditGeometryCapture {
+	val model = session.model.value
+	val owners = session.meshSelection.value.owners
+	val stage = session.elementEditStage()
+
+	return EditGeometryCapture(model, owners, stage, editOwnerGeometries(model, owners, stage))
 }
 
 /**

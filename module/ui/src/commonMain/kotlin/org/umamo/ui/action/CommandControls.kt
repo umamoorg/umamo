@@ -13,6 +13,7 @@ import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import org.umamo.ui.kit.StackPosition
 import org.umamo.ui.kit.button.Button
+import org.umamo.ui.kit.button.ButtonGroupItem
 import org.umamo.ui.kit.button.IconButton
 import org.umamo.ui.kit.button.IconButtonAppearance
 import org.umamo.ui.kit.button.SEGMENT_GAP
@@ -162,3 +163,32 @@ internal fun CommandIconButton(
 		enabled = command.isAvailable(),
 	)
 }
+
+/**
+ * Builds button-group items for [family] in member order, skipping members without an icon.
+ * Each item selects when its command is active and invokes it on click.
+ *
+ * @param CommandFamily   family   The command family to list.
+ * @param CommandRegistry commands The registry supplying members and dispatch.
+ * @param Boolean         labeled  Whether to show each command's label beside its icon.
+ * @return List<ButtonGroupItem> The button-group items.
+ */
+@Composable
+internal fun familyButtons(
+	family: CommandFamily,
+	commands: CommandRegistry,
+	labeled: Boolean,
+): List<ButtonGroupItem> =
+	commands.inGroup(family).mapNotNull { member ->
+		member.icon?.let { icon ->
+			val label = member.rowLabelText() ?: member.id
+
+			ButtonGroupItem(
+				icon = icon,
+				selected = member.isOn(),
+				onClick = { commands.invoke(member.id) },
+				contentDescription = label,
+				label = label.takeIf { labeled },
+			)
+		}
+	}

@@ -33,6 +33,11 @@ internal class ToolLatches : SessionToolLatches {
 	/** The armed Box / Circle select tool, or null (see [SessionToolLatches.activeSelectTool]). */
 	override val activeSelectTool: StateFlow<ActiveSelectTool?> = mutableActiveSelectTool.asStateFlow()
 
+	private val mutableArmedBrush = MutableStateFlow<ArmedBrush?>(null)
+
+	/** The brush armed in a viewport, or null (see [SessionToolLatches.armedBrush]). */
+	override val armedBrush: StateFlow<ArmedBrush?> = mutableArmedBrush.asStateFlow()
+
 	private val mutableZoomRegionArmedArea = MutableStateFlow<String?>(null)
 
 	/** The area id whose Zoom Region gesture is armed, or null (see [SessionToolLatches.zoomRegionArmedArea]). */
@@ -45,8 +50,13 @@ internal class ToolLatches : SessionToolLatches {
 
 	private val mutableViewportGestureActive = MutableStateFlow(false)
 
-	/** True while a select drag is held (see [SessionToolLatches.viewportGestureActive]). */
+	/** True while a select drag or a brush stroke is held (see [SessionToolLatches.viewportGestureActive]). */
 	override val viewportGestureActive: StateFlow<Boolean> = mutableViewportGestureActive.asStateFlow()
+
+	private val mutableBrushStrokeRunning = MutableStateFlow(false)
+
+	/** True while a brush stroke is held (see [SessionToolLatches.brushStrokeRunning]). */
+	override val brushStrokeRunning: StateFlow<Boolean> = mutableBrushStrokeRunning.asStateFlow()
 
 	private val mutablePreviewSelection = MutableStateFlow<Selection?>(null)
 
@@ -67,9 +77,6 @@ internal class ToolLatches : SessionToolLatches {
 
 	/** The keyform edit waiting on an axis, or null (see [SessionToolLatches.pendingParameterChoice]). */
 	override val pendingParameterChoice: StateFlow<ParameterChoiceRequest?> = mutablePendingParameterChoice.asStateFlow()
-
-	// Remembered Circle-select brush radius across re-entry (transient, outside EditorSnapshot).
-	private var lastCircleRadiusPx: Float = DEFAULT_CIRCLE_RADIUS_PX
 
 	/**
 	 * True while the active mesh operator was latched with proportional editing suppressed - the
@@ -148,7 +155,7 @@ internal class ToolLatches : SessionToolLatches {
 		}
 
 		if (clearViewportGesture) {
-			mutableViewportGestureActive.value = false
+			setBrushStrokeRunning(false)
 		}
 
 		unmoved?.takeBack?.invoke()
@@ -297,54 +304,35 @@ internal class ToolLatches : SessionToolLatches {
 	}
 
 	/**
-	 * Arms the Circle-select tool at the remembered radius (preconditions checked by the caller).
+	 * Arms the Circle-select tool (preconditions checked by the caller).
 	 *
 	 * @param String areaId The arming viewport's area id (only its overlay drives the brush).
 	 */
 	fun armCircleSelect(areaId: String) {
 		clearTransient(clearZoomRegion = true)
-		mutableActiveSelectTool.value = ActiveSelectTool.Circle(lastCircleRadiusPx, areaId)
-	}
-
-	/**
-	 * Sets the Circle-select brush radius (clamped), remembering it for the next arm.  When a Circle
-	 * tool is live its radius updates in place so the overlay redraws; otherwise only the remembered
-	 * value moves.
-	 *
-	 * @param Float radiusPx The requested radius in viewport pixels.
-	 */
-	override fun setCircleRadius(radiusPx: Float) {
-		val clamped = radiusPx.coerceIn(MIN_CIRCLE_RADIUS_PX, MAX_CIRCLE_RADIUS_PX)
-		lastCircleRadiusPx = clamped
-		val current = mutableActiveSelectTool.value
-
-		if (current is ActiveSelectTool.Circle) {
-			// A resize keeps the brush in its arming area - only re-arming moves the tool.
-			mutableActiveSelectTool.value = ActiveSelectTool.Circle(clamped, current.areaId)
-		}
-	}
-
-	/** Grows the Circle-select radius by one step; a no-op unless a Circle tool is live. */
-	override fun growCircleRadius() {
-		val current = mutableActiveSelectTool.value
-
-		if (current is ActiveSelectTool.Circle) {
-			setCircleRadius(current.radiusPx + CIRCLE_RADIUS_STEP_PX)
-		}
-	}
-
-	/** Shrinks the Circle-select radius by one step; a no-op unless a Circle tool is live. */
-	override fun shrinkCircleRadius() {
-		val current = mutableActiveSelectTool.value
-
-		if (current is ActiveSelectTool.Circle) {
-			setCircleRadius(current.radiusPx - CIRCLE_RADIUS_STEP_PX)
-		}
+		mutableActiveSelectTool.value = ActiveSelectTool.Circle(areaId)
 	}
 
 	/** Clears any armed Box / Circle select tool. */
 	override fun clearSelectTool() {
 		mutableActiveSelectTool.value = null
+	}
+
+	/**
+	 * Arms a brush, replacing any previously armed brush and clearing transient tools (preconditions checked by the
+	 * caller).
+	 *
+	 * @param BrushKind brush  The brush to arm.
+	 * @param String    areaId The arming viewport's area id (only its overlay paints).
+	 */
+	fun armBrush(brush: BrushKind, areaId: String) {
+		clearTransient(clearZoomRegion = true)
+		mutableArmedBrush.value = ArmedBrush(brush, areaId)
+	}
+
+	/** Disarms the current brush. */
+	override fun clearBrush() {
+		mutableArmedBrush.value = null
 	}
 
 	/**
@@ -396,6 +384,10 @@ internal class ToolLatches : SessionToolLatches {
 			disarmZoomRegion()
 		}
 
+		if (mutableArmedBrush.value?.areaId == areaId) {
+			clearBrush()
+		}
+
 		return releasedOperator
 	}
 
@@ -427,6 +419,16 @@ internal class ToolLatches : SessionToolLatches {
 	 */
 	override fun setViewportGestureActive(active: Boolean) {
 		mutableViewportGestureActive.value = active
+	}
+
+	/**
+	 * Publishes whether a brush stroke is in progress, updating [viewportGestureActive] alongside it.
+	 *
+	 * @param Boolean running True while the stroke owns pointer input.
+	 */
+	override fun setBrushStrokeRunning(running: Boolean) {
+		mutableBrushStrokeRunning.value = running
+		setViewportGestureActive(running)
 	}
 
 	/**

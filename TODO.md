@@ -60,6 +60,7 @@
 
 ## Bugs
 * Saving an UMA while in edit mode with multiple selections will resulting in only the active selection being selected when reopening.
+* Infinitely small bones(Head and tail are on top of each other) act like they are being hovered across the entire canvas.
 
 ## Performance
 * Investigate wireframe overlay performance and see if it can be improved.

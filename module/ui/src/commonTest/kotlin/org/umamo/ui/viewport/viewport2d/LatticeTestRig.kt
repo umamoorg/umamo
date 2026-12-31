@@ -209,6 +209,24 @@ internal fun latticeRigModelWithBodyDepth(): PuppetModel {
 }
 
 /**
+ * Returns the rig model with its art inside the body warp, a square from canvas (10, 10) to (30, 30).
+ *
+ * @return PuppetModel The model.
+ */
+internal fun latticeRigModelWithArtInBody(): PuppetModel {
+	val rig = latticeRigModel()
+	val canvas = floatArrayOf(10f, 10f, 30f, 10f, 30f, 30f, 10f, 30f)
+	val inWarp = FloatArray(canvas.size) { slot -> canvas[slot] / 40f }
+
+	return rig.copy(
+		drawables =
+			rig.drawables.map { drawable ->
+				drawable.copy(parentDeformerId = LATTICE_RIG_BODY, mesh = DrawableMesh(canvas, inWarp, FloatArray(canvas.size), intArrayOf(0, 1, 2, 0, 2, 3)))
+			},
+	)
+}
+
+/**
  * A session over the rig with the given targets selected, the last active; none for an empty selection.
  *
  * @param List<SelectionTarget> selected The targets to select.

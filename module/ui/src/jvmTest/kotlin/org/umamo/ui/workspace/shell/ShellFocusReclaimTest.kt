@@ -25,6 +25,8 @@ import org.umamo.storage.OkioAppStorage
 import org.umamo.ui.LocalSettings
 import org.umamo.ui.action.CommandRegistry
 import org.umamo.ui.defaultSettingsJson
+import org.umamo.ui.viewport.LocalBrushSettings
+import org.umamo.ui.viewport.bundledBrushSettings
 import java.util.Locale
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -146,7 +148,7 @@ class ShellFocusReclaimTest {
 	private fun mount(test: ComposeUiTest, registry: CommandRegistry) {
 		val settings = bundledSettings()
 		test.setContent {
-			CompositionLocalProvider(LocalSettings provides settings) {
+			CompositionLocalProvider(LocalSettings provides settings, LocalBrushSettings provides bundledBrushSettings()) {
 				PersistentEditorShell(commandRegistry = registry, filePicker = NoFilePicker)
 			}
 		}

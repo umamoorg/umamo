@@ -33,6 +33,8 @@ fun pieListingOf(kind: PieMenuKind): CommandListing =
 		PieMenuKind.Parent -> CommandSection.ParentSet
 
 		PieMenuKind.VertexGroups -> CommandFamily.VertexGroups
+
+		PieMenuKind.Brush -> CommandFamily.Brush
 	}
 
 /**

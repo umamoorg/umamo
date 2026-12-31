@@ -1,5 +1,8 @@
 package org.umamo.edit.transform
 
+import org.umamo.edit.ActiveSelectTool
+import org.umamo.edit.ArmedBrush
+import org.umamo.edit.BrushKind
 import org.umamo.edit.EditorMode
 import org.umamo.edit.EditorSession
 import org.umamo.edit.MeshOperatorKind
@@ -12,17 +15,19 @@ import org.umamo.edit.eligibleTransformTargets
 import org.umamo.edit.posedBoneTargets
 import org.umamo.edit.selectsObjects
 import org.umamo.edit.shownPending
+import org.umamo.edit.takesBrush
 import org.umamo.runtime.eval.poseValueLookup
 
 /*
- * Guards between a command and a tool latch, providing entry points for modal mesh, object, and UV operators and the
- * Box / Circle select tools.  Each checks mode, selection, and (for Object-mode transforms) pose state before
- * latching, emitting a near-cursor notice on user-facing refusals.
+ * Guards between a command and a tool latch, providing entry points for modal mesh, object, and UV operators, the
+ * Box / Circle select tools, and sculpting brushes.  Each checks mode, selection, and (for Object-mode transforms) pose
+ * state before latching, emitting a near-cursor notice on user-facing refusals.
  */
 
 /**
  * Latches a modal mesh operator so the initiating viewport's overlay begins the gesture.  No-ops unless an
- * element-editing mode ([editsElements]) is active with a valid selection for [kind].
+ * element-editing mode ([editsElements]) is active with a valid selection for [kind], and while a brush is armed in
+ * that viewport.
  *
  * @param MeshOperatorKind kind                 The operator to begin.
  * @param String           areaId               The initiating viewport's area id (only its overlay drives the gesture).
@@ -32,7 +37,7 @@ import org.umamo.runtime.eval.poseValueLookup
  *                                              in place (the duplicate auto-grab): their default form goes with them, and proportional editing is ignored.
  */
 fun EditorSession.beginMeshOperator(kind: MeshOperatorKind, areaId: String, suppressProportional: Boolean = false, placesNewVertices: Boolean = false) {
-	if (!mode.value.editsElements) {
+	if (!mode.value.editsElements || brushArmedIn(areaId)) {
 		return
 	}
 
@@ -197,7 +202,7 @@ fun EditorSession.beginBoxSelect(areaId: String) {
 }
 
 /**
- * Arms the Circle-select tool at the remembered radius in [areaId].  No-ops in Edit mode when the session
+ * Arms the Circle-select tool in [areaId].  No-ops in Edit mode when the session
  * has no owner.
  *
  * @param String areaId The arming viewport's area id (only its overlay drives the brush).
@@ -209,3 +214,76 @@ fun EditorSession.beginCircleSelect(areaId: String) {
 
 	latches.armCircleSelect(areaId)
 }
+
+/**
+ * Arms Box select in [areaId], or disarms it if already armed there.
+ *
+ * @param String areaId The viewport or UV editor area the pointer is over.
+ */
+fun EditorSession.toggleBoxSelect(areaId: String) {
+	if (activeSelectTool.value == ActiveSelectTool.BoxArmed(areaId)) {
+		putDownSelectTool()
+	} else {
+		beginBoxSelect(areaId)
+	}
+}
+
+/**
+ * Arms Circle select in [areaId], or disarms it if already armed there.
+ *
+ * @param String areaId The viewport or UV editor area the pointer is over.
+ */
+fun EditorSession.toggleCircleSelect(areaId: String) {
+	val tool = activeSelectTool.value
+
+	if (tool is ActiveSelectTool.Circle && tool.areaId == areaId) {
+		putDownSelectTool()
+	} else {
+		beginCircleSelect(areaId)
+	}
+}
+
+/**
+ * Disarms the Box or Circle select tool, cancelling any active drag first so pointer release cannot commit it.
+ */
+fun EditorSession.putDownSelectTool() {
+	requestMeshGestureCancel()
+	clearSelectTool()
+}
+
+/**
+ * Arms [brush] in [areaId], replacing any previously armed brush.  No-ops when the current selection does not support
+ * brushes ([takesBrush]).
+ *
+ * @param BrushKind brush  The brush to arm.
+ * @param String    areaId The arming viewport's area id (only its overlay paints).
+ */
+fun EditorSession.beginBrush(brush: BrushKind, areaId: String) {
+	if (!mode.value.takesBrush(meshSelection.value)) {
+		return
+	}
+
+	latches.armBrush(brush, areaId)
+}
+
+/**
+ * Arms [brush] in [areaId], or disarms it if already armed there.
+ *
+ * @param BrushKind brush  The brush.
+ * @param String    areaId The viewport the pointer is over.
+ */
+fun EditorSession.toggleBrush(brush: BrushKind, areaId: String) {
+	if (armedBrush.value == ArmedBrush(brush, areaId)) {
+		clearBrush()
+	} else {
+		beginBrush(brush, areaId)
+	}
+}
+
+/**
+ * Whether a brush is armed in [areaId], suppressing transform operators and edits that start one in that viewport.
+ *
+ * @param String areaId The viewport's area id.
+ * @return Boolean True when a brush is armed in that viewport.
+ */
+fun EditorSession.brushArmedIn(areaId: String): Boolean = armedBrush.value?.areaId == areaId

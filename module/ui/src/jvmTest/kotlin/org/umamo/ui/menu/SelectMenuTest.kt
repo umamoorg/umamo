@@ -9,6 +9,7 @@ import org.umamo.ui.action.familyMenuOf
 import org.umamo.ui.action.menuOutline
 import org.umamo.ui.action.recordingRegistryOf
 import org.umamo.ui.kit.menu.MenuItem
+import org.umamo.ui.viewport.bundledBrushSettings
 import org.umamo.ui.workspace.commands.CommandRouting
 import org.umamo.ui.workspace.commands.SessionAvailability
 import org.umamo.ui.workspace.commands.commandFixtureSession
@@ -28,12 +29,12 @@ class SelectMenuTest {
 	 * @return CommandRegistry Populated registry.
 	 */
 	private fun selectRegistry(session: EditorSession?): CommandRegistry =
-		CommandRegistry().also { registry -> registry.registerAll(selectCommands(session, CommandRouting { null }, KeyformSheetViews(), SessionAvailability(session))) }
+		CommandRegistry().also { registry -> registry.registerAll(selectCommands(session, CommandRouting { null }, KeyformSheetViews(), bundledBrushSettings(), SessionAvailability(session))) }
 
 	@Test
 	fun theRowsDispatchTheSelectCommands() {
 		val dispatched = ArrayList<String>()
-		val tables = selectCommands(null, CommandRouting { null }, KeyformSheetViews(), SessionAvailability(null))
+		val tables = selectCommands(null, CommandRouting { null }, KeyformSheetViews(), bundledBrushSettings(), SessionAvailability(null))
 		chooseEveryRow(familyMenuOf(CommandFamily.Select, recordingRegistryOf(tables, dispatched)))
 
 		assertEquals(

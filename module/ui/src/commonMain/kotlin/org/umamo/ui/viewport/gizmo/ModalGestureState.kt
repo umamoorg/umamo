@@ -4,6 +4,12 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.input.pointer.PointerEvent
+import androidx.compose.ui.input.pointer.PointerEventType
+import androidx.compose.ui.input.pointer.PointerInputChange
+import androidx.compose.ui.input.pointer.isOutOfBounds
+import androidx.compose.ui.unit.IntSize
 import org.umamo.edit.transform.TransformGestureParameters
 import org.umamo.runtime.model.DrawableId
 import org.umamo.ui.kit.CursorWrapState
@@ -16,6 +22,13 @@ import org.umamo.ui.kit.CursorWrapState
 internal class ModalGestureState<TCapture, TPreview> {
 	/** The most recent pointer position in area-local pixels, tracked for the geometry-dependent effects. */
 	var lastPointer by mutableStateOf(Offset.Zero)
+
+	/**
+	 * Whether the pointer is currently inside the overlay bounds (excluding overlaid chrome).  Drag move events
+	 * delivered from outside the bounds leave this false.
+	 */
+	var pointerInside by mutableStateOf(false)
+		private set
 
 	/** The frozen gesture capture, or null when no modal gesture is in flight. */
 	var capture by mutableStateOf<TCapture?>(null)
@@ -53,6 +66,18 @@ internal class ModalGestureState<TCapture, TPreview> {
 
 	/** The shared pointer-side driver of the modal gesture (stale discard, drive, wrap, buttons). */
 	val modalController = ModalTransformController(cursorWrap)
+
+	/**
+	 * Updates [lastPointer] and [pointerInside] from an overlay pointer event.
+	 *
+	 * @param PointerEvent       event  The pointer event.
+	 * @param PointerInputChange change The event's first change.
+	 * @param IntSize            size   The overlay's size in pixels.
+	 */
+	fun trackPointer(event: PointerEvent, change: PointerInputChange, size: IntSize) {
+		lastPointer = change.position
+		pointerInside = event.type != PointerEventType.Exit && !change.isOutOfBounds(size, Size.Zero)
+	}
 
 	/**
 	 * Latches a fresh capture by starting a new gesture epoch, recording the capture, setting the gesture origin, clearing

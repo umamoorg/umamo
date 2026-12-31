@@ -8,6 +8,7 @@ import org.umamo.edit.MeshElement
 import org.umamo.edit.MeshSelectMode
 import org.umamo.edit.MeshSelection
 import org.umamo.edit.MeshTopology
+import org.umamo.edit.brush.BrushDab
 import org.umamo.render.ViewportCamera
 import org.umamo.runtime.model.DrawableId
 import org.umamo.runtime.model.DrawableMesh
@@ -111,6 +112,9 @@ class MeshGizmoGeometryTest {
 		assertEquals(setOf<MeshElement>(MeshElement.Vertex(0), MeshElement.Vertex(1)), boxed, "a box takes it with the rest")
 	}
 
+	/** A single circular dab at the given world-space coordinates. */
+	private fun dabAt(x: Float, z: Float, radius: Float): List<BrushDab> = listOf(BrushDab(x, z, radius, pressure = 1f, fromX = x, fromY = z))
+
 	@Test
 	fun aHiddenBackVertexIsNeverPickedBoxedOrPainted() {
 		val hidden = quadWithBackFirstVertex("a", hidden = true)
@@ -119,8 +123,23 @@ class MeshGizmoGeometryTest {
 		val boxed = elementsInBox(MeshSelectMode.Vertex, hidden, Offset(95f, 95f), Offset(125f, 105f), camera, size)
 		assertEquals(setOf<MeshElement>(MeshElement.Vertex(1)), boxed, "a box takes the front alone")
 
-		val painted = circleSelection(MeshSelection(owners = listOf(hidden.owner), selectMode = MeshSelectMode.Vertex), erasing = false, Offset(100f, 100f), 4f, listOf(hidden), camera, size)
+		val painted = circleSelection(MeshSelection(owners = listOf(hidden.owner), selectMode = MeshSelectMode.Vertex), erasing = false, dabAt(0f, 0f, 4f), listOf(hidden))
 		assertEquals(emptySet(), painted.elementsOf(hidden.owner), "and a brush over it paints nothing")
+	}
+
+	/** A brush covering a mesh with hidden back faces skips its back-facing edges and faces. */
+	@Test
+	fun hiddenBackEdgesAndFacesAreNeverPainted() {
+		val topology = ElementTopology.ofTriangles(quadPositions.size / 2, quadIndices)
+		val backEdge = topology.edges.first()
+		val back = BackFacingElements(BooleanArray(topology.vertexCount), BooleanArray(topology.edges.size) { edgeOrdinal -> edgeOrdinal == 0 }, booleanArrayOf(true, false), hidden = true)
+		val geometry = GizmoMeshGeometry(ElementOwner.Drawable(DrawableId("a")), topology, quadPositions, back)
+
+		fun paintedIn(selectMode: MeshSelectMode): Set<MeshElement> =
+			circleSelection(MeshSelection(owners = listOf(geometry.owner), selectMode = selectMode), erasing = false, dabAt(10f, 10f, 100f), listOf(geometry)).elementsOf(geometry.owner)
+
+		assertEquals(topology.edges.toSet<MeshElement>() - backEdge, paintedIn(MeshSelectMode.Edge))
+		assertEquals(setOf<MeshElement>(MeshElement.Face(1)), paintedIn(MeshSelectMode.Face))
 	}
 
 	@Test
@@ -137,14 +156,14 @@ class MeshGizmoGeometryTest {
 	}
 
 	@Test
-	fun circleStampAddsThenErasesElements() {
+	fun aCircleAddsThenErasesElements() {
 		val geometry = quad("a")
 		val seed = MeshSelection.editingDrawables(listOf(DrawableId("a")))
-		// v3 (20, 20) is at screen (120, 80): a small brush there selects only it.
-		val painted = circleSelection(seed, erasing = false, Offset(120f, 80f), 5f, listOf(geometry), camera, size)
+		// A small brush over v3 at (20, 20) selects only it.
+		val painted = circleSelection(seed, erasing = false, dabAt(20f, 20f, 5f), listOf(geometry))
 		assertEquals(setOf<MeshElement>(MeshElement.Vertex(3)), painted.elementsOf(DrawableId("a")))
-		// The erase stamp over the same spot removes it again.
-		val erased = circleSelection(painted, erasing = true, Offset(120f, 80f), 5f, listOf(geometry), camera, size)
+		// Erasing over the same spot removes it again.
+		val erased = circleSelection(painted, erasing = true, dabAt(20f, 20f, 5f), listOf(geometry))
 		assertTrue(erased.elementsOf(DrawableId("a")).isEmpty())
 	}
 

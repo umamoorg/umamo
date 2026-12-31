@@ -87,6 +87,9 @@ enum class AdjustableOperationKind(val memory: RowMemory) {
 	 */
 	TransformElements(RowMemory.None),
 
+	/** A brush stroke.  Its rows initialize from the stroke's settings and adjust that stroke alone, never the brush. */
+	BrushStroke(RowMemory.None),
+
 	/** A slide of one vertex along an edge, by the gesture's factor. */
 	SlideVertex(RowMemory.None),
 

@@ -38,7 +38,7 @@ import org.umamo.ui.kit.sharesPointerWithSiblings
 import org.umamo.ui.model.LocalEditorSession
 import org.umamo.ui.theme.LocalUmamoColors
 import org.umamo.ui.theme.LocalUmamoShapes
-import org.umamo.ui.viewport.rememberGestureOwnsAreaPointer
+import org.umamo.ui.viewport.rememberAreaPointerUse
 import org.umamo.ui.workspace.LocalOperationStripInset
 import org.umamo.ui.workspace.SpaceKind
 import org.umamo.ui.workspace.changeLabel
@@ -105,14 +105,14 @@ internal fun OperationStripHost(areaId: String, kind: SpaceKind, content: @Compo
 	}
 
 	if (session != null && record != null) {
-		val gestureOwnsPointer = rememberGestureOwnsAreaPointer(session, areaId)
+		val passPointerThrough = !rememberAreaPointerUse(session, areaId).chromeTakesPointer
 		// The hit test asks only the space body's direct sibling whether it hands the pointer on, and that is
 		// this box, so it hands the pointer on too while the shield inside it does.
-		val boxModifier = if (gestureOwnsPointer) Modifier.fillMaxSize().sharesPointerWithSiblings() else Modifier.fillMaxSize()
+		val boxModifier = if (passPointerThrough) Modifier.fillMaxSize().sharesPointerWithSiblings() else Modifier.fillMaxSize()
 		Box(modifier = boxModifier, contentAlignment = Alignment.BottomStart) {
 			// Clipped to the strip's outline after the margin, so only the strip itself keeps the pointer.
 			PointerShield(
-				passPointerThrough = gestureOwnsPointer,
+				passPointerThrough = passPointerThrough,
 				modifier =
 					Modifier
 						.padding(start = STRIP_MARGIN, bottom = STRIP_MARGIN)
@@ -239,15 +239,21 @@ internal fun operationStripRows(parameters: List<OperatorParameter>): List<Opera
 		val parameter = parameters[parameterIndex]
 		val partner = parameters.getOrNull(parameterIndex + 1)
 
-		if (parameter is OperatorParameter.FloatParameter && partner is OperatorParameter.FloatParameter && parameter.ratioPartnerKey == partner.key) {
-			rows.add(OperationStripRow.RatioPair(parameter, partner))
-			parameterIndex += 2
-		} else if (parameter is OperatorParameter.IntParameter && partner is OperatorParameter.IntParameter && parameter.ratioPartnerKey == partner.key) {
-			rows.add(OperationStripRow.IntRatioPair(parameter, partner))
-			parameterIndex += 2
-		} else {
-			rows.add(OperationStripRow.Single(parameter))
-			parameterIndex += 1
+		when (parameter) {
+			is OperatorParameter.FloatParameter if partner is OperatorParameter.FloatParameter && parameter.ratioPartnerKey == partner.key -> {
+				rows.add(OperationStripRow.RatioPair(parameter, partner))
+				parameterIndex += 2
+			}
+
+			is OperatorParameter.IntParameter if partner is OperatorParameter.IntParameter && parameter.ratioPartnerKey == partner.key -> {
+				rows.add(OperationStripRow.IntRatioPair(parameter, partner))
+				parameterIndex += 2
+			}
+
+			else -> {
+				rows.add(OperationStripRow.Single(parameter))
+				parameterIndex += 1
+			}
 		}
 	}
 

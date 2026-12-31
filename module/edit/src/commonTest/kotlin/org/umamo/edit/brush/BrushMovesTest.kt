@@ -15,17 +15,17 @@ import kotlin.test.assertNull
 import kotlin.test.assertSame
 import kotlin.test.assertTrue
 
-// Tests for what the Grab and Push brushes do with a stroke.
+// Tests Grab and Push brush deformation behavior.
 
 class BrushMovesTest {
-	/** A mesh of points nothing joins, at the given places. */
+	/** Unconnected point mesh at the given coordinates. */
 	private fun points(vararg positions: Float, canMove: BooleanArray? = null): BrushMesh = BrushMesh(positions, ElementTopology.unconnected(positions.size / 2), canMove)
 
-	/** A stroke through the given places at one size. */
+	/** Constant-radius stroke through the given coordinates. */
 	private fun strokeThrough(vararg places: Pair<Float, Float>, radius: Float = 10f, strength: Float = 1f, falloff: ProportionalFalloff = ProportionalFalloff.Smooth): BrushStroke =
 		BrushStroke(places.map { (x, y) -> BrushSample(x, y, radius) }, strength, falloff)
 
-	/** The whole of a Push stroke at once, its last short step included. */
+	/** Applies the entire Push stroke at once, including any trailing partial step. */
 	private fun BrushStroke.pushedWhole(meshes: List<BrushMesh>): List<BrushMesh> {
 		val press = samples.first()
 		val dabs = dabs()
@@ -33,7 +33,7 @@ class BrushMovesTest {
 		return pushed(meshes, dabs + listOfNotNull(unfinishedStep(dabs)), if (connectedOnly) nearestPiece(meshes, press.x, press.y) else null)
 	}
 
-	/** The points a Grab stroke leaves, run through the operator G uses. */
+	/** Applies the Grab stroke through [applyOperator] using [MeshOperatorKind.Grab]. */
 	private fun BrushStroke.grabbed(meshes: List<BrushMesh>): List<FloatArray> =
 		grabInfluences(meshes).mapIndexed { meshIndex, influences -> applyOperator(MeshOperatorKind.Grab, meshes[meshIndex].positions, emptyList(), grabParameters(), influences) }
 
@@ -57,7 +57,8 @@ class BrushMovesTest {
 		val stroke = strokeThrough(0f to 0f, 3f to 40f, 8f to -4f, strength = 0.5f, falloff = ProportionalFalloff.Linear)
 		val grabbed = stroke.grabbed(meshes)
 
-		// Linear at 0, 5, and 2.5 of 10 is 1, 0.5, and 0.75, each halved by the strength.  The point 20 away is out of reach.
+		// Linear falloff at 0, 5, and 2.5 over radius 10 gives 1, 0.5, and 0.75, each halved by strength; the vertex at
+		// distance 20 is outside the radius.
 		assertContentEquals(floatArrayOf(4f, -2f, 5f + 2f, -1f, 20f, 0f), grabbed[0])
 		assertContentEquals(floatArrayOf(500f, 0f), grabbed[1])
 		assertContentEquals(floatArrayOf(3f, 2.5f - 1.5f), grabbed[2])
@@ -97,8 +98,8 @@ class BrushMovesTest {
 
 	@Test
 	fun pushCarriesAPointAtTheMiddleAllTheWay() {
-		// 47.3 is no whole number of steps of 2, so the point only gets there with the last short one.  It also leaves the box
-		// its mesh began in at once.
+		// 47.3 is not a multiple of the dab spacing (2), so reaching it requires the trailing partial step.  The vertex also
+		// exits its mesh's initial bounding box immediately.
 		val end = strokeThrough(0f to 0f, 47.3f to 0f).pushedWhole(listOf(points(0f, 0f))).single().positions
 
 		assertEquals(47.3f, end[0], 1e-3f)
@@ -140,7 +141,7 @@ class BrushMovesTest {
 					val stroke = BrushStroke(samples.take(sampleCount), 0.8f, ProportionalFalloff.Smooth, connectedOnly)
 					val dabs = stroke.dabs()
 
-					// An event may be skipped, as the worker does when a newer one is there.
+					// Skip periodic events to mirror worker coalescing when a newer sample arrives.
 					if (sampleCount % 3 != 0) {
 						finished = stroke.pushed(finished, dabs.drop(dabCount), piece)
 						dabCount = dabs.size
@@ -202,7 +203,7 @@ class BrushMovesTest {
 
 	@Test
 	fun pushWithConnectedOnlyKeepsToItsPiece() {
-		// Two pieces 3 apart in one mesh, and the stroke pressed on the first runs over the second.
+		// Two disconnected pieces 3 units apart in one mesh; the stroke starts on the first and crosses the second.
 		val twoPieces = BrushMesh(floatArrayOf(0f, 0f, 4f, 0f, 0f, 3f, 4f, 3f), ElementTopology(4, IntArray(0), 3, intArrayOf(0, 1, 2, 3)))
 		val end = strokeThrough(1f to 0f, 1f to 20f).copy(connectedOnly = true).pushedWhole(listOf(twoPieces)).single().positions
 

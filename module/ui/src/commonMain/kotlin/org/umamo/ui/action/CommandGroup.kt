@@ -62,6 +62,7 @@ enum class CommandTable(val keymapCategory: KeymapCategory) : CommandGroup {
 	Add(KeymapCategory.Deformers),
 	Atlas(KeymapCategory.Artwork),
 	Bone(KeymapCategory.Deformers),
+	Brush(KeymapCategory.Transform),
 	Chrome(KeymapCategory.Help),
 	Clipboard(KeymapCategory.Edit),
 	ControllerSlot(KeymapCategory.ControllerSlots),
@@ -112,7 +113,7 @@ enum class CommandTable(val keymapCategory: KeymapCategory) : CommandGroup {
 				// The window, the view, and what a viewport shows: nothing of the document.
 				Chrome, Log, Overlay, Sidebar, Update, View, ViewportChrome, Workspace -> true
 
-				Add, Atlas, Bone, Clipboard, ControllerSlot, DefaultForm, Display, Document, File, Keyform, Lattice, MeshGeneration, Mode, Object, Parameter, Proportional, Relation, Select, Snap, Structure, Topology, Uv, VertexGroups -> false
+				Add, Atlas, Bone, Brush, Clipboard, ControllerSlot, DefaultForm, Display, Document, File, Keyform, Lattice, MeshGeneration, Mode, Object, Parameter, Proportional, Relation, Select, Snap, Structure, Topology, Uv, VertexGroups -> false
 			}
 }
 
@@ -201,11 +202,17 @@ enum class CommandFamily(
 	/** The element select modes, one member per mesh domain. */
 	SelectMode(Res.string.status_select_mode),
 
-	/** The viewport toolbar's tools, containing the select tools and the modal transforms. */
+	/** The viewport toolbar's tools, containing the select tools, the modal transforms, and the brushes. */
 	ViewportTool(Res.string.group_viewport_tools),
+
+	/** The brushes, one member per brush. */
+	Brush(Res.string.pie_title_brush, { CommandSection.ToolBrush }),
 
 	/** The proportional-editing falloff curves, one member per curve. */
 	ProportionalFalloff(Res.string.header_proportional_falloff),
+
+	/** The armed brush's falloff curves, one member per curve. */
+	BrushFalloff(Res.string.transform_options_falloff),
 
 	/** The editor modes, one member per mode. */
 	EditorMode(Res.string.group_editor_mode),
@@ -300,6 +307,9 @@ enum class CommandSection(override val parent: CommandFamily, val ruled: Boolean
 
 	/** The modal transforms: Grab, Rotate, and Scale. */
 	ToolTransform(CommandFamily.ViewportTool, ruled = false),
+
+	/** The brushes. */
+	ToolBrush(CommandFamily.ViewportTool, ruled = false),
 
 	/** The world-space snaps that move the 2D cursor. */
 	SnapCursor(CommandFamily.Snap),

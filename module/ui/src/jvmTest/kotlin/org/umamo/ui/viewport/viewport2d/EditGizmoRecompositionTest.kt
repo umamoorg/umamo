@@ -19,6 +19,7 @@ import org.umamo.ui.viewport.gizmo.countingGizmoRuns
 import org.umamo.ui.viewport.gizmo.moveIn
 import org.umamo.ui.viewport.gizmo.pressIn
 import org.umamo.ui.viewport.gizmo.releaseIn
+import org.umamo.ui.viewport.gizmo.scrollIn
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -136,10 +137,10 @@ class EditGizmoRecompositionTest {
 
 	/**
 	 * Painting with the circle brush publishes the stroke to the session for the renderer's overlay and
-	 * runs no composable: nothing that composes reads the stroke.
+	 * runs no composable, and neither does resizing it: nothing that composes reads the stroke or the size.
 	 */
 	@Test
-	fun aCircleStampRunsNothing() =
+	fun aCircleStrokeRunsNothing() =
 		countingGizmoRuns { counter ->
 			val fixture = mountGizmoOverlays(gizmoEditSession())
 			fixture.session.beginCircleSelect(LEFT_AREA)
@@ -149,8 +150,9 @@ class EditGizmoRecompositionTest {
 			counter.reset()
 
 			moveIn(LEFT_AREA, listOf(rigScreenOf(10f, -20f), rigScreenOf(0f, -20f), rigScreenOf(0f, -10f)))
+			scrollIn(LEFT_AREA, -1f)
 
-			assertNothingRan(counter, "a circle stroke's stamps")
+			assertNothingRan(counter, "a circle stroke's moves and a new size")
 			releaseIn(LEFT_AREA)
 		}
 }

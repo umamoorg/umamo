@@ -2,6 +2,7 @@ package org.umamo.ui.viewport.uv
 
 import androidx.compose.ui.geometry.Offset
 import org.umamo.edit.MeshElement
+import org.umamo.ui.viewport.bundledBrushSettings
 import org.umamo.ui.viewport.gizmo.meshMarquee
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -17,7 +18,7 @@ class UvEditGizmoSelectionTest {
 	fun theMarqueeBoxesTheShownGeometry() {
 		val session = uvEditSession()
 		var geometries = uvRigGeometries(session.model.value, uvRigPageFrame(), shown = emptyList())
-		val marquee = meshMarquee(session, { geometries })
+		val marquee = meshMarquee(session, bundledBrushSettings(), { geometries })
 		marquee.beginBox(Offset(130f, 170f))
 		marquee.dragBox(Offset(250f, 200f))
 		geometries = uvRigGeometries(session.model.value, uvRigPageFrame())

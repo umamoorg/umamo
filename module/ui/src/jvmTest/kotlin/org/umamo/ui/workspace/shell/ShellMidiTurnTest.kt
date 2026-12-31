@@ -24,7 +24,9 @@ import org.umamo.ui.model.LocalLiveParams
 import org.umamo.ui.model.LocalPuppet
 import org.umamo.ui.viewport.LiveParams
 import org.umamo.ui.viewport.LiveParamsAdapter
+import org.umamo.ui.viewport.LocalBrushSettings
 import org.umamo.ui.viewport.MirrorSessionIntoLiveParams
+import org.umamo.ui.viewport.bundledBrushSettings
 import org.umamo.ui.viewport.viewport2d.LATTICE_RIG_PARAMETER
 import org.umamo.ui.viewport.viewport2d.latticeRigSession
 import kotlin.test.Test
@@ -62,6 +64,7 @@ class ShellMidiTurnTest {
 				setContent {
 					CompositionLocalProvider(
 						LocalSettings provides settings,
+						LocalBrushSettings provides bundledBrushSettings(),
 						LocalEditorSession provides session,
 						LocalPuppet provides session.model.value,
 						LocalLiveParams provides handle,

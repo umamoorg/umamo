@@ -31,12 +31,12 @@ import org.umamo.ui.theme.LocalUmamoColors
 import org.umamo.ui.theme.hiddenPointerIcon
 import org.umamo.ui.theme.selectionOverlayStyle
 import org.umamo.ui.viewport.LocalAreaOverlays
+import org.umamo.ui.viewport.LocalBrushSettings
 import org.umamo.ui.viewport.gizmo.GizmoMeshGeometry
 import org.umamo.ui.viewport.gizmo.ModalDriveEffect
 import org.umamo.ui.viewport.gizmo.collectAxisLockChanges
 import org.umamo.ui.viewport.gizmo.collectModalConfirmRequests
 import org.umamo.ui.viewport.gizmo.meshMarquee
-import org.umamo.ui.viewport.gizmo.selectToolKind
 
 /*
  * UV editor Edit-mode gizmo overlay wiring: state collection, guards, effect ordering, and chrome layer.
@@ -59,7 +59,7 @@ import org.umamo.ui.viewport.gizmo.selectToolKind
  * @param Int                          heightPx                       The area height in pixels.
  * @param State                        areaPointer                    Host-tracked pointer position so requests resolve even when the pointer loop is unmounted.
  * @param MutableState<Float?>         proportionalRadiusDisplayState Host-owned proportional radius in display (texel) units.
- * @param MutableState<MeshSelection?> circleStrokeState              Host-owned live circle stroke written per stamp and cleared on end.
+ * @param MutableState<MeshSelection?> circleStrokeState              Host-owned live circle stroke written per move and cleared on end.
  * @param Modifier                     modifier                       The layout modifier.
  */
 @Composable
@@ -84,6 +84,7 @@ internal fun UvEditGizmoOverlay(
 	val proportionalEditState = session.proportionalEdit.collectAsState()
 	val renderSync = LocalPuppetRenderSync.current
 	val overlayColors = LocalUmamoColors.current
+	val brushSettings = LocalBrushSettings.current
 
 	if (mode != EditorMode.Edit || camera == null) {
 		return
@@ -120,7 +121,7 @@ internal fun UvEditGizmoOverlay(
 	// stroke goes to the host, whose scene publish draws it over this area alone.
 	val marquee =
 		remember(areaId) {
-			meshMarquee(session, { liveGeometries.value }, previewStroke = { stroke -> liveStrokeState.value.value = stroke })
+			meshMarquee(session, brushSettings, { liveGeometries.value }, previewStroke = { stroke -> liveStrokeState.value.value = stroke })
 		}
 
 	// The element pick and box select, armed or not, one per area (see uvEditMeshPick).
@@ -152,10 +153,10 @@ internal fun UvEditGizmoOverlay(
 		}
 	}
 
-	// Keyed on the area-owned tool kind so a brush resize does not drop an active stroke, and another
-	// area's re-arm does not interfere.  Backstop for tool switches and unmounts where no signal fires.
+	// Keyed on the area-owned tool so another area's re-arm does not interfere.  Backstop for tool switches
+	// and unmounts where no signal fires.
 	val ownedSelectTool = activeSelectTool?.takeIf { tool -> tool.areaId == areaId }
-	LaunchedEffect(selectToolKind(ownedSelectTool)) {
+	LaunchedEffect(ownedSelectTool) {
 		marquee.cancel()
 		meshPick.cancel()
 	}

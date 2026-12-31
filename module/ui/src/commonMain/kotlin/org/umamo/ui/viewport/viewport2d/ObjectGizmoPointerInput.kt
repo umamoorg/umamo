@@ -41,7 +41,7 @@ internal suspend fun PointerInputScope.objectGizmoPointerLoop(
 		while (true) {
 			val event = awaitPointerEvent()
 			val change = event.changes.firstOrNull() ?: continue
-			gesture.lastPointer = change.position
+			gesture.trackPointer(event, change, this.size)
 			val latchedOperator = session.activeObjectOperator.value
 			val latchedTool = session.activeSelectTool.value
 
@@ -59,8 +59,6 @@ internal suspend fun PointerInputScope.objectGizmoPointerLoop(
 				continue
 			}
 
-			val operator = latchedOperator
-			val tool = latchedTool
 			val activeCamera = liveCamera.value
 			val size = liveSize.value
 
@@ -76,22 +74,22 @@ internal suspend fun PointerInputScope.objectGizmoPointerLoop(
 
 			// A transform or the circle tool armed mid-drag supersedes the box (an armed box that changes
 			// state under the drag is handled by the box flow itself).
-			if (operator != null || tool is ActiveSelectTool.Circle) {
+			if (latchedOperator != null || latchedTool is ActiveSelectTool.Circle) {
 				objectPick.cancel()
 				deformerHover.clear()
 			}
 
-			if (operator != null) {
+			if (latchedOperator != null) {
 				// Modal transform consumes all events for the captured gesture.
 				gesture.lastPointer = gesture.modalController.handleEvent(event, change, modalTransform, activeCamera, size, gesture.areaScreenOrigin)
-			} else if (tool is ActiveSelectTool.Circle) {
+			} else if (latchedTool is ActiveSelectTool.Circle) {
 				// Circle select consumes all events while painting or erasing.
-				marquee.handleCircleEvent(event, change, tool.radiusPx, activeCamera, size)
+				marquee.handleCircleEvent(event, change, activeCamera, size)
 			} else {
 				// Click pick and box select; middle-drag pan and wheel zoom fall through.
 				// Track deformer hover first so the target highlights before click.
 				deformerHover.track(event, change)
-				objectPick.handleEvent(event, change, tool is ActiveSelectTool.BoxArmed, activeCamera, size)
+				objectPick.handleEvent(event, change, latchedTool is ActiveSelectTool.BoxArmed, activeCamera, size)
 			}
 		}
 	}

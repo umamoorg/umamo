@@ -50,6 +50,14 @@ fun EditorMode.selectsObjects(meshSelection: MeshSelection): Boolean =
 	}
 
 /**
+ * Whether a brush can edit the current selection: meshes or lattices in an element-editing mode, excluding bones.
+ *
+ * @param MeshSelection meshSelection The session's element selection.
+ * @return Boolean True when a brush can be armed and remain armed.
+ */
+fun EditorMode.takesBrush(meshSelection: MeshSelection): Boolean = editsElements && meshSelection.owners.isNotEmpty() && !meshSelection.editsBones
+
+/**
  * Whether this mode selects whole objects of [kind] ([selectsObjects], within [onlyObjectKind]): what a viewport
  * pick filters its candidates by, and what the by-kind selection commands run under.
  *

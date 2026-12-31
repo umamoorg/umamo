@@ -34,6 +34,8 @@ import org.umamo.ui.progress.ProgressTracker
 import org.umamo.ui.resources.Res
 import org.umamo.ui.resources.workspace_new_name
 import org.umamo.ui.theme.LocalRestingPointerIcon
+import org.umamo.ui.viewport.LocalBrushSettings
+import org.umamo.ui.viewport.bundledBrushSettings
 import org.umamo.ui.workspace.SpaceDescriptor
 import org.umamo.ui.workspace.SpaceKind
 import org.umamo.ui.workspace.commands.commandFixtureSession
@@ -98,7 +100,7 @@ class EditorShellWiringTest {
 				var currentBaseName: String? = null
 				var latestLayout: InterfaceLayout? = null
 				setContent {
-					CompositionLocalProvider(LocalSettings provides settings) {
+					CompositionLocalProvider(LocalSettings provides settings, LocalBrushSettings provides bundledBrushSettings()) {
 						EditorShell(
 							commandRegistry = registry,
 							languageTag = languageTag,
@@ -148,7 +150,7 @@ class EditorShellWiringTest {
 					}
 				}
 			setContent {
-				CompositionLocalProvider(LocalSettings provides settings, LocalProgressTracker provides tracker) {
+				CompositionLocalProvider(LocalSettings provides settings, LocalBrushSettings provides bundledBrushSettings(), LocalProgressTracker provides tracker) {
 					EditorShell(spaceOverrides = probeSpaces)
 				}
 			}
@@ -176,6 +178,7 @@ class EditorShellWiringTest {
 		test.setContent {
 			CompositionLocalProvider(
 				LocalSettings provides settings,
+				LocalBrushSettings provides bundledBrushSettings(),
 				LocalEditorSession provides session,
 				LocalPuppet provides session.model.value,
 			) {

@@ -1,5 +1,6 @@
 package org.umamo.ui.workspace.commands
 
+import org.umamo.edit.BrushKind
 import org.umamo.edit.EditorMode
 import org.umamo.edit.MeshOperatorKind
 import org.umamo.edit.MeshSelectMode
@@ -7,6 +8,7 @@ import org.umamo.edit.ProportionalFalloff
 import org.umamo.edit.TransformPivotMode
 import org.umamo.edit.setMeshSelectMode
 import org.umamo.edit.transform.beginBoxSelect
+import org.umamo.edit.transform.beginBrush
 import org.umamo.edit.transform.beginCircleSelect
 import org.umamo.edit.transform.beginObjectOperator
 import org.umamo.edit.transform.choiceKey
@@ -27,6 +29,7 @@ import org.umamo.ui.resources.menu_select_kind_rotations
 import org.umamo.ui.resources.menu_select_kind_warps
 import org.umamo.ui.resources.menu_uv_mirror_x
 import org.umamo.ui.resources.menu_uv_mirror_y
+import org.umamo.ui.viewport.bundledBrushSettings
 import org.umamo.ui.viewport.falloffLabelResource
 import org.umamo.ui.workspace.AreaOverlayHub
 import kotlin.test.Test
@@ -82,7 +85,7 @@ class CommandGroupTableTest {
 					listOf(CommandSection.WorkspaceSwitch, CommandSection.WorkspaceManage, CommandSection.WorkspaceTab, CommandSection.WorkspaceFiles),
 				CommandFamily.Help to
 					listOf(CommandSection.HelpLinks, CommandSection.HelpSetup, CommandSection.HelpUpdates, CommandSection.HelpLogs, CommandSection.HelpAbout),
-				CommandFamily.ViewportTool to listOf(CommandSection.ToolSelect, CommandSection.ToolTransform),
+				CommandFamily.ViewportTool to listOf(CommandSection.ToolSelect, CommandSection.ToolTransform, CommandSection.ToolBrush),
 				CommandFamily.Snap to listOf(CommandSection.SnapCursor, CommandSection.SnapSelection),
 				CommandFamily.UvSnap to listOf(CommandSection.UvSnapSelection, CommandSection.UvSnapCursor),
 				CommandFamily.Parent to listOf(CommandSection.ParentSet, CommandSection.ParentClear),
@@ -119,7 +122,7 @@ class CommandGroupTableTest {
 	@Test
 	fun theSectionsThatJoinTheBlockBeforeThemAreExactlyThese() {
 		assertEquals(
-			listOf(CommandSection.ImportPuppet, CommandSection.ExportImage, CommandSection.HelpUpdates, CommandSection.HelpLogs, CommandSection.ToolTransform),
+			listOf(CommandSection.ImportPuppet, CommandSection.ExportImage, CommandSection.HelpUpdates, CommandSection.HelpLogs, CommandSection.ToolTransform, CommandSection.ToolBrush),
 			CommandSection.entries.filter { section -> !section.ruled },
 		)
 	}
@@ -133,6 +136,7 @@ class CommandGroupTableTest {
 				CommandFamily.FileExport to CommandSection.FileDocument,
 				CommandFamily.SelectAllOfKind to CommandSection.SelectByKind,
 				CommandFamily.InvertSelectionOfKind to CommandSection.SelectByKind,
+				CommandFamily.Brush to CommandSection.ToolBrush,
 			),
 			CommandFamily.entries.filter { family -> family.parent != null }.associateWith { family -> family.parent },
 		)
@@ -260,6 +264,10 @@ class CommandGroupTableTest {
 		assertEquals(listOf("mesh.selectMode.face"), inEffect(CommandFamily.SelectMode), "read live, never sampled at registration")
 		assertEquals(listOf("transform.pivot.cursor"), inEffect(CommandFamily.PivotMode))
 		assertEquals(listOf("mesh.proportional.falloff.sharp"), inEffect(CommandFamily.ProportionalFalloff))
+
+		assertEquals(emptyList(), inEffect(CommandFamily.BrushFalloff), "no brush is armed")
+		session.beginBrush(BrushKind.Grab, "area")
+		assertEquals(listOf("brush.falloff.${bundledBrushSettings()[BrushKind.Grab].falloff.choiceKey}"), inEffect(CommandFamily.BrushFalloff))
 	}
 
 	/** Without an open document, pivot and mode report initial defaults; select mode and falloff report none. */
@@ -272,6 +280,7 @@ class CommandGroupTableTest {
 		assertEquals(listOf("mode.object"), inEffect(CommandFamily.EditorMode))
 		assertEquals(emptyList(), inEffect(CommandFamily.SelectMode))
 		assertEquals(emptyList(), inEffect(CommandFamily.ProportionalFalloff))
+		assertEquals(emptyList(), inEffect(CommandFamily.BrushFalloff))
 	}
 
 	/** Keybindings list includes titled commands callable from a chord or value input. */
@@ -334,7 +343,7 @@ class CommandGroupTableTest {
 	fun theFamiliesShownAsButtonsHaveAGlyphPerMember() {
 		val registry = registryOverEveryTable()
 
-		for (family in listOf(CommandFamily.SelectMode, CommandFamily.PivotMode, CommandFamily.ProportionalFalloff, CommandFamily.EditorMode, CommandFamily.ViewportTool)) {
+		for (family in listOf(CommandFamily.SelectMode, CommandFamily.PivotMode, CommandFamily.ProportionalFalloff, CommandFamily.BrushFalloff, CommandFamily.EditorMode, CommandFamily.ViewportTool)) {
 			assertEquals(emptyList(), registry.inGroup(family).filter { command -> command.icon == null }.map { command -> command.id }, "$family")
 		}
 	}
@@ -356,7 +365,7 @@ class CommandGroupTableTest {
 		val lit = { registry.inGroup(CommandFamily.ViewportTool).filter { command -> command.isOn() }.map { command -> command.id } }
 
 		assertEquals(
-			listOf("mesh.boxSelect", "mesh.circleSelect", "mesh.grab", "mesh.rotate", "mesh.scale"),
+			listOf("mesh.boxSelect", "mesh.circleSelect", "mesh.grab", "mesh.rotate", "mesh.scale", "brush.grab"),
 			registry.inGroup(CommandFamily.ViewportTool).map { command -> command.id },
 		)
 		assertEquals(emptyList(), lit(), "nothing is armed")
@@ -373,6 +382,10 @@ class CommandGroupTableTest {
 
 		session.clearObjectOperator()
 		assertEquals(emptyList(), lit())
+
+		session.setMode(EditorMode.Edit)
+		session.beginBrush(BrushKind.Grab, "area")
+		assertEquals(listOf("brush.grab"), lit())
 	}
 
 	/** The proportional editing toggle reflects live session state. */
@@ -392,13 +405,15 @@ class CommandGroupTableTest {
 		assertFalse(everyCommandTable().first { command -> command.id == "mesh.proportional.toggle" }.isOn(), "and off with no document")
 	}
 
-	/** Falloff family entries match [ProportionalFalloff.entries] order and short labels. */
+	/** Each falloff family's entries match [ProportionalFalloff.entries] order and short labels. */
 	@Test
-	fun theFalloffFamilyListsEveryCurveUnderItsShortName() {
-		val curves = registryOverEveryTable().inGroup(CommandFamily.ProportionalFalloff)
+	fun theFalloffFamiliesListEveryCurveUnderItsShortName() {
+		for ((family, idPrefix) in listOf(CommandFamily.ProportionalFalloff to "mesh.proportional.falloff.", CommandFamily.BrushFalloff to "brush.falloff.")) {
+			val curves = registryOverEveryTable().inGroup(family)
 
-		assertEquals(ProportionalFalloff.entries.map { falloff -> "mesh.proportional.falloff.${falloff.choiceKey}" }, curves.map { command -> command.id })
-		assertEquals(ProportionalFalloff.entries.map { falloff -> falloffLabelResource(falloff) }, curves.map { command -> command.rowLabel })
-		assertTrue(curves.all { command -> command.title != command.rowLabel }, "the palette title still says Proportional Falloff")
+			assertEquals(ProportionalFalloff.entries.map { falloff -> idPrefix + falloff.choiceKey }, curves.map { command -> command.id })
+			assertEquals(ProportionalFalloff.entries.map { falloff -> falloffLabelResource(falloff) }, curves.map { command -> command.rowLabel })
+			assertTrue(curves.all { command -> command.title != command.rowLabel }, "the palette title still says whose falloff it is: $family")
+		}
 	}
 }

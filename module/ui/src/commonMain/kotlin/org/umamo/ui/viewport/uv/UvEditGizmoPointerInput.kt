@@ -38,7 +38,7 @@ internal suspend fun PointerInputScope.uvEditGizmoPointerLoop(
 		while (true) {
 			val event = awaitPointerEvent()
 			val change = event.changes.firstOrNull() ?: continue
-			gesture.lastPointer = change.position
+			gesture.trackPointer(event, change, this.size)
 			val latchedUvOperator = session.activeUvOperator.value
 			val latchedTool = session.activeSelectTool.value
 
@@ -71,7 +71,7 @@ internal suspend fun PointerInputScope.uvEditGizmoPointerLoop(
 			if (latchedUvOperator != null) {
 				gesture.lastPointer = gesture.modalController.handleEvent(event, change, modalTransform, activeCamera, size, gesture.areaScreenOrigin)
 			} else if (latchedTool is ActiveSelectTool.Circle) {
-				marquee.handleCircleEvent(event, change, latchedTool.radiusPx, activeCamera, size)
+				marquee.handleCircleEvent(event, change, activeCamera, size)
 			} else {
 				// Only primary and right-click events are consumed; middle-drag pan and wheel zoom fall through.
 				meshPick.handleEvent(event, change, latchedTool is ActiveSelectTool.BoxArmed, activeCamera, size)

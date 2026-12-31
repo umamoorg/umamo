@@ -4,22 +4,22 @@ import org.umamo.edit.transform.ProportionalInfluence
 import org.umamo.edit.transform.TransformGestureParameters
 
 /*
- * What the brushes that move points do with a stroke.
+ * Evaluates sculpting brushes that displace vertices from a [BrushStroke].
  *
- * The Grab brush carries what was under it at the press, so only where the stroke began and where it is now count.  The
- * Push brush moves whatever it passes over, so its result depends on the whole path and is built up dab by dab.
+ * Grab carries the vertices inside the brush at pointer press, so only the first and last samples matter.  Push
+ * displaces vertices it passes over, so its result depends on the full path and is accumulated dab by dab.
  */
 
 /**
- * How strongly the Grab brush carries each point: its reach at the press, measured with the size the brush has now.
+ * Computes per-vertex Grab influences measured at the press position using the current brush radius.
  *
- * @param List<BrushMesh> meshes The meshes the stroke can reach, as they were at the press.
- * @return List<Map<Int, ProportionalInfluence>> Per mesh, point index to influence about the press, parallel to
- *                                               [meshes].  Empty for a mesh the brush does not reach.
+ * @param List<BrushMesh> meshes The meshes as they were at pointer press.
+ * @return List<Map<Int, ProportionalInfluence>> Parallel to [meshes], mapping vertex index to influence about the
+ *                                               press point.  Empty for unreached meshes.
  */
 fun BrushStroke.grabInfluences(meshes: List<BrushMesh>): List<Map<Int, ProportionalInfluence>> {
 	val press = samples.first()
-	// No piece means no point may move, and then there is nothing to reach either way.
+	// A null piece means no vertex is movable, so nothing is reached regardless.
 	val piece = if (connectedOnly) nearestPiece(meshes, press.x, press.y) else null
 	val influences = MutableList<Map<Int, ProportionalInfluence>>(meshes.size) { emptyMap() }
 
@@ -37,9 +37,9 @@ fun BrushStroke.grabInfluences(meshes: List<BrushMesh>): List<Map<Int, Proportio
 }
 
 /**
- * The move the Grab brush makes: from the press to where the pointer is now.
+ * Returns the Grab translation from the press position to the current pointer position.
  *
- * @return TransformGestureParameters The move, in the stroke's space.
+ * @return TransformGestureParameters The translation in stroke space.
  */
 fun BrushStroke.grabParameters(): TransformGestureParameters {
 	val press = samples.first()
@@ -49,13 +49,14 @@ fun BrushStroke.grabParameters(): TransformGestureParameters {
 }
 
 /**
- * The part of the path after the last dab, which is too short for one of its own.  Pushing by it as well ends the art
- * where the pointer is.
+ * Returns the residual segment from the last dab to the current pointer position, too short to emit a dab of its own.
+ * Applying it keeps the displaced art aligned with the pointer.
  *
- * It goes on top of the finished dabs and is never kept: the next pointer position gives another one, or a dab.
+ * It is applied transiently on top of finished dabs and never stored; subsequent samples replace it or promote it to a
+ * dab.
  *
- * @param List<BrushDab> dabs The stroke's dabs ([BrushStroke.dabs]).
- * @return BrushDab? The shorter step, or null when the last dab is where the pointer is.
+ * @param List<BrushDab> dabs Finished dabs from [BrushStroke.dabs].
+ * @return BrushDab? The residual dab, or null when the last dab coincides with the current sample.
  */
 fun BrushStroke.unfinishedStep(dabs: List<BrushDab>): BrushDab? {
 	val last = dabs.last()
@@ -65,17 +66,16 @@ fun BrushStroke.unfinishedStep(dabs: List<BrushDab>): BrushDab? {
 }
 
 /**
- * The meshes after the Push brush has gone over them with some dabs: each step moves what was under the brush when it
- * began, so a point at the middle is carried along and one near the edge falls behind.
+ * Returns the meshes after applying Push [dabs] in order.  Each dab displaces the vertices inside the brush at its
+ * start point, so vertices near the center track the stroke while vertices near the edge lag behind.
  *
- * Pushing by some dabs and then by the next ones is exactly the same as pushing by all of them at once, so a caller
- * following a stroke can go on from any result it still has.  No mesh affects another, so they can also be pushed apart
- * from each other, in parallel.
+ * Applying dabs incrementally produces the exact same result as applying them all at once, so callers can resume from
+ * any intermediate result.  Meshes are independent and can be evaluated in parallel.
  *
- * @param List<BrushMesh> before The meshes before these dabs, which stay as they are.
- * @param List<BrushDab>  dabs   The dabs to push by, in order.
- * @param BrushPiece?     piece  With Connected Only, the piece found at the press ([nearestPiece]), or null for none.
- * @return List<BrushMesh> The meshes after them, parallel to [before].  One no dab moved is the same instance.
+ * @param List<BrushMesh> before Input meshes (not mutated).
+ * @param List<BrushDab>  dabs   Dabs to apply in order.
+ * @param BrushPiece?     piece  When Connected Only is enabled, the component from [nearestPiece], or null otherwise.
+ * @return List<BrushMesh> Output meshes parallel to [before].  Unmodified meshes reuse the input instance.
  */
 fun BrushStroke.pushed(before: List<BrushMesh>, dabs: List<BrushDab>, piece: BrushPiece? = null): List<BrushMesh> {
 	val after = before.toMutableList()

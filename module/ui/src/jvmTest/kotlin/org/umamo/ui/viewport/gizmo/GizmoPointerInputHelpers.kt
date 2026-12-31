@@ -6,6 +6,7 @@ import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.MouseButton
 import androidx.compose.ui.test.ScrollWheel
+import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.performMouseInput
@@ -92,16 +93,28 @@ internal fun ComposeUiTest.dragIn(areaId: String, from: Offset, through: List<Of
  * One wheel scroll where the pointer already is, with no move first, so nothing but the scroll reaches
  * the overlay.
  *
- * @param String areaId The area the pointer is in.
- * @param Float  steps  The scroll in wheel steps; negative is wheel-up.
+ * @param String      areaId The area the pointer is in.
+ * @param Float       steps  The scroll in wheel steps; negative is wheel-up.
+ * @param ScrollWheel wheel  The scroll axis; the desktop reports Shift+wheel as horizontal.
  */
 @OptIn(ExperimentalTestApi::class)
-internal fun ComposeUiTest.scrollIn(areaId: String, steps: Float) {
+internal fun ComposeUiTest.scrollIn(areaId: String, steps: Float, wheel: ScrollWheel = ScrollWheel.Vertical) {
 	onNodeWithTag(gizmoAreaTag(areaId)).performMouseInput {
 		advanceEventTime(GESTURE_STEP_MILLIS)
-		scroll(steps, ScrollWheel.Vertical)
+		scroll(steps, wheel)
 	}
 	waitForIdle()
+}
+
+/**
+ * Scrolls the wheel in an area with Shift held, which the desktop reports as a horizontal scroll.
+ *
+ * @param String areaId The area.
+ * @param Float  steps  The scroll in wheel steps; negative scrolls away from the user.
+ */
+@OptIn(ExperimentalTestApi::class)
+internal fun ComposeUiTest.shiftScrollIn(areaId: String, steps: Float) {
+	withKeyHeld(areaId, Key.ShiftLeft) { scrollIn(areaId, steps, ScrollWheel.Horizontal) }
 }
 
 /**
@@ -134,6 +147,19 @@ internal fun ComposeUiTest.releaseIn(areaId: String, button: MouseButton = Mouse
 		release(button)
 	}
 	waitForIdle()
+}
+
+/**
+ * Captures the rendered pixels of one area.
+ *
+ * @param String areaId The area.
+ * @return IntArray ARGB per pixel, row by row.
+ */
+@OptIn(ExperimentalTestApi::class)
+internal fun ComposeUiTest.captureArea(areaId: String): IntArray {
+	val image = onNodeWithTag(gizmoAreaTag(areaId)).captureToImage()
+
+	return IntArray(image.width * image.height).also { pixels -> image.readPixels(pixels) }
 }
 
 /**

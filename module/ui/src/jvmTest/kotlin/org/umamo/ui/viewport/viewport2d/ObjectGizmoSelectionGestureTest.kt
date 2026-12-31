@@ -6,8 +6,6 @@ import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.MouseButton
 import androidx.compose.ui.test.v2.runComposeUiTest
 import org.umamo.edit.ActiveSelectTool
-import org.umamo.edit.CIRCLE_RADIUS_STEP_PX
-import org.umamo.edit.DEFAULT_CIRCLE_RADIUS_PX
 import org.umamo.edit.EditorMode
 import org.umamo.edit.EditorSession
 import org.umamo.edit.Selection
@@ -19,6 +17,7 @@ import org.umamo.edit.transform.beginBoxSelect
 import org.umamo.edit.transform.beginCircleSelect
 import org.umamo.render.pick.PickCandidate
 import org.umamo.runtime.model.DrawableId
+import org.umamo.ui.viewport.ViewportSettings
 import org.umamo.ui.viewport.gizmo.LEFT_AREA
 import org.umamo.ui.viewport.gizmo.RIGHT_AREA
 import org.umamo.ui.viewport.gizmo.clickIn
@@ -315,6 +314,24 @@ class ObjectGizmoSelectionGestureTest {
 			assertEquals(setOf(RIG_OTHER), selectedIn(session), "a stroke over both")
 		}
 
+	/** A single move sweeping over an object selects it, and Shift+drag erases it. */
+	@Test
+	fun oneMoveTakesTheObjectItPassesOver() =
+		runComposeUiTest {
+			val fixture = mountGizmoOverlays(gizmoObjectSession(emptyList()))
+			placeCentroids(fixture)
+			fixture.session.beginCircleSelect(LEFT_AREA)
+			waitForIdle()
+			val beforeQuad = quadCentroid - Offset(100f, 0f)
+			val pastQuad = quadCentroid + Offset(100f, 0f)
+
+			dragIn(LEFT_AREA, beforeQuad, listOf(pastQuad))
+			assertEquals(setOf(RIG_QUAD), selectedIn(fixture.session))
+
+			withKeyHeld(LEFT_AREA, Key.ShiftLeft) { dragIn(LEFT_AREA, beforeQuad, listOf(pastQuad)) }
+			assertEquals(emptySet(), selectedIn(fixture.session))
+		}
+
 	/** Shift and the middle button erase. */
 	@Test
 	fun aCircleStrokeErases() =
@@ -344,10 +361,10 @@ class ObjectGizmoSelectionGestureTest {
 			fixture.session.beginCircleSelect(LEFT_AREA)
 			waitForIdle()
 
+			val sizeBefore = fixture.brushSettings.circleSelectSize
 			moveIn(LEFT_AREA, listOf(Offset(40f, 40f)))
 			scrollIn(LEFT_AREA, -1f)
-			val circle = assertIs<ActiveSelectTool.Circle>(fixture.session.activeSelectTool.value)
-			assertEquals(DEFAULT_CIRCLE_RADIUS_PX + CIRCLE_RADIUS_STEP_PX, circle.radiusPx, "wheel-up grows the brush")
+			assertEquals(sizeBefore + ViewportSettings.BRUSH_SIZE_STEP, fixture.brushSettings.circleSelectSize, "wheel-up grows the brush")
 
 			pressIn(LEFT_AREA, quadCentroid)
 			pressIn(LEFT_AREA, quadCentroid, MouseButton.Secondary)

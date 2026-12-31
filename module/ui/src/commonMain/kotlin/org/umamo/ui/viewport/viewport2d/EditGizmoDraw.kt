@@ -7,6 +7,7 @@ import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.unit.IntSize
 import org.umamo.edit.ActiveOperator
 import org.umamo.edit.ActiveSelectTool
+import org.umamo.edit.BrushKind
 import org.umamo.edit.EditorSession
 import org.umamo.edit.MeshSelection
 import org.umamo.edit.ProportionalEditState
@@ -16,18 +17,23 @@ import org.umamo.render.ViewportCamera
 import org.umamo.ui.theme.LocalUmamoCursors
 import org.umamo.ui.theme.SelectionOverlayStyle
 import org.umamo.ui.theme.drawRubberBand
+import org.umamo.ui.viewport.BrushSettingsStore
 import org.umamo.ui.viewport.gizmo.MarqueeSelectController
 import org.umamo.ui.viewport.gizmo.ModalGestureState
+import org.umamo.ui.viewport.gizmo.drawBrushAffordance
 import org.umamo.ui.viewport.gizmo.drawOwnedModalTransformHud
 import org.umamo.ui.viewport.gizmo.drawSelectToolAffordances
 
 /**
- * Draws the Edit overlay's gesture chrome: rubber band, armed select tool affordance, and modal HUD.
+ * Draws the Edit overlay's gesture chrome: rubber band, armed select tool or brush affordance, and modal HUD.
  * Dynamic state is read here during the draw phase to avoid recomposing on pointer moves.
  *
  * @param MarqueeSelectController<MeshSelection>            marquee          The area's box / circle machinery.
  * @param ModalGestureState<EditGesture, MeshRestPositions> gesture          The area's modal gesture state.
  * @param ActiveSelectTool?                                 ownedSelectTool  The select tool armed in this area, or null.
+ * @param BrushKind?                                        shownBrush       The brush this area shows at the pointer, or null.
+ * @param BrushStrokeController                             brushStroke      The area's brush strokes.
+ * @param BrushSettingsStore                                brushSettings    The application's brush settings, for the ring's size and strength.
  * @param ActiveOperator?                                   hudOperator      The latched mesh operator, whichever area owns it.
  * @param State                                             axisConstraint   The session's axis constraint.
  * @param State                                             proportionalEdit The session's proportional editing state.
@@ -41,6 +47,9 @@ internal fun DrawScope.drawEditGizmoChrome(
 	marquee: MarqueeSelectController<MeshSelection>,
 	gesture: ModalGestureState<EditGesture, MeshRestPositions>,
 	ownedSelectTool: ActiveSelectTool?,
+	shownBrush: BrushKind?,
+	brushStroke: BrushStrokeController,
+	brushSettings: BrushSettingsStore,
 	hudOperator: ActiveOperator?,
 	axisConstraint: State<TransformAxisConstraint?>,
 	proportionalEdit: State<ProportionalEditState?>,
@@ -57,12 +66,16 @@ internal fun DrawScope.drawEditGizmoChrome(
 	// Armed select-tool affordances; only the arming area draws them.
 	drawSelectToolAffordances(
 		tool = ownedSelectTool,
-		pointer = gesture.lastPointer,
-		boxDragInFlight = marquee.boxStart != null,
+		gesture = gesture,
+		marquee = marquee,
 		viewport = viewport,
 		style = style,
 		crosshairCursor = LocalUmamoCursors.crosshair,
 	)
+
+	if (shownBrush != null) {
+		drawBrushAffordance(brushSettings[shownBrush], brushStroke.isRunning, gesture, style, LocalUmamoCursors.crosshair)
+	}
 
 	// Only the initiating area draws modal chrome; capture presence gates ownership.
 	drawOwnedModalTransformHud(

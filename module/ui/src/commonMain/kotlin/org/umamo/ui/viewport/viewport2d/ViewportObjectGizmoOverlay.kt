@@ -29,13 +29,13 @@ import org.umamo.ui.theme.LocalUmamoColors
 import org.umamo.ui.theme.hiddenPointerIcon
 import org.umamo.ui.theme.selectionOverlayStyle
 import org.umamo.ui.viewport.LocalAreaOverlays
+import org.umamo.ui.viewport.LocalBrushSettings
 import org.umamo.ui.viewport.ObjectPickCandidate
 import org.umamo.ui.viewport.PuppetViewportService
 import org.umamo.ui.viewport.gizmo.ModalDriveEffect
 import org.umamo.ui.viewport.gizmo.collectAxisLockChanges
 import org.umamo.ui.viewport.gizmo.collectModalConfirmRequests
 import org.umamo.ui.viewport.gizmo.screenToWorld
-import org.umamo.ui.viewport.gizmo.selectToolKind
 import org.umamo.ui.viewport.gizmo.worldToScreen
 import org.umamo.ui.viewport.resyncAfterElementGesture
 
@@ -47,7 +47,7 @@ import org.umamo.ui.viewport.resyncAfterElementGesture
  *     (capture, drive, confirm, cancel, abandon) - the ModalTransformTarget the pointer loop hands a gesture's
  *     events to.
  *   - ObjectGizmoSelection.kt: the selection anchors box and circle read (each drawable's centroid and each
- *     drawn deformer's center), the pure circle-stamp and box functions, the deformer-aware picks, and this
+ *     drawn deformer's center), the pure circle-stroke and box functions, the deformer-aware picks, and this
  *     viewport's marquee and pick controller.
  *   - ObjectGizmoPointerInput.kt: the pointer loop (modal transform, circle brush, armed box, idle pick).
  *   - DeformerHover.kt: the deformer the idle pointer is over, drawn in the hover color (shared with the Edit overlay).
@@ -104,6 +104,7 @@ fun ViewportObjectGizmoOverlay(
 	// Held as State, not read here: the chrome reads it only while drawing a gesture this area owns.
 	val axisConstraintState = session.axisConstraint.collectAsState()
 	val overlayColors = LocalUmamoColors.current
+	val brushSettings = LocalBrushSettings.current
 
 	if (!mode.selectsObjects(meshSelection) || camera == null) {
 		return
@@ -134,7 +135,7 @@ fun ViewportObjectGizmoOverlay(
 	ModalDriveEffect(modalTransform.drive)
 
 	// The marquee (box + circle) machinery over whole drawables, one per area (see viewportObjectMarquee).
-	val marquee = remember(areaId) { viewportObjectMarquee(session, anchors) }
+	val marquee = remember(areaId) { viewportObjectMarquee(session, brushSettings, anchors) }
 
 	// The idle click-pick / un-armed box flow and the armed box over whole drawables, one per area (see
 	// viewportObjectPick and ObjectPickController).
@@ -168,11 +169,10 @@ fun ViewportObjectGizmoOverlay(
 	}
 
 	// The recomposition-gated tool-switch backstop the Edit and UV overlays already carry: an armed tool that
-	// is cleared or switched (box<->circle) resolves any in-flight marquee.  Keyed on the tool KIND (not the
-	// whole value) so a circle-brush resize does not re-fire and wipe the stroke mid-paint.  Object's body
-	// mirrors its own cancel collector above (marquee plus the idle box), since it - unlike Edit / UV - also
-	// carries an un-armed box drag; the pointer loop's own idle-box cancel and this one are order-independent.
-	LaunchedEffect(selectToolKind(ownedSelectTool)) {
+	// is cleared or switched (box<->circle) resolves any in-flight marquee.  Object's body mirrors its own
+	// cancel collector above (marquee plus the idle box), since it - unlike Edit / UV - also carries an
+	// un-armed box drag; the pointer loop's own idle-box cancel and this one are order-independent.
+	LaunchedEffect(ownedSelectTool) {
 		marquee.cancel()
 		objectPick.cancel()
 	}

@@ -4,23 +4,23 @@ import org.umamo.edit.ProportionalFalloff
 import kotlin.math.sqrt
 
 /*
- * A brush stroke as it was recorded, and the dabs it puts down along its path.
- * Coordinates are in the caller's space (world x/z in the 2D viewport, display texels in the UV editor).
+ * Recorded brush stroke samples and the dabs resampled along the stroke path.
+ * Coordinates are in the caller's space (world X/Z in the 2D viewport, display texels in the UV editor).
  */
 
-/** How far apart two dabs are, as a share of the brush's radius: a tenth of its diameter. */
+/** Spacing between consecutive dabs as a fraction of brush radius (one tenth of the diameter). */
 private const val DAB_SPACING_PER_RADIUS = 0.2
 
 /**
- * One recorded pointer position of a stroke.  Position and radius are turned from pixels with the camera its own event
- * saw, so a stroke reads the same however the view changes afterward.
+ * A recorded pointer sample along a stroke.  Position and radius are converted from screen pixels using the camera
+ * active at event time, so the stroke is invariant to later view changes.
  *
- * @property Float   x        The pointer's x.
- * @property Float   y        The pointer's y.
- * @property Float   radius   The brush's radius there, above zero.
- * @property Float   pressure How hard the pointer presses, from 0 to 1.  A device without pressure presses fully.
- * @property Boolean isHeld   Whether the pointer was held still here for a brush that keeps working while it is.  A sample that
- *                            repeats a position for another reason, such as a new size, is not held.
+ * @property Float   x        Sample x coordinate.
+ * @property Float   y        Sample y coordinate.
+ * @property Float   radius   Brush radius in stroke space (positive and finite).
+ * @property Float   pressure Pointer pressure in [0, 1].  Devices without pressure report 1.
+ * @property Boolean isHeld   Whether the pointer was held stationary to trigger a repeating brush tick.  Samples
+ *                            repeating a position for other reasons (such as a radius change) set this to false.
  */
 data class BrushSample(
 	val x: Float,
@@ -31,20 +31,20 @@ data class BrushSample(
 ) {
 	init {
 		require(x.isFinite() && y.isFinite()) { "a sample needs a place, got ($x, $y)" }
-		// Dabs are spaced by the radius, so without one the path would never end.
+		// Dabs are spaced by radius, so a non-positive or non-finite radius would never terminate.
 		require(radius.isFinite() && radius > 0f) { "a sample needs a radius above zero, got $radius" }
 	}
 }
 
 /**
- * One place a stroke applies its brush.
+ * A single brush application point along a stroke path.
  *
- * @property Float x        The dab's x.
- * @property Float y        The dab's y.
- * @property Float radius   The brush's radius.
- * @property Float pressure How hard the pointer pressed, from 0 to 1.
- * @property Float fromX    The x of the dab before it, or its own for a stroke's first.
- * @property Float fromY    The y of the dab before it, or its own for a stroke's first.
+ * @property Float x        Dab x coordinate.
+ * @property Float y        Dab y coordinate.
+ * @property Float radius   Brush radius.
+ * @property Float pressure Pointer pressure in [0, 1].
+ * @property Float fromX    Previous dab's x coordinate, or [x] for the first dab.
+ * @property Float fromY    Previous dab's y coordinate, or [y] for the first dab.
  */
 data class BrushDab(
 	val x: Float,
@@ -56,13 +56,12 @@ data class BrushDab(
 )
 
 /**
- * A stroke, with the settings its brush had at the press.  It is all a brush reads, so the same stroke over the same
- * model gives the same result, live or run again.
+ * Immutable brush stroke carrying the settings captured at pointer press, allowing deterministic replay.
  *
- * @property List<BrushSample>   samples       The pointer positions in order, the press first.
- * @property Float               strength      The brush's strength, from 0 to 1.
- * @property ProportionalFalloff falloff       How strength fades from the middle of the brush to its edge.
- * @property Boolean             connectedOnly Whether only points joined by edges to the one nearest the pointer are reached.
+ * @property List<BrushSample>   samples       Pointer samples in chronological order, starting with the press.
+ * @property Float               strength      Brush strength in [0, 1].
+ * @property ProportionalFalloff falloff       Falloff curve from center to edge.
+ * @property Boolean             connectedOnly Whether to restrict reach to vertices connected by edges to the nearest vertex.
  */
 data class BrushStroke(
 	val samples: List<BrushSample>,
@@ -75,18 +74,18 @@ data class BrushStroke(
 	}
 
 	/**
-	 * The dabs along the path: one at the press, then one each time the path has gone the spacing of the dab before, and
-	 * one for each held sample.  How often the pointer reported makes no difference to them.
+	 * Resamples the stroke path into evenly spaced dabs: one at press, one each time accumulated travel reaches the
+	 * previous dab's spacing, and one per held sample.  Output is independent of pointer polling rate.
 	 *
-	 * The dabs of a stroke's first samples are always the first dabs of the whole stroke, so a caller following a
-	 * stroke only has to remember how many it has applied.
+	 * The dabs for any prefix of [samples] are always a prefix of the full stroke's dabs, so incremental callers only
+	 * need to track how many dabs have been applied.
 	 *
-	 * @return List<BrushDab> The dabs in order, at least one.
+	 * @return List<BrushDab> Resampled dabs in order (at least one).
 	 */
 	fun dabs(): List<BrushDab> {
 		val press = samples.first()
 		val dabs = arrayListOf(BrushDab(press.x, press.y, press.radius, press.pressure, press.x, press.y))
-		// Kept as what is left of the spacing, which stays above zero, so a sample that does not move never puts one down.
+		// Remaining spacing stays strictly positive, so duplicate stationary samples never emit a dab.
 		var untilNextDab = spacingAfter(dabs.last())
 
 		for (sampleIndex in 1 until samples.size) {
@@ -126,20 +125,20 @@ data class BrushStroke(
 	}
 
 	/**
-	 * How far the path goes from a dab to the next one.
+	 * Travel distance from [dab] to the next dab.
 	 *
-	 * @param BrushDab dab The dab.
-	 * @return Double The distance along the path.
+	 * @param BrushDab dab The preceding dab.
+	 * @return Double The spacing distance.
 	 */
 	private fun spacingAfter(dab: BrushDab): Double = dab.radius * DAB_SPACING_PER_RADIUS
 
 	/**
-	 * A value partway between two samples'.
+	 * Linearly interpolates between two sample values.
 	 *
-	 * @param Float  from  The earlier sample's value.
-	 * @param Float  to    The later sample's value.
-	 * @param Double share How far from the earlier to the later, from 0 to 1.
-	 * @return Float The value.
+	 * @param Float  from  Earlier sample value.
+	 * @param Float  to    Later sample value.
+	 * @param Double share Interpolation factor in [0, 1].
+	 * @return Float The interpolated value.
 	 */
 	private fun blend(from: Float, to: Float, share: Double): Float = (from + (to.toDouble() - from) * share).toFloat()
 }
