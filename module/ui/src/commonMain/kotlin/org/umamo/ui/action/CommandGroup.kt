@@ -202,8 +202,8 @@ enum class CommandFamily(
 	/** The element select modes, one member per mesh domain. */
 	SelectMode(Res.string.status_select_mode),
 
-	/** The viewport toolbar's tools, containing the select tools, the modal transforms, and the brushes. */
-	ViewportTool(Res.string.group_viewport_tools),
+	/** The work surfaces' toolbar, containing the select tools, the modal transforms, and the brushes. */
+	Tool(Res.string.group_viewport_tools),
 
 	/** The brushes, one member per brush. */
 	Brush(Res.string.pie_title_brush, { CommandSection.ToolBrush }),
@@ -303,13 +303,13 @@ enum class CommandSection(override val parent: CommandFamily, val ruled: Boolean
 	HelpAbout(CommandFamily.Help),
 
 	/** The select tools a press arms: Box and Circle. */
-	ToolSelect(CommandFamily.ViewportTool),
+	ToolSelect(CommandFamily.Tool),
 
 	/** The modal transforms: Grab, Rotate, and Scale. */
-	ToolTransform(CommandFamily.ViewportTool, ruled = false),
+	ToolTransform(CommandFamily.Tool, ruled = false),
 
 	/** The brushes. */
-	ToolBrush(CommandFamily.ViewportTool, ruled = false),
+	ToolBrush(CommandFamily.Tool, ruled = false),
 
 	/** The world-space snaps that move the 2D cursor. */
 	SnapCursor(CommandFamily.Snap),

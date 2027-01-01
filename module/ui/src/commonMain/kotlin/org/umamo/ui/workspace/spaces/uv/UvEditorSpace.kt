@@ -75,10 +75,12 @@ import org.umamo.ui.viewport.uv.uvIslandPick
 import org.umamo.ui.workspace.AreaScope
 import org.umamo.ui.workspace.LocalAreaCameraHub
 import org.umamo.ui.workspace.LocalAreaOverlayHub
+import org.umamo.ui.workspace.LocalAreaToolbarHub
 import org.umamo.ui.workspace.SpaceKind
 import org.umamo.ui.workspace.sidebar.LocalAreaSidebarHub
 import org.umamo.ui.workspace.sidebar.SidebarDrawer
 import org.umamo.ui.workspace.spaces.PlaceholderSpace
+import org.umamo.ui.workspace.toolbar.WorkSurfaceToolbar
 
 /*
  * UV editor space: body (this file), header controls (`UvLayerPickerChip.kt`), underlay raster
@@ -308,14 +310,17 @@ internal fun UvEditorSpace(scope: AreaScope) {
 		onDispose { areaCameraHub?.unregister(scope.areaId) }
 	}
 
-	// Registered only once a surface is shown so shell overlay commands and N target this area.
+	// Registered only once a surface is shown so shell overlay commands, T, and N target this area.
 	val overlayHub = LocalAreaOverlayHub.current
+	val toolbarHub = LocalAreaToolbarHub.current
 	val sidebarHub = LocalAreaSidebarHub.current
-	DisposableEffect(scope.areaId, overlayHub, sidebarHub) {
+	DisposableEffect(scope.areaId, overlayHub, toolbarHub, sidebarHub) {
 		overlayHub?.register(scope.areaId, viewState.overlays)
+		toolbarHub?.register(scope.areaId, viewState.toolbar)
 		sidebarHub?.register(scope.areaId, viewState.sidebar)
 		onDispose {
 			overlayHub?.unregister(scope.areaId)
+			toolbarHub?.unregister(scope.areaId)
 			sidebarHub?.unregister(scope.areaId)
 		}
 	}
@@ -427,7 +432,14 @@ internal fun UvEditorSpace(scope: AreaScope) {
 			}
 		}
 
-		// Sibling outside the surface clip and graphics layer so drawer clicks stay isolated from navigation.
+		// Siblings outside the surface clip and graphics layer so clicks on the toolbar and drawer stay isolated from navigation.
+		WorkSurfaceToolbar(
+			areaId = scope.areaId,
+			space = SpaceKind.UvEditor,
+			visibility = viewState.toolbar,
+			passPointerThrough = passPointerThrough,
+			modifier = Modifier.align(Alignment.CenterStart),
+		)
 		CompositionLocalProvider(LocalUvSidebarSurface provides sidebarSurface) {
 			SidebarDrawer(
 				areaId = scope.areaId,

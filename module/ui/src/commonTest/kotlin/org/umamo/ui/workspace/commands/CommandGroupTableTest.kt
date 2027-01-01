@@ -85,7 +85,7 @@ class CommandGroupTableTest {
 					listOf(CommandSection.WorkspaceSwitch, CommandSection.WorkspaceManage, CommandSection.WorkspaceTab, CommandSection.WorkspaceFiles),
 				CommandFamily.Help to
 					listOf(CommandSection.HelpLinks, CommandSection.HelpSetup, CommandSection.HelpUpdates, CommandSection.HelpLogs, CommandSection.HelpAbout),
-				CommandFamily.ViewportTool to listOf(CommandSection.ToolSelect, CommandSection.ToolTransform, CommandSection.ToolBrush),
+				CommandFamily.Tool to listOf(CommandSection.ToolSelect, CommandSection.ToolTransform, CommandSection.ToolBrush),
 				CommandFamily.Snap to listOf(CommandSection.SnapCursor, CommandSection.SnapSelection),
 				CommandFamily.UvSnap to listOf(CommandSection.UvSnapSelection, CommandSection.UvSnapCursor),
 				CommandFamily.Parent to listOf(CommandSection.ParentSet, CommandSection.ParentClear),
@@ -343,7 +343,7 @@ class CommandGroupTableTest {
 	fun theFamiliesShownAsButtonsHaveAGlyphPerMember() {
 		val registry = registryOverEveryTable()
 
-		for (family in listOf(CommandFamily.SelectMode, CommandFamily.PivotMode, CommandFamily.ProportionalFalloff, CommandFamily.BrushFalloff, CommandFamily.EditorMode, CommandFamily.ViewportTool)) {
+		for (family in listOf(CommandFamily.SelectMode, CommandFamily.PivotMode, CommandFamily.ProportionalFalloff, CommandFamily.BrushFalloff, CommandFamily.EditorMode, CommandFamily.Tool)) {
 			assertEquals(emptyList(), registry.inGroup(family).filter { command -> command.icon == null }.map { command -> command.id }, "$family")
 		}
 	}
@@ -357,16 +357,16 @@ class CommandGroupTableTest {
 		assertEquals(emptyList(), buttons.filter { commandId -> byId.getValue(commandId).icon == null })
 	}
 
-	/** Viewport toolbar tools highlight while armed or active. */
+	/** Toolbar tools highlight while armed or active. */
 	@Test
 	fun theToolbarsToolsAreLitWhileArmedOrInFlight() {
 		val session = commandFixtureSession(EditorMode.Object)
 		val registry = CommandRegistry().also { registry -> everyCommandTable(session).forEach { command -> registry.register(command) } }
-		val lit = { registry.inGroup(CommandFamily.ViewportTool).filter { command -> command.isOn() }.map { command -> command.id } }
+		val lit = { registry.inGroup(CommandFamily.Tool).filter { command -> command.isOn() }.map { command -> command.id } }
 
 		assertEquals(
 			listOf("mesh.boxSelect", "mesh.circleSelect", "mesh.grab", "mesh.rotate", "mesh.scale", "brush.grab", "brush.push", "brush.smooth", "brush.pinch"),
-			registry.inGroup(CommandFamily.ViewportTool).map { command -> command.id },
+			registry.inGroup(CommandFamily.Tool).map { command -> command.id },
 		)
 		assertEquals(emptyList(), lit(), "nothing is armed")
 

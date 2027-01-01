@@ -19,6 +19,7 @@ import org.umamo.ui.kit.button.IconButtonAppearance
 import org.umamo.ui.kit.button.SEGMENT_GAP
 import org.umamo.ui.kit.stackPositionOf
 import org.umamo.ui.theme.UmamoIcon
+import org.umamo.ui.workspace.HoveredSurface
 
 /*
  * Compose buttons bound to a single command in the registry.  Availability and active state are live queries not
@@ -118,7 +119,7 @@ internal fun CommandIconButton(
 	around: (dispatch: () -> Unit) -> Unit = { dispatch -> dispatch() },
 ) {
 	val command = LocalCommands.current[commandId] ?: return
-	CommandIconButton(command, modifier, appearance, size, glyphSize, icon, description, around)
+	CommandIconButton(command, modifier, appearance, size, glyphSize, icon, description, around = around)
 }
 
 /**
@@ -131,6 +132,8 @@ internal fun CommandIconButton(
  * @param Dp                   glyphSize   The drawn glyph size.
  * @param UmamoIcon?           icon        Override glyph; null uses the command's own.
  * @param String?              description Override accessible label and tooltip; null uses the command's title.
+ * @param HoveredSurface?      surface     The surface the button belongs to and runs the command with, which decides whether it is
+ *                                         lit and enabled; null for a button that belongs to none.
  * @param Function             around      Wraps dispatch when the caller needs surrounding setup or teardown.
  */
 @Composable
@@ -143,24 +146,25 @@ internal fun CommandIconButton(
 	glyphSize: Dp = 16.dp,
 	icon: UmamoIcon? = null,
 	description: String? = null,
+	surface: HoveredSurface? = null,
 	around: (dispatch: () -> Unit) -> Unit = { dispatch -> dispatch() },
 ) {
 	val commands = LocalCommands.current
 	val glyph = icon ?: command.icon ?: return
-	// A button runs its command with no argument, so the state it shows is the one that takes none.
-	val state = command.state
-	val lit = state?.isOn() == true
+	// The state shown is the one for the argument the button runs its command with.
+	val lit = command.isOn(surface)
+	val reportsState = command.state != null || command.stateFor != null
 	IconButton(
 		icon = glyph,
-		onClick = { around { commands.invoke(command.id) } },
+		onClick = { around { commands.invoke(command.id, surface) } },
 		contentDescription = description ?: command.titleText() ?: command.id,
 		// A command that can be the one in effect says so to assistive technology as well as by its fill.
-		modifier = if (state != null) modifier.semantics { selected = lit } else modifier,
+		modifier = if (reportsState) modifier.semantics { selected = lit } else modifier,
 		appearance = appearance,
 		size = size,
 		glyphSize = glyphSize,
 		active = lit,
-		enabled = command.isAvailable(),
+		enabled = if (surface != null) command.isOfferedIn(surface) else command.isAvailable(),
 	)
 }
 

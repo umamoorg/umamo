@@ -9,6 +9,7 @@ import org.umamo.ui.workspace.ChromeVisibility
 import org.umamo.ui.workspace.PersistentSpaceState
 import org.umamo.ui.workspace.editorstate.OVERLAYS_MEMBER
 import org.umamo.ui.workspace.editorstate.SIDEBAR_MEMBER
+import org.umamo.ui.workspace.editorstate.TOOLBAR_MEMBER
 import org.umamo.ui.workspace.editorstate.booleanOf
 import org.umamo.ui.workspace.editorstate.overlaysJsonOrNull
 import org.umamo.ui.workspace.editorstate.restoreOverlays
@@ -18,9 +19,6 @@ import org.umamo.ui.workspace.sidebar.SidebarState
 
 /** The AreaScope.spaceState key the 2D viewport parks its view state under, and its member in an area block (UMA § 7.3). */
 internal const val VIEWPORT_VIEW_STATE_KEY = "viewport"
-
-/** The member of the 2D viewport's block holding whether the area shows its tool toolbar, once the rigger chose. */
-private const val TOOLBAR_MEMBER = "toolbar"
 
 /**
  * Per-area view state shared between a 2D viewport's header and body via AreaScope.spaceState, persisted

@@ -344,9 +344,9 @@ class PersistentViewStatesTest {
 		assertTrue(writesOnlyNulls(state))
 	}
 
-	/** Sidebar members of the wrong type are skipped, a width not above zero reads as the default, and one too wide is held. */
+	/** Toolbar and sidebar members of the wrong type are skipped, a width not above zero reads as the default, and one too wide is held. */
 	@Test
-	fun brokenSidebarMembersAreSkipped() {
+	fun brokenChromeMembersAreSkipped() {
 		val broken =
 			buildJsonObject {
 				put("toolbar", 1)
@@ -362,24 +362,27 @@ class PersistentViewStatesTest {
 				)
 			}
 		assertTrue(writesOnlyNulls(Viewport2DViewState().also { state -> state.restore(broken) }), "every broken member is skipped")
+		assertTrue(writesOnlyNulls(UvEditorViewState().also { state -> state.restore(broken) }), "on a UV editor too")
 		val tooWide = buildJsonObject { put("sidebar", buildJsonObject { put("width", 9999) }) }
 		assertEquals(SIDEBAR_MAX_WIDTH, Viewport2DViewState().also { state -> state.restore(tooWide) }.sidebar.width, "a width past the limit is held to it")
 	}
 
 	/**
-	 * The UV editor writes its overlays and its sidebar beside its texture selection, the overlays with only the keys
-	 * a UV editor has overlays for and the sidebar in the 2D viewport's shape.
+	 * The UV editor writes its overlays, toolbar, and sidebar beside its texture selection, the overlays with only the
+	 * keys a UV editor has overlays for and the toolbar and sidebar in the 2D viewport's shape.
 	 */
 	@Test
-	fun theUvEditorRoundTripsItsOverlaysAndSidebarBesideItsTexture() {
+	fun theUvEditorRoundTripsItsOverlaysAndChromeBesideItsTexture() {
 		val saved = UvEditorViewState()
 		saved.textureSelection = UvTextureSelection.PinnedPage(1)
 		saved.overlays[OverlayToggle.Info] = false
+		saved.toolbar.choice = false
 		saved.sidebar.visibility.choice = true
 		saved.sidebar.activeTabId = "umamo.view"
 
 		val tree = saved.toJson()
-		assertEquals(listOf("texture", "overlays", "sidebar"), tree.keys.toList())
+		assertEquals(listOf("texture", "overlays", "toolbar", "sidebar"), tree.keys.toList(), "the block names its members in the spec's order")
+		assertEquals(JsonPrimitive(false), tree["toolbar"])
 		val sidebar = tree["sidebar"] as JsonObject
 		assertEquals(JsonPrimitive(true), sidebar["open"])
 		assertEquals(JsonPrimitive("umamo.view"), sidebar["tab"])
@@ -391,6 +394,7 @@ class PersistentViewStatesTest {
 		assertEquals(UvTextureSelection.PinnedPage(1), reopened.textureSelection)
 		assertFalse(reopened.overlays[OverlayToggle.Info])
 		assertTrue(reopened.overlays.showOverlays && reopened.overlays[OverlayToggle.Cursor] && reopened.overlays[OverlayToggle.Grid])
+		assertEquals(false, reopened.toolbar.choice)
 		assertEquals(true, reopened.sidebar.visibility.choice)
 		assertEquals("umamo.view", reopened.sidebar.activeTabId)
 		assertEquals(tree, reopened.toJson(), "and the restored state writes the same member")

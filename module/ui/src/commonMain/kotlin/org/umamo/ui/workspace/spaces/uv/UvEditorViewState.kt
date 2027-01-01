@@ -22,9 +22,12 @@ import org.umamo.ui.viewport.OverlaySurface
 import org.umamo.ui.viewport.ViewportOverlayState
 import org.umamo.ui.viewport.gizmo.GizmoMeshGeometry
 import org.umamo.ui.viewport.uv.atlasPageIndexFor
+import org.umamo.ui.workspace.ChromeVisibility
 import org.umamo.ui.workspace.PersistentSpaceState
 import org.umamo.ui.workspace.editorstate.OVERLAYS_MEMBER
 import org.umamo.ui.workspace.editorstate.SIDEBAR_MEMBER
+import org.umamo.ui.workspace.editorstate.TOOLBAR_MEMBER
+import org.umamo.ui.workspace.editorstate.booleanOf
 import org.umamo.ui.workspace.editorstate.intOf
 import org.umamo.ui.workspace.editorstate.overlaysJsonOrNull
 import org.umamo.ui.workspace.editorstate.restoreOverlays
@@ -59,7 +62,7 @@ internal sealed class UvTextureSelection {
 
 /**
  * Per-area UV editor view state shared between header and body via `AreaScope.spaceState`.
- * Persists texture selection, overlays, and sidebar state (UMA §7.3).
+ * Persists texture selection, overlays, toolbar, and sidebar state (UMA §7.3).
  *
  * An out-of-range pinned page resolves as [UvTextureSelection.FollowSelection] without clearing the
  * stored pin, so a later repack that restores the page keeps it.
@@ -73,6 +76,9 @@ internal class UvEditorViewState : PersistentSpaceState {
 
 	/** The area's proportional radius per surface, which the body's gestures and the header's size row share; never saved. */
 	val proportionalRadii = UvProportionalRadii()
+
+	/** Whether the area shows its tool toolbar, using its own choice or the application's default (UMA §7.3 `toolbar`). */
+	val toolbar = ChromeVisibility()
 
 	/** The area's sidebar: whether it is open, its width, the tab it shows, and the panels folded in it (UMA §7.3 `sidebar`). */
 	val sidebar = SidebarState()
@@ -94,6 +100,7 @@ internal class UvEditorViewState : PersistentSpaceState {
 				},
 			)
 			put(OVERLAYS_MEMBER, overlays.overlaysJsonOrNull())
+			put(TOOLBAR_MEMBER, JsonPrimitive(toolbar.choice))
 			put(SIDEBAR_MEMBER, sidebar.sidebarJsonOrNull())
 		}
 
@@ -111,6 +118,7 @@ internal class UvEditorViewState : PersistentSpaceState {
 				else -> UvTextureSelection.FollowSelection
 			}
 		overlays.restoreOverlays(tree[OVERLAYS_MEMBER] as? JsonObject)
+		toolbar.choice = booleanOf(tree, TOOLBAR_MEMBER)
 		sidebar.restoreSidebar(tree[SIDEBAR_MEMBER] as? JsonObject)
 	}
 }
