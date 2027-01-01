@@ -11,6 +11,7 @@ import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.MouseButton
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performMouseInput
 import androidx.compose.ui.test.v2.runComposeUiTest
@@ -32,6 +33,7 @@ import org.umamo.ui.resources.Res
 import org.umamo.ui.resources.cmd_brush_grab
 import org.umamo.ui.resources.cmd_mesh_circle_select
 import org.umamo.ui.resources.cmd_mesh_grab
+import org.umamo.ui.resources.hud_brush
 import org.umamo.ui.sidebar.ProvideSidebarLocals
 import org.umamo.ui.sidebar.builtInSidebarRegistry
 import org.umamo.ui.theme.UmamoTheme
@@ -42,6 +44,9 @@ import org.umamo.ui.viewport.uv.uvEditSession
 import org.umamo.ui.workspace.AreaScope
 import org.umamo.ui.workspace.AreaToolbarHub
 import org.umamo.ui.workspace.LocalAreaToolbarHub
+import org.umamo.ui.workspace.LocalRelationPick
+import org.umamo.ui.workspace.PickKind
+import org.umamo.ui.workspace.RelationPickController
 import org.umamo.ui.workspace.commands.inMemorySettings
 import org.umamo.ui.workspace.commands.registerAll
 import org.umamo.ui.workspace.commands.shellCommandTables
@@ -73,11 +78,13 @@ class UvEditorToolbarTest {
 	 * @param EditorSession             session The Edit-mode session.
 	 * @param AreaToolbarHub            hub     The hub the area registers its toolbar into.
 	 * @param StubPuppetViewportService service The render service the area's navigation drives.
+	 * @param RelationPickController    pick    The relation pick the window shares.
 	 */
 	private fun ComposeUiTest.mountUvEditor(
 		session: EditorSession,
 		hub: AreaToolbarHub = AreaToolbarHub(),
 		service: StubPuppetViewportService = StubPuppetViewportService(),
+		pick: RelationPickController = RelationPickController(),
 	) {
 		val registry = builtInSidebarRegistry()
 		val settings = inMemorySettings()
@@ -93,6 +100,7 @@ class UvEditorToolbarTest {
 					LocalPuppetViewportService provides service,
 					LocalAreaToolbarHub provides hub,
 					LocalCommands provides commands,
+					LocalRelationPick provides pick,
 				) {
 					Box(modifier = Modifier.size(600.dp, 400.dp).testTag(AREA_TAG)) {
 						UvEditorSpace(AreaScope(UV_AREA))
@@ -174,6 +182,23 @@ class UvEditorToolbarTest {
 			assertNull(session.armedBrush.value)
 			turnTheWheelAndPanAt(OPEN_SURFACE)
 			assertEquals(listOf(UV_AREA), service.zoomRequests, "with the brush down it zooms again")
+		}
+
+	/** An eyedropper picks in the 2D viewport and not here, so a brush over the UVs keeps its badge and the wheel. */
+	@Test
+	fun anEyedropperLeavesABrushOverUvsInUse() =
+		runComposeUiTest {
+			val grabBrush = getString(Res.string.cmd_brush_grab)
+			val service = StubPuppetViewportService()
+			val pick = RelationPickController()
+			mountUvEditor(uvEditSession(), service = service, pick = pick)
+			onNodeWithContentDescription(grabBrush).performClick()
+			runOnIdle { pick.arm(setOf(PickKind.Deformer)) {} }
+			waitForIdle()
+
+			onNodeWithText(getString(Res.string.hud_brush, grabBrush, 40, "1.00")).assertExists()
+			turnTheWheelAndPanAt(OPEN_SURFACE)
+			assertTrue(service.zoomRequests.isEmpty(), "the wheel does not zoom")
 		}
 
 	/** Scrolling or middle-dragging over the toolbar (including gaps) does not move the view; doing so on the surface does. */

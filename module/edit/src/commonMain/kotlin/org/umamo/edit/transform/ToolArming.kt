@@ -1,6 +1,7 @@
 package org.umamo.edit.transform
 
 import org.umamo.edit.ActiveSelectTool
+import org.umamo.edit.AreaPointerUse
 import org.umamo.edit.ArmedBrush
 import org.umamo.edit.BrushKind
 import org.umamo.edit.EditorMode
@@ -8,6 +9,7 @@ import org.umamo.edit.EditorSession
 import org.umamo.edit.MeshOperatorKind
 import org.umamo.edit.NoticePlacement
 import org.umamo.edit.TopologyEdit
+import org.umamo.edit.areaPointerUse
 import org.umamo.edit.atlas.placementDragTileIds
 import org.umamo.edit.atlas.placementSelectedTileIds
 import org.umamo.edit.editsElements
@@ -269,14 +271,14 @@ fun EditorSession.beginBrush(brush: BrushKind, areaId: String, editsUvs: Boolean
 }
 
 /**
- * Arms [brush] in [areaId], or disarms it if already armed there.
+ * Arms [brush] in [areaId], or disarms it if it is the tool in use there.
  *
  * @param BrushKind brush    The brush.
  * @param String    areaId   The viewport or UV editor area the pointer is over.
  * @param Boolean   editsUvs Whether the area is a UV editor.
  */
 fun EditorSession.toggleBrush(brush: BrushKind, areaId: String, editsUvs: Boolean = false) {
-	if (armedBrush.value == ArmedBrush(brush, areaId, editsUvs)) {
+	if (armedBrush.value == ArmedBrush(brush, areaId, editsUvs) && areaPointerUse(areaId) == AreaPointerUse.BrushArmed) {
 		clearBrush()
 	} else {
 		beginBrush(brush, areaId, editsUvs)

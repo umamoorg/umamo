@@ -38,6 +38,9 @@ import org.umamo.ui.viewport.gizmo.LEFT_AREA
 import org.umamo.ui.viewport.gizmo.RIGHT_AREA
 import org.umamo.ui.viewport.gizmo.gizmoAreaTag
 import org.umamo.ui.workspace.HoveredSurface
+import org.umamo.ui.workspace.LocalRelationPick
+import org.umamo.ui.workspace.PickKind
+import org.umamo.ui.workspace.RelationPickController
 import org.umamo.ui.workspace.SpaceKind
 import org.umamo.ui.workspace.commands.CommandRouting
 import org.umamo.ui.workspace.commands.SessionAvailability
@@ -50,6 +53,7 @@ import kotlin.test.assertEquals
 @OptIn(ExperimentalTestApi::class)
 class BrushBadgeTest {
 	private val brushSettings = bundledBrushSettings()
+	private val relationPick = RelationPickController()
 
 	/** Mounts the HUD of two viewports over [session], showing [overlays], with the Grab brush armed in the left one. */
 	private fun ComposeUiTest.mountArmed(session: EditorSession, overlays: ViewportOverlayState? = null) {
@@ -58,7 +62,7 @@ class BrushBadgeTest {
 		session.beginBrush(BrushKind.Grab, LEFT_AREA)
 		setContent {
 			UmamoTheme {
-				CompositionLocalProvider(LocalCommands provides commands, LocalBrushSettings provides brushSettings, LocalAreaOverlays provides overlays) {
+				CompositionLocalProvider(LocalCommands provides commands, LocalBrushSettings provides brushSettings, LocalAreaOverlays provides overlays, LocalRelationPick provides relationPick) {
 					Column {
 						for (areaId in listOf(LEFT_AREA, RIGHT_AREA)) {
 							Box(Modifier.size(600.dp, 200.dp).testTag(gizmoAreaTag(areaId))) {
@@ -131,6 +135,7 @@ class BrushBadgeTest {
 					Triple("Box Select", { session.beginBoxSelect(LEFT_AREA) }, { session.clearSelectTool() }),
 					Triple("Circle Select", { session.beginCircleSelect(LEFT_AREA) }, { session.clearSelectTool() }),
 					Triple("Zoom Region", { session.armZoomRegion(LEFT_AREA) }, { session.disarmZoomRegion() }),
+					Triple("an eyedropper", { relationPick.arm(setOf(PickKind.Deformer)) {} }, { relationPick.cancel() }),
 				)
 
 			for ((name, arm, putDown) in tools) {

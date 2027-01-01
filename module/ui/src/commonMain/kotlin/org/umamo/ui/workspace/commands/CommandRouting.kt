@@ -45,6 +45,8 @@ internal sealed interface TransformTarget {
  *                                      order, or null when it has none; read only by [operationStripArea].
  * @param Function lastTouchedViewport  Resolves the last-touched 2D viewport, read only by
  *                                      [framedViewportArea].
+ * @param Function uvEditorShowsSurface Whether the UV editor with the given area id shows a page or a layer, read
+ *                                      only by [selectToolArea].
  * @warning Every resolver must read live state, since one instance lives across document swaps,
  *          workspace switches, and area-tree edits.
  */
@@ -53,6 +55,7 @@ internal class CommandRouting(
 	private val lastTouchedStripHost: () -> HoveredSurface?,
 	private val defaultStripHost: () -> String? = { null },
 	private val lastTouchedViewport: () -> HoveredSurface? = { null },
+	private val uvEditorShowsSurface: (String) -> Boolean = { true },
 ) {
 	/**
 	 * Convenience constructor that forgets work-surface and workspace fallbacks (used by table tests).
@@ -70,7 +73,7 @@ internal class CommandRouting(
 	 */
 	fun aimedAt(argument: Any?): CommandRouting =
 		if (argument is HoveredSurface) {
-			CommandRouting({ argument }, lastTouchedStripHost, defaultStripHost, lastTouchedViewport)
+			CommandRouting({ argument }, lastTouchedStripHost, defaultStripHost, lastTouchedViewport, uvEditorShowsSurface)
 		} else {
 			this
 		}
@@ -155,20 +158,20 @@ internal class CommandRouting(
 	}
 
 	/**
-	 * Returns where a Box or Circle select tool arms: a hovered 2D viewport, or a hovered UV editor in a mode
-	 * that edits UVs ([editsUvs]).
+	 * Returns where a Box or Circle select tool arms: a hovered 2D viewport, or a hovered UV editor that shows a page
+	 * or a layer, in a mode that edits UVs ([editsUvs]).
 	 *
 	 * @param EditorSession? session The active session, or null when no document is open.
 	 * @return String? The arming area's id, or null when no surface can host the tool.
-	 * @note The mode gate is required here because beginBoxSelect / beginCircleSelect are mode-agnostic,
-	 *       whereas the UV editor composes no overlay to drive the tool in Pose mode.
+	 * @note Both gates are required here because beginBoxSelect / beginCircleSelect know nothing of the area, whereas
+	 *       the UV editor composes no overlay to drive the tool in Pose mode or with nothing to show.
 	 */
 	fun selectToolArea(session: EditorSession?): String? {
 		val hovered = hoveredSurface() ?: return null
 
 		return when (hovered.kind) {
 			SpaceKind.Viewport2D -> hovered.areaId
-			SpaceKind.UvEditor -> hovered.areaId.takeIf { session?.mode?.value?.editsUvs == true }
+			SpaceKind.UvEditor -> hovered.areaId.takeIf { areaId -> session?.mode?.value?.editsUvs == true && uvEditorShowsSurface(areaId) }
 			else -> null
 		}
 	}

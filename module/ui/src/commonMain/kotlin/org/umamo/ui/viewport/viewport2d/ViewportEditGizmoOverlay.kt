@@ -110,6 +110,7 @@ fun ViewportEditGizmoOverlay(
 	val model by session.model.collectAsState()
 	val activeOperator by session.activeMeshOperator.collectAsState()
 	val activeSelectTool by session.activeSelectTool.collectAsState()
+	val armedBrush by session.armedBrush.collectAsState()
 	// Held as State, not read here: the chrome reads them only while drawing a gesture this area owns.
 	val axisConstraintState = session.axisConstraint.collectAsState()
 	val proportionalEditState = session.proportionalEdit.collectAsState()
@@ -153,6 +154,10 @@ fun ViewportEditGizmoOverlay(
 	}
 
 	if (liveGeometry.isEmpty()) {
+		LaunchedEffect(armedBrush) {
+			putDownBrushWithNothingToEdit(areaId, session)
+		}
+
 		return
 	}
 

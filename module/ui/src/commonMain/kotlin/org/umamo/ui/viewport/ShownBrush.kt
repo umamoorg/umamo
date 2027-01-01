@@ -5,6 +5,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import org.umamo.edit.BrushKind
 import org.umamo.edit.EditorSession
+import org.umamo.ui.workspace.LocalRelationPick
 
 /**
  * Returns the brush displayed by [areaId] (cursor ring and HUD badge), or null if another tool currently owns the pointer.
@@ -20,8 +21,10 @@ internal fun rememberShownBrush(session: EditorSession, areaId: String): BrushKi
 	val uvOperator by session.activeUvOperator.collectAsState()
 	val selectTool by session.activeSelectTool.collectAsState()
 	val zoomRegionArea by session.zoomRegionArmedArea.collectAsState()
+	val pickArmed = LocalRelationPick.current.request != null
 
 	return armedBrush
 		?.takeIf { armed -> armed.areaId == areaId && meshOperator == null && uvOperator == null && selectTool == null && zoomRegionArea != areaId }
+		?.takeIf { armed -> armed.editsUvs || !pickArmed }
 		?.brush
 }

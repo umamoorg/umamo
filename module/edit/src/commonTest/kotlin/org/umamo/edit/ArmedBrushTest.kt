@@ -196,6 +196,31 @@ class ArmedBrushTest {
 	}
 
 	@Test
+	fun aBrushUnderAnotherToolIsTakenUpAgainBeforeItIsPutDown() {
+		val otherTools =
+			listOf<Pair<String, (EditorSession) -> Unit>>(
+				"Circle Select" to { session -> session.beginCircleSelect(BRUSH_AREA) },
+				"Box Select" to { session -> session.beginBoxSelect(BRUSH_AREA) },
+				"Circle Select in another viewport" to { session -> session.beginCircleSelect(OTHER_AREA) },
+				"Zoom Region" to { session -> session.armZoomRegion(BRUSH_AREA) },
+			)
+
+		for ((name, arm) in otherTools) {
+			val session = brushing()
+			arm(session)
+			assertTrue(session.activeSelectTool.value != null || session.zoomRegionArmedArea.value != null, "precondition: $name is up")
+
+			session.toggleBrush(BrushKind.Grab, BRUSH_AREA)
+			assertEquals(grabBrush, session.armedBrush.value, name)
+			assertNull(session.activeSelectTool.value, name)
+			assertNull(session.zoomRegionArmedArea.value, name)
+
+			session.toggleBrush(BrushKind.Grab, BRUSH_AREA)
+			assertNull(session.armedBrush.value, name)
+		}
+	}
+
+	@Test
 	fun aHeldStrokeIsAViewportGesture() {
 		val session = brushing()
 

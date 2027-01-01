@@ -159,7 +159,7 @@ internal fun ComposeUiTest.mountGizmoOverlays(session: EditorSession, overlays: 
 											.testTag(gizmoAreaTag(areaId))
 											.tracksAreaPointer(areaId, areaPointer)
 											// Beneath the overlays, as the binding mounts it.
-											.pointerInput(areaId) { areaNavigationLoop(fixture.service, areaId, session) },
+											.pointerInput(areaId) { areaNavigationLoop(fixture.service, areaId, session, pickArmed = { fixture.relationPick.request != null }) },
 								) {
 									if (areaId in fixture.mountedAreas.value) {
 										ViewportEditGizmoOverlay(

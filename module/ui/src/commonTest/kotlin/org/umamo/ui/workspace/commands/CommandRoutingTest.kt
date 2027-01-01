@@ -181,6 +181,38 @@ class CommandRoutingTest {
 		assertNull(routing.selectToolArea(null), "no document arms nothing")
 	}
 
+	/** A UV editor with nothing to show arms no select tool, also from a surface passed in, and a viewport is never asked. */
+	@Test
+	fun selectToolNeedsAUvEditorThatShowsSomething() {
+		var shown = false
+		val askedOf = ArrayList<String>()
+		val routing =
+			CommandRouting(
+				{ HoveredSurface(uvArea, SpaceKind.UvEditor) },
+				{ null },
+				uvEditorShowsSurface = { areaId ->
+					askedOf.add(areaId)
+					shown
+				},
+			)
+
+		for (mode in listOf(EditorMode.Object, EditorMode.Edit)) {
+			val session = commandFixtureSession(mode)
+			val aimed = routing.aimedAt(HoveredSurface("uv-2", SpaceKind.UvEditor))
+			shown = false
+			assertNull(routing.selectToolArea(session), "$mode mode")
+			assertNull(aimed.selectToolArea(session), "$mode mode")
+
+			shown = true
+			assertEquals(uvArea, routing.selectToolArea(session), "$mode mode")
+			assertEquals("uv-2", aimed.selectToolArea(session), "$mode mode")
+		}
+
+		shown = false
+		assertEquals(viewportArea, routing.aimedAt(HoveredSurface(viewportArea, SpaceKind.Viewport2D)).selectToolArea(commandFixtureSession(EditorMode.Object)))
+		assertEquals(setOf(uvArea, "uv-2"), askedOf.toSet())
+	}
+
 	/**
 	 * Select tools arm only in a hovered viewport or UV editor, with no fallback.
 	 */
