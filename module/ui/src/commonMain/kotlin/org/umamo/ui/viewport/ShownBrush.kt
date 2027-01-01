@@ -1,4 +1,4 @@
-package org.umamo.ui.viewport.viewport2d
+package org.umamo.ui.viewport
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
@@ -10,7 +10,7 @@ import org.umamo.edit.EditorSession
  * Returns the brush displayed by [areaId] (cursor ring and HUD badge), or null if another tool currently owns the pointer.
  *
  * @param EditorSession session The session holding the armed brush.
- * @param String        areaId  The viewport area id.
+ * @param String        areaId  The area id.
  * @return BrushKind? The visible brush, or null when hidden or unarmed.
  */
 @Composable

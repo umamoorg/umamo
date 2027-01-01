@@ -14,6 +14,7 @@ import org.umamo.edit.MeshSelectionOps
 import org.umamo.edit.ProportionalEditState
 import org.umamo.edit.ProportionalFalloff
 import org.umamo.edit.brush.BrushMesh
+import org.umamo.edit.brush.BrushPass
 import org.umamo.edit.brush.BrushSample
 import org.umamo.edit.brush.BrushStroke
 import org.umamo.edit.brush.RelaxMethod
@@ -37,12 +38,14 @@ import org.umamo.runtime.model.PuppetModel
 import org.umamo.testkit.skipTest
 import org.umamo.ui.transform.MeshDriveRequest
 import org.umamo.ui.transform.captureDrawableWorlds
-import org.umamo.ui.transform.computeBrushDrive
 import org.umamo.ui.transform.computeMeshDrive
 import org.umamo.ui.transform.meshDriveJobs
-import org.umamo.ui.transform.wholeStrokeRequest
+import org.umamo.ui.viewport.gizmo.BrushGesture
+import org.umamo.ui.viewport.gizmo.BrushStrokeRequest
 import org.umamo.ui.viewport.gizmo.GizmoMeshGeometry
 import org.umamo.ui.viewport.gizmo.circleSelection
+import org.umamo.ui.viewport.gizmo.computeBrushStroke
+import org.umamo.ui.viewport.gizmo.computeBrushStrokeParallel
 import org.umamo.ui.viewport.gizmo.mapInBalancedChunks
 import java.io.File
 import kotlin.math.hypot
@@ -127,7 +130,8 @@ class BrushPerfProbeTest {
 		val model = session.model.value
 		timed("capture, every mesh, at a press before the overlay has recomposed") { captureEditGeometry(session) }
 		val captured = captureEditGeometry(session)
-		val meshes = captured.geometries.map { owner -> BrushMesh(owner.worldPosed, owner.topology) }
+		val pressed = brushCaptureOf(captured)
+		val meshes = pressed.meshes
 		val worldPerPixel = 1f / fitZoom(meshes)
 		val camera = ViewportCamera(0f, 0f, 1f / worldPerPixel)
 
@@ -136,8 +140,8 @@ class BrushPerfProbeTest {
 			val (x, y) = thickestPlace(meshes, radius)
 			val press = BrushSample(x, y, radius)
 
-			/** A stroke held at its press, with its influences measured. */
-			fun begun(): GrabGesture = GrabGesture(captured, meshes, BrushStroke(listOf(press), 1f, ProportionalFalloff.Smooth), radiusPx, camera)
+			/** A stroke held at its press. */
+			fun begun() = BrushGesture(BrushKind.Grab, pressed, BrushStroke(listOf(press), 1f, ProportionalFalloff.Smooth), radiusPx, camera)
 			timed("$radiusPx px, the press, geometry at hand") { begun() }
 			val stroke = begun()
 			var isLarger = false
@@ -147,10 +151,9 @@ class BrushPerfProbeTest {
 			}
 			val held = begun()
 			held.follow(press.copy(x = x + radius), radiusPx)
-			val brushed = MeshDriveRequest(MeshOperatorKind.Grab, held.stroke.grabParameters(), held.jobs, null, model)
-			report("$radiusPx px: ${held.jobs.sumOf { job -> job.movedIndices.size }} points in ${held.jobs.size} meshes")
-			timed("$radiusPx px, Grab brush, compute and fold, in place (a release)") { computeMeshDrive(brushed) }
-			timed("$radiusPx px, Grab brush, compute and fold, the worker") { runBlocking(Dispatchers.Default) { computeMeshDriveParallel(brushed) } }
+			report("$radiusPx px: ${computeBrushStroke(held.request(model)).moved.sumOf { mesh -> mesh.moved.size }} points in ${computeBrushStroke(held.request(model)).moved.size} meshes")
+			timed("$radiusPx px, Grab brush, compute and fold, in place (a release)") { computeBrushStroke(held.request(model)) }
+			timed("$radiusPx px, Grab brush, compute and fold, the worker") { runBlocking(Dispatchers.Default) { computeBrushStrokeParallel(held.request(model)) } }
 
 			val nearest = checkNotNull(nearestPoint(captured, x, y))
 			session.setMeshSelection(MeshSelectionOps.add(MeshSelectionOps.clear(session.meshSelection.value), nearest.first, MeshElement.Vertex(nearest.second)))
@@ -186,15 +189,16 @@ class BrushPerfProbeTest {
 			val name = if (brush.hasRelaxMethods) "$brush by $method" else "$brush"
 			// Captured anew, so the first event works out everything a fresh press does.
 			val captured = captureEditGeometry(session)
-			val meshes = brushMeshesOf(captured)
+			val pressed = brushCaptureOf(captured)
+			val meshes = pressed.meshes
 			val worldPerPixel = 1f / fitZoom(meshes)
 			val camera = ViewportCamera(0f, 0f, 1f / worldPerPixel)
 			val radius = radiusPx * worldPerPixel
 			val (x, y) = thickestPlace(meshes, radius)
 			// Ten passes of 300 px, 20 px apart, reported every 10 px.
 			val samples = List(300) { sampleIndex -> BrushSample(x + (if (sampleIndex / 30 % 2 == 0) sampleIndex % 30 else 29 - sampleIndex % 30) * 10f * worldPerPixel, y + sampleIndex / 30 * 20f * worldPerPixel, radius) }
-			timed("$radiusPx px, $name, the press, geometry at hand") { DabGesture(brush, captured, meshes, BrushStroke(samples.take(1), 1f, ProportionalFalloff.Smooth, relaxMethod = method), radiusPx, camera) }
-			val gesture = DabGesture(brush, captured, meshes, BrushStroke(samples.take(1), 1f, ProportionalFalloff.Smooth, relaxMethod = method), radiusPx, camera)
+			timed("$radiusPx px, $name, the press, geometry at hand") { BrushGesture(brush, pressed, BrushStroke(samples.take(1), 1f, ProportionalFalloff.Smooth, relaxMethod = method), radiusPx, camera) }
+			val gesture = BrushGesture(brush, pressed, BrushStroke(samples.take(1), 1f, ProportionalFalloff.Smooth, relaxMethod = method), radiusPx, camera)
 			val eventTimes =
 				samples.dropLast(1).mapIndexed { sampleIndex, sample ->
 					// The press is the first request, as it is for a brush that works in place.
@@ -204,7 +208,7 @@ class BrushPerfProbeTest {
 
 					val request = gesture.request(model)
 					val start = System.nanoTime()
-					val result = runBlocking(Dispatchers.Default) { computeBrushDriveParallel(request) }
+					val result = runBlocking(Dispatchers.Default) { computeBrushStrokeParallel(request) }
 					val elapsed = System.nanoTime() - start
 					gesture.advanceTo(result)
 					elapsed
@@ -212,13 +216,16 @@ class BrushPerfProbeTest {
 			val sorted = eventTimes.sorted()
 			report("$radiusPx px, $name, every event of ${samples.size}, the worker: first %.2f ms, median %.2f ms, slowest %.2f ms, last %.2f ms".format(eventTimes.first() / 1e6, sorted[sorted.size / 2] / 1e6, sorted.last() / 1e6, eventTimes.last() / 1e6))
 			gesture.follow(samples.last(), radiusPx)
-			val last = gesture.request(model)
-			val whole = wholeStrokeRequest(brush, gesture.stroke, meshes, gesture.geometries, model, captured.stage)
-			report("$radiusPx px: ${gesture.stroke.dabs().size} dabs moved ${computeBrushDrive(last).movedByOwner.values.sumOf { moved -> moved.size }} points in ${computeBrushDrive(last).movedByOwner.size} meshes")
-			timed("$radiusPx px, $name, the last event, the worker") { runBlocking(Dispatchers.Default) { computeBrushDriveParallel(last) } }
-			timed("$radiusPx px, $name, the last event, in place (a release)") { computeBrushDrive(last) }
-			timed("$radiusPx px, $name, the whole stroke, in place (the strip)") { computeBrushDrive(whole) }
-			timed("$radiusPx px, $name, the whole stroke, the worker") { runBlocking(Dispatchers.Default) { computeBrushDriveParallel(whole) } }
+
+			// A request works its dabs out once, so every timed run takes a fresh one.
+			fun last() = gesture.request(model)
+
+			fun whole() = BrushStrokeRequest(BrushPass(brush, gesture.stroke, meshes), pressed, model)
+			report("$radiusPx px: ${gesture.stroke.dabs().size} dabs moved ${computeBrushStroke(last()).moved.sumOf { mesh -> mesh.moved.size }} points in ${computeBrushStroke(last()).moved.size} meshes")
+			timed("$radiusPx px, $name, the last event, the worker") { runBlocking(Dispatchers.Default) { computeBrushStrokeParallel(last()) } }
+			timed("$radiusPx px, $name, the last event, in place (a release)") { computeBrushStroke(last()) }
+			timed("$radiusPx px, $name, the whole stroke, in place (the strip)") { computeBrushStroke(whole()) }
+			timed("$radiusPx px, $name, the whole stroke, the worker") { runBlocking(Dispatchers.Default) { computeBrushStrokeParallel(whole()) } }
 		}
 	}
 

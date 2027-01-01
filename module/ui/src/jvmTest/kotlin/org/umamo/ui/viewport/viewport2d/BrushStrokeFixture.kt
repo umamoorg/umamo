@@ -62,6 +62,9 @@ internal class BrushedOwners(
 internal fun brushMeshesOf(captured: EditGeometryCapture): List<BrushMesh> =
 	captured.geometries.map { owner -> BrushMesh(owner.worldPosed, owner.topology) { relaxFollowedShape(captured.model, owner.worldGeometry, captured.stage, textures = null) } }
 
+/** What a stroke over the [captured] owners is pressed over, every point free to move. */
+internal fun brushCaptureOf(captured: EditGeometryCapture): ViewportBrushCapture = ViewportBrushCapture(captured, textures = null) { null }
+
 /** The gizmo rig with the quad's and the triangle's default forms uneven. */
 private fun unevenDefaultsModel(): PuppetModel {
 	val rig = gizmoRigModel()

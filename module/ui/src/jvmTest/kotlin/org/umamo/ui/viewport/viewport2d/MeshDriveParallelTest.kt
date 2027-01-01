@@ -10,6 +10,7 @@ import org.umamo.edit.MeshOperatorKind
 import org.umamo.edit.ProportionalFalloff
 import org.umamo.edit.Selection
 import org.umamo.edit.SelectionTarget
+import org.umamo.edit.brush.BrushPass
 import org.umamo.edit.brush.BrushSample
 import org.umamo.edit.brush.BrushStroke
 import org.umamo.edit.brush.RelaxMethod
@@ -23,10 +24,11 @@ import org.umamo.runtime.model.DrawableMesh
 import org.umamo.runtime.model.OrgChild
 import org.umamo.runtime.model.PuppetModel
 import org.umamo.ui.transform.MeshDriveRequest
-import org.umamo.ui.transform.computeBrushDrive
 import org.umamo.ui.transform.computeMeshDrive
 import org.umamo.ui.transform.meshDriveJobs
-import org.umamo.ui.transform.wholeStrokeRequest
+import org.umamo.ui.viewport.gizmo.BrushStrokeRequest
+import org.umamo.ui.viewport.gizmo.computeBrushStroke
+import org.umamo.ui.viewport.gizmo.computeBrushStrokeParallel
 import kotlin.test.Test
 import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
@@ -122,35 +124,35 @@ class MeshDriveParallelTest {
 		}
 	}
 
-	/** A brush's parallel drive matches the sequential one, for the brush that measures its reach once and for those that build up. */
+	/** A stroke computed in parallel matches the sequential one, for the brush that measures its reach once and for those that build up. */
 	@Test
-	fun theParallelBrushDriveMatchesTheSequentialOne() {
+	fun aStrokeComputedInParallelMatchesTheSequentialOne() {
 		val session = EditorSession(manyMeshModel(48))
 		session.selectAllObjects()
 		session.setMode(EditorMode.Edit)
 		val captured = captureEditGeometry(session)
 		assertEquals(48, captured.geometries.size, "fixture: every mesh is edited")
-		val meshes = brushMeshesOf(captured)
-		val geometries = captured.geometries.map { owner -> owner.worldGeometry }
+		val pressed = brushCaptureOf(captured)
 		val samples = List(30) { sampleIndex -> BrushSample(sampleIndex * 40f, if (sampleIndex % 2 == 0) 0f else -12f, 90f) }
 
 		for ((brush, method) in BrushKind.entries.map { brush -> brush to RelaxMethod.Laplacian } + listOf(BrushKind.Relax to RelaxMethod.Hc, BrushKind.Relax to RelaxMethod.Geometry)) {
-			val request = wholeStrokeRequest(brush, BrushStroke(samples, 0.8f, ProportionalFalloff.Smooth, relaxMethod = method), meshes, geometries, session.model.value, captured.stage)
-			val sequential = computeBrushDrive(request)
-			val parallel = runBlocking { withContext(Dispatchers.Default) { computeBrushDriveParallel(request, minChunkWeight = 1) } }
-			assertTrue(sequential.movedByOwner.size > 2, "$brush: fixture: the stroke reaches several meshes")
-			assertEquals(sequential.movedByOwner, parallel.movedByOwner, "$brush")
-			assertEquals(sequential.drive.preview.keys.toList(), parallel.drive.preview.keys.toList(), "$brush: capture order")
+			val pass = BrushPass(brush, BrushStroke(samples, 0.8f, ProportionalFalloff.Smooth, relaxMethod = method), pressed.meshes)
+			val request = BrushStrokeRequest(pass, pressed, session.model.value)
+			val sequential = computeBrushStroke(request)
+			val parallel = runBlocking { withContext(Dispatchers.Default) { computeBrushStrokeParallel(request, minChunkWeight = 1) } }
+			assertTrue(sequential.moved.size > 2, "$brush: fixture: the stroke reaches several meshes")
+			assertEquals(sequential.moved.map { mesh -> mesh.mesh.meshIndex to mesh.moved }, parallel.moved.map { mesh -> mesh.mesh.meshIndex to mesh.moved }, "$brush")
+			assertEquals(sequential.landed.preview.keys.toList(), parallel.landed.preview.keys.toList(), "$brush: capture order")
 
-			for ((drawableId, rest) in sequential.drive.preview) {
-				assertContentEquals(rest.positions, parallel.drive.preview.getValue(drawableId).positions, "$brush: $drawableId")
-				assertContentEquals(rest.localPositions, parallel.drive.preview.getValue(drawableId).localPositions, "$brush: $drawableId base")
+			for ((drawableId, rest) in sequential.landed.preview) {
+				assertContentEquals(rest.positions, parallel.landed.preview.getValue(drawableId).positions, "$brush: $drawableId")
+				assertContentEquals(rest.localPositions, parallel.landed.preview.getValue(drawableId).localPositions, "$brush: $drawableId base")
 			}
 
-			assertEquals(sequential.progress?.dabCount, parallel.progress?.dabCount, "$brush")
+			assertEquals(sequential.progress.dabCount, parallel.progress.dabCount, "$brush")
 
-			for ((ownerIndex, owner) in sequential.progress?.owners.orEmpty().withIndex()) {
-				assertContentEquals(owner.finished.positions, parallel.progress!!.owners[ownerIndex].finished.positions, "$brush: progress $ownerIndex")
+			for ((slot, mesh) in sequential.progress.meshes.withIndex()) {
+				assertContentEquals(mesh.finished.positions, parallel.progress.meshes[slot].finished.positions, "$brush: progress $slot")
 			}
 		}
 	}

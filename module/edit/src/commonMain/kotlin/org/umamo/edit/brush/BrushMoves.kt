@@ -1,8 +1,10 @@
 package org.umamo.edit.brush
 
 import org.umamo.edit.BrushKind
+import org.umamo.edit.MeshOperatorKind
 import org.umamo.edit.transform.ProportionalInfluence
 import org.umamo.edit.transform.TransformGestureParameters
+import org.umamo.edit.transform.applyOperator
 
 /*
  * Evaluates sculpting brushes that displace vertices from a [BrushStroke].
@@ -15,16 +17,24 @@ import org.umamo.edit.transform.TransformGestureParameters
 private const val PINCH_SHARE_PER_DAB = 0.1
 
 /**
+ * Returns the piece a Connected Only stroke is held to, which its press chose.
+ *
+ * @param List<BrushMesh> meshes The meshes as they were at pointer press.
+ * @return BrushPiece? The piece.  Null without Connected Only, and when no vertex is movable, where nothing is reached
+ *                     either way.
+ */
+internal fun BrushStroke.pressedPiece(meshes: List<BrushMesh>): BrushPiece? = if (connectedOnly) samples.first().let { press -> nearestPiece(meshes, press.x, press.y) } else null
+
+/**
  * Computes per-vertex Grab influences measured at the press position using the current brush radius.
  *
  * @param List<BrushMesh> meshes The meshes as they were at pointer press.
+ * @param BrushPiece?     piece  When Connected Only is enabled, the component the press chose, or null otherwise.
  * @return List<Map<Int, ProportionalInfluence>> Parallel to [meshes], mapping vertex index to influence about the
  *                                               press point.  Empty for unreached meshes.
  */
-fun BrushStroke.grabInfluences(meshes: List<BrushMesh>): List<Map<Int, ProportionalInfluence>> {
+fun BrushStroke.grabInfluences(meshes: List<BrushMesh>, piece: BrushPiece? = pressedPiece(meshes)): List<Map<Int, ProportionalInfluence>> {
 	val press = samples.first()
-	// A null piece means no vertex is movable, so nothing is reached regardless.
-	val piece = if (connectedOnly) nearestPiece(meshes, press.x, press.y) else null
 	val influences = MutableList<Map<Int, ProportionalInfluence>>(meshes.size) { emptyMap() }
 
 	for (coverage in brushCoverage(meshes, press.x, press.y, samples.last().radius, falloff, piece)) {
@@ -51,6 +61,26 @@ fun BrushStroke.grabParameters(): TransformGestureParameters {
 
 	return TransformGestureParameters(now.x - press.x, now.y - press.y, 1f, 1f, 0f)
 }
+
+/**
+ * Returns one mesh's points with those that were under the brush at the press carried along with the pointer.
+ *
+ * @param BrushMesh   pressed The mesh as it was at pointer press (not mutated).
+ * @param BrushPiece? piece   When Connected Only is enabled, this mesh's component, or null otherwise.
+ * @return FloatArray The points, which are those of [pressed] itself when the brush reached none.
+ */
+internal fun BrushStroke.grabbed(pressed: BrushMesh, piece: BrushPiece?): FloatArray {
+	val influences = grabInfluences(listOf(pressed), piece?.onItsOwn()).single()
+
+	return if (influences.isEmpty()) pressed.positions else applyOperator(MeshOperatorKind.Grab, pressed.positions, emptyList(), grabParameters(), influences)
+}
+
+/**
+ * Returns the piece for a list that holds its mesh alone, whichever place the mesh has in the stroke's own list.
+ *
+ * @return BrushPiece The piece.
+ */
+private fun BrushPiece.onItsOwn(): BrushPiece = BrushPiece(0, contains)
 
 /**
  * Returns the residual segment from the last dab to the current pointer position, too short to emit a dab of its own.
@@ -82,8 +112,7 @@ fun BrushStroke.unfinishedStep(dabs: List<BrushDab>): BrushDab? {
  * @return BrushMesh The mesh afterward, which is [before] itself when no dab reached it.
  */
 fun BrushStroke.meshAfter(brush: BrushKind, before: BrushMesh, dabs: List<BrushDab>, piece: BrushPiece? = null): BrushMesh {
-	// The mesh is alone in the list handed on, whichever place it has in the stroke's own.
-	val ownPiece = piece?.let { component -> BrushPiece(0, component.contains) }
+	val ownPiece = piece?.onItsOwn()
 
 	return when (brush) {
 		BrushKind.Push -> pushed(listOf(before), dabs, ownPiece).single()
