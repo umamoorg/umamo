@@ -127,8 +127,8 @@ class UmaTreeMergeTest {
 	}
 
 	/**
-	 * An unknown key on a modifier follows the modifier's id through a reorder and leaves when it is removed, and the
-	 * settings are the new content's alone.
+	 * Unknown modifier keys follow the modifier id across reorders and are dropped on removal, while settings are
+	 * replaced wholesale by the new content.
 	 */
 	@Test
 	fun aModifiersUnknownKeyFollowsItsId() {

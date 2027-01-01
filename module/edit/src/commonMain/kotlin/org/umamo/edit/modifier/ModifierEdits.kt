@@ -20,9 +20,9 @@ import org.umamo.runtime.modifier.ObjectModifier
  */
 
 /**
- * This selection target as the object that holds modifiers.
+ * Returns this selection target as a [ModifierOwner].
  *
- * @return ModifierOwner The object.
+ * @return ModifierOwner The corresponding modifier owner.
  */
 fun SelectionTarget.toModifierOwner(): ModifierOwner =
 	when (this) {
@@ -32,9 +32,9 @@ fun SelectionTarget.toModifierOwner(): ModifierOwner =
 	}
 
 /**
- * This object as a selection target.
+ * Returns this modifier owner as a [SelectionTarget].
  *
- * @return SelectionTarget The target.
+ * @return SelectionTarget The corresponding selection target.
  */
 fun ModifierOwner.toSelectionTarget(): SelectionTarget =
 	when (this) {

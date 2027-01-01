@@ -383,7 +383,7 @@ class SessionViewStateTest {
 		assertEquals(SessionViewState(proportionalSettings = DEFAULT_PROPORTIONAL_EDIT_STATE), session.viewState())
 	}
 
-	/** A saved active modifier reopens with the session on each kind of object, and one the object lacks is dropped. */
+	/** Saved active modifiers restore on each owner kind, and missing modifier ids are dropped. */
 	@Test
 	fun savedActiveModifiersReopenFittedToTheModel() {
 		val first = ObjectModifier(ModifierId("first"), ModifierKindId("test.kind"), "First")

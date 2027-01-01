@@ -277,10 +277,10 @@ class UmaPuppetBridgeTest {
 	}
 
 	/**
-	 * A model with a part, a warp, a bone, and a drawable, each holding what [modifiersOf] gives for its name.
+	 * Builds a test model containing a part, warp, rotation deformer, and drawable populated by [modifiersOf].
 	 *
-	 * @param Function modifiersOf The modifiers by the object's name.
-	 * @return PuppetModel The model.
+	 * @param Function modifiersOf Supplies the modifier list for each object name.
+	 * @return PuppetModel The constructed model.
 	 */
 	private fun modifiedModel(modifiersOf: (String) -> List<ObjectModifier>): PuppetModel =
 		PuppetModel(
@@ -297,14 +297,14 @@ class UmaPuppetBridgeTest {
 		).withDerivedRenderRoot()
 
 	/**
-	 * A modifier of a kind nothing registers.
+	 * Builds a test modifier with an unregistered kind id.
 	 *
-	 * @param Pair settings The settings.
-	 * @return ObjectModifier The modifier.
+	 * @param Pair settings Key-value setting pairs.
+	 * @return ObjectModifier The constructed modifier.
 	 */
 	private fun modifier(vararg settings: Pair<String, ModifierValue>): ObjectModifier = ObjectModifier(ModifierId("modifier"), ModifierKindId("unknown.kind"), "Modifier", settings = mapOf(*settings))
 
-	/** Every kind of object keeps its own list, in order, with every type of setting and both switches. */
+	/** Every owner kind preserves modifier order, all setting types, and viewport/export flags through a round trip. */
 	@Test
 	fun modifiersRoundTripOnEveryKindOfObject() {
 		val settings =
@@ -337,7 +337,7 @@ class UmaPuppetBridgeTest {
 		assertEquals(4, puppetStructureDifferences(model, modifiedModel { emptyList() }).size, "and the comparer sees each of the four lists")
 	}
 
-	/** Only what is away from its default is written, and settings in name order, whatever order they were changed in. */
+	/** Default-valued fields are omitted and settings are emitted sorted by key regardless of insertion order. */
 	@Test
 	fun aModifierWritesItsDeviationsAlone() {
 		val levels = "levels" to ModifierValue.Number(2.0)
@@ -352,7 +352,7 @@ class UmaPuppetBridgeTest {
 		}
 	}
 
-	/** A null stands for a missing setting, and what the model has no type for is kept as its text (UMA §4.16). */
+	/** JSON null is dropped as an absent setting, and untyped JSON values round-trip as raw JSON text (UMA §4.16). */
 	@Test
 	fun aSettingWithNoTypeHereIsKeptAndANullIsMissing() {
 		val list = JsonArray(listOf(JsonPrimitive(1), JsonPrimitive("two")))
@@ -364,7 +364,7 @@ class UmaPuppetBridgeTest {
 		assertEquals(mapOf("list" to list), UmaPuppetExport.puppetOf(read).parts?.single()?.modifiers?.single()?.settings)
 	}
 
-	/** A setting that is no number JSON can hold refuses the save and names where it sits. */
+	/** Non-finite numeric settings fail export with the offending value's path in the error message. */
 	@Test
 	fun aNonFiniteSettingRefusesTheSaveByPath() {
 		for (number in listOf(Double.NaN, Double.NEGATIVE_INFINITY)) {

@@ -47,10 +47,10 @@ sealed interface ModifierValue {
 	data class Text(val value: String) : ModifierValue
 
 	/**
-	 * A value of a type this version does not have, which a later version may have written.  A modifier kind reads it as
-	 * missing.
+	 * A value whose type is not recognized by this version, such as one written by a newer version.
+	 * Modifier kinds treat it as missing.
 	 *
-	 * @property String stored The value as the text its file holds.
+	 * @property String stored The raw serialized text from the file.
 	 */
 	data class Unknown(val stored: String) : ModifierValue
 }
@@ -92,10 +92,9 @@ data class ObjectModifier(
 }
 
 /**
- * Every object that has modifiers, with its list: the parts, then the deformers, then the drawables, each in the
- * model's order.
+ * Returns non-empty modifier stacks keyed by owner, ordered parts, then deformers, then drawables, each in model order.
  *
- * @return Map<ModifierOwner, List<ObjectModifier>> The lists, none of them empty.
+ * @return Map<ModifierOwner, List<ObjectModifier>> Non-empty modifier lists by owner.
  */
 fun PuppetModel.modifiersByOwner(): Map<ModifierOwner, List<ObjectModifier>> =
 	buildMap {

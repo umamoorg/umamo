@@ -126,7 +126,7 @@ object UmaPuppetImport {
 	}
 
 	/**
-	 * UMA §4.3: one parameter.
+	 * UMA §4.3: A parameter.
 	 *
 	 * @param UmaParameter record The record.
 	 * @return Parameter The parameter.
@@ -144,7 +144,7 @@ object UmaPuppetImport {
 		)
 
 	/**
-	 * UMA §4.3: one parameter-tree node, which the codec has checked is exactly one of a leaf and a named group.
+	 * UMA §4.3: A parameter-tree node, which the codec has checked is exactly one of a leaf and a named group.
 	 *
 	 * @param UmaParameterNode record The record.
 	 * @return ParameterNode The node.
@@ -165,7 +165,7 @@ object UmaPuppetImport {
 	}
 
 	/**
-	 * UMA §4.2: one organizational child, which the codec has checked is exactly one of a part and a drawable.
+	 * UMA §4.2: An organizational child, which the codec has checked is exactly one of a part and a drawable.
 	 *
 	 * @param UmaOrgRef record The record.
 	 * @return OrgChild The child.
@@ -181,7 +181,7 @@ object UmaPuppetImport {
 	}
 
 	/**
-	 * UMA §4.4: one part.
+	 * UMA §4.4: A part.
 	 *
 	 * @param UmaPart record The record.
 	 * @return Part The part.
@@ -203,7 +203,7 @@ object UmaPuppetImport {
 		)
 
 	/**
-	 * UMA §4.4: a part's composite.
+	 * UMA §4.4: A part's composite.
 	 *
 	 * @param UmaPartComposite record The record.
 	 * @return PartComposite The composite.
@@ -221,7 +221,7 @@ object UmaPuppetImport {
 		)
 
 	/**
-	 * UMA §4.5: one deformer, whose kind decides which kind-specific fields it carries.
+	 * UMA §4.5: A deformer, whose kind decides which kind-specific fields it carries.
 	 *
 	 * @param UmaDeformer record The record.
 	 * @return Deformer The deformer.
@@ -281,7 +281,7 @@ object UmaPuppetImport {
 	}
 
 	/**
-	 * UMA §4.6: one drawable.
+	 * UMA §4.6: One drawable.
 	 *
 	 * @param UmaDrawable record The record.
 	 * @return Drawable The drawable.
@@ -314,10 +314,10 @@ object UmaPuppetImport {
 		)
 
 	/**
-	 * UMA §4.16: one modifier.
+	 * Converts a serialized modifier record into its runtime model (UMA §4.16).
 	 *
-	 * @param UmaModifier record The record.
-	 * @return ObjectModifier The modifier.
+	 * @param UmaModifier record The serialized modifier record.
+	 * @return ObjectModifier The runtime modifier.
 	 */
 	private fun modifierOf(record: UmaModifier): ObjectModifier =
 		ObjectModifier(
@@ -335,10 +335,11 @@ object UmaPuppetImport {
 		)
 
 	/**
-	 * UMA §4.16: one setting's value.  A list or an object is kept as its text, since no setting here has such a type.
+	 * Decodes a modifier setting value from JSON (UMA §4.16).  Arrays and objects are preserved as raw JSON text
+	 * because no typed setting uses them.
 	 *
-	 * @param JsonElement value The JSON value.
-	 * @return ModifierValue? The value, or null for a JSON null, which stands for a missing setting.
+	 * @param JsonElement value The JSON element to decode.
+	 * @return ModifierValue? The decoded setting value, or null for a JSON null (representing an absent setting).
 	 */
 	private fun settingValueOf(value: JsonElement): ModifierValue? {
 		if (value is JsonNull) {
@@ -375,7 +376,7 @@ object UmaPuppetImport {
 		)
 
 	/**
-	 * UMA §4.14: one glue affecter.
+	 * UMA §4.14: A glue affecter.
 	 *
 	 * @param UmaGlue record The record.
 	 * @return Glue The glue.
@@ -394,7 +395,7 @@ object UmaPuppetImport {
 	}
 
 	/**
-	 * UMA §4.11: a grid's axes.
+	 * UMA §4.11: A grid's axes.
 	 *
 	 * @param List<UmaAxis> records The records.
 	 * @return List<KeyformAxis> The axes.
@@ -402,7 +403,7 @@ object UmaPuppetImport {
 	private fun axesOf(records: List<UmaAxis>): List<KeyformAxis> = records.map { axis -> KeyformAxis(ParameterId(axis.parameter), axis.keys.toFloatArray()) }
 
 	/**
-	 * UMA §4.11: a grid of position deltas, a drawable's geometry or a skin influence's offsets.
+	 * UMA §4.11: A grid of position deltas, a drawable's geometry or a skin influence's offsets.
 	 *
 	 * @param UmaMeshGrid record The record.
 	 * @return KeyformGrid The grid.
@@ -411,7 +412,7 @@ object UmaPuppetImport {
 		KeyformGrid(axesOf(record.axes), record.cells.map { cell -> KeyformCell(cell.coordinate.toIntArray(), MeshDeltaForm(cell.positionDeltas)) })
 
 	/**
-	 * UMA §4.11: a warp's geometry grid, whose cells carry a whole lattice and, when it does not lie flat, its depth.
+	 * UMA §4.11: A warp's geometry grid, whose cells carry a whole lattice and, when it does not lie flat, its depth.
 	 *
 	 * @param UmaDeformerGrid record The record.
 	 * @return KeyformGrid The grid.
@@ -426,7 +427,7 @@ object UmaPuppetImport {
 		)
 
 	/**
-	 * UMA §4.11: a lattice's depth.  An absent one is a flat lattice, and so is one whose every value is 0.
+	 * UMA §4.11: A lattice's depth.  An absent one is a flat lattice, and so is one whose every value is 0.
 	 *
 	 * @param FloatArray? depth The depths as the file holds them, or null.
 	 * @return LatticeDepth The depth.
@@ -434,7 +435,7 @@ object UmaPuppetImport {
 	private fun latticeDepthOfRecord(depth: FloatArray?): LatticeDepth = depth?.let(::latticeDepthOf) ?: LatticeDepth.Flat
 
 	/**
-	 * UMA §4.11: a rotation's geometry grid, whose cells carry a whole pivot.
+	 * UMA §4.11: A rotation's geometry grid, whose cells carry a whole pivot.
 	 *
 	 * @param UmaDeformerGrid record The record.
 	 * @return KeyformGrid The grid.
@@ -456,7 +457,7 @@ object UmaPuppetImport {
 		)
 
 	/**
-	 * UMA §4.12: an owner's channel tracks.
+	 * UMA §4.12: An owner's channel tracks.
 	 *
 	 * @param Map? records The records, or null when the owner keys none.
 	 * @return ChannelGrids The tracks.
@@ -477,7 +478,7 @@ object UmaPuppetImport {
 	}
 
 	/**
-	 * UMA §4.12: one channel value - a number, a color, or a boolean, as the channel's kind requires, which the codec
+	 * UMA §4.12: A channel value - a number, a color, or a boolean, as the channel's kind requires, which the codec
 	 * has checked.
 	 *
 	 * @param JsonElement      value The JSON.
@@ -509,7 +510,7 @@ object UmaPuppetImport {
 	private fun numberOf(value: JsonElement): Float = checkNotNull((value as JsonPrimitive).floatOrNull) { "the codec checked a channel value is a number" }
 
 	/**
-	 * UMA §4.13: a binding's limits.
+	 * UMA §4.13: A binding's limits.
 	 *
 	 * @param List<UmaBlendLimit>? records The records.
 	 * @return List<BlendWeightLimit> The limits.
@@ -518,7 +519,7 @@ object UmaPuppetImport {
 		records.orEmpty().map { limit -> BlendWeightLimit(ParameterId(limit.parameter), limit.points.map { point -> BlendWeightLimitPoint(point.value, point.weight) }) }
 
 	/**
-	 * UMA §4.13: a drawable's blend-shape binding.
+	 * UMA §4.13: A drawable's blend-shape binding.
 	 *
 	 * @param UmaMeshBlendShape record The record.
 	 * @return BlendShapeBinding The binding.
@@ -544,7 +545,7 @@ object UmaPuppetImport {
 		)
 
 	/**
-	 * UMA §4.13: a warp's blend-shape binding, whose forms carry a whole lattice.
+	 * UMA §4.13: A warp's blend-shape binding, whose forms carry a whole lattice.
 	 *
 	 * @param UmaDeformerBlendShape record The record.
 	 * @return BlendShapeBinding The binding.
@@ -569,7 +570,7 @@ object UmaPuppetImport {
 		)
 
 	/**
-	 * UMA §4.13: a rotation's blend-shape binding, whose forms carry a whole pivot.
+	 * UMA §4.13: A rotation's blend-shape binding, whose forms carry a whole pivot.
 	 *
 	 * @param UmaDeformerBlendShape record The record.
 	 * @return BlendShapeBinding The binding.
@@ -599,7 +600,7 @@ object UmaPuppetImport {
 		)
 
 	/**
-	 * UMA §4.13: a part's blend-shape binding.
+	 * UMA §4.13: A part's blend-shape binding.
 	 *
 	 * @param UmaPartBlendShape record The record.
 	 * @return BlendShapeBinding The binding.
@@ -624,7 +625,7 @@ object UmaPuppetImport {
 		)
 
 	/**
-	 * UMA §4.1: a color, which the codec has checked is exactly three channels, or [identity] when absent.
+	 * UMA §4.1: A color, which the codec has checked is exactly three channels, or [identity] when absent.
 	 *
 	 * @param List<Float>? channels The record's channels.
 	 * @param ColorRgb     identity The channel's identity color.

@@ -39,7 +39,7 @@ import org.umamo.runtime.modifier.modifiersByOwner
  * @property Boolean                            autoNormalize        Whether weight edits keep a vertex's bone weights summing to 1.
  * @property Map<DrawableId, VertexGroupState>  vertexGroups         Active and locked vertex groups remembered per drawable.
  * @property Map<ParameterId, Int>              controllerSlots      Controller slot (1 to [CONTROLLER_SLOT_COUNT]) assigned per parameter.
- * @property Map<ModifierOwner, ModifierId>     activeModifiers      Modifier last made active per object.
+ * @property Map<ModifierOwner, ModifierId>     activeModifiers      Last active modifier per object.
  */
 data class SessionViewState(
 	val selection: Selection = Selection(),

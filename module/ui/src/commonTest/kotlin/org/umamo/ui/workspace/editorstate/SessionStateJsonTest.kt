@@ -461,7 +461,7 @@ class SessionStateJsonTest {
 	private val firstModifier = ModifierId("first")
 	private val secondModifier = ModifierId("second")
 
-	/** A model of a part, a bone, and a drawable, each with the modifiers `first` and `second`. */
+	/** Builds a model with a part, bone, and drawable, each carrying the `first` and `second` modifiers. */
 	private fun modifiedModel(): PuppetModel {
 		val stack = listOf(firstModifier, secondModifier).map { id -> ObjectModifier(id, ModifierKindId("test.kind"), id.raw) }
 
@@ -479,7 +479,7 @@ class SessionStateJsonTest {
 			put("modifier", modifier)
 		}
 
-	/** Each object's active modifier lists as parts, deformers, then drawables, and reads back. */
+	/** Verifies active modifiers serialize in part, deformer, drawable order and round-trip cleanly. */
 	@Test
 	fun theActiveModifiersRoundTripOnEveryKindOfObject() {
 		val saved = SessionViewState(activeModifiers = mapOf(drawableOwner to secondModifier, boneOwner to secondModifier, partOwner to secondModifier))
@@ -490,7 +490,7 @@ class SessionStateJsonTest {
 		assertEquals(saved.activeModifiers, sessionViewStateOf(tree)?.activeModifiers)
 	}
 
-	/** The first modifier is the active one without an entry, so neither it nor one that is gone is written. */
+	/** Verifies the default first modifier and missing modifiers or owners are omitted on write. */
 	@Test
 	fun anActiveModifierThatIsFirstOrGoneIsNotWritten() {
 		val saved = SessionViewState(activeModifiers = mapOf(partOwner to firstModifier, boneOwner to ModifierId("removed"), ModifierOwner.Drawable(DrawableId("gone")) to secondModifier))
@@ -498,7 +498,7 @@ class SessionStateJsonTest {
 		assertEquals(JsonNull, sessionStateJson(saved, defaultPose, modifiedModel())["activeModifiers"])
 	}
 
-	/** An entry that names no object or no modifier is skipped, and the rest still read (UMA §7.1). */
+	/** Verifies malformed `activeModifiers` entries are skipped without rejecting valid entries (UMA §7.1). */
 	@Test
 	fun aMalformedActiveModifierIsSkipped() {
 		val tree =

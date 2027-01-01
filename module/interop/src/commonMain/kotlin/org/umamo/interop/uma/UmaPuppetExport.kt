@@ -80,7 +80,7 @@ import org.umamo.runtime.modifier.ObjectModifier
 import kotlin.math.abs
 import kotlin.math.truncate
 
-/** A `Double` holds every whole number up to this one exactly, and skips some past it. */
+/** Largest integer magnitude representable exactly as a `Double` (2^53). */
 private const val LARGEST_EXACT_WHOLE = 9007199254740992.0
 
 /**
@@ -332,12 +332,12 @@ object UmaPuppetExport {
 	}
 
 	/**
-	 * UMA §4.16: an object's modifiers, or null when it has none.  Settings go in name order, so the order they were
-	 * changed in does not show in the file.
+	 * Serializes an object's modifiers (UMA §4.16), or returns null if it has none.  Settings are sorted by key so
+	 * output order does not depend on edit history.
 	 *
-	 * @param List<ObjectModifier> modifiers The modifiers.
-	 * @param String               path      The object's position, for a failure.
-	 * @return List<UmaModifier>? The records.
+	 * @param List<ObjectModifier> modifiers The object's modifiers.
+	 * @param String               path      The object's path within the entry, used in error messages.
+	 * @return List<UmaModifier>? The serialized modifier records, or null when empty.
 	 */
 	private fun modifiersOf(modifiers: List<ObjectModifier>, path: String): List<UmaModifier>? =
 		modifiers
@@ -357,19 +357,19 @@ object UmaPuppetExport {
 			}.ifEmpty { null }
 
 	/**
-	 * UMA §4.16: one setting's value as JSON.  A whole number goes without a fraction, and a value of an unknown type as
-	 * the text it was read from.
+	 * Encodes a modifier setting value as JSON (UMA §4.16).  Exact integer values are written without a fractional
+	 * part, and unrecognized types are parsed back from their stored JSON text.
 	 *
-	 * @param ModifierValue value The value.
-	 * @param String        path  Its position, for a failure.
-	 * @return JsonElement The JSON value.
-	 * @throws UmaWriteException When a number is not finite.
+	 * @param ModifierValue value The setting value to encode.
+	 * @param String        path  The setting's path within the entry, used in error messages.
+	 * @return JsonElement The encoded JSON element.
+	 * @throws UmaWriteException If a numeric value is not finite.
 	 */
 	private fun settingValueOf(value: ModifierValue, path: String): JsonElement =
 		when (value) {
 			is ModifierValue.Number -> {
 				val number = finiteInline(value.value, UmaEntryKind.Puppet.defaultPath, path)
-				// A Long has no negative zero, which UMA §4.1 tells apart from zero.
+				// Long cannot represent -0.0, which UMA §4.1 distinguishes from +0.0.
 				val isNegativeZero = number == 0.0 && number.toRawBits() != 0L
 				val isWhole = number == truncate(number) && abs(number) <= LARGEST_EXACT_WHOLE && !isNegativeZero
 

@@ -160,8 +160,7 @@ fun sessionStateJson(viewState: SessionViewState, pose: Pose, model: PuppetModel
 				}
 			}
 		put("controllerSlots", if (slotted.isEmpty()) JsonNull else JsonArray(slotted))
-		// UMA §7.4: `activeModifiers` lists each object whose active modifier is not its first, which is the one an object
-		// without an entry gets.
+		// UMA §7.4: Omit objects whose active modifier is the first entry, since that is the default on load.
 		val activeModifiers =
 			model.modifiersByOwner().mapNotNull { (owner, modifiers) ->
 				val active = viewState.activeModifiers[owner]?.takeIf { modifierId -> modifiers.drop(1).any { modifier -> modifier.id == modifierId } } ?: return@mapNotNull null

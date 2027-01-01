@@ -111,14 +111,14 @@ class UmaPuppetReadTest {
 	}
 
 	/**
-	 * A puppet of one part that holds the modifiers in [modifiersJson].
+	 * Builds a single-part puppet JSON string with the given `modifiers` value.
 	 *
-	 * @param String modifiersJson The `modifiers` value's JSON text.
-	 * @return String The puppet entry's JSON text.
+	 * @param String modifiersJson Raw JSON for the `modifiers` property.
+	 * @return String Puppet entry JSON.
 	 */
 	private fun partWith(modifiersJson: String): String = """{ "parts": [ { "id": "P", "name": "P", "modifiers": $modifiersJson } ] }"""
 
-	/** A modifier needs its id, type, and name, and its known keys hold their own types (UMA §4.16). */
+	/** Rejects modifiers missing required fields, using wrong field types, repeating ids, or storing invalid JSON values (UMA §4.16). */
 	@Test
 	fun aBrokenModifierIsMalformed() {
 		assertMalformed(partWith("""[ { "type": "a.b", "name": "M" } ]"""), "no id")
@@ -136,7 +136,7 @@ class UmaPuppetReadTest {
 		}
 	}
 
-	/** An unknown type is no failure, a modifier's id is its object's alone, and a setting holds any JSON value. */
+	/** Reads unknown modifier types, scopes modifier ids per owner, and accepts arbitrary JSON setting values. */
 	@Test
 	fun modifiersOfAnyTypeAreRead() {
 		val modifier = """{ "id": "m", "type": "a plugin/kind", "name": "M", "viewport": false, "settings": { "color": [ 1, 0 ], "levels": 2 } }"""
@@ -147,10 +147,10 @@ class UmaPuppetReadTest {
 		assertEquals(expected, puppet.drawables!!.single().modifiers)
 	}
 
-	/** A setting holds no accessor at any depth, on a read or a save, and on every kind of object (UMA §4.16). */
+	/** Rejects accessors nested at any depth inside modifier settings on both read and write across all owner kinds (UMA §4.16). */
 	@Test
 	fun anAccessorInASettingIsRefused() {
-		// An empty run, so that the accessor itself breaks no rule of UMA §4.9.
+		// Empty slice so the accessor itself satisfies UMA §4.9.
 		val accessor = """{ "buffer": "model/buffers.bin", "byteOffset": 0, "byteLength": 0, "count": 0, "componentType": "float32" }"""
 
 		for (value in listOf(accessor, """[ { "points": $accessor } ]""")) {

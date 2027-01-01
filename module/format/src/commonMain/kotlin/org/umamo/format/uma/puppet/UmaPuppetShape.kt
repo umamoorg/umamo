@@ -334,10 +334,10 @@ internal object UmaPuppetShape {
 	}
 
 	/**
-	 * UMA §4.16: an object's modifiers and the values of their settings.
+	 * Validates an object's modifiers and their setting values (UMA §4.16).
 	 *
-	 * @param List<UmaModifier>? modifiers The modifiers, or null.
-	 * @param String             path      The object's position.
+	 * @param List<UmaModifier>? modifiers The modifiers to validate, or null.
+	 * @param String             path      The diagnostic path prefix for the owning object.
 	 */
 	private fun checkModifiers(modifiers: List<UmaModifier>?, path: String) {
 		for (modifier in modifiers.orEmpty()) {
@@ -348,11 +348,11 @@ internal object UmaPuppetShape {
 	}
 
 	/**
-	 * UMA §4.16: a setting's value, which is any JSON value but an accessor, at any depth.  A setting is copied into
-	 * other documents, which do not have the buffer an accessor points into.
+	 * Validates that a modifier setting value contains no accessor at any depth (UMA §4.16).
+	 * Settings can be copied into other documents that lack the buffer an accessor references.
 	 *
-	 * @param JsonElement value The value, or a part of it.
-	 * @param String      path  The setting's position.
+	 * @param JsonElement value The setting value or nested element to validate.
+	 * @param String      path  The diagnostic path of the setting.
 	 */
 	private fun checkSettingValue(value: JsonElement, path: String) {
 		if (UmaAccessor.of(value) != null) {
@@ -369,7 +369,7 @@ internal object UmaPuppetShape {
 			}
 
 			is JsonPrimitive -> {
-				// The parser lets a bare word and a number past a Double through, and neither can be written back.
+				// Reject bare literals and numbers exceeding Double range, which the parser accepts but cannot re-serialize.
 				if (!value.isString && value !is JsonNull && value.booleanOrNull == null && value.doubleOrNull?.isFinite() != true) {
 					problem("$path holds ${value.content}, which is not a value JSON can hold")
 				}

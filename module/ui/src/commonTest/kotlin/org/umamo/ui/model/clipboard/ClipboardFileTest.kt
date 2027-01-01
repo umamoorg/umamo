@@ -217,7 +217,7 @@ class ClipboardFileTest {
 			}
 		}
 
-	/** Modifiers of a kind and with a setting of a type this version does not have go to another editor whole. */
+	/** Verifies modifiers with unknown kinds or unknown setting types survive clipboard file round trips intact. */
 	@Test
 	fun copiedObjectsKeepTheirModifiers() =
 		runTest {
