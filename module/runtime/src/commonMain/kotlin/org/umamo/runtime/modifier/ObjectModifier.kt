@@ -1,5 +1,7 @@
 package org.umamo.runtime.modifier
 
+import org.umamo.runtime.model.Deformer
+import org.umamo.runtime.model.PuppetModel
 import kotlin.jvm.JvmInline
 
 /** Identifier for a modifier, unique within its owning object's modifier stack. */
@@ -44,6 +46,14 @@ sealed interface ModifierValue {
 	 * @property String value The string value.
 	 */
 	data class Text(val value: String) : ModifierValue
+
+	/**
+	 * A value whose type is not recognized by this version, such as one written by a newer version.
+	 * Modifier kinds treat it as missing.
+	 *
+	 * @property String stored The raw serialized text from the file.
+	 */
+	data class Unknown(val stored: String) : ModifierValue
 }
 
 /**
@@ -81,3 +91,41 @@ data class ObjectModifier(
 			ModifierUse.Export -> isInExport
 		}
 }
+
+/**
+ * Returns a copy of this deformer with its modifiers replaced.
+ *
+ * @param List<ObjectModifier> modifiers The new modifiers, in application order.
+ * @return Deformer The updated deformer.
+ */
+fun Deformer.withModifiers(modifiers: List<ObjectModifier>): Deformer =
+	when (this) {
+		is Deformer.Warp -> copy(modifiers = modifiers)
+		is Deformer.Rotation -> copy(modifiers = modifiers)
+	}
+
+/**
+ * Returns non-empty modifier stacks keyed by owner, ordered parts, then deformers, then drawables, each in model order.
+ *
+ * @return Map<ModifierOwner, List<ObjectModifier>> Non-empty modifier lists by owner.
+ */
+fun PuppetModel.modifiersByOwner(): Map<ModifierOwner, List<ObjectModifier>> =
+	buildMap {
+		for (part in parts) {
+			if (part.modifiers.isNotEmpty()) {
+				put(ModifierOwner.Part(part.id), part.modifiers)
+			}
+		}
+
+		for (deformer in deformers) {
+			if (deformer.modifiers.isNotEmpty()) {
+				put(ModifierOwner.Deformer(deformer.id), deformer.modifiers)
+			}
+		}
+
+		for (drawable in drawables) {
+			if (drawable.modifiers.isNotEmpty()) {
+				put(ModifierOwner.Drawable(drawable.id), drawable.modifiers)
+			}
+		}
+	}

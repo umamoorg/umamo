@@ -1,5 +1,7 @@
 package org.umamo.render.puppet
 
+import org.umamo.render.device.RecordedTexture
+import org.umamo.render.device.RecordingRenderDevice
 import org.umamo.runtime.model.KeyformAxis
 import org.umamo.runtime.model.KeyformCell
 import org.umamo.runtime.model.KeyformGrid
@@ -7,6 +9,7 @@ import org.umamo.runtime.model.MeshDeltaForm
 import org.umamo.runtime.model.ParameterId
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertIs
 
 /** Tests [keyformCellCount] and [buildDeltaTexels] for the RG delta texture layout. */
 class DeltaTexelsTest {
@@ -62,6 +65,17 @@ class DeltaTexelsTest {
 		assertEquals(7f to 8f, texelAt(texels, 2, vertexIndex = 0, cellIndex = 1))
 		assertEquals(5f to 6f, texelAt(texels, 2, vertexIndex = 1, cellIndex = 0))
 		assertEquals(0f to 0f, texelAt(texels, 2, vertexIndex = 1, cellIndex = 1))
+	}
+
+	/** Wraps delta texels into wider rows when vertexCount exceeds the device's max texture edge. */
+	@Test
+	fun aDeltaTextureRunsOnPastTheDevicesRows() {
+		val device = RecordingRenderDevice(maxTextureEdge = 16)
+		val fitting = assertIs<RecordedTexture>(device.createDeltaTexture(FloatArray(16 * 3 * 2), vertexCount = 16, columnCount = 3))
+		assertEquals(3 to 16, fitting.width to fitting.height, "a row per vertex while they fit")
+
+		val dense = assertIs<RecordedTexture>(device.createDeltaTexture(FloatArray(17 * 3 * 2), vertexCount = 17, columnCount = 3))
+		assertEquals(4 to 13, dense.width to dense.height, "51 texels in rows of 4")
 	}
 
 	@Test

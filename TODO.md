@@ -64,6 +64,7 @@
 
 ## ktlint
 * Rule that class/interface named by the file come first in the file.
+* Rule to make "id" as "ID" and "ids" as "IDs".
 
 ## Bugs
 * Saving an UMA while in edit mode with multiple selections will resulting in only the active selection being selected when reopening.

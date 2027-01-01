@@ -50,6 +50,7 @@ internal fun fillDeform(deform: DeformUniforms, gpuDrawable: GpuDrawable) {
 	}
 
 	deform.blendCount = blendCount
+	deform.deltaColumns = gpuDrawable.blendLayout.columnCount
 
 	when (val parentWorld = gpuDrawable.parentWorld) {
 		is RotationWorld -> {

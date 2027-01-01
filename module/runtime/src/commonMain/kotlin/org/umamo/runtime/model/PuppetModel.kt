@@ -453,6 +453,26 @@ fun PuppetModel.deformerChain(deformerId: DeformerId): List<Deformer> {
 }
 
 /**
+ * The deformers [deformerIds] name together with all their ancestors, each once and every parent ahead of its
+ * children: the order the deformation bake builds them in.
+ *
+ * @param Iterable<DeformerId> deformerIds The deformers to start from.
+ * @return List<Deformer> The union of their chains; an id the model does not hold adds nothing.
+ */
+fun PuppetModel.deformersWithAncestors(deformerIds: Iterable<DeformerId>): List<Deformer> {
+	val collected = LinkedHashMap<DeformerId, Deformer>()
+
+	for (deformerId in deformerIds) {
+		// A deformer already collected brought its ancestors with it.
+		if (deformerId !in collected) {
+			deformerChain(deformerId).asReversed().forEach { deformer -> collected.getOrPut(deformer.id) { deformer } }
+		}
+	}
+
+	return collected.values.toList()
+}
+
+/**
  * Whether [chain] ([deformerChain]) ended at a parent cycle rather than at the root: its last deformer names a parent
  * the model holds.
  *

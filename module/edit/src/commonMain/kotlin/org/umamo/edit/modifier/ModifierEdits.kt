@@ -1,10 +1,10 @@
 package org.umamo.edit.modifier
 
 import org.umamo.edit.EditorSession
+import org.umamo.edit.SelectionTarget
 import org.umamo.edit.change.ModifierChange
 import org.umamo.edit.structure.firstFreeSuffixed
 import org.umamo.edit.structure.firstFreeSuffixedId
-import org.umamo.runtime.model.Deformer
 import org.umamo.runtime.model.PuppetModel
 import org.umamo.runtime.modifier.ModifierId
 import org.umamo.runtime.modifier.ModifierKindId
@@ -12,11 +12,36 @@ import org.umamo.runtime.modifier.ModifierOwner
 import org.umamo.runtime.modifier.ModifierUse
 import org.umamo.runtime.modifier.ModifierValue
 import org.umamo.runtime.modifier.ObjectModifier
+import org.umamo.runtime.modifier.withModifiers
 
 /*
  * Edits to an object's modifiers.  None depends on the modifier's kind, so unregistered kinds
  * can still be renamed, moved, toggled, and removed.
  */
+
+/**
+ * Returns this selection target as a [ModifierOwner].
+ *
+ * @return ModifierOwner The corresponding modifier owner.
+ */
+fun SelectionTarget.toModifierOwner(): ModifierOwner =
+	when (this) {
+		is SelectionTarget.Part -> ModifierOwner.Part(id)
+		is SelectionTarget.Drawable -> ModifierOwner.Drawable(id)
+		is SelectionTarget.Deformer -> ModifierOwner.Deformer(id)
+	}
+
+/**
+ * Returns this modifier owner as a [SelectionTarget].
+ *
+ * @return SelectionTarget The corresponding selection target.
+ */
+fun ModifierOwner.toSelectionTarget(): SelectionTarget =
+	when (this) {
+		is ModifierOwner.Part -> SelectionTarget.Part(id)
+		is ModifierOwner.Drawable -> SelectionTarget.Drawable(id)
+		is ModifierOwner.Deformer -> SelectionTarget.Deformer(id)
+	}
 
 /**
  * Returns the modifiers on [owner], in application order.
@@ -49,21 +74,9 @@ internal fun PuppetModel.withModifiers(owner: ModifierOwner, rewrite: (List<Obje
 	return when (owner) {
 		is ModifierOwner.Part -> copy(parts = parts.map { part -> if (part.id == owner.id) part.copy(modifiers = modifiers) else part })
 		is ModifierOwner.Drawable -> copy(drawables = drawables.map { drawable -> if (drawable.id == owner.id) drawable.copy(modifiers = modifiers) else drawable })
-		is ModifierOwner.Deformer -> copy(deformers = deformers.map { deformer -> if (deformer.id == owner.id) deformer.holding(modifiers) else deformer })
+		is ModifierOwner.Deformer -> copy(deformers = deformers.map { deformer -> if (deformer.id == owner.id) deformer.withModifiers(modifiers) else deformer })
 	}
 }
-
-/**
- * Returns a copy of this deformer with [modifiers].
- *
- * @param List<ObjectModifier> modifiers The modifiers.
- * @return Deformer The updated deformer.
- */
-private fun Deformer.holding(modifiers: List<ObjectModifier>): Deformer =
-	when (this) {
-		is Deformer.Warp -> copy(modifiers = modifiers)
-		is Deformer.Rotation -> copy(modifiers = modifiers)
-	}
 
 /**
  * Returns a copy of this model with the modifier identified by [modifierId] rewritten.

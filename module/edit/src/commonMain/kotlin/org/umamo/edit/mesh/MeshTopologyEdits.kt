@@ -15,6 +15,7 @@ import org.umamo.edit.change.MeshChange
 import org.umamo.edit.editTopologyOf
 import org.umamo.edit.structure.duplicateSelectedBones
 import org.umamo.runtime.model.DeformerId
+import org.umamo.runtime.model.DrawableGeometry
 import org.umamo.runtime.model.DrawableId
 import org.umamo.runtime.model.DrawableMesh
 import org.umamo.runtime.model.ElementOwner
@@ -24,7 +25,9 @@ import org.umamo.runtime.model.KeyformGrid
 import org.umamo.runtime.model.MeshDeltaForm
 import org.umamo.runtime.model.MeshForm
 import org.umamo.runtime.model.PuppetModel
+import org.umamo.runtime.model.geometry
 import org.umamo.runtime.model.meshOf
+import org.umamo.runtime.model.withGeometry
 
 /** The notice a topology operation raises when the mesh's skin cannot follow it. */
 private const val SKIN_WEIGHTS_DIFFER_NOTICE = "notice.edit.skinWeightsDiffer"
@@ -84,46 +87,41 @@ class MeshTopologyEdit(
 )
 
 /**
- * Replaces drawable [id]'s mesh with [edit], remapping keyform deltas, blend shapes, skin weights,
- * and glue pairs through [edit.vertexSources].  Returns [this] if the edit is malformed or the skin
- * cannot follow it.
+ * Replaces this mesh with [edit]'s, remapping keyform deltas, blend shapes, and skin weights through its vertex sources.
  *
- * @param DrawableId       id          The drawable to edit.
  * @param MeshTopologyEdit edit        The topology edit.
- * @param Function         joinRestsOf Rest positions in a deformer's space for joining old vertices (x, y pairs; NaN if unreachable), or null.
- * @return PuppetModel The updated model, or [this] on a no-op.
+ * @param Function         joinRestsOf Rest positions for joining old vertices as in [withMeshTopologyEdit].
+ * @return DrawableGeometry? The edited geometry, or null if the edit is malformed or the skin cannot follow it.
  */
-fun PuppetModel.withMeshTopologyEdit(id: DrawableId, edit: MeshTopologyEdit, joinRestsOf: (DeformerId) -> FloatArray? = { null }): PuppetModel {
-	val drawable = drawables.firstOrNull { candidate -> candidate.id == id } ?: return this
-	val oldMesh = drawable.mesh ?: return this
-	val newVertexCount = edit.newMesh.vertexCount
+internal fun DrawableGeometry.withTopologyEdit(edit: MeshTopologyEdit, joinRestsOf: (DeformerId) -> FloatArray? = { null }): DrawableGeometry? {
+	val oldVertexCount = mesh.vertexCount
 
-	if (edit.vertexSources.size != newVertexCount) {
-		return this
+	if (edit.vertexSources.size != edit.newMesh.vertexCount) {
+		return null
 	}
 
-	val newSkin = drawable.skin?.let { binding -> binding.throughTopologyEdit(edit.vertexSources, oldMesh.vertexCount, joinRestsOf) ?: return this }
+	val newSkin = skin?.let { binding -> binding.throughTopologyEdit(edit.vertexSources, oldVertexCount, joinRestsOf) ?: return null }
 
 	// Rebuild per-vertex geometry cells; non-vertex channel tracks are unchanged.
-	val newGeometry =
-		drawable.geometryGrid?.let { grid ->
+	val newGrid =
+		geometryGrid?.let { grid ->
 			KeyformGrid(
 				axes = grid.axes,
 				cells =
 					grid.cells.map { cell ->
-						KeyformCell(cell.coordinate, remapMeshDeltas(cell.form, edit.vertexSources, oldMesh.vertexCount))
+						KeyformCell(cell.coordinate, remapMeshDeltas(cell.form, edit.vertexSources, oldVertexCount))
 					},
 			)
 		}
 	// Blend-shape forms are also per-vertex and must be remapped to the new vertex count.
 	val newBlendShapes =
-		drawable.blendShapes.map { binding ->
+		blendShapes.map { binding ->
 			binding.copy(
 				forms =
 					binding.forms.map { form ->
 						form?.let {
 							MeshForm(
-								remapMeshDeltas(MeshDeltaForm(it.positionDeltas), edit.vertexSources, oldMesh.vertexCount).positionDeltas,
+								remapMeshDeltas(MeshDeltaForm(it.positionDeltas), edit.vertexSources, oldVertexCount).positionDeltas,
 								it.drawOrder,
 								it.opacity,
 								it.multiplyColor,
@@ -134,19 +132,37 @@ fun PuppetModel.withMeshTopologyEdit(id: DrawableId, edit: MeshTopologyEdit, joi
 			)
 		}
 
+	return DrawableGeometry(edit.newMesh, newGrid, newBlendShapes, newSkin)
+}
+
+/**
+ * Replaces drawable [id]'s mesh with [edit], remapping keyform deltas, blend shapes, skin weights,
+ * and glue pairs through [edit.vertexSources].  Returns [this] if the edit is malformed or the skin
+ * cannot follow it.
+ *
+ * @param DrawableId       id          The drawable to edit.
+ * @param MeshTopologyEdit edit        The topology edit.
+ * @param Function         joinRestsOf Rest positions in a deformer's space for joining old vertices (x, y pairs; NaN if unreachable), or null.
+ * @return PuppetModel The updated model, or [this] on a no-op.
+ */
+fun PuppetModel.withMeshTopologyEdit(id: DrawableId, edit: MeshTopologyEdit, joinRestsOf: (DeformerId) -> FloatArray? = { null }): PuppetModel {
+	val oldGeometry = drawables.firstOrNull { candidate -> candidate.id == id }?.geometry() ?: return this
+	val newGeometry = oldGeometry.withTopologyEdit(edit, joinRestsOf) ?: return this
+	val oldVertexCount = oldGeometry.mesh.vertexCount
+
 	// Map each old vertex to the first new vertex claiming it so duplicates keep glue on the original.
-	val oldToNewIndex = IntArray(oldMesh.vertexCount) { -1 }
+	val oldToNewIndex = IntArray(oldVertexCount) { -1 }
 	edit.vertexSources.forEachIndexed { newIndex, source ->
 		when (source) {
 			is VertexSource.FromOld -> {
-				if (source.oldIndex in 0 until oldMesh.vertexCount && oldToNewIndex[source.oldIndex] == -1) {
+				if (source.oldIndex in 0 until oldVertexCount && oldToNewIndex[source.oldIndex] == -1) {
 					oldToNewIndex[source.oldIndex] = newIndex
 				}
 			}
 
 			is VertexSource.AverageOf -> {
 				for (oldIndex in source.oldIndices) {
-					if (oldIndex in 0 until oldMesh.vertexCount && oldToNewIndex[oldIndex] == -1) {
+					if (oldIndex in 0 until oldVertexCount && oldToNewIndex[oldIndex] == -1) {
 						oldToNewIndex[oldIndex] = newIndex
 					}
 				}
@@ -157,14 +173,7 @@ fun PuppetModel.withMeshTopologyEdit(id: DrawableId, edit: MeshTopologyEdit, joi
 		}
 	}
 
-	val newDrawables =
-		drawables.map { candidate ->
-			if (candidate.id == id) {
-				candidate.copy(mesh = edit.newMesh, geometryGrid = newGeometry, blendShapes = newBlendShapes, skin = newSkin)
-			} else {
-				candidate
-			}
-		}
+	val newDrawables = drawables.map { candidate -> if (candidate.id == id) candidate.withGeometry(newGeometry) else candidate }
 	val newGlues =
 		glues.map { glue ->
 			if (glue.meshA != id && glue.meshB != id) {

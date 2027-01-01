@@ -1,6 +1,7 @@
 package org.umamo.format.uma.puppet
 
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.JsonElement
 
 /*
  * The puppet entry's JSON schema (docs/format/UMA.md §4).  Optional properties default to null so
@@ -49,7 +50,7 @@ public data class UmaPuppet(
 )
 
 /**
- * UMA §4.3: one parameter axis.
+ * UMA §4.3: One parameter axis.
  *
  * @property String            id      The format-level identifier, verbatim.
  * @property String            name    The display name.
@@ -73,7 +74,7 @@ public data class UmaParameter(
 )
 
 /**
- * UMA §4.3: two parameters presented as one 2D pad.
+ * UMA §4.3: Two parameters presented as one 2D pad.
  *
  * @property String horizontal The X-axis parameter id.
  * @property String vertical   The Y-axis parameter id.
@@ -85,7 +86,7 @@ public data class UmaParameterLink(
 )
 
 /**
- * UMA §4.3: one node of the parameter panel's tree - a leaf naming a parameter, or a group.  Exactly one
+ * UMA §4.3: One node of the parameter panel's tree - a leaf naming a parameter, or a group.  Exactly one
  * of [parameter] and [group] is set; a leaf carries nothing else.
  *
  * @property String?                 parameter     A leaf's parameter id.
@@ -104,7 +105,7 @@ public data class UmaParameterNode(
 )
 
 /**
- * UMA §4.2: one entry of an ordered organizational child list - a part or a drawable.  Exactly one of
+ * UMA §4.2: One entry of an ordered organizational child list - a part or a drawable.  Exactly one of
  * the two is set.
  *
  * @property String? part     A sub-part's id.
@@ -117,19 +118,20 @@ public data class UmaOrgRef(
 )
 
 /**
- * UMA §4.4: one part of the organizational tree.
+ * UMA §4.4: One part of the organizational tree.
  *
- * @property String            id           The part id.
- * @property String            name         The display name.
- * @property List<UmaOrgRef>?  children     The ordered children, absent when none.
- * @property Boolean?          isVisible    Absent when visible.
- * @property Boolean?          isSketch     Absent when not a guide-image part.
- * @property Boolean?          isSelectable Absent when selectable.
- * @property UmaGroupMode?     groupMode    Absent for pass-through.
- * @property Int?              drawOrder    Absent at the neutral 500.
- * @property UmaPartComposite? composite    Absent when every composite setting is at its default.
- * @property Map?              channels     UMA §4.12: the keyed channels, absent when none.
- * @property List?             blendShapes  UMA §4.13: the blend-shape bindings, absent when none.
+ * @property String             id           The part id.
+ * @property String             name         The display name.
+ * @property List<UmaOrgRef>?   children     The ordered children, absent when none.
+ * @property Boolean?           isVisible    Absent when visible.
+ * @property Boolean?           isSketch     Absent when not a guide-image part.
+ * @property Boolean?           isSelectable Absent when selectable.
+ * @property UmaGroupMode?      groupMode    Absent for pass-through.
+ * @property Int?               drawOrder    Absent at the neutral 500.
+ * @property UmaPartComposite?  composite    Absent when every composite setting is at its default.
+ * @property Map?               channels     UMA §4.12: the keyed channels, absent when none.
+ * @property List?              blendShapes  UMA §4.13: the blend-shape bindings, absent when none.
+ * @property List<UmaModifier>? modifiers    UMA §4.16: modifiers in application order, absent when none.
  */
 @Serializable
 public data class UmaPart(
@@ -144,6 +146,7 @@ public data class UmaPart(
 	val composite: UmaPartComposite? = null,
 	val channels: Map<UmaFormChannel, UmaChannelGrid>? = null,
 	val blendShapes: List<UmaPartBlendShape>? = null,
+	val modifiers: List<UmaModifier>? = null,
 )
 
 /**
@@ -171,7 +174,7 @@ public data class UmaPartComposite(
 )
 
 /**
- * UMA §4.5: one deformer.  [kind] decides which of the kind-specific properties are required and which
+ * UMA §4.5: One deformer.  [kind] decides which of the kind-specific properties are required and which
  * are not allowed: a warp carries [rows], [columns], and [isQuadTransform] and may carry [defaultLattice];
  * a rotation carries [baseAngle] and [length] and may carry [envelope], [flipX], and [flipY].
  *
@@ -198,6 +201,7 @@ public data class UmaPartComposite(
  * @property Map?               channels        UMA §4.12: the keyed channels, absent when none.
  * @property List?              blendShapes     UMA §4.13: the blend-shape bindings, absent when none.
  * @property UmaDefaultLattice? defaultLattice  The lattice a warp goes back to, absent for the one it has at the default pose.
+ * @property List<UmaModifier>? modifiers       UMA §4.16: modifiers in application order, absent when none.
  */
 @Serializable
 public data class UmaDeformer(
@@ -224,6 +228,7 @@ public data class UmaDeformer(
 	val channels: Map<UmaFormChannel, UmaChannelGrid>? = null,
 	val blendShapes: List<UmaDeformerBlendShape>? = null,
 	val defaultLattice: UmaDefaultLattice? = null,
+	val modifiers: List<UmaModifier>? = null,
 )
 
 /**
@@ -241,7 +246,7 @@ public data class UmaBoneEnvelope(
 )
 
 /**
- * UMA §4.6: one drawable.  Its mesh, keyforms, blend shapes, and skin are the geometry half of the schema
+ * UMA §4.6: One drawable.  Its mesh, keyforms, blend shapes, and skin are the geometry half of the schema
  * (§4.10-§4.13, §4.15).
  *
  * @property String             id             The drawable id.
@@ -266,6 +271,7 @@ public data class UmaBoneEnvelope(
  * @property Map?               channels       UMA §4.12: the keyed channels, absent when none.
  * @property List?              blendShapes    UMA §4.13: the blend-shape bindings, absent when none.
  * @property UmaSkin?           skin           UMA §4.15: the bone weights, absent when the parent alone moves it.
+ * @property List<UmaModifier>? modifiers      UMA §4.16: modifiers in application order, absent when none.
  */
 @Serializable
 public data class UmaDrawable(
@@ -291,4 +297,25 @@ public data class UmaDrawable(
 	val channels: Map<UmaFormChannel, UmaChannelGrid>? = null,
 	val blendShapes: List<UmaMeshBlendShape>? = null,
 	val skin: UmaSkin? = null,
+	val modifiers: List<UmaModifier>? = null,
+)
+
+/**
+ * UMA §4.16: A modifier attached to a part, deformer, or drawable.
+ *
+ * @property String   id       The modifier ID, unique within its owner.
+ * @property String   type     The modifier kind ID; readers may treat unknown IDs as opaque.
+ * @property String   name     The display name.
+ * @property Boolean? viewport Absent when enabled in the viewport.
+ * @property Boolean? export   Absent when included in model export.
+ * @property Map?     settings Setting values keyed by name; any JSON value except an accessor (§4.9), absent when empty.
+ */
+@Serializable
+public data class UmaModifier(
+	val id: String,
+	val type: String,
+	val name: String,
+	val viewport: Boolean? = null,
+	val export: Boolean? = null,
+	val settings: Map<String, JsonElement>? = null,
 )

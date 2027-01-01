@@ -545,6 +545,7 @@ private fun marshalDeformUniforms(
 		GL20.glUniform1fv(locations.blendWeight, deform.blendWeight)
 	}
 
+	GL20.glUniform1i(locations.deltaColumns, deform.deltaColumns)
 	GL20.glUniform1i(locations.parentType, deform.parentType)
 
 	if (deform.parentType == 1) {

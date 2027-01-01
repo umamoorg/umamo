@@ -137,6 +137,29 @@ class NoticeTextTest {
 			assertNotEquals("", unknown, "probe sanity: the resources loaded")
 		}
 
+	/** Each Subdivide refusal reason resolves to a distinct message, and the vertex-limit messages include the limit. */
+	@Test
+	fun theSubdivideRefusalsReadTheirOwnMessages() =
+		runComposeUiTest {
+			var tooManyVertices = ""
+			var tooManyTogether = ""
+			var outOfReach = ""
+			var unknown = ""
+
+			setContent {
+				tooManyVertices = noticeText("notice.modifier.subdivide.tooManyVertices", listOf("37"))
+				tooManyTogether = noticeText("notice.modifier.subdivide.tooManyVerticesTogether", listOf("37"))
+				outOfReach = noticeText("notice.modifier.subdivide.outOfReach")
+				unknown = stringResource(Res.string.notice_unknown)
+			}
+
+			waitForIdle()
+
+			assertTrue("37" in tooManyVertices, tooManyVertices)
+			assertTrue("37" in tooManyTogether, tooManyTogether)
+			assertEquals(4, setOf(tooManyVertices, tooManyTogether, outOfReach, unknown).size, "$tooManyVertices / $tooManyTogether / $outOfReach")
+		}
+
 	/** A count of one reads its own form in English, and Japanese has a single form for every count. */
 	@Test
 	fun aCountPicksTheFormOfTheUiLanguage() =

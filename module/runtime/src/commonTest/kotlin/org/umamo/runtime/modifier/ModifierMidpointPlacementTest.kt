@@ -1,0 +1,178 @@
+package org.umamo.runtime.modifier
+
+import org.umamo.runtime.model.BlendMode
+import org.umamo.runtime.model.Deformer
+import org.umamo.runtime.model.DeformerId
+import org.umamo.runtime.model.Drawable
+import org.umamo.runtime.model.DrawableGeometry
+import org.umamo.runtime.model.DrawableId
+import org.umamo.runtime.model.DrawableMesh
+import org.umamo.runtime.model.Glue
+import org.umamo.runtime.model.GluePair
+import org.umamo.runtime.model.OrgChild
+import org.umamo.runtime.model.PuppetModel
+import kotlin.test.Test
+import kotlin.test.assertContentEquals
+import kotlin.test.assertEquals
+import kotlin.test.assertNotNull
+import kotlin.test.assertSame
+
+/**
+ * Tests default-pose midpoint placement before and after glue propagation, and cache reuse across edits.
+ *
+ * Uses two single-edge meshes glued at their endpoints (each under a rotation deformer) plus one unglued mesh.  The
+ * test [RestPose] offsets midpoints by the bone's angle, and by an additional 100 for glue.
+ */
+class ModifierMidpointPlacementTest {
+	private val first = DrawableId("first")
+	private val second = DrawableId("second")
+	private val apart = DrawableId("apart")
+	private val calls = mutableListOf<String>()
+
+	/** [halveKind], recording each split in [calls]. */
+	private val halve =
+		ModifierKind(halveKind.id, halveKind.owners, halveKind.settings) { input ->
+			calls.add("split")
+			halveKind.modify(input)
+		}
+
+	/** Returns this geometry with added vertices shifted by [distance] along both axes. */
+	private fun DrawableGeometry.withAddedMoved(midpointEnds: IntArray, distance: Float): DrawableGeometry {
+		if (distance == 0f) {
+			return this
+		}
+
+		val moved = mesh.localPositions.copyOf()
+
+		for (component in moved.size - midpointEnds.size until moved.size) {
+			moved[component] += distance
+		}
+
+		return copy(mesh = mesh.withPositions(mesh.positions, moved, moved))
+	}
+
+	private val restPose =
+		TestRestPose(
+			place = { model, drawableId, split, ends ->
+				calls.add("place $drawableId")
+				val parent = assertNotNull(model.drawables.single { drawable -> drawable.id == drawableId }.parentDeformerId)
+				split.withAddedMoved(ends, (model.deformerById.getValue(parent) as Deformer.Rotation).baseAngle)
+			},
+			placeGlued = { model, endsById ->
+				calls.add("glue ${model.drawables.map { drawable -> drawable.id }} by ${model.glues.map { glue -> glue.pairs.size }} on ${endsById.map { (drawableId, ends) -> "$drawableId ${ends.size / 2}" }}")
+				val pulled = first.takeIf { model.glues.single().intensity > 0f }
+
+				model.drawables.filter { drawable -> drawable.id == pulled && drawable.id in endsById }.associate { drawable ->
+					drawable.id to DrawableGeometry(assertNotNull(drawable.mesh), null, emptyList(), null).withAddedMoved(endsById.getValue(drawable.id), 100f)
+				}
+			},
+		)
+
+	private fun stack(vararg kinds: ModifierKind): List<ObjectModifier> = kinds.mapIndexed { index, kind -> ObjectModifier(ModifierId("m$index"), kind.id, "m$index") }
+
+	private fun puppet(modifiers: List<ObjectModifier>, glue: Glue? = Glue(first, second, listOf(GluePair(0, 0, 0.5f, 0.5f), GluePair(1, 1, 0.5f, 0.5f)))): PuppetModel {
+		val ids = listOf(first, second, apart)
+
+		return PuppetModel(
+			parameters = emptyList(),
+			parts = emptyList(),
+			deformers = ids.map { id -> Deformer.Rotation(DeformerId("under ${id.raw}"), "bone", null, null, baseAngle = 1f, geometryGrid = null) },
+			drawables =
+				ids.map { id ->
+					val positions = floatArrayOf(0f, 0f, 8f, 8f)
+					Drawable(id, id.raw, DeformerId("under ${id.raw}"), BlendMode.Normal, maskedBy = emptyList(), mesh = DrawableMesh(positions, positions, positions, IntArray(0), intArrayOf(0, 1)), geometryGrid = null, modifiers = modifiers)
+				},
+			rootChildren = ids.map { id -> OrgChild.Drawable(id) },
+			rootPartId = null,
+			glues = listOfNotNull(glue),
+		)
+	}
+
+	private fun PuppetModel.applied(previous: ModifiedPuppet? = null): ModifiedPuppet =
+		withModifiersApplied(listOf(halve, appendKind).associateBy { kind -> kind.id }, ModifierUse.Viewport, restPose, previous).also { result -> assertEquals(emptyList(), result.problems) }
+
+	private fun ModifiedPuppet.meshOf(id: DrawableId): DrawableMesh = assertNotNull(model.drawables.single { drawable -> drawable.id == id }.mesh)
+
+	private fun PuppetModel.withBone(id: DrawableId, edit: (Deformer.Rotation) -> Deformer.Rotation): PuppetModel =
+		copy(deformers = deformers.map { deformer -> if (deformer is Deformer.Rotation && deformer.id.raw == "under ${id.raw}") edit(deformer) else deformer })
+
+	private fun PuppetModel.withDrawable(id: DrawableId, edit: (Drawable) -> Drawable): PuppetModel = copy(drawables = drawables.map { drawable -> if (drawable.id == id) edit(drawable) else drawable })
+
+	private fun callsDuring(block: () -> Unit): List<String> {
+		calls.clear()
+		block()
+
+		return calls.toList()
+	}
+
+	/** Each midpoint is placed immediately so subsequent modifiers split edges at their deformed positions. */
+	@Test
+	fun theNextModifierGetsThePlacedMesh() {
+		val result = puppet(stack(halve, halve), glue = null).applied()
+
+		// The midpoint of 0 and 8 is placed at 5.  The next two are between 0 and 5 and between 8 and 5, placed 1 further.
+		assertContentEquals(floatArrayOf(0f, 0f, 8f, 8f, 5f, 5f, 3.5f, 3.5f, 7.5f, 7.5f), result.meshOf(apart).localPositions)
+	}
+
+	@Test
+	fun aKindThatNamesNoMidpointsHasNonePlaced() {
+		assertEquals(emptyList(), callsDuring { puppet(stack(appendKind)).applied() })
+	}
+
+	/** Editing placement dependencies re-runs placement without re-splitting, and preserves instances when positions are unchanged. */
+	@Test
+	fun midpointsArePlacedAgainWhenTheyCouldMove() {
+		val model = puppet(stack(halve), glue = null)
+		val before = model.applied()
+		lateinit var after: ModifiedPuppet
+
+		assertEquals(emptyList(), callsDuring { model.applied(before) }, "nothing changed")
+
+		assertEquals(listOf("place $apart"), callsDuring { after = model.withBone(apart) { bone -> bone.copy(name = "renamed") }.applied(before) }, "a bone that did not move it")
+		assertSame(before.meshOf(apart), after.meshOf(apart))
+		assertEquals(emptyList(), callsDuring { after.authored.applied(after) }, "the new bone is the known one now")
+
+		assertEquals(listOf("place $apart"), callsDuring { after = model.withBone(apart) { bone -> bone.copy(baseAngle = 3f) }.applied(before) }, "a bone that did")
+		assertEquals(4f + 3f, after.meshOf(apart).localPositions[4])
+		assertSame(before.meshOf(first), after.meshOf(first))
+
+		assertEquals(listOf("place $apart"), callsDuring { model.withDrawable(apart) { drawable -> drawable.copy(opacity = 0.5f) }.applied(before) }, "the drawable's own opacity")
+	}
+
+	/** After per-mesh splits complete, each glued group is placed together with glues propagated onto new midpoints. */
+	@Test
+	fun gluedMeshesArePlacedTogether() {
+		val model = puppet(stack(halve))
+		lateinit var result: ModifiedPuppet
+		val made = callsDuring { result = model.applied() }
+
+		assertEquals("glue [$first, $second] by [3] on [$first 1, $second 1]", made.last())
+		assertEquals(1, made.count { call -> call.startsWith("glue") })
+		assertEquals(4f + 1f + 100f, result.meshOf(first).localPositions[4], "on top of where its bone draws it")
+		assertEquals(4f + 1f, result.meshOf(second).localPositions[4])
+		assertEquals(3, result.model.glues.single().pairs.size)
+	}
+
+	@Test
+	fun aGluedGroupIsPlacedAgainWhenOneOfItCouldMove() {
+		val model = puppet(stack(halve))
+		val before = model.applied()
+		lateinit var after: ModifiedPuppet
+
+		fun gluesDuring(block: () -> Unit): Int = callsDuring(block).count { call -> call.startsWith("glue") }
+
+		assertEquals(0, gluesDuring { after = model.applied(before) }, "nothing changed")
+		assertSame(before.model.drawables, after.model.drawables)
+		assertEquals(0, gluesDuring { model.withBone(apart) { bone -> bone.copy(baseAngle = 3f) }.applied(before) }, "a mesh outside the group")
+
+		assertEquals(1, gluesDuring { after = model.withBone(second) { bone -> bone.copy(baseAngle = 3f) }.applied(before) }, "the other mesh's bone")
+		assertSame(before.model.drawables.first(), after.model.drawables.first(), "and this one ends up in the same place")
+
+		assertEquals(1, gluesDuring { after = model.copy(glues = model.glues.map { glue -> glue.copy(intensity = 0f) }).applied(before) }, "the glue's strength")
+		assertEquals(5f, after.meshOf(first).localPositions[4], "nothing pulls it now")
+
+		assertEquals(1, gluesDuring { after = model.withDrawable(first) { drawable -> drawable.copy(name = "renamed") }.applied(before) }, "the drawable itself")
+		assertEquals("renamed", after.model.drawables.first().name)
+		assertSame(before.meshOf(first), after.meshOf(first), "a mesh that moved nowhere is not uploaded again")
+	}
+}

@@ -1,5 +1,6 @@
 package org.umamo.edit
 
+import org.umamo.edit.modifier.activeModifierOf
 import org.umamo.runtime.model.BlendMode
 import org.umamo.runtime.model.Deformer
 import org.umamo.runtime.model.DeformerId
@@ -15,10 +16,15 @@ import org.umamo.runtime.model.PuppetModel
 import org.umamo.runtime.model.SkinBinding
 import org.umamo.runtime.model.SkinInfluence
 import org.umamo.runtime.model.withDerivedRenderRoot
+import org.umamo.runtime.modifier.ModifierId
+import org.umamo.runtime.modifier.ModifierKindId
+import org.umamo.runtime.modifier.ModifierOwner
+import org.umamo.runtime.modifier.ObjectModifier
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
+import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertSame
 import kotlin.test.assertTrue
@@ -375,5 +381,34 @@ class SessionViewStateTest {
 		val session = EditorSession(meshedModel)
 
 		assertEquals(SessionViewState(proportionalSettings = DEFAULT_PROPORTIONAL_EDIT_STATE), session.viewState())
+	}
+
+	/** Saved active modifiers restore on each owner kind, and missing modifier ids are dropped. */
+	@Test
+	fun savedActiveModifiersReopenFittedToTheModel() {
+		val first = ObjectModifier(ModifierId("first"), ModifierKindId("test.kind"), "First")
+		val second = first.copy(id = ModifierId("second"))
+		val stack = listOf(first, second)
+		val bone = Deformer.Rotation(DeformerId("bone"), "bone", null, null, 0f, null, modifiers = stack)
+		val modified =
+			meshedModel.copy(
+				parts = meshedModel.parts.map { part -> part.copy(modifiers = stack) },
+				deformers = listOf(bone),
+				drawables = meshedModel.drawables.map { drawable -> if (drawable.id == DrawableId("a")) drawable.copy(modifiers = stack) else drawable },
+			)
+		val present = mapOf(ModifierOwner.Part(PartId("face")) to second.id, ModifierOwner.Deformer(bone.id) to second.id, ModifierOwner.Drawable(DrawableId("a")) to second.id)
+		val stale = mapOf(ModifierOwner.Drawable(DrawableId("b")) to second.id, ModifierOwner.Part(PartId("gone")) to second.id)
+
+		val session = EditorSession(modified, initialViewState = SessionViewState(activeModifiers = present + stale))
+
+		assertEquals<Map<out ModifierOwner, ModifierId>>(present, session.activeModifiers.value)
+		assertEquals<Map<out ModifierOwner, ModifierId>>(present, session.viewState().activeModifiers, "a save gathers it")
+		assertFalse(session.canUndo.value, "the restore is no undo step")
+		assertFalse(session.dirty.value, "and no change to the document")
+		assertEquals(second, assertNotNull(session.activeModifierOf(ModifierOwner.Deformer(bone.id))))
+
+		val renamed = EditorSession(modified, initialViewState = SessionViewState(activeModifiers = mapOf(ModifierOwner.Deformer(bone.id) to ModifierId("removed"))))
+		assertEquals(first, renamed.activeModifierOf(ModifierOwner.Deformer(bone.id)), "an entry for a modifier that is gone leaves the first one active")
+		assertTrue(renamed.activeModifiers.value.isEmpty())
 	}
 }

@@ -8,6 +8,7 @@ import org.umamo.runtime.model.DeformerId
 import org.umamo.runtime.model.ParameterId
 import org.umamo.runtime.model.PuppetModel
 import org.umamo.runtime.model.RotationPivotForm
+import org.umamo.runtime.model.deformersWithAncestors
 import kotlin.math.abs
 import kotlin.math.atan2
 import kotlin.math.hypot
@@ -209,7 +210,7 @@ fun bonePoseAt(
 
 /**
  * Resolves many bones at one (model, pose), baking the deformer worlds once for all of them: the union of the named
- * bones' ancestor chains ([ancestorChain]).  The warp's twin is [WarpLatticeResolver].
+ * bones' ancestor chains ([deformersWithAncestors]).  The warp's twin is [WarpLatticeResolver].
  *
  * @param PuppetModel            model         The rig.
  * @param Map                    parameters    Parameter id -> value (partial; the rest default).
@@ -227,7 +228,7 @@ class BonePoseResolver(
 
 	// Baked on the first request, so a resolver asked about nothing bakes nothing.
 	private val worlds: Map<DeformerId, DeformerWorld> by lazy {
-		val deformers = boneIds.flatMapTo(LinkedHashSet()) { boneId -> ancestorChain(model, boneId) }.toList()
+		val deformers = model.deformersWithAncestors(boneIds)
 		buildDeformerWorlds(deformers, pose.paramValue, pose.defaultValue, formOverrides = formOverrides)
 	}
 

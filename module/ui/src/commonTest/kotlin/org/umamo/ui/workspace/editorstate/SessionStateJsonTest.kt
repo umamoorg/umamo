@@ -25,15 +25,21 @@ import org.umamo.edit.UvCursor
 import org.umamo.edit.VertexGroupRef
 import org.umamo.edit.VertexGroupState
 import org.umamo.runtime.model.BlendMode
+import org.umamo.runtime.model.Deformer
 import org.umamo.runtime.model.DeformerId
 import org.umamo.runtime.model.Drawable
 import org.umamo.runtime.model.DrawableId
 import org.umamo.runtime.model.Parameter
 import org.umamo.runtime.model.ParameterId
+import org.umamo.runtime.model.Part
 import org.umamo.runtime.model.PartId
 import org.umamo.runtime.model.PuppetModel
 import org.umamo.runtime.model.SkinBinding
 import org.umamo.runtime.model.SkinInfluence
+import org.umamo.runtime.modifier.ModifierId
+import org.umamo.runtime.modifier.ModifierKindId
+import org.umamo.runtime.modifier.ModifierOwner
+import org.umamo.runtime.modifier.ObjectModifier
 import org.umamo.ui.viewport.initialLiveParams
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -447,5 +453,74 @@ class SessionStateJsonTest {
 		assertEquals(SessionViewState(proportionalSettings = DEFAULT_PROPORTIONAL_EDIT_STATE), sessionViewStateOf(junk))
 		assertEquals(emptyMap(), savedPoseOf(junk))
 		assertEquals(SessionViewState(), sessionViewStateOf(buildJsonObject { put("parameterControls", "all dials") }), "a controls member that is no array reads as none")
+	}
+
+	private val partOwner = ModifierOwner.Part(PartId("face"))
+	private val boneOwner = ModifierOwner.Deformer(DeformerId("bone:1"))
+	private val drawableOwner = ModifierOwner.Drawable(DrawableId("strip"))
+	private val firstModifier = ModifierId("first")
+	private val secondModifier = ModifierId("second")
+
+	/** Builds a model with a part, bone, and drawable, each carrying the `first` and `second` modifiers. */
+	private fun modifiedModel(): PuppetModel {
+		val stack = listOf(firstModifier, secondModifier).map { id -> ObjectModifier(id, ModifierKindId("test.kind"), id.raw) }
+
+		return model.copy(
+			parts = listOf(Part(partOwner.id, "Face", emptyList(), modifiers = stack)),
+			deformers = listOf(Deformer.Rotation(boneOwner.id, "Bone", null, null, 0f, null, modifiers = stack)),
+			drawables = listOf(Drawable(drawableOwner.id, "Strip", null, BlendMode.Normal, emptyList(), null, null, modifiers = stack)),
+		)
+	}
+
+	/** One `activeModifiers` entry. */
+	private fun activeEntry(reference: String, modifier: String): JsonObject =
+		buildJsonObject {
+			put("object", reference)
+			put("modifier", modifier)
+		}
+
+	/** Verifies active modifiers serialize in part, deformer, drawable order and round-trip cleanly. */
+	@Test
+	fun theActiveModifiersRoundTripOnEveryKindOfObject() {
+		val saved = SessionViewState(activeModifiers = mapOf(drawableOwner to secondModifier, boneOwner to secondModifier, partOwner to secondModifier))
+
+		val tree = sessionStateJson(saved, defaultPose, modifiedModel())
+
+		assertEquals(JsonArray(listOf(activeEntry("part:face", "second"), activeEntry("deformer:bone:1", "second"), activeEntry("drawable:strip", "second"))), tree["activeModifiers"])
+		assertEquals(saved.activeModifiers, sessionViewStateOf(tree)?.activeModifiers)
+	}
+
+	/** Verifies the default first modifier and missing modifiers or owners are omitted on write. */
+	@Test
+	fun anActiveModifierThatIsFirstOrGoneIsNotWritten() {
+		val saved = SessionViewState(activeModifiers = mapOf(partOwner to firstModifier, boneOwner to ModifierId("removed"), ModifierOwner.Drawable(DrawableId("gone")) to secondModifier))
+
+		assertEquals(JsonNull, sessionStateJson(saved, defaultPose, modifiedModel())["activeModifiers"])
+	}
+
+	/** Verifies malformed `activeModifiers` entries are skipped without rejecting valid entries (UMA §7.1). */
+	@Test
+	fun aMalformedActiveModifierIsSkipped() {
+		val tree =
+			buildJsonObject {
+				put(
+					"activeModifiers",
+					buildJsonArray {
+						add(activeEntry("glue:a,b", "second"))
+						add(buildJsonObject { put("object", "part:face") })
+						add(
+							buildJsonObject {
+								put("object", "part:face")
+								put("modifier", 2)
+							},
+						)
+						add(JsonPrimitive("not an entry"))
+						add(activeEntry("drawable:strip", "second"))
+					},
+				)
+			}
+
+		assertEquals<Map<ModifierOwner, ModifierId>?>(mapOf(drawableOwner to secondModifier), sessionViewStateOf(tree)?.activeModifiers)
+		assertEquals(SessionViewState(), sessionViewStateOf(buildJsonObject { put("activeModifiers", "all of them") }), "a member that is no list reads as none")
 	}
 }

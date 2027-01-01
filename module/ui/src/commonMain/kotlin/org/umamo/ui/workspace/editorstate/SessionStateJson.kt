@@ -24,12 +24,17 @@ import org.umamo.edit.TransformPivotMode
 import org.umamo.edit.UvCursor
 import org.umamo.edit.VertexGroupRef
 import org.umamo.edit.VertexGroupState
+import org.umamo.edit.modifier.toModifierOwner
+import org.umamo.edit.modifier.toSelectionTarget
 import org.umamo.runtime.model.DeformerId
 import org.umamo.runtime.model.Drawable
 import org.umamo.runtime.model.DrawableId
 import org.umamo.runtime.model.ParameterId
 import org.umamo.runtime.model.PartId
 import org.umamo.runtime.model.PuppetModel
+import org.umamo.runtime.modifier.ModifierId
+import org.umamo.runtime.modifier.ModifierOwner
+import org.umamo.runtime.modifier.modifiersByOwner
 import org.umamo.ui.viewport.falloffNamed
 import org.umamo.ui.viewport.falloffWireName
 
@@ -155,6 +160,16 @@ fun sessionStateJson(viewState: SessionViewState, pose: Pose, model: PuppetModel
 				}
 			}
 		put("controllerSlots", if (slotted.isEmpty()) JsonNull else JsonArray(slotted))
+		// UMA §7.4: Omit objects whose active modifier is the first entry, since that is the default on load.
+		val activeModifiers =
+			model.modifiersByOwner().mapNotNull { (owner, modifiers) ->
+				val active = viewState.activeModifiers[owner]?.takeIf { modifierId -> modifiers.drop(1).any { modifier -> modifier.id == modifierId } } ?: return@mapNotNull null
+				buildJsonObject {
+					put("object", JsonPrimitive(objectReferenceOf(owner.toSelectionTarget())))
+					put("modifier", JsonPrimitive(active.raw))
+				}
+			}
+		put("activeModifiers", if (activeModifiers.isEmpty()) JsonNull else JsonArray(activeModifiers))
 	}
 
 /**
@@ -235,6 +250,7 @@ fun sessionViewStateOf(tree: JsonObject?): SessionViewState? {
 		autoNormalize = weights?.let { block -> booleanOf(block, "autoNormalize") } ?: true,
 		vertexGroups = weights?.let(::vertexGroupsOf).orEmpty(),
 		controllerSlots = controllerSlotsOf(tree),
+		activeModifiers = activeModifiersOf(tree),
 	)
 }
 
@@ -306,6 +322,27 @@ private fun controllerSlotsOf(tree: JsonObject): Map<ParameterId, Int> {
 	}
 
 	return slots
+}
+
+/**
+ * Parses each object's active modifier.  Invalid entries are skipped (UMA §7.1) and later entries for the same object
+ * win.
+ *
+ * @param JsonObject tree The session block from the file.
+ * @return Map The active modifiers, empty if none were saved.
+ */
+private fun activeModifiersOf(tree: JsonObject): Map<ModifierOwner, ModifierId> {
+	val entries = tree["activeModifiers"] as? JsonArray ?: return emptyMap()
+	val active = LinkedHashMap<ModifierOwner, ModifierId>()
+
+	for (entry in entries) {
+		val block = entry as? JsonObject ?: continue
+		val owner = stringOf(block, "object")?.let(::selectionTargetOf)?.toModifierOwner() ?: continue
+		val modifierId = stringOf(block, "modifier") ?: continue
+		active[owner] = ModifierId(modifierId)
+	}
+
+	return active
 }
 
 /**

@@ -115,6 +115,7 @@ Umamo is early alpha.
 * Outliner: Undo and redo no longer scroll the list when the selected row is already in view.
 * Parameters: Undoing the first change to a newly added parameter now moves its slider back.
 * Pose Mode: Finishing a transform where it started no longer marks the lattice as having an unkeyed pose.
+* Renderer: Meshes with very many vertices could stop rendering their keyforms and blendshapes.
 * Sources: Reloading, relinking, or importing artwork after undoing the same action earlier no longer writes an UMA file with the first instance of the artwork from before the undo.
 * Sources: When reloading after deleting artwork now properly saves the deleted version instead.
 * Sources: Importing or reloading artwork in a CMO3 whose artwork was never packed no longer garbles the texture atlas and the MOC3 export.

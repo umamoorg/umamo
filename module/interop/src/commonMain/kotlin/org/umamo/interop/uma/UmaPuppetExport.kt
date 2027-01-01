@@ -1,5 +1,6 @@
 package org.umamo.interop.uma
 
+import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonPrimitive
@@ -27,6 +28,7 @@ import org.umamo.format.uma.puppet.UmaMeshBlendShape
 import org.umamo.format.uma.puppet.UmaMeshCell
 import org.umamo.format.uma.puppet.UmaMeshForm
 import org.umamo.format.uma.puppet.UmaMeshGrid
+import org.umamo.format.uma.puppet.UmaModifier
 import org.umamo.format.uma.puppet.UmaOrgRef
 import org.umamo.format.uma.puppet.UmaParameter
 import org.umamo.format.uma.puppet.UmaParameterLink
@@ -73,6 +75,13 @@ import org.umamo.runtime.model.SkinBinding
 import org.umamo.runtime.model.WarpForm
 import org.umamo.runtime.model.WarpLatticeForm
 import org.umamo.runtime.model.valuesFor
+import org.umamo.runtime.modifier.ModifierValue
+import org.umamo.runtime.modifier.ObjectModifier
+import kotlin.math.abs
+import kotlin.math.truncate
+
+/** Largest integer magnitude representable exactly as a `Double` (2^53). */
+private const val LARGEST_EXACT_WHOLE = 9007199254740992.0
 
 /**
  * Lowers a [PuppetModel] onto the puppet entry schema (docs/format/UMA.md §4).
@@ -184,6 +193,7 @@ object UmaPuppetExport {
 			composite = compositeOf(part.composite, "$path.composite"),
 			channels = channelsOf(part.channelGrids, path),
 			blendShapes = part.blendShapes.mapIndexed { bindingIndex, binding -> partBlendShapeOf(binding, "$path.blendShapes[$bindingIndex]") }.ifEmpty { null },
+			modifiers = modifiersOf(part.modifiers, path),
 		)
 	}
 
@@ -240,6 +250,7 @@ object UmaPuppetExport {
 					channels = channelsOf(deformer.channelGrids, path),
 					blendShapes = deformer.blendShapes.mapIndexed { bindingIndex, binding -> warpBlendShapeOf(binding, "$path.blendShapes[$bindingIndex]") }.ifEmpty { null },
 					defaultLattice = deformer.defaultLattice?.let { lattice -> UmaDefaultLattice(lattice.controlPoints, lattice.writtenDepth()) },
+					modifiers = modifiersOf(deformer.modifiers, path),
 				)
 			}
 
@@ -264,6 +275,7 @@ object UmaPuppetExport {
 					geometry = deformer.geometryGrid?.let { grid -> rotationGridOf(grid, "$path.geometry") },
 					channels = channelsOf(deformer.channelGrids, path),
 					blendShapes = deformer.blendShapes.mapIndexed { bindingIndex, binding -> rotationBlendShapeOf(binding, "$path.blendShapes[$bindingIndex]") }.ifEmpty { null },
+					modifiers = modifiersOf(deformer.modifiers, path),
 				)
 			}
 		}
@@ -315,8 +327,67 @@ object UmaPuppetExport {
 			channels = channelsOf(drawable.channelGrids, path),
 			blendShapes = drawable.blendShapes.mapIndexed { bindingIndex, binding -> meshBlendShapeOf(binding, "$path.blendShapes[$bindingIndex]") }.ifEmpty { null },
 			skin = drawable.skin?.let { binding -> skinOf(binding, "$path.skin") },
+			modifiers = modifiersOf(drawable.modifiers, path),
 		)
 	}
+
+	/**
+	 * Serializes an object's modifiers (UMA §4.16), or returns null if it has none.  Settings are sorted by key so
+	 * output order does not depend on edit history.
+	 *
+	 * @param List<ObjectModifier> modifiers The object's modifiers.
+	 * @param String               path      The object's path within the entry, used in error messages.
+	 * @return List<UmaModifier>? The serialized modifier records, or null when empty.
+	 */
+	private fun modifiersOf(modifiers: List<ObjectModifier>, path: String): List<UmaModifier>? =
+		modifiers
+			.map { modifier ->
+				UmaModifier(
+					id = modifier.id.raw,
+					type = modifier.kindId.raw,
+					name = modifier.name,
+					viewport = optionalBoolean(modifier.isInViewport, true),
+					export = optionalBoolean(modifier.isInExport, true),
+					settings =
+						modifier.settings.keys
+							.sorted()
+							.associateWith { settingName -> settingValueOf(modifier.settings.getValue(settingName), "$path.modifiers[${modifier.id.raw}].settings.$settingName") }
+							.ifEmpty { null },
+				)
+			}.ifEmpty { null }
+
+	/**
+	 * Encodes a modifier setting value as JSON (UMA §4.16).  Exact integer values are written without a fractional
+	 * part, and unrecognized types are parsed back from their stored JSON text.
+	 *
+	 * @param ModifierValue value The setting value to encode.
+	 * @param String        path  The setting's path within the entry, used in error messages.
+	 * @return JsonElement The encoded JSON element.
+	 * @throws UmaWriteException If a numeric value is not finite.
+	 */
+	private fun settingValueOf(value: ModifierValue, path: String): JsonElement =
+		when (value) {
+			is ModifierValue.Number -> {
+				val number = finiteInline(value.value, UmaEntryKind.Puppet.defaultPath, path)
+				// Long cannot represent -0.0, which UMA §4.1 distinguishes from +0.0.
+				val isNegativeZero = number == 0.0 && number.toRawBits() != 0L
+				val isWhole = number == truncate(number) && abs(number) <= LARGEST_EXACT_WHOLE && !isNegativeZero
+
+				if (isWhole) JsonPrimitive(number.toLong()) else JsonPrimitive(number)
+			}
+
+			is ModifierValue.Toggle -> {
+				JsonPrimitive(value.value)
+			}
+
+			is ModifierValue.Text -> {
+				JsonPrimitive(value.value)
+			}
+
+			is ModifierValue.Unknown -> {
+				Json.parseToJsonElement(value.stored)
+			}
+		}
 
 	/**
 	 * UMA §4.10: a drawable's mesh.  Loose edges are written only when there are any, and the default form only when it

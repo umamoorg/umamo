@@ -7,19 +7,23 @@ import org.umamo.runtime.model.skinProblems
 import org.umamo.runtime.model.withGeometry
 
 /**
- * Validates geometry returned by a modifier kind so faulty kinds leave the mesh unchanged instead of breaking
- * evaluation, rendering, or export.
+ * Validates a modifier kind's result so faulty kinds leave the mesh unchanged instead of breaking evaluation, rendering,
+ * or export.
  *
- * @param DrawableGeometry given    The input geometry passed to the kind.
- * @param DrawableGeometry returned The geometry returned by the kind.
- * @param Drawable         drawable The owning drawable.
+ * @param DrawableGeometry        given    The input geometry passed to the kind.
+ * @param ModifierResult.Modified result   The modifier result.
+ * @param Drawable                drawable The owning drawable.
  * @return String? Description of the first validation failure for logging, or null when valid.
  */
-internal fun mistakeInResult(given: DrawableGeometry, returned: DrawableGeometry, drawable: Drawable): String? =
-	mistakeInVertices(given.mesh, returned.mesh)
+internal fun mistakeInResult(given: DrawableGeometry, result: ModifierResult.Modified, drawable: Drawable): String? {
+	val returned = result.geometry
+
+	return mistakeInVertices(given.mesh, returned.mesh)
+		?: mistakeInMidpoints(given.mesh.vertexCount, returned.mesh.vertexCount, result.midpointEnds)
 		?: mistakeInMesh(returned.mesh)
 		?: mistakeInForms(returned)
 		?: mistakeInWeights(given, returned, drawable)
+}
 
 /**
  * Checks that all input vertices remain first and in their original order.  Glue bindings and authored cages reference
@@ -36,6 +40,37 @@ private fun mistakeInVertices(given: DrawableMesh, returned: DrawableMesh): Stri
 		given.uvs.indices.any { componentIndex -> returned.uvs[componentIndex] != given.uvs[componentIndex] } -> "the vertices given do not come first, in their order"
 		else -> null
 	}
+
+/**
+ * Checks that [midpointEnds] contains two preceding vertex indices (or [NOT_A_MIDPOINT] pairs) per added vertex.
+ *
+ * @param Int      givenCount    Input vertex count.
+ * @param Int      returnedCount Output vertex count.
+ * @param IntArray midpointEnds  Endpoint pairs, as in [ModifierResult.Modified.midpointEnds].
+ * @return String? Description of the violation, or null when valid.
+ */
+private fun mistakeInMidpoints(givenCount: Int, returnedCount: Int, midpointEnds: IntArray): String? {
+	val addedCount = returnedCount - givenCount
+
+	if (midpointEnds.isEmpty()) {
+		return null
+	}
+
+	if (midpointEnds.size != addedCount * 2) {
+		return "${midpointEnds.size} midpoint ends for $addedCount added vertices"
+	}
+
+	val isValid =
+		(0 until addedCount).all { added ->
+			val first = midpointEnds[added * 2]
+			val second = midpointEnds[added * 2 + 1]
+			val earlier = 0 until givenCount + added
+
+			(first in earlier && second in earlier) || (first == NOT_A_MIDPOINT && second == NOT_A_MIDPOINT)
+		}
+
+	return if (isValid) null else "a midpoint's ends do not come before it"
+}
 
 /**
  * Checks structural validity of the mesh arrays (triangle indices, loose edges, and finite coordinates).

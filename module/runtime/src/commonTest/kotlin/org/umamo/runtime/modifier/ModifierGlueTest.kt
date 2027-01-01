@@ -1,0 +1,187 @@
+package org.umamo.runtime.modifier
+
+import org.umamo.runtime.model.BlendMode
+import org.umamo.runtime.model.Drawable
+import org.umamo.runtime.model.DrawableId
+import org.umamo.runtime.model.DrawableMesh
+import org.umamo.runtime.model.Glue
+import org.umamo.runtime.model.GluePair
+import org.umamo.runtime.model.OrgChild
+import org.umamo.runtime.model.PuppetModel
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertNotNull
+import kotlin.test.assertNotSame
+import kotlin.test.assertSame
+import kotlin.test.assertTrue
+
+/**
+ * Tests midpoint glue propagation along seams, uneven-seam detection, and glue-cache reuse.
+ *
+ * Uses chains of loose edges bisected by a test modifier.  The seam lies on x = 8 from y = 0 to y = 8 with reversed
+ * vertex ordering on the right mesh so partners never share indices; each mesh adds a fourth off-seam vertex attached
+ * to vertex 0.
+ */
+class ModifierGlueTest {
+	private val left = DrawableId("left")
+	private val right = DrawableId("right")
+	private val leftPositions = floatArrayOf(8f, 0f, 8f, 4f, 8f, 8f, 0f, 0f)
+	private val rightPositions = floatArrayOf(8f, 8f, 8f, 4f, 8f, 0f, 16f, 8f)
+	private val chain = intArrayOf(0, 1, 1, 2, 0, 3)
+	private val seam = Glue(left, right, listOf(GluePair(0, 2, 0.25f, 0.75f), GluePair(1, 1, 0.5f, 0.5f), GluePair(2, 0, 1f, 0f)), intensity = 0.5f, id = "Seam")
+
+	private fun halving(count: Int): ObjectModifier = ObjectModifier(ModifierId("halve$count"), halveKind.id, "halve", settings = mapOf(halveTimes.name to ModifierValue.Number(count.toDouble())))
+
+	private val appending = ObjectModifier(ModifierId("append"), appendKind.id, "append")
+
+	private fun drawable(id: DrawableId, positions: FloatArray, edges: IntArray, modifiers: List<ObjectModifier>, indices: IntArray = IntArray(0)): Drawable =
+		Drawable(
+			id = id,
+			name = id.raw,
+			parentDeformerId = null,
+			blendMode = BlendMode.Normal,
+			maskedBy = emptyList(),
+			mesh = DrawableMesh(positions, positions, positions, indices, edges),
+			geometryGrid = null,
+			modifiers = modifiers,
+		)
+
+	private fun puppet(
+		leftModifiers: List<ObjectModifier>,
+		rightModifiers: List<ObjectModifier>,
+		leftEdges: IntArray = chain,
+		rightEdges: IntArray = chain,
+		rightIndices: IntArray = IntArray(0),
+		glue: Glue = seam,
+	): PuppetModel =
+		PuppetModel(
+			parameters = emptyList(),
+			parts = emptyList(),
+			deformers = emptyList(),
+			drawables = listOf(drawable(left, leftPositions, leftEdges, leftModifiers), drawable(right, rightPositions, rightEdges, rightModifiers, rightIndices)),
+			rootChildren = listOf(OrgChild.Drawable(left), OrgChild.Drawable(right)),
+			rootPartId = null,
+			glues = listOf(glue),
+		)
+
+	private fun PuppetModel.applied(previous: ModifiedPuppet? = null): ModifiedPuppet =
+		withModifiersApplied(listOf(halveKind, appendKind).associateBy { kind -> kind.id }, ModifierUse.Viewport, TestRestPose(), previous).also { result ->
+			assertEquals(emptyList(), result.problems)
+		}
+
+	private fun Glue.described(): List<List<Number>> = pairs.map { pair -> listOf(pair.indexA, pair.indexB, pair.weightA, pair.weightB) }
+
+	/** Asserts that every pair in the result's glue joins coincident vertices with no vertex paired twice. */
+	private fun assertPairsMeet(result: ModifiedPuppet) {
+		val (leftMesh, rightMesh) = result.model.drawables.map { drawable -> assertNotNull(drawable.mesh).positions }
+		val pairs = result.model.glues.single().pairs
+
+		for (pair in pairs) {
+			assertEquals(leftMesh[pair.indexA * 2] to leftMesh[pair.indexA * 2 + 1], rightMesh[pair.indexB * 2] to rightMesh[pair.indexB * 2 + 1], "${pair.indexA} and ${pair.indexB}")
+		}
+
+		assertEquals(pairs.size, pairs.distinctBy { pair -> pair.indexA }.size)
+		assertEquals(pairs.size, pairs.distinctBy { pair -> pair.indexB }.size)
+	}
+
+	/** Midpoints between glued vertices are paired with the opposing edge's midpoint using averaged weights. */
+	@Test
+	fun midpointsOfASeamAreGlued() {
+		val result = puppet(listOf(halving(1)), listOf(halving(1))).applied()
+		val glue = result.model.glues.single()
+
+		assertEquals(seam.described() + listOf(listOf(4, 5, 0.375f, 0.625f), listOf(5, 4, 0.75f, 0.25f)), glue.described(), "the authored pairs first, and nothing off the seam")
+		assertEquals("Seam" to 0.5f, glue.id to glue.intensity, "the rest of the glue is kept")
+		assertPairsMeet(result)
+		assertEquals(emptyList(), result.unevenSeams)
+	}
+
+	/** Recursive midpoint splits propagate whether produced by one modifier, chained modifiers, or interspersed non-midpoints. */
+	@Test
+	fun midpointsOfMidpointsAreGlued() {
+		val stacks = listOf(listOf(halving(2)) to listOf(halving(2)), listOf(halving(2)) to listOf(halving(1), halving(1)), listOf(appending, halving(1), appending, halving(1)) to listOf(halving(2), appending))
+
+		for ((leftStack, rightStack) in stacks) {
+			val result = puppet(leftStack, rightStack).applied()
+
+			assertEquals(3 + 2 + 4, result.model.glues.single().pairs.size, "$leftStack")
+			assertPairsMeet(result)
+			assertEquals(emptyList(), result.unevenSeams)
+		}
+	}
+
+	/** Shared split levels are glued; unmatched levels on either side report an uneven seam. */
+	@Test
+	fun theLevelsBothMeshesHaveAreGlued() {
+		for ((leftCount, rightCount) in listOf(2 to 1, 1 to 2, 3 to 1)) {
+			val result = puppet(listOf(halving(leftCount)), listOf(halving(rightCount))).applied()
+
+			assertEquals(3 + 2, result.model.glues.single().pairs.size, "$leftCount and $rightCount")
+			assertPairsMeet(result)
+			assertEquals(listOf(UnevenSeam(left, right)), result.unevenSeams, "$leftCount and $rightCount")
+		}
+	}
+
+	/** A one-sided split leaves the authored glue intact and reports an uneven seam for both loose and triangle edges. */
+	@Test
+	fun aSeamSplitOnOneSideKeepsItsGlue() {
+		val leftOnly = puppet(listOf(halving(1)), emptyList()).applied()
+		val rightOnly = puppet(emptyList(), listOf(halving(1))).applied()
+		val besideTriangles = puppet(listOf(halving(1)), emptyList(), rightEdges = IntArray(0), rightIndices = intArrayOf(3, 0, 1, 3, 1, 2)).applied()
+
+		for (result in listOf(leftOnly, rightOnly, besideTriangles)) {
+			assertSame(seam, result.model.glues.single())
+			assertEquals(listOf(UnevenSeam(left, right)), result.unevenSeams)
+		}
+	}
+
+	/** An edge between glued vertices absent from the partner mesh is not part of the seam. */
+	@Test
+	fun anEdgeTheOtherMeshDoesNotHaveIsNoSeam() {
+		val result = puppet(listOf(halving(1)), listOf(halving(1)), leftEdges = chain + intArrayOf(0, 2)).applied()
+		val oneSided = puppet(listOf(halving(1)), emptyList(), leftEdges = intArrayOf(0, 2)).applied()
+
+		assertEquals(3 + 2, result.model.glues.single().pairs.size, "the midpoint across stays free")
+		assertEquals(emptyList(), result.unevenSeams)
+		assertSame(seam, oneSided.model.glues.single())
+		assertEquals(emptyList(), oneSided.unevenSeams)
+	}
+
+	/** Duplicate authored pairs do not multiply, and shared partners never pair a new vertex with an authored vertex. */
+	@Test
+	fun aNewPairJoinsTwoNewVertices() {
+		val twice = puppet(listOf(halving(2)), listOf(halving(2)), glue = seam.copy(pairs = seam.pairs + seam.pairs)).applied().model.glues.single()
+		val shared = puppet(listOf(halving(1)), listOf(halving(1)), glue = seam.copy(pairs = listOf(GluePair(0, 2, 0f, 1f), GluePair(1, 2, 0f, 1f)))).applied()
+
+		assertEquals(6 + 2 + 4, twice.pairs.size)
+		assertTrue(twice.pairs.drop(6).all { pair -> pair.indexA >= 4 && pair.indexB >= 4 })
+		assertEquals(2, shared.model.glues.single().pairs.size)
+	}
+
+	/** Propagated glues are reused while mesh splits are unchanged, avoiding redundant seam work after position edits. */
+	@Test
+	fun aGlueIsUsedAgainUntilItsMeshesAreSplitDifferently() {
+		val model = puppet(listOf(halving(1)), listOf(halving(1)))
+		val before = model.applied()
+		val moved = model.copy(drawables = model.drawables.map { drawable -> if (drawable.id == left) drawable(left, FloatArray(8) { component -> leftPositions[component] + 1f }, chain, drawable.modifiers) else drawable })
+		val afterMove = moved.applied(before)
+
+		assertNotSame(before.model.drawables.first(), afterMove.model.drawables.first(), "the mesh itself is split again")
+		assertSame(before.model.glues, afterMove.model.glues)
+
+		val split = puppet(listOf(halving(2)), listOf(halving(1)), glue = model.glues.single()).applied(afterMove)
+		assertEquals(listOf(UnevenSeam(left, right)), split.unevenSeams)
+		assertEquals(listOf(UnevenSeam(left, right)), puppet(listOf(halving(2)), listOf(halving(1)), glue = model.glues.single()).applied(split).unevenSeams, "a seam that is used again is reported again")
+
+		val loosened = model.copy(glues = listOf(seam.copy(intensity = 0f))).applied(before)
+		assertEquals(0f to 5, loosened.model.glues.single().let { glue -> glue.intensity to glue.pairs.size }, "an edited glue is worked out again")
+	}
+
+	/** Glues on meshes without added midpoints retain the authored list instance. */
+	@Test
+	fun gluesNothingTouchesStayTheSameList() {
+		val model = puppet(listOf(appending), emptyList())
+
+		assertSame(model.glues, model.applied().model.glues)
+	}
+}

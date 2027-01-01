@@ -2,9 +2,13 @@ package org.umamo.format.uma.puppet
 
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonNull
+import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.booleanOrNull
+import kotlinx.serialization.json.doubleOrNull
 import kotlinx.serialization.json.floatOrNull
+import org.umamo.format.uma.UmaAccessor
 
 /** UMA §4.12: what a channel track's cells hold. */
 internal enum class UmaChannelValueKind {
@@ -28,7 +32,7 @@ internal val UmaFormChannel.valueKind: UmaChannelValueKind
 		}
 
 /**
- * Validates puppet shape invariants that schema classes cannot express (UMA §4.8, §4.10-4.15):
+ * Validates puppet shape invariants that schema classes cannot express (UMA §4.8, §4.10-4.16):
  * kind-specific fields, matching array sizes, and index/key ordering.
  */
 internal object UmaPuppetShape {
@@ -147,6 +151,7 @@ internal object UmaPuppetShape {
 			checkColor(composite.screenColor, "$path.composite.screenColor")
 		}
 		checkChannels(part.channels, path)
+		checkModifiers(part.modifiers, path)
 		part.blendShapes.orEmpty().forEachIndexed { bindingIndex, binding ->
 			val bindingPath = "$path.blendShapes[$bindingIndex]"
 			checkBinding(binding.keys, binding.forms.size, binding.neutralIndex, binding.limits, bindingPath)
@@ -168,6 +173,7 @@ internal object UmaPuppetShape {
 		val path = "deformers[${deformer.id}]"
 		checkColor(deformer.multiplyColor, "$path.multiplyColor")
 		checkColor(deformer.screenColor, "$path.screenColor")
+		checkModifiers(deformer.modifiers, path)
 
 		when (deformer.kind) {
 			UmaDeformerKind.Warp -> {
@@ -324,6 +330,51 @@ internal object UmaPuppetShape {
 			}
 		}
 		drawable.skin?.let { skin -> checkSkin(skin, mesh, "$path.skin") }
+		checkModifiers(drawable.modifiers, path)
+	}
+
+	/**
+	 * Validates an object's modifiers and their setting values (UMA §4.16).
+	 *
+	 * @param List<UmaModifier>? modifiers The modifiers to validate, or null.
+	 * @param String             path      The diagnostic path prefix for the owning object.
+	 */
+	private fun checkModifiers(modifiers: List<UmaModifier>?, path: String) {
+		for (modifier in modifiers.orEmpty()) {
+			for ((settingName, value) in modifier.settings.orEmpty()) {
+				checkSettingValue(value, "$path.modifiers[${modifier.id}].settings.$settingName")
+			}
+		}
+	}
+
+	/**
+	 * Validates that a modifier setting value contains no accessor at any depth (UMA §4.16).
+	 * Settings can be copied into other documents that lack the buffer an accessor references.
+	 *
+	 * @param JsonElement value The setting value or nested element to validate.
+	 * @param String      path  The diagnostic path of the setting.
+	 */
+	private fun checkSettingValue(value: JsonElement, path: String) {
+		if (UmaAccessor.of(value) != null) {
+			problem("$path holds an accessor, which a setting cannot")
+		}
+
+		when (value) {
+			is JsonObject -> {
+				value.values.forEach { member -> checkSettingValue(member, path) }
+			}
+
+			is JsonArray -> {
+				value.forEach { element -> checkSettingValue(element, path) }
+			}
+
+			is JsonPrimitive -> {
+				// Reject bare literals and numbers exceeding Double range, which the parser accepts but cannot re-serialize.
+				if (!value.isString && value !is JsonNull && value.booleanOrNull == null && value.doubleOrNull?.isFinite() != true) {
+					problem("$path holds ${value.content}, which is not a value JSON can hold")
+				}
+			}
+		}
 	}
 
 	/**
