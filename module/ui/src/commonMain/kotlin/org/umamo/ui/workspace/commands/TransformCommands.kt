@@ -9,9 +9,9 @@ import org.umamo.edit.transform.beginMeshOperator
 import org.umamo.edit.transform.beginObjectOperator
 import org.umamo.edit.transform.beginUvOperator
 import org.umamo.ui.action.Command
+import org.umamo.ui.action.CommandArgumentState
 import org.umamo.ui.action.CommandHint
 import org.umamo.ui.action.CommandSection
-import org.umamo.ui.action.CommandState
 import org.umamo.ui.action.CommandTable
 import org.umamo.ui.resources.*
 import org.umamo.ui.theme.LocalUmamoIcons
@@ -35,42 +35,45 @@ internal fun transformCommands(
 ): List<Command> =
 	commandTable(
 		CommandTable.Transform,
-		// Toolbar transforms, lit while their corresponding operator is active.
+		// Toolbar transforms, active while their corresponding operator is running.
 		Command(
 			"mesh.grab",
 			title = Res.string.cmd_mesh_grab,
 			availability = availability.hasDocument,
+			availableFor = availability.toolsWorkThere,
 			spaces = SpaceScope.WorkSurfaces,
 			hint = CommandHint(Res.string.status_bind_grab),
 			group = CommandSection.ToolTransform,
 			icon = LocalUmamoIcons.toolGrab,
-			state = operatorState(editorSession, MeshOperatorKind.Grab),
-		) {
-			beginTransform(editorSession, MeshOperatorKind.Grab, routing)
+			stateFor = operatorState(editorSession, MeshOperatorKind.Grab),
+		) { argument ->
+			beginTransform(editorSession, MeshOperatorKind.Grab, routing.aimedAt(argument))
 		},
 		Command(
 			"mesh.rotate",
 			title = Res.string.cmd_mesh_rotate,
 			availability = availability.hasDocument,
+			availableFor = availability.toolsWorkThere,
 			spaces = SpaceScope.WorkSurfaces,
 			hint = CommandHint(Res.string.status_bind_rotate),
 			group = CommandSection.ToolTransform,
 			icon = LocalUmamoIcons.toolRotate,
-			state = operatorState(editorSession, MeshOperatorKind.Rotate),
-		) {
-			beginTransform(editorSession, MeshOperatorKind.Rotate, routing)
+			stateFor = operatorState(editorSession, MeshOperatorKind.Rotate),
+		) { argument ->
+			beginTransform(editorSession, MeshOperatorKind.Rotate, routing.aimedAt(argument))
 		},
 		Command(
 			"mesh.scale",
 			title = Res.string.cmd_mesh_scale,
 			availability = availability.hasDocument,
+			availableFor = availability.toolsWorkThere,
 			spaces = SpaceScope.WorkSurfaces,
 			hint = CommandHint(Res.string.status_bind_scale),
 			group = CommandSection.ToolTransform,
 			icon = LocalUmamoIcons.toolScale,
-			state = operatorState(editorSession, MeshOperatorKind.Scale),
-		) {
-			beginTransform(editorSession, MeshOperatorKind.Scale, routing)
+			stateFor = operatorState(editorSession, MeshOperatorKind.Scale),
+		) { argument ->
+			beginTransform(editorSession, MeshOperatorKind.Scale, routing.aimedAt(argument))
 		},
 		// Cleanup signal clearing whichever of the three modal operator latches is live.
 		Command(
@@ -100,14 +103,17 @@ internal fun transformCommands(
 	)
 
 /**
- * Returns whether a modal transform of [kind] is active on the 2D viewport's geometry.
+ * Returns the command state indicating whether a modal transform of [kind] is running (scoped to a toolbar button's
+ * area when invoked with a surface argument).
  *
- * @param EditorSession?   editorSession The open document's session, or null, which has none in flight.
- * @param MeshOperatorKind kind          The transform.
- * @return CommandState The state of the command that begins [kind].
+ * @param EditorSession?   editorSession The open document's session, or null.
+ * @param MeshOperatorKind kind          The transform operator kind.
+ * @return CommandArgumentState The state of the command that begins [kind].
  */
-private fun operatorState(editorSession: EditorSession?, kind: MeshOperatorKind): CommandState =
-	CommandState { (editorSession?.activeMeshOperator?.value ?: editorSession?.activeObjectOperator?.value)?.kind == kind }
+private fun operatorState(editorSession: EditorSession?, kind: MeshOperatorKind): CommandArgumentState =
+	CommandArgumentState { argument ->
+		editorSession?.activeOperator?.let { operator -> operator.kind == kind && isActiveFor(argument, operator.areaId) } == true
+	}
 
 /**
  * Begins a modal transform of [kind] on the hovered surface: a UV operator in a UV editor, or an
@@ -136,7 +142,7 @@ private fun beginTransform(session: EditorSession?, kind: MeshOperatorKind, rout
 			}
 		}
 
-		// The pointer has never touched a viewport and is not over a UV editor: nowhere to run it.
+		// No hovered viewport or UV editor displaying a page or layer.
 		null -> {}
 	}
 }

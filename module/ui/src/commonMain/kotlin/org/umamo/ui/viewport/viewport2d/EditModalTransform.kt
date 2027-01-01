@@ -11,7 +11,6 @@ import org.umamo.edit.PROPORTIONAL_RADIUS_STEP_FACTOR
 import org.umamo.edit.ProportionalEditState
 import org.umamo.edit.editKind
 import org.umamo.edit.mesh.MeshRestPositions
-import org.umamo.edit.mesh.withMeshPositions
 import org.umamo.edit.transform.IndividualOriginScope
 import org.umamo.edit.transform.ModalCaptureSource
 import org.umamo.edit.transform.ModalTransformCapture
@@ -89,12 +88,15 @@ internal class EditGesture(
 internal class EditModalTransform(
 	private val areaId: String,
 	private val session: EditorSession,
-	private val pushPreview: (PuppetModel) -> Unit,
+	pushPreview: (PuppetModel) -> Unit,
 	livePreview: LiveMeshPreview? = null,
-	private val pushPosePreview: (DeformerFormOverrides) -> Unit = {},
+	pushPosePreview: (DeformerFormOverrides) -> Unit = {},
 ) : ModalTransformTarget {
 	/** The preview this transform writes, using the window's or else a private slot nothing reads. */
 	private val livePreview: LiveMeshPreview = livePreview ?: LiveMeshPreview()
+
+	/** Displays uncommitted drive results. */
+	private val drivePreview = MeshDrivePreview(session, this.livePreview, pushPreview, pushPosePreview)
 
 	/**
 	 * The per-area modal-gesture bookkeeping (last pointer, capture + preview, gesture origin, area origin,
@@ -247,10 +249,7 @@ internal class EditModalTransform(
 		val owned = gesture.end()
 
 		if (owned) {
-			livePreview.restByDrawable = null
-			livePreview.clearLattices()
-			livePreview.clearBones()
-			livePreview.envelopeByBone = null
+			drivePreview.clear()
 		}
 
 		return owned
@@ -469,8 +468,7 @@ internal class EditModalTransform(
 	}
 
 	/**
-	 * Lands one drive on the UI thread, re-folding onto the session's current model if a commit replaced [request.baseModel]
-	 * mid-drag.
+	 * Lands one drive on the UI thread and shows it.
 	 *
 	 * @param MeshDriveRequest request The request.
 	 * @param MeshDriveResult  result  Its result.
@@ -481,21 +479,6 @@ internal class EditModalTransform(
 		publishedRequest = request
 		publishedResult = result
 		gesture.preview = result.preview
-		livePreview.restByDrawable = result.preview
-		livePreview.showLattices(result.latticeWorld, result.latticeForms, result.latticeDepth)
-		livePreview.showBones(result.boneWorld)
-		livePreview.envelopeByBone = result.boneEnvelopes.takeIf { sizes -> sizes.isNotEmpty() }
-
-		if (result.latticeForms.isNotEmpty()) {
-			pushPosePreview(DeformerFormOverrides(lattices = result.latticeForms))
-		}
-
-		if (result.preview.isEmpty()) {
-			return
-		}
-
-		val current = session.model.value
-
-		pushPreview(if (request.baseModel === current) result.folded else current.withMeshPositions(result.preview))
+		drivePreview.show(request.baseModel, result)
 	}
 }

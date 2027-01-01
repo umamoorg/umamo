@@ -4,14 +4,14 @@ import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.ui.unit.dp
 import org.umamo.ui.viewport.ViewportSettings
 
-/* Application defaults for the 2D viewport's floating chrome (toolbar and sidebar visibility),
+/* Application defaults for the work surfaces' floating chrome (toolbar and sidebar visibility),
  * resolved from settings (ViewportSettings.SHOW_TOOLBAR_KEY / SHOW_SIDEBAR_KEY) and overridden per area
  * by ChromeVisibility.  LocalOperationStripInset sits here as the seam between the strip host and the
  * viewport zoom badge. */
 
 /**
  * The active [ViewportChromeState] defaults.  Non-static: the persistent shell swaps the value on every
- * settings change, and readers (the viewport body, the sidebar) must recompose with it.
+ * settings change, and readers (the toolbar, the sidebar) must recompose with it.
  */
 val LocalViewportChrome = compositionLocalOf { ViewportChromeState() }
 

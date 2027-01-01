@@ -190,7 +190,7 @@ internal class DrawableWorldGeometry(
 	 *
 	 * @return FloatArray The world positions, interleaved; [world] itself for a mesh at its default form.
 	 */
-	private fun defaultWorld(): FloatArray = if (defaultLocal === local) world else drawnFrom(mapping.localToWorld(posed(defaultLocal)), allIndices)
+	fun defaultWorld(): FloatArray = if (defaultLocal === local) world else drawnFrom(mapping.localToWorld(posed(defaultLocal)), allIndices)
 
 	/**
 	 * Applies the captured keyform blend delta to [base].

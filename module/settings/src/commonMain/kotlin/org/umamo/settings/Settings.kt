@@ -44,15 +44,15 @@ class Settings private constructor(
 	 * @param String key Dotted key, e.g. `"input.keybinding.preset"`.
 	 * @return JsonElement? The value (user override, else default), or null if absent.
 	 */
-	fun get(key: String): JsonElement? {
-		var current: JsonElement = merged
+	fun get(key: String): JsonElement? = valueAt(merged, key)
 
-		for (segment in key.split('.')) {
-			current = (current as? JsonObject)?.get(segment) ?: return null
-		}
-
-		return current
-	}
+	/**
+	 * Resolves a dotted [key] to its bundled default value, ignoring user overrides.
+	 *
+	 * @param String key Dotted key, e.g. `"viewport.brush.grab.size"`.
+	 * @return JsonElement? The default value, or null if absent.
+	 */
+	fun getDefault(key: String): JsonElement? = valueAt(defaults, key)
 
 	/**
 	 * Reads a string setting.
@@ -165,6 +165,23 @@ class Settings private constructor(
 		 */
 		private fun parseObjectOrEmpty(text: String): JsonObject =
 			runCatching { JSON.parseToJsonElement(text) as? JsonObject }.getOrNull() ?: JsonObject(emptyMap())
+
+		/**
+		 * Resolves a dotted [key] in [root].
+		 *
+		 * @param JsonObject root The object to look in.
+		 * @param String     key  The dotted key.
+		 * @return JsonElement? The value, or null if absent.
+		 */
+		private fun valueAt(root: JsonObject, key: String): JsonElement? {
+			var current: JsonElement = root
+
+			for (segment in key.split('.')) {
+				current = (current as? JsonObject)?.get(segment) ?: return null
+			}
+
+			return current
+		}
 
 		/**
 		 * Deep-merges [overlay] onto [base]: nested objects merge recursively; any other value is replaced.

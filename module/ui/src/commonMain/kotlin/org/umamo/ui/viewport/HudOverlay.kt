@@ -17,6 +17,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
+import org.umamo.edit.ActiveSelectTool
+import org.umamo.edit.BrushKind
 import org.umamo.edit.DepthSurface
 import org.umamo.edit.EditorMode
 import org.umamo.edit.EditorSession
@@ -25,11 +27,16 @@ import org.umamo.edit.ProportionalEditState
 import org.umamo.edit.ProportionalFalloff
 import org.umamo.edit.SelectionTarget
 import org.umamo.edit.TransformAxisConstraint
+import org.umamo.edit.brush.RelaxMethod
 import org.umamo.edit.selectsObjects
 import org.umamo.edit.toSelectionTarget
 import org.umamo.render.ViewportCamera
 import org.umamo.runtime.model.partNameByDrawable
+import org.umamo.ui.action.CommandFamily
+import org.umamo.ui.action.LocalCommands
+import org.umamo.ui.action.titleInEffect
 import org.umamo.ui.kit.Text
+import org.umamo.ui.kit.field.formatDecimals
 import org.umamo.ui.resources.*
 import org.umamo.ui.theme.LocalUmamoColors
 import org.umamo.ui.theme.LocalUmamoTypography
@@ -38,6 +45,9 @@ import kotlin.math.roundToInt
 
 /** How wide each active-mesh info row may get before it ellipsizes, so one long name cannot cover the art. */
 private val ACTIVE_MESH_INFO_MAX_WIDTH = 260.dp
+
+/** Decimal places used when formatting strength in [BrushBadge], matching the strength field. */
+private const val BRUSH_BADGE_STRENGTH_DECIMALS = 2
 
 /**
  * The top-left active-object info chip shared by the 2D viewport and the UV editor, displaying part, name,
@@ -196,7 +206,6 @@ internal fun ModalOperatorBadge(
 	detail: String = "",
 	modifier: Modifier = Modifier,
 ) {
-	val hudColors = LocalUmamoColors.current
 	val operatorLabel = stringResource(operatorKind.labelResource())
 	// A locked Rotate rotates about its axis in depth; a locked Grab or Scale runs along it.
 	val rotatesAbout = operatorKind == MeshOperatorKind.Rotate
@@ -213,9 +222,57 @@ internal fun ModalOperatorBadge(
 		} else {
 			""
 		}
+	ToolStatusChip(text = operatorLabel + axisSuffix + proportionalSuffix + detail, modifier = modifier)
+}
+
+/**
+ * Displays the top-center HUD badge for an armed brush, showing its name, radius, and strength.
+ *
+ * @param BrushKind brush    The armed brush.
+ * @param Modifier  modifier The layout modifier.
+ */
+@Composable
+internal fun BrushBadge(brush: BrushKind, modifier: Modifier = Modifier) {
+	val brushName = LocalCommands.current.titleInEffect(CommandFamily.Brush) ?: return
+	// Read brush settings here so scrolling the wheel recomposes only this badge.
+	val settings = LocalBrushSettings.current[brush]
+	ToolStatusChip(
+		text = stringResource(Res.string.hud_brush, brushName, settings.size.roundToInt(), formatDecimals(settings.strength, BRUSH_BADGE_STRENGTH_DECIMALS)),
+		modifier = modifier,
+	)
+}
+
+/**
+ * Displays the top-center HUD badge showing Circle select's name and radius in the area where it is armed.
+ *
+ * @param EditorSession session  The session holding the active select tool.
+ * @param String        areaId   The area hosting this badge.
+ * @param Modifier      modifier The layout modifier.
+ */
+@Composable
+internal fun CircleSelectBadge(session: EditorSession, areaId: String, modifier: Modifier = Modifier) {
+	val selectTool by session.activeSelectTool.collectAsState()
+
+	if ((selectTool as? ActiveSelectTool.Circle)?.areaId != areaId) {
+		return
+	}
+
+	val size = LocalBrushSettings.current.circleSelectSize
+	ToolStatusChip(text = stringResource(Res.string.hud_circle_select, stringResource(Res.string.cmd_mesh_circle_select), size.roundToInt()), modifier = modifier)
+}
+
+/**
+ * Renders a top-center status chip describing the active tool in a viewport or UV editor.
+ *
+ * @param String   text     The localized status text.
+ * @param Modifier modifier The layout modifier.
+ */
+@Composable
+private fun ToolStatusChip(text: String, modifier: Modifier) {
+	val hudColors = LocalUmamoColors.current
 	Box(modifier = modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
 		Text(
-			text = operatorLabel + axisSuffix + proportionalSuffix + detail,
+			text = text,
 			style = LocalUmamoTypography.current.labelMedium,
 			color = hudColors.viewportBadgeText,
 			modifier =
@@ -254,6 +311,20 @@ internal fun falloffLabelResource(falloff: ProportionalFalloff): StringResource 
  */
 @Composable
 internal fun falloffLabel(falloff: ProportionalFalloff): String = stringResource(falloffLabelResource(falloff))
+
+/**
+ * The localized name of one of the Relax brush's methods, for the Tool tab and the operation strip.
+ *
+ * @param RelaxMethod method The method.
+ * @return String The localized method name.
+ */
+@Composable
+internal fun relaxMethodLabel(method: RelaxMethod): String =
+	when (method) {
+		RelaxMethod.Laplacian -> stringResource(Res.string.brush_method_laplacian)
+		RelaxMethod.Hc -> stringResource(Res.string.brush_method_hc)
+		RelaxMethod.Geometry -> stringResource(Res.string.brush_method_geometry)
+	}
 
 /**
  * The localized name of a depth surface, for the depth inset's readout and the operation strip's Surface row.

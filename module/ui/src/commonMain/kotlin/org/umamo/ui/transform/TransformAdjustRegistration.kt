@@ -26,8 +26,8 @@ import org.umamo.runtime.model.ElementOwner
 
 /*
  * Operation-strip registrations for 2D modal transforms (Edit/Pose element transforms, vertex slide,
- * and Object transforms).  Lives in :ui because reruns replay frozen OwnerWorldGeometry, which
- * requires :render's evaluator; row definitions stay in :edit (TransformAdjust.kt).
+ * and Object transforms).  Lives in :ui because reruns replay frozen OwnerWorldGeometry, which requires
+ * :render's evaluator; row definitions stay in :edit (TransformAdjust.kt).
  */
 
 /**

@@ -103,8 +103,8 @@ internal class LatticeCageProducer {
 	 * @property LatticeDepth       depth      How deep each point sits.
 	 * @property FloatArray         cage       The points with the cell centers appended.
 	 * @property LatticeBackFacing? backFacing The lattice's back-facing parts, or null for none.
-	 * @property Float              dotSpacing How far apart the world points sit ([pointSpacing]), which the cage's dots
-	 *                                         shrink to fit at low zoom.
+	 * @property Float              dotSpacing How far apart the points sit, depth included ([pointSpacing]), which the
+	 *                                         cage's dots shrink to fit at low zoom.
 	 */
 	private class CagePositions(
 		val source: EvaluationSource?,
@@ -196,16 +196,15 @@ internal class LatticeCageProducer {
 	}
 
 	/**
-	 * The cage over [entries] at [positionsById], or the previous instance when its overlay and every position array
-	 * are the same; null for no entries.
+	 * The cage over [entries] at [positionsById], or the previous instance when its overlay, every position array, and
+	 * every spacing are the same; null for no entries.
 	 *
 	 * @param MeshOverlaySelectMode         selectMode     The select mode.
 	 * @param List<MeshOverlayMesh>         entries        The entries, in layout order.
 	 * @param MeshOverlaySizes              sizes          The overlay sizes.
 	 * @param Map<ElementOwner, FloatArray> positionsById  Each entry's cage positions.
 	 * @param Map<ElementOwner, IntArray>   trianglesById  Each entry's triangles.
-	 * @param Map<ElementOwner, Float>      dotSpacingById How far apart each entry's points sit, measured off the same
-	 *                                                     world points as its positions.
+	 * @param Map<ElementOwner, Float>      dotSpacingById Point spacing per entry, measured from its world positions and depth.
 	 * @return DirectMeshOverlay? The cage, or null for none.
 	 */
 	private fun cageOf(
@@ -227,7 +226,7 @@ internal class LatticeCageProducer {
 		lastOverlay = overlay
 		val previousCage = lastCage
 
-		if (previousCage != null && previousCage.overlay === overlay && samePositions(previousCage.positionsByOwner, positionsById)) {
+		if (previousCage != null && previousCage.overlay === overlay && samePositions(previousCage.positionsByOwner, positionsById) && previousCage.dotSpacingByOwner == dotSpacingById) {
 			return previousCage
 		}
 
@@ -278,7 +277,7 @@ internal class LatticeCageProducer {
 			return cached
 		}
 
-		val positions = CagePositions(null, world, shownDepth, cagePositionsOf(world, topology), topology.layout.backFacingOf(world, shownDepth), pointSpacing(world, topology.layout.edgeEndpoints, topology.pointCount))
+		val positions = CagePositions(null, world, shownDepth, cagePositionsOf(world, topology), topology.layout.backFacingOf(world, shownDepth), dotSpacingOf(world, shownDepth, topology))
 		liveById[deformerId] = positions
 
 		return positions
@@ -311,18 +310,31 @@ internal class LatticeCageProducer {
 		}
 
 		val depth = lattice.gridDepth
-		// A depth-only change keeps the cage's arrays, so the renderer re-uploads nothing but the flags it marks.
+		// A depth-only change keeps the cage's arrays, so the renderer re-uploads nothing but the flags it marks and
+		// re-sizes the dots.
 		val positions =
 			if (cached != null && fits && cached.world.contentEquals(world)) {
-				val backFacing = if (latticeDepthsEqual(cached.depth, depth, topology.pointCount)) cached.backFacing else topology.layout.backFacingOf(cached.world, depth)
-				CagePositions(source, cached.world, depth, cached.cage, backFacing, cached.dotSpacing)
+				val sameDepth = latticeDepthsEqual(cached.depth, depth, topology.pointCount)
+				val backFacing = if (sameDepth) cached.backFacing else topology.layout.backFacingOf(cached.world, depth)
+				val dotSpacing = if (sameDepth) cached.dotSpacing else dotSpacingOf(cached.world, depth, topology)
+				CagePositions(source, cached.world, depth, cached.cage, backFacing, dotSpacing)
 			} else {
-				CagePositions(source, world, depth, cagePositionsOf(world, topology), topology.layout.backFacingOf(world, depth), pointSpacing(world, topology.layout.edgeEndpoints, topology.pointCount))
+				CagePositions(source, world, depth, cagePositionsOf(world, topology), topology.layout.backFacingOf(world, depth), dotSpacingOf(world, depth, topology))
 			}
 		evaluatedById[deformerId] = positions
 
 		return positions
 	}
+
+	/**
+	 * Computes a lattice's point spacing (including depth) for shrinking cage dots at low zoom.
+	 *
+	 * @param FloatArray   world    The lattice's world points, interleaved x, z.
+	 * @param LatticeDepth depth    Per-point depth values.
+	 * @param CageTopology topology The lattice's topology.
+	 * @return Float The computed spacing.
+	 */
+	private fun dotSpacingOf(world: FloatArray, depth: LatticeDepth, topology: CageTopology): Float = pointSpacing(world, topology.layout.edgeEndpoints, topology.pointCount, depth)
 
 	/**
 	 * Whether two position maps hold the same arrays for the same owners, in the same order.

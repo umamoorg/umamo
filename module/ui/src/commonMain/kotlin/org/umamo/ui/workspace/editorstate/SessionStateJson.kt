@@ -17,7 +17,6 @@ import org.umamo.edit.ParameterControl
 import org.umamo.edit.ParameterSelection
 import org.umamo.edit.Pose
 import org.umamo.edit.ProportionalEditState
-import org.umamo.edit.ProportionalFalloff
 import org.umamo.edit.Selection
 import org.umamo.edit.SelectionTarget
 import org.umamo.edit.SessionViewState
@@ -31,6 +30,8 @@ import org.umamo.runtime.model.DrawableId
 import org.umamo.runtime.model.ParameterId
 import org.umamo.runtime.model.PartId
 import org.umamo.runtime.model.PuppetModel
+import org.umamo.ui.viewport.falloffNamed
+import org.umamo.ui.viewport.falloffWireName
 
 /*
  * Serialization for the editor entry's session block (docs/format/UMA.md §7.4).  Read tolerantly and
@@ -224,7 +225,7 @@ fun sessionViewStateOf(tree: JsonObject?): SessionViewState? {
 		proportionalSettings =
 			proportional?.let { block ->
 				ProportionalEditState(
-					falloff = stringOf(block, "falloff")?.let { wireName -> ProportionalFalloff.entries.firstOrNull { falloff -> falloffWireName(falloff) == wireName } } ?: DEFAULT_PROPORTIONAL_SETTINGS.falloff,
+					falloff = stringOf(block, "falloff")?.let(::falloffNamed) ?: DEFAULT_PROPORTIONAL_SETTINGS.falloff,
 					radiusWorld = finiteFloatOf(block["radius"])?.takeIf { radius -> radius > 0f } ?: DEFAULT_PROPORTIONAL_SETTINGS.radiusWorld,
 					connectedOnly = booleanOf(block, "connectedOnly") ?: false,
 				)
@@ -405,25 +406,6 @@ private fun pivotWireName(mode: TransformPivotMode): String =
 		TransformPivotMode.IndividualOrigins -> "individualOrigins"
 		TransformPivotMode.ActiveElement -> "activeElement"
 		TransformPivotMode.Cursor -> "cursor"
-	}
-
-/**
- * A proportional falloff's name in the editor entry.
- *
- * @param ProportionalFalloff falloff The falloff.
- * @return String The wire name.
- */
-private fun falloffWireName(falloff: ProportionalFalloff): String =
-	// UMA §7.4: `proportional.falloff`.
-	when (falloff) {
-		ProportionalFalloff.Smooth -> "smooth"
-		ProportionalFalloff.Sphere -> "sphere"
-		ProportionalFalloff.Root -> "root"
-		ProportionalFalloff.InverseSquare -> "inverseSquare"
-		ProportionalFalloff.Sharp -> "sharp"
-		ProportionalFalloff.Linear -> "linear"
-		ProportionalFalloff.Constant -> "constant"
-		ProportionalFalloff.Random -> "random"
 	}
 
 /**

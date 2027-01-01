@@ -3,41 +3,35 @@ package org.umamo.ui.workspace.spaces.viewport2d
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.unit.dp
-import org.umamo.ui.kit.PointerShield
 import org.umamo.ui.kit.menu.ContextMenuArea
 import org.umamo.ui.model.LocalEditorSession
 import org.umamo.ui.model.LocalPuppetViewportService
 import org.umamo.ui.resources.*
 import org.umamo.ui.theme.LocalUmamoColors
-import org.umamo.ui.theme.LocalUmamoShapes
 import org.umamo.ui.viewport.ApplicationGridMirror
 import org.umamo.ui.viewport.LocalAreaOverlays
 import org.umamo.ui.viewport.rememberAnyGestureLive
-import org.umamo.ui.viewport.rememberGestureOwnsAreaPointer
+import org.umamo.ui.viewport.rememberAreaPointerUse
 import org.umamo.ui.viewport.viewport2d.ViewportSpaceCamera
 import org.umamo.ui.workspace.AreaScope
 import org.umamo.ui.workspace.LocalAreaCameraHub
 import org.umamo.ui.workspace.LocalAreaOverlayHub
 import org.umamo.ui.workspace.LocalAreaToolbarHub
-import org.umamo.ui.workspace.LocalViewportChrome
 import org.umamo.ui.workspace.LocalViewportHost
 import org.umamo.ui.workspace.SpaceKind
 import org.umamo.ui.workspace.sidebar.LocalAreaSidebarHub
 import org.umamo.ui.workspace.sidebar.SidebarDrawer
+import org.umamo.ui.workspace.toolbar.WorkSurfaceToolbar
 
 /*
- * The 2D viewport space comprises the body (this file), its header controls, and the toolbar floating over the
- * surface (ViewportToolbarOverlay.kt).  The sidebar is the shared work-surface drawer of
- * org.umamo.ui.workspace.sidebar, and the surface itself is injected through ViewportHost and built in
- * org.umamo.ui.viewport.viewport2d.
+ * The 2D viewport space comprises the body (this file) and its header controls.  The toolbar and the sidebar are the
+ * shared work-surface chrome of org.umamo.ui.workspace.toolbar and org.umamo.ui.workspace.sidebar, and the surface
+ * itself is injected through ViewportHost and built in org.umamo.ui.viewport.viewport2d.
  */
 
 /**
@@ -52,7 +46,6 @@ import org.umamo.ui.workspace.sidebar.SidebarDrawer
 @Composable
 internal fun Viewport2DBody(scope: AreaScope) {
 	val host = LocalViewportHost.current
-	val chrome = LocalViewportChrome.current
 	// Shared with the header's overlays control; created even without a host so settings persist.
 	val viewState = scope.spaceState(VIEWPORT_VIEW_STATE_KEY) { Viewport2DViewState() }
 	// Register this area's camera controller for its lifetime so view commands target this area when active.
@@ -84,7 +77,7 @@ internal fun Viewport2DBody(scope: AreaScope) {
 	// Kept here so grid popover fields and snap commands work even without a renderer.
 	ApplicationGridMirror(viewState.overlays)
 	// Let active viewport gestures keep tracking the pointer when crossing over floating chrome.
-	val gestureOwnsPointer = rememberGestureOwnsAreaPointer(session, scope.areaId)
+	val passPointerThrough = !rememberAreaPointerUse(session, scope.areaId).chromeTakesPointer
 	val contextMenu = rememberViewportContextMenu(session)
 	val anyGestureLive = rememberAnyGestureLive(session)
 	// Pass overlay visibility via local because the host seam accepts only the area id.
@@ -98,25 +91,19 @@ internal fun Viewport2DBody(scope: AreaScope) {
 				}
 			}
 
-			if (viewState.toolbar.isShown(chrome.showToolbar)) {
-				// Clipped to the strip's outline after the margin, so only the strip itself keeps the pointer.
-				PointerShield(
-					passPointerThrough = gestureOwnsPointer,
-					modifier =
-						Modifier
-							.align(Alignment.CenterStart)
-							.padding(start = 6.dp)
-							.clip(LocalUmamoShapes.current.small),
-				) {
-					ViewportToolbarOverlay()
-				}
-			}
+			WorkSurfaceToolbar(
+				areaId = scope.areaId,
+				space = SpaceKind.Viewport2D,
+				visibility = viewState.toolbar,
+				passPointerThrough = passPointerThrough,
+				modifier = Modifier.align(Alignment.CenterStart),
+			)
 
 			SidebarDrawer(
 				areaId = scope.areaId,
 				space = SpaceKind.Viewport2D,
 				state = viewState.sidebar,
-				passPointerThrough = gestureOwnsPointer,
+				passPointerThrough = passPointerThrough,
 				modifier = Modifier.align(Alignment.CenterEnd),
 			)
 		}

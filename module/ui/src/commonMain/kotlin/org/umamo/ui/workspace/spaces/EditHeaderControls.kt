@@ -24,17 +24,16 @@ import org.umamo.edit.MeshSelection
 import org.umamo.edit.selectsObjects
 import org.umamo.ui.action.Command
 import org.umamo.ui.action.CommandFamily
-import org.umamo.ui.action.CommandRegistry
 import org.umamo.ui.action.CommandSection
 import org.umamo.ui.action.LocalCommands
 import org.umamo.ui.action.ObserveForCommands
+import org.umamo.ui.action.familyButtons
 import org.umamo.ui.action.rowLabelText
 import org.umamo.ui.action.titleText
 import org.umamo.ui.kit.BelowAnchorPositionProvider
 import org.umamo.ui.kit.StackAxis
 import org.umamo.ui.kit.Tooltip
 import org.umamo.ui.kit.button.ButtonGroup
-import org.umamo.ui.kit.button.ButtonGroupItem
 import org.umamo.ui.kit.chip.ChipToggle
 import org.umamo.ui.kit.chip.DropdownChip
 import org.umamo.ui.kit.chip.FilterSectionLabel
@@ -158,7 +157,12 @@ internal fun SnapDropdown(kind: SnapMenuKind) {
 		enabled = session != null,
 	) {
 		Menu(
-			items = cursorItems + MenuItem.Separator + selectionItems,
+			items =
+				buildList {
+					addAll(cursorItems)
+					add(MenuItem.Separator)
+					addAll(selectionItems)
+				},
 			onDismissRequest = { expanded = false },
 			positionProvider = BelowAnchorPositionProvider,
 		)
@@ -319,33 +323,3 @@ private fun ProportionalSizeRow(size: ProportionalSizeField) {
 		)
 	}
 }
-
-/**
- * A command family as button-group segments, in the family's order: each wears its command's glyph, is lit while its
- * command is the one in effect, and dispatches it when picked.  A segment is its glyph, so a member with none drawn
- * has no segment.
- *
- * @param CommandFamily   family   The family the segments stand for.
- * @param CommandRegistry commands The registry the family is listed from and its segments dispatch through.
- * @param Boolean         labeled  Whether a segment shows its member's label beside the glyph, as an option list does.
- * @return List<ButtonGroupItem> The segments.
- */
-@Composable
-private fun familyButtons(
-	family: CommandFamily,
-	commands: CommandRegistry,
-	labeled: Boolean,
-): List<ButtonGroupItem> =
-	commands.inGroup(family).mapNotNull { member ->
-		member.icon?.let { icon ->
-			val label = member.rowLabelText() ?: member.id
-
-			ButtonGroupItem(
-				icon = icon,
-				selected = member.isOn(),
-				onClick = { commands.invoke(member.id) },
-				contentDescription = label,
-				label = label.takeIf { labeled },
-			)
-		}
-	}

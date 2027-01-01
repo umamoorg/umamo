@@ -7,7 +7,6 @@ import androidx.compose.ui.input.pointer.isCtrlPressed
 import androidx.compose.ui.input.pointer.isMetaPressed
 import androidx.compose.ui.input.pointer.isShiftPressed
 import androidx.compose.ui.unit.IntSize
-import org.umamo.edit.ActiveSelectTool
 import org.umamo.edit.EditorSession
 import org.umamo.edit.MeshElement
 import org.umamo.edit.MeshSelection
@@ -15,40 +14,27 @@ import org.umamo.edit.MeshSelectionOps
 import org.umamo.edit.MeshTopology
 import org.umamo.render.ViewportCamera
 import org.umamo.runtime.model.ElementOwner
-
-/**
- * The kind of an area-owned select tool, the key of the cancel backstop each overlay runs
- * (`LaunchedEffect(selectToolKind) { marquee.cancel() }`).  It is the kind, not the whole tool value,
- * because resizing a circle brush makes a new Circle that must not wipe the in-flight stroke.
- *
- * @param ActiveSelectTool? ownedSelectTool The select tool this area owns, or null.
- * @return Int A kind ordinal: 0 none, 1 armed box, 2 circle.
- */
-internal fun selectToolKind(ownedSelectTool: ActiveSelectTool?): Int =
-	when (ownedSelectTool) {
-		null -> 0
-		is ActiveSelectTool.BoxArmed -> 1
-		is ActiveSelectTool.Circle -> 2
-	}
+import org.umamo.ui.viewport.BrushSettingsStore
 
 /**
  * Creates a [MarqueeSelectController] bound to the mesh-element selection domain.
  *
- * @param EditorSession session       The editor session.
- * @param Function      geometries    Shown meshes' gizmo geometry, read per call.
- * @param Function      previewStroke Publishes live circle strokes and null when ended.
+ * @param EditorSession      session       The editor session.
+ * @param BrushSettingsStore brushSettings Application brush settings supplying the circle radius.
+ * @param Function           geometries    Shown meshes' gizmo geometry, read per call.
+ * @param Function           previewStroke Publishes live circle strokes and null when ended.
  * @return MarqueeSelectController<MeshSelection> The marquee controller.
  */
 internal fun meshMarquee(
 	session: EditorSession,
+	brushSettings: BrushSettingsStore,
 	geometries: () -> List<GizmoMeshGeometry>,
 	previewStroke: (MeshSelection?) -> Unit = {},
 ): MarqueeSelectController<MeshSelection> =
 	MarqueeSelectController(
+		brushSettings = brushSettings,
 		seedStroke = { session.meshSelection.value },
-		stampStroke = { working, erasing, center, radiusPx, stampCamera, stampSize ->
-			circleSelection(working, erasing, center, radiusPx, geometries(), stampCamera, stampSize)
-		},
+		paintDabs = { working, erasing, dabs -> circleSelection(working, erasing, dabs, geometries()) },
 		commitStroke = { stroke -> session.setMeshSelection(stroke) },
 		previewStroke = previewStroke,
 		applyBox = { start, end, additive, boxCamera, boxSize ->
@@ -59,7 +45,6 @@ internal fun meshMarquee(
 				}
 			session.setMeshSelection(MeshSelectionOps.box(selection, insideByOwner, additive = additive))
 		},
-		setCircleRadius = { radiusPx -> session.setCircleRadius(radiusPx) },
 		clearTool = { session.clearSelectTool() },
 		setGestureActive = { active -> session.setViewportGestureActive(active) },
 	)

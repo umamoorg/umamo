@@ -198,81 +198,9 @@ internal fun facesInBox(
 		.toSet<MeshElement>()
 
 /**
- * The set of vertices whose screen projection lies within [radiusPx] of [center] - the Circle-select
- * brush.
- *
- * @param FloatArray     positions The interleaved world posed positions.
- * @param Offset         center    The brush center in screen pixels.
- * @param Float          radiusPx  The brush radius in screen pixels.
- * @param ViewportCamera camera    The area camera.
- * @param IntSize        size      The area size in pixels.
- * @param BooleanArray?  excluded  The vertices the brush leaves out, by index, or null for none.
- * @return Set<Int> The enclosed vertex indices.
- */
-internal fun verticesInCircle(positions: FloatArray, center: Offset, radiusPx: Float, camera: ViewportCamera, size: IntSize, excluded: BooleanArray? = null): Set<Int> =
-	org.umamo.render.pick
-		.verticesInCircle(positions, center.x, center.y, radiusPx, camera, size.width, size.height)
-		.withoutExcluded(excluded)
-
-/**
- * The set of edges the brush touches (the disc overlaps the segment in screen space).
- *
- * @param FloatArray             positions The interleaved world posed positions.
- * @param List<MeshElement.Edge> edges     The mesh's unique edges.
- * @param Offset                 center    The brush center in screen pixels.
- * @param Float                  radiusPx  The brush radius in screen pixels.
- * @param ViewportCamera         camera    The area camera.
- * @param IntSize                size      The area size in pixels.
- * @param BooleanArray?          excluded  The edges the brush leaves out, by ordinal in [edges], or null for none.
- * @return Set<MeshElement> The touched edges.
- */
-internal fun edgesInCircle(
-	positions: FloatArray,
-	edges: List<MeshElement.Edge>,
-	center: Offset,
-	radiusPx: Float,
-	camera: ViewportCamera,
-	size: IntSize,
-	excluded: BooleanArray? = null,
-): Set<MeshElement> =
-	org.umamo.render.pick
-		.edgesInCircle(positions, edgeEndpointsOf(edges), center.x, center.y, radiusPx, camera, size.width, size.height)
-		.withoutExcluded(excluded)
-		.map { edgeOrdinal -> edges[edgeOrdinal] }
-		.toSet()
-
-/**
- * The set of faces whose screen centroid lies within [radiusPx] of [center] - matching the centroid dot
- * the face-mode overlay draws.
- *
- * @param FloatArray      positions The interleaved world posed positions.
- * @param ElementTopology topology  The mesh's topology (its faces).
- * @param Offset          center    The brush center in screen pixels.
- * @param Float           radiusPx  The brush radius in screen pixels.
- * @param ViewportCamera  camera    The area camera.
- * @param IntSize         size      The area size in pixels.
- * @param BooleanArray?   excluded  The faces the brush leaves out, by ordinal, or null for none.
- * @return Set<MeshElement> The touched faces.
- */
-internal fun facesInCircle(
-	positions: FloatArray,
-	topology: ElementTopology,
-	center: Offset,
-	radiusPx: Float,
-	camera: ViewportCamera,
-	size: IntSize,
-	excluded: BooleanArray? = null,
-): Set<MeshElement> =
-	org.umamo.render.pick
-		.facesInCircle(positions, topology.faceCorners, topology.cornersPerFace, center.x, center.y, radiusPx, camera, size.width, size.height)
-		.withoutExcluded(excluded)
-		.map { faceOrdinal -> MeshElement.Face(faceOrdinal) }
-		.toSet<MeshElement>()
-
-/**
  * These ordinals less the ones [excluded] marks, or this set itself when nothing is excluded.
  *
  * @param BooleanArray? excluded The ordinals to leave out, or null for none.
  * @return Set<Int> The ordinals kept.
  */
-private fun Set<Int>.withoutExcluded(excluded: BooleanArray?): Set<Int> = if (excluded == null) this else filterNotTo(HashSet()) { ordinal -> excluded[ordinal] }
+internal fun Set<Int>.withoutExcluded(excluded: BooleanArray?): Set<Int> = if (excluded == null) this else filterNotTo(HashSet()) { ordinal -> excluded[ordinal] }

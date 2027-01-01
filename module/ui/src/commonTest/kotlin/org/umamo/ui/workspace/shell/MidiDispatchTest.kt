@@ -5,6 +5,7 @@ import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
+import org.umamo.edit.EditorMode
 import org.umamo.edit.EditorSession
 import org.umamo.runtime.model.PuppetModel
 import org.umamo.ui.action.Command
@@ -22,6 +23,7 @@ import org.umamo.ui.resources.Res
 import org.umamo.ui.resources.cmd_controller_slot
 import org.umamo.ui.resources.cmd_mesh_grab
 import org.umamo.ui.workspace.ShellOverlayState
+import org.umamo.ui.workspace.commands.commandFixtureSession
 import kotlin.math.roundToInt
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -147,6 +149,23 @@ class MidiDispatchTest {
 			send(dispatch, event(0xB0, 45, 0), event(0xB0, 45, 127))
 
 			assertEquals(listOf("button.command"), ran)
+		}
+
+	/** During an active brush stroke, MIDI presses run only brush-resize commands. */
+	@Test
+	fun aHeldBrushStrokeKeepsPressesBack() =
+		runTest {
+			val session = commandFixtureSession(EditorMode.Edit)
+			registry.register(Command("mesh.circleSelect.grow", title = Res.string.cmd_mesh_grab) { ran.add("mesh.circleSelect.grow") })
+			val held = ShellModalState(editorSession = session, commandRegistry = registry, keymap = Keymap(emptyMap(), mapOf(pad to "pad.command", button to "mesh.circleSelect.grow")))
+			val dispatch = MidiDispatch(backgroundScope, { held }, { controls })
+			session.setBrushStrokeRunning(true)
+			send(dispatch, event(0x99, 36, 100), event(0xB0, 45, 127))
+			assertEquals(listOf("mesh.circleSelect.grow"), ran)
+
+			session.setBrushStrokeRunning(false)
+			send(dispatch, event(0x89, 36, 0), event(0x99, 36, 100))
+			assertEquals(listOf("mesh.circleSelect.grow", "pad.command"), ran)
 		}
 
 	/** A knob drives its slot with every position, and its rest ends the turn once. */

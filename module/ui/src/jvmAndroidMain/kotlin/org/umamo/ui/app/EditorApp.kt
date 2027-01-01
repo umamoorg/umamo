@@ -50,7 +50,9 @@ import org.umamo.ui.settings.LocalQuickSetup
 import org.umamo.ui.settings.LocalUpdateChecks
 import org.umamo.ui.settings.QuickSetupState
 import org.umamo.ui.sidebar.rememberSidebarRegistry
+import org.umamo.ui.viewport.LocalBrushSettings
 import org.umamo.ui.viewport.PuppetViewportServiceFactory
+import org.umamo.ui.viewport.rememberBrushSettingsStore
 import org.umamo.ui.workspace.AppAlertQueues
 import org.umamo.ui.workspace.LocalAppAlerts
 import org.umamo.ui.workspace.commands.fileCommands
@@ -138,6 +140,7 @@ fun EditorApp(
 	// Visible on first launch when no user settings file exists; survives document swaps.
 	val quickSetup = remember { QuickSetupState(visible = !settings.foundUserFile) }
 	val appAlerts = remember { AppAlertQueues() }
+	val brushSettings = rememberBrushSettingsStore(session)
 	val progress = remember { ProgressTracker() }
 	// Effective atlas pages shared by viewport, save, and export across repacks and undo.
 	val sessionAtlasPages =
@@ -307,6 +310,7 @@ fun EditorApp(
 			LocalAreaViewStates provides areaViewStates,
 			LocalQuickSetup provides quickSetup,
 			LocalAppAlerts provides appAlerts,
+			LocalBrushSettings provides brushSettings,
 			LocalUpdateChecks provides (updateTransport != null),
 			LocalProgressTracker provides progress,
 			LocalMidiInput provides midiInput,

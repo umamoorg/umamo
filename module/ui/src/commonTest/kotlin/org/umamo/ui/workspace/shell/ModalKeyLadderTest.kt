@@ -6,6 +6,7 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
+import org.umamo.edit.BrushKind
 import org.umamo.edit.DepthSurface
 import org.umamo.edit.EditorMode
 import org.umamo.edit.EditorSession
@@ -17,6 +18,7 @@ import org.umamo.edit.TransformAxisConstraint
 import org.umamo.edit.selectAllMeshElements
 import org.umamo.edit.selectsObjects
 import org.umamo.edit.transform.beginBoxSelect
+import org.umamo.edit.transform.beginBrush
 import org.umamo.edit.transform.beginMeshOperator
 import org.umamo.edit.transform.beginObjectOperator
 import org.umamo.edit.transform.beginUvOperator
@@ -1080,6 +1082,123 @@ class ModalKeyLadderTest {
 				collector.cancel()
 			}
 		}
+
+	/** Escape and Enter disarm an active brush without changing the mode or selection. */
+	@Test
+	fun anArmedBrushTakesEscapeAndEnter() {
+		for (key in listOf(Key.Escape, Key.Enter, Key.NumPadEnter)) {
+			val session = session(EditorMode.Edit)
+			session.selectAllMeshElements()
+			val selection = session.meshSelection.value
+			session.beginBrush(BrushKind.Grab, areaId)
+			assertNotNull(session.armedBrush.value, "fixture: the brush must be armed")
+
+			assertTrue(press(key, ShellModalState(editorSession = session)), "$key")
+
+			assertNull(session.armedBrush.value, "$key")
+			assertEquals(EditorMode.Edit, session.mode.value, "$key")
+			assertEquals(selection, session.meshSelection.value, "$key")
+		}
+	}
+
+	/** Active overlays take Escape before an armed brush: stroke, select tool, Zoom Region, and panel row drag. */
+	@Test
+	fun escapeEndsWhatRunsOverABrushBeforeTheBrush() {
+		val running =
+			listOf<Pair<String, (EditorSession) -> Unit>>(
+				"a select tool" to { session -> session.beginBoxSelect(areaId) },
+				"Zoom Region" to { session -> session.armZoomRegion(areaId) },
+			)
+
+		for ((name, start) in running) {
+			val session = session(EditorMode.Edit)
+			session.beginBrush(BrushKind.Grab, areaId)
+			start(session)
+			val state = ShellModalState(editorSession = session)
+
+			assertTrue(escape(state), name)
+			assertNotNull(session.armedBrush.value, "$name ends and the brush stays")
+			assertNull(session.activeSelectTool.value, name)
+			assertNull(session.zoomRegionArmedArea.value, name)
+
+			assertTrue(escape(state), name)
+			assertNull(session.armedBrush.value, "$name: the next Escape puts the brush down")
+		}
+
+		val session = session(EditorMode.Edit)
+		session.beginBrush(BrushKind.Grab, areaId)
+		session.setBrushStrokeRunning(true)
+		assertTrue(escape(ShellModalState(editorSession = session)))
+		assertNotNull(session.armedBrush.value, "a stroke has Escape while it is held")
+		session.setBrushStrokeRunning(false)
+
+		val rowDrag = RecordingRowDrag()
+		assertTrue(escape(ShellModalState(editorSession = session, rowDragCancel = rowDrag.controller)))
+		assertNotNull(session.armedBrush.value, "and so has the drag of a panel")
+	}
+
+	/**
+	 * An active stroke consumes every key press and runs only brush-resize commands.  Escape requests stroke
+	 * cancellation; once the stroke ends, keys dispatch normally.
+	 */
+	@Test
+	fun aHeldStrokeTakesEveryKeyAndRunsOnlyTheBrushSize() =
+		runTest {
+			val bound =
+				mapOf(
+					Key.Delete to "object.delete",
+					Key.Tab to "mode.toggleEdit",
+					Key.D to "brush.last",
+					Key.NumPadAdd to "mesh.circleSelect.grow",
+					Key.NumPadSubtract to "mesh.circleSelect.shrink",
+				)
+			val ran = mutableListOf<String>()
+			val registry = CommandRegistry().apply { bound.values.forEach { commandId -> register(Command(commandId, title = Res.string.cmd_mesh_grab) { ran.add(commandId) }) } }
+			val session = session(EditorMode.Edit)
+			session.beginBrush(BrushKind.Grab, areaId)
+			val state = ShellModalState(editorSession = session, commandRegistry = registry, keymap = Keymap(bound.map { (key, commandId) -> KeyChord(assertNotNull(keyName(key))) to commandId }.toMap()))
+			var cancels = 0
+			val collector = launch { session.meshGestureCancelRequests.collect { cancels++ } }
+			@OptIn(ExperimentalCoroutinesApi::class)
+			runCurrent()
+
+			session.setBrushStrokeRunning(true)
+
+			for (key in bound.keys + Key.Enter + Key.Q) {
+				assertTrue(press(key, state), "$key is taken")
+			}
+
+			assertEquals(listOf("mesh.circleSelect.grow", "mesh.circleSelect.shrink"), ran)
+			assertNotNull(session.armedBrush.value, "Enter leaves the brush armed")
+			@OptIn(ExperimentalCoroutinesApi::class)
+			runCurrent()
+			assertEquals(0, cancels)
+
+			assertTrue(escape(state))
+			@OptIn(ExperimentalCoroutinesApi::class)
+			runCurrent()
+			assertEquals(1, cancels)
+			assertNotNull(session.armedBrush.value, "Escape drops the stroke alone")
+
+			session.setBrushStrokeRunning(false)
+			ran.clear()
+			bound.keys.forEach { key -> press(key, state) }
+			assertEquals(bound.values.toList(), ran, "with no stroke held")
+			collector.cancel()
+		}
+
+	/** A dialog shown during an active stroke still takes precedence for key events. */
+	@Test
+	fun aDialogOutranksAHeldStroke() {
+		val session = session(EditorMode.Edit)
+		session.beginBrush(BrushKind.Grab, areaId)
+		session.setBrushStrokeRunning(true)
+		val overlays = ShellOverlayState().apply { pendingAlert = AlertRequest(Res.string.cmd_mesh_grab) }
+
+		assertTrue(escape(ShellModalState(overlays = overlays, editorSession = session)))
+
+		assertNull(overlays.pendingAlert)
+	}
 
 	@Test
 	fun anArmedSheetMarqueeTakesEscape() {

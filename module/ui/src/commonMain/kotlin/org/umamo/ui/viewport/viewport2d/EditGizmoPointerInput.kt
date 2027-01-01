@@ -7,12 +7,13 @@ import org.umamo.edit.ActiveSelectTool
 import org.umamo.edit.EditorSession
 import org.umamo.edit.MeshSelection
 import org.umamo.render.ViewportCamera
+import org.umamo.ui.viewport.gizmo.BrushStrokeController
 import org.umamo.ui.viewport.gizmo.MarqueeSelectController
 import org.umamo.ui.viewport.gizmo.MeshPickController
 
 /**
  * The Edit overlay's pointer loop, routing each event to whichever of the modal transform, the circle
- * brush, or the element pick and box select this area owns.
+ * tool, the armed brush, or the element pick and box select this area owns.
  *
  * It runs for the life of its pointerInput, keyed on the area, and keeps the arguments it started with:
  * each is fixed for the area's life or a State holder read per event.
@@ -22,6 +23,7 @@ import org.umamo.ui.viewport.gizmo.MeshPickController
  * @param EditModalTransform                     modalTransform The area's modal transform (its gesture state and commit side).
  * @param MarqueeSelectController<MeshSelection> marquee        The area's box / circle machinery.
  * @param MeshPickController                     meshPick       The area's element pick and box select.
+ * @param BrushStrokeController                  brushStroke    The area's brush strokes.
  * @param DeformerHover                          deformerHover  The area's deformer hover, which follows the idle pointer (what Alt+Q takes in Pose mode).
  * @param State<ViewportCamera>                  liveCamera     The area camera.
  * @param State<IntSize>                         liveSize       The area size in pixels.
@@ -32,6 +34,7 @@ internal suspend fun PointerInputScope.editGizmoPointerLoop(
 	modalTransform: EditModalTransform,
 	marquee: MarqueeSelectController<MeshSelection>,
 	meshPick: MeshPickController,
+	brushStroke: BrushStrokeController<*, *>,
 	deformerHover: DeformerHover,
 	liveCamera: State<ViewportCamera>,
 	liveSize: State<IntSize>,
@@ -41,7 +44,7 @@ internal suspend fun PointerInputScope.editGizmoPointerLoop(
 		while (true) {
 			val event = awaitPointerEvent()
 			val change = event.changes.firstOrNull() ?: continue
-			gesture.lastPointer = change.position
+			gesture.trackPointer(event, change, this.size)
 			val latchedOperator = session.activeMeshOperator.value
 			val latchedTool = session.activeSelectTool.value
 
@@ -54,6 +57,7 @@ internal suspend fun PointerInputScope.editGizmoPointerLoop(
 				session.activeUvOperator.value != null
 			) {
 				meshPick.cancel()
+				brushStroke.cancel()
 				deformerHover.clear()
 
 				continue
@@ -67,6 +71,7 @@ internal suspend fun PointerInputScope.editGizmoPointerLoop(
 			// in flight is abandoned rather than left to follow the pointer after Zoom Region disarms.
 			if (session.zoomRegionArmedArea.value == areaId) {
 				meshPick.cancel()
+				brushStroke.cancel()
 				deformerHover.clear()
 
 				continue
@@ -78,12 +83,26 @@ internal suspend fun PointerInputScope.editGizmoPointerLoop(
 				deformerHover.clear()
 			}
 
+			val armedBrush = session.armedBrush.value?.takeIf { armed -> armed.areaId == areaId && latchedOperator == null && latchedTool == null }
+
+			// Cancel any active stroke if the brush is disarmed or another tool takes over.
+			if (armedBrush == null) {
+				brushStroke.cancel()
+			}
+
 			if (latchedOperator != null) {
 				// Modal transforms consume all events for the captured gesture.
 				gesture.lastPointer = gesture.modalController.handleEvent(event, change, modalTransform, activeCamera, size, gesture.areaScreenOrigin)
 			} else if (latchedTool is ActiveSelectTool.Circle) {
 				// Circle select consumes all events while painting or erasing.
-				marquee.handleCircleEvent(event, change, latchedTool.radiusPx, activeCamera, size)
+				marquee.handleCircleEvent(event, change, activeCamera, size)
+			} else if (armedBrush != null) {
+				// Unhandled right-clicks, middle-drags, and Shift+Wheel fall through for context actions and navigation.
+				deformerHover.clear()
+
+				if (!brushStroke.handleEvent(armedBrush.brush, event, change, activeCamera, size)) {
+					meshPick.handleEvent(event, change, armed = false, activeCamera, size)
+				}
 			} else {
 				// Element pick and box select; middle-drag pan and wheel zoom fall through.
 				// Track deformer hover first so Pose mode highlights what Alt+Q would pick.

@@ -13,9 +13,9 @@ import org.umamo.ui.viewport.gizmo.DRIVE_MIN_CHUNK_WEIGHT
 import org.umamo.ui.viewport.gizmo.mapInBalancedChunks
 
 /*
- * The 2D modal drives with their per-owner step in parallel, as the drive worker runs them off the UI thread.  The
- * compute is the sequential drives' own (MeshDrive.kt and ObjectDrive.kt in org.umamo.ui.transform); only the
- * chunking is added here, because the chunking helper belongs to the gizmo kit, which that package does not see.
+ * Runs the 2D drives' per-owner step in parallel on the background drive worker.  Computation reuses the sequential
+ * drives (MeshDrive.kt and ObjectDrive.kt in org.umamo.ui.transform); only chunking is added here because the chunking
+ * helper lives in the gizmo kit, which that package cannot access.
  */
 
 /**

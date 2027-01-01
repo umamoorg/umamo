@@ -12,6 +12,7 @@ import org.umamo.ui.action.CommandRegistry
 import org.umamo.ui.help.ProjectInfo
 import org.umamo.ui.kit.field.ScrubCancelController
 import org.umamo.ui.model.clipboard.EditorClipboard
+import org.umamo.ui.viewport.bundledBrushSettings
 import org.umamo.ui.workspace.AreaCameraHub
 import org.umamo.ui.workspace.AreaOverlayHub
 import org.umamo.ui.workspace.AreaToolbarHub
@@ -163,7 +164,8 @@ class CommandTableOrderTest {
 				clipboardCommands(null, availability, EditorClipboard(), ScrubCancelController(), routing, sheets, null, null) +
 				objectCommands(null, null, routing, OutlinerFoldHub(), availability) +
 				transformCommands(null, routing, availability) +
-				selectCommands(null, routing, sheets, availability) +
+				selectCommands(null, routing, sheets, bundledBrushSettings(), availability) +
+				brushCommands(null, routing, bundledBrushSettings(), availability) +
 				snapCommands(null, routing, availability, AreaOverlayHub()) +
 				uvCommands(null, routing, availability) +
 				topologyCommands(null, routing, availability) +
@@ -217,6 +219,20 @@ class CommandTableOrderTest {
 				"mesh.selectLinkedAtCursor",
 				"mesh.selectLinked",
 				"edit.switchObjectUnderCursor",
+				"brush.last",
+				"brush.pie",
+				"brush.grab",
+				"brush.push",
+				"brush.relax",
+				"brush.pinch",
+				"brush.falloff.smooth",
+				"brush.falloff.sphere",
+				"brush.falloff.root",
+				"brush.falloff.inverseSquare",
+				"brush.falloff.sharp",
+				"brush.falloff.linear",
+				"brush.falloff.constant",
+				"brush.falloff.random",
 				"transform.pivotPie",
 				"transform.pivot.median",
 				"transform.pivot.individual",

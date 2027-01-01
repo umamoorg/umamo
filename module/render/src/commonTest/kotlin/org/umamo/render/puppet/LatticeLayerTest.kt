@@ -3,10 +3,14 @@ package org.umamo.render.puppet
 import org.umamo.render.FrameOverlays
 import org.umamo.render.eval.preparePose
 import org.umamo.render.eval.warpLatticeAt
+import org.umamo.runtime.model.DeformerFormOverrides
 import org.umamo.runtime.model.DeformerId
 import org.umamo.runtime.model.ElementOwner
+import org.umamo.runtime.model.LatticeDepth
 import org.umamo.runtime.model.ParameterId
 import org.umamo.runtime.model.PuppetModel
+import org.umamo.runtime.model.WarpLatticeForm
+import org.umamo.runtime.model.WarpLatticeLayout
 import kotlin.test.Test
 import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
@@ -30,14 +34,16 @@ class LatticeLayerTest {
 	 * @param PuppetModel                    model    The rig.
 	 * @param Map<ParameterId, Float>        pose     The pose.
 	 * @param Map<DeformerId, LatticePoints> previous The previous pose's lattices.
+	 * @param DeformerFormOverrides          pending  The pending forms.
 	 * @return Map<DeformerId, LatticePoints> The lattices.
 	 */
 	private fun latticesAt(
 		model: PuppetModel,
 		pose: Map<ParameterId, Float>,
 		previous: Map<DeformerId, LatticePoints> = emptyMap(),
+		pending: DeformerFormOverrides = DeformerFormOverrides.Empty,
 	): Map<DeformerId, LatticePoints> =
-		deformerPointsOf(model.deformers, preparePose(model, pose).deformerWorlds, previous)
+		deformerPointsOf(model.deformers, preparePose(model, pose, formOverrides = pending).deformerWorlds, previous)
 			.mapNotNull { (deformerId, points) -> (points as? LatticePoints)?.let { lattice -> deformerId to lattice } }
 			.toMap()
 
@@ -162,6 +168,36 @@ class LatticeLayerTest {
 		val layer = assertNotNull(deformerLayerOf(DeformerOverlay(roles, sizes), lattices, null))
 		assertEquals(60f, assertNotNull(layer.dotSpacingByOwner[ElementOwner.Deformer(LATTICE_RIG_OUTER)]), 1e-4f, "the layer carries the idle lattice's corner spacing")
 		assertEquals(10f, assertNotNull(layer.dotSpacingByOwner[ElementOwner.Deformer(LATTICE_RIG_RANGED)]), 1e-4f, "and the selected one's grid spacing")
+	}
+
+	/** Outer lattice columns collapsed onto the first column, each offset 30 units in depth behind the previous one. */
+	@Test
+	fun aLatticeFoldedInDepthKeepsTheSpacingOfBothShapes() {
+		val model = latticeRigModel()
+		val foldedPoints = FloatArray(18) { componentIndex -> if (componentIndex % 2 == 0) 0f else (componentIndex / 2 / 3) * 30f }
+		val foldedDepth = LatticeDepth.PerPoint(FloatArray(9) { pointIndex -> (pointIndex % 3) * 30f })
+		val folded = latticesAt(model, emptyMap(), pending = DeformerFormOverrides(lattices = mapOf(LATTICE_RIG_OUTER to WarpLatticeForm(foldedPoints, foldedDepth))))
+		val outer = assertNotNull(folded[LATTICE_RIG_OUTER])
+
+		assertEquals(outer.world[0], outer.world[2], "the columns draw on top of each other")
+		assertEquals(30f, assertNotNull(outer.full.dotSpacing), 1e-4f, "and the grid's points are still 30 apart")
+		assertEquals(60f, assertNotNull(outer.outline.dotSpacing), 1e-4f, "as its corners are still 60")
+
+		val flattened = latticesAt(model, emptyMap(), folded, DeformerFormOverrides(lattices = mapOf(LATTICE_RIG_OUTER to WarpLatticeForm(foldedPoints))))
+		assertEquals(0f, assertNotNull(assertNotNull(flattened[LATTICE_RIG_OUTER]).full.dotSpacing), 1e-4f, "a change of depth alone measures again")
+	}
+
+	/** Four columns wrapped around a 30-unit square so the last column meets the first and adjacent corners coincide. */
+	@Test
+	fun aLatticeWrappedClosedKeepsItsCornersApart() {
+		val layout = WarpLatticeLayout(1, 4)
+		val columnX = floatArrayOf(0f, 30f, 30f, 0f, 0f)
+		val columnDepth = floatArrayOf(0f, 0f, 30f, 30f, 0f)
+		val world = FloatArray(layout.pointCount * 2) { componentIndex -> if (componentIndex % 2 == 0) columnX[componentIndex / 2 % 5] else -(componentIndex / 2 / 5) * 50f }
+		val wrapped = LatticePoints(layout, world, LatticeDepth.PerPoint(FloatArray(layout.pointCount) { pointIndex -> columnDepth[pointIndex % 5] }))
+
+		assertEquals(30f, assertNotNull(wrapped.full.dotSpacing), 1e-4f, "the grid's points sit along the square")
+		assertEquals(50f, assertNotNull(wrapped.outline.dotSpacing), 1e-4f, "and its corners are nearest down the sides, the top and bottom being 120 around")
 	}
 
 	@Test

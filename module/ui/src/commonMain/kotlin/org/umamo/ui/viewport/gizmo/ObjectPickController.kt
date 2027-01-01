@@ -12,11 +12,13 @@ import org.umamo.edit.EditorSession
 import org.umamo.edit.Selection
 import org.umamo.edit.SelectionOps
 import org.umamo.edit.SelectionTarget
+import org.umamo.edit.brush.BrushDab
 import org.umamo.edit.structure.selectableOf
 import org.umamo.render.ViewportCamera
 import org.umamo.runtime.model.DeformerId
 import org.umamo.runtime.model.DrawableId
 import org.umamo.runtime.model.PuppetModel
+import org.umamo.ui.viewport.BrushSettingsStore
 import org.umamo.ui.viewport.ObjectPickCandidate
 
 /**
@@ -86,6 +88,37 @@ internal fun resolveObjectBoxSelection(
 	}
 
 /**
+ * Adds or removes selectable objects covered by a circle stroke's [dabs] in order, setting the last hit object as
+ * active.  Returns [working] unchanged if no dab hits anything.
+ *
+ * @param Selection      working   The stroke's working selection.
+ * @param Boolean        erasing   True when the stroke removes what it paints.
+ * @param List<BrushDab> dabs      The dabs, in order.
+ * @param PuppetModel    model     The model the selectable filter reads.
+ * @param Function       coveredBy The objects one dab covers, unfiltered.
+ * @return Selection The painted working selection.
+ */
+internal fun paintObjects(
+	working: Selection,
+	erasing: Boolean,
+	dabs: List<BrushDab>,
+	model: PuppetModel,
+	coveredBy: (BrushDab) -> Collection<SelectionTarget>,
+): Selection =
+	dabs.fold(working) { painted, dab ->
+		val covered = coveredBy(dab).filter { target -> model.selectableOf(target) }
+
+		if (covered.isEmpty()) {
+			painted
+		} else if (erasing) {
+			val remaining = painted.targets - covered.toSet()
+			Selection(remaining, painted.active?.takeIf { it in remaining } ?: remaining.lastOrNull())
+		} else {
+			Selection(painted.targets + covered, covered.last())
+		}
+	}
+
+/**
  * Returns the selectable drawables among [ids] as selection targets, preserving order.
  *
  * @param Iterable<DrawableId> ids   The drawables a region enclosed.
@@ -107,28 +140,30 @@ internal fun selectableDeformerTargets(ids: Iterable<DeformerId>, model: PuppetM
 
 /**
  * Builds the marquee (box and circle) controller over the session's object selection.
- * [stampStroke] has no default so a new surface cannot accidentally turn the circle tool into a no-op.
+ * [paintDabs] has no default so a new surface cannot accidentally turn the circle tool into a no-op.
  *
- * @param EditorSession session       The session owning the object selection and armed tool.
- * @param Function      stampStroke   Applies one brush stamp (working, erasing, center, radiusPx, camera, size).
- * @param Function      applyBox      Applies a finished box drag (start, end, additive, camera, size).
- * @param Function      onStrokeBegin Runs before the first stamp of a stroke.
- * @param Function      previewStroke Publishes the live stroke, and null when it ends.
+ * @param EditorSession      session       The session owning the object selection and armed tool.
+ * @param BrushSettingsStore brushSettings Application brush settings supplying the circle radius.
+ * @param Function           paintDabs     Applies a batch of circle-stroke dabs (working, erasing, dabs).
+ * @param Function           applyBox      Applies a finished box drag (start, end, additive, camera, size).
+ * @param Function           onStrokeBegin Runs before the first dab of a stroke.
+ * @param Function           previewStroke Publishes the live stroke, and null when it ends.
  * @return MarqueeSelectController<Selection> The marquee controller.
  */
 internal fun objectMarquee(
 	session: EditorSession,
-	stampStroke: (Selection, Boolean, Offset, Float, ViewportCamera, IntSize) -> Selection,
+	brushSettings: BrushSettingsStore,
+	paintDabs: (Selection, Boolean, List<BrushDab>) -> Selection,
 	applyBox: (Offset, Offset, Boolean, ViewportCamera, IntSize) -> Unit,
 	onStrokeBegin: () -> Unit = {},
 	previewStroke: (Selection?) -> Unit = {},
 ): MarqueeSelectController<Selection> =
 	MarqueeSelectController(
+		brushSettings = brushSettings,
 		seedStroke = { session.selection.value },
-		stampStroke = stampStroke,
+		paintDabs = paintDabs,
 		commitStroke = { stroke -> session.setSelection(stroke) },
 		applyBox = applyBox,
-		setCircleRadius = { radiusPx -> session.setCircleRadius(radiusPx) },
 		clearTool = { session.clearSelectTool() },
 		onStrokeBegin = onStrokeBegin,
 		previewStroke = previewStroke,

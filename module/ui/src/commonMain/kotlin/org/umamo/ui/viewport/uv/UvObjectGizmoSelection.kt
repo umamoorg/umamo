@@ -6,38 +6,89 @@ import androidx.compose.ui.unit.IntSize
 import org.umamo.edit.EditorSession
 import org.umamo.edit.Selection
 import org.umamo.edit.SelectionTarget
+import org.umamo.edit.brush.BrushDab
 import org.umamo.edit.transform.UvEditFrame
 import org.umamo.render.ViewportCamera
+import org.umamo.render.pick.CircleRegion
+import org.umamo.render.pick.verticesInCircles
+import org.umamo.runtime.model.PuppetModel
+import org.umamo.ui.viewport.BrushSettingsStore
 import org.umamo.ui.viewport.ObjectPickCandidate
 import org.umamo.ui.viewport.asObjectPickCandidates
 import org.umamo.ui.viewport.gizmo.GizmoMeshGeometry
 import org.umamo.ui.viewport.gizmo.MarqueeSelectController
 import org.umamo.ui.viewport.gizmo.ObjectPickController
+import org.umamo.ui.viewport.gizmo.circleRegionOf
 import org.umamo.ui.viewport.gizmo.objectMarquee
+import org.umamo.ui.viewport.gizmo.paintObjects
 import org.umamo.ui.viewport.gizmo.resolveObjectBoxSelection
 import org.umamo.ui.viewport.gizmo.screenToWorld
 import org.umamo.ui.viewport.gizmo.selectableDrawableTargets
 
 /**
- * The UV Object overlay's marquee over whole islands.  Circle stamp is a no-op because B/C select tools
- * cannot arm over a UV area in Object mode.
+ * Adds or removes selectable islands covered by a circle stroke's [dabs] ([paintObjects]).  An island is covered if any
+ * of its vertices falls within a dab, matching [uvIslandsInBox].
  *
- * @param EditorSession                  session    The session owning the object selection.
- * @param State<List<GizmoMeshGeometry>> geometries The shown islands' display geometry.
+ * @param Selection               working    The stroke's working selection.
+ * @param Boolean                 erasing    True when the stroke removes what it paints.
+ * @param List<BrushDab>          dabs       The dabs in display space, in order.
+ * @param List<GizmoMeshGeometry> geometries The shown islands' display geometry.
+ * @param PuppetModel             model      The model the selectable filter reads.
+ * @return Selection The painted working selection.
+ */
+internal fun uvCircleStrokeSelection(
+	working: Selection,
+	erasing: Boolean,
+	dabs: List<BrushDab>,
+	geometries: List<GizmoMeshGeometry>,
+	model: PuppetModel,
+): Selection {
+	// Pre-filter islands against the full stroke bounds instead of checking every island per dab.
+	val wholeStroke = circleRegionOf(dabs)
+	val reached = geometries.filter { geometry -> hasVertexIn(geometry, wholeStroke) }
+
+	return paintObjects(working, erasing, dabs, model) { dab ->
+		val circle = circleRegionOf(listOf(dab))
+		reached.mapNotNull { geometry -> geometry.drawableId?.takeIf { hasVertexIn(geometry, circle) }?.let { drawableId -> SelectionTarget.Drawable(drawableId) } }
+	}
+}
+
+/**
+ * Whether [region] covers any vertex of an island.
+ *
+ * @param GizmoMeshGeometry geometry The island's display geometry.
+ * @param CircleRegion      region   The circles, in display space.
+ * @return Boolean True when a vertex is covered.
+ */
+private fun hasVertexIn(geometry: GizmoMeshGeometry, region: CircleRegion): Boolean = verticesInCircles(geometry.positions, region).isNotEmpty()
+
+/**
+ * The UV Object overlay's marquee over whole islands, previewing a circle stroke through the session so every editor
+ * highlights what it has painted.
+ *
+ * @param EditorSession                  session       The session owning the object selection.
+ * @param BrushSettingsStore             brushSettings Application brush settings.
+ * @param State<List<GizmoMeshGeometry>> geometries    The shown islands' display geometry.
  * @return MarqueeSelectController<Selection> The marquee.
  */
-internal fun uvObjectMarquee(session: EditorSession, geometries: State<List<GizmoMeshGeometry>>): MarqueeSelectController<Selection> =
+internal fun uvObjectMarquee(
+	session: EditorSession,
+	brushSettings: BrushSettingsStore,
+	geometries: State<List<GizmoMeshGeometry>>,
+): MarqueeSelectController<Selection> =
 	objectMarquee(
 		session = session,
-		stampStroke = { working, _, _, _, _, _ -> working },
+		brushSettings = brushSettings,
+		paintDabs = { working, erasing, dabs -> uvCircleStrokeSelection(working, erasing, dabs, geometries.value, session.model.value) },
 		applyBox = { start, end, additive, boxCamera, boxSize ->
 			val enclosed = selectableDrawableTargets(uvIslandsInBox(geometries.value, start, end, boxCamera, boxSize), session.model.value)
 			session.setSelection(resolveObjectBoxSelection(session.selection.value, enclosed, additive))
 		},
+		previewStroke = session::setPreviewSelection,
 	)
 
 /**
- * The idle click-pick and un-armed box flow bound to the island domain.
+ * The click pick and box flow bound to the island domain.
  *
  * @param EditorSession                      session          The session owning the object selection and the UV cursor.
  * @param MarqueeSelectController<Selection> marquee          The area's marquee.

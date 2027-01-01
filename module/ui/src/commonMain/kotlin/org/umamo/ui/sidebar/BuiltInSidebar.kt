@@ -1,17 +1,7 @@
 package org.umamo.ui.sidebar
 
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.collectAsState
-import org.jetbrains.compose.resources.StringResource
-import org.jetbrains.compose.resources.stringResource
-import org.umamo.edit.ActiveSelectTool
-import org.umamo.ui.kit.Text
 import org.umamo.ui.l10n.UiText
-import org.umamo.ui.properties.MutedNote
 import org.umamo.ui.resources.*
-import org.umamo.ui.theme.LocalUmamoColors
-import org.umamo.ui.theme.LocalUmamoTypography
-import org.umamo.ui.viewport.labelResource
 import org.umamo.ui.workspace.SpaceScope
 
 /** The Item tab's id, holding the selection's own properties.  A contributor adds a panel to it by this id. */
@@ -99,37 +89,4 @@ fun registerBuiltInSidebar(registry: SidebarRegistry): () -> Unit {
 		)
 
 	return { registrations.forEach { registration -> registration.dispose() } }
-}
-
-/**
- * Displays the tool armed or transform active in this sidebar's area, or a placeholder note.
- *
- * @param SidebarContext context The sidebar's context.
- */
-@Composable
-private fun ActiveToolPanel(context: SidebarContext) {
-	val session = context.session
-	val selectTool = session?.activeSelectTool?.collectAsState()?.value
-	val meshOperator = session?.activeMeshOperator?.collectAsState()?.value
-	val uvOperator = session?.activeUvOperator?.collectAsState()?.value
-	val objectOperator = session?.activeObjectOperator?.collectAsState()?.value
-	val zoomRegionArea = session?.zoomRegionArmedArea?.collectAsState()?.value
-	val activeLabel: StringResource? =
-		when {
-			meshOperator != null && meshOperator.areaId == context.areaId -> meshOperator.kind.labelResource()
-			uvOperator != null && uvOperator.areaId == context.areaId -> uvOperator.kind.labelResource()
-			objectOperator != null && objectOperator.areaId == context.areaId -> objectOperator.kind.labelResource()
-			selectTool is ActiveSelectTool.BoxArmed && selectTool.areaId == context.areaId -> Res.string.cmd_mesh_box_select
-			selectTool is ActiveSelectTool.Circle && selectTool.areaId == context.areaId -> Res.string.cmd_mesh_circle_select
-			zoomRegionArea == context.areaId -> Res.string.cmd_view_zoom_region
-			else -> null
-		}
-
-	if (activeLabel == null) {
-		MutedNote(Res.string.sidebar_tool_settings_hint)
-
-		return
-	}
-
-	Text(text = stringResource(activeLabel), style = LocalUmamoTypography.current.labelMedium, color = LocalUmamoColors.current.text)
 }

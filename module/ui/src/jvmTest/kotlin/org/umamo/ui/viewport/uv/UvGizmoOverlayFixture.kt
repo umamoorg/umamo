@@ -30,9 +30,11 @@ import org.umamo.settings.Settings
 import org.umamo.ui.LocalSettings
 import org.umamo.ui.model.LocalPuppetRenderSync
 import org.umamo.ui.theme.UmamoTheme
+import org.umamo.ui.viewport.LocalBrushSettings
 import org.umamo.ui.viewport.ObjectPickCandidate
 import org.umamo.ui.viewport.StubPuppetViewportService
 import org.umamo.ui.viewport.ViewportRegionOverlay
+import org.umamo.ui.viewport.bundledBrushSettings
 import org.umamo.ui.viewport.gizmo.HeldDriveDispatcher
 import org.umamo.ui.viewport.gizmo.LEFT_AREA
 import org.umamo.ui.viewport.gizmo.LocalModalDriveDispatcher
@@ -90,6 +92,9 @@ internal class UvGizmoOverlayFixture(
 
 	/** The settings the gizmo colors read. */
 	val settings: Settings = inMemorySettings()
+
+	/** The brush settings, which hold the circle's size. */
+	val brushSettings = bundledBrushSettings()
 
 	/** The drive dispatcher every overlay computes on: open (in place) unless a case holds it. */
 	val driveDispatcher = HeldDriveDispatcher()
@@ -187,6 +192,7 @@ internal fun ComposeUiTest.mountUvGizmoOverlays(session: EditorSession, placemen
 	setContent {
 		CompositionLocalProvider(
 			LocalSettings provides fixture.settings,
+			LocalBrushSettings provides fixture.brushSettings,
 			LocalPuppetRenderSync provides fixture.renderSync,
 			LocalModalDriveDispatcher provides fixture.driveDispatcher,
 		) {

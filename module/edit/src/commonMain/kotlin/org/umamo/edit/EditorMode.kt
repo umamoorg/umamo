@@ -30,6 +30,11 @@ val EditorMode.pinsPose: Boolean get() = this == EditorMode.Edit
 val EditorMode.editsElements: Boolean get() = this != EditorMode.Object
 
 /**
+ * True when UV editor tools are active in this mode (every mode except Pose, where UVs are view-only).
+ */
+val EditorMode.editsUvs: Boolean get() = this != EditorMode.Pose
+
+/**
  * The sole object kind selectable whole in this mode, or null if unrestricted.  In Pose mode warps are
  * posed via their lattice points, so only bones are selected whole.
  */
@@ -47,6 +52,21 @@ fun EditorMode.selectsObjects(meshSelection: MeshSelection): Boolean =
 		EditorMode.Object -> true
 		EditorMode.Edit -> false
 		EditorMode.Pose -> meshSelection.owners.isEmpty()
+	}
+
+/**
+ * Whether a brush can edit the current selection: meshes or lattices in an element-editing mode (excluding bones), or
+ * meshes in Edit mode for a UV editor.
+ *
+ * @param MeshSelection meshSelection The session's element selection.
+ * @param Boolean       editsUvs      Whether the brush is for a UV editor.
+ * @return Boolean True when a brush can be armed and remain armed.
+ */
+fun EditorMode.takesBrush(meshSelection: MeshSelection, editsUvs: Boolean = false): Boolean =
+	if (editsUvs) {
+		this == EditorMode.Edit && meshSelection.editsMeshes
+	} else {
+		editsElements && meshSelection.owners.isNotEmpty() && !meshSelection.editsBones
 	}
 
 /**

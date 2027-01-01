@@ -13,11 +13,13 @@ import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import org.umamo.ui.kit.StackPosition
 import org.umamo.ui.kit.button.Button
+import org.umamo.ui.kit.button.ButtonGroupItem
 import org.umamo.ui.kit.button.IconButton
 import org.umamo.ui.kit.button.IconButtonAppearance
 import org.umamo.ui.kit.button.SEGMENT_GAP
 import org.umamo.ui.kit.stackPositionOf
 import org.umamo.ui.theme.UmamoIcon
+import org.umamo.ui.workspace.HoveredSurface
 
 /*
  * Compose buttons bound to a single command in the registry.  Availability and active state are live queries not
@@ -65,8 +67,7 @@ internal fun CommandButton(
 }
 
 /**
- * Related commands as one row of joined buttons, each as wide as the next.  A command that is not registered has no
- * button, and the row closes over its place.
+ * Renders related commands as a row of equal-width joined buttons, omitting unregistered commands.
  *
  * @param List<String> commandIds   The commands, first to last.
  * @param Modifier     modifier     The layout modifier.
@@ -98,11 +99,9 @@ internal fun CommandButtonRow(commandIds: List<String>, modifier: Modifier = Mod
  * @param IconButtonAppearance appearance  Flat glyph, or a filled chip.
  * @param DpSize               size        The button's box.
  * @param Dp                   glyphSize   The drawn glyph size.
- * @param UmamoIcon?           icon        The glyph to wear in place of the command's, for a button whose face also says something
- *                                         the command does not know; null for the command's own.
- * @param String?              description The accessible label and hover text in place of the command's title, for a button
- *                                         whose hover text explains more than a title can; null for the title.
- * @param Function             around      Runs the dispatch it is handed, for a button that has to do something of its own around it.
+ * @param UmamoIcon?           icon        Override glyph; null uses the command's own.
+ * @param String?              description Override accessible label and tooltip; null uses the command's title.
+ * @param Function             around      Wraps dispatch when the caller needs surrounding setup or teardown.
  */
 @Composable
 @NonSkippableComposable
@@ -117,7 +116,7 @@ internal fun CommandIconButton(
 	around: (dispatch: () -> Unit) -> Unit = { dispatch -> dispatch() },
 ) {
 	val command = LocalCommands.current[commandId] ?: return
-	CommandIconButton(command, modifier, appearance, size, glyphSize, icon, description, around)
+	CommandIconButton(command, modifier, appearance, size, glyphSize, icon, description, around = around)
 }
 
 /**
@@ -130,6 +129,7 @@ internal fun CommandIconButton(
  * @param Dp                   glyphSize   The drawn glyph size.
  * @param UmamoIcon?           icon        Override glyph; null uses the command's own.
  * @param String?              description Override accessible label and tooltip; null uses the command's title.
+ * @param HoveredSurface?      surface     Target surface for dispatch, active state, and availability; null for a surface-independent button.
  * @param Function             around      Wraps dispatch when the caller needs surrounding setup or teardown.
  */
 @Composable
@@ -142,23 +142,53 @@ internal fun CommandIconButton(
 	glyphSize: Dp = 16.dp,
 	icon: UmamoIcon? = null,
 	description: String? = null,
+	surface: HoveredSurface? = null,
 	around: (dispatch: () -> Unit) -> Unit = { dispatch -> dispatch() },
 ) {
 	val commands = LocalCommands.current
 	val glyph = icon ?: command.icon ?: return
-	// A button runs its command with no argument, so the state it shows is the one that takes none.
-	val state = command.state
-	val lit = state?.isOn() == true
+	// Query active state using the same surface argument passed on click.
+	val lit = command.isOn(surface)
+	val reportsState = command.state != null || command.stateFor != null
 	IconButton(
 		icon = glyph,
-		onClick = { around { commands.invoke(command.id) } },
+		onClick = { around { commands.invoke(command.id, surface) } },
 		contentDescription = description ?: command.titleText() ?: command.id,
-		// A command that can be the one in effect says so to assistive technology as well as by its fill.
-		modifier = if (state != null) modifier.semantics { selected = lit } else modifier,
+		// Expose active state to assistive technology when the command reports state.
+		modifier = if (reportsState) modifier.semantics { selected = lit } else modifier,
 		appearance = appearance,
 		size = size,
 		glyphSize = glyphSize,
 		active = lit,
-		enabled = command.isAvailable(),
+		enabled = if (surface != null) command.isOfferedIn(surface) else command.isAvailable(),
 	)
 }
+
+/**
+ * Builds button-group items for [family] in member order, skipping members without an icon.
+ * Each item selects when its command is active and invokes it on click.
+ *
+ * @param CommandFamily   family   The command family to list.
+ * @param CommandRegistry commands The registry supplying members and dispatch.
+ * @param Boolean         labeled  Whether to show each command's label beside its icon.
+ * @return List<ButtonGroupItem> The button-group items.
+ */
+@Composable
+internal fun familyButtons(
+	family: CommandFamily,
+	commands: CommandRegistry,
+	labeled: Boolean,
+): List<ButtonGroupItem> =
+	commands.inGroup(family).mapNotNull { member ->
+		member.icon?.let { icon ->
+			val label = member.rowLabelText() ?: member.id
+
+			ButtonGroupItem(
+				icon = icon,
+				selected = member.isOn(),
+				onClick = { commands.invoke(member.id) },
+				contentDescription = label,
+				label = label.takeIf { labeled },
+			)
+		}
+	}

@@ -22,6 +22,7 @@ import org.umamo.edit.transform.slideDepthByFactor
 import org.umamo.edit.transform.slideVertexByFactor
 import org.umamo.runtime.model.BoneEnvelope
 import org.umamo.runtime.model.Deformer
+import org.umamo.runtime.model.DeformerFormOverrides
 import org.umamo.runtime.model.DeformerId
 import org.umamo.runtime.model.DrawableId
 import org.umamo.runtime.model.ElementOwner
@@ -182,7 +183,8 @@ internal fun EditorSession.commitDrive(
 }
 
 /**
- * Lands an operation strip rerun's drive over the adjusted operation's own step.  The amend twin of [commitDrive].
+ * Lands an operation strip rerun's drive over the adjusted operation's own step.  The amend twin of [commitDrive].  A
+ * rerun that moves nothing leaves the step holding what was there before the operation.
  *
  * @param AdjustableOperation record The record the rerun was given.
  * @param MeshDriveResult     result The rerun's drive.
@@ -196,7 +198,12 @@ internal fun EditorSession.amendDrive(
 ): Boolean =
 	result.latticeLanding(stage)?.let { landing -> amendLatticeLanding(record, landing) }
 		?: result.boneRestEdit()?.let { edit -> amendBoneRestEdit(record, edit) }
-		?: amendLastCommit(record, result.folded)
+		?: when (stage) {
+			ElementEditStage.Rest -> amendLastCommit(record, result.folded)
+
+			// Amending the model alone would leave the previous rerun's pending lattice in place.
+			is ElementEditStage.Posed -> amendLastPendingDeformerForms(record, DeformerFormOverrides.Empty)
+		}
 
 /**
  * One job's share of a drive's result: a mesh's new rest shape, a lattice's moved world points, a bone's moved head

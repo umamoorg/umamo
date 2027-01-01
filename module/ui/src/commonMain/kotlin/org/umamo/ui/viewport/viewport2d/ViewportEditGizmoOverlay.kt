@@ -23,19 +23,25 @@ import androidx.compose.ui.unit.IntSize
 import org.umamo.edit.EditorSession
 import org.umamo.edit.editsElements
 import org.umamo.render.ViewportCamera
+import org.umamo.ui.model.LocalPuppetTextures
 import org.umamo.ui.theme.LocalUmamoColors
 import org.umamo.ui.theme.hiddenPointerIcon
 import org.umamo.ui.theme.selectionOverlayStyle
 import org.umamo.ui.transform.elementEditStageOf
 import org.umamo.ui.transform.rememberElementEditStage
+import org.umamo.ui.viewport.LiveMeshPreview
 import org.umamo.ui.viewport.LocalAreaOverlays
+import org.umamo.ui.viewport.LocalBrushSettings
 import org.umamo.ui.viewport.LocalLiveMeshPreview
 import org.umamo.ui.viewport.ObjectPickCandidate
 import org.umamo.ui.viewport.PuppetViewportService
+import org.umamo.ui.viewport.gizmo.BrushStrokeController
+import org.umamo.ui.viewport.gizmo.BrushStrokeEffects
 import org.umamo.ui.viewport.gizmo.ModalDriveEffect
 import org.umamo.ui.viewport.gizmo.collectAxisLockChanges
 import org.umamo.ui.viewport.gizmo.collectModalConfirmRequests
-import org.umamo.ui.viewport.gizmo.selectToolKind
+import org.umamo.ui.viewport.gizmo.dropLatchesWithNothingToEdit
+import org.umamo.ui.viewport.rememberShownBrush
 import org.umamo.ui.viewport.resyncAfterElementGesture
 
 /*
@@ -48,7 +54,10 @@ import org.umamo.ui.viewport.resyncAfterElementGesture
  *     confirm, cancel, the wheel) - the ModalTransformTarget the pointer loop hands a gesture's events to.
  *   - VertexSlide.kt: the slide's frozen candidates and the per-frame edge pick.
  *   - EditGizmoRequests.kt: the area-gated collectors for Select Linked, Alt+Q, Rip, and the snaps.
- *   - EditGizmoPointerInput.kt: the pointer loop (modal transform, circle brush, idle selection).
+ *   - ViewportBrushTarget.kt: adapts brush capture, preview, and commit to the 2D viewport; stroke orchestration
+ *     lives in gizmo/BrushStrokeController.kt.
+ *   - MeshDrivePreview.kt: displays uncommitted transform and brush-stroke previews.
+ *   - EditGizmoPointerInput.kt: the pointer loop (modal transform, circle tool, armed brush, idle selection).
  *   - DeformerHover.kt: the lattice or bone the pointer is over in Pose mode, drawn in the hover color (shared
  *     with the Object overlay).
  *   - EditGizmoSelection.kt: the marquee and the element pick over mesh elements.
@@ -102,12 +111,14 @@ fun ViewportEditGizmoOverlay(
 	val model by session.model.collectAsState()
 	val activeOperator by session.activeMeshOperator.collectAsState()
 	val activeSelectTool by session.activeSelectTool.collectAsState()
+	val armedBrush by session.armedBrush.collectAsState()
 	// Held as State, not read here: the chrome reads them only while drawing a gesture this area owns.
 	val axisConstraintState = session.axisConstraint.collectAsState()
 	val proportionalEditState = session.proportionalEdit.collectAsState()
 	// Theme-level overlay chrome (the marquee) comes from the palette; the mesh colors are settings-backed
 	// and reach the renderer through the viewport binding.
 	val overlayColors = LocalUmamoColors.current
+	val brushSettings = LocalBrushSettings.current
 
 	val sessionOwners = meshSelection.owners
 
@@ -133,6 +144,8 @@ fun ViewportEditGizmoOverlay(
 	val liveSize = rememberUpdatedState(IntSize(widthPx, heightPx))
 	val liveGeometryState = rememberUpdatedState(liveGeometry)
 	val liveStage = rememberUpdatedState(stage)
+	val liveCapture = rememberUpdatedState(EditGeometryCapture(model, sessionOwners, stage, liveGeometry))
+	val liveTextures = rememberUpdatedState(LocalPuppetTextures.current)
 
 	// Mounted above the empty-geometry return so pointer-addressed commands (such as Alt+Q) still respond when
 	// all selected drawables sit behind a hidden ancestor.
@@ -142,13 +155,17 @@ fun ViewportEditGizmoOverlay(
 	}
 
 	if (liveGeometry.isEmpty()) {
+		LaunchedEffect(activeOperator, activeSelectTool, armedBrush) {
+			dropLatchesWithNothingToEdit(areaId, session, "notice.edit.noEditableGeometry")
+		}
+
 		return
 	}
 
 	// The marquee (box + circle) machinery over mesh elements, one per area (see editMarquee), and the element pick
 	// and box select, armed or not(see MeshPickController).
 	val liveOverlays = rememberUpdatedState(overlays)
-	val marquee = remember(areaId) { editMarquee(session, liveGeometryState) { liveOverlays.value.backFacingPick() } }
+	val marquee = remember(areaId) { editMarquee(session, brushSettings, liveGeometryState) { liveOverlays.value.backFacingPick() } }
 	val meshPick = remember(areaId) { editMeshPick(session, marquee, liveGeometryState) { liveOverlays.value.backFacingPick() } }
 
 	// The lattice or bone the pointer is over in Pose mode, drawn in the hover color in this area alone, one per
@@ -166,6 +183,24 @@ fun ViewportEditGizmoOverlay(
 	// result publishes back on the UI thread (see ModalDriveWorker).
 	ModalDriveEffect(modalTransform.drive)
 
+	// Per-area brush stroke controller with its own background drive worker.
+	val brushStroke =
+		remember(areaId) {
+			val target =
+				ViewportBrushTarget(
+					session = session,
+					preview = MeshDrivePreview(session, livePreview ?: LiveMeshPreview(), service::setModel, service::setPosePreview),
+					geometry = { liveCapture.value },
+					textures = { liveTextures.value },
+					backFacingPick = { liveOverlays.value.backFacingPick() },
+					resync = { service.resyncAfterElementGesture(session) },
+				)
+
+			BrushStrokeController(areaId, session, brushSettings, target)
+		}
+	val shownBrush = rememberShownBrush(session, areaId)
+	BrushStrokeEffects(session, brushStroke, shownBrush)
+
 	// Abandon any in-flight modal operator or select gesture and clear deformer hover if unmounted mid-gesture.
 	DisposableEffect(modalTransform) {
 		onDispose {
@@ -179,10 +214,9 @@ fun ViewportEditGizmoOverlay(
 		}
 	}
 
-	// Cancel in-flight gestures on tool switches or leaving Edit when the area-owned tool kind changes.
-	// Keyed on kind so resizing a circle brush does not wipe the stroke mid-paint.
+	// Cancel in-flight gestures on tool switches or leaving Edit when the area-owned tool changes.
 	val ownedSelectTool = activeSelectTool?.takeIf { it.areaId == areaId }
-	LaunchedEffect(selectToolKind(ownedSelectTool)) {
+	LaunchedEffect(ownedSelectTool) {
 		marquee.cancel()
 		meshPick.cancel()
 	}
@@ -262,16 +296,16 @@ fun ViewportEditGizmoOverlay(
 					.fillMaxSize()
 					.graphicsLayer()
 					.pointerInput(areaId) {
-						editGizmoPointerLoop(areaId, session, modalTransform, marquee, meshPick, deformerHover, liveCamera, liveSize)
+						editGizmoPointerLoop(areaId, session, modalTransform, marquee, meshPick, brushStroke, deformerHover, liveCamera, liveSize)
 					}
-					// While THIS AREA'S modal transform runs or its select tool is armed, hide the OS cursor so
+					// While THIS AREA'S modal transform runs or its select tool or brush is armed, hide the OS cursor so
 					// only the overlay's drawn cursor (double-arrow, crosshair, or brush circle) shows; plain idle
 					// Edit mode adds no icon, leaving the navigation layer's cursor to show through.  A gesture
 					// owned by another viewport leaves this area's cursor alone.
 					// The hidden cursor joins AFTER the pointer input, below the loop's node: armed above it, it would re-route
 					// the hit path, and Compose delivers the next event to the loop down both the old and the new path.
 					.then(
-						if (activeOperator?.areaId == areaId || ownedSelectTool != null) {
+						if (activeOperator?.areaId == areaId || ownedSelectTool != null || shownBrush != null) {
 							Modifier.pointerHoverIcon(hiddenPointerIcon(), overrideDescendants = true)
 						} else {
 							Modifier
@@ -282,6 +316,9 @@ fun ViewportEditGizmoOverlay(
 				marquee = marquee,
 				gesture = gesture,
 				ownedSelectTool = ownedSelectTool,
+				shownBrush = shownBrush,
+				brushStroke = brushStroke,
+				brushSettings = brushSettings,
 				hudOperator = activeOperator,
 				axisConstraint = axisConstraintState,
 				proportionalEdit = proportionalEditState,

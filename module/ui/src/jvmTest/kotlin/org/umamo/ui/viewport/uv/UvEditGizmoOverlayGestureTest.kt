@@ -26,6 +26,7 @@ import org.umamo.edit.transform.beginUvOperator
 import org.umamo.edit.withParameter
 import org.umamo.ui.viewport.gizmo.LEFT_AREA
 import org.umamo.ui.viewport.gizmo.RIGHT_AREA
+import org.umamo.ui.viewport.gizmo.captureArea
 import org.umamo.ui.viewport.gizmo.clickIn
 import org.umamo.ui.viewport.gizmo.dragIn
 import org.umamo.ui.viewport.gizmo.moveIn
@@ -34,7 +35,9 @@ import org.umamo.ui.viewport.gizmo.releaseIn
 import org.umamo.ui.viewport.gizmo.scrollIn
 import org.umamo.ui.viewport.gizmo.withKeyHeld
 import kotlin.test.Test
+import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
@@ -97,6 +100,22 @@ class UvEditGizmoOverlayGestureTest {
 			assertEquals(stepsBefore + 1, session.historyView.value.steps.size, "one undo step")
 			assertEquals(LEFT_AREA, assertNotNull(session.adjustableOperation.value).areaId, "the strip shows in the gesture's area")
 			assertEquals(1, fixture.renderSync.resyncs, "exactly one resync")
+		}
+
+	/** A Grab started while the pointer is outside the area (such as from a toolbar button) anchors at the pointer's re-entry position. */
+	@Test
+	fun aGrabBegunOffTheAreaStartsWhereThePointerArrives() =
+		runComposeUiTest {
+			val session = mountUvGizmoOverlays(uvEditSession(elements = listOf(MeshElement.Vertex(0)))).session
+			moveIn(LEFT_AREA, listOf(Offset(60f, 40f)))
+			moveIn(RIGHT_AREA, listOf(UV_RIG_GESTURE_START))
+
+			session.beginUvOperator(MeshOperatorKind.Grab, LEFT_AREA)
+			waitForIdle()
+			moveIn(LEFT_AREA, listOf(UV_RIG_GESTURE_START, UV_RIG_TEN_TEXELS_RIGHT))
+			clickIn(LEFT_AREA, UV_RIG_TEN_TEXELS_RIGHT)
+
+			assertEquals(quadUvsMoved, uvRigUvsOf(session, UV_RIG_QUAD), "vertex 0 moved ten texels")
 		}
 
 	/** Enter confirms through the session's request, the same commit as a click. */
@@ -257,6 +276,23 @@ class UvEditGizmoOverlayGestureTest {
 			assertEquals(setOf<MeshElement>(MeshElement.Vertex(2)), session.meshSelection.value.elementsOf(UV_RIG_QUAD))
 		}
 
+	/** The armed Circle Select ring shows while the pointer is over the overlay and hides when it leaves. */
+	@Test
+	fun theCirclesRingGoesWithThePointer() =
+		runComposeUiTest {
+			val fixture = mountUvGizmoOverlays(uvEditSession())
+			moveIn(RIGHT_AREA, listOf(UV_RIG_GESTURE_START))
+			val untouched = captureArea(LEFT_AREA)
+			fixture.session.beginCircleSelect(LEFT_AREA)
+			waitForIdle()
+
+			moveIn(LEFT_AREA, listOf(UV_RIG_GESTURE_START))
+			assertFalse(untouched.contentEquals(captureArea(LEFT_AREA)), "it shows under the pointer")
+
+			moveIn(RIGHT_AREA, listOf(UV_RIG_GESTURE_START))
+			assertContentEquals(untouched, captureArea(LEFT_AREA), "it goes as the pointer leaves")
+		}
+
 	/** The armed Circle tool paints what the brush passes over, and publishes no mesh preview for the 2D renderer. */
 	@Test
 	fun aCircleStrokeSelectsWithoutAMeshPreview() =
@@ -276,6 +312,21 @@ class UvEditGizmoOverlayGestureTest {
 
 			assertEquals(setOf<MeshElement>(MeshElement.Vertex(2), MeshElement.Vertex(3)), session.meshSelection.value.elementsOf(UV_RIG_QUAD))
 			assertNull(fixture.circleStrokeByArea.getValue(LEFT_AREA).value, "the release commits the stroke and clears the state")
+		}
+
+	/** A single move sweeping over vertices selects them, matching the 2D viewport. */
+	@Test
+	fun oneMoveSelectsEverythingItPassesOver() =
+		runComposeUiTest {
+			val session = mountUvGizmoOverlays(uvEditSession()).session
+			session.beginCircleSelect(LEFT_AREA)
+			waitForIdle()
+
+			pressIn(LEFT_AREA, uvRigScreenOf(75f, 120f))
+			moveIn(LEFT_AREA, listOf(uvRigScreenOf(145f, 120f)))
+			releaseIn(LEFT_AREA)
+
+			assertEquals(setOf<MeshElement>(MeshElement.Vertex(2), MeshElement.Vertex(3)), session.meshSelection.value.elementsOf(UV_RIG_QUAD))
 		}
 
 	/** Shift+RightClick places the UV cursor through the shown surface's frame, in stored coordinates. */

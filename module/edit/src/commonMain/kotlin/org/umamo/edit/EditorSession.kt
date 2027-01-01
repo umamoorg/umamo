@@ -405,6 +405,13 @@ class EditorSession private constructor(
 	 * @param EditorSnapshot snapshot The state to publish.
 	 */
 	private fun publish(snapshot: EditorSnapshot) {
+		val armedBrush = latches.armedBrush.value
+
+		// Clear before updating the flows so observers never see a brush armed on an unbrushable selection.
+		if (armedBrush != null && !snapshot.mode.takesBrush(snapshot.meshSelection, armedBrush.editsUvs)) {
+			latches.clearBrush()
+		}
+
 		mutableModel.value = snapshot.model
 		mutableSelection.value = snapshot.selection
 		mutablePose.value = snapshot.pose

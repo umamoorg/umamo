@@ -1,10 +1,14 @@
 package org.umamo.ui.workspace.operationstrip
 
+import org.umamo.edit.BrushKind
 import org.umamo.edit.MeshOperatorKind
 import org.umamo.edit.OperatorParameter
 import org.umamo.edit.ProportionalFalloff
 import org.umamo.edit.TargetShape
 import org.umamo.edit.WeightTool
+import org.umamo.edit.brush.BrushSample
+import org.umamo.edit.brush.BrushStroke
+import org.umamo.edit.brush.strokeRows
 import org.umamo.edit.clipboard.KeyPasteMerge
 import org.umamo.edit.clipboard.KeyPastePosition
 import org.umamo.edit.clipboard.MatchingParameters
@@ -65,6 +69,7 @@ class OperationStripLabelsTest {
 
 			addAll(addArtworkParameters(SourceArtImportOptions(), placed = true))
 			addAll(matchArtworkParameters(0.8f, SourceArtImportOptions()))
+			addAll(BrushStroke(listOf(BrushSample(0f, 0f, 10f)), 1f, ProportionalFalloff.Smooth).strokeRows(BrushKind.Relax, 40f, 5f..500f))
 			addAll(slideParameters(0.5f))
 			addAll(transformParameters(MeshOperatorKind.EnvelopeRadius, TransformGestureParameters.IDENTITY, TransformRowSpace.World, proportional = null))
 			addAll(toShapeParameters(ToShapeSettings(TargetShape.Cylinder)))

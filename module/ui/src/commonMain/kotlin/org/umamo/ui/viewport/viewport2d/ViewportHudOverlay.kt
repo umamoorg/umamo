@@ -8,23 +8,26 @@ import org.umamo.edit.EditorSession
 import org.umamo.render.ViewportCamera
 import org.umamo.ui.resources.*
 import org.umamo.ui.viewport.ActiveMeshInfoLabel
+import org.umamo.ui.viewport.BrushBadge
+import org.umamo.ui.viewport.CircleSelectBadge
 import org.umamo.ui.viewport.GridConfig
 import org.umamo.ui.viewport.LocalAreaOverlays
 import org.umamo.ui.viewport.ModalOperatorBadge
 import org.umamo.ui.viewport.OverlaySurface
 import org.umamo.ui.viewport.OverlayToggle
 import org.umamo.ui.viewport.ViewportZoomBadge
+import org.umamo.ui.viewport.rememberShownBrush
 import kotlin.math.roundToInt
 
 /**
- * Informational chrome drawn over every other overlay - the modal-operator
- * status badge, the active-mesh info chip, and the zoom readout.  Draw-only - it installs no pointer
- * input, so it can sit topmost without stealing gestures from the gizmo overlays.
+ * Informational chrome drawn over every other overlay - the status badge of the modal operator, Circle select, or the
+ * armed brush, the active-mesh info chip, and the zoom readout.  Draw-only - it installs no pointer input, so it can sit
+ * topmost without stealing gestures from the gizmo overlays.
  *
  * The zoom readout reads the live [liveCamera]: the wheel updates it immediately, where the frame
  * camera lags the raster by a few frames.
  *
- * @param String          areaId     This viewport's area id (gates the badge to the initiating area).
+ * @param String          areaId     This viewport's area id (gates the badge to the area the tool is in).
  * @param EditorSession   session    The session whose operator state and selections this HUD surfaces.
  * @param ViewportCamera? liveCamera The area's live service camera feeding the zoom readout; null before the first fit.
  * @param Modifier        modifier   The layout modifier (the host passes a stack fill).
@@ -61,6 +64,11 @@ fun ViewportHudOverlay(
 		)
 	}
 
+	CircleSelectBadge(session = session, areaId = areaId, modifier = modifier)
+
+	// Show the armed brush badge whenever no other tool claims the badge slot, including during an active stroke.
+	rememberShownBrush(session, areaId)?.let { brush -> BrushBadge(brush = brush, modifier = modifier) }
+
 	// The depth rotation's inset (bottom right): the initiating area's Rotate rotating in depth about a locked axis.  The
 	// latch publishes its depth flag before the operator, so composing on the operator reads it settled, and only a
 	// shown inset collects the depth and the surface.
@@ -80,7 +88,7 @@ fun ViewportHudOverlay(
 
 	// The area-wide info chips: the top-left active-mesh label and the bottom-left zoom readout.  The
 	// UV editor gets the same chips through its own assembly, UvHudOverlay.  They are what the area's
-	// General Information overlay toggle covers; the operator badge above is feedback and always shows.
+	// General Information overlay toggle covers; the badge above is feedback and always shows.
 	if (LocalAreaOverlays.current?.shows(OverlayToggle.Info) != false) {
 		ActiveMeshInfoLabel(session = session, modifier = modifier, showsDeformers = true)
 		ViewportZoomBadge(camera = liveCamera, modifier = modifier)

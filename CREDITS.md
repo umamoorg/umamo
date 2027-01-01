@@ -14,6 +14,7 @@ Tabler Icons - MIT License - https://github.com/tabler/tabler-icons/blob/main/LI
 Inter Font - SIL Open Font License 1.1 - https://raw.githubusercontent.com/rsms/inter/v4.1/LICENSE.txt
 Noto Sans CJK - SIL Open Font License 1.1 - https://github.com/notofonts/noto-fonts/blob/main/LICENSE
 Blender Icons - CC BY-SA 4.0 - https://creativecommons.org/licenses/by-sa/4.0/ - https://ui.blender.org/icons
+Blender Toolbar Icons - GNU General Public License v3.0 - https://projects.blender.org/blender/blender/src/branch/main/doc/license/GPL3-license.txt - https://projects.blender.org/blender/blender/src/branch/main/release/datafiles/icons
 Blender Cursors - GNU General Public License v3.0 - https://projects.blender.org/blender/blender/src/branch/main/doc/license/GPL3-license.txt - https://projects.blender.org/blender/blender/src/branch/main/release/datafiles/cursors
 
 ## MOC3 File Format

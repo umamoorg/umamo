@@ -13,8 +13,8 @@ import org.umamo.edit.selectAllObjects
 import org.umamo.edit.selectAllObjectsOfKind
 import org.umamo.edit.selectsObjects
 import org.umamo.edit.setMeshSelectMode
-import org.umamo.edit.transform.beginBoxSelect
-import org.umamo.edit.transform.beginCircleSelect
+import org.umamo.edit.transform.toggleBoxSelect
+import org.umamo.edit.transform.toggleCircleSelect
 import org.umamo.ui.action.Command
 import org.umamo.ui.action.CommandFamily
 import org.umamo.ui.action.CommandHint
@@ -23,6 +23,7 @@ import org.umamo.ui.action.CommandState
 import org.umamo.ui.action.CommandTable
 import org.umamo.ui.resources.*
 import org.umamo.ui.theme.LocalUmamoIcons
+import org.umamo.ui.viewport.BrushSettingsStore
 import org.umamo.ui.workspace.SpaceKind
 import org.umamo.ui.workspace.SpaceScope
 import org.umamo.ui.workspace.spaces.keyformsheet.KeyformSheetViews
@@ -90,6 +91,7 @@ private class SelectableKindCommands(
  * @param EditorSession?      editorSession Open document's session, or null.
  * @param CommandRouting      routing       Resolves the hovered area at dispatch time.
  * @param KeyformSheetViews   keyformSheets Shell registry of open keyform sheets.
+ * @param BrushSettingsStore  brushSettings Application brush settings for Circle select and brush sizes.
  * @param SessionAvailability availability  Shared document-scoped availability tiers.
  * @return List<Command> The commands to register.
  */
@@ -97,6 +99,7 @@ internal fun selectCommands(
 	editorSession: EditorSession?,
 	routing: CommandRouting,
 	keyformSheets: KeyformSheetViews,
+	brushSettings: BrushSettingsStore,
 	availability: SessionAvailability,
 ): List<Command> {
 	// Select All of Type and Invert Selection of Type filter the OBJECT selection, so each applies where the session
@@ -127,6 +130,19 @@ internal fun selectCommands(
 				editorSession?.invertObjectSelectionOfKind(pair.kind)
 			}
 		}
+
+	/**
+	 * Resizes the active radius-based tool, preferring Circle select over an armed brush.
+	 *
+	 * @param Float steps Number of resize steps; negative shrinks the radius.
+	 */
+	fun stepToolSize(steps: Float) {
+		if (editorSession?.activeSelectTool?.value is ActiveSelectTool.Circle) {
+			brushSettings.stepCircleSelectSize(steps)
+		} else {
+			editorSession?.armedBrush?.value?.let { armed -> brushSettings.stepBrushSize(armed.brush, steps) }
+		}
+	}
 
 	return commandTable(
 		CommandTable.Select,
@@ -198,58 +214,59 @@ internal fun selectCommands(
 		},
 		*selectAllOfKind.toTypedArray(),
 		*invertOfKind.toTypedArray(),
-		// Box (Blender B) and Circle (Blender C) select tools latch on the session; the arming surface's
-		// overlay drives the gesture (every mode in the viewport; Edit mode in the UV editor, whose
-		// overlay only composes there).  The circle grow / shrink commands (numpad +/-) apply only
-		// while a Circle brush is live, so they hide from the palette otherwise.
-		// ONE Box Select that acts on whatever is under the pointer, rather than a second command fighting
-		// for the same chord: a hovered keyform sheet arms its own marquee, a hovered viewport (or UV
-		// editor in Edit mode) arms the session's tool, and anything else arms nothing.  Resolved at
-		// dispatch time like every other hovered-surface command.
-		// With Circle below, the toolbar's select tools: each wears its tool glyph and is lit while it is armed.
 		Command(
 			"mesh.boxSelect",
 			title = Res.string.cmd_mesh_box_select,
 			availability = availability.hasDocument,
+			availableFor = availability.toolsWorkThere,
 			spaces = SpaceScope.WorkSurfacesAndSheet,
 			group = CommandSection.ToolSelect,
 			icon = LocalUmamoIcons.toolBoxSelect,
-			state = CommandState { editorSession?.activeSelectTool?.value is ActiveSelectTool.BoxArmed },
-		) {
+			stateFor = { argument -> editorSession?.activeSelectTool?.value.let { tool -> tool is ActiveSelectTool.BoxArmed && isActiveFor(argument, tool.areaId) } },
+		) { argument ->
+			val target = routing.aimedAt(argument)
 			// Only target a sheet when the pointer is over one; fallback lookup would hijack Box Select in viewports.
-			val hoveredSheetArea = routing.areaOf(SpaceKind.KeyformSheet)
+			val hoveredSheetArea = target.areaOf(SpaceKind.KeyformSheet)
 
 			if (hoveredSheetArea != null) {
-				keyformSheets.resolve(hoveredSheetArea)?.armBoxSelect?.invoke()
+				val sheet = keyformSheets.resolve(hoveredSheetArea)
+
+				if (sheet?.boxSelectArmed() == true) {
+					sheet.disarmBoxSelect()
+				} else {
+					sheet?.armBoxSelect()
+				}
 			} else {
-				routing.selectToolArea(editorSession)?.let { areaId -> editorSession?.beginBoxSelect(areaId) }
+				target.selectToolArea(editorSession)?.let { areaId -> editorSession?.toggleBoxSelect(areaId) }
 			}
 		},
-		// Keyform sheets have no circle brush, so selectToolArea handles only viewports and Edit-mode UV editors.
+		// Keyform sheets have no circle brush, so selectToolArea handles only viewports and UV editors.
 		Command(
 			"mesh.circleSelect",
 			title = Res.string.cmd_mesh_circle_select,
 			availability = availability.hasDocument,
+			availableFor = availability.toolsWorkThere,
 			spaces = SpaceScope.WorkSurfaces,
 			group = CommandSection.ToolSelect,
 			icon = LocalUmamoIcons.toolCircleSelect,
-			state = CommandState { editorSession?.activeSelectTool?.value is ActiveSelectTool.Circle },
-		) {
-			routing.selectToolArea(editorSession)?.let { areaId -> editorSession?.beginCircleSelect(areaId) }
+			stateFor = { argument -> editorSession?.activeSelectTool?.value.let { tool -> tool is ActiveSelectTool.Circle && isActiveFor(argument, tool.areaId) } },
+		) { argument ->
+			routing.aimedAt(argument).selectToolArea(editorSession)?.let { areaId -> editorSession?.toggleCircleSelect(areaId) }
 		},
+		// Shared between Circle select and brushes so a single chord resizes whichever is active; hidden otherwise.
 		Command(
 			"mesh.circleSelect.grow",
 			title = Res.string.cmd_mesh_circle_grow,
-			availability = availability.circleToolLive,
+			availability = availability.roundToolUp,
 		) {
-			editorSession?.growCircleRadius()
+			stepToolSize(1f)
 		},
 		Command(
 			"mesh.circleSelect.shrink",
 			title = Res.string.cmd_mesh_circle_shrink,
-			availability = availability.circleToolLive,
+			availability = availability.roundToolUp,
 		) {
-			editorSession?.shrinkCircleRadius()
+			stepToolSize(-1f)
 		},
 		// Resolve the target area at dispatch so each overlay collector filters strictly to its own area id.
 		Command(

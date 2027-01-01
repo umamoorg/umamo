@@ -38,7 +38,8 @@ interface SessionToolLatches {
 
 	/**
 	 * Whether no transient gesture, modal operator, armed select tool, or pie menu is active.  Used to
-	 * defer watched-file reloads until the user finishes dragging.
+	 * defer watched-file reloads until the user finishes dragging.  An armed brush does not prevent quiescence because
+	 * it persists across strokes.
 	 */
 	val isQuiescent: Boolean
 
@@ -75,7 +76,7 @@ interface SessionToolLatches {
 	fun setMeshPreviewSelection(selection: MeshSelection?)
 
 	/**
-	 * True while a box or circle select drag is held in a viewport or UV area, so navigation does not
+	 * True while a box or circle select drag or a brush stroke is held in a viewport or UV area, so navigation does not
 	 * pan, Escape cancels the gesture, and undo/redo wait for release.
 	 */
 	val viewportGestureActive: StateFlow<Boolean>
@@ -88,9 +89,30 @@ interface SessionToolLatches {
 	fun setViewportGestureActive(active: Boolean)
 
 	/**
+	 * True while an armed brush stroke is in progress; implies [viewportGestureActive].
+	 */
+	val brushStrokeRunning: StateFlow<Boolean>
+
+	/**
+	 * Publishes whether a brush stroke is in progress, updating [viewportGestureActive] alongside it.
+	 *
+	 * @param Boolean running True while the stroke owns pointer input.
+	 */
+	fun setBrushStrokeRunning(running: Boolean)
+
+	/**
 	 * The currently armed selection tool (Box or Circle), or null.
 	 */
 	val activeSelectTool: StateFlow<ActiveSelectTool?>
+
+	/**
+	 * The brush armed in a viewport or UV editor, or null.  Persists across other tools and undo until disarmed
+	 * ([clearBrush]), its area closes ([releaseArea]), or the session leaves a selection it can edit ([takesBrush]).
+	 */
+	val armedBrush: StateFlow<ArmedBrush?>
+
+	/** Disarms the current brush. */
+	fun clearBrush()
 
 	/**
 	 * The viewport area id whose Zoom Region gesture (Shift+B) is armed, or null.  Mode-agnostic.
@@ -141,20 +163,6 @@ interface SessionToolLatches {
 
 	/** Clears the active modal UV operator (the overlay calls this on confirm or cancel). */
 	fun clearUvOperator()
-
-	/**
-	 * Sets the Circle-select brush radius (clamped) and remembers it for the next arm.  Updates a live
-	 * Circle tool in place so the overlay redraws.
-	 *
-	 * @param Float radiusPx The requested radius in viewport pixels.
-	 */
-	fun setCircleRadius(radiusPx: Float)
-
-	/** Grows the Circle-select radius by one step (numpad +); a no-op unless a Circle tool is live. */
-	fun growCircleRadius()
-
-	/** Shrinks the Circle-select radius by one step (numpad -); a no-op unless a Circle tool is live. */
-	fun shrinkCircleRadius()
 
 	/** Clears any armed Box / Circle select tool (the overlay calls this on completion, Esc, or RMB). */
 	fun clearSelectTool()

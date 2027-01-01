@@ -4,25 +4,34 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.ScrollWheel
 import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.click
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.performMouseInput
 import androidx.compose.ui.test.v2.runComposeUiTest
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
+import org.umamo.edit.ActiveSelectTool
 import org.umamo.edit.EditorSession
+import org.umamo.edit.transform.beginCircleSelect
 import org.umamo.ui.LocalSettings
 import org.umamo.ui.model.LocalPuppetViewportService
 import org.umamo.ui.sidebar.ProvideSidebarLocals
 import org.umamo.ui.sidebar.builtInSidebarRegistry
 import org.umamo.ui.theme.UmamoTheme
+import org.umamo.ui.viewport.LocalBrushSettings
 import org.umamo.ui.viewport.StubPuppetViewportService
+import org.umamo.ui.viewport.bundledBrushSettings
 import org.umamo.ui.viewport.uv.uvEditSession
 import org.umamo.ui.workspace.AreaScope
 import org.umamo.ui.workspace.commands.inMemorySettings
@@ -30,6 +39,7 @@ import org.umamo.ui.workspace.sidebar.AreaSidebarHub
 import org.umamo.ui.workspace.sidebar.LocalAreaSidebarHub
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertIs
 import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 
@@ -62,6 +72,7 @@ class UvEditorSidebarTest {
 					registry,
 					LocalDensity provides Density(1f),
 					LocalSettings provides settings,
+					LocalBrushSettings provides bundledBrushSettings(),
 					LocalPuppetViewportService provides service,
 					LocalAreaSidebarHub provides hub,
 				) {
@@ -113,5 +124,41 @@ class UvEditorSidebarTest {
 			}
 			waitForIdle()
 			assertEquals(listOf(UV_AREA), service.zoomRequests, "the surface beside it still zooms")
+		}
+
+	/** With Circle Select armed in this area, the drawer retains wheel events and only Shift+Wheel zooms over the surface. */
+	@Test
+	fun anArmedCircleLeavesTheDrawerUsableAndTheCoarseZoom() =
+		runComposeUiTest {
+			val service = StubPuppetViewportService()
+			val session = uvEditSession()
+			mountUvEditor(session, AreaSidebarHub(), service)
+			session.beginCircleSelect(UV_AREA)
+			waitForIdle()
+			val area = onNodeWithTag(AREA_TAG).fetchSemanticsNode().boundsInRoot
+			val toolTab = onNodeWithText("Tool").fetchSemanticsNode().boundsInRoot.center - area.topLeft
+
+			onNodeWithTag(AREA_TAG).performMouseInput {
+				moveTo(toolTab)
+				scroll(1f)
+				click(toolTab)
+			}
+			waitForIdle()
+			onNodeWithText("Tool").assertIsSelected()
+			onNodeWithText("40.00").assertExists("the tab shows the circle's size, which the wheel over the drawer left alone")
+			assertIs<ActiveSelectTool.Circle>(session.activeSelectTool.value, "and the circle is still armed")
+
+			onNodeWithTag(AREA_TAG).performMouseInput {
+				moveTo(Offset(60f, 200f))
+				scroll(1f)
+			}
+			waitForIdle()
+			assertTrue(service.zoomRequests.isEmpty(), "over the surface the wheel is the circle's")
+
+			onNodeWithTag(AREA_TAG).performKeyInput { keyDown(Key.ShiftLeft) }
+			onNodeWithTag(AREA_TAG).performMouseInput { scroll(1f, ScrollWheel.Horizontal) }
+			onNodeWithTag(AREA_TAG).performKeyInput { keyUp(Key.ShiftLeft) }
+			waitForIdle()
+			assertEquals(listOf(UV_AREA), service.coarseZoomRequests, "and with Shift held it zooms")
 		}
 }

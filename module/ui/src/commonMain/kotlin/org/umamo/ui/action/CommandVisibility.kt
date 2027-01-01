@@ -1,5 +1,6 @@
 package org.umamo.ui.action
 
+import org.umamo.ui.workspace.HoveredSurface
 import org.umamo.ui.workspace.SpaceKind
 
 /**
@@ -10,6 +11,14 @@ import org.umamo.ui.workspace.SpaceKind
  * @return Boolean True when the command is offered there.
  */
 internal fun Command.isOfferedIn(kind: SpaceKind?): Boolean = spaces.appliesIn(kind) && isAvailable()
+
+/**
+ * Reports whether this command applies to [surface] and is currently available.
+ *
+ * @param HoveredSurface surface The target surface for dispatch.
+ * @return Boolean True when the command is offered on [surface].
+ */
+internal fun Command.isOfferedIn(surface: HoveredSurface): Boolean = spaces.appliesIn(surface.kind) && isAvailable(surface)
 
 /**
  * Filters [commands] to titled commands offered in [hoveredKind].  For all bindable commands, see

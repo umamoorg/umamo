@@ -15,6 +15,11 @@ Umamo is early alpha.
 * Bones: Envelopes set the area around a bone that Bind with Envelope Weights gives weight to.  Alt+S scales the radius and Ctrl+Alt+S scales the falloff in Edit Mode.
 * Bones: Object Mode can now grab, rotate, scale, and duplicate whole bones.
 * Bones: Pose Mode can now grab, rotate, and scale bones and key them to parameters.  Insert Key by Type(K) has a new Bone choice.
+* Brushes: New Grab Brush that works similar to the Grab command with proportional editing turned on.
+* Brushes: New Push Brush that pushes elements in line with the brush stroke.
+* Brushes: New Relax Brush that straightens out the elements.
+* Brushes: New Pinch Brush that pulls elements towards the middle like a singularity.
+* Brushes: Last Used Brush(D) to pick up the last used brush and Brushes(Alt+D) to open a pie menu to select a brush.
 * Clipboard: Copied objects, keys, and vertices can be pasted in another Umamo instance or after a system restart.
 * Default Forms: Drawable meshes and warp deformer lattices now store a default form that can be set and then reset back to.
 * Default Forms: Drawables meshes can also be reset to the UV mesh shape.
@@ -50,6 +55,8 @@ Umamo is early alpha.
 	* Viewport: Scale Steps with Zoom: Scale the zoom percentage based on the current zoom level.
 * Sidebar: New Vertex Weights panel to edit, copy, and normalize the weights of the active vertex in Edit Mode.
 * UI: Viewport Overlays has new Bones, Bone Envelopes, Vertex Group Weights, and Weight Limit Warnings toggles.
+* UV Editor: The toolbar is now available in the UV Editor as well.
+* UV Editor: Box Select and Circle Select now work in Object Mode.
 * Vertex Weights: Drawables can now be weighted to multiple bones and warp deformers.
 * Vertex Weights: Selecting drawables and bones then using Parent(Ctrl+P) binds them with automatic weights, envelope weights, or empty groups.
 * Vertex Weights: Vertex groups can be edited by hand in Edit Mode from the Properties panel or the Vertex Groups(Ctrl+G) pie menu.  Groups can be locked and weights can be normalized automatically.
@@ -76,6 +83,11 @@ Umamo is early alpha.
 * Pose Mode: Opacity, Colors, and All in the Insert Key by Type(K) pie menu have moved over by one to make room for Bone.
 * Properties, Sidebar: The Transform values now update live while scrubbing a parameter or dragging an object.
 * UI: Circle Select now highlights warp deformers while painting over them instead of only after releasing.
+* UI: The new Brush Tool backend introduces the concept of picking up and putting down brushes.  This has a slight mechanic change for Box Select and Circle Select to standardize functionality.
+* UI: Pressing the shortcut or toolbar button for Box Select or Circle Select now picks up and puts down those brushes.
+* UI: The Toolbar, Sidebar, and Operation Strip can now be used while Box Select or Circle Select are active.
+* UI: Shift+Wheel now zooms while Box Select or Circle Select are active.
+* UI: Circle Select now remembers its size in new documents and after a restart.
 * UI: The Deformers viewport overlay is now named Warp Deformers.
 * UI: The vertex dots on meshes and lattices now shrink when zoomed out so that they no longer cover up the lines.
 
@@ -106,12 +118,14 @@ Umamo is early alpha.
 * Sources: Reloading, relinking, or importing artwork after undoing the same action earlier no longer writes an UMA file with the first instance of the artwork from before the undo.
 * Sources: When reloading after deleting artwork now properly saves the deleted version instead.
 * Sources: Importing or reloading artwork in a CMO3 whose artwork was never packed no longer garbles the texture atlas and the MOC3 export.
+* UI: Circle Select could skip objects and elements when moving too fast, especially on slower computers.
 * UI: Clicking into a number field and leaving it without typing anything no longer rounds the value.
 * UI: Edits made while quitting waits for an export to finish are no longer lost without asking to save them.
 * UI: Remove buttons in the Masked By list are no longer covered by the scrollbar.
 * UI: The status bar no longer counts a triangle as selected when only two of its edges are.
 * UI: Tooltips no longer block the first click on a control underneath them.
 * UI: Undo(Ctrl+Z) during a grab, rotate, or scale now cancels it instead of locking it to the Z axis.
+* UI: Toolbar buttons now only light in the area that the tool was activated.
 * Viewport: The mesh overlay will no longer flicker when pasting vertices.
 * Viewport: The Wireframe overlay now follows glued meshes.
 

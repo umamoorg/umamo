@@ -28,6 +28,7 @@ import kotlinx.coroutines.runBlocking
 import okio.Path.Companion.toPath
 import okio.fakefilesystem.FakeFileSystem
 import org.jetbrains.compose.resources.stringResource
+import org.umamo.edit.BrushKind
 import org.umamo.edit.EditorMode
 import org.umamo.edit.EditorSession
 import org.umamo.edit.MeshElement
@@ -36,6 +37,7 @@ import org.umamo.edit.Selection
 import org.umamo.edit.SelectionTarget
 import org.umamo.edit.change.ParameterChange
 import org.umamo.edit.structure.rename
+import org.umamo.edit.transform.beginBrush
 import org.umamo.runtime.model.Deformer
 import org.umamo.runtime.model.DeformerId
 import org.umamo.runtime.model.DrawableId
@@ -73,6 +75,8 @@ import org.umamo.ui.resources.menu_weights
 import org.umamo.ui.resources.owner_kind_rotation_deformer
 import org.umamo.ui.resources.owner_kind_warp_deformer
 import org.umamo.ui.resources.pie_title_add
+import org.umamo.ui.viewport.LocalBrushSettings
+import org.umamo.ui.viewport.bundledBrushSettings
 import org.umamo.ui.viewport.viewport2d.LATTICE_RIG_BODY
 import org.umamo.ui.viewport.viewport2d.LATTICE_RIG_PARAMETER
 import org.umamo.ui.viewport.viewport2d.latticeRigSession
@@ -136,6 +140,7 @@ class ViewportContextMenuTest {
 		setContent {
 			CompositionLocalProvider(
 				LocalSettings provides settings,
+				LocalBrushSettings provides bundledBrushSettings(),
 				LocalEditorSession provides session,
 				LocalPuppet provides session.model.value,
 			) {
@@ -618,6 +623,25 @@ class ViewportContextMenuTest {
 			val grid = assertNotNull((session.model.value.deformerById[LATTICE_RIG_BODY] as Deformer.Warp).geometryGrid)
 			assertEquals(listOf(-1f, 0.5f, 1f), grid.axes.single().keys.toList(), "keyed at the pose")
 			assertEquals(0, popups(), "the menu closed behind the pick")
+		}
+
+	@Test
+	fun anArmedBrushLeavesTheMenuInReachAndAHeldStrokeDoesNot() =
+		runComposeUiTest {
+			val session = commandFixtureSession(EditorMode.Edit)
+			mount(session)
+			runOnIdle {
+				session.beginBrush(BrushKind.Grab, "another area")
+				session.setBrushStrokeRunning(true)
+			}
+			waitForIdle()
+			rightClickTheSurface()
+			assertEquals(0, popups())
+
+			runOnIdle { session.setBrushStrokeRunning(false) }
+			rightClickTheSurface()
+			assertEquals(1, popups())
+			assertNotNull(session.armedBrush.value)
 		}
 
 	@Test

@@ -15,6 +15,7 @@ import org.umamo.render.puppet.DeformerShape
 import org.umamo.render.puppet.bonePointsBetween
 import org.umamo.runtime.model.DeformerId
 import org.umamo.runtime.model.ElementOwner
+import org.umamo.ui.viewport.BrushSettingsStore
 import org.umamo.ui.viewport.OverlayOpacity
 import org.umamo.ui.viewport.OverlayToggle
 import org.umamo.ui.viewport.ViewportOverlayState
@@ -46,17 +47,20 @@ internal fun ViewportOverlayState?.backFacingPick(): BackFacingPick =
  * it.
  *
  * @param EditorSession                  session        The session owning the mesh selection and the armed tool.
+ * @param BrushSettingsStore             brushSettings  The application's brush settings.
  * @param State<List<EditOwnerGeometry>> geometries     The session owners' live geometry.
- * @param Function                       backFacingPick How the area picks what faces away, read when a box lands or a brush stamps.
+ * @param Function                       backFacingPick Area back-facing pick policy, read when a box select or brush stroke runs.
  * @return MarqueeSelectController<MeshSelection> The marquee.
  */
 internal fun editMarquee(
 	session: EditorSession,
+	brushSettings: BrushSettingsStore,
 	geometries: State<List<EditOwnerGeometry>>,
 	backFacingPick: () -> BackFacingPick,
 ): MarqueeSelectController<MeshSelection> =
 	meshMarquee(
 		session = session,
+		brushSettings = brushSettings,
 		geometries = {
 			val pick = backFacingPick()
 			geometries.value.map { geometry -> geometry.gizmoFor(pick) }

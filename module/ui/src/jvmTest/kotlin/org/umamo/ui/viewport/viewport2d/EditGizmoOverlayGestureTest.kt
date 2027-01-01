@@ -5,13 +5,16 @@ import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.MouseButton
 import androidx.compose.ui.test.v2.runComposeUiTest
+import org.umamo.edit.AreaPointerUse
 import org.umamo.edit.EditorMode
+import org.umamo.edit.EditorSession
 import org.umamo.edit.MeshElement
 import org.umamo.edit.MeshOperatorKind
 import org.umamo.edit.MeshSelectMode
 import org.umamo.edit.PROPORTIONAL_RADIUS_STEP_FACTOR
 import org.umamo.edit.ProportionalEditState
 import org.umamo.edit.ProportionalFalloff
+import org.umamo.edit.areaPointerUse
 import org.umamo.edit.floatValue
 import org.umamo.edit.property.setDrawableParentDeformer
 import org.umamo.edit.setMeshSelectMode
@@ -73,6 +76,25 @@ class EditGizmoOverlayGestureTest {
 			assertEquals(LEFT_AREA, assertNotNull(session.adjustableOperation.value).areaId, "the strip shows in the gesture's area")
 			assertSame(session.model.value, fixture.service.pushedModels.last(), "the teardown resynced the renderer to the commit")
 			assertEquals(1, fixture.service.pushedModels.count { pushed -> pushed === session.model.value }, "exactly one resync")
+		}
+
+	/**
+	 * A Grab started while the pointer is outside the area (such as from a toolbar button) anchors at the pointer's
+	 * re-entry position rather than its last exit position.
+	 */
+	@Test
+	fun aGrabBegunOffTheAreaStartsWhereThePointerArrives() =
+		runComposeUiTest {
+			val session = mountGizmoOverlays(gizmoEditSession(elements = listOf(MeshElement.Vertex(0)))).session
+			moveIn(LEFT_AREA, listOf(Offset(60f, 40f)))
+			moveIn(RIGHT_AREA, listOf(gestureStart))
+
+			session.beginMeshOperator(MeshOperatorKind.Grab, LEFT_AREA)
+			waitForIdle()
+			moveIn(LEFT_AREA, listOf(gestureStart, tenUnitsRight))
+			clickIn(LEFT_AREA, tenUnitsRight)
+
+			assertEquals(listOf(10f, 0f, 20f, 0f, 20f, 20f, 0f, 20f), rigPositionsOf(session, RIG_QUAD), "vertex 0 moved ten units right")
 		}
 
 	/** Enter confirms through the session's request, the same commit as a click. */
@@ -300,6 +322,39 @@ class EditGizmoOverlayGestureTest {
 			assertEquals("notice.edit.noEditableGeometry", notice.messageKey)
 			assertEquals(serialBefore + 1, notice.serial, "one notice, not one per area")
 		}
+
+	/** Verifies select tools and transforms clear with a single notice when no editable geometry is shown, leaving zoom working. */
+	@Test
+	fun aToolWithNothingDrawnToEditIsDropped() {
+		val tools =
+			listOf<Pair<String, (EditorSession) -> Unit>>(
+				"Box Select" to { session -> session.beginBoxSelect(LEFT_AREA) },
+				"Circle Select" to { session -> session.beginCircleSelect(LEFT_AREA) },
+				"Grab" to { session -> session.beginMeshOperator(MeshOperatorKind.Grab, LEFT_AREA) },
+			)
+
+		for ((name, begin) in tools) {
+			runComposeUiTest {
+				val fixture = mountGizmoOverlays(gizmoEditSession(editing = listOf(RIG_HIDDEN), elements = listOf(MeshElement.Vertex(0))))
+				val session = fixture.session
+				val serialBefore = session.notice.value?.serial ?: 0L
+
+				begin(session)
+				assertTrue(session.activeSelectTool.value != null || session.activeMeshOperator.value != null, "fixture: $name starts")
+				waitForIdle()
+
+				assertNull(session.activeSelectTool.value, name)
+				assertNull(session.activeMeshOperator.value, name)
+				assertEquals(AreaPointerUse.Free, session.areaPointerUse(LEFT_AREA), name)
+				val notice = assertNotNull(session.notice.value, name)
+				assertEquals("notice.edit.noEditableGeometry", notice.messageKey, name)
+				assertEquals(serialBefore + 1, notice.serial, "$name: one notice, not one per area")
+				moveIn(LEFT_AREA, listOf(gestureStart))
+				scrollIn(LEFT_AREA, 1f)
+				assertEquals(listOf(LEFT_AREA), fixture.service.zoomRequests, name)
+			}
+		}
+	}
 
 	/**
 	 * Leaving Edit mode mid-gesture ends the gesture with the overlay gone, so nothing is left to tear it

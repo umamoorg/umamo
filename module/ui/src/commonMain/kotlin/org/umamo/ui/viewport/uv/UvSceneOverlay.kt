@@ -12,6 +12,7 @@ import org.umamo.edit.EditorMode
 import org.umamo.edit.EditorSession
 import org.umamo.edit.MeshSelection
 import org.umamo.edit.Selection
+import org.umamo.edit.shownSelection
 import org.umamo.render.ContentBounds
 import org.umamo.render.puppet.DirectMeshOverlay
 import org.umamo.render.puppet.MeshOverlayMesh
@@ -61,7 +62,7 @@ internal class UvShownScene(
  * @param String                 areaId           The UV area the scene is for.
  * @param EditorSession          session          The session to derive from.
  * @param Flow<UvShownScene>     shownScene       What the area shows, re-emitted as it changes.
- * @param Flow<MeshSelection?>   circleStroke     The area's live circle stroke, or null while none is in flight.
+ * @param Flow<MeshSelection?>   circleStroke     The area's live circle stroke over mesh elements, or null while none is in flight.
  * @param Flow<MeshOverlaySizes> sizes            The overlay sizes, re-emitted when the density changes.
  * @param Flow<UvPlacementScene> placement        The area's placement scene.
  * @param CoroutineDispatcher    deriveDispatcher Where the derive runs.
@@ -78,8 +79,9 @@ internal suspend fun publishUvScene(
 ) {
 	val editProducer = UvEditOverlayProducer()
 	val objectProducer = UvObjectOverlayProducer()
+	val shownObjects = combine(session.selection, session.previewSelection, ::shownSelection)
 	val sessionState =
-		combine(session.mode, session.meshSelection, session.selection, session.model) { mode, meshSelection, objectSelection, model ->
+		combine(session.mode, session.meshSelection, shownObjects, session.model) { mode, meshSelection, objectSelection, model ->
 			UvSessionInputs(mode, meshSelection, objectSelection, model.atlas)
 		}
 	combine(sessionState, circleStroke, shownScene, sizes, placement) { sessionInputs, stroke, scene, overlaySizes, placementScene ->
@@ -107,7 +109,7 @@ internal suspend fun publishUvScene(
  *
  * @property EditorMode    mode            The editor mode.
  * @property MeshSelection meshSelection   The committed mesh selection.
- * @property Selection     objectSelection The object selection.
+ * @property Selection     objectSelection The displayed object selection (or the active circle stroke preview).
  * @property PuppetAtlas   committedAtlas  The committed atlas, which a ghost must still be.
  */
 private class UvSessionInputs(

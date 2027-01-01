@@ -19,10 +19,12 @@ import org.umamo.ui.theme.LocalUmamoCursors
 import org.umamo.ui.theme.LocalUmamoIcons
 import org.umamo.ui.theme.SelectionOverlayStyle
 import org.umamo.ui.theme.UmamoCursor
+import org.umamo.ui.theme.drawBrushRing
 import org.umamo.ui.theme.drawCrosshairGuides
 import org.umamo.ui.theme.drawCursor
 import org.umamo.ui.theme.drawIcon
 import org.umamo.ui.theme.drawSelectionCircle
+import org.umamo.ui.viewport.BrushSettings
 
 // Shared, geometry-agnostic chrome drawn identically across the 2D viewport and UV editor gizmo overlays.
 
@@ -138,27 +140,34 @@ internal fun DrawScope.drawModalTransformHud(
 
 /**
  * Draws the armed select-tool affordances (Blender B / C) shared by the gizmo overlays, including the
- * drawn crosshair that stands in for the OS cursor hidden while a select tool is armed.
+ * drawn crosshair that stands in for the OS cursor hidden while a select tool is armed.  When no drag is active,
+ * they render only while the pointer is over the overlay so nothing lingers at the edge of a toolbar or panel.
  *
- * @param ActiveSelectTool?     tool            The armed select tool, or null.
- * @param Offset                pointer         The pointer position in area-local pixels.
- * @param Boolean               boxDragInFlight True while a box rubber-band is being dragged (the crosshair guides
- *                                              hide during the drag - the rubber-band itself is the affordance).
- * @param Size                  viewport        The viewport size in pixels.
- * @param SelectionOverlayStyle style           The shared two-tone marching-ants style.
- * @param UmamoCursor           crosshairCursor The drawn stand-in for the hidden OS cursor.
+ * @param ActiveSelectTool?          tool            The armed select tool, or null.
+ * @param ModalGestureState<*, *>    gesture         The area's gesture state supplying the pointer position.
+ * @param MarqueeSelectController<*> marquee         The area's marquee controller supplying drag state and circle radius.
+ * @param Size                       viewport        The viewport size in pixels.
+ * @param SelectionOverlayStyle      style           The shared two-tone marching-ants style.
+ * @param UmamoCursor                crosshairCursor The drawn stand-in for the hidden OS cursor.
  */
 internal fun DrawScope.drawSelectToolAffordances(
 	tool: ActiveSelectTool?,
-	pointer: Offset,
-	boxDragInFlight: Boolean,
+	gesture: ModalGestureState<*, *>,
+	marquee: MarqueeSelectController<*>,
 	viewport: Size,
 	style: SelectionOverlayStyle,
 	crosshairCursor: UmamoCursor,
 ) {
+	if (tool == null || !(gesture.pointerInside || marquee.isDragging)) {
+		return
+	}
+
+	val pointer = gesture.lastPointer
+
 	when (tool) {
 		is ActiveSelectTool.BoxArmed -> {
-			if (!boxDragInFlight) {
+			// Hide the crosshair guides once the rubber-band box is active.
+			if (marquee.boxStart == null) {
 				drawCrosshairGuides(pointer, viewport, style)
 			}
 
@@ -166,12 +175,29 @@ internal fun DrawScope.drawSelectToolAffordances(
 		}
 
 		is ActiveSelectTool.Circle -> {
-			drawSelectionCircle(pointer, tool.radiusPx, style)
+			drawSelectionCircle(pointer, marquee.circleSize, style)
 			drawCursor(crosshairCursor, pointer)
 		}
-
-		null -> {}
 	}
+}
+
+/**
+ * Draws the armed brush rings and the crosshair stand-in for the hidden OS cursor at the pointer.  When no stroke is
+ * active, it renders only while the pointer is over the overlay.
+ *
+ * @param BrushSettings           settings        Brush settings supplying radius and strength.
+ * @param Boolean                 strokeHeld      True while a stroke is active.
+ * @param ModalGestureState<*, *> gesture         The area's gesture state supplying the pointer position.
+ * @param SelectionOverlayStyle   style           The shared two-tone style.
+ * @param UmamoCursor             crosshairCursor The drawn stand-in for the hidden OS cursor.
+ */
+internal fun DrawScope.drawBrushAffordance(settings: BrushSettings, strokeHeld: Boolean, gesture: ModalGestureState<*, *>, style: SelectionOverlayStyle, crosshairCursor: UmamoCursor) {
+	if (!(gesture.pointerInside || strokeHeld)) {
+		return
+	}
+
+	drawBrushRing(gesture.lastPointer, settings.size, settings.strength, style)
+	drawCursor(crosshairCursor, gesture.lastPointer)
 }
 
 /**

@@ -12,10 +12,15 @@ import org.umamo.edit.EditorSession
 import org.umamo.edit.MeshElement
 import org.umamo.edit.MeshSelection
 import org.umamo.edit.MeshSelectionOps
+import org.umamo.edit.Selection
+import org.umamo.edit.SelectionTarget
 import org.umamo.render.ContentBounds
+import org.umamo.render.puppet.IslandEdgeRole
 import org.umamo.render.puppet.MeshOverlayKind
 import org.umamo.render.puppet.MeshOverlaySizes
+import org.umamo.render.puppet.MeshStyle
 import org.umamo.render.puppet.OverlayColor
+import org.umamo.runtime.model.DrawableId
 import org.umamo.runtime.model.ElementOwner
 import org.umamo.ui.viewport.StubPuppetViewportService
 import org.umamo.ui.viewport.UvSceneContent
@@ -145,6 +150,33 @@ class UvScenePublishTest {
 			publish.stroke.value = null
 			runCurrent()
 			assertEquals(2, publish.service.pushedUvContents.size, "the commit settles without another publish")
+		}
+
+	/** The islands' outline roles in the last published overlay, by drawable. */
+	private fun Publishing.islandEdges(): Map<DrawableId?, IslandEdgeRole?> =
+		assertNotNull(service.pushedUvContents.last().content.overlay)
+			.overlay
+			.meshes
+			.associate { mesh -> mesh.drawableOwnerId to (mesh.style as? MeshStyle.Island)?.colors?.edge }
+
+	@Test
+	fun anObjectStrokePublishesWhatItPaintsAndItsCommitShowsTheActive() =
+		runTest {
+			val session = uvObjectSession()
+			val publish = publishing(session)
+			val other = SelectionTarget.Drawable(UV_RIG_OTHER)
+			val stroke = Selection(session.selection.value.targets + other, other)
+
+			session.setPreviewSelection(stroke)
+			runCurrent()
+			assertEquals(2, publish.service.pushedUvContents.size, "the live stroke publishes, whichever editor paints it")
+			assertEquals(mapOf<DrawableId?, IslandEdgeRole?>(UV_RIG_QUAD to IslandEdgeRole.Selected, UV_RIG_OTHER to IslandEdgeRole.Selected), publish.islandEdges(), "with nothing active yet")
+
+			session.setSelection(stroke)
+			session.setPreviewSelection(null)
+			runCurrent()
+			assertEquals(3, publish.service.pushedUvContents.size, "the commit publishes once")
+			assertEquals(mapOf<DrawableId?, IslandEdgeRole?>(UV_RIG_QUAD to IslandEdgeRole.Selected, UV_RIG_OTHER to IslandEdgeRole.Active), publish.islandEdges(), "for the island it made active")
 		}
 
 	@Test

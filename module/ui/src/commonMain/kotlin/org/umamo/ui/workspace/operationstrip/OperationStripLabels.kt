@@ -7,6 +7,8 @@ import org.umamo.edit.BoneHeadAt
 import org.umamo.edit.ParameterUnit
 import org.umamo.edit.ProportionalFalloff
 import org.umamo.edit.TargetShape
+import org.umamo.edit.brush.BrushParameterKeys
+import org.umamo.edit.brush.relaxMethodOf
 import org.umamo.edit.clipboard.ExistingMesh
 import org.umamo.edit.clipboard.KeyPasteMerge
 import org.umamo.edit.clipboard.KeyPasteParameterKeys
@@ -45,6 +47,7 @@ import org.umamo.ui.model.repack.RepackParameterKeys
 import org.umamo.ui.resources.*
 import org.umamo.ui.viewport.depthSurfaceLabel
 import org.umamo.ui.viewport.falloffLabel
+import org.umamo.ui.viewport.relaxMethodLabel
 import org.umamo.ui.viewport.uv.PlacementParameterKeys
 
 /**
@@ -121,6 +124,18 @@ internal fun operatorParameterLabel(labelKey: String): String =
 		TransformParameterKeys.PROPORTIONAL_SIZE -> stringResource(Res.string.transform_options_proportional_size)
 
 		TransformParameterKeys.CONNECTED_ONLY -> stringResource(Res.string.transform_options_connected)
+
+		BrushParameterKeys.SIZE -> stringResource(Res.string.brush_options_size)
+
+		BrushParameterKeys.STRENGTH -> stringResource(Res.string.brush_options_strength)
+
+		BrushParameterKeys.FALLOFF -> stringResource(Res.string.transform_options_falloff)
+
+		BrushParameterKeys.CONNECTED_ONLY -> stringResource(Res.string.transform_options_connected)
+
+		BrushParameterKeys.LOCK_BORDERS -> stringResource(Res.string.brush_options_lock_borders)
+
+		BrushParameterKeys.RELAX_METHOD -> stringResource(Res.string.brush_options_method)
 
 		TransformParameterKeys.SLIDE_FACTOR -> stringResource(Res.string.transform_options_slide_factor)
 
@@ -282,6 +297,12 @@ internal fun operatorParameterDescriptionRes(labelKey: String): StringResource? 
 		TransformParameterKeys.FALLOFF -> Res.string.transform_options_falloff_description
 		TransformParameterKeys.PROPORTIONAL_SIZE -> Res.string.transform_options_proportional_size_description
 		TransformParameterKeys.CONNECTED_ONLY -> Res.string.transform_options_connected_description
+		BrushParameterKeys.SIZE -> Res.string.brush_options_size_description
+		BrushParameterKeys.STRENGTH -> Res.string.brush_options_strength_description
+		BrushParameterKeys.FALLOFF -> Res.string.brush_options_falloff_description
+		BrushParameterKeys.CONNECTED_ONLY -> Res.string.brush_options_connected_description
+		BrushParameterKeys.LOCK_BORDERS -> Res.string.brush_options_lock_borders_description
+		BrushParameterKeys.RELAX_METHOD -> Res.string.brush_options_method_description
 		TransformParameterKeys.SLIDE_FACTOR -> Res.string.transform_options_slide_factor_description
 		TransformParameterKeys.ENVELOPE_FACTOR -> Res.string.transform_options_envelope_factor_description
 		TransformParameterKeys.AXIS -> Res.string.transform_options_axis_description
@@ -363,6 +384,10 @@ private fun choiceLabel(labelKey: String): String? {
 		val key = labelKey.removePrefix(TransformParameterKeys.FALLOFF_CHOICE_PREFIX)
 
 		return ProportionalFalloff.entries.firstOrNull { falloff -> falloff.choiceKey == key }?.let { falloff -> falloffLabel(falloff) }
+	}
+
+	if (labelKey.startsWith(BrushParameterKeys.RELAX_METHOD_CHOICE_PREFIX)) {
+		return relaxMethodOf(labelKey.removePrefix(BrushParameterKeys.RELAX_METHOD_CHOICE_PREFIX))?.let { method -> relaxMethodLabel(method) }
 	}
 
 	if (labelKey.startsWith(TransformParameterKeys.AXIS_CHOICE_PREFIX)) {

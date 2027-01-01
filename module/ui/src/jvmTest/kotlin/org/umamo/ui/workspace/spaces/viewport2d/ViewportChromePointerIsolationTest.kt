@@ -28,8 +28,11 @@ import androidx.compose.ui.test.v2.runComposeUiTest
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.DpRect
 import androidx.compose.ui.unit.dp
+import org.umamo.edit.BrushKind
 import org.umamo.edit.EditorMode
 import org.umamo.edit.EditorSession
+import org.umamo.edit.transform.beginBrush
+import org.umamo.edit.transform.beginCircleSelect
 import org.umamo.ui.LocalSettings
 import org.umamo.ui.action.Command
 import org.umamo.ui.action.CommandRegistry
@@ -63,6 +66,7 @@ import org.umamo.ui.workspace.sidebar.SIDEBAR_DEFAULT_WIDTH
 import org.umamo.ui.workspace.sidebar.SIDEBAR_TAB_GAP
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertTrue
 
 /** The test tag on the box the 2D viewport body is mounted in. */
 private const val BODY_TAG = "viewportBody"
@@ -79,9 +83,8 @@ private const val AREA_ID = "area-1"
  * stack's points are found from its nodes (the rail's Item tab places the stack; the card reads "Nothing
  * selected.", since no selection handle is provided), and everything around the card and the tabs is the
  * surface's.
- * The toolbar is centered on the left edge behind the caller's 6 dp margin: a Column at x 6..40, y 123..277
- * holding five 28 dp buttons 2 dp apart inside 3 dp of padding, so its top padding is y 123..126 and the
- * first gap y 154..156.
+ * The toolbar is centered on the left edge behind a 6 dp margin: a Column at x 6..40, y 63..337 holding nine
+ * 28 dp buttons 2 dp apart inside 3 dp of padding, so its top padding is y 63..66 and the first gap y 94..96.
  */
 
 /** A point on the open surface, clear of every piece of chrome. */
@@ -91,15 +94,15 @@ private val OPEN_SURFACE = Offset(300f, 200f)
 private const val CARD_TEXT = "Nothing selected."
 
 /** A point in the toolbar's top padding. */
-private val TOOLBAR_TOP_PADDING = Offset(23f, 124.5f)
+private val TOOLBAR_TOP_PADDING = Offset(23f, 64.5f)
 
 /** A point in the gap between the toolbar's first two buttons. */
-private val TOOLBAR_GAP = Offset(23f, 155f)
+private val TOOLBAR_GAP = Offset(23f, 95f)
 
 /** A point in the toolbar's start padding. */
 private val TOOLBAR_START_PADDING = Offset(7.5f, 200f)
 
-/** A point in the caller's margin to the left of the toolbar, which the toolbar does not own. */
+/** A point in the margin to the left of the toolbar, which belongs to the surface. */
 private val TOOLBAR_MARGIN = Offset(3f, 200f)
 
 /**
@@ -316,7 +319,7 @@ class ViewportChromePointerIsolationTest {
 			assertEquals(0, host.scrolls, "no wheel turn inside the toolbar's outline reaches the surface")
 		}
 
-	/** Clicks in the caller's margin outside the toolbar reach the surface. */
+	/** Clicks in the margin outside the toolbar reach the surface. */
 	@OptIn(ExperimentalTestApi::class)
 	@Test
 	fun theToolbarMarginStaysTransparent() =
@@ -384,6 +387,42 @@ class ViewportChromePointerIsolationTest {
 			assertEquals(1, host.presses, "the armed Zoom Region receives the click over the button")
 			assertEquals(0, grabs, "the button under the click dispatches nothing")
 		}
+
+	/** With Circle Select or a brush armed in this area, the toolbar runs its commands and the chrome retains wheel events. */
+	@OptIn(ExperimentalTestApi::class)
+	@Test
+	fun anArmedToolLeavesTheChromeUsable() {
+		for (arm in listOf<(EditorSession) -> Unit>({ session -> session.beginCircleSelect(AREA_ID) }, { session -> session.beginBrush(BrushKind.Grab, AREA_ID) })) {
+			runComposeUiTest {
+				val host = RecordingViewportHost()
+				val session = commandFixtureSession(EditorMode.Edit)
+				var grabs = 0
+				val commands = CommandRegistry().also { registry -> registry.registerAll(shellCommandTables(session)) }
+				commands.register(checkNotNull(commands["mesh.grab"]).copy(handler = { grabs++ }))
+				arm(session)
+				val armed = "${session.activeSelectTool.value} and ${session.armedBrush.value}"
+				assertTrue(session.activeSelectTool.value != null || session.armedBrush.value != null, "precondition: a tool is armed")
+				mountBody(host, session, commands)
+				val itemTab = onNodeWithText("Item").getUnclippedBoundsInRoot().center()
+
+				clickAt(onNodeWithContentDescription("Grab Vertices").getUnclippedBoundsInRoot().center())
+				scrollAt(TOOLBAR_GAP)
+				scrollAt(itemTab)
+				assertEquals(1, grabs, "the toolbar button ran its command with $armed")
+				assertEquals(0, host.presses, "and the click stayed with it")
+				assertEquals(0, host.scrolls, "the wheel stayed with the toolbar and the sidebar")
+
+				// A held stroke takes the pointer over the chrome until it is released.
+				session.setViewportGestureActive(true)
+				waitForIdle()
+				clickAt(onNodeWithContentDescription("Grab Vertices").getUnclippedBoundsInRoot().center())
+				scrollAt(itemTab)
+				assertEquals(1, grabs, "the button is inert under a stroke")
+				assertEquals(1, host.presses, "the click went through to the stroke")
+				assertEquals(1, host.scrolls, "and so did the wheel")
+			}
+		}
+	}
 
 	/** A gesture owned by another area leaves this area's chrome blocking. */
 	@OptIn(ExperimentalTestApi::class)

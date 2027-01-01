@@ -54,6 +54,41 @@
 			"supersample": true,
 			"supersampleWhileResizing": true
 		},
+		"circleSelect": {
+			"size": 40.0
+		},
+		"brush": {
+			"grab": {
+				"size": 40.0,
+				"strength": 1.0,
+				"falloff": "smooth",
+				"selectedOnly": false,
+				"connectedOnly": false
+			},
+			"push": {
+				"size": 40.0,
+				"strength": 0.5,
+				"falloff": "smooth",
+				"selectedOnly": false,
+				"connectedOnly": false
+			},
+			"relax": {
+				"size": 40.0,
+				"strength": 0.5,
+				"falloff": "smooth",
+				"selectedOnly": false,
+				"connectedOnly": false,
+				"lockBorders": false,
+				"method": "laplacian"
+			},
+			"pinch": {
+				"size": 40.0,
+				"strength": 0.5,
+				"falloff": "smooth",
+				"selectedOnly": false,
+				"connectedOnly": false
+			}
+		},
 		"meshEdit": {
 			"vertexIdle": "#FFFF00EC",
 			"vertexSelected": "#FFFF7A00",

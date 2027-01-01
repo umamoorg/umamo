@@ -6,8 +6,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 
 /**
- * The shell's area toolbar hub, or null outside an editor shell (previews, tests).  Viewports register their
- * areas; the toolbar toggle resolves the hovered area at dispatch.
+ * The shell's area toolbar hub, or null outside an editor shell (previews, tests).  Work surfaces register
+ * their areas; the toolbar toggle resolves the hovered area at dispatch.
  */
 internal val LocalAreaToolbarHub = staticCompositionLocalOf<AreaToolbarHub?> { null }
 
@@ -38,7 +38,7 @@ class ChromeVisibility {
 }
 
 /**
- * The registry from a 2D viewport area id to its toolbar's [ChromeVisibility]: each viewport registers its
- * area's for the area's lifetime, and view.toggleToolbar resolves the hovered area here at dispatch time.
+ * The registry from a work surface's area id to its toolbar's [ChromeVisibility]: each surface registers its
+ * visibility for the area's lifetime, and view.toggleToolbar resolves the hovered area here at dispatch time.
  */
 internal typealias AreaToolbarHub = AreaHub<ChromeVisibility>

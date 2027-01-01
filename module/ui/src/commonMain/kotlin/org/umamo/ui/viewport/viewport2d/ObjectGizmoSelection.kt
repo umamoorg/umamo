@@ -8,6 +8,7 @@ import androidx.compose.ui.unit.IntSize
 import org.umamo.edit.EditorSession
 import org.umamo.edit.Selection
 import org.umamo.edit.SelectionTarget
+import org.umamo.edit.brush.BrushDab
 import org.umamo.edit.selectsWhole
 import org.umamo.edit.structure.selectableOf
 import org.umamo.render.ViewportCamera
@@ -17,6 +18,7 @@ import org.umamo.runtime.model.DeformerId
 import org.umamo.runtime.model.DrawableId
 import org.umamo.runtime.model.PuppetModel
 import org.umamo.runtime.model.visibleDrawableIds
+import org.umamo.ui.viewport.BrushSettingsStore
 import org.umamo.ui.viewport.ObjectPickCandidate
 import org.umamo.ui.viewport.PuppetViewportService
 import org.umamo.ui.viewport.asObjectPickCandidates
@@ -24,6 +26,7 @@ import org.umamo.ui.viewport.gizmo.HIT_RADIUS_PX
 import org.umamo.ui.viewport.gizmo.MarqueeSelectController
 import org.umamo.ui.viewport.gizmo.ObjectPickController
 import org.umamo.ui.viewport.gizmo.objectMarquee
+import org.umamo.ui.viewport.gizmo.paintObjects
 import org.umamo.ui.viewport.gizmo.resolveObjectBoxSelection
 import org.umamo.ui.viewport.gizmo.screenToWorld
 import org.umamo.ui.viewport.gizmo.selectableDeformerTargets
@@ -166,44 +169,22 @@ internal fun viewportPickStack(service: PuppetViewportService, areaId: String, p
 internal fun Selection.selectedDrawableIds(): Set<DrawableId> = targets.mapNotNull { target -> (target as? SelectionTarget.Drawable)?.id }.toSet()
 
 /**
- * Adds the selectable objects whose world anchor is within one Circle-select brush stamp to (or
- * removes them from) the working selection.  A stamp that encloses nothing returns [working] itself.
+ * Adds or removes selectable objects whose world anchor falls within [dabs] ([paintObjects]).
  *
- * @param Selection                        working      The stroke's working selection.
- * @param Boolean                          erasing      True when the stroke removes what it paints.
- * @param Offset                           screenPos    The brush center in area-local pixels.
- * @param Float                            radiusPx     The brush radius in screen pixels.
- * @param ViewportCamera                   activeCamera The area camera.
- * @param IntSize                          size         The area size in pixels.
- * @param Map<SelectionTarget, FloatArray> anchors      Each object's world anchor.
- * @param PuppetModel                      model        The model the selectable filter reads.
+ * @param Selection                        working The stroke's working selection.
+ * @param Boolean                          erasing True when the stroke removes what it paints.
+ * @param List<BrushDab>                   dabs    The dabs in world space, in order.
+ * @param Map<SelectionTarget, FloatArray> anchors Each object's world anchor.
+ * @param PuppetModel                      model   The model the selectable filter reads.
  * @return Selection The painted working selection.
  */
-internal fun circleStampSelection(
+internal fun circleStrokeSelection(
 	working: Selection,
 	erasing: Boolean,
-	screenPos: Offset,
-	radiusPx: Float,
-	activeCamera: ViewportCamera,
-	size: IntSize,
+	dabs: List<BrushDab>,
 	anchors: Map<SelectionTarget, FloatArray>,
 	model: PuppetModel,
-): Selection {
-	val (worldX, worldZ) = screenToWorld(screenPos.x, screenPos.y, activeCamera, size)
-	val worldRadius = radiusPx / activeCamera.zoom
-	val enclosed = anchorsInCircle(anchors, worldX, worldZ, worldRadius).filter { target -> model.selectableOf(target) }
-
-	if (enclosed.isEmpty()) {
-		return working
-	}
-
-	return if (erasing) {
-		val remaining = working.targets - enclosed.toSet()
-		Selection(remaining, working.active?.takeIf { it in remaining } ?: remaining.lastOrNull())
-	} else {
-		Selection(working.targets + enclosed, enclosed.last())
-	}
-}
+): Selection = paintObjects(working, erasing, dabs, model) { dab -> anchorsInCircle(anchors, dab.x, dab.y, dab.radius) }
 
 /**
  * Selects every selectable object whose world anchor a finished box drag encloses
@@ -242,16 +223,16 @@ internal fun boxSelection(
  * Builds an area's object marquee controller backed by [anchors], refreshing the snapshot at each stroke
  * start and previewing live brush strokes through [session].
  *
- * @param EditorSession          session The session owning the object selection and armed tool.
- * @param ObjectSelectionAnchors anchors The area's anchor holder.
+ * @param EditorSession          session       The session owning the object selection and armed tool.
+ * @param BrushSettingsStore     brushSettings The application's brush settings.
+ * @param ObjectSelectionAnchors anchors       The area's anchor holder.
  * @return MarqueeSelectController<Selection> The marquee controller.
  */
-internal fun viewportObjectMarquee(session: EditorSession, anchors: ObjectSelectionAnchors): MarqueeSelectController<Selection> =
+internal fun viewportObjectMarquee(session: EditorSession, brushSettings: BrushSettingsStore, anchors: ObjectSelectionAnchors): MarqueeSelectController<Selection> =
 	objectMarquee(
 		session = session,
-		stampStroke = { working, erasing, center, radiusPx, stampCamera, stampSize ->
-			circleStampSelection(working, erasing, center, radiusPx, stampCamera, stampSize, anchors.anchors, session.model.value)
-		},
+		brushSettings = brushSettings,
+		paintDabs = { working, erasing, dabs -> circleStrokeSelection(working, erasing, dabs, anchors.anchors, session.model.value) },
 		applyBox = { start, end, additive, boxCamera, boxSize ->
 			session.setSelection(boxSelection(session.selection.value, start, end, additive, boxCamera, boxSize, anchors.anchors, session.model.value))
 		},

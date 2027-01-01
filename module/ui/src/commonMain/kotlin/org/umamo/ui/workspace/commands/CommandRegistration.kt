@@ -9,13 +9,18 @@ import org.umamo.edit.Selection
 import org.umamo.edit.TopologyEdit
 import org.umamo.edit.editsElements
 import org.umamo.edit.editsKeys
+import org.umamo.edit.editsUvs
 import org.umamo.edit.selectsObjects
 import org.umamo.edit.selectsObjectsOf
+import org.umamo.edit.takesBrush
 import org.umamo.ui.action.Command
+import org.umamo.ui.action.CommandArgumentAvailability
 import org.umamo.ui.action.CommandAvailability
 import org.umamo.ui.action.CommandRegistry
 import org.umamo.ui.action.CommandTable
 import org.umamo.ui.kit.field.ScrubCancelController
+import org.umamo.ui.workspace.HoveredSurface
+import org.umamo.ui.workspace.SpaceKind
 
 /*
  * Shared registration helpers and availability tiers for command tables in this package.
@@ -66,6 +71,16 @@ internal fun gestureRuns(session: EditorSession?, scrubCancel: ScrubCancelContro
 internal fun selectionFor(argument: Any?, session: EditorSession): Selection = argument as? Selection ?: session.selection.value
 
 /**
+ * Returns whether a tool active in [areaId] counts as active for [argument]: a toolbar button matches only its own
+ * area, and any other caller matches every area.
+ *
+ * @param Any?   argument Command invocation argument.
+ * @param String areaId   The area the tool is armed or running in.
+ * @return Boolean True when the tool counts as active.
+ */
+internal fun isActiveFor(argument: Any?, areaId: String): Boolean = argument !is HoveredSurface || argument.areaId == areaId
+
+/**
  * Shared availability tiers for document-scoped command groups.
  *
  * Each lambda reads live session state when queried.
@@ -75,6 +90,9 @@ internal fun selectionFor(argument: Any?, session: EditorSession): Selection = a
 internal class SessionAvailability(private val session: EditorSession?) {
 	/** Applies whenever a document is open. */
 	val hasDocument = CommandAvailability { session != null }
+
+	/** Applies to a toolbar button wherever transforms and select tools work (everywhere except a UV editor in a mode without UV editing). */
+	val toolsWorkThere = CommandArgumentAvailability { argument -> !isUvEditor(argument) || session?.mode?.value?.editsUvs == true }
 
 	/** Applies while the pose can move (outside Edit mode). */
 	val poseUnpinned = CommandAvailability { session != null && !session.posePinned }
@@ -90,6 +108,18 @@ internal class SessionAvailability(private val session: EditorSession?) {
 
 	/** Applies when editing mesh or lattice elements (excluding bones). */
 	val editingMeshesOrLattices = CommandAvailability { session?.let { live -> live.mode.value.editsElements && !live.selectsObjects && !live.meshSelection.value.editsBones } == true }
+
+	/** Applies when the current mode and selection accept a brush ([takesBrush]), if only in a viewport. */
+	val takesBrush = CommandAvailability { session?.let { live -> live.mode.value.takesBrush(live.meshSelection.value) } == true }
+
+	/** Applies when the current mode and selection accept a brush in a UV editor as well. */
+	val takesUvBrush = CommandAvailability { session?.let { live -> live.mode.value.takesBrush(live.meshSelection.value, editsUvs = true) } == true }
+
+	/** Applies to a toolbar button wherever brushes work (everywhere except a UV editor when the selection has no UVs to brush). */
+	val brushesWorkThere = CommandArgumentAvailability { argument -> !isUvEditor(argument) || takesUvBrush.isAvailable() }
+
+	/** Applies while a brush is armed in any viewport or UV editor. */
+	val brushArmed = CommandAvailability { session?.armedBrush?.value != null }
 
 	/** Applies in Edit mode over meshes, whose vertices have UVs. */
 	val editingMeshes = CommandAvailability { session?.let { live -> live.mode.value == EditorMode.Edit && live.meshSelection.value.editsMeshes } == true }
@@ -135,8 +165,8 @@ internal class SessionAvailability(private val session: EditorSession?) {
 	/** Applies in Pose mode while posing whole bones. */
 	val posingBones = CommandAvailability { session?.let { live -> live.mode.value == EditorMode.Pose && live.selectsObjects } == true }
 
-	/** Applies while a Circle-select brush is active. */
-	val circleToolLive = CommandAvailability { session?.activeSelectTool?.value is ActiveSelectTool.Circle }
+	/** Applies while a radius-based tool (Circle select or a brush) is active. */
+	val roundToolUp = CommandAvailability { session?.let { live -> live.activeSelectTool.value is ActiveSelectTool.Circle || live.armedBrush.value != null } == true }
 
 	/**
 	 * Applies when the atlas has packable tiles and stored UVs address atlas pages.
@@ -168,4 +198,12 @@ internal class SessionAvailability(private val session: EditorSession?) {
 
 	/** Applies when redo history is non-empty. */
 	val canRedo = CommandAvailability { session?.canRedo?.value == true }
+
+	/**
+	 * Returns whether [argument] is a UV editor surface.
+	 *
+	 * @param Any? argument Command invocation argument.
+	 * @return Boolean True for a UV editor's surface.
+	 */
+	private fun isUvEditor(argument: Any?): Boolean = (argument as? HoveredSurface)?.kind == SpaceKind.UvEditor
 }

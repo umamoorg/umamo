@@ -18,6 +18,7 @@ import org.umamo.ui.resources.pie_insert_key_bone
 import org.umamo.ui.resources.pie_insert_key_colors
 import org.umamo.ui.resources.pie_insert_key_opacity
 import org.umamo.ui.resources.pie_title_add
+import org.umamo.ui.resources.pie_title_brush
 import org.umamo.ui.resources.pie_title_insert_key
 import org.umamo.ui.resources.pie_title_merge
 import org.umamo.ui.resources.pie_title_pivot
@@ -77,6 +78,7 @@ class ViewportPieMenusTest {
 				PieMenuKind.Add to listOf("deformer.addBone", "deformer.addWarp"),
 				PieMenuKind.Parent to listOf("object.setParent", "object.bindAutomatic", "object.bindEnvelope", "object.bindEmpty"),
 				PieMenuKind.VertexGroups to listOf("vertexGroup.assign", "vertexGroup.removeFrom", "vertexGroup.select", "vertexGroup.deselect", "vertexGroup.removeFromAll"),
+				PieMenuKind.Brush to listOf("brush.grab", "brush.push", "brush.relax", "brush.pinch"),
 			)
 		assertEquals(PieMenuKind.entries.toSet(), rings.keys, "every pie's ring is pinned here")
 
@@ -118,6 +120,7 @@ class ViewportPieMenusTest {
 		assertEquals(Res.string.pie_title_add, pieMenuTitleFor(PieMenuKind.Add))
 		assertEquals(Res.string.menu_parent, pieMenuTitleFor(PieMenuKind.Parent))
 		assertEquals(Res.string.pie_title_vertex_groups, pieMenuTitleFor(PieMenuKind.VertexGroups))
+		assertEquals(Res.string.pie_title_brush, pieMenuTitleFor(PieMenuKind.Brush))
 	}
 
 	@Test
