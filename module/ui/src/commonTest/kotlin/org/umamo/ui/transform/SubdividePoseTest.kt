@@ -3,9 +3,12 @@ package org.umamo.ui.transform
 import org.umamo.edit.modifier.subdivideKind
 import org.umamo.edit.modifier.subdivideLevels
 import org.umamo.edit.modifier.umamoModifierKinds
+import org.umamo.render.eval.CpuDeformationEvaluator
 import org.umamo.render.eval.parentSpaceAt
 import org.umamo.runtime.model.Deformer
 import org.umamo.runtime.model.DrawableId
+import org.umamo.runtime.model.Glue
+import org.umamo.runtime.model.GluePair
 import org.umamo.runtime.model.KeyformAxis
 import org.umamo.runtime.model.KeyformCell
 import org.umamo.runtime.model.KeyformGrid
@@ -136,6 +139,45 @@ class SubdividePoseTest {
 			assertTrue(hypot(world[8] - followed[0], world[9] - followed[1]) <= tolerance, "at $pose: ${world[8]}, ${world[9]} against ${followed.toList()}")
 			assertEquals(bends, world.distanceFromMiddle(4, 0, 1) > 1f, "at $pose the midpoint is ${world.distanceFromMiddle(4, 0, 1)} off its edge")
 		}
+	}
+
+	/**
+	 * Two meshes glued along an edge, each on a bone of its own, meet at every new vertex of the seam, and the glue still
+	 * moves the rigger's own vertices as before.
+	 */
+	@Test
+	fun aGluedSeamStaysClosed() {
+		val rig = SkinTestRig.model()
+		val seam = Glue(SkinTestRig.upperShare, SkinTestRig.lowerShare, listOf(GluePair(1, 0, 0.5f, 0.5f), GluePair(2, 1, 0.25f, 0.75f)))
+		val model = rig.copy(glues = listOf(seam))
+		val dense = subdivided(model, levels = 2)
+		val pairs = dense.glues.single().pairs
+
+		assertEquals(2 + 1 + 2, pairs.size, "one midpoint, then two more")
+
+		for (pose in SkinTestRig.poses) {
+			val unglued = CpuDeformationEvaluator().evaluate(dense.copy(glues = emptyList()), pose).worldPositions
+			val world = CpuDeformationEvaluator().evaluate(dense, pose).worldPositions
+			val before = CpuDeformationEvaluator().evaluate(model, pose).worldPositions
+
+			for (pair in pairs) {
+				assertTrue(pose.isEmpty() || gap(unglued, pair) > 1f, "probe sanity: without glue, $pose opens the seam")
+				assertTrue(gap(world, pair) <= tolerance, "${pair.indexA} and ${pair.indexB} are ${gap(world, pair)} apart at $pose")
+			}
+
+			for (drawableId in listOf(seam.meshA, seam.meshB)) {
+				val expected = before.getValue(drawableId)
+				assertContentEquals(expected, world.getValue(drawableId).copyOf(expected.size), "$drawableId at $pose")
+			}
+		}
+	}
+
+	/** How far apart the two vertices of a pair between the upper and the lower share are drawn. */
+	private fun gap(world: Map<DrawableId, FloatArray>, pair: GluePair): Float {
+		val upper = world.getValue(SkinTestRig.upperShare)
+		val lower = world.getValue(SkinTestRig.lowerShare)
+
+		return hypot(upper[pair.indexA * 2] - lower[pair.indexB * 2], upper[pair.indexA * 2 + 1] - lower[pair.indexB * 2 + 1])
 	}
 
 	/** A midpoint between bones that do not share both its ends is drawn on its edge at the default pose, so a joint does not open. */

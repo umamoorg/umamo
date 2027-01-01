@@ -5,6 +5,7 @@ import org.umamo.runtime.model.DeformerId
 import org.umamo.runtime.model.Drawable
 import org.umamo.runtime.model.DrawableGeometry
 import org.umamo.runtime.model.DrawableId
+import org.umamo.runtime.model.Glue
 import org.umamo.runtime.model.Parameter
 import org.umamo.runtime.model.Part
 import org.umamo.runtime.model.PartId
@@ -19,16 +20,20 @@ import org.umamo.runtime.model.withGeometry
 /**
  * Result of applying modifiers to a puppet via [withModifiersApplied].
  *
- * @property PuppetModel                       model         The evaluated puppet with all modifier stacks cleared.
- * @property List<ModifierProblem>             problems      Diagnostics for modifiers that could not apply.
- * @property PuppetModel                       authored      The unmodified source puppet.
- * @property Map<DrawableId, ModifiedDrawable> drawablesById Per-drawable evaluation records for meshes reached by modifiers.
+ * @property PuppetModel                       model           The evaluated puppet with all modifier stacks cleared.
+ * @property List<ModifierProblem>             problems        Diagnostics for modifiers that could not apply.
+ * @property List<UnevenSeam>                  unevenSeams     Glued meshes whose seam was split further on one side.
+ * @property PuppetModel                       authored        The unmodified source puppet.
+ * @property Map<DrawableId, ModifiedDrawable> drawablesById   Per-drawable evaluation records for meshes reached by modifiers.
+ * @property Map<Glue, ModifiedGlue>           gluesByAuthored Per-glue records for glues on a mesh that gained midpoints.
  */
 class ModifiedPuppet internal constructor(
 	val model: PuppetModel,
 	val problems: List<ModifierProblem>,
+	val unevenSeams: List<UnevenSeam>,
 	internal val authored: PuppetModel,
 	internal val drawablesById: Map<DrawableId, ModifiedDrawable>,
+	internal val gluesByAuthored: Map<Glue, ModifiedGlue>,
 )
 
 /**
@@ -42,17 +47,38 @@ internal class ModifiedDrawable(
 	val authored: Drawable,
 	val steps: List<ModifierStep>,
 	val modified: Drawable,
-)
+) {
+	/**
+	 * Ends of every vertex the steps added, in order, as in [ModifierResult.Modified.midpointEnds].
+	 *
+	 * @return IntArray Two per added vertex, or none when no step named any.
+	 */
+	fun midpointEnds(): IntArray {
+		if (steps.all { step -> step.midpointEnds.isEmpty() }) {
+			return IntArray(0)
+		}
+
+		val authoredCount = steps.first().given.mesh.vertexCount
+		val ends = IntArray((steps.last().returned.mesh.vertexCount - authoredCount) * 2) { NOT_A_MIDPOINT }
+
+		for (step in steps) {
+			step.midpointEnds.copyInto(ends, (step.given.mesh.vertexCount - authoredCount) * 2)
+		}
+
+		return ends
+	}
+}
 
 /**
  * Cached record of a single modifier execution on one mesh, paired with its inputs so unchanged steps can be reused.
  *
- * @property ModifierKind               kind     The executed modifier kind.
- * @property Map<String, ModifierValue> settings The modifier's settings map.
- * @property DrawableGeometry           given    The input geometry.
- * @property RestSources?               rests    Dependencies for any requested rest positions, or null if unused.
- * @property DrawableGeometry           returned The output geometry (equal to [given] when the modifier did not apply).
- * @property ModifierProblemReason?     problem  Reason the modifier did not apply, or null on success.
+ * @property ModifierKind               kind         The executed modifier kind.
+ * @property Map<String, ModifierValue> settings     The modifier's settings map.
+ * @property DrawableGeometry           given        The input geometry.
+ * @property RestSources?               rests        Dependencies for any requested rest positions, or null if unused.
+ * @property DrawableGeometry           returned     The output geometry (equal to [given] when the modifier did not apply).
+ * @property IntArray                   midpointEnds Ends of the added vertices, as in [ModifierResult.Modified.midpointEnds].
+ * @property ModifierProblemReason?     problem      Reason the modifier did not apply, or null on success.
  */
 internal class ModifierStep(
 	val kind: ModifierKind,
@@ -60,6 +86,7 @@ internal class ModifierStep(
 	val given: DrawableGeometry,
 	val rests: RestSources?,
 	val returned: DrawableGeometry,
+	val midpointEnds: IntArray,
 	val problem: ModifierProblemReason?,
 )
 
@@ -92,7 +119,7 @@ internal class RestSources(
  *
  * For each mesh, its own modifiers run first, then those of ancestor deformers from nearest to root, then those of
  * enclosing parts from innermost to root.  A modifier that fails or refuses leaves the mesh unchanged, and subsequent
- * modifiers still run.
+ * modifiers still run.  Glues are carried onto the new midpoints once every mesh is done.
  *
  * When [previous] is supplied, only meshes whose inputs changed are recomputed; unchanged objects reuse their prior
  * instances.
@@ -116,7 +143,7 @@ fun PuppetModel.withModifiersApplied(
 			drawables.any { drawable -> drawable.modifiers.isNotEmpty() }
 
 	if (!hasModifiers) {
-		return ModifiedPuppet(this, problems = emptyList(), authored = this, drawablesById = emptyMap())
+		return ModifiedPuppet(this, problems = emptyList(), unevenSeams = emptyList(), authored = this, drawablesById = emptyMap(), gluesByAuthored = emptyMap())
 	}
 
 	return ModifierRun(this, kinds, use, restsOf, previous).result()
@@ -186,14 +213,59 @@ private class ModifierRun(
 					made.modified
 				}
 			}
+		val gluesByAuthored = modifiedGlues(drawables, drawablesById)
 		val model =
 			authored.copy(
 				parts = authored.parts.map { part -> withoutModifiers(part) }.orSameListOf(authored.parts, previous?.model?.parts),
 				deformers = authored.deformers.map { deformer -> withoutModifiers(deformer) }.orSameListOf(authored.deformers, previous?.model?.deformers),
 				drawables = drawables.orSameListOf(authored.drawables, previous?.model?.drawables),
+				glues = authored.glues.map { glue -> gluesByAuthored[glue]?.modified ?: glue }.orSameListOf(authored.glues, previous?.model?.glues),
 			)
+		val unevenSeams = authored.glues.filter { glue -> gluesByAuthored[glue]?.isUneven == true }.map { glue -> UnevenSeam(glue.meshA, glue.meshB) }.distinct()
 
-		return ModifiedPuppet(model, problems, authored, drawablesById)
+		return ModifiedPuppet(model, problems, unevenSeams, authored, drawablesById, gluesByAuthored)
+	}
+
+	/**
+	 * Carries each glue onto the midpoints its two meshes gained, reusing the previous run's pairs while neither mesh
+	 * was split differently.
+	 *
+	 * @param List<Drawable>                    drawables     Every drawable after its modifiers.
+	 * @param Map<DrawableId, ModifiedDrawable> drawablesById The records of the ones modifiers reached.
+	 * @return Map<Glue, ModifiedGlue> A record per authored glue on a mesh that gained midpoints.
+	 */
+	private fun modifiedGlues(drawables: List<Drawable>, drawablesById: Map<DrawableId, ModifiedDrawable>): Map<Glue, ModifiedGlue> {
+		val gluedIds = authored.glues.flatMapTo(HashSet()) { glue -> listOf(glue.meshA, glue.meshB) }
+		val meshById = HashMap<DrawableId, GluedMesh>(gluedIds.size)
+
+		for (drawable in drawables) {
+			if (drawable.id in gluedIds) {
+				drawable.mesh?.let { mesh -> meshById[drawable.id] = GluedMesh(mesh, drawablesById[drawable.id]?.midpointEnds() ?: IntArray(0)) }
+			}
+		}
+
+		val modified = HashMap<Glue, ModifiedGlue>()
+
+		for (glue in authored.glues) {
+			val meshA = meshById[glue.meshA] ?: continue
+			val meshB = meshById[glue.meshB] ?: continue
+
+			if (meshA.midpointEnds.isEmpty() && meshB.midpointEnds.isEmpty()) {
+				continue
+			}
+
+			val last = previous?.gluesByAuthored?.get(glue)
+
+			modified[glue] =
+				if (last != null && last.meshA.isSplitLike(meshA) && last.meshB.isSplitLike(meshB)) {
+					// The record takes this run's meshes, so an old one is not kept alive by it.
+					ModifiedGlue(meshA, meshB, last.modified, last.isUneven)
+				} else {
+					glue.onMidpoints(meshA, meshB)
+				}
+		}
+
+		return modified
 	}
 
 	/**
@@ -319,6 +391,7 @@ private class ModifierRun(
 				restsOf(modelSoFar, drawable.id, deformerId)
 			}
 		var returned = geometry
+		var midpointEnds = IntArray(0)
 		var problem: ModifierProblemReason? = null
 
 		// Kinds may be plugin-provided; isolate faults so they do not break document evaluation.
@@ -329,10 +402,12 @@ private class ModifierRun(
 				}
 
 				is ModifierResult.Modified -> {
-					val mistake = if (result.geometry == geometry) null else mistakeInResult(geometry, result.geometry, drawable)
+					val isUnchanged = result.geometry == geometry && result.midpointEnds.isEmpty()
+					val mistake = if (isUnchanged) null else mistakeInResult(geometry, result, drawable)
 
 					if (mistake == null) {
 						returned = result.geometry
+						midpointEnds = result.midpointEnds
 					} else {
 						problem = ModifierProblemReason.Failed(mistake)
 					}
@@ -344,7 +419,7 @@ private class ModifierRun(
 
 		val rests = if (requested.isEmpty()) null else restSources(drawable, geometry, requested)
 
-		return ModifierStep(runnable.kind, runnable.modifier.settings, geometry, rests, returned, problem)
+		return ModifierStep(runnable.kind, runnable.modifier.settings, geometry, rests, returned, midpointEnds, problem)
 	}
 
 	/**

@@ -324,6 +324,10 @@ class ModifierApplyTest {
 				"a blend shape does not have one offset per vertex" to { input -> ModifierResult.Modified(input.geometry.copy(blendShapes = blendShape(2, 1f, 2f))) },
 				"a blend shape's offset is not a finite number" to { input -> ModifierResult.Modified(input.geometry.copy(blendShapes = blendShape(2, 0f, 0f, 0f, 0f, 0f, Float.NaN))) },
 				"a blend shape's forms do not match its keys" to { input -> ModifierResult.Modified(input.geometry.copy(blendShapes = blendShape(3, *sixZeros))) },
+				"6 midpoint ends for 1 added vertices" to { input -> ModifierResult.Modified(input.geometry.withVertex(1f), IntArray(6)) },
+				"2 midpoint ends for 0 added vertices" to { input -> ModifierResult.Modified(input.geometry, intArrayOf(0, 1)) },
+				"a midpoint's ends do not come before it" to { input -> ModifierResult.Modified(input.geometry.withVertex(1f), intArrayOf(0, input.geometry.mesh.vertexCount)) },
+				"ends do not come before it" to { input -> ModifierResult.Modified(input.geometry.withVertex(1f), intArrayOf(0, NOT_A_MIDPOINT)) },
 				"the weights are not valid" to
 					{ input -> ModifierResult.Modified(input.geometry.copy(skin = SkinBinding(listOf(SkinInfluence(legBone, intArrayOf(3), floatArrayOf(1f), floatArrayOf(0f, 0f)))))) },
 			)

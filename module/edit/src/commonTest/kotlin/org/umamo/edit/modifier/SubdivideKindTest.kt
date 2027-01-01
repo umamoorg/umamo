@@ -150,6 +150,26 @@ class SubdivideKindTest {
 		assertEquals(0, alone.indices.size)
 	}
 
+	/** Every new vertex names the two it lies between, across levels, which is what glues it along a seam. */
+	@Test
+	fun everyMidpointNamesItsEnds() {
+		val result = assertIs<ModifierResult.Modified>(resultOf(geometryOf(strip(looseEdges = intArrayOf(0, 3))), levels = 2))
+		val positions = result.geometry.mesh.positions
+		val firstLevel = stripEnds.flatMap { (low, high) -> listOf(low, high) } + listOf(0, 3)
+
+		assertEquals(firstLevel, result.midpointEnds.take(12), "the first level's, in the order of its vertices")
+		assertEquals(positions.size - stripPositions.size, result.midpointEnds.size)
+
+		for (added in 0 until result.midpointEnds.size / 2) {
+			val vertex = 4 + added
+			val (low, high) = result.midpointEnds[added * 2] to result.midpointEnds[added * 2 + 1]
+
+			for (component in 0..1) {
+				assertEquals((positions[low * 2 + component] + positions[high * 2 + component]) / 2f, positions[vertex * 2 + component], "vertex $vertex between $low and $high")
+			}
+		}
+	}
+
 	/** A mesh with no edge to split comes back as the same instance, so nothing counts as changed. */
 	@Test
 	fun aMeshWithNoEdgesIsHandedBack() {

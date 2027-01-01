@@ -40,7 +40,7 @@ private fun subdivide(input: ModifierInput): ModifierResult {
 			?: return ModifierResult.Refused("notice.modifier.subdivide.tooManyVertices", listOf(SUBDIVIDE_VERTEX_LIMIT.toString()))
 	val subdivided = input.geometry.subdivided(levels, input.restsOf) ?: return ModifierResult.Refused("notice.modifier.subdivide.outOfReach")
 
-	return ModifierResult.Modified(subdivided)
+	return ModifierResult.Modified(subdivided, midpointEnds = levels.fold(IntArray(0)) { ends, level -> ends + level.midpointEnds })
 }
 
 /**

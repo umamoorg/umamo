@@ -3,6 +3,9 @@ package org.umamo.runtime.modifier
 import org.umamo.runtime.model.DeformerId
 import org.umamo.runtime.model.DrawableGeometry
 
+/** Given twice in [ModifierResult.Modified.midpointEnds] for an added vertex that lies halfway between no two others. */
+const val NOT_A_MIDPOINT = -1
+
 /**
  * Modifier implementation registered in a [ModifierKindRegistry].  Operates on one mesh at a time regardless of which
  * object owns the modifier instance.
@@ -50,9 +53,14 @@ sealed interface ModifierResult {
 	 *
 	 * Existing vertices must remain first and in their original order; newly added vertices follow them.
 	 *
-	 * @property DrawableGeometry geometry The resulting geometry, or the input instance when unchanged.
+	 * Naming the ends of a midpoint is what keeps a glued seam closed at it: between two glued vertices, it is glued to
+	 * the midpoint between their partners.
+	 *
+	 * @property DrawableGeometry geometry     The resulting geometry, or the input instance when unchanged.
+	 * @property IntArray         midpointEnds For each added vertex in order, the two vertices before it that it lies halfway
+	 *                                         between, or [NOT_A_MIDPOINT] twice.  Empty when none is a midpoint.
 	 */
-	class Modified(val geometry: DrawableGeometry) : ModifierResult
+	class Modified(val geometry: DrawableGeometry, val midpointEnds: IntArray = IntArray(0)) : ModifierResult
 
 	/**
 	 * Expected refusal indicating the modifier cannot apply to this mesh, which is left unchanged.
