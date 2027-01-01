@@ -131,6 +131,8 @@ internal fun operatorParameterLabel(labelKey: String): String =
 
 		BrushParameterKeys.CONNECTED_ONLY -> stringResource(Res.string.transform_options_connected)
 
+		BrushParameterKeys.LOCK_BORDERS -> stringResource(Res.string.brush_options_lock_borders)
+
 		TransformParameterKeys.SLIDE_FACTOR -> stringResource(Res.string.transform_options_slide_factor)
 
 		TransformParameterKeys.ENVELOPE_FACTOR -> stringResource(Res.string.transform_options_slide_factor)
@@ -295,6 +297,7 @@ internal fun operatorParameterDescriptionRes(labelKey: String): StringResource? 
 		BrushParameterKeys.STRENGTH -> Res.string.brush_options_strength_description
 		BrushParameterKeys.FALLOFF -> Res.string.brush_options_falloff_description
 		BrushParameterKeys.CONNECTED_ONLY -> Res.string.brush_options_connected_description
+		BrushParameterKeys.LOCK_BORDERS -> Res.string.brush_options_lock_borders_description
 		TransformParameterKeys.SLIDE_FACTOR -> Res.string.transform_options_slide_factor_description
 		TransformParameterKeys.ENVELOPE_FACTOR -> Res.string.transform_options_envelope_factor_description
 		TransformParameterKeys.AXIS -> Res.string.transform_options_axis_description

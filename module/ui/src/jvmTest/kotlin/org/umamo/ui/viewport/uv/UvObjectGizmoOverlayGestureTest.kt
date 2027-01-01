@@ -6,16 +6,20 @@ import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.MouseButton
 import androidx.compose.ui.test.v2.runComposeUiTest
+import org.umamo.edit.ActiveSelectTool
 import org.umamo.edit.EditorMode
 import org.umamo.edit.EditorSession
 import org.umamo.edit.MeshOperatorKind
+import org.umamo.edit.Selection
 import org.umamo.edit.SelectionTarget
 import org.umamo.edit.TransformAxisConstraint
 import org.umamo.edit.transform.beginBoxSelect
+import org.umamo.edit.transform.beginCircleSelect
 import org.umamo.edit.transform.beginUvOperator
 import org.umamo.runtime.model.Deformer
 import org.umamo.runtime.model.DeformerId
 import org.umamo.runtime.model.DrawableId
+import org.umamo.ui.viewport.ViewportSettings
 import org.umamo.ui.viewport.gizmo.LEFT_AREA
 import org.umamo.ui.viewport.gizmo.RIGHT_AREA
 import org.umamo.ui.viewport.gizmo.clickIn
@@ -23,9 +27,12 @@ import org.umamo.ui.viewport.gizmo.dragIn
 import org.umamo.ui.viewport.gizmo.moveIn
 import org.umamo.ui.viewport.gizmo.pressIn
 import org.umamo.ui.viewport.gizmo.releaseIn
+import org.umamo.ui.viewport.gizmo.scrollIn
 import org.umamo.ui.viewport.gizmo.withKeyHeld
+import org.umamo.ui.viewport.viewport2d.selectedDrawableIds
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertIs
 import kotlin.test.assertNotNull
 import kotlin.test.assertNotSame
 import kotlin.test.assertNull
@@ -33,7 +40,8 @@ import kotlin.test.assertTrue
 
 /**
  * Tests the UV editor's Object-mode gizmo overlay with pointer and session requests, covering placement
- * gestures, per-area isolation, notices, cancellation on teardown, idle selection, and cursor placement.
+ * gestures, per-area isolation, notices, cancellation on teardown, idle selection, the Box and Circle select
+ * tools, and cursor placement.
  */
 @OptIn(ExperimentalTestApi::class)
 class UvObjectGizmoOverlayGestureTest {
@@ -46,6 +54,10 @@ class UvObjectGizmoOverlayGestureTest {
 	/** A box around the quad, started on empty canvas. */
 	private val boxFrom = Offset(130f, 90f)
 	private val boxTo = Offset(250f, 200f)
+
+	/** Beside the quad's top-left corner and the triangle's bottom-left one, each in the circle's reach. */
+	private val nearQuad = Offset(150f, 100f)
+	private val nearOther = Offset(330f, 200f)
 
 	/**
 	 * Mounts the overlays over the placed model in Object mode, showing its page with its art retained.
@@ -98,6 +110,27 @@ class UvObjectGizmoOverlayGestureTest {
 			assertEquals(stepsBefore + 1, session.historyView.value.steps.size, "one undo step")
 			assertEquals(LEFT_AREA, assertNotNull(session.adjustableOperation.value).areaId, "the strip shows in the gesture's area")
 			assertNull(fixture.placementDragStatusByArea.getValue(LEFT_AREA).value, "the readout cleared")
+		}
+
+	/**
+	 * A Grab whose capture landed with the pointer off the area, as after a toolbar button, measures from where the
+	 * pointer comes back.
+	 */
+	@Test
+	fun aGrabBegunOffTheAreaStartsWhereThePointerArrives() =
+		runComposeUiTest {
+			val fixture = mountPlaced()
+			val session = fixture.session
+			moveIn(LEFT_AREA, listOf(Offset(60f, 40f)))
+			moveIn(RIGHT_AREA, listOf(UV_RIG_GESTURE_START))
+
+			session.beginUvOperator(MeshOperatorKind.Grab, LEFT_AREA)
+			waitForIdle()
+			awaitPlacementCapture(fixture, LEFT_AREA, UV_RIG_GESTURE_START)
+			moveIn(LEFT_AREA, listOf(UV_RIG_TEN_TEXELS_RIGHT))
+			clickIn(LEFT_AREA, UV_RIG_TEN_TEXELS_RIGHT)
+
+			assertEquals(uvRigTilePlacement(110f), uvRigPlacementOf(session, UV_RIG_QUAD_TILE), "the tile moved ten page pixels")
 		}
 
 	/** Enter confirms through the session's request, the same commit as a click. */
@@ -223,21 +256,186 @@ class UvObjectGizmoOverlayGestureTest {
 			assertEquals(uvRigTilePlacement(100f), uvRigPlacementOf(session, UV_RIG_QUAD_TILE))
 		}
 
-	/** A select tool armed in any area leaves the Object overlays inert: a click picks nothing. */
+	/** A select tool armed in the right area leaves the left one inert: neither a click nor a drag picks anything. */
 	@Test
-	fun aToolArmedAnywhereMakesObjectInert() =
+	fun aToolArmedInTheOtherAreaMakesObjectInert() =
 		runComposeUiTest {
 			val fixture = mountPlaced(selected = emptyList())
 			val session = fixture.session
 
-			for (armedIn in listOf(RIGHT_AREA, LEFT_AREA)) {
-				session.beginBoxSelect(armedIn)
+			for (arm in listOf(session::beginBoxSelect, session::beginCircleSelect)) {
+				arm(RIGHT_AREA)
 				waitForIdle()
-				assertEquals(armedIn, session.activeSelectTool.value?.areaId, "armed in $armedIn")
 
 				clickIn(LEFT_AREA, UV_RIG_GESTURE_START)
+				dragIn(LEFT_AREA, boxFrom, listOf(boxTo))
 
-				assertEquals(emptySet(), selectedDrawables(session), "armed in $armedIn")
+				assertEquals(emptySet(), selectedDrawables(session))
+				assertEquals(RIGHT_AREA, session.activeSelectTool.value?.areaId, "the tool stays with its area")
+			}
+		}
+
+	/** The armed Box tool boxes the islands once, on a page and on a source layer alike, and then disarms. */
+	@Test
+	fun theArmedBoxSelectsThenDisarms() =
+		runComposeUiTest {
+			val fixture = mountPlaced(selected = emptyList())
+			val session = fixture.session
+
+			for (surface in listOf(UvRigSurface(), UV_RIG_LAYER_SURFACE)) {
+				fixture.show(LEFT_AREA, surface)
+				session.setSelection(Selection())
+				session.beginBoxSelect(LEFT_AREA)
+				waitForIdle()
+
+				dragIn(LEFT_AREA, boxFrom, listOf(boxTo))
+
+				assertEquals(setOf(UV_RIG_QUAD), selectedDrawables(session), "$surface")
+				assertNull(session.activeSelectTool.value, "one-shot over $surface")
+			}
+		}
+
+	/** A click with the Box tool armed disarms it without picking the island under the pointer. */
+	@Test
+	fun anArmedClickDisarmsWithoutPicking() =
+		runComposeUiTest {
+			val fixture = mountPlaced(selected = emptyList())
+			val session = fixture.session
+			session.beginBoxSelect(LEFT_AREA)
+			waitForIdle()
+
+			clickIn(LEFT_AREA, UV_RIG_GESTURE_START)
+
+			assertNull(session.activeSelectTool.value)
+			assertEquals(emptySet(), selectedDrawables(session))
+		}
+
+	/** A circle stroke shows the islands it paints through the session and commits them once on release. */
+	@Test
+	fun aCircleStrokePreviewsThenCommits() =
+		runComposeUiTest {
+			val fixture = mountPlaced(selected = emptyList())
+			val session = fixture.session
+			session.beginCircleSelect(LEFT_AREA)
+			waitForIdle()
+			val stepsBefore = session.historyView.value.steps.size
+
+			pressIn(LEFT_AREA, nearQuad)
+			assertEquals(setOf(UV_RIG_QUAD), session.previewSelection.value?.selectedDrawableIds(), "every editor sees what is painted")
+			assertEquals(emptySet(), selectedDrawables(session), "and nothing is committed yet")
+			moveIn(LEFT_AREA, listOf(nearOther))
+			assertEquals(setOf(UV_RIG_QUAD, UV_RIG_OTHER), session.previewSelection.value?.selectedDrawableIds())
+			releaseIn(LEFT_AREA)
+
+			assertEquals(setOf(UV_RIG_QUAD, UV_RIG_OTHER), selectedDrawables(session))
+			assertEquals(SelectionTarget.Drawable(UV_RIG_OTHER), session.selection.value.active, "the last island reached is active")
+			assertEquals(stepsBefore + 1, session.historyView.value.steps.size, "one step")
+			assertNull(session.previewSelection.value)
+			assertIs<ActiveSelectTool.Circle>(session.activeSelectTool.value, "the tool stays armed")
+		}
+
+	/** A circle stroke works over a source layer too, which has no placement of its own. */
+	@Test
+	fun aCircleStrokePaintsOverASourceLayer() =
+		runComposeUiTest {
+			val fixture = mountPlaced(selected = emptyList())
+			val session = fixture.session
+			fixture.show(LEFT_AREA, UV_RIG_LAYER_SURFACE)
+			session.beginCircleSelect(LEFT_AREA)
+			waitForIdle()
+
+			clickIn(LEFT_AREA, nearQuad)
+
+			assertEquals(setOf(UV_RIG_QUAD), selectedDrawables(session))
+		}
+
+	/** Shift and the middle button erase. */
+	@Test
+	fun aCircleStrokeErases() =
+		runComposeUiTest {
+			val fixture = mountPlaced(selected = listOf(UV_RIG_QUAD, UV_RIG_OTHER))
+			val session = fixture.session
+			session.beginCircleSelect(LEFT_AREA)
+			waitForIdle()
+
+			withKeyHeld(LEFT_AREA, Key.ShiftLeft) { clickIn(LEFT_AREA, nearOther) }
+			assertEquals(setOf(UV_RIG_QUAD), selectedDrawables(session), "Shift erases")
+
+			clickIn(LEFT_AREA, nearQuad, MouseButton.Tertiary)
+			assertEquals(emptySet(), selectedDrawables(session), "so does the middle button")
+		}
+
+	/** A right-click leaves the Circle tool keeping what the held stroke painted; the wheel resizes the circle. */
+	@Test
+	fun theCircleToolKeepsItsPaintAndResizes() =
+		runComposeUiTest {
+			val fixture = mountPlaced(selected = emptyList())
+			val session = fixture.session
+			session.beginCircleSelect(LEFT_AREA)
+			waitForIdle()
+
+			val sizeBefore = fixture.brushSettings.circleSelectSize
+			moveIn(LEFT_AREA, listOf(emptyCanvas))
+			scrollIn(LEFT_AREA, -1f)
+			assertEquals(sizeBefore + ViewportSettings.BRUSH_SIZE_STEP, fixture.brushSettings.circleSelectSize, "wheel-up grows the circle")
+
+			pressIn(LEFT_AREA, nearQuad)
+			pressIn(LEFT_AREA, nearQuad, MouseButton.Secondary)
+			releaseIn(LEFT_AREA, MouseButton.Secondary)
+			releaseIn(LEFT_AREA)
+
+			assertNull(session.activeSelectTool.value, "the right-click left the tool")
+			assertEquals(setOf(UV_RIG_QUAD), selectedDrawables(session), "keeping the paint")
+			assertNull(session.previewSelection.value)
+		}
+
+	/** Escape abandons a box in flight and keeps what a circle stroke has painted. */
+	@Test
+	fun escapeResolvesTheSelectGesture() =
+		runComposeUiTest {
+			val fixture = mountPlaced(selected = emptyList())
+			val session = fixture.session
+
+			session.beginBoxSelect(LEFT_AREA)
+			waitForIdle()
+			pressIn(LEFT_AREA, boxFrom)
+			moveIn(LEFT_AREA, listOf(boxTo))
+			session.requestMeshGestureCancel()
+			waitForIdle()
+			assertEquals(false, session.viewportGestureActive.value)
+			releaseIn(LEFT_AREA)
+			assertEquals(emptySet(), selectedDrawables(session), "the abandoned box applied nothing")
+
+			session.beginCircleSelect(LEFT_AREA)
+			waitForIdle()
+			pressIn(LEFT_AREA, nearQuad)
+			session.requestMeshGestureCancel()
+			waitForIdle()
+			assertEquals(setOf(UV_RIG_QUAD), selectedDrawables(session), "the stroke kept its paint")
+			assertNull(session.previewSelection.value)
+			releaseIn(LEFT_AREA)
+		}
+
+	/** Leaving Object mode or closing the area mid-stroke drops the stroke uncommitted and takes its preview down. */
+	@Test
+	fun losingTheOverlayMidStrokeDropsTheStroke() =
+		runComposeUiTest {
+			val fixture = mountPlaced()
+			val session = fixture.session
+
+			for (leave in listOf({ session.setMode(EditorMode.Edit) }, { fixture.mountedAreas.value = setOf(RIGHT_AREA) })) {
+				session.setMode(EditorMode.Object)
+				session.beginCircleSelect(LEFT_AREA)
+				waitForIdle()
+				pressIn(LEFT_AREA, nearOther)
+				assertEquals(setOf(UV_RIG_QUAD, UV_RIG_OTHER), session.previewSelection.value?.selectedDrawableIds())
+
+				leave()
+				waitForIdle()
+
+				assertNull(session.previewSelection.value, "the preview is down")
+				assertEquals(setOf(UV_RIG_QUAD), selectedDrawables(session), "and the stroke was not committed")
+				releaseIn(LEFT_AREA)
 			}
 		}
 

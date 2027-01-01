@@ -3,10 +3,17 @@ package org.umamo.ui.viewport.viewport2d
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withContext
+import org.umamo.edit.BrushKind
+import org.umamo.edit.EditorMode
 import org.umamo.edit.EditorSession
 import org.umamo.edit.MeshOperatorKind
+import org.umamo.edit.ProportionalFalloff
 import org.umamo.edit.Selection
 import org.umamo.edit.SelectionTarget
+import org.umamo.edit.brush.BrushMesh
+import org.umamo.edit.brush.BrushSample
+import org.umamo.edit.brush.BrushStroke
+import org.umamo.edit.selectAllObjects
 import org.umamo.edit.transform.TransformGestureParameters
 import org.umamo.edit.transform.beginObjectOperator
 import org.umamo.runtime.model.BlendMode
@@ -16,12 +23,15 @@ import org.umamo.runtime.model.DrawableMesh
 import org.umamo.runtime.model.OrgChild
 import org.umamo.runtime.model.PuppetModel
 import org.umamo.ui.transform.MeshDriveRequest
+import org.umamo.ui.transform.computeBrushDrive
 import org.umamo.ui.transform.computeMeshDrive
 import org.umamo.ui.transform.meshDriveJobs
+import org.umamo.ui.transform.wholeStrokeRequest
 import kotlin.test.Test
 import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
+import kotlin.test.assertTrue
 
 /**
  * Verifies that parallel 2D mesh drive on the default dispatcher matches sequential drive element for
@@ -108,6 +118,39 @@ class MeshDriveParallelTest {
 				assertEquals(drawable.id, parallelDrawable.id)
 				assertContentEquals(drawable.mesh?.positions, parallelDrawable.mesh?.positions, "$operator: folded $drawableIndex")
 				assertContentEquals(drawable.mesh?.localPositions, parallelDrawable.mesh?.localPositions, "$operator: folded $drawableIndex base")
+			}
+		}
+	}
+
+	/** A brush's parallel drive matches the sequential one, for the brush that measures its reach once and for those that build up. */
+	@Test
+	fun theParallelBrushDriveMatchesTheSequentialOne() {
+		val session = EditorSession(manyMeshModel(48))
+		session.selectAllObjects()
+		session.setMode(EditorMode.Edit)
+		val captured = captureEditGeometry(session)
+		assertEquals(48, captured.geometries.size, "fixture: every mesh is edited")
+		val meshes = captured.geometries.map { owner -> BrushMesh(owner.worldPosed, owner.topology) }
+		val geometries = captured.geometries.map { owner -> owner.worldGeometry }
+		val samples = List(30) { sampleIndex -> BrushSample(sampleIndex * 40f, if (sampleIndex % 2 == 0) 0f else -12f, 90f) }
+
+		for (brush in BrushKind.entries) {
+			val request = wholeStrokeRequest(brush, BrushStroke(samples, 0.8f, ProportionalFalloff.Smooth), meshes, geometries, session.model.value, captured.stage)
+			val sequential = computeBrushDrive(request)
+			val parallel = runBlocking { withContext(Dispatchers.Default) { computeBrushDriveParallel(request, minChunkWeight = 1) } }
+			assertTrue(sequential.movedByOwner.size > 2, "$brush: fixture: the stroke reaches several meshes")
+			assertEquals(sequential.movedByOwner, parallel.movedByOwner, "$brush")
+			assertEquals(sequential.drive.preview.keys.toList(), parallel.drive.preview.keys.toList(), "$brush: capture order")
+
+			for ((drawableId, rest) in sequential.drive.preview) {
+				assertContentEquals(rest.positions, parallel.drive.preview.getValue(drawableId).positions, "$brush: $drawableId")
+				assertContentEquals(rest.localPositions, parallel.drive.preview.getValue(drawableId).localPositions, "$brush: $drawableId base")
+			}
+
+			assertEquals(sequential.progress?.dabCount, parallel.progress?.dabCount, "$brush")
+
+			for ((ownerIndex, owner) in sequential.progress?.owners.orEmpty().withIndex()) {
+				assertContentEquals(owner.finished.positions, parallel.progress!!.owners[ownerIndex].finished.positions, "$brush: progress $ownerIndex")
 			}
 		}
 	}

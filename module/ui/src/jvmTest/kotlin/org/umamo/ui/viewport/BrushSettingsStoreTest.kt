@@ -81,7 +81,7 @@ class BrushSettingsStoreTest {
 		return { assertNotNull(store) }
 	}
 
-	/** Every brush starts at 40 px and a Smooth falloff with its switches off, Grab and Push at full strength. */
+	/** Every brush starts at 40 px and a Smooth falloff with its switches off, Grab at full strength and the others at half. */
 	@Test
 	fun theBundledSettingsAreTheStartingValues() =
 		runTest {
@@ -90,7 +90,7 @@ class BrushSettingsStoreTest {
 			val half = full.copy(strength = 0.5f)
 
 			assertEquals(
-				mapOf(BrushKind.Grab to full, BrushKind.Push to full, BrushKind.Smooth to half, BrushKind.Pinch to half),
+				mapOf(BrushKind.Grab to full, BrushKind.Push to half, BrushKind.Smooth to half, BrushKind.Pinch to half),
 				BrushKind.entries.associateWith { brush -> store[brush] },
 			)
 		}
@@ -112,7 +112,7 @@ class BrushSettingsStoreTest {
 				)
 
 			assertEquals(BrushSettings(40f, 0.25f, ProportionalFalloff.Smooth, selectedOnly = true), store[BrushKind.Grab])
-			assertEquals(BrushSettings(40f, 1f, ProportionalFalloff.Sharp), store[BrushKind.Push])
+			assertEquals(BrushSettings(40f, 0.5f, ProportionalFalloff.Sharp), store[BrushKind.Push])
 			assertEquals(BrushSettings(40f, 0.5f, ProportionalFalloff.Smooth, lockBorders = true), store[BrushKind.Smooth])
 			assertEquals(BrushSettings(40f, 0.5f, ProportionalFalloff.Smooth), store[BrushKind.Pinch])
 		}

@@ -12,6 +12,9 @@ enum class ElementEditKind {
 	ResetToDefault,
 	ResetToUvShape,
 	GrabBrush,
+	PushBrush,
+	SmoothBrush,
+	PinchBrush,
 }
 
 /**
@@ -24,4 +27,16 @@ val MeshOperatorKind.editKind: ElementEditKind
 			MeshOperatorKind.Scale, MeshOperatorKind.EnvelopeRadius, MeshOperatorKind.EnvelopeFalloff -> ElementEditKind.Scale
 			MeshOperatorKind.Rotate -> ElementEditKind.Rotate
 			MeshOperatorKind.VertexSlide -> ElementEditKind.VertexSlide
+		}
+
+/**
+ * The [ElementEditKind] a brush's strokes record under.
+ */
+val BrushKind.editKind: ElementEditKind
+	get() =
+		when (this) {
+			BrushKind.Grab -> ElementEditKind.GrabBrush
+			BrushKind.Push -> ElementEditKind.PushBrush
+			BrushKind.Smooth -> ElementEditKind.SmoothBrush
+			BrushKind.Pinch -> ElementEditKind.PinchBrush
 		}

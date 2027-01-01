@@ -16,9 +16,10 @@ import androidx.compose.ui.input.pointer.pointerInput
 internal val LocalHoveredSurfaceTracker = staticCompositionLocalOf<HoveredSurfaceTracker?> { null }
 
 /**
- * The last-touched editor surface, pairing a workspace-leaf area id with its current [SpaceKind].
+ * An editor surface, pairing a workspace-leaf area id with its current [SpaceKind]: the one the pointer last touched,
+ * or the one a toolbar button belongs to and passes to its command.
  *
- * @property String    areaId The last-touched leaf's area id.
+ * @property String    areaId The leaf's area id.
  * @property SpaceKind kind   The space kind that leaf hosts.
  */
 internal data class HoveredSurface(val areaId: String, val kind: SpaceKind)

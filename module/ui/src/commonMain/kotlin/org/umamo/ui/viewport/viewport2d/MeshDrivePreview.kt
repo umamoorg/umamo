@@ -4,7 +4,6 @@ import org.umamo.edit.EditorSession
 import org.umamo.edit.mesh.withMeshPositions
 import org.umamo.runtime.model.DeformerFormOverrides
 import org.umamo.runtime.model.PuppetModel
-import org.umamo.ui.transform.MeshDriveRequest
 import org.umamo.ui.transform.MeshDriveResult
 import org.umamo.ui.viewport.LiveMeshPreview
 
@@ -28,12 +27,12 @@ internal class MeshDrivePreview(
 	private var showsForms = false
 
 	/**
-	 * Replaces the displayed preview with [result], re-folding onto the current model if a commit replaced [request]'s base model.
+	 * Replaces the displayed preview with [result], re-folding onto the current model if a commit replaced [baseModel].
 	 *
-	 * @param MeshDriveRequest request The drive request.
-	 * @param MeshDriveResult  result  The computed drive result.
+	 * @param PuppetModel     baseModel The model the result was folded onto.
+	 * @param MeshDriveResult result    The computed drive result.
 	 */
-	fun show(request: MeshDriveRequest, result: MeshDriveResult) {
+	fun show(baseModel: PuppetModel, result: MeshDriveResult) {
 		livePreview.restByDrawable = result.preview
 		livePreview.showLattices(result.latticeWorld, result.latticeForms, result.latticeDepth)
 		livePreview.showBones(result.boneWorld)
@@ -46,7 +45,7 @@ internal class MeshDrivePreview(
 
 		if (result.preview.isNotEmpty() || showsMeshes) {
 			val current = session.model.value
-			pushPreview(if (request.baseModel === current) result.folded else current.withMeshPositions(result.preview))
+			pushPreview(if (baseModel === current) result.folded else current.withMeshPositions(result.preview))
 			showsMeshes = result.preview.isNotEmpty()
 		}
 	}

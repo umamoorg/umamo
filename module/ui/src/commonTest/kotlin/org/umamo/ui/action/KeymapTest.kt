@@ -383,7 +383,10 @@ class KeymapTest {
 			assertEquals(KeyChord(keyName = "KeyD", alt = true), keymap.chordFor("brush.pie"), "Alt+D in $presetId")
 			assertEquals(KeyChord(keyName = "NumpadAdd"), keymap.chordFor("mesh.circleSelect.grow"), "numpad + in $presetId")
 			assertEquals(KeyChord(keyName = "NumpadSubtract"), keymap.chordFor("mesh.circleSelect.shrink"), "numpad - in $presetId")
-			assertNull(keymap.chordFor("brush.grab"), presetId)
+
+			for (commandId in listOf("brush.grab", "brush.push", "brush.smooth", "brush.pinch")) {
+				assertNull(keymap.chordFor(commandId), "$commandId in $presetId")
+			}
 		}
 	}
 

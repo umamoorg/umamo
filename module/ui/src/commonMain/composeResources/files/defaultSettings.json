@@ -67,7 +67,7 @@
 			},
 			"push": {
 				"size": 40.0,
-				"strength": 1.0,
+				"strength": 0.5,
 				"falloff": "smooth",
 				"selectedOnly": false,
 				"connectedOnly": false

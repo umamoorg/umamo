@@ -1,5 +1,6 @@
 package org.umamo.edit.brush
 
+import org.umamo.edit.BrushKind
 import org.umamo.edit.OperatorParameter
 import org.umamo.edit.ProportionalFalloff
 import org.umamo.edit.transform.choiceKey
@@ -8,22 +9,23 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 
 /**
- * Tests that a Grab stroke's operator rows reflect its original parameters and round-trip identically until edited.
+ * Tests that a stroke's operator rows reflect its original parameters and round-trip identically until edited, and what
+ * the Size row means for Grab and for the brushes that build up.
  */
 class BrushAdjustTest {
 	/** Non-round zoom factor used to catch floating-point drift on round-trip. */
 	private val zoom = 3.7f
 
-	/** Sample stroke starting at 40 px radius and ending at 56 px. */
+	/** Sample stroke starting at 40 px radius, held still for one dab, and ending at 56 px. */
 	private val stroke =
 		BrushStroke(
-			samples = listOf(BrushSample(1f, 2f, 40f / zoom), BrushSample(5f, 2f, 40f / zoom), BrushSample(5f, 9f, 56f / zoom)),
+			samples = listOf(BrushSample(1f, 2f, 40f / zoom), BrushSample(5f, 2f, 40f / zoom, isHeld = true), BrushSample(5f, 9f, 56f / zoom)),
 			strength = 0.7f,
 			falloff = ProportionalFalloff.Sharp,
 			connectedOnly = true,
 		)
 
-	private val rows = stroke.grabRows(56f, 5f..500f)
+	private val rows = stroke.strokeRows(BrushKind.Grab, 56f, 5f..500f)
 
 	/** Returns [rows] with the parameter at [key] updated by [change]. */
 	private inline fun <reified Row : OperatorParameter> edited(key: String, change: (Row) -> Row): List<OperatorParameter> = rows.withParameter(key, change(rows.first { row -> row.key == key } as Row))
@@ -37,23 +39,107 @@ class BrushAdjustTest {
 		assertEquals(true, (rows[3] as OperatorParameter.BooleanParameter).value)
 	}
 
+	/** Lock Borders is a row of Smooth's strokes, and no other brush shows it or loses anything for want of it. */
+	@Test
+	fun onlySmoothHasALockBordersRow() {
+		for (brush in BrushKind.entries) {
+			for (lockBorders in listOf(false, true)) {
+				val painted = stroke.copy(lockBorders = lockBorders)
+				val shown = painted.strokeRows(brush, 40f, 5f..500f)
+				val row = shown.firstOrNull { row -> row.key == BrushParameterKeys.LOCK_BORDERS } as OperatorParameter.BooleanParameter?
+
+				assertEquals(if (brush == BrushKind.Smooth) lockBorders else null, row?.value, "$brush")
+				assertEquals(painted, painted.adjusted(brush, painted.strokeRows(brush, if (brush == BrushKind.Grab) 56f else 40f, 5f..500f), zoom), "$brush, unedited")
+
+				if (row != null) {
+					assertEquals(painted.copy(lockBorders = !lockBorders), painted.adjusted(brush, shown.withParameter(row.key, row.copy(value = !lockBorders)), zoom))
+				}
+			}
+		}
+	}
+
+	/** An inverted stroke stays one whichever row is changed, and no row says so. */
+	@Test
+	fun anInvertedStrokeStaysInverted() {
+		val inverted = stroke.copy(isInverted = true)
+		val shown = inverted.strokeRows(BrushKind.Pinch, 40f, 5f..500f)
+		val strength = shown.first { row -> row.key == BrushParameterKeys.STRENGTH } as OperatorParameter.FloatParameter
+
+		assertEquals(stroke.strokeRows(BrushKind.Pinch, 40f, 5f..500f), shown)
+		assertEquals(inverted.copy(strength = 0.2f), inverted.adjusted(BrushKind.Pinch, shown.withParameter(strength.key, strength.copy(value = 0.2f)), zoom))
+	}
+
 	/** Round-trip must be bit-exact so vertices on the brush boundary do not flicker when another row is edited. */
 	@Test
 	fun uneditedRowsGiveTheSameStroke() {
-		assertEquals(stroke, stroke.adjustedGrab(rows, zoom))
+		assertEquals(stroke, stroke.adjusted(BrushKind.Grab, rows, zoom))
 	}
 
 	@Test
 	fun eachRowChangesItsOwnPartOfTheStroke() {
 		assertEquals(
 			stroke.copy(samples = stroke.samples.dropLast(1) + BrushSample(5f, 9f, 100f / zoom)),
-			stroke.adjustedGrab(edited<OperatorParameter.FloatParameter>(BrushParameterKeys.SIZE) { row -> row.copy(value = 100f) }, zoom),
+			stroke.adjusted(BrushKind.Grab, edited<OperatorParameter.FloatParameter>(BrushParameterKeys.SIZE) { row -> row.copy(value = 100f) }, zoom),
 		)
-		assertEquals(stroke.copy(strength = 0.2f), stroke.adjustedGrab(edited<OperatorParameter.FloatParameter>(BrushParameterKeys.STRENGTH) { row -> row.copy(value = 0.2f) }, zoom))
+		assertEquals(stroke.copy(strength = 0.2f), stroke.adjusted(BrushKind.Grab, edited<OperatorParameter.FloatParameter>(BrushParameterKeys.STRENGTH) { row -> row.copy(value = 0.2f) }, zoom))
 		assertEquals(
 			stroke.copy(falloff = ProportionalFalloff.Constant),
-			stroke.adjustedGrab(edited<OperatorParameter.ChoiceParameter>(BrushParameterKeys.FALLOFF) { row -> row.copy(value = ProportionalFalloff.Constant.choiceKey) }, zoom),
+			stroke.adjusted(BrushKind.Grab, edited<OperatorParameter.ChoiceParameter>(BrushParameterKeys.FALLOFF) { row -> row.copy(value = ProportionalFalloff.Constant.choiceKey) }, zoom),
 		)
-		assertEquals(stroke.copy(connectedOnly = false), stroke.adjustedGrab(edited<OperatorParameter.BooleanParameter>(BrushParameterKeys.CONNECTED_ONLY) { row -> row.copy(value = false) }, zoom))
+		assertEquals(stroke.copy(connectedOnly = false), stroke.adjusted(BrushKind.Grab, edited<OperatorParameter.BooleanParameter>(BrushParameterKeys.CONNECTED_ONLY) { row -> row.copy(value = false) }, zoom))
+	}
+
+	/** The rows of [stroke] as Push shows them: with the size at the press. */
+	private val pushRows = stroke.strokeRows(BrushKind.Push, 40f, 5f..500f)
+
+	/** [stroke] as Push reruns it with the Size row at [size], measured at [pixelsPerUnit]. */
+	private fun BrushStroke.pushedAtSize(size: Float, pixelsPerUnit: Float = zoom): BrushStroke {
+		val row = pushRows.first { row -> row.key == BrushParameterKeys.SIZE } as OperatorParameter.FloatParameter
+
+		return adjusted(BrushKind.Push, pushRows.withParameter(BrushParameterKeys.SIZE, row.copy(value = size)), pixelsPerUnit)
+	}
+
+	/** The sizes in pixels of a stroke's samples. */
+	private fun BrushStroke.sizes(pixelsPerUnit: Float = zoom): List<Float> = samples.map { sample -> sample.radius * pixelsPerUnit }
+
+	private fun assertSizes(expected: List<Float>, actual: List<Float>) {
+		assertEquals(expected.size, actual.size)
+
+		for ((sampleIndex, size) in expected.withIndex()) {
+			assertEquals(size, actual[sampleIndex], 1e-3f, "sample $sampleIndex")
+		}
+	}
+
+	@Test
+	fun uneditedPushRowsGiveTheSameStroke() {
+		assertEquals(stroke, stroke.adjusted(BrushKind.Push, pushRows, zoom))
+	}
+
+	@Test
+	fun aPushSizeScalesEverySampleByTheSameFactor() {
+		val doubled = stroke.pushedAtSize(80f)
+
+		assertSizes(listOf(80f, 80f, 112f), doubled.sizes())
+		assertEquals(stroke, doubled.copy(samples = doubled.samples.mapIndexed { sampleIndex, sample -> sample.copy(radius = stroke.samples[sampleIndex].radius) }), "nothing else changes")
+	}
+
+	@Test
+	fun aPushSizeStopsAtTheSmallestAndLargestBrush() {
+		assertSizes(listOf(400f, 400f, 500f), stroke.pushedAtSize(400f).sizes())
+		// At 5 px the last sample would be 7 px, and the first two are at the end of the range.
+		assertSizes(listOf(5f, 5f, 7f), stroke.pushedAtSize(5f).sizes())
+
+		val shrinking = stroke.copy(samples = stroke.samples + BrushSample(9f, 9f, 10f / zoom))
+		assertSizes(listOf(10f, 10f, 14f, 5f), shrinking.pushedAtSize(10f).sizes())
+	}
+
+	/** After a zoom partway, a sample can be larger than the range measured at the press; it must not jump at the first edit. */
+	@Test
+	fun aSampleOutsideTheRangeIsNotPulledIntoIt() {
+		val zoomedOut = stroke.copy(samples = stroke.samples + BrushSample(9f, 9f, 900f / zoom))
+
+		assertEquals(zoomedOut, zoomedOut.pushedAtSize(40f))
+		assertSizes(listOf(44f, 44f, 61.6f, 900f), zoomedOut.pushedAtSize(44f).sizes())
+		assertSizes(listOf(20f, 20f, 28f, 450f), zoomedOut.pushedAtSize(20f).sizes())
 	}
 }

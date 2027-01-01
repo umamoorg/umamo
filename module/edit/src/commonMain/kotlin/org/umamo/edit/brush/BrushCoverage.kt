@@ -56,11 +56,18 @@ internal class BrushMeshBounds {
  * @property ElementTopology topology  Edge topology matching [positions].
  * @property BooleanArray?   canMove   Per-vertex movability flags, or null when all vertices are movable.
  */
-class BrushMesh(
+class BrushMesh private constructor(
 	val positions: FloatArray,
 	val topology: ElementTopology,
-	val canMove: BooleanArray? = null,
+	val canMove: BooleanArray?,
+	private val sharedNeighbors: Lazy<SmoothingNeighbors>,
 ) {
+	constructor(positions: FloatArray, topology: ElementTopology, canMove: BooleanArray? = null) :
+		this(positions, topology, canMove, lazy(LazyThreadSafetyMode.PUBLICATION) { SmoothingNeighbors(topology) })
+
+	/** The neighbors the Smooth brush averages.  Every [copy] shares them, so a stroke works them out once. */
+	internal val smoothingNeighbors: SmoothingNeighbors get() = sharedNeighbors.value
+
 	internal val bounds: BrushMeshBounds = BrushMeshBounds()
 
 	init {
@@ -68,6 +75,13 @@ class BrushMesh(
 			bounds.include(positions[vertexIndex * 2], positions[vertexIndex * 2 + 1])
 		}
 	}
+
+	/**
+	 * Returns the mesh with positions of its own, which the brush that asked for it may still change.
+	 *
+	 * @return BrushMesh The copy.
+	 */
+	internal fun copy(): BrushMesh = BrushMesh(positions.copyOf(), topology, canMove, sharedNeighbors)
 
 	/**
 	 * Whether vertex [vertexIndex] is movable.

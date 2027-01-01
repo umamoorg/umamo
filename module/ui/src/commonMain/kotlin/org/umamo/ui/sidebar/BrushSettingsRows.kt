@@ -6,6 +6,7 @@ import androidx.compose.runtime.key
 import androidx.compose.ui.Modifier
 import org.jetbrains.compose.resources.stringResource
 import org.umamo.edit.BrushKind
+import org.umamo.edit.canLockBorders
 import org.umamo.ui.action.CommandFamily
 import org.umamo.ui.action.LocalCommands
 import org.umamo.ui.action.familyButtons
@@ -73,6 +74,16 @@ internal fun BrushSettingsRows(brush: BrushKind) {
 			onCheckedChange = { connectedOnly -> brushSettings.update(brush) { present -> present.copy(connectedOnly = connectedOnly) } },
 			label = stringResource(Res.string.transform_options_connected),
 		)
+	}
+
+	if (brush.canLockBorders) {
+		Tooltip(text = stringResource(Res.string.brush_options_lock_borders_description)) {
+			Checkbox(
+				checked = settings.lockBorders,
+				onCheckedChange = { lockBorders -> brushSettings.update(brush) { present -> present.copy(lockBorders = lockBorders) } },
+				label = stringResource(Res.string.brush_options_lock_borders),
+			)
+		}
 	}
 }
 

@@ -50,6 +50,7 @@ import org.umamo.ui.viewport.resyncAfterElementGesture
  *   - VertexSlide.kt: the slide's frozen candidates and the per-frame edge pick.
  *   - EditGizmoRequests.kt: the area-gated collectors for Select Linked, Alt+Q, Rip, and the snaps.
  *   - BrushStrokeController.kt: armed brush stroke lifecycle, from press to undo-step commit.
+ *   - BrushGesture.kt: the stroke in flight, for Grab and for the brushes that build up dab by dab.
  *   - ShownBrush.kt: determines which brush this area displays (cursor ring and HUD badge).
  *   - MeshDrivePreview.kt: displays uncommitted transform and brush-stroke previews.
  *   - EditGizmoPointerInput.kt: the pointer loop (modal transform, circle tool, armed brush, idle selection).
@@ -188,6 +189,9 @@ fun ViewportEditGizmoOverlay(
 	ModalDriveEffect(brushStroke.drive)
 	LaunchedEffect(brushStroke) {
 		brushStroke.followSizeChanges()
+	}
+	LaunchedEffect(brushStroke) {
+		brushStroke.repeatWhileHeld()
 	}
 	val shownBrush = rememberShownBrush(session, areaId)
 

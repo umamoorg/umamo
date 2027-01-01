@@ -102,6 +102,22 @@ class UvEditGizmoOverlayGestureTest {
 			assertEquals(1, fixture.renderSync.resyncs, "exactly one resync")
 		}
 
+	/** A Grab begun with the pointer off the area, as from a toolbar button, measures from where the pointer comes back. */
+	@Test
+	fun aGrabBegunOffTheAreaStartsWhereThePointerArrives() =
+		runComposeUiTest {
+			val session = mountUvGizmoOverlays(uvEditSession(elements = listOf(MeshElement.Vertex(0)))).session
+			moveIn(LEFT_AREA, listOf(Offset(60f, 40f)))
+			moveIn(RIGHT_AREA, listOf(UV_RIG_GESTURE_START))
+
+			session.beginUvOperator(MeshOperatorKind.Grab, LEFT_AREA)
+			waitForIdle()
+			moveIn(LEFT_AREA, listOf(UV_RIG_GESTURE_START, UV_RIG_TEN_TEXELS_RIGHT))
+			clickIn(LEFT_AREA, UV_RIG_TEN_TEXELS_RIGHT)
+
+			assertEquals(quadUvsMoved, uvRigUvsOf(session, UV_RIG_QUAD), "vertex 0 moved ten texels")
+		}
+
 	/** Enter confirms through the session's request, the same commit as a click. */
 	@Test
 	fun enterConfirmsTheGrab() =

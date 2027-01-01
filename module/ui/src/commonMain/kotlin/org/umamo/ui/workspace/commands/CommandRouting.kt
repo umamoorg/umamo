@@ -1,7 +1,7 @@
 package org.umamo.ui.workspace.commands
 
-import org.umamo.edit.EditorMode
 import org.umamo.edit.EditorSession
+import org.umamo.edit.editsUvs
 import org.umamo.ui.workspace.HoveredSurface
 import org.umamo.ui.workspace.SpaceKind
 import org.umamo.ui.workspace.hostsOperationStrip
@@ -60,6 +60,20 @@ internal class CommandRouting(
 	 * @param Function hoveredSurface Resolves the last-touched editor surface.
 	 */
 	constructor(hoveredSurface: () -> HoveredSurface?) : this(hoveredSurface, { null }, { null })
+
+	/**
+	 * Returns a routing over the surface a toolbar button passed as its command's [argument], so the button acts in its
+	 * own area wherever the pointer is.  Any other argument leaves the routing on the hovered surface.
+	 *
+	 * @param Any? argument What the command was run with.
+	 * @return CommandRouting The routing for this run of the command.
+	 */
+	fun aimedAt(argument: Any?): CommandRouting =
+		if (argument is HoveredSurface) {
+			CommandRouting({ argument }, lastTouchedStripHost, defaultStripHost, lastTouchedViewport)
+		} else {
+			this
+		}
 
 	/**
 	 * Returns the work-surface area where a document-wide operation's settings strip should appear.
@@ -128,7 +142,7 @@ internal class CommandRouting(
 	 *
 	 * @return TransformTarget? The hovered transform-capable surface, or null.
 	 * @warning Neither branch falls back to the other; a hovered UV editor resolves to
-	 *          [TransformTarget.Uv] even outside Edit mode, where the session itself refuses it.
+	 *          [TransformTarget.Uv] even in Pose mode, where the session itself refuses it.
 	 */
 	fun transformTarget(): TransformTarget? {
 		val hovered = hoveredSurface() ?: return null
@@ -141,20 +155,20 @@ internal class CommandRouting(
 	}
 
 	/**
-	 * Returns where a Box or Circle select tool arms: a hovered 2D viewport, or a hovered UV editor in
-	 * Edit mode.
+	 * Returns where a Box or Circle select tool arms: a hovered 2D viewport, or a hovered UV editor in a mode
+	 * that edits UVs ([editsUvs]).
 	 *
 	 * @param EditorSession? session The active session, or null when no document is open.
 	 * @return String? The arming area's id, or null when no surface can host the tool.
-	 * @note The Edit-mode gate is required here because beginBoxSelect / beginCircleSelect are
-	 *       mode-agnostic, whereas the UV editor overlay only composes in Edit mode.
+	 * @note The mode gate is required here because beginBoxSelect / beginCircleSelect are mode-agnostic,
+	 *       whereas the UV editor composes no overlay to drive the tool in Pose mode.
 	 */
 	fun selectToolArea(session: EditorSession?): String? {
 		val hovered = hoveredSurface() ?: return null
 
 		return when (hovered.kind) {
 			SpaceKind.Viewport2D -> hovered.areaId
-			SpaceKind.UvEditor -> hovered.areaId.takeIf { session?.mode?.value == EditorMode.Edit }
+			SpaceKind.UvEditor -> hovered.areaId.takeIf { session?.mode?.value?.editsUvs == true }
 			else -> null
 		}
 	}

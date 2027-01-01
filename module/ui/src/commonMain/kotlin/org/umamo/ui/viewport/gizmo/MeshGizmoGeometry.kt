@@ -302,7 +302,7 @@ internal fun circleSelection(
  * @param List<BrushDab> dabs The dabs.
  * @return CircleRegion The packed circle region.
  */
-private fun circleRegionOf(dabs: List<BrushDab>): CircleRegion {
+internal fun circleRegionOf(dabs: List<BrushDab>): CircleRegion {
 	val circles = FloatArray(dabs.size * 3)
 
 	dabs.forEachIndexed { dabIndex, dab ->

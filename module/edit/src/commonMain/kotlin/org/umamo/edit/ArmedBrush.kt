@@ -15,6 +15,25 @@ enum class BrushKind {
 	Pinch,
 }
 
+/** Whether the brush has a Lock Borders setting. */
+val BrushKind.canLockBorders: Boolean
+	get() =
+		when (this) {
+			BrushKind.Smooth -> true
+			BrushKind.Grab, BrushKind.Push, BrushKind.Pinch -> false
+		}
+
+/**
+ * Whether every dab does its work where it lands, so that a click already changes something and holding still goes on
+ * with it.  The other brushes carry points along with the pointer and do nothing until it moves.
+ */
+val BrushKind.worksInPlace: Boolean
+	get() =
+		when (this) {
+			BrushKind.Smooth, BrushKind.Pinch -> true
+			BrushKind.Grab, BrushKind.Push -> false
+		}
+
 /**
  * A brush armed in a specific viewport.  Unlike [ActiveSelectTool], it stays armed after another tool runs and after
  * an undo.

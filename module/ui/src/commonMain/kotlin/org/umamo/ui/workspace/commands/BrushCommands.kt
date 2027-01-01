@@ -14,6 +14,7 @@ import org.umamo.ui.action.CommandState
 import org.umamo.ui.action.CommandTable
 import org.umamo.ui.resources.*
 import org.umamo.ui.theme.LocalUmamoIcons
+import org.umamo.ui.theme.UmamoIcon
 import org.umamo.ui.viewport.BrushSettingsStore
 import org.umamo.ui.viewport.falloffIcon
 import org.umamo.ui.viewport.falloffLabelResource
@@ -63,6 +64,29 @@ internal fun brushCommands(
 			}
 		}
 
+	/**
+	 * Builds the command that arms [brush], shared by its toolbar button and the pie menu.  It is highlighted while the
+	 * brush is armed, and disarms it when run again in the same viewport.
+	 *
+	 * @param String         commandId The command id.
+	 * @param BrushKind      brush     The brush.
+	 * @param StringResource title     The brush's name.
+	 * @param UmamoIcon      icon      The brush's icon.
+	 * @return Command The command.
+	 */
+	fun armingCommand(commandId: String, brush: BrushKind, title: StringResource, icon: UmamoIcon): Command =
+		Command(
+			commandId,
+			title = title,
+			availability = availability.takesBrush,
+			spaces = SpaceScope.Viewport2D,
+			group = CommandFamily.Brush,
+			icon = icon,
+			stateFor = { argument -> editorSession?.armedBrush?.value?.let { armed -> armed.brush == brush && isActiveFor(argument, armed.areaId) } == true },
+		) { argument ->
+			routing.aimedAt(argument).viewportArea()?.let { areaId -> editorSession?.toggleBrush(brush, areaId) }
+		}
+
 	return commandTable(
 		CommandTable.Brush,
 		Command(
@@ -88,19 +112,10 @@ internal fun brushCommands(
 				editorSession?.openPieMenu(PieMenuKind.Brush)
 			}
 		},
-		// Shared by the toolbar buttons and pie menu: highlighted while armed, and disarms when run again in the
-		// same viewport.
-		Command(
-			"brush.grab",
-			title = Res.string.cmd_brush_grab,
-			availability = availability.takesBrush,
-			spaces = SpaceScope.Viewport2D,
-			group = CommandFamily.Brush,
-			icon = LocalUmamoIcons.toolGrabBrush,
-			state = CommandState { editorSession?.armedBrush?.value?.brush == BrushKind.Grab },
-		) {
-			routing.viewportArea()?.let { areaId -> editorSession?.toggleBrush(BrushKind.Grab, areaId) }
-		},
+		armingCommand("brush.grab", BrushKind.Grab, Res.string.cmd_brush_grab, LocalUmamoIcons.toolGrabBrush),
+		armingCommand("brush.push", BrushKind.Push, Res.string.cmd_brush_push, LocalUmamoIcons.toolPushBrush),
+		armingCommand("brush.smooth", BrushKind.Smooth, Res.string.cmd_brush_smooth, LocalUmamoIcons.toolSmoothBrush),
+		armingCommand("brush.pinch", BrushKind.Pinch, Res.string.cmd_brush_pinch, LocalUmamoIcons.toolPinchBrush),
 		*falloffs.toTypedArray(),
 	)
 }

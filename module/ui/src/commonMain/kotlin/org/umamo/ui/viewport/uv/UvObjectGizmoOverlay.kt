@@ -47,9 +47,9 @@ import org.umamo.ui.viewport.rememberViewportColor
 
 /**
  * The UV editor's Object-mode gizmo overlay, complementing [UvEditGizmoOverlay].  In Pose mode neither
- * mounts.  Routes island picking into the shared session selection, and over an atlas page runs the
- * placement gesture (G / S / R) as one undo step.  Posed from the frame camera so it stays aligned with
- * the GL image during pan and zoom.
+ * mounts.  Routes island picking, box select, and circle select into the shared session selection, and over
+ * an atlas page runs the placement gesture (G / S / R) as one undo step.  Posed from the frame camera so it
+ * stays aligned with the GL image during pan and zoom.
  *
  * @param String                             areaId                   The UV editor area this overlay covers.
  * @param EditorSession                      session                  The session owning object selection, model, and latches.
@@ -89,6 +89,7 @@ internal fun UvObjectGizmoOverlay(
 	}
 
 	val activeOperator by session.activeUvOperator.collectAsState()
+	val activeSelectTool by session.activeSelectTool.collectAsState()
 	// Held as State, not read here: the HUD reads it only while drawing a gesture this area owns.
 	val axisConstraintState = session.axisConstraint.collectAsState()
 	val committedModel by session.model.collectAsState()
@@ -133,10 +134,10 @@ internal fun UvObjectGizmoOverlay(
 		}
 	}
 
-	// The box machinery over whole islands, one per area (see uvObjectMarquee).
+	// The box and circle machinery over whole islands, one per area (see uvObjectMarquee).
 	val marquee = remember(areaId) { uvObjectMarquee(session, brushSettings, liveGeometries) }
 
-	// The idle click-pick / un-armed box flow bound to the island domain, one per area (see uvObjectPick).
+	// The click pick and box flow bound to the island domain, one per area (see uvObjectPick).
 	val objectPick =
 		remember(areaId) {
 			uvObjectPick(session, marquee, liveIslandPick, liveFrame, liveCamera, liveSize) { position, candidates ->
@@ -155,7 +156,15 @@ internal fun UvObjectGizmoOverlay(
 		}
 	}
 
-	// Abandon any in-flight box on select-gesture cancel without touching the selection.
+	// Keyed on the area-owned tool so another area's re-arm does not interfere.  Resolves an in-flight gesture when
+	// the tool is cleared or switched, where no signal fires.
+	val ownedSelectTool = activeSelectTool?.takeIf { tool -> tool.areaId == areaId }
+	LaunchedEffect(ownedSelectTool) {
+		marquee.cancel()
+		objectPick.cancel()
+	}
+
+	// Resolve an in-flight select gesture on cancel: a circle stroke keeps its paint, a box is abandoned.
 	// The gesture-active flag routes Escape here before the Object-mode selection-clear branch.
 	LaunchedEffect(session) {
 		session.meshGestureCancelRequests.collect {
@@ -201,19 +210,19 @@ internal fun UvObjectGizmoOverlay(
 				.fillMaxSize()
 				.onGloballyPositioned { coordinates -> gesture.areaScreenOrigin = coordinates.positionOnScreen() }
 				.pointerInput(areaId) {
-					uvObjectGizmoPointerLoop(areaId, session, modalTransform, objectPick, liveCamera, liveSize)
+					uvObjectGizmoPointerLoop(areaId, session, modalTransform, marquee, objectPick, liveCamera, liveSize)
 				}
-				// Hide the OS cursor while this area owns a placement gesture.
+				// Hide the OS cursor while this area owns a placement gesture or an armed select tool.
 				// Placed after pointerInput so toggling the modifier does not re-route Compose's hit path.
 				.then(
-					if (ownsGesture) {
+					if (ownsGesture || ownedSelectTool != null) {
 						Modifier.pointerHoverIcon(hiddenPointerIcon(), overrideDescendants = true)
 					} else {
 						Modifier
 					},
 				),
 	) {
-		// The chrome (the collision outlines, the rubber band, the modal HUD) in a small layer of its own: it reads
+		// The chrome (the collision outlines, the select tools, the modal HUD) in a small layer of its own: it reads
 		// the pointer and the drive's result in the draw phase, so a move redraws this layer and nothing else.
 		Canvas(modifier = Modifier.fillMaxSize().graphicsLayer()) {
 			val capture = gesture.capture
@@ -221,6 +230,7 @@ internal fun UvObjectGizmoOverlay(
 			drawUvObjectGizmoChrome(
 				marquee = marquee,
 				gesture = gesture,
+				ownedSelectTool = ownedSelectTool,
 				owned = ownsGesture,
 				axisConstraint = axisConstraintState,
 				camera = camera,

@@ -26,6 +26,7 @@ import org.umamo.ui.viewport.gizmo.HIT_RADIUS_PX
 import org.umamo.ui.viewport.gizmo.MarqueeSelectController
 import org.umamo.ui.viewport.gizmo.ObjectPickController
 import org.umamo.ui.viewport.gizmo.objectMarquee
+import org.umamo.ui.viewport.gizmo.paintObjects
 import org.umamo.ui.viewport.gizmo.resolveObjectBoxSelection
 import org.umamo.ui.viewport.gizmo.screenToWorld
 import org.umamo.ui.viewport.gizmo.selectableDeformerTargets
@@ -168,8 +169,7 @@ internal fun viewportPickStack(service: PuppetViewportService, areaId: String, p
 internal fun Selection.selectedDrawableIds(): Set<DrawableId> = targets.mapNotNull { target -> (target as? SelectionTarget.Drawable)?.id }.toSet()
 
 /**
- * Adds or removes selectable objects whose world anchor falls within [dabs], applied in order so the last hit becomes
- * active.  Returns [working] unchanged if no dab hits anything.
+ * Adds or removes selectable objects whose world anchor falls within [dabs] ([paintObjects]).
  *
  * @param Selection                        working The stroke's working selection.
  * @param Boolean                          erasing True when the stroke removes what it paints.
@@ -184,19 +184,7 @@ internal fun circleStrokeSelection(
 	dabs: List<BrushDab>,
 	anchors: Map<SelectionTarget, FloatArray>,
 	model: PuppetModel,
-): Selection =
-	dabs.fold(working) { painted, dab ->
-		val covered = anchorsInCircle(anchors, dab.x, dab.y, dab.radius).filter { target -> model.selectableOf(target) }
-
-		if (covered.isEmpty()) {
-			painted
-		} else if (erasing) {
-			val remaining = painted.targets - covered.toSet()
-			Selection(remaining, painted.active?.takeIf { it in remaining } ?: remaining.lastOrNull())
-		} else {
-			Selection(painted.targets + covered, covered.last())
-		}
-	}
+): Selection = paintObjects(working, erasing, dabs, model) { dab -> anchorsInCircle(anchors, dab.x, dab.y, dab.radius) }
 
 /**
  * Selects every selectable object whose world anchor a finished box drag encloses

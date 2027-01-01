@@ -43,6 +43,9 @@ internal class ModalGestureState<TCapture, TPreview> {
 	/** The pointer position the gesture started at (the transform's origin), or null when idle. */
 	var gestureStart by mutableStateOf<Offset?>(null)
 
+	/** Whether the gesture began with the pointer off the surface and has not seen it arrive yet. */
+	private var startsOnArrival = false
+
 	/**
 	 * The parameters of the most recently published drive, or null before the first: what the confirm hands
 	 * the operation settings strip as the rows the rigger can then edit.  Plain state (no reader observes
@@ -90,9 +93,23 @@ internal class ModalGestureState<TCapture, TPreview> {
 		epoch++
 		capture = fresh
 		gestureStart = pointer
+		startsOnArrival = !pointerInside
 		preview = null
 		lastParameters = null
 		cursorWrap.reset()
+	}
+
+	/**
+	 * Moves the origin to where the pointer arrives on the surface, for a gesture that began with it elsewhere.  Called
+	 * with every pointer event of a running gesture; only the first one has an effect.
+	 *
+	 * @param Offset pointer The event's pointer position.
+	 */
+	fun startAtArrival(pointer: Offset) {
+		if (startsOnArrival) {
+			startsOnArrival = false
+			gestureStart = pointer
+		}
 	}
 
 	/**
@@ -108,6 +125,7 @@ internal class ModalGestureState<TCapture, TPreview> {
 		capture = null
 		preview = null
 		gestureStart = null
+		startsOnArrival = false
 		lastParameters = null
 		cursorWrap.reset()
 

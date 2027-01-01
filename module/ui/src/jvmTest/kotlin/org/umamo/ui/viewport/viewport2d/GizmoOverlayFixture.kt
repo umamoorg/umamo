@@ -209,20 +209,21 @@ internal fun ComposeUiTest.mountGizmoOverlays(session: EditorSession, overlays: 
 }
 
 /**
- * Mounts the overlays with the Grab brush armed in the left area.
+ * Mounts the overlays with a brush armed in the left area.
  *
  * @param EditorSession         session  The session, in a mode that takes a brush.
  * @param BrushSettings         settings The brush's settings.
  * @param ViewportOverlayState? overlays What both areas show; null for the defaults.
+ * @param BrushKind             brush    The brush to arm.
  * @return GizmoOverlayFixture What the case inspects.
  */
 @OptIn(ExperimentalTestApi::class)
-internal fun ComposeUiTest.mountBrushing(session: EditorSession, settings: BrushSettings = EVEN_BRUSH, overlays: ViewportOverlayState? = null): GizmoOverlayFixture {
+internal fun ComposeUiTest.mountBrushing(session: EditorSession, settings: BrushSettings = EVEN_BRUSH, overlays: ViewportOverlayState? = null, brush: BrushKind = BrushKind.Grab): GizmoOverlayFixture {
 	val fixture = mountGizmoOverlays(session, overlays)
-	fixture.brushSettings.update(BrushKind.Grab) { settings }
-	session.beginBrush(BrushKind.Grab, LEFT_AREA)
+	fixture.brushSettings.update(brush) { settings }
+	session.beginBrush(brush, LEFT_AREA)
 	waitForIdle()
-	assertEquals(ArmedBrush(BrushKind.Grab, LEFT_AREA), session.armedBrush.value, "fixture: the brush is armed")
+	assertEquals(ArmedBrush(brush, LEFT_AREA), session.armedBrush.value, "fixture: the brush is armed")
 
 	return fixture
 }
