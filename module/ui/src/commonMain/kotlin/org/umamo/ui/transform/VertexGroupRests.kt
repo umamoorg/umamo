@@ -26,10 +26,14 @@ import org.umamo.edit.weight.weightsAt
 import org.umamo.interop.skinning.fitVerticesToCubism
 import org.umamo.render.eval.ParentSpaceMapping
 import org.umamo.render.eval.parentSpaceAt
+import org.umamo.render.eval.placeGluedMidpointsAtRest
+import org.umamo.render.eval.placeMidpointsAtRest
 import org.umamo.render.pointsHeld
 import org.umamo.runtime.model.DeformerId
+import org.umamo.runtime.model.DrawableGeometry
 import org.umamo.runtime.model.DrawableId
 import org.umamo.runtime.model.PuppetModel
+import org.umamo.runtime.modifier.RestPose
 
 /*
  * Where a vertex rests when it joins a vertex group.
@@ -57,6 +61,16 @@ internal fun vertexGroupRestsOf(model: PuppetModel, drawableId: DrawableId, defo
 	val world = captureDrawableWorld(model, emptyMap(), drawableId)?.world ?: return null
 
 	return restsUnder(model, deformerId, world)
+}
+
+/** [RestPose] backed by the deformation evaluator at the default pose. */
+internal object EvaluatedRestPose : RestPose {
+	override fun restsOf(model: PuppetModel, drawableId: DrawableId, deformerId: DeformerId): FloatArray? = vertexGroupRestsOf(model, drawableId, deformerId)
+
+	override fun placeMidpoints(model: PuppetModel, drawableId: DrawableId, split: DrawableGeometry, midpointEnds: IntArray): DrawableGeometry =
+		placeMidpointsAtRest(model, drawableId, split, midpointEnds)
+
+	override fun placeGluedMidpoints(model: PuppetModel, midpointEnds: Map<DrawableId, IntArray>): Map<DrawableId, DrawableGeometry> = placeGluedMidpointsAtRest(model, midpointEnds)
 }
 
 /**

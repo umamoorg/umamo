@@ -6,6 +6,7 @@ import org.umamo.runtime.model.DeformerId
 import org.umamo.runtime.model.LatticeDepth
 import org.umamo.runtime.model.ParameterId
 import org.umamo.runtime.model.PuppetModel
+import org.umamo.runtime.model.deformersWithAncestors
 
 /**
  * A warp's lattice at one pose in its parent's space (before and after blend shapes) and in world space.
@@ -64,7 +65,7 @@ class WarpLatticeResolver(
 	// Baked on the first request, so a resolver asked about nothing bakes nothing.  Each chain is root first and a
 	// shared ancestor joins once, so the bake builds the union in about one pass.
 	private val worlds: Map<DeformerId, DeformerWorld> by lazy {
-		val deformers = warpIds?.flatMapTo(LinkedHashSet()) { warpId -> ancestorChain(model, warpId) }?.toList() ?: model.deformers
+		val deformers = warpIds?.let { ids -> model.deformersWithAncestors(ids) } ?: model.deformers
 		buildDeformerWorlds(deformers, pose.paramValue, pose.defaultValue, formOverrides = formOverrides)
 	}
 

@@ -106,6 +106,7 @@ internal class GlUniformLocations(program: Int) {
 	val blendCount = GL20.glGetUniformLocation(program, "blendCount")
 	val blendCell = GL20.glGetUniformLocation(program, "blendCell")
 	val blendWeight = GL20.glGetUniformLocation(program, "blendWeight")
+	val deltaColumns = GL20.glGetUniformLocation(program, "deltaColumns")
 	val parentType = GL20.glGetUniformLocation(program, "parentType")
 	val rot = GL20.glGetUniformLocation(program, "rot")
 	val warpCols = GL20.glGetUniformLocation(program, "warpCols")

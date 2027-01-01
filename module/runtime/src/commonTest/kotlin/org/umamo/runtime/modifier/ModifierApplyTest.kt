@@ -75,17 +75,6 @@ class ModifierApplyTest {
 			modify(input)
 		}
 
-	/** Returns this geometry with one vertex appended at ([x], 0) and zero deltas added to every keyform and blend shape. */
-	private fun DrawableGeometry.withVertex(firstUv: Float, x: Float = 0f): DrawableGeometry {
-		val positions = mesh.positions + floatArrayOf(x, 0f)
-
-		return copy(
-			mesh = DrawableMesh(positions, positions, mesh.uvs + floatArrayOf(firstUv, 0f), mesh.indices),
-			geometryGrid = geometryGrid?.let { grid -> KeyformGrid(grid.axes, grid.cells.map { cell -> KeyformCell(cell.coordinate, MeshDeltaForm(cell.form.positionDeltas + floatArrayOf(0f, 0f))) }) },
-			blendShapes = blendShapes.map { binding -> binding.copy(forms = binding.forms.map { form -> form?.let { MeshForm(form.positionDeltas + floatArrayOf(0f, 0f)) } }) },
-		)
-	}
-
 	private fun modifier(kind: ModifierKind, tagged: Int, inViewport: Boolean = true, inExport: Boolean = true): ObjectModifier =
 		ObjectModifier(ModifierId("m$tagged"), kind.id, "m$tagged", inViewport, inExport, mapOf(tag.name to ModifierValue.Number(tagged.toDouble())))
 
@@ -149,7 +138,7 @@ class ModifierApplyTest {
 	}
 
 	private fun PuppetModel.applied(vararg kinds: ModifierKind, use: ModifierUse = ModifierUse.Viewport, previous: ModifiedPuppet? = null): ModifiedPuppet =
-		withModifiersApplied(kinds.associateBy { kind -> kind.id }, use, ::restsOf, previous)
+		withModifiersApplied(kinds.associateBy { kind -> kind.id }, use, TestRestPose(::restsOf), previous)
 
 	private fun ModifiedPuppet.drawable(id: DrawableId): Drawable = model.drawables.single { drawable -> drawable.id == id }
 
@@ -261,7 +250,7 @@ class ModifierApplyTest {
 		val registration = registry.register(tagKind)
 		val model = rig.withDrawable(arm) { drawable -> drawable.copy(modifiers = tags(1)) }
 
-		fun applied(previous: ModifiedPuppet?): ModifiedPuppet = model.withModifiersApplied(registry.kinds, ModifierUse.Viewport, ::restsOf, previous)
+		fun applied(previous: ModifiedPuppet?): ModifiedPuppet = model.withModifiersApplied(registry.kinds, ModifierUse.Viewport, TestRestPose(::restsOf), previous)
 
 		val before = applied(null)
 		registration.dispose()
@@ -324,6 +313,10 @@ class ModifierApplyTest {
 				"a blend shape does not have one offset per vertex" to { input -> ModifierResult.Modified(input.geometry.copy(blendShapes = blendShape(2, 1f, 2f))) },
 				"a blend shape's offset is not a finite number" to { input -> ModifierResult.Modified(input.geometry.copy(blendShapes = blendShape(2, 0f, 0f, 0f, 0f, 0f, Float.NaN))) },
 				"a blend shape's forms do not match its keys" to { input -> ModifierResult.Modified(input.geometry.copy(blendShapes = blendShape(3, *sixZeros))) },
+				"6 midpoint ends for 1 added vertices" to { input -> ModifierResult.Modified(input.geometry.withVertex(1f), IntArray(6)) },
+				"2 midpoint ends for 0 added vertices" to { input -> ModifierResult.Modified(input.geometry, intArrayOf(0, 1)) },
+				"a midpoint's ends do not come before it" to { input -> ModifierResult.Modified(input.geometry.withVertex(1f), intArrayOf(0, input.geometry.mesh.vertexCount)) },
+				"ends do not come before it" to { input -> ModifierResult.Modified(input.geometry.withVertex(1f), intArrayOf(0, NOT_A_MIDPOINT)) },
 				"the weights are not valid" to
 					{ input -> ModifierResult.Modified(input.geometry.copy(skin = SkinBinding(listOf(SkinInfluence(legBone, intArrayOf(3), floatArrayOf(1f), floatArrayOf(0f, 0f)))))) },
 			)

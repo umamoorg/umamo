@@ -49,6 +49,15 @@ class DrawableMesh(
 	val isAtDefaultForm: Boolean get() = defaultPositions === localPositions || defaultPositions.contentEquals(localPositions)
 
 	/**
+	 * Returns whether two meshes share the same vertex count, triangles, and loose edges, ignoring vertex positions.
+	 *
+	 * @param DrawableMesh other The mesh to compare against.
+	 * @return Boolean True when topology matches.
+	 */
+	fun isConnectedLike(other: DrawableMesh): Boolean =
+		vertexCount == other.vertexCount && indices.contentEquals(other.indices) && looseEdges.contentEquals(other.looseEdges)
+
+	/**
 	 * This mesh with [newUvs] in place of its texture coordinates, every position array shared.
 	 *
 	 * @param FloatArray newUvs The new texture coordinates.

@@ -6,7 +6,8 @@ package org.umamo.render.glsl
  * the GPU-vs-CPU test exercises the exact deform math the renderer ships, not a hand-kept copy.
  *
  * The uniforms it declares are filled per pose from the backend-neutral `PoseDeformInputs`:
- *  - `deltaTex` - RG = a keyform cell's per-vertex delta; texel (col = cell linear index, row = vertex id).
+ *  - `deltaTex` / deltaColumns - RG = a keyform cell's per-vertex delta.  Each vertex occupies deltaColumns
+ *    consecutive texels (one per cell by linear index), packed sequentially and wrapping across texture rows.
  *  - cornerCount / cornerCell[] / cornerWeight[] - the active multilinear corners + weights.
  *  - blendCount / blendCell[] / blendWeight[] - the active blend-shape delta columns + weights.
  *  - parentType / rot[] / cpTex / warp* - the baked parent-deformer transform (0 direct, 1 rotation, 2 warp).
@@ -14,6 +15,7 @@ package org.umamo.render.glsl
 internal const val DEFORM_GLSL =
 	"""
 	uniform sampler2D deltaTex;
+	uniform int deltaColumns;
 	uniform int cornerCount;
 	uniform int cornerCell[$MAX_CORNERS];
 	uniform float cornerWeight[$MAX_CORNERS];
@@ -197,20 +199,25 @@ internal const val DEFORM_GLSL =
 		return warpExtrap(uv);
 	}
 
+	// Delta for the current vertex at the given column of deltaTex.
+	vec2 deltaAt(int column) {
+		int texel = gl_VertexID * deltaColumns + column;
+		int texelsPerRow = textureSize(deltaTex, 0).x;
+		return texelFetch(deltaTex, ivec2(texel % texelsPerRow, texel / texelsPerRow), 0).rg;
+	}
+
 	// Full per-vertex deform: blend base + Σ wᵢ·Δᵢ (active cells fetched from deltaTex by gl_VertexID),
 	// push through the parent transform (rotation affine / warp lattice / none), then negate Y. Glue is
 	// not applied here (a cross-mesh post-pass) - matches the CPU deform before its glue weld.
 	vec2 deformWorld(vec2 base) {
 		vec2 local = base;
 		for (int corner = 0; corner < cornerCount && corner < $MAX_CORNERS; corner++) {
-			vec2 delta = texelFetch(deltaTex, ivec2(cornerCell[corner], gl_VertexID), 0).rg;
-			local += cornerWeight[corner] * delta;
+			local += cornerWeight[corner] * deltaAt(cornerCell[corner]);
 		}
 		// Blend shapes: additive delta columns appended after the grid cells in deltaTex, weighted
 		// per pose (zero-blend models keep blendCount == 0 and skip the loop entirely).
 		for (int blendCorner = 0; blendCorner < blendCount && blendCorner < $MAX_BLEND_CORNERS; blendCorner++) {
-			vec2 blendDelta = texelFetch(deltaTex, ivec2(blendCell[blendCorner], gl_VertexID), 0).rg;
-			local += blendWeight[blendCorner] * blendDelta;
+			local += blendWeight[blendCorner] * deltaAt(blendCell[blendCorner]);
 		}
 		vec2 world;
 		if (parentType == 1) {

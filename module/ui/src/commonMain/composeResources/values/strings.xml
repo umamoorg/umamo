@@ -1233,6 +1233,10 @@
 	<string name="notice_edit_bone_duplicate_needs_whole">Select a bone's head and tail to duplicate it.</string>
 	<string name="notice_edit_bone_copy_needs_whole">Select a bone's head and tail to copy it.</string>
 	<string name="notice_edit_skin_weights_differ">The vertices are weighted to different bones, and at the default pose the mesh is not drawn or a bone does not reach it.  Merging at the first or last vertex still works.</string>
+	<!-- Why a Subdivide modifier left a mesh as it is.  %1$s is a vertex count. -->
+	<string name="notice_modifier_subdivide_too_many_vertices">The mesh would have more than %1$s vertices.</string>
+	<string name="notice_modifier_subdivide_too_many_vertices_together">The meshes would have more than %1$s vertices in total.</string>
+	<string name="notice_modifier_subdivide_out_of_reach">Could not compute weights where an edge spans different bones.  The mesh is not drawn or a bone does not reach it at the default pose.</string>
 	<plurals name="notice_edit_bone_children_moved">
 		<item quantity="one">%1$d object under the edited bone could not be kept in place, so its art has moved.</item>
 		<item quantity="other">%1$d objects under the edited bone could not be kept in place, so their art has moved.</item>
